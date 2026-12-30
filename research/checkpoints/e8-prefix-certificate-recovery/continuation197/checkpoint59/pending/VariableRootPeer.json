@@ -1,0 +1,522 @@
+{
+  "schema": "p196.root197.compact-variable-root.peer.v1",
+  "status": "CLOSED25_PLUS11_SOURCE_API_NO_CORRECTION_NATIVE_UNENTERED",
+  "reviewer": "Root197 Periodic independent source reviewer",
+  "selected": {
+    "source": {
+      "git_blob": "3a24e783c3fb24072b9bbf7347623c60b2c70cae",
+      "bytes": 7386,
+      "sha256": "3dd82a72bfdfc73644fdce4d6b065d2fa0057ed78b0598122496866301fa5b92",
+      "text": "import CompactFixedRootCenter\nimport W20Spatial.Inverse\n\n/-! Immediate predecessors of a variable moving-edge root profile.\nThis is an intermediate physical profile, not a claim that the accepted\nfixed center accepts every value of f. All Links retain the cyclic seam. -/\nnamespace Rec0Rotation.CompactVariableRoot\nopen W20Spatial W20ScalarT240\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 12000000\nset_option maxRecDepth 20000\n\nabbrev Block := Fin 20\nabbrev Bit := Fin 2\nabbrev Time80 := Fin 80\n\ndef nextBlock (j : Block) : Block := ⟨(j.val+1)%20,by omega⟩\nprivate def block (i : Time80) : Block := ⟨i.val/4,by omega⟩\nprivate def next80 (i : Time80) : Time80 := ⟨(i.val+1)%80,by omega⟩\ndef liftEighty {α : Type} (f : Time80 → α) : Time → α :=\n  fun i => f ⟨i.val%80,by omega⟩\n\ndef rootFamily (f : Block → Bit) (i : Time80) : Port :=\n  match i.val%4 with\n  | 0 => ⟨(f (block i)).val,0,(f (block i)).val⟩\n  | 1 => ⟨0,1,0⟩\n  | 2 => ⟨1,0,9⟩\n  | _ => ⟨0,1,0⟩\n\ndef tailCoefficient (f a b : Bit) : Nat :=\n  if f.val=0 then (if a.val=0 then 1 else 4+5*b.val) else 6+2*a.val\n\ndef tailLow (f a : Bit) : Nat :=\n  if f.val=0 then (if a.val=0 then 1 else 0) else a.val\n\ndef tailHigh (f a b : Bit) : Nat :=\n  if f.val=0 then (if a.val=0 then 0 else b.val) else 0\n\ndef Admissible (f a e : Bit) : Prop :=\n  f.val=0 → a.val=1 → e.val=0\n\ndef outerColumn (f a b : Block → Bit) (i : Time80) : Nat :=\n  let j := block i\n  match i.val%4 with\n  | 0 => 4+5*(a j).val+9*(f j).val\n  | 1 => 4+5*(a j).val\n  | 2 => 9\n  | _ => tailCoefficient (f (nextBlock j)) (a (nextBlock j)) (b j)\n\ndef outerProfile (f a b e : Block → Bit) (i : Time80) : Port :=\n  let j := block i\n  let g := f (nextBlock j)\n  let A := a (nextBlock j)\n  match i.val%4 with\n  | 0 => ⟨(e j).val,(f j).val,4+5*(a j).val-(f j).val+(e j).val⟩\n  | 1 => ⟨0,(a j).val,0⟩\n  | 2 => ⟨1,0,tailCoefficient g A (b j)⟩\n  | _ => ⟨tailLow g A,tailHigh g A (b j),0⟩\n\nprivate theorem scalar_steps (f g a A b e : Bit) (he : Admissible f a e) :\n    Step 0 ⟨e.val,f.val,4+5*a.val-f.val+e.val⟩\n      (4+5*a.val+9*f.val) (4+5*a.val) ⟨f.val,0,f.val⟩ ∧\n    Step 1 ⟨0,a.val,0⟩ (4+5*a.val) 9 ⟨0,1,0⟩ ∧\n    Step 2 ⟨1,0,tailCoefficient g A b⟩ 9 (tailCoefficient g A b) ⟨1,0,9⟩ ∧\n    Step 3 ⟨tailLow g A,tailHigh g A b,0⟩\n      (tailCoefficient g A b) (4+5*A.val+9*g.val) ⟨0,1,0⟩ := by\n  have hf := f.isLt\n  have hg := g.isLt\n  have ha := a.isLt\n  have hA := A.isLt\n  have hb := b.isLt\n  have he' := e.isLt\n  unfold Admissible at he\n  by_cases hgz : g.val=0 <;> by_cases hAz : A.val=0\n  all_goals\n    simp only [tailCoefficient,tailLow,tailHigh,hgz,hAz,if_true,if_false,\n      Step,Valid,Legal,Emit,Bind,clock,advance]\n    dsimp only\n    omega\n\n/-- Complete four-step classification with the next block's actual phase-zero\ncoefficient specified. Both carries and the extra 4/9 choice are retained. -/\ntheorem variable_root_four_steps_iff\n    (f g A : Bit) (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 x4 : Nat)\n    (hn : x4=4+5*A.val+9*g.val) :\n    (Step 0 p0 x0 x1 ⟨f.val,0,f.val⟩ ∧\n      Step 1 p1 x1 x2 ⟨0,1,0⟩ ∧\n      Step 2 p2 x2 x3 ⟨1,0,9⟩ ∧\n      Step 3 p3 x3 x4 ⟨0,1,0⟩) ↔\n    ∃ a b e : Bit, Admissible f a e ∧\n      x0=4+5*a.val+9*f.val ∧ x1=4+5*a.val ∧ x2=9 ∧\n      x3=tailCoefficient g A b ∧\n      p0=⟨e.val,f.val,4+5*a.val-f.val+e.val⟩ ∧\n      p1=⟨0,a.val,0⟩ ∧ p2=⟨1,0,tailCoefficient g A b⟩ ∧\n      p3=⟨tailLow g A,tailHigh g A b,0⟩ := by\n  constructor\n  · intro hs\n    rcases p0 with ⟨l0,h0,d0⟩\n    rcases p1 with ⟨l1,h1,d1⟩\n    rcases p2 with ⟨l2,h2,d2⟩\n    rcases p3 with ⟨l3,h3,d3⟩\n    have hf := f.isLt\n    have hg := g.isLt\n    have hA := A.isLt\n    simp only [Step,Valid,Legal,Emit,Bind,clock,advance] at hs\n    dsimp only at hs\n    have hx1 : x1=4 ∨ x1=9 := by omega\n    have hx3 : x3≤9 := by omega\n    let a : Bit := ⟨(x1-4)/5,by omega⟩\n    let b : Bit := ⟨(x3-4)/5,by omega⟩\n    let e : Bit := ⟨l0,by omega⟩\n    refine ⟨a,b,e,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩\n    all_goals\n      by_cases hgz : g.val=0 <;> by_cases hAz : A.val=0\n      all_goals\n        simp only [Admissible,tailCoefficient,tailLow,tailHigh,hgz,hAz,\n          if_true,if_false]\n        dsimp only [a,b,e]\n        first | omega | (congr 1 <;> omega)\n  · rintro ⟨a,b,e,he,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩\n    rw [hn]\n    exact scalar_steps f g a A b e he\n\nprivate theorem phase_step (t : Nat) (p q : Port) (x y : Nat) :\n    Step t p x y q ↔ Step (t%4) p x y q := by\n  have htwo : (t%4)%2=t%2 := by omega\n  simp only [Step,Valid,Legal,Emit,Bind,clock,advance,Nat.mod_mod,htwo]\n\nprivate theorem block_next_same (i : Time80) (h : i.val%4<3) :\n    block (next80 i)=block i := by\n  apply Fin.ext\n  dsimp [block,next80]\n  have := i.isLt\n  omega\n\nprivate theorem block_next_wrap (i : Time80) (h : i.val%4=3) :\n    block (next80 i)=nextBlock (block i) := by\n  apply Fin.ext\n  dsimp [block,next80,nextBlock]\n  have := i.isLt\n  omega\n\nprivate theorem all_steps (f a b e : Block → Bit)\n    (he : ∀ j, Admissible (f j) (a j) (e j)) :\n    ∀ i, Step i.val (outerProfile f a b e i) (outerColumn f a b i)\n      (outerColumn f a b (next80 i)) (rootFamily f i) := by\n  intro i\n  let j := block i\n  have hs := scalar_steps (f j) (f (nextBlock j))\n    (a j) (a (nextBlock j)) (b j) (e j) (he j)\n  have hc : i.val%4=0 ∨ i.val%4=1 ∨ i.val%4=2 ∨ i.val%4=3 := by omega\n  apply (phase_step _ _ _ _ _).mpr\n  rcases hc with hc|hc|hc|hc\n  · have hn : (next80 i).val%4=1 := by dsimp [next80]; omega\n    have hj := block_next_same i (by omega)\n    simpa only [outerProfile,outerColumn,rootFamily,hc,hn,hj,j] using hs.1\n  · have hn : (next80 i).val%4=2 := by dsimp [next80]; omega\n    simpa only [outerProfile,outerColumn,rootFamily,hc,hn,j] using hs.2.1\n  · have hn : (next80 i).val%4=3 := by dsimp [next80]; omega\n    have hj := block_next_same i (by omega)\n    simpa only [outerProfile,outerColumn,rootFamily,hc,hn,hj,j] using hs.2.2.1\n  · have hn : (next80 i).val%4=0 := by dsimp [next80]; omega\n    have hj := block_next_wrap i hc\n    simpa only [outerProfile,outerColumn,rootFamily,hc,hn,hj,j] using hs.2.2.2\n\n/-- Every admissible twenty-block choice gives one original physical Link\nand its exact existing inverse reconstruction, including 79-to-0/239-to-0. -/\ntheorem variable_root_predecessor_construct (f a b e : Block → Bit)\n    (he : ∀ j, Admissible (f j) (a j) (e j)) :\n    Link (liftEighty (outerProfile f a b e)) (liftEighty (outerColumn f a b))\n      (liftEighty (rootFamily f)) ∧\n    rebuild (liftEighty (outerProfile f a b e)) (liftEighty (rootFamily f)) =\n      liftEighty (outerColumn f a b) := by\n  have h : Link (liftEighty (outerProfile f a b e)) (liftEighty (outerColumn f a b))\n      (liftEighty (rootFamily f)) := by\n    intro i\n    let j : Time80 := ⟨i.val%80,by omega⟩\n    have hh := all_steps f a b e he j\n    have h4 : (i.val%80)%4=i.val%4 := by omega\n    have h2 : (i.val%80)%2=i.val%2 := by omega\n    have ht : ((i.val+1)%240)%80=(i.val%80+1)%80 := by omega\n    simpa only [j,liftEighty,tick,next80,Step,Valid,Legal,Emit,Bind,\n      clock,advance,h4,h2,ht] using hh\n  exact ⟨h,rebuild_eq _ _ _ h⟩\n\n#print axioms variable_root_four_steps_iff\n#print axioms variable_root_predecessor_construct\nend Rec0Rotation.CompactVariableRoot\n"
+    },
+    "audit": {
+      "git_blob": "60121f833ce446e28aa7de58f1029b5d8320241a",
+      "bytes": 1458,
+      "sha256": "fcf26a26cada962046bce357c4166c562be133e760de64714c3b64d6377c6bd2",
+      "text": "import CompactVariableRoot\nset_option autoImplicit false\nset_option Elab.async false\nset_option pp.all true\nopen W20Spatial\nopen Rec0Rotation.CompactVariableRoot\n\nexample (f g A : Bit) (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 x4 : Nat)\n    (hn : x4=4+5*A.val+9*g.val) :\n    (Step 0 p0 x0 x1 ⟨f.val,0,f.val⟩ ∧\n      Step 1 p1 x1 x2 ⟨0,1,0⟩ ∧ Step 2 p2 x2 x3 ⟨1,0,9⟩ ∧\n      Step 3 p3 x3 x4 ⟨0,1,0⟩) ↔\n    ∃ a b e : Bit, Admissible f a e ∧\n      x0=4+5*a.val+9*f.val ∧ x1=4+5*a.val ∧ x2=9 ∧\n      x3=tailCoefficient g A b ∧\n      p0=⟨e.val,f.val,4+5*a.val-f.val+e.val⟩ ∧\n      p1=⟨0,a.val,0⟩ ∧ p2=⟨1,0,tailCoefficient g A b⟩ ∧\n      p3=⟨tailLow g A,tailHigh g A b,0⟩ :=\n  variable_root_four_steps_iff f g A p0 p1 p2 p3 x0 x1 x2 x3 x4 hn\n\nexample (f a b e : Block → Bit)\n    (he : ∀ j, Admissible (f j) (a j) (e j)) :\n    Link (liftEighty (outerProfile f a b e)) (liftEighty (outerColumn f a b))\n      (liftEighty (rootFamily f)) ∧\n    rebuild (liftEighty (outerProfile f a b e)) (liftEighty (rootFamily f)) =\n      liftEighty (outerColumn f a b) :=\n  variable_root_predecessor_construct f a b e he\n\n#print Rec0Rotation.CompactVariableRoot.variable_root_four_steps_iff\n#print axioms Rec0Rotation.CompactVariableRoot.variable_root_four_steps_iff\n#print Rec0Rotation.CompactVariableRoot.variable_root_predecessor_construct\n#print axioms Rec0Rotation.CompactVariableRoot.variable_root_predecessor_construct\n"
+    }
+  },
+  "public_headers": [
+    {
+      "name": "Rec0Rotation.CompactVariableRoot.variable_root_four_steps_iff",
+      "text": "theorem variable_root_four_steps_iff\n    (f g A : Bit) (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 x4 : Nat)\n    (hn : x4=4+5*A.val+9*g.val) :\n    (Step 0 p0 x0 x1 ⟨f.val,0,f.val⟩ ∧\n      Step 1 p1 x1 x2 ⟨0,1,0⟩ ∧\n      Step 2 p2 x2 x3 ⟨1,0,9⟩ ∧\n      Step 3 p3 x3 x4 ⟨0,1,0⟩) ↔\n    ∃ a b e : Bit, Admissible f a e ∧\n      x0=4+5*a.val+9*f.val ∧ x1=4+5*a.val ∧ x2=9 ∧\n      x3=tailCoefficient g A b ∧\n      p0=⟨e.val,f.val,4+5*a.val-f.val+e.val⟩ ∧\n      p1=⟨0,a.val,0⟩ ∧ p2=⟨1,0,tailCoefficient g A b⟩ ∧\n      p3=⟨tailLow g A,tailHigh g A b,0⟩",
+      "pin": {
+        "git_blob": "bba605713f2f5c1b934eb235906a7a530dd2f113",
+        "bytes": 591,
+        "sha256": "acc1102b88afa8594b6282054e34f9a28b910f255fe43713198060d256e76ccb"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactVariableRoot.variable_root_predecessor_construct",
+      "text": "theorem variable_root_predecessor_construct (f a b e : Block → Bit)\n    (he : ∀ j, Admissible (f j) (a j) (e j)) :\n    Link (liftEighty (outerProfile f a b e)) (liftEighty (outerColumn f a b))\n      (liftEighty (rootFamily f)) ∧\n    rebuild (liftEighty (outerProfile f a b e)) (liftEighty (rootFamily f)) =\n      liftEighty (outerColumn f a b)",
+      "pin": {
+        "git_blob": "9beb8594872bae16eb06b0081942ed97783db8c7",
+        "bytes": 349,
+        "sha256": "bbd4ed5dae7c529bdcd04a0bc0da1711e345c696b0cae6edffaa88ae0e26c26e"
+      }
+    }
+  ],
+  "declaration_bindings": [
+    {
+      "name": "Block",
+      "pin": {
+        "git_blob": "8f2452198bf96ab687bc2daac9b493d0f9fedc92",
+        "bytes": 23,
+        "sha256": "6cb5b729857ec20e8dd987a204bb042bc2368f0ce33ee31e1661d9fd842f1987"
+      }
+    },
+    {
+      "name": "Bit",
+      "pin": {
+        "git_blob": "33d0adf5a9fecf3836fa72513ce3a042c6a11744",
+        "bytes": 20,
+        "sha256": "34408694568da60880dd93ef2ea40f72f6d1a644d7967e3b6cba9e2b3735f342"
+      }
+    },
+    {
+      "name": "Time80",
+      "pin": {
+        "git_blob": "93a36d6e1de6cf5a088fed0c40b0437c04c3d9d0",
+        "bytes": 25,
+        "sha256": "0bfac6fb908f057e68f4e9872bac0c8c92dd979d84983d57f9a77b23dac8a725"
+      }
+    },
+    {
+      "name": "nextBlock",
+      "pin": {
+        "git_blob": "df5d81e49927bc7b9965e7fb408f172089632326",
+        "bytes": 65,
+        "sha256": "b729faf83c90b908bb4bd7054d8231e10ef6c07097b8df15bbf36fbf695caab0"
+      }
+    },
+    {
+      "name": "block",
+      "pin": {
+        "git_blob": "b41c371d55689ad3dabdec8c2eb980ee862ba34a",
+        "bytes": 65,
+        "sha256": "7b6c53382768b94c91d429b406914b17a197353542b2b42d913ae0c51d75d33c"
+      }
+    },
+    {
+      "name": "next80",
+      "pin": {
+        "git_blob": "62adfd206ca294e601e4f4536551128ea14e7a93",
+        "bytes": 72,
+        "sha256": "81e30a4aa0d1f0371f8cc489e34f0cc686217d2a5638191128aa9e84ce6b658b"
+      }
+    },
+    {
+      "name": "liftEighty",
+      "pin": {
+        "git_blob": "469233855989857908e43bfdce433b81ef74d301",
+        "bytes": 102,
+        "sha256": "3035f5946f0baba072ecf8ea5730970a0ab1fe5f078d1bbeb0f44e7f32a954ce"
+      }
+    },
+    {
+      "name": "rootFamily",
+      "pin": {
+        "git_blob": "599ba979cf3ed995e877429777a5ed42c9c1998c",
+        "bytes": 196,
+        "sha256": "768850aae7b1f46266a9ece816b8a260dbe213604b3a53dd275e3f39ba0d7306"
+      }
+    },
+    {
+      "name": "tailCoefficient",
+      "pin": {
+        "git_blob": "af4ece3ea3048e7bf6b10cce54a8df296afcab50",
+        "bytes": 112,
+        "sha256": "45be1afaaaf88219638b026e1ffb58c034c2ff24f65e2dfb4d3964ec61420230"
+      }
+    },
+    {
+      "name": "tailLow",
+      "pin": {
+        "git_blob": "a781fe728c6ad305444a5b3792b561b12f7c21e7",
+        "bytes": 90,
+        "sha256": "9580e10de1c40b120cb7b68347446873ab4857d84efc3e6a96763e18463c5daa"
+      }
+    },
+    {
+      "name": "tailHigh",
+      "pin": {
+        "git_blob": "3a5f6ff26455126dbe3de6f9a27d3f7e2dba01fa",
+        "bytes": 93,
+        "sha256": "988d37fe975cc9afee2e84fcf4939df2d48136a4fcd4f90af4821c60af810e69"
+      }
+    },
+    {
+      "name": "Admissible",
+      "pin": {
+        "git_blob": "c6a649f28bbf8e5b784265f213d45fb63c940ffd",
+        "bytes": 74,
+        "sha256": "04c658058def9f02df5856297757a4ad0ebdd7d0ae402e3e68da3b9a2f1b56c1"
+      }
+    },
+    {
+      "name": "outerColumn",
+      "pin": {
+        "git_blob": "bd3b61b0f2ef8e5a5e0e570508665a3689488d3d",
+        "bytes": 239,
+        "sha256": "abc997b1efb3d8e930ee94f425056b8bf6396f4d57eec01c484322b7a65abe8c"
+      }
+    },
+    {
+      "name": "outerProfile",
+      "pin": {
+        "git_blob": "b4a71edf6b2c1ede691ddffc26532ab95b1b3f08",
+        "bytes": 352,
+        "sha256": "af20ef7ac74673b086176caeaa6c30d5bda2d8bc495f6d7c80fb1b1930b20639"
+      }
+    },
+    {
+      "name": "scalar_steps",
+      "pin": {
+        "git_blob": "97f94a118ecf2c4feb3b118cb508d3f3b35d675a",
+        "bytes": 959,
+        "sha256": "f60dff9a6981edc04b3eb89da56abb5e09780c4bee243968a5bfc322de97a1be"
+      }
+    },
+    {
+      "name": "variable_root_four_steps_iff",
+      "pin": {
+        "git_blob": "6e7c6db9eb36de9d85aff90007c4defc166657bb",
+        "bytes": 1527,
+        "sha256": "086cebad57def1d96b0aaada83b1c202f93dc3a3b2d1d8ccf0ef3ef9cef54132"
+      }
+    },
+    {
+      "name": "phase_step",
+      "pin": {
+        "git_blob": "03e4f697b2491de1e5625334b6dd4c4ace1ee698",
+        "bytes": 223,
+        "sha256": "b9c05ff3ce539dce7b99a9900bb6752a0035cfd50110262784c982329f1bf71e"
+      }
+    },
+    {
+      "name": "block_next_same",
+      "pin": {
+        "git_blob": "43dd8279ac1b731aa8d1c29c62c92e6d6fe45436",
+        "bytes": 163,
+        "sha256": "d6bd3f2291a817f61d353dd0cca5efd42fe2b85800b7dbcd78fdfb30cb27a5c2"
+      }
+    },
+    {
+      "name": "block_next_wrap",
+      "pin": {
+        "git_blob": "32a599979a8e58d85571e31577b510f6ed5fd778",
+        "bytes": 185,
+        "sha256": "29b69be9f41004dc126e37a4b27e68e3caa247c7cf39defdcc4080f6a57454d1"
+      }
+    },
+    {
+      "name": "all_steps",
+      "pin": {
+        "git_blob": "4d04436e7172a5b96473b871cd1f7559b6463862",
+        "bytes": 1328,
+        "sha256": "55ca2d4c78c478462bca3736f672cb23d3e356c95fda4a15b2dbdf444053f241"
+      }
+    },
+    {
+      "name": "variable_root_predecessor_construct",
+      "pin": {
+        "git_blob": "ad5445d87267673d1869ec9d0ed11da453953ce6",
+        "bytes": 876,
+        "sha256": "1be8989b4b6ba2d7f9d5b6f95fc6633b5397f78c6293dbf4ba426f1e0a814efd"
+      }
+    }
+  ],
+  "consumed_original_regions": [
+    {
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "text": "structure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq\n\ndef Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)\n\ndef Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay\n\ndef Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h\n",
+      "pin": {
+        "git_blob": "ab06dada7403d835d423def00f6ae9990f5eccd9",
+        "bytes": 349,
+        "sha256": "c2918f7f1cb77b523ee5dd2d63282a7938918b0ec9065c676798c1b60b6677df"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "text": "def Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y\n",
+      "pin": {
+        "git_blob": "fa098d3b9950fbda5adf6702fbf34c6641967cfb",
+        "bytes": 140,
+        "sha256": "b7658841087bcb22e44d646a8ffe76dd43a21907fb2c87542af35580ad863539"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "text": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay\n",
+      "pin": {
+        "git_blob": "a8d59e1ebfa5e1e258edb22a65c13fcf90738b0d",
+        "bytes": 235,
+        "sha256": "e8806b57c36e866e287855705d3cf0e05e8c48447be4fed48d06583e9ad9cb93"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "text": "abbrev Time := Fin 240\nabbrev Column := Time → Nat\nabbrev Profile := Time → Port\ndef tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩\n\ndef Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)\n",
+      "pin": {
+        "git_blob": "c9aee2f5caeb1484af6c843847767af0e70732e6",
+        "bytes": 277,
+        "sha256": "ec9138f61095b11982ae8ccf57326523fdd2951aa17e032755d04c98097563a8"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "text": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0\ndef advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0\ndef cut (t : Nat) : Nat := (t + 3) / 4\n",
+      "pin": {
+        "git_blob": "3aef4959efb1ad8611e4cbdbf1464d035190d0de",
+        "bytes": 153,
+        "sha256": "d37fbb25c1f5b911ef89bd7b9d8b47f7317f28007bc3de656c04015cd4090985"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "73e6fee175869ee1bf2dd3bff5098470bd72c02b",
+        "bytes": 3171,
+        "sha256": "7ba50e61c82be36f02d6b2bcc6e4943aef572fb80cada59cfbeb0e772993d53b"
+      },
+      "text": "theorem rebuild_eq (p q : Profile) (x : Column) (h : Link p x q) : rebuild p q = x := by\n  funext i\n  exact recover_eq p q x h 3 i (by unfold gap; omega)\n",
+      "pin": {
+        "git_blob": "f5052b3a29451c498991ef715f2348527a410a18",
+        "bytes": 154,
+        "sha256": "1779c614d053d0f49863a7cef97399557f5c00c5211c0914cbf39d4fe38f3dd9"
+      }
+    }
+  ],
+  "exact_supplier_sources": [
+    {
+      "role": "center",
+      "pin": {
+        "git_blob": "ce8ad3244d834d9297883f162a652d87a7a9156b",
+        "bytes": 2069,
+        "sha256": "959800fa8e0a802e71faf2aa7493946bf8551b08aef919f7270d67f598a8f4e0"
+      }
+    },
+    {
+      "role": "inverse",
+      "pin": {
+        "git_blob": "73e6fee175869ee1bf2dd3bff5098470bd72c02b",
+        "bytes": 3171,
+        "sha256": "7ba50e61c82be36f02d6b2bcc6e4943aef572fb80cada59cfbeb0e772993d53b"
+      }
+    },
+    {
+      "role": "trace",
+      "pin": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      }
+    },
+    {
+      "role": "edge",
+      "pin": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      }
+    },
+    {
+      "role": "port",
+      "pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      }
+    },
+    {
+      "role": "spec",
+      "pin": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      }
+    }
+  ],
+  "supplier_authority": {
+    "common_original_source_selection": {
+      "git_blob": "5eac0794d3b02926945b69d5bc8d4e4a8eea7f14",
+      "bytes": 24099,
+      "sha256": "95e6b4dcebf220f6072aefedffc5f49641ac148478f112e75e30272f35c49710"
+    },
+    "accepted_center_registry": {
+      "git_blob": "99bd5f82534e7474a3a31b7c524aba33e78d9dab",
+      "bytes": 22614,
+      "sha256": "619f9429c32022f4f05302f02a3284b07814e880d7ee0d9a928e4acae4b0518a"
+    },
+    "qualification": "Exact original source/API regions are reused; accepted supplier proofs and binary objects are not replayed or re-reviewed."
+  },
+  "checks": [
+    {
+      "name": "selected source exact",
+      "status": "PASS"
+    },
+    {
+      "name": "selected audit exact",
+      "status": "PASS"
+    },
+    {
+      "name": "only accepted imports",
+      "status": "PASS"
+    },
+    {
+      "name": "no pending predecessor import",
+      "status": "PASS"
+    },
+    {
+      "name": "two public theorem names",
+      "status": "PASS"
+    },
+    {
+      "name": "twenty one complete declaration spans",
+      "status": "PASS"
+    },
+    {
+      "name": "four-step complete audit type",
+      "status": "PASS"
+    },
+    {
+      "name": "construction complete audit type",
+      "status": "PASS"
+    },
+    {
+      "name": "two fully named audits",
+      "status": "PASS"
+    },
+    {
+      "name": "two fully named print types",
+      "status": "PASS"
+    },
+    {
+      "name": "explicit next-phase-zero premise",
+      "status": "PASS"
+    },
+    {
+      "name": "explicit admissibility every block",
+      "status": "PASS"
+    },
+    {
+      "name": "same original Link and rebuild",
+      "status": "PASS"
+    },
+    {
+      "name": "next block modulus twenty",
+      "status": "PASS"
+    },
+    {
+      "name": "original Time240 lift modulo eighty",
+      "status": "PASS"
+    },
+    {
+      "name": "cyclic modulus join explicit",
+      "status": "PASS"
+    },
+    {
+      "name": "original inverse invoked",
+      "status": "PASS"
+    },
+    {
+      "name": "no proof escape",
+      "status": "PASS"
+    },
+    {
+      "name": "no finite table evaluation",
+      "status": "PASS"
+    },
+    {
+      "name": "initial outer coefficient range expression",
+      "status": "PASS"
+    },
+    {
+      "name": "final coefficient reads next block",
+      "status": "PASS"
+    },
+    {
+      "name": "fixed roots beyond phase zero",
+      "status": "PASS"
+    },
+    {
+      "name": "correct original inverse type retained",
+      "status": "PASS"
+    },
+    {
+      "name": "original cyclic tick retained",
+      "status": "PASS"
+    },
+    {
+      "name": "original both carry equations retained",
+      "status": "PASS"
+    }
+  ],
+  "check_count": 25,
+  "findings": [
+    {
+      "id": "F1",
+      "finding": "Both complete public types match their imported audits, including the explicit next-phase-zero equation and blockwise Admissible premise."
+    },
+    {
+      "id": "F2",
+      "finding": "The phase-zero predecessor coefficient is 4+5a+9f. Its delay is 4+5a-f+e; the natural subtraction is nontruncating because 4+5a exceeds the bit f. Admissible excludes exactly f=0,a=1,e=1."
+    },
+    {
+      "id": "F3",
+      "finding": "The first stationary odd step forces the successor coefficient 9 from the 4/9 coefficient family. The following growing stationary step carries the selected tail coefficient unchanged as its delay, with both original carry equations retained."
+    },
+    {
+      "id": "F4",
+      "finding": "The final flat-step alternatives agree with the next phase-zero coefficient: (g,A)=(0,0) gives tail 1 and port (1,0,0); (0,1) gives tail 4+5b and port (0,b,0); (1,0) gives tail 6 and port (0,0,0); (1,1) gives tail 8 and port (1,0,0). These are symbolic source equations, not a new evaluated table."
+    },
+    {
+      "id": "F5",
+      "finding": "The reverse iff witnesses a=(x1-4)/5, b=(x3-4)/5, e=p0.lo. The retained x1 in {4,9}, x3<=9 and original port bounds justify the Fin2 witnesses. Unused b choices are existential, with no uniqueness claim."
+    },
+    {
+      "id": "F6",
+      "finding": "Constructed Port projections are exposed by simp-only plus dsimp-only before omega. The reverse proof also destructs all four Port records before arithmetic; it does not repeat the earlier opaque-projection error."
+    },
+    {
+      "id": "F7",
+      "finding": "outerColumn phase 3 and outerProfile phase 2 both use the next block's f,a and the current block's b. The four local-step applications preserve that indexing."
+    },
+    {
+      "id": "F8",
+      "finding": "block_next_same handles phases 0–2; block_next_wrap handles phase 3 including index 79→0. The Link lift additionally binds the original 239→0 seam by the explicit mod240/mod80 equation."
+    },
+    {
+      "id": "F9",
+      "finding": "The phase reduction preserves both original clock modulo 2 and advance modulo 4. No reanchored or independently chosen next coefficient is introduced."
+    },
+    {
+      "id": "F10",
+      "finding": "The construction invokes the existing rebuild_eq with the same original Link. It introduces no replacement inverse or new provider proof."
+    },
+    {
+      "id": "F11",
+      "finding": "No source correction is identified at source/API review level. The variable root is an intermediate profile; the two endpoints do not identify it with the accepted fixed center, original donor ports, a compact cycle, or a decimal witness. Native proof checking remains unentered."
+    }
+  ],
+  "finding_count": 11,
+  "source_corrections": [],
+  "audit_corrections": [],
+  "separation": {
+    "frozen_Math18_selection_changed": false,
+    "root_future_local_consumption_lane": true,
+    "native_acceptance": false
+  },
+  "operations": {
+    "new_source_publications": 0,
+    "subject_mutations": 0,
+    "native_calls": 0,
+    "provider_calls": 0,
+    "solver_calls": 0,
+    "encoder_calls": 0,
+    "scalar_censuses": 0,
+    "trace_evaluations": 0,
+    "archive_downloads": 0,
+    "ref_mutations": 0
+  },
+  "qualification": "All identities and source/API checks are static. This peer is not a compiler receipt or kernel acceptance."
+}

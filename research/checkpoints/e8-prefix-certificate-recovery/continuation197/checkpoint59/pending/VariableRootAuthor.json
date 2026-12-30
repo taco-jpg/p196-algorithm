@@ -1,0 +1,80 @@
+{
+  "schema": "p196.root197.variable-root-source-author01.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "source": {
+    "git_blob": "3a24e783c3fb24072b9bbf7347623c60b2c70cae",
+    "bytes": 7386,
+    "sha256": "3dd82a72bfdfc73644fdce4d6b065d2fa0057ed78b0598122496866301fa5b92"
+  },
+  "audit": {
+    "git_blob": "60121f833ce446e28aa7de58f1029b5d8320241a",
+    "bytes": 1458,
+    "sha256": "fcf26a26cada962046bce357c4166c562be133e760de64714c3b64d6377c6bd2"
+  },
+  "source_text": "import CompactFixedRootCenter\nimport W20Spatial.Inverse\n\n/-! Immediate predecessors of a variable moving-edge root profile.\nThis is an intermediate physical profile, not a claim that the accepted\nfixed center accepts every value of f. All Links retain the cyclic seam. -/\nnamespace Rec0Rotation.CompactVariableRoot\nopen W20Spatial W20ScalarT240\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 12000000\nset_option maxRecDepth 20000\n\nabbrev Block := Fin 20\nabbrev Bit := Fin 2\nabbrev Time80 := Fin 80\n\ndef nextBlock (j : Block) : Block := ⟨(j.val+1)%20,by omega⟩\nprivate def block (i : Time80) : Block := ⟨i.val/4,by omega⟩\nprivate def next80 (i : Time80) : Time80 := ⟨(i.val+1)%80,by omega⟩\ndef liftEighty {α : Type} (f : Time80 → α) : Time → α :=\n  fun i => f ⟨i.val%80,by omega⟩\n\ndef rootFamily (f : Block → Bit) (i : Time80) : Port :=\n  match i.val%4 with\n  | 0 => ⟨(f (block i)).val,0,(f (block i)).val⟩\n  | 1 => ⟨0,1,0⟩\n  | 2 => ⟨1,0,9⟩\n  | _ => ⟨0,1,0⟩\n\ndef tailCoefficient (f a b : Bit) : Nat :=\n  if f.val=0 then (if a.val=0 then 1 else 4+5*b.val) else 6+2*a.val\n\ndef tailLow (f a : Bit) : Nat :=\n  if f.val=0 then (if a.val=0 then 1 else 0) else a.val\n\ndef tailHigh (f a b : Bit) : Nat :=\n  if f.val=0 then (if a.val=0 then 0 else b.val) else 0\n\ndef Admissible (f a e : Bit) : Prop :=\n  f.val=0 → a.val=1 → e.val=0\n\ndef outerColumn (f a b : Block → Bit) (i : Time80) : Nat :=\n  let j := block i\n  match i.val%4 with\n  | 0 => 4+5*(a j).val+9*(f j).val\n  | 1 => 4+5*(a j).val\n  | 2 => 9\n  | _ => tailCoefficient (f (nextBlock j)) (a (nextBlock j)) (b j)\n\ndef outerProfile (f a b e : Block → Bit) (i : Time80) : Port :=\n  let j := block i\n  let g := f (nextBlock j)\n  let A := a (nextBlock j)\n  match i.val%4 with\n  | 0 => ⟨(e j).val,(f j).val,4+5*(a j).val-(f j).val+(e j).val⟩\n  | 1 => ⟨0,(a j).val,0⟩\n  | 2 => ⟨1,0,tailCoefficient g A (b j)⟩\n  | _ => ⟨tailLow g A,tailHigh g A (b j),0⟩\n\nprivate theorem scalar_steps (f g a A b e : Bit) (he : Admissible f a e) :\n    Step 0 ⟨e.val,f.val,4+5*a.val-f.val+e.val⟩\n      (4+5*a.val+9*f.val) (4+5*a.val) ⟨f.val,0,f.val⟩ ∧\n    Step 1 ⟨0,a.val,0⟩ (4+5*a.val) 9 ⟨0,1,0⟩ ∧\n    Step 2 ⟨1,0,tailCoefficient g A b⟩ 9 (tailCoefficient g A b) ⟨1,0,9⟩ ∧\n    Step 3 ⟨tailLow g A,tailHigh g A b,0⟩\n      (tailCoefficient g A b) (4+5*A.val+9*g.val) ⟨0,1,0⟩ := by\n  have hf := f.isLt\n  have hg := g.isLt\n  have ha := a.isLt\n  have hA := A.isLt\n  have hb := b.isLt\n  have he' := e.isLt\n  unfold Admissible at he\n  by_cases hgz : g.val=0 <;> by_cases hAz : A.val=0\n  all_goals\n    simp only [tailCoefficient,tailLow,tailHigh,hgz,hAz,if_true,if_false,\n      Step,Valid,Legal,Emit,Bind,clock,advance]\n    dsimp only\n    omega\n\n/-- Complete four-step classification with the next block's actual phase-zero\ncoefficient specified. Both carries and the extra 4/9 choice are retained. -/\ntheorem variable_root_four_steps_iff\n    (f g A : Bit) (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 x4 : Nat)\n    (hn : x4=4+5*A.val+9*g.val) :\n    (Step 0 p0 x0 x1 ⟨f.val,0,f.val⟩ ∧\n      Step 1 p1 x1 x2 ⟨0,1,0⟩ ∧\n      Step 2 p2 x2 x3 ⟨1,0,9⟩ ∧\n      Step 3 p3 x3 x4 ⟨0,1,0⟩) ↔\n    ∃ a b e : Bit, Admissible f a e ∧\n      x0=4+5*a.val+9*f.val ∧ x1=4+5*a.val ∧ x2=9 ∧\n      x3=tailCoefficient g A b ∧\n      p0=⟨e.val,f.val,4+5*a.val-f.val+e.val⟩ ∧\n      p1=⟨0,a.val,0⟩ ∧ p2=⟨1,0,tailCoefficient g A b⟩ ∧\n      p3=⟨tailLow g A,tailHigh g A b,0⟩ := by\n  constructor\n  · intro hs\n    rcases p0 with ⟨l0,h0,d0⟩\n    rcases p1 with ⟨l1,h1,d1⟩\n    rcases p2 with ⟨l2,h2,d2⟩\n    rcases p3 with ⟨l3,h3,d3⟩\n    have hf := f.isLt\n    have hg := g.isLt\n    have hA := A.isLt\n    simp only [Step,Valid,Legal,Emit,Bind,clock,advance] at hs\n    dsimp only at hs\n    have hx1 : x1=4 ∨ x1=9 := by omega\n    have hx3 : x3≤9 := by omega\n    let a : Bit := ⟨(x1-4)/5,by omega⟩\n    let b : Bit := ⟨(x3-4)/5,by omega⟩\n    let e : Bit := ⟨l0,by omega⟩\n    refine ⟨a,b,e,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩\n    all_goals\n      by_cases hgz : g.val=0 <;> by_cases hAz : A.val=0\n      all_goals\n        simp only [Admissible,tailCoefficient,tailLow,tailHigh,hgz,hAz,\n          if_true,if_false]\n        dsimp only [a,b,e]\n        first | omega | (congr 1 <;> omega)\n  · rintro ⟨a,b,e,he,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩\n    rw [hn]\n    exact scalar_steps f g a A b e he\n\nprivate theorem phase_step (t : Nat) (p q : Port) (x y : Nat) :\n    Step t p x y q ↔ Step (t%4) p x y q := by\n  have htwo : (t%4)%2=t%2 := by omega\n  simp only [Step,Valid,Legal,Emit,Bind,clock,advance,Nat.mod_mod,htwo]\n\nprivate theorem block_next_same (i : Time80) (h : i.val%4<3) :\n    block (next80 i)=block i := by\n  apply Fin.ext\n  dsimp [block,next80]\n  have := i.isLt\n  omega\n\nprivate theorem block_next_wrap (i : Time80) (h : i.val%4=3) :\n    block (next80 i)=nextBlock (block i) := by\n  apply Fin.ext\n  dsimp [block,next80,nextBlock]\n  have := i.isLt\n  omega\n\nprivate theorem all_steps (f a b e : Block → Bit)\n    (he : ∀ j, Admissible (f j) (a j) (e j)) :\n    ∀ i, Step i.val (outerProfile f a b e i) (outerColumn f a b i)\n      (outerColumn f a b (next80 i)) (rootFamily f i) := by\n  intro i\n  let j := block i\n  have hs := scalar_steps (f j) (f (nextBlock j))\n    (a j) (a (nextBlock j)) (b j) (e j) (he j)\n  have hc : i.val%4=0 ∨ i.val%4=1 ∨ i.val%4=2 ∨ i.val%4=3 := by omega\n  apply (phase_step _ _ _ _ _).mpr\n  rcases hc with hc|hc|hc|hc\n  · have hn : (next80 i).val%4=1 := by dsimp [next80]; omega\n    have hj := block_next_same i (by omega)\n    simpa only [outerProfile,outerColumn,rootFamily,hc,hn,hj,j] using hs.1\n  · have hn : (next80 i).val%4=2 := by dsimp [next80]; omega\n    simpa only [outerProfile,outerColumn,rootFamily,hc,hn,j] using hs.2.1\n  · have hn : (next80 i).val%4=3 := by dsimp [next80]; omega\n    have hj := block_next_same i (by omega)\n    simpa only [outerProfile,outerColumn,rootFamily,hc,hn,hj,j] using hs.2.2.1\n  · have hn : (next80 i).val%4=0 := by dsimp [next80]; omega\n    have hj := block_next_wrap i hc\n    simpa only [outerProfile,outerColumn,rootFamily,hc,hn,hj,j] using hs.2.2.2\n\n/-- Every admissible twenty-block choice gives one original physical Link\nand its exact existing inverse reconstruction, including 79-to-0/239-to-0. -/\ntheorem variable_root_predecessor_construct (f a b e : Block → Bit)\n    (he : ∀ j, Admissible (f j) (a j) (e j)) :\n    Link (liftEighty (outerProfile f a b e)) (liftEighty (outerColumn f a b))\n      (liftEighty (rootFamily f)) ∧\n    rebuild (liftEighty (outerProfile f a b e)) (liftEighty (rootFamily f)) =\n      liftEighty (outerColumn f a b) := by\n  have h : Link (liftEighty (outerProfile f a b e)) (liftEighty (outerColumn f a b))\n      (liftEighty (rootFamily f)) := by\n    intro i\n    let j : Time80 := ⟨i.val%80,by omega⟩\n    have hh := all_steps f a b e he j\n    have h4 : (i.val%80)%4=i.val%4 := by omega\n    have h2 : (i.val%80)%2=i.val%2 := by omega\n    have ht : ((i.val+1)%240)%80=(i.val%80+1)%80 := by omega\n    simpa only [j,liftEighty,tick,next80,Step,Valid,Legal,Emit,Bind,\n      clock,advance,h4,h2,ht] using hh\n  exact ⟨h,rebuild_eq _ _ _ h⟩\n\n#print axioms variable_root_four_steps_iff\n#print axioms variable_root_predecessor_construct\nend Rec0Rotation.CompactVariableRoot\n",
+  "audit_text": "import CompactVariableRoot\nset_option autoImplicit false\nset_option Elab.async false\nset_option pp.all true\nopen W20Spatial\nopen Rec0Rotation.CompactVariableRoot\n\nexample (f g A : Bit) (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 x4 : Nat)\n    (hn : x4=4+5*A.val+9*g.val) :\n    (Step 0 p0 x0 x1 ⟨f.val,0,f.val⟩ ∧\n      Step 1 p1 x1 x2 ⟨0,1,0⟩ ∧ Step 2 p2 x2 x3 ⟨1,0,9⟩ ∧\n      Step 3 p3 x3 x4 ⟨0,1,0⟩) ↔\n    ∃ a b e : Bit, Admissible f a e ∧\n      x0=4+5*a.val+9*f.val ∧ x1=4+5*a.val ∧ x2=9 ∧\n      x3=tailCoefficient g A b ∧\n      p0=⟨e.val,f.val,4+5*a.val-f.val+e.val⟩ ∧\n      p1=⟨0,a.val,0⟩ ∧ p2=⟨1,0,tailCoefficient g A b⟩ ∧\n      p3=⟨tailLow g A,tailHigh g A b,0⟩ :=\n  variable_root_four_steps_iff f g A p0 p1 p2 p3 x0 x1 x2 x3 x4 hn\n\nexample (f a b e : Block → Bit)\n    (he : ∀ j, Admissible (f j) (a j) (e j)) :\n    Link (liftEighty (outerProfile f a b e)) (liftEighty (outerColumn f a b))\n      (liftEighty (rootFamily f)) ∧\n    rebuild (liftEighty (outerProfile f a b e)) (liftEighty (rootFamily f)) =\n      liftEighty (outerColumn f a b) :=\n  variable_root_predecessor_construct f a b e he\n\n#print Rec0Rotation.CompactVariableRoot.variable_root_four_steps_iff\n#print axioms Rec0Rotation.CompactVariableRoot.variable_root_four_steps_iff\n#print Rec0Rotation.CompactVariableRoot.variable_root_predecessor_construct\n#print axioms Rec0Rotation.CompactVariableRoot.variable_root_predecessor_construct\n",
+  "controller": {
+    "git_blob": "47a0a351a89954842f1480ccabe3c5f0dde34fa7",
+    "bytes": 8517,
+    "sha256": "7238344f188dc044a77e9fce66021b79d2be4b28000a995ca24f96387aef5115"
+  },
+  "controller_scope": "One fresh strict compilation only; original same-object replay and full imported audit remain separately pending. No provider compilation or provider replay.",
+  "literal_original_helpers": {
+    "need": {
+      "git_blob": "4208702807ac76743920aed122099ab52b09db51",
+      "bytes": 74,
+      "sha256": "b428c3500258012e9d357fe01d5a6468db63954ff4a15d8ccf521dedeb7a1331"
+    },
+    "pin": {
+      "git_blob": "3f54df85f40987a061d5b7c6c3b40d1b0666348d",
+      "bytes": 490,
+      "sha256": "5318e0068826bd7ff0126393e7cf6a43b9ed5b3a4e991a6e637025da4eec76f4"
+    },
+    "save": {
+      "git_blob": "2c1148db6d57a2e7361c46158fd6c29a19782120",
+      "bytes": 212,
+      "sha256": "7affe8aaff5d685c6d25d67cfbcf32c732190403a4a2babe85f2b8ce440030b7"
+    },
+    "child_env": {
+      "git_blob": "c9d4dba1bf2249c4237247ec5c25dda4288f7389",
+      "bytes": 454,
+      "sha256": "1d8700e2954ff0fb8fdf222af212ef578bfed65125425c94c7539ecb725f2322"
+    },
+    "before_exec": {
+      "git_blob": "735ad4de093969403d175a944f981ee2ab7c18b7",
+      "bytes": 281,
+      "sha256": "6e4e23a8da6f3ec550a74029149511ffe08c38aa26d2e56bef6243c560678f83"
+    },
+    "stage": {
+      "git_blob": "2f76c7c8d16a2d317c83e6400d9c95bb77c3d3b8",
+      "bytes": 2586,
+      "sha256": "49c2049f585b2fcf4a280785aa227ab78a8ec3a0d1cb900556bdfab769a58792"
+    }
+  },
+  "helper_origin": {
+    "git_blob": "61f75169f35b6e27fbbdaeffb897ac89abaeb85e",
+    "bytes": 33034,
+    "sha256": "451c90acf21f16f971584251c2ea29143006e946cfbacc7ad2b77b20ce861a85"
+  },
+  "mathematics": {
+    "root_family": "phase0=(f_j,0,f_j); phase1=(0,1,0); phase2=(1,0,9); phase3=(0,1,0)",
+    "admissibility": "f_j=0 and a_j=1 imply e_j=0",
+    "column_phases": [
+      "4+5*a_j+9*f_j",
+      "4+5*a_j",
+      "9",
+      "next f/a 00→1,01→4+5*b_j,10→6,11→8"
+    ],
+    "endpoints": [
+      "Rec0Rotation.CompactVariableRoot.variable_root_four_steps_iff",
+      "Rec0Rotation.CompactVariableRoot.variable_root_predecessor_construct"
+    ],
+    "qualifications": [
+      "Intermediate profile; arbitrary f is not asserted to be accepted by the fixed center.",
+      "No donor match, root-return path, positive compactCheck witness or all-time196 statement.",
+      "The exact fourth target and 79→0/239→0 seams are in the source."
+    ]
+  },
+  "native_calls": 0,
+  "accepted_provider_calls": 0
+}
