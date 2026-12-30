@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -42,8 +43,31 @@ for key, identity in array_keys.items():
             and git('rev-parse', 'HEAD:' + name).decode().strip()
                 == '73482ee8d73f3134005bf96a491496dea59fa878'
         )
-        if live.get(name) != prior and not from_advanced_sprint_index:
-            raise SystemExit('Concurrent edit of ' + key + ' record for ' + name)
+        live_row = live.get(name)
+        if live_row != prior and not from_advanced_sprint_index:
+            if key != 'changes' or not live_row or not prior:
+                raise SystemExit('Concurrent edit of ' + key + ' record for ' + name)
+            known = {'path', 'current_path', 'original_git_blob', 'current_sha256', 'reason', 'review_history'}
+            assert set(live_row) <= known and set(row) <= known, name
+            assert live_row['original_git_blob'] == row['original_git_blob'] == prior['original_git_blob'], name
+            next_path = row['current_path']
+            live_path = live_row['current_path']
+            previous_path = prior['current_path']
+            if live_path != next_path and next_path == previous_path:
+                row['current_path'] = live_path
+            else:
+                assert live_path in (next_path, previous_path), name
+            reasons = list(dict.fromkeys([live_row.get('reason', ''), row.get('reason', '')]))
+            row['reason'] = ' '.join(item for item in reasons if item)
+            review = list(live_row.get('review_history', []))
+            for item in row.get('review_history', []):
+                if item not in review:
+                    review.append(item)
+            if review:
+                row['review_history'] = review
+        if key == 'changes':
+            target = row['current_path']
+            row['current_sha256'] = hashlib.sha256(git('show', ':' + target)).hexdigest()
         if name not in live:
             order.append(name)
         live[name] = row
