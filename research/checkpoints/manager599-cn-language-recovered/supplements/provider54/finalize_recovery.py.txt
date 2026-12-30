@@ -1,0 +1,56 @@
+import base64,hashlib,json,pathlib,re
+root=pathlib.Path('/workspace/scratch/p196-manager599-recovery-20261229');rr=root/'recovery/provider54_639'
+expected=json.loads((rr/'EXPECTED_OVERLAY.json').read_text())['providers']
+def gitsha(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+def ident(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':gitsha(b)}
+t=json.loads((rr/'PREFIX_OBJECT_TRANSPORT.json').read_text());b=base64.b64decode(''.join(t['content_base64'].split()),validate=True)
+m=t['module'];actual=ident(b)
+if actual!=expected[m]['object']:raise RuntimeError('Prefix raw identity mismatch')
+p=root/pathlib.Path(*m.split('.')).with_suffix('.olean');p.parent.mkdir(parents=True,exist_ok=True)
+if p.exists() and p.read_bytes()!=b:raise RuntimeError('Changed existing Prefix object')
+p.write_bytes(b)
+prefix_receipt={'module':m,'object':actual,'object_path':str(p),'carrier':{k:v for k,v in t.items() if k!='content_base64'},'provider_native_calls':0}
+(rr/'PREFIX_CURRENT_RESTORE.json').write_text(json.dumps(prefix_receipt,indent=2)+'\n')
+carriers={}
+for filename in ['ARCHIVE721_CURRENT_RESTORE.json','COMMON_CURRENT_RESTORE.json']:
+ record=json.loads((rr/filename).read_text())
+ for row in record['records']:
+  carriers.setdefault((row['module'],row['kind']),[]).append(row['carrier'])
+leaf=json.loads((rr/'LEAF_RESTORE.json').read_text())
+for row in leaf['records']:
+ m=row['module'];carriers.setdefault((m,'source'),[]).append({'original_git_blob':expected[m]['source']['git_blob'],'transport':'original UTF8 Git blob'})
+ if 'carrier' in row:carriers.setdefault((m,'object'),[]).append(row['carrier'])
+carriers.setdefault((t['module'],'object'),[]).append(prefix_receipt['carrier'])
+records=[];outside={}
+for m,e in expected.items():
+ rel=pathlib.Path(*m.split('.'));row={'module':m}
+ for kind,suffix in [('source','.lean'),('object','.olean')]:
+  p=root/rel.with_suffix(suffix)
+  if not p.is_file():raise RuntimeError('Missing '+str(p))
+  a=ident(p.read_bytes())
+  if a!=e[kind]:raise RuntimeError('Final changed '+str(p))
+  row[kind]={'path':str(p),**a,'original_identity':e[kind],'carriers':carriers.get((m,kind),[])}
+  if not row[kind]['carriers']:raise RuntimeError('Missing custody '+m+' '+kind)
+ source=pathlib.Path(row['source']['path']).read_text()
+ imports=[]
+ for line in re.findall(r'^\s*import\s+([^\n]+)',source,re.M):imports.extend(line.split('--',1)[0].split())
+ row['imports']=imports
+ for dep in imports:
+  if dep not in expected:outside.setdefault(dep,[]).append(m)
+ records.append(row)
+if set(outside)!={'Std'}:raise RuntimeError('Unexpected external source import closure '+str(outside))
+result={
+ 'schema':'P196ExactAccepted54ProviderRecovery639/v1',
+ 'status':'ALL_54_ORIGINAL_SOURCE_OBJECT_PAIRS_EXACT',
+ 'scope':'Restoration and source-import closure inspection only; no new mathematical theorem or provider execution.',
+ 'root':str(root),'expected_overlay_git':'8322616cf70a5ea64f2457490b7a5d633844c1f1',
+ 'provider_count':len(records),'provider_compile_calls':0,'provider_checker_calls':0,
+ 'source_or_object_changes':0,'imports_outside_54':outside,
+ 'excluded_from_this_recovery':'The four later e918 accepted modules are restored separately by publisher630.',
+ 'custody_loss_observation':'Earlier successful44-provider restoration outputs were retained, but a subsequent selected-executor read found zero objects and no downloaded archives. This record verifies a fresh restoration in the currently selected execution environment; it does not assert a host-wide outage or infer mathematical failure.',
+ 'library721':{'library_file_id':'libfile_483f80c05f38819187f9cde4bd11b744','filename':'P196_Weak_Chronology_721_Checked.zip','bytes':21256960,'sha256':'df5896fb5cacbd685fcedaa7f49b5a77692590074d5a8b90628ba773394a28fc','matched_pairs':37},
+ 'common_custody':{'commit':'deebdd8b0902c2b027b97ac0170947b65b63ee87','manifest_git':'92e211afd6b70de27f079f330c4ccdd106d28c66','archive_sha256':'f1066c4439cd10b934d9c5b3505a50ba5c7057895689378b1b24e6136fb710cd','matched_pairs':8,'overlap_with_library721':1},
+ 'records':records}
+body=json.dumps(result,indent=2)+'\n';(rr/'RECOVERY54_FINAL.json').write_text(body)
+print(json.dumps({'status':result['status'],'pairs':len(records),'manifest_bytes':len(body.encode()),'manifest_sha256':hashlib.sha256(body.encode()).hexdigest(),'manifest_git_blob':gitsha(body.encode()),'prefix':prefix_receipt['object'],'root':str(root)},indent=2))
+

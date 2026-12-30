@@ -1,0 +1,44 @@
+import base64,gzip,hashlib,json,pathlib,sys
+root=pathlib.Path('/workspace/scratch/p196-manager599-recovery-20261229')
+rr=root/'recovery/provider54_639'
+expected=json.loads((rr/'EXPECTED_OVERLAY.json').read_text())
+def gitsha(b):
+    return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
+def verify(b,p,label):
+    got={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':gitsha(b)}
+    for k,v in got.items():
+        if p.get(k)!=v: raise RuntimeError(f'{label}: {k} {v} != {p.get(k)}')
+    return got
+def restore(path,b):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    if path.exists():
+        if path.read_bytes()!=b: raise RuntimeError(f'nonmatching existing path: {path}')
+        return 'already_exact'
+    path.write_bytes(b)
+    return 'restored'
+rows=[]
+for f in sorted((rr/'leaf_transport').glob('*.json')):
+    a=json.loads(f.read_text()); m=a['module']; e=expected['providers'][m]
+    rel=pathlib.Path(*m.split('.'))
+    s=a['source'].encode('utf8')
+    sp=root/rel.with_suffix('.lean'); op=root/rel.with_suffix('.olean')
+    row={'module':m,'transport_wrapper':str(f),'source':verify(s,e['source'],m+' source'),'source_path':str(sp)}
+    row['source_action']=restore(sp,s)
+    if 'object' in a:
+        carrier=a['object']
+        packed=base64.b64decode(''.join(carrier['content_base64'].split()),validate=True)
+        gh=gitsha(packed); gexp=carrier.get('embedded_gzip_git',carrier['carrier_git'])
+        if gh!=gexp: raise RuntimeError(f'{m} carrier Git mismatch {gh} != {gexp}')
+        if 'carrier_bytes' in carrier and len(packed)!=carrier['carrier_bytes']: raise RuntimeError(m+' carrier size mismatch')
+        if carrier['encoding']!='gzip': raise RuntimeError('unexpected encoding')
+        b=gzip.decompress(packed)
+        row['object']=verify(b,e['object'],m+' object')
+        row['object_path']=str(op);row['object_action']=restore(op,b)
+        row['carrier']={k:v for k,v in carrier.items() if k!='content_base64'}
+        row['carrier'].update({'gzip_bytes':len(packed),'gzip_sha256':hashlib.sha256(packed).hexdigest(),'gzip_git_blob':gh})
+    else: row['object_pending']=True
+    rows.append(row)
+result={'kind':'exact-original-provider-byte-restoration','provider_native_calls':0,'records':rows}
+(rr/'LEAF_RESTORE.json').write_text(json.dumps(result,indent=2)+'\n')
+print(json.dumps({'source_pairs':len(rows),'complete_pairs':sum('object' in x for x in rows),'pending':[x['module'] for x in rows if x.get('object_pending')],'record':str(rr/'LEAF_RESTORE.json')}))
+

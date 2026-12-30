@@ -1,0 +1,134 @@
+import LinearZeroGuard
+
+/-! An explicit repeated state certifies early termination of the zero-orbit
+scan. The collision endpoint binds the matrix prefilter's five positive cells
+and its two negative families to the original actual-196 Boolean checker.
+All reverse-and-add words and family proofs are imported unchanged. -/
+namespace Fusion196.CycleZeroGuard
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Fusion196.Loops Fusion196.Padded
+open Fusion196.ZeroOrbitGuard Fusion196.LinearZeroGuard
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 8000000
+
+/-- A witnessed repeat, including its preceding transient, bounds the entire
+future orbit. No finite-state pigeonhole or minimal-repeat premise is needed. -/
+theorem iterate_below_repeat {α : Type} (f : α → α) (q : α)
+    (i j : Nat) (hij : i < j)
+    (he : iterate f q i = iterate f q j) (n : Nat) :
+    ∃ k : Nat, k < j ∧ iterate f q n = iterate f q k := by
+  refine Nat.strongRecOn n ?_
+  intro n ih
+  by_cases hn : n < j
+  · exact ⟨n, hn, rfl⟩
+  · have hjn : j ≤ n := by omega
+    have hsum : j + (n - j) = n := by omega
+    have hsmaller : i + (n - j) < n := by omega
+    obtain ⟨k, hk, hresult⟩ := ih (i + (n - j)) hsmaller
+    refine ⟨k, hk, ?_⟩
+    apply Eq.trans ?_ hresult
+    calc
+      iterate f q n = iterate f q (j + (n - j)) := by rw [hsum]
+      _ = iterate f (iterate f q j) (n - j) := iterate_add f q _ _
+      _ = iterate f (iterate f q i) (n - j) := by rw [he]
+      _ = iterate f q (i + (n - j)) := (iterate_add f q _ _).symm
+
+theorem run_below_repeat {N : Nat} (M : DFA N) (q : Fin N)
+    (x i j : Nat) (hij : i < j)
+    (he : M.run q (List.replicate i x) = M.run q (List.replicate j x))
+    (n : Nat) : ∃ k : Nat, k < j ∧
+      M.run q (List.replicate n x) = M.run q (List.replicate k x) := by
+  have he' : iterate (fun r => M.step r x) q i =
+      iterate (fun r => M.step r x) q j := by
+    simpa only [run_replicate] using he
+  obtain ⟨k, hk, hkn⟩ :=
+    iterate_below_repeat (fun r => M.step r x) q i j hij he' n
+  refine ⟨k, hk, ?_⟩
+  simpa only [run_replicate] using hkn
+
+/-- The explicit state at which the binary adapter begins its zero scan. -/
+def prefixState {N : Nat} (M : DFA N) : Fin N :=
+  M.run M.start [1,0,0,0]
+
+private theorem rejectsAt_iff {N : Nat} (M : DFA N) (n : Nat) :
+    rejectsAt M n = true ↔
+      ¬ M.accepts (fsnE.word n) ∧ ¬ M.accepts (efoC.word n) := by
+  simp only [rejectsAt, Bool.and_eq_true, Bool.not_eq_true,
+    DFA.accepts, Bool.not_eq_true']
+
+/-- Stopping immediately before a repeated zero-state is exhaustive.
+Here j is the number of distinct visited states emitted by the adapter.
+Only the actual repeat equality and i<j are needed for the proof. -/
+theorem cycle_scan_iff_all {N : Nat} (M : DFA N) (i j : Nat)
+    (hij : i < j)
+    (he : M.run (prefixState M) (List.replicate i 0) =
+      M.run (prefixState M) (List.replicate j 0)) :
+    scan M (prefixState M) j = true ↔ ∀ n : Nat,
+      ¬ M.accepts (fsnE.word n) ∧ ¬ M.accepts (efoC.word n) := by
+  constructor
+  · intro hs n
+    obtain ⟨k, hk, hnk⟩ := run_below_repeat M (prefixState M) 0 i j hij he n
+    have hstate := (scan_iff M (prefixState M) j).mp hs k hk
+    apply (rejectsAt_iff M n).mp
+    rw [rejectsAt_eq_state]
+    change rejectsState M (M.run (prefixState M) (List.replicate n 0)) = true
+    rwa [hnk]
+  · intro h
+    apply (scan_iff M (prefixState M) j).mpr
+    intro n _
+    have hn := (rejectsAt_iff M n).mpr (h n)
+    rw [rejectsAt_eq_state] at hn
+    exact hn
+
+/-- Equality to the full first-N check justifies the implementation's earlier
+cycle stop without altering the all-padding mathematical contract. -/
+theorem cycle_scan_eq_linear {N : Nat} (M : DFA N) (i j : Nat)
+    (hij : i < j)
+    (he : M.run (prefixState M) (List.replicate i 0) =
+      M.run (prefixState M) (List.replicate j 0)) :
+    scan M (prefixState M) j = linearZeroGuard M := by
+  apply Bool.eq_iff_iff.mpr
+  exact (cycle_scan_iff_all M i j hij he).trans (linear_iff_all M).symm
+
+variable {N : Nat} {B : BooleanDFA N} {raw : Fin N → MonitorState → Bool}
+    {rb : State → Fin N → Fin N → Bool}
+
+def forcedWords : List Word := [w59, w74, w96, w109, w118]
+
+theorem forcedWords_accepted (pass : checkBooleanCertificate196 B raw rb = true)
+    (w : Word) (hw : w ∈ forcedWords) : B.toDFA.accepts w := by
+  simp only [forcedWords, List.mem_cons, List.mem_singleton] at hw
+  rcases hw with h | h | h | h | h
+  · rw [h]; exact forced59 pass
+  · rw [h]; exact forced74 pass
+  · rw [h]; exact forced96 pass
+  · rw [h]; exact forced109 pass
+  · rw [h]; exact forced118 pass
+
+/-- Terminal-mask-independent elimination from a concrete matrix trace.
+The positive word is one of the five actual seed-forced words; the negative
+word is an arbitrary padding of either checked family. Matching centers
+remain explicit, as in the binary prefilter's (state,center) dictionary. -/
+theorem forced_cell_collision_excludes (w : Word) (hw : w ∈ forcedWords)
+    (s : Strip) (hs : s = fsnE ∨ s = efoC) (n : Nat)
+    (hc : w.center = (s.word n).center)
+    (he : B.toDFA.run B.toDFA.start w.pairs =
+      B.toDFA.run B.toDFA.start (s.word n).pairs) :
+    checkBooleanCertificate196 B raw rb ≠ true := by
+  intro pass
+  have hp := forcedWords_accepted pass w hw
+  have hn : ¬ B.toDFA.accepts (s.word n) := by
+    rcases hs with hs | hs
+    · rw [hs]; exact fsnE_rejected pass n
+    · rw [hs]; exact efoC_rejected pass n
+  exact distinguish hp hn hc he
+
+#print axioms iterate_below_repeat
+#print axioms run_below_repeat
+#print axioms cycle_scan_iff_all
+#print axioms cycle_scan_eq_linear
+#print axioms forcedWords_accepted
+#print axioms forced_cell_collision_excludes
+end Fusion196.CycleZeroGuard

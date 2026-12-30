@@ -1,0 +1,122 @@
+"""Stream the retained UNFILTERED inverse graph; never generate an edge.
+
+The old safe graph assumes a first-hit boundary and is deliberately unused.
+Two views are retained: all saved C_n incoming paths, and a diagnostic
+filter by already accepted actual196 prefix obstructions only.
+"""
+from pathlib import Path
+import collections
+import gzip
+import hashlib
+import json
+import re
+
+ROOT = Path('/workspace/scratch/p196-manager599-recovery-20261229/cn_incoming607')
+SOURCE = ROOT.parent/'preimage_research/u18_ancestors_diagnostic.json.gz'
+EXPECTED_GZIP = '58875a744348c759cdb8198cd910050a81d235e5793f66076f89b47f067154ac'
+EXPECTED_RAW = 'f9affdc16f4a4e6db20c3074c2a62ccf4dd43ff9cd558758e9e7348e740151f7'
+
+def key(p, c):
+    return tuple(p), c
+
+def width(w):
+    return 2*len(w[0])+(w[1] is not None)
+
+def excluded(w):
+    p,c=w
+    if len(p)>=3 and tuple(p[:3]) in [(5,3,11),(5,3,15)]:
+        return 'accepted5311_5315_age3'
+    if len(p)>=3 and tuple(p[:3]) in [(10,7,2),(10,16,2)]:
+        return 'accepted1072_10162_age4'
+    if width(w)>=5 and tuple(p[:2]) in [(12,9),(3,2),(6,4)]:
+        return 'acceptedRoot95_strict_pair_return'
+    if width(w)>=4 and tuple(p[:3])==(1,3,0):
+        return 'acceptedG_raw_no_next_three'
+    if width(w)>=13 and tuple(p[:6])==(1,4,12,14,15,15):
+        return 'acceptedF_raw_no_next_six'
+    return None
+
+compressed=SOURCE.read_bytes()
+assert hashlib.sha256(compressed).hexdigest()==EXPECTED_GZIP
+raw_hash=hashlib.sha256()
+reports=[]
+n=depth=None
+live=filtered_live=set()
+next_live=set();next_filtered=set()
+edge_count=filtered_edge_count=0
+cuts=collections.Counter()
+examples={}
+levels=[]
+
+def finish_level():
+    global live,filtered_live,next_live,next_filtered,edge_count,filtered_edge_count,cuts,examples
+    if depth is None or depth<5:
+        return
+    def heads(states):
+        counts=collections.Counter(tuple(w[0][:3]) for w in states)
+        return [{'prefix':list(p),'count':c} for p,c in sorted(counts.items())]
+    levels.append({'original_depth':depth,'before_C':depth-4,
+      'unfiltered_sources':len(next_live),'unfiltered_edges':edge_count,
+      'filtered_sources':len(next_filtered),'filtered_edges':filtered_edge_count,
+      'unfiltered_widths':sorted({width(w) for w in next_live}),
+      'filtered_widths':sorted({width(w) for w in next_filtered}),
+      'unfiltered_prefix3':heads(next_live),'filtered_prefix3':heads(next_filtered),
+      'cut_edge_counts':dict(cuts),'examples_per_filtered_prefix3':list(examples.values())})
+    live,filtered_live=next_live,next_filtered
+    next_live=set();next_filtered=set();edge_count=filtered_edge_count=0
+    cuts=collections.Counter();examples={}
+
+record=None
+with gzip.open(SOURCE,'rt') as stream:
+    for line in stream:
+        raw_hash.update(line.encode())
+        if record is not None:
+            record.append(line)
+            if line.startswith('            }'):
+                rec=json.loads(''.join(record).strip().rstrip(','));record=None
+                if depth<5:
+                    continue
+                target=key(rec['target_pairs'],rec['target_center'])
+                assert rec['result']['status']=='COMPLETE_DIAGNOSTIC'
+                for a in rec['result']['answers']:
+                    source=key(a['pairs'],a['center'])
+                    if target in live:
+                        next_live.add(source);edge_count+=1
+                    if target in filtered_live:
+                        reason=excluded(source)
+                        if reason:
+                            cuts[reason]+=1
+                        else:
+                            next_filtered.add(source);filtered_edge_count+=1
+                            head=tuple(source[0][:3])
+                            examples.setdefault(head,{'source_pairs':list(source[0]),'source_center':source[1],
+                                'target_pairs':list(target[0]),'target_center':target[1],
+                                'flag':a['flag'],'high_guesses':a['high_guesses']})
+            continue
+        m=re.match(r'      "n": (\d+),',line)
+        if m:
+            if n is not None:
+                finish_level();reports.append({'n':n,'levels':levels})
+            n=int(m.group(1));depth=None;levels=[]
+            C=key([10,7,11]+[6]*(n+8),6)
+            live={C};filtered_live={C}
+            continue
+        m=re.match(r'          "depth": (\d+),',line)
+        if m:
+            finish_level();depth=int(m.group(1));continue
+        if line=='            {\n':
+            record=[line]
+finish_level();reports.append({'n':n,'levels':levels})
+assert raw_hash.hexdigest()==EXPECTED_RAW
+report={'status':'COMPUTATIONAL_PROJECTION_OF_EXISTING_UNFILTERED_GRAPH_ONLY',
+ 'new_inverse_enumerations':0,'native_calls':0,'input_gzip_sha256':EXPECTED_GZIP,
+ 'input_raw_sha256':EXPECTED_RAW,'input_original_commit':'b31b3a2e60aea671279c69a4813dd58c51461157',
+ 'input_gzip_git':'275ff3fea790fcb2faa8e9edb52cfe8103526f0c',
+ 'scope':'Sampled n=0,1,2 only; no uniform completeness or actual occurrence claim. No first-hit filter is applied. All paths are read from the old complete diagnostic, not generated here.',
+ 'filter_guards':'For an actual C_n of width23+2n, the accepted numeric upper-width bound implies age>=39+4n. Six incoming rows therefore have age>=33 and width>=17, sufficient for all listed actual-age and raw predecessor-width guards. This guard composition is explanatory, not a new audited theorem here.',
+ 'rows':reports}
+ROOT.mkdir(parents=True,exist_ok=True)
+out=ROOT/'SAVED_CN_HISTORY_PROJECTION.json'
+out.write_text(json.dumps(report,indent=2)+'\n')
+print(json.dumps({'rows':[{'n':r['n'],'levels':[{'before_C':l['before_C'],'all':l['unfiltered_sources'],'filtered':l['filtered_sources'],'heads':l['filtered_prefix3']} for l in r['levels']]} for r in reports],
+ 'output_bytes':out.stat().st_size,'output_sha256':hashlib.sha256(out.read_bytes()).hexdigest()}))

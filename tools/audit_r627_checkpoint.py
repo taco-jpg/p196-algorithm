@@ -23,6 +23,10 @@ ORIGINAL_BLOB = "a282538dadd6656eaf8ab78ffcf2f76a42daeda1"
 COPY_BLOB = "db0d2d66ca4f15d04a95fe1bd4eeed0f5c5f3d0c"
 NEW_BLOB = "3e6f7fd0675c60360ec832c859eb2af193c86636"
 SUMS_BLOB = "e032b0123c5290933c8ab221639544ce64c4e013"
+CANONICAL_NEW_BLOB = "ee919e87739b716c52f2cb3a6a0b45b7d4791163"
+CANONICAL_COPY_BLOB = "2feb7a75c5062fb3a86c90d994a3fb524b2f46c0"
+CANONICAL_SUMS_BLOB = "49f4a2f40fe2db1dae06b0dabe0f729ff3ae0a40"
+SUMS = PACKET + "/SHA256SUMS"
 MODULES = {"LowTotals": 4, "LowConstruct": 5, "LowScalar": 4,
            "ScalarObstruction": 10, "LowEight": 3}
 AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -83,12 +87,22 @@ def read(root, manifest, path, rows, *, digest=None, size=None, git_blob=None,
     return raw
 
 
-def prior_manifest(root, name, rows, copy=None):
+def canonical_mode(root):
+    # PR531 preserved all three originals while creating a current-location
+    # inventory. Do not silently fall back if only part of the custody set exists.
+    originals = [(root / (p + ".original")).exists()
+                 for p in (NEW, PREVIOUS, SUMS)]
+    require(all(originals) or not any(originals),
+            "Incomplete canonical-original custody set")
+    return all(originals)
+
+
+def prior_manifest(root, name, rows, copy=None, *, canonical=False):
     original = read(root, name, ORIGINAL, rows, git_blob=ORIGINAL_BLOB,
                     role="original-pr527-manifest")
     if copy is None:
-        copy = read(root, name, PREVIOUS, rows, git_blob=COPY_BLOB,
-                    role="copied-pr527-manifest")
+        copy = read(root, name, PREVIOUS + (".original" if canonical else ""),
+                    rows, git_blob=COPY_BLOB, role="copied-pr527-manifest")
     require(blob(copy) == COPY_BLOB and copy == original + b"\n",
             "Previous manifest is not the exact original plus one LF")
     old = json.loads(original)
@@ -98,8 +112,31 @@ def prior_manifest(root, name, rows, copy=None):
 
 
 def previous(root, name, value, rows):
-    old = prior_manifest(root, name, rows)
-    require(value == old, "Copied manifest JSON differs from original")
+    canonical = canonical_mode(root)
+    old = prior_manifest(root, name, rows, canonical=canonical)
+    if canonical:
+        live = read(root, name, PREVIOUS, rows, git_blob=CANONICAL_COPY_BLOB,
+                    role="canonical-pr527-manifest")
+        require(json.loads(live) == value, "Canonical previous JSON differs")
+        expected = dict(old)
+        expected["files"] = {
+            posixpath.relpath(posixpath.normpath(posixpath.join(BASE, "evidence", path)),
+                              PACKET): item for path, item in old["files"].items()}
+        copy_path = PREVIOUS + ".original"
+        copy_raw = read(root, name, copy_path, rows, git_blob=COPY_BLOB,
+                        role="canonical-pr527-original-copy")
+        expected["files"]["previous-manifest.json.original"] = {
+            "bytes": len(copy_raw), "sha256": sha(copy_raw)}
+        receipt = value.get("historical_location_receipt", {})
+        require(receipt.get("source_manifest") == "../evidence/manifest.json"
+                and receipt.get("original_copy") == "previous-manifest.json.original"
+                and receipt.get("original_sha256") == sha(copy_raw),
+                "Canonical previous location receipt differs")
+        require({k: v for k, v in value.items()
+                 if k != "historical_location_receipt"} == expected,
+                "Canonical previous changed historical metadata or mappings")
+    else:
+        require(value == old, "Copied manifest JSON differs from original")
     # Resolve relative names against the original evidence directory, NOT
     # continuation-r627. All 56 original targets remain in this exact archive.
     for target, item in old["files"].items():
@@ -153,19 +190,59 @@ def audit_log(raw, expected):
 
 
 def continuation(root, name, value, rows):
-    raw = read(root, name, NEW, rows, git_blob=NEW_BLOB, role="frozen-r627-manifest")
-    require(json.loads(raw) == value, "Continuation manifest JSON differs")
-    sums = read(root, name, PACKET + "/SHA256SUMS", rows, git_blob=SUMS_BLOB,
-                role="frozen-r627-checksum-inventory")
-    payloads = {}
-    for line in sums.decode().splitlines():
-        match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
-        require(match is not None, "Malformed frozen checksum entry")
-        digest, path = match.groups()
-        require(safe_path(path) and path not in payloads, "Unsafe or duplicate checksum path")
-        payloads[path] = read(root, name, PACKET + "/" + path, rows, digest=digest)
+    canonical = canonical_mode(root)
+    raw = read(root, name, NEW + (".original" if canonical else ""), rows,
+               git_blob=NEW_BLOB, role="frozen-r627-manifest")
+    frozen = json.loads(raw)
+    sums = read(root, name, SUMS + (".original" if canonical else ""),
+                rows, git_blob=SUMS_BLOB, role="frozen-r627-checksum-inventory")
+
+    def checksum_payloads(inventory, original_view=False):
+        payloads = {}
+        for line in inventory.decode().splitlines():
+            match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
+            require(match is not None, "Malformed checksum entry")
+            digest, path = match.groups()
+            require(safe_path(path) and path not in payloads,
+                    "Unsafe or duplicate checksum path")
+            mapped = path + (".original" if original_view and path in {
+                "manifest.json", "previous-manifest.json"} else "")
+            payloads[path] = read(root, name, PACKET + "/" + mapped, rows,
+                                  digest=digest)
+        return payloads
+
+    payloads = checksum_payloads(sums, original_view=canonical)
     require(len(payloads) == 119, "Frozen checksum scope changed")
-    old = prior_manifest(root, name, rows, payloads["previous-manifest.json"])
+    old = prior_manifest(root, name, rows, payloads["previous-manifest.json"],
+                         canonical=canonical)
+    if canonical:
+        live = read(root, name, NEW, rows, git_blob=CANONICAL_NEW_BLOB,
+                    role="canonical-r627-manifest")
+        require(json.loads(live) == value, "Canonical continuation JSON differs")
+        require({k: v for k, v in value.items()
+                 if k not in {"files", "canonical_transport_view"}} == frozen,
+                "Canonical continuation changed historical metadata")
+        transport = value.get("canonical_transport_view", {})
+        require(transport.get("original_manifest") == "manifest.json.original"
+                and transport.get("original_manifest_sha256") == sha(raw)
+                and transport.get("original_SHA256SUMS") == "SHA256SUMS.original"
+                and transport.get("original_SHA256SUMS_sha256") == sha(sums),
+                "Canonical transport receipt differs")
+        live_sums = read(root, name, SUMS, rows, git_blob=CANONICAL_SUMS_BLOB,
+                         role="canonical-r627-checksum-inventory")
+        live_payloads = checksum_payloads(live_sums)
+        require(set(live_payloads) == set(payloads) | {
+            "manifest.json.original", "previous-manifest.json.original", "SHA256SUMS.original"},
+            "Canonical checksum scope differs")
+        expected_files = {p: {"bytes": len(data), "sha256": sha(data)}
+                          for p, data in live_payloads.items() if p != "manifest.json"}
+        require(value.get("files") == expected_files and len(expected_files) == 121,
+                "Canonical continuation inventory differs")
+        # Check the independently pinned previous location mapping too.
+        previous(root, PREVIOUS, json.loads(live_payloads["previous-manifest.json"]), rows)
+    else:
+        require(frozen == value, "Continuation manifest JSON differs")
+    value = frozen
     require(value["prior_manifest_commit"] == ORIGINAL_COMMIT
             and value["status"] == "LEAN_CHECKED" and value["p196_status"] == "UNDECIDED"
             and value["toolchain"] == old["toolchain"] == "leanprover/lean4:v4.19.0",
@@ -290,7 +367,7 @@ def continuation(root, name, value, rows):
 
 
 def inspect(name, value, rows, *, root):
-    """Handle only the two immutable PR527 continuation manifests."""
+    """Handle the two PR527 manifests, including exact PR531 custody views."""
     if name not in {NEW, PREVIOUS}:
         return None
     schema = ("frozen PR527 continuation source/object/endpoint/dependency receipts"

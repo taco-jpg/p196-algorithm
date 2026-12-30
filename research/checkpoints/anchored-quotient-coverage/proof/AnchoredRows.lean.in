@@ -1,0 +1,160 @@
+import FiberLayout
+import P196.FoldedDFAMonitor.TerminalSaturation.Bounded
+
+/-! Exact finite quotient slots for the original 19-letter checker.
+The source and destination of each active row share the specified quotient.
+The pins are only claims about reached states, never about accepting bits. -/
+namespace Fusion196.AnchoredBudget
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+
+variable {Q N : Nat}
+
+structure Base (Q : Nat) where
+  root : Fin Q
+  step : Fin Q → Fin 19 → Fin Q
+
+abbrev Pins (Q : Nat) := Fin Q → List (List Nat)
+def Valid (xs : List Nat) := ∀ x ∈ xs, x < 19
+
+structure Projects (D : Base Q) (M : DFA N) (p : Fin N → Fin Q) : Prop where
+  root : p M.start = D.root
+  step : ∀ s (a : Fin 19), p (M.step s a.val) = D.step (p s) a
+
+def visits (M : DFA N) (A : Pins Q) (q : Fin Q) := (A q).map (M.run M.start)
+
+structure Witnesses (D : Base Q) (M : DFA N) (p : Fin N → Fin Q) (A : Pins Q) : Prop where
+  root : A D.root = [[]]
+  positive : ∀ q, 0 < (A q).length
+  valid : ∀ q xs, xs ∈ A q → Valid xs
+  distinct : ∀ q, (visits M A q).Nodup
+  inside : ∀ q s, s ∈ visits M A q → p s = q
+
+/-- A row is stored even for an unused source slot. Zero is a legal
+default because every fiber has at least one prescribed visit. -/
+structure Rows (D : Base Q) (N : Nat) where
+  cap : Fin Q → Nat
+  row : Fin Q → Fin 19 → Fin N → Fin N
+  exactSize : total cap = N
+  upper : ∀ q, cap q ≤ N
+  active : ∀ q a j, (row q a j).val < cap (D.step q a)
+
+variable {D : Base Q}
+
+def Rows.advance (T : Rows D N) (s : Slot Q) (x : Nat) : Slot Q :=
+  if hx : x < 19 then
+    if hj : s.2 < N then (D.step s.1 ⟨x,hx⟩, (T.row s.1 ⟨x,hx⟩ ⟨s.2,hj⟩).val)
+    else s
+  else s
+
+def Rows.atWord (T : Rows D N) (xs : List Nat) : Slot Q :=
+  xs.foldl T.advance (D.root,0)
+
+structure Anchored (T : Rows D N) (A : Pins Q) : Prop where
+  lower : ∀ q, (A q).length ≤ T.cap q
+  pin : ∀ q i (hi : i < (A q).length), T.atWord (A q)[i] = (q,i)
+
+/-- A numbering assigns every one of the N states to exactly one active
+slot. The inverse is immaterial off the active domain. -/
+structure Numbering (T : Rows D N) where
+  pos : 0 < N
+  enc : Fin N → Slot Q
+  dec : Slot Q → Fin N
+  first : enc ⟨0,pos⟩ = (D.root,0)
+  live : ∀ x, (enc x).2 < T.cap (enc x).1
+  leftInv : ∀ x, dec (enc x) = x
+  rightInv : ∀ s, s.2 < T.cap s.1 → enc (dec s) = s
+
+def Rows.machine (T : Rows D N) (C : Numbering T) : DFA N where
+  positive := C.pos
+  step x a := C.dec (T.advance (C.enc x) a)
+  final _ _ := false
+
+theorem machine_projects (T : Rows D N) (C : Numbering T) :
+    Projects D (T.machine C) (fun x => (C.enc x).1) := by
+  constructor
+  · exact congrArg Prod.fst C.first
+  · intro s a
+    have hj := Nat.lt_of_lt_of_le (C.live s) (T.upper _)
+    change (C.enc (C.dec (T.advance (C.enc s) a.val))).1 = _
+    simp only [Rows.advance, dif_pos a.isLt, dif_pos hj]
+    rw [C.rightInv _ (T.active _ _ _)]
+
+theorem machine_run (T : Rows D N) (C : Numbering T) (s : Fin N)
+    (xs : List Nat) (hv : Valid xs) :
+    C.enc ((T.machine C).run s xs) = xs.foldl T.advance (C.enc s) := by
+  induction xs generalizing s with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [DFA.run_cons, List.foldl_cons, ih _ (fun a h => hv a (List.mem_cons_of_mem x h))]
+    have hx := hv x (by simp)
+    have hj := Nat.lt_of_lt_of_le (C.live s) (T.upper _)
+    have live : (T.advance (C.enc s) x).2 < T.cap (T.advance (C.enc s) x).1 := by
+      simp only [Rows.advance, dif_pos hx, dif_pos hj]
+      exact T.active _ _ _
+    change xs.foldl T.advance (C.enc (C.dec (T.advance (C.enc s) x))) = _
+    rw [C.rightInv _ live]
+
+/-- Every projected machine obeying the prefix hypotheses is represented
+at its exact size. The same deterministic steps are recovered on every
+state and every legal letter, including transitions out of unreachable states. -/
+theorem normalize (M : DFA N) (p : Fin N → Fin Q) (A : Pins Q)
+    (hp : Projects D M p) (hw : Witnesses D M p A) :
+    ∃ T : Rows D N, ∃ C : Numbering T, Anchored T A ∧
+      SameSteps M (T.machine C) ∧ (∀ s, (C.enc s).1 = p s) := by
+  obtain ⟨L⟩ := layout_exists M.start p (visits M A) hw.distinct hw.inside
+  have lo (q) : (A q).length ≤ L.cap q := by
+    simpa only [visits, List.length_map] using L.lower q
+  have live (s) : (L.encode s).2 < L.cap (L.encode s).1 := by
+    rw [L.projects]
+    exact L.live s
+  have bound (s) := Nat.lt_of_lt_of_le (L.live s) (L.upper _)
+  let row (q : Fin Q) (a : Fin 19) (j : Fin N) : Fin N :=
+    if j.val < L.cap q then
+      ⟨(L.encode (M.step (L.decode (q,j.val)) a.val)).2, bound _⟩
+    else M.start
+  have active (q a j) : (row q a j).val < L.cap (D.step q a) := by
+    unfold row
+    split
+    next hj =>
+      have e : p (L.decode (q,j.val)) = q :=
+        (L.projects _).symm.trans (congrArg Prod.fst (L.rightInv _ hj))
+      have h := L.live (M.step (L.decode (q,j.val)) a.val)
+      rw [hp.step, e] at h
+      exact h
+    next => exact Nat.lt_of_lt_of_le (hw.positive _) (lo _)
+  let T : Rows D N := ⟨L.cap,row,L.exactSize,L.upper,active⟩
+  have root : visits M A D.root = [M.start] := by simp [visits, hw.root]
+  have first : L.encode M.start = (D.root,0) := by
+    have h := L.pinned D.root 0 (by rw [root]; exact Nat.zero_lt_succ _)
+    simpa only [root,List.getElem_cons_zero] using h
+  let C : Numbering T := ⟨M.positive,L.encode,L.decode,first,live,L.leftInv,L.rightInv⟩
+  have eq (s : Fin N) (a : Fin 19) :
+      T.advance (L.encode s) a.val = L.encode (M.step s a.val) := by
+    have hs := live s
+    have hb := bound s
+    simp only [Rows.advance, dif_pos a.isLt, dif_pos hb, T, row, if_pos hs,
+      L.leftInv]
+    apply Prod.ext
+    · exact ((congrArg (fun q => D.step q a) (L.projects s)).trans
+        (hp.step s a).symm).trans (L.projects _).symm
+    · rfl
+  have same : SameSteps M (T.machine C) := by
+    intro s x hx
+    change M.step s x = L.decode (T.advance (L.encode s) x)
+    rw [eq s ⟨x,hx⟩, L.leftInv]
+  refine ⟨T,C,⟨lo,?_⟩,same,L.projects⟩
+  intro q i hi
+  have valid := hw.valid q _ (List.getElem_mem hi)
+  have h := machine_run T C M.start (A q)[i] valid
+  rw [← sameSteps_run M _ same _ _ valid] at h
+  change L.encode (M.run M.start (A q)[i]) = (A q)[i].foldl T.advance (L.encode M.start) at h
+  rw [first] at h
+  have pin := L.pinned q i (by simpa only [visits,List.length_map] using hi)
+  apply h.symm.trans
+  simpa only [visits,List.getElem_map] using pin
+
+end Fusion196.AnchoredBudget

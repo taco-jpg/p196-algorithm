@@ -1,0 +1,103 @@
+import P196.Direct196Nongrowth.EarlierOuterPhysical
+import P196.Direct196Nongrowth.Earlier100SecondColumn
+import P196.Direct196Nongrowth.Earlier101SecondColumn
+
+/-!
+The exhaustive six-clock physical cover with checked second-column
+restrictions in its100 and101 arms. Every row is an actual iterPairs row.
+The other four arms remain present without extra assumptions.
+-/
+namespace P196.Direct196Nongrowth.EarlierHistoryRefinement
+open DecimalDigits FoldedDecimal OverflowCarryNormalization
+open P196.Direct196Nongrowth.EarlierOuterPhysical
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 400000
+
+/-- Complete outer cover and necessary constraints in the two growing-source
+arms. The output argument is a column-sum function; canonical consumers bind
+it on its entire active range. No realizability of a scalar arm is asserted. -/
+def RefinedEarlierHistory (u : Nat → Nat) (L : Nat) (out : Nat → Nat) : Prop :=
+  EarlierOuterCases (u 0) ((iterPairs u L 1).2 0) ((iterPairs u L 2).2 0) (out 0)
+    (carry u L) (carry (iterPairs u L 1).2 (iterPairs u L 1).1) (carry (iterPairs u L 2).2 (iterPairs u L 2).1) ∧
+  (carry u L = 1 → carry (iterPairs u L 1).2 (iterPairs u L 1).1 = 0 → carry (iterPairs u L 2).2 (iterPairs u L 2).1 = 0 →
+    (iterPairs u L 1).1 = L + 1 ∧ (iterPairs u L 2).1 = L + 1 ∧ (iterPairs u L 3).1 = L + 1 ∧
+    carry (iterPairs u L 1).2 L = 1 ∧
+    Earlier100SecondColumn.SecondProfiles
+      (u 1) ((iterPairs u L 1).2 1) ((iterPairs u L 2).2 1) (out 0) (out 1)
+      (carry u (L - 1)) (carry (iterPairs u L 1).2 (L - 1)) (carry (iterPairs u L 2).2 (L - 1))) ∧
+  (carry u L = 1 → carry (iterPairs u L 1).2 (iterPairs u L 1).1 = 0 → carry (iterPairs u L 2).2 (iterPairs u L 2).1 = 1 →
+    (iterPairs u L 1).1 = L + 1 ∧ (iterPairs u L 2).1 = L + 1 ∧ (iterPairs u L 3).1 = L + 2 ∧
+    out 0 = 10 ∧ carry (iterPairs u L 1).2 L = 1 ∧ carry (iterPairs u L 2).2 L = 1 ∧
+    Earlier101SecondColumn.SecondProfile
+      (u 1) ((iterPairs u L 1).2 1) ((iterPairs u L 2).2 1) (out 1)
+      (carry u (L - 1)) (carry (iterPairs u L 1).2 (L - 1)) (carry (iterPairs u L 2).2 (L - 1)))
+
+/-- All six coarse alternatives remain present. The source outer11 or13 in
+the refined arms follows from that cover and is not an added hypothesis. -/
+theorem physical_refined_earlier_history
+    (u : Nat → Nat) (L : Nat) (hu : Admissible L u) (hL : 2 ≤ L)
+    (hhead : (iterPairs u L 3).2 0 = 10 ∨ (iterPairs u L 3).2 0 = 11) :
+    RefinedEarlierHistory u L (iterPairs u L 3).2 := by
+  have hCases := three_outer_histories u L hu hhead
+  unfold RefinedEarlierHistory
+  refine ⟨hCases, ?_, ?_⟩
+  · intro hU hV hR
+    have hu0 : u 0 = 11 := by
+      have hc := hCases
+      unfold EarlierOuterCases at hc
+      omega
+    have hOne : iterPairs u L 1 = (L + 1, nextColumns u L) := by
+      simp only [iterPairs, nextWidth, hU, Nat.one_ne_zero, if_false]
+    have hV' : carry (nextColumns u L) (L + 1) = 0 := by
+      simpa only [hOne] using hV
+    have hTwo : iterPairs u L 2 =
+        (L + 1, nextColumns (nextColumns u L) (L + 1)) := by
+      simp only [iterPairs, nextWidth, hU, Nat.one_ne_zero, if_false, hV', if_true]
+    have hR' : carry (nextColumns (nextColumns u L) (L + 1)) (L + 1) = 0 := by
+      simpa only [hTwo] using hR
+    have hThree : iterPairs u L 3 = (L + 1,
+        nextColumns (nextColumns (nextColumns u L) (L + 1)) (L + 1)) := by
+      simp only [iterPairs, nextWidth, hU, Nat.one_ne_zero, if_false, hV', hR', if_true,
+        Nat.add_assoc, Nat.reduceAdd]
+    have hHead' :
+        nextColumns (nextColumns (nextColumns u L) (L + 1)) (L + 1) 0 = 10 ∨
+        nextColumns (nextColumns (nextColumns u L) (L + 1)) (L + 1) 0 = 11 := by
+      simpa only [hThree] using hhead
+    obtain ⟨_, _, hvBack, hp⟩ := Earlier100SecondColumn.physical100_second_profiles
+      u L hu hL hu0 hU hV' hR' hHead'
+    refine ⟨congrArg Prod.fst hOne, congrArg Prod.fst hTwo,
+      congrArg Prod.fst hThree, ?_, ?_⟩
+    · simpa only [hOne] using hvBack
+    · simpa only [hOne, hTwo, hThree] using hp
+  · intro hU hV hR
+    have hu0 : u 0 = 13 := by
+      have hc := hCases
+      unfold EarlierOuterCases at hc
+      omega
+    have hOne : iterPairs u L 1 = (L + 1, nextColumns u L) := by
+      simp only [iterPairs, nextWidth, hU, Nat.one_ne_zero, if_false]
+    have hV' : carry (nextColumns u L) (L + 1) = 0 := by
+      simpa only [hOne] using hV
+    have hTwo : iterPairs u L 2 =
+        (L + 1, nextColumns (nextColumns u L) (L + 1)) := by
+      simp only [iterPairs, nextWidth, hU, Nat.one_ne_zero, if_false, hV', if_true]
+    have hR' : carry (nextColumns (nextColumns u L) (L + 1)) (L + 1) = 1 := by
+      simpa only [hTwo] using hR
+    have hThree : iterPairs u L 3 = (L + 2,
+        nextColumns (nextColumns (nextColumns u L) (L + 1)) (L + 1)) := by
+      simp only [iterPairs, nextWidth, hU, Nat.one_ne_zero, if_false, hV', hR', if_true,
+        Nat.add_assoc, Nat.reduceAdd]
+    obtain ⟨_, _, hg0, hvBack, hrBack, hp⟩ := Earlier101SecondColumn.physical101_second_profile
+      u L hu hL hu0 hU hV' hR'
+    refine ⟨congrArg Prod.fst hOne, congrArg Prod.fst hTwo,
+      congrArg Prod.fst hThree, ?_, ?_, ?_, ?_⟩
+    · simpa only [hThree] using hg0
+    · simpa only [hOne] using hvBack
+    · simpa only [hTwo] using hrBack
+    · simpa only [hOne, hTwo, hThree] using hp
+
+#print axioms RefinedEarlierHistory
+#print axioms physical_refined_earlier_history
+end P196.Direct196Nongrowth.EarlierHistoryRefinement

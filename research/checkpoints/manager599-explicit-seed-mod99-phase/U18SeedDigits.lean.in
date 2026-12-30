@@ -1,0 +1,339 @@
+import P196.Foundations.LychrelDigitSums
+namespace P196.Direct196Nongrowth.U18Explicit599
+open DecimalDigits Lychrel196
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 300000
+
+def seedWidth (n : Nat) : Nat := 22+2*n
+/-- Ordinary decimal word1499, then n+7 eights, n+7 sevens, then5300. -/
+def seedDigits (n i : Nat) : Nat :=
+  if i<2 then 0 else if i=2 then 3 else if i=3 then 5
+  else if i<n+11 then 7 else if i<2*n+18 then 8
+  else if i<2*n+20 then 9 else if i=2*n+20 then 4
+  else if i=2*n+21 then 1 else 0
+def seed (n : Nat) : Nat := value (seedDigits n) (seedWidth n)
+
+private theorem digits_bounded (n i : Nat) : seedDigits n i≤9 := by
+  unfold seedDigits
+  repeat' first | split | decide
+private theorem leading_one (n : Nat) :
+    seedDigits n (seedWidth n-1)=1 := by
+  unfold seedDigits seedWidth
+  repeat' first | split | omega
+
+theorem canonical_seed (n : Nat) :
+    Canonical (seed n) (seedDigits n) (seedWidth n) := by
+  refine ⟨by unfold seedWidth; omega,?_,?_,rfl⟩
+  · intro i _
+    exact digits_bounded n i
+  · rw [leading_one]
+    decide
+
+theorem seed_positive (n : Nat) : 0<seed n := by
+  exact value_positive (seedDigits n) (seedWidth n)
+    (canonical_seed n).1 (canonical_seed n).2.2.1
+
+
+private def pairWeight (r k : Nat) : Nat :=
+  if k=0 then 0 else if k=1 then 53 else if k<r+5 then 77
+  else if k=r+5 then 87 else if k<2*r+9 then 88
+  else if k=2*r+9 then 99 else if k=2*r+10 then 14 else 0
+
+private def pairTotal (r k : Nat) : Nat :=
+  if k≤1 then 0 else if k≤r+5 then 53+77*(k-2)
+  else if k≤2*r+9 then 53+77*(r+3)+87+88*(k-(r+6))
+  else if k=2*r+10 then 53+77*(r+3)+87+88*(r+3)+99
+  else 53+77*(r+3)+87+88*(r+3)+113
+
+private theorem seven_digit (n i : Nat) (lo : 4≤i) (hi : i<n+11) :
+    seedDigits n i=7 := by
+  unfold seedDigits
+  rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),if_pos hi]
+
+private theorem eight_digit (n i : Nat) (lo : n+11≤i) (hi : i<2*n+18) :
+    seedDigits n i=8 := by
+  unfold seedDigits
+  rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),
+    if_neg (by omega),if_pos hi]
+
+private theorem nine_digit (n i : Nat) (lo : 2*n+18≤i) (hi : i<2*n+20) :
+    seedDigits n i=9 := by
+  unfold seedDigits
+  rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),
+    if_neg (by omega),if_neg (by omega),if_pos hi]
+
+private theorem four_digit (n : Nat) : seedDigits n (2*n+20)=4 := by
+  unfold seedDigits
+  rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),
+    if_neg (by omega),if_neg (by omega),if_neg (by omega),if_pos rfl]
+
+private theorem zero_above (n i : Nat) (lo : 2*n+22≤i) :
+    seedDigits n i=0 := by
+  unfold seedDigits
+  rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),
+    if_neg (by omega),if_neg (by omega),if_neg (by omega),
+    if_neg (by omega),if_neg (by omega)]
+
+private theorem pair_digits (r k : Nat) :
+    seedDigits (2*r) (2*k) + 10*seedDigits (2*r) (2*k+1) =
+      pairWeight r k := by
+  by_cases h0 : k=0
+  · subst k; simp [seedDigits,pairWeight]
+  by_cases h1 : k=1
+  · subst k; simp [seedDigits,pairWeight]
+  by_cases h2 : k<r+5
+  · rw [seven_digit (2*r) (2*k) (by omega) (by omega),
+      seven_digit (2*r) (2*k+1) (by omega) (by omega)]
+    simp [pairWeight,h0,h1,h2]
+  by_cases h3 : k=r+5
+  · rw [seven_digit (2*r) (2*k) (by omega) (by omega),
+      eight_digit (2*r) (2*k+1) (by omega) (by omega)]
+    simp [pairWeight,h0,h1,h2,h3]
+  by_cases h4 : k<2*r+9
+  · rw [eight_digit (2*r) (2*k) (by omega) (by omega),
+      eight_digit (2*r) (2*k+1) (by omega) (by omega)]
+    simp [pairWeight,h0,h1,h2,h3,h4]
+  by_cases h5 : k=2*r+9
+  · rw [nine_digit (2*r) (2*k) (by omega) (by omega),
+      nine_digit (2*r) (2*k+1) (by omega) (by omega)]
+    simp only [pairWeight,if_neg h0,if_neg h1,if_neg h2,if_neg h3,if_neg h4,if_pos h5]
+  by_cases h6 : k=2*r+10
+  · have ha : 2*k=2*(2*r)+20 := by omega
+    have hb : 2*k+1=seedWidth (2*r)-1 := by unfold seedWidth; omega
+    rw [hb,leading_one,ha,four_digit]
+    simp only [pairWeight,if_neg h0,if_neg h1,if_neg h2,if_neg h3,if_neg h4,if_neg h5,if_pos h6]
+  · rw [zero_above (2*r) (2*k) (by omega),
+      zero_above (2*r) (2*k+1) (by omega)]
+    simp [pairWeight,h0,h1,h2,h3,h4,h5,h6]
+
+private theorem pairTotal_succ (r k : Nat) :
+    pairTotal r (k+1) = pairTotal r k + pairWeight r k := by
+  by_cases hz : k≤1
+  · have h : k=0 ∨ k=1 := by omega
+    rcases h with rfl | rfl
+    · simp [pairTotal,pairWeight]
+    · have hb : 2≤r+5 := by omega
+      simp [pairTotal,pairWeight,hb]
+  have h0 : k≠0 := by omega
+  have h1 : k≠1 := by omega
+  by_cases h2 : k<r+5
+  · simp only [pairTotal,
+      pairWeight,
+      if_neg (show ¬ ((k)≤1) by omega),
+      if_pos (show (k)≤r+5 by omega),
+      if_neg (show ¬ ((k+1)≤1) by omega),
+      if_pos (show (k+1)≤r+5 by omega),
+      if_neg h0,
+      if_neg h1,
+      if_pos h2]
+    omega
+  by_cases h3 : k=r+5
+  · simp only [pairTotal,
+      pairWeight,
+      if_neg (show ¬ ((k)≤1) by omega),
+      if_pos (show (k)≤r+5 by omega),
+      if_neg (show ¬ ((k+1)≤1) by omega),
+      if_neg (show ¬ ((k+1)≤r+5) by omega),
+      if_pos (show (k+1)≤2*r+9 by omega),
+      if_neg h0,
+      if_neg h1,
+      if_neg h2,
+      if_pos h3]
+    omega
+  by_cases h4 : k<2*r+9
+  · simp only [pairTotal,
+      pairWeight,
+      if_neg (show ¬ ((k)≤1) by omega),
+      if_neg (show ¬ ((k)≤r+5) by omega),
+      if_pos (show (k)≤2*r+9 by omega),
+      if_neg (show ¬ ((k+1)≤1) by omega),
+      if_neg (show ¬ ((k+1)≤r+5) by omega),
+      if_pos (show (k+1)≤2*r+9 by omega),
+      if_neg h0,
+      if_neg h1,
+      if_neg h2,
+      if_neg h3,
+      if_pos h4]
+    omega
+  by_cases h5 : k=2*r+9
+  · simp only [pairTotal,
+      pairWeight,
+      if_neg (show ¬ ((k)≤1) by omega),
+      if_neg (show ¬ ((k)≤r+5) by omega),
+      if_pos (show (k)≤2*r+9 by omega),
+      if_neg (show ¬ ((k+1)≤1) by omega),
+      if_neg (show ¬ ((k+1)≤r+5) by omega),
+      if_neg (show ¬ ((k+1)≤2*r+9) by omega),
+      if_pos (show (k+1)=2*r+10 by omega),
+      if_neg h0,
+      if_neg h1,
+      if_neg h2,
+      if_neg h3,
+      if_neg h4,
+      if_pos h5]
+    omega
+  by_cases h6 : k=2*r+10
+  · simp only [pairTotal,
+      pairWeight,
+      if_neg (show ¬ ((k)≤1) by omega),
+      if_neg (show ¬ ((k)≤r+5) by omega),
+      if_neg (show ¬ ((k)≤2*r+9) by omega),
+      if_pos (show (k)=2*r+10 by omega),
+      if_neg (show ¬ ((k+1)≤1) by omega),
+      if_neg (show ¬ ((k+1)≤r+5) by omega),
+      if_neg (show ¬ ((k+1)≤2*r+9) by omega),
+      if_neg (show ¬ ((k+1)=2*r+10) by omega),
+      if_neg h0,
+      if_neg h1,
+      if_neg h2,
+      if_neg h3,
+      if_neg h4,
+      if_neg h5,
+      if_pos h6]
+  · simp only [pairTotal,
+      pairWeight,
+      if_neg (show ¬ ((k)≤1) by omega),
+      if_neg (show ¬ ((k)≤r+5) by omega),
+      if_neg (show ¬ ((k)≤2*r+9) by omega),
+      if_neg (show ¬ ((k)=2*r+10) by omega),
+      if_neg (show ¬ ((k+1)≤1) by omega),
+      if_neg (show ¬ ((k+1)≤r+5) by omega),
+      if_neg (show ¬ ((k+1)≤2*r+9) by omega),
+      if_neg (show ¬ ((k+1)=2*r+10) by omega),
+      if_neg h0,
+      if_neg h1,
+      if_neg h2,
+      if_neg h3,
+      if_neg h4,
+      if_neg h5,
+      if_neg h6]
+
+private theorem value_pairs_mod99 (r k : Nat) :
+    value (seedDigits (2*r)) (2*k) % 99 = pairTotal r k % 99 := by
+  induction k with
+  | zero => simp [value, pairTotal]
+  | succ k ih =>
+    have h0 : 10^(2*k)%99=1 := by
+      rw [AstraModular.ten_pow_mod99]
+      have hp : (2*k)%2=0 := by omega
+      simp [hp]
+    have h1 : 10^(2*k+1)%99=10 := by
+      rw [AstraModular.ten_pow_mod99]
+      have hp : (2*k+1)%2≠0 := by omega
+      simp [hp]
+    have hd0 : (seedDigits (2*r) (2*k)*10^(2*k))%99 =
+        seedDigits (2*r) (2*k)%99 := by
+      rw [Nat.mul_mod,h0,Nat.mul_one,Nat.mod_mod]
+    have hd1 : (seedDigits (2*r) (2*k+1)*10^(2*k+1))%99 =
+        (10*seedDigits (2*r) (2*k+1))%99 := by
+      calc
+        _=(seedDigits (2*r) (2*k+1)%99*10)%99 := by rw [Nat.mul_mod,h1]
+        _=(seedDigits (2*r) (2*k+1)*10)%99 := Nat.mod_mul_mod _ _ _
+        _=_ := by rw [Nat.mul_comm]
+    rw [show 2*(k+1)=(2*k+1)+1 by omega, value, value]
+    rw [pairTotal_succ, ← pair_digits]
+    omega
+
+/-- Exact modulo99 phase for the even-index explicit decimal family. -/
+theorem seed_mod99 (r : Nat) :
+    seed (2*r) % 99 = (55+66*r)%99 := by
+  have hw : seedWidth (2*r)=2*(2*r+11) := by unfold seedWidth; omega
+  unfold seed
+  rw [hw, value_pairs_mod99]
+  unfold pairTotal
+  rw [if_neg (by omega),if_neg (by omega),if_neg (by omega),if_neg (by omega)]
+  omega
+
+
+private theorem orbit_mod9_power (n k : Nat) :
+    orbit n k % 9 = (2^k*n)%9 := by
+  induction k with
+  | zero => simp [orbit]
+  | succ k ih =>
+    rw [orbit,step_mod9]
+    calc
+      (2*orbit n k)%9=(2*(2^k*n))%9 := by
+        have h := congrArg (fun x => (2*x)%9) ih
+        simpa only [Nat.mul_mod_mod] using h
+      _=(2^(k+1)*n)%9 := by
+        simp only [Nat.pow_succ,Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm]
+
+private theorem orbit_eight_mod9 (n k : Nat) :
+    orbit n (k+8)%9 = (4*(orbit n k))%9 := by
+  rw [orbit_mod9_power,Nat.pow_add]
+  calc
+    (2^k*2^8*n)%9=(2^8*(2^k*n))%9 := by
+      simp only [Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm]
+    _=(4*(2^k*n))%9 := by
+      simpa only [show 2^8%9=4 by decide] using
+        (Nat.mod_mul_mod (2^8) (2^k*n) 9).symm
+    _=(4*orbit n k)%9 := by
+      have h := congrArg (fun x => (4*x)%9) (orbit_mod9_power n k)
+      simpa only [Nat.mul_mod_mod] using h.symm
+
+private theorem actual_phase_mod9 (r : Nat) :
+    orbit 196 (38+8*r)%9 = (1+3*r)%9 := by
+  induction r with
+  | zero =>
+    rw [orbit_mod9_power]
+  | succ r ih =>
+    rw [show 38+8*(r+1)=(38+8*r)+8 by omega, orbit_eight_mod9]
+    rw [Nat.mul_mod, ih]
+    omega
+
+private theorem mod99_of_mod9_and11 (a b : Nat)
+    (h9 : a%9=b%9) (ha : a%11=0) (hb : b%11=0) :
+    a%99=b%99 := by
+  have a9 : (a%99)%9=a%9 := Nat.mod_mod_of_dvd a (by decide)
+  have b9 : (b%99)%9=b%9 := Nat.mod_mod_of_dvd b (by decide)
+  have a11 : (a%99)%11=0 := by
+    rw [Nat.mod_mod_of_dvd a (by decide : 11∣99),ha]
+  have b11 : (b%99)%11=0 := by
+    rw [Nat.mod_mod_of_dvd b (by decide : 11∣99),hb]
+  have al := Nat.mod_lt a (by decide : 0<99)
+  have bl := Nat.mod_lt b (by decide : 0<99)
+  omega
+
+/-- The explicit seeds have the exact modulo99 phase of the indicated196 ages. -/
+theorem seed_phase_matches196 (r : Nat) :
+    seed (2*r)%99 = orbit 196 (38+8*r)%99 := by
+  have h9 := actual_phase_mod9 r
+  have h11 := AstraModular.orbit_mod11_eq_zero_of_six_le
+    196 (38+8*r) (by decide) (by omega)
+  have h9' : (orbit 196 (38+8*r)%99)%9=(1+3*r)%9 := by
+    simpa only [Nat.mod_mod_of_dvd _ (by decide : 9∣99)] using h9
+  have h11' : (orbit 196 (38+8*r)%99)%11=0 := by
+    simpa only [Nat.mod_mod_of_dvd _ (by decide : 11∣99)] using h11
+  have hb := Nat.mod_lt (orbit 196 (38+8*r)) (by decide : 0<99)
+  rw [seed_mod99]
+  omega
+
+/-- Exact modulo99 alignment persists along the two actual numeric orbits. -/
+theorem all_orbit_phases_match196 (r t : Nat) :
+    orbit (seed (2*r)) t %99 = orbit 196 (38+8*r+t)%99 := by
+  have hs11 : seed (2*r)%11=0 := by
+    have h := congrArg (fun x => x%11) (seed_phase_matches196 r)
+    simp only [Nat.mod_mod_of_dvd _ (by decide : 11∣99)] at h
+    rw [h]
+    exact AstraModular.orbit_mod11_eq_zero_of_six_le
+      196 (38+8*r) (by decide) (by omega)
+  induction t with
+  | zero => simpa only [orbit, Nat.add_zero] using seed_phase_matches196 r
+  | succ t ih =>
+    have h9 := congrArg (fun x => x%9) ih
+    simp only [Nat.mod_mod_of_dvd _ (by decide : 9∣99)] at h9
+    change (step (orbit (seed (2*r)) t))%99 =
+      (step (orbit 196 (38+8*r+t)))%99
+    apply mod99_of_mod9_and11
+    · rw [step_mod9,step_mod9]
+      have h := congrArg (fun x => (2*x)%9) h9
+      simpa only [Nat.mul_mod_mod] using h
+    · exact Nat.mod_eq_zero_of_dvd
+        (AstraModular.orbit_preserves_dvd11 (seed (2*r)) (t+1)
+          (Nat.dvd_of_mod_eq_zero hs11))
+    · exact AstraModular.orbit_mod11_eq_zero_of_six_le
+        196 (38+8*r+(t+1)) (by decide) (by omega)
+
+end P196.Direct196Nongrowth.U18Explicit599

@@ -1,0 +1,109 @@
+name: P196 isolated accepted-object native check
+
+on:
+  push:
+    branches:
+      - checkpoint/manager529-20261228
+    paths:
+      - research/checkpoints/manager599-direct196-native/intake.json
+  workflow_dispatch: {}
+
+# The controller uses this permission only to create immutable Git blobs.
+# It never creates or updates trees, commits, branches, or refs.
+permissions:
+  contents: write
+
+concurrency:
+  group: p196-direct196-prebuilt-pr520
+  cancel-in-progress: false
+
+jobs:
+  check_one_new_module:
+    if: github.ref == 'refs/heads/checkpoint/manager529-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - name: Restore the pinned controller and run the isolated native attempt
+        shell: bash
+        env:
+          P196_API_TOKEN: ${{ github.token }}
+          CONTROLLER_BLOB: '1a2dbed64780e3d344526a5bcaa5ceea4a5ff8d6'
+          CONTROLLER_SHA256: 'b8cd5584b26f90da926917416bdcd31a31587a34dcbbf51e5e4273d1d15712c0'
+        run: |
+          python3 -u - <<'PY'
+          import base64
+          import datetime
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+          import traceback
+          import urllib.request
+
+          output = Path("p196-native-output")
+          output.mkdir(parents=True, exist_ok=True)
+          receipt = {
+              "schema": "p196-native-bootstrap-v1",
+              "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "workflow_commit": os.environ["GITHUB_SHA"],
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "controller_blob": os.environ["CONTROLLER_BLOB"],
+              "controller_sha256": os.environ["CONTROLLER_SHA256"],
+              "status": "STARTED",
+          }
+          def save():
+              (output / "bootstrap.json").write_text(
+                  json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          save()
+          try:
+              assert os.environ["GITHUB_REPOSITORY"] == "taco-jpg/p196-algorithm"
+              assert os.environ["GITHUB_REF"] == "refs/heads/checkpoint/manager529-20261228"
+              identity = receipt["controller_blob"]
+              assert re.fullmatch("[0-9a-f]{40}", identity)
+              request = urllib.request.Request(
+                  "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/" + identity,
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": "Bearer " + os.environ["P196_API_TOKEN"],
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "p196-prebuilt-native-bootstrap",
+                  })
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  metadata = json.loads(response.read(1024 * 1024))
+              assert metadata["sha"] == identity and metadata["encoding"] == "base64"
+              data = base64.b64decode(re.sub(r"\s+", "", metadata["content"]), validate=True)
+              assert len(data) == metadata["size"]
+              assert hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() == identity
+              assert hashlib.sha256(data).hexdigest() == receipt["controller_sha256"]
+              path = output / "controller.py"
+              path.write_bytes(data)
+              compile(data.decode("utf-8"), str(path), "exec")
+              receipt["status"] = "EXACT_CONTROLLER_RESTORED_AND_SYNTAX_CHECKED"
+              receipt["bytes"] = len(data)
+              save()
+          except BaseException as exc:
+              receipt["status"] = "BOOTSTRAP_FAILED"
+              receipt["error_type"] = type(exc).__name__
+              receipt["error"] = str(exc)
+              save()
+              (output / "bootstrap-error.log").write_text(traceback.format_exc(), encoding="utf-8")
+              raise
+          completed = subprocess.run([sys.executable, "-u", str(path)])
+          sys.exit(completed.returncode)
+          PY
+
+      - name: Preserve all first-attempt sources, objects, logs, and receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: p196-native-output/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6

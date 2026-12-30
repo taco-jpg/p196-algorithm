@@ -1,0 +1,163 @@
+import NumericSemantics
+
+/-!
+DRAFT: not compiled or kernel-replayed by researcher607.
+General original odd-width canonical/folded residue bridge, followed by the
+explicit periodic word needed by the ten-ancestor family. No actual196 entry
+or phase premise is asserted. Existing provider source/object files are
+unchanged.
+-/
+namespace P196.Direct196Nongrowth.OddFoldedResidue607
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts Fusion196.ArithmeticConflict622
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 400000
+
+/-- Evaluate the outer paired coefficients, ending in an ordinary center
+digit. This uses the original units-first positional convention. -/
+def foldedValue : List Nat → Nat → Nat
+  | [], c => c
+  | a :: xs, c => a + 10 * foldedValue xs c
+
+private theorem value_outer (d : Nat → Nat) (k : Nat) :
+    value d (2 * (k + 1) + 1) =
+      d 0 + 10 * value (fun i => d (i + 1)) (2 * k + 1) +
+        d (2 * k + 2) * 10 ^ (2 * k + 2) := by
+  rw [show 2 * (k + 1) + 1 = (2 * k + 2) + 1 by omega, value]
+  have hv := value_shift d (2 * k + 1)
+  have hidx : (2 * k + 1) + 1 = 2 * k + 2 := by omega
+  rw [hidx] at hv
+  rw [hv]
+
+private theorem outer_pairs (d : Nat → Nat) (k : Nat) :
+    List.ofFn (fun i : Fin (k + 1) =>
+      columnSum d (2 * (k + 1) + 1) i.val) =
+    (d 0 + d (2 * k + 2)) ::
+      List.ofFn (fun i : Fin k =>
+        columnSum (fun j => d (j + 1)) (2 * k + 1) i.val) := by
+  rw [List.ofFn_succ]
+  apply congrArg₂ List.cons
+  · change d 0 + d (2 * (k + 1) + 1 - 1 - 0) = d 0 + d (2 * k + 2)
+    have hidx : 2 * (k + 1) + 1 - 1 - 0 = 2 * k + 2 := by omega
+    rw [hidx]
+  · apply congrArg List.ofFn
+    funext i
+    have hi := i.isLt
+    change d (i.val + 1) + d (2 * (k + 1) + 1 - 1 - (i.val + 1)) =
+      d (i.val + 1) + d ((2 * k + 1 - 1 - i.val) + 1)
+    have hidx :
+        2 * (k + 1) + 1 - 1 - (i.val + 1) =
+          (2 * k + 1 - 1 - i.val) + 1 := by omega
+    rw [hidx]
+
+/-- Odd-width pairing preserves the residue modulo99. This identity holds
+for arbitrary natural coefficients; no bounded-digit assumption is needed. -/
+theorem odd_value_mod99 (d : Nat → Nat) (k : Nat) :
+    value d (2 * k + 1) % 99 =
+      foldedValue
+        (List.ofFn (fun i : Fin k => columnSum d (2 * k + 1) i.val))
+        (d k) % 99 := by
+  induction k generalizing d with
+  | zero =>
+    simp [value, foldedValue]
+  | succ k ih =>
+    rw [outer_pairs]
+    change value d (2 * (k + 1) + 1) % 99 =
+      ((d 0 + d (2 * k + 2)) +
+        10 * foldedValue
+          (List.ofFn (fun i : Fin k =>
+            columnSum (fun j => d (j + 1)) (2 * k + 1) i.val))
+          (d (k + 1))) % 99
+    have hinner := ih (fun i => d (i + 1))
+    change value (fun i => d (i + 1)) (2 * k + 1) % 99 =
+      foldedValue
+        (List.ofFn (fun i : Fin k =>
+          columnSum (fun j => d (j + 1)) (2 * k + 1) i.val))
+        (d (k + 1)) % 99 at hinner
+    have hp : 10 ^ (2 * k + 2) % 99 = 1 := by
+      rw [AstraModular.ten_pow_mod99]
+      have he : (2 * k + 2) % 2 = 0 := by omega
+      simp only [he, if_pos rfl]
+    rw [value_outer]
+    simp only [Nat.add_mod, Nat.mul_mod, hp, Nat.mod_mod,
+      Nat.mul_one, Nat.reduceMod]
+    rw [hinner]
+    omega
+
+/-- Every original canonical realization of an odd-center folded word has
+the same residue, read from its full paired half and its actual center.
+The odd width and the center's divisibility by2 are derived from Represents. -/
+theorem represents_odd_mod99 (z : Nat) (pairs : List Nat) (center : Nat)
+    (hz : Represents z (⟨pairs, some center⟩ : Word)) :
+    z % 99 = foldedValue pairs (center / 2) % 99 := by
+  obtain ⟨L, d, hcan, hfold⟩ := hz
+  have hwidth : L = 2 * pairs.length + 1 := by
+    have hw := congrArg width hfold
+    simp only [fold_width, width, fullCoefficients, List.length_append,
+      List.length_reverse, Option.toList_some, List.length_cons,
+      List.length_nil] at hw
+    omega
+  subst L
+  have hhalf : (2 * pairs.length + 1) / 2 = pairs.length := by omega
+  have hodd : (2 * pairs.length + 1) % 2 ≠ 0 := by omega
+  have hp :
+      List.ofFn (fun i : Fin pairs.length =>
+        columnSum d (2 * pairs.length + 1) i.val) = pairs := by
+    have h := congrArg Word.pairs hfold
+    simpa only [foldPrefix, hhalf] using h
+  have hc :
+      columnSum d (2 * pairs.length + 1) pairs.length = center := by
+    have h := congrArg Word.center hfold
+    simpa only [foldPrefix, inputCenter, if_neg hodd, hhalf,
+      Option.some.injEq] using h
+  have hidx : 2 * pairs.length + 1 - 1 - pairs.length = pairs.length := by omega
+  have hcenter : d pairs.length + d pairs.length = center := by
+    simpa only [columnSum, reflected, hidx] using hc
+  have hdcenter : d pairs.length = center / 2 := by omega
+  have hv := odd_value_mod99 d pairs.length
+  rw [hp, hdcenter, hcan.2.2.2] at hv
+  exact hv
+
+private theorem foldedValue_append (xs ys : List Nat) (c : Nat) :
+    foldedValue (xs ++ ys) c = foldedValue xs (foldedValue ys c) := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    simp only [List.cons_append, foldedValue, ih]
+
+private theorem copies_pair_mod99 (n : Nat) :
+    foldedValue (copies [12,18] n) 6 % 99 = (6 + 192 * n) % 99 := by
+  induction n with
+  | zero => simp [copies, foldedValue]
+  | succ n ih =>
+    change (12 + 10 * (18 + 10 * foldedValue (copies [12,18] n) 6)) % 99 =
+      (6 + 192 * (n + 1)) % 99
+    omega
+
+private theorem fixed_prefix_mod99 (c : Nat) :
+    foldedValue [1,3,0,12,8,7,12,18,12,18] c % 99 = (613 + c) % 99 := by
+  simp only [foldedValue]
+  omega
+
+/-- Explicit-word specialization. It applies to EVERY original canonical
+realization; no chosen digit allocation or actual196 phase is assumed. -/
+theorem represents_ten_ancestor_word_mod99 (n z : Nat)
+    (hz : Represents z
+      (⟨[1,3,0,12,8,7,12,18,12,18] ++ copies [12,18] n, some 12⟩ : Word)) :
+    z % 99 = (25 + 93 * n) % 99 := by
+  have h := represents_odd_mod99 z
+    ([1,3,0,12,8,7,12,18,12,18] ++ copies [12,18] n) 12 hz
+  simp only [Nat.reduceDiv, foldedValue_append] at h
+  rw [fixed_prefix_mod99] at h
+  have hc := copies_pair_mod99 n
+  omega
+
+#print axioms odd_value_mod99
+#print axioms represents_odd_mod99
+#print axioms represents_ten_ancestor_word_mod99
+
+end P196.Direct196Nongrowth.OddFoldedResidue607

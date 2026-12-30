@@ -1,0 +1,62 @@
+from pathlib import Path
+import ast, hashlib, itertools, json
+
+OUT=Path('/tmp/p196-review639/cn_rank_lookup')
+OUT.mkdir(parents=True,exist_ok=True)
+PARSER=Path('/tmp/p196-review639/cn_rank_lookup/pinned_source/lookup_existing_tables607.py')
+raw=PARSER.read_bytes()
+assert hashlib.sha256(raw).hexdigest()=='11393f0dc1c01898c2215625161ddd9f0acd6bfa598f51c45f2edd0557e80fe2'
+SOURCE_PINS={"A124F4Data000.lean":"193e3af44134183f0eede3c7a2438481234eceb6ea2f33bdecbf62d07fb2fb68","A124F5Data000.lean":"6a807cb5c65b8920ffb5772b3b1bf3360a605054fd99123612c0cb292874e6dc","A124F5Data005.lean":"2bd1aa369ecba0c7551842691cc9f39780ee4fa7c6dbab31d28225048e792243","A124F5Data006.lean":"a3e65f3c4ea34ea5a22eeafb83387bee9ad504038864fc159f9d81aa4f0bf0ff","A124F5Data010.lean":"1f7889319b7e1c0ae0454d1a0f475194282595ed454f2459cf938179b9f36a8d"}
+for name,expected in SOURCE_PINS.items():
+ assert hashlib.sha256((PARSER.parent/name).read_bytes()).hexdigest()==expected, name
+parsed=ast.parse(raw.decode())
+safe=ast.Module(body=[x for x in parsed.body if isinstance(x,(ast.Import,ast.ImportFrom,ast.ClassDef,ast.FunctionDef))],type_ignores=[])
+scope={}
+exec(compile(safe,str(PARSER),'exec'),scope)
+ExistingTree=scope['ExistingTree']; code=scope['code']; binding=scope['binding']
+tables=[
+ (4,Path('/tmp/p196-review639/cn_rank_lookup/pinned_source/A124F4Tree.lean'),'A124F4Data*.lean','07f2653e23eb0bd6f1afe1557784cb8cfe74e08da61ed9b23e4e05b9d3df524d'),
+ (5,Path('/tmp/p196-review639/cn_rank_lookup/pinned_source/A124F5Tree.lean'),'A124F5Data*.lean','942601cc055378c0813c7ca81a4863d94502692de3a01ceb091f3cec1878e729')
+]
+prefixes=[[1,3,11],[5,1,9],[5,1,14],[5,6,9]]
+groups=[]
+source_inputs={}
+for k,root,pattern,sha in tables:
+ assert hashlib.sha256(root.read_bytes()).hexdigest()==sha
+ tree=ExistingTree(root,'ranks',pattern)
+ requests=[('V_binary_tail',[9,17],[3,12],k-2)]
+ requests += [('six_before_C_'+','.join(map(str,p)),p,list(range(19)),k-3) for p in prefixes]
+ for label,prefix,alphabet,count in requests:
+  entries=[]
+  for suffix in itertools.product(alphabet,repeat=count):
+   word=prefix+list(suffix)
+   tree.trace=[]
+   rank=tree.lookup(code(word))
+   item={'word':word,'wordCode':code(word),'rank':rank}
+   if label=='V_binary_tail': item['trace']=tree.trace
+   entries.append(item)
+  ranked=[e for e in entries if e['rank'] is not None]
+  histogram={}
+  for e in ranked: histogram[str(e['rank'])]=histogram.get(str(e['rank']),0)+1
+  groups.append({'table_width':k,'label':label,'prefix':prefix,'queries':len(entries),'ranked':len(ranked),'unranked':len(entries)-len(ranked),'rank_histogram':histogram,'max_rank':max([e['rank'] for e in ranked],default=None),'entries':entries})
+ source_inputs.update(tree.inputs)
+report={
+ 'status':'SOURCE_TABLE_LOOKUP_ONLY_NOT_A_NEW_LEAN_GATE',
+ 'scope':'New finite index lookups for the whole V-language prefix and all bounded extensions of four specified surviving three-symbol prefixes. Existing certificate tables and original parser are reused unchanged. No inverse graph generation, old query rerun, theorem compile, checker replay or provider mutation.',
+ 'parser':binding(PARSER),
+ 'parser_execution_boundary':'Only imports and existing function/class definitions were extracted by AST. The original query list, directory assignment and top-level execution were not executed.',
+ 'prior_nonoverlap_confirmation':'Researcher607 directly confirmed that the previous fixed F4/F5 records only queried [10,a,11,c] and [10,a,11,c,d], a in{7,16}, c,d in{6,15}; no exact V or these surviving-prefix queries were held.',
+ 'prior_F4_record':'6cab75f2cead7bc819b8ae0b27e974fc519535af',
+ 'prior_F5_record':'458c587444f800eafc8853021956df26e63ce2ec',
+ 'accepted_rank_API':'Agent124.PrefixR.actual_iterPairs_rank_R',
+ 'api_source_git':'187ee398deddde7422de05ac3a197655e6cb774f',
+ 'semantics':'A recorded some r bounds the age t by r after the same actual prefix is transported to projectK and the accepted RowsClosed/ShortClosed providers are supplied. A none entry gives no age bound and is not a realizability or infinite-ancestry assertion.',
+ 'exact_source_inputs':list(source_inputs.values()),
+ 'groups':groups,
+ 'native_calls':0,'provider_mutations':0,'inverse_enumerations':0,
+ 'restoration':'Exact existing Git source blobs restored to an owned temporary directory after retained source paths became unavailable. All source SHA256 pins checked before any query.',
+ 'F4_admission_boundary':'This source-table inspection does not add missing original F4 object custody or assert a fresh F4 native gate.'
+}
+p=OUT/'CN_EXISTING_RANK_LOOKUPS639.json'
+p.write_text(json.dumps(report,indent=2)+'\n')
+print(json.dumps({'record':binding(p),'groups':[{k:v for k,v in g.items() if k!='entries'} for g in groups]},indent=2))

@@ -1,0 +1,133 @@
+import WIncomingLanguage607
+
+/-! SOURCE DRAFT. Every original physical incoming edge to the complete
+flat V-parent word is nongrowing and has the complete deterministic source
+below. The center remains none and the width remains unchanged. -/
+namespace P196.Direct196Nongrowth.WPhysical607
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts Fusion196.ArithmeticConflict622
+open SevenColumnProjection SevenColumn Agent124.FastPred
+open P196.Direct196Nongrowth.CnIncoming607
+open P196.Direct196Nongrowth.VIncomingParity607
+open P196.Direct196Nongrowth.WIncoming607
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 5000
+set_option maxHeartbeats 1200000
+
+private theorem segment_part (q : Nat → Nat) (a m : Nat) :
+    segment q a m=part q a m := by
+  induction m generalizing a with
+  | zero => rfl
+  | succ m ih => rw [segment,part_cons,ih]
+private theorem fold_pairs (L : Nat) (q : Nat → Nat) :
+    (foldPrefix L q).pairs=wordPrefix q (L/2) := by
+  rw [wordPrefix,segment_part]
+  simp [foldPrefix,part]
+private theorem fold_column {L : Nat} {q : Nat → Nat}
+    {p : List Nat} {c : Option Nat} (he : foldPrefix L q=⟨p,c⟩)
+    (i : Nat) (hi : i<p.length) : q i=p.getD i 0 := by
+  have hpairs := congrArg Word.pairs he
+  have hlength := congrArg List.length hpairs
+  simp [foldPrefix] at hlength
+  have hi' : i<L/2 := by omega
+  have hget := congrArg (fun ys : List Nat => ys.getD i 0) hpairs
+  simpa [foldPrefix,List.getD_eq_getElem?_getD,hi'] using hget
+
+private theorem over_cons {v prev x y : Nat} {p s : List Nat}
+    (h : SevenColumn.OverflowTail (v::p) s prev x y) :
+    ∃ a r z, s=a::r ∧ a<19 ∧ z<2 ∧ SevenColumn.carry prev z=y ∧
+      v=SevenColumn.lowDigit a x+SevenColumn.lowDigit prev z ∧
+      SevenColumn.OverflowTail p r a (SevenColumn.carry a x) z := by
+  cases h with
+  | cons ha hz hy hv ht => exact ⟨_,_,_,rfl,ha,hz,hy,hv,ht⟩
+
+/-- This is a private specialization of the accepted growing output bound;
+the old [4,18] header obstruction is not claimed as a new result. -/
+private theorem W_nongrowing (xs : List Nat) (q : Nat → Nat) (N : Nat)
+    (ha : Admissible N q)
+    (hout : foldPrefix (nextWidth q N) (nextColumns q N)=
+      ⟨[4,18]++flatSource xs 1 1,none⟩) :
+    DecimalDigits.carry q N=0 := by
+  have hwidth : nextWidth q N=2*((flatSource xs 1 1).length+2) := by
+    have h := congrArg width hout
+    rw [fold_width] at h
+    simp [width,fullCoefficients] at h
+    omega
+  have hlim : nextWidth q N≤N+1 := by unfold nextWidth; split <;> omega
+  have h0 : nextColumns q N 0=4 := by simpa using fold_column hout 0 (by simp)
+  have h1 : nextColumns q N 1=18 := by simpa using fold_column hout 1 (by simp)
+  by_contra hflat
+  have hb := carry_bounded q N ha.2.2.1 N (Nat.le_refl N)
+  have ho : DecimalDigits.carry q N=1 := by omega
+  have hemit := folded_emission_overflow q N 0 ha.1 ho
+  have houter : nextColumns q N 0=1+SevenColumn.lowDigit (q 0) 0 := by
+    simpa only [Nat.sub_zero,extended,Nat.lt_irrefl,if_false,ho,
+      DecimalDigits.carry,SevenColumn.lowDigit,Nat.add_comm] using hemit
+  have houter4 : 4=1+SevenColumn.lowDigit (q 0) 0 := by
+    rw [←h0]
+    exact houter
+  have ht := actual_overflowTail q N 1 1 ha (by decide) (by omega) ho
+  have hidx : N-1+1=N := by omega
+  rw [Nat.sub_self,hidx,ho] at ht
+  change SevenColumn.OverflowTail [nextColumns q N 1] [q 1]
+    (q 0) (SevenColumn.carry (q 0) 0) 1 at ht
+  rcases over_cons ht with ⟨a,r,z,_hs,_ha,hz,hy,hv,_tail⟩
+  have hq0 : q 0<19 := by have h:=ha.2.2.1 0 ha.1; omega
+  obtain ⟨_hfirst,heq⟩ := overflowFirst_eq hq0 hz hy houter4
+  have hq13 : q 0=13 := by
+    change 13=q 0 at heq
+    exact heq.symm
+  rw [h1,hq13] at hv
+  change 18=SevenColumn.lowDigit a 1+SevenColumn.lowDigit 13 z at hv
+  rw [hq13] at hy
+  change SevenColumn.carry (4+9*1) z=1 at hy
+  have hbound :=
+    Actual196BSecondNongrowingRootOneGrowingRestriction.growing_output_bounds
+      4 1 18 a z (by decide) hz hy hv
+  omega
+
+/-- Full original Step cover of the flat V branch. No chosen canonical
+realization or independent carry witness is substituted. -/
+theorem whole_W_predecessor_cover (xs : List Nat) (w : Word)
+    (hxs : ThreeTwelveTail xs)
+    (hstep : Step w ⟨[4,18]++flatSource xs 1 1,none⟩) :
+    w=⟨[2,9]++secondFlatSource xs 1 1 0 0,none⟩ := by
+  rcases hstep with ⟨N,q,ha,hw,hout⟩
+  have hflat := W_nongrowing xs q N ha hout
+  have hwidth : N=2*((flatSource xs 1 1).length+2) := by
+    have h := congrArg width hout
+    rw [fold_width] at h
+    simp [nextWidth,hflat,width,fullCoefficients] at h
+    omega
+  have hhalf : N/2=(flatSource xs 1 1).length+2 := by omega
+  have hpref : wordPrefix (nextColumns q N) ((flatSource xs 1 1).length+2)=
+      [4,18]++flatSource xs 1 1 := by
+    have h := congrArg Word.pairs hout
+    simp only [nextWidth,hflat,if_pos rfl] at h
+    rw [fold_pairs,hhalf] at h
+    exact h
+  have hr := actual_noOverflow q N 0 ((flatSource xs 1 1).length+2)
+    ha (by omega) hflat
+  change SevenColumn.NoOverflow
+    (wordPrefix (nextColumns q N) ((flatSource xs 1 1).length+2))
+    (wordPrefix q ((flatSource xs 1 1).length+2))
+    (DecimalDigits.carry q 0) (DecimalDigits.carry q (N-0)) at hr
+  have hno : SevenColumn.NoOverflow ([4,18]++flatSource xs 1 1)
+      (wordPrefix q ((flatSource xs 1 1).length+2)) 0 0 := by
+    simpa only [Nat.sub_zero,DecimalDigits.carry,hflat,hpref] using hr
+  have hsource :=
+    flat_W_inverse xs (wordPrefix q ((flatSource xs 1 1).length+2)) hxs hno
+  have hpairs : (foldPrefix N q).pairs=[2,9]++secondFlatSource xs 1 1 0 0 := by
+    rw [fold_pairs,hhalf,hsource]
+  have hN : N%2=0 := by omega
+  have hcenter : (foldPrefix N q).center=none := by
+    simp [foldPrefix,inputCenter,hN]
+  rw [←hw]
+  change (⟨(foldPrefix N q).pairs,(foldPrefix N q).center⟩ : Word)=_
+  rw [hpairs,hcenter]
+
+#print axioms whole_W_predecessor_cover
+end P196.Direct196Nongrowth.WPhysical607

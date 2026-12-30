@@ -1,0 +1,92 @@
+import BudgetCoverage
+
+/-! Literal Boolean array transport on the original state indices.
+No projection or substitution of the two certificate witnesses is needed. -/
+namespace Fusion196.AnchoredBudget
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+variable {Q N : Nat} {D : Base Q}
+
+abbrev SlotMask (Q : Nat) := Slot Q → Fin 11 → Bool
+
+def packed (T : Rows D N) (C : Numbering T) (mask : SlotMask Q) : BooleanDFA N where
+  positive := C.pos
+  d a x b := decide (T.advance (C.enc a) x.val = C.enc b)
+  f a z := mask (C.enc a) z
+
+def slotMask (B : BooleanDFA N) {T : Rows D N} (C : Numbering T) : SlotMask Q :=
+  fun s z => B.f (C.dec s) z
+
+theorem indexed_run (B : BooleanDFA N) {T : Rows D N} (C : Numbering T)
+    (hs : SameSteps B.toDFA (T.machine C)) (xs : List Nat) (hv : Valid xs) :
+    C.enc (B.toDFA.run B.toDFA.start xs) = T.atWord xs := by
+  rw [sameSteps_run B.toDFA _ hs _ _ hv, machine_run T C _ _ hv]
+  change xs.foldl T.advance (C.enc ⟨0,C.pos⟩) = _
+  rw [C.first]
+  rfl
+
+theorem indexed_d (B : BooleanDFA N) {T : Rows D N} (C : Numbering T)
+    (hot : B.OneHot) (hs : SameSteps B.toDFA (T.machine C))
+    (a : Fin N) (x : Fin 19) (b : Fin N) :
+    B.d a x b = true ↔ T.advance (C.enc a) x.val = C.enc b := by
+  rw [B.transition_iff hot, hs _ _ x.isLt]
+  have h := machine_run T C a [x.val] (by
+    intro u hu
+    simp only [List.mem_singleton] at hu
+    exact hu.symm ▸ x.isLt)
+  simp only [DFA.run_singleton,List.foldl_cons,List.foldl_nil] at h
+  rw [← h]
+  constructor
+  · exact fun eq => congrArg C.enc eq
+  · intro eq
+    simpa only [C.leftInv] using congrArg C.dec eq
+
+theorem indexed_f (B : BooleanDFA N) {T : Rows D N} (C : Numbering T)
+    (a : Fin N) (z : Fin 11) : slotMask B C (C.enc a) z = B.f a z := by
+  simp only [slotMask, C.leftInv]
+
+theorem center_queries (B : BooleanDFA N) {T : Rows D N} (C : Numbering T)
+    (a : Fin N) :
+    B.toDFA.final a none = slotMask B C (C.enc a) 0 ∧
+    B.toDFA.final a (some 0) = slotMask B C (C.enc a) 1 := by
+  rw [B.toDFA_final_none, B.toDFA_final_some_zero, indexed_f, indexed_f]
+  exact ⟨rfl,rfl⟩
+
+/-- Equality of the complete original arrays, including false entries. -/
+theorem repack_eq (B : BooleanDFA N) {T : Rows D N} (C : Numbering T)
+    (hot : B.OneHot) (hs : SameSteps B.toDFA (T.machine C)) :
+    packed T C (slotMask B C) = B := by
+  have hd : (packed T C (slotMask B C)).d = B.d := by
+    funext a x b
+    apply Bool.eq_iff_iff.mpr
+    change decide (T.advance (C.enc a) x.val = C.enc b) = true ↔ _
+    rw [decide_eq_true_eq]
+    exact (indexed_d B C hot hs a x b).symm
+  have hf : (packed T C (slotMask B C)).f = B.f := by
+    funext a z
+    exact indexed_f B C a z
+  generalize packed T C (slotMask B C) = B' at hd hf ⊢
+  cases B
+  cases B'
+  simp only [BooleanDFA.mk.injEq]
+  exact ⟨hd,hf⟩
+
+/-- The original array indices, raw safety and Horn witnesses all survive.
+This is independent of any external CNF variable naming convention. -/
+theorem anchored_arrays (B : BooleanDFA N)
+    (raw : Fin N → MonitorState → Bool) (rb : State → Fin N → Fin N → Bool)
+    (p : Fin N → Fin Q) (A : Pins Q) (pass : checkBooleanCertificate196 B raw rb = true)
+    (hp : Projects D B.toDFA p) (hw : Witnesses D B.toDFA p A) :
+    ∃ T : Rows D N, ∃ C : Numbering T, Anchored T A ∧
+      (∀ a, (C.enc a).1 = p a) ∧
+      packed T C (slotMask B C) = B ∧
+      checkBooleanCertificate196 (packed T C (slotMask B C)) raw rb = true := by
+  obtain ⟨T,C,ha,hs,pr⟩ := normalize B.toDFA p A hp hw
+  have checks := pass
+  simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at checks
+  have he := repack_eq B C ((checkOneHot_iff B).mp checks.1) hs
+  exact ⟨T,C,ha,pr,he,by rw [he]; exact pass⟩
+
+end Fusion196.AnchoredBudget

@@ -1,0 +1,11 @@
+# Exact research checkpoint and recovery
+
+This is an excluded research checkpoint, preserving actual sources as .lean.in and exact new objects as lossless gzip. MANIFEST.json binds every original body and its stored representation. Sources, native stages, failed variants where present, full audits and individual reviews retain their original bytes. An AUTHOR_MANIFEST.json, where present, is the exact staging author's original manifest; MANIFEST.json records this publication's .lean.in paths without changing the original source bytes.
+
+Read RESULT.json, ARGUMENT.md, CHECKPOINT.md and the separate specification reviews for precise theorem scopes and verification evidence. Provider native execution is zero during this work and publication. A review is a statement-level check and never a substitute for the independently saved native gates. No copied provider object is presented as a new result.
+
+To recover, provide the exact accepted closure named by DEPENDENCIES.json in P196_PROVIDER_ROOT and run `python3 restore_objects.py NEW_EMPTY_DIRECTORY`. The helper verifies every dependency and stored/original hash, and restores the actual file names without invoking Lean. Existing stage receipts and run_stage.py preserve every original command, runtime path and limit. Use new unique stage labels if a future independent native run is warranted; publication did not rerun the recorded gates. RUNTIME_BINDINGS.json pins the compiler/checker identities.
+
+Earlier joined and mandatory providers are published at eca20fff9c02cf7b85d4374ba07f634baab73ae4. The accepted scalar and both repaired terminal providers are present at50aec1de35efbb2b8b9a8a9a70c1f78463869358 under research/checkpoints/earlier100-second-column/P196/Direct196Nongrowth; their exact identities are retained in the dependency receipts. No duplication or rebuilding of those accepted providers is required. The older complete six-clock/age closure is retained by the preceding76031b79 checkpoint and its dependencies.
+
+Canonical main integration and full repository catalog, reference, preservation, documentation-language and verification gates remain with manager301. The sparse checkpoint publisher claims only the explicit native results and exact artifact readback. No main ref was moved. No occurrence, global contradiction or P196 resolution is claimed.

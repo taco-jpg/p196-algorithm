@@ -1,0 +1,140 @@
+import CnIncomingLanguage607
+import P196.Agent117P2641.Agent124FastPred
+
+/-! SOURCE DRAFT. Complete necessary growing-tail grammar for the
+3/12-word language of C_n parents. States retain previous coefficient and
+both reflected carry ports. The genuine odd center is explicit. -/
+namespace P196.Direct196Nongrowth.VGrowingLanguage607
+open SevenColumn
+open P196.Direct196Nongrowth.CnIncoming607
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 6000
+set_option maxHeartbeats 1600000
+
+inductive State
+  | one0 | one1 | two0 | two1 | four0 | four1 | eight0 | eight1
+  | nine10 | nine01
+  deriving DecidableEq, Repr
+
+def previous : State → Nat
+  | .one0 => 1 | .one1 => 10 | .two0 => 2 | .two1 => 11
+  | .four0 => 4 | .four1 => 13 | .eight0 => 8 | .eight1 => 17
+  | .nine10 => 9 | .nine01 => 9
+def lowPort : State → Nat
+  | .one1 | .two1 | .four1 | .eight1 | .nine10 => 1
+  | _ => 0
+def highPort : State → Nat
+  | .one1 | .two1 | .four1 | .eight1 | .nine01 => 1
+  | _ => 0
+
+def nextStates (st : State) (v : Nat) : List State :=
+  match st with
+  | .eight0 | .eight1 => if v=12 then [.four0,.four1] else []
+  | .four0 => if v=12 then [.eight0,.eight1] else []
+  | .four1 => if v=12 then [.eight0,.eight1] else
+      if v=3 then [.nine10] else []
+  | .two0 => if v=3 then [.one0,.one1] else
+      if v=12 then [.nine01] else []
+  | .two1 => if v=3 then [.one0,.one1] else []
+  | .one0 | .one1 => if v=3 then [.two0,.two1] else []
+  | .nine10 => if v=12 then [.two0] else []
+  | .nine01 => if v=3 then [.four1] else []
+
+inductive TailPath : State → List Nat → List Nat → State → Prop
+  | nil (st : State) : TailPath st [] [] st
+  | cons {st st' finish : State} {v : Nat} {p s : List Nat}
+      (edge : st'∈nextStates st v) (tail : TailPath st' p s finish) :
+      TailPath st (v::p) (previous st'::s) finish
+
+private theorem ov_cons {v prev x y : Nat} {p s : List Nat}
+    (h : OverflowTail (v::p) s prev x y) :
+    ∃ a r z, s=a::r ∧ a<19 ∧ z<2 ∧ carry prev z=y ∧
+      v=lowDigit a x+lowDigit prev z ∧ OverflowTail p r a (carry a x) z := by
+  cases h with
+  | cons ha hz hy hv ht => exact ⟨_,_,_,rfl,ha,hz,hy,hv,ht⟩
+
+/-- All next states are forced by the original local equations AND the
+next reflected outer-carry condition. In particular the two coefficient9
+states are kept separate, with ports(1,0) and(0,1). -/
+private theorem transition_complete (st : State) (v a z j : Nat)
+    (hv : v=3 ∨ v=12) (ha : a<19) (hz : z<2) (hj : j<2)
+    (hout : carry (previous st) z=highPort st)
+    (he : v=lowDigit a (lowPort st)+lowDigit (previous st) z)
+    (hjout : carry a j=z) :
+    ∃ st', st'∈nextStates st v ∧ a=previous st' ∧
+      carry a (lowPort st)=lowPort st' ∧ z=highPort st' := by
+  have htest : (nextStates st v).any (fun st' =>
+      decide (a=previous st' ∧ carry a (lowPort st)=lowPort st' ∧
+        z=highPort st'))=true := by
+    have hzc : z=0 ∨ z=1 := by omega
+    have hjc : j=0 ∨ j=1 := by omega
+    cases st <;> rcases hv with rfl | rfl <;>
+      rcases hzc with rfl | rfl <;> rcases hjc with rfl | rfl <;>
+      simp [nextStates,previous,lowPort,highPort,carry,lowDigit] at hout he hjout ⊢ <;>
+      omega
+  obtain ⟨st',hmem,hm⟩ := List.any_eq_true.mp htest
+  exact ⟨st',hmem,of_decide_eq_true hm⟩
+
+theorem overflow_source_language (p s : List Nat) (st : State)
+    (hp : ThreeTwelveTail p)
+    (h : OverflowTail p s (previous st) (lowPort st) (highPort st)) :
+    ∃ finish, TailPath st p s finish := by
+  induction p generalizing s st with
+  | nil =>
+    cases h
+    exact ⟨st,TailPath.nil st⟩
+  | cons v p ih =>
+    rcases ov_cons h with ⟨a,r,z,rfl,ha,hz,hout,he,ht⟩
+    obtain ⟨j,hj,hjout⟩ := ht.outer_carry
+    have hv := hp v (by simp)
+    have hp' : ThreeTwelveTail p := by
+      intro b hb
+      exact hp b (List.mem_cons_of_mem v hb)
+    obtain ⟨st',hmem,haeq,hlo,hhi⟩ :=
+      transition_complete st v a z j hv ha hz hj hout he hjout
+    rw [hlo,hhi,haeq] at ht
+    obtain ⟨finish,hpath⟩ := ih r st' hp' ht
+    refine ⟨finish,?_⟩
+    rw [haeq]
+    exact TailPath.cons hmem hpath
+
+private theorem path_last {p s : List Nat} {c : Nat} {st finish : State}
+    (h : TailPath st p (s++[c]) finish) : c=previous finish := by
+  induction s generalizing st p with
+  | nil =>
+    cases h with
+    | cons he ht =>
+      cases ht with
+      | nil => rfl
+  | cons a s ih =>
+    cases h with
+    | cons he ht => exact ih ht
+
+/-- A genuine odd source center is even. This removes both unmatched9
+states and the odd matched representatives at the terminal position. -/
+theorem overflow_centered_language (p s : List Nat) (c : Nat) (st : State)
+    (hp : ThreeTwelveTail p)
+    (h : OverflowTail p (s++[c]) (previous st) (lowPort st) (highPort st))
+    (hc : c%2=0) :
+    ∃ finish, TailPath st p (s++[c]) finish ∧ c=previous finish ∧
+      finish∈[State.one1,State.two0,State.four0,State.eight0] := by
+  obtain ⟨finish,hpath⟩ := overflow_source_language p (s++[c]) st hp h
+  have he := path_last hpath
+  rw [he] at hc
+  refine ⟨finish,hpath,he,?_⟩
+  cases finish <;> simp [previous] at hc ⊢
+
+private theorem prefix_leaf :
+    (Agent124.FastPred.pred2 [9,17]).all (fun s =>
+      decide (s=[4,18] ∨ s=[18,8] ∨ s=[18,17]))=true := by decide +kernel
+
+theorem prefix_V_predecessors (s : List Nat) (h : LongCompatible [9,17] s) :
+    s=[4,18] ∨ s=[18,8] ∨ s=[18,17] := by
+  exact of_decide_eq_true (List.all_eq_true.mp prefix_leaf _
+    (Agent124.FastPred.longCompatible_mem_pred2 h))
+
+#print axioms overflow_source_language
+#print axioms overflow_centered_language
+#print axioms prefix_V_predecessors
+end P196.Direct196Nongrowth.VGrowingLanguage607

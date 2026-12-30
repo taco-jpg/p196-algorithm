@@ -1,0 +1,163 @@
+import VIncomingParity607
+import VGrowingLanguage607
+
+/-! SOURCE DRAFT. Complete necessary whole predecessor cover of
+V=([9,17]++xs,none), for a nonempty arbitrary 3/12 tail. Both growth cases,
+the original full source row and the genuine center are retained. -/
+namespace P196.Direct196Nongrowth.VPhysical607
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.OrbitCuts Fusion196.ArithmeticConflict622
+open SevenColumnProjection
+open P196.Direct196Nongrowth.CnIncoming607
+open P196.Direct196Nongrowth.VIncomingParity607
+open P196.Direct196Nongrowth.VGrowingLanguage607
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 6000
+set_option maxHeartbeats 1600000
+
+def GrowingForm (xs : List Nat) (w : Word) : Prop :=
+  ∃ st body c finish, (st=State.eight0 ∨ st=State.eight1) ∧
+    w=⟨[18,previous st]++body,some c⟩ ∧ body.length+1=xs.length ∧
+    TailPath st xs (body++[c]) finish ∧ c=previous finish ∧
+    finish∈[State.one1,State.two0,State.four0,State.eight0]
+
+private theorem segment_part (q : Nat → Nat) (a m : Nat) :
+    segment q a m=part q a m := by
+  induction m generalizing a with
+  | zero => rfl
+  | succ m ih => rw [segment,part_cons,ih]
+private theorem fold_pairs (L : Nat) (q : Nat → Nat) :
+    (foldPrefix L q).pairs=wordPrefix q (L/2) := by
+  rw [wordPrefix,segment_part]
+  simp [foldPrefix,part]
+private theorem segment_append (q : Nat → Nat) (a m r : Nat) :
+    segment q a (m+r)=segment q a m ++ segment q (a+m) r := by
+  simpa only [segment_part] using part_add q a m r
+private theorem fold_column {L : Nat} {q : Nat → Nat}
+    {p : List Nat} {c : Option Nat} (he : foldPrefix L q=⟨p,c⟩)
+    (i : Nat) (hi : i<p.length) : q i=p.getD i 0 := by
+  have hpairs := congrArg Word.pairs he
+  have hlength := congrArg List.length hpairs
+  simp [foldPrefix] at hlength
+  have hi' : i<L/2 := by omega
+  have hget := congrArg (fun ys : List Nat => ys.getD i 0) hpairs
+  simpa [foldPrefix,List.getD_eq_getElem?_getD,hi'] using hget
+
+theorem whole_V_predecessor_cover (xs : List Nat) (w : Word)
+    (hxs : ThreeTwelveTail xs) (hpos : 0<xs.length)
+    (hstep : Step w ⟨[9,17]++xs,none⟩) :
+    (w=⟨[4,18]++flatSource xs 1 1,none⟩ ∧ countThree xs%2=0) ∨
+      GrowingForm xs w := by
+  obtain ⟨N,q,ha,hw,hout⟩ := hstep
+  by_cases hflat : DecimalDigits.carry q N=0
+  · left
+    have h := nongrowing_V_inverse xs q N hxs ha hflat hout
+    exact ⟨hw.symm.trans h.1,h.2⟩
+  · right
+    have hbN := carry_bounded q N ha.2.2.1 N (Nat.le_refl _)
+    have hg : DecimalDigits.carry q N=1 := by omega
+    have hwidth : N=2*xs.length+3 := by
+      have h := congrArg width hout
+      rw [fold_width] at h
+      simp [nextWidth,hg,width,fullCoefficients] at h
+      omega
+    have hhalf : N/2=xs.length+1 := by omega
+    have hnextHalf : nextWidth q N/2=xs.length+2 := by
+      simp only [nextWidth,hg,Nat.one_ne_zero,if_false]
+      omega
+    have h0 : nextColumns q N 0=9 := by simpa using fold_column hout 0 (by simp)
+    have h1 : nextColumns q N 1=17 := by simpa using fold_column hout 1 (by simp)
+    have hp : wordPrefix (nextColumns q N) 2=[9,17] := by
+      simp [wordPrefix,segment,h0,h1]
+    have hr := actual_longCompatible q N 2 ha (by decide) (by omega)
+    rw [hp] at hr
+    have hheader : q 0=18 ∧ (q 1=8 ∨ q 1=17) := by
+      rcases prefix_V_predecessors _ hr with hs | hs | hs
+      · have hq0 : q 0=4 := by
+          simpa [wordPrefix,segment] using congrArg (fun s : List Nat => s.headD 0) hs
+        have hc := (folded_carry_transition q N 0 ha.1 ha.2.2.2.1).2
+        have hb := carry_bounded q N ha.2.2.1 (N-1) (Nat.sub_le _ _)
+        simp only [Nat.sub_zero,hq0] at hc
+        omega
+      · constructor
+        · simpa [wordPrefix,segment] using congrArg (fun s : List Nat => s.headD 0) hs
+        · left
+          simpa [wordPrefix,segment] using congrArg (fun s : List Nat => s.getD 1 0) hs
+      · constructor
+        · simpa [wordPrefix,segment] using congrArg (fun s : List Nat => s.headD 0) hs
+        · right
+          simpa [wordPrefix,segment] using congrArg (fun s : List Nat => s.getD 1 0) hs
+    obtain ⟨hq0,hq1⟩ := hheader
+    have hlow : DecimalDigits.carry q 2=q 1/10 := by
+      rcases hq1 with h | h <;> simp only [DecimalDigits.carry,hq0,h]
+    have hhigh : DecimalDigits.carry q (N-1)=q 1/10 := by
+      have hc := (folded_carry_transition q N 1 (by omega) ha.2.2.2.1).2
+      have hb := carry_bounded q N ha.2.2.1 (N-2) (Nat.sub_le _ _)
+      have hidx : N-1-1=N-2 := by omega
+      rw [hidx] at hc
+      rcases hq1 with h | h <;> rw [h] at hc ⊢ <;> omega
+    obtain ⟨st,hst,hprev,hlo,hhi⟩ : ∃ st : State,
+        (st=State.eight0 ∨ st=State.eight1) ∧ q 1=previous st ∧
+        DecimalDigits.carry q 2=lowPort st ∧
+        DecimalDigits.carry q (N-1)=highPort st := by
+      rcases hq1 with h | h
+      · refine ⟨State.eight0,Or.inl rfl,?_,?_,?_⟩
+        · simpa [previous] using h
+        · simpa [lowPort,h] using hlow
+        · simpa [highPort,h] using hhigh
+      · refine ⟨State.eight1,Or.inr rfl,?_,?_,?_⟩
+        · simpa [previous] using h
+        · simpa [lowPort,h] using hlow
+        · simpa [highPort,h] using hhigh
+    have hpref : wordPrefix (nextColumns q N) (xs.length+2)=[9,17]++xs := by
+      have h := congrArg Word.pairs hout
+      rw [fold_pairs,hnextHalf] at h
+      exact h
+    have hd : wordPrefix (nextColumns q N) (xs.length+2)=
+        wordPrefix (nextColumns q N) 2 ++ segment (nextColumns q N) 2 xs.length := by
+      simpa only [wordPrefix,Nat.zero_add,Nat.add_comm] using
+        segment_append (nextColumns q N) 0 2 xs.length
+    have htail : segment (nextColumns q N) 2 xs.length=xs := by
+      have h := hd.symm.trans hpref
+      rw [hp] at h
+      simpa using congrArg (List.drop 2) h
+    have hr := actual_overflowTail q N 2 xs.length ha (by decide) (by omega) hg
+    have hidx : N-2+1=N-1 := by omega
+    have hrel : SevenColumn.OverflowTail xs (segment q 2 xs.length)
+        (previous st) (lowPort st) (highPort st) := by
+      simpa only [Nat.reduceSub,hidx,hprev,hlo,hhi,htail] using hr
+    let body := segment q 2 (xs.length-1)
+    let c := q (xs.length+1)
+    have hsourceTail : segment q 2 xs.length=body++[c] := by
+      have hm : xs.length-1+1=xs.length := by omega
+      have hi : 2+(xs.length-1)=xs.length+1 := by omega
+      simpa only [hm,hi,segment,body,c] using
+        segment_append q 2 (xs.length-1) 1
+    have hcEven : c%2=0 := ha.2.2.2.2 (xs.length+1) (by omega) (by omega)
+    have hrel' : SevenColumn.OverflowTail xs (body++[c])
+        (previous st) (lowPort st) (highPort st) := by
+      simpa only [hsourceTail] using hrel
+    obtain ⟨finish,hpath,hc,hfinish⟩ :=
+      overflow_centered_language xs body c st hxs hrel' hcEven
+    have hsrc : wordPrefix q (xs.length+1)=[q 0,q 1]++body := by
+      have hi : 2+(xs.length-1)=xs.length+1 := by omega
+      simpa only [wordPrefix,Nat.zero_add,hi,body] using
+        segment_append q 0 2 (xs.length-1)
+    have hpairs : (foldPrefix N q).pairs=[18,previous st]++body := by
+      rw [fold_pairs,hhalf,hsrc,hq0,hprev]
+    have hodd : N%2≠0 := by omega
+    have hcenter : (foldPrefix N q).center=some c := by
+      simp [foldPrefix,inputCenter,hodd,hhalf,c]
+    have hw' : w=⟨[18,previous st]++body,some c⟩ := by
+      rw [← hw]
+      change (⟨(foldPrefix N q).pairs,(foldPrefix N q).center⟩ : Word)=_
+      rw [hpairs,hcenter]
+    refine ⟨st,body,c,finish,hst,hw',?_,hpath,hc,hfinish⟩
+    simp only [body,segment_length]
+    omega
+
+#print axioms whole_V_predecessor_cover
+end P196.Direct196Nongrowth.VPhysical607
