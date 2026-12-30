@@ -1,0 +1,31 @@
+export function run(I) {
+ const checks=[],add=(name,pass)=>checks.push({name,pass:!!pass});
+ const S=I.source.body,A=I.audit.body,P=JSON.parse(I.plan_text),B=JSON.parse(I.literal_provider_basis);
+ const names=[...S.matchAll(/^theorem ([A-Za-z0-9_]+)/gm)].map(x=>x[1]);
+ const expected=["actual_one_two_eight_fifteen_zero_impossible","actual_two_four_seventeen_ten_low_fifth_impossible","actual_nongrowing_to_four_nine_fifteen_one_low_fifth_impossible"];
+ const space="Direct196Overflow.BTwoFourSeventeenTenFifthObstruction.";
+ add("three public actual theorem bodies",JSON.stringify(names)===JSON.stringify(expected));
+ add("three complete audit annotations",(A.match(/^#check \(@/gm)||[]).length===3);
+ add("all source and audit axiom endpoints",names.every(n=>S.includes("#print axioms "+space+n)&&A.includes("#print axioms "+space+n)));
+ add("all public width guards retained",(A.match(/6≤L/g)||[]).length===3);
+ add("both h guards retained",(A.match(/h<2/g)||[]).length===2);
+ add("third theorem keeps actual source and mode",A.includes("Canonical (orbit 196 t) d L → carry (columnSum d L) L=0 →")&&A.includes("wordPrefix (nextColumns (columnSum d L) L) 5=[4,9,15,1,1+5*h]"));
+ add("no deferred proof or unchecked axiom",!/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(S+A));
+ add("no by_contra tactic",!/\bby_contra\b/.test(S));
+ add("accepted head-one reused directly",S.includes("actual_head_one_growing_predecessor t L d")&&!S.includes("theorem actual_head_one_growing_predecessor"));
+ add("accepted2417 growing obstruction reused directly",S.includes("accepted241710Nine[two_four_seventeen_growing_impossible] 10")&&!S.includes("theorem two_four_seventeen_growing_impossible"));
+ add("three exact terminal growing balances",["growing_source_balance 1 1 1","growing_source_balance 1 7 z","growing_source_balance 7 8 w"].every(x=>S.includes(x)));
+ add("A8 lower-bound contradiction",S.includes("growing_output_bounds 8 r 0 f u"));
+ add("accepted exceptional-nine tuple order",S.includes("obtain ⟨h1,l2,f2⟩ := accepted241710Ten[ng_zero_zero_nine_bit]"));
+ add("same actual predecessor passes source guard",S.includes("actual_one_two_eight_fifteen_zero_impossible (t-1) L x room canX source"));
+ add("source theorem uses same canonical d",S.includes("actual_two_four_seventeen_ten_low_fifth_impossible t L h d room hbit can source"));
+ add("qualified overflowFirst",S.includes("[SevenColumn.overflowFirst]"));
+ add("all136 provider rows literal",Object.keys(P.providers).length===136&&JSON.stringify(P.providers)===JSON.stringify(B.providers)));
+ add("no pending supplier",Object.keys(P.pending_providers).length===0);
+ const at=new Map(P.topological_order.map((x,i)=>[x,i]));
+ add("137nodes208edges topologically complete",at.size===137&&Object.keys(P.graph).length===137&&Object.values(P.graph).reduce((n,ds)=>n+ds.filter(x=>x.startsWith("P196.")).length,0)===208&&Object.entries(P.graph).every(([m,ds])=>ds.filter(x=>x.startsWith("P196.")).every(x=>at.has(x)&&at.get(x)<at.get(m))));
+ add("selected source audit exact binding",P.targets[0].source.git_blob===I.source.sha&&P.targets[0].audit.git_blob===I.audit.sha);
+ const actual=new Function(I.diagnostic_code.replace("export function run","function run")+";return run;")()();
+ add("actual bounded result reproduced",JSON.stringify(actual)===JSON.stringify(JSON.parse(I.diagnostic_result))&&actual.passed===6&&actual.failed===0);
+ return {schema:"p196.two_four_seventeen_ten.author_checks.v1",status:"SOURCE_ONLY_UNCOMPILED",passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,qualification:"Static interfaces/dependencies and bounded arithmetic only; not Lean parse/typecheck or acceptance.",native_actions:0,accepted_provider_rebuilds:0,accepted_provider_replays:0,object_acquisitions:0};
+}
