@@ -14,7 +14,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 36.
 
-**Root modules:** [P196.Drafts.Agent100GroupIIOverflowSharpness.Agent100GroupIIOverflowBridge](<../lean/P196/Drafts/Agent100GroupIIOverflowSharpness/Agent100GroupIIOverflowBridge.lean>), [P196.Drafts.Agent100GroupIIOverflowSharpness.Agent100GroupIIOverflowDefect](<../lean/P196/Drafts/Agent100GroupIIOverflowSharpness/Agent100GroupIIOverflowDefect.lean>), [P196.Drafts.Agent100GroupIIOverflowSharpness.Agent100GroupIIOverflowNumeric](<../lean/P196/Drafts/Agent100GroupIIOverflowSharpness/Agent100GroupIIOverflowNumeric.lean>), [P196.Drafts.Agent100GroupIIOverflowSharpness.Agent100GroupIIOverflowProfiles](<../lean/P196/Drafts/Agent100GroupIIOverflowSharpness/Agent100GroupIIOverflowProfiles.lean>), [P196.Drafts.Agent100GroupIIOverflowSharpness.Agent100GroupIIOverflowSharpness](<../lean/P196/Drafts/Agent100GroupIIOverflowSharpness/Agent100GroupIIOverflowSharpness.lean>).
+**Root modules:** [P196.Drafts.PeriodicGroupII.OverflowSharpness.GroupIIOverflowBridge](<../lean/P196/Drafts/PeriodicGroupII/OverflowSharpness/GroupIIOverflowBridge.lean>), [P196.Drafts.PeriodicGroupII.OverflowSharpness.GroupIIOverflowDefect](<../lean/P196/Drafts/PeriodicGroupII/OverflowSharpness/GroupIIOverflowDefect.lean>), [P196.Drafts.PeriodicGroupII.OverflowSharpness.GroupIIOverflowNumeric](<../lean/P196/Drafts/PeriodicGroupII/OverflowSharpness/GroupIIOverflowNumeric.lean>), [P196.Drafts.PeriodicGroupII.OverflowSharpness.GroupIIOverflowProfiles](<../lean/P196/Drafts/PeriodicGroupII/OverflowSharpness/GroupIIOverflowProfiles.lean>), [P196.Drafts.PeriodicGroupII.OverflowSharpness.GroupIIOverflowSharpness](<../lean/P196/Drafts/PeriodicGroupII/OverflowSharpness/GroupIIOverflowSharpness.lean>).
 
 ## Drafts.Agent100GroupIIOverlap
 
@@ -24,7 +24,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.Drafts.Agent100GroupIIOverlap.Agent100GroupIIDynamics](<../lean/P196/Drafts/Agent100GroupIIOverlap/Agent100GroupIIDynamics.lean>).
+**Root modules:** [P196.Drafts.PeriodicGroupII.Overlap.GroupIIDynamics](<../lean/P196/Drafts/PeriodicGroupII/Overlap/GroupIIDynamics.lean>).
 
 ## Drafts.Agent100GroupIIRebase
 
@@ -34,7 +34,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 10. **Endpoint registrations:** 22.
 
-**Root modules:** [P196.Drafts.Agent100GroupIIRebase.Agent100GroupIIRebaseAlgebra](<../lean/P196/Drafts/Agent100GroupIIRebase/Agent100GroupIIRebaseAlgebra.lean>), [P196.Drafts.Agent100GroupIIRebase.Agent100GroupIIRebaseNumeric](<../lean/P196/Drafts/Agent100GroupIIRebase/Agent100GroupIIRebaseNumeric.lean>), [P196.Drafts.Agent100GroupIIRebase.Agent100GroupIIRebaseProfiles](<../lean/P196/Drafts/Agent100GroupIIRebase/Agent100GroupIIRebaseProfiles.lean>).
+**Root modules:** [P196.Drafts.PeriodicGroupII.Rebase.GroupIIRebaseAlgebra](<../lean/P196/Drafts/PeriodicGroupII/Rebase/GroupIIRebaseAlgebra.lean>), [P196.Drafts.PeriodicGroupII.Rebase.GroupIIRebaseNumeric](<../lean/P196/Drafts/PeriodicGroupII/Rebase/GroupIIRebaseNumeric.lean>), [P196.Drafts.PeriodicGroupII.Rebase.GroupIIRebaseProfiles](<../lean/P196/Drafts/PeriodicGroupII/Rebase/GroupIIRebaseProfiles.lean>).
 
 ## Drafts.Agent100ThirdGateBoundary
 
@@ -44,7 +44,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 6. **Endpoint registrations:** 28.
 
-**Root modules:** [P196.Drafts.Agent100ThirdGateBoundary.Agent100ThirdGateBoundary](<../lean/P196/Drafts/Agent100ThirdGateBoundary/Agent100ThirdGateBoundary.lean>), [P196.Drafts.Agent100ThirdGateBoundary.Agent100ThirdGateControls](<../lean/P196/Drafts/Agent100ThirdGateBoundary/Agent100ThirdGateControls.lean>), [P196.Drafts.Agent100ThirdGateBoundary.Agent100ThirdGateNumeric](<../lean/P196/Drafts/Agent100ThirdGateBoundary/Agent100ThirdGateNumeric.lean>).
+**Root modules:** [P196.Drafts.PeriodicGroupII.ThirdGateBoundary.ThirdGateBoundary](<../lean/P196/Drafts/PeriodicGroupII/ThirdGateBoundary/ThirdGateBoundary.lean>), [P196.Drafts.PeriodicGroupII.ThirdGateBoundary.ThirdGateControls](<../lean/P196/Drafts/PeriodicGroupII/ThirdGateBoundary/ThirdGateControls.lean>), [P196.Drafts.PeriodicGroupII.ThirdGateBoundary.ThirdGateNumeric](<../lean/P196/Drafts/PeriodicGroupII/ThirdGateBoundary/ThirdGateNumeric.lean>).
 
 ## Drafts.Agent102AffineParameterIntervals
 
@@ -54,7 +54,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 12.
 
-**Root modules:** [P196.Drafts.Agent102AffineParameterIntervals.CompactControls](<../lean/P196/Drafts/Agent102AffineParameterIntervals/CompactControls.lean>), [P196.Drafts.Agent102AffineParameterIntervals.ReviewerControls](<../lean/P196/Drafts/Agent102AffineParameterIntervals/ReviewerControls.lean>), [P196.Drafts.Agent102AffineParameterIntervals.ScalarControls](<../lean/P196/Drafts/Agent102AffineParameterIntervals/ScalarControls.lean>).
+**Root modules:** [P196.Drafts.AffineDynamics.ParameterIntervals.CompactControls](<../lean/P196/Drafts/AffineDynamics/ParameterIntervals/CompactControls.lean>), [P196.Drafts.AffineDynamics.ParameterIntervals.ReviewerControls](<../lean/P196/Drafts/AffineDynamics/ParameterIntervals/ReviewerControls.lean>), [P196.Drafts.AffineDynamics.ParameterIntervals.ScalarControls](<../lean/P196/Drafts/AffineDynamics/ParameterIntervals/ScalarControls.lean>).
 
 ## Drafts.Agent102AffineRuns
 
@@ -64,7 +64,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 23.
 
-**Root modules:** [P196.Drafts.Agent102AffineRuns.EndpointReview](<../lean/P196/Drafts/Agent102AffineRuns/EndpointReview.lean>), [P196.Drafts.Agent102AffineRuns.LargeCoefficientExamples](<../lean/P196/Drafts/Agent102AffineRuns/LargeCoefficientExamples.lean>), [P196.Drafts.Agent102AffineRuns.Smoke](<../lean/P196/Drafts/Agent102AffineRuns/Smoke.lean>).
+**Root modules:** [P196.Drafts.AffineDynamics.RunEndpoints.EndpointReview](<../lean/P196/Drafts/AffineDynamics/RunEndpoints/EndpointReview.lean>), [P196.Drafts.AffineDynamics.RunEndpoints.LargeCoefficientExamples](<../lean/P196/Drafts/AffineDynamics/RunEndpoints/LargeCoefficientExamples.lean>), [P196.Drafts.AffineDynamics.RunEndpoints.Smoke](<../lean/P196/Drafts/AffineDynamics/RunEndpoints/Smoke.lean>).
 
 ## Drafts.Agent103BroaderReturnFormal
 
@@ -74,7 +74,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 30. **Endpoint registrations:** 22.
 
-**Root modules:** [P196.Drafts.Agent103BroaderReturnFormal.BroaderClock](<../lean/P196/Drafts/Agent103BroaderReturnFormal/BroaderClock.lean>), [P196.Drafts.Agent103BroaderReturnFormal.BroaderHierarchyData](<../lean/P196/Drafts/Agent103BroaderReturnFormal/BroaderHierarchyData.lean>), [P196.Drafts.Agent103BroaderReturnFormal.BroaderRoot](<../lean/P196/Drafts/Agent103BroaderReturnFormal/BroaderRoot.lean>).
+**Root modules:** [P196.Drafts.ReturnCertificates.BroaderReturnJobs.BroaderClock](<../lean/P196/Drafts/ReturnCertificates/BroaderReturnJobs/BroaderClock.lean>), [P196.Drafts.ReturnCertificates.BroaderReturnJobs.BroaderHierarchyData](<../lean/P196/Drafts/ReturnCertificates/BroaderReturnJobs/BroaderHierarchyData.lean>), [P196.Drafts.ReturnCertificates.BroaderReturnJobs.BroaderRoot](<../lean/P196/Drafts/ReturnCertificates/BroaderReturnJobs/BroaderRoot.lean>).
 
 ## Drafts.Agent103ResidualFive
 
@@ -84,7 +84,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 17.
 
-**Root modules:** [P196.Drafts.Agent103ResidualFive.ResidualFiveShape](<../lean/P196/Drafts/Agent103ResidualFive/ResidualFiveShape.lean>).
+**Root modules:** [P196.Drafts.ResidualFive.Shape.ResidualFiveShape](<../lean/P196/Drafts/ResidualFive/Shape/ResidualFiveShape.lean>).
 
 ## Drafts.Agent103ResidualFiveFibers
 
@@ -94,7 +94,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 6. **Endpoint registrations:** 53.
 
-**Root modules:** [P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveCountArithmetic](<../lean/P196/Drafts/Agent103ResidualFiveFibers/ResidualFiveCountArithmetic.lean>), [P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveFibers](<../lean/P196/Drafts/Agent103ResidualFiveFibers/ResidualFiveFibers.lean>), [P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveResidueBridge](<../lean/P196/Drafts/Agent103ResidualFiveFibers/ResidualFiveResidueBridge.lean>), [P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveResidueCount](<../lean/P196/Drafts/Agent103ResidualFiveFibers/ResidualFiveResidueCount.lean>), [P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveResidues](<../lean/P196/Drafts/Agent103ResidualFiveFibers/ResidualFiveResidues.lean>).
+**Root modules:** [P196.Drafts.ResidualFive.FiberCounts.ResidualFiveCountArithmetic](<../lean/P196/Drafts/ResidualFive/FiberCounts/ResidualFiveCountArithmetic.lean>), [P196.Drafts.ResidualFive.FiberCounts.ResidualFiveFibers](<../lean/P196/Drafts/ResidualFive/FiberCounts/ResidualFiveFibers.lean>), [P196.Drafts.ResidualFive.FiberCounts.ResidualFiveResidueBridge](<../lean/P196/Drafts/ResidualFive/FiberCounts/ResidualFiveResidueBridge.lean>), [P196.Drafts.ResidualFive.FiberCounts.ResidualFiveResidueCount](<../lean/P196/Drafts/ResidualFive/FiberCounts/ResidualFiveResidueCount.lean>), [P196.Drafts.ResidualFive.FiberCounts.ResidualFiveResidues](<../lean/P196/Drafts/ResidualFive/FiberCounts/ResidualFiveResidues.lean>).
 
 ## Drafts.Agent103ResidualFiveFirsthitTwo
 
@@ -104,7 +104,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.Drafts.Agent103ResidualFiveFirsthitTwo.ResidualFiveInitialPalindromes](<../lean/P196/Drafts/Agent103ResidualFiveFirsthitTwo/ResidualFiveInitialPalindromes.lean>).
+**Root modules:** [P196.Drafts.ResidualFive.InitialPalindromes.ResidualFiveInitialPalindromes](<../lean/P196/Drafts/ResidualFive/InitialPalindromes/ResidualFiveInitialPalindromes.lean>).
 
 ## Drafts.Agent104Prefix620Kernel
 
@@ -114,7 +114,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 170. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.Drafts.Agent104Prefix620Kernel.Agent104Prefix620DataCoverage](<../lean/P196/Drafts/Agent104Prefix620Kernel/Agent104Prefix620DataCoverage.lean>), [P196.Drafts.Agent104Prefix620Kernel.Agent104Prefix620InitialAll](<../lean/P196/Drafts/Agent104Prefix620Kernel/Agent104Prefix620InitialAll.lean>).
+**Root modules:** [P196.Drafts.PalindromePrefixAncestry.Prefix620Kernel.Prefix620DataCoverage](<../lean/P196/Drafts/PalindromePrefixAncestry/Prefix620Kernel/Prefix620DataCoverage.lean>), [P196.Drafts.PalindromePrefixAncestry.Prefix620Kernel.Prefix620InitialAll](<../lean/P196/Drafts/PalindromePrefixAncestry/Prefix620Kernel/Prefix620InitialAll.lean>).
 
 ## Drafts.Agent104ReviewAgent13RealWeights
 
@@ -124,7 +124,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 34.
 
-**Root modules:** [P196.Drafts.Agent104ReviewAgent13RealWeights.Counting](<../lean/P196/Drafts/Agent104ReviewAgent13RealWeights/Counting.lean>), [P196.Drafts.Agent104ReviewAgent13RealWeights.Family](<../lean/P196/Drafts/Agent104ReviewAgent13RealWeights/Family.lean>), [P196.Drafts.Agent104ReviewAgent13RealWeights.LocalSmoke](<../lean/P196/Drafts/Agent104ReviewAgent13RealWeights/LocalSmoke.lean>), [P196.Drafts.Agent104ReviewAgent13RealWeights.TargetSafety](<../lean/P196/Drafts/Agent104ReviewAgent13RealWeights/TargetSafety.lean>).
+**Root modules:** [P196.Drafts.CarryWeights.RealWeightReview.Counting](<../lean/P196/Drafts/CarryWeights/RealWeightReview/Counting.lean>), [P196.Drafts.CarryWeights.RealWeightReview.Family](<../lean/P196/Drafts/CarryWeights/RealWeightReview/Family.lean>), [P196.Drafts.CarryWeights.RealWeightReview.LocalSmoke](<../lean/P196/Drafts/CarryWeights/RealWeightReview/LocalSmoke.lean>), [P196.Drafts.CarryWeights.RealWeightReview.TargetSafety](<../lean/P196/Drafts/CarryWeights/RealWeightReview/TargetSafety.lean>).
 
 ## Drafts.Agent104ReviewAgent4TemporalStrip
 
@@ -134,7 +134,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 27.
 
-**Root modules:** [P196.Drafts.Agent104ReviewAgent4TemporalStrip.ExactTypesApplied](<../lean/P196/Drafts/Agent104ReviewAgent4TemporalStrip/ExactTypesApplied.lean>), [P196.Drafts.Agent104ReviewAgent4TemporalStrip.ScopeTests](<../lean/P196/Drafts/Agent104ReviewAgent4TemporalStrip/ScopeTests.lean>).
+**Root modules:** [P196.Drafts.PeriodicStrips.TemporalStripReview.ExactTypesApplied](<../lean/P196/Drafts/PeriodicStrips/TemporalStripReview/ExactTypesApplied.lean>), [P196.Drafts.PeriodicStrips.TemporalStripReview.ScopeTests](<../lean/P196/Drafts/PeriodicStrips/TemporalStripReview/ScopeTests.lean>).
 
 ## Drafts.Agent104ReviewAgent4WholeWord
 
@@ -144,7 +144,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.Drafts.Agent104ReviewAgent4WholeWord.ReviewScopeWitnesses](<../lean/P196/Drafts/Agent104ReviewAgent4WholeWord/ReviewScopeWitnesses.lean>).
+**Root modules:** [P196.Drafts.PeriodicStrips.WholeWordScope.ReviewScopeWitnesses](<../lean/P196/Drafts/PeriodicStrips/WholeWordScope/ReviewScopeWitnesses.lean>).
 
 ## Drafts.Agent104SevenColumnKernel
 
@@ -154,7 +154,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.Drafts.Agent104SevenColumnKernel.Pilot739](<../lean/P196/Drafts/Agent104SevenColumnKernel/Pilot739.lean>), [P196.Drafts.Agent104SevenColumnKernel.ShortBoundary](<../lean/P196/Drafts/Agent104SevenColumnKernel/ShortBoundary.lean>), [P196.Drafts.Agent104SevenColumnKernel.TerminalObstruction](<../lean/P196/Drafts/Agent104SevenColumnKernel/TerminalObstruction.lean>).
+**Root modules:** [P196.Drafts.PalindromePrefixAncestry.SevenColumnKernel.Pilot739](<../lean/P196/Drafts/PalindromePrefixAncestry/SevenColumnKernel/Pilot739.lean>), [P196.Drafts.PalindromePrefixAncestry.SevenColumnKernel.ShortBoundary](<../lean/P196/Drafts/PalindromePrefixAncestry/SevenColumnKernel/ShortBoundary.lean>), [P196.Drafts.PalindromePrefixAncestry.SevenColumnKernel.TerminalObstruction](<../lean/P196/Drafts/PalindromePrefixAncestry/SevenColumnKernel/TerminalObstruction.lean>).
 
 ## Drafts.Agent105ActualHighReturn
 
@@ -164,7 +164,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 22.
 
-**Root modules:** [P196.Drafts.Agent105ActualHighReturn.ActualHighReturn](<../lean/P196/Drafts/Agent105ActualHighReturn/ActualHighReturn.lean>), [P196.Drafts.Agent105ActualHighReturn.HighReturnPrefix](<../lean/P196/Drafts/Agent105ActualHighReturn/HighReturnPrefix.lean>), [P196.Drafts.Agent105ActualHighReturn.NeutralExterior](<../lean/P196/Drafts/Agent105ActualHighReturn/NeutralExterior.lean>).
+**Root modules:** [P196.Drafts.HighCarryReturns.ActualReturn.ActualHighReturn](<../lean/P196/Drafts/HighCarryReturns/ActualReturn/ActualHighReturn.lean>), [P196.Drafts.HighCarryReturns.ActualReturn.HighReturnPrefix](<../lean/P196/Drafts/HighCarryReturns/ActualReturn/HighReturnPrefix.lean>), [P196.Drafts.HighCarryReturns.ActualReturn.NeutralExterior](<../lean/P196/Drafts/HighCarryReturns/ActualReturn/NeutralExterior.lean>).
 
 ## Drafts.Agent105HighReturnCriterion
 
@@ -174,7 +174,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 10. **Endpoint registrations:** 14.
 
-**Root modules:** [P196.Drafts.Agent105HighReturnCriterion.LocalHigh](<../lean/P196/Drafts/Agent105HighReturnCriterion/LocalHigh.lean>), [P196.Drafts.Agent105HighReturnCriterion.ReturnCriterion](<../lean/P196/Drafts/Agent105HighReturnCriterion/ReturnCriterion.lean>), [P196.Drafts.Agent105HighReturnCriterion.ReturnSafety](<../lean/P196/Drafts/Agent105HighReturnCriterion/ReturnSafety.lean>).
+**Root modules:** [P196.Drafts.HighCarryReturns.ReturnCriterion.LocalHigh](<../lean/P196/Drafts/HighCarryReturns/ReturnCriterion/LocalHigh.lean>), [P196.Drafts.HighCarryReturns.ReturnCriterion.ReturnCriterion](<../lean/P196/Drafts/HighCarryReturns/ReturnCriterion/ReturnCriterion.lean>), [P196.Drafts.HighCarryReturns.ReturnCriterion.ReturnSafety](<../lean/P196/Drafts/HighCarryReturns/ReturnCriterion/ReturnSafety.lean>).
 
 ## Drafts.Agent105ResidueTrap
 
@@ -184,7 +184,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 8.
 
-**Root modules:** [P196.Drafts.Agent105ResidueTrap.ResiduePalindromes](<../lean/P196/Drafts/Agent105ResidueTrap/ResiduePalindromes.lean>), [P196.Drafts.Agent105ResidueTrap.ResidueTrap](<../lean/P196/Drafts/Agent105ResidueTrap/ResidueTrap.lean>).
+**Root modules:** [P196.Drafts.HighCarryReturns.ResidueTrap.ResiduePalindromes](<../lean/P196/Drafts/HighCarryReturns/ResidueTrap/ResiduePalindromes.lean>), [P196.Drafts.HighCarryReturns.ResidueTrap.ResidueTrap](<../lean/P196/Drafts/HighCarryReturns/ResidueTrap/ResidueTrap.lean>).
 
 ## Drafts.Agent106CongruenceCarryBudget
 
@@ -194,7 +194,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 36.
 
-**Root modules:** [P196.Drafts.Agent106CongruenceCarryBudget.Agent106CarryBudget](<../lean/P196/Drafts/Agent106CongruenceCarryBudget/Agent106CarryBudget.lean>), [P196.Drafts.Agent106CongruenceCarryBudget.Agent106CongruenceControls](<../lean/P196/Drafts/Agent106CongruenceCarryBudget/Agent106CongruenceControls.lean>), [P196.Drafts.Agent106CongruenceCarryBudget.Agent106CongruenceObstruction](<../lean/P196/Drafts/Agent106CongruenceCarryBudget/Agent106CongruenceObstruction.lean>), [P196.Drafts.Agent106CongruenceCarryBudget.Agent106CongruenceSeed](<../lean/P196/Drafts/Agent106CongruenceCarryBudget/Agent106CongruenceSeed.lean>), [P196.Drafts.Agent106CongruenceCarryBudget.Agent106SparseTarget](<../lean/P196/Drafts/Agent106CongruenceCarryBudget/Agent106SparseTarget.lean>).
+**Root modules:** [P196.Drafts.CarryBudgets.Congruence.CarryBudget](<../lean/P196/Drafts/CarryBudgets/Congruence/CarryBudget.lean>), [P196.Drafts.CarryBudgets.Congruence.CongruenceControls](<../lean/P196/Drafts/CarryBudgets/Congruence/CongruenceControls.lean>), [P196.Drafts.CarryBudgets.Congruence.CongruenceObstruction](<../lean/P196/Drafts/CarryBudgets/Congruence/CongruenceObstruction.lean>), [P196.Drafts.CarryBudgets.Congruence.CongruenceSeed](<../lean/P196/Drafts/CarryBudgets/Congruence/CongruenceSeed.lean>), [P196.Drafts.CarryBudgets.Congruence.SparseTarget](<../lean/P196/Drafts/CarryBudgets/Congruence/SparseTarget.lean>).
 
 ## Drafts.Agent106RunBirths
 
@@ -204,7 +204,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 9. **Endpoint registrations:** 123.
 
-**Root modules:** [P196.Drafts.Agent106RunBirths.BaseBirths_compile_01](<../lean/P196/Drafts/Agent106RunBirths/BaseBirths_compile_01.lean>), [P196.Drafts.Agent106RunBirths.BirthFamily](<../lean/P196/Drafts/Agent106RunBirths/BirthFamily.lean>), [P196.Drafts.Agent106RunBirths.ModuleAttempt01](<../lean/P196/Drafts/Agent106RunBirths/ModuleAttempt01.lean>), [P196.Drafts.Agent106RunBirths.OverflowBirths](<../lean/P196/Drafts/Agent106RunBirths/OverflowBirths.lean>), [P196.Drafts.Agent106RunBirths.PopulationGrowth](<../lean/P196/Drafts/Agent106RunBirths/PopulationGrowth.lean>), [P196.Drafts.Agent106RunBirths.PopulationObstructions](<../lean/P196/Drafts/Agent106RunBirths/PopulationObstructions.lean>), [P196.Drafts.Agent106RunBirths.RepeatedBirths](<../lean/P196/Drafts/Agent106RunBirths/RepeatedBirths.lean>), [P196.Drafts.Agent106RunBirths.UnboundedBirths](<../lean/P196/Drafts/Agent106RunBirths/UnboundedBirths.lean>), [P196.Drafts.Agent106RunBirths.attempt_002](<../lean/P196/Drafts/Agent106RunBirths/attempt_002.lean>).
+**Root modules:** [P196.Drafts.RunPopulation.Births.BaseBirths_compile_01](<../lean/P196/Drafts/RunPopulation/Births/BaseBirths_compile_01.lean>), [P196.Drafts.RunPopulation.Births.BirthFamily](<../lean/P196/Drafts/RunPopulation/Births/BirthFamily.lean>), [P196.Drafts.RunPopulation.Births.ModuleAttempt01](<../lean/P196/Drafts/RunPopulation/Births/ModuleAttempt01.lean>), [P196.Drafts.RunPopulation.Births.OverflowBirths](<../lean/P196/Drafts/RunPopulation/Births/OverflowBirths.lean>), [P196.Drafts.RunPopulation.Births.PopulationGrowth](<../lean/P196/Drafts/RunPopulation/Births/PopulationGrowth.lean>), [P196.Drafts.RunPopulation.Births.PopulationObstructions](<../lean/P196/Drafts/RunPopulation/Births/PopulationObstructions.lean>), [P196.Drafts.RunPopulation.Births.RepeatedBirths](<../lean/P196/Drafts/RunPopulation/Births/RepeatedBirths.lean>), [P196.Drafts.RunPopulation.Births.UnboundedBirths](<../lean/P196/Drafts/RunPopulation/Births/UnboundedBirths.lean>), [P196.Drafts.RunPopulation.Births.attempt_002](<../lean/P196/Drafts/RunPopulation/Births/attempt_002.lean>).
 
 ## Drafts.Agent107DfaHornClosure
 
@@ -214,7 +214,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 23.
 
-**Root modules:** [P196.Drafts.Agent107DfaHornClosure.Agent107DFAArithmetic](<../lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.lean>), [P196.Drafts.Agent107DfaHornClosure.Agent107DFAHorn](<../lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.lean>), [P196.Drafts.Agent107DfaHornClosure.Agent107DFARelation](<../lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFARelation.lean>).
+**Root modules:** [P196.Drafts.FiniteAutomata.HornClosure.DFAArithmetic](<../lean/P196/Drafts/FiniteAutomata/HornClosure/DFAArithmetic.lean>), [P196.Drafts.FiniteAutomata.HornClosure.DFAHorn](<../lean/P196/Drafts/FiniteAutomata/HornClosure/DFAHorn.lean>), [P196.Drafts.FiniteAutomata.HornClosure.DFARelation](<../lean/P196/Drafts/FiniteAutomata/HornClosure/DFARelation.lean>).
 
 ## Drafts.Agent107PartitionSeamResponse
 
@@ -224,7 +224,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 6. **Endpoint registrations:** 47.
 
-**Root modules:** [P196.Drafts.Agent107PartitionSeamResponse.PairClosure](<../lean/P196/Drafts/Agent107PartitionSeamResponse/PairClosure.lean>), [P196.Drafts.Agent107PartitionSeamResponse.PartitionDefect](<../lean/P196/Drafts/Agent107PartitionSeamResponse/PartitionDefect.lean>), [P196.Drafts.Agent107PartitionSeamResponse.PartitionMass](<../lean/P196/Drafts/Agent107PartitionSeamResponse/PartitionMass.lean>), [P196.Drafts.Agent107PartitionSeamResponse.SeamMass](<../lean/P196/Drafts/Agent107PartitionSeamResponse/SeamMass.lean>), [P196.Drafts.Agent107PartitionSeamResponse.SeamRuns](<../lean/P196/Drafts/Agent107PartitionSeamResponse/SeamRuns.lean>).
+**Root modules:** [P196.Drafts.DigitPartitions.SeamResponse.PairClosure](<../lean/P196/Drafts/DigitPartitions/SeamResponse/PairClosure.lean>), [P196.Drafts.DigitPartitions.SeamResponse.PartitionDefect](<../lean/P196/Drafts/DigitPartitions/SeamResponse/PartitionDefect.lean>), [P196.Drafts.DigitPartitions.SeamResponse.PartitionMass](<../lean/P196/Drafts/DigitPartitions/SeamResponse/PartitionMass.lean>), [P196.Drafts.DigitPartitions.SeamResponse.SeamMass](<../lean/P196/Drafts/DigitPartitions/SeamResponse/SeamMass.lean>), [P196.Drafts.DigitPartitions.SeamResponse.SeamRuns](<../lean/P196/Drafts/DigitPartitions/SeamResponse/SeamRuns.lean>).
 
 ## Drafts.Agent107ReviewAgent109Outer
 
@@ -234,7 +234,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 1.
 
-**Root modules:** [P196.Drafts.Agent107ReviewAgent109Outer.OuterCompat](<../lean/P196/Drafts/Agent107ReviewAgent109Outer/OuterCompat.lean>).
+**Root modules:** [P196.Drafts.BoundaryCertificates.OuterCompatibility.OuterCompat](<../lean/P196/Drafts/BoundaryCertificates/OuterCompatibility/OuterCompat.lean>).
 
 ## Drafts.Agent108ModularAutonomy
 
@@ -244,7 +244,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 38.
 
-**Root modules:** [P196.Drafts.Agent108ModularAutonomy.AutonomyBasic](<../lean/P196/Drafts/Agent108ModularAutonomy/AutonomyBasic.lean>), [P196.Drafts.Agent108ModularAutonomy.CounterexampleBound](<../lean/P196/Drafts/Agent108ModularAutonomy/CounterexampleBound.lean>), [P196.Drafts.Agent108ModularAutonomy.DigitPerturbation](<../lean/P196/Drafts/Agent108ModularAutonomy/DigitPerturbation.lean>), [P196.Drafts.Agent108ModularAutonomy.LeadingWitness](<../lean/P196/Drafts/Agent108ModularAutonomy/LeadingWitness.lean>), [P196.Drafts.Agent108ModularAutonomy.ModularAutonomy](<../lean/P196/Drafts/Agent108ModularAutonomy/ModularAutonomy.lean>), [P196.Drafts.Agent108ModularAutonomy.Necessity](<../lean/P196/Drafts/Agent108ModularAutonomy/Necessity.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.Autonomy.AutonomyBasic](<../lean/P196/Drafts/ModularDynamics/Autonomy/AutonomyBasic.lean>), [P196.Drafts.ModularDynamics.Autonomy.CounterexampleBound](<../lean/P196/Drafts/ModularDynamics/Autonomy/CounterexampleBound.lean>), [P196.Drafts.ModularDynamics.Autonomy.DigitPerturbation](<../lean/P196/Drafts/ModularDynamics/Autonomy/DigitPerturbation.lean>), [P196.Drafts.ModularDynamics.Autonomy.LeadingWitness](<../lean/P196/Drafts/ModularDynamics/Autonomy/LeadingWitness.lean>), [P196.Drafts.ModularDynamics.Autonomy.ModularAutonomy](<../lean/P196/Drafts/ModularDynamics/Autonomy/ModularAutonomy.lean>), [P196.Drafts.ModularDynamics.Autonomy.Necessity](<../lean/P196/Drafts/ModularDynamics/Autonomy/Necessity.lean>).
 
 ## Drafts.Agent108WindowWeightsB31b8818
 
@@ -254,7 +254,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 46.
 
-**Root modules:** [P196.Drafts.Agent108WindowWeightsB31b8818.Agent108WindowEndpoints](<../lean/P196/Drafts/Agent108WindowWeightsB31b8818/Agent108WindowEndpoints.lean>), [P196.Drafts.Agent108WindowWeightsB31b8818.Agent108WindowProducts](<../lean/P196/Drafts/Agent108WindowWeightsB31b8818/Agent108WindowProducts.lean>), [P196.Drafts.Agent108WindowWeightsB31b8818.Indexing](<../lean/P196/Drafts/Agent108WindowWeightsB31b8818/Indexing.lean>), [P196.Drafts.Agent108WindowWeightsB31b8818.Safety](<../lean/P196/Drafts/Agent108WindowWeightsB31b8818/Safety.lean>), [P196.Drafts.Agent108WindowWeightsB31b8818.Trace](<../lean/P196/Drafts/Agent108WindowWeightsB31b8818/Trace.lean>), [P196.Drafts.Agent108WindowWeightsB31b8818.WholeWord](<../lean/P196/Drafts/Agent108WindowWeightsB31b8818/WholeWord.lean>).
+**Root modules:** [P196.Drafts.CarryWeights.WindowProducts.WindowEndpoints](<../lean/P196/Drafts/CarryWeights/WindowProducts/WindowEndpoints.lean>), [P196.Drafts.CarryWeights.WindowProducts.WindowProducts](<../lean/P196/Drafts/CarryWeights/WindowProducts/WindowProducts.lean>), [P196.Drafts.CarryWeights.WindowProducts.Indexing](<../lean/P196/Drafts/CarryWeights/WindowProducts/Indexing.lean>), [P196.Drafts.CarryWeights.WindowProducts.Safety](<../lean/P196/Drafts/CarryWeights/WindowProducts/Safety.lean>), [P196.Drafts.CarryWeights.WindowProducts.Trace](<../lean/P196/Drafts/CarryWeights/WindowProducts/Trace.lean>), [P196.Drafts.CarryWeights.WindowProducts.WholeWord](<../lean/P196/Drafts/CarryWeights/WindowProducts/WholeWord.lean>).
 
 ## Drafts.Agent109BoundaryKernelRecheck
 
@@ -264,9 +264,9 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 239. **Endpoint registrations:** 280.
 
-**Root modules:** [P196.Drafts.Agent109BoundaryKernelRecheck.BoundaryCertificateK](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/BoundaryCertificateK.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK0b0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK0b0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK0p0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK0p0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK1b0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK1b0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK1p0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK1p0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK2b0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK2b0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK2p0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK2p0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK2p1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK2p1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK2p2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK2p2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK2p3](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK2p3.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3b0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3b0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3b1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3b1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3b2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3b2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3p0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3p0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3p1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3p1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3p10](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3p10.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3p2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3p2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3p3](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3p3.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3p4](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3p4.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3p5](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3p5.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3p6](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3p6.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3p7](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3p7.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3p8](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3p8.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK3p9](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK3p9.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4b0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4b0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4b1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4b1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4b2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4b2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4b3](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4b3.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4b4](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4b4.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4b5](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4b5.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4b6](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4b6.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4b7](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4b7.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p10](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p10.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p11](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p11.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p12](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p12.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p13](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p13.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p14](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p14.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p15](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p15.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p16](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p16.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p17](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p17.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p18](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p18.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p19](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p19.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p20](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p20.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p21](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p21.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p22](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p22.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p23](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p23.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p24](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p24.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p25](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p25.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p26](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p26.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p27](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p27.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p28](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p28.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p29](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p29.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p3](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p3.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p4](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p4.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p5](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p5.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p6](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p6.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p7](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p7.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p8](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p8.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK4p9](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK4p9.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5b0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5b0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5b1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5b1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5b10](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5b10.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5b2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5b2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5b3](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5b3.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5b4](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5b4.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5b5](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5b5.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5b6](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5b6.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5b7](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5b7.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5b8](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5b8.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5b9](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5b9.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p10](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p10.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p11](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p11.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p12](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p12.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p13](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p13.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p14](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p14.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p15](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p15.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p16](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p16.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p17](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p17.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p18](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p18.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p19](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p19.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p20](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p20.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p21](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p21.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p22](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p22.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p23](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p23.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p24](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p24.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p25](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p25.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p26](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p26.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p27](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p27.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p28](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p28.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p29](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p29.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p3](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p3.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p30](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p30.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p31](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p31.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p32](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p32.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p33](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p33.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p34](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p34.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p35](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p35.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p36](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p36.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p37](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p37.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p38](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p38.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p39](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p39.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p4](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p4.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p40](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p40.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p5](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p5.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p6](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p6.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p7](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p7.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p8](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p8.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK5p9](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK5p9.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6b0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6b0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6b1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6b1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6b10](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6b10.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6b2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6b2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6b3](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6b3.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6b4](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6b4.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6b5](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6b5.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6b6](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6b6.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6b7](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6b7.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6b8](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6b8.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6b9](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6b9.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p10](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p10.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p11](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p11.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p12](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p12.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p13](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p13.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p14](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p14.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p15](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p15.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p16](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p16.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p17](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p17.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p18](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p18.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p19](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p19.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p20](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p20.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p21](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p21.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p22](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p22.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p23](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p23.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p24](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p24.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p25](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p25.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p26](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p26.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p27](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p27.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p28](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p28.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p29](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p29.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p3](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p3.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p30](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p30.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p31](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p31.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p32](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p32.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p33](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p33.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p34](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p34.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p35](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p35.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p36](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p36.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p37](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p37.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p38](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p38.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p39](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p39.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p4](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p4.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p40](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p40.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p5](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p5.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p6](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p6.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p7](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p7.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p8](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p8.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK6p9](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK6p9.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7b0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7b0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7b1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7b1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7b10](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7b10.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7b2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7b2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7b3](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7b3.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7b4](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7b4.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7b5](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7b5.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7b6](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7b6.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7b7](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7b7.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7b8](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7b8.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7b9](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7b9.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p0](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p0.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p1](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p1.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p10](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p10.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p11](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p11.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p12](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p12.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p13](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p13.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p14](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p14.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p15](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p15.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p16](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p16.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p17](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p17.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p18](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p18.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p19](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p19.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p2](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p2.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p20](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p20.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p21](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p21.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p22](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p22.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p23](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p23.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p24](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p24.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p25](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p25.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p26](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p26.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p27](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p27.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p28](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p28.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p29](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p29.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p3](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p3.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p30](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p30.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p31](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p31.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p32](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p32.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p33](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p33.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p34](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p34.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p35](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p35.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p36](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p36.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p37](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p37.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p38](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p38.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p39](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p39.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p4](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p4.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p40](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p40.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p5](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p5.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p6](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p6.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p7](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p7.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p8](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p8.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.ProjK7p9](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/ProjK7p9.lean>), [P196.Drafts.Agent109BoundaryKernelRecheck.SoficFast](<../lean/P196/Drafts/Agent109BoundaryKernelRecheck/SoficFast.lean>).
+**Root modules:** [P196.Drafts.BoundaryCertificates.KernelRecheck.BoundaryCertificateK](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/BoundaryCertificateK.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjK0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjK0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width0.BoundaryChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width0/BoundaryChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width0.PointChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width0/PointChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjK1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjK1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width1.BoundaryChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width1/BoundaryChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width1.PointChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width1/PointChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjK2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjK2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width2.BoundaryChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width2/BoundaryChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width2.PointChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width2/PointChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width2.PointChecks.Chunk1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width2/PointChecks/Chunk1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width2.PointChecks.Chunk2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width2/PointChecks/Chunk2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width2.PointChecks.Chunk3](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width2/PointChecks/Chunk3.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjK3](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjK3.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.BoundaryChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/BoundaryChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.BoundaryChecks.Chunk1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/BoundaryChecks/Chunk1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.BoundaryChecks.Chunk2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/BoundaryChecks/Chunk2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.PointChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/PointChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.PointChecks.Chunk1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/PointChecks/Chunk1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.PointChecks.Chunk10](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/PointChecks/Chunk10.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.PointChecks.Chunk2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/PointChecks/Chunk2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.PointChecks.Chunk3](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/PointChecks/Chunk3.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.PointChecks.Chunk4](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/PointChecks/Chunk4.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.PointChecks.Chunk5](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/PointChecks/Chunk5.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.PointChecks.Chunk6](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/PointChecks/Chunk6.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.PointChecks.Chunk7](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/PointChecks/Chunk7.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.PointChecks.Chunk8](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/PointChecks/Chunk8.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width3.PointChecks.Chunk9](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width3/PointChecks/Chunk9.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjK4](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjK4.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.BoundaryChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/BoundaryChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.BoundaryChecks.Chunk1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/BoundaryChecks/Chunk1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.BoundaryChecks.Chunk2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/BoundaryChecks/Chunk2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.BoundaryChecks.Chunk3](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/BoundaryChecks/Chunk3.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.BoundaryChecks.Chunk4](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/BoundaryChecks/Chunk4.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.BoundaryChecks.Chunk5](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/BoundaryChecks/Chunk5.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.BoundaryChecks.Chunk6](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/BoundaryChecks/Chunk6.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.BoundaryChecks.Chunk7](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/BoundaryChecks/Chunk7.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk10](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk10.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk11](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk11.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk12](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk12.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk13](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk13.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk14](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk14.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk15](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk15.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk16](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk16.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk17](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk17.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk18](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk18.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk19](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk19.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk20](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk20.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk21](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk21.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk22](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk22.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk23](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk23.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk24](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk24.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk25](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk25.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk26](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk26.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk27](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk27.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk28](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk28.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk29](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk29.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk3](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk3.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk4](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk4.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk5](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk5.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk6](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk6.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk7](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk7.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk8](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk8.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width4.PointChecks.Chunk9](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width4/PointChecks/Chunk9.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjK5](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjK5.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.BoundaryChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/BoundaryChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.BoundaryChecks.Chunk1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/BoundaryChecks/Chunk1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.BoundaryChecks.Chunk10](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/BoundaryChecks/Chunk10.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.BoundaryChecks.Chunk2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/BoundaryChecks/Chunk2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.BoundaryChecks.Chunk3](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/BoundaryChecks/Chunk3.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.BoundaryChecks.Chunk4](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/BoundaryChecks/Chunk4.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.BoundaryChecks.Chunk5](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/BoundaryChecks/Chunk5.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.BoundaryChecks.Chunk6](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/BoundaryChecks/Chunk6.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.BoundaryChecks.Chunk7](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/BoundaryChecks/Chunk7.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.BoundaryChecks.Chunk8](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/BoundaryChecks/Chunk8.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.BoundaryChecks.Chunk9](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/BoundaryChecks/Chunk9.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk10](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk10.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk11](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk11.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk12](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk12.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk13](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk13.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk14](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk14.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk15](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk15.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk16](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk16.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk17](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk17.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk18](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk18.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk19](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk19.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk20](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk20.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk21](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk21.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk22](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk22.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk23](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk23.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk24](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk24.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk25](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk25.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk26](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk26.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk27](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk27.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk28](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk28.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk29](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk29.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk3](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk3.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk30](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk30.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk31](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk31.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk32](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk32.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk33](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk33.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk34](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk34.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk35](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk35.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk36](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk36.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk37](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk37.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk38](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk38.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk39](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk39.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk4](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk4.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk40](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk40.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk5](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk5.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk6](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk6.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk7](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk7.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk8](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk8.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width5.PointChecks.Chunk9](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width5/PointChecks/Chunk9.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjK6](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjK6.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.BoundaryChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/BoundaryChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.BoundaryChecks.Chunk1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/BoundaryChecks/Chunk1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.BoundaryChecks.Chunk10](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/BoundaryChecks/Chunk10.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.BoundaryChecks.Chunk2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/BoundaryChecks/Chunk2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.BoundaryChecks.Chunk3](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/BoundaryChecks/Chunk3.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.BoundaryChecks.Chunk4](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/BoundaryChecks/Chunk4.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.BoundaryChecks.Chunk5](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/BoundaryChecks/Chunk5.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.BoundaryChecks.Chunk6](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/BoundaryChecks/Chunk6.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.BoundaryChecks.Chunk7](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/BoundaryChecks/Chunk7.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.BoundaryChecks.Chunk8](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/BoundaryChecks/Chunk8.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.BoundaryChecks.Chunk9](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/BoundaryChecks/Chunk9.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk10](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk10.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk11](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk11.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk12](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk12.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk13](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk13.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk14](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk14.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk15](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk15.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk16](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk16.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk17](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk17.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk18](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk18.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk19](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk19.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk20](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk20.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk21](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk21.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk22](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk22.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk23](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk23.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk24](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk24.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk25](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk25.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk26](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk26.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk27](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk27.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk28](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk28.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk29](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk29.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk3](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk3.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk30](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk30.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk31](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk31.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk32](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk32.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk33](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk33.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk34](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk34.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk35](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk35.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk36](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk36.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk37](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk37.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk38](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk38.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk39](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk39.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk4](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk4.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk40](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk40.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk5](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk5.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk6](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk6.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk7](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk7.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk8](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk8.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width6.PointChecks.Chunk9](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width6/PointChecks/Chunk9.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjK7](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjK7.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.BoundaryChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/BoundaryChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.BoundaryChecks.Chunk1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/BoundaryChecks/Chunk1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.BoundaryChecks.Chunk10](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/BoundaryChecks/Chunk10.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.BoundaryChecks.Chunk2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/BoundaryChecks/Chunk2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.BoundaryChecks.Chunk3](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/BoundaryChecks/Chunk3.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.BoundaryChecks.Chunk4](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/BoundaryChecks/Chunk4.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.BoundaryChecks.Chunk5](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/BoundaryChecks/Chunk5.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.BoundaryChecks.Chunk6](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/BoundaryChecks/Chunk6.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.BoundaryChecks.Chunk7](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/BoundaryChecks/Chunk7.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.BoundaryChecks.Chunk8](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/BoundaryChecks/Chunk8.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.BoundaryChecks.Chunk9](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/BoundaryChecks/Chunk9.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk0](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk0.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk1](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk1.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk10](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk10.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk11](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk11.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk12](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk12.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk13](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk13.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk14](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk14.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk15](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk15.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk16](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk16.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk17](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk17.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk18](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk18.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk19](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk19.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk2](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk2.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk20](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk20.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk21](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk21.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk22](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk22.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk23](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk23.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk24](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk24.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk25](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk25.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk26](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk26.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk27](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk27.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk28](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk28.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk29](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk29.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk3](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk3.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk30](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk30.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk31](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk31.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk32](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk32.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk33](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk33.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk34](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk34.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk35](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk35.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk36](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk36.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk37](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk37.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk38](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk38.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk39](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk39.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk4](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk4.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk40](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk40.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk5](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk5.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk6](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk6.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk7](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk7.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk8](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk8.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.ProjectionChecks.Width7.PointChecks.Chunk9](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/ProjectionChecks/Width7/PointChecks/Chunk9.lean>), [P196.Drafts.BoundaryCertificates.KernelRecheck.SoficFast](<../lean/P196/Drafts/BoundaryCertificates/KernelRecheck/SoficFast.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md](<../calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md>). The scope still determines the covered subset.
 
 ## Drafts.Agent109TemplateReturnCertificate
 
@@ -276,7 +276,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent109TemplateReturnCertificate.CertCompat](<../lean/P196/Drafts/Agent109TemplateReturnCertificate/CertCompat.lean>).
+**Root modules:** [P196.Drafts.ReturnCertificates.Compatibility.CertCompat](<../lean/P196/Drafts/ReturnCertificates/Compatibility/CertCompat.lean>).
 
 ## Drafts.Agent109TemplateStepSafety
 
@@ -286,7 +286,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.Drafts.Agent109TemplateStepSafety.NoPalStep](<../lean/P196/Drafts/Agent109TemplateStepSafety/NoPalStep.lean>).
+**Root modules:** [P196.Drafts.ReturnCertificates.StepSafety.NoPalStep](<../lean/P196/Drafts/ReturnCertificates/StepSafety/NoPalStep.lean>).
 
 ## Drafts.Agent110ReviewRadix
 
@@ -296,7 +296,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 22.
 
-**Root modules:** [P196.Drafts.Agent110ReviewRadix.ExteriorCapTwo](<../lean/P196/Drafts/Agent110ReviewRadix/ExteriorCapTwo.lean>), [P196.Drafts.Agent110ReviewRadix.ExteriorCoverage](<../lean/P196/Drafts/Agent110ReviewRadix/ExteriorCoverage.lean>), [P196.Drafts.Agent110ReviewRadix.RadixExterior](<../lean/P196/Drafts/Agent110ReviewRadix/RadixExterior.lean>).
+**Root modules:** [P196.Drafts.RadixArithmetic.ExteriorReview.ExteriorCapTwo](<../lean/P196/Drafts/RadixArithmetic/ExteriorReview/ExteriorCapTwo.lean>), [P196.Drafts.RadixArithmetic.ExteriorReview.ExteriorCoverage](<../lean/P196/Drafts/RadixArithmetic/ExteriorReview/ExteriorCoverage.lean>), [P196.Drafts.RadixArithmetic.ExteriorReview.RadixExterior](<../lean/P196/Drafts/RadixArithmetic/ExteriorReview/RadixExterior.lean>).
 
 ## Drafts.Agent110Runtime
 
@@ -306,7 +306,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent110Runtime.Smoke](<../lean/P196/Drafts/Agent110Runtime/Smoke.lean>).
+**Root modules:** [P196.Drafts.RadixArithmetic.RuntimeControls.Smoke](<../lean/P196/Drafts/RadixArithmetic/RuntimeControls/Smoke.lean>).
 
 ## Drafts.Agent110TwoStepReturn
 
@@ -316,7 +316,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.Drafts.Agent110TwoStepReturn.BoundaryArithmetic](<../lean/P196/Drafts/Agent110TwoStepReturn/BoundaryArithmetic.lean>), [P196.Drafts.Agent110TwoStepReturn.NormTail](<../lean/P196/Drafts/Agent110TwoStepReturn/NormTail.lean>), [P196.Drafts.Agent110TwoStepReturn.ShortWidths](<../lean/P196/Drafts/Agent110TwoStepReturn/ShortWidths.lean>), [P196.Drafts.Agent110TwoStepReturn.ZipTail](<../lean/P196/Drafts/Agent110TwoStepReturn/ZipTail.lean>).
+**Root modules:** [P196.Drafts.ReturnCertificates.TwoStepReturn.BoundaryArithmetic](<../lean/P196/Drafts/ReturnCertificates/TwoStepReturn/BoundaryArithmetic.lean>), [P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail](<../lean/P196/Drafts/ReturnCertificates/TwoStepReturn/NormTail.lean>), [P196.Drafts.ReturnCertificates.TwoStepReturn.ShortWidths](<../lean/P196/Drafts/ReturnCertificates/TwoStepReturn/ShortWidths.lean>), [P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail](<../lean/P196/Drafts/ReturnCertificates/TwoStepReturn/ZipTail.lean>).
 
 ## Drafts.Agent111ExactLengthResidues
 
@@ -326,7 +326,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.Drafts.Agent111ExactLengthResidues.OuterBlock_attempt03](<../lean/P196/Drafts/Agent111ExactLengthResidues/OuterBlock_attempt03.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.ExactLengthResidues.OuterBlock_attempt03](<../lean/P196/Drafts/ModularDynamics/ExactLengthResidues/OuterBlock_attempt03.lean>).
 
 ## Drafts.Agent112CertificateAdmissibility
 
@@ -336,7 +336,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.Drafts.Agent112CertificateAdmissibility.AdmissibleCompat](<../lean/P196/Drafts/Agent112CertificateAdmissibility/AdmissibleCompat.lean>).
+**Root modules:** [P196.Drafts.ReturnCertificates.Admissibility.AdmissibleCompat](<../lean/P196/Drafts/ReturnCertificates/Admissibility/AdmissibleCompat.lean>).
 
 ## Drafts.Agent112EventualRealizability
 
@@ -346,7 +346,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 16.
 
-**Root modules:** [P196.Drafts.Agent112EventualRealizability.EventualCompat](<../lean/P196/Drafts/Agent112EventualRealizability/EventualCompat.lean>), [P196.Drafts.Agent112EventualRealizability.EventualCorrespondence](<../lean/P196/Drafts/Agent112EventualRealizability/EventualCorrespondence.lean>), [P196.Drafts.Agent112EventualRealizability.EventualRealization](<../lean/P196/Drafts/Agent112EventualRealizability/EventualRealization.lean>).
+**Root modules:** [P196.Drafts.PeriodicStrips.EventualRealizability.EventualCompat](<../lean/P196/Drafts/PeriodicStrips/EventualRealizability/EventualCompat.lean>), [P196.Drafts.PeriodicStrips.EventualRealizability.EventualCorrespondence](<../lean/P196/Drafts/PeriodicStrips/EventualRealizability/EventualCorrespondence.lean>), [P196.Drafts.PeriodicStrips.EventualRealizability.EventualRealization](<../lean/P196/Drafts/PeriodicStrips/EventualRealizability/EventualRealization.lean>).
 
 ## Drafts.Agent112SmallPeriodObstruction
 
@@ -356,7 +356,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 16.
 
-**Root modules:** [P196.Drafts.Agent112SmallPeriodObstruction.ProjectionControls](<../lean/P196/Drafts/Agent112SmallPeriodObstruction/ProjectionControls.lean>), [P196.Drafts.Agent112SmallPeriodObstruction.SmallPeriodObstruction](<../lean/P196/Drafts/Agent112SmallPeriodObstruction/SmallPeriodObstruction.lean>).
+**Root modules:** [P196.Drafts.PeriodicStrips.SmallPeriodObstruction.ProjectionControls](<../lean/P196/Drafts/PeriodicStrips/SmallPeriodObstruction/ProjectionControls.lean>), [P196.Drafts.PeriodicStrips.SmallPeriodObstruction.SmallPeriodObstruction](<../lean/P196/Drafts/PeriodicStrips/SmallPeriodObstruction/SmallPeriodObstruction.lean>).
 
 ## Drafts.Agent112TenadicCylinderImage
 
@@ -366,7 +366,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.Drafts.Agent112TenadicCylinderImage.CylinderImage](<../lean/P196/Drafts/Agent112TenadicCylinderImage/CylinderImage.lean>), [P196.Drafts.Agent112TenadicCylinderImage.CylinderNoContinuity](<../lean/P196/Drafts/Agent112TenadicCylinderImage/CylinderNoContinuity.lean>).
+**Root modules:** [P196.Drafts.TenadicDynamics.CylinderImages.CylinderImage](<../lean/P196/Drafts/TenadicDynamics/CylinderImages/CylinderImage.lean>), [P196.Drafts.TenadicDynamics.CylinderImages.CylinderNoContinuity](<../lean/P196/Drafts/TenadicDynamics/CylinderImages/CylinderNoContinuity.lean>).
 
 ## Drafts.Agent112TwoPhaseObstruction
 
@@ -376,7 +376,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 19.
 
-**Root modules:** [P196.Drafts.Agent112TwoPhaseObstruction.ActualInfiniteStrip](<../lean/P196/Drafts/Agent112TwoPhaseObstruction/ActualInfiniteStrip.lean>), [P196.Drafts.Agent112TwoPhaseObstruction.ActualStrip](<../lean/P196/Drafts/Agent112TwoPhaseObstruction/ActualStrip.lean>), [P196.Drafts.Agent112TwoPhaseObstruction.NumericStrip](<../lean/P196/Drafts/Agent112TwoPhaseObstruction/NumericStrip.lean>).
+**Root modules:** [P196.Drafts.PeriodicStrips.TwoPhaseObstruction.ActualInfiniteStrip](<../lean/P196/Drafts/PeriodicStrips/TwoPhaseObstruction/ActualInfiniteStrip.lean>), [P196.Drafts.PeriodicStrips.TwoPhaseObstruction.ActualStrip](<../lean/P196/Drafts/PeriodicStrips/TwoPhaseObstruction/ActualStrip.lean>), [P196.Drafts.PeriodicStrips.TwoPhaseObstruction.NumericStrip](<../lean/P196/Drafts/PeriodicStrips/TwoPhaseObstruction/NumericStrip.lean>).
 
 ## Drafts.Agent114Cap4KernelActualExit
 
@@ -386,7 +386,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.Drafts.Agent114Cap4KernelActualExit.ActualExit](<../lean/P196/Drafts/Agent114Cap4KernelActualExit/ActualExit.lean>), [P196.Drafts.Agent114Cap4KernelActualExit.CapCore](<../lean/P196/Drafts/Agent114Cap4KernelActualExit/CapCore.lean>).
+**Root modules:** [P196.Drafts.BoundaryCertificates.FourCapActualExit.ActualExit](<../lean/P196/Drafts/BoundaryCertificates/FourCapActualExit/ActualExit.lean>), [P196.Drafts.BoundaryCertificates.FourCapActualExit.CapCore](<../lean/P196/Drafts/BoundaryCertificates/FourCapActualExit/CapCore.lean>).
 
 ## Drafts.Agent114ReviewTemplateBridge
 
@@ -396,7 +396,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 8.
 
-**Root modules:** [P196.Drafts.Agent114ReviewTemplateBridge.ScopeRegression](<../lean/P196/Drafts/Agent114ReviewTemplateBridge/ScopeRegression.lean>).
+**Root modules:** [P196.Drafts.ReturnCertificates.TemplateBridgeReview.ScopeRegression](<../lean/P196/Drafts/ReturnCertificates/TemplateBridgeReview/ScopeRegression.lean>).
 
 ## Drafts.Agent116Cap3Kernel
 
@@ -406,7 +406,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 121. **Endpoint registrations:** 19.
 
-**Root modules:** [P196.Drafts.Agent116Cap3Kernel.Cap3AllBase](<../lean/P196/Drafts/Agent116Cap3Kernel/Cap3AllBase.lean>), [P196.Drafts.Agent116Cap3Kernel.Cap3AllBounds](<../lean/P196/Drafts/Agent116Cap3Kernel/Cap3AllBounds.lean>), [P196.Drafts.Agent116Cap3Kernel.Cap3AllFinite](<../lean/P196/Drafts/Agent116Cap3Kernel/Cap3AllFinite.lean>), [P196.Drafts.Agent116Cap3Kernel.Cap3Base](<../lean/P196/Drafts/Agent116Cap3Kernel/Cap3Base.lean>), [P196.Drafts.Agent116Cap3Kernel.Cap3Bounds](<../lean/P196/Drafts/Agent116Cap3Kernel/Cap3Bounds.lean>), [P196.Drafts.Agent116Cap3Kernel.Cap3Encoding](<../lean/P196/Drafts/Agent116Cap3Kernel/Cap3Encoding.lean>), [P196.Drafts.Agent116Cap3Kernel.Cap3Finite](<../lean/P196/Drafts/Agent116Cap3Kernel/Cap3Finite.lean>).
+**Root modules:** [P196.Drafts.BoundaryCertificates.ThreeCapKernel.Cap3AllBase](<../lean/P196/Drafts/BoundaryCertificates/ThreeCapKernel/Cap3AllBase.lean>), [P196.Drafts.BoundaryCertificates.ThreeCapKernel.Cap3AllBounds](<../lean/P196/Drafts/BoundaryCertificates/ThreeCapKernel/Cap3AllBounds.lean>), [P196.Drafts.BoundaryCertificates.ThreeCapKernel.Cap3AllFinite](<../lean/P196/Drafts/BoundaryCertificates/ThreeCapKernel/Cap3AllFinite.lean>), [P196.Drafts.BoundaryCertificates.ThreeCapKernel.Cap3Base](<../lean/P196/Drafts/BoundaryCertificates/ThreeCapKernel/Cap3Base.lean>), [P196.Drafts.BoundaryCertificates.ThreeCapKernel.Cap3Bounds](<../lean/P196/Drafts/BoundaryCertificates/ThreeCapKernel/Cap3Bounds.lean>), [P196.Drafts.BoundaryCertificates.ThreeCapKernel.Cap3Encoding](<../lean/P196/Drafts/BoundaryCertificates/ThreeCapKernel/Cap3Encoding.lean>), [P196.Drafts.BoundaryCertificates.ThreeCapKernel.Cap3Finite](<../lean/P196/Drafts/BoundaryCertificates/ThreeCapKernel/Cap3Finite.lean>).
 
 ## Drafts.Agent116CertificateExterior
 
@@ -416,7 +416,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 123. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.Drafts.Agent116CertificateExterior.CertificateCap3](<../lean/P196/Drafts/Agent116CertificateExterior/CertificateCap3.lean>), [P196.Drafts.Agent116CertificateExterior.CertificateUnrestricted](<../lean/P196/Drafts/Agent116CertificateExterior/CertificateUnrestricted.lean>).
+**Root modules:** [P196.Drafts.BoundaryCertificates.ExteriorCertificates.CertificateCap3](<../lean/P196/Drafts/BoundaryCertificates/ExteriorCertificates/CertificateCap3.lean>), [P196.Drafts.BoundaryCertificates.ExteriorCertificates.CertificateUnrestricted](<../lean/P196/Drafts/BoundaryCertificates/ExteriorCertificates/CertificateUnrestricted.lean>).
 
 ## Drafts.Agent116Integration
 
@@ -426,7 +426,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 126. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.Drafts.Agent116Integration.EndpointAudit](<../lean/P196/Drafts/Agent116Integration/EndpointAudit.lean>).
+**Root modules:** [P196.Drafts.BoundaryCertificates.ThreeCapIntegration.EndpointAudit](<../lean/P196/Drafts/BoundaryCertificates/ThreeCapIntegration/EndpointAudit.lean>).
 
 ## Drafts.Agent116Review
 
@@ -436,7 +436,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.Drafts.Agent116Review.CanonicalityCounterexample](<../lean/P196/Drafts/Agent116Review/CanonicalityCounterexample.lean>).
+**Root modules:** [P196.Drafts.ReturnCertificates.CanonicalityCounterexample.CanonicalityCounterexample](<../lean/P196/Drafts/ReturnCertificates/CanonicalityCounterexample/CanonicalityCounterexample.lean>).
 
 ## Drafts.Agent119FourColumnPrefix
 
@@ -446,7 +446,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 12.
 
-**Root modules:** [P196.Drafts.Agent119FourColumnPrefix.FourColumnAncestry](<../lean/P196/Drafts/Agent119FourColumnPrefix/FourColumnAncestry.lean>), [P196.Drafts.Agent119FourColumnPrefix.ThreeDigitBridge](<../lean/P196/Drafts/Agent119FourColumnPrefix/ThreeDigitBridge.lean>).
+**Root modules:** [P196.Drafts.PalindromePrefixAncestry.FourColumn.FourColumnAncestry](<../lean/P196/Drafts/PalindromePrefixAncestry/FourColumn/FourColumnAncestry.lean>), [P196.Drafts.PalindromePrefixAncestry.FourColumn.ThreeDigitBridge](<../lean/P196/Drafts/PalindromePrefixAncestry/FourColumn/ThreeDigitBridge.lean>).
 
 ## Drafts.Agent120NeutralBandCalibration
 
@@ -456,7 +456,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 72.
 
-**Root modules:** [P196.Drafts.Agent120NeutralBandCalibration.A120Base](<../lean/P196/Drafts/Agent120NeutralBandCalibration/A120Base.lean>), [P196.Drafts.Agent120NeutralBandCalibration.A120Certificate](<../lean/P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean>), [P196.Drafts.Agent120NeutralBandCalibration.A120PowerTwo](<../lean/P196/Drafts/Agent120NeutralBandCalibration/A120PowerTwo.lean>), [P196.Drafts.Agent120NeutralBandCalibration.A120Template](<../lean/P196/Drafts/Agent120NeutralBandCalibration/A120Template.lean>).
+**Root modules:** [P196.Drafts.NeutralBandCalibration.Base](<../lean/P196/Drafts/NeutralBandCalibration/Base.lean>), [P196.Drafts.NeutralBandCalibration.Certificate](<../lean/P196/Drafts/NeutralBandCalibration/Certificate.lean>), [P196.Drafts.NeutralBandCalibration.PowerTwo](<../lean/P196/Drafts/NeutralBandCalibration/PowerTwo.lean>), [P196.Drafts.NeutralBandCalibration.Template](<../lean/P196/Drafts/NeutralBandCalibration/Template.lean>).
 
 ## Drafts.Agent121MergedTemplateSafetyReview
 
@@ -466,7 +466,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.Drafts.Agent121MergedTemplateSafetyReview.Agent121ScopeRegression](<../lean/P196/Drafts/Agent121MergedTemplateSafetyReview/Agent121ScopeRegression.lean>).
+**Root modules:** [P196.Drafts.ReturnCertificates.MergedSafetyReview.ScopeRegression](<../lean/P196/Drafts/ReturnCertificates/MergedSafetyReview/ScopeRegression.lean>).
 
 ## Drafts.Agent121ReviewAgent116Checkpoint01
 
@@ -476,7 +476,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.Drafts.Agent121ReviewAgent116Checkpoint01.Agent121CertificateContractsFixed](<../lean/P196/Drafts/Agent121ReviewAgent116Checkpoint01/Agent121CertificateContractsFixed.lean>).
+**Root modules:** [P196.Drafts.ReturnCertificates.CertificateContractReview.CertificateContractsFixed](<../lean/P196/Drafts/ReturnCertificates/CertificateContractReview/CertificateContractsFixed.lean>).
 
 ## Drafts.Agent123SeamMaskRealizability
 
@@ -486,7 +486,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 20.
 
-**Root modules:** [P196.Drafts.Agent123SeamMaskRealizability.SeamMaskMass](<../lean/P196/Drafts/Agent123SeamMaskRealizability/SeamMaskMass.lean>), [P196.Drafts.Agent123SeamMaskRealizability.SeamMaskMinimalCuts](<../lean/P196/Drafts/Agent123SeamMaskRealizability/SeamMaskMinimalCuts.lean>), [P196.Drafts.Agent123SeamMaskRealizability.SeamMaskRealizability](<../lean/P196/Drafts/Agent123SeamMaskRealizability/SeamMaskRealizability.lean>).
+**Root modules:** [P196.Drafts.SeamMasks.Realizability.SeamMaskMass](<../lean/P196/Drafts/SeamMasks/Realizability/SeamMaskMass.lean>), [P196.Drafts.SeamMasks.Realizability.SeamMaskMinimalCuts](<../lean/P196/Drafts/SeamMasks/Realizability/SeamMaskMinimalCuts.lean>), [P196.Drafts.SeamMasks.Realizability.SeamMaskRealizability](<../lean/P196/Drafts/SeamMasks/Realizability/SeamMaskRealizability.lean>).
 
 ## Drafts.Agent123TemplateCertificateReplication
 
@@ -496,7 +496,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.Drafts.Agent123TemplateCertificateReplication.ContractProbes](<../lean/P196/Drafts/Agent123TemplateCertificateReplication/ContractProbes.lean>).
+**Root modules:** [P196.Drafts.ReturnCertificates.ContractReplication.ContractProbes](<../lean/P196/Drafts/ReturnCertificates/ContractReplication/ContractProbes.lean>).
 
 ## Drafts.Agent12ElevenCarries
 
@@ -506,7 +506,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.Drafts.Agent12ElevenCarries.ElevenCarries](<../lean/P196/Drafts/Agent12ElevenCarries/ElevenCarries.lean>).
+**Root modules:** [P196.Drafts.CarryBudgets.ElevenCarries.ElevenCarries](<../lean/P196/Drafts/CarryBudgets/ElevenCarries/ElevenCarries.lean>).
 
 ## Drafts.Agent12FirstHitFour
 
@@ -516,7 +516,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.Drafts.Agent12FirstHitFour.FirstHitFour](<../lean/P196/Drafts/Agent12FirstHitFour/FirstHitFour.lean>).
+**Root modules:** [P196.Drafts.PalindromeFirstHits.FourSteps.FirstHitFour](<../lean/P196/Drafts/PalindromeFirstHits/FourSteps/FirstHitFour.lean>).
 
 ## Drafts.Agent12FixedTarget
 
@@ -526,7 +526,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 14.
 
-**Root modules:** [P196.Drafts.Agent12FixedTarget.FixedTarget](<../lean/P196/Drafts/Agent12FixedTarget/FixedTarget.lean>).
+**Root modules:** [P196.Drafts.PalindromeFirstHits.FixedTarget.FixedTarget](<../lean/P196/Drafts/PalindromeFirstHits/FixedTarget/FixedTarget.lean>).
 
 ## Drafts.Agent13BufferedBinaryFamily
 
@@ -536,7 +536,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.Drafts.Agent13BufferedBinaryFamily.CarryPath](<../lean/P196/Drafts/Agent13BufferedBinaryFamily/CarryPath.lean>).
+**Root modules:** [P196.Drafts.BinaryFamilies.BufferedCarryPath.CarryPath](<../lean/P196/Drafts/BinaryFamilies/BufferedCarryPath/CarryPath.lean>).
 
 ## Drafts.Agent13M99A03GapGainAudit
 
@@ -546,7 +546,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 1.
 
-**Root modules:** [P196.Drafts.Agent13M99A03GapGainAudit.Audit](<../lean/P196/Drafts/Agent13M99A03GapGainAudit/Audit.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.Mod99GapGainAudit.Audit](<../lean/P196/Drafts/ModularDynamics/Mod99GapGainAudit/Audit.lean>).
 
 ## Drafts.Agent14OrdinaryExteriorSixTwelveBridge
 
@@ -556,7 +556,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent14OrdinaryExteriorSixTwelveBridge.BridgeContract](<../lean/P196/Drafts/Agent14OrdinaryExteriorSixTwelveBridge/BridgeContract.lean>).
+**Root modules:** [P196.Drafts.BoundaryCertificates.SixTwelveBridge.BridgeContract](<../lean/P196/Drafts/BoundaryCertificates/SixTwelveBridge/BridgeContract.lean>).
 
 ## Drafts.Agent15SpectralCarryCharge
 
@@ -566,7 +566,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 56.
 
-**Root modules:** [P196.Drafts.Agent15SpectralCarryCharge.BinaryCode](<../lean/P196/Drafts/Agent15SpectralCarryCharge/BinaryCode.lean>), [P196.Drafts.Agent15SpectralCarryCharge.ChargeControls](<../lean/P196/Drafts/Agent15SpectralCarryCharge/ChargeControls.lean>), [P196.Drafts.Agent15SpectralCarryCharge.ChargeSymmetry](<../lean/P196/Drafts/Agent15SpectralCarryCharge/ChargeSymmetry.lean>), [P196.Drafts.Agent15SpectralCarryCharge.ReviewFixture](<../lean/P196/Drafts/Agent15SpectralCarryCharge/ReviewFixture.lean>), [P196.Drafts.Agent15SpectralCarryCharge.RuntimeSmoke](<../lean/P196/Drafts/Agent15SpectralCarryCharge/RuntimeSmoke.lean>), [P196.Drafts.Agent15SpectralCarryCharge.SourceFormula](<../lean/P196/Drafts/Agent15SpectralCarryCharge/SourceFormula.lean>), [P196.Drafts.Agent15SpectralCarryCharge.SpectralWeights](<../lean/P196/Drafts/Agent15SpectralCarryCharge/SpectralWeights.lean>).
+**Root modules:** [P196.Drafts.CarryWeights.SpectralCharge.BinaryCode](<../lean/P196/Drafts/CarryWeights/SpectralCharge/BinaryCode.lean>), [P196.Drafts.CarryWeights.SpectralCharge.ChargeControls](<../lean/P196/Drafts/CarryWeights/SpectralCharge/ChargeControls.lean>), [P196.Drafts.CarryWeights.SpectralCharge.ChargeSymmetry](<../lean/P196/Drafts/CarryWeights/SpectralCharge/ChargeSymmetry.lean>), [P196.Drafts.CarryWeights.SpectralCharge.ReviewFixture](<../lean/P196/Drafts/CarryWeights/SpectralCharge/ReviewFixture.lean>), [P196.Drafts.CarryWeights.SpectralCharge.RuntimeSmoke](<../lean/P196/Drafts/CarryWeights/SpectralCharge/RuntimeSmoke.lean>), [P196.Drafts.CarryWeights.SpectralCharge.SourceFormula](<../lean/P196/Drafts/CarryWeights/SpectralCharge/SourceFormula.lean>), [P196.Drafts.CarryWeights.SpectralCharge.SpectralWeights](<../lean/P196/Drafts/CarryWeights/SpectralCharge/SpectralWeights.lean>).
 
 ## Drafts.Agent15SpectralCarrySupport
 
@@ -576,7 +576,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 20.
 
-**Root modules:** [P196.Drafts.Agent15SpectralCarrySupport.ActualCarrySupport](<../lean/P196/Drafts/Agent15SpectralCarrySupport/ActualCarrySupport.lean>).
+**Root modules:** [P196.Drafts.CarryWeights.SpectralSupport.ActualCarrySupport](<../lean/P196/Drafts/CarryWeights/SpectralSupport/ActualCarrySupport.lean>).
 
 ## Drafts.Agent19Session22f4Agent19Session22f4
 
@@ -586,7 +586,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 9. **Endpoint registrations:** 23.
 
-**Root modules:** [P196.Drafts.Agent19Session22f4Agent19Session22f4.BoundaryBridge](<../lean/P196/Drafts/Agent19Session22f4Agent19Session22f4/BoundaryBridge.lean>), [P196.Drafts.Agent19Session22f4Agent19Session22f4.RawBridge](<../lean/P196/Drafts/Agent19Session22f4Agent19Session22f4/RawBridge.lean>), [P196.Drafts.Agent19Session22f4Agent19Session22f4.TrimBridge](<../lean/P196/Drafts/Agent19Session22f4Agent19Session22f4/TrimBridge.lean>).
+**Root modules:** [P196.Drafts.ResidualFive.BoundaryRawTrimBridges.BoundaryBridge](<../lean/P196/Drafts/ResidualFive/BoundaryRawTrimBridges/BoundaryBridge.lean>), [P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge](<../lean/P196/Drafts/ResidualFive/BoundaryRawTrimBridges/RawBridge.lean>), [P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge](<../lean/P196/Drafts/ResidualFive/BoundaryRawTrimBridges/TrimBridge.lean>).
 
 ## Drafts.Agent19Session8ff2acAgent19Session8ff2ac
 
@@ -596,9 +596,9 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.Drafts.Agent19Session8ff2acAgent19Session8ff2ac.ResidualFivePredecessorFilter](<../lean/P196/Drafts/Agent19Session8ff2acAgent19Session8ff2ac/ResidualFivePredecessorFilter.lean>).
+**Root modules:** [P196.Drafts.ResidualFive.PredecessorFilter.ResidualFivePredecessorFilter](<../lean/P196/Drafts/ResidualFive/PredecessorFilter/ResidualFivePredecessorFilter.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
 
 ## Drafts.Agent1Agent104MonitorVerification
 
@@ -608,7 +608,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 31.
 
-**Root modules:** [P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA](<../lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.lean>), [P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet](<../lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.lean>), [P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean](<../lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.lean>), [P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker](<../lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.lean>).
+**Root modules:** [P196.Drafts.FiniteAutomata.MonitorVerification.DFA](<../lean/P196/Drafts/FiniteAutomata/MonitorVerification/DFA.lean>), [P196.Drafts.FiniteAutomata.MonitorVerification.DFAAlphabet](<../lean/P196/Drafts/FiniteAutomata/MonitorVerification/DFAAlphabet.lean>), [P196.Drafts.FiniteAutomata.MonitorVerification.DFABoolean](<../lean/P196/Drafts/FiniteAutomata/MonitorVerification/DFABoolean.lean>), [P196.Drafts.FiniteAutomata.MonitorVerification.DFAChecker](<../lean/P196/Drafts/FiniteAutomata/MonitorVerification/DFAChecker.lean>).
 
 ## Drafts.Agent1CeilhalfVerification
 
@@ -618,7 +618,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 10. **Endpoint registrations:** 78.
 
-**Root modules:** [P196.Drafts.Agent1CeilhalfVerification.ArithmeticCRT](<../lean/P196/Drafts/Agent1CeilhalfVerification/ArithmeticCRT.lean>), [P196.Drafts.Agent1CeilhalfVerification.Attempt01](<../lean/P196/Drafts/Agent1CeilhalfVerification/Attempt01.lean>), [P196.Drafts.Agent1CeilhalfVerification.DigitPools](<../lean/P196/Drafts/Agent1CeilhalfVerification/DigitPools.lean>), [P196.Drafts.Agent1CeilhalfVerification.ModularSpan](<../lean/P196/Drafts/Agent1CeilhalfVerification/ModularSpan.lean>), [P196.Drafts.Agent1CeilhalfVerification.ModulusSplit](<../lean/P196/Drafts/Agent1CeilhalfVerification/ModulusSplit.lean>), [P196.Drafts.Agent1CeilhalfVerification.OuterBlock](<../lean/P196/Drafts/Agent1CeilhalfVerification/OuterBlock.lean>), [P196.Drafts.Agent1CeilhalfVerification.PairWeights](<../lean/P196/Drafts/Agent1CeilhalfVerification/PairWeights.lean>), [P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits](<../lean/P196/Drafts/Agent1CeilhalfVerification/PalindromeDigits.lean>), [P196.Drafts.Agent1CeilhalfVerification.PeriodExistence](<../lean/P196/Drafts/Agent1CeilhalfVerification/PeriodExistence.lean>), [P196.Drafts.Agent1CeilhalfVerification.Saturation](<../lean/P196/Drafts/Agent1CeilhalfVerification/Saturation.lean>).
+**Root modules:** [P196.Drafts.CeilingHalfArithmetic.Verification.ArithmeticCRT](<../lean/P196/Drafts/CeilingHalfArithmetic/Verification/ArithmeticCRT.lean>), [P196.Drafts.CeilingHalfArithmetic.Verification.Attempt01](<../lean/P196/Drafts/CeilingHalfArithmetic/Verification/Attempt01.lean>), [P196.Drafts.CeilingHalfArithmetic.Verification.DigitPools](<../lean/P196/Drafts/CeilingHalfArithmetic/Verification/DigitPools.lean>), [P196.Drafts.CeilingHalfArithmetic.Verification.ModularSpan](<../lean/P196/Drafts/CeilingHalfArithmetic/Verification/ModularSpan.lean>), [P196.Drafts.CeilingHalfArithmetic.Verification.ModulusSplit](<../lean/P196/Drafts/CeilingHalfArithmetic/Verification/ModulusSplit.lean>), [P196.Drafts.CeilingHalfArithmetic.Verification.OuterBlock](<../lean/P196/Drafts/CeilingHalfArithmetic/Verification/OuterBlock.lean>), [P196.Drafts.CeilingHalfArithmetic.Verification.PairWeights](<../lean/P196/Drafts/CeilingHalfArithmetic/Verification/PairWeights.lean>), [P196.Drafts.CeilingHalfArithmetic.Verification.PalindromeDigits](<../lean/P196/Drafts/CeilingHalfArithmetic/Verification/PalindromeDigits.lean>), [P196.Drafts.CeilingHalfArithmetic.Verification.PeriodExistence](<../lean/P196/Drafts/CeilingHalfArithmetic/Verification/PeriodExistence.lean>), [P196.Drafts.CeilingHalfArithmetic.Verification.Saturation](<../lean/P196/Drafts/CeilingHalfArithmetic/Verification/Saturation.lean>).
 
 ## Drafts.Agent1PeriodicBlockStrip
 
@@ -628,7 +628,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.Drafts.Agent1PeriodicBlockStrip.CenterControls](<../lean/P196/Drafts/Agent1PeriodicBlockStrip/CenterControls.lean>).
+**Root modules:** [P196.Drafts.PeriodicStrips.BlockCenterControls.CenterControls](<../lean/P196/Drafts/PeriodicStrips/BlockCenterControls/CenterControls.lean>).
 
 ## Drafts.Agent1PeriodicOuterCatalog
 
@@ -638,7 +638,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent1PeriodicOuterCatalog.ChoicesControls](<../lean/P196/Drafts/Agent1PeriodicOuterCatalog/ChoicesControls.lean>).
+**Root modules:** [P196.Drafts.PeriodicStrips.OuterChoiceControls.ChoicesControls](<../lean/P196/Drafts/PeriodicStrips/OuterChoiceControls/ChoicesControls.lean>).
 
 ## Drafts.Agent1PeriodicWidthProjection
 
@@ -648,7 +648,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 1.
 
-**Root modules:** [P196.Drafts.Agent1PeriodicWidthProjection.Support](<../lean/P196/Drafts/Agent1PeriodicWidthProjection/Support.lean>).
+**Root modules:** [P196.Drafts.PeriodicStrips.WidthProjection.Support](<../lean/P196/Drafts/PeriodicStrips/WidthProjection/Support.lean>).
 
 ## Drafts.Agent213GapgainSub72
 
@@ -658,7 +658,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent213GapgainSub72.GapGainSub72](<../lean/P196/Drafts/Agent213GapgainSub72/GapGainSub72.lean>).
+**Root modules:** [P196.Drafts.ReturnCertificates.GapGainBelow72.GapGainSub72](<../lean/P196/Drafts/ReturnCertificates/GapGainBelow72/GapGainSub72.lean>).
 
 ## Drafts.Agent216Agent216GeneralNatExteriorCorrespondence
 
@@ -668,7 +668,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent216Agent216GeneralNatExteriorCorrespondence.ConcreteEdge](<../lean/P196/Drafts/Agent216Agent216GeneralNatExteriorCorrespondence/ConcreteEdge.lean>).
+**Root modules:** [P196.Drafts.RadixArithmetic.GeneralExteriorCorrespondence.ConcreteEdge](<../lean/P196/Drafts/RadixArithmetic/GeneralExteriorCorrespondence/ConcreteEdge.lean>).
 
 ## Drafts.Agent216Agent216Mod22AbsorptionAudit
 
@@ -678,7 +678,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent216Agent216Mod22AbsorptionAudit.Mod22AbsorptionAudit](<../lean/P196/Drafts/Agent216Agent216Mod22AbsorptionAudit/Mod22AbsorptionAudit.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.Mod22AbsorptionAudit.Mod22AbsorptionAudit](<../lean/P196/Drafts/ModularDynamics/Mod22AbsorptionAudit/Mod22AbsorptionAudit.lean>).
 
 ## Drafts.Agent216Agent216ResidueFilterDownstreamAudit
 
@@ -688,7 +688,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent216Agent216ResidueFilterDownstreamAudit.CanonicalCounterexample](<../lean/P196/Drafts/Agent216Agent216ResidueFilterDownstreamAudit/CanonicalCounterexample.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.ResidueFilterCounterexample.CanonicalCounterexample](<../lean/P196/Drafts/ModularDynamics/ResidueFilterCounterexample/CanonicalCounterexample.lean>).
 
 ## Drafts.Agent21M99A01RealizabilityInterface
 
@@ -698,7 +698,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent21M99A01RealizabilityInterface.M99A01RealizabilityInterface](<../lean/P196/Drafts/Agent21M99A01RealizabilityInterface/M99A01RealizabilityInterface.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.Mod99RealizabilityInterface.M99A01RealizabilityInterface](<../lean/P196/Drafts/ModularDynamics/Mod99RealizabilityInterface/M99A01RealizabilityInterface.lean>).
 
 ## Drafts.Agent222M99B222GuardCounterexample
 
@@ -708,7 +708,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 6. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.Drafts.Agent222M99B222GuardCounterexample.GuardPreservationCounterexample](<../lean/P196/Drafts/Agent222M99B222GuardCounterexample/GuardPreservationCounterexample.lean>), [P196.Drafts.Agent222M99B222GuardCounterexample.OrdinaryDecimalBridge](<../lean/P196/Drafts/Agent222M99B222GuardCounterexample/OrdinaryDecimalBridge.lean>), [P196.Drafts.Agent222M99B222GuardCounterexample.ReturnedState](<../lean/P196/Drafts/Agent222M99B222GuardCounterexample/ReturnedState.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.Mod99GuardCounterexample.GuardPreservationCounterexample](<../lean/P196/Drafts/ModularDynamics/Mod99GuardCounterexample/GuardPreservationCounterexample.lean>), [P196.Drafts.ModularDynamics.Mod99GuardCounterexample.OrdinaryDecimalBridge](<../lean/P196/Drafts/ModularDynamics/Mod99GuardCounterexample/OrdinaryDecimalBridge.lean>), [P196.Drafts.ModularDynamics.Mod99GuardCounterexample.ReturnedState](<../lean/P196/Drafts/ModularDynamics/Mod99GuardCounterexample/ReturnedState.lean>).
 
 ## Drafts.Agent23M99A03GainIntegerBridge
 
@@ -718,7 +718,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent23M99A03GainIntegerBridge.CertificateToInteger](<../lean/P196/Drafts/Agent23M99A03GainIntegerBridge/CertificateToInteger.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.Mod99CertificateIntegerBridge.CertificateToInteger](<../lean/P196/Drafts/ModularDynamics/Mod99CertificateIntegerBridge/CertificateToInteger.lean>).
 
 ## Drafts.Agent312M99C312BlockGuard
 
@@ -728,7 +728,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent312M99C312BlockGuard.BlockGuard](<../lean/P196/Drafts/Agent312M99C312BlockGuard/BlockGuard.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.Mod99BlockGuard.BlockGuard](<../lean/P196/Drafts/ModularDynamics/Mod99BlockGuard/BlockGuard.lean>).
 
 ## Drafts.Agent315TemporalColumn1199
 
@@ -738,7 +738,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent315TemporalColumn1199.Divisor99Absorption](<../lean/P196/Drafts/Agent315TemporalColumn1199/Divisor99Absorption.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.Divisor99Absorption.Divisor99Absorption](<../lean/P196/Drafts/ModularDynamics/Divisor99Absorption/Divisor99Absorption.lean>).
 
 ## Drafts.Agent317M99C317Uniformity
 
@@ -748,7 +748,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.Drafts.Agent317M99C317Uniformity.UniformityBridge](<../lean/P196/Drafts/Agent317M99C317Uniformity/UniformityBridge.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.Mod99UniformityBridge.UniformityBridge](<../lean/P196/Drafts/ModularDynamics/Mod99UniformityBridge/UniformityBridge.lean>).
 
 ## Drafts.Agent34Sessionc91cAgent34Sessionc91c
 
@@ -758,7 +758,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.Drafts.Agent34Sessionc91cAgent34Sessionc91c.RhoCycleLemmas](<../lean/P196/Drafts/Agent34Sessionc91cAgent34Sessionc91c/RhoCycleLemmas.lean>).
+**Root modules:** [P196.Drafts.PeriodicStrips.RhoCycles.RhoCycleLemmas](<../lean/P196/Drafts/PeriodicStrips/RhoCycles/RhoCycleLemmas.lean>).
 
 ## Drafts.Agent3FiniteHorizonOverflow
 
@@ -768,7 +768,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent3FiniteHorizonOverflow.CardinalityIndependentReview](<../lean/P196/Drafts/Agent3FiniteHorizonOverflow/CardinalityIndependentReview.lean>).
+**Root modules:** [P196.Drafts.CarryBudgets.FiniteHorizonOverflowReview.CardinalityIndependentReview](<../lean/P196/Drafts/CarryBudgets/FiniteHorizonOverflowReview/CardinalityIndependentReview.lean>).
 
 ## Drafts.Agent3PrefixContraction
 
@@ -778,7 +778,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 15. **Endpoint registrations:** 79.
 
-**Root modules:** [P196.Drafts.Agent3PrefixContraction.BinaryBlockCounts](<../lean/P196/Drafts/Agent3PrefixContraction/BinaryBlockCounts.lean>), [P196.Drafts.Agent3PrefixContraction.CoefficientContraction](<../lean/P196/Drafts/Agent3PrefixContraction/CoefficientContraction.lean>), [P196.Drafts.Agent3PrefixContraction.FiniteEnsemble](<../lean/P196/Drafts/Agent3PrefixContraction/FiniteEnsemble.lean>), [P196.Drafts.Agent3PrefixContraction.FiniteGraph](<../lean/P196/Drafts/Agent3PrefixContraction/FiniteGraph.lean>), [P196.Drafts.Agent3PrefixContraction.NineColumnCertificate](<../lean/P196/Drafts/Agent3PrefixContraction/NineColumnCertificate.lean>), [P196.Drafts.Agent3PrefixContraction.PathCounts](<../lean/P196/Drafts/Agent3PrefixContraction/PathCounts.lean>), [P196.Drafts.Agent3PrefixContraction.PrefixMachine](<../lean/P196/Drafts/Agent3PrefixContraction/PrefixMachine.lean>).
+**Root modules:** [P196.Drafts.PalindromePrefixAncestry.PrefixContraction.BinaryBlockCounts](<../lean/P196/Drafts/PalindromePrefixAncestry/PrefixContraction/BinaryBlockCounts.lean>), [P196.Drafts.PalindromePrefixAncestry.PrefixContraction.CoefficientContraction](<../lean/P196/Drafts/PalindromePrefixAncestry/PrefixContraction/CoefficientContraction.lean>), [P196.Drafts.PalindromePrefixAncestry.PrefixContraction.FiniteEnsemble](<../lean/P196/Drafts/PalindromePrefixAncestry/PrefixContraction/FiniteEnsemble.lean>), [P196.Drafts.PalindromePrefixAncestry.PrefixContraction.FiniteGraph](<../lean/P196/Drafts/PalindromePrefixAncestry/PrefixContraction/FiniteGraph.lean>), [P196.Drafts.PalindromePrefixAncestry.PrefixContraction.NineColumnCertificate](<../lean/P196/Drafts/PalindromePrefixAncestry/PrefixContraction/NineColumnCertificate.lean>), [P196.Drafts.PalindromePrefixAncestry.PrefixContraction.PathCounts](<../lean/P196/Drafts/PalindromePrefixAncestry/PrefixContraction/PathCounts.lean>), [P196.Drafts.PalindromePrefixAncestry.PrefixContraction.PrefixMachine](<../lean/P196/Drafts/PalindromePrefixAncestry/PrefixContraction/PrefixMachine.lean>).
 
 ## Drafts.Agent3ThreeLayerPrefix
 
@@ -788,9 +788,9 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 14. **Endpoint registrations:** 45.
 
-**Root modules:** [P196.Drafts.Agent3ThreeLayerPrefix.ActualDepth](<../lean/P196/Drafts/Agent3ThreeLayerPrefix/ActualDepth.lean>), [P196.Drafts.Agent3ThreeLayerPrefix.DeadPrefix](<../lean/P196/Drafts/Agent3ThreeLayerPrefix/DeadPrefix.lean>), [P196.Drafts.Agent3ThreeLayerPrefix.SharpHistoryFamily](<../lean/P196/Drafts/Agent3ThreeLayerPrefix/SharpHistoryFamily.lean>), [P196.Drafts.Agent3ThreeLayerPrefix.SharpHistoryTheorem](<../lean/P196/Drafts/Agent3ThreeLayerPrefix/SharpHistoryTheorem.lean>).
+**Root modules:** [P196.Drafts.PalindromePrefixAncestry.ThreeLayerHistories.ActualDepth](<../lean/P196/Drafts/PalindromePrefixAncestry/ThreeLayerHistories/ActualDepth.lean>), [P196.Drafts.PalindromePrefixAncestry.ThreeLayerHistories.DeadPrefix](<../lean/P196/Drafts/PalindromePrefixAncestry/ThreeLayerHistories/DeadPrefix.lean>), [P196.Drafts.PalindromePrefixAncestry.ThreeLayerHistories.SharpHistoryFamily](<../lean/P196/Drafts/PalindromePrefixAncestry/ThreeLayerHistories/SharpHistoryFamily.lean>), [P196.Drafts.PalindromePrefixAncestry.ThreeLayerHistories.SharpHistoryTheorem](<../lean/P196/Drafts/PalindromePrefixAncestry/ThreeLayerHistories/SharpHistoryTheorem.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md](<../calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/class/table.md>). The scope still determines the covered subset.
 
 ## Drafts.Agent3TwoHistory
 
@@ -800,7 +800,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 11. **Endpoint registrations:** 113.
 
-**Root modules:** [P196.Drafts.Agent3TwoHistory.ActualHistories](<../lean/P196/Drafts/Agent3TwoHistory/ActualHistories.lean>), [P196.Drafts.Agent3TwoHistory.ActualWords](<../lean/P196/Drafts/Agent3TwoHistory/ActualWords.lean>), [P196.Drafts.Agent3TwoHistory.HistoryFamily](<../lean/P196/Drafts/Agent3TwoHistory/HistoryFamily.lean>), [P196.Drafts.Agent3TwoHistory.HistoryInterfaces](<../lean/P196/Drafts/Agent3TwoHistory/HistoryInterfaces.lean>), [P196.Drafts.Agent3TwoHistory.HistorySafety](<../lean/P196/Drafts/Agent3TwoHistory/HistorySafety.lean>), [P196.Drafts.Agent3TwoHistory.InverseFibers](<../lean/P196/Drafts/Agent3TwoHistory/InverseFibers.lean>), [P196.Drafts.Agent3TwoHistory.TwoHistoryTheorem](<../lean/P196/Drafts/Agent3TwoHistory/TwoHistoryTheorem.lean>), [P196.Drafts.Agent3TwoHistory.TwoLayerCertificate](<../lean/P196/Drafts/Agent3TwoHistory/TwoLayerCertificate.lean>), [P196.Drafts.Agent3TwoHistory.WordBridge](<../lean/P196/Drafts/Agent3TwoHistory/WordBridge.lean>), [P196.Drafts.Agent3TwoHistory.attempt_001](<../lean/P196/Drafts/Agent3TwoHistory/attempt_001.lean>).
+**Root modules:** [P196.Drafts.PalindromePrefixAncestry.TwoHistories.ActualHistories](<../lean/P196/Drafts/PalindromePrefixAncestry/TwoHistories/ActualHistories.lean>), [P196.Drafts.PalindromePrefixAncestry.TwoHistories.ActualWords](<../lean/P196/Drafts/PalindromePrefixAncestry/TwoHistories/ActualWords.lean>), [P196.Drafts.PalindromePrefixAncestry.TwoHistories.HistoryFamily](<../lean/P196/Drafts/PalindromePrefixAncestry/TwoHistories/HistoryFamily.lean>), [P196.Drafts.PalindromePrefixAncestry.TwoHistories.HistoryInterfaces](<../lean/P196/Drafts/PalindromePrefixAncestry/TwoHistories/HistoryInterfaces.lean>), [P196.Drafts.PalindromePrefixAncestry.TwoHistories.HistorySafety](<../lean/P196/Drafts/PalindromePrefixAncestry/TwoHistories/HistorySafety.lean>), [P196.Drafts.PalindromePrefixAncestry.TwoHistories.InverseFibers](<../lean/P196/Drafts/PalindromePrefixAncestry/TwoHistories/InverseFibers.lean>), [P196.Drafts.PalindromePrefixAncestry.TwoHistories.TwoHistoryTheorem](<../lean/P196/Drafts/PalindromePrefixAncestry/TwoHistories/TwoHistoryTheorem.lean>), [P196.Drafts.PalindromePrefixAncestry.TwoHistories.TwoLayerCertificate](<../lean/P196/Drafts/PalindromePrefixAncestry/TwoHistories/TwoLayerCertificate.lean>), [P196.Drafts.PalindromePrefixAncestry.TwoHistories.WordBridge](<../lean/P196/Drafts/PalindromePrefixAncestry/TwoHistories/WordBridge.lean>), [P196.Drafts.PalindromePrefixAncestry.TwoHistories.attempt_001](<../lean/P196/Drafts/PalindromePrefixAncestry/TwoHistories/attempt_001.lean>).
 
 ## Drafts.Agent412Agent412
 
@@ -810,7 +810,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 22.
 
-**Root modules:** [P196.Drafts.Agent412Agent412.PeriodTwelve](<../lean/P196/Drafts/Agent412Agent412/PeriodTwelve.lean>), [P196.Drafts.Agent412Agent412.TwoPhaseCharge](<../lean/P196/Drafts/Agent412Agent412/TwoPhaseCharge.lean>), [P196.Drafts.Agent412Agent412.TwoPhaseInterface](<../lean/P196/Drafts/Agent412Agent412/TwoPhaseInterface.lean>).
+**Root modules:** [P196.Drafts.PeriodicStrips.PeriodTwelveTwoPhase.PeriodTwelve](<../lean/P196/Drafts/PeriodicStrips/PeriodTwelveTwoPhase/PeriodTwelve.lean>), [P196.Drafts.PeriodicStrips.PeriodTwelveTwoPhase.TwoPhaseCharge](<../lean/P196/Drafts/PeriodicStrips/PeriodTwelveTwoPhase/TwoPhaseCharge.lean>), [P196.Drafts.PeriodicStrips.PeriodTwelveTwoPhase.TwoPhaseInterface](<../lean/P196/Drafts/PeriodicStrips/PeriodTwelveTwoPhase/TwoPhaseInterface.lean>).
 
 ## Drafts.Agent414Agent414
 
@@ -820,7 +820,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.Drafts.Agent414Agent414.Agent414BoundaryGraph0Bridge](<../lean/P196/Drafts/Agent414Agent414/Agent414BoundaryGraph0Bridge.lean>), [P196.Drafts.Agent414Agent414.Agent414BoundaryTranscription](<../lean/P196/Drafts/Agent414Agent414/Agent414BoundaryTranscription.lean>), [P196.Drafts.Agent414Agent414.Agent414CyclicWordPeriod](<../lean/P196/Drafts/Agent414Agent414/Agent414CyclicWordPeriod.lean>).
+**Root modules:** [P196.Drafts.BoundaryCertificates.BoundaryGraphTranscription.BoundaryGraph0Bridge](<../lean/P196/Drafts/BoundaryCertificates/BoundaryGraphTranscription/BoundaryGraph0Bridge.lean>), [P196.Drafts.BoundaryCertificates.BoundaryGraphTranscription.BoundaryTranscription](<../lean/P196/Drafts/BoundaryCertificates/BoundaryGraphTranscription/BoundaryTranscription.lean>), [P196.Drafts.BoundaryCertificates.BoundaryGraphTranscription.CyclicWordPeriod](<../lean/P196/Drafts/BoundaryCertificates/BoundaryGraphTranscription/CyclicWordPeriod.lean>).
 
 ## Drafts.Agent418Agent418
 
@@ -830,7 +830,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 34.
 
-**Root modules:** [P196.Drafts.Agent418Agent418.Agent418AllPatternsRealizable](<../lean/P196/Drafts/Agent418Agent418/Agent418AllPatternsRealizable.lean>), [P196.Drafts.Agent418Agent418.Agent418ArbitraryOddControls](<../lean/P196/Drafts/Agent418Agent418/Agent418ArbitraryOddControls.lean>), [P196.Drafts.Agent418Agent418.Agent418BalancedResetFailure](<../lean/P196/Drafts/Agent418Agent418/Agent418BalancedResetFailure.lean>), [P196.Drafts.Agent418Agent418.Agent418FiniteDecimalWitness](<../lean/P196/Drafts/Agent418Agent418/Agent418FiniteDecimalWitness.lean>), [P196.Drafts.Agent418Agent418.Agent418SaturatedInputAudit](<../lean/P196/Drafts/Agent418Agent418/Agent418SaturatedInputAudit.lean>).
+**Root modules:** [P196.Drafts.DigitPatterns.SaturatedInputRealizability.AllPatternsRealizable](<../lean/P196/Drafts/DigitPatterns/SaturatedInputRealizability/AllPatternsRealizable.lean>), [P196.Drafts.DigitPatterns.SaturatedInputRealizability.ArbitraryOddControls](<../lean/P196/Drafts/DigitPatterns/SaturatedInputRealizability/ArbitraryOddControls.lean>), [P196.Drafts.DigitPatterns.SaturatedInputRealizability.BalancedResetFailure](<../lean/P196/Drafts/DigitPatterns/SaturatedInputRealizability/BalancedResetFailure.lean>), [P196.Drafts.DigitPatterns.SaturatedInputRealizability.FiniteDecimalWitness](<../lean/P196/Drafts/DigitPatterns/SaturatedInputRealizability/FiniteDecimalWitness.lean>), [P196.Drafts.DigitPatterns.SaturatedInputRealizability.SaturatedInputAudit](<../lean/P196/Drafts/DigitPatterns/SaturatedInputRealizability/SaturatedInputAudit.lean>).
 
 ## Drafts.Agent421Agent421
 
@@ -840,7 +840,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 9. **Endpoint registrations:** 55.
 
-**Root modules:** [P196.Drafts.Agent421Agent421.Agent421NoOverflowConsequences](<../lean/P196/Drafts/Agent421Agent421/Agent421NoOverflowConsequences.lean>), [P196.Drafts.Agent421Agent421.Agent421NoOverflowLocal](<../lean/P196/Drafts/Agent421Agent421/Agent421NoOverflowLocal.lean>), [P196.Drafts.Agent421Agent421.Agent421NoOverflowNormalization](<../lean/P196/Drafts/Agent421Agent421/Agent421NoOverflowNormalization.lean>), [P196.Drafts.Agent421Agent421.Agent421NoOverflowRealization](<../lean/P196/Drafts/Agent421Agent421/Agent421NoOverflowRealization.lean>), [P196.Drafts.Agent421Agent421.Agent421NoOverflowWords](<../lean/P196/Drafts/Agent421Agent421/Agent421NoOverflowWords.lean>), [P196.Drafts.Agent421Agent421.Agent421OverflowArithmetic](<../lean/P196/Drafts/Agent421Agent421/Agent421OverflowArithmetic.lean>), [P196.Drafts.Agent421Agent421.Agent421OverflowClock](<../lean/P196/Drafts/Agent421Agent421/Agent421OverflowClock.lean>), [P196.Drafts.Agent421Agent421.Agent421OverflowNormalization](<../lean/P196/Drafts/Agent421Agent421/Agent421OverflowNormalization.lean>).
+**Root modules:** [P196.Drafts.NoOverflowPopulation.GeneralNoOverflow.NoOverflowConsequences](<../lean/P196/Drafts/NoOverflowPopulation/GeneralNoOverflow/NoOverflowConsequences.lean>), [P196.Drafts.NoOverflowPopulation.GeneralNoOverflow.NoOverflowLocal](<../lean/P196/Drafts/NoOverflowPopulation/GeneralNoOverflow/NoOverflowLocal.lean>), [P196.Drafts.NoOverflowPopulation.GeneralNoOverflow.NoOverflowNormalization](<../lean/P196/Drafts/NoOverflowPopulation/GeneralNoOverflow/NoOverflowNormalization.lean>), [P196.Drafts.NoOverflowPopulation.GeneralNoOverflow.NoOverflowRealization](<../lean/P196/Drafts/NoOverflowPopulation/GeneralNoOverflow/NoOverflowRealization.lean>), [P196.Drafts.NoOverflowPopulation.GeneralNoOverflow.NoOverflowWords](<../lean/P196/Drafts/NoOverflowPopulation/GeneralNoOverflow/NoOverflowWords.lean>), [P196.Drafts.NoOverflowPopulation.GeneralNoOverflow.OverflowArithmetic](<../lean/P196/Drafts/NoOverflowPopulation/GeneralNoOverflow/OverflowArithmetic.lean>), [P196.Drafts.NoOverflowPopulation.GeneralNoOverflow.OverflowClock](<../lean/P196/Drafts/NoOverflowPopulation/GeneralNoOverflow/OverflowClock.lean>), [P196.Drafts.NoOverflowPopulation.GeneralNoOverflow.OverflowNormalization](<../lean/P196/Drafts/NoOverflowPopulation/GeneralNoOverflow/OverflowNormalization.lean>).
 
 ## Drafts.Agent422Agent422
 
@@ -850,7 +850,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 36.
 
-**Root modules:** [P196.Drafts.Agent422Agent422.Agent422BaseDigits](<../lean/P196/Drafts/Agent422Agent422/Agent422BaseDigits.lean>), [P196.Drafts.Agent422Agent422.Agent422DecimalCompatibility](<../lean/P196/Drafts/Agent422Agent422/Agent422DecimalCompatibility.lean>), [P196.Drafts.Agent422Agent422.Agent422NormalizationSharpness](<../lean/P196/Drafts/Agent422Agent422/Agent422NormalizationSharpness.lean>).
+**Root modules:** [P196.Drafts.RadixArithmetic.NormalizationSharpness.BaseDigits](<../lean/P196/Drafts/RadixArithmetic/NormalizationSharpness/BaseDigits.lean>), [P196.Drafts.RadixArithmetic.NormalizationSharpness.DecimalCompatibility](<../lean/P196/Drafts/RadixArithmetic/NormalizationSharpness/DecimalCompatibility.lean>), [P196.Drafts.RadixArithmetic.NormalizationSharpness.NormalizationSharpness](<../lean/P196/Drafts/RadixArithmetic/NormalizationSharpness/NormalizationSharpness.lean>).
 
 ## Drafts.Agent4ComplementaryBulk
 
@@ -860,7 +860,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.Drafts.Agent4ComplementaryBulk.CycleConstraints](<../lean/P196/Drafts/Agent4ComplementaryBulk/CycleConstraints.lean>).
+**Root modules:** [P196.Drafts.ComplementaryBulk.CycleConstraints.CycleConstraints](<../lean/P196/Drafts/ComplementaryBulk/CycleConstraints/CycleConstraints.lean>).
 
 ## Drafts.Agent4GeneralBaseNormalization
 
@@ -870,7 +870,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 8. **Endpoint registrations:** 79.
 
-**Root modules:** [P196.Drafts.Agent4GeneralBaseNormalization.ArithmeticBridge](<../lean/P196/Drafts/Agent4GeneralBaseNormalization/ArithmeticBridge.lean>), [P196.Drafts.Agent4GeneralBaseNormalization.DigitsBridge](<../lean/P196/Drafts/Agent4GeneralBaseNormalization/DigitsBridge.lean>), [P196.Drafts.Agent4GeneralBaseNormalization.GeneralBaseNormalization](<../lean/P196/Drafts/Agent4GeneralBaseNormalization/GeneralBaseNormalization.lean>), [P196.Drafts.Agent4GeneralBaseNormalization.NoOverflow](<../lean/P196/Drafts/Agent4GeneralBaseNormalization/NoOverflow.lean>), [P196.Drafts.Agent4GeneralBaseNormalization.NoOverflowEndpoint](<../lean/P196/Drafts/Agent4GeneralBaseNormalization/NoOverflowEndpoint.lean>), [P196.Drafts.Agent4GeneralBaseNormalization.SharpnessClass](<../lean/P196/Drafts/Agent4GeneralBaseNormalization/SharpnessClass.lean>), [P196.Drafts.Agent4GeneralBaseNormalization.SharpnessData](<../lean/P196/Drafts/Agent4GeneralBaseNormalization/SharpnessData.lean>), [P196.Drafts.Agent4GeneralBaseNormalization.SharpnessSupport](<../lean/P196/Drafts/Agent4GeneralBaseNormalization/SharpnessSupport.lean>).
+**Root modules:** [P196.Drafts.RadixArithmetic.GeneralBaseNormalization.ArithmeticBridge](<../lean/P196/Drafts/RadixArithmetic/GeneralBaseNormalization/ArithmeticBridge.lean>), [P196.Drafts.RadixArithmetic.GeneralBaseNormalization.DigitsBridge](<../lean/P196/Drafts/RadixArithmetic/GeneralBaseNormalization/DigitsBridge.lean>), [P196.Drafts.RadixArithmetic.GeneralBaseNormalization.GeneralBaseNormalization](<../lean/P196/Drafts/RadixArithmetic/GeneralBaseNormalization/GeneralBaseNormalization.lean>), [P196.Drafts.RadixArithmetic.GeneralBaseNormalization.NoOverflow](<../lean/P196/Drafts/RadixArithmetic/GeneralBaseNormalization/NoOverflow.lean>), [P196.Drafts.RadixArithmetic.GeneralBaseNormalization.NoOverflowEndpoint](<../lean/P196/Drafts/RadixArithmetic/GeneralBaseNormalization/NoOverflowEndpoint.lean>), [P196.Drafts.RadixArithmetic.GeneralBaseNormalization.SharpnessClass](<../lean/P196/Drafts/RadixArithmetic/GeneralBaseNormalization/SharpnessClass.lean>), [P196.Drafts.RadixArithmetic.GeneralBaseNormalization.SharpnessData](<../lean/P196/Drafts/RadixArithmetic/GeneralBaseNormalization/SharpnessData.lean>), [P196.Drafts.RadixArithmetic.GeneralBaseNormalization.SharpnessSupport](<../lean/P196/Drafts/RadixArithmetic/GeneralBaseNormalization/SharpnessSupport.lean>).
 
 ## Drafts.Agent4PrefixGrowth
 
@@ -880,7 +880,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.Agent4PrefixGrowth.ModelSharpness](<../lean/P196/Drafts/Agent4PrefixGrowth/ModelSharpness.lean>).
+**Root modules:** [P196.Drafts.PalindromePrefixAncestry.PrefixGrowthSharpness.ModelSharpness](<../lean/P196/Drafts/PalindromePrefixAncestry/PrefixGrowthSharpness/ModelSharpness.lean>).
 
 ## Drafts.Agent4SaturationLift
 
@@ -890,7 +890,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 30.
 
-**Root modules:** [P196.Drafts.Agent4SaturationLift.ActualWordStrip](<../lean/P196/Drafts/Agent4SaturationLift/ActualWordStrip.lean>), [P196.Drafts.Agent4SaturationLift.BoundaryBounds](<../lean/P196/Drafts/Agent4SaturationLift/BoundaryBounds.lean>), [P196.Drafts.Agent4SaturationLift.FiniteTimeStrip](<../lean/P196/Drafts/Agent4SaturationLift/FiniteTimeStrip.lean>), [P196.Drafts.Agent4SaturationLift.NumericControl](<../lean/P196/Drafts/Agent4SaturationLift/NumericControl.lean>).
+**Root modules:** [P196.Drafts.PeriodicStrips.SaturationLift.ActualWordStrip](<../lean/P196/Drafts/PeriodicStrips/SaturationLift/ActualWordStrip.lean>), [P196.Drafts.PeriodicStrips.SaturationLift.BoundaryBounds](<../lean/P196/Drafts/PeriodicStrips/SaturationLift/BoundaryBounds.lean>), [P196.Drafts.PeriodicStrips.SaturationLift.FiniteTimeStrip](<../lean/P196/Drafts/PeriodicStrips/SaturationLift/FiniteTimeStrip.lean>), [P196.Drafts.PeriodicStrips.SaturationLift.NumericControl](<../lean/P196/Drafts/PeriodicStrips/SaturationLift/NumericControl.lean>).
 
 ## Drafts.Agent5
 
@@ -900,7 +900,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 19.
 
-**Root modules:** [P196.Drafts.Agent5.GeneralOuterBudget](<../lean/P196/Drafts/Agent5/GeneralOuterBudget.lean>), [P196.Drafts.Agent5.GeneralResidueFilter](<../lean/P196/Drafts/Agent5/GeneralResidueFilter.lean>).
+**Root modules:** [P196.Drafts.ModularDynamics.OuterBudgetAndResidueFilter.GeneralOuterBudget](<../lean/P196/Drafts/ModularDynamics/OuterBudgetAndResidueFilter/GeneralOuterBudget.lean>), [P196.Drafts.ModularDynamics.OuterBudgetAndResidueFilter.GeneralResidueFilter](<../lean/P196/Drafts/ModularDynamics/OuterBudgetAndResidueFilter/GeneralResidueFilter.lean>).
 
 ## Drafts.Agent53BoundaryTableTranscription
 
@@ -910,9 +910,9 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 1.
 
-**Root modules:** [P196.Drafts.Agent53BoundaryTableTranscription.Agent53RootRanks](<../lean/P196/Drafts/Agent53BoundaryTableTranscription/Agent53RootRanks.lean>).
+**Root modules:** [P196.Drafts.BoundaryCertificates.RootRankTranscription.RootRanks](<../lean/P196/Drafts/BoundaryCertificates/RootRankTranscription/RootRanks.lean>).
 
-**Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md](<../calculation/decimal_frontier/period12-seams/one-period-template-return-sat-exclusion/tables.md>). The scope still determines the covered subset.
 
 ## Drafts.Agent6ComplementaryBulkExteriorAbsorbedObstruction
 
@@ -922,7 +922,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 9.
 
-**Root modules:** [P196.Drafts.Agent6ComplementaryBulkExteriorAbsorbedObstruction.ExteriorAbsorbedObstruction](<../lean/P196/Drafts/Agent6ComplementaryBulkExteriorAbsorbedObstruction/ExteriorAbsorbedObstruction.lean>).
+**Root modules:** [P196.Drafts.ComplementaryBulk.ExteriorAbsorbedObstruction.ExteriorAbsorbedObstruction](<../lean/P196/Drafts/ComplementaryBulk/ExteriorAbsorbedObstruction/ExteriorAbsorbedObstruction.lean>).
 
 ## Drafts.Agent6ComplementaryBulkExteriorOrdinaryWitnesses
 
@@ -932,7 +932,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.Drafts.Agent6ComplementaryBulkExteriorOrdinaryWitnesses.ExteriorOrdinaryWitnesses](<../lean/P196/Drafts/Agent6ComplementaryBulkExteriorOrdinaryWitnesses/ExteriorOrdinaryWitnesses.lean>).
+**Root modules:** [P196.Drafts.ComplementaryBulk.ExteriorOrdinaryWitnesses.ExteriorOrdinaryWitnesses](<../lean/P196/Drafts/ComplementaryBulk/ExteriorOrdinaryWitnesses/ExteriorOrdinaryWitnesses.lean>).
 
 ## Drafts.Agent6ComplementaryBulkExteriorPotentialObstruction
 
@@ -942,7 +942,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 8.
 
-**Root modules:** [P196.Drafts.Agent6ComplementaryBulkExteriorPotentialObstruction.ExteriorPotentialObstruction](<../lean/P196/Drafts/Agent6ComplementaryBulkExteriorPotentialObstruction/ExteriorPotentialObstruction.lean>).
+**Root modules:** [P196.Drafts.ComplementaryBulk.ExteriorPotentialObstruction.ExteriorPotentialObstruction](<../lean/P196/Drafts/ComplementaryBulk/ExteriorPotentialObstruction/ExteriorPotentialObstruction.lean>).
 
 ## Drafts.Agent6ComplementaryBulkExteriorSharp
 
@@ -952,7 +952,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 1.
 
-**Root modules:** [P196.Drafts.Agent6ComplementaryBulkExteriorSharp.ExteriorSharp](<../lean/P196/Drafts/Agent6ComplementaryBulkExteriorSharp/ExteriorSharp.lean>).
+**Root modules:** [P196.Drafts.ComplementaryBulk.ExteriorSharpness.ExteriorSharp](<../lean/P196/Drafts/ComplementaryBulk/ExteriorSharpness/ExteriorSharp.lean>).
 
 ## Drafts.Agent7
 
@@ -962,7 +962,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.Drafts.Agent7.OuterRank](<../lean/P196/Drafts/Agent7/OuterRank.lean>).
+**Root modules:** [P196.Drafts.BoundaryCertificates.OuterRank.OuterRank](<../lean/P196/Drafts/BoundaryCertificates/OuterRank/OuterRank.lean>).
 
 ## Drafts.Agent7AllbaseOverflowBirths
 
@@ -972,7 +972,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 38.
 
-**Root modules:** [P196.Drafts.Agent7AllbaseOverflowBirths.ActualBaseBirths](<../lean/P196/Drafts/Agent7AllbaseOverflowBirths/ActualBaseBirths.lean>), [P196.Drafts.Agent7AllbaseOverflowBirths.AdjacentBirths](<../lean/P196/Drafts/Agent7AllbaseOverflowBirths/AdjacentBirths.lean>), [P196.Drafts.Agent7AllbaseOverflowBirths.BaseBirths](<../lean/P196/Drafts/Agent7AllbaseOverflowBirths/BaseBirths.lean>), [P196.Drafts.Agent7AllbaseOverflowBirths.OverflowDigits](<../lean/P196/Drafts/Agent7AllbaseOverflowBirths/OverflowDigits.lean>).
+**Root modules:** [P196.Drafts.RunPopulation.AllBaseOverflowBirths.ActualBaseBirths](<../lean/P196/Drafts/RunPopulation/AllBaseOverflowBirths/ActualBaseBirths.lean>), [P196.Drafts.RunPopulation.AllBaseOverflowBirths.AdjacentBirths](<../lean/P196/Drafts/RunPopulation/AllBaseOverflowBirths/AdjacentBirths.lean>), [P196.Drafts.RunPopulation.AllBaseOverflowBirths.BaseBirths](<../lean/P196/Drafts/RunPopulation/AllBaseOverflowBirths/BaseBirths.lean>), [P196.Drafts.RunPopulation.AllBaseOverflowBirths.OverflowDigits](<../lean/P196/Drafts/RunPopulation/AllBaseOverflowBirths/OverflowDigits.lean>).
 
 ## Drafts.Agent7OddNooverflowFibers
 
@@ -982,7 +982,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 20. **Endpoint registrations:** 156.
 
-**Root modules:** [P196.Drafts.Agent7OddNooverflowFibers.BoundaryControls](<../lean/P196/Drafts/Agent7OddNooverflowFibers/BoundaryControls.lean>), [P196.Drafts.Agent7OddNooverflowFibers.OddActual](<../lean/P196/Drafts/Agent7OddNooverflowFibers/OddActual.lean>), [P196.Drafts.Agent7OddNooverflowFibers.OddCanonical](<../lean/P196/Drafts/Agent7OddNooverflowFibers/OddCanonical.lean>), [P196.Drafts.Agent7OddNooverflowFibers.OddCenter](<../lean/P196/Drafts/Agent7OddNooverflowFibers/OddCenter.lean>), [P196.Drafts.Agent7OddNooverflowFibers.OddComplete](<../lean/P196/Drafts/Agent7OddNooverflowFibers/OddComplete.lean>), [P196.Drafts.Agent7OddNooverflowFibers.OddCounts](<../lean/P196/Drafts/Agent7OddNooverflowFibers/OddCounts.lean>), [P196.Drafts.Agent7OddNooverflowFibers.OddCountsFixedCenter](<../lean/P196/Drafts/Agent7OddNooverflowFibers/OddCountsFixedCenter.lean>), [P196.Drafts.Agent7OddNooverflowFibers.OddCountsPhase](<../lean/P196/Drafts/Agent7OddNooverflowFibers/OddCountsPhase.lean>), [P196.Drafts.Agent7OddNooverflowFibers.OddOutputRange](<../lean/P196/Drafts/Agent7OddNooverflowFibers/OddOutputRange.lean>), [P196.Drafts.Agent7OddNooverflowFibers.OddSharp](<../lean/P196/Drafts/Agent7OddNooverflowFibers/OddSharp.lean>), [P196.Drafts.Agent7OddNooverflowFibers.OddWords](<../lean/P196/Drafts/Agent7OddNooverflowFibers/OddWords.lean>), [P196.Drafts.Agent7OddNooverflowFibers.ReviewCanonical](<../lean/P196/Drafts/Agent7OddNooverflowFibers/ReviewCanonical.lean>), [P196.Drafts.Agent7OddNooverflowFibers.ReviewCenter](<../lean/P196/Drafts/Agent7OddNooverflowFibers/ReviewCenter.lean>), [P196.Drafts.Agent7OddNooverflowFibers.ReviewComplete](<../lean/P196/Drafts/Agent7OddNooverflowFibers/ReviewComplete.lean>), [P196.Drafts.Agent7OddNooverflowFibers.ReviewSharp](<../lean/P196/Drafts/Agent7OddNooverflowFibers/ReviewSharp.lean>), [P196.Drafts.Agent7OddNooverflowFibers.SharpMaximum](<../lean/P196/Drafts/Agent7OddNooverflowFibers/SharpMaximum.lean>).
+**Root modules:** [P196.Drafts.NoOverflowPopulation.OddFibers.BoundaryControls](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/BoundaryControls.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.OddActual](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/OddActual.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.OddCanonical](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/OddCanonical.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.OddCenter](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/OddCenter.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.OddComplete](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/OddComplete.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.OddCounts](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/OddCounts.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.OddCountsFixedCenter](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/OddCountsFixedCenter.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.OddCountsPhase](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/OddCountsPhase.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.OddOutputRange](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/OddOutputRange.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.OddSharp](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/OddSharp.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.OddWords](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/OddWords.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.ReviewCanonical](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/ReviewCanonical.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.ReviewCenter](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/ReviewCenter.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.ReviewComplete](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/ReviewComplete.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.ReviewSharp](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/ReviewSharp.lean>), [P196.Drafts.NoOverflowPopulation.OddFibers.SharpMaximum](<../lean/P196/Drafts/NoOverflowPopulation/OddFibers/SharpMaximum.lean>).
 
 ## Drafts.Agent7RunPopulationRenewal
 
@@ -992,7 +992,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 5. **Endpoint registrations:** 38.
 
-**Root modules:** [P196.Drafts.Agent7RunPopulationRenewal.AncestryExtinction](<../lean/P196/Drafts/Agent7RunPopulationRenewal/AncestryExtinction.lean>), [P196.Drafts.Agent7RunPopulationRenewal.HighCarryReduction](<../lean/P196/Drafts/Agent7RunPopulationRenewal/HighCarryReduction.lean>), [P196.Drafts.Agent7RunPopulationRenewal.HighReturnRank](<../lean/P196/Drafts/Agent7RunPopulationRenewal/HighReturnRank.lean>), [P196.Drafts.Agent7RunPopulationRenewal.NumericHigh](<../lean/P196/Drafts/Agent7RunPopulationRenewal/NumericHigh.lean>), [P196.Drafts.Agent7RunPopulationRenewal.SmallWidth](<../lean/P196/Drafts/Agent7RunPopulationRenewal/SmallWidth.lean>).
+**Root modules:** [P196.Drafts.RunPopulation.Renewal.AncestryExtinction](<../lean/P196/Drafts/RunPopulation/Renewal/AncestryExtinction.lean>), [P196.Drafts.RunPopulation.Renewal.HighCarryReduction](<../lean/P196/Drafts/RunPopulation/Renewal/HighCarryReduction.lean>), [P196.Drafts.RunPopulation.Renewal.HighReturnRank](<../lean/P196/Drafts/RunPopulation/Renewal/HighReturnRank.lean>), [P196.Drafts.RunPopulation.Renewal.NumericHigh](<../lean/P196/Drafts/RunPopulation/Renewal/NumericHigh.lean>), [P196.Drafts.RunPopulation.Renewal.SmallWidth](<../lean/P196/Drafts/RunPopulation/Renewal/SmallWidth.lean>).
 
 ## Drafts.Agent8Agent8
 
@@ -1002,7 +1002,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.Drafts.Agent8Agent8.Agent8LowerGrowth](<../lean/P196/Drafts/Agent8Agent8/Agent8LowerGrowth.lean>).
+**Root modules:** [P196.Drafts.RunPopulation.LowerGrowth.LowerGrowth](<../lean/P196/Drafts/RunPopulation/LowerGrowth/LowerGrowth.lean>).
 
 ## Drafts.Agent9FiniteEnsembleMarkerCount
 
@@ -1012,7 +1012,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 78.
 
-**Root modules:** [P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9FiniteHorizonCount](<../lean/P196/Drafts/Agent9FiniteEnsembleMarkerCount/Agent9FiniteHorizonCount.lean>), [P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9FiniteProducts](<../lean/P196/Drafts/Agent9FiniteEnsembleMarkerCount/Agent9FiniteProducts.lean>), [P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9MarkerEnumeration](<../lean/P196/Drafts/Agent9FiniteEnsembleMarkerCount/Agent9MarkerEnumeration.lean>), [P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9MarkerWords](<../lean/P196/Drafts/Agent9FiniteEnsembleMarkerCount/Agent9MarkerWords.lean>), [P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9NumericMarkerCount](<../lean/P196/Drafts/Agent9FiniteEnsembleMarkerCount/Agent9NumericMarkerCount.lean>).
+**Root modules:** [P196.Drafts.FiniteEnsembles.MarkerCounts.FiniteHorizonCount](<../lean/P196/Drafts/FiniteEnsembles/MarkerCounts/FiniteHorizonCount.lean>), [P196.Drafts.FiniteEnsembles.MarkerCounts.FiniteProducts](<../lean/P196/Drafts/FiniteEnsembles/MarkerCounts/FiniteProducts.lean>), [P196.Drafts.FiniteEnsembles.MarkerCounts.MarkerEnumeration](<../lean/P196/Drafts/FiniteEnsembles/MarkerCounts/MarkerEnumeration.lean>), [P196.Drafts.FiniteEnsembles.MarkerCounts.MarkerWords](<../lean/P196/Drafts/FiniteEnsembles/MarkerCounts/MarkerWords.lean>), [P196.Drafts.FiniteEnsembles.MarkerCounts.NumericMarkerCount](<../lean/P196/Drafts/FiniteEnsembles/MarkerCounts/NumericMarkerCount.lean>).
 
 ## Drafts.Agent9NooverflowHorizon
 
@@ -1022,7 +1022,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 10. **Endpoint registrations:** 35.
 
-**Root modules:** [P196.Drafts.Agent9NooverflowHorizon.Agent9HorizonCounts](<../lean/P196/Drafts/Agent9NooverflowHorizon/Agent9HorizonCounts.lean>), [P196.Drafts.Agent9NooverflowHorizon.Agent9HorizonNumeric](<../lean/P196/Drafts/Agent9NooverflowHorizon/Agent9HorizonNumeric.lean>), [P196.Drafts.Agent9NooverflowHorizon.Agent9HorizonSafety](<../lean/P196/Drafts/Agent9NooverflowHorizon/Agent9HorizonSafety.lean>), [P196.Drafts.Agent9NooverflowHorizon.Agent9NoOverflowHorizon](<../lean/P196/Drafts/Agent9NooverflowHorizon/Agent9NoOverflowHorizon.lean>).
+**Root modules:** [P196.Drafts.NoOverflowPopulation.FiniteHorizon.HorizonCounts](<../lean/P196/Drafts/NoOverflowPopulation/FiniteHorizon/HorizonCounts.lean>), [P196.Drafts.NoOverflowPopulation.FiniteHorizon.HorizonNumeric](<../lean/P196/Drafts/NoOverflowPopulation/FiniteHorizon/HorizonNumeric.lean>), [P196.Drafts.NoOverflowPopulation.FiniteHorizon.HorizonSafety](<../lean/P196/Drafts/NoOverflowPopulation/FiniteHorizon/HorizonSafety.lean>), [P196.Drafts.NoOverflowPopulation.FiniteHorizon.NoOverflowHorizon](<../lean/P196/Drafts/NoOverflowPopulation/FiniteHorizon/NoOverflowHorizon.lean>).
 
 ## Drafts.Agent9OneStepDigitSumCollapse
 
@@ -1032,7 +1032,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.Drafts.Agent9OneStepDigitSumCollapse.Agent9OneStepDigitSumCollapse](<../lean/P196/Drafts/Agent9OneStepDigitSumCollapse/Agent9OneStepDigitSumCollapse.lean>).
+**Root modules:** [P196.Drafts.DigitPatterns.OneStepDigitSumCollapse.OneStepDigitSumCollapse](<../lean/P196/Drafts/DigitPatterns/OneStepDigitSumCollapse/OneStepDigitSumCollapse.lean>).
 
 ## Drafts.D20261014CollisionFormalCarryTransferNormalForm
 
@@ -1042,7 +1042,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.Drafts.D20261014CollisionFormalCarryTransferNormalForm.CarryTransferNormalForm](<../lean/P196/Drafts/D20261014CollisionFormalCarryTransferNormalForm/CarryTransferNormalForm.lean>).
+**Root modules:** [P196.Drafts.CarryCollision.TransferArithmetic.CarryTransferNormalForm](<../lean/P196/Drafts/CarryCollision/TransferArithmetic/CarryTransferNormalForm.lean>).
 
 ## Drafts.D20261014CollisionMassCarryResponseMass
 
@@ -1052,7 +1052,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 17.
 
-**Root modules:** [P196.Drafts.D20261014CollisionMassCarryResponseMass.CarryResponseMass](<../lean/P196/Drafts/D20261014CollisionMassCarryResponseMass/CarryResponseMass.lean>).
+**Root modules:** [P196.Drafts.CarryCollision.TransferArithmetic.CarryResponseMass](<../lean/P196/Drafts/CarryCollision/TransferArithmetic/CarryResponseMass.lean>).
 
 ## Drafts.D20261014ComponentHierarchyFormalComponentHierarchy
 
@@ -1062,7 +1062,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.Drafts.D20261014ComponentHierarchyFormalComponentHierarchy.ComponentHierarchy](<../lean/P196/Drafts/D20261014ComponentHierarchyFormalComponentHierarchy/ComponentHierarchy.lean>).
+**Root modules:** [P196.Drafts.SpatialLiftHierarchy.ComponentHierarchy](<../lean/P196/Drafts/SpatialLiftHierarchy/ComponentHierarchy.lean>).
 
 ## Drafts.D20261014FiniteHorizonDensityFiniteHorizonBlocks
 
@@ -1072,7 +1072,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.Drafts.D20261014FiniteHorizonDensityFiniteHorizonBlocks.FiniteHorizonBlocks](<../lean/P196/Drafts/D20261014FiniteHorizonDensityFiniteHorizonBlocks/FiniteHorizonBlocks.lean>).
+**Root modules:** [P196.Drafts.OverflowSafety.FiniteHorizons.FiniteHorizonBlocks](<../lean/P196/Drafts/OverflowSafety/FiniteHorizons/FiniteHorizonBlocks.lean>).
 
 ## Drafts.D20261014LiftHierarchyFormalLiftHierarchy
 
@@ -1082,7 +1082,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.Drafts.D20261014LiftHierarchyFormalLiftHierarchy.LiftHierarchy](<../lean/P196/Drafts/D20261014LiftHierarchyFormalLiftHierarchy/LiftHierarchy.lean>).
+**Root modules:** [P196.Drafts.SpatialLiftHierarchy.LiftHierarchy](<../lean/P196/Drafts/SpatialLiftHierarchy/LiftHierarchy.lean>).
 
 ## Drafts.D20261014OverflowMismatchFormalOverflowMismatch
 
@@ -1092,7 +1092,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 14.
 
-**Root modules:** [P196.Drafts.D20261014OverflowMismatchFormalOverflowMismatch.OverflowMismatch](<../lean/P196/Drafts/D20261014OverflowMismatchFormalOverflowMismatch/OverflowMismatch.lean>).
+**Root modules:** [P196.Drafts.OverflowSafety.IntervalMismatch.OverflowMismatch](<../lean/P196/Drafts/OverflowSafety/IntervalMismatch/OverflowMismatch.lean>).
 
 ## Drafts.D20261014PrefixExtensionFormalPrefixExtension
 
@@ -1102,7 +1102,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 8.
 
-**Root modules:** [P196.Drafts.D20261014PrefixExtensionFormalPrefixExtension.PrefixExtension](<../lean/P196/Drafts/D20261014PrefixExtensionFormalPrefixExtension/PrefixExtension.lean>).
+**Root modules:** [P196.Drafts.PalindromePrefixAncestry.OneColumnExtension.PrefixExtension](<../lean/P196/Drafts/PalindromePrefixAncestry/OneColumnExtension/PrefixExtension.lean>).
 
 ## Drafts.D20261014SafePrefixOverflowSafeRuns
 
@@ -1112,7 +1112,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 20.
 
-**Root modules:** [P196.Drafts.D20261014SafePrefixOverflowSafeRuns.OverflowSafeRuns](<../lean/P196/Drafts/D20261014SafePrefixOverflowSafeRuns/OverflowSafeRuns.lean>).
+**Root modules:** [P196.Drafts.OverflowSafety.RunPersistence.OverflowSafeRuns](<../lean/P196/Drafts/OverflowSafety/RunPersistence/OverflowSafeRuns.lean>).
 
 ## Drafts.D20261014SevenStepExtensionFormalActualRank
 
@@ -1122,7 +1122,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 6. **Endpoint registrations:** 4.
 
-**Root modules:** [P196.Drafts.D20261014SevenStepExtensionFormalActualRank.ActualRank](<../lean/P196/Drafts/D20261014SevenStepExtensionFormalActualRank/ActualRank.lean>).
+**Root modules:** [P196.Drafts.SevenStepBoundaryClock.RankCertificate.ActualRank](<../lean/P196/Drafts/SevenStepBoundaryClock/RankCertificate/ActualRank.lean>).
 
 ## Drafts.D20261014SevenStepExtensionFormalClockPaths
 
@@ -1132,7 +1132,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 4. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.Drafts.D20261014SevenStepExtensionFormalClockPaths.ClockPaths](<../lean/P196/Drafts/D20261014SevenStepExtensionFormalClockPaths/ClockPaths.lean>).
+**Root modules:** [P196.Drafts.SevenStepBoundaryClock.RankCertificate.ClockPaths](<../lean/P196/Drafts/SevenStepBoundaryClock/RankCertificate/ClockPaths.lean>).
 
 ## Drafts.D20261014SevenStepExtensionFormalNoFourReturns
 
@@ -1142,7 +1142,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 17. **Endpoint registrations:** 11.
 
-**Root modules:** [P196.Drafts.D20261014SevenStepExtensionFormalNoFourReturns.NoFourReturns](<../lean/P196/Drafts/D20261014SevenStepExtensionFormalNoFourReturns/NoFourReturns.lean>).
+**Root modules:** [P196.Drafts.SevenStepBoundaryClock.RankCertificate.NoFourReturns](<../lean/P196/Drafts/SevenStepBoundaryClock/RankCertificate/NoFourReturns.lean>).
 
 ## Drafts.D20261014SevenStepExtensionFormalRankCertificate
 
@@ -1152,7 +1152,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 12. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.D20261014SevenStepExtensionFormalRankCertificate.RankCertificate](<../lean/P196/Drafts/D20261014SevenStepExtensionFormalRankCertificate/RankCertificate.lean>).
+**Root modules:** [P196.Drafts.SevenStepBoundaryClock.RankCertificate.RankCertificate](<../lean/P196/Drafts/SevenStepBoundaryClock/RankCertificate/RankCertificate.lean>).
 
 ## Drafts.D20261014SevenStepExtensionFormalSixPrefix
 
@@ -1162,7 +1162,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.Drafts.D20261014SevenStepExtensionFormalSixPrefix.SixPrefix](<../lean/P196/Drafts/D20261014SevenStepExtensionFormalSixPrefix/SixPrefix.lean>).
+**Root modules:** [P196.Drafts.SevenStepBoundaryClock.ActualOrbit.SixPrefix](<../lean/P196/Drafts/SevenStepBoundaryClock/ActualOrbit/SixPrefix.lean>).
 
 ## Drafts.D20261014SevenStepFormalActualBoundary
 
@@ -1172,7 +1172,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.Drafts.D20261014SevenStepFormalActualBoundary.ActualBoundary](<../lean/P196/Drafts/D20261014SevenStepFormalActualBoundary/ActualBoundary.lean>).
+**Root modules:** [P196.Drafts.SevenStepBoundaryClock.ActualOrbit.ActualBoundary](<../lean/P196/Drafts/SevenStepBoundaryClock/ActualOrbit/ActualBoundary.lean>).
 
 ## Drafts.D20261014SevenStepFormalBoundaryTransducer
 
@@ -1182,7 +1182,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.Drafts.D20261014SevenStepFormalBoundaryTransducer.BoundaryTransducer](<../lean/P196/Drafts/D20261014SevenStepFormalBoundaryTransducer/BoundaryTransducer.lean>).
+**Root modules:** [P196.Drafts.SevenStepBoundaryClock.ActualOrbit.BoundaryTransducer](<../lean/P196/Drafts/SevenStepBoundaryClock/ActualOrbit/BoundaryTransducer.lean>).
 
 ## Drafts.D20261014SevenStepFormalSevenStepOrbit
 
@@ -1192,7 +1192,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 15.
 
-**Root modules:** [P196.Drafts.D20261014SevenStepFormalSevenStepOrbit.SevenStepOrbit](<../lean/P196/Drafts/D20261014SevenStepFormalSevenStepOrbit/SevenStepOrbit.lean>).
+**Root modules:** [P196.Drafts.SevenStepBoundaryClock.ActualOrbit.SevenStepOrbit](<../lean/P196/Drafts/SevenStepBoundaryClock/ActualOrbit/SevenStepOrbit.lean>).
 
 ## Drafts.D20261015ActualPrefixLiftReviewLabelNineCounterexample
 
@@ -1202,7 +1202,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 7. **Endpoint registrations:** 3.
 
-**Root modules:** [P196.Drafts.D20261015ActualPrefixLiftReviewLabelNineCounterexample.LabelNineCounterexample](<../lean/P196/Drafts/D20261015ActualPrefixLiftReviewLabelNineCounterexample/LabelNineCounterexample.lean>).
+**Root modules:** [P196.Drafts.ScalarReturnHierarchy.Review.LabelNineCounterexample](<../lean/P196/Drafts/ScalarReturnHierarchy/Review/LabelNineCounterexample.lean>).
 
 ## Drafts.D20261015Agent2ComplementarySearchAlternatingCharge
 
@@ -1212,7 +1212,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 15.
 
-**Root modules:** [P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge](<../lean/P196/Drafts/D20261015Agent2ComplementarySearchAlternatingCharge/AlternatingCharge.lean>).
+**Root modules:** [P196.Drafts.ComplementaryBulk.AlternatingCharge.AlternatingCharge](<../lean/P196/Drafts/ComplementaryBulk/AlternatingCharge/AlternatingCharge.lean>).
 
 ## Drafts.D20261015Agent3ComplementaryBulkBulkPhase
 
@@ -1222,7 +1222,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 13.
 
-**Root modules:** [P196.Drafts.D20261015Agent3ComplementaryBulkBulkPhase.BulkPhase](<../lean/P196/Drafts/D20261015Agent3ComplementaryBulkBulkPhase/BulkPhase.lean>).
+**Root modules:** [P196.Drafts.ComplementaryBulk.BulkPhase.BulkPhase](<../lean/P196/Drafts/ComplementaryBulk/BulkPhase/BulkPhase.lean>).
 
 ## Drafts.D20261015Agent3ComplementaryBulkOuterEscape
 
@@ -1232,7 +1232,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.Drafts.D20261015Agent3ComplementaryBulkOuterEscape.OuterEscape](<../lean/P196/Drafts/D20261015Agent3ComplementaryBulkOuterEscape/OuterEscape.lean>).
+**Root modules:** [P196.Drafts.ComplementaryBulk.OuterEscape.OuterEscape](<../lean/P196/Drafts/ComplementaryBulk/OuterEscape/OuterEscape.lean>).
 
 ## Drafts.D20261015Agent8ComplementaryBulkAllPhaseRefinement
 
@@ -1242,7 +1242,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.Drafts.D20261015Agent8ComplementaryBulkAllPhaseRefinement.AllPhaseRefinement](<../lean/P196/Drafts/D20261015Agent8ComplementaryBulkAllPhaseRefinement/AllPhaseRefinement.lean>).
+**Root modules:** [P196.Drafts.ComplementaryBulk.AllPhaseRefinement.AllPhaseRefinement](<../lean/P196/Drafts/ComplementaryBulk/AllPhaseRefinement/AllPhaseRefinement.lean>).
 
 ## Drafts.D20261015Agent9ComplementaryBulkExteriorErasure
 
@@ -1252,7 +1252,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 25.
 
-**Root modules:** [P196.Drafts.D20261015Agent9ComplementaryBulkExteriorErasure.ExteriorErasure](<../lean/P196/Drafts/D20261015Agent9ComplementaryBulkExteriorErasure/ExteriorErasure.lean>).
+**Root modules:** [P196.Drafts.ComplementaryBulk.ExteriorErasure.ExteriorErasure](<../lean/P196/Drafts/ComplementaryBulk/ExteriorErasure/ExteriorErasure.lean>).
 
 ## Drafts.D20261015BaseIntrinsicFormalIntrinsicCarry
 
@@ -1262,7 +1262,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.Drafts.D20261015BaseIntrinsicFormalIntrinsicCarry.IntrinsicCarry](<../lean/P196/Drafts/D20261015BaseIntrinsicFormalIntrinsicCarry/IntrinsicCarry.lean>).
+**Root modules:** [P196.Drafts.IntrinsicSeam.AllBase.IntrinsicCarry](<../lean/P196/Drafts/IntrinsicSeam/AllBase/IntrinsicCarry.lean>).
 
 ## Drafts.D20261015BaseIntrinsicFormalIntrinsicPattern
 
@@ -1272,7 +1272,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 15.
 
-**Root modules:** [P196.Drafts.D20261015BaseIntrinsicFormalIntrinsicPattern.IntrinsicPattern](<../lean/P196/Drafts/D20261015BaseIntrinsicFormalIntrinsicPattern/IntrinsicPattern.lean>).
+**Root modules:** [P196.Drafts.IntrinsicSeam.AllBase.IntrinsicPattern](<../lean/P196/Drafts/IntrinsicSeam/AllBase/IntrinsicPattern.lean>).
 
 ## Drafts.D20261015BaseIntrinsicFormalIntrinsicReverseAdd
 
@@ -1282,7 +1282,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 3. **Endpoint registrations:** 2.
 
-**Root modules:** [P196.Drafts.D20261015BaseIntrinsicFormalIntrinsicReverseAdd.IntrinsicReverseAdd](<../lean/P196/Drafts/D20261015BaseIntrinsicFormalIntrinsicReverseAdd/IntrinsicReverseAdd.lean>).
+**Root modules:** [P196.Drafts.IntrinsicSeam.AllBase.IntrinsicReverseAdd](<../lean/P196/Drafts/IntrinsicSeam/AllBase/IntrinsicReverseAdd.lean>).
 
 ## Drafts.D20261015ExternalIntrinsicReviewSources
 
@@ -1292,7 +1292,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 31.
 
-**Root modules:** [P196.Drafts.D20261015ExternalIntrinsicReviewSources.IntrinsicSeam](<../lean/P196/Drafts/D20261015ExternalIntrinsicReviewSources/IntrinsicSeam.lean>), [P196.Drafts.D20261015ExternalIntrinsicReviewSources.SeamAnnihilation](<../lean/P196/Drafts/D20261015ExternalIntrinsicReviewSources/SeamAnnihilation.lean>).
+**Root modules:** [P196.Drafts.IntrinsicSeam.DecimalReview.IntrinsicSeam](<../lean/P196/Drafts/IntrinsicSeam/DecimalReview/IntrinsicSeam.lean>), [P196.Drafts.IntrinsicSeam.DecimalReview.SeamAnnihilation](<../lean/P196/Drafts/IntrinsicSeam/DecimalReview/SeamAnnihilation.lean>).
 
 ## Drafts.D20261015HighColumnFormalHighColumns
 
@@ -1302,7 +1302,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 13.
 
-**Root modules:** [P196.Drafts.D20261015HighColumnFormalHighColumns.HighColumns](<../lean/P196/Drafts/D20261015HighColumnFormalHighColumns/HighColumns.lean>).
+**Root modules:** [P196.Drafts.HighColumnObstructions.HighColumns](<../lean/P196/Drafts/HighColumnObstructions/HighColumns.lean>).
 
 ## Drafts.D20261015OverflowMismatchReductionFormalOverflowMismatchRedu
 
@@ -1312,7 +1312,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 12.
 
-**Root modules:** [P196.Drafts.D20261015OverflowMismatchReductionFormalOverflowMismatchRedu.OverflowMismatchReduction](<../lean/P196/Drafts/D20261015OverflowMismatchReductionFormalOverflowMismatchRedu/OverflowMismatchReduction.lean>).
+**Root modules:** [P196.Drafts.OverflowSafety.IntervalMismatch.OverflowMismatchReduction](<../lean/P196/Drafts/OverflowSafety/IntervalMismatch/OverflowMismatchReduction.lean>).
 
 ## Drafts.D20261015SafeHighReturnSafeHighFamily
 
@@ -1322,7 +1322,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 69.
 
-**Root modules:** [P196.Drafts.D20261015SafeHighReturnSafeHighFamily.SafeHighFamily](<../lean/P196/Drafts/D20261015SafeHighReturnSafeHighFamily/SafeHighFamily.lean>).
+**Root modules:** [P196.Drafts.HighCarryReturns.SafeHighFamilies.SafeHighFamily](<../lean/P196/Drafts/HighCarryReturns/SafeHighFamilies/SafeHighFamily.lean>).
 
 ## Drafts.D20261015SafeHighReturnSafeHighWitness
 
@@ -1332,7 +1332,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
-**Root modules:** [P196.Drafts.D20261015SafeHighReturnSafeHighWitness.SafeHighWitness](<../lean/P196/Drafts/D20261015SafeHighReturnSafeHighWitness/SafeHighWitness.lean>).
+**Root modules:** [P196.Drafts.HighCarryReturns.SafeHighFamilies.SafeHighWitness](<../lean/P196/Drafts/HighCarryReturns/SafeHighFamilies/SafeHighWitness.lean>).
 
 ## Drafts.D20261015ScalarClockFormalActualScalar
 
@@ -1342,7 +1342,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 2. **Endpoint registrations:** 7.
 
-**Root modules:** [P196.Drafts.D20261015ScalarClockFormalActualScalar.ActualScalar](<../lean/P196/Drafts/D20261015ScalarClockFormalActualScalar/ActualScalar.lean>).
+**Root modules:** [P196.Drafts.ScalarBoundaryClock.ActualScalar](<../lean/P196/Drafts/ScalarBoundaryClock/ActualScalar.lean>).
 
 ## Drafts.D20261015ScalarClockFormalScalarClock
 
@@ -1352,7 +1352,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
-**Root modules:** [P196.Drafts.D20261015ScalarClockFormalScalarClock.ScalarClock](<../lean/P196/Drafts/D20261015ScalarClockFormalScalarClock/ScalarClock.lean>).
+**Root modules:** [P196.Drafts.ScalarBoundaryClock.ScalarClock](<../lean/P196/Drafts/ScalarBoundaryClock/ScalarClock.lean>).
 
 ## Drafts.D20261015ScalarFiniteCertificateFormalPilotArray
 
@@ -1362,7 +1362,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 11. **Endpoint registrations:** 10.
 
-**Root modules:** [P196.Drafts.D20261015ScalarFiniteCertificateFormalPilotArray.PilotChecks](<../lean/P196/Drafts/D20261015ScalarFiniteCertificateFormalPilotArray/PilotChecks.lean>), [P196.Drafts.D20261015ScalarFiniteCertificateFormalPilotArray.RankRows](<../lean/P196/Drafts/D20261015ScalarFiniteCertificateFormalPilotArray/RankRows.lean>).
+**Root modules:** [P196.Drafts.ScalarFiniteCertificates.PilotArray.PilotChecks](<../lean/P196/Drafts/ScalarFiniteCertificates/PilotArray/PilotChecks.lean>), [P196.Drafts.ScalarFiniteCertificates.PilotArray.RankRows](<../lean/P196/Drafts/ScalarFiniteCertificates/PilotArray/RankRows.lean>).
 
 ## Drafts.D20261015ScalarHierarchyReviewSourceSnapshots
 
@@ -1372,7 +1372,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 16. **Endpoint registrations:** 56.
 
-**Root modules:** [P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.ActualJobFamily](<../lean/P196/Drafts/D20261015ScalarHierarchyReviewSourceSnapshots/ActualJobFamily.lean>), [P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.ActualPrefixLift](<../lean/P196/Drafts/D20261015ScalarHierarchyReviewSourceSnapshots/ActualPrefixLift.lean>), [P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.BoundedPrefixLift](<../lean/P196/Drafts/D20261015ScalarHierarchyReviewSourceSnapshots/BoundedPrefixLift.lean>), [P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.RootBridge](<../lean/P196/Drafts/D20261015ScalarHierarchyReviewSourceSnapshots/RootBridge.lean>), [P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.ScalarOrbit](<../lean/P196/Drafts/D20261015ScalarHierarchyReviewSourceSnapshots/ScalarOrbit.lean>), [P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.ScalarPeriods](<../lean/P196/Drafts/D20261015ScalarHierarchyReviewSourceSnapshots/ScalarPeriods.lean>), [P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.ScalarRoot](<../lean/P196/Drafts/D20261015ScalarHierarchyReviewSourceSnapshots/ScalarRoot.lean>), [P196.Drafts.D20261015ScalarHierarchyReviewSourceSnapshots.WidthOne](<../lean/P196/Drafts/D20261015ScalarHierarchyReviewSourceSnapshots/WidthOne.lean>).
+**Root modules:** [P196.Drafts.ScalarReturnHierarchy.ReviewedSources.ActualJobFamily](<../lean/P196/Drafts/ScalarReturnHierarchy/ReviewedSources/ActualJobFamily.lean>), [P196.Drafts.ScalarReturnHierarchy.ReviewedSources.ActualPrefixLift](<../lean/P196/Drafts/ScalarReturnHierarchy/ReviewedSources/ActualPrefixLift.lean>), [P196.Drafts.ScalarReturnHierarchy.ReviewedSources.BoundedPrefixLift](<../lean/P196/Drafts/ScalarReturnHierarchy/ReviewedSources/BoundedPrefixLift.lean>), [P196.Drafts.ScalarReturnHierarchy.ReviewedSources.RootBridge](<../lean/P196/Drafts/ScalarReturnHierarchy/ReviewedSources/RootBridge.lean>), [P196.Drafts.ScalarReturnHierarchy.ReviewedSources.ScalarOrbit](<../lean/P196/Drafts/ScalarReturnHierarchy/ReviewedSources/ScalarOrbit.lean>), [P196.Drafts.ScalarReturnHierarchy.ReviewedSources.ScalarPeriods](<../lean/P196/Drafts/ScalarReturnHierarchy/ReviewedSources/ScalarPeriods.lean>), [P196.Drafts.ScalarReturnHierarchy.ReviewedSources.ScalarRoot](<../lean/P196/Drafts/ScalarReturnHierarchy/ReviewedSources/ScalarRoot.lean>), [P196.Drafts.ScalarReturnHierarchy.ReviewedSources.WidthOne](<../lean/P196/Drafts/ScalarReturnHierarchy/ReviewedSources/WidthOne.lean>).
 
 ## Drafts.Misc
 
@@ -1382,7 +1382,7 @@ Draft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidat
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 527. **Endpoint registrations:** 217.
 
-**Root modules:** [P196.Drafts.Misc.Agent100DoubleGate](<../lean/P196/Drafts/Misc/Agent100DoubleGate.lean>), [P196.Drafts.Misc.Agent100GroupIIDefect](<../lean/P196/Drafts/Misc/Agent100GroupIIDefect.lean>), [P196.Drafts.Misc.Agent104DFABadMonitor](<../lean/P196/Drafts/Misc/Agent104DFABadMonitor.lean>), [P196.Drafts.Misc.Agent104Prefix620](<../lean/P196/Drafts/Misc/Agent104Prefix620.lean>), [P196.Drafts.Misc.Agent104Prefix620InitialCoverage](<../lean/P196/Drafts/Misc/Agent104Prefix620InitialCoverage.lean>), [P196.Drafts.Misc.Agent104Prefix620ShortCoverage](<../lean/P196/Drafts/Misc/Agent104Prefix620ShortCoverage.lean>), [P196.Drafts.Misc.Agent114Core17R3FirstHit_wip](<../lean/P196/Drafts/Misc/Agent114Core17R3FirstHit_wip.lean>), [P196.Drafts.Misc.Agent14M99A04ScopeRegression](<../lean/P196/Drafts/Misc/Agent14M99A04ScopeRegression.lean>), [P196.Drafts.Misc.Agent221FiniteSeedBridge](<../lean/P196/Drafts/Misc/Agent221FiniteSeedBridge.lean>).
+**Root modules:** [P196.Drafts.PeriodicGroupII.Overlap.DoubleGate](<../lean/P196/Drafts/PeriodicGroupII/Overlap/DoubleGate.lean>), [P196.Drafts.PeriodicGroupII.Overlap.Defect](<../lean/P196/Drafts/PeriodicGroupII/Overlap/Defect.lean>), [P196.Drafts.FiniteAutomata.MonitorVerification.BadLanguageMonitor](<../lean/P196/Drafts/FiniteAutomata/MonitorVerification/BadLanguageMonitor.lean>), [P196.Drafts.PalindromePrefixAncestry.Prefix620Kernel.RankPartition.Conclusion](<../lean/P196/Drafts/PalindromePrefixAncestry/Prefix620Kernel/RankPartition/Conclusion.lean>), [P196.Drafts.PalindromePrefixAncestry.Prefix620Kernel.RankPartition.InitialCoverage](<../lean/P196/Drafts/PalindromePrefixAncestry/Prefix620Kernel/RankPartition/InitialCoverage.lean>), [P196.Drafts.PalindromePrefixAncestry.Prefix620Kernel.RankPartition.ShortCoverage](<../lean/P196/Drafts/PalindromePrefixAncestry/Prefix620Kernel/RankPartition/ShortCoverage.lean>), [P196.Drafts.DelayedOverlapSafety.Core17RadiusThree.FirstHitCandidate](<../lean/P196/Drafts/DelayedOverlapSafety/Core17RadiusThree/FirstHitCandidate.lean>), [P196.Drafts.ModularDynamics.Mod99TwoPhaseObstruction.ScopeRegression](<../lean/P196/Drafts/ModularDynamics/Mod99TwoPhaseObstruction/ScopeRegression.lean>), [P196.Drafts.FiniteSeedRealization.ArithmeticBridge](<../lean/P196/Drafts/FiniteSeedRealization/ArithmeticBridge.lean>).
 
 ## Drafts.Research
 
