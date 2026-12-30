@@ -2,7 +2,7 @@
 
 ## Current formalization follow-through
 
-The later [W20ScalarT240 report](../../../reports/W20ScalarT240.md) and
+The later [W20ScalarT240 report](../../../reports/boundaries/scalar-240/coupled-outer-head-rigidity.md) and
 [registry](../../../lean/registry.d/W20ScalarT240.json) supply seven canonical Lean
 modules and 29 registered endpoints, including three later public Tail helper aliases
 for the inner-column consumer. `caps_head_domain` formalizes the original
@@ -16,7 +16,7 @@ identifies those external programs or their JSON with the Lean checker. The open
 `caps_width_two` proves only a necessary lower bound 2. No accepted cap or peeling
 result is supplied, and no unknown row or scalar inlet is assumed 80-periodic.
 
-The later [W20OuterTriple package](../../../reports/W20OuterTriple.md) also
+The later [W20OuterTriple package](../../../reports/boundaries/scalar-240/coherent-three-column-limits.md) also
 certifies eight explicit 240-row traces in a weaker three-column relation, plus
 its interface controls. The earlier two-column census and saved-data provenance
 remain computational; the projected traces supply no accepted physical cap.

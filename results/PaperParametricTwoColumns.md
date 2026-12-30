@@ -10,4 +10,4 @@ The lift preserves both literal coefficient words and every high carry.
 `four_distinct_two_column_paths` gives a duplicate-free four-element list of actual prefixes; the two chosen bits are visible in separate spatial high ports at time zero.
 These are four exhibited paths; no exhaustive count of all two-column paths, longer continuation, SCC, center, ordinary integer orbit, Lychrel/196 conclusion, or finite-control census is claimed.
 Lean: `lean/P196/PaperParametricTwoColumns/`; registry: `lean/registry.d/PaperParametricTwoColumns.json`.
-Coverage: [PaperParametricTwoColumnsCoverage.md](../reports/PaperParametricTwoColumnsCoverage.md).
+Coverage: [PaperParametricTwoColumnsCoverage.md](../reports/automata/carry-transducers/parametric-two-column-family-coverage.md).

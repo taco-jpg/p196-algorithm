@@ -1,7 +1,7 @@
 /-!
 # Audit E: extreme uniform lattice predecessor isolation, base 10, EVERY overflow word
 
-Formalises the core of `results/E2ExtremeUniformIsolation.md` for base `b = 10`
+Formalises the core of `results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md` for base `b = 10`
 (the note proves it for every base on paper; this file is the base-10 instance, for all words).
 
 Model (position automaton of `bauto5` / `agent10_e2_p24.cpp`, one position, `p = gs.length` times).

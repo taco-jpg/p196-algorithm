@@ -2,7 +2,7 @@
 
 ## Current formalization follow-through
 
-The later [W20ScalarT240 report](../../../reports/W20ScalarT240.md) and
+The later [W20ScalarT240 report](../../../reports/boundaries/scalar-240/coupled-outer-head-rigidity.md) and
 [registry](../../../lean/registry.d/W20ScalarT240.json) now provide the actual-edge
 adapter, checked head domains and the three-edge contradiction below. The exact
 canonical proof is [ExceptionalHead.lean](../../../lean/P196/W20ScalarT240/ExceptionalHead.lean):
@@ -17,7 +17,7 @@ requires width>=23 and all 240 edges including 239-to-0; width>=2 is only a nece
 consequence of acceptance. The surviving phase45/125/205 domain {4,9} does not
 justify peeling or an accepted return.
 
-The later [W20OuterTriple package](../../../reports/W20OuterTriple.md) also
+The later [W20OuterTriple package](../../../reports/boundaries/scalar-240/coherent-three-column-limits.md) also
 certifies eight explicit 240-row traces in a weaker three-column relation, plus
 its interface controls. The earlier two-column census and saved-data provenance
 remain computational; the projected traces supply no accepted physical cap.
