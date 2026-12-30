@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Root-invoked single pending target: strict compile, exact-object replay, full audit.
+This is a thin command executor, not a provider/admission controller or scheduler.
+The caller owns the current admission/ownership check and verified runtime choice.
+"""
+from pathlib import Path
+import argparse,hashlib,json,os,re,resource,signal,subprocess,time
+ROOT=Path(__file__).resolve().parent.parent
+PINNED_PLAN={"blob":"a02ead9049bc205057fb6e301bfce5ef678e5cd3","bytes":31237,"sha256":"e2b8d157092108137be219c54693f44ee20937c75318f600f6cf8364ef693ee4"}
+PINNED_PROVIDER={"blob":"a2bafc170ec67dd465fc182f27e210e909f7d535","bytes":239676,"sha256":"a35dba758bc19a7dfc5918094ed83710a6861483c3cadc1461bc9d673f3700ca"}
+PINNED_QUEUE={"blob":"495556b6cebd7a1e32e7c9f9e77fa47817c9451b","bytes":304687,"sha256":"edecf1bdbe2a52583fb397cf6bf21de5edf71535013107b3839efcc086e397e3"}
+PINNED_RUNTIME={"lean_sha256":"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023","checker_sha256":"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"}
+ALLOWED={"propext","Classical.choice","Quot.sound"}
+def pin(b):
+    return {"blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(),
+            "bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+def exact(path,p):
+    path=Path(path);assert path.is_file() and not path.is_symlink(),str(path)
+    b=path.read_bytes();assert pin(b)=={k:p[k] for k in ("blob","bytes","sha256")},str(path)
+    return b
+def audit_axioms(log,expected):
+    text=log.replace("\n "," ");observed={}
+    for endpoint in expected:
+        pattern=re.escape("'"+endpoint+"'")+r" (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)"
+        matches=list(re.finditer(pattern,text));assert len(matches)==1,endpoint
+        axioms=[x.strip() for x in (matches[0].group(1) or "").split(",") if x.strip()]
+        assert set(axioms)<=ALLOWED,(endpoint,axioms);observed[endpoint]=axioms
+    names=re.findall(r"^'(.+)' (?:depends on axioms:|does not depend on any axioms)",text,re.M)
+    assert len(names)==len(expected) and set(names)==set(expected)
+    return observed
+
+def axioms(log,expected):
+    observed=audit_axioms(log,expected)
+    text=log.replace("\n "," ")
+    names=re.findall(r"^'(.+)' (?:depends on axioms:|does not depend on any axioms)",text,re.M)
+    assert names==expected,(names,expected)
+    return [{"endpoint":name,"axioms":observed[name]} for name in expected]
+def exact_inventory(root,expected):
+    root=Path(root);assert not root.is_symlink(),str(root)
+    actual={}
+    for f in root.rglob("*"):
+        assert not f.is_symlink(),str(f)
+        if f.is_file():actual[str(f)]=f
+    assert set(actual)==set(expected),{"root":str(root),"extra":sorted(set(actual)-set(expected)),"missing":sorted(set(expected)-set(actual))}
+    for name,pin_value in expected.items():exact(actual[name],pin_value)
+p=argparse.ArgumentParser()
+p.add_argument("--module",required=True)
+p.add_argument("--attempt-dir",required=True)
+p.add_argument("--lean",required=True)
+p.add_argument("--checker",required=True)
+p.add_argument("--lean-sha256",required=True)
+p.add_argument("--checker-sha256",required=True)
+p.add_argument("--timeout-seconds",required=True,type=int)
+a=p.parse_args()
+assert __debug__ and a.timeout_seconds==1200
+assert {"lean_sha256":a.lean_sha256,"checker_sha256":a.checker_sha256}==PINNED_RUNTIME
+plan=json.loads(exact(ROOT/"native-plan.json",PINNED_PLAN))
+exact(ROOT/"inputs/queue-review-joined-R1.json",PINNED_QUEUE)
+assert plan["queue"]==PINNED_QUEUE
+rows={r["module"]:r for r in plan["targets"]}
+assert a.module in rows,"Only an explicitly selected pending target can execute"
+row=rows[a.module]
+provider=json.loads(exact(ROOT/"original170-materialization-receipt.json",PINNED_PROVIDER))
+assert provider["status"]=="PASS_EXACT_ORIGINAL170_MATERIALIZATION"
+assert a.module not in {r["module"] for r in provider["rows"]}
+def originals_unchanged():
+    exact_inventory(ROOT/"provider170/sources",{r["source_path"]:r["source"] for r in provider["rows"]})
+    exact_inventory(ROOT/"provider170/lib",{r["object_path"]:r["object"] for r in provider["rows"]})
+originals_unchanged()
+lean=Path(a.lean).resolve();checker=Path(a.checker).resolve()
+assert hashlib.sha256(lean.read_bytes()).hexdigest()==a.lean_sha256
+assert hashlib.sha256(checker.read_bytes()).hexdigest()==a.checker_sha256
+source=ROOT/row["source_file"];audit=ROOT/row["audit_file"]
+exact(source,row["source"]);exact(audit,row["audit"])
+out=Path(a.attempt_dir).absolute()
+assert ".." not in out.parts and all(not x.is_symlink() for x in (out,*out.parents))
+out.mkdir(parents=True,exist_ok=True)
+original_modules={r["module"]:r for r in provider["rows"]}
+assert len(original_modules)==len(provider["rows"])==170
+assert not (set(original_modules)&set(rows)),"An original module cannot be a pending target"
+original_import_pins={str(out/"lib"/(m.replace(".","/")+".olean")):r["object"] for m,r in original_modules.items()}
+copy_record={"schema":"R94_C374_EXACT_ORIGINAL170_COMBINED_IMPORT_COPY_V1",
+             "provider":PINNED_PROVIDER,"count":170,
+             "rows":[{"module":m,"original_path":r["object_path"],
+                      "import_path":str(out/"lib"/(m.replace(".","/")+".olean")),
+                      "object":r["object"]} for m,r in original_modules.items()],
+             "accepted_compilations":0,"accepted_replays":0}
+copy_receipt=out/"original170-import-copy.json"
+if copy_receipt.exists():
+    assert copy_receipt.is_file() and not copy_receipt.is_symlink()
+    assert json.loads(copy_receipt.read_bytes())==copy_record
+else:
+    assert not (out/"lib").exists() and not (out/"stages").exists() and not (out/"audit-objects").exists(),"Fresh import copy requires an unused attempt"
+    for m,r in original_modules.items():
+        destination=out/"lib"/(m.replace(".","/")+".olean")
+        destination.parent.mkdir(parents=True,exist_ok=True)
+        data=exact(r["object_path"],r["object"])
+        with destination.open("xb") as stream:stream.write(data)
+        exact(destination,r["object"])
+    exact_inventory(out/"lib",original_import_pins)
+    with copy_receipt.open("x") as stream:stream.write(json.dumps(copy_record,indent=2)+"\n")
+name=a.module.split(".")[-1];target_dir=out/"stages"/name
+checker_lib=checker.parent.parent/"lib/lean"
+assert checker_lib.is_dir() and not (checker_lib/"P196").exists() and not (checker_lib/"P196").is_symlink()
+env=dict(os.environ)
+env["LEAN_PATH"]=os.pathsep.join([str(out/"lib"),str(checker_lib)])
+env["LEAN_NUM_THREADS"]="1"
+env["LEAN_SRC_PATH"]=os.pathsep.join([str(ROOT/"pending/sources"),str(ROOT/"provider170/sources")])
+flags=plan["strict_lean_flags"];stages=[]
+controller_pin=pin(Path(__file__).read_bytes())
+def stage_commands(r):
+    module=r["module"];short=module.split(".")[-1]
+    obj_path=out/"lib"/(module.replace(".","/")+".olean")
+    audit_obj=out/"audit-objects"/(short+".olean")
+    return [
+        ("compile",[str(lean),*flags,"--root="+str(ROOT/"pending/sources"),"-o",str(obj_path),str(ROOT/r["source_file"])]),
+        ("official-replay",[str(checker),module]),
+        ("imported-full-audit",[str(lean),*flags,"--root="+str(ROOT/"pending/audits"),"-o",str(audit_obj),str(ROOT/r["audit_file"])])]
+completed={}
+for receipt in sorted((out/"stages").glob("*/complete.json")):
+    assert not receipt.is_symlink()
+    d=json.loads(receipt.read_bytes());module=d["module"]
+    assert module in rows and module not in completed
+    r=rows[module];directory=out/"stages"/module.split(".")[-1]
+    assert receipt==directory/"complete.json"
+    assert d["schema"]=="R94_C372_ONE_PENDING_TARGET_STRICT_STAGES_V1"
+    assert d["status"]=="THREE_STRICT_STAGES_COMPLETE_ROOT_INTAKE_PENDING"
+    assert d["source"]==r["source"] and d["audit"]==r["audit"]
+    assert d["runtime"]==PINNED_RUNTIME and d["controller"]==controller_pin
+    assert d["proof_environment"]=={"LEAN_PATH":env["LEAN_PATH"],"LEAN_NUM_THREADS":"1"}
+    assert d["original170_unchanged"] is True
+    assert d["accepted_provider_compilations"]==d["accepted_provider_replays"]==0
+    exact(ROOT/r["source_file"],r["source"]);exact(ROOT/r["audit_file"],r["audit"])
+    exact(out/"lib"/(module.replace(".","/")+".olean"),d["object"])
+    exact(out/"audit-objects"/(module.split(".")[-1]+".olean"),d["audit_object"])
+    commands=stage_commands(r);assert len(d["stages"])==3
+    logs={}
+    for stage,(stage_name,command) in zip(d["stages"],commands):
+        assert stage["stage"]==stage_name
+        rec=json.loads(exact(directory/(stage_name+".json"),stage["receipt"]))
+        log=exact(directory/(stage_name+".log"),stage["log"])
+        assert rec["command"]==command and rec["cwd"]==str(ROOT/"pending/sources")
+        assert rec["status"]=="passed" and rec["returncode"]==0
+        assert not rec.get("timeout",False) and "launch_error" not in rec
+        assert rec["wall_seconds_limit"]==1200
+        assert rec["address_space_bytes"]==8*1024**3 and rec["stack_bytes"]==64*1024**2
+        assert len(rec["cpu_affinity"])==1 and rec["lean_path"]==env["LEAN_PATH"]
+        assert rec["log_bytes"]==len(log) and rec["log_sha256"]==hashlib.sha256(log).hexdigest()
+        logs[stage_name]=log.decode()
+    assert d["compile_axioms"]==axioms(logs["compile"],r["source_axiom_queries"])
+    assert d["imported_axioms"]==axioms(logs["imported-full-audit"],r["imported_audit_queries"])
+    completed[module]=d
+def import_inventory(current=None):
+    expected=dict(original_import_pins)
+    expected.update({str(out/"lib"/(m.replace(".","/")+".olean")):d["object"] for m,d in completed.items()})
+    if current is not None:
+        assert a.module not in completed
+        expected[str(out/"lib"/(a.module.replace(".","/")+".olean"))]=current
+    exact_inventory(out/"lib",expected)
+import_inventory()
+for dep in row["requires_pending"]:assert dep in completed,dep
+target_dir.mkdir(parents=True,exist_ok=False)
+obj=out/"lib"/(a.module.replace(".","/")+".olean")
+assert not obj.exists(),"Never rebuild an existing selected object"
+obj.parent.mkdir(parents=True,exist_ok=True)
+ao=out/"audit-objects"/(name+".olean");ao.parent.mkdir(parents=True,exist_ok=True)
+assert not ao.exists()
+OUT=target_dir
+def sha(data):return hashlib.sha256(data).hexdigest()
+def save(name,value):
+    (OUT/name).write_text(json.dumps(value,indent=2)+"\n")
+def run(name,cmd,cwd=ROOT,timeout=1200,environment=None):
+    def limits():
+        resource.setrlimit(resource.RLIMIT_AS,(8*1024**3,)*2)
+        resource.setrlimit(resource.RLIMIT_STACK,(64*1024**2,)*2)
+        resource.setrlimit(resource.RLIMIT_CPU,(1200,)*2)
+        resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+        os.sched_setaffinity(0,{min(os.sched_getaffinity(0))})
+    rec={"command":cmd,"cwd":str(cwd),"status":"running","started_at":time.time(),
+         "cpu_affinity":[min(os.sched_getaffinity(0))],"wall_seconds_limit":timeout,
+         "address_space_bytes":8*1024**3,"stack_bytes":64*1024**2}
+    if environment is not None: rec["lean_path"]=environment.get("LEAN_PATH")
+    save(name+".json",rec);t=time.monotonic();log=OUT/(name+".log")
+    try:
+        with log.open("wb") as stream:
+            p=subprocess.Popen(cmd,cwd=cwd,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True,preexec_fn=limits,env=environment)
+            rec["pid"]=p.pid;save(name+".json",rec)
+            try: rec["returncode"]=p.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid,signal.SIGKILL);p.wait();rec.update(returncode=124,timeout=True)
+    except Exception as exc:
+        rec["launch_error"]=type(exc).__name__;raise
+    finally:
+        rec["elapsed_seconds"]=time.monotonic()-t
+        rec["status"]="passed" if rec.get("returncode")==0 else "failed"
+        if log.exists(): rec.update(log_sha256=sha(log.read_bytes()),log_bytes=log.stat().st_size)
+        save(name+".json",rec);print(json.dumps({"stage":name,**rec}),flush=True)
+        if log.exists(): print(log.read_text(errors="replace"),flush=True)
+    assert rec["returncode"]==0,name+" failed; actual output preserved"
+    return log.read_text(errors="replace")
+
+def strict_stage(stage,argv):
+    log=run(stage,argv,cwd=ROOT/"pending/sources",timeout=1200,environment=env)
+    stages.append({"stage":stage,"receipt":pin((target_dir/(stage+".json")).read_bytes()),
+                   "log":pin((target_dir/(stage+".log")).read_bytes())})
+    return log
+compile_log=strict_stage("compile",[str(lean),*flags,"--root="+str(ROOT/"pending/sources"),"-o",str(obj),str(source)])
+compile_axioms=axioms(compile_log,row["source_axiom_queries"])
+exact(source,row["source"]);object_pin=pin(obj.read_bytes());originals_unchanged();import_inventory(object_pin)
+strict_stage("official-replay",[str(checker),a.module])
+exact(obj,object_pin);originals_unchanged();import_inventory(object_pin)
+audit_log=strict_stage("imported-full-audit",[str(lean),*flags,"--root="+str(ROOT/"pending/audits"),"-o",str(ao),str(audit)])
+observed=axioms(audit_log,row["imported_audit_queries"])
+exact(source,row["source"]);exact(audit,row["audit"]);exact(obj,object_pin);originals_unchanged();import_inventory(object_pin)
+assert hashlib.sha256(lean.read_bytes()).hexdigest()==a.lean_sha256
+assert hashlib.sha256(checker.read_bytes()).hexdigest()==a.checker_sha256
+receipt={"schema":"R94_C372_ONE_PENDING_TARGET_STRICT_STAGES_V1",
+         "status":"THREE_STRICT_STAGES_COMPLETE_ROOT_INTAKE_PENDING","module":a.module,
+         "source":row["source"],"audit":row["audit"],"object":object_pin,
+         "runtime":{"lean_sha256":a.lean_sha256,"checker_sha256":a.checker_sha256},
+         "controller":controller_pin,"audit_object":pin(ao.read_bytes()),
+         "proof_environment":{"LEAN_PATH":env["LEAN_PATH"],"LEAN_NUM_THREADS":"1"},
+         "stages":stages,"compile_axioms":compile_axioms,"imported_axioms":observed,
+         "original170_unchanged":True,"accepted_provider_compilations":0,
+         "accepted_provider_replays":0,"new_native_admission_authority":False}
+(target_dir/"complete.json").write_text(json.dumps(receipt,indent=2)+"\n")
+print(json.dumps({"module":a.module,"status":receipt["status"],"complete":str(target_dir/"complete.json")}))

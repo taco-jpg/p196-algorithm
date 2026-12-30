@@ -1,0 +1,107 @@
+(()=>{function pairedInterfaces(B,U,ck,auth){
+ for(const[n,b]of Object.entries(B))auth("inputs",n,b.raw,b.pin);
+ const old=B.old_source.raw,now=B.new_R1.raw,oa=B.old_audit.raw,na=B.audit_R1.raw;
+ const specs=[
+  ["old",old,oa,"Direct196Nongrowth.FourteenEighteenNineSeventeenCOneActualSelected",["actual_c_one_nongrowing_second_fourteen_selected"],[11]],
+  ["new",now,na,"Direct196Nongrowth.FourteenEighteenNineSeventeenCOneActualOlderSelected",["actual_c_one_second_fourteen_same_older_selected","actual_c_one_second_fourteen_same_older_width_ge_nine"],[14,15]]];
+ const flat=t=>t.replace(/\s+/g," ").trim();
+ function binders(h){let i=0,out=[];while(i<h.length){if(/\s/.test(h[i])){i++;continue;}if(h[i]!=="(")break;let d=1,j=i+1;while(j<h.length&&d){if(h[j]==="(")d++;if(h[j]===")")d--;j++;}const x=h.slice(i+1,j-1);out.push(...x.slice(0,x.indexOf(":")).trim().split(/\s+/));i=j;}return out;}
+ const interfaces=[];
+ for(const[label,source,audit,ns,names,counts]of specs){
+  ck("types",label+"_declared_public_names",U.eq([...source.matchAll(/^theorem (\w+)/gm)].map(m=>m[1]),names));
+  const ex=[...audit.matchAll(/^example([\s\S]*?) :=\s*([\s\S]*?)(?=\nexample\b|\n#print\b|(?![\s\S]))/gm)];
+  ck("types",label+"_complete_example_count",ex.length===names.length);
+  ck("types",label+"_queries",U.eq([...audit.matchAll(/^#print axioms (\S+)$/gm)].map(m=>m[1]),names.map(n=>ns+"."+n)));
+  for(let i=0;i<names.length;i++){
+   const n=names[i],at=source.indexOf("theorem "+n),header=source.slice(at+("theorem "+n).length,source.indexOf(" := by",at)),args=binders(header);
+   ck("types",n+"_entire_type",!!ex[i]&&flat(ex[i][1])===flat(header));ck("types",n+"_full_count",args.length===counts[i]);
+   ck("types",n+"_ordered_application",!!ex[i]&&flat(ex[i][2])===[n,...args].join(" "));
+   interfaces.push({name:n,qualified_name:ns+"."+n,complete_type:header,arguments:args,input_count:args.length,type_identity:{blob:U.git(header),bytes:U.bytes(header),sha256:U.sha256(header)}});
+  }
+  ck("scope",label+"_fixed_options",U.eq([...source.matchAll(/^set_option (.+)$/gm)].map(m=>m[1]),["autoImplicit false","Elab.async false"]));
+  ck("scope",label+"_no_unsafe_added",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(source));
+ }
+ const ns=specs[1][3],tail="\nend "+ns+"\n",historical=B.new_source.raw,prefix=historical.slice(0,-tail.length);
+ ck("inverse","old_and_new_namespace_tail",historical.endsWith(tail)&&now.endsWith(tail));ck("inverse","entire_R0_body_literal",now.startsWith(prefix));
+ const addition=now.slice(prefix.length,now.length-tail.length);
+ ck("inverse","only_new_width_theorem",addition.startsWith("\n\ntheorem actual_c_one_second_fourteen_same_older_width_ge_nine")&&[...addition.matchAll(/^theorem /gm)].length===1);
+ ck("inverse","entire_R0_source_recovered",now.slice(0,prefix.length)+tail===historical);
+ ck("inverse","entire_R0_audit_prefix",na.startsWith(B.new_audit.raw));
+ ck("inverse","one_audit_append",[...na.slice(B.new_audit.raw.length).matchAll(/^example\b/gm)].length===1);
+ return interfaces;
+}
+function pairedReview(B,U) {
+ const checks=[];
+ const ck=(group,name,pass)=>checks.push({group,name,pass:pass===true});
+ const auth=(group,name,raw,pin)=>{
+  ck(group,name+"_text",typeof raw==="string");
+  ck(group,name+"_bytes",U.bytes(raw)===pin.bytes);
+  ck(group,name+"_sha256",U.sha256(raw)===pin.sha256);
+  ck(group,name+"_git",U.git(raw)===pin.blob);
+ };
+ const samePin=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ const flat=s=>s.replace(/\s+/g," ").trim();
+ const header=(s,n)=>{const a=s.indexOf("theorem "+n);if(a<0)return "";return s.slice(a+("theorem "+n).length,s.indexOf(" := by",a)).trim();};
+ const definition=(s,n)=>{const a=s.indexOf("def "+n+"\n")>=0?s.indexOf("def "+n+"\n"):s.indexOf("def "+n+" ");if(a<0)return "";const rest=s.slice(a),m=/\n(?:private )?(?:def|theorem) |\nend /.exec(rest);return (m?rest.slice(0,m.index):rest).trim();};
+ const interfaces=pairedInterfaces(B,U,ck,auth);
+ const H=JSON.parse(B.old_peer_handoff.raw),N=JSON.parse(B.NG_review.raw),A=JSON.parse(B.NG_API.raw);
+ const source=B.old_source.raw,now=B.new_R1.raw,ng=A.complete_selected_source.raw,oldng=A.complete_original_source.raw,m230=B.M230.raw;
+ ck("authority","prior_VR191_genuine_source_API",H.genuine_independent_source_review===true&&H.genuine_independent_API_review===true);
+ ck("authority","prior_VR191_positive",H.all_checks_pass===true&&H.check_count===191&&H.blocking_findings.length===0&&H.subject_corrections.length===0);
+ ck("authority","prior_VR191_exact_source",samePin(H.subjects.source,B.old_source.pin));
+ ck("authority","prior_VR191_exact_audit",samePin(H.subjects.audit,B.old_audit.pin));
+ ck("authority","prior_VR191_exact_M230",samePin(H.existing_authorities.M230_source,B.M230.pin));
+ ck("authority","prior_VR191_context_scope_preserved",H.whole_context_review===false);
+ ck("authority","current_NG_review_genuine",N.receipt.genuine_independent_source_delta_review===true&&N.receipt.genuine_independent_source_API_review===true);
+ ck("authority","current_NG_review_positive",N.receipt.all_checks_pass===true&&N.receipt.check_count===69&&N.blocking_findings.length===0&&N.subject_corrections.length===0);
+ ck("authority","current_NG_review_exact_source",samePin(N.receipt.subjects.selected_source,A.complete_selected_source.pin));
+ ck("authority","current_NG_review_exact_API",samePin(N.receipt.subjects.API,B.NG_API.pin));
+ ck("authority","Root204_same_external_authority",samePin(N.receipt.consumed_authorities.Root204,H.existing_authorities.parent_Root204));
+ for(const name of ["complete_original_source","complete_selected_source","complete_unchanged_audit"])auth("owning_API",name,A[name].raw,A[name].pin);
+ for(const[name,b]of Object.entries(A.complete_local_imported_sources))auth("owning_API","import_"+name,b.raw,b.pin);
+ const defs=[...ng.matchAll(/^def (\w+)/gm)].map(m=>m[1]);
+ ck("owning_API","all_public_predicate_names_literal",U.eq(defs,[...oldng.matchAll(/^def (\w+)/gm)].map(m=>m[1])));
+ for(const n of defs)ck("owning_API",n+"_whole_definition_literal",definition(ng,n)===definition(oldng,n));
+ for(const row of A.complete_interfaces){
+  const name=row.public_endpoint.split(".").pop();
+  ck("owning_API",name+"_selected_full_type",flat(header(ng,name))===flat(row.complete_public_type));
+  ck("owning_API",name+"_old_full_type_literal",header(ng,name)===header(oldng,name));
+ }
+ const expectOld="def COneActualNongrowingSelectedData (t LV LU LS D E : Nat) (v u s : Nat → Nat) : Prop := Canonical (orbit 196 t) v LV ∧ COneOlderData (columnSum v LV) u s LV LU LS D E ∧ COneOlderNongrowingBranchesData (columnSum v LV) u s LV LU LS D E ∧ (carry (columnSum v LV) LV = 0 → E = 1 → ((carry (columnSum v LV) 2 = 1 ↔ carry s 4 = 0) ∧ (carry (columnSum v LV) 2 = 1 → columnSum v LV 3 = 9 ∧ carry (columnSum v LV) 4 = 1 ∧ carry (columnSum v LV) (LV - 4) = 1)))";
+ ck("carrier","entire_existing_actual_predicate",flat(definition(source,"COneActualNongrowingSelectedData"))===expectOld);
+ const expectNew="def COneActualSecondFourteenOlderData (t LW LV LU LS D E : Nat) (w v u s : Nat → Nat) : Prop := COneActualNongrowingSelectedData t LV LU LS D E v u s ∧ Canonical (orbit 196 (t - 1)) w LW ∧ Admissible LW (columnSum w LW) ∧ PhysicalStep (columnSum w LW) (columnSum v LV) LW LV ∧ (carry (columnSum v LV) LV = 0 → E = 1 → carry (columnSum v LV) 2 = 1 → COneSecondFourteenOlderData (columnSum w LW) (columnSum v LV) u s LW LV LU LS D E ∧ columnSum w LW 3 = 9 ∧ carry (columnSum w LW) 4 = 0 ∧ carry (columnSum w LW) (LW - 4) = 1)";
+ ck("carrier","entire_new_actual_predicate",flat(definition(now,"COneActualSecondFourteenOlderData"))===expectNew);
+ ck("carrier","whole_old_actual_and_supplied_edge_retained",now.includes("refine ⟨data, canW, haW, wv, ?_⟩"));
+ ck("carrier","canonical_same_w_same_clock",now.includes("canonical_admissible (orbit 196 (t - 1)) w LW canW"));
+ ck("carrier","existing_supplied_w_function_applied_exactly",flat(now).includes("have older := ((data.2.2.1).2 nongrowingV).2 (columnSum w LW) LW haW wv oneSecond"));
+ ck("carrier","whole_older_row_retained",now.includes("have wholeOlder := older")&&now.includes("exact ⟨wholeOlder, fourthW, lowFourW, highFourW⟩"));
+ ck("carrier","existing_fourth_v_selected_on_same_data",now.includes("((data.2.2.2 nongrowingV oneE).2 oneSecond).1"));
+ ck("scope","new_import_is_only_existing_consumer",U.eq([...now.matchAll(/^import (\S+)/gm)].map(m=>m[1]),["P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCOneActualSelected"]));
+ ck("scope","old_imports_exact",U.eq([...source.matchAll(/^import (\S+)/gm)].map(m=>m[1]),["P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCOneNongrowing","P196.Actual196NongrowthAdjacency.OneSevenSixTwoFourteenThirteenFourth"]));
+ ck("scope","new_no_existential_or_canonical_choice",!/[∃]|\b(Classical\.choose|choose|obtain|by_contra|native_decide)\b/.test(now));
+ ck("scope","new_no_resource_override",!/(maxRecDepth|maxHeartbeats|set_option\s+.*(false|true)).*(heartbeat)/i.test(now)&&!now.includes("maxHeartbeats")&&!now.includes("maxRecDepth"));
+ const m1=header(m230,"actual196_one_seven_six_growing_fourth_bound"),m2=header(m230,"actual196_two_fourteen_thirteen_fourth_profile");
+ ck("M230","first_bound_header_width_five",flat(m1).startsWith("(k W : Nat) (d : Nat → Nat) (hW : 5≤W) (hcanon : Canonical (orbit 196 k) d W) (hprefix : wordPrefix (columnSum d W) 3=[1,7,6]) : columnSum d W 3≤10 ∧"));
+ ck("M230","second_profile_header_width_five",flat(m2).startsWith("(k W : Nat) (d : Nat → Nat) (hW : 5≤W) (hcanon : Canonical (orbit 196 k) d W) (hprefix : wordPrefix (columnSum d W) 3=[2,14,13]) : (columnSum d W 3=0 ∨ columnSum d W 3=1 ∨ columnSum d W 3=9) ∧"));
+ ck("M230","old_profile_same_v_clock",flat(source).includes("actual196_two_fourteen_thirteen_fourth_profile t LV v (by omega) canV prefixData).1"));
+ ck("M230","new_bound_same_w_clock",flat(now).includes("actual196_one_seven_six_growing_fourth_bound (t - 1) LW w (by omega) canW prefixThree).1"));
+ ck("M230","new_prefix_176_from_same_parent",now.includes("rw [word, prefixW.2.1, prefixW.2.2.1, prefixW.2.2.2, oneE]"));
+ const expectedOlder="def COneSecondFourteenOlderData (w v u s : Nat → Nat) (LW LV LU LS D E : Nat) : Prop := COneOlderNongrowingData v u s LV LU LS D E ∧ Admissible LW w ∧ PhysicalStep w v LW LV ∧ carry v 2 = 1 ∧ carry w LW = 0 ∧ LW = LV ∧ 7 ≤ LW ∧ Prefix w LW 1 7 (5 + E) ∧ carry w 1 = 0 ∧ carry w 2 = 0 ∧ carry w 3 = 0 ∧ carry w (LW - 1) = 0 ∧ carry w (LW - 2) = 0 ∧ carry w (LW - 3) = 1";
+ ck("carrier","whole_supplied_w_tuple_shape",flat(definition(ng,"COneSecondFourteenOlderData"))===expectedOlder);
+ ck("ports","high_index_exact",now.includes("have indexFour : LW - 1 - 3 = LW - 4 := by omega"));
+ ck("ports","high_transition_exact",flat(now).includes("have high : 1 = (columnSum w LW 3 + carry (columnSum w LW) (LW - 4)) / 10 := by simpa only [highThreeW, indexFour] using transition.2"));
+ ck("ports","physical_emission_direction",flat(now).includes("(wv.2 3 (by omega)).symm.trans fourthV"));
+ ck("ports","emission_exact_no_new_input",flat(now).includes("have emission : 9 = columnSum w LW 3 % 10 + (columnSum w LW 3 + carry (columnSum w LW) (LW - 4)) % 10 := by simpa only [output, lowThreeW, indexFour, Nat.add_zero] using (folded_emission_no_overflow (columnSum w LW) LW 3 (by omega) haW.2.2.2.1 nongrowingW)"));
+ ck("ports","high_bit_owned_bound",flat(now).includes("carry_bounded (columnSum w LW) LW haW.2.2.1 (LW - 4) (by omega)"));
+ ck("ports","low_four_from_same_transition",flat(now).includes("have lowFourW : carry (columnSum w LW) 4 = 0 := by simpa only [fourthW, lowThreeW, Nat.add_zero, Nat.reduceDiv] using transition.1"));
+ ck("width","same_guarded_row_only",now.includes("have selected := data.2.2.2.2 nongrowingV oneE oneSecond"));
+ ck("width","low_and_high_four_projections",now.includes("have lowFourW := selected.2.2.1")&&now.includes("have highFourW := selected.2.2.2"));
+ ck("width","width_seven_eight_only",now.includes("have small : LW = 7 ∨ LW = 8 := by omega"));
+ ck("width","reflected_index_three_four",now.includes("have index : LW - 4 = 3 := by omega")&&now.includes("have index : LW - 4 = 4 := by omega"));
+ ck("width","retained_equal_width_conclusion",now.includes("exact ⟨wideW, by omega⟩")&&flat(header(now,"actual_c_one_second_fourteen_same_older_width_ge_nine")).endsWith(": 9 ≤ LW ∧ 9 ≤ LV"));
+ const tail="\nend Direct196Nongrowth.FourteenEighteenNineSeventeenCOneActualOlderSelected\n",offset=B.new_source.raw.length-tail.length,addition=now.slice(offset,now.length-tail.length);
+ const conservation={source:{old:B.new_source.pin,selected:B.new_R1.pin,offset,addition,tail,whole_inverse:now.slice(0,offset)+tail===B.new_source.raw},audit:{old:B.new_audit.pin,selected:B.audit_R1.pin,offset:B.new_audit.raw.length,addition:B.audit_R1.raw.slice(B.new_audit.raw.length),whole_inverse:B.audit_R1.raw.slice(0,B.new_audit.raw.length)===B.new_audit.raw}};
+ return {schema:"R94_C375_C1_ACTUAL_OLDER_PAIRED_SOURCE_API_REVIEW_CORE_V1",reviewer:"verification_route",genuine_independent_source_API_review:true,all_checks_pass:checks.every(x=>x.pass),check_count:checks.length,checks,blocking_findings:checks.filter(x=>!x.pass),subject_corrections:[],subjects:Object.fromEntries(Object.entries(B).map(([k,v])=>[k,v.pin])),public_interfaces:interfaces,M230_full_types:{actual176:m1,actual21413:m2},conservation,scope:{existing_consumer_interfaces:1,existing_consumer_inputs:11,new_interfaces:2,new_inputs:29,total_interfaces:3,total_explicit_inputs:40,whole_context_review:false,native_invoked:false}};
+}
+function makeReceipt(B,U,metadata){const core=pairedReview(B,U);if(!core.all_checks_pass)throw Error("source/API review has blocking findings");return {...core,...metadata,all_checks_pass:core.all_checks_pass,check_count:core.check_count,checks:core.checks,subjects:core.subjects,public_interfaces:core.public_interfaces,M230_full_types:core.M230_full_types,conservation:core.conservation,scope:core.scope,consumed_authorities:{prior_full11:B.old_peer_handoff.pin,current_Nongrowing:B.NG_review.pin,M230_from_prior_full11:JSON.parse(B.old_peer_handoff.raw).existing_authorities}};}
+return makeReceipt;})()
