@@ -55,7 +55,7 @@ The checker joins the existing GitHub and dated non-GitHub citation receipts. La
   nonexistent nested source directories under `reports/`.
 - Escaped Markdown delimiters in twelve reports and result notes were repaired,
   restoring readable source paths and executable reproduction-code blocks.
-- The ProofWiki citation in the [AA51 report](../calculation/new_structures/AA51/REPORT.md)
+- The ProofWiki citation in the [AA51 report](../calculation/new_structures/rooted-tstar/return-mechanisms/nondecimal-regenerative-transfer-comparison/REPORT.md)
   now uses the verified article path ending in `Reverse-and-Add_Process`.
 - The duplicate round-11 proof now points to the
   [canonical exterior-census proof](../calculation/decimal_frontier/exterior_census/three_divides_r/PROOF.md).

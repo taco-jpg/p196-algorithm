@@ -32,7 +32,7 @@ The checked lengths follow `|J_n|=252n` and `|C_n|=3n^2+267n+3` for n=1..6. Ever
 Run from repository root:
 
 ```bash
-python3 calculation/new_structures/AA56/check_epoch_chain_symbolic.py
+python3 calculation/new_structures/rooted-tstar/return-mechanisms/delayed-moving-centre-closure/check_epoch_chain_symbolic.py
 ```
 
 The script uses the existing R30 symbolic engine, checks the canonical decimal/pairword guards, extracts the finite seam/centre words from a concrete orbit, and then checks each of the six symbolic transitions and all 360 odd-coefficient guards.
