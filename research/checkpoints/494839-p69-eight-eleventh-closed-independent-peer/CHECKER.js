@@ -1,0 +1,39 @@
+function checkEight(api,rawSubjects,registry,selection,H){
+const checks=[],check=(name,ok)=>checks.push({name,passed:!!ok}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const pin=(raw,p)=>{const q=H.textPin(raw);return q.git_blob===p.git_blob&&q.bytes===p.bytes&&q.sha256===p.sha256;};
+const imports=s=>[...s.matchAll(/^import\s+(.+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+const audits=s=>s.split("\n").filter(l=>l.startsWith("#print axioms "));
+const sources=new Map([...api.whole_sources,...api.subjects].map(s=>[s.module,s]));
+const nodes=new Map(api.current_boundary.nodes.map(n=>[n.module,n]));
+check("two subjects",api.subjects.length===2);check("registry1038",registry.length===1038);check("fixed native60 selection72",selection.subjects.length===72);
+for(let i=0;i<api.subjects.length;i++){const s=api.subjects[i],raw=rawSubjects[i];check(s.module+": separately fetched bytes",raw===s.full_source);check(s.module+": pin",pin(raw,s.source));check(s.module+": imports",eq(imports(raw),s.imports));check(s.module+": ordered audits",eq(audits(raw),s.audits));check(s.module+": options",eq(raw.split("\n").filter(l=>l.startsWith("set_option ")),s.options));check(s.module+": no placeholders/unjustified axioms",!/\b(sorry|admit|axiom|sorryAx|native_decide|unsafe|implemented_by)\b/.test(raw));}
+for(const s of api.whole_sources){check(s.module+": whole source pin",pin(s.full_source,s.source));check(s.module+": complete import list",eq(imports(s.full_source),s.imports));}
+for(const [family,ds] of [["own",api.own_declarations],["retained",api.retained_defining_contracts],["selected",api.selected_defining_contracts]])for(const d of ds){const s=sources.get(d.module);check(family+":"+d.qualified_name+": defining source",!!s&&pin(s.full_source,d.source));check(family+":"+d.qualified_name+": complete body position",!!s&&s.full_source.slice(d.source_start_utf16,d.source_start_utf16+d.full_declaration.length)===d.full_declaration);check(family+":"+d.qualified_name+": body identity",pin(d.full_declaration,d.declaration_identity));check(family+":"+d.qualified_name+": complete type",d.full_declaration.startsWith(d.full_type));}
+const rm=new Map(registry.map(r=>[r.module,r]));
+for(const p of api.canonical_registry_projection)check(p.module+": exact accepted registry tuple",eq(rm.get(p.module),p));
+const edgeSet=new Set(api.current_boundary.edges.map(e=>e.from+"\0"+e.to+"\0"+e.kind));
+for(const n of nodes.values()){for(const dep of n.imports){const kind=dep.startsWith("P196.")?"project":"sdk";check(n.module+" -> "+dep+": exact edge",edgeSet.has(n.module+"\0"+dep+"\0"+kind));if(kind==="project")check(n.module+" -> "+dep+": closed target",nodes.has(dep));}const s=sources.get(n.module);if(s)check(n.module+": source/body boundary identity",eq(s.source,n.source)&&eq(s.imports,n.imports));}
+for(const e of api.current_boundary.edges)check(e.from+" -> "+e.to+": no extraneous edge",!!nodes.get(e.from)?.imports.includes(e.to));
+const seen=new Set(),visiting=new Set(),cycles=[];function dfs(m){if(visiting.has(m)){cycles.push(m);return;}if(seen.has(m))return;visiting.add(m);for(const dep of nodes.get(m)?.imports||[])if(nodes.has(dep))dfs(dep);visiting.delete(m);seen.add(m);}for(const s of api.subjects)dfs(s.module);check("exact reachable import cone",seen.size===nodes.size);check("acyclic import cone",cycles.length===0);check("empty reported missing/cycles",api.current_boundary.missing.length===0&&api.current_boundary.cycles.length===0);
+for(const b of api.direct_private_helper_bindings){const s=sources.get(b.binding_module),t=sources.get(b.target_module);check(b.alias+": literal global binding",!!s&&s.full_source.includes(b.full_binding)&&eq(s.source,b.binding_source));check(b.alias+": full target",!!t&&t.full_source.includes(b.target_declaration.full_declaration)&&eq(t.source,b.target_source));check(b.alias+": local use",rawSubjects[1].includes(b.local_declaration.full_declaration));for(const route of [b.import_route,b.target_import_route])for(let i=1;i<route.length;i++)check(b.alias+": import route "+i,!!nodes.get(route[i-1])?.imports.includes(route[i]));}
+
+const w=api.witnesses.current;check("original105 exact ordered metadata",Array.isArray(api.witnesses.original105)&&eq(w,api.witnesses.original105)&&w.length===105);
+const original=api.own_declarations.find(d=>d.name==="OriginalProfile"),head=original.full_declaration.split(": Prop where")[0];
+const binders=[...head.matchAll(/\(([^():]+)\s*:\s*(Nat|Fin 19|Fin 2)\)/g)].flatMap(m=>m[1].trim().split(/\s+/).map(name=>({name,type:m[2]}))).filter(x=>!["width","rows","base"].includes(x.name));
+check("original105 source-derived binders",eq(binders,w));
+const args=w.map(x=>x.name).join(" "),main=api.own_declarations.find(d=>d.qualified_name===api.caller.public_main);
+check("public caller complete body",main.full_declaration===api.caller.whole_main);
+check("unchanged caller assumptions",main.full_declaration.includes(api.caller.unchanged_assumptions));
+check("exact full prior105",original.full_declaration.includes("prior : Terminal69EightSeventhSeventeenNinth.OriginalProfile width rows base "+args+"\n"));
+check("original profile passed with same105",main.full_declaration.includes("profile_original width rows hc base hb "+args+" old"));
+check("retained28 conditional witnesses",api.witnesses.conditional_retained_nat.length===14&&api.witnesses.conditional_retained_bits.length===14);
+check("fresh4 coordinate witnesses",eq(api.witnesses.conditional_new_nat,["v66","z67eleventh","y68eleventh","x69tenth"]));
+check("fresh4 cut coordinates",eq(api.witnesses.conditional_new_bits,[{witness:"G66",row:66,cut:11},{witness:"G67",row:67,cut:11},{witness:"G68",row:68,cut:11},{witness:"G69",row:69,cut:10}]));
+for(const op of api.whole_addition_body.operations){const s=api.subjects.find(s=>s.relative_source===op.path);check(op.path+": complete addition",op.operation==="ADD_NEW_FILE"&&op.before===null&&!!s&&s.full_source===op.after&&pin(op.after,op.after_identity));check(op.path+": exact inverse",op.reverse.operation==="DELETE_NEW_FILE"&&op.reverse.restored_value===null&&eq(op.reverse.only_if_identity,op.after_identity));}
+const sel=new Map(selection.subjects.map(s=>[s.module,s]));const overlay=[];
+for(const n of nodes.values()){const accepted=rm.get(n.module),current=sel.get(n.module);let status;if(accepted&&eq(accepted.source,n.source))status="ACCEPTED1038_RESTORE_ONLY";else if(current&&eq(current.source,n.source))status="SELECTED_ORIGINAL60_OUTCOME_UNRECONCILED";else if(api.subjects.some(s=>s.module===n.module))status="OWN_SOURCE_ONLY_UNCOMPILED_OUTSIDE_NATIVE60";else status="PARENT_SOURCE_ONLY_UNCOMPILED_OUTSIDE_NATIVE60";overlay.push({module:n.module,source:n.source,status,native60_index:current&&eq(current.source,n.source)?current.index:null,historical_api_status:n.status});}
+const totals={};for(const n of overlay)totals[n.status]=(totals[n.status]||0)+1;
+check("accepted529 exact current registry",totals.ACCEPTED1038_RESTORE_ONLY===529);check("selected60 exact42 unresolved",totals.SELECTED_ORIGINAL60_OUTCOME_UNRECONCILED===42);check("outside parents6",totals.PARENT_SOURCE_ONLY_UNCOMPILED_OUTSIDE_NATIVE60===6);check("own2",totals.OWN_SOURCE_ONLY_UNCOMPILED_OUTSIDE_NATIVE60===2);
+check("fourteen ordered audits",api.subjects.reduce((n,s)=>n+s.audits.length,0)===14);
+return {checks,failures:checks.filter(x=>!x.passed),counts:{checks:checks.length,subjects:api.subjects.length,audits:14,own_declarations:api.own_declarations.length,retained_declarations:api.retained_defining_contracts.length,whole_sources:api.whole_sources.length,nodes:nodes.size,project_edges:api.current_boundary.edges.filter(e=>e.kind==="project").length,sdk_edges:api.current_boundary.edges.filter(e=>e.kind==="sdk").length,private_aliases:api.direct_private_helper_bindings.length},dependency_overlay:overlay,dependency_counts:totals,execution:{text_only:true,lean:false,certificate:false,source:false,provider:false}};
+}
