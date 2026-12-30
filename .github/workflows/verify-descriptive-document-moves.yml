@@ -126,6 +126,27 @@ jobs:
                   receipt_path.write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
           PY
           git add -- lean/registry.d docs/audit/preservation_changes.json
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import subprocess
+
+          ledger = Path('docs/audit/documentation_translation_provenance.json')
+          data = json.loads(ledger.read_bytes())
+          name = 'calculation/new_structures/X07RenewalSearch20261221/README.md'
+          path = Path(name)
+          old = subprocess.check_output(['git', 'show', 'HEAD:' + name])
+          new = path.read_bytes()
+          old_href = b'../../../reports/X07RenewalSearch20261221.md'
+          new_href = b'../../../reports/dynamics/repunit-quotients/repeatability-searches-2026-12-21.md'
+          assert old.count(old_href) == 1 and new == old.replace(old_href, new_href)
+          record = data['documents'][name]['current']
+          assert record['bytes'] == len(old) and record['sha256'] == hashlib.sha256(old).hexdigest()
+          record.update(bytes=len(new), sha256=hashlib.sha256(new).hexdigest())
+          ledger.write_text(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + '\n')
+          PY
+          git add -- docs/audit/documentation_translation_provenance.json
           git diff --cached --check
       - name: Fetch immutable checkpoint sources
         run: |
