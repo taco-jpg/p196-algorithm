@@ -1,0 +1,59 @@
+function constructFifteenR1(I,U) {
+ const reports=[];
+ const check=(name,ok,details)=>{reports.push({name,pass:Boolean(ok),...(details===undefined?{}:{details})}); if(!ok)throw Error(name);};
+ const bind=(pin,raw,label)=>{check(label+":git",U.git(raw)===pin.blob);check(label+":bytes",U.bytes(raw)===pin.bytes);check(label+":sha256",U.sha256(raw)===pin.sha256);};
+ for(const [name,x] of Object.entries(I.inputs))bind(x.pin,x.raw,name);
+ const old=I.inputs.oldSource.raw,newRaw=I.inputs.selectedSource.raw;
+ let changed=old;
+ for(const [i,e] of I.edits.entries()){check("edit"+i+":single old occurrence",changed.split(e.old).length===2);changed=changed.replace(e.old,e.new);}
+ check("selected whole source reconstructed",changed===newRaw);
+ let inverse=newRaw;for(const [i,e]of [...I.edits].reverse().entries()){check("inverse"+i+":single new occurrence",inverse.split(e.new).length===2);inverse=inverse.replace(e.new,e.old);}
+ check("inverse whole failed source exact",inverse===old);
+ const decl=(raw,name)=>{const re=new RegExp("^(?:private )?(?:theorem|def|structure|inductive) "+name+"\\b","m"),m=re.exec(raw);if(!m)throw Error("missing declaration "+name);const rest=raw.slice(m.index),next=/\n(?:private )?(?:theorem|def|structure|inductive|end)\b/.exec(rest);return(next?rest.slice(0,next.index):rest).trimEnd();};
+ const header=s=>s.slice(0,s.indexOf(":=")).trimEnd();
+ const pub="actual_fifteen_small_third_bits",pred="FifteenSmallThirdData";
+ check("full10 public header unchanged",header(decl(old,pub))===header(decl(newRaw,pub)));
+ check("whole5-input predicate unchanged",decl(old,pred)===decl(newRaw,pred));
+ check("three imports unchanged",U.eq(old.match(/^import .+$/gm),newRaw.match(/^import .+$/gm)));
+ check("unchanged full10 audit applies all inputs",I.inputs.audit.raw.includes(pub+" t L A B d fit aBit bBit canD frontD"));
+ check("one ordered axiom report",I.inputs.audit.raw.split("#print axioms ").length===2&&I.inputs.audit.raw.includes("#print axioms "+pub));
+ check("no prohibited source escape",!/\b(?:sorry|admit|native_decide|axiom|unsafe)\b/.test(newRaw));
+ const A=JSON.parse(I.inputs.parentAPI.raw),C=JSON.parse(I.inputs.parentContext.raw);
+ check("parent complete selected source bound",A.complete_sources.fifteen_source.raw===old);
+ check("parent complete audit literal",A.complete_sources.fifteen_audit.raw===I.inputs.audit.raw);
+ for(const [k,s]of Object.entries(A.complete_sources))bind(s.pin,s.raw,"api:"+k);
+ const owners=A.owning_declarations;
+ for(const d of owners){const s=Object.values(A.complete_sources).find(x=>x.pin.blob===d.owner.blob);check("owning declaration:"+d.name,Boolean(s)&&s.raw.includes(d.complete_declaration));}
+ const selectedAPI=JSON.parse(JSON.stringify(A));
+ selectedAPI.schema="p196-fifteen-compile-r1-complete-source-api-v1";
+ selectedAPI.author="Root94 correction author; inherited source suppliers and external source review retained.";
+ selectedAPI.status="SOURCE_ONLY_NOT_RUN; ORIGINAL80AE_STRICT_COMPILE_FAILED";
+ selectedAPI.complete_sources.fifteen_source={pin:I.inputs.selectedSource.pin,raw:newRaw};
+ const selectedInterface=selectedAPI.public_interfaces.find(x=>x.module===I.module);
+ selectedInterface.source=I.inputs.selectedSource.pin;
+ check("historical complete public proof body bound",selectedInterface.endpoints[0].complete_body===decl(old,pub));
+ selectedInterface.endpoints[0].complete_body=decl(newRaw,pub);
+ check("current complete public proof body bound",selectedInterface.endpoints[0].complete_body===decl(newRaw,pub));
+ selectedAPI.native_status="CORRECTED_SOURCE_NOT_RUN";
+ selectedAPI.correction={original_source:I.inputs.oldSource.pin,original_receipt:I.inputs.failureReceipt.pin,original_log:I.inputs.failureLog.pin,exact_edits:I.edits,public_header_unchanged:true,predicate_unchanged:true,audit_unchanged:true};
+ const n=C.nodes.find(n=>n.module===I.module);
+ check("current context selected old source",n.source.blob===I.inputs.oldSource.pin.blob&&n.complete_source_raw===old);
+ check("current context audit literal",n.complete_audit_raw===I.inputs.audit.raw&&U.eq(n.audit,I.inputs.audit.pin));
+ const selectedContext=JSON.parse(JSON.stringify(C)),sn=selectedContext.nodes.find(n=>n.module===I.module);
+ sn.source=I.inputs.selectedSource.pin;sn.complete_source_raw=newRaw;sn.status="CORRECTED_SOURCE_NOT_RUN";sn.origin="TWO_MEASURED_COMPILER_FAILURE_CORRECTIONS; PUBLIC_CONTRACT_AND_AUDIT_UNCHANGED";
+ selectedContext.schema="p196-fifteen-r1-replacement-in-current135-context-v1";
+ selectedContext.author="Root94 isolated Fifteen correction; FirstBit correction remains independently owned.";
+ selectedContext.status="SOURCE_REPLACEMENT_ONLY_NOT_EXECUTABLE_UNTIL_FIRSTBIT_CORRECTION";
+ selectedContext.native="CORRECTED_FIFTEEN_NOT_RUN; PARENT_FIRSTBIT_STRICT_FAILED; OTHER9_DEPENDENCY_SKIPS_ZERO_INVOCATION";
+ selectedContext.correction_parent=I.inputs.parentContext.pin;
+ for(const oldNode of C.nodes){const now=selectedContext.nodes.find(x=>x.module===oldNode.module);check("whole node conservation:"+oldNode.module,oldNode.module===I.module?U.eq({...now,source:oldNode.source,complete_source_raw:oldNode.complete_source_raw,status:oldNode.status,origin:oldNode.origin},oldNode):U.eq(now,oldNode));}
+ check("all135 nodes unchanged in number",selectedContext.nodes.length===135);
+ check("whole graph unchanged",U.eq(selectedContext.project_edges,C.project_edges)&&U.eq(selectedContext.topological_order,C.topological_order)&&U.eq(selectedContext.external_imports,C.external_imports));
+ check("all124 original rows literal",C.nodes.filter(n=>n.original_record).length===124);
+ const failure=JSON.parse(I.inputs.failureReceipt.raw);
+ check("genuine measured failure",failure.status==="failed"&&failure.returncode===1&&failure.log_sha256===U.sha256(I.inputs.failureLog.raw));
+ check("original unresolved type observed",I.inputs.failureLog.raw.includes("unknown identifier 'NoOverflow'"));
+ check("original alias mismatch observed",I.inputs.failureLog.raw.includes("D 0")&&I.inputs.failureLog.raw.includes("⊢ 10 < columnSum d L 0"));
+ const inverseRecord={schema:"p196-fifteen-r1-whole-inverse-v1",source:{original_pin:I.inputs.oldSource.pin,original_raw:old,selected_pin:I.inputs.selectedSource.pin,selected_raw:newRaw,edits:I.edits,whole_inverse_exact:true},api:{parent:I.inputs.parentAPI.pin,old_source:A.complete_sources.fifteen_source,old_public_interface:A.public_interfaces.find(x=>x.module===I.module),owning_declarations_unchanged:true},context:{parent:I.inputs.parentContext.pin,original_node:n,all_other134_nodes_literal:true,all124_original_records_literal:true,graph_literal:true},original_failure:{run:52797945076,attempt:1,job:163427756919,receipt:I.inputs.failureReceipt,log:I.inputs.failureLog},status:"CORRECTION_METADATA_ONLY; NO_NATIVE_INVOCATION"};
+ return{api:selectedAPI,context:selectedContext,inverse:inverseRecord,report:{schema:"p196-fifteen-r1-author-metadata-v1",status:"SOURCE_ONLY_NOT_RUN",checks:reports,total:reports.length,all_pass:reports.every(x=>x.pass),mathematical_statement_unchanged:true,independent_peer:"PENDING",native:"NOT_RUN",program_execution:"JavaScript source-metadata construction only; no Lean, object, codec, or historical proof invocation."}};
+}

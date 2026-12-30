@@ -1,0 +1,76 @@
+(function(U,I){
+ const checks=[];const check=(name,ok,detail)=>{checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(name)};
+ const json=x=>JSON.stringify(x,null,2)+"\n";
+ for(const[k,b]of Object.entries(I)){check("input:"+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256)}
+ const V=JSON.parse(I.source_inverse.raw),old=I.old_source.raw,selected=I.selected_source.raw;
+ check("inverse old source",V.old.raw===old&&U.git(V.old.raw)===I.old_source.pin.blob);
+ check("inverse selected source",V.selected.raw===selected&&U.git(V.selected.raw)===I.selected_source.pin.blob);
+ check("exactly two private views",V.edits.length===2&&V.edits.map(x=>x.name).join(",")==="even_even_three_view,even_odd_three_view");
+ let forward=old,back=selected;
+ for(const e of V.edits){check("unique old span:"+e.name,forward.split(e.old).length===2);forward=forward.replace(e.old,e.new);check("unique selected span:"+e.name,back.split(e.new).length===2);back=back.replace(e.new,e.old);check("literal view header:"+e.name,e.old.split(" := by")[0]===e.new.split(" := by")[0]);check("named port equations:"+e.name,["have lowA","have highB","have lowB","have highC","[valueA,valueB] using hs"].every(x=>e.new.includes(x))&&!/\bsubst\b/.test(e.new))}
+ check("whole source forward",forward===selected);check("whole source inverse",back===old);
+ const pub=old.indexOf("\ntheorem actual_sixteen_four_eight_seventeen_impossible");
+ check("whole public suffix literal",pub>=0&&selected.slice(selected.indexOf("\ntheorem actual_sixteen_four_eight_seventeen_impossible"))===old.slice(pub));
+ const headers=s=>Array.from(s.matchAll(/^(?:private )?theorem [\s\S]*? := by/gm),m=>m[0].slice(0,-6));
+ check("all theorem headers literal",U.eq(headers(old),headers(selected)),{count:headers(old).length});
+ check("imports literal",U.eq(old.match(/^import .+$/gm),selected.match(/^import .+$/gm)));
+ check("options literal",U.eq(old.match(/^set_option .+$/gm),selected.match(/^set_option .+$/gm)));
+ check("no untrusted proof escape",!/\b(sorry|admit|native_decide|axiom)\b/.test(selected));
+ const A=JSON.parse(I.parent_api.raw),C=JSON.parse(I.parent_context.raw),H=JSON.parse(I.parent_handoff.raw);
+ check("parent API exact serializer",json(A)===I.parent_api.raw);check("parent context exact serializer",json(C)===I.parent_context.raw);
+ check("parent selected source authenticated",A.complete_source_inputs.generic_source.raw===old&&A.complete_source_inputs.generic_source.pin.blob===I.old_source.pin.blob);
+ check("audit literal owning input",A.complete_source_inputs.generic_audit.raw===I.audit.raw&&A.complete_source_inputs.generic_audit.pin.blob===I.audit.pin.blob);
+ const interfaces=A.interfaces.filter(x=>x.source==="generic_source");
+ check("full8/full10",interfaces.length===2&&interfaces.map(x=>x.full_explicit_inputs).join(",")==="8,10");
+ for(const x of interfaces){check("complete public declaration:"+x.name,selected.includes(x.complete_declaration));check("complete imported example:"+x.name,I.audit.raw.includes(x.complete_audit_example));check("qualified axiom query:"+x.name,I.audit.raw.includes("#print axioms "+x.qualified_name))}
+ const mod="P196.Direct196Nongrowth.COneNineSixteenFirstBit",ni=C.nodes.findIndex(x=>x.module===mod),pi=C.pending_source_order.findIndex(x=>x.module===mod);
+ check("unique target node",ni===129&&C.nodes.filter(x=>x.module===mod).length===1);
+ check("unique pending selection",pi===5&&C.pending_source_order.filter(x=>x.module===mod).length===1);
+ check("node complete old source/audit",C.nodes[ni].complete_source_raw===old&&C.nodes[ni].complete_audit_raw===I.audit.raw);
+ check("pending old source",C.pending_source_order[pi].source.blob===I.old_source.pin.blob);
+ check("parent graph counts",C.nodes.length===131&&C.project_edges.length===205&&C.external_imports.length===9);
+ check("all124 original records retained",C.nodes.filter(x=>x.object).length===124);
+ const receipt=JSON.parse(I.compile_receipt.raw);
+ check("actual failed compile",receipt.returncode===1&&receipt.status==="failed"&&receipt.elapsed_seconds<1200&&receipt.log_bytes===796&&receipt.log_sha256===I.compile_log.pin.sha256);
+ check("four exact original errors",(I.compile_log.raw.match(/: error:/g)||[]).length===4&&I.compile_log.raw.includes(":82:26:")&&I.compile_log.raw.includes(":83:25:")&&I.compile_log.raw.includes(":108:26:")&&I.compile_log.raw.includes(":109:25:"));
+ check("unchanged original caps",receipt.wall_seconds_limit===1200&&receipt.address_space_bytes===8589934592&&receipt.stack_bytes===67108864);
+ const metadata={
+   schema:"R94_C409_FIRSTBIT_NAMED_PORT_EQUALITIES_R2_V1",author:"proof_inventory",module:mod,
+   old_source:I.old_source.pin,selected_source:I.selected_source.pin,audit:I.audit.pin,source_inverse:I.source_inverse.pin,
+   original_compile_receipt:I.compile_receipt.pin,original_compile_log:I.compile_log.pin,
+   prior_source_peer:I.prior_peer.pin,prior_peer_not_replayed:true,independent_current_peer:"EXTERNAL_PENDING",
+   current_status:"SOURCE_ONLY_NOT_RUN_AFTER_MEASURED_COMPILE_FAILURE",
+   mathematical_contract_change:false,dependency_graph_change:false,accepted_source_object_changes:false,
+   historical_qualifications:"All parent source/object/custody records and their historical qualification text remain literal. This overlay changes only the FirstBit proof implementation. Other pending-source annotations are historical, not fresh native status.",
+   continuation_route:I.continuation_route.pin,runtime_assembled:false,native_invoked:false
+ };
+ const NA=JSON.parse(json(A));NA.complete_source_inputs.generic_source=I.selected_source;NA.selected_implementation_repair=metadata;
+ NA.current_private_views=V.edits.map(e=>({name:e.name,source:I.selected_source.pin,complete_declaration:e.new}));
+ const NC=JSON.parse(json(C));NC.nodes[ni].source=I.selected_source.pin;NC.nodes[ni].complete_source_raw=selected;NC.pending_source_order[pi].source=I.selected_source.pin;NC.selected_implementation_repair=metadata;
+ const originalRows=C.nodes.filter(x=>x.object),newOriginalRows=NC.nodes.filter(x=>x.object);
+ check("whole original rows literal",U.eq(originalRows,newOriginalRows));check("all other nodes literal",U.eq(C.nodes.filter((_,i)=>i!==ni),NC.nodes.filter((_,i)=>i!==ni)));
+ check("project/external edges and orders literal",["project_edges","external_imports","topological_order","generic_minimal","counts","restoration","runtime"].every(k=>U.eq(C[k],NC[k])));
+ check("all other pending selections literal",U.eq(C.pending_source_order.filter((_,i)=>i!==pi),NC.pending_source_order.filter((_,i)=>i!==pi)));
+ const undoA=JSON.parse(json(NA));undoA.complete_source_inputs.generic_source=A.complete_source_inputs.generic_source;delete undoA.selected_implementation_repair;delete undoA.current_private_views;
+ const undoC=JSON.parse(json(NC));undoC.nodes[ni].source=C.nodes[ni].source;undoC.nodes[ni].complete_source_raw=C.nodes[ni].complete_source_raw;undoC.pending_source_order[pi].source=C.pending_source_order[pi].source;delete undoC.selected_implementation_repair;
+ check("whole API exact inverse",json(undoA)===I.parent_api.raw);check("whole context exact inverse",json(undoC)===I.parent_context.raw);
+ const dict=new Map(NC.nodes.map(x=>[x.module,x]));let seen=new Set();function visit(m){if(seen.has(m))return;const r=dict.get(m);check("closure node:"+m,!!r);seen.add(m);for(const d of r.imports||[])if(d.startsWith("P196."))visit(d)}visit(mod);
+ const minimalOrder=NC.topological_order.filter(m=>seen.has(m));const originals=minimalOrder.map(m=>dict.get(m)).filter(x=>x.object);
+ check("minimal101 original100",seen.size===101&&originals.length===100);
+ check("minimal only current target pending",minimalOrder.filter(m=>!dict.get(m).object).join(",")===mod);
+ check("minimal order literal",U.eq(minimalOrder,C.generic_minimal.order));
+ const inv={
+   schema:"R94_C409_FIRSTBIT_API_CONTEXT_WHOLE_INVERSE_V1",author:"proof_inventory",
+   parent_api:I.parent_api.pin,parent_context:I.parent_context.pin,serializer:"JSON.stringify(parsed,null,2) + newline; exact parent raw bytes checked",
+   api_inverse:{replace:{pointer:"/complete_source_inputs/generic_source",old:A.complete_source_inputs.generic_source,selected:I.selected_source},remove:["/selected_implementation_repair","/current_private_views"]},
+   context_inverse:{replacements:[
+    {pointer:"/nodes/"+ni+"/source",old:C.nodes[ni].source,selected:I.selected_source.pin},
+    {pointer:"/nodes/"+ni+"/complete_source_raw",old:old,selected:selected},
+    {pointer:"/pending_source_order/"+pi+"/source",old:C.pending_source_order[pi].source,selected:I.selected_source.pin}],
+    remove:["/selected_implementation_repair"]},
+   whole_inverse_pass:true,original124_records_literal:true,graph_and_orders_literal:true,
+   source_whole_inverse:I.source_inverse.pin,native:false
+ };
+ const report={schema:"R94_C409_FIRSTBIT_R2_AUTHOR_METADATA_RESULT_V1",author:"proof_inventory",status:"PASS",checks,check_count:checks.length,source_proof_executed:false,independent_review:false,native:false,scope:"Only new source inverse, exact public API/audit and metadata context propagation; no parent checker/program or original proof execution."};
+ return {api:json(NA),context:json(NC),context_inverse:json(inv),report:json(report)};
+})
