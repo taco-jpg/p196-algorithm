@@ -662,6 +662,8 @@ def load(root, paths):
                 archived[name] = (role, closure)
                 seen.add(name)
         require(seen == set(entry['git_blobs']), 'manifest contains unclassified paths')
+    import catalog_frozen_lean
+    catalog_frozen_lean.load(root, paths, archived)
     return archived
 
 

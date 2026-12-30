@@ -16,6 +16,14 @@ PACKET = "research/checkpoints/direct196-5c8c/terminal-three-ci"
 WORKFLOW = ".github/workflows/p196-terminal-three.yml"
 HEX40 = re.compile(r"[0-9a-f]{40}")
 
+MAINTENANCE_INPUT_PATHS = frozenset({
+    "tools/catalog_archived_lean.py",
+    "tools/catalog_frozen_lean.py",
+    "tools/test_catalog_frozen_lean.py",
+    "docs/audit/frozen_lean_inputs.json",
+    "docs/audit/frozen_lean_inputs.original_inventory.json",
+})
+
 def git(root, *args):
     return subprocess.run(["git", "-C", str(root), *args], check=True,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -142,6 +150,13 @@ def load_activation(root, evidence):
                 {"mode": pin["mode"], "git_blob": pin["git_blob"]},
                 "Policy pin is not from the exact base")
         read_exact_tree_file(root, path, pin)
+    maintenance_files = activation.get("reviewed_maintenance_files")
+    require(isinstance(maintenance_files, dict)
+            and set(maintenance_files) == MAINTENANCE_INPUT_PATHS,
+            "Exact reviewed frozen-input maintenance file set differs")
+    for path, pin in sorted(maintenance_files.items()):
+        require(pin["mode"] == "100644", "Maintenance input mode differs")
+        read_exact_tree_file(root, path, pin)
     delta = activation["delta"]
     require(isinstance(delta, list) and len(delta) <= 512, "Invalid bounded activation delta")
     expected_names = [row["path"] for row in delta]
@@ -156,7 +171,8 @@ def load_activation(root, evidence):
     for row in delta:
         path = row["path"]
         safe_member(path)
-        require(path in files or path in allowed_generated, "Unreviewed changed path")
+        require(path in files or path in allowed_generated or path in maintenance_files,
+                "Unreviewed changed path")
         require(old.get(path) == row["old"] and new.get(path) == row["new"],
                 "Exact delta mode/blob differs: " + path)
         if path in allowed_generated and row["new"] is not None:
@@ -169,7 +185,9 @@ def load_activation(root, evidence):
                "commit": sha, "tree": git(root, "rev-parse", "HEAD^{tree}").decode().strip(),
                "manifest": identity(raw), "parents": parents,
                "base_commit": activation["base_commit"], "mode": activation["mode"],
-               "reviewed_file_count": len(files), "delta_count": len(delta),
+               "reviewed_file_count": len(files),
+               "reviewed_maintenance_file_count": len(maintenance_files),
+               "delta_count": len(delta),
                "workflow_raw_bytes_checked": True, "git_modes_and_blobs_checked": True,
                "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": 1,
                "native_invocations_by_guard": 0, "ref_mutations": 0}
