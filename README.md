@@ -1,15 +1,13 @@
-# P196 physical migration: checkpoint 19
+# P196 physical reorganization — checkpoint 20
 
-P196 remains unresolved. Final publication of the reorganization to `main` is pending.
+Work continues. Final verification and publication to main remain incomplete.
 
-The canonical validation branch is physically reorganized at `0713fdc47e38acade51bcc697cd15914a3d24739`. Its latest reviewed intake adds 1,452 paths, preserving all 1,451 incoming versions, 20 predecessor aliases, 和 13 inactive historical workflow copies.
+The validation branch contains the organized candidate `fb358be77ead3224995701f4fcbcdf7648c70c56`, with a derived 66,695 files. Since checkpoint 19, the 2,620-path main intake and 663-origin zero-third ancestry archive were physically published and independently reviewed. Their complete source, actual trees, reconstruction records and decisions are retained here.
 
-The original ledger archive has been recovered exactly once. All 85 members are retained through 81 immutable lossless gzip carriers. Complete readback of all 103 published blobs succeeded. The genuine six-file DATA adoption is retained here. The original canonical gate failures remain failed: the isolated checkout lacked its original baseline Git objects. The original large-file upload failed with HTTP 422. The integration runtime is fixing these concrete dependencies before unchanged checks are rerun.
+The fixed ledger integration failed inside phase 22 before candidate publication. Its original job log was acquired once and preserved. Its complete artifact remains pending one DATA-only recovery. Six actual upload-guard cases passed; this is not a ledger or native result.
 
-The complete Guard2 archive validation passed: 25 fresh compilations, 25 official same-object kernel replays, 和 11 endpoint axiom audits. That scope does not establish the full 7,492-module gate.
+The FULL capacity correction and current Generation binder have independent SOURCE approvals. Actual current input, Python, generation, native and final acceptance are pending. The next fixed main interval is being consolidated through exact opaque-content aliases without merging original statuses.
 
-The corrected post14d source has passed independent review. Its former missing digest is filled from actual recovered bytes; all helper functions 和 all 227 historical approvals remain literal. Current integration Python, integrated tree, full native verification, 和 final main inspection remain pending.
+STATE.json identifies exact ownership and remaining obligations. CUSTODY.json maps all new retained bodies and complete SOURCE closures. All previous checkpoint files remain; the previous five root metadata files are archived under previous/checkpoint-19/.
 
-`STATE.json` records exact progress, remaining obligations, ownership, 和 original acquisition counts. `CUSTODY.json` identifies every new complete record. All earlier data remain unchanged; superseded root metadata are preserved under `history/checkpoint18/`.
-
-Do not request any consumed original artifact or LOG again. Restore the ledger from `verification/ledger-original-recovery/manifest.json` 和 its corresponding recovered chunk files. Private Serotine sessions are excluded.
+P196 remains unresolved.
