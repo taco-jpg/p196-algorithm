@@ -1,5 +1,5 @@
 import P196.TemplateCertificates.UniformTemplates.Affine
-import P196.AffineBoundary.RunWord
+import P196.AffineReturnDynamics.RunWords.Boundaries.RunWord
 
 /-! Literal multivariate affine run words. Every interval formula is
 proved against actual list positions, including zero-length segments. -/
