@@ -1,0 +1,118 @@
+name: Verify subject migration candidate
+on:
+  push:
+    branches: [maintenance/subject-migration-verification]
+    paths: [.github/workflows/verify-subject-migration-candidate.yml]
+permissions:
+  contents: write
+concurrency:
+  group: subject-migration-candidate
+  cancel-in-progress: false
+env:
+  P196_BASE: e5cf080527138839260d082b26ee328f296a674e
+  P196_SOURCE: c1f98aceef4b8b07c10a8b07874b4d87f0198b65
+  P196_CONTROL: .github/workflows/verify-subject-migration-candidate.yml
+  P196_BRANCH: maintenance/subject-migration-verification
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  check:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Bind exact source and fetch pinned evidence
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$P196_SOURCE"
+          test "$(git diff --name-only "$P196_SOURCE" HEAD)" = "$P196_CONTROL"
+          git rm -- "$P196_CONTROL"
+          test "$(git write-tree)" = "$(git rev-parse "$P196_SOURCE^{tree}")"
+          mkdir -p "$RUNNER_TEMP/p196-cleanup"
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+                     'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+                     '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+                     '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+                     '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+                     '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+                     'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+                     'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+                     'ea713112f7766907e748751b1c599da42edd0c15',
+                     'f53d96cfc8711d27bf2c3088667bcd0af26a66ed'}
+          commits.add(os.environ['P196_BASE'])
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is not None:
+                  if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                      raise SystemExit(f'Invalid pinned source commit in {path}')
+                  commits.add(source)
+          for source in sorted(commits):
+              if subprocess.run(['git','cat-file','-e',source+'^{commit}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+                  subprocess.run(['git','fetch','--no-tags','--depth=1','origin',source], check=True)
+          PY
+      - name: Test and regenerate
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/p196-cleanup"
+          python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tee "$out/tests.log"
+          python3 -B tools/research_catalog.py --write 2>&1 | tee "$out/catalog-initial.log"
+          python3 -B tools/check_references.py --write 2>&1 | tee "$out/references-write.log"
+          python3 -B tools/audit_checkpoints.py --write --check 2>&1 | tee "$out/checkpoints-write.log"
+          python3 -B tools/research_catalog.py --write 2>&1 | tee "$out/catalog-final.log"
+      - name: Check catalog, links, preservation, and documentation
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/p196-cleanup"
+          python3 -B tools/research_catalog.py --check 2>&1 | tee "$out/catalog-check.log"
+          python3 -B tools/check_references.py --check 2>&1 | tee "$out/references-check.log"
+          python3 -B tools/audit_checkpoints.py --check 2>&1 | tee "$out/checkpoints-check.log"
+          python3 -B tools/audit_preservation.py --check 2>&1 | tee "$out/preservation-check.log"
+          python3 -B tools/check_documentation_language.py --check 2>&1 | tee "$out/language-check.log"
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify affected Lean modules and endpoints
+        run: |
+          set -euo pipefail
+          python3 -B tools/verify.py --changed "$P196_BASE" --report-json "$RUNNER_TEMP/p196-cleanup/lean.json" 2>&1 | tee "$RUNNER_TEMP/p196-cleanup/lean.log"
+      - name: Retain exact checked tree on the temporary branch
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, subprocess, sys
+          sys.path.insert(0, 'tools')
+          import research_catalog
+          allowed = set(research_catalog.OUTPUTS) | set(research_catalog.OBSOLETE_OUTPUTS) | {
+              'docs/audit/reference_audit.json', 'docs/audit/external_links.tsv',
+              'docs/audit/checkpoint_inventory.tsv', 'docs/audit/checkpoint_audit.json',
+              'docs/audit/frozen_source_map.tsv'}
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True)
+          changed = set(filter(None, (git('diff', '--no-renames', '--name-only', '-z', os.environ['P196_SOURCE']) +
+                                      git('ls-files', '--others', '--exclude-standard', '-z')).split('\0')))
+          assert changed <= allowed, sorted(changed - allowed)
+          PY
+          git add -A
+          git write-tree | tee "$RUNNER_TEMP/p196-cleanup/checked-tree.txt"
+          git restore --source=HEAD --staged --worktree -- "$P196_CONTROL"
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit --allow-empty -m 'Retain regenerated and verified subject migration tree'
+          git rev-parse HEAD > "$RUNNER_TEMP/p196-cleanup/transport-commit.txt"
+          git push origin "HEAD:refs/heads/$P196_BRANCH"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: subject-migration-checks-${{ github.run_id }}
+          path: ${{ runner.temp }}/p196-cleanup
+          retention-days: 7
