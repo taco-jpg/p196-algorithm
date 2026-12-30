@@ -20,8 +20,13 @@ if "def relocated_dependency(" not in text:
 def relocated_dependency(root, manifest, target, expected, size, role,
                          historical=None, expected_git_blob=None):
     """Validate absent Lean source against the pre-relocation published snapshot."""
-    if (root / target).exists() or (root / target).is_symlink():
+    live = root / target
+    if live.is_symlink():
         return None
+    if live.is_file():
+        live_blob, live_digest, live_size = identity(live.read_bytes())
+        if (live_digest, live_size) == (expected, size) and (expected_git_blob is None or live_blob == expected_git_blob):
+            return None
     relative = PurePosixPath(target)
     if not (target.startswith("lean/P196/") and target.endswith(".lean")
             and relative.as_posix() == target and ".." not in relative.parts):
@@ -72,3 +77,10 @@ replace_file(name,
 replace_file("tools/test_audit_manager529_zero_orbit.py",
     '        self.assertEqual(sum(r["status"]=="verified" for r in rows),36)',
     '        self.assertEqual(sum(r["status"] in {"verified", "verified-historical-git"} for r in rows),36)')
+
+replace_file("tools/test_audit_current_mask_checkpoint.py",
+    '            result,rows=self.run_manifest(sub)\n            self.assertEqual(result["status"],"inspected")',
+    '            result,rows=self.run_manifest(sub)\n            self.assertEqual(result["status"],"inspected",result.get("errors"))')
+replace_file("tools/test_audit_manager529_zero_orbit.py",
+    '        result,rows=self.inspect("REUSE_MANIFEST.json")\n        self.assertEqual(result["status"],"inspected")',
+    '        result,rows=self.inspect("REUSE_MANIFEST.json")\n        self.assertEqual(result["status"],"inspected",result.get("errors"))')
