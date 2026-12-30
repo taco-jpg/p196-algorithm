@@ -1,0 +1,28 @@
+import pathlib,json,base64,zlib,hashlib,os,time
+root=pathlib.Path('/workspace/scratch/p196-manager599-recovery-20261229')
+out=root/'recovery/provider86_630'
+payload=json.loads((out/'CORE_MEMBERS.json').read_text())
+ready=[]
+def identity(b):
+ return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+for r in payload['items']:
+ b=zlib.decompress(base64.b64decode(r['record']['data'],validate=True)); ident=identity(b);e=r['expected']
+ assert ident['bytes']==e['bytes'] and ident['sha256']==e['sha256'] and ident['git_blob']==e['git_blob'],r['path']
+ p=root/r['path']
+ assert p.resolve().is_relative_to(root.resolve()),str(p)
+ if p.exists() or p.is_symlink():
+  assert p.is_file() and identity(p.read_bytes())==ident,'Existing mismatch: '+str(p)
+ ready.append((r,p,b,ident))
+rows=[]
+for r,p,b,ident in ready:
+ p.parent.mkdir(parents=True,exist_ok=True)
+ try:
+  with p.open('xb') as f:f.write(b)
+  action='RESTORED_MISSING_EXACT_ORIGINAL'
+ except FileExistsError:
+  assert identity(p.read_bytes())==ident,'Concurrent mismatch: '+str(p)
+  action='EXISTING_EXACT_UNCHANGED'
+ rows.append({'module':r['module'],'kind':r['kind'],'path':str(p),'carrier':r['carrier'],'member':r['member'],'action':action,**ident})
+report={'schema':'P196Original86CoreRestore630/v1','status':'PARTIAL_CUSTODY_RECOVERY_ONLY','metadata_blob':payload['metadata'],'records':rows,'restored_files':sum(r['action']=='RESTORED_MISSING_EXACT_ORIGINAL' for r in rows),'provider_native_calls':0,'existing_differences_overwritten':False,'sdk_copies':0,'whole_86_complete':False}
+(out/'CORE_RESTORE.json').write_text(json.dumps(report,indent=2)+'\n')
+print(json.dumps(report))

@@ -1,0 +1,38 @@
+import io,json,hashlib,gzip,zipfile,tarfile
+from pathlib import Path
+targets=[{"module":"P196.Foundations.LychrelDigitSums","bytes":13922984,"sha256":"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4","git_blob_sha1":"63f80c5d3211e3835241337b7622593246519fb3","permissions":420},{"module":"OneEightLow111Corridor","bytes":2841968,"sha256":"95b066403d1c78183bc89b6a370db7b569bbf4bd3aef722712663d91cbad29e7","git_blob_sha1":"2d69625c73ee5fce5de246c731ee84eb09ef7b91","permissions":420},{"module":"OneEightLow111LowerReturn","bytes":492632,"sha256":"12f9c2bcee71ed2fc9c5f72a25a17f229a6d19fec67c5eaee2b3a43b8c320d99","git_blob_sha1":"8cb17b25889dcae956d383a65fd82cdaf3525207","permissions":420},{"module":"HeadTenTransientPositiveReturn","bytes":594896,"sha256":"e809388d9dd8fa1e59351b7d6d92bf31126c181cfe82701ad5e711c1a82dae7b","git_blob_sha1":"7b724c5be08054ec9a333d0ddc0e1caf5482cdce","permissions":420},{"module":"HeadTenTransientReflectedCarries","bytes":1172544,"sha256":"42d6f06250556b8c21b0bc1719be3f289ffd489f1219a9540cd1a36b44dc214f","git_blob_sha1":"fa48735d33662de38425c6106034dfc4cc7e1f13","permissions":420}]
+base=Path('/workspace/scratch/431c7bc01f16/runtime630_root516_archive_recovery')
+dest=Path('/workspace/scratch/431c7bc01f16/runtime630_root516_five_export')
+dest.mkdir(exist_ok=True)
+zip_path=base/'P196_Root516_Continuation195_Recovery.zip'
+tar_path=base/'P196_HeadTen_Reflected_Carries_ThreePass_197.tar.gz'
+archive_hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (zip_path,tar_path)}
+with zipfile.ZipFile(zip_path) as z: inner193=z.read('archives/P196_Root516_Continuation193_Recovery.zip')
+with zipfile.ZipFile(io.BytesIO(inner193)) as z: inner192=z.read('prior/P196_Root516_Continuation192_Recovery_v1.zip')
+rows=[]
+for t in targets:
+ module=t['module']
+ if module=='P196.Foundations.LychrelDigitSums':
+  source=Path('/workspace/scratch/p196-manager599-recovery-20261229/P196/Foundations/LychrelDigitSums.olean')
+  raw=source.read_bytes()
+  provenance={'kind':'existing_restored_original','original_git_blob':'63f80c5d3211e3835241337b7622593246519fb3','local_path':str(source),'owner_recovery_event':16960}
+ elif module=='HeadTenTransientReflectedCarries':
+  member='objects/'+module+'.olean'
+  with tarfile.open(tar_path,'r:gz') as z:raw=z.extractfile(member).read()
+  provenance={'kind':'existing_library_archive','archive':tar_path.name,'archive_sha256':archive_hashes[tar_path.name],'member':member}
+ else:
+  member='native/objects/'+module+'.olean'
+  with zipfile.ZipFile(io.BytesIO(inner192)) as z:raw=z.read(member)
+  provenance={'kind':'existing_nested_library_archive','archive':zip_path.name,'archive_sha256':archive_hashes[zip_path.name],'members':['archives/P196_Root516_Continuation193_Recovery.zip','prior/P196_Root516_Continuation192_Recovery_v1.zip',member],'nested193_sha256':hashlib.sha256(inner193).hexdigest(),'nested192_sha256':hashlib.sha256(inner192).hexdigest()}
+ actual={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+ assert all(actual[k]==t[k] for k in actual),(module,actual,t)
+ packed=gzip.compress(raw,compresslevel=9,mtime=0)
+ assert gzip.decompress(packed)==raw
+ out=dest/(module+'.olean.gz')
+ if out.exists():assert out.read_bytes()==packed
+ else:out.write_bytes(packed)
+ rows.append({'module':module,'expected_object':dict(t,**actual),'provenance':provenance,'gzip':{'path':str(out),'bytes':len(packed),'sha256':hashlib.sha256(packed).hexdigest(),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(packed)).encode()+b'\0'+packed).hexdigest()},'raw_identity_match':True,'roundtrip_exact':True})
+receipt={'schema':'p196-five-original-object-custody-recovery-v1','status':'FIVE_EXACT_ORIGINAL_OBJECTS_RECOVERED; NO_NATIVE_CALLS','required_old_manifest_git':'c5b8579150306ca4d547b25301b6bd55f4cfa9dd','new43_manifest_git':'c1f498aae28c9f4475576f1f2463e27b126bdb6a','scope':'Only five missing exact originals; other43 carriers unchanged. Compression is transport only. No source, object, proof acceptance or native authority changed.','native_calls':0,'provider_rebuilds':0,'provider_replays':0,'old_controllers_executed':0,'old70705_status':'INTERRUPTED_UNKNOWN','activation_enabled':False,'objects':rows}
+text=json.dumps(receipt,indent=2)+'\n'
+(dest/'FIVE_RECOVERY.json').write_text(text)
+print(text)

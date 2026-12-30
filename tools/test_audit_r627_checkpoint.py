@@ -80,6 +80,37 @@ class R627Tests(unittest.TestCase):
         self.assertEqual(result["status"], "needs-schema-review")
         self.assertTrue(any(row["status"] == "digest-mismatch" for row in rows))
 
+    def test_canonical_preserves_all_originals_and_frozen_layout(self):
+        if not r627.canonical_mode(self.root):
+            self.skipTest("historical pre-PR531 fixture has no canonical custody set")
+        result, _ = self.audit(r627.NEW)
+        self.assertEqual(result["status"], "inspected", result)
+        # Retire the canonical projection only in this isolated fixture. The
+        # exact immutable PR527 bytes must remain independently auditable.
+        for name in (r627.NEW, r627.PREVIOUS, r627.SUMS):
+            path = self.root / name
+            original = self.root / (name + ".original")
+            path.write_bytes(original.read_bytes())
+            original.unlink()
+        self.assertFalse(r627.canonical_mode(self.root))
+        for name in (r627.NEW, r627.PREVIOUS):
+            result, _ = self.audit(name)
+            self.assertEqual(result["status"], "inspected", result)
+
+    def test_canonical_original_and_live_checksum_tamper_fail(self):
+        if not r627.canonical_mode(self.root):
+            self.skipTest("historical pre-PR531 fixture has no canonical custody set")
+        original = self.root / (r627.NEW + ".original")
+        raw = original.read_bytes()
+        original.write_bytes(raw + b"\n")
+        result, _ = self.audit(r627.NEW)
+        self.assertEqual(result["status"], "needs-schema-review")
+        original.write_bytes(raw)
+        checks = self.root / r627.SUMS
+        checks.write_bytes(checks.read_bytes() + b"\n")
+        result, _ = self.audit(r627.NEW)
+        self.assertEqual(result["status"], "needs-schema-review")
+
     def test_endpoint_semantics_reject_wrong_axioms(self):
         with self.assertRaises(ValueError):
             r627.audit_log(b"'Example' depends on axioms: [sorryAx]\n",

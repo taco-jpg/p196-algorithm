@@ -1,0 +1,108 @@
+import P196.Direct196Nongrowth.TerminalElevenNineThirdScalar
+
+/-!
+A local second-column cut for the same complete growth100 trajectory.
+Source outer10 and a low final second coefficient exclude source second2/7.
+No first departure, earlier clock, chosen seed or orbit occurrence is assumed.
+-/
+namespace P196.Direct196Nongrowth.TerminalTenSecond
+open DecimalDigits FoldedDecimal NormalizationBridge OverflowCarryNormalization
+open P196.Direct196Nongrowth.TerminalElevenNineThirdScalar
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 300000
+
+private theorem bad_growing_second (a b c : Nat) (hb : b ≤ 1)
+    (ha : a = 2 ∨ a = 7)
+    (hc : c + 10 * ((a + 1) / 10 + 1) = a + 11 + (a + b) / 10) :
+    c = 3 ∨ c = 8 := by
+  rcases ha with rfl | rfl <;> omega
+
+/-- All rows and reflected carries belong to the same whole admissible word.
+The terminal bound is on index1 of its actual third output. -/
+theorem physical_terminal100_ten_second_exclusions
+    (g : Nat → Nat) (N : Nat) (hg : Admissible N g) (hN : 2 ≤ N)
+    (hg0 : g 0 = 10) (hcG : carry g N = 1)
+    (hcE : carry (nextColumns g N) (N + 1) = 0)
+    (hcQ : carry (nextColumns (nextColumns g N) (N + 1)) (N + 1) = 0)
+    (hD : nextColumns (nextColumns (nextColumns g N) (N + 1)) (N + 1) 1 ≤ 9) :
+    g 1 ≠ 2 ∧ g 1 ≠ 7 := by
+  let e := nextColumns g N
+  let q := nextColumns e (N + 1)
+  let d := nextColumns q (N + 1)
+  change carry e (N + 1) = 0 at hcE
+  change carry q (N + 1) = 0 at hcQ
+  change d 1 ≤ 9 at hD
+  have h1N : 1 < N := by omega
+  have h1Next : 1 < N + 1 := by omega
+  have hSub : N - 1 + 1 = N := by omega
+  have he : Admissible (N + 1) e := by
+    simpa only [nextWidth, hcG, Nat.one_ne_zero, if_false] using admissible_next g N hg
+  have hq : Admissible (N + 1) q := by
+    simpa only [nextWidth, hcE, if_true] using admissible_next e (N + 1) he
+  have hGLow1 : carry g 1 = 1 := by simp only [carry, hg0]
+  have hGLow2 : carry g 2 = (g 1 + 1) / 10 := by rw [carry, hGLow1]
+  have hGBack2 := carry_bounded g N hg.2.2.1 (N - 2) (Nat.sub_le N 2)
+  have hGRef := (folded_carry_transition g N 1 h1N hg.2.2.2.1).2
+  have hGRef' : carry g (N - 1) = (g 1 + carry g (N - 2)) / 10 := by
+    simpa only [Nat.sub_sub, Nat.reduceAdd] using hGRef
+  have he0eq := next_column_overflow_outer g N hg.1 hcG
+  have he0 : e 0 = 1 := by
+    change e 0 + 10 * carry g 1 = g 0 + 1 at he0eq
+    rw [hGLow1, hg0] at he0eq
+    omega
+  have hELow1 : carry e 1 = 0 := by simp only [carry, he0]
+  have hELow2 : carry e 2 = e 1 / 10 := by rw [carry, hELow1, Nat.add_zero]
+  have hEBack0 := carry_bounded e (N + 1) he.2.2.1 N (Nat.le_succ N)
+  have hEBack1 := carry_bounded e (N + 1) he.2.2.1 (N - 1)
+    (Nat.le_trans (Nat.sub_le N 1) (Nat.le_succ N))
+  have hQBack1 := carry_bounded q (N + 1) hq.2.2.1 (N - 1)
+    (Nat.le_trans (Nat.sub_le N 1) (Nat.le_succ N))
+  have hq0eq := next_column_no_overflow e (N + 1) 0 he.1 he.2.2.2.1 hcE
+  have hq0 : q 0 ≤ 3 := by
+    change q 0 + 10 * (carry e 1 + carry e (N + 1 - 0)) =
+      2 * e 0 + carry e 0 + carry e (N + 1 - 1 - 0) at hq0eq
+    simp only [Nat.sub_zero, Nat.add_sub_cancel, hELow1, hcE, he0,
+      show carry e 0 = 0 from rfl] at hq0eq
+    omega
+  have hQLow1 : carry q 1 = 0 := by
+    change (q 0 + 0) / 10 = 0
+    omega
+  have hQLow2 : carry q 2 = q 1 / 10 := by rw [carry, hQLow1, Nat.add_zero]
+  have hERef := (folded_carry_transition e (N + 1) 1 h1Next he.2.2.2.1).2
+  have hERef' : carry e N = (e 1 + carry e (N - 1)) / 10 := by
+    simpa only [Nat.add_sub_cancel] using hERef
+  have hQRef := (folded_carry_transition q (N + 1) 1 h1Next hq.2.2.2.1).2
+  have hQRef' : carry q N = (q 1 + carry q (N - 1)) / 10 := by
+    simpa only [Nat.add_sub_cancel] using hQRef
+  have hq1eq := next_column_no_overflow e (N + 1) 1 h1Next he.2.2.2.1 hcE
+  have hq1eq' : q 1 + 10 * (e 1 / 10 + (e 1 + carry e (N - 1)) / 10) =
+      2 * e 1 + carry e (N - 1) := by
+    change q 1 + 10 * (carry e 2 + carry e (N + 1 - 1)) =
+      2 * e 1 + carry e 1 + carry e (N + 1 - 1 - 1) at hq1eq
+    simpa only [Nat.add_sub_cancel, hELow2, hELow1, hERef', Nat.add_zero] using hq1eq
+  have hd1eq := next_column_no_overflow q (N + 1) 1 h1Next hq.2.2.2.1 hcQ
+  have hd1eq' : d 1 + 10 * (q 1 / 10 + (q 1 + carry q (N - 1)) / 10) =
+      2 * q 1 + carry q (N - 1) := by
+    change d 1 + 10 * (carry q 2 + carry q (N + 1 - 1)) =
+      2 * q 1 + carry q 1 + carry q (N + 1 - 1 - 1) at hd1eq
+    simpa only [Nat.add_sub_cancel, hQLow2, hQLow1, hQRef', Nat.add_zero] using hd1eq
+  have he1eq := next_column_overflow_interior g N 1 (by decide) h1N hg.2.2.2.1 hcG
+  have he1eq' : e 1 + 10 * ((g 1 + 1) / 10 + 1) =
+      g 1 + 11 + (g 1 + carry g (N - 2)) / 10 := by
+    change e 1 + 10 * (carry g 2 + carry g (N - 1 + 1)) =
+      g 1 + g 0 + carry g 1 + carry g (N - 1) at he1eq
+    simpa only [hSub, hcG, hGLow1, hGLow2, hg0, hGRef', Nat.add_assoc, Nat.reduceAdd] using he1eq
+  have hNot : ¬ (g 1 = 2 ∨ g 1 = 7) := by
+    intro hBad
+    have hMiddle := bad_growing_second (g 1) (carry g (N - 2)) (e 1) hGBack2 hBad he1eq'
+    have hBadE : e 1 = 3 ∨ e 1 = 8 ∨ e 1 = 13 ∨ e 1 = 18 :=
+      hMiddle.elim Or.inl (fun h => Or.inr (Or.inl h))
+    have hHigh := two_flat_bad_values (e 1) (q 1) (d 1)
+      (carry e (N - 1)) (carry q (N - 1)) hEBack1 hQBack1 hBadE hq1eq' hd1eq'
+    exact (by decide : ¬ (12 ≤ 9)) (Nat.le_trans hHigh hD)
+  exact ⟨fun h => hNot (Or.inl h), fun h => hNot (Or.inr h)⟩
+
+#print axioms physical_terminal100_ten_second_exclusions
+end P196.Direct196Nongrowth.TerminalTenSecond

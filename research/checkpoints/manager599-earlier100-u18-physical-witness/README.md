@@ -1,0 +1,13 @@
+# Checked finite physical U18 control
+
+The zero-input theorem P196.Direct196Nongrowth.Earlier100U18PhysicalWitness.physical_counterexample is a genuine finite orbit witness for seed92901952. Its eight rows use the original reverse-and-add and canonical decimal semantics. It starts with paired prefix[11,7,18], has the same time3 paired prefix[11,9], carries1001000 over seven steps, and every active paired column at time6 is≤9. At each of its eight times it matches the actual196 orbit at14+t modulo99 and satisfies the two explicitly stated numerical width bounds. Its first palindrome occurs at step7, value8750880578.
+
+This proves that those displayed local conditions alone cannot exclude the U18 configuration or guarantee continued non-palindromicity. The existential witness is explicitly different from orbit19614. It does not supply actual196 membership, any pre-U physical ancestry, or a counterexample to P196. Stronger conditions involving incoming ancestry remain available. RESEARCH.md records the precise remaining gap and preliminary incoming-obstruction observations without promoting them to Lean results.
+
+The unchanged first source compiled in stage01 and its exact emitted object passed official lean4checker replay02. The literal imported endpoint and eight axiom reports passed audit04. Final axioms are propext and Quot.sound. Stage03 failed while opening its startup record because the shared disk was full; Lean never launched. The exact empty record and recovered startup exception are preserved. There was no native proof failure or accepted provider rerun.
+
+The original independent607 source/audit review passed before native execution and retains its historical NATIVE_PENDING label. The attached successful receipts apply to exactly the same source and audit hashes; no final-source edit occurred. No claim is made that the reviewer ran Lean.
+
+The proposed padded parametric family, ordinary-integer examples and five-column enumeration remain unproved research. Their actual scripts and outputs are preserved, including compressed diagnostic.json.gz; the independent inward-bit abstraction is not a physical realization certificate. The compiled finite witness is the sole new mathematical acceptance in this packet.
+
+The original23-file frozen packet and its unchanged sibling MANIFEST.json are retained. PUBLICATION_BINDINGS.json gives the parent, exact identities, gzip contents, accepted Foundation source/object binding and publication-only verification. Foundation is referenced without duplication. Sources are .lean.in research assets excluded from the verified main tree; no full-repository build or catalog gate is claimed. P196 remains unresolved.
