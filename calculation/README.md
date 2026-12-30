@@ -8,6 +8,9 @@ Programs, exact inputs, outputs and releases are kept together by research topic
 | [neutral_band](neutral_band/) | Neutral-band computations and controls. |
 | [new_structures](new_structures/) | Alternative templates, renewals and moving-wall investigations. |
 | [chain_hunt_2026-11-11](chain_hunt_2026-11-11/) | Historical chain-hunt snapshot, consolidated here from the repository root. |
+| [Complementary two-band templates](bands/complementary-two-band/) | Controls for the folded step and bounded template decisions. |
+| [Multi-band carry interfaces](digit-carry/multi-band-interfaces/) | Checks for folded updates, interface charge and affine run growth. |
+| [Base-20 neutral-band certificate](nondecimal/neutral-band/base20/) | Search, transfer equations, certificate data and independent replay. |
 | [paper](paper/) | Computational exposition and paper material. |
 
 Engine release ZIPs and `math_v*.zip` remain immutable. The offline prefix certificates in `math_v7.zip` are outside the active Lean build and retain their original resource requirements.

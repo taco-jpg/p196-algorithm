@@ -13,6 +13,7 @@ import subprocess
 
 import git_evidence_reuse as files
 import git_snapshot_reuse as snapshots
+from prepare_relocated_lean_refs import prepare as prepare_relocated_lean_refs
 
 ORIGINS = {"https://github.com/taco-jpg/p196-algorithm",
            "https://github.com/taco-jpg/p196-algorithm.git"}
@@ -110,9 +111,11 @@ def prepare(root, docs, fetch_missing=False):
             fetch(root, "origin", *missing_blobs[i:i + 128])
     for doc in requested:
         files.verify(root, doc)
-    return {"status": "prepared", "tags": len(tags), "snapshot_parent_commits": len(parents),
+    result = {"status": "prepared", "tags": len(tags), "snapshot_parent_commits": len(parents),
             "per_file_blob_count": len(needed), "requested_tag_fetches": len(missing_tags),
             "requested_blob_fetches": len(missing_blobs)}
+    result.update(prepare_relocated_lean_refs(root, fetch_missing, fetch, check_object))
+    return result
 
 
 def main():

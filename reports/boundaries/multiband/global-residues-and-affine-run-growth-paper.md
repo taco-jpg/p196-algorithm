@@ -643,10 +643,10 @@ sends \((n,n)\) to \((n+1,n+1)\), despite negative matrix entries and an eigenva
 
 ## 7. Executed validation
 
-The reproducible program is [`calculation/agent215_interface_checks.py`](../../../calculation/agent215_interface_checks.py), reproduced in full below. It uses Python's standard library. Run:
+The reproducible program is [`calculation/digit-carry/multi-band-interfaces/interface_checks.py`](../../../calculation/digit-carry/multi-band-interfaces/interface_checks.py), reproduced in full below. It uses Python's standard library. Run:
 
 ```sh
-python3 calculation/agent215_interface_checks.py
+python3 calculation/digit-carry/multi-band-interfaces/interface_checks.py
 ```
 
 The checks test explicit identities; they do not perform seed searches. They cover every incoming-carry possibility for each constant symbol, \(1000\) small generated canonical templates, actual ordinary-integer addition, palindrome-test independence of band lengths, literal trimming, global residues, and \(1000\) consecutive steps of one explicitly defined large template. The latter starts with phases \((2,4,2)\), blocks \([1,9,10]\), \([7,9,11]\), \([4,9,12]\), center \([8,6,8]\), and lengths \((2002,2003,2004)\). The realization follows section 1 exactly.
@@ -703,7 +703,7 @@ For wider searches, (15), (17), and (25) supply residue filters before interface
 
 ```python
 #!/usr/bin/env python3
-"""Focused checks for REPORT_215.md; this does not search for Lychrel seeds."""
+"""Focused checks for reports/boundaries/multiband/global-residues-and-affine-run-growth-paper.md; this does not search for Lychrel seeds."""
 from dataclasses import dataclass
 from math import gcd
 import random
