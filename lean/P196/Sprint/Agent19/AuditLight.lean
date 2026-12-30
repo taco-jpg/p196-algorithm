@@ -22,8 +22,8 @@ import P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix911Width7
 import P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix936Width7
 import P196.PalindromePrefixAncestry.BackwardCycleObstructions.Prefix952Width7
 import P196.PalindromePrefixAncestry.OrbitForwardInvariant.ThreeColumn.Summary
-import P196.Agent113FiveLayer.FiveLayer
-import P196.Agent113FiveLayer.FourColumnChain
+import P196.OuterPairSumObstructions.FiveLayer.FiveLayer
+import P196.OuterPairSumObstructions.FiveLayer.FourColumnChain
 
 /-! Agent 19 review: axiom audit of every registered endpoint of Agent315Orbit196Residues, Agent119EightFamilies, Agent9DigitSumWindows, Agent117RemainingCycles, Agent124ForwardInvariant, Agent113FiveLayer.
 Run `lake env lean` on this file; each line must list only propext, Classical.choice, Quot.sound. -/

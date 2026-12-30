@@ -1,5 +1,5 @@
 import P196.PrefixEdgeRealization.Compatibility
-import P196.Agent107FoldedTransducer.Agent107TransducerInput
+import P196.FoldedCarryTransducer.Input
 import P196.SevenColumnCertificates.Common.PalindromeBridge
 
 /-!

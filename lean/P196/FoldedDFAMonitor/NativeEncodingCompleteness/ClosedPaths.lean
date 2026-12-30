@@ -1,6 +1,6 @@
 import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
-import P196.Agent107FoldedTransducer.Agent107TransducerInput
-import P196.Agent107FoldedTransducer.Agent107TransducerOutput
+import P196.FoldedCarryTransducer.Input
+import P196.FoldedCarryTransducer.Output
 
 /-! Converse semantics for the already verified literal folded transducer.
 The unread high half is reconstructed by the existing input theorem.

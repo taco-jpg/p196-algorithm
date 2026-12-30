@@ -1,4 +1,4 @@
-import P196.Agent107FoldedTransducer.Agent107TransducerGraph
+import P196.FoldedCarryTransducer.Graph
 
 /-!
 # Finite deterministic automata and the original folded Horn certificate

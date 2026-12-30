@@ -300,7 +300,7 @@ phase_has_palindrome_representative (k : Nat) : ∃ p : Nat, 0 < p ∧ Palindrom
 
 If X has width at least five and its outer pair sums follow the stated pattern, no positive orbit reaches X at any time t >= 5; in particular no iterate of 196 has this full pattern (`no_196_full_pattern`, sharp via 10000 -> 80008 in four steps). Includes a generic four-column backward-layer certificate giving depth bounds. Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent113FiveLayer.FiveLayer`, `P196.Agent113FiveLayer.FourColumnChain`
+- Root module(s): `P196.OuterPairSumObstructions.FiveLayer.FiveLayer`, `P196.OuterPairSumObstructions.FiveLayer.FourColumnChain`
 - 101 modules, 28 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2934,7 +2934,7 @@ Finite models whose limits are stated explicitly.
 
 Exact 872 edges and 251 terminal rows of the original 46-state folded transducer, complete finite paths, four-branch output, and one-step realization for ordinary positive integers; does not provide a safe, closed language or an infinite nonpalindromic conclusion.
 
-- Root module(s): `P196.Agent107FoldedTransducer.Agent107TransducerGraph`, `P196.Agent107FoldedTransducer.Agent107TransducerBoundary`
+- Root module(s): `P196.FoldedCarryTransducer.Graph`, `P196.FoldedCarryTransducer.Boundary`
 - 12 modules, 49 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2959,7 +2959,7 @@ Agent107.FoldedTransducer.accepting_finitePath_unique : ∀ (L : Nat) (q : Nat �
 
 All 32 complementary descending prefixes have first-edge-no-overflow abstract three-column predecessor paths of arbitrarily large exact depths. This is an incompleteness result for the finite abstraction, not ordinary integer orbit realizability or a 196 result.
 
-- Root module(s): `P196.Agent113TripleMaximality.Agent113TripleRepeat`
+- Root module(s): `P196.OuterPairSumObstructions.TripleMaximality.TripleRepeat`
 - 4 modules, 42 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>

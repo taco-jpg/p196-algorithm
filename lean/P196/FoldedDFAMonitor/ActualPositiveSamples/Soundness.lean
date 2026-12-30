@@ -2,7 +2,7 @@ import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core
 import P196.EightPalindromeFamilyExclusions.EightFamilies
 import P196.DigitSplitFibers.Enumeration.NumericFibers
 import P196.PaperX07Predecessors.DecimalBridge
-import P196.Agent107FoldedTransducer.Agent107TransducerOutput
+import P196.FoldedCarryTransducer.Output
 
 /-! Transfer already proved numerical checkpoints to the original full-word
 DFA closure interface. The numerical orbit, its canonical representation,

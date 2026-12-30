@@ -1,4 +1,4 @@
-import P196.Agent107FoldedTransducer.Agent107TransducerTables
+import P196.FoldedCarryTransducer.Tables
 
 /-! Literal native vendor rows, with its45-state INIT convention.
 State0 is INIT. Every following11-state block consists of the no-overflow

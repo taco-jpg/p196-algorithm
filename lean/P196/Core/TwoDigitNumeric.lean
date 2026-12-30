@@ -1,4 +1,4 @@
-import P196.Agent113TripleMaximality.TwoDigitProjection
+import P196.OuterPairSumObstructions.TripleMaximality.TwoDigitProjection
 import P196.Core.TwoDigitGrowth
 import P196.SevenColumnCertificates.Common.PalindromeBridge
 
