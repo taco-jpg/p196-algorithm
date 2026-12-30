@@ -1,0 +1,2666 @@
+{
+  "schema": "p196.periodic.local-reset-zero-charge-independent-peer.v1",
+  "status": "CLOSED83_PLUS17_SOURCE_REVIEW_NO_SUBJECT_CORRECTION_NATIVE_UNENTERED",
+  "module": "P196.NeutralNineCap.LocalResetZeroChargeAbsorption",
+  "canonical_relative": "P196/NeutralNineCap/LocalResetZeroChargeAbsorption.lean",
+  "selected_source": {
+    "git_blob": "436e7f2f603a37b79f94e9e2e0ac2d255ab6ccf2",
+    "bytes": 15235,
+    "sha256": "cf1449b28948a30adb72a1114060ef661f61b6f6c333bc723ea1d09b139cb2b4"
+  },
+  "complete_selected_source": "import P196.NeutralNineCap.LocalResetAbsorptionFamily\n\n/-! A separate charge-compatible absorption supplement.\nThe original34553 and fourth11 supplement remain unchanged. This family\nhas fourth coefficient14 and original alternating charge-22, hence zero\nmodulo11. Its finite original cap-pair sequence agrees with one complete\nstabilized joint cycle. Neither charge compatibility nor that finite\nagreement proves an all-time trajectory or an actual196 entry. -/\nnamespace NeutralNineCap.LocalResetZeroChargeAbsorption\nopen P196.Agent3\nopen NeutralNineCap.LocalResetAbsorptionFamily\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate theorem repeatWord_snoc (w : List Nat) (n : Nat) :\n    repeatWord w (n+1)=repeatWord w n ++ w := by\n  induction n with\n  | zero => simp [repeatWord]\n  | succ n ih =>\n    change w ++ repeatWord w (n+1)=(w ++ repeatWord w n) ++ w\n    rw [ih,List.append_assoc]\n\n\nprivate theorem repeatWord_reverse (w : List Nat) (n : Nat) :\n    (repeatWord w n).reverse=repeatWord w.reverse n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    change (w ++ repeatWord w n).reverse=w.reverse ++ repeatWord w.reverse n\n    rw [List.reverse_append,ih]\n    exact (repeatWord_snoc w.reverse n).symm\n\n\nprivate theorem normalize_append (xs ys : List Nat) (e : Nat) :\n    Charge.normalize (xs ++ ys) e=\n      let l:=Charge.normalize xs e\n      let r:=Charge.normalize ys l.2\n      (l.1 ++ r.1,r.2) := by\n  induction xs generalizing e with\n  | nil => rfl\n  | cons x xs ih =>\n    simp only [List.cons_append,Charge.normalize,ih]\n\n\nprivate theorem normalize_repeat (w d : List Nat) (e n : Nat)\n    (h : Charge.normalize w e=(d,e)) :\n    Charge.normalize (repeatWord w n) e=(repeatWord d n,e) := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simp only [repeatWord,normalize_append,h,ih]\n\n\nprivate theorem normalize_threes (n : Nat) :\n    Charge.normalize (List.replicate n 3) 0=(List.replicate n 3,0) := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simpa only [List.replicate_succ,Charge.normalize] using\n      congrArg (fun p : List Nat×Nat=>(3::p.1,p.2)) ih\n\n\nprivate theorem zip_replicate (a b n : Nat) (xs ys : List Nat) :\n    List.zipWith (fun x y=>x+y)\n      (List.replicate n a ++ xs) (List.replicate n b ++ ys)=\n      List.replicate n (a+b) ++ List.zipWith (fun x y=>x+y) xs ys := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simpa only [List.replicate_succ,List.cons_append,List.zipWith_cons_cons] using\n      congrArg (List.cons (a+b)) ih\n\n\nprivate theorem replicate_split (a n m : Nat) :\n    List.replicate (n+m) a=List.replicate n a ++ List.replicate m a :=\n  List.replicate_append_replicate.symm\n\n\nprivate theorem trim_snoc (c : Nat) (xs : List Nat) :\n    Charge.trim c (xs ++ [c])=Charge.trim c xs := by\n  simp [Charge.trim,List.reverse_append,List.dropWhile_cons]\n\n\nprivate theorem trim_keep_last (c d : Nat) (xs : List Nat) (hne : d≠c) :\n    Charge.trim c (xs ++ [d])=xs ++ [d] := by\n  simp [Charge.trim,List.reverse_append,List.dropWhile_cons,hne]\n\n\nprivate theorem trim_replicate (c : Nat) (xs : List Nat) (n : Nat) :\n    Charge.trim c (xs ++ List.replicate n c)=Charge.trim c xs := by\n  induction n generalizing xs with\n  | zero => simp\n  | succ n ih =>\n    have hsplit : xs ++ List.replicate (n+1) c=\n        (xs ++ [c]) ++ List.replicate n c := by\n      simp only [List.replicate_succ,List.append_assoc,List.singleton_append]\n    rw [hsplit,ih,trim_snoc]\n\n\nprivate theorem repeatWord_length (w : List Nat) (n : Nat) :\n    (repeatWord w n).length=w.length*n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simp [repeatWord,ih,Nat.mul_succ,Nat.add_comm]\n\n\nprivate theorem repeatWord_rotate (x y : List Nat) (n : Nat) :\n    repeatWord (x ++ y) n ++ x=x ++ repeatWord (y ++ x) n := by\n  induction n with\n  | zero => simp [repeatWord]\n  | succ n ih =>\n    simp only [repeatWord,List.append_assoc,ih]\n\nprivate theorem zip_zero_blocks (n : Nat) (xs ys : List Nat) :\n    List.zipWith (fun x y=>x+y)\n      (repeatWord [2,2,1,1] n ++ xs)\n      (repeatWord [1,1,2,2] n ++ ys)=\n      List.replicate (4*n) 3 ++ List.zipWith (fun x y=>x+y) xs ys := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    change 3::3::3::3::\n        List.zipWith (fun x y=>x+y)\n          (repeatWord [2,2,1,1] n ++ xs) (repeatWord [1,1,2,2] n ++ ys)=\n      List.replicate (4*(n+1)) 3 ++ List.zipWith (fun x y=>x+y) xs ys\n    rw [ih,show 4*(n+1)=4+4*n by omega,replicate_split]\n    rfl\n\ndef zeroSource (n : Nat) : List Nat :=\n  [8,12,9,14,11] ++ repeatWord [11,1,1,11] n ++ [11,1]\n\ndef zeroMiddle (n : Nat) : List Nat :=\n  [17,5,0,10,4] ++ List.replicate (4*n+2) 3\n\ndef zeroFinal : List Nat := [8,13,5,1,5,7]\n\nprivate theorem rotated_source_identity (n : Nat) :\n    zeroSource n=\n      [8,12,9,14] ++ repeatWord [11,11,1,1] n ++ [11,11,1] := by\n  have hr:=repeatWord_rotate [11] [11,1,1] n\n  change repeatWord [11,11,1,1] n ++ [11]=\n    [11] ++ repeatWord [11,1,1,11] n at hr\n  simpa only [zeroSource,List.append_assoc,List.cons_append,List.nil_append] using\n    congrArg (fun w=>[8,12,9,14] ++ w ++ [11,1]) hr.symm\n\nprivate theorem zero_source_scans (n : Nat) :\n    Charge.normalize (zeroSource n) 0=\n      ([8,2,0,5,2] ++ repeatWord [2,2,1,1] n ++ [2,2],0) ∧\n    Charge.normalize (zeroSource n).reverse 0=\n      ([1,1] ++ repeatWord [2,2,1,1] n ++ [2,5,0,3,9],0) := by\n  have hr:=normalize_repeat [11,1,1,11] [2,2,1,1] 1 n (by rfl)\n  constructor\n  · simp only [zeroSource,List.append_assoc,normalize_append,hr,Charge.normalize]\n  · simp only [zeroSource,List.reverse_append,repeatWord_reverse,List.append_assoc]\n    simp only [normalize_append,hr,Charge.normalize]\n\nprivate theorem zero_middle_scans (n : Nat) :\n    Charge.normalize (zeroMiddle n) 0=\n      ([7,6,0,0,5] ++ List.replicate (4*n+2) 3,0) ∧\n    Charge.normalize (zeroMiddle n).reverse 1=\n      (4 :: List.replicate (4*n+1) 3 ++ [4,0,1,5,7],1) := by\n  constructor\n  · simp only [zeroMiddle,normalize_append,normalize_threes,Charge.normalize]\n  · rw [zeroMiddle,List.reverse_append,List.reverse_replicate]\n    change Charge.normalize\n      (List.replicate ((4*n+1)+1) 3 ++ [4,10,0,5,17]) 1=_\n    simp only [List.replicate_succ,List.cons_append,Charge.normalize,\n      normalize_append,normalize_threes]\n\nprivate theorem zero_flat_raw (n : Nat) :\n    Charge.rawZero 6 0 (zeroSource n)=zeroMiddle n ++ [12] := by\n  have hs:=zero_source_scans n\n  simp only [Charge.rawZero,hs.1,hs.2]\n  change List.zipWith (fun x y=>x+y)\n      (([8,2,0,5,2] ++ repeatWord [2,2,1,1] n ++ [2,2]) ++ [6])\n      (([1,1] ++ repeatWord [2,2,1,1] n ++ [2,5,0,3,9]).reverse ++ [6])=\n    zeroMiddle n ++ [12]\n  simp only [List.reverse_append,repeatWord_reverse,List.reverse_cons,\n    List.reverse_nil,List.nil_append,List.singleton_append,List.append_assoc]\n  change [17,5,0,10,4] ++\n      List.zipWith (fun x y=>x+y)\n        (repeatWord [2,2,1,1] n ++ [2,2,6])\n        (repeatWord [1,1,2,2] n ++ [1,1,6])=\n    zeroMiddle n ++ [12]\n  rw [zip_zero_blocks]\n  simp [zeroMiddle,replicate_split,List.append_assoc,List.zipWith]\n\nprivate theorem zero_growing_raw (n : Nat) :\n    Charge.rawOne 12 1 (zeroMiddle n)=\n      zeroFinal ++ List.replicate (4*n+2) 6 := by\n  have hs:=zero_middle_scans n\n  simp only [Charge.rawOne,hs.1,hs.2]\n  change List.zipWith (fun x y=>x+y)\n      (([7,6,0,0,5] ++ List.replicate (4*n+2) 3) ++ [2])\n      (1 :: (4 :: List.replicate (4*n+1) 3 ++ [4,0,1,5,7]).reverse)=\n    zeroFinal ++ List.replicate (4*n+2) 6\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_replicate,\n    List.reverse_nil,List.nil_append,List.singleton_append,List.append_assoc]\n  change zeroFinal ++\n      List.zipWith (fun x y=>x+y)\n        (List.replicate (4*n+1) 3 ++ [2])\n        (List.replicate (4*n+1) 3 ++ [4])=\n    zeroFinal ++ List.replicate ((4*n+1)+1) 6\n  rw [zip_replicate]\n  simp [replicate_split,List.append_assoc,List.zipWith]\n\nprivate theorem zero_middle_trim (n : Nat) :\n    Charge.trim 12 (zeroMiddle n)=zeroMiddle n := by\n  have he : zeroMiddle n=\n      ([17,5,0,10,4] ++ List.replicate (4*n+1) 3) ++ [3] := by\n    simp [zeroMiddle,show 4*n+2=(4*n+1)+1 by omega,\n      replicate_split,List.append_assoc]\n  rw [he,trim_keep_last 12 3 _ (by omega)]\n\nprivate theorem zero_flat_stage (n : Nat) :\n    Charge.step 6 (zeroSource n)=(12,zeroMiddle n) := by\n  have hg : (Charge.normalize (zeroSource n).reverse 0).2=0 :=\n    congrArg Prod.snd (zero_source_scans n).2\n  calc\n    Charge.step 6 (zeroSource n)=\n        (12,Charge.trim 12 (Charge.rawZero 6 0 (zeroSource n))) := by\n      simp [Charge.step,Charge.rawZero,hg]\n    _=(12,zeroMiddle n) := by\n      rw [zero_flat_raw,trim_snoc,zero_middle_trim]\n\nprivate theorem zero_growing_stage (n : Nat) :\n    Charge.step 12 (zeroMiddle n)=(6,zeroFinal) := by\n  have hg : (Charge.normalize (zeroMiddle n).reverse 1).2=1 :=\n    congrArg Prod.snd (zero_middle_scans n).2\n  calc\n    Charge.step 12 (zeroMiddle n)=\n        (6,Charge.trim 6 (Charge.rawOne 12 1 (zeroMiddle n))) := by\n      simp [Charge.step,Charge.rawOne,hg]\n    _=(6,zeroFinal) := by\n      rw [zero_growing_raw,trim_replicate]\n      rfl\n\n/-- Complete original normalization scans for the separate family. -/\ntheorem exact_zero_scans (n : Nat) :\n    (Charge.normalize (zeroSource n) 0=\n      ([8,2,0,5,2] ++ repeatWord [2,2,1,1] n ++ [2,2],0) ∧\n     Charge.normalize (zeroSource n).reverse 0=\n      ([1,1] ++ repeatWord [2,2,1,1] n ++ [2,5,0,3,9],0)) ∧\n    (Charge.normalize (zeroMiddle n) 0=\n      ([7,6,0,0,5] ++ List.replicate (4*n+2) 3,0) ∧\n     Charge.normalize (zeroMiddle n).reverse 1=\n      (4 :: List.replicate (4*n+1) 3 ++ [4,0,1,5,7],1)) :=\n  ⟨zero_source_scans n,zero_middle_scans n⟩\n\n/-- The exact fourth14 family trims one flat cell, then4*n+2 growing\ncells. Its three original cap clocks are0,1,0; all n are covered. -/\ntheorem zero_growing_absorption (n : Nat) :\n    zeroSource n=\n      [8,12,9,14] ++ repeatWord [11,11,1,1] n ++ [11,11,1] ∧\n    Charge.step 6 (zeroSource n)=(12,zeroMiddle n) ∧\n    Charge.step 12 (zeroMiddle n)=(6,zeroFinal) ∧\n    (Charge.normalize (zeroSource n).reverse 0).2=0 ∧\n    (Charge.normalize (zeroMiddle n).reverse 1).2=1 ∧\n    (Charge.normalize zeroFinal.reverse 0).2=0 ∧\n    (zeroSource n).length=4*n+7 ∧\n    (zeroMiddle n).length=4*n+7 ∧ zeroFinal.length=6 := by\n  refine ⟨rotated_source_identity n,zero_flat_stage n,zero_growing_stage n,\n    ?_,?_,?_,?_,?_,rfl⟩\n  · exact congrArg Prod.snd (zero_source_scans n).2\n  · exact congrArg Prod.snd (zero_middle_scans n).2\n  · rfl\n  · simp only [zeroSource,List.length_append,repeatWord_length]\n    change 5+4*n+2=4*n+7\n    omega\n  · simp only [zeroMiddle,List.length_append,List.length_replicate]\n    change 5+(4*n+2)=4*n+7\n    omega\n\n/-- Finite original cap-map projections. The five displayed even cap\npairs form one complete stabilized joint cycle. The eight literal\nclock values below, together with the first two original scans, give\nten alternating cap clocks; no further persistence is asserted. -/\ntheorem finite_zero_pair_diagnostics (n : Nat) :\n    let U:=(Charge.step 12 (Charge.step 6 zeroFinal).2).2\n    let V:=(Charge.step 12 (Charge.step 6 U).2).2\n    let W:=(Charge.step 12 (Charge.step 6 V).2).2\n    ((zeroSource n).getD 1 0,(zeroSource n).getD 2 0)=(12,9) ∧\n    (zeroFinal.getD 1 0,zeroFinal.getD 2 0)=(13,5) ∧\n    (U.getD 1 0,U.getD 2 0)=(14,8) ∧\n    (V.getD 1 0,V.getD 2 0)=(16,16) ∧\n    (W.getD 1 0,W.getD 2 0)=(12,9) ∧\n    U=[8,14,8,4,3,6,8] ∧ V=[8,16,16,16,14,9,10,10] ∧\n    W=[8,12,9,10,6,1,2,3,5,7] ∧\n    (Charge.normalize zeroFinal.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 zeroFinal).2.reverse 1).2=1 ∧\n    (Charge.normalize U.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 U).2.reverse 1).2=1 ∧\n    (Charge.normalize V.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 V).2.reverse 1).2=1 ∧\n    (Charge.normalize W.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 W).2.reverse 1).2=1 := by\n  exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩\n\nprivate theorem repeatWord_zero_alt_sign (w : List Nat) (n : Nat)\n    (ha : Charge.alt w=0) (hs : Charge.sign w=1) :\n    Charge.alt (repeatWord w n)=0 ∧ Charge.sign (repeatWord w n)=1 := by\n  induction n with\n  | zero => exact ⟨rfl,rfl⟩\n  | succ n ih =>\n    simp only [repeatWord,Charge.alt_append,Charge.sign_append,ha,hs,ih.1,ih.2] <;>\n      exact ⟨rfl,rfl⟩\n\nprivate theorem replicate_even_alt_sign (c n : Nat) :\n    Charge.alt (List.replicate (2*n) c)=0 ∧\n      Charge.sign (List.replicate (2*n) c)=1 := by\n  induction n with\n  | zero => exact ⟨rfl,rfl⟩\n  | succ n ih =>\n    rw [show 2*(n+1)=(2*n+1)+1 by omega]\n    constructor\n    · simp only [List.replicate_succ,Charge.alt,ih.1] <;> omega\n    · simp only [List.replicate_succ,Charge.sign,ih.2] <;> rfl\n\n/-- The exact source charge is-22, so it satisfies the original zero\nmodulo11 invariant. Both displayed successor charges are exactly zero. -/\ntheorem zero_charge_data (n : Nat) :\n    Charge.charge 6 (zeroSource n)=(-22 : Int) ∧\n    Charge.charge 6 (zeroSource n)%11=0 ∧\n    Charge.charge 12 (zeroMiddle n)=0 ∧ Charge.charge 6 zeroFinal=0 := by\n  have hr:=repeatWord_zero_alt_sign [11,1,1,11] n (by rfl) (by rfl)\n  have he :\n      Charge.alt (List.replicate (4*n+2) 3)=0 ∧\n        Charge.sign (List.replicate (4*n+2) 3)=1 := by\n    simpa only [show 2*(2*n+1)=4*n+2 by omega] using\n      replicate_even_alt_sign 3 (2*n+1)\n  have hsource : Charge.charge 6 (zeroSource n)=(-22 : Int) := by\n    simp only [zeroSource,Charge.charge,Charge.alt_append,Charge.sign_append,hr.1,hr.2] <;> rfl\n  refine ⟨hsource,?_,?_,rfl⟩\n  · rw [hsource] <;> rfl\n  · simp only [zeroMiddle,Charge.charge,Charge.alt_append,Charge.sign_append,he.1,he.2] <;> rfl\n\nprivate theorem repeatWord_bounded (w : List Nat) (n : Nat)\n    (hw : ∀ x,x∈w→x≤18) : ∀ x,x∈repeatWord w n→x≤18 := by\n  induction n with\n  | zero =>\n    intro x hx\n    simp [repeatWord] at hx\n  | succ n ih =>\n    intro x hx\n    change x∈w ++ repeatWord w n at hx\n    rcases List.mem_append.mp hx with hx | hx\n    · exact hw x hx\n    · exact ih x hx\n\n/-- All coefficients retain the original bound and the actual cap heads\nare8,17,8. No physical entry is inferred from these list facts. -/\ntheorem zero_family_bounds (n : Nat) :\n    (∀ x,x∈zeroSource n→x≤18) ∧\n    (∀ x,x∈zeroMiddle n→x≤18) ∧\n    (∀ x,x∈zeroFinal→x≤18) ∧\n    (zeroSource n).headD 0=8 ∧\n    (zeroMiddle n).headD 0=17 ∧ zeroFinal.headD 0=8 := by\n  have hb:=repeatWord_bounded [11,1,1,11] n (by\n    intro x hx\n    simp at hx\n    omega)\n  refine ⟨?_,?_,?_,rfl,rfl,rfl⟩\n  · intro x hx\n    by_cases hmem : x∈repeatWord [11,1,1,11] n\n    · exact hb x hmem\n    · simp [zeroSource,hmem] at hx\n      omega\n  · intro x hx\n    by_cases he : x=3\n    · omega\n    · simp [zeroMiddle,List.mem_replicate,he] at hx\n      omega\n  · intro x hx\n    simp [zeroFinal] at hx\n    omega\n\n#print axioms exact_zero_scans\n#print axioms zero_growing_absorption\n#print axioms finite_zero_pair_diagnostics\n#print axioms zero_charge_data\n#print axioms zero_family_bounds\nend NeutralNineCap.LocalResetZeroChargeAbsorption\n",
+  "source_ordinary_readback_verified": true,
+  "author": {
+    "git_blob": "bb0d5cd9422e29bd332347bdd9f17a7df225f0a8",
+    "bytes": 134592,
+    "sha256": "fb7d47af5dd457cdc741e993874ee9a6e5a7034c7e2b5c7dc5a0f332829264cc"
+  },
+  "author_ordinary_readback_verified": true,
+  "public_headers": [
+    {
+      "name": "exact_zero_scans",
+      "header": "theorem exact_zero_scans (n : Nat) :\n    (Charge.normalize (zeroSource n) 0=\n      ([8,2,0,5,2] ++ repeatWord [2,2,1,1] n ++ [2,2],0) ∧\n     Charge.normalize (zeroSource n).reverse 0=\n      ([1,1] ++ repeatWord [2,2,1,1] n ++ [2,5,0,3,9],0)) ∧\n    (Charge.normalize (zeroMiddle n) 0=\n      ([7,6,0,0,5] ++ List.replicate (4*n+2) 3,0) ∧\n     Charge.normalize (zeroMiddle n).reverse 1=\n      (4 :: List.replicate (4*n+1) 3 ++ [4,0,1,5,7],1)) :=\n",
+      "pin": {
+        "git_blob": "fab5f14abcce9af14279422025d78299bac6715b",
+        "bytes": 449,
+        "sha256": "329a8d8529faa069edfd9c15353f7a2f42a55865912151ad20d16a5c99acbf49"
+      },
+      "complete_declaration": {
+        "git_blob": "5242e25b435ef452c2e3f5880d905532b72dbb1c",
+        "bytes": 498,
+        "sha256": "e665bf0b24904286111c7edb5ce0b3d93b77ffb53274331ab87f45d1470893e0"
+      }
+    },
+    {
+      "name": "zero_growing_absorption",
+      "header": "theorem zero_growing_absorption (n : Nat) :\n    zeroSource n=\n      [8,12,9,14] ++ repeatWord [11,11,1,1] n ++ [11,11,1] ∧\n    Charge.step 6 (zeroSource n)=(12,zeroMiddle n) ∧\n    Charge.step 12 (zeroMiddle n)=(6,zeroFinal) ∧\n    (Charge.normalize (zeroSource n).reverse 0).2=0 ∧\n    (Charge.normalize (zeroMiddle n).reverse 1).2=1 ∧\n    (Charge.normalize zeroFinal.reverse 0).2=0 ∧\n    (zeroSource n).length=4*n+7 ∧\n    (zeroMiddle n).length=4*n+7 ∧ zeroFinal.length=6 := by\n",
+      "pin": {
+        "git_blob": "9a72d0f62328d63dc00db336af6ab9a135e4e28e",
+        "bytes": 492,
+        "sha256": "0a4f772b1c52d662d9bd52b55aa8612a080fbe5e61ec827840705b53adfab60d"
+      },
+      "complete_declaration": {
+        "git_blob": "dc31e0cd8b26fd3c1e88ab0bad29269f6cb9d423",
+        "bytes": 918,
+        "sha256": "3014d4c1cb174a514866d75057ca300f6f27fc850121b3216489404bc4649488"
+      }
+    },
+    {
+      "name": "finite_zero_pair_diagnostics",
+      "header": "theorem finite_zero_pair_diagnostics (n : Nat) :\n    let U:=(Charge.step 12 (Charge.step 6 zeroFinal).2).2\n    let V:=(Charge.step 12 (Charge.step 6 U).2).2\n    let W:=(Charge.step 12 (Charge.step 6 V).2).2\n    ((zeroSource n).getD 1 0,(zeroSource n).getD 2 0)=(12,9) ∧\n    (zeroFinal.getD 1 0,zeroFinal.getD 2 0)=(13,5) ∧\n    (U.getD 1 0,U.getD 2 0)=(14,8) ∧\n    (V.getD 1 0,V.getD 2 0)=(16,16) ∧\n    (W.getD 1 0,W.getD 2 0)=(12,9) ∧\n    U=[8,14,8,4,3,6,8] ∧ V=[8,16,16,16,14,9,10,10] ∧\n    W=[8,12,9,10,6,1,2,3,5,7] ∧\n    (Charge.normalize zeroFinal.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 zeroFinal).2.reverse 1).2=1 ∧\n    (Charge.normalize U.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 U).2.reverse 1).2=1 ∧\n    (Charge.normalize V.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 V).2.reverse 1).2=1 ∧\n    (Charge.normalize W.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 W).2.reverse 1).2=1 := by\n",
+      "pin": {
+        "git_blob": "3b836ec8b79237cedda0b21c30218d183ae43423",
+        "bytes": 970,
+        "sha256": "0b1ddda545ce02a79a4f674521544e69bb4dfb7369c431a0ac5ccec3b3430ebf"
+      },
+      "complete_declaration": {
+        "git_blob": "544d9c9be4be6bd93953650a0e6b96768ef7a5e4",
+        "bytes": 1049,
+        "sha256": "07a36c2e70c3c5c92c7b12f5946a6638e9b99ccb1c48f51dd9c9b2bdf87e7b2e"
+      }
+    },
+    {
+      "name": "zero_charge_data",
+      "header": "theorem zero_charge_data (n : Nat) :\n    Charge.charge 6 (zeroSource n)=(-22 : Int) ∧\n    Charge.charge 6 (zeroSource n)%11=0 ∧\n    Charge.charge 12 (zeroMiddle n)=0 ∧ Charge.charge 6 zeroFinal=0 := by\n",
+      "pin": {
+        "git_blob": "78de0940466136f40f68f7913ff177420165eafa",
+        "bytes": 208,
+        "sha256": "8895296b1b83f570e97c8d4c137313d83ba9e57c8b92f156f3d4a0f19801e3e8"
+      },
+      "complete_declaration": {
+        "git_blob": "78cb02b54f4542cec7425c44ba95ff442565ffc4",
+        "bytes": 805,
+        "sha256": "005b00cf3a920d02bb7484bdf58e3caf719eb30ed305738d13e5058d056a08c3"
+      }
+    },
+    {
+      "name": "zero_family_bounds",
+      "header": "theorem zero_family_bounds (n : Nat) :\n    (∀ x,x∈zeroSource n→x≤18) ∧\n    (∀ x,x∈zeroMiddle n→x≤18) ∧\n    (∀ x,x∈zeroFinal→x≤18) ∧\n    (zeroSource n).headD 0=8 ∧\n    (zeroMiddle n).headD 0=17 ∧ zeroFinal.headD 0=8 := by\n",
+      "pin": {
+        "git_blob": "8d913d7df1a617bbb8d0b143609807aed295b231",
+        "bytes": 255,
+        "sha256": "8695ac61d03d37752d1ac1141ac1f67232a9b5375d5a456cc3dd376a511781d1"
+      },
+      "complete_declaration": {
+        "git_blob": "3f2666b2a7b235de364ef9fdbed02ba11731d8c4",
+        "bytes": 686,
+        "sha256": "fbc36ddc64cde900c51e2c12f62f46deecd98254acbe74e84064aa75860ab721"
+      }
+    }
+  ],
+  "own_declaration_bindings": [
+    {
+      "name": "repeatWord_snoc",
+      "start_utf8": 704,
+      "end_utf8": 972,
+      "pin": {
+        "git_blob": "a3b7bb6f243bfbf5d69d34764ef244e8f288c610",
+        "bytes": 268,
+        "sha256": "0213ee979d8846631bf51aaa1da7648fe1c769f099eef9c804d8ecfe15917d5d"
+      }
+    },
+    {
+      "name": "repeatWord_reverse",
+      "start_utf8": 972,
+      "end_utf8": 1300,
+      "pin": {
+        "git_blob": "031961c7277863505765921c07480f26da5316ae",
+        "bytes": 328,
+        "sha256": "629c1119952816165d4754b58682c5630510426bc6933ccfc777d8667820118e"
+      }
+    },
+    {
+      "name": "normalize_append",
+      "start_utf8": 1300,
+      "end_utf8": 1625,
+      "pin": {
+        "git_blob": "4044959ea053a433580b816076d1f054f8555e1b",
+        "bytes": 325,
+        "sha256": "2709e69214a46c2572745e18b4d08559533dc56c80dcd254e3f1632df4f24b80"
+      }
+    },
+    {
+      "name": "normalize_repeat",
+      "start_utf8": 1625,
+      "end_utf8": 1894,
+      "pin": {
+        "git_blob": "8b125dec669c7fa09fd29f068ac187e1e7c9c71f",
+        "bytes": 269,
+        "sha256": "ff54f62f7be07662ed4084c572d9972442141c1d898b60828bbdcfd051499277"
+      }
+    },
+    {
+      "name": "normalize_threes",
+      "start_utf8": 1894,
+      "end_utf8": 2182,
+      "pin": {
+        "git_blob": "79e5ec0004852eece52301eb8a8dc48ce6ff9ca1",
+        "bytes": 288,
+        "sha256": "54706d5420c36a8bd6e5cf8a22adca8cb616b4de9541000448bab622fd215094"
+      }
+    },
+    {
+      "name": "zip_replicate",
+      "start_utf8": 2182,
+      "end_utf8": 2585,
+      "pin": {
+        "git_blob": "e46fd656953004ea9fe9c6f9fd844493a5a0b9b2",
+        "bytes": 403,
+        "sha256": "50fda2224c541b119a36daee0efb0501008707b89d8138d4de329ae540f62e60"
+      }
+    },
+    {
+      "name": "replicate_split",
+      "start_utf8": 2585,
+      "end_utf8": 2745,
+      "pin": {
+        "git_blob": "211c7d5a950bf1ca2fb9a012df1bd937352f736a",
+        "bytes": 160,
+        "sha256": "55ea2e0201a1097c1b44de88c5d48c5b2e7f6faa94f90ff41d98781b84dcda4d"
+      }
+    },
+    {
+      "name": "trim_snoc",
+      "start_utf8": 2745,
+      "end_utf8": 2915,
+      "pin": {
+        "git_blob": "274c148185b804a2315b7688da6427ecfc6e2f89",
+        "bytes": 170,
+        "sha256": "6d09e878111778e4ffb36ad11f1c1bcb9dd8df5a15268a4b1f07fbfdf2273eb0"
+      }
+    },
+    {
+      "name": "trim_keep_last",
+      "start_utf8": 2915,
+      "end_utf8": 3103,
+      "pin": {
+        "git_blob": "7a14b4e1bf78ddda2b48b7ecddb135299d7b1926",
+        "bytes": 188,
+        "sha256": "1ed8553132d8a0640b17015fd4f3c68a98683bdefb75966e9e00d55524d89a1d"
+      }
+    },
+    {
+      "name": "trim_replicate",
+      "start_utf8": 3103,
+      "end_utf8": 3514,
+      "pin": {
+        "git_blob": "d8a8e066ebb2959086e1f1a1287cd40bc5603b38",
+        "bytes": 411,
+        "sha256": "562155a6986397fe88b17ac663aaab86aa220a5be94e62fe00a6b41edd514ba2"
+      }
+    },
+    {
+      "name": "repeatWord_length",
+      "start_utf8": 3514,
+      "end_utf8": 3725,
+      "pin": {
+        "git_blob": "2d568eee1035ae0e30ff2c2f7308525257685d76",
+        "bytes": 211,
+        "sha256": "7082b5663f5fe10ec72ecd0957ed17f5ab282cf2328e32685140eff22e8f4ac6"
+      }
+    },
+    {
+      "name": "repeatWord_rotate",
+      "start_utf8": 3725,
+      "end_utf8": 3967,
+      "pin": {
+        "git_blob": "cc2d3f65c08b49a607be31b8f90e87f5cb27af28",
+        "bytes": 242,
+        "sha256": "0a8341dc4874ed998e9f82c02f086b30d03fded2a9ac47aa5ec25b6ec7f69a98"
+      }
+    },
+    {
+      "name": "zip_zero_blocks",
+      "start_utf8": 3967,
+      "end_utf8": 4529,
+      "pin": {
+        "git_blob": "5d8a970f5dbf4417e60668baa79645a08a441c33",
+        "bytes": 562,
+        "sha256": "5a559e8393c9c6cd8c3bc95c9f50ac8b22b35308108e7f633ecbcfd6c565cb2b"
+      }
+    },
+    {
+      "name": "zeroSource",
+      "start_utf8": 4529,
+      "end_utf8": 4624,
+      "pin": {
+        "git_blob": "2d05187ebc8f648bcecaa19258ceab18273b9d3e",
+        "bytes": 95,
+        "sha256": "10631bc71eb9f17c75f55d4fc5779319304d254dc86bad9770d1fdea9ca4874d"
+      }
+    },
+    {
+      "name": "zeroMiddle",
+      "start_utf8": 4624,
+      "end_utf8": 4708,
+      "pin": {
+        "git_blob": "ba127de0d049f1c7593dbec26e4c260574d844ad",
+        "bytes": 84,
+        "sha256": "2a9e628b27d2a64ef733c81e040081a3abfe7d300c5649521f4dc4e50f3eac52"
+      }
+    },
+    {
+      "name": "zeroFinal",
+      "start_utf8": 4708,
+      "end_utf8": 4752,
+      "pin": {
+        "git_blob": "ceaacb18034bdc28b00da52715a64d815f498c8f",
+        "bytes": 44,
+        "sha256": "14d860a6b81fc8cdea6f89fa5395035d2e03e8656fd0ed60e410e24e9e8ecc75"
+      }
+    },
+    {
+      "name": "rotated_source_identity",
+      "start_utf8": 4752,
+      "end_utf8": 5159,
+      "pin": {
+        "git_blob": "9a94dd8a995c0e728e33e7709ae281b0cfa4184d",
+        "bytes": 407,
+        "sha256": "0a0f31c51c2359f3e1a90a38d782e7fe295b8749034ab368c0c31df1c40f8739"
+      }
+    },
+    {
+      "name": "zero_source_scans",
+      "start_utf8": 5159,
+      "end_utf8": 5714,
+      "pin": {
+        "git_blob": "4ab24043483691e9cef0e1e6758898174a2d662f",
+        "bytes": 555,
+        "sha256": "ea9b5d4f474f4a9b462aafc4e426c6424e9c83274a5664125989afb2e23005e1"
+      }
+    },
+    {
+      "name": "zero_middle_scans",
+      "start_utf8": 5714,
+      "end_utf8": 6316,
+      "pin": {
+        "git_blob": "8650ee576240e2224bc5bf81d5de349e23453e5b",
+        "bytes": 602,
+        "sha256": "d6ceb8c4178edb8c325d880e688a5d0fbd40f71bb2050af82de4d40f0824e745"
+      }
+    },
+    {
+      "name": "zero_flat_raw",
+      "start_utf8": 6316,
+      "end_utf8": 7106,
+      "pin": {
+        "git_blob": "fca3775d05d916b41fd93bbad0e73e01e684edef",
+        "bytes": 790,
+        "sha256": "0bd84fddb1f663e8754fa1d44cdff5b02db6a568676c4f5770977952c670d0a0"
+      }
+    },
+    {
+      "name": "zero_growing_raw",
+      "start_utf8": 7106,
+      "end_utf8": 7932,
+      "pin": {
+        "git_blob": "fcb9ba9945247eaa7a5c1f530d04105bd64634a6",
+        "bytes": 826,
+        "sha256": "dd8339eb37343580b832c4298c7c385faca183c9ff75d217950a99cb4eec7cf0"
+      }
+    },
+    {
+      "name": "zero_middle_trim",
+      "start_utf8": 7932,
+      "end_utf8": 8256,
+      "pin": {
+        "git_blob": "44e2331875558f787e2576e1606383cbf8a7655e",
+        "bytes": 324,
+        "sha256": "b7bf951e017a0596e1fde7ac638ec833ecf9caa9b2d3f8c845b47edbec2d703b"
+      }
+    },
+    {
+      "name": "zero_flat_stage",
+      "start_utf8": 8256,
+      "end_utf8": 8703,
+      "pin": {
+        "git_blob": "a7968c0b5dc4d4942c75c397845983a18079aeb8",
+        "bytes": 447,
+        "sha256": "52ca85e779cca355bbdab2d84d66156283d6c3e55359bbbd8ef3358453e8fb45"
+      }
+    },
+    {
+      "name": "zero_growing_stage",
+      "start_utf8": 8703,
+      "end_utf8": 9145,
+      "pin": {
+        "git_blob": "75fc5a8a0b9678eaebf161a8b062954f8f68aca9",
+        "bytes": 442,
+        "sha256": "0c2026184dc22577ed7fb74f311aec328b0ec431bc7e637dfd52f9512f523629"
+      }
+    },
+    {
+      "name": "exact_zero_scans",
+      "start_utf8": 9215,
+      "end_utf8": 9713,
+      "pin": {
+        "git_blob": "5242e25b435ef452c2e3f5880d905532b72dbb1c",
+        "bytes": 498,
+        "sha256": "e665bf0b24904286111c7edb5ce0b3d93b77ffb53274331ab87f45d1470893e0"
+      }
+    },
+    {
+      "name": "zero_growing_absorption",
+      "start_utf8": 9851,
+      "end_utf8": 10769,
+      "pin": {
+        "git_blob": "dc31e0cd8b26fd3c1e88ab0bad29269f6cb9d423",
+        "bytes": 918,
+        "sha256": "3014d4c1cb174a514866d75057ca300f6f27fc850121b3216489404bc4649488"
+      }
+    },
+    {
+      "name": "finite_zero_pair_diagnostics",
+      "start_utf8": 11040,
+      "end_utf8": 12089,
+      "pin": {
+        "git_blob": "544d9c9be4be6bd93953650a0e6b96768ef7a5e4",
+        "bytes": 1049,
+        "sha256": "07a36c2e70c3c5c92c7b12f5946a6638e9b99ccb1c48f51dd9c9b2bdf87e7b2e"
+      }
+    },
+    {
+      "name": "repeatWord_zero_alt_sign",
+      "start_utf8": 12089,
+      "end_utf8": 12460,
+      "pin": {
+        "git_blob": "5cfb27086c760ee2789d7d1f1ac44b92e9abe0c3",
+        "bytes": 371,
+        "sha256": "d17a6d241e7d356f72d1b473218b70c1f45ad572fc791d8a7d6ac50eca815c70"
+      }
+    },
+    {
+      "name": "replicate_even_alt_sign",
+      "start_utf8": 12460,
+      "end_utf8": 12866,
+      "pin": {
+        "git_blob": "1a2d06e56d1b7c4fc832aa6ff8994c5bc4005928",
+        "bytes": 406,
+        "sha256": "e1484e8065351665e19050daeb1c915cdb5c4a47b40efeeb98051d71e52a438d"
+      }
+    },
+    {
+      "name": "zero_charge_data",
+      "start_utf8": 13009,
+      "end_utf8": 13814,
+      "pin": {
+        "git_blob": "78cb02b54f4542cec7425c44ba95ff442565ffc4",
+        "bytes": 805,
+        "sha256": "005b00cf3a920d02bb7484bdf58e3caf719eb30ed305738d13e5058d056a08c3"
+      }
+    },
+    {
+      "name": "repeatWord_bounded",
+      "start_utf8": 13814,
+      "end_utf8": 14184,
+      "pin": {
+        "git_blob": "0e83a7b833c984dd244b2147c4777c83bdc25c08",
+        "bytes": 370,
+        "sha256": "e1f621b99ea1d990202445ad38260f032c3cb335b84f4145de12b33882a97455"
+      }
+    },
+    {
+      "name": "zero_family_bounds",
+      "start_utf8": 14323,
+      "end_utf8": 15009,
+      "pin": {
+        "git_blob": "3f2666b2a7b235de364ef9fdbed02ba11731d8c4",
+        "bytes": 686,
+        "sha256": "fbc36ddc64cde900c51e2c12f62f46deecd98254acbe74e84064aa75860ab721"
+      }
+    }
+  ],
+  "independently_parsed_declarations": [
+    {
+      "name": "repeatWord_snoc",
+      "start_utf8": 704,
+      "end_utf8": 970,
+      "pin": {
+        "git_blob": "cf9619cc34b5d8b18bc3d9e649ab0dccb27ed703",
+        "bytes": 266,
+        "sha256": "adbe20e14a75f466ca02efa42a6609d2788629c9688db28144573c3f72eb1158"
+      }
+    },
+    {
+      "name": "repeatWord_reverse",
+      "start_utf8": 972,
+      "end_utf8": 1298,
+      "pin": {
+        "git_blob": "a5d27e479a657c6f242a0b39b43c9580615598d4",
+        "bytes": 326,
+        "sha256": "99680ce35d5e80a6dd8572f5d064a328a0ec2b241db249b431f682fb445e57fb"
+      }
+    },
+    {
+      "name": "normalize_append",
+      "start_utf8": 1300,
+      "end_utf8": 1623,
+      "pin": {
+        "git_blob": "e439ae0ba3950f22c6ec0becd467716e18088331",
+        "bytes": 323,
+        "sha256": "13020364bcf6b124e989683161f77fd24323d26c54a699c1a525ebcb5c513016"
+      }
+    },
+    {
+      "name": "normalize_repeat",
+      "start_utf8": 1625,
+      "end_utf8": 1892,
+      "pin": {
+        "git_blob": "8b65b5ba19e577a224417643bf4278e8c616a29c",
+        "bytes": 267,
+        "sha256": "1f66dde8897246b0802c9dba45076e8189159fd5b5df2700591040136ea1a4c3"
+      }
+    },
+    {
+      "name": "normalize_threes",
+      "start_utf8": 1894,
+      "end_utf8": 2180,
+      "pin": {
+        "git_blob": "ee0bcbf1d2292c2fe472fd63b5b3c17a30c41a65",
+        "bytes": 286,
+        "sha256": "a353332ecea0a02d3bc4bc9fd6ed310f5deb11373d4bd9bb9f50a8380f58f598"
+      }
+    },
+    {
+      "name": "zip_replicate",
+      "start_utf8": 2182,
+      "end_utf8": 2583,
+      "pin": {
+        "git_blob": "4a3d3da5e2a067118984bac1d0a89ec400c37e9d",
+        "bytes": 401,
+        "sha256": "5af9e6acb6b6761d4accc96b2417543b2364bdd79689c97bd255981413f52670"
+      }
+    },
+    {
+      "name": "replicate_split",
+      "start_utf8": 2585,
+      "end_utf8": 2743,
+      "pin": {
+        "git_blob": "474095004067ed963ecd6d099a3a098b2bfb28ad",
+        "bytes": 158,
+        "sha256": "65a0b2e1028169ff784eb7680fb8a87d9d2d36672a9dbbb473f978748bdc95f5"
+      }
+    },
+    {
+      "name": "trim_snoc",
+      "start_utf8": 2745,
+      "end_utf8": 2913,
+      "pin": {
+        "git_blob": "a69fb7114206225d59d08605c2b3226225e33e23",
+        "bytes": 168,
+        "sha256": "8306aa5f00d169ad96a2b17996af41376fa4dc548ee8dc268af340d3c7691c45"
+      }
+    },
+    {
+      "name": "trim_keep_last",
+      "start_utf8": 2915,
+      "end_utf8": 3101,
+      "pin": {
+        "git_blob": "76348c3ce18c13eaed465b1977adddaeb45a14f7",
+        "bytes": 186,
+        "sha256": "c5a7ca982277d1f46f28d43d54ba46c21735c749567e66c02e4536b005ced6d6"
+      }
+    },
+    {
+      "name": "trim_replicate",
+      "start_utf8": 3103,
+      "end_utf8": 3512,
+      "pin": {
+        "git_blob": "77356c60a1ce40b8a525538becb5ce3473d6ab9d",
+        "bytes": 409,
+        "sha256": "6df3ccb5e82733fcf1f0717c3f5b68df08442bb04380a840f0fed028c4f0c6f8"
+      }
+    },
+    {
+      "name": "repeatWord_length",
+      "start_utf8": 3514,
+      "end_utf8": 3723,
+      "pin": {
+        "git_blob": "5b54f3e73fa8fa10e5cbb16ddabf6e95b554b857",
+        "bytes": 209,
+        "sha256": "1b93bfd10497ca98ee93ef1a367b8c8a4f2c1106b2bae415c20a0376b1f34f37"
+      }
+    },
+    {
+      "name": "repeatWord_rotate",
+      "start_utf8": 3725,
+      "end_utf8": 3966,
+      "pin": {
+        "git_blob": "ce6f3a36a039fe59d5b3afed37c4953f32b649a2",
+        "bytes": 241,
+        "sha256": "10ed67cf91fe2f08764b5bf42cbd6858f322d3a05201c5269d556f5277935948"
+      }
+    },
+    {
+      "name": "zip_zero_blocks",
+      "start_utf8": 3967,
+      "end_utf8": 4528,
+      "pin": {
+        "git_blob": "9acb05348d5acb472f15f5bb4fbf3a45d56ce60f",
+        "bytes": 561,
+        "sha256": "00d47807810951050b53fc401c4aac8b654431f856f90ae95e0721ca1d25f910"
+      }
+    },
+    {
+      "name": "zeroSource",
+      "start_utf8": 4529,
+      "end_utf8": 4623,
+      "pin": {
+        "git_blob": "82e42f80f84b8e263b9202c130a895b3135b2d06",
+        "bytes": 94,
+        "sha256": "4168858926dde1f50ce879b5fd21be5386f767a32ae00fb6e2ea448c931b8d3f"
+      }
+    },
+    {
+      "name": "zeroMiddle",
+      "start_utf8": 4624,
+      "end_utf8": 4707,
+      "pin": {
+        "git_blob": "28a407a2ef1b6d135fa92d1522eadc595b466ff2",
+        "bytes": 83,
+        "sha256": "08a0252194fb90c4eda0e3ef05b08f61309abc9c0a5ec963eec52366b46a1d38"
+      }
+    },
+    {
+      "name": "zeroFinal",
+      "start_utf8": 4708,
+      "end_utf8": 4751,
+      "pin": {
+        "git_blob": "1d636f556307e783b8f448e720619a88f6576ec9",
+        "bytes": 43,
+        "sha256": "017fae3a1d2f44c1b58482a10fdc38597b5bb5e3ed1603ea6942d49cd03095b4"
+      }
+    },
+    {
+      "name": "rotated_source_identity",
+      "start_utf8": 4752,
+      "end_utf8": 5158,
+      "pin": {
+        "git_blob": "c62c1f83668ab3098118fb53974b258844171649",
+        "bytes": 406,
+        "sha256": "c14ee422201d4b4473ed30e7b9aeb6af9e4727ec3e71cd4db7d9b69d9dc298b4"
+      }
+    },
+    {
+      "name": "zero_source_scans",
+      "start_utf8": 5159,
+      "end_utf8": 5713,
+      "pin": {
+        "git_blob": "95ed213b31d6cc167738d50639bc843642060e54",
+        "bytes": 554,
+        "sha256": "fb7b5d58f1f933c90c258313c76b2daaadca28ab3e26d9111b54cf38f0445ef6"
+      }
+    },
+    {
+      "name": "zero_middle_scans",
+      "start_utf8": 5714,
+      "end_utf8": 6315,
+      "pin": {
+        "git_blob": "245ff885acfeab4c08af725232bd8dba3bdc68f3",
+        "bytes": 601,
+        "sha256": "62f5d50f3a928e204a079c4bf1d2cbb6dee0377f53f805fcf6237ceced2a50fe"
+      }
+    },
+    {
+      "name": "zero_flat_raw",
+      "start_utf8": 6316,
+      "end_utf8": 7105,
+      "pin": {
+        "git_blob": "bf11c71fef9019978bda2f044fc6403a9eceee2c",
+        "bytes": 789,
+        "sha256": "95f109a2803ea6be250157aba4c826d3bd5c6cc1c4d4a1f785fa5a62ba94d8fd"
+      }
+    },
+    {
+      "name": "zero_growing_raw",
+      "start_utf8": 7106,
+      "end_utf8": 7931,
+      "pin": {
+        "git_blob": "0d1297b3ff045febbc244e73270823176d3d87c8",
+        "bytes": 825,
+        "sha256": "7595ee305158ecc41e77ac77f5b37a5e11c4daa8e84f9fdcb5c51cd3431048b2"
+      }
+    },
+    {
+      "name": "zero_middle_trim",
+      "start_utf8": 7932,
+      "end_utf8": 8255,
+      "pin": {
+        "git_blob": "ff925de6be5fc32ce543eac264ec3e966e4ce057",
+        "bytes": 323,
+        "sha256": "2bd4a7522f97f0161fc6e822bd745ee3f8f7636747a68236ef2371b674b14866"
+      }
+    },
+    {
+      "name": "zero_flat_stage",
+      "start_utf8": 8256,
+      "end_utf8": 8702,
+      "pin": {
+        "git_blob": "c3e65035afa32b6989b1c27651204a3caf46a3ce",
+        "bytes": 446,
+        "sha256": "5307f4cbfaf28e1c474ab6de0636ce866dec47e418013541ad564bdff2e75007"
+      }
+    },
+    {
+      "name": "zero_growing_stage",
+      "start_utf8": 8703,
+      "end_utf8": 9144,
+      "pin": {
+        "git_blob": "089006a42262bf2020b65a070782c47ed313e3cf",
+        "bytes": 441,
+        "sha256": "0dcdf88668b563712e746d55d099a46bd221210e3feb4f2dbb55dde525f2fcd3"
+      }
+    },
+    {
+      "name": "exact_zero_scans",
+      "start_utf8": 9215,
+      "end_utf8": 9712,
+      "pin": {
+        "git_blob": "436fd31c95bcad1489f616234a2cb33aa2f0fa1e",
+        "bytes": 497,
+        "sha256": "618ccaa7281e72d9790c991bc845965da1e7a821003068c12d2b041e1580b9d7"
+      }
+    },
+    {
+      "name": "zero_growing_absorption",
+      "start_utf8": 9851,
+      "end_utf8": 10768,
+      "pin": {
+        "git_blob": "85887df838c5942d286f7f73843990d6db828439",
+        "bytes": 917,
+        "sha256": "05e5b4686623c2217482cab84025b410fa8d2b0557d2a1df1fca97f8edbe5448"
+      }
+    },
+    {
+      "name": "finite_zero_pair_diagnostics",
+      "start_utf8": 11040,
+      "end_utf8": 12088,
+      "pin": {
+        "git_blob": "cec31e3a6f7c8ee771a40aac700fd386fcce6bef",
+        "bytes": 1048,
+        "sha256": "87196fd602a015d12bdacbe1a11209e2181dfcf4b6b78a242f58bfa6ae9a079b"
+      }
+    },
+    {
+      "name": "repeatWord_zero_alt_sign",
+      "start_utf8": 12089,
+      "end_utf8": 12459,
+      "pin": {
+        "git_blob": "00a75ef4a01daeb3964ccd192a3f7061691843f8",
+        "bytes": 370,
+        "sha256": "41411c610edae6ac11c88368df12b5705f3bf01f553c6a281f09a98c39d1e3f1"
+      }
+    },
+    {
+      "name": "replicate_even_alt_sign",
+      "start_utf8": 12460,
+      "end_utf8": 12865,
+      "pin": {
+        "git_blob": "307c34f16056cef7ec12be5b8fc15c5753269b78",
+        "bytes": 405,
+        "sha256": "08217a3045fe9e27f755a64804edbe768627b99f4ea6bbe4bf9d842d5adb5e3b"
+      }
+    },
+    {
+      "name": "zero_charge_data",
+      "start_utf8": 13009,
+      "end_utf8": 13813,
+      "pin": {
+        "git_blob": "46a9f162f182faec8b2a50d4ab3de0eb8399b668",
+        "bytes": 804,
+        "sha256": "9b0ecb8c1391ede9ea0c8d378c67d36aa6710d2cfcec86e0001e62b30d7e7e8d"
+      }
+    },
+    {
+      "name": "repeatWord_bounded",
+      "start_utf8": 13814,
+      "end_utf8": 14183,
+      "pin": {
+        "git_blob": "83f53e0b59342f302bcede40c8c28a4c98c17e97",
+        "bytes": 369,
+        "sha256": "fbb76b848d9230068dc3814bc440b17810cfe1bf33e852bd9b329821ddf01502"
+      }
+    },
+    {
+      "name": "zero_family_bounds",
+      "start_utf8": 14323,
+      "end_utf8": 15008,
+      "pin": {
+        "git_blob": "8bd54f5c7ec5cfa02571b7ac1a6b998c32eb97d4",
+        "bytes": 685,
+        "sha256": "6f6d07b7115c92cdc40c0076470cb26b0b21304fc64ac8489e1662b61204872d"
+      }
+    }
+  ],
+  "baseline": {
+    "source": {
+      "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+      "bytes": 11696,
+      "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+    },
+    "author": {
+      "git_blob": "43f86f3281e1ba369b2d48e91a2e56935efae869",
+      "bytes": 65574,
+      "sha256": "2d2cc87105c6d159b37b10408d84df02d93fc33272a2d9b960e32baa22cde237"
+    },
+    "peer": {
+      "git_blob": "d23306bb28659e591e3567aed70a972a6aa06559",
+      "bytes": 71686,
+      "sha256": "aa304ff7351007683f64373c8e05d37fe8e51ff2bb7aa900ebf756b0e21b07d7"
+    },
+    "peer_status": "CLOSED79_SOURCE_ONLY_NO_CORRECTION_NATIVE_UNENTERED",
+    "source_native_status": "UNENTERED"
+  },
+  "unchanged345": {
+    "source": {
+      "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+      "bytes": 11367,
+      "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+    },
+    "author": {
+      "git_blob": "8a44c3b140e648eae45a0d2b79561d961e9b078f",
+      "bytes": 56316,
+      "sha256": "0c3c4be51a2279e01840ac8ee438362e03678b4f3927d25ebe6eddd71692984c"
+    },
+    "peer": {
+      "git_blob": "fd6e19f41a55c85a9e96e5ad200e88374545fbf4",
+      "bytes": 73953,
+      "sha256": "4034f496775a0cabebb205f4c9e107d10674604b24120b6dbcb0432fd6bfe566",
+      "status": "CLOSED63_PLUS14_REVIEWER_REPORTED"
+    },
+    "peer_status": "CLOSED63_SOURCE_ONLY_NO_SUBJECT_CORRECTION",
+    "source_native_status": "UNENTERED"
+  },
+  "whole_derivation": {
+    "whole_inverse": {
+      "pass": true,
+      "baseline": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "groups": 20,
+      "native_invocations": 0
+    },
+    "replacements": [
+      {
+        "old": "LocalResetAbsorptionVariant",
+        "new": "LocalResetZeroChargeAbsorption",
+        "count": 2
+      },
+      {
+        "old": "variantSource",
+        "new": "zeroSource",
+        "count": 21
+      },
+      {
+        "old": "variantMiddle",
+        "new": "zeroMiddle",
+        "count": 27
+      },
+      {
+        "old": "variantFinal",
+        "new": "zeroFinal",
+        "count": 13
+      },
+      {
+        "old": "variant_",
+        "new": "zero_",
+        "count": 28
+      },
+      {
+        "old": "[8,12,9,11,11]",
+        "new": "[8,12,9,14,11]",
+        "count": 1
+      },
+      {
+        "old": "[8,12,9,11]",
+        "new": "[8,12,9,14]",
+        "count": 3
+      },
+      {
+        "old": "[17,5,0,4,4]",
+        "new": "[17,5,0,10,4]",
+        "count": 3
+      },
+      {
+        "old": "[8,13,5,4,8,7]",
+        "new": "[8,13,5,1,5,7]",
+        "count": 1
+      },
+      {
+        "old": "[8,2,0,2,2]",
+        "new": "[8,2,0,5,2]",
+        "count": 3
+      },
+      {
+        "old": "[2,2,0,3,9]",
+        "new": "[2,5,0,3,9]",
+        "count": 3
+      },
+      {
+        "old": "[7,6,0,4,4]",
+        "new": "[7,6,0,0,5]",
+        "count": 3
+      },
+      {
+        "old": "[4,4,0,5,7]",
+        "new": "[4,0,1,5,7]",
+        "count": 3
+      },
+      {
+        "old": "[4,4,0,5,17]",
+        "new": "[4,10,0,5,17]",
+        "count": 1
+      },
+      {
+        "old": "V.getD 2 0=17",
+        "new": "V.getD 2 0=16",
+        "count": 1
+      },
+      {
+        "old": "/-! A separate rotated-tail absorption supplement.\nThe original34553 source is unchanged. All generic private helper\nbodies below reuse its unentered source literally. The new family has\na different fourth source coefficient. The later pair statements are\nfinite cap-map diagnostics, not an all-time or actual196 claim. -/",
+        "new": "/-! A separate charge-compatible absorption supplement.\nThe original34553 and fourth11 supplement remain unchanged. This family\nhas fourth coefficient14 and original alternating charge-22, hence zero\nmodulo11. Its finite original cap-pair sequence agrees with one complete\nstabilized joint cycle. Neither charge compatibility nor that finite\nagreement proves an all-time trajectory or an actual196 entry. -/",
+        "count": 1
+      },
+      {
+        "old": "/-- The exact fourth11 variant trims one flat cell, then4*n+2 growing\ncells. Its three original cap clocks are0,1,0; all n are covered. -/",
+        "new": "/-- The exact fourth14 family trims one flat cell, then4*n+2 growing\ncells. Its three original cap clocks are0,1,0; all n are covered. -/",
+        "count": 1
+      }
+    ],
+    "old_diagnostic": "/-- These finite cap-pair diagnostics do not assert an infinite clock\nor a physical whole-row lift. The third displayed successor pair is\n16,17 rather than the stabilized joint pair16,16. -/\ntheorem finite_zero_pair_diagnostics (n : Nat) :\n    let U:=(Charge.step 12 (Charge.step 6 zeroFinal).2).2\n    let V:=(Charge.step 12 (Charge.step 6 U).2).2\n    (zeroSource n).getD 1 0=12 ∧ (zeroSource n).getD 2 0=9 ∧\n    zeroFinal.getD 1 0=13 ∧ zeroFinal.getD 2 0=5 ∧\n    U.getD 1 0=14 ∧ U.getD 2 0=8 ∧ V.getD 1 0=16 ∧ V.getD 2 0=16 := by\n  exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩\n\n",
+    "new_diagnostic": "/-- Finite original cap-map projections. The five displayed even cap\npairs form one complete stabilized joint cycle. The eight literal\nclock values below, together with the first two original scans, give\nten alternating cap clocks; no further persistence is asserted. -/\ntheorem finite_zero_pair_diagnostics (n : Nat) :\n    let U:=(Charge.step 12 (Charge.step 6 zeroFinal).2).2\n    let V:=(Charge.step 12 (Charge.step 6 U).2).2\n    let W:=(Charge.step 12 (Charge.step 6 V).2).2\n    ((zeroSource n).getD 1 0,(zeroSource n).getD 2 0)=(12,9) ∧\n    (zeroFinal.getD 1 0,zeroFinal.getD 2 0)=(13,5) ∧\n    (U.getD 1 0,U.getD 2 0)=(14,8) ∧\n    (V.getD 1 0,V.getD 2 0)=(16,16) ∧\n    (W.getD 1 0,W.getD 2 0)=(12,9) ∧\n    U=[8,14,8,4,3,6,8] ∧ V=[8,16,16,16,14,9,10,10] ∧\n    W=[8,12,9,10,6,1,2,3,5,7] ∧\n    (Charge.normalize zeroFinal.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 zeroFinal).2.reverse 1).2=1 ∧\n    (Charge.normalize U.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 U).2.reverse 1).2=1 ∧\n    (Charge.normalize V.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 V).2.reverse 1).2=1 ∧\n    (Charge.normalize W.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 W).2.reverse 1).2=1 := by\n  exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩\n\n",
+    "new_charge_and_bounds": "private theorem repeatWord_zero_alt_sign (w : List Nat) (n : Nat)\n    (ha : Charge.alt w=0) (hs : Charge.sign w=1) :\n    Charge.alt (repeatWord w n)=0 ∧ Charge.sign (repeatWord w n)=1 := by\n  induction n with\n  | zero => exact ⟨rfl,rfl⟩\n  | succ n ih =>\n    simp only [repeatWord,Charge.alt_append,Charge.sign_append,ha,hs,ih.1,ih.2] <;>\n      exact ⟨rfl,rfl⟩\n\nprivate theorem replicate_even_alt_sign (c n : Nat) :\n    Charge.alt (List.replicate (2*n) c)=0 ∧\n      Charge.sign (List.replicate (2*n) c)=1 := by\n  induction n with\n  | zero => exact ⟨rfl,rfl⟩\n  | succ n ih =>\n    rw [show 2*(n+1)=(2*n+1)+1 by omega]\n    constructor\n    · simp only [List.replicate_succ,Charge.alt,ih.1] <;> omega\n    · simp only [List.replicate_succ,Charge.sign,ih.2] <;> rfl\n\n/-- The exact source charge is-22, so it satisfies the original zero\nmodulo11 invariant. Both displayed successor charges are exactly zero. -/\ntheorem zero_charge_data (n : Nat) :\n    Charge.charge 6 (zeroSource n)=(-22 : Int) ∧\n    Charge.charge 6 (zeroSource n)%11=0 ∧\n    Charge.charge 12 (zeroMiddle n)=0 ∧ Charge.charge 6 zeroFinal=0 := by\n  have hr:=repeatWord_zero_alt_sign [11,1,1,11] n (by rfl) (by rfl)\n  have he :\n      Charge.alt (List.replicate (4*n+2) 3)=0 ∧\n        Charge.sign (List.replicate (4*n+2) 3)=1 := by\n    simpa only [show 2*(2*n+1)=4*n+2 by omega] using\n      replicate_even_alt_sign 3 (2*n+1)\n  have hsource : Charge.charge 6 (zeroSource n)=(-22 : Int) := by\n    simp only [zeroSource,Charge.charge,Charge.alt_append,Charge.sign_append,hr.1,hr.2] <;> rfl\n  refine ⟨hsource,?_,?_,rfl⟩\n  · rw [hsource] <;> rfl\n  · simp only [zeroMiddle,Charge.charge,Charge.alt_append,Charge.sign_append,he.1,he.2] <;> rfl\n\nprivate theorem repeatWord_bounded (w : List Nat) (n : Nat)\n    (hw : ∀ x,x∈w→x≤18) : ∀ x,x∈repeatWord w n→x≤18 := by\n  induction n with\n  | zero =>\n    intro x hx\n    simp [repeatWord] at hx\n  | succ n ih =>\n    intro x hx\n    change x∈w ++ repeatWord w n at hx\n    rcases List.mem_append.mp hx with hx | hx\n    · exact hw x hx\n    · exact ih x hx\n\n/-- All coefficients retain the original bound and the actual cap heads\nare8,17,8. No physical entry is inferred from these list facts. -/\ntheorem zero_family_bounds (n : Nat) :\n    (∀ x,x∈zeroSource n→x≤18) ∧\n    (∀ x,x∈zeroMiddle n→x≤18) ∧\n    (∀ x,x∈zeroFinal→x≤18) ∧\n    (zeroSource n).headD 0=8 ∧\n    (zeroMiddle n).headD 0=17 ∧ zeroFinal.headD 0=8 := by\n  have hb:=repeatWord_bounded [11,1,1,11] n (by\n    intro x hx\n    simp at hx\n    omega)\n  refine ⟨?_,?_,?_,rfl,rfl,rfl⟩\n  · intro x hx\n    by_cases hmem : x∈repeatWord [11,1,1,11] n\n    · exact hb x hmem\n    · simp [zeroSource,hmem] at hx\n      omega\n  · intro x hx\n    by_cases he : x=3\n    · omega\n    · simp [zeroMiddle,List.mem_replicate,he] at hx\n      omega\n  · intro x hx\n    simp [zeroFinal] at hx\n    omega\n\n",
+    "new_print_lines": "#print axioms zero_charge_data\n#print axioms zero_family_bounds\n",
+    "independent_forward_pin": {
+      "git_blob": "436e7f2f603a37b79f94e9e2e0ac2d255ab6ccf2",
+      "bytes": 15235,
+      "sha256": "cf1449b28948a30adb72a1114060ef661f61b6f6c333bc723ea1d09b139cb2b4"
+    },
+    "independent_inverse_pin": {
+      "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+      "bytes": 11696,
+      "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+    }
+  },
+  "literal_reused_helpers": [
+    {
+      "name": "repeatWord_snoc",
+      "source": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "old_span": {
+        "start_utf8": 616,
+        "end_utf8": 884,
+        "pin": {
+          "git_blob": "a3b7bb6f243bfbf5d69d34764ef244e8f288c610",
+          "bytes": 268,
+          "sha256": "0213ee979d8846631bf51aaa1da7648fe1c769f099eef9c804d8ecfe15917d5d"
+        }
+      },
+      "new_span": {
+        "start_utf8": 704,
+        "end_utf8": 972,
+        "pin": {
+          "git_blob": "a3b7bb6f243bfbf5d69d34764ef244e8f288c610",
+          "bytes": 268,
+          "sha256": "0213ee979d8846631bf51aaa1da7648fe1c769f099eef9c804d8ecfe15917d5d"
+        }
+      }
+    },
+    {
+      "name": "repeatWord_reverse",
+      "source": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "old_span": {
+        "start_utf8": 884,
+        "end_utf8": 1212,
+        "pin": {
+          "git_blob": "031961c7277863505765921c07480f26da5316ae",
+          "bytes": 328,
+          "sha256": "629c1119952816165d4754b58682c5630510426bc6933ccfc777d8667820118e"
+        }
+      },
+      "new_span": {
+        "start_utf8": 972,
+        "end_utf8": 1300,
+        "pin": {
+          "git_blob": "031961c7277863505765921c07480f26da5316ae",
+          "bytes": 328,
+          "sha256": "629c1119952816165d4754b58682c5630510426bc6933ccfc777d8667820118e"
+        }
+      }
+    },
+    {
+      "name": "normalize_append",
+      "source": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "old_span": {
+        "start_utf8": 1212,
+        "end_utf8": 1537,
+        "pin": {
+          "git_blob": "4044959ea053a433580b816076d1f054f8555e1b",
+          "bytes": 325,
+          "sha256": "2709e69214a46c2572745e18b4d08559533dc56c80dcd254e3f1632df4f24b80"
+        }
+      },
+      "new_span": {
+        "start_utf8": 1300,
+        "end_utf8": 1625,
+        "pin": {
+          "git_blob": "4044959ea053a433580b816076d1f054f8555e1b",
+          "bytes": 325,
+          "sha256": "2709e69214a46c2572745e18b4d08559533dc56c80dcd254e3f1632df4f24b80"
+        }
+      }
+    },
+    {
+      "name": "normalize_repeat",
+      "source": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "old_span": {
+        "start_utf8": 1537,
+        "end_utf8": 1806,
+        "pin": {
+          "git_blob": "8b125dec669c7fa09fd29f068ac187e1e7c9c71f",
+          "bytes": 269,
+          "sha256": "ff54f62f7be07662ed4084c572d9972442141c1d898b60828bbdcfd051499277"
+        }
+      },
+      "new_span": {
+        "start_utf8": 1625,
+        "end_utf8": 1894,
+        "pin": {
+          "git_blob": "8b125dec669c7fa09fd29f068ac187e1e7c9c71f",
+          "bytes": 269,
+          "sha256": "ff54f62f7be07662ed4084c572d9972442141c1d898b60828bbdcfd051499277"
+        }
+      }
+    },
+    {
+      "name": "normalize_threes",
+      "source": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "old_span": {
+        "start_utf8": 1806,
+        "end_utf8": 2094,
+        "pin": {
+          "git_blob": "79e5ec0004852eece52301eb8a8dc48ce6ff9ca1",
+          "bytes": 288,
+          "sha256": "54706d5420c36a8bd6e5cf8a22adca8cb616b4de9541000448bab622fd215094"
+        }
+      },
+      "new_span": {
+        "start_utf8": 1894,
+        "end_utf8": 2182,
+        "pin": {
+          "git_blob": "79e5ec0004852eece52301eb8a8dc48ce6ff9ca1",
+          "bytes": 288,
+          "sha256": "54706d5420c36a8bd6e5cf8a22adca8cb616b4de9541000448bab622fd215094"
+        }
+      }
+    },
+    {
+      "name": "zip_replicate",
+      "source": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "old_span": {
+        "start_utf8": 2094,
+        "end_utf8": 2497,
+        "pin": {
+          "git_blob": "e46fd656953004ea9fe9c6f9fd844493a5a0b9b2",
+          "bytes": 403,
+          "sha256": "50fda2224c541b119a36daee0efb0501008707b89d8138d4de329ae540f62e60"
+        }
+      },
+      "new_span": {
+        "start_utf8": 2182,
+        "end_utf8": 2585,
+        "pin": {
+          "git_blob": "e46fd656953004ea9fe9c6f9fd844493a5a0b9b2",
+          "bytes": 403,
+          "sha256": "50fda2224c541b119a36daee0efb0501008707b89d8138d4de329ae540f62e60"
+        }
+      }
+    },
+    {
+      "name": "replicate_split",
+      "source": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "old_span": {
+        "start_utf8": 2497,
+        "end_utf8": 2657,
+        "pin": {
+          "git_blob": "211c7d5a950bf1ca2fb9a012df1bd937352f736a",
+          "bytes": 160,
+          "sha256": "55ea2e0201a1097c1b44de88c5d48c5b2e7f6faa94f90ff41d98781b84dcda4d"
+        }
+      },
+      "new_span": {
+        "start_utf8": 2585,
+        "end_utf8": 2745,
+        "pin": {
+          "git_blob": "211c7d5a950bf1ca2fb9a012df1bd937352f736a",
+          "bytes": 160,
+          "sha256": "55ea2e0201a1097c1b44de88c5d48c5b2e7f6faa94f90ff41d98781b84dcda4d"
+        }
+      }
+    },
+    {
+      "name": "trim_snoc",
+      "source": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "old_span": {
+        "start_utf8": 2657,
+        "end_utf8": 2827,
+        "pin": {
+          "git_blob": "274c148185b804a2315b7688da6427ecfc6e2f89",
+          "bytes": 170,
+          "sha256": "6d09e878111778e4ffb36ad11f1c1bcb9dd8df5a15268a4b1f07fbfdf2273eb0"
+        }
+      },
+      "new_span": {
+        "start_utf8": 2745,
+        "end_utf8": 2915,
+        "pin": {
+          "git_blob": "274c148185b804a2315b7688da6427ecfc6e2f89",
+          "bytes": 170,
+          "sha256": "6d09e878111778e4ffb36ad11f1c1bcb9dd8df5a15268a4b1f07fbfdf2273eb0"
+        }
+      }
+    },
+    {
+      "name": "trim_keep_last",
+      "source": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "old_span": {
+        "start_utf8": 2827,
+        "end_utf8": 3015,
+        "pin": {
+          "git_blob": "7a14b4e1bf78ddda2b48b7ecddb135299d7b1926",
+          "bytes": 188,
+          "sha256": "1ed8553132d8a0640b17015fd4f3c68a98683bdefb75966e9e00d55524d89a1d"
+        }
+      },
+      "new_span": {
+        "start_utf8": 2915,
+        "end_utf8": 3103,
+        "pin": {
+          "git_blob": "7a14b4e1bf78ddda2b48b7ecddb135299d7b1926",
+          "bytes": 188,
+          "sha256": "1ed8553132d8a0640b17015fd4f3c68a98683bdefb75966e9e00d55524d89a1d"
+        }
+      }
+    },
+    {
+      "name": "trim_replicate",
+      "source": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "old_span": {
+        "start_utf8": 3015,
+        "end_utf8": 3426,
+        "pin": {
+          "git_blob": "d8a8e066ebb2959086e1f1a1287cd40bc5603b38",
+          "bytes": 411,
+          "sha256": "562155a6986397fe88b17ac663aaab86aa220a5be94e62fe00a6b41edd514ba2"
+        }
+      },
+      "new_span": {
+        "start_utf8": 3103,
+        "end_utf8": 3514,
+        "pin": {
+          "git_blob": "d8a8e066ebb2959086e1f1a1287cd40bc5603b38",
+          "bytes": 411,
+          "sha256": "562155a6986397fe88b17ac663aaab86aa220a5be94e62fe00a6b41edd514ba2"
+        }
+      }
+    },
+    {
+      "name": "repeatWord_length",
+      "source": {
+        "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+        "bytes": 11696,
+        "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+      },
+      "old_span": {
+        "start_utf8": 3426,
+        "end_utf8": 3637,
+        "pin": {
+          "git_blob": "2d568eee1035ae0e30ff2c2f7308525257685d76",
+          "bytes": 211,
+          "sha256": "7082b5663f5fe10ec72ecd0957ed17f5ab282cf2328e32685140eff22e8f4ac6"
+        }
+      },
+      "new_span": {
+        "start_utf8": 3514,
+        "end_utf8": 3725,
+        "pin": {
+          "git_blob": "2d568eee1035ae0e30ff2c2f7308525257685d76",
+          "bytes": 211,
+          "sha256": "7082b5663f5fe10ec72ecd0957ed17f5ab282cf2328e32685140eff22e8f4ac6"
+        }
+      }
+    },
+    {
+      "name": "repeatWord_bounded",
+      "source": {
+        "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+        "bytes": 11367,
+        "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+      },
+      "old_span": {
+        "start_utf8": 10053,
+        "end_utf8": 10423,
+        "pin": {
+          "git_blob": "0e83a7b833c984dd244b2147c4777c83bdc25c08",
+          "bytes": 370,
+          "sha256": "e1f621b99ea1d990202445ad38260f032c3cb335b84f4145de12b33882a97455"
+        }
+      },
+      "new_span": {
+        "start_utf8": 13814,
+        "end_utf8": 14184,
+        "pin": {
+          "git_blob": "0e83a7b833c984dd244b2147c4777c83bdc25c08",
+          "bytes": 370,
+          "sha256": "e1f621b99ea1d990202445ad38260f032c3cb335b84f4145de12b33882a97455"
+        }
+      }
+    }
+  ],
+  "original_core": {
+    "module": "P196.Core.OuterCharge",
+    "source": {
+      "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+      "bytes": 10321,
+      "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+    },
+    "complete_body_authority": {
+      "git_blob": "bb0d5cd9422e29bd332347bdd9f17a7df225f0a8",
+      "bytes": 134592,
+      "sha256": "fb7d47af5dd457cdc741e993874ee9a6e5a7034c7e2b5c7dc5a0f332829264cc"
+    },
+    "regions": [
+      {
+        "name": "alt",
+        "start_utf8": 400,
+        "end_utf8": 474,
+        "body": "def alt : List Nat → Int\n  | [] => 0\n  | x :: xs => (x : Int) - alt xs\n\n",
+        "pin": {
+          "git_blob": "c12c192fb660f028b36f922266c31ad4e7741faf",
+          "bytes": 74,
+          "sha256": "46c541f961dee0175417db62b3727c75e5c94a22b05ddb29f9ac67752f5e2b23"
+        }
+      },
+      {
+        "name": "sign",
+        "start_utf8": 474,
+        "end_utf8": 539,
+        "body": "def sign : List Nat → Int\n  | [] => 1\n  | _ :: xs => -sign xs\n\n",
+        "pin": {
+          "git_blob": "d5feb984b8c529bcf88749f7b6f6a16b81613347",
+          "bytes": 65,
+          "sha256": "c76f402c04caaab7896e6c16227e0be0354133f9abe1e7f2585a38def47d6eb9"
+        }
+      },
+      {
+        "name": "charge",
+        "start_utf8": 539,
+        "end_utf8": 616,
+        "body": "def charge (c : Nat) (w : List Nat) : Int := 2 * alt w + sign w * (c : Int)\n\n",
+        "pin": {
+          "git_blob": "c67d8154530fd480a795ca88dbb11eaf5bdbba4d",
+          "bytes": 77,
+          "sha256": "4d6067a63d0edb904b43b0f7825ff7e3a8fbf7cee0db17c671395752864c726d"
+        }
+      },
+      {
+        "name": "normalize",
+        "start_utf8": 616,
+        "end_utf8": 790,
+        "body": "def normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\n",
+        "pin": {
+          "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+          "bytes": 174,
+          "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+        }
+      },
+      {
+        "name": "trim",
+        "start_utf8": 790,
+        "end_utf8": 889,
+        "body": "def trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+        "pin": {
+          "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+          "bytes": 99,
+          "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+        }
+      },
+      {
+        "name": "step",
+        "start_utf8": 889,
+        "end_utf8": 1267,
+        "body": "def step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\n",
+        "pin": {
+          "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+          "bytes": 378,
+          "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+        }
+      },
+      {
+        "name": "alt_append",
+        "start_utf8": 1627,
+        "end_utf8": 1848,
+        "body": "theorem alt_append (a b : List Nat) : alt (a ++ b) = alt a + sign a * alt b := by\n  induction a with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    simp only [List.cons_append, alt, sign, ih, Int.neg_mul]\n    omega\n\n",
+        "pin": {
+          "git_blob": "f0ae99094aa523bfcd2896c489daa5f8d02753e7",
+          "bytes": 221,
+          "sha256": "82dc21e98b6a02b84db588b84d8cb571b3647ccc03a185dc22622b1c9433f0b4"
+        }
+      },
+      {
+        "name": "sign_append",
+        "start_utf8": 1458,
+        "end_utf8": 1627,
+        "body": "theorem sign_append (a b : List Nat) : sign (a ++ b) = sign a * sign b := by\n  induction a with\n  | nil => simp [sign]\n  | cons x xs ih => simp [sign, ih, Int.neg_mul]\n\n",
+        "pin": {
+          "git_blob": "544951a8654d5b1a7a93706045d83cf77867cf0b",
+          "bytes": 169,
+          "sha256": "d6e1dd7338e7de30eff8a92b8bf44b9a28ccd04b07ffde94985c4df8c93b5e4c"
+        }
+      },
+      {
+        "name": "rawZero",
+        "start_utf8": 4901,
+        "end_utf8": 5108,
+        "body": "def rawZero (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (R.1.reverse ++ [c - 9 * k])\n\n",
+        "pin": {
+          "git_blob": "96b3b0ddf13e226c074afc7f27e050d404e506e8",
+          "bytes": 207,
+          "sha256": "0791876fd804b1aa18127f7377335753fe668650bb4f3e50dc02580b940dc478"
+        }
+      },
+      {
+        "name": "rawOne",
+        "start_utf8": 5108,
+        "end_utf8": 5304,
+        "body": "def rawOne (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (1 :: R.1.reverse)\n\n",
+        "pin": {
+          "git_blob": "40a52ae706332b424eaa7074f0febd3a10a87518",
+          "bytes": 196,
+          "sha256": "8e1179a4cc4e46fa5d6cc5a5ad01052677e8f97abe1811d2df7d754726181e11"
+        }
+      },
+      {
+        "name": "step_charge_nonoverflow",
+        "start_utf8": 8241,
+        "end_utf8": 8675,
+        "body": "theorem step_charge_nonoverflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0) :\n    (charge (step c B).1 (step c B).2 - 2 * charge c B) % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_zero_charge c k B hck hg\n  simpa [step, hg, rawZero, charge_trim, k] using h\n\n",
+        "pin": {
+          "git_blob": "9a11f9e96b9357bee2a08db2fcaf636937ad8329",
+          "bytes": 434,
+          "sha256": "fa0ee0a7da74ddf738f82980e0bbbb002db2ca9e068bfbd9a0d4141a3db56f4d"
+        }
+      },
+      {
+        "name": "step_charge_overflow",
+        "start_utf8": 8675,
+        "end_utf8": 9085,
+        "body": "theorem step_charge_overflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_one_charge c k B hck hg\n  simpa [step, hg, rawOne, charge_trim, k] using h\n\n",
+        "pin": {
+          "git_blob": "d55802b4a53939db0ad16d8428922099a42a207c",
+          "bytes": 410,
+          "sha256": "cbeeac1ec6f792c34f4a475ca5e316d3b8a1d681554aee93b8cebf81a3fbc77c"
+        }
+      },
+      {
+        "name": "step_charge_preserves_zero",
+        "start_utf8": 9085,
+        "end_utf8": 9767,
+        "body": "theorem step_charge_preserves_zero (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hB : ∀ x ∈ B, x ≤ 18) (hz : charge c B % 11 = 0) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  have hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 ≤ 1 := by\n    apply normalize_carry\n    · split <;> omega\n    · intro x hx\n      exact hB x (by simpa using hx)\n  by_cases hzero : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0\n  · have h := step_charge_nonoverflow c B hc0 hc1 hc9 hzero\n    omega\n  · have hone : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1 := by omega\n    exact step_charge_overflow c B hc0 hc1 hc9 hone\n\n",
+        "pin": {
+          "git_blob": "b0d73585366cd7f7072bbd53b4ee9048fa44cc83",
+          "bytes": 682,
+          "sha256": "68ad9d3e048c801577dba4ee088688c9cba107e8ec584fa603249cc9a50a6c9e"
+        }
+      }
+    ],
+    "object_status": "CANONICAL_ACCEPTED_OBJECT_NOT_SUPPLIED"
+  },
+  "runtime_api_bindings_reused": [
+    {
+      "source": {
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "path": "src/Init/Data/List/Basic.lean",
+      "region": {
+        "name": "replicate_succ",
+        "body": "theorem replicate_succ {a : α} {n : Nat} : replicate (n+1) a = a :: replicate n a := rfl\n\n",
+        "pin": {
+          "git_blob": "cbfb2222222f58b5cbbb5eba1ceab547c3f521d8",
+          "bytes": 91,
+          "sha256": "3a00059d2d3552647b6ff183f53447353e91c8e046215c7719146259b8bd8c89"
+        },
+        "start_utf8": 26305,
+        "end_utf8": 26396
+      }
+    },
+    {
+      "source": {
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "path": "src/Init/Data/List/Basic.lean",
+      "region": {
+        "name": "zipWith_cons_cons",
+        "body": "theorem zipWith_cons_cons {f : α → β → γ} :\n    zipWith f (a :: as) (b :: bs) = f a b :: zipWith f as bs := rfl\n\n",
+        "pin": {
+          "git_blob": "ef87bd02dca8d8e013a2b0e301c44fa8a2b24ef5",
+          "bytes": 120,
+          "sha256": "022f553233209ce4507753c45add7b4a8bdafe9237ddd06ad563a29121c302c4"
+        },
+        "start_utf8": 65450,
+        "end_utf8": 65570
+      }
+    },
+    {
+      "source": {
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "path": "src/Init/Data/List/Lemmas.lean",
+      "region": {
+        "name": "replicate_append_replicate",
+        "body": "theorem replicate_append_replicate : replicate n a ++ replicate m a = replicate (n + m) a := by\n  rw [eq_replicate_iff]\n  constructor\n  · simp\n  · intro b\n    simp only [mem_append, mem_replicate, ne_eq]\n    rintro (⟨-, rfl⟩ | ⟨_, rfl⟩) <;> rfl\n\n",
+        "pin": {
+          "git_blob": "24c5174c1e85b4e5971263686e75e7f90c06d9a8",
+          "bytes": 256,
+          "sha256": "b07403ae6e1c775ed55d2d1ca381904683119274f97906d1b35027fb27bf0651"
+        },
+        "start_utf8": 89326,
+        "end_utf8": 89582
+      }
+    },
+    {
+      "source": {
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "path": "src/Init/Data/List/Lemmas.lean",
+      "region": {
+        "name": "reverse_replicate",
+        "body": "theorem reverse_replicate {n : Nat} {a : α} : reverse (replicate n a) = replicate n a :=\n  eq_replicate_iff.2\n    ⟨by rw [length_reverse, length_replicate],\n     fun _ h => eq_of_mem_replicate (mem_reverse.1 h)⟩\n\n",
+        "pin": {
+          "git_blob": "1bce844a7a2de3031a4d63bf5566b7fd225dbc63",
+          "bytes": 218,
+          "sha256": "dd59198ef737fddc2967230c1efe287e62b97a63e0e0e2dbff5a87d190326dd7"
+        },
+        "start_utf8": 100808,
+        "end_utf8": 101026
+      }
+    },
+    {
+      "source": {
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "path": "src/Init/Data/List/Lemmas.lean",
+      "region": {
+        "name": "mem_replicate",
+        "body": "theorem mem_replicate {a b : α} : ∀ {n}, b ∈ replicate n a ↔ n ≠ 0 ∧ b = a\n  | 0 => by simp\n  | n+1 => by simp [replicate_succ, mem_replicate, Nat.succ_ne_zero]\n\n",
+        "pin": {
+          "git_blob": "6a1ce831e4809033016cfd30149d3caf8097e14c",
+          "bytes": 173,
+          "sha256": "5f00a1eceb79a3f494119d1feff916bd6f92f9d630c8821175f40a4fa535769b"
+        },
+        "start_utf8": 84941,
+        "end_utf8": 85114
+      }
+    }
+  ],
+  "checks": [
+    {
+      "label": "selected ordinary source identity",
+      "pass": true
+    },
+    {
+      "label": "complete author source equals independently read source",
+      "pass": true
+    },
+    {
+      "label": "author source-only status",
+      "pass": true
+    },
+    {
+      "label": "fixed baseline source identity",
+      "pass": true
+    },
+    {
+      "label": "baseline source equals peer79 whole subject",
+      "pass": true
+    },
+    {
+      "label": "baseline peer79 immutable pin",
+      "pass": true
+    },
+    {
+      "label": "unchanged345 full body",
+      "pass": true
+    },
+    {
+      "label": "unchanged345 closed63 authority",
+      "pass": true
+    },
+    {
+      "label": "sole import canonical345",
+      "pass": true
+    },
+    {
+      "label": "namespace and exact five print endpoints",
+      "pass": true
+    },
+    {
+      "label": "proof options preserved",
+      "pass": true
+    },
+    {
+      "label": "no evaluator or trust bypass",
+      "pass": true
+    },
+    {
+      "label": "seventeen exact replacement multiplicities",
+      "pass": true,
+      "detail": [
+        {
+          "old": "LocalResetAbsorptionVariant",
+          "new": "LocalResetZeroChargeAbsorption",
+          "expected": 2,
+          "actual": 2,
+          "pass": true
+        },
+        {
+          "old": "variantSource",
+          "new": "zeroSource",
+          "expected": 21,
+          "actual": 21,
+          "pass": true
+        },
+        {
+          "old": "variantMiddle",
+          "new": "zeroMiddle",
+          "expected": 27,
+          "actual": 27,
+          "pass": true
+        },
+        {
+          "old": "variantFinal",
+          "new": "zeroFinal",
+          "expected": 13,
+          "actual": 13,
+          "pass": true
+        },
+        {
+          "old": "variant_",
+          "new": "zero_",
+          "expected": 28,
+          "actual": 28,
+          "pass": true
+        },
+        {
+          "old": "[8,12,9,11,11]",
+          "new": "[8,12,9,14,11]",
+          "expected": 1,
+          "actual": 1,
+          "pass": true
+        },
+        {
+          "old": "[8,12,9,11]",
+          "new": "[8,12,9,14]",
+          "expected": 3,
+          "actual": 3,
+          "pass": true
+        },
+        {
+          "old": "[17,5,0,4,4]",
+          "new": "[17,5,0,10,4]",
+          "expected": 3,
+          "actual": 3,
+          "pass": true
+        },
+        {
+          "old": "[8,13,5,4,8,7]",
+          "new": "[8,13,5,1,5,7]",
+          "expected": 1,
+          "actual": 1,
+          "pass": true
+        },
+        {
+          "old": "[8,2,0,2,2]",
+          "new": "[8,2,0,5,2]",
+          "expected": 3,
+          "actual": 3,
+          "pass": true
+        },
+        {
+          "old": "[2,2,0,3,9]",
+          "new": "[2,5,0,3,9]",
+          "expected": 3,
+          "actual": 3,
+          "pass": true
+        },
+        {
+          "old": "[7,6,0,4,4]",
+          "new": "[7,6,0,0,5]",
+          "expected": 3,
+          "actual": 3,
+          "pass": true
+        },
+        {
+          "old": "[4,4,0,5,7]",
+          "new": "[4,0,1,5,7]",
+          "expected": 3,
+          "actual": 3,
+          "pass": true
+        },
+        {
+          "old": "[4,4,0,5,17]",
+          "new": "[4,10,0,5,17]",
+          "expected": 1,
+          "actual": 1,
+          "pass": true
+        },
+        {
+          "old": "V.getD 2 0=17",
+          "new": "V.getD 2 0=16",
+          "expected": 1,
+          "actual": 1,
+          "pass": true
+        },
+        {
+          "old": "/-! A separate rotated-tail absorption supplement.\nThe original34553 source is unchanged. All generic private helper\nbodies below reuse its unentered source literally. The new family has\na different fourth source coefficient. The later pair statements are\nfinite cap-map diagnostics, not an all-time or actual196 claim. -/",
+          "new": "/-! A separate charge-compatible absorption supplement.\nThe original34553 and fourth11 supplement remain unchanged. This family\nhas fourth coefficient14 and original alternating charge-22, hence zero\nmodulo11. Its finite original cap-pair sequence agrees with one complete\nstabilized joint cycle. Neither charge compatibility nor that finite\nagreement proves an all-time trajectory or an actual196 entry. -/",
+          "expected": 1,
+          "actual": 1,
+          "pass": true
+        },
+        {
+          "old": "/-- The exact fourth11 variant trims one flat cell, then4*n+2 growing\ncells. Its three original cap clocks are0,1,0; all n are covered. -/",
+          "new": "/-- The exact fourth14 family trims one flat cell, then4*n+2 growing\ncells. Its three original cap clocks are0,1,0; all n are covered. -/",
+          "expected": 1,
+          "actual": 1,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "label": "one old finite-diagnostic region",
+      "pass": true
+    },
+    {
+      "label": "one selected charge/bounds insertion anchor",
+      "pass": true
+    },
+    {
+      "label": "whole twenty-group forward identity",
+      "pass": true,
+      "detail": {
+        "derived_pin": {
+          "git_blob": "436e7f2f603a37b79f94e9e2e0ac2d255ab6ccf2",
+          "bytes": 15235,
+          "sha256": "cf1449b28948a30adb72a1114060ef661f61b6f6c333bc723ea1d09b139cb2b4"
+        },
+        "actual": {
+          "git_blob": "436e7f2f603a37b79f94e9e2e0ac2d255ab6ccf2",
+          "bytes": 15235,
+          "sha256": "cf1449b28948a30adb72a1114060ef661f61b6f6c333bc723ea1d09b139cb2b4"
+        }
+      }
+    },
+    {
+      "label": "whole twenty-group inverse identity",
+      "pass": true,
+      "detail": {
+        "inverse_pin": {
+          "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+          "bytes": 11696,
+          "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+        },
+        "baseline": {
+          "git_blob": "6fd064714de7643d5ac5deeb7f03e2647e2e3445",
+          "bytes": 11696,
+          "sha256": "782257ff6d3f2b5d5a7356f5c899110fecce4158db1f16e2ad1ed59364edc87d"
+        }
+      }
+    },
+    {
+      "label": "all32 own declaration names/order",
+      "pass": true
+    },
+    {
+      "label": "complete own span repeatWord_snoc",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "a3b7bb6f243bfbf5d69d34764ef244e8f288c610",
+          "bytes": 268,
+          "sha256": "0213ee979d8846631bf51aaa1da7648fe1c769f099eef9c804d8ecfe15917d5d"
+        },
+        "start_utf8": 704,
+        "end_utf8": 972
+      }
+    },
+    {
+      "label": "complete own span repeatWord_reverse",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "031961c7277863505765921c07480f26da5316ae",
+          "bytes": 328,
+          "sha256": "629c1119952816165d4754b58682c5630510426bc6933ccfc777d8667820118e"
+        },
+        "start_utf8": 972,
+        "end_utf8": 1300
+      }
+    },
+    {
+      "label": "complete own span normalize_append",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "4044959ea053a433580b816076d1f054f8555e1b",
+          "bytes": 325,
+          "sha256": "2709e69214a46c2572745e18b4d08559533dc56c80dcd254e3f1632df4f24b80"
+        },
+        "start_utf8": 1300,
+        "end_utf8": 1625
+      }
+    },
+    {
+      "label": "complete own span normalize_repeat",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "8b125dec669c7fa09fd29f068ac187e1e7c9c71f",
+          "bytes": 269,
+          "sha256": "ff54f62f7be07662ed4084c572d9972442141c1d898b60828bbdcfd051499277"
+        },
+        "start_utf8": 1625,
+        "end_utf8": 1894
+      }
+    },
+    {
+      "label": "complete own span normalize_threes",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "79e5ec0004852eece52301eb8a8dc48ce6ff9ca1",
+          "bytes": 288,
+          "sha256": "54706d5420c36a8bd6e5cf8a22adca8cb616b4de9541000448bab622fd215094"
+        },
+        "start_utf8": 1894,
+        "end_utf8": 2182
+      }
+    },
+    {
+      "label": "complete own span zip_replicate",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "e46fd656953004ea9fe9c6f9fd844493a5a0b9b2",
+          "bytes": 403,
+          "sha256": "50fda2224c541b119a36daee0efb0501008707b89d8138d4de329ae540f62e60"
+        },
+        "start_utf8": 2182,
+        "end_utf8": 2585
+      }
+    },
+    {
+      "label": "complete own span replicate_split",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "211c7d5a950bf1ca2fb9a012df1bd937352f736a",
+          "bytes": 160,
+          "sha256": "55ea2e0201a1097c1b44de88c5d48c5b2e7f6faa94f90ff41d98781b84dcda4d"
+        },
+        "start_utf8": 2585,
+        "end_utf8": 2745
+      }
+    },
+    {
+      "label": "complete own span trim_snoc",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "274c148185b804a2315b7688da6427ecfc6e2f89",
+          "bytes": 170,
+          "sha256": "6d09e878111778e4ffb36ad11f1c1bcb9dd8df5a15268a4b1f07fbfdf2273eb0"
+        },
+        "start_utf8": 2745,
+        "end_utf8": 2915
+      }
+    },
+    {
+      "label": "complete own span trim_keep_last",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "7a14b4e1bf78ddda2b48b7ecddb135299d7b1926",
+          "bytes": 188,
+          "sha256": "1ed8553132d8a0640b17015fd4f3c68a98683bdefb75966e9e00d55524d89a1d"
+        },
+        "start_utf8": 2915,
+        "end_utf8": 3103
+      }
+    },
+    {
+      "label": "complete own span trim_replicate",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "d8a8e066ebb2959086e1f1a1287cd40bc5603b38",
+          "bytes": 411,
+          "sha256": "562155a6986397fe88b17ac663aaab86aa220a5be94e62fe00a6b41edd514ba2"
+        },
+        "start_utf8": 3103,
+        "end_utf8": 3514
+      }
+    },
+    {
+      "label": "complete own span repeatWord_length",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "2d568eee1035ae0e30ff2c2f7308525257685d76",
+          "bytes": 211,
+          "sha256": "7082b5663f5fe10ec72ecd0957ed17f5ab282cf2328e32685140eff22e8f4ac6"
+        },
+        "start_utf8": 3514,
+        "end_utf8": 3725
+      }
+    },
+    {
+      "label": "complete own span repeatWord_rotate",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "cc2d3f65c08b49a607be31b8f90e87f5cb27af28",
+          "bytes": 242,
+          "sha256": "0a8341dc4874ed998e9f82c02f086b30d03fded2a9ac47aa5ec25b6ec7f69a98"
+        },
+        "start_utf8": 3725,
+        "end_utf8": 3967
+      }
+    },
+    {
+      "label": "complete own span zip_zero_blocks",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "5d8a970f5dbf4417e60668baa79645a08a441c33",
+          "bytes": 562,
+          "sha256": "5a559e8393c9c6cd8c3bc95c9f50ac8b22b35308108e7f633ecbcfd6c565cb2b"
+        },
+        "start_utf8": 3967,
+        "end_utf8": 4529
+      }
+    },
+    {
+      "label": "complete own span zeroSource",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "2d05187ebc8f648bcecaa19258ceab18273b9d3e",
+          "bytes": 95,
+          "sha256": "10631bc71eb9f17c75f55d4fc5779319304d254dc86bad9770d1fdea9ca4874d"
+        },
+        "start_utf8": 4529,
+        "end_utf8": 4624
+      }
+    },
+    {
+      "label": "complete own span zeroMiddle",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "ba127de0d049f1c7593dbec26e4c260574d844ad",
+          "bytes": 84,
+          "sha256": "2a9e628b27d2a64ef733c81e040081a3abfe7d300c5649521f4dc4e50f3eac52"
+        },
+        "start_utf8": 4624,
+        "end_utf8": 4708
+      }
+    },
+    {
+      "label": "complete own span zeroFinal",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "ceaacb18034bdc28b00da52715a64d815f498c8f",
+          "bytes": 44,
+          "sha256": "14d860a6b81fc8cdea6f89fa5395035d2e03e8656fd0ed60e410e24e9e8ecc75"
+        },
+        "start_utf8": 4708,
+        "end_utf8": 4752
+      }
+    },
+    {
+      "label": "complete own span rotated_source_identity",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "9a94dd8a995c0e728e33e7709ae281b0cfa4184d",
+          "bytes": 407,
+          "sha256": "0a0f31c51c2359f3e1a90a38d782e7fe295b8749034ab368c0c31df1c40f8739"
+        },
+        "start_utf8": 4752,
+        "end_utf8": 5159
+      }
+    },
+    {
+      "label": "complete own span zero_source_scans",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "4ab24043483691e9cef0e1e6758898174a2d662f",
+          "bytes": 555,
+          "sha256": "ea9b5d4f474f4a9b462aafc4e426c6424e9c83274a5664125989afb2e23005e1"
+        },
+        "start_utf8": 5159,
+        "end_utf8": 5714
+      }
+    },
+    {
+      "label": "complete own span zero_middle_scans",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "8650ee576240e2224bc5bf81d5de349e23453e5b",
+          "bytes": 602,
+          "sha256": "d6ceb8c4178edb8c325d880e688a5d0fbd40f71bb2050af82de4d40f0824e745"
+        },
+        "start_utf8": 5714,
+        "end_utf8": 6316
+      }
+    },
+    {
+      "label": "complete own span zero_flat_raw",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "fca3775d05d916b41fd93bbad0e73e01e684edef",
+          "bytes": 790,
+          "sha256": "0bd84fddb1f663e8754fa1d44cdff5b02db6a568676c4f5770977952c670d0a0"
+        },
+        "start_utf8": 6316,
+        "end_utf8": 7106
+      }
+    },
+    {
+      "label": "complete own span zero_growing_raw",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "fcb9ba9945247eaa7a5c1f530d04105bd64634a6",
+          "bytes": 826,
+          "sha256": "dd8339eb37343580b832c4298c7c385faca183c9ff75d217950a99cb4eec7cf0"
+        },
+        "start_utf8": 7106,
+        "end_utf8": 7932
+      }
+    },
+    {
+      "label": "complete own span zero_middle_trim",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "44e2331875558f787e2576e1606383cbf8a7655e",
+          "bytes": 324,
+          "sha256": "b7bf951e017a0596e1fde7ac638ec833ecf9caa9b2d3f8c845b47edbec2d703b"
+        },
+        "start_utf8": 7932,
+        "end_utf8": 8256
+      }
+    },
+    {
+      "label": "complete own span zero_flat_stage",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "a7968c0b5dc4d4942c75c397845983a18079aeb8",
+          "bytes": 447,
+          "sha256": "52ca85e779cca355bbdab2d84d66156283d6c3e55359bbbd8ef3358453e8fb45"
+        },
+        "start_utf8": 8256,
+        "end_utf8": 8703
+      }
+    },
+    {
+      "label": "complete own span zero_growing_stage",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "75fc5a8a0b9678eaebf161a8b062954f8f68aca9",
+          "bytes": 442,
+          "sha256": "0c2026184dc22577ed7fb74f311aec328b0ec431bc7e637dfd52f9512f523629"
+        },
+        "start_utf8": 8703,
+        "end_utf8": 9145
+      }
+    },
+    {
+      "label": "complete own span exact_zero_scans",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "5242e25b435ef452c2e3f5880d905532b72dbb1c",
+          "bytes": 498,
+          "sha256": "e665bf0b24904286111c7edb5ce0b3d93b77ffb53274331ab87f45d1470893e0"
+        },
+        "start_utf8": 9215,
+        "end_utf8": 9713
+      }
+    },
+    {
+      "label": "complete own span zero_growing_absorption",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "dc31e0cd8b26fd3c1e88ab0bad29269f6cb9d423",
+          "bytes": 918,
+          "sha256": "3014d4c1cb174a514866d75057ca300f6f27fc850121b3216489404bc4649488"
+        },
+        "start_utf8": 9851,
+        "end_utf8": 10769
+      }
+    },
+    {
+      "label": "complete own span finite_zero_pair_diagnostics",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "544d9c9be4be6bd93953650a0e6b96768ef7a5e4",
+          "bytes": 1049,
+          "sha256": "07a36c2e70c3c5c92c7b12f5946a6638e9b99ccb1c48f51dd9c9b2bdf87e7b2e"
+        },
+        "start_utf8": 11040,
+        "end_utf8": 12089
+      }
+    },
+    {
+      "label": "complete own span repeatWord_zero_alt_sign",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "5cfb27086c760ee2789d7d1f1ac44b92e9abe0c3",
+          "bytes": 371,
+          "sha256": "d17a6d241e7d356f72d1b473218b70c1f45ad572fc791d8a7d6ac50eca815c70"
+        },
+        "start_utf8": 12089,
+        "end_utf8": 12460
+      }
+    },
+    {
+      "label": "complete own span replicate_even_alt_sign",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "1a2d06e56d1b7c4fc832aa6ff8994c5bc4005928",
+          "bytes": 406,
+          "sha256": "e1484e8065351665e19050daeb1c915cdb5c4a47b40efeeb98051d71e52a438d"
+        },
+        "start_utf8": 12460,
+        "end_utf8": 12866
+      }
+    },
+    {
+      "label": "complete own span zero_charge_data",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "78cb02b54f4542cec7425c44ba95ff442565ffc4",
+          "bytes": 805,
+          "sha256": "005b00cf3a920d02bb7484bdf58e3caf719eb30ed305738d13e5058d056a08c3"
+        },
+        "start_utf8": 13009,
+        "end_utf8": 13814
+      }
+    },
+    {
+      "label": "complete own span repeatWord_bounded",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "0e83a7b833c984dd244b2147c4777c83bdc25c08",
+          "bytes": 370,
+          "sha256": "e1f621b99ea1d990202445ad38260f032c3cb335b84f4145de12b33882a97455"
+        },
+        "start_utf8": 13814,
+        "end_utf8": 14184
+      }
+    },
+    {
+      "label": "complete own span zero_family_bounds",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "3f2666b2a7b235de364ef9fdbed02ba11731d8c4",
+          "bytes": 686,
+          "sha256": "fbc36ddc64cde900c51e2c12f62f46deecd98254acbe74e84064aa75860ab721"
+        },
+        "start_utf8": 14323,
+        "end_utf8": 15009
+      }
+    },
+    {
+      "label": "complete public header exact_zero_scans",
+      "pass": true,
+      "detail": {
+        "header": "theorem exact_zero_scans (n : Nat) :\n    (Charge.normalize (zeroSource n) 0=\n      ([8,2,0,5,2] ++ repeatWord [2,2,1,1] n ++ [2,2],0) ∧\n     Charge.normalize (zeroSource n).reverse 0=\n      ([1,1] ++ repeatWord [2,2,1,1] n ++ [2,5,0,3,9],0)) ∧\n    (Charge.normalize (zeroMiddle n) 0=\n      ([7,6,0,0,5] ++ List.replicate (4*n+2) 3,0) ∧\n     Charge.normalize (zeroMiddle n).reverse 1=\n      (4 :: List.replicate (4*n+1) 3 ++ [4,0,1,5,7],1)) :=\n",
+        "pin": {
+          "git_blob": "fab5f14abcce9af14279422025d78299bac6715b",
+          "bytes": 449,
+          "sha256": "329a8d8529faa069edfd9c15353f7a2f42a55865912151ad20d16a5c99acbf49"
+        }
+      }
+    },
+    {
+      "label": "complete public header zero_growing_absorption",
+      "pass": true,
+      "detail": {
+        "header": "theorem zero_growing_absorption (n : Nat) :\n    zeroSource n=\n      [8,12,9,14] ++ repeatWord [11,11,1,1] n ++ [11,11,1] ∧\n    Charge.step 6 (zeroSource n)=(12,zeroMiddle n) ∧\n    Charge.step 12 (zeroMiddle n)=(6,zeroFinal) ∧\n    (Charge.normalize (zeroSource n).reverse 0).2=0 ∧\n    (Charge.normalize (zeroMiddle n).reverse 1).2=1 ∧\n    (Charge.normalize zeroFinal.reverse 0).2=0 ∧\n    (zeroSource n).length=4*n+7 ∧\n    (zeroMiddle n).length=4*n+7 ∧ zeroFinal.length=6 := by\n",
+        "pin": {
+          "git_blob": "9a72d0f62328d63dc00db336af6ab9a135e4e28e",
+          "bytes": 492,
+          "sha256": "0a4f772b1c52d662d9bd52b55aa8612a080fbe5e61ec827840705b53adfab60d"
+        }
+      }
+    },
+    {
+      "label": "complete public header finite_zero_pair_diagnostics",
+      "pass": true,
+      "detail": {
+        "header": "theorem finite_zero_pair_diagnostics (n : Nat) :\n    let U:=(Charge.step 12 (Charge.step 6 zeroFinal).2).2\n    let V:=(Charge.step 12 (Charge.step 6 U).2).2\n    let W:=(Charge.step 12 (Charge.step 6 V).2).2\n    ((zeroSource n).getD 1 0,(zeroSource n).getD 2 0)=(12,9) ∧\n    (zeroFinal.getD 1 0,zeroFinal.getD 2 0)=(13,5) ∧\n    (U.getD 1 0,U.getD 2 0)=(14,8) ∧\n    (V.getD 1 0,V.getD 2 0)=(16,16) ∧\n    (W.getD 1 0,W.getD 2 0)=(12,9) ∧\n    U=[8,14,8,4,3,6,8] ∧ V=[8,16,16,16,14,9,10,10] ∧\n    W=[8,12,9,10,6,1,2,3,5,7] ∧\n    (Charge.normalize zeroFinal.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 zeroFinal).2.reverse 1).2=1 ∧\n    (Charge.normalize U.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 U).2.reverse 1).2=1 ∧\n    (Charge.normalize V.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 V).2.reverse 1).2=1 ∧\n    (Charge.normalize W.reverse 0).2=0 ∧\n    (Charge.normalize (Charge.step 6 W).2.reverse 1).2=1 := by\n",
+        "pin": {
+          "git_blob": "3b836ec8b79237cedda0b21c30218d183ae43423",
+          "bytes": 970,
+          "sha256": "0b1ddda545ce02a79a4f674521544e69bb4dfb7369c431a0ac5ccec3b3430ebf"
+        }
+      }
+    },
+    {
+      "label": "complete public header zero_charge_data",
+      "pass": true,
+      "detail": {
+        "header": "theorem zero_charge_data (n : Nat) :\n    Charge.charge 6 (zeroSource n)=(-22 : Int) ∧\n    Charge.charge 6 (zeroSource n)%11=0 ∧\n    Charge.charge 12 (zeroMiddle n)=0 ∧ Charge.charge 6 zeroFinal=0 := by\n",
+        "pin": {
+          "git_blob": "78de0940466136f40f68f7913ff177420165eafa",
+          "bytes": 208,
+          "sha256": "8895296b1b83f570e97c8d4c137313d83ba9e57c8b92f156f3d4a0f19801e3e8"
+        }
+      }
+    },
+    {
+      "label": "complete public header zero_family_bounds",
+      "pass": true,
+      "detail": {
+        "header": "theorem zero_family_bounds (n : Nat) :\n    (∀ x,x∈zeroSource n→x≤18) ∧\n    (∀ x,x∈zeroMiddle n→x≤18) ∧\n    (∀ x,x∈zeroFinal→x≤18) ∧\n    (zeroSource n).headD 0=8 ∧\n    (zeroMiddle n).headD 0=17 ∧ zeroFinal.headD 0=8 := by\n",
+        "pin": {
+          "git_blob": "8d913d7df1a617bbb8d0b143609807aed295b231",
+          "bytes": 255,
+          "sha256": "8695ac61d03d37752d1ac1141ac1f67232a9b5375d5a456cc3dd376a511781d1"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper repeatWord_snoc",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "a3b7bb6f243bfbf5d69d34764ef244e8f288c610",
+          "bytes": 268,
+          "sha256": "0213ee979d8846631bf51aaa1da7648fe1c769f099eef9c804d8ecfe15917d5d"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper repeatWord_reverse",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "031961c7277863505765921c07480f26da5316ae",
+          "bytes": 328,
+          "sha256": "629c1119952816165d4754b58682c5630510426bc6933ccfc777d8667820118e"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper normalize_append",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "4044959ea053a433580b816076d1f054f8555e1b",
+          "bytes": 325,
+          "sha256": "2709e69214a46c2572745e18b4d08559533dc56c80dcd254e3f1632df4f24b80"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper normalize_repeat",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "8b125dec669c7fa09fd29f068ac187e1e7c9c71f",
+          "bytes": 269,
+          "sha256": "ff54f62f7be07662ed4084c572d9972442141c1d898b60828bbdcfd051499277"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper normalize_threes",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "79e5ec0004852eece52301eb8a8dc48ce6ff9ca1",
+          "bytes": 288,
+          "sha256": "54706d5420c36a8bd6e5cf8a22adca8cb616b4de9541000448bab622fd215094"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper zip_replicate",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "e46fd656953004ea9fe9c6f9fd844493a5a0b9b2",
+          "bytes": 403,
+          "sha256": "50fda2224c541b119a36daee0efb0501008707b89d8138d4de329ae540f62e60"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper replicate_split",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "211c7d5a950bf1ca2fb9a012df1bd937352f736a",
+          "bytes": 160,
+          "sha256": "55ea2e0201a1097c1b44de88c5d48c5b2e7f6faa94f90ff41d98781b84dcda4d"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper trim_snoc",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "274c148185b804a2315b7688da6427ecfc6e2f89",
+          "bytes": 170,
+          "sha256": "6d09e878111778e4ffb36ad11f1c1bcb9dd8df5a15268a4b1f07fbfdf2273eb0"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper trim_keep_last",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "7a14b4e1bf78ddda2b48b7ecddb135299d7b1926",
+          "bytes": 188,
+          "sha256": "1ed8553132d8a0640b17015fd4f3c68a98683bdefb75966e9e00d55524d89a1d"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper trim_replicate",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "d8a8e066ebb2959086e1f1a1287cd40bc5603b38",
+          "bytes": 411,
+          "sha256": "562155a6986397fe88b17ac663aaab86aa220a5be94e62fe00a6b41edd514ba2"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper repeatWord_length",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "2d568eee1035ae0e30ff2c2f7308525257685d76",
+          "bytes": 211,
+          "sha256": "7082b5663f5fe10ec72ecd0957ed17f5ab282cf2328e32685140eff22e8f4ac6"
+        }
+      }
+    },
+    {
+      "label": "literal reused helper repeatWord_bounded",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "0e83a7b833c984dd244b2147c4777c83bdc25c08",
+          "bytes": 370,
+          "sha256": "e1f621b99ea1d990202445ad38260f032c3cb335b84f4145de12b33882a97455"
+        },
+        "source": {
+          "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+          "bytes": 11367,
+          "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+        },
+        "correct_source_selected": true
+      }
+    },
+    {
+      "label": "complete original Core identity and cached equality",
+      "pass": true
+    },
+    {
+      "label": "exact original Core region alt",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "c12c192fb660f028b36f922266c31ad4e7741faf",
+          "bytes": 74,
+          "sha256": "46c541f961dee0175417db62b3727c75e5c94a22b05ddb29f9ac67752f5e2b23"
+        },
+        "start_utf8": 400,
+        "end_utf8": 474
+      }
+    },
+    {
+      "label": "exact original Core region sign",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "d5feb984b8c529bcf88749f7b6f6a16b81613347",
+          "bytes": 65,
+          "sha256": "c76f402c04caaab7896e6c16227e0be0354133f9abe1e7f2585a38def47d6eb9"
+        },
+        "start_utf8": 474,
+        "end_utf8": 539
+      }
+    },
+    {
+      "label": "exact original Core region charge",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "c67d8154530fd480a795ca88dbb11eaf5bdbba4d",
+          "bytes": 77,
+          "sha256": "4d6067a63d0edb904b43b0f7825ff7e3a8fbf7cee0db17c671395752864c726d"
+        },
+        "start_utf8": 539,
+        "end_utf8": 616
+      }
+    },
+    {
+      "label": "exact original Core region normalize",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+          "bytes": 174,
+          "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+        },
+        "start_utf8": 616,
+        "end_utf8": 790
+      }
+    },
+    {
+      "label": "exact original Core region trim",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+          "bytes": 99,
+          "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+        },
+        "start_utf8": 790,
+        "end_utf8": 889
+      }
+    },
+    {
+      "label": "exact original Core region step",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+          "bytes": 378,
+          "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+        },
+        "start_utf8": 889,
+        "end_utf8": 1267
+      }
+    },
+    {
+      "label": "exact original Core region alt_append",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "f0ae99094aa523bfcd2896c489daa5f8d02753e7",
+          "bytes": 221,
+          "sha256": "82dc21e98b6a02b84db588b84d8cb571b3647ccc03a185dc22622b1c9433f0b4"
+        },
+        "start_utf8": 1627,
+        "end_utf8": 1848
+      }
+    },
+    {
+      "label": "exact original Core region sign_append",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "544951a8654d5b1a7a93706045d83cf77867cf0b",
+          "bytes": 169,
+          "sha256": "d6e1dd7338e7de30eff8a92b8bf44b9a28ccd04b07ffde94985c4df8c93b5e4c"
+        },
+        "start_utf8": 1458,
+        "end_utf8": 1627
+      }
+    },
+    {
+      "label": "exact original Core region rawZero",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "96b3b0ddf13e226c074afc7f27e050d404e506e8",
+          "bytes": 207,
+          "sha256": "0791876fd804b1aa18127f7377335753fe668650bb4f3e50dc02580b940dc478"
+        },
+        "start_utf8": 4901,
+        "end_utf8": 5108
+      }
+    },
+    {
+      "label": "exact original Core region rawOne",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "40a52ae706332b424eaa7074f0febd3a10a87518",
+          "bytes": 196,
+          "sha256": "8e1179a4cc4e46fa5d6cc5a5ad01052677e8f97abe1811d2df7d754726181e11"
+        },
+        "start_utf8": 5108,
+        "end_utf8": 5304
+      }
+    },
+    {
+      "label": "exact original Core region step_charge_nonoverflow",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "9a11f9e96b9357bee2a08db2fcaf636937ad8329",
+          "bytes": 434,
+          "sha256": "fa0ee0a7da74ddf738f82980e0bbbb002db2ca9e068bfbd9a0d4141a3db56f4d"
+        },
+        "start_utf8": 8241,
+        "end_utf8": 8675
+      }
+    },
+    {
+      "label": "exact original Core region step_charge_overflow",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "d55802b4a53939db0ad16d8428922099a42a207c",
+          "bytes": 410,
+          "sha256": "cbeeac1ec6f792c34f4a475ca5e316d3b8a1d681554aee93b8cebf81a3fbc77c"
+        },
+        "start_utf8": 8675,
+        "end_utf8": 9085
+      }
+    },
+    {
+      "label": "exact original Core region step_charge_preserves_zero",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "b0d73585366cd7f7072bbd53b4ee9048fa44cc83",
+          "bytes": 682,
+          "sha256": "68ad9d3e048c801577dba4ee088688c9cba107e8ec584fa603249cc9a50a6c9e"
+        },
+        "start_utf8": 9085,
+        "end_utf8": 9767
+      }
+    },
+    {
+      "label": "runtime API regions reuse exact closed79",
+      "pass": true
+    },
+    {
+      "label": "new finite diagnostic script identities only",
+      "pass": true
+    }
+  ],
+  "check_count": 83,
+  "failed": 0,
+  "findings": [
+    {
+      "topic": "Independent subject",
+      "finding": "The selected module imports unchanged34553. The fourth0 and fourth11 sources and their closed63/79 source reviews remain unchanged. The new source contains five public endpoints and32 complete declarations."
+    },
+    {
+      "topic": "Exact derivative",
+      "finding": "All twenty derivative groups close in both directions: seventeen replacement groups, one enlarged finite diagnostic, one charge/bounds insertion and one print-list insertion."
+    },
+    {
+      "topic": "Literal reuse",
+      "finding": "Eleven helpers are literal fourth11 reuse. The bounded-repeat helper is separately literal34553 reuse. Each declared source is preserved; no inherited proof or finite computation is repeated."
+    },
+    {
+      "topic": "Source scans",
+      "finding": "The fourth cell14 gives forward prefix8,2,0,5,2 and reverse suffix2,5,0,3,9. The repeated block preserves its inlet1 and2211 output; both full source scans exit0."
+    },
+    {
+      "topic": "Middle scans",
+      "finding": "The prefix17,5,0,10,4 emits7,6,0,0,5. The reverse three-run emits4 once and then threes at inlet0; its fixed suffix gives4,0,1,5,7 and final carry1."
+    },
+    {
+      "topic": "Flat alignment",
+      "finding": "The2211 and reflected1122 blocks pair to four threes. Fixed sums give17,5,0,10,4; the original trim removes the sole raw final12."
+    },
+    {
+      "topic": "Growing alignment",
+      "finding": "The original leading high digit1 and shifted reflected digits give8,13,5,1,5,7. Remaining paired threes and final2+4 give exactly4n+2 sixes; retained7 stops the maximal trim."
+    },
+    {
+      "topic": "Exact length quantities",
+      "finding": "Source/middle length is4n+7, final length6, growing raw length4n+8. Raw growing trim loss is4n+2; net source-to-final cap decrease is4n+1."
+    },
+    {
+      "topic": "Integer charge",
+      "finding": "The repeated block has alternating sum0/sign1. Source alternating sum−8 with odd sign gives charge−22. Middle alternating sum6 with odd sign and final alternating sum−3 with even sign give charges0 and0."
+    },
+    {
+      "topic": "Symbolic charge proof",
+      "finding": "The new helpers use induction with original alt_append/sign_append. The even three-run uses2(2n+1)=4n+2. The−22 residue modulo11 is a closed integer identity, without a growing-image sufficiency claim."
+    },
+    {
+      "topic": "Bounds and heads",
+      "finding": "Literal membership plus the imported bounded-repeat argument gives all three coefficient bounds≤18 and heads8,17,8. No physical predecessor or row is inferred."
+    },
+    {
+      "topic": "Finite projected cycle",
+      "finding": "The same nested step terms at even times0,2,4,6,8 state(12,9),(13,5),(14,8),(16,16),(12,9). The full time8 cap starts8,12,9,10, while every source starts8,12,9,14; complete states do not return."
+    },
+    {
+      "topic": "Clock range",
+      "finding": "The first two scans give clocks at0 and1. Eight later conjuncts give clocks at2 through9 on the same finite itinerary. No later persistence is asserted."
+    },
+    {
+      "topic": "Closed literal frontier",
+      "finding": "The finite diagnostic uses closed rfl terms after the symbolic first pair. Author scripts are retained computational evidence only; this peer performs no list-operator evaluation or kernel execution."
+    },
+    {
+      "topic": "Prehistory qualification",
+      "finding": "Zero residue and one projected cycle do not supply a growing predecessor, all-time alternation, an actual196 entry or persistent bands. Root's separate inverse investigation is neither used nor credited."
+    },
+    {
+      "topic": "Native prerequisites",
+      "finding": "The selected source and34553 remain unentered. Exact canonical Core source is known, but its accepted object custody remains unsupplied; no accepted supplier rebuild is authorized."
+    },
+    {
+      "topic": "Review outcome",
+      "finding": "No subject correction was found. The sole preparation failure was the reviewer's wrong baseline selector for repeatWord_bounded; the author's34553 origin and current bytes were correct."
+    }
+  ],
+  "finding_count": 17,
+  "reviewer_preparation": {
+    "prior_failed_check": {
+      "label": "literal reused helper repeatWord_bounded",
+      "pass": false,
+      "detail": {
+        "pin": {
+          "git_blob": "0e83a7b833c984dd244b2147c4777c83bdc25c08",
+          "bytes": 370,
+          "sha256": "e1f621b99ea1d990202445ad38260f032c3cb335b84f4145de12b33882a97455"
+        }
+      }
+    },
+    "cause": "Reviewer selected the fourth11 body for every reused helper. The author correctly identifies repeatWord_bounded as a literal import from original34553.",
+    "correction": "Select the exact declared helper source pin; verify the already-cached34553 original span and unchanged current body.",
+    "subject_change": false,
+    "old_proof_rerun": false
+  },
+  "diagnostic_policy": {
+    "author_computational_evidence_retained_at": {
+      "git_blob": "bb0d5cd9422e29bd332347bdd9f17a7df225f0a8",
+      "bytes": 134592,
+      "sha256": "fb7d47af5dd457cdc741e993874ee9a6e5a7034c7e2b5c7dc5a0f332829264cc"
+    },
+    "script_pin": {
+      "git_blob": "dd3b3792cf721303ac6a759f0bd3098f474dbd9c",
+      "bytes": 1358,
+      "sha256": "8ad8cbe5fcf3fefbbeb51612d93f925147478407b29a49e6906d638c9997c861"
+    },
+    "tail_script_pin": {
+      "git_blob": "941881f2cceb2a905214443708da6fcd1e655f42",
+      "bytes": 849,
+      "sha256": "1d1867de6f7cf3cb078c7b54030211ad47496171585e078cdf072c40ce9dec28"
+    },
+    "scripts_executed_by_reviewer": false,
+    "new_literal_evaluations": 0,
+    "native_credit": 0,
+    "parent_reported_later_failure": {
+      "status": "PARENT_REPORTED_COMPUTATIONAL_EVIDENCE_NOT_REEVALUATED_OR_NATIVE_CHECKED_HERE",
+      "source": "Root197ZeroChargeCandidateTraceScript / Root197ZeroChargeCandidateTrace",
+      "first_joint_deviation": {
+        "time": 48,
+        "actual": [
+          12,
+          8
+        ],
+        "expected": [
+          12,
+          9
+        ]
+      },
+      "first_clock_deviation": {
+        "time": 65,
+        "bulk": 12,
+        "actual": 0,
+        "expected": 1
+      },
+      "cap_at65": [
+        8,
+        8,
+        15,
+        2,
+        9,
+        8,
+        10,
+        14,
+        18,
+        14,
+        10,
+        4,
+        15,
+        9,
+        8,
+        10,
+        9,
+        11,
+        1,
+        9,
+        17,
+        6,
+        7,
+        15,
+        15,
+        11,
+        6,
+        8,
+        1,
+        18,
+        3,
+        14,
+        5,
+        15,
+        10,
+        13,
+        7,
+        16,
+        18,
+        12,
+        2,
+        3,
+        17,
+        12,
+        12,
+        12,
+        16
+      ],
+      "note": "All parameters reach the same zeroFinal after two steps. A separate constant-successor Lean failure endpoint is planned; this source remains unchanged."
+    }
+  },
+  "operations": {
+    "ordinary_current_source_author_peer_reads": 3,
+    "source_mutations": 0,
+    "old_supplier_GETs": 0,
+    "scalar_or_list_operator_evaluations": 0,
+    "graph_or_cap_census": 0,
+    "Lean_invocations": 0,
+    "accepted_proof_replays": 0,
+    "binary_requests": 0,
+    "original_artifact_requests": 0,
+    "branch_or_ref_mutations": 0
+  },
+  "acceptance_credit": 0,
+  "P196": "UNDECIDED"
+}

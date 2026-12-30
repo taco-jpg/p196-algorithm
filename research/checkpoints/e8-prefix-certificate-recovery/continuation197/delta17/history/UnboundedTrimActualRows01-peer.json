@@ -1,0 +1,2251 @@
+{
+  "schema": "p196.periodic.unbounded-trim-actual-rows.independent-peer.v1",
+  "status": "CLOSED81_SOURCE_INTERFACE_NO_SUBJECT_CORRECTION_NATIVE_PENDING",
+  "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+  "canonical_relative": "P196/NeutralNineCap/UnboundedTrimActualRows.lean",
+  "selected_source": {
+    "git_blob": "05ca7e91b6244b4444053c4ab39e5fb30f39738f",
+    "bytes": 18979,
+    "sha256": "312d0202958322321b9648f2992b6406750bc177dd8d2e31074cf96d349da4f8"
+  },
+  "complete_selected_source": "import P196.NeutralNineCap.ActualLocalResetCap\nimport P196.NeutralNineCap.LocalResetAbsorptionFamily\nimport P196.NeutralNineCap.AlternatingOverflowJointRank\n\n/-! A complete finite-row lift of two original cap steps.\nThe row is literally a cap, three central cells, and its reverse.\nThe separate cap theorem supplies only its exact step equalities.\nAll global carries, widths, central cells, and reflected coefficients\nbelow use the original nextColumns operation. No long alternating clock\nor stabilized four-cycle premise is asserted. -/\nnamespace NeutralNineCap.UnboundedTrimActualRows\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent3\nopen NeutralNineCap.ActualLocalResetCap\nopen NeutralNineCap.LocalResetAbsorptionFamily\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\ndef mirrorWord (B : List Nat) (c m : Nat) : List Nat :=\n  B ++ (List.replicate m c ++ B.reverse)\n\ndef mirrorRow (B : List Nat) (c m : Nat) : Nat→Nat :=\n  fun i => (mirrorWord B c m).getD i 0\n\nprivate theorem getD_append_left (A B : List Nat) (i : Nat)\n    (hi : i<A.length) : (A++B).getD i 0=A.getD i 0 := by\n  simpa only [List.getD_eq_getElem?_getD] using\n    congrArg (fun x : Option Nat => x.getD 0)\n      (List.getElem?_append_left (l₁:=A) (l₂:=B) hi)\n\nprivate theorem getD_append_right (A B : List Nat) (i : Nat)\n    (hi : A.length≤i) : (A++B).getD i 0=B.getD (i-A.length) 0 := by\n  simpa only [List.getD_eq_getElem?_getD] using\n    congrArg (fun x : Option Nat => x.getD 0)\n      (List.getElem?_append_right (l₁:=A) (l₂:=B) hi)\n\nprivate theorem getD_replicate (m c i : Nat) (hi : i<m) :\n    (List.replicate m c).getD i 0=c := by\n  simpa only [List.getD_eq_getElem?_getD,List.getElem?_replicate_of_lt hi]\n\nprivate theorem mirror_length (B : List Nat) (c m : Nat) :\n    (mirrorWord B c m).length=2*B.length+m := by\n  simp only [mirrorWord,List.length_append,List.length_replicate,List.length_reverse]\n  omega\n\nprivate theorem mirror_left (B : List Nat) (c m i : Nat)\n    (hi : i<B.length) : mirrorRow B c m i=B.getD i 0 := by\n  exact getD_append_left B (List.replicate m c++B.reverse) i hi\n\nprivate theorem mirror_middle (B : List Nat) (c m i : Nat)\n    (hlo : B.length≤i) (hhi : i<B.length+m) :\n    mirrorRow B c m i=c := by\n  change (B++(List.replicate m c++B.reverse)).getD i 0=c\n  rw [getD_append_right B _ i hlo,\n    getD_append_left (List.replicate m c) B.reverse (i-B.length)\n      (by simp only [List.length_replicate]; omega),\n    getD_replicate m c (i-B.length) (by omega)]\n\nprivate theorem mirror_symmetric (B : List Nat) (c m i : Nat)\n    (hi : i<2*B.length+m) :\n    mirrorRow B c m i=mirrorRow B c m (2*B.length+m-1-i) := by\n  have hr : (mirrorWord B c m).reverse=mirrorWord B c m := by\n    simp [mirrorWord,List.reverse_append,List.append_assoc]\n  have he:=List.getElem?_reverse (l:=mirrorWord B c m)\n    (i:=i) (by rw [mirror_length]; exact hi)\n  rw [hr] at he\n  simpa only [mirrorRow,List.getD_eq_getElem?_getD,mirror_length] using\n    congrArg (fun x : Option Nat => x.getD 0) he\n\nprivate theorem mirror_admissible (B : List Nat) (c m : Nat)\n    (hk : 0<B.length) (hhead : 0<B.getD 0 0)\n    (hB : ∀ x,x∈B→x≤18) (hc : c≤18) (heven : c%2=0) :\n    Admissible (2*B.length+m) (mirrorRow B c m) := by\n  have hbound : ∀ x,x∈mirrorWord B c m→x≤18 := by\n    intro x hx\n    simp only [mirrorWord,List.mem_append,List.mem_replicate,List.mem_reverse] at hx\n    rcases hx with hx | ⟨_,hx⟩ | hx\n    · exact hB x hx\n    · simpa only [hx] using hc\n    · exact hB x hx\n  refine ⟨by omega,?_,?_,mirror_symmetric B c m,?_⟩\n  · rw [mirror_left B c m 0 hk]\n    exact hhead\n  · intro i hi\n    have hi' : i<(mirrorWord B c m).length := by\n      rw [mirror_length]; exact hi\n    have hm:=(hbound _ (List.getElem_mem hi'))\n    simpa only [mirrorRow,List.getD_eq_getElem?_getD,\n      List.getElem?_eq_getElem hi'] using hm\n  · intro i hi he\n    have hlo : B.length≤i := by omega\n    have hhi : i<B.length+m := by omega\n    rw [mirror_middle B c m i hlo hhi]\n    exact heven\n\nprivate theorem slice_length (q : Nat→Nat) (a n : Nat) :\n    (rowSlice q a n).length=n := by\n  induction n generalizing a with\n  | zero => rfl\n  | succ n ih => simp only [rowSlice,List.length_cons,ih]\n\nprivate theorem slice_getD (q : Nat→Nat) (a n i : Nat) (hi : i<n) :\n    (rowSlice q a n).getD i 0=q (a+i) := by\n  induction n generalizing a i with\n  | zero => omega\n  | succ n ih =>\n    cases i with\n    | zero => simp only [rowSlice,List.getD_cons_zero,Nat.add_zero]\n    | succ i =>\n      rw [rowSlice,List.getD_cons_succ,ih (a+1) i (by omega)]\n      congr 1\n      omega\n\nprivate theorem slice_eq_of_getD (q : Nat→Nat) (a : Nat) (B : List Nat)\n    (h : ∀ i,i<B.length→q (a+i)=B.getD i 0) :\n    rowSlice q a B.length=B := by\n  induction B generalizing a with\n  | nil => rfl\n  | cons x xs ih =>\n    change q a :: rowSlice q (a+1) xs.length=x::xs\n    apply congrArg2 List.cons\n    · simpa only [List.getD_cons_zero,Nat.add_zero] using h 0 (by simp)\n    · apply ih\n      intro i hi\n      have he:=h (i+1) (by simpa using Nat.succ_lt_succ hi)\n      rw [List.getD_cons_succ] at he\n      simpa only [show a+(i+1)=(a+1)+i by omega] using he\n\nprivate theorem mirror_prefix (B : List Nat) (c m : Nat) :\n    rowSlice (mirrorRow B c m) 0 B.length=B := by\n  apply slice_eq_of_getD\n  intro i hi\n  simpa only [Nat.zero_add] using mirror_left B c m i hi\n\nprivate theorem prefix_read (q : Nat→Nat) (n : Nat) (B : List Nat)\n    (h : rowSlice q 0 n=B) (i : Nat) (hi : i<n) :\n    q i=B.getD i 0 := by\n  have he:=congrArg (fun w : List Nat => w.getD i 0) h\n  rw [slice_getD q 0 n i hi] at he\n  simpa only [Nat.zero_add] using he\n\n/-- Original trim removes precisely a final string of bulk cells. -/\nprivate theorem trim_suffix (c : Nat) (w : List Nat) :\n    ∃ m,w=Charge.trim c w++List.replicate m c := by\n  have hd (v : List Nat) :\n      ∃ m,v=List.replicate m c++v.dropWhile (fun x=>x==c) := by\n    induction v with\n    | nil => exact ⟨0,rfl⟩\n    | cons x xs ih =>\n      by_cases hx : x=c\n      · subst x\n        obtain ⟨m,hm⟩:=ih\n        refine ⟨m+1,?_⟩\n        simpa [List.replicate_succ,List.cons_append,List.dropWhile_cons] using\n          congrArg (List.cons c) hm\n      · exact ⟨0,by simp [List.dropWhile_cons,hx]⟩\n  obtain ⟨m,hm⟩:=hd w.reverse\n  refine ⟨m,?_⟩\n  simpa only [Charge.trim,List.reverse_reverse,List.reverse_append,\n    List.reverse_replicate] using congrArg List.reverse hm\n\nprivate theorem prefix_of_trim (q : Nat→Nat) (n c : Nat) (B : List Nat)\n    (h : Charge.trim c (rowSlice q 0 n)=B) :\n    rowSlice q 0 n=B++List.replicate (n-B.length) c := by\n  obtain ⟨m,hm⟩:=trim_suffix c (rowSlice q 0 n)\n  rw [h] at hm\n  have hl:=congrArg List.length hm\n  simp only [slice_length,List.length_append,List.length_replicate] at hl\n  have he : m=n-B.length := by omega\n  simpa only [he] using hm\n\nprivate theorem symmetric_ext (W : Nat) (q r : Nat→Nat)\n    (hq : ∀ i,i<W→q i=q (W-1-i))\n    (hr : ∀ i,i<W→r i=r (W-1-i))\n    (hh : ∀ i,i<W→2*i<W→q i=r i) :\n    ∀ i,i<W→q i=r i := by\n  intro i hi\n  by_cases hc : 2*i<W\n  · exact hh i hi hc\n  · have hj : W-1-i<W := by omega\n    have hjh : 2*(W-1-i)<W := by omega\n    exact (hq i hi).trans ((hh (W-1-i) hj hjh).trans (hr i hi).symm)\n\nprivate theorem slice_eq_mirror (q : Nat→Nat) (B : List Nat) (c m : Nat)\n    (he : ∀ i,i<2*B.length+m→q i=mirrorRow B c m i) :\n    rowSlice q 0 (2*B.length+m)=mirrorWord B c m := by\n  rw [← mirror_length B c m]\n  apply slice_eq_of_getD\n  intro i hi\n  simpa only [Nat.zero_add,mirrorRow] using\n    he i (by rw [←mirror_length B c m]; exact hi)\n\ndef sourceWidth (n : Nat) : Nat := 8*n+17\ndef sourceRow (n : Nat) : Nat→Nat := mirrorRow (sourceCap n) 6 3\ndef middleRow (n : Nat) : Nat→Nat := mirrorRow (middleCap n) 12 3\ndef finalRow (n : Nat) : Nat→Nat := mirrorRow finalCap 6 (8*n+8)\n\n/-- The complete original two-step coefficient orbit of the family.\nThe two list equalities include every central and reflected cell.\nAll three global clocks and both overflow-dependent widths are derived. -/\ntheorem actual_two_rows (n : Nat) :\n    let W:=sourceWidth n\n    let q:=sourceRow n\n    let Q:=nextColumns q W\n    let R:=nextColumns Q W\n    Admissible W q ∧ carry q W=0 ∧ nextWidth q W=W ∧\n    rowSlice Q 0 W=mirrorWord (middleCap n) 12 3 ∧\n    (∀ i,i<W→Q i=middleRow n i) ∧\n    Admissible W Q ∧ carry Q W=1 ∧ nextWidth Q W=W+1 ∧\n    rowSlice R 0 (W+1)=mirrorWord finalCap 6 (8*n+8) ∧\n    (∀ i,i<W+1→R i=finalRow n i) ∧\n    Admissible (W+1) R ∧ carry R (W+1)=0 := by\n  let k:=4*n+7\n  let W:=sourceWidth n\n  let q:=sourceRow n\n  let Q:=nextColumns q W\n  let R:=nextColumns Q W\n  change Admissible W q ∧ carry q W=0 ∧ nextWidth q W=W ∧\n    rowSlice Q 0 W=mirrorWord (middleCap n) 12 3 ∧\n    (∀ i,i<W→Q i=middleRow n i) ∧\n    Admissible W Q ∧ carry Q W=1 ∧ nextWidth Q W=W+1 ∧\n    rowSlice R 0 (W+1)=mirrorWord finalCap 6 (8*n+8) ∧\n    (∀ i,i<W+1→R i=finalRow n i) ∧\n    Admissible (W+1) R ∧ carry R (W+1)=0\n  obtain ⟨hstep6,hstep12,_,_,_,hBlen,hElen,hDlen⟩:=\n    arbitrary_growing_absorption n\n  have hBbound:=(family_bounds n).1\n  have hk : 7≤k := by dsimp [k]; omega\n  have hkv : k=4*n+7 := rfl\n  have hW : W=2*k+3 := by dsimp [W,sourceWidth,k]; omega\n  have hBk : (sourceCap n).length=k := hBlen\n  have hEk : (middleCap n).length=k := hElen\n  have hBW : 2*(sourceCap n).length+3=W := by omega\n  have hEW : 2*(middleCap n).length+3=W := by omega\n  have hRW : 2*finalCap.length+(8*n+8)=W+1 := by\n    rw [hDlen]\n    dsimp [W,sourceWidth]\n    omega\n  have hB0 : (sourceCap n).getD 0 0=8 := rfl\n  have hE0 : (middleCap n).getD 0 0=17 := rfl\n  have hAq : Admissible W q := by\n    have h:=mirror_admissible (sourceCap n) 6 3\n      (by omega) (by rw [hB0]; omega) hBbound (by omega) (by rfl)\n    simpa only [hBW] using h\n  have hpB : rowSlice q 0 k=sourceCap n := by\n    simpa only [hBk] using mirror_prefix (sourceCap n) 6 3\n  have hq0 : q 0=8 :=\n    (mirror_left (sourceCap n) 6 3 0 (by omega)).trans hB0\n  have hqk : q k=6 := mirror_middle (sourceCap n) 6 3 k (by omega) (by omega)\n  have hqk1 : q (k+1)=6 :=\n    mirror_middle (sourceCap n) 6 3 (k+1) (by omega) (by omega)\n  have hflat : carry q W=0 :=\n    NormalizationBridge.outer_small_no_overflow q W hAq (by rw [hq0])\n  have hwidth : nextWidth q W=W := by simp only [nextWidth,hflat,ite_true]\n  have hAQ : Admissible W Q := by\n    simpa only [hwidth] using NormalizationBridge.admissible_next q W hAq\n  have hcap:=actual_local_reset_cap_step W q hAq k 6 (by omega)\n    (Or.inl rfl) hqk hqk1\n  rw [hpB,hstep6] at hcap\n  change (12,middleCap n)=(12,Charge.trim 12 (rowSlice Q 0 (k+1))) at hcap\n  have htrim : Charge.trim 12 (rowSlice Q 0 (k+1))=middleCap n :=\n    (congrArg Prod.snd hcap).symm\n  have hpQ : rowSlice Q 0 (k+1)=middleCap n++[12] := by\n    simpa [hEk] using prefix_of_trim Q (k+1) 12 (middleCap n) htrim\n  have hQ0 : Q 0=17 := by\n    rw [prefix_read Q (k+1) _ hpQ 0 (by omega),\n      getD_append_left (middleCap n) [12] 0 (by omega),hE0]\n  have hcq : carry q (k+1)=0 := by\n    have hb:=carry_bounded q W hAq.2.2.1 k (by omega)\n    change (q k+carry q k)/10=0\n    rw [hqk]\n    omega\n  have hQmid : Q (k+1)=12 := by\n    have he:=folded_emission_no_overflow q W (k+1) (by omega)\n      hAq.2.2.2.1 hflat\n    rw [show W-1-(k+1)=k+1 by omega,hqk1,hcq] at he\n    exact he\n  have hQeq : ∀ i,i<W→Q i=middleRow n i := by\n    apply symmetric_ext W Q (middleRow n)\n    · exact hAQ.2.2.2.1\n    · intro i hi\n      simpa only [hEW] using mirror_symmetric (middleCap n) 12 3 i (by omega)\n    · intro i hi hhalf\n      have hib : i≤k+1 := by omega\n      by_cases hip : i<k+1\n      · rw [prefix_read Q (k+1) _ hpQ i hip]\n        by_cases hie : i<k\n        · rw [getD_append_left (middleCap n) [12] i (by omega)]\n          exact (mirror_left (middleCap n) 12 3 i (by omega)).symm\n        · have hei : i=k := by omega\n          subst i\n          rw [getD_append_right (middleCap n) [12] k (by omega),\n            show k-(middleCap n).length=0 by omega]\n          exact (mirror_middle (middleCap n) 12 3 k (by omega) (by omega)).symm\n      · have hei : i=k+1 := by omega\n        subst i\n        rw [hQmid]\n        exact (mirror_middle (middleCap n) 12 3 (k+1) (by omega) (by omega)).symm\n  have hQfull : rowSlice Q 0 W=mirrorWord (middleCap n) 12 3 := by\n    simpa only [hEW] using slice_eq_mirror Q (middleCap n) 12 3\n      (fun i hi=>hQeq i (by omega))\n  have hpE : rowSlice Q 0 k=middleCap n := by\n    rw [←hEk]\n    apply slice_eq_of_getD\n    intro i hi\n    have he:=hQeq i (by omega)\n    simpa only [Nat.zero_add] using\n      he.trans (mirror_left (middleCap n) 12 3 i hi)\n  have hQk : Q k=12 :=\n    (hQeq k (by omega)).trans (mirror_middle (middleCap n) 12 3 k (by omega) (by omega))\n  have hQk2 : Q (k+2)=12 :=\n    (hQeq (k+2) (by omega)).trans\n      (mirror_middle (middleCap n) 12 3 (k+2) (by omega) (by omega))\n  have hgrow : carry Q W=1 := by\n    have hb:=carry_bounded Q W hAQ.2.2.1 (W-1) (by omega)\n    have he:=(folded_carry_transition Q W 0 hAQ.1 hAQ.2.2.2.1).2\n    simp only [Nat.sub_zero,hQ0] at he\n    omega\n  have hwidthQ : nextWidth Q W=W+1 := by\n    simp only [nextWidth,hgrow,Nat.one_ne_zero,ite_false]\n  have hAR : Admissible (W+1) R := by\n    simpa only [hwidthQ] using NormalizationBridge.admissible_next Q W hAQ\n  have hcap2:=actual_local_reset_cap_step W Q hAQ k 12 (by omega)\n    (Or.inr rfl) hQk hQmid\n  rw [hpE,hstep12] at hcap2\n  change (6,finalCap)=(6,Charge.trim 6 (rowSlice R 0 (k+1))) at hcap2\n  have htrim2 : Charge.trim 6 (rowSlice R 0 (k+1))=finalCap :=\n    (congrArg Prod.snd hcap2).symm\n  have hpR : rowSlice R 0 (k+1)=finalCap++List.replicate (4*n+3) 6 := by\n    have hn : k+1-finalCap.length=4*n+3 := by omega\n    simpa only [hn] using prefix_of_trim R (k+1) 6 finalCap htrim2\n  have hcQ1 : carry Q (k+1)=1 := by\n    have hb:=carry_bounded Q W hAQ.2.2.1 k (by omega)\n    change (Q k+carry Q k)/10=1\n    rw [hQk]\n    omega\n  have hcQ2 : carry Q (k+2)=1 := by\n    change (Q (k+1)+carry Q (k+1))/10=1\n    rw [hQmid,hcQ1]\n  have hRmid : R (k+1)=6 := by\n    have he:=folded_emission_overflow Q W (k+1) (by omega) hgrow\n    rw [show W-(k+1)=k+2 by omega] at he\n    simpa only [extended,if_pos (show k+2<W by omega),output,\n      hQmid,hQk2,hcQ1,hcQ2] using he\n  have hReq : ∀ i,i<W+1→R i=finalRow n i := by\n    apply symmetric_ext (W+1) R (finalRow n)\n    · exact hAR.2.2.2.1\n    · intro i hi\n      simpa only [hRW] using mirror_symmetric finalCap 6 (8*n+8) i (by omega)\n    · intro i hi hhalf\n      have hib : i≤k+1 := by omega\n      by_cases hip : i<k+1\n      · rw [prefix_read R (k+1) _ hpR i hip]\n        by_cases hid : i<finalCap.length\n        · rw [getD_append_left finalCap _ i hid]\n          exact (mirror_left finalCap 6 (8*n+8) i hid).symm\n        · have hlo : finalCap.length≤i := by omega\n          rw [getD_append_right finalCap _ i hlo,\n            getD_replicate (4*n+3) 6 (i-finalCap.length) (by omega)]\n          exact (mirror_middle finalCap 6 (8*n+8) i hlo (by omega)).symm\n      · have hei : i=k+1 := by omega\n        subst i\n        rw [hRmid]\n        exact (mirror_middle finalCap 6 (8*n+8) (k+1) (by omega) (by omega)).symm\n  have hRfull : rowSlice R 0 (W+1)=mirrorWord finalCap 6 (8*n+8) := by\n    simpa only [hRW] using slice_eq_mirror R finalCap 6 (8*n+8)\n      (fun i hi=>hReq i (by omega))\n  have hR0 : R 0=8 := by\n    rw [hReq 0 (by omega),mirror_left finalCap 6 (8*n+8) 0 (by rw [hDlen]; omega)]\n    rfl\n  have hlast : carry R (W+1)=0 :=\n    NormalizationBridge.outer_small_no_overflow R (W+1) hAR (by rw [hR0])\n  exact ⟨hAq,hflat,hwidth,hQfull,hQeq,hAQ,hgrow,hwidthQ,hRfull,hReq,hAR,hlast⟩\n\n/-- This is a genuine local flat/growing pair, with its actual reflected\nports. Its initial joint pair lies on the displayed four-cycle, but its\nsuccessor is (12,13), not the required (13,5). Thus the local 010 clock\ndoes not provide the stabilized four-cycle successor premise. -/\ntheorem actual_pair_not_stabilized (n : Nat) :\n    let W:=sourceWidth n\n    let q:=sourceRow n\n    let Q:=nextColumns q W\n    let R:=nextColumns Q W\n    (q 1,q 2)=(12,9) ∧\n    carry q (W-1)=1 ∧ carry q (W-3)=0 ∧ carry Q (W-3)=0 ∧\n    (R 1,R 2)=(12,13) ∧\n    (R 1,R 2)=NeutralNineCap.AlternatingOverflowJointStep.jointStep\n      (q 1) (q 2) (carry q (W-3)) (carry Q (W-3)) ∧\n    (R 1,R 2)≠NeutralNineCap.AlternatingOverflowJointRank.cycleNext (q 1,q 2) := by\n  let W:=sourceWidth n\n  let q:=sourceRow n\n  let Q:=nextColumns q W\n  let R:=nextColumns Q W\n  change (q 1,q 2)=(12,9) ∧\n    carry q (W-1)=1 ∧ carry q (W-3)=0 ∧ carry Q (W-3)=0 ∧\n    (R 1,R 2)=(12,13) ∧\n    (R 1,R 2)=NeutralNineCap.AlternatingOverflowJointStep.jointStep\n      (q 1) (q 2) (carry q (W-3)) (carry Q (W-3)) ∧\n    (R 1,R 2)≠NeutralNineCap.AlternatingOverflowJointRank.cycleNext (q 1,q 2)\n  obtain ⟨hAq,hflat,_,_,hQeq,hAQ,hgrow,_,_,hReq,_,_⟩:=actual_two_rows n\n  have hW : 17≤W := by dsimp [W,sourceWidth]; omega\n  have hBlen : (sourceCap n).length=4*n+7 :=\n    (arbitrary_growing_absorption n).2.2.2.2.2.1\n  have hElen : (middleCap n).length=4*n+7 :=\n    (arbitrary_growing_absorption n).2.2.2.2.2.2.1\n  have hq0 : q 0=8 := by\n    rw [mirror_left (sourceCap n) 6 3 0 (by rw [hBlen]; omega)]\n    rfl\n  have hq1 : q 1=12 := by\n    rw [mirror_left (sourceCap n) 6 3 1 (by rw [hBlen]; omega)]\n    rfl\n  have hq2 : q 2=9 := by\n    rw [mirror_left (sourceCap n) 6 3 2 (by rw [hBlen]; omega)]\n    rfl\n  have hq3 : q 3=0 := by\n    rw [mirror_left (sourceCap n) 6 3 3 (by rw [hBlen]; omega)]\n    rfl\n  have hQ3 : Q 3=2 := by\n    rw [hQeq 3 (by omega),\n      mirror_left (middleCap n) 12 3 3 (by rw [hElen]; omega)]\n    rfl\n  have hR1 : R 1=12 := by\n    rw [hReq 1 (by omega),mirror_left finalCap 6 (8*n+8) 1 (by simp [finalCap])]\n    rfl\n  have hR2 : R 2=13 := by\n    rw [hReq 2 (by omega),mirror_left finalCap 6 (8*n+8) 2 (by simp [finalCap])]\n    rfl\n  have hback : carry q (W-1)=1 := by\n    have hb:=carry_bounded q W hAq.2.2.1 (W-1-1) (by omega)\n    have he:=(folded_carry_transition q W 1 (by omega) hAq.2.2.2.1).2\n    rw [hq1] at he\n    omega\n  have hu : carry q (W-3)=0 := by\n    have hb:=carry_bounded q W hAq.2.2.1 (W-1-3) (by omega)\n    have he:=(folded_carry_transition q W 3 (by omega) hAq.2.2.2.1).2\n    rw [hq3] at he\n    omega\n  have hv : carry Q (W-3)=0 := by\n    have hb:=carry_bounded Q W hAQ.2.2.1 (W-1-3) (by omega)\n    have he:=(folded_carry_transition Q W 3 (by omega) hAQ.2.2.2.1).2\n    rw [hQ3] at he\n    omega\n  have hjoint:=NeutralNineCap.AlternatingOverflowJointStep.actual_pair_joint_step\n    W q hAq hq0 (by rw [hq1]; omega) hback hflat hgrow\n  refine ⟨by rw [hq1,hq2],hback,hu,hv,by rw [hR1,hR2],hjoint,?_⟩\n  rw [hq1,hq2,hR1,hR2]\n  change (12,13)≠(13,5)\n  intro he\n  have hx:=congrArg Prod.fst he\n  omega\n\n#print axioms actual_two_rows\n#print axioms actual_pair_not_stabilized\nend NeutralNineCap.UnboundedTrimActualRows\n",
+  "author": {
+    "git_blob": "012347ccf2269bd093ca22431fd4bd8520cc9b05",
+    "bytes": 157948,
+    "sha256": "d748630e7deec510beda40ffe0ae235e1becce5f6bb80ba62c8741aecdcbd3ca",
+    "ordinary_readback_verified": true
+  },
+  "independently_parsed_declarations": [
+    {
+      "name": "mirrorWord",
+      "start_utf8": 873,
+      "end_utf8": 970,
+      "pin": {
+        "git_blob": "22a127eab8e05d7f641561eb47eae1518a9259aa",
+        "bytes": 97,
+        "sha256": "7236b95a4b8336f0f7f0ad96f20955f5751a157d6b7a2fc0d460486179a8ea2d"
+      }
+    },
+    {
+      "name": "mirrorRow",
+      "start_utf8": 971,
+      "end_utf8": 1066,
+      "pin": {
+        "git_blob": "06b34eeec17dd7245a8c6898836b991bba011fac",
+        "bytes": 95,
+        "sha256": "ba49038f84239bb2f8bafbd0d3d6e71f85bec2270aacf6a24de916012db48e4a"
+      }
+    },
+    {
+      "name": "getD_append_left",
+      "start_utf8": 1067,
+      "end_utf8": 1335,
+      "pin": {
+        "git_blob": "3a0449b55cd8055c766c44b9161e59f2f77ea956",
+        "bytes": 268,
+        "sha256": "4b0ed8d7a5bec9ab08e14e3110d5391eaa5c1472fb536583267c2111daad43cf"
+      }
+    },
+    {
+      "name": "getD_append_right",
+      "start_utf8": 1336,
+      "end_utf8": 1619,
+      "pin": {
+        "git_blob": "c321b6725cb8f014983c561a404b08ab97d539e3",
+        "bytes": 283,
+        "sha256": "fe70de0bd4c7931aaa8e9eaaee098d147fba7f862d344fb42d5fd21f59fb6f54"
+      }
+    },
+    {
+      "name": "getD_replicate",
+      "start_utf8": 1620,
+      "end_utf8": 1795,
+      "pin": {
+        "git_blob": "0800c51ce3c28850f4a7444a5645d8b974232662",
+        "bytes": 175,
+        "sha256": "5151573a6cd9d3d74a53cdcb659f6d0506840950515314d27e338e144fa3b307"
+      }
+    },
+    {
+      "name": "mirror_length",
+      "start_utf8": 1796,
+      "end_utf8": 1998,
+      "pin": {
+        "git_blob": "1099533c9a3238b220d62ffa165f195c598c12be",
+        "bytes": 202,
+        "sha256": "cb2c8d1fc4dbd885a5af53f39ebf26f575cd87555e46cde5747b110a211da200"
+      }
+    },
+    {
+      "name": "mirror_left",
+      "start_utf8": 1999,
+      "end_utf8": 2179,
+      "pin": {
+        "git_blob": "0ce5445b2cbb20fdc7060d3c19f163647e7af0f6",
+        "bytes": 180,
+        "sha256": "8476544846863f1b3c7712fe75ca679f4c3a90f8b9b1ab73fbc94b9d74f26790"
+      }
+    },
+    {
+      "name": "mirror_middle",
+      "start_utf8": 2180,
+      "end_utf8": 2575,
+      "pin": {
+        "git_blob": "ba698e4866cbf3ca827ac596234eb33e74f212a1",
+        "bytes": 395,
+        "sha256": "62271da1b729faf2dfc8dde2eb20b6b871348d4ade6becd08b998c77702aa24b"
+      }
+    },
+    {
+      "name": "mirror_symmetric",
+      "start_utf8": 2576,
+      "end_utf8": 3088,
+      "pin": {
+        "git_blob": "2a8c684615911fbc6dcae50bdb1fbed4a49192b2",
+        "bytes": 512,
+        "sha256": "a0f7b1c8f794e309827ba69a5cf1393c54ef08b7108488037e67674dde6ac866"
+      }
+    },
+    {
+      "name": "mirror_admissible",
+      "start_utf8": 3089,
+      "end_utf8": 4090,
+      "pin": {
+        "git_blob": "c7671297b1b643560a43105e52b35253482db184",
+        "bytes": 1001,
+        "sha256": "5e2f79d203187a4e8ee764f3b7dc835c1f62a2444ba270d1d0d862d88ff0466f"
+      }
+    },
+    {
+      "name": "slice_length",
+      "start_utf8": 4091,
+      "end_utf8": 4294,
+      "pin": {
+        "git_blob": "92991e2a6719bb23355ac153cd535ebe97c0b04d",
+        "bytes": 203,
+        "sha256": "0c6419a8b7739ad58be6907839c4bea1dad918add6f4f246d781f3008e4ff2de"
+      }
+    },
+    {
+      "name": "slice_getD",
+      "start_utf8": 4295,
+      "end_utf8": 4669,
+      "pin": {
+        "git_blob": "cc6c2e7bbf32e7581c17d40e815a7cca2abf0ad3",
+        "bytes": 374,
+        "sha256": "52c10c813b04d272bd43335f1da8d2fa7a81f79e8e2cee179f63f39af007002b"
+      }
+    },
+    {
+      "name": "slice_eq_of_getD",
+      "start_utf8": 4670,
+      "end_utf8": 5239,
+      "pin": {
+        "git_blob": "8f8834a45c57a0beb7b0e90eb7a0739748f8f967",
+        "bytes": 569,
+        "sha256": "eabbc76217b231c720b99d7b9510b30a449606f35e243c3dfe5ae048fc019a07"
+      }
+    },
+    {
+      "name": "mirror_prefix",
+      "start_utf8": 5240,
+      "end_utf8": 5444,
+      "pin": {
+        "git_blob": "90c03080eca669305173777924b3c5f02c5b164d",
+        "bytes": 204,
+        "sha256": "02e9943427d5618cf904c20fbd911c2aace56a84cad4778f13ec9975fab748f9"
+      }
+    },
+    {
+      "name": "prefix_read",
+      "start_utf8": 5445,
+      "end_utf8": 5716,
+      "pin": {
+        "git_blob": "407b5c334c01a3495eaff95ca90d17ff92f6de0f",
+        "bytes": 271,
+        "sha256": "356444251389e01f461a08eada3709da1b9129ed2cda539b05bd2e759166f397"
+      }
+    },
+    {
+      "name": "trim_suffix",
+      "start_utf8": 5786,
+      "end_utf8": 6513,
+      "pin": {
+        "git_blob": "e771c4cfd5a11fff0da4b78ac21abc3139ba860c",
+        "bytes": 727,
+        "sha256": "e07cdc25bb82b41d39e55b5cf7cdc54571c60afa183d6ecead3074ef0fbd1886"
+      }
+    },
+    {
+      "name": "prefix_of_trim",
+      "start_utf8": 6514,
+      "end_utf8": 6931,
+      "pin": {
+        "git_blob": "bb79aa0c0286d4655d9c51b9b0943dc2ecfc7d6f",
+        "bytes": 417,
+        "sha256": "931e3fd651cd4524885403a13b90b6949fb63b085bf01da2e165263f670a9186"
+      }
+    },
+    {
+      "name": "symmetric_ext",
+      "start_utf8": 6932,
+      "end_utf8": 7335,
+      "pin": {
+        "git_blob": "2a409c3819e2704629d1a027cba47f0f158b94af",
+        "bytes": 403,
+        "sha256": "6045b1014c3b8673ae1cd3bc779efacb3d06a70763a936cff741254156c3df66"
+      }
+    },
+    {
+      "name": "slice_eq_mirror",
+      "start_utf8": 7336,
+      "end_utf8": 7689,
+      "pin": {
+        "git_blob": "de4dc1271ff1d090d98290c40cf936bc6b542d1c",
+        "bytes": 353,
+        "sha256": "0d9b57f039b1031c12417efbfecc821781a544f122badb3f2d4796e98072a622"
+      }
+    },
+    {
+      "name": "sourceWidth",
+      "start_utf8": 7690,
+      "end_utf8": 7732,
+      "pin": {
+        "git_blob": "53efcfaeeb302d7f60f27c05d733da7f4e16bb03",
+        "bytes": 42,
+        "sha256": "a5c22ca7110e1fcb1f75bdf18ddfa8ce81bf64c1ed141aff2b11357c4097cb76"
+      }
+    },
+    {
+      "name": "sourceRow",
+      "start_utf8": 7732,
+      "end_utf8": 7799,
+      "pin": {
+        "git_blob": "7a031e4a362f04ae4f7284e5f0e3cc7021d033fc",
+        "bytes": 67,
+        "sha256": "f7a7efc06728c626dd089f3613a41426fb2d91c3fb3a9caad027487e649c0124"
+      }
+    },
+    {
+      "name": "middleRow",
+      "start_utf8": 7799,
+      "end_utf8": 7867,
+      "pin": {
+        "git_blob": "2b9158e6803865f476f4d042dca2f1bb5ac86e62",
+        "bytes": 68,
+        "sha256": "a7ed3d6fb40a366ec3a3dde78911e62b4b22ae749e2d1c1ae6f78a0c0f0a16b4"
+      }
+    },
+    {
+      "name": "finalRow",
+      "start_utf8": 7867,
+      "end_utf8": 7934,
+      "pin": {
+        "git_blob": "55774eb6a69af2d9e8278f5f131781372d1598e9",
+        "bytes": 67,
+        "sha256": "9e7c3a40ab95237a6f90bd538df98c4d654eb11b6ee43f626d62d2ffff5059cf"
+      }
+    },
+    {
+      "name": "actual_two_rows",
+      "start_utf8": 8144,
+      "end_utf8": 15743,
+      "pin": {
+        "git_blob": "6c644c712703857bf654adc85931fa297485a662",
+        "bytes": 7599,
+        "sha256": "6999dc6279c61ae9a03d48b9e33687d438b74560feef2769864d8d020edb8c13"
+      }
+    },
+    {
+      "name": "actual_pair_not_stabilized",
+      "start_utf8": 16026,
+      "end_utf8": 18864,
+      "pin": {
+        "git_blob": "9d6fc54096cdeea23d3fcdd7126adde46f58de69",
+        "bytes": 2838,
+        "sha256": "3222c6c786a59b8f59846e771c1e4a1f71d4f278787fc2d80f7002463fe05a92"
+      }
+    }
+  ],
+  "author_region_bindings": [
+    {
+      "name": "mirrorWord",
+      "start_utf8": 873,
+      "end_utf8": 971,
+      "pin": {
+        "git_blob": "997b82b660387a350f18de52dc841062378214e1",
+        "bytes": 98,
+        "sha256": "7b0613164674454f8b63b799ea7a502fe408b2c1d78cc8839de5c502428409ad"
+      }
+    },
+    {
+      "name": "mirrorRow",
+      "start_utf8": 971,
+      "end_utf8": 1067,
+      "pin": {
+        "git_blob": "924251c198dfeeecd082c7232bf60da79a287081",
+        "bytes": 96,
+        "sha256": "ab853de1c5284663d4c6ec35831e2ca0900c710760f00dfad89c1c8f9eca4f50"
+      }
+    },
+    {
+      "name": "getD_append_left",
+      "start_utf8": 1067,
+      "end_utf8": 1336,
+      "pin": {
+        "git_blob": "f0db1fca693fbbcb55c0c678ed25b923f0c3e530",
+        "bytes": 269,
+        "sha256": "092f7a8a65dd1857318fb2f35d2efecbe5ba061f4b06fb324fe4ee7e6bf715dc"
+      }
+    },
+    {
+      "name": "getD_append_right",
+      "start_utf8": 1336,
+      "end_utf8": 1620,
+      "pin": {
+        "git_blob": "bd9607718c42bf1bf0db4c8b5c37dd009e74f4a1",
+        "bytes": 284,
+        "sha256": "d0dd1fbaf7b052bebb0b9173f44bba02145671bf008aa568c6201b1e67ff7b32"
+      }
+    },
+    {
+      "name": "getD_replicate",
+      "start_utf8": 1620,
+      "end_utf8": 1796,
+      "pin": {
+        "git_blob": "db045f0ecf3242a3c25d0f13ed23893574b55dda",
+        "bytes": 176,
+        "sha256": "41bb5ee11d737c9d1b475f9c4b1656024a4fe67c94d42a35486202bf86cb45a5"
+      }
+    },
+    {
+      "name": "mirror_length",
+      "start_utf8": 1796,
+      "end_utf8": 1999,
+      "pin": {
+        "git_blob": "03b076d2bd56a03e1d9622ffce85bdf135c87f32",
+        "bytes": 203,
+        "sha256": "a8a1323397b5f956ffcc3685630cb09291f20769d4071c9b7a16fc49ce5a7d6d"
+      }
+    },
+    {
+      "name": "mirror_left",
+      "start_utf8": 1999,
+      "end_utf8": 2180,
+      "pin": {
+        "git_blob": "a8ea2e3210f3173cc518eab62b46f89a78033502",
+        "bytes": 181,
+        "sha256": "11bcbecce8e967c82f1dccc32fdd0bc08f2fc7276fd4d7c5d2a3b3157c125c71"
+      }
+    },
+    {
+      "name": "mirror_middle",
+      "start_utf8": 2180,
+      "end_utf8": 2576,
+      "pin": {
+        "git_blob": "c41355a795e506f54dfa1fecce2f4257f4fecebb",
+        "bytes": 396,
+        "sha256": "4279a29012ad8c544c4c641ab5229c7263cb90d13bb54d02a688f8c81db7237b"
+      }
+    },
+    {
+      "name": "mirror_symmetric",
+      "start_utf8": 2576,
+      "end_utf8": 3089,
+      "pin": {
+        "git_blob": "09cf8cb33db130495e7736881ae6f492a9e73364",
+        "bytes": 513,
+        "sha256": "2e7047df5531d5e45a6b0c038ad0fdc477f8c363c8403a4d74dfc00a525ee60a"
+      }
+    },
+    {
+      "name": "mirror_admissible",
+      "start_utf8": 3089,
+      "end_utf8": 4091,
+      "pin": {
+        "git_blob": "695b38d1da65a00c91dfbb8352b1269ef97dc95b",
+        "bytes": 1002,
+        "sha256": "2737119e1f2425a6161afe1b3324386c70cca513720d6f25de67802c9cab9920"
+      }
+    },
+    {
+      "name": "slice_length",
+      "start_utf8": 4091,
+      "end_utf8": 4295,
+      "pin": {
+        "git_blob": "271608f03614024dca4898cfcd03b6ff94b84243",
+        "bytes": 204,
+        "sha256": "c148501a3e4498d02bc831f2585cba283596fdfd4c1927bcded4ef4335fadb54"
+      }
+    },
+    {
+      "name": "slice_getD",
+      "start_utf8": 4295,
+      "end_utf8": 4670,
+      "pin": {
+        "git_blob": "eacb3305eae1de2edb3722731336fcd0c6831336",
+        "bytes": 375,
+        "sha256": "b08b6225d66e96b6c5a9c4145be9dc43f7324366494b6463325eb49537f37795"
+      }
+    },
+    {
+      "name": "slice_eq_of_getD",
+      "start_utf8": 4670,
+      "end_utf8": 5240,
+      "pin": {
+        "git_blob": "37a6de4abf5b13746dc159fb27e0f56fe8f01a62",
+        "bytes": 570,
+        "sha256": "46c12bffb9c607e6bdf0368242aa28e7037df4b3a64983ebb86acc6326e7a940"
+      }
+    },
+    {
+      "name": "mirror_prefix",
+      "start_utf8": 5240,
+      "end_utf8": 5445,
+      "pin": {
+        "git_blob": "d682ce11218c00f112ef933d36c2d3150671b1cf",
+        "bytes": 205,
+        "sha256": "b1aa169659b63b3e210fb177a84201f97878c64deeb4a0545579cca8a630a4cd"
+      }
+    },
+    {
+      "name": "prefix_read",
+      "start_utf8": 5445,
+      "end_utf8": 5717,
+      "pin": {
+        "git_blob": "c8b201205c7e8617443ebbd9cbb1d427ea14fe1b",
+        "bytes": 272,
+        "sha256": "856dcb92434546101680ebf8185eba5b42d48ce9ca7fb3ff8f02161eff94a95a"
+      }
+    },
+    {
+      "name": "trim_suffix",
+      "start_utf8": 5786,
+      "end_utf8": 6514,
+      "pin": {
+        "git_blob": "ad20bfa513a6ea9432e4578946d3fae59beb93d2",
+        "bytes": 728,
+        "sha256": "38f8c6fc0cd0ff47936c9b0b693c0702c2451b1a2e74756c5e22d6b7cc6e129f"
+      }
+    },
+    {
+      "name": "prefix_of_trim",
+      "start_utf8": 6514,
+      "end_utf8": 6932,
+      "pin": {
+        "git_blob": "6a144daf4de93c1222f35d3e39e1bc2f39733433",
+        "bytes": 418,
+        "sha256": "b7a9fb7dd5aa6c4a1df91a4e4ee7ab6b5c9e3755c665be23dd3c447da1e4a47a"
+      }
+    },
+    {
+      "name": "symmetric_ext",
+      "start_utf8": 6932,
+      "end_utf8": 7336,
+      "pin": {
+        "git_blob": "8f0173b120ee4bf9cd46e0ef3f1ab3d388f1a676",
+        "bytes": 404,
+        "sha256": "6a59b11ec20e659bc2e4596c9351fb2d045526091a6a784bfc550e8c5df9930a"
+      }
+    },
+    {
+      "name": "slice_eq_mirror",
+      "start_utf8": 7336,
+      "end_utf8": 7690,
+      "pin": {
+        "git_blob": "e0d74a7bb6d6cba0eb1a61eda932c38468649c12",
+        "bytes": 354,
+        "sha256": "75c4fd1d9c4a684055651882d205452d89b37243bfa8de3e268bbbb8dce010c4"
+      }
+    },
+    {
+      "name": "sourceWidth",
+      "start_utf8": 7690,
+      "end_utf8": 7935,
+      "pin": {
+        "git_blob": "d80106c8465f607b2de5c2938114d0142ad11c20",
+        "bytes": 245,
+        "sha256": "e7b446a520d5219e5511e4b61c4a48137bf9cd27bd941b4a6848fa4025af7c50"
+      }
+    },
+    {
+      "name": "sourceRow",
+      "start_utf8": 7732,
+      "end_utf8": 7935,
+      "pin": {
+        "git_blob": "b8b30c8eb4f8df2c942b663f03fa7073877673da",
+        "bytes": 203,
+        "sha256": "29724eec3e7ef26453631f0eeed5c2be45f533e2f49b851838b2f9edd2365f41"
+      }
+    },
+    {
+      "name": "middleRow",
+      "start_utf8": 7799,
+      "end_utf8": 7935,
+      "pin": {
+        "git_blob": "75ad5e5a3256ab57edd8732114d4de2bff2e2221",
+        "bytes": 136,
+        "sha256": "973dfb89c50a902b3cd0337499d03634104c2c10be9b98e17fd2212181a402d2"
+      }
+    },
+    {
+      "name": "finalRow",
+      "start_utf8": 7867,
+      "end_utf8": 7935,
+      "pin": {
+        "git_blob": "51a86f821a95a5c4e591b46ab0a668112a73934b",
+        "bytes": 68,
+        "sha256": "835cc89b5b9ab956e54eeb676c6ce0e091ae507907c116b9d2a74526327fb851"
+      }
+    },
+    {
+      "name": "actual_two_rows",
+      "start_utf8": 8144,
+      "end_utf8": 15744,
+      "pin": {
+        "git_blob": "126759e186294f8a42c8dfbb594067bb30b05417",
+        "bytes": 7600,
+        "sha256": "ad75cb1de8405ecd453ffa25563e8468597642997e95e3238b010f0208cdcd30"
+      }
+    },
+    {
+      "name": "actual_pair_not_stabilized",
+      "start_utf8": 16026,
+      "end_utf8": 18865,
+      "pin": {
+        "git_blob": "69e2990f34c9163b59217ee7be80702eb77e746c",
+        "bytes": 2839,
+        "sha256": "0349ce3894b1dc762f95ae66c9a6c8564091da4d038dfef82165721080762128"
+      }
+    }
+  ],
+  "full_public_types": [
+    {
+      "name": "actual_two_rows",
+      "body": "theorem actual_two_rows (n : Nat) :\n    let W:=sourceWidth n\n    let q:=sourceRow n\n    let Q:=nextColumns q W\n    let R:=nextColumns Q W\n    Admissible W q ∧ carry q W=0 ∧ nextWidth q W=W ∧\n    rowSlice Q 0 W=mirrorWord (middleCap n) 12 3 ∧\n    (∀ i,i<W→Q i=middleRow n i) ∧\n    Admissible W Q ∧ carry Q W=1 ∧ nextWidth Q W=W+1 ∧\n    rowSlice R 0 (W+1)=mirrorWord finalCap 6 (8*n+8) ∧\n    (∀ i,i<W+1→R i=finalRow n i) ∧\n    Admissible (W+1) R ∧ carry R (W+1)=0",
+      "pin": {
+        "git_blob": "ff193bfda3c5bfbd3fd07b94171334afda49791b",
+        "bytes": 491,
+        "sha256": "7ec45154ef3116b486a70773d16da1a26747adff8153fea52c077d600c48b95d"
+      }
+    },
+    {
+      "name": "actual_pair_not_stabilized",
+      "body": "theorem actual_pair_not_stabilized (n : Nat) :\n    let W:=sourceWidth n\n    let q:=sourceRow n\n    let Q:=nextColumns q W\n    let R:=nextColumns Q W\n    (q 1,q 2)=(12,9) ∧\n    carry q (W-1)=1 ∧ carry q (W-3)=0 ∧ carry Q (W-3)=0 ∧\n    (R 1,R 2)=(12,13) ∧\n    (R 1,R 2)=NeutralNineCap.AlternatingOverflowJointStep.jointStep\n      (q 1) (q 2) (carry q (W-3)) (carry Q (W-3)) ∧\n    (R 1,R 2)≠NeutralNineCap.AlternatingOverflowJointRank.cycleNext (q 1,q 2)",
+      "pin": {
+        "git_blob": "5819b8eb5f4c5bbe36578440bf2c304c77826b83",
+        "bytes": 465,
+        "sha256": "04ffd2f66f2c9d7ce38424bcf13c3ab7ea1623e3506fab4f4095795ed5580d3d"
+      }
+    }
+  ],
+  "public_type_pin_encoding": "Exact header bytes without added LF; all four let bindings retained.",
+  "reused_new_suppliers": [
+    {
+      "module": "P196.NeutralNineCap.ActualLocalResetCap",
+      "source": {
+        "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+        "bytes": 8798,
+        "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+      },
+      "peer": {
+        "git_blob": "6d9651dc6c2c58702a725f6210b06fbfa5fca043",
+        "bytes": 48302,
+        "sha256": "90e6d2b1934400c7b5d66416f7b3b85022b98d3606340993fa42fe73768c0a61"
+      },
+      "complete_rowSlice_definition": {
+        "name": "rowSlice",
+        "start_utf8": 721,
+        "end_utf8": 827,
+        "body": "def rowSlice (q : Nat→Nat) : Nat→Nat→List Nat\n  | _,0 => []\n  | a,n+1 => q a :: rowSlice q (a+1) n\n\n",
+        "pin": {
+          "git_blob": "8cdd314813fb317d9cede812379999f1f49196f0",
+          "bytes": 106,
+          "sha256": "65adaaea9bc928ea3613d1674bb6de2e961ec155944cb0d01fb41a9592fe68d9"
+        }
+      },
+      "public_header": {
+        "name": "actual_local_reset_cap_step",
+        "body": "theorem actual_local_reset_cap_step (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k+1<L)\n    (hc : c=6 ∨ c=12) (hfirst : q k=c) (hsecond : q (k+1)=c) :\n    Charge.step c (rowSlice q 0 k)=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice (nextColumns q L) 0 (k+1)))",
+        "pin": {
+          "git_blob": "256296293fd852213068db01b000c0895afdedb1",
+          "bytes": 312,
+          "sha256": "1ce7b7934aa838dacbfb10a867ae8852a33787a59fcecc4a528e955fd42090a3"
+        }
+      },
+      "status": "SOURCE_ONLY_UNENTERED"
+    },
+    {
+      "module": "P196.NeutralNineCap.LocalResetAbsorptionFamily",
+      "source": {
+        "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+        "bytes": 11367,
+        "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+      },
+      "peer": {
+        "git_blob": "fd6e19f41a55c85a9e96e5ad200e88374545fbf4",
+        "bytes": 73953,
+        "sha256": "4034f496775a0cabebb205f4c9e107d10674604b24120b6dbcb0432fd6bfe566"
+      },
+      "public_headers": [
+        {
+          "name": "arbitrary_growing_absorption",
+          "body": "theorem arbitrary_growing_absorption (n : Nat) :\n    Charge.step 6 (sourceCap n)=(12,middleCap n) ∧\n    Charge.step 12 (middleCap n)=(6,finalCap) ∧\n    (Charge.normalize (sourceCap n).reverse 0).2=0 ∧\n    (Charge.normalize (middleCap n).reverse 1).2=1 ∧\n    (Charge.normalize finalCap.reverse 0).2=0 ∧\n    (sourceCap n).length=4*n+7 ∧\n    (middleCap n).length=4*n+7 ∧ finalCap.length=5",
+          "pin": {
+            "git_blob": "5b05c695ad80f7aaf46e1b14671016ace3d9216f",
+            "bytes": 400,
+            "sha256": "2b5ae2548d73eb1b4bf3d48b0c0b2cd97241012b7d1554c2351c5db819a8fa5a"
+          }
+        },
+        {
+          "name": "family_bounds",
+          "body": "theorem family_bounds (n : Nat) :\n    (∀ x,x∈sourceCap n→x≤18) ∧\n    (∀ x,x∈middleCap n→x≤18) ∧\n    (∀ x,x∈finalCap→x≤18) ∧\n    (sourceCap n).headD 0=8 ∧\n    (middleCap n).headD 0=17 ∧ finalCap.headD 0=8",
+          "pin": {
+            "git_blob": "468a13aeb4fba62284b48aa9661158f400506f57",
+            "bytes": 238,
+            "sha256": "e9b01b484ee7ad26abb93ec5a89c91433f7b8758e65078664c6793720691fc2c"
+          }
+        }
+      ],
+      "status": "SOURCE_ONLY_UNENTERED"
+    }
+  ],
+  "accepted_suppliers": {
+    "descriptor": {
+      "git_blob": "951342597e9094ca00f109831c720f7929cf6fe4",
+      "bytes": 21344,
+      "sha256": "c4913e4ce04c8a5ef2f26f201fa81decdd7fbeecf57a24293b307ba602828e0e"
+    },
+    "joint_step": {
+      "module": "P196.NeutralNineCap.AlternatingOverflowJointStep",
+      "source": {
+        "git_blob": "161092172e92dc92784010f448cff2943d2dfd46",
+        "bytes": 4863,
+        "sha256": "9a0baf1225fe2da0e791535c947a093d8b264c22710fa17c93ca7546053f19cd"
+      },
+      "complete_consumed_public_header": "theorem actual_pair_joint_step\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    (nextColumns (nextColumns q L) L 1,\n      nextColumns (nextColumns q L) L 2) =\n      jointStep (q 1) (q 2) (carry q (L-3))\n        (carry (nextColumns q L) (L-3))",
+      "header_pin": {
+        "git_blob": "a729c5cd9b0463b206fb41944a632310f678036e",
+        "bytes": 387,
+        "sha256": "c3df3faf9f20be487c8f7c67b763d049849353c039cedee304c8a87eae3ee224"
+      }
+    },
+    "joint_rank": {
+      "module": "P196.NeutralNineCap.AlternatingOverflowJointRank",
+      "source": {
+        "git_blob": "0a1492375efaaff29ed88438c8474e751b96d8d4",
+        "bytes": 3908,
+        "sha256": "738b7bf77277c6d6c24b78b7453d641d42cc66722b378e13da049d51cae550b4"
+      },
+      "complete_consumed_cycleNext": "def cycleNext (s : Nat×Nat) : Nat×Nat :=\n  match s with\n  | (12,9) => (13,5)\n  | (13,5) => (14,8)\n  | (14,8) => (16,16)\n  | _ => (12,9)\n\n",
+      "region_pin": {
+        "git_blob": "43ca3341d82a39837c59f4e2fd577345979685f8",
+        "bytes": 139,
+        "sha256": "74431b521341fc8f709a4a78d3e097736ad42c7fa45115c4423cb4392c36e7f8"
+      }
+    },
+    "foundation": {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "complete_regions": [
+        {
+          "name": "carry",
+          "start_utf8": 19237,
+          "end_utf8": 19327,
+          "body": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n",
+          "pin": {
+            "git_blob": "e652008743bbe860faa17e2ccf14f8de7a75d995",
+            "bytes": 90,
+            "sha256": "93cedad3610b734fe1796be03838889cdec821f10643ef9810446c753b5b641f"
+          },
+          "basis": "REUSED_EXACT_ORIGINAL_REGION"
+        },
+        {
+          "name": "output",
+          "start_utf8": 19374,
+          "end_utf8": 19448,
+          "body": "def output (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10\n\n",
+          "pin": {
+            "git_blob": "cc79a491c5de4967959b37e73b009071600305bb",
+            "bytes": 74,
+            "sha256": "72791b833110f91f191847e7e9b966ce8caa24fc7e23c2b5f1f4580ca8d53e21"
+          },
+          "basis": "REUSED_EXACT_ORIGINAL_REGION"
+        },
+        {
+          "name": "extended",
+          "start_utf8": 30550,
+          "end_utf8": 30645,
+          "body": "def extended (q : Nat → Nat) (L i : Nat) : Nat :=\n  if i < L then output q i else carry q L\n\n",
+          "pin": {
+            "git_blob": "d18672467830aaf56a5e79b7212319e210b4f6e1",
+            "bytes": 95,
+            "sha256": "92d453aa9c32e03b116bc2a55b7a578db426780335aa9a2057009126434f80a4"
+          },
+          "basis": "REUSED_EXACT_ORIGINAL_REGION"
+        },
+        {
+          "name": "nextColumns",
+          "start_utf8": 43686,
+          "end_utf8": 43841,
+          "body": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i\n\n",
+          "pin": {
+            "git_blob": "ed6bf5c648cc8bb9ff85228341a2b19e13c87a6e",
+            "bytes": 155,
+            "sha256": "f36ba5290dd3acdc2ae36a4bba953d24a4ab80fd84f2472c5caf93721d99e29f"
+          },
+          "basis": "REUSED_EXACT_ORIGINAL_REGION"
+        },
+        {
+          "name": "nextWidth",
+          "start_utf8": 58932,
+          "end_utf8": 59021,
+          "body": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1\n\n",
+          "pin": {
+            "git_blob": "e8f5e9df944437a2bfe759acb326969bcf2c9a76",
+            "bytes": 89,
+            "sha256": "6c6f949a02434874041ace25bcbc982811b733472bf5f9060776cd69eeddc08f"
+          },
+          "basis": "REUSED_EXACT_ORIGINAL_REGION"
+        },
+        {
+          "name": "Admissible",
+          "start_utf8": 59153,
+          "end_utf8": 59361,
+          "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n",
+          "pin": {
+            "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+            "bytes": 208,
+            "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+          },
+          "basis": "REUSED_EXACT_ORIGINAL_REGION"
+        },
+        {
+          "name": "carry_bounded",
+          "start_utf8": 20103,
+          "end_utf8": 20426,
+          "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+          "pin": {
+            "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+            "bytes": 323,
+            "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+          },
+          "basis": "REUSED_EXACT_ORIGINAL_REGION"
+        },
+        {
+          "name": "folded_carry_transition",
+          "start_utf8": 47637,
+          "end_utf8": 47983,
+          "body": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]\n\n",
+          "pin": {
+            "git_blob": "72bdb497166c06aa837cc3413b5613c02a1da184",
+            "bytes": 346,
+            "sha256": "4074c6105ea586e84a2120d7949e585ab3142871b00c2d3a1fdbd402c18068a5"
+          },
+          "basis": "REUSED_EXACT_ORIGINAL_REGION"
+        },
+        {
+          "name": "folded_emission_no_overflow",
+          "start_utf8": 48115,
+          "end_utf8": 48453,
+          "body": "theorem folded_emission_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10 := by\n  simp only [nextColumns, hc, ite_true, columnSum, reflected, output]\n  rw [← hs i hi]\n\n",
+          "pin": {
+            "git_blob": "7258ad28af3f47c8a1985b623f7c4c8595f5003f",
+            "bytes": 338,
+            "sha256": "d33afc64ad72cdc0bd4c7d5b5d305b729ed63ec0f9e0637bd3a5ffc0ae7a705f"
+          },
+          "basis": "REUSED_EXACT_ORIGINAL_REGION"
+        },
+        {
+          "name": "folded_emission_overflow",
+          "start_utf8": 48570,
+          "end_utf8": 48889,
+          "body": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i) := by\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, extended, hi, if_pos, output]\n\n",
+          "pin": {
+            "git_blob": "67978f1b3d1f6e5d970f1ccc6c6cd50add4163e1",
+            "bytes": 319,
+            "sha256": "4a55eab399457cf7edb0eba2eacc548d4b5e9c7aadeb98db0920c160bd185799"
+          },
+          "basis": "REUSED_EXACT_ORIGINAL_REGION"
+        },
+        {
+          "name": "outer_small_no_overflow",
+          "start_utf8": 99554,
+          "end_utf8": 99982,
+          "body": "theorem outer_small_no_overflow (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hsmall : q 0 ≤ 8) : carry q L=0 := by\n  have hp := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have he : L=L-1+1 := by have := ha.1; omega\n  have hs := ha.2.2.2.1 0 ha.1\n  simp only [Nat.sub_zero] at hs\n  have hf : carry q L = (q (L-1) + carry q (L-1))/10 := by\n    exact (congrArg (carry q) he).trans (by rfl)\n  rw [hf, ←hs]\n  omega\n\n",
+          "pin": {
+            "git_blob": "d99702049c0cdf8185f502d972fe6b4b4a8a7e6f",
+            "bytes": 428,
+            "sha256": "10e54b31709def86b6677aa7d12627135e4773443132c0b610a58e3249f9a655"
+          },
+          "basis": "COMPLETE_DEFINING_REGION_IN_IMMUTABLE_AUTHOR"
+        },
+        {
+          "name": "admissible_next",
+          "start_utf8": 99195,
+          "end_utf8": 99554,
+          "body": "theorem admissible_next (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    Admissible (nextWidth q L) (nextColumns q L) := by\n  obtain ⟨n,d,_,hc,hr⟩ := valid_word_realizable q L ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  obtain ⟨e,he,hr'⟩ := representation_next n d q L hc hr\n  exact admissible_congr _ _ _ (canonical_admissible _ _ _ he) hr'\n\n",
+          "pin": {
+            "git_blob": "d4e2dff1118410da0455cff958f1e6626624df5d",
+            "bytes": 359,
+            "sha256": "4a858a25156afa02b499a06a31ea7fd411985e43c8061a8cfc41881ecbbd6342"
+          },
+          "basis": "REUSED_EXACT_ORIGINAL_REGION"
+        }
+      ]
+    }
+  },
+  "runtime_interfaces": {
+    "source": {
+      "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+      "bytes": 148264,
+      "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+    },
+    "path": "src/Init/Data/List/Lemmas.lean",
+    "ref": "v4.19.0",
+    "complete_consumed_regions": [
+      {
+        "name": "getD_eq_getElem?_getD",
+        "start_utf8": 13925,
+        "end_utf8": 14047,
+        "body": "@[simp] theorem getD_eq_getElem?_getD {l : List α} {i : Nat} {a : α} : getD l i a = (l[i]?).getD a := by\n  simp [getD]\n\n",
+        "pin": {
+          "git_blob": "24853c3f82534016b7702fde6849e5d52fd4499e",
+          "bytes": 122,
+          "sha256": "7fb8d2b95c462613874ea33291732fdecf4327f71cbef6d1807f689de671b4d1"
+        }
+      },
+      {
+        "name": "getD_cons_zero",
+        "start_utf8": 14047,
+        "end_utf8": 14182,
+        "body": "theorem getD_cons_zero : getD (x :: xs) 0 d = x := by simp\ntheorem getD_cons_succ : getD (x :: xs) (n + 1) d = getD xs n d := by simp\n\n",
+        "pin": {
+          "git_blob": "758456ebc411d36b68584168b3713688f0283a85",
+          "bytes": 135,
+          "sha256": "d1de5a3560fcc13eda57784836d06aaaabd823ec90d82c38386f3afffed7d080"
+        }
+      },
+      {
+        "name": "getD_cons_succ",
+        "start_utf8": 14106,
+        "end_utf8": 14182,
+        "body": "theorem getD_cons_succ : getD (x :: xs) (n + 1) d = getD xs n d := by simp\n\n",
+        "pin": {
+          "git_blob": "9b8781a4151cfd11c926cfac6aa18adc87942017",
+          "bytes": 76,
+          "sha256": "6dc4fc8e3fd6d2344a7bea67c45fee9cb2373b74e909c86c67b2ac9cfd0aa4eb"
+        }
+      },
+      {
+        "name": "getElem?_append_left",
+        "start_utf8": 60712,
+        "end_utf8": 61000,
+        "body": "theorem getElem?_append_left {l₁ l₂ : List α} {i : Nat} (hn : i < l₁.length) :\n    (l₁ ++ l₂)[i]? = l₁[i]? := by\n  have hn' : i < (l₁ ++ l₂).length := Nat.lt_of_lt_of_le hn <|\n    length_append .. ▸ Nat.le_add_right ..\n  simp_all [getElem?_eq_getElem, getElem_append]\n\n",
+        "pin": {
+          "git_blob": "f8a3c7ddb4bb9a47a47fd05b3ebdb9d6c58ca82b",
+          "bytes": 288,
+          "sha256": "c0a937e1a8a9bbbc5f9e7f199bab59a1dc2dab0737fd9217df9534fd0a5082bb"
+        }
+      },
+      {
+        "name": "getElem?_append_right",
+        "start_utf8": 61000,
+        "end_utf8": 61285,
+        "body": "theorem getElem?_append_right : ∀ {l₁ l₂ : List α} {i : Nat}, l₁.length ≤ i →\n  (l₁ ++ l₂)[i]? = l₂[i - l₁.length]?\n| [], _, _, _ => rfl\n| a :: l, _, i+1, h₁ => by\n  rw [cons_append]\n  simp [Nat.succ_sub_succ_eq_sub, getElem?_append_right (Nat.lt_succ.1 h₁)]\n\n",
+        "pin": {
+          "git_blob": "3a6b8674e32fcea9928b0c93c6eeeda35bcbd423",
+          "bytes": 285,
+          "sha256": "dedb60e96512b3bf1e2833da454c4ce14854af4ec4286016eb48bf43357274a1"
+        }
+      },
+      {
+        "name": "getElem?_replicate_of_lt",
+        "start_utf8": 86701,
+        "end_utf8": 86843,
+        "body": "@[simp] theorem getElem?_replicate_of_lt {n : Nat} {i : Nat} (h : i < n) : (replicate n a)[i]? = some a := by\n  simp [getElem?_replicate, h]\n\n",
+        "pin": {
+          "git_blob": "2bf14fae373b3f7277a724927857e4eebb07ca28",
+          "bytes": 142,
+          "sha256": "0a9101bca6cd85807670f462942046b120195cd66e71f30e6674068f08b6c754"
+        }
+      },
+      {
+        "name": "getElem?_reverse",
+        "start_utf8": 96442,
+        "end_utf8": 96702,
+        "body": "@[simp]\ntheorem getElem?_reverse {l : List α} {i} (h : i < length l) :\n    l.reverse[i]? = l[l.length - 1 - i]? :=\n  getElem?_reverse' <| by\n    rw [Nat.add_sub_of_le (Nat.le_sub_one_of_lt h),\n      Nat.sub_add_cancel (Nat.lt_of_le_of_lt (Nat.zero_le _) h)]\n\n",
+        "pin": {
+          "git_blob": "55ee370f61f07a7226d255ef3f9c1880a65cc3d3",
+          "bytes": 260,
+          "sha256": "b1b0c9df30c91830d5431c661619ef51caaa42e4ec319a049238d3934bfd2074"
+        }
+      },
+      {
+        "name": "reverse_replicate",
+        "start_utf8": 100800,
+        "end_utf8": 101026,
+        "body": "@[simp] theorem reverse_replicate {n : Nat} {a : α} : reverse (replicate n a) = replicate n a :=\n  eq_replicate_iff.2\n    ⟨by rw [length_reverse, length_replicate],\n     fun _ h => eq_of_mem_replicate (mem_reverse.1 h)⟩\n\n",
+        "pin": {
+          "git_blob": "b3f9f14d0f35431025aef7703c6046e6032ac2e3",
+          "bytes": 226,
+          "sha256": "2f93ab0bd7b28f00df62dbe380b0c65bf53c90eef728507a687637aab09b0a3b"
+        }
+      },
+      {
+        "name": "mem_replicate",
+        "start_utf8": 84933,
+        "end_utf8": 85114,
+        "body": "@[simp] theorem mem_replicate {a b : α} : ∀ {n}, b ∈ replicate n a ↔ n ≠ 0 ∧ b = a\n  | 0 => by simp\n  | n+1 => by simp [replicate_succ, mem_replicate, Nat.succ_ne_zero]\n\n",
+        "pin": {
+          "git_blob": "5f99d15b84fdc215b8c65701b8c8a628b19efbc9",
+          "bytes": 181,
+          "sha256": "19dbcc11c0fcf188354f36ba70a83c581d4075ce640b9c788d10860081e85df8"
+        }
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "UR001",
+      "name": "Complete selected source and ordinary author identity",
+      "passed": true,
+      "evidence": {
+        "source": {
+          "git_blob": "05ca7e91b6244b4444053c4ab39e5fb30f39738f",
+          "bytes": 18979,
+          "sha256": "312d0202958322321b9648f2992b6406750bc177dd8d2e31074cf96d349da4f8"
+        },
+        "author": {
+          "git_blob": "012347ccf2269bd093ca22431fd4bd8520cc9b05",
+          "bytes": 157948,
+          "sha256": "d748630e7deec510beda40ffe0ae235e1becce5f6bb80ba62c8741aecdcbd3ca"
+        }
+      }
+    },
+    {
+      "id": "UR002",
+      "name": "Exact canonical module, imports and namespace",
+      "passed": true,
+      "evidence": {
+        "module": "P196.NeutralNineCap.UnboundedTrimActualRows"
+      }
+    },
+    {
+      "id": "UR003",
+      "name": "Exactly twenty-five complete declarations",
+      "passed": true,
+      "evidence": {
+        "count": 25
+      }
+    },
+    {
+      "id": "UR004",
+      "name": "Exact declaration mirrorWord",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "997b82b660387a350f18de52dc841062378214e1",
+          "bytes": 98,
+          "sha256": "7b0613164674454f8b63b799ea7a502fe408b2c1d78cc8839de5c502428409ad"
+        },
+        "start_utf8": 873,
+        "end_utf8": 971
+      }
+    },
+    {
+      "id": "UR005",
+      "name": "Exact declaration mirrorRow",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "924251c198dfeeecd082c7232bf60da79a287081",
+          "bytes": 96,
+          "sha256": "ab853de1c5284663d4c6ec35831e2ca0900c710760f00dfad89c1c8f9eca4f50"
+        },
+        "start_utf8": 971,
+        "end_utf8": 1067
+      }
+    },
+    {
+      "id": "UR006",
+      "name": "Exact declaration getD_append_left",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "f0db1fca693fbbcb55c0c678ed25b923f0c3e530",
+          "bytes": 269,
+          "sha256": "092f7a8a65dd1857318fb2f35d2efecbe5ba061f4b06fb324fe4ee7e6bf715dc"
+        },
+        "start_utf8": 1067,
+        "end_utf8": 1336
+      }
+    },
+    {
+      "id": "UR007",
+      "name": "Exact declaration getD_append_right",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "bd9607718c42bf1bf0db4c8b5c37dd009e74f4a1",
+          "bytes": 284,
+          "sha256": "d0dd1fbaf7b052bebb0b9173f44bba02145671bf008aa568c6201b1e67ff7b32"
+        },
+        "start_utf8": 1336,
+        "end_utf8": 1620
+      }
+    },
+    {
+      "id": "UR008",
+      "name": "Exact declaration getD_replicate",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "db045f0ecf3242a3c25d0f13ed23893574b55dda",
+          "bytes": 176,
+          "sha256": "41bb5ee11d737c9d1b475f9c4b1656024a4fe67c94d42a35486202bf86cb45a5"
+        },
+        "start_utf8": 1620,
+        "end_utf8": 1796
+      }
+    },
+    {
+      "id": "UR009",
+      "name": "Exact declaration mirror_length",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "03b076d2bd56a03e1d9622ffce85bdf135c87f32",
+          "bytes": 203,
+          "sha256": "a8a1323397b5f956ffcc3685630cb09291f20769d4071c9b7a16fc49ce5a7d6d"
+        },
+        "start_utf8": 1796,
+        "end_utf8": 1999
+      }
+    },
+    {
+      "id": "UR010",
+      "name": "Exact declaration mirror_left",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "a8ea2e3210f3173cc518eab62b46f89a78033502",
+          "bytes": 181,
+          "sha256": "11bcbecce8e967c82f1dccc32fdd0bc08f2fc7276fd4d7c5d2a3b3157c125c71"
+        },
+        "start_utf8": 1999,
+        "end_utf8": 2180
+      }
+    },
+    {
+      "id": "UR011",
+      "name": "Exact declaration mirror_middle",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "c41355a795e506f54dfa1fecce2f4257f4fecebb",
+          "bytes": 396,
+          "sha256": "4279a29012ad8c544c4c641ab5229c7263cb90d13bb54d02a688f8c81db7237b"
+        },
+        "start_utf8": 2180,
+        "end_utf8": 2576
+      }
+    },
+    {
+      "id": "UR012",
+      "name": "Exact declaration mirror_symmetric",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "09cf8cb33db130495e7736881ae6f492a9e73364",
+          "bytes": 513,
+          "sha256": "2e7047df5531d5e45a6b0c038ad0fdc477f8c363c8403a4d74dfc00a525ee60a"
+        },
+        "start_utf8": 2576,
+        "end_utf8": 3089
+      }
+    },
+    {
+      "id": "UR013",
+      "name": "Exact declaration mirror_admissible",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "695b38d1da65a00c91dfbb8352b1269ef97dc95b",
+          "bytes": 1002,
+          "sha256": "2737119e1f2425a6161afe1b3324386c70cca513720d6f25de67802c9cab9920"
+        },
+        "start_utf8": 3089,
+        "end_utf8": 4091
+      }
+    },
+    {
+      "id": "UR014",
+      "name": "Exact declaration slice_length",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "271608f03614024dca4898cfcd03b6ff94b84243",
+          "bytes": 204,
+          "sha256": "c148501a3e4498d02bc831f2585cba283596fdfd4c1927bcded4ef4335fadb54"
+        },
+        "start_utf8": 4091,
+        "end_utf8": 4295
+      }
+    },
+    {
+      "id": "UR015",
+      "name": "Exact declaration slice_getD",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "eacb3305eae1de2edb3722731336fcd0c6831336",
+          "bytes": 375,
+          "sha256": "b08b6225d66e96b6c5a9c4145be9dc43f7324366494b6463325eb49537f37795"
+        },
+        "start_utf8": 4295,
+        "end_utf8": 4670
+      }
+    },
+    {
+      "id": "UR016",
+      "name": "Exact declaration slice_eq_of_getD",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "37a6de4abf5b13746dc159fb27e0f56fe8f01a62",
+          "bytes": 570,
+          "sha256": "46c12bffb9c607e6bdf0368242aa28e7037df4b3a64983ebb86acc6326e7a940"
+        },
+        "start_utf8": 4670,
+        "end_utf8": 5240
+      }
+    },
+    {
+      "id": "UR017",
+      "name": "Exact declaration mirror_prefix",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "d682ce11218c00f112ef933d36c2d3150671b1cf",
+          "bytes": 205,
+          "sha256": "b1aa169659b63b3e210fb177a84201f97878c64deeb4a0545579cca8a630a4cd"
+        },
+        "start_utf8": 5240,
+        "end_utf8": 5445
+      }
+    },
+    {
+      "id": "UR018",
+      "name": "Exact declaration prefix_read",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "c8b201205c7e8617443ebbd9cbb1d427ea14fe1b",
+          "bytes": 272,
+          "sha256": "856dcb92434546101680ebf8185eba5b42d48ce9ca7fb3ff8f02161eff94a95a"
+        },
+        "start_utf8": 5445,
+        "end_utf8": 5717
+      }
+    },
+    {
+      "id": "UR019",
+      "name": "Exact declaration trim_suffix",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "ad20bfa513a6ea9432e4578946d3fae59beb93d2",
+          "bytes": 728,
+          "sha256": "38f8c6fc0cd0ff47936c9b0b693c0702c2451b1a2e74756c5e22d6b7cc6e129f"
+        },
+        "start_utf8": 5786,
+        "end_utf8": 6514
+      }
+    },
+    {
+      "id": "UR020",
+      "name": "Exact declaration prefix_of_trim",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "6a144daf4de93c1222f35d3e39e1bc2f39733433",
+          "bytes": 418,
+          "sha256": "b7a9fb7dd5aa6c4a1df91a4e4ee7ab6b5c9e3755c665be23dd3c447da1e4a47a"
+        },
+        "start_utf8": 6514,
+        "end_utf8": 6932
+      }
+    },
+    {
+      "id": "UR021",
+      "name": "Exact declaration symmetric_ext",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "8f0173b120ee4bf9cd46e0ef3f1ab3d388f1a676",
+          "bytes": 404,
+          "sha256": "6a59b11ec20e659bc2e4596c9351fb2d045526091a6a784bfc550e8c5df9930a"
+        },
+        "start_utf8": 6932,
+        "end_utf8": 7336
+      }
+    },
+    {
+      "id": "UR022",
+      "name": "Exact declaration slice_eq_mirror",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "e0d74a7bb6d6cba0eb1a61eda932c38468649c12",
+          "bytes": 354,
+          "sha256": "75c4fd1d9c4a684055651882d205452d89b37243bfa8de3e268bbbb8dce010c4"
+        },
+        "start_utf8": 7336,
+        "end_utf8": 7690
+      }
+    },
+    {
+      "id": "UR023",
+      "name": "Exact contiguous definition region sourceWidth",
+      "passed": true,
+      "evidence": {
+        "author_region_pin": {
+          "git_blob": "d80106c8465f607b2de5c2938114d0142ad11c20",
+          "bytes": 245,
+          "sha256": "e7b446a520d5219e5511e4b61c4a48137bf9cd27bd941b4a6848fa4025af7c50"
+        },
+        "parsed_declaration_pin": {
+          "git_blob": "53efcfaeeb302d7f60f27c05d733da7f4e16bb03",
+          "bytes": 42,
+          "sha256": "a5c22ca7110e1fcb1f75bdf18ddfa8ce81bf64c1ed141aff2b11357c4097cb76"
+        },
+        "start_utf8": 7690,
+        "end_utf8": 7935,
+        "contained_declarations": [
+          "sourceWidth",
+          "sourceRow",
+          "middleRow",
+          "finalRow"
+        ]
+      }
+    },
+    {
+      "id": "UR024",
+      "name": "Exact contiguous definition region sourceRow",
+      "passed": true,
+      "evidence": {
+        "author_region_pin": {
+          "git_blob": "b8b30c8eb4f8df2c942b663f03fa7073877673da",
+          "bytes": 203,
+          "sha256": "29724eec3e7ef26453631f0eeed5c2be45f533e2f49b851838b2f9edd2365f41"
+        },
+        "parsed_declaration_pin": {
+          "git_blob": "7a031e4a362f04ae4f7284e5f0e3cc7021d033fc",
+          "bytes": 67,
+          "sha256": "f7a7efc06728c626dd089f3613a41426fb2d91c3fb3a9caad027487e649c0124"
+        },
+        "start_utf8": 7732,
+        "end_utf8": 7935,
+        "contained_declarations": [
+          "sourceRow",
+          "middleRow",
+          "finalRow"
+        ]
+      }
+    },
+    {
+      "id": "UR025",
+      "name": "Exact contiguous definition region middleRow",
+      "passed": true,
+      "evidence": {
+        "author_region_pin": {
+          "git_blob": "75ad5e5a3256ab57edd8732114d4de2bff2e2221",
+          "bytes": 136,
+          "sha256": "973dfb89c50a902b3cd0337499d03634104c2c10be9b98e17fd2212181a402d2"
+        },
+        "parsed_declaration_pin": {
+          "git_blob": "2b9158e6803865f476f4d042dca2f1bb5ac86e62",
+          "bytes": 68,
+          "sha256": "a7ed3d6fb40a366ec3a3dde78911e62b4b22ae749e2d1c1ae6f78a0c0f0a16b4"
+        },
+        "start_utf8": 7799,
+        "end_utf8": 7935,
+        "contained_declarations": [
+          "middleRow",
+          "finalRow"
+        ]
+      }
+    },
+    {
+      "id": "UR026",
+      "name": "Exact declaration finalRow",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "51a86f821a95a5c4e591b46ab0a668112a73934b",
+          "bytes": 68,
+          "sha256": "835cc89b5b9ab956e54eeb676c6ce0e091ae507907c116b9d2a74526327fb851"
+        },
+        "start_utf8": 7867,
+        "end_utf8": 7935
+      }
+    },
+    {
+      "id": "UR027",
+      "name": "Exact declaration actual_two_rows",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "126759e186294f8a42c8dfbb594067bb30b05417",
+          "bytes": 7600,
+          "sha256": "ad75cb1de8405ecd453ffa25563e8468597642997e95e3238b010f0208cdcd30"
+        },
+        "start_utf8": 8144,
+        "end_utf8": 15744
+      }
+    },
+    {
+      "id": "UR028",
+      "name": "Exact declaration actual_pair_not_stabilized",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "69e2990f34c9163b59217ee7be80702eb77e746c",
+          "bytes": 2839,
+          "sha256": "0349ce3894b1dc762f95ae66c9a6c8564091da4d038dfef82165721080762128"
+        },
+        "start_utf8": 16026,
+        "end_utf8": 18865
+      }
+    },
+    {
+      "id": "UR029",
+      "name": "Exact full let-bound public type actual_two_rows",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "ff193bfda3c5bfbd3fd07b94171334afda49791b",
+          "bytes": 491,
+          "sha256": "7ec45154ef3116b486a70773d16da1a26747adff8153fea52c077d600c48b95d"
+        },
+        "serialization": "Exact header without appended LF",
+        "let_bindings_retained": 4
+      }
+    },
+    {
+      "id": "UR030",
+      "name": "Exact full let-bound public type actual_pair_not_stabilized",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "5819b8eb5f4c5bbe36578440bf2c304c77826b83",
+          "bytes": 465,
+          "sha256": "04ffd2f66f2c9d7ce38424bcf13c3ab7ea1623e3506fab4f4095795ed5580d3d"
+        },
+        "serialization": "Exact header without appended LF",
+        "let_bindings_retained": 4
+      }
+    },
+    {
+      "id": "UR031",
+      "name": "Exactly two public endpoints and axiom-print subjects",
+      "passed": true,
+      "evidence": {
+        "endpoints": [
+          "actual_two_rows",
+          "actual_pair_not_stabilized"
+        ]
+      }
+    },
+    {
+      "id": "UR032",
+      "name": "Unchanged reviewed local_adapter",
+      "passed": true,
+      "evidence": {
+        "module": "P196.NeutralNineCap.ActualLocalResetCap",
+        "pin": {
+          "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+          "bytes": 8798,
+          "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+        },
+        "peer": {
+          "git_blob": "6d9651dc6c2c58702a725f6210b06fbfa5fca043",
+          "bytes": 48302,
+          "sha256": "90e6d2b1934400c7b5d66416f7b3b85022b98d3606340993fa42fe73768c0a61"
+        },
+        "status": "SOURCE_ONLY_UNENTERED"
+      }
+    },
+    {
+      "id": "UR033",
+      "name": "Unchanged reviewed cap_family",
+      "passed": true,
+      "evidence": {
+        "module": "P196.NeutralNineCap.LocalResetAbsorptionFamily",
+        "pin": {
+          "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+          "bytes": 11367,
+          "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+        },
+        "peer": {
+          "git_blob": "fd6e19f41a55c85a9e96e5ad200e88374545fbf4",
+          "bytes": 73953,
+          "sha256": "4034f496775a0cabebb205f4c9e107d10674604b24120b6dbcb0432fd6bfe566"
+        },
+        "status": "SOURCE_ONLY_UNENTERED"
+      }
+    },
+    {
+      "id": "UR034",
+      "name": "Exact accepted18 original_joint_step",
+      "passed": true,
+      "evidence": {
+        "module": "P196.NeutralNineCap.AlternatingOverflowJointStep",
+        "pin": {
+          "git_blob": "161092172e92dc92784010f448cff2943d2dfd46",
+          "bytes": 4863,
+          "sha256": "9a0baf1225fe2da0e791535c947a093d8b264c22710fa17c93ca7546053f19cd"
+        },
+        "accepted_descriptor": "951342597e9094ca00f109831c720f7929cf6fe4"
+      }
+    },
+    {
+      "id": "UR035",
+      "name": "Exact accepted18 original_joint_rank",
+      "passed": true,
+      "evidence": {
+        "module": "P196.NeutralNineCap.AlternatingOverflowJointRank",
+        "pin": {
+          "git_blob": "0a1492375efaaff29ed88438c8474e751b96d8d4",
+          "bytes": 3908,
+          "sha256": "738b7bf77277c6d6c24b78b7453d641d42cc66722b378e13da049d51cae550b4"
+        },
+        "accepted_descriptor": "951342597e9094ca00f109831c720f7929cf6fe4"
+      }
+    },
+    {
+      "id": "UR036",
+      "name": "Foundation interface carry",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "e652008743bbe860faa17e2ccf14f8de7a75d995",
+          "bytes": 90,
+          "sha256": "93cedad3610b734fe1796be03838889cdec821f10643ef9810446c753b5b641f"
+        },
+        "start_utf8": 19237,
+        "end_utf8": 19327,
+        "basis": "REUSED_EXACT_ORIGINAL_REGION"
+      }
+    },
+    {
+      "id": "UR037",
+      "name": "Foundation interface output",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "cc79a491c5de4967959b37e73b009071600305bb",
+          "bytes": 74,
+          "sha256": "72791b833110f91f191847e7e9b966ce8caa24fc7e23c2b5f1f4580ca8d53e21"
+        },
+        "start_utf8": 19374,
+        "end_utf8": 19448,
+        "basis": "REUSED_EXACT_ORIGINAL_REGION"
+      }
+    },
+    {
+      "id": "UR038",
+      "name": "Foundation interface extended",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "d18672467830aaf56a5e79b7212319e210b4f6e1",
+          "bytes": 95,
+          "sha256": "92d453aa9c32e03b116bc2a55b7a578db426780335aa9a2057009126434f80a4"
+        },
+        "start_utf8": 30550,
+        "end_utf8": 30645,
+        "basis": "REUSED_EXACT_ORIGINAL_REGION"
+      }
+    },
+    {
+      "id": "UR039",
+      "name": "Foundation interface nextColumns",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "ed6bf5c648cc8bb9ff85228341a2b19e13c87a6e",
+          "bytes": 155,
+          "sha256": "f36ba5290dd3acdc2ae36a4bba953d24a4ab80fd84f2472c5caf93721d99e29f"
+        },
+        "start_utf8": 43686,
+        "end_utf8": 43841,
+        "basis": "REUSED_EXACT_ORIGINAL_REGION"
+      }
+    },
+    {
+      "id": "UR040",
+      "name": "Foundation interface nextWidth",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "e8f5e9df944437a2bfe759acb326969bcf2c9a76",
+          "bytes": 89,
+          "sha256": "6c6f949a02434874041ace25bcbc982811b733472bf5f9060776cd69eeddc08f"
+        },
+        "start_utf8": 58932,
+        "end_utf8": 59021,
+        "basis": "REUSED_EXACT_ORIGINAL_REGION"
+      }
+    },
+    {
+      "id": "UR041",
+      "name": "Foundation interface Admissible",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+          "bytes": 208,
+          "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+        },
+        "start_utf8": 59153,
+        "end_utf8": 59361,
+        "basis": "REUSED_EXACT_ORIGINAL_REGION"
+      }
+    },
+    {
+      "id": "UR042",
+      "name": "Foundation interface carry_bounded",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+          "bytes": 323,
+          "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+        },
+        "start_utf8": 20103,
+        "end_utf8": 20426,
+        "basis": "REUSED_EXACT_ORIGINAL_REGION"
+      }
+    },
+    {
+      "id": "UR043",
+      "name": "Foundation interface folded_carry_transition",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "72bdb497166c06aa837cc3413b5613c02a1da184",
+          "bytes": 346,
+          "sha256": "4074c6105ea586e84a2120d7949e585ab3142871b00c2d3a1fdbd402c18068a5"
+        },
+        "start_utf8": 47637,
+        "end_utf8": 47983,
+        "basis": "REUSED_EXACT_ORIGINAL_REGION"
+      }
+    },
+    {
+      "id": "UR044",
+      "name": "Foundation interface folded_emission_no_overflow",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "7258ad28af3f47c8a1985b623f7c4c8595f5003f",
+          "bytes": 338,
+          "sha256": "d33afc64ad72cdc0bd4c7d5b5d305b729ed63ec0f9e0637bd3a5ffc0ae7a705f"
+        },
+        "start_utf8": 48115,
+        "end_utf8": 48453,
+        "basis": "REUSED_EXACT_ORIGINAL_REGION"
+      }
+    },
+    {
+      "id": "UR045",
+      "name": "Foundation interface folded_emission_overflow",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "67978f1b3d1f6e5d970f1ccc6c6cd50add4163e1",
+          "bytes": 319,
+          "sha256": "4a55eab399457cf7edb0eba2eacc548d4b5e9c7aadeb98db0920c160bd185799"
+        },
+        "start_utf8": 48570,
+        "end_utf8": 48889,
+        "basis": "REUSED_EXACT_ORIGINAL_REGION"
+      }
+    },
+    {
+      "id": "UR046",
+      "name": "Foundation interface outer_small_no_overflow",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "d99702049c0cdf8185f502d972fe6b4b4a8a7e6f",
+          "bytes": 428,
+          "sha256": "10e54b31709def86b6677aa7d12627135e4773443132c0b610a58e3249f9a655"
+        },
+        "start_utf8": 99554,
+        "end_utf8": 99982,
+        "basis": "COMPLETE_DEFINING_REGION_IN_IMMUTABLE_AUTHOR"
+      }
+    },
+    {
+      "id": "UR047",
+      "name": "Foundation interface admissible_next",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "d4e2dff1118410da0455cff958f1e6626624df5d",
+          "bytes": 359,
+          "sha256": "4a858a25156afa02b499a06a31ea7fd411985e43c8061a8cfc41881ecbbd6342"
+        },
+        "start_utf8": 99195,
+        "end_utf8": 99554,
+        "basis": "REUSED_EXACT_ORIGINAL_REGION"
+      }
+    },
+    {
+      "id": "UR048",
+      "name": "Foundation source identity is the accepted18 Foundation",
+      "passed": true,
+      "evidence": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      }
+    },
+    {
+      "id": "UR049",
+      "name": "Lean4.19 List interface getD_eq_getElem?_getD",
+      "passed": true,
+      "evidence": {
+        "source": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "pin": {
+          "git_blob": "24853c3f82534016b7702fde6849e5d52fd4499e",
+          "bytes": 122,
+          "sha256": "7fb8d2b95c462613874ea33291732fdecf4327f71cbef6d1807f689de671b4d1"
+        },
+        "start_utf8": 13925,
+        "end_utf8": 14047
+      }
+    },
+    {
+      "id": "UR050",
+      "name": "Lean4.19 List interface getD_cons_zero",
+      "passed": true,
+      "evidence": {
+        "source": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "pin": {
+          "git_blob": "758456ebc411d36b68584168b3713688f0283a85",
+          "bytes": 135,
+          "sha256": "d1de5a3560fcc13eda57784836d06aaaabd823ec90d82c38386f3afffed7d080"
+        },
+        "start_utf8": 14047,
+        "end_utf8": 14182
+      }
+    },
+    {
+      "id": "UR051",
+      "name": "Lean4.19 List interface getD_cons_succ",
+      "passed": true,
+      "evidence": {
+        "source": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "pin": {
+          "git_blob": "9b8781a4151cfd11c926cfac6aa18adc87942017",
+          "bytes": 76,
+          "sha256": "6dc4fc8e3fd6d2344a7bea67c45fee9cb2373b74e909c86c67b2ac9cfd0aa4eb"
+        },
+        "start_utf8": 14106,
+        "end_utf8": 14182
+      }
+    },
+    {
+      "id": "UR052",
+      "name": "Lean4.19 List interface getElem?_append_left",
+      "passed": true,
+      "evidence": {
+        "source": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "pin": {
+          "git_blob": "f8a3c7ddb4bb9a47a47fd05b3ebdb9d6c58ca82b",
+          "bytes": 288,
+          "sha256": "c0a937e1a8a9bbbc5f9e7f199bab59a1dc2dab0737fd9217df9534fd0a5082bb"
+        },
+        "start_utf8": 60712,
+        "end_utf8": 61000
+      }
+    },
+    {
+      "id": "UR053",
+      "name": "Lean4.19 List interface getElem?_append_right",
+      "passed": true,
+      "evidence": {
+        "source": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "pin": {
+          "git_blob": "3a6b8674e32fcea9928b0c93c6eeeda35bcbd423",
+          "bytes": 285,
+          "sha256": "dedb60e96512b3bf1e2833da454c4ce14854af4ec4286016eb48bf43357274a1"
+        },
+        "start_utf8": 61000,
+        "end_utf8": 61285
+      }
+    },
+    {
+      "id": "UR054",
+      "name": "Lean4.19 List interface getElem?_replicate_of_lt",
+      "passed": true,
+      "evidence": {
+        "source": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "pin": {
+          "git_blob": "2bf14fae373b3f7277a724927857e4eebb07ca28",
+          "bytes": 142,
+          "sha256": "0a9101bca6cd85807670f462942046b120195cd66e71f30e6674068f08b6c754"
+        },
+        "start_utf8": 86701,
+        "end_utf8": 86843
+      }
+    },
+    {
+      "id": "UR055",
+      "name": "Lean4.19 List interface getElem?_reverse",
+      "passed": true,
+      "evidence": {
+        "source": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "pin": {
+          "git_blob": "55ee370f61f07a7226d255ef3f9c1880a65cc3d3",
+          "bytes": 260,
+          "sha256": "b1b0c9df30c91830d5431c661619ef51caaa42e4ec319a049238d3934bfd2074"
+        },
+        "start_utf8": 96442,
+        "end_utf8": 96702
+      }
+    },
+    {
+      "id": "UR056",
+      "name": "Lean4.19 List interface reverse_replicate",
+      "passed": true,
+      "evidence": {
+        "source": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "pin": {
+          "git_blob": "b3f9f14d0f35431025aef7703c6046e6032ac2e3",
+          "bytes": 226,
+          "sha256": "2f93ab0bd7b28f00df62dbe380b0c65bf53c90eef728507a687637aab09b0a3b"
+        },
+        "start_utf8": 100800,
+        "end_utf8": 101026
+      }
+    },
+    {
+      "id": "UR057",
+      "name": "Lean4.19 List interface mem_replicate",
+      "passed": true,
+      "evidence": {
+        "source": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "pin": {
+          "git_blob": "5f99d15b84fdc215b8c65701b8c8a628b19efbc9",
+          "bytes": 181,
+          "sha256": "19dbcc11c0fcf188354f36ba70a83c581d4075ce640b9c788d10860081e85df8"
+        },
+        "start_utf8": 84933,
+        "end_utf8": 85114
+      }
+    },
+    {
+      "id": "UR058",
+      "name": "Exact mirrored full-word construction",
+      "passed": true,
+      "evidence": {
+        "representation": "Literal finite list with getD0"
+      }
+    },
+    {
+      "id": "UR059",
+      "name": "Original admissibility is constructed from bounds, symmetry and center parity",
+      "passed": true,
+      "evidence": {
+        "target_premise_added": false
+      }
+    },
+    {
+      "id": "UR060",
+      "name": "Slice reconstruction preserves exact physical length",
+      "passed": true,
+      "evidence": {
+        "outside_width_equality": false
+      }
+    },
+    {
+      "id": "UR061",
+      "name": "Trim is reconstructed by its actual discarded suffix",
+      "passed": true,
+      "evidence": {
+        "no_trim_cancellation_assumption": true
+      }
+    },
+    {
+      "id": "UR062",
+      "name": "The suffix count follows from the original prefix length",
+      "passed": true,
+      "evidence": {
+        "count_derived_from_length": true
+      }
+    },
+    {
+      "id": "UR063",
+      "name": "Full-row extension uses only in-width reflection",
+      "passed": true,
+      "evidence": {
+        "no_total_function_equality": true
+      }
+    },
+    {
+      "id": "UR064",
+      "name": "Exact source and final widths are retained",
+      "passed": true,
+      "evidence": {
+        "source": "8*n+17",
+        "middle": "8*n+17",
+        "final": "8*n+18"
+      }
+    },
+    {
+      "id": "UR065",
+      "name": "Initial actual clock comes from original admissibility and head8",
+      "passed": true,
+      "evidence": {
+        "original_clock": 0
+      }
+    },
+    {
+      "id": "UR066",
+      "name": "Both actual steps preserve the correct old width argument",
+      "passed": true,
+      "evidence": {
+        "Q_width": "W",
+        "R_input_width": "W"
+      }
+    },
+    {
+      "id": "UR067",
+      "name": "Flat prefix is reconstructed as the complete E plus12",
+      "passed": true,
+      "evidence": {
+        "suffix_length": 1
+      }
+    },
+    {
+      "id": "UR068",
+      "name": "Flat odd center is evaluated at its actual self-reflected index",
+      "passed": true,
+      "evidence": {
+        "center_index": "k+1",
+        "value": 12
+      }
+    },
+    {
+      "id": "UR069",
+      "name": "First full row uses original next-row symmetry",
+      "passed": true,
+      "evidence": {
+        "complete_physical_row": true
+      }
+    },
+    {
+      "id": "UR070",
+      "name": "Growing actual clock is derived from head17 and original reverse carry",
+      "passed": true,
+      "evidence": {
+        "clock": 1,
+        "next_width": "W+1"
+      }
+    },
+    {
+      "id": "UR071",
+      "name": "Growing prefix reconstructs the exact6 suffix from trim",
+      "passed": true,
+      "evidence": {
+        "raw_prefix_length": "k+1"
+      }
+    },
+    {
+      "id": "UR072",
+      "name": "Growing center uses the distinct old reflected cell k+2",
+      "passed": true,
+      "evidence": {
+        "two_inlets": 1,
+        "old_reflection": "W-(k+1)=k+2"
+      }
+    },
+    {
+      "id": "UR073",
+      "name": "Both central6 cells are completed by original symmetry",
+      "passed": true,
+      "evidence": {
+        "center_pair": [
+          "4*n+8",
+          "4*n+9"
+        ],
+        "value": 6
+      }
+    },
+    {
+      "id": "UR074",
+      "name": "Final actual clock uses final admissibility and head8",
+      "passed": true,
+      "evidence": {
+        "clock": 0
+      }
+    },
+    {
+      "id": "UR075",
+      "name": "All twelve public conjunction components are retained",
+      "passed": true,
+      "evidence": {
+        "components": 12
+      }
+    },
+    {
+      "id": "UR076",
+      "name": "Actual reflected ports remain at the same W-3 indices",
+      "passed": true,
+      "evidence": {
+        "q3": 0,
+        "Q3": 2,
+        "ports": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "UR077",
+      "name": "Accepted generic joint law consumes the same actual rows",
+      "passed": true,
+      "evidence": {
+        "no_free_port_choice": true
+      }
+    },
+    {
+      "id": "UR078",
+      "name": "Next joint pair and original cycle successor are kept distinct",
+      "passed": true,
+      "evidence": {
+        "actual_next": [
+          12,
+          13
+        ],
+        "original_cycle_next": [
+          13,
+          5
+        ]
+      }
+    },
+    {
+      "id": "UR079",
+      "name": "No additional public premise is assumed",
+      "passed": true,
+      "evidence": {
+        "only_parameter": "n : Nat",
+        "admissibility_and_clocks": "conclusions"
+      }
+    },
+    {
+      "id": "UR080",
+      "name": "No predicate or graph certificate is executed in the selected source",
+      "passed": true,
+      "evidence": {
+        "selected_source_only": true
+      }
+    },
+    {
+      "id": "UR081",
+      "name": "Original options and unentered status are preserved",
+      "passed": true,
+      "evidence": {
+        "native": 0
+      }
+    }
+  ],
+  "check_count": 81,
+  "failed": [],
+  "findings": [
+    {
+      "id": "F01",
+      "topic": "Full source",
+      "finding": "The original row is getD0 of B_n++6^3++reverse B_n at width8*n+17. Bounds, positive head, symmetry and the even central coefficient establish original Admissible."
+    },
+    {
+      "id": "F02",
+      "topic": "Physical equality",
+      "finding": "All successor comparisons are restricted to indices below the actual width, or expressed as the complete rowSlice list. No equality outside the physical width is asserted."
+    },
+    {
+      "id": "F03",
+      "topic": "Trim reconstruction",
+      "finding": "The proof derives w=trim c w++replicate m c from the original dropWhile. The known prefix length determines m; trimmed equality is not used as cancellation."
+    },
+    {
+      "id": "F04",
+      "topic": "First clock",
+      "finding": "Original outer_small_no_overflow derives carry0 from admissibility and head8. The first target therefore retains widthW."
+    },
+    {
+      "id": "F05",
+      "topic": "First prefix",
+      "finding": "The exact local-reset and cap-step contracts yield the actual k+1 prefix E_n++[12]."
+    },
+    {
+      "id": "F06",
+      "topic": "Odd center",
+      "finding": "At centerk+1 the flat reflected coordinate is W-1-(k+1)=k+1. Its original6 coefficient and actual carry0 give output12."
+    },
+    {
+      "id": "F07",
+      "topic": "First target",
+      "finding": "Original target admissibility supplies symmetry. The prefix plus center determine every coefficient of E_n++12^3++reverse E_n."
+    },
+    {
+      "id": "F08",
+      "topic": "Growing clock",
+      "finding": "The actual middle head17, original reverse recurrence and binary carry bound force global carry1 and next widthW+1."
+    },
+    {
+      "id": "F09",
+      "topic": "Second prefix",
+      "finding": "Trim-suffix reconstruction gives the actual prefix D++6^(4*n+3), using the exact fixed cap length5."
+    },
+    {
+      "id": "F10",
+      "topic": "Growing center",
+      "finding": "The old-row coordinate W-(k+1)=k+2 lies in the three12 center. Both actual relevant carries are1, producing6. Original symmetry supplies the other central6."
+    },
+    {
+      "id": "F11",
+      "topic": "Second target",
+      "finding": "The complete target is D++6^(8*n+8)++reverse D at width8*n+18. Its original admissibility and head8 give the final global carry0."
+    },
+    {
+      "id": "F12",
+      "topic": "Same step sequence",
+      "finding": "Both nextColumns calls use input widthW because the first step is flat. The actual widths are W,W,W+1 and the clock values are0,1,0."
+    },
+    {
+      "id": "F13",
+      "topic": "Reflected ports",
+      "finding": "Source q3=0 and middle Q3=2 force the actual carries at W-3 to0. The source reverse inlet at W-1 is1."
+    },
+    {
+      "id": "F14",
+      "topic": "Original joint API",
+      "finding": "The accepted actual_pair_joint_step consumes the same rows and actual ports. It gives the exact next pair(12,13); the original cycleNext(12,9) is(13,5)."
+    },
+    {
+      "id": "F15",
+      "topic": "Scope",
+      "finding": "The result is a parameter-uniform finite admissible-row construction. No specific196 entry, full temporal return, infinite alternation or stabilized successor relation is supplied."
+    },
+    {
+      "id": "F16",
+      "topic": "Supplier reuse",
+      "finding": "The exact reviewed local-reset and cap-family sources are reused. Their scan proofs and the accepted joint rank certificate are not repeated or evaluated."
+    },
+    {
+      "id": "F17",
+      "topic": "Native hold",
+      "finding": "All new modules remain unentered. The canonical P196.Core.OuterCharge object is still a separate missing prerequisite. This review gives no kernel acceptance."
+    }
+  ],
+  "finding_count": 17,
+  "reviewer_region_qualification": {
+    "kind": "AUTHOR_CONTIGUOUS_DEFINITION_REGIONS",
+    "subject_changed": false,
+    "description": "The author ends these three regions at the next blank separator, so each includes the following contiguous definitions. Exact source spans, all twenty-five independently parsed declarations and all body hashes are retained; no source correction occurred.",
+    "regions": [
+      {
+        "author_region_pin": {
+          "git_blob": "d80106c8465f607b2de5c2938114d0142ad11c20",
+          "bytes": 245,
+          "sha256": "e7b446a520d5219e5511e4b61c4a48137bf9cd27bd941b4a6848fa4025af7c50"
+        },
+        "parsed_declaration_pin": {
+          "git_blob": "53efcfaeeb302d7f60f27c05d733da7f4e16bb03",
+          "bytes": 42,
+          "sha256": "a5c22ca7110e1fcb1f75bdf18ddfa8ce81bf64c1ed141aff2b11357c4097cb76"
+        },
+        "start_utf8": 7690,
+        "end_utf8": 7935,
+        "contained_declarations": [
+          "sourceWidth",
+          "sourceRow",
+          "middleRow",
+          "finalRow"
+        ]
+      },
+      {
+        "author_region_pin": {
+          "git_blob": "b8b30c8eb4f8df2c942b663f03fa7073877673da",
+          "bytes": 203,
+          "sha256": "29724eec3e7ef26453631f0eeed5c2be45f533e2f49b851838b2f9edd2365f41"
+        },
+        "parsed_declaration_pin": {
+          "git_blob": "7a031e4a362f04ae4f7284e5f0e3cc7021d033fc",
+          "bytes": 67,
+          "sha256": "f7a7efc06728c626dd089f3613a41426fb2d91c3fb3a9caad027487e649c0124"
+        },
+        "start_utf8": 7732,
+        "end_utf8": 7935,
+        "contained_declarations": [
+          "sourceRow",
+          "middleRow",
+          "finalRow"
+        ]
+      },
+      {
+        "author_region_pin": {
+          "git_blob": "75ad5e5a3256ab57edd8732114d4de2bff2e2221",
+          "bytes": 136,
+          "sha256": "973dfb89c50a902b3cd0337499d03634104c2c10be9b98e17fd2212181a402d2"
+        },
+        "parsed_declaration_pin": {
+          "git_blob": "2b9158e6803865f476f4d042dca2f1bb5ac86e62",
+          "bytes": 68,
+          "sha256": "a7ed3d6fb40a366ec3a3dde78911e62b4b22ae749e2d1c1ae6f78a0c0f0a16b4"
+        },
+        "start_utf8": 7799,
+        "end_utf8": 7935,
+        "contained_declarations": [
+          "middleRow",
+          "finalRow"
+        ]
+      }
+    ]
+  },
+  "author_preentry_history": {
+    "full_history_author": {
+      "git_blob": "012347ccf2269bd093ca22431fd4bd8520cc9b05",
+      "bytes": 157948,
+      "sha256": "d748630e7deec510beda40ffe0ae235e1becce5f6bb80ba62c8741aecdcbd3ca"
+    },
+    "prior_draft_bodies": "Retained completely in the immutable full author; not duplicated in this bounded peer.",
+    "edits": [
+      {
+        "part": "helper",
+        "old": "  simp only [List.getD_eq_getElem?_getD,List.getElem?_replicate_of_lt hi]\n  rfl",
+        "new": "  simpa only [List.getD_eq_getElem?_getD,List.getElem?_replicate_of_lt hi]"
+      },
+      {
+        "part": "helper",
+        "old": "        simpa only [List.replicate_succ,List.cons_append,List.dropWhile_cons,\n          beq_self_eq_true,ite_true] using congrArg (List.cons c) hm",
+        "new": "        simpa [List.replicate_succ,List.cons_append,List.dropWhile_cons] using\n          congrArg (List.cons c) hm"
+      },
+      {
+        "part": "helper",
+        "old": "  rw [← mirror_length]\n",
+        "new": "  rw [← mirror_length B c m]\n"
+      },
+      {
+        "part": "helper",
+        "old": "    he i (by rw [←mirror_length]; exact hi)",
+        "new": "    he i (by rw [←mirror_length B c m]; exact hi)"
+      },
+      {
+        "part": "main",
+        "old": "    exact he.trans (mirror_left (middleCap n) 12 3 i hi)",
+        "new": "    simpa only [Nat.zero_add] using\n      he.trans (mirror_left (middleCap n) 12 3 i hi)"
+      },
+      {
+        "old": "mirror_left finalCap 6 (8*n+8) 1 (by rfl)",
+        "new": "mirror_left finalCap 6 (8*n+8) 1 (by simp [finalCap])",
+        "reason": "Numeric strict order is proved by simplification; rfl is reserved for definitional equality."
+      },
+      {
+        "old": "mirror_left finalCap 6 (8*n+8) 2 (by rfl)",
+        "new": "mirror_left finalCap 6 (8*n+8) 2 (by simp [finalCap])",
+        "reason": "Same pre-entry numeric order correction."
+      }
+    ],
+    "metadata_correction": {
+      "status": "REVIEWER_ONLY_HEADER_WHITESPACE_SELECTOR_FAILURE",
+      "predicate": "reused_cap_contract_exact_family_scans",
+      "expected_literal": "header + space + := by",
+      "subject_unchanged": true
+    },
+    "selected_source_unchanged": true,
+    "native_attempts": 0
+  },
+  "native_readiness": {
+    "status": "UNENTERED_HELD",
+    "new_imports": [
+      {
+        "module": "P196.NeutralNineCap.ActualLocalResetCap",
+        "source": "28f6f39b52b50a9ff508e4cb4d4837d787464c47"
+      },
+      {
+        "module": "P196.NeutralNineCap.LocalResetAbsorptionFamily",
+        "source": "34553f7f053d5c9a21ffb4c71b7430e1312b9134"
+      }
+    ],
+    "accepted_direct_import": {
+      "module": "P196.NeutralNineCap.AlternatingOverflowJointRank",
+      "source": "0a1492375efaaff29ed88438c8474e751b96d8d4",
+      "authority": "951342597e9094ca00f109831c720f7929cf6fe4"
+    },
+    "missing_canonical_provider": {
+      "module": "P196.Core.OuterCharge",
+      "source": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+      "object": "NOT_SUPPLIED_IN_CURRENT_CUSTODY"
+    },
+    "provider_rebuild": false,
+    "execution_owner": "/root"
+  },
+  "operations": {
+    "new_subject_changes": 0,
+    "native_calls": 0,
+    "original_predicate_or_graph_evaluations": 0,
+    "cap_scans": 0,
+    "accepted_proof_replays": 0,
+    "provider_acquisitions": 0,
+    "branch_or_workflow_changes": 0
+  },
+  "acceptance_credit": 0,
+  "P196": "UNDECIDED"
+}

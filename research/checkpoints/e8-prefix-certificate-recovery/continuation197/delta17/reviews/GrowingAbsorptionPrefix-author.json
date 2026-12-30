@@ -1,0 +1,449 @@
+{
+  "schema": "P196.Root197.GrowingAbsorptionPrefix.Author01",
+  "status": "SOURCE_ONLY_FOUNDATION_DEPENDENCY_READY_NATIVE_UNENTERED",
+  "module": "P196.NeutralNineCap.GrowingAbsorptionPrefix",
+  "source": {
+    "git_blob_sha": "cf3e1abbd5bb61e400c5c6924f1f60edf176a564",
+    "bytes": 5669,
+    "sha256": "79de12dc068c1753ed90b22f886f88b8c0267a9375c7e65b9f4493b3eb563ee5"
+  },
+  "complete_source": "import P196.Foundations.LychrelDigitSums\n\n/-! An original growing-predecessor obstruction for the new\nzero-charge absorption family. All carries and output digits belong\nto one actual original row. No finite census is evaluated. -/\nnamespace NeutralNineCap.GrowingAbsorptionPrefix\nopen DecimalDigits FoldedDecimal\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate theorem growing_column (L : Nat) (q : Nat→Nat) (i : Nat)\n    (hi0 : 0<i) (hi : i<L) (hg : carry q L=1) :\n    nextColumns q L i=output q i+output q (L-i) := by\n  have hj : L-i<L := by omega\n  simpa only [output,extended,if_pos hj] using\n    folded_emission_overflow q L i hi hg\n\n/-- The only arithmetic step: an interior residual in1..9 determines\nthe same low and reflected carry, without enumerating coefficients. -/\nprivate theorem residual_transfer\n    (x e eNext f fNext a b previous t s : Nat)\n    (he : eNext≤1) (hf : f≤1) (hfn : fNext≤1) (hb : b≤9)\n    (hlow : a+10*eNext=x+e)\n    (hhigh : b+10*f=x+fNext)\n    (hprevious : previous+e=t+f)\n    (hcolumn : a+previous=t+s) (hs0 : 1≤s) (hs9 : s≤9) :\n    b+eNext=s+fNext := by\n  have heq : eNext=f := by omega\n  omega\n\n/-- Transfer an actual reflected-digit residual across one original\ngrowing column. Every low and reverse port is the original carry. -/\ntheorem growing_prefix_residual_transfer\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi0 : 0<i) (hi : i<L) (hg : carry q L=1)\n    (t s : Nat) (hs0 : 1≤s) (hs9 : s≤9)\n    (hprevious : output q (L-i)+carry q i=t+carry q (L-i))\n    (hcolumn : nextColumns q L i=t+s) :\n    output q (L-1-i)+carry q (i+1)=s+carry q (L-1-i) := by\n  have he:=carry_bounded q L hAd.2.2.1 (i+1) (by omega)\n  have hf:=carry_bounded q L hAd.2.2.1 (L-i) (by omega)\n  have hfn:=carry_bounded q L hAd.2.2.1 (L-1-i) (by omega)\n  have hb:=output_bounded q (L-1-i)\n  have hlow:=column_equation q i\n  have hsym:=hAd.2.2.2.1 i hi\n  have hind : L-1-i+1=L-i := by omega\n  have hhigh : output q (L-1-i)+10*carry q (L-i)=\n      q i+carry q (L-1-i) := by\n    simpa only [hind,← hsym] using column_equation q (L-1-i)\n  have ho : output q i+output q (L-i)=t+s :=\n    (growing_column L q i hi0 hi hg).symm.trans hcolumn\n  exact residual_transfer\n    (q i) (carry q i) (carry q (i+1))\n    (carry q (L-i)) (carry q (L-1-i))\n    (output q i) (output q (L-1-i)) (output q (L-i)) t s\n    he hf hfn hb hlow hhigh hprevious ho hs0 hs9\n\nprivate theorem head_eight_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 1≤L) (hg : carry q L=1) (h0 : nextColumns q L 0=8) :\n    output q (L-1)+carry q 1=8+carry q (L-1) := by\n  have he:=carry_bounded q L hAd.2.2.1 1 (by omega)\n  have hf:=carry_bounded q L hAd.2.2.1 (L-1) (by omega)\n  have hb:=output_bounded q (L-1)\n  have hsym : q (L-1)=q 0 := by\n    simpa only [Nat.sub_zero] using (hAd.2.2.2.1 0 hAd.1).symm\n  have hind : L-1+1=L := by omega\n  have hh : output q (L-1)+10=q 0+carry q (L-1) := by\n    simpa only [hind,hg,Nat.mul_one,hsym] using column_equation q (L-1)\n  have ho:=next_column_overflow_outer q L hAd.1 hg\n  rw [h0] at ho\n  omega\n\n/-- At every original width>=7, a growing successor beginning\n8,12,9,14,11,11 must have seventh coefficient at least8. -/\ntheorem growing_six_prefix_seventh_lower\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 7≤L) (hg : carry q L=1)\n    (h0 : nextColumns q L 0=8)\n    (h1 : nextColumns q L 1=12)\n    (h2 : nextColumns q L 2=9)\n    (h3 : nextColumns q L 3=14)\n    (h4 : nextColumns q L 4=11)\n    (h5 : nextColumns q L 5=11) :\n    8≤nextColumns q L 6 := by\n  have p0:=head_eight_residual L q hAd (by omega) hg h0\n  have p1 : output q (L-2)+carry q 2=4+carry q (L-2) := by\n    simpa only [show L-1-1=L-2 by omega] using\n      growing_prefix_residual_transfer L q hAd 1 (by omega) (by omega) hg\n        8 4 (by omega) (by omega) p0 h1\n  have p2 : output q (L-3)+carry q 3=5+carry q (L-3) := by\n    simpa only [show L-1-2=L-3 by omega] using\n      growing_prefix_residual_transfer L q hAd 2 (by omega) (by omega) hg\n        4 5 (by omega) (by omega) p1 h2\n  have p3 : output q (L-4)+carry q 4=9+carry q (L-4) := by\n    simpa only [show L-1-3=L-4 by omega] using\n      growing_prefix_residual_transfer L q hAd 3 (by omega) (by omega) hg\n        5 9 (by omega) (by omega) p2 h3\n  have p4 : output q (L-5)+carry q 5=2+carry q (L-5) := by\n    simpa only [show L-1-4=L-5 by omega] using\n      growing_prefix_residual_transfer L q hAd 4 (by omega) (by omega) hg\n        9 2 (by omega) (by omega) p3 h4\n  have p5 : output q (L-6)+carry q 6=9+carry q (L-6) := by\n    simpa only [show L-1-5=L-6 by omega] using\n      growing_prefix_residual_transfer L q hAd 5 (by omega) (by omega) hg\n        2 9 (by omega) (by omega) p4 h5\n  have he:=carry_bounded q L hAd.2.2.1 6 (by omega)\n  have ho:=growing_column L q 6 (by omega) (by omega) hg\n  omega\n\n/-- Consequently the seven-symbol prefix of the zero-charge family\ncannot be the successor of an original growing row of width>=7. -/\ntheorem growing_seven_prefix_excluded\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 7≤L) (hg : carry q L=1)\n    (h0 : nextColumns q L 0=8)\n    (h1 : nextColumns q L 1=12)\n    (h2 : nextColumns q L 2=9)\n    (h3 : nextColumns q L 3=14)\n    (h4 : nextColumns q L 4=11)\n    (h5 : nextColumns q L 5=11)\n    (h6 : nextColumns q L 6=1) : False := by\n  have h:=growing_six_prefix_seventh_lower L q hAd hL hg h0 h1 h2 h3 h4 h5\n  omega\n\n#print axioms growing_prefix_residual_transfer\n#print axioms growing_six_prefix_seventh_lower\n#print axioms growing_seven_prefix_excluded\nend NeutralNineCap.GrowingAbsorptionPrefix\n",
+  "public_declarations": [
+    {
+      "name": "growing_prefix_residual_transfer",
+      "header": "theorem growing_prefix_residual_transfer\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi0 : 0<i) (hi : i<L) (hg : carry q L=1)\n    (t s : Nat) (hs0 : 1≤s) (hs9 : s≤9)\n    (hprevious : output q (L-i)+carry q i=t+carry q (L-i))\n    (hcolumn : nextColumns q L i=t+s) :\n    output q (L-1-i)+carry q (i+1)=s+carry q (L-1-i)",
+      "header_pin": {
+        "git_blob": "7c96ca8abf188e170fb6809f2ecc1c2a857388fb",
+        "bytes": 345,
+        "sha256": "a4cad35bda4750c004bd07e193cb6e45709bcbbbe07990df41df1af09c233fc5"
+      },
+      "complete_body": "theorem growing_prefix_residual_transfer\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi0 : 0<i) (hi : i<L) (hg : carry q L=1)\n    (t s : Nat) (hs0 : 1≤s) (hs9 : s≤9)\n    (hprevious : output q (L-i)+carry q i=t+carry q (L-i))\n    (hcolumn : nextColumns q L i=t+s) :\n    output q (L-1-i)+carry q (i+1)=s+carry q (L-1-i) := by\n  have he:=carry_bounded q L hAd.2.2.1 (i+1) (by omega)\n  have hf:=carry_bounded q L hAd.2.2.1 (L-i) (by omega)\n  have hfn:=carry_bounded q L hAd.2.2.1 (L-1-i) (by omega)\n  have hb:=output_bounded q (L-1-i)\n  have hlow:=column_equation q i\n  have hsym:=hAd.2.2.2.1 i hi\n  have hind : L-1-i+1=L-i := by omega\n  have hhigh : output q (L-1-i)+10*carry q (L-i)=\n      q i+carry q (L-1-i) := by\n    simpa only [hind,← hsym] using column_equation q (L-1-i)\n  have ho : output q i+output q (L-i)=t+s :=\n    (growing_column L q i hi0 hi hg).symm.trans hcolumn\n  exact residual_transfer\n    (q i) (carry q i) (carry q (i+1))\n    (carry q (L-i)) (carry q (L-1-i))\n    (output q i) (output q (L-1-i)) (output q (L-i)) t s\n    he hf hfn hb hlow hhigh hprevious ho hs0 hs9\n"
+    },
+    {
+      "name": "growing_six_prefix_seventh_lower",
+      "header": "theorem growing_six_prefix_seventh_lower\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 7≤L) (hg : carry q L=1)\n    (h0 : nextColumns q L 0=8)\n    (h1 : nextColumns q L 1=12)\n    (h2 : nextColumns q L 2=9)\n    (h3 : nextColumns q L 3=14)\n    (h4 : nextColumns q L 4=11)\n    (h5 : nextColumns q L 5=11) :\n    8≤nextColumns q L 6",
+      "header_pin": {
+        "git_blob": "593837d87ab3d28576b86562d231317790b5f7a7",
+        "bytes": 347,
+        "sha256": "504edb2a879636ac88d0d053cabe280e43d5786a56175386328571961b95a6b4"
+      },
+      "complete_body": "theorem growing_six_prefix_seventh_lower\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 7≤L) (hg : carry q L=1)\n    (h0 : nextColumns q L 0=8)\n    (h1 : nextColumns q L 1=12)\n    (h2 : nextColumns q L 2=9)\n    (h3 : nextColumns q L 3=14)\n    (h4 : nextColumns q L 4=11)\n    (h5 : nextColumns q L 5=11) :\n    8≤nextColumns q L 6 := by\n  have p0:=head_eight_residual L q hAd (by omega) hg h0\n  have p1 : output q (L-2)+carry q 2=4+carry q (L-2) := by\n    simpa only [show L-1-1=L-2 by omega] using\n      growing_prefix_residual_transfer L q hAd 1 (by omega) (by omega) hg\n        8 4 (by omega) (by omega) p0 h1\n  have p2 : output q (L-3)+carry q 3=5+carry q (L-3) := by\n    simpa only [show L-1-2=L-3 by omega] using\n      growing_prefix_residual_transfer L q hAd 2 (by omega) (by omega) hg\n        4 5 (by omega) (by omega) p1 h2\n  have p3 : output q (L-4)+carry q 4=9+carry q (L-4) := by\n    simpa only [show L-1-3=L-4 by omega] using\n      growing_prefix_residual_transfer L q hAd 3 (by omega) (by omega) hg\n        5 9 (by omega) (by omega) p2 h3\n  have p4 : output q (L-5)+carry q 5=2+carry q (L-5) := by\n    simpa only [show L-1-4=L-5 by omega] using\n      growing_prefix_residual_transfer L q hAd 4 (by omega) (by omega) hg\n        9 2 (by omega) (by omega) p3 h4\n  have p5 : output q (L-6)+carry q 6=9+carry q (L-6) := by\n    simpa only [show L-1-5=L-6 by omega] using\n      growing_prefix_residual_transfer L q hAd 5 (by omega) (by omega) hg\n        2 9 (by omega) (by omega) p4 h5\n  have he:=carry_bounded q L hAd.2.2.1 6 (by omega)\n  have ho:=growing_column L q 6 (by omega) (by omega) hg\n  omega\n\n/-- Consequently the seven-symbol prefix of the zero-charge family\ncannot be the successor of an original growing row of width>=7. -/\n"
+    },
+    {
+      "name": "growing_seven_prefix_excluded",
+      "header": "theorem growing_seven_prefix_excluded\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 7≤L) (hg : carry q L=1)\n    (h0 : nextColumns q L 0=8)\n    (h1 : nextColumns q L 1=12)\n    (h2 : nextColumns q L 2=9)\n    (h3 : nextColumns q L 3=14)\n    (h4 : nextColumns q L 4=11)\n    (h5 : nextColumns q L 5=11)\n    (h6 : nextColumns q L 6=1) : False",
+      "header_pin": {
+        "git_blob": "affcce2670d72a29d5b5489ccec8985bfb437a42",
+        "bytes": 355,
+        "sha256": "2b093b065b873dbf35da5dd10b5a9a21b1f3abe7904fc36ce700f75b6794e43d"
+      },
+      "complete_body": "theorem growing_seven_prefix_excluded\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 7≤L) (hg : carry q L=1)\n    (h0 : nextColumns q L 0=8)\n    (h1 : nextColumns q L 1=12)\n    (h2 : nextColumns q L 2=9)\n    (h3 : nextColumns q L 3=14)\n    (h4 : nextColumns q L 4=11)\n    (h5 : nextColumns q L 5=11)\n    (h6 : nextColumns q L 6=1) : False := by\n  have h:=growing_six_prefix_seventh_lower L q hAd hL hg h0 h1 h2 h3 h4 h5\n  omega\n"
+    }
+  ],
+  "supplier": {
+    "module": "P196.Foundations.LychrelDigitSums",
+    "source": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+    "original_object": "63f80c5d3211e3835241337b7622593246519fb3",
+    "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+    "accepted_basis": "951342597e9094ca00f109831c720f7929cf6fe4",
+    "complete_consumed_regions": [
+      {
+        "name": "carry",
+        "text": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n/-- The actual result digit in each column. -/\n",
+        "pin": {
+          "git_blob": "4bb96fc28386028cbf712c2cca7cc317a2274df2",
+          "bytes": 137,
+          "sha256": "781eb9fb79cba4c39708651ef7248fd7639d67f77ce26e9715aa31b915ffaefa"
+        }
+      },
+      {
+        "name": "output",
+        "text": "def output (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10\n",
+        "pin": {
+          "git_blob": "e6cdcbd5850e4250f2a0f058c8fc0572b73a6b5f",
+          "bytes": 73,
+          "sha256": "69607e4fc57583fec19e222f3d085951c3af6bad84f2b67e442219599734b616"
+        }
+      },
+      {
+        "name": "extended",
+        "text": "def extended (q : Nat → Nat) (L i : Nat) : Nat :=\n  if i < L then output q i else carry q L\n",
+        "pin": {
+          "git_blob": "9374fa4e769b92673a2dc6aabc0cfcc4b7589035",
+          "bytes": 94,
+          "sha256": "09dc35d6fadc806c1c964bcad69dfd24b0489ebe4e98ca27dafd1b68f75dcd85"
+        }
+      },
+      {
+        "name": "Admissible",
+        "text": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n/-- The two exact predecessor patterns producing a palindrome next. -/\n",
+        "pin": {
+          "git_blob": "4859fb24d26b358d21963adaf83d5491fafd7d56",
+          "bytes": 279,
+          "sha256": "726d057dda2bbfff3608df55b288ffa53d7dcb5d01d406d50cfe1d60c495653b"
+        }
+      },
+      {
+        "name": "carry_bounded",
+        "text": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n",
+        "pin": {
+          "git_blob": "1d3b059407d7ebcdf3d798f7557f81daa10b9822",
+          "bytes": 322,
+          "sha256": "5b454432282b5e10fa081bcbbd51df7b3b0ded71a68e16e15b0dd8feea4d97bf"
+        }
+      },
+      {
+        "name": "output_bounded",
+        "text": "theorem output_bounded (q : Nat → Nat) (i : Nat) : output q i ≤ 9 := by\n  simp only [output]\n  omega\n\n/-- Evaluation respects pointwise digit addition, even before carrying. -/\n",
+        "pin": {
+          "git_blob": "720a9af72e9d222cf00332299ff71c5f8071003f",
+          "bytes": 181,
+          "sha256": "246b4004de865aa8496daf41223dd1b9260bc09a0db9bf0fbf314c3457cf5b0f"
+        }
+      },
+      {
+        "name": "column_equation",
+        "text": "theorem column_equation (q : Nat → Nat) (i : Nat) :\n    output q i + 10 * carry q (i + 1) = q i + carry q i := by\n  simp only [output, carry]\n  exact Nat.mod_add_div _ _\n",
+        "pin": {
+          "git_blob": "aa7efa5027c005fc8383c36e7aa53ca82e519d05",
+          "bytes": 172,
+          "sha256": "e6d359d149b1e1f93806bb24c531aea59f49350fddcaa0e8f95e9e0abaf85d04"
+        }
+      },
+      {
+        "name": "folded_emission_overflow",
+        "text": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i) := by\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, extended, hi, if_pos, output]\n\n/-- The delayed high digit after reading a pair is precisely the one\ncomputed from the guessed backward carry. -/\n",
+        "pin": {
+          "git_blob": "0bf1f49bbd42ea8b6148db80e4081c129541237d",
+          "bytes": 433,
+          "sha256": "7d77649d85a6d81a34b95fc4d5436720bcb361be8d206b36f0ae7c0b69e30e55"
+        }
+      },
+      {
+        "name": "next_column_overflow_outer",
+        "text": "theorem next_column_overflow_outer (q : Nat → Nat) (L : Nat)\n    (hL : 0 < L) (hc : carry q L = 1) :\n    nextColumns q L 0 + 10 * carry q 1 = q 0 + 1 := by\n  have h := column_equation q 0\n  have hc0 : carry q 0 = 0 := rfl\n  rw [hc0] at h\n  simp only [Nat.zero_add, Nat.add_zero] at h\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, Nat.sub_zero]\n  simp only [extended, hL, if_pos, Nat.lt_irrefl, if_false, hc]\n  omega\n\n/-- Every interior column in the overflow branch combines two adjacent\nold column sums, with the exact four carry contributions. -/\n",
+        "pin": {
+          "git_blob": "57447fe5fb43cfa041ab5f50c891ff86ae58e893",
+          "bytes": 608,
+          "sha256": "68828867d58ffe4e7fc34a3e3d4dcf8a805cc887a3ef499a5542dd59a33ce4f9"
+        }
+      }
+    ]
+  },
+  "mathematical_statement": "For every original admissible predecessor of width L>=7 with actual final carry1, successor coefficients0..5=[8,12,9,14,11,11] force successor coefficient6>=8. Therefore successor prefix[8,12,9,14,11,11,1] is impossible on such a growing edge.",
+  "symbolic_argument": {
+    "scalar_identity": "Combining both actual digit equations, prior residual and current output gives b+11*f=s+10*eNext+fNext. Bounds b<=9, carry bits<=1 and1<=s<=9 force eNext=f and b+eNext=s+fNext.",
+    "actual_ports": "eNext=carry q(i+1), f=carry q(L-i), fNext=carry q(L-1-i); b=output q(L-1-i). All belong to the same original row q.",
+    "residual_chain": [
+      8,
+      4,
+      5,
+      9,
+      2,
+      9
+    ],
+    "final_lower_bound": "output q(L-6)+carry q6=9+carry q(L-6) implies output q(L-6)>=8. The seventh growing output adds nonnegative output q6."
+  },
+  "scope_limits": [
+    "L>=7 is retained explicitly; no outside-width values are used.",
+    "The generic transfer retains1<=s<=9; boundary residues0 or10 are not included.",
+    "This excludes only the specified growing-successor prefix, not its nongrowing prehistory or all possible predecessors.",
+    "No occurrence in actual196, all-time nonpalindrome result or global P196 resolution."
+  ],
+  "prior_art": {
+    "central_comment": "https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8070004976",
+    "reservation": "Root's zero-charge inverse obligation",
+    "exact_six_literal_results": [],
+    "shorter_literal_search": [
+      {
+        "query": "\"8,12,9,14\"",
+        "results": [
+          {
+            "path": "lean/P196/FoldedDFAMonitor/AdjacentCounts/EightEndsPart3.lean",
+            "url": "https://github.com/taco-jpg/p196-algorithm/blob/0fb38e2dd96ae7175998218ca99c917d6215d1e1/lean/P196/FoldedDFAMonitor/AdjacentCounts/EightEndsPart3.lean",
+            "classification": "Unrelated interior literal substring in old finite rank/endpoint data; no theorem reuse or evaluation inferred."
+          },
+          {
+            "path": "lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix777/RankData/Chunk24.lean",
+            "url": "https://github.com/taco-jpg/p196-algorithm/blob/0fb38e2dd96ae7175998218ca99c917d6215d1e1/lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix777/RankData/Chunk24.lean",
+            "classification": "Unrelated interior literal substring in old finite rank/endpoint data; no theorem reuse or evaluation inferred."
+          },
+          {
+            "path": "lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix217/RankData/Chunk32.lean",
+            "url": "https://github.com/taco-jpg/p196-algorithm/blob/0fb38e2dd96ae7175998218ca99c917d6215d1e1/lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix217/RankData/Chunk32.lean",
+            "classification": "Unrelated interior literal substring in old finite rank/endpoint data; no theorem reuse or evaluation inferred."
+          },
+          {
+            "path": "lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix777/RankData/Chunk21.lean",
+            "url": "https://github.com/taco-jpg/p196-algorithm/blob/0fb38e2dd96ae7175998218ca99c917d6215d1e1/lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix777/RankData/Chunk21.lean",
+            "classification": "Unrelated interior literal substring in old finite rank/endpoint data; no theorem reuse or evaluation inferred."
+          },
+          {
+            "path": "lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix777/RankData/Chunk23.lean",
+            "url": "https://github.com/taco-jpg/p196-algorithm/blob/0fb38e2dd96ae7175998218ca99c917d6215d1e1/lean/P196/PalindromePrefixAncestry/SevenColumn/Prefix777/RankData/Chunk23.lean",
+            "classification": "Unrelated interior literal substring in old finite rank/endpoint data; no theorem reuse or evaluation inferred."
+          }
+        ]
+      },
+      {
+        "query": "\"8, 12, 9, 14\"",
+        "results": []
+      }
+    ],
+    "scope": "Bounded default-branch text search and complete consumed Foundation source; no claim of repository-wide theorem absence."
+  },
+  "diagnostic_discovery": {
+    "status": "COMPUTATIONAL_ONLY_NOT_THE_PROOF",
+    "script": "function successors(state,label){const [e,f,prev]=state,out=[];for(let x=0;x<=18;x++)for(let r=0;r<=1;r++){if(Math.floor((x+r)/10)!==f)continue;const a=(x+e)%10;if(a+prev!==label)continue;out.push({state:[Math.floor((x+e)/10),r,(x+r)%10],coefficient:x});}return out;}\nfunction inverse(target){let states=new Map([[\"0,1,1\",{state:[0,1,1],path:[],states:[[0,1,1]]}]]);for(let i=0;i<target.length-1;i++){const next=new Map();for(const v of states.values())for(const z of successors(v.state,target[i])){const key=z.state.join(\",\");if(!next.has(key))next.set(key,{state:z.state,path:[...v.path,z.coefficient],states:[...v.states,z.state]});}states=next;if(states.size===0)return{ok:false,failed_at:i};}const valid=[...states.values()].filter(v=>v.state[1]===1&&2+v.state[0]+v.state[2]===target.at(-1));return {ok:valid.length>0,terminal_states:valid.length,witnesses:valid};}\nfunction target(n){return [8,12,9,14,...Array.from({length:n},()=>[11,11,1,1]).flat(),11,11,1];}\nreturn [0,1,2,3].map(n=>({n,target:target(n),...inverse(target(n))}));",
+    "cases": [
+      {
+        "n": 0,
+        "target": [
+          8,
+          12,
+          9,
+          14,
+          11,
+          11,
+          1
+        ],
+        "ok": false,
+        "terminal_states": 0,
+        "witnesses": []
+      },
+      {
+        "n": 1,
+        "target": [
+          8,
+          12,
+          9,
+          14,
+          11,
+          11,
+          1,
+          1,
+          11,
+          11,
+          1
+        ],
+        "ok": false,
+        "failed_at": 6
+      },
+      {
+        "n": 2,
+        "target": [
+          8,
+          12,
+          9,
+          14,
+          11,
+          11,
+          1,
+          1,
+          11,
+          11,
+          1,
+          1,
+          11,
+          11,
+          1
+        ],
+        "ok": false,
+        "failed_at": 6
+      },
+      {
+        "n": 3,
+        "target": [
+          8,
+          12,
+          9,
+          14,
+          11,
+          11,
+          1,
+          1,
+          11,
+          11,
+          1,
+          1,
+          11,
+          11,
+          1,
+          1,
+          11,
+          11,
+          1
+        ],
+        "ok": false,
+        "failed_at": 6
+      }
+    ],
+    "prefix_script": "function successors(state,label){const [e,f,prev]=state,out=[];for(let x=0;x<=18;x++)for(let r=0;r<=1;r++){if(Math.floor((x+r)/10)!==f)continue;const a=(x+e)%10;if(a+prev!==label)continue;out.push({state:[Math.floor((x+e)/10),r,(x+r)%10],coefficient:x});}return out;}\nconst labels=[8,12,9,14,11,11,1];let states=[{state:[0,1,1],path:[]}],levels=[];for(let i=0;i<labels.length;i++){let next=[];for(const v of states)for(const z of successors(v.state,labels[i]))next.push({state:z.state,path:[...v.path,z.coefficient]});levels.push({index:i,label:labels[i],states:next});states=next;}return levels;",
+    "prefix_states": [
+      {
+        "index": 0,
+        "label": 8,
+        "states": [
+          [
+            1,
+            0,
+            7
+          ],
+          [
+            1,
+            1,
+            8
+          ]
+        ]
+      },
+      {
+        "index": 1,
+        "label": 12,
+        "states": [
+          [
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            1,
+            5
+          ],
+          [
+            1,
+            0,
+            3
+          ],
+          [
+            1,
+            1,
+            4
+          ]
+        ]
+      },
+      {
+        "index": 2,
+        "label": 9,
+        "states": [
+          [
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            1,
+            6
+          ],
+          [
+            1,
+            0,
+            4
+          ],
+          [
+            1,
+            1,
+            5
+          ]
+        ]
+      },
+      {
+        "index": 3,
+        "label": 14,
+        "states": [
+          [
+            0,
+            0,
+            9
+          ],
+          [
+            1,
+            0,
+            8
+          ],
+          [
+            1,
+            1,
+            9
+          ]
+        ]
+      },
+      {
+        "index": 4,
+        "label": 11,
+        "states": [
+          [
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1,
+            2
+          ]
+        ]
+      },
+      {
+        "index": 5,
+        "label": 11,
+        "states": [
+          [
+            0,
+            0,
+            9
+          ],
+          [
+            1,
+            0,
+            8
+          ],
+          [
+            1,
+            1,
+            9
+          ]
+        ]
+      },
+      {
+        "index": 6,
+        "label": 1,
+        "states": []
+      }
+    ],
+    "qualification": "Fresh seven-symbol inverse diagnostic. No accepted finite classifier, rank graph or cap census was evaluated. The Lean source uses symbolic arithmetic rather than these arrays."
+  },
+  "source_checks": {
+    "sole_import": true,
+    "forbidden_constructs_absent": true,
+    "finite_evaluator_absent": true,
+    "public_endpoint_count": 3,
+    "axiom_audit_count": 3
+  },
+  "operations": {
+    "native": 0,
+    "parser": 0,
+    "official_checker": 0,
+    "accepted_provider_builds": 0,
+    "accepted_proof_replays": 0,
+    "ref_workflow_mutations": 0
+  },
+  "peer": {
+    "owner": "/root/recovered_spatial",
+    "status": "REQUESTED"
+  },
+  "metadata_note": "The author region selector was corrected to match theorem names whose argument binders start on the next line. Lean source was unchanged.",
+  "verification": "All new mathematical claims remain pending actual original Lean compile, unchanged-object checker and full endpoint/axiom audit."
+}

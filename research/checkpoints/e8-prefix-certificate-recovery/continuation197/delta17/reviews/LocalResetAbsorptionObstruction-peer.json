@@ -1,0 +1,725 @@
+{
+  "schema": "p196.local-reset-absorption-obstruction.independent-source-peer.v1",
+  "status": "CLOSED45_SOURCE_ONLY_NO_CORRECTION_NATIVE_UNENTERED",
+  "module": "P196.NeutralNineCap.LocalResetAbsorptionObstruction",
+  "selected_source": {
+    "git_blob": "3c1f1d77c3fd0b73cdf055b82d6643763b45e114",
+    "bytes": 4124,
+    "sha256": "beb4e4de30b0a3a04c9c08f66ccbc61aa7c074d5135c0fe4394f02a80cc233ad"
+  },
+  "author": {
+    "git_blob": "97a11d953486bbb965c53ef891aa0b3a67f525fa",
+    "bytes": 24166,
+    "sha256": "405ded8e684aa6f5be7e94ff080683bbcdc15fc426fb44b08f9cea4cfd505cc8"
+  },
+  "complete_selected_source": "import P196.NeutralNineCap.LocalResetAbsorptionFamily\n\n/-! No uniform local growing-absorption bound follows from canonical\nbounded caps, their actual head values, and three alternating clocks.\nThe parameterized original family is reused without any new census.\nNo indefinitely alternating orbit or actual196 reachability is asserted. -/\nnamespace NeutralNineCap.LocalResetAbsorptionObstruction\nopen P196.Agent3\nopen NeutralNineCap.LocalResetAbsorptionFamily\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\n/-- Every cap is already trimmed in its own stock phase. -/\ndef Local010 (B : List Nat) : Prop :=\n  let M := (Charge.step 6 B).2\n  let F := (Charge.step 12 M).2\n  (∀ x,x∈B→x≤18) ∧ (∀ x,x∈M→x≤18) ∧ (∀ x,x∈F→x≤18) ∧\n  Charge.trim 6 B=B ∧ Charge.trim 12 M=M ∧ Charge.trim 6 F=F ∧\n  B.headD 0=8 ∧ M.headD 0=17 ∧ F.headD 0=8 ∧\n  (Charge.normalize B.reverse 0).2=0 ∧\n  (Charge.normalize M.reverse 1).2=1 ∧\n  (Charge.normalize F.reverse 0).2=0\n\n/-- Raw-to-trim loss on the growing half of the original flat/growing\npair. Local010 supplies the actual growing-branch clock. -/\ndef growingAbsorption (B : List Nat) : Nat :=\n  let M := (Charge.step 6 B).2\n  (Charge.rawOne 12 1 M).length-(Charge.step 12 M).2.length\n\nprivate theorem trim_last (c d : Nat) (xs : List Nat) (hne : d≠c) :\n    Charge.trim c (xs ++ [d])=xs ++ [d] := by\n  simp [Charge.trim,List.reverse_append,List.dropWhile_cons,hne]\n\nprivate theorem family_trimmed (n : Nat) :\n    Charge.trim 6 (sourceCap n)=sourceCap n ∧\n    Charge.trim 12 (middleCap n)=middleCap n ∧\n    Charge.trim 6 finalCap=finalCap := by\n  have hs : sourceCap n=\n      (([8,12,9,0] ++ repeatWord [11,11,1,1] n) ++ [11,11]) ++ [1] := by\n    simp [sourceCap,List.append_assoc]\n  have hr : List.replicate ((4*n+2)+1) 3=\n      List.replicate (4*n+2) 3 ++ List.replicate 1 3 :=\n    List.replicate_append_replicate.symm\n  have hm : middleCap n=\n      ([17,4,9,2] ++ List.replicate (4*n+2) 3) ++ [3] := by\n    simpa [middleCap,List.append_assoc,Nat.add_assoc] using\n      congrArg (fun xs : List Nat=>[17,4,9,2] ++ xs) hr\n  refine ⟨?_,?_,?_⟩\n  · rw [hs]\n    exact trim_last 6 1 _ (by omega)\n  · rw [hm]\n    exact trim_last 12 3 _ (by omega)\n  · exact trim_last 6 5 [8,12,13,11] (by omega)\n\nprivate theorem rawOne_length (c k : Nat) (B : List Nat) :\n    (Charge.rawOne c k B).length=B.length+1 := by\n  simp [Charge.rawOne,Charge.normalize_length,Nat.add_comm]\n\n/-- Parameter-uniform witnesses are canonical in all three phases.\nThe growing absorption is exactly4*n+3, not merely a lower bound. -/\ntheorem canonical_family_absorption (n : Nat) :\n    Local010 (sourceCap n) ∧ growingAbsorption (sourceCap n)=4*n+3 := by\n  rcases arbitrary_growing_absorption n with\n    ⟨hs,hm,hc0,hc1,hc2,_,hM,hF⟩\n  rcases family_bounds n with ⟨hbB,hbM,hbF,hhB,hhM,hhF⟩\n  rcases family_trimmed n with ⟨htB,htM,htF⟩\n  constructor\n  · dsimp only [Local010]\n    rw [hs,hm]\n    exact ⟨hbB,hbM,hbF,htB,htM,htF,hhB,hhM,hhF,hc0,hc1,hc2⟩\n  · simpa only [growingAbsorption,hs,hm,rawOne_length,hM,hF] using\n      (show 4*n+7+1-5=4*n+3 by omega)\n\n/-- Any proposed constant is exceeded by one bounded canonical cap\nwith the original three clocks010. -/\ntheorem arbitrarily_large_canonical_growing_absorption (K : Nat) :\n    ∃ B,Local010 B ∧ K<growingAbsorption B := by\n  have h:=canonical_family_absorption K\n  refine ⟨sourceCap K,h.1,?_⟩\n  rw [h.2]\n  omega\n\n/-- A bounded-loss argument must use a stronger history hypothesis\nthan the local canonical cap, head, bound, and clock010 conditions. -/\ntheorem no_uniform_local_growing_absorption_bound :\n    ¬∃ K : Nat,∀ B : List Nat,Local010 B→growingAbsorption B≤K := by\n  rintro ⟨K,hK⟩\n  rcases arbitrarily_large_canonical_growing_absorption K with ⟨B,hB,hlarge⟩\n  have hsmall:=hK B hB\n  omega\n\n#print axioms canonical_family_absorption\n#print axioms arbitrarily_large_canonical_growing_absorption\n#print axioms no_uniform_local_growing_absorption_bound\nend NeutralNineCap.LocalResetAbsorptionObstruction\n",
+  "own_declarations": [
+    {
+      "name": "Local010",
+      "start_utf8": 640,
+      "end_utf8": 1064,
+      "body": "def Local010 (B : List Nat) : Prop :=\n  let M := (Charge.step 6 B).2\n  let F := (Charge.step 12 M).2\n  (∀ x,x∈B→x≤18) ∧ (∀ x,x∈M→x≤18) ∧ (∀ x,x∈F→x≤18) ∧\n  Charge.trim 6 B=B ∧ Charge.trim 12 M=M ∧ Charge.trim 6 F=F ∧\n  B.headD 0=8 ∧ M.headD 0=17 ∧ F.headD 0=8 ∧\n  (Charge.normalize B.reverse 0).2=0 ∧\n  (Charge.normalize M.reverse 1).2=1 ∧\n  (Charge.normalize F.reverse 0).2=0\n\n",
+      "pin": {
+        "git_blob": "5b70f12f0105bcb7f30200756b3bbd3e461e6371",
+        "bytes": 424,
+        "sha256": "0927a697401ba407324fbaaed6148816993799c94fea93d713079fadb26e5adf"
+      }
+    },
+    {
+      "name": "growingAbsorption",
+      "start_utf8": 1194,
+      "end_utf8": 1332,
+      "body": "def growingAbsorption (B : List Nat) : Nat :=\n  let M := (Charge.step 6 B).2\n  (Charge.rawOne 12 1 M).length-(Charge.step 12 M).2.length\n\n",
+      "pin": {
+        "git_blob": "637fe0c6787f618888642bd7d107567aeead29c0",
+        "bytes": 138,
+        "sha256": "e745be7585422242c7c51b13eec4c62592390cf2a9bbc28317f649c53e64a6c1"
+      }
+    },
+    {
+      "name": "trim_last",
+      "start_utf8": 1332,
+      "end_utf8": 1514,
+      "body": "private theorem trim_last (c d : Nat) (xs : List Nat) (hne : d≠c) :\n    Charge.trim c (xs ++ [d])=xs ++ [d] := by\n  simp [Charge.trim,List.reverse_append,List.dropWhile_cons,hne]\n\n",
+      "pin": {
+        "git_blob": "fcd54af82c12061e040e0856b6074edf8e939740",
+        "bytes": 182,
+        "sha256": "e5d982d8e7c962e70ed7c457e2413b7bf5e26f6107b6ddaae495409f99e784f4"
+      }
+    },
+    {
+      "name": "family_trimmed",
+      "start_utf8": 1514,
+      "end_utf8": 2348,
+      "body": "private theorem family_trimmed (n : Nat) :\n    Charge.trim 6 (sourceCap n)=sourceCap n ∧\n    Charge.trim 12 (middleCap n)=middleCap n ∧\n    Charge.trim 6 finalCap=finalCap := by\n  have hs : sourceCap n=\n      (([8,12,9,0] ++ repeatWord [11,11,1,1] n) ++ [11,11]) ++ [1] := by\n    simp [sourceCap,List.append_assoc]\n  have hr : List.replicate ((4*n+2)+1) 3=\n      List.replicate (4*n+2) 3 ++ List.replicate 1 3 :=\n    List.replicate_append_replicate.symm\n  have hm : middleCap n=\n      ([17,4,9,2] ++ List.replicate (4*n+2) 3) ++ [3] := by\n    simpa [middleCap,List.append_assoc,Nat.add_assoc] using\n      congrArg (fun xs : List Nat=>[17,4,9,2] ++ xs) hr\n  refine ⟨?_,?_,?_⟩\n  · rw [hs]\n    exact trim_last 6 1 _ (by omega)\n  · rw [hm]\n    exact trim_last 12 3 _ (by omega)\n  · exact trim_last 6 5 [8,12,13,11] (by omega)\n\n",
+      "pin": {
+        "git_blob": "8458e4723aa10de492749ee17a05e8e2d0837f6f",
+        "bytes": 834,
+        "sha256": "61c3c25bdbdda08b709ca44db9cf529298acd448c931679dea2d6d5f25fb4b75"
+      }
+    },
+    {
+      "name": "rawOne_length",
+      "start_utf8": 2348,
+      "end_utf8": 2518,
+      "body": "private theorem rawOne_length (c k : Nat) (B : List Nat) :\n    (Charge.rawOne c k B).length=B.length+1 := by\n  simp [Charge.rawOne,Charge.normalize_length,Nat.add_comm]\n\n",
+      "pin": {
+        "git_blob": "8f762032f520928aeeb68c55ca8358d57275e886",
+        "bytes": 170,
+        "sha256": "c2db1bb13396bdd8a669d69cd9040708c844c2cdfafaff28adaa66c2cff6137a"
+      }
+    },
+    {
+      "name": "canonical_family_absorption",
+      "start_utf8": 2654,
+      "end_utf8": 3194,
+      "body": "theorem canonical_family_absorption (n : Nat) :\n    Local010 (sourceCap n) ∧ growingAbsorption (sourceCap n)=4*n+3 := by\n  rcases arbitrary_growing_absorption n with\n    ⟨hs,hm,hc0,hc1,hc2,_,hM,hF⟩\n  rcases family_bounds n with ⟨hbB,hbM,hbF,hhB,hhM,hhF⟩\n  rcases family_trimmed n with ⟨htB,htM,htF⟩\n  constructor\n  · dsimp only [Local010]\n    rw [hs,hm]\n    exact ⟨hbB,hbM,hbF,htB,htM,htF,hhB,hhM,hhF,hc0,hc1,hc2⟩\n  · simpa only [growingAbsorption,hs,hm,rawOne_length,hM,hF] using\n      (show 4*n+7+1-5=4*n+3 by omega)\n\n",
+      "pin": {
+        "git_blob": "004be448df63aa700b67f78764cdc1ec5f18b87d",
+        "bytes": 540,
+        "sha256": "562058818a2ebe1b529e5bbbb4474eb79ac838c4da354387e6a3028d9c404f56"
+      }
+    },
+    {
+      "name": "arbitrarily_large_canonical_growing_absorption",
+      "start_utf8": 3299,
+      "end_utf8": 3513,
+      "body": "theorem arbitrarily_large_canonical_growing_absorption (K : Nat) :\n    ∃ B,Local010 B ∧ K<growingAbsorption B := by\n  have h:=canonical_family_absorption K\n  refine ⟨sourceCap K,h.1,?_⟩\n  rw [h.2]\n  omega\n\n",
+      "pin": {
+        "git_blob": "774ef49cfa1318d40adf8539638c5925bfaa60fc",
+        "bytes": 214,
+        "sha256": "607626f574d55910ef8bc3c277db20ec8f532f2895ef9123252677471c033d46"
+      }
+    },
+    {
+      "name": "no_uniform_local_growing_absorption_bound",
+      "start_utf8": 3651,
+      "end_utf8": 3914,
+      "body": "theorem no_uniform_local_growing_absorption_bound :\n    ¬∃ K : Nat,∀ B : List Nat,Local010 B→growingAbsorption B≤K := by\n  rintro ⟨K,hK⟩\n  rcases arbitrarily_large_canonical_growing_absorption K with ⟨B,hB,hlarge⟩\n  have hsmall:=hK B hB\n  omega\n\n",
+      "pin": {
+        "git_blob": "87a382339896b2b26e08f679f7b94bfd503cad3e",
+        "bytes": 263,
+        "sha256": "0cb998f186b2e6b64a39a92cae773a0f5b6d11d5c49e7ed0eb7abb14b432de39"
+      }
+    }
+  ],
+  "public_headers": [
+    {
+      "name": "canonical_family_absorption",
+      "body": "theorem canonical_family_absorption (n : Nat) :\n    Local010 (sourceCap n) ∧ growingAbsorption (sourceCap n)=4*n+3",
+      "pin": {
+        "git_blob": "f3bea7241cf88e21311d7057ebdcaf09e2fd1c7d",
+        "bytes": 116,
+        "sha256": "3c628d8de8a40b5c0da72a694d386c358782282315a132d1fd3f2e3d00de34bb"
+      }
+    },
+    {
+      "name": "arbitrarily_large_canonical_growing_absorption",
+      "body": "theorem arbitrarily_large_canonical_growing_absorption (K : Nat) :\n    ∃ B,Local010 B ∧ K<growingAbsorption B",
+      "pin": {
+        "git_blob": "bbe6125fc7475ee20e981259e14cbf3048732127",
+        "bytes": 113,
+        "sha256": "cc4c98e40847cf0682a90ebee408a11d1c0ed38387033818ab310e34cbb2c956"
+      }
+    },
+    {
+      "name": "no_uniform_local_growing_absorption_bound",
+      "body": "theorem no_uniform_local_growing_absorption_bound :\n    ¬∃ K : Nat,∀ B : List Nat,Local010 B→growingAbsorption B≤K",
+      "pin": {
+        "git_blob": "bbb59ebf1557f465c21d8cf5451dc9dfb3afc737",
+        "bytes": 123,
+        "sha256": "794e2cb2abca94b01a6895b94dd289f477a7245a9c6207e39fd294e2a6bc42d1"
+      }
+    }
+  ],
+  "suppliers": {
+    "cap_family": {
+      "pin": {
+        "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+        "bytes": 11367,
+        "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+      },
+      "regions": [
+        {
+          "name": "sourceCap",
+          "start_utf8": 3970,
+          "end_utf8": 4063,
+          "body": "def sourceCap (n : Nat) : List Nat :=\n  [8,12,9,0] ++ repeatWord [11,11,1,1] n ++ [11,11,1]\n\n",
+          "pin": {
+            "git_blob": "5a554d6a5e678da357e53608c099d49fff51997c",
+            "bytes": 93,
+            "sha256": "d316ee37add7faffb660d1e47d8478b9f3d780657958ff2940c1e1ee7e8fefdf"
+          }
+        },
+        {
+          "name": "middleCap",
+          "start_utf8": 4063,
+          "end_utf8": 4143,
+          "body": "def middleCap (n : Nat) : List Nat :=\n  [17,4,9,2] ++ List.replicate (4*n+3) 3\n\n",
+          "pin": {
+            "git_blob": "376d7a548c429b5187fa8b94fa75fc9bcf516153",
+            "bytes": 80,
+            "sha256": "d5e9dda5d345e1c5e9b7620ea5531b354050e4d4c447a66de45f6dee4409076d"
+          }
+        },
+        {
+          "name": "finalCap",
+          "start_utf8": 4143,
+          "end_utf8": 4186,
+          "body": "def finalCap : List Nat := [8,12,13,11,5]\n\n",
+          "pin": {
+            "git_blob": "efb4c6358eca788aeeafcb91315eef937a474a75",
+            "bytes": 43,
+            "sha256": "3820146868969cba006dc5361a9c8b50f621a8304f1ac4969a715aadff686f8e"
+          }
+        },
+        {
+          "name": "arbitrary_growing_absorption",
+          "start_utf8": 9274,
+          "end_utf8": 10053,
+          "body": "theorem arbitrary_growing_absorption (n : Nat) :\n    Charge.step 6 (sourceCap n)=(12,middleCap n) ∧\n    Charge.step 12 (middleCap n)=(6,finalCap) ∧\n    (Charge.normalize (sourceCap n).reverse 0).2=0 ∧\n    (Charge.normalize (middleCap n).reverse 1).2=1 ∧\n    (Charge.normalize finalCap.reverse 0).2=0 ∧\n    (sourceCap n).length=4*n+7 ∧\n    (middleCap n).length=4*n+7 ∧ finalCap.length=5 := by\n  refine ⟨flat_stage n,growing_stage n,?_,?_,?_,?_,?_,rfl⟩\n  · exact congrArg Prod.snd (source_scans n).2\n  · exact congrArg Prod.snd (middle_scans n).2\n  · rfl\n  · simp only [sourceCap,List.length_append,repeatWord_length]\n    change 4+4*n+3=4*n+7\n    omega\n  · simp only [middleCap,List.length_append,List.length_replicate]\n    change 4+(4*n+3)=4*n+7\n    omega\n\n",
+          "pin": {
+            "git_blob": "869a8e92ba09c5a19c58fd2a6b8d415d86e38e84",
+            "bytes": 779,
+            "sha256": "6695479c739bf68cb5b83906c2738c960bbe71286d50519dac6449223aa40df6"
+          }
+        },
+        {
+          "name": "family_bounds",
+          "start_utf8": 10545,
+          "end_utf8": 11217,
+          "body": "theorem family_bounds (n : Nat) :\n    (∀ x,x∈sourceCap n→x≤18) ∧\n    (∀ x,x∈middleCap n→x≤18) ∧\n    (∀ x,x∈finalCap→x≤18) ∧\n    (sourceCap n).headD 0=8 ∧\n    (middleCap n).headD 0=17 ∧ finalCap.headD 0=8 := by\n  have hb:=repeatWord_bounded [11,11,1,1] n (by\n    intro x hx\n    simp at hx\n    omega)\n  refine ⟨?_,?_,?_,rfl,rfl,rfl⟩\n  · intro x hx\n    by_cases hmem : x∈repeatWord [11,11,1,1] n\n    · exact hb x hmem\n    · simp [sourceCap,hmem] at hx\n      omega\n  · intro x hx\n    by_cases he : x=3\n    · omega\n    · simp [middleCap,List.mem_replicate,he] at hx\n      omega\n  · intro x hx\n    simp [finalCap] at hx\n    omega\n\n",
+          "pin": {
+            "git_blob": "4dd1c552b8fdb4f503dee13b66a73ea9247fbd2a",
+            "bytes": 672,
+            "sha256": "cec5e6538c3fa3a8f4b64f57c135bb022bc5fcf9c205b0c52fd5b2a8386c4c84"
+          }
+        }
+      ],
+      "author": {
+        "git_blob": "8a44c3b140e648eae45a0d2b79561d961e9b078f",
+        "bytes": 56316,
+        "sha256": "0c3c4be51a2279e01840ac8ee438362e03678b4f3927d25ebe6eddd71692984c"
+      },
+      "peer63": {
+        "git_blob": "fd6e19f41a55c85a9e96e5ad200e88374545fbf4",
+        "bytes": 73953,
+        "sha256": "4034f496775a0cabebb205f4c9e107d10674604b24120b6dbcb0432fd6bfe566"
+      }
+    },
+    "original_charge": {
+      "module": "P196.Core.OuterCharge",
+      "pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "regions": [
+        {
+          "name": "normalize",
+          "start_utf8": 616,
+          "end_utf8": 790,
+          "body": "def normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\n",
+          "pin": {
+            "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+            "bytes": 174,
+            "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+          }
+        },
+        {
+          "name": "trim",
+          "start_utf8": 790,
+          "end_utf8": 889,
+          "body": "def trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+          "pin": {
+            "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+            "bytes": 99,
+            "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+          }
+        },
+        {
+          "name": "step",
+          "start_utf8": 889,
+          "end_utf8": 1267,
+          "body": "def step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\n",
+          "pin": {
+            "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+            "bytes": 378,
+            "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+          }
+        },
+        {
+          "name": "normalize_length",
+          "start_utf8": 2673,
+          "end_utf8": 2858,
+          "body": "theorem normalize_length (w : List Nat) (e : Nat) : (normalize w e).1.length = w.length := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [normalize, ih]\n\n",
+          "pin": {
+            "git_blob": "79b30abe61c8cd25a3c656d473547055e084acfe",
+            "bytes": 185,
+            "sha256": "f087ec65769a74f100f16ebbef29a6e79593d493d46de40c30de166f769cba6f"
+          }
+        },
+        {
+          "name": "rawOne",
+          "start_utf8": 5108,
+          "end_utf8": 5304,
+          "body": "def rawOne (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (1 :: R.1.reverse)\n\n",
+          "pin": {
+            "git_blob": "40a52ae706332b424eaa7074f0febd3a10a87518",
+            "bytes": 196,
+            "sha256": "8e1179a4cc4e46fa5d6cc5a5ad01052677e8f97abe1811d2df7d754726181e11"
+          }
+        }
+      ]
+    },
+    "lean419_list": {
+      "pin": {
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "regions": [
+        {
+          "name": "replicate_append_replicate",
+          "start_utf8": 89318,
+          "end_utf8": 89582,
+          "body": "@[simp] theorem replicate_append_replicate : replicate n a ++ replicate m a = replicate (n + m) a := by\n  rw [eq_replicate_iff]\n  constructor\n  · simp\n  · intro b\n    simp only [mem_append, mem_replicate, ne_eq]\n    rintro (⟨-, rfl⟩ | ⟨_, rfl⟩) <;> rfl\n\n",
+          "pin": {
+            "git_blob": "8250c1ab17d4aeca31e3ce7f13485b5811c84353",
+            "bytes": 264,
+            "sha256": "19562005de58a38acbe9bc36f45635703ae745848eefaf83535da56832ace797"
+          }
+        },
+        {
+          "name": "reverse_replicate",
+          "start_utf8": 100800,
+          "end_utf8": 101026,
+          "body": "@[simp] theorem reverse_replicate {n : Nat} {a : α} : reverse (replicate n a) = replicate n a :=\n  eq_replicate_iff.2\n    ⟨by rw [length_reverse, length_replicate],\n     fun _ h => eq_of_mem_replicate (mem_reverse.1 h)⟩\n\n",
+          "pin": {
+            "git_blob": "b3f9f14d0f35431025aef7703c6046e6032ac2e3",
+            "bytes": 226,
+            "sha256": "2f93ab0bd7b28f00df62dbe380b0c65bf53c90eef728507a687637aab09b0a3b"
+          }
+        }
+      ],
+      "ref": "v4.19.0",
+      "path": "src/Init/Data/List/Lemmas.lean"
+    }
+  },
+  "checks": [
+    {
+      "name": "selected_exact_source",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "3c1f1d77c3fd0b73cdf055b82d6643763b45e114",
+        "bytes": 4124,
+        "sha256": "beb4e4de30b0a3a04c9c08f66ccbc61aa7c074d5135c0fe4394f02a80cc233ad"
+      }
+    },
+    {
+      "name": "exact_root_author_source",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "97a11d953486bbb965c53ef891aa0b3a67f525fa",
+        "bytes": 24166,
+        "sha256": "405ded8e684aa6f5be7e94ff080683bbcdc15fc426fb44b08f9cea4cfd505cc8"
+      }
+    },
+    {
+      "name": "sole_exact_import",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+        "bytes": 11367,
+        "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+      }
+    },
+    {
+      "name": "unchanged_cap_source",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+        "bytes": 11367,
+        "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+      }
+    },
+    {
+      "name": "reused_complete_cap_peer63",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "fd6e19f41a55c85a9e96e5ad200e88374545fbf4",
+        "bytes": 73953,
+        "sha256": "4034f496775a0cabebb205f4c9e107d10674604b24120b6dbcb0432fd6bfe566"
+      }
+    },
+    {
+      "name": "original_charge_whole_identity",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      }
+    },
+    {
+      "name": "complete_own_declaration_Local010",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "5b70f12f0105bcb7f30200756b3bbd3e461e6371",
+        "bytes": 424,
+        "sha256": "0927a697401ba407324fbaaed6148816993799c94fea93d713079fadb26e5adf"
+      }
+    },
+    {
+      "name": "complete_own_declaration_growingAbsorption",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "637fe0c6787f618888642bd7d107567aeead29c0",
+        "bytes": 138,
+        "sha256": "e745be7585422242c7c51b13eec4c62592390cf2a9bbc28317f649c53e64a6c1"
+      }
+    },
+    {
+      "name": "complete_own_declaration_trim_last",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "fcd54af82c12061e040e0856b6074edf8e939740",
+        "bytes": 182,
+        "sha256": "e5d982d8e7c962e70ed7c457e2413b7bf5e26f6107b6ddaae495409f99e784f4"
+      }
+    },
+    {
+      "name": "complete_own_declaration_family_trimmed",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "8458e4723aa10de492749ee17a05e8e2d0837f6f",
+        "bytes": 834,
+        "sha256": "61c3c25bdbdda08b709ca44db9cf529298acd448c931679dea2d6d5f25fb4b75"
+      }
+    },
+    {
+      "name": "complete_own_declaration_rawOne_length",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "8f762032f520928aeeb68c55ca8358d57275e886",
+        "bytes": 170,
+        "sha256": "c2db1bb13396bdd8a669d69cd9040708c844c2cdfafaff28adaa66c2cff6137a"
+      }
+    },
+    {
+      "name": "complete_own_declaration_canonical_family_absorption",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "004be448df63aa700b67f78764cdc1ec5f18b87d",
+        "bytes": 540,
+        "sha256": "562058818a2ebe1b529e5bbbb4474eb79ac838c4da354387e6a3028d9c404f56"
+      }
+    },
+    {
+      "name": "complete_own_declaration_arbitrarily_large_canonical_growing_absorption",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "774ef49cfa1318d40adf8539638c5925bfaa60fc",
+        "bytes": 214,
+        "sha256": "607626f574d55910ef8bc3c277db20ec8f532f2895ef9123252677471c033d46"
+      }
+    },
+    {
+      "name": "complete_own_declaration_no_uniform_local_growing_absorption_bound",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "87a382339896b2b26e08f679f7b94bfd503cad3e",
+        "bytes": 263,
+        "sha256": "0cb998f186b2e6b64a39a92cae773a0f5b6d11d5c49e7ed0eb7abb14b432de39"
+      }
+    },
+    {
+      "name": "public_header_canonical_family_absorption",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "f3bea7241cf88e21311d7057ebdcaf09e2fd1c7d",
+        "bytes": 116,
+        "sha256": "3c628d8de8a40b5c0da72a694d386c358782282315a132d1fd3f2e3d00de34bb"
+      }
+    },
+    {
+      "name": "public_header_arbitrarily_large_canonical_growing_absorption",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "bbe6125fc7475ee20e981259e14cbf3048732127",
+        "bytes": 113,
+        "sha256": "cc4c98e40847cf0682a90ebee408a11d1c0ed38387033818ab310e34cbb2c956"
+      }
+    },
+    {
+      "name": "public_header_no_uniform_local_growing_absorption_bound",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "bbb59ebf1557f465c21d8cf5451dc9dfb3afc737",
+        "bytes": 123,
+        "sha256": "794e2cb2abca94b01a6895b94dd289f477a7245a9c6207e39fd294e2a6bc42d1"
+      }
+    },
+    {
+      "name": "unchanged_parent_contract_sourceCap",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "5a554d6a5e678da357e53608c099d49fff51997c",
+        "bytes": 93,
+        "sha256": "d316ee37add7faffb660d1e47d8478b9f3d780657958ff2940c1e1ee7e8fefdf"
+      }
+    },
+    {
+      "name": "unchanged_parent_contract_middleCap",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "376d7a548c429b5187fa8b94fa75fc9bcf516153",
+        "bytes": 80,
+        "sha256": "d5e9dda5d345e1c5e9b7620ea5531b354050e4d4c447a66de45f6dee4409076d"
+      }
+    },
+    {
+      "name": "unchanged_parent_contract_finalCap",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "efb4c6358eca788aeeafcb91315eef937a474a75",
+        "bytes": 43,
+        "sha256": "3820146868969cba006dc5361a9c8b50f621a8304f1ac4969a715aadff686f8e"
+      }
+    },
+    {
+      "name": "unchanged_parent_contract_arbitrary_growing_absorption",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "869a8e92ba09c5a19c58fd2a6b8d415d86e38e84",
+        "bytes": 779,
+        "sha256": "6695479c739bf68cb5b83906c2738c960bbe71286d50519dac6449223aa40df6"
+      }
+    },
+    {
+      "name": "unchanged_parent_contract_family_bounds",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "4dd1c552b8fdb4f503dee13b66a73ea9247fbd2a",
+        "bytes": 672,
+        "sha256": "cec5e6538c3fa3a8f4b64f57c135bb022bc5fcf9c205b0c52fd5b2a8386c4c84"
+      }
+    },
+    {
+      "name": "original_operator_contract_normalize",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+        "bytes": 174,
+        "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+      }
+    },
+    {
+      "name": "original_operator_contract_trim",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+        "bytes": 99,
+        "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+      }
+    },
+    {
+      "name": "original_operator_contract_step",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+        "bytes": 378,
+        "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+      }
+    },
+    {
+      "name": "original_operator_contract_normalize_length",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "79b30abe61c8cd25a3c656d473547055e084acfe",
+        "bytes": 185,
+        "sha256": "f087ec65769a74f100f16ebbef29a6e79593d493d46de40c30de166f769cba6f"
+      }
+    },
+    {
+      "name": "original_operator_contract_rawOne",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "40a52ae706332b424eaa7074f0febd3a10a87518",
+        "bytes": 196,
+        "sha256": "8e1179a4cc4e46fa5d6cc5a5ad01052677e8f97abe1811d2df7d754726181e11"
+      }
+    },
+    {
+      "name": "official_list_api_replicate_append_replicate",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "8250c1ab17d4aeca31e3ce7f13485b5811c84353",
+        "bytes": 264,
+        "sha256": "19562005de58a38acbe9bc36f45635703ae745848eefaf83535da56832ace797"
+      }
+    },
+    {
+      "name": "official_list_api_reverse_replicate",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "b3f9f14d0f35431025aef7703c6046e6032ac2e3",
+        "bytes": 226,
+        "sha256": "2f93ab0bd7b28f00df62dbe380b0c65bf53c90eef728507a687637aab09b0a3b"
+      }
+    },
+    {
+      "name": "computed_flat_and_growing_caps",
+      "status": "PASS",
+      "evidence": "No independent middle/final witnesses."
+    },
+    {
+      "name": "three_coefficient_bounds",
+      "status": "PASS",
+      "evidence": "Every computed cap."
+    },
+    {
+      "name": "three_canonical_trims",
+      "status": "PASS",
+      "evidence": "Source/middle/final each already trimmed."
+    },
+    {
+      "name": "three_heads_and_clocks",
+      "status": "PASS",
+      "evidence": "Original reverse scans at inlets0/1/0."
+    },
+    {
+      "name": "original_growing_raw_and_next_cap",
+      "status": "PASS",
+      "evidence": "Correct c12,k1 rawOne branch and computed next cap."
+    },
+    {
+      "name": "source_split_last_one",
+      "status": "PASS",
+      "evidence": "Append association only; no parent list induction."
+    },
+    {
+      "name": "replicate_split_orientation",
+      "status": "PASS",
+      "evidence": {
+        "git_blob": "8250c1ab17d4aeca31e3ce7f13485b5811c84353",
+        "bytes": 264,
+        "sha256": "19562005de58a38acbe9bc36f45635703ae745848eefaf83535da56832ace797"
+      }
+    },
+    {
+      "name": "middle_split_last_three",
+      "status": "PASS",
+      "evidence": "Suffix length4n+3 is nonzero for every n."
+    },
+    {
+      "name": "terminating_trim_rewrites",
+      "status": "PASS",
+      "evidence": "Right sides contain neither named cap on the left; no self-rewriting."
+    },
+    {
+      "name": "equal_length_zipWith",
+      "status": "PASS",
+      "evidence": "Both digit lists have length|B|+1; normalize and reverse preserve length."
+    },
+    {
+      "name": "parent_tuple_projection_order",
+      "status": "PASS",
+      "evidence": "The sixth source-length fact is omitted; seventh/eighth are middle/final lengths."
+    },
+    {
+      "name": "all_twelve_conditions_supplied",
+      "status": "PASS",
+      "evidence": "All bounds, trims, heads and clocks retained."
+    },
+    {
+      "name": "exact_nonnegative_subtraction",
+      "status": "PASS",
+      "evidence": "4n+8≥5; the exact loss is4n+3."
+    },
+    {
+      "name": "direct_parameter_K_witness",
+      "status": "PASS",
+      "evidence": "K<4K+3, including K=0."
+    },
+    {
+      "name": "uniform_constant_scope",
+      "status": "PASS",
+      "evidence": "Only a constant independent of cap length is excluded."
+    },
+    {
+      "name": "no_new_induction_or_evaluation",
+      "status": "PASS",
+      "evidence": "No normalization, graph, census or native action."
+    }
+  ],
+  "check_count": 45,
+  "failed": [],
+  "findings": [
+    {
+      "topic": "Computed states",
+      "finding": "Local010 fixes M=(step6B).2 and F=(step12M).2; no independent cap choices enter."
+    },
+    {
+      "topic": "Exact branch",
+      "finding": "At stock12 the original inlet is1. The middle reverse-normalizer exit1 selects rawOne12 1, and F is the actual next cap."
+    },
+    {
+      "topic": "Canonicality",
+      "finding": "Source/middle/final end in1/3/5, unequal to their own stocks6/12/6. Each cap is already maximally trimmed."
+    },
+    {
+      "topic": "Replicate API",
+      "finding": "The split is replicate_append_replicate.symm at counts4n+2 and1. Associativity converts the count to4n+3 and replicate1 to[3]."
+    },
+    {
+      "topic": "Rewrite termination",
+      "finding": "The split right sides contain neither sourceCap n nor middleCap n. Rewriting removes each named cap without regenerating its left side; trim_last only tests the unequal last cell."
+    },
+    {
+      "topic": "Raw length",
+      "finding": "Both original zipWith inputs have length|B|+1, by normalize_length and reverse length. The resulting min is exact for every c,k,B."
+    },
+    {
+      "topic": "Parent tuple",
+      "finding": "The eight components are two steps, three clocks, source length, middle length, final length. The selected hM/hF are precisely the last two length facts."
+    },
+    {
+      "topic": "Exact loss",
+      "finding": "The family gives (4n+7)+1−5=4n+3. No negative Nat subtraction or hidden truncation occurs."
+    },
+    {
+      "topic": "Unboundedness",
+      "finding": "Choosing sourceCap K retains all twelve Local010 conditions and gives loss4K+3>K."
+    },
+    {
+      "topic": "Mathematical scope",
+      "finding": "No constant independent of cap length follows from these local conditions. The theorem does not exclude length-dependent bounds or stronger whole-history hypotheses."
+    },
+    {
+      "topic": "Physical scope",
+      "finding": "This remains a cap-level original-operator corollary. The separate actual full-row05ca source and its peer are not re-reviewed; no196 entry or infinite alternation is asserted."
+    },
+    {
+      "topic": "Verification scope",
+      "finding": "No source correction found. This source and cap34553 remain native-unentered; the Core object-custody prerequisite remains unchanged."
+    }
+  ],
+  "finding_count": 12,
+  "subject_corrections": [],
+  "operations": {
+    "source_api_review": true,
+    "cap_predicate_or_scan_evaluation": false,
+    "list_or_graph_census": false,
+    "native": false,
+    "accepted_replay_or_rebuild": false,
+    "runtime_or_shell_probe": false,
+    "original_or_binary_request": false,
+    "ref_or_workflow_action": false
+  },
+  "acceptance_credit": {
+    "modules": 0,
+    "public_endpoints": 0,
+    "finite_indices": 0
+  }
+}

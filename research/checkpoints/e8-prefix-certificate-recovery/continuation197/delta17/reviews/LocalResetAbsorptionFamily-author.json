@@ -1,0 +1,709 @@
+{
+  "schema": "p196.spatial197.parameterized_absorption_family_author.v1",
+  "status": "SOURCE_ONLY_NATIVE_PENDING",
+  "module": "P196.NeutralNineCap.LocalResetAbsorptionFamily",
+  "source": {
+    "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+    "bytes": 11367,
+    "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+  },
+  "complete_source": "import P196.Core.OuterCharge\n\n/-! A parameter-uniform finite absorption family for the original cap map.\nThe original global-clock projections are 0,1,0. The growing step absorbs\nan arbitrarily long terminal block which is itself the preceding flat\nimage. No indefinite alternating trajectory or actual196 entry is claimed. -/\nnamespace NeutralNineCap.LocalResetAbsorptionFamily\nopen P196.Agent3\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\ndef repeatWord (w : List Nat) : Nat→List Nat\n  | 0 => []\n  | n+1 => w ++ repeatWord w n\n\nprivate theorem repeatWord_snoc (w : List Nat) (n : Nat) :\n    repeatWord w (n+1)=repeatWord w n ++ w := by\n  induction n with\n  | zero => simp [repeatWord]\n  | succ n ih =>\n    change w ++ repeatWord w (n+1)=(w ++ repeatWord w n) ++ w\n    rw [ih,List.append_assoc]\n\nprivate theorem repeatWord_reverse (w : List Nat) (n : Nat) :\n    (repeatWord w n).reverse=repeatWord w.reverse n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    change (w ++ repeatWord w n).reverse=w.reverse ++ repeatWord w.reverse n\n    rw [List.reverse_append,ih]\n    exact (repeatWord_snoc w.reverse n).symm\n\nprivate theorem normalize_append (xs ys : List Nat) (e : Nat) :\n    Charge.normalize (xs ++ ys) e=\n      let l:=Charge.normalize xs e\n      let r:=Charge.normalize ys l.2\n      (l.1 ++ r.1,r.2) := by\n  induction xs generalizing e with\n  | nil => rfl\n  | cons x xs ih =>\n    simp only [List.cons_append,Charge.normalize,ih]\n\nprivate theorem normalize_repeat (w d : List Nat) (e n : Nat)\n    (h : Charge.normalize w e=(d,e)) :\n    Charge.normalize (repeatWord w n) e=(repeatWord d n,e) := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simp only [repeatWord,normalize_append,h,ih]\n\nprivate theorem normalize_threes (n : Nat) :\n    Charge.normalize (List.replicate n 3) 0=(List.replicate n 3,0) := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simpa only [List.replicate_succ,Charge.normalize] using\n      congrArg (fun p : List Nat×Nat=>(3::p.1,p.2)) ih\n\nprivate theorem zip_replicate (a b n : Nat) (xs ys : List Nat) :\n    List.zipWith (fun x y=>x+y)\n      (List.replicate n a ++ xs) (List.replicate n b ++ ys)=\n      List.replicate n (a+b) ++ List.zipWith (fun x y=>x+y) xs ys := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simpa only [List.replicate_succ,List.cons_append,List.zipWith_cons_cons] using\n      congrArg (List.cons (a+b)) ih\n\nprivate theorem replicate_split (a n m : Nat) :\n    List.replicate (n+m) a=List.replicate n a ++ List.replicate m a :=\n  List.replicate_append_replicate.symm\n\nprivate theorem zip_four_blocks (n : Nat) (xs ys : List Nat) :\n    List.zipWith (fun x y=>x+y)\n      (repeatWord [1,2,2,1] n ++ xs)\n      (repeatWord [2,1,1,2] n ++ ys)=\n      List.replicate (4*n) 3 ++ List.zipWith (fun x y=>x+y) xs ys := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    change 3::3::3::3::\n        List.zipWith (fun x y=>x+y)\n          (repeatWord [1,2,2,1] n ++ xs) (repeatWord [2,1,1,2] n ++ ys)=\n      List.replicate (4*(n+1)) 3 ++ List.zipWith (fun x y=>x+y) xs ys\n    rw [ih,show 4*(n+1)=4+4*n by omega,replicate_split]\n    rfl\n\nprivate theorem trim_snoc (c : Nat) (xs : List Nat) :\n    Charge.trim c (xs ++ [c])=Charge.trim c xs := by\n  simp [Charge.trim,List.reverse_append,List.dropWhile_cons]\n\nprivate theorem trim_keep_last (c d : Nat) (xs : List Nat) (hne : d≠c) :\n    Charge.trim c (xs ++ [d])=xs ++ [d] := by\n  simp [Charge.trim,List.reverse_append,List.dropWhile_cons,hne]\n\nprivate theorem trim_replicate (c : Nat) (xs : List Nat) (n : Nat) :\n    Charge.trim c (xs ++ List.replicate n c)=Charge.trim c xs := by\n  induction n generalizing xs with\n  | zero => simp\n  | succ n ih =>\n    have hsplit : xs ++ List.replicate (n+1) c=\n        (xs ++ [c]) ++ List.replicate n c := by\n      simp only [List.replicate_succ,List.append_assoc,List.singleton_append]\n    rw [hsplit,ih,trim_snoc]\n\ndef sourceCap (n : Nat) : List Nat :=\n  [8,12,9,0] ++ repeatWord [11,11,1,1] n ++ [11,11,1]\n\ndef middleCap (n : Nat) : List Nat :=\n  [17,4,9,2] ++ List.replicate (4*n+3) 3\n\ndef finalCap : List Nat := [8,12,13,11,5]\n\nprivate theorem source_scans (n : Nat) :\n    Charge.normalize (sourceCap n) 0=\n      ([8,2,0,1] ++ repeatWord [1,2,2,1] n ++ [1,2,2],0) ∧\n    Charge.normalize (sourceCap n).reverse 0=\n      ([1,1,2] ++ repeatWord [2,1,1,2] n ++ [1,9,2,9],0) := by\n  have hl:=normalize_repeat [11,11,1,1] [1,2,2,1] 0 n (by rfl)\n  have hr:=normalize_repeat [1,1,11,11] [2,1,1,2] 1 n (by rfl)\n  constructor\n  · simp only [sourceCap,List.append_assoc,normalize_append,hl,Charge.normalize]\n  · simp only [sourceCap,List.reverse_append,repeatWord_reverse,List.append_assoc]\n    simp only [normalize_append,hr,Charge.normalize]\n\nprivate theorem middle_scans (n : Nat) :\n    Charge.normalize (middleCap n) 0=\n      ([7,5,9,2] ++ List.replicate (4*n+3) 3,0) ∧\n    Charge.normalize (middleCap n).reverse 1=\n      (4 :: List.replicate (4*n+2) 3 ++ [2,9,4,7],1) := by\n  constructor\n  · simp only [middleCap,normalize_append,normalize_threes,Charge.normalize]\n  · rw [middleCap,List.reverse_append,List.reverse_replicate]\n    change Charge.normalize\n      (List.replicate ((4*n+2)+1) 3 ++ [2,9,4,17]) 1=_\n    simp only [List.replicate_succ,List.cons_append,Charge.normalize,\n      normalize_append,normalize_threes]\n\nprivate theorem flat_raw (n : Nat) :\n    Charge.rawZero 6 0 (sourceCap n)=middleCap n ++ [12] := by\n  have hs:=source_scans n\n  simp only [Charge.rawZero,hs.1,hs.2]\n  change List.zipWith (fun x y=>x+y)\n      (([8,2,0,1] ++ repeatWord [1,2,2,1] n ++ [1,2,2]) ++ [6])\n      (([1,1,2] ++ repeatWord [2,1,1,2] n ++ [1,9,2,9]).reverse ++ [6])=\n    middleCap n ++ [12]\n  simp only [List.reverse_append,repeatWord_reverse,List.reverse_cons,\n    List.reverse_nil,List.nil_append,List.singleton_append,List.append_assoc]\n  change [17,4,9,2] ++\n      List.zipWith (fun x y=>x+y)\n        (repeatWord [1,2,2,1] n ++ [1,2,2,6])\n        (repeatWord [2,1,1,2] n ++ [2,1,1,6])=\n    middleCap n ++ [12]\n  rw [zip_four_blocks]\n  simp [middleCap,replicate_split,List.append_assoc,List.zipWith]\n\nprivate theorem growing_raw (n : Nat) :\n    Charge.rawOne 12 1 (middleCap n)=\n      finalCap ++ List.replicate (4*n+3) 6 := by\n  have hs:=middle_scans n\n  simp only [Charge.rawOne,hs.1,hs.2]\n  change List.zipWith (fun x y=>x+y)\n      (([7,5,9,2] ++ List.replicate (4*n+3) 3) ++ [2])\n      (1 :: (4 :: List.replicate (4*n+2) 3 ++ [2,9,4,7]).reverse)=\n    finalCap ++ List.replicate (4*n+3) 6\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_replicate,\n    List.reverse_nil,List.nil_append,List.singleton_append,List.append_assoc]\n  change finalCap ++\n      List.zipWith (fun x y=>x+y)\n        (List.replicate (4*n+2) 3 ++ [2])\n        (List.replicate (4*n+2) 3 ++ [4])=\n    finalCap ++ List.replicate ((4*n+2)+1) 6\n  rw [zip_replicate]\n  simp [replicate_split,List.append_assoc,List.zipWith]\n\nprivate theorem middle_trim (n : Nat) :\n    Charge.trim 12 (middleCap n)=middleCap n := by\n  have he : middleCap n=\n      ([17,4,9,2] ++ List.replicate (4*n+2) 3) ++ [3] := by\n    simp [middleCap,show 4*n+3=(4*n+2)+1 by omega,\n      replicate_split,List.append_assoc]\n  rw [he,trim_keep_last 12 3 _ (by omega)]\n\nprivate theorem flat_stage (n : Nat) :\n    Charge.step 6 (sourceCap n)=(12,middleCap n) := by\n  have hg : (Charge.normalize (sourceCap n).reverse 0).2=0 :=\n    congrArg Prod.snd (source_scans n).2\n  calc\n    Charge.step 6 (sourceCap n)=\n        (12,Charge.trim 12 (Charge.rawZero 6 0 (sourceCap n))) := by\n      simp [Charge.step,Charge.rawZero,hg]\n    _=(12,middleCap n) := by\n      rw [flat_raw,trim_snoc,middle_trim]\n\nprivate theorem growing_stage (n : Nat) :\n    Charge.step 12 (middleCap n)=(6,finalCap) := by\n  have hg : (Charge.normalize (middleCap n).reverse 1).2=1 :=\n    congrArg Prod.snd (middle_scans n).2\n  calc\n    Charge.step 12 (middleCap n)=\n        (6,Charge.trim 6 (Charge.rawOne 12 1 (middleCap n))) := by\n      simp [Charge.step,Charge.rawOne,hg]\n    _=(6,finalCap) := by\n      rw [growing_raw,trim_replicate]\n      rfl\n\nprivate theorem repeatWord_length (w : List Nat) (n : Nat) :\n    (repeatWord w n).length=w.length*n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simp [repeatWord,ih,Nat.mul_succ,Nat.add_comm]\n\n/-- The four complete original scans are available for a separate\nphysical-row lift. Their exits give the actual clocks once that lift\nuses the local resetting-band identification. -/\ntheorem exact_family_scans (n : Nat) :\n    (Charge.normalize (sourceCap n) 0=\n      ([8,2,0,1] ++ repeatWord [1,2,2,1] n ++ [1,2,2],0) ∧\n     Charge.normalize (sourceCap n).reverse 0=\n      ([1,1,2] ++ repeatWord [2,1,1,2] n ++ [1,9,2,9],0)) ∧\n    (Charge.normalize (middleCap n) 0=\n      ([7,5,9,2] ++ List.replicate (4*n+3) 3,0) ∧\n     Charge.normalize (middleCap n).reverse 1=\n      (4 :: List.replicate (4*n+2) 3 ++ [2,9,4,7],1)) :=\n  ⟨source_scans n,middle_scans n⟩\n\n/-- The source cap and its flat image have the same length. The raw\nflat image has one extra cell, so it trims one cell. The raw growing\nimage has length4*n+8 and trims4*n+3 cells to the fixed five-cell cap.\nThis is a finite010 family, not an indefinitely alternating example. -/\ntheorem arbitrary_growing_absorption (n : Nat) :\n    Charge.step 6 (sourceCap n)=(12,middleCap n) ∧\n    Charge.step 12 (middleCap n)=(6,finalCap) ∧\n    (Charge.normalize (sourceCap n).reverse 0).2=0 ∧\n    (Charge.normalize (middleCap n).reverse 1).2=1 ∧\n    (Charge.normalize finalCap.reverse 0).2=0 ∧\n    (sourceCap n).length=4*n+7 ∧\n    (middleCap n).length=4*n+7 ∧ finalCap.length=5 := by\n  refine ⟨flat_stage n,growing_stage n,?_,?_,?_,?_,?_,rfl⟩\n  · exact congrArg Prod.snd (source_scans n).2\n  · exact congrArg Prod.snd (middle_scans n).2\n  · rfl\n  · simp only [sourceCap,List.length_append,repeatWord_length]\n    change 4+4*n+3=4*n+7\n    omega\n  · simp only [middleCap,List.length_append,List.length_replicate]\n    change 4+(4*n+3)=4*n+7\n    omega\n\nprivate theorem repeatWord_bounded (w : List Nat) (n : Nat)\n    (hw : ∀ x,x∈w→x≤18) : ∀ x,x∈repeatWord w n→x≤18 := by\n  induction n with\n  | zero =>\n    intro x hx\n    simp [repeatWord] at hx\n  | succ n ih =>\n    intro x hx\n    change x∈w ++ repeatWord w n at hx\n    rcases List.mem_append.mp hx with hx | hx\n    · exact hw x hx\n    · exact ih x hx\n\n/-- Literal coefficient bounds and positive leading coefficients for\nthe separate original symmetric-row construction. -/\ntheorem family_bounds (n : Nat) :\n    (∀ x,x∈sourceCap n→x≤18) ∧\n    (∀ x,x∈middleCap n→x≤18) ∧\n    (∀ x,x∈finalCap→x≤18) ∧\n    (sourceCap n).headD 0=8 ∧\n    (middleCap n).headD 0=17 ∧ finalCap.headD 0=8 := by\n  have hb:=repeatWord_bounded [11,11,1,1] n (by\n    intro x hx\n    simp at hx\n    omega)\n  refine ⟨?_,?_,?_,rfl,rfl,rfl⟩\n  · intro x hx\n    by_cases hmem : x∈repeatWord [11,11,1,1] n\n    · exact hb x hmem\n    · simp [sourceCap,hmem] at hx\n      omega\n  · intro x hx\n    by_cases he : x=3\n    · omega\n    · simp [middleCap,List.mem_replicate,he] at hx\n      omega\n  · intro x hx\n    simp [finalCap] at hx\n    omega\n\n#print axioms exact_family_scans\n#print axioms arbitrary_growing_absorption\n#print axioms family_bounds\nend NeutralNineCap.LocalResetAbsorptionFamily\n",
+  "source_full_readback_verified": true,
+  "own_declarations": [
+    {
+      "name": "repeatWord",
+      "start_utf8": 517,
+      "end_utf8": 608,
+      "body": "def repeatWord (w : List Nat) : Nat→List Nat\n  | 0 => []\n  | n+1 => w ++ repeatWord w n\n\n",
+      "pin": {
+        "git_blob": "9308c06f39c583911a604f172e6963c3493bc1d3",
+        "bytes": 91,
+        "sha256": "c4b6e607ea9f37ade1878ae76f78c328ddd6f01238522016077989dda00ed137"
+      }
+    },
+    {
+      "name": "repeatWord_snoc",
+      "start_utf8": 608,
+      "end_utf8": 875,
+      "body": "private theorem repeatWord_snoc (w : List Nat) (n : Nat) :\n    repeatWord w (n+1)=repeatWord w n ++ w := by\n  induction n with\n  | zero => simp [repeatWord]\n  | succ n ih =>\n    change w ++ repeatWord w (n+1)=(w ++ repeatWord w n) ++ w\n    rw [ih,List.append_assoc]\n\n",
+      "pin": {
+        "git_blob": "4f6f338230a632fe1d1712687909414c6191185b",
+        "bytes": 267,
+        "sha256": "3605540e5c077adf31b062a196a1bc25173c7ebde54901ea0c018a8b557aa43e"
+      }
+    },
+    {
+      "name": "repeatWord_reverse",
+      "start_utf8": 875,
+      "end_utf8": 1202,
+      "body": "private theorem repeatWord_reverse (w : List Nat) (n : Nat) :\n    (repeatWord w n).reverse=repeatWord w.reverse n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    change (w ++ repeatWord w n).reverse=w.reverse ++ repeatWord w.reverse n\n    rw [List.reverse_append,ih]\n    exact (repeatWord_snoc w.reverse n).symm\n\n",
+      "pin": {
+        "git_blob": "23e571d4682b5be9c047ddef263a596b6012c786",
+        "bytes": 327,
+        "sha256": "aebb96637d409df852894025e561fde9f04e2f0c8112bb87122f44c9802adf39"
+      }
+    },
+    {
+      "name": "normalize_append",
+      "start_utf8": 1202,
+      "end_utf8": 1526,
+      "body": "private theorem normalize_append (xs ys : List Nat) (e : Nat) :\n    Charge.normalize (xs ++ ys) e=\n      let l:=Charge.normalize xs e\n      let r:=Charge.normalize ys l.2\n      (l.1 ++ r.1,r.2) := by\n  induction xs generalizing e with\n  | nil => rfl\n  | cons x xs ih =>\n    simp only [List.cons_append,Charge.normalize,ih]\n\n",
+      "pin": {
+        "git_blob": "e194b8a09b58131e7a561e7b8f5c92d31482d8fe",
+        "bytes": 324,
+        "sha256": "c5777dab2a4dbe1b6de50a046b96df490b32c8a8311881902695391d54a69a99"
+      }
+    },
+    {
+      "name": "normalize_repeat",
+      "start_utf8": 1526,
+      "end_utf8": 1794,
+      "body": "private theorem normalize_repeat (w d : List Nat) (e n : Nat)\n    (h : Charge.normalize w e=(d,e)) :\n    Charge.normalize (repeatWord w n) e=(repeatWord d n,e) := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simp only [repeatWord,normalize_append,h,ih]\n\n",
+      "pin": {
+        "git_blob": "db532b144eddced2a8fde09ed2e96e1cf01d8556",
+        "bytes": 268,
+        "sha256": "8487971eabc97826c5e7a8ca3929e07c88fd6e8803b43201536ee20b5c46c161"
+      }
+    },
+    {
+      "name": "normalize_threes",
+      "start_utf8": 1794,
+      "end_utf8": 2081,
+      "body": "private theorem normalize_threes (n : Nat) :\n    Charge.normalize (List.replicate n 3) 0=(List.replicate n 3,0) := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simpa only [List.replicate_succ,Charge.normalize] using\n      congrArg (fun p : List Nat×Nat=>(3::p.1,p.2)) ih\n\n",
+      "pin": {
+        "git_blob": "b9fdc78a02845d757b81c1fba2028e731251cea4",
+        "bytes": 287,
+        "sha256": "c3690d1f4a0ee5a74ee559c498d93c80ba70fce53a0b9f6bf5f4cea107206a62"
+      }
+    },
+    {
+      "name": "zip_replicate",
+      "start_utf8": 2081,
+      "end_utf8": 2483,
+      "body": "private theorem zip_replicate (a b n : Nat) (xs ys : List Nat) :\n    List.zipWith (fun x y=>x+y)\n      (List.replicate n a ++ xs) (List.replicate n b ++ ys)=\n      List.replicate n (a+b) ++ List.zipWith (fun x y=>x+y) xs ys := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simpa only [List.replicate_succ,List.cons_append,List.zipWith_cons_cons] using\n      congrArg (List.cons (a+b)) ih\n\n",
+      "pin": {
+        "git_blob": "a19bfeb7b20d8ff7784041016cfc114d71eb148d",
+        "bytes": 402,
+        "sha256": "959220d596efc4740b0f1c19116fe0e21a7103f21aff6852a9f5ed21d09cbfa9"
+      }
+    },
+    {
+      "name": "replicate_split",
+      "start_utf8": 2483,
+      "end_utf8": 2642,
+      "body": "private theorem replicate_split (a n m : Nat) :\n    List.replicate (n+m) a=List.replicate n a ++ List.replicate m a :=\n  List.replicate_append_replicate.symm\n\n",
+      "pin": {
+        "git_blob": "160b929aa04fbf2c5f78e3ee0d0c6571d27be3b0",
+        "bytes": 159,
+        "sha256": "8cbe727f2403309e913641b2ad3eb864bc8640f0b460ae0212e6c921000fa1f2"
+      }
+    },
+    {
+      "name": "zip_four_blocks",
+      "start_utf8": 2642,
+      "end_utf8": 3204,
+      "body": "private theorem zip_four_blocks (n : Nat) (xs ys : List Nat) :\n    List.zipWith (fun x y=>x+y)\n      (repeatWord [1,2,2,1] n ++ xs)\n      (repeatWord [2,1,1,2] n ++ ys)=\n      List.replicate (4*n) 3 ++ List.zipWith (fun x y=>x+y) xs ys := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    change 3::3::3::3::\n        List.zipWith (fun x y=>x+y)\n          (repeatWord [1,2,2,1] n ++ xs) (repeatWord [2,1,1,2] n ++ ys)=\n      List.replicate (4*(n+1)) 3 ++ List.zipWith (fun x y=>x+y) xs ys\n    rw [ih,show 4*(n+1)=4+4*n by omega,replicate_split]\n    rfl\n\n",
+      "pin": {
+        "git_blob": "dfa147bbbc87535d5c21f25e25dfc64fc55e2230",
+        "bytes": 562,
+        "sha256": "6e00d8b22b59dd9ec409b8dafb2f828bdaa4f7b4c700650055dfc9ae219e2741"
+      }
+    },
+    {
+      "name": "trim_snoc",
+      "start_utf8": 3204,
+      "end_utf8": 3373,
+      "body": "private theorem trim_snoc (c : Nat) (xs : List Nat) :\n    Charge.trim c (xs ++ [c])=Charge.trim c xs := by\n  simp [Charge.trim,List.reverse_append,List.dropWhile_cons]\n\n",
+      "pin": {
+        "git_blob": "b76fe54362ab2f5103c50115da6756723389f189",
+        "bytes": 169,
+        "sha256": "4c1b158868714b5ee3a6e78681e816ed74cf42eb9877bd1f794beee6a1e9da9e"
+      }
+    },
+    {
+      "name": "trim_keep_last",
+      "start_utf8": 3373,
+      "end_utf8": 3560,
+      "body": "private theorem trim_keep_last (c d : Nat) (xs : List Nat) (hne : d≠c) :\n    Charge.trim c (xs ++ [d])=xs ++ [d] := by\n  simp [Charge.trim,List.reverse_append,List.dropWhile_cons,hne]\n\n",
+      "pin": {
+        "git_blob": "5d4126e2ce8305bdd66df599f4180a87cd6ce5b7",
+        "bytes": 187,
+        "sha256": "e97b122280da27ad4b372f2174cdccec383c67aa90fd54125373f9e309e5ec82"
+      }
+    },
+    {
+      "name": "trim_replicate",
+      "start_utf8": 3560,
+      "end_utf8": 3970,
+      "body": "private theorem trim_replicate (c : Nat) (xs : List Nat) (n : Nat) :\n    Charge.trim c (xs ++ List.replicate n c)=Charge.trim c xs := by\n  induction n generalizing xs with\n  | zero => simp\n  | succ n ih =>\n    have hsplit : xs ++ List.replicate (n+1) c=\n        (xs ++ [c]) ++ List.replicate n c := by\n      simp only [List.replicate_succ,List.append_assoc,List.singleton_append]\n    rw [hsplit,ih,trim_snoc]\n\n",
+      "pin": {
+        "git_blob": "021716a1906f6565e24f8ce68278aa06e978337e",
+        "bytes": 410,
+        "sha256": "1aaa3f8c3ff2f820c5fb5215be29fbb91f668a2c78d6a79486bc49e37ebd34d9"
+      }
+    },
+    {
+      "name": "sourceCap",
+      "start_utf8": 3970,
+      "end_utf8": 4063,
+      "body": "def sourceCap (n : Nat) : List Nat :=\n  [8,12,9,0] ++ repeatWord [11,11,1,1] n ++ [11,11,1]\n\n",
+      "pin": {
+        "git_blob": "5a554d6a5e678da357e53608c099d49fff51997c",
+        "bytes": 93,
+        "sha256": "d316ee37add7faffb660d1e47d8478b9f3d780657958ff2940c1e1ee7e8fefdf"
+      }
+    },
+    {
+      "name": "middleCap",
+      "start_utf8": 4063,
+      "end_utf8": 4143,
+      "body": "def middleCap (n : Nat) : List Nat :=\n  [17,4,9,2] ++ List.replicate (4*n+3) 3\n\n",
+      "pin": {
+        "git_blob": "376d7a548c429b5187fa8b94fa75fc9bcf516153",
+        "bytes": 80,
+        "sha256": "d5e9dda5d345e1c5e9b7620ea5531b354050e4d4c447a66de45f6dee4409076d"
+      }
+    },
+    {
+      "name": "finalCap",
+      "start_utf8": 4143,
+      "end_utf8": 4186,
+      "body": "def finalCap : List Nat := [8,12,13,11,5]\n\n",
+      "pin": {
+        "git_blob": "efb4c6358eca788aeeafcb91315eef937a474a75",
+        "bytes": 43,
+        "sha256": "3820146868969cba006dc5361a9c8b50f621a8304f1ac4969a715aadff686f8e"
+      }
+    },
+    {
+      "name": "source_scans",
+      "start_utf8": 4186,
+      "end_utf8": 4795,
+      "body": "private theorem source_scans (n : Nat) :\n    Charge.normalize (sourceCap n) 0=\n      ([8,2,0,1] ++ repeatWord [1,2,2,1] n ++ [1,2,2],0) ∧\n    Charge.normalize (sourceCap n).reverse 0=\n      ([1,1,2] ++ repeatWord [2,1,1,2] n ++ [1,9,2,9],0) := by\n  have hl:=normalize_repeat [11,11,1,1] [1,2,2,1] 0 n (by rfl)\n  have hr:=normalize_repeat [1,1,11,11] [2,1,1,2] 1 n (by rfl)\n  constructor\n  · simp only [sourceCap,List.append_assoc,normalize_append,hl,Charge.normalize]\n  · simp only [sourceCap,List.reverse_append,repeatWord_reverse,List.append_assoc]\n    simp only [normalize_append,hr,Charge.normalize]\n\n",
+      "pin": {
+        "git_blob": "f42c1f477582759566ac895bcab08ae1cfc316be",
+        "bytes": 609,
+        "sha256": "3145e947a69d3557218eec533fad670826e4d2c5a6fb586ecec11a9a415194f8"
+      }
+    },
+    {
+      "name": "middle_scans",
+      "start_utf8": 4795,
+      "end_utf8": 5381,
+      "body": "private theorem middle_scans (n : Nat) :\n    Charge.normalize (middleCap n) 0=\n      ([7,5,9,2] ++ List.replicate (4*n+3) 3,0) ∧\n    Charge.normalize (middleCap n).reverse 1=\n      (4 :: List.replicate (4*n+2) 3 ++ [2,9,4,7],1) := by\n  constructor\n  · simp only [middleCap,normalize_append,normalize_threes,Charge.normalize]\n  · rw [middleCap,List.reverse_append,List.reverse_replicate]\n    change Charge.normalize\n      (List.replicate ((4*n+2)+1) 3 ++ [2,9,4,17]) 1=_\n    simp only [List.replicate_succ,List.cons_append,Charge.normalize,\n      normalize_append,normalize_threes]\n\n",
+      "pin": {
+        "git_blob": "621a20a55f91b308ff3248fe0b9dc22a02682881",
+        "bytes": 586,
+        "sha256": "14ded5c281f7988e0aeeff82387aa9cc468b39b7eb435d77a84df73eae21367e"
+      }
+    },
+    {
+      "name": "flat_raw",
+      "start_utf8": 5381,
+      "end_utf8": 6157,
+      "body": "private theorem flat_raw (n : Nat) :\n    Charge.rawZero 6 0 (sourceCap n)=middleCap n ++ [12] := by\n  have hs:=source_scans n\n  simp only [Charge.rawZero,hs.1,hs.2]\n  change List.zipWith (fun x y=>x+y)\n      (([8,2,0,1] ++ repeatWord [1,2,2,1] n ++ [1,2,2]) ++ [6])\n      (([1,1,2] ++ repeatWord [2,1,1,2] n ++ [1,9,2,9]).reverse ++ [6])=\n    middleCap n ++ [12]\n  simp only [List.reverse_append,repeatWord_reverse,List.reverse_cons,\n    List.reverse_nil,List.nil_append,List.singleton_append,List.append_assoc]\n  change [17,4,9,2] ++\n      List.zipWith (fun x y=>x+y)\n        (repeatWord [1,2,2,1] n ++ [1,2,2,6])\n        (repeatWord [2,1,1,2] n ++ [2,1,1,6])=\n    middleCap n ++ [12]\n  rw [zip_four_blocks]\n  simp [middleCap,replicate_split,List.append_assoc,List.zipWith]\n\n",
+      "pin": {
+        "git_blob": "2497dc36d3f488e03e9955826a17ee270b9a82bd",
+        "bytes": 776,
+        "sha256": "ff5f58eea5683ea56a4aee8f286fd19736bc306e1ad7c9a946090fb6e77c33d4"
+      }
+    },
+    {
+      "name": "growing_raw",
+      "start_utf8": 6157,
+      "end_utf8": 6964,
+      "body": "private theorem growing_raw (n : Nat) :\n    Charge.rawOne 12 1 (middleCap n)=\n      finalCap ++ List.replicate (4*n+3) 6 := by\n  have hs:=middle_scans n\n  simp only [Charge.rawOne,hs.1,hs.2]\n  change List.zipWith (fun x y=>x+y)\n      (([7,5,9,2] ++ List.replicate (4*n+3) 3) ++ [2])\n      (1 :: (4 :: List.replicate (4*n+2) 3 ++ [2,9,4,7]).reverse)=\n    finalCap ++ List.replicate (4*n+3) 6\n  simp only [List.reverse_append,List.reverse_cons,List.reverse_replicate,\n    List.reverse_nil,List.nil_append,List.singleton_append,List.append_assoc]\n  change finalCap ++\n      List.zipWith (fun x y=>x+y)\n        (List.replicate (4*n+2) 3 ++ [2])\n        (List.replicate (4*n+2) 3 ++ [4])=\n    finalCap ++ List.replicate ((4*n+2)+1) 6\n  rw [zip_replicate]\n  simp [replicate_split,List.append_assoc,List.zipWith]\n\n",
+      "pin": {
+        "git_blob": "8ae741de89c45c99e7169fa1bfd44944223ccda6",
+        "bytes": 807,
+        "sha256": "a18af5172ab46b663297c1506d517927403c7c3968493cea1872c81efb4e09b3"
+      }
+    },
+    {
+      "name": "middle_trim",
+      "start_utf8": 6964,
+      "end_utf8": 7276,
+      "body": "private theorem middle_trim (n : Nat) :\n    Charge.trim 12 (middleCap n)=middleCap n := by\n  have he : middleCap n=\n      ([17,4,9,2] ++ List.replicate (4*n+2) 3) ++ [3] := by\n    simp [middleCap,show 4*n+3=(4*n+2)+1 by omega,\n      replicate_split,List.append_assoc]\n  rw [he,trim_keep_last 12 3 _ (by omega)]\n\n",
+      "pin": {
+        "git_blob": "2fe9e0d3cbe4e1942ee2b40dd370f51f0606276e",
+        "bytes": 312,
+        "sha256": "9138728e9120f580f83264a0762c71a0e330f11b0d87a0176a9f3ea1fc9fb7de"
+      }
+    },
+    {
+      "name": "flat_stage",
+      "start_utf8": 7276,
+      "end_utf8": 7697,
+      "body": "private theorem flat_stage (n : Nat) :\n    Charge.step 6 (sourceCap n)=(12,middleCap n) := by\n  have hg : (Charge.normalize (sourceCap n).reverse 0).2=0 :=\n    congrArg Prod.snd (source_scans n).2\n  calc\n    Charge.step 6 (sourceCap n)=\n        (12,Charge.trim 12 (Charge.rawZero 6 0 (sourceCap n))) := by\n      simp [Charge.step,Charge.rawZero,hg]\n    _=(12,middleCap n) := by\n      rw [flat_raw,trim_snoc,middle_trim]\n\n",
+      "pin": {
+        "git_blob": "e50eed66b97368bb01b9bbf59f30f6006e7c7367",
+        "bytes": 421,
+        "sha256": "7f090604b2a9b546f0d4fc46842def4a5b44ebcb57493312cbdc0b705fec7a53"
+      }
+    },
+    {
+      "name": "growing_stage",
+      "start_utf8": 7697,
+      "end_utf8": 8118,
+      "body": "private theorem growing_stage (n : Nat) :\n    Charge.step 12 (middleCap n)=(6,finalCap) := by\n  have hg : (Charge.normalize (middleCap n).reverse 1).2=1 :=\n    congrArg Prod.snd (middle_scans n).2\n  calc\n    Charge.step 12 (middleCap n)=\n        (6,Charge.trim 6 (Charge.rawOne 12 1 (middleCap n))) := by\n      simp [Charge.step,Charge.rawOne,hg]\n    _=(6,finalCap) := by\n      rw [growing_raw,trim_replicate]\n      rfl\n\n",
+      "pin": {
+        "git_blob": "b265ff4dd1169008bff49ebeb0d18a50253ca68b",
+        "bytes": 421,
+        "sha256": "f596e5ed9dfc57ab6918b3c42cee25c0b30bb9ac02b02b45b39ed87795b1b3d6"
+      }
+    },
+    {
+      "name": "repeatWord_length",
+      "start_utf8": 8118,
+      "end_utf8": 8328,
+      "body": "private theorem repeatWord_length (w : List Nat) (n : Nat) :\n    (repeatWord w n).length=w.length*n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simp [repeatWord,ih,Nat.mul_succ,Nat.add_comm]\n\n",
+      "pin": {
+        "git_blob": "b71b06e36717acca11a7ce00ad3de8df5e690261",
+        "bytes": 210,
+        "sha256": "e9744a49283a80fe3e9ae909e89bf33cc92aa5ec79f702b1481dda983b342ddb"
+      }
+    },
+    {
+      "name": "exact_family_scans",
+      "start_utf8": 8512,
+      "end_utf8": 8994,
+      "body": "theorem exact_family_scans (n : Nat) :\n    (Charge.normalize (sourceCap n) 0=\n      ([8,2,0,1] ++ repeatWord [1,2,2,1] n ++ [1,2,2],0) ∧\n     Charge.normalize (sourceCap n).reverse 0=\n      ([1,1,2] ++ repeatWord [2,1,1,2] n ++ [1,9,2,9],0)) ∧\n    (Charge.normalize (middleCap n) 0=\n      ([7,5,9,2] ++ List.replicate (4*n+3) 3,0) ∧\n     Charge.normalize (middleCap n).reverse 1=\n      (4 :: List.replicate (4*n+2) 3 ++ [2,9,4,7],1)) :=\n  ⟨source_scans n,middle_scans n⟩\n\n",
+      "pin": {
+        "git_blob": "bf9bcf75c44c4b61396a2436701c9e75db09b377",
+        "bytes": 482,
+        "sha256": "6a5263a64e77b462e6fa0ecf5556e0537bb570743edac8e10da07c717a285522"
+      }
+    },
+    {
+      "name": "arbitrary_growing_absorption",
+      "start_utf8": 9274,
+      "end_utf8": 10053,
+      "body": "theorem arbitrary_growing_absorption (n : Nat) :\n    Charge.step 6 (sourceCap n)=(12,middleCap n) ∧\n    Charge.step 12 (middleCap n)=(6,finalCap) ∧\n    (Charge.normalize (sourceCap n).reverse 0).2=0 ∧\n    (Charge.normalize (middleCap n).reverse 1).2=1 ∧\n    (Charge.normalize finalCap.reverse 0).2=0 ∧\n    (sourceCap n).length=4*n+7 ∧\n    (middleCap n).length=4*n+7 ∧ finalCap.length=5 := by\n  refine ⟨flat_stage n,growing_stage n,?_,?_,?_,?_,?_,rfl⟩\n  · exact congrArg Prod.snd (source_scans n).2\n  · exact congrArg Prod.snd (middle_scans n).2\n  · rfl\n  · simp only [sourceCap,List.length_append,repeatWord_length]\n    change 4+4*n+3=4*n+7\n    omega\n  · simp only [middleCap,List.length_append,List.length_replicate]\n    change 4+(4*n+3)=4*n+7\n    omega\n\n",
+      "pin": {
+        "git_blob": "869a8e92ba09c5a19c58fd2a6b8d415d86e38e84",
+        "bytes": 779,
+        "sha256": "6695479c739bf68cb5b83906c2738c960bbe71286d50519dac6449223aa40df6"
+      }
+    },
+    {
+      "name": "repeatWord_bounded",
+      "start_utf8": 10053,
+      "end_utf8": 10423,
+      "body": "private theorem repeatWord_bounded (w : List Nat) (n : Nat)\n    (hw : ∀ x,x∈w→x≤18) : ∀ x,x∈repeatWord w n→x≤18 := by\n  induction n with\n  | zero =>\n    intro x hx\n    simp [repeatWord] at hx\n  | succ n ih =>\n    intro x hx\n    change x∈w ++ repeatWord w n at hx\n    rcases List.mem_append.mp hx with hx | hx\n    · exact hw x hx\n    · exact ih x hx\n\n",
+      "pin": {
+        "git_blob": "0e83a7b833c984dd244b2147c4777c83bdc25c08",
+        "bytes": 370,
+        "sha256": "e1f621b99ea1d990202445ad38260f032c3cb335b84f4145de12b33882a97455"
+      }
+    },
+    {
+      "name": "family_bounds",
+      "start_utf8": 10545,
+      "end_utf8": 11217,
+      "body": "theorem family_bounds (n : Nat) :\n    (∀ x,x∈sourceCap n→x≤18) ∧\n    (∀ x,x∈middleCap n→x≤18) ∧\n    (∀ x,x∈finalCap→x≤18) ∧\n    (sourceCap n).headD 0=8 ∧\n    (middleCap n).headD 0=17 ∧ finalCap.headD 0=8 := by\n  have hb:=repeatWord_bounded [11,11,1,1] n (by\n    intro x hx\n    simp at hx\n    omega)\n  refine ⟨?_,?_,?_,rfl,rfl,rfl⟩\n  · intro x hx\n    by_cases hmem : x∈repeatWord [11,11,1,1] n\n    · exact hb x hmem\n    · simp [sourceCap,hmem] at hx\n      omega\n  · intro x hx\n    by_cases he : x=3\n    · omega\n    · simp [middleCap,List.mem_replicate,he] at hx\n      omega\n  · intro x hx\n    simp [finalCap] at hx\n    omega\n\n",
+      "pin": {
+        "git_blob": "4dd1c552b8fdb4f503dee13b66a73ea9247fbd2a",
+        "bytes": 672,
+        "sha256": "cec5e6538c3fa3a8f4b64f57c135bb022bc5fcf9c205b0c52fd5b2a8386c4c84"
+      }
+    }
+  ],
+  "public_headers": [
+    {
+      "name": "exact_family_scans",
+      "body": "theorem exact_family_scans (n : Nat) :\n    (Charge.normalize (sourceCap n) 0=\n      ([8,2,0,1] ++ repeatWord [1,2,2,1] n ++ [1,2,2],0) ∧\n     Charge.normalize (sourceCap n).reverse 0=\n      ([1,1,2] ++ repeatWord [2,1,1,2] n ++ [1,9,2,9],0)) ∧\n    (Charge.normalize (middleCap n) 0=\n      ([7,5,9,2] ++ List.replicate (4*n+3) 3,0) ∧\n     Charge.normalize (middleCap n).reverse 1=\n      (4 :: List.replicate (4*n+2) 3 ++ [2,9,4,7],1))",
+      "pin": {
+        "git_blob": "248cf0d6e747c66b465dd3e87e8723164aa3c835",
+        "bytes": 440,
+        "sha256": "38c5bf3eaa64c46326ef228e93df47b9d8e5c0fe947f19bea7a74119ed9945c0"
+      }
+    },
+    {
+      "name": "arbitrary_growing_absorption",
+      "body": "theorem arbitrary_growing_absorption (n : Nat) :\n    Charge.step 6 (sourceCap n)=(12,middleCap n) ∧\n    Charge.step 12 (middleCap n)=(6,finalCap) ∧\n    (Charge.normalize (sourceCap n).reverse 0).2=0 ∧\n    (Charge.normalize (middleCap n).reverse 1).2=1 ∧\n    (Charge.normalize finalCap.reverse 0).2=0 ∧\n    (sourceCap n).length=4*n+7 ∧\n    (middleCap n).length=4*n+7 ∧ finalCap.length=5",
+      "pin": {
+        "git_blob": "5b05c695ad80f7aaf46e1b14671016ace3d9216f",
+        "bytes": 400,
+        "sha256": "2b5ae2548d73eb1b4bf3d48b0c0b2cd97241012b7d1554c2351c5db819a8fa5a"
+      }
+    },
+    {
+      "name": "family_bounds",
+      "body": "theorem family_bounds (n : Nat) :\n    (∀ x,x∈sourceCap n→x≤18) ∧\n    (∀ x,x∈middleCap n→x≤18) ∧\n    (∀ x,x∈finalCap→x≤18) ∧\n    (sourceCap n).headD 0=8 ∧\n    (middleCap n).headD 0=17 ∧ finalCap.headD 0=8",
+      "pin": {
+        "git_blob": "468a13aeb4fba62284b48aa9661158f400506f57",
+        "bytes": 238,
+        "sha256": "e9b01b484ee7ad26abb93ec5a89c91433f7b8758e65078664c6793720691fc2c"
+      }
+    }
+  ],
+  "old_supplier": {
+    "module": "P196.Core.OuterCharge",
+    "pin": {
+      "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+      "bytes": 10321,
+      "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+    },
+    "complete_source": "import Lean\n\n/-! All-width alternating-charge algebra for the exact outer list map.\nThe actual whole-word semiconjugacy is a written dependency, not assumed\nas an axiom. This standalone module uses the same explicit list operation\nas OuterEscape.lean. No theorem here asserts decimal Lychrel existence. -/\nnamespace P196.Agent3.Charge\n\nset_option maxRecDepth 100000\nset_option maxHeartbeats 2000000\n\ndef alt : List Nat → Int\n  | [] => 0\n  | x :: xs => (x : Int) - alt xs\n\ndef sign : List Nat → Int\n  | [] => 1\n  | _ :: xs => -sign xs\n\ndef charge (c : Nat) (w : List Nat) : Int := 2 * alt w + sign w * (c : Int)\n\ndef normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\ndef trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\ndef step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\ntheorem sign_cases (w : List Nat) : sign w = 1 ∨ sign w = -1 := by\n  induction w with\n  | nil => simp [sign]\n  | cons x xs ih =>\n    simp only [sign]\n    rcases ih with h | h <;> simp [h]\n\ntheorem sign_append (a b : List Nat) : sign (a ++ b) = sign a * sign b := by\n  induction a with\n  | nil => simp [sign]\n  | cons x xs ih => simp [sign, ih, Int.neg_mul]\n\ntheorem alt_append (a b : List Nat) : alt (a ++ b) = alt a + sign a * alt b := by\n  induction a with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    simp only [List.cons_append, alt, sign, ih, Int.neg_mul]\n    omega\n\ntheorem sign_reverse (w : List Nat) : sign w.reverse = sign w := by\n  induction w with\n  | nil => simp [sign]\n  | cons x xs ih => simp [List.reverse_cons, sign_append, sign, ih]\n\ntheorem alt_reverse (w : List Nat) : alt w.reverse = -sign w * alt w := by\n  induction w with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    rw [List.reverse_cons, alt_append, ih, sign_reverse]\n    rcases sign_cases xs with h | h <;> simp [alt, sign, h] <;> omega\n\ntheorem sign_of_length (a b : List Nat) (h : a.length = b.length) : sign a = sign b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => rfl\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [sign, ih ys h]\n\ntheorem normalize_length (w : List Nat) (e : Nat) : (normalize w e).1.length = w.length := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [normalize, ih]\n\ntheorem normalize_sign (w : List Nat) (e : Nat) : sign (normalize w e).1 = sign w :=\n  sign_of_length _ _ (normalize_length w e)\n\ntheorem normalize_carry (w : List Nat) (e : Nat)\n    (he : e ≤ 1) (hw : ∀ x ∈ w, x ≤ 18) : (normalize w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => exact he\n  | cons x xs ih =>\n    have hx : x ≤ 18 := hw x (by simp)\n    exact ih ((x + e) / 10) (by omega) (by intro y hy; exact hw y (by simp [hy]))\n\ntheorem normalize_alt (w : List Nat) (e : Nat) :\n    (alt (normalize w e).1 + sign w * ((normalize w e).2 : Int) - alt w - (e : Int)) % 11 = 0 := by\n  induction w generalizing e with\n  | nil => simp [normalize, alt, sign]\n  | cons x xs ih =>\n    have h := ih ((x + e) / 10)\n    rcases sign_cases xs with hs | hs\n    all_goals\n      simp only [normalize, alt, sign, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg] at *\n      omega\n\ntheorem alt_zip (a b : List Nat) (h : a.length = b.length) :\n    alt (List.zipWith (fun x y => x + y) a b) = alt a + alt b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => simp [alt]\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      have hh : xs.length = ys.length := by simpa using h\n      simp only [List.zipWith_cons_cons, alt, Int.ofNat_add, ih ys hh]\n      omega\n\ntheorem charge_append_bulk (c : Nat) (w : List Nat) : charge c (w ++ [c]) = charge c w := by\n  rw [charge, alt_append, sign_append]\n  rcases sign_cases w with h | h <;> simp [charge, alt, sign, h] <;> omega\n\ntheorem charge_trim (c : Nat) (w : List Nat) : charge c (trim c w) = charge c w := by\n  have h (v : List Nat) :\n      charge c (v.dropWhile (fun x => x == c)).reverse = charge c v.reverse := by\n    induction v with\n    | nil => simp [charge, alt, sign]\n    | cons x xs ih =>\n      by_cases hc : x = c\n      · subst x\n        simpa [List.dropWhile_cons, List.reverse_cons, charge_append_bulk] using ih\n      · simp [List.dropWhile_cons_of_neg, hc]\n  simpa [trim] using h w.reverse\n\ndef rawZero (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (R.1.reverse ++ [c - 9 * k])\n\ndef rawOne (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (1 :: R.1.reverse)\n\ntheorem raw_zero_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\n    (hg : (normalize B.reverse k).2 = 0) :\n    (charge (2 * (c - 9 * k)) (rawZero c k B) - 2 * charge c B) % 11 = 0 := by\n  let D := (normalize B 0).1\n  let e := (normalize B 0).2\n  let R := (normalize B.reverse k).1\n  have hD := normalize_alt B 0\n  have hR := normalize_alt B.reverse k\n  have hDL : D.length = B.length := normalize_length B 0\n  have hRL : R.length = B.length := by simpa [R] using normalize_length B.reverse k\n  have hDS : sign D = sign B := normalize_sign B 0\n  have hRS : sign R = sign B := by simpa [R, sign_reverse] using normalize_sign B.reverse k\n  have hsraw : sign (rawZero c k B) = -sign B := by\n    have hh : (rawZero c k B).length = (B ++ [0]).length := by\n      simp [rawZero, normalize_length]\n    simpa [sign_append, sign] using sign_of_length _ _ hh\n  have ha : alt (rawZero c k B) =\n      alt D + sign B * ((c + e - 10 * k : Nat) : Int) - sign B * alt R +\n      sign B * ((c - 9 * k : Nat) : Int) := by\n    unfold rawZero\n    rw [alt_zip _ _ (by simp [normalize_length])]\n    simp only [alt_append, alt_reverse, normalize_sign, sign_reverse, alt, Int.sub_zero]\n    rcases sign_cases B with hs | hs <;> simp [D, R, e, hs] <;> omega\n  simp only [hg, sign_reverse, alt_reverse] at hR\n  change (alt D + sign B * (e : Int) - alt B - 0) % 11 = 0 at hD\n  change (alt R + sign B * (0 : Int) - (-sign B * alt B) - (k : Int)) % 11 = 0 at hR\n  rw [charge, ha, hsraw]\n  rcases sign_cases B with hs | hs\n  all_goals\n    simp only [charge, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg, Int.zero_mul,\n      Int.mul_zero, Int.ofNat_mul] at *\n    omega\n\ntheorem raw_one_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\n    (hg : (normalize B.reverse k).2 = 1) :\n    charge (2 * (c - 9 * k)) (rawOne c k B) % 11 = 0 := by\n  let D := (normalize B 0).1\n  let e := (normalize B 0).2\n  let R := (normalize B.reverse k).1\n  have hD := normalize_alt B 0\n  have hR := normalize_alt B.reverse k\n  have hsraw : sign (rawOne c k B) = -sign B := by\n    have hh : (rawOne c k B).length = (B ++ [0]).length := by\n      simp [rawOne, normalize_length]\n    simpa [sign_append, sign] using sign_of_length _ _ hh\n  have ha : alt (rawOne c k B) =\n      alt D + sign B * ((c + e - 10 * k : Nat) : Int) + 1 + sign B * alt R := by\n    unfold rawOne\n    rw [alt_zip _ _ (by simp [normalize_length])]\n    simp only [alt_append, alt, alt_reverse, normalize_sign, sign_reverse, Int.sub_zero]\n    rcases sign_cases B with hs | hs <;> simp [D, R, e, hs] <;> omega\n  simp only [hg, sign_reverse, alt_reverse] at hR\n  change (alt D + sign B * (e : Int) - alt B - 0) % 11 = 0 at hD\n  change (alt R + sign B * (1 : Int) - (-sign B * alt B) - (k : Int)) % 11 = 0 at hR\n  rw [charge, ha, hsraw]\n  rcases sign_cases B with hs | hs\n  all_goals\n    simp only [charge, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg, Int.zero_mul,\n      Int.mul_zero, Int.ofNat_mul] at *\n    omega\n\ntheorem step_charge_nonoverflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0) :\n    (charge (step c B).1 (step c B).2 - 2 * charge c B) % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_zero_charge c k B hck hg\n  simpa [step, hg, rawZero, charge_trim, k] using h\n\ntheorem step_charge_overflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_one_charge c k B hck hg\n  simpa [step, hg, rawOne, charge_trim, k] using h\n\ntheorem step_charge_preserves_zero (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hB : ∀ x ∈ B, x ≤ 18) (hz : charge c B % 11 = 0) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  have hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 ≤ 1 := by\n    apply normalize_carry\n    · split <;> omega\n    · intro x hx\n      exact hB x (by simpa using hx)\n  by_cases hzero : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0\n  · have h := step_charge_nonoverflow c B hc0 hc1 hc9 hzero\n    omega\n  · have hone : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1 := by omega\n    exact step_charge_overflow c B hc0 hc1 hc9 hone\n\n#print axioms sign_cases\n#print axioms sign_append\n#print axioms alt_append\n#print axioms sign_reverse\n#print axioms alt_reverse\n#print axioms sign_of_length\n#print axioms normalize_length\n#print axioms normalize_sign\n#print axioms normalize_carry\n#print axioms normalize_alt\n#print axioms alt_zip\n#print axioms charge_append_bulk\n#print axioms charge_trim\n#print axioms raw_zero_charge\n#print axioms raw_one_charge\n#print axioms step_charge_nonoverflow\n#print axioms step_charge_overflow\n#print axioms step_charge_preserves_zero\n\nend P196.Agent3.Charge\n",
+    "consumed_regions": [
+      {
+        "name": "normalize",
+        "start_utf8": 616,
+        "end_utf8": 790,
+        "body": "def normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\n",
+        "pin": {
+          "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+          "bytes": 174,
+          "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+        }
+      },
+      {
+        "name": "trim",
+        "start_utf8": 790,
+        "end_utf8": 889,
+        "body": "def trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+        "pin": {
+          "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+          "bytes": 99,
+          "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+        }
+      },
+      {
+        "name": "step",
+        "start_utf8": 889,
+        "end_utf8": 1267,
+        "body": "def step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\n",
+        "pin": {
+          "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+          "bytes": 378,
+          "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+        }
+      },
+      {
+        "name": "normalize_length",
+        "start_utf8": 2673,
+        "end_utf8": 2858,
+        "body": "theorem normalize_length (w : List Nat) (e : Nat) : (normalize w e).1.length = w.length := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [normalize, ih]\n\n",
+        "pin": {
+          "git_blob": "79b30abe61c8cd25a3c656d473547055e084acfe",
+          "bytes": 185,
+          "sha256": "f087ec65769a74f100f16ebbef29a6e79593d493d46de40c30de166f769cba6f"
+        }
+      },
+      {
+        "name": "rawZero",
+        "start_utf8": 4901,
+        "end_utf8": 5108,
+        "body": "def rawZero (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (R.1.reverse ++ [c - 9 * k])\n\n",
+        "pin": {
+          "git_blob": "96b3b0ddf13e226c074afc7f27e050d404e506e8",
+          "bytes": 207,
+          "sha256": "0791876fd804b1aa18127f7377335753fe668650bb4f3e50dc02580b940dc478"
+        }
+      },
+      {
+        "name": "rawOne",
+        "start_utf8": 5108,
+        "end_utf8": 5304,
+        "body": "def rawOne (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (1 :: R.1.reverse)\n\n",
+        "pin": {
+          "git_blob": "40a52ae706332b424eaa7074f0febd3a10a87518",
+          "bytes": 196,
+          "sha256": "8e1179a4cc4e46fa5d6cc5a5ad01052677e8f97abe1811d2df7d754726181e11"
+        }
+      }
+    ],
+    "object_custody": "Not acquired by this author; original-provider readiness remains held."
+  },
+  "runtime_api_bindings": [
+    {
+      "source": {
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "path": "src/Init/Data/List/Basic.lean",
+      "region": {
+        "name": "replicate_succ",
+        "body": "theorem replicate_succ {a : α} {n : Nat} : replicate (n+1) a = a :: replicate n a := rfl\n\n",
+        "pin": {
+          "git_blob": "cbfb2222222f58b5cbbb5eba1ceab547c3f521d8",
+          "bytes": 91,
+          "sha256": "3a00059d2d3552647b6ff183f53447353e91c8e046215c7719146259b8bd8c89"
+        },
+        "start_utf8": 26305,
+        "end_utf8": 26396
+      }
+    },
+    {
+      "source": {
+        "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+        "bytes": 86710,
+        "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+      },
+      "path": "src/Init/Data/List/Basic.lean",
+      "region": {
+        "name": "zipWith_cons_cons",
+        "body": "theorem zipWith_cons_cons {f : α → β → γ} :\n    zipWith f (a :: as) (b :: bs) = f a b :: zipWith f as bs := rfl\n\n",
+        "pin": {
+          "git_blob": "ef87bd02dca8d8e013a2b0e301c44fa8a2b24ef5",
+          "bytes": 120,
+          "sha256": "022f553233209ce4507753c45add7b4a8bdafe9237ddd06ad563a29121c302c4"
+        },
+        "start_utf8": 65450,
+        "end_utf8": 65570
+      }
+    },
+    {
+      "source": {
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "path": "src/Init/Data/List/Lemmas.lean",
+      "region": {
+        "name": "replicate_append_replicate",
+        "body": "theorem replicate_append_replicate : replicate n a ++ replicate m a = replicate (n + m) a := by\n  rw [eq_replicate_iff]\n  constructor\n  · simp\n  · intro b\n    simp only [mem_append, mem_replicate, ne_eq]\n    rintro (⟨-, rfl⟩ | ⟨_, rfl⟩) <;> rfl\n\n",
+        "pin": {
+          "git_blob": "24c5174c1e85b4e5971263686e75e7f90c06d9a8",
+          "bytes": 256,
+          "sha256": "b07403ae6e1c775ed55d2d1ca381904683119274f97906d1b35027fb27bf0651"
+        },
+        "start_utf8": 89326,
+        "end_utf8": 89582
+      }
+    },
+    {
+      "source": {
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "path": "src/Init/Data/List/Lemmas.lean",
+      "region": {
+        "name": "reverse_replicate",
+        "body": "theorem reverse_replicate {n : Nat} {a : α} : reverse (replicate n a) = replicate n a :=\n  eq_replicate_iff.2\n    ⟨by rw [length_reverse, length_replicate],\n     fun _ h => eq_of_mem_replicate (mem_reverse.1 h)⟩\n\n",
+        "pin": {
+          "git_blob": "1bce844a7a2de3031a4d63bf5566b7fd225dbc63",
+          "bytes": 218,
+          "sha256": "dd59198ef737fddc2967230c1efe287e62b97a63e0e0e2dbff5a87d190326dd7"
+        },
+        "start_utf8": 100808,
+        "end_utf8": 101026
+      }
+    },
+    {
+      "source": {
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "path": "src/Init/Data/List/Lemmas.lean",
+      "region": {
+        "name": "mem_replicate",
+        "body": "theorem mem_replicate {a b : α} : ∀ {n}, b ∈ replicate n a ↔ n ≠ 0 ∧ b = a\n  | 0 => by simp\n  | n+1 => by simp [replicate_succ, mem_replicate, Nat.succ_ne_zero]\n\n",
+        "pin": {
+          "git_blob": "6a1ce831e4809033016cfd30149d3caf8097e14c",
+          "bytes": 173,
+          "sha256": "5f00a1eceb79a3f494119d1feff916bd6f92f9d630c8821175f40a4fa535769b"
+        },
+        "start_utf8": 84941,
+        "end_utf8": 85114
+      }
+    }
+  ],
+  "local_adapter": {
+    "source": {
+      "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+      "bytes": 8798,
+      "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+    },
+    "peer": {
+      "git_blob": "6d9651dc6c2c58702a725f6210b06fbfa5fca043",
+      "bytes": 48302,
+      "sha256": "90e6d2b1934400c7b5d66416f7b3b85022b98d3606340993fa42fe73768c0a61"
+    },
+    "status": "SOURCE_PEER_CLOSED_NATIVE_PENDING",
+    "role": "Separate original-row interpretation; not a direct import."
+  },
+  "checks": [
+    {
+      "name": "selected_full_source_pin",
+      "pass": true
+    },
+    {
+      "name": "selected_source_full_readback",
+      "pass": true
+    },
+    {
+      "name": "sole_original_core_import",
+      "pass": true
+    },
+    {
+      "name": "three_public_endpoints",
+      "pass": true
+    },
+    {
+      "name": "full_original_core_pin",
+      "pass": true
+    },
+    {
+      "name": "core_normalize",
+      "pass": true
+    },
+    {
+      "name": "core_trim",
+      "pass": true
+    },
+    {
+      "name": "core_step",
+      "pass": true
+    },
+    {
+      "name": "core_normalize_length",
+      "pass": true
+    },
+    {
+      "name": "core_rawZero",
+      "pass": true
+    },
+    {
+      "name": "core_rawOne",
+      "pass": true
+    },
+    {
+      "name": "runtime_replicate_succ",
+      "pass": true
+    },
+    {
+      "name": "runtime_zipWith_cons_cons",
+      "pass": true
+    },
+    {
+      "name": "runtime_replicate_append_replicate",
+      "pass": true
+    },
+    {
+      "name": "runtime_reverse_replicate",
+      "pass": true
+    },
+    {
+      "name": "runtime_mem_replicate",
+      "pass": true
+    },
+    {
+      "name": "actual_replicate_API",
+      "pass": true
+    },
+    {
+      "name": "no_new_finite_decision",
+      "pass": true
+    },
+    {
+      "name": "parameterized_four_cell_block",
+      "pass": true
+    },
+    {
+      "name": "middle_three_run",
+      "pass": true
+    },
+    {
+      "name": "fixed_final_cap",
+      "pass": true
+    },
+    {
+      "name": "flat_actual_raw_suffix",
+      "pass": true
+    },
+    {
+      "name": "growing_actual_raw_suffix",
+      "pass": true
+    },
+    {
+      "name": "finite_clock_only",
+      "pass": true
+    },
+    {
+      "name": "literal_source_and_target_bounds",
+      "pass": true
+    },
+    {
+      "name": "all_public_axiom_prints",
+      "pass": true
+    }
+  ],
+  "check_count": 26,
+  "failed": [],
+  "findings": [
+    {
+      "topic": "Family",
+      "finding": "The exact Root variant B_n retains initial prefix[8,12,9,0]. Its period-four tail has length4*n+3; no finite cap search is performed."
+    },
+    {
+      "topic": "Forward block",
+      "finding": "The block[11,11,1,1] returns low carry0 with output[1,2,2,1]. The terminal[11,11,1] outputs[1,2,2] with exit0."
+    },
+    {
+      "topic": "Reflected block",
+      "finding": "The reversed block[1,1,11,11] returns inlet1 with output[2,1,1,2]. The exact reverse suffix then exits at0."
+    },
+    {
+      "topic": "Flat raw output",
+      "finding": "The two block outputs add to a3-run; the exact raw word is middleCap n followed by12. Its one added12 is removed."
+    },
+    {
+      "topic": "Growing raw output",
+      "finding": "The actual reverse normalization starts at1. Its delayed prefix produces[8,12,13,11,5], followed by4*n+3 copies of6."
+    },
+    {
+      "topic": "Quantitative loss",
+      "finding": "Both input cap lengths are4*n+7; the final cap length is5. The raw growing length is4*n+8, so the removed suffix has4*n+3 cells."
+    },
+    {
+      "topic": "Whole-row boundary",
+      "finding": "These are original cap-map identities. Frontier owns their separate symmetric physical-row lift; this source does not assert it."
+    },
+    {
+      "topic": "Clock limitation",
+      "finding": "Only the three displayed cap clocks0,1,0 are exposed. The example is not a stabilized joint-cycle witness or an indefinitely alternating history."
+    },
+    {
+      "topic": "Lean API",
+      "finding": "The selected private replicate_split uses the actual Lean4.19 replicate_append_replicate theorem in reverse orientation. The old unpublished draft's assumed replicate_add name is not selected."
+    },
+    {
+      "topic": "Native status",
+      "finding": "The original Core source is retained; its canonical accepted object custody remains a separate readiness prerequisite. This new module has no native result."
+    }
+  ],
+  "finding_count": 10,
+  "parent_reported_diagnostic": {
+    "script": {
+      "git_blob": "6725e41fd2f084650aec7449efdc4ef7ef4601e5",
+      "bytes": 1189,
+      "sha256": "86279335b4ce16e7322df4abd730ee69a75c7ebcd52874986d82b10e3b3861cd"
+    },
+    "results": {
+      "git_blob": "9695354873555b5c0d7feff0e126812938b26ec1",
+      "bytes": 1257,
+      "sha256": "9a0fd2d89b18805fd04982e9c6c900e22d38b297d3e7330d913e778141413ff9"
+    },
+    "scope": "Root-reported six-case computational sanity; neither body was fetched or re-evaluated here. It supplies no Lean credit."
+  },
+  "separate_scopes": {
+    "full_original_symmetric_row": "Frontier",
+    "native_and_publication": "Root",
+    "stabilized_variant": "Root computational evidence only; not selected in this module."
+  },
+  "operations": {
+    "new_lean_source": 1,
+    "source_predicate_evaluations": 0,
+    "graph_evaluations": 0,
+    "old_cap_census_evaluations": 0,
+    "native_calls": 0,
+    "accepted_proof_replays": 0,
+    "binary_reads": 0,
+    "ref_mutations": 0
+  },
+  "acceptance_credit": 0
+}
