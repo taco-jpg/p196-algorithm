@@ -10,3 +10,12 @@ python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/2fd
 ```
 
 All original status files and linked original providers remain in place. Do not activate an old attempt from this retrieval receipt.
+
+## Second frozen-duplicate batch
+
+The [second exact custody manifest](frozen-duplicate-custody-batch2-manifest.json) replaces a further 322 redundant archived copies (70,461,092 payload bytes). This includes 202 originally present zero-length stage logs, each explicitly pinned in its retained stage receipt and target result with recorded execution status and exit code. An empty output is not inferred to mean uninvoked; ambiguous or absent stage observations were not compacted. The original status, stage receipt, result and terminal summary remain physical, as do current native inputs and linked historical source providers. Every removed blob still has a retained identical physical copy. Restore the second batch separately to a fresh external directory:
+
+```sh
+python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
+python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/2fda-native-symbolic/frozen-duplicate-custody-batch2-manifest.json /tmp/cp162-frozen-originals-batch2
+```
