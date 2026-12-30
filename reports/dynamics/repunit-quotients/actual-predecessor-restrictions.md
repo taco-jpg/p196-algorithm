@@ -3,7 +3,7 @@
 **LEAN-VERIFIED · decimal reverse-and-add · all widths in the stated ranges.**
 
 This package formalizes the remaining predecessor and length arguments in
-[`AgentY13X07Renewal.md`](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), Sections 6–7. It uses the already
+[`AgentY13X07Renewal.md`](repunit-quotient-eleven-step-exponent-doubling.md), Sections 6–7. It uses the already
 verified universal three-addition classification, exact next-exit chain, and
 eleven-addition doubling construction. The finite prefix calculations are
 connected to actual canonical decimal complements and ordinary integer orbits.
@@ -117,7 +117,7 @@ All printed public axiom reports contain only the permitted Lean axioms.
 Independent semantic review checked the actual quotient-window bridge and the
 necessary shortest-return prefix bridge against the paper.
 
-The separate [PaperX07PalindromicSources](PaperX07PalindromicSources.md)
+The separate [PaperX07PalindromicSources](palindromic-count-source-construction.md)
 package now completes the arbitrary nonempty palindromic counter-list
 parametrization in Section 2, including every alternative guarded realization
 of its literal signed word. Its actual prefix bridge applies the unrestricted

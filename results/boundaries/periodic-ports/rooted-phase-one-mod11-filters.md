@@ -8,4 +8,4 @@ These exact applications reuse `Agent2Exterior.normalize_alternating_mod11` and 
 The accepted-edge hypothesis includes the complete checker, with no assumed output congruence or separately assumed growth bit.
 Scope: necessary constructive-search filters only; no SAT-to-checker theorem, accepted-edge instance, closed cycle, or decimal Lychrel witness.
 Lean: `lean/P196/RootedPhaseOneMod11/PhaseOne.lean`; registry: `lean/registry.d/RootedPhaseOneMod11.json`.
-Proof map and scope: `reports/RootedPhaseOneMod11.md`.
+Proof map and scope: `reports/boundaries/periodic-ports/rooted-phase-one-mod11-filters.md`.

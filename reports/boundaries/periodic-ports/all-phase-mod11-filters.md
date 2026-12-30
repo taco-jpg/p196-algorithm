@@ -11,7 +11,7 @@ Let `B : Nat → List Nat` give the exterior coefficient head at each phase. All
 | R6 | `[18,12,6,6,12,18]` | 0 | 96 | Exactly `t%4=1` or `t%4=2`, 48 phases | `r6_all_phase_filters` |
 | V3 | `[10,10,4]` | 2 | 144 | Every `0≤t<144` | `v3_all_phase_filters` |
 
-For each case `c` in the corresponding checked list, the conclusion is `alternatingSum (B c.target) % 11 = c.residue`. Separate coverage theorems identify the lists of target indices exactly. The machine-readable copy is [phase_residues.json](../calculation/rooted_all_phase_mod11/phase_residues.json); the authoritative tables are the Lean definitions `r6Cases` and `v3Cases`. In particular, phase1 gives R6 residue2 and V3 residue7, agreeing with the preceding phase-one application. The new coverage extends those specific filters to the remaining listed phases.
+For each case `c` in the corresponding checked list, the conclusion is `alternatingSum (B c.target) % 11 = c.residue`. Separate coverage theorems identify the lists of target indices exactly. The machine-readable copy is [phase_residues.json](../../../calculation/rooted_all_phase_mod11/phase_residues.json); the authoritative tables are the Lean definitions `r6Cases` and `v3Cases`. In particular, phase1 gives R6 residue2 and V3 residue7, agreeing with the preceding phase-one application. The new coverage extends those specific filters to the remaining listed phases.
 
 ## Why each filter follows from two checked edges
 

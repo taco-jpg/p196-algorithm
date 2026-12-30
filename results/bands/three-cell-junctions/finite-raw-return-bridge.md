@@ -9,4 +9,4 @@ Thus every original gauge counter pair a,k>=2 gives a positive ordinary decimal 
 No returning J, concrete witness, solver-equivalence theorem, or conclusion about196 is supplied.
 This closes the finite-return-to-splice gap left explicit by V3JunctionClosure.
 Lean: `lean/P196/V3FiniteReturnBridge/`; registry: `lean/registry.d/V3FiniteReturnBridge.json`.
-Exact target, source reuse, scope, and verification: `reports/V3FiniteReturnBridge.md`.
+Exact target, source reuse, scope, and verification: `reports/bands/three-cell-junctions/finite-raw-return-bridge.md`.

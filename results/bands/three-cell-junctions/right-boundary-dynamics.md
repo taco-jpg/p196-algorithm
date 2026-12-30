@@ -11,4 +11,4 @@ The existing W14 paper gauge mechanism is formalized here: terminal4/13 with pre
 No source equality, returned junction, V-block peeling, finite-width exclusion, or decimal witness follows.
 No new solver or search coverage; the concrete72-phase construction remains unresolved.
 Lean: `lean/P196/V3JunctionTail/`; registry: `lean/registry.d/V3JunctionTail.json`.
-Exact premises, W14/N28 attribution, and verification: `reports/V3JunctionTail.md`.
+Exact premises, W14/N28 attribution, and verification: `reports/bands/three-cell-junctions/right-boundary-dynamics.md`.

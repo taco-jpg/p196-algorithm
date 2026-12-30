@@ -2,7 +2,7 @@
 
 ## Exact public claims
 
-This package formalizes the complete divisor census in Sections 1–4 of the repaired [AgentY13FirstExitRepunitRigidity](dynamics/repunit-quotients/repunit-quotient-three-step-return.md). The public statements use ordinary decimal reverse-and-add `S`, the actual X07 source guard `0<q<10^h`, `q%9=2`, and the condition that the next quotient exits its old guard. The larger repunit exponent satisfies `k>h`.
+This package formalizes the complete divisor census in Sections 1–4 of the repaired [AgentY13FirstExitRepunitRigidity](repunit-quotient-three-step-return.md). The public statements use ordinary decimal reverse-and-add `S`, the actual X07 source guard `0<q<10^h`, `q%9=2`, and the condition that the next quotient exits its old guard. The larger repunit exponent satisfies `k>h`.
 
 | Actual sum | Complete larger-repunit divisor classification |
 |---|---|
@@ -11,7 +11,7 @@ This package formalizes the complete divisor census in Sections 1–4 of the rep
 
 Every exceptional source has `Y=1494504` and `Z=5549445=(10^4-1)*555`. All five inputs satisfy the actual source guard and exit condition. The quotient 555 has residue six modulo nine.
 
-The second target multiplier has no guard assumption. In particular, neither its residue nor a numerical size bound is supplied by the public theorem. Its positivity and the required bounds are derived from the actual sum. This closes the stronger divisor-census obligation that the separate [PaperX07Rigidity](PaperX07Rigidity.md) guarded-return minimality theorem deliberately left open.
+The second target multiplier has no guard assumption. In particular, neither its residue nor a numerical size bound is supplied by the public theorem. Its positivity and the required bounds are derived from the actual sum. This closes the stronger divisor-census obligation that the separate [PaperX07Rigidity](universal-three-addition-rigidity.md) guarded-return minimality theorem deliberately left open.
 
 ## All-width proof
 
@@ -50,4 +50,4 @@ All endpoints above use namespace `PaperX07SecondDivisors`. The eight modules ar
 
 The full root builds under Lean 4.19.0 with Std only. All five public theorem axiom reports contain only `propext`, `Classical.choice` and `Quot.sound`; the five-input converse requires only `propext` and `Quot.sound`. The scalar wrapper's modular arithmetic is isolated so it builds within the repository memory budget. Repository-wide rule checks and independent kernel replay remain the publication gate.
 
-The report's three-addition existence claim is already formalized in `PaperX07ShortReturns`; universal three-addition rigidity and minimality are formalized in `PaperX07Rigidity`. The final next-exit recurrence and no-three-addition restart are separately formalized in [PaperX07NextExit](PaperX07NextExit.md). The predecessor-prefix calculations and actual nonrestart consequences in AgentY13X07Renewal Sections 6–7 are separately formalized in [PaperX07Predecessors](PaperX07Predecessors.md). [PaperX07PalindromicSources](PaperX07PalindromicSources.md) separately completes the full palindromic-count source construction and every alternative guarded realization in the renewal report. Indefinite repetition and decimal Lychrel existence remain outside these packages.
+The report's three-addition existence claim is already formalized in `PaperX07ShortReturns`; universal three-addition rigidity and minimality are formalized in `PaperX07Rigidity`. The final next-exit recurrence and no-three-addition restart are separately formalized in [PaperX07NextExit](next-exit-after-shortest-return.md). The predecessor-prefix calculations and actual nonrestart consequences in AgentY13X07Renewal Sections 6–7 are separately formalized in [PaperX07Predecessors](actual-predecessor-restrictions.md). [PaperX07PalindromicSources](palindromic-count-source-construction.md) separately completes the full palindromic-count source construction and every alternative guarded realization in the renewal report. Indefinite repetition and decimal Lychrel existence remain outside these packages.

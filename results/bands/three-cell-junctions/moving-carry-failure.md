@@ -8,4 +8,4 @@ Its later rows and two-tile deficit are conditional RIGHT facts, not whole trans
 No alternative cap family, moving-cut schedule, unrestricted decimal orbit, or196 is excluded.
 No source-compatible return or decimal Lychrel witness is supplied.
 Lean: `lean/P196/V3MovingCarryFailure/`; three modules and eighteen endpoints.
-Scope: `reports/V3MovingCarryFailure.md`; registry: `lean/registry.d/V3MovingCarryFailure.json`.
+Scope: `reports/bands/three-cell-junctions/moving-carry-failure.md`; registry: `lean/registry.d/V3MovingCarryFailure.json`.

@@ -3,4 +3,4 @@
 **PAPER PROOF, concrete decimal necessary condition:** The published physically rooted base10 p8/m48 rec2 exterior in lat2.txt retains the next B_(t+1) W_(t+1)^m protected prefix for every m>=1 exactly if its real upper seam bit belongs to the phase gates (01,0,01,1,01,1,01,1). Any repeating physical centre must generate upper odd-phase (0,1,1,1).
 **COMPUTED controls:** 640 independent true decimal integer tests, bases9 and 50 actual-int positive cycles, nine abstract two-coordinate spatial carry classes for every clock p<=30.
 **Scope:** one-step necessary condition, not an all-time centre return, not a decimal Lychrel certificate, not Lean-verified. No ALERT.
-Proof: reports/Q04BandPortPumping.md. Scripts: calculation/new_structures/Q04/. Reproduce: sh calculation/new_structures/Q04/reproduce.sh.
+Proof: reports/boundaries/periodic-ports/two-width-pumping-and-carry-gate.md. Scripts: calculation/new_structures/Q04/. Reproduce: sh calculation/new_structures/Q04/reproduce.sh.

@@ -8,4 +8,4 @@ The old mod11 law is supporting arithmetic, not a new mathematical claim.
 No edge/cycle existence, binary-encoder equivalence, infinite orbit or decimal Lychrel witness is asserted.
 Lean: `lean/P196/RootedAllPhaseMod11/`; registry: `lean/registry.d/RootedAllPhaseMod11.json`.
 Table: `calculation/rooted_all_phase_mod11/phase_residues.json`.
-Report: `reports/RootedAllPhaseMod11.md`.
+Report: `reports/boundaries/periodic-ports/all-phase-mod11-filters.md`.

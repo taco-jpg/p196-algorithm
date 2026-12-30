@@ -9,4 +9,4 @@ Exact prescribed-source failures and narrowly scoped fixed-prefix consequences a
 Four common transport helpers are imported, avoiding duplicate proofs in the complementary branch.
 No different moving-cut exclusion, unrestricted-orbit exclusion, decimal witness, or196 decision is supplied.
 Lean: `lean/P196/V3BackwardCompatibility/`; fifteen modules and twenty-seven endpoints.
-Scope: `reports/V3BackwardCompatibility.md`; registry: `lean/registry.d/V3BackwardCompatibility.json`.
+Scope: `reports/bands/three-cell-junctions/actual-predecessors-and-neutral-branch.md`; registry: `lean/registry.d/V3BackwardCompatibility.json`.

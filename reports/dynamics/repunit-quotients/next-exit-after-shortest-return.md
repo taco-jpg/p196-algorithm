@@ -3,11 +3,11 @@
 **LEAN-VERIFIED · base 10 · all original widths `h >= 3`.**
 
 This package converts the final next-exit paragraph of
-[`AgentY13FirstExitRepunitRigidity.md`](dynamics/repunit-quotients/repunit-quotient-three-step-return.md), Section 5,
+[`AgentY13FirstExitRepunitRigidity.md`](repunit-quotient-three-step-return.md), Section 5,
 and the three-addition-to-three-addition part of
-[`AgentY13X07Renewal.md`](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), Section 6.
+[`AgentY13X07Renewal.md`](repunit-quotient-eleven-step-exponent-doubling.md), Section 6.
 It imports the already verified universal three-addition classification from
-[`PaperX07Rigidity.md`](PaperX07Rigidity.md).
+[`PaperX07Rigidity.md`](universal-three-addition-rigidity.md).
 
 ## Exact statement and time convention
 
@@ -77,10 +77,10 @@ This package does not claim the finite predecessor-prefix exclusions used to
 rule out a doubling-family input after two guarded steps, the thirteen-step
 backward exclusion for three-addition inputs, the preceding-return length
 bound, or the doubling-to-either-return restriction. They are now independently formalized in
-[PaperX07Predecessors](PaperX07Predecessors.md), including the literal borrow
+[PaperX07Predecessors](actual-predecessor-restrictions.md), including the literal borrow
 semantics, actual necessary prefixes, symbolic inverse completeness, and
 ordinary integer orbit connections from Renewal Sections 6–7.
-[PaperX07PalindromicSources](PaperX07PalindromicSources.md) now supplies the
+[PaperX07PalindromicSources](palindromic-count-source-construction.md) now supplies the
 full arbitrary palindromic-count construction and extends those actual
 nonrestart conclusions to every guarded realization of its signed word.
 No repeatable all-time renewal or decimal Lychrel existence follows from this

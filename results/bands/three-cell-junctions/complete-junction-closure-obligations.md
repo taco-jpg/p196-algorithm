@@ -9,4 +9,4 @@ Thus outer gain is 0 and inner gain is 6; every starting counter pair at least `
 No returning junction sequence is supplied; no finite-return-to-cycle implication is asserted.
 There is no concrete decimal witness or conclusion about 196.
 Lean: `lean/P196/V3JunctionClosure/`; registry: `lean/registry.d/V3JunctionClosure.json`.
-Exact premises, source reuse, and verification: `reports/V3JunctionClosure.md`.
+Exact premises, source reuse, and verification: `reports/bands/three-cell-junctions/complete-junction-closure-obligations.md`.

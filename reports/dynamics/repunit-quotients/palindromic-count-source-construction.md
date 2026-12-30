@@ -3,9 +3,9 @@
 **LEAN-VERIFIED · decimal reverse-and-add · arbitrary finite palindromic count lists.**
 
 This package completes the input parametrization in
-[AgentY13X07Renewal](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), Section 2, and connects the entire
+[AgentY13X07Renewal](repunit-quotient-eleven-step-exponent-doubling.md), Section 2, and connects the entire
 family to the actual return and predecessor theorems. The earlier
-[PaperX07Renewal](PaperX07Renewal.md) already proved every carry transition for
+[PaperX07Renewal](eleven-addition-doubling-formalization.md) already proved every carry transition for
 arbitrary X/Y block strings and the headline existence result for every even
 exponent at least 42. Its concrete sources used the sufficient subclass of
 `u` zeroes, then `v`, then `u` zeroes. The present construction allows every
@@ -90,7 +90,7 @@ paper.
 
 `outer_literal` connects the four signed pairs of a bounded digit list to
 the numeric low and high four-digit blocks used by
-[PaperX07Predecessors](PaperX07Predecessors.md). For every guarded realization,
+[PaperX07Predecessors](actual-predecessor-restrictions.md). For every guarded realization,
 its actual quotient length and complement are recovered first. The prefix
 is then exactly `(7,-5,-2,7)`.
 

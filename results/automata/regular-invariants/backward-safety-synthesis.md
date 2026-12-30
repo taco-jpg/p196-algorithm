@@ -4,4 +4,4 @@ COMPUTED: exact NFA product, subset determinization and Moore DFA minimization t
 COMPUTED: all five DFAs independently match full decimal integer reverse-add on the 999 positive seeds 1..999, checking first h+1 steps; the 196 seed remains outside all five computed bad languages.
 UNDECIDED: no finite fixed point has been reached; this does not prove a decimal Lychrel number, nor negate existence of one. Further state explosion motivates targeted inductive-invariant learning, not another exclusion census.
 Source, counts, commands: `calculation/new_structures/agent-N09/learn_regular.py`, `backward_counts.txt`, `run_backward_checks.sh` (imports the immediately preceding N09 transducer result).
-Explanation: `reports/N09BackwardSafetyAutomata.md`.
+Explanation: `reports/automata/regular-invariants/backward-safety-synthesis.md`.

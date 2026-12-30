@@ -7,4 +7,4 @@ Every other bounded realization of the same signed differences has the same actu
 Every guarded realization has the actual doubling prefix, so its preceding history has at most one step and the preceding-return inequality is `2*(k-h)<=t+1`.
 The actual next exit after either return excludes every guarded realization of this family; no indefinite renewal or decimal Lychrel existence is claimed.
 Lean: `lean/P196/PaperX07PalindromicSources/` (9 modules); registry: `lean/registry.d/PaperX07PalindromicSources.json` (30 endpoints).
-Proof map and exact nonrestart hypotheses: `reports/PaperX07PalindromicSources.md`.
+Proof map and exact nonrestart hypotheses: `reports/dynamics/repunit-quotients/palindromic-count-source-construction.md`.
