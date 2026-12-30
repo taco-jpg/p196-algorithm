@@ -1,0 +1,245 @@
+import OneEightLow111FirstHitOddHighNineCorridorCore
+
+namespace P196.Research.OneEightLow111FirstHitLeadingHighBoundary
+open DecimalDigits FoldedDecimal Lychrel196 NormalizationBridge
+open P196.Research.OneEightLow111Complete31FirstHitJoin
+open P196.Research.OneEightLow111FirstHitOddHighNineCorridor
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 8000000
+
+/- The first B-high and C-high indices stay separate and belong to the
+   SAME selected first-hit tail. This module treats only the opposite
+   conclusion guard b<c. The whole prior odd-C corridor result remains.
+   Both adjacent D-small columns and the intervening reflected C carry
+   are essential to the boundary restriction. No universal exclusion
+   or new actual196 reachability assertion follows. -/
+
+def LeadingHighBoundary (B : Nat → Nat) (N b c : Nat) : Prop :=
+  let C := nextColumns B N
+  b<c →
+  0<b ∧ b+1<N ∧
+  carry B b=0 ∧ carry C b=0 ∧ carry B (N-b)=1 ∧
+  (((B (b-1)=0 ∨ B (b-1)=1) ∧ (B b=10 ∨ B b=11 ∨ B b=12)) ∨
+   (B b=14 ∧ C b=9))
+
+private theorem carry_zero_of_low_prefix (q : Nat → Nat) (b : Nat)
+    (low : ∀ j, j<b → q j≤9) :
+    ∀ k, k≤b → carry q k=0 := by
+  intro k
+  induction k with
+  | zero =>
+    intro _
+    rfl
+  | succ k ih =>
+    intro hk
+    have previous : carry q k=0 := ih (by omega)
+    have small : q k<10 := Nat.lt_succ_of_le (low k (by omega))
+    change (q k+carry q k)/10=0
+    rw [previous,Nat.add_zero,Nat.div_eq_of_lt small]
+
+private theorem flat_row (q : Nat → Nat) (N j : Nat)
+    (hj : j<N) (symmetric : ∀ k, k<N → q k=q (N-1-k))
+    (flat : carry q N=0) :
+    nextColumns q N j =
+      (q j+carry q j)%10+(q j+carry q (N-1-j))%10 := by
+  exact folded_emission_no_overflow q N j hj symmetric flat
+
+private theorem reflected_row (q : Nat → Nat) (N j : Nat)
+    (hj : j<N) (symmetric : ∀ k, k<N → q k=q (N-1-k)) :
+    carry q (N-j)=(q j+carry q (N-1-j))/10 := by
+  have index : (N-1-j)+1=N-j := by omega
+  rw [←index]
+  change (q (N-1-j)+carry q (N-1-j))/10 =
+    (q j+carry q (N-1-j))/10
+  rw [←symmetric j hj]
+
+private theorem admissible_flat_next (q : Nat → Nat) (N : Nat)
+    (admissible : Admissible N q) (flat : carry q N=0) :
+    Admissible N (nextColumns q N) := by
+  have nextAdmissible := admissible_next q N admissible
+  simpa only [nextWidth,flat,ite_true] using nextAdmissible
+
+private theorem first_high_le_reflection (q : Nat → Nat) (N b : Nat)
+    (symmetric : ∀ k, k<N → q k=q (N-1-k))
+    (first : FirstHigh q N b) :
+    b≤N-1-b := by
+  by_cases le : b≤N-1-b
+  · exact le
+  · have before : N-1-b<b := by omega
+    have low := first.2.2 (N-1-b) before
+    have high := first.2.1
+    rw [symmetric b first.1] at high
+    omega
+
+private theorem high_carry_one (q a : Nat)
+    (high : 10≤q) (bounded : q≤18) (aBound : a≤1) :
+    (q+a)/10=1 := by
+  omega
+
+private theorem preceding_boundary_scalar (p q a r : Nat)
+    (pBound : p≤9) (qLow : 10≤q) (qBound : q≤18)
+    (aBound : a≤1) (rBound : r≤1)
+    (cLow : q%10+(q+a)%10≤9)
+    (priorLow : p%10+(p+1)%10≤9)
+    (priorSmall :
+      (p%10+(p+1)%10)%10+
+      (p%10+(p+1)%10+(q%10+(q+a)%10+r)/10)%10≤9)
+    (currentSmall :
+      (q%10+(q+a)%10)%10+
+      (q%10+(q+a)%10+r)%10≤9) :
+    ((p=0 ∨ p=1) ∧ (q=10 ∨ q=11 ∨ q=12)) ∨
+    (q=14 ∧ q%10+(q+a)%10=9) := by
+  have closed : ∀ p : Fin 10, ∀ offset : Fin 9,
+      ∀ a : Fin 2, ∀ r : Fin 2,
+      let q := 10+offset.val
+      q%10+(q+a.val)%10≤9 →
+      p.val%10+(p.val+1)%10≤9 →
+      (p.val%10+(p.val+1)%10)%10+
+        (p.val%10+(p.val+1)%10+(q%10+(q+a.val)%10+r.val)/10)%10≤9 →
+      (q%10+(q+a.val)%10)%10+
+        (q%10+(q+a.val)%10+r.val)%10≤9 →
+      ((p.val=0 ∨ p.val=1) ∧ (q=10 ∨ q=11 ∨ q=12)) ∨
+      (q=14 ∧ q%10+(q+a.val)%10=9) := by
+    decide
+  have recover : 10+(q-10)=q := by omega
+  have result := closed ⟨p,by omega⟩ ⟨q-10,by omega⟩
+    ⟨a,by omega⟩ ⟨r,by omega⟩
+  simp only [recover] at result
+  exact result cLow priorLow priorSmall currentSmall
+
+private theorem physical_leading_boundary (B : Nat → Nat) (N b c : Nat)
+    (admissibleB : Admissible N B)
+    (flatB : carry B N=0) (flatC : carry (nextColumns B N) N=0)
+    (smallD : ∀ k, k<N → nextColumns (nextColumns B N) N k≤9)
+    (firstB : FirstHigh B N b)
+    (firstC : FirstHigh (nextColumns B N) N c)
+    (before : b<c) :
+    let C := nextColumns B N
+    0<b ∧ b+1<N ∧
+    carry B b=0 ∧ carry C b=0 ∧ carry B (N-b)=1 ∧
+    (((B (b-1)=0 ∨ B (b-1)=1) ∧ (B b=10 ∨ B b=11 ∨ B b=12)) ∨
+     (B b=14 ∧ C b=9)) := by
+  let C := nextColumns B N
+  let p := b-1
+  have admissibleC : Admissible N C :=
+    admissible_flat_next B N admissibleB flatB
+  have boundB := carry_bounded B N admissibleB.2.2.1
+  have boundC := carry_bounded C N admissibleC.2.2.1
+  have lowB := carry_zero_of_low_prefix B b firstB.2.2
+  have lowC := carry_zero_of_low_prefix C c firstC.2.2
+  have aBound := boundB (N-1-b) (by omega)
+  have rBound := boundC (N-1-b) (by omega)
+  have reflectedB : carry B (N-b)=1 := by
+    rw [reflected_row B N b firstB.1 admissibleB.2.2.2.1]
+    exact high_carry_one (B b) (carry B (N-1-b))
+      firstB.2.1 (admissibleB.2.2.1 b firstB.1) aBound
+  have positive : 0<b := by
+    by_cases zero : b=0
+    · have falseEq : carry B N=1 := by
+        simpa only [zero,Nat.sub_zero] using reflectedB
+      have impossible : (0:Nat)=1 := flatB.symm.trans falseEq
+      exact False.elim (Nat.noConfusion impossible)
+    · omega
+  have left : b≤N-1-b :=
+    first_high_le_reflection B N b admissibleB.2.2.2.1 firstB
+  have room : b+1<N := by omega
+  have pBefore : p<b := by dsimp only [p]; omega
+  have pN : p<N := Nat.lt_trans pBefore firstB.1
+  have pC : p<c := Nat.lt_trans pBefore before
+  have bZero : carry B b=0 := lowB b (Nat.le_refl b)
+  have cZero : carry C b=0 := lowC b (Nat.le_of_lt before)
+  have pBZero : carry B p=0 := lowB p (Nat.le_of_lt pBefore)
+  have pCZero : carry C p=0 := lowC p (Nat.le_of_lt pC)
+  have previousIndex : N-1-p=N-b := by dsimp only [p]; omega
+  have previousReflectedB : carry B (N-1-p)=1 := by
+    rw [previousIndex]
+    exact reflectedB
+  have previousRow : C p=B p%10+(B p+1)%10 := by
+    have row := flat_row B N p pN admissibleB.2.2.2.1 flatB
+    simpa only [pBZero,Nat.add_zero,previousReflectedB] using row
+  have currentRow : C b=B b%10+(B b+carry B (N-1-b))%10 := by
+    have row := flat_row B N b firstB.1 admissibleB.2.2.2.1 flatB
+    simpa only [bZero,Nat.add_zero] using row
+  have previousReflectedC :
+      carry C (N-1-p)=(C b+carry C (N-1-b))/10 := by
+    rw [previousIndex]
+    exact reflected_row C N b firstB.1 admissibleC.2.2.2.1
+  have smallPrevious :
+      C p%10+(C p+(C b+carry C (N-1-b))/10)%10≤9 := by
+    have row := flat_row C N p pN admissibleC.2.2.2.1 flatC
+    have small : nextColumns C N p≤9 := smallD p pN
+    rw [row,pCZero,Nat.add_zero,previousReflectedC] at small
+    exact small
+  have smallCurrent : C b%10+(C b+carry C (N-1-b))%10≤9 := by
+    have row := flat_row C N b firstB.1 admissibleC.2.2.2.1 flatC
+    have small : nextColumns C N b≤9 := smallD b firstB.1
+    rw [row,cZero,Nat.add_zero] at small
+    exact small
+  have shape := preceding_boundary_scalar (B p) (B b)
+    (carry B (N-1-b)) (carry C (N-1-b))
+    (firstB.2.2 p pBefore) firstB.2.1 (admissibleB.2.2.1 b firstB.1)
+    aBound rBound
+    (by simpa only [currentRow] using firstC.2.2 b before)
+    (by simpa only [previousRow] using firstC.2.2 p pC)
+    (by simpa only [previousRow,currentRow] using smallPrevious)
+    (by simpa only [currentRow] using smallCurrent)
+  refine ⟨positive,room,bZero,cZero,reflectedB,?_⟩
+  rcases shape with low | fourteen
+  · exact Or.inl low
+  · refine Or.inr ⟨fourteen.1,?_⟩
+    rw [currentRow]
+    exact fourteen.2
+
+theorem same_leading_high_boundary (B : Nat → Nat) (N b c : Nat)
+    (admissibleB : Admissible N B)
+    (flatB : carry B N=0) (flatC : carry (nextColumns B N) N=0)
+    (smallD : ∀ k, k<N → nextColumns (nextColumns B N) N k≤9)
+    (firstB : FirstHigh B N b)
+    (firstC : FirstHigh (nextColumns B N) N c) :
+    LeadingHighBoundary B N b c := by
+  intro before
+  exact physical_leading_boundary B N b c admissibleB flatB flatC
+    smallD firstB firstC before
+
+def FullHighOrderJoin (N : Nat) (d U : Nat → Nat) (L : Nat) : Prop :=
+  let B := nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L
+  let C := nextColumns B (L+1)
+  CorrelatedFirstHighJoin N d U L ∧
+  ∀ b : Nat, ∀ c : Nat,
+    FirstHigh B (L+1) b → FirstHigh C (L+1) c →
+    LeadingHighBoundary B (L+1) b c
+
+theorem original_first_hit_complete31_high_order_join
+    (hnot : Decimal196Conjecture → False) :
+    ∃ t : Nat, ∃ N : Nat, ∃ d : Nat → Nat,
+      110≤t ∧ Canonical (orbit 196 t) d N ∧
+      (∀ s, s≤t → Palindrome (orbit 196 s) → False) ∧
+      Palindrome (orbit 196 (t+1)) ∧
+      ∀ origin : Nat, ∀ A : Nat → Nat, ∀ P : Nat → Nat, ∀ U : Nat → Nat,
+      ∀ V : Nat, ∀ W : Nat, ∀ L : Nat, ∀ i : Nat, ∀ dP : Nat → Nat,
+        origin+7=t →
+        Original31Data A P U V W L i →
+        Canonical (orbit 196 origin) dP W →
+        (∀ j, j<W → columnSum dP W j=P j) →
+        FullHighOrderJoin N d U L := by
+  obtain ⟨t,N,d,ht,hcan,hfirst,hpal,attach⟩ :=
+    original_first_hit_complete31_correlated_high_join hnot
+  refine ⟨t,N,d,ht,hcan,hfirst,hpal,?_⟩
+  intro origin A P U V W L i dP sameTime data canonical row
+  have joined := attach origin A P U V W L i dP sameTime data canonical row
+  refine ⟨joined,?_⟩
+  intro b c firstB firstC
+  rcases data with ⟨_hA,_hP,_hU,_hT,_hR,_hQ,hB,_hWV,_hLW,
+    _hGrowA,_hGrowP,_hAP,_hPU,_hP0,_hcU,_hcT,_hcR,_hcQ,
+    hcB,hcC,smallD,_hPhase,_hBoundary,_hFuture⟩
+  exact same_leading_high_boundary
+    (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L)
+    (L+1) b c hB hcB hcC smallD firstB firstC
+
+#check same_leading_high_boundary
+#print axioms same_leading_high_boundary
+#check original_first_hit_complete31_high_order_join
+#print axioms original_first_hit_complete31_high_order_join
+end P196.Research.OneEightLow111FirstHitLeadingHighBoundary
