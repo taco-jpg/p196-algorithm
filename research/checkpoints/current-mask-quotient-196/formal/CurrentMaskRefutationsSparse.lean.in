@@ -1,0 +1,59 @@
+import P196.FoldedDFAMonitor.FortyFourStateLowerBound.Orbit
+import P196.FoldedDFAMonitor.Actual196Certificate
+
+/-! Checked sparse original-transition traces. The result applies to every
+completion of the listed edges and every choice of terminal bits. Native
+matrix extraction is documented separately; no unlisted table entry is used. -/
+namespace CurrentMaskRefutations
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 0
+set_option maxRecDepth 50000
+
+structure Edge where
+  source : Nat
+  letter : Nat
+  target : Nat
+  deriving DecidableEq
+
+/-- This hypothesis constrains only the explicitly listed edges. -/
+def SparseAgrees {N : Nat} (M : DFA N) (edges : List Edge) : Prop :=
+  ∀ e ∈ edges, ∀ s : Fin N, s.val = e.source → (M.step s e.letter).val = e.target
+
+def traceCheck (edges : List Edge) (source : Nat) : List (Nat × Nat) → Bool
+  | [] => true
+  | (letter, target) :: rest =>
+      decide (⟨source, letter, target⟩ ∈ edges) && traceCheck edges target rest
+
+def traceEnd (source : Nat) : List (Nat × Nat) → Nat
+  | [] => source
+  | (_, target) :: rest => traceEnd target rest
+
+theorem trace_sound {N : Nat} (M : DFA N) (edges : List Edge)
+    (agree : SparseAgrees M edges) (trace : List (Nat × Nat)) :
+    ∀ s, traceCheck edges s.val trace = true →
+      (M.run s (trace.map Prod.fst)).val = traceEnd s.val trace := by
+  induction trace with
+  | nil => intro s _; rfl
+  | cons pair rest ih =>
+    rcases pair with ⟨letter, target⟩
+    intro s checked
+    simp only [traceCheck, Bool.and_eq_true] at checked
+    have edge := agree ⟨s.val, letter, target⟩ (of_decide_eq_true checked.1) s rfl
+    have tail := ih (M.step s letter) (by simpa only [edge] using checked.2)
+    simpa only [List.map_cons, Prod.fst, DFA.run_cons, traceEnd, edge] using tail
+
+theorem traces_collide {N : Nat} (M : DFA N) (edges : List Edge)
+    (agree : SparseAgrees M edges) (left right : List (Nat × Nat))
+    (hl : traceCheck edges 0 left = true) (hr : traceCheck edges 0 right = true)
+    (same : traceEnd 0 left = traceEnd 0 right) :
+    M.run M.start (left.map Prod.fst) = M.run M.start (right.map Prod.fst) := by
+  apply Fin.ext
+  exact (trace_sound M edges agree left M.start hl).trans
+    (same.trans (trace_sound M edges agree right M.start hr).symm)
+
+#print axioms trace_sound
+#print axioms traces_collide
+end CurrentMaskRefutations
