@@ -17,7 +17,16 @@ const p=H.fingerprint(peer);act.current_control_review_pin=[p.bytes,p.sha256];ac
 if("no_actual_activation_created" in act)act.no_actual_activation_created=false;
 if("required_current_control_review" in act)act.required_current_control_review={status:"SATISFIED_BY_CURRENT_ROOT_BINDING",pin:p,preparation_commit:prep.commit};
 act.prior_accounting=JSON.parse(JSON.stringify(load("root516_current_prior_accounting")));
-const requiredOriginalScopes=({"237r1":["237t1"],"240r1":["240","240diag1"],"242r1":["242"]})[scope]||[];
+if("required_current_source_review_pin" in act){
+ const sr=load("root"+scope+"_current_source_review_raw");
+ if(typeof sr!=="string"||sr.length===0)throw Error("Missing genuine current source review");
+ const sp=H.fingerprint(sr);
+ act.required_current_source_review_pin=[sp.bytes,sp.sha256];
+ act.current_source_review={pin:sp,preparation_commit:prep.commit,qualification:"Exact genuine current source review separately bound by Root before activation."};
+}
+if("operative_ledger" in act)act.operative_ledger=JSON.parse(JSON.stringify(act.prior_accounting));
+if("current_native_authority" in act)act.current_native_authority={owner:"bowen",agentNumber:797,taskId:task.taskId,fence:task.fence,expiresAt:task.expiresAt,activation_id:activationId,preparation_commit:prep.commit,ownership_event:ownership.seq};
+const requiredOriginalScopes=({"237r1":["237t1"],"240r1":["240","240diag1"],"242r1":["242"],"Q01r1":["Q01"],"244r1":["244"]})[scope]||[];
 const originalClosures=[];
 for(const oldScope of requiredOriginalScopes){
  const closed=load("root516_current_checkpoint")["original"+oldScope+"_full_failure_closed"];
