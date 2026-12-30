@@ -4,7 +4,7 @@
 # Each tower prints RDIES (dies at level K: no closed L-walk above that birth) or RSURV (stopped by a cap; decides nothing).
 # A tower whose kept set stops changing in K is a candidate new decimal head; save its .err and stop it by hand.
 set -u
-SRC=${1:?path to round13/births_filter/src/khr.cpp}; JOBS=${2:-4}
+SRC=${1:?path to clocked-interface-towers/primitive-birth-filter/src/khr.cpp}; JOBS=${2:-4}
 mkdir -p bin logs
 cp "$SRC" bin/khr_prog.cpp
 # progress line every 50 levels (stderr); does not change any decision

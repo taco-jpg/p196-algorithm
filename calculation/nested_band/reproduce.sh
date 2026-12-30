@@ -7,7 +7,7 @@
 set -euo pipefail
 
 DIR="calculation/nested_band"
-TDIR="calculation/decimal_frontier/round14/tails_no_centre"
+TDIR="calculation/decimal_frontier/periodic-centres/left-periodic-tail-exclusions"
 BIN="$(mktemp -d /tmp/nested_band_bin.XXXXXX)"
 trap 'rm -rf "$BIN"' EXIT
 
@@ -59,7 +59,7 @@ echo "=== 6. sched_mc top exact fixed-(N=60, delta=10) closure ==="
 "$BIN/sched_mc" top 10 10 6,6,0,6,0   60 10 16 1 4000000 0 | grep -E "^(#|  =>|SUMMARY)"
 
 echo "=== 7. THEOREM OC-B: p12m9 stationary birth-tower closure (L=24, 36, 48) ==="
-cp calculation/decimal_frontier/round14/r14c_towers/src/ifc.cpp "$BIN/ifd_sub.cpp"
+cp calculation/decimal_frontier/clocked-interface-towers/periodic-history-exclusions/src/ifc.cpp "$BIN/ifd_sub.cpp"
 patch -s "$BIN/ifd_sub.cpp" "$DIR/ifd_sub.patch"
 g++ -O3 -std=c++17 "$BIN/ifd_sub.cpp" -o "$BIN/ifd_sub"
 for L in 24 36 48; do

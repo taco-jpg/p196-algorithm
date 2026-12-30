@@ -47,7 +47,7 @@ Key reproductions (all return `PROVED` with zero caveats over all base-`B` integ
 
 ## 2. All-Period Meet-in-the-Middle Two-Band Seam Prover (`mitm_seam`)
 
-First extract the centre-bearing bands from the repository census (`calculation/decimal_frontier/round13/band_census/main_check/report.out`):
+First extract the centre-bearing bands from the repository census (`calculation/decimal_frontier/band-centres/width-eight-census-and-erosion/main_check/report.out`):
 
 ```bash
 python3 calculation/multi_counter_junction/extract_census_bands.py 1000 /tmp/c1000_bands.txt

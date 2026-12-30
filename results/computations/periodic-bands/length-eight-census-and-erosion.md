@@ -12,4 +12,4 @@ length s <= 8 (primitive, up to rotation) number 265 for clock 1000, 284 for clo
   (12,9,9,6,18,9,0); clock p11: (0), (18). U3 = (18,9,0) erodes already per 40-step epoch (30/30 words UNSAT, each in at least 2 solver/encoding pairs).
 Controls: the T12 row W0, the p8 lattice rows and the base-9 certificate rows pass L (SAT); 78 genuine big-integer validations of the encodings.
 **Not claimed:** s >= 9 (W0, the p8 rows); the L/R sweep is incomplete (timeouts and NOT RUN ranges, FINAL.md section 8); bands passing L and R (necessary tests only); anything about 196.
-Code: `calculation/decimal_frontier/round13/band_census/` (census/, bandsat.py, bandsat2.py, bandval.py, FINAL.md, main_check/).
+Code: `calculation/decimal_frontier/band-centres/width-eight-census-and-erosion/` (census/, bandsat.py, bandsat2.py, bandval.py, FINAL.md, main_check/).

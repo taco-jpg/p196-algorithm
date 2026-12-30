@@ -29,7 +29,7 @@ Put `Q_t=dual(V_t)`. Its phase rows are `[14,8,8]`, `[13,16,13]`, `[8,14,8]`, `[
 \operatorname{lowCarry}_t(P\mathbin{++}Q_t)=1-\operatorname{rightCarry}(t).
 \]
 
-Thus `P++Q_t++D(R)` has the required actual opposition for every bounded R. The band beginning `[14,8,8]` is already catalogued in `calculation/decimal_frontier/round13/band_census/census/b10_s3.txt`; no new periodic bulk band is claimed.
+Thus `P++Q_t++D(R)` has the required actual opposition for every bounded R. The band beginning `[14,8,8]` is already catalogued in `calculation/decimal_frontier/band-centres/width-eight-census-and-erosion/census/b10_s3.txt`; no new periodic bulk band is claimed.
 
 ## Exact word preservation and the remaining boundary condition
 

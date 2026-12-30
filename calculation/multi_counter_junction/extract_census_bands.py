@@ -13,7 +13,7 @@ def main():
     report_path = (
         sys.argv[3]
         if len(sys.argv) > 3
-        else "calculation/decimal_frontier/round13/band_census/main_check/report.out"
+        else "calculation/decimal_frontier/band-centres/width-eight-census-and-erosion/main_check/report.out"
     )
     rows = []
     if target_clk == "10":

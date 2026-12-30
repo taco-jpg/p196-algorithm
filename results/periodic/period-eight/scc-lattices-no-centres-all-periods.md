@@ -12,4 +12,4 @@ the C++ counts at K = 1..21 on w61_0 orbit 0 (stopped there); base-9 Lean lattic
 dies at K = 6 as in round 13; 173 symmetric pairs, 0 violations; rule self-tested against big-number addition on all 85 classes.
 **Not claimed:** the 28 budget-limited classes (UNDECIDED); bulk words longer than 160 beyond depth 21; the family at depth >= 22
 (K = 22 exceeded 75 GB); rec0, rec1, rec2 for all periods (task K1); left parts that are not lattices; anything about 196.
-Code: `calculation/decimal_frontier/round14/r14a_lattices/` (FINAL.md, class/table.md, src/, logs/).
+Code: `calculation/decimal_frontier/periodic-centres/scc-lattice-all-period-exclusions/` (FINAL.md, class/table.md, src/, logs/).

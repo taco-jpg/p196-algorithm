@@ -6,4 +6,4 @@
 - rec2, T = 192: peak 3.2e7; EMPTY at K = 40 (orbits 0, 2) and K = 41 (orbits 1, 3); 0 exact orbits.
 Checks: three C++ pipelines agree at every level (eset3; indep_acc with its own rule code and closure, sets equal at every K <= 44 for rec0; the main session's mc13b written from the definitions, all 12 orbits, 0 differences); Python klib levels (rec0 K = 35..45, rec2 K = 37..40) give equal sets. Positive control: in base 9 the Lean-verified centres are found inside E_acc and E_acc(K,20) does not die. The SAT cross-check at K = 45 did not finish (not used).
 **Not claimed:** periods >= 160 (rec0, rec1) or >= 384 (rec2): E_acc(K,160) equals Cyc(K) up to 0.4 % at K = 16, out of reach; K1 in general; anything about 196.
-Code: `calculation/decimal_frontier/round13/k1_fixed_period/` (FINAL.md, REPRODUCE.sh, main_check/).
+Code: `calculation/decimal_frontier/periodic-centres/minimum-period-exclusions/` (FINAL.md, REPRODUCE.sh, main_check/).

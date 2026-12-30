@@ -7,7 +7,7 @@ import sys,json,time,argparse,threading
 from pathlib import Path
 from repo_paths import source_repo
 REPO=source_repo()
-sys.path.insert(0,str(REPO/'calculation/decimal_frontier/round13/band_census'))
+sys.path.insert(0,str(REPO/'calculation/decimal_frontier/band-centres/width-eight-census-and-erosion'))
 from bandsat import Enc,CT,CF
 
 def build(port,T,K,prefix=None,solver='glucose4'):

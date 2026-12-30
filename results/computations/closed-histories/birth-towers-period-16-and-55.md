@@ -12,4 +12,4 @@ infinite closed 55-history, hence no exterior (any width), uniform-band template
 Checks: the main session's mc13e (own code from the recurrences) reproduces |IF|, a0, the T = 16 and T = 55 tower outcomes and the root
 death at 45; Python and kh3 tower rechecks; the plain K-head first non-periodic column equals the tower prediction (L = 16 to K = 120, L = 36 to K = 500). Controls: N12 (d = 4), the Lean base-9 certificate (d = 5), the period-8 lock (d = 4) each survive as the single surviving tower; p11 at L = 22, 33, 44 dies.
 **Not claimed:** (01)^12, (01)^16, (01)^20, (0001)^12, (0001)^15, root-9 T = 54, root-14 T = 56 (capped towers listed: UNDECIDED); primitive capped words; all L at once; anything about 196.
-Code: `calculation/decimal_frontier/round13/births_filter/` (FINAL.md, REPRODUCE.sh, main_check/).
+Code: `calculation/decimal_frontier/clocked-interface-towers/primitive-birth-filter/` (FINAL.md, REPRODUCE.sh, main_check/).

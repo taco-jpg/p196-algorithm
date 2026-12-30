@@ -204,7 +204,7 @@ def bigint_selftest_wire(fn, n_trials=40000, seed=19):
     assert bad == 0 and n_stay > 500 and n_shift > 50
 
 if __name__ == "__main__":
-    Tdir = "calculation/decimal_frontier/round14/tails_no_centre"
+    Tdir = "calculation/decimal_frontier/periodic-centres/left-periodic-tail-exclusions"
     bigint_selftest_wire(f"{Tdir}/lat/p00001110001_d11_scc0_len1_0.txt", 30000, 1)
     bigint_selftest_wire(f"{Tdir}/lat/1000_d12_scc1_len1_0.txt", 30000, 2)
     bigint_selftest_wire(f"{Tdir}/lat_ctrl/b26_0101_d4_scc2_len1_0.txt", 20000, 3)

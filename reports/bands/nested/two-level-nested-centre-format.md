@@ -111,7 +111,7 @@ Deduplicated audit across all **186** centre-bearing census bands (`BandCentresC
 
 ## 5. Stationary Birth-Tower Closures (`THEOREM OC-B`, `COMPUTED`)
 
-Using patched `calculation/decimal_frontier/round14/r14c_towers/src/ifc.cpp` (`calculation/nested_band/ifd_sub.patch`, restricting births to the target lattice's hard interface cycle):
+Using patched `calculation/decimal_frontier/clocked-interface-towers/periodic-history-exclusions/src/ifc.cpp` (`calculation/nested_band/ifd_sub.patch`, restricting births to the target lattice's hard interface cycle):
 - **`p12m9` stationary (clock `0001`, 9-cycle interfaces `p12m9_hard.txt`)**:
   - $L = 24$: `63/63` distinct birth rotclasses die (`inf=0, capped=0, maxK=39`, 0.1 s).
   - $L = 36$: `360/360` die (`inf=0, capped=0, maxK=24`, 0.5 s).
@@ -195,5 +195,5 @@ Combining the Lean-verified and computed theorems above with prior repo closures
   - `calculation/nested_band/mc_shift_wire.cpp` & `calculation/nested_band/indep_wire_mc.py`
   - `calculation/nested_band/top_band_mc2.cpp` & `calculation/nested_band/indep_top_py.py`
   - `calculation/nested_band/sched_mc.cpp`, `calculation/nested_band/seam_scan.cpp`
-  - `calculation/nested_band/ifd_sub.patch` (51-line diff on `calculation/decimal_frontier/round14/r14c_towers/src/ifc.cpp`), `p12m9_hard.txt`, `rec0_hard.txt`, `bands_1000.txt`, `bands_10.txt`, `reproduce.sh`
+  - `calculation/nested_band/ifd_sub.patch` (51-line diff on `calculation/decimal_frontier/clocked-interface-towers/periodic-history-exclusions/src/ifc.cpp`), `p12m9_hard.txt`, `rec0_hard.txt`, `bands_1000.txt`, `bands_10.txt`, `reproduce.sh`
 - **Result Note**: `results/bands/nested/two-level-nested-centre-format.md` (10 lines).

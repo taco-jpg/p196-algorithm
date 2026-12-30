@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 REPO = Path(os.environ.get('P196_REPO', str(Path(__file__).resolve().parents[4])))
-sys.path.insert(0, str(REPO / 'calculation/decimal_frontier/round13/band_census'))
+sys.path.insert(0, str(REPO / 'calculation/decimal_frontier/band-centres/width-eight-census-and-erosion'))
 from bandsat import Enc, CT, CF
 
 
