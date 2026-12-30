@@ -1,6 +1,6 @@
 import P196.PeriodicCapReturn.Caps
-import P196.N228SpatialThreeBulk.Mass
-import P196.N228SpatialThreeBulk.MassForecast
+import P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.Mass
+import P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.MassForecast
 
 /-! The checked spatial-three mass translation determines the admissible
 number of 228-step laps. The old finite certificates are imported, not

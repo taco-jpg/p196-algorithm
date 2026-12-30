@@ -1,6 +1,6 @@
 import P196.NeutralNineLeftCharge.Data
 import P196.NeutralNineCap.Charge
-import P196.N228RootPrefix17413.Basic
+import P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13.Basic
 
 /-! A compatible nonresetting neutral pair supplies the ORIGINAL First228
 interface. The LEFT carry is its actual forward exit; the complete RIGHT

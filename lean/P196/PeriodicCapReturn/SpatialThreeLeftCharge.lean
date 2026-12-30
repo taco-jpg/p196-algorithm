@@ -1,4 +1,4 @@
-import P196.N228SpatialThreeBulk.Caps
+import P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.Caps
 import P196.PeriodicCapReturn.Width
 import P196.UniformCapAccounting.LeftPhase
 import Lean

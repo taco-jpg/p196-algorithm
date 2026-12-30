@@ -1,5 +1,5 @@
 import P196.PeriodicCapReturn.Caps
-import P196.N228SpatialThreeBulk.Caps
+import P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.Caps
 import P196.NeutralNineCap.EightBulkRootOne
 
 /-! The already checked arbitrary-prefix RIGHT suffix certificates applied

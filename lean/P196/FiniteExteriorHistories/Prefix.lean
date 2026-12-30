@@ -1,5 +1,5 @@
 import P196.UniversalPhasePrefixes.Extension
-import P196.Agent6CoordinateDynamics.ExteriorUpdateLaw
+import P196.CertificateCoordinates.CoordinateDynamics.ExteriorUpdateLaw
 
 /-!
 # Finite coefficient windows and original observations

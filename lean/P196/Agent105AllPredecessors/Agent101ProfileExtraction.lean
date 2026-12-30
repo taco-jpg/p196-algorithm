@@ -1,4 +1,4 @@
-import P196.Agent101DigitSplit.Agent101NumericFibers
+import P196.DigitSplitFibers.Enumeration.NumericFibers
 
 /-!
 Agent #101: finite half/optional-center reconstruction of a symmetric list.

@@ -1,4 +1,4 @@
-import P196.Agent2SaturatedProfile.ReturnCertificate
+import P196.SaturatedProfile.ReturnCertificate
 
 /-! Exact finite rank for complementary interfaces of length at most two.
 The carry is allowed to be either bit independently on every edge.

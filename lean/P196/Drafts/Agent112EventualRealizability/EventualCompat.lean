@@ -1,5 +1,5 @@
 import P196.Drafts.Agent3PrefixContraction.CoefficientContraction
-import P196.Agent101ProtectedFamily.Compat
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-!
 Exact original-semantics endpoints. All words are finite List Nat values.

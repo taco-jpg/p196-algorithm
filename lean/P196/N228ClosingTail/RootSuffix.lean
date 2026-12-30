@@ -1,5 +1,5 @@
 import P196.N228ClosingPrefix.Core
-import P196.N76LiteralBridge.PeriodicAdapter
+import P196.SeamPeriod76.LiteralCheckerBridge.PeriodicAdapter
 
 /-!
 Original right-border necessity through the closing edge and the next

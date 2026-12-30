@@ -1,7 +1,7 @@
 """Independent Python model of the Lean MovingWall checker (base 10) and the N76 fixture.
 
 Everything here is transcribed from lean/P196/MovingWall/{Norm,Step,Cert}.lean and
-lean/P196/N76AssemblyMod11/Data.lean.  Lists are least-significant-first.
+lean/P196/SeamPeriod76/AssemblyModEleven/Data.lean.  Lists are least-significant-first.
 """
 import json, os
 

@@ -1,6 +1,6 @@
 import P196.FiniteExteriorHistories.Prefix
-import P196.Agent5ExactDigitStreams.CoordinateStreams
-import P196.Agent6CoordinateDynamics.CoordinateCycle
+import P196.DigitStreams.ExactDigitStreams.CoordinateStreams
+import P196.CertificateCoordinates.CoordinateDynamics.CoordinateCycle
 
 /-!
 # Evolution of finite exterior coefficient windows

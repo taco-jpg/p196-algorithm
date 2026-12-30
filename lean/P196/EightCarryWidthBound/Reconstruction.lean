@@ -1,5 +1,5 @@
 import P196.EightCarryWidthBound.SymmetricSmoothing
-import P196.Agent10TwoPairReconstruction.Agent10ThreeColumnCarry
+import P196.CarryObservability.TwoPairReconstruction.ThreeColumnCarry
 
 /-!
 Agent #10: eight complete carry observations reconstruct every initial pair

@@ -5,7 +5,7 @@
 <!-- organization:coverage end -->
 
 Label: COMPUTED. Exhaustive C++ search for seam width <= 6; CaDiCaL (python-sat) for widths 3..14, UNSAT answers without checked proof certificates. Not Lean.
-Scope: the decimal N76 fixture of `lean/P196/N76AssemblyMod11/Data.lean` (rec0/U20/V3, displacement 10), original phases t = 0, 1, ...; seam width = `(Q 0).length`, coefficients 0..18.
+Scope: the decimal N76 fixture of `lean/P196/SeamPeriod76/AssemblyModEleven/Data.lean` (rec0/U20/V3, displacement 10), original phases t = 0, 1, ...; seam width = `(Q 0).length`, coefficients 0..18.
 Setup: by `N76DeterministicSuccessor` a seam's successor is determined and keeps its width, so D(w) = the largest number of consecutive original edges t = 0, 1, ... that `mwedgeOK 10` accepts for some seam of width w (19^w candidates).
 D(w), w = 0..13: 1, 1, 1, 3, 6, 7, 11, 13, 14, 15, 18, 21, 24, 25. Exhaustive search covers w <= 6, SAT covers w >= 3, and they agree on 3..6; D(4) = 6 agrees with the Lean theorem `N76WidthFourExclusion`.
 Width 14: no seam has 76 consecutive accepted edges (one UNSAT call, 481 s). D(14) itself was not computed.

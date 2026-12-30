@@ -2,7 +2,7 @@
 
 **LEAN-VERIFIED:** 3 new modules /10 audited endpoints. Compilation, official kernel replay, independent semantic review, and the unchanged repository gate passed.
 
-Every bounded finite middleM gives four consecutive original physical edges at phases6,7,8,9. WhenM has length14, all five seam words have width18. The [PhaseSixTail](../lean/P196/N76TailFiveChain/PhaseSixTail.lean) composition supplies the same complete intermediate words throughout.
+Every bounded finite middleM gives four consecutive original physical edges at phases6,7,8,9. WhenM has length14, all five seam words have width18. The [PhaseSixTail](../lean/P196/SeamPeriod76/TerminalFiveFourEdgeChain/PhaseSixTail.lean) composition supplies the same complete intermediate words throughout.
 
 The construction changes one coefficient in the earlier phase6 source. It starts at
 
@@ -25,7 +25,7 @@ The complete physical window is `[8,16] ++ (K ++ [5,5])`. The final5 is the disc
 
 ## An adjustable phase7 terminal
 
-[PhaseSevenTail](../lean/P196/N76TailFiveChain/PhaseSevenTail.lean) extends the earlier terminal4 interface to
+[PhaseSevenTail](../lean/P196/SeamPeriod76/TerminalFiveFourEdgeChain/PhaseSevenTail.lean) extends the earlier terminal4 interface to
 
 ```lean
 incomingTail u z K = [8,u] ++ (K ++ [z])
@@ -43,7 +43,7 @@ The already-published phase8 theorem for bounded `A ++ [10]` is then applied dir
 
 ## Terminal5 supplies the phase9 endpoints
 
-[PhaseNine](../lean/P196/N76TailFiveChain/PhaseNine.lean) proves a sufficient original phase9 source shape
+[PhaseNine](../lean/P196/SeamPeriod76/TerminalFiveFourEdgeChain/PhaseNine.lean) proves a sufficient original phase9 source shape
 
 ```lean
 h :: (D ++ [z])
@@ -83,7 +83,7 @@ This supplies a finite connected physical chain. It does not assert phase10 acce
 
 ## Verification and dependency scope
 
-The new modules are `PhaseSevenTail` with four audited endpoints, `PhaseNine` with three, and `PhaseSixTail` with three. Their source bodies and `N76FlexibleCaps` namespace remain unchanged during public packaging. The registry root `P196.N76TailFiveChain.PhaseSixTail` has exactly those three new modules in its closure.
+The new modules are `PhaseSevenTail` with four audited endpoints, `PhaseNine` with three, and `PhaseSixTail` with three. Their source bodies and `N76FlexibleCaps` namespace remain unchanged during public packaging. The registry root `P196.SeamPeriod76.TerminalFiveFourEdgeChain.PhaseSixTail` has exactly those three new modules in its closure.
 
 The prior flexible normalization and phase8 acceptance interfaces are public dependencies from `N76FlexibleCapChain`. No older source file is copied into this result. The phase10 and five-edge work is a separate package.
 

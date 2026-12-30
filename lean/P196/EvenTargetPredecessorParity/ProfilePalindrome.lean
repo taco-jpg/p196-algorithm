@@ -1,5 +1,5 @@
 import P196.CompleteFiberParity.ProfileParity
-import P196.Agent101NonpalindromicFibers.Agent101PalindromeFibers
+import P196.DigitSplitFibers.PalindromePartition.PalindromeFibers
 import P196.Agent105AllPredecessors.Agent105WordFiber9df76b
 
 /-!

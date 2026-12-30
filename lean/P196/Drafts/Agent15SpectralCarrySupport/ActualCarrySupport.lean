@@ -1,5 +1,5 @@
 import P196.Drafts.Agent15SpectralCarryCharge.SourceFormula
-import P196.Agent8CommonOverflowDefect.RawSymmetryObstruction
+import P196.CommonOverflowDefect.RawSymmetryObstruction
 
 /-!
 The exact outgoing word of the existing decimal carry recurrence.

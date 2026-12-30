@@ -1,5 +1,5 @@
 import P196.PaperThreeRun.Folds
-import P196.Agent101ProtectedFamily.Compat
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-! The literal counterexample family is realized by canonical positive
 ordinary integers with exactly n decimal digits, all 5. Normalization and

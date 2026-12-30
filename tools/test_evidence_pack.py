@@ -73,6 +73,51 @@ class EvidencePackTests(unittest.TestCase):
             self.cli("pack", self.base / "again", *self.args)
             self.assertEqual(self.manifest.read_bytes(), (self.base / "again/manifest.json").read_bytes())
 
+    def test_explicit_empty_markers_restore_without_asset(self):
+        (self.root / "native.started.json").touch()
+        (self.root / "stderr.log").touch()
+        self.args.extend(["--empty-marker", "native.started.json",
+                          "--empty-marker", "stderr.log"])
+        manifest = self.pack()
+        markers = [row for row in manifest["files"] if row["bytes"] == 0]
+        self.assertEqual([row["path"] for row in markers],
+                         ["native.started.json", "stderr.log"])
+        self.assertTrue(all(row["sha256"] == ep.EMPTY and row["chunks"] == []
+                            for row in markers))
+        self.assertEqual(len(list(self.objects.iterdir())), 1)
+        self.cli("restore", self.manifest, self.restored, "--objects", self.objects)
+        for row in markers:
+            self.assertEqual((self.restored / row["path"]).read_bytes(), b"")
+        self.assertFalse((self.restored / "missing.log").exists())
+
+    def test_explicit_empty_marker_must_exist_and_be_empty(self):
+        for name in ("missing.log", "audit.txt", "data/sample.bin"):
+            self.cli("pack", self.package, *self.args, "--empty-marker", name, fail=True)
+            self.assertFalse(self.package.exists())
+        (self.root / "marker").touch()
+        (self.root / "link").symlink_to(self.root / "marker")
+        self.cli("pack", self.package, *self.args, "--empty-marker", "link", fail=True)
+        self.cli("pack", self.package, *self.args, "--empty-marker", "marker",
+                 "--empty-marker", "marker", fail=True)
+        self.assertFalse(self.package.exists())
+
+    def test_only_empty_markers_still_require_observation_receipt(self):
+        (self.root / "empty").touch()
+        self.args.remove("data/sample.bin")
+        self.args.extend(["--empty-marker", "empty"])
+        manifest = self.pack()
+        self.assertEqual(manifest["files"], [
+            dict(path="empty", bytes=0, sha256=ep.EMPTY, chunks=[])])
+        self.assertEqual(list(self.objects.iterdir()), [])
+        self.cli("restore", self.manifest, self.restored, "--objects", self.objects)
+        self.assertEqual((self.restored / "empty").read_bytes(), b"")
+        self.assertEqual((self.restored / "audit.txt").read_bytes(), self.receipt)
+        (self.root / "other-marker").touch()
+        self.cli("pack", self.base / "other-pack", *self.args[:-4],
+                 "--receipt", "empty", "--empty-marker", "other-marker", fail=True)
+        self.cli("pack", self.base / "other-pack", *self.args[:-4],
+                 "--empty-marker", "empty", fail=True)
+
     def test_corrupt_short_long_missing_and_symlinked_assets(self):
         self.pack()
         asset, = self.objects.iterdir()

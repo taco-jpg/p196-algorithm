@@ -5,6 +5,6 @@ Every accepted edge preserves arbitrary seam width; first76 accepted seams have 
 The reconstruction retains actual carries, both borders, the growth lag and original moving cut.
 No fixed width, nonempty seam, independent carry or residue filter is assumed.
 Scope: exact constructive interface; no accepted path, width exclusion, cycle, decimal witness or196 decision.
-Lean: lean/P196/N76DeterministicSuccessor/{WidthControl,NextSeam}.lean
+Lean: lean/P196/SeamPeriod76/DeterministicSuccessor/{WidthControl,NextSeam}.lean
 Registry: lean/registry.d/N76DeterministicSuccessor.json
 Report: reports/N76DeterministicSuccessor.md

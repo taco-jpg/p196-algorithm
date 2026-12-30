@@ -6,7 +6,7 @@ runs were made on a 2-core container, so the times are indicative only).
 
 ## What was computed
 
-Question: for the original N76 fixture (`lean/P196/N76AssemblyMod11`, successor `N76DeterministicSuccessor.nextSeam`
+Question: for the original N76 fixture (`lean/P196/SeamPeriod76/AssemblyModEleven`, successor `N76DeterministicSuccessor.nextSeam`
 and `seamGuards`), how many consecutive original edges, counted from phase 0, can one seam `Q in [0,18]^W` have
 accepted? `N76CycleLift` (no seam-width premise) turns 76 accepted edges that close up (`Q_76 = Q_0`) into a decimal
 Lychrel family, so a width `W` with maximum below 76 admits no cycle.

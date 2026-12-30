@@ -43,7 +43,7 @@ The start-phase tables, such as `K1Twist.rec0_t0_table`, record the odd-`G` comp
 
 The local complement identity in the last part of the complement report is separately reusable from `P196.PaperCarryCentralizer.complement_column` and `P196.PaperCarryCentralizer.norm_complement`, registered in [PaperCarryCentralizer.json](../lean/registry.d/PaperCarryCentralizer.json). This does not by itself supply the physical center bridge.
 
-Two tempting matches are not matches. `K1Charges.classify_b10_M11_m3`, `classify_b10_M33_m2` and `classify_b10_M9_m3` classify homogeneous cyclic charges in different parameter settings; they do not prove the 297-value inhomogeneous map of `Agent14ChargeSaturation`. The separate `Agent14.Carryfree` theorems in [Agent14CarryfreeSaturation.lean](../lean/P196/Agent14CarryfreeSaturation/Agent14CarryfreeSaturation.lean) concern ordinary carryfree predecessor classes in the spectral-coordinate paper, also a different statement. Likewise, K1Kernel's one-coefficient-cell finite checks do not classify a one-bit perturbation of an entire two-sided carry itinerary in all bases.
+Two tempting matches are not matches. `K1Charges.classify_b10_M11_m3`, `classify_b10_M33_m2` and `classify_b10_M9_m3` classify homogeneous cyclic charges in different parameter settings; they do not prove the 297-value inhomogeneous map of `Agent14ChargeSaturation`. The separate `Agent14.Carryfree` theorems in [Agent14CarryfreeSaturation.lean](../lean/P196/CarryfreeSaturation/CarryfreeSaturation.lean) concern ordinary carryfree predecessor classes in the spectral-coordinate paper, also a different statement. Likewise, K1Kernel's one-coefficient-cell finite checks do not classify a one-bit perturbation of an entire two-sided carry itinerary in all bases.
 
 ### Carry pumping and ordinary-step soundness
 
@@ -55,7 +55,7 @@ These facts justify reusing the normalization and iteration machinery for `Agent
 
 ### Sharp prefix reserves: Agent205InterfaceGrowth
 
-The existing project `Agent205InterfaceGrowth` in [registry.json](../lean/registry.json) registers the following declarations from [CyclicGuards.lean](../lean/P196/Agent205InterfaceGrowth/CyclicGuards.lean):
+The existing project `Agent205InterfaceGrowth` in [registry.json](../lean/registry.json) registers the following declarations from [CyclicGuards.lean](../lean/P196/CyclicInterfaceGuard/CyclicGuards.lean):
 
 ```text
 Agent205.CyclicGuards.reserve_le_iff

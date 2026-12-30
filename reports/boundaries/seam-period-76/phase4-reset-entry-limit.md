@@ -22,7 +22,7 @@ ends `[13,11,0,2]`, so it has no original phase4 predecessor for any `W` or sour
 
 ## Physical projection
 
-The two new modules reuse `PhaseFourAncestry.phase4_actual_window` unchanged through the canonical `P196.N76EarlyAncestry.OriginalPhaseFive` dependency. The original frame has low inlet0, high inlet0, low border `4+lo`, high-left border `1+hi`, and discarded right coefficient5.
+The two new modules reuse `PhaseFourAncestry.phase4_actual_window` unchanged through the canonical `P196.SeamPeriod76.EarlyAncestry.OriginalPhaseFive` dependency. The original frame has low inlet0, high inlet0, low border `4+lo`, high-left border `1+hi`, and discarded right coefficient5.
 
 Original accepted-width equality first permits the exact source decomposition `Q=P++[a,b,c,d]`, with `A.length=P.length`. The actual normalization streams split into a prefix window equal to `A++[s]` and the four exact rows `[11,0,2,5]`. The final5 is the physical discarded border; it remains in the equations used by the proof.
 
@@ -54,7 +54,7 @@ The two final sources have four successful source-matched checks: one Lean build
 
 The independent semantic review is `reset_entry_limit_semantic_review.json`, SHA256 `d3c9f7c6e31b89ba07089132257c1189489ff86fd2eead6cc36969b506a9e372`, with151 enumerated pins. The source freeze is SHA256 `5ecac55cb7edb7a6b6fea26821d77216b566895f56187b44a8361079c167d044`. The new bundle retains these records, exact sources, all four successful receipts/logs/snapshots, and the existing parent evidence.
 
-The publication candidate contains exactly [PhaseFourResetScalar.lean](../../../lean/P196/N76EarlyResetEntryLimit/PhaseFourResetScalar.lean) and [PhaseFourResetInverse.lean](../../../lean/P196/N76EarlyResetEntryLimit/PhaseFourResetInverse.lean), five endpoints, and one registry root. Only two imports are relocated; all other source bytes and namespaces remain unchanged. The canonical `N76EarlyAncestry` parent was published unchanged at `5bdc98627ad2b073165ffe9d3736b9ac7bb223f0` before this gate. Independent candidate review and the unchanged gate have now passed; their receipt is recorded below. Packaging performs no new proof checks, numerical query, or public repository mutation.
+The publication candidate contains exactly [PhaseFourResetScalar.lean](../../../lean/P196/SeamPeriod76/EarlyResetEntryLimit/PhaseFourResetScalar.lean) and [PhaseFourResetInverse.lean](../../../lean/P196/SeamPeriod76/EarlyResetEntryLimit/PhaseFourResetInverse.lean), five endpoints, and one registry root. Only two imports are relocated; all other source bytes and namespaces remain unchanged. The canonical `N76EarlyAncestry` parent was published unchanged at `5bdc98627ad2b073165ffe9d3736b9ac7bb223f0` before this gate. Independent candidate review and the unchanged gate have now passed; their receipt is recorded below. Packaging performs no new proof checks, numerical query, or public repository mutation.
 
 ## Original repository gate
 

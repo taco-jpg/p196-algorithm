@@ -83,14 +83,49 @@ def audit(baseline, receipt):
             errors.append("Unreviewed later bytes: " + current)
     for original in approved.keys() - changed:
         errors.append("Stale reviewed-change record: " + original)
-    for item in receipt.get("canonicalized_duplicates", []):
-        path = safe_path(item["canonical"])
-        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != item["original_sha256"]:
-            errors.append("Canonical research payload no longer preserves original bytes: " + item["canonical"])
-        alias = safe_path(item["redirect"])
-        if not alias.is_file():
-            errors.append("Canonical redirect is missing: " + item["redirect"])
     originals = {row["original_path"]: row["git_blob_sha1"] for row in baseline}
+    for item in receipt.get("canonicalized_duplicates", []):
+        canonical = item["canonical"]
+        path = safe_path(canonical)
+        if "historical_canonical" not in item:
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != item["original_sha256"]:
+                errors.append("Canonical research payload no longer preserves original bytes: " + canonical)
+        else:
+            # A later reviewed path-only repair can change the shared runnable
+            # canonical source. Preserve its exact pre-repair, baseline-bound
+            # bytes once, rather than pretending the new bytes equal the old.
+            history = item["historical_canonical"]
+            fields = {"baseline_commit", "original_git_blob", "preserved_at", "current_sha256"}
+            if not isinstance(history, dict) or set(history) != fields:
+                errors.append("Malformed historical canonical receipt: " + canonical)
+            else:
+                original_blob = originals.get(canonical)
+                edited = approved.get(canonical, {})
+                preserved = {"original_path": canonical, "original_git_blob": original_blob,
+                             "preserved_at": history["preserved_at"]}
+                archive = safe_path(history["preserved_at"])
+                valid = (isinstance(original_blob, str)
+                         and original_blob == originals.get(item["redirect"]) == history["original_git_blob"]
+                         and history["baseline_commit"] == receipt.get("baseline_commit")
+                         and isinstance(history["baseline_commit"], str)
+                         and len(history["baseline_commit"]) == 40
+                         and canonical in changed
+                         and edited.get("current_path", canonical) == canonical
+                         and edited.get("original_git_blob") == original_blob
+                         and edited.get("current_sha256") == history["current_sha256"]
+                         and receipt.get("preserved_originals", []).count(preserved) == 1
+                         and path.is_file() and not path.is_symlink()
+                         and hashlib.sha256(path.read_bytes()).hexdigest() == history["current_sha256"]
+                         and archive.is_file() and not archive.is_symlink())
+                if valid:
+                    raw = archive.read_bytes()
+                    valid = (git_blob(raw) == original_blob
+                             and hashlib.sha256(raw).hexdigest() == item["original_sha256"])
+                if not valid:
+                    errors.append("Historical canonical payload or reviewed current source differs: " + canonical)
+        alias = safe_path(item["redirect"])
+        if not alias.is_file() or alias.is_symlink():
+            errors.append("Canonical redirect is missing or linked: " + item["redirect"])
     for item in receipt.get("preserved_originals", []):
         expected = originals.get(item["original_path"])
         path = safe_path(item["preserved_at"])

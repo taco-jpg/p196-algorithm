@@ -1,6 +1,6 @@
 # N76 seam chain depth (base 10)
 
-Question: does the N76 fixture (`lean/P196/N76AssemblyMod11/Data.lean`) admit seams Q_0, ..., Q_75 (Q_76 = Q_0) whose 76
+Question: does the N76 fixture (`lean/P196/SeamPeriod76/AssemblyModEleven/Data.lean`) admit seams Q_0, ..., Q_75 (Q_76 = Q_0) whose 76
 original edges are all accepted by `mwedgeOK 10`? Then `N76CycleLift` gives a positive decimal Lychrel number.
 `N76DeterministicSuccessor` makes the successor of a seam unique and width-preserving, so it suffices to follow one seam of
 width w from phase 0: D(w) = the largest number of consecutive original edges t = 0, 1, ... that any of the 19^w seams of

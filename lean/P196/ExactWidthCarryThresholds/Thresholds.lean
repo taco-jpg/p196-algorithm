@@ -2,7 +2,7 @@ import P196.ExactWidthCarryThresholds.Reconstruction
 import P196.ExactWidthCarryThresholds.Sharpness
 import P196.ExactSmallWidthCarryThresholds.Thresholds
 import P196.EightCarryMaximalWidth.Reconstruction
-import P196.Agent10EightCarry.DifferenceObservability
+import P196.CarryObservability.EightStepRecovery.DifferenceObservability
 
 /-!
 The exact complete-carry observation minima at initial widths one through

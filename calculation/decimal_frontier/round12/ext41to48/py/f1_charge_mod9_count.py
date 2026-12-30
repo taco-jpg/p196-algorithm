@@ -1,23 +1,5 @@
 #!/usr/bin/env python3
-"""Count binary carry streams e satisfying the existing charge-closure congruence.
-This constrains e, not the overflow stream g alone.
-"""
-from math import gcd
-import sys
-def count(p):
-    m=gcd(pow(2,p,9)-1,9)
-    dp=[1]+[0]*(m-1)
-    for t in range(p):
-        w=pow(2,p-1-t,m);nxt=[0]*m
-        for r,c in enumerate(dp):
-            nxt[(r+w)%m]+=c
-            nxt[(r-w)%m]+=c
-        dp=nxt
-    assert sum(dp)==2**p
-    return m,dp[0]
-if __name__=='__main__':
-    for p in range(1,int(sys.argv[1])+1):
-        m,c=count(p)
-        expected=2**p if p%2 else ((2**p+8)//9 if p%6==0 else (2**p+2)//3)
-        assert c==expected,(p,m,c,expected)
-        print(p,m,c)
+# Compatibility source: the exact original Python program is maintained at
+# calculation/decimal_frontier/exterior_census/py/f1_charge_mod9_count.py
+# Byte-identical pre-consolidation source SHA-256: 729b69dccaa62aeac90326a0ba6acf00c29afa9b02c7c283fde365e6fe43f281
+exec(compile((__import__("pathlib").Path(__file__).parent / '../../../exterior_census/py/f1_charge_mod9_count.py').read_bytes(), __file__, "exec"))

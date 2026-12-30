@@ -8,5 +8,5 @@ Backward predecessor relations and both actual phase3 inlet branches are formali
 Exact prescribed-source failures and narrowly scoped fixed-prefix consequences are retained with their original boundary equations.
 Four common transport helpers are imported, avoiding duplicate proofs in the complementary branch.
 No different moving-cut exclusion, unrestricted-orbit exclusion, decimal witness, or196 decision is supplied.
-Lean: `lean/P196/V3BackwardCompatibility/`; fifteen modules and twenty-seven endpoints.
+Lean: `lean/P196/MovingWallRegeneration/BackwardCompatibility/`; fifteen modules and twenty-seven endpoints.
 Scope: `reports/bands/three-cell-junctions/actual-predecessors-and-neutral-branch.md`; registry: `lean/registry.d/V3BackwardCompatibility.json`.

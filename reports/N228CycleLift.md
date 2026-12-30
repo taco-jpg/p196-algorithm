@@ -23,13 +23,13 @@ The three seam laps are independently indexed. No equality between `Q 0`, `Q 76`
 | 227 | `Q 0` | `pieces 228` |
 | 455 | `Q 0` | `pieces 456` |
 
-[`Target.lean`](../lean/P196/N228CycleLift/Target.lean) proves `first228_seams_bounded` directly from accepted physical source junctions. [`PhaseReduction.lean`](../lean/P196/N228CycleLift/PhaseReduction.lean) extends the existing `localEdge_shift76_variable` to `localEdge_mod76`, keeping the same arbitrary source and target seam words on both sides. Because 228 is divisible by 76, this shared equivalence transports each accepted phase `t % 228` to its actual absolute phase. `all456_from_first228` therefore proves the full original target without imposing a 76-periodic seam.
+[`Target.lean`](../lean/P196/ThreeLapSeamCycles/CycleLift/Target.lean) proves `first228_seams_bounded` directly from accepted physical source junctions. [`PhaseReduction.lean`](../lean/P196/ThreeLapSeamCycles/CycleLift/PhaseReduction.lean) extends the existing `localEdge_shift76_variable` to `localEdge_mod76`, keeping the same arbitrary source and target seam words on both sides. Because 228 is divisible by 76, this shared equivalence transports each accepted phase `t % 228` to its actual absolute phase. `all456_from_first228` therefore proves the full original target without imposing a 76-periodic seam.
 
 ## Shared ordinary assembly
 
-[`ClosedAssembly.lean`](../lean/P196/N228CycleLift/ClosedAssembly.lean) exposes a shared interface for any seam stream `S` with `S 456 = S 0` and all 456 original edge checks. It imports the already proved `N152Audit.unrolled_ledger_eq`, `unrolled_end`, and `unrolled_checked`, plus the existing `N76CycleLift.cycle_ledger`. It does not duplicate their unrolled induction or recompute a ledger table.
+[`ClosedAssembly.lean`](../lean/P196/ThreeLapSeamCycles/CycleLift/ClosedAssembly.lean) exposes a shared interface for any seam stream `S` with `S 456 = S 0` and all 456 original edge checks. It imports the already proved `N152Audit.unrolled_ledger_eq`, `unrolled_end`, and `unrolled_checked`, plus the existing `N76CycleLift.cycle_ledger`. It does not duplicate their unrolled induction or recompute a ledger table.
 
-[`Assembly.lean`](../lean/P196/N228CycleLift/Assembly.lean) specializes this interface to `S t = Q (t % 228)`. Its three exported consequences are:
+[`Assembly.lean`](../lean/P196/ThreeLapSeamCycles/CycleLift/Assembly.lean) specializes this interface to `S t = Q (t % 228)`. Its three exported consequences are:
 
 * `cycle228_checked`: the original closed MovingWall cycle check succeeds.
 * `cycle228_ordinary_return`: for `a ≥ 2`, `k ≥ 2`, the ordinary decimal orbit returns after 456 steps to the same seed family with counters `a + 3`, `k + 18`.
@@ -39,7 +39,7 @@ These proofs reuse `MovingWall.mwchain_run`, `MovingWall.lychrel_of_mwcycle`, th
 
 ## Scalar compatibility and actual necessary mass relations
 
-The established mass recurrence from [`N152LapCharge`](boundaries/seam-period-152/mass-charge-from-edge-acceptance.md) has the 76-step map `s ↦ 7*s mod 9`. [`ScalarCompatibility.lean`](../lean/P196/N228CycleLift/ScalarCompatibility.lean) reuses that formula with the periodic offset to prove
+The established mass recurrence from [`N152LapCharge`](boundaries/seam-period-152/mass-charge-from-edge-acceptance.md) has the 76-step map `s ↦ 7*s mod 9`. [`ScalarCompatibility.lean`](../lean/P196/ThreeLapSeamCycles/CycleLift/ScalarCompatibility.lean) reuses that formula with the periodic offset to prove
 
 \[
 \operatorname{advance}(228,s)=s\bmod 9.
@@ -47,7 +47,7 @@ The established mass recurrence from [`N152LapCharge`](boundaries/seam-period-15
 
 Every root residue therefore admits a scalar 228-step closed schedule. The concrete root class used by the extensions follows `2 → 5 → 8 → 2`. This scalar schedule is only a necessary compatibility calculation; it contains no physical normalization witness.
 
-[`PhysicalMass.lean`](../lean/P196/N228CycleLift/PhysicalMass.lean) obtains the recurrence from actual `First228 Q`, using the published `accepted_mass_step` with the actual same-word 76-phase transport. It then reuses `recurrence_follows` on the three indexed laps. Writing `M_t = (Q (t % 228)).sum`, the result is
+[`PhysicalMass.lean`](../lean/P196/ThreeLapSeamCycles/CycleLift/PhysicalMass.lean) obtains the recurrence from actual `First228 Q`, using the published `accepted_mass_step` with the actual same-word 76-phase transport. It then reuses `recurrence_follows` on the three indexed laps. Writing `M_t = (Q (t % 228)).sum`, the result is
 
 \[
 M_{76}\equiv 7M_0,\qquad M_{152}\equiv4M_0,\qquad M_0\equiv7M_{152}\pmod9.
@@ -57,7 +57,7 @@ The last equality uses the accepted phase `227 → Q 0`. No N152 mass-zero theor
 
 ## Separately verified seed and affine-row extensions
 
-[`SeedCompatibility.lean`](../lean/P196/N228CycleLift/SeedCompatibility.lean) reuses the separately published [`N152SeedReachability.SeedResidue`](../lean/P196/N152SeedReachability/SeedResidue.lean) formula
+[`SeedCompatibility.lean`](../lean/P196/ThreeLapSeamCycles/CycleLift/SeedCompatibility.lean) reuses the separately published [`N152SeedReachability.SeedResidue`](../lean/P196/SeamPeriod152/SeedOrbitDisjointness/SeedResidue.lean) formula
 
 \[
 \operatorname{seed}(Q,a,k)\bmod9=(2\sum Q_0+3k)\bmod9.
@@ -65,7 +65,7 @@ The last equality uses the accepted phase `227 → Q 0`. No N152 mass-zero theor
 
 For root mass `2 mod 9` and `k = 4`, `mass2_seed_mod9` proves that the seed matches `196 % 9`. `mass2_ordinary_interface` combines this modular fact with the conditional positive Lychrel conclusion and the actual root residues. Matching modulo 9 is not a claim that 196 reaches this family. Root mass 2 is an explicitly selected compatible branch, not a universal consequence of `First228`.
 
-[`PhaseRows.lean`](../lean/P196/N228CycleLift/PhaseRows.lean) independently reuses the existing 76-step recurrence on each indexed lap to prove, for every `t < 228`,
+[`PhaseRows.lean`](../lean/P196/ThreeLapSeamCycles/CycleLift/PhaseRows.lean) independently reuses the existing 76-step recurrence on each indexed lap to prove, for every `t < 228`,
 
 \[
 M_t\bmod9=\operatorname{advance}(t,2).

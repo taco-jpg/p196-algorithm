@@ -1,4 +1,4 @@
-import P196.Agent5EvenBaseAbsorption.GeneralMomentAbsorption
+import P196.EvenBaseAbsorption.GeneralMomentAbsorption
 
 namespace P196.Agent216
 

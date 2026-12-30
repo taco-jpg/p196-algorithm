@@ -2459,12 +2459,16 @@ def historical_document_tool(root, manifest, target):
 def run(verify_generated=False):
     from source_coverage import document_moves
     moved_documents = document_moves(ROOT)
+    from audit_relocated_lean_sources import RelocatedLeanAudit
+    relocated_lean = RelocatedLeanAudit(ROOT)
     raw = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT).decode().split("\0")
     deleted = set(subprocess.check_output(["git", "ls-files", "--deleted", "-z"], cwd=ROOT).decode().split("\0"))
     # The generated audit is an output, not another research manifest. Excluding
     # it explicitly keeps this gate valid after the audit itself is committed.
     own_output = "docs/audit/checkpoint_audit.json"
     inventory = sorted({p for p in raw if p and p not in deleted and p != own_output})
+    from checkpoint_snapshot_guard import require_no_nested_snapshot
+    require_no_nested_snapshot(inventory)
     paths = [p for p in inventory if p.lower().endswith(".json") and "manifest" in Path(p).name.lower()]
     rows = []
     manifests = []
@@ -2502,6 +2506,10 @@ def run(verify_generated=False):
 
     def check(manifest, target, expected=None, expected_bytes=None, historical=None, role="file", snapshot=None,
               expected_git_blob=None):
+        relocation_row = relocated_lean.inspect(manifest, target, expected, expected_bytes, snapshot, role, expected_git_blob, historical)
+        if relocation_row is not None:
+            rows.append(relocation_row)
+            return
         source = ROOT / manifest
         candidate = source.parent / target
         if role == "transported-file" or target.startswith(("calculation/", "lean/", "reports/", "results/", "docs/", "tools/", "reproduction/")):
@@ -2587,7 +2595,11 @@ def run(verify_generated=False):
         from audit_earlier100_provider_custody import inspect as inspect_earlier100_provider_custody
         from audit_current_mask_checkpoint import inspect as inspect_current_mask_checkpoint
         from audit_native43_original_manifests import inspect as inspect_native43_original_manifests
-        extra = (inspect_r627_checkpoint(name, value, rows, root=ROOT)
+        from git_evidence_reuse import inspect as inspect_git_evidence_reuse
+        from git_snapshot_reuse import inspect as inspect_git_snapshot_reuse
+        extra = (inspect_git_snapshot_reuse(name, value, rows, root=ROOT)
+                 or inspect_git_evidence_reuse(name, value, rows, root=ROOT)
+                 or inspect_r627_checkpoint(name, value, rows, root=ROOT)
                  or inspect_manager529_zero_orbit(name, value, rows, check=check, root=ROOT)
                  or inspect_earlier000_second_native(name, value, rows, root=ROOT)
                  or inspect_manager630_checkpoint(name, value, rows, check=check, root=ROOT)
@@ -3263,7 +3275,7 @@ def main():
             if row["status"] == "verified-historical-map":
                 writer.writerow({"manifest": row["manifest"], "declared_path": row["declared_path"], "resolved_path": row["resolved_path"], "sha256": row["actual_sha256"], "status": row["status"]})
             elif (row["status"] == "verified-historical-git"
-                  and row.get("role") == "historical-checkpoint-document"):
+                  and (row.get("role") == "historical-checkpoint-document" or "relocation_snapshot" in row)):
                 writer.writerow({"manifest": row["manifest"], "declared_path": row["declared_path"],
                                  "resolved_path": "git:" + row["snapshot_commit"] + ":" + row["snapshot_path"],
                                  "sha256": row["snapshot_sha256"], "status": row["status"]})

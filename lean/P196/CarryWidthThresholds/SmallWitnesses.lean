@@ -1,4 +1,4 @@
-import P196.Agent10EightCarry.ActualCarryObservability
+import P196.CarryObservability.EightStepRecovery.ActualCarryObservability
 
 /-!
 Three small canonical counterexamples supply the strict lower bounds for

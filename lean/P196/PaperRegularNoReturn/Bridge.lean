@@ -2,7 +2,7 @@ import P196.PaperRegularNoReturn.Table
 import P196.PaperBulkArithmetic.Ordinary
 import P196.Drafts.Agent422Agent422.Agent422DecimalCompatibility
 import P196.PaperX07Predecessors.DecimalBridge
-import P196.Agent101ProtectedFamily.NormalizedSafety
+import P196.ProtectedCoefficientFamilies.NormalizedSafety
 
 /-! Compatibility of the existing ordinary numeral semantics. The list
 family and the actual quotient-carry interval theorem concern the same

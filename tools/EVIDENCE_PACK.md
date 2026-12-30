@@ -48,6 +48,13 @@ JSON record with the exact manifest SHA-256, source commit and `payload_verified
 2. Pass paths relative to `--root`, repeat `--receipt` for each small receipt and list one or
    more artifacts. A receipt is 1 to 65,536 bytes. Treat larger logs as artifacts. Avoid secrets
    in paths, commands, files and receipts. Base64 encodes the original receipt bytes in plain view.
+   To preserve a real zero-byte output or failure marker, repeat `--empty-marker path` instead
+   of treating it as a receipt. The packer requires the exact path to exist as a regular empty
+   file and records its SHA-256, size zero and empty chunk list. No release asset is needed for
+   those bytes. A missing output is not an empty marker: document that separately in the
+   mandatory nonempty observation receipt. An empty `.json` from an interrupted run is raw
+   failure evidence, not valid JSON, a successful launch or a proof receipt. Do not fabricate
+   an empty file or remove a historical path. Restoration recreates each declared marker.
 3. Review the generated manifest and compare restored bytes to the originals. Only stage the
    manifest as `docs/audit/evidence/<name>.json` and small review records in Git. Never stage
    the objects directory. Preserve previous manifests and their Git identities for later runs.

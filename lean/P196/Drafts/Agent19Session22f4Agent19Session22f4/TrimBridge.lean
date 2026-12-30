@@ -1,4 +1,4 @@
-import P196.Agent5OrdinaryStreamPrefix.ExteriorCore
+import P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore
 
 /-! Elementary suffix-trimming lemmas for the original exterior map. -/
 namespace Agent19.TwoStep

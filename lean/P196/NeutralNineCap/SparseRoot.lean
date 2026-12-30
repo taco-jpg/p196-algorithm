@@ -1,5 +1,5 @@
 import P196.NeutralNineCap.Charge
-import P196.N76LiteralBridge.TerminalRightEnd
+import P196.SeamPeriod76.LiteralCheckerBridge.TerminalRightEnd
 
 /-! A root support consequence for actual neutral-nine returns, at every
 positive constant width. The terminal4/13 theorem is imported unchanged;

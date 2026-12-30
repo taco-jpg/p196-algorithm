@@ -1,5 +1,5 @@
 import P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9FiniteProducts
-import P196.Agent101DigitSplit.Agent101SplitEnumeration
+import P196.DigitSplitFibers.Enumeration.SplitEnumeration
 
 /-!
 All ordinary decimal digit choices for the selected mirrored markers.

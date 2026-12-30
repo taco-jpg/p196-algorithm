@@ -1,5 +1,5 @@
 import P196.Foundations.LychrelDigitSums
-import P196.Agent101DigitSplit.Agent101NumericFibers
+import P196.DigitSplitFibers.Enumeration.NumericFibers
 import P196.Agent105NumericDecoder.Agent105DecoderLocal9df76b
 
 /-!

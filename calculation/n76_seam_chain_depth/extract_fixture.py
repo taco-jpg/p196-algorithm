@@ -1,4 +1,4 @@
-"""fixture.json = the three coefficient tables of lean/P196/N76AssemblyMod11/Data.lean.
+"""fixture.json = the three coefficient tables of lean/P196/SeamPeriod76/AssemblyModEleven/Data.lean.
 
     python3 extract_fixture.py           # (re)write fixture.json from Data.lean
     python3 extract_fixture.py --check   # fail unless fixture.json equals the tables in Data.lean
@@ -6,7 +6,7 @@
 import json, os, re, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
-src = open(os.path.join(here, '..', '..', 'lean', 'P196', 'N76AssemblyMod11', 'Data.lean'), encoding='utf-8').read()
+src = open(os.path.join(here, '..', '..', 'lean', 'P196', 'SeamPeriod76', 'AssemblyModEleven', 'Data.lean'), encoding='utf-8').read()
 
 
 def table(name):

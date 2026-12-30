@@ -1,4 +1,4 @@
-import P196.Agent2SaturatedProfile.CertificateSaturation
+import P196.SaturatedProfile.CertificateSaturation
 import P196.CertificateToLychrel.AdmissibleHeads
 
 /-! Check-only consumers of Agent #112's automatic-admissibility theorem.

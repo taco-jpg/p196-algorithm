@@ -1,5 +1,5 @@
 import P196.TrimmedStreamObservation.LowPrefix
-import P196.Agent5ExactDigitStreams.FractionDigits
+import P196.DigitStreams.ExactDigitStreams.FractionDigits
 
 /-!
 # Appending a coefficient without changing the observed prefixes

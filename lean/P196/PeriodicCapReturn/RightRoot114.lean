@@ -1,5 +1,5 @@
 import P196.PeriodicCapReturn.RightExterior
-import P196.N228RootSuffixCarry.Root114Windows
+import P196.ThreeLapSeamCycles.OpeningRootSuffix.Carry.Root114Windows
 
 /-! The existing seven-window four-tail restriction applied to the full
 684-edge spatial-three RIGHT cap. The old finite certificates and their

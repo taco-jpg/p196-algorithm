@@ -1,4 +1,4 @@
-import P196.N152CarrySeparation.SevenFrameLiteralBridge
+import P196.SeamPeriod152.CarrySeparation.SevenFrameLiteralBridge
 
 /-! Exact finite-cap separation across a nonconstant periodic interface.
 The left and right normalization carries and the three boundary digits are

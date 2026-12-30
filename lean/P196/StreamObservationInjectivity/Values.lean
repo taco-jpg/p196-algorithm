@@ -1,5 +1,5 @@
-import P196.Agent5ExactDigitStreams.CoordinateStreams
-import P196.Agent6CoordinateDynamics.ExteriorObservationInjective
+import P196.DigitStreams.ExactDigitStreams.CoordinateStreams
+import P196.CertificateCoordinates.CoordinateDynamics.ExteriorObservationInjective
 
 /-!
 Agent #5: numeric observations of the existing literal exterior streams.

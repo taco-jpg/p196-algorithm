@@ -7,5 +7,5 @@ For `[6,4,11,4,5]`, the actual carries satisfy e4=0, e0+e2≤1, e6=e0+e2, and e2
 All prefixes and carry values belong to the same actual junction rows; no inlet schedule is independently selected.
 The eight-splice local instance does not establish a ten-splice instance or a returning cycle.
 No exhaustive search, invariant domain, global exclusion, decimal witness, or196 decision is claimed.
-Lean: `lean/P196/V3NeutralPrefix/`; seven modules and twenty registered endpoints.
+Lean: `lean/P196/MovingWallRegeneration/NeutralPrefix/`; seven modules and twenty registered endpoints.
 Scope and exact formulas: `reports/V3NeutralPrefix.md`; registry: `lean/registry.d/V3NeutralPrefix.json`.

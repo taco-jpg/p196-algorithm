@@ -1,5 +1,5 @@
 import P196.N228ClosingPrefix.Core
-import P196.N76LiteralBridge.PeriodicAdapter
+import P196.SeamPeriod76.LiteralCheckerBridge.PeriodicAdapter
 
 namespace N228ClosingPrefix
 open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge

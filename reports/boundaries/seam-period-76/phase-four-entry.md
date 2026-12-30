@@ -4,7 +4,7 @@
 
 For every bounded coefficient list `P` and parameters `q,r,s ≤ 1`, this result constructs three consecutive acceptances by the original decimal `localEdge` checker at phases4,5,6. The target of each edge is literally the next edge's source. When `P.length = 6`, all four complete words have width18. The construction derives every normalization carry from its full source list.
 
-The main endpoints are `three_original_entries` and `four_entry_words_width18` in [PhaseFourAssembly.lean](../../../lean/P196/N76PhaseFourEntry/PhaseFourAssembly.lean). Their namespace remains `N76FlexibleCaps.PhaseFourEntry`. This result supplies a finite original-checker entry segment; it makes no claim about the ordinary reverse-add orbit of196.
+The main endpoints are `three_original_entries` and `four_entry_words_width18` in [PhaseFourAssembly.lean](../../../lean/P196/SeamPeriod76/PhaseFourEntry/PhaseFourAssembly.lean). Their namespace remains `N76FlexibleCaps.PhaseFourEntry`. This result supplies a finite original-checker entry segment; it makes no claim about the ordinary reverse-add orbit of196.
 
 ## Complete words and parameter scope
 
@@ -31,7 +31,7 @@ The last word's core begins `10+2*q`, hence10 or12 in this three-edge family. It
 
 ## Actual phase4 normalization and the retained border
 
-[PhaseFourSupply.lean](../../../lean/P196/N76PhaseFourEntry/PhaseFourSupply.lean) proves the original phase4 edge directly. Let `c = norm10(P,0).exit` and `e = norm10(P.reverse,r).exit`. The complete low normalization at its actual inlet0 has digits
+[PhaseFourSupply.lean](../../../lean/P196/SeamPeriod76/PhaseFourEntry/PhaseFourSupply.lean) proves the original phase4 edge directly. Let `c = norm10(P,0).exit` and `e = norm10(P.reverse,r).exit`. The complete low normalization at its actual inlet0 has digits
 
 ```text
 [2,2,8+q,2-q] ++ norm10(P,0).digits
@@ -58,9 +58,9 @@ The final5 is the discarded original border and remains in the proof. All terms 
 
 ## Attained reset ports and shared successors
 
-[FlexibleReset.lean](../../../lean/P196/N76PhaseFourEntry/FlexibleReset.lean) proves a wider reset interface for `a≤8`: both actual inlet1 normalizations of `resetCoreWith a V` exit1, and its exact paired word has the form `D ++ [1,2]`. The final paired coefficients come from the actual low suffix `[a+c,0,1]` and reverse high prefix `[1,1,a+1]`; the preceding paired coefficient is `2*a+1+c`.
+[FlexibleReset.lean](../../../lean/P196/SeamPeriod76/PhaseFourEntry/FlexibleReset.lean) proves a wider reset interface for `a≤8`: both actual inlet1 normalizations of `resetCoreWith a V` exit1, and its exact paired word has the form `D ++ [1,2]`. The final paired coefficients come from the actual low suffix `[a+c,0,1]` and reverse high prefix `[1,1,a+1]`; the preceding paired coefficient is `2*a+1+c`.
 
-[FlexiblePorts.lean](../../../lean/P196/N76PhaseFourEntry/FlexiblePorts.lean) transports that attained `[1,2]` suffix through the variable-left `innerWith` interface. The resulting `attainedWord` ends `B ++ [3,9]`, is bounded, and has length `V.length+5`. It also proves the actual exit
+[FlexiblePorts.lean](../../../lean/P196/SeamPeriod76/PhaseFourEntry/FlexiblePorts.lean) transports that attained `[1,2]` suffix through the variable-left `innerWith` interface. The resulting `attainedWord` ends `B ++ [3,9]`, is bounded, and has length `V.length+5`. It also proves the actual exit
 
 ```text
 norm10((10+2*q) :: attainedWord q a V, 1).exit = 0.
@@ -70,7 +70,7 @@ For the wider range `q≤3,a≤8`, `two_flexible_original_entries` gives the exa
 
 ## Reuse and module boundary
 
-The first six modules retain the earlier fixed-left/reset calculations and their variable original5/6 interfaces. They are credited dependencies; the generalized reset, attained ports, and original4/5/6 composition are the main result. Published [HighPorts.lean](../../../lean/P196/N76TenEdgeChain/HighPorts.lean), committed in `7fe3c5dbf833f9018f0013d3ec7a0abe5d5f925a`, remains an external import. Its source body is unchanged and is not copied into this package.
+The first six modules retain the earlier fixed-left/reset calculations and their variable original5/6 interfaces. They are credited dependencies; the generalized reset, attained ports, and original4/5/6 composition are the main result. Published [HighPorts.lean](../../../lean/P196/SeamPeriod76/TerminalFiveTenEdgeChain/HighPorts.lean), committed in `7fe3c5dbf833f9018f0013d3ec7a0abe5d5f925a`, remains an external import. Its source body is unchanged and is not copied into this package.
 
 | Modules | Role | Exported endpoints |
 |---|---|---:|
@@ -79,7 +79,7 @@ The first six modules retain the earlier fixed-left/reset calculations and their
 | `FlexibleReset`, `FlexiblePorts` | Attained variable reset ports and shared original5/6 words | 6 |
 | `PhaseFourSupply`, `PhaseFourAssembly` | Full original4 window and three-edge composition | 4 |
 
-The registry contains exactly these ten modules and 22 endpoints. Its sole root is `P196.N76PhaseFourEntry.PhaseFourAssembly`; that root reaches the exact ten-module closure. Publication changes ten import lines only, preserving every namespace, definition, proof body, and endpoint name.
+The registry contains exactly these ten modules and 22 endpoints. Its sole root is `P196.SeamPeriod76.PhaseFourEntry.PhaseFourAssembly`; that root reaches the exact ten-module closure. Publication changes ten import lines only, preserving every namespace, definition, proof body, and endpoint name.
 
 ## Verification record and limits
 

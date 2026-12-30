@@ -1,5 +1,5 @@
-import P196.X07GuardBridge.Guard
-import P196.X07GuardBridge.Exit
+import P196.RepunitQuotients.GuardedArithmetic.Guard
+import P196.RepunitQuotients.GuardedArithmetic.Exit
 
 /-! Exact padded-reversal identities used by the universal three-addition rigidity proof. -/
 

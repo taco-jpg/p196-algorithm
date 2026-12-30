@@ -23,7 +23,7 @@ The saved2546 records contain228 third6 records and three fourth14 records, matc
 
 ## Source contracts
 
-[Finite source](../../../lean/P196/W20ScalarT240/Terminal53SixFourthFinite.lean) ca2e42e3 has the symbolic bound, equality classifier and partial-edge counterexample. [Actual adapter](../../../lean/P196/W20ScalarT240/Terminal53SixFourth.lean) e15a410c exports caps_phase53_six_fourth_le_fourteen. [Registry](../../../lean/registry.d/W20Terminal53SixFourth.json) contains two modules/four endpoints. Independent source reviews6e3fe19d and 295c948c passed; they grant no compilation or mathematical acceptance.
+[Finite source](../../../lean/P196/ScalarCapChecks240/Terminal53SixFourthFinite.lean) ca2e42e3 has the symbolic bound, equality classifier and partial-edge counterexample. [Actual adapter](../../../lean/P196/ScalarCapChecks240/Terminal53SixFourth.lean) e15a410c exports caps_phase53_six_fourth_le_fourteen. [Registry](../../../lean/registry.d/W20Terminal53SixFourth.json) contains two modules/four endpoints. Independent source reviews6e3fe19d and 295c948c passed; they grant no compilation or mathematical acceptance.
 
 <!-- w20-predecessor-integration:start -->
 

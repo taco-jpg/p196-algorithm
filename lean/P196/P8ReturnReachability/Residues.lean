@@ -1,7 +1,7 @@
 import P196.P8UniversalPump.Iteration
 import P196.PaperLength.ReturnGates
-import P196.Agent315Orbit196Residues.Orbit196Mod3
-import P196.Agent119EightFamilies.TemporalResidues
+import P196.Orbit196ModularResidues.Orbit196Mod3
+import P196.EightPalindromeFamilyExclusions.TemporalResidues
 
 /-! Exact raw-return consequences of the fixed-template mass argument
 credited to Agent14ChargeSaturation and CERT_SPEC_Q01. Existing ordinary

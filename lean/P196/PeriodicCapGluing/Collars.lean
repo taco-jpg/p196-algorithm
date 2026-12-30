@@ -1,4 +1,4 @@
-import P196.N228SpatialFourBulk.Core
+import P196.ThreeLapSeamCycles.SpatialCollars.FourCellBulk.Core
 import P196.UniformCapGluing.Core
 
 /-! Exact directional ports of a complete period-four collar. Every carry

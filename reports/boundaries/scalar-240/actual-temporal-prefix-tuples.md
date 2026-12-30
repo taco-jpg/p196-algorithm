@@ -8,8 +8,8 @@ This group has **2 modules / 5 public endpoints**. It establishes necessary temp
 
 | Canonical Lean file | Public endpoints |
 | --- | --- |
-| `lean/P196/W20ScalarT240/PrefixWindowEdges.lean` | `PrefixWindow45.retained_edge_mem_of_partial`, `caps_retained_edge_mem`, `caps_retained_flat_mem` |
-| `lean/P196/W20ScalarT240/PrefixWindowEdgeTable.lean` | `PrefixWindowTable.caps_edge_tableB`, `caps_all_edge_tablesB` |
+| `lean/P196/ScalarCapChecks240/PrefixWindowEdges.lean` | `PrefixWindow45.retained_edge_mem_of_partial`, `caps_retained_edge_mem`, `caps_retained_flat_mem` |
+| `lean/P196/ScalarCapChecks240/PrefixWindowEdgeTable.lean` | `PrefixWindowTable.caps_edge_tableB`, `caps_all_edge_tablesB` |
 
 Namespaces in this table are under `W20ScalarT240`. The cap-level tuple theorem assumes `4 ≤ width`, the original accepted cap, an actual offset `b ∈ {0,80,160}`, and `45 ≤ s ≤ 52`. The three laps keep independent original rows.
 

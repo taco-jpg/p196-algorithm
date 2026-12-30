@@ -10,6 +10,6 @@ Accepted finish head18 forces source A empty or initial coefficient8/17, with ac
 That source-derived class supplies the next odd LEFT port for every bounded complete suffix.
 An actual complete even splice with arbitrary RIGHT suffix implies the same port; the next full odd splice iff actual low exit0.
 No preserved domain, returned source, nondepleting cycle, all-time witness, or196 decision is claimed.
-Sources: `lean/P196/V3RefillDomain/`; registry: `lean/registry.d/V3RefillDomain.json`.
+Sources: `lean/P196/MovingWallRegeneration/RefillDomain/`; registry: `lean/registry.d/V3RefillDomain.json`.
 Details: `reports/V3RefillDomain.md`; all compile/replay/axiom audits and independent semantic reviews passed.
 Original changed gate: PASS6builds/6fresh official replays/11audits,105.992227s,639936KiB,oneCPU/8GiB.

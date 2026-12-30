@@ -1,5 +1,5 @@
 import P196.UniformCapGluing.Collar
-import P196.N228CycleLift.Assembly
+import P196.ThreeLapSeamCycles.CycleLift.Assembly
 
 namespace N76UniformCapGluing
 open N152CarrySeparation N152CarrySeparation.TerminalPrefixProduct.LiteralBridge

@@ -1,6 +1,6 @@
 import P196.UniformCapGluing.RightPeriodSplit
-import P196.N228RootSuffixCarry.RootTwoGate
-import P196.N76LiteralBridge.TerminalRightEnd
+import P196.ThreeLapSeamCycles.OpeningRootSuffix.Carry.RootTwoGate
+import P196.SeamPeriod76.LiteralCheckerBridge.TerminalRightEnd
 
 /-! Uniform-six consumers of the existing physical terminal and suffix proofs.
 TerminalRightEnd supplies the old terminal4-or13 alternative; the actual

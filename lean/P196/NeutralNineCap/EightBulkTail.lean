@@ -1,7 +1,7 @@
 import P196.NeutralNineCap.EightBulkCuts
-import P196.N228RootSuffixCarry.RootTwoGate
-import P196.N228RootSuffixCarry.RootTenGate
-import P196.N76LiteralBridge.TerminalRightEnd
+import P196.ThreeLapSeamCycles.OpeningRootSuffix.Carry.RootTwoGate
+import P196.ThreeLapSeamCycles.OpeningRootSuffix.Carry.RootTenGate
+import P196.SeamPeriod76.LiteralCheckerBridge.TerminalRightEnd
 import Lean.PrivateName
 
 /-! The existing physical tail certificates applied to the actual eight-cell

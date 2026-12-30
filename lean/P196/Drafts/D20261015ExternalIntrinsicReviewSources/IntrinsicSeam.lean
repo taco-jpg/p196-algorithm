@@ -1,4 +1,4 @@
-import P196.Agent8CommonOverflowDefect.RawSymmetryObstruction
+import P196.CommonOverflowDefect.RawSymmetryObstruction
 
 /-!
 Partition-free characterization of a nonzero decimal seam carry defect.

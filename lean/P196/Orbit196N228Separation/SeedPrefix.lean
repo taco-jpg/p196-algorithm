@@ -1,4 +1,4 @@
-import P196.N76CycleLift.Assembly
+import P196.SeamPeriod76.CycleLift.Assembly
 
 /-! Canonical decimal normalization of the fixed N76/N228 seed exterior.
 The raw template coefficients are not asserted to be the seed's actual

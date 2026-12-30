@@ -6,5 +6,5 @@ Both actual recursive normalizers, their cyclic carry closures, and the full fiv
 The literal76-phase data extends to every natural time; both76 and228 returns are proved, including the final seam.
 No physical finite attachment, full original First228 witness, exhaustive bulk classification, or decimal Lychrel instance is asserted.
 This is the bulk used by the separately owned width48 physical attachment query.
-Lean source: `lean/P196/N228SpatialFourBulk/Core.lean`; six audited endpoints use only `propext` or no axioms.
+Lean source: `lean/P196/ThreeLapSeamCycles/SpatialCollars/FourCellBulk/Core.lean`; six audited endpoints use only `propext` or no axioms.
 Source SHA256: `a92974b816a5196f262959c4745b3207dd4860bbe2041e97e5744413cccf63ca`.
