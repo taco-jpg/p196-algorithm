@@ -52,9 +52,9 @@ compilation, kernel replay or endpoint axiom auditing.
 
 The three direct active imports have a 16-module transitive closure:
 
-- [Agent124CodeCert](../../lean/P196/Agent117P2641/Agent124CodeCert.lean)
-- [Agent124ShortSplit](../../lean/P196/Agent117P2641/Agent124ShortSplit.lean)
-- [Agent124PrefixL](../../lean/P196/Agent117P2641/Agent124PrefixL.lean)
+- [Code certificate](../../lean/P196/PalindromePrefixAncestry/CertificateKernel/CodeCertificate.lean)
+- [Short descent splitting](../../lean/P196/PalindromePrefixAncestry/CertificateKernel/ShortDescentSplitting.lean)
+- [Arbitrary prefix ancestry](../../lean/P196/PalindromePrefixAncestry/CertificateKernel/ArbitraryPrefixAncestry.lean)
 
 ## Resource limits and historical claims
 
