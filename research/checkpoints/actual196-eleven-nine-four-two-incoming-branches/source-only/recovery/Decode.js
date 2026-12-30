@@ -1,0 +1,1 @@
+function(r){if(r.isError)throw Error(JSON.stringify(r));if(r.structuredContent)return r.structuredContent;if(typeof r==="string"){try{return JSON.parse(r)}catch{return r}}if(Array.isArray(r.content))return JSON.parse(r.content.filter(x=>x.type==="text").map(x=>x.text).join("\n"));return r;}
