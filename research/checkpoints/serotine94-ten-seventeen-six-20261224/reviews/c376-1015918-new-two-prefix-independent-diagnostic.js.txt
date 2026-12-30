@@ -1,0 +1,38 @@
+function newPrefixDiagnostics() {
+  const carry=(a,x)=>Math.floor((a+x)/10), digit=(a,x)=>(a+x)%10;
+  function evaluate(p) {
+    const counters={nongrowing_calls:0,growing_tail_calls:0,nongrowing_cell_tests:0,growing_cell_tests:0};
+    function ng(vs,x,y) {
+      counters.nongrowing_calls++;
+      if(vs.length===0)return [[]];
+      const out=[];
+      for(let a=0;a<19;a++)for(let z=0;z<2;z++) {
+        counters.nongrowing_cell_tests++;
+        if(carry(a,z)===y&&vs[0]===digit(a,x)+digit(a,z))
+          for(const tail of ng(vs.slice(1),carry(a,x),z))out.push([a,...tail]);
+      }
+      return out;
+    }
+    function gt(vs,prev,x,y) {
+      counters.growing_tail_calls++;
+      if(vs.length===0)return [0,1].some(z=>carry(prev,z)===y)?[[]]:[];
+      const out=[];
+      for(let a=0;a<19;a++)for(let z=0;z<2;z++) {
+        counters.growing_cell_tests++;
+        if(carry(prev,z)===y&&vs[0]===digit(a,x)+digit(prev,z))
+          for(const tail of gt(vs.slice(1),a,carry(a,x),z))out.push([a,...tail]);
+      }
+      return out;
+    }
+    const nongrowing=ng(p,0,0).filter(s=>(s[0]||0)>0);
+    let growing=[];
+    if(p.length&&0<p[0]&&p[0]<=10) {
+      const a=p[0]<=9?p[0]+9:9;
+      growing=gt(p.slice(1),a,carry(a,0),1).map(t=>[a,...t]);
+    }
+    return {input:p,nongrowing,growing,ordered_predecessors:[...nongrowing,...growing],counters};
+  }
+  const rows=[evaluate([10,15,9,18]),evaluate([1,7,6,9])];
+  const expected=[[[5,7,14,18]],[[10,6,0,9],[10,6,0,18],[10,15,0,9],[10,15,0,18],[10,15,9,18]]];
+  return {schema:"R94_C376_NEW_TWO_PREFIX_DIAGNOSTIC_V1",status:rows.every((r,i)=>JSON.stringify(r.ordered_predecessors)===JSON.stringify(expected[i]))?"PASS_DIAGNOSTIC_ONLY":"COUNTEREXAMPLE",inputs_evaluated:2,rows,expected,definition_owner:"c9ba79545ec486297946c418014190f1e6f3a1f0",new_subject:"8a8c2a83f2e126de4945b801be3e96d37c1cd3d9",accepted_certificate_reexecutions:0,lean_or_checker_invocations:0,qualification:"Independent finite evaluation of only the two new displayed inputs, following the literal executable inverse definition. Not Lean acceptance; no old table, catalogue, orbit computation or accepted proof replay."};
+}
