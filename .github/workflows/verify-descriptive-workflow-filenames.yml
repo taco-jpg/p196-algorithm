@@ -1,0 +1,138 @@
+name: Verify and publish descriptive research workflow names
+on:
+  push:
+    branches: [cleanup/verify-descriptive-workflow-filenames]
+permissions:
+  contents: write
+jobs:
+  verify-and-publish:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SOURCE: 921fa937b58b73af6d69805172ab58fc48cea7fb
+      SOURCE_BASE: 4b08db4a16b6b3a9f3017554ddc1a30a4bc06f3f
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Apply the exact workflow relocations to current main
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin refs/heads/main:refs/remotes/origin/main
+          git fetch --no-tags --filter=blob:none --depth=1 origin "$SOURCE_BASE" "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = 'f999dcb8d43b7eaeba3d716db5454ac7bab9adfc'
+          base=$(git rev-parse origin/main)
+          printf '%s\n' "$base" > "$RUNNER_TEMP/archive-base"
+          git checkout --detach "$base"
+          git diff --binary "$SOURCE_BASE" "$SOURCE" | git apply --index --3way
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+
+          manifest = json.loads(Path('docs/history/infrastructure/workflow-relocations.json').read_bytes())
+          assert manifest['source_commit'] == os.environ['SOURCE_BASE']
+          paths = set()
+          for row in manifest['files']:
+              old, new = row['original_path'], row['current_path']
+              assert old.startswith('.github/workflows/') and new.startswith('.github/workflows/')
+              assert old not in paths and new not in paths
+              paths.update([old, new])
+              assert not Path(old).exists(), old
+              tracked = subprocess.check_output(['git', 'ls-files', '--stage', '--', new], text=True)
+              assert tracked.split() == [row['mode'], row['git_blob'], '0', new], new
+              original = subprocess.check_output(
+                  ['git', 'rev-parse', f'{manifest["source_commit"]}:{old}'], text=True
+              ).strip()
+              assert original == row['git_blob'], old
+          print(f'Verified exact path and blob correspondence for {len(paths) // 2} workflows')
+          PY
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Name research verification workflows by mathematical subject'
+      - name: Fetch the pinned historical checkpoint inputs
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+
+          commits = {
+              '4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+              'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+              '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+              '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+              '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+              '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+              'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+              'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+              'ea713112f7766907e748751b1c599da42edd0c15',
+              'f53d96cfc8711d27bf2c3088667bcd0af26a66ed',
+          }
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_bytes())
+              if not isinstance(manifest, dict):
+                  continue
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if isinstance(source, str) and re.fullmatch(r'[0-9a-f]{40}', source):
+                  commits.add(source)
+          missing = []
+          for commit in sorted(commits):
+              probe = subprocess.run(['git', 'cat-file', '-e', commit + '^{commit}'],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+              if probe.returncode:
+                  missing.append(commit)
+          if missing:
+              subprocess.run(['git', 'fetch', '--depth=1', '--no-tags', '--filter=blob:none',
+                              'origin', *missing], check=True)
+          PY
+      - name: Refresh and check the canonical catalog, links, and custody
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tools -p 'test_*.py'
+          python3 tools/research_catalog.py --write
+          python3 tools/check_references.py --write
+          python3 tools/audit_checkpoints.py --write --check
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check --json "$RUNNER_TEMP/reference-readback.json"
+          cmp docs/audit/reference_audit.json "$RUNNER_TEMP/reference-readback.json"
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          python3 tools/check_documentation_language.py --check
+          git add -- docs
+          if ! git diff --cached --quiet; then
+            git commit -m 'Regenerate the repository catalog and path audits'
+          fi
+          test -z "$(git status --porcelain)"
+          git diff --check "$(cat "$RUNNER_TEMP/archive-base")" HEAD
+          publication=$(printf '%s\n' 'Retain exact workflow relocation verification controls' |
+            git commit-tree HEAD^{tree} -p HEAD -p "$GITHUB_SHA")
+          git checkout --detach "$publication"
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/archive-verified"
+      - name: Publish the verified tree if main is still at the checked parent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=$(cat "$RUNNER_TEMP/archive-base")
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$base"
+          test "$(head -1 "$RUNNER_TEMP/archive-verified")" = "$(git rev-parse HEAD)"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+      - name: Retire this verification branch after publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" HEAD
+          gh auth setup-git
+          git push --force-with-lease="$GITHUB_REF:$GITHUB_SHA" origin ":$GITHUB_REF"
