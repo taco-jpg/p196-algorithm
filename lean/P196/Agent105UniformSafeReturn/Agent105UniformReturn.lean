@@ -1,7 +1,7 @@
 import P196.Agent105UniformSafeReturn.Agent105AffineOrbit
 import P196.Agent105UniformSafeReturn.Agent105AffineShape
 import P196.Agent105UniformSafeReturn.Agent105AffineStability
-import P196.Agent105AffineComponents.Agent105ReturnTimeBound
+import P196.Dynamics.AffineRuns.Interfaces.ReturnTimeBound
 
 /-!
 Agent #105, session 8f1107db019a. Uniform positive safe returns for the original

@@ -1,5 +1,5 @@
-import P196.Agent105AffineComponents.Agent105AffineBasics
-import P196.AffineScalar.AffineArithmetic
+import P196.Dynamics.AffineRuns.Interfaces.AffineBasics
+import P196.Dynamics.AffineRuns.ScalarArithmetic.AffineArithmetic
 
 /-!
 Agent #105, session 8f1107db019a. Exact run-prefix algebra for the original
