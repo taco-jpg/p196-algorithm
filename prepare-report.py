@@ -20,7 +20,7 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 base = "e5cf080527138839260d082b26ee328f296a674e"
-stage = "8f7b488b7416a7934e6959213c143c259266231a"
+stage = "0d5aff7bcb0b7f5bedf28d3fd3025ba38c3a67f7"
 if git("rev-parse", "HEAD").decode().strip() != stage:
     raise SystemExit("The source checkout does not match the exact staged report tree")
 moves = json.loads((control / "report-moves.json").read_text())
@@ -154,5 +154,11 @@ for old in ["reports/research/AAECRightMinimumWidthFour/actual_review.json","rep
 note.write_text(after, encoding="utf-8")
 retain_edit(str(note), str(note), note.read_bytes(),
             "Rebase the four independently audited links to their uniform-cap evidence.")
+ledger["changes"] = sorted(reviewed.values(), key=lambda row: row["path"])
+write_json(ledger_path, ledger)
+
+note = "tools/audit_checkpoints.py"
+retain_edit(note, note, Path(note).read_bytes(),
+            "Resolve exact moved evidence and retain the original Markdown identity for the historical manifest.")
 ledger["changes"] = sorted(reviewed.values(), key=lambda row: row["path"])
 write_json(ledger_path, ledger)
