@@ -1,4 +1,4 @@
-import P196.Agent101ProtectedFamily.Compat
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-!
 # 正时间整数轨道与实际规范化字的回文等价

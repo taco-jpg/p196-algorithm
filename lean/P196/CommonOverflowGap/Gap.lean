@@ -1,4 +1,4 @@
-import P196.Agent8CommonOverflowDefect.Agent8DefectTransport
+import P196.CommonOverflowDefect.DefectTransport
 
 /-!
 Exact numerical evaluation of the existing common-overflow defect law.

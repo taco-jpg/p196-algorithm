@@ -10,6 +10,6 @@ Four opposed cuts cannot reach any full gauge refill source, with arbitrary natu
 The original-word adapters derive the cap cuts using actual carries, neutral reserves, and physical prefix-size ledgers.
 The scope is the exact correlated moving-cut interface; later returns and broader source classes remain open.
 No preserved domain, accepted cycle, all-time decimal witness, or196 verdict is claimed.
-Sources: `lean/P196/V3ReturnContract/`; registry: `lean/registry.d/V3ReturnContract.json`.
+Sources: `lean/P196/MovingWallRegeneration/ReturnContract/`; registry: `lean/registry.d/V3ReturnContract.json`.
 Details: `reports/V3ReturnContract.md`; Lean4.19 compilation and fresh official kernel replay passed.
 Original changed gate: PASS9builds/9fresh official replays/19audits,65.123727s,526012KiB,oneCPU/8GiB.

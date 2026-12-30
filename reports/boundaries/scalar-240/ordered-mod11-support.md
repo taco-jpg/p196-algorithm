@@ -14,4 +14,4 @@ Historical scope note (retained): The disposable controls at8b77db37fbf7375a8261
 
 Current follow-through: [W20Row239Downstream](closing-edge-downstream-exclusions.md) now proves the seven downstream exclusions under exactly capsB 23 rows=true and Row239Application.DomainsFit rows. Together with the ten direct closing-edge cuts, all17 measured deletions have conditional physical formalizations. Frozen masks remain explicit hypotheses; producer compatibility, external JavaScript/serialization provenance and clock-one440 support are separate.
 
-Actual source is lean/P196/W20ScalarT240/ChargeSupport.lean. The passed [complete receipt](../../research/W20ChargeSupport/verification.json) preserves exact source and registered endpoint audits. Issue481/8024370154 records the exact application and ownership.
+Actual source is lean/P196/ScalarCapChecks240/ChargeSupport.lean. The passed [complete receipt](../../research/W20ChargeSupport/verification.json) preserves exact source and registered endpoint audits. Issue481/8024370154 records the exact application and ownership.

@@ -10,5 +10,5 @@ The phase7 core begins10 or12; no leading11 entry or later acceptance is asserte
 Earlier fixed calculations and published HighPorts arithmetic are credited dependencies.
 Ten modules/22 endpoints;20 successful compiler/kernel checks; three failed drafts retained.
 Every endpoint uses only propext and Quot.sound; no numerical query or ordinary196 verdict.
-Proof: [PhaseFourAssembly.lean](../../../lean/P196/N76PhaseFourEntry/PhaseFourAssembly.lean); [report](../../../reports/boundaries/seam-period-76/phase-four-entry.md).
+Proof: [PhaseFourAssembly.lean](../../../lean/P196/SeamPeriod76/PhaseFourEntry/PhaseFourAssembly.lean); [report](../../../reports/boundaries/seam-period-76/phase-four-entry.md).
 Original changed gate passed:10 builds/10 fresh official replays/22 audits,60.054409seconds,501004KiB.

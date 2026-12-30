@@ -1,4 +1,4 @@
-import P196.Agent8CommonOverflowDefect.RawSymmetryObstruction
+import P196.CommonOverflowDefect.RawSymmetryObstruction
 
 /-!
 Exact local seam response on a genuine block of a cut partition.

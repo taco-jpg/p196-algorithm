@@ -1,5 +1,5 @@
 import P196.PeriodicCapReturn.Dynamics
-import P196.N228SpatialThreeBulk.Caps
+import P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.Caps
 
 /-! Small kernel certificate interface. Each closed block checks only 19^2
 roots; the actual complete physical step and its absolute clock are unchanged. -/

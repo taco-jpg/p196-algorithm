@@ -1,6 +1,6 @@
 import P196.Drafts.Agent9NooverflowHorizon.Agent9HorizonCounts
 import P196.Drafts.Agent9NooverflowHorizon.Agent9HorizonSafety
-import P196.Agent101ProtectedFamily.Compat
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-!
 Agent #9: supplementary finite-integer interpretation of the complete

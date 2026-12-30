@@ -456,7 +456,7 @@ Appendix B records their complete decimal values. The palindrome predicates cont
 
 ## 11. LEAN-VERIFIED — registered formal scope
 
-The new module `P196.Agent213KnownBaseMechanisms.KnownBases` imports the existing `P196.Drafts.Agent120NeutralBandCalibration.A120Certificate`. Its explicit data instantiate that generic theorem; no search, assumed certificate, or new foundational assumption enters the proofs.
+The new module `P196.KnownNondecimalBaseMechanisms.KnownBases` imports the existing `P196.Drafts.Agent120NeutralBandCalibration.A120Certificate`. Its explicit data instantiate that generic theorem; no search, assumed certificate, or new foundational assumption enters the proofs.
 
 | Base | Certificate edges | \(\sum\gamma\) | \(\sum(u+v)\) | Net gain |
 |---:|---:|---:|---:|---:|
@@ -475,7 +475,7 @@ Agent213.KnownBases.exists_lychrel17
 Agent213.KnownBases.exists_lychrel26
 ```
 
-The module `P196.Agent213KnownBaseMechanisms.CenterRigidity` proves `Agent213.center_rigidity` and `Agent213.center_base10_impossible`. These endpoints concern the six integer equations in Section 5. The derivation of those equations from the explicitly specified carry itinerary remains the complete paper proof in that section; the formal theorem's statement does not itself define the carry itinerary.
+The module `P196.KnownNondecimalBaseMechanisms.CenterRigidity` proves `Agent213.center_rigidity` and `Agent213.center_base10_impossible`. These endpoints concern the six integer equations in Section 5. The derivation of those equations from the explicitly specified carry itinerary remains the complete paper proof in that section; the formal theorem's statement does not itself define the carry itinerary.
 
 Both modules compile under **Lean 4.19.0**, with `Std` and the existing repository modules, without Mathlib. The certificate arithmetic endpoints depend on no axioms. The orbit theorems and center-rigidity endpoints use only the allowed standard axioms `propext`, `Classical.choice`, `Quot.sound`. Appendices C–E contain the complete new source and the actual compilation/audit output. The result registers \(20\) endpoints across \(2\) new modules.
 
@@ -1042,25 +1042,25 @@ info: ././././P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean:18
 info: ././././P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean:181:0: 'Agent120.Neutral.chain_run' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: ././././P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean:182:0: 'Agent120.Neutral.lychrel_of_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
 info: ././././P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean:183:0: 'Agent120.Neutral.lychrel_of_entry' depends on axioms: [propext, Quot.sound]
-ℹ [6/6] Built P196.Agent213KnownBaseMechanisms.KnownBases
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:151:0: 'Agent213.KnownBases.cert26_ok' does not depend on any axioms
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:152:0: 'Agent213.KnownBases.cert26_overflows' does not depend on any axioms
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:153:0: 'Agent213.KnownBases.cert26_gain' does not depend on any axioms
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:154:0: 'Agent213.KnownBases.lychrel26_template' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:155:0: 'Agent213.KnownBases.lychrel26_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:156:0: 'Agent213.KnownBases.exists_lychrel26' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:158:0: 'Agent213.KnownBases.cert11_ok' does not depend on any axioms
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:159:0: 'Agent213.KnownBases.cert11_overflows' does not depend on any axioms
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:160:0: 'Agent213.KnownBases.cert11_gain' does not depend on any axioms
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:161:0: 'Agent213.KnownBases.lychrel11_template' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:162:0: 'Agent213.KnownBases.lychrel11_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:163:0: 'Agent213.KnownBases.exists_lychrel11' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:164:0: 'Agent213.KnownBases.cert17_ok' does not depend on any axioms
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:165:0: 'Agent213.KnownBases.cert17_overflows' does not depend on any axioms
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:166:0: 'Agent213.KnownBases.cert17_gain' does not depend on any axioms
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:167:0: 'Agent213.KnownBases.lychrel17_template' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:168:0: 'Agent213.KnownBases.lychrel17_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Agent213KnownBaseMechanisms/KnownBases.lean:169:0: 'Agent213.KnownBases.exists_lychrel17' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [6/6] Built P196.KnownNondecimalBaseMechanisms.KnownBases
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:151:0: 'Agent213.KnownBases.cert26_ok' does not depend on any axioms
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:152:0: 'Agent213.KnownBases.cert26_overflows' does not depend on any axioms
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:153:0: 'Agent213.KnownBases.cert26_gain' does not depend on any axioms
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:154:0: 'Agent213.KnownBases.lychrel26_template' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:155:0: 'Agent213.KnownBases.lychrel26_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:156:0: 'Agent213.KnownBases.exists_lychrel26' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:158:0: 'Agent213.KnownBases.cert11_ok' does not depend on any axioms
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:159:0: 'Agent213.KnownBases.cert11_overflows' does not depend on any axioms
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:160:0: 'Agent213.KnownBases.cert11_gain' does not depend on any axioms
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:161:0: 'Agent213.KnownBases.lychrel11_template' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:162:0: 'Agent213.KnownBases.lychrel11_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:163:0: 'Agent213.KnownBases.exists_lychrel11' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:164:0: 'Agent213.KnownBases.cert17_ok' does not depend on any axioms
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:165:0: 'Agent213.KnownBases.cert17_overflows' does not depend on any axioms
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:166:0: 'Agent213.KnownBases.cert17_gain' does not depend on any axioms
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:167:0: 'Agent213.KnownBases.lychrel17_template' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:168:0: 'Agent213.KnownBases.lychrel17_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:169:0: 'Agent213.KnownBases.exists_lychrel17' depends on axioms: [propext, Classical.choice, Quot.sound]
 Build completed successfully.
 [build] OK
 [axioms] 20 endpoints checked

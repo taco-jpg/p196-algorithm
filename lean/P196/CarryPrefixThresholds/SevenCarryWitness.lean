@@ -1,4 +1,4 @@
-import P196.Agent10EightCarry.ActualCarryObservability
+import P196.CarryObservability.EightStepRecovery.ActualCarryObservability
 import P196.Agent104P620Witness.PalindromeBridge
 
 /-!

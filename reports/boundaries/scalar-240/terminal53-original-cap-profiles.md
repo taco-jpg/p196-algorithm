@@ -4,7 +4,7 @@ Status: PENDING CANONICAL VERIFICATION.
 
 ## Registered statements
 
-`P196.W20ScalarT240.Terminal53Caps` registers two ordinary-cap consumers in namespace `W20ScalarT240.PrefixWindow45.Terminal53Caps`.
+`P196.ScalarCapChecks240.Terminal53Caps` registers two ordinary-cap consumers in namespace `W20ScalarT240.PrefixWindow45.Terminal53Caps`.
 
 `caps_offset_terminal_profile` assumes only the original `capsB width rows = true` and an offset `b = 0 ∨ b = 80 ∨ b = 160`. It concludes `Terminal53.TerminalOffsetProfile rows b`: for every phase45 through53, the same actual row at `b+s`, cropped to the existing `profileWidth s`, belongs to the corresponding saved terminal domain. The observed widths remain4 through phase48,3 through phase52, and 2 at phase53.
 

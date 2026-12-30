@@ -1,4 +1,4 @@
-import P196.Agent1Pr104Repair.DelayedOverlapGate
+import P196.DelayedOverlapSafety.DelayedOverlapGate
 
 /-!
 Agent #114 / independent session s2124Z. WIP Lean 4.19.0 candidate.

@@ -1,5 +1,5 @@
 import P196.OriginalStreamSuccessor.Decoder
-import P196.Agent6CoordinateDynamics.CoordinateCycle
+import P196.CertificateCoordinates.CoordinateDynamics.CoordinateCycle
 
 /-!
 # Exact future agreement from the original coordinate streams

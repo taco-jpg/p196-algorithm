@@ -1,5 +1,5 @@
 import P196.MovingCorridorFlux.Core
-import P196.Agent102AffineScalar.Agent102AffineArithmetic
+import P196.AffineScalar.AffineArithmetic
 
 /-! Finite integer matrix arithmetic for independent run parameters. -/
 

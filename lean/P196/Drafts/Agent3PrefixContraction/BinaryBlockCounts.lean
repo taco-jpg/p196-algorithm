@@ -1,4 +1,4 @@
-import P196.Agent101ProtectedFamily.FamilyCardinality
+import P196.ProtectedCoefficientFamilies.FamilyCardinality
 
 /-!
 State-dependent finite binary word counts. The enumeration is the existing

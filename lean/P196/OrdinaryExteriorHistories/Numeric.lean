@@ -1,6 +1,6 @@
 import P196.FiniteExteriorHistories.Obstruction
-import P196.Agent101ProtectedFamily.Compat
-import P196.Agent6CertificateCoordinateAudit.OuterBridge
+import P196.ProtectedCoefficientFamilies.Compat
+import P196.CertificateCoordinates.CertificateCoordinateAudit.OuterBridge
 
 /-!
 # Ordinary digit observations

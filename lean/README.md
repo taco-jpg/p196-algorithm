@@ -49,13 +49,13 @@ import P196.FoldedDFAMonitor.Actual196Certificate
 
 A **cap** specifies the boundary of a repeating digit pattern. To reuse a block of steps indefinitely, its final step must match the start of the next block.
 
-- In the [W20 construction](../reports/boundaries/scalar-240/complete-raw-return-assembly.md), [`capsB`](P196/W20ScalarT240/Spec.lean#L81-L88) checks all 240 rows, including row 239 back to row 0. [`caps_lychrel_at_reserve`](P196/W20ScalarT240/AssemblySafety.lean#L62-L76) gives a positive decimal example for any reserve of at least one **if** those rows pass. Finding such rows remains open. [Contract](registry.d/W20Assembly.json) · [Verification](../reports/research/W20Assembly/verification-fresh-e5c5b8d.json)
+- In the [W20 construction](../reports/boundaries/scalar-240/complete-raw-return-assembly.md), [`capsB`](P196/ScalarCapChecks240/Spec.lean#L81-L88) checks all 240 rows, including row 239 back to row 0. [`caps_lychrel_at_reserve`](P196/ScalarCapChecks240/AssemblySafety.lean#L62-L76) gives a positive decimal example for any reserve of at least one **if** those rows pass. Finding such rows remains open. [Contract](registry.d/W20Assembly.json) · [Verification](../reports/research/W20Assembly/verification-fresh-e5c5b8d.json)
 - A different [684-row construction](../results/PeriodicLeftFiveExclusion.md) has a proved obstruction. [`no_left_caps684_width5`](P196/PeriodicCapReturn/LeftFive.lean#L67-L75) excludes a width-five left root at each of three cuts of the specified pattern. Other widths remain outside that theorem. The [registry](registry.d/PeriodicLeftFiveExclusion.json) retains an early pending description. The [later run](../reports/research/PeriodicLeftFiveExclusion/verification.json) records the completed checks.
 
 ## A witness in base 20
 
 Follow the [short result](../results/nondecimal/neutral-cycles/base-20-neutral-certificate.md) to the [construction and recovery history](../reports/nondecimal/neutral-cycles/base-20-neutral-certificate.md).
-Here [`cert20_ok` through `exists_lychrel20`](P196/Agent116Base20Certificate/Certificate.lean#L60-L77) supply an explicit accepted cycle and a witness.
+Here [`cert20_ok` through `exists_lychrel20`](P196/Base20NeutralBandCertificate/Certificate.lean#L60-L77) supply an explicit accepted cycle and a witness.
 The [registered statement](registry.d/Agent116Base20Certificate.json) uses base 20 throughout. The decimal questions remain open.
 
 ## Checking the evidence

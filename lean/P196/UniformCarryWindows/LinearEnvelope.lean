@@ -1,5 +1,5 @@
 import P196.CarryCountDecoding.CarryCountDecoding
-import P196.Agent9DigitSumWindows.ProfileIsolation
+import P196.DigitSumWindows.ProfileIsolation
 
 /-!
 A finite-mass estimate for nonnegative profiles transported by the two

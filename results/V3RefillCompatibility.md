@@ -10,6 +10,6 @@ Accepted head17 has nonempty source ancestry0..7 or10..16 and actual neighbor<=1
 Both head17/head18 source classes supply actual phase11 LEFT high carry after3 complete original splices.
 Reached full/weak refill expressions force the next middle carry1 for every finite earlier prefix.
 No arbitrary final2 recut exclusion, closed return, all-time witness, or196 verdict is claimed.
-Sources: `lean/P196/V3RefillCompatibility/`; registry: `lean/registry.d/V3RefillCompatibility.json`; details: `reports/V3RefillCompatibility.md`.
+Sources: `lean/P196/MovingWallRegeneration/RefillCompatibility/`; registry: `lean/registry.d/V3RefillCompatibility.json`; details: `reports/V3RefillCompatibility.md`.
 Compile/replay/axiom audits passed; reused infrastructure and exact theorem limits are documented.
 Original changed gate: PASS11builds/11fresh official replays/21audits,227.440265s,1144508KiB,oneCPU/8GiB.

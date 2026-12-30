@@ -1,5 +1,5 @@
 import P196.PaperSaturated612.Orbit
-import P196.Agent2SaturatedProfile.Agent2SaturatedProfile
+import P196.SaturatedProfile.SaturatedProfile
 
 /-! Saturated accepted certificates force the actual alternating overflow
 itinerary. Their 6/12 phase sequence is independently derived from LocalOK. -/

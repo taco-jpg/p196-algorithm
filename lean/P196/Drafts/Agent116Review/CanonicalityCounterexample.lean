@@ -1,4 +1,4 @@
-import P196.Agent6CertificateCoordinateAudit.OuterBounds
+import P196.CertificateCoordinates.CertificateCoordinateAudit.OuterBounds
 
 /-! A scope fixture: bounded phase-valid words need not satisfy validOuter.
 The selected invalid-head word exits cap2 at time six; it is not a cycle or

@@ -1,4 +1,4 @@
-import P196.Agent10EightCarry.ActualCarryObservability
+import P196.CarryObservability.EightStepRecovery.ActualCarryObservability
 
 /-!
 Reconstruction predicates with one fixed initial width. The width is a

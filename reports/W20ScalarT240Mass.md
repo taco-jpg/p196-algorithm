@@ -12,7 +12,7 @@ S and S' are the sums of the actual source and successor coefficients. L and H a
 
 The formal natural-number equation is `dst.sum + massDebit t + 9*edgeCarryMass t src = 2*src.sum + massCredit t`. Keeping both sides balanced avoids truncated natural subtraction. Its modulo-9 consequence is valid at every actual cap row, including the literal 239-to-0 edge. No shorter temporal period is imposed on the 240 cap words.
 
-Canonical module: [Mass.lean](../lean/P196/W20ScalarT240/Mass.lean).
+Canonical module: [Mass.lean](../lean/P196/ScalarCapChecks240/Mass.lean).
 
 - `W20ScalarT240.edge_mass_exact`;
 - `W20ScalarT240.edge_mass_mod9`;

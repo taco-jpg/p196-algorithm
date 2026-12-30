@@ -1,4 +1,4 @@
-import P196.Agent5ExactDigitStreams.AdicDigits
+import P196.DigitStreams.ExactDigitStreams.AdicDigits
 
 /-!
 # The low observation at the original word width

@@ -1,4 +1,4 @@
-import P196.Agent119EightFamilies.TemporalResidues
+import P196.EightPalindromeFamilyExclusions.TemporalResidues
 
 /-!
 Finite arithmetic for perfect-power compatibility with the existing six

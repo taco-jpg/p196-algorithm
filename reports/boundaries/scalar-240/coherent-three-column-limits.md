@@ -25,8 +25,8 @@ scalar_width_four_first_edge_fails checks a concrete omitted boundary: completin
 ## Sources and recovery
 
 Canonical modules:
-- lean/P196/W20ScalarT240/TripleWitness.lean
-- lean/P196/W20ScalarT240/TripleInterface.lean
+- lean/P196/ScalarCapChecks240/TripleWitness.lean
+- lean/P196/ScalarCapChecks240/TripleInterface.lean
 
 The actual search, all eight uncompressed witnesses, port provenance, finite support, failed-attempt diagnostics and corrected exporter are preserved at source checkpoint d96e2ecdf2d3f3df2d2356a574acba162714f756, branch research/494839-w20-triple-checkpoint, under research/checkpoints/494839-w20-triple. The search used9861 candidate states and26106 witness edges. These computational counts are provenance, not theorem premises.
 

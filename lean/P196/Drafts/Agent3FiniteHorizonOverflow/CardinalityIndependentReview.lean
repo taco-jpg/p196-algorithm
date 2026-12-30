@@ -1,4 +1,4 @@
-import P196.Agent101ProtectedFamily.FamilyCardinality
+import P196.ProtectedCoefficientFamilies.FamilyCardinality
 
 namespace P196.Agent3.OverflowHorizon.CardinalityIndependentReview
 

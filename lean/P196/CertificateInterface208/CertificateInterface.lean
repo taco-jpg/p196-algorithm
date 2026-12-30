@@ -1,5 +1,5 @@
 import P196.CertificateInterface208.RankLifting
-import P196.Agent2SaturatedProfile.CertificatePhases
+import P196.SaturatedProfile.CertificatePhases
 
 /-! A checked complementary return certificate must contain an interface
 of length at least three. The exclusion uses the full local interface update

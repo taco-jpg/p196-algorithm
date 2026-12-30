@@ -1,5 +1,5 @@
 import P196.Drafts.Agent109TemplateStepSafety.NoPalStep
-import P196.Agent101ProtectedFamily.Compat
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-! Agent #109: `template_orbit_safe` restated with the accepted `Lychrel196`
 semantics and Agent #8's `template`. -/

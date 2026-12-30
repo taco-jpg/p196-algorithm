@@ -1,4 +1,4 @@
-import P196.Agent6CertificateCoordinateAudit.OuterBounds
+import P196.CertificateCoordinates.CertificateCoordinateAudit.OuterBounds
 
 /-! Cap-three extension of the unchanged Agent 7 outer projection.
 Finite computation below is checked by Lean's kernel. -/

@@ -1,4 +1,4 @@
-import P196.N76AssemblyMod11.Data
+import P196.SeamPeriod76.AssemblyModEleven.Data
 import P196.LatticeBand.Digits
 
 /-! The previously published rec0 phase data and exact finite carry identities.

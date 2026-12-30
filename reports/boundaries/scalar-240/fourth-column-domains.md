@@ -8,10 +8,10 @@ Every original `capsB width rows = true` with `4 <= width` retains the actual co
 
 | Registered scope | Active Lean source |
 | --- | --- |
-| The exact nine stage/data definitions | [FourthData.lean](../../../lean/P196/W20ScalarT240/FourthData.lean) |
+| The exact nine stage/data definitions | [FourthData.lean](../../../lean/P196/ScalarCapChecks240/FourthData.lean) |
 | Eight pruning equalities for each of twelve phases | [FourthCertificates](../../../lean/P196/W20ScalarT240/FourthCertificates/) |
-| Initial-domain equality, all 96 pruning equalities, final count 561, exact projected/removed tables and counts 130/12 | [FourthFinite.lean](../../../lean/P196/W20ScalarT240/FourthFinite.lean) |
-| `fourthStep_mod12`, `fourth_closed_domains`, `caps_fourth_domains` and `caps_fourth_projected_pairs` | [FourthGraph.lean](../../../lean/P196/W20ScalarT240/FourthGraph.lean) |
+| Initial-domain equality, all 96 pruning equalities, final count 561, exact projected/removed tables and counts 130/12 | [FourthFinite.lean](../../../lean/P196/ScalarCapChecks240/FourthFinite.lean) |
+| `fourthStep_mod12`, `fourth_closed_domains`, `caps_fourth_domains` and `caps_fourth_projected_pairs` | [FourthGraph.lean](../../../lean/P196/ScalarCapChecks240/FourthGraph.lean) |
 
 The [registry](../../../lean/registry.d/W20ScalarT240FourthDomains.json) records 15 modules and 23 endpoints. The receipt at `ce08abdc8fb38df160bf546bd282d8dcaf24864a` selects those 15 modules against base `56820e91df06aeb21b2b03c57011c094828f2862`, with 15 accepted unchanged replay keys, zero fresh replays and all 23 endpoint audits passed. [The earlier cf919770 receipt](../../research/W20ScalarT240FourthDomains/original-cf919770-verification.json) retains the 15 fresh official replays; its outer job subsequently failed during export parsing. This is changed-source verification. [Current whole-tree verification](../../../docs/VERIFICATION.md#current-active-verification) records the complete composed coverage separately.
 
@@ -23,7 +23,7 @@ The actual low carry, width-4 exterior predecessor and every true 239-to-0 trans
 
 Physical foundation `67b26a2f/7ecde822` passed two fresh official replays and four endpoint audits. Finite draft `1d2bf2fd` has SHA-256 `3a5912458eb3655f953c4e49bc91f07a1fdf908b5fefa1017ab23b0d4ffccac9`. Its graph, generator, inputs and 905388 software controls are preserved at that historical commit. Controls alone are not Lean verification.
 
-Current proof map: [FourthFinite](../../../lean/P196/W20ScalarT240/FourthFinite.lean), the [twelve phase-certificate modules](../../../lean/P196/W20ScalarT240/FourthCertificates/), and [FourthGraph](../../../lean/P196/W20ScalarT240/FourthGraph.lean) are registered in [FourthDomains](../../../lean/registry.d/W20ScalarT240FourthDomains.json). The [completed canonical report](../../research/W20ScalarT240FourthDomains/verification.json) at source `ce08abdc8fb38df160bf546bd282d8dcaf24864a` records all four verification phases passed. The pending-verification sentences below preserve the earlier partitioned-source intake; they no longer describe this package's current gate status.
+Current proof map: [FourthFinite](../../../lean/P196/ScalarCapChecks240/FourthFinite.lean), the [twelve phase-certificate modules](../../../lean/P196/W20ScalarT240/FourthCertificates/), and [FourthGraph](../../../lean/P196/ScalarCapChecks240/FourthGraph.lean) are registered in [FourthDomains](../../../lean/registry.d/W20ScalarT240FourthDomains.json). The [completed canonical report](../../research/W20ScalarT240FourthDomains/verification.json) at source `ce08abdc8fb38df160bf546bd282d8dcaf24864a` records all four verification phases passed. The pending-verification sentences below preserve the earlier partitioned-source intake; they no longer describe this package's current gate status.
 
 The [exact export](../../research/W20ScalarT240FourthDomains/fourth-export.txt), [earlier successful proof receipt](../../research/W20ScalarT240FourthDomains/original-cf919770-verification.json), [failed finite-gate receipt](../../research/W20ScalarT240FourthDomains/failed-46bd0fa9-receipt.json), [block partition](../../../research/checkpoints/4363-t240-fourth/block-partition.json), and [memory partition](../../../research/checkpoints/4363-t240-fourth/memory-partition.json) remain separate evidence. The [retained failure logs](../../research/W20ScalarT240FourthDomains/) preserve the failed build and export attempts rather than replacing them with the later successful outcome.
 

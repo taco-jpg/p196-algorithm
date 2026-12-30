@@ -1,4 +1,4 @@
-import P196.Agent205InterfaceGrowth.CyclicGuards
+import P196.CyclicInterfaceGuard.CyclicGuards
 
 /-! REPORT_208 §4.2. The maximum prefix deficit at every cyclic phase is
 the componentwise least cyclic bound. This reuses the existing reserve

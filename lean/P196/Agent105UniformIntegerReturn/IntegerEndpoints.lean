@@ -1,4 +1,4 @@
-import P196.Agent101ProtectedFamily.Compat
+import P196.ProtectedCoefficientFamilies.Compat
 import P196.Foundations.ActualWordBridge
 
 /-!

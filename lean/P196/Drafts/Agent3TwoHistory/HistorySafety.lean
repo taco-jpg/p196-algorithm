@@ -1,6 +1,6 @@
 import P196.Drafts.Agent3TwoHistory.ActualHistories
-import P196.Agent101ProtectedFamily.IntegerInterfaces
-import P196.Agent101ProtectedFamily.FiniteHorizonTheorem
+import P196.ProtectedCoefficientFamilies.IntegerInterfaces
+import P196.ProtectedCoefficientFamilies.FiniteHorizonTheorem
 
 /-!
 Ordinary-integer safety for the explicit two incoming histories.

@@ -33,10 +33,10 @@ The two current labelled21 query manifests and their two failed-attempt manifest
 | Source | Registered role |
 | --- | --- |
 | [FifthCertificates](../../../lean/P196/W20ScalarT240/FifthCertificates/) | Twelve `seed_checked` endpoints cover every one of the 561 Fourth-seed fibers, each with all 19 choices of the fifth coefficient. The internal fiber declarations are parts of the same finite certificate. |
-| [FifthFiniteData.lean](../../../lean/P196/W20ScalarT240/FifthFiniteData.lean) | Nine endpoints expose the conjunction's two obligations, check the exact projections/membership and prove totals 2,067/469/120 across the twelve phase lists. |
-| [FifthFinite.lean](../../../lean/P196/W20ScalarT240/FifthFinite.lean) | Three endpoints assemble all phases into complete node acceptance and the separate rank-zero-to-full-domain lookup. |
-| [FifthRankConsumer.lean](../../../lean/P196/W20ScalarT240/FifthRankConsumer.lean) | Four endpoints consume the exact certificates on the actual 240-row path. Both endpoint entries are positive before the target-zero shortcut is used; `next (prev t) = t` uses the real closing edge. |
-| [FifthGraph.lean](../../../lean/P196/W20ScalarT240/FifthGraph.lean) | Three final endpoints discharge those certificate premises for every original `capsB width rows = true`, `5 <= width` and `t < 240`. |
+| [FifthFiniteData.lean](../../../lean/P196/ScalarCapChecks240/FifthFiniteData.lean) | Nine endpoints expose the conjunction's two obligations, check the exact projections/membership and prove totals 2,067/469/120 across the twelve phase lists. |
+| [FifthFinite.lean](../../../lean/P196/ScalarCapChecks240/FifthFinite.lean) | Three endpoints assemble all phases into complete node acceptance and the separate rank-zero-to-full-domain lookup. |
+| [FifthRankConsumer.lean](../../../lean/P196/ScalarCapChecks240/FifthRankConsumer.lean) | Four endpoints consume the exact certificates on the actual 240-row path. Both endpoint entries are positive before the target-zero shortcut is used; `next (prev t) = t` uses the real closing edge. |
+| [FifthGraph.lean](../../../lean/P196/ScalarCapChecks240/FifthGraph.lean) | Three final endpoints discharge those certificate premises for every original `capsB width rows = true`, `5 <= width` and `t < 240`. |
 
 The full code is `6859*x + 361*z + 19*y + w`. The advertised counts are sums of phase-indexed list lengths, not counts of distinct unlabelled codes. The final tables and the actual-cap necessity implication are formalized. The saved 12-round intermediate sizes, 18,350/3,642 edge totals, external JavaScript/V8 predicate correspondence and producer/serializer equivalence remain separately recorded computational claims. No sufficiency, realizability of every surviving path, shorter cap-row period, activated search cut or accepted cap follows.
 

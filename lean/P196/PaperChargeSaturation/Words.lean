@@ -1,5 +1,5 @@
 import P196.PaperChargeSaturation.Residues
-import P196.Agent2SaturatedProfile.CertificateCharge
+import P196.SaturatedProfile.CertificateCharge
 
 /-! Literal mirrored pairwords carrying the three modular center charges. -/
 namespace PaperChargeSaturation

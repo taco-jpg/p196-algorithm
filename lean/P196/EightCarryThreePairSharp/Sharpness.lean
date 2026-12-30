@@ -1,5 +1,5 @@
 import P196.EightCarryThreePairSharp.Reconstruction
-import P196.Agent10NineCarrySharp.Agent10EightCarryCounterexample
+import P196.CarryObservability.NineStepSharpness.EightCarryCounterexample
 
 /-!
 Agent #10: three is the largest uniform active-prefix length determined by

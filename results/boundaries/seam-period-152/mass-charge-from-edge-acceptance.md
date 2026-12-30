@@ -8,5 +8,5 @@ Three recovered private modules /11 endpoints retain the prior arithmetic; four 
 The existing frame certificate, deterministic successor/window API, normalization geometry, and76-phase transport are imported.
 No free carry, supplied scalar recurrence, numerical input mutation, solver call, accepted seam, decimal witness, or196 decision is asserted.
 All seven sources compiled and passed official kernel replay with standard axioms; source-matched receipts are retained privately.
-Sources: `lean/P196/N152LapCharge/`; registry: `lean/registry.d/N152LapCharge.json`.
+Sources: `lean/P196/SeamPeriod152/LapCharge/`; registry: `lean/registry.d/N152LapCharge.json`.
 Details and attribution: `reports/boundaries/seam-period-152/mass-charge-from-edge-acceptance.md`.

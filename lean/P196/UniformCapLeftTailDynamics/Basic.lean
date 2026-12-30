@@ -1,4 +1,4 @@
-import P196.N152CarrySeparation.NeutralRunInverse
+import P196.SeamPeriod152.CarrySeparation.NeutralRunInverse
 
 /-! Exact temporal tail equations for a finite left cap, retaining the actual
 incoming normalization carry. No periodic cap is asserted to exist. -/

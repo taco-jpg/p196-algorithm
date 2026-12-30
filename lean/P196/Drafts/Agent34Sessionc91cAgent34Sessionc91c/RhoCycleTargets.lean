@@ -1,4 +1,4 @@
-import P196.Agent6CoordinateDynamics.CoordinateCycle
+import P196.CertificateCoordinates.CoordinateDynamics.CoordinateCycle
 
 /-!
 Agent #115: arithmetic theorem targets only; not themselves proofs.

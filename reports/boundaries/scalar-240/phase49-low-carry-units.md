@@ -10,7 +10,7 @@ The retained source maps CSP17739/19659/21579 to positive native variables64595/
 
 ## Source and verification
 
-Module: `P196.W20ScalarT240.LowCarryUnits`.
+Module: `P196.ScalarCapChecks240.LowCarryUnits`.
 
 Endpoints: `W20ScalarT240.LowCarryUnits.caps_unit_bits_false` and `W20ScalarT240.LowCarryUnits.caps_unit_payloadB`.
 

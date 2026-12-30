@@ -7,7 +7,7 @@ The neutral run is 1 only at phases 19, 26, 68; the cut is in range.
 The local endpoints assume no seam width, right control, independent carry, model equation, or solver result.
 The width 18 LEFT6/RIGHT5 Shape corollary gives the implication at all 76 phases.
 Historical numerical UNSAT and CNF-coverage caveats remain separate; no physical exclusion is inferred.
-One Lean module, five endpoints: [source](../lean/P196/N76BoundaryControlCoverage/Coverage.lean).
+One Lean module, five endpoints: [source](../lean/P196/SeamPeriod76/BoundaryControlCoverage/Coverage.lean).
 Statement, prior-control attribution and verification: [report](../reports/N76BoundaryControlCoverage.md).
 Public-path gate: one build, one independent kernel replay, five endpoint audits, ALL CHECKS PASSED.
 Unrestricted N76 and the global ordinary-decimal conjecture remain unresolved.

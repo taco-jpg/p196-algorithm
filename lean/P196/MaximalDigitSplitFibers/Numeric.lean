@@ -1,5 +1,5 @@
 import P196.MaximalDigitSplitFibers.Gap
-import P196.Agent101DigitSplit.Agent101NumericFibers
+import P196.DigitSplitFibers.Enumeration.NumericFibers
 
 /-!
 Agent #7: exact maximum and sharp submaximum for complete ordinary-integer

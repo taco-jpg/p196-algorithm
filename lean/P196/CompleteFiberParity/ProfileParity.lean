@@ -1,4 +1,4 @@
-import P196.Agent101DigitSplit.Agent101NumericFibers
+import P196.DigitSplitFibers.Enumeration.NumericFibers
 
 set_option autoImplicit false
 

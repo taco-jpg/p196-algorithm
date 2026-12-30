@@ -1,5 +1,5 @@
 import P196.UniformCapGluing.SixChecker
-import P196.N228LapRotation.LapRotation
+import P196.ThreeLapSeamCycles.LapRotation.LapRotation
 
 /-! Canonical API integration of the whole-lap cap rotation argument already
 recorded in issue #476, comment 8018608541. The published row permutation is

@@ -1,5 +1,5 @@
 import P196.Drafts.Agent103ResidualFive.ResidualFiveShape
-import P196.Agent101DigitSplit.Agent101NumericFibers
+import P196.DigitSplitFibers.Enumeration.NumericFibers
 
 /-!
 # The ordinary-integer fiber of the residual-five predecessor

@@ -9,5 +9,5 @@ The terminal4/13 gauge is reused and attributed.
 `ordinary_refill_step` proves the actual decimal step with inner k+pC(t) and outer a unchanged.
 Actual recreation of the paid refill source and a sustainable return remain unproved.
 No closed invariant, decimal Lychrel witness, or196 decision is claimed.
-Lean: `lean/P196/V3NineRefill/`; seven modules and twenty-five endpoints.
+Lean: `lean/P196/MovingWallRegeneration/CoefficientNineRefill/`; seven modules and twenty-five endpoints.
 Scope: `reports/V3NineRefill.md`; registry: `lean/registry.d/V3NineRefill.json`.

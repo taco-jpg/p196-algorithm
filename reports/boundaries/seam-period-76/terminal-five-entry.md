@@ -6,7 +6,7 @@ For every bounded finite wordV, this package constructs two matching original ph
 
 ## The complete phase6 predecessor
 
-[TerminalFiveEntry](../../../lean/P196/N76TerminalFiveEntry/TerminalFiveEntry.lean) defines `source T := word 7 1 8 1 4 ((1 :: T) ++ [7,3])`. Its `inner T` is the complete zip of `norm(T,0).digits++[7+c]` with `(1+e)::norm(T.reverse,0).digits.reverse`, wherec and e are the actual carries. For boundedT, inner is bounded by18 and has lengthT.length+1.
+[TerminalFiveEntry](../../../lean/P196/SeamPeriod76/TerminalFiveEntry/TerminalFiveEntry.lean) defines `source T := word 7 1 8 1 4 ((1 :: T) ++ [7,3])`. Its `inner T` is the complete zip of `norm(T,0).digits++[7+c]` with `(1+e)::norm(T.reverse,0).digits.reverse`, wherec and e are the actual carries. For boundedT, inner is bounded by18 and has lengthT.length+1.
 
 The actual middle low normalization begins2 and ends `[7+c,3]`, with exit0. Its reversed normalization begins `[3,7]` and ends `[1+e]`, also with exit0. Both whole-source ports are retained. The full original phase6 window is
 
@@ -18,7 +18,7 @@ The first final5 belongs to the target; the second is the original discarded rig
 
 ## An original phase5 supply
 
-[PhaseFiveSupply](../../../lean/P196/N76TerminalFiveEntry/PhaseFiveSupply.lean) defines
+[PhaseFiveSupply](../../../lean/P196/SeamPeriod76/TerminalFiveEntry/PhaseFiveSupply.lean) defines
 
 ```lean
 mixed R := List.zipWith (·+·) (norm 10 R 0).1 (norm 10 R.reverse 1).1.reverse
@@ -34,7 +34,7 @@ For every boundedV, resetCore derives both required ports. The leading10 fixes t
 
 ## The attained word supplies the actual prefix condition
 
-[TerminalFivePorts](../../../lean/P196/N76TerminalFiveEntry/TerminalFivePorts.lean) proves `inner(D++[1])=B++[8]` for boundedD. Thus
+[TerminalFivePorts](../../../lean/P196/SeamPeriod76/TerminalFiveEntry/TerminalFivePorts.lean) proves `inner(D++[1])=B++[8]` for boundedD. Thus
 
 ```lean
 entryWord V := inner (mixed (resetCore V))
@@ -61,7 +61,7 @@ The module endpoint counts are TerminalFiveEntry2, PhaseFiveSupply4, and Termina
 
 The original phase5_entry, flexible low/high normalization, digit/carry bounds, append law, frame6 certificate, and accepted width equality are reused. The new content is the exact `[13,11]` supply/reset, attained terminal5 predecessor, and actual shared prefix port. The earlier terminal7 sources remain unchanged.
 
-Only three import lines are relocated. Every proof body and namespace is unchanged. The sole external dependency is `P196.N76AdjustableEntry.PhaseSixAdjustable`; it is not copied. `TerminalFivePorts` is the single registry root with exact three-module closure. Later HighTailEntry work is excluded.
+Only three import lines are relocated. Every proof body and namespace is unchanged. The sole external dependency is `P196.SeamPeriod76.AdjustableEntry.PhaseSixAdjustable`; it is not copied. `TerminalFivePorts` is the single registry root with exact three-module closure. Later HighTailEntry work is excluded.
 
 No numerical solver, model/input mutation, source return, closed cycle, all-time decimal witness, ordinary196 entry, or decision of the196 conjecture is supplied.
 

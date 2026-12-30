@@ -1,4 +1,4 @@
-import P196.Agent6CertificateCoordinateAudit.OuterBounds
+import P196.CertificateCoordinates.CertificateCoordinateAudit.OuterBounds
 
 /-!
 Agent #114. A kernel-reduced finite escape checker for the existing exterior

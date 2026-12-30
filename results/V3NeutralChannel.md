@@ -9,5 +9,5 @@ Deeper five/six-coefficient source classes restore three/four suffix coefficient
 The specified `[15,6,4,11,4,5]` right cap fails at phase10 for any bounded upstream word; this is an exact cap diagnostic.
 The spatial8/period2 bulk is attributed to the old clock10 band census.
 No returned caps, closed cycle, decimal witness, or196 decision is supplied.
-Lean: `lean/P196/V3NeutralChannel/`; eight modules and thirty-nine endpoints.
+Lean: `lean/P196/MovingWallRegeneration/NeutralChannel/`; eight modules and thirty-nine endpoints.
 Scope: `reports/V3NeutralChannel.md`; registry: `lean/registry.d/V3NeutralChannel.json`.

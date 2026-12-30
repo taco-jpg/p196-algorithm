@@ -1,4 +1,4 @@
-import P196.Agent2SaturatedProfile.CertificateConsequences
+import P196.SaturatedProfile.CertificateConsequences
 
 /-!
 Agent #13 — M99-A03: coordinatewise gap-gain interface.

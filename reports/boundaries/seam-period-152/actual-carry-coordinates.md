@@ -134,7 +134,7 @@ Four failed compile attempts are retained: one list-association rewrite in the h
 
 The exact proof and mapping receipts are `verification_62.json` and `carry_rows_62.json` in the private archive. These bind every source, successful compiler/replay log, original model metadata, original names, and unchanged enriched name prefix.
 
-For private import coherence, the already verified parent source `N152EvenTailsActual.lean` was copied as `N152EvenTailsForCarry.lean` with only its `PhysicalEven` import redirected to the private dependency. Its proof bodies and namespace are byte-identical outside imports. That compatibility copy was compiled and officially replayed, is fully attributed, and is excluded from the six new public modules. Public `EvenLowCarries` imports `P196.N152EvenTails.N152EvenTails` directly. The original source hash, import-only diff, and receipts are pinned separately.
+For private import coherence, the already verified parent source `N152EvenTailsActual.lean` was copied as `N152EvenTailsForCarry.lean` with only its `PhysicalEven` import redirected to the private dependency. Its proof bodies and namespace are byte-identical outside imports. That compatibility copy was compiled and officially replayed, is fully attributed, and is excluded from the six new public modules. Public `EvenLowCarries` imports `P196.SeamPeriod152.EvenTerminalBounds` directly. The original source hash, import-only diff, and receipts are pinned separately.
 
 ## Public repository gate
 

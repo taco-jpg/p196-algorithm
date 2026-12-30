@@ -1,4 +1,4 @@
-import P196.Agent1Pr104Repair.DecimalDelayBridge
+import P196.DelayedOverlapSafety.DecimalDelayBridge
 
 /-!
 Overflow-sensitive persistence of runs of pair coefficient 18.

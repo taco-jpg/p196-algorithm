@@ -1,5 +1,5 @@
 import P196.PaperRunRewrite.Interfaces
-import P196.Agent101ProtectedFamily.Compat
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-! D1 for canonical ordinary integers. Every bound, symmetry fact and
 overflow used by the rewrite is derived from the actual pair word. -/

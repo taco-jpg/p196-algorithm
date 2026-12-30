@@ -62,7 +62,7 @@ Run `python3 calculation/x07_five_return/quotient_mod11.py`. It imports no P196 
 - 10,101 actual whole-decimal guarded additions with q=11 (mod99), using `N+reverse10(N)` independently of the quotient expression;
 - source residues at every h=5,...,1000, and divisibility of all three endpoint types.
 
-All checks passed. They are controls for the displayed arbitrary-width proof, not a replacement for it. The modular lemma is formalized in `lean/P196/X07QuotientMod11/Basic.lean` and registered by `lean/registry.d/X07QuotientMod11.json`.
+All checks passed. They are controls for the displayed arbitrary-width proof, not a replacement for it. The modular lemma is formalized in `lean/P196/RepunitQuotients/ModElevenDynamics.lean` and registered by `lean/registry.d/X07QuotientMod11.json`.
 
 ## Formalization
 
@@ -81,6 +81,6 @@ For every positive q with q=2 modulo9, every scalar iterate F^t(q) with t>=6 is 
 
 Let d be the decimal length of q. Choose an odd exponent h>d+6. The known X07 scalar law preserves charge2 and increases digit length by at most one per addition. Hence the first six scalar steps remain guarded at h, so ordinary decimal iteration gives `S^j((10^h-1)q)=(10^h-1)F^j(q)` for 0<=j<=6. The existing theorem makes the j=6 integer divisible by11. Because h is odd, `10^h-1=9 (mod11)` is coprime to11. Therefore 11 divides F^6(q). The formal scalar invariant proved above supplies every later time.
 
-This theorem is formalized in `lean/P196/X07QuotientAbsorption/Basic.lean`, importing the newly published `P196.X07GuardBridge.Guard`. The six registered endpoints include exact equivalence of the two positive scalar maps, an odd-exponent embedding of any finite scalar prefix, absorption at time six and every later time, and the canonical-source ancestry bound. For each requested time t the formal proof chooses the auxiliary odd exponent h=2*F^t(q)+1; it does not assert that one auxiliary exponent works forever. An actual bridge may still leave the scalar11 class, as the explicit four-step counterexample in `gauge-return-closure.md` demonstrates; guarded continuation then re-enters it within six scalar additions, unless it exits sooner.
+This theorem is formalized in `lean/P196/RepunitQuotients/ChargeTwoDivisibilityAbsorption.lean`, importing the newly published `P196.RepunitQuotients.GuardedArithmetic.Guard`. The six registered endpoints include exact equivalence of the two positive scalar maps, an odd-exponent embedding of any finite scalar prefix, absorption at time six and every later time, and the canonical-source ancestry bound. For each requested time t the formal proof chooses the auxiliary odd exponent h=2*F^t(q)+1; it does not assert that one auxiliary exponent works forever. An actual bridge may still leave the scalar11 class, as the explicit four-step counterexample in `gauge-return-closure.md` demonstrates; guarded continuation then re-enters it within six scalar additions, unless it exits sooner.
 
 The registered corollary `original_five_source_ancestry_bound` states that `F^t(q)=9*10^(h-1)-52` with positive charge-two q and h>=5 forces t<6. The odd-width gauge family avoids this exact-source obstruction.

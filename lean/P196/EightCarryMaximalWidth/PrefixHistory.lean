@@ -1,5 +1,5 @@
 import P196.Agent104P620Witness.ActualPrefix
-import P196.Agent10EightCarry.DifferenceObservability
+import P196.CarryObservability.EightStepRecovery.DifferenceObservability
 
 /-!
 Agent #10: synchronized complete-carry observations on arbitrary finite prefixes.

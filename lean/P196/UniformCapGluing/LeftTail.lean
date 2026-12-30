@@ -1,4 +1,4 @@
-import P196.N152CarrySeparation.SevenFrameLiteralBridge
+import P196.SeamPeriod152.CarrySeparation.SevenFrameLiteralBridge
 
 /-! Necessary tail constraints for the synthetic left cap, using the original
 normalization window. The bulk coefficients are the published six-cycle.

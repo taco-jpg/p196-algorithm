@@ -1,5 +1,5 @@
 import P196.SymmetricCarryCensus.Counts
-import P196.Agent101DigitSplit.Agent101NumericFibers
+import P196.DigitSplitFibers.Enumeration.NumericFibers
 import P196.Drafts.Misc.Agent221FiniteSeedBridge
 
 /-!

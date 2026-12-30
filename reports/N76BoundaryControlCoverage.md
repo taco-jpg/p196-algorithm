@@ -84,7 +84,7 @@ is inferred from that historical observation.
 ## Verification and files
 
 The one-module source is
-[`lean/P196/N76BoundaryControlCoverage/Coverage.lean`](../lean/P196/N76BoundaryControlCoverage/Coverage.lean),
+[`lean/P196/SeamPeriod76/BoundaryControlCoverage/Coverage.lean`](../lean/P196/SeamPeriod76/BoundaryControlCoverage/Coverage.lean),
 with registry
 [`lean/registry.d/N76BoundaryControlCoverage.json`](../lean/registry.d/N76BoundaryControlCoverage.json).
 The source is byte-identical to the privately compiled and independently

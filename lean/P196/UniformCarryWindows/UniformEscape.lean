@@ -1,6 +1,6 @@
 import P196.UniformCarryWindows.ActualCarryBudget
-import P196.Agent9DigitSumWindows.SharpUniformDecimal
-import P196.Agent9DigitSumWindows.Agent9WindowIntervalCounts
+import P196.DigitSumWindows.SharpUniformDecimal
+import P196.DigitSumWindows.WindowIntervalCounts
 
 set_option autoImplicit false
 
