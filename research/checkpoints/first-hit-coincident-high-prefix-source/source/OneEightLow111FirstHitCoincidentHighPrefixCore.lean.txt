@@ -1,0 +1,328 @@
+import OneEightLow111FirstHitFourteenNineCorridorCore
+
+namespace P196.Research.OneEightLow111FirstHitCoincidentHighPrefix
+open DecimalDigits FoldedDecimal Lychrel196 NormalizationBridge
+open P196.Research.OneEightLow111Complete31FirstHitJoin
+open P196.Research.OneEightLow111FirstHitOddHighNineCorridor
+open P196.Research.OneEightLow111FirstHitLeadingHighBoundary
+open P196.Research.OneEightLow111FirstHitFourteenNineCorridor
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 8000000
+
+/- The new branch has the SAME first B-high and C-high index.
+   Equality of the selected indices is a conclusion guard, not a caller
+   assumption. The earlier prefix has a small part and an optional4/9
+   boundary followed by a forced nine suffix. All prior first-hit results
+   and the entire original31 history remain intact. Six exact helper
+   copies receive zero new proof credit. No global contradiction is claimed. -/
+
+def CoincidentHighPrefix (B : Nat → Nat) (N b c : Nat) : Prop :=
+  let C := nextColumns B N
+  let D := nextColumns C N
+  b=c →
+  0<b ∧ b+1<N ∧
+  carry B b=0 ∧ carry C b=0 ∧
+  carry B (b+1)=1 ∧ carry C (b+1)=1 ∧
+  carry B (N-b)=1 ∧ carry C (N-b)=1 ∧
+  ((B b=15 ∧ C b=10) ∨ (B b=15 ∧ C b=11) ∨
+   (B b=16 ∧ C b=12) ∨ (B b=16 ∧ C b=13) ∨
+   (B b=17 ∧ C b=14)) ∧
+  D b=2*(C b-10)+carry C (N-1-b) ∧
+  (∀ k,k<b →
+    ((B k≤2 ∧ C k≤4) ∨
+     ((B k=4 ∨ B k=9) ∧ C k=9 ∧ D k=9 ∧
+      carry B (N-1-k)=1 ∧ carry C (N-1-k)=1))) ∧
+  (∀ k,k<b → (B k=4 ∨ B k=9) →
+    ∀ s,k<s → s<b →
+      B s=9 ∧ C s=9 ∧ D s=9 ∧
+      carry B (N-1-s)=1 ∧ carry C (N-1-s)=1)
+
+private theorem carry_zero_of_low_prefix (q : Nat → Nat) (b : Nat)
+    (low : ∀ j, j<b → q j≤9) :
+    ∀ k, k≤b → carry q k=0 := by
+  intro k
+  induction k with
+  | zero =>
+    intro _
+    rfl
+  | succ k ih =>
+    intro hk
+    have previous : carry q k=0 := ih (by omega)
+    have small : q k<10 := Nat.lt_succ_of_le (low k (by omega))
+    change (q k+carry q k)/10=0
+    rw [previous,Nat.add_zero,Nat.div_eq_of_lt small]
+
+private theorem flat_row (q : Nat → Nat) (N j : Nat)
+    (hj : j<N) (symmetric : ∀ k, k<N → q k=q (N-1-k))
+    (flat : carry q N=0) :
+    nextColumns q N j =
+      (q j+carry q j)%10+(q j+carry q (N-1-j))%10 := by
+  exact folded_emission_no_overflow q N j hj symmetric flat
+
+private theorem reflected_row (q : Nat → Nat) (N j : Nat)
+    (hj : j<N) (symmetric : ∀ k, k<N → q k=q (N-1-k)) :
+    carry q (N-j)=(q j+carry q (N-1-j))/10 := by
+  have index : (N-1-j)+1=N-j := by omega
+  rw [←index]
+  change (q (N-1-j)+carry q (N-1-j))/10 =
+    (q j+carry q (N-1-j))/10
+  rw [←symmetric j hj]
+
+private theorem admissible_flat_next (q : Nat → Nat) (N : Nat)
+    (admissible : Admissible N q) (flat : carry q N=0) :
+    Admissible N (nextColumns q N) := by
+  have nextAdmissible := admissible_next q N admissible
+  simpa only [nextWidth,flat,ite_true] using nextAdmissible
+
+private theorem first_high_le_reflection (q : Nat → Nat) (N b : Nat)
+    (symmetric : ∀ k, k<N → q k=q (N-1-k))
+    (first : FirstHigh q N b) :
+    b≤N-1-b := by
+  by_cases le : b≤N-1-b
+  · exact le
+  · have before : N-1-b<b := by omega
+    have low := first.2.2 (N-1-b) before
+    have high := first.2.1
+    rw [symmetric b first.1] at high
+    omega
+
+private theorem low_reflected_one (q h : Nat)
+    (qBound : q≤9) (hBound : h≤1) (outgoing : (q+h)/10=1) :
+    q=9 ∧ h=1 := by
+  omega
+
+private theorem simultaneous_high_scalar (q a r : Nat)
+    (hq : q≤18) (ha : a≤1) (hr : r≤1)
+    (highQ : 10≤q)
+    (highC : 10≤q%10+(q+a)%10)
+    (small : (q%10+(q+a)%10)%10+
+      (q%10+(q+a)%10+r)%10≤9) :
+    ((q=15 ∧ q%10+(q+a)%10=10) ∨
+     (q=15 ∧ q%10+(q+a)%10=11) ∨
+     (q=16 ∧ q%10+(q+a)%10=12) ∨
+     (q=16 ∧ q%10+(q+a)%10=13) ∨
+     (q=17 ∧ q%10+(q+a)%10=14)) ∧
+    (q%10+(q+a)%10)%10+(q%10+(q+a)%10+r)%10=
+      2*(q%10+(q+a)%10-10)+r := by
+  have closed : ∀ q : Fin 19, ∀ a : Fin 2, ∀ r : Fin 2,
+      10≤q.val →
+      10≤q.val%10+(q.val+a.val)%10 →
+      (q.val%10+(q.val+a.val)%10)%10+
+        (q.val%10+(q.val+a.val)%10+r.val)%10≤9 →
+      ((q.val=15 ∧ q.val%10+(q.val+a.val)%10=10) ∨
+       (q.val=15 ∧ q.val%10+(q.val+a.val)%10=11) ∨
+       (q.val=16 ∧ q.val%10+(q.val+a.val)%10=12) ∨
+       (q.val=16 ∧ q.val%10+(q.val+a.val)%10=13) ∨
+       (q.val=17 ∧ q.val%10+(q.val+a.val)%10=14)) ∧
+      (q.val%10+(q.val+a.val)%10)%10+
+        (q.val%10+(q.val+a.val)%10+r.val)%10=
+        2*(q.val%10+(q.val+a.val)%10-10)+r.val := by decide
+  exact closed ⟨q,by omega⟩ ⟨a,by omega⟩ ⟨r,by omega⟩ highQ highC small
+
+private theorem common_low_prefix_scalar (q a r : Nat)
+    (hq : q≤9) (ha : a≤1) (hr : r≤1)
+    (lowC : q%10+(q+a)%10≤9)
+    (small : (q%10+(q+a)%10)%10+
+      (q%10+(q+a)%10+r)%10≤9) :
+    (q≤2 ∧ q%10+(q+a)%10≤4) ∨
+    ((q=4 ∨ q=9) ∧ q%10+(q+a)%10=9 ∧
+      (q%10+(q+a)%10)%10+(q%10+(q+a)%10+r)%10=9 ∧
+      a=1 ∧ r=1) := by
+  have closed : ∀ q : Fin 10, ∀ a : Fin 2, ∀ r : Fin 2,
+      q.val%10+(q.val+a.val)%10≤9 →
+      (q.val%10+(q.val+a.val)%10)%10+
+        (q.val%10+(q.val+a.val)%10+r.val)%10≤9 →
+      (q.val≤2 ∧ q.val%10+(q.val+a.val)%10≤4) ∨
+      ((q.val=4 ∨ q.val=9) ∧ q.val%10+(q.val+a.val)%10=9 ∧
+        (q.val%10+(q.val+a.val)%10)%10+
+          (q.val%10+(q.val+a.val)%10+r.val)%10=9 ∧
+        a.val=1 ∧ r.val=1) := by decide
+  exact closed ⟨q,by omega⟩ ⟨a,by omega⟩ ⟨r,by omega⟩ lowC small
+
+theorem same_coincident_first_high_prefix
+    (B : Nat → Nat) (N b c : Nat)
+    (admissibleB : Admissible N B)
+    (flatB : carry B N=0) (flatC : carry (nextColumns B N) N=0)
+    (smallD : ∀ k,k<N → nextColumns (nextColumns B N) N k≤9)
+    (firstB : FirstHigh B N b)
+    (firstC : FirstHigh (nextColumns B N) N c) :
+    CoincidentHighPrefix B N b c := by
+  intro same
+  subst c
+  let C := nextColumns B N
+  let D := nextColumns C N
+  change FirstHigh C N b at firstC
+  change carry C N=0 at flatC
+  change ∀ k,k<N → D k≤9 at smallD
+  have admissibleC : Admissible N C :=
+    admissible_flat_next B N admissibleB flatB
+  have boundB := carry_bounded B N admissibleB.2.2.1
+  have boundC := carry_bounded C N admissibleC.2.2.1
+  have lowB := carry_zero_of_low_prefix B b firstB.2.2
+  have lowC := carry_zero_of_low_prefix C b firstC.2.2
+  have cFormula : ∀ k,k≤b →
+      C k=B k%10+(B k+carry B (N-1-k))%10 := by
+    intro k kb
+    have kN : k<N := Nat.lt_of_le_of_lt kb firstB.1
+    have row := flat_row B N k kN admissibleB.2.2.2.1 flatB
+    simpa only [lowB k kb,Nat.add_zero] using row
+  have dFormula : ∀ k,k≤b →
+      D k=C k%10+(C k+carry C (N-1-k))%10 := by
+    intro k kb
+    have kN : k<N := Nat.lt_of_le_of_lt kb firstB.1
+    have row := flat_row C N k kN admissibleC.2.2.2.1 flatC
+    simpa only [lowC k kb,Nat.add_zero] using row
+  have cAt := cFormula b (Nat.le_refl b)
+  have dAt := dFormula b (Nat.le_refl b)
+  have supported := simultaneous_high_scalar (B b)
+    (carry B (N-1-b)) (carry C (N-1-b))
+    (admissibleB.2.2.1 b firstB.1)
+    (boundB (N-1-b) (by omega)) (boundC (N-1-b) (by omega))
+    firstB.2.1
+    (by rw [←cAt]; exact firstC.2.1)
+    (by rw [←cAt,←dAt]; exact smallD b firstB.1)
+  rw [←cAt] at supported
+  have cRange : 10≤C b ∧ C b≤14 := by
+    rcases supported.1 with h | h | h | h | h <;> omega
+  have bLow : carry B b=0 := lowB b (Nat.le_refl b)
+  have cLow : carry C b=0 := lowC b (Nat.le_refl b)
+  have bNext : carry B (b+1)=1 := by
+    change (B b+carry B b)/10=1
+    rw [bLow,Nat.add_zero]
+    have high := firstB.2.1
+    have bounded := admissibleB.2.2.1 b firstB.1
+    omega
+  have cNext : carry C (b+1)=1 := by
+    change (C b+carry C b)/10=1
+    rw [cLow,Nat.add_zero]
+    omega
+  have bOutside : carry B (N-b)=1 := by
+    rw [reflected_row B N b firstB.1 admissibleB.2.2.2.1]
+    have high := firstB.2.1
+    have bounded := admissibleB.2.2.1 b firstB.1
+    have bit := boundB (N-1-b) (by omega)
+    omega
+  have cOutside : carry C (N-b)=1 := by
+    rw [reflected_row C N b firstC.1 admissibleC.2.2.2.1]
+    have bit := boundC (N-1-b) (by omega)
+    omega
+  have positive : 0<b := by
+    by_cases zero : b=0
+    · rw [zero,Nat.sub_zero,flatB] at bOutside
+      omega
+    · omega
+  have left := first_high_le_reflection B N b admissibleB.2.2.2.1 firstB
+  have room : b+1<N := by omega
+  have prefixRows : ∀ k,k<b →
+      ((B k≤2 ∧ C k≤4) ∨
+       ((B k=4 ∨ B k=9) ∧ C k=9 ∧ D k=9 ∧
+        carry B (N-1-k)=1 ∧ carry C (N-1-k)=1)) := by
+    intro k kb
+    have kN : k<N := Nat.lt_trans kb firstB.1
+    have cRow := cFormula k (Nat.le_of_lt kb)
+    have dRow := dFormula k (Nat.le_of_lt kb)
+    have cases := common_low_prefix_scalar (B k)
+      (carry B (N-1-k)) (carry C (N-1-k))
+      (firstB.2.2 k kb)
+      (boundB (N-1-k) (by omega)) (boundC (N-1-k) (by omega))
+      (by rw [←cRow]; exact firstC.2.2 k kb)
+      (by rw [←cRow,←dRow]; exact smallD k kN)
+    rw [←cRow,←dRow] at cases
+    exact cases
+  have tails : ∀ k,k<b → (B k=4 ∨ B k=9) →
+      ∀ s,k<s → s<b →
+        B s=9 ∧ C s=9 ∧ D s=9 ∧
+        carry B (N-1-s)=1 ∧ carry C (N-1-s)=1 := by
+    intro k kb special
+    have inner : carry B (N-1-k)=1 ∧ carry C (N-1-k)=1 := by
+      rcases prefixRows k kb with small | large
+      · rcases special with four | nine <;> omega
+      · exact ⟨large.2.2.2.1,large.2.2.2.2⟩
+    let State := fun s : Nat => carry B (N-s)=1 ∧ carry C (N-s)=1
+    have initial : State (k+1) := by
+      have index : N-(k+1)=N-1-k := by omega
+      change carry B (N-(k+1))=1 ∧ carry C (N-(k+1))=1
+      rw [index]
+      exact inner
+    have interior : ∀ s,k<s → s<b → State s →
+        (B s=9 ∧ C s=9 ∧ D s=9 ∧
+          carry B (N-1-s)=1 ∧ carry C (N-1-s)=1) ∧
+        State (s+1) := by
+      intro s _ks sb state
+      have sN : s<N := Nat.lt_trans sb firstB.1
+      have bReflected := reflected_row B N s sN admissibleB.2.2.2.1
+      have cReflected := reflected_row C N s sN admissibleC.2.2.2.1
+      have bNine := low_reflected_one (B s) (carry B (N-1-s))
+        (firstB.2.2 s sb) (boundB (N-1-s) (by omega))
+        (bReflected.symm.trans state.1)
+      have cNine := low_reflected_one (C s) (carry C (N-1-s))
+        (firstC.2.2 s sb) (boundC (N-1-s) (by omega))
+        (cReflected.symm.trans state.2)
+      have dNine : D s=9 := by
+        have row := dFormula s (Nat.le_of_lt sb)
+        simpa only [cNine.1,cNine.2,Nat.reduceAdd,Nat.reduceMod] using row
+      refine ⟨⟨bNine.1,cNine.1,dNine,bNine.2,cNine.2⟩,?_⟩
+      have index : N-(s+1)=N-1-s := by omega
+      change carry B (N-(s+1))=1 ∧ carry C (N-(s+1))=1
+      rw [index]
+      exact ⟨bNine.2,cNine.2⟩
+    have byDistance : ∀ distance,k+1+distance≤b → State (k+1+distance) := by
+      intro distance
+      induction distance with
+      | zero =>
+        intro _
+        exact initial
+      | succ distance ih =>
+        intro distanceRoom
+        have previous := ih (by omega)
+        exact (interior (k+1+distance) (by omega) (by omega) previous).2
+    intro s ks sb
+    have index : k+1+(s-(k+1))=s := by omega
+    have state := byDistance (s-(k+1)) (by omega)
+    have sameState : State s := index ▸ state
+    exact (interior s ks sb sameState).1
+  exact ⟨positive,room,bLow,cLow,bNext,cNext,bOutside,cOutside,
+    supported.1,dAt.trans supported.2,prefixRows,tails⟩
+
+def FullCoincidentHighJoin (N : Nat) (d U : Nat → Nat) (L : Nat) : Prop :=
+  let B := nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L
+  let C := nextColumns B (L+1)
+  FullFourteenNineJoin N d U L ∧
+  ∀ b : Nat, ∀ c : Nat,
+    FirstHigh B (L+1) b → FirstHigh C (L+1) c →
+    CoincidentHighPrefix B (L+1) b c
+
+theorem original_first_hit_complete31_coincident_high_join
+    (hnot : Decimal196Conjecture → False) :
+    ∃ t : Nat, ∃ N : Nat, ∃ d : Nat → Nat,
+      110≤t ∧ Canonical (orbit 196 t) d N ∧
+      (∀ s,s≤t → Palindrome (orbit 196 s) → False) ∧
+      Palindrome (orbit 196 (t+1)) ∧
+      ∀ origin : Nat, ∀ A : Nat → Nat, ∀ P : Nat → Nat, ∀ U : Nat → Nat,
+      ∀ V : Nat, ∀ W : Nat, ∀ L : Nat, ∀ i : Nat, ∀ dP : Nat → Nat,
+        origin+7=t →
+        Original31Data A P U V W L i →
+        Canonical (orbit 196 origin) dP W →
+        (∀ j,j<W → columnSum dP W j=P j) →
+        FullCoincidentHighJoin N d U L := by
+  obtain ⟨t,N,d,ht,hcan,hfirst,hpal,attach⟩ :=
+    original_first_hit_complete31_fourteen_nine_join hnot
+  refine ⟨t,N,d,ht,hcan,hfirst,hpal,?_⟩
+  intro origin A P U V W L i dP sameTime data canonical row
+  have joined := attach origin A P U V W L i dP sameTime data canonical row
+  refine ⟨joined,?_⟩
+  intro b c firstB firstC
+  rcases data with ⟨_hA,_hP,_hU,_hT,_hR,_hQ,hB,_hWV,_hLW,
+    _hGrowA,_hGrowP,_hAP,_hPU,_hP0,_hcU,_hcT,_hcR,_hcQ,
+    hcB,hcC,smallD,_hPhase,_hBoundary,_hFuture⟩
+  exact same_coincident_first_high_prefix
+    (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L)
+    (L+1) b c hB hcB hcC smallD firstB firstC
+
+#check same_coincident_first_high_prefix
+#print axioms same_coincident_first_high_prefix
+#check original_first_hit_complete31_coincident_high_join
+#print axioms original_first_hit_complete31_coincident_high_join
+end P196.Research.OneEightLow111FirstHitCoincidentHighPrefix
