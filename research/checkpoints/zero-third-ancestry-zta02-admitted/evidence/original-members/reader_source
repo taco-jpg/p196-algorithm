@@ -1,0 +1,358 @@
+"""Independent DATA-only review of three original Ancestry repair stages.
+Reads immutable records and products. Never launches a subprocess, imports a
+candidate module, invokes Lean/checker/PREPARE, or writes target authority/ACKs.
+"""
+import base64, datetime, hashlib, json, re, sys, zlib
+from pathlib import Path
+
+HERE = Path(__file__).parent
+M = json.loads((HERE / "READER_INPUT.json").read_text())
+B = Path(M["target"])
+EXPECTED = M["expected"]
+checks = []
+read_files = {}
+recovered = []
+stages = []
+products = []
+blobs = {}
+objects = {}
+
+def ident(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+def core(x):
+    return {k: x[k] for k in ("bytes", "sha256", "git_blob")}
+
+def same(x, y):
+    return core(x) == core(y)
+
+def read(path):
+    path = Path(path)
+    raw = path.read_bytes()
+    read_files[str(path)] = ident(raw)
+    return raw
+
+def check(name, value, evidence=None):
+    checks.append({"name": name, "pass": bool(value), "evidence": evidence})
+
+def local(name, rel):
+    raw = read(B / rel)
+    blobs[name] = raw
+    objects[name] = json.loads(raw) if rel.endswith(".json") else None
+    return same(ident(raw), EXPECTED[name])
+
+def publication(p, expected):
+    return p.get("literal_readback") is True and same(p, expected)
+
+def task_scope(t):
+    return (t["taskId"], t["agentNumber"], t["owner"], t["fence"])
+
+def package(p):
+    if p["encoding"] != "base64+zlib":
+        raise ValueError("Unexpected original-record encoding")
+    raw = zlib.decompress(base64.b64decode(p["body"], validate=True))
+    if not same(ident(raw), p["identity"]):
+        raise ValueError("Original-record identity mismatch")
+    return raw
+
+fixed = {"INPUT": "INPUT.json", "PLAN": "NATIVE_PLAN.json",
+         "RUN": "RUN_NATIVE.py", "CAPTURE": "STANDALONE_STAGE_CAPTURE.py",
+         "RootGrant": "ROOT_GRANT.json", "GlobalACT": "ACTIVATION.json",
+         "Envelope": "RECOVERY_ENVELOPE.json", "aggregate": "NATIVE_RESULT.json"}
+try:
+    for name, rel in fixed.items():
+        check("immutable_" + name, local(name, rel), EXPECTED[name])
+    I, P, G, E, RG, AG = (objects[k] for k in ("INPUT", "PLAN", "GlobalACT", "Envelope", "RootGrant", "aggregate"))
+    AP = json.loads(read(B / "ACTIVATION_PUBLICATION.json"))
+    protocol = "DURABLE_ACKNOWLEDGED_STAGE_V1"
+    bounds = {"module_active_seconds": 450, "module_cleanup_seconds": 5, "replay_seconds": 180,
+              "sampled_group_rss_bytes": 3 * 1024**3, "address_space_bytes": 8 * 1024**3}
+    scope = ("p196-root832-delegated-root797-zta02-measured-repair-native", 832, "bowen", 1)
+    check("root_grant_exact_scope_and_three_jobs",
+          RG["authorized"] is True and task_scope(RG["task"]) == scope and
+          RG["module"] == I["module"] and RG["native_call_limit"] == 3 and
+          RG["native_jobs"] == [{"id": j["id"], "kind": j["kind"]} for j in P["jobs"]] and
+          RG["bounds"] == P["bounds"] == bounds and RG["provider_native_calls"] == 0 and
+          all(same(RG[k], EXPECTED[n]) for k, n in [("input","INPUT"),("plan","PLAN"),("runner","RUN"),("capture","CAPTURE")]),
+          {"grant": EXPECTED["RootGrant"], "scope": scope, "bounds": bounds})
+    check("operative_ACT_envelope_and_publication_chain",
+          G["authorized"] is True and E["authorized"] is True and G["execution_protocol"] == protocol and
+          same(G["root_grant"], EXPECTED["RootGrant"]) and same(E["root_grant"], EXPECTED["RootGrant"]) and
+          same(G["recovery_envelope"], EXPECTED["Envelope"]) and same(G["stage_capture_script"], EXPECTED["CAPTURE"]) and
+          G["input_git_blob"] == EXPECTED["INPUT"]["git_blob"] and
+          G["plan_git_blob"] == EXPECTED["PLAN"]["git_blob"] and G["runner_git_blob"] == EXPECTED["RUN"]["git_blob"] and
+          task_scope(G["task"]) == task_scope(E["task"]) == task_scope(P["task"]) == scope and
+          G["per_target_bounds"] == E["bounds"] == bounds and publication(AP, EXPECTED["GlobalACT"]),
+          {"ACT": EXPECTED["GlobalACT"], "envelope": EXPECTED["Envelope"], "publication": AP})
+    binding = E["current_binding"]
+    old = json.loads(M["original_failed_aggregate"]["body"])
+    old_ack = json.loads(M["original_failed_ACK"]["body"])
+    RD = json.loads(M["Root_execution_decision"]["body"])
+    hist = I["prior_native_history"]
+    prior_active, prior_cleanup = 10.82527493500038, 0.00044803399987358716
+    check("carrier_device_checkpoint_and_retained_failed_scope",
+          B.is_relative_to(Path(binding["durable_root"])) and binding["filesystem_device"] == B.stat().st_dev and
+          binding["old_executor_disposition"] == "CONFIRMED_ISOLATED_NEW_CARRIER" and
+          binding["stable_execution_carrier"] is not None and binding["remote_checkpoint_index"] is not None and
+          E["accounting"]["conservative_charged_active_before"] == I["charged_active_before"] == P["charged_active_before"] == RG["charged_active_before"] == prior_active and
+          E["accounting"]["conservative_charged_cleanup_before"] == I["charged_cleanup_before"] == P["charged_cleanup_before"] == RG["charged_cleanup_before"] == prior_cleanup and
+          hist == P["prior_native_history"] == RG["prior_native_history"] == E["accounting"]["history"] and
+          same(ident(M["original_failed_aggregate"]["body"].encode()), M["original_failed_aggregate"]["identity"]) and
+          same(hist["original_failed_aggregate"], M["original_failed_aggregate"]["identity"]) and
+          same(hist["original_failed_ACK"], M["original_failed_ACK"]["identity"]) and
+          hist["original_failed_native_calls"] == old["native_calls"] == 1 and
+          old["status"] == "FAILED_OR_INCOMPLETE" and len(old["results"]) == 1 and
+          old["results"][0]["status"] == old_ack["stage_status"] == "FAILED" and old["results"][0]["exit_code"] == 1 and
+          old["cumulative_scope_active_seconds"] == hist["original_failed_active_seconds"] == prior_active and
+          old["cumulative_scope_cleanup_seconds"] == hist["original_failed_cleanup_seconds"] == prior_cleanup and
+          hist["no_rejected_partial_product_reused"] is True and I["reuse_products"] == [] and
+          P["source"]["git_blob"] != hist["original_source"]["git_blob"] and
+          P["source"]["git_blob"] == hist["selected_source"]["git_blob"] == "442f8c2c194f2d1b1d16d46bb0dc0da7a49c74d6" and
+          P["prior_attempts"] == 0 and P["continuation_mode"] == I["mode"] == "full",
+          {"device":binding["filesystem_device"],"prior_active":prior_active,"prior_cleanup":prior_cleanup,
+           "original_failed_result":M["original_failed_aggregate"]["identity"],
+           "original_failed_ACK":M["original_failed_ACK"]["identity"],
+           "new_carrier_attempt_count_distinct_from_retained_failed_family_call":True})
+    check("current_Root_execution_and_consumed_delegation_remain_distinct",
+          same(ident(M["Root_execution_decision"]["body"].encode()),M["Root_execution_decision"]["identity"]) and
+          same(RG["execution_decision"],M["Root_execution_decision"]["identity"]) and
+          same(G["execution_decision"],M["Root_execution_decision"]["identity"]) and
+          RD["authorized"] is True and RD["executor"] == 832 and RG["research_owner"] == RD["research_adoption_owner"] == 797 and
+          task_scope(RD["task"]) == scope and RD["coordination"]["no_new797_grant_claimed"] is True and
+          RD["coordination"]["research_ownership_unchanged"] is True and
+          same(RD["original_consumed_delegation"],M["consumed_delegation"]["identity"]) and
+          same(ident(M["consumed_delegation"]["body"].encode()),M["consumed_delegation"]["identity"]) and
+          RD["automatic_retry"] is False and RD["accepted_provider_compile_replay"] == 0,
+          {"current_execution_decision":M["Root_execution_decision"]["identity"],
+           "consumed_prior_delegation":M["consumed_delegation"]["identity"],"executor":832,"research_owner":797})
+    check("unchanged_target_source_and_imported_audit",
+          all(same(ident(read(P[k]["path"])), P[k]) and same(RG[k], P[k]) for k in ("source", "audit")),
+          {"source": P["source"], "audit": P["audit"]})
+    ns = "Direct196Nongrowth.KFourUnitFourZeroThirdAncestryCore."
+    names = ["SixNineZeroPorts", "one_zero_preimage_low_step", "canonical_six_nine_zero_preimage", "actual_six_nine_zero_predecessor"]
+    source_order = [ns+n for n in names]
+    audit_order = [ns+names[0], ns+names[0]+".mk"] + [ns+n for n in names[1:]]
+    check("closed_full_audit_and_exact_query_orders_bound",
+          I["compile_expected"] == source_order and I["expected"] == audit_order and
+          I["compile_query_arities"] == [3,11,13,8] and I["audit_example_arities"] == I["arities"] == [3,18,11,13,8] and
+          I["combined_audit_examples"] == 5 and I["total_audit_arguments"] == 53 and
+          [ns+n for n in re.findall(r"^#print axioms ([^\s]+)", read(P["source"]["path"]).decode(), re.M)] == source_order and
+          [ns+n for n in re.findall(r"^#print axioms ([^\s]+)", read(P["audit"]["path"]).decode(), re.M)] == audit_order,
+          {"source_query_order": source_order, "audit_query_order": audit_order, "audit_arity": [3,18,11,13,8],
+           "closed_source_peer": M["source_peer"]})
+    check("sole_three_recorded_attempts",
+          sorted(p.name for p in (B/"attempts").iterdir() if p.is_dir()) == ["01","02","03"] and
+          [j["id"] for j in P["jobs"]] == ["01","02","03"] and
+          [j["kind"] for j in P["jobs"]] == ["compile","official_default_replay","full_imported_audit"],
+          {"attempt_ids": ["01","02","03"], "not_a_global_execution_history_claim": True})
+    base_context = []
+    for s in P["support"]:
+        base_context += [{"role":"support_origin","identity":s["origin"]},
+                         {"role":"support_destination","identity":s["destination"]}]
+    base_context += [{"role":"runtime","identity":v} for v in P["runtime"]]
+    base_context += [{"role":k,"identity":P[k]} for k in ("source","audit")]
+    check("closed_support_runtime_metadata_shape",
+          len(P["support"]) == 7 and len({s["module"] for s in P["support"]}) == 3 and
+          len(P["runtime"]) == 3 and len(base_context) == 19,
+          {"support_files":7,"accepted_providers":3,"runtime_pins":P["runtime"],
+           "method":"Compare original stage before/after measurements to the closed prepared manifest; no provider execution or new runtime scan."})
+    record_names = ["PRELAUNCH.json","STARTED.json","PROCESS_OUTCOME.json","stdout","stderr",
+                    "CONTEXT_AFTER.json","DURABILITY.json","RESULT.json"]
+    spent, clean = I["charged_active_before"], I["charged_cleanup_before"]
+    previous_ack = None
+    started_seconds = []
+    resource_rows = []
+    for ordinal, sid in enumerate(("01","02","03")):
+        D = B/"attempts"/sid
+        cap_raw = read(B/"stage_custody"/"stages"/sid/"COMPLETE_STAGE.json")
+        ack_raw = read(B/"stage_acknowledgements"/(sid+".json"))
+        a_raw = read(B/"stage_authorizations"/(sid+".json"))
+        cap, ack, A = map(json.loads, (cap_raw, ack_raw, a_raw))
+        idx_record = M["remote_indices"][sid]
+        idx = json.loads(idx_record["body"])
+        a_publication = json.loads(read(B/"stage_authorizations"/(sid+".publication.json")))
+        ack_publication = json.loads(read(B/"stage_acknowledgements"/(sid+".publication.json")))
+        cap_id, ack_id, a_id = map(ident, (cap_raw, ack_raw, a_raw))
+        check(sid+"_whole_remote_capsule_ACK_authority_and_index",
+              all(same(x, EXPECTED[k+sid]) for x,k in [(cap_id,"capsule"),(ack_id,"ACK"),(a_id,"A")]) and
+              same(ident(idx_record["body"].encode()), EXPECTED["Index"+sid]) and
+              same(idx_record["identity"], EXPECTED["Index"+sid]) and
+              publication(a_publication,a_id) and publication(ack_publication,ack_id),
+              {"capsule":cap_id,"ACK":ack_id,"authority":a_id,"index":EXPECTED["Index"+sid]})
+        decoded = {k: package(v) for k,v in cap["records"].items()}
+        rec = {n: json.loads(decoded["attempt/"+n]) for n in record_names if n.endswith(".json")}
+        r, po, pre, st, ca, du = (rec[n] for n in ("RESULT.json","PROCESS_OUTCOME.json","PRELAUNCH.json",
+                                                 "STARTED.json","CONTEXT_AFTER.json","DURABILITY.json"))
+        record_ids = {n:ident(decoded["attempt/"+n]) for n in record_names}
+        exact_records = all(decoded["attempt/"+n] == read(D/n) for n in record_names)
+        target_records_exact = True
+        for k, raw in decoded.items():
+            if k.startswith("target/"):
+                target_records_exact &= raw == read(B/k.removeprefix("target/"))
+        check(sid+"_eight_original_records_and_frozen_target_records",
+              len(decoded) == 15 and exact_records and target_records_exact and
+              cap["record_identities"] == ack["record_identities"] == record_ids and
+              cap["original_json_decode_errors"] == {} and
+              cap["original_stage_result"] == r and cap["original_process_outcome"] == po and cap["original_started"] == st,
+              {"records":record_ids,"target_record_count":7})
+        check(sid+"_source_audit_support_runtime_and_node_binding",
+              cap["stage_id"] == sid and cap["job"] == P["jobs"][ordinal] and
+              all(cap[k]["encoding"] == "utf-8" and
+                  same(ident(cap[k]["body"].encode()),P[k]) and same(cap[k]["identity"],P[k])
+                  for k in ("source","audit")) and
+              cap["support_metadata"] == P["support"] and cap["runtime_metadata"] == P["runtime"] and
+              cap["node"]["module"] == I["module"] and
+              all(cap["node"][k] == I[k] for k in ("expected","compile_expected","arities","audit_example_arities")) and
+              cap["node"]["audit_examples"] == 5 and cap["node"]["audit_arguments"] == 53 and
+              same(cap["plan"],EXPECTED["PLAN"]) and same(cap["global_ACT"],EXPECTED["GlobalACT"]) and
+              cap["authority"] == A and same(cap["stage_authorization"],a_id),
+              {"module":I["module"],"full_audit":[5,53],"support_files":len(P["support"])})
+        entry = datetime.datetime.fromisoformat(st["wall_start_utc"]).timestamp()
+        started_seconds.append(entry)
+        stage_scope = task_scope(A["task"])
+        check(sid+"_current_authority_lease_and_prior_ACK_guard",
+              A["authorized"] is True and A["execution_protocol"] == protocol and
+              same(A["root_grant"],EXPECTED["RootGrant"]) and same(A["global_ACT"],EXPECTED["GlobalACT"]) and
+              same(A["recovery_envelope"],EXPECTED["Envelope"]) and A["plan_git_blob"] == EXPECTED["PLAN"]["git_blob"] and
+              A["runner_git_blob"] == EXPECTED["RUN"]["git_blob"] and A["stage_id"] == sid and A["ordinal"] == ordinal and
+              A["job"] == P["jobs"][ordinal] and A["previous_ack"] == previous_ack and
+              A["charged_before_active"] == spent and A["charged_before_cleanup"] == clean and
+              A["per_target_bounds"] == bounds and stage_scope == scope and
+              A["task"]["status"] == "active" and A["task"]["resultEventId"] is None and
+              A["task"]["updatedAt"] <= entry*1000 < A["task"]["expiresAt"],
+              {"entry":st["wall_start_utc"],"actual_stage_task":A["task"],"previous_ACK":previous_ack,
+               "charged_before":[spent,clean],"historical_INPUT_PLAN_timestamps_not_rewritten":True})
+        expected_context = base_context + ([] if ordinal == 0 else
+                           [{"role":"retained_product","identity":p} for p in stages[0]["output_products"]])
+        expected_input = P["source"] if ordinal == 0 else (stages[0]["output_products"][0] if ordinal == 1 else P["audit"])
+        check(sid+"_prelaunch_context_and_started_binding",
+              pre["context"] == expected_context and pre["job"] == P["jobs"][ordinal] and pre["task"] == A["task"] and
+              same(pre["plan"],EXPECTED["PLAN"]) and same(pre["activation"],EXPECTED["GlobalACT"]) and
+              same(pre["stage_authorization"],a_id) and pre["previous_ack"] == previous_ack and
+              pre["spent_before"] == spent and pre["cleanup_before"] == clean and
+              pre["input"] == expected_input and pre["execution_protocol"] == protocol and
+              same(st["prelaunch"],record_ids["PRELAUNCH.json"]) and st["pid"] == st["pgid"] and st["pid"] > 0,
+              {"context_count":len(expected_context),"input":expected_input,"pid":st["pid"],"pgid":st["pgid"]})
+        check(sid+"_original_process_result_exact_and_SUCCESS",
+              all(r[k] == v for k,v in po.items()) and r["status"] == "PASS" and
+              r["exit_code"] == 0 and r["limit_reason"] is None and r["exception"] is None and
+              r["cleanup_error"] is None and r["kill_sent"] is False and
+              r["remaining_group_members"] == r["remaining_live_group_members"] == [] and
+              r["group_vacancy_checked"] is True and r["active_seconds"] > 0 and r["cleanup_seconds"] >= 0 and
+              r["rss_sample_count"] > 0 and 0 < r["sampled_peak_group_rss_bytes"] <= bounds["sampled_group_rss_bytes"] and
+              (ordinal != 1 or r["active_seconds"] <= bounds["replay_seconds"]),
+              {"exit":r["exit_code"],"active":r["active_seconds"],"cleanup":r["cleanup_seconds"],
+               "cpu":r["cpu_seconds"],"peak_group_RSS":r["sampled_peak_group_rss_bytes"],
+               "peak_group_virtual":r["sampled_peak_group_virtual_bytes"],"samples":r["rss_sample_count"],
+               "group_vacancy_recorded":r["group_vacancy_checked"]})
+        check(sid+"_exact_planned_argv_environment_and_after_context",
+              all(r[k] == v for k,v in P["jobs"][ordinal].items()) and
+              r["cwd"] == P["cwd"] and r["environment"] == P["environment"] and r["input_identity"] == expected_input and
+              ca["error"] is None and ca["records"] == expected_context and
+              same(r["context_after"],record_ids["CONTEXT_AFTER.json"]),
+              {"argv":r["argv"],"cwd":r["cwd"],"environment":r["environment"],
+               "after_context_count":len(ca["records"])})
+        out = decoded["attempt/stdout"].decode()
+        err = decoded["attempt/stderr"].decode()
+        reports = [list(v) for v in re.findall(r"^'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",out,re.M)]
+        axioms = sorted({a.strip() for _,namestr in reports for a in namestr.split(",") if a.strip()})
+        expected_order = source_order if ordinal == 0 else ([] if ordinal == 1 else audit_order)
+        check(sid+"_full_original_streams_report_order_and_allowed_axioms",
+              r["stdout"] == out and r["stderr"] == err and
+              same(r["stdout_identity"],record_ids["stdout"]) and same(r["stderr_identity"],record_ids["stderr"]) and
+              reports == r["axiom_reports"] and [v[0] for v in reports] == expected_order == r["expected_endpoints"] and
+              axioms == r["observed_axioms"] and set(axioms) <= {"propext","Classical.choice","Quot.sound"} and
+              "sorryAx" not in axioms and err == "" and
+              (ordinal != 1 or out == ""),
+              {"reports":reports,"observed_axioms":axioms,"stdout":record_ids["stdout"],"stderr":record_ids["stderr"]})
+        new_ids = []
+        for p in cap["new_products"]:
+            raw = package(p)
+            actual_id = ident(raw)
+            if raw != read(p["path"]):
+                raise ValueError("Recovered product differs from original local output: "+p["path"])
+            new_ids.append({"path":p["path"],**actual_id})
+            recovered.append({"stage":sid,"path":p["path"],"identity":actual_id,"encoding":p["encoding"]})
+        check(sid+"_lossless_original_products_durability_and_expected_count",
+              new_ids == r["output_products"] == ack["products"] == du["products_fsynced"] and
+              len(new_ids) == (0 if ordinal == 1 else 2) and
+              [p["path"] for p in new_ids] == P["jobs"][ordinal]["outputs"] and
+              du["streams_fsynced"] is True and du["native_active_or_cleanup_seconds_added"] == 0 and
+              du["filesystem_device"] == binding["filesystem_device"],
+              {"products":new_ids,"durability":du})
+        spent += r["active_seconds"]
+        clean += r["cleanup_seconds"]
+        check(sid+"_cumulative_debit_ACK_and_durable_index",
+              r["cumulative_active_seconds"] == ack["cumulative_active_seconds"] == idx["cumulative_active_seconds"] == spent and
+              r["cumulative_cleanup_seconds"] == ack["cumulative_cleanup_seconds"] == idx["cumulative_cleanup_seconds"] == clean and
+              spent <= bounds["module_active_seconds"] and clean <= bounds["module_cleanup_seconds"] and
+              ack["schema"] == "p196-root365-durable-stage-ack-v1" and same(ack["global_ACT"],EXPECTED["GlobalACT"]) and
+              same(ack["plan"],EXPECTED["PLAN"]) and ack["stage_id"] == sid and ack["ordinal"] == ordinal and
+              ack["previous_ack"] == previous_ack and publication(ack["capsule"],cap_id) and
+              ack["durable_index_receipt"]["acknowledged"] is True and
+              publication(ack["durable_index_receipt"]["index"],EXPECTED["Index"+sid]) and
+              same(ack["stage_authorization"],a_id) and ack["stage_status"] == r["status"] == idx["status"] == "PASS" and
+              idx["stage_id"] == sid and publication(idx["capsule"],cap_id) and
+              idx["base_checkpoint"] == binding["remote_checkpoint_index"]["commit"] and
+              same(idx["base_index"],binding["remote_checkpoint_index"]["identity"]) and
+              idx["native_calls_this_repair"] == ordinal+1 and idx["prior_native_history"] == I["prior_native_history"] and idx["admission"] is False,
+              {"charged_active":spent,"charged_cleanup":clean,"ACK":ack_id,"index":EXPECTED["Index"+sid]})
+        stages.append(r)
+        products.extend(new_ids)
+        previous_ack = ack_id
+        resource_rows.append({k:r[k] for k in ("id","active_seconds","cleanup_seconds","cpu_seconds",
+                           "sampled_peak_group_rss_bytes","sampled_peak_group_virtual_bytes","rss_sample_count")})
+    check("serial_completed_stage_order",
+          all(started_seconds[i+1] >= started_seconds[i] + stages[i]["active_seconds"] + stages[i]["cleanup_seconds"]
+              for i in range(2)),
+          {"starts_utc":[json.loads(read(B/"attempts"/s/"STARTED.json"))["wall_start_utc"] for s in ("01","02","03")]})
+    check("official_default_single_module_exact_same_object",
+          len(stages[1]["argv"]) == 2 and stages[1]["argv"][1] == I["module"] and
+          stages[1]["input_identity"] == stages[0]["output_products"][0] and
+          stages[1]["argv"][0].endswith("/checker/.lake/build/bin/lean4checker") and
+          stages[1]["output_products"] == [],
+          {"replay_argv":stages[1]["argv"],"same_object":stages[1]["input_identity"]})
+    check("strict_compile_and_imported_audit_flags",
+          all(all(flag in stages[i]["argv"] for flag in
+                  ("-j1","-DautoImplicit=false","-DwarningAsError=true","-DElab.async=false")) for i in (0,2)) and
+          stages[0]["argv"][0] == stages[2]["argv"][0],
+          {"compile_argv":stages[0]["argv"],"audit_argv":stages[2]["argv"]})
+    check("final_aggregate_exact_results_ACKs_products_and_authority",
+          AG["status"] == "PASS" and AG["results"] == stages and AG["retained_products"] == products and
+          AG["task"] == G["task"] and same(AG["plan"],EXPECTED["PLAN"]) and same(AG["runner"],EXPECTED["RUN"]) and
+          same(AG["activation"],EXPECTED["GlobalACT"]) and same(AG["recovery_envelope"],EXPECTED["Envelope"]) and
+          AG["source"] == P["source"] and AG["audit"] == P["audit"] and
+          AG["stage_acknowledgements"] == [EXPECTED["ACK"+s] for s in ("01","02","03")] and
+          AG["stage_authorizations"] == [EXPECTED["A"+s] for s in ("01","02","03")] and
+          AG["continuation_mode"] == "full" and AG["execution_protocol"] == protocol,
+          {"aggregate":EXPECTED["aggregate"],"products":products})
+    check("final_unique_three_calls_and_scope_preservation",
+          AG["native_calls"] == 3 and AG["cumulative_scope_active_seconds"] == spent and AG["active_seconds"] == spent-prior_active and
+          AG["cumulative_scope_cleanup_seconds"] == clean and AG["cleanup_seconds"] == clean-prior_cleanup and
+          AG["charged_active_before"] == prior_active and AG["charged_cleanup_before"] == prior_cleanup and
+          all(AG[k] == 0 for k in ("support_native_calls","old_witness_native_calls","source_and_audit_edits","whole_branch_closures")) and
+          AG["P196"] == "UNDECIDED",
+          {"new_native_calls":3,"family_known_calls":4,"new_active_seconds":spent-prior_active,"new_cleanup_seconds":clean-prior_cleanup,"cumulative_active_seconds":spent,"cumulative_cleanup_seconds":clean,
+           "not_an_actual_original29_order_or_existence_proof":True})
+    report = {"schema":"p196-ancestry-repair247-independent-actual-data-review-v1",
+              "status":"PASS" if all(c["pass"] for c in checks) else "DEFECT",
+              "checks":checks,"passed":sum(c["pass"] for c in checks),"count":len(checks),
+              "recovered_products":recovered,"resource_rows":resource_rows,
+              "original_file_identities":read_files,"input_manifest":ident((HERE/"READER_INPUT.json").read_bytes()),
+              "reviewer_native_calls":0,"reviewer_PREPARE_calls":0,"authority_or_ACK_writes":0,
+              "reused_source_peer":M["source_peer"],"reused_preparation_peer":M["preparation_peer"],
+              "classification":"Actual Ancestry repaired full5/53 chain; original failed charge retained; final Root admission separate; original29 order and P196 undecided."}
+except Exception as exc:
+    report = {"schema":"p196-ancestry-repair247-independent-actual-data-review-v1","status":"READER_INCOMPLETE",
+              "exception":repr(exc),"checks":checks,"passed":sum(c["pass"] for c in checks),"count":len(checks),
+              "original_file_identities":read_files,"recovered_products":recovered,
+              "reviewer_native_calls":0,"authority_or_ACK_writes":0}
+out = HERE/"ACTUAL_COMPARISONS.json"
+if out.exists():
+    raise SystemExit("Preserve existing review output; explicit successor filename required.")
+out.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n")
+print(json.dumps({"status":report["status"],"passed":report["passed"],"count":report["count"],
+                  "failed":[c["name"] for c in checks if not c["pass"]],
+                  "exception":report.get("exception"),"output":str(out),"identity":ident(out.read_bytes())}))
+
