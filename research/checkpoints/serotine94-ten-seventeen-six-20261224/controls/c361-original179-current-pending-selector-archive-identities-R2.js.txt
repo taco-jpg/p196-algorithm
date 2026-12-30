@@ -1,0 +1,56 @@
+function selectCurrentPendingOriginal179(U,I){
+  // Pure metadata filter. Root must supply a positively admitted current snapshot.
+  function ok(x,m){if(!x)throw Error(m);}
+  function pin(p){ok(p&&/^[0-9a-f]{40}$/.test(p.blob)&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0,"complete pin required");return {blob:p.blob,bytes:p.bytes,sha256:p.sha256};}
+  function same(a,b){return U.eq(pin(a),pin(b));}
+  function bytes(p){ok(p&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0,"complete byte identity required");const g=p.blob||p.git_blob;if(g)ok(/^[0-9a-f]{40}$/.test(g),"optional Git identity");return {bytes:p.bytes,sha256:p.sha256};}
+  function sameBytes(a,b){const ag=a.blob||a.git_blob,bg=b.blob||b.git_blob;return U.eq(bytes(a),bytes(b))&&(!ag||!bg||ag===bg);}
+  function read(b){ok(b&&typeof b.raw==="string","pinned ordinary input required");const p=pin(b.pin);ok(U.git(b.raw)===p.blob&&U.bytes(b.raw)===p.bytes&&U.sha256(b.raw)===p.sha256,"input identity");return JSON.parse(b.raw);}
+  const C=read(I.candidates),A=read(I.current_admissions);
+  ok(C.schema==="R94_C361_ORIGINAL179_PENDING_CANDIDATES_V1","candidate schema");
+  ok(A.schema==="R94_C361_CURRENT_POSITIVE_ADMISSION_OVERLAY_V1","current overlay schema");
+  ok(A.current_snapshot_complete===true,"current admission snapshot required");
+  pin(A.genuine_admission_authority);
+  ok(Array.isArray(A.accepted_records)&&Array.isArray(A.in_flight_modules),"current accepted and in-flight lists required");
+  const candidates=new Map(C.candidates.map(r=>[r.module,r]));
+  ok(candidates.size===C.candidates.length,"duplicate candidates");
+  const accepted=new Map(),flight=new Set(A.in_flight_modules);
+  ok(flight.size===A.in_flight_modules.length,"duplicate in-flight module");
+  const originals=new Map(C.base_originals.map(r=>[r.module,r]));
+  ok(originals.size===C.base_originals.length,"duplicate base originals");
+  for(const r of A.accepted_records){
+    ok(!accepted.has(r.module),"duplicate current acceptance");
+    ok(r.native_acceptance_positive===true,"positive current acceptance required");
+    bytes(r.source);bytes(r.object);pin(r.original_acceptance);pin(r.genuine_authority);
+    if(candidates.has(r.module)){
+      const c=candidates.get(r.module);pin(r.audit);
+      ok(same(c.source,r.source)&&same(c.audit,r.audit),"accepted candidate variant requires an explicit source/audit overlay: "+r.module);
+    }else if(originals.has(r.module)){
+      const o=originals.get(r.module);
+      ok(sameBytes(o.source,r.source)&&sameBytes(o.object,r.object),"base original identity conflict: "+r.module);
+    }
+    accepted.set(r.module,r);
+  }
+  const restored=[],inFlight=[],remaining=[];
+  for(const c of C.candidates){
+    if(accepted.has(c.module))restored.push({candidate:c,current_acceptance:accepted.get(c.module)});
+    else if(flight.has(c.module))inFlight.push(c);
+    else remaining.push(c);
+  }
+  const prerequisitesDeferred=new Set(inFlight.map(r=>r.module));
+  const deferred=[],unaccepted=[];
+  for(const c of remaining){
+    if(c.imports.some(n=>prerequisitesDeferred.has(n))){prerequisitesDeferred.add(c.module);deferred.push(c);}
+    else unaccepted.push(c);
+  }
+  return {schema:"R94_C361_CURRENT_PENDING_SELECTION_V1",status:"METADATA_FILTER_ONLY",
+    candidates:I.candidates.pin,current_admission_overlay:I.current_admissions.pin,
+    genuine_admission_authority:A.genuine_admission_authority,
+    accepted_candidates:restored,in_flight_candidates:inFlight,
+    deferred_for_in_flight_prerequisites:deferred,unaccepted_candidates:unaccepted,
+    historical_pending_labels_preserved:true,source_variant_conflicts:"REJECTED",
+    private_name_binding:C.private_name_binding,
+    native_targets_committed:[],physical_and_source_selection_required:true,
+    genuine_admission_validation_performed_here:false,
+    native_processes:0,accepted_proof_reexecutions:0,ref_actions:0};
+}

@@ -1,0 +1,442 @@
+{
+  "schema": "R94_C361_ORIGINAL179_RUNTIME_SOURCE_AND_ROUTE_CONSERVATION_V1",
+  "author": "PI",
+  "historical_materializer": {
+    "pin": {
+      "blob": "821ac20a9446ead5902fa3d62d7e9620d2e4af17",
+      "bytes": 8909,
+      "sha256": "8c37e0e7baa76b18a905568796b7c98d2e09fb03aa0bdcab27f91acf342954f0"
+    },
+    "complete_raw": "#!/usr/bin/env python3\n\"\"\"Restore exactly eleven already-accepted source/object pairs; execute no proof.\"\"\"\nfrom pathlib import Path\nimport base64,gzip,hashlib,io,json,os,re,stat,traceback,zipfile\n\nROOT=Path('/dev/shm/p196-orbit-ninezero-recovery161')\nCONFIG=ROOT/'controls/configuration.json'\nREPORT=ROOT/'parent-materialization-attempt001.json'\nPARENTS=ROOT/'parents'\ndef pin(b):\n    return {'blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),\n            'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}\ndef file_pin(p):\n    n=p.stat().st_size\n    a=hashlib.sha1(b'blob '+str(n).encode()+b'\\0');b=hashlib.sha256()\n    with p.open('rb') as f:\n        for chunk in iter(lambda:f.read(1048576),b''):a.update(chunk);b.update(chunk)\n    return {'blob':a.hexdigest(),'sha256':b.hexdigest(),'bytes':n}\ndef save(state):\n    REPORT.write_text(json.dumps(state,indent=2)+'\\n')\ndef read_exact(path,expected):\n    p=Path(path)\n    assert p.is_file() and not p.is_symlink(),str(p)\n    b=p.read_bytes()\n    assert pin(b)==expected,{'path':str(p),'expected':expected,'observed':pin(b)}\n    return b\ndef write_exact(path,b,expected):\n    assert pin(b)==expected\n    path.parent.mkdir(parents=True,exist_ok=True)\n    with path.open('xb') as f:f.write(b)\n    path.chmod(0o444)\n    assert pin(path.read_bytes())==expected\ndef main():\n    assert not REPORT.exists() and not PARENTS.exists(), 'Immutable materialization attempt already exists.'\n    cfg=json.loads(CONFIG.read_bytes())\n    assert cfg['root']==str(ROOT)\n    assert len(cfg['parent_rows'])==11\n    modules=[r['module'] for r in cfg['parent_rows']]\n    assert len(set(modules))==11 and cfg['candidate']['module'] not in modules\n    state={'schema':'p196.orbit.ninezero-cache-recovery.parent-materialization.v1',\n           'status':'RUNNING','configuration':pin(CONFIG.read_bytes()),\n           'materializer':pin(Path(__file__).read_bytes()),\n           'parent_map':cfg['parent_map'],'candidate':cfg['candidate'],\n           'rows':[],'archive_identities':{},'opaque_restore_ledger':[],\n           'operations':{'exact_raw_file_copies':0,'zip_stored_raw_copies':0,\n                         'existing_opaque_restores':0,'source_copies':0,\n                         'provider_compilations':0,'provider_replays':0,\n                         'new_object_encodings':0,'target_compilations':0},\n           'new_mathematical_credit':0,\n           'execution_boundary':'Target cache recovery remains unstarted and requires Root reserved slot.'}\n    save(state)\n    try:\n        PARENTS.mkdir()\n        done=set()\n        for r in cfg['parent_rows']:\n            assert all(n in done or n=='Std' for n in r['imports'])\n            src=read_exact(r['source_provider']['path'],r['source'])\n            imports=re.findall(r'^import\\s+(\\S+)\\s*$',src.decode('utf-8'),re.M)\n            assert imports==r['imports'],{'module':r['module'],'imports':imports}\n            prov=r['object_provider']\n            origin={'kind':prov['kind']}\n            if prov['kind']=='EXACT_RAW_FILE_COPY':\n                raw=read_exact(prov['path'],r['object'])\n                origin['path']=prov['path']\n                state['operations']['exact_raw_file_copies']+=1\n            elif prov['kind']=='ZIP_STORED_RAW_COPY':\n                ap=Path(prov['archive'])\n                if str(ap) not in state['archive_identities']:\n                    state['archive_identities'][str(ap)]=file_pin(ap)\n                with zipfile.ZipFile(ap) as z:\n                    item=z.getinfo(prov['member'])\n                    assert item.compress_type==zipfile.ZIP_STORED\n                    assert item.file_size==r['object']['bytes']\n                    raw=z.read(item)\n                    assert pin(raw)==r['object']\n                    origin.update({'archive':str(ap),'archive_identity':state['archive_identities'][str(ap)],\n                                   'member':prov['member'],'compression_method':'ZIP_STORED',\n                                   'crc32':item.CRC,'object_codec_invocations':0})\n                state['operations']['zip_stored_raw_copies']+=1\n            elif prov['kind']=='EXISTING_OPAQUE_RESTORE':\n                wire=read_exact(prov['path'],prov['transport'])\n                assert wire.endswith(b'\\n') and b'\\n' not in wire[:-1] and b'\\r' not in wire\n                ledger={'module':r['module'],'transport':prov['transport'],\n                        'manifest':prov['manifest'],'expected_object':r['object'],\n                        'state':'RESERVED_BEFORE_EXISTING_TRANSPORT_DECODE','decode_invocations':0}\n                state['opaque_restore_ledger'].append(ledger);save(state)\n                compressed=base64.b64decode(wire[:-1],validate=True)\n                assert compressed[:2]==b'\\x1f\\x8b' and compressed[4:8]==b'\\0\\0\\0\\0'\n                ledger['decode_invocations']=1;save(state)\n                with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as z:\n                    raw=z.read(r['object']['bytes']+1)\n                    assert len(raw)==r['object']['bytes'] and z.read(1)==b''\n                assert pin(raw)==r['object']\n                ledger.update({'state':'PASS_EXACT_EXISTING_OBJECT_RESTORED',\n                               'observed_object':pin(raw),'compressed_bytes':len(compressed)})\n                state['operations']['existing_opaque_restores']+=1\n                origin.update({'path':prov['path'],'transport':prov['transport'],\n                               'manifest':prov['manifest'],'codec':'base64 ASCII plus LF then gzip',\n                               'decode_invocations':1,'object_encoding_invocations':0})\n                save(state)\n            else:\n                raise AssertionError(prov['kind'])\n            assert pin(raw)==r['object']\n            rel=r['module'].replace('.','/')\n            sp=PARENTS/'sources'/(rel+'.lean');op=PARENTS/'lib'/(rel+'.olean')\n            write_exact(sp,src,r['source']);write_exact(op,raw,r['object'])\n            state['operations']['source_copies']+=1\n            state['rows'].append({'module':r['module'],'imports':imports,\n                                  'source':r['source'],'object':r['object'],\n                                  'source_path':str(sp),'object_path':str(op),\n                                  'source_origin':r['source_provider'],'object_origin':origin,\n                                  'source_mode':'0444','object_mode':'0444'})\n            done.add(r['module']);save(state)\n        assert len(state['rows'])==11\n        project=[[r['module'],n] for r in state['rows'] for n in r['imports'] if n!='Std']\n        standard=[[r['module'],n] for r in state['rows'] for n in r['imports'] if n=='Std']\n        assert project==cfg['project_edges'] and standard==cfg['standard_edges']\n        assert len(project)==10 and len(standard)==1\n        expected_sources={Path(r['source_path']) for r in state['rows']}\n        expected_objects={Path(r['object_path']) for r in state['rows']}\n        assert set((PARENTS/'sources').rglob('*.lean'))==expected_sources\n        assert set((PARENTS/'lib').rglob('*.olean'))==expected_objects\n        raw=read_exact(cfg['candidate']['source_path'],cfg['candidate']['source'])\n        ci=re.findall(r'^import\\s+(\\S+)\\s*$',raw.decode('utf-8'),re.M)\n        assert ci==['P196.Actual196OneGrowthFirstHitNineNinePredecessors']\n        assert all(n in done for n in ci)\n        assert state['operations']=={'exact_raw_file_copies':4,'zip_stored_raw_copies':5,\n              'existing_opaque_restores':2,'source_copies':11,'provider_compilations':0,\n              'provider_replays':0,'new_object_encodings':0,'target_compilations':0}\n        for p in sorted(PARENTS.rglob('*'),key=lambda p:len(p.parts),reverse=True):\n            if p.is_dir():p.chmod(0o555)\n        PARENTS.chmod(0o555)\n        state.update({'status':'PASS_EXACT_ELEVEN_PARENT_MATERIALIZATION_ZERO_TARGET_INVOCATIONS',\n                      'project_edges':project,'standard_edges':standard,\n                      'candidate_imports':ci,'parent_pairs':11,\n                      'source_bytes':sum(r['source']['bytes'] for r in state['rows']),\n                      'object_bytes':sum(r['object']['bytes'] for r in state['rows']),\n                      'complete_inventory_paths':sorted(str(p) for p in expected_sources|expected_objects)})\n    except BaseException as exc:\n        state.update({'status':'FAILED_MATERIALIZATION','exception':{\n            'type':type(exc).__name__,'message':str(exc),'traceback':traceback.format_exc()}})\n        raise\n    finally:\n        save(state)\n        if state['status'].startswith('PASS_'):REPORT.chmod(0o444)\n        print(json.dumps({'status':state['status'],'report':str(REPORT),\n                          'report_identity':pin(REPORT.read_bytes()),'operations':state['operations'],\n                          'exception':state.get('exception')}),flush=True)\nif __name__=='__main__':main()\n"
+  },
+  "selected_restorer": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c361-original179-raw35-encoded16-restorer.py.txt",
+    "blob": "2a9b214d61351e55ebb6aab21d982d5123a63c4c",
+    "bytes": 10040,
+    "sha256": "b2186a2cd08174553df7824adb28bacf2e04c0f6d1728bb7ddff1064bd9ad086"
+  },
+  "selected_pending_filter": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c361-original179-current-pending-selector-archive-identities-R2.js.txt",
+    "blob": "587c0574ac94e889f60883f50239043e69c97d87",
+    "bytes": 3927,
+    "sha256": "a79c6a5f1859a11bf1a6188da27b98698911736484fd98dfa56d77f60dcc9b23"
+  },
+  "inherited_literal_spans": {
+    "pin_function": "def pin(b):\n    return {'blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),\n            'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}\n",
+    "reader_writer_functions": "def read_exact(path,expected):\n    p=Path(path)\n    assert p.is_file() and not p.is_symlink(),str(p)\n    b=p.read_bytes()\n    assert pin(b)==expected,{'path':str(p),'expected':expected,'observed':pin(b)}\n    return b\ndef write_exact(path,b,expected):\n    assert pin(b)==expected\n    path.parent.mkdir(parents=True,exist_ok=True)\n    with path.open('xb') as f:f.write(b)\n    path.chmod(0o444)\n    assert pin(path.read_bytes())==expected\n"
+  },
+  "inherited_reindented_decoder_lines": [
+    "assert wire.endswith(b'\\n') and b'\\n' not in wire[:-1] and b'\\r' not in wire",
+    "compressed=base64.b64decode(wire[:-1],validate=True)",
+    "assert compressed[:2]==b'\\x1f\\x8b' and compressed[4:8]==b'\\0\\0\\0\\0'",
+    "with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as z:",
+    "raw=z.read(r['object']['bytes']+1)",
+    "assert len(raw)==r['object']['bytes'] and z.read(1)==b''",
+    "assert pin(raw)==r['object']"
+  ],
+  "selected_adapter_changes": [
+    "Replace the historical hardcoded eleven-parent configuration with externally pinned raw35 and encoded16 manifests.",
+    "Preserve exact authentication/copy functions and decoder byte checks; expose fresh group outputs through explicit CLI bindings.",
+    "Omit ZIP_STORED restoration because these two missing groups contain only raw Git objects and existing gzip/base64 carriers.",
+    "Authenticate every source/object and encoded carrier; reject symlinks, existing outputs and duplicate paths; emit per-group receipts.",
+    "Keep compilation and admission outside this adapter; current pending selection requires an external positive admission snapshot."
+  ],
+  "flat_route_normalizations": [
+    {
+      "module": "P196.Actual196OneGrowthFirstHitSeventeenBoundary",
+      "map_row": "/rows/156",
+      "original_complete_saved_locator": {
+        "authority": "891e8add8e0bda0de635221919747221e6e26210",
+        "source_path": "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/local031/sources/cap-seventeen-boundary.lean.txt",
+        "primary_result_path": "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/local031/full-originals/cap-seventeen-boundary/result.json",
+        "primary_result": {
+          "blob": "0f8013ac51fed90f12be8d0758dd971a680f1935",
+          "sha256": "c84c11e648d599d55b314f43903da4c90820e1560c121fca3fd3d716d975cfdb",
+          "bytes": 7690
+        },
+        "opaque": {
+          "blob": "45c7304a87de1f884315dd2f345e143cebdc1329",
+          "sha256": "0cf7bf3a8a86ce6709c098cafcba202fbd2a035a5a93f98760bbb112ad3b87ac",
+          "bytes": 935409
+        },
+        "opaque_historical_path": "/tmp/p196-2fda-cp162-hosted/attempt031-object-transports/cap-seventeen-boundary.olean.gz.b64.txt"
+      },
+      "original_parts_literal": null,
+      "original_whole_carrier_single_input": {
+        "blob": "45c7304a87de1f884315dd2f345e143cebdc1329",
+        "sha256": "0cf7bf3a8a86ce6709c098cafcba202fbd2a035a5a93f98760bbb112ad3b87ac",
+        "bytes": 935409
+      },
+      "original_encoded_pin": {
+        "blob": "45c7304a87de1f884315dd2f345e143cebdc1329",
+        "sha256": "0cf7bf3a8a86ce6709c098cafcba202fbd2a035a5a93f98760bbb112ad3b87ac",
+        "bytes": 935409
+      },
+      "normalized_parts": [
+        {
+          "start": 0,
+          "end_exclusive": 935409,
+          "pin": {
+            "blob": "45c7304a87de1f884315dd2f345e143cebdc1329",
+            "sha256": "0cf7bf3a8a86ce6709c098cafcba202fbd2a035a5a93f98760bbb112ad3b87ac",
+            "bytes": 935409
+          }
+        }
+      ],
+      "exact_inverse": {
+        "parts_literal": null,
+        "whole_carrier_single_input": {
+          "blob": "45c7304a87de1f884315dd2f345e143cebdc1329",
+          "sha256": "0cf7bf3a8a86ce6709c098cafcba202fbd2a035a5a93f98760bbb112ad3b87ac",
+          "bytes": 935409
+        }
+      },
+      "transformation": "External one-part range [0,wire.bytes); same whole encoded pin, no byte transformation."
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitSeventeenLowFourths",
+      "map_row": "/rows/155",
+      "original_complete_saved_locator": {
+        "authority": "891e8add8e0bda0de635221919747221e6e26210",
+        "source_path": "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/local031/sources/cap-seventeen-low-fourths.lean.txt",
+        "primary_result_path": "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/local031/full-originals/cap-seventeen-low-fourths/result.json",
+        "primary_result": {
+          "blob": "e2bc7a648b032aab8d376374e6a5e3622f6a6785",
+          "sha256": "a5ea743ecf817278b2fb7586c6650a270ec64030c5b57686fbb65e08ae7dcbf7",
+          "bytes": 6221
+        },
+        "opaque": {
+          "blob": "1b64bf3f875c5addaa89175ce4afb0f54405b672",
+          "sha256": "18db480c7e20230cc00e315c2c5144a78b7a61aac50c59f8ae934e0caedbd1f8",
+          "bytes": 717685
+        },
+        "opaque_historical_path": "/tmp/p196-2fda-cp162-hosted/attempt031-object-transports/cap-seventeen-low-fourths.olean.gz.b64.txt"
+      },
+      "original_parts_literal": null,
+      "original_whole_carrier_single_input": {
+        "blob": "1b64bf3f875c5addaa89175ce4afb0f54405b672",
+        "sha256": "18db480c7e20230cc00e315c2c5144a78b7a61aac50c59f8ae934e0caedbd1f8",
+        "bytes": 717685
+      },
+      "original_encoded_pin": {
+        "blob": "1b64bf3f875c5addaa89175ce4afb0f54405b672",
+        "sha256": "18db480c7e20230cc00e315c2c5144a78b7a61aac50c59f8ae934e0caedbd1f8",
+        "bytes": 717685
+      },
+      "normalized_parts": [
+        {
+          "start": 0,
+          "end_exclusive": 717685,
+          "pin": {
+            "blob": "1b64bf3f875c5addaa89175ce4afb0f54405b672",
+            "sha256": "18db480c7e20230cc00e315c2c5144a78b7a61aac50c59f8ae934e0caedbd1f8",
+            "bytes": 717685
+          }
+        }
+      ],
+      "exact_inverse": {
+        "parts_literal": null,
+        "whole_carrier_single_input": {
+          "blob": "1b64bf3f875c5addaa89175ce4afb0f54405b672",
+          "sha256": "18db480c7e20230cc00e315c2c5144a78b7a61aac50c59f8ae934e0caedbd1f8",
+          "bytes": 717685
+        }
+      },
+      "transformation": "External one-part range [0,wire.bytes); same whole encoded pin, no byte transformation."
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitSeventeenHighFirstPort",
+      "map_row": "/rows/154",
+      "original_complete_saved_locator": {
+        "authority": "891e8add8e0bda0de635221919747221e6e26210",
+        "source_path": "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/local031/sources/cap-seventeen-high-first-port.lean.txt",
+        "primary_result_path": "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/local031/full-originals/cap-seventeen-high-first-port/result.json",
+        "primary_result": {
+          "blob": "af6f4ca0cb2f045bc08258c46704994ee156d684",
+          "sha256": "8d023a7bd17e6bb7a961d7e6f00c5762bd1bda5bef13970d25a50662cbf29296",
+          "bytes": 8452
+        },
+        "opaque": {
+          "blob": "5e034bbe1dff0694b8f0293696c54bc7479de447",
+          "sha256": "524abc58e0ea7d4c4cc3f50760ae96a6b6e9246f4109c574b6082096e27b5d3d",
+          "bytes": 680997
+        },
+        "opaque_historical_path": "/tmp/p196-2fda-cp162-hosted/attempt031-object-transports/cap-seventeen-high-first-port.olean.gz.b64.txt"
+      },
+      "original_parts_literal": null,
+      "original_whole_carrier_single_input": {
+        "blob": "5e034bbe1dff0694b8f0293696c54bc7479de447",
+        "sha256": "524abc58e0ea7d4c4cc3f50760ae96a6b6e9246f4109c574b6082096e27b5d3d",
+        "bytes": 680997
+      },
+      "original_encoded_pin": {
+        "blob": "5e034bbe1dff0694b8f0293696c54bc7479de447",
+        "sha256": "524abc58e0ea7d4c4cc3f50760ae96a6b6e9246f4109c574b6082096e27b5d3d",
+        "bytes": 680997
+      },
+      "normalized_parts": [
+        {
+          "start": 0,
+          "end_exclusive": 680997,
+          "pin": {
+            "blob": "5e034bbe1dff0694b8f0293696c54bc7479de447",
+            "sha256": "524abc58e0ea7d4c4cc3f50760ae96a6b6e9246f4109c574b6082096e27b5d3d",
+            "bytes": 680997
+          }
+        }
+      ],
+      "exact_inverse": {
+        "parts_literal": null,
+        "whole_carrier_single_input": {
+          "blob": "5e034bbe1dff0694b8f0293696c54bc7479de447",
+          "sha256": "524abc58e0ea7d4c4cc3f50760ae96a6b6e9246f4109c574b6082096e27b5d3d",
+          "bytes": 680997
+        }
+      },
+      "transformation": "External one-part range [0,wire.bytes); same whole encoded pin, no byte transformation."
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitSeventeenHighNongrowingExclusion",
+      "map_row": "/rows/169",
+      "original_complete_saved_locator": {
+        "authority": "891e8add8e0bda0de635221919747221e6e26210",
+        "source_path": "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/local033/sources/cap-seventeen-high-nongrowing-exclusion.lean.txt",
+        "primary_result_path": "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/local033/full-originals/cap-seventeen-high-nongrowing-exclusion/result.json",
+        "primary_result": {
+          "blob": "6e553d6d2917220a1758f72613f4484b6ca63ce5",
+          "sha256": "f118ad7ef45632898e94e308ab25eb29156eda2e61ba04aa89c9e30391fc6c59",
+          "bytes": 11327
+        },
+        "opaque": {
+          "blob": "cf223b7384d89572d62de876459d1110d8443beb",
+          "sha256": "0bd0b3020d3035035e677fc2d8e19b7e6318d0fb0457879a9838d6e37c0d5cad",
+          "bytes": 1271437
+        },
+        "opaque_historical_path": "/tmp/p196-2fda-cp162-hosted/attempt033-object-transports/cap-seventeen-high-nongrowing-exclusion.olean.gz.b64.txt"
+      },
+      "original_parts_literal": null,
+      "original_whole_carrier_single_input": {
+        "blob": "cf223b7384d89572d62de876459d1110d8443beb",
+        "sha256": "0bd0b3020d3035035e677fc2d8e19b7e6318d0fb0457879a9838d6e37c0d5cad",
+        "bytes": 1271437
+      },
+      "original_encoded_pin": {
+        "blob": "cf223b7384d89572d62de876459d1110d8443beb",
+        "sha256": "0bd0b3020d3035035e677fc2d8e19b7e6318d0fb0457879a9838d6e37c0d5cad",
+        "bytes": 1271437
+      },
+      "normalized_parts": [
+        {
+          "start": 0,
+          "end_exclusive": 1271437,
+          "pin": {
+            "blob": "cf223b7384d89572d62de876459d1110d8443beb",
+            "sha256": "0bd0b3020d3035035e677fc2d8e19b7e6318d0fb0457879a9838d6e37c0d5cad",
+            "bytes": 1271437
+          }
+        }
+      ],
+      "exact_inverse": {
+        "parts_literal": null,
+        "whole_carrier_single_input": {
+          "blob": "cf223b7384d89572d62de876459d1110d8443beb",
+          "sha256": "0bd0b3020d3035035e677fc2d8e19b7e6318d0fb0457879a9838d6e37c0d5cad",
+          "bytes": 1271437
+        }
+      },
+      "transformation": "External one-part range [0,wire.bytes); same whole encoded pin, no byte transformation."
+    }
+  ],
+  "twelve_explicit_part_lists_preserved": [
+    {
+      "module": "P196.Actual196OneGrowthFirstHitNine",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 496305,
+          "pin": {
+            "blob": "555e469e42cdcca9e53fe1618912a19f5f8ee210",
+            "sha256": "497b83272f4eca011097a070c181e4f77cee077aeb9b9e4e3d1e6804918d9495",
+            "bytes": 496305
+          }
+        }
+      ],
+      "context_row": "/rows/168"
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitWord",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 583089,
+          "pin": {
+            "blob": "2f6d0bcb8f41a467d426d3347e0f8c081471ecb2",
+            "sha256": "d48e810226868d986725da5d1e0279696719efd3cfcb4a3990ad7e48c8d988ff",
+            "bytes": 583089
+          }
+        }
+      ],
+      "context_row": "/rows/167"
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitPreimage",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 540521,
+          "pin": {
+            "blob": "b536c6c2269cd4367d87b9ce9789254428b36290",
+            "sha256": "9b9dc08e0350c8f75609ca3b5e2f306547ac446ce47a4407761c72fec8528638",
+            "bytes": 540521
+          }
+        }
+      ],
+      "context_row": "/rows/166"
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitGrowingZero",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 454529,
+          "pin": {
+            "blob": "c7e97edaebdef1d15057364e4ccc802d16571b32",
+            "sha256": "bb03837ea1a4704c98f280718f9ebf6ab7f3dac2d01bb5b19c61de0a9721dfe8",
+            "bytes": 454529
+          }
+        }
+      ],
+      "context_row": "/rows/165"
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitGrowingNineProfiles",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 997629,
+          "pin": {
+            "blob": "c417ece89ff73b817750dd8521c04df051f791cb",
+            "sha256": "05bb91fbf30a2fe179286cffae0f425e17d5b7ff088a551ff86a5d697fbeea25",
+            "bytes": 997629
+          }
+        }
+      ],
+      "context_row": "/rows/164"
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitGrowingWindows",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 378433,
+          "pin": {
+            "blob": "0b338387038799802e45bbac86dac900c198dfa9",
+            "sha256": "eefc5f44886f6af134913fc30f6850259164fea06ca37ecd4e00127725c5b6e8",
+            "bytes": 378433
+          }
+        }
+      ],
+      "context_row": "/rows/163"
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitNineEighteen",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 446445,
+          "pin": {
+            "blob": "a9efe8ab01eb446b78278fd6ee243cb94fb45640",
+            "sha256": "84ebbd0eaa22b6cd5e5581e3c3543b99911d5abb6f5943570a07307d32bdc81b",
+            "bytes": 446445
+          }
+        }
+      ],
+      "context_row": "/rows/162"
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitEighteenNongrowing",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 405113,
+          "pin": {
+            "blob": "980300a859c736445d4e3e2a38b39fc53b5707f8",
+            "sha256": "071eec956599670fb67754ecd10845d34406e4a8214b1f5a332c5f7e9a19f961",
+            "bytes": 405113
+          }
+        }
+      ],
+      "context_row": "/rows/161"
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitNineNinePredecessors",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 864413,
+          "pin": {
+            "blob": "d972a9759a5e7cfbeb363f8232d20d48f9690128",
+            "sha256": "e303369a15c64e2d0a75accd54dd3fcf7c9cc7c0e3097bb92ac4e1caf6528a4b",
+            "bytes": 864413
+          }
+        }
+      ],
+      "context_row": "/rows/160"
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitNineZeroExclusion",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 566225,
+          "pin": {
+            "blob": "4b898ba55dfaca1e325b9ec6bde0e149f6efefcd",
+            "sha256": "be7f3500341e56b61daff753ba35b53e1d1b215fc2e3853742c268dcd20b47e0",
+            "bytes": 566225
+          }
+        }
+      ],
+      "context_row": "/rows/159"
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitSeventeenRestriction",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 1319169,
+          "pin": {
+            "blob": "30fff02a708d0b65e1b998a6fe1b2cd9a384631a",
+            "sha256": "2daa7cd03fdf22d89741722860588df48872d7f74c8467970e0a85de5cb55e4e",
+            "bytes": 1319169
+          }
+        }
+      ],
+      "context_row": "/rows/158"
+    },
+    {
+      "module": "P196.Actual196OneGrowthFirstHitSeventeenHighModes",
+      "parts_literal": [
+        {
+          "start": 0,
+          "end_exclusive": 1383645,
+          "pin": {
+            "blob": "501453c9dc1919102e4b93e7985722512ce3d75c",
+            "sha256": "f9f8e8a0d0ddb84cc63fbb7bf74894e154a4d09a71e2b04704ed0ed7e4a6864b",
+            "bytes": 1383645
+          }
+        }
+      ],
+      "context_row": "/rows/157"
+    }
+  ],
+  "original_map_unchanged": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c360-original179-restoration-transport-map.json",
+    "blob": "a71f21478c081faa4b2b73526dc4a1ff87bad2fe",
+    "bytes": 2344868,
+    "sha256": "ac762e181d616d8e718672ad70cb29fa01b175e0085efbd281abb873edf3f7bb"
+  },
+  "complete_original_map_inverse": "Read the exact pinned original map; no original row is overwritten.",
+  "Python": "NOT_RUN",
+  "codec_invocations": 0,
+  "accepted_proof_reexecutions": 0
+}

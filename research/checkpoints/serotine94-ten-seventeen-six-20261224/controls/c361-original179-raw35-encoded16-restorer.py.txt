@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Authenticate and restore only the sealed raw35 or encoded16 original group."""
+from pathlib import Path, PurePosixPath
+import argparse,base64,gzip,hashlib,io,json,re,traceback
+
+# BEGIN inherited pin function
+def pin(b):
+    return {'blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),
+            'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}
+# END inherited pin function
+# BEGIN inherited exact readers/writers
+def read_exact(path,expected):
+    p=Path(path)
+    assert p.is_file() and not p.is_symlink(),str(p)
+    b=p.read_bytes()
+    assert pin(b)==expected,{'path':str(p),'expected':expected,'observed':pin(b)}
+    return b
+def write_exact(path,b,expected):
+    assert pin(b)==expected
+    path.parent.mkdir(parents=True,exist_ok=True)
+    with path.open('xb') as f:f.write(b)
+    path.chmod(0o444)
+    assert pin(path.read_bytes())==expected
+# END inherited exact readers/writers
+
+def decode_existing_wire(wire,r):
+    # Same byte checks and decoder operations as materializer 821ac20a.
+    assert wire.endswith(b'\n') and b'\n' not in wire[:-1] and b'\r' not in wire
+    compressed=base64.b64decode(wire[:-1],validate=True)
+    assert compressed[:2]==b'\x1f\x8b' and compressed[4:8]==b'\0\0\0\0'
+    with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as z:
+        raw=z.read(r['object']['bytes']+1)
+        assert len(raw)==r['object']['bytes'] and z.read(1)==b''
+    assert pin(raw)==r['object']
+    return raw,len(compressed)
+
+def unique_object(pairs):
+    result={}
+    for key,value in pairs:
+        assert key not in result, 'Duplicate JSON key'
+        result[key]=value
+    return result
+
+def valid_pin(p):
+    assert set(p)=={'blob','bytes','sha256'}
+    assert type(p['bytes']) is int and p['bytes']>=0
+    assert re.fullmatch(r'[0-9a-f]{40}',p['blob'])
+    assert re.fullmatch(r'[0-9a-f]{64}',p['sha256'])
+
+def safe_root(path):
+    p=Path(path).absolute()
+    assert '..' not in p.parts
+    assert all(not q.is_symlink() for q in [p,*p.parents])
+    return p
+
+def mounted(root,relative):
+    rel=PurePosixPath(relative)
+    assert not rel.is_absolute() and relative==rel.as_posix()
+    assert rel.parts and all(q not in ('','.','..') for q in rel.parts)
+    p=root.joinpath(*rel.parts)
+    assert all(not q.is_symlink() for q in [p,*p.parents])
+    assert p.is_file(),str(p)
+    return p
+
+def save_state(report,state):
+    report.write_text(json.dumps(state,indent=2)+'\n',encoding='utf-8')
+
+def restore(group,manifest_path,expected_manifest,input_root,output_root):
+    assert __debug__, 'Python optimization is not permitted'
+    valid_pin(expected_manifest)
+    manifest_raw=read_exact(manifest_path,expected_manifest)
+    cfg=json.loads(manifest_raw,object_pairs_hook=unique_object)
+    assert cfg['schema']=='R94_C361_ORIGINAL179_MOUNTS_V1'
+    assert cfg['group']==group and group in ('raw35','encoded16')
+    assert cfg['runtime_status']=='NOT_RUN'
+    valid_pin(cfg['adapter'])
+    assert pin(Path(__file__).read_bytes())==cfg['adapter']
+    rows=cfg['rows']; expected_count={'raw35':35,'encoded16':16}[group]
+    assert cfg['module_count']==len(rows)==expected_count
+    assert len({r['module'] for r in rows})==expected_count
+    assert cfg['native_targets']==[]
+    assert cfg['native_selection']=='EXTERNAL_CURRENT_POSITIVE_ADMISSION_REQUIRED'
+    root=safe_root(input_root); out=safe_root(output_root)
+    assert root.is_dir() and out.parent.is_dir() and not out.exists()
+    mounts=[]
+    for r in rows:
+        assert re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+',r['module'])
+        rel=r['module'].replace('.','/')
+        assert r['outputs']=={'source':'sources/'+rel+'.lean','object':'lib/'+rel+'.olean'}
+        valid_pin(r['source']);valid_pin(r['object'])
+        assert r['source_mount']==cfg['mount_prefix']+'/sources/'+rel+'.lean'
+        mounted(root,r['source_mount']);mounts.append(r['source_mount'])
+        if group=='raw35':
+            assert r['object_mount']==cfg['mount_prefix']+'/objects/'+rel+'.olean'
+            mounted(root,r['object_mount']);mounts.append(r['object_mount'])
+        else:
+            valid_pin(r['encoded'])
+            assert len(r['parts'])==1
+            part=r['parts'][0]
+            assert part['start']==0 and part['end_exclusive']==r['encoded']['bytes']
+            assert part['pin']==r['encoded']
+            assert part['mount']==cfg['mount_prefix']+'/encoded/'+rel+'.olean.gz.b64.txt'
+            mounted(root,part['mount']);mounts.append(part['mount'])
+    assert len(mounts)==len(set(mounts))==expected_count*2
+    assert sum(r['source']['bytes'] for r in rows)==cfg['totals']['source_bytes']
+    assert sum(r['object']['bytes'] for r in rows)==cfg['totals']['object_bytes']
+    if group=='encoded16':
+        assert sum(r['encoded']['bytes'] for r in rows)==cfg['totals']['encoded_bytes']
+    out.mkdir(mode=0o700)
+    report=out/'restoration-receipt.json'
+    state={'schema':'R94_C361_ORIGINAL179_GROUP_RESTORATION_RECEIPT_V1',
+           'status':'RUNNING','group':group,'manifest':expected_manifest,
+           'adapter':cfg['adapter'],'transport_map':cfg['transport_map'],
+           'rows':[],'decode_ledger':[],
+           'operations':{'exact_raw_file_copies':0,'existing_opaque_restores':0,
+                         'source_copies':0,'new_object_encodings':0,
+                         'provider_compilations':0,'provider_replays':0,
+                         'target_compilations':0,'network_calls':0},
+           'archive128_restored_by_this_adapter':False,
+           'native_target_selection_performed':False}
+    save_state(report,state)
+    try:
+        for r in rows:
+            src=read_exact(mounted(root,r['source_mount']),r['source'])
+            if group=='raw35':
+                raw=read_exact(mounted(root,r['object_mount']),r['object'])
+                origin={'kind':'EXACT_RAW_FILE_COPY','mount':r['object_mount']}
+                state['operations']['exact_raw_file_copies']+=1
+            else:
+                part=r['parts'][0]
+                wire=read_exact(mounted(root,part['mount']),part['pin'])
+                assert pin(wire)==r['encoded']
+                ledger={'module':r['module'],'transport':r['encoded'],
+                        'expected_object':r['object'],'state':'RESERVED_BEFORE_EXISTING_TRANSPORT_DECODE',
+                        'decode_invocations':0,'original_native_result':r['original_native_result']}
+                state['decode_ledger'].append(ledger);save_state(report,state)
+                ledger['decode_invocations']=1;save_state(report,state)
+                raw,compressed_bytes=decode_existing_wire(wire,r)
+                ledger.update({'state':'PASS_EXACT_EXISTING_OBJECT_RESTORED',
+                               'observed_object':pin(raw),'compressed_bytes':compressed_bytes})
+                state['operations']['existing_opaque_restores']+=1
+                origin={'kind':'EXISTING_OPAQUE_RESTORE','mount':part['mount'],
+                        'transport':r['encoded'],'decode_invocations':1,
+                        'object_encoding_invocations':0}
+                save_state(report,state)
+            assert pin(raw)==r['object']
+            sp=out/r['outputs']['source'];op=out/r['outputs']['object']
+            write_exact(sp,src,r['source']);write_exact(op,raw,r['object'])
+            state['operations']['source_copies']+=1
+            state['rows'].append({'module':r['module'],'source':r['source'],'object':r['object'],
+                                  'source_path':str(sp),'object_path':str(op),
+                                  'source_origin':r['source_mount'],'object_origin':origin,
+                                  'source_mode':'0444','object_mode':'0444'})
+            save_state(report,state)
+        expected_sources={out/r['outputs']['source'] for r in rows}
+        expected_objects={out/r['outputs']['object'] for r in rows}
+        assert set((out/'sources').rglob('*.lean'))==expected_sources
+        assert set((out/'lib').rglob('*.olean'))==expected_objects
+        assert len(state['rows'])==expected_count
+        assert state['operations']['source_copies']==expected_count
+        assert state['operations']['exact_raw_file_copies']==(35 if group=='raw35' else 0)
+        assert state['operations']['existing_opaque_restores']==(16 if group=='encoded16' else 0)
+        assert all(x['state']=='PASS_EXACT_EXISTING_OBJECT_RESTORED' and x['decode_invocations']==1
+                   for x in state['decode_ledger'])
+        state.update({'status':'PASS_EXACT_ORIGINAL_GROUP_RESTORATION',
+                      'source_bytes':cfg['totals']['source_bytes'],
+                      'object_bytes':cfg['totals']['object_bytes'],
+                      'new_mathematical_credit':0})
+    except BaseException as exc:
+        state.update({'status':'FAILED_RESTORATION','exception':{
+            'type':type(exc).__name__,'message':str(exc),'traceback':traceback.format_exc()}})
+        raise
+    finally:
+        save_state(report,state)
+        if state['status']=='PASS_EXACT_ORIGINAL_GROUP_RESTORATION':report.chmod(0o444)
+        print(json.dumps({'status':state['status'],'group':group,
+                          'report':str(report),'report_identity':pin(report.read_bytes())}),flush=True)
+
+def main():
+    parser=argparse.ArgumentParser(description='Restore one sealed original group; run no proof.')
+    parser.add_argument('--group',choices=['raw35','encoded16'],required=True)
+    parser.add_argument('--manifest',required=True)
+    parser.add_argument('--manifest-blob',required=True)
+    parser.add_argument('--manifest-sha256',required=True)
+    parser.add_argument('--manifest-bytes',required=True,type=int)
+    parser.add_argument('--input-root',required=True)
+    parser.add_argument('--output-root',required=True)
+    args=parser.parse_args()
+    restore(args.group,args.manifest,{'blob':args.manifest_blob,
+            'sha256':args.manifest_sha256,'bytes':args.manifest_bytes},
+            args.input_root,args.output_root)
+if __name__=='__main__':main()

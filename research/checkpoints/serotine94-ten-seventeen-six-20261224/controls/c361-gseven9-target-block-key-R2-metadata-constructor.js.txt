@@ -1,0 +1,112 @@
+function buildG9R2Metadata(boxes,U){
+  "use strict";
+  const P="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+  const keys=["oldManifest","oldContract","oldBinding","oldWorkflow","workflowTemplate","oldG10Manifest","oldRuntimeConservation","oldWrapper","newWrapper","repairConservation","repairH","sourcePeer","schedulerContract","schedulerVerify","schedulerReview","oldDATA","oldAssembly"];
+  const checks=[];const ck=(label,pass)=>{if(!pass)throw Error(label);checks.push({label,pass:true});};
+  const clone=x=>JSON.parse(JSON.stringify(x));const eq=(a,b)=>U.eq(a,b);
+  const pin=(path,raw)=>({path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+  const output=(path,doc)=>{const raw=U.canonical(doc);return{pin:pin(path,raw),raw};};
+  const auth=(b,k)=>{ck(k+" complete ordinary input",!!b&&typeof b.raw==="string"&&!!b.pin);
+    ck(k+" whole Git/bytes/SHA256",U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);};
+  for(const k of keys)auth(boxes[k],k);
+  const J=k=>JSON.parse(boxes[k].raw),M=J("oldManifest"),C=J("oldContract"),B=J("oldBinding"),G=J("oldG10Manifest"),R=J("oldRuntimeConservation"),D=J("repairConservation"),SC=J("schedulerContract"),SP=J("sourcePeer").result,OD=J("oldDATA"),A=J("oldAssembly");
+  const old=boxes.oldWrapper.raw,next=boxes.newWrapper.raw,verify=boxes.schedulerVerify.raw;
+  ck("fixed failed actual manifest",boxes.oldManifest.pin.blob==="ab11568b9169303f3c693c112af6449f101c4d1e");
+  ck("fixed before and selected wrapper",boxes.oldWrapper.pin.blob==="cbd3cddd47e758302513b5eef19182518923da1d"&&boxes.newWrapper.pin.blob==="9d2478552adc35b759ee22aaeef82c5e8b4b3208");
+  ck("old contract and binding joins",eq(M.contract,boxes.oldContract.pin)&&eq(M.recovery_binding,boxes.oldBinding.pin)&&eq(C.restoration_binding,boxes.oldBinding.pin));
+  ck("fixed schema remains current runtime schema",M.schema==="P196_C357_GSEVEN9_ORIGINAL93_ACTUAL_V1"&&C.actual_schema===M.schema&&C.schema==="P196_C357_GSEVEN9_ORIGINAL93_CONTRACT_V1");
+  ck("unchanged selected scope and targets",eq(M.scope,C.scope)&&eq(C.scope,B.scope)&&eq(M.targets,C.targets)&&eq(M.execution,C.execution));
+  ck("9 modules /17 endpoints /133 inputs /93 originals",M.targets.length===9&&M.targets.reduce((n,r)=>n+r.endpoints.length,0)===17&&M.targets.reduce((n,r)=>n+r.full_explicit_inputs,0)===133&&M.selected_provider_original_count===93);
+  ck("whole historical G10 file prefix",eq(M.files.slice(0,G.files.length),G.files));
+  ck("all existing runtime paths unique",new Set(M.files.map(p=>p.path)).size===M.files.length);
+  const aliasPath=C.gate_directory+"/run_gate.py",aliasIndex=M.files.findIndex(p=>p.path===aliasPath);
+  ck("only operative wrapper alias is after historical prefix",aliasIndex>=G.files.length&&M.files[aliasIndex].blob===boxes.oldWrapper.pin.blob&&M.files[aliasIndex].sha256===boxes.oldWrapper.pin.sha256);
+  ck("unchanged paths and publisher evidence prefix",C.gate_directory===P+"gate-c357-gseven9"&&C.workflow_path===".github/workflows/serotine94-c357-gseven9.yml"&&C.evidence_prefix===M.evidence_prefix&&eq(C.control_inputs.publisher,M.publisher_source));
+  ck("failed rendered workflow from literal template",boxes.workflowTemplate.raw.split("__G9_MANIFEST_SHA256__").length===2&&boxes.workflowTemplate.raw.replace("__G9_MANIFEST_SHA256__",boxes.oldManifest.pin.sha256)===boxes.oldWorkflow.raw);
+  ck("failed assembly alias joins",eq(A.operative_aliases.find(p=>p.path===aliasPath),M.files[aliasIndex])&&A.operative_manifest===C.gate_directory+"/gate_manifest.json"&&A.operative_workflow===C.workflow_path);
+  ck("repair one-span subjects",eq(D.before,boxes.oldWrapper.pin)&&eq(D.after,boxes.newWrapper.pin)&&D.edits.length===1);
+  const e=D.edits[0];ck("exact repaired field spelling",e.before.includes('"original_for_header_plus_body_bytes"')&&e.after===e.before.replace('"original_for_header_plus_body_bytes"','"for_header_plus_body_bytes"'));
+  ck("forward one-span",old.slice(e.offset,e.offset+e.before.length)===e.before&&old.slice(0,e.offset)+e.after+old.slice(e.offset+e.before.length)===next);
+  const recoveredR1=next.slice(0,e.offset)+e.before+next.slice(e.offset+e.after.length);
+  ck("whole R2 to R1 inverse",next.slice(e.offset,e.offset+e.after.length)===e.after&&recoveredR1===old);
+  ck("R1 metadata owns old source",eq(C.control_inputs.runtime_conservation,boxes.oldRuntimeConservation.pin)&&eq(C.scheduler.derivation,boxes.oldRuntimeConservation.pin)&&eq(C.control_inputs.wrapper,boxes.oldWrapper.pin));
+  const se=R.scheduler.wrapper_edit,base=R.whole_base_wrapper;
+  ck("saved scheduler reference literal",R.scheduler.whole_reference_wrapper===base&&U.git(base)===R.scheduler.reference.blob&&U.bytes(base)===R.scheduler.reference.bytes&&U.sha256(base)===R.scheduler.reference.sha256);
+  ck("base to historical R1 whole scheduler insertion",base.slice(se.offset,se.offset+se.before.length)===se.before&&base.slice(0,se.offset)+se.after+base.slice(se.offset+se.before.length)===old);
+  const recoveredBase=recoveredR1.slice(0,se.offset)+se.before+recoveredR1.slice(se.offset+se.after.length);
+  ck("whole R1 to base inverse",recoveredBase===base);
+  let recoveredHistorical=recoveredBase;
+  for(let i=R.base_edits.length-1;i>=0;i--){const x=R.base_edits[i];ck("saved base edit "+i+" exact inverse slice",recoveredHistorical.slice(x.offset,x.offset+x.after.length)===x.after);recoveredHistorical=recoveredHistorical.slice(0,x.offset)+x.before+recoveredHistorical.slice(x.offset+x.after.length);}
+  ck("whole old G10 source inverse",recoveredHistorical===R.whole_historical_wrapper&&U.git(recoveredHistorical)===R.historical.blob&&U.bytes(recoveredHistorical)===R.historical.bytes&&U.sha256(recoveredHistorical)===R.historical.sha256);
+  ck("complete selected verify literal in both wrappers",old.split(verify).length===2&&next.split(verify).length===2&&R.scheduler.complete_selected_verify===verify);
+  ck("strict target original block identities retained",SC.target_block.original_bytes===3274&&SC.target_block.for_header_plus_body_bytes===3310&&D.strict_target_body.bytes===3274&&D.strict_target_body.sha256===SC.target_block.original_sha256);
+  ck("owning runtime field resolves",next.includes('scheduler_contract["target_block"]["for_header_plus_body_bytes"]==3310')&&!next.includes('scheduler_contract["target_block"]["original_for_header_plus_body_bytes"]'));
+  ck("source delta genuine PI19",SP&&SP.reviewer==="PI"&&SP.check_count===19&&SP.all_checks_pass===true&&boxes.sourcePeer.pin.blob==="eb594e3fb89ba6dfc59028f1e6ea4da3790c0de6");
+  ck("old whole993 DATA remains historical",OD.reviewer==="root"&&OD.genuine_independent_DATA===true&&OD.whole_DATA===true&&OD.all_checks_pass===true&&OD.check_count===993&&eq(OD.reviewed_wrapper,boxes.oldWrapper.pin)&&eq(OD.reviewed_contract,boxes.oldContract.pin)&&eq(M.independent_DATA.pin,boxes.oldDATA.pin));
+  ck("scheduler authorities unchanged",eq(C.scheduler.contract,boxes.schedulerContract.pin)&&eq(C.scheduler.verify,boxes.schedulerVerify.pin)&&eq(C.scheduler.independent_review.pin,boxes.schedulerReview.pin));
+  const peerSpec={pin:boxes.sourcePeer.pin,assertions:[{pointer:"/result/reviewer",equals:"PI"},{pointer:"/result/check_count",equals:19},{pointer:"/result/all_checks_pass",equals:true}]};
+  const composed=output(P+"construction/c361-gseven9-target-block-key-R2-composed-runtime-conservation.json",{
+    schema:"R94_C361_G9_R2_COMPOSED_RUNTIME_CONSERVATION_V1",author:"verification_route",
+    status:"SOURCE_METADATA_COMPOSITION_NOT_NATIVE",before:boxes.oldWrapper.pin,after:boxes.newWrapper.pin,
+    historical_G10_to_G9_R1_conservation:boxes.oldRuntimeConservation.pin,whole_historical_source:R.historical,
+    exact_base_source:R.scheduler.reference,one_key_delta:boxes.repairConservation.pin,delta_peer:peerSpec,
+    composition_order:[
+      {from:R.historical,to:R.scheduler.reference,descriptor:boxes.oldRuntimeConservation.pin,pointer:"/base_edits",count:R.base_edits.length},
+      {from:R.scheduler.reference,to:boxes.oldWrapper.pin,descriptor:boxes.oldRuntimeConservation.pin,pointer:"/scheduler/wrapper_edit",count:1},
+      {from:boxes.oldWrapper.pin,to:boxes.newWrapper.pin,descriptor:boxes.repairConservation.pin,pointer:"/edits",count:1}],
+    inverse_recipe:"Apply the one-key edit backward at its recorded offset; apply the saved scheduler wrapper edit backward; apply the saved base_edits in reverse order. Authenticate every complete intermediate by its exact bytes, Git blob and SHA256. The original conservation file remains unchanged.",
+    recovered_R1:boxes.oldWrapper.pin,recovered_base:R.scheduler.reference,recovered_G10:R.historical,
+    all_three_whole_inverses_exact:true,selected_complete_verify:boxes.schedulerVerify.pin,
+    strict_target_body:D.strict_target_body,for_header_plus_body:{bytes:SC.target_block.for_header_plus_body_bytes,sha256:SC.target_block.for_header_plus_body_sha256},
+    historical_programs_reexecuted:false,accepted_proof_processes:0,original_endpoint_calls:0,opaque_acquisitions:0,ref_actions:0,Python:"NOT_RUN",native:"NOT_RUN"});
+  const CC=clone(C),edits=[];const set=(path,after)=>{
+    const seg=path.slice(1).split("/");let obj=CC;for(const k of seg.slice(0,-1))obj=obj[k];const k=seg.at(-1),exists=Object.prototype.hasOwnProperty.call(obj,k);
+    edits.push({path,before_exists:exists,before:exists?clone(obj[k]):null,after:clone(after)});obj[k]=clone(after);};
+  set("/control_inputs/wrapper",boxes.newWrapper.pin);
+  set("/control_inputs/runtime_conservation",composed.pin);
+  set("/control_inputs/runtime_key_repair",boxes.repairConservation.pin);
+  set("/control_inputs/runtime_key_repair_source_peer",boxes.sourcePeer.pin);
+  set("/scheduler/derivation",composed.pin);
+  set("/required_independent_DATA_schema","R94_C361_G9_TARGET_BLOCK_KEY_R2_GENUINE_COMPOSITION_DATA_V1");
+  set("/required_independent_DATA_fields",["genuine_independent_DATA","whole_DATA","all_checks_pass","check_count","blocking_findings","subject_corrections","reviewed_wrapper","reviewed_contract","reviewed_recovery_binding","reviewed_runtime_conservation","reviewed_control_delta","reviewed_preparation","historical_whole_DATA","scope"]);
+  set("/runtime_key_repair_R2",{status:"PREPARATION_NATIVE_NOT_RUN",before:boxes.oldWrapper.pin,after:boxes.newWrapper.pin,
+    original_failed_manifest:boxes.oldManifest.pin,source_delta_handoff:boxes.repairH.pin,independent_source_delta:peerSpec,
+    original_G9_control_inputs:C.control_inputs,original_scheduler_derivation:C.scheduler.derivation,
+    historical_whole_DATA:M.independent_DATA,whole_old_contract:boxes.oldContract.pin,
+    retained:{source_selection:true,all_targets:true,all_audits:true,provider93:true,binding:true,publisher:true,workflow_template:true,scheduler:true,strict_target_block:true},
+    note:"The unchanged old993 review remains historical authority for R1. A new genuine composition DATA receipt must bind this selected R2 contract and wrapper before execution."});
+  const contract=output(P+"controls/c361-gseven9-original93-target-block-key-R2-contract.json",CC);
+  const recovered=clone(CC);
+  for(const x of [...edits].reverse()){const seg=x.path.slice(1).split("/");let obj=recovered;for(const k of seg.slice(0,-1))obj=obj[k];const k=seg.at(-1);ck("contract inverse after-value "+x.path,eq(obj[k],x.after));if(x.before_exists)obj[k]=clone(x.before);else delete obj[k];}
+  ck("complete old contract inverse bytes",U.canonical(recovered)===boxes.oldContract.raw);
+  for(const k of ["targets","execution","scope","restoration_binding","source_selection","source_context","source_review_authorities","selected_original_order","requested_original_roots","evidence_prefix","gate_directory","workflow_path"])ck("literal operative contract "+k,eq(CC[k],C[k]));
+  const inverse=output(P+"construction/c361-gseven9-target-block-key-R2-contract-whole-inverse.json",{
+    schema:"R94_C361_G9_R2_CONTRACT_WHOLE_INVERSE_V1",author:"verification_route",before:boxes.oldContract.pin,after:contract.pin,
+    edits,inverse_recipe:"Reverse edits in reverse array order, asserting each complete after value, then serialize JSON with two-space indentation and LF. The result must equal the original full contract bytes.",
+    complete_original_byte_inverse:true,current_runtime_conservation:composed.pin,
+    historical_whole_DATA:M.independent_DATA,all_sources_audits_originals_scheduler_unchanged:true,native:"NOT_RUN"});
+  const preparation=output(P+"controls/c361-gseven9-target-block-key-R2-propagation-preparation.json",{
+    schema:"R94_C361_G9_R2_PROPAGATION_PREPARATION_V1",author:"verification_route",status:"AWAIT_GENUINE_COMPOSITION_DATA_AND_ACTUAL_PARENT",
+    scope:clone(M.scope),old_manifest:boxes.oldManifest.pin,old_contract:boxes.oldContract.pin,old_workflow:boxes.oldWorkflow.pin,
+    old_assembly:boxes.oldAssembly.pin,historical_G10_manifest:boxes.oldG10Manifest.pin,historical_G10_file_prefix_count:G.files.length,
+    old_whole_DATA:M.independent_DATA,selected_wrapper:boxes.newWrapper.pin,selected_contract:contract.pin,
+    selected_runtime_conservation:composed.pin,contract_inverse:inverse.pin,repair_handoff:boxes.repairH.pin,repair_source_peer:peerSpec,
+    unchanged_binding:boxes.oldBinding.pin,unchanged_source_selection:M.source_selection,
+    unchanged_publisher:M.publisher_source,unchanged_workflow_template:boxes.workflowTemplate.pin,
+    gate_directory:C.gate_directory,manifest_path:C.gate_directory+"/gate_manifest.json",workflow_path:C.workflow_path,
+    evidence_prefix:M.evidence_prefix,operative_wrapper_alias:{...boxes.newWrapper.pin,path:aliasPath},
+    old_operative_wrapper_alias:clone(M.files[aliasIndex]),old_operative_wrapper_alias_index:aliasIndex,
+    expected_modified_paths:[aliasPath,C.gate_directory+"/gate_manifest.json",C.workflow_path],
+    required_DATA:{schema:CC.required_independent_DATA_schema,reviewer:"root",genuine_independent_DATA:true,whole_DATA:true,all_checks_pass:true,blocking_findings:[],subject_corrections:[],
+      reviewed_wrapper:boxes.newWrapper.pin,reviewed_contract:contract.pin,reviewed_recovery_binding:boxes.oldBinding.pin,
+      reviewed_runtime_conservation:composed.pin,reviewed_control_delta:inverse.pin,historical_whole_DATA:boxes.oldDATA.pin,scope:clone(M.scope),
+      check_count:"positive integer; genuine new composition review",reviewed_preparation:"this exact preparation pin, injected after sealing"},
+    actual_parent:null,current_independent_DATA:null,actual_FINAL:null,native:"NOT_RUN",accepted_proof_reexecutions:0,original_endpoint_calls:0,ref_actions:0,
+    metadata_only:false,qualification:"Executable source selection is repaired. The pending target proof loop, accepted93 restore transport and all source/audit selections remain literal. Only new composition DATA can authorize the selected wrapper and contract."});
+  const author=output(P+"reviews/c361-gseven9-target-block-key-R2-propagation-author.json",{
+    schema:"R94_C361_G9_R2_PROPAGATION_AUTHOR_V1",author:"verification_route",genuine_independent_review:false,
+    all_checks_pass:true,check_count:checks.length,checks,inputs:Object.fromEntries(keys.map(k=>[k,boxes[k].pin])),
+    outputs:{composed:composed.pin,contract:contract.pin,inverse:inverse.pin,preparation:preparation.pin},
+    prior_review_programs_reexecuted:false,accepted_proofs_reexecuted:0,Python:"NOT_RUN",native:"NOT_RUN",ref_actions:0});
+  return{outputs:{composed,contract,inverse,preparation,author},check_count:checks.length};
+}

@@ -1,0 +1,107 @@
+function deriveG9SchedulerTargetKeyR2(boxes,U){
+ const checks=[],clone=x=>JSON.parse(JSON.stringify(x)),eq=U.eq;
+ function ok(id,value){checks.push({id,pass:!!value});if(!value)throw Error(id);}
+ const order=["old_wrapper","scheduler_contract","scheduler_verify","scheduler_review","G9_contract","G9_binding","Local4_wrapper","Local4_contract","Local4_binding","saved_failure","G9_preparation","scheduler_handoff"];
+ ok("exact12 input order",eq(Object.keys(boxes),order));
+ for(const key of order){const b=boxes[key];ok("whole ordinary pin "+key,!!b&&typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);}
+ function j(key){return JSON.parse(boxes[key].raw);}
+ function tuple(a,b){return !!a&&!!b&&a.path===b.path&&a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;}
+ const old=boxes.old_wrapper.raw,S=j("scheduler_contract"),A=j("scheduler_review"),G=j("G9_contract"),B=j("G9_binding"),L=j("Local4_contract"),LB=j("Local4_binding"),H=j("G9_preparation");
+ const before='    assert scheduler_contract["target_block"]["original_for_header_plus_body_bytes"]==3310\n';
+ const after='    assert scheduler_contract["target_block"]["for_header_plus_body_bytes"]==3310\n';
+ const offset=old.indexOf(before);
+ ok("measured failure identifies exact absent key",boxes.saved_failure.raw.includes("KeyError: 'original_for_header_plus_body_bytes'")&&boxes.saved_failure.raw.includes("line 379, in g9_binding"));
+ ok("failed source selected by whole preparation",tuple(H.selected_output_pins.wrapper,boxes.old_wrapper.pin));
+ ok("unique measured edit",offset>=0&&old.split(before).length===2);
+ ok("old key absent from selected contract",!Object.hasOwn(S.target_block,"original_for_header_plus_body_bytes"));
+ ok("owning key present and3310",S.target_block.for_header_plus_body_bytes===3310);
+ ok("strict owning identity3274",S.target_block.original_bytes===3274&&S.target_block.original_sha256==="c69e57175bd970ad778ce552aa480a383ee95f73506dcae3e85d2441c1dbb761");
+ const raw=old.slice(0,offset)+after+old.slice(offset+before.length);
+ const inverse=raw.slice(0,offset)+before+raw.slice(offset+after.length);
+ ok("whole exact inverse",inverse===old&&U.git(inverse)===boxes.old_wrapper.pin.blob&&U.sha256(inverse)===boxes.old_wrapper.pin.sha256);
+ ok("exact nine byte deletion",U.bytes(old)-U.bytes(raw)===9);
+ const marker="    <EXACT_SCHEDULER_TARGET_BLOCK_KEY_BINDING>\n";
+ const outsideBefore=old.slice(0,offset)+marker+old.slice(offset+before.length),outsideAfter=raw.slice(0,offset)+marker+raw.slice(offset+after.length);
+ ok("all outside bytes literal",outsideBefore===outsideAfter);
+ const verify=boxes.scheduler_verify.raw;
+ ok("whole selected scheduler literal in old wrapper",old.split(verify).length===2);
+ ok("whole selected scheduler literal in R2 wrapper",raw.split(verify).length===2);
+ ok("Local4 whole selected scheduler literal",boxes.Local4_wrapper.raw.split(verify).length===2);
+ const blockStart='            module=row["module"];name=row["name"]\n',blockEnd='            save("acceptance-"+name+".json",result);accepted.append(result)\n';
+ const start=raw.indexOf(blockStart),end=raw.indexOf(blockEnd,start)+blockEnd.length;
+ ok("one strict per-target block",start>=0&&raw.split(blockStart).length===2&&end>start);
+ const strict=raw.slice(start,end).split("\n").map(s=>s?s.slice(4):s).join("\n");
+ ok("strict3274 bytes exact",U.bytes(strict)===3274&&U.sha256(strict)===S.target_block.original_sha256);
+ ok("for-header contract identity unchanged",S.target_block.for_header_plus_body_sha256==="57eb567646f59dfd1fabed3f99ae82c394cfb71ffc4a162b9bd2e1d6e4724e10");
+ ok("eligibility object existence remains insufficient",S.eligibility.object_existence_is_insufficient===true);
+ ok("Root75 saved receipt exact positive",A.schema==="R94_C359_FUTURE_SCHEDULER_ROOT_INDEPENDENT_REVIEW_V1"&&A.reviewer==="root"&&A.status==="INDEPENDENT_SOURCE_CONTROL_REVIEW_PASS_NOT_NATIVE"&&A.all_checks_pass===true&&A.check_count===75);
+ ok("Root75 exact verify and contract subjects",tuple(A.input_pins.verify,boxes.scheduler_verify.pin)&&tuple(A.input_pins.contract,boxes.scheduler_contract.pin));
+ ok("G9 contract exact scheduler pin",tuple(G.scheduler.contract,boxes.scheduler_contract.pin));
+ ok("G9 binding exact scheduler pin",tuple(B.scheduler_contract,boxes.scheduler_contract.pin));
+ ok("G9 current contract handoff join",eq(G.scheduler.handoff,B.scheduler_handoff)&&tuple(B.scheduler_handoff,boxes.scheduler_handoff.pin));
+ ok("G9 current review spec join",eq(G.scheduler.independent_review,B.scheduler_review)&&tuple(B.scheduler_review.pin,boxes.scheduler_review.pin));
+ ok("G9 current contract metadata join",eq(G.scheduler.contract,B.scheduler_contract));
+ ok("Local4 exact scheduler contract",tuple(L.scheduler_contract,boxes.scheduler_contract.pin));
+ ok("Local4 exact verify and authority",tuple(L.scheduler_verify,boxes.scheduler_verify.pin)&&tuple(L.scheduler_authority.pin,boxes.scheduler_review.pin));
+ ok("Local4 exact source assessments",eq(L.scheduler_source_assessments,A.source_findings));
+ const pointer=(doc,p)=>p.slice(1).split("/").reduce((v,k)=>v?.[k],doc);
+ for(const [label,spec]of [["G9",B.scheduler_review],["Local4",L.scheduler_authority]]){
+  ok(label+" complete authority shape",spec&&spec.pin&&Array.isArray(spec.assertions)&&spec.assertions.length>0);
+  ok(label+" authority unique pointers",new Set(spec.assertions.map(x=>x.pointer)).size===spec.assertions.length);
+  for(const row of spec.assertions)ok(label+" exact selected assertion "+row.pointer,eq(pointer(A,row.pointer),row.equals));
+ }
+ const reads=[];
+ function inspect(label,source){
+  const matches=[...source.matchAll(/\b(scheduler_contract|scheduler)((?:\["[^"]+"\])+)/g)];
+  const seen=new Map();
+  for(const m of matches){
+   const keys=[...m[2].matchAll(/\["([^"]+)"\]/g)].map(x=>x[1]),base=m[1]==="scheduler_contract"?S:A,p="/"+keys.join("/");
+   let value=base,exists=true;for(const key of keys){if(value===null||typeof value!=="object"||!Object.hasOwn(value,key)){exists=false;break;}value=value[key];}
+   ok(label+" scheduler read resolves "+m[1]+p,exists);
+   const key=m[1]+p,line=source.slice(0,m.index).split("\n").length;
+   if(!seen.has(key))seen.set(key,{wrapper:label,variable:m[1],pointer:p,lines:[],value_type:Array.isArray(value)?"array":typeof value,value:typeof value==="object"?null:value,value_sha256:typeof value==="object"?U.sha256(U.canonical(value)):null});
+   seen.get(key).lines.push(line);
+  }
+  reads.push(...seen.values());return matches.length;
+ }
+ const gReads=inspect("G9_R2",raw),lReads=inspect("Local4_UNCHANGED",boxes.Local4_wrapper.raw);
+ ok("G9 all scheduler reads enumerated",gReads===4);
+ ok("Local4 all scheduler reads enumerated",lReads===3);
+ ok("Local4 wrong key absent",!boxes.Local4_wrapper.raw.includes("original_for_header_plus_body_bytes"));
+ ok("Local4 no target-block metadata read",!boxes.Local4_wrapper.raw.includes('scheduler_contract["target_block"]'));
+ ok("G9 all corrected key occurrences exact",raw.split('scheduler_contract["target_block"]["for_header_plus_body_bytes"]').length===2&&!raw.includes("original_for_header_plus_body_bytes"));
+ ok("G9 old93 originals scope retained",B.selected_original_order.length===93);
+ ok("G9 old targets9 remain selected",G.targets.length===9&&G.targets.reduce((a,t)=>a+t.endpoints.length,0)===17&&G.targets.reduce((a,t)=>a+t.full_explicit_inputs,0)===133);
+ ok("Local4 target/provider scope untouched",L.scope.target_modules===4&&L.scope.theorem_endpoints===11&&L.scope.full_explicit_inputs===63&&L.scope.selected_restore_only_originals===122&&LB.selected_original_order.length===122);
+ const prefix="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+ const path=prefix+"controls/c361-gseven9-original93-wrapper-target-block-key-R2.py.txt";
+ const pin={path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};
+ const conservation={
+  schema:"R94_C361_G9_SCHEDULER_TARGET_BLOCK_KEY_R2_CONSERVATION_V1",
+  author:"verification_route",before:clone(boxes.old_wrapper.pin),after:pin,
+  owning_contract:clone(boxes.scheduler_contract.pin),original_failure:clone(boxes.saved_failure.pin),
+  edit_count:1,edits:[{index:0,offset,before,after,scope:"ONE_METADATA_KEY_ONLY"}],
+  whole_inverse:"At the exact offset replace the new literal line by the saved old literal line; authenticate the complete original wrapper by Git blob/bytes/SHA256.",
+  all_outside_bytes:{bytes:U.bytes(outsideBefore),sha256:U.sha256(outsideBefore),marker},
+  selected_verify:clone(boxes.scheduler_verify.pin),whole_verify_literal:true,
+  strict_target_body:{bytes:3274,sha256:S.target_block.original_sha256},
+  retained:{all_other_wrapper_bytes:true,sources:true,audits:true,original93_records:true,selection:true,contract:true,binding:true,publisher:true,workflow:true,scheduler_contract:true,scheduler_review:true,Local4_wrapper:true},
+  native:"NOT_RUN",Python:"NOT_RUN",original_endpoint_calls:0,ref_actions:0
+ };
+ const receipt={
+  schema:"R94_C361_G9_SCHEDULER_KEY_R2_AUTHOR_BINDING_RESULT_V1",
+  author:"verification_route",status:"PASS_CURRENT_SCHEMA_DELTA_SOURCE_ONLY",
+  check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),checks,
+  input_pins:Object.fromEntries(Object.entries(boxes).map(([k,b])=>[k,b.pin])),
+  selected_wrapper:pin,scheduler_read_sites:reads,
+  measured_finding:{old_pointer:"/target_block/original_for_header_plus_body_bytes",selected_pointer:"/target_block/for_header_plus_body_bytes",expected:3310,original_failure:boxes.saved_failure.pin},
+  attribution:{old_G9_wrapper_author:"boundary_physical",scheduler_source_author:"verification_route",scheduler_existing_independent_review:"root75",current_delta_author:"verification_route",current_delta_genuine_peer:"EXTERNAL_PENDING"},
+  blocking_findings:[],subject_corrections:[{kind:"MEASURED_ONE_KEY_SOURCE_METADATA_REPAIR",before:boxes.old_wrapper.pin,after:pin}],
+  Local4_comparison:{wrapper:boxes.Local4_wrapper.pin,changed:false,all_scheduler_reads_resolve:true},
+  strict3274_literal:true,whole_verify_literal:true,
+  actual_control_propagation:"ROOT_REQUIRED_EXACT_NEW_WRAPPER_BINDINGS_AND_GENUINE_DELTA_DATA",
+  old_authority_program_reexecutions:0,accepted_proof_reexecutions:0,
+  Python:"NOT_RUN",native:"NOT_RUN",original_endpoint_calls:0,opaque_payload_reads:0,ref_actions:0
+ };
+ return {wrapper:{pin,raw},conservation,receipt};
+}
