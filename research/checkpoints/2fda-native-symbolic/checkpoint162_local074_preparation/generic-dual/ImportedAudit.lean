@@ -1,0 +1,3 @@
+import P196.GrowingOneReverseNineTailObstruction
+#check @GrowingOneReverseNineTail.growing_one_reverse_nine_tail_impossible
+#print axioms GrowingOneReverseNineTail.growing_one_reverse_nine_tail_impossible

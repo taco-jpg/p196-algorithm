@@ -1,0 +1,861 @@
+{
+  "schema": "p196.local074.publication-recovery.v1",
+  "purpose": "Restore exact public source-only packets and publication helpers without executing any Lean source or regenerating missing evidence.",
+  "functions": {
+    "H": "function identity(textInput){\n const utf8=s=>{const a=[];for(const c of s){const n=c.codePointAt(0);if(n<128)a.push(n);else if(n<2048)a.push(192|(n>>>6),128|(n&63));else if(n<65536)a.push(224|(n>>>12),128|((n>>>6)&63),128|(n&63));else a.push(240|(n>>>18),128|((n>>>12)&63),128|((n>>>6)&63),128|(n&63));}return a;};\n const pad=a=>{const b=a.slice(),bits=a.length*8;b.push(128);while(b.length%64!==56)b.push(0);const high=Math.floor(bits/4294967296),low=bits>>>0;for(let i=3;i>=0;i--)b.push((high>>>(8*i))&255);for(let i=3;i>=0;i--)b.push((low>>>(8*i))&255);return b;};\n const hex=a=>a.map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n const rol=(x,n)=>(x<<n)|(x>>>(32-n)),ror=(x,n)=>(x>>>n)|(x<<(32-n));\n const sha1=a=>{const b=pad(a),h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0],w=new Array(80);for(let o=0;o<b.length;o+=64){for(let i=0;i<16;i++)w[i]=(b[o+4*i]<<24)|(b[o+4*i+1]<<16)|(b[o+4*i+2]<<8)|b[o+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [A,B,C,D,E]=h;for(let i=0;i<80;i++){let f,k;if(i<20){f=(B&C)|(~B&D);k=0x5a827999;}else if(i<40){f=B^C^D;k=0x6ed9eba1;}else if(i<60){f=(B&C)|(B&D)|(C&D);k=0x8f1bbcdc;}else{f=B^C^D;k=0xca62c1d6;}const t=(rol(A,5)+f+E+k+w[i])|0;E=D;D=C;C=rol(B,30);B=A;A=t;}h[0]=(h[0]+A)|0;h[1]=(h[1]+B)|0;h[2]=(h[2]+C)|0;h[3]=(h[3]+D)|0;h[4]=(h[4]+E)|0;}return hex(h);};\n const sha256=a=>{const b=pad(a),h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],k=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2],w=new Array(64);for(let o=0;o<b.length;o+=64){for(let i=0;i<16;i++)w[i]=(b[o+4*i]<<24)|(b[o+4*i+1]<<16)|(b[o+4*i+2]<<8)|b[o+4*i+3];for(let i=16;i<64;i++){const s0=ror(w[i-15],7)^ror(w[i-15],18)^(w[i-15]>>>3),s1=ror(w[i-2],17)^ror(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0;}let [A,B,C,D,E,F,G,H]=h;for(let i=0;i<64;i++){const s1=ror(E,6)^ror(E,11)^ror(E,25),ch=(E&F)^(~E&G),t1=(H+s1+ch+k[i]+w[i])|0,s0=ror(A,2)^ror(A,13)^ror(A,22),maj=(A&B)^(A&C)^(B&C),t2=(s0+maj)|0;H=G;G=F;F=E;E=(D+t1)|0;D=C;C=B;B=A;A=(t1+t2)|0;}for(const [i,v]of[A,B,C,D,E,F,G,H].entries())h[i]=(h[i]+v)|0;}return hex(h);};\n const bytes=utf8(textInput);return{blob:sha1(utf8(\"blob \"+bytes.length+\"\\0\").concat(bytes)),sha256:sha256(bytes),bytes:bytes.length};\n}",
+    "getContent": "function getContent(r) { const s=r?.structuredContent?.content;if(typeof s===\"string\")return s;throw Error(\"Git content absent: \"+JSON.stringify(r)); }",
+    "fetchExact": "async function fetchExact(p) {\n const r=await tools.mcp__codex_apps__github_fetch_blob({repository_full_name:\"taco-jpg/p196-algorithm\",blob_sha:typeof p===\"string\"?p:p.blob});\n const s=getContent(r), h=H(s);\n if(h.blob!==(typeof p===\"string\"?p:p.blob)||(typeof p!==\"string\"&&((p.sha256&&h.sha256!==p.sha256)||(p.bytes!==undefined&&h.bytes!==p.bytes))))throw Error(\"pin mismatch \"+JSON.stringify({expected:p,actual:h}));\n store(\"publicBody_\"+h.blob,s);store(\"publicPin_\"+h.blob,h);return s;\n}",
+    "pub": "async function pub(key,v) {\n const s=typeof v===\"string\"?v:JSON.stringify(v,null,2)+\"\\n\",p=H(s);\n store(key+\"Body\",s);store(key+\"Pins\",p);if(typeof v!==\"string\")store(key,v);\n if(load(\"publicBody_\"+p.blob)===s){store(key+\"Readback\",\"recovered exact content\");return p;}\n const r=await tools.mcp__codex_apps__github_create_blob({repository_full_name:\"taco-jpg/p196-algorithm\",content:s,encoding:\"utf-8\"});\n if(r.structuredContent?.sha!==p.blob)throw Error(\"create mismatch \"+JSON.stringify(r));\n await fetchExact(p);\n const j=load(\"publicationJournal\")||[];j.push({key,pin:p,status:\"EXACT_FULL_READBACK\"});store(\"publicationJournal\",j);\n return p;\n}",
+    "git": "async function git(url){const r=await tools.mcp__codex_apps__github_fetch({url});return JSON.parse(getContent(r));}",
+    "detachedExactFiles": "async function detachedExactFiles(files,parent,baseTree,message){\n const getContent=eval(\"(\"+load(\"getContentFunction\")+\")\"),git=eval(\"(\"+load(\"rootGitJSONFunction\")+\")\");\n const made=await tools.mcp__codex_apps__github_create_tree({repository_full_name:\"taco-jpg/p196-algorithm\",base_tree_sha:baseTree,tree_elements:files.map(f=>({path:f.path,mode:\"100644\",type:\"blob\",sha:f.pin.blob}))});\n const tree=made.structuredContent?.sha;if(!tree)throw Error(\"no tree\");const prefix=\"research/checkpoints/2fda-native-symbolic/\";let walk=tree;\n for(const part of [\"research\",\"checkpoints\",\"2fda-native-symbolic\"]){const r=await git(\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/\"+walk);walk=r.tree.find(x=>x.path===part&&x.type===\"tree\")?.sha;if(!walk)throw Error(\"missing path\");}\n const lane=await git(\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/\"+walk);let n=0;\n for(const dir of new Set(files.map(f=>f.path.slice(prefix.length).split(\"/\")[0]))){const d=lane.tree.find(x=>x.path===dir&&x.type===\"tree\");if(!d)throw Error(\"missing subtree\");const r=await git(\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/\"+d.sha+\"?recursive=1\");if(r.truncated)throw Error(\"bounded subtree truncated\");for(const f of files.filter(x=>x.path.startsWith(prefix+dir+\"/\"))){const p=f.path.slice((prefix+dir+\"/\").length),e=r.tree.find(x=>x.path===p);if(e?.sha!==f.pin.blob||e?.size!==f.pin.bytes)throw Error(\"leaf mismatch \"+p);n++;}}\n if(n!==files.length)throw Error(\"incomplete leaf readback\");\n const c=await tools.mcp__codex_apps__github_create_commit({repository_full_name:\"taco-jpg/p196-algorithm\",parent_sha:parent,tree_sha:tree,message});const commit=c.structuredContent?.sha;if(!commit)throw Error(\"no commit\");const r=await git(\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/\"+commit);if(r.tree.sha!==tree||r.parents.length!==1||r.parents[0].sha!==parent)throw Error(\"commit metadata\");\n return{schema:\"p196.exact-detached-publication.v1\",commit,tree,parent,files,verified_files:n,ref_mutations:0,branch_creations:0,hosted_activations:0,exact_commit_metadata_readback:true};\n}"
+  },
+  "accepted_authorities": {
+    "ledger": {
+      "blob": "60fec981ae2ee0eb5e59a233e19955b00f614ed5",
+      "sha256": "926694e3059b43c8d3665a554c6edd80efa2f1d24fe3c41a7cb4d9f18f7d3842",
+      "bytes": 2004747
+    },
+    "basis": {
+      "blob": "8a2a1d1f2ff4ac0d87fd1694d4b9d5eb25611e51",
+      "sha256": "b8003f68e0b38f2072f52ba231814b499b05f0d0a453c3519c1e197e09a6ae22",
+      "bytes": 1600546
+    },
+    "prior_checkpoint": {
+      "blob": "a4bda2757dafb69dd7b752fc51531b86dfd3d9a9",
+      "sha256": "ff26d35b3b1059085ec180f769a9406c0c6fad88194a2b2b5f3d2412f85318d3",
+      "bytes": 100503
+    },
+    "prior_commit": {
+      "schema": "p196.exact-detached-publication.v1",
+      "commit": "4879661f5f01b3152fe0b6737418e0205ed8056a",
+      "tree": "864046038ee75151ad587130f868d5418945c65b",
+      "parent": "85054009a0d0ddf58218a041c05cb93ba94cde6a",
+      "files": [
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local073_status/observed-partial-stdout.jsonl",
+          "pin": {
+            "blob": "0d1eca072e94fbdda5fc4371db85568304521743",
+            "sha256": "904ed131ed80660233b4ffc341e17551465d9d35522b02a899ca693bf655f3d9",
+            "bytes": 9218
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local073_status/original-interrupted-run.json",
+          "pin": {
+            "blob": "d035303cfc2d0d094a133f7dec86bc068f457811",
+            "sha256": "a7afd14d5e954aac471330b60d61feb9827cc31b5a6db204aa294f1a8acfad95",
+            "bytes": 21715
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-ng/contract.json",
+          "pin": {
+            "blob": "0698b5f3cdddd8edcefef11ac79be4c93436c480",
+            "sha256": "b6ba45b8ab5fe5efd90b06865191cfd116eb63bb3c1ee94ebb08597abba970cf",
+            "bytes": 943552
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-ng/author-targets.json",
+          "pin": {
+            "blob": "5f75e1f2832ad9645d5bdcd380a56a7bde6f99f7",
+            "sha256": "c26100ac7deb234f5958b12d5d04654c29ce90f68a0258e01bde19eb079274fa",
+            "bytes": 8891
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-ng/author-intake.json",
+          "pin": {
+            "blob": "c2b50d98492e8fa4f7aa58ccda6eb78aa5d04371",
+            "sha256": "878c4959b666f7fe21aba5049f775da24da7209c7466a938b451dbb1a6ec127e",
+            "bytes": 6190
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-ng/author-index.json",
+          "pin": {
+            "blob": "77850d5f5ecac233cd1c0b2f7aeeebd58b95bc48",
+            "sha256": "260549b91f0687a62d2f1cabeecbb1791891d462acc7309b2f0461a83938f3c2",
+            "bytes": 3088
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-ng/root-peer-review.json",
+          "pin": {
+            "blob": "64559aeb054bd715263a1f5ebcfac843c8515559",
+            "sha256": "a71f538a3e04d21b373c9e4fd1ceb3e43c558131ff4de5223cda48ae34bd5cd5",
+            "bytes": 92607
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-ng/root-qualified-targets.json",
+          "pin": {
+            "blob": "b553f0d500003ca82a9ba95eeec73c83d0456002",
+            "sha256": "e6fd2c54fddf5b5fb17e71327ba355c86e8ce3bd30d2b37d01e9d4f87eb949f7",
+            "bytes": 10407
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-ng/root-peer-recovery.json",
+          "pin": {
+            "blob": "a6eab0f120d3bd0ecdb1e32846a4db110ea0793e",
+            "sha256": "fbfe4bddb4563105db52b146927a7344f699908abedb00830a1d3b72d865192f",
+            "bytes": 11929
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-ng/index.json",
+          "pin": {
+            "blob": "2f4fb80875fecdf3df6a4e0cbb31de23cd67f9d8",
+            "sha256": "e2a0bae6ebfb85c6555f1e661750419c1039b841ae32a3ad3cd223c0b46771ae",
+            "bytes": 2081
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-ng/source/P196/Actual196C2TwoEightFourteenGrowing.lean",
+          "pin": {
+            "blob": "ed8ee5432d347b87869e18ef0560eeb54c859a1d",
+            "sha256": "934b65b4bcb169b0984a202b5ac659b00b5d6f50ea3b53cfdc380c3c79f6b395",
+            "bytes": 18044
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-ng/source/P196/Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroGrowing.lean",
+          "pin": {
+            "blob": "c34edc020b80cd4379a282717a872940305cfdcd",
+            "sha256": "e84a2acfcbdbcce42638ee690dd61a509804c8f51d645c3cc1514dd22ca431dd",
+            "bytes": 8197
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/head18/source/P196/Actual196SourceNineHeadEighteenZeroCertificate.lean",
+          "pin": {
+            "blob": "4c5955b8bcb3506c9da04a0676b35df0ac1fe2c3",
+            "sha256": "09908f4b4e84f7416649f0538c624ab60e61095bef76b38718cff316883ca91d",
+            "bytes": 21066
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/head18/source/P196/Actual196SourceNineHeadEighteenZeroObstruction.lean",
+          "pin": {
+            "blob": "763235264f06438312c17fe420f33db1013ebd1b",
+            "sha256": "611d281e48907d1a4a78bb67a12757cca9c07e7a2b435f8fcb476ac9d3d9e8b9",
+            "bytes": 8026
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/head18/source/P196/Actual196SourceNineZeroBitsFourthOne.lean",
+          "pin": {
+            "blob": "c909a42f0e64f53d44857852129f8b983f3a0664",
+            "sha256": "3e7218041c52a16bc85c4c48782cbd2bddcfbac58d92c7a505766cae3e9dc6f3",
+            "bytes": 8500
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/head18/source/P196/Actual196SourceNineZeroBitsOriginalFourthOne.lean",
+          "pin": {
+            "blob": "e7881064c85acce20dbf216a32c3fab692d4f2d2",
+            "sha256": "ecca257458f35ce807c282753a24ca7c58e363526144d179f2c429e8acfb9543",
+            "bytes": 4682
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/head18/custody-recovery.json",
+          "pin": {
+            "blob": "b85884fa07168dd2fcd3cc56251e03b54077080b",
+            "sha256": "1f94087efd2e5de995f6fcc159e2aceb22279ec0905329077a9f6fa57d23fad3",
+            "bytes": 5521
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/head18/original-source-contract.json",
+          "pin": {
+            "blob": "e5e858f06d0456fae363f78f38abc9f6799c65b1",
+            "sha256": "53ef96288c36f78cc0af9f75870f43e4c1d6242e1b96f234c584aa2bde15011c",
+            "bytes": 597916
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/head18/current-scope.json",
+          "pin": {
+            "blob": "e096af94a5c475acd92a5013421daf479ad03371",
+            "sha256": "35e2f2dff4ac249aa739899051e8d78eaf52e1607ec0c18cc400b87a1d0e46a6",
+            "bytes": 9198
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/checkpoint138.json",
+          "pin": {
+            "blob": "a4bda2757dafb69dd7b752fc51531b86dfd3d9a9",
+            "sha256": "ff26d35b3b1059085ec180f769a9406c0c6fad88194a2b2b5f3d2412f85318d3",
+            "bytes": 100503
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_continuation/current-checkpoint.json",
+          "pin": {
+            "blob": "a4bda2757dafb69dd7b752fc51531b86dfd3d9a9",
+            "sha256": "ff26d35b3b1059085ec180f769a9406c0c6fad88194a2b2b5f3d2412f85318d3",
+            "bytes": 100503
+          }
+        }
+      ],
+      "verified_files": 21,
+      "ref_mutations": 0,
+      "branch_creations": 0,
+      "hosted_activations": 0,
+      "exact_commit_metadata_readback": true
+    }
+  },
+  "complete_current_file_manifest": [
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/source/P196/Actual196C2BOneFifthCoupling.lean",
+      "pin": {
+        "blob": "2f63e9ad0e0ae9bb0ad66d64892de8ce31e34806",
+        "sha256": "b2788486521dd06e4d314e15c9320b48626c58962a777feb3aac6cc10daae980",
+        "bytes": 9732
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/source/P196/Actual196OneGrowthFirstHitSeventeenOriginalC2BOneFifths.lean",
+      "pin": {
+        "blob": "4e066b4844dcb3f1bcd0b863abdd7dc588dc63d3",
+        "sha256": "bdf7132d8e3a6e84e089365537f5817af7963fb36ce68c2b8bfe289ccff032d0",
+        "bytes": 7319
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/author-contract.json",
+      "pin": {
+        "blob": "bede76bfd301029c21e34a8151144e2e9789ddd1",
+        "sha256": "6e256a787a03525cba8db3f023d8d479d2e1d00f5b78bd038a0b48051d70a282",
+        "bytes": 945412
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/author-audit.json",
+      "pin": {
+        "blob": "bf4fc741d616f913197f030a982fd74e8ed2a79b",
+        "sha256": "2b148999d5772c7137585a3df7f86e63ecf19b91bf122183adc02d9d6c2771b8",
+        "bytes": 36825
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/author-helper.json",
+      "pin": {
+        "blob": "971b9ff9bdb272a31987dc3a2155b8c38f2b25c1",
+        "sha256": "165021d52ead8326fc37e0d13f2f42ce96b2a05ac4007956a3d7a05095beba7f",
+        "bytes": 14522
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/author-targets.json",
+      "pin": {
+        "blob": "b2b6d4ffece9fc6ae6d047aa6ee74721e198cce3",
+        "sha256": "fbe5d04b16c44cd90d75b677fadcde638da13a292b885bf4be984e9e78cd56e6",
+        "bytes": 7890
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/author-intake.json",
+      "pin": {
+        "blob": "28e01c38890bb66227bb5d2bdf5a9ab4fda77436",
+        "sha256": "bf02f2c5d648a437c54764971e031a4021273d7f9ffcf1b5d681008cc4660f38",
+        "bytes": 7029
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/author-index.json",
+      "pin": {
+        "blob": "c155370116cc3d37da1739722c3d7ad14e32623f",
+        "sha256": "6c8282403893a0527bcc39d5ac1d1654a07071554e359a8ad446a7b4def4397c",
+        "bytes": 2171
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/root-peer-review.json",
+      "pin": {
+        "blob": "15498c7b532d93fe2c2f9f449837a00c6886c1e7",
+        "sha256": "45c0cb95797824b04416abdc21e3aa87819f095fcd60d5054f3f658498bc935a",
+        "bytes": 74947
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/root-qualified-targets.json",
+      "pin": {
+        "blob": "7a8ff66d52f6df5826018d15a6d9f2235d69ee84",
+        "sha256": "8730a0b5e2a26d33d0254bf7742f8e7865778bf409e5517d435d0ccb7eca1396",
+        "bytes": 8615
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/root-peer-recovery.json",
+      "pin": {
+        "blob": "88dd1945c9ae1caad317f488fa73d7e8c84a33ff",
+        "sha256": "e0a15266893ed965fd7fc3f7a3a394e12b8b3975e055bf2c23a4095c6f3c3840",
+        "bytes": 60174
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-fifths/index.json",
+      "pin": {
+        "blob": "8fc76878ac2f11012beb37264e59f7b5d4b227cb",
+        "sha256": "6eb919bc058e5c542442d20e0ca78dd2216555a7ce76b69c7d0820284f586b03",
+        "bytes": 1139
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/source/P196/Actual196C2BZeroGrowingTerminalRestriction.lean",
+      "pin": {
+        "blob": "ed8daae1160e0acdd0ce192c018e77bcecc51a70",
+        "sha256": "a31c6793772653c083cb5a87a91c5970406741de99abff8478071454d6268f8f",
+        "bytes": 23686
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/source/P196/Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroCoupled.lean",
+      "pin": {
+        "blob": "079491cc0832fbca392828e7c6b665eb986981f5",
+        "sha256": "f6d090cc28651ab48a185cf89699b9bcc8c5d9113174babefe871afd594edb09",
+        "bytes": 10802
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/author-c2-bzero-growing-source-recovery-receipt.json",
+      "pin": {
+        "blob": "4cc97076f8c4a3d1d77a9c5c3368eaabcc694344",
+        "sha256": "a73b2a221522a81e04968852fe387e596317ed99e5b37a36249333c97a0fd1eb",
+        "bytes": 1802
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/author-c2-bzero-growing-helper.json",
+      "pin": {
+        "blob": "8522390bb2ef3aeab84e77aeda5c58197f179aa4",
+        "sha256": "cbecf146326aea32aadbbb77561417386c5c29870801824d6011f43bd76b92e9",
+        "bytes": 23539
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/author-c2-bzero-growing-contract.json",
+      "pin": {
+        "blob": "48fc391e5141495e047d900b01be76d644c94ee5",
+        "sha256": "9f4e7682a2b22e4862679c8cb8e956b0c2656cd273bc5ca92e3e1c69efbdfd00",
+        "bytes": 793448
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/author-c2-bzero-growing-targets.json",
+      "pin": {
+        "blob": "b5c8e3c756e9f035b1b074c0569405e8931dbbcf",
+        "sha256": "51c6be24b9b78ebb43c6f1ee108f8580466fd9b8afd840c18efdaad7aeaafa8c",
+        "bytes": 6636
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/author-c2-bzero-growing-report.json",
+      "pin": {
+        "blob": "4e8395a05d15761f0e90a654c19be247b5d9cfe9",
+        "sha256": "bb3dc00d8188c9c7a507ecbf2e95fdbcfb0c7acbcbb1d55da2679ac462e5dcff",
+        "bytes": 66024
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/author-c2-bzero-growing-input-map.json",
+      "pin": {
+        "blob": "1e1dee47f9045b6a47cb282ef74746da084e03ff",
+        "sha256": "2375f6852b11583d75cfb1748c72967652894e547f0679dfd49dd488854003df",
+        "bytes": 2533
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/author-c2-bzero-growing-reproduction.json",
+      "pin": {
+        "blob": "018b83fc93d01a36f8f5c31f95d6de21cca3b708",
+        "sha256": "4bd219f6325925c8bb4bbd2f8f3b6e483f9b8e73702034d6323fc3a9dda76bac",
+        "bytes": 3034
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/author-c2-bzero-growing-intake.json",
+      "pin": {
+        "blob": "d93b8f440c8c55dd517f84c321d71427dce648b9",
+        "sha256": "1d4a2f4215a4aae0408a9bca2c0191baeba302d27e60c518eabc898dfb134791",
+        "bytes": 7781
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/author-index.json",
+      "pin": {
+        "blob": "7e8f233fd1ad44ffec8e5b76aa819a51a3eb6c44",
+        "sha256": "170ae1eefaf8ed1740978d926f360da0fe219fca2107b72102a77dfd3eba7dfa",
+        "bytes": 4363
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/root-peer-review.json",
+      "pin": {
+        "blob": "b11ea0700d6966dba3974e130f8762fb92ea7790",
+        "sha256": "f3a7c631424270b25a520d2bb5f51bfa2182364952d444ea9764593e31fd006b",
+        "bytes": 46790
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/root-qualified-targets.json",
+      "pin": {
+        "blob": "2b5c2bf37a17eb6505ae15ab95337ecbe66de780",
+        "sha256": "f99a7b1da483f0b2d3c16cde06a83064a5ac5cf9359d50709c184dc39577ef48",
+        "bytes": 8430
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/root-peer-recovery.json",
+      "pin": {
+        "blob": "53301d0a7ef25ad343566832725eb87bf214b215",
+        "sha256": "6c6e608ce5c76b34c834dc2ea7b4c0a29413f1cd8067d0a768e28b64cfff7cd2",
+        "bytes": 7133
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-growing/index.json",
+      "pin": {
+        "blob": "2631455a53f8f148cd7b891bcf194a539306f820",
+        "sha256": "e2b806e491320ad09165410e1210ec17a883683fd8ed348fd52353ee4a79df8b",
+        "bytes": 1320
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/generic-dual/source/P196/GrowingOneReverseNineTailObstruction.lean",
+      "pin": {
+        "blob": "841e35222ac58dcd42e9b53e080800c0d583a00f",
+        "sha256": "1075d0754704139f78040686453ec802e9542da54eba785665fc88efcde6381b",
+        "bytes": 4584
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/generic-dual/author-contract.json",
+      "pin": {
+        "blob": "eb6bafdae2f522b8d570d5cefdb7077178b6d4ab",
+        "sha256": "6ec3d2b4d75d422681be4225241abe3dec0648b4747136479bd03a00b56b1cef",
+        "bytes": 259030
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/generic-dual/author-targets.json",
+      "pin": {
+        "blob": "5049409ce26ff3a581ced51d7b07aae83b5796ea",
+        "sha256": "1ce6fa721627e5828e6a41ba67cff767024546d4895e6bbded6eb6bc4a9e1540",
+        "bytes": 2088
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/generic-dual/author-intake.json",
+      "pin": {
+        "blob": "318c8e3fb104954dc54d62bc47762ad6f5d482ea",
+        "sha256": "f3c5f1654545875153645dcf7fb6fcd0b80442964b79915b6a89b9c2f6e50ff6",
+        "bytes": 1401
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/generic-dual/author-index.json",
+      "pin": {
+        "blob": "707a3d5dc0c1d391480a3c20c5b00126c8485dac",
+        "sha256": "ef3aaf8ca6141b8c83a0e096e42bd6ed38b033e60c60ff3540c3a0ba954065d7",
+        "bytes": 1010
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/generic-dual/root-peer-review.json",
+      "pin": {
+        "blob": "ae5ee45c4c9658d77b1f5d7917a6cc1e01f9d140",
+        "sha256": "25f7395887988fe50d277d2e9f9f7ba9604cb592d0baa83e7abddcde2e723643",
+        "bytes": 3564
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/generic-dual/first-native-handoff.json",
+      "pin": {
+        "blob": "b12a1bc5fc00e38b0142e3e33979a81b4cd80011",
+        "sha256": "c3bcf23b0e828d8ae4b0c42e00085e9d8cdfedc5c6e99bc9088c9458a053172c",
+        "bytes": 14638
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/generic-dual/ImportedAudit.lean",
+      "pin": {
+        "blob": "2e50afd7c398d2664896f0845cc07e64239d2e8e",
+        "sha256": "50732b82474e2b2b88ffa05a2accbf4bc18f1a728dd37606bbf898587a893abd",
+        "bytes": 205
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/source/P196/Actual196SourceNineSeventhScalar.lean",
+      "pin": {
+        "blob": "5b5c6beb115581e191cebd97a8930b86775cac90",
+        "sha256": "bd0fdfea6278baadaa880dc50b002a2faac3dcb38eedd9657a4883051aa35f7a",
+        "bytes": 4902
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/source/P196/Actual196SourceNineSeventhCoupling.lean",
+      "pin": {
+        "blob": "250bf6454d9312b84a3fd0b3a36bafa865ec3f37",
+        "sha256": "876e67873f01ee3960bc91e66ca7d3c087a640650afa755cf7293288afebb18f",
+        "bytes": 22435
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/source/P196/Actual196SourceNineNoSeventeenHistory.lean",
+      "pin": {
+        "blob": "6f43243a0a9ea72f91d04427c013c17f025b75ec",
+        "sha256": "0fbca5eaf1a7b6969193be266a1786c9a11f945afaf2edd981de3673730b00c8",
+        "bytes": 10667
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/author-contract.json",
+      "pin": {
+        "blob": "7b8f1d2e5c3864388830887db18eaab7bf8f4302",
+        "sha256": "eb8ffb3632cf5192a718c638327c18ba2e2f98278a36c40ca96b23cb46e1cd5d",
+        "bytes": 504273
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/author-delta.json",
+      "pin": {
+        "blob": "9f28c2260172483ad28e6cba5e0831e5a63cfdb5",
+        "sha256": "3858a45dde7871fb09dae2f4ef0700c25235f8fbe57f863a3ea5978b89d8f1ea",
+        "bytes": 29901
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/author-data.json",
+      "pin": {
+        "blob": "f5bfb7ea6e4be6be34dd3eb22fb24eaa5e579200",
+        "sha256": "4dd0a174e367d9cbd71f471a0a732294b1ca92c5fb9455e80985b35ef497e708",
+        "bytes": 15156
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/author-targets.json",
+      "pin": {
+        "blob": "fc6ee6163a75f381fb3f432e075aedc536db0346",
+        "sha256": "f20d31ea51749abdeecbd013be026e0325d35685e2209b0d36795935e4e0689c",
+        "bytes": 6795
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/author-intake.json",
+      "pin": {
+        "blob": "18bc3582ea05ed1d9d3c368ff3d04fb0bf4446e2",
+        "sha256": "402e328c0efdb15176aa7d5e6cf3fe37a5662620640fa98e944ed19f64676700",
+        "bytes": 5966
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/author-index.json",
+      "pin": {
+        "blob": "af2e13454d61a1013efcabe851697ec6cf77ed13",
+        "sha256": "5851466a6627365f8992b09e6b3a85b4b1b095fdd77b551b0b01eada11d56ad0",
+        "bytes": 2745
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/peer/e17-peer-helper.json",
+      "pin": {
+        "blob": "83b84459903f99ece19e7b272ca656ddeb8bea3c",
+        "sha256": "9539af04c6dfb13b36ad00c729ec47ebc2baeeac98600725bff0aa34b2980bc0",
+        "bytes": 26216
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/peer/e17-peer-report.json",
+      "pin": {
+        "blob": "193cde4d1db756210a2c094a24bec75a13cc141f",
+        "sha256": "7c7a94f46679fa98e9e2c24dfcf416da2d6187ad2ce456141b2fe280f1b65d82",
+        "bytes": 151840
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/peer/e17-peer-qualified-targets.json",
+      "pin": {
+        "blob": "f1511abef1605b223ad9591e83b113d4b13c53c5",
+        "sha256": "935ce45f6f0eafecf430ed26fc2d6bff3a23fda8f6c26659152a5a1df7c65fae",
+        "bytes": 8873
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/peer/e17-peer-input-map.json",
+      "pin": {
+        "blob": "735f37debbeb3e5d56552e15fdd8e2646af46322",
+        "sha256": "beb65d7442e126f99c23d0b982160c0accd961ef154d958f4d8e8d213dc7c605",
+        "bytes": 3091
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/peer/e17-peer-reproduction.json",
+      "pin": {
+        "blob": "7a38768a9a0cde5a289df672f76f925c3d85d046",
+        "sha256": "322db429360616a03b43d96d60598b92e8514370bea18ee89867e92bfe6c324d",
+        "bytes": 3167
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/peer/e17-peer-preparation-correction.json",
+      "pin": {
+        "blob": "0c0b78cea059bf8d6aaa393d97dff03500d1d06a",
+        "sha256": "d222724e5bae54eb6772637a494d4b4550b9e5e573bd0d65aca6b795ca50db4d",
+        "bytes": 189218
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/peer/e17-peer-peer-intake.json",
+      "pin": {
+        "blob": "9658412b3857a2dc5f00e4402a88c7b571379392",
+        "sha256": "dcb7f3eee44b17e0c49076bef96351ae57d8086c2fd4111117e86a3ded127036",
+        "bytes": 4954
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/source-nine-no-seventeen/peer/index.json",
+      "pin": {
+        "blob": "e0c83e6288d4eed582ca79a1eee084199a24c1d0",
+        "sha256": "a00a62dcc8dea67c7dbadf2d8aa7fc98d508c8e4fdbc95c691ce188f286c582d",
+        "bytes": 3221
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/source/P196/Actual196FiveFamilySourceNineFinalRestriction.lean",
+      "pin": {
+        "blob": "882b8b96b6713006e1dc38a307ad7dc12421c2e6",
+        "sha256": "88c085cdedad12d512d83854fe41e54b4e251a5f31f395ad41ee3401910b0473",
+        "bytes": 3056
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/author-contract.json",
+      "pin": {
+        "blob": "8b6360af5a46cb7dd31f3c45449a2e1b6daba313",
+        "sha256": "884095c474be8d4a88a55f91fdf567fd6bbbbbed0732c672b08f10a7dd0fc678",
+        "bytes": 385779
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/author-targets.json",
+      "pin": {
+        "blob": "be4cf5c755151890062e15b11431d5b63a700f62",
+        "sha256": "ac38f0fb6301ec4b0d1367bc9d21c777fa35ca5201f0b5db929e9411e69dc7ce",
+        "bytes": 4059
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/author-helper.json",
+      "pin": {
+        "blob": "50a69010274cf224a8ed1b87989c0b542cedecd2",
+        "sha256": "6f9c8f1f50076a7f1bc6610e4a4364fef71760117d0125d7a4e5e0b4731db48f",
+        "bytes": 10619
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/author-data.json",
+      "pin": {
+        "blob": "54d16a85fbb0b890fb66280cffe231c809c7e690",
+        "sha256": "1156baf1a5d269d91d0014b4ae10f040fdec0f9a34974b8de6c6f56b7f9728c8",
+        "bytes": 6348
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/author-reproduction.json",
+      "pin": {
+        "blob": "2e09bdea9a15e6a1dc34ea35312efe698592b50b",
+        "sha256": "d774189c995ee00066c1d69fcbd14f9c5658d724170b62fc0cac5c9dd3eb5ad5",
+        "bytes": 1388
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/author-intake.json",
+      "pin": {
+        "blob": "c7fd6e6bfa13e47fe52a74a72ad3a8c0cad35d0d",
+        "sha256": "6ea8d8888ec41383fe54502b0118e38e146ebb3c93520ec7b0dc12ab7d723b9b",
+        "bytes": 5819
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/author-index.json",
+      "pin": {
+        "blob": "e2fa1d186536f2909358903cc81b22ac62be157f",
+        "sha256": "4669c0bff5fa281fa20884f4ea5b18d6fcbccda821b2d604a2dd3060b1b609aa",
+        "bytes": 2114
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/root-intake.json",
+      "pin": {
+        "blob": "46ab9f32630779fc3e59242e8eabf765aebceb0c",
+        "sha256": "b49b25526cf29f64727d077ca5ff44680dbff359e04e4d9e3715e445dc8338f8",
+        "bytes": 1914
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/root-review.json",
+      "pin": {
+        "blob": "2e9c8b0d8d6dbe9511c25a6ad854adb7780e9ec3",
+        "sha256": "849af0ee72a4d2302b954a5df5addfb7c1de30973ba70391f4db2aceb4ba04e7",
+        "bytes": 14255
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/root-qualified-targets.json",
+      "pin": {
+        "blob": "ca18f8a4c117ea14b20c10027ef8896598131fc5",
+        "sha256": "7912e5951e676ad230fa7238431633fbbc139921a3f8206bd86a964003181022",
+        "bytes": 5045
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/combined-consumer/index.json",
+      "pin": {
+        "blob": "2b22e911ef57369c46606ef0d5e38672b3f16306",
+        "sha256": "903f12ac73907448baa63574b498868917b6dff027e47b4460a325a381b6254f",
+        "bytes": 1090
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-sixths/source/P196/Actual196C2BOneSixthCoupling.lean",
+      "pin": {
+        "blob": "925d39a7d82f9d751112f14ad9d9c68b70d3964f",
+        "sha256": "1afa77d498a0d38160071cc9b9c9340fae609adb657680188409f2842bfb6c43",
+        "bytes": 18676
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-sixths/source/P196/Actual196OneGrowthFirstHitSeventeenOriginalC2BOneSixths.lean",
+      "pin": {
+        "blob": "a518b368623e2c7ae88653086883ac6554d4df67",
+        "sha256": "41cd8e2c634b81a422061791fbaf2b9ec767d417445dc9f54e1f5fad0b7ee422",
+        "bytes": 8592
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-sixths/author-complete-contract.json",
+      "pin": {
+        "blob": "46b3f25fd320695b309deb4e87590fbe5eeb0ad7",
+        "sha256": "962ee50f7ace31c68ed8274757afee2baa8326f1f0faaefe88414e9471b195ba",
+        "bytes": 1119389
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-sixths/author-ordered-targets.json",
+      "pin": {
+        "blob": "58e2ec4242b66e39d45107d064e98d94045c527f",
+        "sha256": "5914e9b18a4c8187eaea5510b40239e3c231130db7b5192dbf533e2952d62224",
+        "bytes": 7474
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-sixths/author-intake.json",
+      "pin": {
+        "blob": "c2239f68f5d145c658b0e9963b052db7336bd9a3",
+        "sha256": "de21d94941b7c652d90bac2547b540c888098162ca6ab91795021d8fee1b17d6",
+        "bytes": 9028
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-sixths/author-author-audit.json",
+      "pin": {
+        "blob": "86dc1b0961740373abd7aa10d1f0b96bf29240a2",
+        "sha256": "be85f57abefe2e3758b06da41ce47f9745da4201d2d9968f48b94414f35d3f4c",
+        "bytes": 15912
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-sixths/author-complete-helper.json",
+      "pin": {
+        "blob": "86ed905d2243037253b4927bef943b7a6f087ca0",
+        "sha256": "b3a344289d5fd1c481f7ffc493909d1da273d7e300d07e099b6d44ab78aed58b",
+        "bytes": 18909
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/c2-bone-sixths/author-index.json",
+      "pin": {
+        "blob": "91a10eb63a8a9f4916de9efb6310ef0f94737440",
+        "sha256": "ed4debcc0a7d6bd08a2c5275ade63729641e4f4c64e708bcb788ce4791223694",
+        "bytes": 2197
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/execution/head18-first-pair-handoff.json",
+      "pin": {
+        "blob": "94205fa19636d63d154433cb2eb8d28006186a13",
+        "sha256": "beed45a7cb2b0b821e71b666149c9c66cab7c072de578ff63d5c45bd060ebeaf",
+        "bytes": 805772
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/execution/recovery-observation.json",
+      "pin": {
+        "blob": "66be27e7ba23af5d49a46c8c9b12449f683c2901",
+        "sha256": "bc0527ab35cdcabcb6cae3a1ccb1acf59ff676d38afa8311f096d3caf7084660",
+        "bytes": 22343
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_local074_preparation/RESEARCH.md",
+      "pin": {
+        "blob": "dbc19736b4317bc31bb752acfb6e7727e76fca83",
+        "sha256": "915d2c7ad4e57b778f5465df4316ece4fbe87ddf7290fdd0649eee1d7d2288a0",
+        "bytes": 5233
+      }
+    }
+  ],
+  "current_review_indexes": {
+    "c2_ng": {
+      "blob": "2f4fb80875fecdf3df6a4e0cbb31de23cd67f9d8",
+      "sha256": "e2a0bae6ebfb85c6555f1e661750419c1039b841ae32a3ad3cd223c0b46771ae",
+      "bytes": 2081
+    },
+    "c2_bone_fifths": {
+      "blob": "8fc76878ac2f11012beb37264e59f7b5d4b227cb",
+      "sha256": "6eb919bc058e5c542442d20e0ca78dd2216555a7ce76b69c7d0820284f586b03",
+      "bytes": 1139
+    },
+    "c2_growing": {
+      "blob": "2631455a53f8f148cd7b891bcf194a539306f820",
+      "sha256": "e2b806e491320ad09165410e1210ec17a883683fd8ed348fd52353ee4a79df8b",
+      "bytes": 1320
+    },
+    "source_nine_no_seventeen": {
+      "blob": "e0c83e6288d4eed582ca79a1eee084199a24c1d0",
+      "sha256": "a00a62dcc8dea67c7dbadf2d8aa7fc98d508c8e4fdbc95c691ce188f286c582d",
+      "bytes": 3221
+    },
+    "combined_consumer": {
+      "blob": "2b22e911ef57369c46606ef0d5e38672b3f16306",
+      "sha256": "903f12ac73907448baa63574b498868917b6dff027e47b4460a325a381b6254f",
+      "bytes": 1090
+    },
+    "b1_sixths_author": {
+      "blob": "91a10eb63a8a9f4916de9efb6310ef0f94737440",
+      "sha256": "ed4debcc0a7d6bd08a2c5275ade63729641e4f4c64e708bcb788ce4791223694",
+      "bytes": 2197
+    }
+  },
+  "generic_dual_first_native": {
+    "blob": "b12a1bc5fc00e38b0142e3e33979a81b4cd80011",
+    "sha256": "c3bcf23b0e828d8ae4b0c42e00085e9d8cdfedc5c6e99bc9088c9458a053172c",
+    "bytes": 14638
+  },
+  "head18_first_pair_native": {
+    "blob": "94205fa19636d63d154433cb2eb8d28006186a13",
+    "sha256": "beed45a7cb2b0b821e71b666149c9c66cab7c072de578ff63d5c45bd060ebeaf",
+    "bytes": 805772
+  },
+  "custody_limits": {
+    "original073": "Original dispatch must not be restarted. Five killed drivers, thirteen blocked, three terminal unknown. No new073 admission.",
+    "head18_old_peer": "Only exact original reported pins are available for the lost full local peer report. Do not fabricate its body.",
+    "runtime": "Local executor offline. Cloud JavaScript does not execute Lean."
+  },
+  "source_invocations_current074": 0,
+  "security": "Contains only public repository artifacts and pure publication helpers; no private workspace session or credentials."
+}

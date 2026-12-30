@@ -1,0 +1,229 @@
+{
+  "schema": "p196.local074.generic-dual-first-native-handoff.v1",
+  "status": "UNENTERED_NO_EXECUTOR_OR_DISPATCH_BOUND",
+  "original_author": "/root/cap_analysis",
+  "source": {
+    "blob": "841e35222ac58dcd42e9b53e080800c0d583a00f",
+    "sha256": "1075d0754704139f78040686453ec802e9542da54eba785665fc88efcde6381b",
+    "bytes": 4584
+  },
+  "complete_source": "import P196.Foundations.LychrelDigitSums\n\n/-!\nA complete-word obstruction for a genuine growing step with source lower\ncarry zero and both reverse carries one. The SAME source and target words,\ntheir widths, their full column map, and both reverse states are retained.\nThe propagation pattern is the dual of the accepted zero-reverse-nine\nargument in source dce02027a445817e91bc087177f171814d442081, with a different\nlower state and a source initial-carry contradiction.\nNo actual196 entrance or LowGrowthWord premise is assumed here.\n-/\nnamespace GrowingOneReverseNineTail\n\nopen DecimalDigits FoldedDecimal NormalizationBridge\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 20000000\n\nprivate theorem step\n    (p q : Nat → Nat) (K L i : Nat)\n    (hp : Admissible K p) (hq : Admissible L q)\n    (hwidth : K+1 = L)\n    (hcolumns : ∀ a, a < L → nextColumns p K a = q a)\n    (hmode : DecimalDigits.carry p K = 1)\n    (hi0 : 0 < i) (hi : i < K)\n    (hprevious : p (i-1) = 9)\n    (hlower : DecimalDigits.carry p i = 0)\n    (hpreverse : DecimalDigits.carry p (K-i) = 1)\n    (hqreverse : DecimalDigits.carry q (L-i) = 1) :\n    p i = 9 ∧\n      DecimalDigits.carry p (i+1) = 0 ∧\n      DecimalDigits.carry p (K-(i+1)) = 1 ∧\n      DecimalDigits.carry q (L-(i+1)) = 1 := by\n  have hiL : i < L := by omega\n  have hpbound := hp.2.2.1 i hi\n  have hpbit := DecimalDigits.carry_bounded p K hp.2.2.1\n    (K-1-i) (by omega)\n  have hqbit := DecimalDigits.carry_bounded q L hq.2.2.1\n    (L-1-i) (by omega)\n  have hptransition := folded_carry_transition p K i hi hp.2.2.2.1\n  have hqtransition := folded_carry_transition q L i hiL hq.2.2.2.1\n  have hqback := hqtransition.2\n  rw [hqreverse] at hqback\n  have hqlarge : 9 ≤ q i := by omega\n  have hdelay := folded_delay_update p K (i-1) (by omega) hp.2.2.2.1\n  have hsuccessor : i-1+1 = i := by omega\n  have hmirror : K-1-(i-1) = K-i := by omega\n  rw [hsuccessor,hmirror,hprevious,hpreverse] at hdelay\n  have hdelayzero : extended p K (K-i) = 0 := hdelay\n  have hemission := folded_emission_overflow p K i hi hmode\n  rw [hcolumns i hiL,hlower,hdelayzero] at hemission\n  have hpvalue : p i = 9 := by omega\n  have hqvalue : q i = 9 := by omega\n  have hnextlower : DecimalDigits.carry p (i+1) = 0 := by\n    rw [hptransition.1,hpvalue,hlower]\n  have hpback := hptransition.2\n  rw [hpreverse,hpvalue] at hpback\n  have hpnext : DecimalDigits.carry p (K-1-i) = 1 := by omega\n  rw [hqvalue] at hqback\n  have hqnext : DecimalDigits.carry q (L-1-i) = 1 := by omega\n  have hpindex : K-(i+1) = K-1-i := by omega\n  have hqindex : L-(i+1) = L-1-i := by omega\n  exact ⟨hpvalue,hnextlower,by rw [hpindex]; exact hpnext,\n    by rw [hqindex]; exact hqnext⟩\n\ntheorem growing_one_reverse_nine_tail_impossible\n    (p q : Nat → Nat) (K L j : Nat)\n    (hp : Admissible K p) (hq : Admissible L q)\n    (hwidth : K+1 = L)\n    (hcolumns : ∀ a, a < L → nextColumns p K a = q a)\n    (hmode : DecimalDigits.carry p K = 1)\n    (hj0 : 0 < j) (hj : j < K)\n    (hprevious : p (j-1) = 9)\n    (hlower : DecimalDigits.carry p j = 0)\n    (hpreverse : DecimalDigits.carry p (K-j) = 1)\n    (hqreverse : DecimalDigits.carry q (L-j) = 1) :\n    False := by\n  have hprop : ∀ n, j+n < K →\n      p (j+n-1) = 9 ∧\n      DecimalDigits.carry p (j+n) = 0 ∧\n      DecimalDigits.carry p (K-(j+n)) = 1 ∧\n      DecimalDigits.carry q (L-(j+n)) = 1 := by\n    intro n\n    induction n with\n    | zero =>\n        intro _hbound\n        exact ⟨hprevious,hlower,hpreverse,hqreverse⟩\n    | succ n ih =>\n        intro hbound\n        obtain ⟨hprev,hlow,hpr,hqr⟩ := ih (by omega)\n        have hstep := step p q K L (j+n) hp hq hwidth hcolumns hmode\n          (by omega) (by omega) hprev hlow hpr hqr\n        have hindex : j+Nat.succ n = j+n+1 := by omega\n        have hpreviousindex : j+Nat.succ n-1 = j+n := by omega\n        exact ⟨by rw [hpreviousindex]; exact hstep.1,\n          by rw [hindex]; exact hstep.2.1,\n          by rw [hindex]; exact hstep.2.2.1,\n          by rw [hindex]; exact hstep.2.2.2⟩\n  have hlastindex : j+(K-1-j) = K-1 := by omega\n  have hlast := hprop (K-1-j) (by omega)\n  rw [hlastindex] at hlast\n  have hfinal := step p q K L (K-1) hp hq hwidth hcolumns hmode\n    (by omega) (by omega) hlast.1 hlast.2.1 hlast.2.2.1 hlast.2.2.2\n  have hpindex : K-(K-1+1) = 0 := by omega\n  have hpzeroone : DecimalDigits.carry p 0 = 1 := by\n    simpa only [hpindex] using hfinal.2.2.1\n  exact Nat.zero_ne_one hpzeroone\n\n#print axioms growing_one_reverse_nine_tail_impossible\n\nend GrowingOneReverseNineTail\n",
+  "target": {
+    "key": "growing-one-reverse-nine-tail",
+    "module": "P196.GrowingOneReverseNineTailObstruction",
+    "namespace": "GrowingOneReverseNineTail",
+    "source": {
+      "blob": "841e35222ac58dcd42e9b53e080800c0d583a00f",
+      "sha256": "1075d0754704139f78040686453ec802e9542da54eba785665fc88efcde6381b",
+      "bytes": 4584
+    },
+    "imports": [
+      "P196.Foundations.LychrelDigitSums"
+    ],
+    "endpoints": [
+      "GrowingOneReverseNineTail.growing_one_reverse_nine_tail_impossible"
+    ],
+    "ordered_public_endpoints": [
+      "GrowingOneReverseNineTail.growing_one_reverse_nine_tail_impossible"
+    ],
+    "ordered_audit_endpoints": [
+      "GrowingOneReverseNineTail.growing_one_reverse_nine_tail_impossible"
+    ],
+    "native_status": "NEVER_STARTED",
+    "current_source_invocations": 0,
+    "prior_source_invocation_count": 0,
+    "expected_object": null,
+    "source_peer_status": "CLOSED_PASS_SOURCE_API_NATIVE_PENDING",
+    "source_peer_review": {
+      "blob": "ae5ee45c4c9658d77b1f5d7917a6cc1e01f9d140",
+      "sha256": "25f7395887988fe50d277d2e9f9f7ba9604cb592d0baa83e7abddcde2e723643",
+      "bytes": 3564
+    }
+  },
+  "parents": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799
+      },
+      "object": {
+        "blob": "63f80c5d3211e3835241337b7622593246519fb3",
+        "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+        "bytes": 13922984
+      },
+      "imports": [
+        "Std"
+      ],
+      "locators": {
+        "source": {
+          "kind": "public_git_utf8_source_blob",
+          "repository": "taco-jpg/p196-algorithm",
+          "pin": {
+            "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+            "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+            "bytes": 218799
+          },
+          "publication_status": "PUBLIC_GIT_BLOB_FETCHED_EXACT",
+          "qualification": "Original literal source text was fetched and all three full identities matched; no source regeneration."
+        },
+        "object": {
+          "kind": "existing_exporter04_record_segments",
+          "complete_record_locator": {
+            "path": "objects/P196/Foundations/LychrelDigitSums.olean",
+            "module": "P196.Foundations.LychrelDigitSums",
+            "kind": "object",
+            "encoding": "zlib+base64",
+            "raw": {
+              "bytes": 13922984,
+              "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+              "git_blob_sha1_computed": "63f80c5d3211e3835241337b7622593246519fb3"
+            },
+            "record_text": {
+              "blob": "25c3a2abb645161a13ba10d225802119dc5acfa5",
+              "sha256": "3dd52bd8c29dfe631c01cdba841c29e6373e101d71ded34060f11ac89955ca5a",
+              "bytes": 6164726
+            },
+            "segments": [
+              {
+                "part_index": 4,
+                "part": {
+                  "blob": "8c0e9e1549986856223757e0cf5c4889f96785d8",
+                  "sha256": "a5564c83a49d30fd5c6e4f1f9a5efd1aaf79c54204d8024ce6a31a4ad3398816",
+                  "bytes": 1572864,
+                  "path": "packet.part-0004.jsonpart"
+                },
+                "part_start": 1169517,
+                "part_end_exclusive": 1572864,
+                "packet_start": 7460973,
+                "packet_end_exclusive": 7864320
+              },
+              {
+                "part_index": 5,
+                "part": {
+                  "blob": "9fb5df70e4f4e5237e8f09416a2785f1411443fd",
+                  "sha256": "a50d075422a2bb564bbaaf50227b160f8f6e8c54600bb7d466356a7f7e7c0582",
+                  "bytes": 1572864,
+                  "path": "packet.part-0005.jsonpart"
+                },
+                "part_start": 0,
+                "part_end_exclusive": 1572864,
+                "packet_start": 7864320,
+                "packet_end_exclusive": 9437184
+              },
+              {
+                "part_index": 6,
+                "part": {
+                  "blob": "5a99781340ba97e6e51847a5da086ddf7d154c38",
+                  "sha256": "bd78231c749229d4022acaf9ed9fa6bf76dcff881615d5d6db3ec1f9a21ed76d",
+                  "bytes": 1572864,
+                  "path": "packet.part-0006.jsonpart"
+                },
+                "part_start": 0,
+                "part_end_exclusive": 1572864,
+                "packet_start": 9437184,
+                "packet_end_exclusive": 11010048
+              },
+              {
+                "part_index": 7,
+                "part": {
+                  "blob": "4cf08b435af70c068f0faf9b426d767a9d626901",
+                  "sha256": "b5751033b6176340561d47a14b6671fe5a34a33f7c7854d6708942488df48099",
+                  "bytes": 1572864,
+                  "path": "packet.part-0007.jsonpart"
+                },
+                "part_start": 0,
+                "part_end_exclusive": 1572864,
+                "packet_start": 11010048,
+                "packet_end_exclusive": 12582912
+              },
+              {
+                "part_index": 8,
+                "part": {
+                  "blob": "e89dc5920d8b76c952436e529236e4de203bd733",
+                  "sha256": "88cf20d6be4314703936c4c3eb689851b827e349baa41f971b39a62cb209f3fc",
+                  "bytes": 1572864,
+                  "path": "packet.part-0008.jsonpart"
+                },
+                "part_start": 0,
+                "part_end_exclusive": 1042787,
+                "packet_start": 12582912,
+                "packet_end_exclusive": 13625699
+              }
+            ],
+            "compressed_base64_characters": 6164484,
+            "preparation_authority": "Exact previously reviewed one-foundation subset record locator; no new binary decode"
+          },
+          "codec": "zlib+base64",
+          "original_authority": {
+            "restoration_map": {
+              "blob": "3f671347b8b2fde9331c7333023ef2cafe5314ee",
+              "sha256": "ee08f95ef4d955b9f45206be64269b673ca9b991f6d0376fdd6d3721c35f0ce7",
+              "bytes": 50008,
+              "mode": 292
+            },
+            "root_terminal_binding": {
+              "blob": "83dcbeac1bd534d42d849d3fa71d9c907b94a814",
+              "sha256": "9428c3de3fd25e8cde1433d591020013bd565317ee1508e6fb2dadd1c761d402",
+              "bytes": 2698,
+              "mode": 292
+            },
+            "export_inventory": {
+              "blob": "d4e9ee17805de0064bb7b2656546d426ebf0428b",
+              "sha256": "e290d5d0adf9d397438d528adbd0a50107bbf997c73f7b917efce6c51beba4a7",
+              "bytes": 47591,
+              "mode": 292
+            },
+            "packet": {
+              "bytes": 14777717,
+              "git_blob_sha1_computed": "b63f392e04a7419dfd87ce884269b226cf462f1e",
+              "sha256": "dbc485a47497b399ee738b4a86866d418663af127a8907efe80160f2828ec2f4"
+            },
+            "source_commit": "3708353fb915afa97247672fd8e01ac13683fc58",
+            "report_commit": "0ae1458300540181c81ae9e1480d432d7b95102d"
+          }
+        }
+      }
+    }
+  ],
+  "full_type": "theorem growing_one_reverse_nine_tail_impossible\n    (p q : Nat → Nat) (K L j : Nat)\n    (hp : Admissible K p) (hq : Admissible L q)\n    (hwidth : K+1 = L)\n    (hcolumns : ∀ a, a < L → nextColumns p K a = q a)\n    (hmode : DecimalDigits.carry p K = 1)\n    (hj0 : 0 < j) (hj : j < K)\n    (hprevious : p (j-1) = 9)\n    (hlower : DecimalDigits.carry p j = 0)\n    (hpreverse : DecimalDigits.carry p (K-j) = 1)\n    (hqreverse : DecimalDigits.carry q (L-j) = 1) :\n    False",
+  "source_contract": {
+    "blob": "eb6bafdae2f522b8d570d5cefdb7077178b6d4ab",
+    "sha256": "6ec3d2b4d75d422681be4225241abe3dec0648b4747136479bd03a00b56b1cef",
+    "bytes": 259030
+  },
+  "source_peer": {
+    "blob": "ae5ee45c4c9658d77b1f5d7917a6cc1e01f9d140",
+    "sha256": "25f7395887988fe50d277d2e9f9f7ba9604cb592d0baa83e7abddcde2e723643",
+    "bytes": 3564
+  },
+  "imported_audit": {
+    "blob": "2e50afd7c398d2664896f0845cc07e64239d2e8e",
+    "sha256": "50732b82474e2b2b88ffa05a2accbf4bc18f1a728dd37606bbf898587a893abd",
+    "bytes": 205
+  },
+  "complete_imported_audit": "import P196.GrowingOneReverseNineTailObstruction\n#check @GrowingOneReverseNineTail.growing_one_reverse_nine_tail_impossible\n#print axioms GrowingOneReverseNineTail.growing_one_reverse_nine_tail_impossible\n",
+  "policy": {
+    "accepted_parent_rebuilds": 0,
+    "accepted_parent_replays": 0,
+    "new_object_encodings": 0,
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "threads": 1,
+    "address_space_bytes": 8589934592,
+    "cpu_seconds_per_stage": 1200,
+    "wall_seconds_per_stage": 1210,
+    "actual196_resolved": false
+  },
+  "source_original_native_custody": "Original author explicitly reconfirmed native0 in current handoff; no parser/compiler/checker/imported audit occurred.",
+  "logical_role": "Required whole-word obstruction for the exact j=u=0 branch of the current C2 growing proof. It does not establish actual196 entry or P196.",
+  "owner": "root885 custody only; no executor assigned",
+  "accepted_provider_reproofs": 0,
+  "native_invocations": 0,
+  "activation": false,
+  "qualification": "An existing execution owner may adapt its explicit resource controller before first entry; source, exact accepted parent, full type, audit and standard-only axiom policy must remain bound."
+}
