@@ -1,0 +1,11 @@
+# Profile7 tenth0/1 exclusions — source-only
+
+SOURCE_ONLY_UNCOMPILED. The full173-byte/six-caller actual_profile_seven_tenth_zero_one_impossible excludes [2,1,10,9,14,1,12,7,16,0] and [2,1,10,9,14,1,12,7,16,1] from a supplied Canonical(orbit196 k)dW with10≤W. The original canonical map, width and clock remain supplied without an added premise.
+
+Current source54791/95c2583723bdeb64a50163d74b50c4b5aa6d5d8d fixes the static constructor objection to the recovered originale6542d7f. Exactly787 tree leaf tokens changed from .nil to the accepted RankTree.empty constructor; no words/ranks/types/helper bodies/audit changed. LEAF_CONSTRUCTOR_REPAIR.json records this independently reported source error; no compiler diagnostic is claimed. The original19 observations omitted constructor validation; the current20 include a full786-node/787-leaf ordered-tree parse. An initial added-observer escaped-regex error is preserved separately and corrected without candidate edits.
+
+The pure786-node/rank7 certificate has618 NG entries,192 G entries and305 inverse-empty leaves. All267 hinted terminals were specialized using original10 rows. Five accepted providers, zero pending imports.400 exact rows/ranks are literal from prior404 certificate1f72, leaving386 new words for review. The complete actual rank/width proof and both attributed accepted helpers remain literal.
+
+The global functions reset lost only the then-unsaved continuation. Exact saved batch003 was restored;2500 focused rows and267 specializations were deterministically recovered. Both recorded pre-reset source/audit hashes matched. The recovered mathematical source is preserved at92116f3; data/frontier at1b893011; constructor repair at5164ea0b. No prior saved inverse row was recomputed. Batch004 RECOVERY.json records2767 unsaved inverse calls repeated for recovery.
+
+Native Lean4.19 compilation remains pending. Author20/0 V8 preparation does not establish Lean validity or P196. Independent review is limited to386 new inverse rows, literal identity of400 shared rows, and the current source/API/tree delta. With the preceding SAME120 restrictions this would leave row18 tenth9 only; the exact supplied-history attachment is separate work.
