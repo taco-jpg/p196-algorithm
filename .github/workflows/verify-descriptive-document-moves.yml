@@ -34,14 +34,28 @@ jobs:
             exit 1
           fi
           git diff --binary --no-renames "$PREPARED_BASE" "$PREPARED_HEAD" | git apply --index
-          git diff HEAD --exit-code -- lean/P196 lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
+          git diff HEAD --exit-code -- lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
           python3 - <<'PY'
           import json
           import subprocess
+          import sys
           from pathlib import Path
+          sys.path.insert(0, 'tools')
+          from lean_source import strip
           changed = subprocess.check_output(['git', 'diff', '--cached', '--name-only', 'HEAD', '--', 'lean/'], text=True)
           for name in changed.splitlines():
               path = Path(name)
+              if path == Path('lean/README.md'):
+                  continue
+              if path.suffix == '.lean':
+                  assert name in {'lean/P196/ExtremeUniformIsolation10/Main.lean', 'lean/P196/PaperExtremeIsolation/Main.lean'}, name
+                  old_source = subprocess.check_output(['git', 'show', 'HEAD:' + name], text=True)
+                  new_source = path.read_text()
+                  old_link = 'results/E2ExtremeUniformIsolation.md'
+                  new_link = 'results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md'
+                  assert new_source == old_source.replace(old_link, new_link), name
+                  assert strip(new_source) == strip(old_source), name
+                  continue
               assert path == Path('lean/registry.json') or path.parent == Path('lean/registry.d'), name
               old = json.loads(subprocess.check_output(['git', 'show', 'HEAD:' + name]))
               new = json.loads(path.read_bytes())
@@ -104,7 +118,7 @@ jobs:
           python3 -B tools/verify.py --rules-only
           git add -A
           git diff --cached --check
-          git diff --cached --exit-code -- lean/P196 lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
+          git diff --cached --exit-code -- lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
           git write-tree > "$RUNNER_TEMP/verified-tree"
       - name: Publish with a fast-forward only
         run: |
