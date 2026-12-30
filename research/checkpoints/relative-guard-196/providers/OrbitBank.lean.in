@@ -1,0 +1,101 @@
+import PrefixBank
+import ForbiddenRows
+import DistantAlias
+import FoldFields
+
+/-! The pair prefixes of the literal orbit up to width W fit a quadratic
+state budget. Equal folded words carry exactly the same canonical row. -/
+namespace Fusion196.PhysicalWidth
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+open Lychrel196 DecimalWidthGrowth
+open Fusion196.ExactJoin
+open Agent105WidthSupport9df76b
+
+theorem row_word_of_fits {x y : Row} {n : Nat} (hx : x.Fits n) (hy : y.Fits n) :
+    x.word = y.word := by
+  obtain ⟨d,hd,dcol⟩ := hx
+  obtain ⟨e,he,ecol⟩ := hy
+  obtain ⟨len,dig⟩ := canonical_width_and_digits_unique hd he
+  unfold Row.word
+  rw [← len] at ecol ⊢
+  apply foldPrefix_congr
+  intro i hi
+  rw [← dcol i hi,← ecol i hi]
+  unfold columnSum reflected
+  rw [dig i hi,dig _ (by omega)]
+
+theorem fits_of_equal_word {x y : Row} {n : Nat} (hx : x.Fits n)
+    (hw : x.word = y.word) : y.Fits n := by
+  obtain ⟨d,hd,hq⟩ := hx
+  have len := congrArg Fusion196.Forward.size hw
+  unfold Row.word at hw len
+  rw [Fusion196.Forward.size_fold,Fusion196.Forward.size_fold] at len
+  have ha := x.valid
+  rw [len] at ha hw hd hq
+  exact ⟨d,hd,fun i hi => (hq i hi).trans
+    (Fusion196.Forward.fold_agree ha y.valid hw i hi)⟩
+
+theorem time_cap (t : Nat) : t+11 ≤ 4*(actual t).L := by
+  obtain ⟨e,W,he,h,_⟩ := numeric196_width_bounds t
+  obtain ⟨d,hd,_⟩ := actual_fits t
+  rw [canonical_width_unique hd he]
+  exact h
+
+def seen (W : Nat) (w : Word) : Prop :=
+  ∃ t, (actual t).L ≤ W ∧ (actual t).word = w
+
+def orbitBank (W : Nat) : Bank :=
+  (pairs (List.finRange (4*W-10)) (List.finRange (W/2+1))).map
+    (fun v => (actual v.1.val).word.pairs.take v.2.val)
+
+theorem orbit_bank_size (W : Nat) :
+    (orbitBank W).length = (4*W-10) * (W/2+1) := by
+  simp only [orbitBank,List.length_map,pairs_length,List.length_finRange]
+
+theorem orbit_bank_covers (W : Nat) (w : Word) (h : seen W w)
+    (p s : List Nat) (hw : w.pairs = p ++ s) : p ∈ orbitBank W := by
+  obtain ⟨t,ht,rfl⟩ := h
+  have span : p.length + s.length = (actual t).L / 2 := by
+    rw [← List.length_append,← hw]
+    simp only [Row.word,foldPrefix,List.length_ofFn]
+  have cap := time_cap t
+  let i : Fin (4*W-10) := ⟨t,by omega⟩
+  let j : Fin (W/2+1) := ⟨p.length,by omega⟩
+  apply List.mem_map.mpr
+  refine ⟨(i,j),mem_pairs (in_range i) (in_range j),?_⟩
+  change (actual t).word.pairs.take p.length = p
+  rw [hw,List.take_left]
+
+noncomputable def orbitMachine (W : Nat) : DFA ((orbitBank W).length+2) :=
+  bankMachine (orbitBank W) (seen W)
+
+theorem orbit_machine_iff (W : Nat) (w : Word) :
+    (orbitMachine W).accepts w ↔ seen W w :=
+  bank_recognizes (orbitBank W) (seen W) (orbit_bank_covers W) w
+
+theorem orbit_machine_seed (W : Nat) (h : 3 ≤ W) : (orbitMachine W).accepts seed :=
+  (orbit_machine_iff W _).mpr ⟨0,h,root_word⟩
+
+theorem orbit_machine_closed (W : Nat) : ClosedBelow (orbitMachine W) W := by
+  intro L q hL ha h
+  obtain ⟨t,_,eq⟩ := (orbit_machine_iff W _).mp h
+  let r : Row := ⟨L,q,ha⟩
+  have hr : r.Fits (orbit 196 t) := fits_of_equal_word (actual_fits t) eq
+  have nxt : r.advance.Fits (orbit 196 (t+1)) := fits_next hr
+  obtain ⟨d,hd,_⟩ := actual_fits (t+1)
+  have saved := nxt
+  obtain ⟨e,he,_⟩ := saved
+  have w : (actual (t+1)).L = nextWidth q L := canonical_width_unique hd he
+  refine (orbit_machine_iff W _).mpr ⟨t+1,?_,row_word_of_fits (actual_fits _) nxt⟩
+  rw [w]
+  unfold nextWidth
+  split <;> omega
+
+end Fusion196.PhysicalWidth

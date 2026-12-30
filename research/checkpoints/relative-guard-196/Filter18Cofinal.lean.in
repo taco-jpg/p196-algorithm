@@ -1,0 +1,155 @@
+import Filter18Tail
+
+/-! On a fixed finite table, all sufficiently wide arcs are cofinal.
+A missing conflict after a safe head produces an original finite DFA. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1500000
+
+variable {N : Nat}
+
+open Agent104.DFASafety.MonitorProof
+
+def cellList (N : Nat) : List (Cell N) :=
+  pairs (List.finRange N) ((List.finRange 11).map decodeCenter)
+
+theorem cellList_length (N : Nat) : (cellList N).length = N*11 := by
+  simp only [cellList,pairs_length,List.length_finRange,List.length_map]
+
+theorem cellList_mem (u : Cell N) (hu : Encoding.CenterValid u.2) :
+    u ∈ cellList N :=
+  mem_pairs (in_range u.1) (List.mem_map.mpr ⟨_,in_range _,decodeCenter_code _ hu⟩)
+
+private theorem stabilize {α : Type} (xs : List α) (P : α → Nat → Prop)
+    (mono : ∀ a i j, i ≤ j → P a j → P a i) :
+    ∃ W, ∀ a ∈ xs, P a W → ∀ L, P a L := by
+  induction xs with
+  | nil => exact ⟨0,by simp⟩
+  | cons x xs ih =>
+    obtain ⟨u,hu⟩ := ih
+    have single : ∃ v, P x v → ∀ L, P x L := by
+      by_cases h : ∀ L, P x L
+      · exact ⟨0,fun _ => h⟩
+      · obtain ⟨v,hv⟩ := Classical.not_forall.mp h
+        exact ⟨v,fun h => False.elim (hv h)⟩
+    obtain ⟨v,hv⟩ := single
+    refine ⟨max u v,?_⟩
+    intro a ha hp
+    rcases List.mem_cons.mp ha with rfl | ha
+    · exact hv (mono _ _ _ (Nat.le_max_right _ _) hp)
+    · exact hu a ha (mono _ _ _ (Nat.le_max_left _ _) hp)
+
+def CofinalArc (M : DFA N) (a b : Cell N) : Prop := ∀ W, WideArc M W a b
+def CofinalBad (M : DFA N) (a : Cell N) : Prop := ∀ W, WideBad M W a
+
+theorem cofinal_threshold (M : DFA N) :
+    ∃ W, (∀ a b, WideArc M W a b → CofinalArc M a b) ∧
+      (∀ a, WideBad M W a → CofinalBad M a) := by
+  have monoE (a b : Cell N) (i j : Nat) (h : i ≤ j) :
+      WideArc M j a b → WideArc M i a b := by
+    rintro ⟨L,q,hl,rest⟩
+    exact ⟨L,q,Nat.le_trans h hl,rest⟩
+  have monoB (a : Cell N) (i j : Nat) (h : i ≤ j) :
+      WideBad M j a → WideBad M i a := by
+    rintro ⟨L,q,hl,rest⟩
+    exact ⟨L,q,Nat.le_trans h hl,rest⟩
+  obtain ⟨u,hu⟩ := stabilize (pairs (cellList N) (cellList N))
+    (fun z i => WideArc M i z.1 z.2) (fun z => monoE z.1 z.2)
+  obtain ⟨v,hv⟩ := stabilize (cellList N) (fun z i => WideBad M i z) monoB
+  refine ⟨max u v,?_,?_⟩
+  · intro a b h
+    have small := monoE a b u _ (Nat.le_max_left _ _) h
+    obtain ⟨L,q,_,ha,_,rfl,rfl⟩ := h
+    exact hu _ (mem_pairs (cellList_mem _ (admissible_inputCenter_valid L q ha))
+      (cellList_mem _ (admissible_inputCenter_valid _ _
+        (NormalizationBridge.admissible_next q L ha)))) small
+  · intro a h
+    have small := monoB a v _ (Nat.le_max_right _ _) h
+    obtain ⟨L,q,_,ha,_,rfl⟩ := h
+    exact hv _ (cellList_mem _ (admissible_inputCenter_valid L q ha)) small
+
+def TraceFrom (u v : Cell N) (E : Cell N → Cell N → Prop) : Prop :=
+  ∃ (k : Nat) (A : Nat → Cell N), A 0 = u ∧ A k = v ∧
+    ∀ i, i < k → E (A i) (A (i+1))
+
+theorem trace_step {u v w : Cell N} {E : Cell N → Cell N → Prop}
+    (ht : TraceFrom u v E) (he : E v w) : TraceFrom u w E := by
+  obtain ⟨k,A,h0,hv,hs⟩ := ht
+  let B (i : Nat) := if i = k+1 then w else A i
+  refine ⟨k+1,B,by simp [B,h0],by simp [B],?_⟩
+  intro i hi
+  rw [show B i = A i from if_neg (by omega)]
+  by_cases h : i = k
+  · subst i
+    rw [hv,show B (k+1) = w by simp [B]]
+    exact he
+  · rw [show B (i+1) = A (i+1) from if_neg (by omega)]
+    exact hs i (by omega)
+
+def ShortFailure (u : Cell N) (E : Cell N → Cell N → Prop) (D : Cell N → Prop) : Prop :=
+  ∃ (k : Nat) (A : Nat → Cell N), k < N*11 ∧ A 0 = u ∧ D (A k) ∧
+    (∀ i, i < k → E (A i) (A (i+1))) ∧
+    ∀ i j, i ≤ k → j ≤ k → A i = A j → i = j
+
+theorem shorten_failure {u v : Cell N} {E : Cell N → Cell N → Prop} {D : Cell N → Prop}
+    (hu : Encoding.CenterValid u.2)
+    (valid : ∀ a b, E a b → Encoding.CenterValid b.2)
+    (ht : TraceFrom u v E) (hv : D v) : ShortFailure u E D := by
+  obtain ⟨k,A,h0,he,hs⟩ := ht
+  have mem (i : Nat) (hi : i ≤ k) : A i ∈ cellList N := by
+    apply cellList_mem
+    cases i with
+    | zero => rwa [h0]
+    | succ i => exact valid _ _ (hs _ hi)
+  obtain ⟨m,f,cut,lt⟩ := bounded_cut A k (cellList N) mem
+  rw [cellList_length] at lt
+  refine ⟨m,A ∘ f,lt,cut.first.trans h0,?_,?_,cut.simple⟩
+  · simpa only [Function.comp_apply,cut.last,he] using hv
+  · intro i hi
+    obtain ⟨hi',he'⟩ := cut.step i hi
+    simp only [Function.comp_apply,he']
+    exact hs (f i) hi'
+
+theorem failure_mono {u : Cell N} {E F : Cell N → Cell N → Prop} {D B : Cell N → Prop}
+    (he : ∀ a b, E a b → F a b) (hd : ∀ a, D a → B a)
+    (h : ShortFailure u E D) : ShortFailure u F B := by
+  obtain ⟨m,A,lt,h0,hb,hs,hdist⟩ := h
+  exact ⟨m,A,lt,h0,hd _ hb,fun i hi => he _ _ (hs i hi),hdist⟩
+
+theorem late_failure
+    (noDFA : ∀ (n : Nat) (M : DFA n), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩)
+    (B : Bank) (P : Word → Prop) (w : Word) (hh : HeadSegment B P w)
+    (W : Nat) (hw : (tall W).accepts w) (hg : filter18.accepts w)
+    (hv : Encoding.CenterValid w.center) (M : DFA N) :
+    ShortFailure (cell M w) (WideArc M W) (WideBad M W) := by
+  apply Classical.byContradiction
+  intro hn
+  let R (v : Cell N) := TraceFrom (cell M w) v (WideArc M W)
+  have ht : TailInvariant M W (cell M w) R := by
+    refine ⟨⟨0,fun _ => cell M w,rfl,rfl,by intro i hi; omega⟩,
+      fun a b h e => trace_step h e,?_⟩
+    intro a h ha
+    refine hn (shorten_failure (u:=cell M w) (E:=WideArc M W) (D:=WideBad M W)
+      hv ?_ h ha)
+    rintro _ _ ⟨L,q,_,had,_,_,rfl⟩
+    exact admissible_inputCenter_valid _ _ (NormalizationBridge.admissible_next q L had)
+  obtain ⟨n,A,hc,hs,h0⟩ := original_of_tail B P w hh W hw hg M R ht
+  exact noDFA n A hc hs h0
+
+theorem cofinal_failure
+    (noDFA : ∀ (n : Nat) (M : DFA n), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩)
+    (M : DFA N) :
+    ∃ W, ∀ (B : Bank) (P : Word → Prop) (w : Word), HeadSegment B P w →
+      (tall W).accepts w → filter18.accepts w → Encoding.CenterValid w.center →
+      ShortFailure (cell M w) (CofinalArc M) (CofinalBad M) := by
+  obtain ⟨W,he,hb⟩ := cofinal_threshold M
+  exact ⟨W,fun B P w hh hw hg hv =>
+    failure_mono he hb (late_failure noDFA B P w hh W hw hg hv M)⟩
+
+end Fusion196.Relative

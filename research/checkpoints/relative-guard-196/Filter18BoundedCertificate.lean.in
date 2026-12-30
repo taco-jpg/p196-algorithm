@@ -1,0 +1,55 @@
+import Filter18CountDFA
+
+/-! The bounded regularization uses the original Boolean certificate checker
+and its literal 196 seed. No successful seed instance is assumed or supplied. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness Agent104.DFASafety.MonitorProof
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+open Lychrel196
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 2000000
+
+variable {N : Nat}
+
+theorem bounded_boolean_of_count_escape (M : DFA N)
+    (h : CountEscape M 1 (cell M seed)) :
+    ∃ raw : Fin (countRegularSize N) → MonitorState → Bool,
+      ∃ rb : State → Fin (countRegularSize N) → Fin (countRegularSize N) → Bool,
+        checkBooleanCertificate196 (booleanOfDFA (escapeDFA M)) raw rb = true :=
+  boolean_certificate_complete (escapeDFA M) (escapeDFA_closed M) (escapeDFA_safe M)
+    ((escapeDFA_seed_iff M).mpr h)
+
+theorem bounded_boolean_of_count_mask (M : DFA N) (P : Nat → Cell N → Prop)
+    (h0 : P 1 (cell M seed))
+    (hc : ∀ L q, Admissible L q → P (L/2) (cell M (foldPrefix L q)) →
+      P (nextWidth q L / 2) (cell M (PhysicalWidth.output L q)))
+    (hs : ∀ L q, Admissible L q → P (L/2) (cell M (foldPrefix L q)) → ¬ BadWord L q) :
+    ∃ raw : Fin (countRegularSize N) → MonitorState → Bool,
+      ∃ rb : State → Fin (countRegularSize N) → Fin (countRegularSize N) → Bool,
+        checkBooleanCertificate196 (booleanOfDFA (escapeDFA M)) raw rb = true :=
+  bounded_boolean_of_count_escape M (count_escape_maximal M P hc hs h0)
+
+theorem bounded_boolean_iff_count_escape (M : DFA N) :
+    (∃ raw : Fin (countRegularSize N) → MonitorState → Bool,
+      ∃ rb : State → Fin (countRegularSize N) → Fin (countRegularSize N) → Bool,
+        checkBooleanCertificate196 (booleanOfDFA (escapeDFA M)) raw rb = true) ↔
+      CountEscape M 1 (cell M seed) := by
+  constructor
+  · rintro ⟨raw,rb,h⟩
+    simp only [checkBooleanCertificate196,Bool.and_eq_true,and_assoc] at h
+    have hs := (checkActual196Seed_iff _).mp h.2.2.2
+    have original := (booleanOfDFA_accepts (escapeDFA M) seed (by simp [seed]) (by decide)).mp hs
+    exact (escapeDFA_seed_iff M).mp original
+  · exact bounded_boolean_of_count_escape M
+
+theorem decimal_of_bounded_count_escape (M : DFA N)
+    (h : CountEscape M 1 (cell M seed)) : Decimal196Conjecture := by
+  obtain ⟨raw,rb,checked⟩ := bounded_boolean_of_count_escape M h
+  exact checkBooleanCertificate196_sound (booleanOfDFA (escapeDFA M)) raw rb checked
+
+end Fusion196.Relative
+

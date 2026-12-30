@@ -1,0 +1,142 @@
+import RelativeMask
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.CanonicalCertificate
+
+/-!
+Exact product encoding for a separately proved guard and a learner.
+The learner mask is shared across the guard states. The converse uses
+the canonical encoding of this very product, with its actual final bits.
+-/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+open Agent104.DFASafety.NativeEncodingCompleteness
+
+variable {K N : Nat}
+
+def pairState (a : Fin K) (b : Fin N) : Fin (K*N) :=
+  ⟨a.val*N + b.val, by
+    have h : a.val*N + b.val < (a.val+1)*N := by
+      rw [Nat.succ_mul]
+      exact Nat.add_lt_add_left b.isLt _
+    exact Nat.lt_of_lt_of_le h (Nat.mul_le_mul_right N a.isLt)⟩
+
+def left (M : DFA N) (z : Fin (K*N)) : Fin K :=
+  ⟨z.val / N, (Nat.div_lt_iff_lt_mul M.positive).mpr z.isLt⟩
+
+def right (M : DFA N) (z : Fin (K*N)) : Fin N :=
+  ⟨z.val % N, Nat.mod_lt _ M.positive⟩
+
+theorem left_pair (M : DFA N) (a : Fin K) (b : Fin N) :
+    left M (pairState a b) = a := by
+  apply Fin.ext
+  change (a.val*N + b.val) / N = a.val
+  rw [Nat.mul_comm, Nat.mul_add_div M.positive, Nat.div_eq_of_lt b.isLt, Nat.add_zero]
+
+theorem right_pair (M : DFA N) (a : Fin K) (b : Fin N) :
+    right M (pairState a b) = b := by
+  apply Fin.ext
+  exact (Nat.mul_add_mod_self_right a.val N b.val).trans (Nat.mod_eq_of_lt b.isLt)
+
+theorem pair_index (M : DFA N) (z : Fin (K*N)) :
+    pairState (left M z) (right M z) = z := by
+  apply Fin.ext
+  change (z.val / N)*N + z.val % N = z.val
+  rw [Nat.mul_comm, Nat.div_add_mod]
+
+def cross (G : DFA K) (M : DFA N) : DFA (K*N) where
+  positive := Nat.mul_pos G.positive M.positive
+  step z x := pairState (G.step (left M z) x) (M.step (right M z) x)
+  final z c := G.final (left M z) c && M.final (right M z) c
+
+theorem cross_start (G : DFA K) (M : DFA N) :
+    (cross G M).start = pairState G.start M.start := by
+  apply Fin.ext
+  change 0 = 0*N + 0
+  rw [Nat.zero_mul]
+
+theorem cross_step (G : DFA K) (M : DFA N) (a : Fin K) (b : Fin N) (x : Nat) :
+    (cross G M).step (pairState a b) x = pairState (G.step a x) (M.step b x) := by
+  simp only [cross,left_pair,right_pair]
+
+theorem cross_final (G : DFA K) (M : DFA N) (a : Fin K) (b : Fin N) (z : Option Nat) :
+    (cross G M).final (pairState a b) z = true ↔
+      G.final a z = true ∧ M.final b z = true := by
+  simp only [cross,left_pair,right_pair,Bool.and_eq_true]
+
+theorem cross_run (G : DFA K) (M : DFA N) (a : Fin K) (b : Fin N) (xs : List Nat) :
+    (cross G M).run (pairState a b) xs = pairState (G.run a xs) (M.run b xs) := by
+  induction xs generalizing a b with
+  | nil => rfl
+  | cons x xs ih => rw [DFA.run_cons, cross_step, ih]; rfl
+
+theorem cross_accepts (G : DFA K) (M : DFA N) (w : Word) :
+    (cross G M).accepts w ↔ G.accepts w ∧ M.accepts w := by
+  unfold DFA.accepts
+  rw [cross_start, cross_run, cross_final]
+
+theorem cross_closed_iff (G : DFA K) (M : DFA N) (hg : Closed G) :
+    Closed (cross G M) ↔ Preserves G.accepts M := by
+  constructor
+  · intro h L q ha hp hm
+    exact ((cross_accepts G M _).mp (h L q ha ((cross_accepts G M _).mpr ⟨hp,hm⟩))).2
+  · intro h L q ha hh
+    obtain ⟨hp,hm⟩ := (cross_accepts G M _).mp hh
+    exact (cross_accepts G M _).mpr ⟨hg L q ha hp,h L q ha hp hm⟩
+
+theorem cross_safe_iff (G : DFA K) (M : DFA N) :
+    Safe (cross G M) ↔ Avoids G.accepts M := by
+  constructor
+  · intro h L q ha hp hm
+    exact h L q ha ((cross_accepts G M _).mpr ⟨hp,hm⟩)
+  · intro h L q ha hh
+    obtain ⟨hp,hm⟩ := (cross_accepts G M _).mp hh
+    exact h L q ha hp hm
+
+def CanonicalPass (M : DFA N) : Prop :=
+  ∃ raw : Fin N → MonitorState → Bool, ∃ rb : State → Fin N → Fin N → Bool,
+    checkBooleanCertificate196 (booleanOfDFA M) raw rb = true
+
+theorem canonical_pass_iff (M : DFA N) :
+    CanonicalPass M ↔ Closed M ∧ Safe M ∧ M.accepts seed := by
+  constructor
+  · rintro ⟨raw,rb,h⟩
+    simp only [checkBooleanCertificate196, Bool.and_eq_true, and_assoc] at h
+    obtain ⟨ho,hs,hc,hseed⟩ := h
+    have hsafe := safety_rows_sound (booleanOfDFA M) raw hs ((Encoding.checkOneHot_iff _).mp ho)
+    have hcl := (closed_iff_exists_boolean_horn _).mpr ⟨rb,hc⟩
+    refine ⟨?_,?_,?_⟩
+    · intro L q ha hu
+      apply (booleanOfDFA_admissible_accepts M _ _ (NormalizationBridge.admissible_next q L ha)).mp
+      exact hcl L q ha ((booleanOfDFA_admissible_accepts M _ _ ha).mpr hu)
+    · intro L q ha hu
+      exact hsafe L q ha ((booleanOfDFA_admissible_accepts M _ _ ha).mpr hu)
+    · exact (booleanOfDFA_accepts M seed (by simp [seed]) (by decide)).mp
+        ((checkActual196Seed_iff _).mp hseed)
+  · rintro ⟨hc,hs,hseed⟩
+    exact boolean_certificate_complete M hc hs hseed
+
+theorem product_pass_iff (G : DFA K) (M : DFA N) (hg : Closed G) (h0 : G.accepts seed) :
+    CanonicalPass (cross G M) ↔ Preserves G.accepts M ∧ Avoids G.accepts M ∧
+      M.accepts seed := by
+  rw [canonical_pass_iff, cross_closed_iff G M hg, cross_safe_iff, cross_accepts]
+  simp only [h0,true_and]
+
+/-- Exact existence criterion for the original checker with the cross-product
+transitions and the specified factored final-mask form. -/
+theorem product_completion_iff (G : DFA K) (M : DFA N)
+    (hg : Closed G) (h0 : G.accepts seed) :
+    (∃ mask, CanonicalPass (cross G (setFinal M mask))) ↔ Separated G.accepts M := by
+  simp only [product_pass_iff G _ hg h0]
+  exact completion_iff_separated G.accepts M
+
+theorem minimal_product_pass (G : DFA K) (M : DFA N) (hg : Closed G)
+    (h0 : G.accepts seed) (h : Separated G.accepts M) :
+    CanonicalPass (cross G (setFinal M (minimal G.accepts M))) :=
+  (product_pass_iff G _ hg h0).mpr (minimal_completion h)
+
+end Fusion196.Relative

@@ -1,0 +1,100 @@
+import Filter18Finite
+
+/-! Exact count intervals including every step on the final layer.
+The exterior ceilings apply to reached counts, not the number of steps.
+This form dispenses with the guard altogether. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1500000
+
+variable {N : Nat}
+
+
+open Lychrel196 Fusion196.ExactJoin Agent104.DFASafety.MonitorProof
+
+
+def BandMask (M : DFA N) (P : Nat → Cell N → Prop) (D H : Nat) : Prop :=
+  (∀ L q, D ≤ L/2 → nextWidth q L / 2 ≤ H → Admissible L q →
+    P (L/2) (cell M (foldPrefix L q)) →
+    P (nextWidth q L / 2) (cell M (PhysicalWidth.output L q))) ∧
+  (∀ L q, D ≤ L/2 → L/2 ≤ H → Admissible L q →
+    P (L/2) (cell M (foldPrefix L q)) → ¬ BadWord L q)
+
+inductive CountConflict (M : DFA N) : Nat → Cell N → Nat → Prop where
+  | stop {L : Nat} {q : Nat → Nat} {u : Cell N} :
+      Admissible L q → BadWord L q → u = cell M (foldPrefix L q) →
+      CountConflict M (L/2) u (L/2)
+  | step {L : Nat} {q : Nat → Nat} {u : Cell N} {b : Nat} :
+      Admissible L q → u = cell M (foldPrefix L q) →
+      CountConflict M (nextWidth q L / 2) (cell M (PhysicalWidth.output L q)) b →
+      CountConflict M (L/2) u b
+
+theorem conflict_increasing (M : DFA N) {a b : Nat} {u : Cell N}
+    (route : CountConflict M a u b) : a ≤ b := by
+  induction route with
+  | stop => exact Nat.le_refl _
+  | @step L q _ _ _ _ _ ih =>
+    have le : L/2 ≤ nextWidth q L / 2 := by unfold nextWidth; split <;> omega
+    exact Nat.le_trans le ih
+
+theorem band_denied (M : DFA N) (P : Nat → Cell N → Prop) (D H : Nat)
+    (mask : BandMask M P D H) {a b : Nat} {u : Cell N}
+    (route : CountConflict M a u b) (lo : D ≤ a) (hi : b ≤ H) : ¬ P a u := by
+  induction route with
+  | @stop L q u ha hb he =>
+    intro hp
+    rw [he] at hp
+    exact mask.2 L q lo hi ha hp hb
+  | @step L q u b ha he rest ih =>
+    intro hp
+    rw [he] at hp
+    have le : L/2 ≤ nextWidth q L / 2 := by unfold nextWidth; split <;> omega
+    have bound := Nat.le_trans (conflict_increasing _ rest) hi
+    exact ih (Nat.le_trans lo le) hi (mask.1 L q lo bound ha hp)
+
+theorem band_iff (M : DFA N) (D H a : Nat) (u : Cell N) (lo : D ≤ a) :
+    (∃ P, P a u ∧ BandMask M P D H) ↔ ¬ ∃ b, b ≤ H ∧ CountConflict M a u b := by
+  constructor
+  · rintro ⟨P,hp,hm⟩ ⟨b,hi,route⟩
+    exact band_denied M P D H hm route lo hi hp
+  · intro hn
+    let P := fun i v => ¬ ∃ b, b ≤ H ∧ CountConflict M i v b
+    refine ⟨P,hn,?_,?_⟩
+    · rintro L q _ _ ha h ⟨b,hb,route⟩
+      exact h ⟨b,hb,.step ha rfl route⟩
+    · intro L q _ hi ha h bad
+      exact h ⟨_,hi,.stop ha bad rfl⟩
+
+theorem actual_band_iff (M : DFA N) (t D H : Nat) (lo : D ≤ (actual t).L/2) :
+    (∃ P, P ((actual t).L/2) (cell M (actual t).word) ∧ BandMask M P D H) ↔
+      ¬ ∃ b, b ≤ H ∧ CountConflict M ((actual t).L/2) (cell M (actual t).word) b :=
+  band_iff M D H _ _ lo
+
+theorem band_to_interval (M : DFA N) (P : Nat → Cell N → Prop) (D H : Nat)
+    (mask : BandMask M P D H) : MaskInterval M P D H := by
+  refine ⟨?_,mask.2⟩
+  intro L q low high ha _ hp
+  exact mask.1 L q low (by unfold nextWidth; split <;> omega) ha hp
+
+theorem no_finite_iff_band :
+    (∀ n (M : DFA n), Closed M → Safe M → ¬ M.accepts ⟨[7],some 18⟩) ↔
+    ∀ n (M : DFA n), ∃ b, b ≤ lastCount n ∧ CountConflict M 1 (cell M seed) b := by
+  constructor
+  · intro hn n M
+    apply Classical.byContradiction
+    intro h
+    obtain ⟨P,h0,mask⟩ := (band_iff M 1 (lastCount n) 1 (cell M seed) (Nat.le_refl _)).mpr h
+    exact no_finite_iff_intervals.mp hn n M P h0 (band_to_interval M P _ _ mask)
+  · intro h n M hc hs h0
+    obtain ⟨b,hb,route⟩ := h n M
+    exact band_denied M (fun _ u => M.final u.1 u.2 = true) 1 (lastCount n)
+      ⟨fun L q _ _ => hc L q, fun L q _ _ => hs L q⟩ route (Nat.le_refl _) hb h0
+
+end Fusion196.Relative
+

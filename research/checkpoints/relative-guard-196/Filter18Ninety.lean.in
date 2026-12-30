@@ -1,0 +1,133 @@
+import Filter18TagPlan
+
+/-! There are ninety relevant carry/guard pairs for the input-only
+certificate, independently of the learner. The rejecting sink needs no rows. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1500000
+
+variable {N : Nat}
+
+def tags18 (s : State) : List (Fin 6) :=
+  if s.started then
+    5 :: (if s.overflow = 0 then
+      (if s.low = 0 then [2,3] else [])
+    else if s.delay.toNat % 2 = s.high then [1] else [3])
+  else [0]
+
+private theorem tag_cases :
+    ∀ s ∈ Table.states, ∀ g ∈ tags18 s,
+      g = 5 ∨ g = 2 ∨ g = 3 ∨ (g = 1 ∧ s.overflow = 1) ∨
+      (g = 0 ∧ (s = initial 0 ∨ s = initial 1)) := by
+  decide +kernel
+
+private theorem head_tag (h x b : Nat) (hh : h ≤ 1) (hx : x ≤ 18)
+    (hb : b ≤ 1) (he : (x+b)/10 = h) :
+    filter18.step 0 x ∈ tags18 (nextState (initial h) x b) :=
+  (show ∀ u : Fin 2, ∀ v : Fin 19, ∀ w : Fin 2,
+    (v.val+w.val)/10 = u.val →
+    filter18.step 0 v.val ∈ tags18 (nextState (initial u.val) v.val w.val)
+    by decide +kernel) ⟨h,by omega⟩ ⟨x,by omega⟩ ⟨b,by omega⟩ he
+
+private theorem even_tag (s : State) (x b : Nat) (hs : s.overflow = 1)
+    (hx : x ≤ 18) (hb : b ≤ 1) :
+    filter18.step 1 x ∈ tags18 (nextState s x b) := by
+  simp only [tags18,nextState,hs,if_true,if_false,Nat.one_ne_zero]
+  exact (show ∀ v : Fin 19, ∀ w : Fin 2, filter18.step 1 v.val ∈
+    5 :: (if ((v.val+w.val)%10)%2 = w.val then [1] else [3]) by decide +kernel)
+      ⟨x,by omega⟩ ⟨b,by omega⟩
+
+theorem tags18_transition (s t : State) (x : Nat) (hs : s ∈ Table.states)
+    (ht : Transition s x t) (g : Fin 6) (hg : g ∈ tags18 s)
+    (hd : filter18.step g x ≠ 4) : filter18.step g x ∈ tags18 t := by
+  obtain ⟨hx,_,hb,he,hn⟩ := ht
+  have clear : (5 : Fin 6) ∈ tags18 t := by
+    rw [hn]
+    simp [tags18,nextState]
+  have watch : second x ≠ 4 → second x ∈ tags18 t := by
+    unfold second
+    split
+    · exact fun h => False.elim (h rfl)
+    · exact fun _ => clear
+  rcases tag_cases s hs g hg with rfl | rfl | rfl | ⟨rfl,ho⟩ | ⟨rfl,h⟩
+  · exact clear
+  · exact watch hd
+  · exact watch hd
+  · rw [hn]
+    exact even_tag s x _ ho hx hb
+  · rw [hn]
+    rcases h with rfl | rfl
+    · exact head_tag 0 x _ (by decide) hx hb he
+    · exact head_tag 1 x _ (by decide) hx hb he
+
+def plan18 : TagPlan filter18 where
+  tags := tags18
+  dead g := decide (g = 4)
+  start := by
+    intro h _
+    simp [tags18,initial]
+    rfl
+  step := by
+    intro e he g hg hd
+    obtain ⟨hs,_,ht,_⟩ := Table.edge_sound e he
+    exact tags18_transition _ _ _ hs ht g hg (of_decide_eq_false hd)
+  sink := by
+    intro g hg x
+    have e : g = 4 := of_decide_eq_true hg
+    subst g
+    rfl
+  reject := by
+    intro g hg z
+    have e : g = 4 := of_decide_eq_true hg
+    subst g
+    rfl
+
+theorem ninety_keys : (tagKeys filter18 plan18).length = 90 := by decide +kernel
+
+abbrev Rows90 (N : Nat) := Fin 90 → Fin N → List (Fin N)
+
+def check90 (M : DFA N) (bits : Fin N → Bool) (T : Rows90 N) : Bool :=
+  seedBit M && checkLow M bits &&
+    checkTags filter18 M plan18 (fun i => T (Fin.cast ninety_keys i))
+
+theorem check90_iff_check18 (M : DFA N) (bits : Fin N → Bool) :
+    (∃ T, check90 M bits T = true) ↔ ∃ B, check18 M bits B = true := by
+  simp only [check90,check18,checkProjected,Bool.and_eq_true]
+  constructor
+  · rintro ⟨T,h,hT⟩
+    have hp := (tags_preserve_iff filter18 M filter_closed plan18).mpr
+      ⟨fun i => T (Fin.cast ninety_keys i),hT⟩
+    obtain ⟨B,hB⟩ := (preserves_iff_buckets filter18 M filter_closed).mp hp
+    exact ⟨B,h,hB⟩
+  · rintro ⟨B,h,hB⟩
+    have hp := (preserves_iff_buckets filter18 M filter_closed).mpr ⟨B,hB⟩
+    obtain ⟨T,hT⟩ := (tags_preserve_iff filter18 M filter_closed plan18).mp hp
+    exact ⟨fun i => T (Fin.cast ninety_keys.symm i),h,hT⟩
+
+theorem check90_sound (M : DFA N) (bits : Fin N → Bool) (T : Rows90 N)
+    (h : check90 M bits T = true) : Lychrel196.Decimal196Conjecture := by
+  obtain ⟨B,hB⟩ := (check90_iff_check18 M bits).mp ⟨T,h⟩
+  exact check18_sound M bits B hB
+
+theorem check90_iff (M : DFA N) :
+    (∃ bits T, check90 M bits T = true) ↔ CanonicalPass (cross filter18 M) := by
+  simp only [check90_iff_check18,check18_iff]
+
+theorem check90_completion_iff (M : DFA N) :
+    (∃ mask bits T, check90 (setFinal M mask) bits T = true) ↔
+      Separated filter18.accepts M := by
+  simp only [check90_iff_check18,check18_completion_iff]
+
+theorem check90_physical_iff (M : DFA N) :
+    (∃ bits T, check90 M bits T = true) ↔
+      PreservesBelow filter18 M (120 * (N*N) + 4) ∧
+      SafeThrough M (2*N+1) ∧ M.accepts seed := by
+  simp only [check90_iff_check18,check18_sparse_iff]
+
+end Fusion196.Relative

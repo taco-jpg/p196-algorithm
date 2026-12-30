@@ -1,0 +1,109 @@
+import LowCertificate
+
+/-! Project safety to the learner when a guard accepts the full low alphabet.
+The guard still participates in every closure premise. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+
+variable {K N : Nat}
+
+structure CoversLow (G : DFA K) (D : Fin K → Prop) : Prop where
+  initial : D G.start
+  edges : ∀ g, D g → ∀ x, x ≤ 9 → D (G.step g x)
+  terminal : ∀ g, D g → ∀ c ∈ lowCenters, G.final g c = true
+
+theorem project_low_rows (G : DFA K) (M : DFA N)
+    {D : Fin K → Prop} (hd : CoversLow G D)
+    {live : Fin (K*N) → Bool} (h : LowRows (cross G M) live) :
+    ∃ bits, LowRows M bits := by
+  classical
+  let reach (a : Fin N) := ∃ g, D g ∧ live (pairState g a) = true
+  refine ⟨fun a => decide (reach a),?_⟩
+  constructor
+  · intro c hc
+    have hg := hd.terminal _ hd.initial c
+      (List.mem_cons_of_mem none (List.mem_cons_of_mem (some 0) hc))
+    have ht := h.single c hc
+    rw [cross_start] at ht
+    cases he : M.final M.start c with
+    | false => rfl
+    | true =>
+      have contra := (cross_final G M _ _ _).mpr ⟨hg,he⟩
+      exact False.elim (Bool.false_ne_true (ht.symm.trans contra))
+  · intro x hp hx
+    apply decide_eq_true
+    refine ⟨G.step G.start x,hd.edges _ hd.initial x hx,?_⟩
+    simpa only [cross_start,cross_step] using h.first x hp hx
+  · intro a ha x hx
+    obtain ⟨g,hg,hl⟩ := of_decide_eq_true ha
+    apply decide_eq_true
+    refine ⟨G.step g x,hd.edges _ hg x hx,?_⟩
+    simpa only [cross_step] using h.advance _ hl x hx
+  · intro a ha c hc
+    obtain ⟨g,hg,hl⟩ := of_decide_eq_true ha
+    cases he : M.final a c with
+    | false => rfl
+    | true =>
+      have contra := (cross_final G M _ _ _).mpr ⟨hd.terminal g hg c hc,he⟩
+      exact False.elim (Bool.false_ne_true ((h.close _ hl c hc).symm.trans contra))
+
+theorem lift_low_rows (G : DFA K) (M : DFA N) {bits : Fin N → Bool} (h : LowRows M bits) :
+    LowRows (cross G M) (fun z => bits (right M z)) := by
+  constructor
+  · intro c hc
+    rw [cross_start]
+    simp only [cross,left_pair,right_pair,h.single c hc,Bool.and_false]
+  · intro x hp hx
+    rw [cross_start,cross_step,right_pair]
+    exact h.first x hp hx
+  · intro a ha x hx
+    change bits (right M ((cross G M).step a x)) = true
+    simp only [cross,right_pair]
+    exact h.advance _ ha x hx
+  · intro a ha c hc
+    change bits (right M a) = true at ha
+    simp only [cross,h.close _ ha c hc,Bool.and_false]
+
+theorem low_witness_iff_learner (G : DFA K) (M : DFA N)
+    {D : Fin K → Prop} (hd : CoversLow G D) :
+    (∃ live, checkLow (cross G M) live = true) ↔ ∃ bits, checkLow M bits = true := by
+  simp only [check_low_iff]
+  constructor
+  · rintro ⟨live,h⟩
+    exact project_low_rows G M hd h
+  · rintro ⟨bits,h⟩
+    exact ⟨_,lift_low_rows G M h⟩
+
+/-- Sufficient for any independently proved guard. Completeness additionally
+uses a guard covering the low alphabet. -/
+def checkProjected (G : DFA K) (M : DFA N)
+    (bits : Fin N → Bool) (B : Buckets K N) : Bool :=
+  seedBit M && checkLow M bits && checkBuckets G M B
+
+theorem projected_sound (G : DFA K) (M : DFA N) (hg : Closed G) (h0 : G.accepts seed)
+    (bits : Fin N → Bool) (B : Buckets K N)
+    (h : checkProjected G M bits B = true) : Lychrel196.Decimal196Conjecture := by
+  simp only [checkProjected,Bool.and_eq_true] at h
+  apply checkGuardedLow_sound G M hg h0 (fun z => bits (right M z)) B
+  simp only [checkGuardedLow,Bool.and_eq_true]
+  exact ⟨⟨h.1.1,(check_low_iff _ _).mpr (lift_low_rows G M ((check_low_iff M bits).mp h.1.2))⟩,h.2⟩
+
+theorem projected_iff_canonical (G : DFA K) (M : DFA N) (hg : Closed G) (h0 : G.accepts seed)
+    {D : Fin K → Prop} (hd : CoversLow G D) :
+    (∃ bits B, checkProjected G M bits B = true) ↔ CanonicalPass (cross G M) := by
+  rw [← guarded_low_iff G M hg h0]
+  simp only [checkProjected,checkGuardedLow,Bool.and_eq_true]
+  constructor
+  · rintro ⟨bits,B,⟨hs,hl⟩,hb⟩
+    obtain ⟨live,h⟩ := (low_witness_iff_learner G M hd).mpr ⟨bits,hl⟩
+    exact ⟨live,B,⟨hs,h⟩,hb⟩
+  · rintro ⟨live,B,⟨hs,hl⟩,hb⟩
+    obtain ⟨bits,h⟩ := (low_witness_iff_learner G M hd).mp ⟨live,hl⟩
+    exact ⟨bits,B,⟨hs,h⟩,hb⟩
+
+end Fusion196.Relative

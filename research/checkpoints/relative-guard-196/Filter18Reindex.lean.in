@@ -1,0 +1,186 @@
+import Filter18Repeat
+
+/-! Adapted from PhysicalWidth.PrefixTransport, PhysicalRows and ForbiddenRows
+(PR 535, b7c0c752249cf02e62e820f7801dd00a0774acac). The original statements
+take a simple Cut or produce a short witness. Here the conclusion holds
+at the specified length of an arbitrary Reindex, allowing repeated states. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1500000
+
+variable {N : Nat}
+
+
+theorem reindex_product {α : Type} {N : Nat} (I : Observer α) (M : DFA N)
+    (q : Nat → Nat) (p : Nat → State) {k m : Nat} {f : Nat → Nat}
+    (cut : Reindex (productAt I M q p) k m f) (i : Nat) (hi : i ≤ m) :
+    productAt I M (q ∘ f) (p ∘ f) i = productAt I M q p (f i) := by
+  induction i with
+  | zero =>
+    have h : p (f 0) = p 0 := congrArg Prod.fst cut.first
+    have e (r : Nat → Nat) : inputPairs 0 r = [] := by simp [inputPairs]
+    have d (r : Nat → Nat) (s : Nat → State) : outputPairs 0 r s = [] := by simp [outputPairs]
+    rw [cut.first]
+    simp only [productAt,Function.comp_apply,e,d,h]
+  | succ i ih =>
+    have prev := ih (by omega)
+    have shift := (cut.step i hi).2
+    have st : p (f (i+1)) = p (f i + 1) := congrArg Prod.fst shift
+    have hin : I.read (inputPairs i (q ∘ f)) = I.read (inputPairs (f i) q) :=
+      congrArg (fun v => v.2.1) prev
+    have hout : M.run M.start (outputPairs i (q ∘ f) (p ∘ f)) =
+        M.run M.start (outputPairs (f i) q p) := congrArg (fun v => v.2.2) prev
+    rw [shift]
+    simp only [productAt,input_succ,output_succ,Function.comp_apply,st,hin,hout]
+
+theorem reindex_accepts {α : Type} {N : Nat} (I : Observer α) (M : DFA N)
+    (L : Nat) (q : Nat → Nat) (p : Nat → State) (hp : Accepts L q p)
+    {m : Nat} {f : Nat → Nat} (cut : Reindex (productAt I M q p) (L/2) m f) :
+    Accepts (2*m+L%2) (q ∘ f) (p ∘ f) ∧
+    inputCenter (2*m+L%2) (q ∘ f) = inputCenter L q := by
+  have half : (2*m+L%2)/2 = m := by omega
+  have parity : (2*m+L%2)%2 = L%2 := by omega
+  have center : inputCenter (2*m+L%2) (q ∘ f) = inputCenter L q := by
+    simp only [inputCenter,parity,half,Function.comp_apply,cut.last]
+  refine ⟨⟨?_,?_,?_⟩,center⟩
+  · obtain ⟨h,hh,e⟩ := hp.1
+    have e0 : p (f 0) = p 0 := congrArg Prod.fst cut.first
+    exact ⟨h,hh,e0.trans e⟩
+  · intro i hi
+    rw [half] at hi
+    have shift : p (f (i+1)) = p (f i + 1) := congrArg Prod.fst (cut.step i hi).2
+    simp only [Function.comp_apply,shift]
+    exact hp.2.1 (f i) (cut.step i hi).1
+  · rw [center,half,Function.comp_apply,cut.last]
+    exact hp.2.2
+
+theorem reindex_cells {α : Type} {N : Nat} (I : Observer α) (M : DFA N)
+    (L : Nat) (q : Nat → Nat) (p : Nat → State) (hp : Accepts L q p)
+    {m : Nat} {f : Nat → Nat} (cut : Reindex (productAt I M q p) (L/2) m f) :
+    I.read (foldPrefix (2*m+L%2) (q ∘ f)).pairs = I.read (foldPrefix L q).pairs ∧
+    inputCenter (2*m+L%2) (q ∘ f) = inputCenter L q ∧
+    cell M (pathOutput (2*m+L%2) (q ∘ f) (p ∘ f)) = cell M (pathOutput L q p) := by
+  have half : (2*m+L%2)/2 = m := by omega
+  have center := (reindex_accepts I M L q p hp cut).2
+  have last := reindex_product I M q p cut m (Nat.le_refl _)
+  rw [cut.last] at last
+  have hout : M.run M.start (outputPairs m (q ∘ f) (p ∘ f)) =
+      M.run M.start (outputPairs (L/2) q p) := congrArg (fun v => v.2.2) last
+  refine ⟨?_,center,?_⟩
+  · change I.read (inputPairs ((2*m+L%2)/2) (q ∘ f)) = I.read (inputPairs (L/2) q)
+    rw [half]
+    exact congrArg (fun v => v.2.1) last
+  · have form (D : Nat) (r : Nat → Nat) (s : Nat → State) :
+        cell M (pathOutput D r s) =
+        (M.run (M.run M.start (outputPairs (D/2) r s))
+          (terminalExtra (s (D/2)) (inputCenter D r)).toList,
+         terminalCenter (s (D/2)) (inputCenter D r)) := by
+      unfold cell pathOutput
+      simp only [M.run_append]
+      rfl
+    rw [form,form,half,center,hout,Function.comp_apply,cut.last]
+
+theorem physical_reindex {α : Type} (I : Observer α) (M : DFA N)
+    (L : Nat) (q : Nat → Nat) (ha : Admissible L q) {m : Nat} {f : Nat → Nat}
+    (cut : Reindex (productAt I M q (actualState L q)) (L/2) m f) :
+    ∃ r, Admissible (2*m+L%2) r ∧
+      I.read (foldPrefix (2*m+L%2) r).pairs = I.read (foldPrefix L q).pairs ∧
+      inputCenter (2*m+L%2) r = inputCenter L q ∧
+      cell M (PhysicalWidth.output (2*m+L%2) r) = cell M (PhysicalWidth.output L q) := by
+  let p := actualState L q
+  have hp : Accepts L q p := actual_accepts L q ha
+  let D := 2*m+L%2
+  have path : Accepts D (q ∘ f) (p ∘ f) := (reindex_accepts I M L q p hp cut).1
+  have had := reconstructed_admissible D (q ∘ f) (p ∘ f) path
+  have hs := (accepts_symmetrize D (q ∘ f) (p ∘ f)).2 path
+  obtain ⟨hin,hc,hout⟩ := reindex_cells I M L q p hp cut
+  refine ⟨symmetrize D (q ∘ f), had, ?_, ?_, ?_⟩
+  · rw [foldPrefix_symmetrize]
+    exact hin
+  · rw [inputCenter_symmetrize]
+    exact hc
+  · unfold PhysicalWidth.output
+    rw [← accepting_output D _ _ had hs, pathOutput_symmetrize,
+        ← accepting_output L q p ha hp]
+    exact hout
+
+theorem marked_reindex {α : Type} (I : Observer α) (q : Nat → Nat)
+    {k m : Nat} {f : Nat → Nat} (cut : Reindex (marked I q) k m f) :
+    f 0 = 0 ∧ I.read (inputPairs m (q ∘ f)) = I.read (inputPairs k q) := by
+  have h0 : f 0 = 0 := by
+    have e := cut.first
+    by_cases h : f 0 = 0
+    · exact h
+    · simp [marked,h] at e
+  have step (i : Nat) (hi : i < m) :
+      I.read (inputPairs (f (i+1)) q) = I.read (inputPairs (f i+1) q) := by
+    have e := (cut.step i hi).2
+    by_cases h : f (i+1) = 0
+    · simp [marked,h] at e
+    · simpa [marked,h] using e
+  have all (i : Nat) (hi : i ≤ m) :
+      I.read (inputPairs i (q ∘ f)) = I.read (inputPairs (f i) q) := by
+    induction i with
+    | zero => rw [h0]; simp [inputPairs]
+    | succ i ih =>
+      rw [step i hi, input_succ, input_succ, ih (by omega),Function.comp_apply]
+  exact ⟨h0,by simpa only [cut.last] using all m (Nat.le_refl _)⟩
+
+theorem bad_reindex {α : Type} (I : Observer α)
+    (L : Nat) (q : Nat → Nat) (ha : Admissible L q) (hb : BadWord L q)
+    {m : Nat} {f : Nat → Nat} (cut : Reindex (marked I q) (L/2) m f) :
+    ∃ r, Admissible (2*m+L%2) r ∧ BadWord (2*m+L%2) r ∧
+      I.read (foldPrefix (2*m+L%2) r).pairs = I.read (foldPrefix L q).pairs ∧
+      inputCenter (2*m+L%2) r = inputCenter L q := by
+  obtain ⟨first,last⟩ := marked_reindex I q cut
+  let D := 2*m+L%2
+  let r := symmetrize D (q ∘ f)
+  have hL := ha.1
+  have hd : 0 < D := by
+    by_cases hm : m = 0
+    · have e := cut.last
+      rw [hm,first] at e
+      unfold D
+      omega
+    · unfold D
+      omega
+  have half : D/2 = m := by unfold D; omega
+  have parity : D%2 = L%2 := by unfold D; omega
+  have head : r 0 = q 0 := by simp [r,symmetrize_eq_min,first]
+  have inherits (P : Nat → Prop) (h : ∀ i, i < L → P (q i)) (i : Nat) (_hi : i < D) :
+      P (r i) := by
+    unfold r
+    rw [symmetrize_eq_min,Function.comp_apply]
+    apply h
+    have b := reindex_le cut (min i (D-1-i)) (by omega)
+    omega
+  have had : Admissible D r := by
+    refine ⟨hd,by rw [head]; exact ha.2.1, inherits (fun x => x ≤ 18) ha.2.2.1,
+      symmetrize_symmetric D (q ∘ f), ?_⟩
+    intro i hi he
+    have im : i = m := by omega
+    unfold r
+    rw [symmetrize_eq_min,← he,Nat.min_self,im,Function.comp_apply,cut.last]
+    exact ha.2.2.2.2 (L/2) (by omega) (by omega)
+  have bad : BadWord D r := by
+    rcases hb with h | ⟨h,h'⟩
+    · exact Or.inl (inherits (fun x => x ≤ 9) h)
+    · exact Or.inr ⟨head.trans h, inherits (fun x => x = 0 ∨ x = 11) h'⟩
+  refine ⟨r,had,bad,?_,?_⟩
+  · unfold r
+    rw [foldPrefix_symmetrize]
+    change I.read (inputPairs (D/2) (q ∘ f)) = I.read (inputPairs (L/2) q)
+    rw [half]
+    exact last
+  · change inputCenter D r = inputCenter L q
+    unfold r
+    rw [inputCenter_symmetrize]
+    simp only [inputCenter,parity,half,Function.comp_apply,cut.last]
+
+end Fusion196.Relative

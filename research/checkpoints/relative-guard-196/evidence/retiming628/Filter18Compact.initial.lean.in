@@ -1,0 +1,129 @@
+import Filter18Period
+
+/-! Shorten only after an initial loop. Tag suffix positions by their
+residue modulo that loop's length. One optional final deletion gives
+the square bound, including when the compressed row is just too long. -/
+namespace Fusion196.Relative
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Agent104.DFASafety.NativeEncodingCompleteness
+open Fusion196.TerminalSaturation Fusion196.Seed18Image Fusion196.PhysicalWidth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 1500000
+
+variable {N : Nat}
+
+
+
+theorem compose_reindex {α : Type} {A : Nat → α} {k l m : Nat} {f g : Nat → Nat}
+    (hf : Reindex A k l f) (hg : Reindex (A ∘ f) l m g) :
+    Reindex A k m (f ∘ g) := by
+  refine ⟨Eq.trans hg.first hf.first,?_,?_⟩
+  · simp only [Function.comp_apply,hg.last,hf.last]
+  intro i hi
+  obtain ⟨hl,eq⟩ := hg.step i hi
+  exact ⟨(hf.step _ hl).1,Eq.trans eq (hf.step _ hl).2⟩
+
+theorem adjust_loop {α : Type} {A : Nat → α} {h m i j : Nat}
+    (lt : i < j) (hj : j ≤ h) (he : A i = A j) (le : h-(j-i) ≤ m)
+    (modEq : h % (j-i) = m % (j-i)) : ∃ f, Reindex A h m f := by
+  let d := j-i
+  have add (x y : Nat) (xy : x ≤ y) (eq : x % d = y % d) :
+      y = x+d*(y/d-x/d) := by
+    have hx := Nat.mod_add_div x d
+    have hy := Nat.mod_add_div y d
+    rw [Nat.mul_sub]
+    omega
+  by_cases hm : h ≤ m
+  · obtain ⟨f,hf,_⟩ := repeat_many lt hj he (m/d-h/d)
+    rw [add h m hm modEq]
+    exact ⟨f,hf⟩
+  have diff := add m h (by omega) modEq.symm
+  have pos : 0 < h/d-m/d := by
+    by_cases e : h/d-m/d = 0
+    · rw [e,Nat.mul_zero] at diff
+      omega
+    omega
+  have hd := Nat.le_mul_of_pos_right d pos
+  have eq : m = h - (j-i) := by
+    change h-d ≤ m at le
+    change m = h-d
+    omega
+  rw [eq]
+  exact delete_repeat lt hj he
+
+theorem suffix_trace {α : Type} (A : Nat → α) (k j d : Nat)
+    (hj : j ≤ k) (hd : 0 < d) (cover : List α) (mem : ∀ i, i ≤ k → A i ∈ cover) :
+    ∃ t f, t < cover.length*d ∧ (j+t)%d = k%d ∧ Reindex A k (j+t) f ∧
+      ∀ i, i ≤ j → A (f i) = A i := by
+  let T (r : Nat) := (A (j+r),r%d)
+  let rows := pairs cover (List.range d)
+  have member (r : Nat) (hr : r ≤ k-j) : T r ∈ rows :=
+    mem_pairs (mem _ (by omega)) (List.mem_range.mpr (Nat.mod_lt _ hd))
+  obtain ⟨t,g,cut,lt⟩ := bounded_cut T (k-j) rows member
+  simp only [rows,pairs_length,List.length_range] at lt
+  have phase (r : Nat) (hr : r ≤ t) : g r % d = r % d := by
+    induction r with
+    | zero => exact congrArg Prod.snd cut.first
+    | succ r ih =>
+      have hs : g (r+1) % d = (g r + 1) % d := congrArg Prod.snd (cut.step r hr).2
+      rw [hs,← Nat.mod_add_mod,ih (by omega),Nat.mod_add_mod]
+  let f (r : Nat) := if r < j then r else j + g (r-j)
+  have keep (i : Nat) (hi : i ≤ j) : A (f i) = A i := by
+    by_cases h : i < j
+    · rw [show f i = i from if_pos h]
+    have e : i = j := by omega
+    subst i
+    have eq : A (j+g 0) = A (j+0) := congrArg Prod.fst cut.first
+    simpa only [f,if_neg (Nat.lt_irrefl j),Nat.sub_self,Nat.add_zero] using eq
+  refine ⟨t,f,lt,?_,⟨keep 0 (Nat.zero_le _),?_,?_⟩,keep⟩
+  · have eq := phase t (Nat.le_refl _)
+    rw [cut.last] at eq
+    calc
+      (j+t)%d = (j+t%d)%d := (Nat.add_mod_mod _ _ _).symm
+      _ = (j+(k-j)%d)%d := by rw [eq]
+      _ = (j+(k-j))%d := Nat.add_mod_mod _ _ _
+      _ = k%d := by rw [Nat.add_sub_of_le hj]
+  · have e : f (j+t) = j+g t := by
+      simp only [f,if_neg (show ¬ j+t < j by omega),Nat.add_sub_cancel_left]
+    rw [e,cut.last,Nat.add_sub_of_le hj]
+  intro r hr
+  by_cases h : r < j
+  · rw [show f r = r from if_pos h]
+    exact ⟨by omega,keep (r+1) h⟩
+  obtain ⟨hl,eq⟩ := cut.step (r-j) (by omega)
+  have e : A (j+g (r-j+1)) = A (j+(g (r-j)+1)) := congrArg Prod.fst eq
+  have v : f r = j+g (r-j) := if_neg h
+  have w : f (r+1) = j+g (r-j+1) := by
+    simp only [f,if_neg (show ¬ r+1 < j by omega)]
+    rw [show r+1-j = r-j+1 by omega]
+  rw [v,w,Nat.add_assoc]
+  exact ⟨by omega,e⟩
+
+theorem compact_reindex {α : Type} {k m b : Nat} (A : Nat → α)
+    (cover : List α) (mem : ∀ i, i ≤ k → A i ∈ cover)
+    (small : cover.length ≤ b) (large : b ≤ k) (target : b*b ≤ m)
+    (phase : k % commonPeriod b = m % commonPeriod b) :
+    ∃ f, Reindex A k m f := by
+  obtain ⟨i,j,lt,hj,he⟩ := prefix_repeat A k cover mem (by omega)
+  let d := j-i
+  have hd : 0 < d := by unfold d; omega
+  have hb : d ≤ b := by unfold d; omega
+  obtain ⟨t,f,ht,hp,hf,keep⟩ := suffix_trace A k j d (by omega) hd cover mem
+  have dv : d ∣ commonPeriod b := common_dvd hd hb
+  have congr : (j+t)%d = m%d := by
+    rw [hp,← Nat.mod_mod_of_dvd k dv,phase,Nat.mod_mod_of_dvd _ dv]
+  have bound : j+t-d ≤ m := by
+    have h0 := Nat.mul_le_mul_right d small
+    have h1 := Nat.le_mul_of_pos_left (b-d) (show 0 < b by omega)
+    rw [Nat.mul_sub] at h1
+    omega
+  have loop : (A ∘ f) i = (A ∘ f) j :=
+    (keep _ (Nat.le_of_lt lt)).trans (he.trans (keep _ (Nat.le_refl _)).symm)
+  obtain ⟨g,hg⟩ := adjust_loop lt (Nat.le_add_right j t) loop bound congr
+  exact ⟨_,compose_reindex hf hg⟩
+
+end Fusion196.Relative
+
