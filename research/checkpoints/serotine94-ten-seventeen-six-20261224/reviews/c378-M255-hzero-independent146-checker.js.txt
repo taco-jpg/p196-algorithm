@@ -1,0 +1,98 @@
+function check(I,U){
+const rows=[];const ck=(id,ok,detail)=>{rows.push({id,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(id)};
+const norm=p=>({blob:p.blob||p.git_blob,bytes:p.bytes,sha256:p.sha256});
+const same=(a,b)=>U.eq(norm(a),norm(b));const ws=s=>s.trim().replace(/\s+/g," ");
+const source=I.source.raw,audit=I.audit.raw,H=JSON.parse(I.handoff.raw),A=JSON.parse(I.api.raw),K=JSON.parse(I.contract.raw),J=JSON.parse(I.inverse_metadata.raw),PH=JSON.parse(I.parent_handoff.raw),PR=JSON.parse(I.parent_peer.raw);
+for(const[k,b]of Object.entries(I)){const p=norm(b.pin);ck(k+".blob",U.git(b.raw)===p.blob);ck(k+".bytes",U.bytes(b.raw)===p.bytes);ck(k+".sha256",U.sha256(b.raw)===p.sha256)}
+ck("selected.source",same(H.source,I.source.pin));ck("selected.audit",same(H.audit,I.audit.pin));ck("selected.API",same(H.complete_source_API,I.api.pin));ck("selected.contract",same(H.full_type_contract,I.contract.pin));
+ck("public.two_theorems",(source.match(/^theorem /gm)||[]).length===2);ck("private.seven_helpers",(source.match(/^private theorem /gm)||[]).length===7);ck("public.one_definition",(source.match(/^def /gm)||[]).length===1);
+ck("imports.exact",U.eq(source.match(/^import .+$/gm),["import Lean","import P196.Actual196NongrowthAdjacency.EighteenTwelveTwelveNineFifthAncestry","import P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile"]));
+ck("options.exact",U.eq(source.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false"]));
+const stripped=source.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");ck("proof.no_holes_or_native",!/(?:\bsorry\b|\badmit\b|\baxiom\s|\bnative_decide\b)/.test(stripped));
+ck("proof.no_new_kernel_table",!source.includes("decide +kernel"));ck("proof.no_new_previous_columns",!source.includes("previous_columns"));
+for(const[name,b]of Object.entries(A.complete_owning_sources)){const p=norm(b.pin);ck("owner."+name+".blob",U.git(b.raw)===p.blob);ck("owner."+name+".bytes",U.bytes(b.raw)===p.bytes);ck("owner."+name+".sha256",U.sha256(b.raw)===p.sha256)}
+for(const[key,name]of [["complete_M255_audit","M255_audit"],["complete_M255_original_acceptance","M255_acceptance"]]){const b=A[key],p=norm(b.pin);ck(name+".blob",U.git(b.raw)===p.blob);ck(name+".bytes",U.bytes(b.raw)===p.bytes);ck(name+".sha256",U.sha256(b.raw)===p.sha256)}
+const O=JSON.parse(A.complete_M255_original_acceptance.raw);
+ck("M255.native_authority_reused",O.status==="COMPILE_REPLAY_FULL_AUDIT_PASS");
+ck("M255.selected_source",same(O.source,A.complete_owning_sources.M255.pin));
+ck("M255.acceptance_join",same(K.original_authority,A.complete_M255_original_acceptance.pin));
+ck("M255.object_join",same(H.minimal_native_queue.new_original_object,O.object));
+ck("M255.native_original_module",O.module==="P196.Actual196NongrowthAdjacency.EighteenTwelveTwelveNineFifthAncestry");
+const owners={M255_history:"M255",M255_step:"M255",M255_theorem:"M255",NgCell:"NgCell",ng_cell:"NgCell",high_transition:"NgCell"};
+for(const[name,owner]of Object.entries(owners))ck("owning_declaration."+name,A.complete_owning_sources[owner].raw.includes(A.owning_declarations[name]));
+for(const[name,proof]of Object.entries(A.complete_private_proofs))ck("private_body."+name,source.includes(proof));
+ck("result.complete_definition",source.includes(A.complete_result_definition));
+ck("result.contract_definition",A.complete_result_definition===K.result_definition);
+const ex=(audit.match(/example\b[\s\S]*?(?=\n\s*#print|\n\s*example|$)/g)||[]).map(s=>{const i=s.indexOf(":=");return{type:s.slice("example".length,i).trim(),body:ws(s.slice(i+2))}});
+ck("audit.example_count",ex.length===2);ck("API.interface_count",A.complete_public_interfaces.length===2);
+for(let i=0;i<2;i++){const e=A.complete_public_interfaces[i],marker="theorem "+e.name,start=source.indexOf(marker),end=source.indexOf(" := by",start),typ=source.slice(start+marker.length,end);
+ck("full_type."+e.name+".source",ws(typ)===ws(e.complete_type));
+ck("full_type."+e.name+".audit",ws(ex[i].type)===ws(e.complete_type));
+ck("full_type."+e.name+".ordered_application",ex[i].body==="by exact "+e.qualified_name+" "+e.ordered_arguments.join(" "));
+ck("full_type."+e.name+".arity",e.input_count===[4,7][i]&&e.ordered_arguments.length===e.input_count)}
+ck("audit.ordered_queries",U.eq(audit.match(/^#print axioms .+$/gm),A.complete_public_interfaces.map(e=>"#print axioms "+e.qualified_name)));
+ck("scope.full4_7",U.eq(H.public_scope.full_inputs,[4,7])&&H.public_scope.endpoints===2&&H.public_scope.total_explicit_inputs===11&&U.eq(K.full_audit_inputs,[4,7]));
+ck("private_owner.module_namespace",A.complete_owning_sources.NgCell.raw.includes("namespace P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile"));
+ck("private_owner.macro_identity",source.includes("let supplier := `P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile")&&source.includes("Lean.mkPrivateNameCore supplier (supplier ++ n.getId)"));
+ck("private_owner.ng_cell_calls",(source.match(/sixthAccepted\[ng_cell\]/g)||[]).length===7);
+ck("private_owner.high_transition_call",(source.match(/sixthAccepted\[high_transition\]/g)||[]).length===1);
+
+ck("API.selected_source_whole",A.selected_source.raw===source&&same(A.selected_source.pin,I.source.pin));
+ck("API.selected_audit_whole",A.selected_audit.raw===audit&&same(A.selected_audit.pin,I.audit.pin));
+ck("history.first_conjunct",A.complete_result_definition.includes("EighteenTwelveTwelveNineFifthHistory k W 1 digits ∧"));
+ck("history.save_whole",source.includes("have whole := data"));
+ck("history.only_stored_witnesses",source.includes("obtain ⟨can,word,fifth,_vBit,room,_clock,p,P,q,Q,r,R,s,S,\n    first,second,third,fourth⟩ := data"));
+ck("history.return_same",source.includes("exact ⟨whole,p,P,q,Q,r,R,s,S,first,second,third,fourth,"));
+for(const s of["have eqP : P=W := first.1.2.1","have eqQ : Q=P := second.1.2.1","have eqR : R=Q := third.1.2.1","have eqS : S=R := fourth.1.2.1"])ck("same_width."+s,source.includes(s));
+for(const [n,label]of [["P","first"],["Q","second"],["R","third"],["S","fourth"]]){
+ck("canonical."+n,source.includes("canonical_admissible _ _ _ "+label+".1.1"));
+ck("mode."+n,source.includes(label+".1.2.2.2.2.1"));
+ck("map."+n,source.includes(label+".1.2.2.2.1 4 (by omega)"));
+ck("prefix."+n,source.includes(label+".2.2.1"));
+}
+const words=["[9,6,6,4,17]","[4,13,2,12,8]","[2,6,11,5,14]","[1,3,5,12,16]"];words.forEach((w,i)=>ck("stored_five_word."+i,source.includes(w)&&A.complete_result_definition.includes(w)));
+const ports=["carry (columnSum p P) 5=1 ∧ carry (columnSum p P) (P-5)=0","carry (columnSum q Q) 5=0 ∧ carry (columnSum q Q) (Q-5)=0","carry (columnSum r R) 5=1 ∧ carry (columnSum r R) (R-5)=0","carry (columnSum s S) 5=1 ∧ carry (columnSum s S) (S-5)=1"];
+ports.forEach((p,i)=>ck("result.port_pair."+i,A.complete_result_definition.includes(p)));
+ck("sixth.bounds_exact",A.complete_result_definition.includes("columnSum p P 5≤9 ∧ columnSum q Q 5≤4 ∧ columnSum r R 5≤1"));
+ck("sixth.nine_case",A.complete_result_definition.includes("columnSum s S 5=9 ∧ carry (columnSum s S) (S-6)=1 ∧\n        columnSum r R 5=0"));
+ck("sixth.ten_case",A.complete_result_definition.includes("columnSum s S 5=10 ∧ carry (columnSum s S) (S-6)=0 ∧\n        columnSum r R 5=1"));
+ck("sixth.backward_index",source.includes("simpa only [Nat.reduceAdd,portsP.2] using reverseP"));
+for(const s of["sixthAccepted[ng_cell] (columnSum q Q) Q 5 0 0","sixthAccepted[ng_cell] (columnSum r R) R 5 1 0","sixthAccepted[ng_cell] (columnSum s S) S 5 1 1"])ck("sixth.ng_cell."+s,source.includes(s));
+ck("actual.once",(source.match(/actual196_eighteen_twelve_twelve_nine_fifth_history/g)||[]).length===1);
+ck("actual.full9_v1_instantiation",source.includes("actual196_eighteen_twelve_twelve_nine_fifth_history\n      k W 1 digits room (by decide) can word fifth"));
+ck("M255.original_history_literal",A.complete_owning_sources.M255.raw.includes(A.owning_declarations.M255_history));
+ck("M255.original_step_literal",A.complete_owning_sources.M255.raw.includes(A.owning_declarations.M255_step));
+ck("parent595.positive",PR.all_checks_pass===true&&PR.genuine_independent_source_API_review===true&&PR.genuine_independent_context_delta_review===true&&PR.check_count===595);
+ck("parent595.exact_H",same(PR.subjects.handoff,I.parent_handoff.pin));
+ck("parent595.context_pin",same(PR.subjects.context,J.parent)&&same(PH.context,J.parent));
+ck("new_context_claim.external_only",same(H.context,H.remote_artifacts.context));
+ck("metadata.old_original107",J.selected_original107.length===107&&new Set(J.selected_original107.map(x=>x.module)).size===107);
+ck("metadata.current108",H.minimal_native_queue.originals===108&&K.minimal_original_count===108&&K.pending_count===1);
+ck("metadata.minimal109",K.minimal_native_dependencies.length===109&&new Set(K.minimal_native_dependencies).size===109);
+const expectedModules=[...J.selected_original107.map(x=>x.module),J.appended_original_module,J.appended_pending_module].sort();
+ck("metadata.minimal_module_set",U.eq([...K.minimal_native_dependencies].sort(),expectedModules));
+const ngRecord=J.selected_original107.find(x=>x.module==="P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile");
+ck("metadata.private_owner_source_join",same(ngRecord.source,A.complete_owning_sources.NgCell.pin));
+ck("metadata.private_owner_object_pin",ngRecord.object.git_blob==="8452722fb21a922db9ed3a93e0dd6b44335cdddc"&&ngRecord.object.sha256==="f641a94625c339ed243626d586ee60007dde50f6737b335b20f5afea28436529");
+ck("source.native_pending",H.execution.native_invocations===0);
+
+const assessments=[
+{id:"full_interfaces",pass:true,basis:"Both complete public types and imported applications match full4/full7, including the existing-history input and the actual Canonical/width/prefix/fifth inputs. The result predicate is exact in source, API and contract."},
+{id:"same_history",pass:true,basis:"The proof copies data as whole, destructures its existing p/P,q/Q,r/R,s/S once, and returns those same words with all four original SameNongrowingFiveStep proofs. No independent predecessor is chosen."},
+{id:"width_room",pass:true,basis:"Width5 would identify current head18 with fifth14; width6 would identify second12 with fifth14. Reflection excludes both, so W>=7. The original nongrowing width equalities transfer this bound to all four stored predecessors."},
+{id:"step_projections",pass:true,basis:"The original FiveStep wraps FourStep as its first conjunct. Canonicality, width equality, whole map and mode projections match that exact owning definition; source five-prefixes use the separate stored full5 fields."},
+{id:"first_fifth_ports",pass:true,basis:"For[9,6,6,4,17], carry recursion gives low4=0. Its original fifth cell emits14 and forces low5=1/reflected5=0."},
+{id:"second_fifth_ports",pass:true,basis:"For[4,13,2,12,8], carry recursion gives low4=1. Its original fifth cell emits17 and forces low5=0/reflected5=0."},
+{id:"third_fifth_ports",pass:true,basis:"For[2,6,11,5,14], carry recursion gives low4=0. Its original fifth cell emits8 and forces low5=1/reflected5=0."},
+{id:"fourth_fifth_ports",pass:true,basis:"For[1,3,5,12,16], carry recursion gives low4=1. Its original fifth cell emits14 and forces low5=1/reflected5=1."},
+{id:"first_sixth_bound",pass:true,basis:"The exact reflected transition at source index5 uses reflected5=0 and its independently retained reflected6; the nonnegative quotient equation gives the first predecessor sixth<=9."},
+{id:"next_two_bounds",pass:true,basis:"The next stored nongrowing cell has low/high0/0, so its low outgoing carry is0 and sixth<=4. The next has low/high1/0; sixth9 would contradict the previous bound, so its outgoing low carry is0 and sixth<=1."},
+{id:"oldest_cases",pass:true,basis:"The last low/high1/1 cell forces its source sixth>=9 and outgoing low carry1. With emitted sixth<=1, its source sixth<=10. Source9 gives reflected6=1 and emitted0; source10 gives reflected6=0 and emitted1."},
+{id:"index_domain",pass:true,basis:"Every fifth/sixth physical call has index4/5 below the particular source width, all>=7. The original high_transition and ng_cell APIs normalize L-(i+1); the new proof does not identify lower and reflected carries at a midpoint."},
+{id:"actual_consumer",pass:true,basis:"The full7 actual endpoint instantiates the existing accepted M255 full9 theorem with v=1 and its bit proof, once. Original time>=4 remains in the whole history; no new clock premise is added."},
+{id:"private_API_identity",pass:true,basis:"The macro names the exact original module and namespace for NgCell/ng_cell/high_transition. Whole owning declarations and source bytes match the selected original record; future native use must retain that exact original object/module identity."},
+{id:"authority_boundary",pass:true,basis:"Existing M255 acceptance34b5 and parent595 are consumed as saved authorities without replay. Whole204/202 context reconstruction is not claimed in this source/API-only peer; the complete204 ordinary fetch returned Transport closed."},
+{id:"scope",pass:true,basis:"This is a necessary sixth refinement on the supplied M255 v=1 history, not an occurrence claim or complete e-branch exclusion. No finite lookup, prior checker, Lean process, original endpoint or opaque body was executed."}
+];
+return{schema:"R94_C378_M255_HZERO_GENUINE_SOURCE_API_REVIEW_V1",reviewer:"proof_inventory",subject_author:"boundary_physical",genuine_independent_source_API_review:true,whole_selected_source:true,whole_selected_audit:true,selected_source:I.source.pin,selected_audit:I.audit.pin,check_count:rows.length,all_checks_pass:true,checks:rows,mathematical_API_assessments:assessments,blocking_findings:[],subject_corrections:[],scope:{new_source_modules:1,public_endpoints:2,full_inputs:[4,7],explicit_inputs:11,whole_current_proof:true,owning_API_identity:true,whole204_context_review:false,whole202_inverse_reexecuted:false,current_provider_admission:false},reused_authorities:{M255_original:A.complete_M255_original_acceptance.pin,parent595:I.parent_peer.pin,private_NgCell_original:ngRecord},prior_authorship_disclosure:"PI authored the earlier high-fourth supplier and separate1060 work, and reviewed related low-terminal consumers; this M255 child and its accepted M255/NgCell sources are not PI-authored. No prior bounded scalar support is credited as whole-source review.",native:"NOT_RUN",accepted_proof_reexecutions:0,prior_checker_reexecutions:0,finite_enumerations:0,opaque_payload_reads:0,original_endpoint_calls:0,ref_mutations:0};
+}
