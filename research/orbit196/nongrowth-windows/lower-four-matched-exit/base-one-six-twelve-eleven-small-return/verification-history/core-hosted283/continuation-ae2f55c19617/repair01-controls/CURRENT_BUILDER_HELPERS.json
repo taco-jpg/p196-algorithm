@@ -1,0 +1,22 @@
+{
+  "schema": "p196-283repair01-builder-helper-inputs-v1",
+  "python_data": {
+    "text": "function python(x){\n if(x===null)return\"None\";if(x===true)return\"True\";if(x===false)return\"False\";\n if(Array.isArray(x))return\"[\"+x.map(python).join(\",\")+\"]\";\n if(typeof x===\"object\")return\"{\"+Object.entries(x).map(([k,v])=>JSON.stringify(k)+\":\"+python(v)).join(\",\")+\"}\";\n return JSON.stringify(x);\n}\nfunction pyToJson(s){\n let out=\"\",i=0;\n while(i<s.length){\n  if(s[i]==='\"'){let start=i++;while(i<s.length){if(s[i]===\"\\\\\"){i+=2;continue;}if(s[i++]==='\"')break;}out+=s.slice(start,i);continue;}\n  if(/[A-Za-z_]/.test(s[i])){let start=i++;while(i<s.length&&/[A-Za-z0-9_]/.test(s[i]))i++;let token=s.slice(start,i);out+=({True:\"true\",False:\"false\",None:\"null\"}[token]??token);continue;}\n  out+=s[i++];\n }\n return JSON.parse(out);\n}\n",
+    "pin": {
+      "bytes": 731,
+      "sha256": "c6d1c40f320920bbcea3bf46d56a8f62f77ab978c7434e24c54108b4de9fa89d",
+      "git_blob_sha1": "e412ac057d1097aa152aa12f978ec37cbf046e6d",
+      "mode": "100644"
+    }
+  },
+  "metadata_inverse": {
+    "text": "function topDelta(beforeRaw,afterRaw){\n const b=JSON.parse(beforeRaw),a=JSON.parse(afterRaw),operations=[],orders=[];\n const isObject=x=>x!==null&&typeof x===\"object\"&&!Array.isArray(x);\n const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);\n function walk(x,y,path){\n  if(eq(x,y))return;\n  if(Array.isArray(x)&&Array.isArray(y)){\n   if(x.length===y.length){for(let i=0;i<x.length;i++)walk(x[i],y[i],[...path,i]);return;}\n   let common=Math.min(x.length,y.length);\n   if(x.slice(0,common).every((v,i)=>eq(v,y[i]))){\n    if(y.length>x.length)for(let i=x.length;i<y.length;i++)operations.push({kind:\"array_insert\",path:[...path,i],value:y[i]});\n    else for(let i=x.length-1;i>=y.length;i--)operations.push({kind:\"array_remove\",path:[...path,i],value:x[i]});\n    return;\n   }\n  }\n  if(isObject(x)&&isObject(y)){\n   const xk=Object.keys(x),yk=Object.keys(y);\n   if(!eq(xk,yk))orders.push({path,before:xk,after:yk});\n   for(const k of xk)if(!Object.hasOwn(y,k))operations.push({kind:\"remove\",path:[...path,k],before:x[k]});\n   for(const k of yk){\n    if(!Object.hasOwn(x,k))operations.push({kind:\"add\",path:[...path,k],after:y[k]});\n    else walk(x[k],y[k],[...path,k]);\n   }\n   return;\n  }\n  operations.push({kind:\"replace\",path,before:x,after:y});\n }\n walk(b,a,[]);\n function apply(raw,inverse){\n  let d=JSON.parse(raw);\n  const parent=path=>path.slice(0,-1).reduce((v,k)=>v[k],d);\n  for(const op of inverse?[...operations].reverse():operations){\n   const p=parent(op.path),k=op.path.at(-1);\n   const kind=inverse?({add:\"remove\",remove:\"add\",array_insert:\"array_remove\",array_remove:\"array_insert\",replace:\"replace\"}[op.kind]):op.kind;\n   const before=inverse?op.after:op.before,after=inverse?op.before:op.after;\n   if(kind===\"array_insert\"){if(!Array.isArray(p)||k>p.length)throw Error(\"insert index\");p.splice(k,0,clone(op.value));}\n   else if(kind===\"array_remove\"){if(!Array.isArray(p)||!eq(p[k],op.value))throw Error(\"remove index\");p.splice(k,1);}\n   else if(kind===\"add\"){if(Object.hasOwn(p,k))throw Error(\"add preimage\");p[k]=clone(after);}\n   else if(kind===\"remove\"){if(!Object.hasOwn(p,k)||!eq(p[k],before))throw Error(\"remove preimage\");delete p[k];}\n   else {if(!eq(p[k],before))throw Error(\"replace preimage\");p[k]=clone(after);}\n  }\n  for(const order of [...orders].sort((x,y)=>y.path.length-x.path.length)){\n   const old=order.path.reduce((v,k)=>v[k],d),keys=inverse?order.before:order.after;\n   if(keys.length!==Object.keys(old).length||!keys.every(k=>Object.hasOwn(old,k)))throw Error(\"key order members\");\n   const next=Object.fromEntries(keys.map(k=>[k,old[k]]));\n   if(order.path.length)parent(order.path)[order.path.at(-1)]=next;else d=next;\n  }\n  return JSON.stringify(d,null,2)+\"\\n\";\n }\n if(apply(beforeRaw,false)!==afterRaw||apply(afterRaw,true)!==beforeRaw)throw Error(\"metadata whole inverse\");\n return {before:H.fingerprint(beforeRaw),after:H.fingerprint(afterRaw),operations,object_key_orders:orders,whole_forward_verified:true,whole_inverse_verified:true};\n}\n",
+    "pin": {
+      "bytes": 2988,
+      "sha256": "d2221ae8456e456892731f11f7abc536acd0e8ba687741c60a86cb10ebe111de",
+      "git_blob_sha1": "1d5d5b70cbf4bcf8a0ba2017bad304a6e5aa9d7d",
+      "mode": "100644"
+    }
+  },
+  "qualification": "Exact previously held pure data serializers/applicators; no Python or native execution."
+}

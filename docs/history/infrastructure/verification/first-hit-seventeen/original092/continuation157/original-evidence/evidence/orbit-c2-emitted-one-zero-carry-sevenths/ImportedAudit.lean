@@ -1,0 +1,3 @@
+import P196.Actual196C2EmittedOneZeroCarrySevenths
+#check @Actual196C2EmittedOneZeroCarrySevenths.emitted_one_zero_sevenths
+#print axioms Actual196C2EmittedOneZeroCarrySevenths.emitted_one_zero_sevenths

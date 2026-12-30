@@ -1,0 +1,3 @@
+import P196.Actual196SourceNineE8EighthCoupling
+#check @Actual196SourceNineE8EighthCoupling.source_nine_eighth_same_maps
+#print axioms Actual196SourceNineE8EighthCoupling.source_nine_eighth_same_maps
