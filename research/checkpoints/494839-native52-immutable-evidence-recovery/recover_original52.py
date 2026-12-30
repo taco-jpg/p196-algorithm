@@ -634,7 +634,11 @@ def publish_evidence(index):
                     "Original source directory outside the frozen26-subject cohort")
         failure_member = (path.startswith("originals/") and
                           PurePosixPath(path).name.upper().endswith("FAILURE.JSON"))
-        essential = (not path.startswith("originals/") or len(parts) == 2
+        legacy_provider_copy = (len(parts) == 2 and parts[0] == "originals" and
+                                re.fullmatch(r"P196__W20ScalarT240__[A-Za-z0-9_]+\.original\.json",
+                                             parts[1]) is not None)
+        essential = (not path.startswith("originals/") or
+                     (len(parts) == 2 and not legacy_provider_copy)
                      or source_member or failure_member)
         (chosen if essential else deferred).append(records[path])
     require(any(row["path"] == "original_artifact.zip" for row in chosen) and
