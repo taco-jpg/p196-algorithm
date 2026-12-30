@@ -1,0 +1,162 @@
+import P196.Direct196Nongrowth.COneTenFifteenZeroEighteenFifth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Extend the existing SAME1015018 fifth carrier to its sixth column.
+The complete original earlier carrier and every original branch guard remain.
+No new predecessor, caller width, clock, or future-history premise is added.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.COneTenFifteenZeroEighteenSixth
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge P196.Prefix10171.Branch1279Transport
+open Direct196Nongrowth.FourteenEighteenNineSeventeenCOneActualEarlierSelected
+open Direct196Nongrowth.COneTenFifteenZeroEighteenFifth
+
+private theorem nongrowing_sixth
+    (q r : Nat → Nat) (L M : Nat) (ad : Admissible L q)
+    (edge : PhysicalStep q r L M) (fit : 6 ≤ L)
+    (mode : carry q L = 0) :
+    carry q (L - 5) = (q 5 + carry q (L - 6)) / 10 ∧
+    r 5 = (q 5 + carry q 5) % 10 + (q 5 + carry q (L - 6)) % 10 := by
+  have width : M = L := by
+    simpa only [nextWidth, mode, if_true] using edge.1
+  have index : L - 1 - 5 = L - 6 := by omega
+  have transition := folded_carry_transition q L 5 (by omega) ad.2.2.2.1
+  have emitted := folded_emission_no_overflow q L 5 (by omega) ad.2.2.2.1 mode
+  exact ⟨by simpa only [index] using transition.2,
+    (edge.2 5 (by omega)).trans (by simpa only [index] using emitted)⟩
+
+private theorem growing_sixth
+    (q r : Nat → Nat) (L M : Nat) (ad : Admissible L q)
+    (edge : PhysicalStep q r L M) (fit : 6 ≤ L)
+    (mode : carry q L = 1) :
+    r 5 = (q 5 + carry q 5) % 10 + (q 4 + carry q (L - 5)) % 10 := by
+  have width : M = L + 1 := by
+    simpa only [nextWidth, mode, Nat.one_ne_zero, if_false] using edge.1
+  have index : L - 1 - 4 = L - 5 := by omega
+  have delay : extended q L (L - 5) = (q 4 + carry q (L - 5)) % 10 := by
+    simpa only [Nat.reduceAdd, index] using
+      (folded_delay_update q L 4 (by omega) ad.2.2.2.1)
+  have emitted := folded_emission_overflow q L 5 (by omega) mode
+  rw [delay] at emitted
+  exact (edge.2 5 (by omega)).trans emitted
+
+private theorem two_reflected_ones
+    (W V a b : Nat) (boundW : W ≤ 10)
+    (bitA : a ≤ 1) (bitB : b ≤ 1)
+    (highW : 1 = (W + a) / 10)
+    (outV : V = W % 10 + (W + a) % 10)
+    (highV : 1 = (V + b) / 10) :
+    W = 9 ∧ V = 9 ∧ a = 1 ∧ b = 1 := by
+  have casesW : W = 9 ∨ W = 10 := by omega
+  have nineW : W = 9 := by
+    rcases casesW with nine | ten
+    · exact nine
+    · have smallV : V ≤ 1 := by omega
+      omega
+  exact ⟨nineW, by omega, by omega, by omega⟩
+
+def COneEighteenSixthData
+    (w v u s : Nat → Nat) (LW LV LU LS : Nat) : Prop :=
+  w 5 = 9 ∧ v 5 = 9 ∧ u 5 = 0 ∧ s 5 ≤ 1 ∧
+  carry s (LS - 5) = 0 ∧
+  carry w (LW - 6) = 1 ∧ carry v (LV - 6) = 1 ∧
+  s 5 = carry u (LU - 6)
+
+def COneActualEighteenSixthData
+    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat) : Prop :=
+  COneActualEighteenFifthData t LZ LW LV LU LS D E z w v u s ∧
+  (carry (columnSum v LV) LV = 0 → E = 1 →
+    carry (columnSum v LV) 2 = 1 →
+    wordPrefix (columnSum z LZ) 4 = [10,15,0,18] →
+    COneEighteenSixthData (columnSum w LW) (columnSum v LV) u s LW LV LU LS)
+
+theorem c_one_eighteen_fifth_to_sixth
+    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat)
+    (data : COneActualEighteenFifthData t LZ LW LV LU LS D E z w v u s) :
+    COneActualEighteenSixthData t LZ LW LV LU LS D E z w v u s := by
+  refine ⟨data, ?_⟩
+  intro modeV oneE oneSecond frontZ
+  have earlier := data.1
+  let qZ := columnSum z LZ
+  let qW := columnSum w LW
+  let qV := columnSum v LV
+  have selectedZ := earlier.2.2.2.2 modeV oneE oneSecond
+  have fitZ : 8 ≤ LZ := selectedZ.1
+  have growsZ : carry qZ LZ = 1 := selectedZ.2.1
+  have adZ : Admissible LZ qZ := earlier.2.2.1
+  have zw : PhysicalStep qZ qW LZ LW := earlier.2.2.2.1
+  have selectedW := earlier.1.2.2.2.2 modeV oneE oneSecond
+  rcases selectedW.1 with ⟨ngV, adW, wv, _oneSecond,
+    modeW, _widthWV, fitW, _frontW, _lowOneW, _lowTwoW,
+    _lowThreeW, _highOneW, _highTwoW, _highThreeW⟩
+  have adV : Admissible LV qV := ngV.2.1
+  have vu : PhysicalStep qV u LV LU := ngV.2.2.1
+  have fitV : 7 ≤ LV := ngV.2.2.2.2.2.1
+  rcases ngV.1 with ⟨_sData, adU, us, _fitS, fitU, fitS,
+    modeU, _widthUS, _frontU, _fourthU, _lowOneU, _lowTwoU,
+    _lowThreeU, _lowFourU, _highOneU, _highTwoU, _highThreeU, _highFourU⟩
+  have adS : Admissible LS s := physical_step_admissible u s LU LS adU us
+  have fifth := data.2 modeV oneE oneSecond frontZ
+  rcases fifth with ⟨_zeroD, _boundFifthS, _highFourS, _lowFiveS,
+    _fifthW, _fifthV, _fifthU, highFiveW, highFiveV,
+    lowFiveW, lowFiveV, lowFiveU, _fifthS, alternativesZ⟩
+  have emittedZ := growing_sixth qZ qW LZ LW adZ zw (by omega) growsZ
+  have bitHighFiveZ := carry_bounded qZ LZ adZ.2.2.1 (LZ - 5) (Nat.sub_le _ _)
+  have boundW : qW 5 ≤ 10 := by
+    have firstBound := Nat.mod_lt (qZ 5 + carry qZ 5) (show 0 < 10 by decide)
+    rcases alternativesZ with zero | nine
+    · have small : carry qZ (LZ - 5) < 10 := by omega
+      have output : qW 5 = (qZ 5 + carry qZ 5) % 10 + carry qZ (LZ - 5) := by
+        simpa only [zero.1, Nat.zero_add, Nat.mod_eq_of_lt small] using emittedZ
+      omega
+    · have output : qW 5 = (qZ 5 + carry qZ 5) % 10 := by
+        simpa only [nine.1, nine.2.2.1, Nat.reduceAdd,
+          Nat.reduceMod, Nat.add_zero] using emittedZ
+      omega
+  have cellW := nongrowing_sixth qW qV LW LV adW wv (by omega) modeW
+  have cellV := nongrowing_sixth qV u LV LU adV vu (by omega) modeV
+  have cellU := nongrowing_sixth u s LU LS adU us (by omega) modeU
+  have bitHighSixW := carry_bounded qW LW adW.2.2.1 (LW - 6) (Nat.sub_le _ _)
+  have bitHighSixV := carry_bounded qV LV adV.2.2.1 (LV - 6) (Nat.sub_le _ _)
+  have row := two_reflected_ones
+    (qW 5) (qV 5) (carry qW (LW - 6)) (carry qV (LV - 6))
+    boundW bitHighSixW bitHighSixV
+    (by simpa only [highFiveW] using cellW.1)
+    (by simpa only [lowFiveW, Nat.add_zero] using cellW.2)
+    (by simpa only [highFiveV] using cellV.1)
+  have sixthW : qW 5 = 9 := row.1
+  have sixthV : qV 5 = 9 := row.2.1
+  have highSixW : carry qW (LW - 6) = 1 := row.2.2.1
+  have highSixV : carry qV (LV - 6) = 1 := row.2.2.2
+  have sixthU : u 5 = 0 := by
+    simpa only [lowFiveV, sixthV, highSixV, Nat.reduceAdd,
+      Nat.reduceMod, Nat.zero_add] using cellV.2
+  have bitHighSixU := carry_bounded u LU adU.2.2.1 (LU - 6) (Nat.sub_le _ _)
+  have sixthS : s 5 = carry u (LU - 6) := by
+    have small : carry u (LU - 6) < 10 := by omega
+    simpa only [lowFiveU, sixthU, Nat.add_zero, Nat.zero_add,
+      Nat.reduceMod, Nat.mod_eq_of_lt small] using cellU.2
+  have boundS : s 5 ≤ 1 := by omega
+  have highFiveS : carry s (LS - 5) = 0 := by
+    have transition := folded_carry_transition s LS 5 (by omega) adS.2.2.2.1
+    have index : LS - 1 - 5 = LS - 6 := by omega
+    have bitHighSix := carry_bounded s LS adS.2.2.1 (LS - 6) (Nat.sub_le _ _)
+    have high : carry s (LS - 5) = (s 5 + carry s (LS - 6)) / 10 := by
+      simpa only [index] using transition.2
+    omega
+  exact ⟨sixthW, sixthV, sixthU, boundS, highFiveS, highSixW, highSixV, sixthS⟩
+
+theorem actual_c_one_ten_fifteen_zero_eighteen_sixth
+    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat)
+    (data : COneActualSecondFourteenEarlierData t LZ LW LV LU LS D E z w v u s) :
+    COneActualEighteenSixthData t LZ LW LV LU LS D E z w v u s := by
+  have fifth := actual_c_one_ten_fifteen_zero_eighteen_fifth
+    t LZ LW LV LU LS D E z w v u s data
+  exact c_one_eighteen_fifth_to_sixth t LZ LW LV LU LS D E z w v u s fifth
+
+end Direct196Nongrowth.COneTenFifteenZeroEighteenSixth
