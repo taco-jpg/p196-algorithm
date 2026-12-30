@@ -1,0 +1,3 @@
+# Remaining [1,0,17,9] growing predecessor
+
+SOURCE_ONLY_UNCOMPILED. Own actual width at least5 and exact prefix [1,0,17,9] imply a SAME actual growing predecessor [10,9,7,z], z=2 or11, with full map/clock/width and lower carry vector retained. This addresses a nongrowing subbranch of the remaining y=9 case of accepted Root1613149; it does not eliminate the separate growing subbranch of actual[2,1,14,9]. The accepted nongrowing_outer-one impossibility is reused directly, not reproved. One exact finite overflow-tail equality is a Lean `by decide` obligation. Broader-catalogue supplier query was sent to M193 after exact109-provider source search; no global absence claimed. No native invocation yet. P196 unresolved.
