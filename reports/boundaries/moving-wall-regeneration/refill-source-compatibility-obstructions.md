@@ -2,7 +2,7 @@
 
 Label: **LEAN-VERIFIED**. Eleven modules expose21 audited endpoints. The principal result excludes a complete local return route for every incoming refund parameter: arbitrary first two opposed moving cuts followed by two direct producer steps cannot reach any full gauge refill source. Incoming alpha and target beta are independent. The package also supplies actual LEFT-port facts needed when considering the remaining variable-cut routes.
 
-**Current continuation status:** [V3RefillSupply](V3RefillSupply.md) subsequently extends the immediate return obstruction to all four opposed moving cuts, for independent incoming/target parameters≤7 and arbitrary natural cut counts. Its original-word theorem still retains actual later prefix opposition, source bounds, nonempty phase4 cap, both even reserves and every neutral/prefix ledger. The variable-last-two routes mentioned in this package's historical overview are no longer open within that exact interface; longer returns and different channel states remain separate.
+**Current continuation status:** [V3RefillSupply](refill-left-buffer-supply.md) subsequently extends the immediate return obstruction to all four opposed moving cuts, for independent incoming/target parameters≤7 and arbitrary natural cut counts. Its original-word theorem still retains actual later prefix opposition, source bounds, nonempty phase4 cap, both even reserves and every neutral/prefix ledger. The variable-last-two routes mentioned in this package's historical overview are no longer open within that exact interface; longer returns and different channel states remain separate.
 
 ## Exact forward cuts after every refund
 
@@ -122,7 +122,7 @@ The gauge inverse, modular normalization, moving-wall soundness, complete remain
 
 Historical next-step proposal (retained): The next constructive branch must permit a different final cut geometry or width, while retaining actual source remainders and a sustainable counter ledger. No closed return, all-time decimal witness, or verdict on196 has been obtained.
 
-The later all-cut theorem in [V3RefillSupply](V3RefillSupply.md) closes the immediate four-step opposed-channel return for every permitted final cut geometry and width under its stated source/opposition/ledger hypotheses. A remaining construction would need a longer return or an interface outside those hypotheses; changing only these immediate cut counts is insufficient. No full cap or196 conclusion follows.
+The later all-cut theorem in [V3RefillSupply](refill-left-buffer-supply.md) closes the immediate four-step opposed-channel return for every permitted final cut geometry and width under its stated source/opposition/ledger hypotheses. A remaining construction would need a longer return or an interface outside those hypotheses; changing only these immediate cut counts is insufficient. No full cap or196 conclusion follows.
 
 ## Original repository gate
 

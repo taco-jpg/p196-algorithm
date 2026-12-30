@@ -6,7 +6,7 @@ The constructive block consumes a finite neutral reserve and uses a finite sourc
 
 ## Actual source, carries, and conventions
 
-The imported [V3RefillSupply](V3RefillSupply.md) result puts every permitted first post-refill pair into the same complete canonical template. This package continues from its phase4 cap `second(a)`, for `a<=7`. It uses the original complete-word definitions throughout:
+The imported [V3RefillSupply](refill-left-buffer-supply.md) result puts every permitted first post-refill pair into the same complete canonical template. This package continues from its phase4 cap `second(a)`, for `a<=7`. It uses the original complete-word definitions throughout:
 
 ```text
 dual R := (R.reverse).map (fun x => 18-x)
@@ -29,11 +29,11 @@ The displayed bitc is the actual normalization exit of `carriedStem(s,P)` at pha
 N = carriedPrefix(s,P) ++ [9*(1-c),13+c,8,8],   c<=1.
 ```
 
-[LeftPacket](../lean/P196/MovingWallRegeneration/PostRefillContinuation/LeftPacket.lean) proves this identity and the actual middle carry needed by the preceding phase4/5 physical pair. Its buffer normalization and transport are imported from the earlier packages.
+[LeftPacket](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/LeftPacket.lean) proves this identity and the actual middle carry needed by the preceding phase4/5 physical pair. Its buffer normalization and transport are imported from the earlier packages.
 
 ## The actual new RIGHT core
 
-[Core](../lean/P196/MovingWallRegeneration/PostRefillContinuation/Core.lean) evaluates the actual phase4/5 cap maps symbolically. The six-coefficient result is `nextCore(a)`. Its construction retains the actual high normalization, complementary inlet, low normalization, and the subsequent quotient at every stage. No row of arbitrarily assigned carries is used.
+[Core](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/Core.lean) evaluates the actual phase4/5 cap maps symbolically. The six-coefficient result is `nextCore(a)`. Its construction retains the actual high normalization, complementary inlet, low normalization, and the subsequent quotient at every stage. No row of arbitrarily assigned carries is used.
 
 Writing `w=tailCarry(a)`, it proves
 
@@ -44,9 +44,9 @@ capNext(t,nextCore(a)) = forward0(a),
 capPort(t,nextCore(a)) = [4+w,2,5]       when t mod6=0.
 ```
 
-Both `nextCore` and `forward0` have six coefficients. All actual core coefficients are bounded by18. [Port](../lean/P196/MovingWallRegeneration/PostRefillContinuation/Port.lean) proves that the phase0 RIGHT port equals the genuine `V1=[5,2,5]` exactly whenw1. Every positive whole cap-plus-port V-trim forcesw1; whenw0, the complete port must remain in the retained source if the cut has this opposed form.
+Both `nextCore` and `forward0` have six coefficients. All actual core coefficients are bounded by18. [Port](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/Port.lean) proves that the phase0 RIGHT port equals the genuine `V1=[5,2,5]` exactly whenw1. Every positive whole cap-plus-port V-trim forcesw1; whenw0, the complete port must remain in the retained source if the cut has this opposed form.
 
-[Carry](../lean/P196/MovingWallRegeneration/PostRefillContinuation/Carry.lean) identifies the actual exceptional parameter:
+[Carry](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/Carry.lean) identifies the actual exceptional parameter:
 
 ```text
 a<=7  implies  (tailCarry(a)=0 iff a=1).
@@ -56,7 +56,7 @@ This follows from the actual quotient arithmetic. It is not an eight-parameter t
 
 ## Absorbing the actual port without assuming it is a tile
 
-The next reached outside prefix ends8. [Absorption](../lean/P196/MovingWallRegeneration/PostRefillContinuation/Absorption.lean) proves a complete zero-trim original edge for any bounded cap `S++[12+w]`, `w<=1`, with a real full source buffer. The complete LEFT image of that buffer is the complement of the actual port `[4+w,2,5]`, even when this port is notV1.
+The next reached outside prefix ends8. [Absorption](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/Absorption.lean) proves a complete zero-trim original edge for any bounded cap `S++[12+w]`, `w<=1`, with a real full source buffer. The complete LEFT image of that buffer is the complement of the actual port `[4+w,2,5]`, even when this port is notV1.
 
 Consequently the retained cap is exactly
 
@@ -66,7 +66,7 @@ absorbed(a) = forward0(a) ++ [4+w,2,5].
 
 Its complementary copy is charged to the consumed source buffer. The next actual outside low carry is1, the complete opposition relation holds, and the next odd RIGHT port is proved. The construction never replaces `[4,2,5]` by `[5,2,5]`.
 
-[PhaseOne](../lean/P196/MovingWallRegeneration/PostRefillContinuation/PhaseOne.lean) evaluates the following odd step. With
+[PhaseOne](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/PhaseOne.lean) evaluates the following odd step. With
 
 ```text
 high1 = norm(10, reverse(forward0), 0),
@@ -90,7 +90,7 @@ The absorbed phase1 source has nine coefficients, and its next nine-coefficient 
 
 ## Both physical odd LEFT ports from the same source
 
-[OuterPort](../lean/P196/MovingWallRegeneration/PostRefillContinuation/OuterPort.lean) supplies the previously missing physical LEFT conditions. Its source assumption is the single literal `U(s).IsPrefix P`, with the complete remainder ofP arbitrary and bounded.
+[OuterPort](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/OuterPort.lean) supplies the previously missing physical LEFT conditions. Its source assumption is the single literal `U(s).IsPrefix P`, with the complete remainder ofP arbitrary and bounded.
 
 The proof uses the already published U-band data with both possible actual inward normalization carries. At each prefix operation it retains the appropriate shorter literal U prefix. Ten coefficients remain for the earlier port; eight remain after the six operations defining `nextPrefix`.
 
@@ -112,11 +112,11 @@ The source U tile has20 coefficients. The theorem supplies these two ports for t
 
 ## Five connected original physical transitions
 
-[OriginalPair](../lean/P196/MovingWallRegeneration/PostRefillContinuation/OriginalPair.lean) constructs the complete phase4/5 equations from the actual cap maps and buffer transports. [ReachedPair](../lean/P196/MovingWallRegeneration/PostRefillContinuation/ReachedPair.lean) instantiates them at the attained fourteen-pair prefix; [Joined](../lean/P196/MovingWallRegeneration/PostRefillContinuation/Joined.lean) joins their exact last word to the zero-trim absorption source.
+[OriginalPair](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/OriginalPair.lean) constructs the complete phase4/5 equations from the actual cap maps and buffer transports. [ReachedPair](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/ReachedPair.lean) instantiates them at the attained fourteen-pair prefix; [Joined](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/Joined.lean) joins their exact last word to the zero-trim absorption source.
 
-[AbsorbedPair](../lean/P196/MovingWallRegeneration/PostRefillContinuation/AbsorbedPair.lean) proves the subsequent original odd splice and following even splice. It uses the computed nine-coefficient cap, the actual middle carry, and the source-derived odd LEFT port. The even source is literally the preceding odd target, including its entire outside prefix.
+[AbsorbedPair](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/AbsorbedPair.lean) proves the subsequent original odd splice and following even splice. It uses the computed nine-coefficient cap, the actual middle carry, and the source-derived odd LEFT port. The even source is literally the preceding odd target, including its entire outside prefix.
 
-The final [FiveEdges](../lean/P196/MovingWallRegeneration/PostRefillContinuation/FiveEdges.lean) theorem has only these source premises:
+The final [FiveEdges](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/FiveEdges.lean) theorem has only these source premises:
 
 ```lean
 (hs : s % 6 = 0)
@@ -150,7 +150,7 @@ For each of the five shared sources it proves nonpalindromicity and the exact ne
 
 ## The following actual LEFT packet and frame limit
 
-[PacketForward](../lean/P196/MovingWallRegeneration/PostRefillContinuation/PacketForward.lean) transports the actual linked packet through the next even/odd prefix operators:
+[PacketForward](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/PacketForward.lean) transports the actual linked packet through the next even/odd prefix operators:
 
 ```text
 advance(s+6,N) = Q ++ [h,5+2*c,14,8],
@@ -159,7 +159,7 @@ h<=12.
 
 HereQ is `pairPrefix`, and h is `pairHead`, which retains actual normalization exits of the complete preceding word. In the c0 branch, h is `7+2*lowCarry(P)+lowCarry(firstStem)`; in the c1 branch it is `11+lowCarry(firstStem)`, with the phase arguments as in the source. These are computed functions of the original finiteP.
 
-[NextTrim](../lean/P196/MovingWallRegeneration/PostRefillContinuation/NextTrim.lean) proves the original unit-trim even edge for any bounded cap `S++[10]` from a prefix ending `[5+2*c,14,8]`. Its complete new outside prefix is
+[NextTrim](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/NextTrim.lean) proves the original unit-trim even edge for any bounded cap `S++[10]` from a prefix ending `[5+2*c,14,8]`. Its complete new outside prefix is
 
 ```text
 leftPrefix(s+8,Q++[h],5+2*c) ++ [10+2*c,13,16].
@@ -171,9 +171,9 @@ The joined theorem uses exactly this even source. The packet identity alone woul
 
 ## The complete two-cut return obstruction
 
-[RefundGuard](../lean/P196/MovingWallRegeneration/PostRefillContinuation/RefundGuard.lean) proves that every complete phase0 cap-plus-port cut from `nextCore(a)` has RIGHT trim at most1, even with arbitrary leading-neutral removal. A hypothetical extra V1 suffix first forces the actual tail arithmetic into parameters6 or7. Only after those cases are forced, one checked actual coefficient is `3+4*r`, `r<=1`, and cannot equal the required5. This is not a scan over the parameter family.
+[RefundGuard](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/RefundGuard.lean) proves that every complete phase0 cap-plus-port cut from `nextCore(a)` has RIGHT trim at most1, even with arbitrary leading-neutral removal. A hypothetical extra V1 suffix first forces the actual tail arithmetic into parameters6 or7. Only after those cases are forced, one checked actual coefficient is `3+4*r`, `r<=1`, and cannot equal the required5. This is not a scan over the parameter family.
 
-[PhaseOneReturn](../lean/P196/MovingWallRegeneration/PostRefillContinuation/PhaseOneReturn.lean) proves the stronger actual core fact
+[PhaseOneReturn](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/PhaseOneReturn.lean) proves the stronger actual core fact
 
 ```text
 core1(a) != A++[9,10]       for every finite A and every a<=7.
@@ -191,7 +191,7 @@ absorbed source -> G(b):
   j=0, p=2, w=1, exit1=0, core1=G(b).
 ```
 
-[ReturnCuts](../lean/P196/MovingWallRegeneration/PostRefillContinuation/ReturnCuts.lean) combines these with the phase0 trim bound and the existing leading-neutral transport. For every bounded intermediateR and arbitrary natural `j0,p0,j1,p1`, two complete opposed cap-plus-port cuts
+[ReturnCuts](../../../lean/P196/MovingWallRegeneration/PostRefillContinuation/ReturnCuts.lean) combines these with the phase0 trim bound and the existing leading-neutral transport. For every bounded intermediateR and arbitrary natural `j0,p0,j1,p1`, two complete opposed cap-plus-port cuts
 
 ```text
 nextCore(a) --phase0--> R --phase1--> G(b)

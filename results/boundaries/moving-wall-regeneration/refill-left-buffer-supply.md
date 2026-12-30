@@ -9,5 +9,5 @@ Complete-word reframing charges all retained tiles and neutral emission; every p
 All subsequent two opposed moving cuts fail every full gauge refill source for independent parameters<=7 and arbitrary natural cut counts.
 The four-original-splice adapter derives all cap cuts from full equations with actual opposition, bounds, reserves and ledgers explicit.
 No longer-return exclusion, closed family, all-time witness, or196 verdict is claimed.
-Sources: `lean/P196/MovingWallRegeneration/RefillSupply/`; registry: `lean/registry.d/V3RefillSupply.json`; details: `reports/V3RefillSupply.md`.
+Sources: `lean/P196/MovingWallRegeneration/RefillSupply/`; registry: `lean/registry.d/V3RefillSupply.json`; details: `reports/boundaries/moving-wall-regeneration/refill-left-buffer-supply.md`.
 Compile/replay/axiom audits passed; reuse and exact theorem limitations are documented.

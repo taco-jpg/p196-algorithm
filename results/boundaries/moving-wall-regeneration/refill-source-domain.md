@@ -11,5 +11,5 @@ That source-derived class supplies the next odd LEFT port for every bounded comp
 An actual complete even splice with arbitrary RIGHT suffix implies the same port; the next full odd splice iff actual low exit0.
 No preserved domain, returned source, nondepleting cycle, all-time witness, or196 decision is claimed.
 Sources: `lean/P196/MovingWallRegeneration/RefillDomain/`; registry: `lean/registry.d/V3RefillDomain.json`.
-Details: `reports/V3RefillDomain.md`; all compile/replay/axiom audits and independent semantic reviews passed.
+Details: `reports/boundaries/moving-wall-regeneration/refill-source-domain.md`; all compile/replay/axiom audits and independent semantic reviews passed.
 Original changed gate: PASS6builds/6fresh official replays/11audits,105.992227s,639936KiB,oneCPU/8GiB.

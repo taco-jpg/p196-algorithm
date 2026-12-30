@@ -9,4 +9,4 @@ The failure concerns that source and format; it does not exclude other junctions
 No returned72-cycle, terminal-block peeling, solver coverage, finite-horizon survival claim, or decimal Lychrel witness is asserted.
 The older W14/N28 carry-gauge mechanisms are attributed; unfinished isolated prefix arithmetic is excluded.
 Lean: `lean/P196/MovingWallRegeneration/NeutralRegeneration/{NeutralRegeneration,RegenerationChain,HandPatch}.lean`; eight registered endpoints, compilation and independent kernel replay.
-Scope and proof details: `reports/V3NeutralRegeneration.md`; registry: `lean/registry.d/V3NeutralRegeneration.json`.
+Scope and proof details: `reports/boundaries/moving-wall-regeneration/exact-neutral-regeneration-branch.md`; registry: `lean/registry.d/V3NeutralRegeneration.json`.

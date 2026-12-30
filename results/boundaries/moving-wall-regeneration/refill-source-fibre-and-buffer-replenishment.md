@@ -10,4 +10,4 @@ Five modules/13 endpoints; compilation, independent kernel replay and standard-a
 Existing carry gauge and complementary normalization symmetry are attributed; no solver or mask scan.
 No all-time invariant, decimal Lychrel witness or196 decision.
 Lean: `lean/P196/MovingWallRegeneration/RefillFibre/`; registry: `lean/registry.d/V3RefillFibre.json`.
-Report: `reports/V3RefillFibre.md`.
+Report: `reports/boundaries/moving-wall-regeneration/refill-source-fibre-and-buffer-replenishment.md`.

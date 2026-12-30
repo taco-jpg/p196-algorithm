@@ -2,7 +2,7 @@
 
 **Redirect:** Q03 and downstream users must tighten the universal overflow first-contact row 18 -> 9 from `cL:any` to `cL=0` before relying on the general table. This correction is proof-critical; it does not refute the T* specialization, whose actual physical carry is `cL=0`.
 
-The published `reports/Q03FirstContactInterface.md` row `18 -> 9` states `cL:any, cU:any, dU=0`. Counterexample: the symmetric pairwords
+The published `reports/boundaries/first-contact/decimal-first-lower-half-defect-interface.md` row `18 -> 9` states `cL:any, cU:any, dU=0`. Counterexample: the symmetric pairwords
 - `P=[10,18,18,9,6,10,6,9,18,18,10]`, representing canonical N=99996500991;
 - `R=[10,18,9,9,6,10,6,9,9,18,10]`, representing canonical M=99996500091.
 

@@ -10,4 +10,4 @@ Existing carry gauge and complete transport are imported; no solver or mask scan
 Other internal gauge representatives, different LEFT factorizations and nonneutral sectors remain open.
 No repeated refill supply, closed invariant, decimal Lychrel witness or196 decision.
 Code: `lean/P196/MovingWallRegeneration/RefillSources/`; registry: `lean/registry.d/V3RefillSources.json`.
-Report: `reports/V3RefillSources.md`.
+Report: `reports/boundaries/moving-wall-regeneration/refill-predecessors-and-moving-cut-compatibility.md`.

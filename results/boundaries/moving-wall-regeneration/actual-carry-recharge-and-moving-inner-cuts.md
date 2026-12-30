@@ -10,4 +10,4 @@ The twelve-phase ledger with zero trims at3 and 10 needs one further V tile; no 
 The old4/14 neutral-production mechanism is attributed to REPORT_220 Theorem7.
 No source regeneration, closed invariant, decimal Lychrel witness, or196 decision is claimed.
 Lean: `lean/P196/MovingWallRegeneration/MovingRecharge/`; seven modules and forty-one audited endpoints.
-Scope: `reports/V3MovingRecharge.md`; registry: `lean/registry.d/V3MovingRecharge.json`.
+Scope: `reports/boundaries/moving-wall-regeneration/actual-carry-recharge-and-moving-inner-cuts.md`; registry: `lean/registry.d/V3MovingRecharge.json`.

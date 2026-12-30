@@ -8,4 +8,4 @@ All prefixes and carry values belong to the same actual junction rows; no inlet 
 The eight-splice local instance does not establish a ten-splice instance or a returning cycle.
 No exhaustive search, invariant domain, global exclusion, decimal witness, or196 decision is claimed.
 Lean: `lean/P196/MovingWallRegeneration/NeutralPrefix/`; seven modules and twenty registered endpoints.
-Scope and exact formulas: `reports/V3NeutralPrefix.md`; registry: `lean/registry.d/V3NeutralPrefix.json`.
+Scope and exact formulas: `reports/boundaries/moving-wall-regeneration/coupled-neutral-regeneration-prefix-conditions.md`; registry: `lean/registry.d/V3NeutralPrefix.json`.

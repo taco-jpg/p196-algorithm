@@ -1,6 +1,6 @@
 # V3RefillDomain
 
-Label: **LEAN-VERIFIED**. This package continues the actual source-domain obligations left by [V3ReturnContract](V3ReturnContract.md). Its six modules expose11 audited endpoints. The full-fibre inverse, original-word classification, ordinary-domain interpretation, and source-derived next LEFT port are separate statements; none assumes a returned class.
+Label: **LEAN-VERIFIED**. This package continues the actual source-domain obligations left by [V3ReturnContract](physical-return-contract.md). Its six modules expose11 audited endpoints. The full-fibre inverse, original-word classification, ordinary-domain interpretation, and source-derived next LEFT port are separate statements; none assumes a returned class.
 
 ## Complete phase5 inverse of the refund fibre
 
@@ -88,7 +88,7 @@ The coefficient gauge, original moving-wall soundness, complete-block acceptance
 
 The outstanding constructive obligation is a full source-return relation: an actual phase4 producer from the forward image of G(a), with compatible complete LEFT remainders and a nondepleting neutral/tile ledger. Interior coefficient9 may transmit a carry, so reset-only inverse assumptions cannot be imposed without proof. No closed cycle, all-time decimal certificate, or conclusion about196 has been obtained.
 
-Current continuation boundary: [V3RefillSupply](V3RefillSupply.md) now excludes the immediate four-original-splice opposed return to the full gauge source, including arbitrary natural cut counts, under its exact actual-prefix, bound and ledger hypotheses. The inverse/domain results above remain valid; an eventual source return must extend beyond that excluded immediate route or use a different physical interface.
+Current continuation boundary: [V3RefillSupply](refill-left-buffer-supply.md) now excludes the immediate four-original-splice opposed return to the full gauge source, including arbitrary natural cut counts, under its exact actual-prefix, bound and ledger hypotheses. The inverse/domain results above remain valid; an eventual source return must extend beyond that excluded immediate route or use a different physical interface.
 
 ## Original repository gate
 

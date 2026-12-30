@@ -2,7 +2,7 @@
 
 **LEAN-VERIFIED.** This package supplies complete original W20/V3 junction identities for a coupled neutral conversion, resolves its returned carry mismatch, and charges the absorbed inner tile to the ordinary decimal orbit's counter. It also proves the actual post-conversion boundary conditions through the first required moving repair. The remaining problem is a source-compatible return with a sustainable counter budget. No such return, invariant class, decimal Lychrel witness, or decision about196 is supplied.
 
-**Current follow-through for the displayed returned-state pairing:** [V3MovingCarryFailure](bands/three-cell-junctions/moving-carry-failure.md) proves the next three complete original splices at phases11–13, then `Left.phase14_equal_inlets` gives both actual inlets0. The opposed-carry premise of this prescribed neutral formula therefore fails at14. Its later right-only factorizations are conditional diagnostics, not a whole continued trajectory. Different actual returns or channel states remain outside that scoped failure.
+**Current follow-through for the displayed returned-state pairing:** [V3MovingCarryFailure](../../bands/three-cell-junctions/moving-carry-failure.md) proves the next three complete original splices at phases11–13, then `Left.phase14_equal_inlets` gives both actual inlets0. The opposed-carry premise of this prescribed neutral formula therefore fails at14. Its later right-only factorizations are conditional diagnostics, not a whole continued trajectory. Different actual returns or channel states remain outside that scoped failure.
 
 ## Exact setting and attribution
 
@@ -14,7 +14,7 @@ The background words `B t`, `U t`, `V t`, `C t`, the actual carry normalizations
 
 The complete symmetric template is `MovingWall.mwtm B U J V C a k`; `a` counts outer U tiles and `k` counts inner V tiles. These counters are distinct from a neutral-run length.
 
-Theorem7 of [REPORT_220](bands/constant-runs/exact-band-algebra-paper.md) already gives the erosion/absorption law for neutral spacers and nonuniform4/14 production of9s. That local production mechanism is prior work. `PaperBandBudgets`, `AgentW27TwelveEdgeNineRecharge`, `AgentN24HybridNeutralLatticeFront`, and `Agent6NineRailCentreRenewal` provide relevant prior formalizations or differently scoped constructions. This package adds the actual complete W20/V3 coupling, its compatible returned caps, and its exact moving-cut accounting; it does not relabel the old production law as a discovery.
+Theorem7 of [REPORT_220](../../bands/constant-runs/exact-band-algebra-paper.md) already gives the erosion/absorption law for neutral spacers and nonuniform4/14 production of9s. That local production mechanism is prior work. `PaperBandBudgets`, `AgentW27TwelveEdgeNineRecharge`, `AgentN24HybridNeutralLatticeFront`, and `Agent6NineRailCentreRenewal` provide relevant prior formalizations or differently scoped constructions. This package adds the actual complete W20/V3 coupling, its compatible returned caps, and its exact moving-cut accounting; it does not relabel the old production law as a discovery.
 
 ## Mirrored left source and the consumed packet
 

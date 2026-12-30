@@ -63,7 +63,7 @@ The source S(r), refund source E+, cap map F, terminal gauge, band resets, origi
 
 Historical task boundary (retained): The complement-buffer outside-prefix invariant and the complete internal refund-gauge classification remain separate workers' tasks; neither is rederived here.
 
-Current correspondence: [V3RefillFibre](V3RefillFibre.md) supplies the complete bounded width9 gauge classification and its conditional buffered pair. [V3SourceConnection](bands/three-cell-junctions/source-attainment-and-buffer-repair.md) supplies source attainment, weak-buffer repair and actual LEFT-port constructions for a different gauge representative. A persistent outside-prefix return class is still not established.
+Current correspondence: [V3RefillFibre](refill-source-fibre-and-buffer-replenishment.md) supplies the complete bounded width9 gauge classification and its conditional buffered pair. [V3SourceConnection](../../bands/three-cell-junctions/source-attainment-and-buffer-repair.md) supplies source attainment, weak-buffer repair and actual LEFT-port constructions for a different gauge representative. A persistent outside-prefix return class is still not established.
 
 ## Verification and remaining obligation
 
@@ -73,6 +73,6 @@ No solver, numerical-input change, frozen-checkpoint edit, public-source edit, o
 
 Historical proposed continuation (retained): A repeating construction still needs a later physically compatible transition that restores the producer class and its consumed junction budget. Decimal Lychrel existence and 196 remain unresolved.
 
-Current status: [V3RefillReturn](bands/three-cell-junctions/terminal-thirteen-return-obstruction.md) proves `no_incoming_return_any_cuts`, excluding regeneration of this exact terminal13 incoming family through an original phase4 splice from any bounded source, even with arbitrary natural outer and inner cuts. The positive two-step construction remains valid. Other internal gauges and different actual constructions remain outside that exclusion.
+Current status: [V3RefillReturn](../../bands/three-cell-junctions/terminal-thirteen-return-obstruction.md) proves `no_incoming_return_any_cuts`, excluding regeneration of this exact terminal13 incoming family through an original phase4 splice from any bounded source, even with arbitrary natural outer and inner cuts. The positive two-step construction remains valid. Other internal gauges and different actual constructions remain outside that exclusion.
 
 The unchanged `python3 tools/verify.py --changed e87a9a061f41d30d81d670d1065cd27bac39a85b` gate passed both builds, both fresh official kernel replays, and all seven endpoint axiom audits: 86.112932 seconds wall time, 74.686882 CPU seconds, and 557940 KiB peak child memory. Subsequent upstream V3SourceConnection additions were retained; package and existing dependency files were unchanged.

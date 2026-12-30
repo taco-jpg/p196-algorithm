@@ -11,5 +11,5 @@ The original-word adapters derive the cap cuts using actual carries, neutral res
 The scope is the exact correlated moving-cut interface; later returns and broader source classes remain open.
 No preserved domain, accepted cycle, all-time decimal witness, or196 verdict is claimed.
 Sources: `lean/P196/MovingWallRegeneration/ReturnContract/`; registry: `lean/registry.d/V3ReturnContract.json`.
-Details: `reports/V3ReturnContract.md`; Lean4.19 compilation and fresh official kernel replay passed.
+Details: `reports/boundaries/moving-wall-regeneration/physical-return-contract.md`; Lean4.19 compilation and fresh official kernel replay passed.
 Original changed gate: PASS9builds/9fresh official replays/19audits,65.123727s,526012KiB,oneCPU/8GiB.

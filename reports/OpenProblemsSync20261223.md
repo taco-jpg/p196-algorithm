@@ -18,8 +18,8 @@ checked against the cited file on 2026-12-23. `OPEN_PROBLEMS.md` itself is not e
    only (10)^12 is open. Of the 54 capped words of `EXTERIOR.md` section 4, 51 are decided (`results/ReachDiskRounds6to8.md` item 4);
    still open: (01)^12, 00001110001100010000111000110001, (01)^16 (`results/NeutralBandNoCapAllPeriods.md`).
 4. **K1 and "What is already known".** Newer than that list: `results/EdgeRelaxW9NoCentre.md` (p12 B0/W9: no centre of bounded width,
-   any time period), `results/P11P12PeriodicLeftPartsNoCentre.md`, `results/P8SccLatticesNoCentreAllPeriods.md`,
-   `results/P8FixedPeriodCentresAnyDepth.md` (no period-80 centre on rec0/rec1, none of period 192 on rec2, any depth) and
-   `results/P8FixedCentrePeriods160to576.md` (longer periods, listed centre lengths only). K1 itself stays open.
+   any time period), `results/P11P12PeriodicLeftPartsNoCentre.md`, `results/periodic/period-eight/scc-lattices-no-centres-all-periods.md`,
+   `results/periodic/period-eight/fixed-period-centres-any-depth.md` (no period-80 centre on rec0/rec1, none of period 192 on rec2, any depth) and
+   `results/periodic/period-eight/fixed-centre-periods160-to576.md` (longer periods, listed centre lengths only). K1 itself stays open.
 5. **T12.** `docs/FOCUS_SWARM.md` (snapshot 2026-10-29) does not cite `results/T12CentreLen12SeamLen9.md` (2026-11-04): every witness of
    the T12 return needs |C| >= 13 and |J| >= 10, and the centre and seam conditions are independent (PAPER PROOF there).

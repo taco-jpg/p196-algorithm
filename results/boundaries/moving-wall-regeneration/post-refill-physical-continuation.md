@@ -10,5 +10,5 @@ Their ordinary decimal steps retain all actual centre-counter equations and guar
 The actual phase1 core cannot end9,10; every complete opposed phase0/1 recut to G(b) is impossible for arbitrary natural neutral/tile cuts.
 The following literal prefix ends[10+2*c,13,16] and has actual low carry1; no full complementary V3 suffix exists in that frame.
 No source replenishment, longer-return exclusion, infinite orbit, or196 verdict is claimed.
-Sources: `lean/P196/MovingWallRegeneration/PostRefillContinuation/`; registry: `lean/registry.d/V3PostRefillContinuation.json`; details: `reports/V3PostRefillContinuation.md`.
+Sources: `lean/P196/MovingWallRegeneration/PostRefillContinuation/`; registry: `lean/registry.d/V3PostRefillContinuation.json`; details: `reports/boundaries/moving-wall-regeneration/post-refill-physical-continuation.md`.
 Compile/replay/standard-axiom audits passed; reuse, exact hypotheses, failed elaborations and scope are retained.

@@ -10,4 +10,4 @@ The terminal4/13 gauge is reused and attributed.
 Actual recreation of the paid refill source and a sustainable return remain unproved.
 No closed invariant, decimal Lychrel witness, or196 decision is claimed.
 Lean: `lean/P196/MovingWallRegeneration/CoefficientNineRefill/`; seven modules and twenty-five endpoints.
-Scope: `reports/V3NineRefill.md`; registry: `lean/registry.d/V3NineRefill.json`.
+Scope: `reports/boundaries/moving-wall-regeneration/coefficient-nine-entry-gates-and-refund-target.md`; registry: `lean/registry.d/V3NineRefill.json`.

@@ -108,7 +108,7 @@ the older paper's q0=5 threshold for T80 or q0=11 for T240.
 
 **Current coverage update (2026-12-23).** [P8SharpShield](sharp-160-step-shield.md)
 subsequently formalized the q8/time160 shield, and
-[P8SharpShield240](../../P8SharpShield240.md) proves `RawShield 11 240` and exact
+[P8SharpShield240](rec0-240-step-sharp-protection.md) proves `RawShield 11 240` and exact
 q11-to-q14 versus q240-to-q243 return equivalence. The q5/time80 paper threshold
 remains a distinct obligation in the reviewed registry.
 [P8SharpShield240.Trace80](../../../lean/P196/P8SharpShield240/Trace80.lean) is the final
