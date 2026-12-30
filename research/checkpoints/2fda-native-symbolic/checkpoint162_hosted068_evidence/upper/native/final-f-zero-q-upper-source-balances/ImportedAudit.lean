@@ -1,0 +1,7 @@
+import P196.Actual196FinalFZeroQUpperSourceBalances
+#check @Actual196FinalFZeroQUpperSource.upper_r_nongrowing_source
+#print axioms Actual196FinalFZeroQUpperSource.upper_r_nongrowing_source
+#check @Actual196FinalFZeroQUpperSource.seven_eight_nongrowing_source
+#print axioms Actual196FinalFZeroQUpperSource.seven_eight_nongrowing_source
+#check @Actual196FinalFZeroQUpperSource.seven_eight_growing_source
+#print axioms Actual196FinalFZeroQUpperSource.seven_eight_growing_source

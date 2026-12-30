@@ -1,0 +1,3 @@
+import P196.Actual196TwoFourteenOuterOneZeroFiveFamilyFourteenArmFifthBalances
+#check @Actual196TwoFourteenOuterOneZero.five_family_five_twelve_coupled_fifth_source
+#print axioms Actual196TwoFourteenOuterOneZero.five_family_five_twelve_coupled_fifth_source

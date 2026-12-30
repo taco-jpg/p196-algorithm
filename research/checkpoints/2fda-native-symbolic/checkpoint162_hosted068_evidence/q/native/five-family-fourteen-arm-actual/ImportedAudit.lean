@@ -1,0 +1,3 @@
+import P196.Actual196TwoFourteenOuterOneZeroFiveFamilyFourteenArmActual
+#check @Actual196TwoFourteenOuterOneZero.actual_five_family_fourteen_arm_incoming_history
+#print axioms Actual196TwoFourteenOuterOneZero.actual_five_family_fourteen_arm_incoming_history
