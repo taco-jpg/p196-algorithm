@@ -1,0 +1,120 @@
+import Seed18Grid
+
+/-! A canonical two-parameter family of literal decimal seeds. -/
+namespace Fusion196.Seed18Image
+open Lychrel196 DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA Agent107.FoldedDFA.Encoding
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open Fusion196.TerminalSaturation Fusion196.Loops
+set_option autoImplicit false
+set_option Elab.async false
+
+def digits (r s i : Nat) : Nat :=
+  if i = r then 6 else if i = r + 2*s + 2 then 1 else 9
+
+def size (r s : Nat) : Nat := 2 * (r + 1 + s) + 1
+
+def numeral (r s : Nat) : Nat := value (digits r s) (size r s)
+
+theorem original_seed : numeral 0 0 = 196 := by decide +kernel
+
+theorem numeral_canonical (r s : Nat) :
+    Canonical (numeral r s) (digits r s) (size r s) := by
+  refine ⟨by unfold size; omega, ?_, ?_, rfl⟩
+  · intro i _
+    unfold digits
+    split
+    · omega
+    · split <;> omega
+  · unfold digits
+    split
+    · omega
+    · split <;> omega
+
+theorem numeral_positive (r s : Nat) : 0 < numeral r s :=
+  value_positive _ _ (numeral_canonical r s).1 (numeral_canonical r s).2.2.1
+
+theorem numeral_not_palindrome (r s : Nat) :
+    ¬ Palindrome (numeral r s) := by
+  intro hp
+  have hc := numeral_canonical r s
+  have he := (palindrome_value_iff _ _ hc.2.1 (Or.inr hc.2.2.1)).mp hp r
+    (by unfold size; omega)
+  have hj : size r s - 1 - r = r + 2*s + 2 := by unfold size; omega
+  simp [digits, hj, show r + 2*s + 2 ≠ r by omega] at he
+
+theorem lower_columns (r s i : Nat) (hi : i ≤ size r s / 2) :
+    columnSum (digits r s) (size r s) i = if i = r then 7 else 18 := by
+  have hs : size r s = 2*(r+1+s)+1 := rfl
+  have hlo : i ≠ r + 2*s + 2 := by omega
+  have hhi : size r s - 1 - i ≠ r := by omega
+  by_cases hir : i = r
+  · subst i
+    have hj : size r s - 1 - r = r + 2*s + 2 := by omega
+    simp [columnSum, reflected, digits, hj, show r + 2*s + 2 ≠ r by omega]
+  · have h2 : size r s - 1 - i ≠ r + 2*s + 2 := by omega
+    simp [columnSum, reflected, digits, hir, hlo, hhi, h2]
+
+theorem numeral_fold (r s : Nat) :
+    foldPrefix (size r s) (columnSum (digits r s) (size r s)) = insertedSeed r s := by
+  have hw : size r s / 2 = r+1+s := by unfold size; omega
+  have ho : size r s % 2 ≠ 0 := by unfold size; omega
+  unfold foldPrefix insertedSeed
+  congr 1
+  · apply List.ext_getElem
+    · simp only [List.length_ofFn, List.length_append, List.length_replicate, List.length_cons]
+      omega
+    · intro i hi hj
+      rw [List.length_ofFn] at hi
+      rw [List.getElem_ofFn, lower_columns r s i (by omega)]
+      by_cases h : i < r
+      · rw [List.getElem_append_left (by simpa using h), List.getElem_replicate, if_neg (by omega)]
+      · rw [List.getElem_append_right (by simpa using h)]
+        by_cases he : i = r
+        · subst i
+          simp
+        · simp only [if_neg he, List.length_replicate]
+          obtain ⟨j,hj'⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : i-r ≠ 0)
+          simp [hj', List.getElem_cons_succ]
+  · rw [inputCenter, if_neg ho, lower_columns r s _ (Nat.le_refl _), if_neg (by omega)]
+
+/-- No member of this explicit family is a positive-time successor of
+    any positive seed. -/
+theorem numeral_no_predecessor (r s n : Nat) (hn : 0 < n) :
+    step n ≠ numeral r s := by
+  intro he
+  have hc := numeral_canonical r s
+  rw [← he] at hc
+  exact no_step_image n hn _ _ r s hc (numeral_fold r s)
+
+theorem numeral_injective (r s u v : Nat) (he : numeral r s = numeral u v) :
+    r = u ∧ s = v := by
+  have hc := numeral_canonical r s
+  rw [he] at hc
+  have hd := numeral_canonical u v
+  obtain ⟨hw,heq⟩ := Agent105WidthSupport9df76b.canonical_width_and_digits_unique hc hd
+  have h := heq r (by unfold size; omega)
+  unfold size at hw
+  by_cases hu : r = u
+  · omega
+  · by_cases hj : r = u + 2*v + 2 <;> simp [digits, hu, hj, show u + 2*v + 2 ≠ u by omega] at h
+
+theorem numeral_of_accepted {N : Nat} (M : DFA N)
+    (hc : Closed M) (hs : Safe M) (r s : Nat)
+    (hm : M.accepts (insertedSeed r s)) : IsLychrel (numeral r s) := by
+  let A : Nat → (Nat → Nat) → Prop := fun L q => Admissible L q ∧ M.accepts (foldPrefix L q)
+  have ha : RepresentedBy A (numeral r s) := by
+    have hd := numeral_canonical r s
+    refine ⟨size r s, columnSum (digits r s) (size r s), digits r s, hd,
+      fun _ _ => rfl, NormalizationBridge.canonical_admissible _ _ _ hd, ?_⟩
+    rwa [numeral_fold]
+  have hclosed : ∀ L q, A L q → A (nextWidth q L) (nextColumns q L) :=
+    fun L q h => ⟨NormalizationBridge.admissible_next q L h.1, hc L q h.1 h.2⟩
+  have hsafe : ∀ L q, A L q → ¬ BadWord L q := fun L q h => hs L q h.1 h.2
+  have htail := representedBy_step_lychrel A hclosed hsafe _ ha
+  intro t
+  cases t with
+  | zero => exact numeral_not_palindrome r s
+  | succ t => rw [← orbit_from_step]; exact htail t
+
+end Fusion196.Seed18Image

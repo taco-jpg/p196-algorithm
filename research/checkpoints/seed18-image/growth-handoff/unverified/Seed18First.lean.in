@@ -1,0 +1,77 @@
+import Seed18Loss
+
+/-! Any nontrivial seed insertion before the first actual step incurs
+    a cost even if arbitrary block edits are allowed thereafter. -/
+namespace Fusion196.Seed18Image
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer RunAncestry
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem centre_run {q : Nat → Nat} {L s : Nat} (ha : Admissible L q)
+    (hw : foldPrefix L q = insertedSeed 0 s) :
+    MaximalRun q L 18 1 (L-1) := by
+  obtain ⟨hsize,_,h7,_⟩ := inserted_spec q L 0 s hw
+  have hL : L = size 0 s := hsize
+  have hl := ha.1
+  have he : q (L-1) = 7 := by
+    have hh := ha.2.2.2.1 0 hl
+    rw [Nat.sub_zero] at hh
+    exact hh.symm.trans h7
+  refine ⟨by omega,by omega,?_,Or.inr (by simp [h7]),Or.inr (by omega)⟩
+  have small (j : Nat) (h0 : 0 < j) (hj : j ≤ L/2) : q j = 18 := by
+    subst L
+    have hcan := numeral_canonical 0 s
+    have had := NormalizationBridge.canonical_admissible _ _ _ hcan
+    have eq := congrArg fullCoefficients (hw.trans (numeral_fold 0 s).symm)
+    rw [full_fold ha,full_fold had] at eq
+    have hj' : j < size 0 s := by omega
+    have hv := congrArg (fun xs : List Nat => xs[j]?) eq
+    simp only [List.getElem?_ofFn, dif_pos hj', Option.some.injEq] at hv
+    rw [hv, lower_columns 0 s j hj, if_neg (by omega)]
+  intro i hi hj
+  by_cases h : i ≤ L/2
+  · exact small i hi h
+  · rw [ha.2.2.2.1 i (by omega)]
+    exact small _ (by omega) (by omega)
+
+/-- p pair sums before the 7 force a first growing step. A block only
+    after the 7 instead loses both ends of the central run. Both costs
+    survive arbitrary future edits, with no bound on time or width. -/
+theorem inserted_cost {p r s L t g : Nat} {q : Nat → Nat}
+    (ha : Admissible L q) (hw : foldPrefix L q = insertedSeed r s)
+    (hr : p ∣ r) (hu : p ∣ s) (hn : 0 < r+s)
+    (h : ToBad p (foldPrefix (nextWidth q L) (nextColumns q L)) t g) :
+    p + g + carry q L ≤ 2*(t+1) := by
+  obtain ⟨hs,hfront,h7,_⟩ := inserted_spec q L r s hw
+  have bound := (suffix_cost h).1
+  have hc := carry_le_one q L ha L (Nat.le_refl _)
+  by_cases hshort : 2*t-g+(2-carry q L) < p
+  · by_cases h0 : r = 0
+    · subst r
+      have hz := centre_run ha hw
+      have hm := exact_residue_loss ha h hshort hz
+      have ht := carry_top q L ha
+      have hc' := carry_le_one q L ha (L-1) (by omega)
+      have hng : carry q L = 0 := by omega
+      have h1 : carry q 1 = 0 := by
+        change (q 0 + 0) / 10 = 0
+        omega
+      have he : descendant q L 18 1 (L-1) = (2,L-2) := by
+        simp [descendant, hng, reset, h1, show L-(L-1) = 1 by omega,
+          show L-1-1 = L-2 by omega]
+      dsimp only at hm
+      rw [he] at hm
+      have hdiv : p ∣ 2*s := Nat.dvd_trans hu (Nat.dvd_mul_left _ _)
+      have hmod : (L-1-1) % p ≤ 1 := by
+        rw [show L-1-1 = 2*s+1 by omega, Nat.add_mod, Nat.mod_eq_zero_of_dvd hdiv,
+          Nat.zero_add, Nat.mod_mod]
+        exact Nat.mod_le _ _
+      dsimp only at hm
+      omega
+    · have hz : MaximalRun q L 18 0 r :=
+        ⟨by omega,by omega,fun j _ hj => hfront j hj,Or.inl rfl,Or.inr (by omega)⟩
+      have hl := (exact_block_persists ha h hshort hz (by simpa using hr)).2.1
+      exact (Nat.zero_ne_one hl).elim
+  · omega
+
+end Fusion196.Seed18Image

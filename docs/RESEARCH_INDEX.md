@@ -1732,8 +1732,6 @@ For the original rec0/U20/V3 fixture with Width18 and all152 original modulo152 
 
 **Root modules:** [P196.N152CarryCoordinates.ExtendedNamedCarries](<../lean/P196/N152CarryCoordinates/ExtendedNamedCarries.lean>).
 
-**Result documentation:** [reports/N152CarryCoordinates.md](<../reports/N152CarryCoordinates.md>), [results/N152CarryCoordinates.md](<../results/N152CarryCoordinates.md>).
-
 ## N152CarrySeparation
 
 **registered-result** — Exact carry separation, symbolic entry construction, and boundary compatibility
@@ -1758,8 +1756,6 @@ For the original rec0/U20/V3 N76 moving-cut fixture, acceptance of all152 origin
 
 **Root modules:** [P196.N152CycleLift.Assembly](<../lean/P196/N152CycleLift/Assembly.lean>), [P196.N152CycleLift.Gates](<../lean/P196/N152CycleLift/Gates.lean>).
 
-**Result documentation:** [reports/N152CycleLift.md](<../reports/N152CycleLift.md>), [results/N152CycleLift.md](<../results/N152CycleLift.md>).
-
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## N152EvenTails
@@ -1772,8 +1768,6 @@ Actual first152 modulo152 acceptance and Width18 imply source terminal<=17, succ
 
 **Root modules:** [P196.N152EvenTails.N152EvenTails](<../lean/P196/N152EvenTails/N152EvenTails.lean>).
 
-**Result documentation:** [reports/N152EvenTails.md](<../reports/N152EvenTails.md>), [results/N152EvenTails.md](<../results/N152EvenTails.md>).
-
 ## N152HeadHighCouplings
 
 **registered-result** — Actual N152 head/high affine couplings
@@ -1783,8 +1777,6 @@ Original Width18 modulo152 edge acceptance implies four exact actual head/high e
 **Endpoint registry:** [lean/registry.d/N152HeadHighCouplings.json](<../lean/registry.d/N152HeadHighCouplings.json>). **Modules:** 1. **Endpoint registrations:** 7.
 
 **Root modules:** [P196.N152HeadHighCouplings.HeadHighCouplings](<../lean/P196/N152HeadHighCouplings/HeadHighCouplings.lean>).
-
-**Result documentation:** [reports/N152HeadHighCouplings.md](<../reports/N152HeadHighCouplings.md>), [results/N152HeadHighCouplings.md](<../results/N152HeadHighCouplings.md>).
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round12/t12_m1/tables.md](<../calculation/decimal_frontier/round12/t12_m1/tables.md>), [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
@@ -1798,8 +1790,6 @@ Original modulo152 edge acceptance supplies the recovered mod9 mass recurrence u
 
 **Root modules:** [P196.N152LapCharge.PhysicalExport](<../lean/P196/N152LapCharge/PhysicalExport.lean>).
 
-**Result documentation:** [reports/N152LapCharge.md](<../reports/N152LapCharge.md>), [results/N152LapCharge.md](<../results/N152LapCharge.md>).
-
 ## N152LocalDomains
 
 **registered-result** — Nonclosing actual-window domains for genuine152-phase seams
@@ -1809,8 +1799,6 @@ Actual N152 source windows20..34 and96..110, with seam widths18 through35 and111
 **Endpoint registry:** [lean/registry.d/N152LocalDomains.json](<../lean/registry.d/N152LocalDomains.json>). **Modules:** 5. **Endpoint registrations:** 18.
 
 **Root modules:** [P196.N152LocalDomains.Transport](<../lean/P196/N152LocalDomains/Transport.lean>).
-
-**Result documentation:** [reports/N152LocalDomains.md](<../reports/N152LocalDomains.md>), [results/N152LocalDomains.md](<../results/N152LocalDomains.md>).
 
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
@@ -1824,8 +1812,6 @@ For the original rec0/U20/V3 decimal fixture, Width18 and all152 actual modulo15
 
 **Root modules:** [P196.N152OddTails.N152OddTails](<../lean/P196/N152OddTails/N152OddTails.lean>).
 
-**Result documentation:** [reports/N152OddTails.md](<../reports/N152OddTails.md>), [results/N152OddTails.md](<../results/N152OddTails.md>).
-
 **Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
 
 ## N152SeedReachability
@@ -1837,8 +1823,6 @@ For the exact rec0/U20/V3 seed family, actual acceptance of every original N152A
 **Endpoint registry:** [lean/registry.d/N152SeedReachability.json](<../lean/registry.d/N152SeedReachability.json>). **Modules:** 3. **Endpoint registrations:** 10.
 
 **Root modules:** [P196.N152SeedReachability.AcceptedSeparation](<../lean/P196/N152SeedReachability/AcceptedSeparation.lean>).
-
-**Result documentation:** [reports/N152SeedReachability.md](<../reports/N152SeedReachability.md>), [results/N152SeedReachability.md](<../results/N152SeedReachability.md>).
 
 ## N228ClosingPrefix844
 

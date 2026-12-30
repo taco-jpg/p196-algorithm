@@ -1,0 +1,166 @@
+import WidthReturn
+
+/-!
+Use short contiguous windows to supply all intervening flat-step
+obligations at a width entry. The two unknown incoming carries may
+change independently each clock. The same window need not cover all clocks.
+-/
+namespace Fusion196.Incoming
+open DecimalDigits FoldedDecimal DecimalWidthGrowth NormalizationBridge
+open Agent107.FoldedTransducer Lychrel196
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 8192
+
+def scan (v : Nat → Nat) (b : Nat) : Nat → Nat
+  | 0 => b
+  | i+1 => (v i + scan v b i) / 10
+
+def part (v : Nat → Nat) (b i : Nat) : Nat := (v i + scan v b i) % 10
+
+def flipAt (m : Nat) (v : Nat → Nat) (i : Nat) : Nat := v (m-1-i)
+
+def localStep (m : Nat) (v : Nat → Nat) (a b : Nat) (i : Nat) : Nat :=
+  part v a i + part (flipAt m v) b (m-1-i)
+
+def Fits (q : Nat → Nat) (s m : Nat) (v : Nat → Nat) : Prop :=
+  ∀ i, i < m → q (s+i) = v i
+
+/-- A window can overlap its reflection or cross the center. -/
+theorem fits_flip {q v : Nat → Nat} {s m L : Nat}
+    (ha : Admissible L q) (hb : s+m ≤ L) (hf : Fits q s m v) :
+    Fits q (L-(s+m)) m (flipAt m v) := by
+  intro i hi
+  rw [ha.2.2.2.1 _ (show L-(s+m)+i < L by omega)]
+  rw [show L-1-(L-(s+m)+i) = s+(m-1-i) by omega]
+  exact hf _ (by omega)
+
+theorem scan_eq {q v : Nat → Nat} {s m : Nat} (hf : Fits q s m v) :
+    ∀ i, i ≤ m → scan v (carry q s) i = carry q (s+i) := by
+  intro i
+  induction i with
+  | zero => intro _; rfl
+  | succ i ih =>
+    intro hi
+    change (v i + scan v (carry q s) i) / 10 = (q (s+i) + carry q (s+i)) / 10
+    rw [ih (by omega),hf i (by omega)]
+
+theorem part_eq {q v : Nat → Nat} {s m : Nat} (hf : Fits q s m v) (i : Nat) (hi : i < m) :
+    part v (carry q s) i = output q (s+i) := by
+  rw [part,scan_eq hf i (by omega),output,hf i hi]
+
+/-- Exact two-sided boundary transfer for a nongrowing step. -/
+theorem fits_next {q v : Nat → Nat} {s m L : Nat}
+    (ha : Admissible L q) (hz : carry q L = 0) (hb : s+m ≤ L) (hf : Fits q s m v) :
+    Fits (nextColumns q L) s m (localStep m v (carry q s) (carry q (L-(s+m)))) := by
+  intro i hi
+  have hr := fits_flip ha hb hf
+  rw [localStep,part_eq hf i hi,part_eq hr (m-1-i) (by omega)]
+  rw [nextColumns,if_pos hz,columnSum,reflected]
+  rw [show L-1-(s+i) = L-(s+m)+(m-1-i) by omega]
+
+/-- Test all two-bit choices at each of k flat steps. At the requested
+depth at least one local coefficient must still be large. -/
+def robust (m : Nat) : Nat → (Nat → Nat) → Bool
+  | 0, v => (List.range m).any (fun i => decide (10 ≤ v i))
+  | k+1, v => [0,1].all (fun a => [0,1].all
+      (fun b => robust m k (localStep m v a b)))
+
+theorem robust_step {k m : Nat} {v : Nat → Nat} {a b : Nat}
+    (h : robust m (k+1) v = true) (ha : a ≤ 1) (hb : b ≤ 1) :
+    robust m k (localStep m v a b) = true := by
+  rw [robust,List.all_eq_true] at h
+  have hx := h a (by simp; omega)
+  rw [List.all_eq_true] at hx
+  exact hx b (by simp; omega)
+
+/-- There are at most four tests. Each may use any contiguous window
+of between one and five coefficients, in any active position. -/
+def Covered (L : Nat) (q : Nat → Nat) : Prop :=
+  ∀ k, k < lowerPotential (q 0) →
+    ∃ s m v, 0 < m ∧ m ≤ 5 ∧ s + m ≤ L ∧ Fits q s m v ∧ robust m k v = true
+
+variable {L : Nat} {q : Nat → Nat}
+
+theorem covered_nonlow (ha : Admissible L q) (hc : Covered L q) :
+    ¬ (∀ i, i < L → q i ≤ 9) := by
+  intro hl
+  have h0 := hl 0 ha.1
+  have hpos := ha.2.1
+  have hk : 0 < lowerPotential (q 0) := by
+    unfold lowerPotential
+    split <;> omega
+  obtain ⟨s,m,v,_,_,hb,hf,hr⟩ := hc 0 hk
+  simp only [robust,List.any_eq_true,List.mem_range,decide_eq_true_eq] at hr
+  obtain ⟨i,hi,hv⟩ := hr
+  have hh := hl (s+i) (by omega)
+  rw [hf i hi] at hh
+  omega
+
+theorem covered_flat (ha : Admissible L q) (hc : Covered L q) (hz : carry q L = 0) :
+    Covered L (nextColumns q L) := by
+  have hd := lower_potential_step q L ha
+  rw [nextWidth,if_pos hz] at hd
+  intro k hk
+  obtain ⟨s,m,v,hm,hle,hb,hf,hr⟩ := hc (k+1) (by omega)
+  refine ⟨s,m,_,hm,hle,hb,fits_next ha hz hb hf,robust_step hr ?_ ?_⟩
+  · exact carry_bounded q L ha.2.2.1 _ (by omega)
+  · exact carry_bounded q L ha.2.2.1 _ (by omega)
+
+/-- Total proposed return ignoring the safety test. Its zero branch is
+unreachable with fuel five on admissible data. -/
+def land : Nat → Nat → (Nat → Nat) → (Nat → Nat)
+  | 0, _, q => q
+  | k+1, L, q =>
+    if carry q L = 0 then land k L (nextColumns q L)
+    else nextColumns q L
+
+theorem covered_hop (k : Nat) (ha : Admissible L q) (hc : Covered L q)
+    (hk : lowerPotential (q 0) < k) :
+    hop k L q = some (land k L q) := by
+  induction k generalizing q with
+  | zero => omega
+  | succ k ih =>
+    by_cases hz : carry q L = 0
+    · have hv := admissible_next q L ha
+      have hd := lower_potential_step q L ha
+      rw [nextWidth,if_pos hz] at hv hd
+      have hn : splitB (foldPrefix L (nextColumns q L)) ≠ true :=
+        fun h => covered_nonlow ha hc ((flat_split_low ha hz).mp h)
+      rw [hop,land,if_pos hz,if_pos hz,if_neg hn]
+      exact ih hv (covered_flat ha hc hz) (by omega)
+    · rw [hop,land,if_neg hz,if_neg hz]
+
+/-- Under entry coverage, ordinary closure at the landing suffices.
+The hypothesis is only on admissible physical width entries. -/
+theorem covered_pass (A : Family) (hs : A 3 origin)
+    (hc : ∀ L q, Admissible L q → Entry L q → A L q →
+      Covered L q ∧ A (L+1) (land 5 L q)) : Pass A := by
+  refine ⟨hs,?_⟩
+  intro L q ha he hm
+  obtain ⟨hcov,hn⟩ := hc L q ha he hm
+  exact ⟨_,covered_hop 5 ha hcov (Nat.lt_succ_of_le (lowerPotential_bounded _)),hn⟩
+
+theorem covered_sound (A : Family) (hs : A 3 origin)
+    (hc : ∀ L q, Admissible L q → Entry L q → A L q →
+      Covered L q ∧ A (L+1) (land 5 L q)) : Decimal196Conjecture :=
+  pass_sound (covered_pass A hs hc)
+
+/-- Concrete window tests include the two first nontrivial boundary
+effects. At depth three two adjacent columns can suffice. -/
+theorem window_examples :
+    robust 3 1 (fun i => [11,14,11].getD i 0) = true ∧
+    robust 5 2 (fun i => [6,14,16,14,6].getD i 0) = true ∧
+    robust 2 3 (fun i => [7,11].getD i 0) = true := by
+  decide +kernel
+
+theorem origin_covered : Covered 3 origin := by
+  intro k hk
+  have h : lowerPotential (origin 0) = 1 := by decide +kernel
+  have h0 : k = 0 := by omega
+  subst k
+  exact ⟨1,1,fun _ => 18,by decide,by decide,by decide,
+    fun i hi => by rw [show i = 0 by omega]; decide +kernel,by decide +kernel⟩
+
+end Fusion196.Incoming

@@ -1,0 +1,70 @@
+import MultiScan
+
+/-! Exact projection of every canonical history, including changing widths.
+The supplied length k counts the fixed prefix and d counts extra columns. -/
+set_option autoImplicit false
+namespace PrefixCycleLift.TwoColumn
+open SevenColumnProjection DecimalDigits FoldedDecimal Lychrel196 Agent105WidthSupport9df76b
+
+def following (P : Nat → Word) : Nat → Nat → List Word
+  | _, 0 => []
+  | i, t+1 => P (i+1) :: following P (i+1) t
+
+theorem scan_of_history (d steps : Nat) (P U : Nat → Word)
+    (bound : ∀ i, i ≤ steps → Bounded d (U i))
+    (edge : ∀ i, i < steps →
+      ForwardAdmitted (P i ++ U i) (P (i+1) ++ U (i+1))) :
+    scan d (P 0) (following P 0 steps) = true := by
+  have aux (t i : Nat) (ht : i+t ≤ steps) :
+      Coherent d (P i) (following P i t) (U i) := by
+    induction t generalizing i with
+    | zero => exact True.intro
+    | succ t ih =>
+      exact ⟨U (i+1), bound (i+1) (by omega), edge i (by omega), ih (i+1) (by omega)⟩
+  exact (scan_iff ..).mpr ⟨U 0,bound 0 (by omega),aux steps 0 (by omega)⟩
+
+theorem physical_scan (n time k d steps : Nat)
+    (W : Nat → Nat) (D : Nat → Nat → Nat)
+    (can : ∀ i, i ≤ steps → Canonical (orbit n (time+i)) (D i) (W i))
+    (wide : k+d ≤ W 0) :
+    let P := fun i => wordPrefix (columnSum (D i) (W i)) k
+    scan d (P 0) (following P 0 steps) = true := by
+  intro P
+  let Q := fun i => columnSum (D i) (W i)
+  let U := fun i => (wordPrefix (Q i) (k+d)).drop k
+  have stepCan (i : Nat) (hi : i < steps) :
+      Canonical (step (orbit n (time+i))) (D (i+1)) (W (i+1)) := by
+    change Canonical (orbit n ((time+i)+1)) (D (i+1)) (W (i+1))
+    rw [Nat.add_assoc]
+    exact can (i+1) (by omega)
+  have width (i : Nat) (hi : i ≤ steps) : k+d ≤ W i := by
+    induction i with
+    | zero => exact wide
+    | succ i ih =>
+      have he := canonical_step_width (can i (by omega)) (stepCan i (by omega))
+      have := ih (by omega)
+      omega
+  have cat (i : Nat) : P i ++ U i = wordPrefix (Q i) (k+d) := by
+    have h := List.take_append_drop k (wordPrefix (Q i) (k+d))
+    have ht : (wordPrefix (Q i) (k+d)).take k = wordPrefix (Q i) k := by
+      rw [wordPrefix_eq_range_map,wordPrefix_eq_range_map,← List.map_take,
+          List.take_range,Nat.min_eq_left (by omega)]
+    rw [ht] at h
+    exact h
+  apply scan_of_history d steps P U
+  · intro i hi
+    constructor
+    · simp [U]
+    · intro x hx
+      have mem : x ∈ wordPrefix (Q i) (k+d) := List.mem_of_mem_drop hx
+      rw [wordPrefix_eq_range_map] at mem
+      obtain ⟨j,hj,rfl⟩ := List.mem_map.mp mem
+      have hj' := List.mem_range.mp hj
+      have := width i hi
+      exact Nat.lt_succ_of_le (columnSum_bounded (D i) (W i) (can i hi).2.1 j (by omega))
+  · intro i hi
+    rw [cat,cat]
+    exact canonical_step_prefix_admitted (k+d) (can i (by omega)) (stepCan i hi)
+      (width i (by omega))
+
+end PrefixCycleLift.TwoColumn

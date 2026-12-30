@@ -1,0 +1,103 @@
+import BadImageTest
+import P196.Direct196Inverse.NineCode
+
+/-!
+An exact input-label test from a surviving target plus the current growth
+bit. The target test alone fails at actual times 13 and 19.
+-/
+namespace Fusion196.Incoming
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open P196.Direct196Inverse
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 800000
+
+variable {L : Nat} {q r : Nat → Nat}
+
+theorem low_output (ha : Admissible L q) (hl : ∀ i, i < L → q i ≤ 9) :
+    carry q L = 0 ∧ ∀ i, i < L → nextColumns q L i = 2*q i := by
+  have hz := (DecimalCarry.small_digit_sums_give_palindrome L q (carry q) (output q)
+    ha.2.2.2.1 hl (fun i _ => column_equation q i) rfl).1
+  refine ⟨hz L (Nat.le_refl _),?_⟩
+  intro i hi
+  have h := next_column_no_overflow q L i hi ha.2.2.2.1 (hz _ (Nat.le_refl _))
+  rw [hz (i+1) (by omega),hz (L-i) (by omega),hz i (by omega),hz (L-1-i) (by omega)] at h
+  omega
+
+theorem half_inverse (ha : Admissible L r) (hs : splitB (foldPrefix L r) = true) :
+    Parent L (fun i => r i / 2) r := by
+  obtain ⟨he,hc⟩ := (splitB_fold ha).mp hs
+  have hl (i : Nat) (hi : i < L) : r i / 2 ≤ 9 := by
+    have := ha.2.2.1 i hi
+    omega
+  have hv : Admissible L (fun i => r i / 2) := by
+    refine ⟨ha.1,?_,fun i hi => Nat.le_trans (hl i hi) (by decide),?_,?_⟩
+    · have := he 0 ha.1
+      have := ha.2.1
+      omega
+    · intro i hi
+      rw [ha.2.2.2.1 i hi]
+    · intro i hi heq
+      have := hc i hi heq
+      omega
+  obtain ⟨hz,hh⟩ := low_output hv hl
+  refine ⟨hv,hz,?_⟩
+  intro i hi
+  rw [hh i hi]
+  have := he i hi
+  omega
+
+/-- No mark survives on a target whose pairs are even. Use the existing
+full inverse theorem, including its width-one case. -/
+theorem recover_split (hp : Parent L q r) (ha : Admissible L r)
+    (hs : splitB (foldPrefix L r) = true) :
+    Same L q (fun i => r i / 2) := by
+  apply complete_recovery hp (half_inverse ha hs)
+  intro i hi
+  have he := ((splitB_fold ha).mp hs).1 i (by omega)
+  have hn : r i ≠ 9 := by omega
+  simp [mark,hn]
+
+/-- Physical nongrowth is the missing discriminator whenever the image
+is allowed to survive its own immediate safety test. -/
+theorem source_bad_iff (ha : Admissible L q)
+    (hsurv : ¬ BadWord (nextWidth q L) (nextColumns q L)) :
+    BadWord L q ↔ carry q L = 0 ∧
+      splitB (foldPrefix (nextWidth q L) (nextColumns q L)) = true := by
+  have hv := NormalizationBridge.admissible_next q L ha
+  constructor
+  · rintro (hl | ⟨hh,hx⟩)
+    · obtain ⟨hz,hr⟩ := low_output ha hl
+      refine ⟨hz,(splitB_fold hv).mpr ?_⟩
+      rw [nextWidth,if_pos hz]
+      constructor
+      · intro i hi
+        rw [hr i hi]
+        omega
+      · intro i hi heq
+        rw [hr i hi]
+        have := ha.2.2.2.2 i hi heq
+        omega
+    · have h4 := (exceptional_next_four L q ha hh hx).2
+      exact False.elim (hsurv (.inl (fun i hi => Nat.le_trans (h4 i hi) (by decide))))
+  · rintro ⟨hz,hs⟩
+    rw [nextWidth,if_pos hz] at hv hs
+    have hp : Parent L q (nextColumns q L) := ⟨ha,hz,fun _ _ => rfl⟩
+    have ht := recover_split hp hv hs
+    refine .inl ?_
+    intro i hi
+    rw [(ht.1 i hi).1]
+    have := hv.2.2.1 i hi
+    omega
+
+/-- An admissible physical edge with no immediate hit on either of its
+two rows must grow whenever the target passes the split test. -/
+theorem safe_split_grows (ha : Admissible L q)
+    (hu : ¬ BadWord L q) (hv : ¬ BadWord (nextWidth q L) (nextColumns q L))
+    (hs : splitB (foldPrefix (nextWidth q L) (nextColumns q L)) = true) :
+    nextWidth q L = L + 1 := by
+  have hn : carry q L ≠ 0 := fun hz => hu ((source_bad_iff ha hv).mpr ⟨hz,hs⟩)
+  exact if_neg hn
+
+end Fusion196.Incoming
