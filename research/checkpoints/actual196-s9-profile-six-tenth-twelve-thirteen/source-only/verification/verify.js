@@ -1,0 +1,25 @@
+function(input,H){
+ const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ck=(label,pass)=>checks.push({label,pass:!!pass});
+ const {source,audit,api,closure,data,prior_source,prior_api,prior_closure,all_roots}=input,ep=api.endpoints[0],def=api.definitions[0],words=data.roots.map(r=>r.word);
+ ck("exact source and audit identities",eq(H(source),api.source)&&eq(H(audit),api.audit));
+ ck("complete164-byte six-caller public type",source.includes("theorem "+ep.name+ep.raw_type+" := by")&&eq(H(ep.raw_type),ep.raw_type_pin)&&ep.raw_type_pin.bytes===164&&eq(ep.explicit_callers,["k","W","d","hW","can","word"])&&audit.includes("example"+ep.raw_type+" := by"));
+ ck("two exact new guarded words",words.length===2&&eq(words,[[2,1,10,9,13,10,18,16,18,12],[2,1,10,9,13,10,18,16,18,13]])&&words.every(w=>all_roots.some(r=>eq(r.word,w))));
+ ck("complete two-word definition and both literal audit callers",source.includes(def.declaration)&&eq(H(def.declaration),def.pin)&&eq(JSON.parse(def.declaration.split(":=")[1]),words)&&words.every(w=>audit.includes("(word : wordPrefix (columnSum d W) 10="+JSON.stringify(w)+") : False := by")));
+ const parsed=[...source.matchAll(/\.node\s+(\d+)\s+(\[[\d,\s]+\])\s+(\d+)/g)].map(m=>({code:+m[1],word:JSON.parse(m[2]),rank:+m[3]})),byWord=new Map(data.nodes.map(x=>[x.word.join(","),x]));
+ ck("256 distinct literal rank-tree rows",parsed.length===256&&new Set(parsed.map(x=>x.code)).size===256&&data.nodes.length===256&&parsed.every(x=>{const n=byWord.get(x.word.join(","));return n&&n.code===x.code&&n.rank===x.rank;}));
+ ck("all length10 coefficient words and injective base19 codes",parsed.every(x=>x.word.length===10&&x.word.every(v=>Number.isInteger(v)&&0<=v&&v<=18)&&x.code===x.word.reduce((n,v)=>19*n+v,1)&&Number.isSafeInteger(x.code)));
+ ck("all five reflected pairs exclude width10 boundary",parsed.every(x=>x.word.some((v,i)=>v!==x.word[9-i])));
+ ck("110 inverse-empty leaves and finite ranks through7",data.nodes.filter(x=>x.ng.length+x.g.length===0).length===110&&data.nodes.every(x=>x.rank>=0&&x.rank<=7&&(x.rank!==0||x.ng.length+x.g.length===0))&&words.every(w=>byWord.get(w.join(",")).rank===7));
+ ck("all217 nongrowing and40 growing entries descend inside certificate",data.nodes.reduce((n,x)=>n+x.ng.length,0)===217&&data.nodes.reduce((n,x)=>n+x.g.length,0)===40&&data.nodes.every(x=>[...x.ng,...x.g].every(w=>byWord.has(w.join(","))&&byWord.get(w.join(",")).rank<x.rank)));
+ ck("only original complete inverse checker is used",source.includes("CheckedRows certificate SevenColumn.prefixPredecessors := by\n  unfold CheckedRows\n  decide")&&source.includes("checkedRows_closed certificate_rows hit member")&&data.pending_terminal_dependencies===0);
+ const body=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+ ck("complete width10 reflection, predecessor and rank proof is literal reuse",body(source,"private theorem certificate_rows","private theorem all_initial")===body(prior_source,"private theorem certificate_rows","private theorem all_initial"));
+ ck("both complete relocated helpers remain literal",api.relocated_helpers.length===2&&eq(api.relocated_helpers,prior_api.relocated_helpers)&&api.relocated_helpers.every(x=>source.includes(x.new_declaration)));
+ ck("initial7 bound and final8 induction match ranks",source.includes("checkInitial certificate 7 p=true")&&source.includes("actual_bounded_rank_impossible 8 r (by omega) k W d hW can hit"));
+ ck("same five accepted providers and zero pending imports",closure.accepted_provider_count===5&&closure.pending_dependency_count===0&&closure.pending_dependencies.length===0&&eq(closure.accepted_providers,prior_closure.accepted_providers)&&eq(closure.graph,prior_closure.graph)&&eq(closure.direct_imports,prior_closure.direct_imports));
+ ck("exact direct imports plus Lean",eq(source.split("\n").filter(s=>s.startsWith("import ")).map(s=>s.slice(7)),["Lean",...closure.direct_imports]));
+ ck("all five complete accepted interfaces and ordered audit calls retained",eq(api.imported_interfaces,prior_api.imported_interfaces)&&api.imported_interfaces.length===5&&api.imported_interfaces.every(t=>eq(H(t.raw_type),t.raw_type_pin)&&audit.includes("example"+t.raw_type+" := by\n  exact "+t.qualified_name+" "+t.explicit_callers.join(" "))&&audit.includes("#print axioms "+t.qualified_name)));
+ ck("public source and imported endpoint axiom reports are present",source.includes("#print axioms "+ep.name)&&source.includes("#print axioms deadProfileSixTenWords")&&audit.includes("#print axioms "+ep.qualified_name));
+ ck("no placeholder or custom axiom declaration",![source,audit].some(s=>/\bsorry\b|\badmit\b|\bnative_decide\b|^\s*axiom\s/m.test(s)));
+ return{schema:"P196_PROFILE_SIX_TENTH_12_13_PREPARATION_V1",status:"SOURCE_ONLY_UNCOMPILED",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,finite:api.finite,native_invocations:0,inverse_recomputations:0,scope:"Source/API/certificate consistency only. Complete inverse and actual orbit theorem acceptance still require Lean4.19.0. The inherited proof method is reused with attribution, not re-proved."};
+}

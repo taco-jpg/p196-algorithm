@@ -1,0 +1,9 @@
+# Original10 frontier batch003 — exact delta
+
+Status: COMPUTATIONAL_ONLY_UNCOMPILED. This delta reconstructs the entire26097-row /69064-node snapshot. It appends5043 original10 rows and23785 nodes, replaces1247 earlier node records, and preserves all original213 roots and both focused queues/cursors.93 roots are computationally closed;120 remain. The two new row7 roots have the complete source-only profile6 certificate co-published in this commit.
+
+Recover the exact base JSON from commit939c44ec18c4f0b7ea1e9cbe6f1ffb5f871a12f3 at research/checkpoints/actual196-s9-original-ten-inverse-frontier/batch002/SNAPSHOT.json. Its complete byte/SHA256/Git identities are in FRONTIER_DELTA.json.base. Evaluate RECONSTRUCT.js.txt with that parsed base and parsed delta. JSON.stringify of its returned object must exactly match FRONTIER_DELTA.json.post:4036978 bytes, Git482408467642c4c171c8760b2be48fdc7a4b91c0, SHA2563fa3fdfb74cf4b44b090d324e39327df7c6e56ef86b1ba649acce3924838a920. This exact reconstruction was checked before publication.
+
+Use the original engine from b0a04ee6279d0db79f01835acc5327b660086ed6/batch000 and focused scheduler from20291e72b6eea7169e8b7d8ad2ccc6ed246f5192/batch001, retaining the global queue and all specializations. The second focus cursor is8029 of28055 queued entries after7500 original10 calls; processed/skipped entries must remain. The first root163 focus remains unchanged. Pending queue length is not identical to the number of type0 nodes.
+
+checks/ contains explicit original Lean prefixPredecessors equalities for rows21054–26096. All earlier raw rows and their Lean sources remain at the pinned prior checkpoints. No inverse row should be rerun on resume. No other-width inverse, forward survivor-table evaluation, accepted-provider replay or native invocation occurred. Full P196 remains open.
