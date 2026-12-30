@@ -2456,6 +2456,42 @@ def historical_document_tool(root, manifest, target):
     return root / "docs/audit/history/tooling/24312e30" / (Path(target).name + ".original")
 
 
+def retired_runtime_files(root):
+    """Resolve exact CP162 runtime copies retained once in the current tree."""
+    index = root / "docs/history/automata/first-hit-runtime/runtime-restoration.json"
+    if not index.exists():
+        return {}
+    if index.is_symlink() or not index.resolve().is_relative_to(root.resolve()):
+        raise ValueError("Unsafe runtime restoration record")
+    record = json.loads(index.read_bytes())
+    canonical = record["canonical_directory"]
+    former = record["former_directories"]
+    members = record["files"]
+    if (record["schema_version"] != 1 or not _digest(record["archive_commit"], 40)
+            or not _digest(record["directory_git_tree"], 40) or not _safe_relative(canonical)
+            or not former or not all(_safe_relative(name) for name in former)
+            or len(set(former)) != len(former) or canonical in former
+            or not members):
+        raise ValueError("Invalid checkpoint runtime restoration record")
+    aliases = {}
+    for name, expected in members.items():
+        if not _safe_relative(name) or len(Path(name).parts) != 1 or not _digest(expected, 40):
+            raise ValueError("Invalid retained runtime file identity: " + name)
+        path = root / canonical / name
+        if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+            raise ValueError("Missing or unsafe retained runtime file: " + str(path))
+        raw = path.read_bytes()
+        actual = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        if actual != expected:
+            raise ValueError("Retained runtime file identity differs: " + str(path))
+        for directory in former:
+            old = root / directory / name
+            if old.exists() or old.is_symlink():
+                raise ValueError("Retired runtime copy is still present: " + str(old))
+            aliases[old] = path
+    return aliases
+
+
 def run(verify_generated=False):
     from source_coverage import document_moves
     moved_documents = document_moves(ROOT)
@@ -2470,6 +2506,7 @@ def run(verify_generated=False):
     manifests = []
     generated = []
     documentation = DocumentationTranslationProvenance(ROOT)
+    retained_runtime = retired_runtime_files(ROOT)
     previous_path = DATA / "checkpoint_audit.json"
     previous = json.loads(previous_path.read_text()) if previous_path.exists() else {}
 
@@ -2507,6 +2544,10 @@ def run(verify_generated=False):
         if role == "transported-file" or target.startswith(("calculation/", "lean/", "reports/", "results/", "docs/", "tools/", "reproduction/")):
             candidate = ROOT / target
         row = {"manifest": manifest, "declared_path": historical or target, "role": role}
+        if candidate in retained_runtime and (expected or expected_git_blob):
+            candidate = retained_runtime[candidate]
+            historical = historical or target
+            snapshot = None
         if expected and candidate.is_file():
             snapshot_tool = historical_document_tool(ROOT, manifest, target)
             if snapshot_tool is not None:
