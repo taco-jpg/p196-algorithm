@@ -4,5 +4,5 @@
 - q_g is2 modulo9; its residue modulo11 is0 at odd h and 5 at even h.
 - Thus the canonical source obstruction does not exclude all odd-width gauges. Subsequent dynamics still coincide exactly.
 - Lean: `lean/P196/X07FiveReturnGauge/Basic.lean`; registry: `lean/registry.d/X07FiveReturnGauge.json`.
-- Report and further PAPER PROOF results: `reports/X07GaugeReturnClosure.md`.
+- Report and further PAPER PROOF results: `reports/dynamics/repunit-quotients/gauge-return-closure.md`.
 - No indefinitely composable bridge or decimal Lychrel certificate is claimed.

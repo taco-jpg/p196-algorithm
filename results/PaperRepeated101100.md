@@ -10,4 +10,4 @@ All source coefficient itineraries are proved six-periodic, including cyclic bou
 `canonical_column_exists_iff` gives existence exactly in bases 4,5,6; `primitive_root_count` supplies the earlier period-six four-history classification.
 No higher spatial column, reachable SCC, center, ordinary integer orbit, Lychrel/196 conclusion, rotational quotient, or numerical-control census is claimed.
 Lean: `lean/P196/PaperRepeated101100/`; registry: `lean/registry.d/PaperRepeated101100.json`.
-Coverage: [PaperRepeated101100Coverage.md](../reports/PaperRepeated101100Coverage.md).
+Coverage: [PaperRepeated101100Coverage.md](../reports/automata/carry-transducers/repeated-101100-canonical-root-coverage.md).
