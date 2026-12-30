@@ -1,0 +1,165 @@
+name: Verify and publish prefix reproduction moves
+on:
+  push:
+    branches: [cleanup/subject-document-relocations]
+    paths: [.github/workflows/verify-prefix-reproduction-moves.yml]
+permissions:
+  contents: read
+concurrency:
+  group: prefix-reproduction-moves
+  cancel-in-progress: false
+env:
+  P196_BASE: bf8c56c5c442b6a1fdca3c95497c1dccc8c445e1
+  P196_ORIGINAL_BASE: e5cf080527138839260d082b26ee328f296a674e
+  P196_CANDIDATE: 7a2a9a667663780e962af474aed8512e7dce2f6b
+  P196_INPUT_TREE: 67bca609bf014f527fac1085ee3f115f9fbde058
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  verify:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.P196_CANDIDATE }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Bind the prefix reproduction inputs and pinned history
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$P196_CANDIDATE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$P196_INPUT_TREE"
+          test "$(git cat-file -p HEAD | awk '/^parent / {print $2}')" = "$P196_BASE"
+          git fetch --no-tags --depth=1 origin "$P196_BASE"
+          git diff --exit-code "$P196_BASE" HEAD -- lean .github
+          python3 -B - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          commits = {
+              '4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+              'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+              '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+              '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+              '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+              '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+              'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+              'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+              'ea713112f7766907e748751b1c599da42edd0c15',
+              'f53d96cfc8711d27bf2c3088667bcd0af26a66ed',
+          }
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              ref = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if ref is not None:
+                  if not isinstance(ref, str) or not re.fullmatch(r'[0-9a-f]{40}', ref):
+                      raise SystemExit(f'Invalid checkpoint source in {path}')
+                  commits.add(ref)
+          for ref in sorted(commits):
+              if subprocess.run(['git', 'cat-file', '-e', ref + '^{commit}'],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+                  subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', ref], check=True)
+          PY
+      - name: Run canonical maintenance and verification
+        run: |
+          set -euo pipefail
+          find research/prefixes research/certificates/prefix-chain-audit -name '*.sh' -exec bash -n {} \;
+          python3 -B - <<'PY'
+          import ast
+          from pathlib import Path
+          for source in (Path('research/prefixes'), Path('research/certificates/prefix-chain-audit')):
+              for path in source.rglob('*.py'):
+                  ast.parse(path.read_bytes(), filename=str(path))
+          PY
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/check_references.py --write
+          python3 -B tools/audit_checkpoints.py --write --check
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/research_catalog.py --check
+          python3 -B tools/check_references.py --check
+          python3 -B tools/audit_checkpoints.py --check
+          python3 -B tools/audit_preservation.py --check
+          python3 -B tools/check_documentation_language.py --check
+          python3 -B tools/verify.py --changed "$P196_BASE"
+      - name: Preserve the exact checked catalog delta
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/p196-checked"
+          python3 -B - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools')
+          import research_catalog
+          allowed = set(research_catalog.OUTPUTS) | set(research_catalog.OBSOLETE_OUTPUTS) | {
+              'docs/audit/reference_audit.json', 'docs/audit/external_links.tsv',
+              'docs/audit/checkpoint_inventory.tsv', 'docs/audit/checkpoint_audit.json',
+              'docs/audit/frozen_source_map.tsv',
+          }
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          paths = {p.decode() for p in (git('diff', '--name-only', '-z', 'HEAD') +
+                   git('ls-files', '--others', '--exclude-standard', '-z')).split(b'\0') if p}
+          assert paths and paths <= allowed, sorted(paths - allowed)
+          for name in sorted(paths):
+              path = Path(name)
+              assert (path.is_file() and not path.is_symlink()) or (
+                  not path.exists() and name in research_catalog.OBSOLETE_OUTPUTS), name
+          subprocess.run(['git', 'add', '-A', '--', *sorted(paths)], check=True)
+          out = Path(os.environ['RUNNER_TEMP']) / 'p196-checked'
+          (out / 'catalog.patch').write_bytes(git('diff', '--no-ext-diff', '--cached', '--binary', '--full-index', 'HEAD'))
+          (out / 'tree').write_bytes(git('write-tree'))
+          (out / 'allowed.json').write_text(json.dumps(sorted(allowed)))
+          print('CHECKED_TREE', (out / 'tree').read_text().strip())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checked-prefix-reproduction-moves
+          path: ${{ runner.temp }}/p196-checked
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.P196_CANDIDATE }}
+          fetch-depth: 2
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-prefix-reproduction-moves
+          path: ${{ runner.temp }}/p196-checked
+      - name: Publish the verified tree from its unchanged base
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$P196_CANDIDATE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$P196_INPUT_TREE"
+          test "$(git rev-parse 'HEAD^')" = "$P196_BASE"
+          current=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [ "$current" != "$P196_ORIGINAL_BASE" ] && [ "$current" != "$P196_BASE" ]; then
+            git fetch --no-tags --depth=2 origin "$current"
+            test "$(git rev-parse "$current^")" = "$P196_BASE"
+            test "$(git show -s --format=%s "$current")" = "Regenerate and verify the subject document catalog"
+            python3 -B - "$P196_BASE" "$current" <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          allowed = set(json.loads((Path(os.environ['RUNNER_TEMP']) / 'p196-checked/allowed.json').read_text()))
+          delta = subprocess.check_output(['git', 'diff', '--no-renames', '--name-only', '-z', sys.argv[1], sys.argv[2]])
+          paths = {part.decode() for part in delta.split(b'\0') if part}
+          assert paths and paths <= allowed, sorted(paths - allowed)
+          PY
+          elif [ "$current" = "$P196_ORIGINAL_BASE" ]; then
+            git fetch --no-tags --depth=1 origin "$current"
+          fi
+          git apply --index --binary "$RUNNER_TEMP/p196-checked/catalog.patch"
+          checked=$(git write-tree)
+          test "$checked" = "$(cat "$RUNNER_TEMP/p196-checked/tree")"
+          git diff --cached --exit-code -- lean tools .github
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' -c commit.gpgSign=false commit-tree "$checked" -p "$current" -p "$P196_CANDIDATE" -m 'Publish verified prefix reproduction packages by mathematical subject')
+          git push origin "$commit:refs/heads/main"
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$commit"
+          echo "PUBLISHED $commit"
