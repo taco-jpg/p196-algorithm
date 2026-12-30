@@ -8,6 +8,7 @@ Programs, exact inputs, outputs and releases are kept together by research topic
 | [neutral_band](neutral_band/) | Neutral-band computations and controls. |
 | [new_structures](new_structures/) | Alternative templates, renewals and moving-wall investigations. |
 | [chain_hunt_2026-11-11](chain_hunt_2026-11-11/) | Historical chain-hunt snapshot, consolidated here from the repository root. |
+| [Base-20 neutral band](nondecimal/base-20/neutral-band/) | Certificate inputs, reconstruction and independent arithmetic replay. |
 | [paper](paper/) | Computational exposition and paper material. |
 
 Engine release ZIPs and `math_v*.zip` remain immutable. The offline prefix certificates in `math_v7.zip` are outside the active Lean build and retain their original resource requirements.
