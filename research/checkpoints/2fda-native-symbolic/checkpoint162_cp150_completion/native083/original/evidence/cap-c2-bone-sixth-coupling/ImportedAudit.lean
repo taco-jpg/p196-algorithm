@@ -1,3 +1,0 @@
-import P196.Actual196C2BOneSixthCoupling
-#check @Actual196C2BOneSixthCoupling.bone_sixth_from_original_maps
-#print axioms Actual196C2BOneSixthCoupling.bone_sixth_from_original_maps

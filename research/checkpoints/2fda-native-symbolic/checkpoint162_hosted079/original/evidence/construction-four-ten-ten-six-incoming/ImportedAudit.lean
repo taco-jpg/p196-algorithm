@@ -1,3 +1,0 @@
-import P196.Actual196FourTenTenSixIncoming
-#check @Actual196FourTenTenSixIncoming.actual_four_ten_ten_six_growing_source
-#print axioms Actual196FourTenTenSixIncoming.actual_four_ten_ten_six_growing_source

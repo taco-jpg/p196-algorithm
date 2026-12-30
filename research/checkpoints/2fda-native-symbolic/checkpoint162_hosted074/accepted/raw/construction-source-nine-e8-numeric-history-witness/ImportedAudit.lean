@@ -1,3 +1,0 @@
-import P196.SourceNineE8NumericHistoryWitness
-#check @SourceNineE8NumericHistoryWitness.exact_numeric_history
-#print axioms SourceNineE8NumericHistoryWitness.exact_numeric_history
