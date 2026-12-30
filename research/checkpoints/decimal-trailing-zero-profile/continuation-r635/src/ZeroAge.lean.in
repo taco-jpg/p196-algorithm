@@ -1,0 +1,68 @@
+import ZeroPull
+
+/-! Lift the six backward obstructions through actual ordinary decimal
+steps, preserving every digit and the true width of each row. -/
+namespace DecimalZeroProfile
+
+open DecimalDigits FoldedDecimal NormalizationBridge Lychrel196
+
+def Guard (t : Nat) (p : Front) : Prop :=
+  (1 ≤ t → ¬ exclude5 p) ∧ (2 ≤ t → ¬ exclude4 p) ∧
+  (3 ≤ t → ¬ exclude3 p) ∧ (4 ≤ t → ¬ exclude2 p) ∧
+  (5 ≤ t → ¬ exclude1 p) ∧ (6 ≤ t → ¬ exclude0 p)
+
+theorem guard_step {p : Front} {e t : Nat} (hv : ValidFront p) (he : e ≤ 1)
+    (hg : Guard t p) : Guard (t+1) (p.advance e) := by
+  obtain ⟨h5,h4,h3,h2,h1,_⟩ := hg
+  exact ⟨fun _ hs => pull5 hv he hs,
+    fun h hs => h5 (by omega) (pull4 hv he hs),
+    fun h hs => h4 (by omega) (pull3 hv he hs),
+    fun h hs => h3 (by omega) (pull2 hv he hs),
+    fun h hs => h2 (by omega) (pull1 hv he hs),
+    fun h hs => h1 (by omega) (pull0 hv he hs)⟩
+
+def Age (t n : Nat) : Prop :=
+  ∃ L d, 4 < L ∧ Canonical n d L ∧ Guard t (front (columnSum d L))
+
+theorem age_step {t n : Nat} (h : Age t n) : Age (t+1) (step n) := by
+  obtain ⟨L,d,hw,hd,hg⟩ := h
+  let q := columnSum d L
+  have ha : Admissible L q := canonical_admissible _ _ _ hd
+  have hq := ha.2.2.1
+  have hv : ValidFront (front q) := ⟨ha.2.1,hq 0 (by omega),hq 1 (by omega),
+    hq 2 (by omega),hq 3 (by omega)⟩
+  have hn := guard_step hv (carry_bounded q L hq (L-4) (by omega)) hg
+  rw [four_projection ha hw] at hn
+  obtain ⟨d',hd',hrep⟩ := representation_next n d q L hd (fun _ _ => rfl)
+  have hw' : 4 < nextWidth q L := by unfold nextWidth; split <;> omega
+  refine ⟨_,_,hw',hd',?_⟩
+  have hp : front (columnSum d' (nextWidth q L)) = front (nextColumns q L) := by
+    simp only [front,hrep 0 (by omega),hrep 1 (by omega),hrep 2 (by omega),hrep 3 (by omega)]
+  rw [hp]
+  exact hn
+
+theorem age_from_wide {n L : Nat} {d : Nat → Nat} (hw : 4 < L)
+    (hd : Canonical n d L) (t : Nat) : Age t (orbit n t) := by
+  induction t with
+  | zero =>
+    refine ⟨L,d,hw,hd,?_⟩
+    unfold Guard
+    exact ⟨by omega,by omega,by omega,by omega,by omega,by omega⟩
+  | succ t ih => exact age_step ih
+
+/-- The accepted quantitative width bound is enough for the base.
+No replay of the finite starting segment is needed. -/
+theorem actual196_age (t : Nat) (ht : 12 ≤ t) : Age (t-6) (orbit 196 t) := by
+  obtain ⟨d,L,hd,hw,_⟩ := DecimalWidthGrowth.numeric196_width_bounds 6
+  have h := age_from_wide (by omega : 4 < L) hd (t-6)
+  rw [← LychrelCertificates.orbit_add, show 6+(t-6)=t by omega] at h
+  exact h
+
+theorem ten_nine_tail {p : Front} {t : Nat} (h : Guard t p) (ht : 6 ≤ t)
+    (h0 : p.a = 10) (h1 : p.b = 9) (h2 : 10 ≤ p.c) :
+    p.c = 17 ∧ 13 ≤ p.d ∧ p.d ≤ 16 := by
+  have hg := h.2.2.2.2.2 ht
+  unfold exclude0 at hg
+  omega
+
+end DecimalZeroProfile

@@ -1,0 +1,143 @@
+import ZeroFour
+
+/-! A forced first bit and a forbidden three-bit pattern.
+All five entries belong to the same canonical row. -/
+namespace DecimalZeroProfile
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+
+/-- A hot pair at the end of a neutral strip forces every backward
+carry back to the beginning of the strip. -/
+theorem strip_reflected {q : Nat → Nat} {L a k : Nat}
+    (ha : Admissible L q) (hak : a ≤ k) (hk : k < L) (hhot : 10 ≤ q k)
+    (hmid : ∀ i, a ≤ i → i < k → q i = 9) : carry q (L-a) = 1 := by
+  have hb := carry_bounded q L ha.2.2.1 (L-a) (by omega)
+  apply Classical.byContradiction
+  intro hx
+  have hh : ∀ i, a ≤ i → i ≤ k → carry q (L-i) = 0 := by
+    intro i h
+    induction h with
+    | refl => intro _; omega
+    | @step i hi ih =>
+      intro hik
+      have hc := ih (by omega)
+      have he := (folded_carry_transition q L i (by omega) ha.2.2.2.1).2
+      have hv := hmid i hi (by omega)
+      rw [show L-(i+1) = L-1-i by omega]
+      omega
+  have hc := hh k hak (by omega)
+  have he := (folded_carry_transition q L k hk ha.2.2.2.1).2
+  omega
+
+theorem four_low_entrance {x y L k : Nat} {d e : Nat → Nat}
+    (hk : 4 ≤ k) (ph : Physical x y L k d e)
+    (hb : carry (columnSum d L) (L-1) = 0) :
+    Marked y ⟨1,0,9,9⟩ 1 := by
+  have hL := ph.frame.source.1
+  refine ⟨L+1,columnSum e (L+1),e,by omega,ph.now,fun i _ => rfl,?_,?_,by omega⟩
+  · have h1 := ph.frame.second
+    have h2 := ph.frame.middle 2 (by omega) (by omega)
+    have h3 := ph.frame.middle 3 (by omega) (by omega)
+    simp only [front,Front.mk.injEq]
+    exact ⟨ph.frame.outer,by omega,by omega,by omega⟩
+  · intro _
+    have h := ph.frame.boundary
+    apply strip_reflected (canonical_admissible y e (L+1) ph.now) hk (by omega) (by omega)
+    intro i hi hi'
+    have := ph.frame.middle i (by omega) hi'
+    omega
+
+private theorem flat_four {n L : Nat} {q d : Nat → Nat} {p : Front}
+    (hw : 4 < L) (hd : Canonical n d L) (hc : ∀ i, i < L → columnSum d L i = q i)
+    (h0 : q 0 ≤ 8) (hp : front q = p) :
+    ∃ d', Canonical (step n) d' L ∧
+      (∀ i, i < L → columnSum d' L i = nextColumns q L i) ∧
+      front (nextColumns q L) = p.advance (carry q (L-4)) := by
+  have ha := admissible_congr L _ q (canonical_admissible n d L hd) hc
+  have hg := outer_small_no_overflow q L ha h0
+  obtain ⟨d',hd',hc'⟩ := representation_next n d q L hd hc
+  rw [show nextWidth q L = L by simp [nextWidth,hg]] at hd' hc'
+  exact ⟨d',hd',hc',hp ▸ (four_projection ha hw).symm⟩
+
+/-- When the fifth pair equals nine and the low carry is zero,
+its successor is nine or eighteen depending on the reflected bit. -/
+theorem flat_fifth_nine {L : Nat} {q : Nat → Nat} (hw : 4 < L) (ha : Admissible L q)
+    (h0 : q 0 ≤ 8) (hl : carry q 4 = 0) (h4 : q 4 = 9) :
+    nextColumns q L 4 + 9 * carry q (L-4) = 18 := by
+  have hg := outer_small_no_overflow q L ha h0
+  have he := (folded_carry_transition q L 4 hw ha.2.2.2.1).2
+  have hu := carry_bounded q L ha.2.2.1 (L-1-4) (by omega)
+  rw [folded_emission_no_overflow q L 4 hw ha.2.2.2.1 hg]
+  omega
+
+/-- If the two first reflected bits at cut four are 1,0, then the
+fifth pair goes from nine to nine to eighteen, forcing the third bit. -/
+theorem high_four_paths {n L : Nat} {d q : Nat → Nat}
+    (hw : 4 < L) (hd : Canonical n d L) (hc : ∀ i, i < L → columnSum d L i = q i)
+    (hp : front q = ⟨1,1,0,0⟩) (h4 : q 4 ≤ 9) :
+    Marked (step n) ⟨2,2,0,0⟩ 0 ∨
+    Marked (step (step n)) ⟨4,4,0,2⟩ 1 ∨
+    Marked (step (step n)) ⟨4,4,0,3⟩ 0 := by
+  have ha := admissible_congr L _ q (canonical_admissible n d L hd) hc
+  have hs := hp
+  simp only [front,Front.mk.injEq] at hs
+  obtain ⟨h0,h1,h2,h3⟩ := hs
+  obtain ⟨d',hd',hc',hp'⟩ := flat_four hw hd hc (by omega) hp
+  have hb := carry_bounded q L ha.2.2.1 (L-4) (by omega)
+  by_cases hu : carry q (L-4) = 0
+  · rw [hu] at hp'
+    exact Or.inl ⟨L,nextColumns q L,d',hw,hd',hc',hp',by omega,by omega⟩
+  have hu' : carry q (L-4) = 1 := by omega
+  rw [hu'] at hp'
+  change front (nextColumns q L) = ⟨2,2,0,1⟩ at hp'
+  have he := (folded_carry_transition q L 4 hw ha.2.2.2.1).2
+  have hb' := carry_bounded q L ha.2.2.1 (L-1-4) (by omega)
+  have hl : carry q 4 = 0 := by simp [carry,h0,h1,h2,h3]
+  have ht := flat_fifth_nine hw ha (by omega) hl (by omega)
+  let r := nextColumns q L
+  have hr : r 4 = 9 := by change nextColumns q L 4 = 9; omega
+  have ha' := admissible_congr L _ r (canonical_admissible (step n) d' L hd') hc'
+  have hs' : front r = ⟨2,2,0,1⟩ := hp'
+  simp only [front,Front.mk.injEq] at hs'
+  obtain ⟨r0,r1,r2,r3⟩ := hs'
+  obtain ⟨d'',hd'',hc'',hp''⟩ := flat_four (q:=r) hw hd' hc' (by omega) hp'
+  have hv := carry_bounded r L ha'.2.2.1 (L-4) (by omega)
+  change front (nextColumns r L) = Front.advance ⟨2,2,0,1⟩ (carry r (L-4)) at hp''
+  right
+  by_cases h : carry r (L-4) = 0
+  · rw [h] at hp''
+    refine Or.inl ⟨L,nextColumns r L,d'',hw,hd'',hc'',hp'',?_,by omega⟩
+    intro _
+    have hl' : carry r 4 = 0 := by simp [carry,r0,r1,r2,r3]
+    have ht' := flat_fifth_nine hw ha' (by omega) hl' hr
+    have ha'' := admissible_congr L _ (nextColumns r L)
+        (canonical_admissible _ d'' L hd'') hc''
+    have hu'' := (folded_carry_transition _ L 4 hw ha''.2.2.2.1).2
+    have hb'' := carry_bounded _ L ha''.2.2.1 (L-4) (by omega)
+    omega
+  · rw [show carry r (L-4) = 1 by omega] at hp''
+    exact Or.inr ⟨L,nextColumns r L,d'',hw,hd'',hc'',hp'',by omega,by omega⟩
+
+theorem four_high_entrance {x y L k : Nat} {d e : Nat → Nat}
+    (hk : 4 ≤ k) (ph : Physical x y L k d e)
+    (hb : carry (columnSum d L) (L-1) = 1) :
+    Marked (step y) ⟨2,2,0,0⟩ 0 ∨
+    Marked (step (step y)) ⟨4,4,0,2⟩ 1 ∨
+    Marked (step (step y)) ⟨4,4,0,3⟩ 0 := by
+  have hL := ph.frame.source.1
+  apply high_four_paths (q:=columnSum e (L+1)) (by omega) ph.now (fun _ _ => rfl)
+  · have h1 := ph.frame.second
+    have h2 := ph.frame.middle 2 (by omega) (by omega)
+    have h3 := ph.frame.middle 3 (by omega) (by omega)
+    simp only [front,Front.mk.injEq]
+    exact ⟨ph.frame.outer,by omega,by omega,by omega⟩
+  · by_cases h : 4 < k
+    · have := ph.frame.middle 4 (by omega) h
+      omega
+    · have : k = 4 := by omega
+      subst k
+      have := ph.frame.boundary
+      have := ph.frame.bounded
+      omega
+
+end DecimalZeroProfile
