@@ -1,0 +1,168 @@
+name: Agent commit attribution catalog
+on:
+  push:
+    branches:
+      - ci/agent-commit-attribution-20261229
+permissions:
+  contents: write
+concurrency:
+  group: p196-agent-commit-attribution
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      sha: ${{ steps.publish.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Apply the attribution section and preservation receipt
+        run: |
+          python3 -B - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          agents_path = Path("AGENTS.md")
+          receipt_path = Path("docs/audit/preservation_changes.json")
+          original = agents_path.read_bytes()
+          receipt_bytes = receipt_path.read_bytes()
+          receipt = json.loads(receipt_bytes)
+          record, = [row for row in receipt["changes"] if row["path"] == agents_path.as_posix()]
+          if record["current_sha256"] != hashlib.sha256(original).hexdigest():
+              raise SystemExit("AGENTS.md does not match its current preservation record.")
+
+          section = b"""## Agent commit attribution
+
+          - Preserve authorship for human-authored work. For agent commits made on the repository owner's behalf, use only the owner's explicitly authorized GitHub commit identity or the contributing agent's assigned GitHub bot identity. Use the exact approved commit email for the selected account.
+          - When both identities are available, roll a fair six-sided die once per new commit. Use the agent's bot identity on 1 and the owner's identity on 2 through 6. Reuse the selection when retrying that commit. If one approved identity is available, use that identity.
+          - Set the author identity per commit and record the responsible agent ID in the commit message under either identity. Preserve genuine author and co-author attribution when integrating commits into `main`.
+
+          """
+          anchor = b"## Single persistent branch\n"
+          if original.count(anchor) != 1 or section.splitlines()[0] in original:
+              raise SystemExit("Cannot apply the attribution section to this AGENTS.md revision.")
+          updated = original.replace(anchor, section + anchor, 1)
+          updated_record = dict(record)
+          updated_record["current_sha256"] = hashlib.sha256(updated).hexdigest()
+          updated_record["reason"] += " Document the approved owner and bot commit identity split for agent work."
+
+          def receipt_fields(row):
+              return "".join(
+                  f'      "{key}": {json.dumps(row[key], ensure_ascii=False)},\n'
+                  for key in ("current_sha256", "original_git_blob", "path", "reason")
+              ).encode("utf-8")
+
+          before_fields = receipt_fields(record)
+          if receipt_bytes.count(before_fields) != 1:
+              raise SystemExit("Cannot locate the exact AGENTS.md preservation record.")
+          revised_receipt = receipt_bytes.replace(before_fields, receipt_fields(updated_record), 1)
+          record.update(updated_record)
+          if json.loads(revised_receipt) != receipt:
+              raise SystemExit("The preservation receipt contains other changes.")
+
+          agents_path.write_bytes(updated)
+          receipt_path.write_bytes(revised_receipt)
+          PY
+      - name: Fetch canonical checkpoint snapshots
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+          # Preserve the PhaseMass archive and pre-repair compact21 source identities.
+          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27', 'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476'}
+          # Exact historical snapshots required by the retained checkpoint manifests.
+          commits.update({
+              '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+              '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+              '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+              '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+              'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+              'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+              'ea713112f7766907e748751b1c599da42edd0c15',
+              'f53d96cfc8711d27bf2c3088667bcd0af26a66ed',
+          })
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is None:
+                  continue
+              if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                  raise SystemExit(f'Invalid pinned source commit in {path}')
+              commits.add(source)
+          for source in sorted(commits):
+              subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', source], check=True)
+          PY
+      - name: Regenerate the catalog and run repository checks
+        run: |
+          set -euo pipefail
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/research_catalog.py --check
+          python3 -B tools/check_references.py --check
+          python3 -B tools/audit_checkpoints.py --check
+          python3 -B tools/audit_preservation.py --check
+          python3 -B tools/check_documentation_language.py --check
+          python3 -B tools/verify.py --changed HEAD
+      - name: Publish the checked commit to main
+        id: publish
+        env:
+          P196_CI_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          p196_base=$(git rev-parse HEAD)
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$P196_CI_COMMIT"
+          git add -- AGENTS.md docs/audit/preservation_changes.json
+          python3 -B - <<'PY'
+          import subprocess
+          import sys
+
+          sys.path.insert(0, "tools")
+          import research_catalog
+
+          allowed = {"AGENTS.md", "docs/audit/preservation_changes.json", *research_catalog.OUTPUTS}
+          subprocess.run(["git", "add", "--", *research_catalog.OUTPUTS], check=True)
+          modified = set(subprocess.check_output(["git", "diff", "--cached", "--name-only"], text=True).splitlines())
+          if not {"AGENTS.md", "docs/audit/preservation_changes.json"} <= modified <= allowed:
+              raise SystemExit(f"Unexpected staged paths: {sorted(modified - allowed)}")
+          PY
+          git diff --cached --check
+          p196_live=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          test "$p196_live" = "$p196_base"
+          p196_tree=$(git write-tree)
+          p196_result=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$p196_tree" -p "$p196_base" -p "$P196_CI_COMMIT" \
+            -m "Document the approved agent and owner commit identity split")
+          git push origin "$p196_result:refs/heads/main"
+          printf 'sha=%s\n' "$p196_result" >> "$GITHUB_OUTPUT"
+          printf 'Published and checked %s\n' "$p196_result"
+  retire:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: AGENTS.md
+          sparse-checkout-cone-mode: false
+      - name: Retire the preserved catalog verification branch
+        env:
+          P196_CI_BRANCH: ci/agent-commit-attribution-20261229
+          P196_CI_COMMIT: ${{ github.sha }}
+          P196_PUBLISHED_COMMIT: ${{ needs.publish.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=25 --filter=blob:none origin refs/heads/main
+          git merge-base --is-ancestor "$P196_CI_COMMIT" FETCH_HEAD
+          git merge-base --is-ancestor "$P196_PUBLISHED_COMMIT" FETCH_HEAD
+          p196_ci_ref="refs/heads/$P196_CI_BRANCH"
+          p196_ci_head=$(git ls-remote --exit-code origin "$p196_ci_ref" | cut -f1)
+          test "$p196_ci_head" = "$P196_CI_COMMIT"
+          git push --force-with-lease="$p196_ci_ref:$p196_ci_head" origin ":$p196_ci_ref"
