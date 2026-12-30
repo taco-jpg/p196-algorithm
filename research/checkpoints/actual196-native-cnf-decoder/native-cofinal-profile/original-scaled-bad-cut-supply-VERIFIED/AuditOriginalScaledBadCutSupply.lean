@@ -1,0 +1,14 @@
+import OriginalScaledBadCutSupply
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check OriginalScaledBadCutSupply
+#print axioms OriginalScaledBadCutSupply
+#check ActualCofinalProtectiveGap
+#print axioms ActualCofinalProtectiveGap
+#check ActualCofinalControlledNines
+#print axioms ActualCofinalControlledNines
+#check original_scaled_bad_cut_supply_dichotomy
+#print axioms original_scaled_bad_cut_supply_dichotomy
+#check original_actual_cofinal_gap_rejections
+#print axioms original_actual_cofinal_gap_rejections
+#check original_scaled_bad_cut_cofinal_rejections
+#print axioms original_scaled_bad_cut_cofinal_rejections
