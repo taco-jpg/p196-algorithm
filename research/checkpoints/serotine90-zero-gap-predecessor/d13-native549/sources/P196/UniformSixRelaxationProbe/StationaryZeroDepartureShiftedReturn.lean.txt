@@ -1,0 +1,393 @@
+import P196.UniformSixRelaxationProbe.StationaryZeroPairFirstDeparture
+import P196.UniformSixRelaxationProbe.StationaryZeroTwoEntry
+
+/-! A finite actual reference return after the first1 or2 departure.
+The first2 tail yields an unconditional one-edge inward Window. After
+first1, accepted actual transition restrictions locate a zero block
+within three successors or a two block at the immediate successor.
+Four observed reference samples always yield two actual inward Steps;
+the stronger Window2 retains its exact moving-origin contact alternative.
+The additional-horizon corollary is stated separately. -/
+namespace UniformSixRelaxationProbe.StationaryZeroDepartureShiftedReturn
+open Agent120.Neutral LatticeBand MovingWall N76AssemblyMod11 N76CycleLift
+open N228Construction N76UniformTwoCap N76PhysicalBridge
+open SpatialFourRigidity.PeriodFree
+open StationarySparseReference (Window)
+open StationarySignal (Letter signal)
+open StationaryTripleCycle (Step uniform lowZCarry)
+open FinitePhysicalTripleProjection (actualRow phase6)
+open Query22StationarySixBlockLocalization (Samples)
+open Query22StationaryFiniteAlternation (AlternatingPrefix)
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 12000
+set_option maxHeartbeats 250000
+
+abbrev FourReference (Q : Nat -> List Nat) (s K t : Nat) : Prop :=
+  forall j, j<=3 ->
+    Fields.column (edge228 Q) (s+t+j) (K+2)=uniform (s+t+j)
+
+abbrev TwoInwardSteps (Q : Nat -> List Nat) (s K t : Nat) : Prop :=
+  forall j, j<2 -> Step (phase6 (s+t+j))
+    (actualRow (edge228 Q) (s+t+j) (K-1))
+    (actualRow (edge228 Q) (s+t+j+1) (K-1))
+
+macro "acceptedReturnZeroUniform" : term =>
+  pure (Lean.mkIdent
+    (Lean.Name.str (Lean.Name.str (Lean.Name.str
+      (Lean.Name.num "_root_._private.P196.UniformSixRelaxationProbe.StationaryRightReferenceClearance".toName 0)
+      "UniformSixRelaxationProbe") "StationaryRightReferenceClearance") "zero_uniform"))
+
+private theorem origin_clock_after_jump (u v d : Nat)
+    (span : v<=u+d) (jump : origin u<origin v) : v%152<d := by
+  have before : u*10/76/20=u/152 := by omega
+  have after : v*10/76/20=v/152 := by omega
+  unfold origin displacement at jump
+  rw [before,after] at jump
+  omega
+
+private theorem zero_reference {Q : Nat -> List Nat} {s K t : Nat}
+    (hp : (s+t)%6=1) (zero : Samples Q s K t 0) :
+    FourReference Q s K t := by
+  intro j hj
+  exact (zero ⟨j,by omega⟩).trans
+    ((acceptedReturnZeroUniform) (s+t) hp ⟨j,by omega⟩)
+
+private theorem two_reference {Q : Nat -> List Nat} {s K t : Nat}
+    (hp : (s+t)%6=1) (two : Samples Q s K t 2) :
+    FourReference Q s K (t+2) := by
+  intro j hj
+  have same : signal (2 : Letter) (2+j)=signal (0 : Letter) (2+j) := by
+    have positions : j=0 \/ j=1 \/ j=2 \/ j=3 := by omega
+    rcases positions with h0 | h1 | h2 | h3
+    · rw [h0]
+      rfl
+    · rw [h1]
+      rfl
+    · rw [h2]
+      rfl
+    · rw [h3]
+      rfl
+  have observed := two ⟨2+j,by omega⟩
+  have reference := (acceptedReturnZeroUniform) (s+t) hp ⟨2+j,by omega⟩
+  have joined := observed.trans (same.trans reference)
+  change Fields.column (edge228 Q) (s+t+(2+j)) (K+2)=uniform (s+t+(2+j)) at joined
+  simpa only [Nat.add_assoc] using joined
+
+private theorem window_from_margin {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t q : Nat)
+    (margin : origin (s+t+(q+1))+3<=K)
+    (reference : forall j, j<=q+1 ->
+      Fields.column (edge228 Q) (s+t+j) (K+2)=uniform (s+t+j)) :
+    Window Q (s+t) q (K-1) := by
+  have lower : 2<=K := by
+    have original := h.margin 0 (by omega)
+    omega
+  refine ⟨h.cap,by have width := h.width; omega,?_,?_⟩
+  · intro j hj
+    have earlier : origin (s+t+j)<=origin (s+t+(q+1)) :=
+      origin_mono (by omega)
+    omega
+  · intro j hj
+    rw [show K-1+3=K+2 by omega]
+    exact reference j hj
+
+private theorem two_steps {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (room : t+3<=n+1)
+    (reference : FourReference Q s K t) :
+    TwoInwardSteps Q s K t := by
+  have lower : 2<=K := by
+    have original := h.margin 0 (by omega)
+    omega
+  have margin : forall j, j<=3 -> origin (s+t+j)+1<=K-1 := by
+    intro j hj
+    have original := h.margin (t+j) (by omega)
+    have actual : origin (s+t+j)+2<=K := by
+      simpa only [Nat.add_assoc] using original
+    omega
+  have right : forall j, j<=3 ->
+      Fields.column (edge228 Q) (s+t+j) (K-1+3)=uniform (s+t+j) := by
+    intro j hj
+    rw [show K-1+3=K+2 by omega]
+    exact reference j hj
+  exact StationarySingleReference.single_projection (edge228 Q)
+    (First228Fields.first228_column_laws Q h.cap (s+n+1)) (s+t) 2 (K-1)
+    (by omega) (by have width := h.width; omega) margin right
+
+private theorem window_two_or_contact {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (room : t+3<=n+1)
+    (reference : FourReference Q s K t) :
+    Window Q (s+t) 2 (K-1) \/ K=origin (s+t+3)+2 := by
+  by_cases margin : origin (s+t+3)+3<=K
+  · exact Or.inl (window_from_margin h t 2 margin reference)
+  · have original := h.margin (t+3) room
+    have actual : origin (s+t+3)+2<=K := by
+      simpa only [Nat.add_assoc] using original
+    exact Or.inr (by omega)
+
+private theorem window_two_from_future {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (future : t+49<=n+1)
+    (reference : FourReference Q s K t) :
+    Window Q (s+t) 2 (K-1) := by
+  have margin := StationaryRightReferenceClearance.future_margin_three
+    h (t+3) (by omega)
+  have actual : origin (s+t+3)+3<=K := by
+    simpa only [Nat.add_assoc] using margin
+  exact window_from_margin h t 2 actual reference
+
+private theorem one_return_samples {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (hp : (s+t)%6=1)
+    (left : 5<=t+6) (room : t+32<=n)
+    (one : Samples Q s K t 1) :
+    Samples Q s K (t+6) 0 \/ Samples Q s K (t+6) 2 \/
+    Samples Q s K (t+12) 0 \/ Samples Q s K (t+18) 0 := by
+  classical
+  obtain ⟨u,observed,relations,noThree,noPair⟩ :=
+    Query22StationaryNineBlockAlternation.physical_finite_word_no_three_two
+      h (t+6) 3 (by omega) left (by omega)
+  have sample (j : Nat) (hj : j<3) :
+      Samples Q s K ((t+6)+6*j) (u j) := by
+    intro k
+    have read := observed j hj k
+    simpa only [Nat.add_assoc] using read
+  have notOne : u 0≠(1 : Letter) := by
+    intro isOne
+    have nextOne : Samples Q s K (t+6) 1 := by
+      have read := sample 0 (by decide)
+      simpa only [Nat.mul_zero,Nat.add_zero,isOne] using read
+    exact Query22StationaryLetterAdjacency.physical_odd_one_impossible
+      h t 1 hp (by omega) (by decide) one (by
+        intro k
+        simpa only [Nat.add_assoc] using nextOne k)
+  by_cases first : u 0=(0 : Letter) \/ u 0=(2 : Letter)
+  · rcases first with zero | two
+    · apply Or.inl
+      have read := sample 0 (by decide)
+      simpa only [Nat.mul_zero,Nat.add_zero,zero] using read
+    · apply Or.inr
+      apply Or.inl
+      have read := sample 0 (by decide)
+      simpa only [Nat.mul_zero,Nat.add_zero,two] using read
+  · have aZero : exists j, j<3 /\ u j=(0 : Letter) := by
+      apply Classical.byContradiction
+      intro absent
+      have noZero (j : Nat) (hj : j<3) : u j≠(0 : Letter) := by
+        intro zero
+        exact absent ⟨j,hj,zero⟩
+      have binary :=
+        (Query22StationaryFiniteAlternation.nonreference_word_terminal_structure
+          u 3 relations noThree noPair noZero).1 0 (by decide)
+      rcases binary with oneHere | twoHere
+      · exact notOne oneHere
+      · exact first (Or.inr twoHere)
+    obtain ⟨j,bound,zero⟩ := aZero
+    have notFirst : j≠0 := by
+      intro atFirst
+      subst j
+      exact first (Or.inl zero)
+    have indices : j=1 \/ j=2 := by omega
+    apply Or.inr
+    apply Or.inr
+    rcases indices with atOne | atTwo
+    · apply Or.inl
+      have read := sample j bound
+      rw [zero] at read
+      have time : (t+6)+6*j=t+12 := by omega
+      rw [time] at read
+      exact read
+    · apply Or.inr
+      have read := sample j bound
+      rw [zero] at read
+      have time : (t+6)+6*j=t+18 := by omega
+      rw [time] at read
+      exact read
+
+private theorem one_shifted_return {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (t : Nat) (hp : (s+t)%6=1)
+    (left : 5<=t+6) (future : t+49<=n+1)
+    (one : Samples Q s K t 1) :
+    exists d, (d=6 \/ d=8 \/ d=12 \/ d=18) /\
+      FourReference Q s K (t+d) /\ TwoInwardSteps Q s K (t+d) /\
+      (Window Q (s+(t+d)) 2 (K-1) \/
+       (K=origin (s+(t+d)+3)+2 /\ (s+(t+d)+3)%152<18)) := by
+  have samples : exists d, (d=6 \/ d=8 \/ d=12 \/ d=18) /\
+      FourReference Q s K (t+d) := by
+    rcases one_return_samples h t hp left (by omega) one with
+      zero6 | two6 | zero12 | zero18
+    · exact ⟨6,Or.inl rfl,zero_reference (by omega) zero6⟩
+    · refine ⟨8,Or.inr (Or.inl rfl),?_⟩
+      have reference := two_reference (by omega : (s+(t+6))%6=1) two6
+      have time : (t+6)+2=t+8 := by omega
+      rw [time] at reference
+      exact reference
+    · exact ⟨12,Or.inr (Or.inr (Or.inl rfl)),zero_reference (by omega) zero12⟩
+    · exact ⟨18,Or.inr (Or.inr (Or.inr rfl)),zero_reference (by omega) zero18⟩
+  obtain ⟨d,choices,reference⟩ := samples
+  have upper : d<=18 := by rcases choices with h6 | h8 | h12 | h18 <;> omega
+  have room : t+d+3<=n+1 := by omega
+  refine ⟨d,choices,reference,two_steps h (t+d) room reference,?_⟩
+  rcases window_two_or_contact h (t+d) room reference with inward | contact
+  · exact Or.inl inward
+  · have early := StationaryRightReferenceClearance.future_margin_three h (t+3) (by omega)
+    have earlyActual : origin (s+(t+3))+3<=K := early
+    have jump : origin (s+(t+3))<origin (s+(t+d)+3) := by omega
+    have clock := origin_clock_after_jump (s+(t+3)) (s+(t+d)+3) 18 (by omega) jump
+    exact Or.inr ⟨contact,clock⟩
+/-- An actual02 seam gives a genuine one-edge inward Window from three
+observed reference samples. The fourth sample is also actual, but its
+stronger margin retains an exact clock0 contact alternative. -/
+theorem physical_zero_two_shifted_reference_return
+    {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (p : Nat) (hp : (s+p)%6=1)
+    (future : p+55<=n+1)
+    (zero : Samples Q s K p 0) (two : Samples Q s K (p+6) 2) :
+    Window Q (s+(p+8)) 1 (K-1) /\
+    FourReference Q s K (p+8) /\ TwoInwardSteps Q s K (p+8) /\
+    Fields.column (edge228 Q) (s+(p+8)) (K+1)=16 /\
+    lowZCarry (actualRow (edge228 Q) (s+(p+8)) K)=1 /\
+    Fields.column (edge228 Q) (s+(p+8)+1) (K+1)=14 /\
+    (Window Q (s+(p+8)) 2 (K-1) \/
+     (K=origin (s+(p+8)+3)+2 /\ (s+(p+8)+3)%152=0)) := by
+  have reference := two_reference (by omega : (s+(p+6))%6=1) two
+  rw [show (p+6)+2=p+8 by omega] at reference
+  have late := StationaryRightReferenceClearance.future_margin_three_odd
+    h (p+10) (by omega) (by omega)
+  have margin : origin (s+(p+8)+2)+3<=K := by
+    simpa only [Nat.add_assoc] using late
+  have inward : Window Q (s+(p+8)) 1 (K-1) :=
+    window_from_margin h (p+8) 1 margin (fun j hj => reference j (by omega))
+  have seam := StationaryZeroTwoEntry.physical_zero_two_entry
+    h p hp (by omega) zero two
+  have head : Fields.column (edge228 Q) (s+(p+8)) (K+1)=16 := by
+    have actual : Fields.column (edge228 Q) (s+p+8) (K+1)=16 := seam.z8
+    simpa only [Nat.add_assoc] using actual
+  have low : lowZCarry (actualRow (edge228 Q) (s+(p+8)) K)=1 := by
+    simpa only [Nat.add_assoc] using seam.lowZ8
+  have next : Fields.column (edge228 Q) (s+(p+8)+1) (K+1)=14 := by
+    have actual : Fields.column (edge228 Q) (s+p+9) (K+1)=14 := seam.z9
+    simpa only [Nat.add_assoc] using actual
+  refine ⟨inward,reference,two_steps h (p+8) (by omega) reference,head,low,next,?_⟩
+  rcases window_two_or_contact h (p+8) (by omega) reference with longer | contact
+  · exact Or.inl longer
+  · have jump : origin (s+(p+10))<origin (s+(p+8)+3) := by omega
+    have clock := origin_clock_after_jump (s+(p+10)) (s+(p+8)+3) 1 (by omega) jump
+    exact Or.inr ⟨contact,by omega⟩
+
+/-- Two additional original future rows close the remaining first2
+tail margin. This stronger resource bound is separate from the short
+return theorem and supplies no additional observed coefficient. -/
+theorem physical_zero_two_shifted_window_two
+    {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (p : Nat) (hp : (s+p)%6=1)
+    (future : p+57<=n+1)
+    (zero : Samples Q s K p 0) (two : Samples Q s K (p+6) 2) :
+    Window Q (s+(p+8)) 2 (K-1) /\
+    FourReference Q s K (p+8) /\ TwoInwardSteps Q s K (p+8) /\
+    Fields.column (edge228 Q) (s+(p+8)) (K+1)=16 /\
+    lowZCarry (actualRow (edge228 Q) (s+(p+8)) K)=1 /\
+    Fields.column (edge228 Q) (s+(p+8)+1) (K+1)=14 := by
+  obtain ⟨_short,reference,steps,head,low,next,_fork⟩ :=
+    physical_zero_two_shifted_reference_return h p hp (by omega) zero two
+  exact ⟨window_two_from_future h (p+8) (by omega) reference,
+    reference,steps,head,low,next⟩
+
+/-- The original00/future caller yields an actual shifted reference return
+after a first1/2 departure, or the accepted finite inward alternative.
+Every returned sample is derived in the original Q. Contact is retained
+where the available samples do not yet have the stronger Window margin. -/
+theorem physical_zero_pair_shifted_reference_return_or_descent
+    {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L N : Nat) (hp : (s+L)%6=1)
+    (left : 4<=L) (future : L+6*N+79<=n+1)
+    (zero : Samples Q s K L 0) (nextZero : Samples Q s K (L+6) 0) :
+    (exists b, 2<=b /\ b<N+6 /\
+      (forall j, j<b -> Samples Q s K (L+6*j) 0) /\
+      ((Samples Q s K (L+6*b) 1 /\
+        exists d, (d=6 \/ d=8 \/ d=12 \/ d=18) /\
+          FourReference Q s K (L+6*b+d) /\
+          TwoInwardSteps Q s K (L+6*b+d) /\
+          (Window Q (s+(L+6*b+d)) 2 (K-1) \/
+           (K=origin (s+(L+6*b+d)+3)+2 /\
+             (s+(L+6*b+d)+3)%152<18))) \/
+       (Samples Q s K (L+6*b) 2 /\
+        Window Q (s+(L+6*b+2)) 1 (K-1) /\
+        FourReference Q s K (L+6*b+2) /\
+        TwoInwardSteps Q s K (L+6*b+2) /\
+        Fields.column (edge228 Q) (s+(L+6*b+2)) (K+1)=16 /\
+        lowZCarry (actualRow (edge228 Q) (s+(L+6*b+2)) K)=1 /\
+        Fields.column (edge228 Q) (s+(L+6*b+2)+1) (K+1)=14 /\
+        (Window Q (s+(L+6*b+2)) 2 (K-1) \/
+         (K=origin (s+(L+6*b+2)+3)+2 /\
+           (s+(L+6*b+2)+3)%152=0))))) \/
+    (Window Q (s+L) (6*N+32) (K-1) /\
+      ((exists b, b<N+3 /\
+         Samples Q (s+L) (K-1) (6+6*b) 0 /\
+         Window Q (s+L+6+6*b) 4 (K-2)) \/
+       (exists b, b<2 /\ (s+L+(6+6*b))%6=1 /\ 5<=6+6*b /\
+         (6+6*b)+6*N+20<=6*N+32 /\
+         AlternatingPrefix Q (s+L) (K-1) (6+6*b) N))) := by
+  have alternatives :=
+    StationaryZeroPairFirstDeparture.physical_zero_pair_first_departure_or_descent
+      h L N hp left future zero nextZero
+  rcases alternatives with departure | descent
+  · obtain ⟨b,afterPair,bound,prior,letter⟩ := departure
+    apply Or.inl
+    refine ⟨b,afterPair,bound,prior,?_⟩
+    rcases letter with one | two
+    · exact Or.inl ⟨one,one_shifted_return h (L+6*b) (by omega)
+        (by omega) (by omega) one⟩
+    · apply Or.inr
+      refine ⟨two,?_⟩
+      let p := L+6*(b-1)
+      have nextTime : p+6=L+6*b := by dsimp [p]; omega
+      have previous : Samples Q s K p 0 := prior (b-1) (by omega)
+      have nextTwo : Samples Q s K (p+6) 2 := by rw [nextTime]; exact two
+      have result := physical_zero_two_shifted_reference_return
+        h p (by omega) (by omega) previous nextTwo
+      have time : p+8=L+6*b+2 := by omega
+      rw [time] at result
+      exact result
+  · exact Or.inr descent
+
+/-- Eighteen additional original future rows uniformly close the latest
+first1 return margin. The stronger future97 bound is explicit; the
+original future79 theorem retains its genuine contact alternative. -/
+theorem physical_zero_pair_shifted_window_or_descent
+    {Q : Nat -> List Nat} {s n K : Nat}
+    (h : Window Q s n K) (L N : Nat) (hp : (s+L)%6=1)
+    (left : 4<=L) (future : L+6*N+97<=n+1)
+    (zero : Samples Q s K L 0) (nextZero : Samples Q s K (L+6) 0) :
+    (exists b, 2<=b /\ b<N+6 /\
+      (forall j, j<b -> Samples Q s K (L+6*j) 0) /\
+      (Samples Q s K (L+6*b) 1 \/ Samples Q s K (L+6*b) 2) /\
+      exists d, 2<=d /\ d<=18 /\
+        FourReference Q s K (L+6*b+d) /\
+        TwoInwardSteps Q s K (L+6*b+d) /\
+        Window Q (s+(L+6*b+d)) 2 (K-1)) \/
+    (Window Q (s+L) (6*N+32) (K-1) /\
+      ((exists b, b<N+3 /\
+         Samples Q (s+L) (K-1) (6+6*b) 0 /\
+         Window Q (s+L+6+6*b) 4 (K-2)) \/
+       (exists b, b<2 /\ (s+L+(6+6*b))%6=1 /\ 5<=6+6*b /\
+         (6+6*b)+6*N+20<=6*N+32 /\
+         AlternatingPrefix Q (s+L) (K-1) (6+6*b) N))) := by
+  have alternatives := physical_zero_pair_shifted_reference_return_or_descent
+    h L N hp left (by omega) zero nextZero
+  rcases alternatives with departure | descent
+  · obtain ⟨b,afterPair,bound,prior,letter⟩ := departure
+    apply Or.inl
+    rcases letter with ⟨one,d,choices,reference,steps,_fork⟩ |
+      ⟨two,_short,reference,steps,_head,_low,_next,_fork⟩
+    · have range : 2<=d /\ d<=18 := by
+        rcases choices with h6 | h8 | h12 | h18 <;> constructor <;> omega
+      exact ⟨b,afterPair,bound,prior,Or.inl one,d,range.1,range.2,reference,steps,
+        window_two_from_future h (L+6*b+d) (by omega) reference⟩
+    · exact ⟨b,afterPair,bound,prior,Or.inr two,2,by decide,by decide,reference,steps,
+        window_two_from_future h (L+6*b+2) (by omega) reference⟩
+  · exact Or.inr descent
+
+#print axioms physical_zero_two_shifted_reference_return
+#print axioms physical_zero_two_shifted_window_two
+#print axioms physical_zero_pair_shifted_reference_return_or_descent
+#print axioms physical_zero_pair_shifted_window_or_descent
+end UniformSixRelaxationProbe.StationaryZeroDepartureShiftedReturn

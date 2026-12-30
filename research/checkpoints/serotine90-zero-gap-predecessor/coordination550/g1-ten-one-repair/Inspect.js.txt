@@ -1,0 +1,33 @@
+function compareTenOnePhysicalRepair(i,H) {
+ const checks=[];const add=(name,pass)=>checks.push({name,pass:!!pass});
+ const old=i.original_source,fresh=i.selected_source,audit=i.unchanged_audit;
+ const names=["physical_ten_one_fifth_ports","physical_ten_one_sixth_range","physical_ten_one_ancestor_sixth"];
+ function header(s,n){const a=s.indexOf("theorem "+n+"\n");if(a<0)throw Error("Missing theorem "+n);const b=s.indexOf(" := by\n",a);if(b<0)throw Error("Missing proof separator");return s.slice(a,b);}
+ add("original_source_identity",H.identity(old).computed_git_blob==="dc85faa4db622f457428e524d051f6f8fcdcd144");
+ add("selected_source_identity",H.identity(fresh).computed_git_blob==="3d4b4f7955f0ca93238663c57ed81b23047aa103");
+ add("unchanged_full_audit_identity",H.identity(audit).computed_git_blob==="97dbc67e67413107d4cc10f84c1b964f08bb917b");
+ add("original_failure_log_identity",H.identity(i.original_compile_log).computed_git_blob==="bbf28d3ca7a53ffdad7deeb817a4e699fc9fbdd8");
+ add("original_failure_result_identity",H.identity(i.original_result).computed_git_blob==="996feb25255a9e2eb714b01bad49eedcc8232b9a");
+ let forward=old,forwardGood=true;
+ for(const p of i.patches){forwardGood=forwardGood&&forward.split(p.before).length===2;forward=forward.replace(p.before,p.after);}
+ add("exact_five_patch_forward",i.patches.length===5&&forwardGood&&forward===fresh);
+ let inverse=fresh,inverseGood=true;
+ for(const p of [...i.patches].reverse()){inverseGood=inverseGood&&inverse.split(p.after).length===2;inverse=inverse.replace(p.after,p.before);}
+ add("exact_five_patch_inverse",inverseGood&&inverse===old);
+ for(const n of names)add("complete_public_type_"+n,header(old,n)===header(fresh,n));
+ const examples=[...audit.matchAll(/^example\n([\s\S]*?) := by\n/gm)].map(m=>m[1]);
+ add("three_complete_imported_example_types",examples.length===3&&names.every((n,j)=>header(fresh,n).slice(("theorem "+n+"\n").length)===examples[j]));
+ add("all_imports_and_options_literal",old.slice(0,old.indexOf("theorem physical_ten_one_fifth_ports"))===fresh.slice(0,fresh.indexOf("theorem physical_ten_one_fifth_ports")));
+ add("private_helper_and_entire_third_proof_literal",old.slice(old.indexOf("private theorem low_twelve_source_bound"))===fresh.slice(fresh.indexOf("private theorem low_twelve_source_bound")));
+ add("all_three_print_endpoints_literal",JSON.stringify(old.match(/^#print axioms .+$/gm))===JSON.stringify(fresh.match(/^#print axioms .+$/gm)));
+ add("exact_six_typed_aliases",["hCG4Named","hR4Named","hRL4Named","hVB5Named","hRB5Named","hVL5Named"].every(n=>fresh.includes("have "+n+" :"))&&(fresh.match(/have h(?:CG4|R4|RL4|VB5|RB5|VL5)Named :/g)||[]).length===6);
+ const observed=[...i.original_compile_log.matchAll(/Earlier000TenFourthOnePhysical\.lean:(\d+):\d+: error:/g)].map(x=>Number(x[1]));
+ add("exact_five_observed_native_sites",JSON.stringify(observed)===JSON.stringify([48,92,98,101,107]));
+ const r=JSON.parse(i.original_result);
+ add("failure_is_compile_only",r.status==="FAILED_OR_INTERRUPTED"&&r.stages.length===1&&r.stages[0].stage==="compile"&&r.stages[0].returncode!==0&&!r.stages[0].timeout);
+ add("failed_result_binds_original_source_and_audit",r.source.identity.git_blob==="dc85faa4db622f457428e524d051f6f8fcdcd144"&&r.audit.identity.git_blob==="97dbc67e67413107d4cc10f84c1b964f08bb917b");
+ add("same_exact_supplier_definition_bound",i.exact_supplier_definition.identity.git_blob==="76bbbf9e4d4137b60ef3bbcfc022cfcb432c6445"&&i.exact_supplier_definition.definition.includes("g4 + 10 * (carry r 5 + (g3 - 10))")&&i.exact_supplier_definition.definition.includes("carry v 5 = 0"));
+ add("no_new_forbidden_source_token",!/\b(sorry|admit|native_decide|axiom)\b/.test(fresh));
+ add("no_new_omega_or_resource_option", (old.match(/\bomega\b/g)||[]).length===(fresh.match(/\bomega\b/g)||[]).length&&JSON.stringify(old.match(/^set_option .+$/gm))===JSON.stringify(fresh.match(/^set_option .+$/gm)));
+ return {schema:"p196.ten-one-physical-five-site-author-comparison.v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",checks,passed:checks.filter(c=>c.pass).length,total:checks.length,native:0,lean_parser:0,checker:0,provider_rebuild:0,provider_replay:0,ref:0};
+}

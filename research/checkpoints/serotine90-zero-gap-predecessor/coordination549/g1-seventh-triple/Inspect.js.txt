@@ -1,0 +1,58 @@
+function inspect(I,H){
+const J=({normalize(s){return s.replace(/\s+/g," ").trim();},strip(s){s=s.trim();for(;;){if(s[0]!=="(")return s;let d=0,k=-1;for(let i=0;i<s.length;i++){if(s[i]==="(")d++;if(s[i]===")")d--;if(d===0){k=i;break;}}if(k!==s.length-1)return s;s=s.slice(1,-1).trim();}},splitAnd(s){s=this.strip(s);let d=0;for(let i=0;i<s.length;i++){if("([{".includes(s[i]))d++;else if(")]}".includes(s[i]))d--;else if(s[i]==="∧"&&d===0)return [s.slice(0,i).trim(),s.slice(i+1).trim()];}return null;},colon(s){let d=0;for(let i=0;i<s.length;i++){if("([{".includes(s[i]))d++;else if(")]}".includes(s[i]))d--;else if(s[i]===":"&&d===0)return i;}throw Error("No top colon");},contract(s,name){const re=new RegExp("^theorem "+name+"\\b","m"),match=re.exec(s);if(!match)throw Error("Missing theorem "+name);const start=match.index+match[0].length,end=s.indexOf(":= by",start),h=s.slice(start,end).trim(),c=this.colon(h);return {header:h.slice(0,c).trim(),result:h.slice(c+1).trim(),full:h,proof:s.slice(end+5,s.indexOf("\n#print",end)>0?s.indexOf("\n#print",end):undefined)};},examples(s){const starts=[...s.matchAll(/^example\b/gm)].map(x=>x.index+7);return starts.map(start=>{const end=s.indexOf(":= by",start),h=s.slice(start,end).trim(),c=this.colon(h);return {header:h.slice(0,c).trim(),result:h.slice(c+1).trim(),full:h,proof:s.slice(end+5,s.indexOf("\n\n",end+5))};});},binders(h){let d=0,start=-1,groups=[];for(let i=0;i<h.length;i++){if("([{".includes(h[i])){if(d===0)start=i+1;d++;}else if(")]}".includes(h[i])){d--;if(d===0){const g=h.slice(start,i);groups.push(g.slice(0,g.indexOf(":")).trim().split(/\s+/));}}}return {groups,count:groups.flat().length};},projection(s,path){let v=this.strip(s);for(const n of path){const a=this.splitAnd(v);if(!a)throw Error("Cannot project "+n+" from "+v.slice(0,80));v=this.strip(a[n-1]);}return v;}
+});
+
+const checks=[];const eq=(a,b)=>J.normalize(a)===J.normalize(b);
+const ck=(name,pass,details={})=>checks.push({name,pass,...details});
+const S=I.selected.source.body,A=I.selected.audit.body,V=Object.fromEntries(Object.entries(I.suppliers).map(([k,v])=>[k,v.body]));
+const name="physical_ten_one_six_ten_seventh_ancestors";
+const C=J.contract(S,name),E=J.examples(A);
+const valid=v=>{const h=H(v.body);return h.git_blob===v.identity.git_blob&&h.sha256===v.identity.sha256&&h.bytes===v.identity.bytes;};
+ck("all_selected_and_supplier_identities",[...Object.values(I.selected),...Object.values(I.suppliers),...Object.values(I.caller)].every(valid));
+ck("one_public_endpoint",JSON.stringify([...S.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]))===JSON.stringify([name]));
+ck("complete_twentyfive_input_header",J.binders(C.header).count===25&&eq(C.header,I.construction.header));
+ck("complete_named_audit",E.length===2&&eq(E[0].full,C.full));
+ck("exact_public_result",eq(C.result,I.construction.result));
+function defBody(s,n){const m=new RegExp("^def "+n+"\\b","m").exec(s);if(!m)throw Error("missing def "+n);const a=s.indexOf(":=",m.index)+2,r=/\n(?:\/--|private theorem |theorem |def |#print|end )/g;r.lastIndex=a;return s.slice(a,r.exec(s)?.index??s.length).trim();}
+const history=defBody(V.history,"AncestorHistory"),one=defBody(V.history,"OneSixFourContract"),ten=defBody(V.history,"TenFourteenNineContract");
+const he=history.replace("OneSixFourContract q K","((fun (q : Nat → Nat) (K : Nat) =>\n"+one+") q K)").replace("TenFourteenNineContract s J","((fun (s : Nat → Nat) (J : Nat) =>\n"+ten+") s J)");
+const gp=defBody(V.growing_ports,"TenElevenGrowingPorts"),boundary=defBody(V.growing_ports,"EighteenBoundary");
+const ge=gp.replace("EighteenBoundary","(fun (a p x y : Nat) =>\n"+boundary+")");
+const rows=defBody(S,"SixTenAncestorSeventhRows"),np=defBody(S,"SixTenAncestorSeventhPorts");
+const ne=np.replace("SixTenAncestorSeventhRows s q J","("+rows+")");
+const eh=C.header.replace("AncestorHistory s q u J K L","("+he+")").replace("TenElevenGrowingPorts b H","("+ge+")");
+const er="("+he+") ∧ ("+ge+") ∧\n  ("+ne+")";
+ck("expanded_header_from_exact_provider_definitions",eq(E[1].header,eh)&&J.binders(E[1].header).count===25);
+ck("expanded_result_from_exact_provider_definitions",eq(E[1].result,er));
+ck("expanded_contract_has_no_project_predicate_shortcuts",!/\b(?:AncestorHistory|OneSixFourContract|TenFourteenNineContract|TenElevenGrowingPorts|EighteenBoundary|SixTenAncestorSeventhPorts|SixTenAncestorSeventhRows)\b/.test(E[1].full));
+ck("entire_history_and_growing_ports_retained",eq(C.result,"AncestorHistory s q u J K L ∧ TenElevenGrowingPorts b H ∧ SixTenAncestorSeventhPorts s q J K"));
+const expectedRows="(s 6 = 10 ∧ q 6 = 1 ∧ carry s (J - 7) = 0 ∧ s 7 = 3 ∧ q 7 = 8 ∧ carry s (J - 8) = 1) ∨ (s 6 = 10 ∧ q 6 = 1 ∧ carry s (J - 7) = 0 ∧ s 7 = 8 ∧ q 7 = 17 ∧ carry s (J - 8) = 0) ∨ (s 6 = 14 ∧ q 6 = 10 ∧ carry s (J - 7) = 1 ∧ s 7 = 13 ∧ q 7 = 8 ∧ carry s (J - 8) = 1)";
+ck("exact_three_matched_rows",eq(rows,expectedRows));
+ck("exact_five_normalized_carry_ports",eq(np,"q 6 = 1 + 9 * carry q (K - 6) ∧ carry q 7 = carry q (K - 6) ∧ q 7 = 8 + 9 * carry q (K - 7) ∧ carry q 8 = carry q (K - 7) ∧ carry s 7 = 1 ∧ SixTenAncestorSeventhRows s q J"));
+const args="b s q u H J K L hb hs hq hH hJH hHistory hGrowB hBS hPorts hS4 hS5 hSB6 hQ5 hQL6 hQB5 hU6 hU7";
+ck("both_full_audits_apply_all_twentyfive_inputs",E.every(e=>eq(e.proof,"exact "+name+" "+args)));
+ck("axiom_endpoint_source_and_audit_exact",JSON.stringify([...S.matchAll(/^#print axioms (\S+)/gm)].map(x=>x[1]))===JSON.stringify([name])&&JSON.stringify([...A.matchAll(/^#print axioms (\S+)/gm)].map(x=>x[1]))===JSON.stringify([name]));
+const qC=J.contract(V.four_five,"physical_four_five_growing_seventh"),qE=J.examples(V.four_five_audit);
+ck("existing_q_supplier_full13_audit",J.binders(qC.header).count===13&&qE.some(x=>eq(x.full,qC.full)));
+ck("existing_q_supplier_full_result",eq(qC.result,"q 6 = 1 + 9 * carry q (K - 6) ∧ carry q 7 = carry q (K - 6) ∧ u 7 ≤ 11 ∧ (u 7 = 9 → q 7 = 8 + 9 * carry q (K - 7) ∧ carry q 8 = carry q (K - 7))"));
+ck("existing_q_supplier_called_with_original_ports",S.includes("physical_four_five_growing_seventh q u K L\n    hq hK8 hLK hGrowQ hQU hQ5 hQL6 hQB5 hU6")&&S.includes("have hQSeventh := hPrior.2.2.2 hU7"));
+const privateC=J.contract(V.one_ten_flat.replace("private theorem one_back_one_ten_sources","theorem one_back_one_ten_sources"),"one_back_one_ten_sources");
+ck("existing_one_ten_private_full7",J.binders(privateC.header).count===7&&eq(privateC.result,"(s = 10 ∧ x = 0 ∧ y = 0) ∨ (s = 14 ∧ x = 1 ∧ y = 1)"));
+const quote=String.fromCharCode(96);
+ck("exact_private_module_name_reuse",S.includes("let supplier := "+quote+"P196.Direct196Nongrowth.Earlier000TenEightEightAncestorScalar")&&S.includes("Lean.mkPrivateNameCore supplier (supplier ++ n.getId)")&&S.includes("savedOneTenSixth[one_back_one_ten_sources]\n    (s 6) (carry q (K - 6)) (carry s (J - 7)) hQB6Bit hSB7Bit\n    hReverse6 (hPrior.1.symm.trans hEmit6)"));
+ck("no_copied_sixth_private_inverse",!/^private theorem one_back_one_ten_sources\b/m.test(S)&&!/^theorem physical_four_five_growing_seventh\b/m.test(S));
+ck("generic_balance_calls_only_required_two",JSON.stringify([...S.matchAll(/growing_source_balance\s+(\d+) (\d+)/g)].map(x=>[+x[1],+x[2]]))===JSON.stringify([[3,8],[8,6]]));
+ck("generic_bound_only_A6",JSON.stringify([...S.matchAll(/growing_output_bounds\s+(\d+)/g)].map(x=>+x[1]))===JSON.stringify([6]));
+const deriv=I.construction.older_physical_application;let back=deriv.selected_block;
+for(const[from,to]of [...deriv.patches].reverse()){if(back.split(to).length!==2)throw Error("inverse multiplicity");back=back.replace(to,from);}
+ck("older_concrete_application_exact_inverse",back===deriv.original_block&&S.includes(deriv.selected_block));
+ck("same_older_map_and_arbitrary_reverse_ports",S.includes("hb hH hJH hGrowB hBS hSavedPorts hS4 hS5 hFourteen.1")&&!/\(h\w+ : carry b 4 = 0\)/.test(C.header));
+ck("widths_active_from_H8_and_original_history",S.includes("Nat.le_trans hH (Nat.le_of_lt hHJ)")&&S.includes("simpa only [hKJ] using hJ8")&&S.includes("Nat.lt_of_lt_of_le (by decide : 7 < 8) hJ8")&&S.includes("Nat.lt_of_lt_of_le (by decide : 7 < 8) hK8"));
+ck("explicit_typed_reflected_indices",S.includes("have hReverse6 : 1 = (s 6 + carry s (J - 7)) / 10")&&S.includes("have hReverse7 : carry s (J - 7) =\n      (s 7 + carry s (J - 8)) / 10"));
+ck("forbidden_fourth_row_cut_uses_exact_16_bound",S.includes("have hContradiction : 18 ≤ 16")&&S.includes("((by decide : ¬ (18 ≤ 16)) hContradiction)")&&!/s 7 = 18/.test(rows));
+ck("no_new_actual_caller_theorem",!/^theorem actual196/m.test(S)&&!/\b(?:hpal|hD3|hD4|hD5)\b/.test(C.header));
+ck("source_and_audit_strict_options",["set_option autoImplicit false","set_option Elab.async false","set_option maxRecDepth 10000","set_option maxHeartbeats 400000"].every(x=>S.includes(x)&&A.includes(x)));
+ck("no_placeholder_or_native_execution_command",![S,A].some(x=>/\b(?:sorry|admit|axiom|native_decide|unsafe)\b/.test(x)));
+return{schema:"p196.native-route.g1-seventh-triple.author-first.v1",pass:checks.filter(x=>x.pass).length,total:checks.length,checks,native_calls:0,lean_parser_calls:0,enumeration_calls:0,source_status:"SOURCE_ONLY_UNCOMPILED"};
+}
+
