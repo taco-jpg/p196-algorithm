@@ -376,7 +376,7 @@ def g9_binding():
     assert scheduler["all_checks_pass"] is True and scheduler["status"]=="INDEPENDENT_SOURCE_CONTROL_REVIEW_PASS_NOT_NATIVE"
     scheduler_contract=local_json(BINDING["scheduler_contract"],"exact future scheduler contract",FILES)
     assert scheduler_contract["eligibility"]["object_existence_is_insufficient"] is True
-    assert scheduler_contract["target_block"]["original_for_header_plus_body_bytes"]==3310
+    assert scheduler_contract["target_block"]["for_header_plus_body_bytes"]==3310
     assert CONTRACT["scheduler"]["handoff"]==BINDING["scheduler_handoff"]
     assert CONTRACT["scheduler"]["contract"]==BINDING["scheduler_contract"]
     assert CONTRACT["scheduler"]["independent_review"]==BINDING["scheduler_review"]
