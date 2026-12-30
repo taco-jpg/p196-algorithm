@@ -110,5 +110,12 @@ object_list = b"\n".join(sorted(blobs)) + b"\n"
 present = subprocess.check_output(["git", "--no-lazy-fetch", "cat-file", "--batch-check"], input=object_list)
 missing = [line.split()[0].decode() for line in present.splitlines() if line.endswith(b" missing")]
 if missing:
-    subprocess.run(["git", "fetch", "--no-tags", "origin", *missing], check=True)
+    import base64
+    for oid in missing:
+        response = subprocess.check_output(["gh", "api", "repos/taco-jpg/p196-algorithm/git/blobs/" + oid])
+        item = json.loads(response)
+        assert item["encoding"] == "base64" and item["sha"] == oid
+        data = base64.b64decode(item["content"])
+        written = subprocess.check_output(["git", "hash-object", "-w", "--stdin"], input=data).decode().strip()
+        assert written == oid
 print(f"Prepared {len(blobs)} exact frozen dependency blob identities.")
