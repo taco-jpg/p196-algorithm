@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+"""Prepare only the exact Terminal69 pair. No network, compiler, checker or proof replay.
+
+Inputs are an authenticated plan and already retained local Git-blob files.
+An existing raw import directory may replace all encoded/object carriers.
+The output must be fresh; only the selected57 accepted objects are installed.
+"""
+import argparse
+import base64
+import gzip
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import tarfile
+import zipfile
+from pathlib import Path
+
+CAS = None
+
+def require(value,message):
+    if not value: raise RuntimeError(message)
+
+def sha(data): return hashlib.sha256(data).hexdigest()
+
+def blobsha(data): return hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+
+def check(data,pin,label):
+    require(len(data)==pin["bytes"] and sha(data)==pin["sha256"],label+": size/SHA256")
+    if pin.get("git_blob"): require(blobsha(data)==pin["git_blob"],label+": Git blob")
+    return data
+
+def strings(x):
+    if isinstance(x,str): yield x
+    elif isinstance(x,list):
+        for v in x: yield from strings(v)
+    elif isinstance(x,dict):
+        for v in x.values(): yield from strings(v)
+
+def gzip_object(row):
+    p = row["provider"]
+    pieces = []
+    offset = 0
+    for item in p["parts"]:
+        require(item["index"] == len(pieces) and item["offset"] == offset,
+                "Gzip part order")
+        carrier = json.loads(get_blob(item["carrier"]))
+        if "payload_key" in item:
+            key = item["payload_key"]
+            require(key in ("content", "data", "canonical_content"),
+                    "Pinned gzip payload key")
+            require(isinstance(carrier.get(key), str), "Gzip payload type")
+            candidates = [carrier[key]]
+        else:
+            candidates = strings(carrier)
+        matches = []
+        for value in candidates:
+            if len(value) < item["part"]["bytes"]:
+                continue
+            try:
+                data = base64.b64decode("".join(value.split()), validate=True)
+            except ValueError:
+                continue
+            if len(data) == item["part"]["bytes"] and sha(data) == item["part"]["sha256"]:
+                matches.append(data)
+        require(len(matches) == 1, "Unique authenticated gzip payload")
+        pieces.append(check(matches[0], item["part"], "Gzip part"))
+        offset += len(matches[0])
+    compressed = check(b"".join(pieces), p["compressed"], "Gzip object")
+    return check(gzip.decompress(compressed), row["object"], row["module"])
+
+
+
+def zlib_object(row):
+    import zlib
+    p=row["provider"]
+    encoded=b"".join(get_blob(x).strip() for x in p["parts"])
+    compressed=check(base64.b64decode(encoded,validate=True),p["compressed"],"Zlib object")
+    return check(zlib.decompress(compressed),row["object"],row["module"])
+
+def imports_of(source):
+    return [w for line in source.decode("utf-8").splitlines() if line.startswith("import ") for w in line[7:].split()]
+
+def accepted_receipt_record(row, document):
+    p = row["provider"]
+    mode = p.get("receipt_mode", "native")
+    record = document
+    if mode == "hosted_subject":
+        subjects = document.get("subjects")
+        require(isinstance(subjects, list), "Hosted subject list")
+        matches = [x for x in subjects
+                   if isinstance(x, dict) and x.get("module") == row["module"]]
+        require(len(matches) == 1, "Unique original hosted subject")
+        record = matches[0]
+        require(record.get("status") == "OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS",
+                "Hosted subject rejected")
+        execution = record.get("execution")
+        require(isinstance(execution, dict) and execution.get("returncode") == 0,
+                "Hosted subject process")
+    elif mode == "hosted_envelope":
+        execution = record.get("execution")
+        require(isinstance(execution, dict) and execution.get("returncode") == 0,
+                "Hosted envelope process")
+        require(record.get("encoding") == "gzip+base64", "Hosted envelope schema")
+        require(record.get("module") == row["module"], "Hosted envelope module")
+    else:
+        require(mode == "native", "Known original receipt mode")
+        require(record.get("status") == "PASS", "Provider original rejected")
+    require(record.get("module") == row["module"], "Provider receipt module")
+    if "source_git_blob" in record:
+        source_blob = record["source_git_blob"]
+    else:
+        source_record = record.get("source")
+        require(isinstance(source_record, dict), "Original source metadata type")
+        source_blob = source_record.get("git_blob")
+    require(source_blob == row["source"]["git_blob"], "Provider original source")
+    if "candidate_object" in record:
+        require(record.get("adoptable_object") is True, "Candidate object not adopted")
+        object_record = record["candidate_object"]
+        require(isinstance(object_record, dict), "Candidate object metadata type")
+        object_sha = object_record.get("sha256")
+        object_bytes = object_record.get("bytes")
+    elif "object_sha256" in record:
+        object_sha = record["object_sha256"]
+        object_bytes = record.get("object_bytes")
+    else:
+        object_record = record.get("original_object") if mode == "hosted_envelope" else record.get("object")
+        require(isinstance(object_record, dict), "Original object metadata type")
+        object_sha = object_record.get("sha256")
+        object_bytes = object_record.get("bytes")
+    if p.get("adoptable_object_required"):
+        require(record.get("adoptable_object") is True, "Explicit original adoption")
+    require(object_sha == row["object"]["sha256"] and
+            object_bytes == row["object"]["bytes"], "Provider raw object identity")
+    return record
+
+
+
+
+def get_blob(pin):
+    key = pin["git_blob"]
+    require(re.fullmatch(r"[0-9a-f]{40}", key) is not None, "Exact Git key")
+    path = CAS / key
+    require(path.is_file() and not path.is_symlink(), "Regular retained CAS file")
+    return check(path.read_bytes(), pin, key)
+
+
+def write_new(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as stream:
+        stream.write(data)
+
+
+def pin_of(data):
+    return {"git_blob": blobsha(data), "bytes": len(data), "sha256": sha(data)}
+
+
+def legacy_selected_objects(plan, out):
+    a = plan["legacy_checkout_archive"]
+    require(a["encoding"] == "concatenate_exact_raw_git_blob_bytes_in_index_order",
+            "Exact retained archive encoding")
+    parts = a["parts"]
+    require(len(parts) == 26 and [x["index"] for x in parts] == list(range(26)),
+            "Exact26 ordered parts")
+    require(sum(x["bytes"] for x in parts) == a["zip"]["bytes"], "Joined archive size")
+    mapping = json.loads(get_blob(a["equality_map"]))
+    cache = json.loads(get_blob(a["cache_manifest"]))
+    mapped = {r["module"]: r for r in mapping["members"]}
+    require(len(mapped) == len(mapping["members"]) == a["required_member_count"] == 62,
+            "Unchanged whole62 map")
+    require(mapping["current_raw_object_bytes"] == a["required_member_bytes"] == 25589064,
+            "Unchanged whole62 byte count")
+    selected = [r for r in plan["providers"]
+                if r["provider"]["kind"] == "original_partial_archive_member"]
+    wanted = {r["provider"]["member"]: r for r in selected}
+    require(len(selected) == len(wanted) == plan["legacy_selected"]["count"] == 34,
+            "Exact selected34")
+    require(sum(r["object"]["bytes"] for r in selected) ==
+            plan["legacy_selected"]["object_bytes"] == 15086472,
+            "Exact selected34 byte count")
+    for row in selected:
+        require(row["module"] in mapped, "Selected module has an existing transport")
+        item = mapped[row["module"]]
+        member = row["provider"]["member"]
+        require(item["source"] == row["source"] and item["object"] == row["object"] and
+                item["current_provider"] == row["provider"] and
+                item["current_destination"] == row["destination"] and
+                item["checkout_archive_member"] == member,
+                "Literal selected source/object/provider join")
+        archived = cache["files"][member]
+        require(archived == item["checkout_member"] and
+                archived["archive_type"] == "regular" and
+                archived["bytes"] == row["object"]["bytes"] and
+                archived["sha256"] == row["object"]["sha256"],
+                "Exact retained archive member")
+    work = out / "retained-transport"
+    work.mkdir()
+    outer = work / "closure.zip"
+    with outer.open("xb") as dst:
+        for part in parts:
+            dst.write(get_blob(part))
+    check(outer.read_bytes(), a["zip"], "Whole retained ZIP")
+    inner = work / "lake.tar.zst"
+    with zipfile.ZipFile(outer) as zf:
+        members = [x for x in zf.infolist() if Path(x.filename).name == a["inner_name"]]
+        require(len(members) == 1 and not members[0].is_dir() and
+                members[0].file_size == a["inner"]["bytes"], "Unique exact inner archive")
+        with zf.open(members[0]) as src, inner.open("xb") as dst:
+            shutil.copyfileobj(src, dst)
+    check(inner.read_bytes(), a["inner"], "Whole retained inner archive")
+    objects = {}
+    proc = subprocess.Popen(["zstd", "-d", "-q", "-c", str(inner)], stdout=subprocess.PIPE)
+    try:
+        with tarfile.open(fileobj=proc.stdout, mode="r|") as archive:
+            for member in archive:
+                if member.name not in wanted:
+                    continue
+                row = wanted[member.name]
+                require(member.isfile() and member.size == row["object"]["bytes"],
+                        "Selected member type/size")
+                require(row["module"] not in objects, "No duplicate selected member")
+                with archive.extractfile(member) as stream:
+                    raw = stream.read(row["object"]["bytes"] + 1)
+                objects[row["module"]] = check(raw, row["object"], row["module"])
+    except BaseException:
+        proc.kill()
+        proc.wait()
+        raise
+    finally:
+        proc.stdout.close()
+    require(proc.wait() == 0 and len(objects) == len(wanted), "All selected34 recovered")
+    return objects
+
+
+def existing_object(root, row):
+    relative = Path(row["destination"])
+    require(not relative.is_absolute() and ".." not in relative.parts, "Safe object path")
+    path = root
+    for part in relative.parts:
+        path = path / part
+        require(not path.is_symlink(), "No symlink in original object route")
+    require(path.is_file(), "Existing exact raw object")
+    return check(path.read_bytes(), row["object"], row["module"])
+
+
+def main():
+    global CAS
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--plan", required=True)
+    parser.add_argument("--plan-sha256", required=True)
+    parser.add_argument("--cas", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--accepted-lib")
+    args = parser.parse_args()
+    plan_raw = Path(args.plan).read_bytes()
+    require(sha(plan_raw) == args.plan_sha256, "Root-pinned plan")
+    plan = json.loads(plan_raw)
+    require(plan["schema"] == "R94_C375_TERMINAL69_TWO_SOURCE_EXACT_INPUTS_V1",
+            "Exact input schema")
+    CAS = Path(args.cas).resolve(strict=True)
+    require(CAS.is_dir(), "Retained CAS directory")
+    out = Path(args.out).absolute()
+    require(not out.exists() and not out.is_symlink(), "Fresh output directory")
+    api = json.loads(get_blob(plan["api"]))
+    require(plan["providers"] == api["accepted_import_cone"], "Whole57 API rows literal")
+    registry = json.loads(get_blob(plan["accepted_registry"]))
+    reg = {r["module"]: r for r in registry}
+    require(len(reg) == len(registry) == 915, "Exact accepted915 authority")
+    require(all(reg.get(r["module"]) == r for r in plan["providers"]),
+            "Every selected provider is an exact accepted record")
+    peer = json.loads(get_blob(plan["closed_source_peer"]["review"]))
+    require(peer["status"] == "CLOSED_NO_CONCRETE_FINDING_SOURCE_ONLY" and
+            peer["counts"]["static_checks"] == 247 and
+            peer["counts"]["bounded_topics"] == 15 and
+            peer["counts"]["concrete_findings"] == 0, "Existing closed source peer")
+    original143 = json.loads(get_blob(plan["original143_inventory"]))
+    names = {r["module"] for r in plan["providers"]}
+    require(len(names) == len(plan["providers"]) == 57, "Exact57 unique originals")
+    task_names = [r["module"] for r in plan["tasks"]]
+    require(task_names == [
+        "P196.W20ScalarT240.Terminal69TenFourthAlgebra",
+        "P196.W20ScalarT240.Terminal69TenFourthActual"], "Exact two-target order")
+    require(not (set(task_names) & names), "Pending targets are not originals")
+    require(sum(r["object"]["bytes"] for r in plan["providers"]) == 25776232,
+            "Exact original object bytes")
+    require(sum(len(r["interfaces"]) for r in plan["tasks"]) == 5 and
+            sum(x["explicit_inputs"] for r in plan["tasks"] for x in r["interfaces"]) == 40,
+            "Five full imported audits,40 inputs")
+    rawlib = Path(args.accepted_lib).resolve(strict=True) if args.accepted_lib else None
+    if rawlib is not None:
+        require(rawlib.is_dir(), "Existing original import directory")
+    out.mkdir(parents=True, exist_ok=False)
+    (out / "lib").mkdir()
+    legacy = {} if rawlib is not None else legacy_selected_objects(plan, out)
+    installed = []
+    for row in plan["providers"]:
+        source = get_blob(row["source"])
+        require(imports_of(source) == row["imports"], "Exact original source imports")
+        require(all(n in ("Std", "Lean") or n in names for n in row["imports"]),
+                "Complete57 original import cone")
+        require(row["destination"] == row["module"].replace(".", "/") + ".olean",
+                "Canonical original object destination")
+        provider = row["provider"]
+        kind = provider["kind"]
+        if rawlib is not None:
+            obj = existing_object(rawlib, row)
+        elif kind == "original_partial_archive_member":
+            obj = legacy[row["module"]]
+        elif kind == "retained_gzip_carriers":
+            obj = gzip_object(row)
+        elif kind == "retained_zlib_base64_chunks":
+            obj = zlib_object(row)
+        elif kind == "direct_authenticated_git_blob":
+            obj = check(get_blob(provider["object_blob"]), row["object"], row["module"])
+        else:
+            raise RuntimeError("Unknown selected transport")
+        if provider.get("receipt"):
+            receipt = get_blob(provider["receipt"])
+            accepted_receipt_record(row, json.loads(receipt))
+            write_new(out / "original-receipts" / (row["module"] + ".json"), receipt)
+        else:
+            require(kind == "original_partial_archive_member", "Original receipt route")
+            require(provider["original143"] == original143[row["module"]] and
+                    provider["original143"]["source_sha256"] == row["source"]["sha256"] and
+                    provider["original143"][".olean"]["sha256"] == row["object"]["sha256"] and
+                    provider["original143"][".olean"]["bytes"] == row["object"]["bytes"],
+                    "Unchanged original143 source/object authority")
+        check(obj, row["object"], row["module"])
+        source_path = out / "accepted-sources" / (row["module"].replace(".", "/") + ".lean")
+        object_path = out / "lib" / row["destination"]
+        write_new(source_path, source)
+        write_new(object_path, obj)
+        object_path.chmod(0o444)
+        installed.append({"module": row["module"], "source": row["source"],
+                          "object": row["object"], "destination": row["destination"]})
+    for index, row in enumerate(plan["tasks"]):
+        subject = api["subjects"][index]
+        require(row["source"] == subject["source"] and row["imports"] == subject["imports"],
+                "Unchanged pending source/API")
+        source = get_blob(row["source"])
+        require(source.decode("utf-8") == subject["raw"] and
+                imports_of(source) == row["imports"], "Exact pending source bytes/imports")
+        require(all(n in ("Std", "Lean") or n in names or n in task_names[:index]
+                    for n in row["imports"]), "Dependency-ready pending order")
+        require(row["requires_pending"] == [n for n in row["imports"] if n in task_names],
+                "Exact pending dependency list")
+        audit = get_blob(row["audit"])
+        require(audit.decode("utf-8").startswith("import " + row["module"] + "\n"),
+                "Imported full audit owning module")
+        require(row["source_path"] == "pending/sources/" + subject["relative_source"],
+                "Canonical pending source mount")
+        require(row["audit_path"] == "pending/audits/" + row["module"].split(".")[-1] +
+                "Audit.lean", "Canonical full audit mount")
+        write_new(out / row["source_path"], source)
+        write_new(out / row["audit_path"], audit)
+    actual = sorted(p.relative_to(out / "lib").as_posix()
+                    for p in (out / "lib").rglob("*") if p.is_file())
+    require(actual == sorted(r["destination"] for r in plan["providers"]),
+            "Single exact57 import view; no shadow object")
+    for row in plan["providers"]:
+        check((out / "lib" / row["destination"]).read_bytes(), row["object"], row["module"])
+    receipt = {"schema": "R94_C375_TERMINAL69_MATERIALIZATION_ONLY_V1",
+               "status": "EXACT57_IMPORTS_AND_TWO_SOURCES_MATERIALIZED_NATIVE_UNENTERED",
+               "plan": pin_of(plan_raw), "script": pin_of(Path(__file__).read_bytes()),
+               "mode": "existing_exact_raw_import_directory" if rawlib else "retained_carriers",
+               "originals": installed, "tasks": plan["tasks"],
+               "accepted_compiler_invocations": 0, "accepted_kernel_replays": 0,
+               "pending_compiler_invocations": 0, "pending_kernel_replays": 0,
+               "network_requests": 0, "native_admission": False}
+    write_new(out / "MATERIALIZATION.json",
+              (json.dumps(receipt, indent=2) + "\n").encode("utf-8"))
+    print(json.dumps({"status": receipt["status"], "out": str(out),
+                      "originals": len(installed), "targets": len(plan["tasks"])}))
+
+
+if __name__ == "__main__":
+    main()
