@@ -1,0 +1,106 @@
+{
+  "schema": "p196-phase40-original-wrapper-defining-interfaces/v1",
+  "scope": "RECOVERED_EXACT_EXISTING_SOURCE_AND_TYPE_INTERFACES_ONLY",
+  "accepted_trace_source_recovery": "2a9194dcba1233d1ae3cc63ebc5276a1aa36c1f9",
+  "accepted_phase8_definition_addendum": {
+    "identity": {
+      "bytes": 10191,
+      "sha256": "cbab3381ee4b3f995543e52f05d5887264759ccde5cbfd064b31759102e45e46",
+      "git_blob": "bfa769dc686f089789daaf46ec3d42a90625c150"
+    },
+    "full_readback": true
+  },
+  "phase8_definition_owner": {
+    "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseEightSixteenPrefix",
+    "identity": {
+      "bytes": 6173,
+      "sha256": "6375ac8ce77538139e4dfaf3c1e533ceb4f954d1c08c111907518a84f96fa727",
+      "git_blob": "428e5f3b179fd81d92e926c3d0456aa9292a442e"
+    },
+    "full_text": "import P196.UniformCapGluing.Core\nimport P196.N152CarrySeparation.NeutralRunInverse\n\n/-! Full physical prefix maps at phases eight and nine. These statements\nretain the actual collars, selected pad and phase-nine reverse guard. -/\nnamespace UniformCapLeftTailDynamics.PhaseEightSixteenPrefix\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76UniformCapGluing N76LiteralBridge\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef phase8Prefix (W : List Nat) (w : Nat) : List Nat :=\n  List.zipWith (·+·) (digits W 1++[w+exitCarry W 1])\n    ((7+exitCarry W.reverse 0)::(digits W.reverse 0).reverse)\n\ntheorem phase8_small_eight_prefix\n    (W Z : List Nat) (w : Nat) (hw : w≤8)\n    (h : Accept (leftFrame (tableFrame 8) 0 8 16)\n      (W++[w,8,8,8,8]) (Z++[16,16])) :\n    Z=phase8Prefix W w++[8+w,16] := by\n  have hW : bounded W := by\n    intro y hy\n    exact h.1 y (List.mem_append_left _ hy)\n  have hc : exitCarry W 1≤1 := exit_bound W 1 (by decide) hW\n  have hr : exitCarry W.reverse 0≤1 :=\n    exit_bound W.reverse 0 (by decide) (by simpa [bounded] using hW)\n  have hwq : (w+exitCarry W 1)/10=0 :=\n    Nat.div_eq_of_lt (by omega)\n  have hwm : (w+exitCarry W 1)%10=w+exitCarry W 1 :=\n    Nat.mod_eq_of_lt (by omega)\n  have hwq0 : w/10=0 := Nat.div_eq_of_lt (by omega)\n  have hwm0 : w%10=w := Nat.mod_eq_of_lt (by omega)\n  have hlo : digits (W++[w,8,8,8,8]) 1 =\n      digits W 1++[w+exitCarry W 1,8,8,8,8] := by\n    simp [digits_append,digits,hwq,hwm]\n  have hhi : (digits (W++[w,8,8,8,8]).reverse 0).reverse =\n      (digits W.reverse 0).reverse++[w,8,8,8,8] := by\n    simp [List.reverse_append,digits,hwq0,hwm0]\n  have hex : exitCarry (W++[w,8,8,8,8]).reverse 0 =\n      exitCarry W.reverse 0 := by\n    simp [List.reverse_append,exitCarry,hwq0]\n  have hl : (tableFrame 8).lowIn=1 := rfl\n  have hH0 : (tableFrame 8).highLeft0=[7] := rfl\n  have hH1 : (tableFrame 8).highLeft1=[8] := rfl\n  have hR : (tableFrame 8).highRight0=[] := rfl\n  have hTL : (tableFrame 8).targetLeft=[] := rfl\n  have hTR : (tableFrame 8).targetRight.length=1 := rfl\n  have hpad :\n      (if exitCarry (W++[w,8,8,8,8]).reverse 0=0 then\n        (tableFrame 8).highLeft0 else (tableFrame 8).highLeft1) =\n      [7+exitCarry W.reverse 0] := by\n    rw [hex]\n    by_cases hz : exitCarry W.reverse 0=0\n    · simp [hz,hH0]\n    · have he : exitCarry W.reverse 0=1 := by omega\n      simp [he,hH1]\n  have hwnd : window (W++[w,8,8,8,8]) 1 0 [8]\n      [7+exitCarry W.reverse 0] []=Z++[16,16,16] := by\n    simpa only [frameWindow,leftFrame,hl,hR,hTL,hTR,List.length_nil,\n      List.replicate_succ,List.replicate_zero,ite_self,hpad,\n      List.nil_append,List.append_assoc,List.cons_append] using h.2.2.1\n  have hlen : (digits W 1++[w+exitCarry W 1]).length =\n      ((7+exitCarry W.reverse 0)::(digits W.reverse 0).reverse).length := by\n    simp [digits_length]\n  have hj := List.zipWith_append (f := fun a b : Nat => a+b)\n    (l₁' := [8,8,8,8,8]) (l₂' := [w,8,8,8,8]) hlen\n  have hraw : window (W++[w,8,8,8,8]) 1 0 [8]\n      [7+exitCarry W.reverse 0] [] =\n      phase8Prefix W w++[8+w,16,16,16,16] := by\n    unfold window\n    rw [hlo,hhi]\n    simpa only [phase8Prefix,List.append_assoc,List.cons_append,\n      List.nil_append,List.append_nil,List.zipWith_cons_cons,\n      List.zipWith_nil_left,Nat.reduceAdd] using hj\n  have he : (phase8Prefix W w++[8+w,16])++[16,16,16]=\n      Z++[16,16,16] := by\n    simpa only [List.append_assoc,List.cons_append,List.nil_append] using\n      hraw.symm.trans hwnd\n  exact (List.append_cancel_right he).symm\n\ntheorem phase9_large_sixteen_prefix\n    (L Z : List Nat) (z : Nat) (hzlo : 10≤z) (hzhi : z≤18)\n    (h : Accept (leftFrame (tableFrame 9) 1 7 14)\n      (L++[z,16,16,16]) (Z++[14,14])) :\n    Z=N152CarrySeparation.NeutralRunInverse.aligned L 1 1++\n      [(z+exitCarry L 1)%10+(z+1)%10,14] ∧\n      exitCarry L.reverse 1=1 := by\n  have hL : bounded L := by\n    intro y hy\n    exact h.1 y (List.mem_append_left _ hy)\n  have hc : exitCarry L 1≤1 := exit_bound L 1 (by decide) hL\n  have hr : exitCarry L.reverse 1≤1 :=\n    exit_bound L.reverse 1 (by decide) (by simpa [bounded] using hL)\n  have hzq : (z+exitCarry L 1)/10=1 := by omega\n  have hz1q : (z+1)/10=1 := by omega\n  have hl : (tableFrame 9).lowIn=1 := rfl\n  have hH0 : (tableFrame 9).highLeft0=[] := rfl\n  have hH1 : (tableFrame 9).highLeft1=[] := rfl\n  have hR : (tableFrame 9).highRight0.length=1 := rfl\n  have hTL : (tableFrame 9).targetLeft=[] := rfl\n  have hTR : (tableFrame 9).targetRight.length=1 := rfl\n  have hp0 : (tableFrame 9).prefix0=false := rfl\n  have hp1 : (tableFrame 9).prefix1=true := rfl\n  have hex : exitCarry (L++[z,16,16,16]).reverse 1 =\n      exitCarry L.reverse 1 := by\n    simp [List.reverse_append,exitCarry,hz1q]\n  have hwnd : window (L++[z,16,16,16]) 1 1 [7] [] [7]=\n      Z++[14,14,14] := by\n    simpa only [frameWindow,leftFrame,hl,hH0,hH1,hR,hTL,hTR,\n      List.replicate_succ,List.replicate_zero,ite_self,List.nil_append,\n      List.append_assoc,List.cons_append] using h.2.2.1\n  have hraw : window (L++[z,16,16,16]) 1 1 [7] [] [7]=\n      N152CarrySeparation.NeutralRunInverse.aligned L 1 1++\n      [(z+exitCarry L 1)%10+(z+1)%10,14,14,14,14] := by\n    rw [odd_window,aligned_append]\n    simp [N152CarrySeparation.NeutralRunInverse.aligned,digits,exitCarry,\n      hzq,hz1q,List.append_assoc]\n  have he :\n      (N152CarrySeparation.NeutralRunInverse.aligned L 1 1++\n        [(z+exitCarry L 1)%10+(z+1)%10,14])++[14,14,14]=\n      Z++[14,14,14] := by\n    simpa only [List.append_assoc,List.cons_append,List.nil_append] using\n      hraw.symm.trans hwnd\n  have hguard : exitCarry L.reverse 1=1 := by\n    have hg : (if exitCarry L.reverse 1=0 then false else true)=true := by\n      simpa only [leftFrame,hp0,hp1,hex] using h.2.1\n    have hn : exitCarry L.reverse 1≠0 := by\n      intro hzero\n      simp [hzero] at hg\n    omega\n  exact ⟨(List.append_cancel_right he).symm,hguard⟩\n\n#print axioms phase8_small_eight_prefix\n#print axioms phase9_large_sixteen_prefix\nend UniformCapLeftTailDynamics.PhaseEightSixteenPrefix\n",
+    "core958_pair": {
+      "imports": [
+        "P196.UniformCapGluing.Core",
+        "P196.N152CarrySeparation.NeutralRunInverse"
+      ],
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseEightSixteenPrefix",
+      "object_sha256": "dd35c4d58bf710e0ece9162e0556fda9e07e34fca792db71754f6b6830fea072",
+      "source_sha256": "6375ac8ce77538139e4dfaf3c1e533ceb4f954d1c08c111907518a84f96fa727"
+    }
+  },
+  "original_carrier_owner": {
+    "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseThirtyEightAlignedCarryPhysical",
+    "identity": {
+      "bytes": 6247,
+      "sha256": "598b5691873c5a8596892b17ee5e55295562601586e4cc8d2fa2e81e30101477",
+      "git_blob": "99700b1c9c630555624dc4394a03fbd38acda7ec"
+    },
+    "full_text": "import P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseThirtyEightSourcePhysical\nimport P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseThirtySevenCarryAlignment\n\n/-! The original D7 phase34/36 maps remove the sole phase37 reflected\ncrossing. Both phase38 source quotients are the SAME earlier sigma.\nComplete preceding maps, borders and original guards remain retained.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseTwentyTwentyFourSixTenSourcePeeling\nopen ClosingOpeningSameWordPredecessor PhaseThirteenCommonSixTerminalCut\nopen PhaseSixteenEighteenB581ForwardSources B581Row107Q11SurvivorNext\nopen B581Row107PhaseEightFourThirteen B581Row107ZeroPhaseSixSameWord\nopen B581Row107U9SevenPhaseThirtyEightSourcePhysical\nopen B581U9SevenPhaseThirtySevenCut B581U9SevenPhaseThirtySevenCarryAlignment\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace B581Row107U9SevenPhaseThirtyEightAlignedCarryPhysical\n\nstructure U9SevenPhaseThirtyEightAlignedCarryOriginalData\n    (Q : Nat → List Nat) (B : List Nat) : Prop where\n  earlier : U9SevenPhaseThirtyEightSourceOriginalData Q B\n  physical_trace : PhaseThirtyOneThirtyEightTrace Q\n  late :\n    ∀ X : List Nat,\n      Q 3=[12,12,10,6,4,10,8,11,13,14,0,9,9,7]++X →\n      let W := (Q 31).drop 6\n      let sigma := exitCarry W.reverse 0\n      let V := (Q 33).drop 6\n      let tau := exitCarry V.reverse 1\n      let P := (Q 35).drop 6\n      let rho := exitCarry P.reverse 1\n      let Z := (Q 37).drop 6\n      let zeta := exitCarry Z.reverse 0\n      let b := 6+4*sigma+2*tau+rho\n      let g := 12*(1-sigma)+4*tau+2*rho+zeta\n      (sigma=0 → tau=1 → rho=1 → zeta=0) ∧\n        b/10=sigma ∧ (b+zeta)/10=sigma ∧\n        b%10+(b+zeta)%10=g ∧\n        Q 38=[12,12,16,16+sigma,g]++\n          (aligned Z sigma 0++[8+exitCarry Z sigma]) ∧\n        (Q 38).drop 5=aligned Z sigma 0++[8+exitCarry Z sigma] ∧\n        (Q 38).take 5=[12,12,16,16+sigma,g] ∧\n        exitCarry Z sigma≤1 ∧ exitCarry (Q 37) 1=exitCarry Z sigma\n\ntheorem closing_b581_row107_u9_seven_phase38_aligned_carry_physical\n    (Q : Nat → List Nat) (B : List Nat) (n : Nat)\n    (h : N76UniformCapAccounting.ReturningLeftCap 0 Q)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hB9 : B.take 9=b581Prefix)\n    (hC10 : (Q 13).take 10=q13B581Row107)\n    (hQ9Ten : (Q 9).take 10=q9FourThirteenPrefix)\n    (hQ11Ten : (Q 11).take 10=q11SurvivorFive) :\n    ClosingOpeningWholeState Q B n ∧ ZeroPhaseSixData Q B ∧\n      U9SevenPhaseThirtyEightAlignedCarryOriginalData Q B := by\n  have hOld := closing_b581_row107_u9_seven_phase38_source_physical\n    Q B n h hWhole hB9 hC10 hQ9Ten hQ11Ten\n  refine ⟨hOld.1,hOld.2.1,\n    { earlier := hOld.2.2\n      physical_trace := hOld.2.2.physical_trace\n      late := ?_ }⟩\n  intro X hThree\n  let W := (Q 31).drop 6\n  let sigma := exitCarry W.reverse 0\n  let V := (Q 33).drop 6\n  let tau := exitCarry V.reverse 1\n  let P := (Q 35).drop 6\n  let rho := exitCarry P.reverse 1\n  let Z := (Q 37).drop 6\n  let zeta := exitCarry Z.reverse 0\n  let b := 6+4*sigma+2*tau+rho\n  let g := 12*(1-sigma)+4*tau+2*rho+zeta\n  obtain ⟨hSourceWord,hZ,hZNe,hBLo,hBHi,hStateZ,hZeta,hK,hC,hCell,\n      hExitBit,hWord38,hDrop38,hTake38,hLength38,hForward38⟩ :=\n    hOld.2.2.late X hThree\n  obtain ⟨P0,Z0,hWord35,hDrop35,hTake35,hWord37,hDrop37,hTake37,\n      hV,hG,hP0,hH,hZ0,hVNe,hP0Ne,hZ0Ne,hPV,hZP,hSigma,hTau,hRho0,\n      hGBit,hHBit,hVForward,hPForward,hVState,hP0State,hZ0State,\n      hFrame34,hScan34,hFrame36,hScan36⟩ := hOld.2.2.earlier.late X hThree\n  have hPCanonical : P0=P := hDrop35.symm\n  have hZCanonical : Z0=Z := hDrop37.symm\n  subst P0\n  subst Z0\n  have hRho : rho≤1 := hRho0\n  have h34Full : paddedScan (aligned V 1 1) 0 1\n      (3+2*sigma+tau+exitCarry (aligned V 1 1).reverse 1) 4=P++[10] := hScan34\n  have h36Full : paddedScan (aligned P 1 1) 0 0\n      (1+4*sigma+2*tau+rho+exitCarry (aligned P 1 1).reverse 0) 2=Z++[4] :=\n    hScan36\n  have hBoundary : sigma=0 → tau=1 → rho=1 → zeta=0 := by\n    intro hSigmaZero hTauOne hRhoOne\n    have hStateThree : Terminal16State (V++[16,16]) 3 := by\n      simpa only [hSigmaZero,Nat.add_zero] using hVState\n    have hVReverse : exitCarry V.reverse 1=1 := hTauOne\n    have hPReverse : exitCarry P.reverse 1=1 := hRhoOne\n    have h34Fixed : paddedScan (aligned V 1 1) 0 1\n        (4+exitCarry (aligned V 1 1).reverse 1) 4=P++[10] := by\n      simpa only [hSigmaZero,hTauOne,Nat.mul_zero,Nat.add_zero,\n        Nat.reduceAdd,Nat.reduceMul] using h34Full\n    have h36Fixed : paddedScan (aligned P 1 1) 0 0\n        (4+exitCarry (aligned P 1 1).reverse 0) 2=Z++[4] := by\n      simpa only [hSigmaZero,hTauOne,hRhoOne,Nat.mul_zero,Nat.add_zero,\n        Nat.reduceAdd,Nat.reduceMul] using h36Full\n    exact phase34_phase36_double_positive_forces_zero\n      V P Z hV hP0 hZ0 hG hH hVNe hP0Ne hStateThree\n      hVReverse hPReverse h34Fixed h36Fixed\n  obtain ⟨hForwardSame,hReflectedSame,hCellSame⟩ :=\n    phase37_three_bit_carry_alignment sigma tau rho zeta\n      hSigma hTau hRho hZeta hBoundary\n  have hWord : Q 38=[12,12,16,16+sigma,g]++\n      (aligned Z sigma 0++[8+exitCarry Z sigma]) := by\n    simpa only [u9SevenPhaseThirtyEightFivePrefix,\n      hForwardSame,hReflectedSame,hCellSame] using hWord38\n  have hDrop : (Q 38).drop 5=aligned Z sigma 0++[8+exitCarry Z sigma] := by\n    simpa only [hForwardSame] using hDrop38\n  have hTake : (Q 38).take 5=[12,12,16,16+sigma,g] := by\n    simpa only [u9SevenPhaseThirtyEightFivePrefix,hReflectedSame,hCellSame]\n      using hTake38\n  have hExit : exitCarry Z sigma≤1 := by\n    simpa only [hForwardSame] using hExitBit\n  have hForward : exitCarry (Q 37) 1=exitCarry Z sigma := by\n    simpa only [hForwardSame] using hForward38\n  exact ⟨hBoundary,hForwardSame,hReflectedSame,hCellSame,hWord,hDrop,hTake,\n    hExit,hForward⟩\n\n#print axioms closing_b581_row107_u9_seven_phase38_aligned_carry_physical\nend B581Row107U9SevenPhaseThirtyEightAlignedCarryPhysical\nend UniformCapLeftTailDynamics\n",
+    "current_status": "SOURCE_ONLY_NATIVE_PENDING",
+    "supplied_full_author_carrier": "0418d4e02e92368c18a6e859a871aff56ba458cc",
+    "carrier_read_in_this_task": false,
+    "record_declaration": "structure U9SevenPhaseThirtyEightAlignedCarryOriginalData\n    (Q : Nat → List Nat) (B : List Nat) : Prop where\n  earlier : U9SevenPhaseThirtyEightSourceOriginalData Q B\n  physical_trace : PhaseThirtyOneThirtyEightTrace Q\n  late :\n    ∀ X : List Nat,\n      Q 3=[12,12,10,6,4,10,8,11,13,14,0,9,9,7]++X →\n      let W := (Q 31).drop 6\n      let sigma := exitCarry W.reverse 0\n      let V := (Q 33).drop 6\n      let tau := exitCarry V.reverse 1\n      let P := (Q 35).drop 6\n      let rho := exitCarry P.reverse 1\n      let Z := (Q 37).drop 6\n      let zeta := exitCarry Z.reverse 0\n      let b := 6+4*sigma+2*tau+rho\n      let g := 12*(1-sigma)+4*tau+2*rho+zeta\n      (sigma=0 → tau=1 → rho=1 → zeta=0) ∧\n        b/10=sigma ∧ (b+zeta)/10=sigma ∧\n        b%10+(b+zeta)%10=g ∧\n        Q 38=[12,12,16,16+sigma,g]++\n          (aligned Z sigma 0++[8+exitCarry Z sigma]) ∧\n        (Q 38).drop 5=aligned Z sigma 0++[8+exitCarry Z sigma] ∧\n        (Q 38).take 5=[12,12,16,16+sigma,g] ∧\n        exitCarry Z sigma≤1 ∧ exitCarry (Q 37) 1=exitCarry Z sigma",
+    "public_theorem_header": "theorem closing_b581_row107_u9_seven_phase38_aligned_carry_physical\n    (Q : Nat → List Nat) (B : List Nat) (n : Nat)\n    (h : N76UniformCapAccounting.ReturningLeftCap 0 Q)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hB9 : B.take 9=b581Prefix)\n    (hC10 : (Q 13).take 10=q13B581Row107)\n    (hQ9Ten : (Q 9).take 10=q9FourThirteenPrefix)\n    (hQ11Ten : (Q 11).take 10=q11SurvivorFive) :\n    ClosingOpeningWholeState Q B n ∧ ZeroPhaseSixData Q B ∧\n      U9SevenPhaseThirtyEightAlignedCarryOriginalData Q B",
+    "imports": [
+      "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseThirtyEightSourcePhysical",
+      "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseThirtySevenCarryAlignment"
+    ],
+    "named_audit": "#print axioms closing_b581_row107_u9_seven_phase38_aligned_carry_physical"
+  },
+  "interface_findings": [
+    "The raw original theorem retains ReturningLeftCap 0 Q, the same ClosingOpeningWholeState Q B n, B.take9, Q13.take10, Q9.take10 and Q11.take10 guards.",
+    "The result retains the original whole-state, ZeroPhaseSixData and the complete earlier record plus PhaseThirtyOneThirtyEightTrace.",
+    "The late implication is guarded by the literal Q3 D7 prefix; sigma/tau/rho/zeta are defined from Q31/Q33/Q35/Q37.drop6 respectively.",
+    "The actual Q38 word retains the appended physical terminal8 plus exitCarry Z sigma; the raw carrier does not remove that terminal cell itself.",
+    "The separate forward equality is exitCarry(Q37)1 = exitCarry Z sigma. The newly recovered accepted trace supplies the former value0. Their proposed combination is reserved for Root's new wrapper.",
+    "The accepted phase8Prefix definition retains low1, reflected0, leading7+image reverse0 and trailing w+image forward1. No port is equated across distinct source/image words here."
+  ],
+  "actions": {
+    "new_lean_bodies": 0,
+    "proof_evaluations": 0,
+    "accepted_proof_review_credit": 0,
+    "compiler_or_checker_calls": 0,
+    "host_calls": 0,
+    "archive_or_binary_acquisitions": 0,
+    "ref_mutations": 0
+  },
+  "checks": [
+    {
+      "name": "raw exact Git identity",
+      "pass": true
+    },
+    {
+      "name": "raw exact bytes",
+      "pass": true
+    },
+    {
+      "name": "raw exact SHA256",
+      "pass": true
+    },
+    {
+      "name": "complete raw record extracted",
+      "pass": true
+    },
+    {
+      "name": "complete original theorem header extracted",
+      "pass": true
+    },
+    {
+      "name": "raw source-only label retained",
+      "pass": true
+    },
+    {
+      "name": "physical terminal cell remains literal",
+      "pass": true
+    },
+    {
+      "name": "actual forward-carry equality remains literal",
+      "pass": true
+    },
+    {
+      "name": "phase8 owner bytes unchanged",
+      "pass": true
+    }
+  ],
+  "status": "FULL_SOURCE_IDENTITY_AND_TYPE_CAPTURE_COMPLETE; NEW_WRAPPER_NOT_YET_REVIEWED"
+}
