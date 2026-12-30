@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      SOURCE: 75f77917a16c3abd51737d42c99b4336e27c55d8
-      SOURCE_BASE: 4b08db4a16b6b3a9f3017554ddc1a30a4bc06f3f
+      SOURCE: 342194e758b1ce84f3146c01b3db6be84a7d7578
+      SOURCE_BASE: bf66ecc533fde17f369e57c28bc01041e4eb2ab5
       ARCHIVE_CONTROL: dcea5a88c335efc28ebd70690b620fe994a60df5
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin refs/heads/main:refs/remotes/origin/main
           git fetch --no-tags --filter=blob:none --depth=1 origin "$SOURCE_BASE" "$SOURCE" "$ARCHIVE_CONTROL"
-          test "$(git rev-parse "$SOURCE^{tree}")" = '7039e5ac16a2979e5471da2115576ea9b28e1979'
+          test "$(git rev-parse "$SOURCE^{tree}")" = '84eca854b0a4c13e7ac269fed5dca75e68b04aab'
           base=$(git rev-parse origin/main)
           printf '%s\n' "$base" > "$RUNNER_TEMP/archive-base"
           git checkout --detach "$base"
@@ -56,10 +56,39 @@ jobs:
           archived=docs/history/infrastructure/workflows/organization-archive-parallel.yml
           test ! -e "$old"
           test "$(git rev-parse "$SOURCE_BASE:$old")" = "$(git rev-parse ":$archived")"
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+
+          ledger_path = Path('docs/audit/preservation_changes.json')
+          record = json.loads(ledger_path.read_bytes())
+          doc = 'results/boundaries/seam-period-76/leaf162-conditional-certificate.md'
+          entry, = (row for row in record['changes']
+                    if row['path'] == 'results/N76Leaf162Checked.md' and row['current_path'] == doc)
+          base = Path(os.environ['RUNNER_TEMP'], 'archive-base').read_text().strip()
+          before = subprocess.check_output(['git', 'show', f'{base}:{doc}'])
+          original = hashlib.sha256(before).hexdigest()
+          assert original == entry['current_sha256'], 'Previous reviewed document identity differs'
+          old_blob = subprocess.check_output(['git', 'rev-parse', f'{base}:{doc}'], text=True).strip()
+          entry.setdefault('review_history', []).append({
+              'current_path': doc,
+              'current_sha256': original,
+              'retained_git_blob': old_blob,
+              'reason': 'Preserve exact prior bytes before repairing the reviewed proof navigation path.',
+              'retained_snapshot': base,
+          })
+          entry['current_sha256'] = hashlib.sha256(Path(doc).read_bytes()).hexdigest()
+          entry['reason'] += ' Update the link target to the relocated period-76 proof directory.'
+          ledger_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          PY
+          git add docs/audit/preservation_changes.json
           git diff --cached --check
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Name research verification workflows by mathematical subject'
+          git commit -m 'Repair links to relocated proof and workflow sources'
       - name: Fetch the pinned historical checkpoint inputs
         run: |
           set -euo pipefail
@@ -70,6 +99,7 @@ jobs:
           import subprocess
 
           commits = {
+              'a351479a348b329da35aec31b55f87ca101a9594',
               '4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
               'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
               '39e7ef50f24e0034472ea72c41fae81991c9eba7',
