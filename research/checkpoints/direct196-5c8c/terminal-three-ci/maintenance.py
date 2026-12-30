@@ -178,7 +178,8 @@ def run(root, out):
         compile_sources = sorted({path for path in activation["reviewed_maintenance_files"]
                                   if path.endswith(".py")} |
                                  {PACKET + "/prepare_closed_provider_refs.py",
-                                  PACKET + "/emit_maintenance_diagnostics.py"})
+                                  PACKET + "/emit_maintenance_diagnostics.py",
+                                  PACKET + "/prepare_a0_pure.py"})
         compile_code = (
             "import pathlib,py_compile,sys\n"
             "root=pathlib.Path(sys.argv[1]).resolve(); out=pathlib.Path(sys.argv[2]).resolve()\n"
@@ -194,6 +195,9 @@ def run(root, out):
                                         str(root), str(out/"python-bytecode"), *compile_sources]),
             ("diagnostic-export-tests", ["python3", "-B", PACKET + "/emit_maintenance_diagnostics.py",
                                          "--self-test"]),
+            ("a0-original-nine-pure-tests", ["python3", "-B", PACKET + "/prepare_a0_pure.py",
+                                           "--checkout", str(root),
+                                           "--evidence", str(out/"a0-pure-preparation")]),
             ("closed-provider-ref-tests", ["python3", "-B", PACKET + "/prepare_closed_provider_refs.py",
                                             "--self-test"]),
             ("closed-provider-metadata", ["python3", "-B", PACKET + "/prepare_closed_provider_refs.py",

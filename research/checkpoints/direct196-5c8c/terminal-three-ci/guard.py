@@ -15,6 +15,10 @@ TEMP_REF = "refs/heads/research/direct196-terminal-three-5c8c"
 PACKET = "research/checkpoints/direct196-5c8c/terminal-three-ci"
 WORKFLOW = ".github/workflows/p196-terminal-three.yml"
 HEX40 = re.compile(r"[0-9a-f]{40}")
+EXPECTED_BASE = "b77b2393a5e7f2bac85af81eaa2f2c3232e19ad3"
+ARCHIVE_PARENT = "eadf4c258aa93e8424d0f3a04b1db9ff8dbdf152"
+ARCHIVE_PARENT_TREE = "ff779f5456165a24f2607b7c99fc6ed2ab6389f4"
+ORIGINAL_POLICY_BASE = "7feadee7413e13b89e1b0fdcb0c8e2247c650328"
 
 MAINTENANCE_INPUT_PATHS = frozenset({
     "docs/REFERENCE_DISPOSITIONS.json",
@@ -127,9 +131,10 @@ def load_activation(root, evidence):
     require(activation["mode"] == "maintenance_only"
             and activation.get("diagnostic_only") is True,
             "This reviewed successor authorizes diagnostic maintenance only")
-    require(activation["parents"] == parents and len(parents) == 1,
-            "Exact sole activation parent differs")
-    require(HEX40.fullmatch(activation["base_commit"]), "Invalid reviewed base")
+    require(activation["parents"] == parents == [EXPECTED_BASE, ARCHIVE_PARENT],
+            "Exact ordered current-base and historical-source parents differ")
+    require(activation["base_commit"] == activation["event_before"] == EXPECTED_BASE,
+            "The normal forward lease must remain on the exact first parent")
     require(activation["packet"] == PACKET and activation["workflow"] == WORKFLOW,
             "Activation paths differ")
     require(activation["unknown_prior_runs_untouched"] == ["6697", "30107", "8810"],
@@ -151,6 +156,10 @@ def load_activation(root, evidence):
                                             "https://github.com/" + REPOSITORY + ".git"),
                     "Unexpected public origin")
             git(root, "fetch", "--no-tags", "--depth=1", "origin", ref)
+    require(git(root, "rev-parse", ARCHIVE_PARENT + "^{tree}").decode().strip()
+            == ARCHIVE_PARENT_TREE, "Exact historical source-parent tree differs")
+    require(git(root, "rev-parse", EXPECTED_BASE + "^").decode().strip()
+            == ORIGINAL_POLICY_BASE, "Original policy-base lineage differs")
     files = activation["reviewed_files"]
     require(isinstance(files, dict) and 35 <= len(files) <= 256,
             "Unexpected reviewed input count")
@@ -179,14 +188,21 @@ def load_activation(root, evidence):
     require(repaired_policy_path not in activation["unchanged_policy_files"],
             "Edited checkpoint auditor cannot remain an unchanged policy")
     replacement = policy_changes[repaired_policy_path]
+    expected_current_policy = {"mode":"100644","bytes":229020,"sha256":"0a46133912cb62c69dc439267b58cba7ae2fda4a32f8be1c9b27ef9da6240eb8","git_blob":"7369703abba747d41bd4f098297948c4630bbe83"}
     require(isinstance(replacement, dict)
-            and set(replacement) == {"original", "selected"}
-            and replacement["original"] == expected_original_policy,
-            "Original checkpoint auditor identity differs")
-    require(tree_rows(root, activation["base_commit"], [repaired_policy_path]).get(repaired_policy_path)
+            and set(replacement) == {"original", "original_base_commit", "current_base", "selected"}
+            and replacement["original"] == expected_original_policy
+            and replacement["original_base_commit"] == ORIGINAL_POLICY_BASE
+            and replacement["current_base"] == replacement["selected"] == expected_current_policy,
+            "Original or already-reviewed checkpoint auditor lineage differs")
+    require(tree_rows(root, ORIGINAL_POLICY_BASE, [repaired_policy_path]).get(repaired_policy_path)
             == {"mode": expected_original_policy["mode"],
                 "git_blob": expected_original_policy["git_blob"]},
-            "Original auditor is not from the exact current base")
+            "Original auditor is not from its exact preserved original base")
+    require(tree_rows(root, EXPECTED_BASE, [repaired_policy_path]).get(repaired_policy_path)
+            == {"mode": expected_current_policy["mode"],
+                "git_blob": expected_current_policy["git_blob"]},
+            "Current-base auditor differs from the already-reviewed selected bytes")
     original_auditor = git(root, "cat-file", "blob", expected_original_policy["git_blob"])
     require(identity(original_auditor) == {key: expected_original_policy[key]
                                           for key in ("bytes", "sha256", "git_blob")},
