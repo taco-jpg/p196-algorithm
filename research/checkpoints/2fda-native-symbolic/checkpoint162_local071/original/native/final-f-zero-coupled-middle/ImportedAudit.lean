@@ -1,0 +1,3 @@
+import P196.Actual196FinalFZeroCoupledMiddle
+#check @Actual196FinalFZeroCoupledMiddle.final_f_zero_middle_low_prefix
+#print axioms Actual196FinalFZeroCoupledMiddle.final_f_zero_middle_low_prefix

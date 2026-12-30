@@ -1,0 +1,3 @@
+import P196.Actual196FinalFZeroQUpperOneWZero
+#check @Actual196FinalFZeroQUpperOneWZero.upper_one_fifth_history_original_w_zero
+#print axioms Actual196FinalFZeroQUpperOneWZero.upper_one_fifth_history_original_w_zero

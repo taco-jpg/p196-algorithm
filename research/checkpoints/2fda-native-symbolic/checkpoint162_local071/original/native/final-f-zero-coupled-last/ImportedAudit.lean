@@ -1,0 +1,5 @@
+import P196.Actual196FinalFZeroCoupledLast
+#check @Actual196FinalFZeroCoupledLast.final_f_zero_last_low_fifth_nine
+#print axioms Actual196FinalFZeroCoupledLast.final_f_zero_last_low_fifth_nine
+#check @Actual196FinalFZeroCoupledLast.final_f_zero_same_q_fifth_nine
+#print axioms Actual196FinalFZeroCoupledLast.final_f_zero_same_q_fifth_nine
