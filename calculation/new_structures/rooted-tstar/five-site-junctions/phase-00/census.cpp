@@ -1,7 +1,7 @@
 // AC21 uses Z11's exhaustively self-tested AVX2 reset-cone implementation.
 // Only endpoint W9 restoration can reject a candidate; NO intermediate-phase pruning.
 #define main z11_original_main
-#include "../../../Z11/bitparallel_census.cpp"
+#include "../../../boundaries/junction-five-rotation-census/bitparallel_census.cpp"
 #undef main
 int main(int argc, char** argv) {
   if (argc>1 && std::string(argv[1])=="--selftest") return selftest()?0:1;

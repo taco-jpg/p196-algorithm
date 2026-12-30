@@ -8,6 +8,6 @@
 
 **Scope:** all coefficient values and all charge-zero U3 words of length 3; fixed centre and exact 120-clock. Not a global no-go for alternate `k` increments or a different centre/growth family.
 
-**Reproduction:** `python3 calculation/new_structures/Z45/length_ledger.py` (four independent big-integer/digit-array length controls).
+**Reproduction:** `python3 calculation/new_structures/boundaries/growing-seam-cut-shift/length_ledger.py` (four independent big-integer/digit-array length controls).
 
 **Redirect:** test the length-compatible `d=3`, `k -> k+4` branch; no physical carry closure is claimed.

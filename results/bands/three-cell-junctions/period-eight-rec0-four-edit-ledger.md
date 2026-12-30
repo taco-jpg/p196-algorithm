@@ -4,6 +4,6 @@
 
 Exact exhaustive q=k=20 packet counts: sizes 1–4 have 25/299/2,277/12,397 candidates and 17/136/684/2,435 restorers; every restorer is T14-equivalent. The carry-reset cone lift applies to q,k>=20 for this bounded edit family only.
 
-Reproduce: g++ -O3 -std=c++17 calculation/new_structures/Y36/exhaustive.cpp -o /tmp/y36-ledger && /tmp/y36-ledger; python3 calculation/new_structures/Y36/verify_ledger.py.
+Reproduce: g++ -O3 -std=c++17 calculation/new_structures/bands/period-eight-emitter-refund-packets/exhaustive.cpp -o /tmp/y36-ledger && /tmp/y36-ledger; python3 calculation/new_structures/bands/period-eight-emitter-refund-packets/verify_ledger.py.
 
 Not claimed: packets of five or more edits, arbitrary E/J changes, a global p8 lower bound, a moving/phase-changing repair, or a decimal Lychrel certificate.

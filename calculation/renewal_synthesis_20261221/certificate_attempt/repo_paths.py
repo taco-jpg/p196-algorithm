@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def source_repo():
-    marker = Path('calculation/new_structures/Agent6NineRailCentreRenewal/cert.json')
+    marker = Path('calculation/new_structures/bands/nine-rail-centre-renewal/cert.json')
     override = os.environ.get('P196_REPO')
     if override:
         root = Path(override).expanduser().resolve()

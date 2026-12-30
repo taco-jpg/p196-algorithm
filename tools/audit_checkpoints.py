@@ -216,7 +216,9 @@ class DocumentationTranslationProvenance:
                        "Empty or oversized documentation provenance map")
             for name, document in documents.items():
                 self._need(_safe_relative(name) and name.endswith(".md")
-                           and isinstance(document, dict) and document.get("archive_member") == name,
+                           and isinstance(document, dict) and document.get("archive_member") == name
+                           and _safe_relative(document.get("current_path", name))
+                           and document.get("current_path", name).endswith(".md"),
                            "Unsafe or non-Markdown documentation identity")
                 original, current, manifests = (document.get(key) for key in ("original", "current", "manifests"))
                 self._need(self._identity(original, git_blob=True) and self._identity(current)
@@ -252,9 +254,13 @@ class DocumentationTranslationProvenance:
                     originals[member.name] = raw
             self._need(set(originals) == set(documents), "Documentation archive omits a declared original")
             manifests_seen = {}
+            current_documents = {}
             for name, document in documents.items():
-                self._need(self._matches(self._read(name, self.MAX_DOCUMENT_BYTES), document["current"]),
+                current_name = document.get("current_path", name)
+                self._need(current_name not in current_documents, "Duplicate current documentation path")
+                self._need(self._matches(self._read(current_name, self.MAX_DOCUMENT_BYTES), document["current"]),
                            "English documentation identity differs: " + name)
+                current_documents[current_name] = document
                 for manifest, pin in document["manifests"].items():
                     self._need(manifest not in manifests_seen or manifests_seen[manifest] == pin,
                                "Conflicting documentation manifest bindings: " + manifest)
@@ -262,7 +268,7 @@ class DocumentationTranslationProvenance:
                         self._need(self._manifest_matches(manifest, pin),
                                    "Original documentation manifest identity differs: " + manifest)
                         manifests_seen[manifest] = pin
-            self.documents, self.originals = documents, originals
+            self.documents, self.originals = current_documents, originals
             self.archive, self.source_commit = archive, value["source_commit"]
             self.report.update(status="verified-archive-provenance", archived_document_count=len(documents),
                                bound_manifest_count=len(manifests_seen), archive_path=archive["path"],
@@ -360,7 +366,7 @@ class DocumentationTranslationProvenance:
                    snapshot_bytes=original["bytes"], snapshot_git_blob_sha1=original["git_blob_sha1"],
                    compiler_acceptance_claimed=False, canonical_acceptance_claimed=False,
                    detail="Exact retained original Markdown satisfies this unchanged manifest; the English reading copy has a separately bound current identity. This is documentation provenance only.")
-        return self.originals[relative]
+        return self.originals[document["archive_member"]]
 
 
 def inspect_historical_checkpoint_documents(name, value, check):
@@ -3247,7 +3253,7 @@ def run(verify_generated=False):
 
     # Cross-check the recent checkpoint's stated model totals against its lane
     # summaries. These arithmetic checks preserve the distinct search predicates.
-    checkpoint = ROOT / "calculation/new_structures/X07RenewalSearch20261221/checkpoint.json"
+    checkpoint = ROOT / "calculation/new_structures/dynamics/repunit-quotients/repeatability-search/checkpoint.json"
     summary_checks = []
     if checkpoint.exists():
         value = json.loads(checkpoint.read_text())

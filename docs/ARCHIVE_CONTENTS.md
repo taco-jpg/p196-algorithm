@@ -43,7 +43,7 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [calculation/lychrel196_v9.zip](<../calculation/lychrel196_v9.zip>) | 44 | 0 | 2,439,111 |
 | [calculation/math_v6.zip](<../calculation/math_v6.zip>) | 6 | 0 | 7,908 |
 | [calculation/math_v7.zip](<../calculation/math_v7.zip>) | 34,887 | 34,867 | 240,950,194 |
-| [calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz](<../calculation/new_structures/X07RenewalSearch20261221/research_ancestry/kernel5.bin.gz>) | 1 | 0 | 2,476,099 |
+| [calculation/new_structures/dynamics/repunit-quotients/repeatability-search/research_ancestry/kernel5.bin.gz](<../calculation/new_structures/dynamics/repunit-quotients/repeatability-search/research_ancestry/kernel5.bin.gz>) | 1 | 0 | 2,476,099 |
 | [docs/audit/history/acceptance_92b132f_artifact.zip](<../docs/audit/history/acceptance_92b132f_artifact.zip>) | 2 | 0 | 773,353 |
 | [docs/audit/history/active_ci_55bc775.tar.gz](<../docs/audit/history/active_ci_55bc775.tar.gz>) | 3 | 0 | 4,398,016 |
 | [docs/audit/history/active_ci_5eb00f0.tar.gz](<../docs/audit/history/active_ci_5eb00f0.tar.gz>) | 3 | 0 | 4,343,198 |

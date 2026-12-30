@@ -8,6 +8,6 @@
 
 **Scope:** literal `B34 ++ W9^q ++ J ++ U3^k` with fixed rooted exterior and fixed `q`; not a no-go for a differently defined, non-concatenative template family.
 
-**Reproduction:** `python3 calculation/new_structures/Z45/cut_shift_obstruction.py`.
+**Reproduction:** `python3 calculation/new_structures/boundaries/growing-seam-cut-shift/cut_shift_obstruction.py`.
 
 **Redirect:** a viable shift must explicitly change another physical component or the template definition; a `+22` coordinate label alone is not a repair.

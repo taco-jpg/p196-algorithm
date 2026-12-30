@@ -50,7 +50,7 @@ if __name__=='__main__':
     a.add_argument('--core',default='even6a');a.add_argument('--out',default='result.json')
     a.add_argument('--root',action='store_true');args=a.parse_args()
     repo=source_repo()
-    cert=json.loads((repo/'calculation/new_structures/Agent6NineRailCentreRenewal/cert.json').read_text())
+    cert=json.loads((repo/'calculation/new_structures/bands/nine-rail-centre-renewal/cert.json').read_text())
     c=next(c for c in cert['certificates'] if c['name']==args.core)
     prefix=None
     if args.root:

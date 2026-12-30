@@ -72,7 +72,7 @@ Each now has a visible historical notice. Original mathematical arguments and re
 | Source hash/frozen manifest | Implementation bytes associated with an experiment | No independent mathematical soundness claim |
 | Accepted open seam chain | Listed transitions through its last edge | No closing edge or repeatable cycle |
 
-The X07 [December 21 checkpoint](../calculation/new_structures/X07RenewalSearch20261221/checkpoint.json) distinguishes scoped UNSAT cases, timeouts, finite bounds and necessary ancestry filters. Its [publication manifest](../calculation/new_structures/X07RenewalSearch20261221/publication_manifest.json) records published bytes. The [U5 search records](../calculation/new_structures/boundaries/reflected-five-cut-interface/search_records) retain immutable source versions and unresolved wider searches. Historical absolute paths identify provenance; a portable mapping must point to matching retained bytes rather than a newer implementation.
+The X07 [December 21 checkpoint](../calculation/new_structures/dynamics/repunit-quotients/repeatability-search/checkpoint.json) distinguishes scoped UNSAT cases, timeouts, finite bounds and necessary ancestry filters. Its [publication manifest](../calculation/new_structures/dynamics/repunit-quotients/repeatability-search/publication_manifest.json) records published bytes. The [U5 search records](../calculation/new_structures/boundaries/reflected-five-cut-interface/search_records) retain immutable source versions and unresolved wider searches. Historical absolute paths identify provenance; a portable mapping must point to matching retained bytes rather than a newer implementation.
 
 ## Recovered and unavailable original evidence
 

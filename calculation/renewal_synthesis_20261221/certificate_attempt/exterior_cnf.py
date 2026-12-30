@@ -81,7 +81,7 @@ if __name__=='__main__':
             rows=[list(map(int,l.split(','))) for l in (REPO/'calculation/decimal_frontier/round11/chain1_3divr/py/n12_wit.txt').read_text().splitlines()]
             rows=rows[3:]+rows[:3];prefix=[row+[9]*(args.width-len(row)) for row in rows]
     else:
-        cert=json.loads((REPO/'calculation/new_structures/Agent6NineRailCentreRenewal/cert.json').read_text())
+        cert=json.loads((REPO/'calculation/new_structures/bands/nine-rail-centre-renewal/cert.json').read_text())
         port=next(c['ports'] for c in cert['certificates'] if c['name']==args.core);prefix=None
         if args.root:
             rows=[list(map(int,l.split())) for l in (REPO/'calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt').read_text().splitlines()]
