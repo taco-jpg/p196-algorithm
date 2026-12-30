@@ -1,0 +1,36 @@
+{
+  "schema": "p196.n64-exact-head.encoder-exact-inverse.v1",
+  "original": {
+    "git_blob": "d7ca18986e653e7b44d54fec44a0dc2cd9bb0209",
+    "bytes": 4512,
+    "sha256": "ccf4717c3661f86e33039e2bf85f750d9d9cef05ff1380012c591c045d32ae0e"
+  },
+  "selected": {
+    "git_blob": "52a0341988df09526950f70919333a2b4f9cf318",
+    "bytes": 5597,
+    "sha256": "cdce53817437fd7da34cb7643556a595c861fe7c4bbf9a9f85dc58ac265b7b7a"
+  },
+  "patches": [
+    {
+      "label": "Observe without changing original initial variables",
+      "before": "const stageMeta=[],lapHalves=[half];",
+      "after": "const stageMeta=[],lapHalves=[half],headObservations=[];"
+    },
+    {
+      "label": "Copy q[0] before each original transition",
+      "before": "for(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];",
+      "after": "for(let t=0;t<80*laps;t++){headObservations.push({t,bits:q[0].slice()});const [lo,hi,delay]=ports[t%80];"
+    },
+    {
+      "label": "Append only head clauses after original selected-return OR",
+      "before": "add(returnSelectors.map(choice=>choice.selector));\nconst selectedFilters=[];",
+      "after": "add(returnSelectors.map(choice=>choice.selector));\nconst canonicalHeads=[17,11,3,9,0,7,15,10,1,5,11,1,3,8,17,8,17,10,1,6,12,9,18,16,14,8,17,14,9,17,15,8,18,10,1,6,13,12,6,10,2,2,4,11,3,4,9,13,7,10,0,6,13,12,5,7,14,8,16,15,11,7,15,7,15,5,11,11,3,12,5,13,7,11,4,10,1,3,7,8];\nconst allowedHeads=canonicalHeads.map((h,t)=>t===25?[h,6]:t===26?[h,12]:t===27?[h,9]:t===45?[h,9]:[h]);\nconst headConstraintStart={variables,clauses:clauses.length};\nfor(const {t,bits:observed} of headObservations){\n const allowed=allowedHeads[t%80];\n if(allowed.length===1){\n  for(let j=0;j<5;j++)pin(observed[j],!!(allowed[0]&(1<<j)));\n }else{\n  for(let value=0;value<32;value++){\n   if(allowed.includes(value))continue;\n   add(observed.map((lit,j)=>(value&(1<<j))?-lit:lit));\n  }\n }\n}\nconst headConstraintEnd={variables,clauses:clauses.length};\nconst selectedFilters=[];"
+    },
+    {
+      "label": "Return observational head metadata",
+      "before": "closureKind:\"selected_return_to_initial_lap_boundary\",hardFinalEqualityRequired:false,returnSelectors};",
+      "after": "closureKind:\"selected_return_to_initial_lap_boundary\",hardFinalEqualityRequired:false,returnSelectors,\n headConstraints:{canonicalHeads,allowedHeads,observations:headObservations,start:headConstraintStart,end:headConstraintEnd,\n encoding:\"five unit literals for a singleton; block each disallowed five-bit value for a two-value set; no new variables\"}};"
+    }
+  ],
+  "qualification": "Four source regions only; no encoder execution. Reverse recovers every original d7ca byte."
+}
