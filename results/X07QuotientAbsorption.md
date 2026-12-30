@@ -5,4 +5,4 @@
 - The exact canonical five-step source9*10^(h-1)-52, h>=5, can therefore occur only at scalar times t<6.
 - The auxiliary exponent may depend on the chosen time; no fixed-exponent infinite decimal orbit is claimed.
 - Lean: `lean/P196/X07QuotientAbsorption/Basic.lean`; registry: `lean/registry.d/X07QuotientAbsorption.json`.
-- Report: `reports/X07QuotientMod11.md`.
+- Report: `reports/dynamics/repunit-quotients/all-time-scalar-mod11-invariant.md`.

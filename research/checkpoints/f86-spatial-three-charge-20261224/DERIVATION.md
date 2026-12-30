@@ -2,7 +2,7 @@
 
 ## Current correspondence
 
-This derivation describes the original preparation stage. Its stated recurrence and root residues are implemented by the repaired active module linked in [the current scoped result](../../../results/PeriodicCapSpatialThreeCharge.md); the original source bytes and status below remain historical. The [original source 8f receipt](../../../reports/research/PeriodicCapRightExterior/verification.json) records successful verification of all 25 added active modules, three registry groups and 17 endpoint audits with 25 fresh official replays. The [current source-bound receipt](../../../docs/audit/lean_ci_verification.json) records the exact accepted union separately. Earlier failed, blocked and source-only stages remain historical; importing these necessary restrictions supplies no cap witness or P196 verdict.
+This derivation describes the original preparation stage. Its stated recurrence and root residues are implemented by the repaired active module linked in [the current scoped result](../../../results/digit-carry/cap-charge/spatial-three-right-mod11.md); the original source bytes and status below remain historical. The [original source 8f receipt](../../../reports/research/PeriodicCapRightExterior/verification.json) records successful verification of all 25 added active modules, three registry groups and 17 endpoint audits with 25 fresh official replays. The [current source-bound receipt](../../../docs/audit/lean_ci_verification.json) records the exact accepted union separately. Earlier failed, blocked and source-only stages remain historical; importing these necessary restrictions supplies no cap witness or P196 verdict.
 
 ## Original derivation
 
