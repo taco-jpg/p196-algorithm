@@ -1,0 +1,10 @@
+"use strict";
+const fs=require("fs");
+const {review}=require("./verify_source.js");
+const {H}=require("./evidence_utils.cjs");
+const [candidatePath,knownPath,receiptPath]=process.argv.slice(2);
+if(!candidatePath||!knownPath||!receiptPath)throw Error("Supply exact candidate INPUTS.json, known accepted catalogue, and original UpperSmall receipt from INPUT_REFERENCES.json.");
+const read=p=>JSON.parse(fs.readFileSync(p,"utf8"));
+const result=review({candidate:read(candidatePath),known_accepted:read(knownPath),original_upper_receipt:read(receiptPath)},H);
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+process.exitCode=result.failed?1:0;
