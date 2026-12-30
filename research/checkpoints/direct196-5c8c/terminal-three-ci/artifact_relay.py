@@ -3,6 +3,7 @@
 import argparse
 import base64
 import gzip
+from http import HTTPStatus
 import hashlib
 import json
 import os
@@ -14,6 +15,7 @@ import stat
 import sys
 import time
 import traceback
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -121,7 +123,7 @@ def download_original(path, token, policy):
     original, limits = policy["original"], policy["limits"]
     digest, total = hashlib.sha256(), 0
     with response("/repos/" + REPOSITORY + "/actions/artifacts/" +
-                  str(SOURCE_ARTIFACT) + "/zip", token, "application/octet-stream") as stream:
+                  str(SOURCE_ARTIFACT) + "/zip", token, "application/vnd.github+json") as stream:
         require(stream.headers.get("Content-Encoding", "identity") == "identity",
                 "Unexpected encoded artifact transport")
         with path.open("xb") as output:
@@ -438,6 +440,15 @@ def main():
                   "failure": str(error)[:512] if type(error).__name__ == "VerificationError"
                              else "Relay operation failed; no URL, credential or unverified bytes are printed.",
                   "native_actions": 0, "provider_actions": 0, "ref_mutations": 0}
+        if isinstance(error, urllib.error.HTTPError):
+            status = error.code if isinstance(error.code, int) and 100 <= error.code <= 599 else None
+            result["http_status"] = status
+            result["http_reason"] = (HTTPStatus(status).phrase
+                                     if status in HTTPStatus._value2member_map_
+                                     else "Unrecognized HTTP status")
+            result["http_endpoint_class"] = ("github_api"
+                if urllib.parse.urlsplit(error.url).hostname == "api.github.com"
+                else "artifact_storage")
         code = 1
     result["elapsed_seconds"] = time.monotonic() - begin
     result["relay_run_id"] = os.environ.get("GITHUB_RUN_ID")
