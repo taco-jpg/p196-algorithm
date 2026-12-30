@@ -1,0 +1,261 @@
+{
+  "schema": "p196.spatial197.fifth_path_independent_source_peer.v1",
+  "status": "CLOSED_SOURCE_INTERFACE_NO_CORRECTION_NATIVE_PENDING",
+  "subject": {
+    "git_blob": "1bbceb8cffb02931f6ab2277529b7a205cb3d3f9",
+    "bytes": 5801,
+    "sha256": "4bd64e86b77b76b724a8869403664bebd64aa265af660f7797817b399a4d4296"
+  },
+  "author": {
+    "git_blob": "c65eeeb1bbd2e0e7dcc653345d52f836df2ff394",
+    "bytes": 23766,
+    "sha256": "57d9b5abbd1d2bf4cd397575dc25a8e5069fed19746b8cc2359679ab5c43f895"
+  },
+  "complete_source": "import P196.NeutralNineCap.AlternatingOverflowFifthRank\n\n/-! A finite path consequence of the fifth-lift certificate.\nThe six transitions keep their original phase and coefficient formulas.\nNatural coordinates need bounds only on the seven displayed states.\nNo graph table is evaluated here, and no physical path is invented. -/\nnamespace NeutralNineCap.AlternatingOverflowFifthPath\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen NeutralNineCap.AlternatingOverflowFifthRank\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\n/-- Six exact witnessed edges give seven states. If every state lacked\nfour prefix changes, their ranks would make six strict descents from a\nvalue at most five. No transition after index five is used. -/\ntheorem seven_states_force_four_changes\n    (p : Nat→Fin 4) (y z : Nat→Nat)\n    (hb : ∀ i,i≤6→y i≤18 ∧ z i≤18)\n    (hstep : ∀ i,i<6→∃ u v : Fin 2,\n      (p (i+1)).val=nextPhase (p i).val ∧\n      y (i+1)=nextFourth (p i).val (y i) (z i) u.val v.val ∧\n      z (i+1)=nextFifth (p i).val (y i) (z i) u.val v.val ∧\n      jointCompatible (p i).val (y i) (z i) u.val v.val=true) :\n    ∃ i,i≤6 ∧ fourChanges (p i).val (y i) (z i)=true := by\n  by_cases hex : ∃ i,i≤6 ∧ fourChanges (p i).val (y i) (z i)=true\n  · exact hex\n  · exfalso\n    have hbad (i : Nat) (hi : i≤6) :\n        fourChanges (p i).val (y i) (z i)=false := by\n      cases hbit : fourChanges (p i).val (y i) (z i) with\n      | false => rfl\n      | true => exact False.elim (hex ⟨i,hi,hbit⟩)\n    have hdesc (i : Nat) (hi : i<6) :\n        badRank (p (i+1)).val (y (i+1)) (z (i+1)) <\n          badRank (p i).val (y i) (z i) := by\n      obtain ⟨u,v,hp,hy,hz,hjoint⟩:=hstep i hi\n      have hy19 : y i<19 := by have h:=(hb i (by omega)).1;omega\n      have hz19 : z i<19 := by have h:=(hb i (by omega)).2;omega\n      have hcert:=(finite_fifth_lift_rank (p i) ⟨y i,hy19⟩ ⟨z i,hz19⟩ u v).2 hjoint\n      dsimp only at hcert\n      have hnext :\n          fourChanges (nextPhase (p i).val)\n            (nextFourth (p i).val (y i) (z i) u.val v.val)\n            (nextFifth (p i).val (y i) (z i) u.val v.val)=false := by\n        simpa only [hp,hy,hz] using hbad (i+1) (by omega)\n      have hd:=hcert.2.2 (hbad i (by omega)) hnext\n      simpa only [hp,hy,hz] using hd\n    have descend (k : Nat) : k≤6 →\n        badRank (p k).val (y k) (z k)+k ≤ badRank (p 0).val (y 0) (z 0) := by\n      induction k with\n      | zero =>\n        intro _\n        simpa only [Nat.add_zero] using Nat.le_refl (badRank (p 0).val (y 0) (z 0))\n      | succ k ih =>\n        intro hk\n        have hprev:=ih (by omega)\n        have hd:=hdesc k (by omega)\n        omega\n    have hd:=descend 6 (by omega)\n    have hy0 : y 0<19 := by have h:=(hb 0 (by omega)).1;omega\n    have hz0 : z 0<19 := by have h:=(hb 0 (by omega)).2;omega\n    have hr:=(finite_fifth_lift_rank (p 0) ⟨y 0,hy0⟩ ⟨z 0,hz0⟩\n      (0 : Fin 2) (0 : Fin 2)).1\n    omega\n\ndef FourPrefixChanges (q : Nat→Nat) : Prop :=\n  q 0≠q 1 ∧ q 1≠q 2 ∧ q 2≠q 3 ∧ q 3≠q 4\n\n/-- Eight ordered in-width adjacent changes in one coefficient row. -/\ndef EightChangeIndices (W : Nat) (q : Nat→Nat) : Prop :=\n  ∃ a b c d e f g h : Nat,\n    a<b ∧ b<c ∧ c<d ∧ d<e ∧ e<f ∧ f<g ∧ g<h ∧ h+1<W ∧\n    q a≠q (a+1) ∧ q b≠q (b+1) ∧ q c≠q (c+1) ∧ q d≠q (d+1) ∧\n    q e≠q (e+1) ∧ q f≠q (f+1) ∧ q g≠q (g+1) ∧ q h≠q (h+1)\n\n/-- The phase's head is eight and its second coefficient is one of\ntwelve, thirteen, fourteen or sixteen. Thus the rank predicate supplies\nthe remaining three differences of the same five-coefficient prefix. -/\ntheorem phase_four_changes_give_prefix\n    (q : Nat→Nat) (p : Fin 4) (y z : Nat)\n    (hhead : q 0=8) (ha : q 1=phaseA p.val) (hx : q 2=phaseX p.val)\n    (hy : q 3=y) (hz : q 4=z)\n    (hc : fourChanges p.val y z=true) :\n    FourPrefixChanges q := by\n  have h0 : 8≠phaseA p.val := by\n    unfold phaseA\n    split\n    · omega\n    · split\n      · omega\n      · split <;> omega\n  have h1 : phaseA p.val≠phaseX p.val := by\n    intro he\n    simp [fourChanges,he] at hc\n  have h2 : phaseX p.val≠y := by\n    intro he\n    simp [fourChanges,he] at hc\n  have h3 : y≠z := by\n    intro he\n    simp [fourChanges,he] at hc\n  simpa only [FourPrefixChanges,hhead,ha,hx,hy,hz] using\n    And.intro h0 (And.intro h1 (And.intro h2 h3))\n\n/-- Original symmetry reflects the four prefix changes to four\ndisjoint positions at the opposite end of the same row. Width nine\nsuffices, including at the two middle neighboring positions. -/\ntheorem four_prefix_changes_give_eight\n    (W : Nat) (q : Nat→Nat) (hAd : Admissible W q)\n    (hW : 9≤W) (hc : FourPrefixChanges q) :\n    EightChangeIndices W q := by\n  have h0 : q (W-1)=q 0 := by\n    simpa only [Nat.sub_zero] using (hAd.2.2.2.1 0 (by omega)).symm\n  have h1 : q (W-2)=q 1 := by\n    simpa only [show W-1-1=W-2 by omega] using (hAd.2.2.2.1 1 (by omega)).symm\n  have h2 : q (W-3)=q 2 := by\n    simpa only [show W-1-2=W-3 by omega] using (hAd.2.2.2.1 2 (by omega)).symm\n  have h3 : q (W-4)=q 3 := by\n    simpa only [show W-1-3=W-4 by omega] using (hAd.2.2.2.1 3 (by omega)).symm\n  have h4 : q (W-5)=q 4 := by\n    simpa only [show W-1-4=W-5 by omega] using (hAd.2.2.2.1 4 (by omega)).symm\n  have e4 : W-5+1=W-4 := by omega\n  have e3 : W-4+1=W-3 := by omega\n  have e2 : W-3+1=W-2 := by omega\n  have e1 : W-2+1=W-1 := by omega\n  unfold FourPrefixChanges at hc\n  refine ⟨0,1,2,3,W-5,W-4,W-3,W-2,?_⟩\n  simp only [Nat.reduceAdd,e4,e3,e2,e1]\n  omega\n\n#print axioms seven_states_force_four_changes\n#print axioms phase_four_changes_give_prefix\n#print axioms four_prefix_changes_give_eight\nend NeutralNineCap.AlternatingOverflowFifthPath\n",
+  "full_public_headers": [
+    {
+      "name": "seven_states_force_four_changes",
+      "header": "theorem seven_states_force_four_changes\n    (p : Nat→Fin 4) (y z : Nat→Nat)\n    (hb : ∀ i,i≤6→y i≤18 ∧ z i≤18)\n    (hstep : ∀ i,i<6→∃ u v : Fin 2,\n      (p (i+1)).val=nextPhase (p i).val ∧\n      y (i+1)=nextFourth (p i).val (y i) (z i) u.val v.val ∧\n      z (i+1)=nextFifth (p i).val (y i) (z i) u.val v.val ∧\n      jointCompatible (p i).val (y i) (z i) u.val v.val=true) :\n    ∃ i,i≤6 ∧ fourChanges (p i).val (y i) (z i)=true",
+      "header_pin": {
+        "git_blob": "0aa6092b2f21494016e1220fc7e40630babb7d6e",
+        "bytes": 461,
+        "sha256": "8a138fe1c801947f2b52eba71d2c07dcd60c52c0c57a45e2ac659c0c0f9f2d7c"
+      }
+    },
+    {
+      "name": "phase_four_changes_give_prefix",
+      "header": "theorem phase_four_changes_give_prefix\n    (q : Nat→Nat) (p : Fin 4) (y z : Nat)\n    (hhead : q 0=8) (ha : q 1=phaseA p.val) (hx : q 2=phaseX p.val)\n    (hy : q 3=y) (hz : q 4=z)\n    (hc : fourChanges p.val y z=true) :\n    FourPrefixChanges q",
+      "header_pin": {
+        "git_blob": "cd4489881923b894db22213b5c463d81e8a5d4f4",
+        "bytes": 245,
+        "sha256": "040f9f9b91810b6ea0e53479226adbbc4f470bd08e0c0a2a01592934bbdaf542"
+      }
+    },
+    {
+      "name": "four_prefix_changes_give_eight",
+      "header": "theorem four_prefix_changes_give_eight\n    (W : Nat) (q : Nat→Nat) (hAd : Admissible W q)\n    (hW : 9≤W) (hc : FourPrefixChanges q) :\n    EightChangeIndices W q",
+      "header_pin": {
+        "git_blob": "f472b540ef4fddd0b55c71b0d948df86d41281a6",
+        "bytes": 165,
+        "sha256": "02a864ad48b65d94ea9dafcf1df2bcb202d33afecdc05f77a089d80c9a1f5cd2"
+      }
+    }
+  ],
+  "header_pin_encoding": "Exact displayed header followed by one LF, matching original author convention.",
+  "reviewer_only_correction": "Initial comparator omitted the author's terminal LF when hashing full headers; the three header strings were exact throughout. Comparator corrected before closure; subject unchanged.",
+  "exact_rank_source": {
+    "pin": {
+      "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+      "bytes": 3983,
+      "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+    },
+    "body": "import P196.NeutralNineCap.AlternatingOverflowFifthCoefficient\nimport P196.NeutralNineCap.AlternatingOverflowJointStep\n\n/-! A new finite rank certificate for the actual fifth lift.\nThis source does not assume a complete row exists for a relaxed state.\nThe two deeper binary ports induce both fourth ports. No separate\nrestriction is placed on the growing reverse head inlet. -/\nnamespace NeutralNineCap.AlternatingOverflowFifthRank\nopen NeutralNineCap.AlternatingOverflowFourthCoefficient\nopen NeutralNineCap.AlternatingOverflowFifthCoefficient\nopen NeutralNineCap.AlternatingOverflowJointStep\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\ndef phaseA (p : Nat) : Nat :=\n  if p=0 then 12 else if p=1 then 13 else if p=2 then 14 else 16\n\ndef phaseX (p : Nat) : Nat :=\n  if p=0 then 9 else if p=1 then 5 else if p=2 then 8 else 16\n\ndef nextPhase (p : Nat) : Nat := (p+1)%4\n\ndef fourChanges (p y z : Nat) : Bool :=\n  (phaseA p != phaseX p) && (phaseX p != y) && (y != z)\n\ndef inducedU4 (z u : Nat) : Nat := (z+u)/10\n\ndef inducedV4 (p y z u v : Nat) : Nat :=\n  (flatFifth (phaseX p) y z u+v)/10\n\ndef flatFourth (p y z u : Nat) : Nat :=\n  let x := phaseX p\n  let c := (x+1)/10\n  let d := inducedU4 z u\n  2*y+c+d-10*((y+c)/10+(y+d)/10)\n\ndef nextFourth (p y z u v : Nat) : Nat :=\n  fourthStep (phaseA p) (phaseX p) y\n    (inducedU4 z u) (inducedV4 p y z u v)\n\ndef nextFifth (p y z u v : Nat) : Nat :=\n  fifthStep (phaseA p) (phaseX p) y z u v\n\ndef jointCompatible (p y z u v : Nat) : Bool :=\n  jointStep (phaseA p) (phaseX p)\n    ((y+inducedU4 z u)/10)\n    ((flatFourth p y z u+inducedV4 p y z u v)/10) ==\n      (phaseA (nextPhase p),phaseX (nextPhase p))\n\n/-- Sparse positive ranks; omitted states have rank zero.\nOnly transitions whose source and target both lack four prefix changes\nmust strictly decrease this rank. -/\ndef badRank (p y z : Nat) : Nat :=\n  match p*361+y*19+z with\n  | 180 => 1\n  | 280 => 4\n  | 320 => 1\n  | 381 => 3\n  | 421 => 3\n  | 457 => 3\n  | 461 => 3\n  | 467 => 3\n  | 471 => 3\n  | 722 => 1\n  | 742 => 1\n  | 762 => 1\n  | 782 => 2\n  | 802 => 2\n  | 822 => 1\n  | 842 => 2\n  | 862 => 1\n  | 874 => 1\n  | 875 => 1\n  | 876 => 2\n  | 877 => 1\n  | 878 => 2\n  | 879 => 1\n  | 880 => 1\n  | 881 => 2\n  | 882 => 1\n  | 883 => 2\n  | 884 => 2\n  | 885 => 1\n  | 886 => 2\n  | 887 => 1\n  | 888 => 2\n  | 889 => 2\n  | 890 => 2\n  | 891 => 1\n  | 892 => 2\n  | 902 => 1\n  | 1266 => 1\n  | 1270 => 1\n  | 1275 => 1\n  | 1279 => 1\n  | 1285 => 1\n  | 1289 => 1\n  | 1294 => 1\n  | 1298 => 1\n  | 1301 => 1\n  | 1302 => 1\n  | 1303 => 1\n  | 1304 => 2\n  | 1305 => 1\n  | 1306 => 1\n  | 1307 => 1\n  | 1308 => 2\n  | 1309 => 1\n  | 1310 => 1\n  | 1313 => 1\n  | 1317 => 1\n  | 1323 => 1\n  | 1327 => 1\n  | 1332 => 1\n  | 1336 => 1\n  | 1342 => 1\n  | 1346 => 1\n  | 1355 => 1\n  | 1361 => 1\n  | 1365 => 1\n  | 1370 => 1\n  | 1374 => 1\n  | 1380 => 1\n  | 1384 => 1\n  | 1387 => 1\n  | 1388 => 1\n  | 1389 => 2\n  | 1390 => 1\n  | 1391 => 1\n  | 1392 => 1\n  | 1393 => 2\n  | 1394 => 1\n  | 1395 => 1\n  | 1396 => 1\n  | 1399 => 1\n  | 1403 => 1\n  | 1408 => 1\n  | 1412 => 1\n  | 1418 => 1\n  | 1422 => 1\n  | 1427 => 1\n  | 1431 => 1\n  | 1437 => 5\n  | 1441 => 5\n  | _ => 0\n\n/-- New finite certificate, to be checked by Lean's kernel.\nIt covers all4*19*19*2*2 original-lift parameter choices.\nThere is no evaluation of an earlier fourth-coordinate graph. -/\ntheorem finite_fifth_lift_rank :\n    ∀ (p : Fin 4) (y z : Fin 19) (u v : Fin 2),\n      badRank p.val y.val z.val≤5 ∧\n      (jointCompatible p.val y.val z.val u.val v.val=true →\n        let yy := nextFourth p.val y.val z.val u.val v.val\n        let zz := nextFifth p.val y.val z.val u.val v.val\n        yy<19 ∧ zz<19 ∧\n        (fourChanges p.val y.val z.val=false →\n          fourChanges (nextPhase p.val) yy zz=false →\n          badRank (nextPhase p.val) yy zz<badRank p.val y.val z.val)) := by\n  decide +kernel\n\n#print axioms finite_fifth_lift_rank\nend NeutralNineCap.AlternatingOverflowFifthRank\n",
+    "prior_peer": {
+      "name": "AlternatingOverflowFifthRank_IndependentPeer39.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/frontier197_peer_recovery/AlternatingOverflowFifthRank_IndependentPeer39.json",
+      "pin": {
+        "git_blob": "676fdab322ff09d7a80b1a9318094e5be6bbd0a8",
+        "bytes": 21095,
+        "sha256": "a89744a76aaf36ee5db292cfbb5968b095996de2656c478a1d84a09ab5be0bac"
+      },
+      "full_readback_verified": true
+    }
+  },
+  "foundation": {
+    "pin": {
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+    },
+    "consumed_admissible_definition": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n"
+  },
+  "reused_runtime_binding": {
+    "pin": {
+      "git_blob": "6e0a21841901366e39d5d54ed3549b366e55295e",
+      "bytes": 2572,
+      "sha256": "df3f6e039cf9c2daa2888b071018da1747520b04207bb6dbfd078c63c5fc8419"
+    },
+    "repository": "leanprover/lean4",
+    "ref": "v4.19.0",
+    "path": "src/Init/ByCases.lean",
+    "macro": "open Classical in refine if"
+  },
+  "checks": [
+    {
+      "name": "author_full_pin",
+      "pass": true
+    },
+    {
+      "name": "actual_source_full_pin",
+      "pass": true
+    },
+    {
+      "name": "actual_source_equals_author_body",
+      "pass": true
+    },
+    {
+      "name": "rank_body_equals_retained_authored_source",
+      "pass": true
+    },
+    {
+      "name": "rank_source_full_pin",
+      "pass": true
+    },
+    {
+      "name": "admissible_defining_region_exact",
+      "pass": true
+    },
+    {
+      "name": "foundation_full_pin",
+      "pass": true
+    },
+    {
+      "name": "one_direct_import",
+      "pass": true
+    },
+    {
+      "name": "five_own_declarations",
+      "pass": true
+    },
+    {
+      "name": "three_public_endpoints",
+      "pass": true
+    },
+    {
+      "name": "full_header_seven_states_force_four_changes",
+      "pass": true
+    },
+    {
+      "name": "full_header_phase_four_changes_give_prefix",
+      "pass": true
+    },
+    {
+      "name": "full_header_four_prefix_changes_give_eight",
+      "pass": true
+    },
+    {
+      "name": "local_coordinate_bounds_only",
+      "pass": true
+    },
+    {
+      "name": "shared_edge_witnesses",
+      "pass": true
+    },
+    {
+      "name": "six_edges_only",
+      "pass": true
+    },
+    {
+      "name": "same_port_rank_application",
+      "pass": true
+    },
+    {
+      "name": "next_bad_state_exact_transport",
+      "pass": true
+    },
+    {
+      "name": "descent_component_matches_contract",
+      "pass": true
+    },
+    {
+      "name": "cumulative_six_step_rank_bound",
+      "pass": true
+    },
+    {
+      "name": "rank_zero_bound_unconditional",
+      "pass": true
+    },
+    {
+      "name": "four_actual_prefix_changes",
+      "pass": true
+    },
+    {
+      "name": "eight_actual_ordered_positions",
+      "pass": true
+    },
+    {
+      "name": "five_exact_symmetry_uses",
+      "pass": true
+    },
+    {
+      "name": "width_nine_explicit",
+      "pass": true
+    },
+    {
+      "name": "all_public_axiom_prints",
+      "pass": true
+    },
+    {
+      "name": "no_local_evaluation_or_placeholder",
+      "pass": true
+    },
+    {
+      "name": "unchanged_dependency_native_hold",
+      "pass": true
+    }
+  ],
+  "check_count": 28,
+  "failed": [],
+  "findings": [
+    {
+      "topic": "Finite scope",
+      "finding": "Only states 0 through 6 have coefficient bounds; only edges 0 through 5 are consumed. No future path is assumed."
+    },
+    {
+      "topic": "One edge witness",
+      "finding": "The same u,v pair supplies the phase, fourth coordinate, fifth coordinate 和 joint compatibility at each edge."
+    },
+    {
+      "topic": "Boolean contradiction",
+      "finding": "The absent-witness branch makes fourChanges false at all seven displayed states. Its Boolean case split does not evaluate a graph."
+    },
+    {
+      "topic": "Rank application",
+      "finding": "The two imported successor bounds precede the conditional descent. The proof supplies both bad-endpoint hypotheses after exact phase/coordinate substitution."
+    },
+    {
+      "topic": "Finite induction",
+      "finding": "rank(k)+k≤rank(0) holds for k≤6. At k=6 this contradicts the unconditional initial bound of five."
+    },
+    {
+      "topic": "Phase interpretation",
+      "finding": "phaseA is always 12,13,14 or16; all differ from eight. The three Boolean inequalities supply the remaining three prefix changes."
+    },
+    {
+      "topic": "Same physical row",
+      "finding": "The last theorem applies original Admissible symmetry to the same q at indices 0 through4; it introduces no row transformation."
+    },
+    {
+      "topic": "Reflected coordinates",
+      "finding": "The reflected left endpoints W−5,W−4,W−3,W−2 correspond to the four original differences in reverse order."
+    },
+    {
+      "topic": "Minimum width",
+      "finding": "At W=9 the eight selected left endpoints are exactly 0 through7, with last neighbor8 in width. W≥9 preserves strict ordering."
+    },
+    {
+      "topic": "Lean interfaces",
+      "finding": "Full theorem headers are exact. Local Fin19 constructions use the seven-state bounds. Let reduction 和 conjunction projections match the retained rank contract."
+    },
+    {
+      "topic": "Dependency status",
+      "finding": "The rank source has a closed source peer but remains native-pending. This review does not assert its kernel certificate or this consumer has compiled."
+    },
+    {
+      "topic": "Limit",
+      "finding": "No original history, cap, band, periodic return or unbounded-adjacency conclusion is constructed by these three statements."
+    }
+  ],
+  "finding_count": 12,
+  "operations": {
+    "new_native_calls": 0,
+    "rank_evaluations": 0,
+    "graph_evaluations": 0,
+    "accepted_proof_replays": 0,
+    "binary_reads": 0,
+    "original_artifact_requests": 0,
+    "source_changes": 0,
+    "ref_mutations": 0
+  },
+  "acceptance_credit": 0
+}

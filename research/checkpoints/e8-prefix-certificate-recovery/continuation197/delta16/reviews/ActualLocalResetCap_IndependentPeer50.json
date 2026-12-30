@@ -1,0 +1,1052 @@
+{
+  "schema": "p196.periodic.actual-local-reset-cap.independent-peer.v1",
+  "status": "CLOSED50_SOURCE_ONLY_NO_CORRECTION_NATIVE_HELD",
+  "module": "P196.NeutralNineCap.ActualLocalResetCap",
+  "selected_source": {
+    "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+    "bytes": 8798,
+    "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+  },
+  "complete_selected_source": "import P196.Foundations.LychrelDigitSums\nimport P196.Core.OuterCharge\n\n/-! An exact local reset adapter for the original physical row.\nTwo consecutive 6/12 coefficients beyond a prefix determine both\nreverse-scan boundary values. The remaining center is unrestricted.\nThe result identifies one original Charge.step, including its trim;\nit does not assume or prove persistent bands or bounded future caps. -/\nnamespace NeutralNineCap.ActualLocalResetCap\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent3\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\n/-- The actual coefficients on [a,a+n), in increasing index order. -/\ndef rowSlice (q : Nat→Nat) : Nat→Nat→List Nat\n  | _,0 => []\n  | a,n+1 => q a :: rowSlice q (a+1) n\n\nprivate theorem rowSlice_snoc (q : Nat→Nat) (a n : Nat) :\n    rowSlice q a (n+1)=rowSlice q a n ++ [q (a+n)] := by\n  induction n generalizing a with\n  | zero => simp [rowSlice]\n  | succ n ih =>\n    change q a :: rowSlice q (a+1) (n+1)=\n      (q a :: rowSlice q (a+1) n) ++ [q (a+(n+1))]\n    rw [ih (a+1)]\n    simp only [List.cons_append,show (a+1)+n=a+(n+1) by omega]\n\nprivate theorem rowSlice_congr (q r : Nat→Nat) (a n : Nat)\n    (h : ∀ i,a≤i→i<a+n→q i=r i) :\n    rowSlice q a n=rowSlice r a n := by\n  induction n generalizing a with\n  | zero => rfl\n  | succ n ih =>\n    change q a :: rowSlice q (a+1) n = r a :: rowSlice r (a+1) n\n    apply congrArg2 List.cons\n    · exact h a (by omega) (by omega)\n    · apply ih\n      intro i hi hj\n      exact h i (by omega) (by omega)\n\nprivate theorem rowSlice_zip (q r : Nat→Nat) (a n : Nat) :\n    List.zipWith (fun x y=>x+y) (rowSlice q a n) (rowSlice r a n)=\n      rowSlice (fun i=>q i+r i) a n := by\n  induction n generalizing a with\n  | zero => rfl\n  | succ n ih =>\n    change (q a+r a) ::\n        List.zipWith (fun x y=>x+y) (rowSlice q (a+1) n) (rowSlice r (a+1) n)=\n      (q a+r a) :: rowSlice (fun i=>q i+r i) (a+1) n\n    exact congrArg (List.cons (q a+r a)) (ih (a+1))\n\n/-- The original list normalizer reads the actual forward carry scan. -/\nprivate theorem normalize_forward (q : Nat→Nat) (a n : Nat) :\n    Charge.normalize (rowSlice q a n) (carry q a)=\n      (rowSlice (output q) a n,carry q (a+n)) := by\n  induction n generalizing a with\n  | zero => simp [rowSlice,Charge.normalize]\n  | succ n ih =>\n    change\n      (output q a ::\n        (Charge.normalize (rowSlice q (a+1) n) (carry q (a+1))).1,\n        (Charge.normalize (rowSlice q (a+1) n) (carry q (a+1))).2)=\n      (output q a :: rowSlice (output q) (a+1) n,carry q (a+(n+1)))\n    rw [ih (a+1)]\n    simp only [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]\n\nprivate def backDigit (q : Nat→Nat) (L i : Nat) : Nat :=\n  (q i+carry q (L-1-i))%10\n\n/-- Reversing the selected prefix follows the original reflected scan.\nIts inlet is the actual carry at L-n, not the global overflow. -/\nprivate theorem normalize_reverse (q : Nat→Nat) (L n : Nat)\n    (hn : n≤L) (hs : ∀ i,i<L→q i=q (L-1-i)) :\n    Charge.normalize (rowSlice q 0 n).reverse (carry q (L-n))=\n      ((rowSlice (backDigit q L) 0 n).reverse,carry q L) := by\n  revert hn\n  induction n with\n  | zero =>\n    intro _\n    simp [rowSlice,Charge.normalize]\n  | succ n ih =>\n    intro hn\n    have hi : n<L := by omega\n    have hsub : L-(n+1)=L-1-n := by omega\n    have hsuc : (q n+carry q (L-(n+1)))/10=carry q (L-n) := by\n      rw [hsub]\n      exact (folded_carry_transition q L n hi hs).2.symm\n    have hrec:=ih (by omega)\n    rw [rowSlice_snoc q 0 n,rowSlice_snoc (backDigit q L) 0 n]\n    simp only [Nat.zero_add,List.reverse_append]\n    change\n      ((q n+carry q (L-(n+1)))%10 ::\n        (Charge.normalize (rowSlice q 0 n).reverse\n          ((q n+carry q (L-(n+1)))/10)).1,\n        (Charge.normalize (rowSlice q 0 n).reverse\n          ((q n+carry q (L-(n+1)))/10)).2)=\n      (backDigit q L n :: (rowSlice (backDigit q L) 0 n).reverse,carry q L)\n    rw [hsuc,hrec]\n    simp only [backDigit,hsub]\n\nprivate theorem reverse_reset (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k<L)\n    (hc : c=6 ∨ c=12) (hq : q k=c) :\n    carry q (L-k)=c/10 := by\n  have hb:=carry_bounded q L hAd.2.2.1 (L-1-k) (by omega)\n  have he:=(folded_carry_transition q L k hk hAd.2.2.2.1).2\n  rw [hq] at he\n  rcases hc with rfl | rfl <;> omega\n\n/-- One actual resetting coefficient identifies the original global\noverflow with the reverse normalizer of the selected complete cap. -/\ntheorem actual_local_reset_clock (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k<L)\n    (hc : c=6 ∨ c=12) (hq : q k=c) :\n    (Charge.normalize (rowSlice q 0 k).reverse (if c<9 then 0 else 1)).2=\n      carry q L := by\n  have hbit : (if c<9 then 0 else 1)=c/10 := by\n    rcases hc with rfl | rfl <;> rfl\n  have hreset:=reverse_reset L q hAd k c hk hc hq\n  have hr:=normalize_reverse q L k (by omega) hAd.2.2.2.1\n  rw [hreset] at hr\n  simpa only [hbit] using congrArg Prod.snd hr\n\nprivate theorem delayed_reverse_prefix (q : Nat→Nat) (L k : Nat)\n    (hk : k<L) (hs : ∀ i,i<L→q i=q (L-1-i))\n    (hg : carry q L=1) :\n    rowSlice (fun i=>extended q L (L-i)) 0 (k+1)=\n      1 :: rowSlice (backDigit q L) 0 k := by\n  revert hk\n  induction k with\n  | zero =>\n    intro _\n    simp [rowSlice,extended,hg]\n  | succ k ih =>\n    intro hk\n    have hd : extended q L (L-(k+1))=backDigit q L k :=\n      folded_delay_update q L k (by omega) hs\n    rw [rowSlice_snoc (fun i=>extended q L (L-i)) 0 (k+1)]\n    rw [ih (by omega)]\n    rw [rowSlice_snoc (backDigit q L) 0 k]\n    simp only [Nat.zero_add,hd,List.cons_append]\n\n/-- Two consecutive local resetting coefficients give the exact next\ncap. The original output prefix has k+1 cells; Charge.step then removes\nonly its trailing copies of the new bulk label. No representation of\nthe unrestricted interior or the opposite stock is assumed. -/\ntheorem actual_local_reset_cap_step (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k+1<L)\n    (hc : c=6 ∨ c=12) (hfirst : q k=c) (hsecond : q (k+1)=c) :\n    Charge.step c (rowSlice q 0 k)=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice (nextColumns q L) 0 (k+1))) := by\n  have hbit : (if c<9 then 0 else 1)=c/10 := by\n    rcases hc with rfl | rfl <;> rfl\n  have hreset:=reverse_reset L q hAd k c (by omega) hc hfirst\n  have hresetNext:=reverse_reset L q hAd (k+1) c hk hc hsecond\n  have hback : carry q (L-1-k)=c/10 := by\n    simpa only [show L-(k+1)=L-1-k by omega] using hresetNext\n  have hlowBound:=carry_bounded q L hAd.2.2.1 k (by omega)\n  have hglobalBound:=carry_bounded q L hAd.2.2.1 L (by omega)\n  have hlow : output q k=c+carry q k-10*(c/10) := by\n    simp only [output,hfirst]\n    rcases hc with rfl | rfl <;> omega\n  have hhigh : backDigit q L k=c-9*(c/10) := by\n    simp only [backDigit,hfirst,hback]\n    rcases hc with rfl | rfl <;> rfl\n  have hl : Charge.normalize (rowSlice q 0 k) 0=\n      (rowSlice (output q) 0 k,carry q k) := by\n    simpa only [carry,Nat.zero_add] using normalize_forward q 0 k\n  have hr : Charge.normalize (rowSlice q 0 k).reverse (c/10)=\n      ((rowSlice (backDigit q L) 0 k).reverse,carry q L) := by\n    simpa only [hreset] using normalize_reverse q L k (by omega) hAd.2.2.2.1\n  have hlowList :\n      rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)]=\n        rowSlice (output q) 0 (k+1) := by\n    rw [rowSlice_snoc]\n    simp only [Nat.zero_add,hlow]\n  have hhighList :\n      rowSlice (backDigit q L) 0 k ++ [c-9*(c/10)]=\n        rowSlice (backDigit q L) 0 (k+1) := by\n    rw [rowSlice_snoc]\n    simp only [Nat.zero_add,hhigh]\n  have hrawFlat (hg : carry q L=0) :\n      List.zipWith (fun x y=>x+y)\n        (rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)])\n        (rowSlice (backDigit q L) 0 k ++ [c-9*(c/10)])=\n        rowSlice (nextColumns q L) 0 (k+1) := by\n    rw [hlowList,hhighList,rowSlice_zip]\n    symm\n    apply rowSlice_congr\n    intro i hi hj\n    exact folded_emission_no_overflow q L i (by omega) hAd.2.2.2.1 hg\n  have hrawGrow (hg : carry q L=1) :\n      List.zipWith (fun x y=>x+y)\n        (rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)])\n        (1 :: rowSlice (backDigit q L) 0 k)=\n        rowSlice (nextColumns q L) 0 (k+1) := by\n    rw [hlowList,← delayed_reverse_prefix q L k (by omega) hAd.2.2.2.1 hg,\n      rowSlice_zip]\n    symm\n    apply rowSlice_congr\n    intro i hi hj\n    exact folded_emission_overflow q L i (by omega) hg\n  unfold Charge.step\n  simp only [hbit,hl,hr,List.reverse_reverse]\n  by_cases hg : carry q L=0\n  · rw [if_neg (show carry q L≠1 by omega),hrawFlat hg]\n  · have hg1 : carry q L=1 := by omega\n    rw [if_pos hg1,hrawGrow hg1]\n\n#print axioms actual_local_reset_clock\n#print axioms actual_local_reset_cap_step\nend NeutralNineCap.ActualLocalResetCap\n",
+  "author": {
+    "git_blob": "e2d851a7d0d87f76d5402eb5a35acdaf29c26f5a",
+    "bytes": 45227,
+    "sha256": "223a2b6506a742fc9d202cb909be6e73d8b605579702f41e9868499f8240312b",
+    "ordinary_readback_verified": true
+  },
+  "source_ordinary_readback_verified": true,
+  "own_declarations": [
+    {
+      "name": "rowSlice",
+      "start_utf8": 721,
+      "end_utf8": 826,
+      "pin": {
+        "git_blob": "ebfd784c0cf4d3dd2bdc207fa07cd317a141c34e",
+        "bytes": 105,
+        "sha256": "d34f910af41148f9c3eb23f1dce456a997f5d9b3f7b81d921aa8cfacb5a9945b"
+      }
+    },
+    {
+      "name": "rowSlice_snoc",
+      "start_utf8": 827,
+      "end_utf8": 1197,
+      "pin": {
+        "git_blob": "426be9bcb9a56d7dfb6b042ed0cd8ef1b3fdcae3",
+        "bytes": 370,
+        "sha256": "78216138f0465d4c9b52138eee70d169257ddbf3d01140083dd39f88abbf22b3"
+      }
+    },
+    {
+      "name": "rowSlice_congr",
+      "start_utf8": 1198,
+      "end_utf8": 1616,
+      "pin": {
+        "git_blob": "8560ac50359a73c094afcd509ad118a60e639742",
+        "bytes": 418,
+        "sha256": "d3feda7518cf48f91afaf7cd0e3736be0374f0337952ffe750e6595cdc72537b"
+      }
+    },
+    {
+      "name": "rowSlice_zip",
+      "start_utf8": 1617,
+      "end_utf8": 2062,
+      "pin": {
+        "git_blob": "37b5e9a27c48f0da57d53ee3f21a68864f818daf",
+        "bytes": 445,
+        "sha256": "850e8670e67159cf40a74d16ea9c1eff745c569b88b246fc00a995ca9ded27e3"
+      }
+    },
+    {
+      "name": "normalize_forward",
+      "start_utf8": 2136,
+      "end_utf8": 2713,
+      "pin": {
+        "git_blob": "0338f849b3cea605824c01e9c1d6433dece7aca8",
+        "bytes": 577,
+        "sha256": "260dc9b3bc4552cc949d0e0dbc37ea707c96ae3edf79302c02a126e0ab567d9c"
+      }
+    },
+    {
+      "name": "backDigit",
+      "start_utf8": 2714,
+      "end_utf8": 2800,
+      "pin": {
+        "git_blob": "aabf75544c4368938cc2c92a0e1b8565ad891dbf",
+        "bytes": 86,
+        "sha256": "2287837ca6b5fdbead286a3b709a146f2a9e14da82771f6463e820fbae6cf868"
+      }
+    },
+    {
+      "name": "normalize_reverse",
+      "start_utf8": 2938,
+      "end_utf8": 4012,
+      "pin": {
+        "git_blob": "a9ef7fba5a209be5f7d42dcd2a0ac1de73773601",
+        "bytes": 1074,
+        "sha256": "fa3d6f67786906873c595e8815c861a53ae223cd28b5a10cdc1d7a361a0ea5fb"
+      }
+    },
+    {
+      "name": "reverse_reset",
+      "start_utf8": 4013,
+      "end_utf8": 4358,
+      "pin": {
+        "git_blob": "781ddea21e84c523d637083bc5bd6674ae1a3c6b",
+        "bytes": 345,
+        "sha256": "e429814014d8d8a27e1133d8c9baa924ad66462001212f98df4d355a5051022f"
+      }
+    },
+    {
+      "name": "actual_local_reset_clock",
+      "start_utf8": 4497,
+      "end_utf8": 5001,
+      "pin": {
+        "git_blob": "e9131e4346fb9887ba0775b8fe5972ac1521e152",
+        "bytes": 504,
+        "sha256": "2fd7bcdbe1af8bf8fc94717656ac94cb79164e0bfc82c8d59059391ecfb58760"
+      }
+    },
+    {
+      "name": "delayed_reverse_prefix",
+      "start_utf8": 5002,
+      "end_utf8": 5631,
+      "pin": {
+        "git_blob": "1dda2de786fb62d3539421c8d86e3419d04c8d12",
+        "bytes": 629,
+        "sha256": "751569d6e0aaefe2515c7b3ec929d4d9343eea2e00dc91d1f58ae6df01ed17f7"
+      }
+    },
+    {
+      "name": "actual_local_reset_cap_step",
+      "start_utf8": 5905,
+      "end_utf8": 8677,
+      "pin": {
+        "git_blob": "b7afdec2b0b82cede1b1ec0d9b98676133fd5990",
+        "bytes": 2772,
+        "sha256": "91f8fb738ed6aa41260d9fdffcf9347523bb8c2a51555d0f677b1307c326931d"
+      }
+    }
+  ],
+  "public_headers": [
+    {
+      "name": "actual_local_reset_clock",
+      "body": "theorem actual_local_reset_clock (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k<L)\n    (hc : c=6 ∨ c=12) (hq : q k=c) :\n    (Charge.normalize (rowSlice q 0 k).reverse (if c<9 then 0 else 1)).2=\n      carry q L",
+      "pin": {
+        "git_blob": "467853930c933d93f902453b5838b0b316ab2f87",
+        "bytes": 238,
+        "sha256": "04a04fabf8ec47996d551dec5dfea74405f8d03a915c7fb44f1a672ab3d79fce"
+      },
+      "serialization": "body + LF"
+    },
+    {
+      "name": "actual_local_reset_cap_step",
+      "body": "theorem actual_local_reset_cap_step (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k+1<L)\n    (hc : c=6 ∨ c=12) (hfirst : q k=c) (hsecond : q (k+1)=c) :\n    Charge.step c (rowSlice q 0 k)=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice (nextColumns q L) 0 (k+1)))",
+      "pin": {
+        "git_blob": "256296293fd852213068db01b000c0895afdedb1",
+        "bytes": 312,
+        "sha256": "1ce7b7934aa838dacbfb10a867ae8852a33787a59fcecc4a528e955fd42090a3"
+      },
+      "serialization": "body + LF"
+    }
+  ],
+  "exact_imports": [
+    "P196.Foundations.LychrelDigitSums",
+    "P196.Core.OuterCharge"
+  ],
+  "defining_sources": {
+    "foundation": {
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "complete_source_reused": true
+    },
+    "charge": {
+      "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+      "bytes": 10321,
+      "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3",
+      "complete_source_reused": true
+    }
+  },
+  "complete_consumed_regions": {
+    "foundation": [
+      {
+        "name": "carry",
+        "start_utf8": 19237,
+        "end_utf8": 19327,
+        "body": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n",
+        "pin": {
+          "git_blob": "e652008743bbe860faa17e2ccf14f8de7a75d995",
+          "bytes": 90,
+          "sha256": "93cedad3610b734fe1796be03838889cdec821f10643ef9810446c753b5b641f"
+        },
+        "binding": "PRIOR_LOCAL_ORIGINAL_BINDING"
+      },
+      {
+        "name": "output",
+        "start_utf8": 19374,
+        "end_utf8": 19448,
+        "body": "def output (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10\n\n",
+        "pin": {
+          "git_blob": "cc79a491c5de4967959b37e73b009071600305bb",
+          "bytes": 74,
+          "sha256": "72791b833110f91f191847e7e9b966ce8caa24fc7e23c2b5f1f4580ca8d53e21"
+        },
+        "binding": "CACHED_FULL_SOURCE_RECEIPT_FDA94"
+      },
+      {
+        "name": "carry_bounded",
+        "start_utf8": 20103,
+        "end_utf8": 20426,
+        "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+        "pin": {
+          "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+          "bytes": 323,
+          "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+        },
+        "binding": "PRIOR_LOCAL_ORIGINAL_BINDING"
+      },
+      {
+        "name": "extended",
+        "start_utf8": 30550,
+        "end_utf8": 30645,
+        "body": "def extended (q : Nat → Nat) (L i : Nat) : Nat :=\n  if i < L then output q i else carry q L\n\n",
+        "pin": {
+          "git_blob": "d18672467830aaf56a5e79b7212319e210b4f6e1",
+          "bytes": 95,
+          "sha256": "92d453aa9c32e03b116bc2a55b7a578db426780335aa9a2057009126434f80a4"
+        },
+        "binding": "CACHED_FULL_SOURCE_RECEIPT_FDA94"
+      },
+      {
+        "name": "folded_carry_transition",
+        "start_utf8": 47637,
+        "end_utf8": 47983,
+        "body": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]\n\n",
+        "pin": {
+          "git_blob": "72bdb497166c06aa837cc3413b5613c02a1da184",
+          "bytes": 346,
+          "sha256": "4074c6105ea586e84a2120d7949e585ab3142871b00c2d3a1fdbd402c18068a5"
+        },
+        "binding": "PRIOR_LOCAL_ORIGINAL_BINDING"
+      },
+      {
+        "name": "folded_emission_no_overflow",
+        "start_utf8": 48115,
+        "end_utf8": 48453,
+        "body": "theorem folded_emission_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10 := by\n  simp only [nextColumns, hc, ite_true, columnSum, reflected, output]\n  rw [← hs i hi]\n\n",
+        "pin": {
+          "git_blob": "7258ad28af3f47c8a1985b623f7c4c8595f5003f",
+          "bytes": 338,
+          "sha256": "d33afc64ad72cdc0bd4c7d5b5d305b729ed63ec0f9e0637bd3a5ffc0ae7a705f"
+        },
+        "binding": "CACHED_FULL_SOURCE_RECEIPT_FDA94"
+      },
+      {
+        "name": "folded_emission_overflow",
+        "start_utf8": 48570,
+        "end_utf8": 48889,
+        "body": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i) := by\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, extended, hi, if_pos, output]\n\n",
+        "pin": {
+          "git_blob": "67978f1b3d1f6e5d970f1ccc6c6cd50add4163e1",
+          "bytes": 319,
+          "sha256": "4a55eab399457cf7edb0eba2eacc548d4b5e9c7aadeb98db0920c160bd185799"
+        },
+        "binding": "CACHED_FULL_SOURCE_RECEIPT_FDA94"
+      },
+      {
+        "name": "folded_delay_update",
+        "start_utf8": 49003,
+        "end_utf8": 49359,
+        "body": "theorem folded_delay_update (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    extended q L (L - (i + 1)) =\n      (q i + carry q (L - 1 - i)) % 10 := by\n  have hind : L - (i + 1) = L - 1 - i := by omega\n  have hm : L - 1 - i < L := by omega\n  rw [hind]\n  simp only [extended, hm, if_pos, output, ← hs i hi]\n\n",
+        "pin": {
+          "git_blob": "8a5898e8e7d05577fe2c2293663b418a9b7dfdc9",
+          "bytes": 356,
+          "sha256": "f006847db74a96310a8866bbd9e5792289a8b15c8b674e88dcb0000c1cdc05a8"
+        },
+        "binding": "CACHED_FULL_SOURCE_RECEIPT_FDA94"
+      },
+      {
+        "name": "Admissible",
+        "start_utf8": 59153,
+        "end_utf8": 59361,
+        "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n",
+        "pin": {
+          "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+          "bytes": 208,
+          "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+        },
+        "binding": "PRIOR_LOCAL_ORIGINAL_BINDING"
+      },
+      {
+        "name": "nextColumns",
+        "start_utf8": 43686,
+        "end_utf8": 43841,
+        "body": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i\n\n",
+        "pin": {
+          "git_blob": "ed6bf5c648cc8bb9ff85228341a2b19e13c87a6e",
+          "bytes": 155,
+          "sha256": "f36ba5290dd3acdc2ae36a4bba953d24a4ab80fd84f2472c5caf93721d99e29f"
+        },
+        "binding": "PRIOR_LOCAL_ORIGINAL_BINDING"
+      }
+    ],
+    "charge": [
+      {
+        "name": "normalize",
+        "start_utf8": 616,
+        "end_utf8": 790,
+        "body": "def normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\n",
+        "pin": {
+          "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+          "bytes": 174,
+          "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+        }
+      },
+      {
+        "name": "trim",
+        "start_utf8": 790,
+        "end_utf8": 889,
+        "body": "def trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+        "pin": {
+          "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+          "bytes": 99,
+          "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+        }
+      },
+      {
+        "name": "step",
+        "start_utf8": 889,
+        "end_utf8": 1267,
+        "body": "def step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\n",
+        "pin": {
+          "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+          "bytes": 378,
+          "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+        }
+      }
+    ]
+  },
+  "additional_foundation_binding": {
+    "git_blob": "fda94c10614c40461d0688a02eb9f2ca9b201ba3",
+    "bytes": 4967,
+    "sha256": "79f9be8f27285a0964abd0b7c278e732491addd14a8da8283f092cdc722a89ac",
+    "ordinary_readback_verified": true,
+    "checks": 16
+  },
+  "checks": [
+    {
+      "id": "LC001",
+      "name": "Exact selected source identity",
+      "passed": true,
+      "evidence": {
+        "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+        "bytes": 8798,
+        "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+      }
+    },
+    {
+      "id": "LC002",
+      "name": "Complete author ordinary readback",
+      "passed": true,
+      "evidence": {
+        "git_blob": "e2d851a7d0d87f76d5402eb5a35acdaf29c26f5a",
+        "bytes": 45227,
+        "sha256": "223a2b6506a742fc9d202cb909be6e73d8b605579702f41e9868499f8240312b"
+      }
+    },
+    {
+      "id": "LC003",
+      "name": "Exact two canonical imports",
+      "passed": true,
+      "evidence": "No normalized-left or pending fifth import."
+    },
+    {
+      "id": "LC004",
+      "name": "Complete original Charge identity reused",
+      "passed": true,
+      "evidence": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      }
+    },
+    {
+      "id": "LC005",
+      "name": "Charge namespace available",
+      "passed": true,
+      "evidence": "Canonical module and declaration namespace remain distinct and exact."
+    },
+    {
+      "id": "LC006",
+      "name": "Exact eleven own declarations",
+      "passed": true,
+      "evidence": [
+        {
+          "name": "rowSlice",
+          "pin": {
+            "git_blob": "ebfd784c0cf4d3dd2bdc207fa07cd317a141c34e",
+            "bytes": 105,
+            "sha256": "d34f910af41148f9c3eb23f1dce456a997f5d9b3f7b81d921aa8cfacb5a9945b"
+          }
+        },
+        {
+          "name": "rowSlice_snoc",
+          "pin": {
+            "git_blob": "426be9bcb9a56d7dfb6b042ed0cd8ef1b3fdcae3",
+            "bytes": 370,
+            "sha256": "78216138f0465d4c9b52138eee70d169257ddbf3d01140083dd39f88abbf22b3"
+          }
+        },
+        {
+          "name": "rowSlice_congr",
+          "pin": {
+            "git_blob": "8560ac50359a73c094afcd509ad118a60e639742",
+            "bytes": 418,
+            "sha256": "d3feda7518cf48f91afaf7cd0e3736be0374f0337952ffe750e6595cdc72537b"
+          }
+        },
+        {
+          "name": "rowSlice_zip",
+          "pin": {
+            "git_blob": "37b5e9a27c48f0da57d53ee3f21a68864f818daf",
+            "bytes": 445,
+            "sha256": "850e8670e67159cf40a74d16ea9c1eff745c569b88b246fc00a995ca9ded27e3"
+          }
+        },
+        {
+          "name": "normalize_forward",
+          "pin": {
+            "git_blob": "0338f849b3cea605824c01e9c1d6433dece7aca8",
+            "bytes": 577,
+            "sha256": "260dc9b3bc4552cc949d0e0dbc37ea707c96ae3edf79302c02a126e0ab567d9c"
+          }
+        },
+        {
+          "name": "backDigit",
+          "pin": {
+            "git_blob": "aabf75544c4368938cc2c92a0e1b8565ad891dbf",
+            "bytes": 86,
+            "sha256": "2287837ca6b5fdbead286a3b709a146f2a9e14da82771f6463e820fbae6cf868"
+          }
+        },
+        {
+          "name": "normalize_reverse",
+          "pin": {
+            "git_blob": "a9ef7fba5a209be5f7d42dcd2a0ac1de73773601",
+            "bytes": 1074,
+            "sha256": "fa3d6f67786906873c595e8815c861a53ae223cd28b5a10cdc1d7a361a0ea5fb"
+          }
+        },
+        {
+          "name": "reverse_reset",
+          "pin": {
+            "git_blob": "781ddea21e84c523d637083bc5bd6674ae1a3c6b",
+            "bytes": 345,
+            "sha256": "e429814014d8d8a27e1133d8c9baa924ad66462001212f98df4d355a5051022f"
+          }
+        },
+        {
+          "name": "actual_local_reset_clock",
+          "pin": {
+            "git_blob": "e9131e4346fb9887ba0775b8fe5972ac1521e152",
+            "bytes": 504,
+            "sha256": "2fd7bcdbe1af8bf8fc94717656ac94cb79164e0bfc82c8d59059391ecfb58760"
+          }
+        },
+        {
+          "name": "delayed_reverse_prefix",
+          "pin": {
+            "git_blob": "1dda2de786fb62d3539421c8d86e3419d04c8d12",
+            "bytes": 629,
+            "sha256": "751569d6e0aaefe2515c7b3ec929d4d9343eea2e00dc91d1f58ae6df01ed17f7"
+          }
+        },
+        {
+          "name": "actual_local_reset_cap_step",
+          "pin": {
+            "git_blob": "b7afdec2b0b82cede1b1ec0d9b98676133fd5990",
+            "bytes": 2772,
+            "sha256": "91f8fb738ed6aa41260d9fdffcf9347523bb8c2a51555d0f677b1307c326931d"
+          }
+        }
+      ]
+    },
+    {
+      "id": "LC007",
+      "name": "Exactly two public theorem endpoints",
+      "passed": true,
+      "evidence": [
+        "actual_local_reset_clock",
+        "actual_local_reset_cap_step"
+      ]
+    },
+    {
+      "id": "LC008",
+      "name": "Original Charge definition normalize",
+      "passed": true,
+      "evidence": {
+        "name": "normalize",
+        "pin": {
+          "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+          "bytes": 174,
+          "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+        },
+        "start_utf8": 616,
+        "end_utf8": 790
+      }
+    },
+    {
+      "id": "LC009",
+      "name": "Original Charge definition trim",
+      "passed": true,
+      "evidence": {
+        "name": "trim",
+        "pin": {
+          "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+          "bytes": 99,
+          "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+        },
+        "start_utf8": 790,
+        "end_utf8": 889
+      }
+    },
+    {
+      "id": "LC010",
+      "name": "Original Charge definition step",
+      "passed": true,
+      "evidence": {
+        "name": "step",
+        "pin": {
+          "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+          "bytes": 378,
+          "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+        },
+        "start_utf8": 889,
+        "end_utf8": 1267
+      }
+    },
+    {
+      "id": "LC011",
+      "name": "Additional cached Foundation receipt identity",
+      "passed": true,
+      "evidence": {
+        "git_blob": "fda94c10614c40461d0688a02eb9f2ca9b201ba3",
+        "bytes": 4967,
+        "sha256": "79f9be8f27285a0964abd0b7c278e732491addd14a8da8283f092cdc722a89ac"
+      }
+    },
+    {
+      "id": "LC012",
+      "name": "Additional receipt binds same original Foundation and author",
+      "passed": true,
+      "evidence": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      }
+    },
+    {
+      "id": "LC013",
+      "name": "Foundation complete region carry",
+      "passed": true,
+      "evidence": {
+        "name": "carry",
+        "pin": {
+          "git_blob": "e652008743bbe860faa17e2ccf14f8de7a75d995",
+          "bytes": 90,
+          "sha256": "93cedad3610b734fe1796be03838889cdec821f10643ef9810446c753b5b641f"
+        },
+        "binding": "PRIOR_LOCAL_ORIGINAL_BINDING",
+        "start_utf8": 19237,
+        "end_utf8": 19327
+      }
+    },
+    {
+      "id": "LC014",
+      "name": "Foundation complete region output",
+      "passed": true,
+      "evidence": {
+        "name": "output",
+        "pin": {
+          "git_blob": "cc79a491c5de4967959b37e73b009071600305bb",
+          "bytes": 74,
+          "sha256": "72791b833110f91f191847e7e9b966ce8caa24fc7e23c2b5f1f4580ca8d53e21"
+        },
+        "binding": "CACHED_FULL_SOURCE_RECEIPT_FDA94",
+        "start_utf8": 19374,
+        "end_utf8": 19448
+      }
+    },
+    {
+      "id": "LC015",
+      "name": "Foundation complete region carry_bounded",
+      "passed": true,
+      "evidence": {
+        "name": "carry_bounded",
+        "pin": {
+          "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+          "bytes": 323,
+          "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+        },
+        "binding": "PRIOR_LOCAL_ORIGINAL_BINDING",
+        "start_utf8": 20103,
+        "end_utf8": 20426
+      }
+    },
+    {
+      "id": "LC016",
+      "name": "Foundation complete region extended",
+      "passed": true,
+      "evidence": {
+        "name": "extended",
+        "pin": {
+          "git_blob": "d18672467830aaf56a5e79b7212319e210b4f6e1",
+          "bytes": 95,
+          "sha256": "92d453aa9c32e03b116bc2a55b7a578db426780335aa9a2057009126434f80a4"
+        },
+        "binding": "CACHED_FULL_SOURCE_RECEIPT_FDA94",
+        "start_utf8": 30550,
+        "end_utf8": 30645
+      }
+    },
+    {
+      "id": "LC017",
+      "name": "Foundation complete region folded_carry_transition",
+      "passed": true,
+      "evidence": {
+        "name": "folded_carry_transition",
+        "pin": {
+          "git_blob": "72bdb497166c06aa837cc3413b5613c02a1da184",
+          "bytes": 346,
+          "sha256": "4074c6105ea586e84a2120d7949e585ab3142871b00c2d3a1fdbd402c18068a5"
+        },
+        "binding": "PRIOR_LOCAL_ORIGINAL_BINDING",
+        "start_utf8": 47637,
+        "end_utf8": 47983
+      }
+    },
+    {
+      "id": "LC018",
+      "name": "Foundation complete region folded_emission_no_overflow",
+      "passed": true,
+      "evidence": {
+        "name": "folded_emission_no_overflow",
+        "pin": {
+          "git_blob": "7258ad28af3f47c8a1985b623f7c4c8595f5003f",
+          "bytes": 338,
+          "sha256": "d33afc64ad72cdc0bd4c7d5b5d305b729ed63ec0f9e0637bd3a5ffc0ae7a705f"
+        },
+        "binding": "CACHED_FULL_SOURCE_RECEIPT_FDA94",
+        "start_utf8": 48115,
+        "end_utf8": 48453
+      }
+    },
+    {
+      "id": "LC019",
+      "name": "Foundation complete region folded_emission_overflow",
+      "passed": true,
+      "evidence": {
+        "name": "folded_emission_overflow",
+        "pin": {
+          "git_blob": "67978f1b3d1f6e5d970f1ccc6c6cd50add4163e1",
+          "bytes": 319,
+          "sha256": "4a55eab399457cf7edb0eba2eacc548d4b5e9c7aadeb98db0920c160bd185799"
+        },
+        "binding": "CACHED_FULL_SOURCE_RECEIPT_FDA94",
+        "start_utf8": 48570,
+        "end_utf8": 48889
+      }
+    },
+    {
+      "id": "LC020",
+      "name": "Foundation complete region folded_delay_update",
+      "passed": true,
+      "evidence": {
+        "name": "folded_delay_update",
+        "pin": {
+          "git_blob": "8a5898e8e7d05577fe2c2293663b418a9b7dfdc9",
+          "bytes": 356,
+          "sha256": "f006847db74a96310a8866bbd9e5792289a8b15c8b674e88dcb0000c1cdc05a8"
+        },
+        "binding": "CACHED_FULL_SOURCE_RECEIPT_FDA94",
+        "start_utf8": 49003,
+        "end_utf8": 49359
+      }
+    },
+    {
+      "id": "LC021",
+      "name": "Foundation complete region Admissible",
+      "passed": true,
+      "evidence": {
+        "name": "Admissible",
+        "pin": {
+          "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+          "bytes": 208,
+          "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+        },
+        "binding": "PRIOR_LOCAL_ORIGINAL_BINDING",
+        "start_utf8": 59153,
+        "end_utf8": 59361
+      }
+    },
+    {
+      "id": "LC022",
+      "name": "Foundation complete region nextColumns",
+      "passed": true,
+      "evidence": {
+        "name": "nextColumns",
+        "pin": {
+          "git_blob": "ed6bf5c648cc8bb9ff85228341a2b19e13c87a6e",
+          "bytes": 155,
+          "sha256": "f36ba5290dd3acdc2ae36a4bba953d24a4ab80fd84f2472c5caf93721d99e29f"
+        },
+        "binding": "PRIOR_LOCAL_ORIGINAL_BINDING",
+        "start_utf8": 43686,
+        "end_utf8": 43841
+      }
+    },
+    {
+      "id": "LC023",
+      "name": "Exact full public header actual_local_reset_clock",
+      "passed": true,
+      "evidence": {
+        "git_blob": "467853930c933d93f902453b5838b0b316ab2f87",
+        "bytes": 238,
+        "sha256": "04a04fabf8ec47996d551dec5dfea74405f8d03a915c7fb44f1a672ab3d79fce",
+        "serialization": "body + LF",
+        "body_equal": true
+      }
+    },
+    {
+      "id": "LC024",
+      "name": "Exact full public header actual_local_reset_cap_step",
+      "passed": true,
+      "evidence": {
+        "git_blob": "256296293fd852213068db01b000c0895afdedb1",
+        "bytes": 312,
+        "sha256": "1ce7b7934aa838dacbfb10a867ae8852a33787a59fcecc4a528e955fd42090a3",
+        "serialization": "body + LF",
+        "body_equal": true
+      }
+    },
+    {
+      "id": "LC025",
+      "name": "Literal increasing-index row slice",
+      "passed": true,
+      "evidence": "def rowSlice (q : Nat→Nat) : Nat→Nat→List Nat\n  | _,0 => []\n  | a,n+1 => q a :: rowSlice q (a+1) n"
+    },
+    {
+      "id": "LC026",
+      "name": "Snoc coordinate is a+n",
+      "passed": true,
+      "evidence": "rowSlice q a (n+1)=rowSlice q a n ++ [q (a+n)]"
+    },
+    {
+      "id": "LC027",
+      "name": "Zip has identical slice lengths",
+      "passed": true,
+      "evidence": "List.zipWith (fun x y=>x+y) (rowSlice q a n) (rowSlice r a n)=\n      rowSlice (fun i=>q i+r i) a n"
+    },
+    {
+      "id": "LC028",
+      "name": "Forward scan actual inlet and exit",
+      "passed": true,
+      "evidence": "Charge.normalize (rowSlice q a n) (carry q a)=\n      (rowSlice (output q) a n,carry q (a+n))"
+    },
+    {
+      "id": "LC029",
+      "name": "Reverse normalizer starts at L-n",
+      "passed": true,
+      "evidence": "Charge.normalize (rowSlice q 0 n).reverse (carry q (L-n))=\n      ((rowSlice (backDigit q L) 0 n).reverse,carry q L)"
+    },
+    {
+      "id": "LC030",
+      "name": "Reverse induction uses original reflected carry",
+      "passed": true,
+      "evidence": "have hsuc : (q n+carry q (L-(n+1)))/10=carry q (L-n) := by\n      rw [hsub]\n      exact (folded_carry_transition q L n hi hs).2.symm"
+    },
+    {
+      "id": "LC031",
+      "name": "Actual reverse reset uses bounded original inlet",
+      "passed": true,
+      "evidence": "have hb:=carry_bounded q L hAd.2.2.1 (L-1-k) (by omega)\n  have he:=(folded_carry_transition q L k hk hAd.2.2.2.1).2"
+    },
+    {
+      "id": "LC032",
+      "name": "Clock needs one physical reset",
+      "passed": true,
+      "evidence": "(hc : c=6 ∨ c=12) (hq : q k=c) :\n    (Charge.normalize (rowSlice q 0 k).reverse (if c<9 then 0 else 1)).2=\n      carry q L"
+    },
+    {
+      "id": "LC033",
+      "name": "Delayed reverse prefix includes the actual overflow1",
+      "passed": true,
+      "evidence": "rowSlice (fun i=>extended q L (L-i)) 0 (k+1)=\n      1 :: rowSlice (backDigit q L) 0 k"
+    },
+    {
+      "id": "LC034",
+      "name": "Delayed coefficient uses exact L-(k+1)",
+      "passed": true,
+      "evidence": "have hd : extended q L (L-(k+1))=backDigit q L k :=\n      folded_delay_update q L k (by omega) hs"
+    },
+    {
+      "id": "LC035",
+      "name": "Step needs two valid consecutive physical cells",
+      "passed": true,
+      "evidence": "(hAd : Admissible L q) (k c : Nat) (hk : k+1<L)\n    (hc : c=6 ∨ c=12) (hfirst : q k=c) (hsecond : q (k+1)=c)"
+    },
+    {
+      "id": "LC036",
+      "name": "Second reset fixes the distinct high boundary",
+      "passed": true,
+      "evidence": "have hresetNext:=reverse_reset L q hAd (k+1) c hk hc hsecond\n  have hback : carry q (L-1-k)=c/10 := by\n    simpa only [show L-(k+1)=L-1-k by omega] using hresetNext"
+    },
+    {
+      "id": "LC037",
+      "name": "Original low boundary digit",
+      "passed": true,
+      "evidence": "have hlow : output q k=c+carry q k-10*(c/10)"
+    },
+    {
+      "id": "LC038",
+      "name": "Original high boundary digit",
+      "passed": true,
+      "evidence": "have hhigh : backDigit q L k=c-9*(c/10)"
+    },
+    {
+      "id": "LC039",
+      "name": "Forward cap starts with actual zero carry",
+      "passed": true,
+      "evidence": "have hl : Charge.normalize (rowSlice q 0 k) 0=\n      (rowSlice (output q) 0 k,carry q k)"
+    },
+    {
+      "id": "LC040",
+      "name": "Reverse cap keeps original global carry",
+      "passed": true,
+      "evidence": "have hr : Charge.normalize (rowSlice q 0 k).reverse (c/10)=\n      ((rowSlice (backDigit q L) 0 k).reverse,carry q L)"
+    },
+    {
+      "id": "LC041",
+      "name": "No-overflow raw list matches original emission",
+      "passed": true,
+      "evidence": "exact folded_emission_no_overflow q L i (by omega) hAd.2.2.2.1 hg"
+    },
+    {
+      "id": "LC042",
+      "name": "Overflow raw list matches original emission",
+      "passed": true,
+      "evidence": "exact folded_emission_overflow q L i (by omega) hg"
+    },
+    {
+      "id": "LC043",
+      "name": "Original cap operator and trim are retained",
+      "passed": true,
+      "evidence": "Charge.step c (rowSlice q 0 k)=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice (nextColumns q L) 0 (k+1)))"
+    },
+    {
+      "id": "LC044",
+      "name": "Operator proof unfolds the actual Charge step",
+      "passed": true,
+      "evidence": "unfold Charge.step\n  simp only [hbit,hl,hr,List.reverse_reverse]"
+    },
+    {
+      "id": "LC045",
+      "name": "Actual global carry exhausts the two branches",
+      "passed": true,
+      "evidence": "by_cases hg : carry q L=0\n  · rw [if_neg (show carry q L≠1 by omega),hrawFlat hg]\n  · have hg1 : carry q L=1 := by omega\n    rw [if_pos hg1,hrawGrow hg1]"
+    },
+    {
+      "id": "LC046",
+      "name": "No use of integer charge invariant as an operator proof",
+      "passed": true,
+      "evidence": "The exact original list-map definition is used."
+    },
+    {
+      "id": "LC047",
+      "name": "No predicate evaluation or proof bypass",
+      "passed": true,
+      "evidence": "Only generic list induction, arithmetic and original emission suppliers."
+    },
+    {
+      "id": "LC048",
+      "name": "No persistent-band or whole-stock premise",
+      "passed": true,
+      "evidence": "Public statements retain only the original Admissible row and the stated local cells."
+    },
+    {
+      "id": "LC049",
+      "name": "Exact proof limits",
+      "passed": true,
+      "evidence": "No native execution."
+    },
+    {
+      "id": "LC050",
+      "name": "Exact current axiom-print subjects",
+      "passed": true,
+      "evidence": "Unexecuted source commands."
+    }
+  ],
+  "check_count": 50,
+  "failed": [],
+  "findings": [
+    {
+      "id": "F01",
+      "finding": "One actual coefficient q k=c with c=6 or c=12 fixes carry q (L-k)=c/10 through the original reflected transition and its binary inlet bound.",
+      "scope": "Same actual row; k<L."
+    },
+    {
+      "id": "F02",
+      "finding": "The second consecutive reset q(k+1)=c fixes the distinct carry q(L-1-k). This supplies the original high boundary digit used by Charge.step.",
+      "scope": "The stronger hk is k+1<L."
+    },
+    {
+      "id": "F03",
+      "finding": "The forward induction normalizes the increasing slice with inlet carry q a and exit carry q(a+n). At a=0 this is the actual zero inlet.",
+      "scope": "Original carry and output definitions."
+    },
+    {
+      "id": "F04",
+      "finding": "The reverse induction starts at carry q(L-n) and ends at the original global carry q L. Its reflected index and symmetry premise refer to the same source row.",
+      "scope": "No freely chosen reverse inlet."
+    },
+    {
+      "id": "F05",
+      "finding": "The low boundary digit is c+carry q k-10*(c/10); the high boundary digit is c-9*(c/10). Both appended lists have exactly k+1 cells.",
+      "scope": "The zip has equal lengths."
+    },
+    {
+      "id": "F06",
+      "finding": "For global carry zero, the raw zip is exactly rowSlice(nextColumns q L) 0 (k+1) by the original no-overflow emission theorem.",
+      "scope": "FoldedDecimal supplier."
+    },
+    {
+      "id": "F07",
+      "finding": "For global carry one, the actual delayed reverse prefix is 1::rowSlice(backDigit q L) 0 k. The endpoint uses L-(k+1), matching the original delay theorem.",
+      "scope": "No replacement of a physical emitted coefficient."
+    },
+    {
+      "id": "F08",
+      "finding": "The original global carry bound closes the two cases 0 and 1. Charge.step is unfolded literally, with its original normalization, branch, label flip and trim.",
+      "scope": "Complete original operator equality."
+    },
+    {
+      "id": "F09",
+      "finding": "The empty-cap case k=0 is retained. No positive-cut hypothesis is added.",
+      "scope": "Both slice inductions include their original empty base case."
+    },
+    {
+      "id": "F10",
+      "finding": "The complete charge state and same actual next prefix are preserved. A single-stock representation of the rest of the word is not required.",
+      "scope": "Arbitrary remaining interior subject to Admissible."
+    },
+    {
+      "id": "F11",
+      "finding": "The theorem does not establish a future resetting band at the newly trimmed cap boundary, persistent band existence, a cap-length bound or an all-time orbit.",
+      "scope": "Single-step extraction only."
+    },
+    {
+      "id": "F12",
+      "finding": "Both original folded emission declarations use the actual FoldedDecimal namespace. No private-name macro or unrecovered defining-source alias is needed.",
+      "scope": "Exact ten Foundation regions and three Charge definitions."
+    },
+    {
+      "id": "F13",
+      "finding": "The source is unchanged. The only reviewer correction concerns the author's header serialization convention: the body excludes final LF while its recorded pin includes one LF.",
+      "scope": "Both complete public headers match byte-for-byte."
+    },
+    {
+      "id": "F14",
+      "finding": "The source review gives no kernel acceptance. The canonical P196.Core.OuterCharge object remains unavailable in this lane; native preparation stays held.",
+      "scope": "No provider rebuild or binary acquisition."
+    }
+  ],
+  "finding_count": 14,
+  "preparation_history": {
+    "reviewer_header_serialization_correction": {
+      "kind": "REVIEWER_ONLY_HEADER_SERIALIZATION",
+      "prior_result": {
+        "passed": 48,
+        "failed": 2,
+        "failed_checks": [
+          {
+            "id": "LC023",
+            "name": "Exact full public header actual_local_reset_clock",
+            "passed": true,
+            "evidence": {
+              "git_blob": "467853930c933d93f902453b5838b0b316ab2f87",
+              "bytes": 238,
+              "sha256": "04a04fabf8ec47996d551dec5dfea74405f8d03a915c7fb44f1a672ab3d79fce",
+              "serialization": "body + LF",
+              "body_equal": true
+            }
+          },
+          {
+            "id": "LC024",
+            "name": "Exact full public header actual_local_reset_cap_step",
+            "passed": true,
+            "evidence": {
+              "git_blob": "256296293fd852213068db01b000c0895afdedb1",
+              "bytes": 312,
+              "sha256": "1ce7b7934aa838dacbfb10a867ae8852a33787a59fcecc4a528e955fd42090a3",
+              "serialization": "body + LF",
+              "body_equal": true
+            }
+          }
+        ]
+      },
+      "source_changed": false,
+      "description": "The author stores each header body without its final newline and records the pin for that header plus one LF. The first reviewer comparison hashed the body without LF. The selected declaration bytes and full public types are unchanged.",
+      "checks": [
+        {
+          "name": "actual_local_reset_clock",
+          "exact_body_equal": true,
+          "serialized_body": "theorem actual_local_reset_clock (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k<L)\n    (hc : c=6 ∨ c=12) (hq : q k=c) :\n    (Charge.normalize (rowSlice q 0 k).reverse (if c<9 then 0 else 1)).2=\n      carry q L\n",
+          "pin": {
+            "git_blob": "467853930c933d93f902453b5838b0b316ab2f87",
+            "bytes": 238,
+            "sha256": "04a04fabf8ec47996d551dec5dfea74405f8d03a915c7fb44f1a672ab3d79fce"
+          }
+        },
+        {
+          "name": "actual_local_reset_cap_step",
+          "exact_body_equal": true,
+          "serialized_body": "theorem actual_local_reset_cap_step (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k+1<L)\n    (hc : c=6 ∨ c=12) (hfirst : q k=c) (hsecond : q (k+1)=c) :\n    Charge.step c (rowSlice q 0 k)=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice (nextColumns q L) 0 (k+1)))\n",
+          "pin": {
+            "git_blob": "256296293fd852213068db01b000c0895afdedb1",
+            "bytes": 312,
+            "sha256": "1ce7b7934aa838dacbfb10a867ae8852a33787a59fcecc4a528e955fd42090a3"
+          }
+        }
+      ]
+    },
+    "subject_changed": false
+  },
+  "reused_authority": {
+    "bridge_source": "d2870d797815266dc6c55e9aba327dd280e2d116",
+    "bridge_peer": "132ebb6cededb7ef1d0f05e0cfe037c6efb7c6d3",
+    "segment_defining_source_peer": "8bccb35d235a993d78bdb59348bd6e57c9f45802",
+    "reuse_scope": "Exact original operator/supplier identities only; no previous predicate or native checks repeated."
+  },
+  "custody": {
+    "status": "HELD_CANONICAL_CORE_OUTERCHARGE_OBJECT_MISSING",
+    "canonical_module": "P196.Core.OuterCharge",
+    "source": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+    "existing_directed_request": 20056,
+    "no_rebuild": true,
+    "negative_index_scope_only": "0742e7f12651d788ca97602a7ed47d7edd6e622f"
+  },
+  "operations": {
+    "source_changes": 0,
+    "native_calls": 0,
+    "predicate_evaluations": 0,
+    "graph_evaluations": 0,
+    "accepted_proof_replays": 0,
+    "binary_acquisitions": 0,
+    "original_artifact_requests": 0,
+    "branch_mutations": 0
+  },
+  "acceptance_credit": {
+    "theorems": 0,
+    "finite_indices": 0
+  }
+}

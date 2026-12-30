@@ -1,0 +1,740 @@
+{
+  "schema": "p196.bounded-source-interface-peer.v1",
+  "status": "CLOSED59_NO_SUBJECT_CORRECTION_NATIVE_PENDING",
+  "reviewer": "/root/recovered_frontier",
+  "selected_source": {
+    "git_blob": "89b944aae26a8d7ef86a1dd0d3efd203d453ced1",
+    "bytes": 5685,
+    "sha256": "8adcdd6250f8b5f9989610a62364f024a7b5968236b467b0f6163b2faeef08ff"
+  },
+  "complete_selected_source": "import P196.NeutralNineCap.AlternatingOverflowFifthRank\n\n/-! An actual flat/growing pair supplies the fifth-rank interfaces.\nBoth deeper ports are original carries of the SAME source and its\nactual flat successor. The compatibility statement uses the given\nactual next joint pair, with no additional growing-head filter. -/\nnamespace NeutralNineCap.AlternatingOverflowFifthPhysicalBridge\nopen DecimalDigits FoldedDecimal\nopen NeutralNineCap.AlternatingOverflowJointStep\nopen NeutralNineCap.AlternatingOverflowFifthCoefficient\nopen NeutralNineCap.AlternatingOverflowFifthRank\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate theorem phaseA_ge_ten (p : Nat) : 10 ≤ phaseA p := by\n  by_cases h0 : p = 0\n  · simp only [phaseA, if_pos h0] <;> omega\n  · by_cases h1 : p = 1\n    · simp only [phaseA, if_neg h0, if_pos h1] <;> omega\n    · by_cases h2 : p = 2\n      · simp only [phaseA, if_neg h0, if_neg h1, if_pos h2] <;> omega\n      · simp only [phaseA, if_neg h0, if_neg h1, if_neg h2] <;> omega\n\n/-- A genuine pair transition with the specified next joint phase\nsatisfies the literal fifth-rank compatibility predicate and both\ncoefficient updates. The finite rank theorem itself is not used. -/\ntheorem actual_pair_fifth_compatible\n    (W : Nat) (q : Nat → Nat) (hAd : Admissible W q)\n    (hW : 5 ≤ W) (hhead : q 0 = 8) (p : Fin 4)\n    (hphaseA : q 1 = phaseA p.val)\n    (hphaseX : q 2 = phaseX p.val)\n    (hback : carry q (W-1) = 1) (hflat : carry q W = 0)\n    (hgrow : carry (nextColumns q W) W = 1)\n    (hnext :\n      (nextColumns (nextColumns q W) W 1,\n        nextColumns (nextColumns q W) W 2) =\n      (phaseA (nextPhase p.val), phaseX (nextPhase p.val))) :\n    let Q := nextColumns q W\n    let u := carry q (W-5)\n    let v := carry Q (W-5)\n    u ≤ 1 ∧ v ≤ 1 ∧\n      jointCompatible p.val (q 3) (q 4) u v = true ∧\n      nextColumns Q W 3 = nextFourth p.val (q 3) (q 4) u v ∧\n      nextColumns Q W 4 = nextFifth p.val (q 3) (q 4) u v := by\n  let Q : Nat → Nat := nextColumns q W\n  let u := carry q (W-5)\n  let v := carry Q (W-5)\n  have hsecond : 10 ≤ q 1 := by\n    rw [hphaseA]\n    exact phaseA_ge_ten p.val\n  have hw : nextWidth q W = W := by\n    simp only [nextWidth, hflat, ite_true]\n  have hQ : Admissible W Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q W hAd\n  have huBound : u ≤ 1 := by\n    exact carry_bounded q W hAd.2.2.1 (W-5) (by omega)\n  have hvBound : v ≤ 1 := by\n    exact carry_bounded Q W hQ.2.2.1 (W-5) (by omega)\n\n  have hfifth := actual_pair_fifth_lift W q hAd hW\n    hhead hsecond hback hflat hgrow\n  change\n    carry q (W-4) = (q 4+u)/10 ∧\n    carry Q (W-4) = (Q 4+v)/10 ∧\n    Q 4 = flatFifth (q 2) (q 3) (q 4) u ∧\n    nextColumns Q W 3 =\n      NeutralNineCap.AlternatingOverflowFourthCoefficient.fourthStep\n        (q 1) (q 2) (q 3) ((q 4+u)/10) ((Q 4+v)/10) ∧\n    nextColumns Q W 4 =\n      fifthStep (q 1) (q 2) (q 3) (q 4) u v at hfifth\n  rcases hfifth with ⟨hu4, hv4, hQ4, hR3, hR4⟩\n\n  have hc1 : carry q 1 = 0 := by\n    change (q 0+0)/10 = 0\n    rw [hhead]\n  have hq1 := hAd.2.2.1 1 (by omega)\n  have hc2 : carry q 2 = 1 := by\n    change (q 1+carry q 1)/10 = 1\n    rw [hc1]\n    omega\n  have hc3 : carry q 3 = (q 2+1)/10 := by\n    change (q 2+carry q 2)/10 = (q 2+1)/10\n    rw [hc2]\n  have hc4 : carry q 4 = (q 3+(q 2+1)/10)/10 := by\n    change (q 3+carry q 3)/10 = (q 3+(q 2+1)/10)/10\n    rw [hc3]\n  have hs3 : W-1-3 = W-4 := by omega\n  have hu3 : carry q (W-3) =\n      (q 3+inducedU4 (q 4) u)/10 := by\n    simpa only [hs3, hu4, inducedU4] using\n      (folded_carry_transition q W 3 (by omega) hAd.2.2.2.1).2\n\n  have hQ3eq : Q 3+\n      10*((q 3+(q 2+1)/10)/10+(q 3+inducedU4 (q 4) u)/10) =\n      2*q 3+(q 2+1)/10+inducedU4 (q 4) u := by\n    have he := next_column_no_overflow q W 3\n      (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd, hc3, hc4, hs3, hu3, hu4, inducedU4] using he\n  have hQ3 : Q 3 = flatFourth p.val (q 3) (q 4) u := by\n    rw [hphaseX] at hQ3eq\n    change Q 3 = 2*q 3+(phaseX p.val+1)/10+inducedU4 (q 4) u-\n      10*((q 3+(phaseX p.val+1)/10)/10+(q 3+inducedU4 (q 4) u)/10)\n    omega\n\n  have hv4Rank : carry Q (W-4) =\n      inducedV4 p.val (q 3) (q 4) u v := by\n    simpa only [inducedV4, hQ4, hphaseX] using hv4\n  have hv3 : carry Q (W-3) =\n      (flatFourth p.val (q 3) (q 4) u+\n        inducedV4 p.val (q 3) (q 4) u v)/10 := by\n    simpa only [hs3, hQ3, hv4Rank] using\n      (folded_carry_transition Q W 3 (by omega) hQ.2.2.2.1).2\n\n  have hjoint := actual_pair_joint_step W q hAd\n    hhead hsecond hback hflat hgrow\n  change (nextColumns Q W 1, nextColumns Q W 2) =\n    jointStep (q 1) (q 2) (carry q (W-3)) (carry Q (W-3)) at hjoint\n  rw [hphaseA, hphaseX, hu3, hv3] at hjoint\n  have hcompatEq :\n      jointStep (phaseA p.val) (phaseX p.val)\n        ((q 3+inducedU4 (q 4) u)/10)\n        ((flatFourth p.val (q 3) (q 4) u+\n          inducedV4 p.val (q 3) (q 4) u v)/10) =\n      (phaseA (nextPhase p.val), phaseX (nextPhase p.val)) :=\n    hjoint.symm.trans hnext\n  have hcompatible : jointCompatible p.val (q 3) (q 4) u v = true := by\n    simpa only [jointCompatible, beq_iff_eq] using hcompatEq\n\n  have hnextFourth :\n      nextColumns Q W 3 = nextFourth p.val (q 3) (q 4) u v := by\n    simpa only [nextFourth, inducedU4, inducedV4, hQ4, hphaseA, hphaseX] using hR3\n  have hnextFifth :\n      nextColumns Q W 4 = nextFifth p.val (q 3) (q 4) u v := by\n    simpa only [nextFifth, hphaseA, hphaseX] using hR4\n  exact ⟨huBound, hvBound, hcompatible, hnextFourth, hnextFifth⟩\n\n#print axioms actual_pair_fifth_compatible\nend NeutralNineCap.AlternatingOverflowFifthPhysicalBridge\n",
+  "author_authority": {
+    "git_blob": "e44df321b8f46d703accdeee50185e59ddb626ef",
+    "bytes": 62321,
+    "sha256": "5c386dc8e036f8f7210fce9303e39e8a44dd67078938976b3730c79ab6384a00"
+  },
+  "complete_public_header": "theorem actual_pair_fifth_compatible\n    (W : Nat) (q : Nat → Nat) (hAd : Admissible W q)\n    (hW : 5 ≤ W) (hhead : q 0 = 8) (p : Fin 4)\n    (hphaseA : q 1 = phaseA p.val)\n    (hphaseX : q 2 = phaseX p.val)\n    (hback : carry q (W-1) = 1) (hflat : carry q W = 0)\n    (hgrow : carry (nextColumns q W) W = 1)\n    (hnext :\n      (nextColumns (nextColumns q W) W 1,\n        nextColumns (nextColumns q W) W 2) =\n      (phaseA (nextPhase p.val), phaseX (nextPhase p.val))) :\n    let Q := nextColumns q W\n    let u := carry q (W-5)\n    let v := carry Q (W-5)\n    u ≤ 1 ∧ v ≤ 1 ∧\n      jointCompatible p.val (q 3) (q 4) u v = true ∧\n      nextColumns Q W 3 = nextFourth p.val (q 3) (q 4) u v ∧\n      nextColumns Q W 4 = nextFifth p.val (q 3) (q 4) u v",
+  "own_declarations": [
+    {
+      "name": "phaseA_ge_ten",
+      "pin": {
+        "git_blob": "b13aea15762bfc6908323aefd50120034dd7c82f",
+        "bytes": 383,
+        "sha256": "04acf76774921c29766dd8271c2afdcd8c5a203cdb75b6345ceac2594ee15418"
+      },
+      "start_utf8": 696,
+      "end_utf8": 1079
+    },
+    {
+      "name": "actual_pair_fifth_compatible",
+      "pin": {
+        "git_blob": "1258ff3d6d1d26ff27b056ef65b2cf5ce21b9f66",
+        "bytes": 4303,
+        "sha256": "8798fcc4daee4507dfb18d05628c33771691d6f8bb766ac17870827c56002885"
+      },
+      "start_utf8": 1280,
+      "end_utf8": 5583
+    }
+  ],
+  "reused_suppliers": [
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "pin": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "status": "SOURCE_ONLY_PENDING_ORIGINAL_NATIVE"
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthCoefficient",
+      "pin": {
+        "git_blob": "133fea40f86a7cfaff2390546be4c9cdf89c73cd",
+        "bytes": 7842,
+        "sha256": "cf63a3f9e12639430e98d5f7f99249467a3812e7e5b9c9a46337f2aa8887dbb1"
+      },
+      "status": "SOURCE_REVIEW_CLOSED_NATIVE_PENDING"
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowJointStep",
+      "pin": {
+        "git_blob": "161092172e92dc92784010f448cff2943d2dfd46",
+        "bytes": 4863,
+        "sha256": "9a0baf1225fe2da0e791535c947a093d8b264c22710fa17c93ca7546053f19cd"
+      },
+      "status": "PREVIOUSLY_ROOT_ADMITTED"
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "status": "PREVIOUSLY_ADMITTED_REUSED"
+    }
+  ],
+  "exact_consumed_regions": [
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "source": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "name": "phaseA",
+      "start_utf8": 715,
+      "end_utf8": 810,
+      "pin": {
+        "git_blob": "94183ab4a6e6defc21204b740ddda37cc13218d1",
+        "bytes": 95,
+        "sha256": "c920821a075edec1c9dc1b359a35097faeed787d331e1bbb1220895691cbd187"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "source": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "name": "phaseX",
+      "start_utf8": 811,
+      "end_utf8": 903,
+      "pin": {
+        "git_blob": "8d8cfc67bc536db3e477030ac9d3eff3d107a747",
+        "bytes": 92,
+        "sha256": "e459e446bb41bc0343c268c8ee8f939208e51bac0193402dc673df746f11a01d"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "source": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "name": "nextPhase",
+      "start_utf8": 904,
+      "end_utf8": 945,
+      "pin": {
+        "git_blob": "b565c61ff3f30f4619618c9cd099617b39569e9a",
+        "bytes": 41,
+        "sha256": "3c5c0895f953edafab36babe858af85e71276f2ddac9ecc80683b906708490dd"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "source": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "name": "inducedU4",
+      "start_utf8": 1043,
+      "end_utf8": 1087,
+      "pin": {
+        "git_blob": "6d29996790f743e6dba8847ed4feb63208f84bfc",
+        "bytes": 44,
+        "sha256": "0d56d5300a8610458fbbe3481a4f0ff55923740dfb42835b0d192972e8e1d8f3"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "source": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "name": "inducedV4",
+      "start_utf8": 1088,
+      "end_utf8": 1165,
+      "pin": {
+        "git_blob": "09f09296ca120db49b5e55cabb379c00e16e7883",
+        "bytes": 77,
+        "sha256": "cb836f05f6f4e862dd3f35a601810f228e6a42775bfc180c3a0fb90f1a41bf27"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "source": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "name": "flatFourth",
+      "start_utf8": 1166,
+      "end_utf8": 1304,
+      "pin": {
+        "git_blob": "cc0705ff1b21ec6bffe49975fa21b91dde598ae8",
+        "bytes": 138,
+        "sha256": "6f925eeef9dbf5356ad436cb74e14dc4176a6fb469f5afc882bbb5ce81cae30a"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "source": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "name": "nextFourth",
+      "start_utf8": 1305,
+      "end_utf8": 1426,
+      "pin": {
+        "git_blob": "c7e1cf01615a1e63ac8b7be162dfc61be67fdc8d",
+        "bytes": 121,
+        "sha256": "f28102e9f26ef24df0bb6d8fbf9fbfbdb947480a27ceb0b9d3eb82de2d044b08"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "source": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "name": "nextFifth",
+      "start_utf8": 1427,
+      "end_utf8": 1510,
+      "pin": {
+        "git_blob": "bdff9797c17c31c24f03be81dc97ce2a716a0b0e",
+        "bytes": 83,
+        "sha256": "74b5ffb5510b23340d761d309f971f7b39eb3ed83161e58181ab874ece0e2300"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "source": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "name": "jointCompatible",
+      "start_utf8": 1511,
+      "end_utf8": 1723,
+      "pin": {
+        "git_blob": "cf31230d25668c3b562af26e3252cfb35b323997",
+        "bytes": 212,
+        "sha256": "f1bd830a341f30f6034a1d6716c100c071d79e1b1015e22bdd21d6bcc636e06b"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthCoefficient",
+      "source": {
+        "git_blob": "133fea40f86a7cfaff2390546be4c9cdf89c73cd",
+        "bytes": 7842,
+        "sha256": "cf63a3f9e12639430e98d5f7f99249467a3812e7e5b9c9a46337f2aa8887dbb1"
+      },
+      "name": "actual_pair_fifth_lift",
+      "start_utf8": 6146,
+      "end_utf8": 7749,
+      "pin": {
+        "git_blob": "f9b9fc5370b40b872a7c802d86e615e0b7659c60",
+        "bytes": 1603,
+        "sha256": "7834e22503d2addb343adb0fd6135a1bdde68ec5e9fd7b9302d350182838ec0f"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowJointStep",
+      "source": {
+        "git_blob": "161092172e92dc92784010f448cff2943d2dfd46",
+        "bytes": 4863,
+        "sha256": "9a0baf1225fe2da0e791535c947a093d8b264c22710fa17c93ca7546053f19cd"
+      },
+      "name": "actual_pair_joint_step",
+      "start_utf8": 940,
+      "end_utf8": 4777,
+      "pin": {
+        "git_blob": "36b61f3960c6d4cf4267e4c5e430f54354ac92df",
+        "bytes": 3837,
+        "sha256": "ff867e443bf01b6284f141d903842c3c61d4d5b3fa8ad8e18cfeef367b2a78de"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "Admissible",
+      "start_utf8": 59153,
+      "end_utf8": 59361,
+      "pin": {
+        "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+        "bytes": 208,
+        "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "carry",
+      "start_utf8": 19237,
+      "end_utf8": 19327,
+      "pin": {
+        "git_blob": "e652008743bbe860faa17e2ccf14f8de7a75d995",
+        "bytes": 90,
+        "sha256": "93cedad3610b734fe1796be03838889cdec821f10643ef9810446c753b5b641f"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "carry_bounded",
+      "start_utf8": 20103,
+      "end_utf8": 20426,
+      "pin": {
+        "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+        "bytes": 323,
+        "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "folded_carry_transition",
+      "start_utf8": 47637,
+      "end_utf8": 47983,
+      "pin": {
+        "git_blob": "72bdb497166c06aa837cc3413b5613c02a1da184",
+        "bytes": 346,
+        "sha256": "4074c6105ea586e84a2120d7949e585ab3142871b00c2d3a1fdbd402c18068a5"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "next_column_no_overflow",
+      "start_utf8": 45492,
+      "end_utf8": 45997,
+      "pin": {
+        "git_blob": "31da1243891f2f2bec88a94daef98ace1b67e52a",
+        "bytes": 505,
+        "sha256": "a8f72a80a65ebe045afbd278acdaaa3110a8b599a607a50e9d748643e8db8395"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "nextWidth",
+      "start_utf8": 58932,
+      "end_utf8": 59021,
+      "pin": {
+        "git_blob": "e8f5e9df944437a2bfe759acb326969bcf2c9a76",
+        "bytes": 89,
+        "sha256": "6c6f949a02434874041ace25bcbc982811b733472bf5f9060776cd69eeddc08f"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "nextColumns",
+      "start_utf8": 43686,
+      "end_utf8": 43841,
+      "pin": {
+        "git_blob": "ed6bf5c648cc8bb9ff85228341a2b19e13c87a6e",
+        "bytes": 155,
+        "sha256": "f36ba5290dd3acdc2ae36a4bba953d24a4ab80fd84f2472c5caf93721d99e29f"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "admissible_next",
+      "start_utf8": 99195,
+      "end_utf8": 99554,
+      "pin": {
+        "git_blob": "d4e2dff1118410da0455cff958f1e6626624df5d",
+        "bytes": 359,
+        "sha256": "4a858a25156afa02b499a06a31ea7fd411985e43c8061a8cfc41881ecbbd6342"
+      }
+    }
+  ],
+  "prepublication_inverse": {
+    "prior": {
+      "git_blob": "0752bbeb1b8f383620b9ea097df7f1359d3fe195",
+      "bytes": 5592,
+      "sha256": "2cb7cb6a37573f82cf166165a06cf8484f00f4369fc33455b5cb082ddf5657ca"
+    },
+    "current": {
+      "git_blob": "89b944aae26a8d7ef86a1dd0d3efd203d453ced1",
+      "bytes": 5685,
+      "sha256": "8adcdd6250f8b5f9989610a62364f024a7b5968236b467b0f6163b2faeef08ff"
+    },
+    "groups": [
+      {
+        "old": "    simp only [nextWidth, hflat, if_pos]",
+        "replacement": "    simp only [nextWidth, hflat, ite_true]"
+      },
+      {
+        "old": "  · simp only [phaseA, if_pos h0]\n    omega",
+        "replacement": "  · simp only [phaseA, if_pos h0] <;> omega"
+      },
+      {
+        "old": "    · simp only [phaseA, if_neg h0, if_pos h1]\n      omega",
+        "replacement": "    · simp only [phaseA, if_neg h0, if_pos h1] <;> omega"
+      },
+      {
+        "old": "      · simp only [phaseA, if_neg h0, if_neg h1, if_pos h2]\n        omega",
+        "replacement": "      · simp only [phaseA, if_neg h0, if_neg h1, if_pos h2] <;> omega"
+      },
+      {
+        "old": "      · simp only [phaseA, if_neg h0, if_neg h1, if_neg h2]\n        omega",
+        "replacement": "      · simp only [phaseA, if_neg h0, if_neg h1, if_neg h2] <;> omega"
+      },
+      {
+        "old": "    dsimp only [flatFourth]\n    omega",
+        "replacement": "    change Q 3 = 2*q 3+(phaseX p.val+1)/10+inducedU4 (q 4) u-\n      10*((q 3+(phaseX p.val+1)/10)/10+(q 3+inducedU4 (q 4) u)/10)\n    omega"
+      }
+    ],
+    "whole_inverse_exact": true,
+    "public_header_unchanged": true
+  },
+  "checks": [
+    {
+      "name": "selected source exact",
+      "pass": true
+    },
+    {
+      "name": "author source exact",
+      "pass": true
+    },
+    {
+      "name": "supplier P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "pass": true
+    },
+    {
+      "name": "span P196.NeutralNineCap.AlternatingOverflowFifthRank.phaseA",
+      "pass": true
+    },
+    {
+      "name": "span P196.NeutralNineCap.AlternatingOverflowFifthRank.phaseX",
+      "pass": true
+    },
+    {
+      "name": "span P196.NeutralNineCap.AlternatingOverflowFifthRank.nextPhase",
+      "pass": true
+    },
+    {
+      "name": "span P196.NeutralNineCap.AlternatingOverflowFifthRank.inducedU4",
+      "pass": true
+    },
+    {
+      "name": "span P196.NeutralNineCap.AlternatingOverflowFifthRank.inducedV4",
+      "pass": true
+    },
+    {
+      "name": "span P196.NeutralNineCap.AlternatingOverflowFifthRank.flatFourth",
+      "pass": true
+    },
+    {
+      "name": "span P196.NeutralNineCap.AlternatingOverflowFifthRank.nextFourth",
+      "pass": true
+    },
+    {
+      "name": "span P196.NeutralNineCap.AlternatingOverflowFifthRank.nextFifth",
+      "pass": true
+    },
+    {
+      "name": "span P196.NeutralNineCap.AlternatingOverflowFifthRank.jointCompatible",
+      "pass": true
+    },
+    {
+      "name": "supplier P196.NeutralNineCap.AlternatingOverflowFifthCoefficient",
+      "pass": true
+    },
+    {
+      "name": "span P196.NeutralNineCap.AlternatingOverflowFifthCoefficient.actual_pair_fifth_lift",
+      "pass": true
+    },
+    {
+      "name": "supplier P196.NeutralNineCap.AlternatingOverflowJointStep",
+      "pass": true
+    },
+    {
+      "name": "span P196.NeutralNineCap.AlternatingOverflowJointStep.actual_pair_joint_step",
+      "pass": true
+    },
+    {
+      "name": "supplier P196.Foundations.LychrelDigitSums",
+      "pass": true
+    },
+    {
+      "name": "span P196.Foundations.LychrelDigitSums.Admissible",
+      "pass": true
+    },
+    {
+      "name": "span P196.Foundations.LychrelDigitSums.carry",
+      "pass": true
+    },
+    {
+      "name": "span P196.Foundations.LychrelDigitSums.carry_bounded",
+      "pass": true
+    },
+    {
+      "name": "span P196.Foundations.LychrelDigitSums.folded_carry_transition",
+      "pass": true
+    },
+    {
+      "name": "span P196.Foundations.LychrelDigitSums.next_column_no_overflow",
+      "pass": true
+    },
+    {
+      "name": "span P196.Foundations.LychrelDigitSums.nextWidth",
+      "pass": true
+    },
+    {
+      "name": "span P196.Foundations.LychrelDigitSums.nextColumns",
+      "pass": true
+    },
+    {
+      "name": "span P196.Foundations.LychrelDigitSums.admissible_next",
+      "pass": true
+    },
+    {
+      "name": "nineteen exact regions",
+      "pass": true
+    },
+    {
+      "name": "own phaseA_ge_ten",
+      "pass": true
+    },
+    {
+      "name": "own actual_pair_fifth_compatible",
+      "pass": true
+    },
+    {
+      "name": "sole original import",
+      "pass": true
+    },
+    {
+      "name": "two declarations one endpoint",
+      "pass": true
+    },
+    {
+      "name": "no evaluator or rank theorem call",
+      "pass": true
+    },
+    {
+      "name": "complete public header",
+      "pass": true
+    },
+    {
+      "name": "actual width/phase",
+      "pass": true
+    },
+    {
+      "name": "original boundary clocks",
+      "pass": true
+    },
+    {
+      "name": "actual deeper ports",
+      "pass": true
+    },
+    {
+      "name": "flat width and admissibility",
+      "pass": true
+    },
+    {
+      "name": "both original port bounds",
+      "pass": true
+    },
+    {
+      "name": "exact fifth supplier",
+      "pass": true
+    },
+    {
+      "name": "source W-3 symmetry",
+      "pass": true
+    },
+    {
+      "name": "Q3 original flat equation",
+      "pass": true
+    },
+    {
+      "name": "actual Q4 induces fourth port",
+      "pass": true
+    },
+    {
+      "name": "successor W-3 symmetry",
+      "pass": true
+    },
+    {
+      "name": "same original joint equality",
+      "pass": true
+    },
+    {
+      "name": "Boolean equality exact",
+      "pass": true
+    },
+    {
+      "name": "fourth conclusion exact",
+      "pass": true
+    },
+    {
+      "name": "fifth conclusion exact",
+      "pass": true
+    },
+    {
+      "name": "five result clauses",
+      "pass": true
+    },
+    {
+      "name": "no free port existential",
+      "pass": true
+    },
+    {
+      "name": "next actual pair remains explicit",
+      "pass": true
+    },
+    {
+      "name": "unique preparation inverse 0",
+      "pass": true
+    },
+    {
+      "name": "unique preparation inverse 1",
+      "pass": true
+    },
+    {
+      "name": "unique preparation inverse 2",
+      "pass": true
+    },
+    {
+      "name": "unique preparation inverse 3",
+      "pass": true
+    },
+    {
+      "name": "unique preparation inverse 4",
+      "pass": true
+    },
+    {
+      "name": "unique preparation inverse 5",
+      "pass": true
+    },
+    {
+      "name": "whole inverse exact",
+      "pass": true
+    },
+    {
+      "name": "preparation public header unchanged",
+      "pass": true
+    },
+    {
+      "name": "pending native and zero credit",
+      "pass": true
+    },
+    {
+      "name": "open FoldedDecimal supplies exact primitive namespaces",
+      "pass": true
+    }
+  ],
+  "check_count": 59,
+  "failed": [],
+  "findings": [
+    {
+      "topic": "Actual ports",
+      "finding": "u and v are fixed as carry q(W-5) and carry Q(W-5), where Q is the actual flat successor. Original carry_bounded gives both <=1; no independent port choices are substituted."
+    },
+    {
+      "topic": "Width and admissibility",
+      "finding": "The original source carry zero gives nextWidth q W=W. Original admissible_next then supplies Admissible W Q. All reflected indices and the second emission use this same input width."
+    },
+    {
+      "topic": "Second-coordinate lower bound",
+      "finding": "The existing phaseA cases12,13,14,16 provide q1>=10 through the exact hphaseA equality. This is a definitional four-branch proof, independent of the finite rank certificate."
+    },
+    {
+      "topic": "Fifth supplier reuse",
+      "finding": "The selected actual_pair_fifth_lift is called with the exact width/head/second/back/flat/grow assumptions. Its original five clauses preserve the two W-4 carries, flat Q4 and both output coordinates."
+    },
+    {
+      "topic": "Flat Q3",
+      "finding": "Original next_column_no_overflow at3 provides an additive equality. Forward carry identities, source symmetry and the induced source port yield Q3=flatFourth. The typed Q3 atom is identical in the arithmetic hypothesis and goal."
+    },
+    {
+      "topic": "Reflected joint inputs",
+      "finding": "Original symmetry at index3 yields carry q(W-3)=(q3+inducedU4)/10 and carry Q(W-3)=(flatFourth+inducedV4)/10. The latter uses the actual Q3 and Q4 identities."
+    },
+    {
+      "topic": "Compatibility",
+      "finding": "Accepted actual_pair_joint_step identifies the actual next q1/q2 pair with literal jointStep. Symmetry/transitivity with the displayed hnext gives the precise next phase. Lawful Boolean equality yields jointCompatible=true."
+    },
+    {
+      "topic": "No invalid extra filter",
+      "finding": "The growing reverse-head inlet is not restricted by any additional condition. All current compatibility restrictions come from the original next joint pair."
+    },
+    {
+      "topic": "Coefficient conclusions",
+      "finding": "The fourth and fifth conclusions are direct rewrites of the reused fifth-lift output clauses by the same phase identities and Q4 formula. No new scalar case analysis is performed."
+    },
+    {
+      "topic": "Path interface",
+      "finding": "The two <=1 bounds supply Fin2 witnesses for FifthPath. Original admissibility separately supplies q3/q4<=18, and the path consumer retains its own exact phase-successor equality. This theorem alone does not supply a seven-state history."
+    },
+    {
+      "topic": "Namespace and preparation",
+      "finding": "The required carry primitives are supplied by DecimalDigits and FoldedDecimal; the exact defining source regions were checked. All six prepublication edits have a complete inverse and preserve the public header."
+    },
+    {
+      "topic": "Status",
+      "finding": "The current subject, its fifth algebra supplier and rank source remain native-pending. The finite rank theorem is not used by this physical bridge, and no native or graph work occurred in this review."
+    }
+  ],
+  "reviewer_only_schema_correction": {
+    "status": "REVIEWER_ONLY_DESCRIPTOR_SHAPE_MISMATCH",
+    "predicate": "a.acceptance_credit === 0",
+    "observed": {
+      "public_endpoints_admitted": 0,
+      "finite_indices": 0
+    },
+    "subject_source_unchanged": true,
+    "native_activity": 0,
+    "corrected_predicate": "acceptance_credit.public_endpoints_admitted === 0 && acceptance_credit.finite_indices === 0",
+    "subject_changes": 0
+  },
+  "source_changes": 0,
+  "operations": {
+    "compiler_invocations": 0,
+    "graph_evaluations": 0,
+    "rank_evaluations": 0,
+    "accepted_proof_replays": 0,
+    "binary_reads": 0,
+    "original_actions_requests": 0,
+    "executor_requests": 0,
+    "ref_mutations": 0
+  },
+  "separate_scope": {
+    "FifthPath": "source1bbceb/source peer36fe3ecd, separate bounded path proof",
+    "finite_clock_integration": "Root-owned source83b262, not reviewed in this packet"
+  }
+}

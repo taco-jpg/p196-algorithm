@@ -1,0 +1,373 @@
+{
+  "schema": "p196.new-source-author.v1",
+  "status": "FROZEN_SOURCE_ONLY_PENDING_INDEPENDENT_PEER_AND_ORIGINAL_NATIVE",
+  "author": "/root/recovered_frontier",
+  "module": "P196.NeutralNineCap.AlternatingOverflowFifthPath",
+  "canonical_source_path": "lean/P196/NeutralNineCap/AlternatingOverflowFifthPath.lean",
+  "selected_source": {
+    "git_blob": "1bbceb8cffb02931f6ab2277529b7a205cb3d3f9",
+    "bytes": 5801,
+    "sha256": "4bd64e86b77b76b724a8869403664bebd64aa265af660f7797817b399a4d4296"
+  },
+  "publication": {
+    "name": "AlternatingOverflowFifthPath.lean",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/fifth_path_source/AlternatingOverflowFifthPath.lean",
+    "pin": {
+      "git_blob": "1bbceb8cffb02931f6ab2277529b7a205cb3d3f9",
+      "bytes": 5801,
+      "sha256": "4bd64e86b77b76b724a8869403664bebd64aa265af660f7797817b399a4d4296"
+    },
+    "full_readback_verified": true
+  },
+  "complete_source": "import P196.NeutralNineCap.AlternatingOverflowFifthRank\n\n/-! A finite path consequence of the fifth-lift certificate.\nThe six transitions keep their original phase and coefficient formulas.\nNatural coordinates need bounds only on the seven displayed states.\nNo graph table is evaluated here, and no physical path is invented. -/\nnamespace NeutralNineCap.AlternatingOverflowFifthPath\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen NeutralNineCap.AlternatingOverflowFifthRank\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\n/-- Six exact witnessed edges give seven states. If every state lacked\nfour prefix changes, their ranks would make six strict descents from a\nvalue at most five. No transition after index five is used. -/\ntheorem seven_states_force_four_changes\n    (p : Nat→Fin 4) (y z : Nat→Nat)\n    (hb : ∀ i,i≤6→y i≤18 ∧ z i≤18)\n    (hstep : ∀ i,i<6→∃ u v : Fin 2,\n      (p (i+1)).val=nextPhase (p i).val ∧\n      y (i+1)=nextFourth (p i).val (y i) (z i) u.val v.val ∧\n      z (i+1)=nextFifth (p i).val (y i) (z i) u.val v.val ∧\n      jointCompatible (p i).val (y i) (z i) u.val v.val=true) :\n    ∃ i,i≤6 ∧ fourChanges (p i).val (y i) (z i)=true := by\n  by_cases hex : ∃ i,i≤6 ∧ fourChanges (p i).val (y i) (z i)=true\n  · exact hex\n  · exfalso\n    have hbad (i : Nat) (hi : i≤6) :\n        fourChanges (p i).val (y i) (z i)=false := by\n      cases hbit : fourChanges (p i).val (y i) (z i) with\n      | false => rfl\n      | true => exact False.elim (hex ⟨i,hi,hbit⟩)\n    have hdesc (i : Nat) (hi : i<6) :\n        badRank (p (i+1)).val (y (i+1)) (z (i+1)) <\n          badRank (p i).val (y i) (z i) := by\n      obtain ⟨u,v,hp,hy,hz,hjoint⟩:=hstep i hi\n      have hy19 : y i<19 := by have h:=(hb i (by omega)).1;omega\n      have hz19 : z i<19 := by have h:=(hb i (by omega)).2;omega\n      have hcert:=(finite_fifth_lift_rank (p i) ⟨y i,hy19⟩ ⟨z i,hz19⟩ u v).2 hjoint\n      dsimp only at hcert\n      have hnext :\n          fourChanges (nextPhase (p i).val)\n            (nextFourth (p i).val (y i) (z i) u.val v.val)\n            (nextFifth (p i).val (y i) (z i) u.val v.val)=false := by\n        simpa only [hp,hy,hz] using hbad (i+1) (by omega)\n      have hd:=hcert.2.2 (hbad i (by omega)) hnext\n      simpa only [hp,hy,hz] using hd\n    have descend (k : Nat) : k≤6 →\n        badRank (p k).val (y k) (z k)+k ≤ badRank (p 0).val (y 0) (z 0) := by\n      induction k with\n      | zero =>\n        intro _\n        simpa only [Nat.add_zero] using Nat.le_refl (badRank (p 0).val (y 0) (z 0))\n      | succ k ih =>\n        intro hk\n        have hprev:=ih (by omega)\n        have hd:=hdesc k (by omega)\n        omega\n    have hd:=descend 6 (by omega)\n    have hy0 : y 0<19 := by have h:=(hb 0 (by omega)).1;omega\n    have hz0 : z 0<19 := by have h:=(hb 0 (by omega)).2;omega\n    have hr:=(finite_fifth_lift_rank (p 0) ⟨y 0,hy0⟩ ⟨z 0,hz0⟩\n      (0 : Fin 2) (0 : Fin 2)).1\n    omega\n\ndef FourPrefixChanges (q : Nat→Nat) : Prop :=\n  q 0≠q 1 ∧ q 1≠q 2 ∧ q 2≠q 3 ∧ q 3≠q 4\n\n/-- Eight ordered in-width adjacent changes in one coefficient row. -/\ndef EightChangeIndices (W : Nat) (q : Nat→Nat) : Prop :=\n  ∃ a b c d e f g h : Nat,\n    a<b ∧ b<c ∧ c<d ∧ d<e ∧ e<f ∧ f<g ∧ g<h ∧ h+1<W ∧\n    q a≠q (a+1) ∧ q b≠q (b+1) ∧ q c≠q (c+1) ∧ q d≠q (d+1) ∧\n    q e≠q (e+1) ∧ q f≠q (f+1) ∧ q g≠q (g+1) ∧ q h≠q (h+1)\n\n/-- The phase's head is eight and its second coefficient is one of\ntwelve, thirteen, fourteen or sixteen. Thus the rank predicate supplies\nthe remaining three differences of the same five-coefficient prefix. -/\ntheorem phase_four_changes_give_prefix\n    (q : Nat→Nat) (p : Fin 4) (y z : Nat)\n    (hhead : q 0=8) (ha : q 1=phaseA p.val) (hx : q 2=phaseX p.val)\n    (hy : q 3=y) (hz : q 4=z)\n    (hc : fourChanges p.val y z=true) :\n    FourPrefixChanges q := by\n  have h0 : 8≠phaseA p.val := by\n    unfold phaseA\n    split\n    · omega\n    · split\n      · omega\n      · split <;> omega\n  have h1 : phaseA p.val≠phaseX p.val := by\n    intro he\n    simp [fourChanges,he] at hc\n  have h2 : phaseX p.val≠y := by\n    intro he\n    simp [fourChanges,he] at hc\n  have h3 : y≠z := by\n    intro he\n    simp [fourChanges,he] at hc\n  simpa only [FourPrefixChanges,hhead,ha,hx,hy,hz] using\n    And.intro h0 (And.intro h1 (And.intro h2 h3))\n\n/-- Original symmetry reflects the four prefix changes to four\ndisjoint positions at the opposite end of the same row. Width nine\nsuffices, including at the two middle neighboring positions. -/\ntheorem four_prefix_changes_give_eight\n    (W : Nat) (q : Nat→Nat) (hAd : Admissible W q)\n    (hW : 9≤W) (hc : FourPrefixChanges q) :\n    EightChangeIndices W q := by\n  have h0 : q (W-1)=q 0 := by\n    simpa only [Nat.sub_zero] using (hAd.2.2.2.1 0 (by omega)).symm\n  have h1 : q (W-2)=q 1 := by\n    simpa only [show W-1-1=W-2 by omega] using (hAd.2.2.2.1 1 (by omega)).symm\n  have h2 : q (W-3)=q 2 := by\n    simpa only [show W-1-2=W-3 by omega] using (hAd.2.2.2.1 2 (by omega)).symm\n  have h3 : q (W-4)=q 3 := by\n    simpa only [show W-1-3=W-4 by omega] using (hAd.2.2.2.1 3 (by omega)).symm\n  have h4 : q (W-5)=q 4 := by\n    simpa only [show W-1-4=W-5 by omega] using (hAd.2.2.2.1 4 (by omega)).symm\n  have e4 : W-5+1=W-4 := by omega\n  have e3 : W-4+1=W-3 := by omega\n  have e2 : W-3+1=W-2 := by omega\n  have e1 : W-2+1=W-1 := by omega\n  unfold FourPrefixChanges at hc\n  refine ⟨0,1,2,3,W-5,W-4,W-3,W-2,?_⟩\n  simp only [Nat.reduceAdd,e4,e3,e2,e1]\n  omega\n\n#print axioms seven_states_force_four_changes\n#print axioms phase_four_changes_give_prefix\n#print axioms four_prefix_changes_give_eight\nend NeutralNineCap.AlternatingOverflowFifthPath\n",
+  "own_declaration_count": 5,
+  "public_endpoint_count": 3,
+  "public_headers": [
+    {
+      "name": "seven_states_force_four_changes",
+      "header": "theorem seven_states_force_four_changes\n    (p : Nat→Fin 4) (y z : Nat→Nat)\n    (hb : ∀ i,i≤6→y i≤18 ∧ z i≤18)\n    (hstep : ∀ i,i<6→∃ u v : Fin 2,\n      (p (i+1)).val=nextPhase (p i).val ∧\n      y (i+1)=nextFourth (p i).val (y i) (z i) u.val v.val ∧\n      z (i+1)=nextFifth (p i).val (y i) (z i) u.val v.val ∧\n      jointCompatible (p i).val (y i) (z i) u.val v.val=true) :\n    ∃ i,i≤6 ∧ fourChanges (p i).val (y i) (z i)=true",
+      "header_pin": {
+        "git_blob": "0aa6092b2f21494016e1220fc7e40630babb7d6e",
+        "bytes": 461,
+        "sha256": "8a138fe1c801947f2b52eba71d2c07dcd60c52c0c57a45e2ac659c0c0f9f2d7c"
+      }
+    },
+    {
+      "name": "phase_four_changes_give_prefix",
+      "header": "theorem phase_four_changes_give_prefix\n    (q : Nat→Nat) (p : Fin 4) (y z : Nat)\n    (hhead : q 0=8) (ha : q 1=phaseA p.val) (hx : q 2=phaseX p.val)\n    (hy : q 3=y) (hz : q 4=z)\n    (hc : fourChanges p.val y z=true) :\n    FourPrefixChanges q",
+      "header_pin": {
+        "git_blob": "cd4489881923b894db22213b5c463d81e8a5d4f4",
+        "bytes": 245,
+        "sha256": "040f9f9b91810b6ea0e53479226adbbc4f470bd08e0c0a2a01592934bbdaf542"
+      }
+    },
+    {
+      "name": "four_prefix_changes_give_eight",
+      "header": "theorem four_prefix_changes_give_eight\n    (W : Nat) (q : Nat→Nat) (hAd : Admissible W q)\n    (hW : 9≤W) (hc : FourPrefixChanges q) :\n    EightChangeIndices W q",
+      "header_pin": {
+        "git_blob": "f472b540ef4fddd0b55c71b0d948df86d41281a6",
+        "bytes": 165,
+        "sha256": "02a864ad48b65d94ea9dafcf1df2bcb202d33afecdc05f77a089d80c9a1f5cd2"
+      }
+    }
+  ],
+  "direct_imports": [
+    "P196.NeutralNineCap.AlternatingOverflowFifthRank"
+  ],
+  "exact_supplier_contracts": [
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "pin": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "status": "SOURCE_PEER_CLOSED_NATIVE_PENDING",
+      "complete_source": "import P196.NeutralNineCap.AlternatingOverflowFifthCoefficient\nimport P196.NeutralNineCap.AlternatingOverflowJointStep\n\n/-! A new finite rank certificate for the actual fifth lift.\nThis source does not assume a complete row exists for a relaxed state.\nThe two deeper binary ports induce both fourth ports. No separate\nrestriction is placed on the growing reverse head inlet. -/\nnamespace NeutralNineCap.AlternatingOverflowFifthRank\nopen NeutralNineCap.AlternatingOverflowFourthCoefficient\nopen NeutralNineCap.AlternatingOverflowFifthCoefficient\nopen NeutralNineCap.AlternatingOverflowJointStep\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\ndef phaseA (p : Nat) : Nat :=\n  if p=0 then 12 else if p=1 then 13 else if p=2 then 14 else 16\n\ndef phaseX (p : Nat) : Nat :=\n  if p=0 then 9 else if p=1 then 5 else if p=2 then 8 else 16\n\ndef nextPhase (p : Nat) : Nat := (p+1)%4\n\ndef fourChanges (p y z : Nat) : Bool :=\n  (phaseA p != phaseX p) && (phaseX p != y) && (y != z)\n\ndef inducedU4 (z u : Nat) : Nat := (z+u)/10\n\ndef inducedV4 (p y z u v : Nat) : Nat :=\n  (flatFifth (phaseX p) y z u+v)/10\n\ndef flatFourth (p y z u : Nat) : Nat :=\n  let x := phaseX p\n  let c := (x+1)/10\n  let d := inducedU4 z u\n  2*y+c+d-10*((y+c)/10+(y+d)/10)\n\ndef nextFourth (p y z u v : Nat) : Nat :=\n  fourthStep (phaseA p) (phaseX p) y\n    (inducedU4 z u) (inducedV4 p y z u v)\n\ndef nextFifth (p y z u v : Nat) : Nat :=\n  fifthStep (phaseA p) (phaseX p) y z u v\n\ndef jointCompatible (p y z u v : Nat) : Bool :=\n  jointStep (phaseA p) (phaseX p)\n    ((y+inducedU4 z u)/10)\n    ((flatFourth p y z u+inducedV4 p y z u v)/10) ==\n      (phaseA (nextPhase p),phaseX (nextPhase p))\n\n/-- Sparse positive ranks; omitted states have rank zero.\nOnly transitions whose source and target both lack four prefix changes\nmust strictly decrease this rank. -/\ndef badRank (p y z : Nat) : Nat :=\n  match p*361+y*19+z with\n  | 180 => 1\n  | 280 => 4\n  | 320 => 1\n  | 381 => 3\n  | 421 => 3\n  | 457 => 3\n  | 461 => 3\n  | 467 => 3\n  | 471 => 3\n  | 722 => 1\n  | 742 => 1\n  | 762 => 1\n  | 782 => 2\n  | 802 => 2\n  | 822 => 1\n  | 842 => 2\n  | 862 => 1\n  | 874 => 1\n  | 875 => 1\n  | 876 => 2\n  | 877 => 1\n  | 878 => 2\n  | 879 => 1\n  | 880 => 1\n  | 881 => 2\n  | 882 => 1\n  | 883 => 2\n  | 884 => 2\n  | 885 => 1\n  | 886 => 2\n  | 887 => 1\n  | 888 => 2\n  | 889 => 2\n  | 890 => 2\n  | 891 => 1\n  | 892 => 2\n  | 902 => 1\n  | 1266 => 1\n  | 1270 => 1\n  | 1275 => 1\n  | 1279 => 1\n  | 1285 => 1\n  | 1289 => 1\n  | 1294 => 1\n  | 1298 => 1\n  | 1301 => 1\n  | 1302 => 1\n  | 1303 => 1\n  | 1304 => 2\n  | 1305 => 1\n  | 1306 => 1\n  | 1307 => 1\n  | 1308 => 2\n  | 1309 => 1\n  | 1310 => 1\n  | 1313 => 1\n  | 1317 => 1\n  | 1323 => 1\n  | 1327 => 1\n  | 1332 => 1\n  | 1336 => 1\n  | 1342 => 1\n  | 1346 => 1\n  | 1355 => 1\n  | 1361 => 1\n  | 1365 => 1\n  | 1370 => 1\n  | 1374 => 1\n  | 1380 => 1\n  | 1384 => 1\n  | 1387 => 1\n  | 1388 => 1\n  | 1389 => 2\n  | 1390 => 1\n  | 1391 => 1\n  | 1392 => 1\n  | 1393 => 2\n  | 1394 => 1\n  | 1395 => 1\n  | 1396 => 1\n  | 1399 => 1\n  | 1403 => 1\n  | 1408 => 1\n  | 1412 => 1\n  | 1418 => 1\n  | 1422 => 1\n  | 1427 => 1\n  | 1431 => 1\n  | 1437 => 5\n  | 1441 => 5\n  | _ => 0\n\n/-- New finite certificate, to be checked by Lean's kernel.\nIt covers all4*19*19*2*2 original-lift parameter choices.\nThere is no evaluation of an earlier fourth-coordinate graph. -/\ntheorem finite_fifth_lift_rank :\n    ∀ (p : Fin 4) (y z : Fin 19) (u v : Fin 2),\n      badRank p.val y.val z.val≤5 ∧\n      (jointCompatible p.val y.val z.val u.val v.val=true →\n        let yy := nextFourth p.val y.val z.val u.val v.val\n        let zz := nextFifth p.val y.val z.val u.val v.val\n        yy<19 ∧ zz<19 ∧\n        (fourChanges p.val y.val z.val=false →\n          fourChanges (nextPhase p.val) yy zz=false →\n          badRank (nextPhase p.val) yy zz<badRank p.val y.val z.val)) := by\n  decide +kernel\n\n#print axioms finite_fifth_lift_rank\nend NeutralNineCap.AlternatingOverflowFifthRank\n",
+      "source_peer": {
+        "name": "AlternatingOverflowFifthRank_IndependentPeer39.json",
+        "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/frontier197_peer_recovery/AlternatingOverflowFifthRank_IndependentPeer39.json",
+        "pin": {
+          "git_blob": "676fdab322ff09d7a80b1a9318094e5be6bbd0a8",
+          "bytes": 21095,
+          "sha256": "a89744a76aaf36ee5db292cfbb5968b095996de2656c478a1d84a09ab5be0bac"
+        },
+        "full_readback_verified": true
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "status": "REUSED_ACCEPTED_SOURCE_IDENTITY",
+      "consumed_admissible_definition": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n"
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowSixChanges",
+      "pin": {
+        "git_blob": "9edbd573dafd1c150ba2130c273ff70f238dfbb4",
+        "bytes": 2785,
+        "sha256": "faab4d4d79fa3930d54da11f719987d84d6eda04a3cb4b7e06de73046e69ecf4"
+      },
+      "status": "REUSED_ACCEPTED_REFLECTION_PATTERN_ONLY_NOT_A_NEW_IMPORT",
+      "source_peer": {
+        "name": "AlternatingOverflowSixChanges_BoundedSemanticPeer.json",
+        "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/six_changes_semantic_peer/AlternatingOverflowSixChanges_BoundedSemanticPeer.json",
+        "pin": {
+          "git_blob": "30749e3c12ae5ca830fcfdb2e2072075792ed33c",
+          "bytes": 3815,
+          "sha256": "e922f16840b2ec041bccfa0c612ae57f6489c27e0ef38c3d54938d17f2fc34f0"
+        },
+        "full_readback_verified": true
+      },
+      "consumed_role": "The new reflection extends the existing same-row0,1,2/W-4,W-3,W-2 construction by one prefix position and its reflected position; no accepted theorem is recompiled."
+    }
+  ],
+  "runtime_classical_binding": {
+    "pin": {
+      "git_blob": "6e0a21841901366e39d5d54ed3549b366e55295e",
+      "bytes": 2572,
+      "sha256": "df3f6e039cf9c2daa2888b071018da1747520b04207bb6dbfd078c63c5fc8419"
+    },
+    "repository": "leanprover/lean4",
+    "ref": "v4.19.0",
+    "path": "src/Init/ByCases.lean",
+    "macro": "open Classical in refine if"
+  },
+  "interface_choice": {
+    "selected": "Natural y/z coordinates with bounds only through6",
+    "prior_Fin19_draft": "Never frozen, published or executed: its preparation call was aborted before dispatch",
+    "reason": "Root requested definitionally original coordinates without artificial future Fin bounds"
+  },
+  "checks": [
+    {
+      "name": "whole source Git identity",
+      "pass": true
+    },
+    {
+      "name": "sole source import is unchanged FifthRank",
+      "pass": true
+    },
+    {
+      "name": "rank source exact d3a9",
+      "pass": true
+    },
+    {
+      "name": "namespace exact",
+      "pass": true
+    },
+    {
+      "name": "fixed settings exact",
+      "pass": true
+    },
+    {
+      "name": "five own declarations",
+      "pass": true
+    },
+    {
+      "name": "exact three print endpoints",
+      "pass": true
+    },
+    {
+      "name": "no native, decide, evaluator or proof bypass",
+      "pass": true
+    },
+    {
+      "name": "natural coordinate interface",
+      "pass": true
+    },
+    {
+      "name": "bounds only on displayed seven states",
+      "pass": true
+    },
+    {
+      "name": "six original edge scope",
+      "pass": true
+    },
+    {
+      "name": "same phase successor equation",
+      "pass": true
+    },
+    {
+      "name": "same witness supplies y successor",
+      "pass": true
+    },
+    {
+      "name": "same witness supplies z successor",
+      "pass": true
+    },
+    {
+      "name": "same witness supplies compatibility",
+      "pass": true
+    },
+    {
+      "name": "output is one of exact seven states",
+      "pass": true
+    },
+    {
+      "name": "all-bad predicate remains bounded",
+      "pass": true
+    },
+    {
+      "name": "Boolean cases do not evaluate a graph",
+      "pass": true
+    },
+    {
+      "name": "local Fin conversion uses bounded original coordinates",
+      "pass": true
+    },
+    {
+      "name": "certificate applied without unfolding",
+      "pass": true
+    },
+    {
+      "name": "rank theorem provides two output bounds then descent",
+      "pass": true
+    },
+    {
+      "name": "next bad state transported by exact equations",
+      "pass": true
+    },
+    {
+      "name": "source and target bad hypotheses both supplied",
+      "pass": true
+    },
+    {
+      "name": "descent returns original next coordinates",
+      "pass": true
+    },
+    {
+      "name": "inductive cumulative rank inequality",
+      "pass": true
+    },
+    {
+      "name": "initial finite rank bound reused",
+      "pass": true
+    },
+    {
+      "name": "only six cumulative descents",
+      "pass": true
+    },
+    {
+      "name": "four prefix differences exact",
+      "pass": true
+    },
+    {
+      "name": "eight index definition includes all strict gaps",
+      "pass": true
+    },
+    {
+      "name": "eight actual adjacency predicates",
+      "pass": true
+    },
+    {
+      "name": "phase-to-prefix binds all five original coordinates",
+      "pass": true
+    },
+    {
+      "name": "first difference follows phaseA only",
+      "pass": true
+    },
+    {
+      "name": "remaining differences derive from original Boolean",
+      "pass": true
+    },
+    {
+      "name": "reflection retains original admissibility and width9",
+      "pass": true
+    },
+    {
+      "name": "all five reflected positions use same symmetry",
+      "pass": true
+    },
+    {
+      "name": "exact eight witnesses",
+      "pass": true
+    },
+    {
+      "name": "all four reflected neighbor equalities",
+      "pass": true
+    },
+    {
+      "name": "no infinite clock or physical existence hypothesis",
+      "pass": true
+    },
+    {
+      "name": "by_cases source already qualified in official runtime",
+      "pass": true
+    }
+  ],
+  "check_count": 39,
+  "failed": [],
+  "findings": [
+    {
+      "topic": "Bounded natural interface",
+      "finding": "The coordinate functions y,z are Nat-valued and bounded only at indices0 through6. Fin19 values are constructed inside certificate applications from those local bounds. No future coordinate bound is assumed."
+    },
+    {
+      "topic": "Same edge witnesses",
+      "finding": "For each i<6, a single pair u,v supplies the next-phase equation, both successor-coordinate equations and jointCompatible=true. The proof does not choose independent ports for the different equations."
+    },
+    {
+      "topic": "Contradiction branch",
+      "finding": "Absence of an output witness makes the Boolean fourChanges false at every displayed state. The official by_cases macro supplies its local classical scope; no separate classical instance is assumed."
+    },
+    {
+      "topic": "Imported rank application",
+      "finding": "finite_fifth_lift_rank is applied as an existing theorem. Its two output bounds precede the conditional descent component. Both bad-endpoint premises are supplied after transporting the next state through the exact phase/y/z equations."
+    },
+    {
+      "topic": "Six-edge arithmetic",
+      "finding": "The induction proves rank(k)+k<=rank(0) for k<=6. Each successor uses only edge k<6. At k=6, rank(0)<=5 contradicts nonnegativity of rank(6)."
+    },
+    {
+      "topic": "Literal phase prefix",
+      "finding": "phaseA takes only12,13,14,16, so its value differs from head8. The three Boolean disequalities supply the remaining adjacent differences after exact q0..q4 bindings."
+    },
+    {
+      "topic": "Eight-position meaning",
+      "finding": "EightChangeIndices records eight strictly ordered left endpoints, the last neighbor in width, and all eight actual q(i)!=q(i+1) assertions. Earlier neighbors are in width by the ordering."
+    },
+    {
+      "topic": "Reflection",
+      "finding": "Admissible symmetry identifies q(W-1-j) with qj for j0 through4. The reflected differences are atW-5,W-4,W-3,W-2 in reverse prefix order."
+    },
+    {
+      "topic": "Width boundary",
+      "finding": "At W>=9, the proposed witnesses0,1,2,3,W-5,W-4,W-3,W-2 are strictly ordered. At the boundary W=9 they are exactly0 through7, and the last neighbor is8<9."
+    },
+    {
+      "topic": "Scope",
+      "finding": "The source proves a conditional finite path consequence and a same-row symmetry consequence. It does not construct an original orbit, change any port, assume a return or band, or claim unbounded adjacency."
+    },
+    {
+      "topic": "Native prerequisite",
+      "finding": "FifthCoefficient133fea, FifthRankd3a9 and this new source remain subject to original native verification. The current source contains no decide/native_decide/evaluator command."
+    }
+  ],
+  "held_native_dependency_order": [
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthCoefficient",
+      "pin": {
+        "git_blob": "133fea40f86a7cfaff2390546be4c9cdf89c73cd",
+        "bytes": 7842,
+        "sha256": "cf63a3f9e12639430e98d5f7f99249467a3812e7e5b9c9a46337f2aa8887dbb1"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthRank",
+      "pin": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthPath",
+      "pin": {
+        "git_blob": "1bbceb8cffb02931f6ab2277529b7a205cb3d3f9",
+        "bytes": 5801,
+        "sha256": "4bd64e86b77b76b724a8869403664bebd64aa265af660f7797817b399a4d4296"
+      }
+    }
+  ],
+  "separate_ownership": {
+    "physical_pair_to_rank_bridge": "/root/recovered_periodic",
+    "finite_95_96_clock_original_history_integration": "/root",
+    "independent_source_peer": "/root/recovered_spatial"
+  },
+  "operations": {
+    "new_source_authored_once": true,
+    "graph_evaluations": 0,
+    "finite_certificate_evaluations": 0,
+    "native_invocations": 0,
+    "accepted_provider_rebuilds": 0,
+    "original_requests": 0,
+    "executor_requests": 0,
+    "ref_mutations": 0
+  },
+  "acceptance_credit": 0
+}

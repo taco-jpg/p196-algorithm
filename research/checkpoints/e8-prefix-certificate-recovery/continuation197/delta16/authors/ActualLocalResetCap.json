@@ -1,0 +1,494 @@
+{
+  "schema": "p196.spatial197.actual_local_reset_cap_author.v1",
+  "status": "SOURCE_ONLY_NATIVE_PENDING",
+  "module": "P196.NeutralNineCap.ActualLocalResetCap",
+  "source": {
+    "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+    "bytes": 8798,
+    "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+  },
+  "source_full_readback_verified": true,
+  "complete_source": "import P196.Foundations.LychrelDigitSums\nimport P196.Core.OuterCharge\n\n/-! An exact local reset adapter for the original physical row.\nTwo consecutive 6/12 coefficients beyond a prefix determine both\nreverse-scan boundary values. The remaining center is unrestricted.\nThe result identifies one original Charge.step, including its trim;\nit does not assume or prove persistent bands or bounded future caps. -/\nnamespace NeutralNineCap.ActualLocalResetCap\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.Agent3\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\n/-- The actual coefficients on [a,a+n), in increasing index order. -/\ndef rowSlice (q : Nat→Nat) : Nat→Nat→List Nat\n  | _,0 => []\n  | a,n+1 => q a :: rowSlice q (a+1) n\n\nprivate theorem rowSlice_snoc (q : Nat→Nat) (a n : Nat) :\n    rowSlice q a (n+1)=rowSlice q a n ++ [q (a+n)] := by\n  induction n generalizing a with\n  | zero => simp [rowSlice]\n  | succ n ih =>\n    change q a :: rowSlice q (a+1) (n+1)=\n      (q a :: rowSlice q (a+1) n) ++ [q (a+(n+1))]\n    rw [ih (a+1)]\n    simp only [List.cons_append,show (a+1)+n=a+(n+1) by omega]\n\nprivate theorem rowSlice_congr (q r : Nat→Nat) (a n : Nat)\n    (h : ∀ i,a≤i→i<a+n→q i=r i) :\n    rowSlice q a n=rowSlice r a n := by\n  induction n generalizing a with\n  | zero => rfl\n  | succ n ih =>\n    change q a :: rowSlice q (a+1) n = r a :: rowSlice r (a+1) n\n    apply congrArg2 List.cons\n    · exact h a (by omega) (by omega)\n    · apply ih\n      intro i hi hj\n      exact h i (by omega) (by omega)\n\nprivate theorem rowSlice_zip (q r : Nat→Nat) (a n : Nat) :\n    List.zipWith (fun x y=>x+y) (rowSlice q a n) (rowSlice r a n)=\n      rowSlice (fun i=>q i+r i) a n := by\n  induction n generalizing a with\n  | zero => rfl\n  | succ n ih =>\n    change (q a+r a) ::\n        List.zipWith (fun x y=>x+y) (rowSlice q (a+1) n) (rowSlice r (a+1) n)=\n      (q a+r a) :: rowSlice (fun i=>q i+r i) (a+1) n\n    exact congrArg (List.cons (q a+r a)) (ih (a+1))\n\n/-- The original list normalizer reads the actual forward carry scan. -/\nprivate theorem normalize_forward (q : Nat→Nat) (a n : Nat) :\n    Charge.normalize (rowSlice q a n) (carry q a)=\n      (rowSlice (output q) a n,carry q (a+n)) := by\n  induction n generalizing a with\n  | zero => simp [rowSlice,Charge.normalize]\n  | succ n ih =>\n    change\n      (output q a ::\n        (Charge.normalize (rowSlice q (a+1) n) (carry q (a+1))).1,\n        (Charge.normalize (rowSlice q (a+1) n) (carry q (a+1))).2)=\n      (output q a :: rowSlice (output q) (a+1) n,carry q (a+(n+1)))\n    rw [ih (a+1)]\n    simp only [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]\n\nprivate def backDigit (q : Nat→Nat) (L i : Nat) : Nat :=\n  (q i+carry q (L-1-i))%10\n\n/-- Reversing the selected prefix follows the original reflected scan.\nIts inlet is the actual carry at L-n, not the global overflow. -/\nprivate theorem normalize_reverse (q : Nat→Nat) (L n : Nat)\n    (hn : n≤L) (hs : ∀ i,i<L→q i=q (L-1-i)) :\n    Charge.normalize (rowSlice q 0 n).reverse (carry q (L-n))=\n      ((rowSlice (backDigit q L) 0 n).reverse,carry q L) := by\n  revert hn\n  induction n with\n  | zero =>\n    intro _\n    simp [rowSlice,Charge.normalize]\n  | succ n ih =>\n    intro hn\n    have hi : n<L := by omega\n    have hsub : L-(n+1)=L-1-n := by omega\n    have hsuc : (q n+carry q (L-(n+1)))/10=carry q (L-n) := by\n      rw [hsub]\n      exact (folded_carry_transition q L n hi hs).2.symm\n    have hrec:=ih (by omega)\n    rw [rowSlice_snoc q 0 n,rowSlice_snoc (backDigit q L) 0 n]\n    simp only [Nat.zero_add,List.reverse_append]\n    change\n      ((q n+carry q (L-(n+1)))%10 ::\n        (Charge.normalize (rowSlice q 0 n).reverse\n          ((q n+carry q (L-(n+1)))/10)).1,\n        (Charge.normalize (rowSlice q 0 n).reverse\n          ((q n+carry q (L-(n+1)))/10)).2)=\n      (backDigit q L n :: (rowSlice (backDigit q L) 0 n).reverse,carry q L)\n    rw [hsuc,hrec]\n    simp only [backDigit,hsub]\n\nprivate theorem reverse_reset (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k<L)\n    (hc : c=6 ∨ c=12) (hq : q k=c) :\n    carry q (L-k)=c/10 := by\n  have hb:=carry_bounded q L hAd.2.2.1 (L-1-k) (by omega)\n  have he:=(folded_carry_transition q L k hk hAd.2.2.2.1).2\n  rw [hq] at he\n  rcases hc with rfl | rfl <;> omega\n\n/-- One actual resetting coefficient identifies the original global\noverflow with the reverse normalizer of the selected complete cap. -/\ntheorem actual_local_reset_clock (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k<L)\n    (hc : c=6 ∨ c=12) (hq : q k=c) :\n    (Charge.normalize (rowSlice q 0 k).reverse (if c<9 then 0 else 1)).2=\n      carry q L := by\n  have hbit : (if c<9 then 0 else 1)=c/10 := by\n    rcases hc with rfl | rfl <;> rfl\n  have hreset:=reverse_reset L q hAd k c hk hc hq\n  have hr:=normalize_reverse q L k (by omega) hAd.2.2.2.1\n  rw [hreset] at hr\n  simpa only [hbit] using congrArg Prod.snd hr\n\nprivate theorem delayed_reverse_prefix (q : Nat→Nat) (L k : Nat)\n    (hk : k<L) (hs : ∀ i,i<L→q i=q (L-1-i))\n    (hg : carry q L=1) :\n    rowSlice (fun i=>extended q L (L-i)) 0 (k+1)=\n      1 :: rowSlice (backDigit q L) 0 k := by\n  revert hk\n  induction k with\n  | zero =>\n    intro _\n    simp [rowSlice,extended,hg]\n  | succ k ih =>\n    intro hk\n    have hd : extended q L (L-(k+1))=backDigit q L k :=\n      folded_delay_update q L k (by omega) hs\n    rw [rowSlice_snoc (fun i=>extended q L (L-i)) 0 (k+1)]\n    rw [ih (by omega)]\n    rw [rowSlice_snoc (backDigit q L) 0 k]\n    simp only [Nat.zero_add,hd,List.cons_append]\n\n/-- Two consecutive local resetting coefficients give the exact next\ncap. The original output prefix has k+1 cells; Charge.step then removes\nonly its trailing copies of the new bulk label. No representation of\nthe unrestricted interior or the opposite stock is assumed. -/\ntheorem actual_local_reset_cap_step (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k+1<L)\n    (hc : c=6 ∨ c=12) (hfirst : q k=c) (hsecond : q (k+1)=c) :\n    Charge.step c (rowSlice q 0 k)=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice (nextColumns q L) 0 (k+1))) := by\n  have hbit : (if c<9 then 0 else 1)=c/10 := by\n    rcases hc with rfl | rfl <;> rfl\n  have hreset:=reverse_reset L q hAd k c (by omega) hc hfirst\n  have hresetNext:=reverse_reset L q hAd (k+1) c hk hc hsecond\n  have hback : carry q (L-1-k)=c/10 := by\n    simpa only [show L-(k+1)=L-1-k by omega] using hresetNext\n  have hlowBound:=carry_bounded q L hAd.2.2.1 k (by omega)\n  have hglobalBound:=carry_bounded q L hAd.2.2.1 L (by omega)\n  have hlow : output q k=c+carry q k-10*(c/10) := by\n    simp only [output,hfirst]\n    rcases hc with rfl | rfl <;> omega\n  have hhigh : backDigit q L k=c-9*(c/10) := by\n    simp only [backDigit,hfirst,hback]\n    rcases hc with rfl | rfl <;> rfl\n  have hl : Charge.normalize (rowSlice q 0 k) 0=\n      (rowSlice (output q) 0 k,carry q k) := by\n    simpa only [carry,Nat.zero_add] using normalize_forward q 0 k\n  have hr : Charge.normalize (rowSlice q 0 k).reverse (c/10)=\n      ((rowSlice (backDigit q L) 0 k).reverse,carry q L) := by\n    simpa only [hreset] using normalize_reverse q L k (by omega) hAd.2.2.2.1\n  have hlowList :\n      rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)]=\n        rowSlice (output q) 0 (k+1) := by\n    rw [rowSlice_snoc]\n    simp only [Nat.zero_add,hlow]\n  have hhighList :\n      rowSlice (backDigit q L) 0 k ++ [c-9*(c/10)]=\n        rowSlice (backDigit q L) 0 (k+1) := by\n    rw [rowSlice_snoc]\n    simp only [Nat.zero_add,hhigh]\n  have hrawFlat (hg : carry q L=0) :\n      List.zipWith (fun x y=>x+y)\n        (rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)])\n        (rowSlice (backDigit q L) 0 k ++ [c-9*(c/10)])=\n        rowSlice (nextColumns q L) 0 (k+1) := by\n    rw [hlowList,hhighList,rowSlice_zip]\n    symm\n    apply rowSlice_congr\n    intro i hi hj\n    exact folded_emission_no_overflow q L i (by omega) hAd.2.2.2.1 hg\n  have hrawGrow (hg : carry q L=1) :\n      List.zipWith (fun x y=>x+y)\n        (rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)])\n        (1 :: rowSlice (backDigit q L) 0 k)=\n        rowSlice (nextColumns q L) 0 (k+1) := by\n    rw [hlowList,← delayed_reverse_prefix q L k (by omega) hAd.2.2.2.1 hg,\n      rowSlice_zip]\n    symm\n    apply rowSlice_congr\n    intro i hi hj\n    exact folded_emission_overflow q L i (by omega) hg\n  unfold Charge.step\n  simp only [hbit,hl,hr,List.reverse_reverse]\n  by_cases hg : carry q L=0\n  · rw [if_neg (show carry q L≠1 by omega),hrawFlat hg]\n  · have hg1 : carry q L=1 := by omega\n    rw [if_pos hg1,hrawGrow hg1]\n\n#print axioms actual_local_reset_clock\n#print axioms actual_local_reset_cap_step\nend NeutralNineCap.ActualLocalResetCap\n",
+  "own_declarations": [
+    {
+      "name": "rowSlice",
+      "start_utf8": 721,
+      "end_utf8": 827,
+      "body": "def rowSlice (q : Nat→Nat) : Nat→Nat→List Nat\n  | _,0 => []\n  | a,n+1 => q a :: rowSlice q (a+1) n\n\n",
+      "pin": {
+        "git_blob": "8cdd314813fb317d9cede812379999f1f49196f0",
+        "bytes": 106,
+        "sha256": "65adaaea9bc928ea3613d1674bb6de2e961ec155944cb0d01fb41a9592fe68d9"
+      }
+    },
+    {
+      "name": "rowSlice_snoc",
+      "start_utf8": 827,
+      "end_utf8": 1198,
+      "body": "private theorem rowSlice_snoc (q : Nat→Nat) (a n : Nat) :\n    rowSlice q a (n+1)=rowSlice q a n ++ [q (a+n)] := by\n  induction n generalizing a with\n  | zero => simp [rowSlice]\n  | succ n ih =>\n    change q a :: rowSlice q (a+1) (n+1)=\n      (q a :: rowSlice q (a+1) n) ++ [q (a+(n+1))]\n    rw [ih (a+1)]\n    simp only [List.cons_append,show (a+1)+n=a+(n+1) by omega]\n\n",
+      "pin": {
+        "git_blob": "23e7a21247c1fa5949ce7188a372a27248d7251e",
+        "bytes": 371,
+        "sha256": "89c8e316d6012a40485b4d6dd217d8f42d6c915a9a3efe4bfe01e0945008f1b8"
+      }
+    },
+    {
+      "name": "rowSlice_congr",
+      "start_utf8": 1198,
+      "end_utf8": 1617,
+      "body": "private theorem rowSlice_congr (q r : Nat→Nat) (a n : Nat)\n    (h : ∀ i,a≤i→i<a+n→q i=r i) :\n    rowSlice q a n=rowSlice r a n := by\n  induction n generalizing a with\n  | zero => rfl\n  | succ n ih =>\n    change q a :: rowSlice q (a+1) n = r a :: rowSlice r (a+1) n\n    apply congrArg2 List.cons\n    · exact h a (by omega) (by omega)\n    · apply ih\n      intro i hi hj\n      exact h i (by omega) (by omega)\n\n",
+      "pin": {
+        "git_blob": "0c9522bcfa2c6b78e7e7c640af7931430578017e",
+        "bytes": 419,
+        "sha256": "90039967740d6ca34fc421dc75a5faf6011cc533d979f2d607827684adb265a1"
+      }
+    },
+    {
+      "name": "rowSlice_zip",
+      "start_utf8": 1617,
+      "end_utf8": 2063,
+      "body": "private theorem rowSlice_zip (q r : Nat→Nat) (a n : Nat) :\n    List.zipWith (fun x y=>x+y) (rowSlice q a n) (rowSlice r a n)=\n      rowSlice (fun i=>q i+r i) a n := by\n  induction n generalizing a with\n  | zero => rfl\n  | succ n ih =>\n    change (q a+r a) ::\n        List.zipWith (fun x y=>x+y) (rowSlice q (a+1) n) (rowSlice r (a+1) n)=\n      (q a+r a) :: rowSlice (fun i=>q i+r i) (a+1) n\n    exact congrArg (List.cons (q a+r a)) (ih (a+1))\n\n",
+      "pin": {
+        "git_blob": "11c39d513d6e4cf3360349a4b2b8a2ff80614916",
+        "bytes": 446,
+        "sha256": "71d511b2ce719a6bdf6e0b92b6d18b6bda63a0b5cba511c931cc3a640230238f"
+      }
+    },
+    {
+      "name": "normalize_forward",
+      "start_utf8": 2136,
+      "end_utf8": 2714,
+      "body": "private theorem normalize_forward (q : Nat→Nat) (a n : Nat) :\n    Charge.normalize (rowSlice q a n) (carry q a)=\n      (rowSlice (output q) a n,carry q (a+n)) := by\n  induction n generalizing a with\n  | zero => simp [rowSlice,Charge.normalize]\n  | succ n ih =>\n    change\n      (output q a ::\n        (Charge.normalize (rowSlice q (a+1) n) (carry q (a+1))).1,\n        (Charge.normalize (rowSlice q (a+1) n) (carry q (a+1))).2)=\n      (output q a :: rowSlice (output q) (a+1) n,carry q (a+(n+1)))\n    rw [ih (a+1)]\n    simp only [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]\n\n",
+      "pin": {
+        "git_blob": "0693b4c8754f50751a70087d48c3183e9d284b31",
+        "bytes": 578,
+        "sha256": "432070d9934429d084d30e454482b8aa3477566731fc7fc95e5d6c524c8ff61e"
+      }
+    },
+    {
+      "name": "backDigit",
+      "start_utf8": 2714,
+      "end_utf8": 2801,
+      "body": "private def backDigit (q : Nat→Nat) (L i : Nat) : Nat :=\n  (q i+carry q (L-1-i))%10\n\n",
+      "pin": {
+        "git_blob": "202266db21ff75f5f341c25a1b6fe549f15e8caa",
+        "bytes": 87,
+        "sha256": "b604bb05afb61931a5af4adee994f9057ac2c5e19d601c305b48eae2ae39330d"
+      }
+    },
+    {
+      "name": "normalize_reverse",
+      "start_utf8": 2938,
+      "end_utf8": 4013,
+      "body": "private theorem normalize_reverse (q : Nat→Nat) (L n : Nat)\n    (hn : n≤L) (hs : ∀ i,i<L→q i=q (L-1-i)) :\n    Charge.normalize (rowSlice q 0 n).reverse (carry q (L-n))=\n      ((rowSlice (backDigit q L) 0 n).reverse,carry q L) := by\n  revert hn\n  induction n with\n  | zero =>\n    intro _\n    simp [rowSlice,Charge.normalize]\n  | succ n ih =>\n    intro hn\n    have hi : n<L := by omega\n    have hsub : L-(n+1)=L-1-n := by omega\n    have hsuc : (q n+carry q (L-(n+1)))/10=carry q (L-n) := by\n      rw [hsub]\n      exact (folded_carry_transition q L n hi hs).2.symm\n    have hrec:=ih (by omega)\n    rw [rowSlice_snoc q 0 n,rowSlice_snoc (backDigit q L) 0 n]\n    simp only [Nat.zero_add,List.reverse_append]\n    change\n      ((q n+carry q (L-(n+1)))%10 ::\n        (Charge.normalize (rowSlice q 0 n).reverse\n          ((q n+carry q (L-(n+1)))/10)).1,\n        (Charge.normalize (rowSlice q 0 n).reverse\n          ((q n+carry q (L-(n+1)))/10)).2)=\n      (backDigit q L n :: (rowSlice (backDigit q L) 0 n).reverse,carry q L)\n    rw [hsuc,hrec]\n    simp only [backDigit,hsub]\n\n",
+      "pin": {
+        "git_blob": "09d1cec128782cef22eccf3f02c3d0c4ed9afe55",
+        "bytes": 1075,
+        "sha256": "845cbf1f290d52acc8845ac6efcf5cfb82cb50bf703592151e9af5fe658bc8e9"
+      }
+    },
+    {
+      "name": "reverse_reset",
+      "start_utf8": 4013,
+      "end_utf8": 4359,
+      "body": "private theorem reverse_reset (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k<L)\n    (hc : c=6 ∨ c=12) (hq : q k=c) :\n    carry q (L-k)=c/10 := by\n  have hb:=carry_bounded q L hAd.2.2.1 (L-1-k) (by omega)\n  have he:=(folded_carry_transition q L k hk hAd.2.2.2.1).2\n  rw [hq] at he\n  rcases hc with rfl | rfl <;> omega\n\n",
+      "pin": {
+        "git_blob": "0c7050f1885dc5b2d2a54e5455a9aeae47a9dbc1",
+        "bytes": 346,
+        "sha256": "f268726ba827a51a9c3ec9b26e17bef6a932e2b462798e70e16edb6e169531e3"
+      }
+    },
+    {
+      "name": "actual_local_reset_clock",
+      "start_utf8": 4497,
+      "end_utf8": 5002,
+      "body": "theorem actual_local_reset_clock (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k<L)\n    (hc : c=6 ∨ c=12) (hq : q k=c) :\n    (Charge.normalize (rowSlice q 0 k).reverse (if c<9 then 0 else 1)).2=\n      carry q L := by\n  have hbit : (if c<9 then 0 else 1)=c/10 := by\n    rcases hc with rfl | rfl <;> rfl\n  have hreset:=reverse_reset L q hAd k c hk hc hq\n  have hr:=normalize_reverse q L k (by omega) hAd.2.2.2.1\n  rw [hreset] at hr\n  simpa only [hbit] using congrArg Prod.snd hr\n\n",
+      "pin": {
+        "git_blob": "fc869b5f387d57d9647662660d460341fdc5d83c",
+        "bytes": 505,
+        "sha256": "39f66f893f351f33081640f91decbee8f78e333584421d0cd944b0f0cc92563d"
+      }
+    },
+    {
+      "name": "delayed_reverse_prefix",
+      "start_utf8": 5002,
+      "end_utf8": 5632,
+      "body": "private theorem delayed_reverse_prefix (q : Nat→Nat) (L k : Nat)\n    (hk : k<L) (hs : ∀ i,i<L→q i=q (L-1-i))\n    (hg : carry q L=1) :\n    rowSlice (fun i=>extended q L (L-i)) 0 (k+1)=\n      1 :: rowSlice (backDigit q L) 0 k := by\n  revert hk\n  induction k with\n  | zero =>\n    intro _\n    simp [rowSlice,extended,hg]\n  | succ k ih =>\n    intro hk\n    have hd : extended q L (L-(k+1))=backDigit q L k :=\n      folded_delay_update q L k (by omega) hs\n    rw [rowSlice_snoc (fun i=>extended q L (L-i)) 0 (k+1)]\n    rw [ih (by omega)]\n    rw [rowSlice_snoc (backDigit q L) 0 k]\n    simp only [Nat.zero_add,hd,List.cons_append]\n\n",
+      "pin": {
+        "git_blob": "d8d90eba5842eed5918dcb96931252af2685eb47",
+        "bytes": 630,
+        "sha256": "aed1a51ccc244906b0d0f146c325e97058f61547a4377ed48a3d38414f4c2fdd"
+      }
+    },
+    {
+      "name": "actual_local_reset_cap_step",
+      "start_utf8": 5905,
+      "end_utf8": 8678,
+      "body": "theorem actual_local_reset_cap_step (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k+1<L)\n    (hc : c=6 ∨ c=12) (hfirst : q k=c) (hsecond : q (k+1)=c) :\n    Charge.step c (rowSlice q 0 k)=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice (nextColumns q L) 0 (k+1))) := by\n  have hbit : (if c<9 then 0 else 1)=c/10 := by\n    rcases hc with rfl | rfl <;> rfl\n  have hreset:=reverse_reset L q hAd k c (by omega) hc hfirst\n  have hresetNext:=reverse_reset L q hAd (k+1) c hk hc hsecond\n  have hback : carry q (L-1-k)=c/10 := by\n    simpa only [show L-(k+1)=L-1-k by omega] using hresetNext\n  have hlowBound:=carry_bounded q L hAd.2.2.1 k (by omega)\n  have hglobalBound:=carry_bounded q L hAd.2.2.1 L (by omega)\n  have hlow : output q k=c+carry q k-10*(c/10) := by\n    simp only [output,hfirst]\n    rcases hc with rfl | rfl <;> omega\n  have hhigh : backDigit q L k=c-9*(c/10) := by\n    simp only [backDigit,hfirst,hback]\n    rcases hc with rfl | rfl <;> rfl\n  have hl : Charge.normalize (rowSlice q 0 k) 0=\n      (rowSlice (output q) 0 k,carry q k) := by\n    simpa only [carry,Nat.zero_add] using normalize_forward q 0 k\n  have hr : Charge.normalize (rowSlice q 0 k).reverse (c/10)=\n      ((rowSlice (backDigit q L) 0 k).reverse,carry q L) := by\n    simpa only [hreset] using normalize_reverse q L k (by omega) hAd.2.2.2.1\n  have hlowList :\n      rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)]=\n        rowSlice (output q) 0 (k+1) := by\n    rw [rowSlice_snoc]\n    simp only [Nat.zero_add,hlow]\n  have hhighList :\n      rowSlice (backDigit q L) 0 k ++ [c-9*(c/10)]=\n        rowSlice (backDigit q L) 0 (k+1) := by\n    rw [rowSlice_snoc]\n    simp only [Nat.zero_add,hhigh]\n  have hrawFlat (hg : carry q L=0) :\n      List.zipWith (fun x y=>x+y)\n        (rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)])\n        (rowSlice (backDigit q L) 0 k ++ [c-9*(c/10)])=\n        rowSlice (nextColumns q L) 0 (k+1) := by\n    rw [hlowList,hhighList,rowSlice_zip]\n    symm\n    apply rowSlice_congr\n    intro i hi hj\n    exact folded_emission_no_overflow q L i (by omega) hAd.2.2.2.1 hg\n  have hrawGrow (hg : carry q L=1) :\n      List.zipWith (fun x y=>x+y)\n        (rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)])\n        (1 :: rowSlice (backDigit q L) 0 k)=\n        rowSlice (nextColumns q L) 0 (k+1) := by\n    rw [hlowList,← delayed_reverse_prefix q L k (by omega) hAd.2.2.2.1 hg,\n      rowSlice_zip]\n    symm\n    apply rowSlice_congr\n    intro i hi hj\n    exact folded_emission_overflow q L i (by omega) hg\n  unfold Charge.step\n  simp only [hbit,hl,hr,List.reverse_reverse]\n  by_cases hg : carry q L=0\n  · rw [if_neg (show carry q L≠1 by omega),hrawFlat hg]\n  · have hg1 : carry q L=1 := by omega\n    rw [if_pos hg1,hrawGrow hg1]\n\n",
+      "pin": {
+        "git_blob": "cf7f986c87bb102813085ea37f11049e96473deb",
+        "bytes": 2773,
+        "sha256": "22054fe7bb09992c3611887093688b16e68fc15037954286244dc4e6323bbf56"
+      }
+    }
+  ],
+  "public_headers": [
+    {
+      "name": "actual_local_reset_clock",
+      "body": "theorem actual_local_reset_clock (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k<L)\n    (hc : c=6 ∨ c=12) (hq : q k=c) :\n    (Charge.normalize (rowSlice q 0 k).reverse (if c<9 then 0 else 1)).2=\n      carry q L",
+      "pin": {
+        "git_blob": "467853930c933d93f902453b5838b0b316ab2f87",
+        "bytes": 238,
+        "sha256": "04a04fabf8ec47996d551dec5dfea74405f8d03a915c7fb44f1a672ab3d79fce"
+      }
+    },
+    {
+      "name": "actual_local_reset_cap_step",
+      "body": "theorem actual_local_reset_cap_step (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k+1<L)\n    (hc : c=6 ∨ c=12) (hfirst : q k=c) (hsecond : q (k+1)=c) :\n    Charge.step c (rowSlice q 0 k)=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice (nextColumns q L) 0 (k+1)))",
+      "pin": {
+        "git_blob": "256296293fd852213068db01b000c0895afdedb1",
+        "bytes": 312,
+        "sha256": "1ce7b7934aa838dacbfb10a867ae8852a33787a59fcecc4a528e955fd42090a3"
+      }
+    }
+  ],
+  "foundation": {
+    "module": "P196.Foundations.LychrelDigitSums",
+    "pin": {
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+    },
+    "complete_consumed_regions": [
+      {
+        "name": "carry",
+        "start_utf8": 19237,
+        "end_utf8": 19327,
+        "body": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n",
+        "pin": {
+          "git_blob": "e652008743bbe860faa17e2ccf14f8de7a75d995",
+          "bytes": 90,
+          "sha256": "93cedad3610b734fe1796be03838889cdec821f10643ef9810446c753b5b641f"
+        }
+      },
+      {
+        "name": "output",
+        "start_utf8": 19374,
+        "end_utf8": 19448,
+        "body": "def output (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10\n\n",
+        "pin": {
+          "git_blob": "cc79a491c5de4967959b37e73b009071600305bb",
+          "bytes": 74,
+          "sha256": "72791b833110f91f191847e7e9b966ce8caa24fc7e23c2b5f1f4580ca8d53e21"
+        }
+      },
+      {
+        "name": "carry_bounded",
+        "start_utf8": 20103,
+        "end_utf8": 20426,
+        "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+        "pin": {
+          "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+          "bytes": 323,
+          "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+        }
+      },
+      {
+        "name": "extended",
+        "start_utf8": 30550,
+        "end_utf8": 30645,
+        "body": "def extended (q : Nat → Nat) (L i : Nat) : Nat :=\n  if i < L then output q i else carry q L\n\n",
+        "pin": {
+          "git_blob": "d18672467830aaf56a5e79b7212319e210b4f6e1",
+          "bytes": 95,
+          "sha256": "92d453aa9c32e03b116bc2a55b7a578db426780335aa9a2057009126434f80a4"
+        }
+      },
+      {
+        "name": "folded_carry_transition",
+        "start_utf8": 47637,
+        "end_utf8": 47983,
+        "body": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]\n\n",
+        "pin": {
+          "git_blob": "72bdb497166c06aa837cc3413b5613c02a1da184",
+          "bytes": 346,
+          "sha256": "4074c6105ea586e84a2120d7949e585ab3142871b00c2d3a1fdbd402c18068a5"
+        }
+      },
+      {
+        "name": "folded_emission_no_overflow",
+        "start_utf8": 48115,
+        "end_utf8": 48453,
+        "body": "theorem folded_emission_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10 := by\n  simp only [nextColumns, hc, ite_true, columnSum, reflected, output]\n  rw [← hs i hi]\n\n",
+        "pin": {
+          "git_blob": "7258ad28af3f47c8a1985b623f7c4c8595f5003f",
+          "bytes": 338,
+          "sha256": "d33afc64ad72cdc0bd4c7d5b5d305b729ed63ec0f9e0637bd3a5ffc0ae7a705f"
+        }
+      },
+      {
+        "name": "folded_emission_overflow",
+        "start_utf8": 48570,
+        "end_utf8": 48889,
+        "body": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i) := by\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, extended, hi, if_pos, output]\n\n",
+        "pin": {
+          "git_blob": "67978f1b3d1f6e5d970f1ccc6c6cd50add4163e1",
+          "bytes": 319,
+          "sha256": "4a55eab399457cf7edb0eba2eacc548d4b5e9c7aadeb98db0920c160bd185799"
+        }
+      },
+      {
+        "name": "folded_delay_update",
+        "start_utf8": 49003,
+        "end_utf8": 49359,
+        "body": "theorem folded_delay_update (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    extended q L (L - (i + 1)) =\n      (q i + carry q (L - 1 - i)) % 10 := by\n  have hind : L - (i + 1) = L - 1 - i := by omega\n  have hm : L - 1 - i < L := by omega\n  rw [hind]\n  simp only [extended, hm, if_pos, output, ← hs i hi]\n\n",
+        "pin": {
+          "git_blob": "8a5898e8e7d05577fe2c2293663b418a9b7dfdc9",
+          "bytes": 356,
+          "sha256": "f006847db74a96310a8866bbd9e5792289a8b15c8b674e88dcb0000c1cdc05a8"
+        }
+      },
+      {
+        "name": "Admissible",
+        "start_utf8": 59153,
+        "end_utf8": 59361,
+        "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n",
+        "pin": {
+          "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+          "bytes": 208,
+          "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+        }
+      },
+      {
+        "name": "nextColumns",
+        "start_utf8": 43686,
+        "end_utf8": 43841,
+        "body": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i\n\n",
+        "pin": {
+          "git_blob": "ed6bf5c648cc8bb9ff85228341a2b19e13c87a6e",
+          "bytes": 155,
+          "sha256": "f36ba5290dd3acdc2ae36a4bba953d24a4ab80fd84f2472c5caf93721d99e29f"
+        }
+      }
+    ],
+    "whole_source_previously_retained": true
+  },
+  "charge": {
+    "module": "P196.Core.OuterCharge",
+    "pin": {
+      "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+      "bytes": 10321,
+      "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+    },
+    "complete_source": "import Lean\n\n/-! All-width alternating-charge algebra for the exact outer list map.\nThe actual whole-word semiconjugacy is a written dependency, not assumed\nas an axiom. This standalone module uses the same explicit list operation\nas OuterEscape.lean. No theorem here asserts decimal Lychrel existence. -/\nnamespace P196.Agent3.Charge\n\nset_option maxRecDepth 100000\nset_option maxHeartbeats 2000000\n\ndef alt : List Nat → Int\n  | [] => 0\n  | x :: xs => (x : Int) - alt xs\n\ndef sign : List Nat → Int\n  | [] => 1\n  | _ :: xs => -sign xs\n\ndef charge (c : Nat) (w : List Nat) : Int := 2 * alt w + sign w * (c : Int)\n\ndef normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\ndef trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\ndef step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\ntheorem sign_cases (w : List Nat) : sign w = 1 ∨ sign w = -1 := by\n  induction w with\n  | nil => simp [sign]\n  | cons x xs ih =>\n    simp only [sign]\n    rcases ih with h | h <;> simp [h]\n\ntheorem sign_append (a b : List Nat) : sign (a ++ b) = sign a * sign b := by\n  induction a with\n  | nil => simp [sign]\n  | cons x xs ih => simp [sign, ih, Int.neg_mul]\n\ntheorem alt_append (a b : List Nat) : alt (a ++ b) = alt a + sign a * alt b := by\n  induction a with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    simp only [List.cons_append, alt, sign, ih, Int.neg_mul]\n    omega\n\ntheorem sign_reverse (w : List Nat) : sign w.reverse = sign w := by\n  induction w with\n  | nil => simp [sign]\n  | cons x xs ih => simp [List.reverse_cons, sign_append, sign, ih]\n\ntheorem alt_reverse (w : List Nat) : alt w.reverse = -sign w * alt w := by\n  induction w with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    rw [List.reverse_cons, alt_append, ih, sign_reverse]\n    rcases sign_cases xs with h | h <;> simp [alt, sign, h] <;> omega\n\ntheorem sign_of_length (a b : List Nat) (h : a.length = b.length) : sign a = sign b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => rfl\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [sign, ih ys h]\n\ntheorem normalize_length (w : List Nat) (e : Nat) : (normalize w e).1.length = w.length := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [normalize, ih]\n\ntheorem normalize_sign (w : List Nat) (e : Nat) : sign (normalize w e).1 = sign w :=\n  sign_of_length _ _ (normalize_length w e)\n\ntheorem normalize_carry (w : List Nat) (e : Nat)\n    (he : e ≤ 1) (hw : ∀ x ∈ w, x ≤ 18) : (normalize w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => exact he\n  | cons x xs ih =>\n    have hx : x ≤ 18 := hw x (by simp)\n    exact ih ((x + e) / 10) (by omega) (by intro y hy; exact hw y (by simp [hy]))\n\ntheorem normalize_alt (w : List Nat) (e : Nat) :\n    (alt (normalize w e).1 + sign w * ((normalize w e).2 : Int) - alt w - (e : Int)) % 11 = 0 := by\n  induction w generalizing e with\n  | nil => simp [normalize, alt, sign]\n  | cons x xs ih =>\n    have h := ih ((x + e) / 10)\n    rcases sign_cases xs with hs | hs\n    all_goals\n      simp only [normalize, alt, sign, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg] at *\n      omega\n\ntheorem alt_zip (a b : List Nat) (h : a.length = b.length) :\n    alt (List.zipWith (fun x y => x + y) a b) = alt a + alt b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => simp [alt]\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      have hh : xs.length = ys.length := by simpa using h\n      simp only [List.zipWith_cons_cons, alt, Int.ofNat_add, ih ys hh]\n      omega\n\ntheorem charge_append_bulk (c : Nat) (w : List Nat) : charge c (w ++ [c]) = charge c w := by\n  rw [charge, alt_append, sign_append]\n  rcases sign_cases w with h | h <;> simp [charge, alt, sign, h] <;> omega\n\ntheorem charge_trim (c : Nat) (w : List Nat) : charge c (trim c w) = charge c w := by\n  have h (v : List Nat) :\n      charge c (v.dropWhile (fun x => x == c)).reverse = charge c v.reverse := by\n    induction v with\n    | nil => simp [charge, alt, sign]\n    | cons x xs ih =>\n      by_cases hc : x = c\n      · subst x\n        simpa [List.dropWhile_cons, List.reverse_cons, charge_append_bulk] using ih\n      · simp [List.dropWhile_cons_of_neg, hc]\n  simpa [trim] using h w.reverse\n\ndef rawZero (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (R.1.reverse ++ [c - 9 * k])\n\ndef rawOne (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (1 :: R.1.reverse)\n\ntheorem raw_zero_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\n    (hg : (normalize B.reverse k).2 = 0) :\n    (charge (2 * (c - 9 * k)) (rawZero c k B) - 2 * charge c B) % 11 = 0 := by\n  let D := (normalize B 0).1\n  let e := (normalize B 0).2\n  let R := (normalize B.reverse k).1\n  have hD := normalize_alt B 0\n  have hR := normalize_alt B.reverse k\n  have hDL : D.length = B.length := normalize_length B 0\n  have hRL : R.length = B.length := by simpa [R] using normalize_length B.reverse k\n  have hDS : sign D = sign B := normalize_sign B 0\n  have hRS : sign R = sign B := by simpa [R, sign_reverse] using normalize_sign B.reverse k\n  have hsraw : sign (rawZero c k B) = -sign B := by\n    have hh : (rawZero c k B).length = (B ++ [0]).length := by\n      simp [rawZero, normalize_length]\n    simpa [sign_append, sign] using sign_of_length _ _ hh\n  have ha : alt (rawZero c k B) =\n      alt D + sign B * ((c + e - 10 * k : Nat) : Int) - sign B * alt R +\n      sign B * ((c - 9 * k : Nat) : Int) := by\n    unfold rawZero\n    rw [alt_zip _ _ (by simp [normalize_length])]\n    simp only [alt_append, alt_reverse, normalize_sign, sign_reverse, alt, Int.sub_zero]\n    rcases sign_cases B with hs | hs <;> simp [D, R, e, hs] <;> omega\n  simp only [hg, sign_reverse, alt_reverse] at hR\n  change (alt D + sign B * (e : Int) - alt B - 0) % 11 = 0 at hD\n  change (alt R + sign B * (0 : Int) - (-sign B * alt B) - (k : Int)) % 11 = 0 at hR\n  rw [charge, ha, hsraw]\n  rcases sign_cases B with hs | hs\n  all_goals\n    simp only [charge, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg, Int.zero_mul,\n      Int.mul_zero, Int.ofNat_mul] at *\n    omega\n\ntheorem raw_one_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\n    (hg : (normalize B.reverse k).2 = 1) :\n    charge (2 * (c - 9 * k)) (rawOne c k B) % 11 = 0 := by\n  let D := (normalize B 0).1\n  let e := (normalize B 0).2\n  let R := (normalize B.reverse k).1\n  have hD := normalize_alt B 0\n  have hR := normalize_alt B.reverse k\n  have hsraw : sign (rawOne c k B) = -sign B := by\n    have hh : (rawOne c k B).length = (B ++ [0]).length := by\n      simp [rawOne, normalize_length]\n    simpa [sign_append, sign] using sign_of_length _ _ hh\n  have ha : alt (rawOne c k B) =\n      alt D + sign B * ((c + e - 10 * k : Nat) : Int) + 1 + sign B * alt R := by\n    unfold rawOne\n    rw [alt_zip _ _ (by simp [normalize_length])]\n    simp only [alt_append, alt, alt_reverse, normalize_sign, sign_reverse, Int.sub_zero]\n    rcases sign_cases B with hs | hs <;> simp [D, R, e, hs] <;> omega\n  simp only [hg, sign_reverse, alt_reverse] at hR\n  change (alt D + sign B * (e : Int) - alt B - 0) % 11 = 0 at hD\n  change (alt R + sign B * (1 : Int) - (-sign B * alt B) - (k : Int)) % 11 = 0 at hR\n  rw [charge, ha, hsraw]\n  rcases sign_cases B with hs | hs\n  all_goals\n    simp only [charge, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg, Int.zero_mul,\n      Int.mul_zero, Int.ofNat_mul] at *\n    omega\n\ntheorem step_charge_nonoverflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0) :\n    (charge (step c B).1 (step c B).2 - 2 * charge c B) % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_zero_charge c k B hck hg\n  simpa [step, hg, rawZero, charge_trim, k] using h\n\ntheorem step_charge_overflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_one_charge c k B hck hg\n  simpa [step, hg, rawOne, charge_trim, k] using h\n\ntheorem step_charge_preserves_zero (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hB : ∀ x ∈ B, x ≤ 18) (hz : charge c B % 11 = 0) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  have hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 ≤ 1 := by\n    apply normalize_carry\n    · split <;> omega\n    · intro x hx\n      exact hB x (by simpa using hx)\n  by_cases hzero : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0\n  · have h := step_charge_nonoverflow c B hc0 hc1 hc9 hzero\n    omega\n  · have hone : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1 := by omega\n    exact step_charge_overflow c B hc0 hc1 hc9 hone\n\n#print axioms sign_cases\n#print axioms sign_append\n#print axioms alt_append\n#print axioms sign_reverse\n#print axioms alt_reverse\n#print axioms sign_of_length\n#print axioms normalize_length\n#print axioms normalize_sign\n#print axioms normalize_carry\n#print axioms normalize_alt\n#print axioms alt_zip\n#print axioms charge_append_bulk\n#print axioms charge_trim\n#print axioms raw_zero_charge\n#print axioms raw_one_charge\n#print axioms step_charge_nonoverflow\n#print axioms step_charge_overflow\n#print axioms step_charge_preserves_zero\n\nend P196.Agent3.Charge\n",
+    "complete_consumed_regions": [
+      {
+        "name": "normalize",
+        "start_utf8": 616,
+        "end_utf8": 790,
+        "body": "def normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\n",
+        "pin": {
+          "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+          "bytes": 174,
+          "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+        }
+      },
+      {
+        "name": "trim",
+        "start_utf8": 790,
+        "end_utf8": 889,
+        "body": "def trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+        "pin": {
+          "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+          "bytes": 99,
+          "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+        }
+      },
+      {
+        "name": "step",
+        "start_utf8": 889,
+        "end_utf8": 1267,
+        "body": "def step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\n",
+        "pin": {
+          "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+          "bytes": 378,
+          "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+        }
+      }
+    ],
+    "object_custody": "Separate original-provider obligation; no object fetched or rebuilt."
+  },
+  "prior_work": {
+    "operator_bridge": {
+      "source": {
+        "git_blob_sha": "d2870d797815266dc6c55e9aba327dd280e2d116",
+        "bytes": 9755,
+        "sha256": "37c672a5e954267d0194d322556528057876fb33707fae0ddefe38bc8b803454"
+      },
+      "scope": "Complete original Charge state to normalized-left; no arbitrary actual local-band extraction."
+    },
+    "coordination": "Periodic explicitly confirmed no existing arbitrary-local-band adapter or competing claim; Root authorized this distinct mechanism."
+  },
+  "checks": [
+    {
+      "name": "current_source_full_readback",
+      "pass": true
+    },
+    {
+      "name": "complete_foundation_identity",
+      "pass": true
+    },
+    {
+      "name": "complete_charge_identity",
+      "pass": true
+    },
+    {
+      "name": "foundation_region_carry",
+      "pass": true
+    },
+    {
+      "name": "foundation_region_output",
+      "pass": true
+    },
+    {
+      "name": "foundation_region_carry_bounded",
+      "pass": true
+    },
+    {
+      "name": "foundation_region_extended",
+      "pass": true
+    },
+    {
+      "name": "foundation_region_folded_carry_transition",
+      "pass": true
+    },
+    {
+      "name": "foundation_region_folded_emission_no_overflow",
+      "pass": true
+    },
+    {
+      "name": "foundation_region_folded_emission_overflow",
+      "pass": true
+    },
+    {
+      "name": "foundation_region_folded_delay_update",
+      "pass": true
+    },
+    {
+      "name": "foundation_region_Admissible",
+      "pass": true
+    },
+    {
+      "name": "foundation_region_nextColumns",
+      "pass": true
+    },
+    {
+      "name": "charge_region_normalize",
+      "pass": true
+    },
+    {
+      "name": "charge_region_trim",
+      "pass": true
+    },
+    {
+      "name": "charge_region_step",
+      "pass": true
+    },
+    {
+      "name": "eleven_own_declarations",
+      "pass": true
+    },
+    {
+      "name": "two_public_theorems",
+      "pass": true
+    },
+    {
+      "name": "exact_two_imports",
+      "pass": true
+    },
+    {
+      "name": "one_cell_clock_premise",
+      "pass": true
+    },
+    {
+      "name": "two_cell_step_premise",
+      "pass": true
+    },
+    {
+      "name": "actual_prefix_k_plus_one",
+      "pass": true
+    },
+    {
+      "name": "original_step_and_trim",
+      "pass": true
+    },
+    {
+      "name": "no_assumed_future_band",
+      "pass": true
+    },
+    {
+      "name": "no_evaluator_or_placeholder",
+      "pass": true
+    }
+  ],
+  "check_count": 25,
+  "failed": [],
+  "findings": [
+    {
+      "topic": "Forward scan",
+      "finding": "The list normalizer starts at the actual carry at a; its exit is carry q(a+n). The selected cap uses a=0."
+    },
+    {
+      "topic": "Reverse scan",
+      "finding": "The reversed prefix starts at actual carry q(L−k) 和 ends at the original global carry qL. Original symmetry supplies each reflected coefficient."
+    },
+    {
+      "topic": "First reset",
+      "finding": "A coefficient6 or12 sends either binary reverse inlet to c/10. This identifies the actual global clock with the original cap clock."
+    },
+    {
+      "topic": "Second reset",
+      "finding": "The coefficient at k+1 fixes carry q(L−1−k), hence the extra boundary high digit. It is a separate physical cell."
+    },
+    {
+      "topic": "No overflow",
+      "finding": "The two normalized digit prefixes receive one exact boundary digit each; original folded_emission_no_overflow identifies their pointwise sum."
+    },
+    {
+      "topic": "Overflow",
+      "finding": "The high digit list begins with the actual appended1, followed by the reversed normalizer output. The exact delayed digit theorem fixes every later position."
+    },
+    {
+      "topic": "Trimming",
+      "finding": "The equality uses original Charge.trim on the actual k+1 output prefix. It does not treat charge_trim, an integer invariant, as operator invariance."
+    },
+    {
+      "topic": "Interior scope",
+      "finding": "No whole-word single-stock representation is assumed. Coefficients after k+1 remain unrestricted subject to original admissibility."
+    },
+    {
+      "topic": "Normalization scope",
+      "finding": "The input cap is the literal selected prefix; it need not already be maximally trimmed. Iteration requires selecting the new trimmed prefix and proving a new resetting band there."
+    },
+    {
+      "topic": "Persistence limit",
+      "finding": "This one-step identity alone does not bound future cap length or absorbed cells. No all-time or actual196 conclusion follows."
+    },
+    {
+      "topic": "Prior work",
+      "finding": "The retained d287 bridge begins with a complete Charge state. This source derives that original step directly from an actual finite-row local guard; it does not repeat the normalized-left Segment proof."
+    }
+  ],
+  "finding_count": 11,
+  "operations": {
+    "new_source": 1,
+    "graph_evaluations": 0,
+    "predicate_evaluations": 0,
+    "accepted_table_replays": 0,
+    "native_calls": 0,
+    "binary_reads": 0,
+    "original_requests": 0,
+    "ref_mutations": 0
+  },
+  "acceptance_credit": 0
+}

@@ -1,0 +1,697 @@
+{
+  "schema": "p196.bounded-source-interface-peer.v1",
+  "status": "CLOSED60_NO_SUBJECT_CORRECTION_NATIVE_PENDING",
+  "reviewer": "/root/recovered_frontier",
+  "selected_source": {
+    "git_blob": "83b262ba1596edcf7bc00eb6ce02945f8e789389",
+    "bytes": 8424,
+    "sha256": "bc0d5bed207093947e81af683a5c2bdce4697a499b865355c9b13c789152ef2a"
+  },
+  "module": "P196.NeutralNineCap.AlternatingOverflowFiniteEightChanges",
+  "canonical_source_path": "lean/P196/NeutralNineCap/AlternatingOverflowFiniteEightChanges.lean",
+  "complete_selected_source": "import P196.NeutralNineCap.AlternatingOverflowFiniteFirstThree\nimport P196.NeutralNineCap.AlternatingOverflowFiniteWidth\nimport P196.NeutralNineCap.AlternatingOverflowFifthPhysicalBridge\nimport P196.NeutralNineCap.AlternatingOverflowFifthPath\n\n/-! Eight actual adjacent changes from a finite original carry window. -/\nnamespace NeutralNineCap.AlternatingOverflowFiniteEightChanges\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen NeutralNineCap.AlternatingOverflowJointRank\nopen NeutralNineCap.AlternatingOverflowEventualJointCycle\nopen NeutralNineCap.AlternatingOverflowFiniteFirstThree\nopen NeutralNineCap.AlternatingOverflowFiniteWidth\nopen NeutralNineCap.AlternatingOverflowFifthRank\nopen NeutralNineCap.AlternatingOverflowFifthPhysicalBridge\nopen NeutralNineCap.AlternatingOverflowFifthPath\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate theorem cycle_has_phase (s : Nat×Nat) (hc : cycle s=true) :\n    ∃ p : Fin 4,s=(phaseA p.val,phaseX p.val) := by\n  simp only [cycle,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq] at hc\n  rcases hc with ((⟨ha,hx⟩|⟨ha,hx⟩)|⟨ha,hx⟩)|⟨ha,hx⟩\n  · exact ⟨0,Prod.ext ha hx⟩\n  · exact ⟨1,Prod.ext ha hx⟩\n  · exact ⟨2,Prod.ext ha hx⟩\n  · exact ⟨3,Prod.ext ha hx⟩\n\n/-- Only the new four-input phase encoding is evaluated here. -/\nprivate theorem phase_cycle_next :\n    ∀ p : Fin 4,\n      cycleNext (phaseA p.val,phaseX p.val)=\n        (phaseA (nextPhase p.val),phaseX (nextPhase p.val)) := by\n  decide +kernel\n\n/-- Seven actual even rows suffice for four consecutive prefix changes.\nOnly the original carry values at offsets0 through94 are assumed. -/\ntheorem ninety_five_clocks_force_four_prefix_changes\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hclock : ∀ i,i<95→carry (iterPairs q L i).2 (iterPairs q L i).1=i%2) :\n    ∃ j,j≤6 ∧ FourPrefixChanges (iterPairs q L (2*((7+j)+1))).2 := by\n  let S:=fun i => iterPairs q L (2*((7+i)+1))\n  have hd:=finite_alternation_joint_data L q hAd 20 hclock\n  have hc (i : Nat) (hi : i≤5) :\n      (S i).2 0=8 ∧ cycle (evenJoint q L (7+i))=true ∧\n      evenJoint q L ((7+i)+1)=cycleNext (evenJoint q L (7+i)) :=\n    finite_alternation_first_three_cycle L q hAd 20 hclock (7+i)\n      (by omega) (by omega)\n  obtain ⟨p0,hp0⟩:=cycle_has_phase (evenJoint q L 7) (hc 0 (by decide)).2.1\n  let p : Nat→Fin 4 := fun i => ⟨(p0.val+i)%4,Nat.mod_lt _ (by decide)⟩\n  have hphaseStep (i : Nat) : (p (i+1)).val=nextPhase (p i).val := by\n    dsimp [p,nextPhase]\n    omega\n  have hphase : ∀ i,i≤6→\n      evenJoint q L (7+i)=(phaseA (p i).val,phaseX (p i).val) := by\n    intro i\n    induction i with\n    | zero =>\n      intro _\n      simpa only [p,Nat.add_zero,Nat.mod_eq_of_lt p0.isLt] using hp0\n    | succ i ih =>\n      intro hi\n      have hp:=ih (by omega)\n      have hs:=(hc i (by omega)).2.2\n      have he : evenJoint q L (7+(i+1))=\n          cycleNext (evenJoint q L (7+i)) := by\n        simpa only [Nat.add_assoc] using hs\n      calc\n        evenJoint q L (7+(i+1))=cycleNext (evenJoint q L (7+i)) := he\n        _=cycleNext (phaseA (p i).val,phaseX (p i).val) := congrArg cycleNext hp\n        _=(phaseA (nextPhase (p i).val),phaseX (nextPhase (p i).val)) :=\n          phase_cycle_next (p i)\n        _=(phaseA (p (i+1)).val,phaseX (p (i+1)).val) := by rw [hphaseStep]\n  have adm (i : Nat) : Admissible (S i).1 (S i).2 :=\n    CarryHistory.iterPairs_admissible q L (2*((7+i)+1)) hAd\n  have width (i : Nat) (hi : i≤6) : (S i).1=L+(7+i)+1 := by\n    have hw:=finite_alternation_width L q 95 hclock (2*((7+i)+1)) (by omega)\n    change (S i).1=L+2*((7+i)+1)/2 at hw\n    omega\n  have wide (i : Nat) (hi : i≤6) : 9≤(S i).1 := by\n    have hw:=width i hi\n    have hL:=hAd.1\n    omega\n  let y:=fun i => (S i).2 3\n  let z:=fun i => (S i).2 4\n  have bound (i : Nat) (hi : i≤6) : y i≤18 ∧ z i≤18 := by\n    have hw:=wide i hi\n    exact ⟨(adm i).2.2.1 3 (by omega),(adm i).2.2.1 4 (by omega)⟩\n  have step : ∀ i,i<6→∃ u v : Fin 2,\n      (p (i+1)).val=nextPhase (p i).val ∧\n      y (i+1)=nextFourth (p i).val (y i) (z i) u.val v.val ∧\n      z (i+1)=nextFifth (p i).val (y i) (z i) u.val v.val ∧\n      jointCompatible (p i).val (y i) (z i) u.val v.val=true := by\n    intro i hi\n    let Q:=nextColumns (S i).2 (S i).1\n    have hwS:=wide i (by omega)\n    have localClock (k : Nat) (hk : k<2) :\n        carry (iterPairs (S i).2 (S i).1 k).2\n          (iterPairs (S i).2 (S i).1 k).1=k%2 := by\n      change carry (iterPairs (iterPairs q L (2*((7+i)+1))).2\n        (iterPairs q L (2*((7+i)+1))).1 k).2\n        (iterPairs (iterPairs q L (2*((7+i)+1))).2\n          (iterPairs q L (2*((7+i)+1))).1 k).1=k%2\n      rw [originalIterPairsShift]\n      have hh:=hclock (2*((7+i)+1)+k) (by omega)\n      simpa [Nat.add_mod,Nat.mul_mod] using hh\n    have hf : carry (S i).2 (S i).1=0 := localClock 0 (by decide)\n    have hw : nextWidth (S i).2 (S i).1=(S i).1 := by\n      simp only [nextWidth,hf,ite_true]\n    have hg : carry Q (S i).1=1 := by\n      have hh:=localClock 1 (by decide)\n      change carry Q (nextWidth (S i).2 (S i).1)=1 at hh\n      simpa only [hw] using hh\n    have hp : iterPairs (S i).2 (S i).1 2=S (i+1) := by\n      have ht : 2*((7+i)+1)+2=2*((7+(i+1))+1) := by omega\n      simpa only [ht] using originalIterPairsShift L q (2*((7+i)+1)) 2\n    have hcell (k : Nat) :\n        nextColumns Q (S i).1 k=(S (i+1)).2 k := by\n      have hh:=congrArg (fun a : Nat×(Nat→Nat) => a.2 k) hp\n      simpa only [iterPairs,hw] using hh\n    have hnow:=hphase i (by omega)\n    change ((S i).2 1,(S i).2 2)=\n      (phaseA (p i).val,phaseX (p i).val) at hnow\n    have hA : (S i).2 1=phaseA (p i).val := congrArg Prod.fst hnow\n    have hX : (S i).2 2=phaseX (p i).val := congrArg Prod.snd hnow\n    have hn:=hphase (i+1) (by omega)\n    change ((S (i+1)).2 1,(S (i+1)).2 2)=\n      (phaseA (p (i+1)).val,phaseX (p (i+1)).val) at hn\n    rw [hphaseStep] at hn\n    have hnext : (nextColumns Q (S i).1 1,nextColumns Q (S i).1 2)=\n        (phaseA (nextPhase (p i).val),phaseX (nextPhase (p i).val)) :=\n      (Prod.ext (hcell 1) (hcell 2)).trans hn\n    have hhead:=(hd.2.2.2 (7+i) (by omega)).1\n    have hback:=(hd.2.2.2 (7+i) (by omega)).2.2\n    let u:=carry (S i).2 ((S i).1-5)\n    let v:=carry Q ((S i).1-5)\n    have hb:=actual_pair_fifth_compatible (S i).1 (S i).2 (adm i)\n      (by omega) hhead (p i) hA hX hback hf hg hnext\n    change u≤1 ∧ v≤1 ∧\n      jointCompatible (p i).val (y i) (z i) u v=true ∧\n      nextColumns Q (S i).1 3=nextFourth (p i).val (y i) (z i) u v ∧\n      nextColumns Q (S i).1 4=nextFifth (p i).val (y i) (z i) u v at hb\n    have hu:=hb.1\n    have hv:=hb.2.1\n    have hy : y (i+1)=nextFourth (p i).val (y i) (z i) u v :=\n      (hcell 3).symm.trans hb.2.2.2.1\n    have hz : z (i+1)=nextFifth (p i).val (y i) (z i) u v :=\n      (hcell 4).symm.trans hb.2.2.2.2\n    exact ⟨⟨u,by omega⟩,⟨v,by omega⟩,hphaseStep i,hy,hz,hb.2.2.1⟩\n  obtain ⟨i,hi,hgood⟩:=seven_states_force_four_changes p y z bound step\n  have hhead:=(hd.2.2.2 (7+i) (by omega)).1\n  have hph:=hphase i hi\n  change ((S i).2 1,(S i).2 2)=\n    (phaseA (p i).val,phaseX (p i).val) at hph\n  have hA : (S i).2 1=phaseA (p i).val := congrArg Prod.fst hph\n  have hX : (S i).2 2=phaseX (p i).val := congrArg Prod.snd hph\n  exact ⟨i,hi,phase_four_changes_give_prefix (S i).2 (p i) (y i) (z i)\n    hhead hA hX rfl rfl hgood⟩\n\n/-- Original symmetry gives eight strictly ordered in-width changes\nin one of the seven rows at times16,18,20,22,24,26,28. -/\ntheorem ninety_five_clocks_force_eight_changes\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hclock : ∀ i,i<95→carry (iterPairs q L i).2 (iterPairs q L i).1=i%2) :\n    ∃ j,j≤6 ∧\n      EightChangeIndices (iterPairs q L (2*((7+j)+1))).1\n        (iterPairs q L (2*((7+j)+1))).2 := by\n  obtain ⟨j,hj,hc⟩:=ninety_five_clocks_force_four_prefix_changes L q hAd hclock\n  have hw:=finite_alternation_width L q 95 hclock (2*((7+j)+1)) (by omega)\n  have hL:=hAd.1\n  have hW : 9≤(iterPairs q L (2*((7+j)+1))).1 := by omega\n  have had:=CarryHistory.iterPairs_admissible q L (2*((7+j)+1)) hAd\n  exact ⟨j,hj,four_prefix_changes_give_eight _ _ had hW hc⟩\n\n#print axioms ninety_five_clocks_force_four_prefix_changes\n#print axioms ninety_five_clocks_force_eight_changes\nend NeutralNineCap.AlternatingOverflowFiniteEightChanges\n",
+  "own_headers": [
+    {
+      "name": "cycle_has_phase",
+      "private": true,
+      "header": "private theorem cycle_has_phase (s : Nat×Nat) (hc : cycle s=true) :\n    ∃ p : Fin 4,s=(phaseA p.val,phaseX p.val)",
+      "header_pin": {
+        "git_blob": "d074ee9b8e7dd6d740e844d273f8c4f5ec804b8b",
+        "bytes": 117,
+        "sha256": "4ac43763863d563b41b0cf9486ce9fa5bf715b304ce6ed936372bc8d068ec78b"
+      }
+    },
+    {
+      "name": "phase_cycle_next",
+      "private": true,
+      "header": "private theorem phase_cycle_next :\n    ∀ p : Fin 4,\n      cycleNext (phaseA p.val,phaseX p.val)=\n        (phaseA (nextPhase p.val),phaseX (nextPhase p.val))",
+      "header_pin": {
+        "git_blob": "86d93c5123dc2451bc09712ed5b664fbc165b502",
+        "bytes": 159,
+        "sha256": "1554dff6aae18f5ff4f0575cb62adc780fa29886d6383d0a6c00518b347b2a78"
+      }
+    },
+    {
+      "name": "ninety_five_clocks_force_four_prefix_changes",
+      "private": false,
+      "header": "theorem ninety_five_clocks_force_four_prefix_changes\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hclock : ∀ i,i<95→carry (iterPairs q L i).2 (iterPairs q L i).1=i%2) :\n    ∃ j,j≤6 ∧ FourPrefixChanges (iterPairs q L (2*((7+j)+1))).2",
+      "header_pin": {
+        "git_blob": "3694a32cab5c1044e47a8920cd9d114a553c7aee",
+        "bytes": 256,
+        "sha256": "03289b606cf7ff28862240ebc80630546a2be68a3e22f5dbdd9c66f1b62e8fc2"
+      }
+    },
+    {
+      "name": "ninety_five_clocks_force_eight_changes",
+      "private": false,
+      "header": "theorem ninety_five_clocks_force_eight_changes\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hclock : ∀ i,i<95→carry (iterPairs q L i).2 (iterPairs q L i).1=i%2) :\n    ∃ j,j≤6 ∧\n      EightChangeIndices (iterPairs q L (2*((7+j)+1))).1\n        (iterPairs q L (2*((7+j)+1))).2",
+      "header_pin": {
+        "git_blob": "c15dcc2a25e6d522a6f6b2571f7d874869273675",
+        "bytes": 297,
+        "sha256": "f1a2785ea2f3106b482014eb4b37a4b032c768a28c4b78ecf2ccbeb983eb7bc1"
+      }
+    }
+  ],
+  "direct_supplier_identities": [
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFiniteFirstThree",
+      "pin": {
+        "git_blob": "217e35ce19cca6ce55be658801b96e9a416985f8",
+        "bytes": 6849,
+        "sha256": "070b0d90f09bd5f53b21a822746133f38226c4bf35a29dac079611a49de26d7b"
+      },
+      "peer": {
+        "git_blob": "bbf387ab67221dc484fc8a2200b2a8558e0e4ec4",
+        "bytes": 18064,
+        "sha256": "fb2024a36fbbdda8ca43f1cb7f4674a45b8e1994d9b0b7c1f9533d1902c4e9c7"
+      },
+      "status": "PENDING_NATIVE_ACCEPTANCE"
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFiniteWidth",
+      "pin": {
+        "git_blob": "49d10fa4c59b88096c55e66d17e4e503ecbefb60",
+        "bytes": 1577,
+        "sha256": "6c7c64a77dab5e0212f82b64fd81b5f7bd3bd42e429c46ecaa7e3e388c0848b9"
+      },
+      "peer": {
+        "git_blob": "7298bd5a537e797a54985a5e369c8b59c80a5c1f",
+        "bytes": 6100,
+        "sha256": "3ffa7292a020e0ed857522c5f6c4cc25bfa274cabe1a5437a792e965d8d590e8"
+      },
+      "status": "PENDING_NATIVE_ACCEPTANCE"
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthPhysicalBridge",
+      "pin": {
+        "git_blob": "89b944aae26a8d7ef86a1dd0d3efd203d453ced1",
+        "bytes": 5685,
+        "sha256": "8adcdd6250f8b5f9989610a62364f024a7b5968236b467b0f6163b2faeef08ff"
+      },
+      "peer": {
+        "git_blob": "3bf5e93ca14fb6fb7af29f317a1690fa413fa125",
+        "bytes": 30647,
+        "sha256": "ee3f5a1598218b2c7bef65f92684435269a0b5e63e97721c3284894e34e81810"
+      },
+      "status": "PENDING_NATIVE_ACCEPTANCE"
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthPath",
+      "pin": {
+        "git_blob": "1bbceb8cffb02931f6ab2277529b7a205cb3d3f9",
+        "bytes": 5801,
+        "sha256": "4bd64e86b77b76b724a8869403664bebd64aa265af660f7797817b399a4d4296"
+      },
+      "peer": {
+        "git_blob": "36fe3ecd0313ba01cdf49a0c4ea3405511578f27",
+        "bytes": 19135,
+        "sha256": "f1d6d7494c123cf913753f90c20b7bd76325693b82166e2eb899c358fabea899"
+      },
+      "status": "PENDING_NATIVE_ACCEPTANCE"
+    }
+  ],
+  "complete_consumed_public_headers": [
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFiniteFirstThree",
+      "source": {
+        "git_blob": "217e35ce19cca6ce55be658801b96e9a416985f8",
+        "bytes": 6849,
+        "sha256": "070b0d90f09bd5f53b21a822746133f38226c4bf35a29dac079611a49de26d7b"
+      },
+      "name": "finite_alternation_joint_data",
+      "complete_header": "theorem finite_alternation_joint_data\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q) (N : Nat)\n    (hclock : ∀ i,i<2*N+55→\n      carry (iterPairs q L i).2 (iterPairs q L i).1=i%2) :\n    (∀ i,i≤N→(evenJoint q L i).1≤18 ∧ (evenJoint q L i).2≤18) ∧\n    (∀ i,i≤N→core (evenJoint q L i).1=true) ∧\n    (∀ i,i<N→∃ u v : Fin 2,\n      evenJoint q L (i+1)=jointStep (evenJoint q L i).1\n        (evenJoint q L i).2 u.val v.val) ∧\n    (∀ i,i≤N→\n      let S:=iterPairs q L (2*(i+1))\n      S.2 0=8 ∧ nextColumns S.2 S.1 0=17 ∧ carry S.2 (S.1-1)=1)",
+      "pin": {
+        "git_blob": "665e2b3706bff0570a8b5211b043401cc9b0d850",
+        "bytes": 584,
+        "sha256": "ee89cd080b51cf3ebc07653fe20c7601214ed3edd47ab7248f6b215d06bb3090"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFiniteFirstThree",
+      "source": {
+        "git_blob": "217e35ce19cca6ce55be658801b96e9a416985f8",
+        "bytes": 6849,
+        "sha256": "070b0d90f09bd5f53b21a822746133f38226c4bf35a29dac079611a49de26d7b"
+      },
+      "name": "finite_alternation_first_three_cycle",
+      "complete_header": "theorem finite_alternation_first_three_cycle\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q) (N : Nat)\n    (hclock : ∀ i,i<2*N+55→\n      carry (iterPairs q L i).2 (iterPairs q L i).1=i%2)\n    (n : Nat) (hn : 7≤n) (hN : n+8≤N) :\n    (iterPairs q L (2*(n+1))).2 0=8 ∧\n      cycle (evenJoint q L n)=true ∧\n      evenJoint q L (n+1)=cycleNext (evenJoint q L n)",
+      "pin": {
+        "git_blob": "23a53e506733a97aea80c7d310c48c987beb7609",
+        "bytes": 374,
+        "sha256": "65dd0fe54c967c993ab0e1aaa2762df22dc298619b248438fd0c00d65af86c4b"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFiniteWidth",
+      "source": {
+        "git_blob": "49d10fa4c59b88096c55e66d17e4e503ecbefb60",
+        "bytes": 1577,
+        "sha256": "6c7c64a77dab5e0212f82b64fd81b5f7bd3bd42e429c46ecaa7e3e388c0848b9"
+      },
+      "name": "finite_alternation_width",
+      "complete_header": "theorem finite_alternation_width\n    (L : Nat) (q : Nat→Nat) (K : Nat)\n    (hclock : ∀ i,i<K→carry (iterPairs q L i).2 (iterPairs q L i).1=i%2)\n    (t : Nat) (ht : t≤K) :\n    (iterPairs q L t).1=L+t/2",
+      "pin": {
+        "git_blob": "fa4d178b7a06e22c382e352cf48c37a6e2e32731",
+        "bytes": 209,
+        "sha256": "05f97458be2e0eaa0807760f83db25d6a8ec614f5d2372aac414738e634fb4b9"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthPhysicalBridge",
+      "source": {
+        "git_blob": "89b944aae26a8d7ef86a1dd0d3efd203d453ced1",
+        "bytes": 5685,
+        "sha256": "8adcdd6250f8b5f9989610a62364f024a7b5968236b467b0f6163b2faeef08ff"
+      },
+      "name": "actual_pair_fifth_compatible",
+      "complete_header": "theorem actual_pair_fifth_compatible\n    (W : Nat) (q : Nat → Nat) (hAd : Admissible W q)\n    (hW : 5 ≤ W) (hhead : q 0 = 8) (p : Fin 4)\n    (hphaseA : q 1 = phaseA p.val)\n    (hphaseX : q 2 = phaseX p.val)\n    (hback : carry q (W-1) = 1) (hflat : carry q W = 0)\n    (hgrow : carry (nextColumns q W) W = 1)\n    (hnext :\n      (nextColumns (nextColumns q W) W 1,\n        nextColumns (nextColumns q W) W 2) =\n      (phaseA (nextPhase p.val), phaseX (nextPhase p.val))) :\n    let Q := nextColumns q W\n    let u := carry q (W-5)\n    let v := carry Q (W-5)\n    u ≤ 1 ∧ v ≤ 1 ∧\n      jointCompatible p.val (q 3) (q 4) u v = true ∧\n      nextColumns Q W 3 = nextFourth p.val (q 3) (q 4) u v ∧\n      nextColumns Q W 4 = nextFifth p.val (q 3) (q 4) u v",
+      "pin": {
+        "git_blob": "d42bcc07af40a63967ce52b70e948e4e75993287",
+        "bytes": 760,
+        "sha256": "02616e67dacc7ee76f28d919bd2fd556274cb30406a4ccb36de8736dec4bd754"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthPath",
+      "source": {
+        "git_blob": "1bbceb8cffb02931f6ab2277529b7a205cb3d3f9",
+        "bytes": 5801,
+        "sha256": "4bd64e86b77b76b724a8869403664bebd64aa265af660f7797817b399a4d4296"
+      },
+      "name": "seven_states_force_four_changes",
+      "complete_header": "theorem seven_states_force_four_changes\n    (p : Nat→Fin 4) (y z : Nat→Nat)\n    (hb : ∀ i,i≤6→y i≤18 ∧ z i≤18)\n    (hstep : ∀ i,i<6→∃ u v : Fin 2,\n      (p (i+1)).val=nextPhase (p i).val ∧\n      y (i+1)=nextFourth (p i).val (y i) (z i) u.val v.val ∧\n      z (i+1)=nextFifth (p i).val (y i) (z i) u.val v.val ∧\n      jointCompatible (p i).val (y i) (z i) u.val v.val=true) :\n    ∃ i,i≤6 ∧ fourChanges (p i).val (y i) (z i)=true",
+      "pin": {
+        "git_blob": "0aa6092b2f21494016e1220fc7e40630babb7d6e",
+        "bytes": 461,
+        "sha256": "8a138fe1c801947f2b52eba71d2c07dcd60c52c0c57a45e2ac659c0c0f9f2d7c"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthPath",
+      "source": {
+        "git_blob": "1bbceb8cffb02931f6ab2277529b7a205cb3d3f9",
+        "bytes": 5801,
+        "sha256": "4bd64e86b77b76b724a8869403664bebd64aa265af660f7797817b399a4d4296"
+      },
+      "name": "phase_four_changes_give_prefix",
+      "complete_header": "theorem phase_four_changes_give_prefix\n    (q : Nat→Nat) (p : Fin 4) (y z : Nat)\n    (hhead : q 0=8) (ha : q 1=phaseA p.val) (hx : q 2=phaseX p.val)\n    (hy : q 3=y) (hz : q 4=z)\n    (hc : fourChanges p.val y z=true) :\n    FourPrefixChanges q",
+      "pin": {
+        "git_blob": "cd4489881923b894db22213b5c463d81e8a5d4f4",
+        "bytes": 245,
+        "sha256": "040f9f9b91810b6ea0e53479226adbbc4f470bd08e0c0a2a01592934bbdaf542"
+      }
+    },
+    {
+      "module": "P196.NeutralNineCap.AlternatingOverflowFifthPath",
+      "source": {
+        "git_blob": "1bbceb8cffb02931f6ab2277529b7a205cb3d3f9",
+        "bytes": 5801,
+        "sha256": "4bd64e86b77b76b724a8869403664bebd64aa265af660f7797817b399a4d4296"
+      },
+      "name": "four_prefix_changes_give_eight",
+      "complete_header": "theorem four_prefix_changes_give_eight\n    (W : Nat) (q : Nat→Nat) (hAd : Admissible W q)\n    (hW : 9≤W) (hc : FourPrefixChanges q) :\n    EightChangeIndices W q",
+      "pin": {
+        "git_blob": "f472b540ef4fddd0b55c71b0d948df86d41281a6",
+        "bytes": 165,
+        "sha256": "02a864ad48b65d94ea9dafcf1df2bcb202d33afecdc05f77a089d80c9a1f5cd2"
+      }
+    }
+  ],
+  "complete_consumed_definitions": [
+    {
+      "name": "cycle",
+      "source": {
+        "git_blob": "0a1492375efaaff29ed88438c8474e751b96d8d4",
+        "bytes": 3908,
+        "sha256": "738b7bf77277c6d6c24b78b7453d641d42cc66722b378e13da049d51cae550b4"
+      },
+      "body": "def cycle (s : Nat×Nat) : Bool :=\n  (s.1==12 && s.2==9) ||\n  (s.1==13 && s.2==5) ||\n  (s.1==14 && s.2==8) ||\n  (s.1==16 && s.2==16)\n",
+      "region_pin": {
+        "git_blob": "d0b5675b6f32f347f86e40127b421808ea3fba1e",
+        "bytes": 133,
+        "sha256": "357e3127b6fbb2091d5a2d8c7151cd395b4455957df05b24b694d44e6f6d19d4"
+      }
+    },
+    {
+      "name": "cycleNext",
+      "source": {
+        "git_blob": "0a1492375efaaff29ed88438c8474e751b96d8d4",
+        "bytes": 3908,
+        "sha256": "738b7bf77277c6d6c24b78b7453d641d42cc66722b378e13da049d51cae550b4"
+      },
+      "body": "def cycleNext (s : Nat×Nat) : Nat×Nat :=\n  match s with\n  | (12,9) => (13,5)\n  | (13,5) => (14,8)\n  | (14,8) => (16,16)\n  | _ => (12,9)\n",
+      "region_pin": {
+        "git_blob": "72700d2fad9e471d5b9c24187f731eee2e45049d",
+        "bytes": 138,
+        "sha256": "0af3922872a46f46ec11da1e07ee3100e26e895615f2d56107eb46def8ad825e"
+      }
+    },
+    {
+      "name": "phaseA/phaseX/nextPhase",
+      "source": {
+        "git_blob": "d3a9b466288f7b2ba37027f9dfe980b58c65f754",
+        "bytes": 3983,
+        "sha256": "11092cf2d3d1f27639bc16dbf92b1c2db793e6c0fb6712ee89da6951b715e6f9"
+      },
+      "body": "def phaseA (p : Nat) : Nat :=\n  if p=0 then 12 else if p=1 then 13 else if p=2 then 14 else 16\n\ndef phaseX (p : Nat) : Nat :=\n  if p=0 then 9 else if p=1 then 5 else if p=2 then 8 else 16\n\ndef nextPhase (p : Nat) : Nat := (p+1)%4\n",
+      "region_pin": {
+        "git_blob": "dfb9e97b7684f445f7499efbfe93e37291706c10",
+        "bytes": 230,
+        "sha256": "1126f0e1fe14bb2450e2123e0c01b5d0f151e85781b21215833942223c968f9d"
+      }
+    },
+    {
+      "name": "evenJoint",
+      "source": {
+        "git_blob": "1e60ace4f90e5380db775e92cea9f6d698182fd4",
+        "bytes": 5539,
+        "sha256": "adde30ce34a515678599bd1f4fd3e7d1cee2a70bcf4f50b5fb9d1f439272ae61"
+      },
+      "body": "def evenJoint (q : Nat→Nat) (L n : Nat) : Nat×Nat :=\n  ((iterPairs q L (2*(n+1))).2 1,(iterPairs q L (2*(n+1))).2 2)\n",
+      "region_pin": {
+        "git_blob": "e6ee9c4a16326d63689208215eea58b8e29b0fff",
+        "bytes": 120,
+        "sha256": "e83726ba3b4d44cfe838d4a57a5bc98c093c29916048c33f2c46ed80729e5a48"
+      }
+    },
+    {
+      "name": "original private iterPairs_shift",
+      "source": {
+        "git_blob": "1e60ace4f90e5380db775e92cea9f6d698182fd4",
+        "bytes": 5539,
+        "sha256": "adde30ce34a515678599bd1f4fd3e7d1cee2a70bcf4f50b5fb9d1f439272ae61"
+      },
+      "body": "private theorem iterPairs_shift (L : Nat) (q : Nat→Nat) (s t : Nat) :\n    iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t=iterPairs q L (s+t) := by\n  induction t with\n  | zero => simp only [iterPairs,Nat.add_zero]\n  | succ t ih =>\n    rw [Nat.add_succ]\n    exact congrArg (fun z : Nat×(Nat→Nat) =>\n      (nextWidth z.2 z.1,nextColumns z.2 z.1)) ih\n",
+      "region_pin": {
+        "git_blob": "8b9106a3e046638c1d7ed5a1827433253daabd47",
+        "bytes": 357,
+        "sha256": "4f381f7645ac25c2d9dcae38c91450307be81e1b3a75d7541c381dfa4160f3e8"
+      }
+    },
+    {
+      "name": "originalIterPairsShift macro",
+      "source": {
+        "git_blob": "217e35ce19cca6ce55be658801b96e9a416985f8",
+        "bytes": 6849,
+        "sha256": "070b0d90f09bd5f53b21a822746133f38226c4bf35a29dac079611a49de26d7b"
+      },
+      "body": "macro \"originalIterPairsShift\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.AlternatingOverflowEventualJointCycle\n    `NeutralNineCap.AlternatingOverflowEventualJointCycle.iterPairs_shift))\n",
+      "region_pin": {
+        "git_blob": "7b2f5f819c2932cae1b9bac288eb3587aae4ae46",
+        "bytes": 225,
+        "sha256": "c3a3ac945e9b58583b9877680744486441173e0a2be78989e30579a4bc9bf3fd"
+      }
+    },
+    {
+      "name": "FourPrefixChanges",
+      "source": {
+        "git_blob": "1bbceb8cffb02931f6ab2277529b7a205cb3d3f9",
+        "bytes": 5801,
+        "sha256": "4bd64e86b77b76b724a8869403664bebd64aa265af660f7797817b399a4d4296"
+      },
+      "body": "def FourPrefixChanges (q : Nat→Nat) : Prop :=\n  q 0≠q 1 ∧ q 1≠q 2 ∧ q 2≠q 3 ∧ q 3≠q 4\n",
+      "region_pin": {
+        "git_blob": "089a70ac714e3f06df98c0ba52ebad7ee083f08d",
+        "bytes": 102,
+        "sha256": "2abb3a578667e7ebadf570c18bf92c0c05b47b50926f209290f8e7f4dc08cbf4"
+      }
+    },
+    {
+      "name": "EightChangeIndices",
+      "source": {
+        "git_blob": "1bbceb8cffb02931f6ab2277529b7a205cb3d3f9",
+        "bytes": 5801,
+        "sha256": "4bd64e86b77b76b724a8869403664bebd64aa265af660f7797817b399a4d4296"
+      },
+      "body": "def EightChangeIndices (W : Nat) (q : Nat→Nat) : Prop :=\n  ∃ a b c d e f g h : Nat,\n    a<b ∧ b<c ∧ c<d ∧ d<e ∧ e<f ∧ f<g ∧ g<h ∧ h+1<W ∧\n    q a≠q (a+1) ∧ q b≠q (b+1) ∧ q c≠q (c+1) ∧ q d≠q (d+1) ∧\n    q e≠q (e+1) ∧ q f≠q (f+1) ∧ q g≠q (g+1) ∧ q h≠q (h+1)\n",
+      "region_pin": {
+        "git_blob": "0a7f76cda1bced9b1b4a3f7240ecf7ebf6a1fc25",
+        "bytes": 306,
+        "sha256": "35a1030d8604252665142b7975125545040e1bf2be8120b53f41cf68467cd615"
+      }
+    }
+  ],
+  "region_pins_are_for_included_text_not_independent_blob_authority": true,
+  "affine_horizon": {
+    "joint_N": 20,
+    "clock_count": 95,
+    "clock_max_index": 94,
+    "cycle_source_indices": [
+      7,
+      12
+    ],
+    "phase_state_indices": [
+      7,
+      13
+    ],
+    "actual_output_times": [
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28
+    ],
+    "local_clock_max_index": 27,
+    "width_min_from_L_positive": 9
+  },
+  "checks": [
+    {
+      "name": "selected whole source identity",
+      "pass": true
+    },
+    {
+      "name": "exact direct imports",
+      "pass": true
+    },
+    {
+      "name": "supplier exact P196.NeutralNineCap.AlternatingOverflowFiniteFirstThree",
+      "pass": true
+    },
+    {
+      "name": "header present finite_alternation_joint_data",
+      "pass": true
+    },
+    {
+      "name": "header present finite_alternation_first_three_cycle",
+      "pass": true
+    },
+    {
+      "name": "supplier exact P196.NeutralNineCap.AlternatingOverflowFiniteWidth",
+      "pass": true
+    },
+    {
+      "name": "header present finite_alternation_width",
+      "pass": true
+    },
+    {
+      "name": "supplier exact P196.NeutralNineCap.AlternatingOverflowFifthPhysicalBridge",
+      "pass": true
+    },
+    {
+      "name": "header present actual_pair_fifth_compatible",
+      "pass": true
+    },
+    {
+      "name": "supplier exact P196.NeutralNineCap.AlternatingOverflowFifthPath",
+      "pass": true
+    },
+    {
+      "name": "header present seven_states_force_four_changes",
+      "pass": true
+    },
+    {
+      "name": "header present phase_four_changes_give_prefix",
+      "pass": true
+    },
+    {
+      "name": "header present four_prefix_changes_give_eight",
+      "pass": true
+    },
+    {
+      "name": "seven exact consumed public headers",
+      "pass": true
+    },
+    {
+      "name": "four own declarations",
+      "pass": true
+    },
+    {
+      "name": "two public prints",
+      "pass": true
+    },
+    {
+      "name": "no proof bypass",
+      "pass": true
+    },
+    {
+      "name": "one new four-case phase proof",
+      "pass": true
+    },
+    {
+      "name": "actual seven-state definition",
+      "pass": true
+    },
+    {
+      "name": "N20 original joint data",
+      "pass": true
+    },
+    {
+      "name": "cycle successors only i<=5",
+      "pass": true
+    },
+    {
+      "name": "phase starts at original state7",
+      "pass": true
+    },
+    {
+      "name": "single propagated phase function",
+      "pass": true
+    },
+    {
+      "name": "exact phase successor",
+      "pass": true
+    },
+    {
+      "name": "phase induction through sixth successor",
+      "pass": true
+    },
+    {
+      "name": "phase associativity",
+      "pass": true
+    },
+    {
+      "name": "same original admissibility",
+      "pass": true
+    },
+    {
+      "name": "finite width at actual time",
+      "pass": true
+    },
+    {
+      "name": "width from original positive L",
+      "pass": true
+    },
+    {
+      "name": "raw actual y/z",
+      "pass": true
+    },
+    {
+      "name": "only seven coordinate bounds",
+      "pass": true
+    },
+    {
+      "name": "original digit bounds",
+      "pass": true
+    },
+    {
+      "name": "six edges",
+      "pass": true
+    },
+    {
+      "name": "N20 exact95 clocks",
+      "pass": true
+    },
+    {
+      "name": "last cycle n12 fits lookahead",
+      "pass": true
+    },
+    {
+      "name": "phase reaches13",
+      "pass": true
+    },
+    {
+      "name": "rows16 through28",
+      "pass": true
+    },
+    {
+      "name": "last local clock27 below95",
+      "pass": true
+    },
+    {
+      "name": "minimum width9 from L positive",
+      "pass": true
+    },
+    {
+      "name": "actual flat successor alias",
+      "pass": true
+    },
+    {
+      "name": "two local clocks only",
+      "pass": true
+    },
+    {
+      "name": "original shift at actual starting time",
+      "pass": true
+    },
+    {
+      "name": "exact flat and growing values",
+      "pass": true
+    },
+    {
+      "name": "flat width used for growing clock",
+      "pass": true
+    },
+    {
+      "name": "two steps reach next actual state",
+      "pass": true
+    },
+    {
+      "name": "all next-coordinate identities from same tuple",
+      "pass": true
+    },
+    {
+      "name": "actual next pair uses both tuple components",
+      "pass": true
+    },
+    {
+      "name": "head and reverse inlet from original joint data",
+      "pass": true
+    },
+    {
+      "name": "literal actual W-5 ports",
+      "pass": true
+    },
+    {
+      "name": "exact physical bridge call",
+      "pass": true
+    },
+    {
+      "name": "fifth-bridge conjunction projections",
+      "pass": true
+    },
+    {
+      "name": "same finite ports and path order",
+      "pass": true
+    },
+    {
+      "name": "natural path API exact call",
+      "pass": true
+    },
+    {
+      "name": "same selected row gives prefix",
+      "pass": true
+    },
+    {
+      "name": "same selected row gives eight changes",
+      "pass": true
+    },
+    {
+      "name": "both public clocks are finite95",
+      "pass": true
+    },
+    {
+      "name": "only finite event bound6",
+      "pass": true
+    },
+    {
+      "name": "cycle case split matches accepted prefix pattern",
+      "pass": true
+    },
+    {
+      "name": "exact original shift macro binding reused",
+      "pass": true
+    },
+    {
+      "name": "macro runtime import retained",
+      "pass": true
+    }
+  ],
+  "check_count": 60,
+  "failed": [],
+  "findings": [
+    {
+      "topic": "Finite horizon",
+      "finding": "N=20 makes the exact upstream requirement2*N+55 equal95. Its last core clock is2*20+54=94; no original clock at95 or beyond is assumed."
+    },
+    {
+      "topic": "Successor range",
+      "finding": "The cycle-successor supplier is called only with n=7+i for i<=5. Its largest lookahead is12+8=20. The source never calls that supplier at n13."
+    },
+    {
+      "topic": "Phase coherence",
+      "finding": "The initial phase is extracted from the actual original joint state7. A single modulo4 phase function is then propagated using the exact actual successors, through state13. There is no independent phase choice at each time."
+    },
+    {
+      "topic": "Phase encoding",
+      "finding": "cycle_has_phase uses the accepted four-way Boolean decomposition pattern. phase_cycle_next is a new closed four-input encoding equality; its decide+kernel expression was read but not executed by this reviewer."
+    },
+    {
+      "topic": "Actual states",
+      "finding": "S i is definitionally the original iterPairs state at2*((7+i)+1). The seven candidate times are16,18,20,22,24,26,28, all on the same q,L trajectory."
+    },
+    {
+      "topic": "Width",
+      "finding": "FiniteWidth is applied at each displayed time<=28<=95. Its exact width L+t/2 gives L+7+i+1; original Admissible supplies L>=1, yielding width>=9 without a new public width premise."
+    },
+    {
+      "topic": "Coordinate bounds",
+      "finding": "y,z are the actual third/fourth zero-based coordinates of S. Admissibility and width>=9 give their bounds only throughi6, matching the natural-coordinate FifthPath interface."
+    },
+    {
+      "topic": "Local clocks",
+      "finding": "For each of the six edges, the two local clocks come from original times2*((7+i)+1)+k with k<2. Their largest index is27. Reanchoring uses the already-qualified original shift macro."
+    },
+    {
+      "topic": "Flat and growing width",
+      "finding": "The first local carry is0, so the intermediate width equals the source width. The growing carry is rewritten through that equality using the same local Q alias."
+    },
+    {
+      "topic": "Exact next row",
+      "finding": "The two-step shift identity gives iterPairs(S i)2=S(i+1). Projecting the same tuple at any coordinate k gives hcell; neither a new row nor a coordinatewise independent successor is introduced."
+    },
+    {
+      "topic": "Original head and reverse inlet",
+      "finding": "The exact head8 and source reverse inlet1 are projections from finite_alternation_joint_data at7+i. The final selected state uses that data at most13<=20, without needing another cycle-successor theorem."
+    },
+    {
+      "topic": "Actual deeper ports",
+      "finding": "The edge witnesses are the original carries at source-width minus5 in S i and its actual flat successor Q. PhysicalBridge gives their binary bounds, exact joint compatibility and both coefficient updates."
+    },
+    {
+      "topic": "Conjunction and tuple order",
+      "finding": "The five PhysicalBridge components are projected in their declared order. The same u/v are converted to Fin2 and paired with phase-next, y-next, z-next and compatibility in the exact FifthPath order."
+    },
+    {
+      "topic": "Prefix event",
+      "finding": "The selected path index remains at most6. Its actual head, joint phase and definitionally original y/z values instantiate phase_four_changes_give_prefix on that identical row."
+    },
+    {
+      "topic": "Eight genuine changes",
+      "finding": "The second public theorem retains the selected original row, derives its width>=9 and admissibility, then applies the exact eight-position reflection theorem. Every reported change is an in-width adjacent pair on that row."
+    },
+    {
+      "topic": "Private interface",
+      "finding": "originalIterPairsShift remains the exported macro from217e, naming the unchanged private shift theorem in canonical module P196.NeutralNineCap.AlternatingOverflowEventualJointCycle. No private implementation is copied into the subject."
+    },
+    {
+      "topic": "Scope and native status",
+      "finding": "Both public statements retain the finite95-clock original-orbit premise. All new source dependencies remain pending native acceptance; the prior unresolved finite-width/path attempts are not retried or reclassified. No actual196 entry, infinite clock or physical existence is inferred."
+    }
+  ],
+  "reviewer_only_metadata_correction": {
+    "initial_predicate": "consumed_public_headers.length === 8",
+    "corrected_predicate": "consumed_public_headers.length === 7",
+    "reason": "The actual selected header counts are2+1+1+3.",
+    "subject_changes": 0,
+    "native_activity": 0
+  },
+  "source_changes": 0,
+  "operations": {
+    "compiler_invocations": 0,
+    "phase_certificate_evaluations": 0,
+    "old_or_new_graph_evaluations": 0,
+    "source_predicate_evaluations": 0,
+    "accepted_proof_replays": 0,
+    "binary_reads": 0,
+    "original_actions_requests": 0,
+    "executor_requests": 0,
+    "ref_mutations": 0
+  },
+  "independent_scope": {
+    "reviewed": "complete83b source and exact consumed interfaces",
+    "not_repeated": "prior source proofs and finite graph certificates",
+    "separate_phase_wrapper": "Periodic owns ac0f finite96-clock wrapper"
+  }
+}
