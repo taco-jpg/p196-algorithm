@@ -1,0 +1,122 @@
+function buildMeasuredG9SourceRepairs({boxes,prefix},U) {
+  const checks=[];
+  const check=(id,ok,detail)=>{checks.push({id,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(id);};
+  const norm=s=>s.trim().replace(/\s+/g," ");
+  const pins={};
+  for(const [key,b] of Object.entries(boxes)){
+    check(key+":raw",typeof b.raw==="string");
+    check(key+":bytes",U.bytes(b.raw)===b.pin.bytes);
+    check(key+":git",U.git(b.raw)===b.pin.blob);
+    check(key+":sha256",U.sha256(b.raw)===b.pin.sha256);
+    pins[key]=b.pin;
+  }
+  check("input keys",U.eq(Object.keys(boxes).sort(),["spec","manifest","one_old","one_selected","one_audit","one_log","zero_old","zero_selected","zero_audit","zero_log","one_incoming_api"].sort()));
+  const S=JSON.parse(boxes.spec.raw),M=JSON.parse(boxes.manifest.raw);
+  check("spec schema",S.schema==="R94_C366_G9_MEASURED_TWO_SOURCE_REPAIR_SPEC_V1");
+  check("manifest exact",U.eq(S.manifest,boxes.manifest.pin));
+  check("original run",S.run.run_id===52644925798&&S.run.job_id===162915661748&&S.run.attempt===1);
+  check("evidence commit",S.run.evidence_commit==="949d22d2542a482dcc57b57cf4dc528a85446939");
+  check("original target scope",M.scope.target_modules===9&&M.scope.theorem_endpoints===17&&M.scope.full_explicit_inputs===133&&M.scope.selected_restore_only_originals===93);
+  check("original stage caps",M.execution.per_stage_wall_seconds===1200&&M.execution.maximum_address_space_bytes===8589934592&&M.execution.lean_threads===1);
+  check("fixed heartbeat",S.limits.fixed_heartbeat_limit===200000);
+  for(const key of ["cap_changes","public_type_changes","audit_changes","accepted_proof_reexecutions","prior_authority_program_reexecutions","original_endpoint_calls","opaque_payload_reads","ref_actions"])check("zero:"+key,S.limits[key]===0);
+  function declarations(raw){
+    const marks=[...raw.matchAll(/^(private )?(theorem|def) ([A-Za-z0-9_]+)/gm)];
+    const end=raw.lastIndexOf("\nend ");
+    return marks.map((m,i)=>{const body=raw.slice(m.index,i+1<marks.length?marks[i+1].index:end+1);const cut=body.indexOf(":=");check("declaration assignment:"+m[3],cut>0);return{name:m[3],kind:m[2],private:!!m[1],header:body.slice(0,cut),body};});
+  }
+  function applyEdits(raw,edits,tag){
+    let current=raw;
+    for(let i=0;i<edits.length;i++){
+      const e=edits[i],p=e.offset_utf16;
+      check(tag+":edit:"+i+":different",e.before!==e.after&&e.before.length>0);
+      check(tag+":edit:"+i+":position",Number.isInteger(p)&&p>=0&&current.slice(p,p+e.before.length)===e.before);
+      current=current.slice(0,p)+e.after+current.slice(p+e.before.length);
+    }
+    return current;
+  }
+  const inverseSubjects={},interfaces={};let endpoints=0,inputs=0;
+  const configs=[
+    {id:"COneOlder",key:"one",count:10,newPrivate:["e_zero_allowed_fourth"],changed:["e_zero_third_scalar","e_one_fourth_scalar","physical_c_one_older_growing"],omega:[110,126,178,184,224],heartbeats:[246,160]},
+    {id:"CZeroIncoming",key:"zero",count:9,newPrivate:[],changed:["c_zero_older_growing"],omega:[271,277,285,290,298],heartbeats:[]}
+  ];
+  for(const C of configs){
+    const s=S.subjects[C.id],old=boxes[C.key+"_old"],selected=boxes[C.key+"_selected"],audit=boxes[C.key+"_audit"],log=boxes[C.key+"_log"];
+    const target=M.targets.find(t=>t.module===s.module);
+    check(C.id+":target unique",M.targets.filter(t=>t.module===s.module).length===1);
+    for(const [k,b] of [["old_source",old],["selected_source",selected],["audit",audit],["compiler_log",log]])check(C.id+":spec pin:"+k,U.eq(s[k],b.pin));
+    check(C.id+":manifest source",U.eq(target.source,old.pin));
+    check(C.id+":manifest audit",U.eq(target.audit,audit.pin));
+    check(C.id+":selected not invoked",s.native_selected==="NOT_RUN");
+    check(C.id+":edit count",s.edits.length===C.count);
+    const rendered=applyEdits(old.raw,s.edits,C.id);
+    check(C.id+":whole forward",rendered===selected.raw);
+    let recovered=selected.raw;
+    for(let i=s.edits.length-1;i>=0;i--){const e=s.edits[i],p=e.offset_utf16;check(C.id+":inverse:"+i,recovered.slice(p,p+e.after.length)===e.after);recovered=recovered.slice(0,p)+e.before+recovered.slice(p+e.after.length);}
+    check(C.id+":whole inverse",recovered===old.raw);
+    const od=declarations(old.raw),nd=declarations(selected.raw),oldMap=Object.fromEntries(od.map(x=>[x.name,x])),newMap=Object.fromEntries(nd.map(x=>[x.name,x]));
+    check(C.id+":new declarations",U.eq(nd.filter(x=>!oldMap[x.name]).map(x=>x.name),C.newPrivate));
+    check(C.id+":no removed declaration",od.every(x=>newMap[x.name]));
+    for(const d of od){
+      const n=newMap[d.name];
+      check(C.id+":header:"+d.name,d.header===n.header);
+      check(C.id+":visibility:"+d.name,d.private===n.private&&d.kind===n.kind);
+      if(d.kind==="def"||!C.changed.includes(d.name))check(C.id+":literal body:"+d.name,d.body===n.body);
+    }
+    for(const name of C.newPrivate)check(C.id+":new private only:"+name,newMap[name].private);
+    const oldStart=old.raw.indexOf("private theorem"),newStart=selected.raw.indexOf("private theorem");
+    check(C.id+":whole import namespace option prefix",old.raw.slice(0,oldStart)===selected.raw.slice(0,newStart));
+    check(C.id+":unchanged source options",U.eq(old.raw.match(/^set_option .+$/gm),selected.raw.match(/^set_option .+$/gm)));
+    check(C.id+":no suppression",!/\b(?:sorry|admit|native_decide|unsafe|axiom)\b/.test(selected.raw));
+    check(C.id+":no heartbeat override",!/maxHeartbeats|maxRecDepth|warningAsError/.test(selected.raw));
+    check(C.id+":imports",U.eq([...selected.raw.matchAll(/^import (.+)$/gm)].map(m=>m[1]),target.imports));
+    check(C.id+":audit module",audit.raw.split("\n")[0]==="import "+s.module);
+    const examples=[...audit.raw.matchAll(/^example\b/gm)].map(m=>m.index);
+    const firstQuery=audit.raw.indexOf("#print axioms ");
+    check(C.id+":example count",examples.length===target.interfaces.length);
+    const fullInterfaces=[];
+    for(let i=0;i<target.interfaces.length;i++){
+      const f=target.interfaces[i],name=f.public_endpoint.split(".").pop(),d=newMap[name];
+      check(C.id+":public endpoint:"+i,d&&!d.private&&d.kind==="theorem");
+      const type=d.header.slice(("theorem "+name).length).trim();
+      check(C.id+":complete public type:"+i,norm(type)===norm(f.complete_public_type));
+      const fullExample=audit.raw.slice(examples[i],i+1<examples.length?examples[i+1]:firstQuery).trim();
+      const assignment=fullExample.indexOf(":=");
+      check(C.id+":audit assignment:"+i,assignment>0);
+      check(C.id+":complete audit type:"+i,norm(fullExample.slice("example".length,assignment))===norm(f.complete_public_type));
+      check(C.id+":ordered application:"+i,norm(fullExample.slice(assignment+2))===norm(f.ordered_application));
+      const names=[...type.matchAll(/\(([^():]+?)\s*:/g)].flatMap(m=>m[1].trim().split(/\s+/));
+      check(C.id+":ordered explicit binders:"+i,U.eq(names,f.full_explicit_inputs));
+      check(C.id+":input count:"+i,names.length===f.full_explicit_input_count);
+      check(C.id+":axiom query:"+i,audit.raw.split("\n").filter(x=>x===f.axiom_query).length===1);
+      fullInterfaces.push({...f,complete_source_declaration:d.body,complete_imported_example:fullExample});
+      endpoints++;inputs+=names.length;
+    }
+    check(C.id+":complete query order",U.eq(audit.raw.match(/^#print axioms .+$/gm),target.interfaces.map(x=>x.axiom_query)));
+    check(C.id+":scope join",U.eq(target.interfaces.map(x=>x.full_explicit_input_count),s.full_explicit_inputs));
+    for(const line of C.omega)check(C.id+":measured omega:"+line,new RegExp("\\.lean:"+line+":\\d+: error: omega could not prove the goal:").test(log.raw));
+    for(const line of C.heartbeats)check(C.id+":measured heartbeat:"+line,new RegExp("\\.lean:"+line+":\\d+: error: \\(deterministic\\) timeout").test(log.raw));
+    check(C.id+":diagnostic source module",log.raw.includes("/"+target.name+".lean:"));
+    inverseSubjects[C.id]={module:s.module,historical_manifest_target:target,old_source:old,selected_source:selected,audit,original_compiler_log:log,ordered_forward_edits:s.edits,inverse_rule:"Apply the same positional records in reverse order, replacing after with before.",whole_forward_exact:true,whole_inverse_exact:true,repair_scope:s.repair,selected_native_status:"NOT_RUN"};
+    interfaces[C.id]={module:s.module,old_source:old.pin,selected_source:selected.pin,audit:audit.pin,complete_imports:target.imports,definitions:nd.filter(x=>x.kind==="def").map(x=>({name:x.name,complete_body:x.body})),public_interfaces:fullInterfaces,full_explicit_inputs:s.full_explicit_inputs,unchanged_public_bodies:C.id==="CZeroIncoming"?"ALL":"physical_c_one_older"};
+  }
+  check("total repaired endpoints",endpoints===5);
+  check("total explicit inputs",inputs===42);
+  const incomingTarget=M.targets.find(t=>t.module==="P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCOneIncoming");
+  check("owning incoming API exact target",U.eq(incomingTarget.source,boxes.one_incoming_api.pin));
+  const incomingDefs=declarations(boxes.one_incoming_api.raw);
+  const incomingData=incomingDefs.find(x=>x.name==="COneIncomingData");
+  check("owning incoming definition present",!!incomingData&&incomingData.kind==="def");
+  check("incoming supplied same data present",incomingData.body.includes("PhysicalStep u s LU LS")&&incomingData.body.includes("COneFourthData s LS D E"));
+  const donorNames=["growing_balance","growing_next_bounds","growing_head"];
+  const oneD=declarations(boxes.one_selected.raw),zeroD=declarations(boxes.zero_selected.raw);
+  for(const name of donorNames)check("whole inherited donor equal:"+name,oneD.find(x=>x.name===name).body===zeroD.find(x=>x.name===name).body);
+  const statuses={source_status:"SOURCE_ONLY_NOT_RUN",source_author:"boundary_physical",independent_review:"PENDING",native_validation:"NOT_RUN",compiler_success_claim:false,heartbeat_performance_claim:false,original_endpoint_calls:0,opaque_payload_reads:0,ref_actions:0,accepted_proof_reexecutions:0,prior_authority_program_reexecutions:0};
+  const outputs={};
+  function emit(key,suffix,body){const raw=U.canonical(body);outputs[key]={pin:{path:prefix+suffix,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)},raw};}
+  emit("whole_inverse","reviews/c366-g9-two-source-repair-whole-inverse.json",{schema:"R94_C366_G9_TWO_SOURCE_REPAIR_WHOLE_INVERSE_V1",spec:boxes.spec,run:S.run,manifest:boxes.manifest.pin,subjects:inverseSubjects,statuses});
+  emit("interfaces","contracts/c366-g9-two-source-repair-complete-interfaces.json",{schema:"R94_C366_G9_TWO_SOURCE_REPAIR_INTERFACES_V1",subjects:interfaces,owning_incoming_source:boxes.one_incoming_api,owning_incoming_definition:incomingData.body,scope:{modules:2,endpoints:5,full_explicit_inputs:42},statuses});
+  emit("contract","contracts/c366-g9-two-source-measured-repair-contract.json",{schema:"R94_C366_G9_TWO_SOURCE_REPAIR_CONTRACT_V1",spec:boxes.spec.pin,run:S.run,original_manifest:boxes.manifest.pin,source_only_overlays:configs.map(C=>({module:S.subjects[C.id].module,old_source:S.subjects[C.id].old_source,selected_source:S.subjects[C.id].selected_source,audit:S.subjects[C.id].audit,compiler_log:S.subjects[C.id].compiler_log,full_explicit_inputs:S.subjects[C.id].full_explicit_inputs,edits:C.count})),unchanged_original_scope:M.scope,unchanged_original_caps:M.execution,controls_modified:false,restoration_provider_modified:false,original_acceptances_reviewed:false,prior_authorities_reused_without_execution:true,limitations:["The constructor verifies byte conservation, exact full interfaces, and measured diagnostic bindings. It is not Lean elaboration or a mathematical kernel check.","Two historical modules failed; the selected repairs have not been natively invoked. Root owns future independent source review and native validation.","The original console remains closed; only the two saved ordinary compiler logs and saved manifest were consumed."],statuses});
+  emit("author_result","reviews/c366-g9-two-source-repair-author-result.json",{schema:"R94_C366_G9_TWO_SOURCE_REPAIR_AUTHOR_RESULT_V1",author:"boundary_physical",author_only:true,scope:{modules:2,endpoints:5,full_explicit_inputs:42,ordered_source_edits:19,new_private_helpers:1},input_pins:pins,constructed_artifacts:Object.fromEntries(Object.entries(outputs).map(([k,v])=>[k,v.pin])),all_checks_pass:true,check_count:checks.length,checks,blocking_findings:[],statuses});
+  return {outputs,check_count:checks.length,all_checks_pass:true};
+}
