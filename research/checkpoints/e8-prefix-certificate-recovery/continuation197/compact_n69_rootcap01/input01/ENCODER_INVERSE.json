@@ -1,0 +1,71 @@
+{
+  "schema": "p196.n69.root-cap.encoder-inverse.v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "baseline": {
+    "git_blob": "142f72f5136450cf9b83c9b158374949b106e5fa",
+    "bytes": 3928,
+    "sha256": "77f6ee9917887d0b68711f5cea2e77354350b68ebe2dbbc466a4ba9e32879bfe"
+  },
+  "selected": {
+    "git_blob": "ac7295800d0c85c22f982ef7e7cef85fac55acbd",
+    "bytes": 7931,
+    "sha256": "2e6346d988e8f1cc676b720fab3dc2ac352f16b4859f9a1217029f462cb3240b"
+  },
+  "patches": [
+    {
+      "name": "fixed application guard and literal target metadata",
+      "before": "if(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");",
+      "after": "if(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");\nif(n!==69||u!==0||laps!==1||selectMassThreeCycle!==false)throw Error(\"Only n69/u0/one80-step/massfalse root-cap application is selected\");\nconst rootCapWidth=32;\nconst rootCenterRows=[[0,9,16,9,0],[10,6,6,10],[0,13,13,0],[10,4,8,4,10]];\nconst rootCapPorts=[[1,0,1],[0,1,0],[1,0,9],[0,1,0]];\nconst rootCapObservations=[];"
+    },
+    {
+      "name": "capture normalization inlet without changing the original loop",
+      "before": "const ds=[];for(const v of q)",
+      "after": "const ds=[];const carries=[c];for(const v of q)"
+    },
+    {
+      "name": "capture every existing successor carry after the same normDigit call",
+      "before": "ds.push(z.d);c=z.c;}pin(c,hi);",
+      "after": "ds.push(z.d);c=z.c;carries.push(c);}pin(c,hi);"
+    },
+    {
+      "name": "observe the actual pre-step middle and pre-edit delay",
+      "before": "\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j]",
+      "after": "\nconst rootPhase=t%4,rootRight=q.length-rootCapWidth;\nrootCapObservations.push({\n t,phase:rootPhase,sourceWidth:q.length,cuts:[rootCapWidth,rootRight],\n middle:q.slice(rootCapWidth,rootRight).map(v=>v.slice()),\n normalizationCarries:carries.slice(),\n carryLiterals:[carries[rootCapWidth],carries[rootRight]],\n delay:rootPhase===0\n  ?{kind:\"normalized_digit\",index:rootCapWidth,literals:ds[rootCapWidth].slice()}\n  :rootPhase===2\n   ?{kind:\"normalized_digit\",index:rootRight,literals:ds[rootRight].slice()}\n   :{kind:\"constant_zero\",index:null,literals:[],value:0}\n});\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j]"
+    },
+    {
+      "name": "append only application units after the complete original return prefix",
+      "before": "return {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters};",
+      "after": "const originalPrefix={variables,clauses:clauses.length,nodes:nodes.length};\nconst rootCapUnitLiterals=[];\nlet rootCoefficientPinCalls=0,rootCarryPinCalls=0,rootDelayPinCalls=0;\nif(rootCapObservations.length!==80)throw Error(\"Incomplete original pre-step observation table\");\nfor(const observation of rootCapObservations){\n const phase=observation.phase,center=rootCenterRows[phase],port=rootCapPorts[phase];\n if(observation.t<0||observation.t>=80||phase!==observation.t%4||\n    observation.sourceWidth!==2*rootCapWidth+center.length||\n    observation.cuts[0]!==rootCapWidth||\n    observation.cuts[1]!==observation.sourceWidth-rootCapWidth||\n    observation.middle.length!==center.length||\n    observation.normalizationCarries.length!==observation.sourceWidth+1||\n    observation.carryLiterals[0]!==observation.normalizationCarries[observation.cuts[0]]||\n    observation.carryLiterals[1]!==observation.normalizationCarries[observation.cuts[1]])\n  throw Error(\"Wrong original root-cap observation shape\");\n for(let i=0;i<center.length;i++){\n  const word=observation.middle[i];\n  if(word.length!==5)throw Error(\"Wrong original coefficient width\");\n  for(let j=0;j<5;j++){\n   const expected=!!(center[i]&(1<<j)),literal=word[j];\n   rootCapUnitLiterals.push(expected?literal:-literal);pin(literal,expected);rootCoefficientPinCalls++;\n  }\n }\n for(let side=0;side<2;side++){\n  const expected=!!port[side],literal=observation.carryLiterals[side];\n  rootCapUnitLiterals.push(expected?literal:-literal);pin(literal,expected);rootCarryPinCalls++;\n }\n if(phase===0||phase===2){\n  const observed=observation.delay;\n  if(observed.kind!==\"normalized_digit\"||observed.literals.length!==4||\n     observed.index!==(phase===0?rootCapWidth:observation.sourceWidth-rootCapWidth))\n   throw Error(\"Wrong original phase-specific delay index\");\n  for(let j=0;j<4;j++){\n   const expected=!!(port[2]&(1<<j)),literal=observed.literals[j];\n   rootCapUnitLiterals.push(expected?literal:-literal);pin(literal,expected);rootDelayPinCalls++;\n  }\n }else if(observation.delay.kind!==\"constant_zero\"||observation.delay.index!==null||\n          observation.delay.literals.length!==0||observation.delay.value!==0||port[2]!==0){\n  throw Error(\"Odd-phase delay must remain constant zero\");\n }\n}\nif(variables!==originalPrefix.variables||nodes.length!==originalPrefix.nodes)\n throw Error(\"Root-cap suffix allocated a variable or arithmetic gate\");\nconst rootCapApplication={\n schema:\"p196.compact.n69.root-cap-observations.v1\",\n capWidth:rootCapWidth,centerRows:rootCenterRows,rootPorts:rootCapPorts,\n observedBeforeOriginalStep:true,observedBeforeOriginalDigitEdit:true,\n originalPrefix,observations:rootCapObservations,unitLiterals:rootCapUnitLiterals,\n rawPinCalls:{coefficientBits:rootCoefficientPinCalls,carryBits:rootCarryPinCalls,\n  delayBits:rootDelayPinCalls,total:rootCapUnitLiterals.length},\n simplifiedSuffixClauses:clauses.length-originalPrefix.clauses,\n addedVariables:variables-originalPrefix.variables,addedNodes:nodes.length-originalPrefix.nodes,\n hardFinalEquality:true,allMass:true\n};\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters,rootCapApplication};"
+    }
+  ],
+  "application": {
+    "n": 69,
+    "u": 0,
+    "laps": 1,
+    "selectMassThreeCycle": false,
+    "capWidth": 32,
+    "ports": {
+      "git_blob": "f11a3e71e70cce35020e5bf55aada6f1f578d31a",
+      "bytes": 642,
+      "sha256": "e13558b33243d7a64eed2a4f145e4d471aceb2d70da85d3598e3626e1450d6b4"
+    }
+  },
+  "verification": {
+    "whole_forward": true,
+    "whole_inverse": true,
+    "baseline": {
+      "git_blob": "142f72f5136450cf9b83c9b158374949b106e5fa",
+      "bytes": 3928,
+      "sha256": "77f6ee9917887d0b68711f5cea2e77354350b68ebe2dbbc466a4ba9e32879bfe"
+    },
+    "selected": {
+      "git_blob": "ac7295800d0c85c22f982ef7e7cef85fac55acbd",
+      "bytes": 7931,
+      "sha256": "2e6346d988e8f1cc676b720fab3dc2ac352f16b4859f9a1217029f462cb3240b"
+    },
+    "regions": 5,
+    "syntax_parse_only": true,
+    "encoder_invocations": 0
+  },
+  "method": "Apply each before-to-after replacement once in array order; reverse after-to-before in reverse array order. Both complete texts recover their exact pins. No encoder invocation."
+}

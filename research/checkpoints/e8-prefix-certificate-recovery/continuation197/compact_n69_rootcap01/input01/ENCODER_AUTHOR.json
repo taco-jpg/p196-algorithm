@@ -1,0 +1,391 @@
+{
+  "schema": "p196.n69.root-cap.encoder-author.v1",
+  "status": "FROZEN_SOURCE_ONLY_NATIVE_UNENTERED",
+  "reservation": {
+    "repository": "taco-jpg/p196-algorithm",
+    "issue": 506,
+    "comment": 8234917549
+  },
+  "selected": {
+    "pin": {
+      "git_blob": "ac7295800d0c85c22f982ef7e7cef85fac55acbd",
+      "bytes": 7931,
+      "sha256": "2e6346d988e8f1cc676b720fab3dc2ac352f16b4859f9a1217029f462cb3240b"
+    },
+    "text": "function compactCycleCNF(n,u,ports,laps=3,selectMassThreeCycle=true) {\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");\nif(n!==69||u!==0||laps!==1||selectMassThreeCycle!==false)throw Error(\"Only n69/u0/one80-step/massfalse root-cap application is selected\");\nconst rootCapWidth=32;\nconst rootCenterRows=[[0,9,16,9,0],[10,6,6,10],[0,13,13,0],[10,4,8,4,10]];\nconst rootCapPorts=[[1,0,1],[0,1,0],[1,0,9],[0,1,0]];\nconst rootCapObservations=[];\nlet variables=1;const clauses=[[1]],memo=new Map(),nodes=[];const fresh=()=>++variables;\nconst add=c=>{const xs=[...new Set(c)];if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;clauses.push(xs.filter(x=>x!==-1));};\nconst and=(a,b)=>{if(a===-1||b===-1||a===-b)return -1;if(a===1)return b;if(b===1||a===b)return a;if(a>b)[a,b]=[b,a];const k=\"a:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-z,a]);add([-z,b]);add([z,-a,-b]);nodes.push({z,op:\"and\",a,b});return z;};\nconst or=(a,b)=>-and(-a,-b);\nconst xor=(a,b)=>{if(a===-1)return b;if(b===-1)return a;if(a===1)return -b;if(b===1)return -a;if(a===b)return -1;if(a===-b)return 1;if(a>b)[a,b]=[b,a];const k=\"x:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-a,-b,-z]);add([a,b,-z]);add([a,-b,z]);add([-a,b,z]);nodes.push({z,op:\"xor\",a,b});return z;};\nconst bits=(x,k)=>Array.from({length:k},(_,i)=>(x&(1<<i))?1:-1);const equal=(a,b)=>{add([-a,b]);add([a,-b]);};const pin=(a,b)=>add([b?a:-a]);\nconst normDigit=(q,cin)=>{let c=cin;const z=q.map(v=>{const x=xor(v,c);c=and(v,c);return x;});const cout=or(z[4],and(z[3],or(z[2],z[1])));return {d:[z[0],xor(z[1],cout),xor(z[2],and(cout,-z[1])),xor(z[3],and(cout,or(z[1],z[2])))],c:cout};};\nconst sumDigits=(a,b)=>{if(a.every((v,i)=>v===b[i]))return [-1,...a];let c=-1;const q=[];for(let i=0;i<4;i++){const x=xor(a[i],b[i]);q.push(xor(x,c));c=or(and(a[i],b[i]),and(x,c));}q.push(c);return q;};\nconst half=Array.from({length:Math.ceil(n/2)},()=>Array.from({length:5},fresh));for(const q of half){add([-q[4],-q[3]]);add([-q[4],-q[2]]);add([-q[4],-q[1],-q[0]]);}\nconst mirror=(h,L)=>h.concat(h.slice(0,Math.floor(L/2)).reverse());let q=mirror(half,n);const stageMeta=[],lapHalves=[half];\nfor(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];let c=lo?1:-1;const ds=[];const carries=[c];for(const v of q){const z=normDigit(v,c);ds.push(z.d);c=z.c;carries.push(c);}pin(c,hi);\nconst rootPhase=t%4,rootRight=q.length-rootCapWidth;\nrootCapObservations.push({\n t,phase:rootPhase,sourceWidth:q.length,cuts:[rootCapWidth,rootRight],\n middle:q.slice(rootCapWidth,rootRight).map(v=>v.slice()),\n normalizationCarries:carries.slice(),\n carryLiterals:[carries[rootCapWidth],carries[rootRight]],\n delay:rootPhase===0\n  ?{kind:\"normalized_digit\",index:rootCapWidth,literals:ds[rootCapWidth].slice()}\n  :rootPhase===2\n   ?{kind:\"normalized_digit\",index:rootRight,literals:ds[rootRight].slice()}\n   :{kind:\"constant_zero\",index:null,literals:[],value:0}\n});\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j],!!(delay&(1<<j)));ds.shift();}else if(t%2===0)ds.push(bits(delay,4));\nconst h=[];for(let i=0;i<Math.ceil(ds.length/2);i++)h.push(sumDigits(ds[i],ds[ds.length-1-i]));q=mirror(h,ds.length);stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}\nif(q.length!==n)throw Error(\"Core width changed after selected laps\");for(let i=0;i<half.length;i++)for(let j=0;j<5;j++)equal(half[i][j],q[i][j]);\nconst selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==0)throw Error(\"Selected mass cycle requires three laps, u0, even width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];\n  const choices=h.map(q=>Array.from({length:19},(_,v)=>{\n   const raw=v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"full half mass0,6,3 or2,5,8 modulo9\");\n}\nconst originalPrefix={variables,clauses:clauses.length,nodes:nodes.length};\nconst rootCapUnitLiterals=[];\nlet rootCoefficientPinCalls=0,rootCarryPinCalls=0,rootDelayPinCalls=0;\nif(rootCapObservations.length!==80)throw Error(\"Incomplete original pre-step observation table\");\nfor(const observation of rootCapObservations){\n const phase=observation.phase,center=rootCenterRows[phase],port=rootCapPorts[phase];\n if(observation.t<0||observation.t>=80||phase!==observation.t%4||\n    observation.sourceWidth!==2*rootCapWidth+center.length||\n    observation.cuts[0]!==rootCapWidth||\n    observation.cuts[1]!==observation.sourceWidth-rootCapWidth||\n    observation.middle.length!==center.length||\n    observation.normalizationCarries.length!==observation.sourceWidth+1||\n    observation.carryLiterals[0]!==observation.normalizationCarries[observation.cuts[0]]||\n    observation.carryLiterals[1]!==observation.normalizationCarries[observation.cuts[1]])\n  throw Error(\"Wrong original root-cap observation shape\");\n for(let i=0;i<center.length;i++){\n  const word=observation.middle[i];\n  if(word.length!==5)throw Error(\"Wrong original coefficient width\");\n  for(let j=0;j<5;j++){\n   const expected=!!(center[i]&(1<<j)),literal=word[j];\n   rootCapUnitLiterals.push(expected?literal:-literal);pin(literal,expected);rootCoefficientPinCalls++;\n  }\n }\n for(let side=0;side<2;side++){\n  const expected=!!port[side],literal=observation.carryLiterals[side];\n  rootCapUnitLiterals.push(expected?literal:-literal);pin(literal,expected);rootCarryPinCalls++;\n }\n if(phase===0||phase===2){\n  const observed=observation.delay;\n  if(observed.kind!==\"normalized_digit\"||observed.literals.length!==4||\n     observed.index!==(phase===0?rootCapWidth:observation.sourceWidth-rootCapWidth))\n   throw Error(\"Wrong original phase-specific delay index\");\n  for(let j=0;j<4;j++){\n   const expected=!!(port[2]&(1<<j)),literal=observed.literals[j];\n   rootCapUnitLiterals.push(expected?literal:-literal);pin(literal,expected);rootDelayPinCalls++;\n  }\n }else if(observation.delay.kind!==\"constant_zero\"||observation.delay.index!==null||\n          observation.delay.literals.length!==0||observation.delay.value!==0||port[2]!==0){\n  throw Error(\"Odd-phase delay must remain constant zero\");\n }\n}\nif(variables!==originalPrefix.variables||nodes.length!==originalPrefix.nodes)\n throw Error(\"Root-cap suffix allocated a variable or arithmetic gate\");\nconst rootCapApplication={\n schema:\"p196.compact.n69.root-cap-observations.v1\",\n capWidth:rootCapWidth,centerRows:rootCenterRows,rootPorts:rootCapPorts,\n observedBeforeOriginalStep:true,observedBeforeOriginalDigitEdit:true,\n originalPrefix,observations:rootCapObservations,unitLiterals:rootCapUnitLiterals,\n rawPinCalls:{coefficientBits:rootCoefficientPinCalls,carryBits:rootCarryPinCalls,\n  delayBits:rootDelayPinCalls,total:rootCapUnitLiterals.length},\n simplifiedSuffixClauses:clauses.length-originalPrefix.clauses,\n addedVariables:variables-originalPrefix.variables,addedNodes:nodes.length-originalPrefix.nodes,\n hardFinalEquality:true,allMass:true\n};\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters,rootCapApplication};\n}\n"
+  },
+  "original": {
+    "pin": {
+      "git_blob": "142f72f5136450cf9b83c9b158374949b106e5fa",
+      "bytes": 3928,
+      "sha256": "77f6ee9917887d0b68711f5cea2e77354350b68ebe2dbbc466a4ba9e32879bfe"
+    },
+    "text": "function compactCycleCNF(n,u,ports,laps=3,selectMassThreeCycle=true) {\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");\nlet variables=1;const clauses=[[1]],memo=new Map(),nodes=[];const fresh=()=>++variables;\nconst add=c=>{const xs=[...new Set(c)];if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;clauses.push(xs.filter(x=>x!==-1));};\nconst and=(a,b)=>{if(a===-1||b===-1||a===-b)return -1;if(a===1)return b;if(b===1||a===b)return a;if(a>b)[a,b]=[b,a];const k=\"a:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-z,a]);add([-z,b]);add([z,-a,-b]);nodes.push({z,op:\"and\",a,b});return z;};\nconst or=(a,b)=>-and(-a,-b);\nconst xor=(a,b)=>{if(a===-1)return b;if(b===-1)return a;if(a===1)return -b;if(b===1)return -a;if(a===b)return -1;if(a===-b)return 1;if(a>b)[a,b]=[b,a];const k=\"x:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-a,-b,-z]);add([a,b,-z]);add([a,-b,z]);add([-a,b,z]);nodes.push({z,op:\"xor\",a,b});return z;};\nconst bits=(x,k)=>Array.from({length:k},(_,i)=>(x&(1<<i))?1:-1);const equal=(a,b)=>{add([-a,b]);add([a,-b]);};const pin=(a,b)=>add([b?a:-a]);\nconst normDigit=(q,cin)=>{let c=cin;const z=q.map(v=>{const x=xor(v,c);c=and(v,c);return x;});const cout=or(z[4],and(z[3],or(z[2],z[1])));return {d:[z[0],xor(z[1],cout),xor(z[2],and(cout,-z[1])),xor(z[3],and(cout,or(z[1],z[2])))],c:cout};};\nconst sumDigits=(a,b)=>{if(a.every((v,i)=>v===b[i]))return [-1,...a];let c=-1;const q=[];for(let i=0;i<4;i++){const x=xor(a[i],b[i]);q.push(xor(x,c));c=or(and(a[i],b[i]),and(x,c));}q.push(c);return q;};\nconst half=Array.from({length:Math.ceil(n/2)},()=>Array.from({length:5},fresh));for(const q of half){add([-q[4],-q[3]]);add([-q[4],-q[2]]);add([-q[4],-q[1],-q[0]]);}\nconst mirror=(h,L)=>h.concat(h.slice(0,Math.floor(L/2)).reverse());let q=mirror(half,n);const stageMeta=[],lapHalves=[half];\nfor(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];let c=lo?1:-1;const ds=[];for(const v of q){const z=normDigit(v,c);ds.push(z.d);c=z.c;}pin(c,hi);\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j],!!(delay&(1<<j)));ds.shift();}else if(t%2===0)ds.push(bits(delay,4));\nconst h=[];for(let i=0;i<Math.ceil(ds.length/2);i++)h.push(sumDigits(ds[i],ds[ds.length-1-i]));q=mirror(h,ds.length);stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}\nif(q.length!==n)throw Error(\"Core width changed after selected laps\");for(let i=0;i<half.length;i++)for(let j=0;j<5;j++)equal(half[i][j],q[i][j]);\nconst selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==0)throw Error(\"Selected mass cycle requires three laps, u0, even width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];\n  const choices=h.map(q=>Array.from({length:19},(_,v)=>{\n   const raw=v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"full half mass0,6,3 or2,5,8 modulo9\");\n}\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters};\n}\n"
+  },
+  "exact_inverse": {
+    "pin": {
+      "git_blob": "022c96d2722fa282be3b1cb0d88721eeb298b614",
+      "bytes": 7060,
+      "sha256": "90bdfd635512c272f9af74e85e0f05d7ddeb7f7bfe1ce685b5ad6481e24d4f87"
+    },
+    "patches": [
+      {
+        "name": "fixed application guard and literal target metadata",
+        "before": "if(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");",
+        "after": "if(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");\nif(n!==69||u!==0||laps!==1||selectMassThreeCycle!==false)throw Error(\"Only n69/u0/one80-step/massfalse root-cap application is selected\");\nconst rootCapWidth=32;\nconst rootCenterRows=[[0,9,16,9,0],[10,6,6,10],[0,13,13,0],[10,4,8,4,10]];\nconst rootCapPorts=[[1,0,1],[0,1,0],[1,0,9],[0,1,0]];\nconst rootCapObservations=[];"
+      },
+      {
+        "name": "capture normalization inlet without changing the original loop",
+        "before": "const ds=[];for(const v of q)",
+        "after": "const ds=[];const carries=[c];for(const v of q)"
+      },
+      {
+        "name": "capture every existing successor carry after the same normDigit call",
+        "before": "ds.push(z.d);c=z.c;}pin(c,hi);",
+        "after": "ds.push(z.d);c=z.c;carries.push(c);}pin(c,hi);"
+      },
+      {
+        "name": "observe the actual pre-step middle and pre-edit delay",
+        "before": "\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j]",
+        "after": "\nconst rootPhase=t%4,rootRight=q.length-rootCapWidth;\nrootCapObservations.push({\n t,phase:rootPhase,sourceWidth:q.length,cuts:[rootCapWidth,rootRight],\n middle:q.slice(rootCapWidth,rootRight).map(v=>v.slice()),\n normalizationCarries:carries.slice(),\n carryLiterals:[carries[rootCapWidth],carries[rootRight]],\n delay:rootPhase===0\n  ?{kind:\"normalized_digit\",index:rootCapWidth,literals:ds[rootCapWidth].slice()}\n  :rootPhase===2\n   ?{kind:\"normalized_digit\",index:rootRight,literals:ds[rootRight].slice()}\n   :{kind:\"constant_zero\",index:null,literals:[],value:0}\n});\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j]"
+      },
+      {
+        "name": "append only application units after the complete original return prefix",
+        "before": "return {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters};",
+        "after": "const originalPrefix={variables,clauses:clauses.length,nodes:nodes.length};\nconst rootCapUnitLiterals=[];\nlet rootCoefficientPinCalls=0,rootCarryPinCalls=0,rootDelayPinCalls=0;\nif(rootCapObservations.length!==80)throw Error(\"Incomplete original pre-step observation table\");\nfor(const observation of rootCapObservations){\n const phase=observation.phase,center=rootCenterRows[phase],port=rootCapPorts[phase];\n if(observation.t<0||observation.t>=80||phase!==observation.t%4||\n    observation.sourceWidth!==2*rootCapWidth+center.length||\n    observation.cuts[0]!==rootCapWidth||\n    observation.cuts[1]!==observation.sourceWidth-rootCapWidth||\n    observation.middle.length!==center.length||\n    observation.normalizationCarries.length!==observation.sourceWidth+1||\n    observation.carryLiterals[0]!==observation.normalizationCarries[observation.cuts[0]]||\n    observation.carryLiterals[1]!==observation.normalizationCarries[observation.cuts[1]])\n  throw Error(\"Wrong original root-cap observation shape\");\n for(let i=0;i<center.length;i++){\n  const word=observation.middle[i];\n  if(word.length!==5)throw Error(\"Wrong original coefficient width\");\n  for(let j=0;j<5;j++){\n   const expected=!!(center[i]&(1<<j)),literal=word[j];\n   rootCapUnitLiterals.push(expected?literal:-literal);pin(literal,expected);rootCoefficientPinCalls++;\n  }\n }\n for(let side=0;side<2;side++){\n  const expected=!!port[side],literal=observation.carryLiterals[side];\n  rootCapUnitLiterals.push(expected?literal:-literal);pin(literal,expected);rootCarryPinCalls++;\n }\n if(phase===0||phase===2){\n  const observed=observation.delay;\n  if(observed.kind!==\"normalized_digit\"||observed.literals.length!==4||\n     observed.index!==(phase===0?rootCapWidth:observation.sourceWidth-rootCapWidth))\n   throw Error(\"Wrong original phase-specific delay index\");\n  for(let j=0;j<4;j++){\n   const expected=!!(port[2]&(1<<j)),literal=observed.literals[j];\n   rootCapUnitLiterals.push(expected?literal:-literal);pin(literal,expected);rootDelayPinCalls++;\n  }\n }else if(observation.delay.kind!==\"constant_zero\"||observation.delay.index!==null||\n          observation.delay.literals.length!==0||observation.delay.value!==0||port[2]!==0){\n  throw Error(\"Odd-phase delay must remain constant zero\");\n }\n}\nif(variables!==originalPrefix.variables||nodes.length!==originalPrefix.nodes)\n throw Error(\"Root-cap suffix allocated a variable or arithmetic gate\");\nconst rootCapApplication={\n schema:\"p196.compact.n69.root-cap-observations.v1\",\n capWidth:rootCapWidth,centerRows:rootCenterRows,rootPorts:rootCapPorts,\n observedBeforeOriginalStep:true,observedBeforeOriginalDigitEdit:true,\n originalPrefix,observations:rootCapObservations,unitLiterals:rootCapUnitLiterals,\n rawPinCalls:{coefficientBits:rootCoefficientPinCalls,carryBits:rootCarryPinCalls,\n  delayBits:rootDelayPinCalls,total:rootCapUnitLiterals.length},\n simplifiedSuffixClauses:clauses.length-originalPrefix.clauses,\n addedVariables:variables-originalPrefix.variables,addedNodes:nodes.length-originalPrefix.nodes,\n hardFinalEquality:true,allMass:true\n};\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters,rootCapApplication};"
+      }
+    ],
+    "whole_forward": true,
+    "whole_inverse": true,
+    "unique_forward_and_reverse_matches": true
+  },
+  "contract": {
+    "git_blob": "deedaff8295f8c6bead941154854413baad747f9",
+    "bytes": 7614,
+    "sha256": "7851aaea92173b14f50865fc5226fe15bfc7bcf64bbff4852941e1e686f44613"
+  },
+  "unchanged_original_regions": [
+    {
+      "prefix": "let variables=1;",
+      "text": "let variables=1;const clauses=[[1]],memo=new Map(),nodes=[];const fresh=()=>++variables;\n",
+      "pin": {
+        "git_blob": "24cf44f5cc49b5efbd1f184083d116e42588d8b2",
+        "bytes": 89,
+        "sha256": "03ba5f78defb2aad209d21c8dc90870437910b3f98843c9ec3983577bc245ad6"
+      }
+    },
+    {
+      "prefix": "const add=",
+      "text": "const add=c=>{const xs=[...new Set(c)];if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;clauses.push(xs.filter(x=>x!==-1));};\n",
+      "pin": {
+        "git_blob": "f9255945ebbda05d7f64629894437dfd1726a7bf",
+        "bytes": 131,
+        "sha256": "2b2dbeba31d2ef1153f26df1bc9fa4274010035c83ef43be9446677606a151f6"
+      }
+    },
+    {
+      "prefix": "const and=",
+      "text": "const and=(a,b)=>{if(a===-1||b===-1||a===-b)return -1;if(a===1)return b;if(b===1||a===b)return a;if(a>b)[a,b]=[b,a];const k=\"a:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-z,a]);add([-z,b]);add([z,-a,-b]);nodes.push({z,op:\"and\",a,b});return z;};\n",
+      "pin": {
+        "git_blob": "051e92da6756a2ee3be84a4f403f7c7ccdf7ffe9",
+        "bytes": 281,
+        "sha256": "12dfae2af8498341328769921e59b5ae4625c0ae0f48e263b80e3b4089c05e12"
+      }
+    },
+    {
+      "prefix": "const or=",
+      "text": "const or=(a,b)=>-and(-a,-b);\n",
+      "pin": {
+        "git_blob": "7c4b6673bf9a65a330dca3bb476320f3ad8d80af",
+        "bytes": 29,
+        "sha256": "84bbf55e5de04d4e685d023f564179c381672636ff5b4c9ebece537c04f509c3"
+      }
+    },
+    {
+      "prefix": "const xor=",
+      "text": "const xor=(a,b)=>{if(a===-1)return b;if(b===-1)return a;if(a===1)return -b;if(b===1)return -a;if(a===b)return -1;if(a===-b)return 1;if(a>b)[a,b]=[b,a];const k=\"x:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-a,-b,-z]);add([a,b,-z]);add([a,-b,z]);add([-a,b,z]);nodes.push({z,op:\"xor\",a,b});return z;};\n",
+      "pin": {
+        "git_blob": "7018eeaeb7c43b90e173ecf3faab8ddf7bfca64f",
+        "bytes": 335,
+        "sha256": "cb1ab2bad5e7aafa6db5e60dafccfb63cec15a8a9f465ad21b469501fecfaa0f"
+      }
+    },
+    {
+      "prefix": "const bits=",
+      "text": "const bits=(x,k)=>Array.from({length:k},(_,i)=>(x&(1<<i))?1:-1);const equal=(a,b)=>{add([-a,b]);add([a,-b]);};const pin=(a,b)=>add([b?a:-a]);\n",
+      "pin": {
+        "git_blob": "909a654214c02f73f5e4093be29ce4db192b0a03",
+        "bytes": 142,
+        "sha256": "16d86b3c5d202a95469620e9b01ab3d3a3581a02a9a445a88067daeaeee6bdf4"
+      }
+    },
+    {
+      "prefix": "const normDigit=",
+      "text": "const normDigit=(q,cin)=>{let c=cin;const z=q.map(v=>{const x=xor(v,c);c=and(v,c);return x;});const cout=or(z[4],and(z[3],or(z[2],z[1])));return {d:[z[0],xor(z[1],cout),xor(z[2],and(cout,-z[1])),xor(z[3],and(cout,or(z[1],z[2])))],c:cout};};\n",
+      "pin": {
+        "git_blob": "60a2f2c6194b28ae0a67b4abb8d9d28767af12a1",
+        "bytes": 241,
+        "sha256": "dbf7cc54c5b4b4627108756803fe02358561b49b2b86f2aa003ea4fe7eadf4d0"
+      }
+    },
+    {
+      "prefix": "const sumDigits=",
+      "text": "const sumDigits=(a,b)=>{if(a.every((v,i)=>v===b[i]))return [-1,...a];let c=-1;const q=[];for(let i=0;i<4;i++){const x=xor(a[i],b[i]);q.push(xor(x,c));c=or(and(a[i],b[i]),and(x,c));}q.push(c);return q;};\n",
+      "pin": {
+        "git_blob": "f94aaf2ca75497af31502f92e065d11ef4cb76ad",
+        "bytes": 203,
+        "sha256": "df7ecfdbacebf535f25e45f6567b429b9be7481c2aa470d957df757832508594"
+      }
+    },
+    {
+      "prefix": "const half=",
+      "text": "const half=Array.from({length:Math.ceil(n/2)},()=>Array.from({length:5},fresh));for(const q of half){add([-q[4],-q[3]]);add([-q[4],-q[2]]);add([-q[4],-q[1],-q[0]]);}\n",
+      "pin": {
+        "git_blob": "80ffb3731b027ac4d3f61bd51db3dd06a380390c",
+        "bytes": 166,
+        "sha256": "172b1409fb3cf9975837591402e089e0db7f00e2e2cedd8183872a39811415eb"
+      }
+    },
+    {
+      "prefix": "const mirror=",
+      "text": "const mirror=(h,L)=>h.concat(h.slice(0,Math.floor(L/2)).reverse());let q=mirror(half,n);const stageMeta=[],lapHalves=[half];\n",
+      "pin": {
+        "git_blob": "20f22e37f37d168f07bfee808c51135b9c784b10",
+        "bytes": 125,
+        "sha256": "31803e2812532a1e59f27147680860f695f1a4f7fac3161441a1c2849d87e819"
+      }
+    },
+    {
+      "prefix": "const h=[];",
+      "text": "const h=[];for(let i=0;i<Math.ceil(ds.length/2);i++)h.push(sumDigits(ds[i],ds[ds.length-1-i]));q=mirror(h,ds.length);stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}\n",
+      "pin": {
+        "git_blob": "5a8d85b620f710ae2e2403c44866dd087509295c",
+        "bytes": 218,
+        "sha256": "fa158c7125f703ab9c9e7511af9aa5894750883f486ff8a05ac68a2472393e4c"
+      }
+    },
+    {
+      "prefix": "if(q.length!==n)",
+      "text": "if(q.length!==n)throw Error(\"Core width changed after selected laps\");for(let i=0;i<half.length;i++)for(let j=0;j<5;j++)equal(half[i][j],q[i][j]);\n",
+      "pin": {
+        "git_blob": "6a23548d8ad30a8a3af6e56f7d9e1188bf6809af",
+        "bytes": 147,
+        "sha256": "0a370cf067de9bf2d479231550c963a8d15b791a92cb449be40050a5ae8f54e9"
+      }
+    }
+  ],
+  "target": {
+    "pin": {
+      "git_blob": "ce8ad3244d834d9297883f162a652d87a7a9156b",
+      "bytes": 2069,
+      "sha256": "959800fa8e0a802e71faf2aa7493946bf8551b08aef919f7270d67f598a8f4e0"
+    },
+    "text": "import CompactCheck\n\n/-! A literal four-phase inner core for the fixed mixed root.\nOnly original compactStep and compactOK are used. The external port profile\nis explicit; identifying an outer donor bridge remains a separate obligation. -/\nnamespace Rec0Rotation.CompactFixedRootCenter\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef rootPort (t : Nat) : W20Spatial.Port :=\n  match t%4 with\n  | 0 => { lo := 1, hi := 0, delay := 1 }\n  | 1 => { lo := 0, hi := 1, delay := 0 }\n  | 2 => { lo := 1, hi := 0, delay := 9 }\n  | _ => { lo := 0, hi := 1, delay := 0 }\n\ndef centerRow (t : Nat) : List Nat :=\n  match t%4 with\n  | 0 => [0,9,16,9,0]\n  | 1 => [10,6,6,10]\n  | 2 => [0,13,13,0]\n  | _ => [10,4,8,4,10]\n\nprivate theorem four_steps :\n    ∀ i : Fin 4,\n      compactOK i.val (rootPort i.val) (centerRow i.val) = true ∧\n      compactStep i.val (rootPort i.val) (centerRow i.val) =\n        centerRow (i.val+1) := by\n  decide +kernel\n\n/-- The literal inner rows satisfy every original normalization exit,\ndeletion guard and successor equation under the stated root ports. -/\ntheorem root_center_step (t : Nat) :\n    compactOK t (rootPort t) (centerRow t) = true ∧\n    compactStep t (rootPort t) (centerRow t) = centerRow (t+1) := by\n  have h := four_steps ⟨t%4, by omega⟩\n  have htwo : (t%4)%2 = t%2 := by omega\n  have hnext : (t%4+1)%4 = (t+1)%4 := by omega\n  simpa only [compactOK, compactStep, rootPort, centerRow,\n    Nat.mod_mod, htwo, hnext] using h\n\n/-- Exact period four for both the supplied coefficients and their ports.\nThis does not identify the root ports with the original donor ports. -/\ntheorem root_center_period (t : Nat) :\n    centerRow (t+4) = centerRow t ∧ rootPort (t+4) = rootPort t := by\n  have he : (t+4)%4 = t%4 := by omega\n  constructor\n  · unfold centerRow\n    rw [he]\n  · unfold rootPort\n    rw [he]\n\n#print axioms root_center_step\n#print axioms root_center_period\nend Rec0Rotation.CompactFixedRootCenter\n",
+    "status": "SOURCE_ONLY_PENDING_ORIGINAL_MATH16",
+    "audit": {
+      "git_blob": "63023fde81ec8a412c79db8e21eec65d1b93be9c",
+      "bytes": 1242,
+      "sha256": "f46b70f707d530bffbd6d3c43f65813c26f1e80bf7e96c1738851d3638d7fa10"
+    },
+    "source_peer": {
+      "git_blob": "5864014f021361e28e691d3e71b3d631c750e5e8",
+      "status": "Previously reported CLOSED; reused without duplicate review"
+    }
+  },
+  "ports": {
+    "pin": {
+      "git_blob": "f11a3e71e70cce35020e5bf55aada6f1f578d31a",
+      "bytes": 642,
+      "sha256": "e13558b33243d7a64eed2a4f145e4d471aceb2d70da85d3598e3626e1450d6b4"
+    },
+    "text": "[[1,1,8],[1,1,0],[0,0,6],[1,1,0],[0,0,0],[0,0,0],[0,1,5],[1,1,0],[0,0,1],[0,0,0],[0,1,0],[1,0,0],[0,0,3],[1,0,0],[0,1,1],[0,0,0],[1,1,8],[1,1,0],[0,0,5],[0,0,0],[1,1,3],[0,0,0],[1,1,7],[1,1,0],[1,1,5],[0,0,0],[1,1,6],[0,1,0],[1,0,0],[0,1,0],[1,1,2],[1,0,0],[0,1,8],[1,1,0],[0,0,5],[1,0,0],[0,1,3],[1,1,0],[0,0,4],[1,1,0],[0,0,2],[0,0,0],[0,0,7],[0,1,0],[1,0,4],[1,0,0],[0,1,4],[1,1,0],[0,0,7],[0,1,0],[1,0,5],[1,0,0],[0,1,3],[0,1,0],[1,0,1],[0,0,0],[0,1,4],[0,0,0],[1,1,8],[0,1,0],[1,1,2],[1,0,0],[0,1,2],[0,0,0],[1,1,6],[0,0,0],[1,1,9],[1,1,0],[1,0,4],[0,1,0],[1,0,7],[1,1,0],[1,0,8],[1,1,0],[1,0,5],[0,1,0],[1,0,2],[1,0,0],[0,0,1],[0,0,0]]\n",
+    "rows": 80,
+    "role": "Exact original u0 donor row, required at the caller; no donor-table generation"
+  },
+  "static_checks": [
+    {
+      "name": "twelve complete original implementation lines unchanged",
+      "pass": true
+    },
+    {
+      "name": "root center rows match Lean",
+      "pass": true
+    },
+    {
+      "name": "root ports match Lean",
+      "pass": true
+    },
+    {
+      "name": "original function signature",
+      "pass": true
+    },
+    {
+      "name": "fixed_application",
+      "pass": true
+    },
+    {
+      "name": "prestep_cut",
+      "pass": true
+    },
+    {
+      "name": "actual_width",
+      "pass": true
+    },
+    {
+      "name": "actual_inlet",
+      "pass": true
+    },
+    {
+      "name": "same_normalization",
+      "pass": true
+    },
+    {
+      "name": "both_carries",
+      "pass": true
+    },
+    {
+      "name": "complete_carry_row",
+      "pass": true
+    },
+    {
+      "name": "low_delay",
+      "pass": true
+    },
+    {
+      "name": "high_delay",
+      "pass": true
+    },
+    {
+      "name": "odd_delay",
+      "pass": true
+    },
+    {
+      "name": "variable_node_guard",
+      "pass": true
+    },
+    {
+      "name": "one original normDigit call site",
+      "pass": true
+    },
+    {
+      "name": "observation precedes digit edits",
+      "pass": true
+    },
+    {
+      "name": "whole original mass branch is literal",
+      "pass": true
+    },
+    {
+      "name": "suffix begins after complete original return and mass clauses",
+      "pass": true
+    },
+    {
+      "name": "suffix allocates no arithmetic gates or variables",
+      "pass": true
+    },
+    {
+      "name": "suffix uses the original pin helper at three loop sites",
+      "pass": true
+    },
+    {
+      "name": "three raw signed unit accumulation sites",
+      "pass": true
+    },
+    {
+      "name": "coefficient bits five, carry sides two, delay bits four",
+      "pass": true
+    },
+    {
+      "name": "simplified suffix count is observed, not assumed",
+      "pass": true
+    },
+    {
+      "name": "no six-return or unrelated head observations",
+      "pass": true
+    },
+    {
+      "name": "complete original return fields plus application",
+      "pass": true
+    },
+    {
+      "name": "whole forward and inverse already verified",
+      "pass": true
+    }
+  ],
+  "findings": [
+    "The sole selected invocation is n69/u0/laps1/massfalse. All original transition, flag, hard return and original helper text is preserved by the exact five-region inverse.",
+    "The original odd-width mirror retains35 five-bit coefficient words and mirrors only the first34, so the central singleton is not duplicated.",
+    "Observations retain the actual pre-step q, the same-loop normalization carry row including the inlet, both existing cut literals, and copied digits before original deletion/appending.",
+    "Source widths69/68/68/69 yield central slices5/4/4/5. Phase2 delay uses ds[W-32], exactly the high cut; odd delays have no observed digit.",
+    "Unit constraints follow the full original clause prefix. They reuse existing signed literals through the original pin/add helpers; no Boolean primitive, SAT algorithm, arithmetic gate or variable is changed.",
+    "All raw pin calls have a static expected total2120. Actual simplified suffix counts, actual generated counts and file identities remain unobserved and must be read from the original generation.",
+    "The exact ports text is a caller obligation. The u=0 metadata guard alone does not establish its identity.",
+    "The center source and stored free-odd data motivate only this restricted instance. No donor-to-root bridge or accepted positive row is inferred; the decisive future witness is original compactCheck 0 C=true."
+  ],
+  "original_semantic_authorities": {
+    "compact_check": {
+      "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+      "bytes": 3095,
+      "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+    },
+    "compact_map": {
+      "git_blob": "3ee40d62abf8e3d1b5e01994ea5ea78869a9e0a8",
+      "bytes": 2659,
+      "sha256": "6bc40f61db41ec159217fa1cb78380d3ae7cafc590039c7601badeffd8fce263"
+    },
+    "old_target_mapping": {
+      "git_blob": "5298b403ef35826c628d1533c3b8297e5ae3527f",
+      "bytes": 22378,
+      "sha256": "81afcc012455a3396958a3908d64604da5705593d7e80caa5c58ab44e0d45ec9"
+    },
+    "raw_target": {
+      "git_blob": "657f38776203f604e98d641633d26f98ce9edbf8",
+      "bytes": 7317,
+      "sha256": "8a0f56be6b9f58de9b2e744818a61431efa457199b023c432aff149aa9153e4f"
+    }
+  },
+  "execution": {
+    "syntax_parse_only": true,
+    "function_invocations": 0,
+    "encoder_invocations": 0,
+    "compact_map_invocations": 0,
+    "solver_invocations": 0,
+    "lean_invocations": 0,
+    "generated_counts": null,
+    "generated_file_pins": null
+  },
+  "publication": {
+    "selected": {
+      "status": "CLOSED",
+      "pin": {
+        "git_blob": "ac7295800d0c85c22f982ef7e7cef85fac55acbd",
+        "bytes": 7931,
+        "sha256": "2e6346d988e8f1cc676b720fab3dc2ac352f16b4859f9a1217029f462cb3240b"
+      },
+      "created_once": true,
+      "whole_readback": true,
+      "encoder_invocations": 0
+    },
+    "inverse": {
+      "status": "CLOSED",
+      "pin": {
+        "git_blob": "022c96d2722fa282be3b1cb0d88721eeb298b614",
+        "bytes": 7060,
+        "sha256": "90bdfd635512c272f9af74e85e0f05d7ddeb7f7bfe1ce685b5ad6481e24d4f87"
+      },
+      "created_once": true,
+      "whole_readback": true
+    },
+    "contract": {
+      "status": "CLOSED",
+      "pin": {
+        "git_blob": "deedaff8295f8c6bead941154854413baad747f9",
+        "bytes": 7614,
+        "sha256": "7851aaea92173b14f50865fc5226fe15bfc7bcf64bbff4852941e1e686f44613"
+      },
+      "created_once": true,
+      "whole_readback": true
+    }
+  },
+  "prepublication_metadata_correction": "The twelve preserved-line strings now include their original terminal LF, matching their already recorded pins. Selected source, inverse and contract are unchanged. The shorter draft was never published."
+}

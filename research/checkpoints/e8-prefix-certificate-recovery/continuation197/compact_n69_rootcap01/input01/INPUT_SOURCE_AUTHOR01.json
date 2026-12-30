@@ -1,0 +1,494 @@
+{
+  "schema": "p196.n69-root-cap.input-preparation-author01.v1",
+  "status": "FROZEN_SOURCE_ONLY_NO_INPUT_EXECUTION",
+  "owner": "/root/recovered_periodic",
+  "reservation": {
+    "issue": 506,
+    "comment_id": 8234917549,
+    "scope": "One fixed n69/u0/r32 original80-step positive application. Root owns fresh grant, input activation, separate solver selection and all ref changes."
+  },
+  "selected": {
+    "generator": {
+      "pin": {
+        "git_blob": "346f34bd9e39d1dada6f1eb4d147dacff5c585b8",
+        "bytes": 14550,
+        "sha256": "12173c415f75a01a8972634c3b2607c606cba60bb803cb531180864227683eb1"
+      },
+      "text": "\"use strict\";\nconst fs = require(\"fs\");\nconst path = require(\"path\");\nconst crypto = require(\"crypto\");\nconst vm = require(\"vm\");\nconst root = path.resolve(process.argv[2]);\nconst control = JSON.parse(fs.readFileSync(path.join(root, \"CONTROL.json\"), \"utf8\"));\nconst out = path.join(root, \"outputs\");\nfunction need(ok, why) { if (!ok) throw new Error(why); }\nfunction pin(raw) {\n  return {git_blob:crypto.createHash(\"sha1\").update(\"blob \"+raw.length+\"\\0\").update(raw).digest(\"hex\"),\n    bytes:raw.length,sha256:crypto.createHash(\"sha256\").update(raw).digest(\"hex\")};\n}\nfunction json(name, data) {\n  const file=path.join(out,name), raw=Buffer.from(JSON.stringify(data,null,2)+\"\\n\");\n  const fd=fs.openSync(file,\"wx\");try{fs.writeFileSync(fd,raw);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}\n  return pin(raw);\n}\nfunction exact(a,b) { return a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256; }\nfunction input(name) {\n  const row=control.inputs[name],raw=fs.readFileSync(path.join(root,\"inputs\",row.name));\n  need(exact(pin(raw),row.pin),\"input identity \"+name);return raw;\n}\nneed(control.generation_attempt_id===\"n69-u0-r32-root-cap-inputs-original01\",\"wrong generation\");\nneed(control.case.n===69&&control.case.u===0&&control.case.laps===1&&control.case.selectMassThreeCycle===false,\"wrong case\");\nneed(JSON.stringify(control.positive_filters)==='[\"fixed_r32_root_center_and_ports\"]',\"wrong positive application\");\nneed(control.closure.kind===\"original_fixed_return_after_80_steps\"&&\n  control.closure.hard_final_equality===true&&control.closure.all_original_flags===80&&\n  control.closure.return_selectors===0,\"wrong original fixed return\");\nconst original=input(\"encoder_base\").toString(\"utf8\"), observed=input(\"encoder_selected\").toString(\"utf8\");\nconst inverse=JSON.parse(input(\"encoder_inverse\").toString(\"utf8\"));\nlet reverted=observed;\nfor(const edit of [...inverse.patches].reverse()){\n  need(reverted.split(edit.after).length===2,\"inverse region\");\n  reverted=reverted.replace(edit.after,edit.before);\n}\nneed(reverted===original,\"whole selected-encoder inverse\");\nconst spec=control.root_cap_constraints;\nneed(spec.kind===\"fixed_r32_root_center_and_ports\"&&spec.cap_width===32&&\n  JSON.stringify(spec.center_rows)===\"[[0,9,16,9,0],[10,6,6,10],[0,13,13,0],[10,4,8,4,10]]\"&&\n  JSON.stringify(spec.root_ports)===\"[[1,0,1],[0,1,0],[1,0,9],[0,1,0]]\"&&\n  spec.observation_count===80&&spec.extra_sat_variables===0&&spec.extra_arithmetic_nodes===0,\"root-cap policy\");\nconst ports=JSON.parse(input(\"ports\").toString(\"utf8\"));\nneed(ports.length===80,\"port count\");\nfs.mkdirSync(out,{recursive:true});\njson(\"GENERATION_ENTERED.json\",{generation_attempt_id:control.generation_attempt_id,\n  call:\"compactCycleCNF(69,0,ports,1,false)\",maximum_calls:1,entered_ms:Date.now(),\n  runtime:{execPath:process.execPath,version:process.version,versions:process.versions},\n  encoder:control.inputs.encoder_selected.pin,solver_calls:0});\nconst encode=vm.runInNewContext(\"(\"+observed+\")\",Object.create(null),{timeout:1000});\nconst started=Date.now();\nconst x=encode(69,0,ports,1,false);\nconst generation_ms=Date.now()-started;\nneed(x.n===69&&x.u===0&&x.laps===1&&x.selectedFilters.length===0,\"encoder case\");\nconst rc=x.rootCapApplication;\nneed(rc&&rc.schema===\"p196.compact.n69.root-cap-observations.v1\"&&\n  rc.capWidth===spec.cap_width&&JSON.stringify(rc.centerRows)===JSON.stringify(spec.center_rows)&&\n  JSON.stringify(rc.rootPorts)===JSON.stringify(spec.root_ports),\"exact root specification\");\nneed(rc.observedBeforeOriginalStep===true&&rc.observedBeforeOriginalDigitEdit===true&&\n  rc.hardFinalEquality===true&&rc.allMass===true,\"original observation and closure semantics\");\nneed(x.initialHalf.length===35&&x.initialHalf.every((r,i)=>r.length===5&&r.every((l,j)=>l===2+5*i+j)),\"odd initial half\");\nneed(x.lapHalves.length===2&&x.lapHalves.every(h=>h.length===35&&h.every(r=>r.length===5)),\"lap arrays\");\nneed(JSON.stringify(x.lapHalves[0])===JSON.stringify(x.initialHalf),\"initial checkpoint\");\nneed(x.stageMeta.length===80&&x.stageMeta.every((r,t)=>r.t===t&&r.width===[68,68,69,69][t%4]),\"width schedule\");\nconst transitionVariables=x.stageMeta[79].variables, transitionCount=x.stageMeta[79].clauses;\nneed(Number.isSafeInteger(transitionVariables)&&transitionVariables>=176&&\n  Number.isSafeInteger(transitionCount)&&transitionCount>0&&transitionCount<=x.clauses.length,\"transition boundary\");\nconst originalCount=rc.originalPrefix.clauses;\nneed(Number.isSafeInteger(originalCount)&&originalCount>=transitionCount&&originalCount<=x.clauses.length&&\n  rc.originalPrefix.variables===transitionVariables&&x.variables===transitionVariables&&\n  rc.originalPrefix.nodes===x.nodes.length&&rc.addedVariables===0&&rc.addedNodes===0,\"original prefix and no new variables/nodes\");\nfunction signed(lit){return Number.isSafeInteger(lit)&&lit!==0&&Math.abs(lit)<=transitionVariables;}\nfor(const h of x.lapHalves)for(const b of h)for(const lit of b)need(signed(lit),\"signed checkpoint literal\");\nconst applicationClauses=[];\nfunction appClause(c){\n  const xs=[...new Set(c)];\n  if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;\n  applicationClauses.push(xs.filter(x=>x!==-1));\n}\nfor(let i=0;i<35;i++)for(let j=0;j<5;j++){\n  appClause([-x.initialHalf[i][j],x.lapHalves[1][i][j]]);\n  appClause([x.initialHalf[i][j],-x.lapHalves[1][i][j]]);\n}\nneed(JSON.stringify(x.clauses.slice(transitionCount,originalCount))===JSON.stringify(applicationClauses)&&\n  originalCount===transitionCount+applicationClauses.length,\"unchanged complete original fixed-return suffix\");\nneed(rc.observations.length===80,\"complete original root observations\");\nconst rootUnits=[],rootClauses=[];\nlet coefficientCalls=0,carryCalls=0,delayCalls=0;\nfunction rootUnit(lit){\n  need(signed(lit),\"signed root unit\");\n  rootUnits.push(lit);\n  const xs=[...new Set([lit])];\n  if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;\n  rootClauses.push(xs.filter(x=>x!==-1));\n}\nfor(let t=0;t<80;t++){\n  const r=rc.observations[t],phase=t%4,center=spec.center_rows[phase],port=spec.root_ports[phase],W=[69,68,68,69][phase];\n  need(r.t===t&&r.phase===phase&&r.sourceWidth===W&&\n    JSON.stringify(r.cuts)===JSON.stringify([32,W-32])&&r.middle.length===center.length&&\n    r.middle.every(b=>b.length===5&&b.every(signed)),\"pre-step center geometry\");\n  need(r.normalizationCarries.length===W+1&&r.normalizationCarries.every(signed)&&\n    r.normalizationCarries[0]===(ports[t][0]?1:-1)&&\n    JSON.stringify(r.carryLiterals)===JSON.stringify([r.normalizationCarries[32],r.normalizationCarries[W-32]]),\"actual normalization carry observations\");\n  for(let i=0;i<center.length;i++)for(let j=0;j<5;j++){\n    rootUnit((center[i]&(1<<j))?r.middle[i][j]:-r.middle[i][j]);coefficientCalls++;\n  }\n  for(let side=0;side<2;side++){rootUnit(port[side]?r.carryLiterals[side]:-r.carryLiterals[side]);carryCalls++;}\n  if(phase===0||phase===2){\n    need(r.delay.kind===\"normalized_digit\"&&r.delay.index===(phase===0?32:W-32)&&\n      r.delay.literals.length===4&&r.delay.literals.every(signed),\"pre-edit normalized delay\");\n    for(let j=0;j<4;j++){rootUnit((port[2]&(1<<j))?r.delay.literals[j]:-r.delay.literals[j]);delayCalls++;}\n  }else need(r.delay.kind===\"constant_zero\"&&r.delay.index===null&&\n    r.delay.literals.length===0&&r.delay.value===0&&port[2]===0,\"odd phase zero delay\");\n}\nconst initialRow=x.initialHalf.concat(x.initialHalf.slice(0,34).reverse());\nneed(JSON.stringify(rc.observations[0].middle)===JSON.stringify(initialRow.slice(32,37)),\"odd initial center joins original variables\");\nconst rawPinCalls={coefficientBits:coefficientCalls,carryBits:carryCalls,delayBits:delayCalls,total:rootUnits.length};\nneed(JSON.stringify(rc.unitLiterals)===JSON.stringify(rootUnits)&&\n  JSON.stringify(rc.rawPinCalls)===JSON.stringify(rawPinCalls),\"all raw signed root pin calls\");\nneed(rc.simplifiedSuffixClauses===rootClauses.length&&\n  JSON.stringify(x.clauses.slice(originalCount))===JSON.stringify(rootClauses),\"complete root-only unit suffix\");\nconst rootBodyPin=pin(Buffer.from(rootClauses.map(c=>c.join(\" \")+\" 0\\n\").join(\"\"),\"ascii\"));\nconst finalCount=x.clauses.length, hist={};\nlet literals=0, maximum=0, bodyBytes=0, transitionBodyBytes=0, originalBodyBytes=0;\nfor(let i=0;i<finalCount;i++){\n  const c=x.clauses[i];need(Array.isArray(c),\"clause\");hist[c.length]=(hist[c.length]||0)+1;\n  for(const lit of c){\n    need(Number.isSafeInteger(lit)&&lit!==0&&Math.abs(lit)<=x.variables,\"literal\");\n    if(i<transitionCount)need(Math.abs(lit)<=transitionVariables,\"nontransition variable in transition prefix\");\n    literals++;maximum=Math.max(maximum,Math.abs(lit));\n  }\n  const length=(c.join(\" \")+\" 0\\n\").length;bodyBytes+=length;\n  if(i<transitionCount)transitionBodyBytes+=length;\n  if(i<originalCount)originalBodyBytes+=length;\n}\nconst baseHeader=\"p cnf \"+transitionVariables+\" \"+transitionCount+\"\\n\";\nconst originalHeader=\"p cnf \"+rc.originalPrefix.variables+\" \"+originalCount+\"\\n\";\nconst finalHeader=\"p cnf \"+x.variables+\" \"+finalCount+\"\\n\";\nconst totalBytes=finalHeader.length+bodyBytes;\nneed(totalBytes<=100*1024*1024,\"bounded DIMACS output\");\nconst baseBytes=baseHeader.length+transitionBodyBytes;\nconst bg=crypto.createHash(\"sha1\").update(\"blob \"+baseBytes+\"\\0\").update(baseHeader);\nconst bs=crypto.createHash(\"sha256\").update(baseHeader);\nconst originalBytes=originalHeader.length+originalBodyBytes;\nconst og=crypto.createHash(\"sha1\").update(\"blob \"+originalBytes+\"\\0\").update(originalHeader);\nconst os256=crypto.createHash(\"sha256\").update(originalHeader);\nconst fg=crypto.createHash(\"sha1\").update(\"blob \"+totalBytes+\"\\0\");\nconst fs256=crypto.createHash(\"sha256\");\nconst fd=fs.openSync(path.join(out,\"instance.cnf\"),\"wx\");\nlet written=0, originalPin=null;\nfunction write(s){const b=Buffer.from(s,\"ascii\");let off=0;while(off<b.length){const n=fs.writeSync(fd,b,off,b.length-off);need(n>0,\"short write\");off+=n;}fg.update(b);fs256.update(b);written+=b.length;}\ntry{\n  write(finalHeader);\n  function writeClauses(lo,hi,transition,oldPrefix){\n    let chunk=\"\";\n    function flush(){\n      if(!chunk)return;\n      if(transition){bg.update(chunk);bs.update(chunk);}\n      if(oldPrefix){og.update(chunk);os256.update(chunk);}\n      write(chunk);chunk=\"\";\n    }\n    for(let i=lo;i<hi;i++){\n      chunk+=x.clauses[i].join(\" \")+\" 0\\n\";\n      if(chunk.length>=65536)flush();\n    }\n    flush();\n  }\n  writeClauses(0,transitionCount,true,true);\n  writeClauses(transitionCount,originalCount,false,true);\n  originalPin={git_blob:og.digest(\"hex\"),bytes:originalBytes,sha256:os256.digest(\"hex\")};\n  writeClauses(originalCount,finalCount,false,false);\n  fs.fsyncSync(fd);\n}finally{fs.closeSync(fd);}\nneed(written===totalBytes,\"written bytes\");\nconst cnfPin={git_blob:fg.digest(\"hex\"),bytes:written,sha256:fs256.digest(\"hex\")};\nconst basePin={git_blob:bg.digest(\"hex\"),bytes:baseBytes,sha256:bs.digest(\"hex\")};\nconst prep={\n  schema:\"p196.n69-root-cap.preparation01.v1\",status:\"GENERATED_AWAITING_INDEPENDENT_FILE_READBACK\",\n  generation_attempt_id:control.generation_attempt_id,solver_attempt_id:control.solver_attempt_id,\n  selected_call:control.case,encoder:control.inputs.encoder_selected.pin,encoder_base:control.inputs.encoder_base.pin,\n  encoder_inverse:control.inputs.encoder_inverse.pin,\n  original_donor_binding:{ports_pin:control.inputs.ports.pin,selected_ports:ports,chronology:\"Original u0 ports[t%80] for all80 steps.\"},\n  original_map:control.inputs.original_map.pin,\n  generated_instance:{cnf_pin:cnfPin,variables:x.variables,clauses:finalCount,\n    transition_variables:transitionVariables,transition_clauses:transitionCount,\n    literal_count:literals,maximum_variable:maximum,clause_length_histogram:hist,\n    initialHalf:x.initialHalf,lapHalves:x.lapHalves,stageMeta:x.stageMeta,selectedFilters:[],\n    application_clauses:applicationClauses,transition_only_cnf_pin:basePin,\n    original_complete_prefix_pin:originalPin,original_complete_prefix_variables:rc.originalPrefix.variables,\n    original_complete_prefix_clauses:originalCount,original_complete_prefix_header:originalHeader,\n    root_cap_application:{...rc,unit_clauses:rootClauses,clause_body_pin:rootBodyPin,\n      original_prefix_hashed_before_suffix:true},\n    initial_half_coefficients:35,mirror:\"half ++ reverse(half.take34); exactly one central coefficient\",\n    original_step_widths_period4:[68,68,69,69],original_source_widths_period4:[69,68,68,69],checkpoints:[0,80],\n    closure:\"All80 original compatibility flags and complete C80=C0. All mass classes; fixed r32 center/carry/delay conditions at every pre-step row. No claim of a donor or decimal witness.\",\n    closure_kind:\"original_fixed_return_after_80_steps\",hard_final_equality:true,\n    positive_filters:control.positive_filters},\n  generation_ms,encoder_calls:1,solver_calls:0,native_proof_calls:0,\n  previous_consumed_preparation:control.previous_consumed_preparation,\n  previous_consumed_case:control.previous_consumed_case,\n  ordinary_git_cnf_created:false,\n  validation_contract:\"Before any separate solver, independently read every DIMACS line; verify the original transition-only prefix, the complete original fixed-return prefix with its own header, and every appended root unit. Preserve all80 signed pre-step middle/carry/delay observations and every raw pin, including simplified constants. All numeric prefix/output identities are observed in this sole generation; no prior n64 CNF is an arithmetic input. SAT later requires a complete model, every clause, both signed checkpoint rows, the unchanged original80-step map and actual root observations, then the original Lean checker. Derived prefix/body pins are not separate files or ordinary Git objects.\",\n  runtime:{execPath:process.execPath,version:process.version,versions:process.versions}\n};\njson(\"PREPARATION.json\",prep);\njson(\"GENERATION_RETURNED.json\",{status:\"ENCODER_RETURNED_ONCE\",generation_ms,cnf_pin:cnfPin,\n  variables:x.variables,clauses:finalCount,literals,\n  transition_variables:transitionVariables,transition_clauses:transitionCount,\n  application_clause_count:applicationClauses.length,hard_final_equality:true,\n  original_complete_prefix_pin:originalPin,original_complete_prefix_variables:rc.originalPrefix.variables,\n  original_complete_prefix_clauses:originalCount,root_clause_count:rootClauses.length,\n  root_clause_body_pin:rootBodyPin,root_observation_count:rc.observations.length,\n  raw_pin_calls:rawPinCalls,extra_root_variables:0,extra_root_nodes:0});\nconsole.log(JSON.stringify({status:\"ENCODER_RETURNED_ONCE\",cnf_pin:cnfPin,variables:x.variables,clauses:finalCount}));\n"
+    },
+    "watchdog": {
+      "pin": {
+        "git_blob": "64342de9f522d7775fe586c5835c4a7ae4dccf11",
+        "bytes": 19811,
+        "sha256": "1fdb696471e4d995603a907af94656b443f0a04d47092c89946c8ea17b8114e3"
+      },
+      "text": "#!/usr/bin/env python3\n\"\"\"One distinct hosted n69 r32 root-cap input preparation; no SAT solver or Lean process.\"\"\"\nimport argparse, hashlib, json, os, pathlib, resource, shutil, signal\nimport subprocess, sys, time, traceback\nCONTROL_PIN={\"git_blob\":\"7466cb87c66b59568fcfe8e22737ba1231156e83\",\"bytes\":14175,\"sha256\":\"bcbac9b59503e8a2d1633e0289f338d318af4e97b9d54ec1ac0a768f3a1fac01\"}\ndef need(ok,message):\n    if not ok:raise RuntimeError(message)\ndef bytes_pin(raw):\n    return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest(),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\ndef file_pin(p):\n    size=p.stat().st_size;g=hashlib.sha1(b\"blob \"+str(size).encode()+b\"\\0\");s=hashlib.sha256()\n    with p.open(\"rb\") as f:\n        while True:\n            b=f.read(1048576)\n            if not b:break\n            g.update(b);s.update(b)\n    return {\"git_blob\":g.hexdigest(),\"bytes\":size,\"sha256\":s.hexdigest()}\ndef save(p,obj,exclusive=True):\n    raw=(json.dumps(obj,indent=2,ensure_ascii=False)+\"\\n\").encode()\n    with p.open(\"xb\" if exclusive else \"wb\") as f:f.write(raw);f.flush();os.fsync(f.fileno())\n    need(p.read_bytes()==raw,\"JSON full readback\")\n    return bytes_pin(raw)\ndef exact_copy(src,dst,expected):\n    need(src.is_file() and not src.is_symlink(),\"regular input\")\n    need(file_pin(src)==expected,\"source pin \"+str(src))\n    dst.parent.mkdir(parents=True,exist_ok=True)\n    with src.open(\"rb\") as a,dst.open(\"xb\") as b:shutil.copyfileobj(a,b,1048576);b.flush();os.fsync(b.fileno())\n    need(file_pin(dst)==expected,\"copied pin \"+str(dst))\ndef verify_generated(out,control):\n    prep_path=out/\"PREPARATION.json\";prep=json.loads(prep_path.read_text());z=prep[\"generated_instance\"]\n    need(prep[\"schema\"]==\"p196.n69-root-cap.preparation01.v1\",\"preparation schema\")\n    need(prep[\"generation_attempt_id\"]==control[\"generation_attempt_id\"] and prep[\"solver_attempt_id\"]==control[\"solver_attempt_id\"],\"attempt bindings\")\n    need(prep[\"encoder_calls\"]==1 and prep[\"solver_calls\"]==0 and prep[\"native_proof_calls\"]==0,\"call counts\")\n    need(prep[\"selected_call\"]=={\"n\":69,\"u\":0,\"laps\":1,\"selectMassThreeCycle\":False},\"selected call\")\n    need(z[\"initialHalf\"]==[[2+5*i+j for j in range(5)] for i in range(35)],\"odd initial IDs\")\n    need(len(z[\"lapHalves\"])==2 and all(len(h)==35 and all(len(b)==5 for b in h) for h in z[\"lapHalves\"]),\"checkpoint shape\")\n    need(z[\"lapHalves\"][0]==z[\"initialHalf\"],\"initial checkpoint\")\n    need(z[\"selectedFilters\"]==[] and z[\"positive_filters\"]==control[\"positive_filters\"]==[\"fixed_r32_root_center_and_ports\"],\"all mass/root-cap-only application\")\n    need(z[\"checkpoints\"]==[0,80] and z[\"initial_half_coefficients\"]==35,\"two original checkpoints\")\n    need(len(z[\"stageMeta\"])==80 and all(s[\"t\"]==i and s[\"width\"]==[68,68,69,69][i%4] for i,s in enumerate(z[\"stageMeta\"])),\"widths\")\n    need(z[\"closure_kind\"]==control[\"closure\"][\"kind\"]==\"original_fixed_return_after_80_steps\" and z[\"hard_final_equality\"] is True,\"closure contract\")\n    spec=control[\"root_cap_constraints\"];rc=z[\"root_cap_application\"]\n    need(rc[\"schema\"]==\"p196.compact.n69.root-cap-observations.v1\" and rc[\"capWidth\"]==spec[\"cap_width\"]==32,\"root application schema/width\")\n    need(rc[\"centerRows\"]==spec[\"center_rows\"]==[[0,9,16,9,0],[10,6,6,10],[0,13,13,0],[10,4,8,4,10]],\"four exact center rows\")\n    need(rc[\"rootPorts\"]==spec[\"root_ports\"]==[[1,0,1],[0,1,0],[1,0,9],[0,1,0]],\"four exact root ports\")\n    need(rc[\"observedBeforeOriginalStep\"] is True and rc[\"observedBeforeOriginalDigitEdit\"] is True and rc[\"hardFinalEquality\"] is True and rc[\"allMass\"] is True,\"original observation semantics\")\n    variables=z[\"variables\"];base_variables=z[\"transition_variables\"];base_count=z[\"transition_clauses\"]\n    original_count=rc[\"originalPrefix\"][\"clauses\"]\n    need(type(base_variables) is int and base_variables>=176 and variables==base_variables==rc[\"originalPrefix\"][\"variables\"],\"no new root or return variables\")\n    need(type(base_count) is int and 0<base_count<=original_count<=z[\"clauses\"],\"transition/original clause boundary\")\n    need(type(original_count) is int and type(rc[\"originalPrefix\"][\"nodes\"]) is int and rc[\"originalPrefix\"][\"nodes\"]>=0,\"original prefix metadata\")\n    need(z[\"original_complete_prefix_variables\"]==variables and z[\"original_complete_prefix_clauses\"]==original_count,\"original complete boundary fields\")\n    need(rc[\"addedVariables\"]==0 and rc[\"addedNodes\"]==0 and rc[\"original_prefix_hashed_before_suffix\"] is True,\"root-only construction\")\n    need(z[\"stageMeta\"][-1][\"variables\"]==base_variables and z[\"stageMeta\"][-1][\"clauses\"]==base_count,\"last transition boundary\")\n    def signed(v):return type(v) is int and v!=0 and abs(v)<=base_variables\n    for group in z[\"lapHalves\"]:\n        for bits in group:need(all(signed(v) for v in bits),\"signed checkpoint\")\n    application=[]\n    def app_clause(c):\n        xs=list(dict.fromkeys(c))\n        if 1 in xs or any(-v in xs for v in xs):return\n        application.append([v for v in xs if v!=-1])\n    for i in range(35):\n        for j in range(5):\n            a=z[\"initialHalf\"][i][j];b=z[\"lapHalves\"][1][i][j]\n            app_clause([-a,b]);app_clause([a,-b])\n    need(z[\"application_clauses\"]==application and original_count==base_count+len(application),\"complete original hard-return suffix\")\n    source_ports=(out.parent/\"inputs\"/\"PORTS.json\").read_bytes()\n    need(bytes_pin(source_ports)==control[\"inputs\"][\"ports\"][\"pin\"],\"port pin\")\n    ports=json.loads(source_ports)\n    need(prep[\"original_donor_binding\"][\"selected_ports\"]==ports and len(ports)==80,\"port data\")\n    obs=rc[\"observations\"];need(len(obs)==80,\"all80 pre-step observations\")\n    root_units=[];root_application=[]\n    counts={\"coefficientBits\":0,\"carryBits\":0,\"delayBits\":0,\"total\":0}\n    def root_unit(lit):\n        need(signed(lit),\"signed root unit\");root_units.append(lit)\n        xs=list(dict.fromkeys([lit]))\n        if 1 in xs or any(-v in xs for v in xs):return\n        root_application.append([v for v in xs if v!=-1])\n    for t,r in enumerate(obs):\n        phase=t%4;W=[69,68,68,69][phase];center=spec[\"center_rows\"][phase];port=spec[\"root_ports\"][phase]\n        need(r[\"t\"]==t and r[\"phase\"]==phase and r[\"sourceWidth\"]==W and r[\"cuts\"]==[32,W-32],\"pre-step center indices\")\n        need(len(r[\"middle\"])==len(center) and all(len(b)==5 and all(signed(v) for v in b) for b in r[\"middle\"]),\"signed center words\")\n        carries=r[\"normalizationCarries\"]\n        need(len(carries)==W+1 and all(signed(v) for v in carries) and carries[0]==(1 if ports[t][0] else -1),\"actual whole normalization carries\")\n        need(r[\"carryLiterals\"]==[carries[32],carries[W-32]],\"carry cut indices\")\n        for i,value in enumerate(center):\n            for j in range(5):\n                root_unit(r[\"middle\"][i][j] if value&(1<<j) else -r[\"middle\"][i][j]);counts[\"coefficientBits\"]+=1\n        for side in range(2):\n            root_unit(r[\"carryLiterals\"][side] if port[side] else -r[\"carryLiterals\"][side]);counts[\"carryBits\"]+=1\n        delay=r[\"delay\"]\n        if phase in (0,2):\n            need(delay[\"kind\"]==\"normalized_digit\" and delay[\"index\"]==(32 if phase==0 else W-32) and len(delay[\"literals\"])==4 and all(signed(v) for v in delay[\"literals\"]),\"pre-edit normalized delay\")\n            for j in range(4):\n                root_unit(delay[\"literals\"][j] if port[2]&(1<<j) else -delay[\"literals\"][j]);counts[\"delayBits\"]+=1\n        else:\n            need(delay=={\"kind\":\"constant_zero\",\"index\":None,\"literals\":[],\"value\":0} and port[2]==0,\"odd phase zero delay\")\n    initial_row=z[\"initialHalf\"]+list(reversed(z[\"initialHalf\"][:34]))\n    need(obs[0][\"middle\"]==initial_row[32:37],\"odd initial center variable join\")\n    counts[\"total\"]=len(root_units)\n    need(rc[\"unitLiterals\"]==root_units and rc[\"rawPinCalls\"]==counts,\"all raw signed pin calls\")\n    root_raw=\"\".join(\" \".join(map(str,row))+\" 0\\n\" for row in root_application).encode(\"ascii\")\n    root_pin=bytes_pin(root_raw)\n    need(rc[\"unit_clauses\"]==root_application and rc[\"simplifiedSuffixClauses\"]==len(root_application),\"complete simplified root unit suffix\")\n    need(root_pin==rc[\"clause_body_pin\"] and z[\"clauses\"]==original_count+len(root_application),\"root-only suffix and body pin\")\n    need(prep[\"encoder\"]==control[\"inputs\"][\"encoder_selected\"][\"pin\"] and prep[\"encoder_base\"]==control[\"inputs\"][\"encoder_base\"][\"pin\"],\"encoder bindings\")\n    need(prep[\"encoder_inverse\"]==control[\"inputs\"][\"encoder_inverse\"][\"pin\"] and prep[\"original_map\"]==control[\"inputs\"][\"original_map\"][\"pin\"],\"source bindings\")\n    cnf=out/\"instance.cnf\";need(cnf.stat().st_size<=104857600 and file_pin(cnf)==z[\"cnf_pin\"],\"whole CNF\")\n    base_pin=z[\"transition_only_cnf_pin\"];bh=(\"p cnf %d %d\\n\"%(base_variables,base_count)).encode()\n    bg=hashlib.sha1(b\"blob \"+str(base_pin[\"bytes\"]).encode()+b\"\\0\");bs=hashlib.sha256();bg.update(bh);bs.update(bh)\n    original_pin=z[\"original_complete_prefix_pin\"]\n    ph=(\"p cnf %d %d\\n\"%(variables,original_count)).encode()\n    need(z[\"original_complete_prefix_header\"]==ph.decode(),\"original prefix header\")\n    og=hashlib.sha1(b\"blob \"+str(original_pin[\"bytes\"]).encode()+b\"\\0\");os256=hashlib.sha256();og.update(ph);os256.update(ph)\n    hg=hashlib.sha1(b\"blob \"+str(root_pin[\"bytes\"]).encode()+b\"\\0\");hs256=hashlib.sha256()\n    original_bytes=len(ph);root_bytes=0\n    base_bytes=len(bh);count=literals=maximum=0;hist={};tail=[]\n    with cnf.open(\"rb\") as f:\n        need(f.readline()==(\"p cnf %d %d\\n\"%(variables,z[\"clauses\"])).encode(),\"header\")\n        for raw in f:\n            need(raw.endswith(b\"\\n\"),\"unterminated clause\")\n            values=[int(v) for v in raw.split()]\n            need(values and values[-1]==0 and all(v and abs(v)<=variables for v in values[:-1]),\"clause\")\n            clause=values[:-1];hist[str(len(clause))]=hist.get(str(len(clause)),0)+1;literals+=len(clause)\n            for v in clause:maximum=max(maximum,abs(v))\n            if count<base_count:\n                need(all(abs(v)<=base_variables for v in clause),\"nontransition variable in transition prefix\")\n                bg.update(raw);bs.update(raw);base_bytes+=len(raw)\n            if count>=base_count:tail.append(clause)\n            if count<original_count:\n                og.update(raw);os256.update(raw);original_bytes+=len(raw)\n            else:\n                hg.update(raw);hs256.update(raw);root_bytes+=len(raw)\n            count+=1\n    need(count==z[\"clauses\"] and literals==z[\"literal_count\"] and maximum==z[\"maximum_variable\"],\"counts\")\n    need(hist==z[\"clause_length_histogram\"] and tail==application+root_application,\"histogram/complete original return-and-root suffix\")\n    need({\"git_blob\":bg.hexdigest(),\"bytes\":base_bytes,\"sha256\":bs.hexdigest()}==base_pin,\"same-generation original transition-only prefix hash\")\n    need({\"git_blob\":og.hexdigest(),\"bytes\":original_bytes,\"sha256\":os256.hexdigest()}==original_pin,\"complete original prefix hash with original header\")\n    need({\"git_blob\":hg.hexdigest(),\"bytes\":root_bytes,\"sha256\":hs256.hexdigest()}==root_pin,\"exact observed root suffix raw-byte hash\")\n    chunks=[];cd=out/\"chunks\";cd.mkdir();offset=0\n    cg=hashlib.sha1(b\"blob \"+str(z[\"cnf_pin\"][\"bytes\"]).encode()+b\"\\0\");cs=hashlib.sha256()\n    with cnf.open(\"rb\") as f:\n        i=0\n        while True:\n            raw=f.read(1048576)\n            if not raw:break\n            i+=1;p=cd/(\"instance.part%03d.txt\"%i)\n            with p.open(\"xb\") as o:o.write(raw);o.flush();os.fsync(o.fileno())\n            need(p.read_bytes()==raw,\"chunk readback\")\n            chunks.append({\"path\":str(p.relative_to(out)),\"offset\":offset,\"pin\":bytes_pin(raw)})\n            offset+=len(raw);cg.update(raw);cs.update(raw)\n    need({\"git_blob\":cg.hexdigest(),\"bytes\":offset,\"sha256\":cs.hexdigest()}==z[\"cnf_pin\"],\"chunk concatenation\")\n    save(out/\"CNF_CUSTODY.json\",{\"status\":\"EXACT_ARTIFACT_FILES_NOT_ORDINARY_GIT_OBJECTS\",\"cnf\":z[\"cnf_pin\"],\"chunks\":chunks,\"concatenation_verified\":True,\"whole_cnf_readback\":True,\"ordinary_git_creation\":False,\"logical_git_ids_must_not_be_fetched_as_existing_blobs\":True})\n    verified={\"status\":\"PREPARED_EXACT_INPUTS_NO_SOLVER\",\"preparation_pin\":file_pin(prep_path),\"cnf_pin\":z[\"cnf_pin\"],\"variables\":variables,\"clauses\":count,\"literals\":literals,\"application_suffix_matches\":True,\"application_clause_count\":len(application),\"transition_only_cnf_pin\":base_pin,\"transition_variables\":base_variables,\"transition_clauses\":base_count,\"all_mass\":True,\"positive_filters\":[\"fixed_r32_root_center_and_ports\"],\"hard_final_equality\":True,\"checkpoint_count\":2,\"initial_half_coefficients\":35,\"original_flag_count\":80,\"encoder_calls\":1,\"solver_calls\":0}\n    verified.update(original_complete_prefix_pin=original_pin,original_complete_prefix_variables=variables,original_complete_prefix_clauses=original_count,original_header_reconstructed=True,root_clause_count=len(root_application),root_clause_body_pin=root_pin,root_observation_count=len(obs),raw_pin_calls=counts,root_suffix_matches=True,extra_root_variables=0,extra_root_nodes=0)\n    save(out/\"INPUT_READBACK.json\",verified)\n    return verified\n\ndef main():\n    ap=argparse.ArgumentParser();ap.add_argument(\"--packet\",required=True);ap.add_argument(\"--root\",required=True);args=ap.parse_args()\n    packet=pathlib.Path(args.packet).resolve();root=pathlib.Path(args.root).resolve();root.mkdir(parents=True,exist_ok=True)\n    outputs=root/\"outputs\";outputs.mkdir(exist_ok=True)\n    if (root/\"GENERATION_GUARD.json\").exists() or (outputs/\"RESULT.json\").exists():\n        raise SystemExit(\"Preparation root already consumed; existing evidence unchanged\")\n    result={\"schema\":\"p196.n69-root-cap.preparation-result.v1\",\"status\":\"PREENTRY\",\"solver_calls\":0,\"native_proof_calls\":0,\"process_calls\":0,\"encoder_entry_observed\":False}\n    proc=None;code=2;log=None\n    def interrupted(signum,frame):raise InterruptedError(\"external signal \"+str(signum))\n    signal.signal(signal.SIGTERM,interrupted)\n    try:\n        raw=(packet/\"CONTROL01.json\").read_bytes();need(bytes_pin(raw)==CONTROL_PIN,\"frozen control\");control=json.loads(raw)\n        need(control[\"generation_attempt_id\"]==\"n69-u0-r32-root-cap-inputs-original01\",\"attempt\")\n        need(control[\"case\"]=={\"n\":69,\"u\":0,\"laps\":1,\"selectMassThreeCycle\":False},\"case\")\n        need(control[\"positive_filters\"]==[\"fixed_r32_root_center_and_ports\"],\"root-cap-only application\")\n        need(control[\"root_cap_constraints\"][\"kind\"]==\"fixed_r32_root_center_and_ports\" and control[\"root_cap_constraints\"][\"cap_width\"]==32 and control[\"root_cap_constraints\"][\"extra_sat_variables\"]==0 and control[\"root_cap_constraints\"][\"extra_arithmetic_nodes\"]==0,\"fixed root-cap application\")\n        need(control[\"original_complete_prefix\"][\"source_encoder\"]==control[\"inputs\"][\"encoder_base\"][\"pin\"] and control[\"original_complete_prefix\"][\"cnf_pin\"] is None,\"no reused arithmetic input identity\")\n        need(control[\"closure\"]=={\"kind\":\"original_fixed_return_after_80_steps\",\"hard_final_equality\":True,\"all_original_flags\":80,\"return_selectors\":0},\"original one-lap hard-return contract\")\n        need(control[\"generation_limits\"]=={\"cpus\":1,\"as_bytes\":8589934592,\"cpu_seconds\":300,\"wall_seconds\":360,\"node_heap_mib\":2048,\"max_cnf_bytes\":104857600},\"limits\")\n        need(control[\"max_encoder_invocations\"]==1 and control[\"solver_invocations_allowed\"]==0 and control[\"proof_invocations_allowed\"]==0,\"scope\")\n        auth=json.loads((root/\"ENTRY_AUTHORIZATION.json\").read_text())\n        need(auth[\"status\"]==\"GRANTED_PREPARATION_ONLY\" and auth[\"generation_attempt_id\"]==control[\"generation_attempt_id\"],\"held authorization\")\n        need(auth[\"control\"]==CONTROL_PIN and auth[\"maximum_encoder_calls\"]==1 and auth[\"maximum_solver_calls\"]==0,\"authorization scope\")\n        node=shutil.which(\"node\");need(node is not None,\"existing Node unavailable; no installation\")\n        node_path=pathlib.Path(node).resolve();need(node_path.is_file() and os.access(node_path,os.X_OK),\"Node executable\")\n        need(shutil.disk_usage(root).free>=512*1024*1024,\"output disk headroom\")\n        with (root/\"CONTROL.json\").open(\"xb\") as f:f.write(raw);f.flush();os.fsync(f.fileno())\n        for name,row in control[\"inputs\"].items():exact_copy(packet/row[\"name\"],root/\"inputs\"/row[\"name\"],row[\"pin\"])\n        cpu=min(os.sched_getaffinity(0))\n        def child_limits():\n            os.setsid();os.sched_setaffinity(0,{cpu})\n            resource.setrlimit(resource.RLIMIT_AS,(8589934592,8589934592))\n            resource.setrlimit(resource.RLIMIT_CPU,(300,300))\n            resource.setrlimit(resource.RLIMIT_FSIZE,(134217728,134217728))\n        command=[str(node_path),\"--max-old-space-size=2048\",\"--max-semi-space-size=16\",\"--v8-pool-size=1\",str(root/\"inputs\"/\"generate_inputs01.cjs\"),str(root)]\n        env={\"PATH\":\"/usr/bin:/bin\",\"LANG\":\"C.UTF-8\",\"TZ\":\"UTC\",\"UV_THREADPOOL_SIZE\":\"1\"}\n        pre={\"generation_attempt_id\":control[\"generation_attempt_id\"],\"command\":command,\"cwd\":str(root),\"environment\":env,\"node_pin\":file_pin(node_path),\"control\":CONTROL_PIN,\"script_pin\":file_pin(pathlib.Path(__file__).resolve()),\"limits\":control[\"generation_limits\"],\"solver_calls\":0,\"native_proof_calls\":0,\"parent_pid\":os.getpid()}\n        save(root/\"PREENTRY.json\",pre);save(root/\"GENERATION_GUARD.json\",{\"status\":\"PROCESS_ENTRY_RESERVED_ONCE\",\"preentry\":pre})\n        log=(outputs/\"GENERATOR.log\").open(\"xb\");started=time.monotonic()\n        proc=subprocess.Popen(command,cwd=root,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,preexec_fn=child_limits)\n        result[\"process_calls\"]=1;deadline=started+360\n        while proc.poll() is None:\n            if time.monotonic()>=deadline:raise TimeoutError(\"360-second preparation wall limit\")\n            time.sleep(0.2)\n        log.flush();os.fsync(log.fileno());log.close();log=None\n        result.update(status=\"PROCESS_EXITED_INPUT_READBACK_PENDING\",returncode=proc.returncode,wall_seconds=time.monotonic()-started,encoder_entry_observed=(outputs/\"GENERATION_ENTERED.json\").is_file(),maxrss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)\n        save(outputs/\"GENERATION_TERMINAL.json\",dict(result));need(proc.returncode==0,\"generator process failed\")\n        verified=verify_generated(outputs,control);result.update(status=\"PREPARED_EXACT_INPUTS_NO_SOLVER\",verified=verified);code=0\n    except BaseException as exc:\n        result.update(status=\"UNKNOWN_PREPARATION_NO_SOLVER\",error_type=type(exc).__name__,error=str(exc),traceback=traceback.format_exc(),encoder_entry_observed=(outputs/\"GENERATION_ENTERED.json\").is_file())\n        if proc is not None and proc.poll() is None:\n            try:os.killpg(proc.pid,signal.SIGKILL)\n            except ProcessLookupError:pass\n            try:proc.wait(timeout=15)\n            except BaseException as cleanup:result[\"cleanup_error\"]=repr(cleanup)\n        if proc is not None:result[\"returncode\"]=proc.returncode\n        code=2\n    finally:\n        if log is not None:log.close()\n        try:\n            save(outputs/\"RESULT.json\",result)\n            manifest={\"status\":\"COMPLETE_ORIGINAL_FILES\",\"root\":str(root),\"files\":[]}\n            for p in sorted(root.rglob(\"*\")):\n                if p.is_file() and not p.is_symlink() and p.name!=\"OUTPUT_MANIFEST.json\":\n                    manifest[\"files\"].append({\"path\":str(p.relative_to(root)),\"pin\":file_pin(p)})\n            save(outputs/\"OUTPUT_MANIFEST.json\",manifest)\n        except BaseException as exc:\n            result.update(status=\"UNKNOWN_EXPORT_FAILURE_NO_SOLVER\",export_error=repr(exc))\n            try:save(outputs/\"RESULT.json\",result,False)\n            except BaseException:pass\n            code=2\n        print(json.dumps(result,ensure_ascii=False),flush=True)\n    return code\nif __name__==\"__main__\":raise SystemExit(main())\n"
+    },
+    "control": {
+      "pin": {
+        "git_blob": "7466cb87c66b59568fcfe8e22737ba1231156e83",
+        "bytes": 14175,
+        "sha256": "bcbac9b59503e8a2d1633e0289f338d318af4e97b9d54ec1ac0a768f3a1fac01"
+      },
+      "text": "{\n  \"schema\": \"p196.n69-root-cap.hosted-input-preparation01.v1\",\n  \"status\": \"FROZEN_SOURCE_ONLY_LAUNCH_HELD\",\n  \"generation_attempt_id\": \"n69-u0-r32-root-cap-inputs-original01\",\n  \"solver_attempt_id\": \"n69-u0-r32-root-cap-cadical-original01\",\n  \"case\": {\n    \"n\": 69,\n    \"u\": 0,\n    \"laps\": 1,\n    \"selectMassThreeCycle\": false\n  },\n  \"generation_limits\": {\n    \"cpus\": 1,\n    \"as_bytes\": 8589934592,\n    \"cpu_seconds\": 300,\n    \"wall_seconds\": 360,\n    \"node_heap_mib\": 2048,\n    \"max_cnf_bytes\": 104857600\n  },\n  \"solver_invocations_allowed\": 0,\n  \"proof_invocations_allowed\": 0,\n  \"max_encoder_invocations\": 1,\n  \"node_policy\": \"Use an already-installed Node executable; capture its exact path/version/byte hash. If missing, stop before encoder entry. No installation or substitution.\",\n  \"inputs\": {\n    \"encoder_base\": {\n      \"name\": \"encoder_original.js\",\n      \"pin\": {\n        \"git_blob\": \"142f72f5136450cf9b83c9b158374949b106e5fa\",\n        \"bytes\": 3928,\n        \"sha256\": \"77f6ee9917887d0b68711f5cea2e77354350b68ebe2dbbc466a4ba9e32879bfe\"\n      }\n    },\n    \"encoder_selected\": {\n      \"name\": \"encoder_root_cap.js\",\n      \"pin\": {\n        \"git_blob\": \"ac7295800d0c85c22f982ef7e7cef85fac55acbd\",\n        \"bytes\": 7931,\n        \"sha256\": \"2e6346d988e8f1cc676b720fab3dc2ac352f16b4859f9a1217029f462cb3240b\"\n      }\n    },\n    \"encoder_inverse\": {\n      \"name\": \"ENCODER_INVERSE.json\",\n      \"pin\": {\n        \"git_blob\": \"022c96d2722fa282be3b1cb0d88721eeb298b614\",\n        \"bytes\": 7060,\n        \"sha256\": \"90bdfd635512c272f9af74e85e0f05d7ddeb7f7bfe1ce685b5ad6481e24d4f87\"\n      }\n    },\n    \"ports\": {\n      \"name\": \"PORTS.json\",\n      \"pin\": {\n        \"git_blob\": \"f11a3e71e70cce35020e5bf55aada6f1f578d31a\",\n        \"bytes\": 642,\n        \"sha256\": \"e13558b33243d7a64eed2a4f145e4d471aceb2d70da85d3598e3626e1450d6b4\"\n      }\n    },\n    \"original_map\": {\n      \"name\": \"original_compact_map.js\",\n      \"pin\": {\n        \"git_blob\": \"3ee40d62abf8e3d1b5e01994ea5ea78869a9e0a8\",\n        \"bytes\": 2659,\n        \"sha256\": \"6bc40f61db41ec159217fa1cb78380d3ae7cafc590039c7601badeffd8fce263\"\n      }\n    },\n    \"generator\": {\n      \"name\": \"generate_inputs01.cjs\",\n      \"pin\": {\n        \"git_blob\": \"346f34bd9e39d1dada6f1eb4d147dacff5c585b8\",\n        \"bytes\": 14550,\n        \"sha256\": \"12173c415f75a01a8972634c3b2607c606cba60bb803cb531180864227683eb1\"\n      }\n    },\n    \"original_audit_copy\": {\n      \"name\": \"copy_math16_original_audits.py\",\n      \"pin\": {\n        \"git_blob\": \"89059a88d9bedb420d161202154fbf47ee73a7e1\",\n        \"bytes\": 10309,\n        \"sha256\": \"1ac302c28b2154c0b13bb2fc588890a2f1b012493f6f166ad6b80d8ccfe6549c\"\n      }\n    }\n  },\n  \"previous_consumed_preparation\": {\n    \"intake\": {\n      \"git_blob\": \"adf0729d60211be7b5755a60a199762cc0eb105c\",\n      \"bytes\": 134795,\n      \"sha256\": \"de4b89f9ac99b952cb72640c545eac4bae54073d23125f34e0248f3d2b49d063\"\n    },\n    \"run_id\": 52824335491,\n    \"head\": \"b04947f0e1073f9e250fde1aef3e6f99508e8222\",\n    \"status\": \"PREPARED_EXACT_INPUTS_NO_SOLVER\",\n    \"encoder_invocations\": 1,\n    \"reusable_invocation\": false,\n    \"role\": \"Operational input-generation foundation only; no old n64 arithmetic instance/count/grant is reused.\",\n    \"original_readback\": {\n      \"git_blob\": \"4e8bb195a6eb52b5c31dab029cab852d0dbb8e18\",\n      \"bytes\": 2303,\n      \"sha256\": \"7fd85f8b5e40cb2114b0f9b8e279a1619e7f19a4f13930a61f16867b56f09956\"\n    }\n  },\n  \"preparation_parent\": \"8f1e08316793937ca362ec1d3377c199a71cfc97\",\n  \"preparation_message\": \"research(root197): prepare n69 r32 root-cap inputs original01\",\n  \"activation_message\": \"ci(root197): generate n69 r32 root-cap inputs original01\",\n  \"activation_ref\": \"refs/heads/ci/root197-n69-rootcap-input01\",\n  \"artifact_name_prefix\": \"p196-root197-n69-rootcap-input01\",\n  \"solver_status\": \"ENTIRELY_UNENTERED; separate source/input-pinned authorization remains required after original preparation outcome.\",\n  \"runtime_archive\": \"No Lean runtime/provider is executed. The exact original Math16 evidence artifact is downloaded read-only solely to recover two complete authenticated imported-audit logs; copied reports join this input job's evidence.\",\n  \"positive_filters\": [\n    \"fixed_r32_root_center_and_ports\"\n  ],\n  \"previous_consumed_case\": {\n    \"intake\": {\n      \"git_blob\": \"beaf9386789c91e187323219b67298970870463b\",\n      \"bytes\": 218833,\n      \"sha256\": \"dc88019032b9b009aa7d31705c182134631680ea3076b3f573668830407787ae\"\n    },\n    \"run_id\": 52832967718,\n    \"head\": \"386516eb3dad722c4ff8fc585deb3ba914797a60\",\n    \"status\": \"UNKNOWN_NO_EXCLUSION\",\n    \"solver_calls\": 1,\n    \"exit_code\": -9,\n    \"wall_seconds\": 902.2943382239996,\n    \"reusable_invocation\": false,\n    \"permission\": \"Historical original terminal authority only; no previous grant or consumed guard is reused.\"\n  },\n  \"publication_scope\": \"Source/control only for one distinct n69/u0/r32 positive application. No encoder invocation or output exists. All prefix/output counts and hashes come from the future sole generation. Fresh Root input-only grant remains required.\",\n  \"closure\": {\n    \"kind\": \"original_fixed_return_after_80_steps\",\n    \"hard_final_equality\": true,\n    \"all_original_flags\": 80,\n    \"return_selectors\": 0\n  },\n  \"encoder_peer\": {\n    \"git_blob\": \"3abef62a7b5d7f79402eeee4bed6c534b150a0af\",\n    \"bytes\": 19938,\n    \"sha256\": \"4368058c095c3fee723b4755a0e2d36f54d0f67ea230ef51751e4b8d009723a2\"\n  },\n  \"fixed_output_contract\": {\n    \"schema\": \"p196.n69-root-cap.preparation01.v1\",\n    \"generated_root\": \"p196-n69-rootcap-input-generated01\",\n    \"cnf_member\": \"outputs/instance.cnf\",\n    \"preparation_member\": \"outputs/PREPARATION.json\",\n    \"lap_rows\": 2,\n    \"half_coefficients\": 35,\n    \"bits_per_coefficient\": 5,\n    \"signed_lap_bits\": true,\n    \"checkpoints\": [\n      0,\n      80\n    ],\n    \"original_step_widths_period4\": [\n      68,\n      68,\n      69,\n      69\n    ],\n    \"original_source_widths_period4\": [\n      69,\n      68,\n      68,\n      69\n    ],\n    \"initial_variable_range\": [\n      2,\n      176\n    ],\n    \"odd_mirror\": \"half ++ reverse(half.take34); one center coefficient\",\n    \"cnf_pin\": null,\n    \"preparation_pin\": null,\n    \"variables\": null,\n    \"clauses\": null,\n    \"literals\": null,\n    \"artifact\": null,\n    \"original_complete_prefix_pin\": null,\n    \"original_complete_prefix_variables\": null,\n    \"original_complete_prefix_clauses\": null,\n    \"transition_only_cnf_pin\": null,\n    \"transition_variables\": null,\n    \"transition_clauses\": null,\n    \"original_prefix_scope\": \"All original transition and hard-return clauses remain unchanged; the full prefix gets its own observed header.\",\n    \"root_observation_count\": 80,\n    \"root_signed_middle_bits\": true,\n    \"root_complete_normalization_carries\": true,\n    \"root_pre_edit_delay_bits\": true,\n    \"raw_root_pin_calls\": null,\n    \"root_suffix_clause_count\": null,\n    \"root_suffix_body_pin\": null,\n    \"root_extra_variables\": 0,\n    \"root_extra_arithmetic_nodes\": 0\n  },\n  \"original_complete_prefix\": {\n    \"source_encoder\": {\n      \"git_blob\": \"142f72f5136450cf9b83c9b158374949b106e5fa\",\n      \"bytes\": 3928,\n      \"sha256\": \"77f6ee9917887d0b68711f5cea2e77354350b68ebe2dbbc466a4ba9e32879bfe\"\n    },\n    \"selected_encoder\": {\n      \"git_blob\": \"ac7295800d0c85c22f982ef7e7cef85fac55acbd\",\n      \"bytes\": 7931,\n      \"sha256\": \"2e6346d988e8f1cc676b720fab3dc2ac352f16b4859f9a1217029f462cb3240b\"\n    },\n    \"source_inverse\": {\n      \"git_blob\": \"022c96d2722fa282be3b1cb0d88721eeb298b614\",\n      \"bytes\": 7060,\n      \"sha256\": \"90bdfd635512c272f9af74e85e0f05d7ddeb7f7bfe1ce685b5ad6481e24d4f87\"\n    },\n    \"variables\": null,\n    \"clauses\": null,\n    \"literals\": null,\n    \"cnf_pin\": null,\n    \"header\": null,\n    \"transition_variables\": null,\n    \"transition_clauses\": null,\n    \"transition_only_cnf_pin\": null,\n    \"scope\": \"All80 unchanged original transitions and the original hard full C80=C0 equality, before root units.\",\n    \"custody\": \"Derive exact prefix counts and hashes from this sole new encoder call, reconstructing each prefix header before hashing. No old n64 arithmetic input, count, prefix identity, or encoder invocation is reused. Derived prefix identities are not separate files or ordinary blobs.\"\n  },\n  \"entry_authorization\": {\n    \"status\": \"HELD_FRESH_ROOT_GRANT_REQUIRED\",\n    \"prior_grant_reusable\": false,\n    \"selected_grant\": null\n  },\n  \"encoder_peer_status\": \"CLOSED40_PLUS12_SOURCE_REVIEW_NO_CORRECTION\",\n  \"root_cap_constraints\": {\n    \"kind\": \"fixed_r32_root_center_and_ports\",\n    \"cap_width\": 32,\n    \"center_rows\": [\n      [\n        0,\n        9,\n        16,\n        9,\n        0\n      ],\n      [\n        10,\n        6,\n        6,\n        10\n      ],\n      [\n        0,\n        13,\n        13,\n        0\n      ],\n      [\n        10,\n        4,\n        8,\n        4,\n        10\n      ]\n    ],\n    \"root_ports\": [\n      [\n        1,\n        0,\n        1\n      ],\n      [\n        0,\n        1,\n        0\n      ],\n      [\n        1,\n        0,\n        9\n      ],\n      [\n        0,\n        1,\n        0\n      ]\n    ],\n    \"observation_count\": 80,\n    \"observed_before_original_step\": true,\n    \"observed_before_original_digit_edit\": true,\n    \"source_widths_period4\": [\n      69,\n      68,\n      68,\n      69\n    ],\n    \"bits_per_coefficient\": 5,\n    \"signed_literals\": true,\n    \"extra_sat_variables\": 0,\n    \"extra_arithmetic_nodes\": 0,\n    \"raw_pin_calls\": null,\n    \"simplified_suffix_clause_count\": null,\n    \"suffix_body_pin\": null\n  },\n  \"root_center_context\": {\n    \"source\": {\n      \"git_blob\": \"ce8ad3244d834d9297883f162a652d87a7a9156b\",\n      \"bytes\": 2069,\n      \"sha256\": \"959800fa8e0a802e71faf2aa7493946bf8551b08aef919f7270d67f598a8f4e0\"\n    },\n    \"audit\": {\n      \"git_blob\": \"63023fde81ec8a412c79db8e21eec65d1b93be9c\",\n      \"bytes\": 1242,\n      \"sha256\": \"f46b70f707d530bffbd6d3c43f65813c26f1e80bf7e96c1738851d3638d7fa10\"\n    },\n    \"status\": \"Root reported original Math16 run52844245909 passed the center source through strict compile, same-object official replay, and full-type/axiom audit; full original custody is being sealed separately. Input preparation performs no proof and claims no donor or decimal witness.\",\n    \"original_result_git_blob\": \"5932fa4287a44d326562e7f922217992b432055e\"\n  },\n  \"operational_foundation\": {\n    \"control\": {\n      \"git_blob\": \"1be0c5263abb38cb10aeaa3bd1a0961639409186\",\n      \"bytes\": 10923,\n      \"sha256\": \"d8507dd4fa4762aec4eed8f95be0a1988a35918456dc9753ea5ebb74aab1c5a8\"\n    },\n    \"intake\": {\n      \"git_blob\": \"adf0729d60211be7b5755a60a199762cc0eb105c\",\n      \"bytes\": 134795,\n      \"sha256\": \"de4b89f9ac99b952cb72640c545eac4bae54073d23125f34e0248f3d2b49d063\"\n    },\n    \"source_peer\": {\n      \"git_blob\": \"639531f8a156971c54bd2c2c6faa0a7abeb89c08\",\n      \"bytes\": 28395,\n      \"sha256\": \"29a66f06b77d65a6258ec8d4e095707f32ee7d984bab1ae70745d35a9ab072fa\"\n    },\n    \"reused\": \"Exact process/resource/error/readback/cleanup structure; distinct arithmetic and distinct single-use grant.\"\n  },\n  \"observation_contract\": {\n    \"git_blob\": \"deedaff8295f8c6bead941154854413baad747f9\",\n    \"bytes\": 7614,\n    \"sha256\": \"7851aaea92173b14f50865fc5226fe15bfc7bcf64bbff4852941e1e686f44613\"\n  },\n  \"encoder_author\": {\n    \"git_blob\": \"3824f9e69fb74af61394b1fc07bde2ca6a54c6e0\",\n    \"bytes\": 33791,\n    \"sha256\": \"38c6995e92f8c4f39a824e334cb6eb001ad2a4056d6e9225436a2c243601e70f\"\n  },\n  \"read_only_original_audit_recovery\": {\n    \"status\": \"FROZEN_COPY_ONLY_SOURCE_NO_EXECUTION\",\n    \"original_repository\": \"taco-jpg/p196-algorithm\",\n    \"original_run_id\": 52844245909,\n    \"original_head\": \"8f1e08316793937ca362ec1d3377c199a71cfc97\",\n    \"original_run_attempt\": 1,\n    \"original_artifact\": {\n      \"id\": 18279801986,\n      \"name\": \"root197-compact-math-original16-52844245909-attempt-1\",\n      \"bytes\": 77450685,\n      \"sha256\": \"a90bf1ceba7f2656ac841a25fefde1cab44792a1c8f768feb46245b945adebf1\"\n    },\n    \"original_result\": {\n      \"bytes\": 54318,\n      \"sha256\": \"274b76067372d90293b2be811af84144c322732a86c2c27570d16936fc520f76\",\n      \"git_blob\": \"5932fa4287a44d326562e7f922217992b432055e\"\n    },\n    \"source_directory\": \"RUNNER_TEMP/root197-math16-original-evidence01\",\n    \"output_directory\": \"RUNNER_TEMP/p196-n69-rootcap-input-control01/math16_original_audits\",\n    \"utility\": {\n      \"name\": \"copy_math16_original_audits.py\",\n      \"pin\": {\n        \"git_blob\": \"89059a88d9bedb420d161202154fbf47ee73a7e1\",\n        \"bytes\": 10309,\n        \"sha256\": \"1ac302c28b2154c0b13bb2fc588890a2f1b012493f6f166ad6b80d8ccfe6549c\"\n      }\n    },\n    \"download_action\": \"actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\",\n    \"selected_original_logs\": [\n      {\n        \"module\": \"CompactPeriodicExceptionalWindows\",\n        \"output_name\": \"CompactPeriodicExceptionalWindowsImportedAuditOriginal16.log\",\n        \"pin\": {\n          \"bytes\": 173860,\n          \"git_blob\": \"6d538bdeb17a3ef14f66b3a5fe7b7b994804c131\",\n          \"sha256\": \"88a46b77e506ab044b7bc72fbfe8c6e13d2eb09786479939541bc31f16df12ca\"\n        }\n      },\n      {\n        \"module\": \"CompactFixedRootCenter\",\n        \"output_name\": \"CompactFixedRootCenterImportedAuditOriginal16.log\",\n        \"pin\": {\n          \"bytes\": 117026,\n          \"git_blob\": \"6c390cdeff57f27ba3ff8f1a598f1dc223870985\",\n          \"sha256\": \"c2a1abf8635c61b252390978f3b18da302f65b6b3abde7c184c152bb2b65e97f\"\n        }\n      }\n    ],\n    \"invocations_allowed\": 1,\n    \"compiler_calls_allowed\": 0,\n    \"checker_calls_allowed\": 0,\n    \"provider_calls_allowed\": 0,\n    \"solver_calls_allowed\": 0,\n    \"review_requirement\": \"Separate independent utility peer and Root workflow review must close before any activation.\",\n    \"contract\": \"Locate one exact full original RESULT, bind both original accepted module/source/audit/object and PASS triples, copy only the two complete audit logs plus result/receipt, emit bounded8192-byte chunks. No source, compiler, checker, provider proof, solver, map, or encoder call.\",\n    \"archive_digest_recomputed\": false,\n    \"transport_qualification\": \"The pinned download action requests the exact original artifact name, repository and run. The copy utility verifies every selected whole file; no whole ZIP digest recomputation is claimed.\"\n  }\n}\n"
+    },
+    "held_workflow": {
+      "pin": {
+        "git_blob": "ac6ec628c9abcc97808fa8f0ec8b25ef0eedf294",
+        "bytes": 18999,
+        "sha256": "a006fd46e7b231aad0f32b11bc3a047c7985d620b06064727ed87de0d9049cc0"
+      },
+      "scope": "Root's independent workflow review; full source separately published."
+    }
+  },
+  "operational_baseline": {
+    "control": {
+      "git_blob": "1be0c5263abb38cb10aeaa3bd1a0961639409186",
+      "bytes": 10923,
+      "sha256": "d8507dd4fa4762aec4eed8f95be0a1988a35918456dc9753ea5ebb74aab1c5a8"
+    },
+    "generator": {
+      "git_blob": "6c63da1fc7a7e835e6b4588a9aa0dac7b808a5ca",
+      "bytes": 14237,
+      "sha256": "73925fbbd2a8b46819135f27b4f3a771a903382f67e9997e9835892e2d61dcfd"
+    },
+    "watchdog": {
+      "git_blob": "57b4131027c5e71eb34aed6419f87b4403fbb5dd",
+      "bytes": 19243,
+      "sha256": "d551625d8bc0d8a4cb0d402eeb6a7b4d03413832664303ad136ce4ec4e9e32e9"
+    },
+    "workflow": {
+      "git_blob": "d0ec682406a7cedf92bd023490e4b7d9ae464ec9",
+      "bytes": 17847,
+      "sha256": "c5b275c9386b4b52b3a6e24122dde9cc11f389577d79bd1c85c131b09c9c8bb1"
+    },
+    "source_peer": {
+      "git_blob": "639531f8a156971c54bd2c2c6faa0a7abeb89c08",
+      "bytes": 28395,
+      "sha256": "29a66f06b77d65a6258ec8d4e095707f32ee7d984bab1ae70745d35a9ab072fa"
+    },
+    "original_success_intake": {
+      "git_blob": "adf0729d60211be7b5755a60a199762cc0eb105c",
+      "bytes": 134795,
+      "sha256": "de4b89f9ac99b952cb72640c545eac4bae54073d23125f34e0248f3d2b49d063"
+    },
+    "qualification": "Process and custody foundation only. No previous arithmetic CNF, return selector, mass/head constraint, invocation, or permission is reused."
+  },
+  "exact_delta": {
+    "git_blob": "be0cf1afd07c3b715110bebf1f63523af5970d43",
+    "bytes": 95026,
+    "sha256": "d6e966b780a5f10eb2e5754fbabd1523183ee70e4dff7ef31bc684fc84ebf34b"
+  },
+  "exact_inverse_region_counts": [
+    {
+      "name": "generate_inputs01.cjs",
+      "count": 25
+    },
+    {
+      "name": "prepare_inputs01.py",
+      "count": 22
+    },
+    {
+      "name": "CONTROL01.json",
+      "count": 47
+    },
+    {
+      "name": ".github/workflows/root197-n69-rootcap-input01.yml",
+      "count": 30
+    }
+  ],
+  "invariant_regions": {
+    "generator_helpers": {
+      "git_blob": "7b57dba756a90984b3dfb29da05605dede7e79d4",
+      "bytes": 1087,
+      "sha256": "fc95147e3a6a4762f87f5da959d039504cc71a1538c734e128663334da099e69"
+    },
+    "chunk_custody_body": {
+      "git_blob": "d2749ea370fdf0b441dad353d9d919b593d781f5",
+      "bytes": 992,
+      "sha256": "46d212dce8bf6d293426f305150e03a26c65d523ba30099446e7d79eeca95d80"
+    },
+    "process_tail": {
+      "bytes": 3513,
+      "pin": {
+        "git_blob": "4f4a4cdd4c79d6d792be9becda5a4615969fec29",
+        "bytes": 3513,
+        "sha256": "4fe861dacb2d3d82e710fa0b5431c27db212262d9eb1c83cc29d6dbadc438970"
+      },
+      "exact": true
+    },
+    "source_execution": 0,
+    "complete_operational_tail": {
+      "pin": {
+        "git_blob": "d28664258c1ebc889a91724a34285681e27fd7dc",
+        "bytes": 4033,
+        "sha256": "a1cd04bbde148611462f318d896f5c6aab763cf07ed93afd019701abf5c4da86"
+      },
+      "exact": true
+    }
+  },
+  "encoder": {
+    "original": {
+      "git_blob": "142f72f5136450cf9b83c9b158374949b106e5fa",
+      "bytes": 3928,
+      "sha256": "77f6ee9917887d0b68711f5cea2e77354350b68ebe2dbbc466a4ba9e32879bfe"
+    },
+    "selected": {
+      "git_blob": "ac7295800d0c85c22f982ef7e7cef85fac55acbd",
+      "bytes": 7931,
+      "sha256": "2e6346d988e8f1cc676b720fab3dc2ac352f16b4859f9a1217029f462cb3240b"
+    },
+    "inverse": {
+      "git_blob": "022c96d2722fa282be3b1cb0d88721eeb298b614",
+      "bytes": 7060,
+      "sha256": "90bdfd635512c272f9af74e85e0f05d7ddeb7f7bfe1ce685b5ad6481e24d4f87"
+    },
+    "contract": {
+      "git_blob": "deedaff8295f8c6bead941154854413baad747f9",
+      "bytes": 7614,
+      "sha256": "7851aaea92173b14f50865fc5226fe15bfc7bcf64bbff4852941e1e686f44613"
+    },
+    "author": {
+      "git_blob": "3824f9e69fb74af61394b1fc07bde2ca6a54c6e0",
+      "bytes": 33791,
+      "sha256": "38c6995e92f8c4f39a824e334cb6eb001ad2a4056d6e9225436a2c243601e70f"
+    },
+    "independent_source_peer": {
+      "git_blob": "3abef62a7b5d7f79402eeee4bed6c534b150a0af",
+      "bytes": 19938,
+      "sha256": "4368058c095c3fee723b4755a0e2d36f54d0f67ea230ef51751e4b8d009723a2"
+    },
+    "inverse_consumption": {
+      "patch_count": 5,
+      "forward_exact": true,
+      "reverse_exact": true,
+      "encoder_calls": 0,
+      "inverse": {
+        "git_blob": "022c96d2722fa282be3b1cb0d88721eeb298b614",
+        "bytes": 7060,
+        "sha256": "90bdfd635512c272f9af74e85e0f05d7ddeb7f7bfe1ce685b5ad6481e24d4f87"
+      }
+    },
+    "contract_binding": {
+      "whole_contract": {
+        "git_blob": "deedaff8295f8c6bead941154854413baad747f9",
+        "bytes": 7614,
+        "sha256": "7851aaea92173b14f50865fc5226fe15bfc7bcf64bbff4852941e1e686f44613"
+      },
+      "source_pin": {
+        "git_blob": "ac7295800d0c85c22f982ef7e7cef85fac55acbd",
+        "bytes": 7931,
+        "sha256": "2e6346d988e8f1cc676b720fab3dc2ac352f16b4859f9a1217029f462cb3240b"
+      },
+      "source_inverse": {
+        "git_blob": "022c96d2722fa282be3b1cb0d88721eeb298b614",
+        "bytes": 7060,
+        "sha256": "90bdfd635512c272f9af74e85e0f05d7ddeb7f7bfe1ce685b5ad6481e24d4f87"
+      },
+      "exact_original_ports": {
+        "git_blob": "f11a3e71e70cce35020e5bf55aada6f1f578d31a",
+        "bytes": 642,
+        "sha256": "e13558b33243d7a64eed2a4f145e4d471aceb2d70da85d3598e3626e1450d6b4"
+      },
+      "center_rows_exact": true,
+      "root_ports_exact": true,
+      "odd_half_exact": true,
+      "call_exact": true,
+      "actual_counts_null": true,
+      "execution": 0
+    }
+  },
+  "original_read_only_audit_copy": {
+    "utility": {
+      "git_blob": "89059a88d9bedb420d161202154fbf47ee73a7e1",
+      "bytes": 10309,
+      "sha256": "1ac302c28b2154c0b13bb2fc588890a2f1b012493f6f166ad6b80d8ccfe6549c"
+    },
+    "authorship": "Root",
+    "independent_peer": {
+      "git_blob": "730a263c82815f22430a99f91c1383d8741c2402",
+      "bytes": 10576,
+      "sha256": "16446e45fbf86e79e9b38a254d168c035bcd1798b5d1cd2497847395b90489d9"
+    },
+    "selected_spec": {
+      "schema": "p196.root197.math16.original-audit-copy-spec.v1",
+      "repository": "taco-jpg/p196-algorithm",
+      "run_id": 52844245909,
+      "head": "8f1e08316793937ca362ec1d3377c199a71cfc97",
+      "run_attempt": 1,
+      "artifact": {
+        "id": 18279801986,
+        "name": "root197-compact-math-original16-52844245909-attempt-1",
+        "bytes": 77450685,
+        "sha256": "a90bf1ceba7f2656ac841a25fefde1cab44792a1c8f768feb46245b945adebf1"
+      },
+      "result": {
+        "bytes": 54318,
+        "sha256": "274b76067372d90293b2be811af84144c322732a86c2c27570d16936fc520f76",
+        "git_blob": "5932fa4287a44d326562e7f922217992b432055e"
+      },
+      "control": {
+        "bytes": 37319,
+        "git_blob": "d7e10a676ff2591f29f5898b73dfc46a4a760c01",
+        "sha256": "a90a5958a7147efe46383a2a8b88a47f7f9370116297527c23fb0385d77e8c28"
+      },
+      "source_inputs": {
+        "bytes": 38903,
+        "git_blob": "4c2aebb1093a540b4fdfbdb97b54a7f118b5bf12",
+        "sha256": "5c9edd4269f3702d4d92015783f5ff9bc405bc728554b7002c3e4a5e088ab999"
+      },
+      "modules": [
+        {
+          "module": "CompactPeriodicExceptionalWindows",
+          "source": {
+            "bytes": 4245,
+            "git_blob": "40aac605a1e1ae1bdfccc02551be5c0d62f6eb23",
+            "sha256": "91b2583a0f04f2338366e8bab7bb218e9c26fd11d28d1e6118d90e8ae80872e6"
+          },
+          "audit": {
+            "bytes": 2779,
+            "git_blob": "5b8190d71e07b5016c4baaddc527e5ee9aed08d6",
+            "sha256": "ce4eaeedc4750660e5d64def73e358cbaf23b4e6ef0b4b66aaef03781a7c8700"
+          },
+          "object": {
+            "bytes": 164264,
+            "git_blob": "dac36758a002fa2ef2e2da5f4a5589ce5a86a187",
+            "sha256": "5d821cd52fd065d2b286125589812da45fb733edf088cfd5c63d57ff6efbd1e4"
+          },
+          "endpoint_axioms": {
+            "Rec0Rotation.CompactPeriodicExceptionalWindows.compact_zero_block_window_forty_four": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "Rec0Rotation.CompactPeriodicExceptionalWindows.compact_zero_block_window_twenty_four": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ]
+          },
+          "member_relative": "evidence/modules/001-CompactPeriodicExceptionalWindows/imported-full-type-axiom-audit.log",
+          "output_name": "CompactPeriodicExceptionalWindowsImportedAuditOriginal16.log",
+          "log": {
+            "bytes": 173860,
+            "git_blob": "6d538bdeb17a3ef14f66b3a5fe7b7b994804c131",
+            "sha256": "88a46b77e506ab044b7bc72fbfe8c6e13d2eb09786479939541bc31f16df12ca"
+          }
+        },
+        {
+          "module": "CompactFixedRootCenter",
+          "source": {
+            "bytes": 2069,
+            "git_blob": "ce8ad3244d834d9297883f162a652d87a7a9156b",
+            "sha256": "959800fa8e0a802e71faf2aa7493946bf8551b08aef919f7270d67f598a8f4e0"
+          },
+          "audit": {
+            "bytes": 1242,
+            "git_blob": "63023fde81ec8a412c79db8e21eec65d1b93be9c",
+            "sha256": "f46b70f707d530bffbd6d3c43f65813c26f1e80bf7e96c1738851d3638d7fa10"
+          },
+          "object": {
+            "bytes": 276944,
+            "git_blob": "2e4d5b9a547581d641968468905e8970fad6a044",
+            "sha256": "d7a42e2c0561f838cd4a725cc3ebc6ff7058f104e3eedb3eb05bc2b5950df790"
+          },
+          "endpoint_axioms": {
+            "Rec0Rotation.CompactFixedRootCenter.root_center_period": [
+              "Quot.sound",
+              "propext"
+            ],
+            "Rec0Rotation.CompactFixedRootCenter.root_center_step": [
+              "Quot.sound",
+              "propext"
+            ]
+          },
+          "member_relative": "evidence/modules/002-CompactFixedRootCenter/imported-full-type-axiom-audit.log",
+          "output_name": "CompactFixedRootCenterImportedAuditOriginal16.log",
+          "log": {
+            "bytes": 117026,
+            "git_blob": "6c390cdeff57f27ba3ff8f1a598f1dc223870985",
+            "sha256": "c2a1abf8635c61b252390978f3b18da302f65b6b3abde7c184c152bb2b65e97f"
+          }
+        }
+      ],
+      "failed_module": {
+        "module": "CompactFreeOddRootBridge",
+        "source": {
+          "bytes": 6022,
+          "git_blob": "c9a5db6a8b3a474c885b818af7939ad9a3e30872",
+          "sha256": "6ebc3dacef94121167aa2081c1ae915261bd0004130dae2ad25fa29fdef5dfa1"
+        },
+        "status": "STRICT_BUILD_FAILED_NO_ACCEPTANCE"
+      },
+      "chunk_bytes": 8192
+    },
+    "execution": "Future pinned named-artifact download and copy/hash/report only, before the encoder. No artifact was fetched or utility run in this authoring lane.",
+    "independence": "Spatial's CLOSED24+8 utility peer is reused. This author binds only the exact input/output interface and selected original file identities.",
+    "archive_digest_recomputed": false
+  },
+  "static_checks": [
+    {
+      "name": "complete exact source inverses",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "selected source pins bind full ordinary readbacks",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "exact original encoder is142f",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "selected encoder and five-region inverse",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "closed independent encoder peer",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "single exact future encoder call",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "actual original port text pinned before encoding",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "unchanged original map is custody-only",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "no old n64 arithmetic counts or prefix",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "two odd35-word signed checkpoints",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "odd mirror preserves one central coefficient",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "post-step and pre-step width schedules",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "original hard-return clause sequence reconstructed",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "all mass classes, no return selector",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "all80 pre-step observations retained",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "actual full carry arrays and both cut indices",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "phase-specific pre-edit delays and odd zero",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "raw signed units reconstructed independently",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "constant false units retain empty clauses",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "root suffix no new variable or node",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "independent full DIMACS count and suffix readback",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "each prefix uses its own header",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "generation outputs and simplified suffix counts remain null",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "resource and operational4033-byte tail unchanged",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "one encoder and zero solver/proof scope",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "fixed parent differs from consumed prior solver authority",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "fresh grant held and previous grants unavailable",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "data-only original audit utility source bound",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "original artifact copy precedes generation in held workflow",
+      "status": "PASS_STATIC_BINDING"
+    },
+    {
+      "name": "root-cap source and contract rows agree",
+      "status": "PASS_STATIC_BINDING"
+    }
+  ],
+  "static_check_count": 30,
+  "findings": [
+    "The selected literal call is compactCycleCNF(69,0,ports,1,false); u0 is additionally bound to the exact original80-tuple file identity.",
+    "There are35 initial five-bit half words and one central coefficient. Both signed lap rows are retained, with original post-step widths68,68,69,69 and pre-step widths69,68,68,69.",
+    "The original80 compatibility steps and hard full C80=C0 equality remain the complete prefix. No return selector, intermediate closure, mass filter or n64 arithmetic identity is carried into this case.",
+    "The generator and independent Python readback reconstruct the original hard-return clauses from signed initial/final half arrays, then reconstruct all root units from the same saved80 observations.",
+    "Every observation retains the whole W+1 normalization-carry list, both cut inlets, middle coefficient bits and the phase-specific pre-edit digit. The two odd phases retain constant-zero delay.",
+    "Signed literals are preserved. Original simplification omits true units, preserves false units as empty clauses and retains repetitions. Actual raw/simplified counts are recorded only after the future call.",
+    "The complete original prefix is hashed with its own observed variable/clause header before the root suffix; no baseline encoder is invoked. Transition-prefix, original-prefix, root-body and complete-file hashes have separate domains.",
+    "The independent readback parses every DIMACS line, checks counts/histogram/suffix, and preserves exact chunks without claiming their logical Git IDs already exist as ordinary blobs.",
+    "The existing4033-byte Node discovery, resource, process, watchdog, exception, cleanup, output-manifest and terminal tail is literal. One-call guard and8GiB/300CPU/360wall/oneCPU/2048MiB Node heap limits are unchanged.",
+    "Original Math16 evidence uses separate input/output roots and only authenticates/copies original reports. The two copied logs create no new mathematical acceptance and repeat no provider stage.",
+    "The sole-parent preparation base is Root-selected8f1e. The previous n64 input and solver are historical consumed authorities, not permissions. Fresh wanted_auth remains null and all generated output pins/counts remain unknown.",
+    "The center is an original-operator inner cycle. This positive application supplies no actual cap, model, original compactCheck witness, decimal certificate or exclusion."
+  ],
+  "pending": {
+    "input_source_control_peer": "Spatial",
+    "workflow_review": "Root",
+    "fresh_input_grant": "Root; no prior grant reused",
+    "actual_input_generation": "UNENTERED",
+    "all_generated_counts_and_identities": null,
+    "separate_solver": "UNENTERED, outside this preparation scope"
+  },
+  "syntax_qualification": {
+    "javascript_generator": "Parsed as a function body only; never invoked.",
+    "python": "Text/static review only; no interpreter or compiler invocation in this lane.",
+    "selected_encoder": "Frontier source parse and independent source peer reused; no encoder execution."
+  },
+  "operations": {
+    "encoder_invocations": 0,
+    "original_map_invocations": 0,
+    "solver_invocations": 0,
+    "proof_invocations": 0,
+    "provider_invocations": 0,
+    "utility_invocations": 0,
+    "archive_acquisitions": 0,
+    "ref_mutations": 0
+  },
+  "publication": {
+    "ordinary_source_blobs_only": true,
+    "full_source_readback": true,
+    "packet_prefix": "research/checkpoints/e8-prefix-certificate-recovery/continuation197/compact_n69_rootcap01/input01/"
+  }
+}
