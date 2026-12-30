@@ -1,0 +1,387 @@
+{
+  "schema": "p196-exact-owner-authority-transport-delta-v1",
+  "baseline_preparation": "4bd03b54073c845ccef516bed599f01c7ae26339",
+  "baseline_genuine_review": {
+    "bytes": 18223,
+    "sha256": "5e21e2f07e694c67e3e9d4b06932ec1a8d8d1e21c86795195c26c842a8724239",
+    "git_blob_sha1": "e78ab099f2f447c02b4e371051fc762c6b62d53d",
+    "mode": "100644"
+  },
+  "runner": {
+    "old": {
+      "bytes": 88385,
+      "sha256": "b2bea533591c32e51d56ef395c3be9e8860626ac6ad54a964d831fe3da401778",
+      "git_blob_sha1": "940859bfb88b110ca5badbbfe2503ab40e8b2b88",
+      "mode": "100644"
+    },
+    "new": {
+      "bytes": 92615,
+      "sha256": "9def9ac1395bacf9f84317b2fb91204c83c2839d71cb9f4163e092375314a7e5",
+      "git_blob_sha1": "2d39b6b0f39b2ddc9f463d0e403cf57261d8d3d6",
+      "mode": "100644"
+    },
+    "groups": [
+      {
+        "label": "bounded authenticated official authority reads only",
+        "old_text": "    def fetch_authority(url, maximum, absent=False):\n        remaining = authority_deadline - time.monotonic()\n        require(remaining > 0, \"Bounded authority-read deadline exceeded\")\n        request = urllib.request.Request(url, headers={\"User-Agent\": \"p196-owner-native-verification\",\n                                                     \"Accept\": \"application/vnd.github+json\"})\n        try:\n            with urllib.request.urlopen(request, timeout=min(20, remaining)) as response:\n                require(response.status == 200 and not response.headers.get(\"Link\"),\n                        \"Unexpected or paginated authority response\")\n                raw = response.read(maximum + 1)\n            require(len(raw) <= maximum, \"Authority response exceeds bound\")\n        except urllib.error.HTTPError as error:\n            if absent and error.code == 404:\n                error.close()\n                requests.append({\"url\": url, \"status\": 404, \"required_absence\": True})\n                return None\n            raise\n        requests.append({\"url\": url, \"status\": 200, \"bytes\": len(raw), \"sha256\": sha_bytes(raw)})\n        return raw\n",
+        "new_text": "    def fetch_authority(url, maximum, absent=False):\n        api_read = url.startswith(\"https://api.github.com/repos/\" + REPOSITORY + \"/\")\n        require(api_read or url.startswith(\"https://raw.githubusercontent.com/\" + REPOSITORY + \"/\"),\n                \"Authority read escaped the fixed repository origins\")\n        headers = {\"User-Agent\": \"p196-owner-native-verification\",\n                   \"Accept\": \"application/vnd.github+json\"}\n        if api_read:\n            token = os.environ.get(\"P196_AUTHORITY_TOKEN\")\n            require(isinstance(token, str) and bool(token),\n                    \"Read-only GitHub authority token is unavailable\")\n            headers[\"Authorization\"] = \"Bearer \" + token\n            headers[\"X-GitHub-Api-Version\"] = \"2022-11-28\"\n        class NoAuthorityRedirect(urllib.request.HTTPRedirectHandler):\n            def redirect_request(self, request, response, code, message, response_headers, newurl):\n                return None\n        opener = urllib.request.build_opener(NoAuthorityRedirect())\n        for attempt in range(3):\n            remaining = authority_deadline - time.monotonic()\n            require(remaining > 0 and int(time.time() * 1000) < owner[\"expires_at_ms\"],\n                    \"Bounded authority-read deadline exceeded\")\n            request = urllib.request.Request(url, headers=headers, method=\"GET\")\n            try:\n                with opener.open(request, timeout=min(20, remaining)) as response:\n                    require(response.status == 200 and not response.headers.get(\"Link\"),\n                            \"Unexpected or paginated authority response\")\n                    raw = response.read(maximum + 1)\n                require(len(raw) <= maximum and time.monotonic() < authority_deadline,\n                        \"Authority response exceeds byte or time bound\")\n                requests.append({\"url\": url, \"status\": 200, \"bytes\": len(raw),\n                                 \"sha256\": sha_bytes(raw), \"attempt\": attempt + 1,\n                                 \"authenticated_api_read\": api_read})\n                return raw\n            except urllib.error.HTTPError as error:\n                code = error.code\n                if absent and code == 404:\n                    error.close()\n                    requests.append({\"url\": url, \"status\": 404, \"required_absence\": True,\n                                     \"attempt\": attempt + 1})\n                    return None\n                retry_after = error.headers.get(\"Retry-After\")\n                remaining_header = error.headers.get(\"X-RateLimit-Remaining\")\n                reset_header = error.headers.get(\"X-RateLimit-Reset\")\n                rate_message = \"\"\n                if code == 403 and retry_after is None and remaining_header != \"0\":\n                    rate_message = error.read(4097)[:4096].decode(\"utf-8\", errors=\"replace\").lower()\n                error.close()\n                rate_limited = code == 429 or (code == 403 and\n                    (retry_after is not None or remaining_header == \"0\" or\n                     \"rate limit\" in rate_message or \"secondary rate\" in rate_message))\n                requests.append({\"url\": url, \"status\": code, \"attempt\": attempt + 1,\n                                 \"authenticated_api_read\": api_read,\n                                 \"rate_limited\": rate_limited})\n                require(rate_limited and attempt < 2,\n                        \"Authority HTTP read failed closed: \" + str(code))\n                delay = 0.0\n                directed_wait = False\n                if retry_after is not None:\n                    value = retry_after.strip()\n                    if re.fullmatch(r\"[0-9]+\", value):\n                        delay = float(int(value))\n                    else:\n                        parsed = email.utils.parsedate_to_datetime(value)\n                        require(parsed.tzinfo is not None, \"Retry-After date lacks timezone\")\n                        delay = max(0.0, parsed.timestamp() - time.time())\n                    directed_wait = True\n                if remaining_header == \"0\":\n                    require(isinstance(reset_header, str) and\n                            re.fullmatch(r\"[0-9]+\", reset_header.strip()),\n                            \"Primary authority rate limit lacks an exact reset\")\n                    delay = max(delay, int(reset_header.strip()) - time.time())\n                    directed_wait = True\n                if not directed_wait:\n                    delay = 60.0 * (2 ** attempt)\n                delay = max(1.0, delay)\n                remaining = authority_deadline - time.monotonic()\n                require(delay + 1.0 < remaining and\n                        int((time.time() + delay) * 1000) < owner[\"expires_at_ms\"],\n                        \"Required authority rate-limit wait exceeds the original deadline\")\n                requests[-1][\"wait_seconds\"] = delay\n                until = time.monotonic() + delay\n                while time.monotonic() < until:\n                    require(time.monotonic() < authority_deadline and\n                            int(time.time() * 1000) < owner[\"expires_at_ms\"],\n                            \"Authority expired during rate-limit wait\")\n                    time.sleep(min(1.0, max(0.0, until - time.monotonic())))\n        raise VerificationError(\"Bounded authority retries exhausted\")\n",
+        "occurrences": 1
+      }
+    ]
+  },
+  "workflow": {
+    "old": {
+      "bytes": 7035,
+      "sha256": "af545861f5f74440f2015b9251a0fe5100b4d77957ce629cb061afd9f531db8a",
+      "git_blob_sha1": "fb3d2280d452cd0f3336749a9bf5e04d31d4bd2e",
+      "mode": "100644"
+    },
+    "new": {
+      "bytes": 7122,
+      "sha256": "9d0f18fe05c90980f755229a1ba3803b730e170f4c8d5041e284f049bbb2a7f5",
+      "git_blob_sha1": "b19177ab97bdbb1464bac963e07679e0a2aee646",
+      "mode": "100644"
+    },
+    "groups": [
+      {
+        "label": "minimum official read permission",
+        "old_text": "permissions: {}",
+        "new_text": "permissions:\n  contents: read",
+        "occurrences": 1
+      },
+      {
+        "label": "official job-token injection in verification step only",
+        "old_text": "        timeout-minutes: 13\n        shell: bash\n",
+        "new_text": "        timeout-minutes: 13\n        env:\n          P196_AUTHORITY_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n        shell: bash\n",
+        "occurrences": 1
+      },
+      {
+        "label": "exact current runner hash only",
+        "old_text": "b2bea533591c32e51d56ef395c3be9e8860626ac6ad54a964d831fe3da401778",
+        "new_text": "9def9ac1395bacf9f84317b2fb91204c83c2839d71cb9f4163e092375314a7e5",
+        "occurrences": 2
+      }
+    ]
+  },
+  "template": {
+    "old": {
+      "bytes": 18753,
+      "sha256": "d9a4a7e3473d708fa106c95c80add07a587b1eb011fe4b850abab616f4310e38",
+      "git_blob_sha1": "13f8c11d8013a050769c8f88d3ce9b6790264334",
+      "mode": "100644"
+    },
+    "new": {
+      "bytes": 20727,
+      "sha256": "7be6e3a7a343196779200a919794bb261d4a86a79f6df6980c94843c5efe60b2",
+      "git_blob_sha1": "35ebdfc7a292cfd241596c414153691b0f6ef92b",
+      "mode": "100644"
+    },
+    "forward": [
+      {
+        "op": "replace",
+        "path": "/status",
+        "value": "DISABLED_GENUINE_CURRENT_AUTHORITY_TRANSPORT_REVIEW_REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/approved_runner_sha256",
+        "value": "9def9ac1395bacf9f84317b2fb91204c83c2839d71cb9f4163e092375314a7e5"
+      },
+      {
+        "op": "replace",
+        "path": "/approved_workflow_sha256",
+        "value": "9d0f18fe05c90980f755229a1ba3803b730e170f4c8d5041e284f049bbb2a7f5"
+      },
+      {
+        "op": "replace",
+        "path": "/qualification",
+        "value": "Distinct unentered286repair01 source, with only authenticated read-only GitHub authority transport added. Source, full audit, claim key, selected providers, native gates and limits remain exact. Existing consumed attempts are not reused or refunded. Fresh review/preparation/ACT/ledger remain unset."
+      },
+      {
+        "op": "add",
+        "path": "/current_authority_transport",
+        "value": {
+          "helper": {
+            "bytes": 5371,
+            "sha256": "333ce0476fccdfac0b7c16fe634d862b342c66e5b976b847545300d56d77c94f",
+            "git_blob_sha1": "77e3fbe34690ae87cef279c9b8a01227575a03e4",
+            "mode": "100644"
+          },
+          "exact_previous_helper": {
+            "bytes": 1141,
+            "sha256": "4dfc20b8f7211fe2b9bf71c4fe6cc12f3b52f263e4c0ca84e3bc80b19d23d47f",
+            "git_blob_sha1": "e41145e7ef2281015dee99228111eb733f3fcbfc",
+            "mode": "100644"
+          },
+          "baseline_disabled_preparation": "4bd03b54073c845ccef516bed599f01c7ae26339",
+          "retained_current_control_review": {
+            "bytes": 18223,
+            "sha256": "5e21e2f07e694c67e3e9d4b06932ec1a8d8d1e21c86795195c26c842a8724239",
+            "git_blob_sha1": "e78ab099f2f447c02b4e371051fc762c6b62d53d",
+            "mode": "100644"
+          },
+          "baseline_runner": {
+            "bytes": 88385,
+            "sha256": "b2bea533591c32e51d56ef395c3be9e8860626ac6ad54a964d831fe3da401778",
+            "git_blob_sha1": "940859bfb88b110ca5badbbfe2503ab40e8b2b88",
+            "mode": "100644"
+          },
+          "baseline_workflow": {
+            "bytes": 7035,
+            "sha256": "af545861f5f74440f2015b9251a0fe5100b4d77957ce629cb061afd9f531db8a",
+            "git_blob_sha1": "fb3d2280d452cd0f3336749a9bf5e04d31d4bd2e",
+            "mode": "100644"
+          },
+          "baseline_template": {
+            "bytes": 18753,
+            "sha256": "d9a4a7e3473d708fa106c95c80add07a587b1eb011fe4b850abab616f4310e38",
+            "git_blob_sha1": "13f8c11d8013a050769c8f88d3ce9b6790264334",
+            "mode": "100644"
+          },
+          "permissions": {
+            "contents": "read"
+          },
+          "token_environment": "P196_AUTHORITY_TOKEN=${{ secrets.GITHUB_TOKEN }}",
+          "API_token_forwarded_to_redirects": false,
+          "API_token_forwarded_to_raw_content": false,
+          "API_token_forwarded_to_native_environment": false,
+          "original_cumulative_authority_deadline_seconds": 80,
+          "maximum_retries_per_read": 2,
+          "source_changed": false,
+          "source_claim_reused": false,
+          "unentered_source_claim_preserved": true
+        }
+      }
+    ],
+    "inverse": [
+      {
+        "op": "remove",
+        "path": "/current_authority_transport"
+      },
+      {
+        "op": "replace",
+        "path": "/status",
+        "value": "DISABLED_GENUINE_CURRENT_REPAIR_CONTROL_REVIEW_REQUIRED"
+      },
+      {
+        "op": "replace",
+        "path": "/approved_runner_sha256",
+        "value": "b2bea533591c32e51d56ef395c3be9e8860626ac6ad54a964d831fe3da401778"
+      },
+      {
+        "op": "replace",
+        "path": "/approved_workflow_sha256",
+        "value": "af545861f5f74440f2015b9251a0fe5100b4d77957ce629cb061afd9f531db8a"
+      },
+      {
+        "op": "replace",
+        "path": "/qualification",
+        "value": "Distinct repaired-source attempt only after genuine current control review and fresh owner authorization. Original source claim and failure remain immutable and consumed. All provider, runtime integrity, native gate, resource and owner guard bytes remain unchanged; current preparation/ACT/claim/ledger remain unset."
+      }
+    ],
+    "forward_orders": [
+      {
+        "path": "",
+        "keys": [
+          "schema",
+          "enabled",
+          "status",
+          "scope_id",
+          "activation_id",
+          "expected_branch",
+          "approved_preparation_commit",
+          "approved_runner_sha256",
+          "approved_workflow_sha256",
+          "target_order",
+          "maximum_new_targets",
+          "physical_custody_sha256",
+          "standard_pins_sha256",
+          "closed_manifest_pin",
+          "current_control_review_pin",
+          "limits",
+          "runner_budget_seconds",
+          "provider_restoration",
+          "deduplication",
+          "prior_accounting",
+          "owner_authorization",
+          "legacy_preflight",
+          "current_source_authority",
+          "authority_delta_review",
+          "required_activation_status",
+          "claim_path",
+          "activation_path",
+          "workflow_path",
+          "qualification",
+          "historical_accounting_observation",
+          "retained_baseline_control_history",
+          "retained_baseline_source_failure",
+          "current_target_attempt_status",
+          "retained_executed_owner_engine",
+          "operative_ledger",
+          "source_consumption_record",
+          "expected_provider_counts",
+          "current_provider_addon_authority",
+          "retained_original_source_authority",
+          "retained_original_current_control_authority",
+          "prior_source_failure",
+          "current_repair_scope",
+          "current_executed_control_baseline",
+          "current_authority_transport"
+        ]
+      }
+    ],
+    "inverse_orders": [
+      {
+        "path": "",
+        "keys": [
+          "schema",
+          "enabled",
+          "status",
+          "scope_id",
+          "activation_id",
+          "expected_branch",
+          "approved_preparation_commit",
+          "approved_runner_sha256",
+          "approved_workflow_sha256",
+          "target_order",
+          "maximum_new_targets",
+          "physical_custody_sha256",
+          "standard_pins_sha256",
+          "closed_manifest_pin",
+          "current_control_review_pin",
+          "limits",
+          "runner_budget_seconds",
+          "provider_restoration",
+          "deduplication",
+          "prior_accounting",
+          "owner_authorization",
+          "legacy_preflight",
+          "current_source_authority",
+          "authority_delta_review",
+          "required_activation_status",
+          "claim_path",
+          "activation_path",
+          "workflow_path",
+          "qualification",
+          "historical_accounting_observation",
+          "retained_baseline_control_history",
+          "retained_baseline_source_failure",
+          "current_target_attempt_status",
+          "retained_executed_owner_engine",
+          "operative_ledger",
+          "source_consumption_record",
+          "expected_provider_counts",
+          "current_provider_addon_authority",
+          "retained_original_source_authority",
+          "retained_original_current_control_authority",
+          "prior_source_failure",
+          "current_repair_scope",
+          "current_executed_control_baseline"
+        ]
+      }
+    ]
+  },
+  "unchanged": {
+    "source": "fcee5388856d18ed2990568de255075e524752da",
+    "audit": "8b3de0fa3caa7d3292c7238ad8a168bb2533fd0a",
+    "claim_path": "research/checkpoints/owner-native-verification/claims/a2a5975b84d08f8c4bb068ab0a5ea1f85092e8542dfe965719e93a693a619942.json",
+    "manifest": {
+      "bytes": 196044,
+      "sha256": "78f154f15f8c55722dcd8c417edf61abaa1c40a9a7dbf141eeee11e0b597f856",
+      "git_blob_sha1": "666dae3120d2c8cd5beecb03412afac644dadf9e",
+      "mode": "100644"
+    },
+    "identities": {
+      "bytes": 74867,
+      "sha256": "ad1f064244c128a30ec1ec011c55f488cb3e5e6b29c2e64ff2b714048686a68d",
+      "git_blob_sha1": "28dcbd7940f4c449057699f0308231c733cc7fc2",
+      "mode": "100644"
+    },
+    "provider_counts": {
+      "providers": 58,
+      "historical_identities": 62,
+      "parts": 241,
+      "decoded_bytes": 126137704
+    },
+    "targets": {
+      "module": "OneEightLow111FiveFifteenThreeFifteenFiniteReturnCore",
+      "source_pin": [
+        31997,
+        "a2a5975b84d08f8c4bb068ab0a5ea1f85092e8542dfe965719e93a693a619942"
+      ],
+      "source_git_sha1": "fcee5388856d18ed2990568de255075e524752da",
+      "source_imports": [
+        "OneEightLow111FiveFifteenEndpointExclusionsCore"
+      ],
+      "source_commands": [
+        "#check same_selected_five_fifteen_three_fifteen_finite_return",
+        "#print axioms same_selected_five_fifteen_three_fifteen_finite_return"
+      ],
+      "source_queries": [
+        [
+          "check",
+          "P196.Research.OneEightLow111FiveFifteenThreeFifteenFiniteReturn.same_selected_five_fifteen_three_fifteen_finite_return"
+        ],
+        [
+          "axioms",
+          "P196.Research.OneEightLow111FiveFifteenThreeFifteenFiniteReturn.same_selected_five_fifteen_three_fifteen_finite_return"
+        ]
+      ],
+      "audit_pin": [
+        55109,
+        "4643eb7f504b8848bf0f22e90097e947d8e21a211b3b46179c5515c209a8b15e"
+      ],
+      "audit_git_sha1": "8b3de0fa3caa7d3292c7238ad8a168bb2533fd0a",
+      "audit_imports": [
+        "OneEightLow111FiveFifteenThreeFifteenFiniteReturnCore"
+      ],
+      "audit_commands": [
+        "#check literal_same_selected_five_fifteen_three_fifteen_finite_return",
+        "#print axioms literal_same_selected_five_fifteen_three_fifteen_finite_return"
+      ],
+      "audit_queries": [
+        [
+          "check",
+          "P196.Research.OneEightLow111FiveFifteenThreeFifteenFiniteReturnLiteralAudit.literal_same_selected_five_fifteen_three_fifteen_finite_return"
+        ],
+        [
+          "axioms",
+          "P196.Research.OneEightLow111FiveFifteenThreeFifteenFiniteReturnLiteralAudit.literal_same_selected_five_fifteen_three_fifteen_finite_return"
+        ]
+      ],
+      "literal_declarations": 1,
+      "source_review_blob": "e3ce3e49470b44ba2f6f4697da83639a8a297197",
+      "source_review_publication": "a8008934f228c4a490eabeb5a145d86db5ecb103",
+      "source_review_path": "research/checkpoints/five-fifteen-three-fifteen-finite-return-repair01/CURRENT_SOURCE_REVIEW.json",
+      "source_review_origin": {
+        "kind": "immutable_git_commit_path",
+        "repository": "taco-jpg/p196-algorithm",
+        "commit": "a8008934f228c4a490eabeb5a145d86db5ecb103",
+        "path": "research/checkpoints/five-fifteen-three-fifteen-finite-return-repair01/CURRENT_SOURCE_REVIEW.json",
+        "blob_sha": "e3ce3e49470b44ba2f6f4697da83639a8a297197",
+        "whole_read": true
+      },
+      "source_review_scope": "Current measured286repair01 genuine47 comparisons/8 assessments; one unused private binder underscore and thirteen reserved local-name tokens alpha-renamed only. Original22/full22, complete public theorem,31 other declarations and complete literal audit remain exact; original consumed failure preserved, repaired source native-pending.",
+      "source_origin_publication": "0e11b6e26dd0a31cb9c7ff63418956d0481868df",
+      "source_origin_root": "research/checkpoints/five-fifteen-three-fifteen-finite-return-repair01",
+      "source_origin": {
+        "kind": "immutable_git_commit_path",
+        "repository": "taco-jpg/p196-algorithm",
+        "commit": "0e11b6e26dd0a31cb9c7ff63418956d0481868df",
+        "path": "research/checkpoints/five-fifteen-three-fifteen-finite-return-repair01/source/OneEightLow111FiveFifteenThreeFifteenFiniteReturnCore.lean.txt",
+        "blob_sha": "fcee5388856d18ed2990568de255075e524752da",
+        "whole_read": true
+      },
+      "audit_origin": {
+        "kind": "immutable_git_commit_path",
+        "repository": "taco-jpg/p196-algorithm",
+        "commit": "0e11b6e26dd0a31cb9c7ff63418956d0481868df",
+        "path": "research/checkpoints/five-fifteen-three-fifteen-finite-return-repair01/source/OneEightLow111FiveFifteenThreeFifteenFiniteReturnCoreLiteralAudit.lean.txt",
+        "blob_sha": "8b3de0fa3caa7d3292c7238ad8a168bb2533fd0a",
+        "whole_read": true
+      },
+      "source_status": "GENUINE_CURRENT_SOURCE_REVIEW_PASSED_NATIVE_REQUIRED"
+    }
+  },
+  "new_authority": null
+}
