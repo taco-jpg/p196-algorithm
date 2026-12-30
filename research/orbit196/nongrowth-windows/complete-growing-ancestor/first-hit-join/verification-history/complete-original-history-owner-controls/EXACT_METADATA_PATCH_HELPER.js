@@ -1,0 +1,5 @@
+function patch(text,operations,orders){
+  let root=JSON.parse(text);const keys=p=>p===""?[]:p.slice(1).split("/").map(k=>k.replaceAll("~1","/").replaceAll("~0","~")),at=p=>p.reduce((v,k)=>v[k],root);
+  for(const o of operations){const p=keys(o.path);if(!p.length)throw Error("Root replacement");const parent=at(p.slice(0,-1)),key=p.at(-1);if(o.op!=="add"&&!Object.hasOwn(parent,key))throw Error("Missing metadata preimage");if(o.op==="remove"){if(Array.isArray(parent))parent.splice(Number(key),1);else delete parent[key];}else if(o.op==="replace")parent[key]=JSON.parse(JSON.stringify(o.value));else if(o.op==="add"){if(Array.isArray(parent))parent.splice(key==="-"?parent.length:Number(key),0,JSON.parse(JSON.stringify(o.value)));else{if(Object.hasOwn(parent,key))throw Error("Existing add preimage");parent[key]=JSON.parse(JSON.stringify(o.value));}}else throw Error("Unknown patch");}
+  for(const o of orders){const p=keys(o.path),v=at(p);if(!eq(Object.keys(v).sort(),[...o.keys].sort()))throw Error("Key order");const next=Object.fromEntries(o.keys.map(k=>[k,v[k]]));if(!p.length)root=next;else at(p.slice(0,-1))[p.at(-1)]=next;}return J(root);
+ }

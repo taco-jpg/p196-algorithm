@@ -1,0 +1,15 @@
+function review296repairFocused(H){
+const fp=H.fingerprint,eq=(x,y)=>H.canon(x)===H.canon(y),checks=load("owner296r1_retained_control_checks").slice();
+const C=(name,yes)=>{checks.push({name,pass:!!yes});store("owner296r1_control_partial",checks);if(!yes)throw Error(name);};
+const t=load("owner296r1_template"),d=load("owner296r1_delta"),r=load("owner296r1_runner"),w=load("owner296r1_workflow"),s=load("owner296r1_targets")[0],olds={template:load("owner296_files").find(f=>f.path==="ACTIVATION.TEMPLATE.json").content};
+function section(body,start,end){const a=body.indexOf(start),b=body.indexOf(end,a+start.length);if(a<0||b<0)throw Error("Section "+start);return body.slice(a,b);}
+const exStart="def emit_public_admitted_evidence(",actual286=load("owner286r1_runner");
+C("Whole finalized failed receipt exporter equals actual286",section(r,exStart,"\ndef ")===section(actual286,exStart,"\ndef "));
+C("Current source claim is new and all fresh authority remains unset",t.enabled===false&&t.activation_id===null&&t.approved_preparation_commit===null&&t.owner_authorization===null&&t.current_control_review_pin===null&&t.operative_ledger===null&&t.claim_path.endsWith(s.source_pin[1]+".json")&&t.activation_path.endsWith(s.source_pin[1]+".json")&&t.claim_path!==d.baseline.spent_original_claim_path);
+const prior=t.prior_accounting,failure=prior.original296_failure;
+C("Exact original whole failure53.106683204 bound without refund",prior.selected_known_lower_bound_seconds==="53.106683204"&&prior.selected_target_status==="FAILED_ORIGINAL_PRESERVED_REPAIR01_UNENTERED"&&prior.all_research_seconds===null&&prior.unknown_historical_remainder==="UNQUANTIFIED"&&failure.whole_seconds==="53.106683204"&&failure.charged_once===true&&failure.refund===false&&failure.receipt_pin.sha256===fp(load("owner296_receipt_text")).sha256&&failure.original_claim_permanently_consumed===true);
+C("Historical598 costs and unknowns retained literally",eq(prior.historical_evidence.slice(0,2),JSON.parse(olds.template).prior_accounting.historical_evidence)&&prior.historical_evidence[2].data_main_seconds_separate==="3.873722494");
+C("Limits, immutable standard runtime and provider restore policy unchanged",["limits","runner_budget_seconds","standard_pins_sha256","required_leaf_actions","provider_restoration","current_authority_transport"].every(k=>eq(t[k],JSON.parse(olds.template)[k])));
+C("Workflow has same read-only permissions and serialized noncanceling authority",w.includes("contents: read")&&w.includes("actions: read")&&w.includes("cancel-in-progress: false"));
+return {schema:"p196-root-current-owner296repair01-control-review-v1",status:"PASS_CURRENT_SOURCE_REPAIR_FULL_CONTROL_DELTA_AND_CLOSURE",module:s.module,current_comparisons:checks.length,checks,current:d.current,baseline:d.baseline,source_authority:t.current_source_authority,counts:{runner_groups:6,workflow_groups:3,metadata_forward_inverse:3,providers:126,physical_git_inputs:94,source_queries:4,audit_queries:4,literals:2},old_suites_repeated:0,native_actions:0,provider_actions:0,conjecture_status:"OPEN"};
+}

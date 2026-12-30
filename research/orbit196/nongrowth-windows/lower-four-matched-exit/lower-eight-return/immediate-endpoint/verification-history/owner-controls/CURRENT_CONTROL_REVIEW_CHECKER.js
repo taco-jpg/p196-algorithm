@@ -1,0 +1,33 @@
+function reviewLower8(x,H,patch){
+ const checks=[],eq=(a,b)=>H.canon(a)===H.canon(b),C=(name,v)=>{checks.push({name,pass:!!v});if(!v)throw Error(name);};
+ const d=JSON.parse(x.delta),t=JSON.parse(x.template),m=JSON.parse(x.manifest),bm=JSON.parse(x.base.manifest),ids=JSON.parse(x.identities),cl=JSON.parse(x.closure);
+ const adapt=(text,groups,reverse=false)=>{for(const g of reverse?[...groups].reverse():groups){const a=reverse?g.new_text:g.old_text,b=reverse?g.old_text:g.new_text;if(text.split(a).length-1!==g.occurrences)throw Error("count "+g.label);text=text.split(a).join(b);}return text;};
+ for(const k of ["runner","workflow","template","manifest","identities","closure"])C("Current whole "+k+" pin",eq(H.fingerprint(x[k]),d.current[k]));
+ for(const k of ["runner","workflow","template"])C("Actual286 baseline "+k+" pin",eq(H.fingerprint(x.base[k]),d.baseline[k]));
+ C("Exact retained old59 manifest pin",eq(H.fingerprint(x.base.manifest),d.baseline.closure_manifest));
+ C("All20 runner changes exact forward/inverse",d.runner_groups.length===20&&adapt(x.base.runner,d.runner_groups)===x.runner&&adapt(x.runner,d.runner_groups,true)===x.base.runner);
+ C("All9 workflow changes exact forward/inverse",d.workflow_groups.length===9&&adapt(x.base.workflow,d.workflow_groups)===x.workflow&&adapt(x.workflow,d.workflow_groups,true)===x.base.workflow);
+ for(const k of ["template","manifest"]){const z=d.metadata[k];C("Complete metadata forward/inverse "+k,patch(x.base[k],z.forward,z.forward_orders)===x[k]&&patch(x[k],z.inverse,z.inverse_orders)===x.base[k]);}
+ const line=(s,k)=>{const a=s.match(new RegExp("^"+k+" = (.+)$","m"))?.[1];if(!a)throw Error(k);return a.startsWith("json.loads(")?JSON.parse(JSON.parse(a.slice(11,-1))):JSON.parse(a);};
+ const target=line(x.runner,"TARGETS")[0],sel=line(x.runner,"SELECTED_PROVIDERS"),auth=t.current_source_authority;
+ C("Single new source target exact",line(x.runner,"TARGETS").length===1&&target.module==="OneEightLow111LowerEightImmediateEndpointCore"&&eq(target.source_pin,[auth.source.bytes,auth.source.sha256])&&target.source_git_sha1===auth.source.git_blob_sha1&&target.source_review_blob===auth.source_peer.git_blob_sha1);
+ C("Full22/22 and all four outputs retained",eq(auth.public_arities,[22,22])&&eq(auth.full_literal_arities,[22,22])&&target.source_queries.length===4&&target.audit_queries.length===4&&target.literal_declarations===2&&eq(target.audit_pin,[auth.audit.bytes,auth.audit.sha256])&&target.audit_git_sha1===auth.audit.git_blob_sha1);
+ C("Disabled fresh authority and source key",t.enabled===false&&["activation_id","approved_preparation_commit","current_control_review_pin","owner_authorization","legacy_preflight","prior_accounting","authority_delta_review"].every(k=>t[k]===null)&&t.claim_path.endsWith(auth.source.sha256+".json")&&t.activation_path.endsWith(auth.source.sha256+".json"));
+ C("Complete current closure pins",t.approved_runner_sha256===H.fingerprint(x.runner).sha256&&t.approved_workflow_sha256===H.fingerprint(x.workflow).sha256&&t.physical_custody_sha256===H.fingerprint(x.identities).sha256&&eq(t.closed_manifest_pin,[H.fingerprint(x.manifest).bytes,H.fingerprint(x.manifest).sha256]));
+ C("All59 whole accepted carrier records retained",m.objects.length===59&&eq(m.objects,bm.objects)&&eq(m.accepted_imports,bm.accepted_imports));
+ C("All63 accepted identities unchanged",ids.objects.length===63&&eq(H.fingerprint(x.identities),d.baseline.identities));
+ C("Exact59 providers244parts126626576bytes",sel.length===59&&new Set(sel).size===59&&eq([...sel].sort(),m.objects.map(v=>v.module).sort())&&m.objects.reduce((s,v)=>s+v.parts.length,0)===244&&m.objects.reduce((s,v)=>s+v.expected_object.bytes,0)===126626576);
+ C("Sole accepted285 project root and protected PrivateName",eq(target.source_imports,["OneEightLow111ZeroNineLow100SixExitExclusionCore","Lean.PrivateName"])&&eq(target.source_imports,cl.direct_imports)&&eq(cl.external,["Std","Lean.PrivateName"]));
+ const reached=new Set,active=new Set;function visit(n){if(cl.external.includes(n))return;if(active.has(n))throw Error("cycle");if(reached.has(n))return;active.add(n);if(!m.accepted_imports[n])throw Error("unresolved");m.accepted_imports[n].forEach(visit);active.delete(n);reached.add(n);}target.source_imports.forEach(visit);
+ C("Exact acyclic selected closure",reached.size===59&&sel.every(s=>reached.has(s)));
+ C("No pending288 project object",!sel.some(s=>s.includes("LowerEightHighReturn"))&&!sel.includes(target.module)&&t.original_lineage_qualification.status==="288REPAIR01_PRE_NATIVE_HTTP403_NO_ADMISSION");
+ const st=JSON.parse(x.standard),sn=st.files.find(f=>f.path==="lib/lean/Lean/PrivateName.olean");
+ C("PrivateName exact already-protected runtime object",eq(sn,t.protected_standard_imports.binding)&&sn.bytes===84280&&H.fingerprint(x.standard).sha256===t.standard_pins_sha256&&t.protected_standard_imports.new_project_providers===0);
+ C("Only target import and external DFS extension",d.runner_groups[12].new_text==='require(set(target["source_imports"]) <= available | {"Lean.PrivateName"}, "New target is ordered before its dependency")'&&d.runner_groups[13].new_text==='if name in {"Std", "Lean.PrivateName"}:\n            return');
+ C("Resource envelope unchanged",eq(t.limits,JSON.parse(x.base.template).limits)&&t.runner_budget_seconds===750&&t.provider_restoration.provider_compile_count===0&&t.provider_restoration.provider_replay_count===0);
+ const top=(s,n)=>{const a=s.indexOf("\ndef "+n+"(");if(a<0)throw Error(n);const b=s.indexOf("\ndef ",a+2);return s.slice(a,b<0?s.length:b);};
+ C("Whole public success/failure exporter unchanged",top(x.runner,"emit_public_admitted_evidence")===top(x.base.runner,"emit_public_admitted_evidence"));
+ C("Read-only owner credentials and serialized attempt",x.workflow.includes("permissions:\n  contents: read")&&x.workflow.includes("P196_AUTHORITY_TOKEN: ${{ secrets.GITHUB_TOKEN }}")&&x.workflow.includes("cancel-in-progress: false"));
+ C("Old interruption remains unquantified",t.historical_accounting_observation.unquantified_288_control_failure_preserved===true&&t.historical_accounting_observation.all_time_exact===null&&t.historical_accounting_observation.status==="HISTORICAL_ONLY_FRESH_ROOT_LEDGER_REQUIRED");
+ return {status:"PASS_CURRENT_DISABLED_CONTROLS_NATIVE_REQUIRED",comparisons:checks.length,checks,targets:[target],source_review_repeated:false,author_suite_repeated:false,provider_actions:0,native:0};
+}
