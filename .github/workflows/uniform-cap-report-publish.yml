@@ -1,9 +1,9 @@
-name: Validate checkpoint archive restoration
+name: Verify and publish uniform-cap report organization
 on:
   push:
     branches: [maintenance/uniform-cap-report-check]
 permissions:
-  contents: read
+  contents: write
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -14,13 +14,13 @@ jobs:
           path: control
       - uses: actions/checkout@v4
         with:
-          ref: 686c012cc09ec3dbcc4cad32825c0df68f1a2dd2
+          ref: 042c3c8427d5187d6280f28264cb4eda79bef897
           path: source
-      - name: Restore and validate all omitted checkpoint paths
+      - name: Prepare the exact report relocation
         working-directory: source
         run: |
-          git fetch --no-tags --depth=1 origin 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb
-          python3 ../control/prepare-archive.py
+          git fetch --no-tags --depth=1 origin e5cf080527138839260d082b26ee328f296a674e
+          python3 ../control/prepare-report.py
       - name: Fetch the original checkpoint inputs
         working-directory: source
         run: |
@@ -48,8 +48,7 @@ jobs:
                   raise SystemExit(f'Invalid pinned source commit in {path}')
               if source:
                   commits.add(source)
-          for source in sorted(commits):
-              subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', source], check=True)
+          subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', *sorted(commits)], check=True)
           PY
       - name: Run repository checks
         working-directory: source
@@ -61,14 +60,32 @@ jobs:
           python3 tools/audit_checkpoints.py --check
           python3 tools/audit_preservation.py --check
           python3 tools/check_documentation_language.py --check
-          git diff --quiet 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb -- lean
+          git diff --quiet e5cf080527138839260d082b26ee328f296a674e -- lean
+          python3 tools/verify.py --changed e5cf080527138839260d082b26ee328f296a674e
+          git diff --check e5cf080527138839260d082b26ee328f296a674e
+      - name: Publish exactly the checked batch to main
+        working-directory: source
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Update uniform-cap report references and regenerate research indexes'
+          expected=e5cf080527138839260d082b26ee328f296a674e
+          actual=$(git ls-remote --heads origin refs/heads/main | cut -f1)
+          if [ "$actual" != "$expected" ]; then
+            echo "Concurrent main update: expected $expected, found $actual"
+            exit 1
+          fi
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote --heads origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+          git rev-parse HEAD | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Preserve the prepared patch
         if: always()
         working-directory: source
-        run: git diff --binary HEAD > "$RUNNER_TEMP/checkpoint-restoration.patch"
+        run: git diff --binary HEAD > "$RUNNER_TEMP/report-reference-and-catalog.patch"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: checkpoint-restoration
-          path: ${{ runner.temp }}/checkpoint-restoration.patch
+          name: uniform-cap-report-relocation
+          path: ${{ runner.temp }}/report-reference-and-catalog.patch
           if-no-files-found: error
