@@ -98,6 +98,8 @@ theorem pair_periodic_digits (A U C V Z : Word) (b h g n : Nat)
     pair (A ++ pow U (n+2) ++ C ++ pow V (n+2) ++ Z) =
       periodicWord (zipperOuter A V Z g) (zipperCenter U C V g)
         (zipperPeriod U V g) (n+1) := by
+  -- Keep the shared five-block interface; the spatial identity needs no center-length bound.
+  clear hC
   let t := V.take g
   let d := V.drop g
   let l := A ++ pow U (n+1)
