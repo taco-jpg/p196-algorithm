@@ -6,6 +6,6 @@ Backward propagation excludes the upper cut from the canonical root; the positiv
 Carry bounds and the exact trace bridge are proved from actual transitions; mismatch flags and non-overflow delayed digits are unrestricted.
 Scope: literal physical position-automaton prefixes with temporal coefficient closure; no width, period, or radix cap.
 No separate decimal uniform-cycle census, nonuniform SCC classification, ordinary-integer realization theorem, or decimal Lychrel existence is claimed.
-Lean: `lean/P196/PaperExtremeRoots/` (3 modules, 11 registered endpoints).
+Lean: `lean/P196/CyclicRootGeometry/ExtremeRoots/` (3 modules, 11 registered endpoints).
 Registry: `lean/registry.d/PaperExtremeRoots.json`.
 Source and proof map: `reports/PaperExtremeRoots.md`.

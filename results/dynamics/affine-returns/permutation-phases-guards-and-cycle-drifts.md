@@ -10,4 +10,4 @@ Positive cycle sums give divergence, zero gives periodicity, and negative gives 
 Ordinary uniform return corollaries recover every sampled numeric state; a supplied local intermediate-step property extends to all times.
 Scope: global permutation matrices, arbitrary finite dimensions and integral offsets; no assumed affine stride.
 No least global order, concrete guard certification, automatic palindrome avoidance, or decimal Lychrel instance is claimed.
-Lean: `lean/P196/PaperPermutationReturns/`; registry: `lean/registry.d/PaperPermutationReturns.json`; details: `reports/dynamics/affine-returns/permutation-phases-guards-and-cycle-drifts.md`.
+Lean: `lean/P196/AffineReturnDynamics/PermutationReturns/`; registry: `lean/registry.d/PaperPermutationReturns.json`; details: `reports/dynamics/affine-returns/permutation-phases-guards-and-cycle-drifts.md`.

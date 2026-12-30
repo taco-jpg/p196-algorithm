@@ -13,6 +13,6 @@ The previous U3 phase-1 cell exclusion remains documented in `CELL_REPORT.md`; t
 
 ## Correction and completion scope (2026-12-23)
 
-The original target said `k -> k+10` and described 60 overflow columns as ten U6 copies. The full mirrored word has length `2*(34 + 9*q + |J| + 6*k) + |C|`. With `q,J,C` fixed, increasing `k` by ten adds 120 coefficients; 60 genuine overflows instead require `k -> k+5`. The general accounting is already registered as `PaperBulkExamples.ordinary_width_count` and `ordinary_template_width_gate` in [Accounting.lean](../../../lean/P196/PaperBulkExamples/Accounting.lean).
+The original target said `k -> k+10` and described 60 overflow columns as ten U6 copies. The full mirrored word has length `2*(34 + 9*q + |J| + 6*k) + |C|`. With `q,J,C` fixed, increasing `k` by ten adds 120 coefficients; 60 genuine overflows instead require `k -> k+5`. The general accounting is already registered as `PaperBulkExamples.ordinary_width_count` and `ordinary_template_width_gate` in [Accounting.lean](../../../lean/P196/BulkCarryArithmetic/Examples/Accounting.lean).
 
 The [completed U6 report](U6_REPORT.md) records 137,180 junctions with zero restorations of the necessary outer W9 prefix. That checker does not compare a full `k+10` endpoint, so this correction preserves its recorded finite census. The all-width/all-centre lift and finite certificate retain separate formalization obligations.

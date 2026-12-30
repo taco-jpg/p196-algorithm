@@ -9,4 +9,4 @@ Injective and exhaustive encodings by `k` and `2*k` bits give complete duplicate
 Every original source prefix packs to one counted history, preserving coefficients and carries; every counted history also has an original source realization with an exact packing round trip.
 Extraction from the existing `TStep` model preserves its actual high carries; unused digits, mismatch flags, and out-of-range function values are not counted as extra histories.
 Counts use the fixed time root, without quotienting by rotations; fourth/fifth-column trace formulas, SCC/census totals, and ordinary decimal-orbit claims are outside this package.
-Lean: `lean/P196/PaperAdjacentCounts/`; registry: `lean/registry.d/PaperAdjacentCounts.json`; detailed source mapping: `reports/PaperAdjacentCountsCoverage.md`.
+Lean: `lean/P196/AdjacentDigitStatistics/PairCounts/`; registry: `lean/registry.d/PaperAdjacentCounts.json`; detailed source mapping: `reports/PaperAdjacentCountsCoverage.md`.

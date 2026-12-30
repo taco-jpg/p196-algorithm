@@ -7,5 +7,5 @@ Finite symmetric words and ordinary integers use their actual terminal carry; no
 Both overflowing finite endpoints equal1+(q0 mod10).
 The all-nine exception has exactly four constant directional-bit pairs and actual output18-9*(A+B).
 No persistence, returning finite interface, all-time orbit or decimal Lychrel instance is constructed.
-Lean: `lean/P196/PaperPeriodicCarry/` (5 modules,30 endpoints); registry: `lean/registry.d/PaperPeriodicCarry.json`.
+Lean: `lean/P196/AffineReturnDynamics/PeriodicCarry/` (5 modules,30 endpoints); registry: `lean/registry.d/PaperPeriodicCarry.json`.
 Detailed source correspondence and validation: `reports/PaperPeriodicCarry.md`.

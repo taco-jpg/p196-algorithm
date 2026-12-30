@@ -10,5 +10,5 @@ Existing saturated prefix accounting derives actual clock alternation, and a shi
 The derived6/12 phases produce an actual finite strip of duration `2W`, contradicting the established bound `2W-1`.
 No common-cut, freely chosen carry itinerary, gain recurrence or initial admissibility premise is added to the final theorem.
 Scope includes arbitrary block widths, periods and nonmaximal trims; unsaturated or six-phase certificates and decimal Lychrel existence remain unclaimed.
-Lean: `lean/P196/PaperSaturated612/` (5 modules, 19 endpoints); registry: `lean/registry.d/PaperSaturated612.json`.
+Lean: `lean/P196/ReturnGuardCertificates/SaturatedSixTwelve/` (5 modules, 19 endpoints); registry: `lean/registry.d/PaperSaturated612.json`.
 Details: `reports/PaperSaturated612.md`.

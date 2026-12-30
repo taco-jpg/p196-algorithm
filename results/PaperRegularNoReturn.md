@@ -9,5 +9,5 @@ Actual carrying preserves the zero-column interval `[8+h,r-h)` after time `16+h`
 The target profiles have only isolated zeros; early times 1 through 15 have nonzero units.
 Fixed-time return parameters are bounded, so a fixed growing return cannot hold on any unbounded parameter set.
 Scope: this specific family; time depending on the initial parameter, other templates, and decimal Lychrel existence remain outside the theorem.
-Lean: `lean/P196/PaperRegularNoReturn/` (7 modules, 24 endpoints); registry: `lean/registry.d/PaperRegularNoReturn.json`.
+Lean: `lean/P196/RegularInvariantLanguages/NoReturn/` (7 modules, 24 endpoints); registry: `lean/registry.d/PaperRegularNoReturn.json`.
 Details: `reports/PaperRegularNoReturn.md`.

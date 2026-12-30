@@ -8,5 +8,5 @@ The proof derives center inequalities and carry-frequency restrictions from actu
 Canonical-digit transfer gives integer-level recurrence and all three numerical bounds, without an assumed carry schedule or palindrome avoidance.
 Consequently a permanently high physical center cannot certify an infinite positive orbit; an odd-width low state has middle digit at most `4`.
 Scope: the physical center only; exact case formulas in §3 and the isolated-block criterion in §9 are separate claims. No decimal Lychrel instance is supplied.
-Lean: `lean/P196/PaperLowCenters/{Step,CentralAncestry,Recurrence,Quantitative}.lean`.
+Lean: `lean/P196/CentreGeometry/LowCentres/{Step,CentralAncestry,Recurrence,Quantitative}.lean`.
 Registry: `lean/registry.d/PaperLowCenters.json`; section-level audit: `reports/PaperProofLegacyAudit.md`.

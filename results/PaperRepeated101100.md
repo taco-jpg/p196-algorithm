@@ -9,5 +9,5 @@ All source coefficient itineraries are proved six-periodic, including cyclic bou
 `carry_path_counted` preserves a prescribed actual carry word; `canonical_column_counted` and `counted_canonical_column` provide both original-source directions.
 `canonical_column_exists_iff` gives existence exactly in bases 4,5,6; `primitive_root_count` supplies the earlier period-six four-history classification.
 No higher spatial column, reachable SCC, center, ordinary integer orbit, Lychrel/196 conclusion, rotational quotient, or numerical-control census is claimed.
-Lean: `lean/P196/PaperRepeated101100/`; registry: `lean/registry.d/PaperRepeated101100.json`.
+Lean: `lean/P196/CarryPreimageTransducers/Repeated101100/`; registry: `lean/registry.d/PaperRepeated101100.json`.
 Coverage: [PaperRepeated101100Coverage.md](../reports/automata/carry-transducers/repeated-101100-canonical-root-coverage.md).

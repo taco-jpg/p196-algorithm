@@ -6,5 +6,5 @@ The target multiplier is unrestricted; the source is the ordinary guarded decima
 This covers the full divisor census in Sections 1–4 of the repaired [AgentY13FirstExitRepunitRigidity](../../../reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md), including all five converse inputs and quotient residue six.
 Actual padded outer-pair stripping proves the all-width obstruction; it is not a finite width census.
 Next-exit recurrences, predecessor exclusions, indefinite renewal and decimal Lychrel existence remain separate.
-Lean: `lean/P196/PaperX07SecondDivisors/`; root `Main.lean`; 8 modules, 16 registered endpoints.
+Lean: `lean/P196/RenewalSourceObstructions/SecondDivisors/`; root `Main.lean`; 8 modules, 16 registered endpoints.
 Registry: `lean/registry.d/PaperX07SecondDivisors.json`. [Proof map](../../../reports/dynamics/repunit-quotients/first-two-exit-repunit-divisors.md).

@@ -10,4 +10,4 @@ An actual clean-reset step holds iff `2*a=b`; a reset along the reachable doubli
 Every other base reaches an exact strict overshoot outside all four regular word/integer families at the derived first threshold.
 Decimal specialization gives the complete fifth-step digit word for every k and verifies that seed 10998900 first reaches a palindrome at time ten.
 No general bulk-order classification, later-reentry exclusion, REPORT_212 sixteen-step fixed-time nonreturn, primitive-period claim, or decimal Lychrel instance is asserted.
-Lean: `lean/P196/PaperRegularFamily/`; registry: `lean/registry.d/PaperRegularFamily.json`; details: `reports/PaperRegularFamily.md`.
+Lean: `lean/P196/RegularInvariantLanguages/RegularFamilies/`; registry: `lean/registry.d/PaperRegularFamily.json`; details: `reports/PaperRegularFamily.md`.

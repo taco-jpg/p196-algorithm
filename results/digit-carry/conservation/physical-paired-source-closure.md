@@ -7,5 +7,5 @@ For every genuine returned rec2 centre, actual width growth derives T=192k with 
 At initial length400+o+96r with o=1 or3, the literal weighted centre defect is unequal to8 modulo11, for every width, cut phase and positive number of laps.
 The48-residue arithmetic and two seed evaluations are extended symbolically to all cuts and widths; defect independence of the frozen cut is proved.
 The even classes o=0 or2 have no obstruction in this two-step source relaxation; no actual centre, all-time orbit, unrestricted no-go or decimal Lychrel instance is constructed.
-Lean: `lean/P196/PaperPairSourceClosure/` (8 modules,40 endpoints); registry: `lean/registry.d/PaperPairSourceClosure.json`.
+Lean: `lean/P196/CentreGeometry/PairSourceClosure/` (8 modules,40 endpoints); registry: `lean/registry.d/PaperPairSourceClosure.json`.
 Detailed proof map and validation: `reports/digit-carry/conservation/physical-paired-source-closure.md`. Random-window and finite-lap controls are not used as proofs.

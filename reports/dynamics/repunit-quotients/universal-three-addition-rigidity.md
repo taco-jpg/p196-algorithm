@@ -41,7 +41,7 @@ The arithmetic module isolates integer elimination lemmas, but none is presented
 
 ## Verification and exact scope
 
-The package has 15 Lean modules and 22 registered endpoints, rooted at `P196.PaperX07Rigidity.Main`. The complete root builds under Lean 4.19.0 with Std only. Its five public theorem axiom reports contain only the permitted `propext`, `Classical.choice` and `Quot.sound`. The repository's official verification and independent kernel replay remain the publication gate.
+The package has 15 Lean modules and 22 registered endpoints, rooted at `P196.RenewalSourceObstructions.SourceRigidity.Main`. The complete root builds under Lean 4.19.0 with Std only. Its five public theorem axiom reports contain only the permitted `propext`, `Classical.choice` and `Quot.sound`. The repository's official verification and independent kernel replay remain the publication gate.
 
 This establishes the universal necessary classification, including the paper's palindromic inner-word consequence; it does not assert that every candidate satisfying those necessary conditions yields a return. Its minimality endpoint proves precisely the guarded-return statement, using the required `Q%9=2` condition. The stronger unrestricted larger-repunit-divisor census is now independently proved in [PaperX07SecondDivisors](first-two-exit-repunit-divisors.md), including the unique second-sum multiplier 555 and all five source inputs.
 

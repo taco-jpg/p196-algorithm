@@ -8,6 +8,6 @@ At every boundary state the outputs are distinct and exactly one remains on the 
 The selected infinite closed-graph trajectory is always non-diagonal and is never an embedded finite integer.
 All finite approximations use literal canonical digits and actual ordinary successors, including overflow.
 No finite seed shadowing the whole trajectory, invariant regular domain or decimal Lychrel witness is asserted.
-Lean: lean/P196/PaperTwoEndedBoundary/ (8 modules,56 registered endpoints).
+Lean: lean/P196/BoundaryProfiles/TwoEndedBoundary/ (8 modules,56 registered endpoints).
 Registry: lean/registry.d/PaperTwoEndedBoundary.json.
 Proof map: reports/PaperTwoEndedBoundary.md.

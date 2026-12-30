@@ -8,5 +8,5 @@ The exact affine phase, drift, cycle-sum and signed finite-guard statements now 
 General conserved matrices retain the r-step transient and full matrix-power drift; permutations use phases from time zero.
 Actual ordinary UniformReturn bridges recover every sampled numeric iterate and supplied intermediate-step safety from finite guard data.
 Scope: no claimed least period for a special affine point orbit, no concrete safety guard or decimal Lychrel instance.
-Lean: `lean/P196/PaperLeastCyclePeriods/`; registry: `lean/registry.d/PaperLeastCyclePeriods.json`.
+Lean: `lean/P196/AffineReturnDynamics/LeastPeriods/`; registry: `lean/registry.d/PaperLeastCyclePeriods.json`.
 Details: `reports/dynamics/affine-returns/least-cycle-periods.md`.

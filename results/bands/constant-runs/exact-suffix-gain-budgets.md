@@ -9,4 +9,4 @@ The five basic bounds36/72/36/108/36 and conditional refined bounds42/72/42/114/
 The integer specialization uses canonical digits and the existing ordinary reverse-and-add orbit.
 The charge equations and band width increment remain explicit premises; their general multi-band derivation is separate.
 No decimal realization of a minimum, multi-band cycle, or decimal Lychrel existence is claimed.
-Code: `lean/P196/PaperSuffixBudgets/`; registry: `lean/registry.d/PaperSuffixBudgets.json`; map: `reports/bands/constant-runs/exact-suffix-gain-budgets.md`.
+Code: `lean/P196/RunLengthDynamics/SuffixBudgets/`; registry: `lean/registry.d/PaperSuffixBudgets.json`; map: `reports/bands/constant-runs/exact-suffix-gain-budgets.md`.

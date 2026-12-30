@@ -7,4 +7,4 @@ The first five quotients are guarded; `p(16)=176L-66` is the first exit, and all
 The actual exit mirror difference is `76L-67`, ending in 3; another three-addition larger-guard return is impossible.
 This holds after every actual preceding three-addition return by the universal rigidity theorem.
 Scope: repaired FirstExit Section 5 next-exit paragraph and Renewal Section 6 three-to-three exclusion; no doubling-prefix exclusion or all-time renewal.
-Code: `lean/P196/PaperX07NextExit/`; registry: `lean/registry.d/PaperX07NextExit.json`; details: `reports/dynamics/repunit-quotients/next-exit-after-shortest-return.md`.
+Code: `lean/P196/RenewalSourceObstructions/NextExit/`; registry: `lean/registry.d/PaperX07NextExit.json`; details: `reports/dynamics/repunit-quotients/next-exit-after-shortest-return.md`.

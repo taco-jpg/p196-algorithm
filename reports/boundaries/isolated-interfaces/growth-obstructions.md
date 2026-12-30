@@ -74,6 +74,6 @@ The returning left interface's origin is the end of the fixed cap and first run.
 | `ThreeRuns` | Literal symmetric three-run width, full drift vector, strict bounds |
 | `Lengths` | D4 with unchanged bounded-piece lengths, allowing different words |
 
-The root is `P196.PaperInterfaceGrowth.Lengths`: seven modules and34 fully qualified endpoints. Every module compiles with Lean4.19.0 without Mathlib and uses only `propext`, `Classical.choice`, and `Quot.sound`. Official verification and lean4checker replay occur during integration.
+The root is `P196.InterfaceDynamics.Growth.Lengths`: seven modules and34 fully qualified endpoints. Every module compiles with Lean4.19.0 without Mathlib and uses only `propext`, `Classical.choice`, and `Quot.sound`. Official verification and lean4checker replay occur during integration.
 
 The package preserves the exact return, homogeneous-profile, fixed-block, complete-run, and isolation hypotheses. It does not provide an interface return, establish boundedness of all actual interfaces, remove finite-template compatibility obligations, prove the D6 dictionary bound, or prove decimal Lychrel existence.

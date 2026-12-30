@@ -1,5 +1,5 @@
 import P196.UniformCapGluing.Core
-import P196.PaperMod11.Words
+import P196.CarryArithmetic.ModuloEleven.Words
 
 /-!
 Exact modulo-eleven charge of the synthetic uniform right cap.  The generic

@@ -10,11 +10,11 @@ Computed finite replays are not proofs of the corresponding unbounded statement.
 
 ## Completed missing statements in this change
 
-`P196.Paper213.CenterItinerary` closes REPORT_213 §5's missing bridge from the
+`P196.NeutralRepresentation.ActualCentreItineraries.CenterItinerary` closes REPORT_213 §5's missing bridge from the
 actual four `Agent120.Neutral.norm` computations, exact complete carry words,
 and prescribed insertion/return alignment to the existing integer equation
 solver. Its endpoint states the exact parameter iff, with a checked base-26
-positive witness. `P196.Paper213.Representation` formalizes §6's prescribed
+positive witness. `P196.NeutralRepresentation.ActualCentreItineraries.Representation` formalizes §6's prescribed
 transplanted columns and §7's neutral-symbol counting obstruction for arbitrary
 interleavings of fixed blocks and nonneutral constant runs.
 

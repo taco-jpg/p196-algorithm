@@ -69,6 +69,6 @@ These windows need not partition the finite word. For one interface, choose `a` 
 | `FiniteStep` | Complete finite normalize/refold correspondence |
 | `Ordinary` | Original orbit, computed itinerary, width and isolation |
 
-The root is `P196.PaperIsolatedInterfaces.Ordinary`: seven modules and27 fully qualified endpoints. Axiom reports use only `propext`, `Classical.choice`, and `Quot.sound`. Official repository verification and lean4checker replay are handled by the parent integration process. Independent semantic review of the complete package passed.
+The root is `P196.InterfaceDynamics.Isolation.Ordinary`: seven modules and27 fully qualified endpoints. Axiom reports use only `propext`, `Classical.choice`, and `Quot.sound`. Official repository verification and lean4checker replay are handled by the parent integration process. Independent semantic review of the complete package passed.
 
 The theorem retains the source's initial literal profile agreement and explicit separation, or its given profile-return premise where a velocity is concluded. It does not assert that such returns exist, derive boundedness of every actual interface, certify a compatible finite growing template, prove D4–D7, or prove decimal Lychrel existence.

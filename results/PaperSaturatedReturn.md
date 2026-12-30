@@ -8,6 +8,6 @@ Actual propagation and quantitative width growth exclude infinitely many bounded
 Fixed-period bounded-end-block templates are excluded with intermediate phases unrestricted.
 No assumed prefix recurrence, output width, all-time center hypothesis or supplied width divergence.
 Scope excludes multiple growing bands, nonsaturated centers, unbounded end blocks and unbounded return gaps.
-Lean: lean/P196/PaperSaturatedReturn/ (5 modules,32 registered endpoints).
+Lean: lean/P196/ReturnGuardCertificates/SaturatedReturns/ (5 modules,32 registered endpoints).
 Registry: lean/registry.d/PaperSaturatedReturn.json.
 Proof map and validation: reports/PaperSaturatedReturn.md.

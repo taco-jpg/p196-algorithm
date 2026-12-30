@@ -1,5 +1,5 @@
 import P196.SeamPeriod76.LiteralCheckerBridge.PeriodicAdapter
-import P196.PaperMod11.Words
+import P196.CarryArithmetic.ModuloEleven.Words
 
 /-! Alternating-charge transport from the actual literal normalizations.
 The existing alternatingSum and paritySign are reused. -/

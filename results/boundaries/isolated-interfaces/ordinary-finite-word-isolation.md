@@ -10,5 +10,5 @@ The ordinary itinerary is extracted from original `Lychrel196.step`; its overflo
 Initial literal agreement and `2m+3` reset margins force matching through all `m` additions and leave three reset symbols around the evolved core.
 Agreement windows may use entire adjacent gaps and overlap, so the bound is the source's separation between cores or outside caps.
 Scope: D3 and its finite-word bridge; D4–D7 growth/dictionary conclusions and decimal Lychrel existence are separate.
-Lean: `lean/P196/PaperIsolatedInterfaces/` (7 modules, 27 endpoints); registry: `lean/registry.d/PaperIsolatedInterfaces.json`.
+Lean: `lean/P196/InterfaceDynamics/Isolation/` (7 modules, 27 endpoints); registry: `lean/registry.d/PaperIsolatedInterfaces.json`.
 Details: `reports/boundaries/isolated-interfaces/ordinary-finite-word-isolation.md`.

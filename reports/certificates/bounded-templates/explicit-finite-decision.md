@@ -100,4 +100,4 @@ An independent read-only semantic review passed against REPORT201.5, including e
 
 The package uses no placeholder proof, new axiom, native evaluation trust, assumed bounded witness, or altered original checker.
 
-Files: `lean/P196/PaperTemplateDecision/`; registry fragment: `lean/registry.d/PaperTemplateDecision.json`; compact result: [PaperTemplateDecision](../../../results/certificates/bounded-templates/explicit-finite-decision.md).
+Files: `lean/P196/TemplateCertificates/Decision/`; registry fragment: `lean/registry.d/PaperTemplateDecision.json`; compact result: [PaperTemplateDecision](../../../results/certificates/bounded-templates/explicit-finite-decision.md).

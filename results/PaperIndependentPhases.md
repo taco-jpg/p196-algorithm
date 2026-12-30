@@ -9,5 +9,5 @@ Every `(2,4,[10],[],[])` family word has a positive canonical realization and is
 For all original band lengths at least2, the first ordinary output has units digit0 and leading digit1 and is nonpalindromic.
 Its exact pair word is `(4,8,[1,3],[6],[8])` with lengths reduced by1; every coefficient is at most8, so the second ordinary output is a palindrome.
 The displayed seed and first two additions are kernel-checked; the separate1000-step computational control is not claimed.
-Lean: `lean/P196/PaperIndependentPhases/` (4 modules,23 endpoints); registry: `lean/registry.d/PaperIndependentPhases.json`.
+Lean: `lean/P196/PeriodicCarryStructure/IndependentPhases/` (4 modules,23 endpoints); registry: `lean/registry.d/PaperIndependentPhases.json`.
 Details: `reports/PaperIndependentPhases.md`; no accepted cycle or decimal Lychrel witness is supplied.

@@ -8,6 +8,6 @@ Loop removal derives a path shorter than R and a solution with every coordinate 
 The executable Boolean search, literal slack matrix, strict/negated inequalities and full Boolean formula decision are sound and complete.
 Negative coefficients/right-hand sides, zero dimensions, empty paths and empty conjunctions/disjunctions are included.
 No assumed search cutoff, external arithmetic oracle, template-graph theorem, practical complexity claim or decimal Lychrel conclusion.
-Lean: `lean/P196/PaperFiniteArithmetic/` (7 modules,35 registered endpoints).
-Registry: `lean/registry.d/PaperFiniteArithmetic.json`; root: `P196.PaperFiniteArithmetic.Main`.
+Lean: `lean/P196/FiniteCarryArithmetic/Arithmetic/` (7 modules,35 registered endpoints).
+Registry: `lean/registry.d/PaperFiniteArithmetic.json`; root: `P196.FiniteCarryArithmetic.Arithmetic.Main`.
 Full source mapping: `reports/PaperFiniteArithmetic.md`; independent kernel replay and endpoint axiom audit precede publication.

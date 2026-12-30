@@ -10,4 +10,4 @@ The source's unrecorded nonoverflow partner digits and the transducer mismatch f
 Generic directed-walk concatenation and pumping turn the missing six-column prefix into the all-spatial-width reachable-cycle exclusion.
 Companion coverage: [PaperAdjacentCounts](PaperAdjacentCounts.md) proves the root/three-column counts; [PaperAdjacentTransferCounts](PaperAdjacentTransferCounts.md) proves the four/five-column formulas. Separate finite census totals and SCC multiplicities remain outside these statements.
 No claim concerns other time origins, other overflow words, a decimal Lychrel number, or the orbit of 196.
-Lean: `lean/P196/PaperAdjacentOnes/`; registry: `lean/registry.d/PaperAdjacentOnes.json`; detailed source coverage: `reports/PaperAdjacentOnesCoverage.md`.
+Lean: `lean/P196/AdjacentDigitStatistics/AdjacentOnes/`; registry: `lean/registry.d/PaperAdjacentOnes.json`; detailed source coverage: `reports/PaperAdjacentOnesCoverage.md`.

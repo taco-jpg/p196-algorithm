@@ -69,4 +69,4 @@ The package uses no placeholder proof, native evaluator trust, assumed small-wit
 
 This package completes Theorem201.4. It does not itself enumerate the bounded template graph's walks, synthesize Theorem201.5's stated uniform thresholds, prove Theorem201.6's general affine-template extension, assert a concrete accepted decimal certificate, or conclude that196 has an infinite nonpalindromic orbit. Those are separate statements requiring their own bridges.
 
-Files: `lean/P196/PaperClosedWalkBound/`; registry fragment: `lean/registry.d/PaperClosedWalkBound.json`; compact result: [PaperClosedWalkBound](../../../results/certificates/bounded-templates/finite-multigraph-closed-walk-bound.md).
+Files: `lean/P196/TemplateCertificates/ClosedWalkBound/`; registry fragment: `lean/registry.d/PaperClosedWalkBound.json`; compact result: [PaperClosedWalkBound](../../../results/certificates/bounded-templates/finite-multigraph-closed-walk-bound.md).

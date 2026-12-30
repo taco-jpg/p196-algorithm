@@ -1,5 +1,5 @@
 import P196.ScalarCapChecks240.Charge
-import P196.PaperMod11.Words
+import P196.CarryArithmetic.ModuloEleven.Words
 import P196.EvenPeriodAffineReset.Core
 
 /-! Concrete W20 recurrence bound to the shared even-period scalar reset. -/

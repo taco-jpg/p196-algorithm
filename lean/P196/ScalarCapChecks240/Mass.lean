@@ -1,6 +1,6 @@
 import P196.ScalarCapChecks240.Penult
 import P196.ScalarCapChecks240.GaugeLists
-import P196.PaperMultiBand.Normalization
+import P196.InterfaceDynamics.Multiband.Normalization
 
 /-! Thin mass adapter for the original complete W20/T240 edge.
 The canonical normalization conservation law and the existing gauge-window

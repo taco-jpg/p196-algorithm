@@ -1,5 +1,5 @@
 import P196.MovingWallRegeneration.NeutralChannel.RightCap
-import P196.PaperCarryCentralizer.Words
+import P196.CarryArithmetic.Centralizer.Words
 import P196.MovingWallRegeneration.MovingRecharge.Converter
 
 /-! Actual complementary cap transport for the W20/V3 interface.

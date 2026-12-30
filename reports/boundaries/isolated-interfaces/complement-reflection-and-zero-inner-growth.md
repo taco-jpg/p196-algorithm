@@ -73,6 +73,6 @@ The D3 isolation theorem derives actual matching throughout the itinerary. Actua
 | `Paired` | Quantitative actual ordinary return and zero inner growth |
 | `Trace` | Per-step literal isolation, derived return, full paired consequence |
 
-The root is `P196.PaperInterfaceSymmetry.Trace`: six modules and23 fully qualified endpoints. Every module compiles with Lean4.19.0 without Mathlib. Axiom reports use only `propext`, `Classical.choice`, and `Quot.sound`; official repository verification and lean4checker replay are handled during integration.
+The root is `P196.InterfaceDynamics.Symmetry.Trace`: six modules and23 fully qualified endpoints. Every module compiles with Lean4.19.0 without Mathlib. Axiom reports use only `propext`, `Classical.choice`, and `Quot.sound`; official repository verification and lean4checker replay are handled during integration.
 
 The result preserves the profile-return, complement-reflection, and finite-isolation hypotheses. It does not assert that a return exists, that every actual interface stays bounded, that every returned literal template satisfies isolation, that all bands have positive drift, or that a decimal Lychrel number exists. D4–D6 are separate source claims.

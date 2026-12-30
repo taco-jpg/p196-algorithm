@@ -8,5 +8,5 @@ Exactly13 states are universally safe over all exterior completions; all omitted
 Successor pruning leaves exactly E16,E17,E18, then no states, excluding every nonempty universally safe invariant on these29 states.
 Full high-odd exit carry/output traces and29→121 are checked.
 This is not a two-step palindrome bound for individual orbits; different edges may use different exteriors.
-Lean: `lean/P196/PaperCentreAbstraction/` (7 modules,29 endpoints); registry: `lean/registry.d/PaperCentreAbstraction.json`.
+Lean: `lean/P196/CentreGeometry/Abstraction/` (7 modules,29 endpoints); registry: `lean/registry.d/PaperCentreAbstraction.json`.
 Detailed source map: `reports/PaperCentreAbstraction.md`. Theorems4–6 remain separate.

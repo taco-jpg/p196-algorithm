@@ -1,6 +1,6 @@
 # W38 cell report: rooted phase-0, U=(9,16,2), odd centre
 
-**Current review status (2026-12-23): the midpoint-only centre reduction and derived post-gate counts below have been corrected.** The original 12,470-junction computation is preserved. The all-centre/all-width conclusion and final historical redirect require review of the separate carry-cone argument. The corrected algebra is registered in [PaperMod11](../../../lean/registry.d/PaperMod11.json), specifically [folded_odd](../../../lean/P196/PaperMod11/Words.lean).
+**Current review status (2026-12-23): the midpoint-only centre reduction and derived post-gate counts below have been corrected.** The original 12,470-junction computation is preserved. The all-centre/all-width conclusion and final historical redirect require review of the separate carry-cone argument. The corrected algebra is registered in [PaperMod11](../../../lean/registry.d/PaperMod11.json), specifically [folded_odd](../../../lean/P196/CarryArithmetic/ModuloEleven/Words.lean).
 
 **Status: finite representative computation complete; claimed all-width reduction requires proof review.** **Label: COMPUTED**, with an unformalized paper claim about arbitrary centres and independent q,k>=20. The historical EXHAUSTED-NONE conclusion is qualified below; no counterexample to that conclusion is asserted by this review.
 

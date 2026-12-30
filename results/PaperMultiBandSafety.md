@@ -9,5 +9,5 @@ Those reserves are the least initial vector; every band tends to infinity exactl
 A finite shape-closed sequence of original literal edge witnesses gives the exact phase/lap lengths and every original ordinary step.
 If its exact finite palindrome tests fail and its least-reserve initial template has a canonical realization, that ordinary orbit avoids palindromes after its first step forever.
 The cap, actual closed edge sequence, safety tests and canonical realization remain explicit hypotheses; no concrete cycle or unconditional decimal witness is supplied.
-Lean: `lean/P196/PaperMultiBandSafety/`; registry: `lean/registry.d/PaperMultiBandSafety.json`.
+Lean: `lean/P196/InterfaceDynamics/MultibandSafety/`; registry: `lean/registry.d/PaperMultiBandSafety.json`.
 Proof map: [PaperMultiBandSafety.md](../reports/PaperMultiBandSafety.md).

@@ -1,6 +1,6 @@
 # REPORT214: saturated forced-overflow cycle classification
 
-**LEAN-VERIFIED.** Source: `reports/periodic/bulk/spatial-periods-one-through-four-paper.md`, Section 5 and Section 6.4. The package is `lean/P196/PaperForcedOverflow/`, with 22 modules and 37 registered endpoints.
+**LEAN-VERIFIED.** Source: `reports/periodic/bulk/spatial-periods-one-through-four-paper.md`, Section 5 and Section 6.4. The package is `lean/P196/BulkCarryArithmetic/ForcedOverflow/`, with 22 modules and 37 registered endpoints.
 
 ## Exact domain and public statement
 

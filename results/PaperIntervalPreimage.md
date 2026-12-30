@@ -9,5 +9,5 @@ Starting from the full terminal coefficient interval, every backward suffix is e
 Full-domain emptiness is equivalent to absence of any relaxed full-time path, with no endpoint-closure assumption.
 `empty_excludes_actual_path` excludes original `MultiCounterJunction.TStep` paths; `empty_excludes_positionEdge` excludes every time-closed outgoing source edge.
 Nonempty domains do not certify closure or SCCs; finite demonstrations, interval-count bounds, diagonal acyclicity and ordinary/Lychrel conclusions are outside scope.
-Lean: `lean/P196/PaperIntervalPreimage/`; registry: `lean/registry.d/PaperIntervalPreimage.json`.
+Lean: `lean/P196/CarryPreimageTransducers/IntervalPreimage/`; registry: `lean/registry.d/PaperIntervalPreimage.json`.
 Coverage: [PaperIntervalPreimageCoverage.md](../reports/automata/carry-transducers/exact-interval-preimages-formalization.md).

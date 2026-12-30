@@ -9,5 +9,5 @@ An explicit nine-edge base-four path reaches a constant-three self-loop; every e
 `repeated_position_cycle_iff` is the full graph classification; `source_prefix_exists_iff` and `actual_prefix_exists_iff` classify every width at least two.
 Both original-source and existing `MultiCounterJunction.TStep` prefix bridges preserve all coefficients and actual high carries, restoring only omitted digits and derived mismatch flags.
 No minimum-depth theorem, complete reachable-graph/SCC census totals, ordinary integer realization, center, decimal Lychrel/196 conclusion, or control-run count is claimed.
-Lean: `lean/P196/PaperRepeated101100Exterior/`; registry: `lean/registry.d/PaperRepeated101100Exterior.json`.
+Lean: `lean/P196/CarryPreimageTransducers/Repeated101100Exterior/`; registry: `lean/registry.d/PaperRepeated101100Exterior.json`.
 Coverage: [PaperRepeated101100ExteriorCoverage.md](../reports/automata/carry-transducers/repeated-101100-exterior-coverage.md).

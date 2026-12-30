@@ -51,4 +51,4 @@ For arbitrary all-unit label lists, `actual_unit_period_bound` gives36r; `actual
 
 The general multi-band normalization and charge telescoping that produce equation(24) still need their own complete bridge. A six-phase return cannot be assumed for labels in the separate6/12 cycle. This package explicitly requires the charge equations and, for the refined bound, divisibility by6. The arithmetic minimum does not certify any ordinary decimal return realizes it. Existence and indefinite repetition remain separate questions.
 
-Build root: `P196.PaperSuffixBudgets.Examples`. Registered modules:6. Registered endpoints:25. Finite reductions use `decide +kernel`; proof terms use only the repository-approved axioms. The complete publication gate also replays the new modules with `lean4checker` and checks every registered endpoint's axioms.
+Build root: `P196.RunLengthDynamics.SuffixBudgets.Examples`. Registered modules:6. Registered endpoints:25. Finite reductions use `decide +kernel`; proof terms use only the repository-approved axioms. The complete publication gate also replays the new modules with `lean4checker` and checks every registered endpoint's axioms.

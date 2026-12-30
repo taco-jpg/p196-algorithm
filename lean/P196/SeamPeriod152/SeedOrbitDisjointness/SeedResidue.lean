@@ -1,5 +1,5 @@
 import P196.SeamPeriod76.CycleLift.Assembly
-import P196.PaperLength.ReturnGates
+import P196.PeriodicCarryStructure.LengthAndCutShifts.ReturnGates
 import P196.Orbit196ModularResidues.Orbit196Mod3
 
 /-! Exact seed arithmetic for the currently searched rec0/U20/V3 family.

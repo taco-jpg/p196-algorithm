@@ -124,7 +124,7 @@ scalar function with the already verified `P196.Agent3.phase` convention.
 
 ## Files and validation
 
-Eight modules live under `lean/P196/PaperBulkArithmetic/`:
+Eight modules live under `lean/P196/BulkCarryArithmetic/Arithmetic/`:
 `Scalar`, `Local`, `Modular`, `Recurrence`, `Orders`, `Existence`,
 `Ordinary`, and root `Examples`. The registry fragment lists 44 fully
 qualified endpoints. All compile under Lean 4.19.0 without Mathlib, and

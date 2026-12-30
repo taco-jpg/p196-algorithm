@@ -6,5 +6,5 @@ The classification is an iff with explicit witnesses, for arbitrary integer-inde
 Thus every spatial period is covered; periodicity is not needed in the proof. The decimal constants are `0`, `9`, `18`.
 Normalization bridge theorems identify the local digits and carries with the repository's schoolbook normalizer.
 Scope: aligned stationary bulk fixed points. No finite integer realization, rotated return, multi-step-cycle exclusion, moving interface result, or decimal Lychrel number is claimed.
-Module: `lean/P196/PaperBulkFixedPoints/Main.lean`. Registry: `lean/registry.d/PaperBulkFixedPoints.json`.
+Module: `lean/P196/BulkCarryArithmetic/FixedPoints/Main.lean`. Registry: `lean/registry.d/PaperBulkFixedPoints.json`.
 Primary endpoints: `PaperBulkFixedPoints.classification_iff`, `PaperBulkFixedPoints.neutral_requires_opposite`, `PaperBulkFixedPoints.decimal_classification`.

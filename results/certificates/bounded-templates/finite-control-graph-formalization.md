@@ -10,4 +10,4 @@ Exact symbolic updates and their conditional ordinary-integer step and safety br
 An accepted bounded original certificate exists iff the finite graph has a nonempty closed walk with both total gains nonnegative.
 Both directions preserve the displayed period; synthesis preserves every state, trim and total gain and uses the unchanged checker.
 No bounded-walk cutoff, termination claim from 201.4/5, general 201.6 extension, concrete cycle or decimal Lychrel/196 result is asserted.
-Lean: `lean/P196/PaperBoundedTemplateGraph/`; registry: `lean/registry.d/PaperBoundedTemplateGraph.json`; [coverage](../../../reports/certificates/bounded-templates/finite-control-graph-formalization.md).
+Lean: `lean/P196/TemplateCertificates/BoundedGraph/`; registry: `lean/registry.d/PaperBoundedTemplateGraph.json`; [coverage](../../../reports/certificates/bounded-templates/finite-control-graph-formalization.md).

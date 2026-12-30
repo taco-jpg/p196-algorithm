@@ -159,7 +159,7 @@ uniform-fixed-time nonreturn argument, remain separate obligations.
 
 The eight modules are `Definitions`, `Canonical`, `Carry`, `FirstStage`,
 `SecondStage`, `Orbit`, `Overshoot`, and `Decimal`. The registered root is
-`P196.PaperRegularFamily.Decimal`. All fifty-one registered endpoints have
+`P196.RegularInvariantLanguages.RegularFamilies.Decimal`. All fifty-one registered endpoints have
 fully qualified axiom-print commands. Local Lean 4.19.0 compilation succeeds
 with only the approved axioms. The integrating agent runs the official
 combined repository verifier and independent kernel replay before publication.

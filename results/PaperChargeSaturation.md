@@ -7,4 +7,4 @@ Literal mirrored pairwords exist for every center half-width at least three and 
 Their exact masses and alternating charge satisfy all three source modular conditions.
 Word lengths, reflection, legal coefficient bounds and odd-center parity are proved.
 Scope: constraint witnesses; no ordinary transitions, canonical integer realization, prefix-generation theorem or finite-control counts are claimed.
-Lean: `lean/P196/PaperChargeSaturation/`; registry: `lean/registry.d/PaperChargeSaturation.json`.
+Lean: `lean/P196/CarryArithmetic/ChargeSaturation/`; registry: `lean/registry.d/PaperChargeSaturation.json`.

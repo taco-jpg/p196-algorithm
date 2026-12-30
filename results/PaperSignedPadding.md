@@ -10,5 +10,5 @@ The reverse adapter uses zero left padding and the original trim vector, giving 
 Every accepted original certificate has an accepted canonical normalization with equal gains, phase clocks and safety.
 Some canonical interface still has length at least3, so neighboring-letter padding cannot evade the original obstruction.
 Scope retains legal bounded complementary phases, fixed band order and the displayed padding relation; no compatible cycle or decimal Lychrel witness is supplied.
-Lean: `lean/P196/PaperSignedPadding/` (9 modules, 66 endpoints); registry: `lean/registry.d/PaperSignedPadding.json`.
+Lean: `lean/P196/ReturnGuardCertificates/SignedPadding/` (9 modules, 66 endpoints); registry: `lean/registry.d/PaperSignedPadding.json`.
 Details: `reports/PaperSignedPadding.md`.

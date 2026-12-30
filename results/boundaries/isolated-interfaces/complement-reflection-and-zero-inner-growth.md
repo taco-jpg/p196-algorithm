@@ -10,5 +10,5 @@ Literal isolated windows derive the interface return and its displacement `ΔG`,
 Both quantitative `2m+3` separation plus returned-core containment and per-step actual isolation traces are provided.
 Complement-reflection therefore forces `ΔG=O/2` and `ΔH=0` for the source's fixed-core paired template.
 Scope retains the stated return, symmetry, and isolation hypotheses; D4–D6 and decimal Lychrel existence remain separate.
-Lean: `lean/P196/PaperInterfaceSymmetry/` (6 modules, 23 endpoints); registry: `lean/registry.d/PaperInterfaceSymmetry.json`.
+Lean: `lean/P196/InterfaceDynamics/Symmetry/` (6 modules, 23 endpoints); registry: `lean/registry.d/PaperInterfaceSymmetry.json`.
 Details: `reports/boundaries/isolated-interfaces/complement-reflection-and-zero-inner-growth.md`.

@@ -3,7 +3,7 @@
 Label: LEAN-VERIFIED.
 
 Source: `REPORT_219`, Sections 2–3. The eight modules in
-`lean/P196/PaperTwoEndedBoundary/` formalize the complete mathematical
+`lean/P196/BoundaryProfiles/TwoEndedBoundary/` formalize the complete mathematical
 cluster, with 56 public endpoints listed in
 `lean/registry.d/PaperTwoEndedBoundary.json`. The original source is preserved.
 

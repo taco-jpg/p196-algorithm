@@ -146,7 +146,7 @@ the additional bound stated in the source rather than merely noting it.
 ## Files and validation
 
 The seven modules are `Schema`, `Table`, `Trace`, `Bridge`, `Zeros`,
-`Main`, and root `Values`, under `lean/P196/PaperRegularNoReturn/`.
+`Main`, and root `Values`, under `lean/P196/RegularInvariantLanguages/NoReturn/`.
 The registry lists 24 fully qualified endpoints. All compile under
 Lean 4.19.0 without Mathlib. The printed axiom dependencies contain only
 `propext`, `Classical.choice`, and `Quot.sound`.

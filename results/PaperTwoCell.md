@@ -7,6 +7,6 @@ The proof connects actual cyclic-carry edges to doubling modulo 99, disjoint cov
 The proof includes carry existence, nonneutral uniqueness, both neutral carry choices, the exact carry-sum formula, and the no-overflow doubling formula.
 The lower and upper digit streams are identified with the repository's existing schoolbook normalizer.
 Scope: stationary cyclic bulk only. No finite integer realization, moving interface exclusion, finite-template run-count bound, period-three/four classification, or decimal Lychrel number is claimed.
-Modules: `lean/P196/PaperTwoCell/{Main,DecimalCycles}.lean`. Registry: `lean/registry.d/PaperTwoCell.json`.
+Modules: `lean/P196/PeriodicCarryStructure/TwoCellCycles/{Main,DecimalCycles}.lean`. Registry: `lean/registry.d/PaperTwoCell.json`.
 Primary endpoints: `PaperTwoCell.overflow_collapse`, `PaperTwoCell.uniform_forever_after_overflow`, `PaperTwoCell.no_primitive_growing_cycle`.
 Cycle endpoints: `PaperTwoCell.DecimalCycles.recurrent_iff`, `PaperTwoCell.DecimalCycles.closed_path_classification`, `PaperTwoCell.DecimalCycles.bulk_returns_iff`.

@@ -10,4 +10,4 @@ The characteristic determinants are defined by Laplace expansion and proved to b
 Original source prefixes and existing `TStep` prefixes pack to counted histories; every counted history has a source realization with an exact packing round trip.
 Five-column source and `TStep` prefixes exist exactly for even positive `k`; coefficients, carries, and derived ports retain their original time labels.
 Full transient census/SCC/necklace totals, other-base numerical controls, rotations, and ordinary decimal-orbit claims are outside this package's scope.
-Lean: `lean/P196/PaperAdjacentTransferCounts/`; registry: `lean/registry.d/PaperAdjacentTransferCounts.json`; detailed coverage: `reports/PaperAdjacentTransferCountsCoverage.md`.
+Lean: `lean/P196/AdjacentDigitStatistics/TransferCounts/`; registry: `lean/registry.d/PaperAdjacentTransferCounts.json`; detailed coverage: `reports/PaperAdjacentTransferCountsCoverage.md`.

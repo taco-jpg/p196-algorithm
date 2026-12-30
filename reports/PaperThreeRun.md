@@ -125,7 +125,7 @@ scope does not silently replace full profiles with designated band counts.
 
 The ten modules are `Normalize`, `Folds`, `Count`, `FoldCounts`, `Survivors`,
 `Classification`, `WordEscape`, `Ordinary`, `Density`, and `Witnesses`.
-The registered root is `P196.PaperThreeRun.Witnesses`, with fifty printed
+The registered root is `P196.RunLengthDynamics.ThreeRun.Witnesses`, with fifty printed
 endpoints. Local Lean 4.19.0 compilation succeeds; endpoint axiom reports use
 only `propext`, `Classical.choice`, and `Quot.sound`. The repository's official
 combined verifier and independent kernel replay are handled by the integrating

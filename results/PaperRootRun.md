@@ -9,4 +9,4 @@ An exact bridge identifies the decimal positive-state relation with the existing
 Cyclic re-rooting includes factors crossing the period boundary and permits coefficient zero.
 Every decimal cyclic root column excludes `1101` and `11001` at every starting position.
 No finite necklace counts, full spatial SCC census, full forbidden-factor basis, or Lychrel certificate is claimed.
-Lean: `lean/P196/PaperRootRun/`; registry: `lean/registry.d/PaperRootRun.json`.
+Lean: `lean/P196/CyclicRootGeometry/RootRuns/`; registry: `lean/registry.d/PaperRootRun.json`.

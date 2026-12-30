@@ -10,5 +10,5 @@ The unchanged original `Admissible0` realizes every allowed initial band pair an
 `checkWithInitial` accepts exactly the full stated local and initial conditions; `wider_checker_sound` proves its soundness.
 Every accepted original certificate embeds with the same states, period, bounds and admissibility.
 No accepting instance, decimal Lychrel witness or extension beyond the source's complementary-phase padding format is claimed.
-Lean: `lean/P196/PaperSignedCycleSoundness/` (5 modules, 21 endpoints); registry: `lean/registry.d/PaperSignedCycleSoundness.json`.
+Lean: `lean/P196/ReturnGuardCertificates/SignedCycleSoundness/` (5 modules, 21 endpoints); registry: `lean/registry.d/PaperSignedCycleSoundness.json`.
 Details: `reports/PaperSignedCycleSoundness.md`.

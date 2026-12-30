@@ -69,6 +69,6 @@ These are kernel-evaluated finite equalities. The all-length second-palindrome t
 | `Certificate` | Actual finite list checker, exact check equivalence, every ordinary representation and all-time conditional safety |
 | `Family` | Positive realizations, shape, actual output ends, strict separation, entire second-step counterexample and finite numeric control |
 
-The root is `P196.PaperIndependentPhases.Family`. Four modules contain23 registered endpoints. They compile in Lean4.19.0 using only the standard library and the existing repository. All printed theorem axiom reports contain only the permitted `propext`, `Classical.choice`, and `Quot.sound`; the finite numerical control has no axioms. The repository gate and independent lean4checker replay are required before publication.
+The root is `P196.PeriodicCarryStructure.IndependentPhases.Family`. Four modules contain23 registered endpoints. They compile in Lean4.19.0 using only the standard library and the existing repository. All printed theorem axiom reports contain only the permitted `propext`, `Classical.choice`, and `Quot.sound`; the finite numerical control has no axioms. The repository gate and independent lean4checker replay are required before publication.
 
 The package proves a conditional checker extension and a complete counterexample family. It supplies no accepted independent-phase cycle or decimal Lychrel witness.

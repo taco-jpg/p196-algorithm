@@ -1,5 +1,5 @@
 import P196.ScalarCapChecks240.GaugeDraft
-import P196.PaperCarryCentralizer.Words
+import P196.CarryArithmetic.Centralizer.Words
 
 /-! List adapters used by the physical gauge proof. Normalization complement
 is imported from the established carry-centralizer theorem, not reproved. -/

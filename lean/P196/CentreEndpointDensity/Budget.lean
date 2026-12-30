@@ -1,4 +1,4 @@
-import P196.PaperCentreEndpoints.Ordinary
+import P196.CentreGeometry.Endpoints.Ordinary
 
 /-! Exact endpoint cycles inherit the ordinary decimal width budget.
 The actual orbit is derived by the existing endpoint semantics. -/

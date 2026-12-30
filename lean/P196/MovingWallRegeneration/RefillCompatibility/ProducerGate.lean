@@ -1,5 +1,5 @@
 import P196.MovingWallRegeneration.RefillDomain.GaugeInverse
-import P196.PaperMod11.Words
+import P196.CarryArithmetic.ModuloEleven.Words
 
 /-! Necessary actual phase4-to5-to0 production constraints for the entire
 refill fibre. The normalization congruence is reused from the published

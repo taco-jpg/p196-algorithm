@@ -9,5 +9,5 @@ Actual nonoverflow absorption and arbitrary guarded tracked segments yield the e
 The guard is required at every phase, with length at least two before overflow and an actual retained descendant; left/right absorption are independent.
 All short source controls are kernel checked; 15 reaches a palindrome in one addition, and the explicit rejected spacer seed first does so in two additions.
 No diagnostic1000-step trajectories, census counts, growing return construction, unrestricted no-go or decimal Lychrel conclusion is claimed.
-Lean: `lean/P196/PaperBandBudgets/` (10 modules,58 endpoints); registry: `lean/registry.d/PaperBandBudgets.json`.
+Lean: `lean/P196/RunLengthDynamics/BandBudgets/` (10 modules,58 endpoints); registry: `lean/registry.d/PaperBandBudgets.json`.
 Detailed source and endpoint mapping: `reports/bands/constant-runs/protected-core-budgets-formalization.md`.

@@ -10,5 +10,5 @@ Every proper factor of each listed word is live; an arbitrary-length word is dea
 The greatest minimal dead-word length is exactly 12.
 Every actual canonical root column avoids all 13 factors at every cyclic position, including wraparound.
 The separate weighted Aho automaton and necklace census are outside this package.
-Lean: `lean/P196/PaperRootFactorBasis/` (8 modules, 37 endpoints); registry: `lean/registry.d/PaperRootFactorBasis.json`.
+Lean: `lean/P196/CyclicRootGeometry/RootFactorBasis/` (8 modules, 37 endpoints); registry: `lean/registry.d/PaperRootFactorBasis.json`.
 Details: `reports/PaperRootFactorBasis.md`.

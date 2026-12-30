@@ -7,5 +7,5 @@ The two specified transported columns force bases 11 and 17; their actual decima
 Any representation by fixed blocks and nonneutral runs contains at most as many neutral symbols as its total fixed-block length.
 Consequently no family containing at least `2n` neutral symbols admits such representations with a uniform fixed-block budget.
 Scope: the specified itinerary and substitutions only; no obstruction to redesigned templates, no decimal Lychrel instance.
-Lean: `lean/P196/Paper213/CenterItinerary.lean`, `lean/P196/Paper213/Representation.lean`.
+Lean: `lean/P196/NeutralRepresentation/ActualCentreItineraries/CenterItinerary.lean`, `lean/P196/NeutralRepresentation/ActualCentreItineraries/Representation.lean`.
 Registry: `lean/registry.d/Paper213.json`; complete section-level audit: `reports/PaperProofLegacyAudit.md`.

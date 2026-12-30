@@ -1,7 +1,7 @@
 import P196.P8ReturnReachability.Admissibility
-import P196.PaperMod11.Words
+import P196.CarryArithmetic.ModuloEleven.Words
 import P196.RootedAllPhaseMod11.Core
-import P196.PaperX07Predecessors.DecimalBridge
+import P196.RenewalSourceObstructions.Predecessors.DecimalBridge
 
 /-! The existing six-step ordinary divisibility law and word charge algebra,
 specialized to actual complete rec0 returns. Odd and even centre lengths

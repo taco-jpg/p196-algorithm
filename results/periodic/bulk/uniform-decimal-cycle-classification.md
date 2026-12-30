@@ -8,4 +8,4 @@ All statements use the existing actual `PaperTwoCell.Step` and `Path` relations,
 Every displayed cycle edge is realized by actual cyclic bit carries, including the neutral-nine decoration.
 These are bulk statements; finite embeddings, moving interfaces and ordinary nonpalindromic infinite orbits are not asserted.
 Together with PaperTwoCell, this closes both uniform and nonuniform decimal two-cell temporal-cycle classifications.
-Lean: `lean/P196/PaperUniformCycles/`; registry: `lean/registry.d/PaperUniformCycles.json`.
+Lean: `lean/P196/AffineReturnDynamics/UniformCycles/`; registry: `lean/registry.d/PaperUniformCycles.json`.

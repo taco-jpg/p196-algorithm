@@ -113,4 +113,4 @@ All eight modules compile under Lean4.19.0. Independent `lean4checker` replay pa
 
 The proof covers every mathematical theorem in the source report. The separate random-window controls and numerical192/384/576-step demonstrations are not used to establish the unbounded statements. No periodic centre is constructed, no allowed residue is certified realizable, no unrestricted all-width centre nonexistence is claimed, and no decimal Lychrel instance or all-time ordinary orbit is proved.
 
-Files: `lean/P196/PaperPairSourceClosure/`; registry fragment: `lean/registry.d/PaperPairSourceClosure.json`; compact result: [PaperPairSourceClosure](../../../results/digit-carry/conservation/physical-paired-source-closure.md).
+Files: `lean/P196/CentreGeometry/PairSourceClosure/`; registry fragment: `lean/registry.d/PaperPairSourceClosure.json`; compact result: [PaperPairSourceClosure](../../../results/digit-carry/conservation/physical-paired-source-closure.md).

@@ -9,5 +9,5 @@ No nonempty centered band can persist forever along the stated bulk-symbol itine
 Whole companion words with1<=a<=4 and high outer coefficient have a palindromic second ordinary successor.
 The canonical2119→11231→24442 control has actual maximal-center growth2→3 before the palindrome.
 No unrestricted center no-go, template return or decimal Lychrel conclusion follows.
-Lean: `lean/P196/PaperCompanionRuns/` (8 modules,31 endpoints); registry: `lean/registry.d/PaperCompanionRuns.json`.
+Lean: `lean/P196/RunLengthDynamics/CompanionRuns/` (8 modules,31 endpoints); registry: `lean/registry.d/PaperCompanionRuns.json`.
 Detailed source mapping: `reports/bands/constant-runs/centred-renewal-and-companion-absorption.md`. Existing extreme0/18 ancestry is reused.

@@ -9,5 +9,5 @@ The two binary blocks are unique; only carries at times `0` and `r+2` are free, 
 The duplicate-free exhaustive enumeration is transported through an invertible rotation of the full initial-coefficient/carry data.
 Original canonical-column bridges preserve every source coefficient; the stronger prescribed-carry bridge retains every given carry unchanged.
 No repeated temporal schedule beyond this single parametric word, higher spatial column, SCC, center, ordinary integer orbit, Lychrel/196 result, or finite-control census is claimed.
-Lean: `lean/P196/PaperParametricRoot/`; registry: `lean/registry.d/PaperParametricRoot.json`.
+Lean: `lean/P196/CarryPreimageTransducers/ParametricRoot/`; registry: `lean/registry.d/PaperParametricRoot.json`.
 Coverage: [PaperParametricRootCoverage.md](../reports/automata/carry-transducers/parametric-first-column-root-coverage.md).

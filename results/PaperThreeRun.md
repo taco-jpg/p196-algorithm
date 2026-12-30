@@ -10,4 +10,4 @@ The unshifted count satisfies `N <= 3*count + C` for a fixed C, giving lower asy
 Consequently no such orbit can eventually remain within three runs.
 The exact terminating examples 47770, 1990 and 158 certify the two-step and width-five sharpness controls and isolated-even-profile possibility.
 No optimality of the density constant, long-band-only exclusion, separated-return obstruction, or decimal Lychrel instance is claimed.
-Lean: `lean/P196/PaperThreeRun/`; registry: `lean/registry.d/PaperThreeRun.json`; details: `reports/PaperThreeRun.md`.
+Lean: `lean/P196/RunLengthDynamics/ThreeRun/`; registry: `lean/registry.d/PaperThreeRun.json`; details: `reports/PaperThreeRun.md`.

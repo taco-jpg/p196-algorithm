@@ -6,5 +6,5 @@ When `k=1` the correction always vanishes; the source's claim that vanishing req
 The theorem holds for every input length, with direct columnwise statements about the existing schoolbook normalizer and mirrored digit sums.
 Both schoolbook outputs append the same literal `1` on overflow and have the same length; canonical input scaling and the ordinary integer-step value bridge are proved.
 Scope: one step only. No full-orbit conjugacy, affine RLE semantics, finite-horizon experiment, binary-family shock-location claim, or decimal Lychrel number is formalized.
-Module: `lean/P196/PaperCarryBaseChange/Main.lean`. Registry: `lean/registry.d/PaperCarryBaseChange.json`.
+Module: `lean/P196/CarryArithmetic/BaseChange/Main.lean`. Registry: `lean/registry.d/PaperCarryBaseChange.json`.
 Primary endpoints: `PaperCarryBaseChange.reverse_add_carry_history`, `PaperCarryBaseChange.reverse_add_digit_coboundary`, `PaperCarryBaseChange.reverse_add_value`.

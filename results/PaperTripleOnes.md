@@ -8,4 +8,4 @@ For arbitrary `k`, the proof gives a bijective encoding by `2k` free bits and a 
 Histories retain their initial coefficient and every actual guessed high carry; coefficients are uniquely determined, and no rotational quotient is taken.
 `exact_history_count` also proves zero histories for every other `r`; `canonical_column_exists_iff` gives the same existence classification in the original column relation.
 No complete exterior, higher-column SCC, center, ordinary-orbit realization, Lychrel certificate, or finite control census is claimed.
-Lean: `lean/P196/PaperTripleOnes/`; registry: `lean/registry.d/PaperTripleOnes.json`.
+Lean: `lean/P196/AdjacentDigitStatistics/TripleOnes/`; registry: `lean/registry.d/PaperTripleOnes.json`.

@@ -8,4 +8,4 @@ Actual return lengths obey `2(k-h)<=t+c`, with constants twelve and one for thos
 After every shortest return, and after every doubled output at exponent at least 28, the genuine next exit cannot restart either mechanism.
 Concrete all-even-width doubling sources are linked through their actual eleven additions and exact next-exit existence.
 Scope: Renewal Sections 6–7; arbitrary palindromic-list source parametrization is separate; other families, later returns and all-time existence remain open.
-Code: `lean/P196/PaperX07Predecessors/`; registry: `lean/registry.d/PaperX07Predecessors.json`; details: `reports/dynamics/repunit-quotients/actual-predecessor-restrictions.md`.
+Code: `lean/P196/RenewalSourceObstructions/Predecessors/`; registry: `lean/registry.d/PaperX07Predecessors.json`; details: `reports/dynamics/repunit-quotients/actual-predecessor-restrictions.md`.

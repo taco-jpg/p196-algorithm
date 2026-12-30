@@ -8,5 +8,5 @@ Both directions of the actual recurrent lift, all-time saturation, exact tempora
 A one-step coefficient lift assumes recurrent starting residues; arbitrary all-time saturated period-four inputs enter a lift after at most two steps.
 Six actual period-three F0 phases without input nine preserve pairwise differences modulo 21; the exact formula and sum balance are proved.
 Scope: cyclic bulk rows; no indefinite overflowing finite decimal orbit, general mixed-clock classification, or Lychrel existence claim.
-Lean: `lean/P196/PaperForcedOverflow/`; registry: `lean/registry.d/PaperForcedOverflow.json`.
+Lean: `lean/P196/BulkCarryArithmetic/ForcedOverflow/`; registry: `lean/registry.d/PaperForcedOverflow.json`.
 Details: `reports/periodic/bulk/forced-overflow-period-three-four-classification.md`.

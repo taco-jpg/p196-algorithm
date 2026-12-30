@@ -9,5 +9,5 @@ The original return-checker gains automatically satisfy the minus2 floor by thei
 The new least bounds are accepted by the unchanged original Boolean checker exactly when its structural equations hold and both totals are nonnegative.
 Every other accepted bound choice dominates them componentwise; every new bound is at most2P.
 No structural cycle, realizable sharp gain example, ordinary integer witness, or decimal Lychrel existence is supplied.
-Lean: `lean/P196/PaperCyclicMinima/`; registry: `lean/registry.d/PaperCyclicMinima.json`.
+Lean: `lean/P196/CyclicRootGeometry/CyclicMinima/`; registry: `lean/registry.d/PaperCyclicMinima.json`.
 Proof map: [PaperCyclicMinima.md](../reports/PaperCyclicMinima.md).

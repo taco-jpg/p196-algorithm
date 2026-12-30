@@ -170,4 +170,4 @@ All17 package modules compile with Lean4.19.0 and Std. Independent `lean4checker
 
 Independent read-only semantic review passed for all17 frozen modules against the exact source, including the five final growth/graph/length wrappers and both ordinary decision equivalences. Publication is subject to the parent's official isolated `tools/verify.py --changed` gate. No placeholder proof, new axiom, trusted native evaluation, external mathematical oracle, or modified original semantics is used.
 
-Files: `lean/P196/PaperUniformTemplates/`; registry fragment: `lean/registry.d/PaperUniformTemplates.json`; compact result: [PaperUniformTemplates](../../../results/certificates/bounded-templates/general-uniform-translation-decision.md).
+Files: `lean/P196/TemplateCertificates/UniformTemplates/`; registry fragment: `lean/registry.d/PaperUniformTemplates.json`; compact result: [PaperUniformTemplates](../../../results/certificates/bounded-templates/general-uniform-translation-decision.md).

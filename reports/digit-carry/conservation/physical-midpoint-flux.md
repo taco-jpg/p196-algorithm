@@ -1,6 +1,6 @@
 # Physical midpoint flux and the rec2 central-return constraint
 
-**LEAN-VERIFIED.** Source: `reports/boundaries/centre-flux/centre-boundary-flux.md`, including the all-base physical midpoint law and its decimal rec2 necessary return condition. The formalization uses11 modules and52 registered endpoints under `lean/P196/PaperCentreBoundaryFlux/`.
+**LEAN-VERIFIED.** Source: `reports/boundaries/centre-flux/centre-boundary-flux.md`, including the all-base physical midpoint law and its decimal rec2 necessary return condition. The formalization uses11 modules and52 registered endpoints under `lean/P196/CentreGeometry/BoundaryFlux/`.
 
 ## 1. Exact ordinary one-step theorem
 

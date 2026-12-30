@@ -8,5 +8,5 @@ Finite graph cycles derive the actual ordinary orbit at every time, all widths/c
 Every phase satisfies2A=d and B=-(-1)^K A modulo11; a six-phase center forces6|p and9|G.
 Finite endpoint mismatch guards yield conditional all-time palindrome avoidance; an overflowing edge gives positive gain and unbounded actual width.
 Scope: conditional graph-cycle soundness, with no cycle witness, graph census or decimal Lychrel existence claim. Other REPORT219 sections remain separate.
-Lean: `lean/P196/PaperCentreEndpoints/` (10 modules,61 endpoints); registry: `lean/registry.d/PaperCentreEndpoints.json`.
+Lean: `lean/P196/CentreGeometry/Endpoints/` (10 modules,61 endpoints); registry: `lean/registry.d/PaperCentreEndpoints.json`.
 Detailed source map and proof scope: `reports/PaperCentreEndpoints.md`.

@@ -51,6 +51,6 @@ Both mismatch theorems verify every preceding clock equality as well as the firs
 
 ## Verification and limits
 
-The registered root is `P196.PaperBulkExamples.Controls`. All five modules compile under Lean4.19.0 and use only the allowed standard axioms. Independent semantic review checked carry indexing, actual step semantics, exact periods, the numeric width bridge and finite clock controls. Publication additionally requires the repository verifier's independent kernel replay and registered endpoint axiom audit.
+The registered root is `P196.BulkCarryArithmetic.Examples.Controls`. All five modules compile under Lean4.19.0 and use only the allowed standard axioms. Independent semantic review checked carry indexing, actual step semantics, exact periods, the numeric width bridge and finite clock controls. Publication additionally requires the repository verifier's independent kernel replay and registered endpoint axiom audit.
 
 No thousand-step observation is used as a proof. No finite ordinary integer realization of the periodic bulk cycles, uniform moving-interface bound, decimal Lychrel number, or assertion about196 is made.

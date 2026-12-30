@@ -10,5 +10,5 @@ For homogeneous reflected alternating interfaces, internal drifts are exactly `O
 Five or more runs cannot all grow strictly; nonnegative internal increments all vanish.
 Actual fixed-cap symmetric three-run returns have full drift vector `(v,O−2v,v)`; strict growth requires `0<v`, `2v<O`, and `O>=3`.
 Scope retains literal return, profile, complete-run, and precise isolation hypotheses; no return existence, D6, or decimal Lychrel claim.
-Lean: `lean/P196/PaperInterfaceGrowth/` (7 modules, 34 endpoints); registry: `lean/registry.d/PaperInterfaceGrowth.json`.
+Lean: `lean/P196/InterfaceDynamics/Growth/` (7 modules, 34 endpoints); registry: `lean/registry.d/PaperInterfaceGrowth.json`.
 Details: `reports/boundaries/isolated-interfaces/growth-obstructions.md`.

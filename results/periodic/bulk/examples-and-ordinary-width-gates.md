@@ -9,4 +9,4 @@ The 21110 immediate-palindrome control, the 9129 three-overflow sharpness/first-
 Every finite computation is reduced by the Lean kernel; the arbitrary-time statements follow proved periodicity and exact ordinary bridges.
 No1000-step observation, complete period3/4 classification, bulk-to-finite embedding, moving-interface bound or decimal Lychrel witness is asserted.
 The separate adjacent-difference gcd illustration is outside the registered endpoints.
-Lean: `lean/P196/PaperBulkExamples/`; registry: `lean/registry.d/PaperBulkExamples.json`; proof map: `reports/periodic/bulk/examples-and-ordinary-width-gates.md`.
+Lean: `lean/P196/BulkCarryArithmetic/Examples/`; registry: `lean/registry.d/PaperBulkExamples.json`; proof map: `reports/periodic/bulk/examples-and-ordinary-width-gates.md`.

@@ -77,6 +77,6 @@ These are necessary bounds for supplied literal returns. No claim is made that t
 | `Labels` | Exact six-cycle/3-versus9 classification, distinct-neighbor and alternating-residue consequences |
 | `Returns` | Original actual path, six-period return,18-overflow divisibility, ordinary budget and every source growth specialization |
 
-The root is `P196.PaperAdjacentModuli.Returns`: three modules and22 registered endpoints. All compile in Lean4.19.0 with the existing repository and standard library only. Printed endpoint axiom reports use only `propext`, `Classical.choice`, and `Quot.sound`. The repository verification gate and independent lean4checker replay are required before publication.
+The root is `P196.AdjacentDigitStatistics.ModularCounts.Returns`: three modules and22 registered endpoints. All compile in Lean4.19.0 with the existing repository and standard library only. Printed endpoint axiom reports use only `propext`, `Classical.choice`, and `Quot.sound`. The repository verification gate and independent lean4checker replay are required before publication.
 
 The source's separate finite simulations are not reclassified as proofs. No accepted return cycle, infinite palindrome-free ordinary orbit, or decimal Lychrel witness is constructed.

@@ -10,4 +10,4 @@ Mirrored weights two give a standard basis vector in every column without any gr
 Scope: arbitrary finite dimension and signed integral offsets; no finite parameter cap or assumed permutation form.
 Companion coverage: [PaperAffineDynamics](conserved-graph-and-finite-guards.md) proves the transient graph/power classification, general finite polyhedral guard iff and controls; [PaperPermutationReturns](permutation-phases-guards-and-cycle-drifts.md) proves the sharper global-permutation guard and cycle-drift iff.
 No palindrome-avoidance construction or decimal Lychrel certificate is claimed.
-Lean: `lean/P196/PaperAffineRuns/`; registry: `lean/registry.d/PaperAffineRuns.json`.
+Lean: `lean/P196/AffineReturnDynamics/Runs/`; registry: `lean/registry.d/PaperAffineRuns.json`.

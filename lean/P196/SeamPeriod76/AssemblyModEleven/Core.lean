@@ -1,6 +1,6 @@
 import P196.MovingWall.Cert
 import P196.RootedAllPhaseMod11.Core
-import P196.PaperMod11.Words
+import P196.CarryArithmetic.ModuloEleven.Words
 
 /-! Support for the exact N76 assembly application. Existing modular laws,
 folded-word identities, 和 complete moving-wall checker semantics are imported. -/

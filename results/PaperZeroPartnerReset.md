@@ -4,5 +4,5 @@
 **LEAN-VERIFIED:** for every q >= 1, actual transducer paths at b = 2^(q+1)-1 attain the bound and the final carry one; the reset pattern itself is realizable at every b >= 2.
 Source: `reports/Agent16F2ZeroPartnerReset.md`; original note `results/Agent16F2ZeroPartnerReset.md`.
 Semantics: existing `MultiCounterJunction.TStep`, with all required port bits explicit.
-Code: `lean/P196/PaperZeroPartnerReset/{Reset,Sharpness}.lean`; endpoints: `lean/registry.d/PaperZeroPartnerReset.json`.
+Code: `lean/P196/CarryPreimageTransducers/ZeroPartnerReset/{Reset,Sharpness}.lean`; endpoints: `lean/registry.d/PaperZeroPartnerReset.json`.
 No all-r graph exhaustiveness, decimal Lychrel certificate, or statement about the orbit of 196 is claimed.
