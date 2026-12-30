@@ -1,0 +1,15 @@
+# Arbitrary partial-prefix projection: independent review
+
+The three public theorems in exact source bb10e6544b4ad6163b5bcb8e47895582325f7237 pass complete static source, mathematical and API review. All source bytes remain unchanged and NOT_INVOKED. No compilation, finite predicate, transition model or prior proof was executed.
+
+`partialRaw_append_take` is general in t, A, B and c; A may be empty. Forward normalization preserves all digits below A.length. Reverse normalization consumes B.reverse first, so the actual induced inward carry for A is (norm B.reverse c).2. The low and high lookup equalities follow from the public normalization append/length facts. Both clock branches use only retained indices; the delayed branch uses i-1 only when i is nonzero. Equality of the resulting lists follows from their equal lengths and the fully qualified W20ScalarGauge.list_eq_of_getD API. The local raw lookup proof has the exact accepted PrefixPhysical proof body; its existing simp/rfl sequence was not changed or experimentally rerun.
+
+`partial_edge_append_prefix` assumes the full partialEdgeB predicate for A++B and explicitly requires 0<A.length. It derives the source/target coefficient bounds, t<240, original bit bound, and high exit from the exact left-associated Boolean conjunction. The omitted reversed suffix inherits its bound, so norm_carry_le_one supplies a bounded induced bit. The exterior high exit reduces to the same exit after reverse-append normalization.
+
+For a moving edge, the projected raw row has the same zeroth coefficient because A is nonempty; hence the original consumed-head equality is retained. The exact List.drop_take identity transforms the cropped projected output into dst.take(A.length-1). For a stationary edge, advance=0 follows from the complete definition, and the output is dst.take A.length. No unknown scalar endpoint or complete-cap property is substituted for these local hypotheses. A retained length of1 may yield an empty moving target, which partialEdgeB permits.
+
+`partial_edge_one_column` specializes B to[x]. Reverse and norm reduction give precisely (x+c)/10. The coefficient and carry bounds needed by the general theorem remain consequences of the original full edge; no extra free carry is introduced.
+
+The public types contain no width, cap, trajectory, finite table, base-period or N12 assumption. They prove truncation of an arbitrary accepted partial edge. This is the needed necessary projection for reusing shorter negative states when refining a prefix graph, but it is not itself a finite classification or a cap-existence result.
+
+All3 complete public types and proof bodies,14 project API declarations,5 exact standard-list declarations, and all5 complete reference sources were checked. The retained original qualification records match the exact accepted-source SHA-256 values without object or archive acquisition. All11 author packet files received independent full remote readbacks. Complete metadata and the original pending-native status are preserved.

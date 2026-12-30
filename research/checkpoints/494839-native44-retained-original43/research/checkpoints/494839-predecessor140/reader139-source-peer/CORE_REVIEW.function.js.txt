@@ -1,0 +1,173 @@
+function reviewMissing139Core(controller,baseline,workflow,cfg,bindings,H){
+ const checks=[],comparisons=[],functions=[];
+ const eq=(a,b)=>a===b||(a&&b&&typeof a==="object"&&typeof b==="object"&&Array.isArray(a)===Array.isArray(b)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.prototype.hasOwnProperty.call(b,k)&&eq(a[k],b[k])));
+ const check=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})});
+ function blocks(text){
+  const ms=[...text.matchAll(/^(def|class) ([A-Za-z0-9_]+)[^\n]*/gm)];
+  return Object.fromEntries(ms.map((m,i)=>{let end=i+1<ms.length?ms[i+1].index:text.indexOf('\nif __name__ == "__main__":',m.index);if(end<0)end=text.length;const full=text.slice(m.index,end).trimEnd()+"\n";return[m[2],{kind:m[1],signature:m[0],text:full,pin:H.pin(full)}];}));
+ }
+ const now=blocks(controller),old=blocks(baseline);
+ check("complete_functions",Object.values(now).filter(x=>x.kind==="def").length===33);
+ check("complete_classes",Object.values(now).filter(x=>x.kind==="class").length===2);
+ for(const [name,b] of Object.entries(now)){functions.push({name,...b});check("nonempty_body_"+name,b.text.length>b.signature.length);}
+ for(const name of ["strict_json","pin_bytes","verify_bytes","bounded_gzip"]){
+  check("exact_inherited_"+name,now[name].text===old[name].text);
+  comparisons.push({name,current:now[name],original:old[name],exact:now[name].text===old[name].text});
+ }
+ check("controller_pin",eq(H.pin(controller),cfg.controller));
+ check("inert_false",cfg.ready===false);
+ check("scope_exact",eq(cfg.scope,{selected_original_envelopes:139,excluded_prior_inline_envelopes:19,bounded_raw_verifications:139,standalone_phase27_raw_objects:1,publication_added_paths:158,original_artifact_acquisitions:1,original_zip_opens:1,selected_member_reads:139,new_native_invocations:0,object_installations:0,canonical_acceptance:false,ledger_changed:false}));
+ check("fixed_fixture_count",cfg.required_synthetic_tests===20);
+ check("fixture_pending",cfg.tests.git_blob==="PENDING_SYNTHETIC20_FIXTURE");
+ check("stage_pending",cfg.source_stage.commit==="PENDING_IMMUTABLE_SOURCE_STAGE"&&cfg.source_stage.tree==="PENDING_IMMUTABLE_SOURCE_STAGE");
+ const names=["SELECTION.json","ORIGINAL_RESULT.json","ORIGINAL_RESTORATION.json","INLINE_AUTHENTICATION.json","INLINE_OUTCOME_AUTHENTICATION.json","INLINE_RECORDS.json","INLINE_RETENTION.json","INLINE_PUBLICATION.json","ORIGINAL_INPUTS.json","ORIGINAL_WORKFLOW.yml.txt"];
+ check("exact_ten_bindings",eq(Object.keys(cfg.bindings).sort(),names.slice().sort()));
+ for(const name of names){check("binding_full_identity_"+name,eq(bindings[name].pin,cfg.bindings[name]));}
+ const get=name=>bindings[name].value;
+ const plan=get("SELECTION.json"),res=get("ORIGINAL_RESULT.json"),rest=get("ORIGINAL_RESTORATION.json"),inline=get("INLINE_AUTHENTICATION.json"),auth=get("INLINE_OUTCOME_AUTHENTICATION.json"),records=get("INLINE_RECORDS.json"),ret=get("INLINE_RETENTION.json"),pub=get("INLINE_PUBLICATION.json"),oldcfg=get("ORIGINAL_INPUTS.json");
+ check("original_result_schema",res.schema==="p196-z4579-phase27-source-verification-result-v1");
+ check("original_result_failure_status",res.status==="SUBJECT_FAILURES_PRESERVED");
+ check("result_activation",res.activation.commit===cfg.original.head_sha&&res.activation.run_id===String(cfg.original.run_id)&&res.activation.run_attempt===1);
+ check("original_subject_order",eq(res.subjects.map(x=>x.module),rest.subjects.map(x=>x.module))&&res.subjects.length===218);
+ check("original_dependency_count",res.restored_original_count===232);
+ check("result_no_acceptance",res.canonical_acceptance===false&&res.ledger_changed===false);
+ check("original_no_rebuild",res.old_source_compiles===0&&res.old_proof_replays===0&&res.old_kernel_object_keys_recomputed===0);
+ const success=res.subjects.filter(x=>x.status==="OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS"),failed=res.subjects.filter(x=>x.status==="OFFICIAL_COMPILE_FAILED"),blocked=res.subjects.filter(x=>x.status==="BLOCKED_BY_FAILED_SUBJECT");
+ check("result_partition",success.length===158&&failed.length===5&&blocked.length===55);
+ check("original_invocations",res.native_invocations===163&&res.subjects.filter(x=>"execution"in x).length===163);
+ check("success_sorted",eq(res.successful_subjects,success.map(x=>x.module).sort()));
+ check("unique_original_modules",new Set(res.subjects.map(x=>x.module)).size===218);
+ check("plan_scope",eq(plan.scope,{selected_artifact_only_envelopes:139,excluded_authenticated_inline_envelopes:19,successful_original_subjects:158,failed_original_subjects:5,blocked_original_subjects:55,total_original_subjects:218,recorded_original_native_invocations:163,restored_original_dependencies:232,source_or_proof_invocations_added:0}));
+ check("plan_original_run",eq(plan.original_run,{id:cfg.original.run_id,job_id:cfg.original.job_id,attempt:1,head_sha:cfg.original.head_sha,branch:cfg.original.branch,status:"completed",conclusion:"failure"}));
+ check("plan_artifact_identity",plan.artifact.id===cfg.original.artifact_id&&plan.artifact.name===cfg.original.artifact_name&&plan.artifact.bytes===cfg.original.artifact_bytes&&plan.artifact.sha256===cfg.original.artifact_sha256);
+ check("plan_artifact_unacquired",plan.artifact.acquired_by_plan_author===false&&plan.artifact.original_acquisitions_at_bound_snapshot===0);
+ for(const [field,name] of [["result","ORIGINAL_RESULT.json"],["restoration","ORIGINAL_RESTORATION.json"],["workflow","ORIGINAL_WORKFLOW.yml.txt"],["inline_auth","INLINE_AUTHENTICATION.json"]]){
+  check("plan_provenance_"+field,eq(plan.provenance[field],cfg.bindings[name]));
+ }
+ check("original_controller_provenance",eq(plan.provenance.controller,oldcfg.controller)&&eq(oldcfg.controller,auth.source_binding.controller));
+ check("inline_auth_schema",auth.schema==="p196-native218-inline-custody-authentication-v1");
+ check("inline_auth_status",auth.status==="ORIGINAL_OUTCOMES_AND_ALL_INLINE_BYTES_AUTHENTICATED_PARTIAL_OBJECT_CUSTODY");
+ check("inline_auth_result",eq(auth.original.result,cfg.bindings["ORIGINAL_RESULT.json"]));
+ check("inline_auth_run",auth.original.run===cfg.original.run_id&&auth.original.job===cfg.original.job_id&&auth.original.head===cfg.original.head_sha&&auth.original.attempt===1);
+ check("inline_auth_inputs",eq(auth.source_binding.inputs,cfg.bindings["ORIGINAL_INPUTS.json"])&&eq(auth.source_binding.restoration,cfg.bindings["ORIGINAL_RESTORATION.json"]));
+ check("inline_auth_links",eq(auth.inline_authentication,cfg.bindings["INLINE_AUTHENTICATION.json"])&&eq(auth.inline_index,cfg.bindings["INLINE_RECORDS.json"]));
+ check("inline_original_intake_counts",auth.original_job_log_requests===1&&auth.original_artifact_requests===0&&auth.zip_opens===0&&auth.gzip_inflations===0);
+ check("inline_counts",inline.failures===0&&inline.complete_groups===345&&inline.exact_stdio_copies===326&&inline.actual_success_axiom_records===273&&inline.exact_inline_envelopes===19&&inline.artifact_only_envelopes===139&&inline.gzip_inflations===0);
+ check("inline_publication",pub.status==="PUBLISHED_CREATE_ONCE_EXACT_REFERENCE_READBACK"&&pub.commit===cfg.publication.parent&&pub.tree===cfg.publication.parent_tree&&pub.sole_parent===cfg.original.head_sha);
+ check("inline_publication_delta",pub.added_paths===372&&pub.modified_paths===0&&pub.deleted_paths===0&&pub.ref_readback_exact===true);
+ check("inline_publication_links",eq(pub.authentication,cfg.bindings["INLINE_OUTCOME_AUTHENTICATION.json"])&&eq(pub.retention,cfg.bindings["INLINE_RETENTION.json"]));
+ const retained=new Map(ret.files.map(x=>[x.path,x]));
+ for(const [path,name] of [["RESULT.original.json","ORIGINAL_RESULT.json"],["INLINE_AUTHENTICATION.json","INLINE_AUTHENTICATION.json"],["AUTHENTICATION.json","INLINE_OUTCOME_AUTHENTICATION.json"],["INLINE_RECORDS.json","INLINE_RECORDS.json"],["source-binding/INPUTS.json","ORIGINAL_INPUTS.json"],["source-binding/RESTORATION.json","ORIGINAL_RESTORATION.json"]]){
+  const row=retained.get(path);check("inline_retained_"+name,!!row&&eq({git_blob:row.git_blob,bytes:row.bytes,sha256:row.sha256},cfg.bindings[name]));
+ }
+ const sm=new Map(rest.subjects.map(x=>[x.module,x])),rm=new Map(res.subjects.map((x,i)=>[x.module,{row:x,index:i}]));
+ const im=new Map(inline.compressed_objects.map(x=>[x.module,x])),ir=new Map(records.records.filter(x=>x.kind==="original_object_envelope").map(x=>[x.module,x]));
+ check("nineteen_inline_coverage",im.size===19&&eq([...im.keys()].sort(),[...ir.keys()].sort()));
+ const missing=[];
+ for(const row of success){
+  const source=sm.get(row.module),id=row.module;
+  check("success_source_"+id,eq(row.source,source.source)&&row.source_git_blob===source.source.git_blob);
+  check("success_object_"+id,eq(row.object,row.retained_original_object)&&row.object.bytes>0&&row.object.bytes<=cfg.limits.raw_object_bytes);
+  check("success_process_"+id,row.execution.returncode===0&&row.execution.termination===null&&row.execution.wall_limit_seconds===1200&&row.execution.address_space_limit_bytes===6442450944);
+  check("success_print_count_"+id,row.axioms.length===source.axiom_commands.length);
+  for(let a=0;a<row.axioms.length;a++){
+   const au=row.axioms[a],cmd=source.axiom_commands[a];check("success_print_"+id+"_"+a,(au.declaration===cmd||au.declaration.endsWith("."+cmd))&&au.axioms.every(x=>["propext","Classical.choice","Quot.sound"].includes(x)));
+  }
+  const es=row.retained_log_copies.filter(x=>x.kind==="original_object_envelope");
+  check("one_original_emission_"+id,es.length===1);const e=es[0];
+  if(e.log_emitted===true){
+   const record=ir.get(id);check("prior_inline_identity_"+id,im.has(id)&&eq(e.whole,im.get(id).envelope)&&eq({git_blob:record.git_blob,bytes:record.bytes,sha256:record.sha256},e.whole));
+  }else{
+   check("artifact_only_status_"+id,e.log_emitted===false&&e.status==="COMPLETE_FILE_RETAINED_IN_ARTIFACT_ONLY"&&!im.has(id));missing.push(id);
+  }
+ }
+ const priority="P196.W20ScalarT240.Terminal20TwelvePhase27Guard",expectedOrder=[priority,...missing.filter(m=>m!==priority)];
+ check("selected139_complete_order",plan.selected.length===139&&eq(plan.selected.map(x=>x.module),expectedOrder));
+ const expectedFields=["selection_index","original_result_subject_index","module","original_status","prior_status","source_changed","source_git_blob","source","execution","original_object","retained_original_object","axioms","expected_axiom_commands","archive_relative_envelope_path","declared_envelope_bytes","envelope_git_blob","envelope_sha256","envelope_identity_status","original_emission_record"];
+ const rows=[];
+ for(let i=0;i<plan.selected.length;i++){
+  const row=plan.selected[i],original=rm.get(row.module),src=sm.get(row.module),e=original.row.retained_log_copies.find(x=>x.kind==="original_object_envelope"),id=row.module;
+  check("selected_fields_"+id,eq(Object.keys(row).sort(),expectedFields.slice().sort()));
+  check("selected_indices_"+id,row.selection_index===i&&row.original_result_subject_index===original.index);
+  for(const k of ["prior_status","source_changed","source_git_blob","source","execution","retained_original_object","axioms"]){check("selected_"+k+"_"+id,eq(row[k],original.row[k]));}
+  check("selected_original_status_"+id,row.original_status===original.row.status);
+  check("selected_full_object_"+id,eq(row.original_object,original.row.object));
+  check("selected_commands_"+id,eq(row.expected_axiom_commands,src.axiom_commands));
+  check("selected_emission_"+id,eq(row.original_emission_record,e));
+  check("selected_path_"+id,row.archive_relative_envelope_path==="p196-z4579-phase27-source-evidence/subjects/"+id+"/ORIGINAL_OBJECT.json");
+  check("selected_bytes_"+id,row.declared_envelope_bytes===e.bytes&&row.declared_envelope_bytes>0&&row.declared_envelope_bytes<=cfg.limits.envelope_bytes);
+  check("selected_unknown_envelope_"+id,row.envelope_git_blob===null&&row.envelope_sha256===null&&row.envelope_identity_status==="UNOBSERVED_UNTIL_AUTHENTICATED_ARTIFACT_MEMBER_READ");
+  rows.push({module:id,index:i,result_index:original.index,source:row.source,object:row.original_object,execution:row.execution,axioms:row.axioms,archive_path:row.archive_relative_envelope_path,envelope_bytes:row.declared_envelope_bytes});
+ }
+ check("excluded_nineteen_complete",plan.excluded_inline.length===19&&eq(plan.excluded_inline.map(x=>x.module).sort(),[...im.keys()].sort()));
+ for(const x of plan.excluded_inline){check("excluded_inline_"+x.module,x.read_from_artifact===false&&x.reason==="EXCLUDED_ALREADY_AUTHENTICATED_INLINE_COMPRESSED_ENVELOPE"&&eq(x.authentication_record,im.get(x.module))&&x.original_result_subject_index===rm.get(x.module).index);}
+ const failures=res.subjects.flatMap((x,i)=>x.status==="OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS"?[]:[{original_result_subject_index:i,module:x.module,original_status:x.status,source_git_blob:x.source_git_blob}]);
+ check("all_failures_and_blocks_exact",eq(failures,plan.excluded_failed_or_blocked));
+ check("selected_envelope_totals",plan.selected.reduce((a,x)=>a+x.declared_envelope_bytes,0)===99932351&&Math.max(...plan.selected.map(x=>x.declared_envelope_bytes))===17300450);
+ check("selected_raw_totals",plan.selected.reduce((a,x)=>a+x.original_object.bytes,0)===324162736&&Math.max(...plan.selected.map(x=>x.original_object.bytes))===56604880);
+ check("priority_raw_size",plan.selected[0].original_object.bytes===268816&&plan.selected[0].original_object.git_blob==="72b44a63ada94d1a010504deac987aabcefda269");
+ const markerChecks=[
+ ["strict_input_pin","validate_context",'pin_bytes(Path(__file__).read_bytes()) == full_pin(CFG["controller"])'],
+ ["strict_fixture_pin","validate_context",'pin_bytes((ROOT / "tests.py").read_bytes()) == full_pin(CFG["tests"])'],
+ ["branch_context","validate_context",'os.environ.get("GITHUB_REF") == "refs/heads/" + READER_BRANCH'],
+ ["attempt_one","validate_context",'os.environ.get("GITHUB_RUN_ATTEMPT") == "1"'],
+ ["publish_parent","authenticate_activation",'parent["parents"][0]["sha"] == ORIGINAL["head_sha"]'],
+ ["fresh_ref_before_acquisition","authenticate_activation",'api_json("/git/ref/heads/" + PUBLICATION_BRANCH, absent_ok=True) is None'],
+ ["first_reader","authenticate_metadata",'readers["total_count"] == 1 and len(readers["workflow_runs"]) == 1'],
+ ["original_digest","authenticate_metadata",'artifact["digest"] == "sha256:" + ORIGINAL["artifact_sha256"]'],
+ ["latch_before_acquisition","acquire_once",'write_new("ORIGINAL_ACQUISITION_LATCH.json", latch)'],
+ ["one_acquisition","acquire_once",'STATE["original_artifact_acquisitions"] == 0'],
+ ["stream_bound","acquire_once",'total <= LIMITS["archive_bytes"]'],
+ ["whole_original_hash","acquire_once",'digest.hexdigest() == ORIGINAL["artifact_sha256"]'],
+ ["one_zip_open","extract_and_preserve",'STATE["original_zip_opens"] == 0'],
+ ["selected_member_bound","extract_and_preserve",'stream.read(row["declared_envelope_bytes"] + 1)'],
+ ["selected_overflow","extract_and_preserve",'stream.read(1) == b""'],
+ ["envelope_kept_before_decode","extract_and_preserve",'write_new(local_name, data)'],
+ ["raw_full_identity","authenticate_envelope",'pin_bytes(raw) == expected'],
+ ["source_execution_bound","authenticate_envelope",'value["execution"] == selected["execution"]'],
+ ["excluded_raw_zero","extract_and_preserve",'"excluded_inline_raw_decodes": 0'],
+ ["priority_first","extract_and_preserve",'require((number == 0) == (row["module"] == PRIORITY_MODULE)'],
+ ["priority_independent","extract_and_preserve",'"scope_completion_independent": True'],
+ ["all139_before_publication","publish_complete",'authentication["object_count"] == 139 and len(STATE["completed_selected_objects"]) == 139'],
+ ["complete158","publish_complete",'len(expected) == 158'],
+ ["exact_tree_delta","publish_complete",'check_tree_delta(PUBLICATION_PARENT_TREE, tree["sha"], expected)'],
+ ["sole_commit_parent","publish_complete",'"parents": [PUBLICATION_PARENT]'],
+ ["one_ref_attempt","publish_complete",'STATE["reference_create_attempts"] == 0'],
+ ["no_ref_update","publish_complete",'api_json("/git/refs", "POST", {"ref": "refs/heads/" + PUBLICATION_BRANCH, "sha": commit_id})'],
+ ["final_ref_readback","publish_complete",'final["object"]["sha"] == commit_id'],
+ ["atomic_receipt","save_json",'os.replace(temporary, path)'],
+ ["owned_new_output","main",'OUT.mkdir(exist_ok=False)'],
+ ["deadline","main",'time.monotonic() + LIMITS["wall_seconds"]'],
+ ["readonly_main_order","main",'validate_context()\n    selected = bind_selection()\n    authenticate_activation()\n    authenticate_metadata()\n    archive = acquire_once()\n    authentication = extract_and_preserve(archive, selected)\n    publish_complete(authentication)']
+ ];
+ for(const[id,name,s]of markerChecks){check("source_contract_"+id,now[name].text.includes(s));}
+ check("no_process_execution",!/^import (subprocess|tarfile|socket|importlib)/m.test(controller)&&!/\b(os\.system|os\.exec|subprocess\.|eval\(|exec\()/.test(controller));
+ check("only_api_get_post",now.api_json.text.includes('method == "GET"')&&now.api_json.text.includes('method == "POST"')&&!/method == "(PATCH|DELETE|PUT)"/.test(controller));
+ check("redirect_strips_credentials",now.ArtifactRedirect.text.includes('return urllib.request.Request(newurl, headers={"User-Agent"')&&!now.ArtifactRedirect.text.includes('"Authorization"'));
+ check("metadata_redirect_forbidden",now.NoRedirect.text.includes('raise RuntimeError("unexpected metadata redirect")'));
+ check("no_automatic_retry",controller.includes("no automatic retry")&&!/\b(?:retry|retries)\s*=/.test(controller));
+ check("data_publication_skip_ci",now.publish_complete.text.includes("[skip ci]"));
+ check("exact_resource_bounds",eq(cfg.limits,{wall_seconds:2700,address_space_bytes:6442450944,cpu_seconds:600,archive_bytes:805306368,zip_members:8192,total_declared_uncompressed_bytes:2147483648,member_bytes:67108864,envelope_bytes:33554432,total_selected_envelope_bytes:134217728,raw_object_bytes:67108864,http_json_bytes:50331648,base64_log_bytes:16777216,part_bytes:131072,write_pacing_seconds:1.1}));
+ const cfgText=bindings.__inputs_text,hash=H.pin(cfgText).sha256;
+ check("workflow_exact_bootstrap",workflow.split(hash).length===2);
+ const normalized=workflow.replace(hash,"INPUTS_SHA256_PLACEHOLDER");
+ check("workflow_normalized_shape",H.pin(normalized).sha256===cfg.workflow_shape_sha256);
+ check("workflow_fixed_branch",workflow.includes("      - "+cfg.branch));
+ check("workflow_permissions",workflow.includes("permissions:\n  contents: write\n  actions: read\n"));
+ check("workflow_no_manual_dispatch",!workflow.includes("workflow_dispatch"));
+ check("workflow_four_steps",(workflow.match(/^      - name:/gm)||[]).length===4);
+ check("workflow_fixture_timeout",workflow.includes('timeout --signal=TERM --kill-after=5s 120s python3 -u -'));
+ check("workflow_fixture_as",workflow.includes("resource.setrlimit(resource.RLIMIT_AS, (2147483648, 2147483648))"));
+ check("workflow_runtime_timeout",workflow.includes('timeout --signal=TERM --kill-after=15s 2700s python3 -u'));
+ check("workflow_live_tee",workflow.includes('| tee "$RUNNER_TEMP/p196-native218-object-custody-control/STDOUT.txt"'));
+ check("workflow_both_statuses",workflow.includes('pipeline_statuses=("${PIPESTATUS[@]}")')&&workflow.includes('controller_rc=${pipeline_statuses[0]}')&&workflow.includes('tee_rc=${pipeline_statuses[1]}'));
+ check("workflow_preserves_original_and_partial",workflow.includes("if: always()")&&workflow.includes("${{ runner.temp }}/p196-native218-original-object-custody/")&&workflow.includes("overwrite: false"));
+ check("workflow_no_stdout_recapture",!workflow.includes('cat "$RUNNER_TEMP/p196-native218-object-custody-control/STDOUT.txt"'));
+ check("workflow_cancellation_qualification",workflow.includes("An interrupted step may lack this final outer receipt"));
+ check("future_publication_scope",cfg.publication.original_envelopes===139&&cfg.publication.priority_raw_objects===1&&cfg.publication.create_once===true&&cfg.publication.skip_ci===true);
+ return {schema:"p196-native218-missing139-independent-core-comparison-v1",status:checks.every(x=>x.pass)?"FULL_CORE_SOURCE_API_AND_METADATA_PASS_FIXTURES_PENDING":"CHECK_FAILURE_REQUIRES_INSPECTION",
+ checks,counts:{checks:checks.length,failures:checks.filter(x=>!x.pass).length,complete_functions:33,classes:2,selected:139,excluded_inline:19,successes:158,failed:5,blocked:55},
+ functions,exact_inherited_helpers:comparisons,selected_records:rows,retained_failures_and_blocks:failures,
+ execution:{subject_invocations:0,Python_invocations:0,fixture_invocations:0,original_artifact_acquisitions:0,original_log_requests:0,ZIP_opens:0,gzip_decodes:0,reference_changes:0},
+ qualification:"Independent full stored-source reading and metadata comparison only. Actual ZIP/envelope identities remain unobserved until the authorized sole reader. Fixture and immutable activation-boundary peers remain separate."};
+}

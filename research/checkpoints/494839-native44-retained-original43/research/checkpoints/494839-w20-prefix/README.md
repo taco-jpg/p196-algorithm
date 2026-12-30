@@ -1,0 +1,60 @@
+# Exceptional W20 prefix: finite extension through the unseen neighbor
+
+Status: complete Lean source draft; canonical compilation/replay pending.
+
+Actual source: `ExceptionalPrefix.lean.txt`.
+Intended canonical module: `P196.W20ScalarT240.ExceptionalPrefix`.
+Source SHA256:
+`5880137f6873d585bfaa01ef9bfdfc9c7ce0b36199d3a6a5e6b73c1919495152`.
+
+The only import is the canonical `P196.W20ScalarT240.Spec`. The source calls
+its original `norm`, ports, `clock`, `advance`, and `cut` definitions directly.
+It does not copy or reprove normalization, head, triple, or graph foundations.
+
+## Executable relation
+
+`partialRaw` produces only the known raw prefix cells, with no appended scalar
+cell. Low normalization starts at the actual exterior low port. Reverse high
+normalization starts at an explicitly supplied deeper-suffix carry bit.
+`partialEdgeB` checks coefficient bounds, the actual exterior high exit, and
+the actual moving/nonmoving prefix. Moving edges check the consumed head
+against the next exterior row at the OLD cut index before dropping it.
+
+The shared finite sequence is:
+
+| Edge | Source | Deeper carry | Target |
+|---|---|---|---|
+|48|7,12,9,18,2|0|10,3,9,11|
+|49|10,3,9,11|0|0,8,9,2|
+|50|0,8,9,2|0|6,8,17,11|
+|51|6,8,17,11|1|13,17,15,4|
+|52|13,17,15,4|0|12,14,10|
+
+The moving consumed heads at48 and52 are7 and5 respectively, matching the
+original exterior ports. All intermediate source/target lists are shared
+literal definitions.
+
+## Public endpoints
+
+- `W20ScalarT240.ExceptionalPrefix.shared_prefix_chain` checks all five edges.
+- `W20ScalarT240.ExceptionalPrefix.phase51_unique_neighbor` states, for every
+  `x <= 18` and `c <= 1`, that the edge from `[6,8,17,x]` to `[13,17,15,4]`
+  at51 is accepted exactly when `x=11` and `c=1`.
+
+The private finite certificate checks all38 possible coefficient/carry pairs.
+An independent direct normalization readout also returned only `(11,1)`.
+Thus the two historical captured-set candidates10 and14 do not produce this
+fixed target prefix for either carry bit. No historical closed-set census
+is rerun or formalized here.
+
+## Exact scope
+
+The deeper carry remains independent at each edge. The relation includes no
+full low-exit equation, scalar boundary, or temporal consistency of the
+unobserved suffixes. The observed prefix shrinks at each moving edge.
+This is not a full `capsB` witness, a240-edge return, or an ordinary capture
+certificate. It supplies a finite compatible partial-prefix choice of the
+previously unseen neighbor11, rather than asserting full cap realizability.
+
+Parent owns publication and the canonical gate. No local competing compiler,
+new projection, or search was started for this draft.

@@ -1,0 +1,132 @@
+import P196.W20ScalarT240.CyclicPrefixPhysical
+
+/-! Source-only consumer of the proposed cyclic prefix adapter. The longer
+six-cell horizon retains one observed coefficient, rather than two.
+No full-cap feasibility converse or P196 verdict is asserted. -/
+namespace W20ScalarT240.OuterSix53LongHorizon
+open ExceptionalPrefix CyclicPrefixPhysical
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+private theorem checked_53_0 : ∀ x : Fin 19,
+    cyclicPrefixChainB 20 53 [12,10,5,6,5,x.val]=false := by
+  decide +kernel
+
+private theorem checked_53_1 : ∀ x : Fin 19,
+    cyclicPrefixChainB 20 53 [12,14,15,1,5,x.val]=false := by
+  decide +kernel
+
+private theorem checked_133_0 : ∀ x : Fin 19,
+    cyclicPrefixChainB 20 133 [12,10,5,6,5,x.val]=false := by
+  decide +kernel
+
+private theorem checked_133_1 : ∀ x : Fin 19,
+    cyclicPrefixChainB 20 133 [12,14,15,1,5,x.val]=false := by
+  decide +kernel
+
+private theorem checked_213_0 : ∀ x : Fin 19,
+    cyclicPrefixChainB 20 213 [12,10,5,6,5,x.val]=false := by
+  decide +kernel
+
+private theorem checked_213_1 : ∀ x : Fin 19,
+    cyclicPrefixChainB 20 213 [12,14,15,1,5,x.val]=false := by
+  decide +kernel
+
+theorem finite_exclusion (k : Fin 3) (x : Fin 19) :
+    cyclicPrefixChainB 20 (53+80*k.val) [12,10,5,6,5,x.val]=false ∧
+    cyclicPrefixChainB 20 (53+80*k.val) [12,14,15,1,5,x.val]=false := by
+  rcases k with ⟨k,hk⟩
+  have hc : k=0 ∨ k=1 ∨ k=2 := by omega
+  rcases hc with rfl | rfl | rfl
+  · exact ⟨checked_53_0 x,checked_53_1 x⟩
+  · exact ⟨checked_133_0 x,checked_133_1 x⟩
+  · exact ⟨checked_213_0 x,checked_213_1 x⟩
+
+private theorem take_six (Q : List Nat) (h : 6≤Q.length) :
+    Q.take 6=[Q.getD 0 0,Q.getD 1 0,Q.getD 2 0,Q.getD 3 0,
+      Q.getD 4 0,Q.getD 5 0] := by
+  cases Q with
+  | nil => simp at h
+  | cons a Q =>
+    cases Q with
+    | nil => simp at h
+    | cons b Q =>
+      cases Q with
+      | nil => simp at h
+      | cons c Q =>
+        cases Q with
+        | nil => simp at h
+        | cons d Q =>
+          cases Q with
+          | nil => simp at h
+          | cons e Q =>
+            cases Q with
+            | nil => simp at h
+            | cons f Q => rfl
+
+private theorem extend_five (Q p : List Nat) (h : 6≤Q.length)
+    (hp : Q.take 5=p) :
+    Q.take 6=p++[Q.getD 5 0] := by
+  have hs := take_six Q h
+  have he := congrArg (fun A : List Nat => A.take 5) hs
+  simp only [List.take_take, show min 5 6 = 5 from rfl] at he
+  rw [hp] at he
+  have hf : [Q.getD 0 0,Q.getD 1 0,Q.getD 2 0,Q.getD 3 0,
+      Q.getD 4 0]=p := by simpa using he.symm
+  calc
+    Q.take 6 = [Q.getD 0 0,Q.getD 1 0,Q.getD 2 0,Q.getD 3 0,
+        Q.getD 4 0] ++ [Q.getD 5 0] := hs
+    _ = p ++ [Q.getD 5 0] := by rw [hf]
+
+private theorem room (k : Fin 3) : movingCount 20 (53+80*k.val)<6 := by
+  rcases k with ⟨k,hk⟩
+  have hc : k=0 ∨ k=1 ∨ k=2 := by omega
+  rcases hc with rfl | rfl | rfl <;> decide +kernel
+
+/-- Neither five-cell prefix can occur in a cap of width at least six. -/
+theorem caps_excludes_two_prefixes (width : Nat) (rows : List (List Nat))
+    (hw : 6≤width) (h : capsB width rows=true) (k : Fin 3) :
+    let Q := rows.getD (53+80*k.val) []
+    Q.take 5≠[12,10,5,6,5] ∧ Q.take 5≠[12,14,15,1,5] := by
+  dsimp only
+  have hk := k.isLt
+  let t := 53+80*k.val
+  let Q := rows.getD t []
+  have ht : t<240 := by dsimp [t]; omega
+  have hlen : Q.length=width := (caps_head_data width rows h t ht).source_length
+  have he : edgeB width t Q (rows.getD ((t+1)%240) [])=true := by
+    have hh := h
+    simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at hh
+    exact (List.all_eq_true.mp hh.2) t (List.mem_range.mpr ht)
+  have hp6 := edge_partial_prefix width t Q
+    (rows.getD ((t+1)%240) []) 6 he ht (by decide) hw
+  have hx : Q.getD 5 0≤18 := by
+    have hb := hp6
+    simp only [partialEdgeB,Bool.and_eq_true,decide_eq_true_eq] at hb
+    have hs := hb.1.1.1.1.2
+    rw [take_six Q (by omega)] at hs
+    exact of_decide_eq_true (List.all_eq_true.mp hs (Q.getD 5 0) (by simp))
+  have hc := caps_cyclic_prefix_chain width rows h 20 t 6 ht hw (room k)
+  change cyclicPrefixChainB 20 t (Q.take 6)=true at hc
+  have hf := finite_exclusion k ⟨Q.getD 5 0,by omega⟩
+  change cyclicPrefixChainB 20 t [12,10,5,6,5,Q.getD 5 0]=false ∧
+    cyclicPrefixChainB 20 t [12,14,15,1,5,Q.getD 5 0]=false at hf
+  constructor
+  · intro hp
+    have hq : Q.take 5=[12,10,5,6,5] := hp
+    have h6 : Q.take 6=[12,10,5,6,5,Q.getD 5 0] :=
+      extend_five Q _ (by omega) hq
+    rw [h6,hf.1] at hc
+    cases hc
+  · intro hp
+    have hq : Q.take 5=[12,14,15,1,5] := hp
+    have h6 : Q.take 6=[12,14,15,1,5,Q.getD 5 0] :=
+      extend_five Q _ (by omega) hq
+    rw [h6,hf.2] at hc
+    cases hc
+
+#print axioms finite_exclusion
+#print axioms caps_excludes_two_prefixes
+end W20ScalarT240.OuterSix53LongHorizon

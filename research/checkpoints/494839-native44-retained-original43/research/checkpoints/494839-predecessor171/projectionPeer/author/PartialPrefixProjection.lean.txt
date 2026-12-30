@@ -1,0 +1,114 @@
+import P196.W20ScalarT240.PrefixPhysical
+
+/-! Arbitrary partial-edge truncation preserves the induced suffix carry.
+This supplies the projection needed when extending a finite prefix graph. -/
+namespace W20ScalarT240.PartialPrefixProjection
+open ExceptionalPrefix
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+/-- Raw partial rows split with the actual omitted reversed-suffix carry. -/
+theorem partialRaw_append_take (t : Nat) (A B : List Nat) (c : Nat) :
+    (partialRaw t (A ++ B) c).take A.length =
+      partialRaw t A (norm B.reverse c).2 := by
+  have raw_get (Q : List Nat) (d i : Nat) (hi : i < Q.length) :
+      (partialRaw t Q d).getD i 0 =
+        (norm Q (leftLow t (cut t))).1.getD i 0 +
+          (if clock t = 0 then (norm Q.reverse d).1.reverse.getD i 0
+           else if i = 0 then leftHighDigit t (cut t + 19)
+           else (norm Q.reverse d).1.reverse.getD (i - 1) 0) := by
+    simp only [partialRaw, List.getD_eq_getElem?_getD, List.getElem?_map,
+      List.getElem?_range hi, Option.map_some, Option.getD_some]
+    rfl
+  have hleft : ((partialRaw t (A ++ B) c).take A.length).length = A.length := by
+    simp only [partialRaw, List.length_map, List.length_range,
+      List.length_take, List.length_append]
+    exact Nat.min_eq_left (by omega)
+  have hright : (partialRaw t A (norm B.reverse c).2).length = A.length := by
+    simp only [partialRaw, List.length_map, List.length_range]
+  apply W20ScalarGauge.list_eq_of_getD _ _ (hleft.trans hright.symm)
+  intro i hi
+  have hiA : i < A.length := by simpa only [hleft] using hi
+  have hiAB : i < (A ++ B).length := by simp only [List.length_append]; omega
+  have low_eq : (norm (A ++ B) (leftLow t (cut t))).1.getD i 0 =
+      (norm A (leftLow t (cut t))).1.getD i 0 := by
+    have hn : i < (norm A (leftLow t (cut t))).1.length := by
+      simpa only [norm_length_eq] using hiA
+    rw [norm_append_eq]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left hn]
+  have high_eq (j : Nat) (hj : j < A.length) :
+      (norm (A ++ B).reverse c).1.reverse.getD j 0 =
+        (norm A.reverse (norm B.reverse c).2).1.reverse.getD j 0 := by
+    have hn : j < (norm A.reverse (norm B.reverse c).2).1.reverse.length := by
+      simpa only [List.length_reverse, norm_length_eq] using hj
+    rw [List.reverse_append, norm_append_eq, List.reverse_append]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left hn]
+  have take_eq : ((partialRaw t (A ++ B) c).take A.length).getD i 0 =
+      (partialRaw t (A ++ B) c).getD i 0 := by
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hiA]
+  rw [take_eq, raw_get (A ++ B) c i hiAB,
+    raw_get A (norm B.reverse c).2 i hiA, low_eq]
+  by_cases hg : clock t = 0
+  · simp only [if_pos hg]
+    rw [high_eq i hiA]
+  · simp only [if_neg hg]
+    by_cases hz : i = 0
+    · simp only [if_pos hz]
+    · simp only [if_neg hz]
+      rw [high_eq (i-1) (by omega)]
+
+/-- The same longer edge projects to a shorter accepted partial edge,
+including the actual consumed head on a moving edge. -/
+theorem partial_edge_append_prefix (t : Nat) (A B dst : List Nat) (c : Nat)
+    (he : partialEdgeB t (A ++ B) dst c = true) (hA : 0 < A.length) :
+    partialEdgeB t A (dst.take (A.length - advance t))
+      (norm B.reverse c).2 = true := by
+  have h := he
+  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨ht, _hpos⟩, hs⟩, hd⟩, hc⟩, hhigh⟩, hout⟩
+  have hbA : A.all (fun x => decide (x ≤ 18)) = true := by
+    apply List.all_eq_true.mpr
+    intro x hx
+    exact List.all_eq_true.mp hs x (List.mem_append.mpr (Or.inl hx))
+  have hbB : ∀ x ∈ B.reverse, x ≤ 18 := by
+    intro x hx
+    exact of_decide_eq_true (List.all_eq_true.mp hs x
+      (List.mem_append.mpr (Or.inr (List.mem_reverse.mp hx))))
+  have hbDst : (dst.take (A.length - advance t)).all
+      (fun x => decide (x ≤ 18)) = true := by
+    apply List.all_eq_true.mpr
+    intro x hx
+    exact List.all_eq_true.mp hd x (List.mem_of_mem_take hx)
+  have hcB : (norm B.reverse c).2 ≤ 1 := norm_carry_le_one B.reverse c hbB hc
+  have hhighA : (norm A.reverse (norm B.reverse c).2).2 = leftHigh t (cut t) := by
+    simpa only [List.reverse_append, norm_append_eq] using hhigh
+  have hraw := partialRaw_append_take t A B c
+  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨⟨⟨⟨⟨⟨ht, hA⟩, hbA⟩, hbDst⟩, hcB⟩, hhighA⟩, ?_⟩
+  by_cases hm : advance t = 1
+  · simp only [hm, ite_true, Bool.and_eq_true, decide_eq_true_eq] at hout ⊢
+    constructor
+    · rw [← hraw]
+      simpa only [List.getD_eq_getElem?_getD,
+        List.getElem?_take_of_lt hA] using hout.1
+    · rw [← hraw, List.drop_take, hout.2]
+  · have hz : advance t = 0 := by
+      by_cases hmod : t % 4 = 0
+      · exact False.elim (hm (by simp only [advance, if_pos hmod]))
+      · simp only [advance, if_neg hmod]
+    simp only [if_neg hm, decide_eq_true_eq] at hout ⊢
+    rw [hz, Nat.sub_zero, ← hraw, hout]
+
+/-- One appended coefficient induces exactly the shorter inward carry. -/
+theorem partial_edge_one_column (t : Nat) (A dst : List Nat) (x c : Nat)
+    (he : partialEdgeB t (A ++ [x]) dst c = true) (hA : 0 < A.length) :
+    partialEdgeB t A (dst.take (A.length - advance t)) ((x+c)/10) = true := by
+  simpa only [List.reverse_cons, List.reverse_nil, List.nil_append, norm]
+    using partial_edge_append_prefix t A [x] dst c he hA
+
+#print axioms partialRaw_append_take
+#print axioms partial_edge_append_prefix
+#print axioms partial_edge_one_column
+end W20ScalarT240.PartialPrefixProjection

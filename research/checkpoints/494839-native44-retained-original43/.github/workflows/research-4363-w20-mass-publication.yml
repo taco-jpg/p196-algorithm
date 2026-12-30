@@ -1,0 +1,83 @@
+name: research-4363-w20-mass-publication
+on:
+  push:
+    branches: [research/4363-w20-mass-publication]
+permissions:
+  contents: write
+concurrency:
+  group: research-4363-w20-mass-publication
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "140"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore source-bound verification cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Run unchanged source verification gate
+        timeout-minutes: 155
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 tools/verify.py --changed fdbc16f0eee042a8b7633e38ebad4466c6a4b468 --report-json "$RUNNER_TEMP/w20-mass-publication-verification.json" 2>&1 | tee "$RUNNER_TEMP/w20-mass-publication-verification.log"
+      - name: Preserve successful source-bound receipt
+        shell: bash
+        run: |
+          mkdir -p reports/research/W20ScalarT240Mass
+          cp "$RUNNER_TEMP/w20-mass-publication-verification.json" reports/research/W20ScalarT240Mass/verification.json
+      - name: Regenerate catalogs and check local references
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Commit verified receipt and generated catalogs to isolated branch
+        env:
+          EXPECTED_PUBLICATION_BRANCH: research/4363-w20-mass-publication
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
+          git diff --exit-code -- lean tools .github
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/W20ScalarT240Mass/verification.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record exact W20 physical mass verification and regenerated research catalogs'
+            git push origin HEAD:refs/heads/research/4363-w20-mass-publication
+          fi
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          git rev-parse HEAD
+      - name: Retain exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w20-mass-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/w20-mass-publication-verification.json
+            ${{ runner.temp }}/w20-mass-publication-verification.log
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve verified dependency cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

@@ -1,0 +1,80 @@
+import P196.W20ScalarT240.ExceptionalPrefix
+
+/-!
+Exploratory computation only.
+The initial Q22 prefix and the three requested later filters are fixed.
+Every omitted-source high carry is relaxed independently to 0 or 1.
+No full-cap realization, source-carry correlation, theorem, or official
+acceptance follows from a surviving path. No earlier census is recomputed.
+-/
+namespace W20ScalarT240.SemanticForward22To36
+open ExceptionalPrefix
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+structure Trace where
+  current : List Nat
+  reverseRows : List (List Nat)
+  reverseCarries : List Nat
+deriving Repr, BEq
+
+def initial (v : Nat) : Trace :=
+  let q := [18,11,6,13,16,15,9,7,9,v]
+  { current := q, reverseRows := [q], reverseCarries := [] }
+
+def destination (t : Nat) (q : List Nat) (h : Nat) : List Nat :=
+  (partialRaw t q h).drop (advance t)
+
+def requestedFilter (phase : Nat) (q : List Nat) : Bool :=
+  if phase = 27 then q.getD 6 0 == 2
+  else if phase = 31 then q.take 5 == [8,10,10,9,13]
+  else if phase = 36 then q.getD 4 0 == 15
+  else true
+
+def extend (fullPrefixGuard : Bool) (t : Nat) (tr : Trace) : List Trace :=
+  ([0,1] : List Nat).filterMap fun h =>
+    let dst := destination t tr.current h
+    if (!fullPrefixGuard || partialEdgeB t tr.current dst h) &&
+        requestedFilter (t+1) dst then
+      some { current := dst
+             reverseRows := dst :: tr.reverseRows
+             reverseCarries := h :: tr.reverseCarries }
+    else none
+
+def atPhase (tr : Trace) (phase : Nat) : List Nat :=
+  tr.reverseRows.reverse.getD (phase-22) []
+
+def uniqueRows (trs : List Trace) (phase : Nat) : List (List Nat) :=
+  (trs.map fun tr => atPhase tr phase).eraseDups
+
+def uniqueCoordinates (trs : List Trace) (phase : Nat) : List (List Nat) :=
+  match uniqueRows trs phase with
+  | [] => []
+  | q :: _ =>
+      (List.range q.length).map fun i =>
+        ((uniqueRows trs phase).map fun row => row.getD i 0).eraseDups
+
+def run (fullPrefixGuard : Bool) (v : Nat) : IO Unit := do
+  IO.println s!"BEGIN fullPrefixGuard={fullPrefixGuard} V={v}"
+  let mut traces := [initial v]
+  IO.println s!"STAGE phase=22 paths={traces.length} uniqueRows={(uniqueRows traces 22).length}"
+  for t in List.range' 22 14 do
+    traces := traces.flatMap (extend fullPrefixGuard t)
+    IO.println s!"STAGE phase={t+1} paths={traces.length} uniqueRows={(uniqueRows traces (t+1)).length}"
+  IO.println s!"FINAL fullPrefixGuard={fullPrefixGuard} V={v} paths={traces.length}"
+  for phase in List.range' 22 15 do
+    IO.println s!"ROWS phase={phase} rows={repr (uniqueRows traces phase)}"
+    IO.println s!"DOMAINS phase={phase} domains={repr (uniqueCoordinates traces phase)}"
+  IO.println s!"CARRIES traces={repr (traces.map fun tr => tr.reverseCarries.reverse)}"
+  IO.println s!"END fullPrefixGuard={fullPrefixGuard} V={v}"
+
+#eval do
+  run false 17
+  run false 9
+  run true 17
+  run true 9
+
+end W20ScalarT240.SemanticForward22To36
+

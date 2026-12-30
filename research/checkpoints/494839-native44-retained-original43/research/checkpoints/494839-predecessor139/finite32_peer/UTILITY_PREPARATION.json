@@ -1,0 +1,190 @@
+{
+  "schema": "p196-independent-triple32-review-utility-preparation-v1",
+  "scope": "review utility only; subject sources untouched",
+  "original_utility_full": "function reviewIncomingTriple32(input,H){\n const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(name,pass,detail={})=>checks.push({name,pass:!!pass,...detail});\n const {index,manifest,handoff,sourceIndex,projection,image,cp,identities,partitions,imports,api,basis,publication,texts}=input;\n const sourceRows=sourceIndex.sources,lookup=module=>texts[sourceRows.find(x=>x.module===module)?.pin.git_blob];\n function decls(s){const ms=[...s.matchAll(/^(def|theorem|structure) (\\w+)\\b/gm)];return ms.map((m,i)=>{let full=s.slice(m.index,ms[i+1]?.index??s.length);const stops=[full.indexOf(\"\\n/--\"),full.indexOf(\"\\n#print axioms\"),full.indexOf(\"\\nend \")].filter(x=>x>=0);full=full.slice(0,stops.length?Math.min(...stops):undefined).trim();const at=m[1]===\"structure\"?-1:(m[1]===\"theorem\"?full.indexOf(\":= by\"):full.indexOf(\":=\"));if(m[1]!==\"structure\"&&at<0)throw Error(\"body boundary\");const type=at<0?full:full.slice(0,at).trim(),body=at<0?null:full.slice(at+2).trim();return{name:m[2],kind:m[1],full,type,body,full_pin:H.pin(full),type_pin:H.pin(type),body_pin:body===null?null:H.pin(body)};});}\n const input61=cp.continuation136.sixty_one_labels,allowed=new Set(input61.map(x=>JSON.stringify(x)));\n check(\"input61_unique\",input61.length===61&&allowed.size===61);\n const selected=[],first=[],output32=[],seen=new Set();\n image.image.forEach((record,i)=>{const triple=record.parameter.slice(0,3);if(allowed.has(JSON.stringify(triple))){selected.push({image_index:i,parameter:record.parameter,exact_record_pin:H.pin(JSON.stringify(record))});const key=JSON.stringify(triple);if(!seen.has(key)){seen.add(key);output32.push(triple);first.push({triple,image_index:i});}}});\n check(\"saved_projection_input61\",eq(input61,projection.input61));\n check(\"saved_projection_selected_records\",eq(selected,projection.selected_records));\n check(\"saved_projection_first_occurrences\",eq(first,projection.first_occurrences));\n check(\"saved_projection_output32\",eq(output32,projection.output32));\n check(\"saved_counts\",image.image.length===1269&&selected.length===351&&output32.length===32);\n const future=new Set(image.surviving_triples.map(x=>JSON.stringify(x))),outside=output32.filter(x=>!future.has(JSON.stringify(x)));\n check(\"future_filter_not_imported\",eq(outside,[[10,0,12]])&&eq(outside,projection.only_triple_outside_saved_future_surviving_triples));\n for(let i=0;i<selected.length;i++)check(\"saved_record:\"+i,eq(selected[i],projection.selected_records[i]));\n const ns=\"W20ScalarT240.Terminal20IncomingTwoEdgeTripleSupport\",stem=\"P196.W20ScalarT240.\",defsModule=stem+\"Terminal20IncomingTwoEdgeTripleDefinitions\",aggModule=stem+\"Terminal20IncomingTwoEdgeTripleSupport\";\n const opts=\"set_option autoImplicit false\\nset_option Elab.async false\\nset_option maxHeartbeats 8000000\\nset_option maxRecDepth 10000\\n\";\n const tuple=xs=>\"[\"+xs.map(x=>\"(\"+x.join(\",\")+\")\").join(\",\\n    \")+\"]\";\n const defs=`import ${stem}Terminal20IncomingTwoEdgeArithmetic\\n\\nnamespace ${ns}\\nopen Terminal20IncomingTwoEdgeArithmetic\\n${opts}\\n/-- The unchanged CP136 literal parameter domain. -/\\ndef input61 : List (Nat × Nat × Nat) :=\\n  ${tuple(input61)}\\n\\n/-- Stable projection of saved arithmetic-image records, without later-history filtering. -/\\ndef output32 : List (Nat × Nat × Nat) :=\\n  ${tuple(output32)}\\n\\ndef triple (E X Y Z c20 c21 : Nat) : Nat × Nat × Nat :=\\n  let q := coordinates E X Y Z c20 c21\\n  (q.V,q.K,q.x)\\n\\ndef pieceClaim (E X Y : Nat) : Prop :=\\n  ∀ (Z : Fin 19) (c20 c21 : Fin 2),\\n    movingCompatible E X Y Z.val c20.val c21.val →\\n    triple E X Y Z.val c20.val c21.val ∈ input61 →\\n    triple E X Y Z.val c20.val c21.val ∈ output32\\n\\ndef rowClaim (E X : Nat) : Prop :=\\n  ∀ (Y : Fin 19), pieceClaim E X Y.val\\n\\nend ${ns}\\n`;\n check(\"complete_definitions_exact\",lookup(defsModule)===defs);\n const rowEvidence=[],partEvidence=[],modules=[defsModule],fullDeclarations=[];\n for(const E of [6,15])for(let X=0;X<19;X++){\n  const suffix=`E${String(E).padStart(2,\"0\")}X${String(X).padStart(2,\"0\")}`,module=stem+\"Terminal20IncomingTwoEdgeTriple\"+suffix;modules.push(module);\n  let expected=`import ${defsModule}\\n\\nnamespace ${ns}.${suffix}\\nopen Terminal20IncomingTwoEdgeTripleSupport Terminal20IncomingTwoEdgeArithmetic\\n${opts}\\n/-- Closed parts fix E, X and Y; only Z and the two finite carries remain quantified. -/\\n`;\n  for(let Y=0;Y<19;Y++)expected+=`theorem part${String(Y).padStart(2,\"0\")} : pieceClaim ${E} ${X} ${Y} := by\\n  unfold pieceClaim movingCompatible\\n  decide +kernel\\n\\n`;\n  const row=`theorem row : rowClaim ${E} ${X} := by\\n  unfold rowClaim\\n  intro Y\\n  have hy := Y.isLt\\n  have casesY : ${Array.from({length:19},(_,i)=>\"Y.val=\"+i).join(\" ∨ \")} := by omega\\n  rcases casesY with ${Array.from({length:19},(_,i)=>\"h\"+i).join(\" | \")}\\n`+\n   Array.from({length:19},(_,i)=>`  · simpa only [h${i}] using part${String(i).padStart(2,\"0\")}\\n`).join(\"\");\n  expected+=row+`\\n#print axioms row\\nend ${ns}.${suffix}\\n`;\n  const actual=lookup(module);check(\"whole_row_module:\"+suffix,actual===expected);\n  const parsed=decls(actual),pub=partitions.rows.find(x=>x.E===E&&x.X===X);\n  check(\"row_union_full:\"+suffix,!!pub&&pub.module===module&&eq(pub.union,parsed.find(x=>x.name===\"row\"))&&eq(pub.parts,Array.from({length:19},(_,i)=>\"part\"+String(i).padStart(2,\"0\"))));\n  rowEvidence.push({E,X,module,source:H.pin(actual),union:parsed.find(x=>x.name===\"row\"),finite_values:Array.from({length:19},(_,i)=>i)});\n  for(let Y=0;Y<19;Y++){\n   const name=\"part\"+String(Y).padStart(2,\"0\"),d=parsed.find(x=>x.name===name),p=partitions.parts.find(x=>x.E===E&&x.X===X&&x.Y===Y);\n   check(\"part_type:\"+suffix+\":\"+Y,d?.type===`theorem ${name} : pieceClaim ${E} ${X} ${Y}`);\n   check(\"part_proof:\"+suffix+\":\"+Y,d?.body===\"by\\n  unfold pieceClaim movingCompatible\\n  decide +kernel\");\n   check(\"partition_record:\"+suffix+\":\"+Y,!!p&&p.module===module&&p.name===name&&eq(p.full_pin,d.full_pin)&&eq(p.type_pin,d.type_pin)&&eq(p.body_pin,d.body_pin)&&eq(p.remaining_domain,{Z:\"Fin 19\",c20:\"Fin 2\",c21:\"Fin 2\"}));\n   partEvidence.push({E,X,Y,module,name,full_pin:d.full_pin,remaining_domain:{Z:19,c20:2,c21:2},assignment_count:76});\n  }\n }\n modules.push(aggModule);\n check(\"source_module_inventory\",eq(modules,sourceRows.map(x=>x.module)));\n let aggregate=modules.slice(1,-1).map(x=>\"import \"+x).join(\"\\n\")+`\\n\\nnamespace ${ns}\\nopen Terminal20IncomingTwoEdgeArithmetic\\n${opts}\\n/-- A bounded SAME-coordinate arithmetic input in the retained 61-domain has one of the 32 triples.\\nThis is a necessary arithmetic implication, not a cap-existence or later-history assertion. -/\\ntheorem bounded_triple_mem (E X Y Z c20 c21 : Nat)\\n    (hbounded : bounded E X Y Z c20 c21)\\n    (hmoving : movingCompatible E X Y Z c20 c21)\\n    (hinput : triple E X Y Z c20 c21 ∈ input61) :\\n    triple E X Y Z c20 c21 ∈ output32 := by\\n  change (E=6 ∨ E=15) ∧ X≤18 ∧ Y≤18 ∧ Z≤18 ∧ c20≤1 ∧ c21≤1 at hbounded\\n  rcases hbounded with ⟨hE,hX,hY,hZ,hc20,hc21⟩\\n  have casesX : ${Array.from({length:19},(_,i)=>\"X=\"+i).join(\" ∨ \")} := by omega\\n  rcases hE with rfl | rfl\\n`;\n for(const E of [6,15]){aggregate+=`  · rcases casesX with ${Array.from({length:19},()=>\"rfl\").join(\" | \")}\\n`;for(let X=0;X<19;X++){const suffix=`E${String(E).padStart(2,\"0\")}X${String(X).padStart(2,\"0\")}`;aggregate+=`    · exact ${suffix}.row ⟨Y,by omega⟩ ⟨Z,by omega⟩\\n        ⟨c20,by omega⟩ ⟨c21,by omega⟩ hmoving hinput\\n`;}}\n aggregate+=`\\n#print axioms bounded_triple_mem\\nend ${ns}\\n`;\n check(\"complete_public_aggregate_exact\",lookup(aggModule)===aggregate);\n let printed=0;\n for(const row of sourceRows){\n  const s=texts[row.pin.git_blob],ds=decls(s),ident=identities.files.find(x=>x.module===row.module);\n  check(\"source_pin:\"+row.module,eq(H.pin(s),row.pin));check(\"decl_inventory:\"+row.module,!!ident&&eq(ident.source,row.pin)&&ident.declarations.length===ds.length);\n  for(const d of ds){const rec=ident?.declarations.find(x=>x.name===d.name);check(\"full_decl:\"+row.module+\":\"+d.name,!!rec&&d.full===rec.full);check(\"full_type:\"+row.module+\":\"+d.name,!!rec&&d.type===rec.type);check(\"full_body:\"+row.module+\":\"+d.name,!!rec&&d.body===rec.body);check(\"three_hashes:\"+row.module+\":\"+d.name,!!rec&&eq(d.full_pin,rec.full_pin)&&eq(d.type_pin,rec.type_pin)&&eq(d.body_pin,rec.body_pin));}\n  fullDeclarations.push({module:row.module,source:row.pin,declarations:ds});\n  const imps=s.split(\"\\n\").filter(x=>x.startsWith(\"import \")).map(x=>x.slice(7));\n  const commands=s.split(\"\\n\").filter(x=>x.startsWith(\"#print axioms \")).map(x=>x.slice(14));\n  printed+=commands.length;\n  check(\"source_imports:\"+row.module,eq(imps,row.imports)&&eq(imps,imports.imports[row.module]));\n  check(\"source_prints:\"+row.module,eq(commands,row.axiom_commands.map(x=>x.split(\".\").at(-1))));\n  check(\"source_not_invoked:\"+row.module,row.status===\"NOT_INVOKED\");\n  check(\"no_placeholder:\"+row.module,!/\\b(sorry|admit|axiom|native_decide)\\b/.test(s));\n }\n check(\"complete_counts\",fullDeclarations.reduce((n,x)=>n+x.declarations.length,0)===766&&partEvidence.length===722&&rowEvidence.length===38&&printed===39);\n check(\"domains_complete\",2*19*19*19*2*2===54872&&partEvidence.reduce((n,x)=>n+x.assignment_count,0)===54872);\n const apiGroups=[api.definitions,api.public_aggregate,api.coordinate_dependency,...api.other_pending_dependencies];\n const apiRecords=[];\n for(const group of apiGroups){\n  const src=group.source,s=texts[src.git_blob],ds=decls(s);\n  check(\"API_source:\"+src.git_blob,eq(H.pin(s),src));\n  check(\"API_full_inventory:\"+src.git_blob,group.declarations.length===ds.length);\n  for(const d of ds){const a=group.declarations.find(x=>x.name===d.name);check(\"API_full:\"+src.git_blob+\":\"+d.name,!!a&&eq(a,d));}\n  apiRecords.push({source:src,declarations:ds});\n }\n const originalMap=new Map(basis.original_records.map(x=>[x.module,x]));\n for(const r of imports.original_records){check(\"original_record:\"+r.module,eq(r,originalMap.get(r.module)));check(\"original_imports:\"+r.module,eq(imports.imports[r.module],basis.imports[r.module]));}\n for(const p of imports.pending_new_dependencies){const s=texts[p.source.git_blob],is=s.split(\"\\n\").filter(x=>x.startsWith(\"import \")).map(x=>x.slice(7));check(\"pending_imports:\"+p.module,eq(is,imports.imports[p.module])&&p.status===\"NOT_INVOKED\");}\n const fixed=imports.fixed103_dependency_record,fixedText=texts[fixed.source.git_blob];\n check(\"fixed103_source\",eq(H.pin(fixedText),fixed.source));\n check(\"fixed103_imports\",eq(fixedText.split(\"\\n\").filter(x=>x.startsWith(\"import \")).map(x=>x.slice(7)),fixed.imports)&&eq(fixed.imports,imports.imports[fixed.module]));\n const graph=imports.imports,done=new Set(),stack=new Set(),order=[],external=new Set();let cycle=false,unresolved=[];\n function visit(m){if(done.has(m))return;if(stack.has(m)){cycle=true;return;}if(!(m in graph)){if(!m.startsWith(\"P196.\"))external.add(m);else unresolved.push(m);return;}stack.add(m);for(const x of graph[m])visit(x);stack.delete(m);done.add(m);order.push(m);}\n visit(aggModule);\n check(\"graph_closed_acyclic\",!cycle&&unresolved.length===0&&done.size===127&&Object.keys(graph).length===127);\n check(\"external_modules\",eq([...external].sort(),[...imports.external].sort()));\n check(\"graph_exact_partition\",new Set([...sourceRows.map(x=>x.module),...imports.pending_new_dependencies.map(x=>x.module),fixed.module,...imports.original_records.map(x=>x.module)]).size===127);\n check(\"build_order_exact\",eq(imports.build_order,sourceRows.map(x=>x.module)));\n for(const row of sourceRows){const n=sourceRows.findIndex(x=>x.module===row.module);for(const dep of row.imports){const di=sourceRows.findIndex(x=>x.module===dep);check(\"source_topology:\"+row.module+\":\"+dep,di<0||di<n);}}\n for(const file of index.files){const s=file.path===\"MANIFEST.json\"?input.manifestText:texts[file.pin.git_blob];check(\"packet_pin:\"+file.path,typeof s===\"string\"&&eq(H.pin(s),file.pin));}\n check(\"manifest_index_members\",manifest.files.length===62&&index.files.length===63&&manifest.files.every(x=>index.files.some(y=>eq(x,y))));\n check(\"handoff_scope\",handoff.counts.files===40&&handoff.counts.closed_parts===722&&handoff.counts.axiom_prints===39&&handoff.public_type===decls(aggregate)[0].type);\n for(const row of publication.files){const rec=sourceRows.find(x=>x.module===row.module);check(\"publication_binding:\"+row.module,!!rec&&eq(row.source,rec.pin)&&row.created_git_blob===rec.pin.git_blob&&row.complete_readback_matches===true&&row.compiler_status===\"NOT_INVOKED\");}\n return{schema:\"p196-independent-incoming-triple32-comparison-v1\",status:checks.every(x=>x.pass)?\"SOURCE_DATA_API_PASS_NOT_INVOKED\":\"BLOCKED\",checks,counts:{checks:checks.length,failures:checks.filter(x=>!x.pass).length,source_files:40,complete_declarations:766,parts:partEvidence.length,row_unions:rowEvidence.length,prints:printed,finite_assignments:54872,api_declarations:apiRecords.reduce((n,x)=>n+x.declarations.length,0),original_records:imports.original_records.length,graph_nodes:done.size},source_declarations:fullDeclarations,partitions:partEvidence,row_unions:rowEvidence,projection:{input61,output32,selected,first_occurrences:first,outside_future:outside},api_declarations:apiRecords,dependency_order:order,execution:{Lean:0,scalar_image_evaluations:0,model_calls:0,original_payload_reads:0,ref_changes:0},qualification:\"Independent source/data/API review only. The 722 closed kernel checks have not been invoked; the 54872 figure is partition cardinality only.\"};\n}",
+  "original_utility_identity": {
+    "git_blob": "99e18177b8efd551eb01b2477b38ed8bea0583c0",
+    "bytes": 13464,
+    "sha256": "e1aa57f15dad58f6156f5213a8686d492eece16869475283e17e0334fb8dab51"
+  },
+  "corrected_utility_identity": {
+    "git_blob": "61cc3a6240c7e0aed2b90e04ba20e82c9834b7ba",
+    "bytes": 13416,
+    "sha256": "ebf1594ce586aa8de96ce0362f37b36fca0863695360cf017f292f998199441e"
+  },
+  "exact_replacements": [
+    {
+      "before": "const commands=s.split(\"\\n\").filter(x=>x.startsWith(\"#print axioms \")).map(x=>x.slice(14));",
+      "after": "const commands=s.split(\"\\n\").filter(x=>x.startsWith(\"#print axioms \"));"
+    },
+    {
+      "before": "eq(commands,row.axiom_commands.map(x=>x.split(\".\").at(-1)))",
+      "after": "eq(commands,row.axiom_commands)"
+    }
+  ],
+  "whole_inverse": true,
+  "first_observation": {
+    "checks": 6296,
+    "failures": [
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X00",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X01",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X02",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X03",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X04",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X05",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X06",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X07",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X08",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X09",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X10",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X11",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X12",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X13",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X14",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X15",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X16",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X17",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE06X18",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X00",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X01",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X02",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X03",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X04",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X05",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X06",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X07",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X08",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X09",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X10",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X11",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X12",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X13",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X14",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X15",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X16",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X17",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleE15X18",
+        "pass": false
+      },
+      {
+        "name": "source_prints:P196.W20ScalarT240.Terminal20IncomingTwoEdgeTripleSupport",
+        "pass": false
+      }
+    ],
+    "cause": "axiom_commands already stores complete #print axioms lines; the reviewer utility compared stripped theorem names against full commands."
+  },
+  "subject_changes": 0,
+  "model_or_kernel_executions": 0
+}

@@ -1,0 +1,303 @@
+{
+  "schema": "p196-native47-recovery-archive-custody-author-source-comparison-v1",
+  "status": "STATIC_SOURCE_AND_API_BOUND_NO_EXECUTION",
+  "baseline_reader": {
+    "git_blob": "51076e9bfee26878b039f3832278c354416e2f7d",
+    "bytes": 23980,
+    "sha256": "f57a652b7c9ab7298c28b07efb2682145af7cfe67fb8a42cbeb3b0df5ed4f103"
+  },
+  "current_reader": {
+    "git_blob": "5492eeb9466067397d8208b2cdb59c949a7148fa",
+    "bytes": 38769,
+    "sha256": "43682e0862dc3a1022871ede7aaccb27d967a83493246b620d6b1a70347c53bf"
+  },
+  "contract": {
+    "git_blob": "b4d51265b8223a15ce7f8ad887357c36c95b077b",
+    "bytes": 7273,
+    "sha256": "6313bda330d9c9fa3d79719d114e4ad71501eb1d149cfa86f98aee87bb0a9929"
+  },
+  "complete_inherited_helpers": [
+    {
+      "name": "require",
+      "raw": "def require(condition, message):\n    if not condition:\n        raise RuntimeError(message)\n\n",
+      "pin": {
+        "git_blob": "25d110ccdefd480f023501eb909bfdb35b019e58",
+        "bytes": 92,
+        "sha256": "cf979107e3a10d4faa2bb6985ec7949c60692a6faeaab4eb1a600dd52f5827b0"
+      }
+    },
+    {
+      "name": "strict_json",
+      "raw": "def strict_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs)\n\n",
+      "pin": {
+        "git_blob": "e47c1009c16c70a1ba318fcadd97420c086a613c",
+        "bytes": 281,
+        "sha256": "44022b15d7351656fd6fef5e1ea9286a8d2b06906db08bc3ee863a2fc4649349"
+      }
+    },
+    {
+      "name": "pin_bytes",
+      "raw": "def pin_bytes(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n\n",
+      "pin": {
+        "git_blob": "af6486a5c19d89eea99a7c36ae4bafbe8f30e3aa",
+        "bytes": 194,
+        "sha256": "ac8794e63d082eb89409320e268411daacd0d1b90782e43fc788a7779d998765"
+      }
+    },
+    {
+      "name": "verify_bytes",
+      "raw": "def verify_bytes(raw, expected):\n    actual = pin_bytes(raw)\n    require(all(actual[k] == expected[k] for k in (\"bytes\", \"sha256\", \"git_blob\")), \"exact file pin\")\n    return actual\n\n",
+      "pin": {
+        "git_blob": "0e5be974a94e9ba338d682320bc0c48e966e4b42",
+        "bytes": 182,
+        "sha256": "3bcffcdc9e1cbb65553fabbb8635cbf56797146ac849308e029ec4f570864b07"
+      }
+    },
+    {
+      "name": "atomic_json",
+      "raw": "def atomic_json(path, value):\n    raw = (json.dumps(value, indent=2, sort_keys=True) + \"\\n\").encode()\n    temporary = path.with_name(path.name + \".new\")\n    with temporary.open(\"wb\") as handle:\n        handle.write(raw)\n        handle.flush()\n        os.fsync(handle.fileno())\n    os.replace(temporary, path)\n\n",
+      "pin": {
+        "git_blob": "1cd973ffd0ddced25689f77e9933f82e1c5da5ab",
+        "bytes": 310,
+        "sha256": "ac675da397f467e09f3afb97c85e34f13cfaa0d6e5f81fcf71a485c6461ad731"
+      }
+    },
+    {
+      "name": "git_read",
+      "raw": "def git_read(args, root):\n    env = dict(os.environ)\n    env.pop(\"GH_TOKEN\", None)\n    env.pop(\"GITHUB_TOKEN\", None)\n    process = subprocess.run([\"git\", *args], cwd=root, env=env, check=False,\n                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)\n    require(process.returncode == 0 and len(process.stdout) <= 2097152, \"bounded Git metadata read\")\n    return process.stdout\n\n",
+      "pin": {
+        "git_blob": "ed7b4c80438e635625b6d121229d676355395e68",
+        "bytes": 411,
+        "sha256": "06ba9dcd4c8ad604df77596ac877c289cb4d78ca887a45b8a4175bf11facaf13"
+      }
+    },
+    {
+      "name": "validate_activation",
+      "raw": "def validate_activation(raw, cfg, root):\n    require(cfg[\"ready\"] is True, \"inert configuration\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPOSITORY, \"repository identity\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\", \"push-only recovery\")\n    require(os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + BRANCH, \"reserved recovery branch\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"repeated recovery run refused\")\n    require(os.environ.get(\"GITHUB_WORKFLOW_REF\") ==\n            REPOSITORY + \"/\" + WORKFLOW + \"@refs/heads/\" + BRANCH, \"workflow identity\")\n    require(hashlib.sha256(raw).hexdigest() == os.environ.get(\"P196_INPUTS_SHA256\"), \"bootstrap digest\")\n    head = os.environ[\"GITHUB_SHA\"]\n    require(re.fullmatch(\"[0-9a-f]{40}\", head) is not None, \"activation head\")\n    require(git_read([\"rev-parse\", \"HEAD\"], root).decode().strip() == head, \"checkout head\")\n    rows = git_read([\"rev-list\", \"--parents\", \"-n\", \"1\", head], root).decode().strip().split()\n    require(len(rows) == 2, \"activation sole parent\")\n    parent = rows[1]\n    previous_rows = git_read([\"rev-list\", \"--parents\", \"-n\", \"1\", parent], root).decode().strip().split()\n    require(len(previous_rows) == 2 and previous_rows[1] == cfg[\"source_stage_commit\"], \"source-stage parent\")\n    require(git_read([\"rev-parse\", cfg[\"source_stage_commit\"] + \"^{tree}\"], root).decode().strip()\n            == cfg[\"source_stage_tree\"], \"source-stage tree\")\n    config_path = GATE + \"/gate/INPUTS.json\"\n    before = git_read([\"show\", parent + \":\" + config_path], root)\n    require(before.count(b'\"ready\": false') == 1 and\n            before.replace(b'\"ready\": false', b'\"ready\": true', 1) == raw, \"ready-only inverse\")\n    before_workflow = git_read([\"show\", parent + \":\" + WORKFLOW], root)\n    after_workflow = (root / WORKFLOW).read_bytes()\n    old_digest = hashlib.sha256(before).hexdigest().encode()\n    new_digest = hashlib.sha256(raw).hexdigest().encode()\n    require(before_workflow.count(old_digest) == 1 and\n            before_workflow.replace(old_digest, new_digest, 1) == after_workflow, \"workflow digest-only inverse\")\n    changed = git_read([\"diff\", \"--name-status\", parent, head], root).decode().splitlines()\n    require(sorted(changed) == sorted([\"M\\t\" + config_path, \"M\\t\" + WORKFLOW]), \"exact two activation paths\")\n    return {\"head\": head, \"sole_parent\": parent, \"source_stage\": cfg[\"source_stage_commit\"],\n            \"source_stage_tree\": cfg[\"source_stage_tree\"], \"ready_only_inverse\": True}\n\n",
+      "pin": {
+        "git_blob": "788828afd4fe709030954be0c2b6e7c36cee2b85",
+        "bytes": 2509,
+        "sha256": "19c47aa41305525bfb8d3c49872974bdefe9ed87c5f7bf94f516028610e39614"
+      }
+    },
+    {
+      "name": "validate_redirect",
+      "raw": "def validate_redirect(location):\n    parsed = urllib.parse.urlsplit(location)\n    hostname = (parsed.hostname or \"\").lower()\n    trusted = (hostname.endswith(\".blob.core.windows.net\") or\n               hostname.endswith(\".actions.githubusercontent.com\") or\n               hostname == \"results-receiver.actions.githubusercontent.com\")\n    require(parsed.scheme == \"https\" and trusted and parsed.username is None and parsed.password is None\n            and parsed.port in (None, 443) and not parsed.fragment, \"trusted HTTPS log redirect\")\n    return {\"scheme\": \"https\", \"host\": hostname,\n            \"complete_signed_url_sha256\": hashlib.sha256(location.encode()).hexdigest(),\n            \"signed_url_not_retained\": True, \"authorization_forwarded\": False}\n\n",
+      "pin": {
+        "git_blob": "0b1fc3d34161d549742d16acefda5784fcf3ebea",
+        "bytes": 755,
+        "sha256": "fc5bad7968de6f40932470ac161bfdd51a80e93d4e3f3bcd8225fad6ee36a06f"
+      }
+    },
+    {
+      "name": "stream_body",
+      "raw": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n\n",
+      "pin": {
+        "git_blob": "e44efaba72fc466886c78c34fec4f280504ded13",
+        "bytes": 1064,
+        "sha256": "01497844fc8f527b3e2b5e7be31f249a2aa5cc166ac5d9c94dc35a3503f4e672"
+      }
+    },
+    {
+      "name": "NoRedirect",
+      "raw": "class NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, request, handle, code, message, headers, new_url):\n        return None\n\n",
+      "pin": {
+        "git_blob": "9cc9a28b3397a7bb7782b258c70b640d1ea1f299",
+        "bytes": 157,
+        "sha256": "e393aedb16778bb6fb826b660daee0fd9f03881cc8b2b079770bb1cf0ca35f32"
+      }
+    },
+    {
+      "name": "terminate",
+      "raw": "def terminate(signum, frame):\n    raise InterruptedError(\"bounded reader interrupted\")\n\n",
+      "pin": {
+        "git_blob": "ea9952798c588e1cd69a66e6deec7024b1196fd7",
+        "bytes": 88,
+        "sha256": "d7e4f10242e4af81f0b5f60d6c177da7d4b7faaacf694bd4dcbf1f87b2ffbefe"
+      }
+    }
+  ],
+  "complete_current_blocks": [
+    {
+      "name": "require",
+      "kind": "def",
+      "complete_source": "def require(condition, message):\n    if not condition:\n        raise RuntimeError(message)\n\n\n"
+    },
+    {
+      "name": "strict_json",
+      "kind": "def",
+      "complete_source": "def strict_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs)\n\n\n"
+    },
+    {
+      "name": "pin_bytes",
+      "kind": "def",
+      "complete_source": "def pin_bytes(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n\n\n"
+    },
+    {
+      "name": "verify_bytes",
+      "kind": "def",
+      "complete_source": "def verify_bytes(raw, expected):\n    actual = pin_bytes(raw)\n    require(all(actual[k] == expected[k] for k in (\"bytes\", \"sha256\", \"git_blob\")), \"exact file pin\")\n    return actual\n\n\n"
+    },
+    {
+      "name": "atomic_json",
+      "kind": "def",
+      "complete_source": "def atomic_json(path, value):\n    raw = (json.dumps(value, indent=2, sort_keys=True) + \"\\n\").encode()\n    temporary = path.with_name(path.name + \".new\")\n    with temporary.open(\"wb\") as handle:\n        handle.write(raw)\n        handle.flush()\n        os.fsync(handle.fileno())\n    os.replace(temporary, path)\n\n\n"
+    },
+    {
+      "name": "git_read",
+      "kind": "def",
+      "complete_source": "def git_read(args, root):\n    env = dict(os.environ)\n    env.pop(\"GH_TOKEN\", None)\n    env.pop(\"GITHUB_TOKEN\", None)\n    process = subprocess.run([\"git\", *args], cwd=root, env=env, check=False,\n                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)\n    require(process.returncode == 0 and len(process.stdout) <= 2097152, \"bounded Git metadata read\")\n    return process.stdout\n\n\n"
+    },
+    {
+      "name": "validate_activation",
+      "kind": "def",
+      "complete_source": "def validate_activation(raw, cfg, root):\n    require(cfg[\"ready\"] is True, \"inert configuration\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPOSITORY, \"repository identity\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\", \"push-only recovery\")\n    require(os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + BRANCH, \"reserved recovery branch\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"repeated recovery run refused\")\n    require(os.environ.get(\"GITHUB_WORKFLOW_REF\") ==\n            REPOSITORY + \"/\" + WORKFLOW + \"@refs/heads/\" + BRANCH, \"workflow identity\")\n    require(hashlib.sha256(raw).hexdigest() == os.environ.get(\"P196_INPUTS_SHA256\"), \"bootstrap digest\")\n    head = os.environ[\"GITHUB_SHA\"]\n    require(re.fullmatch(\"[0-9a-f]{40}\", head) is not None, \"activation head\")\n    require(git_read([\"rev-parse\", \"HEAD\"], root).decode().strip() == head, \"checkout head\")\n    rows = git_read([\"rev-list\", \"--parents\", \"-n\", \"1\", head], root).decode().strip().split()\n    require(len(rows) == 2, \"activation sole parent\")\n    parent = rows[1]\n    previous_rows = git_read([\"rev-list\", \"--parents\", \"-n\", \"1\", parent], root).decode().strip().split()\n    require(len(previous_rows) == 2 and previous_rows[1] == cfg[\"source_stage_commit\"], \"source-stage parent\")\n    require(git_read([\"rev-parse\", cfg[\"source_stage_commit\"] + \"^{tree}\"], root).decode().strip()\n            == cfg[\"source_stage_tree\"], \"source-stage tree\")\n    config_path = GATE + \"/gate/INPUTS.json\"\n    before = git_read([\"show\", parent + \":\" + config_path], root)\n    require(before.count(b'\"ready\": false') == 1 and\n            before.replace(b'\"ready\": false', b'\"ready\": true', 1) == raw, \"ready-only inverse\")\n    before_workflow = git_read([\"show\", parent + \":\" + WORKFLOW], root)\n    after_workflow = (root / WORKFLOW).read_bytes()\n    old_digest = hashlib.sha256(before).hexdigest().encode()\n    new_digest = hashlib.sha256(raw).hexdigest().encode()\n    require(before_workflow.count(old_digest) == 1 and\n            before_workflow.replace(old_digest, new_digest, 1) == after_workflow, \"workflow digest-only inverse\")\n    changed = git_read([\"diff\", \"--name-status\", parent, head], root).decode().splitlines()\n    require(sorted(changed) == sorted([\"M\\t\" + config_path, \"M\\t\" + WORKFLOW]), \"exact two activation paths\")\n    return {\"head\": head, \"sole_parent\": parent, \"source_stage\": cfg[\"source_stage_commit\"],\n            \"source_stage_tree\": cfg[\"source_stage_tree\"], \"ready_only_inverse\": True}\n\n\n"
+    },
+    {
+      "name": "validate_redirect",
+      "kind": "def",
+      "complete_source": "def validate_redirect(location):\n    parsed = urllib.parse.urlsplit(location)\n    hostname = (parsed.hostname or \"\").lower()\n    trusted = (hostname.endswith(\".blob.core.windows.net\") or\n               hostname.endswith(\".actions.githubusercontent.com\") or\n               hostname == \"results-receiver.actions.githubusercontent.com\")\n    require(parsed.scheme == \"https\" and trusted and parsed.username is None and parsed.password is None\n            and parsed.port in (None, 443) and not parsed.fragment, \"trusted HTTPS log redirect\")\n    return {\"scheme\": \"https\", \"host\": hostname,\n            \"complete_signed_url_sha256\": hashlib.sha256(location.encode()).hexdigest(),\n            \"signed_url_not_retained\": True, \"authorization_forwarded\": False}\n\n\n"
+    },
+    {
+      "name": "stream_body",
+      "kind": "def",
+      "complete_source": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n\n\n"
+    },
+    {
+      "name": "NoRedirect",
+      "kind": "class",
+      "complete_source": "class NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, request, handle, code, message, headers, new_url):\n        return None\n\n\n"
+    },
+    {
+      "name": "terminate",
+      "kind": "def",
+      "complete_source": "def terminate(signum, frame):\n    raise InterruptedError(\"bounded reader interrupted\")\n\n\n"
+    },
+    {
+      "name": "validate_frozen",
+      "kind": "def",
+      "complete_source": "def validate_frozen(cfg, gate):\n    require(cfg[\"schema\"] == \"p196-native47-recovery-archive-custody-inputs-v1\", \"custody input schema\")\n    require(cfg[\"target\"] == TARGET and cfg[\"limits\"] == LIMITS, \"fixed target and bounds\")\n    require(cfg[\"bindings\"] == BINDINGS and cfg[\"raw_log\"] == RAW_LOG_PIN, \"fixed complete bindings\")\n    require(cfg[\"required_synthetic_tests\"] == 12, \"fixed synthetic count\")\n    require(cfg[\"branch\"] == BRANCH and cfg[\"workflow\"] == WORKFLOW and\n            cfg[\"owned_prefix\"] == GATE and cfg[\"expected_members\"] == EXPECTED_MEMBERS,\n            \"fixed route and complete member inventory\")\n    require(cfg[\"current_archive_transfer_ordinal\"] == 2 and\n            cfg[\"maximum_current_archive_requests\"] == 1 and\n            cfg[\"original_job_log_requests\"] == 0 and\n            cfg[\"Lean_invocations\"] == 0 and cfg[\"source_invocations\"] == 0,\n            \"data-only request scope\")\n    records = {}\n    for filename, expected in BINDINGS.items():\n        raw = (gate / filename).read_bytes()\n        verify_bytes(raw, expected)\n        records[filename] = strict_json(raw)\n    result = records[\"READER_RESULT.json\"]\n    require(result[\"schema\"] == \"p196-native47-original-log-recovery2-result-v1\" and\n            result[\"status\"] == \"SECOND_ORIGINAL_LOG_RAW_BYTES_RECOVERED\" and\n            result[\"download_completed\"] is True and result[\"log_acquisition_started\"] is True,\n            \"complete original reader result\")\n    require(result[\"original\"] == TARGET[\"original_target\"] and\n            result[\"recovery_run_id\"] == str(TARGET[\"recovery_run_id\"]) and\n            result[\"recovery_run_attempt\"] == \"1\", \"original and recovery identities\")\n    require(result[\"activation\"][\"head\"] == TARGET[\"recovery_head_sha\"], \"recovery activation\")\n    require(result[\"prior_original_log_request_count\"] == 1 and\n            result[\"current_original_log_request_count\"] == 1 and\n            result[\"current_original_log_acquisition_attempt\"] == 2 and\n            result[\"first_acquisition_outcome\"] == \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"preserved original acquisition history\")\n    require(all(result[k] == 0 for k in (\"source_invocations\", \"Lean_invocations\",\n                                        \"source_replays\", \"original_artifact_acquisitions\")) and\n            result[\"proof_or_object_acceptance\"] is False, \"no source acceptance\")\n    require({k: result[\"retained_original_log\"][k] for k in RAW_LOG_PIN} == RAW_LOG_PIN and\n            result[\"retained_original_log\"][\"complete\"] is True, \"reported complete raw log\")\n    receipt = records[\"ARCHIVE_ACQUISITION.json\"]\n    require(receipt[\"artifact_id\"] == TARGET[\"artifact_id\"] and\n            receipt[\"recovery_run_id\"] == TARGET[\"recovery_run_id\"] and\n            receipt[\"file_id\"] == TARGET[\"existing_file_id\"] and\n            receipt[\"download_request_count\"] == 1, \"prior archive acquisition retained\")\n    require(records[\"FILE_REFERENCE_MATERIALIZATION.json\"][\"status\"] ==\n            \"SIGNED_TRANSFER_AVAILABLE_HOST_OFFLINE_BYTES_NOT_READ\", \"offline transfer history\")\n    require(records[\"READER_AUTHENTICATION.json\"][\"reader_result\"] == BINDINGS[\"READER_RESULT.json\"] and\n            records[\"READER_AUTHENTICATION.json\"][\"qualification\"][\"Native47_objects_qualified\"] == 0,\n            \"metadata authentication preserves qualification\")\n    return records\n\n\n"
+    },
+    {
+      "name": "validate_live",
+      "kind": "def",
+      "complete_source": "def validate_live(run, artifact):\n    require(run[\"id\"] == TARGET[\"recovery_run_id\"] and run[\"run_attempt\"] == 1 and\n            run[\"head_sha\"] == TARGET[\"recovery_head_sha\"] and\n            run[\"head_branch\"] == TARGET[\"recovery_branch\"] and\n            run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"success\",\n            \"exact successful recovery run\")\n    require(artifact[\"id\"] == TARGET[\"artifact_id\"] and\n            artifact[\"name\"] == TARGET[\"artifact_name\"] and\n            artifact[\"size_in_bytes\"] == TARGET[\"archive_bytes\"] and\n            artifact[\"digest\"] == \"sha256:\" + TARGET[\"archive_sha256\"] and\n            artifact[\"expired\"] is False, \"exact retained archive metadata\")\n    require(artifact[\"workflow_run\"][\"id\"] == TARGET[\"recovery_run_id\"] and\n            artifact[\"workflow_run\"][\"head_sha\"] == TARGET[\"recovery_head_sha\"] and\n            artifact[\"workflow_run\"][\"head_branch\"] == TARGET[\"recovery_branch\"],\n            \"archive belongs to recovery\")\n    return True\n\n\n"
+    },
+    {
+      "name": "verify_archive",
+      "kind": "def",
+      "complete_source": "def verify_archive(raw):\n    require(isinstance(raw, bytes) and len(raw) == TARGET[\"archive_bytes\"] and\n            len(raw) <= LIMITS[\"maximum_log_bytes\"], \"exact archive byte length\")\n    require(hashlib.sha256(raw).hexdigest() == TARGET[\"archive_sha256\"], \"exact archive SHA256\")\n    return pin_bytes(raw)\n\n\n"
+    },
+    {
+      "name": "read_members",
+      "kind": "def",
+      "complete_source": "def read_members(raw):\n    members = {}\n    observations = []\n    with zipfile.ZipFile(io.BytesIO(raw), \"r\") as archive:\n        entries = archive.infolist()\n        require(len(entries) <= LIMITS[\"maximum_archive_entries\"], \"archive entry bound\")\n        require(len({entry.filename for entry in entries}) == len(entries), \"unique archive paths\")\n        total = 0\n        for entry in entries:\n            name = entry.filename\n            path = PurePosixPath(name)\n            require(name and \"\\0\" not in name and \"\\\\\" not in name and not path.is_absolute() and\n                    all(part not in (\"\", \".\", \"..\") for part in name.rstrip(\"/\").split(\"/\")),\n                    \"safe relative archive path\")\n            kind = stat.S_IFMT(entry.external_attr >> 16)\n            require(kind in (0, stat.S_IFREG, stat.S_IFDIR), \"no archive special file\")\n            require(not (entry.flag_bits & 1) and\n                    entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED),\n                    \"unencrypted ordinary ZIP entry\")\n            if entry.is_dir():\n                require(name.rstrip(\"/\") in {n.split(\"/\")[0] for n in EXPECTED_MEMBERS} and\n                        entry.file_size == 0, \"only expected empty archive directories\")\n                observations.append({\"path\": name, \"directory\": True})\n                continue\n            require(name in EXPECTED_MEMBERS and kind in (0, stat.S_IFREG),\n                    \"exact regular retained member set\")\n            require(0 <= entry.file_size <= LIMITS[\"maximum_member_bytes\"], \"member size bound\")\n            total += entry.file_size\n            require(total <= LIMITS[\"maximum_uncompressed_bytes\"], \"total uncompressed bound\")\n            with archive.open(entry, \"r\") as handle:\n                data = handle.read(entry.file_size + 1)\n            require(len(data) == entry.file_size, \"complete archive member\")\n            members[name] = data\n            observations.append({\"path\": name, \"directory\": False, \"bytes\": len(data),\n                                 \"compressed_bytes\": entry.compress_size,\n                                 \"compression\": entry.compress_type, \"CRC\": entry.CRC,\n                                 \"pin\": pin_bytes(data)})\n    require(set(members) == set(EXPECTED_MEMBERS), \"all seventeen original files present\")\n    return members, observations\n\n\n"
+    },
+    {
+      "name": "validate_member_metadata",
+      "kind": "def",
+      "complete_source": "def validate_member_metadata(members, records):\n    evidence = \"p196-native47-log-recovery2-evidence/\"\n    verify_bytes(members[evidence + \"ORIGINAL_JOB.log\"], RAW_LOG_PIN)\n    verify_bytes(members[evidence + \"RESULT.json\"], BINDINGS[\"READER_RESULT.json\"])\n    verify_bytes(members[evidence + \"INPUTS.original.json\"], BINDINGS[\"RECOVERY_INPUTS.json\"])\n    for filename in (\"ORIGINAL_TERMINAL.json\", \"FIRST_REQUEST_FAILURE.json\", \"FIRST_REQUEST_LATCH.json\"):\n        verify_bytes(members[evidence + filename], BINDINGS[filename])\n    result = records[\"READER_RESULT.json\"]\n    for name, key in ((\"LIVE_ORIGINAL_RUN.json\", \"run\"), (\"LIVE_ORIGINAL_JOBS.json\", \"jobs\")):\n        verify_bytes(members[evidence + name], result[\"live_original_metadata\"][key])\n    fixture = strict_json(members[\"p196-native47-log-recovery2-fixtures/RESULT.json\"])\n    require(fixture[\"status\"] == \"PASS\" and fixture[\"required\"] == 12 and\n            fixture[\"executed\"] == 12 and fixture[\"passed\"] == 12 and fixture[\"failed\"] == 0 and\n            len(fixture[\"cases\"]) == 12 and all(row[\"passed\"] is True for row in fixture[\"cases\"]),\n            \"actual original twelve-case success\")\n    require(fixture[\"reader\"] == records[\"RECOVERY_INPUTS.json\"][\"reader\"] and\n            all(fixture[k] == 0 for k in (\"real_network_requests\", \"real_subprocess_invocations\",\n                                         \"original_log_or_payload_access\", \"Lean_invocations\")),\n            \"original synthetic scope\")\n    process = strict_json(members[\"p196-native47-log-recovery2-control/PROCESS.json\"])\n    require(process[\"returncode\"] == 0 and process[\"stdout_tee_returncode\"] == 0 and\n            process[\"run_id\"] == str(TARGET[\"recovery_run_id\"]) and process[\"run_attempt\"] == \"1\" and\n            process[\"original_log_acquisition_attempt\"] == 2 and\n            process[\"first_request_outcome\"] == \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"actual original reader process\")\n    for filename, key in ((\"STDOUT.txt\", \"stdout\"), (\"STDERR.txt\", \"stderr\")):\n        actual = pin_bytes(members[\"p196-native47-log-recovery2-control/\" + filename])\n        require(all(actual[k] == process[key][k] for k in (\"bytes\", \"sha256\")),\n                \"original process output identity\")\n    stdout = members[\"p196-native47-log-recovery2-control/STDOUT.txt\"].decode(\"utf-8\")\n    lines = [line for line in stdout.splitlines()\n             if line.startswith(\"P196_NATIVE47_LOG_RECOVERY2_RESULT_BASE64=\")]\n    require(len(lines) == 1, \"sole original result marker\")\n    encoded = lines[0].split(\"=\", 1)[1]\n    require(len(encoded) <= 65536, \"bounded original result marker\")\n    decoded = base64.b64decode(encoded, validate=True)\n    require(base64.b64encode(decoded).decode(\"ascii\") == encoded and\n            decoded == members[evidence + \"RESULT.json\"], \"exact retained result marker\")\n    return {\"original_fixture_status\": \"PASS\", \"original_fixture_count\": 12,\n            \"original_reader_returncode\": 0, \"raw_log_identity_verified\": True,\n            \"source_or_object_acceptance\": False}\n\n\n"
+    },
+    {
+      "name": "split_utf8",
+      "kind": "def",
+      "complete_source": "def split_utf8(data):\n    data.decode(\"utf-8\", errors=\"strict\")\n    chunks = []\n    offset = 0\n    while offset < len(data):\n        end = min(len(data), offset + LIMITS[\"text_part_bytes\"])\n        while end < len(data) and data[end] & 0xC0 == 0x80:\n            end -= 1\n        require(end > offset, \"UTF-8 part progress\")\n        part = data[offset:end]\n        part.decode(\"utf-8\", errors=\"strict\")\n        chunks.append({\"offset\": offset, \"data\": part})\n        offset = end\n    require(offset == len(data), \"complete UTF-8 byte partition\")\n    return chunks\n\n\n"
+    },
+    {
+      "name": "CustodyAPI",
+      "kind": "class",
+      "complete_source": "class CustodyAPI:\n    def __init__(self, token, output, deadline):\n        self.token = token\n        self.output = output\n        self.deadline = deadline\n        self.opener = urllib.request.build_opener(NoRedirect())\n        self.archive_requests = 0\n        self.blob_rows = []\n        self.expected_blobs = set()\n        self.completed_blobs = {}\n\n    def bound(self):\n        require(time.monotonic() <= self.deadline, \"custody controller wall limit\")\n\n    def record(self, row):\n        self.bound()\n        require(len(HTTP_READS) < LIMITS[\"maximum_network_requests\"], \"network request count bound\")\n        HTTP_READS.append(row)\n        atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n        return row\n\n    def request(self, method, path, label, body=None):\n        prefix = \"/repos/\" + REPOSITORY\n        metadata = {prefix + \"/actions/runs/\" + str(TARGET[\"recovery_run_id\"]),\n                    prefix + \"/actions/artifacts/\" + str(TARGET[\"artifact_id\"])}\n        archive_path = prefix + \"/actions/artifacts/\" + str(TARGET[\"artifact_id\"]) + \"/zip\"\n        blob_prefix = prefix + \"/git/blobs/\"\n        allowed = (method == \"GET\" and path in metadata) or (\n            method == \"POST\" and path == prefix + \"/git/blobs\") or (\n            method == \"GET\" and path.startswith(blob_prefix) and\n            path[len(blob_prefix):] in self.expected_blobs)\n        if method == \"GET\" and path == archive_path:\n            require(self.archive_requests == 0, \"single existing recovery archive request\")\n            self.archive_requests = 1\n            allowed = True\n        require(allowed, \"confined existing archive and Git blob endpoints\")\n        require((method == \"POST\") == (body is not None), \"fixed request body policy\")\n        row = self.record({\"method\": method, \"api_path\": path, \"kind\": label,\n                           \"retry_count\": 0, \"status\": \"RESPONSE_PENDING\"})\n        request = urllib.request.Request(\"https://api.github.com\" + path, data=body, method=method,\n            headers={\"Accept\": \"application/vnd.github+json\", \"Authorization\": \"Bearer \" + self.token,\n                     \"X-GitHub-Api-Version\": \"2022-11-28\", \"User-Agent\": \"p196-native47-archive-custody\",\n                     \"Content-Type\": \"application/json\", \"Accept-Encoding\": \"identity\"})\n        try:\n            response = self.opener.open(request, timeout=LIMITS[\"http_timeout_seconds\"])\n        except urllib.error.HTTPError as error:\n            row[\"http_status\"] = error.code\n            row[\"status\"] = \"HTTP_RESPONSE\"\n            atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n            raise\n        row[\"http_status\"] = response.status\n        row[\"status\"] = \"HTTP_RESPONSE\"\n        atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n        self.bound()\n        return response\n\n    def json_request(self, method, path, label, body=None, maximum=None):\n        maximum = LIMITS[\"metadata_bytes\"] if maximum is None else maximum\n        require(0 < maximum <= LIMITS[\"maximum_blob_response_bytes\"], \"JSON response bound\")\n        with self.request(method, path, label, body) as response:\n            require(response.status == (201 if method == \"POST\" else 200), \"expected JSON HTTP status\")\n            raw = response.read(maximum + 1)\n        self.bound()\n        require(len(raw) <= maximum, \"complete bounded JSON response\")\n        return raw, strict_json(raw)\n\n    def download_archive(self, path):\n        endpoint = \"/repos/\" + REPOSITORY + \"/actions/artifacts/\" + str(TARGET[\"artifact_id\"]) + \"/zip\"\n        try:\n            response = self.request(\"GET\", endpoint, \"EXISTING_RECOVERY_ARCHIVE_TRANSFER_ORDINAL2\")\n        except urllib.error.HTTPError as error:\n            require(error.code == 302, \"archive redirect status\")\n            location = error.headers.get(\"Location\")\n            error.close()\n        else:\n            response.close()\n            raise RuntimeError(\"Archive endpoint did not supply its expected redirect\")\n        require(isinstance(location, str) and len(location) <= 16384, \"bounded archive redirect\")\n        descriptor = validate_redirect(location)\n        atomic_json(self.output / \"SIGNED_REDIRECT_DESCRIPTOR.json\", descriptor)\n        row = self.record({\"kind\": \"EXISTING_RECOVERY_ARCHIVE_SIGNED_STORAGE\",\n                           \"retry_count\": 0, \"authorization_forwarded\": False,\n                           \"status\": \"RESPONSE_PENDING\"})\n        request = urllib.request.Request(location, headers={\n            \"Accept-Encoding\": \"identity\", \"User-Agent\": \"p196-native47-archive-custody\"})\n        deadline = min(self.deadline, time.monotonic() + LIMITS[\"stream_wall_seconds\"])\n        with self.opener.open(request, timeout=LIMITS[\"http_timeout_seconds\"]) as response:\n            require(response.status == 200, \"archive storage HTTP status\")\n            declared = response.headers.get(\"Content-Length\")\n            require(declared is None or declared == str(TARGET[\"archive_bytes\"]),\n                    \"archive declared byte count\")\n            row[\"status\"] = \"STREAMING\"\n            row[\"http_status\"] = response.status\n            atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n            count = stream_body(response, path, TARGET[\"archive_bytes\"], deadline)\n        self.bound()\n        require(count == TARGET[\"archive_bytes\"], \"complete existing archive transfer\")\n        row[\"status\"] = \"COMPLETE\"\n        row[\"received_bytes\"] = count\n        atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n        return count\n\n    def put_blob(self, data, logical_path):\n        self.bound()\n        require(isinstance(data, bytes) and len(data) <= LIMITS[\"maximum_log_bytes\"],\n                \"bounded exact Git blob bytes\")\n        expected = pin_bytes(data)\n        sha = expected[\"git_blob\"]\n        if sha in self.completed_blobs:\n            return dict(self.completed_blobs[sha])\n        require(sha not in self.expected_blobs, \"unknown prior blob publication is never retried\")\n        require(len(self.blob_rows) < LIMITS[\"maximum_git_blob_writes\"], \"Git blob publication bound\")\n        self.expected_blobs.add(sha)\n        row = {\"logical_path\": logical_path, \"pin\": expected, \"status\": \"CREATE_DISPATCHED\",\n               \"retry_count\": 0, \"remote_full_readback\": False}\n        self.blob_rows.append(row)\n        atomic_json(self.output / \"BLOBS.json\", self.blob_rows)\n        body = json.dumps({\"encoding\": \"base64\",\n                           \"content\": base64.b64encode(data).decode(\"ascii\")}).encode()\n        _, created = self.json_request(\"POST\", \"/repos/\" + REPOSITORY + \"/git/blobs\",\n                                       \"CONTENT_ADDRESSED_BLOB_CREATE\", body)\n        require(created[\"sha\"] == sha, \"created Git blob identity\")\n        row[\"status\"] = \"CREATED_READBACK_PENDING\"\n        atomic_json(self.output / \"BLOBS.json\", self.blob_rows)\n        _, observed = self.json_request(\"GET\", \"/repos/\" + REPOSITORY + \"/git/blobs/\" + sha,\n                                        \"COMPLETE_GIT_BLOB_READBACK\",\n                                        maximum=LIMITS[\"maximum_blob_response_bytes\"])\n        require(observed[\"encoding\"] == \"base64\" and observed[\"sha\"] == sha and\n                observed[\"size\"] == len(data), \"full Git blob response identity\")\n        encoded = \"\".join(observed[\"content\"].splitlines())\n        decoded = base64.b64decode(encoded, validate=True)\n        require(base64.b64encode(decoded).decode(\"ascii\") == encoded and decoded == data,\n                \"full exact Git blob bytes\")\n        verify_bytes(decoded, expected)\n        self.bound()\n        row[\"status\"] = \"REMOTE_FULL_READBACK\"\n        row[\"remote_full_readback\"] = True\n        atomic_json(self.output / \"BLOBS.json\", self.blob_rows)\n        self.completed_blobs[sha] = {**expected, \"remote_full_readback\": True}\n        return dict(self.completed_blobs[sha])\n\n\n"
+    },
+    {
+      "name": "retain_members",
+      "kind": "def",
+      "complete_source": "def retain_members(api, members, observations, archive_pin, metadata_checks, activation, output):\n    retained = []\n    for name in sorted(members):\n        pin = api.put_blob(members[name], \"members/\" + name)\n        retained.append({\"path\": name, **pin})\n    raw = members[\"p196-native47-log-recovery2-evidence/ORIGINAL_JOB.log\"]\n    raw.decode(\"utf-8\", errors=\"strict\")\n    with (output / \"ORIGINAL_JOB.log\").open(\"xb\") as handle:\n        handle.write(raw)\n        handle.flush()\n        os.fsync(handle.fileno())\n    parts = []\n    for index, part in enumerate(split_utf8(raw)):\n        name = \"original_log_parts/part%04d.log\" % index\n        pin = api.put_blob(part[\"data\"], name)\n        parts.append({\"index\": index, \"path\": name, \"offset\": part[\"offset\"], **pin})\n    require(sum(part[\"bytes\"] for part in parts) == len(raw), \"retained complete raw partition\")\n    api.bound()\n    manifest = {\n        \"schema\": \"p196-native47-recovery-archive-custody-manifest-v1\",\n        \"status\": \"EXACT_ARCHIVE_ALL17_MEMBERS_AND_RAW_LOG_PARTS_RETAINED\",\n        \"repository\": REPOSITORY, \"activation\": activation, \"target\": TARGET,\n        \"original_raw_log\": RAW_LOG_PIN, \"archive\": archive_pin,\n        \"members\": retained, \"archive_entries\": observations, \"raw_log_parts\": parts,\n        \"raw_log_encoding\": \"UTF8_STRICT_BYTE_EXACT_WITHOUT_NORMALIZATION\",\n        \"original_reader_metadata_checks\": metadata_checks,\n        \"original_job_log_endpoint_requests\": 0, \"original_Native47_artifact_requests\": 0,\n        \"prior_recovery_archive_acquisitions\": 1, \"current_recovery_archive_acquisitions\": api.archive_requests,\n        \"current_transfer_ordinal\": 2, \"automatic_retries\": 0,\n        \"native_subject_invocations\": 0, \"Lean_invocations\": 0, \"raw_object_decodes\": 0,\n        \"proof_or_object_acceptance\": False, \"canonical_acceptance\": False, \"ledger_adoption\": False,\n        \"Git_ref_changes\": 0, \"publications_are_unreferenced_content_addressed_blobs_only\": True,\n        \"network_requests_before_manifest_publication\": len(HTTP_READS)\n    }\n    manifest_raw = (json.dumps(manifest, indent=2, sort_keys=True) + \"\\n\").encode()\n    require(len(manifest_raw) <= 262144, \"bounded complete custody manifest\")\n    (output / \"CUSTODY_MANIFEST.json\").write_bytes(manifest_raw)\n    manifest_pin = api.put_blob(manifest_raw, \"CUSTODY_MANIFEST.json\")\n    return manifest, manifest_pin\n\n\n"
+    },
+    {
+      "name": "main",
+      "kind": "def",
+      "complete_source": "def main():\n    root = Path(os.environ.get(\"GITHUB_WORKSPACE\", \".\")).resolve()\n    output = Path(os.environ[\"RUNNER_TEMP\"]) / \"p196-native47-archive-custody-evidence\"\n    require(not output.exists(), \"existing custody output refused\")\n    output.mkdir(parents=True)\n    archive_path = output / \"RECOVERY_ARCHIVE.zip\"\n    result = {\n        \"schema\": \"p196-native47-recovery-archive-custody-result-v1\", \"status\": \"STARTED\",\n        \"target\": TARGET, \"archive_acquisition_started\": False, \"archive_download_complete\": False,\n        \"archive_identity_verified\": False, \"original_job_log_endpoint_requests\": 0,\n        \"original_Native47_artifact_requests\": 0, \"prior_recovery_archive_acquisitions\": 1,\n        \"current_recovery_archive_acquisitions\": 0, \"current_archive_transfer_ordinal\": 2,\n        \"automatic_retries\": 0, \"native_subject_invocations\": 0, \"Lean_invocations\": 0,\n        \"raw_object_decodes\": 0, \"proof_or_object_acceptance\": False,\n        \"canonical_acceptance\": False, \"ledger_adoption\": False, \"Git_ref_changes\": 0\n    }\n    signal.signal(signal.SIGTERM, terminate)\n    signal.signal(signal.SIGINT, terminate)\n    api = None\n    phase = \"VALIDATE_FROZEN_ACTIVATION\"\n    exit_code = 2\n    atomic_json(output / \"RESULT.json\", result)\n    try:\n        gate = root / GATE / \"gate\"\n        raw = (gate / \"INPUTS.json\").read_bytes()\n        cfg = strict_json(raw)\n        result[\"activation\"] = validate_activation(raw, cfg, root)\n        verify_bytes(Path(__file__).read_bytes(), cfg[\"reader\"])\n        verify_bytes((gate / \"tests.py\").read_bytes(), cfg[\"tests\"])\n        for field, filename in ((\"source_peer\", \"SOURCE_PEER.json\"),\n                                (\"fixture_peer\", \"FIXTURE_PEER.json\")):\n            verify_bytes((gate / filename).read_bytes(), cfg[field])\n        records = validate_frozen(cfg, gate)\n        (output / \"INPUTS.original.json\").write_bytes(raw)\n        for filename in BINDINGS:\n            (output / filename).write_bytes((gate / filename).read_bytes())\n        token = os.environ.get(\"GH_TOKEN\", \"\")\n        require(token, \"scoped Actions and Git-blob token missing\")\n        api = CustodyAPI(token, output, time.monotonic() + LIMITS[\"controller_wall_seconds\"])\n        phase = \"AUTHENTICATE_EXISTING_RECOVERY_ARCHIVE\"\n        run_raw, run = api.json_request(\"GET\", \"/repos/\" + REPOSITORY + \"/actions/runs/\" +\n                                       str(TARGET[\"recovery_run_id\"]), \"RECOVERY_RUN_METADATA\")\n        artifact_raw, artifact = api.json_request(\"GET\", \"/repos/\" + REPOSITORY + \"/actions/artifacts/\" +\n                                                  str(TARGET[\"artifact_id\"]), \"EXISTING_ARCHIVE_METADATA\")\n        validate_live(run, artifact)\n        (output / \"LIVE_RECOVERY_RUN.json\").write_bytes(run_raw)\n        (output / \"LIVE_ARCHIVE_METADATA.json\").write_bytes(artifact_raw)\n        phase = \"ONE_ADDITIONAL_TRANSFER_OF_SAVED_RECOVERY_ARCHIVE\"\n        latch = {\"schema\": \"p196-native47-saved-archive-transfer-latch-v1\",\n                 \"target\": TARGET, \"current_transfer_ordinal\": 2, \"current_request_limit\": 1,\n                 \"original_job_log_requests\": 0, \"retry_count\": 0,\n                 \"custody_run_id\": os.environ[\"GITHUB_RUN_ID\"],\n                 \"custody_run_attempt\": os.environ[\"GITHUB_RUN_ATTEMPT\"]}\n        with (output / \"ARCHIVE_ACQUISITION.STARTED.json\").open(\"xb\") as handle:\n            handle.write((json.dumps(latch, indent=2) + \"\\n\").encode())\n            handle.flush()\n            os.fsync(handle.fileno())\n        result[\"archive_acquisition_started\"] = True\n        atomic_json(output / \"RESULT.json\", result)\n        api.download_archive(archive_path)\n        result[\"archive_download_complete\"] = True\n        archive_bytes = archive_path.read_bytes()\n        archive_pin = verify_archive(archive_bytes)\n        result[\"archive_identity_verified\"] = True\n        phase = \"RETAIN_EXACT_ARCHIVE_BEFORE_MEMBER_INTERPRETATION\"\n        result[\"archive\"] = api.put_blob(archive_bytes, \"RECOVERY_ARCHIVE.zip\")\n        phase = \"VALIDATE_BOUNDED_ARCHIVE_MEMBERS\"\n        members, observations = read_members(archive_bytes)\n        metadata_checks = validate_member_metadata(members, records)\n        result[\"member_count\"] = len(members)\n        result[\"original_reader_metadata_checks\"] = metadata_checks\n        phase = \"RETAIN_ALL_ORIGINAL_MEMBERS_AND_EXACT_UTF8_PARTS\"\n        manifest, manifest_pin = retain_members(api, members, observations, result[\"archive\"],\n                                                metadata_checks, result[\"activation\"], output)\n        result[\"custody_manifest\"] = manifest_pin\n        result[\"raw_log_parts\"] = len(manifest[\"raw_log_parts\"])\n        result[\"original_raw_log\"] = RAW_LOG_PIN\n        api.bound()\n        result[\"status\"] = \"COMPLETE_EXISTING_ARCHIVE_AND_ALL17_MEMBERS_RETAINED_IN_GIT\"\n        exit_code = 0\n    except BaseException as error:\n        result[\"status\"] = \"STOPPED_WITH_PRESERVED_ARCHIVE_AND_PUBLICATION_JOURNAL\"\n        result[\"failure\"] = {\"phase\": phase, \"type\": type(error).__name__,\n                             \"http_status\": getattr(error, \"code\", None),\n                             \"message\": \"No exception URL, signed storage location or token is published.\"}\n    finally:\n        if archive_path.exists():\n            try:\n                data = archive_path.read_bytes()\n                require(len(data) <= LIMITS[\"maximum_log_bytes\"], \"bounded retained archive file\")\n                result[\"retained_archive_file\"] = pin_bytes(data)\n            except BaseException as error:\n                result[\"retained_archive_hash_failure\"] = {\"type\": type(error).__name__,\n                                                           \"file_preserved\": True}\n                exit_code = 2\n        result[\"current_recovery_archive_acquisitions\"] = 0 if api is None else api.archive_requests\n        result[\"Git_blob_publications\"] = [] if api is None else api.blob_rows\n        result[\"http_request_count\"] = len(HTTP_READS)\n        result[\"custody_run_id\"] = os.environ.get(\"GITHUB_RUN_ID\")\n        result[\"custody_run_attempt\"] = os.environ.get(\"GITHUB_RUN_ATTEMPT\")\n        atomic_json(output / \"HTTP_READS.json\", HTTP_READS)\n        atomic_json(output / \"RESULT.json\", result)\n        encoded = base64.b64encode((output / \"RESULT.json\").read_bytes()).decode()\n        require(len(encoded) <= 65536, \"bounded custody result marker\")\n        print(\"P196_NATIVE47_ARCHIVE_CUSTODY_RESULT_BASE64=\" + encoded, flush=True)\n    return exit_code\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+    }
+  ],
+  "checks": [
+    {
+      "name": "complete inherited require",
+      "passed": true
+    },
+    {
+      "name": "complete inherited strict_json",
+      "passed": true
+    },
+    {
+      "name": "complete inherited pin_bytes",
+      "passed": true
+    },
+    {
+      "name": "complete inherited verify_bytes",
+      "passed": true
+    },
+    {
+      "name": "complete inherited atomic_json",
+      "passed": true
+    },
+    {
+      "name": "complete inherited git_read",
+      "passed": true
+    },
+    {
+      "name": "complete inherited validate_activation",
+      "passed": true
+    },
+    {
+      "name": "complete inherited validate_redirect",
+      "passed": true
+    },
+    {
+      "name": "complete inherited stream_body",
+      "passed": true
+    },
+    {
+      "name": "complete inherited NoRedirect",
+      "passed": true
+    },
+    {
+      "name": "complete inherited terminate",
+      "passed": true
+    },
+    {
+      "name": "no original log endpoint literal",
+      "passed": true
+    },
+    {
+      "name": "no ref mutation endpoint",
+      "passed": true
+    },
+    {
+      "name": "single literal archive-download call in main",
+      "passed": true
+    },
+    {
+      "name": "archive retained before member interpretation",
+      "passed": true
+    },
+    {
+      "name": "exact fixed17 members",
+      "passed": true
+    },
+    {
+      "name": "zero source subprocess commands",
+      "passed": true
+    },
+    {
+      "name": "complete source terminal guard",
+      "passed": true
+    },
+    {
+      "name": "raw part byte bound",
+      "passed": true
+    }
+  ],
+  "count": 19,
+  "python_AST_fixture_controller_network_payload_invocations": 0,
+  "whole_predecessor_inverse": "NOT_APPLICABLE_TO_NEW_DATA_CUSTODY_CONTROLLER_COMPLETE_INHERITED_HELPERS_BOUND_INSTEAD"
+}

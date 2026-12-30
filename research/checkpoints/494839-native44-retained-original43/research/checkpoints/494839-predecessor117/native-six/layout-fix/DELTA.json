@@ -1,0 +1,63 @@
+{
+  "schema": "p196-cp114-shared-import-root-exact-delta-v1",
+  "baseline_controller": {
+    "git_blob": "7a50d81f9fbd1adb9ad2ff6b7606dd0d771335ab",
+    "bytes": 41420,
+    "sha256": "af4b330090a53d3f6ac1747e9fdeed92a4a1ba96996c955b8c0893fa7557eeee"
+  },
+  "current_controller": {
+    "git_blob": "d6ca18654c23668d35d0c4710dccfb920807248d",
+    "bytes": 44539,
+    "sha256": "144675ca5dbb1d4648d7509ca2061827c9d0da890b248bf6bc9cfeabf0fe85c5"
+  },
+  "controller_edits": [
+    {
+      "old": "def bounded_gzip(data, expected):\n",
+      "new": "def prepare_shared_import_root(original_library, new_library, shared_library, original_modules, subject_modules):\n    original_library = original_library.resolve()\n    new_library = new_library.resolve()\n    shared_library = shared_library.resolve()\n    require(original_library != new_library and shared_library not in (original_library, new_library),\n            \"distinct import and output directories\")\n    require(original_library.is_dir() and new_library.is_dir(), \"import directory prerequisites\")\n    require(not shared_library.exists() and not shared_library.is_symlink(), \"existing shared import root\")\n    original_modules = set(original_modules)\n    subject_modules = set(subject_modules)\n    require(not original_modules.intersection(subject_modules), \"original and subject module overlap\")\n    originals = []\n    subjects = []\n    for module in sorted(original_modules):\n        source = original_library / module_file(module, \".olean\")\n        require(source.is_file() and not source.is_symlink(), \"original import file missing\")\n        require(source.stat().st_mode & 0o222 == 0, \"original import must be read-only\")\n        originals.append((module, source.resolve(strict=True)))\n    for module in sorted(subject_modules):\n        source = new_library / module_file(module, \".olean\")\n        require(not source.exists() and not source.is_symlink(), \"subject output already exists\")\n        subjects.append((module, source.resolve()))\n    shared_library.mkdir()\n    rows = []\n    for kind, entries in ((\"retained-original\", originals), (\"new-subject-output\", subjects)):\n        for module, source in entries:\n            destination = shared_library / module_file(module, \".olean\")\n            destination.parent.mkdir(parents=True, exist_ok=True)\n            destination.symlink_to(source)\n            require(destination.is_symlink() and destination.resolve() == source,\n                    \"shared import resolution\")\n            require(destination.is_file() == (kind == \"retained-original\"),\n                    \"original present and new output absent\")\n            rows.append({\"module\": module, \"kind\": kind, \"import_path\": str(destination),\n                         \"resolved_path\": str(source)})\n    actual = {p.relative_to(shared_library).as_posix() for p in shared_library.rglob(\"*\")\n              if p.is_symlink()}\n    require(actual == {module_file(m, \".olean\").as_posix()\n                       for m in original_modules | subject_modules},\n            \"exact shared import links\")\n    return {\"schema\": \"p196-cp114-shared-import-root-v1\",\n            \"shared_root\": str(shared_library), \"original_imports\": len(originals),\n            \"new_subject_destinations\": len(subjects), \"links\": rows,\n            \"original_payloads_read\": 0, \"original_payloads_modified\": 0,\n            \"old_source_compiles\": 0, \"old_proof_replays\": 0}\n\ndef bounded_gzip(data, expected):\n"
+    },
+    {
+      "old": "        result[\"restored_original_count\"] = 219\n",
+      "new": "        result[\"restored_original_count\"] = 219\n        import_library = work / \"import-lib\"\n        result[\"shared_import_root\"] = prepare_shared_import_root(\n            old_library, new_library, import_library, restored_modules, set(dict(SUBJECTS)))\n        atomic_json(output / \"IMPORT_ROOT.json\", result[\"shared_import_root\"])\n"
+    },
+    {
+      "old": "        env[\"LEAN_PATH\"] = str(new_library) + os.pathsep + str(old_library)\n",
+      "new": "        env[\"LEAN_PATH\"] = str(import_library)\n"
+    }
+  ],
+  "baseline_tests": {
+    "git_blob": "3fd38cdf7a07219acd403fdd89899242b61527bd",
+    "bytes": 22179,
+    "sha256": "20a57f9c15f6cc38879ddd3eb3dd9f6e0f1349d952e3773bccb9e9d78dd725b9"
+  },
+  "current_tests": {
+    "git_blob": "c5b1bde4f8d336c3ef4d3ff2ccebe8431a54746d",
+    "bytes": 24622,
+    "sha256": "61503e38b1da6dcf634be73b6debf60cefa30190f65215fc257f81ab27155929"
+  },
+  "test_edits": [
+    {
+      "old": "EXPECTED_TESTS = 29\n",
+      "new": "EXPECTED_TESTS = 30\n"
+    },
+    {
+      "old": "def main():\n",
+      "new": "    def test_30_original_and_new_objects_resolve_in_one_import_root(self):\n        old = self.root / \"original-lib\"\n        new = self.root / \"new-lib\"\n        shared = self.root / \"import-lib\"\n        old.mkdir()\n        new.mkdir()\n        original = \"P196.W20ScalarT240.Original\"\n        subject = \"P196.W20ScalarT240.New\"\n        original_path = old / C.module_file(original, \".olean\")\n        original_path.parent.mkdir(parents=True)\n        original_path.write_bytes(self.data)\n        original_path.chmod(0o444)\n        record = C.prepare_shared_import_root(old, new, shared, {original}, {subject})\n        original_import = shared / C.module_file(original, \".olean\")\n        subject_import = shared / C.module_file(subject, \".olean\")\n        subject_path = new / C.module_file(subject, \".olean\")\n        self.assertEqual(record[\"original_imports\"], 1)\n        self.assertEqual(record[\"new_subject_destinations\"], 1)\n        self.assertEqual(record[\"original_payloads_read\"], 0)\n        self.assertTrue(original_import.is_file())\n        self.assertEqual(original_import.resolve(strict=True), original_path.resolve(strict=True))\n        self.assertEqual(original_import.read_bytes(), self.data)\n        self.assertTrue(subject_import.is_symlink())\n        self.assertFalse(subject_import.exists())\n        subject_path.parent.mkdir(parents=True)\n        subject_path.write_bytes(b\"synthetic new object\")\n        self.assertEqual(subject_import.resolve(strict=True), subject_path.resolve(strict=True))\n        self.assertEqual(subject_import.read_bytes(), b\"synthetic new object\")\n        self.assertEqual(original_import.read_bytes(), self.data)\n        self.assertEqual(original_path.stat().st_mode & 0o222, 0)\n        self.assertEqual(list(new.rglob(\"*.olean\")), [subject_path])\n        self.assertEqual({r[\"module\"] for r in record[\"links\"]}, {original, subject})\n        with self.assertRaises(RuntimeError):\n            C.prepare_shared_import_root(old, new, shared, {original}, {subject})\n        subject_path.unlink()\n        with self.assertRaises(RuntimeError):\n            C.prepare_shared_import_root(old, new, self.root / \"overlap\", {original}, {original})\n        self.assertFalse((self.root / \"overlap\").exists())\n        with self.assertRaises(RuntimeError):\n            C.prepare_shared_import_root(old, new, self.root / \"missing\", {\"P196.Absent\"}, {subject})\n        self.assertFalse((self.root / \"missing\").exists())\n\ndef main():\n"
+    }
+  ],
+  "whole_controller_inverse": true,
+  "whole_tests_inverse": true,
+  "subject_source_changes": 0,
+  "subject_order_changes": 0,
+  "restoration_changes": 0,
+  "native_invocations": 0,
+  "original_failure_result": {
+    "git_blob": "052c6efac1582f309efa69dd98d22adbfcb291d1",
+    "bytes": 63796,
+    "sha256": "c8013372b7a9ab5ccad88715c71ca08e5706dbd9108e49fdfecf99095b76faad"
+  },
+  "original_log": {
+    "git_blob": "ee2b19a71b025308fdd8417037c6eb80dbedd889",
+    "bytes": 113647,
+    "sha256": "84d47b07f7f331c1a3a0520fb5ee485e0121662991a16d286c60eb025d95cd11"
+  }
+}

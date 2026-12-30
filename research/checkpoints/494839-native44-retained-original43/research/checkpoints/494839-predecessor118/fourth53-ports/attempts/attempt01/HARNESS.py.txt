@@ -1,0 +1,39 @@
+import hashlib,json,os,resource,subprocess,time
+from pathlib import Path
+work=Path('/workspace/scratch/494839441414/frontier_phase53_fourth_ports')
+attempts=Path('/dev/shm/p196_frontier_phase53_fourth_ports_494839/attempts')
+imports=Path('/workspace/scratch/494839441414/cp99_root/lib/lean')
+binary='/workspace/scratch/efe76f9f3d86/manager181/local_runtime_recovery_0412/owned_instance_v2/runtime/toolchain/bin/lean'
+name='Terminal53TenFourthPorts'
+source=work/'src/P196/W20ScalarT240'/(name+'.lean')
+def pin(b):
+ return {'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+def save(p,v):p.write_text(json.dumps(v,indent=2)+'\n')
+raw=source.read_bytes()
+assert pin(raw)['sha256']==os.environ.get('P196_FOURTH_PORTS_EXPECTED_SHA256','f8f06be7f6af17c30a3de55a801077d8fb32486e71d8986de2938bd7845a9203')
+for module in ['Terminal53TenEighteenCut','Terminal20ThreeFiveFourteenLowCoreSupport']:
+ assert (imports/'P196/W20ScalarT240'/(module+'.olean')).is_file(),('MISSING_RETAINED_IMPORT',module)
+attempts.mkdir(parents=True,exist_ok=True)
+old=sorted(attempts.glob('attempt*'))
+for p in old:
+ assert (p/'RUN.json').is_file(),'UNKNOWN prior attempt requires original recovery'
+ assert json.loads((p/'RUN.json').read_text())['exit_code']!=0,'successful target must not repeat'
+attempt=attempts/('attempt'+str(len(old)+1).zfill(2));attempt.mkdir(exist_ok=False)
+(attempt/(name+'.lean')).write_bytes(raw)
+runner=Path(__file__).read_bytes();(attempt/'HARNESS.py').write_bytes(runner)
+output=attempt/(name+'.olean');log=attempt/'stdout-stderr.log'
+cmd=[binary,'--profile','-j','1','-o',str(output),'P196/W20ScalarT240/'+name+'.lean']
+env=dict(os.environ);env['LEAN_PATH']=str(imports)
+record={'schema':'p196.494839.fourth53-ports-qualified-attempt.v1','status':'STARTED_OUTCOME_PENDING','module':'P196.W20ScalarT240.'+name,'source':pin(raw),'source_path':str(source),'runner':pin(runner),'command':cmd,'lean_path':str(imports),'bounds':{'seconds':1200,'address_space_bytes':6*1024**3,'threads':1},'accepted_dependency_compiles':0,'accepted_dependency_replays':0,'original_archive_opens':0,'official_acceptance':False,'distribution_provenance':'unauthenticated reported Lean4.19'}
+save(attempt/'STARTED.json',record)
+def limits():resource.setrlimit(resource.RLIMIT_AS,(6*1024**3,6*1024**3))
+start=time.monotonic()
+with log.open('wb') as f:
+ try:rc=subprocess.run(cmd,cwd=work/'src',env=env,stdout=f,stderr=subprocess.STDOUT,timeout=1200,preexec_fn=limits).returncode
+ except subprocess.TimeoutExpired:rc='TIMEOUT_1200'
+ except Exception as e:rc='RUNNER_EXCEPTION';record['exception']=repr(e)
+usage=resource.getrusage(resource.RUSAGE_CHILDREN)
+record.update({'status':'QUALIFIED_PASS' if rc==0 else 'QUALIFIED_FAILED','exit_code':rc,'elapsed_seconds':time.monotonic()-start,'source_unchanged':source.read_bytes()==raw,'log':pin(log.read_bytes()),'log_path':str(log),'output_path':str(output),'object':pin(output.read_bytes()) if output.is_file() else None,'peak_rss_kib':usage.ru_maxrss,'child_user_seconds':usage.ru_utime,'child_system_seconds':usage.ru_stime,'inherited_cpu_rlimit':resource.getrlimit(resource.RLIMIT_CPU)})
+save(attempt/'RUN.json',record)
+print(json.dumps(record,indent=2));print(log.read_text())
+if rc==0:assert record['source_unchanged'] and record['object']

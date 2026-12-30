@@ -1,0 +1,60 @@
+{
+  "archive_or_native_execution": false,
+  "behavioral_changes": [
+    "Consume the already acquired backup copy from the exact failed-recovery artifact; forbid original backup endpoint acquisition.",
+    "Allow only two exact existing source-program blob readbacks after manifest pin equality.",
+    "Save/print original manifest and every unexpected or unavailable path/pin before any publication request."
+  ],
+  "original": {
+    "bytes": 24289,
+    "git_blob": "e04e5afb8d8d158af2ce73973bbf5090e3039b5d",
+    "sha256": "d3da9d11e63322b5092932812a10a35f745feb27a302721abd66e599d8b824f6"
+  },
+  "python_ast_executed": false,
+  "replacements": [
+    {
+      "new": "need(metadata[\"workflow_run\"][\"id\"] == row[\"run_id\"]\n         and metadata[\"workflow_run\"][\"head_sha\"] == row[\"source_commit\"],\n         \"backup belongs to a different recovery run\")",
+      "old": "need(metadata[\"workflow_run\"][\"id\"] == B[\"failed_retention_run_id\"]\n         and metadata[\"workflow_run\"][\"head_sha\"] == B[\"failed_retention_source\"],\n         \"backup belongs to a different retention run\")"
+    },
+    {
+      "new": "destination = ROOT / \"recovery-backup.zip\"",
+      "old": "destination = ROOT / \"backup.zip\""
+    },
+    {
+      "new": "need(len(members) == B[\"retained_backup\"][\"expected_regular_files\"], \"preserved backup regular-file count differs\")",
+      "old": "need(len(members) == B[\"backup\"][\"expected_regular_files\"], \"backup regular-file count differs\")"
+    },
+    {
+      "new": "    path = recover_preserved_copy(download_backup())\n    with zipfile.ZipFile(path) as archive:",
+      "old": "    path = download_backup()\n    with zipfile.ZipFile(path) as archive:"
+    },
+    {
+      "new": "            if name in B[\"known_source_files\"]:\n                metadata_blob(files[name])\n            else:\n                data = archive.read(\"retained/\" + name)\n                publication_readback(data, files[name])",
+      "old": "            data = archive.read(\"retained/\" + name)\n            publication_readback(data, files[name])"
+    },
+    {
+      "new": "def recover_preserved_copy(transport):\n    expected_names = {\"backup.zip\", \"BACKUP_METADATA.json\", \"LAST_RATE_HEADERS.json\",\n                      \"ORIGINAL_PUBLICATION_BOUNDARY.json\", \"RATE_PREFLIGHT.json\",\n                      \"RECOVERY_FAILURE.json\"}\n    previous = ROOT / \"previous-recovery\"\n    previous.mkdir()\n    with zipfile.ZipFile(transport) as archive:\n        members = {}\n        for entry in archive.infolist():\n            if entry.is_dir():\n                safe(entry.filename.rstrip(\"/\"))\n                continue\n            safe(entry.filename)\n            need(entry.filename not in members and not entry.flag_bits & 1,\n                 \"duplicate or encrypted recovery-backup member\")\n            need(stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG),\n                 \"non-regular recovery-backup member\")\n            members[entry.filename] = entry\n        need(set(members) == expected_names\n             and len(members) == B[\"backup\"][\"expected_regular_files\"],\n             \"preserved recovery-backup member set differs\")\n        records = {}\n        for name in sorted(expected_names - {\"backup.zip\"}):\n            need(members[name].file_size <= B[\"maximum_manifest_bytes\"],\n                 \"previous recovery metadata oversized\")\n            raw = archive.read(name)\n            (previous / name).write_bytes(raw)\n            records[name] = json.loads(raw)\n        old = B[\"retained_backup\"]\n        metadata = records[\"BACKUP_METADATA.json\"]\n        need(metadata[\"id\"] == old[\"id\"] and metadata[\"name\"] == old[\"artifact_name\"]\n             and metadata[\"size_in_bytes\"] == old[\"bytes\"]\n             and metadata[\"digest\"] == \"sha256:\" + old[\"sha256\"]\n             and metadata[\"workflow_run\"][\"id\"] == B[\"failed_retention_run_id\"]\n             and metadata[\"workflow_run\"][\"head_sha\"] == B[\"failed_retention_source\"],\n             \"previously acquired backup identity differs\")\n        boundary = records[\"ORIGINAL_PUBLICATION_BOUNDARY.json\"]\n        need(boundary[\"original_log\"] == B[\"failed_retention_log\"]\n             and boundary[\"completed_readbacks\"] == B[\"completed_sorted_blob_readbacks\"]\n             and boundary[\"failure\"] == B[\"original_failure\"],\n             \"previous original-publication boundary differs\")\n        failure = records[\"RECOVERY_FAILURE.json\"]\n        need(failure[\"status\"] == \"PUBLICATION_RECOVERY_STOPPED\"\n             and failure[\"error\"] == \"RuntimeError: remaining publication would require an unapproved backup member\"\n             and failure[\"state\"][\"backup_downloads\"] == 1\n             and failure[\"state\"][\"backup_authenticated\"] is True\n             and failure[\"state\"][\"new_blob_readbacks\"] == 0\n             and failure[\"state\"][\"original_zip_member_payload_reads\"] == 0\n             and failure[\"state\"][\"inner_archive_passes\"] == 0\n             and failure[\"http_error_record\"] is None,\n             \"actual preceding recovery failure differs\")\n        need(members[B[\"retained_backup_member\"]].file_size == old[\"bytes\"],\n             \"preserved acquired-backup copy size differs\")\n        destination = ROOT / \"backup.zip\"\n        digest = hashlib.sha256()\n        count = 0\n        with archive.open(B[\"retained_backup_member\"]) as source, destination.open(\"xb\") as target:\n            for block in iter(lambda: source.read(1 << 20), b\"\"):\n                count += len(block)\n                need(count <= old[\"bytes\"], \"preserved backup copy exceeds its exact bound\")\n                digest.update(block)\n                target.write(block)\n        need(count == old[\"bytes\"] and digest.hexdigest() == old[\"sha256\"],\n             \"preserved backup transport-copy digest differs\")\n    STATE[\"preserved_backup_copy_authenticated\"] = True\n    STATE[\"original_backup_artifact_reacquired\"] = False\n    save(\"PRESERVED_BACKUP_COPY.json\", {\"transport_artifact\": B[\"backup\"],\n         \"preserved_backup\": old, \"original_backup_artifact_reacquired\": False,\n         \"original_zip_member_payload_reads\": 0, \"inner_archive_passes\": 0,\n         \"previous_recovery_records_preserved\": sorted(expected_names - {\"backup.zip\"})})\n    return destination\n\ndef publication_readback(data, expected):",
+      "old": "def publication_readback(data, expected):"
+    },
+    {
+      "new": "    need(\"RETENTION.json\" in reused, \"original manifest was not among completed readbacks\")\n    unexpected = [path for path in remaining if\n                  not path.startswith(tuple(B[\"allowed_remaining_prefixes\"]))\n                  and path not in B[\"known_source_files\"]]\n    unavailable = []\n    for path in remaining:\n        if path in B[\"known_source_files\"]:\n            if files[path] != B[\"known_source_files\"][path]:\n                unavailable.append({\"path\": path, \"pin\": files[path],\n                                    \"reason\": \"known source-program pin differs\"})\n        else:\n            member = members.get(\"retained/\" + path)\n            if member is None or member.file_size != files[path][\"bytes\"]:\n                unavailable.append({\"path\": path, \"pin\": files[path],\n                                    \"reason\": \"backup member absent or size differs\",\n                                    \"observed_bytes\": None if member is None else member.file_size})\n    (ROOT / \"ORIGINAL_RETENTION.json\").write_bytes(raw)\n    save(\"RECOVERY_FILE_PLAN.json\",\n         {\"original_retention_pin\": files[\"RETENTION.json\"], \"original_file_count\": len(files),\n          \"reused_original_readbacks\": len(reused), \"remaining_blob_readbacks\": len(remaining),\n          \"reused_paths\": reused, \"remaining_paths\": remaining, \"files\": files,\n          \"unexpected_remaining_paths\": unexpected, \"unavailable_remaining_paths\": unavailable})\n    print(\"RECOVERY_ORIGINAL_MANIFEST \" + json.dumps(\n        {\"pin\": files[\"RETENTION.json\"], \"file_count\": len(files), \"parent\": B[\"original_source_commit\"],\n         \"base_tree\": B[\"original_source_tree\"], \"root\": B[\"retention_root\"],\n         \"reused_readbacks\": len(reused), \"remaining_readbacks\": len(remaining),\n         \"unexpected_remaining_paths\": [{\"path\": p, \"pin\": files[p]} for p in unexpected],\n         \"unavailable_remaining_paths\": unavailable}, sort_keys=True), flush=True)\n    need(not unexpected, \"remaining publication would require an unapproved backup member\")\n    need(set(B[\"known_source_files\"]) == {\"reassemble.py\", \"retention_only.py\"},\n         \"known-source recovery scope differs\")\n    need(not unavailable, \"remaining retained-copy or known program mapping differs\")\n",
+      "old": "    need(\"RETENTION.json\" in reused, \"original manifest was not among completed readbacks\")\n    need(all(path.startswith(tuple(B[\"allowed_remaining_prefixes\"])) for path in remaining),\n         \"remaining publication would require an unapproved backup member\")\n    for path in remaining:\n        member = \"retained/\" + path\n        need(member in members and members[member].file_size == files[path][\"bytes\"],\n             \"remaining retained-copy member is absent or differs in size\")\n        need(member not in B[\"original_zip_entries_never_open\"], \"original ZIP member access forbidden\")\n    (ROOT / \"ORIGINAL_RETENTION.json\").write_bytes(raw)\n    save(\"RECOVERY_FILE_PLAN.json\",\n         {\"original_retention_pin\": files[\"RETENTION.json\"], \"original_file_count\": len(files),\n          \"reused_original_readbacks\": len(reused), \"remaining_blob_readbacks\": len(remaining),\n          \"reused_paths\": reused, \"remaining_paths\": remaining, \"files\": files})\n    print(\"RECOVERY_ORIGINAL_MANIFEST \" + json.dumps(\n        {\"pin\": files[\"RETENTION.json\"], \"file_count\": len(files), \"parent\": B[\"original_source_commit\"],\n         \"base_tree\": B[\"original_source_tree\"], \"root\": B[\"retention_root\"],\n         \"reused_readbacks\": len(reused), \"remaining_readbacks\": len(remaining)}, sort_keys=True), flush=True)\n"
+    }
+  ],
+  "schema": "p196-current12-publication-allowlist-and-preserved-copy-recovery-delta-v1",
+  "successor": {
+    "bytes": 29511,
+    "git_blob": "0f707c502bdf9325f06513a063c7024d93c59cea",
+    "sha256": "7e8da5eb61aaefb0de6bd4c6bac1242508435700ffd280a7f7a7508b44191b9a"
+  },
+  "unchanged_scope": {
+    "http_stop_and_quota_policy": true,
+    "no_object_key_or_original_output_hash_repeat": true,
+    "no_original_zip_or_inner_read": true,
+    "original260_readbacks": true,
+    "original_file_map": true,
+    "publication_tree_commit_control": true,
+    "raw_output_member_scope": true
+  },
+  "whole_forward_inverse_exact": true
+}

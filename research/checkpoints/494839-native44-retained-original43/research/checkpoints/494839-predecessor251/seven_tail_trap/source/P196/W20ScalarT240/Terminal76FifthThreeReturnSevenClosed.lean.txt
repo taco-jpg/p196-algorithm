@@ -1,0 +1,88 @@
+import P196.W20ScalarT240.MovingColumnTrap
+import P196.W20ScalarT240.Terminal76FifthThreeReturnSevenActual
+
+/-! The actual x7 return enters the accepted four-field moving-column trap.
+Both opposite normalization exits belong to the identical phase76 word. -/
+namespace W20ScalarT240.Terminal76FifthThreeReturnSeven
+open ExceptionalPrefix ColumnNormalization
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i<n) :
+    (q.take n).getD i 0=q.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte]
+
+private theorem actual_edge (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows=true) (t : Nat) (ht : t<240) :
+    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) [])=true := by
+  simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at hc
+  exact List.all_eq_true.mp hc.2 t (List.mem_range.mpr ht)
+
+private theorem prefix_low_zero (l : Nat) (hl : l≤1) :
+    (norm [1,2,0,4,3,9,9] l).2=0 := by
+  have hc : l=0 ∨ l=1 := by omega
+  rcases hc with rfl | rfl <;> rfl
+
+theorem caps_phase76_1204399_cuts_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 7≤width)
+    (hentry : (rows.getD (base+76) []).take 7=[1,2,0,4,3,9,9])
+    (highD : highCarryAt (rows.getD (base+76) []) (scalarCarry (base+76)) 7=1)
+    (highE : highCarryAt (rows.getD (base+77) []) (scalarCarry (base+77)) 6=1) :
+    False := by
+  have prev : base+76-1=base+75 := by omega
+  have mod75 : (base+75+1)%240=base+76 := by omega
+  have mod76 : (base+76+1)%240=base+77 := by omega
+  have edge75 : edgeB width (base+75)
+      (rows.getD (base+75) []) (rows.getD (base+76) [])=true := by
+    simpa only [mod75] using actual_edge width rows hc (base+75) (by omega)
+  have edge76 : edgeB width (base+76)
+      (rows.getD (base+76) []) (rows.getD (base+77) [])=true := by
+    simpa only [mod76] using actual_edge width rows hc (base+76) (by omega)
+  have lenD := (edge_ports width (base+76) _ _ edge76).1
+  have value : (rows.getD (base+76) []).getD 6 0=9 := by
+    have h : ((rows.getD (base+76) []).take 7).getD 6 0=9 :=
+      congrArg (fun q : List Nat => q.getD 6 0) hentry
+    rw [take_getD _ 7 6 (by decide)] at h
+    exact h
+  have lowD : lowCarryAt (rows.getD (base+76) [])
+      (leftLow (base+76) (cut (base+76))) 7=0 := by
+    change (norm ((rows.getD (base+76) []).take 7)
+      (leftLow (base+76) (cut (base+76)))).2=0
+    rw [hentry]
+    exact prefix_low_zero _ (leftLow_le_one _ _)
+  have digitD : highDigitAt (rows.getD (base+76) []) (scalarCarry (base+76)) 6=0 := by
+    have h := highDigitAt_eq (rows.getD (base+76) []) (scalarCarry (base+76)) 6
+      (by rw [lenD]; exact Nat.lt_of_lt_of_le (by decide : 6<7) hw)
+    rw [value,highD] at h
+    exact h
+  apply MovingColumnTrap.moving_no_trap width (base+76)
+    (rows.getD (base+75) []) (rows.getD (base+76) []) (rows.getD (base+77) [])
+    (by simpa only [prev] using edge75) edge76
+    (by rw [prev]; rcases hb with rfl | rfl | rfl <;> decide)
+    (by rw [prev]; rcases hb with rfl | rfl | rfl <;> decide)
+    (by rcases hb with rfl | rfl | rfl <;> decide)
+    (by rcases hb with rfl | rfl | rfl <;> decide)
+    7 (by decide) hw lowD highD
+  · simpa only [mod76] using highE
+  · exact digitD
+
+#print axioms caps_phase76_1204399_cuts_excluded
+
+theorem caps_phase76_12043_return_seven_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 7≤width)
+    (w z : Nat)
+    (hentry : (rows.getD (base+76) []).take 7=[1,2,0,4,3,w,z])
+    (hseven : (rows.getD ((base+80)%240) []).getD 4 0=7) : False := by
+  obtain ⟨w9,z9,_highD6,highD7,_highE5,highE6,_⟩ :=
+    caps_phase76_12043_return_seven_profile width rows hc base hb hw w z hentry hseven
+  have entry : (rows.getD (base+76) []).take 7=[1,2,0,4,3,9,9] := by
+    simpa only [w9,z9] using hentry
+  exact caps_phase76_1204399_cuts_excluded width rows hc base hb hw entry highD7 highE6
+
+#print axioms caps_phase76_12043_return_seven_excluded
+
+end W20ScalarT240.Terminal76FifthThreeReturnSeven

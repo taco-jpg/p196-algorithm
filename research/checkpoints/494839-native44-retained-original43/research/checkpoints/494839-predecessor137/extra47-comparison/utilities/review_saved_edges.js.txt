@@ -1,0 +1,80 @@
+function reviewExtraLineage(S,P,G,H){
+ const checks=[],stages=[],joins=[];
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(name,pass,detail={})=>checks.push({name,pass:!!pass,...detail});
+ const labels=[[5,1,6],[5,1,7],[5,1,15],[5,1,16],[9,1,4],[9,1,13],[10,1,7],[10,1,16],[15,0,7],[15,0,16],[15,1,5],[15,1,14]];
+ const set=new Set(labels.map(x=>x.join(",")));
+ const seeds=P.parameters.map((v,i)=>({...v,parent_index:i})).filter(v=>set.has([v.V,v.K,v.x].join(",")));
+ check("all228_parent_parameters",seeds.length===228&&eq(seeds,S.seed_parameters));
+ const tags=seeds.map(x=>[x.V,x.K,x.x,x.y].join(","));
+ check("all12_labels_times19",eq(tags,labels.flatMap(v=>Array.from({length:19},(_,y)=>[...v,y].join(",")))));
+ check("seed_rows",eq(seeds.map(x=>x.row),S.stages[0].states));
+ check("all24_phases",eq(S.stages.map(x=>x.phase),Array.from({length:24},(_,i)=>i+22)));
+ check("seed_parent_indices",eq(S.stages[0].parent_indices,seeds.map(x=>x.parent_index)));
+ function stageCheck(cur,par,prevMap,label){
+  check(label+"_parent_rows",eq(cur.states,cur.parent_indices.map(i=>par.states[i])));
+  check(label+"_unique_rows",new Set(cur.states.map(JSON.stringify)).size===cur.states.length);
+  check(label+"_parent_indices_order",cur.parent_indices.every((x,i,a)=>Number.isInteger(x)&&x>=0&&x<par.states.length&&(i===0||x>a[i-1])));
+  check(label+"_digit_domain",cur.states.every(r=>r.every(x=>Number.isInteger(x)&&0<=x&&x<=18)));
+  const width=cur.phase<=24?12:cur.phase<=28?11:cur.phase<=32?10:cur.phase<=36?9:cur.phase<=40?8:cur.phase<=44?7:6;
+  check(label+"_retained_width",cur.states.every(x=>x.length===width));
+  if(prevMap){
+   const wantEdges=[],wantIndices=[];
+   par.edges.forEach((e,i)=>{if(prevMap.has(e[0])){wantEdges.push(e);wantIndices.push(i);}});
+   const targets=[...new Set(wantEdges.map(x=>x[2]))].sort((a,b)=>a-b);
+   check(label+"_all_reachable_parent_targets",eq(targets,cur.parent_indices));
+   check(label+"_all_reachable_parent_edges",eq(wantIndices,cur.parent_edge_indices));
+   const targetMap=new Map(cur.parent_indices.map((x,i)=>[x,i]));
+   const expected=wantEdges.map(([src,c,dst])=>[prevMap.get(src),c,targetMap.get(dst)]);
+   check(label+"_exact_same_carry_edge_remap",eq(expected,cur.edges));
+   check(label+"_carry_domain",cur.edges.every(e=>e.length===3&&(e[1]===0||e[1]===1)));
+   stages.push({label,phase:cur.phase,parent_chain:cur.parent_chain,source_parent_to_local:[...prevMap],target_parent_indices:cur.parent_indices,parent_edge_indices:cur.parent_edge_indices,edges:cur.edges,rows_pin:H.pin(JSON.stringify(cur.states))});
+  }else{check(label+"_initial_empty_edges",cur.edges.length===0&&cur.parent_edge_indices.length===0);}
+ }
+ let prev=null;
+ for(const s of S.stages.filter(x=>x.phase<=36)){
+  check("early_chain:"+s.phase,s.parent_chain==="early_stages");
+  stageCheck(s,P.early_stages.find(x=>x.phase===s.phase),prev&&new Map(prev.parent_indices.map((x,i)=>[x,i])),"early"+s.phase);prev=s;
+ }
+ const q36=S.stages.find(x=>x.phase===36),common36=P.common_stages.find(x=>x.phase===36);
+ const omap=new Map(common36.original_indices.map((x,i)=>[x,i]));
+ const expectedJoin=q36.parent_indices.map((early_parent,early_local)=>({early_local,early_parent,saved_original:P.at36_mapping_to_saved[early_parent],common_parent:omap.get(P.at36_mapping_to_saved[early_parent])}));
+ check("full598_phase36_join",eq(expectedJoin,S.join36)&&S.join36.length===598);
+ check("phase36_join_rows",S.join36.every(x=>eq(q36.states[x.early_local],common36.states[x.common_parent])));
+ joins.push({phase:36,records:expectedJoin});
+ let prevMap=new Map(S.join36.map(x=>[x.common_parent,x.early_local]));
+ for(const s of S.stages.filter(x=>x.phase>36)){
+  check("common_chain:"+s.phase,s.parent_chain==="common_stages");
+  stageCheck(s,P.common_stages.find(x=>x.phase===s.phase),prevMap,"common"+s.phase);
+  prevMap=new Map(s.parent_indices.map((x,i)=>[x,i]));
+ }
+ check("phase27_exact_guard",S.stages.find(x=>x.phase===27).states.every(q=>eq(q.slice(0,7),[14,13,6,4,6,5,2])));
+ check("phase36_exact_guard",q36.states.every(q=>q[4]===13));
+ const q45=S.stages.find(x=>x.phase===45),old45=G.stages.find(x=>x.phase===45),old46=G.stages.find(x=>x.phase===46);
+ check("exact11_old_V11_phase45_rows",q45.states.length===11&&eq(q45.states,old45.states));
+ check("old_V11_phase46_empty",old46.states.length===0&&old46.edges.length===0);
+ for(const [name,sel,parents,isA] of [["A",S.branchA,P.twelve_fourteen_branch,true],["B",S.branchB,P.other45_branch,false]]){
+  const parent45=parents.find(x=>x.phase===45),rowMap=new Map(parent45.states.map((r,i)=>[JSON.stringify(r),i]));
+  const wanted=q45.states.map((r,common_local)=>({r,common_local})).filter(({r})=>eq(r.slice(0,4),[4,5,12,14])===isA).map(({r,common_local})=>({common_local,branch_parent:rowMap.get(JSON.stringify(r))}));
+  check(name+"_complete_phase45_branch_partition",eq(wanted,sel.join45)&&wanted.every(x=>x.branch_parent!==undefined));
+  check(name+"_phase45_rows",eq(sel.stages[0].states,wanted.map(x=>q45.states[x.common_local])));
+  check(name+"_initial_parent_indices",eq(sel.stages[0].parent_indices,wanted.map(x=>x.branch_parent)));
+  joins.push({branch:name,phase:45,records:wanted});
+  let before=null;
+  for(const s of sel.stages){
+   const par=parents.find(x=>x.phase===s.phase);
+   if(s.phase===45){stageCheck(s,par,null,name+"45");}
+   else{
+    const pm=new Map(before.parent_indices.map((x,i)=>[x,i])),eds=[],eis=[];
+    par.edges.forEach((e,i)=>{if(pm.has(e[0])){eds.push(e);eis.push(i);}});
+    const targets=[...new Set(eds.map(e=>e[2]))].sort((a,b)=>a-b),tm=new Map(targets.map((x,i)=>[x,i]));
+    check(name+s.phase+"_complete_parent_edge_projection",eq(eis,s.parent_edge_indices)&&eq(targets,s.parent_indices)&&eq(s.states,targets.map(i=>par.states[i]))&&eq(s.edges,eds.map(([a,c,b])=>[pm.get(a),c,tm.get(b)])));
+   }before=s;
+  }
+  check(name+"_empty46",sel.stages.find(x=>x.phase===46).states.length===0);
+ }
+ const rows=S.stages.reduce((n,s)=>n+s.states.length,0),edges=S.stages.reduce((n,s)=>n+s.edges.length,0);
+ check("exact_totals",rows===18189&&edges===28410&&S.counts.total_rows===rows&&S.counts.total_edges===edges);
+ check("complete_phase_counts",eq(S.counts.phase_counts,S.stages.map(x=>[x.phase,x.states.length,x.edges.length])));
+ check("no_model_or_Lean",S.original_model_calls===0&&S.Lean_invocations===0);
+ return {schema:"p196-extra-twelve-independent-saved-edge-lineage-v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks,failures:checks.filter(x=>!x.pass),seed_parameters:seeds,joins,stages,counts:{seeds:228,rows,edges,common_phases:24,terminal_rows:11,first_empty_after_common:46},method:"Direct complete projection of existing parent row/edge records. Every relevant saved edge and carry bit is retained; every local index and the phase36 cross-origin join is checked. No transition predicate or model is evaluated.",execution:{model:0,Lean:0,kernel:0,census:0}};
+}

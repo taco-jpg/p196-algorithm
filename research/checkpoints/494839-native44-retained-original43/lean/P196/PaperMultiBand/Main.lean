@@ -1,0 +1,49 @@
+import P196.PaperMultiBand.Invariants
+
+/-! Complete registered source endpoints for REPORT_215 sections2-4. -/
+
+#print axioms PaperMultiBand.norm_wrap
+#print axioms PaperMultiBand.normalize_wrap
+#print axioms PaperMultiBand.actual_overflow
+#print axioms PaperMultiBand.stepWord_source
+#print axioms PaperMultiBand.ordinary_source_step
+#print axioms PaperMultiBand.CoreTrim.identity
+#print axioms PaperMultiBand.CoreTrim.length_identity
+#print axioms PaperMultiBand.ordinary_legal_step
+#print axioms PaperMultiBand.literal_exterior_length
+#print axioms PaperMultiBand.literal_interface_length
+#print axioms PaperMultiBand.literal_center_length
+#print axioms PaperMultiBand.rawInterior_sum
+#print axioms PaperMultiBand.rawCenter_sum
+#print axioms PaperMultiBand.rawExterior_sum
+#print axioms PaperMultiBand.interface_charge_raw
+#print axioms PaperMultiBand.center_charge_raw
+#print axioms PaperMultiBand.exterior_charge_raw
+#print axioms PaperMultiBand.interface_charge_trim
+#print axioms PaperMultiBand.exterior_charge_trim
+#print axioms PaperMultiBand.center_charge_trim
+#print axioms PaperMultiBand.literal_span_change
+#print axioms PaperMultiBand.interface_weight_step
+#print axioms PaperMultiBand.exterior_weight_step
+#print axioms PaperMultiBand.interior_invariant_step
+#print axioms PaperMultiBand.outer_invariant_step
+#print axioms PaperMultiBand.Path.unit_charges
+#print axioms PaperMultiBand.Path.numeric
+#print axioms PaperMultiBand.Path.folded
+#print axioms PaperMultiBand.Path.width
+#print axioms PaperMultiBand.Path.overflow_gain
+#print axioms PaperMultiBand.Path.suffix_residues
+#print axioms PaperMultiBand.Path.positive_charge_feasible
+#print axioms PaperMultiBand.Path.arithmetic_minimum
+#print axioms PaperMultiBand.Path.every_suffix_bound
+#print axioms PaperMultiBand.Path.period_bound
+#print axioms PaperMultiBand.Path.prefix_period_bound
+#print axioms PaperMultiBand.Path.unit_six_period
+#print axioms PaperMultiBand.Path.unit_signed_gains
+#print axioms PaperMultiBand.Path.unit_growth
+#print axioms PaperMultiBand.Path.unit_overflow_bound
+#print axioms PaperMultiBand.Path.unit_period_bound
+#print axioms PaperMultiBand.Path.unit_odd_period_bound
+#print axioms PaperMultiBand.pairWord_admissible
+#print axioms PaperMultiBand.legal_width
+#print axioms PaperMultiBand.rawCore_identity

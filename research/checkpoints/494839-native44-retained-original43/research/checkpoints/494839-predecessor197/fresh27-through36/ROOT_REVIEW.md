@@ -1,0 +1,9 @@
+# Independent Root review: Fresh residual27 through36
+
+Status: CLOSED for one exact bounded computational invocation; all Lean artifacts remain source-only until native verification.
+
+The independent observer passed531 static checks. It read all23 complete source files and58 full declaration/type/body records, checked the18-operation whole-program inverse against its retained baseline, matched both exact phase27 roots to the saved six-pair phase25-through27 result, and compared all160 left coefficients. It verified the full partialEdgeB conditions and the range-specific full oneGuard specialization for targets28..36, including the target36 fifth-coefficient condition. It checked the nine same-actual forest transports, the actual residual24 entry, the Fin8 packed-code equation and code.val/2=1, width15, h27 and h36. It checked physical imports and the explicit uninstantiated Certificate.
+
+The exact frozen program, input, driver, boundary and API are bound in ROOT_RELEASE.json. The driver and consumed-marker protocol permit one invocation, zero retries, no widening,2046 nodes,2044 bit obligations,1024 terminal/context witnesses,15000ms and8388608 output bytes. PRE_SERIALIZATION, SERIALIZED_CANDIDATE and FINAL_OUTCOME retention are mandatory. Completion is accepted only when the outer outcome is adoptable and its result status is COMPLETE; a late finalization failure revokes acceptance.
+
+This review executed no evaluator, transition, guard, finite predicate or Lean command. It proves no actual cap existence or global exclusion. Prior scope evidence distinguishes the new phase27 roots from the six old roots and the pending-third root; it does not assess later intersections. The4239-versus4238 input-count qualification is retained, and the consumed old attempt is untouched. ActualPrefixForward retains its qualified-local-diagnostic status. Global P196, ordinary196 and the whole W20 cap problem remain undecided.

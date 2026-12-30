@@ -1,0 +1,123 @@
+import P196.W20ScalarT240.ClockZeroIncomingColumnImage
+
+namespace W20ScalarT240.ClockZeroIncomingColumnPorts
+open ClockZeroIncomingColumnImage
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- All ports belong to one cell. The fifth argument is the next inward
+high bit; the fourth argument is the outgoing low bit. -/
+def PortStep (l h w g eta : Nat) : Prop :=
+  l≤1 ∧ h≤1 ∧ g≤1 ∧ eta≤1 ∧ admissible l h w ∧
+    eta=(w+l)%2 ∧ (g=h ∨ (w=9 ∧ l+h=1 ∧ g=l))
+
+/-- The coefficient is shared by the high recurrence, low recurrence and
+output equation. This predicate asserts only one local cell. -/
+def CellWitness (l h w g eta u : Nat) : Prop :=
+  u≤18 ∧ eta≤1 ∧ (u+eta)/10=h ∧ (u+l)/10=g ∧
+    (u+l)%10+(u+eta)%10=w
+
+/-- Exactly one exceptional boundary permits a low exit different from h.
+In that case the coefficient is nine. -/
+theorem cell_port_alternatives (l h w u eta : Nat)
+    (hl : l≤1) (hu : u≤18) (heta : eta≤1)
+    (hhigh : (u+eta)/10=h)
+    (hout : (u+l)%10+(u+eta)%10=w) :
+    eta=(w+l)%2 ∧
+      ((u+l)/10=h ∨ (w=9 ∧ l+h=1 ∧ u=9 ∧ (u+l)/10=l)) := by
+  have hh : h≤1 := by omega
+  have parity : eta=(w+l)%2 := by omega
+  refine ⟨parity,?_⟩
+  by_cases heq : (u+l)/10=h
+  · exact Or.inl heq
+  · right
+    have hbit : h=0 ∨ h=1 := by omega
+    have lbit : l=0 ∨ l=1 := by omega
+    rcases hbit with rfl | rfl <;>
+      rcases lbit with rfl | rfl <;> omega
+
+theorem cell_witness_implies_ports (l h w g eta u : Nat)
+    (hl : l≤1) (hw : CellWitness l h w g eta u) :
+    PortStep l h w g eta := by
+  rcases hw with ⟨hu,heta,hhigh,hlow,hout⟩
+  have hh : h≤1 := by omega
+  have hg : g≤1 := by omega
+  have image := image_necessary l h w u eta hl hu heta hhigh hout
+  rcases cell_port_alternatives l h w u eta hl hu heta hhigh hout with
+    ⟨parity,ordinary | exceptional⟩
+  · exact ⟨hl,hh,hg,heta,image,parity,Or.inl (hlow.symm.trans ordinary)⟩
+  · exact ⟨hl,hh,hg,heta,image,parity,
+      Or.inr ⟨exceptional.1,exceptional.2.1,hlow.symm.trans exceptional.2.2.2⟩⟩
+
+/-- A direct algebraic inverse, conditional on both retained endpoint
+ports. It does not select a canonical witness for an actual cap. -/
+def portWitness (l h w g eta : Nat) : Nat :=
+  (w+10*(g+h)-l-eta)/2
+
+theorem ports_have_witness (l h w g eta : Nat)
+    (hp : PortStep l h w g eta) :
+    CellWitness l h w g eta (portWitness l h w g eta) := by
+  rcases hp with ⟨hl,hh,hg,heta,image,parity,ports⟩
+  have lbit : l=0 ∨ l=1 := by omega
+  have hbit : h=0 ∨ h=1 := by omega
+  have gbit : g=0 ∨ g=1 := by omega
+  have ebit : eta=0 ∨ eta=1 := by omega
+  unfold admissible at image
+  unfold CellWitness portWitness
+  rcases lbit with rfl | rfl <;>
+    rcases hbit with rfl | rfl <;>
+    rcases gbit with rfl | rfl <;>
+    rcases ebit with rfl | rfl <;> omega
+
+theorem ports_iff_cell_witness (l h w g eta : Nat) (hl : l≤1) :
+    PortStep l h w g eta ↔ ∃ u : Nat, CellWitness l h w g eta u := by
+  constructor
+  · intro hp
+    exact ⟨portWitness l h w g eta,ports_have_witness l h w g eta hp⟩
+  · rintro ⟨u,hu⟩
+    exact cell_witness_implies_ports l h w g eta u hl hu
+
+/-- Intermediate low and high ports stay correlated across all three
+columns. This relation retains every allowed final port pair. -/
+def ThreePorts (l h x y z g eta : Nat) : Prop :=
+  ∃ l1 h1 l2 h2 : Nat,
+    PortStep l h x l1 h1 ∧ PortStep l1 h1 y l2 h2 ∧ PortStep l2 h2 z g eta
+
+theorem three_ports_have_shared_witnesses (l h x y z g eta : Nat)
+    (hp : ThreePorts l h x y z g eta) :
+    ∃ l1 h1 l2 h2 u v w : Nat,
+      CellWitness l h x l1 h1 u ∧
+      CellWitness l1 h1 y l2 h2 v ∧ CellWitness l2 h2 z g eta w := by
+  rcases hp with ⟨l1,h1,l2,h2,p1,p2,p3⟩
+  exact ⟨l1,h1,l2,h2,portWitness l h x l1 h1,
+    portWitness l1 h1 y l2 h2,portWitness l2 h2 z g eta,
+    ports_have_witness _ _ _ _ _ p1,
+    ports_have_witness _ _ _ _ _ p2,
+    ports_have_witness _ _ _ _ _ p3⟩
+
+theorem one_zero_nine_exact_witnesses (u eta : Nat) :
+    (u≤18 ∧ eta≤1 ∧ (u+eta)/10=0 ∧
+      (u+1)%10+(u+eta)%10=9) ↔ ((u=4 ∨ u=9) ∧ eta=0) := by
+  omega
+
+/-- The same incoming context and output triple admit three distinct
+final port pairs. These are local witnesses, not cap-existence claims. -/
+theorem same_output_distinct_final_ports :
+    ThreePorts 1 0 9 9 9 0 1 ∧
+      ThreePorts 1 0 9 9 9 0 0 ∧ ThreePorts 1 0 9 9 9 1 0 := by
+  constructor
+  · exact ⟨0,0,0,1,by decide,by decide,by decide⟩
+  constructor
+  · exact ⟨1,0,1,0,by decide,by decide,by decide⟩
+  · exact ⟨1,0,1,0,by decide,by decide,by decide⟩
+
+#print axioms cell_port_alternatives
+#print axioms cell_witness_implies_ports
+#print axioms ports_have_witness
+#print axioms ports_iff_cell_witness
+#print axioms three_ports_have_shared_witnesses
+#print axioms one_zero_nine_exact_witnesses
+#print axioms same_output_distinct_final_ports
+end W20ScalarT240.ClockZeroIncomingColumnPorts

@@ -1,0 +1,4 @@
+function extractDecls(source,module,namespace,H) {
+ const text=source.text, hits=[...text.matchAll(/^(?:(private) )?(def|theorem) ([A-Za-z0-9_']+)\b/gm)], out=[];
+ for(let i=0;i<hits.length;i++){const h=hits[i],start=h.index;let end=i+1<hits.length?hits[i+1].index:text.length;for(const marker of ["\n/--","\n#print axioms","\nend "]){const j=text.indexOf(marker,start+1);if(j>=0&&j<end)end=j;}const full=text.slice(start,end).trimEnd(),sep=full.indexOf(":=");if(sep<0)throw Error("declaration body separator");const type=full.slice(0,sep),body=full.slice(sep+2);out.push({name:h[3],kind:h[2],private:!!h[1],module,namespace,qualified_name:namespace+"."+h[3],source:source.pin,source_file:"source/"+module.replaceAll(".","/")+".lean.txt",start_byte:H.utf8(text.slice(0,start)).length,end_byte:H.utf8(text.slice(0,start+full.length)).length,full,type,separator:":=",body,full_pin:H.pin(full),type_pin:H.pin(type),body_pin:H.pin(body)});}return out;
+}

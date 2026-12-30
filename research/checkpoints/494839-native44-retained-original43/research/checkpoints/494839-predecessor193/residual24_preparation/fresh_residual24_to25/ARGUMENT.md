@@ -1,0 +1,19 @@
+# Exact residual24 to phase25 preparation
+
+The new source set is exactly the 54 deduplicated phase24 target rows in projection c2a8f31cfc6511f92492ab08eb6500d061736612, copied from all 67 missing traces of the once-completed phase23/current-code1 result f6c99a901041ecdc5f702380ed72b67b04ca3f34. No additional source row is introduced.
+
+The new finite implication is guardedTripleForestStepClaim 24 over those54 rows, both Fin2 inlets, source gate gateThree0, the full ExceptionalPrefix.partialEdgeB24, oneGuard25 on trimLast(trimLast target), and the exact existing destinations Earlier.oneTree25, Earlier.twoTree25, and leaf Fresh.fresh25Tree. The source depth is15. Since advance24=1, the target depth is14 and the three cover depths are12,13,14.
+
+The exact destination forest leaves retain208 ONE literal occurrences,83 TWO literal occurrences and1,512 Fresh literal occurrences. Their original tree structure, ordering and complete declarations are preserved. This does not repeat the historical1,512-row projection: the sole prospective new calculation is108 inlet implications from the new54 residual sources. No target row is assumed excluded.
+
+Terminal22Selected16FreshResidual24Step.caps_step24_of_certificate is a complete conditional same-row actual consumer. It retains capsB, the same rows, b in {0,80,160}, width>=15, the existing h27 and h36 premises, code:Fin8 and the full code=H22(12)+2*H23(12)+4*H24(12) equation. The existing relation code.val/2=1 restricts the original code to2 or3 and implies (code.val/4)%2=0. The phase24 third gate is taken from caps_packed_future_gates at .2.2.2.2; the target phase25 guard is the .2.2.1 conjunct of caps_persistent_one_column_guards. The depth15 actual inlet remains H24(15), supplied by the unchanged actual transport. No independent code or inlet is selected.
+
+The complete API contains2 own declarations,36 retained foundational/generic declarations,1 exact residual source definition and34 complete provider declarations from35 full project source texts. Physical module names, namespaces, full type/body separators, source byte intervals and hashes are retained. This source map is an exact evidence set, not a newly accepted native import closure.
+
+The evaluator is a13-operation fixed-scope successor of the reviewed phase23 evaluator; all20 complete arithmetic/edge/gate/guard/tree-traversal helpers are byte-identical. Exact BigInt base19 tree traversal remains the membership semantics. The driver differs only in6 task/function/schema/attempt/path substitutions; its whole inverse is retained. It requires a separate exact parent activation, checks all six bound source/data pins, publishes the consumed marker before invoking the evaluator, retains every trace and missing ordinal, and prohibits retry.
+
+Limits are108 pairs,15 seconds and1 MiB output. Both original inlet values are recorded for every source, including rejected antecedents. Exhaustion or any exception preserves the original partial/failure outcome and authorizes no retry or widening. A missing target would refute only this proposed cover, not establish a cap witness.
+
+Preparation has520 passing static checks and syntax parsing only. No evaluator, recurrence, gate, guard or membership predicate has been invoked for this scope. No instance of Certificate is asserted. Native/Lean remains NOT_INVOKED. The old67-trace original, the earlier code3 result, the consumed/UNOBSERVED4238 attempt and the old1,512-row projection remain untouched. Root's distinct original-code1 pendingTwo/pendingThird track and all native cohorts are separate.
+
+A utility-only expected-occurrence count error was rejected before any driver publication, marker or evaluator invocation. Its exact cause and correction are preserved in PREPARATION_HISTORY.json. The current driver source and full inverse are the only prepared candidate.

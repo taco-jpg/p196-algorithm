@@ -1,0 +1,46 @@
+{
+  "schema": "p196-head12-driver-finalization-correction-inverse-v1",
+  "status": "SOURCE_ONLY_NOT_INVOKED",
+  "original": {
+    "git_blob": "dee2e981e109cc892fbfedd5251384e8acd2a7a1",
+    "bytes": 3199,
+    "sha256": "689bd71d90f59f9fcab705ae68af357eb1b80b7a29fdee8b5e10880b98750a20"
+  },
+  "intermediate": {
+    "git_blob": "fc21956f1eec25711a01419890d16af1dda094df",
+    "bytes": 5193,
+    "sha256": "f15291abf5169f30b09746a948c7eedb19fe9f2280dca2e949963f63aa79a269"
+  },
+  "current": {
+    "git_blob": "70a12338ab9689149f92f6dfb35f67fc55790ba5",
+    "bytes": 5335,
+    "sha256": "bad04a4e237b33e55f868d659c67c5f9ddc5fe488665dfdb7b05ba99fe323ee0"
+  },
+  "operations": [
+    {
+      "before": "  check(release&&release.value.status===\"RELEASED_ONCE\"&&same(release.value.boundary,boundary.pin),\"independent peer release\");\n",
+      "after": "  check(release&&release.value.status===\"RELEASED_ONCE\"&&same(release.value.boundary,boundary.pin),\"independent peer release\");\n  check(same(H.pin(load(\"cp210_query_driver\").text),release.value.driver),\"exact released driver\");\n"
+    },
+    {
+      "before": "  try {\n    const fn=eval(\"(\"+program.text+\")\");\n    const result=fn(JSON.parse(input.text),boundary.value.limits);\n    const rt=JSON.stringify(result)+\"\\n\",rp=H.pin(rt);\n    store(\"cp210_original_result\",{text:rt,pin:rp,value:result});\n    const execution={schema:\"p196-head12-original-execution-v1\",status:result.status,\n      attempt:consumed.attempt,consumed:cp,boundary:boundary.pin,release:release.pin,\n      input:input.pin,program:program.pin,result:rp,counts:result.counts,\n      elapsed_ms:Date.now()-started,physical_query_invocations:1,native_invocations:0,\n      cached_edge_replays:0,retry_allowed:false};\n    const et=JSON.stringify(execution,null,2)+\"\\n\";\n    store(\"cp210_original_execution\",{text:et,pin:H.pin(et),value:execution});\n    store(\"cp210_query_execution_latch\",{stage:\"COMPLETED_CONSUMED\",attempt:consumed.attempt,\n      result:rp,status:result.status,retry_allowed:false});\n    return {status:result.status,result:rp,counts:result.counts};\n  } catch(error) {\n    store(\"cp210_query_execution_latch\",{stage:\"FAILED_CONSUMED\",attempt:consumed.attempt,\n      error:String(error),retry_allowed:false});\n    throw error;\n  }\n}\n",
+      "after": "  let produced=null,serialized=null,resultPin=null,invoked=false;\n  try {\n    const fn=eval(\"(\"+program.text+\")\");\n    invoked=true;\n    produced=fn(JSON.parse(input.text),boundary.value.limits);\n    store(\"cp210_original_result_value\",produced);\n    serialized=JSON.stringify(produced)+\"\\n\";\n    store(\"cp210_original_result_text\",serialized);\n    resultPin=H.pin(serialized);\n    store(\"cp210_original_result\",{text:serialized,pin:resultPin,value:produced});\n    const finalizedElapsed=Date.now()-started;\n    const withinBound=finalizedElapsed<=boundary.value.limits.wall_ms;\n    const status=withinBound?produced.status:\"FINALIZATION_WALL_LIMIT_UNADOPTED\";\n    const execution={schema:\"p196-head12-original-execution-v2\",status,\n      raw_status:produced.status,adoptable:withinBound&&produced.status===\"COMPLETE\",\n      attempt:consumed.attempt,consumed:cp,boundary:boundary.pin,release:release.pin,\n      input:input.pin,program:program.pin,result:resultPin,counts:produced.counts,\n      elapsed_ms:finalizedElapsed,wall_ms:boundary.value.limits.wall_ms,\n      time_boundary:\"After graph execution,complete raw serialization,all three identity computations and raw-result storage; before the short receipt serialization.\",\n      physical_query_invocations:1,native_invocations:0,cached_edge_replays:0,retry_allowed:false};\n    const et=JSON.stringify(execution,null,2)+\"\\n\";\n    store(\"cp210_original_execution_value\",execution);\n    store(\"cp210_original_execution_text\",et);\n    store(\"cp210_original_execution\",{text:et,pin:H.pin(et),value:execution});\n    store(\"cp210_query_execution_latch\",{stage:\"COMPLETED_CONSUMED\",attempt:consumed.attempt,\n      result:resultPin,status,adoptable:execution.adoptable,retry_allowed:false});\n    return {status,raw_status:produced.status,adoptable:execution.adoptable,\n      result:resultPin,counts:produced.counts,elapsed_ms:finalizedElapsed};\n  } catch(error) {\n    const failure={schema:\"p196-head12-original-finalization-failure-v1\",\n      status:\"FAILED_CONSUMED_UNADOPTED\",attempt:consumed.attempt,consumed:cp,\n      boundary:boundary.pin,release:release.pin,input:input.pin,program:program.pin,\n      error:String(error),elapsed_ms:Date.now()-started,adoptable:false,\n      preserved:{produced_value:produced!==null,serialized_text:serialized!==null,\n        result_pin:resultPin,raw_status:produced?produced.status:null,\n        execution_value:!!load(\"cp210_original_execution_value\"),\n        execution_text:!!load(\"cp210_original_execution_text\")},\n      physical_query_invocations:invoked?1:0,native_invocations:0,retry_allowed:false};\n    const ft=JSON.stringify(failure,null,2)+\"\\n\";\n    store(\"cp210_failure_receipt_value\",failure);store(\"cp210_failure_receipt_text\",ft);\n    try { store(\"cp210_failure_receipt\",{text:ft,pin:H.pin(ft),value:failure}); }\n    catch(pinError) { store(\"cp210_failure_receipt_pin_error\",String(pinError)); }\n    store(\"cp210_query_execution_latch\",{stage:\"FAILED_CONSUMED\",attempt:consumed.attempt,\n      error:String(error),adoptable:false,preserved:failure.preserved,retry_allowed:false});\n    return {status:failure.status,error:failure.error,adoptable:false,preserved:failure.preserved};\n  }\n}\n"
+    }
+  ],
+  "whole_inverse": true,
+  "program_unchanged": {
+    "git_blob": "00f03c4a48d5625a93cf7b131189878679bf4243",
+    "bytes": 8710,
+    "sha256": "6518e0cc89b0f70c449bf25703c5a830d0c74d4dd031d17cbb0483bee13a94d3"
+  },
+  "input_unchanged": {
+    "git_blob": "aa51781409b3c4268cc2533d3cb89a400620ae85",
+    "bytes": 173107,
+    "sha256": "9a241863332a475a02a667b0ccfe2a231d13ad3056b0983333f3a64cb679f0ee"
+  },
+  "boundary_unchanged": {
+    "git_blob": "630b657a7943b3bfb4da599d6195da0d4ce8a2d9",
+    "bytes": 5399,
+    "sha256": "57aa1efc7a68906bf6a8692f7d8b0b668176b80eab678ed8a8b1cf174c22452f"
+  },
+  "correction": "Authoritative post-raw-finalization wall bound and adoptability; staged preservation of produced value/text/pin; full failure receipt; exact released driver identity and accurate call count."
+}

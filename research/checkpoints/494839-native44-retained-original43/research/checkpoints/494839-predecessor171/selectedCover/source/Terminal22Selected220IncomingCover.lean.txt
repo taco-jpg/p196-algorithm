@@ -1,0 +1,243 @@
+import P196.W20ScalarT240.ThreeColumnFiveRowCarrySupport
+import P196.W20ScalarT240.Terminal21IncomingTwoColumnActual
+import P196.W20ScalarT240.ActualPrefixForward
+
+namespace W20ScalarT240.Terminal22Selected220IncomingCover
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport
+open Terminal20ThreeFiveFourteenLowCoreSupport ThreeColumnFiveRowCarrySupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+/-- The phase20 moving edge excludes the otherwise possible a=4 inverse.
+The sharp lower bound used here is eight, not nine. -/
+theorem moving_fifteen_following_ge_eight (E X Y c : Nat)
+    (hE : E=6 ∨ E=15) (hX : X≤18) (hY : Y≤18) (hc : c≤1)
+    (hV : (X+E/10)%10+(E+(X+(Y+c)/10)/10)%10=15) :
+    8≤(Y+(X+E/10)/10)%10+(X+(Y+c)/10)%10 := by
+  have hb : (Y+c)/10≤1 := by omega
+  rcases hE with rfl | rfl <;> omega
+
+theorem moving_output_two_formulas (E X Y c : Nat) (hE : E=6 ∨ E=15) :
+    let out := (partialRaw 20 [12,15,9,3,3,14,2,16,15,E,X,Y] c).drop 1
+    out.getD 9 0=(X+E/10)%10+(E+(X+(Y+c)/10)/10)%10 ∧
+      out.getD 10 0=(Y+(X+E/10)/10)%10+(X+(Y+c)/10)%10 := by
+  rcases hE with rfl | rfl <;> exact ⟨rfl,rfl⟩
+
+/-- Both consecutive output coordinates are obtained from the same actual
+phase20 prefix and the same depth12 inward carry. -/
+theorem caps_fifteen_following_ge_eight
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw12 : 12≤width)
+    (E : Nat) (hE : E=6 ∨ E=15)
+    (h20 : (rows.getD (b+20) []).take 10=[12,15,9,3,3,14,2,16,15,E])
+    (hV : (rows.getD (b+21) []).getD 9 0=15) :
+    8≤(rows.getD (b+21) []).getD 10 0 := by
+  let Q := rows.getD (b+20) []
+  let R := rows.getD (b+21) []
+  let X := Q.getD 10 0
+  let Y := Q.getD 11 0
+  let c := highCarry (b+20) Q 12
+  change Q.take 10=[12,15,9,3,3,14,2,16,15,E] at h20
+  change R.getD 9 0=15 at hV
+  have ht : b+20<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hlen : Q.length=width := (caps_head_data width rows hc (b+20) ht).source_length
+  have p11 : Q.take 11=[12,15,9,3,3,14,2,16,15,E,X] := by
+    have h := take_succ_getD Q 10 (by omega)
+    simpa only [h20,X,List.cons_append,List.nil_append] using h
+  have p12 : Q.take 12=[12,15,9,3,3,14,2,16,15,E,X,Y] := by
+    have h := take_succ_getD Q 11 (by omega)
+    simpa only [p11,Y,List.cons_append,List.nil_append] using h
+  have edge := caps_window_partial_edge width rows hc b hb
+    20 (by decide) 12 (by decide) hw12
+  change partialEdgeB 20 (Q.take 12) (R.take 11) c=true at edge
+  rw [p12] at edge
+  have bounds := partial_bounds 20 _ _ _ edge
+  have hX : X≤18 := bounds.1 X (by simp)
+  have hY : Y≤18 := bounds.1 Y (by simp)
+  have raw := (ActualPrefixForward.partial_edge_forward 20 _ _ c edge).2
+  change R.take 11=(partialRaw 20 [12,15,9,3,3,14,2,16,15,E,X,Y] c).drop 1 at raw
+  have out9 := congrArg (fun p : List Nat => p.getD 9 0) raw
+  have out10 := congrArg (fun p : List Nat => p.getD 10 0) raw
+  simp only [List.getD_eq_getElem?_getD,
+    List.getElem?_take_of_lt (by decide : 9<11)] at out9
+  simp only [List.getD_eq_getElem?_getD,
+    List.getElem?_take_of_lt (by decide : 10<11)] at out10
+  have formula := moving_output_two_formulas E X Y c hE
+  have hvalue : (X+E/10)%10+(E+(X+(Y+c)/10)/10)%10=15 :=
+    formula.1.symm.trans (out9.symm.trans hV)
+  have lower := moving_fifteen_following_ge_eight E X Y c hE hX hY bounds.2 hvalue
+  have output : R.getD 10 0=(Y+(X+E/10)/10)%10+(X+(Y+c)/10)%10 :=
+    out10.trans formula.2
+  change 8≤R.getD 10 0
+  rw [output]
+  exact lower
+
+def caseA (i : Fin 4) : Nat := if i.val=0 then 9 else 8
+def caseD (i : Fin 4) : Nat :=
+  if i.val=0 then 2 else if i.val=1 then 10 else if i.val=2 then 9 else 14
+def caseCarry (i : Fin 4) : Nat := if i.val≤1 then 0 else 1
+def caseLow (i : Fin 4) : Nat := if i.val=1 ∨ i.val=3 then 1 else 0
+def caseX (i : Fin 4) : Nat := if i.val=0 then 9 else 18
+def caseY (i : Fin 4) : Nat := if i.val=0 then 5 else if i.val=1 then 0 else 9
+def preimageId (i : Fin 4) : Nat :=
+  if i.val=0 then 171 else if i.val=1 then 165 else if i.val=2 then 164 else 166
+def sourcePrefix (i : Fin 4) : List Nat :=
+  [9,5,13,6,8,7,9,13,12,15,caseA i,caseD i]
+def targetPrefix (i : Fin 4) : List Nat :=
+  [18,11,6,13,16,15,9,7,6,11,caseX i,caseY i]
+
+/-- These are the exact four scalar inverse cases after the preceding
+moving edge supplies a>=8. No preimage enumeration is used. -/
+theorem fifteen_zero_preimage_cover (a d c x y : Nat)
+    (ha8 : 8≤a) (ha : a≤18) (hd : d≤18) (hc : c≤1)
+    (hK : (a+(d+c)/10)/10=0)
+    (hx : (a+1)%10+(a+(d+c)/10)%10=x)
+    (hy : (d+(a+1)/10)%10+(d+c)%10=y)
+    (hxy : (x=9 ∧ y=5) ∨ (x=18 ∧ y=0) ∨ (x=18 ∧ y=9)) :
+    ∃ i : Fin 4, a=caseA i ∧ d=caseD i ∧ c=caseCarry i ∧
+      x=caseX i ∧ y=caseY i := by
+  have hbit : (d+c)/10≤1 := by omega
+  rcases hxy with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+  · have vals : a=9 ∧ d=2 ∧ c=0 := by omega
+    rcases vals with ⟨rfl,rfl,rfl⟩
+    exact ⟨⟨0,by decide⟩,rfl,rfl,rfl,rfl,rfl⟩
+  · have vals : a=8 ∧ d=10 ∧ c=0 := by omega
+    rcases vals with ⟨rfl,rfl,rfl⟩
+    exact ⟨⟨1,by decide⟩,rfl,rfl,rfl,rfl,rfl⟩
+  · have vals : a=8 ∧ (d=9 ∨ d=14) ∧ c=1 := by omega
+    rcases vals with ⟨rfl,hdc,rfl⟩
+    rcases hdc with rfl | rfl
+    · exact ⟨⟨2,by decide⟩,rfl,rfl,rfl,rfl,rfl⟩
+    · exact ⟨⟨3,by decide⟩,rfl,rfl,rfl,rfl,rfl⟩
+
+theorem source_case_output (i : Fin 4) :
+    partialRaw 21 (sourcePrefix i) (caseCarry i)=targetPrefix i := by
+  have fixed : ∀ j : Fin 4,
+      partialRaw 21 (sourcePrefix j) (caseCarry j)=targetPrefix j := by
+    decide +kernel
+  exact fixed i
+
+theorem source_case_low (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (i : Fin 4) :
+    (norm (sourcePrefix i) (leftLow (b+21) (cut (b+21)))).2=caseLow i := by
+  have fixed : ∀ j : Fin 3, ∀ k : Fin 4,
+      (norm (sourcePrefix k) (leftLow (80*j.val+21) (cut (80*j.val+21)))).2=caseLow k := by
+    decide +kernel
+  rcases hb with rfl | rfl | rfl
+  · exact fixed ⟨0,by decide⟩ i
+  · exact fixed ⟨1,by decide⟩ i
+  · exact fixed ⟨2,by decide⟩ i
+
+def CaseFacts (rows : List (List Nat)) (b : Nat) (i : Fin 4) : Prop :=
+  (rows.getD (b+21) []).take 12=sourcePrefix i ∧
+    highCarry (b+21) (rows.getD (b+21) []) 12=caseCarry i ∧
+    lowCarry (b+21) (rows.getD (b+21) []) 12=caseLow i ∧
+    (rows.getD (b+22) []).take 12=targetPrefix i
+
+/-- The original fifteen binders are unchanged. The four actual preimages
+and their exact low/high context are covered. The returned future code is
+the same three actual row carries, not an index into a saved witness list.
+Excluding any of its eight values still requires a separate certificate. -/
+theorem caps_original_selected220_same_context_cover
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw12 : 12≤width)
+    (h20 : (rows.getD (b+20) []).take 4=[12,15,9,3])
+    (hA : (rows.getD (b+20) []).getD 4 0=3)
+    (hB : (rows.getD (b+20) []).getD 5 0=5 ∨
+      (rows.getD (b+20) []).getD 5 0=14)
+    (hC : (rows.getD (b+20) []).getD 6 0=2 ∨
+      (rows.getD (b+20) []).getD 6 0=11)
+    (hD : (rows.getD (b+20) []).getD 7 0=7 ∨
+      (rows.getD (b+20) []).getD 7 0=16)
+    (h18 : (rows.getD (b+18) []).take 4=[1,15,12,8])
+    (hN : (rows.getD (b+20) []).getD 8 0=15)
+    (h21 : (rows.getD (b+21) []).getD 8 0=12)
+    (h36 : (rows.getD (b+36) []).getD 4 0=13) :
+    15≤width →
+    (rows.getD (b+21) []).getD 9 0=15 →
+    highCarry (b+21) (rows.getD (b+21) []) 10=0 →
+    (((rows.getD (b+22) []).getD 10 0=9 ∧ (rows.getD (b+22) []).getD 11 0=5) ∨
+     ((rows.getD (b+22) []).getD 10 0=18 ∧ (rows.getD (b+22) []).getD 11 0=0) ∨
+     ((rows.getD (b+22) []).getD 10 0=18 ∧ (rows.getD (b+22) []).getD 11 0=9)) →
+    ∃ i : Fin 4, ∃ code : Fin 8,
+      CaseFacts rows b i ∧
+      code.val=highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12 ∧
+      CorrelatedFiveRows rows b ClockZeroFiveRowCellFinite.extendedCellB := by
+  intro hw15 hV hK hxy
+  let Q (s : Nat) := rows.getD (b+s) []
+  let V := (Q 21).getD 9 0
+  let a := (Q 21).getD 10 0
+  let d := (Q 21).getD 11 0
+  let c := projectedInlet (b+21) (Q 21) 12
+  let K := highCarry (b+21) (Q 21) 10
+  let x := (Q 22).getD 10 0
+  let y := (Q 22).getD 11 0
+  change V=15 at hV
+  change K=0 at hK
+  change (x=9 ∧ y=5) ∨ (x=18 ∧ y=0) ∨ (x=18 ∧ y=9) at hxy
+  have forward := Terminal20TwelveForwardPrefix.caps_phase20_low_twelve_forward_tenth
+    width rows hc b hb (by omega) h20 hA hB hC hD h18 hN h21
+  rcases forward with ⟨p20,_,_,_,_,_,eCases,_⟩
+  have hE : (Q 20).getD 9 0=6 ∨ (Q 20).getD 9 0=15 :=
+    eCases.elim (fun h => Or.inl h.1) (fun h => Or.inr h.1)
+  have ha8 : 8≤a := caps_fifteen_following_ge_eight
+    width rows hc b hb hw12 ((Q 20).getD 9 0) hE p20 hV
+  have correlated := caps_phase20_low_twelve_three_column_correlated_carries
+    width rows hc b hb hw12 h20 hA hB hC hD h18 hN h21 h36 hw15
+  rcases correlated with
+    ⟨_,ha,hd,hc1,_,_,carry10,full21,raw21,outX,outY,fiveRows⟩
+  change a≤18 at ha
+  change d≤18 at hd
+  change c≤1 at hc1
+  change K=(a+(d+c)/10)/10 at carry10
+  change (Q 21).take 12=[9,5,13,6,8,7,9,13,12,V,a,d] at full21
+  change partialRaw 21 [9,5,13,6,8,7,9,13,12,V,a,d] c=(Q 22).take 12 at raw21
+  change (partialRaw 21 [9,5,13,6,8,7,9,13,12,V,a,d] c).getD 10 0=x at outX
+  change (partialRaw 21 [9,5,13,6,8,7,9,13,12,V,a,d] c).getD 11 0=y at outY
+  rw [hV] at full21 raw21 outX outY
+  have formula := Terminal21IncomingTwoColumnActual.incoming_twelfth_output_formula 15 a d c
+  have fx : (a+1)%10+(a+(d+c)/10)%10=x := formula.1.symm.trans outX
+  have fy : (d+(a+1)/10)%10+(d+c)%10=y := formula.2.symm.trans outY
+  obtain ⟨i,hai,hdi,hci,_,_⟩ := fifteen_zero_preimage_cover a d c x y
+    ha8 ha hd hc1 (carry10.symm.trans hK) fx fy hxy
+  have p21 : (Q 21).take 12=sourcePrefix i := by
+    simpa only [sourcePrefix,hai,hdi] using full21
+  have f21 := caps_three_column_row_facts width rows hc b hb 21 (by decide) 12 hw15
+  have carry21 : highCarry (b+21) (Q 21) 12=caseCarry i :=
+    f21.projected_eq.trans hci
+  have low21 : lowCarry (b+21) (Q 21) 12=caseLow i := by
+    change (norm ((Q 21).take 12) (leftLow (b+21) (cut (b+21)))).2=caseLow i
+    rw [p21]
+    exact source_case_low b hb i
+  have p22 : (Q 22).take 12=targetPrefix i := by
+    rw [hai,hdi,hci] at raw21
+    exact raw21.symm.trans (source_case_output i)
+  have f22 := caps_three_column_row_facts width rows hc b hb 22 (by decide) 12 hw15
+  have f23 := caps_three_column_row_facts width rows hc b hb 23 (by decide) 12 hw15
+  have f24 := caps_three_column_row_facts width rows hc b hb 24 (by decide) 12 hw15
+  have c22le : highCarry (b+22) (Q 22) 12≤1 := by
+    rw [f22.projected_eq]
+    exact f22.projected_le
+  have c23le : highCarry (b+23) (Q 23) 12≤1 := by
+    rw [f23.projected_eq]
+    exact f23.projected_le
+  have c24le : highCarry (b+24) (Q 24) 12≤1 := by
+    rw [f24.projected_eq]
+    exact f24.projected_le
+  let code := highCarry (b+22) (Q 22) 12+
+    2*highCarry (b+23) (Q 23) 12+4*highCarry (b+24) (Q 24) 12
+  have code_lt : code<8 := by dsimp only [code]; omega
+  exact ⟨i,⟨code,code_lt⟩,⟨p21,carry21,low21,p22⟩,rfl,fiveRows⟩
+
+#print axioms moving_fifteen_following_ge_eight
+#print axioms moving_output_two_formulas
+#print axioms caps_fifteen_following_ge_eight
+#print axioms fifteen_zero_preimage_cover
+#print axioms source_case_output
+#print axioms source_case_low
+#print axioms caps_original_selected220_same_context_cover
+end W20ScalarT240.Terminal22Selected220IncomingCover

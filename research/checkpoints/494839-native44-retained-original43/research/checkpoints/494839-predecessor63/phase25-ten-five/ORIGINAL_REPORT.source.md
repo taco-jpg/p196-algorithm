@@ -1,0 +1,13 @@
+# Original25 ten-five: earlier history
+
+Status: complete source; independent source/math/API review pending; uncompiled 和 unreplayed.
+
+The original25 prefix [8,12,10,5] fixes the SAME original24 prefix [14,3,18,1,4] 和 original23 prefix [16,11,8,10,11], with actual H23(5)=1.
+
+Adding the original25 fifth coefficient11 fixes original24 sixth7, original23 sixth13, actual H23(6)=0 和 H24(5)=0. The alternative original23 sixth17/high-carry1 contradicts the accepted stationary dual-nine theorem at the SAME original22 depth6. All four original22 third/fourth combinations remain until that argument applies.
+
+The module uses only accepted foundational imports. It adds no phase31 premise, selected inward bit or width assumption. Accepted caps_width_six supplies the existing width bound. H24(6) remains unspecified.
+
+[Complete source](Terminal25TenFiveEarlier.lean.txt) · [Argument](ARGUMENT.md) · [Helper identities](HELPER_IDENTITY.json) · [Registry preview](registry-preview.json)
+
+The packet has one module, one project 和 two endpoints. No native run, official replay, axiom audit, census, archive read, cache/ledger/ref change or whole-A exclusion is claimed.

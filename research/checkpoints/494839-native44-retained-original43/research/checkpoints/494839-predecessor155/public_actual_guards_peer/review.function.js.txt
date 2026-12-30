@@ -1,0 +1,98 @@
+function reviewPersistentGuards(I,H,extract) {
+ const checks=[]; const C=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const samePin=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ const sourceMatches=(a,b)=>a&&b&&a.sha256===b.sha256&&(a.git_blob===undefined||a.git_blob===b.git_blob)&&(a.bytes===undefined||a.bytes===b.bytes);
+ const objects=[I.current,I.assembly,I.early,I.late,I.previous,I.graph,I.earlyPeer,I.latePeer,...I.sources];
+ for(const o of objects)C("full_pin:"+o.pin.git_blob,samePin(H.pin(o.text),o.pin));
+ const s=I.current.text,A=I.assembly.value,G=I.graph.value;
+ C("assembly_full_source",Object.values(A.sections).join("")===s);
+ C("assembly_source",samePin(A.source,I.current.pin));
+ C("assembly_early",samePin(A.prior23to45,I.early.pin));
+ C("assembly_late",samePin(A.prior46to53,I.late.pin));
+ C("previous_exact_one_open_removal",I.previous.text.replace("open ExceptionalPrefix PrefixWindow45 PrefixTreeMembership JointChargeSupport\n","open ExceptionalPrefix PrefixWindow45 JointChargeSupport\n")===s);
+ C("prior_early_independent_peer",samePin(I.earlyPeer.value.source,I.early.pin));
+ C("prior_late_independent_peer",samePin(I.latePeer.value.source,I.late.pin));
+ const early=I.early.text.slice(I.early.text.indexOf("  let Q (s : Nat)"),I.early.text.indexOf("  have extension := Terminal22ThirteenPrefixScaffold.caps_extend_actual_prefix"));
+ const removed="  change (Q 22).take 12=seed i at h22\n";
+ C("early_seed_conversion_occurs_once",early.split(removed).length===2);
+ C("early_region_whole_inverse",early.replace(removed,"")===A.sections.reused);
+ const late=I.late.text.slice(I.late.text.indexOf("  have head46"),I.late.text.indexOf("  have highBound"));
+ const lateAfter=late.replace(/have guard(4[6-9]|5[0-3]) : targetGuard/g,"have baseGuard$1 : Terminal22TenOneTwoSevenCut.targetGuard");
+ C("late_eight_guard_labels_only",lateAfter===A.sections.extra);
+ C("late_renamed_guard_count",(late.match(/have guard(4[6-9]|5[0-3]) : targetGuard/g)||[]).length===8);
+ const found=[...s.matchAll(/^(?:(private|protected)\s+)?(?:theorem|def|abbrev|structure|inductive)\s+([A-Za-z0-9_]+)/gm)].map(x=>x[2]);
+ C("two_complete_declarations",JSON.stringify(found)===JSON.stringify(["base_phase_lt240","caps_persistent_one_column_guards"]));
+ const declarations=found.map(name=>{const d=extract(s,name);C("declaration_reconstruction:"+name,d.type+d.separator+d.body===d.full);return {...d,full_pin:H.pin(d.full),type_pin:H.pin(d.type),body_pin:H.pin(d.body)};});
+ C("private_index_bound_exact",declarations[0].full===extract(I.early.text,"base_phase_lt240").full);
+ const depth=s=>13-Math.floor((s-21)/4),phases=Array.from({length:31},(_,i)=>i+23);
+ const expectedType=`theorem caps_persistent_one_column_guards
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw13 : 13≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13) :
+`+phases.map(p=>`    extendedGuard ${p} ((rows.getD (b+${p}) []).take ${depth(p)})=true`).join(" ∧\n");
+ C("complete_public_statement",declarations[1].type===expectedType);
+ C("exact_eight_public_binders",(declarations[1].type.match(/\((?:width|rows|hc|b|hb|hw13|h27|h36)\s*:/g)||[]).length===8);
+ C("no_seed_tree_or_extra_public_premise",!/\b(seed|tree|pAt|contains|h22|hExtra|highCarry)\b/.test(declarations[1].type));
+ C("one_exact_print",JSON.stringify([...s.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]))===JSON.stringify(["caps_persistent_one_column_guards"]));
+ C("no_proof_escape",!/\b(sorry|admit|unsafe|native_decide|axiom)\b/.test(s.replace(/^#print axioms.*$/gm,"")));
+ C("namespace",s.includes("namespace W20ScalarT240.PersistentColumnActualGuards\n")&&s.endsWith("end W20ScalarT240.PersistentColumnActualGuards\n"));
+ for(const p of phases) {
+  const d=depth(p),k=d-1;
+  const expected=`  have guard${p} : extendedGuard ${p} ((Q ${p}).take ${d})=true := by
+    change Terminal22TenOneTwoSevenCut.targetGuard ${p}
+      (((Q ${p}).take ${d}).take (((Q ${p}).take ${d}).length-1))=true
+    have length_eq : ((Q ${p}).take ${d}).length=${d} := by
+      rw [List.length_take,Nat.min_eq_left (by rw [hlen ${p} (by decide)]; omega)]
+    rw [length_eq]
+    simpa only [List.take_take] using baseGuard${p}
+`;
+  C("whole_extended_guard:"+p,s.includes(expected),{phase:p,extended_depth:d,base_depth:k});
+  C("matching_actual_head:"+p,s.includes(`  have head${p} : headDigit ((Q ${p}).take ${k})∈headDomain ${p} :=\n    actualHead ${p} ${k} (by decide) (by decide) hw${k}\n`));
+  C("matching_base_guard:"+p,s.includes(`  have baseGuard${p} : Terminal22TenOneTwoSevenCut.targetGuard ${p} ((Q ${p}).take ${k})=true := by\n`));
+  C("depth_within_public_width:"+p,d<=13&&k>0);
+  if(p>=45)C("terminal_profile_preserved:"+p,s.includes(`  have terminal${p} : ((Q ${p}).take ${k}).take (profileWidth ${p})∈Terminal53.terminalDomain ${p} := by\n    simpa only [List.take_take] using terminal ${p} (by decide) (by decide)`));
+ }
+ C("exact_conjunction_result",s.includes("  exact ⟨"+phases.map(p=>"guard"+p).join(",")+"⟩\n"));
+ C("actual_phase27_fixed_prefix",s.includes("have fixed : ((Q 27).take 11).take 7=[14,13,6,4,6,5,2]"));
+ C("actual_phase36_fifth",s.includes("(crop 36 9 4 (by decide) hw9 (by decide)).trans h36"));
+ C("actual_global45",s.includes("Terminal45GlobalDomain.caps_phase45_global_domain width rows hc b hb"));
+ C("actual_terminal_profile",s.includes("Terminal53Caps.caps_offset_terminal_profile width rows hc b hb"));
+ C("actual_phase53_pair",s.includes("exact Terminal53CarryDomain.caps_phase53_pair_domain width rows hc b hb"));
+ C("private_crop_bound",s.includes("(by rw [hlen s hs]; exact hk) hj"));
+ const imports=[...s.matchAll(/^import (.+)$/gm)].map(x=>x[1]),expectedImports=I.expectedImports;
+ C("direct_imports",JSON.stringify(imports)===JSON.stringify(expectedImports));
+ const modules=new Map();
+ for(const r of G.original_records)modules.set(r.module,{module:r.module,source:r.record.source||{sha256:r.record.source_sha256},source_comparison:r.record.source?"complete_three_field_pin":"inherited_source_sha256",imports:r.imports,kind:r.kind,qualification:r.record.qualification});
+ for(const r of G.source_records){const prev=modules.get(r.module);if(prev)C("nonconflicting_basis:"+r.module,samePin(prev.source,r.source));modules.set(r.module,{module:r.module,source:r.source,imports:r.imports,kind:r.kind,qualification:r.status});}
+ const seen=new Set(),active=new Set(),order=[];
+ function visit(m){if(m==="Std"||m.startsWith("Lean"))return;if(seen.has(m))return;if(active.has(m))throw Error("Import cycle "+m);if(!G.imports[m])throw Error("Missing import "+m);active.add(m);for(const x of G.imports[m])visit(x);active.delete(m);seen.add(m);order.push(m);}
+ imports.forEach(visit);
+ const sourceMap=new Map(I.sources.map(o=>[o.module,o])),API=[];
+ for(const spec of I.apiSpecs) {
+  const o=sourceMap.get(spec.module);if(!o)throw Error(spec.module);
+  const d=extract(o.text,spec.name);
+  C("API_reconstruction:"+spec.name,d.type+d.separator+d.body===d.full);
+  C("API_reachable:"+spec.name,seen.has(spec.module));
+  C("API_source_basis:"+spec.name,sourceMatches(modules.get(spec.module)?.source,o.pin));
+  API.push({module:spec.module,source:o.pin,...d,full_pin:H.pin(d.full),type_pin:H.pin(d.type),body_pin:H.pin(d.body)});
+ }
+ for(const o of I.sources) {
+  C("source_basis:"+o.module,sourceMatches(modules.get(o.module)?.source,o.pin));
+  C("source_imports:"+o.module,JSON.stringify([...o.text.matchAll(/^import (.+)$/gm)].map(m=>m[1]))===JSON.stringify(G.imports[o.module]));
+ }
+ const macroSource=sourceMap.get("P196.W20ScalarT240.Terminal20LowTwelveSources");
+ const macro=`elab "retainedLowTenth% " leaf:ident : term => do
+  let root := Lean.Name.num \`_private.P196.W20ScalarT240.Terminal20LowTenthUpper 0
+  let name := Lean.Name.str (Lean.Name.str (Lean.Name.str root "W20ScalarT240") "Terminal20LowTenthUpper") leaf.getId.toString
+  unless (← Lean.getEnv).contains name do
+    throwError "Missing retained original declaration: {name}"
+  return Lean.mkConst name
+`;
+ C("exact_retained_macro",macroSource.text.includes(macro));
+ C("macro_reachable",seen.has(macroSource.module));
+ C("exact_private_callee",API.find(x=>x.name==="getD_take_before").private===true);
+ const closure=order.map(m=>modules.get(m));
+ const guardTargets=[...s.matchAll(/^\s+change (.*(?:\n(?!\s+(?:simpa|have|rw|exact|change)).*)*)/gm)].map(m=>m[1]);
+ return {schema:"p196-persistent-column-actual-guards-independent-comparison-v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_ONLY_NOT_INVOKED":"BLOCKED",source:I.current.pin,assembly:I.assembly.pin,checks,counts:{checks:checks.length,declarations:declarations.length,public_endpoints:1,prints:1,guards:phases.length,API:API.length,source_import_closure:closure.length},declarations,API,retained_macro:{source:macroSource.pin,full:macro,pin:H.pin(macro)},reuse:{early:{source:I.early.pin,before:early,after:A.sections.reused,removed,independent_peer:I.earlyPeer.pin},late:{source:I.late.pin,before:late,after:A.sections.extra,independent_peer:I.latePeer.pin}},import_projection:{basis:I.graph.pin,direct:imports,ordered_sources:closure,qualification:"Historical source/import projection only. No new dependency acceptance or compilation is inferred."},depths:phases.map(p=>({phase:p,extended:depth(p),base:depth(p)-1})),qualification:"Full independent review of the new guard bundle; reused proof regions are bound to independent prior peers. Original dependency proofs, finite models, and native code are not rerun.",execution:{lean:0,python:0,model:0,transition:0,fixture:0,payload:0,original_acquisition:0,ref_mutation:0}};
+}

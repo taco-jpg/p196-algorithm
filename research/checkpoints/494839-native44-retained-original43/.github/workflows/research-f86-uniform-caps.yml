@@ -1,0 +1,73 @@
+name: f86 canonical cap verification
+on:
+  push:
+    branches: [research/f86-uniform-caps-20261223]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: f86-canonical-cap-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install the pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore authentic build and replay caches
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            lake-${{ hashFiles('lean/lean-toolchain') }}-773b6e9e327fcf86155f8f87c8ec9a8829acc047-51532278112-1
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Check repository tooling, catalog and references
+        run: |
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          python3 calculation/new_structures/U44/test_alert_check.py
+      - name: Verify the exact contribution with unchanged official tooling
+        shell: bash
+        timeout-minutes: 330
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "270"
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          expected = {
+              "tools/verify.py": "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
+              "tools/lean_source.py": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764",
+          }
+          for name, digest in expected.items():
+              assert hashlib.sha256(Path(name).read_bytes()).hexdigest() == digest, name
+          PY
+          python3 tools/verify.py --changed 773b6e9e327fcf86155f8f87c8ec9a8829acc047 --report-json "$RUNNER_TEMP/p196-f86-verification.json" 2>&1 | tee "$RUNNER_TEMP/p196-f86-verification.log"
+      - name: Preserve exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f86-cap-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-f86-verification.json
+            ${{ runner.temp }}/p196-f86-verification.log
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve build and replay progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

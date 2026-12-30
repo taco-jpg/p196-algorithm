@@ -1,0 +1,84 @@
+import P196.W20ScalarT240.Terminal22Selected16GateCompatibleRows
+
+namespace W20ScalarT240.Terminal22Selected16GateCompatibleRows
+open ExceptionalPrefix PrefixTreeMembership JointChargeSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 32000000
+set_option maxRecDepth 100000
+
+def twoCounts : List Nat := [0,10,55,66,77,182,83,0]
+def thirdCounts : List Nat := [0,1,57,0,355,771,287,0]
+
+theorem filtered_two_counts :
+    ∀ code : Fin 8, (pendingTwoRows code.val).length=twoCounts.getD code.val 0 := by
+  decide +kernel
+
+theorem filtered_third_counts :
+    ∀ code : Fin 8, (pendingThirdRows code.val).length=thirdCounts.getD code.val 0 := by
+  decide +kernel
+
+def twoOneRows : List (List Nat) :=
+  [[18,11,6,13,16,15,9,7,6,11,18,0,9,9],
+  [18,11,6,13,16,15,9,7,6,11,18,0,9,10],
+  [18,11,6,13,16,15,9,7,6,11,18,0,9,11],
+  [18,11,6,13,16,15,9,7,6,11,18,0,9,12],
+  [18,11,6,13,16,15,9,7,6,11,18,0,9,13],
+  [18,11,6,13,16,15,9,7,6,11,18,0,9,14],
+  [18,11,6,13,16,15,9,7,6,11,18,0,9,15],
+  [18,11,6,13,16,15,9,7,6,11,18,0,9,16],
+  [18,11,6,13,16,15,9,7,6,11,18,0,9,17],
+  [18,11,6,13,16,15,9,7,6,11,18,0,9,18]]
+
+def thirdOneRow : List Nat := [18,11,6,13,16,15,9,7,6,11,18,9,9,9,9]
+
+theorem filtered_two_code_one : pendingTwoRows 1=twoOneRows := by
+  decide +kernel
+
+theorem filtered_third_code_one : pendingThirdRows 1=[thirdOneRow] := by
+  decide +kernel
+
+theorem third_one_gate_zero :
+    Terminal22Selected220Early.gateThree 1 thirdOneRow 0=false := by
+  decide +kernel
+
+/-- Code1 leaves one pending third-depth row and forces its ACTUAL
+depth15 inlet to1; this asserts no existence of such a cap. -/
+theorem caps_pending_third_one_exact
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (hcode : 1=
+      highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12)
+    (hmem : (rows.getD (b+22) []).take 15∈
+      members (Terminal22Selected16InitialFresh.pendingThirdTree 1)) :
+    (rows.getD (b+22) []).take 15=thirdOneRow ∧
+      highCarry (b+22) (rows.getD (b+22) []) 15=1 := by
+  have hm := caps_pending_third_mem width rows hc b hb hw15
+    (⟨1,by decide⟩ : Fin 8) hcode hmem
+  rw [filtered_third_code_one] at hm
+  have hrow : (rows.getD (b+22) []).take 15=thirdOneRow := List.mem_singleton.mp hm
+  have gates := (Selected220CarryGateSchedule.caps_packed_future_gates
+    width rows hc b hb hw15 (⟨1,by decide⟩ : Fin 8) hcode).1
+  have hg : Terminal22Selected220Early.gateThree 1
+      ((rows.getD (b+22) []).take 15)
+      (highCarry (b+22) (rows.getD (b+22) []) 15)=true := gates.2.2
+  have bound := (ThreeColumnFiveRowCarrySupport.caps_three_column_row_facts
+    width rows hc b hb 22 (by decide) 12 hw15).inward_le
+  have hcases : highCarry (b+22) (rows.getD (b+22) []) 15=0 ∨
+      highCarry (b+22) (rows.getD (b+22) []) 15=1 := by omega
+  refine ⟨hrow,?_⟩
+  rcases hcases with hz | ho
+  · exfalso
+    rw [hrow,hz,third_one_gate_zero] at hg
+    cases hg
+  · exact ho
+
+#print axioms filtered_two_counts
+#print axioms filtered_third_counts
+#print axioms filtered_two_code_one
+#print axioms filtered_third_code_one
+#print axioms third_one_gate_zero
+#print axioms caps_pending_third_one_exact
+end W20ScalarT240.Terminal22Selected16GateCompatibleRows

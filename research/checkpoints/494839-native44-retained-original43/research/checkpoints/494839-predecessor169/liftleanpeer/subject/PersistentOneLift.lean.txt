@@ -1,0 +1,126 @@
+import P196.W20ScalarT240.ActualPrefixLateForward
+import P196.W20ScalarT240.Terminal79Second
+
+/-! One extra persistent coefficient over an already chosen prefix trajectory.
+The old and new inward carries remain related by the same physical suffix.
+Failure to lift one chosen trajectory is not a cap or root exclusion. -/
+namespace W20ScalarT240.PersistentOneLift
+open ExceptionalPrefix JointChargeSupport ActualPrefixLateForward
+open Terminal20ThreeFiveFourteenLowCoreSupport
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- The old inward bit is the carry produced by the new last coefficient. -/
+def liftEdgeB (s : Nat) (p q : List Nat) (oldInward x y eta : Nat) : Bool :=
+  decide ((x+eta)/10=oldInward) &&
+    partialEdgeB s (p++[x]) (q++[y]) eta
+
+def seamGuardB (q : List Nat) : Bool :=
+  decide (q=[8,11] ∨ q=[8,16])
+
+/-- Longer and shorter edges use the same actual source, target and suffix. -/
+theorem caps_append_one_prefix78
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤78) (n : Nat) (hn0 : 0<n) (hn : n+1≤width)
+    (p : List Nat) (hp : (rows.getD (b+s) []).take n=p) :
+    let Q := rows.getD (b+s) []
+    let R := rows.getD (b+(s+1)) []
+    let x := Q.getD n 0
+    let eta := highCarry (b+s) Q (n+1)
+    x≤18 ∧ eta≤1 ∧ Q.take (n+1)=p++[x] ∧
+      highCarry (b+s) Q n=(x+eta)/10 ∧
+      partialEdgeB s p (R.take (n-advance s)) ((x+eta)/10)=true ∧
+      partialEdgeB s (p++[x]) (R.take ((n+1)-advance s)) eta=true := by
+  let Q := rows.getD (b+s) []
+  let R := rows.getD (b+(s+1)) []
+  let x := Q.getD n 0
+  let eta := highCarry (b+s) Q (n+1)
+  change Q.take n=p at hp
+  have ht : b+s<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hlen : Q.length=width := (caps_head_data width rows hc (b+s) ht).source_length
+  have hnQ : n<Q.length := by rw [hlen]; omega
+  have hp1 : Q.take (n+1)=p++[x] := by
+    simpa only [hp,x] using take_succ_getD Q n hnQ
+  have hcarry := high_carry_step (b+s) Q n hnQ
+  change highCarry (b+s) Q n=(x+eta)/10 at hcarry
+  have longEdge := caps_window_partial_edge78 width rows hc b hb s hs
+    (n+1) (by omega) hn
+  change partialEdgeB s (Q.take (n+1)) (R.take ((n+1)-advance s)) eta=true at longEdge
+  rw [hp1] at longEdge
+  have hbnd := partial_bounds s _ _ _ longEdge
+  have shortEdge := caps_window_partial_edge78 width rows hc b hb s hs
+    n hn0 (by omega)
+  change partialEdgeB s (Q.take n) (R.take (n-advance s))
+    (highCarry (b+s) Q n)=true at shortEdge
+  rw [hp,hcarry] at shortEdge
+  exact ⟨hbnd.1 x (by simp),hbnd.2,hp1,hcarry,shortEdge,longEdge⟩
+
+/-- The old inward carry is attached to its actual longer-prefix witness. -/
+theorem caps_lift_edge78
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤78) (n : Nat) (hn0 : 0<n) (hn : n+1≤width)
+    (p : List Nat) (hp : (rows.getD (b+s) []).take n=p) :
+    let Q := rows.getD (b+s) []
+    let R := rows.getD (b+(s+1)) []
+    liftEdgeB s p (R.take (n-advance s))
+      (highCarry (b+s) Q n) (Q.getD n 0)
+      (R.getD (n-advance s) 0) (highCarry (b+s) Q (n+1))=true := by
+  let Q := rows.getD (b+s) []
+  let R := rows.getD (b+(s+1)) []
+  have h := caps_append_one_prefix78 width rows hc b hb s hs n hn0 hn p hp
+  dsimp only at h ⊢
+  have ht : b+(s+1)<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hlen : R.length=width :=
+    (caps_head_data width rows hc (b+(s+1)) ht).source_length
+  have ha : advance s≤1 := by unfold advance; split <;> omega
+  have hindex : n-advance s<R.length := by rw [hlen]; omega
+  have hsize : n+1-advance s=(n-advance s)+1 := by omega
+  have htarget := take_succ_getD R (n-advance s) hindex
+  rw [← hsize] at htarget
+  have he := h.2.2.2.2.2
+  change partialEdgeB s (p++[Q.getD n 0])
+    (R.take (n+1-advance s)) (highCarry (b+s) Q (n+1))=true at he
+  rw [htarget] at he
+  unfold liftEdgeB
+  apply Bool.and_eq_true.mpr
+  exact ⟨decide_eq_true_eq.mpr h.2.2.2.1.symm,he⟩
+
+/-- The new terminal coefficient belongs to the actual phase79 row. -/
+theorem caps_seam_guard
+    (width : Nat) (rows : List (List Nat)) (hw : 2≤width)
+    (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) :
+    seamGuardB ((rows.getD (b+79) []).take 2)=true := by
+  let Q := rows.getD (b+79) []
+  have ht : b+79<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hlen : Q.length=width := (caps_head_data width rows hc (b+79) ht).source_length
+  have h0 : 0<Q.length := by rw [hlen]; omega
+  have h1 : 1<Q.length := by rw [hlen]; omega
+  have hp1 : Q.take 1=[Q.getD 0 0] := by
+    simpa only [List.take_zero,List.nil_append] using take_succ_getD Q 0 h0
+  have hp2 : Q.take 2=[Q.getD 0 0,Q.getD 1 0] := by
+    simpa only [hp1,List.cons_append,List.nil_append] using take_succ_getD Q 1 h1
+  have hh := (Terminal79ClosingCarry.caps_phase79_heads_and_carry width rows hc b hb).1
+  have hx := Terminal79Second.caps_phase79_second_value width rows hw hc b hb
+  change Q.getD 0 0=8 at hh
+  change Q.getD 1 0=11 ∨ Q.getD 1 0=16 at hx
+  unfold seamGuardB
+  apply decide_eq_true_eq.mpr
+  change Q.take 2=[8,11] ∨ Q.take 2=[8,16]
+  rw [hp2,hh]
+  rcases hx with hx | hx
+  · exact Or.inl (by rw [hx])
+  · exact Or.inr (by rw [hx])
+
+#print axioms caps_append_one_prefix78
+#print axioms caps_lift_edge78
+#print axioms caps_seam_guard
+end W20ScalarT240.PersistentOneLift

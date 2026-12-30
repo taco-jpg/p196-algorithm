@@ -1,0 +1,108 @@
+import P196.W20ScalarT240.Terminal22Selected16Live118ObstructionFinite
+
+namespace W20ScalarT240.Terminal22Selected16Live118Obstruction
+open ExceptionalPrefix ActualPrefixForward
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem caps_row_shape
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (t : Nat) (ht : t<240) :
+    (rows.getD t []).length=width ∧
+      (rows.getD t []).all (fun x => decide (x≤18))=true := by
+  have hh := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh
+  have he := List.all_eq_true.mp hh.2 t (List.mem_range.mpr ht)
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+  exact ⟨he.1.1.1.1.1.1.2, he.1.1.1.1.2⟩
+
+private theorem extend_five
+    (q : List Nat) (hlen : 6≤q.length)
+    (hbound : q.all (fun x => decide (x≤18))=true)
+    (hq : q.take 5=[5,10,5,14,9]) :
+    ∃ x : Fin 19, q.take 6=[5,10,5,14,9,x.val] := by
+  have hs := List.take_append_drop 5 q
+  rw [hq] at hs
+  cases hd : q.drop 5 with
+  | nil =>
+      have he : q=[5,10,5,14,9] := by
+        simpa only [hd, List.append_nil] using hs.symm
+      rw [he] at hlen
+      change 6≤5 at hlen
+      omega
+  | cons x xs =>
+      have he : q=[5,10,5,14,9]++x::xs := by
+        simpa only [hd] using hs.symm
+      have hx : x≤18 := of_decide_eq_true
+        (List.all_eq_true.mp hbound x (by rw [he]; simp))
+      refine ⟨⟨x, by omega⟩, ?_⟩
+      rewrite [he]
+      rfl
+
+/-- The Fin2 witness is the SAME actual omitted-suffix normalization carry. -/
+theorem caps_step
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs0 : 53≤s) (hs1 : s≤78)
+    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :
+    ∃ c : Fin 2,
+      c.val=(norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2 ∧
+      (rows.getD (b+(s+1)) []).take (k-advance s)=
+        step s ((rows.getD (b+s) []).take k) c := by
+  let inward := (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2
+  have he := LatePrefixTransport.caps_late_partial_edge
+    width rows hc b hb s hs0 hs1 k hk0 hkw
+  have hf := partial_edge_forward s _ _ inward he
+  exact ⟨⟨inward, Nat.lt_succ_of_le hf.1⟩, rfl, hf.2⟩
+
+/-- No cap of width>=6 can realize these SAME actual prefixes.
+The scalar inlet stays at b+s; no scalar period80 assumption is made. -/
+theorem caps_profile54_58_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 6≤width)
+    (h54 : (rows.getD (b+54) []).take 5=[5,10,5,14,9])
+    (h55 : (rows.getD (b+55) []).take 5=[7,6,6,10,4])
+    (h56 : (rows.getD (b+56) []).take 5=[14,12,13,0,9])
+    (h58 : (rows.getD (b+58) []).take 4=[16,14,9,1]) : False := by
+  have shape := caps_row_shape width rows hc (b+54) (by omega)
+  obtain ⟨x,h6⟩ := extend_five (rows.getD (b+54) []) (by omega) shape.2 h54
+  obtain ⟨c54,_,e55⟩ := caps_step width rows hc b hb
+    54 (by decide) (by decide) 6 (by decide) hw
+  obtain ⟨c55,_,e56⟩ := caps_step width rows hc b hb
+    55 (by decide) (by decide) 6 (by decide) hw
+  obtain ⟨c56,_,e57⟩ := caps_step width rows hc b hb
+    56 (by decide) (by decide) 6 (by decide) hw
+  obtain ⟨c57,_,e58⟩ := caps_step width rows hc b hb
+    57 (by decide) (by decide) 5 (by decide) (by omega)
+  change (rows.getD (b+55) []).take 6=
+    step 54 ((rows.getD (b+54) []).take 6) c54 at e55
+  change (rows.getD (b+56) []).take 6=
+    step 55 ((rows.getD (b+55) []).take 6) c55 at e56
+  change (rows.getD (b+57) []).take 5=
+    step 56 ((rows.getD (b+56) []).take 6) c56 at e57
+  change (rows.getD (b+58) []).take 5=
+    step 57 ((rows.getD (b+57) []).take 5) c57 at e58
+  rw [h6] at e55
+  rw [e55] at e56
+  rw [e56] at e57
+  rw [e57] at e58
+  have p55 : (step 54 [5,10,5,14,9,x.val] c54).take 5=[7,6,6,10,4] := by
+    rw [←e55]
+    simpa only [List.take_take] using h55
+  have p56 :
+      (step 55 (step 54 [5,10,5,14,9,x.val] c54) c55).take 5=
+        [14,12,13,0,9] := by
+    rw [←e56]
+    simpa only [List.take_take] using h56
+  have p58 : (step 57 (step 56
+      (step 55 (step 54 [5,10,5,14,9,x.val] c54) c55) c56) c57).take 4=
+        [16,14,9,1] := by
+    rw [←e58]
+    simpa only [List.take_take] using h58
+  exact no_four_step_profile x c54 c55 c56 c57 p55 p56 p58
+
+#print axioms caps_step
+#print axioms caps_profile54_58_excluded
+end W20ScalarT240.Terminal22Selected16Live118Obstruction

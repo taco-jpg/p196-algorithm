@@ -1,0 +1,391 @@
+import P196.W20ScalarT240.PrefixWindowCaps
+import P196.W20ScalarT240.ExceptionalHead
+import P196.W20ScalarT240.WidthSix
+import P196.W20ScalarT240.JointPhysical
+import P196.W20ScalarT240.StationaryNineTail
+import P196.W20ScalarT240.Terminal13EightSixEarlier
+
+namespace W20ScalarT240.Terminal13EightSixSixEightEarlierFive
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+private theorem caps_edge (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :
+    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) []) = true := by
+  have hh := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh
+  exact List.all_eq_true.mp hh.2 t (List.mem_range.mpr ht)
+
+private theorem moving_output (t : Nat) (Q Z : List Nat) (c : Nat)
+    (ha : advance t=1) (he : partialEdgeB t Q Z c=true) :
+    (partialRaw t Q c).drop 1=Z := by
+  simp only [partialEdgeB,ha,if_pos,Bool.and_eq_true,decide_eq_true_eq] at he
+  exact he.2.2
+
+private theorem stationary_output (t : Nat) (Q Z : List Nat) (c : Nat)
+    (ha : advance t≠1) (he : partialEdgeB t Q Z c=true) :
+    partialRaw t Q c=Z := by
+  simp only [partialEdgeB,if_neg ha,Bool.and_eq_true,decide_eq_true_eq] at he
+  exact he.2
+
+private theorem partial_bounds (t : Nat) (Q Z : List Nat) (c : Nat)
+    (he : partialEdgeB t Q Z c = true) :
+    (∀ x∈Q,x≤18) ∧ c≤1 := by
+  simp only [partialEdgeB,Bool.and_eq_true,decide_eq_true_eq] at he
+  refine ⟨?_,he.1.1.2⟩
+  intro x hx
+  exact of_decide_eq_true (List.all_eq_true.mp he.1.1.1.1.2 x hx)
+
+private theorem take_succ_getD (Q : List Nat) (n : Nat) (hn : n<Q.length) :
+    Q.take (n+1) = Q.take n ++ [Q.getD n 0] := by
+  have hg : Q.getD n 0 = Q[n]'hn := by
+    simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_pos hn]
+  simpa only [hg] using List.take_succ_eq_append_getElem hn
+
+private theorem getD_at (Q : List Nat) (j : Nat) (hj : j < Q.length) :
+    Q.getD j 0 = Q[j]'hj := by
+  simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]
+
+private theorem high_carry_step (t : Nat) (Q : List Nat) (j : Nat)
+    (hj : j < Q.length) :
+    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j + 1)) / 10 := by
+  unfold highCarry
+  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq,
+    getD_at Q j hj]
+  rfl
+
+private theorem phase10_eleven_seven (p c : Nat)
+    (hp : p≤18) (hc : c≤1)
+    (hout : (p+1)%10+(11+(p+c)/10)%10=7) : p=5 ∨ p=14 := by
+  have bit : (p+c)/10≤1 := by omega
+  have high : (11+(p+c)/10)%10=1+(p+c)/10 := by omega
+  rw [high] at hout
+  omega
+
+private theorem scalar_carry_bound (p c : Nat)
+    (hp : p≤18) (hc : c≤1) : (p+c)/10≤1 := by
+  omega
+
+private theorem phase12_third_six (R c : Nat)
+    (hR : R≤18) (hc : c≤1)
+    (hout : (R+1)%10+(10+(R+c)/10)%10=6) : R=5 ∨ R=14 := by
+  have bit := scalar_carry_bound R c hR hc
+  have high : (10+(R+c)/10)%10=(R+c)/10 := by omega
+  rw [high] at hout
+  omega
+
+private theorem phase12_fourth_eight (R S c : Nat)
+    (hR : R=5 ∨ R=14) (hS : S≤18) (hc : c≤1)
+    (hout : (S+(R+1)/10)%10+(R+(S+c)/10)%10=8) : S=3 ∨ S=12 := by
+  have bit := scalar_carry_bound S c hS hc
+  rcases hR with rfl | rfl
+  · change S%10+(5+(S+c)/10)%10=8 at hout
+    have high : (5+(S+c)/10)%10=5+(S+c)/10 := by omega
+    rw [high] at hout
+    omega
+  · change (S+1)%10+(14+(S+c)/10)%10=8 at hout
+    have high : (14+(S+c)/10)%10=4+(S+c)/10 := by omega
+    rw [high] at hout
+    omega
+
+private theorem phase11_five_fourteen_three_twelve_profiles (D E c R S : Nat)
+    (hD : D≤18) (hE : E≤18) (hc : c≤1)
+    (hR : R=5 ∨ R=14) (hS : S=3 ∨ S=12)
+    (hzero : (D+(E+c)/10)/10=0)
+    (hfour : D%10+(D+(E+c)/10)%10=R)
+    (hfive : (E+D/10)%10+(E+c)%10=S) :
+    (D,E,c,R,S)∈[(2,11,1,5,3),(2,16,0,5,12),
+      (7,1,1,14,3),(7,6,0,14,12)] := by
+  have bit := scalar_carry_bound E c hE hc
+  have smallD : D<10 := by omega
+  have smallHigh : D+(E+c)/10<10 := by omega
+  rw [Nat.mod_eq_of_lt smallD,Nat.mod_eq_of_lt smallHigh] at hfour
+  have pairs : (R=5 ∧ D=2 ∧ (E+c)/10=1) ∨
+      (R=14 ∧ D=7 ∧ (E+c)/10=0) := by
+    rcases hR with rfl | rfl <;> omega
+  rcases pairs with ⟨rfl,rfl,one⟩ | ⟨rfl,rfl,zero⟩
+  · change E%10+(E+c)%10=S at hfive
+    by_cases nine : E=9
+    · subst E
+      rcases hS with rfl | rfl <;> omega
+    · have large : 10≤E := by omega
+      have low : E%10=E-10 := by omega
+      have high : (E+c)%10=E+c-10 := by omega
+      rw [low,high] at hfive
+      rcases hS with rfl | rfl <;>
+        simp only [List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] <;> omega
+  · change E%10+(E+c)%10=S at hfive
+    have smallE : E<10 := by omega
+    have smallSum : E+c<10 := by omega
+    rw [Nat.mod_eq_of_lt smallE,Nat.mod_eq_of_lt smallSum] at hfive
+    rcases hS with rfl | rfl <;>
+      simp only [List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] <;> omega
+
+private theorem phase10_seven_five_third (p q c : Nat)
+    (hp : p=5 ∨ p=14) (hq : q≤18) (hc : c≤1)
+    (hout : (q+(p+1)/10)%10+(p+(q+c)/10)%10=5) :
+    q=0 ∨ (p=14 ∧ q=9 ∧ c=1) := by
+  have bit := scalar_carry_bound q c hq hc
+  rcases hp with rfl | rfl
+  · change q%10+(5+(q+c)/10)%10=5 at hout
+    have high : (5+(q+c)/10)%10=5+(q+c)/10 := by omega
+    rw [high] at hout
+    exact Or.inl (by omega)
+  · change (q+1)%10+(14+(q+c)/10)%10=5 at hout
+    have high : (14+(q+c)/10)%10=4+(q+c)/10 := by omega
+    rw [high] at hout
+    omega
+
+private theorem phase10_fourth_domain (p q r c D : Nat)
+    (hp : p=5 ∨ p=14)
+    (hq : q=0 ∨ (p=14 ∧ q=9 ∧ (r+c)/10=1))
+    (hr : r≤18) (hc : c≤1)
+    (hout : (r+(q+(p+1)/10)/10)%10+(q+(r+c)/10)%10=D) :
+    (D=2 → r=2 ∨ r=11) ∧ (D=7 → r=7 ∨ r=16) := by
+  have bit := scalar_carry_bound r c hr hc
+  rcases hq with rfl | ⟨rfl,rfl,one⟩
+  · rcases hp with rfl | rfl
+    all_goals
+      change r%10+(0+(r+c)/10)%10=D at hout
+      simp only [Nat.zero_add] at hout
+      have high : ((r+c)/10)%10=(r+c)/10 := by omega
+      rw [high] at hout
+      constructor <;> intro target <;> subst D <;> omega
+  · change (r+1)%10+(9+(r+c)/10)%10=D at hout
+    rw [one] at hout
+    change (r+1)%10=D at hout
+    constructor <;> intro target <;> subst D <;> omega
+
+private theorem phase10_two_fifth_upper (r s c ell E : Nat)
+    (hr : r=2 ∨ r=11) (hs : s≤18) (hc : c≤1)
+    (hout : (s+(r+ell)/10)%10+(r+(s+c)/10)%10=E) : E≤12 := by
+  have bit := scalar_carry_bound s c hs hc
+  have low : (s+(r+ell)/10)%10<10 := Nat.mod_lt _ (by decide)
+  rcases hr with rfl | rfl
+  · have high : (2+(s+c)/10)%10=2+(s+c)/10 := by omega
+    rw [high] at hout
+    omega
+  · have high : (11+(s+c)/10)%10=1+(s+c)/10 := by omega
+    rw [high] at hout
+    omega
+
+private theorem phase10_seven_fifth_lower_corner (r s c ell E : Nat)
+    (hr : r=7 ∨ r=16) (hs : s≤18) (hc : c≤1) (hell : ell≤1)
+    (hout : (s+(r+ell)/10)%10+(r+(s+c)/10)%10=E) :
+    6≤E ∧ (E=6 → r=16 ∧ s=9 ∧ c=0) := by
+  have bit := scalar_carry_bound s c hs hc
+  rcases hr with rfl | rfl
+  · have low : (7+ell)/10=0 := by omega
+    have high : (7+(s+c)/10)%10=7+(s+c)/10 := by omega
+    rw [low,high] at hout
+    constructor
+    · omega
+    · intro six
+      omega
+  · have low : (16+ell)/10=1 := by omega
+    have high : (16+(s+c)/10)%10=6+(s+c)/10 := by omega
+    rw [low,high] at hout
+    constructor
+    · omega
+    · intro six
+      exact ⟨rfl,by omega,by omega⟩
+
+private theorem caps_phase11_seven_five_tail_filter
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (h11 : (rows.getD (b+11) []).take 3=[1,7,5]) :
+    let Q := rows.getD (b+11) []
+    (Q.getD 3 0=2 → Q.getD 4 0≤12) ∧
+      (Q.getD 3 0=7 → 6≤Q.getD 4 0 ∧
+        (Q.getD 4 0=6 → highCarry (b+11) Q 5≠0)) := by
+  let Q (s : Nat) := rows.getD (b+s) []
+  let a (s i : Nat) := (Q s).getD i 0
+  let c (s k : Nat) := highCarry (b+s) (Q s) k
+  change (Q 11).take 3=[1,7,5] at h11
+  change (a 11 3=2 → a 11 4≤12) ∧
+    (a 11 3=7 → 6≤a 11 4 ∧ (a 11 4=6 → c 11 5≠0))
+  have hw6 := caps_width_six width rows hc
+  have bounded (s : Nat) (hs : s≤13) : b+s<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hlen (s : Nat) (hs : s≤13) : (Q s).length=width :=
+    (caps_head_data width rows hc (b+s) (bounded s hs)).source_length
+  have room (s : Nat) (hs : s≤13) (k : Nat) (hk : k<6) : k<(Q s).length := by
+    rw [hlen s hs]
+    exact Nat.lt_of_lt_of_le hk hw6
+  have append (s : Nat) (hs : s≤13) (k : Nat) (hk : k<6) :
+      (Q s).take (k+1)=(Q s).take k++[a s k] :=
+    take_succ_getD (Q s) k (room s hs k hk)
+  have bulk : (leftRow (b+10)).getD (cut (b+10)%20) 0=11 := by
+    rcases hb with rfl | rfl | rfl <;> decide +kernel
+  have head10 : a 10 0=11 :=
+    (caps_head_bulk_except45 width rows hc (b+10) (bounded 10 (by decide))
+      (by omega)).trans bulk
+  have p10 : (Q 10).take 5=[11,a 10 1,a 10 2,a 10 3,a 10 4] := by
+    rw [append 10 (by decide) 4 (by decide),append 10 (by decide) 3 (by decide),
+      append 10 (by decide) 2 (by decide),append 10 (by decide) 1 (by decide),
+      append 10 (by decide) 0 (by decide)]
+    change [a 10 0,a 10 1,a 10 2,a 10 3,a 10 4]=
+      [11,a 10 1,a 10 2,a 10 3,a 10 4]
+    rw [head10]
+  have p11 : (Q 11).take 5=[1,7,5,a 11 3,a 11 4] := by
+    rw [append 11 (by decide) 4 (by decide),append 11 (by decide) 3 (by decide),h11]
+    rfl
+  have e10 := caps_window_partial_edge width rows hc b hb
+    10 (by decide) 5 (by decide) (Nat.le_trans (by decide : 5≤6) hw6)
+  change partialEdgeB 10 ((Q 10).take 5) ((Q 11).take 5) (c 10 5)=true at e10
+  rw [p10,p11] at e10
+  have g10 := partial_bounds _ _ _ _ e10
+  have b101 : a 10 1≤18 := g10.1 _ (by simp)
+  have b102 : a 10 2≤18 := g10.1 _ (by simp)
+  have b103 : a 10 3≤18 := g10.1 _ (by simp)
+  have b104 : a 10 4≤18 := g10.1 _ (by simp)
+  have high4 := scalar_carry_bound _ _ b104 g10.2
+  have high3 := scalar_carry_bound _ _ b103 high4
+  have high2 := scalar_carry_bound _ _ b102 high3
+  have low2 := scalar_carry_bound _ _ b101 (by decide : 1≤1)
+  have low3 := scalar_carry_bound _ _ b102 low2
+  have o10 := stationary_output 10 _ _ _ (by decide) e10
+  have k2 := congrArg (fun P : List Nat => P.getD 1 0) o10
+  have k3 := congrArg (fun P : List Nat => P.getD 2 0) o10
+  have k4 := congrArg (fun P : List Nat => P.getD 3 0) o10
+  have k5 := congrArg (fun P : List Nat => P.getD 4 0) o10
+  change (a 10 1+1)%10+
+    (11+(a 10 1+(a 10 2+(a 10 3+(a 10 4+c 10 5)/10)/10)/10)/10)%10=7 at k2
+  change (a 10 2+(a 10 1+1)/10)%10+
+    (a 10 1+(a 10 2+(a 10 3+(a 10 4+c 10 5)/10)/10)/10)%10=5 at k3
+  change (a 10 3+(a 10 2+(a 10 1+1)/10)/10)%10+
+    (a 10 2+(a 10 3+(a 10 4+c 10 5)/10)/10)%10=a 11 3 at k4
+  change (a 10 4+(a 10 3+(a 10 2+(a 10 1+1)/10)/10)/10)%10+
+    (a 10 3+(a 10 4+c 10 5)/10)%10=a 11 4 at k5
+  have domp := phase10_eleven_seven _ _ b101 high2 k2
+  have qprofile := phase10_seven_five_third _ _ _ domp b102 high3 k3
+  have domq : a 10 2=0 ∨ a 10 2=9 :=
+    qprofile.elim Or.inl (fun h => Or.inr h.2.1)
+  have domr := phase10_fourth_domain _ _ _ _ _ domp qprofile b103 high4 k4
+  constructor
+  · intro two
+    exact phase10_two_fifth_upper _ _ _ _ _ (domr.1 two) b104 g10.2 k5
+  · intro seven
+    have last := phase10_seven_fifth_lower_corner _ _ _ _ _
+      (domr.2 seven) b104 g10.2 low3 k5
+    refine ⟨last.1,?_⟩
+    intro six zero
+    have corner := last.2 six
+    have actual10 : edgeB width (b+10) (Q 10) (Q 11)=true := by
+      have h := caps_edge width rows hc (b+10) (bounded 10 (by decide))
+      have next : (b+10+1)%240=b+11 := by
+        rcases hb with rfl | rfl | rfl <;> decide
+      rw [next] at h
+      exact h
+    have ports : leftLow (b+10) (cut (b+10))=0 ∧
+        clock (b+10)=1 ∧ advance (b+10)=0 := by
+      rcases hb with rfl | rfl | rfl <;> decide +kernel
+    have source_low : lowCarry (b+10) (Q 10) 5=1 := by
+      unfold lowCarry
+      rw [p10,ports.1,corner.1,corner.2.1]
+      rcases domp with hp | hp <;> rcases domq with hq | hq <;>
+        rw [hp,hq] <;> rfl
+    exact StationaryNineTail.stationary_nine_tail_impossible
+      width (b+10) (b+11) (Q 10) (Q 11) 5 actual10
+      ports.2.1 ports.2.2 (by decide) (Nat.le_trans (by decide : 5≤6) hw6)
+      corner.2.1 source_low corner.2.2 zero
+
+/-- The original13 four-prefix fixes the same original11/12 five-prefixes. -/
+theorem caps_phase13_eight_six_six_eight_earlier_five
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (h13 : (rows.getD (b+13) []).take 4=[8,6,6,8]) :
+    let Q (s : Nat) := rows.getD (b+s) []
+    (Q 12).take 5=[3,14,10,5,3] ∧ (Q 11).take 5=[1,7,5,2,11] ∧
+      highCarry (b+11) (Q 11) 3=0 ∧ highCarry (b+11) (Q 11) 4=1 ∧
+      highCarry (b+11) (Q 11) 5=1 := by
+  let Q (s : Nat) := rows.getD (b+s) []
+  let a (s i : Nat) := (Q s).getD i 0
+  let c (s k : Nat) := highCarry (b+s) (Q s) k
+  change (Q 13).take 4=[8,6,6,8] at h13
+  change (Q 12).take 5=[3,14,10,5,3] ∧ (Q 11).take 5=[1,7,5,2,11] ∧
+    c 11 3=0 ∧ c 11 4=1 ∧ c 11 5=1
+  have h13two : (rows.getD (b+13) []).take 2=[8,6] := by
+    have hh := congrArg (fun P : List Nat => P.take 2) h13
+    simpa using hh
+  have earlier := Terminal13EightSixEarlier.caps_phase13_eight_six_earlier_three
+    width rows hc b hb h13two
+  change (Q 12).take 3=[3,14,10] ∧ (Q 11).take 3=[1,7,5] ∧
+    c 11 2=0 ∧ c 11 3=0 at earlier
+  have hw6 := caps_width_six width rows hc
+  have bounded (s : Nat) (hs : s≤13) : b+s<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hlen (s : Nat) (hs : s≤13) : (Q s).length=width :=
+    (caps_head_data width rows hc (b+s) (bounded s hs)).source_length
+  have room (s : Nat) (hs : s≤13) (k : Nat) (hk : k<6) : k<(Q s).length := by
+    rw [hlen s hs]
+    exact Nat.lt_of_lt_of_le hk hw6
+  have append (s : Nat) (hs : s≤13) (k : Nat) (hk : k<6) :
+      (Q s).take (k+1)=(Q s).take k++[a s k] :=
+    take_succ_getD (Q s) k (room s hs k hk)
+  have p12 : (Q 12).take 5=[3,14,10,a 12 3,a 12 4] := by
+    rw [append 12 (by decide) 4 (by decide),append 12 (by decide) 3 (by decide),earlier.1]
+    rfl
+  have p11 : (Q 11).take 5=[1,7,5,a 11 3,a 11 4] := by
+    rw [append 11 (by decide) 4 (by decide),append 11 (by decide) 3 (by decide),earlier.2.1]
+    rfl
+  have e12 := caps_window_partial_edge width rows hc b hb
+    12 (by decide) 5 (by decide) (Nat.le_trans (by decide : 5≤6) hw6)
+  change partialEdgeB 12 ((Q 12).take 5) ((Q 13).take 4) (c 12 5)=true at e12
+  rw [p12,h13] at e12
+  have g12 := partial_bounds _ _ _ _ e12
+  have o12 := moving_output 12 _ _ _ (by decide) e12
+  have third12 := congrArg (fun P : List Nat => P.getD 2 0) o12
+  have fourth12 := congrArg (fun P : List Nat => P.getD 3 0) o12
+  change (a 12 3+1)%10+
+    (10+(a 12 3+(a 12 4+c 12 5)/10)/10)%10=6 at third12
+  change (a 12 4+(a 12 3+1)/10)%10+
+    (a 12 3+(a 12 4+c 12 5)/10)%10=8 at fourth12
+  have b123 : a 12 3≤18 := g12.1 _ (by simp)
+  have b124 : a 12 4≤18 := g12.1 _ (by simp)
+  have high124 := scalar_carry_bound _ _ b124 g12.2
+  have domR := phase12_third_six _ _ b123 high124 third12
+  have domS := phase12_fourth_eight _ _ _ domR b124 g12.2 fourth12
+  have e11 := caps_window_partial_edge width rows hc b hb
+    11 (by decide) 5 (by decide) (Nat.le_trans (by decide : 5≤6) hw6)
+  change partialEdgeB 11 ((Q 11).take 5) ((Q 12).take 5) (c 11 5)=true at e11
+  rw [p11,p12] at e11
+  have g11 := partial_bounds _ _ _ _ e11
+  have o11 := stationary_output 11 _ _ _ (by decide) e11
+  have fourth11 := congrArg (fun P : List Nat => P.getD 3 0) o11
+  have fifth11 := congrArg (fun P : List Nat => P.getD 4 0) o11
+  change (a 11 3)%10+(a 11 3+(a 11 4+c 11 5)/10)%10=a 12 3 at fourth11
+  change (a 11 4+(a 11 3)/10)%10+(a 11 4+c 11 5)%10=a 12 4 at fifth11
+  have step3 := high_carry_step (b+11) (Q 11) 3 (room 11 (by decide) 3 (by decide))
+  have step4 := high_carry_step (b+11) (Q 11) 4 (room 11 (by decide) 4 (by decide))
+  change c 11 3=(a 11 3+c 11 4)/10 at step3
+  change c 11 4=(a 11 4+c 11 5)/10 at step4
+  have zero := step3.symm.trans earlier.2.2.2
+  rw [step4] at zero
+  have profiles := phase11_five_fourteen_three_twelve_profiles _ _ _ _ _
+    (g11.1 _ (by simp)) (g11.1 _ (by simp)) g11.2 domR domS
+    zero fourth11 fifth11
+  have filter := caps_phase11_seven_five_tail_filter width rows hc b hb earlier.2.1
+  change (a 11 3=2 → a 11 4≤12) ∧
+    (a 11 3=7 → 6≤a 11 4 ∧ (a 11 4=6 → c 11 5≠0)) at filter
+  simp only [List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at profiles
+  rcases profiles with h | h | h | h
+  · have known12 : (Q 12).take 5=[3,14,10,5,3] := by
+      rw [p12,h.2.2.2.1,h.2.2.2.2]
+    have known11 : (Q 11).take 5=[1,7,5,2,11] := by
+      rw [p11,h.1,h.2.1]
+    have high114 : c 11 4=1 := by
+      rw [step4,h.2.1,h.2.2.1]
+    exact ⟨known12,known11,earlier.2.2.2,high114,h.2.2.1⟩
+  · have bad : 16≤12 := by simpa only [h.2.1] using filter.1 h.1
+    exact ((by decide : ¬16≤12) bad).elim
+  · have bad : 6≤1 := by simpa only [h.2.1] using (filter.2 h.1).1
+    exact ((by decide : ¬6≤1) bad).elim
+  · exact ((filter.2 h.1).2 h.2.1 h.2.2.1).elim
+
+#print axioms caps_phase13_eight_six_six_eight_earlier_five
+
+end W20ScalarT240.Terminal13EightSixSixEightEarlierFive

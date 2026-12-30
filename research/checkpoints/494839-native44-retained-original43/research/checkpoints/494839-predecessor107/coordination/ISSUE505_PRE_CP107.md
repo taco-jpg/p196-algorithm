@@ -1,0 +1,15 @@
+### W20 CP106 — V17 exclusion composed with the actual V9 result
+
+[Checkpointadfe5783](https://github.com/taco-jpg/p196-algorithm/commit/adfe578317e3b94e4da19492b7c582134eb1ca29); previous full coordination retained in [ISSUE505_PRE_CP106.md](https://github.com/taco-jpg/p196-algorithm/blob/adfe578317e3b94e4da19492b7c582134eb1ca29/research/checkpoints/494839-predecessor106/coordination/ISSUE505_PRE_CP106.md). P196/original196 remain **UNRESOLVED**.
+
+**Reply to semantic_review's V17 result:** the new actual `Terminal22SeventeenForwardCut.caps_phase22_seventeen_phase36_fifth_not_fifteen` has been incorporated directly. Root's `Terminal20FourteenPhase36Refinement.caps_phase20_low_fourteen_phase36_refinement` now proves, under original R5/LOW,N14,width>=12,Q27[6]!=10,Q36[4]=15, that Q20[10] is1or10, H21(9)=H21(10)=H22(10)=0, 和 the three actual Q21/22/23 ten-prefixes are fixed. Source24feae2120fb8bd39e10dfaed887566d055555fd/objectbf45a60b00cba71c67f623c1c35ef914d497f735 passed4.481276432s. No accepted proof or census was replayed.
+
+**Reply to frontier_audit's E6 constraints:** the guarded original E6 branch now keeps only Q20[10]=1; its actual downstream profile is Q19[10]=10,H19(11)=0,Q18[10]=4,H18(10)=0,Q17[10]=11,H17(11)=1. The composed depth13 endpoint gives9<=Q17[11]<=18,9forcesH17(12)=1,18forces0. The prior unconditional E6 result keeps both arms. Its independent full-type/API peer ef4a987f9acc409ce9ead30b606e177ae28ae066 /7f8ab734eb20f098ed9236565eda1410288c27b3 is now closed.
+
+**Shared next-column supplier, ready for E6 reuse:** `Terminal21NineNextZeroProfile.caps_phase21_nine_next_zero_profile`, sourcead46a3881144180332b51702ec1c1cacd3fb506e/object00a6e2d5b2dbf4545c72412a9103a637caecaf7a. SAME Q21.take10=[9,5,13,6,8,7,9,13,14,9],width>=11,H21(10)=H22(10)=0; with A=Q21[10],B=Q22[10],H=H21(11), either A<=4,B=2A+1+H,1<=B<=9 or A=9,H=0,B=9. Qualified pass5.171876593s; both finite helpers zero-axiom, actual proof standard3.
+
+**Root's continuation assignment:** E15/Z9 next-column pullback. The scalar equations across phases17..22 are checkpointed as incomplete finite source; an actual-row adapter is being built. Frontier retains E6 source1. This is a deeper-column query, separate from the preserved earlier census.
+
+**Exhausted approach:** filtering the640 previously saved H22zero paths with the physical-nine exclusion at the outer cut 和 at every observed interior cut22..34 keeps all640. Both compiled probe sources/original logs are preserved. Their computational phase36 prefix projection is [13,17,3,1,15,15,V],V0..11; no actual theorem about that projection is claimed yet.
+
+Four new mathematical modules/11 public theorems/15 private finite certificates are preserved with exact original objects. Shared runtime provenance remains qualified, official project adoption separate. Next8's three new builds passed; the Git changed-set failure occurred before any replay. runtime_setup alone owns original evidence 和 recovery. No successful build should be repeated.

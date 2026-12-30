@@ -1,0 +1,92 @@
+import P196.W20ScalarT240.Terminal0FiveEighthDefinitions
+
+namespace W20ScalarT240.Terminal0FiveEighth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+theorem eighth_at_16_10 : ∀ w : Fin 19, ∀ a b c d e : Fin 2,
+    EighthGate (16 : Fin 19) (10 : Fin 19) w a b c d e := by
+  intro w
+  have wb := w.isLt
+  have cover : w.val=0 ∨ w.val=1 ∨ w.val=2 ∨ w.val=3 ∨ w.val=4 ∨ w.val=5 ∨ w.val=6 ∨ w.val=7 ∨ w.val=8 ∨ w.val=9 ∨ w.val=10 ∨ w.val=11 ∨ w.val=12 ∨ w.val=13 ∨ w.val=14 ∨ w.val=15 ∨ w.val=16 ∨ w.val=17 ∨ w.val=18 := by omega
+  rcases cover with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
+  · have eq : w=(0 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (0 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(1 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (1 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(2 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (2 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(3 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (3 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(4 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (4 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(5 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (5 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(6 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (6 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(7 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (7 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(8 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (8 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(9 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (9 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(10 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (10 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(11 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (11 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(12 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (12 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(13 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (13 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(14 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (14 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(15 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (15 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(16 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (16 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(17 : Fin 19) := Fin.ext h
+    subst w
+    intro a b c d e
+    exact fun _ _ _ => (by decide : (17 : Nat) ∈ eighthChoices 16 10)
+  · have eq : w=(18 : Fin 19) := Fin.ext h
+    subst w
+    exact (by decide +kernel : ∀ a b c d e : Fin 2, EighthGate (16 : Fin 19) (10 : Fin 19) (18 : Fin 19) a b c d e)
+
+#print axioms eighth_at_16_10
+end W20ScalarT240.Terminal0FiveEighth

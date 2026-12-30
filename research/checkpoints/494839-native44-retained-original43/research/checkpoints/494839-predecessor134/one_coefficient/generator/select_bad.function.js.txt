@@ -1,0 +1,31 @@
+function selectBadOriginal22(I) {
+ const d=I.data,J=JSON.stringify,K=q=>q.join(","),tr=p=>[p.V,p.K,p.x].join(",");
+ const alive=new Set(d.surviving_parameters.map(tr));
+ const badLabels=d.parameters.filter(p=>!alive.has(tr(p))),badRows=new Set(badLabels.map(p=>K(p.row)));
+ const ascending=a=>[...new Set(a)].sort((a,b)=>a-b);
+ function project(stages,seedIndices){
+  let ids=ascending(seedIndices);
+  const out=[{phase:stages[0].phase,states:ids.map(i=>stages[0].states[i]),source_indices:ids,edges:[]}];
+  for(let z=1;z<stages.length;z++){
+   const st=stages[z],src=new Map(ids.map((v,i)=>[v,i]));
+   const edges=st.edges.filter(e=>src.has(e[0]));ids=ascending(edges.map(e=>e[2]));const dst=new Map(ids.map((v,i)=>[v,i]));
+   out.push({phase:st.phase,states:ids.map(i=>st.states[i]),source_indices:ids,edges:edges.map(([a,c,b])=>[src.get(a),c,dst.get(b)])});
+  }return out;
+ }
+ const e22=d.early_stages[0],early=project(d.early_stages,e22.states.map((q,i)=>badRows.has(K(q))?i:-1).filter(i=>i>=0));
+ const c36=d.common_stages[0],commonIx=new Map(c36.states.map((q,i)=>[K(q),i])),early36toCommon=early.at(-1).states.map(q=>commonIx.get(K(q)));
+ if(early36toCommon.some(i=>!Number.isSafeInteger(i)))throw Error("Missing exact phase36 join");
+ const common=project(d.common_stages,early36toCommon),q45=common.at(-1).states;
+ const branchSeed=(g,predicate)=>{
+  const index=new Map(g[0].states.map((q,i)=>[K(q),i])),ids=q45.filter(predicate).map(q=>index.get(K(q)));
+  if(ids.some(i=>!Number.isSafeInteger(i)))throw Error("Missing exact45 branch join");
+  return ids;
+ };
+ const aIds=branchSeed(d.twelve_fourteen_branch,q=>K(q.slice(0,4))==="4,5,12,14");
+ const bIds=branchSeed(d.other45_branch,q=>K(q.slice(0,4))!=="4,5,12,14");
+ const A=project(d.twelve_fourteen_branch,aIds),B=project(d.other45_branch,bIds);
+ if(badLabels.length!==92||early[0].states.length!==92||A.at(-1).states.length!==0||B.at(-1).states.length!==0)throw Error("Unexpected rejected-label closure");
+ const commonCombined=[...early,...common.slice(1)];
+ const summary=gs=>({rows:gs.reduce((s,g)=>s+g.states.length,0),edges:gs.reduce((s,g)=>s+g.edges.length,0),stages:gs.map(g=>({phase:g.phase,rows:g.states.length,edges:g.edges.length,width:g.states[0]?.length??null}))});
+ return {schema:"p196-original22-bad92-saved-edge-projection-v1",status:"SAVED_EDGE_PROJECTION_NO_MODEL_EXECUTION",parent:I.pin,allowed_parameters:d.surviving_parameters.map(p=>[p.V,p.K,p.x]),bad_parameters:badLabels.map(p=>[p.V,p.K,p.x]),initial_pairs:d.pairs,common_stages:commonCombined,twelve_fourteen_stages:A,other45_stages:B,phase36_local_join:early36toCommon,phase45_branch_source_indices:{A:aIds,B:bIds},counts:{parameters:171,allowed:79,bad:92,common:summary(commonCombined),A:summary(A),B:summary(B)},operations:"Only filtering existing source/target index triples, preserving both phase45 original histories. No transition function is supplied or called.",model_invocations:0,Lean_invocations:0};
+}

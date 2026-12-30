@@ -1,0 +1,62 @@
+function createNative21ArtifactReaderLogParser(H) {
+"use strict";
+const marker="P196_Z3_WIDTH14_DATA_INTAKE_RECORD=";
+const complete="P196_Z3_WIDTH14_DATA_INTAKE_COMPLETE=PASS";
+function require(ok,message){if(!ok)throw Error(message);}
+function same(a,b){return a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;}
+function validPin(p,max){return p&&/^[a-f0-9]{40}$/.test(p.git_blob)&&/^[a-f0-9]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&p.bytes<=max;}
+function scan(log){
+require(typeof log==="string"&&H.utf8(log).length<=48*1024*1024,"whole retained reader log bound");
+const entries=[],seen=new Set();let position=0,recordBytes=0;
+while(true){
+const at=log.indexOf(marker,position);if(at<0)break;
+const begin=at+marker.length;let end=log.indexOf("\n",begin);if(end<0)end=log.length;
+let raw=log.slice(begin,end);if(raw.endsWith("\r"))raw=raw.slice(0,-1);
+require(raw.length<=352000,"reader record character bound");
+const row=JSON.parse(raw);
+require(Object.keys(row).sort().join(",")==="base64,kind,name,pin","reader record fields");
+require(validPin(row.pin,262144)&&typeof row.base64==="string","reader record pin");
+require(row.base64.length===4*Math.ceil(row.pin.bytes/3)&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(row.base64),"reader base64 shape");
+const fixed={"member-manifest":"MEMBERS.json","original-result-authentication":"AUTHENTICATION.json","acquisition-receipt":"ACQUISITION.json","acquisition-failure":"ACQUISITION.json"};
+require(row.kind==="selected-original-member-part"?/^[0-9]{3}\/[0-9]{3}\.bin$/.test(row.name):fixed[row.kind]===row.name,"reader record kind/name");
+const key=row.kind+":"+row.name;require(!seen.has(key),"duplicate reader record");seen.add(key);
+recordBytes+=H.utf8(marker+raw+"\n").length;require(recordBytes<=32*1024*1024,"exact emitter byte bound");
+entries.push({kind:row.kind,name:row.name,pin:row.pin,start:begin,end:begin+raw.length});
+require(entries.length<=2048,"reader record count bound");position=end+1;
+}
+const completions=log.split(complete).length-1;require(completions<=1,"duplicate complete marker");
+require(entries.length>0,"no retained reader records");
+const completeRecords=["member-manifest:MEMBERS.json","original-result-authentication:AUTHENTICATION.json","acquisition-receipt:ACQUISITION.json"];
+if(completions===1){require(completeRecords.every(k=>seen.has(k))&&!seen.has("acquisition-failure:ACQUISITION.json"),"complete reader marker without complete records");}
+return {schema:"p196-native21-reader-log-index-v1",records:entries,record_bytes:recordBytes,complete_marker:completions===1,original_log_pin:H.pin(log),original_artifact_acquisitions:0,native_invocations:0};
+}
+function materialize(log,entry){
+const row=JSON.parse(log.slice(entry.start,entry.end));require(row.kind===entry.kind&&row.name===entry.name&&same(row.pin,entry.pin),"reader entry changed");
+const bytes=H.decode(row.base64);require(same(H.pinBytes(bytes),entry.pin),"reader record full byte identity");
+return bytes;
+}
+function metadata(log,index,kind){
+const records=index.records.filter(r=>r.kind===kind);require(records.length===1,"unique reader metadata "+kind);
+return {pin:records[0].pin,value:JSON.parse(H.textOf(materialize(log,records[0])))};
+}
+function member(log,index,receipt,plan,manifest){
+require(receipt&&receipt.original&&receipt.original.run_id===51916251716&&receipt.original.artifact_id===17906847790&&receipt.original.head_sha==="589019850d95170021fae53195799cfe8d34d0d9","exact reader original identity");
+require(receipt.original_acquisition_attempts===1&&receipt.original_zip_opens===1,"reader original operation counts");
+require(receipt.zip&&receipt.zip.bytes===80113286&&receipt.zip.sha256==="434b65af5adc0f33ab4fb668e4f0f93d0decbdb7d57327d58147ae35725e0de1","exact original archive identity");
+require(receipt.selected_member_parts.some(p=>JSON.stringify(p)===JSON.stringify(plan)),"member plan receipt binding");
+require(validPin(plan.whole,8*1024*1024)&&Number.isSafeInteger(plan.selected_index)&&plan.selected_index>=0&&plan.selected_index<512,"selected member bound");
+require(Array.isArray(plan.parts)&&plan.parts.length>=1&&plan.parts.length<=32,"selected part count");
+require(plan.status==="EXACT_ORIGINAL_LOG_COPY_COMPLETE"||plan.status==="PLANNED_EXACT_LOG_COPY","member not selected for log copies");
+if(manifest){const rows=manifest.files.filter(r=>r.path===plan.path);require(rows.length===1&&same(rows[0],plan.whole),"member manifest identity");}
+const bytes=new Uint8Array(plan.whole.bytes);let offset=0;
+for(let i=0;i<plan.parts.length;i++){
+const part=plan.parts[i];require(part.part===i&&part.offset===offset&&validPin(part,262144),"contiguous original part plan");
+const name=String(plan.selected_index).padStart(3,"0")+"/"+String(i).padStart(3,"0")+".bin";
+const entries=index.records.filter(r=>r.kind==="selected-original-member-part"&&r.name===name);require(entries.length===1&&same(entries[0].pin,part),"original part record binding");
+const data=materialize(log,entries[0]);require(offset+data.length<=bytes.length,"original part total bound");bytes.set(data,offset);offset+=data.length;
+}
+require(offset===bytes.length&&same(H.pinBytes(bytes),plan.whole),"whole original member identity");
+return {path:plan.path,pin:plan.whole,bytes,reader_complete:index.complete_marker,receipt_copy_status:plan.status,original_result_or_object_acceptance:false,gzip_decodes:0};
+}
+return {scan,materialize,metadata,member};
+}

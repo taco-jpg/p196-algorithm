@@ -1,0 +1,55 @@
+import P196.W20ScalarT240.Terminal65FifthLiftSpec
+
+namespace W20ScalarT240.Terminal65FifthLift
+open ExceptionalPrefix
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+structure Witness where
+  shorter : List Nat
+  extra : Nat
+  states : List (List Nat)
+  carries : List Nat
+deriving DecidableEq, Repr
+
+/-- A shared fifteen-row path, including both incident edges at each row. -/
+def witnessB (w : Witness) : Bool :=
+  decide (w.extra≤18) &&
+  decide (w.states.length=15) &&
+  decide (w.carries.length=14) &&
+  decide (w.states.getD 0 []=w.shorter++[w.extra]) &&
+  (List.range 15).all (fun i =>
+    decide ((w.states.getD i []).getD 0 0∈headDomain (65+i))) &&
+  (List.range 14).all (fun i =>
+    partialEdgeB (65+i) (w.states.getD i []) (w.states.getD (i+1) [])
+      (w.carries.getD i 0)) &&
+  terminalB (w.states.getD 14 [])
+
+/-- The finite checker implies the exact previously frozen continuation
+predicate. Nothing here asserts realizability as a complete physical cap. -/
+theorem witness_sound (w : Witness) (hw : witnessB w=true) :
+    w.extra≤18 ∧ HasContinuation (w.shorter++[w.extra]) := by
+  have h := hw
+  simp only [witnessB,Bool.and_eq_true,decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨hx,_hrows⟩,_hcarries⟩,hstart⟩,hheads⟩,hedges⟩,hterminal⟩
+  refine ⟨hx,?_⟩
+  refine ⟨(fun s => w.states.getD (s-65) []),
+    (fun s => w.carries.getD (s-65) 0),?_,?_,?_,?_⟩
+  · simpa only [Nat.sub_self] using hstart
+  · intro s hs0 hs1
+    have hh := List.all_eq_true.mp hheads (s-65)
+      (List.mem_range.mpr (by omega))
+    have hs : 65+(s-65)=s := by omega
+    simpa only [hs,decide_eq_true_eq] using hh
+  · intro s hs0 hs1
+    have he := List.all_eq_true.mp hedges (s-65)
+      (List.mem_range.mpr (by omega))
+    have hs : 65+(s-65)=s := by omega
+    have hn : (s+1)-65=(s-65)+1 := by omega
+    simpa only [hs,hn] using he
+  · exact hterminal
+
+#print axioms witness_sound
+end W20ScalarT240.Terminal65FifthLift

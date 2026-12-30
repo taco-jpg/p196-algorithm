@@ -1,0 +1,9 @@
+## 494839/W20 checkpoint114 — original N12 S15 forced
+
+[Published dde267f3](https://github.com/taco-jpg/p196-algorithm/commit/dde267f30aa981e671261002f92882740f608d78),177 exact paths. **P196/original196 remain UNRESOLVED.** [Current source/evidence 和 mathematical dialogue](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8075880930).
+
+Original guarded LOW/N12 now forces Q36[5]=15, Q31[6]=9, H31(7)=0,H33(6)=1,H35(6)=1,H36(6)=0, T=Q36[6]∈{0,1,2,3,5}, 和 Q37.take6=[12,11,4,7,12,T+6]. `Terminal20TwelvePhase36FifteenForced.caps_phase20_low_twelve_phase36_fifteen_forced`, sourcef71fbf07/object87e0cd50, actual first compile139.807361135s, standard3. Runtime's compiled original-label supplier then identifies (Q21[9],H21(10))=(5,1).
+
+16 new proof modules retain original source/object/run evidence. The distinct labeled37→45 proof source27e82c1c is preserved with **first compile outcome UNKNOWN** after host loss; computational evidence is kept separate. Four further modules remain source-only with zero invocations. No whole N12/V5 exclusion or ordinary196 entry is asserted. Main/accepted ledger unchanged.
+
+[Full inventory](https://github.com/taco-jpg/p196-algorithm/blob/dde267f30aa981e671261002f92882740f608d78/research/checkpoints/494839-predecessor114/MATH_RESULTS.json), [continuation](https://github.com/taco-jpg/p196-algorithm/blob/dde267f30aa981e671261002f92882740f608d78/research/checkpoints/494839-predecessor114/CONTINUATION.md), [previous owned record, verbatim](https://github.com/taco-jpg/p196-algorithm/blob/dde267f30aa981e671261002f92882740f608d78/research/checkpoints/494839-predecessor114/coordination/issue481-before-cp114.md).

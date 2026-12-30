@@ -1,0 +1,89 @@
+function checkBad92Sources(I,H) {
+ const C=[],J=JSON.stringify,eq=(a,b)=>J(a)===J(b),key=q=>q.join(","),nums=a=>[...new Set(a)].sort((a,b)=>a-b);
+ const ck=(name,pass,detail)=>C.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const same=(name,a,b)=>ck(name,eq(a,b),{actual:H.pin(J(a)),expected:H.pin(J(b))});
+ const D=I.parent,P=I.projection,old=new Map(I.suffix.stages.map(s=>[s.phase,s]));
+ const surviving=new Set(D.surviving_parameters.map(p=>[p.V,p.K,p.x].join(","))),bad=D.parameters.filter(p=>!surviving.has([p.V,p.K,p.x].join(",")));
+ same("92 exact excluded labels",P.bad_parameters,bad.map(p=>[p.V,p.K,p.x]));
+ same("79 exact included labels",P.allowed_parameters,D.surviving_parameters.map(p=>[p.V,p.K,p.x]));
+ function scan(stages,seedKeys,guard){
+  let ids=stages[0].states.map((q,i)=>seedKeys.has(key(q))?i:-1).filter(i=>i>=0);
+  const out=[{phase:stages[0].phase,states:ids.map(i=>stages[0].states[i]),edges:[]}];
+  for(let z=1;z<stages.length;z++){
+   const st=stages[z],src=new Map(ids.map((v,i)=>[v,i])),edges=st.edges.filter(e=>src.has(e[0])&&guard(st.phase,st.states[e[2]]));
+   ids=nums(edges.map(e=>e[2]));const dst=new Map(ids.map((v,i)=>[v,i]));
+   out.push({phase:st.phase,states:ids.map(i=>st.states[i]),edges:edges.map(([a,c,b])=>[src.get(a),c,dst.get(b)])});
+  }return out;
+ }
+ const early=scan(D.early_stages,new Set(bad.map(p=>key(p.row))),()=>true);
+ const late=scan(I.suffix.stages.filter(s=>s.phase<=45),new Set(early.at(-1).states.map(key)),(s,q)=>s!==45||key(q.slice(0,4))!=="4,5,10,9");
+ const fresh=[...early,...late.slice(1)];
+ same("direct original-suffix projection complete",P.common_stages.map(({phase,states,edges})=>({phase,states,edges})),fresh);
+ ck("phase45 empty before conditional branches",fresh.at(-1).states.length===0&&fresh.at(-1).edges.length===0);
+ ck("both retained late branches vacuous",P.twelve_fourteen_stages.every(s=>s.states.length===0&&s.edges.length===0)&&P.other45_stages.every(s=>s.states.length===0&&s.edges.length===0));
+ const files=I.files,byModule=new Map(files.map(f=>[f.module,f])),root="P196.W20ScalarT240.Terminal22N12OneCoefficientRestriction";
+ ck("48 unique modules",files.length===48&&byModule.size===48);
+ ck("all original source pins",files.every(f=>eq(H.pin(f.text),f.pin)));
+ ck("all statuses NOT_INVOKED",files.every(f=>f.prior_status==="NOT_INVOKED"));
+ const fullDecls=[],publicApis=[],pieces=[],trees=[];
+ function members(t){let i=0;const ws=()=>{while(/\s/.test(t[i]||"")&&i<t.length)i++;};
+  function go(){ws();if(t.startsWith("(.empty)",i)){i+=8;return[];}if(!t.startsWith("(.node ",i))throw Error("tree token "+i);i+=7;const left=go();ws();const e=t.indexOf("]",i);if(t[i]!=="["||e<0)throw Error("tree row");const q=JSON.parse(t.slice(i,e+1));i=e+1;const right=go();ws();if(t[i++]!==")")throw Error("tree close");return [...left,q,...right];}
+  const rows=go();ws();if(i!==t.length)throw Error("tree trailing bytes");return rows;
+ }
+ for(const f of files){
+  const starts=[...f.text.matchAll(/^(private )?(def|theorem) ([A-Za-z0-9_]+)\b/gm)];
+  for(let n=0;n<starts.length;n++){
+   const m=starts[n],end=Math.min(starts[n+1]?.index??f.text.length,...[...f.text.slice(m.index).matchAll(/^(?:#print axioms|end )/gm)].map(x=>m.index+x.index));
+   const body=f.text.slice(m.index,end).trimEnd()+"\n",a=body.indexOf(":="),type=body.slice(0,a).trimEnd(),proof=body.slice(a);
+   const d={module:f.module,name:m[3],kind:m[2],private:!!m[1],start:m.index,end,pin:H.pin(body),type_pin:H.pin(type),body_pin:H.pin(proof)};
+   fullDecls.push(d);if(!d.private&&d.kind==="theorem")publicApis.push({...d,full_type:type});
+  }
+ }
+
+ const seed=byModule.get(root+"Seeds").text,guard=byModule.get(root+"Guards").text;
+ const readTuple=(name)=>JSON.parse(seed.match(new RegExp("def "+name+"[^\\n]* := (.*)\\n"))[1].replaceAll("(","[").replaceAll(")","]"));
+ same("exact candidate pairs",readTuple("candidatePairs"),D.pairs);
+ same("exact allowed79 tuples",readTuple("allowedParameters"),P.allowed_parameters);
+ const badSeeds=JSON.parse(seed.match(/def badSeeds[^\n]* := (.*)\n/)[1]);
+ same("exact bad92 seed rows",badSeeds,fresh[0].states);
+ ck("nine nineteen-case helpers",Array.from({length:9},(_,i)=>seed.includes("private theorem seedPair"+i+" : ∀ x : Fin 19,")).every(Boolean));
+ ck("source seed function exact formula",seed.includes("[18,11,6,13,16,15,9,7,5+(V+K)/10,(V+1)%10+(V+K)%10,x]"));
+ const badSet=new Set(badSeeds.map(key)),allowSet=new Set(P.allowed_parameters.map(key));
+ ck("all171 literal seed-cover cases",D.parameters.every(p=>allowSet.has([p.V,p.K,p.x].join(","))||badSet.has(key(p.row))));
+ ck("complete physical guard definition",guard.includes(I.guard_source));
+ ck("terminal membership and TenNine exclusion explicit",guard.includes("q.take 4 ∈ Terminal53.terminalDomain 45")&&guard.includes("q.take 4 ≠ [4,5,10,9]"));
+ ck("no newGlobal96 or conditional53 dependency",files.every(f=>!/Terminal45GlobalDomain|Terminal45TwelveFourteenCut|Terminal53CarryDomain/.test(f.text)));
+ for(let z=1;z<fresh.length;z++){
+  const st=fresh[z],f=byModule.get(root+"Tree"+st.phase);
+  const t=f.text.match(new RegExp("def pTree"+st.phase+" : PrefixTree := (.*)\\n"))[1],rows=members(t);
+  same("complete tree rows "+st.phase,rows,st.states);
+  ck("tree membership alias "+st.phase,f.text.includes("def pAt"+st.phase+" : List (List Nat) := members pTree"+st.phase));
+  ck("fixed-width base19 ordering "+st.phase,rows.every((q,i)=>i===0||rows[i-1].reduce((a,n)=>19*a+n,0)<q.reduce((a,n)=>19*a+n,0)));
+  trees.push({phase:st.phase,source:f.pin,rows:rows.length,rows_pin:H.pin(J(rows))});
+ }
+ for(let z=0;z+1<fresh.length;z++){
+  const st=fresh[z],n=st.phase,f=byModule.get(root+"Step"+n),src=z===0?"badSeeds":"pAt"+n;
+  const ms=[...f.text.matchAll(/private def (part\d+) : List \(List Nat\) := (\[\[.*?\]\])\n/g)];
+  const joinedRows=ms.flatMap(m=>JSON.parse(m[2]));
+  same("all source partitions complete "+n,joinedRows,st.states);
+  ck("every partition at most8 "+n,ms.every(m=>JSON.parse(m[2]).length>=1&&JSON.parse(m[2]).length<=8));
+  ck("numbered partitions contiguous "+n,ms.every((m,i)=>m[1]==="part"+String(i).padStart(3,"0")));
+  for(const m of ms){const expected="private theorem "+m[1]+"_step :\n    treeStepClaim "+n+" "+m[1]+" pTree"+(n+1)+" (restrictionGuard "+(n+1)+") := by\n  unfold treeStepClaim\n  decide +kernel";
+   ck("exact finite proof "+n+"/"+m[1],f.text.includes(expected));pieces.push({phase:n,name:m[1],rows:JSON.parse(m[2]).length,rows_pin:H.pin(m[2])});}
+  const names=ms.map(m=>m[1]),join=names.reduceRight((a,n)=>a?n+" ++ ("+a+")":n,""),proof=names.reduceRight((a,n)=>a?"⟨"+n+"_step c, "+a+"⟩":n+"_step c","");
+  ck("typed whole source partition "+n,f.text.includes("have partition : "+src+" = "+join+" := by rfl"));
+  ck("complete append proof "+n,f.text.includes("simp only [List.all_append, Bool.and_eq_true]\n  exact "+proof));
+  ck("exact public stage type "+n,f.text.includes("theorem step"+n+" : treeStepClaim "+n+" "+src+" pTree"+(n+1)+" (restrictionGuard "+(n+1)+")"));
+ }
+ const commands=files.flatMap(f=>[...f.text.matchAll(/^#print axioms (.+)$/gm)].map(m=>({module:f.module,declaration:m[1]})));
+ ck("24 exact public audit commands",commands.length===24&&commands[0].declaration==="badSeedCover"&&commands.slice(1).every((x,i)=>x.declaration==="step"+(22+i)));
+ ck("final tree definition empty",byModule.get(root+"Tree45").text.includes("def pTree45 : PrefixTree := (.empty)"));
+ const imports=Object.fromEntries(files.map(f=>[f.module,[...f.text.matchAll(/^import (.+)$/gm)].map(m=>m[1])]));
+ const external=new Set(["Std","Lean.Elab.ElabRules"]),seen=new Set(),active=new Set(),missing=[];
+ function dfs(m){if(external.has(m)||seen.has(m))return;if(active.has(m))throw Error("import cycle "+m);active.add(m);const xs=imports[m]??I.pool.imports[m];if(!xs){missing.push(m);active.delete(m);return;}for(const x of xs)dfs(x);active.delete(m);seen.add(m);}
+ files.forEach(f=>dfs(f.module));ck("closed acyclic import graph",missing.length===0,{missing});
+ const originals=[...seen].filter(m=>!byModule.has(m)).sort(),pool=[...I.pool.foundation_bundle.selected,...I.pool.original_objects];
+ const originalRecords=originals.map(m=>pool.find(r=>r.module===m));
+ ck("every prior dependency is retained original",originalRecords.every(Boolean));
+ return{schema:"p196-original22-bad92-author-static-checks-v1",status:C.every(x=>x.pass)?"PASS":"FAIL",checks:C,check_count:C.length,failed:C.filter(x=>!x.pass),counts:{sources:files.length,source_rows:fresh.reduce((a,s)=>a+s.states.length,0),source_edges:fresh.reduce((a,s)=>a+s.edges.length,0),declarations:fullDecls.length,public_apis:publicApis.length,partitions:pieces.length,trees:trees.length,prints:commands.length,old_imports:originals.length,graph_nodes:seen.size},public_apis:publicApis,declarations:fullDecls,partitions:pieces,trees,print_inventory:commands,imports,full_repository_graph:Object.fromEntries([...seen].map(m=>[m,imports[m]??I.pool.imports[m]])),original_records:originalRecords,original_basis:I.pool_pin,source_status:"NOT_INVOKED",review_qualification:"Author static/source/data checks; independent source review pending.",model_evaluations:0,Lean_invocations:0};
+}

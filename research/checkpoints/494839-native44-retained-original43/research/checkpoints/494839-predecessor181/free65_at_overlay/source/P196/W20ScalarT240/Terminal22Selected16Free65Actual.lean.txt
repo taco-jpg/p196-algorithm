@@ -1,0 +1,174 @@
+import P196.W20ScalarT240.Terminal22Selected16Free65Finite
+import P196.W20ScalarT240.Terminal22Selected16ShorterProvidersConsumer
+import P196.W20ScalarT240.Terminal53Stronger79ForestConsumer
+
+namespace W20ScalarT240.Terminal22Selected16Free65
+open ExceptionalPrefix PrefixTreeForest
+open Terminal22Selected16ShorterProviders
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+/-- The shorter exits remain explicit obligations on the SAME actual rows.
+No saved negative classification or canonical witness supplies these fields. -/
+structure ShorterStopsExcluded (rows : List (List Nat)) (b : Nat) : Prop where
+  one : ∀ s : Nat, 25≤s → s≤53 →
+    (rows.getD (b+s) []).take (thirdDepth s-2) ∉ forestMembers (oneStops s)
+  two : ∀ s : Nat, 25≤s → s≤53 →
+    (rows.getD (b+s) []).take (thirdDepth s-1) ∉ forestMembers (twoStops s)
+  three : ∀ s : Nat, 25≤s → s≤53 →
+    (rows.getD (b+s) []).take (thirdDepth s) ∉ forestMembers (threeStops s)
+
+/-- These finite subset proofs are a sufficient way to discharge the
+shorter exits. The pending extraction does not assert an instance. -/
+structure ShorterStopSubsets (C : ProviderCertificate) : Prop where
+  one : ∀ s : Nat, 25≤s → s≤53 → ∀ q : List Nat,
+    q∈forestMembers (oneStops s) → q∈forestMembers (C.one s)
+  two : ∀ s : Nat, 25≤s → s≤53 → ∀ q : List Nat,
+    q∈forestMembers (twoStops s) → q∈forestMembers (C.two s)
+  three : ∀ s : Nat, 25≤s → s≤53 → ∀ q : List Nat,
+    q∈forestMembers (threeStops s) → q∈forestMembers (C.three s)
+
+/-- Reuse the conditional shorter-provider consumer directly. Every
+projection is taken from the same actual row and shares caps, base and guards. -/
+theorem caps_shorter_stops_excluded_of_provider
+    (C : ProviderCertificate) (subsets : ShorterStopSubsets C)
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13) :
+    ShorterStopsExcluded rows b := by
+  constructor
+  · intro s hs25 hs53 member
+    exact caps_unforced_provider_excluded C width rows hc b hb hw15 h27 h36
+      s (by omega) hs53 (Or.inl (subsets.one s hs25 hs53 _ member))
+  · intro s hs25 hs53 member
+    exact caps_unforced_provider_excluded C width rows hc b hb hw15 h27 h36
+      s (by omega) hs53 (Or.inr (Or.inl (subsets.two s hs25 hs53 _ member)))
+  · intro s hs25 hs53 member
+    exact caps_unforced_provider_excluded C width rows hc b hb hw15 h27 h36
+      s (by omega) hs53 (Or.inr (Or.inr (subsets.three s hs25 hs53 _ member)))
+
+/-- The early step uses the existing physical transport only within its
+proved s≤52 range. The three shorter alternatives are explicitly eliminated. -/
+theorem caps_free65_early_forward
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (stops : ShorterStopsExcluded rows b)
+    (s : Nat) (hs25 : 25≤s) (hs52 : s≤52)
+    (hsrc : (rows.getD (b+s) []).take (thirdDepth s)∈«at» s) :
+    (rows.getD (b+(s+1)) []).take (thirdDepth (s+1))∈«at» (s+1) := by
+  have bounds := thirdDepth_bounds s (by omega) (by omega)
+  have depth_next := thirdDepth_next s (by omega) hs52
+  have actual_guard := caps_shorter_guards width rows hc b hb hw15 h27 h36
+    (s+1) (by omega) (by omega)
+  have target_guard :
+      oneGuard (s+1)
+        ((rows.getD (b+(s+1)) []).take ((thirdDepth s-advance s)-2))=true := by
+    change Terminal22Selected16ShorterProviders.oneGuard (s+1)
+      ((rows.getD (b+(s+1)) []).take ((thirdDepth s-advance s)-2))=true
+    simpa only [depth_next] using actual_guard
+  have target := ActualGuardedTripleForests.caps_guarded_triple_forests_forward_mem
+    width rows hc b hb s hs52 (thirdDepth s) (by omega) (by omega)
+    («at» s) (oneStops (s+1)) (twoStops (s+1))
+    (.join (threeStops (s+1)) (forests (s+1)))
+    (fun _ _ => true) (oneGuard (s+1)) hsrc rfl target_guard (steps s hs25 hs52)
+  rw [←depth_next] at target
+  rcases target with hOne | hTwo | hThree
+  · exact False.elim (stops.one (s+1) (by omega) (by omega) hOne)
+  · exact False.elim (stops.two (s+1) (by omega) (by omega) hTwo)
+  · change (rows.getD (b+(s+1)) []).take (thirdDepth (s+1))∈
+      forestMembers (threeStops (s+1)) ++ forestMembers (forests (s+1)) at hThree
+    rcases List.mem_append.mp hThree with hStop | hNext
+    · exact False.elim (stops.three (s+1) (by omega) (by omega) hStop)
+    · exact hNext
+
+/-- Iterate the existing early physical step, retaining its natural depth
+schedule. This theorem makes no assertion that an initial cover is available. -/
+theorem caps_free65_reaches53
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (stops : ShorterStopsExcluded rows b)
+    (s : Nat) (hs25 : 25≤s) (hs53 : s≤53)
+    (hsrc : (rows.getD (b+s) []).take (thirdDepth s)∈«at» s) :
+    (rows.getD (b+53) []).take 7∈«at» 53 := by
+  have reach : ∀ n : Nat, s+n≤53 →
+      (rows.getD (b+(s+n)) []).take (thirdDepth (s+n))∈«at» (s+n) := by
+    intro n
+    induction n with
+    | zero =>
+        intro hn
+        simpa only [Nat.add_zero] using hsrc
+    | succ n ih =>
+        intro hn
+        have previous := ih (by omega)
+        have next := caps_free65_early_forward width rows hc b hb hw15 h27 h36
+          stops (s+n) (by omega) (by omega) previous
+        simpa only [Nat.succ_eq_add_one,Nat.add_assoc] using next
+  have endpoint : s+(53-s)=53 := by omega
+  have final := reach (53-s) (by omega)
+  have final53 :
+      (rows.getD (b+53) []).take (thirdDepth 53)∈«at» 53 := by
+    simpa only [endpoint] using final
+  exact final53
+
+/-- The twelve late edges use the separately established LateForward
+consumer and the actual terminal guards, including the phase65 live predicate.
+No early s≤52 theorem is applied to a late phase. -/
+theorem caps_free65_late_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width) :
+    (rows.getD (b+53) []).take 7∉«at» 53 := by
+  exact Terminal53Stronger79.caps_late_negative_forest_excluded
+    width rows hc b hb hw15 forests lateSteps empty65
+
+/-- Complete conditional actual consumer for any retained FREE65 entry.
+All shorter exclusions and the actual entry membership remain visible. -/
+theorem caps_free65_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (stops : ShorterStopsExcluded rows b)
+    (s : Nat) (hs25 : 25≤s) (hs53 : s≤53) :
+    (rows.getD (b+s) []).take (thirdDepth s)∉«at» s := by
+  intro initial
+  exact caps_free65_late_excluded width rows hc b hb hw15
+    (caps_free65_reaches53 width rows hc b hb hw15 h27 h36 stops s hs25 hs53 initial)
+
+/-- The intended phase25 entry has depth14, on the same actual cap. -/
+theorem caps_free65_phase25_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (stops : ShorterStopsExcluded rows b) :
+    (rows.getD (b+25) []).take 14∉«at» 25 := by
+  exact caps_free65_excluded width rows hc b hb hw15 h27 h36 stops
+    25 (by decide) (by decide)
+
+/-- Once the finite shorter certificate and the explicit stop-subset
+obligations are supplied, no separate actual-row premise is needed for them. -/
+theorem caps_free65_phase25_excluded_of_provider
+    (C : ProviderCertificate) (subsets : ShorterStopSubsets C)
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13) :
+    (rows.getD (b+25) []).take 14∉«at» 25 := by
+  exact caps_free65_phase25_excluded width rows hc b hb hw15 h27 h36
+    (caps_shorter_stops_excluded_of_provider C subsets width rows hc b hb hw15 h27 h36)
+
+#print axioms caps_shorter_stops_excluded_of_provider
+#print axioms caps_free65_early_forward
+#print axioms caps_free65_reaches53
+#print axioms caps_free65_late_excluded
+#print axioms caps_free65_excluded
+#print axioms caps_free65_phase25_excluded
+#print axioms caps_free65_phase25_excluded_of_provider
+end W20ScalarT240.Terminal22Selected16Free65

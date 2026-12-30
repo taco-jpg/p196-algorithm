@@ -1,0 +1,236 @@
+import P196.W20ScalarT240.Terminal73FifteenOneCutCore
+import P196.W20ScalarT240.Terminal73FifteenZeroCutExcluded
+import P196.W20ScalarT240.Terminal76ZeroFourth
+
+/-! The remaining third15 profile cannot have phase75 reverse carry0 at cut4.
+The fifth coefficient and the phase77 carry refer to the same actual rows. -/
+namespace W20ScalarT240.Terminal73FifteenOneCut
+open ExceptionalPrefix ActualPrefixForward LatePrefixTransport ColumnNormalization
+open Terminal73FifteenZeroCutExcluded Terminal76Boundary Terminal76ZeroFourth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i < n) :
+    (q.take n).getD i 0 = q.getD i 0 := by
+  induction q generalizing n i with
+  | nil => simp
+  | cons x q ih =>
+      cases n with
+      | zero => omega
+      | succ n =>
+          cases i with
+          | zero => rfl
+          | succ i =>
+              change (q.take n).getD i 0 = q.getD i 0
+              exact ih n i (by omega)
+
+private theorem take5_of_take4 (q : List Nat) (a b c d e : Nat)
+    (hlen : 5 ≤ q.length) (hp : q.take 4=[a,b,c,d])
+    (he : q.getD 4 0=e) : q.take 5=[a,b,c,d,e] := by
+  cases q with
+  | nil => simp at hlen
+  | cons x xs =>
+    cases xs with
+    | nil => simp at hlen
+    | cons y ys =>
+      cases ys with
+      | nil => simp at hlen
+      | cons z zs =>
+        cases zs with
+        | nil => simp at hlen
+        | cons w ws =>
+          cases ws with
+          | nil => simp at hlen
+          | cons v vs =>
+            have hx : x=a := congrArg (fun q : List Nat => q.getD 0 0) hp
+            have hy : y=b := congrArg (fun q : List Nat => q.getD 1 0) hp
+            have hz : z=c := congrArg (fun q : List Nat => q.getD 2 0) hp
+            have hw : w=d := congrArg (fun q : List Nat => q.getD 3 0) hp
+            have hv : v=e := he
+            change [x,y,z,w,v]=[a,b,c,d,e]
+            rw [hx,hy,hz,hw,hv]
+
+theorem step76_three_fifth (d c : Nat) (hd : d≤18) (hc : c≤1) :
+    step 76 [1,2,0,3,d] c =
+      [3,2,3,d%10+3+(d+c)/10] := by
+  have hq : (d+c)/10≤1 := by omega
+  have h3 : (3+(d+c)/10)/10=0 := by omega
+  have hm : (3+(d+c)/10)%10=3+(d+c)/10 := by omega
+  have ha : d%10+(3+(d+c)/10)=d%10+3+(d+c)/10 := by omega
+  change [2+(1+(2+(0+(3+(d+c)/10)/10)/10)/10)%10,
+    0+(2+(0+(3+(d+c)/10)/10)/10)%10,
+    3+(0+(3+(d+c)/10)/10)%10,d%10+(3+(d+c)/10)%10] =
+      [3,2,3,d%10+3+(d+c)/10]
+  rw [h3,hm,ha]
+
+/-- The small phase77 return profile forbids the large fifth coefficients
+forced by the zero phase75 cut. -/
+theorem caps_phase76_1203_large_fifth_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 5≤width)
+    (h76 : (rows.getD (b+76) []).take 4=[1,2,0,3])
+    (h5 : (rows.getD (b+76) []).getD 4 0=9 ∨
+      (rows.getD (b+76) []).getD 4 0=17 ∨
+      (rows.getD (b+76) []).getD 4 0=18) : False := by
+  let d := (rows.getD (b+76) []).getD 4 0
+  let c := (norm ((rows.getD (b+76) []).drop 5).reverse
+    (scalarCarry (b+76))).2
+  have hd : d=9 ∨ d=17 ∨ d=18 := h5
+  have db : d≤18 := by omega
+  have len76 := (caps_head_data width rows hc (b+76) (by omega)).source_length
+  have entry : (rows.getD (b+76) []).take 5=[1,2,0,3,d] :=
+    take5_of_take4 _ 1 2 0 3 d (by omega) h76 rfl
+  have edge76 := caps_late_partial_edge width rows hc b hb
+    76 (by decide) (by decide) 5 (by decide) hw
+  have forward76 := partial_edge_forward 76 _ _ c edge76
+  let f := d%10+3+(d+c)/10
+  have q77 : (rows.getD (b+77) []).take 4=[3,2,3,f] := by
+    have h := forward76.2
+    change (rows.getD (b+77) []).take 4 =
+      step 76 ((rows.getD (b+76) []).take 5) c at h
+    rw [entry,step76_three_fifth d c db forward76.1] at h
+    exact h
+  have pair77 : (rows.getD (b+77) []).take 2=[3,2] := by
+    have h := congrArg (fun q : List Nat => q.take 2) q77
+    simpa only [List.take_take,show min 2 4=2 by rfl] using h
+  have third77 : (rows.getD (b+77) []).getD 2 0=3 := by
+    have h : ((rows.getD (b+77) []).take 4).getD 2 0=3 :=
+      congrArg (fun q : List Nat => q.getD 2 0) q77
+    rw [take_getD _ 4 2 (by decide)] at h
+    exact h
+  have profile := caps_phase77_two_small_profile width rows hc b hb
+    (by omega) pair77 (by omega)
+  have inlet77 : actualInlet rows b 77 3=0 := by
+    unfold PairProfile at profile
+    omega
+  have fourth77 : (rows.getD (b+77) []).getD 3 0=f := by
+    have h : ((rows.getD (b+77) []).take 4).getD 3 0=f :=
+      congrArg (fun q : List Nat => q.getD 3 0) q77
+    rw [take_getD _ 4 3 (by decide)] at h
+    exact h
+  have flower : 11≤f := by
+    dsimp only [f]
+    rcases hd with h9 | h17 | h18 <;> omega
+  have len77 := (caps_head_data width rows hc (b+77) (by omega)).source_length
+  have high77 := highCarryAt_eq (rows.getD (b+77) [])
+    (scalarCarry (b+77)) 3 (by omega)
+  rw [fourth77] at high77
+  change actualInlet rows b 77 3 =
+    (f+highCarryAt (rows.getD (b+77) []) (scalarCarry (b+77)) 4)/10 at high77
+  omega
+
+/-- The remaining third15 branch has both reverse cuts equal to1 and the
+single phase76 prefix [1,2,0,4]. -/
+theorem caps_third15_one_cut_refined
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 5≤width)
+    (hz : (rows.getD (b+73) []).getD 2 0=15) :
+    (rows.getD (b+73) []).getD 3 0=13 ∧
+    highCarryAt (rows.getD (b+73) []) (scalarCarry (b+73)) 4=1 ∧
+    (rows.getD (b+74) []).getD 3 0=8 ∧
+    (rows.getD (b+75) []).getD 3 0=11 ∧
+    highCarryAt (rows.getD (b+75) []) (scalarCarry (b+75)) 4=1 ∧
+    (rows.getD (b+76) []).take 4=[1,2,0,4] := by
+  have profile := caps_third15_one_cut_profile width rows hc b hb hw hz
+  rcases profile with ⟨hy,hA,hB,hC,hzero | hone⟩
+  · let A := rows.getD (b+73) []
+    let B := rows.getD (b+74) []
+    let C := rows.getD (b+75) []
+    let D := rows.getD (b+76) []
+    let s := Terminal73WholeSuffix.actualState b A B C D
+    have run : Terminal73WholeSuffix.Run b width A B C D s :=
+      Terminal73WholeSuffix.caps_run width rows hc b hb (by omega)
+    have hcut : (s 4).hiC=0 := hzero.1
+    have large := run_one_zero_fifth_cover b width A B C D s run hw hB hC hcut
+    exact False.elim (caps_phase76_1203_large_fifth_excluded
+      width rows hc b hb hw hzero.2 large)
+  · exact ⟨hy,hA,hB,hC,hone.1,hone.2⟩
+
+/-- The exact phase77 return profile forces a small fourth coefficient. -/
+theorem caps_phase77_three_fourth_le_nine
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 4≤width)
+    (h77 : (rows.getD (b+77) []).take 3=[3,2,3]) :
+    (rows.getD (b+77) []).getD 3 0≤9 := by
+  have pair77 : (rows.getD (b+77) []).take 2=[3,2] := by
+    have h := congrArg (fun q : List Nat => q.take 2) h77
+    simpa only [List.take_take,show min 2 3=2 by rfl] using h
+  have third77 : (rows.getD (b+77) []).getD 2 0=3 := by
+    have h : ((rows.getD (b+77) []).take 3).getD 2 0=3 :=
+      congrArg (fun q : List Nat => q.getD 2 0) h77
+    rw [take_getD _ 3 2 (by decide)] at h
+    exact h
+  have profile := caps_phase77_two_small_profile width rows hc b hb
+    (by omega) pair77 (by omega)
+  have inlet77 : actualInlet rows b 77 3=0 := by
+    unfold PairProfile at profile
+    omega
+  have len77 := (caps_head_data width rows hc (b+77) (by omega)).source_length
+  have high77 := highCarryAt_eq (rows.getD (b+77) [])
+    (scalarCarry (b+77)) 3 (by omega)
+  change actualInlet rows b 77 3 =
+    ((rows.getD (b+77) []).getD 3 0+
+      highCarryAt (rows.getD (b+77) []) (scalarCarry (b+77)) 4)/10 at high77
+  omega
+
+/-- A shared necessary fifth-coefficient cover. In particular it excludes
+9, 16, 17 and 18 while preserving the older exported exclusion theorem. -/
+theorem caps_phase76_1203_fifth_cover
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 5≤width)
+    (h76 : (rows.getD (b+76) []).take 4=[1,2,0,3]) :
+    (rows.getD (b+76) []).getD 4 0≤6 ∨
+      (10≤(rows.getD (b+76) []).getD 4 0 ∧
+        (rows.getD (b+76) []).getD 4 0≤15) := by
+  let d := (rows.getD (b+76) []).getD 4 0
+  let c := (norm ((rows.getD (b+76) []).drop 5).reverse
+    (scalarCarry (b+76))).2
+  have len76 := (caps_head_data width rows hc (b+76) (by omega)).source_length
+  have entry : (rows.getD (b+76) []).take 5=[1,2,0,3,d] :=
+    take5_of_take4 _ 1 2 0 3 d (by omega) h76 rfl
+  have edge76 := caps_late_partial_edge width rows hc b hb
+    76 (by decide) (by decide) 5 (by decide) hw
+  have sourceBound := edge76
+  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at sourceBound
+  have dm : d∈(rows.getD (b+76) []).take 5 := by
+    rw [entry]
+    simp
+  have db : d≤18 :=
+    of_decide_eq_true (List.all_eq_true.mp sourceBound.1.1.1.1.2 d dm)
+  have forward76 := partial_edge_forward 76 _ _ c edge76
+  let f := d%10+3+(d+c)/10
+  have q77 : (rows.getD (b+77) []).take 4=[3,2,3,f] := by
+    have h := forward76.2
+    change (rows.getD (b+77) []).take 4 =
+      step 76 ((rows.getD (b+76) []).take 5) c at h
+    rw [entry,step76_three_fifth d c db forward76.1] at h
+    exact h
+  have h77 : (rows.getD (b+77) []).take 3=[3,2,3] := by
+    have h := congrArg (fun q : List Nat => q.take 3) q77
+    simpa only [List.take_take,show min 3 4=3 by rfl] using h
+  have small := caps_phase77_three_fourth_le_nine
+    width rows hc b hb (by omega) h77
+  have fourth77 : (rows.getD (b+77) []).getD 3 0=f := by
+    have h : ((rows.getD (b+77) []).take 4).getD 3 0=f :=
+      congrArg (fun q : List Nat => q.getD 3 0) q77
+    rw [take_getD _ 4 3 (by decide)] at h
+    exact h
+  rw [fourth77] at small
+  have cb : c≤1 := forward76.1
+  have dq : d/10=0 ∨ d/10=1 := by omega
+  have dcq : (d+c)/10=0 ∨ (d+c)/10=1 := by omega
+  change d≤6 ∨ (10≤d ∧ d≤15)
+  dsimp only [f] at small
+  rcases dq with dq0 | dq1 <;>
+    rcases dcq with dcq0 | dcq1 <;> omega
+
+#print axioms run_one_zero_fifth_cover
+#print axioms step76_three_fifth
+#print axioms caps_phase76_1203_large_fifth_excluded
+#print axioms caps_third15_one_cut_refined
+#print axioms caps_phase77_three_fourth_le_nine
+#print axioms caps_phase76_1203_fifth_cover
+end W20ScalarT240.Terminal73FifteenOneCut

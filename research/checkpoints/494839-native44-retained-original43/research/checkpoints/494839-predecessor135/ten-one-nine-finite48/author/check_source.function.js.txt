@@ -1,0 +1,68 @@
+function checkTenOneNineFinite(data,generated,H) {
+ const checks=[],identities=[],stages=[],ck=(name,ok)=>checks.push({name,pass:!!ok}),J=JSON.stringify,eq=(a,b)=>J(a)===J(b);
+ const parseTree=expr=>{
+   const tokens=expr.match(/\.empty|\.node|\[|\]|\(|\)|,|\d+/g)||[];let i=0;
+   const need=t=>{if(tokens[i++]!==t)throw Error("tree parse expected "+t);};
+   const visit=()=>{need("(");const kind=tokens[i++];if(kind===".empty"){need(")");return [];}if(kind!==".node")throw Error("tree tag");const left=visit();need("[");const row=[];while(tokens[i]!=="]"){row.push(Number(tokens[i++]));if(tokens[i]===",")i++;else if(tokens[i]!=="]")throw Error("tree row");}need("]");const right=visit();need(")");return [...left,row,...right];};
+   const rows=visit();if(i!==tokens.length)throw Error("tree trailing tokens");return rows;
+ };
+ const root=generated.root,ns=generated.namespace,files=generated.files,byModule=new Map(files.map(f=>[f.module,f]));
+ ck("48 source modules",files.length===48);
+ ck("23 consecutive phases",generated.stages.length===23&&generated.stages.every((s,i)=>s.phase===22+i));
+ ck("299 eight-state partitions",generated.parts.length===299);
+ ck("root namespace",root==="Terminal22TenOneNineCut"&&ns==="W20ScalarT240."+root);
+ const tuple=[18,11,6,13,16,15,9,7,6,2,9];
+ ck("18 complete positive y seeds",eq(data.stages[0].states,Array.from({length:18},(_,i)=>[...tuple,i+1])));
+ for(const f of files){
+  ck("source pin "+f.module,eq(H.pin(f.text),f.pin));
+  ck("uninvoked source "+f.module,f.prior_status==="NOT_INVOKED");
+  ck("namespace "+f.module,f.text.includes("namespace "+ns+"\n")&&f.text.endsWith("end "+ns+"\n"));
+  ck("no proof placeholder "+f.module,!/\b(sorry|admit|unsafe|native_decide)\b|^axiom /m.test(f.text));
+  const matches=[...f.text.matchAll(/^(private\s+)?(def|theorem)\s+([A-Za-z0-9_]+)/gm)];
+  for(let i=0;i<matches.length;i++){
+   const m=matches[i],next=matches[i+1]?.index??f.text.search(/^#print|^end /m);
+   const full=f.text.slice(m.index,next<0?f.text.length:next).trimEnd();
+   const cut=m[2]==="theorem"?full.indexOf(":= by"):full.indexOf(":=");
+   if(cut<0)throw Error("declaration assignment");
+   identities.push({module:f.module,name:m[3],kind:m[2],private:!!m[1],full_source_pin:H.pin(full),full_type:full.slice(0,cut).trimEnd(),type_pin:H.pin(full.slice(0,cut).trimEnd()),body_pin:H.pin(full.slice(cut)),full_source:full});
+  }
+ }
+ const guard=files.find(f=>f.module.endsWith("Guards")).text;
+ ck("exact whole guard source",guard.includes(generated.guard_source));
+ ck("guard no46 and no later conditional history",!guard.includes("s = 46")&&!guard.includes("49")&&!guard.includes("53 then")&&!guard.includes("Terminal45GlobalDomain"));
+ const seed=files.find(f=>f.module.endsWith("Seeds")).text;
+ const seedRows=JSON.parse(seed.match(/^def badSeeds[^]*?:= (\[[^\n]*\])/m)[1]);
+ ck("complete literal seed source",eq(seedRows,data.stages[0].states));
+ ck("public seed cover bounds",seed.includes("theorem seedCover (y : Nat) (hylo : 1 ≤ y) (hyhi : y ≤ 18) :\n    seed y ∈ badSeeds"));
+ ck("private exact positive Fin19 seed implication",seed.includes("private theorem seedPositive : ∀ y : Fin 19,\n    1 ≤ y.val → seed y.val ∈ badSeeds := by\n  decide +kernel"));
+ for(let i=1;i<data.stages.length;i++){
+  const t=data.stages[i],s=data.stages[i-1],f=byModule.get("P196.W20ScalarT240."+root+"Tree"+t.phase);
+  const expression=f.text.match(/^def pTree\d+ : PrefixTree := ([^\n]+)/m)[1],rows=parseTree(expression);
+  ck("complete saved tree "+t.phase,eq(rows,t.states));
+  ck("literal natural digits "+t.phase,rows.every(q=>q.every(n=>Number.isInteger(n)&&n>=0&&n<=18)));
+  const width=data.stage_metadata.find(m=>m.phase===t.phase).width;
+  ck("exact prefix widths "+t.phase,rows.every(q=>q.length===width));
+  const key=q=>q.reduce((a,n)=>19n*a+BigInt(n),0n),keys=rows.map(key);
+  ck("strict sorted keys "+t.phase,keys.every((v,j)=>!j||keys[j-1]<v));
+  const step=byModule.get("P196.W20ScalarT240."+root+"Step"+s.phase),parts=[...step.text.matchAll(/^private def (part\d+) : List \(List Nat\) := (\[[^\n]*\])/gm)].map(m=>({name:m[1],rows:JSON.parse(m[2])}));
+  ck("complete source partition rows "+s.phase,eq(parts.flatMap(p=>p.rows),s.states));
+  ck("exact part count "+s.phase,parts.length===Math.ceil(s.states.length/8));
+  for(let j=0;j<parts.length;j++){
+   const p=parts[j];ck("part width and offset "+s.phase+"/"+j,p.name==="part"+String(j).padStart(3,"0")&&eq(p.rows,s.states.slice(8*j,8*j+8)));
+   ck("full finite obligation "+s.phase+"/"+j,step.text.includes("private theorem "+p.name+"_step :\n    treeStepClaim "+s.phase+" "+p.name+" pTree"+t.phase+" (cutGuard "+t.phase+") := by\n  unfold treeStepClaim\n  decide +kernel"));
+  }
+  const source=s.phase===22?"badSeeds":"pAt"+s.phase,joined=parts.map(p=>p.name).reduceRight((a,n)=>a?n+" ++ ("+a+")":n,""),proof=parts.map(p=>p.name).reduceRight((a,n)=>a?"⟨"+n+"_step c, "+a+"⟩":n+"_step c","");
+  const exact="theorem step"+s.phase+" : treeStepClaim "+s.phase+" "+source+" pTree"+t.phase+" (cutGuard "+t.phase+") := by\n  have partition : "+source+" = "+joined+" := by rfl\n  rw [partition]\n  intro c\n  simp only [List.all_append, Bool.and_eq_true]\n  exact "+proof;
+  ck("whole public step "+s.phase,step.text.includes(exact));
+  ck("saved edge references bounded "+s.phase,t.edges.every(e=>e.length===3&&e[0]>=0&&e[0]<s.states.length&&(e[1]===0||e[1]===1)&&e[2]>=0&&e[2]<t.states.length));
+  stages.push({phase:s.phase,source_width:s.states[0].length,target_width:width,source_rows:s.states.length,target_rows:t.states.length,edges:t.edges.length,partitions:parts.length,source_rows_pin:H.pin(J(s.states)),target_rows_pin:H.pin(J(t.states)),edges_pin:H.pin(J(t.edges)),tree_source:f.pin,step_source:step.pin});
+ }
+ const last=files.find(f=>f.module.endsWith("Tree45"));
+ ck("terminal tree exactly empty",last.text.includes("def pTree45 : PrefixTree := (.empty)"));
+ ck("no phase46 target file",files.every(f=>!f.module.endsWith("Tree46")&&!f.module.endsWith("Step45")));
+ const prints=files.flatMap(f=>[...f.text.matchAll(/^#print axioms (\S+)/gm)].map(m=>({module:f.module,declaration:ns+"."+m[1]})));
+ ck("24 print inventory",prints.length===24);
+ ck("672 complete declarations",identities.length===672);
+ ck("exact source rows/edges",data.stages.reduce((a,s)=>a+s.states.length,0)===2289&&data.stages.reduce((a,s)=>a+s.edges.length,0)===3641);
+ return {schema:"p196-ten-one-nine-finite-author-source-checks-v1",status:checks.every(c=>c.pass)?"PASS":"FAIL",qualification:"Author static text/saved-record checks, not independent peer review or Lean verification.",counts:{checks:checks.length,failed:checks.filter(c=>!c.pass).length,sources:48,declarations:identities.length,parts:generated.parts.length,prints:prints.length},checks,identities,stages,prints,model_calls:0,Lean_invocations:0};
+}

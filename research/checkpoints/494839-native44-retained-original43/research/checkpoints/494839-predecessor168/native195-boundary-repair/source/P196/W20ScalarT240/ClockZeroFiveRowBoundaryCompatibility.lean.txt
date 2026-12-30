@@ -1,0 +1,274 @@
+import P196.W20ScalarT240.ClockZeroFiveRowCellFiniteDefs
+import P196.W20ScalarT240.ClockZeroThreeRowBoundaryCompatibility
+
+namespace W20ScalarT240.ClockZeroFiveRowBoundaryCompatibility
+open JointChargeSupport Terminal20ThreeFiveFourteenLowCoreSupport
+open ClockZeroFiveRowCellFinite
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+/-- Boundary values from the same five actual rows. The second and fourth
+edges have clock one; their previous high digits remain actual row values. -/
+def boundaryAt (t : Nat) (Q R S T U : List Nat) (k : Nat) : Boundary :=
+  let j := k-advance (t+1)
+  { qLow := lowCarry t Q k
+    qHigh := highCarry t Q k
+    rLow := lowCarry (t+1) R k
+    rHigh := highCarry (t+1) R k
+    sLow := lowCarry (t+2) S j
+    sHigh := highCarry (t+2) S j
+    tLow := lowCarry (t+3) T j
+    tHigh := highCarry (t+3) T j
+    uHigh := highCarry (t+4) U (k-1)
+    rPreviousHighDigit := highDigit (t+1) R (k-1)
+    tPreviousHighDigit := highDigit (t+3) T (j-1) }
+
+private theorem high_lt_two (t : Nat) (Q : List Nat) (j : Nat)
+    (hQ : ∀ x∈Q,x≤18) : highCarry t Q j<2 := by
+  exact Nat.lt_succ_of_le (norm_carry_le_one (Q.drop j).reverse
+    (scalarCarry t)
+    (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))
+    (scalarCarry_le_one t))
+
+private theorem clock_one_output
+    (width t : Nat) (Q Z : List Nat) (k : Nat)
+    (he : edgeB width t Q Z=true) (hclock : clock t=1)
+    (hk0 : 0<k) (hkw : k<width) :
+    Z.getD (k-advance t) 0=
+      (Q.getD k 0+lowCarry t Q k)%10+highDigit t Q (k-1) := by
+  have hpred : k-1+1=k := by omega
+  by_cases hmove : advance t=1
+  · simpa only [hmove,highDigit,hpred] using
+      (retainedThreeRowCell% moving) width t Q Z k he hclock hmove hk0 hkw
+  · have hdiv : t%4≠0 := by
+      intro hz
+      apply hmove
+      simp only [advance,if_pos hz]
+    have hmove0 : advance t=0 := by
+      simp only [advance,if_neg hdiv]
+    simpa only [hmove0,Nat.sub_zero,highDigit,hpred] using
+      (retainedThreeRowCell% stationary) width t Q Z k he hclock hmove0 hk0 hkw
+
+private theorem aligned_final_column (t k : Nat) (hodd : t%2=1) :
+    (k-advance (t+1))-advance (t+3)=k-1 := by
+  have hmod : t%4=1 ∨ t%4=3 := by omega
+  rcases hmod with hmod | hmod
+  · have hfirst : (t+1)%4≠0 := by omega
+    have hsecond : (t+3)%4=0 := by omega
+    simp only [advance,if_neg hfirst,if_pos hsecond,Nat.sub_zero]
+  · have hfirst : (t+1)%4=0 := by omega
+    have hsecond : (t+3)%4≠0 := by omega
+    simp only [advance,if_pos hfirst,if_neg hsecond,Nat.sub_zero]
+
+/-- Arithmetic side goals are checked without the physical row context. -/
+private theorem advance_bound (t : Nat) : advance t≤1 := by
+  unfold advance
+  split <;> decide
+
+private theorem interior_indices (width k a : Nat)
+    (ha : a≤1) (hk2 : 2≤k) (hkw : k<width) :
+    0<k ∧ 0<k-a ∧ k-a<width ∧ k-1+1=k ∧ k-1<width := by
+  omega
+
+private theorem odd_clock_schedule (t : Nat) (hodd : t%2=1) :
+    clock t=0 ∧ clock (t+1)=1 ∧ clock (t+2)=0 ∧ clock (t+3)=1 := by
+  have hQ : t%2≠0 := by omega
+  have hR : (t+1)%2=0 := by omega
+  have hS : (t+2)%2≠0 := by omega
+  have hT : (t+3)%2=0 := by omega
+  exact ⟨by simp only [clock,if_neg hQ],
+    by simp only [clock,if_pos hR],
+    by simp only [clock,if_neg hS],
+    by simp only [clock,if_pos hT]⟩
+
+/-- Extract only lengths and coefficient bounds before the cell equations. -/
+private theorem edge_row_data
+    (width t : Nat) (Q Z : List Nat) (he : edgeB width t Q Z=true) :
+    Q.length=width ∧ Z.length=width ∧
+      (∀ x∈Q,x≤18) ∧ (∀ x∈Z,x≤18) := by
+  have payload := he
+  simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload
+  rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,qLength⟩,zLength⟩,qAll⟩,zAll⟩,_⟩,_⟩,_⟩
+  refine ⟨qLength,zLength,?_,?_⟩
+  · simpa only [List.all_eq_true,decide_eq_true_eq] using qAll
+  · simpa only [List.all_eq_true,decide_eq_true_eq] using zAll
+
+/-- Assemble the Boolean cell from scalar equations in a small context. -/
+private theorem cellB_of_equations
+    (z : Boundary) (q r s t u Hn hn bn gn kn : Nat)
+    (rRaw : r=(q+z.qLow)%10+(q+Hn)%10)
+    (sRaw : s=(r+z.rLow)%10+z.rPreviousHighDigit)
+    (tRaw : t=(s+z.sLow)%10+(s+bn)%10)
+    (uRaw : u=(t+z.tLow)%10+z.tPreviousHighDigit)
+    (qStep : z.qHigh=(q+Hn)/10)
+    (rStep : z.rHigh=(r+hn)/10)
+    (sStep : z.sHigh=(s+bn)/10)
+    (tStep : z.tHigh=(t+gn)/10)
+    (uStep : z.uHigh=(u+kn)/10) :
+    cellB z q Hn hn bn gn kn=true := by
+  dsimp only [cellB]
+  rw [←rRaw,←sRaw,←tRaw,←uRaw]
+  simp [←qStep,←rStep,←sStep,←tStep,←uStep]
+
+
+/-- Every five-row actual cell supplies one of the finite local assignments.
+The five inward bits are actual high carries in Q, R, S, T and U. -/
+theorem edge_cellB
+    (width t : Nat) (Q R S T U : List Nat) (k : Nat)
+    (eQR : edgeB width t Q R=true)
+    (eRS : edgeB width (t+1) R S=true)
+    (eST : edgeB width (t+2) S T=true)
+    (eTU : edgeB width (t+3) T U=true)
+    (hodd : t%2=1) (hk2 : 2≤k) (hkw : k<width) :
+    let j := k-advance (t+1)
+    Q.getD k 0<19 ∧
+    highCarry t Q (k+1)<2 ∧
+    highCarry (t+1) R (k+1)<2 ∧
+    highCarry (t+2) S (j+1)<2 ∧
+    highCarry (t+3) T (j+1)<2 ∧
+    highCarry (t+4) U k<2 ∧
+    cellB (boundaryAt t Q R S T U k)
+      (Q.getD k 0)
+      (highCarry t Q (k+1)) (highCarry (t+1) R (k+1))
+      (highCarry (t+2) S (j+1)) (highCarry (t+3) T (j+1))
+      (highCarry (t+4) U k)=true := by
+  let j := k-advance (t+1)
+  have indexData := interior_indices width k (advance (t+1))
+    (advance_bound (t+1)) hk2 hkw
+  have hk0 : 0<k := indexData.1
+  have hj0 : 0<j := indexData.2.1
+  have hjw : j<width := indexData.2.2.1
+  have hpred : k-1+1=k := indexData.2.2.2.1
+  have hkpred : k-1<width := indexData.2.2.2.2
+  obtain ⟨hclockQ,hclockR,hclockS,hclockT⟩ := odd_clock_schedule t hodd
+  obtain ⟨rLength,_,rBound,_⟩ := edge_row_data width (t+1) R S eRS
+  obtain ⟨tLength,uLength,tBound,uBound⟩ := edge_row_data width (t+3) T U eTU
+  have rIndex : k<R.length := by simpa only [rLength] using hkw
+  have tIndex : j<T.length := by simpa only [tLength] using hjw
+  have uIndex : k-1<U.length := by simpa only [uLength] using hkpred
+  have rStep := high_carry_step (t+1) R k rIndex
+  have tStep := high_carry_step (t+3) T j tIndex
+  have uStep : highCarry (t+4) U (k-1)=
+      (U.getD (k-1) 0+highCarry (t+4) U k)/10 := by
+    simpa only [hpred] using high_carry_step (t+4) U (k-1) uIndex
+  have qCell := edge_original_cell width t Q R eQR hclockQ k hkw
+  have qLow := (N228OddCellJoin.normalization_mem_iff _ _ _ _).mp qCell.1
+  have qHigh := (N228OddCellJoin.normalization_mem_iff _ _ _ _).mp qCell.2.1
+  have qSum := (N228OddCellJoin.sum_mem_iff _ _ _).mp qCell.2.2
+  have qBound : Q.getD k 0<19 := qLow.1
+  have qNext : highCarry t Q (k+1)<2 := qHigh.2.1
+  have qStep : highCarry t Q k=
+      (Q.getD k 0+highCarry t Q (k+1))/10 := qHigh.2.2.2
+  have rRaw : R.getD k 0=
+      (Q.getD k 0+lowCarry t Q k)%10+
+      (Q.getD k 0+highCarry t Q (k+1))%10 := by
+    simpa only [lowDigit,highDigit] using qSum.2.2
+  have sCell := edge_original_cell width (t+2) S T eST hclockS j hjw
+  have sHigh := (N228OddCellJoin.normalization_mem_iff _ _ _ _).mp sCell.2.1
+  have sSum := (N228OddCellJoin.sum_mem_iff _ _ _).mp sCell.2.2
+  have sNext : highCarry (t+2) S (j+1)<2 := sHigh.2.1
+  have sStep : highCarry (t+2) S j=
+      (S.getD j 0+highCarry (t+2) S (j+1))/10 := sHigh.2.2.2
+  have tRaw : T.getD j 0=
+      (S.getD j 0+lowCarry (t+2) S j)%10+
+      (S.getD j 0+highCarry (t+2) S (j+1))%10 := by
+    simpa only [lowDigit,highDigit] using sSum.2.2
+  have sRaw : S.getD j 0=
+      (R.getD k 0+lowCarry (t+1) R k)%10+
+      highDigit (t+1) R (k-1) :=
+    clock_one_output width (t+1) R S k eRS hclockR hk0 hkw
+  have uRaw : U.getD (k-1) 0=
+      (T.getD j 0+lowCarry (t+3) T j)%10+
+      highDigit (t+3) T (j-1) := by
+    have h := clock_one_output width (t+3) T U j eTU hclockT hj0 hjw
+    have halign : j-advance (t+3)=k-1 := aligned_final_column t k hodd
+    rw [halign] at h
+    exact h
+  have rNext : highCarry (t+1) R (k+1)<2 :=
+    high_lt_two (t+1) R (k+1) rBound
+  have tNext : highCarry (t+3) T (j+1)<2 :=
+    high_lt_two (t+3) T (j+1) tBound
+  have uNext : highCarry (t+4) U k<2 :=
+    high_lt_two (t+4) U k uBound
+  refine ⟨qBound,qNext,rNext,sNext,tNext,uNext,?_⟩
+  exact cellB_of_equations (boundaryAt t Q R S T U k)
+    (Q.getD k 0) (R.getD k 0) (S.getD j 0) (T.getD j 0) (U.getD (k-1) 0)
+    (highCarry t Q (k+1)) (highCarry (t+1) R (k+1))
+    (highCarry (t+2) S (j+1)) (highCarry (t+3) T (j+1))
+    (highCarry (t+4) U k)
+    rRaw sRaw tRaw uRaw qStep rStep sStep tStep uStep
+
+
+/-- The five consecutive rows are the actual cap rows at b+s through b+s+4.
+The original scalar blocks are unchanged, and no later prefix guard is used. -/
+theorem caps_cellB
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤61) (hodd : s%2=1)
+    (k : Nat) (hk2 : 2≤k) (hkw : k<width) :
+    let t := b+s
+    let Q := rows.getD t []
+    let R := rows.getD (t+1) []
+    let S := rows.getD (t+2) []
+    let T := rows.getD (t+3) []
+    let U := rows.getD (t+4) []
+    let j := k-advance (t+1)
+    Q.getD k 0<19 ∧
+    highCarry t Q (k+1)<2 ∧
+    highCarry (t+1) R (k+1)<2 ∧
+    highCarry (t+2) S (j+1)<2 ∧
+    highCarry (t+3) T (j+1)<2 ∧
+    highCarry (t+4) U k<2 ∧
+    cellB (boundaryAt t Q R S T U k)
+      (Q.getD k 0)
+      (highCarry t Q (k+1)) (highCarry (t+1) R (k+1))
+      (highCarry (t+2) S (j+1)) (highCarry (t+3) T (j+1))
+      (highCarry (t+4) U k)=true := by
+  have htime : b+s+4<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hactualOdd : (b+s)%2=1 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have eQR := caps_edge width rows hc (b+s) (by omega)
+  rw [Nat.mod_eq_of_lt (by omega : b+s+1<240)] at eQR
+  have eRS := caps_edge width rows hc (b+s+1) (by omega)
+  rw [Nat.mod_eq_of_lt (by omega : b+s+1+1<240)] at eRS
+  have eST := caps_edge width rows hc (b+s+2) (by omega)
+  rw [Nat.mod_eq_of_lt (by omega : b+s+2+1<240)] at eST
+  have eTU := caps_edge width rows hc (b+s+3) (by omega)
+  rw [Nat.mod_eq_of_lt (by omega : b+s+3+1<240)] at eTU
+  exact edge_cellB width (b+s)
+    (rows.getD (b+s) []) (rows.getD (b+s+1) [])
+    (rows.getD (b+s+2) []) (rows.getD (b+s+3) [])
+    (rows.getD (b+s+4) []) k
+    eQR eRS eST eTU hactualOdd hk2 hkw
+
+/-- A finite CaseClosed certificate excludes this actual boundary. This
+consumer supplies every quantified finite value from the same cap rows. -/
+theorem caps_closed_impossible
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤61) (hodd : s%2=1)
+    (k : Nat) (hk2 : 2≤k) (hkw : k<width)
+    (hclosed : CaseClosed (boundaryAt (b+s)
+      (rows.getD (b+s) []) (rows.getD (b+s+1) [])
+      (rows.getD (b+s+2) []) (rows.getD (b+s+3) [])
+      (rows.getD (b+s+4) []) k)) : False := by
+  obtain ⟨hq,hH,hh,hbNext,hg,hk,hcell⟩ :=
+    caps_cellB width rows hc b hb s hs hodd k hk2 hkw
+  exact closed_impossible _
+    hclosed
+    ⟨(rows.getD (b+s) []).getD k 0,hq⟩
+    ⟨highCarry (b+s) (rows.getD (b+s) []) (k+1),hH⟩
+    ⟨highCarry (b+s+1) (rows.getD (b+s+1) []) (k+1),hh⟩
+    ⟨highCarry (b+s+2) (rows.getD (b+s+2) [])
+      (k-advance (b+s+1)+1),hbNext⟩
+    ⟨highCarry (b+s+3) (rows.getD (b+s+3) [])
+      (k-advance (b+s+1)+1),hg⟩
+    ⟨highCarry (b+s+4) (rows.getD (b+s+4) []) k,hk⟩ hcell
+
+#print axioms edge_cellB
+#print axioms caps_cellB
+#print axioms caps_closed_impossible
+end W20ScalarT240.ClockZeroFiveRowBoundaryCompatibility

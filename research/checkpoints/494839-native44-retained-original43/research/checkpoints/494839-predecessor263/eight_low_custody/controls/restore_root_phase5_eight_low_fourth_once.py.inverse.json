@@ -1,0 +1,40 @@
+{
+  "before": {
+    "git_blob": "b80da43f70d85b5a54d951f43e76d8c504b24e2d",
+    "bytes": 3643,
+    "sha256": "44a0c3523a5a595095ec5ec49fc855aad39431bee9e8e04ebce0e627c2f55b84"
+  },
+  "after": {
+    "git_blob": "da24385b2a7ded736fe99b74be7d7be2a0991f98",
+    "bytes": 3652,
+    "sha256": "9ef99976f0dace39a774791c145de413c4bbcbf4ae48194a0ae2261d1f90d4ae"
+  },
+  "source": "/workspace/scratch/494839441414/runtime_pending/checkpoint262/restore_root_phase5_six_four_dual_once.py",
+  "edits": [
+    {
+      "before": "phase5_six_four_dual",
+      "after": "phase5_eight_low_fourth"
+    },
+    {
+      "before": "phase5-six-four-dual",
+      "after": "phase5-eight-low-fourth"
+    },
+    {
+      "before": "8cd1f60955da861be20a684a6ba09e900ad109be",
+      "after": "7a3511e8ba4e193ef10f4f468e75c2afcb11dbf0"
+    },
+    {
+      "before": "d44d1a56d66e24f4ab0379e57d0a8e612d61eaf7",
+      "after": "10fc7cc37932ad432ca1a48624e5d6443f72b760"
+    },
+    {
+      "before": "ROOT_PHASE5_SIX_FOUR_DUAL_CURRENT.json",
+      "after": "ROOT_PHASE5_EIGHT_LOW_FOURTH_CURRENT.json"
+    },
+    {
+      "before": "== 84",
+      "after": "== 82"
+    }
+  ],
+  "whole_before_text": "from pathlib import Path\nimport hashlib, json, os\n\nROOT = Path('/workspace/scratch/494839441414')\nBASE = ROOT / 'runtime_pending/actual_continuation/phase5_six_four_dual'\nDEST = ROOT / 'root_pending/checkpoint235/native/objects'\nRECEIPT = ROOT / 'runtime_pending/checkpoint262/ROOT_PHASE5_SIX_FOUR_DUAL_CURRENT.json'\ndef pin(b):\n    return {'git_blob': hashlib.sha1(b'blob ' + str(len(b)).encode() + b'\\0' + b).hexdigest(),\n            'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest()}\n\nassert not RECEIPT.exists(), 'copy outcome already recorded; reconcile instead of repeating'\nauth_raw = (BASE / 'AUTHENTICATION.json').read_bytes(); auth = json.loads(auth_raw)\naccepted_raw = (BASE / 'ACCEPTED_ORIGINALS.json').read_bytes(); accepted = json.loads(accepted_raw)\nimports_raw = (BASE / 'IMPORTS.json').read_bytes(); imports = json.loads(imports_raw)\nassert auth['status'] == 'ORIGINAL_OUTCOMES_AUTHENTICATED' and auth['fail_checks'] == 0\nassert auth['accepted_count'] == len(accepted) and len(imports['installed']) == 84\nexpected = ['8cd1f60955da861be20a684a6ba09e900ad109be', 'd44d1a56d66e24f4ab0379e57d0a8e612d61eaf7']\nassert [x['source']['git_blob'] for x in auth['source_outcomes']] == expected\nfor row in accepted:\n    observed = next(x for x in auth['source_outcomes'] if x['module'] == row['module'])\n    assert observed['status'] == 'PASS' and observed['result'] == row['process']\n    assert row['authentication'] == pin(auth_raw) and row['object'] == observed['object']\nrows = imports['installed'] + accepted\nassert len(rows) == len({x['module'] for x in rows}) == 84 + len(accepted)\nrecords, copied, copied_bytes = [], 0, 0\nfor original in rows:\n    source = Path(original['path']); data = source.read_bytes()\n    assert pin(data) == original['object'] and source.stat().st_mode & 0o222 == 0\n    target = DEST / Path(*original['module'].split('.')).with_suffix('.olean')\n    target.parent.mkdir(parents=True, exist_ok=True)\n    before_mode = target.stat().st_mode & 0o777 if target.exists() else None\n    action = 'EXACT_EXISTING_ORIGINAL_REUSED_WITH_MODE_PRESERVED'\n    if not target.exists():\n        with target.open('xb') as f:\n            f.write(data); f.flush(); os.fsync(f.fileno())\n        os.chmod(target, 0o444)\n        copied += 1; copied_bytes += len(data)\n        action = 'EXACT_ACCEPTED_ORIGINAL_COPIED_READ_ONLY'\n    assert pin(target.read_bytes()) == original['object']\n    after_mode = target.stat().st_mode & 0o777\n    assert after_mode == (before_mode if before_mode is not None else 0o444)\n    records.append({'original': original, 'destination': str(target), 'action': action,\n                    'before_mode': before_mode, 'after_mode': after_mode})\nvalue = {'schema': 'p196-root-phase5-six-four-dual-copy-v1', 'status': 'ALL_SELECTED_ACCEPTED_ORIGINALS_EXACT',\n         'source_inventory': pin(imports_raw), 'accepted_originals': pin(accepted_raw),\n         'authentication': pin(auth_raw), 'records': records, 'count': len(records),\n         'copied': copied, 'bytes_copied': copied_bytes,\n         'current_accepted_sources': [x['source'] for x in accepted],\n         'current_failed_or_blocked_sources': [x for x in auth['source_outcomes'] if x['status'] != 'PASS'],\n         'compiler_invocations': 0, 'accepted_replays': 0, 'original_endpoint_requests': 0}\ndata = (json.dumps(value, indent=2) + '\\n').encode()\nwith RECEIPT.open('xb') as f:\n    f.write(data); f.flush(); os.fsync(f.fileno())\nassert RECEIPT.read_bytes() == data\nprint(json.dumps({'receipt': pin(data), 'count': len(records), 'copied': copied,\n                  'bytes_copied': copied_bytes, 'accepted_subjects': len(accepted)}))\n"
+}

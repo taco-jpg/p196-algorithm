@@ -1,0 +1,189 @@
+    records = data['stops']['records']
+    require(len(records) == 3973, 'Exact frozen full-depth provider-map domain')
+    initial_free = [record for record in records if record['label'] == 'FREE65_NEGATIVE']
+    initial_late = [record for record in records if record['label'] == 'LATE65_NEGATIVE']
+    require(len(initial_free) == 3971 and len(initial_late) == 2,
+            '3971 original missing and two already-bound original states')
+    require(sum(record['state']['phase'] == 53 for record in initial_free) == 227,
+            '227 original missing phase53 literals')
+    initial_keys = set()
+    for record in initial_free:
+        state = record['state']
+        key = (state['phase'], *state['key'])
+        actual = full_state(stages, key)
+        require(25 <= key[0] <= 53 and key not in initial_keys and actual['prefix'] == state['prefix'],
+                'Exact unique original requested state')
+        initial_keys.add(key)
+        saved = saved_provider(key, False)
+        require(saved is not None and saved['kind'] == 'FREE65_NEGATIVE', 'Exact original completed negative')
+        origin = record['computational_provider']
+        own = saved['saved_record']
+        require(origin['history'] == own['origin'] and
+                origin['original'] == session.config['inputs'][own['origin']]['pin'],
+                'Exact initial negative origin')
+        require(origin['entry_ordinal'] == own['entry_ordinal'] and
+                origin['complete_saved_row'] == own['complete_saved_row'] and
+                origin['tested_bit'] == own['tested_bit'], 'Exact original initial memo row')
+    for record in initial_late:
+        state = record['state']
+        require(forest_provider((state['phase'], *state['key'])) is not None,
+                'Previously bound two late states stay bound')
+    old_nodes, old_provider_done, wants = retain_previous_records(session, data, stages, edges, initial_keys)
+    session.document('SOURCE_CONTRACT.json', {
+        'schema': 'p196-free65-compact-continuation-contract-v1',
+        'phase_interval': [25, 65], 'original_initial_states': 3971, 'original_phase53_states': 227,
+        'original_host_status': 'ORIGINAL_BYTES_RETAINED_NOT_ADOPTED',
+        'original_termination': 'AGGREGATE_OUTPUT_LIMIT',
+        'early_checker': 'guardedTripleForestStepClaim with gate=true and unchanged shortest-output guard',
+        'late_checker': 'forestStepClaim with Terminal53Stronger79.terminalGuard',
+        'reused_late_forest': 'W20ScalarT240.Terminal53Stronger79LateDelta.forests',
+        'node_schema': ['phase', 'old_index', 'x', 'y', 'z', 'provider_id'],
+        'branch_schema': ['phase', 'old_index', 'x', 'y', 'z', 'eta', 'source_low',
+                          'h0', 'h1', 'h2', 'target_x', 'target_y', 'target_z',
+                          'target_index_or_null', 'disposition_code', 'provider_id_or_null'],
+        'provider_schema': ['provider_id', 'locator'],
+        'memo_locator_schema': ['kind', 'input_key', 'field', 'level_ordinal', 'entry_ordinal', 'tested_bit_or_null'],
+        'forest_locator_schema': ['kind', [['input_key', 'phase', 'row_ordinal']]],
+        'external_reference_schema': ['phase', 'old_index', 'x', 'y', 'z', 'provider_id', 'reference_kind'],
+        'dispositions': {
+            '0': 'SAVED_EDGE_ABSENT_FULL_FINITE_IMPLICATION_REQUIRED',
+            '1': 'REUSE_EXACT_EXISTING_LATE_FOREST',
+            '2': 'EXPLICIT_SHORTER_PROVIDER_REQUIRED',
+            '3': 'EXPAND_EXISTING_COMPLETED_NEGATIVE',
+            '4': 'UNRESOLVED_NO_NEGATIVE_CLAIM'},
+        'original_records': 'Complete original nodes and both branches stay in their authenticated immutable streams. Only their exact keys and locators are reused; no old scalar substitution is repeated.',
+        'partial_lines': 'The fixed original input has zero partial lines and zero incomplete pairs. Any disagreement fails closed before a new scalar substitution.',
+        'no_absence_premise': 'Every missing edge needs a complete partialEdgeB plus actual target-guard finite implication.',
+        'shorter_stops': 'Original negative memo labels remain explicit finite-provider obligations, never Lean proofs.',
+        'new_rows': 'Only previously completed FREE65 or LATE65 negative states may receive unwritten branch obligations.',
+        'no_new_hypothesis': 'No phase55/56/57 profile, forced early carry code, endpoint premise or whole-cap claim is introduced.'})
+    low_cache = {}
+    new_rows = {phase: set() for phase in range(25, 66)}
+    old_rows = {phase: set() for phase in range(25, 66)}
+    new_keys = {phase: [] for phase in range(25, 66)}
+    retained_keys = {phase: [] for phase in range(25, 66)}
+    for key, locator in old_nodes.items():
+        old_rows[key[0]].add(tuple(full_state(stages, key)['prefix']))
+        retained_keys[key[0]].append([list(key), locator])
+    provider_ids = {}
+    provider_counts = Counter()
+    unresolved_count = 0
+    complete_new_pairs = 0
+    reasons = ('SAVED_EDGE_ABSENT_FULL_FINITE_IMPLICATION_REQUIRED',
+               'REUSE_EXACT_EXISTING_LATE_FOREST', 'EXPLICIT_SHORTER_PROVIDER_REQUIRED',
+               'EXPAND_EXISTING_COMPLETED_NEGATIVE', 'UNRESOLVED_NO_NEGATIVE_CLAIM')
+    def provider_id(provider):
+        locator = compact_provider(provider)
+        identity = json.dumps(locator, ensure_ascii=False, separators=(',', ':'))
+        number = provider_ids.get(identity)
+        if number is None:
+            number = len(provider_ids)
+            provider_ids[identity] = number
+            session.record('PROVIDERS.jsonl', [number, locator])
+        return number
+    def record_provider(key, provider, reference_kind):
+        number = provider_id(provider)
+        provider_counts[provider['kind']] += 1
+        session.record('EXTERNAL_REFERENCES.jsonl', [*key, number, reference_kind])
+        return number
+    for phase in range(25, 66):
+        session.budget()
+        for key in sorted(wants[phase]):
+            session.budget()
+            if key in old_nodes or key in old_provider_done:
+                session.counts['old_requests_skipped_without_scalar_evaluation'] += 1
+                continue
+            state = full_state(stages, key)
+            existing = forest_provider(key)
+            if existing is not None:
+                record_provider(key, existing, 'requested_state')
+                continue
+            saved = saved_provider(key)
+            if saved is not None and saved['kind'] in ('ONE_NEGATIVE', 'TWO_NEGATIVE', 'THIRD_NEGATIVE'):
+                record_provider(key, saved, 'requested_state')
+                continue
+            if saved is None or phase == 65:
+                unresolved_count += 1
+                session.record('UNRESOLVED.jsonl', {'key': list(key),
+                               'reason': 'NO_EXPANDABLE_COMPLETED_NEGATIVE',
+                               'provider_id': None if saved is None else provider_id(saved),
+                               'no_negative_claim': True})
+                continue
+            session.counts['nodes'] += 1
+            session.budget()
+            new_rows[phase].add(tuple(state['prefix']))
+            new_keys[phase].append(list(key))
+            session.record('NODES.jsonl', [*key, provider_id(saved)])
+            equations = fixed_two_edges(stages, edges, data['leftRows'], key, low_cache)
+            for equation in equations:
+                session.counts['links'] += 1
+                session.counts['fixed_scalar_edge_substitutions'] += 1
+                session.budget()
+                original_edge = equation['saved_edge']
+                target_index = None
+                target_provider_id = None
+                if original_edge is None:
+                    disposition = 0
+                else:
+                    target_index = original_edge['edge'][2]
+                    target = (phase + 1, target_index, *equation['target_extras'])
+                    full_state(stages, target)
+                    existing = forest_provider(target)
+                    target_saved = saved_provider(target)
+                    if existing is not None:
+                        disposition = 1
+                        target_provider_id = record_provider(target, existing, 'branch_target')
+                    elif target_saved is not None and target_saved['kind'] in ('ONE_NEGATIVE', 'TWO_NEGATIVE', 'THIRD_NEGATIVE'):
+                        disposition = 2
+                        target_provider_id = record_provider(target, target_saved, 'branch_target')
+                    elif target_saved is not None and phase + 1 < 65:
+                        disposition = 3
+                        target_provider_id = provider_id(target_saved)
+                        if target not in wants[phase + 1]:
+                            require(target not in old_nodes and target not in old_provider_done,
+                                    'A retained completed state was omitted from its original request set')
+                            session.counts['requested_nodes'] += 1
+                            session.budget()
+                            wants[phase + 1].add(target)
+                    else:
+                        disposition = 4
+                        unresolved_count += 1
+                        target_provider_id = None if target_saved is None else provider_id(target_saved)
+                        session.record('UNRESOLVED.jsonl', {
+                            'source': list(key), 'eta': equation['eta'], 'target': list(target),
+                            'provider_id': target_provider_id, 'no_negative_claim': True})
+                session.reasons[reasons[disposition]] += 1
+                session.record('BRANCHES.jsonl', [*key, equation['eta'], equation['source_low'],
+                               equation['h0'], equation['h1'], equation['h2'],
+                               *equation['target_extras'], target_index, disposition, target_provider_id])
+            complete_new_pairs += 1
+    require(session.counts['links'] == 2 * session.counts['nodes'] == 2 * complete_new_pairs,
+            'Both fresh scalar obligations retained for every newly expanded source')
+    require(session.counts['old_requests_skipped_without_scalar_evaluation'] == len(old_nodes) + len(old_provider_done),
+            'Every prior completed request reused without a scalar call')
+    require(not new_rows[65] and not old_rows[65], 'No terminal65 negative source row')
+    combined_rows = 0
+    for phase in range(25, 66):
+        session.budget()
+        rows = old_rows[phase] | new_rows[phase]
+        combined_rows += len(rows)
+        session.record('NEW_LEVELS.jsonl', {
+            'phase': phase, 'depth': 15 - ((phase - 1) // 4 - 5),
+            'rows': [list(row) for row in sorted(rows)],
+            'retained_state_locators': sorted(retained_keys[phase]),
+            'new_state_keys': sorted(new_keys[phase]),
+            'retained_node_stream': session.config['inputs']['prior_nodes']['pin'],
+            'qualification': 'Literal finite-obligation set; no memo status or absent edge is a proof.'})
+    return {'initial_free65_states': 3971, 'initial_free65_phase53_states': 227,
+            'already_bound_late65_states': 2,
+            'retained_expanded_state_keys': len(old_nodes),
+            'fresh_expanded_state_keys': session.counts['nodes'],
+            'combined_expanded_state_keys': len(old_nodes) + session.counts['nodes'],
+            'combined_distinct_physical_rows': combined_rows,
+            'fresh_provider_locator_count': len(provider_ids),
+            'external_provider_counts': dict(provider_counts),
+            'unresolved_occurrences': unresolved_count,
+            'old_scalar_substitutions_repeated': 0,
+            'original_failed_extraction_adopted': False,
+            'formal_finite_certificates': 'NOT_YET_GENERATED_OR_INVOKED',
+            'unknowns_never_classified': True, 'saved_edge_absence_never_proof': True}

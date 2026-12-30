@@ -1,0 +1,81 @@
+def restore_foundation(bundle, work, output, library, token, deadline):
+    archives = strict_json(git_blob(bundle["archives_manifest"], token))
+    cache = strict_json(git_blob(bundle["cache_files_manifest"], token))
+    locator = strict_json(git_blob(bundle["root_locator"], token))
+    archive = bundle["archive"]
+    progress = {"status": "READING_COMMITTED_PARTS", "verified_parts": 0, "inner_stream_started": False,
+                "original_actions_artifact_downloads": 0}
+    atomic_json(output / "FOUNDATION_PROGRESS.json", progress)
+    require([x for x in archives["archives"] if x["name"] == "closure"] == [archive],
+            "retained archive descriptor")
+    require(locator["retention_commit"] == bundle["retained_commit"] and
+            locator["inner"] == bundle["inner"], "root retained-bundle locator")
+    require(len(cache["files"]) == bundle["cache_regular_members"] == 1338 and
+            sum(x["bytes"] for x in cache["files"].values()) == bundle["cache_regular_bytes"],
+            "original cache-file inventory")
+    require(len(archive["parts"]) == 167 and archive["zip_members"] == 281,
+            "fixed retained archive counts")
+    outer = work / "retained-native34-closure.zip"
+    digest = hashlib.sha256()
+    size = 0
+    with outer.open("xb") as combined:
+        for index, part in enumerate(archive["parts"]):
+            require(time.monotonic() <= deadline, "original restoration wall limit")
+            require(part["index"] == index, "retained part order")
+            data = git_blob(part, token)
+            combined.write(data)
+            digest.update(data)
+            size += len(data)
+            progress.update(verified_parts=index+1, verified_part_bytes=size)
+            atomic_json(output / "FOUNDATION_PROGRESS.json", progress)
+    require(size == archive["zip_bytes"] and digest.hexdigest() == archive["zip_sha256"],
+            "retained whole ZIP identity")
+    inner = work / "foundation-lake.tar.zst"
+    with zipfile.ZipFile(outer) as zipped:
+        infos = zipped.infolist()
+        require(len(infos) == 281, "outer member count")
+        names = [safe_name(x.filename) for x in infos]
+        require(len(set(names)) == len(names), "duplicate outer member")
+        require(sum(x.file_size for x in infos) <= 536870912, "outer expanded size limit")
+        for info in infos:
+            require(not (info.flag_bits & 1), "encrypted member refused")
+            require(stat.S_IFMT(info.external_attr >> 16) != stat.S_IFLNK, "outer symlink")
+        info = zipped.getinfo(bundle["inner"]["path"])
+        require(info.file_size == bundle["inner"]["bytes"], "inner container size")
+        with zipped.open(info) as stream, inner.open("xb") as target:
+            remaining = bundle["inner"]["bytes"]
+            while remaining:
+                block = stream.read(min(1024 * 1024, remaining))
+                require(block, "truncated inner container")
+                target.write(block)
+                remaining -= len(block)
+            require(stream.read(1) == b"", "inner trailing bytes")
+    inner_pin = pin_file(inner)
+    require(all(inner_pin[k] == bundle["inner"][k] for k in ("bytes", "sha256")),
+            "inner container hash")
+    tar_path = work / "foundation-lake.tar"
+    process = run_process(["zstd", "-d", "--no-progress", "-o", str(tar_path), str(inner)],
+        work, dict(os.environ), output / "foundation-zstd.stdout.txt",
+        output / "foundation-zstd.stderr.txt", 300, 2147483648, 536870912)
+    require(process["returncode"] == 0 and process["termination"] is None, "foundation decompression")
+    require(tar_path.stat().st_size <= 536870912, "inner tar size limit")
+    progress.update(status="READING_EXACT_INNER_ONCE", inner_stream_started=True)
+    atomic_json(output / "FOUNDATION_PROGRESS.json", progress)
+    inventory = read_foundation_tar(tar_path, cache["files"], bundle["selected"], library, 4096, 536870912, deadline)
+    require(inventory["selected_object_files"] == 37 and
+            inventory["declared_regular_bytes"] == bundle["cache_regular_bytes"],
+            "foundation restoration totals")
+    receipt = {"retained_commit": bundle["retained_commit"], "original_run_id": bundle["original_run_id"],
+        "archive_sha256": archive["zip_sha256"], "archive_bytes": size, "inner": inner_pin,
+        "inspection": inventory, "decompression": process, "selected": bundle["selected"],
+        "original_actions_artifact_downloads": 0, "new_scoped_inner_streams": 1,
+        "old_source_compiles": 0, "old_proof_replays": 0, "old_kernel_object_keys_recomputed": 0,
+        "ledger_read_or_installed": False, "old_acceptance_reclassified": False}
+    atomic_json(output / "FOUNDATION_RESTORATION.json", receipt)
+    progress.update(status="EXACT_37_ORIGINALS_RESTORED", selected_objects=37)
+    atomic_json(output / "FOUNDATION_PROGRESS.json", progress)
+    outer.unlink()
+    inner.unlink()
+    tar_path.unlink()
+    return receipt
+

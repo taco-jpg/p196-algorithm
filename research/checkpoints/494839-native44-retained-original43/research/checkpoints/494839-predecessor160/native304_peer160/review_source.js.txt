@@ -1,0 +1,30 @@
+function review304(d,H){
+const checks=[],ck=(s,b)=>{checks.push({check:s,pass:b});if(!b)throw Error(s);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+let f=d.base.text,r=d.current.text;
+for(let i=0;i<d.inverse.operations.length;i++){const o=d.inverse.operations[i];ck("forward occurrence "+i,f.split(o.before).length===2);f=f.replace(o.before,o.after);}
+for(let i=d.inverse.operations.length-1;i>=0;i--){const o=d.inverse.operations[i];ck("inverse occurrence "+i,r.split(o.after).length===2);r=r.replace(o.after,o.before);}
+ck("12 regions",d.inverse.operations.length===12);ck("whole current",f===d.current.text);ck("whole baseline",r===d.base.text);
+const o=d.correction.operations[0];ck("sole CP157 literal",d.correction.operations.length===1&&d.previous.text.replace(o.before,o.after)===d.current.text&&d.current.text.replace(o.after,o.before)===d.previous.text);
+function blocks(t){const a=[...t.matchAll(/^(?:def|class) ([A-Za-z_]\w*)[(:]/gm)];return a.map((m,i)=>({name:m[1],header:t.slice(m.index,t.indexOf("\n",m.index)),full:t.slice(m.index,i+1<a.length?a[i+1].index:t.length)}));}
+const b=blocks(d.base.text),c=blocks(d.current.text),map=new Map(b.map(x=>[x.name,x]));
+const records=c.map(x=>{const y=map.get(x.name);if(y)ck("signature "+x.name,x.header===y.header);return{name:x.name,status:!y?"ADDED":x.full===y.full?"UNCHANGED":"CHANGED",before:y??null,after:x};});
+ck("35 baseline/37 current",b.length===35&&c.length===37);ck("32 full blocks unchanged",records.filter(x=>x.status==="UNCHANGED").length===32);
+ck("3 changed blocks",eq(records.filter(x=>x.status==="CHANGED").map(x=>x.name),["validate_scope","emit_retained_text","main"]));
+ck("2 added blocks",eq(records.filter(x=>x.status==="ADDED").map(x=>x.name),["select_recent_originals","authenticate_native195_originals"]));
+const t=d.current.text,s=t.match(/^SUBJECTS = \(\n([\s\S]*?)^\)/m),tuples=[...s[1].matchAll(/^\s*\("([^"]+)", "([0-9a-f]{40})"\),?$/gm)].map(x=>[x[1],x[2]]);
+ck("304 exact ordered tuples",eq(tuples,d.projection.subjects.map(x=>[x.module,x.source.git_blob])));
+ck("1371 exact projected prints",d.projection.subjects.reduce((n,x)=>n+x.printed_declarations.length,0)===1371);
+for(const [i,x]of d.projection.subjects.entries()){ck("subject tuple "+i,eq(tuples[i],[x.module,x.source.git_blob]));ck("subject status "+i,x.prior_status==="NOT_INVOKED");ck("printed names "+i,eq(x.axiom_commands,x.printed_declarations));}
+const lists={};for(const n of ["RECENT_INSTALL_MODULES","NATIVE195_SELECTED_MODULES","UNKNOWN_NATIVE103_SUBJECTS"]){const m=t.match(new RegExp("^"+n+" = (\\[[\\s\\S]*?^\\])","m"));ck("literal "+n,!!m);lists[n]=JSON.parse(m[1]);}
+ck("106 exact pending originals",eq(lists.NATIVE195_SELECTED_MODULES,d.projection.pending_native195.map(x=>x.module).sort()));
+ck("7 selected recent",eq(lists.RECENT_INSTALL_MODULES,d.recent));
+ck("two UNKNOWN retained only as history",lists.UNKNOWN_NATIVE103_SUBJECTS.length===2&&lists.UNKNOWN_NATIVE103_SUBJECTS.every(n=>!tuples.some(x=>x[0]===n)));
+ck("API still None",/^NATIVE195_API_PIN = None$/m.test(t));
+const scope=c.find(x=>x.name==="validate_scope").full,main=c.find(x=>x.name==="main").full;
+ck("None rejected",scope.includes("require(isinstance(NATIVE195_API_PIN, dict) and"));
+ck("gate before restoration",main.indexOf("validate_scope(manifest)")>=0&&main.indexOf("validate_scope(manifest)")<main.indexOf('result["status"] = "RESTORING_ORIGINAL_IMPORTS"'));
+ck("CP157",main.includes('cfg["source_checkpoint"] == "1a44874f22bbe4e1dcaca752925292fd50fbadaa"'));
+ck("raw before audit",main.indexOf("shutil.copyfile(object_path, retained_object)")<main.indexOf("audit = audit_axioms"));
+ck("chmod before pass",main.includes('object_path.chmod(0o444)\n                    row.update(status="OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS"'));
+ck("rejected removed",main.includes("passed.discard(module)"));
+return{schema:"P196.native304-preliminary-source-comparison.v1",status:"PASS_SOURCE_PREPARATION_ONLY_FINAL_API_PENDING",current:d.current.pin,base:d.base.pin,previous:d.previous.pin,checks:checks.length,check_records:checks,whole_forward_exact:true,whole_inverse_exact:true,blocks:records,whole_operations:d.inverse.operations,source_projection:d.projection_pin,selected_recent:lists.RECENT_INSTALL_MODULES,selected_native195:lists.NATIVE195_SELECTED_MODULES,scope:[304,257,104,153,561,1371],required_cases:38,controller_invocations:0,fixture_invocations:0,native_invocations:0,original_payload_actions:0};}

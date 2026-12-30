@@ -1,0 +1,125 @@
+import P196.W20ScalarT240.Terminal0SixEightAlgebra
+import P196.W20ScalarT240.Terminal0SixPhase5Actual
+
+/-! The two selected cuts belong to the same actual phase1 and phase3 words.
+Only the already accepted phase3/phase5 cuts are used to select them. -/
+namespace W20ScalarT240.Terminal0SixEight
+open ExceptionalPrefix ActualPrefixForward Terminal76Boundary ColumnNormalization
+open Terminal0SixPhase5
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i<n) :
+    (q.take n).getD i 0=q.getD i 0 := by
+  simp only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte]
+
+private theorem phase_lt (base t : Nat)
+    (hb : base=0 ∨ base=80 ∨ base=160) (ht : t≤5) : base+t<240 := by omega
+
+theorem caps_base_17361068_phase5_profile
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 6≤width)
+    (hentry : (rows.getD base []).take 6=[17,3,6,10,6,8]) :
+    highCarryAt (rows.getD (base+1) []) (scalarCarry (base+1)) 5=0 ∧
+    highCarryAt (rows.getD (base+3) []) (scalarCarry (base+3)) 5=1 ∧
+    (rows.getD (base+3) []).take 5=[9,13,5,12,14] ∧
+    (rows.getD (base+4) []).take 5=[0,7,12,5,10] ∧
+    (rows.getD (base+5) []).take 4=[7,10,8,6] := by
+  have hw5 : 5≤width := Nat.le_trans (by decide : 5≤6) hw
+  have hw4 : 4≤width := Nat.le_trans (by decide : 4≤6) hw
+  have entry5 : (rows.getD base []).take 5=[17,3,6,10,6] := by
+    have h := congrArg (fun q : List Nat => q.take 5) hentry
+    simpa only [List.take_take] using h
+  have prior := caps_base_1736106_phase5_profile width rows hc base hb hw5 entry5
+  have one3 := prior.1
+  have zero5 := prior.2.2.2.2
+  obtain ⟨a,_ea,e0⟩ := caps_forward_prefix width rows hc base hb
+    0 (by decide) 6 (by decide) hw 5 (by decide)
+  have ab : a.val≤1 := Nat.le_of_lt_succ a.isLt
+  have q1 : (rows.getD (base+1) []).take 5=[11,9,7,7,14] := by
+    change (rows.getD (base+1) []).take 5=
+      (step 0 ((rows.getD base []).take 6) a.val).take 5 at e0
+    rw [hentry,step0_six_eight a.val ab] at e0
+    exact e0
+  obtain ⟨b,eb,e1⟩ := caps_forward_prefix width rows hc base hb
+    1 (by decide) 5 (by decide) hw5 5 (by decide)
+  change b.val=highCarryAt (rows.getD (base+1) []) (scalarCarry (base+1)) 5 at eb
+  have bb : b.val≤1 := Nat.le_of_lt_succ b.isLt
+  have q2 : (rows.getD (base+2) []).take 5=[3,9,15,15,8+b.val] := by
+    change (rows.getD (base+2) []).take 5=
+      (step 1 ((rows.getD (base+1) []).take 5) b.val).take 5 at e1
+    rw [q1,step1_fourteen_tail b.val bb] at e1
+    exact e1
+  obtain ⟨c,_ec,e2⟩ := caps_forward_prefix width rows hc base hb
+    2 (by decide) 5 (by decide) hw5 5 (by decide)
+  have cb : c.val≤1 := Nat.le_of_lt_succ c.isLt
+  have q3 : (rows.getD (base+3) []).take 5=
+      [9,13,5,12,if b.val=0 then 14 else 5+c.val] := by
+    change (rows.getD (base+3) []).take 5=
+      (step 2 ((rows.getD (base+2) []).take 5) c.val).take 5 at e2
+    rw [q2,step2_eight_nine_tail b.val c.val bb cb] at e2
+    exact e2
+  obtain ⟨d,ed,e3⟩ := caps_forward_prefix width rows hc base hb
+    3 (by decide) 5 (by decide) hw5 5 (by decide)
+  change d.val=highCarryAt (rows.getD (base+3) []) (scalarCarry (base+3)) 5 at ed
+  have db : d.val≤1 := Nat.le_of_lt_succ d.isLt
+  have cell3 : (rows.getD (base+3) []).getD 4 0=
+      (if b.val=0 then 14 else 5+c.val) := by
+    have h : ((rows.getD (base+3) []).take 5).getD 4 0=
+        (if b.val=0 then 14 else 5+c.val) :=
+      congrArg (fun q : List Nat => q.getD 4 0) q3
+    rw [take_getD _ 5 4 (by decide)] at h
+    exact h
+  have len3 := (caps_head_data width rows hc (base+3)
+    (phase_lt base 3 hb (by decide))).source_length
+  have rec3 := highCarryAt_eq (rows.getD (base+3) []) (scalarCarry (base+3)) 4
+    (by rw [len3]; exact Nat.lt_of_lt_of_le (by decide : 4<6) hw)
+  change highCarryAt (rows.getD (base+3) []) (scalarCarry (base+3)) 4=
+    ((rows.getD (base+3) []).getD 4 0+
+      highCarryAt (rows.getD (base+3) []) (scalarCarry (base+3)) 5)/10 at rec3
+  rw [cell3,←ed] at rec3
+  have b0 := eight_first_port b.val c.val d.val bb cb db (rec3.symm.trans one3)
+  have q3fixed : (rows.getD (base+3) []).take 5=[9,13,5,12,14] := by
+    simpa only [b0,↓reduceIte] using q3
+  have q4 : (rows.getD (base+4) []).take 5=[0,7,12,5,9+d.val] := by
+    change (rows.getD (base+4) []).take 5=
+      (step 3 ((rows.getD (base+3) []).take 5) d.val).take 5 at e3
+    rw [q3fixed,step3_fourteen_tail d.val db] at e3
+    exact e3
+  obtain ⟨e,_ee,e4⟩ := caps_forward_prefix width rows hc base hb
+    4 (by decide) 5 (by decide) hw5 4 (by decide)
+  have ebound : e.val≤1 := Nat.le_of_lt_succ e.isLt
+  have q5 : (rows.getD (base+5) []).take 4=
+      [7,10,8,if d.val=0 then 14+e.val else 6] := by
+    change (rows.getD (base+5) []).take 4=
+      (step 4 ((rows.getD (base+4) []).take 5) e.val).take 4 at e4
+    rw [q4,step4_nine_ten_tail d.val e.val db ebound] at e4
+    exact e4
+  obtain ⟨f,ef,_e5⟩ := caps_forward_prefix width rows hc base hb
+    5 (by decide) 4 (by decide) hw4 4 (by decide)
+  change f.val=highCarryAt (rows.getD (base+5) []) (scalarCarry (base+5)) 4 at ef
+  have fb : f.val≤1 := Nat.le_of_lt_succ f.isLt
+  have cell5 : (rows.getD (base+5) []).getD 3 0=
+      (if d.val=0 then 14+e.val else 6) := by
+    have h : ((rows.getD (base+5) []).take 4).getD 3 0=
+        (if d.val=0 then 14+e.val else 6) :=
+      congrArg (fun q : List Nat => q.getD 3 0) q5
+    rw [take_getD _ 4 3 (by decide)] at h
+    exact h
+  have len5 := (caps_head_data width rows hc (base+5)
+    (phase_lt base 5 hb (by decide))).source_length
+  have rec5 := highCarryAt_eq (rows.getD (base+5) []) (scalarCarry (base+5)) 3
+    (by rw [len5]; exact Nat.lt_of_lt_of_le (by decide : 3<6) hw)
+  change highCarryAt (rows.getD (base+5) []) (scalarCarry (base+5)) 3=
+    ((rows.getD (base+5) []).getD 3 0+
+      highCarryAt (rows.getD (base+5) []) (scalarCarry (base+5)) 4)/10 at rec5
+  rw [cell5,←ef] at rec5
+  have d1 := eight_second_port d.val e.val f.val db ebound fb (rec5.symm.trans zero5)
+  refine ⟨eb.symm.trans b0,ed.symm.trans d1,q3fixed,?_,?_⟩
+  · simpa only [d1] using q4
+  · simpa only [d1,↓reduceIte] using q5
+
+#print axioms caps_base_17361068_phase5_profile
+end W20ScalarT240.Terminal0SixEight

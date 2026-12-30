@@ -1,0 +1,178 @@
+import P196.W20ScalarT240.OuterThird53Ports
+import P196.W20ScalarT240.PrefixPhysical
+
+/-!
+Follow-up to the fixed21/97 partition. These guards use the actual depth-five
+inlet of each displayed five-prefix. Temporal guards retain the phase53 third
+coefficient and its derived depth-three carry as explicit context.
+-/
+namespace W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards
+open ExceptionalPrefix JointChargeSupport
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 10000
+
+/-- Depth-three carry reconstructed from two observed cells and depth-five. -/
+def depth3Of5 (q : List Nat) (c : Nat) : Nat :=
+  (q.getD 3 0 + (q.getD 4 0 + c) / 10) / 10
+
+/-- Initial constraint for the current third4/5/7 families. Third5 is not fixed. -/
+def sourceInlet53B (q : List Nat) (c : Nat) : Bool :=
+  decide (q.getD 2 0 = 4 → depth3Of5 q c = 1) &&
+  decide (q.getD 2 0 = 7 → depth3Of5 q c = 0)
+
+/-- z and u refer to the SAME phase53 source, not the current phase55 row. -/
+def history55B (z u v : Nat) : Bool :=
+  decide ((z = 4 → v = 0) ∧ (z = 5 → v = u) ∧ (z = 7 → v = 1))
+
+/-- Only the actual phase53 third5/high-port1 branch fixes this later port. -/
+def history56B (z u w : Nat) : Bool :=
+  decide (z = 5 → u = 1 → w = 0)
+
+/-- Accessibility copy of the accepted private normalization identity. -/
+private theorem high_step (t : Nat) (Q : List Nat) (j : Nat)
+    (hj : j < Q.length) :
+    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j+1)) / 10 := by
+  have hg : Q.getD j 0 = Q[j]'hj := by
+    simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]
+  unfold highCarry
+  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq, hg]
+  rfl
+
+/-- No choice of a new depth-three carry occurs in this projection. -/
+theorem caps_depth3Of5_eq
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (t : Nat) (ht : t < 240) (hw5 : 5 ≤ width) :
+    depth3Of5 ((rows.getD t []).take 5)
+      (highCarry t (rows.getD t []) 5) =
+      highCarry t (rows.getD t []) 3 := by
+  have hlen := (caps_head_data width rows hc t ht).source_length
+  have h3 := high_step t (rows.getD t []) 3 (by omega)
+  have h4 := high_step t (rows.getD t []) 4 (by omega)
+  rw [h4] at h3
+  simpa only [depth3Of5, List.getD_eq_getElem?_getD,
+    List.getElem?_take_of_lt (by decide : 3 < 5),
+    List.getElem?_take_of_lt (by decide : 4 < 5)] using h3.symm
+
+/-- Existing accepted CarryHistory, with the original base written explicitly. -/
+theorem caps_history_at_base
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw3 : 3 ≤ width) :
+    OuterThird53Ports.CarryHistory
+      ((rows.getD (b+53) []).getD 2 0)
+      (highCarry (b+53) (rows.getD (b+53) []) 3)
+      (highCarry (b+55) (rows.getD (b+55) []) 3)
+      (highCarry (b+56) (rows.getD (b+56) []) 3) := by
+  rcases hb with rfl | rfl | rfl
+  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (0 : Fin 3)
+  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (1 : Fin 3)
+  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (2 : Fin 3)
+
+/-- Logical projections only; no finite transition predicate is reevaluated. -/
+theorem history_guards (z u v w : Nat)
+    (h : OuterThird53Ports.CarryHistory z u v w) :
+    (z = 4 → u = 1) ∧ (z = 7 → u = 0) ∧
+      history55B z u v = true ∧ history56B z u w = true := by
+  unfold OuterThird53Ports.CarryHistory at h
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro hz
+    omega
+  · intro hz
+    omega
+  · simp only [history55B, decide_eq_true_eq]
+    refine ⟨?_, ?_, ?_⟩
+    · intro hz
+      omega
+    · intro hz
+      omega
+    · intro hz
+      omega
+  · simp only [history56B, decide_eq_true_eq]
+    intro hz hu
+    omega
+
+theorem caps_sourceInlet53B
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :
+    sourceInlet53B ((rows.getD (b+53) []).take 5)
+      (highCarry (b+53) (rows.getD (b+53) []) 5) = true := by
+  have hh := history_guards _ _ _ _
+    (caps_history_at_base width rows hc b hb (by omega))
+  have hp := caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5
+  simp only [sourceInlet53B, Bool.and_eq_true, decide_eq_true_eq]
+  rw [hp]
+  simpa only [List.getD_eq_getElem?_getD,
+    List.getElem?_take_of_lt (by decide : 2 < 5)] using And.intro hh.1 hh.2.1
+
+/-- The context z/u comes from the actual source at53. Both current and source
+depth-three carries are reconstructed from their own actual depth-five inlets. -/
+theorem caps_history55B
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :
+    history55B
+      (((rows.getD (b+53) []).take 5).getD 2 0)
+      (depth3Of5 ((rows.getD (b+53) []).take 5)
+        (highCarry (b+53) (rows.getD (b+53) []) 5))
+      (depth3Of5 ((rows.getD (b+55) []).take 5)
+        (highCarry (b+55) (rows.getD (b+55) []) 5)) = true := by
+  have hh := (history_guards _ _ _ _
+    (caps_history_at_base width rows hc b hb (by omega))).2.2.1
+  rw [caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5,
+    caps_depth3Of5_eq width rows hc (b+55) (by omega) hw5]
+  simpa only [List.getD_eq_getElem?_getD,
+    List.getElem?_take_of_lt (by decide : 2 < 5)] using hh
+
+theorem caps_history56B
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :
+    history56B
+      (((rows.getD (b+53) []).take 5).getD 2 0)
+      (depth3Of5 ((rows.getD (b+53) []).take 5)
+        (highCarry (b+53) (rows.getD (b+53) []) 5))
+      (depth3Of5 ((rows.getD (b+56) []).take 5)
+        (highCarry (b+56) (rows.getD (b+56) []) 5)) = true := by
+  have hh := (history_guards _ _ _ _
+    (caps_history_at_base width rows hc b hb (by omega))).2.2.2
+  rw [caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5,
+    caps_depth3Of5_eq width rows hc (b+56) (by omega) hw5]
+  simpa only [List.getD_eq_getElem?_getD,
+    List.getElem?_take_of_lt (by decide : 2 < 5)] using hh
+
+/-- The retained boundary prefix forces its actual depth-five inlet to1.
+This arithmetic statement does not classify any new trajectory. -/
+theorem nine_nine_inlet (c : Nat) (hc : c ≤ 1)
+    (h : sourceInlet53B [12,10,4,9,9] c = true) : c = 1 := by
+  simp [sourceInlet53B, depth3Of5] at h
+  omega
+
+theorem caps_nine_nine_inlet
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width)
+    (hprefix : (rows.getD (b+53) []).take 5 = [12,10,4,9,9]) :
+    highCarry (b+53) (rows.getD (b+53) []) 5 = 1 := by
+  have hp := caps_sourceInlet53B width rows hc b hb hw5
+  rw [hprefix] at hp
+  have ht : b+53 < 240 := by omega
+  have he : edgeB width (b+53) (rows.getD (b+53) [])
+      (rows.getD ((b+53+1)%240) []) = true := by
+    have h := hc
+    simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact List.all_eq_true.mp h.2 (b+53) (List.mem_range.mpr ht)
+  have he5 := edge_partial_prefix width (b+53) (rows.getD (b+53) [])
+    (rows.getD ((b+53+1)%240) []) 5 he ht (by decide) hw5
+  have hc5 : highCarry (b+53) (rows.getD (b+53) []) 5 ≤ 1 := by
+    simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at he5
+    exact he5.1.1.2
+  exact nine_nine_inlet _ hc5 hp
+
+#print axioms caps_depth3Of5_eq
+#print axioms caps_history_at_base
+#print axioms history_guards
+#print axioms caps_sourceInlet53B
+#print axioms caps_history55B
+#print axioms caps_history56B
+#print axioms nine_nine_inlet
+#print axioms caps_nine_nine_inlet
+end W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards

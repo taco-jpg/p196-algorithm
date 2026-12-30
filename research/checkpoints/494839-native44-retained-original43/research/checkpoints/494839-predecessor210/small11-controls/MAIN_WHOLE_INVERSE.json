@@ -1,0 +1,133 @@
+{
+  "schema": "p196-native11-main-fragment-whole-inverse-v1",
+  "baseline": {
+    "git_blob": "e1c431f8214d94f97b45fc462b2f8deb506ed4a8",
+    "bytes": 14824,
+    "sha256": "4c86d27d939d9034093cc222709bd0981a329561f3a0de556416feb8a6626ae9"
+  },
+  "current": {
+    "git_blob": "91b386ad887c5ca8e4f983878bcf7e31cb5348d9",
+    "bytes": 17307,
+    "sha256": "82133e676aff30bf81dd7faa783831020427c39ed9b5bac9615ff9062d606b3a"
+  },
+  "operations": [
+    {
+      "label": "lower family",
+      "before": "live118-obstruction-two",
+      "after": "fresh18-eleven",
+      "count": 4,
+      "replace_all": true
+    },
+    {
+      "label": "upper family",
+      "before": "LIVE118_OBSTRUCTION_TWO",
+      "after": "FRESH18_ELEVEN",
+      "count": 2,
+      "replace_all": true
+    },
+    {
+      "label": "original count",
+      "before": "\"official_subjects\": 2",
+      "after": "\"official_subjects\": 11",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "checkpoint",
+      "before": "\"52f812e78a41f8d65790b91d85b2d793d7fcbaf9\"",
+      "after": "\"130feab403bfa0d560edc23841cae879d0edba92\"",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "recent metadata before restoration",
+      "before": "        result[\"late_original\"] = authenticate_late_original(manifest, gate, output)\n",
+      "after": "        result[\"late_original\"] = authenticate_late_original(manifest, gate, output)\n        result[\"recent_originals\"] = authenticate_recent_originals(manifest, gate, output)\n        result[\"historical_forward_original_row\"] = HISTORICAL_FORWARD_ROW\n        result[\"legacy_qualified_originals\"] = []\n",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "exact original metadata routing",
+      "before": "        original_records = []\n",
+      "after": "        original_records = []\n        recent_records = {row[\"module\"]: row for row in result[\"recent_originals\"][\"objects\"]}\n        legacy_records = {row[\"module\"]: row for row in LEGACY_QUALIFIED_ROWS}\n",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "select only authenticated imports",
+      "before": "            if row[\"module\"] == \"P196.W20ScalarT240.ActualPrefixForward\":\n                result[\"qualified_forward_original\"] = authenticate_qualified_forward(\n                    manifest, row, data, output, token)\n            else:\n                require(row == LATE_ORIGINAL_ROW, \"exact previously authenticated Late original\")\n",
+      "after": "            module = row[\"module\"]\n            if module in recent_records:\n                recent = recent_records[module]\n                require(recent[\"source\"] == row[\"source\"] and recent[\"object\"] == row[\"object\"] and\n                        recent[\"transport\"] == row[\"transport\"],\n                        \"exact preauthenticated recent original import\")\n            elif module == LATE_MODULE:\n                require(row == LATE_ORIGINAL_ROW, \"exact previously authenticated Late original\")\n            else:\n                require(legacy_records.get(module) == row, \"exact unchanged legacy qualified original\")\n",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "retain verified original qualifications",
+      "before": "            if row[\"module\"] == \"P196.W20ScalarT240.ActualPrefixForward\":\n                result[\"qualified_forward_original\"][\"raw_decode_and_identity_verification\"] = \"EXACT_BEFORE_INSTALL\"\n                atomic_json(output / \"FORWARD_ORIGINAL_AUTHENTICATION.json\", result[\"qualified_forward_original\"])\n            else:\n                result[\"late_original\"][\"raw_decode_and_identity_verification\"] = \"EXACT_BEFORE_INSTALL\"\n                atomic_json(output / \"LATE_ORIGINAL_AUTHENTICATION.json\", result[\"late_original\"])\n",
+      "after": "            if module in recent_records:\n                recent_records[module][\"raw_decode_and_identity_verification\"] = \"EXACT_BEFORE_INSTALL\"\n                atomic_json(output / \"RECENT_ORIGINAL_AUTHENTICATION.json\", result[\"recent_originals\"])\n                if module == \"P196.W20ScalarT240.ActualPrefixForward\":\n                    result[\"official_forward_original\"] = {\n                        \"original\": recent_records[module], \"binding\": FORWARD_PROVENANCE_BINDING,\n                        \"independent_release\": FORWARD_PROVENANCE_REVIEW,\n                        \"historical_row\": HISTORICAL_FORWARD_ROW,\n                        \"status\": \"OFFICIAL_PRODUCER_AND_IDENTICAL_RAW_OBJECT_VERIFIED_BEFORE_INSTALL\",\n                        \"automatic_downstream_adoption\": False,\n                        \"canonical_acceptance\": False, \"ledger_adoption\": False}\n                    atomic_json(output / \"OFFICIAL_FORWARD_ORIGINAL_AUTHENTICATION.json\",\n                                result[\"official_forward_original\"])\n            elif module == LATE_MODULE:\n                result[\"late_original\"][\"raw_decode_and_identity_verification\"] = \"EXACT_BEFORE_INSTALL\"\n                atomic_json(output / \"LATE_ORIGINAL_AUTHENTICATION.json\", result[\"late_original\"])\n            else:\n                result[\"legacy_qualified_originals\"].append({\n                    \"module\": module, \"basis_record\": row,\n                    \"raw_decode_and_identity_verification\": \"EXACT_BEFORE_INSTALL\",\n                    \"qualification_changed\": False, \"official_producer_inferred\": False})\n                atomic_json(output / \"LEGACY_QUALIFIED_ORIGINALS.json\", result[\"legacy_qualified_originals\"])\n",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "require all five original raw identities",
+      "before": "        actual_files = {p.relative_to(old_library).as_posix() for p in old_library.rglob(\"*\") if p.is_file()}\n",
+      "after": "        require(all(record[\"raw_decode_and_identity_verification\"] == \"EXACT_BEFORE_INSTALL\"\n                    for record in recent_records.values()) and len(recent_records) == 5,\n                \"all five selected recent raw identities exact before installation\")\n        result[\"recent_originals\"][\"status\"] = \"ALL_FIVE_SELECTED_ORIGINAL_RAW_IDENTITIES_EXACT_BEFORE_INSTALL\"\n        result[\"recent_originals\"][\"raw_decode_and_identity_verification\"] = \"EXACT_BEFORE_INSTALL\"\n        atomic_json(output / \"RECENT_ORIGINAL_AUTHENTICATION.json\", result[\"recent_originals\"])\n        actual_files = {p.relative_to(old_library).as_posix() for p in old_library.rglob(\"*\") if p.is_file()}\n",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "restored file count",
+      "before": "\"exact 25 restored import files\"",
+      "after": "\"exact 31 restored import files\"",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "restoration status",
+      "before": "\"EXACT_2_ORIGINALS_RESTORED\"",
+      "after": "\"EXACT_8_ORIGINALS_RESTORED\"",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "original result counts",
+      "before": "        result[\"restored_original_count\"] = 25\n",
+      "after": "        result[\"restored_original_count\"] = 31\n        result[\"restored_recent_original_success_count\"] = 5\n        result[\"restored_legacy_qualified_original_count\"] = 2\n",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "verification state",
+      "before": "\"VERIFYING_TWO_LIVE118_OBSTRUCTION_SOURCES\"",
+      "after": "\"VERIFYING_ELEVEN_FRESH18_SOURCES\"",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "success state",
+      "before": "\"FRESH18_ELEVEN_OFFICIAL_VERIFICATION_PASS\" if len(passed) == 2",
+      "after": "\"FRESH18_ELEVEN_OFFICIAL_VERIFICATION_PASS\" if len(passed) == 11",
+      "count": 1,
+      "replace_all": false
+    },
+    {
+      "label": "exit count",
+      "before": "exit_code = 0 if len(passed) == 2 else 1",
+      "after": "exit_code = 0 if len(passed) == 11 else 1",
+      "count": 1,
+      "replace_all": false
+    }
+  ],
+  "inverse_pass": true,
+  "prepublication_utility_history": [
+    {
+      "error": "reverse count family LIVE118_OBSTRUCTION_TWO",
+      "correction": "Perform family replacements first before creating new success literals."
+    },
+    {
+      "error": "verification state count 0",
+      "correction": "Target the exact original VERIFYING_TWO_LIVE118_OBSTRUCTION_SOURCES literal."
+    }
+  ],
+  "external_mutations_before_preparation_failures": 0,
+  "subject_or_fixture_invocations": 0
+}

@@ -1,0 +1,132 @@
+import P196.W20ScalarT240.ClockZeroThreeRowBoundaryCompatibility
+import P196.W20ScalarT240.CarryTaggedPrefixTransport
+
+namespace W20ScalarT240.TwoStepCarryTaggedPrefixTransport
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport ActualPrefixForward
+open PrefixTreeMembership CarryTaggedPrefixTransport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+/-- Two consecutive actual partial edges retain all three inward bits.
+Both ordinary edge checks, both guards and both necessary physical conditions
+are explicit. The actual consumer starts at a clock-zero phase. -/
+def twoStepClaim (s : Nat) (src0 src1 : List (List Nat))
+    (dst0 dst1 : PrefixTree) (guardR guardS : List Nat → Bool) : Prop :=
+  ∀ c d e : Fin 2,
+    (selectRows c.val src0 src1).all (fun q =>
+      let r := (partialRaw s q c.val).drop (advance s)
+      let z := (partialRaw (s+1) r d.val).drop (advance (s+1))
+      decide (
+        partialEdgeB s q r c.val=true →
+        partialEdgeB (s+1) r z d.val=true →
+        guardR r=true →
+        guardS z=true →
+        ClockOneBoundaryCompatibility.boundaryCompatible
+          (s+1) r d.val e.val=true →
+        ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+          s q r c.val d.val e.val=true →
+        PrefixTreeMembership.contains z (selectTree e.val dst0 dst1)=true))=true
+
+/-- Propagate two actual edges from a clock-zero phase. The intermediate and
+final inward carries remain bound to their own actual rows. The second edge
+can be phase52 and the final row phase53; ordinary prefix trees are reused. -/
+theorem caps_two_step_tagged_tree_forward_mem
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤51) (hclock : clock s=0)
+    (k : Nat) (hk0 : 0<k) (hkw : k≤width)
+    (src0 src1 : List (List Nat)) (dst0 dst1 : PrefixTree)
+    (guardR guardS : List Nat → Bool)
+    (hsrc : (rows.getD (b+s) []).take k ∈
+      selectRows (highCarry (b+s) (rows.getD (b+s) []) k) src0 src1)
+    (hguardR : guardR ((rows.getD (b+(s+1)) []).take k)=true)
+    (hguardS : guardS ((rows.getD (b+(s+2)) []).take (k-advance (s+1)))=true)
+    (hstep : twoStepClaim s src0 src1 dst0 dst1 guardR guardS) :
+    (rows.getD (b+(s+2)) []).take (k-advance (s+1)) ∈
+      PrefixTreeMembership.members
+        (selectTree (highCarry (b+(s+2)) (rows.getD (b+(s+2)) [])
+          (k-advance (s+1))) dst0 dst1) := by
+  let q := (rows.getD (b+s) []).take k
+  let r := (rows.getD (b+(s+1)) []).take k
+  let z := (rows.getD (b+(s+2)) []).take (k-advance (s+1))
+  let first := highCarry (b+s) (rows.getD (b+s) []) k
+  let middle := highCarry (b+(s+1)) (rows.getD (b+(s+1)) []) k
+  let following := highCarry (b+(s+2)) (rows.getD (b+(s+2)) []) (k-advance (s+1))
+  have hodd : s%2≠0 := by
+    intro heven
+    simp [clock,heven] at hclock
+  have hnot4 : s%4≠0 := by omega
+  have hmove0 : advance s=0 := by
+    simp only [advance,if_neg hnot4]
+  have edgeQR : partialEdgeB s q r first=true := by
+    have h := caps_window_partial_edge width rows hc b hb s (by omega) k hk0 hkw
+    simpa only [hmove0,Nat.sub_zero] using h
+  have edgeRS : partialEdgeB (s+1) r z middle=true :=
+    caps_window_partial_edge width rows hc b hb (s+1) (by omega) k hk0 hkw
+  have outputQR := ActualPrefixForward.partial_edge_forward s q r first edgeQR
+  have outputRS := ActualPrefixForward.partial_edge_forward (s+1) r z middle edgeRS
+  have finalTime : b+(s+2)<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have finalBound : following≤1 := by
+    have payload := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge
+      width rows hc (b+(s+2)) finalTime
+    simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload
+    rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,_⟩,_⟩,hbS⟩,_⟩,_⟩,_⟩,_⟩
+    have boundS : ∀ x∈rows.getD (b+(s+2)) [],x≤18 := by
+      simpa only [List.all_eq_true,decide_eq_true_eq] using hbS
+    exact norm_carry_le_one
+      ((rows.getD (b+(s+2)) []).drop (k-advance (s+1))).reverse
+      (scalarCarry (b+(s+2)))
+      (fun x hx => boundS x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))
+      (scalarCarry_le_one (b+(s+2)))
+  have nextMod4 : (b+(s+1))%4=(s+1)%4 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have nextAdvance : advance (b+(s+1))=advance (s+1) := by
+    simp only [advance,nextMod4]
+  have timeOne : b+s+1=b+(s+1) := by omega
+  have timeTwo : b+s+2=b+(s+2) := by omega
+  have followingTime : b+(s+1)+1=b+(s+2) := by omega
+  have compatOne := ClockOneBoundaryCompatibility.caps_boundary_compatible
+    width rows hc (b+(s+1)) (by omega) k hk0 hkw
+  rw [nextAdvance,followingTime] at compatOne
+  change ClockOneBoundaryCompatibility.boundaryCompatible
+    (b+(s+1)) r middle following=true at compatOne
+  rw [CarryTaggedPrefixTransport.boundaryCompatible_offset
+    b (s+1) hb r middle following] at compatOne
+  have compatThree := ClockZeroThreeRowBoundaryCompatibility.caps_boundary_compatible
+    width rows hc (b+s) (by omega) k hk0 hkw
+  rw [timeOne,timeTwo,nextAdvance] at compatThree
+  change ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+    (b+s) q r first middle following=true at compatThree
+  rw [ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible_offset
+    b s hb q r first middle following] at compatThree
+  let c : Fin 2 := ⟨first,Nat.lt_succ_of_le outputQR.1⟩
+  let d : Fin 2 := ⟨middle,Nat.lt_succ_of_le outputRS.1⟩
+  let e : Fin 2 := ⟨following,Nat.lt_succ_of_le finalBound⟩
+  let generatedR := (partialRaw s q first).drop (advance s)
+  let generatedS := (partialRaw (s+1) generatedR middle).drop (advance (s+1))
+  have sameR : generatedR=r := outputQR.2.symm
+  have sameS : generatedS=z := by
+    change (partialRaw (s+1) generatedR middle).drop (advance (s+1))=z
+    rw [sameR]
+    exact outputRS.2.symm
+  have certificate := of_decide_eq_true
+    (List.all_eq_true.mp (hstep c d e) q hsrc)
+  change partialEdgeB s q generatedR first=true →
+    partialEdgeB (s+1) generatedR generatedS middle=true →
+    guardR generatedR=true →
+    guardS generatedS=true →
+    ClockOneBoundaryCompatibility.boundaryCompatible
+      (s+1) generatedR middle following=true →
+    ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+      s q generatedR first middle following=true →
+    PrefixTreeMembership.contains generatedS
+      (selectTree following dst0 dst1)=true at certificate
+  rw [sameR,sameS] at certificate
+  exact PrefixTreeMembership.contains_mem z (selectTree following dst0 dst1)
+    (certificate edgeQR edgeRS hguardR hguardS compatOne compatThree)
+
+#print axioms caps_two_step_tagged_tree_forward_mem
+end W20ScalarT240.TwoStepCarryTaggedPrefixTransport

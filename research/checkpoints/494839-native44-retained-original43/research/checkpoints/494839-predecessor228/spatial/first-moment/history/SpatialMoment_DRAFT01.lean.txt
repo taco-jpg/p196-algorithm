@@ -1,0 +1,251 @@
+import P196.W20ScalarT240.Mass
+
+/-!
+A positional identity for the actual complete W20/T240 edge.
+Moments use the original left-to-right coefficient order. Reverse-normalization
+carry lists are reversed back before their spatial moments are taken.
+Both actual normalization exits, moving crops, appended scalar and the
+physical239-to0 edge are retained. This is not a cap-existence theorem.
+-/
+namespace W20ScalarT240.SpatialMoment
+open W20ScalarGauge
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+/-- Zero-based first spatial moment: sum_i i*q_i. -/
+def moment : List Nat → Nat
+  | [] => 0
+  | _ :: xs => moment xs + xs.sum
+
+/-- Every outgoing quotient, in the normalization scan order. -/
+def carryWord : List Nat → Nat → List Nat
+  | [], _ => []
+  | x :: xs, c => (x + c) / 10 :: carryWord xs ((x + c) / 10)
+
+theorem carryWord_length (q : List Nat) (c : Nat) :
+    (carryWord q c).length = q.length := by
+  induction q generalizing c with
+  | nil => rfl
+  | cons x xs ih => simp only [carryWord, List.length_cons, ih]
+
+theorem carryWord_sum (q : List Nat) (c : Nat) :
+    (carryWord q c).sum = PaperMultiBand.carryMass q c := by
+  induction q generalizing c with
+  | nil => rfl
+  | cons x xs ih => simp only [carryWord, List.sum_cons, PaperMultiBand.carryMass, ih]
+
+theorem moment_append (A B : List Nat) :
+    moment (A ++ B) = moment A + moment B + A.length * B.sum := by
+  induction A with
+  | nil => simp [moment]
+  | cons x xs ih =>
+      simp only [List.cons_append, moment, ih, List.sum_append,
+        List.length_cons, Nat.add_mul, Nat.one_mul]
+      omega
+
+theorem moment_reverse (q : List Nat) :
+    moment q.reverse + moment q + q.sum = q.length * q.sum := by
+  induction q with
+  | nil => simp [moment]
+  | cons x xs ih =>
+      simp only [List.reverse_cons, moment_append, moment, List.sum_cons,
+        List.sum_nil, Nat.add_zero, List.length_reverse, List.length_cons,
+        Nat.mul_add, Nat.add_mul, Nat.one_mul]
+      omega
+
+theorem moment_zip_add (A B : List Nat) (hlen : A.length = B.length) :
+    moment (List.zipWith (· + ·) A B) = moment A + moment B := by
+  induction A generalizing B with
+  | nil => cases B <;> simp_all [moment]
+  | cons x xs ih =>
+      cases B with
+      | nil => simp at hlen
+      | cons y ys =>
+          have ht : xs.length = ys.length := by simpa using hlen
+          have hm := ih ys ht
+          have hs := Agent2Exterior.sum_zipWith_add xs ys ht
+          simp only [List.zipWith_cons_cons, moment]
+          omega
+
+/-- This is the byte-equivalent adapter used privately by accepted Mass. -/
+private theorem norm_eq_agent109 (q : List Nat) (c : Nat) :
+    norm q c = Agent109.norm q c := by
+  induction q generalizing c with
+  | nil => rfl
+  | cons x xs ih => simp only [norm, Agent109.norm, ih]
+
+private theorem norm_sum (q : List Nat) (c : Nat) :
+    (norm q c).1.sum + (norm q c).2 +
+      9 * PaperMultiBand.carryMass q c = q.sum + c := by
+  simpa only [norm_eq_agent109] using PaperMultiBand.norm_sum_exact q c
+
+/-- Positional refinement of the accepted normalization mass identity. -/
+theorem norm_moment (q : List Nat) (c : Nat) :
+    moment (norm q c).1 + 9 * moment (carryWord q c) +
+      q.length * (norm q c).2 =
+      moment q + PaperMultiBand.carryMass q c := by
+  induction q generalizing c with
+  | nil => simp [norm, moment, carryWord, PaperMultiBand.carryMass]
+  | cons x xs ih =>
+      have hm := ih ((x + c) / 10)
+      have hs := norm_sum xs ((x + c) / 10)
+      simp only [norm, moment, carryWord, List.length_cons,
+        PaperMultiBand.carryMass, carryWord_sum, Nat.mul_add,
+        Nat.add_mul, Nat.one_mul]
+      omega
+
+/-- Both carry moments use the original coefficient order. -/
+def pairCarryMoment (q : List Nat) (l c : Nat) : Nat :=
+  moment (carryWord q l) + moment (carryWord q.reverse c).reverse
+
+/-- The reverse exit h is essential: omitting it loses the position-zero
+boundary contribution when the reverse scan is put back in row order. -/
+theorem pair_moment (q : List Nat) (l c h : Nat)
+    (hl : (norm q l).2 = c) (hh : (norm q.reverse c).2 = h) :
+    moment (norm q l).1 + moment (norm q.reverse c).1.reverse +
+      9 * pairCarryMoment q l c + c + PaperMultiBand.carryMass q.reverse c =
+      2 * moment q + PaperMultiBand.carryMass q l + h := by
+  have hL := norm_moment q l
+  rw [hl] at hL
+  have hR := norm_moment q.reverse c
+  rw [List.length_reverse, hh] at hR
+  have hS := norm_sum q.reverse c
+  rw [hh, Agent2Exterior.sum_reverse] at hS
+  have hQ := moment_reverse q
+  have hD := moment_reverse (norm q.reverse c).1
+  have hK := moment_reverse (carryWord q.reverse c)
+  rw [norm_length_eq, List.length_reverse] at hD
+  rw [carryWord_length, List.length_reverse, carryWord_sum] at hK
+  have hK9 := congrArg (fun n : Nat => 9 * n) hK
+  simp only [Nat.mul_add] at hK9
+  have hSw := congrArg (fun n : Nat => q.length * n) hS
+  simp only [Nat.mul_add] at hSw
+  rw [Nat.mul_left_comm q.length 9 (PaperMultiBand.carryMass q.reverse c)] at hSw
+  unfold pairCarryMoment
+  simp only [Nat.mul_add]
+  omega
+
+def lowCarryMass (t : Nat) (q : List Nat) : Nat :=
+  PaperMultiBand.carryMass q (leftLow t (cut t))
+
+def highCarryMass (t : Nat) (q : List Nat) : Nat :=
+  PaperMultiBand.carryMass q.reverse (scalarCarry t)
+
+def edgeCarryMoment (t : Nat) (q : List Nat) : Nat :=
+  pairCarryMoment q (leftLow t (cut t)) (scalarCarry t)
+
+/-- Exact balanced spatial law. The width terms are the actual crop/scalar
+terms, not a translation-invariant approximation. -/
+theorem edge_moment_exact (width t : Nat) (src dst : List Nat)
+    (he : edgeB width t src dst = true) :
+    moment dst + advance t * dst.sum + 9 * edgeCarryMoment t src +
+      (1 - clock t) * scalarCarry t +
+      (1 + 9 * clock t) * highCarryMass t src +
+      clock t * width * scalarDigit t =
+    2 * moment src + lowCarryMass t src +
+      (1 - clock t) * leftHigh t (cut t) +
+      2 * advance t * width * scalarDigit t + clock t * src.sum := by
+  have h := he
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨hw, hlen⟩, hdlen⟩, _⟩, _⟩, hl⟩, hh⟩, _⟩
+  let U := (norm src (leftLow t (cut t))).1
+  let V := (norm src.reverse (scalarCarry t)).1.reverse
+  have hU : U.length = width := by
+    simp only [U, norm_length_eq, hlen]
+  have hV : V.length = width := by
+    simp only [V, List.length_reverse, norm_length_eq, hlen]
+  have hp := pair_moment src (leftLow t (cut t))
+    (scalarCarry t) (leftHigh t (cut t)) hl hh
+  have hp' :
+      moment U + moment V + 9 * edgeCarryMoment t src +
+        scalarCarry t + highCarryMass t src =
+        2 * moment src + lowCarryMass t src + leftHigh t (cut t) := hp
+  have hs := norm_sum src.reverse (scalarCarry t)
+  rw [hh, Agent2Exterior.sum_reverse] at hs
+  have hs' :
+      V.sum + leftHigh t (cut t) + 9 * highCarryMass t src =
+        src.sum + scalarCarry t := by
+    simpa only [V, Agent2Exterior.sum_reverse, highCarryMass] using hs
+  have hwindow : rawWindow width t src =
+      window (clock t) (leftHighDigit t (cut t + 19)) (scalarDigit t) U V := by
+    simpa only [rawR_zero, digitR, carryR, scalarR, Nat.add_zero,
+      scalarCarry, scalarDigit, U, V] using
+      rawR_window 0 width t src hw hlen
+  have hg : clock t = 0 ∨ clock t = 1 := by
+    unfold clock
+    split <;> simp
+  have rawMoment :
+      moment (rawWindow width t src) + clock t * width * scalarDigit t =
+        moment U + moment V + 2 * width * scalarDigit t + clock t * V.sum := by
+    rcases hg with hg | hg
+    · rw [hwindow]
+      simp only [window, hg, ↓reduceIte, Nat.zero_mul, Nat.add_zero]
+      rw [moment_zip_add _ _ (by
+        simp only [List.length_append, List.length_singleton, hU, hV])]
+      simp only [moment_append, moment, List.sum_cons, List.sum_nil,
+        Nat.add_zero, hU, hV]
+      omega
+    · rw [hwindow]
+      simp only [window, hg, Nat.one_ne_zero, ↓reduceIte, Nat.one_mul]
+      rw [moment_zip_add _ _ (by
+        simp only [List.length_append, List.length_singleton,
+          List.length_cons, hU, hV])]
+      simp only [moment_append, moment, List.sum_cons, List.sum_nil,
+        Nat.add_zero, hU]
+      omega
+  have heR : edgeR 0 width t src dst = true := by
+    simpa only [edgeR_zero] using he
+  have hcrop : rawWindow width t src =
+      if advance t = 1 then (leftRow ((t + 1) % 240)).getD (cut t % 20) 0 :: dst
+      else dst ++ [scalar ((t + 1) % 240)] := by
+    simpa only [rawR_zero, scalarR, Nat.add_zero] using
+      edge_raw_eq 0 width t src dst heR
+  have hscalar := (scalar_facts_all t).2.2.2
+  have ha : advance t = 0 ∨ advance t = 1 := by
+    unfold advance
+    split <;> simp
+  rcases ha with ha | ha <;> rcases hg with hg | hg
+  all_goals
+    rw [hcrop] at rawMoment
+    simp only [ha, hg, Nat.zero_ne_one, ↓reduceIte, moment_append, moment,
+      List.sum_cons, List.sum_nil, Nat.add_zero, hdlen, hscalar,
+      Nat.zero_mul, Nat.mul_zero, Nat.one_mul, Nat.mul_one,
+      Nat.sub_zero, Nat.sub_self, Nat.mul_assoc, Nat.mul_left_comm width 2] at rawMoment ⊢
+    omega
+
+/-- A positional congruence with the carry moments eliminated modulo9. -/
+theorem edge_moment_mod9 (width t : Nat) (src dst : List Nat)
+    (he : edgeB width t src dst = true) :
+    (moment dst + advance t * dst.sum + (1 - clock t) * scalarCarry t +
+      highCarryMass t src + clock t * width * scalarDigit t) % 9 =
+    (2 * moment src + lowCarryMass t src + (1 - clock t) * leftHigh t (cut t) +
+      2 * advance t * width * scalarDigit t + clock t * src.sum) % 9 := by
+  have h := edge_moment_exact width t src dst he
+  simp only [Nat.add_mul, Nat.one_mul, Nat.mul_assoc] at h
+  omega
+
+/-- All240 actual steps, including the genuine final target rows[0]. -/
+theorem caps_moment_exact (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :
+    moment (rows.getD ((t + 1) % 240) []) +
+      advance t * (rows.getD ((t + 1) % 240) []).sum +
+      9 * edgeCarryMoment t (rows.getD t []) +
+      (1 - clock t) * scalarCarry t +
+      (1 + 9 * clock t) * highCarryMass t (rows.getD t []) +
+      clock t * width * scalarDigit t =
+    2 * moment (rows.getD t []) + lowCarryMass t (rows.getD t []) +
+      (1 - clock t) * leftHigh t (cut t) +
+      2 * advance t * width * scalarDigit t + clock t * (rows.getD t []).sum := by
+  have h := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact edge_moment_exact width t _ _
+    (List.all_eq_true.mp h.2 t (List.mem_range.mpr ht))
+
+#print axioms moment_reverse
+#print axioms norm_moment
+#print axioms pair_moment
+#print axioms edge_moment_exact
+#print axioms edge_moment_mod9
+#print axioms caps_moment_exact
+end W20ScalarT240.SpatialMoment

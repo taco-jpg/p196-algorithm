@@ -1,0 +1,19 @@
+# P196 checkpoint190 — continue immediately
+
+All four global goals remain UNDECIDED. Current new sources are explicitly NOT_INVOKED, even where source peers are closed.
+
+## Actual mathematical progress
+Code1 pending-two source01e2e7906b3db4afc9dc628bff6074e4e5553cfb is complete with independent415-check peer614725857feedf8312b27d04e0f2557ced1904d6. Seven prints/nine own declarations. All ten surviving filtered code1 pending-two rows share head[18,11,6,13,16,15,9,7,6,11,18,0,9]. SAMEactualH22(13)=1 is forced by the sourcegate. Existing actual forward bridge gives phase23prefix[16,11,8,10,11,13,5,17,13,8,11,9,10]. Its last10 contradicts SAMEpackedcode1's phase23gate0. No phase27/phase36 hypotheses or new row witnesses are used; width15 remains explicit.
+The final code1 cover leaves unchangedFresh OR exactthirdOneRow[18,11,6,13,16,15,9,7,6,11,18,9,9,9,9] with SAMEactualH15=1.
+New third trace source17c23d9367518140d041b0f901b787da04e040a3 is complete, peer queued. It preserves the initial singleton/inlet and consecutive SAME actual rows: one phase23 prefix, two phase24 prefixes, and two phase25 prefixes [8,12,10,5,11,10,9,13,16,11,11,10,1,0/1]. Six prints/three finite certificates. Exact original seven row/inlet evaluations are retained at aee91eb290f0a1e3a5e7e16f071f26a9ccdce13e. No partial-edge pruning or actual existence is claimed. No phase25 provider inclusion has been established.
+The prior gate4 peer5079 and EarlierTwo peer1928 remain closed. Root's component/Fresh-contract peerdf4104c2 passes350 source/type checks; all original witnesses are preserved and three Fresh finite claims remain explicit.
+
+## Repairs and original custody
+Root exact6+6 repair peer2fbd22847c458a508ae9829c238000da69904288 closes3473 checks. The six observed Through27 failures receive30 explicit unfolds; six blocked Through36 files receive54 preventive unfolds. All246 declaration types/138prints remain exact and162 other whole declarations are unchanged. Fourteen successful sources are untouched.
+Through45 independent peerd5b7f6bdcf3de385b2edf91374873866c3fa6a6e closes1226 checks for nine files/55 unfolds/128types/73prints. Conditional13 remains13subjects/78prints, with exactsourcebindinga33a835b. Preventive changes are not observed compiler failures.
+OriginalNative33 RESULT e7d7b0eb remains14PASS/6failed/13blocked,613-check authenticationa3eced1b. Exact evidence is now published at315dac58031771ba87f199296d4191635f78a33b on research/494839-through36-light-evidence-52068797408. Root's271-check custody reviewf37499c8 preserves117 old leaves plus135 exact additions. The14 original gzip streams and all logs/metadata are durable. Raw14 verification/install is still pending and mandatory before new sources use them. Failed sorryAx outputs stay rejected. Forward stays QUALIFIED_LOCAL_DIAGNOSTIC_ONLY; canonical/ledgerfalse.
+Native47 remains active asof07:49:11UTC, originalacquisitions0. Runtime exclusively owns original acquisition/decode/install and future native activation. Remaining19 and conditional13 cohorts are separately in preparation, unactivated, excluding14 already-successful modules.
+
+## Current coordinated work
+Root continues the actual code1third phase25 branch and prepares exact full source checkpoints. Frontier owns conditional13 projection and queued third-trace peer. Semantic's disjoint new phase22/code3 implication over685 saved Freshrows succeeded in its once-released1370-pair computation: every target lies in Fresh.forced23_1Tree. Its complete Lean finite packet remains in progress outside this snapshot; retrieve its handoff, do not repeat the computation.
+Original4238 remains UNOBSERVED/no retry. Completed22→27,27→36,36→45 and old1512-row projection are not replayed. Read Issue505 current deltas before new directions. All new sources stay outside the verified tree until actual verification. HostOFFLINE, no probes. Publish meaningful work every15–20active minutes or major advance, then continue.

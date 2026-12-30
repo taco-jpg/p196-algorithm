@@ -1,0 +1,36 @@
+  const coverExpr=(x,y,z)=>"(contains [5,"+x+","+y+","+z+"] deadTree65 || contains [5,"+x+","+y+","+z+"] liveTree65) = true";
+  const disjunction=name=>Array.from({length:19},(_v,i)=>name+"="+i).join(" ∨ ");
+  const alternatives=name=>Array.from({length:19},()=>name).join(" | ");
+  for(let x=0;x<19;x++){
+    let body="";
+    for(let y=0;y<19;y++){
+      const name="coverCell"+pad(x)+"_"+pad(y);
+      body+="theorem "+name+" : ∀ z : Fin 19,\n    "+coverExpr(String(x),String(y),"z.val")+" := by\n  decide +kernel\n\n"+print(name)+"\n";
+      coverageCells.push({x,y,theorem:name,z_values:19});
+    }
+    const name="coverFirst"+pad(x);
+    body+="theorem "+name+" (y z : Fin 19) :\n    "+coverExpr(String(x),"y.val","z.val")+" := by\n"+
+      "  have hylt : y.val<19 := y.isLt\n  have hy : "+disjunction("y.val")+" := by omega\n  rcases hy with "+alternatives("hy")+"\n";
+    for(let y=0;y<19;y++)body+="  · simpa only [hy] using coverCell"+pad(x)+"_"+pad(y)+" z\n";
+    body+="\n"+print(name);add("Cover"+pad(x),[mod+"DeadTree65",mod+"Live65"],body,"initial_cover_fixed_first",65);
+  }
+  let cover="theorem coverFinite (x y z : Fin 19) :\n    "+coverExpr("x.val","y.val","z.val")+" := by\n"+
+    "  have hxlt : x.val<19 := x.isLt\n  have hx : "+disjunction("x.val")+" := by omega\n  rcases hx with "+alternatives("hx")+"\n";
+  for(let x=0;x<19;x++)cover+="  · simpa only [hx] using coverFirst"+pad(x)+" y z\n";
+  cover+="\ntheorem coverage65 (q : List Nat) (hq : q∈universe65) :\n    q∈deadAt65 ∨ q∈live65 := by\n"+
+    "  unfold universe65 at hq\n  rcases List.mem_flatMap.mp hq with ⟨x,hx,hxy⟩\n"+
+    "  rcases List.mem_flatMap.mp hxy with ⟨y,hy,hyz⟩\n  rcases List.mem_map.mp hyz with ⟨z,hz,hqz⟩\n"+
+    "  subst q\n  have h := coverFinite ⟨x,List.mem_range.mp hx⟩ ⟨y,List.mem_range.mp hy⟩ ⟨z,List.mem_range.mp hz⟩\n"+
+    "  rcases Bool.or_eq_true.mp h with hd | hl\n"+
+    "  · exact Or.inl (contains_mem [5,x,y,z] deadTree65 hd)\n"+
+    "  · exact Or.inr (contains_mem [5,x,y,z] liveTree65 hl)\n\n"+print("coverFinite")+print("coverage65");
+  add("Coverage",Array.from({length:19},(_v,x)=>mod+"Cover"+pad(x)),cover,"complete_initial_cover",65);
+  let aggregate="def deadTree (s : Nat) : PrefixTree :=\n  match s with\n";
+  for(let s=65;s<=79;s++)aggregate+="  | "+s+" => deadTree"+s+"\n";
+  aggregate+="  | _ => .empty\n\ntheorem allSteps (s : Nat) (hs0 : 65≤s) (hs1 : s≤78) :\n"+
+    "    treeStepClaim s (members (deadTree s)) (deadTree (s+1)) (headGuard (s+1)) := by\n"+
+    "  have hs : "+Array.from({length:14},(_v,i)=>"s="+(65+i)).join(" ∨ ")+" := by omega\n"+
+    "  rcases hs with "+Array.from({length:14},()=>"rfl").join(" | ")+"\n";
+  for(let s=65;s<=78;s++)aggregate+="  · exact step"+s+"\n";
+  aggregate+="\ntheorem empty79 : members (deadTree 79)=[] := by\n  rfl\n\n"+print("allSteps")+print("empty79");
+  add("Finite",[...Array.from({length:14},(_v,i)=>mod+"Step"+(65+i)),mod+"Coverage"],aggregate,"aggregate");

@@ -1,0 +1,44 @@
+import hashlib, json, os, pathlib, resource, subprocess, time
+work = pathlib.Path("/workspace/scratch/494839441414/semantic_forward22_to36")
+source = work / "Forward22To36Probe.lean"
+binary = "/workspace/scratch/efe76f9f3d86/manager181/local_runtime_recovery_0412/owned_instance_v2/runtime/toolchain/bin/lean"
+output = work / "attempt01.log"
+record = work / "attempt01.run.json"
+if output.exists() or record.exists():
+    raise RuntimeError("Attempt01 evidence already exists; no implicit rerun")
+before = source.read_bytes()
+env = dict(os.environ)
+env["LEAN_PATH"] = "/workspace/scratch/494839441414/runtime_diagnostic_accepted50_51834259328/lib/lean"
+def limits():
+    resource.setrlimit(resource.RLIMIT_AS, (6442450944, 6442450944))
+started = time.monotonic()
+with output.open("xb") as log:
+    try:
+        process = subprocess.run([binary, "-j", "1", str(source)], cwd=work, env=env,
+            stdout=log, stderr=subprocess.STDOUT, timeout=1200, preexec_fn=limits)
+        result = process.returncode
+    except subprocess.TimeoutExpired:
+        result = "TIMEOUT_1200"
+elapsed = time.monotonic() - started
+usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+receipt = {
+    "schema": "p196-forward22-to36-computation-only-v1",
+    "subject": "Forward22To36Probe.lean",
+    "exit_code": result,
+    "elapsed_seconds": elapsed,
+    "peak_rss_kib": usage.ru_maxrss,
+    "source_sha256_before": hashlib.sha256(before).hexdigest(),
+    "source_unchanged": source.read_bytes() == before,
+    "log_sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
+    "log_bytes": output.stat().st_size,
+    "bounds": {"seconds": 1200, "address_space_bytes": 6442450944, "threads": 1},
+    "runtime_provenance": "qualified reported Lean4.19; full distribution not authenticated",
+    "computation_code_language": "Lean",
+    "proof_or_cap_claim": False,
+    "old_proof_compiles": 0,
+    "old_proof_replays": 0,
+    "native_acceptance": False,
+    "object_adoption": False
+}
+record.write_text(json.dumps(receipt, indent=2) + "\n")
+print(json.dumps(receipt))

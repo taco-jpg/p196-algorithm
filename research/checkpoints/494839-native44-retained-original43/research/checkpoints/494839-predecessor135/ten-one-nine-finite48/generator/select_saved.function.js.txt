@@ -1,0 +1,32 @@
+function selectTenOneNineSaved(parent) {
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),key=q=>q.join(",");
+  const need=(ok,label)=>{if(!ok)throw Error(label);};
+  const initial=parent.parameters.flatMap((p,i)=>p.V===10&&p.K===1&&p.x===9&&p.y>=1&&p.y<=18?[i]:[]);
+  need(initial.length===18,"all18 positive y seeds");
+  need(initial.every(i=>same(parent.parameters[i].row,parent.early_stages[0].states[i])),"initial row-index identity");
+  const selectChain=(stages,indices,name)=>{
+    let active=[...indices].sort((a,b)=>a-b);
+    const out=[{phase:stages[0].phase,states:active.map(i=>stages[0].states[i]),parent_chain:name,parent_indices:active,edges:[],parent_edge_indices:[]}];
+    for(let j=1;j<stages.length;j++){
+      const from=new Map(active.map((n,i)=>[n,i]));
+      const chosen=stages[j].edges.flatMap((e,i)=>from.has(e[0])?[{e,i}]:[]);
+      need(chosen.every(({e})=>e.length===3&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<stages[j-1].states.length&&(e[1]===0||e[1]===1)&&Number.isInteger(e[2])&&e[2]>=0&&e[2]<stages[j].states.length),"saved edge domains "+name+" "+stages[j].phase);
+      const next=[...new Set(chosen.map(({e})=>e[2]))].sort((a,b)=>a-b),to=new Map(next.map((n,i)=>[n,i]));
+      out.push({phase:stages[j].phase,states:next.map(i=>stages[j].states[i]),parent_chain:name,parent_indices:next,edges:chosen.map(({e})=>[from.get(e[0]),e[1],to.get(e[2])]),parent_edge_indices:chosen.map(({i})=>i)});
+      active=next;
+    }
+    return out;
+  };
+  const early=selectChain(parent.early_stages,initial,"early_stages"),last=early.at(-1),commonStart=parent.common_stages[0];
+  need(last.phase===36&&commonStart.phase===36,"same phase36 join");
+  const byOriginal=new Map(commonStart.original_indices.map((n,i)=>[n,i]));
+  const join36=last.parent_indices.map((n,i)=>({early_local:i,early_parent:n,saved_original:parent.at36_mapping_to_saved[n],common_parent:byOriginal.get(parent.at36_mapping_to_saved[n])}));
+  need(join36.every(j=>j.common_parent!==undefined&&same(last.states[j.early_local],commonStart.states[j.common_parent])),"complete phase36 exact-row join");
+  const common=selectChain(parent.common_stages,join36.map(j=>j.common_parent),"common_stages"),earlyRows=new Map(last.states.map((q,i)=>[key(q),i]));
+  const remap=common[0].states.map(q=>earlyRows.get(key(q)));
+  need(remap.every(i=>i!==undefined)&&new Set(remap).size===last.states.length,"phase36 bijection");
+  const stages=[...early,...common.slice(1).map((s,i)=>i?s:{...s,edges:s.edges.map(e=>[remap[e[0]],e[1],e[2]])})];
+  need(stages.at(-1).phase===45&&stages.at(-1).states.length===0&&stages.at(-1).edges.length===0,"empty phase45");
+  const counts={seeds:initial.length,rows:stages.reduce((a,s)=>a+s.states.length,0),edges:stages.reduce((a,s)=>a+s.edges.length,0),first_empty_phase:stages.find(s=>!s.states.length)?.phase};
+  return {schema:"p196-v10-k1-x9-positive-y-saved-selection-v1",status:"COMPUTATIONAL_SAVED_SELECTION_ONLY_NOT_LEAN_VERIFIED",seed_parameters:initial.map(i=>({...parent.parameters[i],parent_index:i})),stages,join36,counts,phase_counts:stages.map(s=>[s.phase,s.states.length,s.edges.length]),required_guards:["actual head domain every target","actual phase27 full seven-prefix [14,13,6,4,6,5,2]","actual phase36 fifth=13","official global terminal45 domain and actual TenNine exclusion"],width_lower_bound:12,conditional45_histories_used:false,late_branch_interfaces_required:false,model_calls:0,Lean_invocations:0};
+}

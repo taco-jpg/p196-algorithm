@@ -1,0 +1,275 @@
+def authenticate_core97_additions(manifest, gate, output):
+    require(manifest["additional_originals_api"] == CORE97_ADDITIONAL_ORIGINALS_API and
+            manifest["additional_metadata_bindings"] == CORE97_ADDITIONAL_METADATA_BINDINGS and
+            manifest["selected_additional_modules"] == list(CORE97_ADDITIONAL_MODULES),
+            "exact additional original metadata interface")
+    raw = (gate / "CORE97_ADDITIONAL_ORIGINALS_API.json").read_bytes()
+    verify_bytes(raw, CORE97_ADDITIONAL_ORIGINALS_API, "additional original API")
+    api = strict_json(raw)
+    require(api["schema"] == "p196-remaining97-core-two-additional-originals-api-v1" and
+            api["status"] == "EXACT_TWO_PUBLISHED_ORIGINAL_METADATA_ROWS_RAW_VERIFICATION_PENDING" and
+            api["counts"] == {"batches": 2, "complete_historical_subjects": 15,
+                "complete_historical_invocations": 8, "successful_originals": 6,
+                "failed_originals": 2, "blocked_originals": 7, "selected_originals": 2,
+                "selected_printed_axioms": 10, "metadata_files": 12} and
+            api["raw_verification_completed"] is False and api["raw_before_install_mandatory"] is True and
+            api["new_original_requests"] == api["payload_actions"] == api["old_source_compiles"] ==
+            api["old_proof_replays"] == 0 and api["canonical_acceptance"] is False and
+            api["ledger_adoption"] is False, "complete historical outcomes and pending raw boundary")
+    require(api["selected_modules"] == list(CORE97_ADDITIONAL_MODULES) and
+            api["original_objects"] == manifest["additional_originals"] == CORE97_ADDITIONAL_ROWS and
+            api["metadata_bindings"] == CORE97_ADDITIONAL_METADATA_BINDINGS and
+            api["batches"] == manifest["prior_additional_verifications"] and
+            set(api["batches"]) == set(CORE97_ADDITIONAL_BATCHES) == {"guard4", "small11"},
+            "exact two additional selected rows and complete prior histories")
+    current = {r["module"]: r for r in manifest["original_objects"]}
+    require(len(current) == len(manifest["original_objects"]) == 8 and
+            all(current.get(r["module"]) == r for r in CORE97_ADDITIONAL_ROWS) and
+            not set(CORE97_ADDITIONAL_MODULES).intersection(dict(SUBJECTS)),
+            "all current imports accounted for without successful subject replay")
+    directory = output / "core97-additional-original-metadata"
+    directory.mkdir(parents=True)
+    (directory / "CORE97_ADDITIONAL_ORIGINALS_API.json").write_bytes(raw)
+    docs = {}
+    for filename, pin in CORE97_ADDITIONAL_METADATA_BINDINGS.items():
+        require(Path(filename).name == filename and filename.endswith(".json"),
+                "fixed metadata basename")
+        data = (gate / filename).read_bytes()
+        verify_bytes(data, pin, "additional original metadata " + filename)
+        docs[filename] = strict_json(data)
+        (directory / filename).write_bytes(data)
+    selected = {}
+    for key, expected in CORE97_ADDITIONAL_BATCHES.items():
+        batch = api["batches"][key]
+        result = docs[batch["result_file"]]
+        auth = docs[batch["authentication_file"]]
+        locators = docs[batch["object_inventory_file"]]
+        review = docs[batch["root_release_file"]]
+        publication = docs[batch["custody"]["publication_file"]]
+        require(batch["original_identity"] == expected["identity"] and
+                batch["selected_modules"] == expected["selected_modules"] and
+                batch["counts"] == expected["counts"], "exact historical cohort identity and counts")
+        require(result["schema"] == batch["result_schema"] == expected["result_schema"] and
+                result["status"] == batch["result_status"] == "SUBJECT_FAILURES_PRESERVED" and
+                result["subjects"] == batch["original_subjects"] and
+                result["toolchain"] == batch["original_toolchain"] and
+                result["activation"] == batch["original_activation"],
+                "complete historical subject, process, activation and toolchain records")
+        identity, counts, custody = batch["original_identity"], batch["counts"], batch["custody"]
+        activation, toolchain = result["activation"], result["toolchain"]
+        require(activation["commit"] == identity["head_sha"] and
+                activation["run_id"] == str(identity["run_id"]) and activation["run_attempt"] == 1 and
+                activation["ready_only_inverse"] is True and activation["workflow_hash_only_inverse"] is True and
+                result["official_subjects"] == counts["subjects"] and
+                result["native_invocations"] == counts["invocations"] and
+                result["restored_original_count"] == counts["restored_originals"],
+                "exact historical invocation and restoration boundary")
+        require(toolchain["asset_id"] == 250981932 and toolchain["bytes"] == 343842845 and
+                toolchain["observed_archive_sha256"] ==
+                "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe" and
+                toolchain["version"] ==
+                "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\n" and
+                toolchain["version_process"]["returncode"] == 0 and
+                toolchain["version_process"]["termination"] is None and
+                toolchain["decompression"]["returncode"] == 0 and
+                toolchain["decompression"]["termination"] is None,
+                "authenticated original Lean 4.19 producer")
+        full = {r["module"]: r for r in result["subjects"]}
+        passed = {m: r for m, r in full.items() if r["status"] == "OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS"}
+        failed = {m: r for m, r in full.items() if r["status"] == "OFFICIAL_COMPILE_FAILED"}
+        blocked = {m: r for m, r in full.items() if r["status"] == "BLOCKED_BY_FAILED_SUBJECT"}
+        require(len(full) == len(result["subjects"]) == counts["subjects"] and
+                len(passed) == counts["pass"] and len(failed) == counts["failed"] and
+                len(blocked) == counts["blocked"] and set(full) == set(passed) | set(failed) | set(blocked) and
+                sum("execution" in r for r in full.values()) == counts["invocations"] and
+                sum(len(r["axioms"]) for r in passed.values()) == counts["accepted_prints"] and
+                result["successful_subjects"] == sorted(passed), "all original outcomes retained")
+        require(all("execution" in r and
+                    (r["execution"]["returncode"] != 0 or r["execution"]["termination"] is not None) and
+                    "object" not in r and "axioms" not in r for r in failed.values()) and
+                all("execution" not in r and "object" not in r and "axioms" not in r
+                    for r in blocked.values()), "failed and blocked records never become accepted originals")
+        require(review["candidate"] == custody["commit"] and review["tree"] == custody["tree"] and
+                review["sole_parent"] == custody["sole_parent"] and review["reference"] == custody["reference"] and
+                review["authentication"] == CORE97_ADDITIONAL_METADATA_BINDINGS[batch["authentication_file"]] and
+                review["canonical_acceptance"] is False and review["ledger_adoption"] is False,
+                "independent immutable original custody release")
+        if key == "guard4":
+            require(auth["schema"] == "p196.guard4.original_authentication.v1" and
+                    auth["status"] == "AUTHENTICATED_ORIGINAL_3_PASS_1_FAIL_COMPRESSED_CUSTODY_RAW_PENDING" and
+                    auth["checks_total"] == auth["checks_passed"] == len(auth["checks"]) == 234 and
+                    all(x["pass"] is True for x in auth["checks"]) and auth["failures"] == [] and
+                    auth["complete_subject_records"] == result["subjects"] and
+                    auth["result"] == CORE97_ADDITIONAL_METADATA_BINDINGS[batch["result_file"]] and
+                    auth["raw_gzip_decodes"] == auth["object_installations"] == 0 and
+                    auth["raw_identity_verified"] is False and auth["canonical_acceptance"] is False and
+                    auth["ledger_adoption"] is False, "complete Guard4 original authentication")
+            historical_identity = auth["original_identity"]
+            require(historical_identity["run"] == identity["run_id"] and
+                    historical_identity["job"] == identity["job_id"] and
+                    historical_identity["attempt"] == identity["run_attempt"] == 1 and
+                    historical_identity["head"] == identity["head_sha"] and
+                    historical_identity["original_log_requests"] == historical_identity["parser_invocations"] == 0 and
+                    auth["original_job_log_requests"] == auth["parser_factory_invocations"] == 1,
+                    "unchanged pre-intake identity snapshot and completed sole intake")
+            handoff = docs[custody["handoff_file"]]
+            readback = docs[custody["committed_readback_file"]]
+            require(handoff["candidate"] == custody["commit"] and handoff["tree"] == custody["tree"] and
+                    handoff["sole_parent"] == custody["sole_parent"] and
+                    handoff["proposed_ref"] == custody["reference"] and
+                    handoff["authentication"] == CORE97_ADDITIONAL_METADATA_BINDINGS[batch["authentication_file"]] and
+                    handoff["result"] == CORE97_ADDITIONAL_METADATA_BINDINGS[batch["result_file"]] and
+                    handoff["object_locators"] == CORE97_ADDITIONAL_METADATA_BINDINGS[batch["object_inventory_file"]] and
+                    handoff["readback"] == CORE97_ADDITIONAL_METADATA_BINDINGS[custody["committed_readback_file"]] and
+                    handoff["source_outcomes"] == {"pass": 3, "failed": 1, "blocked": 0} and
+                    handoff["successful_prints"] == 14 and handoff["raw_gzip_decodes"] == 0 and
+                    handoff["raw_before_install_mandatory"] is True,
+                    "complete Guard4 compressed custody and original failure retained")
+            require(readback["status"] == "EXACT_43_ADDITIONS_ALL_40_TEXT_AND_3_COMPRESSED_BINARY_READBACKS_PASS" and
+                    readback["commit"]["sha"] == custody["commit"] and
+                    readback["commit"]["tree"]["sha"] == custody["tree"] and
+                    [x["sha"] for x in readback["commit"]["parents"]] == [custody["sole_parent"]] and
+                    len(readback["readbacks"]) == 43 and
+                    len({x["path"] for x in readback["readbacks"]}) == 43 and
+                    sum(x["encoding"] == "base64" for x in readback["readbacks"]) == 3 and
+                    all(x["commit"] == custody["commit"] and x["status"] ==
+                        ("REMOTE_COMMITTED_FULL_BINARY_READBACK" if x["encoding"] == "base64"
+                         else "REMOTE_COMMITTED_FULL_TEXT_READBACK") for x in readback["readbacks"]) and
+                    readback["raw_gzip_decodes"] == readback["object_installations"] == 0 and
+                    readback["raw_identity_verified"] is False,
+                    "all committed original metadata and compressed bytes read back; raw verification pending")
+            require(review["status"] == "RELEASED_EXACT_EVIDENCE_REF_CREATION" and
+                    len(review["checks"]) == 49 and all(x["pass"] is True for x in review["checks"]) and
+                    review["handoff"] == CORE97_ADDITIONAL_METADATA_BINDINGS[custody["handoff_file"]] and
+                    review["readback"] == CORE97_ADDITIONAL_METADATA_BINDINGS[custody["committed_readback_file"]],
+                    "independent Guard4 exact custody boundary")
+            require(publication["status"] == "PUBLISHED_EXACT_REVIEWED_EVIDENCE_REFERENCE" and
+                    publication["candidate"] == custody["commit"] and publication["tree"] == custody["tree"] and
+                    publication["sole_parent"] == custody["sole_parent"] and
+                    publication["reference"] == custody["reference"] and
+                    publication["postread"]["object"]["sha"] == custody["commit"] and
+                    publication["root_release"] == CORE97_ADDITIONAL_METADATA_BINDINGS[batch["root_release_file"]] and
+                    publication["raw_gzip_decodes"] == 0 and publication["installation"] is False and
+                    publication["raw_identity_verified"] is False and publication["raw_before_install_mandatory"] is True and
+                    publication["canonical_acceptance"] is False and publication["ledger_adoption"] is False,
+                    "published exact Guard4 originals remain subject to raw-before-install")
+            clarification = publication["identity_snapshot_clarification"]
+            require(clarification == handoff["identity_snapshot_clarification"] ==
+                    readback["identity_snapshot_clarification"] and
+                    clarification["stage"] == "PRE_ORIGINAL_LOG_REQUEST_IDENTITY_SNAPSHOT" and
+                    clarification["nested_counters"] == {"original_log_requests": 0, "parser_invocations": 0} and
+                    clarification["actual_completed_counters"] ==
+                    {"original_job_log_requests": 1, "parser_factory_invocations": 1, "scan_invocations": 1,
+                     "final_result_invocations": 1, "groups_invocations": 1, "materialize_invocations": 11},
+                    "historical snapshot is not misreported as a second or missing intake")
+            authenticated_rows = auth["successful_subjects"]
+        else:
+            require(auth["schema"] == "p196-small11-original-authentication-checks-v1" and
+                    auth["passed"] == len(auth["checks"]) == 280 and auth["failed"] == [] and
+                    all(x["pass"] is True for x in auth["checks"]) and
+                    auth["counts"] == {"subjects": 11, "original_imports": 31, "source_invocations": 4,
+                        "successful": 3, "failed": 1, "blocked": 7, "accepted_print_reports": 8,
+                        "retained_groups": 11} and
+                    auth["inputs"]["result"] == CORE97_ADDITIONAL_METADATA_BINDINGS[batch["result_file"]] and
+                    auth["qualification"]["official_lean_producer_authenticated"] is True and
+                    auth["qualification"]["current_forward_official_same_object_binding_preserved"] is True and
+                    auth["payload_decode_performed"] is False and auth["raw_object_decode_performed"] is False and
+                    auth["old_proof_replays"] == 0 and auth["canonical_acceptance"] is False and
+                    auth["ledger_adoption"] is False,
+                    "complete Small11 source-process authentication and unchanged inherited qualifications")
+            require({r["module"] for r in auth["failed_subjects"]} == set(failed) and
+                    {r["module"] for r in auth["blocked_subjects"]} == set(blocked) and
+                    all(r == full[r["module"]] for r in auth["failed_subjects"] + auth["blocked_subjects"]),
+                    "all failed and blocked Small11 original records preserved exactly")
+            require(review["status"] == "RELEASED_EXACT_CUSTODY_REFERENCE_AFTER_FRESH_GUARDS" and
+                    review["object_locators"] == CORE97_ADDITIONAL_METADATA_BINDINGS[batch["object_inventory_file"]] and
+                    review["native_invocations_authorized_here"] == 0,
+                    "independent Small11 original custody publication release")
+            require(publication["status"] == "EXISTING_PUBLISHED_REF_EXACT_METADATA_OBSERVATION" and
+                    publication["commit"] == custody["commit"] and publication["tree"] == custody["tree"] and
+                    publication["sole_parent"] == custody["sole_parent"] and
+                    publication["reference"] == custody["reference"] and
+                    publication["observed_ref"]["object"]["sha"] == custody["commit"] and
+                    publication["root_release"] == CORE97_ADDITIONAL_METADATA_BINDINGS[batch["root_release_file"]] and
+                    publication["raw_gzip_decodes"] == publication["object_installations"] ==
+                    publication["source_or_native_invocations"] == publication["original_endpoint_requests"] == 0 and
+                    publication["canonical_acceptance"] is False and publication["ledger_adoption"] is False and
+                    locators["commit"] == custody["commit"] and locators["tree"] == custody["tree"] and
+                    locators["sole_parent"] == custody["sole_parent"],
+                    "published exact Small11 custody metadata without a new original request")
+            authenticated_rows = auth["success"]
+        authenticated = {r["module"]: r for r in authenticated_rows}
+        located = {r["module"]: r for r in locators["objects"]}
+        require(len(authenticated) == len(authenticated_rows) == len(passed) and
+                len(located) == len(locators["objects"]) == len(passed) and
+                set(authenticated) == set(located) == set(passed),
+                "only the complete successful original inventories are eligible")
+        for module, subject in passed.items():
+            process, audit = subject["execution"], subject["axioms"]
+            record, locator = authenticated[module], located[module]
+            require(subject["source_changed"] is False and
+                    subject["source_git_blob"] == subject["source"]["git_blob"] and
+                    subject["object"] == subject["retained_original_object"] and
+                    process["returncode"] == 0 and process["termination"] is None and
+                    process["wall_limit_seconds"] == 1200 and process["address_space_limit_bytes"] == 6442450944 and
+                    0 <= process["elapsed_seconds"] <= 1200 and process["peak_rss_kib"] > 0 and
+                    len(process["command"]) == 5 and process["command"][1:3] == ["-j1", "-o"] and
+                    process["command"][0] == toolchain["version_process"]["command"][0] and
+                    process["command"][-1] == module_file(module, ".lean").as_posix(),
+                    "exact unchanged source and authenticated bounded successful process")
+            require(all(set(r["axioms"]) <= ALLOWED_AXIOMS for r in audit) and
+                    len({r["declaration"] for r in audit}) == len(audit),
+                    "complete unique permitted original printed axioms")
+            original_raw = locator["raw_object"] if key == "guard4" else locator["object"]
+            require(record["source"] == locator["source"] == subject["source"] and
+                    record["object"] == original_raw == subject["object"] and
+                    record["execution"] == locator["original_execution"] == process and
+                    record["printed_axioms"] == locator["printed_axioms"] == audit and
+                    locator["qualification"] == "OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS" and
+                    locator["canonical_acceptance"] is False and record["canonical_acceptance"] is False,
+                    "complete original source, object, process and axiom cross-bindings")
+            if key == "guard4":
+                require(record["compressed_original"] == locator["compressed"] and
+                        record["original_envelope"] == locator["envelope"] and
+                        record["raw_decode_identity_before_install_required"] is True and
+                        locator["raw_decode_identity_before_install_required"] is True and
+                        locator["raw_identity_verified"] is False and locator["installed"] is False and
+                        any(r["path"] == locator["compressed_path"] and r["pin"] == locator["compressed"] and
+                            r["status"] == "REMOTE_COMMITTED_FULL_BINARY_READBACK" for r in readback["readbacks"]),
+                        "exact retained Guard4 gzip bytes without raw verification adoption")
+            else:
+                require(record["original_envelope"] == locator["original_envelope"] and
+                        locator["compressed_git_readback"] == "FULL_CANONICAL_BASE64_EQUAL" and
+                        locator["raw_decode_and_identity_verification"] == "MANDATORY_PENDING_BEFORE_NEW_INSTALL" and
+                        locator["original_result"] == CORE97_ADDITIONAL_METADATA_BINDINGS[batch["result_file"]] and
+                        locator["original_authentication"] ==
+                        CORE97_ADDITIONAL_METADATA_BINDINGS[batch["authentication_file"]],
+                        "exact retained Small11 gzip evidence with mandatory new raw gate")
+            if module in batch["selected_modules"]:
+                require(module not in selected, "no selected original overlap")
+                row = current[module]
+                compressed = locator["compressed"] if key == "guard4" else locator["transport"]["pin"]
+                path = locator["compressed_path"] if key == "guard4" else locator["transport"]["retained_path"]
+                require(row["source"] == subject["source"] and row["object"] == subject["object"] and
+                        row["original_execution"] == process and row["printed_axioms"] == audit and
+                        row["qualification"] == "OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS" and
+                        row["transport"]["kind"] == "gzip" and row["transport"]["pin"] == compressed and
+                        row["transport"]["retained_path"] == path and
+                        row["transport"]["retained_commit"] == custody["commit"],
+                        "selected exact source and original compressed transport")
+                selected[module] = {"module": module, "source": row["source"], "object": row["object"],
+                    "transport": row["transport"], "original_execution": process, "printed_axioms": audit,
+                    "batch": key, "raw_decode_and_identity_verification": "REQUIRED_BEFORE_INSTALL"}
+    require(set(selected) == set(CORE97_ADDITIONAL_MODULES), "exact Carry and LateGuards selection")
+    receipt = {"schema": "p196-remaining97-core-two-additional-original-authentication-v1",
+        "status": "TWO_ORIGINAL_METADATA_ROWS_AUTHENTICATED_RAW_VERIFICATION_PENDING",
+        "api": CORE97_ADDITIONAL_ORIGINALS_API, "metadata_bindings": CORE97_ADDITIONAL_METADATA_BINDINGS,
+        "objects": [selected[m] for m in CORE97_ADDITIONAL_MODULES],
+        "complete_historical_subjects": 15, "selected_originals": 2,
+        "historical_outcomes": {"pass": 6, "failed": 2, "blocked": 7},
+        "raw_decode_and_identity_verification": "REQUIRED_BEFORE_INSTALL",
+        "source_or_native_invocations": 0, "canonical_acceptance": False, "ledger_adoption": False}
+    atomic_json(output / "CORE97_ADDITIONAL_ORIGINAL_AUTHENTICATION.json", receipt)
+    return receipt
+
+

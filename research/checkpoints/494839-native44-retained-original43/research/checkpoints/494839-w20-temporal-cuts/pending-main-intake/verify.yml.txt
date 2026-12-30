@@ -1,0 +1,96 @@
+name: verify
+# On every push: check affected proofs; verification-input changes force the full gate.
+# Every night and on demand: check the whole repository (python3 tools/verify.py).
+# Built Lean modules are cached between runs, so only new or changed files are compiled.
+# The cache key is unique per run: a run that times out still saves its progress (a key that
+# another run already used for the same commit cannot be saved again).
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 10 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: verify-${{ github.event_name == 'push' && 'push' || 'full' }}
+  cancel-in-progress: false
+jobs:
+  organization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run repository tooling regression tests
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Check complete research catalog and local references
+        run: |
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore built modules
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Plan exact accepted W20 artifact intake
+        id: w20_cache_plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/research/w20_accepted_cache.py plan
+      - name: Download the exact accepted W20 build artifact
+        if: steps.w20_cache_plan.outputs.required == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.w20_cache_plan.outputs.artifact_id }}
+          run-id: ${{ steps.w20_cache_plan.outputs.run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/w20-accepted-download
+      - name: Validate and restore accepted W20 objects before ordinary verification
+        if: steps.w20_cache_plan.outputs.required == 'true'
+        run: python3 tools/research/w20_accepted_cache.py install "$RUNNER_TEMP/w20-accepted-download"
+      - name: Run U44 alert-checker regression tests
+        run: python3 calculation/new_structures/U44/test_alert_check.py
+      - name: Verify
+        timeout-minutes: 330
+        env:
+          BEFORE: ${{ github.event.before }}
+          # stop starting new lean4checker chunks after 270 min, so the axiom audit runs and the
+          # replay ledger in lean/.lake is cached before the 330-min step timeout; the next run resumes
+          KERNEL_REPLAY_BUDGET_MIN: "270"
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            python3 tools/verify.py --changed "$BEFORE" --report-json "$RUNNER_TEMP/p196-active-verification.json"
+          else
+            python3 tools/verify.py --report-json "$RUNNER_TEMP/p196-active-verification.json"
+          fi
+      - name: Save active verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: active-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-active-verification.json
+            ${{ runner.temp }}/w20-main-cache-intake.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save built modules (also after a failure or timeout, so progress is kept)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

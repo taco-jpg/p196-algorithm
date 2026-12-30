@@ -1,0 +1,96 @@
+function verifyRestoration103(input, H) {
+  const {current:c,previous:p,inventory:i,basis:b,provenance:v,pins}=input;
+  const encode=x=>JSON.stringify(x,null,2)+"\n";
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const checks=[];
+  const check=(id,pass,evidence)=>checks.push({id,pass:!!pass,...(evidence===undefined?{}:{evidence})});
+  check("schema",c.schema==="p196-thirteen-103-original-import-restoration-v1");
+  check("status",c.status==="FROZEN_103_SOURCE_VERIFICATION_WITH_EXACT_ORIGINALS");
+  check("ready_false",c.ready===false);
+  check("checkpoint",c.source_checkpoint==="f99ac64758944f8532f1614469fc4bec62fd2115");
+  check("scope",eq([c.scope.subjects,c.scope.original_dependencies,c.scope.accepted191_dependencies,c.scope.other_original_dependencies,c.scope.total_modules,c.scope.new_source_axiom_commands],[103,137,100,37,240,63]));
+  for(const k of ["ready","repository","official_success_authentication_basis","external","prior_official","limits","execution"]) check("unchanged:"+k,eq(c[k],p[k]),H.pin(encode(c[k])));
+  check("basis_pin",eq(c.official_success_authentication_basis,pins.basis));
+  check("previous_pin",eq(c.baseline_restoration,pins.previous));
+  check("inventory_pin",eq(c.source_packet.combined_inventory,pins.inventory));
+  check("prints_pin",eq(c.source_packet.axiom_inventory,pins.axioms));
+  check("all_zero_execution",Object.values(c.execution).every(x=>x===0));
+  check("zero_scope_actions",["old_source_compiles","old_proof_replays","old_object_keys_recomputed","diagnostic_object_adoption"].every(k=>c.scope[k]===0));
+  check("no_acceptance",c.scope.ledger_adoption===false&&c.scope.canonical_acceptance===false);
+  check("subject_count",c.subjects.length===103);
+  check("subject_order",eq(c.subjects.map(x=>x.module),i.subjects.map(x=>x.module)));
+  check("source_stage_order",eq(c.stage_needs.compile_order,c.subjects.map(x=>x.module)));
+  check("subject_unique",new Set(c.subjects.map(x=>x.module)).size===103);
+  const prior=new Set();
+  for(let n=0;n<c.subjects.length;n++){
+    const s=c.subjects[n],t=i.subjects[n];
+    for(const k of ["module","source","stored_source","prior_status","imports","axiom_commands"]) check("subject:"+n+":"+k,eq(s[k],t[k]));
+    check("subject:"+n+":not_invoked",s.prior_status==="NOT_INVOKED"&&s.status==="FULL_SOURCE_PEER_PASS_NOT_INVOKED");
+    check("subject:"+n+":three_field_pin",eq(Object.keys(s.source).sort(),["bytes","git_blob","sha256"]));
+    check("subject:"+n+":stored_source",s.stored_source==="source/"+s.module.replaceAll(".","/")+".lean.txt");
+    check("subject:"+n+":closed_peer",c.source_reviews.some(x=>eq(x,s.source_peer)));
+    check("subject:"+n+":full_readback",s.full_source_readback===true);
+    const pending=s.imports.filter(m=>i.subjects.some(t=>t.module===m));
+    check("subject:"+n+":dependency_order",pending.every(m=>prior.has(m)));
+    prior.add(s.module);
+  }
+  check("prints_63",c.subjects.reduce((a,s)=>a+s.axiom_commands.length,0)===63);
+  check("imports_exact_inventory",eq(c.imports,i.imports));
+  check("external_exact_inventory",eq(c.external,i.external));
+  check("graph_nodes_240",Object.keys(c.imports).length===240);
+  const originals=[...c.foundation_bundle.selected,...c.original_objects];
+  const basisRecords=new Map([...b.foundation_bundle.selected,...b.original_objects].map(x=>[x.module,x]));
+  const inventoryRecords=new Map(i.original_records.map(x=>[x.module,x]));
+  check("original_partition",c.foundation_bundle.selected.length===100&&c.original_objects.length===37&&originals.length===137);
+  check("original_distinct",new Set(originals.map(x=>x.module)).size===137);
+  check("no_original_subject_overlap",originals.every(x=>!prior.has(x.module)));
+  for(const r of originals){
+    check("original:"+r.module+":basis_record",eq(r,basisRecords.get(r.module)),H.pin(encode(r)));
+    check("original:"+r.module+":inventory_record",eq(r,inventoryRecords.get(r.module)));
+    check("original:"+r.module+":imports",eq(c.imports[r.module],b.imports[r.module]));
+  }
+  const oldBundle=clone(p.foundation_bundle),newBundle=clone(c.foundation_bundle);
+  delete oldBundle.selected;delete newBundle.selected;
+  check("foundation_bundle_outside_selection_exact",eq(oldBundle,newBundle));
+  check("single_official_selection",eq(c.selected_official_modules,["P196.W20ScalarT240.Terminal45TwelveFourteenCut"]));
+  check("selected_official_present",c.selected_official_modules.every(m=>c.original_objects.some(r=>r.module===m)));
+  check("fixture_count",c.stage_needs.required_synthetic_cases===35);
+  check("staged_source_count",c.stage_needs.current_source_count===103&&c.stage_needs.current_sources.length===103);
+  for(let n=0;n<c.subjects.length;n++)check("staged_source:"+n,eq(c.stage_needs.current_sources[n],{path:c.subjects[n].stored_source,...c.subjects[n].source}));
+  check("shared_import_root",eq(c.stage_needs.single_shared_import_root,{originals:137,new_destinations:103,total:240}));
+  check("branch",c.stage_needs.branch==="ci/494839-thirteen-103-source-verification");
+  check("workflow",c.stage_needs.workflow===".github/workflows/p196_thirteen_103_source_verification.yml");
+  check("source_provenance_pin",eq(c.source_checkpoint_provenance.full_source_provenance,pins.provenance));
+  check("provenance_commit",v.commit===c.source_checkpoint&&v.tree===c.source_checkpoint_provenance.tree&&v.sole_parent===c.source_checkpoint_provenance.sole_parent);
+  check("provenance_count",v.source_paths.length===103&&c.source_checkpoint_provenance.source_aliases.length===103);
+  for(let n=0;n<c.subjects.length;n++){
+    const s=c.subjects[n],r=v.source_paths[n],a=c.source_checkpoint_provenance.source_aliases[n];
+    check("provenance:"+n,r.module===s.module&&eq(r.source,s.source)&&r.pass===true&&a.module===s.module&&a.git_blob===s.source.git_blob&&a.path===r.committed_path);
+  }
+  const state=new Map(),reachable=new Set(),cycle=[],missing=[];
+  function visit(m){if(c.external.includes(m))return;if(!Object.hasOwn(c.imports,m)){missing.push(m);return;}if(state.get(m)===1){cycle.push(m);return;}if(state.get(m)===2)return;state.set(m,1);reachable.add(m);for(const d of c.imports[m])visit(d);state.set(m,2);}
+  for(const s of c.subjects)visit(s.module);
+  check("graph_acyclic",cycle.length===0,cycle);
+  check("graph_no_unresolved",missing.length===0,missing);
+  check("all_graph_nodes_reachable",reachable.size===240);
+  check("no_pending_actual_dependencies",i.excluded_pending_actual_modules.every(m=>!reachable.has(m)));
+  check("old_history_retained",eq(c.history.complete_previous_history,p.history));
+  check("old_four_authentication_complete",eq(c.prior_official,b.prior_official));
+  const operations=[];
+  for(const k of Object.keys(p)){
+    if(!Object.hasOwn(c,k))operations.push({key:k,before_present:true,after_present:false,before:p[k]});
+    else if(!eq(p[k],c[k]))operations.push({key:k,before_present:true,after_present:true,before:p[k],after:c[k]});
+  }
+  for(const k of Object.keys(c))if(!Object.hasOwn(p,k))operations.push({key:k,before_present:false,after_present:true,after:c[k]});
+  const forward=clone(p),reverse=clone(c);
+  for(const op of operations){if(op.after_present)forward[op.key]=clone(op.after);else delete forward[op.key];if(op.before_present)reverse[op.key]=clone(op.before);else delete reverse[op.key];}
+  check("whole_forward_json",eq(forward,c));
+  check("whole_inverse_json",eq(reverse,p));
+  check("whole_forward_bytes",encode(forward)===input.current_text);
+  check("whole_inverse_bytes",encode(reverse)===input.previous_text);
+  return {
+    delta:{schema:"p196-thirteen-103-restoration-whole-inverse-v1",previous:pins.previous,current:H.pin(input.current_text),operation_count:operations.length,operations},
+    comparison:{schema:"p196-thirteen-103-restoration-author-comparison-v1",status:checks.every(x=>x.pass)?"PASS_METADATA_ONLY":"FAIL",inputs:pins,current:H.pin(input.current_text),check_count:checks.length,failed:checks.filter(x=>!x.pass),checks,changed_fields:operations.map(x=>x.key),original_record_count:137,subject_count:103,graph_nodes:240,print_count:63,mandatory_fixture_count:35,source_or_object_bytes_changed:0,execution:c.execution}
+  };
+}

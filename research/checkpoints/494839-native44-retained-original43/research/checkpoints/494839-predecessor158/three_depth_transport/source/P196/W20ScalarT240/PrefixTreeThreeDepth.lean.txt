@@ -1,0 +1,222 @@
+import P196.W20ScalarT240.PrefixTreeMixedDepth
+
+namespace W20ScalarT240.PrefixTreeThreeDepth
+open ExceptionalPrefix PrefixWindow45 PrefixTreeMembership PrefixTreeForest
+open PrefixTreeMixedDepth ActualPrefixForward
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- Reuse closed forests at both shorter depths. -/
+def projectedForestStepClaim (s : Nat) (srcs : List (List Nat))
+    (oneDst twoDst : Forest) (guardOne : List Nat → Bool) : Prop :=
+  ∀ c : Fin 2,
+    srcs.all (fun q => decide (
+      partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val=true →
+      guardOne (trimLast ((partialRaw s q c.val).drop (advance s)))=true →
+      (forestContains (trimLast ((partialRaw s q c.val).drop (advance s))) oneDst ||
+        forestContains ((partialRaw s q c.val).drop (advance s)) twoDst)=true))=true
+
+theorem from_projected_tree_step
+    (s : Nat) (srcs : List (List Nat)) (oneDst : Forest)
+    (twoDst : PrefixTree) (guardOne : List Nat → Bool)
+    (h : projectedTreeStepClaim s srcs oneDst twoDst guardOne) :
+    projectedForestStepClaim s srcs oneDst (.leaf twoDst) guardOne := h
+
+/-- Destination extension preserves the existing certificate. -/
+theorem extend_projected_forests
+    (s : Nat) (srcs : List (List Nat)) (oneDst twoDst extraOne extraTwo : Forest)
+    (guardOne : List Nat → Bool)
+    (h : projectedForestStepClaim s srcs oneDst twoDst guardOne) :
+    projectedForestStepClaim s srcs (.join oneDst extraOne) (.join twoDst extraTwo)
+      guardOne := by
+  intro c
+  apply List.all_eq_true.mpr
+  intro q hq
+  simp only [decide_eq_true_eq]
+  intro he hg
+  have certificate := of_decide_eq_true (List.all_eq_true.mp (h c) q hq)
+  have hEither := certificate he hg
+  change
+    ((forestContains (trimLast ((partialRaw s q c.val).drop (advance s))) oneDst ||
+      forestContains (trimLast ((partialRaw s q c.val).drop (advance s))) extraOne) ||
+     (forestContains ((partialRaw s q c.val).drop (advance s)) twoDst ||
+      forestContains ((partialRaw s q c.val).drop (advance s)) extraTwo))=true
+  cases hOne : forestContains
+      (trimLast ((partialRaw s q c.val).drop (advance s))) oneDst with
+  | true => simp only [hOne, Bool.true_or]
+  | false =>
+      have hTwo : forestContains
+          ((partialRaw s q c.val).drop (advance s)) twoDst=true := by
+        simpa only [hOne, Bool.false_or] using hEither
+      simp only [hTwo, Bool.true_or, Bool.or_true]
+
+theorem append_projected_sources
+    (s : Nat) (xs ys : List (List Nat)) (oneDst twoDst : Forest)
+    (guardOne : List Nat → Bool)
+    (hx : projectedForestStepClaim s xs oneDst twoDst guardOne)
+    (hy : projectedForestStepClaim s ys oneDst twoDst guardOne) :
+    projectedForestStepClaim s (xs++ys) oneDst twoDst guardOne := by
+  intro c
+  simp only [List.all_append, Bool.and_eq_true]
+  exact ⟨hx c,hy c⟩
+
+theorem caps_projected_forests_forward_mem
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤52) (k : Nat) (hk0 : 0<k) (hkw : k≤width)
+    (srcs : List (List Nat)) (oneDst twoDst : Forest)
+    (guardOne : List Nat → Bool)
+    (hsrc : (rows.getD (b+s) []).take k ∈ srcs)
+    (hguard : guardOne ((rows.getD (b+(s+1)) []).take ((k-advance s)-1))=true)
+    (hstep : projectedForestStepClaim s srcs oneDst twoDst guardOne) :
+    (rows.getD (b+(s+1)) []).take ((k-advance s)-1) ∈ forestMembers oneDst ∨
+      (rows.getD (b+(s+1)) []).take (k-advance s) ∈ forestMembers twoDst := by
+  let src := (rows.getD (b+s) []).take k
+  let dst := (rows.getD (b+(s+1)) []).take (k-advance s)
+  let inward := (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2
+  have he : partialEdgeB s src dst inward=true :=
+    caps_window_partial_edge width rows hc b hb s hs k hk0 hkw
+  have hf := partial_edge_forward s src dst inward he
+  let c : Fin 2 := ⟨inward,Nat.lt_succ_of_le hf.1⟩
+  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep c) src hsrc)
+  change partialEdgeB s src ((partialRaw s src inward).drop (advance s)) inward=true →
+    guardOne (trimLast ((partialRaw s src inward).drop (advance s)))=true →
+    (forestContains (trimLast ((partialRaw s src inward).drop (advance s))) oneDst ||
+      forestContains ((partialRaw s src inward).drop (advance s)) twoDst)=true at certificate
+  rw [←hf.2] at certificate
+  have ht : b+(s+1)<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hlen : (rows.getD (b+(s+1)) []).length=width :=
+    (caps_head_data width rows hc (b+(s+1)) ht).source_length
+  have htrim : trimLast dst=(rows.getD (b+(s+1)) []).take ((k-advance s)-1) :=
+    trim_take_eq _ _ (by rw [hlen]; omega)
+  have htrimGuard : guardOne (trimLast dst)=true := by
+    simpa only [htrim] using hguard
+  have hEither := certificate he htrimGuard
+  cases hOne : forestContains (trimLast dst) oneDst with
+  | false =>
+      have hTwo : forestContains dst twoDst=true := by
+        simpa only [hOne, Bool.false_or] using hEither
+      exact Or.inr (forest_contains_mem _ twoDst hTwo)
+  | true =>
+      have membership := forest_contains_mem _ oneDst hOne
+      exact Or.inl (by simpa only [htrim] using membership)
+
+/-- The longest row uses one actual inward carry and projects its own output. -/
+def tripleTreeStepClaim (s : Nat) (srcs : List (List Nat))
+    (oneDst twoDst : Forest) (threeDst : PrefixTree)
+    (guardOne : List Nat → Bool) : Prop :=
+  ∀ c : Fin 2,
+    srcs.all (fun q => decide (
+      partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val=true →
+      guardOne (trimLast (trimLast ((partialRaw s q c.val).drop (advance s))))=true →
+      (forestContains (trimLast (trimLast ((partialRaw s q c.val).drop (advance s)))) oneDst ||
+       (forestContains (trimLast ((partialRaw s q c.val).drop (advance s))) twoDst ||
+        contains ((partialRaw s q c.val).drop (advance s)) threeDst))=true))=true
+
+theorem caps_triple_forward_mem
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤52) (k : Nat) (hk0 : 0<k) (hkw : k≤width)
+    (srcs : List (List Nat)) (oneDst twoDst : Forest) (threeDst : PrefixTree)
+    (guardOne : List Nat → Bool)
+    (hsrc : (rows.getD (b+s) []).take k ∈ srcs)
+    (hguard : guardOne ((rows.getD (b+(s+1)) []).take ((k-advance s)-2))=true)
+    (hstep : tripleTreeStepClaim s srcs oneDst twoDst threeDst guardOne) :
+    (rows.getD (b+(s+1)) []).take ((k-advance s)-2) ∈ forestMembers oneDst ∨
+      (rows.getD (b+(s+1)) []).take ((k-advance s)-1) ∈ forestMembers twoDst ∨
+      (rows.getD (b+(s+1)) []).take (k-advance s) ∈ members threeDst := by
+  let src := (rows.getD (b+s) []).take k
+  let dst := (rows.getD (b+(s+1)) []).take (k-advance s)
+  let inward := (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2
+  have he : partialEdgeB s src dst inward=true :=
+    caps_window_partial_edge width rows hc b hb s hs k hk0 hkw
+  have hf := partial_edge_forward s src dst inward he
+  let c : Fin 2 := ⟨inward,Nat.lt_succ_of_le hf.1⟩
+  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep c) src hsrc)
+  change partialEdgeB s src ((partialRaw s src inward).drop (advance s)) inward=true →
+    guardOne (trimLast (trimLast ((partialRaw s src inward).drop (advance s))))=true →
+    (forestContains (trimLast (trimLast ((partialRaw s src inward).drop (advance s)))) oneDst ||
+     (forestContains (trimLast ((partialRaw s src inward).drop (advance s))) twoDst ||
+      contains ((partialRaw s src inward).drop (advance s)) threeDst))=true at certificate
+  rw [←hf.2] at certificate
+  have ht : b+(s+1)<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hlen : (rows.getD (b+(s+1)) []).length=width :=
+    (caps_head_data width rows hc (b+(s+1)) ht).source_length
+  have htrim1 : trimLast dst=(rows.getD (b+(s+1)) []).take ((k-advance s)-1) :=
+    trim_take_eq _ _ (by rw [hlen]; omega)
+  have htrim2 : trimLast (trimLast dst)=
+      (rows.getD (b+(s+1)) []).take ((k-advance s)-2) := by
+    rw [htrim1]
+    have h := trim_take_eq (rows.getD (b+(s+1)) []) ((k-advance s)-1)
+      (by rw [hlen]; omega)
+    have hdepth : ((k-advance s)-1)-1=(k-advance s)-2 := by omega
+    simpa only [hdepth] using h
+  have htrimGuard : guardOne (trimLast (trimLast dst))=true := by
+    simpa only [htrim2] using hguard
+  have hEither := certificate he htrimGuard
+  cases hOne : forestContains (trimLast (trimLast dst)) oneDst with
+  | true =>
+      have membership := forest_contains_mem _ oneDst hOne
+      exact Or.inl (by simpa only [htrim2] using membership)
+  | false =>
+      have hRest : (forestContains (trimLast dst) twoDst || contains dst threeDst)=true := by
+        simpa only [hOne, Bool.false_or] using hEither
+      cases hTwo : forestContains (trimLast dst) twoDst with
+      | true =>
+          have membership := forest_contains_mem _ twoDst hTwo
+          exact Or.inr (Or.inl (by simpa only [htrim1] using membership))
+      | false =>
+          have hThree : contains dst threeDst=true := by
+            simpa only [hTwo, Bool.false_or] using hRest
+          exact Or.inr (Or.inr (contains_mem _ threeDst hThree))
+
+/-- Each shorter branch uses its own certificate on the same actual cap row.
+No inward carry is identified with a carry at another depth. -/
+theorem caps_three_depth_forward_mem
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤52) (k : Nat) (hk3 : 3≤k) (hkw : k≤width)
+    (oneSrc twoSrc threeSrc : List (List Nat))
+    (oneDst twoDst : Forest) (threeDst : PrefixTree) (guardOne : List Nat → Bool)
+    (hsrc : (rows.getD (b+s) []).take (k-2) ∈ oneSrc ∨
+      (rows.getD (b+s) []).take (k-1) ∈ twoSrc ∨
+      (rows.getD (b+s) []).take k ∈ threeSrc)
+    (hguard : guardOne ((rows.getD (b+(s+1)) []).take ((k-advance s)-2))=true)
+    (hOne : forestStepClaim s oneSrc oneDst guardOne)
+    (hTwo : projectedForestStepClaim s twoSrc oneDst twoDst guardOne)
+    (hThree : tripleTreeStepClaim s threeSrc oneDst twoDst threeDst guardOne) :
+    (rows.getD (b+(s+1)) []).take ((k-advance s)-2) ∈ forestMembers oneDst ∨
+      (rows.getD (b+(s+1)) []).take ((k-advance s)-1) ∈ forestMembers twoDst ∨
+      (rows.getD (b+(s+1)) []).take (k-advance s) ∈ members threeDst := by
+  have hdepth1 : (k-2)-advance s=(k-advance s)-2 := by omega
+  have hdepth2 : (k-1)-advance s=(k-advance s)-1 := by omega
+  have hdepth21 : ((k-1)-advance s)-1=(k-advance s)-2 := by omega
+  rcases hsrc with hsmall | hmid | hfull
+  · have hsmallGuard : guardOne
+        ((rows.getD (b+(s+1)) []).take ((k-2)-advance s))=true := by
+      simpa only [hdepth1] using hguard
+    have hnext := caps_forest_forward_mem width rows hc b hb s hs
+      (k-2) (by omega) (by omega) oneSrc oneDst guardOne hsmall hsmallGuard hOne
+    exact Or.inl (by simpa only [hdepth1] using hnext)
+  · have hmidGuard : guardOne
+        ((rows.getD (b+(s+1)) []).take (((k-1)-advance s)-1))=true := by
+      simpa only [hdepth21] using hguard
+    have hnext := caps_projected_forests_forward_mem width rows hc b hb s hs
+      (k-1) (by omega) (by omega) twoSrc oneDst twoDst guardOne hmid hmidGuard hTwo
+    rcases hnext with hnextSmall | hnextMid
+    · exact Or.inl (by simpa only [hdepth21] using hnextSmall)
+    · exact Or.inr (Or.inl (by simpa only [hdepth2] using hnextMid))
+  · exact caps_triple_forward_mem width rows hc b hb s hs k
+      (by omega) hkw threeSrc oneDst twoDst threeDst guardOne hfull hguard hThree
+
+#print axioms from_projected_tree_step
+#print axioms extend_projected_forests
+#print axioms append_projected_sources
+#print axioms caps_projected_forests_forward_mem
+#print axioms caps_triple_forward_mem
+#print axioms caps_three_depth_forward_mem
+end W20ScalarT240.PrefixTreeThreeDepth

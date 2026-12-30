@@ -1,0 +1,18 @@
+function joinOriginal22LateSaved(original,saved){
+ const key=q=>q.join(",");
+ function back(stages,terminal){let live=new Set(terminal??stages.at(-1).states.map((_,i)=>i));const out=[{phase:stages.at(-1).phase,indices:[...live].sort((a,b)=>a-b)}];for(let i=stages.length-1;i>0;i--){live=new Set(stages[i].edges.filter(e=>live.has(e[2])).map(e=>e[0]));out.push({phase:stages[i-1].phase,indices:[...live].sort((a,b)=>a-b)});}return out.reverse();}
+ function late(mode){const stages=saved.stages.filter(s=>s.phase>=53);let live=new Set(stages.at(-1).states.map((_,i)=>i));const out=[{phase:65,indices:[...live]}];for(let i=stages.length-1;i>0;i--){const st=stages[i];if(mode==="middle")live=new Set([...live].filter(j=>st.phase===55?key(st.states[j].slice(0,2))==="7,6":st.phase===56?key(st.states[j].slice(0,2))==="14,12":st.phase===57?[2,7,9].includes(st.states[j][1]):true));live=new Set(st.edges.filter(e=>live.has(e[2])).map(e=>e[0]));out.push({phase:stages[i-1].phase,indices:[...live].sort((a,b)=>a-b)});}return out.reverse();}
+ const seedMap=new Map(original.early_stages[0].states.map((q,i)=>[key(q),i]));const results=[];
+ for(const mode of ["raw","middle"]){const bl=late(mode),allowed53=new Set(bl[0].indices);
+  function bbranch(st){const tail=st.at(-1);return back(st,tail.original_indices.flatMap((v,i)=>allowed53.has(v)?[i]:[]));}
+  const a=original.twelve_fourteen_branch,b=original.other45_branch,ba=bbranch(a),bb=bbranch(b),allow45=new Set([...ba[0].indices.map(i=>a[0].original_indices[i]),...bb[0].indices.map(i=>b[0].original_indices[i])]);
+  const common=original.common_stages,last=common.at(-1),bc=back(common,last.original_indices.flatMap((v,i)=>allow45.has(v)?[i]:[])),allow36=new Set(bc[0].indices.map(i=>common[0].original_indices[i]));
+  const be=back(original.early_stages,original.at36_mapping_to_saved.flatMap((v,i)=>allow36.has(v)?[i]:[])),live22=new Set(be[0].indices);
+  const surviving=original.parameters.filter(p=>live22.has(seedMap.get(key(p.row))));
+  const triples=[...new Map(surviving.map(p=>[[p.V,p.K,p.x].join(","),[p.V,p.K,p.x]])).values()];
+  const pairs=[...new Map(surviving.map(p=>[[p.V,p.K].join(","),[p.V,p.K]])).values()];
+  const incoming=surviving.filter(p=>!((p.V===11&&p.K===0)||(p.V>=9&&p.V<=16&&p.K===0&&p.x===0)||(p.V===5&&p.K===1&&p.x>17)));
+  results.push({mode,backward:{late:bl,twelve_fourteen:ba,other45:bb,common:bc,early:be},surviving_parameters:surviving,surviving_triples:triples,surviving_pairs:pairs,incoming_compatible_parameters:incoming,counts:{phase53_rows:allowed53.size,parameters:surviving.length,triples:triples.length,pairs:pairs.length,incoming_parameters:incoming.length},same_row_ancestry_preserved:true});
+ }
+ return {schema:"p196-original22-saved-late-join-v1",status:"COMPUTATIONAL_EVIDENCE_NOT_LEAN",input_parameter_count:original.parameters.length,previous_surviving_parameters:original.surviving_parameters.length,results,model_calls:0,Lean_invocations:0};
+}

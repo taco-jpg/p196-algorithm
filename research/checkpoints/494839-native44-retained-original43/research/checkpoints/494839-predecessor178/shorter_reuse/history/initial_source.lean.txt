@@ -1,0 +1,152 @@
+import P196.W20ScalarT240.Terminal22Selected16ShorterProvidersGuards
+import P196.W20ScalarT240.ActualGuardedTripleReuse
+
+namespace W20ScalarT240.Terminal22Selected16ShorterProviders
+open ExceptionalPrefix PrefixTreeMembership PrefixTreeForest
+open PrefixTreeMixedDepth PrefixTreeThreeDepth ActualGuardedTripleForests
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- A retained finite certificate can be moved to larger destination forests.
+The source row, its inlet, the complete edge and the original guard are fixed. -/
+theorem monotone_forced_one
+    (s required : Nat) (srcs : List (List Nat)) (oldDst newDst : Forest)
+    (include : ∀ q : List Nat,
+      forestContains q oldDst=true → forestContains q newDst=true)
+    (h : forcedOneStepClaim s required srcs oldDst) :
+    forcedOneStepClaim s required srcs newDst := by
+  intro eta
+  apply List.all_eq_true.mpr
+  intro q hq
+  simp only [decide_eq_true_eq]
+  intro hg he hd
+  have prior := of_decide_eq_true (List.all_eq_true.mp (h eta) q hq)
+  exact include _ (prior hg he hd)
+
+theorem monotone_forced_two
+    (s required : Nat) (srcs : List (List Nat))
+    (oldOne oldTwo newOne newTwo : Forest)
+    (includeOne : ∀ q : List Nat,
+      forestContains q oldOne=true → forestContains q newOne=true)
+    (includeTwo : ∀ q : List Nat,
+      forestContains q oldTwo=true → forestContains q newTwo=true)
+    (h : forcedTwoStepClaim s required srcs oldOne oldTwo) :
+    forcedTwoStepClaim s required srcs newOne newTwo := by
+  intro eta
+  apply List.all_eq_true.mpr
+  intro q hq
+  simp only [decide_eq_true_eq]
+  intro hg he hd
+  have prior := of_decide_eq_true (List.all_eq_true.mp (h eta) q hq)
+  have either := prior hg he hd
+  cases hOne : forestContains
+      (trimLast ((partialRaw s q eta.val).drop (advance s))) oldOne with
+  | true =>
+      have next := includeOne _ hOne
+      simp only [next,Bool.true_or]
+  | false =>
+      have hTwo : forestContains
+          ((partialRaw s q eta.val).drop (advance s)) oldTwo=true := by
+        simpa only [hOne,Bool.false_or] using either
+      have next := includeTwo _ hTwo
+      simp only [next,Bool.or_true]
+
+/-- This also reuses unforced third-depth certificates after adding a gate.
+Only a destination membership implication is needed at each depth. -/
+theorem monotone_guarded_three
+    (s : Nat) (srcs : List (List Nat))
+    (oldOne oldTwo oldThree newOne newTwo newThree : Forest)
+    (gate : List Nat → Nat → Bool) (guardOne : List Nat → Bool)
+    (includeOne : ∀ q : List Nat,
+      forestContains q oldOne=true → forestContains q newOne=true)
+    (includeTwo : ∀ q : List Nat,
+      forestContains q oldTwo=true → forestContains q newTwo=true)
+    (includeThree : ∀ q : List Nat,
+      forestContains q oldThree=true → forestContains q newThree=true)
+    (h : guardedTripleForestStepClaim s srcs
+      oldOne oldTwo oldThree gate guardOne) :
+    guardedTripleForestStepClaim s srcs
+      newOne newTwo newThree gate guardOne := by
+  intro eta
+  apply List.all_eq_true.mpr
+  intro q hq
+  simp only [decide_eq_true_eq]
+  intro hg he hd
+  have prior := of_decide_eq_true (List.all_eq_true.mp (h eta) q hq)
+  have either := prior hg he hd
+  cases hOne : forestContains
+      (trimLast (trimLast ((partialRaw s q eta.val).drop (advance s)))) oldOne with
+  | true =>
+      have next := includeOne _ hOne
+      simp only [next,Bool.true_or]
+  | false =>
+      have rest : (forestContains
+          (trimLast ((partialRaw s q eta.val).drop (advance s))) oldTwo ||
+          forestContains ((partialRaw s q eta.val).drop (advance s)) oldThree)=true := by
+        simpa only [hOne,Bool.false_or] using either
+      cases hTwo : forestContains
+          (trimLast ((partialRaw s q eta.val).drop (advance s))) oldTwo with
+      | true =>
+          have next := includeTwo _ hTwo
+          simp only [next,Bool.true_or,Bool.or_true]
+      | false =>
+          have hThree : forestContains
+              ((partialRaw s q eta.val).drop (advance s)) oldThree=true := by
+            simpa only [hTwo,Bool.false_or] using rest
+          have next := includeThree _ hThree
+          simp only [next,Bool.or_true]
+
+/-- An additional source-carry premise cannot invalidate an already
+established unconditional same-row finite implication. -/
+theorem unforced_one_with_gate
+    (s required : Nat) (srcs : List (List Nat)) (dst : Forest)
+    (h : forestStepClaim s srcs dst (oneGuard (s+1))) :
+    forcedOneStepClaim s required srcs dst := by
+  intro eta
+  apply List.all_eq_true.mpr
+  intro q hq
+  simp only [decide_eq_true_eq]
+  intro _ he hd
+  have prior := of_decide_eq_true (List.all_eq_true.mp (h eta) q hq)
+  exact prior he hd
+
+theorem unforced_two_with_gate
+    (s required : Nat) (srcs : List (List Nat)) (oneDst twoDst : Forest)
+    (h : projectedForestStepClaim s srcs oneDst twoDst (oneGuard (s+1))) :
+    forcedTwoStepClaim s required srcs oneDst twoDst := by
+  intro eta
+  apply List.all_eq_true.mpr
+  intro q hq
+  simp only [decide_eq_true_eq]
+  intro _ he hd
+  have prior := of_decide_eq_true (List.all_eq_true.mp (h eta) q hq)
+  exact prior he hd
+
+theorem append_forced_one
+    (s required : Nat) (xs ys : List (List Nat)) (dst : Forest)
+    (hx : forcedOneStepClaim s required xs dst)
+    (hy : forcedOneStepClaim s required ys dst) :
+    forcedOneStepClaim s required (xs++ys) dst := by
+  intro eta
+  simp only [List.all_append,Bool.and_eq_true]
+  exact ⟨hx eta,hy eta⟩
+
+theorem append_forced_two
+    (s required : Nat) (xs ys : List (List Nat)) (oneDst twoDst : Forest)
+    (hx : forcedTwoStepClaim s required xs oneDst twoDst)
+    (hy : forcedTwoStepClaim s required ys oneDst twoDst) :
+    forcedTwoStepClaim s required (xs++ys) oneDst twoDst := by
+  intro eta
+  simp only [List.all_append,Bool.and_eq_true]
+  exact ⟨hx eta,hy eta⟩
+
+#print axioms monotone_forced_one
+#print axioms monotone_forced_two
+#print axioms monotone_guarded_three
+#print axioms unforced_one_with_gate
+#print axioms unforced_two_with_gate
+#print axioms append_forced_one
+#print axioms append_forced_two
+end W20ScalarT240.Terminal22Selected16ShorterProviders

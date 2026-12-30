@@ -1,0 +1,391 @@
+{
+  "schema": "p196-partial-prefix-projection-independent-complete-api-v1",
+  "source": {
+    "git_blob": "bb10e6544b4ad6163b5bcb8e47895582325f7237",
+    "bytes": 5658,
+    "sha256": "2206c8a408349459bd3fed48a47c3e9ca85f392ce3033c0bc9c473fd8938ab30"
+  },
+  "own_declarations": [
+    {
+      "name": "partialRaw_append_take",
+      "kind": "theorem",
+      "visibility": "public",
+      "full": "theorem partialRaw_append_take (t : Nat) (A B : List Nat) (c : Nat) :\n    (partialRaw t (A ++ B) c).take A.length =\n      partialRaw t A (norm B.reverse c).2 := by\n  have raw_get (Q : List Nat) (d i : Nat) (hi : i < Q.length) :\n      (partialRaw t Q d).getD i 0 =\n        (norm Q (leftLow t (cut t))).1.getD i 0 +\n          (if clock t = 0 then (norm Q.reverse d).1.reverse.getD i 0\n           else if i = 0 then leftHighDigit t (cut t + 19)\n           else (norm Q.reverse d).1.reverse.getD (i - 1) 0) := by\n    simp only [partialRaw, List.getD_eq_getElem?_getD, List.getElem?_map,\n      List.getElem?_range hi, Option.map_some, Option.getD_some]\n    rfl\n  have hleft : ((partialRaw t (A ++ B) c).take A.length).length = A.length := by\n    simp only [partialRaw, List.length_map, List.length_range,\n      List.length_take, List.length_append]\n    exact Nat.min_eq_left (by omega)\n  have hright : (partialRaw t A (norm B.reverse c).2).length = A.length := by\n    simp only [partialRaw, List.length_map, List.length_range]\n  apply W20ScalarGauge.list_eq_of_getD _ _ (hleft.trans hright.symm)\n  intro i hi\n  have hiA : i < A.length := by simpa only [hleft] using hi\n  have hiAB : i < (A ++ B).length := by simp only [List.length_append]; omega\n  have low_eq : (norm (A ++ B) (leftLow t (cut t))).1.getD i 0 =\n      (norm A (leftLow t (cut t))).1.getD i 0 := by\n    have hn : i < (norm A (leftLow t (cut t))).1.length := by\n      simpa only [norm_length_eq] using hiA\n    rw [norm_append_eq]\n    simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left hn]\n  have high_eq (j : Nat) (hj : j < A.length) :\n      (norm (A ++ B).reverse c).1.reverse.getD j 0 =\n        (norm A.reverse (norm B.reverse c).2).1.reverse.getD j 0 := by\n    have hn : j < (norm A.reverse (norm B.reverse c).2).1.reverse.length := by\n      simpa only [List.length_reverse, norm_length_eq] using hj\n    rw [List.reverse_append, norm_append_eq, List.reverse_append]\n    simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left hn]\n  have take_eq : ((partialRaw t (A ++ B) c).take A.length).getD i 0 =\n      (partialRaw t (A ++ B) c).getD i 0 := by\n    simp only [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hiA]\n  rw [take_eq, raw_get (A ++ B) c i hiAB,\n    raw_get A (norm B.reverse c).2 i hiA, low_eq]\n  by_cases hg : clock t = 0\n  · simp only [if_pos hg]\n    rw [high_eq i hiA]\n  · simp only [if_neg hg]\n    by_cases hz : i = 0\n    · simp only [if_pos hz]\n    · simp only [if_neg hz]\n      rw [high_eq (i-1) (by omega)]\n\n/-- The same longer edge projects to a shorter accepted partial edge,\nincluding the actual consumed head on a moving edge. -/\n",
+      "full_pin": {
+        "git_blob": "190dd61df3a665d0793c3d6c004be7f36bdc1531",
+        "bytes": 2647,
+        "sha256": "1329a993e570da73559c0ffa7326ce9465ca30a0d31a50dea2ad20af56cfb3fb"
+      }
+    },
+    {
+      "name": "partial_edge_append_prefix",
+      "kind": "theorem",
+      "visibility": "public",
+      "full": "theorem partial_edge_append_prefix (t : Nat) (A B dst : List Nat) (c : Nat)\n    (he : partialEdgeB t (A ++ B) dst c = true) (hA : 0 < A.length) :\n    partialEdgeB t A (dst.take (A.length - advance t))\n      (norm B.reverse c).2 = true := by\n  have h := he\n  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  rcases h with ⟨⟨⟨⟨⟨⟨ht, _hpos⟩, hs⟩, hd⟩, hc⟩, hhigh⟩, hout⟩\n  have hbA : A.all (fun x => decide (x ≤ 18)) = true := by\n    apply List.all_eq_true.mpr\n    intro x hx\n    exact List.all_eq_true.mp hs x (List.mem_append.mpr (Or.inl hx))\n  have hbB : ∀ x ∈ B.reverse, x ≤ 18 := by\n    intro x hx\n    exact of_decide_eq_true (List.all_eq_true.mp hs x\n      (List.mem_append.mpr (Or.inr (List.mem_reverse.mp hx))))\n  have hbDst : (dst.take (A.length - advance t)).all\n      (fun x => decide (x ≤ 18)) = true := by\n    apply List.all_eq_true.mpr\n    intro x hx\n    exact List.all_eq_true.mp hd x (List.mem_of_mem_take hx)\n  have hcB : (norm B.reverse c).2 ≤ 1 := norm_carry_le_one B.reverse c hbB hc\n  have hhighA : (norm A.reverse (norm B.reverse c).2).2 = leftHigh t (cut t) := by\n    simpa only [List.reverse_append, norm_append_eq] using hhigh\n  have hraw := partialRaw_append_take t A B c\n  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq]\n  refine ⟨⟨⟨⟨⟨⟨ht, hA⟩, hbA⟩, hbDst⟩, hcB⟩, hhighA⟩, ?_⟩\n  by_cases hm : advance t = 1\n  · simp only [hm, ite_true, Bool.and_eq_true, decide_eq_true_eq] at hout ⊢\n    constructor\n    · rw [← hraw]\n      simpa only [List.getD_eq_getElem?_getD,\n        List.getElem?_take_of_lt hA] using hout.1\n    · rw [← hraw, List.drop_take, hout.2]\n  · have hz : advance t = 0 := by\n      by_cases hmod : t % 4 = 0\n      · exact False.elim (hm (by simp only [advance, if_pos hmod]))\n      · simp only [advance, if_neg hmod]\n    simp only [if_neg hm, decide_eq_true_eq] at hout ⊢\n    rw [hz, Nat.sub_zero, ← hraw, hout]\n\n/-- One appended coefficient induces exactly the shorter inward carry. -/\n",
+      "full_pin": {
+        "git_blob": "18dbbc4e99540e4d5ff55ba7515956fedbf00de7",
+        "bytes": 2035,
+        "sha256": "652d44cf969281523dc451e2945784b0a9f568d6b59a10dcf26ea2a2c08c9760"
+      }
+    },
+    {
+      "name": "partial_edge_one_column",
+      "kind": "theorem",
+      "visibility": "public",
+      "full": "theorem partial_edge_one_column (t : Nat) (A dst : List Nat) (x c : Nat)\n    (he : partialEdgeB t (A ++ [x]) dst c = true) (hA : 0 < A.length) :\n    partialEdgeB t A (dst.take (A.length - advance t)) ((x+c)/10) = true := by\n  simpa only [List.reverse_cons, List.reverse_nil, List.nil_append, norm]\n    using partial_edge_append_prefix t A [x] dst c he hA\n\n",
+      "full_pin": {
+        "git_blob": "33cf931fcb0a6af798cee0193e144583a5047068",
+        "bytes": 356,
+        "sha256": "f6fc7f1173f1866db2458ac8a2cd4574e1362a5e44faf271ea2e67d5ebb395e9"
+      }
+    }
+  ],
+  "complete_public_types": [
+    "theorem partialRaw_append_take (t : Nat) (A B : List Nat) (c : Nat) :\n    (partialRaw t (A ++ B) c).take A.length =\n      partialRaw t A (norm B.reverse c).2",
+    "theorem partial_edge_append_prefix (t : Nat) (A B dst : List Nat) (c : Nat)\n    (he : partialEdgeB t (A ++ B) dst c = true) (hA : 0 < A.length) :\n    partialEdgeB t A (dst.take (A.length - advance t))\n      (norm B.reverse c).2 = true",
+    "theorem partial_edge_one_column (t : Nat) (A dst : List Nat) (x c : Nat)\n    (he : partialEdgeB t (A ++ [x]) dst c = true) (hA : 0 < A.length) :\n    partialEdgeB t A (dst.take (A.length - advance t)) ((x+c)/10) = true"
+  ],
+  "called_declarations": [
+    {
+      "qualified_name": "norm_append_eq",
+      "source": {
+        "bytes": 13202,
+        "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+        "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+      },
+      "source_path": "reference/Tail.lean.txt",
+      "name": "norm_append_eq",
+      "kind": "theorem",
+      "visibility": "public",
+      "full": "theorem norm_append_eq (A B : List Nat) (c : Nat) :\n    norm (A ++ B) c =\n      let r := norm A c\n      let s := norm B r.2\n      (r.1 ++ s.1, s.2) :=\n  norm_append A B c\n\n",
+      "full_pin": {
+        "git_blob": "63a6eb36dff7787de00a4c56d67b69a4234e0930",
+        "bytes": 172,
+        "sha256": "6ab4ae7086e4946a00045660283d3dff16466b73837467b263afbeeb2c70b302"
+      }
+    },
+    {
+      "qualified_name": "norm_carry_le_one",
+      "source": {
+        "bytes": 13202,
+        "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+        "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+      },
+      "source_path": "reference/Tail.lean.txt",
+      "name": "norm_carry_le_one",
+      "kind": "theorem",
+      "visibility": "public",
+      "full": "theorem norm_carry_le_one (A : List Nat) (c : Nat)\n    (hA : ∀ x ∈ A, x ≤ 18) (hc : c ≤ 1) :\n    (norm A c).2 ≤ 1 :=\n  norm_carry_le A c hA hc\n\n",
+      "full_pin": {
+        "git_blob": "4930c2fb19984eb0e889609d217c0d701c177db7",
+        "bytes": 154,
+        "sha256": "b7a339a8b569a4523b2f3f2c868327c901fb10f8e1b366916a5106869bd67eb1"
+      }
+    },
+    {
+      "qualified_name": "norm_length_eq",
+      "source": {
+        "bytes": 13202,
+        "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+        "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+      },
+      "source_path": "reference/Tail.lean.txt",
+      "name": "norm_length_eq",
+      "kind": "theorem",
+      "visibility": "public",
+      "full": "theorem norm_length_eq (A : List Nat) (c : Nat) :\n    (norm A c).1.length = A.length :=\n  norm_length A c\n\n/-- Public reuse of the already verified actual W20 lower-port bound. -/\n",
+      "full_pin": {
+        "git_blob": "b7d608981f105f5e055267d27b709f0b45f6ec05",
+        "bytes": 180,
+        "sha256": "3c239340c98591da2045bbd2a2697d1af59c31275851bc0f13bcbd0dac3c6df6"
+      }
+    },
+    {
+      "qualified_name": "W20ScalarGauge.list_eq_of_getD",
+      "source": {
+        "bytes": 9101,
+        "git_blob": "50e57a8dc9a80b9eec7d0e7a0cb0b5e033561c20",
+        "sha256": "f86e7c4f589fe6160f1a71d708eb43bc0ae597f1e1a0610ef2094f1daf440f27"
+      },
+      "source_path": "reference/GaugeLists.lean.txt",
+      "name": "list_eq_of_getD",
+      "kind": "theorem",
+      "visibility": "public",
+      "full": "theorem list_eq_of_getD (A B : List Nat) (hl : A.length=B.length)\n    (h : ∀i,i<A.length → A.getD i 0=B.getD i 0) : A=B := by\n  apply List.ext_getElem hl\n  intro i ha hb\n  simpa only [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem ha,\n    List.getElem?_eq_getElem hb,Option.getD_some] using h i ha\n\n",
+      "full_pin": {
+        "git_blob": "d558e30ac81bbb5792051fa176d2246aafb2f1bb",
+        "bytes": 308,
+        "sha256": "c765b36d5cd0b7c32050e3604e85227bbfffbb5e7ddc9c15429bb16ad55bed88"
+      }
+    },
+    {
+      "qualified_name": "partialRaw",
+      "source": {
+        "bytes": 9582,
+        "git_blob": "964b3449b2540a42500384fc6acd7d3fcd5ecbaf",
+        "sha256": "f95869eb4c8f625c3f07f648b53af147d3977c34dbd7fc82d87b84f7d2251a5a"
+      },
+      "source_path": "reference/ExceptionalPrefix.lean.txt",
+      "name": "partialRaw",
+      "kind": "def",
+      "visibility": "public",
+      "full": "def partialRaw (t : Nat) (src : List Nat) (inward : Nat) : List Nat :=\n  let low := (norm src (leftLow t (cut t))).1\n  let high := (norm src.reverse inward).1.reverse\n  (List.range src.length).map fun i =>\n    low.getD i 0 +\n      (if clock t = 0 then high.getD i 0\n       else if i = 0 then leftHighDigit t (cut t + 19)\n       else high.getD (i - 1) 0)\n\n/-- Exact prefix conditions retain the actual exterior high exit. Moving\nedges consume the actual next exterior coefficient at the OLD cut index. -/\n",
+      "full_pin": {
+        "git_blob": "22e4714989eee3f550ada00b02417f2ea158e8ee",
+        "bytes": 504,
+        "sha256": "6b097db595c80d831fd1ec749749f5c53a0020d7223ae41adaf119e65cbb22a7"
+      }
+    },
+    {
+      "qualified_name": "partialEdgeB",
+      "source": {
+        "bytes": 9582,
+        "git_blob": "964b3449b2540a42500384fc6acd7d3fcd5ecbaf",
+        "sha256": "f95869eb4c8f625c3f07f648b53af147d3977c34dbd7fc82d87b84f7d2251a5a"
+      },
+      "source_path": "reference/ExceptionalPrefix.lean.txt",
+      "name": "partialEdgeB",
+      "kind": "def",
+      "visibility": "public",
+      "full": "def partialEdgeB (t : Nat) (src dst : List Nat) (inward : Nat) : Bool :=\n  decide (t < 240) &&\n  decide (0 < src.length) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide (inward ≤ 1) &&\n  decide ((norm src.reverse inward).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide ((partialRaw t src inward).getD 0 0 =\n       (leftRow ((t + 1) % 240)).getD (cut t % 20) 0) &&\n     decide ((partialRaw t src inward).drop 1 = dst)\n   else decide (partialRaw t src inward = dst))\n\n",
+      "full_pin": {
+        "git_blob": "b35f160f2cf2cbba4d98133e8c33ed97c9fb9851",
+        "bytes": 532,
+        "sha256": "660b75e12794751f224f310d5e1d5b38d51c1dd1d81146b32172b32693b9a40b"
+      }
+    },
+    {
+      "qualified_name": "norm",
+      "source": {
+        "bytes": 4236,
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_path": "reference/Spec.lean.txt",
+      "name": "norm",
+      "kind": "def",
+      "visibility": "public",
+      "full": "def norm : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | x :: xs, c =>\n    let r := norm xs ((x + c) / 10)\n    ((x + c) % 10 :: r.1, r.2)\n\n",
+      "full_pin": {
+        "git_blob": "f2fd6329668133da7b50a95157cce9be39fb66f5",
+        "bytes": 155,
+        "sha256": "424a41e4e584295ca6cba7ca4156720a3c8774622b5b6acda1701246c6a663c5"
+      }
+    },
+    {
+      "qualified_name": "clock",
+      "source": {
+        "bytes": 4236,
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_path": "reference/Spec.lean.txt",
+      "name": "clock",
+      "kind": "def",
+      "visibility": "public",
+      "full": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0\n",
+      "full_pin": {
+        "git_blob": "28884a2f07606726548af5d1b55dc8a3c159d245",
+        "bytes": 56,
+        "sha256": "bdddcaa9afbcfd4abcbac89b58eeae40e6af52287796a625bf285e1df76011da"
+      }
+    },
+    {
+      "qualified_name": "advance",
+      "source": {
+        "bytes": 4236,
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_path": "reference/Spec.lean.txt",
+      "name": "advance",
+      "kind": "def",
+      "visibility": "public",
+      "full": "def advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0\n",
+      "full_pin": {
+        "git_blob": "65f4ea0467d807f41f25f9920bd55091abc80da5",
+        "bytes": 58,
+        "sha256": "0b2054f067dd8aa46dfc2dec161876976ef39df68062b0bd724e188714e65ccf"
+      }
+    },
+    {
+      "qualified_name": "cut",
+      "source": {
+        "bytes": 4236,
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_path": "reference/Spec.lean.txt",
+      "name": "cut",
+      "kind": "def",
+      "visibility": "public",
+      "full": "def cut (t : Nat) : Nat := (t + 3) / 4\n\n",
+      "full_pin": {
+        "git_blob": "c1aa298b9939613d7d9acc38822b2d91fe83e2eb",
+        "bytes": 40,
+        "sha256": "edddd0f9fd8659c37958a3341e1bbbc1283b73928744c525ad13ba622df2871a"
+      }
+    },
+    {
+      "qualified_name": "leftLow",
+      "source": {
+        "bytes": 4236,
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_path": "reference/Spec.lean.txt",
+      "name": "leftLow",
+      "kind": "def",
+      "visibility": "public",
+      "full": "def leftLow (t j : Nat) : Nat :=\n  let r := leftRow t\n  let c := (norm (r ++ r) 0).2\n  (norm (r.take (j % 20)) c).2\n\n",
+      "full_pin": {
+        "git_blob": "464ee5774eff456a3f798e8ea036827743af01f0",
+        "bytes": 117,
+        "sha256": "6d4209b92697d22927d27bae9ae0b3c9e3ca9f9d82e21ebea0ecd4f88d3ca56d"
+      }
+    },
+    {
+      "qualified_name": "leftHigh",
+      "source": {
+        "bytes": 4236,
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_path": "reference/Spec.lean.txt",
+      "name": "leftHigh",
+      "kind": "def",
+      "visibility": "public",
+      "full": "def leftHigh (t j : Nat) : Nat :=\n  let r := leftRow t\n  let c := (norm (r.reverse ++ r.reverse) 0).2\n  (norm (r.drop (j % 20)).reverse c).2\n\n",
+      "full_pin": {
+        "git_blob": "9c5b81110ce7345a0a90671517ca84e22337d49f",
+        "bytes": 142,
+        "sha256": "6fc27127d64904a3a00534516ba9fc416561dc5b3147727a82e687c1edd7aeac"
+      }
+    },
+    {
+      "qualified_name": "leftHighDigit",
+      "source": {
+        "bytes": 4236,
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_path": "reference/Spec.lean.txt",
+      "name": "leftHighDigit",
+      "kind": "def",
+      "visibility": "public",
+      "full": "def leftHighDigit (t j : Nat) : Nat :=\n  ((leftRow t).getD (j % 20) 0 + leftHigh t (j + 1)) % 10\n\n",
+      "full_pin": {
+        "git_blob": "9303e6033b44c910502f7af7666b7df348c4711c",
+        "bytes": 98,
+        "sha256": "abc4723584bc5c49e73ab626a059a96fa052b636d123c1a9f23a016d34a52fa0"
+      }
+    },
+    {
+      "qualified_name": "leftRow",
+      "source": {
+        "bytes": 4236,
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_path": "reference/Spec.lean.txt",
+      "name": "leftRow",
+      "kind": "def",
+      "visibility": "public",
+      "full": "def leftRow (t : Nat) : List Nat := leftRows.getD (t % 8) []\n",
+      "full_pin": {
+        "git_blob": "f58a84ed2156bd07d4cb1b1f8b5c8f4d88222eb6",
+        "bytes": 61,
+        "sha256": "1a0c489a8a0ad63119461e7d50af3c17ffaa94ab7c2dcf85ec6f7858f6c2886d"
+      }
+    }
+  ],
+  "standard_declarations": [
+    {
+      "name": "List.getElem?_range",
+      "path": "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36/lean4/src/lean/Init/Data/List/Range.lean",
+      "source_pin": {
+        "git_blob": "0ce5797059e930e648ac15629be4239979e77a7a",
+        "bytes": 15362,
+        "sha256": "7ac8fafbe1d0d83a7dad2a726b242b95479ed4c29ff4a5c20378aa7e94c02654"
+      },
+      "full": "theorem getElem?_range {i n : Nat} (h : i < n) : (range n)[i]? = some i := by\n  simp [range_eq_range', getElem?_range' h]",
+      "full_pin": {
+        "git_blob": "fd76a3f8cc3b2284357a709020234c18d807ef36",
+        "bytes": 121,
+        "sha256": "72c89f5f4010cf16d29acc49ae3116f7eada263176920a52644aa98412a8a991"
+      },
+      "access": "READ_ONLY_OBSERVED_LEAN4.19_SOURCE"
+    },
+    {
+      "name": "List.getElem?_take_of_lt",
+      "path": "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36/lean4/src/lean/Init/Data/List/TakeDrop.lean",
+      "source_pin": {
+        "git_blob": "ce1077b2d22b4a78b3232b2004d9d26bb8be6718",
+        "bytes": 16828,
+        "sha256": "8f08c29e2597f3428ec05f2d183804b151c0a264564828f28804c62b322e9ebe"
+      },
+      "full": "theorem getElem?_take_of_lt {l : List α} {i j : Nat} (h : i < j) : (l.take j)[i]? = l[i]? := by\n  induction j generalizing l i with\n  | zero =>\n    exact absurd h (Nat.not_lt_of_le i.zero_le)\n  | succ _ hj =>\n    cases l with\n    | nil => simp only [take_nil]\n    | cons hd tl =>\n      cases i\n      · simp\n      · simpa using hj (Nat.lt_of_succ_lt_succ h)",
+      "full_pin": {
+        "git_blob": "1fdc8e2983bb2d68b96e7d65a68a19b990eedbf3",
+        "bytes": 359,
+        "sha256": "c7077c7d9ab9a3b3996ce8c5cfbcdc8daf20116e146b5ac49b4cd7597d66c922"
+      },
+      "access": "READ_ONLY_OBSERVED_LEAN4.19_SOURCE"
+    },
+    {
+      "name": "List.drop_take",
+      "path": "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36/lean4/src/lean/Init/Data/List/Nat/TakeDrop.lean",
+      "source_pin": {
+        "git_blob": "fb12d4c6612a081546455a00f56172fd77a14140",
+        "bytes": 23640,
+        "sha256": "efde6978ba539f9ff716caf8e85c23bf25d6e8f376d19d333e904b9eb288ef32"
+      },
+      "full": "theorem drop_take : ∀ {i j : Nat} {l : List α}, drop i (take j l) = take (j - i) (drop i l)\n  | 0, _, _ => by simp\n  | _, 0, _ => by simp\n  | _, _, [] => by simp\n  | i+1, j+1, h :: t => by\n    simp [take_succ_cons, drop_succ_cons, drop_take]\n    congr 1\n    omega",
+      "full_pin": {
+        "git_blob": "090ec725ba0ca358f960b4703262612c46f93cd7",
+        "bytes": 266,
+        "sha256": "0da9b3e8f04e98748fb062ac6ad391369e3032c98d802c78444f6db8657e01b5"
+      },
+      "access": "READ_ONLY_OBSERVED_LEAN4.19_SOURCE"
+    },
+    {
+      "name": "List.mem_of_mem_take",
+      "path": "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36/lean4/src/lean/Init/Data/List/Sublist.lean",
+      "source_pin": {
+        "git_blob": "327f4d844126edc8a5efc8ce03d8e608df9b7cb4",
+        "bytes": 45153,
+        "sha256": "0289ef4c529efc464966f81690692386b652b4551ce86403c6b71131e5d6b2fb"
+      },
+      "full": "theorem mem_of_mem_take {l : List α} (h : a ∈ l.take i) : a ∈ l :=\n  take_subset _ _ h",
+      "full_pin": {
+        "git_blob": "d260ec80d73f552f42b09419d88a750db056f33a",
+        "bytes": 91,
+        "sha256": "be7bbda41381d2d894787a736b270776a5a3ba9098a3139100a3504a183605e2"
+      },
+      "access": "READ_ONLY_OBSERVED_LEAN4.19_SOURCE"
+    },
+    {
+      "name": "List.getElem?_append_left",
+      "path": "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36/lean4/src/lean/Init/Data/List/Lemmas.lean",
+      "source_pin": {
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "full": "theorem getElem?_append_left {l₁ l₂ : List α} {i : Nat} (hn : i < l₁.length) :\n    (l₁ ++ l₂)[i]? = l₁[i]? := by\n  have hn' : i < (l₁ ++ l₂).length := Nat.lt_of_lt_of_le hn <|\n    length_append .. ▸ Nat.le_add_right ..\n  simp_all [getElem?_eq_getElem, getElem_append]",
+      "full_pin": {
+        "git_blob": "673b5eabc9ff50f8cd42dc7762e9b3cfe37cabe3",
+        "bytes": 286,
+        "sha256": "42e95d2fd751a15609d78dbd96296aace6c0348ea8e9d014e4001ea872603f65"
+      },
+      "access": "READ_ONLY_OBSERVED_LEAN4.19_SOURCE"
+    }
+  ],
+  "author_api": {
+    "git_blob": "039c851e375b3b0875c819153980f7e29fc053a1",
+    "bytes": 54741,
+    "sha256": "74cd91f2b1aebfa46ef8a92063332daf271658de2270318d34deb403ad044ef8"
+  },
+  "source_status": "NOT_INVOKED",
+  "dependency_reproofs": 0
+}

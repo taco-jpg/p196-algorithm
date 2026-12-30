@@ -1,0 +1,67 @@
+function reviewV11MetadataAndAPI(I,H,extract){
+ const checks=[],J=JSON.stringify,ck=(name,pass,detail)=>{checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});if(!pass)throw new Error(name);};
+ const same=(name,a,b)=>ck(name,J(a)===J(b),{actual:H.pin(J(a)),expected:H.pin(J(b))});
+ const M=I.manifest.json,X=I.index.json,S=I.sourceIndex.json,A=I.api.json,G=I.imports.json,B=I.basis.json,F=I.handoff.json,sourceByModule=new Map(S.files.map(f=>[f.module,f]));
+ ck("69 manifest members + self",M.file_count===69&&X.file_count===70&&M.files.length===69&&X.files.length===70);
+ same("all manifest indexed records",X.files.slice(0,69),M.files);
+ same("manifest self identity",X.files[69].pin,I.manifest.pin);
+ const leaves=[];
+ for(const f of X.files){
+  const v=I.byPath[f.path];ck("full original text readback/"+f.path,!!v&&v.remote_full_readback===true);
+  same("exact leaf identity/"+f.path,v.pin,f.pin);
+  leaves.push({path:f.path,...v.pin,full_readback:true});
+ }
+ same("source index manifest binding",M.source_index,I.sourceIndex.pin);
+ same("source index handoff binding",F.source_index,I.sourceIndex.pin);
+ same("manifest handoff binding",F.manifest,I.manifest.pin);
+ same("packet index handoff binding",F.packet_index,I.index.pin);
+ same("complete API pin",M.public_api,I.api.pin);same("complete imports pin",M.import_inventory,I.imports.pin);
+ same("full source counts",S.counts,M.counts);
+ ck("all50 source rows exact",S.files.length===50);
+ for(const f of S.files){
+  const v=I.byPath[f.path];
+  same("source record pin/"+f.module,v.pin,f.source);
+  const imports=[...v.text.matchAll(/^import (.+)$/gm)].map(m=>m[1]);
+  same("actual direct imports/"+f.module,imports,f.imports);
+  same("graph new imports/"+f.module,imports,G.imports[f.module]);
+  ck("source invocation status/"+f.module,f.prior_status==="NOT_INVOKED");
+ }
+ const oldpool=[...B.foundation_bundle.selected,...B.original_objects],oldByModule=new Map(oldpool.map(x=>[x.module,x]));
+ const oldmods=new Set(G.original_records.map(r=>r.module));
+ ck("33 unique old dependency records",G.original_records.length===33&&oldmods.size===33);
+ for(const r of G.original_records){
+  same("full inherited original metadata/"+r.module,r,oldByModule.get(r.module));
+  same("old import graph/"+r.module,G.imports[r.module],B.imports[r.module]);
+ }
+ const extern=new Set(G.external),seen=new Set(),visiting=new Set();
+ function visit(m){if(extern.has(m)||seen.has(m))return;ck("import cycle absent/"+m,!visiting.has(m));visiting.add(m);const ds=G.imports[m];ck("import row exists/"+m,Array.isArray(ds));for(const x of ds)visit(x);visiting.delete(m);seen.add(m);}
+ S.files.forEach(f=>visit(f.module));
+ ck("exact83 reachable graph nodes",seen.size===83&&Object.keys(G.imports).length===83);
+ same("exact33 reachable prior dependencies",[...seen].filter(m=>!sourceByModule.has(m)).sort(),[...oldmods].sort());
+ same("basis identity",G.basis,I.basis.pin);
+ const origin=I.byPath["DATA_ORIGIN.json"].json;
+ for(const k of ["original_parent","saved_selection","selector","compact_projection","generation_input"]){
+  const r=origin[k],v=I.byPath[r.path];ck("origin exact indexed path/"+k,!!v);same("origin whole identity/"+k,{git_blob:r.git_blob,bytes:r.bytes,sha256:r.sha256},v.pin);
+ }
+ const adap=I.byPath["UTILITY_ADAPTATION.json"].json,old=I.byPath["templates/check_original22_bad92.js.txt"],cur=I.byPath["check_sources.js.txt"];
+ same("author utility baseline pin",adap.original,old.pin);
+ let forward=old.text;
+ for(let i=0;i<adap.specifications.length;i++){const e=adap.specifications[i];ck("author utility region before/"+i,forward.split(e.before).length-1===e.count);forward=forward.split(e.before).join(e.after);}
+ ck("author utility complete forward",forward===cur.text);
+ for(let i=adap.specifications.length-1;i>=0;i--){const e=adap.specifications[i];ck("author utility region inverse/"+i,forward.split(e.after).length-1===e.count);forward=forward.split(e.after).join(e.before);}
+ ck("author utility complete inverse",forward===old.text);
+ const apiRecords=[];
+ for(const item of I.apiSources){
+  for(const name of item.names){
+   const d=extract(item.source.text).find(x=>x.name===name);
+   ck("full called API/"+item.module+"/"+name,!!d);
+   apiRecords.push({module:item.module,source:item.source.pin,namespace:item.namespace,declaration:d});
+  }
+ }
+ same("exact tree API binding",A.existing_tree_api,I.apiSources[0].source.pin);
+ ck("finite no actual highCarry alias dependency",S.files.every(f=>!/\bhighCarry\b/.test(I.byPath[f.path].text)));
+ ck("explicit source-only formal status",M.execution.Lean_invocations===0&&M.execution.transition_reexecutions===0&&M.execution.objects===0&&F.execution.Lean_invocations===0&&F.execution.objects===0);
+ ck("independent selection review remains data-only",I.byPath["selection-review/PEER.json"].json.status==="PASS_SAVED_SELECTION_ONLY_NOT_A_KERNEL_THEOREM");
+ ck("original53 conditional history is not required",origin.unused_late_interfaces.includes("conditional45 twelve/fourteen branch")&&origin.unused_late_interfaces.includes("phase47..53"));
+ return {schema:"p196-v11-finite50-independent-metadata-api-comparison-v1",status:"PASS",checks,counts:{checks:checks.length,indexed_files:70,source_modules:50,original_import_records:33,graph_nodes:83,full_called_APIs:apiRecords.length,author_utility_inverse_regions:adap.specifications.length},leaves,full_import_graph:G.imports,original_records:G.original_records,full_called_APIs:apiRecords,utility_adaptation:adap,namespace_resolution:{headDigit:"enclosing W20ScalarT240 (OuterHead77b)",headDomain:"enclosing W20ScalarT240 (HeadDomains4ff)",terminalDomain:"PrefixWindow45.Terminal53 via explicit open PrefixWindow45",tree_apis:"PrefixTreeMembership via explicit open",partialRaw_and_partialEdgeB:"ExceptionalPrefix via explicit open",advance:"enclosing W20ScalarT240 (Specde735)"},original_payload_access:0,Lean_invocations:0,model_calls:0};
+}

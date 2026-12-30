@@ -1,0 +1,132 @@
+def retain_previous_records(session, data, stages, edges, initial_keys):
+    """Stream authenticated prior records; never evaluate their scalar edges."""
+    host = data['priorHost']
+    report = data['priorInspection']
+    previous = session.config['previous_extraction']
+    require(host['status'] == 'ORIGINAL_BYTES_RETAINED_NOT_ADOPTED' and
+            host['termination'] == 'AGGREGATE_OUTPUT_LIMIT' and
+            host['launch_attempts'] == 1 and host['no_retry'] is True,
+            'Exact original failed extraction qualification')
+    require(host['source'] == previous['worker'] and host['runner'] == previous['runner'] and
+            host['activation'] == previous['activation'], 'Exact original invocation identity')
+    require(all(host[name] is None for name in ('result', 'failure', 'candidate')),
+            'Original extraction has no finalized or failure document')
+    require(report['host_process'] == session.config['inputs']['priorHost']['pin'] and
+            report['host_status'] == host['status'] and report['host_termination'] == host['termination'],
+            'Original inspection binds the failed host')
+    require(report['complete_node_records'] == report['both_branch_records_retained'] == 141284 and
+            report['complete_branch_records'] == 282568 and
+            report['pending_requested_states'] == 18245 and
+            report['incomplete_source_obligations'] == [], 'Exact retained progress boundary')
+    names = (('prior_nodes', 'NODES.jsonl', 141284),
+             ('prior_branches', 'BRANCHES.jsonl', 282568),
+             ('prior_providers', 'EXTERNAL_PROVIDERS.jsonl', 9990))
+    for key, name, count in names:
+        item = report['line_reports'][name]
+        require(item['original'] == session.config['inputs'][key]['pin'] and
+                item['complete_json_lines'] == count and item['incomplete_lines'] == [],
+                'Exact complete-line input contract: ' + key)
+    old_nodes = {}
+    masks = {}
+    wants = {phase: set() for phase in range(25, 66)}
+    for key in initial_keys:
+        wants[key[0]].add(key)
+    phases = Counter()
+    for record, loc in session.lines('prior_nodes', 141284):
+        state = record['state']
+        key = (state['phase'], *state['key'])
+        require(25 <= key[0] < 65 and state == full_state(stages, key) and key not in old_nodes,
+                'Unique exact retained source state')
+        require(record['status'] == 'FINITE_EDGE_OBLIGATION_NOT_A_PROOF' and
+                record['saved_provider']['kind'] in ('FREE65_NEGATIVE', 'LATE65_NEGATIVE'),
+                'Retained source is an explicit original negative obligation')
+        old_nodes[key] = [loc['line'], loc['start_byte'], loc['end_byte']]
+        masks[key] = 0
+        wants[key[0]].add(key)
+        phases[str(key[0])] += 1
+    require(dict(phases) == report['node_phase_counts'], 'Exact retained phase counts')
+    reasons = Counter()
+    allowed = {'EXPAND_EXISTING_COMPLETED_NEGATIVE', 'EXPLICIT_SHORTER_PROVIDER_REQUIRED',
+               'SAVED_EDGE_ABSENT_FULL_FINITE_IMPLICATION_REQUIRED', 'REUSE_EXACT_EXISTING_LATE_FOREST'}
+    for record, loc in session.lines('prior_branches', 282568):
+        key = tuple(record['source'])
+        require(key in old_nodes and record['source_prefix'] == full_state(stages, key)['prefix'],
+                'Retained branch belongs to an exact retained source')
+        equation = record['equation']
+        eta = equation['eta']
+        require(integer(eta, 2) and not masks[key] & (1 << eta), 'Each retained carry once')
+        masks[key] |= 1 << eta
+        require(all(integer(equation[n], 2) for n in ('source_low', 'h0', 'h1', 'h2')) and
+                len(equation['target_extras']) == 3 and
+                all(integer(v, 19) for v in equation['target_extras']), 'Retained scalar-value bounds')
+        original_edge = edges[key[0]].get((key[1], equation['h0']))
+        require(equation['saved_edge'] == original_edge, 'Exact saved edge locator, without reevaluation')
+        reason = record['disposition']
+        require(reason in allowed, 'No unreported old unresolved branch')
+        reasons[reason] += 1
+        if original_edge is None:
+            require(reason == 'SAVED_EDGE_ABSENT_FULL_FINITE_IMPLICATION_REQUIRED' and
+                    record['target'] is None, 'Retained absence stays an unproved obligation')
+            continue
+        target = (key[0] + 1, original_edge['edge'][2], *equation['target_extras'])
+        require(record['target'] == full_state(stages, target), 'Exact retained target coordinates')
+        provider = record['provider']
+        if reason == 'EXPAND_EXISTING_COMPLETED_NEGATIVE':
+            require(target[0] < 65 and provider['kind'] in ('FREE65_NEGATIVE', 'LATE65_NEGATIVE'),
+                    'Only retained negative requests are resumed')
+            wants[target[0]].add(target)
+        elif reason == 'EXPLICIT_SHORTER_PROVIDER_REQUIRED':
+            require(provider['kind'] in ('ONE_NEGATIVE', 'TWO_NEGATIVE', 'THIRD_NEGATIVE'),
+                    'Exact retained shorter-provider kind')
+        else:
+            require(reason == 'REUSE_EXACT_EXISTING_LATE_FOREST' and
+                    provider['kind'] == 'EXACT_EXISTING_LATE_FOREST_MEMBERSHIP',
+                    'Exact retained literal-forest kind')
+    require(all(mask == 3 for mask in masks.values()), 'Every old source has both complete branches')
+    require(dict(reasons) == report['branch_dispositions'], 'Exact retained branch disposition totals')
+    old_provider_done = set()
+    for record, loc in session.lines('prior_providers', 9990):
+        state = record['state']
+        key = (state['phase'], *state['key'])
+        require(state == full_state(stages, key) and
+                record['reference_kind'] in ('requested_state', 'branch_target'),
+                'Exact original external-provider reference')
+        require(record['provider']['kind'] in ('ONE_NEGATIVE', 'TWO_NEGATIVE', 'THIRD_NEGATIVE',
+                                             'EXACT_EXISTING_LATE_FOREST_MEMBERSHIP'),
+                'Original external-provider kind')
+        if record['reference_kind'] == 'requested_state':
+            old_provider_done.add(key)
+    require(len(old_provider_done) == report['completed_requested_provider_states'] == 0,
+            'Exact old requested-provider boundary')
+    requested = set().union(*wants.values())
+    pending = requested.difference(old_nodes, old_provider_done)
+    require(len(requested) == report['exact_requested_state_count'] == 159529 and
+            len(pending) == 18245, 'Exact pending requests derived solely from retained records')
+    session.counts['retained_prior_nodes'] = len(old_nodes)
+    session.counts['retained_prior_branches'] = 282568
+    session.counts['retained_prior_provider_records'] = 9990
+    session.counts['pending_original_requests'] = len(pending)
+    session.counts['requested_nodes'] = len(pending)
+    session.document('RETAINED_PRIOR.json', {
+        'schema': 'p196-free65-compact-continuation-retained-prior-v1',
+        'status': 'ORIGINAL_FAILED_EXTRACTION_PRESERVED_NOT_ADOPTED',
+        'host': session.config['inputs']['priorHost']['pin'],
+        'inspection': session.config['inputs']['priorInspection']['pin'],
+        'streams': {key: session.config['inputs'][key] for key, name, count in names},
+        'retained_nodes': len(old_nodes), 'retained_branches': 282568,
+        'retained_provider_records': 9990, 'pending_recorded_requests': len(pending),
+        'partial_lines': 0, 'incomplete_source_pairs': 0,
+        'prior_scalar_substitutions_repeated': 0,
+        'qualification': 'All complete original records are referenced unchanged. A nonempty partial line or incomplete source pair fails the fixed input contract; no unseen calculation is treated as durable work.'})
+    return old_nodes, old_provider_done, wants
+
+
+def compact_provider(provider):
+    """A lossless original-row locator; no repeated memo row or prefix payload."""
+    kind = provider['kind']
+    if kind == 'EXACT_EXISTING_LATE_FOREST_MEMBERSHIP':
+        return [kind, [[item['input'], item['phase'], item['row_ordinal']]
+                       for item in provider['source_literals']]]
+    saved = provider['saved_record']
+    return [kind, saved['origin'], saved['field'], saved['level_ordinal'],
+            saved['entry_ordinal'], saved.get('tested_bit')]

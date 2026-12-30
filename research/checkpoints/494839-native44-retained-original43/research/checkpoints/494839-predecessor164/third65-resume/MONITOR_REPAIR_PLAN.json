@@ -1,0 +1,50 @@
+{
+  "schema": "P196.future-only-terminal-observation-repair.v1",
+  "baseline": {
+    "git_blob": "140e8dc82290aa647a4f24ceb2bc29bb70b0723f",
+    "bytes": 11464,
+    "sha256": "d23972acad0300c8955de09b9cd5ace42e991480ae5c07a83afa486bcf05a66a"
+  },
+  "template": {
+    "git_blob": "2f37181a64f1742d1cd3ae04e45ae0682ccf3b02",
+    "bytes": 13210,
+    "sha256": "aa50efced5d40259f883f97e94e0e8b64307cce37e9b2df9688a4837cf8fa997"
+  },
+  "status": "BINDINGS_SLOT_UNFILLED_NOT_EXECUTABLE_NOT_INVOKED",
+  "edits": [
+    {
+      "old": "root_third65_reopening_execution",
+      "replacement": "root_third65_resume_execution",
+      "offset_after": 191
+    },
+    {
+      "old": "BINDINGS_PIN={\"git_blob\":\"a8cc64d8aa9e466a3c4cc5c6f3df69d9756846f5\",\"bytes\":5274,\"sha256\":\"76b83e5db827d9cb73f1c430aed9c9c85c9dbe3c236efebacd2b9acf39990853\"}",
+      "replacement": "BINDINGS_PIN=__FINAL_BINDINGS_PIN__",
+      "offset_after": 223
+    },
+    {
+      "old": "samples=0;child_wall=None",
+      "replacement": "samples=0;child_wall=None;terminal_observations=[]",
+      "offset_after": 2466
+    },
+    {
+      "old": "                except (OSError,RuntimeError):\n                    if proc.poll() is not None:break\n                    kill_reason='RSS_UNOBSERVABLE';terminate_owned(proc);break",
+      "replacement": "                except (OSError,RuntimeError) as rss_error:\n                    observation={'elapsed_seconds':time.monotonic()-started,'pid':proc.pid,\n                        'rss_error_type':type(rss_error).__name__,'rss_error':str(rss_error)}\n                    if proc.poll() is not None:\n                        observation.update({'terminal_evidence':'POLL_RETURNED_EXIT','returncode':proc.returncode})\n                        terminal_observations.append(observation);break\n                    try:\n                        terminal_status=Path('/proc',str(proc.pid),'status').read_text()\n                        terminal_state=re.search(r'^State:\\s+([A-Z])',terminal_status,re.M)\n                        state=terminal_state.group(1) if terminal_state else None\n                        observation.update({'proc_state':state,'proc_status':terminal_status})\n                    except FileNotFoundError:\n                        state='MISSING';observation['proc_state']=state\n                    except OSError as status_error:\n                        state=None;observation['proc_status_error']=repr(status_error)\n                    if state in ('Z','X','MISSING'):\n                        remaining=deadline-time.monotonic()\n                        if remaining<=0:\n                            terminal_observations.append(observation)\n                            kill_reason='WALL_LIMIT';terminate_owned(proc);break\n                        try:\n                            proc.wait(timeout=min(0.05,remaining))\n                            observation.update({'terminal_evidence':'TERMINAL_PROC_STATE_AND_REAP','returncode':proc.returncode})\n                            terminal_observations.append(observation);break\n                        except subprocess.TimeoutExpired:\n                            observation['reap_timeout']=True\n                    terminal_observations.append(observation)\n                    kill_reason='RSS_UNOBSERVABLE';terminate_owned(proc);break",
+      "offset_after": 5878
+    },
+    {
+      "old": "'maximum_reported_VmHWM_bytes':peak_hwm,",
+      "replacement": "'maximum_reported_VmHWM_bytes':peak_hwm,'terminal_exit_observations':terminal_observations,",
+      "offset_after": 12233
+    }
+  ],
+  "schema_replacement": {
+    "old": "third65-reopening",
+    "replacement": "third65-resume",
+    "count": 5
+  },
+  "remaining": "Substitute exact final DRIVER_BINDINGS pin after source peer closes; then validate entire inverse, Python AST and complete fixed controls before invocation.",
+  "finding": "After failed RSS sample, preserve the actual subsequent /proc status and require actual child reap within min(0.05 seconds, remaining original deadline) for an observed terminal or disappeared child. A live unobservable child still fails closed. Every original resource limit remains unchanged.",
+  "old_result_qualification": "Original d925 host RSS_UNOBSERVABLE is preserved; no cause is asserted proved and no original replay is made.",
+  "query_invocations": 0
+}

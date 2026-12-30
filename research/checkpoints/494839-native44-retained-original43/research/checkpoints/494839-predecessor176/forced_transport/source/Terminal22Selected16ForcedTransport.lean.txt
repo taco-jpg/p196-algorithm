@@ -1,0 +1,109 @@
+import P196.W20ScalarT240.ActualThreeForestSequence
+import P196.W20ScalarT240.Selected220CarryGateSchedule
+import P196.W20ScalarT240.Terminal22Preimage171EarlierActual
+
+namespace W20ScalarT240.Terminal22Selected16ForcedTransport
+open ExceptionalPrefix JointChargeSupport PrefixTreeForest ActualThreeForestSequence
+open ActualGuardedTripleForests Terminal22Preimage171Earlier
+open Terminal22Selected220Early Selected220CarryGateSchedule
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+/-- Every depth keeps its own actual inlet; the common required bit is the
+actual carry at depth12. All three targets are forests. -/
+def ForcedStepClaim (s required : Nat)
+    (one two three nextOne nextTwo nextThree : Forest) : Prop :=
+  forcedOneStepClaim s required (forestMembers one) nextOne ∧
+  forcedTwoStepClaim s required (forestMembers two) nextOne nextTwo ∧
+  guardedTripleForestStepClaim s (forestMembers three) nextOne nextTwo nextThree
+    (gateThree required) (oneGuard (s+1))
+
+/-- The same actual row crosses one forced layer at all three prefix depths.
+The one/two transports reuse their existing proofs without another witness. -/
+theorem caps_forced_step
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (s : Nat) (hs : s≤52) (required : Nat)
+    (one two three nextOne nextTwo nextThree : Forest)
+    (hsrc : Cover rows b s 15 one two three)
+    (hgates : ActualGates rows b s required)
+    (hguard : oneGuard (s+1)
+      ((rows.getD (b+(s+1)) []).take ((15-advance s)-2))=true)
+    (hstep : ForcedStepClaim s required one two three nextOne nextTwo nextThree) :
+    Cover rows b (s+1) (15-advance s) nextOne nextTwo nextThree := by
+  have hd1 : 13-advance s=(15-advance s)-2 := by omega
+  have hd2 : 14-advance s=(15-advance s)-1 := by omega
+  have hd21 : (14-advance s)-1=(15-advance s)-2 := by omega
+  rcases hsrc with hOne | hTwo | hThree
+  · have hg : oneGuard (s+1)
+        ((rows.getD (b+(s+1)) []).take (13-advance s))=true := by
+      simpa only [hd1] using hguard
+    have hn := caps_forced_one_forward_mem width rows hc b hb s hs
+      13 (by decide) (by omega) required (forestMembers one) nextOne
+      hOne hgates.1 hg hstep.1
+    exact Or.inl (by simpa only [hd1] using hn)
+  · have hg : oneGuard (s+1)
+        ((rows.getD (b+(s+1)) []).take ((14-advance s)-1))=true := by
+      simpa only [hd21] using hguard
+    have hn := caps_forced_two_forward_mem width rows hc b hb s hs
+      14 (by decide) (by omega) required (forestMembers two) nextOne nextTwo
+      hTwo hgates.2.1 hg hstep.2.1
+    rcases hn with hSmall | hMiddle
+    · exact Or.inl (by simpa only [hd21] using hSmall)
+    · exact Or.inr (Or.inl (by simpa only [hd2] using hMiddle))
+  · exact caps_guarded_triple_forests_forward_mem width rows hc b hb s hs
+      15 (by decide) hw15 (forestMembers three) nextOne nextTwo nextThree
+      (gateThree required) (oneGuard (s+1)) hThree hgates.2.2 hguard hstep.2.2
+
+/-- An actual packed code selects the three forced layers22,23,24.
+The guards are derived from the same cap rows. This joins the universal
+initial cover to an unforced phase25 three-forest cover; no saved path or
+representative source extension is chosen. Finite layer claims stay explicit. -/
+theorem caps_forced22_to25
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (code : Fin 8)
+    (hcode : code.val=
+      highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12)
+    (one two three : Nat → Nat → Forest)
+    (h22 : ForcedStepClaim 22 (code.val%2)
+      (one 22 code.val) (two 22 code.val) (three 22 code.val)
+      (one 23 (code.val/2)) (two 23 (code.val/2)) (three 23 (code.val/2)))
+    (h23 : ForcedStepClaim 23 ((code.val/2)%2)
+      (one 23 (code.val/2)) (two 23 (code.val/2)) (three 23 (code.val/2))
+      (one 24 (code.val/4)) (two 24 (code.val/4)) (three 24 (code.val/4)))
+    (h24 : ForcedStepClaim 24 ((code.val/4)%2)
+      (one 24 (code.val/4)) (two 24 (code.val/4)) (three 24 (code.val/4))
+      (one 25 0) (two 25 0) (three 25 0))
+    (hstart : Cover rows b 22 15
+      (one 22 code.val) (two 22 code.val) (three 22 code.val)) :
+    Cover rows b 25 14 (one 25 0) (two 25 0) (three 25 0) := by
+  have gates := caps_packed_future_gates width rows hc b hb hw15 code hcode
+  have guards := PersistentColumnActualGuards.caps_persistent_one_column_guards
+    width rows hc b hb (by omega) h27 h36
+  rcases guards with ⟨g23,g24,g25,_⟩
+  have m23 : Cover rows b 23 15
+      (one 23 (code.val/2)) (two 23 (code.val/2)) (three 23 (code.val/2)) :=
+    caps_forced_step width rows hc b hb hw15 22 (by decide) (code.val%2)
+      (one 22 code.val) (two 22 code.val) (three 22 code.val)
+      (one 23 (code.val/2)) (two 23 (code.val/2)) (three 23 (code.val/2))
+      hstart gates.1 g23 h22
+  have m24 : Cover rows b 24 15
+      (one 24 (code.val/4)) (two 24 (code.val/4)) (three 24 (code.val/4)) :=
+    caps_forced_step width rows hc b hb hw15 23 (by decide) ((code.val/2)%2)
+      (one 23 (code.val/2)) (two 23 (code.val/2)) (three 23 (code.val/2))
+      (one 24 (code.val/4)) (two 24 (code.val/4)) (three 24 (code.val/4))
+      m23 gates.2.1 g24 h23
+  exact caps_forced_step width rows hc b hb hw15 24 (by decide) ((code.val/4)%2)
+    (one 24 (code.val/4)) (two 24 (code.val/4)) (three 24 (code.val/4))
+    (one 25 0) (two 25 0) (three 25 0) m24 gates.2.2 g25 h24
+
+#print axioms caps_forced_step
+#print axioms caps_forced22_to25
+end W20ScalarT240.Terminal22Selected16ForcedTransport

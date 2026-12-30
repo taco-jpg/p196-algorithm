@@ -1,0 +1,263 @@
+name: research-w20-window-profile
+on:
+  push:
+    branches: [research/494839-w20-window-profile]
+permissions:
+  contents: write
+concurrency:
+  group: research-w20-window-profile
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Validate accepted profile source and archive its receipt
+        id: profile_source_guard
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, subprocess
+          from pathlib import Path
+          
+          BASE = "e3daa7fa3883510d57441a65b93c2f9e4057f73a"
+          PROFILE_BASE = "df040211b2bfb2d518ac6ef309928368ec0a9bc9"
+          EXPECTED_VERIFIER = "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
+          EXPECTED_MODULES = {
+              "P196.W20ScalarT240.PrefixWindowEdges",
+              "P196.W20ScalarT240.PrefixWindowEdgeTable",
+              "P196.W20ScalarT240.SavedFiveCuts",
+              "P196.W20ScalarT240.SavedFiveThreeCuts",
+              "P196.W20ScalarT240.SavedFiveSpecial52",
+              "P196.W20ScalarT240.SavedFivePhase53",
+              "P196.W20ScalarT240.SavedFiveValues",
+          }
+          NEW_PROJECTS = ("W20PrefixWindowEdges", "W20SavedFiveCuts")
+          PROFILE_PROJECTS = ("W20PrefixTransport", "W20PrefixWindow45", "W20PrefixWindowForward")
+          PROTECTED = (
+              "tools/verify.py", "tools/lean_source.py", "lean/lean-toolchain",
+              "lean/lakefile.toml", "lean/lakefile.lean", "lean/lake-manifest.json",
+          )
+          
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True)
+          
+          def sha(path):
+              return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+          
+          git("cat-file", "-e", BASE + "^{commit}")
+          head = git("rev-parse", "HEAD").strip()
+          assert head == os.environ["GITHUB_SHA"], "checkout differs from workflow source"
+          subprocess.run(["git", "diff", "--exit-code", "HEAD", "--", "lean/P196",
+                          "lean/registry.json", "lean/registry.d", *PROTECTED], check=True)
+          changed = [line.split("\t") for line in git(
+              "diff", "--name-status", "--no-renames", BASE, "HEAD", "--", "lean/P196").splitlines()]
+          expected = {("A", "lean/" + m.replace(".", "/") + ".lean") for m in EXPECTED_MODULES}
+          assert {tuple(x) for x in changed} == expected, "expected exactly seven new Lean sources; do not reconcile newer main here"
+          registry_changes = {tuple(x.split("\t")) for x in git(
+              "diff", "--name-status", "--no-renames", BASE, "HEAD", "--",
+              "lean/registry.json", "lean/registry.d").splitlines()}
+          assert registry_changes == {("A", "lean/registry.d/" + p + ".json") for p in NEW_PROJECTS}, "unexpected registry change"
+          assert not git("diff", "--name-only", BASE, "HEAD", "--", *PROTECTED).strip(), "canonical gate input changed"
+          
+          projects = {p: json.loads(Path("lean/registry.d/" + p + ".json").read_text())[p]
+                      for p in NEW_PROJECTS}
+          assert {m for p in projects.values() for m in p["modules"]} == EXPECTED_MODULES
+          assert sum(len(p["endpoints"]) for p in projects.values()) == 31
+          
+          receipt_path = Path("reports/research/W20PrefixWindow45/verification.json")
+          manifest_path = Path("reports/research/W20PrefixWindow45/source_manifest.json")
+          receipt = json.loads(receipt_path.read_text())
+          manifest = json.loads(manifest_path.read_text())
+          assert receipt["status"] == "passed" and receipt["mode"] == "changed"
+          assert receipt["source_commit"] == BASE and receipt["base"] == PROFILE_BASE
+          assert manifest["source_commit"] == BASE and manifest["base_commit"] == PROFILE_BASE
+          assert receipt["verification_script_sha256"] == EXPECTED_VERIFIER == sha("tools/verify.py")
+          assert receipt["verification_support_sha256"]["lean_source.py"] == sha("tools/lean_source.py")
+          toolchain = Path("lean/lean-toolchain").read_text().strip()
+          assert receipt["toolchain"] == toolchain
+          assert set(receipt["allowed_axioms"]) == {"Classical.choice", "Quot.sound", "propext"}
+          for name in ("rules", "build", "kernel_replay", "axioms"):
+              assert receipt["phases"][name]["status"] == "passed", "profile phase not accepted: " + name
+              assert not receipt["phases"][name].get("errors", []), "profile phase has errors: " + name
+          assert receipt["phases"]["kernel_replay"]["incomplete_count"] == 0
+          
+          tree_data = {"modules": receipt["source_modules_sha256"],
+                       "registry": receipt["registry_sha256"], "toolchain": receipt["toolchain"]}
+          assert hashlib.sha256(json.dumps(tree_data, sort_keys=True).encode()).hexdigest() == receipt["source_tree_sha256"]
+          profile_regs = {p: json.loads(git("show", BASE + ":lean/registry.d/" + p + ".json"))[p]
+                          for p in PROFILE_PROJECTS}
+          profile_modules = sorted({m for p in profile_regs.values() for m in p["modules"]})
+          assert len(profile_modules) == 11
+          assert set(receipt["requested_build_modules"]) == set(profile_modules)
+          assert set(receipt["requested_audit_projects"]) == set(PROFILE_PROJECTS)
+          assert receipt["phases"]["axioms"]["endpoint_entries_checked"] == 38
+          for identifier, project in profile_regs.items():
+              audit = receipt["endpoint_audits"][identifier]
+              assert set(audit["requested"]) == set(project["endpoints"])
+              assert set(audit["observed_axioms"]) == set(project["endpoints"])
+              assert all(set(xs) <= {"Classical.choice", "Quot.sound", "propext"}
+                         for xs in audit["observed_axioms"].values())
+          for module in profile_modules:
+              path = "lean/" + module.replace(".", "/") + ".lean"
+              assert sha(path) == receipt["source_modules_sha256"][module] == manifest["source_files"][path]["sha256"]
+              assert Path(path).stat().st_size == manifest["source_files"][path]["bytes"]
+              assert module in receipt["phases"]["kernel_replay"]["accepted_module_keys"]
+          
+          for src, name in ((receipt_path, "verification-fresh-e3daa7fa.json"),
+                            (manifest_path, "source_manifest-fresh-e3daa7fa.json")):
+              dst = src.with_name(name)
+              if dst.exists():
+                  assert dst.read_bytes() == src.read_bytes(), "existing accepted archive differs: " + str(dst)
+              else:
+                  shutil.copyfile(src, dst)
+          binding = {
+              "status": "accepted-profile-source-validated; cache-not-yet-validated",
+              "profile_source_commit": BASE,
+              "profile_source_tree_sha256": receipt["source_tree_sha256"],
+              "profile_receipt_sha256": sha(receipt_path),
+              "profile_manifest_sha256": sha(manifest_path),
+              "profile_run_id": 51552516458, "profile_run_attempt": 1,
+              "profile_modules": profile_modules,
+              "followon_source_commit": head,
+              "followon_modules": sorted(EXPECTED_MODULES),
+              "expected_cache_key": "w20-window-profile-e3daa7fa3883510d57441a65b93c2f9e4057f73a-51552516458-1",
+          }
+          Path(os.environ["RUNNER_TEMP"], "w20-temporal-cuts-cache-binding.json").write_text(
+              json.dumps(binding, indent=2) + "\n")
+          print("Accepted profile receipt archived; exactly seven new Lean sources and two new registry entries.")
+          PY
+      - name: Restore the exact accepted profile cache
+        id: profile_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: w20-window-profile-e3daa7fa3883510d57441a65b93c2f9e4057f73a-51552516458-1
+          fail-on-cache-miss: true
+      - name: Bind restored objects to the accepted profile receipt
+        id: profile_artifact_guard
+        env:
+          PROFILE_CACHE_HIT: ${{ steps.profile_cache.outputs.cache-hit }}
+          RESTORED_PROFILE_CACHE_KEY: ${{ steps.profile_cache.outputs.cache-matched-key }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          
+          key = "w20-window-profile-e3daa7fa3883510d57441a65b93c2f9e4057f73a-51552516458-1"
+          assert os.environ.get("PROFILE_CACHE_HIT") == "true", "exact accepted cache was not restored; no build permitted"
+          assert os.environ.get("RESTORED_PROFILE_CACHE_KEY") == key, "restored cache key differs; no build permitted"
+          receipt = json.loads(Path("reports/research/W20PrefixWindow45/verification-fresh-e3daa7fa.json").read_text())
+          binding_path = Path(os.environ["RUNNER_TEMP"], "w20-temporal-cuts-cache-binding.json")
+          binding = json.loads(binding_path.read_text())
+          ledger = json.loads(Path("lean/.lake/kernel-replay-ok.json").read_text())
+          toolchain = Path("lean/lean-toolchain").read_text().strip()
+          accepted = receipt["phases"]["kernel_replay"]["accepted_module_keys"]
+          verified = {}
+          for module in binding["profile_modules"]:
+              base = Path("lean/.lake/build/lib/lean").joinpath(*module.split("."))
+              h = hashlib.sha256(toolchain.encode())
+              with Path(str(base) + ".olean").open("rb") as src:
+                  for block in iter(lambda: src.read(1 << 20), b""):
+                      h.update(block)
+              trace = Path(str(base) + ".trace")
+              if trace.exists():
+                  h.update(trace.read_bytes())
+              actual = h.hexdigest()
+              assert actual == accepted[module] == ledger.get(module), "cached accepted object/trace/ledger mismatch: " + module
+              verified[module] = actual
+          binding.update(status="accepted-profile-source-and-cache-validated",
+                         restored_cache_key=key, accepted_module_keys=verified)
+          binding_path.write_text(json.dumps(binding, indent=2) + "\n")
+          print("Exact accepted cache and all 11 profile object/trace/ledger identities matched; canonical verification may proceed.")
+          PY
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify seven new Lean modules with the unchanged canonical gate
+        id: verify
+        timeout-minutes: 100
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "80"
+        run: |
+          ulimit -v 6291456
+          python3 tools/verify.py --changed e3daa7fa3883510d57441a65b93c2f9e4057f73a --report-json "$RUNNER_TEMP/w20-temporal-cuts-verification.json"
+      - name: Save branch-specific build progress before diagnostics
+        if: always() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure')
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: w20-window-profile-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Expose failed source build diagnostics
+        if: failure() && steps.verify.outcome == 'failure'
+        continue-on-error: true
+        working-directory: lean
+        timeout-minutes: 20
+        env:
+          LEAN_NUM_THREADS: "1"
+        run: |
+          ulimit -v 8388608
+          ulimit -t 1200
+          lake build P196.W20ScalarT240.PrefixWindowEdgeTable P196.W20ScalarT240.SavedFiveValues
+      - name: Preserve exact successful receipt and source identities
+        run: |
+          mkdir -p reports/research/W20PrefixWindowEdges
+          cp "$RUNNER_TEMP/w20-temporal-cuts-verification.json" reports/research/W20PrefixWindowEdges/verification.json
+          python3 - <<'PY'
+          import os, json, hashlib
+          from pathlib import Path
+          ids = ('W20PrefixWindowEdges','W20SavedFiveCuts')
+          status = 'Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source ' + os.environ['GITHUB_SHA'] + '. P196 remains unresolved.'
+          paths = []
+          for identifier in ids:
+              p = Path('reports') / (identifier + '.md')
+              p.write_text(chr(10).join(status if s.startswith('Status: ') else s for s in p.read_text().splitlines()) + chr(10))
+              reg = json.loads((Path('lean/registry.d') / (identifier + '.json')).read_text())[identifier]
+              paths.extend('lean/' + s.replace('.', '/') + '.lean' for s in reg['modules'])
+          manifest = {'source_commit': os.environ['GITHUB_SHA'], 'base_commit': 'e3daa7fa3883510d57441a65b93c2f9e4057f73a', 'source_files': {}}
+          for name in paths:
+              data = Path(name).read_bytes()
+              manifest['source_files'][name] = {'bytes':len(data), 'sha256':hashlib.sha256(data).hexdigest()}
+          Path('reports/research/W20PrefixWindowEdges/source_manifest.json').write_text(json.dumps(manifest,indent=2)+chr(10))
+          PY
+      - name: Export the checked temporal relation directly from Lean
+        run: |
+          cp tools/research/export_w20_temporal_edges.lean.txt "$RUNNER_TEMP/ExportW20TemporalEdges.lean"
+          cd lean
+          lake env lean --run "$RUNNER_TEMP/ExportW20TemporalEdges.lean" > "$GITHUB_WORKSPACE/reports/research/W20PrefixWindowEdges/temporal_relations.json"
+      - name: Regenerate and check research catalog
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Save successful source-bound receipt and catalog on research branch
+        env:
+          EXPECTED_RESEARCH_BRANCH: research/494839-w20-window-profile
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_RESEARCH_BRANCH"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs reports
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record W20 temporal-table and actual fifth-cell cut verification'
+            git push origin HEAD:refs/heads/research/494839-w20-window-profile
+          fi
+      - name: Save verification artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w20-temporal-cuts-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/w20-temporal-cuts-verification.json
+            ${{ runner.temp }}/w20-temporal-cuts-cache-binding.json
+            reports/research/W20PrefixWindow45/verification-fresh-e3daa7fa.json
+            reports/research/W20PrefixWindow45/source_manifest-fresh-e3daa7fa.json
+          if-no-files-found: warn
+          retention-days: 30
+

@@ -1,0 +1,107 @@
+function reviewMissing139Boundary(data,H) {
+ const checks=[],check=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const pin=x=>({git_blob:x.git_blob,bytes:x.bytes,sha256:x.sha256});
+ const canonical=x=>JSON.stringify(x,null,2)+"\n";
+ const h=data.handoff.value,m=data.map.value,idx=data.stage_index.value;
+ const stage=data.stage_diff,candidate=data.candidate_diff;
+ const stageCommit=data.stage_commit.value,candidateCommit=data.candidate_commit.value,parentCommit=data.parent_commit.value;
+ check("candidate-exact",candidateCommit.sha===h.inert_candidate.commit&&candidateCommit.tree.sha===h.inert_candidate.tree);
+ check("candidate-sole-stage-parent",candidateCommit.parents.length===1&&candidateCommit.parents[0].sha===h.source_stage.commit);
+ check("stage-exact",stageCommit.sha===h.source_stage.commit&&stageCommit.tree.sha===h.source_stage.tree);
+ check("stage-sole-fixed-parent",stageCommit.parents.length===1&&stageCommit.parents[0].sha===h.source_stage.sole_parent);
+ check("fixed-custody-parent",parentCommit.sha===h.source_stage.sole_parent&&parentCommit.tree.sha===h.source_stage.parent_tree);
+ check("original-head-parent",parentCommit.parents.length===1&&parentCommit.parents[0].sha===h.original.head_sha);
+ check("stage-69-additions-only",stage.changes.length===69&&stage.changes.every(x=>x.status==="added"&&x.before===null));
+ check("candidate-5-additions-only",candidate.changes.length===5&&candidate.changes.every(x=>x.status==="added"&&x.before===null));
+ check("stage-owned-prefix-only",stage.changes.every(x=>x.path.startsWith(h.owned_prefix+"/")));
+ check("candidate-owned-and-workflow-only",candidate.changes.every(x=>x.path.startsWith(h.owned_prefix+"/")||x.path===h.workflow_path));
+ check("map-74-unique-paths",m.files.length===74&&new Set(m.files.map(x=>x.path)).size===74);
+ const all=[...stage.changes,...candidate.changes],actual=new Map(all.map(x=>[x.path,x]));
+ check("map-complete-exact-paths",same([...actual.keys()].sort(),m.files.map(x=>x.path).sort()));
+ for(const row of m.files){
+   const a=actual.get(row.path),r=data.texts[row.git_blob];
+   check("leaf-sha:"+row.path,a?.after?.sha===row.git_blob);
+   check("leaf-mode-type:"+row.path,a?.after?.mode===row.mode&&row.mode==="100644"&&a?.after?.type===row.type&&row.type==="blob");
+   check("leaf-size:"+row.path,a?.after?.size===row.bytes);
+   check("full-text-sha256:"+row.path,!!r&&same(H.pin(r.text),pin(row)));
+ }
+ check("stage-index-68-plus-self",idx.files_before_self===68&&idx.total_files_including_self===69&&idx.files.length===68);
+ for(const row of idx.files){
+   const path=idx.owned_prefix+"/"+row.path,a=actual.get(path);
+   check("indexed-stage-path:"+row.path,stage.changes.some(x=>x.path===path)&&a?.after?.sha===row.git_blob&&a?.after?.size===row.bytes);
+ }
+ check("stage-index-self-present",actual.get(h.owned_prefix+"/STAGE_INDEX.json")?.after?.sha===data.stage_index.pin.git_blob);
+ const cfg=data.inputs.value,old=data.previous_inputs.value,delta=data.inverse.value;
+ check("ready-false",cfg.ready===false);
+ check("exact-controller",same(cfg.controller,data.closed_controller.pin)&&same(cfg.controller,h.controller));
+ check("exact-fixture",same(cfg.tests,data.closed_fixture.pin)&&same(cfg.tests,h.fixtures));
+ check("twenty-mandatory-cases",cfg.required_synthetic_tests===20);
+ for(const field of ["schema","status","repository","branch","workflow","controller","tests","required_synthetic_tests","bindings","limits","original","publication","ownership","scope","workflow_shape_sha256"]){
+   check("preserved-config:"+field,same(cfg[field],old[field]));
+ }
+ check("exact-source-stage",same(cfg.source_stage,{commit:h.source_stage.commit,tree:h.source_stage.tree,sole_parent:h.source_stage.sole_parent}));
+ check("exact-full-review",same(cfg.reviews.full_controller_fixture_workflow_peer,data.closed_review.pin));
+ check("four-field-inverse",delta.operations.length===4);
+ function setAt(o,path,value,present=true){let p=o;for(const k of path.slice(0,-1))p=p[k];if(present)p[path.at(-1)]=value;else delete p[path.at(-1)];}
+ function getAt(o,path){return path.reduce((p,k)=>p[k],o);}
+ let forward=JSON.parse(JSON.stringify(old));
+ for(const op of delta.operations){
+   check("config-before:"+op.path.join("."),same(getAt(forward,op.path),op.before));
+   setAt(forward,op.path,op.after);
+ }
+ check("whole-config-forward",canonical(forward)===data.inputs.text);
+ let backward=JSON.parse(JSON.stringify(cfg));
+ for(const op of [...delta.operations].reverse()){
+   check("config-after:"+op.path.join("."),same(getAt(backward,op.path),op.after));
+   setAt(backward,op.path,op.before);
+ }
+ check("whole-config-inverse",canonical(backward)===data.previous_inputs.text);
+ const wop=delta.workflow_operation;
+ check("single-workflow-before",data.previous_workflow.text.split(wop.before).length===2);
+ check("single-workflow-after",data.workflow.text.split(wop.after).length===2);
+ check("whole-workflow-forward",data.previous_workflow.text.replace(wop.before,wop.after)===data.workflow.text);
+ check("whole-workflow-inverse",data.workflow.text.replace(wop.after,wop.before)===data.previous_workflow.text);
+ const normalized=data.workflow.text.replace(data.inputs.pin.sha256,"INPUTS_SHA256_PLACEHOLDER");
+ check("single-bootstrap-digest",data.workflow.text.split(data.inputs.pin.sha256).length===2);
+ check("normalized-workflow-whole",normalized===data.normalized_workflow.text&&same(H.pin(normalized),h.normalized_workflow));
+ check("normalized-workflow-config",H.pin(normalized).sha256===cfg.workflow_shape_sha256);
+ check("single-ready-literal",data.inputs.text.split('"ready": false').length===2);
+ const activeInputs=data.inputs.text.replace('"ready": false','"ready": true'),activeInputPin=H.pin(activeInputs);
+ const activeWorkflow=data.workflow.text.replace(data.inputs.pin.sha256,activeInputPin.sha256),activeWorkflowPin=H.pin(activeWorkflow);
+ check("exact-derived-ready-input",same(activeInputPin,h.exact_ready_hash_projection.inputs));
+ check("exact-derived-ready-workflow",same(activeWorkflowPin,h.exact_ready_hash_projection.workflow));
+ check("activation-sole-parent-projection",h.exact_ready_hash_projection.sole_parent===h.inert_candidate.commit);
+ check("exact-two-projected-paths",same(h.exact_ready_hash_projection.modified_paths,[h.owned_prefix+"/INPUTS.json",h.workflow_path]));
+ const hi=data.source_handoff_inverse.value;
+ let sourceBack=JSON.parse(data.source_handoff.text);
+ for(const op of [...hi.operations].reverse()){
+   check("handoff-after:"+op.path.join("."),same(getAt(sourceBack,op.path),op.after));
+   setAt(sourceBack,op.path,op.before,op.before_present!==false);
+ }
+ check("whole-source-handoff-inverse",canonical(sourceBack)===data.previous_source_handoff.text);
+ check("closed-source-review-bound",same(h.full_source_peer,data.closed_review.pin)&&same(h.source_comparison_index,data.closed_comparison.pin));
+ check("history-review-bound",same(h.fixture_history_peer,data.history_review.pin)&&same(h.fixture_history_comparison,data.history_comparison.pin));
+ for(const row of data.fixture_index.value.files){
+   const path=h.owned_prefix+"/fixture-author/"+row.path;
+   check("coherent-fixture-history:"+row.path,actual.get(path)?.after?.sha===row.git_blob);
+ }
+ for(const row of data.source_review_index.value.files){
+   const path=h.owned_prefix+"/source-peer/"+row.path;
+   check("coherent-source-review:"+row.path,actual.get(path)?.after?.sha===row.git_blob);
+ }
+ check("current-policy-snapshot-pin",same(data.policy.pin,h.policy)&&actual.get(h.owned_prefix+"/AGENTS.current.txt")?.after?.sha===data.policy.pin.git_blob);
+ check("historical-root-policy-preserved",stage.unchanged.some(x=>x.path==="AGENTS.md"&&x.sha===data.root_tree.value.tree.find(r=>r.path==="AGENTS.md")?.sha)&&candidate.unchanged.some(x=>x.path==="AGENTS.md"));
+ check("eight-complete-committed-texts",data.committed_readbacks.length===8&&data.committed_readbacks.every(x=>x.full_text_equal&&x.commit===h.inert_candidate.commit));
+ const failures=checks.filter(x=>!x.pass);
+ return {schema:"p196-native218-missing139-independent-immutable-boundary-comparison-v1",
+ status:failures.length?"FAIL":"PASS",
+ check_count:checks.length,failed_count:failures.length,checks,
+ immutable:{candidate:h.inert_candidate,source_stage:h.source_stage,parent:{commit:parentCommit.sha,tree:parentCommit.tree.sha}},
+ exact_map:m.files,stage_diff:stage,candidate_diff:candidate,
+ complete_committed_text_readbacks:data.committed_readbacks,
+ derived_ready_hash_projection:{inputs:activeInputPin,workflow:activeWorkflowPin,created_or_activated_by_reviewer:false},
+ source_and_history_reviews:{review:data.closed_review.pin,comparison:data.closed_comparison.pin,history_review:data.history_review.pin,history_comparison:data.history_comparison.pin},
+ author_evidence:{handoff:data.handoff.pin,map:data.map.pin,stage_index:data.stage_index.pin,inverse:data.inverse.pin},
+ qualification:"Independent complete raw-tree comparison plus full retained-text identity checks. Eight selected committed paths were separately read in full. Existing source/API reviews are reused without re-execution. Ready/hash bytes are derived only; no ref, original acquisition, payload decode, fixture or native action."};
+}

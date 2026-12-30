@@ -1,0 +1,68 @@
+import P196.W20ScalarT240.ActualGuardedTripleForests
+
+namespace W20ScalarT240.ActualGuardedTripleReuse
+open ExceptionalPrefix PrefixTreeMembership PrefixTreeForest
+open PrefixTreeMixedDepth PrefixTreeThreeDepth ActualGuardedTripleForests
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- An existing ungated third-depth certificate remains valid under any
+additional source gate. Its existing tree is retained as a forest leaf. -/
+theorem from_triple_tree_step
+    (s : Nat) (srcs : List (List Nat)) (one two : Forest) (three : PrefixTree)
+    (gate : List Nat → Nat → Bool) (guardOne : List Nat → Bool)
+    (h : tripleTreeStepClaim s srcs one two three guardOne) :
+    guardedTripleForestStepClaim s srcs one two (.leaf three) gate guardOne := by
+  intro eta
+  apply List.all_eq_true.mpr
+  intro q hq
+  simp only [decide_eq_true_eq]
+  intro _ he hg
+  have prior := of_decide_eq_true (List.all_eq_true.mp (h eta) q hq)
+  exact prior he hg
+
+private theorem or_three_extend (a b c x y z : Bool)
+    (h : (a || (b || c))=true) :
+    ((a || x) || ((b || y) || (c || z)))=true := by
+  cases a <;> cases b <;> cases c <;> simp_all
+
+/-- Add destination components without replaying any old finite proof. -/
+theorem extend_forests
+    (s : Nat) (srcs : List (List Nat))
+    (one two three extraOne extraTwo extraThree : Forest)
+    (gate : List Nat → Nat → Bool) (guardOne : List Nat → Bool)
+    (h : guardedTripleForestStepClaim s srcs one two three gate guardOne) :
+    guardedTripleForestStepClaim s srcs
+      (.join one extraOne) (.join two extraTwo) (.join three extraThree)
+      gate guardOne := by
+  intro eta
+  apply List.all_eq_true.mpr
+  intro q hq
+  simp only [decide_eq_true_eq]
+  intro hg he hd
+  have prior := of_decide_eq_true (List.all_eq_true.mp (h eta) q hq)
+  exact or_three_extend _ _ _ _ _ _ (prior hg he hd)
+
+/-- Reuse a certificate when the new gate implies its retained gate.
+This is a same-source, same-inlet implication, with no new carry witness. -/
+theorem restrict_gate
+    (s : Nat) (srcs : List (List Nat)) (one two three : Forest)
+    (oldGate newGate : List Nat → Nat → Bool) (guardOne : List Nat → Bool)
+    (himp : ∀ q : List Nat, ∀ eta : Nat,
+      newGate q eta=true → oldGate q eta=true)
+    (h : guardedTripleForestStepClaim s srcs one two three oldGate guardOne) :
+    guardedTripleForestStepClaim s srcs one two three newGate guardOne := by
+  intro eta
+  apply List.all_eq_true.mpr
+  intro q hq
+  simp only [decide_eq_true_eq]
+  intro hg he hd
+  have prior := of_decide_eq_true (List.all_eq_true.mp (h eta) q hq)
+  exact prior (himp q eta.val hg) he hd
+
+#print axioms from_triple_tree_step
+#print axioms extend_forests
+#print axioms restrict_gate
+end W20ScalarT240.ActualGuardedTripleReuse

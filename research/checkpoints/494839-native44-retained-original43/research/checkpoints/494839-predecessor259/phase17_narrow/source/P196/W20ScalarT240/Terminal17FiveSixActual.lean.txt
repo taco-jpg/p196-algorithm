@@ -1,0 +1,88 @@
+import P196.W20ScalarT240.Terminal17FiveSixAlgebra
+import P196.W20ScalarT240.ActualPrefixForward
+import P196.W20ScalarT240.ColumnNormalization
+
+/-! The four edges use the SAME actual rows and the true omitted suffixes.
+Only their physical checker ports are normalized to the selected base. -/
+namespace W20ScalarT240.Terminal17FiveSix
+open ExceptionalPrefix ActualPrefixForward Terminal76Boundary ColumnNormalization
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_head_one (q : List Nat) : headDigit (q.take 1)=headDigit q := by
+  cases q <;> rfl
+
+private theorem phase21_lt (base : Nat)
+    (hb : base=0 ∨ base=80 ∨ base=160) : base+21<240 := by omega
+
+theorem caps_phase17_five_six_profile
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 2≤width)
+    (k : Nat) (hk : k=5 ∨ k=6)
+    (hentry : (rows.getD (base+17) []).take 2=[10,k]) :
+    k=5 ∧
+    highCarryAt (rows.getD (base+17) []) (scalarCarry (base+17)) 2=0 ∧
+    highCarryAt (rows.getD (base+19) []) (scalarCarry (base+19)) 2=0 ∧
+    (rows.getD (base+18) []).take 2=[1,11] ∧
+    (rows.getD (base+19) []).take 2=[6,3] ∧
+    (rows.getD (base+20) []).take 2=[12,6] := by
+  obtain ⟨a,ea,e17⟩ := caps_forward_prefix width rows hc base hb
+    17 (by decide) 2 (by decide) hw 2 (by decide)
+  have ab : a.val≤1 := Nat.le_of_lt_succ a.isLt
+  have q18 : (rows.getD (base+18) []).take 2=[1,11+2*(k-5)+a.val] := by
+    change (rows.getD (base+18) []).take 2=
+      (step 17 ((rows.getD (base+17) []).take 2) a.val).take 2 at e17
+    rw [hentry,step17_five_six k a.val hk ab] at e17
+    exact e17
+  obtain ⟨b,_eb,e18⟩ := caps_forward_prefix width rows hc base hb
+    18 (by decide) 2 (by decide) hw 2 (by decide)
+  have bb : b.val≤1 := Nat.le_of_lt_succ b.isLt
+  have q19 : (rows.getD (base+19) []).take 2=[6,3+2*(k-5)+a.val] := by
+    change (rows.getD (base+19) []).take 2=
+      (step 18 ((rows.getD (base+18) []).take 2) b.val).take 2 at e18
+    rw [q18,step18_eleven k a.val b.val hk ab bb] at e18
+    exact e18
+  obtain ⟨c,ec,e19⟩ := caps_forward_prefix width rows hc base hb
+    19 (by decide) 2 (by decide) hw 2 (by decide)
+  have cb : c.val≤1 := Nat.le_of_lt_succ c.isLt
+  have q20 : (rows.getD (base+20) []).take 2=[12,6+4*(k-5)+2*a.val+c.val] := by
+    change (rows.getD (base+20) []).take 2=
+      (step 19 ((rows.getD (base+19) []).take 2) c.val).take 2 at e19
+    rw [q19,step19_three k a.val c.val hk ab cb] at e19
+    exact e19
+  obtain ⟨d,_ed,e20⟩ := caps_forward_prefix width rows hc base hb
+    20 (by decide) 2 (by decide) hw 1 (by decide)
+  change (rows.getD (base+21) []).take 1=
+    (step 20 ((rows.getD (base+20) []).take 2) d.val).take 1 at e20
+  rw [q20] at e20
+  have hd := caps_head_domain width rows hc (base+21) (phase21_lt base hb)
+  have dom : headDomain (base+21)=[9] := by
+    rcases hb with rfl | rfl | rfl <;> rfl
+  have actual21 : headDigit (rows.getD (base+21) [])=9 := by
+    simpa only [dom,List.mem_singleton] using hd
+  have out21 := congrArg headDigit e20
+  simp only [take_head_one] at out21
+  have selected := phase21_selection k hk a c d (out21.symm.trans actual21)
+  have aEq : highCarryAt (rows.getD (base+17) []) (scalarCarry (base+17)) 2=a.val :=
+    ea.symm
+  have cEq : highCarryAt (rows.getD (base+19) []) (scalarCarry (base+19)) 2=c.val :=
+    ec.symm
+  refine ⟨selected.1,aEq.trans selected.2.1,cEq.trans selected.2.2,?_,?_,?_⟩
+  · simpa only [selected.1,selected.2.1] using q18
+  · simpa only [selected.1,selected.2.1] using q19
+  · simpa only [selected.1,selected.2.1,selected.2.2] using q20
+
+theorem caps_phase17_five_six_selection
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 2≤width)
+    (k : Nat) (hk : k=5 ∨ k=6)
+    (hentry : (rows.getD (base+17) []).take 2=[10,k]) :
+    k=5 ∧ highCarryAt (rows.getD (base+17) []) (scalarCarry (base+17)) 2=0 := by
+  have h := caps_phase17_five_six_profile width rows hc base hb hw k hk hentry
+  exact ⟨h.1,h.2.1⟩
+
+#print axioms caps_phase17_five_six_profile
+#print axioms caps_phase17_five_six_selection
+end W20ScalarT240.Terminal17FiveSix

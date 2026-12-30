@@ -1,0 +1,158 @@
+import P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards
+
+/-! Source-only depth-six projection for the seven unresolved phase53 prefixes.
+The generic extension lemma keeps every possible actual sixth coefficient.
+No numerical result or terminal emptiness is used as a proof premise. -/
+namespace W20ScalarT240.Terminal22Selected16Remaining7Depth6
+open ExceptionalPrefix JointChargeSupport
+open Terminal22Selected16Phase53ActualCarryGuards
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 10000
+
+def inward5Of6 (q : List Nat) (c : Nat) : Nat :=
+  (q.getD 5 0 + c) / 10
+
+def depth3Of6 (q : List Nat) (c : Nat) : Nat :=
+  depth3Of5 (q.take 5) (inward5Of6 q c)
+
+def sourceInlet6B (q : List Nat) (c : Nat) : Bool :=
+  sourceInlet53B (q.take 5) (inward5Of6 q c)
+
+/-- Accessibility copy of the accepted private normalization identity. -/
+private theorem high_step (t : Nat) (Q : List Nat) (j : Nat)
+    (hj : j < Q.length) :
+    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j+1)) / 10 := by
+  have hg : Q.getD j 0 = Q[j]'hj := by
+    simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]
+  unfold highCarry
+  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq, hg]
+  rfl
+
+theorem caps_inward5Of6_eq
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (t : Nat) (ht : t < 240) (hw6 : 6 ≤ width) :
+    inward5Of6 ((rows.getD t []).take 6)
+      (highCarry t (rows.getD t []) 6) =
+      highCarry t (rows.getD t []) 5 := by
+  have hlen := (caps_head_data width rows hc t ht).source_length
+  have hs := high_step t (rows.getD t []) 5 (by omega)
+  simpa only [inward5Of6, List.getD_eq_getElem?_getD,
+    List.getElem?_take_of_lt (by decide : 5 < 6)] using hs.symm
+
+theorem caps_depth3Of6_eq
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (t : Nat) (ht : t < 240) (hw6 : 6 ≤ width) :
+    depth3Of6 ((rows.getD t []).take 6)
+      (highCarry t (rows.getD t []) 6) =
+      highCarry t (rows.getD t []) 3 := by
+  unfold depth3Of6
+  rw [caps_inward5Of6_eq width rows hc t ht hw6]
+  simpa [List.take_take] using
+    caps_depth3Of5_eq width rows hc t ht (by omega)
+
+theorem caps_sourceInlet6B
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw6 : 6 ≤ width) :
+    sourceInlet6B ((rows.getD (b+53) []).take 6)
+      (highCarry (b+53) (rows.getD (b+53) []) 6) = true := by
+  unfold sourceInlet6B
+  rw [caps_inward5Of6_eq width rows hc (b+53) (by omega) hw6]
+  simpa [List.take_take] using
+    caps_sourceInlet53B width rows hc b hb (by omega)
+
+theorem caps_history55_six
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw6 : 6 ≤ width) :
+    history55B
+      (((rows.getD (b+53) []).take 6).getD 2 0)
+      (depth3Of6 ((rows.getD (b+53) []).take 6)
+        (highCarry (b+53) (rows.getD (b+53) []) 6))
+      (depth3Of6 ((rows.getD (b+55) []).take 6)
+        (highCarry (b+55) (rows.getD (b+55) []) 6)) = true := by
+  have hh := (history_guards _ _ _ _
+    (caps_history_at_base width rows hc b hb (by omega))).2.2.1
+  rw [caps_depth3Of6_eq width rows hc (b+53) (by omega) hw6,
+    caps_depth3Of6_eq width rows hc (b+55) (by omega) hw6]
+  simpa only [List.getD_eq_getElem?_getD,
+    List.getElem?_take_of_lt (by decide : 2 < 6)] using hh
+
+theorem caps_history56_six
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw6 : 6 ≤ width) :
+    history56B
+      (((rows.getD (b+53) []).take 6).getD 2 0)
+      (depth3Of6 ((rows.getD (b+53) []).take 6)
+        (highCarry (b+53) (rows.getD (b+53) []) 6))
+      (depth3Of6 ((rows.getD (b+56) []).take 6)
+        (highCarry (b+56) (rows.getD (b+56) []) 6)) = true := by
+  have hh := (history_guards _ _ _ _
+    (caps_history_at_base width rows hc b hb (by omega))).2.2.2
+  rw [caps_depth3Of6_eq width rows hc (b+53) (by omega) hw6,
+    caps_depth3Of6_eq width rows hc (b+56) (by omega) hw6]
+  simpa only [List.getD_eq_getElem?_getD,
+    List.getElem?_take_of_lt (by decide : 2 < 6)] using hh
+
+/-- Every possible actual sixth coefficient is retained. -/
+def extensions6 (srcs : List (List Nat)) : List (List Nat) :=
+  srcs.flatMap fun q => (List.range 19).map fun x => q ++ [x]
+
+private theorem take_six_append (Q : List Nat) (h : 6 ≤ Q.length) :
+    Q.take 6 = Q.take 5 ++ [Q.getD 5 0] := by
+  cases Q with
+  | nil => simp at h
+  | cons a Q =>
+    cases Q with
+    | nil => simp at h
+    | cons b Q =>
+      cases Q with
+      | nil => simp at h
+      | cons c Q =>
+        cases Q with
+        | nil => simp at h
+        | cons d Q =>
+          cases Q with
+          | nil => simp at h
+          | cons e Q =>
+            cases Q with
+            | nil => simp at h
+            | cons f Q => rfl
+
+theorem caps_extension6_mem
+    (srcs : List (List Nat)) (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (t : Nat) (ht : t < 240)
+    (hw6 : 6 ≤ width) (hentry : (rows.getD t []).take 5 ∈ srcs) :
+    (rows.getD t []).take 6 ∈ extensions6 srcs := by
+  let Q := rows.getD t []
+  have hlen : Q.length = width :=
+    (caps_head_data width rows hc t ht).source_length
+  have he : edgeB width t Q (rows.getD ((t+1)%240) []) = true := by
+    have hall := hc
+    simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hall
+    exact List.all_eq_true.mp hall.2 t (List.mem_range.mpr ht)
+  have hbound : Q.all (fun x => decide (x ≤ 18)) = true := by
+    simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+    rcases he with ⟨⟨⟨⟨⟨⟨⟨_hw, _hs⟩, _hd⟩, hb⟩, _hdb⟩, _hlo⟩, _hhi⟩, _hout⟩
+    exact hb
+  have htake := take_six_append Q (by omega)
+  have hmem : Q.getD 5 0 ∈ Q := by
+    exact List.mem_of_mem_take (show Q.getD 5 0 ∈ Q.take 6 from by
+      rw [htake]
+      simp)
+  have hx : Q.getD 5 0 ≤ 18 :=
+    of_decide_eq_true (List.all_eq_true.mp hbound _ hmem)
+  unfold extensions6
+  apply List.mem_flatMap.mpr
+  refine ⟨Q.take 5, hentry, ?_⟩
+  apply List.mem_map.mpr
+  exact ⟨Q.getD 5 0, List.mem_range.mpr (by omega), htake.symm⟩
+
+#print axioms caps_inward5Of6_eq
+#print axioms caps_depth3Of6_eq
+#print axioms caps_sourceInlet6B
+#print axioms caps_history55_six
+#print axioms caps_history56_six
+#print axioms caps_extension6_mem
+end W20ScalarT240.Terminal22Selected16Remaining7Depth6

@@ -1,0 +1,95 @@
+import P196.W20ScalarT240.ActualPrefixForward
+
+/-! Finite forward-closure certificates for one fixed saved trajectory.
+No cap exclusion or completeness of the collection of saved trajectories is
+asserted. Every old prefix and its inward bit remain part of the statement. -/
+namespace W20ScalarT240.SavedPathLiftCertificate
+open ExceptionalPrefix ActualPrefixForward
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 16000000
+set_option maxRecDepth 100000
+
+structure Frame where
+  phase : Nat
+  observed : List Nat
+  inward : Nat
+  domain : List Nat
+  deriving Repr, DecidableEq
+
+/-- A deliberately necessary-only successor condition. Full physical edges
+imply this output formula through the existing partial_edge_forward theorem. -/
+def stepB (a b : Frame) : Bool :=
+  a.domain.all fun x => [0,1].all fun eta =>
+    if (x+eta)/10=a.inward then
+      decide (((partialRaw a.phase (a.observed++[x]) eta).drop
+        (advance a.phase)).getD (a.observed.length-advance a.phase) 0 ∈ b.domain)
+    else true
+
+def checkB : List Frame → Bool
+  | [] => false
+  | [a] => a.domain.isEmpty
+  | a::b::rest =>
+      decide (b.phase=a.phase+1 ∧
+        b.observed.length=a.observed.length-advance a.phase) &&
+      stepB a b && checkB (b::rest)
+
+def initialDomain : List Frame → List Nat
+  | [] => []
+  | a::_ => a.domain
+
+/-- The longer physical edges share each intermediate coefficient. There is
+no final guard: an empty frontier already excludes every continuation. -/
+def Realizes : List Frame → Nat → Prop
+  | [], _ => True
+  | [_], _ => True
+  | a::b::rest, x =>
+      ∃ y eta : Nat, eta≤1 ∧ (x+eta)/10=a.inward ∧
+        partialEdgeB a.phase (a.observed++[x]) (b.observed++[y]) eta=true ∧
+        Realizes (b::rest) y
+
+theorem step_mem (a b : Frame) (x y eta : Nat)
+    (hlen : b.observed.length=a.observed.length-advance a.phase)
+    (hc : stepB a b=true) (hx : x∈a.domain) (heta : eta≤1)
+    (hcarry : (x+eta)/10=a.inward)
+    (he : partialEdgeB a.phase (a.observed++[x]) (b.observed++[y]) eta=true) :
+    y∈b.domain := by
+  have hm : eta∈[0,1] := by
+    simp only [List.mem_cons,List.mem_singleton]
+    omega
+  have h := List.all_eq_true.mp
+    (List.all_eq_true.mp hc x hx) eta hm
+  simp only [if_pos hcarry,decide_eq_true_eq] at h
+  have hout := (partial_edge_forward a.phase _ _ eta he).2
+  rw [← hout,← hlen] at h
+  simpa [List.getD_eq_getElem?_getD] using h
+
+/-- A checked chain terminating in an empty domain rules out its own fixed
+prefixes/bits. This says nothing about alternative saved or unsaved paths. -/
+theorem check_excludes (frames : List Frame) (hc : checkB frames=true) :
+    ∀ x : Nat, x∈initialDomain frames → ¬Realizes frames x := by
+  revert hc
+  induction frames with
+  | nil => intro hc; simp [checkB] at hc
+  | cons a tail ih =>
+    intro hc
+    cases tail with
+    | nil =>
+      have hd : a.domain=[] := by
+        cases hd : a.domain with
+        | nil => rfl
+        | cons x xs => simp [checkB,hd] at hc
+      intro x hx
+      simp only [initialDomain,hd,List.not_mem_nil] at hx
+    | cons b rest =>
+      simp only [checkB,Bool.and_eq_true,decide_eq_true_eq] at hc
+      intro x hx hr
+      change x∈a.domain at hx
+      obtain ⟨y,eta,heta,hcarry,he,hr⟩ := hr
+      have hy := step_mem a b x y eta hc.1.1.2 hc.1.2 hx heta hcarry he
+      exact ih hc.2 y hy hr
+
+#print axioms step_mem
+#print axioms check_excludes
+end W20ScalarT240.SavedPathLiftCertificate

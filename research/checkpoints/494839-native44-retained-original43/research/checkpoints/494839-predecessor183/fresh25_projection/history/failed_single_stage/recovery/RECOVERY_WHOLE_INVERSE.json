@@ -1,0 +1,99 @@
+{
+  "baseline": {
+    "git_blob": "a981075ef5543b4ff9ec86a68cd5fd4ccca3d784",
+    "bytes": 6830,
+    "sha256": "facedca49fbd5f36c02703a1b02f18e9bc6fb353aefd6753482cad44b5b8a6a0"
+  },
+  "current": {
+    "git_blob": "022106e6c39295ff00f19a5c190375cce2284a08",
+    "bytes": 8115,
+    "sha256": "788ca680327be3300ea377351ff676072b3f4f1859742d897d8d40602f5068d8"
+  },
+  "operations": [
+    {
+      "before": "function recoverFixedUnionTransport(transport, parts, H)",
+      "after": "function recoverFixedNodePhase25(transport, parts, H)",
+      "occurrences": 1
+    },
+    {
+      "before": "Date.now()-start<=15000",
+      "after": "Date.now()-start<=60000",
+      "occurrences": 1
+    },
+    {
+      "before": "demand(transport.schema===\"p196-lossless-gzip-base64-transport-v1\",\"TRANSPORT_SCHEMA\");",
+      "after": "demand(transport.schema===\"p196-selected16-original-lossless-transport-v1\"&&transport.encoding===\"ordered-base64-of-gzip\",\"TRANSPORT_SCHEMA\");",
+      "occurrences": 1
+    },
+    {
+      "before": "transport.whole",
+      "after": "transport.original",
+      "occurrences": 4
+    },
+    {
+      "before": "transport.gzip",
+      "after": "transport.compressed",
+      "occurrences": 4
+    },
+    {
+      "before": "4b40428a6be8a601808bd2d45e1eb72901f4c3cd",
+      "after": "3609abd0c623880fed0419dd1e1da62161c91d4b",
+      "occurrences": 1
+    },
+    {
+      "before": "987678",
+      "after": "24317457",
+      "occurrences": 3
+    },
+    {
+      "before": "fb1638f383f534a7923e0e6794bcede9b32457cc",
+      "after": "80a9515b883089b5f6b8ec1809729ed9f1960cc1",
+      "occurrences": 1
+    },
+    {
+      "before": "105025",
+      "after": "5837798",
+      "occurrences": 2
+    },
+    {
+      "before": "demand(parts.length===4&&transport.parts.length===4,\"FOUR_FIXED_PARTS\");",
+      "after": "demand(parts.length===78&&transport.parts.length===78,\"FIXED_78_PARTS\");",
+      "occurrences": 1
+    },
+    {
+      "before": " demand(text.endsWith(\"\\n\")&&!text.endsWith(\"\\n\\n\"),\"PART_NEWLINE\");\n const s=text.slice(0,-1);",
+      "after": " demand(typeof text===\"string\"&&!text.includes(\"\\n\"),\"PART_EXACT_BASE64\");\n const s=text;",
+      "occurrences": 1
+    },
+    {
+      "before": "for(let i=0;i<4;i++){\n const expected=transport.parts[i],part=parts[i];demand(eqPin(H.pin(part.text),expected),\"PART_IDENTITY\");\n const bytes=decode64(part.text);demand(expected.start===written&&expected.end-expected.start===bytes.length,\"PART_RANGE\");\n gz.set(bytes,written);written+=bytes.length;\n}",
+      "after": "for(let i=0;i<78;i++){\n const expected=transport.parts[i],part=parts[i];demand(expected.ordinal===i&&expected.base64_offset===i*100000,\"PART_ORDER\");\n demand(eqPin(H.pin(part.text),expected),\"PART_IDENTITY\");\n demand(part.text.length===(i===77?83732:100000),\"PART_LENGTH\");\n const bytes=decode64(part.text);demand(written+bytes.length<=gz.length,\"PART_RANGE\");\n gz.set(bytes,written);written+=bytes.length;budget();\n}",
+      "occurrences": 1
+    },
+    {
+      "before": "let text=\"\";for(let i=0;i<out.length;i+=4096){const chunk=out.subarray(i,Math.min(i+4096,out.length));demand(chunk.every(x=>x<128),\"FIXED_ASCII_METADATA\");text+=String.fromCharCode(...chunk);}\ndemand(eqPin(H.pin(text),transport.original),\"UTF8_WHOLE_IDENTITY\");budget();\nreturn{text,pin:observed,receipt:{schema:\"p196-fixed-union-transport-recovery-v1\",status:\"EXACT_ORIGINAL_BYTES_RECOVERED\",raw:observed,gzip:transport.compressed,parts:transport.parts,elapsed_ms:Date.now()-start,blocks,mathematical_evaluations:0,graph_reconstruction:0,host_probes:0}};",
+      "after": "const selected=[],lines=[];let lineStart=0,lineNumber=0;\nfor(let i=0;i<out.length;i++){\n demand(out[i]<128,\"FIXED_ASCII_METADATA\");\n if(out[i]!==10)continue;lineNumber++;\n if(i-lineStart>=12&&out[lineStart]===91&&out[lineStart+1]===34){\n  const prefix=String.fromCharCode(...out.subarray(lineStart,Math.min(lineStart+12,i)));\n  if(prefix==='[\"future:25:'){\n   demand(i-lineStart<=16384,\"NODE_LINE_BOUND\");\n   const line=String.fromCharCode(...out.subarray(lineStart,i+1)),record=JSON.parse(line);\n   demand(Array.isArray(record)&&record.length===8&&/^future:25:\\\\d+,\\\\d+,\\\\d+,\\\\d+$/.test(record[0]),\"SELECTED_NODE_SHAPE\");\n   demand(Number.isInteger(record[1])&&record[1]>0&&record[1]<65536,\"SELECTION_MASK\");\n   demand(record[4]===null&&Array.isArray(record[5])&&record[5].length===14,\"PHASE25_DEPTH\");\n   selected.push({original_line:lineNumber,start_byte:lineStart,end_byte:i+1,line_pin:H.pin(line),record});lines.push(line);\n  }\n }\n lineStart=i+1;if((lineNumber&1023)===0)budget();\n}\ndemand(lineStart===out.length&&lineNumber===83438,\"ORIGINAL_COMPLETE_LINES\");\ndemand(selected.length===1512,\"EXACT_PHASE25_ROW_COUNT\");\nconst phase25_text=lines.join(\"\");demand(H.utf8(phase25_text).length<=1048576,\"SUBSET_BYTE_BOUND\");budget();\nreturn{phase25_text,phase25_pin:H.pin(phase25_text),records:selected,receipt:{schema:\"p196-fixed-node-phase25-recovery-v1\",status:\"EXACT_ORIGINAL_BYTES_VERIFIED_PHASE25_LINES_COPIED\",raw:observed,gzip:transport.compressed,parts:transport.parts,original_lines:lineNumber,phase25_rows:selected.length,elapsed_ms:Date.now()-start,blocks,mathematical_evaluations:0,graph_reconstruction:0,host_probes:0}};",
+      "occurrences": 1
+    }
+  ],
+  "hashing_predecessor": {
+    "git_blob": "1ebd84ae81299219fea7e7bff27531a869190d82",
+    "bytes": 3091,
+    "sha256": "36dea9354deb15d4c6b5c0fa7de94d823f0bfd355c6156d6f539180ca44cba1c"
+  },
+  "hashing_current": {
+    "git_blob": "26860846d74aef2277ff7f19c4be485c8eb392e2",
+    "bytes": 3111,
+    "sha256": "1196d8d932e7d379b485bb7bf2db3988149a4aa3b7dbe8c6dda6e5ea5c9add96"
+  },
+  "hashing_operations": [
+    {
+      "before": "function padded(input){const a=Array.from(input),n=a.length; a.push(128);while(a.length%64!==56)a.push(0);const hi=Math.floor(n/536870912),lo=(n*8)>>>0;for(let s=24;s>=0;s-=8)a.push((hi>>>s)&255);for(let s=24;s>=0;s-=8)a.push((lo>>>s)&255);return a;}",
+      "after": "function padded(input){const n=input.length,total=Math.ceil((n+9)/64)*64,a=new Uint8Array(total);a.set(input);a[n]=128;const hi=Math.floor(n/536870912),lo=(n*8)>>>0;for(let j=0;j<4;j++){a[total-8+j]=(hi>>>(24-8*j))&255;a[total-4+j]=(lo>>>(24-8*j))&255;}return a;}"
+    },
+    {
+      "before": "function frontierIntegrity()",
+      "after": "function frontierIntegrityBounded()"
+    }
+  ]
+}

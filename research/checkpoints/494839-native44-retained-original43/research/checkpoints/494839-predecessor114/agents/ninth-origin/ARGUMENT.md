@@ -1,0 +1,11 @@
+# Original N12 phase31 ninth-value origin
+
+The new actual wrapper preserves the complete original LOW/N12 caps, base, width, row-prefix and carry assumptions. It proves that Q31[6] = 9 implies (Q21[9], H21(10)) = (5,1). It also combines that result with the already compiled correlated carry-branch theorem to prove the same original pair from Q36[5] = 15.
+
+The previous original theorem supplies seven possible (V,K) labels. The new certificate excludes the six labels other than (5,1). It uses exact saved C-data sets at phases22 through31, without running a transition function during generation or starting a new census. Their phase counts are114,46,91,70,138,100,196,110,215,161. The final161 states have seventh values only3,4,5,6,7, so none has seventh9. This last exclusion does not require a phase31 sixth-value assumption.
+
+There are twelve new compiled modules: the literal balanced trees, finite seed coverage, nine finite transition certificates and the original-premise wrapper. The actual membership proof carries the same rows/base from phase22 to31, retains the phase27 inequality, and uses depths11,10 and9 at the established drop positions. Each finite certificate was checked by the Lean kernel. Previously compiled proof objects are imported read-only; none was rebuilt or replayed.
+
+The original wrapper passed on its first subject invocation in6.033196737997059 seconds. The first tree invocation failed before source declarations because Lean selected the first P196 library root and could not find its imported object there. Its exact log, source and harness remain preserved. A path-preserving read-only symlink view of209 existing objects corrected only the import environment; the tree source stayed unchanged and passed on attempt02. No object bytes were copied or rehashed to construct that view.
+
+All twelve original successful objects are retained in lossless gzip/base64 JSON envelopes with raw object, source and execution pins. The compiler reported Lean4.19, but the distribution provenance remains unauthenticated, so this is qualified local evidence and not canonical native acceptance. The actual endpoints use only propext, Classical.choice and Quot.sound. The source/API independent peer is pending in this author packet; it must be bound separately without repeating execution.

@@ -1,0 +1,46 @@
+function compareReader139Parser(I,H){
+ const checks=[],check=(id,pass)=>{checks.push({id,pass:!!pass});if(!pass)throw Error(id);};
+ function blocks(src){const matches=[...src.matchAll(/^function (?!create)([A-Za-z_]\w*)\([^\n]*\)\{/gm)];return matches.map((m,i)=>{const end=matches[i+1]?.index??src.lastIndexOf("\nreturn {scan,materialize,metadata,");const full=src.slice(m.index,end).trimEnd();return{name:m[1],signature:full.split("\n")[0],full,pin:H.pin(full)};});}
+ check("current-full-source-pin",H.pin(I.source.text).git_blob==="5e70f34a569264a5735daca10ad7eab6f2d60374");
+ check("baseline-full-source-pin",H.pin(I.baseline.text).git_blob==="a4280b0fb3fc32af60f0dd8e1e0d87dce31e6e2e");
+ check("exact-six-delta-regions",I.delta.json.edits.length===6);
+ let f=I.baseline.text;for(let i=0;i<6;i++){const e=I.delta.json.edits[i];check("forward-unique:"+i,f.split(e.before).length===2);f=f.replace(e.before,e.after);}check("whole-forward",f===I.source.text);
+ let b=I.source.text;for(let i=5;i>=0;i--){const e=I.delta.json.edits[i];check("inverse-unique:"+i,b.split(e.after).length===2);b=b.replace(e.after,e.before);}check("whole-inverse",b===I.baseline.text);
+ const current=blocks(I.source.text),prior=blocks(I.baseline.text);check("seven-complete-inner-functions",current.length===7&&prior.length===7);
+ for(const name of ["require","same","validPin","materialize","metadata"]){const a=current.find(x=>x.name===name),o=prior.find(x=>x.name===name);check("whole-unchanged-helper:"+name,a.full===o.full);check("unchanged-signature:"+name,a.signature===o.signature);}
+ const fragments=[
+ 'H.utf8(log).length<=48*1024*1024','raw.length<=176000','validPin(row.pin,131072)','recordBytes<=16*1024*1024','entries.length<=2048',
+ 'validPin(descriptor.whole,8*1024*1024)','descriptor.parts.length>=1&&descriptor.parts.length<=64','part.number===number&&part.offset===offset&&validPin(part,131072)',
+ 'found.length===1&&same(found[0].pin,part)&&found[0].start>previous&&found[0].end<entry.start','offset+data.length<=bytes.length',
+ 'offset===bytes.length&&same(H.pinBytes(bytes),descriptor.whole)','require(matches.length===1,"one complete grouped descriptor")',
+ 'row.name==="ACQUISITION.json"?2:1','require(!seen.has(key),"duplicate reader record")',
+ 'Object.keys(row).sort().join(",")==="base64,kind,name,pin"',
+ 'Object.keys(row.pin).sort().join(",")==="bytes,git_blob,sha256"',
+ 'Object.keys(value).sort().join(",")==="kind,name,parts,whole"',
+ 'Object.keys(part).sort().join(",")==="bytes,git_blob,number,offset,sha256"',
+ 'completions<=1','entries.length>0','value.kind===kind',
+ 'same(H.pinBytes(bytes),entry.pin)','row.base64.length===4*Math.ceil(row.pin.bytes/3)',
+ 'require(allowed,"reader record kind/name")','entries.filter(r=>r.kind==="selected-original-envelope-authenticated").length===139',
+ '!entries.some(r=>r.kind==="custody-failure-receipt-part")',
+ 'seen.has("original-acquisition-started:ORIGINAL_ACQUISITION_LATCH.json")',
+ 'seen.has(kind+"-part:"+name+"/0000")&&seen.has("complete-parts-descriptor:"+name)',
+ 'original_result_or_object_acceptance:false','gzip_decodes:0','original_artifact_acquisitions:0','native_invocations:0',
+ 'return {scan,materialize,metadata,parts};'
+ ];
+ fragments.forEach((v,i)=>check("complete-source-contract:"+i,I.source.text.includes(v)));
+ check("no-external-action",!/\bfetch\(|XMLHttpRequest|\btools\.|\bprocess\.|\bDeno\.|\brequire\(["']|\bimport\s/.test(I.source.text));
+ check("complete-preserves-partial-qualification",I.source.text.includes("reader_complete:index.complete_marker")&&!I.source.text.includes("canonical_acceptance:true"));
+ const marker="P196_NATIVE218_OBJECT_CUSTODY_RECORD=",complete="P196_NATIVE218_OBJECT_CUSTODY_COMPLETE=PASS";
+ check("actual-marker",I.source.text.includes(marker)&&I.producer.text.includes(marker));check("actual-complete-marker",I.source.text.includes(complete)&&I.producer.text.includes(complete));
+ const kinds={"priority-original-raw-object":"P196.W20ScalarT240.Terminal20TwelvePhase27Guard","priority-original-authentication":"PRIORITY_ORIGINAL_AUTHENTICATION.json","publication-boundary":"PUBLICATION_BOUNDARY.json","publication-receipt":"PUBLICATION.json","complete-original-authentication":"AUTHENTICATION.json","complete-acquisition-receipt":"ACQUISITION.json","custody-failure-receipt":"ACQUISITION.json"};
+ for(const [kind,name]of Object.entries(kinds)){check("parser-kind-name:"+kind,I.source.text.includes(JSON.stringify(kind)+":"+JSON.stringify(name)));check("producer-kind:"+kind,I.producer.text.includes('"'+kind+'"'));check("producer-name:"+name,I.producer.text.includes('"'+name+'"'));}
+ for(const f of ['"base64_log_bytes": 16777216','"part_bytes": 131072','len(data) <= LIMITS["part_bytes"]','LOG_BYTES <= LIMITS["base64_log_bytes"]','range(0, max(1, len(data)), LIMITS["part_bytes"])','str(number).zfill(4)','emit("complete-parts-descriptor", name, descriptor)'])check("producer-bound-shape:"+f,I.producer.text.includes(f));
+ check("author-synthetic-results-30",I.synthetic.json.checks===30&&I.synthetic.json.results.length===30&&I.synthetic.json.results.every(x=>x.status==="PASS"));
+ check("author-synthetic-source-pin",I.synthetic.json.parser.git_blob===I.source.pin.git_blob&&I.synthetic.json.harness.git_blob===I.harness.pin.git_blob);
+ const tested=[...I.harness.text.matchAll(/^test\("([^"]+)"/gm)].map(m=>m[1]);check("thirty-complete-harness-names",tested.length===30&&JSON.stringify(tested)===JSON.stringify(I.synthetic.json.results.map(x=>x.name)));
+ for(const k of ["original_logs_read","original_artifact_requests","original_payload_decodes","gzip_decodes","controller_invocations","compiler_invocations"])check("author-record-zero:"+k,I.synthetic.json[k]===0);
+ const metadata=current.find(x=>x.name==="metadata"),claimed=I.author.json.exact_inherited_complete_helpers.metadata;
+ check("prefix-only-author-record-identified",metadata.full.startsWith(claimed.source)&&metadata.full!==claimed.source);
+ check("complete-metadata-return-retained",metadata.full.includes("return {pin:records[0].pin,value:JSON.parse(H.textOf(materialize(log,records[0])))};")&&metadata.full.endsWith("}"));
+ return{checks,current_complete_functions:current,prior_complete_functions:prior,whole_inverse:true,protocol:{marker,complete,kinds},historical_completeness_qualification:{author_record:I.author.pin,field:"exact_inherited_complete_helpers.metadata",historical_record:claimed,complete_corrected_record:metadata,source_changed:false},author_synthetic_report:I.synthetic.pin,reviewer_parser_factory_invocations:0,reviewer_parser_method_invocations:0,original_evidence_reads:0};
+}

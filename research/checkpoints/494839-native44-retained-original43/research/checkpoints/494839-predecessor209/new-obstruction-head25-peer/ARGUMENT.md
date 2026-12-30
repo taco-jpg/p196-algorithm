@@ -1,0 +1,15 @@
+# Source and mathematical argument
+
+The exact new forced24 witness is original ordinal972, input row486 and inlet0. Its source is [14,3,18,1,4,7,12,15,7,18,2,9,1,0,10], and its retained target is [8,12,10,5,11,10,9,13,16,11,11,10,1,1]. The source-membership, exact-target and witness-facts lemmas are concrete decidable propositions; this review reads their complete statements and proof bodies without evaluating them.
+
+Certificate is the exact guardedTripleForestStepClaim over forced24_0At, both Fin2 inlets, the complete Earlier.oneTree25 and Earlier.twoTree25 forests, and Fresh.fresh25Tree. certificate_impossible specializes it at the same witness inlet/source, extracts the three-antecedent implication, supplies the three witness facts, and rewrites the destination disjunction to false. It denies this proposed local certificate only; it does not assert actual cap realization.
+
+The original new and historical obstruction sources omitted PrefixTreeMixedDepth while using trimLast. Each successor adds one26-byte open command. All complete declarations, types, bodies, numeric literals and prints remain byte-exact. Parent receipt8376148843e5af7133c702ae193e121292a6f4ef independently verifies both inverses and declaration preservation.
+
+All six head25 compositions retain the same width, rows, caps, base in{0,80,160}, width15, phase27 seven-entry prefix and phase36 coefficient condition. The first applies the existing arbitrary unmatched45 cover, takes its residual53 conjunct and calls the compact width4 exclusion. The next two reuse the exact phase45 partition and phase36-to45 cover. The phase36 seedRows is definitionally the same unmatchedRows list, so the entry is neither strengthened nor replaced by a code assumption.
+
+The phase27 theorem uses the existing actual27-to36 cover and that same phase36 exclusion. Its seedRows is definitionally Head25Through27.pAt27. The arbitrary head25 theorem obtains that two-row entry from caps_head25_endpoint27 at width12, supplied by width15. It requires neither residual24 membership nor a packed carry code. The residual25 corollary projects the existing44-row entry with residual25_prefix and List.take_take; both head25 definitions have identical twelve coefficients.
+
+Every step concerns the same actual rows and preserves all alternatives of the existing covers. No stored single trajectory, independent carry or incoming preimage is chosen. The current Core/Entry relocation preserves the called interfaces.
+
+The393 static checks bind12 current declarations,28 complete called project APIs,24 whole source texts and10 prints, including UTF8 intervals, type/body identities, inverses, reachable imports and exact actual arguments. Standard Lean List/Bool/decide rules are reused. No finite proposition, recurrence, physical predicate, compiler, native or original query was invoked. Current sources remain NOT_INVOKED. The separate saved-output audit's detailed-log loss is retained honestly; it is not replaced by this source peer.

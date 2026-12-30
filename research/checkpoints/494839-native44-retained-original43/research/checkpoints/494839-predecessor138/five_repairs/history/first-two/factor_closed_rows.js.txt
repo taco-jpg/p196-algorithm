@@ -1,0 +1,27 @@
+function factorNative218Boundary(source,module,horizon){
+ const rows=[...source.matchAll(/^def latePart(\d+) : List \(List Nat\) := (\[[^\n]+\])$/gm)].map(m=>({index:Number(m[1]),rows:JSON.parse(m[2]),definition:m[0]}));
+ const operations=[],newDeclarations=[];
+ let current=source;
+ for(const part of rows){
+  const name="checkedLatePart"+part.index;
+  const before="private theorem "+name+" :\n    latePart"+part.index+".all (fun q => decide (cyclicPrefixChainB "+horizon+" 53 q = false)) = true := by\n  decide +kernel";
+  if(current.split(before).length!==2)throw Error("unique original block:"+name);
+  const kernels=part.rows.map((row,j)=>{
+   const n=name+"Row"+j;
+   const declaration="private theorem "+n+" :\n    decide (cyclicPrefixChainB "+horizon+" 53 "+JSON.stringify(row)+" = false) = true := by\n  decide +kernel";
+   newDeclarations.push({name:n,row,horizon,phase:53,declaration});return declaration;});
+  const body=["  apply List.all_eq_true.mpr","  intro q hq","  simp only [latePart"+part.index+", List.mem_cons, List.not_mem_nil, or_false] at hq","  rcases hq with "+part.rows.map(()=>"rfl").join(" | "),...part.rows.map((_,j)=>"  · exact "+name+"Row"+j)].join("\n");
+  const theorem=before.slice(0,before.indexOf(" := by"))+" := by\n"+body;
+  const after=kernels.join("\n\n")+"\n\n"+theorem;
+  current=current.replace(before,after);operations.push({name,before,after,count:1});
+ }
+ let restored=current;
+ for(const op of [...operations].reverse()){
+  if(restored.split(op.after).length!==2)throw Error("inverse occurrence:"+op.name);
+  restored=restored.replace(op.after,op.before);
+ }
+ if(restored!==source)throw Error("whole inverse mismatch");
+ return {module,horizon,phase:53,source:current,operations,newDeclarations,original_partitions:rows,whole_inverse:restored,
+  method:"Replace each grouped List.all kernel reduction with one opaque closed theorem per unchanged literal row and a complete list-membership proof of the identical grouped claim. No cyclic transition or model is evaluated by this generator.",
+  status:"SOURCE_ONLY_NOT_INVOKED",Lean_invocations:0,model_calls:0};
+}

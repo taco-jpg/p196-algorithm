@@ -1,0 +1,85 @@
+function reviewV11CompleteSources(I,H,extract) {
+ const checks=[],J=JSON.stringify,decls=[],parts=[],trees=[],stages=[],prints=[],pins=[];
+ const ck=(name,pass,detail)=>{checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});if(!pass)throw new Error(name);};
+ const same=(name,a,b)=>ck(name,J(a)===J(b),{actual:H.pin(J(a)),expected:H.pin(J(b))});
+ const root="Terminal22N12ElevenZeroCut",ns="W20ScalarT240."+root,mod="P196.W20ScalarT240.",rows=I.generation.json.stages;
+ const files=new Map(I.files.map(f=>[f.module,f])),parsed=new Map();
+ const oldDecls=new Map(I.author.json.declarations.map(d=>[d.module+"/"+d.name,d]));
+ const pub=new Map(I.api.json.public_declarations.map(d=>[d.module+"/"+d.name,d]));
+ const options="\n\n/-! Generated only from retained source/target index records. No transition\nmodel was reexecuted. Every finite claim remains NOT_INVOKED. -/\nnamespace "+ns+"\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 12000000\nset_option maxRecDepth 100000\n\n";
+ function whole(name,imports,body){
+  const f=files.get(mod+name);ck(name+"/exists",!!f);
+  const expected=imports.map(i=>"import "+mod+i).join("\n")+options+body+"\nend "+ns+"\n";
+  ck(name+"/whole_source_exact",f.text===expected,{actual:f.pin,expected:H.pin(expected)});
+  ck(name+"/full_pin",J(H.pin(f.text))===J(f.pin));
+  same(name+"/imports",f.imports,imports.map(x=>mod+x));
+  ck(name+"/uninvoked",f.prior_status==="NOT_INVOKED");
+  const ds=extract(f.text);parsed.set(f.module,ds);
+  for(const d of ds){
+   const key=f.module+"/"+d.name,a=oldDecls.get(key);
+   ck(key+"/author_declaration_present",!!a);
+   ck(key+"/complete_author_full_pin",J(H.pin(d.full+"\n"))===J(a.pin));
+   ck(key+"/complete_type_pin",J(d.type_pin)===J(a.type_pin));
+   ck(key+"/complete_body_pin",J(H.pin(d.full.slice(d.full.indexOf(":="))+"\n"))===J(a.body_pin));
+   const isPublic=d.kind==="theorem"&&!d.full.startsWith("private ");
+   if(isPublic){const p=pub.get(key);ck(key+"/public_type",!!p&&p.full_type===d.type);same(key+"/public_record_pin",p.pin,a.pin);}
+   decls.push({module:f.module,...d,public_theorem:isPublic});
+  }
+  const commands=[...f.text.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);
+  same(name+"/exact_print_inventory",f.axiom_commands,commands.map(c=>ns+"."+c));
+  prints.push(...commands.map(c=>({module:f.module,declaration:c})));
+  pins.push({module:f.module,path:f.path,...f.pin,declarations:ds.length});
+ }
+ const guard="def cutGuard (s : Nat) (q : List Nat) : Bool :=\n  ((((decide (headDigit q ∈ headDomain s) &&\n    (if s = 27 then decide (q.take 7 = [14,13,6,4,6,5,2]) else true)) &&\n    (if s = 36 then decide (q.getD 4 0 = 13) else true)) &&\n    (if s = 45 then\n      (decide (q.take 4 ∈ Terminal53.terminalDomain 45) &&\n       decide (q.take 4 ≠ [4,5,10,9]))\n     else true)) &&\n    (if s = 46 then decide (q.take 4 ∈ Terminal53.terminalDomain 46) else true))\n";
+ whole(root+"Guards",["PrefixTreeMembership","HeadDomains","Terminal53Finite"],guard);
+ same("guard full API text",guard,I.api.json.guard_source);
+ let seed="def seed (x y : Nat) : List Nat :=\n  [18,11,6,13,16,15,9,7,6,3,x,y]\n\ndef badSeeds : List (List Nat) := "+J(rows[0].states)+"\n\n";
+ for(const x of [5,14])seed+="private theorem seed"+x+" : ∀ y : Fin 19,\n    seed "+x+" y.val ∈ badSeeds := by\n  decide +kernel\n\n";
+ seed+="theorem seedCover (x y : Nat) (hx : x = 5 ∨ x = 14) (hy : y ≤ 18) :\n    seed x y ∈ badSeeds := by\n  have hy19 : y < 19 := by omega\n  rcases hx with hx | hx\n  · subst x\n    exact seed5 ⟨y,hy19⟩\n  · subst x\n    exact seed14 ⟨y,hy19⟩\n\n#print axioms seedCover\n";
+ whole(root+"Seeds",[root+"Guards"],seed);
+ function renderTree(xs){if(!xs.length)return "(.empty)";const middle=Math.floor(xs.length/2);return "(.node "+renderTree(xs.slice(0,middle))+" "+J(xs[middle])+" "+renderTree(xs.slice(middle+1))+")";}
+ function parseTree(t){
+  let at=0;
+  const ws=()=>{while(at<t.length&&/\s/.test(t[at]))at++;};
+  function node(){ws();if(t.startsWith("(.empty)",at)){at+=8;return [];}if(!t.startsWith("(.node ",at))throw new Error("tree node syntax "+at);at+=7;const left=node();ws();if(t[at]!=="[")throw new Error("tree row");const end=t.indexOf("]",at),row=JSON.parse(t.slice(at,end+1));at=end+1;const right=node();ws();if(t[at++]!==")")throw new Error("tree close");return [...left,row,...right];}
+  const result=node();ws();if(at!==t.length)throw new Error("tree suffix");return result;
+ }
+ for(const s of rows.slice(1)){
+  const body="def pTree"+s.phase+" : PrefixTree := "+renderTree(s.states)+"\n\ndef pAt"+s.phase+" : List (List Nat) := members pTree"+s.phase+"\n";
+  whole(root+"Tree"+s.phase,[root+"Guards"],body);
+  const f=files.get(mod+root+"Tree"+s.phase),expr=f.text.match(new RegExp("def pTree"+s.phase+" : PrefixTree := (.*)\\n"))[1],actual=parseTree(expr);
+  same("complete tree membership "+s.phase,actual,s.states);
+  trees.push({phase:s.phase,source:f.pin,rows:actual.length,row_pin:H.pin(J(actual)),complete_tree_body:expr});
+ }
+ for(let z=0;z+1<rows.length;z++){
+  const a=rows[z],b=rows[z+1],s=a.phase,names=[],partRecords=[];let body="";
+  for(let offset=0;offset<a.states.length;offset+=8){
+   const name="part"+String(offset/8).padStart(3,"0"),ps=a.states.slice(offset,offset+8);names.push(name);
+   const pd="private def "+name+" : List (List Nat) := "+J(ps);
+   const proof="private theorem "+name+"_step :\n    treeStepClaim "+s+" "+name+" pTree"+b.phase+" (cutGuard "+b.phase+") := by\n  unfold treeStepClaim\n  decide +kernel";
+   body+=pd+"\n"+proof+"\n\n";
+   partRecords.push({phase:s,name,offset,rows:ps,row_pin:H.pin(J(ps)),complete_definition:pd,complete_certificate:proof});
+  }
+  const src=z===0?"badSeeds":"pAt"+s,join=names.reduceRight((t,n)=>t?n+" ++ ("+t+")":n,""),proof=names.reduceRight((t,n)=>t?"⟨"+n+"_step c, "+t+"⟩":n+"_step c","");
+  const aggregate="theorem step"+s+" : treeStepClaim "+s+" "+src+" pTree"+b.phase+" (cutGuard "+b.phase+") := by\n  have partition : "+src+" = "+join+" := by rfl\n  rw [partition]\n  intro c\n  simp only [List.all_append, Bool.and_eq_true]\n  exact "+proof;
+  body+=aggregate+"\n\n#print axioms step"+s+"\n";
+  whole(root+"Step"+s,[root+(z===0?"Seeds":"Tree"+s),root+"Tree"+b.phase],body);
+  const f=files.get(mod+root+"Step"+s),pd=[...f.text.matchAll(/^private def (part\d+) : List \(List Nat\) := (.+)$/gm)];
+  same("all source rows partition "+s,pd.flatMap(m=>JSON.parse(m[2])),a.states);
+  same("all partition names "+s,pd.map(m=>m[1]),names);
+  for(let i=0;i<pd.length;i++){
+   const ds=parsed.get(f.module),dt=ds.find(d=>d.name===names[i]),pf=ds.find(d=>d.name===names[i]+"_step");
+   ck("complete finite partition "+s+"/"+names[i],dt.full===partRecords[i].complete_definition&&pf.full===partRecords[i].complete_certificate);
+  }
+  parts.push(...partRecords);
+  stages.push({phase:s,source:src,target:"pTree"+b.phase,guard:"cutGuard "+b.phase,source_rows:a.states.length,target_rows:b.states.length,source_width:I.generation.json.stage_metadata[z].width,target_width:I.generation.json.stage_metadata[z+1].width,partitions:names.length,public_theorem:ns+".step"+s,aggregate});
+ }
+ ck("all 50 sources accounted",pins.length===50&&files.size===50);
+ ck("all 2082 complete declarations accounted",decls.length===2082&&oldDecls.size===2082);
+ ck("all 25 public theorems accounted",decls.filter(d=>d.public_theorem).length===25&&pub.size===25);
+ ck("all1002 finite pieces accounted",parts.length===1002);
+ same("public stage API",stages.map(({aggregate,...s})=>s),I.api.json.stages);
+ same("complete public print API",prints,I.api.json.print_inventory);
+ ck("no new global or conditional late import",I.files.every(f=>!/Terminal45GlobalDomain|Terminal45TwelveFourteenCut|Terminal53CarryDomain/.test(f.text)));
+ return {schema:"p196-v11-finite50-independent-full-source-comparison-v1",status:"PASS",checks,counts:{checks:checks.length,sources:50,declarations:decls.length,public_theorems:25,partitions:parts.length,trees:trees.length,stages:stages.length,prints:prints.length,source_bytes:pins.reduce((n,p)=>n+p.bytes,0)},declarations:decls,partitions:parts,trees,stages,prints,source_pins:pins,formal_status:"NOT_INVOKED",model_evaluations:0,Lean_invocations:0,method:"Independent full-source structural construction, full declaration/type/body comparison, strict literal-tree parsing and saved-row partitions. No arithmetic edge or kernel proof evaluated."};
+}

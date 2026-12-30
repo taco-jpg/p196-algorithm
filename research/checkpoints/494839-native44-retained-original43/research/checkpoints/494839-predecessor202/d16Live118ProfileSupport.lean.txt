@@ -1,0 +1,75 @@
+import P196.W20ScalarT240.Terminal22Selected16Live118ProfileData
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+namespace W20ScalarT240.Terminal22Selected16Live118Profile
+
+open ExceptionalPrefix
+
+def nextPrefix (s : Nat) (q : List Nat) (c : Nat) : List Nat :=
+  (partialRaw s q c).drop (advance s)
+
+def actualInward (rows : List (List Nat)) (b s k : Nat) : Nat :=
+  (norm ((rows.getD (b + s) []).drop k).reverse (scalarCarry (b + s))).2
+
+def forwardClaim (s : Nat) (srcs dsts : List (List Nat)) : Prop :=
+  ∀ c : Fin 2, srcs.all (fun q => decide (
+    partialEdgeB s q (nextPrefix s q c.val) c.val = true →
+    LatePrefixTransport.headGuard (s + 1) (nextPrefix s q c.val) = true →
+    nextPrefix s q c.val ∈ dsts)) = true
+
+def backwardClaim (s : Nat) (srcs liveHere liveNext : List (List Nat))
+    (edgeRows : List (List Nat × Nat × List Nat)) : Prop :=
+  ∀ c : Fin 2, srcs.all (fun q => decide (
+    partialEdgeB s q (nextPrefix s q c.val) c.val = true →
+    nextPrefix s q c.val ∈ liveNext →
+    q ∈ liveHere ∧ (q, c.val, nextPrefix s q c.val) ∈ edgeRows)) = true
+
+theorem caps_forward
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)
+    (s : Nat) (hs0 : 53 ≤ s) (hs1 : s ≤ 78)
+    (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width)
+    (hnext0 : 0 < k - advance s)
+    (srcs dsts : List (List Nat))
+    (hsrc : (rows.getD (b + s) []).take k ∈ srcs)
+    (hstep : forwardClaim s srcs dsts) :
+    (rows.getD (b + (s + 1)) []).take (k - advance s) ∈ dsts := by
+  exact LatePrefixTransport.caps_late_guarded_forward_mem
+    width rows hc b hb s hs0 hs1 k hk0 hkw srcs dsts
+    (LatePrefixTransport.headGuard (s + 1)) hsrc
+    (LatePrefixTransport.caps_late_head_guard width rows hc b hb
+      (s + 1) (by omega) (by omega) (k - advance s) hnext0)
+    hstep
+
+/-- The returned edge uses the SAME actual omitted-suffix carry at b+s. -/
+theorem caps_backward
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)
+    (s : Nat) (hs0 : 53 ≤ s) (hs1 : s ≤ 78)
+    (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width)
+    (srcs liveHere liveNext : List (List Nat))
+    (edgeRows : List (List Nat × Nat × List Nat))
+    (hsrc : (rows.getD (b + s) []).take k ∈ srcs)
+    (hnext : (rows.getD (b + (s + 1)) []).take (k - advance s) ∈ liveNext)
+    (hstep : backwardClaim s srcs liveHere liveNext edgeRows) :
+    (rows.getD (b + s) []).take k ∈ liveHere ∧
+      ((rows.getD (b + s) []).take k, actualInward rows b s k,
+        (rows.getD (b + (s + 1)) []).take (k - advance s)) ∈ edgeRows := by
+  let inward := actualInward rows b s k
+  have he := LatePrefixTransport.caps_late_partial_edge
+    width rows hc b hb s hs0 hs1 k hk0 hkw
+  have hf := ActualPrefixForward.partial_edge_forward s _ _ inward he
+  let c : Fin 2 := ⟨inward, Nat.lt_succ_of_le hf.1⟩
+  have certificate := of_decide_eq_true
+    (List.all_eq_true.mp (hstep c) _ hsrc)
+  rw [hf.2] at he hnext ⊢
+  exact certificate he hnext
+
+#print axioms caps_forward
+#print axioms caps_backward
+
+end W20ScalarT240.Terminal22Selected16Live118Profile

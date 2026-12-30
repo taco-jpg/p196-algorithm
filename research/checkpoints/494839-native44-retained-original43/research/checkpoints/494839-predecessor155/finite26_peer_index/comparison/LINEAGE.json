@@ -1,0 +1,134 @@
+{
+  "schema": "p196-forest-extension26-lineage-review-v1",
+  "checks": [
+    {
+      "name": "CP153 exact program",
+      "pass": true
+    },
+    {
+      "name": "CP153 exact data",
+      "pass": true
+    },
+    {
+      "name": "CP153 single extraction",
+      "pass": true
+    },
+    {
+      "name": "CP153 exact counts",
+      "pass": true
+    },
+    {
+      "name": "source index exact helper",
+      "pass": true
+    },
+    {
+      "name": "source index exact saved data",
+      "pass": true
+    },
+    {
+      "name": "source index exact generator",
+      "pass": true
+    },
+    {
+      "name": "prior old source index",
+      "pass": true
+    },
+    {
+      "name": "prior middle source index",
+      "pass": true
+    }
+  ],
+  "source_index": {
+    "git_blob": "f20fe65701d5af11c2586e22602f4bc2f4852dfc",
+    "bytes": 12212,
+    "sha256": "b383d0b2fc2d667bb4d8210a00a08921b10eff07439ed6ac7fbd39350ca96b55"
+  },
+  "generator": {
+    "pin": {
+      "git_blob": "8b27adc17937e84a49127e9e6be5e3e79eba9f5e",
+      "bytes": 5667,
+      "sha256": "dedcbc95c91467ee744091b85235215e3f7d78e35b7204e8edab76a7af63c3a1"
+    },
+    "full": "function generateForestExtension(data) {\n if(data.first_empty_new_phase!==45||data.last_needed_phase!==45||data.parameter.join(\",\")!==\"10,1,5,18\")throw Error(\"scope\");\n const ns=\"W20ScalarT240.Terminal22TenOneFiveEighteenColumn\",stem=\"P196.W20ScalarT240.Terminal22TenOneFiveEighteenColumn\";\n const O=\"Terminal22TenOneEightEighteenNextColumn\",M=\"Terminal22PersistentColumnFiveCut\",base=\"P196.W20ScalarT240.\",files=[];\n const row=r=>\"[\"+r.join(\",\")+\"]\",rows=a=>\"[\"+a.map(row).join(\",\")+\"]\";\n const cmp=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return a.length-b.length;};\n const tree=a=>{if(!a.length)return \".empty\";const m=Math.floor(a.length/2);return \"(.node \"+tree(a.slice(0,m))+\" \"+row(a[m])+\" \"+tree(a.slice(m+1))+\")\";};\n const head=imports=>imports.map(x=>\"import \"+x).join(\"\\n\")+\"\\n\\nnamespace \"+ns+\"\\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership PrefixTreeForest\\nset_option autoImplicit false\\nset_option Elab.async false\\nset_option maxHeartbeats 16000000\\nset_option maxRecDepth 100000\\n\\n\";\n const end=\"\\nend \"+ns+\"\\n\";\n const add=(suffix,text,kind)=>files.push({module:stem+suffix,path:\"source/P196/W20ScalarT240/Terminal22TenOneFiveEighteenColumn\"+suffix+\".lean.txt\",text,kind});\n const ordered=new Map();\n let trees=head([base+\"PrefixTreeForest\",base+O+\"Guards\",...data.levels.flatMap(l=>[base+O+\"Tree\"+l.phase,base+M+\"Tree\"+l.phase])]);\n for(const l of data.levels){\n  const a=l.nodes.map(n=>n.row).sort(cmp);\n  if(new Set(a.map(x=>x.join(\",\"))).size!==a.length||a.some(r=>r.some(x=>!Number.isInteger(x)||x<0||x>18)))throw Error(\"rows\");\n  ordered.set(l.phase,a);\n  trees+=\"def rTree\"+l.phase+\" : PrefixTree := \"+tree(a)+\"\\n\\ndef rAt\"+l.phase+\" : List (List Nat) := members rTree\"+l.phase+\"\\n\\n\";\n  trees+=\"def fTree\"+l.phase+\" : Forest := .join (.join (.leaf \"+O+\".pTree\"+l.phase+\") (.leaf \"+M+\".nTree\"+l.phase+\")) (.leaf rTree\"+l.phase+\")\\n\\ndef fAt\"+l.phase+\" : List (List Nat) := forestMembers fTree\"+l.phase+\"\\n\\n\";\n }\n add(\"Trees\",trees+end,\"persistent_forest_data\");\n let parts=0;const phases=[];\n for(let s=22;s<45;s++){\n  const a=ordered.get(s),chunks=[];for(let i=0;i<a.length;i+=32)chunks.push(a.slice(i,i+32));if(!chunks.length)throw Error(\"empty source\");\n  const names=chunks.map((_,i)=>\"rows\"+s+\"_\"+String(i).padStart(3,\"0\")),proofs=chunks.map((_,i)=>\"part\"+s+\"_\"+String(i).padStart(3,\"0\"));\n  let text=head([stem+\"Trees\"]);\n  for(let i=0;i<chunks.length;i++){\n   text+=\"def \"+names[i]+\" : List (List Nat) := \"+rows(chunks[i])+\"\\n\\ntheorem \"+proofs[i]+\" : forestStepClaim \"+s+\" \"+names[i]+\" fTree\"+(s+1)+\" (\"+O+\".extendedGuard \"+(s+1)+\") := by\\n  unfold forestStepClaim\\n  decide +kernel\\n\\n#print axioms \"+proofs[i]+\"\\n\\n\";parts++;\n  }\n  add(\"Parts\"+s,text+end,\"new_transition_checks\");\n  phases.push({s,names,proofs});\n }\n let finite=head([base+O+\"Finite\",base+M+\"Finite\",stem+\"Seeds\",...phases.map(p=>stem+\"Parts\"+p.s)]);\n for(const {s,names,proofs} of phases){\n  const n=s+1,guard=\"(\"+O+\".extendedGuard \"+n+\")\",old=\".leaf \"+O+\".pTree\"+n,mid=\".leaf \"+M+\".nTree\"+n,extra=\".leaf rTree\"+n;\n  finite+=\"theorem partition\"+s+\" : rAt\"+s+\"=\"+names.join(\" ++ \")+\" := by\\n  decide +kernel\\n\\n\";\n  finite+=\"theorem newStep\"+s+\" : forestStepClaim \"+s+\" rAt\"+s+\" fTree\"+n+\" \"+guard+\" := by\\n  intro c\\n  rewrite [partition\"+s+\"]\\n\";\n  finite+=names.length===1?\"  exact \"+proofs[0]+\" c\\n\":\"  simp only [List.all_append, Bool.and_eq_true]\\n  exact ⟨\"+proofs.map(p=>p+\" c\").join(\",\")+\"⟩\\n\";\n  finite+=\"\\ntheorem step\"+s+\" : forestStepClaim \"+s+\" fAt\"+s+\" fTree\"+n+\" \"+guard+\" := by\\n\";\n  finite+=\"  have hOld : forestStepClaim \"+s+\" \"+O+\".pAt\"+s+\" fTree\"+n+\" \"+guard+\" :=\\n    extend_right \"+s+\" \"+O+\".pAt\"+s+\" (.join (\"+old+\") (\"+mid+\")) (\"+extra+\") \"+guard+\"\\n      (extend_right \"+s+\" \"+O+\".pAt\"+s+\" (\"+old+\") (\"+mid+\") \"+guard+\"\\n        (from_tree_step \"+s+\" \"+O+\".pAt\"+s+\" \"+O+\".pTree\"+n+\" \"+guard+\" \"+O+\".step\"+s+\"))\\n\";\n  finite+=\"  have hMid : forestStepClaim \"+s+\" \"+M+\".nAt\"+s+\" fTree\"+n+\" \"+guard+\" :=\\n    extend_right \"+s+\" \"+M+\".nAt\"+s+\" (.join (\"+old+\") (\"+mid+\")) (\"+extra+\") \"+guard+\"\\n      (from_pair_step \"+s+\" \"+M+\".nAt\"+s+\" \"+O+\".pTree\"+n+\" \"+M+\".nTree\"+n+\" \"+guard+\" \"+M+\".newStep\"+s+\")\\n\";\n  finite+=\"  exact append_sources \"+s+\" (\"+O+\".pAt\"+s+\" ++ \"+M+\".nAt\"+s+\") rAt\"+s+\" fTree\"+n+\" \"+guard+\"\\n    (append_sources \"+s+\" \"+O+\".pAt\"+s+\" \"+M+\".nAt\"+s+\" fTree\"+n+\" \"+guard+\" hOld hMid) newStep\"+s+\"\\n\\n\";\n  finite+=\"#print axioms partition\"+s+\"\\n#print axioms newStep\"+s+\"\\n#print axioms step\"+s+\"\\n\\n\";\n }\n finite+=\"theorem empty45 : fAt45=[] := by\\n  change (\"+O+\".pAt45 ++ \"+M+\".nAt45) ++ rAt45 = []\\n  simp only [\"+O+\".empty45, \"+M+\".empty45, List.nil_append, rAt45, rTree45, members]\\n\\n#print axioms empty45\\n\";\n add(\"Finite\",finite+end,\"reuse_prior_layers_and_assemble\");\n const seed=head([stem+\"Trees\"])+\"def seed : List Nat := \"+row(data.seed)+\"\\n\\ntheorem seed_extension_mem : ∀ q : Fin 18, seed ++ [q.val] ∈ rAt22 := by\\n  decide +kernel\\n\\ntheorem seed_extension_forest_mem (q : Fin 18) : seed ++ [q.val] ∈ fAt22 := by\\n  exact List.mem_append.mpr (Or.inr (seed_extension_mem q))\\n\\n#print axioms seed_extension_mem\\n#print axioms seed_extension_forest_mem\\n\"+end;\n add(\"Seeds\",seed,\"exact_eighteen_seed_cover\");\n return {files,metrics:{modules:files.length,trees:data.levels.length,parts,transition_steps:23,axiom_prints:parts+72,new_states:data.counts.new_states,old_states_reproved:0,old_transition_checks_replayed:0},qualification:\"SOURCE_ONLY_NOT_INVOKED. All new finite transitions use actual partialEdgeB and inherited extendedGuard; old tree and pair-tree certificates are imported and lifted into a persistent forest without proving their rows again.\"};\n}\n",
+    "review": "The generator sorts and formats retained rows, emits trees and exact finite claims, and composes existing certificates. It does not evaluate transitions. It was read but not invoked by this reviewer."
+  },
+  "extractor": {
+    "pin": {
+      "git_blob": "2e5a24d0bf2d3fbc4afe07218cf31d888c9a2e35",
+      "bytes": 4375,
+      "sha256": "8af8939c349007f2823945797aa1020908e12118250b3254b65999a2e4969dbd"
+    },
+    "full": "function extractTenOneFiveEighteenClosure(flat,leftRows,dp,fiveClosure) {\n const assert=(p,m)=>{if(!p)throw Error(m);},stages=new Map(flat.map(s=>[s.phase,s])),memo=new Map(dp.levels.map(s=>[s.phase,s])),out=new Map(),priorTwo=new Map();\n for(const s of flat.filter(s=>s.phase>22&&s.phase<=53)){const m=new Map();s.edges.forEach((e,j)=>m.set(2*e[0]+e[1],{target:e[2],old_edge:j}));out.set(s.phase-1,m);}\n for(const s of dp.levels)priorTwo.set(s.phase,Array(s.visited.length).fill(0));\n const dead=(t,i,q)=>!!(memo.get(t).visited[i]&(1<<q))&&!(memo.get(t).live[i]&(1<<q));\n const kind=(t,i,q)=>(memo.get(t).prior_dead[i]&(1<<q))?1:(priorTwo.get(t)[i]&(1<<q))?2:0;\n let secondStates=0;\n for(const l of fiveClosure.levels)for(const n of l.nodes){assert(dead(l.phase,n.old_index,n.extra)&&kind(l.phase,n.old_index,n.extra)===0,\"disjoint saved second closure\");assert(stages.get(l.phase).states[n.old_index].concat([n.extra]).join(\",\")===n.row.join(\",\"),\"second full row\");priorTwo.get(l.phase)[n.old_index]|=1<<n.extra;secondStates++;}\n assert(secondStates===15848,\"entire second closure\");\n const root=dp.roots.find(r=>r.parameter.join(\",\")===\"10,1,5,18\");assert(root&&root.live_extra_mask===(1<<18),\"exact sole surviving extra\");\n const seed=stages.get(22).states[root.old_index];\n let cur=Array.from({length:18},(_,q)=>({old_index:root.old_index,extra:q,row:seed.concat([q])}));\n const levels=[{phase:22,nodes:cur,edges:[]}],rejected=[],oldTargets=new Map();let firstEmpty=null,attempts=0,newLinks=0,prior1Links=0,prior2Links=0;\n const norm=(p,c)=>{for(const x of p)c=Math.floor((x+c)/10);return c;};\n const low=(t,p)=>{const r=leftRows[t%8];return norm(p,norm(r.slice(0,Math.floor((t+3)/4)%20),norm(r.concat(r),0)));};\n for(let t=22;t<53;t++){\n  const next=[],keys=new Map(),edges=[],s=stages.get(t),ns=stages.get(t+1);\n  for(let i=0;i<cur.length;i++){\n   const n=cur[i],p=s.states[n.old_index],L=low(t,p);assert(dead(t,n.old_index,n.extra)&&kind(t,n.old_index,n.extra)===0,\"new source is saved dead\");\n   for(let eta=0;eta<2;eta++){\n    attempts++;const c=Math.floor((n.extra+eta)/10),e=out.get(t).get(2*n.old_index+c);\n    if(!e){rejected.push({phase:t,source:i,eta,old_carry:c});continue;}\n    const q=(n.extra+L)%10+(t%2===1?(n.extra+eta)%10:(p.at(-1)+c)%10);\n    assert(dead(t+1,e.target,q),\"target already saved dead\");\n    const common={source:i,eta,old_edge:e.old_edge,old_carry:c,target_old_index:e.target,target_extra:q},k=kind(t+1,e.target,q);\n    if(k){const key=(t+1)+\"/\"+e.target+\"/\"+q;oldTargets.set(key,{phase:t+1,old_index:e.target,extra:q,prior_kind:k,row:ns.states[e.target].concat([q])});edges.push({...common,target_kind:\"prior\"+k});if(k===1)prior1Links++;else prior2Links++;continue;}\n    const key=e.target+\"/\"+q;let j=keys.get(key);\n    if(j===undefined){j=next.length;keys.set(key,j);next.push({old_index:e.target,extra:q,row:ns.states[e.target].concat([q])});}\n    edges.push({...common,target_kind:\"new\",target:j});newLinks++;\n   }\n  }\n  levels.push({phase:t+1,nodes:next,edges});cur=next;\n  if(!cur.length){firstEmpty=t+1;break;}\n }\n assert(firstEmpty!==null,\"closure by53\");\n const priorTargets=Array.from(oldTargets.values());\n return{schema:\"P196.ten-one-five-eighteen-restricted-extra-closure.v1\",status:\"CERTIFICATE_DATA_ONLY_NOT_LEAN_VERIFIED\",parameter:[10,1,5,18],seed,excluded_extra_values:Array.from({length:18},(_,i)=>i),sole_uncoupled_live_extra:18,levels,rejected,prior_targets:priorTargets,first_empty_new_phase:firstEmpty,last_needed_phase:Math.max(45,firstEmpty),counts:{initial_extensions:18,new_states:levels.reduce((n,l)=>n+l.nodes.length,0),new_links:newLinks,prior1_links:prior1Links,prior2_links:prior2Links,distinct_prior1_targets:priorTargets.filter(t=>t.prior_kind===1).length,distinct_prior2_targets:priorTargets.filter(t=>t.prior_kind===2).length,carry_values_reconstructed:attempts,absent_saved_edges:rejected.length,prior1_states_reused:8898,prior2_states_reused:secondStates},qualification:\"Dependency extraction for the18 already-dead phase22 extras0..17. Existing8898 and15848 closed sets are reused without replaying their searches or transition proofs. Link values are reconstructed only to emit a finite certificate; no new future feasibility query or actual guard evaluation occurs. The excluded surviving extra18 requires the separate actual incoming theorem.\",new_feasibility_queries:0,Lean_invocations:0};\n}\n",
+    "review": "The extractor follows saved-dead DP states, stops at prior closed states and reconstructs links using recorded old edges and one extra coefficient. Its low, high and cropped-tail formulas match the retained Spec/partialRaw definitions. This reviewer did not execute it."
+  },
+  "original_record": {
+    "checkpoint": "018970861ab9f6dc9a4b5543d6b3ed07ad2b0653",
+    "math_results": {
+      "git_blob": "9f5c2f2b205d810cb28214153cb2bc069b9aa1d9",
+      "bytes": 236913,
+      "sha256": "139cf4a5a562a4fa0a9698356c635e6972f81b58a0246f529fb8b33a1d3f169c"
+    },
+    "field": "continuation153.new_case_closure",
+    "full": {
+      "program": {
+        "git_blob": "2e5a24d0bf2d3fbc4afe07218cf31d888c9a2e35",
+        "bytes": 4375,
+        "sha256": "8af8939c349007f2823945797aa1020908e12118250b3254b65999a2e4969dbd"
+      },
+      "data": {
+        "git_blob": "b76929b4bb2258b9df4a1c5782c8f9e24c2f806e",
+        "bytes": 385473,
+        "sha256": "e5801051043870850f631b71bfb778e16d45593fd3f1c3edb641dfb7bfa5c0d9"
+      },
+      "extraction_invocations": 1,
+      "elapsed_ms": 115,
+      "new_states": 1302,
+      "new_links": 2116,
+      "prior1_links": 0,
+      "prior2_links": 144,
+      "prior2_distinct_targets": 72,
+      "reused_prior_states": 24746,
+      "initial_extras": 18,
+      "first_empty_phase": 45,
+      "status": "CERTIFICATE_EXTRACTION_ONLY_LEAN_SOURCES_IN_PROGRESS",
+      "note": "Reuse old8898 closure and five-root15848 closure. New forest transport source was planned but not successfully saved before checkpoint; no completed forest source is claimed."
+    },
+    "qualification": "No separate extraction execution receipt exists. The retained CP153 record binds the single original extraction and counts."
+  },
+  "inputs": {
+    "saved_DP": {
+      "git_blob": "d5e9fa65544e5cf19fa7b282b784d9355fa9faff",
+      "bytes": 511702,
+      "sha256": "aa1b793ba6dce2e51a62e9c81817bacab8cdcd4ca5425cec759578f1713f615a"
+    },
+    "flat": {
+      "git_blob": "d28845cb5f2c91f06c0fdbfc08d9fdc8d7f2c5ee",
+      "bytes": 2976278,
+      "sha256": "a0fd3a8adf36bf07c884c64c9a7c5f0562887cccd6066e3e958b9cd89dca4826"
+    },
+    "old_closed": {
+      "git_blob": "800d7a8a0604cd2ee062dd2e1e7aed8864368853",
+      "bytes": 1770966,
+      "sha256": "75600a9acd7fd81fbf1648e34122580e6a381188425f539de664af0b7abd7c0f"
+    },
+    "middle_closed": {
+      "git_blob": "065b98775c753bfc16d2858f6143d1deb24543ce",
+      "bytes": 4440282,
+      "sha256": "be431abdde538def52b57840c213eceaf1fecd702e810dff710db8c9572d67e5"
+    },
+    "spec": {
+      "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+      "bytes": 4236,
+      "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+    }
+  },
+  "reviewer_preparation_events": [
+    {
+      "event": "source_metadata_output_name_collision",
+      "detail": "The prior_DP text was fetched, verified and cached before a local variable named text shadowed the output helper. No subject, model, native or payload action occurred. The stored exact bytes were reused; no fetch was repeated."
+    }
+  ],
+  "reviewer_model_calls": 0,
+  "reviewer_generator_calls": 0,
+  "reviewer_Lean_invocations": 0
+}

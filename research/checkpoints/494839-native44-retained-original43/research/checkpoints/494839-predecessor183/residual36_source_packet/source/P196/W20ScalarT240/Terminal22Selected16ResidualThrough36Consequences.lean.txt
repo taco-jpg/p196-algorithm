@@ -1,0 +1,173 @@
+import P196.W20ScalarT240.Terminal22Selected16ResidualThrough36Actual
+
+namespace W20ScalarT240.Terminal22Selected16ResidualThrough36
+open JointChargeSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+def survivingPhase27 : List Nat := [14,13,6,4,6,5,2,8,13,9,9,6]
+
+theorem terminalRows_empty_of_ne_four :
+    ∀ i : Fin 6, i.val≠4 → terminalRows i=[] := by
+  decide +kernel
+
+theorem seed_four_eq :
+    seed (⟨4,by decide⟩ : Fin 6)=survivingPhase27 := by
+  rfl
+
+theorem prior_indices_of_surviving27 :
+    ∀ i : Fin 6,
+      survivingPhase27∈Terminal22Selected16ResidualThrough27.terminalRows i →
+        i.val=0 ∨ i.val=2 ∨ i.val=4 := by
+  decide +kernel
+
+/-- Five start rows have no guarded continuation through36. -/
+theorem caps_seed_index_four
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (i : Fin 6)
+    (hseed : (rows.getD (b+27) []).take 12=seed i) :
+    i.val=4 := by
+  have terminal := caps_seed_endpoint width rows hc b hb hw15 h27 h36 i hseed
+  by_cases hi : i.val=4
+  · exact hi
+  · have hempty := terminalRows_empty_of_ne_four i hi
+    have impossible : (rows.getD (b+36) []).take 10∈([] : List (List Nat)) := by
+      simpa only [hempty] using terminal
+    cases impossible
+
+theorem caps_phase27_unique
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (hentry : (rows.getD (b+27) []).take 12∈Terminal22Selected16ResidualThrough27.allTerminalRows) :
+    (rows.getD (b+27) []).take 12=survivingPhase27 := by
+  obtain ⟨i,hseed⟩ := seedRows_index _ (previous_endpoint_mem _ hentry)
+  have hi := caps_seed_index_four width rows hc b hb hw15 h27 h36 i hseed
+  have hifin : i=(⟨4,by decide⟩ : Fin 6) := Fin.ext hi
+  calc
+    (rows.getD (b+27) []).take 12=seed i := hseed
+    _=seed (⟨4,by decide⟩ : Fin 6) := congrArg seed hifin
+    _=survivingPhase27 := seed_four_eq
+
+/-- The same actual packed code remains correlated with the original
+phase22 head. This is a necessary restriction, not a cap-existence claim. -/
+theorem caps_original_head_choices
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (code : Fin 8)
+    (hcode : code.val=
+      highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12)
+    (hhead : (rows.getD (b+22) []).take 13∈
+      Terminal22Selected16ResidualProjection.residualHeads) :
+    ((rows.getD (b+22) []).take 13=Terminal22Selected16ResidualThrough27.seed (⟨0,by decide⟩ : Fin 6) ∧ code.val=4) ∨
+    ((rows.getD (b+22) []).take 13=Terminal22Selected16ResidualThrough27.seed (⟨2,by decide⟩ : Fin 6) ∧ code.val=5) ∨
+    ((rows.getD (b+22) []).take 13=Terminal22Selected16ResidualThrough27.seed (⟨4,by decide⟩ : Fin 6) ∧ code.val=5) := by
+  have hhead' : (rows.getD (b+22) []).take 13∈Terminal22Selected16ResidualThrough27.seedRows := hhead
+  obtain ⟨i,hseed⟩ := Terminal22Selected16ResidualThrough27.seedRows_index _ hhead'
+  have previous := Terminal22Selected16ResidualThrough27.caps_seed_code_and_endpoint
+    width rows hc b hb hw15 h27 h36 i code hcode hseed
+  have hp27 := caps_phase27_unique width rows hc b hb hw15 h27 h36
+    (Terminal22Selected16ResidualThrough27.terminal_mem_all i _ previous.2)
+  have hmem : survivingPhase27∈Terminal22Selected16ResidualThrough27.terminalRows i := by
+    simpa only [hp27] using previous.2
+  rcases prior_indices_of_surviving27 i hmem with hi0 | hi2 | hi4
+  · have hi : i=(⟨0,by decide⟩ : Fin 6) := Fin.ext hi0
+    subst i
+    exact Or.inl ⟨hseed,previous.1⟩
+  · have hi : i=(⟨2,by decide⟩ : Fin 6) := Fin.ext hi2
+    subst i
+    exact Or.inr (Or.inl ⟨hseed,previous.1⟩)
+  · have hi : i=(⟨4,by decide⟩ : Fin 6) := Fin.ext hi4
+    subst i
+    exact Or.inr (Or.inr ⟨hseed,previous.1⟩)
+
+/-- This endpoint excludes exactly the three original heads whose
+phase27 lists do not contain the unique surviving row. -/
+theorem caps_seed_one_three_five_impossible
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (code : Fin 8)
+    (hcode : code.val=
+      highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12)
+    (i : Fin 6) (hi : i.val=1 ∨ i.val=3 ∨ i.val=5)
+    (hseed : (rows.getD (b+22) []).take 13=Terminal22Selected16ResidualThrough27.seed i) :
+    False := by
+  have previous := Terminal22Selected16ResidualThrough27.caps_seed_code_and_endpoint
+    width rows hc b hb hw15 h27 h36 i code hcode hseed
+  have hp27 := caps_phase27_unique width rows hc b hb hw15 h27 h36
+    (Terminal22Selected16ResidualThrough27.terminal_mem_all i _ previous.2)
+  have hmem : survivingPhase27∈Terminal22Selected16ResidualThrough27.terminalRows i := by
+    simpa only [hp27] using previous.2
+  have heven := prior_indices_of_surviving27 i hmem
+  omega
+
+theorem caps_original_head1_impossible
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (code : Fin 8)
+    (hcode : code.val=
+      highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12)
+    (hseed : (rows.getD (b+22) []).take 13=[18,11,6,13,16,15,9,7,6,11,18,0,8]) :
+    False := by
+  exact caps_seed_one_three_five_impossible width rows hc b hb hw15 h27 h36
+    code hcode (⟨1,by decide⟩ : Fin 6) (by decide) hseed
+
+theorem caps_original_head3_impossible
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (code : Fin 8)
+    (hcode : code.val=
+      highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12)
+    (hseed : (rows.getD (b+22) []).take 13=[18,11,6,13,16,15,9,7,6,11,18,0,17]) :
+    False := by
+  exact caps_seed_one_three_five_impossible width rows hc b hb hw15 h27 h36
+    code hcode (⟨3,by decide⟩ : Fin 6) (by decide) hseed
+
+theorem caps_original_head5_impossible
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (h27 : (rows.getD (b+27) []).take 7=[14,13,6,4,6,5,2])
+    (h36 : (rows.getD (b+36) []).getD 4 0=13)
+    (code : Fin 8)
+    (hcode : code.val=
+      highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12)
+    (hseed : (rows.getD (b+22) []).take 13=[18,11,6,13,16,15,9,7,6,11,18,9,17]) :
+    False := by
+  exact caps_seed_one_three_five_impossible width rows hc b hb hw15 h27 h36
+    code hcode (⟨5,by decide⟩ : Fin 6) (by decide) hseed
+
+#print axioms terminalRows_empty_of_ne_four
+#print axioms seed_four_eq
+#print axioms prior_indices_of_surviving27
+#print axioms caps_seed_index_four
+#print axioms caps_phase27_unique
+#print axioms caps_original_head_choices
+#print axioms caps_seed_one_three_five_impossible
+#print axioms caps_original_head1_impossible
+#print axioms caps_original_head3_impossible
+#print axioms caps_original_head5_impossible
+end W20ScalarT240.Terminal22Selected16ResidualThrough36

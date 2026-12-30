@@ -1,0 +1,379 @@
+import P196.W20ScalarT240.ColumnNormalization
+import P196.W20ScalarT240.Terminal73IncomingHistory
+
+/-!
+A correlated restriction from the SAME whole rows at phases71,72,73.
+The arithmetic is proved by omega. No stored graph, independently selected
+suffix, or finite path is a premise. Width4 suffices for this statement.
+-/
+namespace W20ScalarT240.Terminal73IncomingColumns
+open ColumnNormalization Terminal73IncomingHistory
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_getD (q : List Nat) (n i : Nat) (hi : i < n) :
+    (q.take n).getD i 0 = q.getD i 0 := by
+  induction q generalizing n i with
+  | nil => simp
+  | cons x q ih =>
+      cases n with
+      | zero => omega
+      | succ n =>
+          cases i with
+          | zero => rfl
+          | succ i =>
+              change (q.take n).getD i 0 = q.getD i 0
+              exact ih n i (by omega)
+
+private theorem drop_one_getD (q : List Nat) (i : Nat) :
+    (q.drop 1).getD i 0 = q.getD (i + 1) 0 := by
+  cases q <;> rfl
+
+private theorem getD_bound (q : List Nat) :
+    (∀ x ∈ q, x ≤ 18) → ∀ i, q.getD i 0 ≤ 18 := by
+  induction q with
+  | nil => intro _ i; simp
+  | cons x q ih =>
+      intro hq i
+      cases i with
+      | zero => exact hq x (by simp)
+      | succ i => exact ih (fun y hy => hq y (by simp [hy])) i
+
+private theorem edge_nonmoving_cell
+    (width t : Nat) (src dst : List Nat)
+    (he : edgeB width t src dst = true)
+    (hg : clock t = 0) (ha : advance t ≠ 1)
+    (i : Nat) (hi : i < width) :
+    dst.getD i 0 = lowDigitAt src (leftLow t (cut t)) i +
+      highDigitAt src (scalarCarry t) i := by
+  have h := he
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨_hw, _hs⟩, _hd⟩, _hb⟩, _hbd⟩, _hl⟩, _hh⟩, hout⟩
+  simp only [ha, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hout
+  have ht := congrArg (fun q : List Nat => q.getD i 0) hout.1
+  rw [take_getD _ width i hi] at ht
+  have hr := rawWindow_getD width t i src hi
+  simp only [hg, ↓reduceIte] at hr
+  exact ht.symm.trans hr
+
+private theorem edge_moving_inner_cell
+    (width t : Nat) (src dst : List Nat)
+    (he : edgeB width t src dst = true)
+    (hg : clock t = 1) (ha : advance t = 1)
+    (i : Nat) (hi : i + 1 < width) :
+    dst.getD i 0 = lowDigitAt src (leftLow t (cut t)) (i + 1) +
+      highDigitAt src (scalarCarry t) i := by
+  have h := he
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨_hw, _hs⟩, _hd⟩, _hb⟩, _hbd⟩, _hl⟩, _hh⟩, hout⟩
+  simp only [ha, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hout
+  have ht := congrArg (fun q : List Nat => q.getD i 0) hout.2
+  rw [drop_one_getD] at ht
+  have hr := rawWindow_getD width t (i + 1) src hi
+  simp only [hg, Nat.one_ne_zero, show i + 1 ≠ 0 by omega,
+    ↓reduceIte, Nat.add_sub_cancel] at hr
+  exact ht.symm.trans hr
+
+private theorem actual_edge (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :
+    edgeB width t (rows.getD t []) (rows.getD ((t + 1) % 240) []) = true := by
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hc
+  exact List.all_eq_true.mp hc.2 t (List.mem_range.mpr ht)
+
+private theorem phase_ports (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) :
+    clock (b + 71) = 0 ∧ advance (b + 71) ≠ 1 ∧
+    leftLow (b + 71) (cut (b + 71)) = 1 ∧
+    clock (b + 72) = 1 ∧ advance (b + 72) = 1 ∧
+    leftLow (b + 72) (cut (b + 72)) = 1 := by
+  rcases hb with rfl | rfl | rfl <;> decide
+
+/-- An actual incoming reverse bit1 prevents the next coefficient from being18. -/
+theorem high_one_sum_le_seventeen (x h : Nat)
+    (hx : x ≤ 18) (hh : h ≤ 1) (he : (x + h) / 10 = 1) :
+    x % 10 + (x + h) % 10 ≤ 17 := by
+  omega
+
+/-- The moving cell uses the reverse digit from the immediately previous column. -/
+theorem moving_cell_le_sixteen (y h : Nat) (hy : y ≤ 17) (hh : h ≤ 1) :
+    (y + 1) % 10 + (17 + (y + h) / 10) % 10 ≤ 16 := by
+  omega
+
+/-- SAME-row, SAME-base restriction. No freely chosen suffix inlet occurs. -/
+theorem caps_third73_le_sixteen
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 4 ≤ width)
+    (hentry : (rows.getD (b + 71) []).take 3 = [13,6,8]) :
+    (rows.getD (b + 73) []).getD 2 0 ≤ 16 := by
+  let A := rows.getD (b + 71) []
+  let B := rows.getD (b + 72) []
+  let C := rows.getD (b + 73) []
+  have heA : edgeB width (b + 71) A B = true := by
+    have he := actual_edge width rows hc (b + 71) (by omega)
+    have hn : (b + 71 + 1) % 240 = b + 72 := by omega
+    simpa only [hn, A, B] using he
+  have heB : edgeB width (b + 72) B C = true := by
+    have he := actual_edge width rows hc (b + 72) (by omega)
+    have hn : (b + 72 + 1) % 240 = b + 73 := by omega
+    simpa only [hn, B, C] using he
+  rcases edge_ports width (b + 71) A B heA with
+    ⟨hlenA, hlenB, hboundA, _hlowA, hhighA, _ha0, _hal, _hah, _hac⟩
+  rcases edge_ports width (b + 72) B C heB with
+    ⟨_hlenB, _hlenC, _hboundB, _hlowB, hhighB, _hb0, _hbl, _hbh, _hbc⟩
+  rcases phase_ports b hb with ⟨hgA, haA, hlA, hgB, haB, hlB⟩
+  have hA : A.take 3 = [13,6,8] := hentry
+  have hA2 : A.getD 2 0 = 8 := by
+    have h := congrArg (fun q : List Nat => q.getD 2 0) hA
+    rw [take_getD _ 3 2 (by decide)] at h
+    exact h
+  have hpA : A.take 2 = [13,6] := by
+    have h := congrArg (fun q : List Nat => q.take 2) hA
+    simpa only [List.take_take] using h
+  have hLA2 : lowCarryAt A (leftLow (b + 71) (cut (b + 71))) 2 = 0 := by
+    rw [hlA]
+    change (norm (A.take 2) 1).2 = 0
+    rw [hpA]
+    rfl
+  have hLA3 : lowCarryAt A (leftLow (b + 71) (cut (b + 71))) 3 = 0 := by
+    rw [hlA]
+    change (norm (A.take 3) 1).2 = 0
+    rw [hA]
+    rfl
+  have hHA3 : highCarryAt A (scalarCarry (b + 71)) 3 = 1 := by
+    exact (caps_inlet71_split width rows hc b hb (by omega)).2 hentry
+  have hB2 : B.getD 2 0 = 17 := by
+    have h := edge_nonmoving_cell width (b + 71) A B heA hgA haA 2 (by omega)
+    rw [lowDigitAt_eq A _ 2 (by omega), highDigitAt_eq A _ 2 (by omega),
+      hA2, hLA2, hHA3] at h
+    exact h
+  have hpB : B.take 2 = [7,13] :=
+    caps_pair72_eq13 width rows hc b hb (by omega)
+  have hLB2 : lowCarryAt B (leftLow (b + 72) (cut (b + 72))) 2 = 1 := by
+    rw [hlB]
+    change (norm (B.take 2) 1).2 = 1
+    rw [hpB]
+    rfl
+  have hLB3 : lowCarryAt B (leftLow (b + 72) (cut (b + 72))) 3 = 1 := by
+    have h := lowCarryAt_succ B (leftLow (b + 72) (cut (b + 72))) 2 (by omega)
+    rw [hB2, hLB2] at h
+    exact h
+  have hAq : (A.getD 3 0 + highCarryAt A (scalarCarry (b + 71)) 4) / 10 = 1 := by
+    have h := highCarryAt_eq A (scalarCarry (b + 71)) 3 (by omega)
+    rw [hHA3] at h
+    exact h.symm
+  have hB3 : B.getD 3 0 =
+      A.getD 3 0 % 10 +
+        (A.getD 3 0 + highCarryAt A (scalarCarry (b + 71)) 4) % 10 := by
+    have h := edge_nonmoving_cell width (b + 71) A B heA hgA haA 3 (by omega)
+    rw [lowDigitAt_eq A _ 3 (by omega), highDigitAt_eq A _ 3 (by omega), hLA3] at h
+    simpa only [Nat.add_zero] using h
+  have hB3bound : B.getD 3 0 ≤ 17 := by
+    rw [hB3]
+    exact high_one_sum_le_seventeen _ _
+      (getD_bound A hboundA 3) (hhighA 4) hAq
+  have hC2 := edge_moving_inner_cell width (b + 72) B C heB hgB haB 2 (by omega)
+  rw [lowDigitAt_eq B _ 3 (by omega), highDigitAt_eq B _ 2 (by omega),
+    hLB3, hB2, highCarryAt_eq B (scalarCarry (b + 72)) 3 (by omega)] at hC2
+  change C.getD 2 0 ≤ 16
+  rw [hC2]
+  exact moving_cell_le_sixteen _ _ hB3bound (hhighB 4)
+
+/-- A phase73 third coefficient17 or18 forces the other actual phase71 prefix
+and its SAME actual reverse-normalization depth3 inlet0. -/
+theorem caps_large_third73_requires_low71
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 4 ≤ width)
+    (hthird : 17 ≤ (rows.getD (b + 73) []).getD 2 0) :
+    (rows.getD (b + 71) []).take 3 = [13,6,4] ∧
+    (norm ((rows.getD (b + 71) []).drop 3).reverse
+      (scalarCarry (b + 71))).2 = 0 := by
+  have hp := caps_before71 width rows hc b hb (by omega)
+  simp only [before71, List.mem_cons, List.mem_singleton] at hp
+  rcases hp with hp | hp
+  · exact ⟨hp, (caps_inlet71_split width rows hc b hb (by omega)).1 hp⟩
+  · have hle := caps_third73_le_sixteen width rows hc b hb hw hp
+    omega
+
+/-- Exact exceptional solutions for the low-inlet branch. -/
+theorem low_zero_large_cell (a h k : Nat)
+    (hh : h ≤ 1) (hk : k ≤ 1) (ha : (a + h) / 10 = 0) :
+    let y := a % 10 + (a + h) % 10
+    let z := y % 10 + (8 + (y + k) / 10) % 10
+    (z = 18 → a = 4 ∧ h = 1 ∧ y = 9 ∧ k = 1) ∧
+    (z = 17 → (a = 4 ∧ h = 1 ∧ y = 9 ∧ k = 0) ∨
+      (a = 9 ∧ h = 0 ∧ y = 18)) := by
+  have ha10 : a < 10 := by omega
+  have hah10 : a + h < 10 := by omega
+  dsimp only
+  simp only [Nat.mod_eq_of_lt ha10, Nat.mod_eq_of_lt hah10]
+  omega
+
+/-- For large phase73 third coefficients, the fourth coefficients and the
+two actual reversed-suffix carries remain coupled to the SAME rows. -/
+theorem caps_large_third73_fourth_columns
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 4 ≤ width)
+    (hthird : 17 ≤ (rows.getD (b + 73) []).getD 2 0) :
+    let A := rows.getD (b + 71) []
+    let B := rows.getD (b + 72) []
+    let C := rows.getD (b + 73) []
+    let h := highCarryAt A (scalarCarry (b + 71)) 4
+    let k := highCarryAt B (scalarCarry (b + 72)) 4
+    (C.getD 2 0 = 18 → A.getD 3 0 = 4 ∧ h = 1 ∧ B.getD 3 0 = 9 ∧ k = 1) ∧
+    (C.getD 2 0 = 17 →
+      (A.getD 3 0 = 4 ∧ h = 1 ∧ B.getD 3 0 = 9 ∧ k = 0) ∨
+      (A.getD 3 0 = 9 ∧ h = 0 ∧ B.getD 3 0 = 18)) := by
+  let A := rows.getD (b + 71) []
+  let B := rows.getD (b + 72) []
+  let C := rows.getD (b + 73) []
+  let h := highCarryAt A (scalarCarry (b + 71)) 4
+  let k := highCarryAt B (scalarCarry (b + 72)) 4
+  change (C.getD 2 0 = 18 → A.getD 3 0 = 4 ∧ h = 1 ∧ B.getD 3 0 = 9 ∧ k = 1) ∧
+    (C.getD 2 0 = 17 →
+      (A.getD 3 0 = 4 ∧ h = 1 ∧ B.getD 3 0 = 9 ∧ k = 0) ∨
+      (A.getD 3 0 = 9 ∧ h = 0 ∧ B.getD 3 0 = 18))
+  have entry := caps_large_third73_requires_low71 width rows hc b hb hw hthird
+  have hA : A.take 3 = [13,6,4] := entry.1
+  have hHA3 : highCarryAt A (scalarCarry (b + 71)) 3 = 0 := entry.2
+  have heA : edgeB width (b + 71) A B = true := by
+    have he := actual_edge width rows hc (b + 71) (by omega)
+    have hn : (b + 71 + 1) % 240 = b + 72 := by omega
+    simpa only [hn, A, B] using he
+  have heB : edgeB width (b + 72) B C = true := by
+    have he := actual_edge width rows hc (b + 72) (by omega)
+    have hn : (b + 72 + 1) % 240 = b + 73 := by omega
+    simpa only [hn, B, C] using he
+  rcases edge_ports width (b + 71) A B heA with
+    ⟨hlenA, hlenB, _hboundA, _hlowA, hhighA, _ha0, _hal, _hah, _hac⟩
+  rcases edge_ports width (b + 72) B C heB with
+    ⟨_hlenB, _hlenC, _hboundB, _hlowB, hhighB, _hb0, _hbl, _hbh, _hbc⟩
+  rcases phase_ports b hb with ⟨hgA, haA, hlA, hgB, haB, hlB⟩
+  have hA2 : A.getD 2 0 = 4 := by
+    have ht := congrArg (fun q : List Nat => q.getD 2 0) hA
+    rw [take_getD _ 3 2 (by decide)] at ht
+    exact ht
+  have hpA : A.take 2 = [13,6] := by
+    have ht := congrArg (fun q : List Nat => q.take 2) hA
+    simpa only [List.take_take] using ht
+  have hLA2 : lowCarryAt A (leftLow (b + 71) (cut (b + 71))) 2 = 0 := by
+    rw [hlA]
+    change (norm (A.take 2) 1).2 = 0
+    rw [hpA]
+    rfl
+  have hLA3 : lowCarryAt A (leftLow (b + 71) (cut (b + 71))) 3 = 0 := by
+    rw [hlA]
+    change (norm (A.take 3) 1).2 = 0
+    rw [hA]
+    rfl
+  have hB2 : B.getD 2 0 = 8 := by
+    have ht := edge_nonmoving_cell width (b + 71) A B heA hgA haA 2 (by omega)
+    rw [lowDigitAt_eq A _ 2 (by omega), highDigitAt_eq A _ 2 (by omega),
+      hA2, hLA2, hHA3] at ht
+    exact ht
+  have hpB : B.take 2 = [7,13] :=
+    caps_pair72_eq13 width rows hc b hb (by omega)
+  have hLB2 : lowCarryAt B (leftLow (b + 72) (cut (b + 72))) 2 = 1 := by
+    rw [hlB]
+    change (norm (B.take 2) 1).2 = 1
+    rw [hpB]
+    rfl
+  have hLB3 : lowCarryAt B (leftLow (b + 72) (cut (b + 72))) 3 = 0 := by
+    have ht := lowCarryAt_succ B (leftLow (b + 72) (cut (b + 72))) 2 (by omega)
+    rw [hB2, hLB2] at ht
+    exact ht
+  have hAq : (A.getD 3 0 + h) / 10 = 0 := by
+    have ht := highCarryAt_eq A (scalarCarry (b + 71)) 3 (by omega)
+    rw [hHA3] at ht
+    exact ht.symm
+  have hB3 : B.getD 3 0 = A.getD 3 0 % 10 + (A.getD 3 0 + h) % 10 := by
+    have ht := edge_nonmoving_cell width (b + 71) A B heA hgA haA 3 (by omega)
+    rw [lowDigitAt_eq A _ 3 (by omega), highDigitAt_eq A _ 3 (by omega), hLA3] at ht
+    simpa only [Nat.add_zero] using ht
+  have hC2 : C.getD 2 0 = B.getD 3 0 % 10 + (8 + (B.getD 3 0 + k) / 10) % 10 := by
+    have ht := edge_moving_inner_cell width (b + 72) B C heB hgB haB 2 (by omega)
+    rw [lowDigitAt_eq B _ 3 (by omega), highDigitAt_eq B _ 2 (by omega),
+      hLB3, hB2, highCarryAt_eq B (scalarCarry (b + 72)) 3 (by omega)] at ht
+    simpa only [Nat.add_zero] using ht
+  have cert := low_zero_large_cell (A.getD 3 0) h k (hhighA 4) (hhighB 4) hAq
+  dsimp only at cert
+  simpa only [← hB3, ← hC2] using cert
+
+
+/-- A third coefficient18 forces the next phase73 coefficient to be a single
+normalization digit. The zero delayed high digit comes from the SAME phase72
+row: its fourth coefficient is9 and its next reverse carry is1.
+Width5 ensures the source coefficient at index4 exists. -/
+theorem caps_third73_eighteen_next_le_nine
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 5 ≤ width)
+    (hthird : (rows.getD (b + 73) []).getD 2 0 = 18) :
+    (rows.getD (b + 73) []).getD 3 0 ≤ 9 := by
+  let B := rows.getD (b + 72) []
+  let C := rows.getD (b + 73) []
+  have hlarge : 17 ≤ (rows.getD (b + 73) []).getD 2 0 := by omega
+  have hfour := (caps_large_third73_fourth_columns
+    width rows hc b hb (by omega) hlarge).1 hthird
+  have hB3 : B.getD 3 0 = 9 := hfour.2.2.1
+  have hH4 : highCarryAt B (scalarCarry (b + 72)) 4 = 1 := hfour.2.2.2
+  have heB : edgeB width (b + 72) B C = true := by
+    have he := actual_edge width rows hc (b + 72) (by omega)
+    have hn : (b + 72 + 1) % 240 = b + 73 := by omega
+    simpa only [hn, B, C] using he
+  have hlenB : B.length = width := (edge_ports width (b + 72) B C heB).1
+  rcases phase_ports b hb with ⟨_hgA, _haA, _hlA, hgB, haB, _hlB⟩
+  have hcell := edge_moving_inner_cell width (b + 72) B C heB hgB haB 3 (by omega)
+  have hd : highDigitAt B (scalarCarry (b + 72)) 3 = 0 := by
+    have ht := highDigitAt_eq B (scalarCarry (b + 72)) 3 (by omega)
+    simpa only [hB3, hH4] using ht
+  have hlow := lowDigitAt_lt_ten B (leftLow (b + 72) (cut (b + 72))) 4 (by omega)
+  rw [hd, Nat.add_zero] at hcell
+  change C.getD 3 0 ≤ 9
+  omega
+
+/-- A third coefficient17 leaves a delayed phase72 high digit at least8.
+The two alternatives come from the SAME phase71/72 fourth-column theorem. -/
+theorem caps_third73_seventeen_next_ge_eight
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 5 ≤ width)
+    (hthird : (rows.getD (b + 73) []).getD 2 0 = 17) :
+    8 ≤ (rows.getD (b + 73) []).getD 3 0 := by
+  let B := rows.getD (b + 72) []
+  let C := rows.getD (b + 73) []
+  have hlarge : 17 ≤ (rows.getD (b + 73) []).getD 2 0 := by omega
+  have hfour := (caps_large_third73_fourth_columns
+    width rows hc b hb (by omega) hlarge).2 hthird
+  have heB : edgeB width (b + 72) B C = true := by
+    have he := actual_edge width rows hc (b + 72) (by omega)
+    have hn : (b + 72 + 1) % 240 = b + 73 := by omega
+    simpa only [hn, B, C] using he
+  rcases edge_ports width (b + 72) B C heB with
+    ⟨hlenB, _hlenC, _boundB, _lowB, highB, _zeroB, _endB, _startB, _exitB⟩
+  rcases phase_ports b hb with ⟨_hgA, _haA, _hlA, hgB, haB, _hlB⟩
+  have hcell := edge_moving_inner_cell width (b + 72) B C heB hgB haB 3 (by omega)
+  have hd := highDigitAt_eq B (scalarCarry (b + 72)) 3 (by omega)
+  change 8 ≤ C.getD 3 0
+  rcases hfour with h9 | h18
+  · have hB3 : B.getD 3 0 = 9 := h9.2.2.1
+    have hH4 : highCarryAt B (scalarCarry (b + 72)) 4 = 0 := h9.2.2.2
+    have hd9 : highDigitAt B (scalarCarry (b + 72)) 3 = 9 := by
+      simpa only [hB3, hH4] using hd
+    omega
+  · have hB3 : B.getD 3 0 = 18 := h18.2.2
+    have hH4 := highB 4
+    have hd18 : highDigitAt B (scalarCarry (b + 72)) 3 =
+        (18 + highCarryAt B (scalarCarry (b + 72)) 4) % 10 := by
+      simpa only [hB3] using hd
+    have hd8 : 8 ≤ highDigitAt B (scalarCarry (b + 72)) 3 := by omega
+    omega
+
+#print axioms high_one_sum_le_seventeen
+#print axioms moving_cell_le_sixteen
+#print axioms caps_third73_le_sixteen
+#print axioms caps_large_third73_requires_low71
+#print axioms low_zero_large_cell
+#print axioms caps_large_third73_fourth_columns
+#print axioms caps_third73_eighteen_next_le_nine
+#print axioms caps_third73_seventeen_next_ge_eight
+end W20ScalarT240.Terminal73IncomingColumns

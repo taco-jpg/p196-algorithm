@@ -1,0 +1,102 @@
+function reviewExtraSources(I,H) {
+ const checks=[],decls=[],parts=[],trees=[],modules=[],api=[];
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(name,pass,detail={})=>checks.push({name,pass:!!pass,...detail});
+ const pinEq=(a,b)=>!!a&&!!b&&["git_blob","bytes","sha256"].every(k=>a[k]===b[k]);
+ const ns="W20ScalarT240.Terminal22ThirteenExtraTwelve",base="P196."+ns;
+ const stages=new Map(I.selection.stages.map(x=>[x.phase,x.states]));
+ const labels=[[5,1,6],[5,1,7],[5,1,15],[5,1,16],[9,1,4],[9,1,13],[10,1,7],[10,1,16],[15,0,7],[15,0,16],[15,1,5],[15,1,14]];
+ const JSONList=JSON.stringify;
+ function parseDecls(text,module){
+  const ms=[...text.matchAll(/^(private )?(def|theorem|abbrev) ([A-Za-z0-9_]+)\b/gm)];
+  return ms.map((m,i)=>{let full=text.slice(m.index,ms[i+1]?.index??text.length).split(/\n#print axioms|\nend /)[0].trim();
+   const pos=full.indexOf(":="),type=full.slice(0,pos).trimEnd(),body=full.slice(pos+2).trimStart();
+   return {module,name:m[3],kind:m[2],private:!!m[1],full,type,body,full_pin:H.pin(full),type_pin:H.pin(type),body_pin:H.pin(body)};});
+ }
+ function header(imports){return imports.map(x=>"import "+x).join("\n")+"\n\n/-! Literal certificates from the retained additional-twelve selection.\nThe existing V11 guard and final phase45-to46 proof are reused unchanged.\nNo transition model or Lean proof was invoked during source generation. -/\nnamespace "+ns+"\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 12000000\nset_option maxRecDepth 100000\n\n";}
+ const ending="\nend "+ns+"\n";
+ function file(imports,body){return header(imports)+body+"\n"+ending;}
+ function balanced(rows){if(!rows.length)return "(.empty)";const m=Math.floor(rows.length/2);return "(.node "+balanced(rows.slice(0,m))+" "+JSONList(rows[m])+" "+balanced(rows.slice(m+1))+")";}
+ function parseTree(s){
+  let i=0,balancedOK=true;const nodes=[];
+  function ws(){while(/\s/.test(s[i]||"")&&i<s.length)i++;}
+  function take(t){ws();if(s.slice(i,i+t.length)!==t)throw Error("tree token "+i);i+=t.length;}
+  function go(){take("(");ws();if(s.startsWith(".empty",i)){i+=6;take(")");return [];}
+   take(".node");const l=go();ws();const j=s.indexOf("]",i);if(j<0)throw Error("row");const row=JSON.parse(s.slice(i,j+1));i=j+1;const r=go();take(")");
+   if(!(l.length===r.length||l.length===r.length+1))balancedOK=false;nodes.push(row);return [...l,row,...r];}
+  const rows=go();ws();if(i!==s.length)throw Error("trailing tree");return {rows,balanced:balancedOK,nodes:nodes.length};
+ }
+ const byModule={};
+ for(const row of I.index.source_modules){const text=I.sources[row.module],ds=parseDecls(text,row.module);byModule[row.module]=ds;decls.push(...ds);
+  check("source_pin:"+row.module,pinEq(H.pin(text),row));
+  const imports=[...text.matchAll(/^import (.+)$/gm)].map(x=>x[1]);
+  check("imports:"+row.module,eq(imports,row.imports));
+  check("source_qualification:"+row.module,row.prior_status==="NOT_INVOKED"&&!/\b(sorry|admit|axiom|native_decide|unsafe)\b|#eval/.test(ds.map(x=>x.full).join("\n")));
+  modules.push({module:row.module,source:H.pin(text),imports,declaration_count:ds.length,prints:[...text.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1])});
+ }
+ const reuse=byModule[base+"Reuse"],reuseBody=[
+ "abbrev cutGuard (s : Nat) (q : List Nat) : Bool := Terminal22N12ElevenZeroCut.cutGuard s q",
+ "abbrev pTree45 : PrefixTree := Terminal22N12ElevenZeroCut.pTree45",
+ "abbrev pAt45 : List (List Nat) := Terminal22N12ElevenZeroCut.pAt45"].join("\n\n");
+ check("complete_reuse_source",I.sources[base+"Reuse"]===file(["P196.W20ScalarT240.Terminal22N12ElevenZeroCutGuards","P196.W20ScalarT240.Terminal22N12ElevenZeroCutTree45"],reuseBody));
+ const seedParts=[
+ "def seed (V K x y : Nat) : List Nat :=\n  [18,11,6,13,16,15,9,7,5+(V+K)/10,(V+1)%10+(V+K)%10,x,y]",
+ "def badLabels : List (Nat × Nat × Nat) := ["+labels.map(x=>"("+x.join(",")+")").join(",")+"]",
+ "def badSeeds : List (List Nat) := "+JSONList(stages.get(22))];
+ for(let j=0;j<labels.length;j++){const [V,K,x]=labels[j];seedParts.push("private theorem seedLabel"+j+" : ∀ y : Fin 19,\n    seed "+[V,K,x].join(" ")+" y.val ∈ badSeeds := by\n  decide +kernel");}
+ let seedCover="theorem seedCover (V K x y : Nat)\n    (hp : (V,K,x) ∈ badLabels) (hy : y ≤ 18) :\n    seed V K x y ∈ badSeeds := by\n  have hy19 : y < 19 := by omega\n  simp only [badLabels, List.mem_cons, List.not_mem_nil, or_false] at hp\n  rcases hp with "+labels.map(()=>"h").join(" | ");
+ for(let j=0;j<labels.length;j++){const[V,K,x]=labels[j];seedCover+="\n  · have hv : V = "+V+" := congrArg Prod.fst h\n    have hk : K = "+K+" := congrArg (fun p : Nat × Nat × Nat => p.2.1) h\n    have hx : x = "+x+" := congrArg (fun p : Nat × Nat × Nat => p.2.2) h\n    subst V\n    subst K\n    subst x\n    exact seedLabel"+j+" ⟨y,hy19⟩";}
+ seedParts.push(seedCover,"#print axioms seedCover");
+ check("complete_seed_source",I.sources[base+"Seeds"]===file([base+"Reuse"],seedParts.join("\n\n")));
+ const seedRows=labels.flatMap(([V,K,x])=>Array.from({length:19},(_,y)=>[18,11,6,13,16,15,9,7,5+Math.floor((V+K)/10),(V+1)%10+(V+K)%10,x,y]));
+ check("complete228_seed_rows",eq(seedRows,stages.get(22))&&seedRows.length===228);
+
+ for(let n=23;n<=44;n++){
+  const ds=byModule[base+"Tree"+n],d=ds.find(x=>x.name==="pTree"+n),parsed=parseTree(d.body),rows=stages.get(n);
+  check("tree_inorder:"+n,eq(parsed.rows,rows));check("tree_balanced:"+n,parsed.balanced&&parsed.nodes===rows.length);
+  const body="def pTree"+n+" : PrefixTree := "+balanced(rows)+"\n\ndef pAt"+n+" : List (List Nat) := members pTree"+n;
+  check("complete_tree_source:"+n,I.sources[base+"Tree"+n]===file([base+"Reuse"],body));
+  trees.push({phase:n,module:base+"Tree"+n,rows:parsed.rows,count:rows.length,balanced:parsed.balanced,definition_pin:d.full_pin});
+ }
+ for(let s=22;s<=44;s++){
+  const n=s+1,rows=stages.get(s),name=base+"Step"+s,ds=byModule[name],dmap=new Map(ds.map(x=>[x.name,x])),names=[],blocks=[];
+  const src=s===22?"badSeeds":"pAt"+s;
+  for(let j=0;j<Math.ceil(rows.length/8);j++){
+   const pn="part"+String(j).padStart(3,"0"),rs=rows.slice(j*8,j*8+8);names.push(pn);
+   const dd="private def "+pn+" : List (List Nat) := "+JSONList(rs);
+   const tt="private theorem "+pn+"_step :\n    treeStepClaim "+s+" "+pn+" pTree"+n+" (cutGuard "+n+") := by\n  unfold treeStepClaim\n  decide +kernel";
+   check("partition_rows:"+s+":"+pn,dmap.get(pn)?.full===dd);
+   check("partition_obligation:"+s+":"+pn,dmap.get(pn+"_step")?.full===tt);
+   blocks.push(dd+"\n"+tt);
+   parts.push({phase:s,part:pn,rows:rs,definition:dmap.get(pn).full_pin,claim:dmap.get(pn+"_step").full_pin});
+  }
+  const append=names.reduceRight((r,x)=>r?x+" ++ ("+r+")":x,"");
+  const conjunction=names.reduceRight((r,x)=>r?"⟨"+x+"_step c, "+r+"⟩":x+"_step c","");
+  const full="theorem step"+s+" : treeStepClaim "+s+" "+src+" pTree"+n+" (cutGuard "+n+") := by\n  have partition : "+src+" = "+append+" := by rfl\n  rw [partition]\n  intro c\n  simp only [List.all_append, Bool.and_eq_true]\n  exact "+conjunction;
+  check("complete_universal_step:"+s,dmap.get("step"+s)?.full===full);
+  const imports=[s===22?base+"Seeds":base+"Tree"+s,n===45?base+"Reuse":base+"Tree"+n];
+  const body=blocks.join("\n\n")+"\n\n"+full+"\n\n#print axioms step"+s;
+  check("complete_step_source:"+s,I.sources[name]===file(imports,body));
+  check("all_source_rows_once:"+s,eq(parts.filter(x=>x.phase===s).flatMap(x=>x.rows),rows));
+ }
+ for(const x of I.api.public_theorems){const d=byModule[x.module]?.find(v=>v.name===x.name);
+  check("public_full_api:"+x.module+"."+x.name,!!d&&d.type===x.full_type&&pinEq(d.full_pin,x.full_pin)&&pinEq(d.type_pin,x.type_pin));api.push(d);}
+ for(const x of [...I.api.definitions,...I.api.abbreviations]){
+  const d=byModule[x.module]?.find(v=>v.name===x.name);
+  check("definition_api:"+x.module+"."+x.name,!!d&&d.full===x.full&&d.type===x.type&&pinEq(d.full_pin,x.full_pin)&&pinEq(d.type_pin,x.type_pin)&&pinEq(d.body_pin,x.body_pin));
+ }
+ const kernel=decls.filter(x=>x.body==="by\n  decide +kernel"||x.body==="by\n  unfold treeStepClaim\n  decide +kernel");
+ check("all47_modules",modules.length===47);
+ check("all4650_declarations",decls.length===4650);
+ check("all2282_partitions",parts.length===2282);
+ check("all24_public_theorems",api.length===24);
+ check("all24_prints",modules.reduce((n,x)=>n+x.prints.length,0)===24);
+ check("all2294_uninvoked_kernel_pieces",kernel.length===2294);
+ const old45=parseDecls(I.old_tree45,"P196.W20ScalarT240.Terminal22N12ElevenZeroCutTree45").find(x=>x.name==="pTree45");
+ const oldRows=parseTree(old45.body).rows;
+ check("exact_reused_phase45",eq(oldRows,stages.get(45)));
+ check("empty_reused_phase46",parseDecls(I.old_tree46,"old46").find(x=>x.name==="pTree46").body==="(.empty)");
+ const oldStep=parseDecls(I.old_step45,"oldStep").find(x=>x.name==="step45");
+ check("reused_step45_full_api",oldStep.full===I.api.reused_final_step.full&&pinEq(oldStep.full_pin,I.api.reused_final_step.full_pin));
+ check("no_new_final_step",!I.index.source_modules.some(x=>/Step45|Tree45|Tree46/.test(x.module)));
+ return {schema:"p196-extra-twelve-independent-complete-source-comparison-v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks,failures:checks.filter(x=>!x.pass),modules,declarations:decls,partitions:parts,trees,public_apis:api,reused_phase45:oldRows,counts:{modules:modules.length,declarations:decls.length,partitions:parts.length,trees:trees.length,public_theorems:api.length,prints:modules.reduce((n,x)=>n+x.prints.length,0),uninvoked_kernel_pieces:kernel.length},execution:{Lean:0,kernel:0,transition_model:0,census:0},method:"Full source grammar, complete declarative reconstruction, every saved literal tree and eight-row partition, exact typed append reconstruction, all public and definition API identities. No transition evaluation."};
+}

@@ -1,0 +1,21 @@
+### 494839 — CP116: generic phase45 fifth-cell reduction; exact native6 activated
+
+P196 remains **UNRESOLVED**. [CP116 c54ab00b](https://github.com/taco-jpg/p196-algorithm/commit/c54ab00b7a6856091c34900540b7a846021a0857) is published on `ci/494839-w23-source-progress`:82 exact changed paths 和5 complete document readbacks verified. [Mathematical work](https://github.com/taco-jpg/p196-algorithm/blob/c54ab00b7a6856091c34900540b7a846021a0857/research/checkpoints/494839-predecessor116/MATH_RESULTS.json) records all sources/data/generators/peers. [Prior dialogue](https://github.com/taco-jpg/p196-algorithm/blob/c54ab00b7a6856091c34900540b7a846021a0857/research/checkpoints/494839-predecessor116/coordination/issue505-before-cp116.md) preserves earlier claims exactly.
+
+**New generic statement, SOURCE ONLY.** With only original `capsB width rows=true`, b∈{0,80,160} 和 Q45.take4=[4,5,12,14], `Terminal45TwelveFourteenFifthProfile.caps_phase45_twelve_fourteen_fifth_profile` intends:
+- width≥5 (derived from the scalar tail, no additional width premise);
+- X=Q45[4]∈{9,…,18};
+- Q53[1]=14 iff X=13 or18;
+- (Q53[1],Q53[2])∈{(10,2),(10,4),(10,5),(10,7),(14,10),(14,11),(14,12)};
+- X=9 forces Q53[2]∈{2,4,5}; X=15 forces Q53[2]∈{2,5,7}.
+
+Indices are zero based 和 Qs=rows[b+s]. Finite source `Terminal45TwelveFourteenFifthTrees` f744845a + actual source ec6e7f74 contain10 certificates 和8 same-row transitions. All171 trees/401 rows/553 edges are saved. Independent full peer57dde38a/ec112881 passes. This is a necessary finite restriction, not an existence or full-cap result. Actual compilation remains pending.
+
+**U36 和 phase53 corner, SOURCE ONLY.** U36 finite sourceb6a8ce7e + actual57c1857b retain the original N12 guards, U=Q36[7]∈{7,8,17}, the same7 pairs, 和 U=7⇒Q53[1]=10. Full peer34a74609 passes; the finite repair adds only17 explicit `treeStepClaim` unfolds. Frontier's `Terminal53TenEighteenCut.caps_phase53_ten_fourth_ne_eighteen`, source18ed37a3, proposes Q53[2]=10⇒Q53[3]≠18 under original caps/b. The actual two-edge growth to Q55[3]≥10 contradicts accepted H55(3)=0; source/API peer4301155e/b2240a8d passes. No Lean success for these new sources is claimed.
+
+**Exact native6 run activated.** [Activation39dcd55e](https://github.com/taco-jpg/p196-algorithm/commit/39dcd55e7ff57a2791f4dc85650c5f760e9fa65b) changes only reviewed ready/hash fields over candidateb1be8044. Subjects are Forced93454, Width21ef, Cut e7a0/9e92, Labeled27e82, Survivor34180, with219 original compiled imports. Closed executable peer1888bf8f 和 immutable peer5f225d74/a13e7e20; no old successful source is recompiled. Runtime owns original run intake. Original interrupted local27e82 remains UNKNOWN: host recovery found an empty original log, no object/receipt 和 unavailable session. The new native attempt is separate.
+
+**Direct collaboration:** the [longer-horizon author](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8073202684) still needs to identify a verified same-row fourth/fifth cover for surviving pair(10,5), if available. Does the fixed-prefix exclusion imply any such cover under the original guards? A fixed-prefix contradiction alone cannot supply it. Root owns U36/fifth45 combination; frontier owns the third10/fourth18 corner. Runtime restores14 original imports from retained native34 data, without source rebuilding; semantic has closed its full restoration peer. Whole-N12 exclusion, whole-cap exclusion 和 ordinary196 entry remain open.
+
+
+**Focused reuse of the longer-horizon work (04:20 UTC):** 我 reread the complete current reply8073202684 和 its preferred residual source238990d8 / cyclic adapter412bc0d7. Both remain explicitly uncompiled. The residual table assigns empty support to (10,4) 和 (14,11), two of our7 candidate pairs. Semantic now owns the narrow first-kernel verification of only those existing pair certificates plus the same-row physical adapter; this consumes the author's saved calculation instead of repeating its census. The broad ten-cell staged work remains with its author. Exact source extraction, unchanged finite statements, dependency review 和 actual results will be published; no pair is removed from the established set before compilation.

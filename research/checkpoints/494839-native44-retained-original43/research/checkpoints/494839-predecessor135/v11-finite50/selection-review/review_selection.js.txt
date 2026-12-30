@@ -1,0 +1,70 @@
+function reviewElevenZeroSaved(parent, saved, projection, pins, H) {
+ const checks=[],records=[],J=JSON.stringify;
+ const ck=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const eq=(name,a,b)=>ck(name,J(a)===J(b),{actual:H.pin(J(a)),expected:H.pin(J(b))});
+ const initial=[];
+ parent.parameters.forEach((p,i)=>{if(p.V===11&&p.K===0&&(p.x===5||p.x===14))initial.push(i);});
+ ck("complete38 initial parameters",initial.length===38);
+ eq("initial parameter records",saved.seed_parameters,initial.map(i=>({...parent.parameters[i],parent_index:i})));
+ eq("complete x,y pairs",saved.seed_parameters.map(p=>[p.x,p.y]),[5,14].flatMap(x=>Array.from({length:19},(_,y)=>[x,y])));
+ for(const p of saved.seed_parameters)eq("exact seed row "+p.x+"/"+p.y,p.row,[18,11,6,13,16,15,9,7,6,3,p.x,p.y]);
+ function select(stages,indices,label){
+  let current=[...indices].sort((a,b)=>a-b);
+  const out=[];
+  for(let j=0;j<stages.length;j++){
+   const st=stages[j];
+   if(j===0){out.push({phase:st.phase,states:current.map(i=>st.states[i]),parent_chain:label,parent_indices:current,edges:[],parent_edge_indices:[]});continue;}
+   const local=new Map(current.map((n,i)=>[n,i])),chosen=[];
+   st.edges.forEach((e,i)=>{if(local.has(e[0]))chosen.push([e,i]);});
+   ck(label+" edge domains "+st.phase,chosen.every(([e])=>e.length===3&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<stages[j-1].states.length&&(e[1]===0||e[1]===1)&&Number.isInteger(e[2])&&e[2]>=0&&e[2]<st.states.length));
+   const target=Array.from(new Set(chosen.map(([e])=>e[2]))).sort((a,b)=>a-b),to=new Map(target.map((n,i)=>[n,i]));
+   out.push({phase:st.phase,states:target.map(n=>st.states[n]),parent_chain:label,parent_indices:target,edges:chosen.map(([e])=>[local.get(e[0]),e[1],to.get(e[2])]),parent_edge_indices:chosen.map(([,i])=>i)});
+   current=target;
+  }
+  return out;
+ }
+ const early=select(parent.early_stages,initial,"early_stages"),last=early.at(-1),c=parent.common_stages[0];
+ const originalToCommon=new Map(c.original_indices.map((n,i)=>[n,i]));
+ const join=last.parent_indices.map((n,i)=>({early_local:i,early_parent:n,saved_original:parent.at36_mapping_to_saved[n],common_parent:originalToCommon.get(parent.at36_mapping_to_saved[n])}));
+ ck("join36 exists and preserves actual rows",join.every(r=>r.common_parent!==undefined&&J(last.states[r.early_local])===J(c.states[r.common_parent])));
+ eq("complete join36 identities",saved.join36,join);
+ const common=select(parent.common_stages,join.map(r=>r.common_parent),"common_stages");
+ const byEarly=new Map(last.states.map((q,i)=>[J(q),i])),remap=common[0].states.map(q=>byEarly.get(J(q)));
+ ck("join36 bijection",remap.every(x=>x!==undefined)&&new Set(remap).size===last.states.length);
+ const tail=common.slice(1).map((s,i)=>i?s:{...s,edges:s.edges.map(e=>[remap[e[0]],e[1],e[2]])});
+ const expected=[...early,...tail];
+ eq("complete22to45 selected graph",saved.stages,expected);
+ const at45=expected.at(-1);
+ for(const [field,chain]of [["branchA","twelve_fourteen_branch"],["branchB","other45_branch"]]){
+  const source=parent[chain],lookup=new Map(source[0].states.map((q,i)=>[J(q),i]));
+  const join45=at45.states.map((q,i)=>({common_local:i,branch_parent:lookup.get(J(q))})).filter(r=>r.branch_parent!==undefined);
+  const selected=select(source,join45.map(x=>x.branch_parent),chain);
+  eq(field+" full saved branch",saved[field],{join45,stages:selected});
+ }
+ ck("branchA no selected45 origin",saved.branchA.join45.length===0);
+ ck("branchB complete identity join45",saved.branchB.join45.length===11&&saved.branchB.join45.every((x,i)=>x.common_local===i));
+ eq("all11 phase45 rows",at45.states,projection.exact_45_rows);
+ ck("all phase45 prefixes12129",at45.states.every(q=>J(q.slice(0,4))==="[4,5,12,9]"));
+ eq("branchB source rows are identical",saved.branchB.stages[0].states,at45.states);
+ ck("phase46 is first empty",saved.stages.every(x=>x.states.length>0)&&saved.branchB.stages[1].phase===46&&saved.branchB.stages[1].states.length===0&&saved.branchB.stages[1].edges.length===0);
+ const full=[...saved.stages,saved.branchB.stages[1]];
+ for(let i=0;i<full.length;i++){
+  const s=full[i],width=s.states[0]?.length??6;
+  ck("phase sequence "+i,s.phase===22+i);
+  ck("phase"+s.phase+" widths/digits",s.states.every(q=>q.length===width&&q.every(n=>Number.isInteger(n)&&n>=0&&n<=18)));
+  ck("phase"+s.phase+" unique rows",new Set(s.states.map(J)).size===s.states.length);
+  const keys=s.states.map(q=>q.reduce((a,n)=>19n*a+BigInt(n),0n));
+  ck("phase"+s.phase+" ordered tree keys",keys.every((n,j)=>j===0||keys[j-1]<n));
+  if(i)ck("phase"+s.phase+" retained edges bounded",s.edges.every(e=>e[0]>=0&&e[0]<full[i-1].states.length&&(e[1]===0||e[1]===1)&&e[2]>=0&&e[2]<s.states.length));
+  records.push({phase:s.phase,source_chain:s.parent_chain,states:s.states.length,width,edges:s.edges.length,rows_pin:H.pin(J(s.states)),edges_pin:H.pin(J(s.edges)),parent_indices_pin:H.pin(J(s.parent_indices)),parent_edge_indices_pin:H.pin(J(s.parent_edge_indices))});
+ }
+ const counts={seeds:38,rows:full.reduce((a,s)=>a+s.states.length,0),edges:full.reduce((a,s)=>a+s.edges.length,0),first_empty_phase:46};
+ eq("projected total counts",counts,projection.counts);
+ eq("selection provenance",saved.parent_data,pins.parent);
+ eq("selector provenance",saved.selector,pins.selector);
+ eq("projection selection provenance",projection.selection,pins.selection);
+ eq("projection parent provenance",projection.original_dataset,pins.parent);
+ ck("no model or Lean invocation claims",saved.original_model_calls===0&&saved.Lean_invocations===0&&projection.new_model_calls===0&&projection.Lean_invocations===0);
+ ck("explicit width12",saved.width_lower_bound===12&&projection.width_lower_bound===12);
+ return{schema:"p196-v11-k0-38-independent-saved-selection-comparison-v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",inputs:pins,check_count:checks.length,checks,failed:checks.filter(x=>!x.pass),stages:records,counts,qualification:{new_transition_evaluations:0,model_calls:0,Lean_invocations:0,method:"Independent source-index selection and exact saved-edge joins; no arithmetic transition reevaluation."}};
+}

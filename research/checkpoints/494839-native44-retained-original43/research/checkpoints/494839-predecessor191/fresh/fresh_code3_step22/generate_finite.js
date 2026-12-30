@@ -1,0 +1,30 @@
+function generateFreshCode3Sources(input) {
+ const stem="Terminal22Selected16FreshCode3";
+ const namespace="W20ScalarT240."+stem+"Finite";
+ const partName=i=>"part"+String(i).padStart(2,"0");
+ const rowName=i=>"sourcePart"+String(i).padStart(2,"0");
+ const rowText=q=>"["+q.join(",")+"]";
+ const header=()=>"\nnamespace "+namespace+"\nopen ExceptionalPrefix PrefixTreeMembership PrefixTreeForest\nopen ActualGuardedTripleForests Terminal22Preimage171Earlier Terminal22Selected220Early\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 10000\n\n";
+ const tail="\nend "+namespace+"\n";
+ const records=[];
+ const add=(suffix,content)=>records.push({module:"P196.W20ScalarT240."+stem+suffix,path:"source/P196/W20ScalarT240/"+stem+suffix+".lean.txt",text:content});
+ let defs="import P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees22\nimport P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees23\nimport P196.W20ScalarT240.Terminal22Preimage171EarlierGuards\nimport P196.W20ScalarT240.ActualGuardedTripleForests\n"+header();
+ defs+="/-- The same fixed phase22 source gate and target guard, with a Fresh-only destination. -/\ndef stepClaim (srcs : List (List Nat)) : Prop :=\n  guardedTripleForestStepClaim 22 srcs\n    (.leaf .empty) (.leaf .empty)\n    (.leaf Terminal22Selected16Fresh.forced23_1Tree)\n    (gateThree 1) (oneGuard 23)\n\n";
+ const chunks=[];
+ for(let start=0;start<input.source_rows.length;start+=32)chunks.push(input.source_rows.slice(start,start+32));
+ for(let i=0;i<chunks.length;i++)defs+="def "+rowName(i)+" : List (List Nat) :=\n  [\n"+chunks[i].map(q=>"    "+rowText(q)).join(",\n")+"\n  ]\n\n";
+ add("Defs",defs+tail);
+ let parts="import P196.W20ScalarT240."+stem+"Defs\n"+header();
+ for(let i=0;i<chunks.length;i++)parts+="theorem "+partName(i)+" : stepClaim "+rowName(i)+" := by\n  unfold stepClaim guardedTripleForestStepClaim\n  decide +kernel\n\n";
+ for(let i=0;i<chunks.length;i++)parts+="#print axioms "+partName(i)+"\n";
+ add("Parts",parts+tail);
+ const concat=i=>i===chunks.length-1?rowName(i):"("+rowName(i)+" ++ "+concat(i+1)+")";
+ let finite="import P196.W20ScalarT240."+stem+"Parts\n"+header();
+ finite+="theorem source_partition : Terminal22Selected16Fresh.forced22_3At =\n    "+concat(0)+" := by\n  rfl\n\n";
+ finite+="theorem fresh_certificate : stepClaim Terminal22Selected16Fresh.forced22_3At := by\n";
+ finite+="  have h"+String(chunks.length-1).padStart(2,"0")+" : stepClaim "+rowName(chunks.length-1)+" := "+partName(chunks.length-1)+"\n";
+ for(let i=chunks.length-2;i>=0;i--)finite+="  have h"+String(i).padStart(2,"0")+" : stepClaim "+concat(i)+" :=\n    append_guarded_triple_sources 22 "+rowName(i)+" "+concat(i+1)+"\n      (.leaf .empty) (.leaf .empty)\n      (.leaf Terminal22Selected16Fresh.forced23_1Tree)\n      (gateThree 1) (oneGuard 23) "+partName(i)+" h"+String(i+1).padStart(2,"0")+"\n";
+ finite+="  simpa only [source_partition] using h00\n\n#print axioms source_partition\n#print axioms fresh_certificate\n";
+ add("Finite",finite+tail);
+ return {sources:records,parts:chunks.map((rows,i)=>({index:i,name:partName(i),source_rows:rowName(i),start:32*i,end:32*i+rows.length,rows,both_inlet_obligations:2*rows.length})),counts:{sources:records.length,parts:chunks.length,rows:input.source_rows.length,both_inlet_obligations:input.source_rows.length*2}};
+}

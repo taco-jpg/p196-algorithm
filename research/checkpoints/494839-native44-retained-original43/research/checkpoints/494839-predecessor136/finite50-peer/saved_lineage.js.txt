@@ -1,0 +1,67 @@
+function reviewV11SavedLineage(I,H) {
+ const J=JSON.stringify,checks=[],stages=[],joins=[],ck=(name,pass,detail)=>{checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});if(!pass)throw new Error(name);};
+ const same=(name,a,b)=>ck(name,J(a)===J(b),{actual:H.pin(J(a)),expected:H.pin(J(b))});
+ const P=I.parent.json,S=I.selection.json,G=I.generation.json,R=I.projection.json;
+ const indices=[];P.parameters.forEach((p,i)=>{if(p.V===11&&p.K===0&&(p.x===5||p.x===14))indices.push(i);});
+ ck("all38 original source labels",indices.length===38);
+ same("all source labels in prescribed order",S.seed_parameters,indices.map(i=>({...P.parameters[i],parent_index:i})));
+ same("all x/y combinations",S.seed_parameters.map(x=>[x.x,x.y]),[5,14].flatMap(x=>Array.from({length:19},(_,y)=>[x,y])));
+ same("literal start family",S.stages[0].states,[5,14].flatMap(x=>Array.from({length:19},(_,y)=>[18,11,6,13,16,15,9,7,6,3,x,y])));
+ function project(chain,start,label){
+  let prev=[...start].sort((a,b)=>a-b);
+  const out=[];
+  for(let j=0;j<chain.length;j++){
+   const s=chain[j];
+   if(j===0){out.push({phase:s.phase,states:prev.map(i=>s.states[i]),parent_chain:label,parent_indices:prev,edges:[],parent_edge_indices:[]});continue;}
+   const from=new Map(prev.map((n,i)=>[n,i])),chosen=[];
+   s.edges.forEach((e,i)=>{if(from.has(e[0]))chosen.push({e,i});});
+   ck(label+"/"+s.phase+"/all retained edge indices valid",chosen.every(({e})=>e.length===3&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<chain[j-1].states.length&&(e[1]===0||e[1]===1)&&Number.isInteger(e[2])&&e[2]>=0&&e[2]<s.states.length));
+   const next=[...new Set(chosen.map(({e})=>e[2]))].sort((a,b)=>a-b),to=new Map(next.map((n,i)=>[n,i]));
+   out.push({phase:s.phase,states:next.map(i=>s.states[i]),parent_chain:label,parent_indices:next,edges:chosen.map(({e})=>[from.get(e[0]),e[1],to.get(e[2])]),parent_edge_indices:chosen.map(({i})=>i)});
+   prev=next;
+  }
+  return out;
+ }
+ const early=project(P.early_stages,indices,"early_stages"),early36=early.at(-1),saved36=P.common_stages[0];
+ ck("actual join phase36",early36.phase===36&&saved36.phase===36);
+ const byOriginal=new Map(saved36.original_indices.map((n,i)=>[n,i]));
+ const join=early36.parent_indices.map((n,i)=>({early_local:i,early_parent:n,saved_original:P.at36_mapping_to_saved[n],common_parent:byOriginal.get(P.at36_mapping_to_saved[n])}));
+ ck("all phase36 joins preserve full same row",join.every(x=>x.common_parent!==undefined&&J(early36.states[x.early_local])===J(saved36.states[x.common_parent])));
+ same("complete phase36 index join",S.join36,join);joins.push({phase:36,rows:join});
+ const common=project(P.common_stages,join.map(x=>x.common_parent),"common_stages");
+ const rowToEarly=new Map(early36.states.map((q,i)=>[J(q),i])),remap=common[0].states.map(q=>rowToEarly.get(J(q)));
+ ck("phase36 full row bijection",remap.every(x=>x!==undefined)&&new Set(remap).size===early36.states.length);
+ const expected=[...early,...common.slice(1).map((s,i)=>i?s:{...s,edges:s.edges.map(e=>[remap[e[0]],e[1],e[2]])})];
+ same("all selected stages22to45",S.stages,expected);
+ for(const [field,name]of [["branchA","twelve_fourteen_branch"],["branchB","other45_branch"]]){
+  const chain=P[name],lookup=new Map(chain[0].states.map((q,i)=>[J(q),i]));
+  const join45=expected.at(-1).states.map((q,i)=>({common_local:i,branch_parent:lookup.get(J(q))})).filter(x=>x.branch_parent!==undefined);
+  const branch=project(chain,join45.map(x=>x.branch_parent),name);
+  same("full branch history "+field,S[field],{join45,stages:branch});joins.push({phase:45,branch:field,rows:join45});
+ }
+ ck("conditional twelve fourteen branch absent",S.branchA.join45.length===0&&S.branchA.stages.every(s=>s.states.length===0));
+ ck("other45 complete identity source",S.branchB.join45.length===11&&S.branchB.join45.every((r,i)=>r.common_local===i));
+ same("same full phase45 source rows",S.branchB.stages[0].states,S.stages.at(-1).states);
+ ck("all11 target45 prefix12129",S.stages.at(-1).states.every(q=>J(q.slice(0,4))==="[4,5,12,9]"));
+ same("projection exact45 rows",R.exact_45_rows,S.stages.at(-1).states);
+ const full=[...S.stages,S.branchB.stages[1]];
+ same("all generation stage records",G.stages,full);
+ ck("phase46 empty without late53 branch",full.length===25&&full.at(-1).phase===46&&full.at(-1).states.length===0&&full.at(-1).edges.length===0&&full.slice(0,-1).every(s=>s.states.length>0));
+ for(let i=0;i<full.length;i++){
+  const s=full[i],width=G.stage_metadata[i].width;
+  ck("phase order "+s.phase,s.phase===22+i&&G.stage_metadata[i].phase===s.phase);
+  ck("same width bounded rows "+s.phase,s.states.every(q=>q.length===width&&q.every(n=>Number.isInteger(n)&&n>=0&&n<=18)));
+  ck("unique rows "+s.phase,new Set(s.states.map(J)).size===s.states.length);
+  const ks=s.states.map(q=>q.reduce((v,n)=>19n*v+BigInt(n),0n));
+  ck("exact BigInt key order "+s.phase,ks.every((k,j)=>j===0||ks[j-1]<k));
+  if(i){const p=full[i-1];ck("width decrement "+s.phase,width===G.stage_metadata[i-1].width-(p.phase%4===0?1:0));ck("all carry and index bounds "+s.phase,s.edges.every(e=>e.length===3&&e[0]>=0&&e[0]<p.states.length&&(e[1]===0||e[1]===1)&&e[2]>=0&&e[2]<s.states.length));}
+  stages.push({phase:s.phase,width,rows:s.states.length,edges:s.edges.length,parent_chain:s.parent_chain,rows_pin:H.pin(J(s.states)),edges_pin:H.pin(J(s.edges)),parent_indices_pin:H.pin(J(s.parent_indices)),parent_edge_indices_pin:H.pin(J(s.parent_edge_indices))});
+ }
+ const count={seeds:38,rows:full.reduce((n,s)=>n+s.states.length,0),edges:full.reduce((n,s)=>n+s.edges.length,0),first_empty_phase:46};
+ same("counts",count,R.counts);
+ same("parent origin",G.source_pins.parent,I.parent.pin);same("selection origin",G.source_pins.selection,I.selection.pin);same("projection origin",G.source_pins.projection,I.projection.pin);same("selector origin",G.source_pins.selector,I.selector.pin);
+ same("saved parent metadata",S.parent_data,I.parent.pin);same("saved selector metadata",S.selector,I.selector.pin);
+ same("projection parent metadata",R.original_dataset,I.parent.pin);same("projection selection metadata",R.selection,I.selection.pin);
+ ck("qualifications unchanged",S.original_model_calls===0&&S.Lean_invocations===0&&G.model_calls===0&&G.Lean_invocations===0&&R.new_model_calls===0&&R.Lean_invocations===0);
+ return {schema:"p196-v11-finite50-independent-lineage-comparison-v1",status:"PASS",checks,counts:{checks:checks.length,...count},inputs:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),stages,joins,transition_evaluations:0,model_calls:0,Lean_invocations:0};
+}

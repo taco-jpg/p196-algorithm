@@ -1,0 +1,416 @@
+import P196.W20ScalarT240.ClockZeroFiveRowBoundaryCompatibility
+import P196.W20ScalarT240.TwoStepCarryTaggedPrefixTransport
+
+namespace W20ScalarT240.FiveRowCarryTaggedPrefixTransport
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport ActualPrefixForward
+open PrefixTreeMembership ClockZeroFiveRowCellFinite
+open Terminal20ThreeFiveFourteenLowCoreSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+/-- The exact three-bit state index; finite families use eight entries. -/
+def tagIndex (first middle following : Nat) : Nat :=
+  4*first+2*middle+following
+
+def selectRows (first middle following : Nat)
+    (families : List (List (List Nat))) : List (List Nat) :=
+  families.getD (tagIndex first middle following) []
+
+def selectTree (first middle following : Nat)
+    (trees : List PrefixTree) : PrefixTree :=
+  trees.getD (tagIndex first middle following) .empty
+
+/-- Boundary data computed from the four retained prefixes and all five actual
+inward bits. The two delayed high digits use the last retained coefficient. -/
+def prefixBoundary (s : Nat) (Q R S T : List Nat)
+    (cQ cR cS cT cU : Nat) : Boundary :=
+  { qLow := (norm Q (leftLow s (cut s))).2
+    qHigh := cQ
+    rLow := (norm R (leftLow (s+1) (cut (s+1)))).2
+    rHigh := cR
+    sLow := (norm S (leftLow (s+2) (cut (s+2)))).2
+    sHigh := cS
+    tLow := (norm T (leftLow (s+3) (cut (s+3)))).2
+    tHigh := cT
+    uHigh := cU
+    rPreviousHighDigit := (R.getD (R.length-1) 0+cR)%10
+    tPreviousHighDigit := (T.getD (T.length-1) 0+cT)%10 }
+
+/-- A two-row move with a four-edge lookahead. All four guards are explicit,
+including any already-established terminal guard used at the last target. -/
+def fiveRowStepClaim (s : Nat) (srcs : List (List (List Nat)))
+    (dsts : List PrefixTree) (closedCellB : Boundary → Bool)
+    (guardR guardS guardT guardU : List Nat → Bool) : Prop :=
+  ∀ cQ cR cS cT cU : Fin 2,
+    (selectRows cQ.val cR.val cS.val srcs).all (fun q =>
+      let r := (partialRaw s q cQ.val).drop (advance s)
+      let z := (partialRaw (s+1) r cR.val).drop (advance (s+1))
+      let t := (partialRaw (s+2) z cS.val).drop (advance (s+2))
+      let u := (partialRaw (s+3) t cT.val).drop (advance (s+3))
+      decide (
+        partialEdgeB s q r cQ.val=true →
+        partialEdgeB (s+1) r z cR.val=true →
+        partialEdgeB (s+2) z t cS.val=true →
+        partialEdgeB (s+3) t u cT.val=true →
+        guardR r=true →
+        guardS z=true →
+        guardT t=true →
+        guardU u=true →
+        ClockOneBoundaryCompatibility.boundaryCompatible
+          (s+1) r cR.val cS.val=true →
+        ClockOneBoundaryCompatibility.boundaryCompatible
+          (s+3) t cT.val cU.val=true →
+        ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+          s q r cQ.val cR.val cS.val=true →
+        ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+          (s+2) z t cS.val cT.val cU.val=true →
+        closedCellB
+          (prefixBoundary s q r z t
+            cQ.val cR.val cS.val cT.val cU.val)=false →
+        PrefixTreeMembership.contains z
+          (selectTree cS.val cT.val cU.val dsts)=true))=true
+
+private theorem advance_offset (b s : Nat)
+    (hb : b=0 ∨ b=80 ∨ b=160) : advance (b+s)=advance s := by
+  have h4 : (b+s)%4=s%4 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  simp only [advance,h4]
+
+private theorem aligned_final_column (s k : Nat) (hodd : s%2=1) :
+    (k-advance (s+1))-advance (s+3)=k-1 := by
+  have hmod : s%4=1 ∨ s%4=3 := by omega
+  rcases hmod with hmod | hmod
+  · have hfirst : (s+1)%4≠0 := by omega
+    have hsecond : (s+3)%4=0 := by omega
+    simp only [advance,if_neg hfirst,if_pos hsecond,Nat.sub_zero]
+  · have hfirst : (s+1)%4=0 := by omega
+    have hsecond : (s+3)%4≠0 := by omega
+    simp only [advance,if_pos hfirst,if_neg hsecond,Nat.sub_zero]
+
+private theorem prefix_previous_highDigit
+    (t : Nat) (Q : List Nat) (k : Nat)
+    (hk0 : 0<k) (hkw : k≤Q.length) :
+    ((Q.take k).getD ((Q.take k).length-1) 0+highCarry t Q k)%10=
+      highDigit t Q (k-1) := by
+  have hlength : (Q.take k).length=k := by
+    rw [List.length_take,Nat.min_eq_left hkw]
+  have hlast : (Q.take k).getD (k-1) 0=Q.getD (k-1) 0 := by
+    simp only [List.getD_eq_getElem?_getD,
+      List.getElem?_take_of_lt (by omega : k-1<k)]
+  have hpred : k-1+1=k := by omega
+  rw [hlength,hlast]
+  simp only [highDigit,hpred]
+
+/-- Prefix computation changes only the known left ports under the three
+allowed offsets. All inward arguments and retained coefficients stay exact. -/
+theorem prefixBoundary_offset
+    (b s : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (Q R S T : List Nat) (cQ cR cS cT cU : Nat) :
+    prefixBoundary (b+s) Q R S T cQ cR cS cT cU=
+      prefixBoundary s Q R S T cQ cR cS cT cU := by
+  have hlow (n : Nat) : leftLow (b+n) (cut (b+n))=leftLow n (cut n) := by
+    have h8 : (b+n)%8=n%8 := by
+      rcases hb with rfl | rfl | rfl <;> omega
+    have hcut : cut (b+n)%20=cut n%20 := by
+      unfold cut
+      rcases hb with rfl | rfl | rfl <;> omega
+    simp only [leftLow,leftRow,h8,hcut]
+  simp only [prefixBoundary,Nat.add_assoc,hlow s,hlow (s+1),
+    hlow (s+2),hlow (s+3)]
+
+private theorem prefixBoundary_actual
+    (t : Nat) (Q R S T U : List Nat) (k : Nat)
+    (hk2 : 2≤k) (hkR : k≤R.length)
+    (hjT : k-advance (t+1)≤T.length) :
+    prefixBoundary t (Q.take k) (R.take k)
+      (S.take (k-advance (t+1))) (T.take (k-advance (t+1)))
+      (highCarry t Q k) (highCarry (t+1) R k)
+      (highCarry (t+2) S (k-advance (t+1)))
+      (highCarry (t+3) T (k-advance (t+1)))
+      (highCarry (t+4) U (k-1))=
+    ClockZeroFiveRowBoundaryCompatibility.boundaryAt t Q R S T U k := by
+  have hadv : advance (t+1)≤1 := by
+    unfold advance
+    split <;> omega
+  have hj0 : 0<k-advance (t+1) := by omega
+  have hR := prefix_previous_highDigit (t+1) R k (by omega) hkR
+  have hT := prefix_previous_highDigit (t+3) T
+    (k-advance (t+1)) hj0 hjT
+  unfold prefixBoundary ClockZeroFiveRowBoundaryCompatibility.boundaryAt
+  dsimp only
+  rw [hR,hT]
+  rfl
+
+/-- Every actual five-row boundary avoids every certified closed cell case.
+The supplied soundness theorem binds the predicate to the unchanged CaseClosed. -/
+theorem caps_closedCellB_eq_false
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤49) (hodd : s%2=1)
+    (k : Nat) (hk2 : 2≤k) (hkw : k<width)
+    (closedCellB : Boundary → Bool)
+    (hclosed : ∀ boundary : Boundary, closedCellB boundary=true → CaseClosed boundary) :
+    closedCellB (prefixBoundary s
+      ((rows.getD (b+s) []).take k)
+      ((rows.getD (b+s+1) []).take k)
+      ((rows.getD (b+s+2) []).take (k-advance (s+1)))
+      ((rows.getD (b+s+3) []).take (k-advance (s+1)))
+      (highCarry (b+s) (rows.getD (b+s) []) k)
+      (highCarry (b+s+1) (rows.getD (b+s+1) []) k)
+      (highCarry (b+s+2) (rows.getD (b+s+2) []) (k-advance (s+1)))
+      (highCarry (b+s+3) (rows.getD (b+s+3) []) (k-advance (s+1)))
+      (highCarry (b+s+4) (rows.getD (b+s+4) []) (k-1)))=false := by
+  have htime : b+s+4<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have rEdge := caps_edge width rows hc (b+s+1) (by omega)
+  have tEdge := caps_edge width rows hc (b+s+3) (by omega)
+  have rLength := (edge_physical_data width (b+s+1)
+    (rows.getD (b+s+1) []) (rows.getD ((b+s+1+1)%240) []) rEdge).1
+  have tLength := (edge_physical_data width (b+s+3)
+    (rows.getD (b+s+3) []) (rows.getD ((b+s+3+1)%240) []) tEdge).1
+  have hadv : advance (b+s+1)=advance (s+1) := by
+    simpa only [Nat.add_assoc] using advance_offset b (s+1) hb
+  have hboundary := prefixBoundary_actual (b+s)
+    (rows.getD (b+s) []) (rows.getD (b+s+1) [])
+    (rows.getD (b+s+2) []) (rows.getD (b+s+3) [])
+    (rows.getD (b+s+4) []) k hk2 (by omega) (by omega)
+  rw [hadv,prefixBoundary_offset b s hb] at hboundary
+  cases hsel : closedCellB (prefixBoundary s
+      ((rows.getD (b+s) []).take k)
+      ((rows.getD (b+s+1) []).take k)
+      ((rows.getD (b+s+2) []).take (k-advance (s+1)))
+      ((rows.getD (b+s+3) []).take (k-advance (s+1)))
+      (highCarry (b+s) (rows.getD (b+s) []) k)
+      (highCarry (b+s+1) (rows.getD (b+s+1) []) k)
+      (highCarry (b+s+2) (rows.getD (b+s+2) []) (k-advance (s+1)))
+      (highCarry (b+s+3) (rows.getD (b+s+3) []) (k-advance (s+1)))
+      (highCarry (b+s+4) (rows.getD (b+s+4) []) (k-1))) with
+  | false => rfl
+  | true =>
+      have hboundaryClosed : CaseClosed
+          (ClockZeroFiveRowBoundaryCompatibility.boundaryAt (b+s)
+            (rows.getD (b+s) []) (rows.getD (b+s+1) [])
+            (rows.getD (b+s+2) []) (rows.getD (b+s+3) [])
+            (rows.getD (b+s+4) []) k) := by
+        apply hclosed
+        change closedCellB
+          (ClockZeroFiveRowBoundaryCompatibility.boundaryAt (b+s)
+            (rows.getD (b+s) []) (rows.getD (b+s+1) [])
+            (rows.getD (b+s+2) []) (rows.getD (b+s+3) [])
+            (rows.getD (b+s+4) []) k)=true
+        rw [←hboundary]
+        exact hsel
+      exact False.elim (ClockZeroFiveRowBoundaryCompatibility.caps_closed_impossible
+        width rows hc b hb s (by omega) hodd k hk2 hkw hboundaryClosed)
+
+private theorem caps_high_carry_le_one
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (t : Nat) (ht : t<240) (j : Nat) :
+    highCarry t (rows.getD t []) j≤1 := by
+  have payload := caps_edge width rows hc t ht
+  simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload
+  rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,_⟩,_⟩,hbQ⟩,_⟩,_⟩,_⟩,_⟩
+  have hQ : ∀ x∈rows.getD t [],x≤18 := by
+    simpa only [List.all_eq_true,decide_eq_true_eq] using hbQ
+  exact norm_carry_le_one ((rows.getD t []).drop j).reverse (scalarCarry t)
+    (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))
+    (scalarCarry_le_one t)
+
+private theorem caps_clock_one_prefix_compatible
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤52) (k : Nat) (hk0 : 0<k) (hkw : k≤width) :
+    ClockOneBoundaryCompatibility.boundaryCompatible s
+      ((rows.getD (b+s) []).take k)
+      (highCarry (b+s) (rows.getD (b+s) []) k)
+      (highCarry (b+(s+1)) (rows.getD (b+(s+1)) []) (k-advance s))=true := by
+  have htime : b+s+1<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have h := ClockOneBoundaryCompatibility.caps_boundary_compatible
+    width rows hc (b+s) (by omega) k hk0 hkw
+  have hnext : b+s+1=b+(s+1) := by omega
+  rw [advance_offset b s hb,hnext] at h
+  rw [CarryTaggedPrefixTransport.boundaryCompatible_offset b s hb] at h
+  exact h
+
+private theorem caps_three_row_prefix_compatible
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤51) (k : Nat) (hk0 : 0<k) (hkw : k≤width) :
+    ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible s
+      ((rows.getD (b+s) []).take k)
+      ((rows.getD (b+(s+1)) []).take k)
+      (highCarry (b+s) (rows.getD (b+s) []) k)
+      (highCarry (b+(s+1)) (rows.getD (b+(s+1)) []) k)
+      (highCarry (b+(s+2)) (rows.getD (b+(s+2)) [])
+        (k-advance (s+1)))=true := by
+  have htime : b+s+2<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have h := ClockZeroThreeRowBoundaryCompatibility.caps_boundary_compatible
+    width rows hc (b+s) htime k hk0 hkw
+  have hnext : b+s+1=b+(s+1) := by omega
+  have hlast : b+s+2=b+(s+2) := by omega
+  rw [hnext,hlast,advance_offset b (s+1) hb] at h
+  rw [ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible_offset b s hb] at h
+  exact h
+
+/-- Move two rows while retaining three consecutive actual inward bits.
+The lookahead through four actual edges checks every target guard and the
+supplied sound five-cell obstruction. No row, carry or guard is independently chosen. -/
+theorem caps_five_row_tagged_tree_forward_mem
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤49) (hodd : s%2=1)
+    (k : Nat) (hk2 : 2≤k) (hkw : k<width)
+    (srcs : List (List (List Nat))) (dsts : List PrefixTree)
+    (closedCellB : Boundary → Bool)
+    (hclosed : ∀ boundary : Boundary, closedCellB boundary=true → CaseClosed boundary)
+    (guardR guardS guardT guardU : List Nat → Bool)
+    (hsrc : (rows.getD (b+s) []).take k ∈ selectRows
+      (highCarry (b+s) (rows.getD (b+s) []) k)
+      (highCarry (b+(s+1)) (rows.getD (b+(s+1)) []) k)
+      (highCarry (b+(s+2)) (rows.getD (b+(s+2)) []) (k-advance (s+1))) srcs)
+    (hguardR : guardR ((rows.getD (b+(s+1)) []).take k)=true)
+    (hguardS : guardS
+      ((rows.getD (b+(s+2)) []).take (k-advance (s+1)))=true)
+    (hguardT : guardT
+      ((rows.getD (b+(s+3)) []).take (k-advance (s+1)))=true)
+    (hguardU : guardU ((rows.getD (b+(s+4)) []).take (k-1))=true)
+    (hstep : fiveRowStepClaim s srcs dsts closedCellB guardR guardS guardT guardU) :
+    (rows.getD (b+(s+2)) []).take (k-advance (s+1)) ∈
+      PrefixTreeMembership.members (selectTree
+        (highCarry (b+(s+2)) (rows.getD (b+(s+2)) []) (k-advance (s+1)))
+        (highCarry (b+(s+3)) (rows.getD (b+(s+3)) []) (k-advance (s+1)))
+        (highCarry (b+(s+4)) (rows.getD (b+(s+4)) []) (k-1)) dsts) := by
+  let j := k-advance (s+1)
+  let q := (rows.getD (b+s) []).take k
+  let r := (rows.getD (b+(s+1)) []).take k
+  let z := (rows.getD (b+(s+2)) []).take j
+  let t := (rows.getD (b+(s+3)) []).take j
+  let u := (rows.getD (b+(s+4)) []).take (k-1)
+  let first := highCarry (b+s) (rows.getD (b+s) []) k
+  let second := highCarry (b+(s+1)) (rows.getD (b+(s+1)) []) k
+  let third := highCarry (b+(s+2)) (rows.getD (b+(s+2)) []) j
+  let fourth := highCarry (b+(s+3)) (rows.getD (b+(s+3)) []) j
+  let fifth := highCarry (b+(s+4)) (rows.getD (b+(s+4)) []) (k-1)
+  have hadv : advance (s+1)≤1 := by
+    unfold advance
+    split <;> omega
+  have hj0 : 0<j := by dsimp only [j]; omega
+  have hjw : j≤width := by dsimp only [j]; omega
+  have hnot4 : s%4≠0 := by omega
+  have hnot4next : (s+2)%4≠0 := by omega
+  have hmoveQ : advance s=0 := by
+    simp only [advance,if_neg hnot4]
+  have hmoveS : advance (s+2)=0 := by
+    simp only [advance,if_neg hnot4next]
+  have halign : j-advance (s+3)=k-1 :=
+    aligned_final_column s k hodd
+  have edgeQR : partialEdgeB s q r first=true := by
+    have h := caps_window_partial_edge width rows hc b hb s
+      (by omega) k (by omega) (by omega)
+    simpa only [hmoveQ,Nat.sub_zero] using h
+  have edgeRS : partialEdgeB (s+1) r z second=true := by
+    have h := caps_window_partial_edge width rows hc b hb (s+1)
+      (by omega) k (by omega) (by omega)
+    simpa only [Nat.add_assoc] using h
+  have edgeST : partialEdgeB (s+2) z t third=true := by
+    have h := caps_window_partial_edge width rows hc b hb (s+2)
+      (by omega) j hj0 hjw
+    simpa only [Nat.add_assoc,hmoveS,Nat.sub_zero] using h
+  have edgeTU : partialEdgeB (s+3) t u fourth=true := by
+    have h := caps_window_partial_edge width rows hc b hb (s+3)
+      (by omega) j hj0 hjw
+    simpa only [Nat.add_assoc,halign] using h
+  have outputQR := ActualPrefixForward.partial_edge_forward s q r first edgeQR
+  have outputRS := ActualPrefixForward.partial_edge_forward (s+1) r z second edgeRS
+  have outputST := ActualPrefixForward.partial_edge_forward (s+2) z t third edgeST
+  have outputTU := ActualPrefixForward.partial_edge_forward (s+3) t u fourth edgeTU
+  have finalTime : b+(s+4)<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have finalBound : fifth≤1 :=
+    caps_high_carry_le_one width rows hc (b+(s+4)) finalTime (k-1)
+  have compatOneRS :
+      ClockOneBoundaryCompatibility.boundaryCompatible
+        (s+1) r second third=true := by
+    have h := caps_clock_one_prefix_compatible width rows hc b hb (s+1)
+      (by omega) k (by omega) (by omega)
+    simpa only [Nat.add_assoc] using h
+  have compatOneTU :
+      ClockOneBoundaryCompatibility.boundaryCompatible
+        (s+3) t fourth fifth=true := by
+    have h := caps_clock_one_prefix_compatible width rows hc b hb (s+3)
+      (by omega) j hj0 hjw
+    simpa only [Nat.add_assoc,halign] using h
+  have compatThreeQRS :
+      ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+        s q r first second third=true :=
+    caps_three_row_prefix_compatible width rows hc b hb s
+      (by omega) k (by omega) (by omega)
+  have compatThreeSTU :
+      ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+        (s+2) z t third fourth fifth=true := by
+    have h := caps_three_row_prefix_compatible width rows hc b hb (s+2)
+      (by omega) j hj0 hjw
+    simpa only [Nat.add_assoc,halign] using h
+  have compatFive :
+      closedCellB (prefixBoundary s q r z t
+        first second third fourth fifth)=false := by
+    have h := caps_closedCellB_eq_false width rows hc b hb s hs hodd k hk2 hkw
+      closedCellB hclosed
+    simpa only [Nat.add_assoc] using h
+  let cQ : Fin 2 := ⟨first,Nat.lt_succ_of_le outputQR.1⟩
+  let cR : Fin 2 := ⟨second,Nat.lt_succ_of_le outputRS.1⟩
+  let cS : Fin 2 := ⟨third,Nat.lt_succ_of_le outputST.1⟩
+  let cT : Fin 2 := ⟨fourth,Nat.lt_succ_of_le outputTU.1⟩
+  let cU : Fin 2 := ⟨fifth,Nat.lt_succ_of_le finalBound⟩
+  let generatedR := (partialRaw s q first).drop (advance s)
+  let generatedS := (partialRaw (s+1) generatedR second).drop (advance (s+1))
+  let generatedT := (partialRaw (s+2) generatedS third).drop (advance (s+2))
+  let generatedU := (partialRaw (s+3) generatedT fourth).drop (advance (s+3))
+  have sameR : generatedR=r := outputQR.2.symm
+  have sameS : generatedS=z := by
+    change (partialRaw (s+1) generatedR second).drop (advance (s+1))=z
+    rw [sameR]
+    exact outputRS.2.symm
+  have sameT : generatedT=t := by
+    change (partialRaw (s+2) generatedS third).drop (advance (s+2))=t
+    rw [sameS]
+    exact outputST.2.symm
+  have sameU : generatedU=u := by
+    change (partialRaw (s+3) generatedT fourth).drop (advance (s+3))=u
+    rw [sameT]
+    exact outputTU.2.symm
+  have certificate := of_decide_eq_true
+    (List.all_eq_true.mp (hstep cQ cR cS cT cU) q hsrc)
+  change partialEdgeB s q generatedR first=true →
+    partialEdgeB (s+1) generatedR generatedS second=true →
+    partialEdgeB (s+2) generatedS generatedT third=true →
+    partialEdgeB (s+3) generatedT generatedU fourth=true →
+    guardR generatedR=true →
+    guardS generatedS=true →
+    guardT generatedT=true →
+    guardU generatedU=true →
+    ClockOneBoundaryCompatibility.boundaryCompatible
+      (s+1) generatedR second third=true →
+    ClockOneBoundaryCompatibility.boundaryCompatible
+      (s+3) generatedT fourth fifth=true →
+    ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+      s q generatedR first second third=true →
+    ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+      (s+2) generatedS generatedT third fourth fifth=true →
+    closedCellB (prefixBoundary s q generatedR generatedS generatedT
+      first second third fourth fifth)=false →
+    PrefixTreeMembership.contains generatedS
+      (selectTree third fourth fifth dsts)=true at certificate
+  rw [sameR,sameS,sameT,sameU] at certificate
+  exact PrefixTreeMembership.contains_mem z (selectTree third fourth fifth dsts)
+    (certificate edgeQR edgeRS edgeST edgeTU hguardR hguardS hguardT hguardU
+      compatOneRS compatOneTU compatThreeQRS compatThreeSTU compatFive)
+
+#print axioms prefixBoundary_offset
+#print axioms caps_closedCellB_eq_false
+#print axioms caps_five_row_tagged_tree_forward_mem
+end W20ScalarT240.FiveRowCarryTaggedPrefixTransport

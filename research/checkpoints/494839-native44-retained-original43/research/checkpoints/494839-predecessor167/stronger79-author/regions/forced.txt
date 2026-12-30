@@ -1,0 +1,24 @@
+ function forced(t,i,x,y,z,code){
+   if(t===25)return future(t,i,x,y,z);
+   if(lowerDead(t,i,x,y)||thirdDeadAt(t,i,x,y,z))return false;
+   const oldPair=((i*19+x)*19+y)*8+code;
+   if(oldForced.get(t).get(oldPair)===0){counters.known_forced_two_dead_hits++;return false;}
+   const k=(((i*19+x)*19+y)*19+z)*8+code;
+   if(oldThirdForced.get(t).get(k)===0){counters.known_forced_third_dead_hits++;return false;}
+   const retained=resumedForced.get(t).get(k);
+   if(retained===0){counters.resumed_forced_negative_hits++;return false;}
+   const m=forcedMemo.get(t);
+   if(m.has(k)){const v=m.get(k);assert(v!==null,"no same-phase forced pending revisit");counters.forced_cache_hits++;return v>0;}
+   enterState("entered_forced_states");reserveBucket();m.set(k,null);
+   const old=oldThirdForced.get(t).get(k);
+   if(retained>0)counters.resumed_forced_positive_ordering_hints++;
+   const preferred=retained>0?retained-1:old===2?1:0;
+   for(const eta of [preferred,1-preferred]){
+     transition("new_forced_transitions");const u=update(t,i,x,y,z,eta);
+     if(u.h0!==(code&1)){counters.new_forced_carry_mismatches++;continue;}
+     const j=out.get(t).get(2*i+u.h0);
+     if(j===undefined){counters.new_forced_missing_edges++;continue;}
+     if(forced(t+1,j,u.x,u.y,u.z,code>>1)){m.set(k,eta+1);return true;}
+   }
+   m.set(k,0);return false;
+ }

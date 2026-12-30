@@ -1,0 +1,84 @@
+import P196.W20ScalarT240.Terminal21IncomingTwoColumnActual
+
+namespace W20ScalarT240.Terminal20IncomingTwoEdgeArithmetic
+open ExceptionalPrefix
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+structure Coordinates where
+  h20_10 : Nat
+  h20_11 : Nat
+  h20_12 : Nat
+  l20_11 : Nat
+  l20_12 : Nat
+  l20_13 : Nat
+  V : Nat
+  a : Nat
+  d : Nat
+  ell : Nat
+  H21_11 : Nat
+  K : Nat
+  x : Nat
+  y : Nat
+  deriving DecidableEq, Repr
+
+/-- All entries come from the SAME six scalar inputs. -/
+def coordinates (E X Y Z c20 c21 : Nat) : Coordinates :=
+  let h2 := (Z+c20)/10
+  let h1 := (Y+h2)/10
+  let h0 := (X+h1)/10
+  let l0 := E/10
+  let l1 := (X+l0)/10
+  let l2 := (Y+l1)/10
+  let l3 := (Z+l2)/10
+  let V := (X+l0)%10+(E+h0)%10
+  let a := (Y+l1)%10+(X+h1)%10
+  let d := (Z+l2)%10+(Y+h2)%10
+  let ell := (V+1)/10
+  let H := (d+c21)/10
+  let K := (a+H)/10
+  let x := (a+ell)%10+(a+H)%10
+  let y := (d+(a+ell)/10)%10+(d+c21)%10
+  ⟨h0,h1,h2,l1,l2,l3,V,a,d,ell,H,K,x,y⟩
+
+def bounded (E X Y Z c20 c21 : Nat) : Prop :=
+  (E=6 ∨ E=15) ∧ X≤18 ∧ Y≤18 ∧ Z≤18 ∧ c20≤1 ∧ c21≤1
+
+/-- Each conjunct excludes one of the two complementary moving-nine
+obstructions at depths 11, 12, and 13 respectively. The actual-row binding
+to MovingNineTail remains a separate proof obligation. -/
+def movingCompatible (E X Y Z c20 c21 : Nat) : Prop :=
+  let q := coordinates E X Y Z c20 c21
+  ¬(X=9 ∧ q.l20_11≠q.h20_11 ∧ q.K=q.h20_11) ∧
+  ¬(Y=9 ∧ q.l20_12≠q.h20_12 ∧ q.H21_11=q.h20_12) ∧
+  ¬(Z=9 ∧ q.l20_13≠c20 ∧ c21=c20)
+
+def parameter (E X Y Z c20 c21 : Nat) : List Nat :=
+  let q := coordinates E X Y Z c20 c21
+  [q.V,q.K,q.x,q.y]
+
+/-- The three tail coordinates of the moving phase20 prefix are exact.
+No assumption that these six scalars extend to a cap is made here. -/
+theorem moving_output_three_formulas (E X Y Z c20 c21 : Nat)
+    (hE : E=6 ∨ E=15) :
+    let q := coordinates E X Y Z c20 c21
+    let out := (partialRaw 20
+      [12,15,9,3,3,14,2,16,15,E,X,Y,Z] c20).drop 1
+    out.getD 9 0=q.V ∧ out.getD 10 0=q.a ∧ out.getD 11 0=q.d := by
+  rcases hE with rfl | rfl <;> exact ⟨rfl,rfl,rfl⟩
+
+/-- Both subsequent stationary outputs reuse the identical middle row. -/
+theorem stationary_output_two_formulas (E X Y Z c20 c21 : Nat) :
+    let q := coordinates E X Y Z c20 c21
+    let out := partialRaw 21 [9,5,13,6,8,7,9,13,12,q.V,q.a,q.d] c21
+    out.getD 10 0=q.x ∧ out.getD 11 0=q.y := by
+  exact Terminal21IncomingTwoColumnActual.incoming_twelfth_output_formula
+    (coordinates E X Y Z c20 c21).V
+    (coordinates E X Y Z c20 c21).a
+    (coordinates E X Y Z c20 c21).d c21
+
+#print axioms moving_output_three_formulas
+#print axioms stationary_output_two_formulas
+end W20ScalarT240.Terminal20IncomingTwoEdgeArithmetic

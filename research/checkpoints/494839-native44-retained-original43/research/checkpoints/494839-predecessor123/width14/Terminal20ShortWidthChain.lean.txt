@@ -1,0 +1,99 @@
+import P196.W20ScalarT240.Spec
+
+/-! Exact full-row continuation for the original cap predicate.
+The scalar inlet is fixed by Spec; no free inward carry is introduced.
+The finite certificates concern only the displayed width12/13 seeds. -/
+namespace W20ScalarT240.Terminal20ShortWidthChain
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 12000000
+set_option maxRecDepth 100000
+
+def nextRow (width t : Nat) (src : List Nat) : List Nat :=
+  if advance t = 1 then (rawWindow width t src).drop 1
+  else (rawWindow width t src).take width
+
+def fullChainB : Nat → Nat → Nat → List Nat → Bool
+  | 0, _, _, _ => true
+  | n+1, width, t, src =>
+      edgeB width t src (nextRow width t src) &&
+        fullChainB n width ((t+1)%240) (nextRow width t src)
+
+theorem edge_nextRow (width t : Nat) (src dst : List Nat)
+    (h : edgeB width t src dst = true) :
+    nextRow width t src = dst := by
+  by_cases hm : advance t = 1
+  · simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq, hm, if_pos] at h
+    simpa only [nextRow, hm, if_pos] using h.2.2
+  · simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq, hm, if_neg] at h
+    simpa only [nextRow, hm, if_neg] using h.2.1
+
+/-- Every actual cap follows this deterministic full-row chain, including
+the original modular seam. This is only a necessary condition. -/
+theorem caps_fullChain (n width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :
+    fullChainB n width t (rows.getD t []) = true := by
+  induction n generalizing t with
+  | zero => rfl
+  | succ n ih =>
+      have hh := hc
+      simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh
+      have he : edgeB width t (rows.getD t [])
+          (rows.getD ((t+1)%240) []) = true :=
+        (List.all_eq_true.mp hh.2) t (List.mem_range.mpr ht)
+      have hn := edge_nextRow width t _ _ he
+      simp only [fullChainB, hn]
+      exact Bool.and_eq_true.mpr ⟨he, ih ((t+1)%240) (by omega)⟩
+
+def core20 : List Nat := [12,15,9,3,3,14,2,16,15,15,9]
+def seed12 (t : Nat) : List Nat := core20 ++ [scalar t]
+def seed13 (t z : Nat) : List Nat := core20 ++ [z,scalar t]
+
+private theorem checked12 : ∀ k : Fin 3,
+    fullChainB 11 12 (20+80*k.val) (seed12 (20+80*k.val)) = false := by
+  decide +kernel
+
+private theorem checked13 : ∀ k : Fin 3, ∀ z : Fin 19,
+    fullChainB 11 13 (20+80*k.val) (seed13 (20+80*k.val) z.val) = false := by
+  decide +kernel
+
+theorem width12_chain_false (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) :
+    fullChainB 11 12 (b+20) (seed12 (b+20)) = false := by
+  rcases hb with rfl | rfl | rfl
+  · exact checked12 0
+  · exact checked12 1
+  · exact checked12 2
+
+theorem width13_chain_false (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (z : Nat) (hz : z ≤ 18) :
+    fullChainB 11 13 (b+20) (seed13 (b+20) z) = false := by
+  rcases hb with rfl | rfl | rfl
+  · exact checked13 0 ⟨z,by omega⟩
+  · exact checked13 1 ⟨z,by omega⟩
+  · exact checked13 2 ⟨z,by omega⟩
+
+theorem caps_width12_seed_false (rows : List (List Nat))
+    (hc : capsB 12 rows = true) (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (hq : rows.getD (b+20) [] = seed12 (b+20)) : False := by
+  have ht : b+20 < 240 := by rcases hb with rfl | rfl | rfl <;> decide
+  have h := caps_fullChain 11 12 rows hc (b+20) ht
+  rw [hq, width12_chain_false b hb] at h
+  cases h
+
+theorem caps_width13_seed_false (rows : List (List Nat))
+    (hc : capsB 13 rows = true) (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (z : Nat) (hz : z ≤ 18)
+    (hq : rows.getD (b+20) [] = seed13 (b+20) z) : False := by
+  have ht : b+20 < 240 := by rcases hb with rfl | rfl | rfl <;> decide
+  have h := caps_fullChain 11 13 rows hc (b+20) ht
+  rw [hq, width13_chain_false b hb z hz] at h
+  cases h
+
+#print axioms edge_nextRow
+#print axioms caps_fullChain
+#print axioms width12_chain_false
+#print axioms width13_chain_false
+#print axioms caps_width12_seed_false
+#print axioms caps_width13_seed_false
+end W20ScalarT240.Terminal20ShortWidthChain

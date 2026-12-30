@@ -1,0 +1,90 @@
+import P196.W20ScalarT240.ClockZeroIncomingColumnImage
+import P196.W20ScalarT240.JointPhysical
+
+namespace W20ScalarT240.ClockZeroIncomingColumnActual
+open JointChargeSupport N228OddCellJoin ClockZeroIncomingColumnImage
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- Project the already established physical cell. All five values and both
+carry recurrences belong to the same source, target, and column. -/
+theorem edge_incoming_column_data
+    (width t : Nat) (Q R : List Nat) (he : edgeB width t Q R=true)
+    (hg : clock t=0) (j : Nat) (hj : j<width) :
+    let u := Q.getD j 0
+    let eta := highCarry t Q (j+1)
+    let l := lowCarry t Q j
+    let h := highCarry t Q j
+    let w := R.getD j 0
+    u≤18 ∧ eta≤1 ∧ l≤1 ∧ h≤1 ∧
+      (u+eta)/10=h ∧ (u+l)/10=lowCarry t Q (j+1) ∧
+      (u+l)%10+(u+eta)%10=w ∧ admissible l h w := by
+  dsimp only
+  have cell := edge_original_cell width t Q R he hg j hj
+  rcases (normalization_mem_iff _ _ _ _).mp cell.1 with
+    ⟨hu,hl,hd,hlo⟩
+  rcases (normalization_mem_iff _ _ _ _).mp cell.2.1 with
+    ⟨_,heta,heDigit,hhi⟩
+  have hsum := (sum_mem_iff _ _ _).mp cell.2.2
+  have hu' : Q.getD j 0≤18 := by omega
+  have hl' : lowCarry t Q j≤1 := by omega
+  have heta' : highCarry t Q (j+1)≤1 := by omega
+  have hh' : highCarry t Q j≤1 := by omega
+  have hout :
+      (Q.getD j 0+lowCarry t Q j)%10+
+        (Q.getD j 0+highCarry t Q (j+1))%10=R.getD j 0 := by
+    exact hsum.2.2.symm
+  refine ⟨hu',heta',hl',hh',hhi.symm,hlo.symm,hout,?_⟩
+  exact image_necessary (lowCarry t Q j) (highCarry t Q j)
+    (R.getD j 0) (Q.getD j 0) (highCarry t Q (j+1))
+    hl' hu' heta' hhi.symm hout
+
+/-- The fourth extra coefficient is column 15 after the original twelve
+entries. Width sixteen is explicit; the two high ports are the actual ports
+at depths 15 and 16, including the physical endpoint when width is sixteen. -/
+theorem caps_phase21_fourth_extra_image
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw16 : 16≤width) :
+    let Q := rows.getD (b+21) []
+    let R := rows.getD (b+22) []
+    let u := Q.getD 15 0
+    let eta := highCarry (b+21) Q 16
+    let l := lowCarry (b+21) Q 15
+    let h := highCarry (b+21) Q 15
+    let w := R.getD 15 0
+    u≤18 ∧ eta≤1 ∧ l≤1 ∧ h≤1 ∧
+      (u+eta)/10=h ∧ (u+l)/10=lowCarry (b+21) Q 16 ∧
+      (u+l)%10+(u+eta)%10=w ∧ admissible l h w := by
+  have ht : b+21<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hn : (b+21+1)%240=b+22 := by
+    rcases hb with rfl | rfl | rfl <;> decide
+  have hg : clock (b+21)=0 := by
+    rcases hb with rfl | rfl | rfl <;> decide
+  have he : edgeB width (b+21) (rows.getD (b+21) [])
+      (rows.getD (b+22) [])=true := by
+    have h := hc
+    simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at h
+    have edge := (List.all_eq_true.mp h.2) (b+21) (List.mem_range.mpr ht)
+    simpa only [hn] using edge
+  exact edge_incoming_column_data width (b+21)
+    (rows.getD (b+21) []) (rows.getD (b+22) []) he hg 15 (by omega)
+
+/-- Direct Boolean guard for the actual added output. The constructive
+witness theorem does not identify a new witness with these actual values. -/
+theorem caps_phase21_fourth_extra_admissibleB
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw16 : 16≤width) :
+    admissibleB
+      (lowCarry (b+21) (rows.getD (b+21) []) 15)
+      (highCarry (b+21) (rows.getD (b+21) []) 15)
+      ((rows.getD (b+22) []).getD 15 0)=true := by
+  have h := caps_phase21_fourth_extra_image width rows hc b hb hw16
+  exact (admissibleB_eq_true_iff _ _ _).mpr h.2.2.2.2.2.2.2
+
+#print axioms edge_incoming_column_data
+#print axioms caps_phase21_fourth_extra_image
+#print axioms caps_phase21_fourth_extra_admissibleB
+end W20ScalarT240.ClockZeroIncomingColumnActual

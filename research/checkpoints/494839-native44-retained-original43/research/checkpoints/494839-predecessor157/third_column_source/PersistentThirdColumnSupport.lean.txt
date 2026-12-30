@@ -1,0 +1,110 @@
+import P196.W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport
+import P196.W20ScalarT240.ActualPrefixForward
+
+namespace W20ScalarT240.PersistentThirdColumnSupport
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport
+open Terminal20ThreeFiveFourteenLowCoreSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- The two-column recurrence retains its incoming bit after the second cell. -/
+def twoOutputs (g last L x y eta : Nat) : Nat × Nat × Nat :=
+  let h1 := (y+eta)/10
+  let h0 := (x+h1)/10
+  let L1 := (x+L)/10
+  (h0, (x+L)%10 + (if g=0 then (x+h1)%10 else (last+h0)%10),
+    (y+L1)%10 + (if g=0 then (y+eta)%10 else (x+h1)%10))
+
+/-- Three adjacent extras use linked high and low carries, including the
+clock-one delayed high digit from the preceding cell. -/
+def threeOutputs (g last L x y z eta : Nat) : Nat × Nat × Nat × Nat :=
+  let h2 := (z+eta)/10
+  let h1 := (y+h2)/10
+  let h0 := (x+h1)/10
+  let L1 := (x+L)/10
+  let L2 := (y+L1)/10
+  (h0, (x+L)%10 + (if g=0 then (x+h1)%10 else (last+h0)%10),
+    (y+L1)%10 + (if g=0 then (y+h2)%10 else (x+h1)%10),
+    (z+L2)%10 + (if g=0 then (z+eta)%10 else (y+h2)%10))
+
+/-- Projection changes the shorter inward carry; it does not identify it
+with the actual carry beyond the third extra. -/
+theorem three_projection (g last L x y z eta : Nat) :
+    let u := threeOutputs g last L x y z eta
+    (u.1,u.2.1,u.2.2.1)=twoOutputs g last L x y ((z+eta)/10) := by
+  rfl
+
+theorem projected_inward_le_one (z eta : Nat) (hz : z≤18) (heta : eta≤1) :
+    (z+eta)/10≤1 := by
+  omega
+
+/-- Exact actual-row extension and both shorter projections. The public
+width premise is n+3<=width, hence width>=15 when the retained prefix has
+length12. No width conclusion or cap exclusion is asserted. -/
+theorem caps_three_extra_prefix
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (s : Nat) (hs : s≤52) (n : Nat) (hw : n+3≤width)
+    (p : List Nat) (hp : (rows.getD (b+s) []).take n=p) :
+    let Q := rows.getD (b+s) []
+    let R := rows.getD (b+(s+1)) []
+    let x := Q.getD n 0
+    let y := Q.getD (n+1) 0
+    let z := Q.getD (n+2) 0
+    let eta := highCarry (b+s) Q (n+3)
+    x≤18 ∧ y≤18 ∧ z≤18 ∧ eta≤1 ∧
+      Q.take (n+3)=p++[x,y,z] ∧
+      highCarry (b+s) Q (n+2)=(z+eta)/10 ∧
+      highCarry (b+s) Q (n+1)=(y+(z+eta)/10)/10 ∧
+      highCarry (b+s) Q n=(x+(y+(z+eta)/10)/10)/10 ∧
+      partialEdgeB s (p++[x,y,z]) (R.take ((n+3)-advance s)) eta=true ∧
+      partialEdgeB s (p++[x,y]) (R.take ((n+2)-advance s)) ((z+eta)/10)=true ∧
+      partialEdgeB s (p++[x]) (R.take ((n+1)-advance s)) ((y+(z+eta)/10)/10)=true ∧
+      R.take ((n+3)-advance s)=(partialRaw s (p++[x,y,z]) eta).drop (advance s) := by
+  let Q := rows.getD (b+s) []
+  let R := rows.getD (b+(s+1)) []
+  let x := Q.getD n 0
+  let y := Q.getD (n+1) 0
+  let z := Q.getD (n+2) 0
+  let eta := highCarry (b+s) Q (n+3)
+  change Q.take n=p at hp
+  have ht : b+s<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hlen : Q.length=width := (caps_head_data width rows hc (b+s) ht).source_length
+  have hp1 : Q.take (n+1)=p++[x] := by
+    have h := take_succ_getD Q n (by omega)
+    simpa only [hp,x] using h
+  have hp2 : Q.take (n+2)=p++[x,y] := by
+    have h := take_succ_getD Q (n+1) (by omega)
+    simpa only [hp1,y,List.append_assoc,List.cons_append,List.nil_append] using h
+  have hp3 : Q.take (n+3)=p++[x,y,z] := by
+    have h := take_succ_getD Q (n+2) (by omega)
+    simpa only [hp2,z,List.append_assoc,List.cons_append,List.nil_append] using h
+  have h2 := high_carry_step (b+s) Q (n+2) (by omega)
+  change highCarry (b+s) Q (n+2)=(z+eta)/10 at h2
+  have h1 := high_carry_step (b+s) Q (n+1) (by omega)
+  change highCarry (b+s) Q (n+1)=(y+highCarry (b+s) Q (n+2))/10 at h1
+  rw [h2] at h1
+  have h0 := high_carry_step (b+s) Q n (by omega)
+  change highCarry (b+s) Q n=(x+highCarry (b+s) Q (n+1))/10 at h0
+  rw [h1] at h0
+  have edge3 := caps_window_partial_edge width rows hc b hb s hs (n+3) (by omega) hw
+  change partialEdgeB s (Q.take (n+3)) (R.take ((n+3)-advance s)) eta=true at edge3
+  rw [hp3] at edge3
+  have bound := partial_bounds s _ _ _ edge3
+  have edge2 := caps_window_partial_edge width rows hc b hb s hs (n+2) (by omega) (by omega)
+  change partialEdgeB s (Q.take (n+2)) (R.take ((n+2)-advance s)) (highCarry (b+s) Q (n+2))=true at edge2
+  rw [hp2,h2] at edge2
+  have edge1 := caps_window_partial_edge width rows hc b hb s hs (n+1) (by omega) (by omega)
+  change partialEdgeB s (Q.take (n+1)) (R.take ((n+1)-advance s)) (highCarry (b+s) Q (n+1))=true at edge1
+  rw [hp1,h1] at edge1
+  have output := ActualPrefixForward.partial_edge_forward s _ _ _ edge3
+  exact ⟨bound.1 x (by simp),bound.1 y (by simp),bound.1 z (by simp),
+    bound.2,hp3,h2,h1,h0,edge3,edge2,edge1,output.2⟩
+
+#print axioms three_projection
+#print axioms projected_inward_le_one
+#print axioms caps_three_extra_prefix
+end W20ScalarT240.PersistentThirdColumnSupport

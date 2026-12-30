@@ -1,0 +1,99 @@
+function reviewFixed103Boundary(input, H) {
+  const checks=[];
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const check=(name,condition,detail={})=>checks.push({name,pass:!!condition,...detail});
+  const pinEq=(a,b)=>!!a&&!!b&&["git_blob","bytes","sha256"].every(k=>a[k]===b[k]);
+  const textOf=r=>r.text, val=r=>r.value;
+  const P="research/checkpoints/494839-thirteen-103-source-verification";
+  const wf=".github/workflows/p196_thirteen_103_source_verification.yml";
+  const known={
+    base:["f99ac64758944f8532f1614469fc4bec62fd2115","0a4ab743a8deefbc017f58c3e596d5437d61af23","8ed7c4781dc173eb7e4f994a3dbf490961f2f246"],
+    stage:["9c3f1a7fd5aee1fc788895592170530b9aba7abd","bac7a51c411193e3c1d69bc3e3581dff3655c670","f99ac64758944f8532f1614469fc4bec62fd2115"],
+    candidate:["e67765cee0c2184b88615e9a3a0bc2f28fa1f3b8","ff1da9f60d3a06203a51c774e220f5c76f6ed285","9c3f1a7fd5aee1fc788895592170530b9aba7abd"]};
+  for(const [k,[sha,tree,parent]] of Object.entries(known)){
+    const c=input.commits[k].value;
+    check(k+"_commit",c.sha===sha);
+    check(k+"_tree",c.tree.sha===tree);
+    check(k+"_sole_parent",eq(c.parents.map(x=>x.sha),[parent]));
+  }
+  const plan=val(input.stage_plan),bind=val(input.binding),inv=val(input.inverse);
+  const stageExpected=plan.files.map(x=>({...x,path:P+"/"+x.path}));
+  stageExpected.push({path:P+"/"+plan.self_path,...input.stage_plan.pin,mode:"100644"});
+  const candidateExpected=[...bind.expected_candidate_additions_excluding_self,{path:bind.self_path,...input.binding.pin,mode:"100644",status:"A"}];
+  check("stage_plan_scope",plan.prefix===P&&plan.parent===known.base[0]&&plan.parent_tree===known.base[1]&&plan.file_count_excluding_self===152);
+  function leaves(label,actual,expected,count){
+    check(label+"_count",actual.rows.length===count&&expected.length===count);
+    check(label+"_unique",new Set(actual.rows.map(x=>x.path)).size===count&&new Set(expected.map(x=>x.path)).size===count);
+    check(label+"_additions_only",actual.rows.every(x=>x.status==="A"));
+    const m=new Map(actual.rows.map(x=>[x.path,x]));
+    for(const x of expected){const r=m.get(x.path);check(label+"_leaf:"+x.path,!!r&&r.mode===x.mode&&r.git_blob===x.git_blob&&r.bytes===x.bytes,{expected:x,actual:r});}
+    check(label+"_complete_paths",eq([...m.keys()].sort(),expected.map(x=>x.path).sort()));
+  }
+  leaves("stage",input.stage_diff,stageExpected,153);
+  leaves("candidate",input.candidate_diff,candidateExpected,6);
+  check("stage_diff_roots",input.stage_diff.base_tree===known.base[1]&&input.stage_diff.head_tree===known.stage[1]);
+  check("candidate_diff_roots",input.candidate_diff.base_tree===known.stage[1]&&input.candidate_diff.head_tree===known.candidate[1]);
+  check("stage_confined",stageExpected.every(x=>x.path.startsWith(P+"/")&&!x.path.endsWith(".lean")));
+  check("candidate_confined",candidateExpected.every(x=>x.path.startsWith(P+"/")||x.path===wf));
+  const old=val(input.inputs_template),now=val(input.inputs_final);
+  check("baseline_input_pin",pinEq(input.inputs_template.pin,inv.baseline_inputs));
+  check("current_input_pin",pinEq(input.inputs_final.pin,inv.current_inputs));
+  const keys=["source_stage_commit","source_stage_tree","restoration_review","restoration_comparison","controller_review","controller_comparison"];
+  check("six_exact_binding_keys",eq(inv.input_operations.map(x=>x.key),keys));
+  const fwd=JSON.parse(JSON.stringify(old)),back=JSON.parse(JSON.stringify(now));
+  for(const op of inv.input_operations){check("binding_before:"+op.key,eq(old[op.key],op.before));check("binding_after:"+op.key,eq(now[op.key],op.after));fwd[op.key]=op.after;back[op.key]=op.before;}
+  check("whole_config_forward",JSON.stringify(fwd,null,2)+"\n"===textOf(input.inputs_final));
+  check("whole_config_inverse",JSON.stringify(back,null,2)+"\n"===textOf(input.inputs_template));
+  const op=inv.workflow_operation,wt=textOf(input.workflow_template),wn=textOf(input.workflow_final);
+  check("workflow_single_hash",op.count===1&&wt.split(op.before).length===2&&wn.split(op.after).length===2);
+  check("workflow_forward",wt.replace(op.before,op.after)===wn);
+  check("workflow_inverse",wn.replace(op.after,op.before)===wt);
+  check("workflow_config_digest",op.before===input.inputs_template.pin.sha256&&op.after===input.inputs_final.pin.sha256);
+  check("inert_ready",now.ready===false&&bind.ready===false&&val(input.handoff).ready===false);
+  check("stage_binding",now.source_stage_commit===known.stage[0]&&now.source_stage_tree===known.stage[1]);
+
+  const R=val(input.restoration),scope=now.scope;
+  check("exact_scope",eq([scope.subjects,scope.original_dependencies,scope.accepted191_dependencies,scope.other_original_dependencies,scope.total_modules,scope.new_source_axiom_commands],[103,137,100,37,240,63]));
+  check("scope_unchanged",eq(scope,old.scope)&&eq(scope,bind.scope)&&eq(scope,val(input.handoff).scope));
+  check("fixture_gate",now.required_synthetic_tests===35&&bind.required_fixture_cases===35);
+  check("only_twelve_fourteen_selected",eq(now.selected_official_modules,["P196.W20ScalarT240.Terminal45TwelveFourteenCut"]));
+  check("subjects_count",R.subjects.length===103);
+  const smap=new Map(stageExpected.map(x=>[x.path,x]));
+  let prints=0;
+  for(const s of R.subjects){const p=P+"/"+s.stored_source,r=smap.get(p);check("subject_leaf:"+s.module,!!r&&pinEq(r,s.source),{path:p,expected:s.source,actual:r});check("subject_uninvoked:"+s.module,s.prior_status==="NOT_INVOKED");prints+=(s.axiom_commands||[]).length;}
+  check("subject_print_count",prints===63);
+  const selectedReads=[];
+  for(const x of input.full_reads){
+    const expected=x.path.startsWith(P+"/")||x.path===wf?candidateExpected.find(y=>y.path===x.path)||smap.get(x.path):smap.get(P+"/"+x.path);
+    check("full_committed_text:"+x.path,!!expected&&pinEq(H.pin(x.record.text),expected),{pin:x.record.pin});
+    selectedReads.push({path:x.path,pin:x.record.pin});
+  }
+  check("full_read_count",selectedReads.length===12);
+  for(const [name,path,field] of [["controller","gate/controller.py","controller"],["tests","gate/tests.py","tests"],["restoration","gate/RESTORATION.json","restoration"],["basis","gate/OFFICIAL_AUTHENTICATION_BASIS.json","official_success_authentication_basis"]]){
+    check("operative_pin:"+name,pinEq(smap.get(P+"/"+path),now[field]));
+  }
+  check("closed_source_review_bound",pinEq(now.controller_review,input.source_review.pin)&&pinEq(now.controller_comparison,input.source_comparison.pin));
+  check("source_review_unchanged",pinEq(now.controller_review,bind.source_peer)&&pinEq(now.controller_comparison,bind.source_comparison));
+  check("restoration_review_bound",pinEq(now.restoration_review,bind.restoration_peer)&&pinEq(now.restoration_comparison,bind.restoration_comparison));
+  const h=val(input.handoff);
+  check("handoff_candidate",h.candidate.commit===known.candidate[0]&&h.candidate.tree===known.candidate[1]);
+  check("handoff_stage",h.source_stage.commit===known.stage[0]&&h.source_stage.tree===known.stage[1]);
+  check("handoff_inputs_workflow",pinEq(h.inputs,input.inputs_final.pin)&&pinEq(h.workflow,input.workflow_final.pin));
+  check("handoff_binding_inverse",pinEq(h.final_binding,input.binding.pin)&&pinEq(h.binding_inverse,input.inverse.pin));
+  const act=JSON.parse(JSON.stringify(now));act.ready=true;
+  const at=JSON.stringify(act,null,2)+"\n",ap=H.pin(at);
+  const aw=wn.replace(input.inputs_final.pin.sha256,ap.sha256),awp=H.pin(aw);
+  check("activation_input_projection",pinEq(ap,bind.activation_projection.inputs));
+  check("activation_workflow_projection",pinEq(awp,bind.activation_projection.workflow));
+  check("activation_handoff_projection",pinEq(ap,h.activation_projection.inputs)&&pinEq(awp,h.activation_projection.workflow));
+  check("activation_two_paths",eq(bind.activation_projection.expected_changed_paths,[P+"/gate/INPUTS.json",wf]));
+  return {schema:"p196-thirteen103-independent-immutable-boundary-comparison-v1",
+    status:checks.every(x=>x.pass)?"PASS":"FAIL",checks,check_count:checks.length,failures:checks.filter(x=>!x.pass),
+    inputs:Object.fromEntries(Object.entries(input).filter(([k,v])=>v&&v.pin).map(([k,v])=>[k,v.pin])),
+    commits:input.commits,stage_diff:input.stage_diff,candidate_diff:input.candidate_diff,
+    stage_expected:stageExpected,candidate_expected:candidateExpected,full_committed_reads:selectedReads,
+    whole_inverse:{input_operations:inv.input_operations,workflow_operation:op},
+    activation_projection:{inputs:ap,workflow:awp,created:false},scope,
+    method:"Independent immutable Git commit/tree traversal; exact leaf identity and twelve complete committed-text reads; whole config/workflow forward and inverse. Prior closed executable/source/restoration reviews reused without invocation.",
+    qualification:{stage_all_full_text_reads:"Author record only; reviewer independently binds all153 leaf pins and reads six core texts",candidate_all_full_text_reads:"Reviewer six complete reads",reviewer_subject_invocations:0,fixture_invocations:0,model_calls:0,original_payload_reads:0,artifact_acquisitions:0,ref_actions:0,activation:false}};
+}

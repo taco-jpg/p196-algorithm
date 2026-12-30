@@ -1,0 +1,13 @@
+async function readNextFiniteHeaders(limit=24){
+ const H=(new Function("return ("+load("semantic_hashing_source")+")()"))(),all=load("next155_extra_index").value.files,prior=load("next155_extra_reads")||{},wanted=all.filter(f=>!prior[f.module]).slice(0,limit);
+ const out=await Promise.allSettled(wanted.map(async(f)=>{
+  const r=await tools.mcp__codex_apps__github_fetch_blob({repository_full_name:"taco-jpg/p196-algorithm",blob_sha:f.git_blob});
+  if(r.isError||typeof r.structuredContent?.content!=="string")throw Error(JSON.stringify(r));
+  const t=r.structuredContent.content,p=H.pin(t);if(p.git_blob!==f.git_blob||p.bytes!==f.bytes||p.sha256!==f.sha256)throw Error("pin "+f.module);
+  const namespaces=[...t.matchAll(/^namespace ([A-Za-z0-9_.]+)$/gm)].map(m=>m[1]);if(namespaces.length!==1)throw Error("namespace "+f.module);
+  const prints=[...t.matchAll(/^#print axioms ([A-Za-z0-9_.]+)$/gm)].map(m=>m[1]);
+  prior[f.module]={module:f.module,source:p,stored_source:f.path,imports:[...t.matchAll(/^import (.+)$/gm)].map(m=>m[1]),namespace:namespaces[0],source_print_commands:prints.map(x=>"#print axioms "+x),printed_declarations:prints.map(x=>x.startsWith("W20ScalarT240.")?x:namespaces[0]+"."+x),selection:f.kind,prior_status:"NOT_INVOKED",new_compile_requested:false,metadata_method:"Complete source read and hash comparison; imports, namespace and exact print lines projected only. Existing mathematical peer is reused."};
+  store("next155_extra_reads",prior);return {module:f.module,prints:prints.length};
+ }));
+ return {attempted:wanted.length,totalCollected:Object.keys(prior).length,successes:out.filter(r=>r.status==="fulfilled").length,errors:out.map((r,i)=>r.status==="rejected"?{module:wanted[i].module,error:String(r.reason)}:null).filter(Boolean)};
+}

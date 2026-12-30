@@ -1,0 +1,89 @@
+function checkFifteenSixthOne(api,extract,H,draft,cone,prior){
+ const checks=[];const check=(id,pass,detail)=>{checks.push({id,pass:!!pass,...(detail?{detail}:{})});};
+ const sources=new Map(api.whole_sources.map(s=>[s.module,s]));
+ const ownModules=[...new Set(api.own.map(r=>r.module))];
+ check("counts/own",api.own.length===17);check("counts/called",api.called.length===190);
+ check("counts/whole",api.whole_sources.length===33);check("counts/prints",api.prints.length===10);
+ check("sources/unique",sources.size===api.whole_sources.length);
+ for(const s of api.whole_sources){
+  const p=H.pin(s.source_text);check("source/"+s.module+"/identity",JSON.stringify(p)===JSON.stringify(s.pin));
+  check("source/"+s.module+"/path",typeof s.path==="string"&&s.path.endsWith(".lean.txt"));
+ }
+ for(const r of [...api.own,...api.called]){
+  const s=sources.get(r.module),id=r.module+"."+r.name;
+  check(id+"/supplier",!!s&&r.source.git_blob===s.pin.git_blob&&r.source_file===s.path);
+  check(id+"/reconstruction",r.type+r.separator+r.body===r.full);
+  check(id+"/full-pin",JSON.stringify(H.pin(r.full))===JSON.stringify(r.full_pin));
+  check(id+"/type-pin",JSON.stringify(H.pin(r.type))===JSON.stringify(r.type_pin));
+  check(id+"/body-pin",JSON.stringify(H.pin(r.body))===JSON.stringify(r.body_pin));
+  if(s){const q=r.span,start=q.byte_start??q.start_byte,end=q.byte_end??q.end_byte;
+   check(id+"/utf8-span",Array.from(H.utf8(s.source_text).slice(start,end)).join(",")===Array.from(H.utf8(r.full)).join(","));
+   check(id+"/char-span",s.source_text.slice(q.char_start,q.char_end)===r.full);
+  }
+ }
+ for(const mod of ownModules){
+  const s=sources.get(mod),records=extract(s.source_text,s.module,s.pin,s.path,H);
+  const expected=api.own.filter(r=>r.module===mod);
+  check(mod+"/declarations",JSON.stringify(records)===JSON.stringify(expected));
+  check(mod+"/clean",!/\b(sorry|admit|native_decide|unsafe|by_contra)\b/.test(s.source_text));
+  check(mod+"/options",s.source_text.includes("set_option autoImplicit false")&&s.source_text.includes("set_option Elab.async false"));
+  const actual=[...s.source_text.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);
+  const listed=api.prints.filter(p=>p.module===mod).map(p=>p.selector);
+  check(mod+"/prints",JSON.stringify(actual)===JSON.stringify(listed));
+ }
+
+ const own=n=>api.own.find(r=>r.name===n),called=(m,n)=>api.called.find(r=>r.module.endsWith("."+m)&&r.name===n);
+ const oldRecords=[...prior.own,...prior.called];check("retained/count",oldRecords.length===190);
+ for(const r of oldRecords){const n=api.called.find(n=>n.module===r.module&&n.name===r.name);
+ check("retained/"+r.module+"."+r.name,!!n&&n.full===r.full&&n.type===r.type&&n.body===r.body&&n.separator===r.separator&&JSON.stringify(n.source)===JSON.stringify(r.source));}
+ const late=own("caps_phase76_1204_three_four_sixth_cover"),actual=own("caps_third15_fifth15_sixth_cover"),run=own("run_fifth15_one_sixth_cover");
+ const facts=[
+ ["width/core6",run.type.includes("(hw : 6≤width)")],
+ ["width/late6",late.type.includes("(hw : 6≤width)")],
+ ["width/actual7",actual.type.includes("(hw : 7≤width)")],
+ ["actual/samecaps",actual.type.includes("capsB width rows=true")&&actual.type.includes("base=0 ∨ base=80 ∨ base=160")],
+ ["actual/entry",actual.type.includes("(base+73) []).getD 2 0=15")&&actual.type.includes("(base+73) []).getD 4 0=15")],
+ ["actual/cover",[9,10,12,13,14,16,17].every(n=>actual.type.includes("getD 5 0="+n))&&!actual.type.includes("getD 5 0=11")],
+ ["actual/same-run",actual.body.includes("Run base width A B C D s")&&actual.body.includes("caps_run width rows hc base hb")],
+ ["actual/prior-profile",actual.body.includes("caps_third15_fifth15_profile width rows hc base hb hw hz hf")],
+ ["actual/correlated-fifth",actual.body.includes("have d4 : D.getD 4 0=3+(s 5).hiC")],
+ ["actual/prefix",actual.body.includes("D.take 6=[1,2,0,4,D.getD 4 0,D.getD 5 0]")],
+ ["actual/conditional",actual.body.includes("((s 5).hiC=0")&&actual.body.includes("((s 5).hiC=1")],
+ ["run/typed-columns",[4,5].every(i=>run.body.includes("Column (s "+i+") (s "+(i+1)+")"))],
+ ["run/accessor",run.body.includes("have columns := hr.2.2.2.2.2.2.2.2.2.2\n")],
+ ["run/delayed12",run.body.includes("(12+(s 5).hiB)%10=2+(s 5).hiB")],
+ ["run/distinct-cuts",run.body.includes("(s 5).hiB (s 6).hiB")&&run.body.includes("(s 6).hiC (D.getD 5 0)")],
+ ["late/crop",late.body.includes("take 5=\n      step 76 ((rows.getD (base+76) []).take 6) a")],
+ ["late/three-edges",[76,77,78].every(t=>late.body.includes("have e"+t+" := caps_late_partial_edge")&&late.body.includes("step"+t+"_"))],
+ ["late/actual-inlets",["let a := actualInlet rows base 76 6","let b := actualInlet rows base 77 5","let r := actualInlet rows base 77 4","let c := actualInlet rows base 78 5","let e := actualInlet rows base 79 5"].every(x=>late.body.includes(x))],
+ ["late/quotient77",late.body.includes("have quotient77 : r=(t+b)/10")],
+ ["late/quotient79",late.body.includes("have quotient79 : actualInlet rows base 79 4=(v+e)/10")],
+ ["late/actual79-bound",late.body.includes("LatePrefixBoundary.caps_phase79_partial_edge")],
+ ["late/profile-projection",late.body.includes("have lp := late.2.2.2.2.1")],
+ ["late/actual-fourth8",late.body.includes("caps_phase77_four_eight_inlet_zero")],
+ ["late/typed-getD",["fourth77","fifth77","fifth79"].every(n=>late.body.includes("have "+n+" :"))],
+ ["late/three-set",late.type.includes("d=3 → w=8 ∨ w=9 ∨ w=17 ∨ w=18")],
+ ["late/four-set",late.type.includes("d=4 → w=0 ∨ w=1 ∨ w=10")],
+ ["pure/three",own("three_late_sixth").type.includes("(qt : (t+b)/10=1)")&&own("three_late_sixth").type.includes("(qv : (v+e)/10=1)")],
+ ["pure/four",own("four_late_sixth").type.includes("(qt : (t+b)/10=0)")&&own("four_late_sixth").type.includes("(qv : (v+e)/10=0)")],
+ ["pure/exclusions",["one_not_eleven","one_not_fifteen","one_not_eighteen"].every(n=>own("one_sixth_arithmetic").body.includes(n))],
+ ["scope/no-native",api.status==="SOURCE_ONLY_ALL_THREE_NOT_INVOKED"&&api.scope.query_invocations===0&&api.scope.native_invocations===0],
+ ["called/prior",called("Terminal73FifteenSixth","caps_third15_fifth15_profile")?.source.git_blob==="8dfb1368ccb76c65af57cb85ffea3e171ad65095"],
+ ["called/low-profile",called("Terminal77FourFourthClosed","caps_phase76_zero_four_fifth_refined")?.source.git_blob==="0dc49023e094711d7e391b5bf6a09c56eb06b547"],
+ ["called/fourth8",called("Terminal77FourReturnRefined","caps_phase77_four_eight_inlet_zero")?.source.git_blob==="95d4c6527978215c6d5a98864b41b69f5c8384c4"],
+ ["called/carry",!!called("ColumnNormalization","highCarryAt_eq")],
+ ["called/inlet",!!called("Terminal76BoundaryActual","actualInlet")],
+ ["called/forward",!!called("ActualPrefixForward","partial_edge_forward")],
+ ["cone/scope",JSON.stringify(cone.scope)===JSON.stringify({new_subjects:1,retained_original_imports:2,total_modules:3,subject_prints:4})],
+ ["cone/order",cone.dependency_order.map(x=>x.module.split(".").at(-1)).join(",")==="Spec,Terminal73WholeSuffixDefs,Terminal73FifteenSixthOneCore"],
+ ["cone/selected",cone.retained_original_metadata.selected.length===2]
+ ];for(const [id,pass]of facts)check(id,pass);
+ for(const r of cone.retained_original_metadata.selected){const s=sources.get(r.module);check("cone/"+r.module+"/source",r.source?r.source.git_blob===s.pin.git_blob:r.source_sha256===s.pin.sha256);check("cone/"+r.module+"/object",r.read_only===true&&!!r.object.git_blob&&r.object.bytes>0);}
+ check("draft/old",JSON.stringify(H.pin(draft.old_full))===JSON.stringify(draft.old));
+ check("draft/current",JSON.stringify(H.pin(draft.current_full))===JSON.stringify(draft.current));
+ let f=draft.old_full;for(const o of draft.operations){check("draft/forward-unique/"+o.old_text,f.split(o.old_text).length===2);f=f.replace(o.old_text,o.new_text);}check("draft/forward",f===draft.current_full);
+ let b=draft.current_full;for(const o of [...draft.operations].reverse()){check("draft/reverse-unique/"+o.new_text,b.split(o.new_text).length===2);b=b.replace(o.new_text,o.old_text);}check("draft/reverse",b===draft.old_full);
+ const old=extract(draft.old_full,late.module,draft.old,"history/LATE_DRAFT.lean.txt",H),now=api.own.filter(r=>r.module===late.module);
+ check("draft/types",old.length===now.length&&old.every((r,i)=>r.type===now[i].type));
+ return {schema:"P196_FIFTEEN_SIXTH_ONE_STATIC_COMPARISON_V1",total:checks.length,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks,scope:"Source/API/byte/caller and retained original metadata only; no physical predicate, graph, query, object decode, installation or native invocation."};
+}

@@ -1,0 +1,37 @@
+{
+  "before_path": "/workspace/scratch/494839441414/runtime_pending/checkpoint249/restore_root_phase11_one_second_once.py",
+  "before": {
+    "git_blob": "96f5bddbf90309b7adb3e1f2042168b1353b2cfc",
+    "bytes": 3637,
+    "sha256": "55dcb0a10675bbe4e56419d80899ff5f23d23647f2d12acb0a88894f876f69c5"
+  },
+  "before_text": "from pathlib import Path\nimport hashlib, json, os\n\nROOT = Path('/workspace/scratch/494839441414')\nBASE = ROOT / 'runtime_pending/actual_continuation/phase11_one_second'\nDEST = ROOT / 'root_pending/checkpoint235/native/objects'\nRECEIPT = ROOT / 'runtime_pending/checkpoint249/ROOT_PHASE11_ONE_SECOND_CURRENT.json'\ndef pin(b):\n    return {'git_blob': hashlib.sha1(b'blob ' + str(len(b)).encode() + b'\\0' + b).hexdigest(),\n            'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest()}\n\nassert not RECEIPT.exists(), 'copy outcome already recorded; reconcile instead of repeating'\nauth_raw = (BASE / 'AUTHENTICATION.json').read_bytes(); auth = json.loads(auth_raw)\naccepted_raw = (BASE / 'ACCEPTED_ORIGINALS.json').read_bytes(); accepted = json.loads(accepted_raw)\nimports_raw = (BASE / 'IMPORTS.json').read_bytes(); imports = json.loads(imports_raw)\nassert auth['status'] == 'ORIGINAL_OUTCOMES_AUTHENTICATED' and auth['fail_checks'] == 0\nassert auth['accepted_count'] == len(accepted) and len(imports['installed']) == 26\nexpected = ['173c290f76b4f5025a0366b1c841aa2f8ffda03d', '55b4f6e870c2764e90cda1315f966363c9ffadd7']\nassert [x['source']['git_blob'] for x in auth['source_outcomes']] == expected\nfor row in accepted:\n    observed = next(x for x in auth['source_outcomes'] if x['module'] == row['module'])\n    assert observed['status'] == 'PASS' and observed['result'] == row['process']\n    assert row['authentication'] == pin(auth_raw) and row['object'] == observed['object']\nrows = imports['installed'] + accepted\nassert len(rows) == len({x['module'] for x in rows}) == 26 + len(accepted)\nrecords, copied, copied_bytes = [], 0, 0\nfor original in rows:\n    source = Path(original['path']); data = source.read_bytes()\n    assert pin(data) == original['object'] and source.stat().st_mode & 0o222 == 0\n    target = DEST / Path(*original['module'].split('.')).with_suffix('.olean')\n    target.parent.mkdir(parents=True, exist_ok=True)\n    before_mode = target.stat().st_mode & 0o777 if target.exists() else None\n    action = 'EXACT_EXISTING_ORIGINAL_REUSED_WITH_MODE_PRESERVED'\n    if not target.exists():\n        with target.open('xb') as f:\n            f.write(data); f.flush(); os.fsync(f.fileno())\n        os.chmod(target, 0o444)\n        copied += 1; copied_bytes += len(data)\n        action = 'EXACT_ACCEPTED_ORIGINAL_COPIED_READ_ONLY'\n    assert pin(target.read_bytes()) == original['object']\n    after_mode = target.stat().st_mode & 0o777\n    assert after_mode == (before_mode if before_mode is not None else 0o444)\n    records.append({'original': original, 'destination': str(target), 'action': action,\n                    'before_mode': before_mode, 'after_mode': after_mode})\nvalue = {'schema': 'p196-root-phase11-one-second-copy-v1', 'status': 'ALL_SELECTED_ACCEPTED_ORIGINALS_EXACT',\n         'source_inventory': pin(imports_raw), 'accepted_originals': pin(accepted_raw),\n         'authentication': pin(auth_raw), 'records': records, 'count': len(records),\n         'copied': copied, 'bytes_copied': copied_bytes,\n         'current_accepted_sources': [x['source'] for x in accepted],\n         'current_failed_or_blocked_sources': [x for x in auth['source_outcomes'] if x['status'] != 'PASS'],\n         'compiler_invocations': 0, 'accepted_replays': 0, 'original_endpoint_requests': 0}\ndata = (json.dumps(value, indent=2) + '\\n').encode()\nwith RECEIPT.open('xb') as f:\n    f.write(data); f.flush(); os.fsync(f.fileno())\nassert RECEIPT.read_bytes() == data\nprint(json.dumps({'receipt': pin(data), 'count': len(records), 'copied': copied,\n                  'bytes_copied': copied_bytes, 'accepted_subjects': len(accepted)}))\n",
+  "after": {
+    "git_blob": "a8eafe9a5cfc197466662386cbbe77e8e45ad131",
+    "bytes": 3687,
+    "sha256": "e3140b0521dba161280084b196b47f18c9b50fefd02ed6fb27b47a96269af175"
+  },
+  "edits": [
+    {
+      "before": "phase11_one_second",
+      "after": "return_seven_actuals"
+    },
+    {
+      "before": "PHASE11_ONE_SECOND",
+      "after": "RETURN_SEVEN_ACTUALS"
+    },
+    {
+      "before": "phase11-one-second",
+      "after": "return-seven-actuals"
+    },
+    {
+      "before": "== 26",
+      "after": "== 49"
+    },
+    {
+      "before": "['173c290f76b4f5025a0366b1c841aa2f8ffda03d', '55b4f6e870c2764e90cda1315f966363c9ffadd7']",
+      "after": "['5a57ca9c7bff995744745df8686b678501167251', 'e38a4e8eef48dcde64558444614061eb09823272', '8fc7d75a287aa7d6712a04d00a6226e7e8727b08']"
+    }
+  ],
+  "whole_forward_inverse_exact": true
+}

@@ -1,0 +1,183 @@
+import P196.W20ScalarT240.Terminal0PairPullback
+import P196.W20ScalarT240.Terminal76BoundaryRange
+import P196.W20ScalarT240.LatePrefixBoundary
+import P196.W20ScalarT240.LatePrefixTransport
+import P196.W20ScalarT240.Terminal73TwoCell
+
+/-! Same-caps phase76-to-next-base restriction. Every inlet is the original
+row's omitted-suffix carry. The actual239-to-0 boundary is retained. -/
+namespace W20ScalarT240.Terminal76Boundary
+open ExceptionalPrefix ActualPrefixForward LatePrefixTransport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+def actualInlet (rows : List (List Nat)) (b s k : Nat) : Nat :=
+  (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2
+
+private theorem take3_of_pair (q : List Nat) (a b c : Nat)
+    (hlen : 3 ≤ q.length) (hp : q.take 2 = [a,b])
+    (hc : q.getD 2 0 = c) : q.take 3 = [a,b,c] := by
+  cases q with
+  | nil => simp at hlen
+  | cons x q =>
+      cases q with
+      | nil => simp at hlen
+      | cons y q =>
+          cases q with
+          | nil => simp at hlen
+          | cons z q =>
+              have hx : x = a := congrArg (fun r : List Nat => r.getD 0 0) hp
+              have hy : y = b := congrArg (fun r : List Nat => r.getD 1 0) hp
+              have hz : z = c := hc
+              change [x,y,z] = [a,b,c]
+              rw [hx, hy, hz]
+
+private theorem caps_transport
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 3 ≤ width)
+    (x : Nat) (hx : x ≤ 18)
+    (hentry : (rows.getD (b+76) []).take 3 = [1,2,x]) :
+    let c := actualInlet rows b 76 3
+    let d := actualInlet rows b 77 2
+    let e := actualInlet rows b 78 2
+    let f := actualInlet rows b 79 2
+    let y := x % 10 + 2 + (x+c)/10
+    let z := y % 10 + (y+d) % 10
+    let v := z % 10 + 7 + (z+e)/10
+    let w := v % 10 + (v+f) % 10
+    c ≤ 1 ∧ d ≤ 1 ∧ e ≤ 1 ∧ f ≤ 1 ∧ Chain x c d e f ∧
+    (rows.getD (b+77) []).take 2 = [3,y] ∧
+    (rows.getD (b+78) []).take 2 = [7,z] ∧
+    (rows.getD (b+79) []).take 2 = [8,v] ∧
+    (rows.getD ((b+80)%240) []).take 2 = [17,w] := by
+  let c := actualInlet rows b 76 3
+  let d := actualInlet rows b 77 2
+  let e := actualInlet rows b 78 2
+  let f := actualInlet rows b 79 2
+  let y := x % 10 + 2 + (x+c)/10
+  let z := y % 10 + (y+d) % 10
+  let v := z % 10 + 7 + (z+e)/10
+  let w := v % 10 + (v+f) % 10
+  have h76 : c ≤ 1 ∧ (rows.getD (b+77) []).take 2 =
+      step 76 ((rows.getD (b+76) []).take 3) c :=
+    partial_edge_forward 76 _ _ c
+      (caps_late_partial_edge width rows hc b hb 76 (by decide) (by decide)
+        3 (by decide) hw)
+  have h77 : d ≤ 1 ∧ (rows.getD (b+78) []).take 2 =
+      step 77 ((rows.getD (b+77) []).take 2) d :=
+    partial_edge_forward 77 _ _ d
+      (caps_late_partial_edge width rows hc b hb 77 (by decide) (by decide)
+        2 (by decide) (by omega))
+  have h78 : e ≤ 1 ∧ (rows.getD (b+79) []).take 2 =
+      step 78 ((rows.getD (b+78) []).take 2) e :=
+    partial_edge_forward 78 _ _ e
+      (caps_late_partial_edge width rows hc b hb 78 (by decide) (by decide)
+        2 (by decide) (by omega))
+  have h79 : f ≤ 1 ∧ (rows.getD ((b+80)%240) []).take 2 =
+      step 79 ((rows.getD (b+79) []).take 2) f :=
+    partial_edge_forward 79 _ _ f
+      (LatePrefixBoundary.caps_phase79_partial_edge width rows hc b hb
+        2 (by decide) (by omega))
+  have cb := h76.1
+  have db := h77.1
+  have eb := h78.1
+  have fb := h79.1
+  have yb : y ≤ 18 := by dsimp only [y]; omega
+  have zb : z ≤ 18 := by dsimp only [z]; omega
+  have vb : v ≤ 18 := by dsimp only [v]; omega
+  have wb : w ≤ 18 := by dsimp only [w]; omega
+  have q77 : (rows.getD (b+77) []).take 2 = [3,y] := by
+    have h := h76.2
+    rw [hentry, step76 x c hx cb] at h
+    exact h
+  have q78raw := h77.2
+  rw [q77, step77 y d yb db] at q78raw
+  have hg78 := caps_late_head_guard width rows hc b hb
+    78 (by decide) (by decide) 2 (by decide)
+  have hh78 : headDigit ((rows.getD (b+78) []).take 2) = 7 := by
+    simpa only [headGuard, decide_eq_true_eq,
+      show headDomain 78 = [7] by rfl, List.mem_singleton] using hg78
+  have h78head := congrArg headDigit q78raw
+  change headDigit ((rows.getD (b+78) []).take 2) = 7+(y+d)/10 at h78head
+  have hzero : (y+d)/10 = 0 := by omega
+  have q78 : (rows.getD (b+78) []).take 2 = [7,z] := by
+    rw [hzero] at q78raw
+    exact q78raw
+  have q79 : (rows.getD (b+79) []).take 2 = [8,v] := by
+    have h := h78.2
+    rw [q78, step78 z e zb eb] at h
+    exact h
+  have q0raw := h79.2
+  rw [q79, step79 v f vb fb] at q0raw
+  have hh0 := LatePrefixBoundary.caps_next_base_head width rows hc b hb
+    2 (by decide)
+  have h0head := congrArg headDigit q0raw
+  change headDigit ((rows.getD ((b+80)%240) []).take 2) =
+    16+(v+f)/10 at h0head
+  have hfirst : 16+(v+f)/10 = 17 := by omega
+  have q0 : (rows.getD ((b+80)%240) []).take 2 = [17,w] := by
+    rw [hfirst] at q0raw
+    exact q0raw
+  have allowed := caps_next_base_second width rows hc b hb (by omega) w wb q0
+  have chain : Chain x c d e f := by
+    change (y+d)/10 = 0 ∧ 16+(v+f)/10 = 17 ∧ (w=3 ∨ w=12)
+    exact ⟨hzero, hfirst, allowed⟩
+  exact ⟨cb, db, eb, fb, chain, q77, q78, q79, q0⟩
+
+/-- Uniform boundary restriction for the SAME actual third coefficient5..10. -/
+theorem caps_third76_range
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 3 ≤ width)
+    (hx0 : 5 ≤ (rows.getD (b+76) []).getD 2 0)
+    (hx1 : (rows.getD (b+76) []).getD 2 0 ≤ 10) :
+    (rows.getD (b+76) []).getD 2 0 = 7 ∧
+    actualInlet rows b 77 2 = 0 ∧ actualInlet rows b 79 2 = 0 ∧
+    (rows.getD (b+77) []).take 2 = [3,9] ∧
+    (rows.getD (b+78) []).take 2 = [7,18] ∧
+    (rows.getD (b+79) []).take 2 = [8,16] ∧
+    (rows.getD ((b+80)%240) []).take 2 = [17,12] := by
+  let x := (rows.getD (b+76) []).getD 2 0
+  let c := actualInlet rows b 76 3
+  let d := actualInlet rows b 77 2
+  let e := actualInlet rows b 78 2
+  let f := actualInlet rows b 79 2
+  let y := x % 10 + 2 + (x+c)/10
+  let z := y % 10 + (y+d) % 10
+  let v := z % 10 + 7 + (z+e)/10
+  let w := v % 10 + (v+f) % 10
+  have hp : (rows.getD (b+76) []).take 2 = [1,2] := by
+    simpa only [Terminal73TwoCell.live76, List.mem_singleton] using
+      Terminal73TwoCell.caps_pair76 width rows hc b hb (by omega)
+  have hlen := (caps_head_data width rows hc (b+76) (by omega)).source_length
+  have hentry : (rows.getD (b+76) []).take 3 = [1,2,x] :=
+    take3_of_pair _ 1 2 x (by omega) hp rfl
+  have htransport := caps_transport width rows hc b hb hw x (by omega) hentry
+  rcases htransport with ⟨cb, db, eb, fb, chain, q77, q78, q79, q0⟩
+  have hforced := chain_five_ten x c d e f hx0 hx1 cb db eb fb chain
+  rcases hforced with ⟨hx7, hd0, hf0⟩
+  have hy : y = 9 := by dsimp only [y]; omega
+  have hz : z = 18 := by dsimp only [z]; omega
+  have hv : v = 16 := by dsimp only [v]; omega
+  have hw' : w = 12 := by dsimp only [w]; omega
+  change (rows.getD (b+77) []).take 2 = [3,y] at q77
+  change (rows.getD (b+78) []).take 2 = [7,z] at q78
+  change (rows.getD (b+79) []).take 2 = [8,v] at q79
+  change (rows.getD ((b+80)%240) []).take 2 = [17,w] at q0
+  exact ⟨hx7, hd0, hf0, by simpa only [hy] using q77,
+    by simpa only [hz] using q78, by simpa only [hv] using q79,
+    by simpa only [hw'] using q0⟩
+
+theorem caps_third76_nine_ten_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw : 3 ≤ width)
+    (hthird : (rows.getD (b+76) []).getD 2 0 = 9 ∨
+      (rows.getD (b+76) []).getD 2 0 = 10) : False := by
+  have h := caps_third76_range width rows hc b hb hw (by omega) (by omega)
+  have hseven := h.1
+  omega
+
+#print axioms caps_third76_range
+#print axioms caps_third76_nine_ten_excluded
+end W20ScalarT240.Terminal76Boundary

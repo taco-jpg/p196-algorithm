@@ -1,0 +1,143 @@
+import P196.W20ScalarT240.CyclicPrefixPhysical
+
+/-! Source-only staged prefix certificate interface. Every stage uses an
+independent actual cyclic prefix chain, not a shared carry witness. -/
+namespace W20ScalarT240.OuterTen53StagedCore
+open ExceptionalPrefix CyclicPrefixPhysical
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+def stagedB (t : Nat) : List Nat → List Nat → Bool
+  | [], _ => true
+  | n::ns, p => (List.range 19).any fun x =>
+      cyclicPrefixChainB n t (p++[x]) && stagedB t ns (p++[x])
+
+theorem staged_cons (t n : Nat) (ns p : List Nat) (x : Nat)
+    (hx : x≤18) (h : cyclicPrefixChainB n t (p++[x])=true)
+    (hs : stagedB t ns (p++[x])=true) :
+    stagedB t (n::ns) p=true := by
+  simp only [stagedB]
+  apply List.any_eq_true.mpr
+  refine ⟨x,List.mem_range.mpr (by omega),?_⟩
+  simp only [Bool.and_eq_true]
+  exact ⟨h,hs⟩
+
+private theorem take_ten (Q : List Nat) (h : 10≤Q.length) :
+    Q.take 10=[Q.getD 0 0,Q.getD 1 0,Q.getD 2 0,Q.getD 3 0,Q.getD 4 0,Q.getD 5 0,Q.getD 6 0,Q.getD 7 0,Q.getD 8 0,Q.getD 9 0] := by
+  cases Q with
+  | nil => simp at h
+  | cons a0 Q =>
+    cases Q with
+    | nil => simp at h
+    | cons a1 Q =>
+      cases Q with
+      | nil => simp at h
+      | cons a2 Q =>
+        cases Q with
+        | nil => simp at h
+        | cons a3 Q =>
+          cases Q with
+          | nil => simp at h
+          | cons a4 Q =>
+            cases Q with
+            | nil => simp at h
+            | cons a5 Q =>
+              cases Q with
+              | nil => simp at h
+              | cons a6 Q =>
+                cases Q with
+                | nil => simp at h
+                | cons a7 Q =>
+                  cases Q with
+                  | nil => simp at h
+                  | cons a8 Q =>
+                    cases Q with
+                    | nil => simp at h
+                    | cons a9 Q => rfl
+
+private theorem room (k : Fin 3) :
+    movingCount 24 (53+80*k.val)<7 ∧
+    movingCount 28 (53+80*k.val)<8 ∧
+    movingCount 32 (53+80*k.val)<9 ∧
+    movingCount 36 (53+80*k.val)<10 := by
+  rcases k with ⟨k,hk⟩
+  have hc : k=0 ∨ k=1 ∨ k=2 := by omega
+  rcases hc with rfl | rfl | rfl <;> decide +kernel
+
+/-- All four tests are necessary on the same original row. -/
+theorem caps_staged (width : Nat) (rows : List (List Nat))
+    (hw : 10≤width) (h : capsB width rows=true) (k : Fin 3) :
+    stagedB (53+80*k.val) [24,28,32,36]
+      ((rows.getD (53+80*k.val) []).take 6)=true := by
+  have hk := k.isLt
+  let t := 53+80*k.val
+  let Q := rows.getD t []
+  change stagedB t [24,28,32,36] (Q.take 6)=true
+  have ht : t<240 := by dsimp [t]; omega
+  have hlen : Q.length=width := (caps_head_data width rows h t ht).source_length
+  have hs10 := take_ten Q (by omega)
+  have hs6 : Q.take 6=[Q.getD 0 0,Q.getD 1 0,Q.getD 2 0,Q.getD 3 0,Q.getD 4 0,Q.getD 5 0] := by
+    have hh := congrArg (fun A : List Nat => A.take 6) hs10
+    simpa [List.take_take] using hh
+  have hs7 : Q.take 7=[Q.getD 0 0,Q.getD 1 0,Q.getD 2 0,Q.getD 3 0,Q.getD 4 0,Q.getD 5 0,Q.getD 6 0] := by
+    have hh := congrArg (fun A : List Nat => A.take 7) hs10
+    simpa [List.take_take] using hh
+  have hs8 : Q.take 8=[Q.getD 0 0,Q.getD 1 0,Q.getD 2 0,Q.getD 3 0,Q.getD 4 0,Q.getD 5 0,Q.getD 6 0,Q.getD 7 0] := by
+    have hh := congrArg (fun A : List Nat => A.take 8) hs10
+    simpa [List.take_take] using hh
+  have hs9 : Q.take 9=[Q.getD 0 0,Q.getD 1 0,Q.getD 2 0,Q.getD 3 0,Q.getD 4 0,Q.getD 5 0,Q.getD 6 0,Q.getD 7 0,Q.getD 8 0] := by
+    have hh := congrArg (fun A : List Nat => A.take 9) hs10
+    simpa [List.take_take] using hh
+  have he : edgeB width t Q (rows.getD ((t+1)%240) [])=true := by
+    have hh := h
+    simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at hh
+    exact (List.all_eq_true.mp hh.2) t (List.mem_range.mpr ht)
+  have hpart := edge_partial_prefix width t Q
+    (rows.getD ((t+1)%240) []) 10 he ht (by decide) hw
+  rw [hs10] at hpart
+  simp only [partialEdgeB,Bool.and_eq_true,decide_eq_true_eq] at hpart
+  have hb := hpart.1.1.1.1.2
+  have hb6 : Q.getD 6 0≤18 :=
+    of_decide_eq_true (List.all_eq_true.mp hb _ (by simp))
+  have hb7 : Q.getD 7 0≤18 :=
+    of_decide_eq_true (List.all_eq_true.mp hb _ (by simp))
+  have hb8 : Q.getD 8 0≤18 :=
+    of_decide_eq_true (List.all_eq_true.mp hb _ (by simp))
+  have hb9 : Q.getD 9 0≤18 :=
+    of_decide_eq_true (List.all_eq_true.mp hb _ (by simp))
+  have hr := room k
+  have h7 := caps_cyclic_prefix_chain width rows h 24 t 7 ht (by omega) hr.1
+  change cyclicPrefixChainB 24 t (Q.take 7)=true at h7
+  have e7 : Q.take 6++[Q.getD 6 0]=Q.take 7 := by
+    rw [hs6,hs7]
+  have h8 := caps_cyclic_prefix_chain width rows h 28 t 8 ht (by omega) hr.2.1
+  change cyclicPrefixChainB 28 t (Q.take 8)=true at h8
+  have e8 : Q.take 7++[Q.getD 7 0]=Q.take 8 := by
+    rw [hs7,hs8]
+  have h9 := caps_cyclic_prefix_chain width rows h 32 t 9 ht (by omega) hr.2.2.1
+  change cyclicPrefixChainB 32 t (Q.take 9)=true at h9
+  have e9 : Q.take 8++[Q.getD 8 0]=Q.take 9 := by
+    rw [hs8,hs9]
+  have h10 := caps_cyclic_prefix_chain width rows h 36 t 10 ht (by omega) hr.2.2.2
+  change cyclicPrefixChainB 36 t (Q.take 10)=true at h10
+  have e10 : Q.take 9++[Q.getD 9 0]=Q.take 10 := by
+    rw [hs9,hs10]
+  have st10 : stagedB t [36] (Q.take 9)=true :=
+    staged_cons t 36 [] _ (Q.getD 9 0) hb9
+      (by rw [e10]; exact h10) (rfl)
+  have st9 : stagedB t [32,36] (Q.take 8)=true :=
+    staged_cons t 32 [36] _ (Q.getD 8 0) hb8
+      (by rw [e9]; exact h9) (by rw [e9]; exact st10)
+  have st8 : stagedB t [28,32,36] (Q.take 7)=true :=
+    staged_cons t 28 [32,36] _ (Q.getD 7 0) hb7
+      (by rw [e8]; exact h8) (by rw [e8]; exact st9)
+  have st7 : stagedB t [24,28,32,36] (Q.take 6)=true :=
+    staged_cons t 24 [28,32,36] _ (Q.getD 6 0) hb6
+      (by rw [e7]; exact h7) (by rw [e7]; exact st8)
+  exact st7
+
+#print axioms staged_cons
+#print axioms caps_staged
+end W20ScalarT240.OuterTen53StagedCore

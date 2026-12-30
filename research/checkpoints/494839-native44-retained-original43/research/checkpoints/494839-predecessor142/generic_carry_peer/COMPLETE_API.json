@@ -1,0 +1,1415 @@
+{
+  "schema": "p196-boundary-pair-independent-complete-api-v1",
+  "status": "FULL_SOURCE_API_REVIEW_NOT_INVOKED",
+  "subjects": [
+    {
+      "module": "P196.W20ScalarT240.ClockOneBoundaryCompatibility",
+      "source": {
+        "git_blob": "1623f471bdb4a3c439648503663422ddca1b034f",
+        "bytes": 4416,
+        "sha256": "88b2e8acfbf8e4858ca206afab27003c18e6f7a2e14748592d67d0b315fa9208"
+      },
+      "imports": [
+        "P196.W20ScalarT240.MovingBoundaryCompatibility",
+        "P196.W20ScalarT240.StationaryNineTail"
+      ],
+      "prints": [
+        "edge_boundary_compatible",
+        "caps_boundary_compatible"
+      ],
+      "declarations": [
+        {
+          "name": "boundaryCompatible",
+          "kind": "def",
+          "private": false,
+          "full": "def boundaryCompatible (t : Nat) (q : List Nat) (inward following : Nat) : Bool :=\n  if clock t=1 then\n    decide (¬(q.getD (q.length-1) 0=9 ∧\n      (norm q (leftLow t (cut t))).2≠inward ∧ following=inward))\n  else true",
+          "type": "def boundaryCompatible (t : Nat) (q : List Nat) (inward following : Nat) : Bool",
+          "body": "if clock t=1 then\n    decide (¬(q.getD (q.length-1) 0=9 ∧\n      (norm q (leftLow t (cut t))).2≠inward ∧ following=inward))\n  else true",
+          "full_pin": {
+            "git_blob": "8a42109c129cb789a79b8d3c7f08d380edc7243a",
+            "bytes": 226,
+            "sha256": "490fd8e48fd4ab47f5d165c13229709486f475ecd6cb8a4ab46481eecd60151d"
+          },
+          "type_pin": {
+            "git_blob": "41bea1c4433d90de21d5de1cdac5a15e01227eda",
+            "bytes": 79,
+            "sha256": "463cf8e8b92851224ceaa159ca3a7f9d5aabb300226e3e9358fd1f0896f75e01"
+          },
+          "body_pin": {
+            "git_blob": "2567855a21e880d1e6ac5482950a8f362fc73021",
+            "bytes": 141,
+            "sha256": "e6989ff7fbe0b00e7a3b32eee460dcad651d55511ab2cc1bedfe47d576db3d4c"
+          }
+        },
+        {
+          "name": "edge_boundary_compatible",
+          "kind": "theorem",
+          "private": false,
+          "full": "theorem edge_boundary_compatible\n    (width t u : Nat) (Q R : List Nat)\n    (he : edgeB width t Q R=true)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t (Q.take k)\n      (highCarry t Q k) (highCarry u R (k-advance t))=true := by\n  by_cases hclock : clock t=1\n  · by_cases hmove : advance t=1\n    · have prior := MovingBoundaryCompatibility.edge_boundary_compatible\n        width t u Q R he k hk0 hkw\n      have gate : advance t=1 ∧ clock t=1 := ⟨hmove,hclock⟩\n      rw [MovingBoundaryCompatibility.boundaryCompatible,if_pos gate] at prior\n      rw [boundaryCompatible,if_pos hclock]\n      simpa only [hmove] using prior\n    · have hdiv : t%4≠0 := by\n        intro hdiv\n        apply hmove\n        simp only [advance,if_pos hdiv]\n      have hmove0 : advance t=0 := by\n        simp only [advance,if_neg hdiv]\n      have payload := he\n      simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload\n      rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,hQlen⟩,_⟩,hbQ⟩,_⟩,_⟩,_⟩,_⟩\n      have hQ : ∀ x∈Q, x≤18 := by\n        simpa only [List.all_eq_true,decide_eq_true_eq] using hbQ\n      have hkQ : k≤Q.length := by rw [hQlen]; exact hkw\n      have qlen : (Q.take k).length=k := by\n        rw [List.length_take,Nat.min_eq_left hkQ]\n      have digit : (Q.take k).getD (k-1) 0=Q.getD (k-1) 0 :=\n        (retainedLowTenth% getD_take_before) Q k (k-1) hkQ (by omega)\n      have lowBound : lowCarry t Q k≤1 :=\n        norm_carry_le_one (Q.take k) (leftLow t (cut t))\n          (fun x hx => hQ x (List.mem_of_mem_take hx)) (leftLow_le_one _ _)\n      have highBound : highCarry t Q k≤1 :=\n        norm_carry_le_one (Q.drop k).reverse (scalarCarry t)\n          (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n          (scalarCarry_le_one t)\n      rw [boundaryCompatible,if_pos hclock,hmove0,Nat.sub_zero]\n      apply decide_eq_true\n      rintro ⟨lastNine,different,same⟩\n      rw [qlen,digit] at lastNine\n      change lowCarry t Q k≠highCarry t Q k at different\n      have bits : (lowCarry t Q k=1 ∧ highCarry t Q k=0) ∨\n          (lowCarry t Q k=0 ∧ highCarry t Q k=1) := by omega\n      rcases bits with ⟨lowOne,highZero⟩ | ⟨lowZero,highOne⟩\n      · exact StationaryNineTail.stationary_nine_tail_impossible\n          width t u Q R k he hclock hmove0 hk0 hkw lastNine\n          lowOne highZero (same.trans highZero)\n      · exact StationaryNineTail.stationary_nine_tail_dual_impossible\n          width t u Q R k he hclock hmove0 hk0 hkw lastNine\n          lowZero highOne (same.trans highOne)\n  · simp only [boundaryCompatible,if_neg hclock]",
+          "type": "theorem edge_boundary_compatible\n    (width t u : Nat) (Q R : List Nat)\n    (he : edgeB width t Q R=true)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t (Q.take k)\n      (highCarry t Q k) (highCarry u R (k-advance t))=true",
+          "body": "by\n  by_cases hclock : clock t=1\n  · by_cases hmove : advance t=1\n    · have prior := MovingBoundaryCompatibility.edge_boundary_compatible\n        width t u Q R he k hk0 hkw\n      have gate : advance t=1 ∧ clock t=1 := ⟨hmove,hclock⟩\n      rw [MovingBoundaryCompatibility.boundaryCompatible,if_pos gate] at prior\n      rw [boundaryCompatible,if_pos hclock]\n      simpa only [hmove] using prior\n    · have hdiv : t%4≠0 := by\n        intro hdiv\n        apply hmove\n        simp only [advance,if_pos hdiv]\n      have hmove0 : advance t=0 := by\n        simp only [advance,if_neg hdiv]\n      have payload := he\n      simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload\n      rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,hQlen⟩,_⟩,hbQ⟩,_⟩,_⟩,_⟩,_⟩\n      have hQ : ∀ x∈Q, x≤18 := by\n        simpa only [List.all_eq_true,decide_eq_true_eq] using hbQ\n      have hkQ : k≤Q.length := by rw [hQlen]; exact hkw\n      have qlen : (Q.take k).length=k := by\n        rw [List.length_take,Nat.min_eq_left hkQ]\n      have digit : (Q.take k).getD (k-1) 0=Q.getD (k-1) 0 :=\n        (retainedLowTenth% getD_take_before) Q k (k-1) hkQ (by omega)\n      have lowBound : lowCarry t Q k≤1 :=\n        norm_carry_le_one (Q.take k) (leftLow t (cut t))\n          (fun x hx => hQ x (List.mem_of_mem_take hx)) (leftLow_le_one _ _)\n      have highBound : highCarry t Q k≤1 :=\n        norm_carry_le_one (Q.drop k).reverse (scalarCarry t)\n          (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n          (scalarCarry_le_one t)\n      rw [boundaryCompatible,if_pos hclock,hmove0,Nat.sub_zero]\n      apply decide_eq_true\n      rintro ⟨lastNine,different,same⟩\n      rw [qlen,digit] at lastNine\n      change lowCarry t Q k≠highCarry t Q k at different\n      have bits : (lowCarry t Q k=1 ∧ highCarry t Q k=0) ∨\n          (lowCarry t Q k=0 ∧ highCarry t Q k=1) := by omega\n      rcases bits with ⟨lowOne,highZero⟩ | ⟨lowZero,highOne⟩\n      · exact StationaryNineTail.stationary_nine_tail_impossible\n          width t u Q R k he hclock hmove0 hk0 hkw lastNine\n          lowOne highZero (same.trans highZero)\n      · exact StationaryNineTail.stationary_nine_tail_dual_impossible\n          width t u Q R k he hclock hmove0 hk0 hkw lastNine\n          lowZero highOne (same.trans highOne)\n  · simp only [boundaryCompatible,if_neg hclock]",
+          "full_pin": {
+            "git_blob": "2274fcc3d923f669b37ff16ce2722f859e9f9dff",
+            "bytes": 2633,
+            "sha256": "e55f79a63c3fd943200a37df0b2e8427fad3a6c0d29e3b90bf0a23f758b99b05"
+          },
+          "type_pin": {
+            "git_blob": "df5f77ecbcabcef8710dca61fe6793cb9627f44d",
+            "bytes": 246,
+            "sha256": "03a82790062021d341d4c5affcbc87ed088a9d5342af3979fd44c59cde13228b"
+          },
+          "body_pin": {
+            "git_blob": "dce653f86877531aa9bcdd6d5f5e9f7ea745bb2c",
+            "bytes": 2383,
+            "sha256": "78f33e1af7ee55abe8c05d105049a6af6200004e3c007af75ed61dcdfb1d4831"
+          }
+        },
+        {
+          "name": "caps_boundary_compatible",
+          "kind": "theorem",
+          "private": false,
+          "full": "theorem caps_boundary_compatible\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t+1<240)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t ((rows.getD t []).take k)\n      (highCarry t (rows.getD t []) k)\n      (highCarry (t+1) (rows.getD (t+1) []) (k-advance t))=true := by\n  have edge := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge\n    width rows hc t (by omega)\n  rw [Nat.mod_eq_of_lt ht] at edge\n  exact edge_boundary_compatible width t (t+1)\n    (rows.getD t []) (rows.getD (t+1) []) edge k hk0 hkw",
+          "type": "theorem caps_boundary_compatible\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t+1<240)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t ((rows.getD t []).take k)\n      (highCarry t (rows.getD t []) k)\n      (highCarry (t+1) (rows.getD (t+1) []) (k-advance t))=true",
+          "body": "by\n  have edge := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge\n    width rows hc t (by omega)\n  rw [Nat.mod_eq_of_lt ht] at edge\n  exact edge_boundary_compatible width t (t+1)\n    (rows.getD t []) (rows.getD (t+1) []) edge k hk0 hkw",
+          "full_pin": {
+            "git_blob": "2c032ce9b184fe0f53c954048f658c417a1df330",
+            "bytes": 576,
+            "sha256": "ea4f39ecdc6582c5d64c6cfca8f33fae3672aba2b551289e0d61f8f5f7741bf4"
+          },
+          "type_pin": {
+            "git_blob": "f61d250aaba21201e2759c031e27a50fdc1062b8",
+            "bytes": 333,
+            "sha256": "9d1af74a27cd5bd267ff4a73dc9005b7f0a69d07daa629041e4aeffe6c2fc95d"
+          },
+          "body_pin": {
+            "git_blob": "af00e6f5d3ad0d4a694124b5f1214dbc6e2ce97e",
+            "bytes": 239,
+            "sha256": "3f1d64b74305928b8585d3a6f8227b2195d51e95d142a35da47a1e92ea9e1360"
+          }
+        }
+      ]
+    },
+    {
+      "module": "P196.W20ScalarT240.CarryTaggedPrefixTransport",
+      "source": {
+        "git_blob": "5da0940f25a398c0c9d00b4c2f81e154ffd9d467",
+        "bytes": 6257,
+        "sha256": "cc53f0f4fa5fec50dd2ca4faf8a046a3fb250e040b50ae8b2886bad8169972c2"
+      },
+      "imports": [
+        "P196.W20ScalarT240.ClockOneBoundaryCompatibility",
+        "P196.W20ScalarT240.PrefixTreeMembership"
+      ],
+      "prints": [
+        "boundaryCompatible_offset",
+        "caps_tagged_tree_forward_mem"
+      ],
+      "declarations": [
+        {
+          "name": "selectRows",
+          "kind": "def",
+          "private": false,
+          "full": "def selectRows (carry : Nat) (zero one : List (List Nat)) : List (List Nat) :=\n  if carry=0 then zero else one",
+          "type": "def selectRows (carry : Nat) (zero one : List (List Nat)) : List (List Nat)",
+          "body": "if carry=0 then zero else one",
+          "full_pin": {
+            "git_blob": "959120dc24637fffd6708fd6ab89fd6017b448f0",
+            "bytes": 110,
+            "sha256": "6789fa9f7bca993e84a5cc5eac7aeb2c8dde035f3e7a0975775f0d158984ccc4"
+          },
+          "type_pin": {
+            "git_blob": "d732b87365706ef8e853b33f91e8e92b52ffc6bd",
+            "bytes": 75,
+            "sha256": "3fa11c7735403f3b8d61775973850dd6634d58f29d26cdafc1dd3364e07df649"
+          },
+          "body_pin": {
+            "git_blob": "08124c6086d79b8534046c09458bd59cf126e157",
+            "bytes": 29,
+            "sha256": "691785d4d95aa25c766208710df7e5dec2c58dec9a8c78b70e502ace114d87ac"
+          }
+        },
+        {
+          "name": "selectTree",
+          "kind": "def",
+          "private": false,
+          "full": "def selectTree (carry : Nat) (zero one : PrefixTree) : PrefixTree :=\n  if carry=0 then zero else one",
+          "type": "def selectTree (carry : Nat) (zero one : PrefixTree) : PrefixTree",
+          "body": "if carry=0 then zero else one",
+          "full_pin": {
+            "git_blob": "fcc32be07171666ca728f6c5002932d070cd7d05",
+            "bytes": 100,
+            "sha256": "9d75ce5c804609d5bbc7ee0b93bd7e5d89bc656d27f24703d37b5f0b9090e0ee"
+          },
+          "type_pin": {
+            "git_blob": "2938b6a9dbfa03375eec6a18152b993db30f192b",
+            "bytes": 65,
+            "sha256": "4405b2fce4058b816c64112f1c8c81bdbb2eeab649b13ec8aa647dfedcee07e5"
+          },
+          "body_pin": {
+            "git_blob": "08124c6086d79b8534046c09458bd59cf126e157",
+            "bytes": 29,
+            "sha256": "691785d4d95aa25c766208710df7e5dec2c58dec9a8c78b70e502ace114d87ac"
+          }
+        },
+        {
+          "name": "taggedStepClaim",
+          "kind": "def",
+          "private": false,
+          "full": "def taggedStepClaim (s : Nat) (src0 src1 : List (List Nat))\n    (dst0 dst1 : PrefixTree) (guard : List Nat → Bool) : Prop :=\n  ∀ c d : Fin 2,\n    (selectRows c.val src0 src1).all (fun q => decide (\n      partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val=true →\n      ClockOneBoundaryCompatibility.boundaryCompatible s q c.val d.val=true →\n      guard ((partialRaw s q c.val).drop (advance s))=true →\n      PrefixTreeMembership.contains ((partialRaw s q c.val).drop (advance s))\n        (selectTree d.val dst0 dst1)=true))=true",
+          "type": "def taggedStepClaim (s : Nat) (src0 src1 : List (List Nat))\n    (dst0 dst1 : PrefixTree) (guard : List Nat → Bool) : Prop",
+          "body": "∀ c d : Fin 2,\n    (selectRows c.val src0 src1).all (fun q => decide (\n      partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val=true →\n      ClockOneBoundaryCompatibility.boundaryCompatible s q c.val d.val=true →\n      guard ((partialRaw s q c.val).drop (advance s))=true →\n      PrefixTreeMembership.contains ((partialRaw s q c.val).drop (advance s))\n        (selectTree d.val dst0 dst1)=true))=true",
+          "full_pin": {
+            "git_blob": "399e7eb354f0879ced237598eded1e2e4bbadf1e",
+            "bytes": 551,
+            "sha256": "4718bac00482ac055daf959fe2f9dd6c1b80a6a1a9ee1796abca6f9a052f1cde"
+          },
+          "type_pin": {
+            "git_blob": "726e4f815a59096dbdccb164080145ffa1ba3b74",
+            "bytes": 123,
+            "sha256": "de99125f1db7c90fc8fd265c95c4889ef88633bb1cc7a94bbb46ef1ee5ad09ff"
+          },
+          "body_pin": {
+            "git_blob": "43277b43449aad9e5fcb545da30a1b8f2ce66e29",
+            "bytes": 422,
+            "sha256": "ceb7ae76b36d1c2a92b0c04b10459c40a2f58159a684a7b39870150b3a2fcc43"
+          }
+        },
+        {
+          "name": "boundaryCompatible_offset",
+          "kind": "theorem",
+          "private": false,
+          "full": "theorem boundaryCompatible_offset\n    (b s : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (q : List Nat) (inward following : Nat) :\n    ClockOneBoundaryCompatibility.boundaryCompatible (b+s) q inward following =\n      ClockOneBoundaryCompatibility.boundaryCompatible s q inward following := by\n  have h8 : (b+s)%8=s%8 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have h2 : (b+s)%2=s%2 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hcut : cut (b+s)%20=cut s%20 := by\n    unfold cut\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hclock : clock (b+s)=clock s := by\n    simp only [clock,h2]\n  have hlow : leftLow (b+s) (cut (b+s))=leftLow s (cut s) := by\n    simp only [leftLow,leftRow,h8,hcut]\n  simp only [ClockOneBoundaryCompatibility.boundaryCompatible,hclock,hlow]",
+          "type": "theorem boundaryCompatible_offset\n    (b s : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (q : List Nat) (inward following : Nat) :\n    ClockOneBoundaryCompatibility.boundaryCompatible (b+s) q inward following =\n      ClockOneBoundaryCompatibility.boundaryCompatible s q inward following",
+          "body": "by\n  have h8 : (b+s)%8=s%8 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have h2 : (b+s)%2=s%2 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hcut : cut (b+s)%20=cut s%20 := by\n    unfold cut\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hclock : clock (b+s)=clock s := by\n    simp only [clock,h2]\n  have hlow : leftLow (b+s) (cut (b+s))=leftLow s (cut s) := by\n    simp only [leftLow,leftRow,h8,hcut]\n  simp only [ClockOneBoundaryCompatibility.boundaryCompatible,hclock,hlow]",
+          "full_pin": {
+            "git_blob": "1b3419927b324afcb9bfadd86acc7a1a5ed97ded",
+            "bytes": 785,
+            "sha256": "2389fde3395f3ebd92d68d7677830836472e877f450a8572e7ac905fb44ca0f0"
+          },
+          "type_pin": {
+            "git_blob": "326769ad0e5d985476ce15d74a1fab80021773fc",
+            "bytes": 281,
+            "sha256": "a591cf6187282e39bb9e35b8ea5bc9ecd03511a8ea640fb83c9bd386c0755f7a"
+          },
+          "body_pin": {
+            "git_blob": "7b35b5b0c815488623970c52b90b5f4ab93632d2",
+            "bytes": 500,
+            "sha256": "cc4a3a51979bdd7d245637dd2530a323bb27c8271005e9ee8f51cc3dd0091bde"
+          }
+        },
+        {
+          "name": "caps_high_carry_le_one",
+          "kind": "theorem",
+          "private": true,
+          "full": "private theorem caps_high_carry_le_one\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t<240) (j : Nat) :\n    highCarry t (rows.getD t []) j≤1 := by\n  have payload := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge\n    width rows hc t ht\n  simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload\n  rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,_⟩,_⟩,hbQ⟩,_⟩,_⟩,_⟩,_⟩\n  have hQ : ∀ x∈rows.getD t [], x≤18 := by\n    simpa only [List.all_eq_true,decide_eq_true_eq] using hbQ\n  exact norm_carry_le_one ((rows.getD t []).drop j).reverse (scalarCarry t)\n    (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n    (scalarCarry_le_one t)",
+          "type": "private theorem caps_high_carry_le_one\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t<240) (j : Nat) :\n    highCarry t (rows.getD t []) j≤1",
+          "body": "by\n  have payload := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge\n    width rows hc t ht\n  simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload\n  rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,_⟩,_⟩,hbQ⟩,_⟩,_⟩,_⟩,_⟩\n  have hQ : ∀ x∈rows.getD t [], x≤18 := by\n    simpa only [List.all_eq_true,decide_eq_true_eq] using hbQ\n  exact norm_carry_le_one ((rows.getD t []).drop j).reverse (scalarCarry t)\n    (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n    (scalarCarry_le_one t)",
+          "full_pin": {
+            "git_blob": "fb281aa26399c876b17ab584dfd9d1b49ecf4638",
+            "bytes": 720,
+            "sha256": "7edcb0937fd1d06f19387ba27d95f92131cf187cf9422dc89060826969599ad2"
+          },
+          "type_pin": {
+            "git_blob": "9423a56492b9ec3843235d9e6f9af1f711bd2802",
+            "bytes": 188,
+            "sha256": "4a11a0390f28d7a83cae06c61101795ad45915b1a8c56534680177e4e52a0c3b"
+          },
+          "body_pin": {
+            "git_blob": "ce3a71d084ff5c57c1490cac197617ef2768e892",
+            "bytes": 528,
+            "sha256": "7449c5fc239d45fe7afe3156a7497b43c01be8cd8ad5ecd0e88b37e6ed8ceb0b"
+          }
+        },
+        {
+          "name": "caps_tagged_tree_forward_mem",
+          "kind": "theorem",
+          "private": false,
+          "full": "theorem caps_tagged_tree_forward_mem\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤52) (k : Nat) (hk0 : 0<k) (hkw : k≤width)\n    (src0 src1 : List (List Nat)) (dst0 dst1 : PrefixTree)\n    (guard : List Nat → Bool)\n    (hsrc : (rows.getD (b+s) []).take k ∈\n      selectRows (highCarry (b+s) (rows.getD (b+s) []) k) src0 src1)\n    (hguard : guard ((rows.getD (b+(s+1)) []).take (k-advance s))=true)\n    (hstep : taggedStepClaim s src0 src1 dst0 dst1 guard) :\n    (rows.getD (b+(s+1)) []).take (k-advance s) ∈\n      PrefixTreeMembership.members\n        (selectTree (highCarry (b+(s+1)) (rows.getD (b+(s+1)) [])\n          (k-advance s)) dst0 dst1) := by\n  let src := (rows.getD (b+s) []).take k\n  let dst := (rows.getD (b+(s+1)) []).take (k-advance s)\n  let inward := highCarry (b+s) (rows.getD (b+s) []) k\n  let following := highCarry (b+(s+1)) (rows.getD (b+(s+1)) []) (k-advance s)\n  have he : partialEdgeB s src dst inward=true := by\n    exact caps_window_partial_edge width rows hc b hb s hs k hk0 hkw\n  have hf := ActualPrefixForward.partial_edge_forward s src dst inward he\n  have htime : b+(s+1)<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have nextBound : following≤1 :=\n    caps_high_carry_le_one width rows hc (b+(s+1)) htime (k-advance s)\n  have h4 : (b+s)%4=s%4 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hmove : advance (b+s)=advance s := by\n    simp only [advance,h4]\n  have hnext : b+s+1=b+(s+1) := by omega\n  have compat := ClockOneBoundaryCompatibility.caps_boundary_compatible\n    width rows hc (b+s) (by omega) k hk0 hkw\n  rw [hmove,hnext] at compat\n  change ClockOneBoundaryCompatibility.boundaryCompatible (b+s)\n    src inward following=true at compat\n  rw [boundaryCompatible_offset b s hb src inward following] at compat\n  let c : Fin 2 := ⟨inward,Nat.lt_succ_of_le hf.1⟩\n  let d : Fin 2 := ⟨following,Nat.lt_succ_of_le nextBound⟩\n  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep c d) src hsrc)\n  change partialEdgeB s src ((partialRaw s src inward).drop (advance s)) inward=true →\n    ClockOneBoundaryCompatibility.boundaryCompatible s src inward following=true →\n    guard ((partialRaw s src inward).drop (advance s))=true →\n    PrefixTreeMembership.contains ((partialRaw s src inward).drop (advance s))\n      (selectTree following dst0 dst1)=true at certificate\n  rw [←hf.2] at certificate\n  exact PrefixTreeMembership.contains_mem dst (selectTree following dst0 dst1)\n    (certificate he compat hguard)",
+          "type": "theorem caps_tagged_tree_forward_mem\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤52) (k : Nat) (hk0 : 0<k) (hkw : k≤width)\n    (src0 src1 : List (List Nat)) (dst0 dst1 : PrefixTree)\n    (guard : List Nat → Bool)\n    (hsrc : (rows.getD (b+s) []).take k ∈\n      selectRows (highCarry (b+s) (rows.getD (b+s) []) k) src0 src1)\n    (hguard : guard ((rows.getD (b+(s+1)) []).take (k-advance s))=true)\n    (hstep : taggedStepClaim s src0 src1 dst0 dst1 guard) :\n    (rows.getD (b+(s+1)) []).take (k-advance s) ∈\n      PrefixTreeMembership.members\n        (selectTree (highCarry (b+(s+1)) (rows.getD (b+(s+1)) [])\n          (k-advance s)) dst0 dst1)",
+          "body": "by\n  let src := (rows.getD (b+s) []).take k\n  let dst := (rows.getD (b+(s+1)) []).take (k-advance s)\n  let inward := highCarry (b+s) (rows.getD (b+s) []) k\n  let following := highCarry (b+(s+1)) (rows.getD (b+(s+1)) []) (k-advance s)\n  have he : partialEdgeB s src dst inward=true := by\n    exact caps_window_partial_edge width rows hc b hb s hs k hk0 hkw\n  have hf := ActualPrefixForward.partial_edge_forward s src dst inward he\n  have htime : b+(s+1)<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have nextBound : following≤1 :=\n    caps_high_carry_le_one width rows hc (b+(s+1)) htime (k-advance s)\n  have h4 : (b+s)%4=s%4 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hmove : advance (b+s)=advance s := by\n    simp only [advance,h4]\n  have hnext : b+s+1=b+(s+1) := by omega\n  have compat := ClockOneBoundaryCompatibility.caps_boundary_compatible\n    width rows hc (b+s) (by omega) k hk0 hkw\n  rw [hmove,hnext] at compat\n  change ClockOneBoundaryCompatibility.boundaryCompatible (b+s)\n    src inward following=true at compat\n  rw [boundaryCompatible_offset b s hb src inward following] at compat\n  let c : Fin 2 := ⟨inward,Nat.lt_succ_of_le hf.1⟩\n  let d : Fin 2 := ⟨following,Nat.lt_succ_of_le nextBound⟩\n  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep c d) src hsrc)\n  change partialEdgeB s src ((partialRaw s src inward).drop (advance s)) inward=true →\n    ClockOneBoundaryCompatibility.boundaryCompatible s src inward following=true →\n    guard ((partialRaw s src inward).drop (advance s))=true →\n    PrefixTreeMembership.contains ((partialRaw s src inward).drop (advance s))\n      (selectTree following dst0 dst1)=true at certificate\n  rw [←hf.2] at certificate\n  exact PrefixTreeMembership.contains_mem dst (selectTree following dst0 dst1)\n    (certificate he compat hguard)",
+          "full_pin": {
+            "git_blob": "cbd4c889920b331b4b6744ad4a349b439f917ddd",
+            "bytes": 2593,
+            "sha256": "f643c313306ab6f71b9375c9e6bae12d9b6aaacd5621c267631c41b984acc5bb"
+          },
+          "type_pin": {
+            "git_blob": "36bc4429fe15b15bb7308c27d9b1adc2aec37342",
+            "bytes": 745,
+            "sha256": "308b7b726d9015db220365a29f87fe4a05aef170e83507f94c2a5ee6323bd43d"
+          },
+          "body_pin": {
+            "git_blob": "8f0f1cdf04e6c51e89c934b0b7ebb93d1717fec5",
+            "bytes": 1844,
+            "sha256": "f3a2985b0d671bb3e6d97d03b043a07a397eec8f0d1a408c6bdf92a1bc287e11"
+          }
+        }
+      ]
+    }
+  ],
+  "complete_prior_APIs": [
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "start": 2353,
+      "kind": "def",
+      "name": "edgeB",
+      "private": false,
+      "end": 2988,
+      "full": "def edgeB (width t : Nat) (src dst : List Nat) : Bool :=\n  let nt := (t + 1) % 240\n  let raw := rawWindow width t src\n  decide (0 < width) &&\n  decide (src.length = width) &&\n  decide (dst.length = width) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide ((norm src (leftLow t (cut t))).2 = scalarCarry t) &&\n  decide ((norm src.reverse (scalarCarry t)).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide (raw.getD 0 0 = (leftRow nt).getD (cut t % 20) 0) &&\n     decide (raw.drop 1 = dst)\n   else\n     decide (raw.take width = dst) &&\n     decide (raw.getD width 0 = scalar nt))\n",
+      "full_pin": {
+        "git_blob": "d93b3cf76fdb8da86fe473d523718fca5ee61eac",
+        "bytes": 638,
+        "sha256": "5dd297257d127e31cc109c6bfaffcd5bde6d5e670d2c03599c74197a021c2dce"
+      },
+      "statement": "def edgeB (width t : Nat) (src dst : List Nat) : Bool",
+      "statement_pin": {
+        "git_blob": "4b7a0ab87306b1a398a054806a5d1f6ea66b9176",
+        "bytes": 53,
+        "sha256": "3bd2ffdf21c4d24e9d24a34e3a809d3041f2a400b4d96fc57d03fe3b4d2b73bb"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "start": 1106,
+      "kind": "def",
+      "name": "norm",
+      "private": false,
+      "end": 1256,
+      "full": "def norm : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | x :: xs, c =>\n    let r := norm xs ((x + c) / 10)\n    ((x + c) % 10 :: r.1, r.2)\n",
+      "full_pin": {
+        "git_blob": "7d24b8bc04570a540a2710cda7ecdead4708d5d1",
+        "bytes": 154,
+        "sha256": "148628dc83ba0dca5c354a47c5238287af5c66796bfc68c2dacce6ae8f3a5dea"
+      },
+      "statement": "def norm : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | x :: xs, c =>\n    let r",
+      "statement_pin": {
+        "git_blob": "49ec0cdd0e6d461a3d0c35c18f3921ad3d002087",
+        "bytes": 96,
+        "sha256": "123def3dc007ed5c5f445aa697d5e9689a150f4865b1f8ad6463be2c3efa1819"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "start": 1256,
+      "kind": "def",
+      "name": "leftLow",
+      "private": false,
+      "end": 1373,
+      "full": "def leftLow (t j : Nat) : Nat :=\n  let r := leftRow t\n  let c := (norm (r ++ r) 0).2\n  (norm (r.take (j % 20)) c).2\n",
+      "full_pin": {
+        "git_blob": "f31af89b375c65e9f4711b9b90421c01a345c15a",
+        "bytes": 116,
+        "sha256": "198ddbfc0182b89a1eb28f510d6ee54cc7b8e151939c4cd596f8de159996adc7"
+      },
+      "statement": "def leftLow (t j : Nat) : Nat",
+      "statement_pin": {
+        "git_blob": "2af22024ce328d8dca311fc8a32f2513ed2964b5",
+        "bytes": 29,
+        "sha256": "85b0e2b7905c2e0ed86829b105c46d5995b057c1c5beab5fd7c036a202df162f"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "start": 1613,
+      "kind": "def",
+      "name": "scalarCarry",
+      "private": false,
+      "end": 1679,
+      "full": "def scalarCarry (t : Nat) : Nat := if 10 ≤ scalar t then 1 else 0\n",
+      "full_pin": {
+        "git_blob": "01013907538a15707909edbccc5d2dedcb65fc81",
+        "bytes": 68,
+        "sha256": "37df0e7ef32cf6df09aae27eb40bed7c4cdc7492cc1f26ee8370ee10b12c4c1d"
+      },
+      "statement": "def scalarCarry (t : Nat) : Nat",
+      "statement_pin": {
+        "git_blob": "cde74f0a6a2e084ecb4be4571e33c3ec80c3eb2b",
+        "bytes": 31,
+        "sha256": "d82d42063bcde31b91ec4b5630074da1a14913812bc4fbe46207387c3e366025"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "start": 952,
+      "kind": "def",
+      "name": "clock",
+      "private": false,
+      "end": 1008,
+      "full": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0\n",
+      "full_pin": {
+        "git_blob": "28884a2f07606726548af5d1b55dc8a3c159d245",
+        "bytes": 56,
+        "sha256": "bdddcaa9afbcfd4abcbac89b58eeae40e6af52287796a625bf285e1df76011da"
+      },
+      "statement": "def clock (t : Nat) : Nat",
+      "statement_pin": {
+        "git_blob": "9137b4be1c846f66a4e3d89568a9d3670e9081db",
+        "bytes": 25,
+        "sha256": "627e320405660e651788483d993802b4b0ec86aa27a06db7048833700a3a6c96"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "start": 1008,
+      "kind": "def",
+      "name": "advance",
+      "private": false,
+      "end": 1066,
+      "full": "def advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0\n",
+      "full_pin": {
+        "git_blob": "65f4ea0467d807f41f25f9920bd55091abc80da5",
+        "bytes": 58,
+        "sha256": "0b2054f067dd8aa46dfc2dec161876976ef39df68062b0bd724e188714e65ccf"
+      },
+      "statement": "def advance (t : Nat) : Nat",
+      "statement_pin": {
+        "git_blob": "23930a794f3d7d9ed019ba79fe12f171002c653e",
+        "bytes": 27,
+        "sha256": "5a6919b8d297e6f25931296e440c32284f3b89fed34197cda7a5c9d56d4d0951"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "start": 1066,
+      "kind": "def",
+      "name": "cut",
+      "private": false,
+      "end": 1106,
+      "full": "def cut (t : Nat) : Nat := (t + 3) / 4\n",
+      "full_pin": {
+        "git_blob": "6e2e347936173faa55c9d0efa09b97a666912da6",
+        "bytes": 39,
+        "sha256": "858f588b6c02ceec95ebd803c9b92cb4ec4b8d44133aa86b45ec002b58a470b3"
+      },
+      "statement": "def cut (t : Nat) : Nat",
+      "statement_pin": {
+        "git_blob": "45ab69671e856200c587559248cc9be0fba04a89",
+        "bytes": 23,
+        "sha256": "85e916a935adb2e5889eefcd7f3f46be76ff5c7525b06624bdfa00839c733691"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Tail",
+      "source": {
+        "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+        "bytes": 13202,
+        "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+      },
+      "start": 11394,
+      "kind": "theorem",
+      "name": "norm_carry_le_one",
+      "private": false,
+      "end": 11538,
+      "full": "theorem norm_carry_le_one (A : List Nat) (c : Nat)\n    (hA : ∀ x ∈ A, x ≤ 18) (hc : c ≤ 1) :\n    (norm A c).2 ≤ 1 :=\n  norm_carry_le A c hA hc\n",
+      "full_pin": {
+        "git_blob": "429740cf23df37bc83c1bb264f1f556ebd8eaa64",
+        "bytes": 153,
+        "sha256": "d7f0ce99696b627b69832563df6370c4daeadcb966a11ad1077362b5a9a78023"
+      },
+      "statement": "theorem norm_carry_le_one (A : List Nat) (c : Nat)\n    (hA : ∀ x ∈ A, x ≤ 18) (hc : c ≤ 1) :\n    (norm A c).2 ≤ 1",
+      "statement_pin": {
+        "git_blob": "f546ad25fd8720a696fc065047e259a7fd571c09",
+        "bytes": 123,
+        "sha256": "edbec0f6a0de26376330e38dbbefd5ddeead332453cc703300607e70f76e897b"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Tail",
+      "source": {
+        "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+        "bytes": 13202,
+        "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+      },
+      "start": 12510,
+      "kind": "theorem",
+      "name": "leftLow_le_one",
+      "private": false,
+      "end": 12584,
+      "full": "theorem leftLow_le_one (t j : Nat) : leftLow t j ≤ 1 :=\n  leftLow_le t j\n",
+      "full_pin": {
+        "git_blob": "d1b7efbb0cbe1d3626c22f3f2467184e4ca1cf66",
+        "bytes": 75,
+        "sha256": "9bebe65d5ef2df9ce971dec19281120b136a1ccd03c88c43d676ba9a14006d0d"
+      },
+      "statement": "theorem leftLow_le_one (t j : Nat) : leftLow t j ≤ 1",
+      "statement_pin": {
+        "git_blob": "852b9cd863be92f641671cb8244e823c13991f82",
+        "bytes": 54,
+        "sha256": "5e9a675719c3968644c49069fd0f61abe1c4c20e51538ebb24114ef8e1b4b153"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Tail",
+      "source": {
+        "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+        "bytes": 13202,
+        "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+      },
+      "start": 11538,
+      "kind": "theorem",
+      "name": "scalarCarry_le_one",
+      "private": false,
+      "end": 11622,
+      "full": "theorem scalarCarry_le_one (t : Nat) : scalarCarry t ≤ 1 :=\n  (scalar_facts t).2.1\n",
+      "full_pin": {
+        "git_blob": "c37b9ccb8e0a767b1cea4296d0f5a558bf5edc0a",
+        "bytes": 85,
+        "sha256": "dec1a1ce4cd7e8583cf03555208baf3fef0bb6cc7daa0fc42c351fc375e6a3f3"
+      },
+      "statement": "theorem scalarCarry_le_one (t : Nat) : scalarCarry t ≤ 1",
+      "statement_pin": {
+        "git_blob": "22ac72ce519d748a1b96b907c8d1521233976f78",
+        "bytes": 58,
+        "sha256": "d1144fc5bbb03b06557c945a44d9ad0b63c661a80cd5f32c4d3c606050e14509"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.JointPhysical",
+      "source": {
+        "git_blob": "436c24b761df9842ae6ac4484adfcc4eb3599bd6",
+        "bytes": 7658,
+        "sha256": "33072c3803039ea5ea86851abd206a98a13c9dd57f564a57c841ae03a10d0cce"
+      },
+      "start": 419,
+      "kind": "def",
+      "name": "lowCarry",
+      "private": false,
+      "end": 519,
+      "full": "def lowCarry (t : Nat) (Q : List Nat) (j : Nat) : Nat :=\n  (norm (Q.take j) (leftLow t (cut t))).2\n",
+      "full_pin": {
+        "git_blob": "d0e86c24b57175885ded1c22d7df8b521c32bb9b",
+        "bytes": 99,
+        "sha256": "1db750a767fb74cf6cc24176a7d549bd4b57a13b15f7c8ae136332e5a7687eac"
+      },
+      "statement": "def lowCarry (t : Nat) (Q : List Nat) (j : Nat) : Nat",
+      "statement_pin": {
+        "git_blob": "c8b7e84a89677e2b5ef3a35cfd94f555fb476b11",
+        "bytes": 53,
+        "sha256": "25223e0b257ecbc87d5c513db0c2a2dc2aa4d56160859ae8384d69c1de8eb30e"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.JointPhysical",
+      "source": {
+        "git_blob": "436c24b761df9842ae6ac4484adfcc4eb3599bd6",
+        "bytes": 7658,
+        "sha256": "33072c3803039ea5ea86851abd206a98a13c9dd57f564a57c841ae03a10d0cce"
+      },
+      "start": 519,
+      "kind": "def",
+      "name": "highCarry",
+      "private": false,
+      "end": 624,
+      "full": "def highCarry (t : Nat) (Q : List Nat) (j : Nat) : Nat :=\n  (norm (Q.drop j).reverse (scalarCarry t)).2\n",
+      "full_pin": {
+        "git_blob": "36e4dc1df9f6ce92cde4eee18fe334c40da48425",
+        "bytes": 104,
+        "sha256": "d28dc3f1ff7e77ded501a87f8d25172842557944181d7c0791d40bcab9eb3a3c"
+      },
+      "statement": "def highCarry (t : Nat) (Q : List Nat) (j : Nat) : Nat",
+      "statement_pin": {
+        "git_blob": "41f872202bfefe5739b5419a13f018dec60f4d55",
+        "bytes": 54,
+        "sha256": "f1abe792952eb780c15fc0a3a7f9d0d9f6058deed5dd5e897c318c23d3bd64b8"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.MovingNineTail",
+      "source": {
+        "git_blob": "bb385ba8e2145f02857fc07674416d952f075e18",
+        "bytes": 9169,
+        "sha256": "798a760cbe3a2e5cd1620ad4ae597889c10d7ed63d11397bb75d110fb7c2d472"
+      },
+      "start": 7861,
+      "kind": "theorem",
+      "name": "moving_nine_tail_impossible",
+      "private": false,
+      "end": 8344,
+      "full": "theorem moving_nine_tail_impossible\n    (width t u : Nat) (Q Z : List Nat) (d : Nat)\n    (he : edgeB width t Q Z = true)\n    (hclock : clock t = 1) (hmove : advance t = 1)\n    (hd0 : 0 < d) (hdw : d ≤ width)\n    (hnine : Q.getD (d - 1) 0 = 9)\n    (hlow : lowCarry t Q d = 1)\n    (hhigh : highCarry t Q d = 0)\n    (htarget : highCarry u Z (d - 1) = 0) : False :=\n  complementary_nine_tail_impossible width t u Q Z 0 d (by decide)\n    he hclock hmove hd0 hdw hnine hlow hhigh htarget\n",
+      "full_pin": {
+        "git_blob": "44c2ed51d1b694c802e0102dab5cc06e03e8ca39",
+        "bytes": 484,
+        "sha256": "c5e115c494252cac9b2b8b27a3c720a8497feda4f1a72bdf2eecfb507daf9d7b"
+      },
+      "statement": "theorem moving_nine_tail_impossible\n    (width t u : Nat) (Q Z : List Nat) (d : Nat)\n    (he : edgeB width t Q Z = true)\n    (hclock : clock t = 1) (hmove : advance t = 1)\n    (hd0 : 0 < d) (hdw : d ≤ width)\n    (hnine : Q.getD (d - 1) 0 = 9)\n    (hlow : lowCarry t Q d = 1)\n    (hhigh : highCarry t Q d = 0)\n    (htarget : highCarry u Z (d - 1) = 0) : False",
+      "statement_pin": {
+        "git_blob": "a44232e590c21b67efa5dd16c752e041c013e0f4",
+        "bytes": 360,
+        "sha256": "b1cf86f4bec4d0c918afc04f2e0fe9ad41a1e4f81442c14c72e05a0c52d578e0"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.MovingNineTail",
+      "source": {
+        "git_blob": "bb385ba8e2145f02857fc07674416d952f075e18",
+        "bytes": 9169,
+        "sha256": "798a760cbe3a2e5cd1620ad4ae597889c10d7ed63d11397bb75d110fb7c2d472"
+      },
+      "start": 8426,
+      "kind": "theorem",
+      "name": "moving_nine_tail_dual_impossible",
+      "private": false,
+      "end": 8914,
+      "full": "theorem moving_nine_tail_dual_impossible\n    (width t u : Nat) (Q Z : List Nat) (d : Nat)\n    (he : edgeB width t Q Z = true)\n    (hclock : clock t = 1) (hmove : advance t = 1)\n    (hd0 : 0 < d) (hdw : d ≤ width)\n    (hnine : Q.getD (d - 1) 0 = 9)\n    (hlow : lowCarry t Q d = 0)\n    (hhigh : highCarry t Q d = 1)\n    (htarget : highCarry u Z (d - 1) = 1) : False :=\n  complementary_nine_tail_impossible width t u Q Z 1 d (by decide)\n    he hclock hmove hd0 hdw hnine hlow hhigh htarget\n",
+      "full_pin": {
+        "git_blob": "b59f3af8f25f7db399d79fff6420df27bc2bcd85",
+        "bytes": 489,
+        "sha256": "73d5f14a01a0da61b0d83c799b5c4e703d296d364e360fbd2dae221027d290da"
+      },
+      "statement": "theorem moving_nine_tail_dual_impossible\n    (width t u : Nat) (Q Z : List Nat) (d : Nat)\n    (he : edgeB width t Q Z = true)\n    (hclock : clock t = 1) (hmove : advance t = 1)\n    (hd0 : 0 < d) (hdw : d ≤ width)\n    (hnine : Q.getD (d - 1) 0 = 9)\n    (hlow : lowCarry t Q d = 0)\n    (hhigh : highCarry t Q d = 1)\n    (htarget : highCarry u Z (d - 1) = 1) : False",
+      "statement_pin": {
+        "git_blob": "74cdc85c5ef87c5d705890e194854dac26b9ab87",
+        "bytes": 365,
+        "sha256": "140987c8c36e2736558b49e73d3ffac2152c63206017fa9dea407d5019398868"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Terminal20LowTenthUpper",
+      "source": {
+        "git_blob": "19b131e053d5d5d0690844803d2c90731e486aaf",
+        "bytes": 5988,
+        "sha256": "2c32285ed7403816e97320b86da36adc012d801c0121b6fbc054872c8bf385e5"
+      },
+      "start": 430,
+      "kind": "theorem",
+      "name": "getD_take_before",
+      "private": true,
+      "end": 775,
+      "full": "private theorem getD_take_before (Q : List Nat) (n j : Nat)\n    (hn : n≤Q.length) (hj : j<n) :\n    (Q.take n).getD j 0=Q.getD j 0 := by\n  have hjQ : j<Q.length := Nat.lt_of_lt_of_le hj hn\n  have hjT : j<(Q.take n).length := by\n    simp only [List.length_take]\n    omega\n  rw [getD_at (Q.take n) j hjT,getD_at Q j hjQ]\n  exact List.getElem_take\n",
+      "full_pin": {
+        "git_blob": "c65d938ca43292c4ff48ae74005b718b6be43172",
+        "bytes": 346,
+        "sha256": "99621848a1d17debb06fe1a3a37b3b44440c9d7074d8b6303ffbef7902efcc31"
+      },
+      "statement": "private theorem getD_take_before (Q : List Nat) (n j : Nat)\n    (hn : n≤Q.length) (hj : j<n) :\n    (Q.take n).getD j 0=Q.getD j 0",
+      "statement_pin": {
+        "git_blob": "fc516f12522e0394a0a918e71792efbec8f200e8",
+        "bytes": 131,
+        "sha256": "635262ae45662c7a5fef8a8e9d1740e6a26f5e85858c99a26be5cb89b6517213"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Terminal20LowTwelveSources",
+      "source": {
+        "git_blob": "694acafbb2c18698fd2c04da6a7004d60dc81eaa",
+        "bytes": 6810,
+        "sha256": "78f7da5bd40766d8652f39743017146c2a7a697a544e49b0b43bc702f2eb56d9"
+      },
+      "start": 438,
+      "kind": "elab",
+      "name": "retainedLowTenth%",
+      "private": false,
+      "end": 831,
+      "full": "elab \"retainedLowTenth% \" leaf:ident : term => do\n  let root := Lean.Name.num `_private.P196.W20ScalarT240.Terminal20LowTenthUpper 0\n  let name := Lean.Name.str (Lean.Name.str (Lean.Name.str root \"W20ScalarT240\") \"Terminal20LowTenthUpper\") leaf.getId.toString\n  unless (← Lean.getEnv).contains name do\n    throwError \"Missing retained original declaration: {name}\"\n  return Lean.mkConst name\n",
+      "full_pin": {
+        "git_blob": "1824412a85260acaee57593657590532b4073c23",
+        "bytes": 394,
+        "sha256": "add83d5e581f1d4782136bba4d683a14a698677b7b5f91489635b6bb8b992f76"
+      },
+      "statement": "elab \"retainedLowTenth% \" leaf:ident : term => do\n  let root",
+      "statement_pin": {
+        "git_blob": "161fc0836eaa12092d6157bd7f67769ea4748061",
+        "bytes": 60,
+        "sha256": "9217269c297642a0d38ca79b8fea528acd954e619a3abc3f02dacadecb8637aa"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport",
+      "source": {
+        "git_blob": "e4957969173f4b34a70a5057f0be24f43c5c67bb",
+        "bytes": 8988,
+        "sha256": "63e113a8abc34f248565cf0db15d01febbea2fdc7ca376776ed76ee737288266"
+      },
+      "start": 2469,
+      "kind": "theorem",
+      "name": "caps_edge",
+      "private": false,
+      "end": 2724,
+      "full": "theorem caps_edge (width : Nat) (rows : List (List Nat))\n    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) []) = true := by\n  exact (retainedLowProfiles% caps_edge) width rows hc t ht\n",
+      "full_pin": {
+        "git_blob": "d7e05041cecbfa4f389e3ed3e8f70308d4b4f845",
+        "bytes": 254,
+        "sha256": "9618cd0ee6d67c0e4072218480a409d8fb598feae43d36721c2f2857fb3cbb52"
+      },
+      "statement": "theorem caps_edge (width : Nat) (rows : List (List Nat))\n    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) []) = true",
+      "statement_pin": {
+        "git_blob": "dd5287c8fe68e9ad087e0392728435aa8ef184b0",
+        "bytes": 187,
+        "sha256": "25a5c278c0508df8c544b428f77bd71d86db40b38f386a5055143c501ba56d2d"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.MovingBoundaryCompatibility",
+      "source": {
+        "git_blob": "75e11efc3ab1102d3d7823abd3f115f642165611",
+        "bytes": 3579,
+        "sha256": "46cb49ce25c0fe6d700ce8d054eced305103649a51183eac1afc3bc94126e348"
+      },
+      "name": "boundaryCompatible",
+      "kind": "def",
+      "full": "def boundaryCompatible (t : Nat) (q : List Nat) (inward following : Nat) : Bool :=\n  if advance t=1 ∧ clock t=1 then\n    decide (¬(q.getD (q.length-1) 0=9 ∧\n      (norm q (leftLow t (cut t))).2≠inward ∧ following=inward))\n  else true",
+      "type": "def boundaryCompatible (t : Nat) (q : List Nat) (inward following : Nat) : Bool",
+      "body": "if advance t=1 ∧ clock t=1 then\n    decide (¬(q.getD (q.length-1) 0=9 ∧\n      (norm q (leftLow t (cut t))).2≠inward ∧ following=inward))\n  else true",
+      "full_pin": {
+        "git_blob": "cb4901122d3e1e53ae76a9b1366e4908c27933c5",
+        "bytes": 242,
+        "sha256": "73ecf91097a25c732030ebc7ed37fec3f81066a696c69373a2b40121fa8c0a55"
+      },
+      "type_pin": {
+        "git_blob": "41bea1c4433d90de21d5de1cdac5a15e01227eda",
+        "bytes": 79,
+        "sha256": "463cf8e8b92851224ceaa159ca3a7f9d5aabb300226e3e9358fd1f0896f75e01"
+      },
+      "body_pin": {
+        "git_blob": "f876a8052cec25a3bc0eba7d64ad8de909bd2743",
+        "bytes": 157,
+        "sha256": "fe30db9e8a8ea93ce3a31b9ab111fd4ecba7b22eb07726ee3da85896bf0eb5b7"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.MovingBoundaryCompatibility",
+      "source": {
+        "git_blob": "75e11efc3ab1102d3d7823abd3f115f642165611",
+        "bytes": 3579,
+        "sha256": "46cb49ce25c0fe6d700ce8d054eced305103649a51183eac1afc3bc94126e348"
+      },
+      "name": "edge_boundary_compatible",
+      "kind": "theorem",
+      "full": "theorem edge_boundary_compatible\n    (width t u : Nat) (Q R : List Nat)\n    (he : edgeB width t Q R=true)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t (Q.take k)\n      (highCarry t Q k) (highCarry u R (k-1))=true := by\n  by_cases gate : advance t=1 ∧ clock t=1\n  · have payload := he\n    simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at payload\n    rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,hQlen⟩,_⟩,hbQ⟩,_⟩,_⟩,_⟩,_⟩\n    have hQ : ∀ x∈Q, x≤18 := by\n      simpa only [List.all_eq_true, decide_eq_true_eq] using hbQ\n    have hkQ : k≤Q.length := by rw [hQlen]; exact hkw\n    have qlen : (Q.take k).length=k := by\n      rw [List.length_take, Nat.min_eq_left hkQ]\n    have digit : (Q.take k).getD (k-1) 0=Q.getD (k-1) 0 :=\n      (retainedLowTenth% getD_take_before) Q k (k-1) hkQ (by omega)\n    have lowBound : lowCarry t Q k≤1 :=\n      norm_carry_le_one (Q.take k) (leftLow t (cut t))\n        (fun x hx => hQ x (List.mem_of_mem_take hx)) (leftLow_le_one _ _)\n    have highBound : highCarry t Q k≤1 :=\n      norm_carry_le_one (Q.drop k).reverse (scalarCarry t)\n        (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n        (scalarCarry_le_one t)\n    rw [boundaryCompatible,if_pos gate]\n    apply decide_eq_true\n    rintro ⟨lastNine,different,same⟩\n    rw [qlen,digit] at lastNine\n    change lowCarry t Q k≠highCarry t Q k at different\n    have bits : (lowCarry t Q k=1 ∧ highCarry t Q k=0) ∨\n        (lowCarry t Q k=0 ∧ highCarry t Q k=1) := by omega\n    rcases bits with ⟨lowOne,highZero⟩ | ⟨lowZero,highOne⟩\n    · exact MovingNineTail.moving_nine_tail_impossible width t u Q R k\n        he gate.2 gate.1 hk0 hkw lastNine lowOne highZero\n        (same.trans highZero)\n    · exact MovingNineTail.moving_nine_tail_dual_impossible width t u Q R k\n        he gate.2 gate.1 hk0 hkw lastNine lowZero highOne\n        (same.trans highOne)\n  · simp only [boundaryCompatible,if_neg gate]",
+      "type": "theorem edge_boundary_compatible\n    (width t u : Nat) (Q R : List Nat)\n    (he : edgeB width t Q R=true)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t (Q.take k)\n      (highCarry t Q k) (highCarry u R (k-1))=true",
+      "body": "by\n  by_cases gate : advance t=1 ∧ clock t=1\n  · have payload := he\n    simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at payload\n    rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,hQlen⟩,_⟩,hbQ⟩,_⟩,_⟩,_⟩,_⟩\n    have hQ : ∀ x∈Q, x≤18 := by\n      simpa only [List.all_eq_true, decide_eq_true_eq] using hbQ\n    have hkQ : k≤Q.length := by rw [hQlen]; exact hkw\n    have qlen : (Q.take k).length=k := by\n      rw [List.length_take, Nat.min_eq_left hkQ]\n    have digit : (Q.take k).getD (k-1) 0=Q.getD (k-1) 0 :=\n      (retainedLowTenth% getD_take_before) Q k (k-1) hkQ (by omega)\n    have lowBound : lowCarry t Q k≤1 :=\n      norm_carry_le_one (Q.take k) (leftLow t (cut t))\n        (fun x hx => hQ x (List.mem_of_mem_take hx)) (leftLow_le_one _ _)\n    have highBound : highCarry t Q k≤1 :=\n      norm_carry_le_one (Q.drop k).reverse (scalarCarry t)\n        (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n        (scalarCarry_le_one t)\n    rw [boundaryCompatible,if_pos gate]\n    apply decide_eq_true\n    rintro ⟨lastNine,different,same⟩\n    rw [qlen,digit] at lastNine\n    change lowCarry t Q k≠highCarry t Q k at different\n    have bits : (lowCarry t Q k=1 ∧ highCarry t Q k=0) ∨\n        (lowCarry t Q k=0 ∧ highCarry t Q k=1) := by omega\n    rcases bits with ⟨lowOne,highZero⟩ | ⟨lowZero,highOne⟩\n    · exact MovingNineTail.moving_nine_tail_impossible width t u Q R k\n        he gate.2 gate.1 hk0 hkw lastNine lowOne highZero\n        (same.trans highZero)\n    · exact MovingNineTail.moving_nine_tail_dual_impossible width t u Q R k\n        he gate.2 gate.1 hk0 hkw lastNine lowZero highOne\n        (same.trans highOne)\n  · simp only [boundaryCompatible,if_neg gate]",
+      "full_pin": {
+        "git_blob": "890a69daaf5af91e3f3428663dbe86bb85f544a4",
+        "bytes": 1983,
+        "sha256": "237cf4adb5403778fde40b2f8328aec3e8f53400edd10d2aa37b620dc72fbbcd"
+      },
+      "type_pin": {
+        "git_blob": "652bf1e49ccbdc8388bb577741963e2f1bfaed76",
+        "bytes": 238,
+        "sha256": "aed9f7935bb2ceef02cd8d0bcb72bf8ad1ba4d8976d32045a53abaef65ed07d3"
+      },
+      "body_pin": {
+        "git_blob": "43ffa98a352e1128df901b6a927469801a602b3c",
+        "bytes": 1741,
+        "sha256": "ee8de97b23a0d294d5f8ecce484f866d55134aaafec507af7ecf38f83f975d47"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.StationaryNineTail",
+      "source": {
+        "git_blob": "0364ed03dc367c9e412d96e45dea5b706295d650",
+        "bytes": 8883,
+        "sha256": "6435ddf1789342da61543c1c6c6e18630ee70f5ce62f90b4919402e9925c9298"
+      },
+      "name": "stationary_nine_tail_impossible",
+      "kind": "theorem",
+      "full": "theorem stationary_nine_tail_impossible\n    (width t u : Nat) (Q Z : List Nat) (d : Nat)\n    (he : edgeB width t Q Z = true)\n    (hclock : clock t = 1) (hmove : advance t = 0)\n    (hd0 : 0 < d) (hdw : d ≤ width)\n    (hnine : Q.getD (d - 1) 0 = 9)\n    (hlow : lowCarry t Q d = 1)\n    (hhigh : highCarry t Q d = 0)\n    (htarget : highCarry u Z d = 0) : False :=\n  complementary_nine_tail_impossible width t u Q Z 0 d (by decide)\n    he hclock hmove hd0 hdw hnine hlow hhigh htarget",
+      "type": "theorem stationary_nine_tail_impossible\n    (width t u : Nat) (Q Z : List Nat) (d : Nat)\n    (he : edgeB width t Q Z = true)\n    (hclock : clock t = 1) (hmove : advance t = 0)\n    (hd0 : 0 < d) (hdw : d ≤ width)\n    (hnine : Q.getD (d - 1) 0 = 9)\n    (hlow : lowCarry t Q d = 1)\n    (hhigh : highCarry t Q d = 0)\n    (htarget : highCarry u Z d = 0) : False",
+      "body": "complementary_nine_tail_impossible width t u Q Z 0 d (by decide)\n    he hclock hmove hd0 hdw hnine hlow hhigh htarget",
+      "full_pin": {
+        "git_blob": "63fc8668a1c1c2d7f9556827459b158f29b22913",
+        "bytes": 481,
+        "sha256": "25f2fbd8e91b01320f4e87969272d004a50588c5cebbae6242b232da314d7bd9"
+      },
+      "type_pin": {
+        "git_blob": "82f68d93920e89681290450a51fe359f5994eb7d",
+        "bytes": 358,
+        "sha256": "ef06277ea9de0fdf6bc07f87caf8774a4121b0ebfb2f5f6c56a5829d34a35891"
+      },
+      "body_pin": {
+        "git_blob": "8f1f78006a76d774ab06f86c0f192d6a74835b7c",
+        "bytes": 117,
+        "sha256": "a0942d5ee32a5b84c7f28e81711b016f5f63fef01cee0bcc7dad4a3e5415f27a"
+      }
+    },
+    {
+      "packet": "clock",
+      "source_module": "P196.W20ScalarT240.StationaryNineTail",
+      "source": {
+        "git_blob": "0364ed03dc367c9e412d96e45dea5b706295d650",
+        "bytes": 8883,
+        "sha256": "6435ddf1789342da61543c1c6c6e18630ee70f5ce62f90b4919402e9925c9298"
+      },
+      "name": "stationary_nine_tail_dual_impossible",
+      "kind": "theorem",
+      "full": "theorem stationary_nine_tail_dual_impossible\n    (width t u : Nat) (Q Z : List Nat) (d : Nat)\n    (he : edgeB width t Q Z = true)\n    (hclock : clock t = 1) (hmove : advance t = 0)\n    (hd0 : 0 < d) (hdw : d ≤ width)\n    (hnine : Q.getD (d - 1) 0 = 9)\n    (hlow : lowCarry t Q d = 0)\n    (hhigh : highCarry t Q d = 1)\n    (htarget : highCarry u Z d = 1) : False :=\n  complementary_nine_tail_impossible width t u Q Z 1 d (by decide)\n    he hclock hmove hd0 hdw hnine hlow hhigh htarget",
+      "type": "theorem stationary_nine_tail_dual_impossible\n    (width t u : Nat) (Q Z : List Nat) (d : Nat)\n    (he : edgeB width t Q Z = true)\n    (hclock : clock t = 1) (hmove : advance t = 0)\n    (hd0 : 0 < d) (hdw : d ≤ width)\n    (hnine : Q.getD (d - 1) 0 = 9)\n    (hlow : lowCarry t Q d = 0)\n    (hhigh : highCarry t Q d = 1)\n    (htarget : highCarry u Z d = 1) : False",
+      "body": "complementary_nine_tail_impossible width t u Q Z 1 d (by decide)\n    he hclock hmove hd0 hdw hnine hlow hhigh htarget",
+      "full_pin": {
+        "git_blob": "16f0e653df92ae348dd66e6bff82043baa0f8d11",
+        "bytes": 486,
+        "sha256": "9894d283dbbceb45ebb16386efc72f343e79d696b0527404221b859ec037789d"
+      },
+      "type_pin": {
+        "git_blob": "d8d0de3d52b3f429ae6d16751abc6a200efc5d05",
+        "bytes": 363,
+        "sha256": "b96ce316b99fa956526376067e32dbbf0471f110b78f89cb97714f32d2c55ad1"
+      },
+      "body_pin": {
+        "git_blob": "4171991e5006b525bcb8eb863f7cbce377570f49",
+        "bytes": 117,
+        "sha256": "54baee1a9f06e8c5ed0191fdbb78b0ae098c099b6ab4dc2600fbef00e9f1b4ce"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.ClockOneBoundaryCompatibility",
+      "source": {
+        "git_blob": "1623f471bdb4a3c439648503663422ddca1b034f",
+        "bytes": 4416,
+        "sha256": "88b2e8acfbf8e4858ca206afab27003c18e6f7a2e14748592d67d0b315fa9208"
+      },
+      "name": "boundaryCompatible",
+      "kind": "def",
+      "full": "def boundaryCompatible (t : Nat) (q : List Nat) (inward following : Nat) : Bool :=\n  if clock t=1 then\n    decide (¬(q.getD (q.length-1) 0=9 ∧\n      (norm q (leftLow t (cut t))).2≠inward ∧ following=inward))\n  else true",
+      "type": "def boundaryCompatible (t : Nat) (q : List Nat) (inward following : Nat) : Bool",
+      "body": "if clock t=1 then\n    decide (¬(q.getD (q.length-1) 0=9 ∧\n      (norm q (leftLow t (cut t))).2≠inward ∧ following=inward))\n  else true",
+      "full_pin": {
+        "git_blob": "8a42109c129cb789a79b8d3c7f08d380edc7243a",
+        "bytes": 226,
+        "sha256": "490fd8e48fd4ab47f5d165c13229709486f475ecd6cb8a4ab46481eecd60151d"
+      },
+      "type_pin": {
+        "git_blob": "41bea1c4433d90de21d5de1cdac5a15e01227eda",
+        "bytes": 79,
+        "sha256": "463cf8e8b92851224ceaa159ca3a7f9d5aabb300226e3e9358fd1f0896f75e01"
+      },
+      "body_pin": {
+        "git_blob": "2567855a21e880d1e6ac5482950a8f362fc73021",
+        "bytes": 141,
+        "sha256": "e6989ff7fbe0b00e7a3b32eee460dcad651d55511ab2cc1bedfe47d576db3d4c"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.ClockOneBoundaryCompatibility",
+      "source": {
+        "git_blob": "1623f471bdb4a3c439648503663422ddca1b034f",
+        "bytes": 4416,
+        "sha256": "88b2e8acfbf8e4858ca206afab27003c18e6f7a2e14748592d67d0b315fa9208"
+      },
+      "name": "caps_boundary_compatible",
+      "kind": "theorem",
+      "full": "theorem caps_boundary_compatible\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t+1<240)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t ((rows.getD t []).take k)\n      (highCarry t (rows.getD t []) k)\n      (highCarry (t+1) (rows.getD (t+1) []) (k-advance t))=true := by\n  have edge := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge\n    width rows hc t (by omega)\n  rw [Nat.mod_eq_of_lt ht] at edge\n  exact edge_boundary_compatible width t (t+1)\n    (rows.getD t []) (rows.getD (t+1) []) edge k hk0 hkw",
+      "type": "theorem caps_boundary_compatible\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t+1<240)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t ((rows.getD t []).take k)\n      (highCarry t (rows.getD t []) k)\n      (highCarry (t+1) (rows.getD (t+1) []) (k-advance t))=true",
+      "body": "by\n  have edge := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge\n    width rows hc t (by omega)\n  rw [Nat.mod_eq_of_lt ht] at edge\n  exact edge_boundary_compatible width t (t+1)\n    (rows.getD t []) (rows.getD (t+1) []) edge k hk0 hkw",
+      "full_pin": {
+        "git_blob": "2c032ce9b184fe0f53c954048f658c417a1df330",
+        "bytes": 576,
+        "sha256": "ea4f39ecdc6582c5d64c6cfca8f33fae3672aba2b551289e0d61f8f5f7741bf4"
+      },
+      "type_pin": {
+        "git_blob": "f61d250aaba21201e2759c031e27a50fdc1062b8",
+        "bytes": 333,
+        "sha256": "9d1af74a27cd5bd267ff4a73dc9005b7f0a69d07daa629041e4aeffe6c2fc95d"
+      },
+      "body_pin": {
+        "git_blob": "af00e6f5d3ad0d4a694124b5f1214dbc6e2ce97e",
+        "bytes": 239,
+        "sha256": "3f1d64b74305928b8585d3a6f8227b2195d51e95d142a35da47a1e92ea9e1360"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.PrefixTreeMembership",
+      "source": {
+        "git_blob": "2f83223eb780074ee8cacee6047fb16f8db62dd2",
+        "bytes": 3018,
+        "sha256": "af5e27cabcff278c3630f12b656b60f00c7777c8270466438ad2f7d6f6669dc3"
+      },
+      "name": "members",
+      "kind": "def",
+      "full": "def members : PrefixTree → List (List Nat)\n  | .empty => []\n  | .node left value right => members left ++ [value] ++ members right",
+      "type": "def members : PrefixTree → List (List Nat)\n  | .empty => []\n  | .node left value right => members left ++ [value] ++ members right",
+      "body": null,
+      "full_pin": {
+        "git_blob": "055cfbd0566f2616e1e4c64996711547dc572b6e",
+        "bytes": 132,
+        "sha256": "a028d3416ef21c746ca1e1bf283ad5dcb40c2d047b42f40fa5db6e12a01a39b4"
+      },
+      "type_pin": {
+        "git_blob": "055cfbd0566f2616e1e4c64996711547dc572b6e",
+        "bytes": 132,
+        "sha256": "a028d3416ef21c746ca1e1bf283ad5dcb40c2d047b42f40fa5db6e12a01a39b4"
+      },
+      "body_pin": null
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.PrefixTreeMembership",
+      "source": {
+        "git_blob": "2f83223eb780074ee8cacee6047fb16f8db62dd2",
+        "bytes": 3018,
+        "sha256": "af5e27cabcff278c3630f12b656b60f00c7777c8270466438ad2f7d6f6669dc3"
+      },
+      "name": "contains",
+      "kind": "def",
+      "full": "def contains (q : List Nat) : PrefixTree → Bool\n  | .empty => false\n  | .node left value right =>\n      if q = value then true\n      else if key q < key value then contains q left\n      else contains q right",
+      "type": "def contains (q : List Nat) : PrefixTree → Bool\n  | .empty => false\n  | .node left value right =>\n      if q = value then true\n      else if key q < key value then contains q left\n      else contains q right",
+      "body": null,
+      "full_pin": {
+        "git_blob": "6a6bbf91835b4e1863500bd182b8d4a2babbbe51",
+        "bytes": 209,
+        "sha256": "f4176a5d1e155a64e7aaca1863d0240f2ccc7a3b580e4458bd72e331e2e902ea"
+      },
+      "type_pin": {
+        "git_blob": "6a6bbf91835b4e1863500bd182b8d4a2babbbe51",
+        "bytes": 209,
+        "sha256": "f4176a5d1e155a64e7aaca1863d0240f2ccc7a3b580e4458bd72e331e2e902ea"
+      },
+      "body_pin": null
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.PrefixTreeMembership",
+      "source": {
+        "git_blob": "2f83223eb780074ee8cacee6047fb16f8db62dd2",
+        "bytes": 3018,
+        "sha256": "af5e27cabcff278c3630f12b656b60f00c7777c8270466438ad2f7d6f6669dc3"
+      },
+      "name": "contains_mem",
+      "kind": "theorem",
+      "full": "theorem contains_mem (q : List Nat) (tree : PrefixTree) :\n    contains q tree = true → q ∈ members tree := by\n  induction tree with\n  | empty =>\n      simp only [contains, Bool.false_eq_true, false_implies]\n  | node left value right ihLeft ihRight =>\n      intro h\n      by_cases hq : q = value\n      · subst q\n        simp [members]\n      · have hbranch :\n            (if key q < key value then contains q left else contains q right) = true := by\n          simpa only [contains, if_neg hq] using h\n        by_cases hkey : key q < key value\n        · have hm : q ∈ members left := ihLeft (by simpa only [if_pos hkey] using hbranch)\n          simp [members, hm]\n        · have hm : q ∈ members right := ihRight (by simpa only [if_neg hkey] using hbranch)\n          simp [members, hm]",
+      "type": "theorem contains_mem (q : List Nat) (tree : PrefixTree) :\n    contains q tree = true → q ∈ members tree",
+      "body": "by\n  induction tree with\n  | empty =>\n      simp only [contains, Bool.false_eq_true, false_implies]\n  | node left value right ihLeft ihRight =>\n      intro h\n      by_cases hq : q = value\n      · subst q\n        simp [members]\n      · have hbranch :\n            (if key q < key value then contains q left else contains q right) = true := by\n          simpa only [contains, if_neg hq] using h\n        by_cases hkey : key q < key value\n        · have hm : q ∈ members left := ihLeft (by simpa only [if_pos hkey] using hbranch)\n          simp [members, hm]\n        · have hm : q ∈ members right := ihRight (by simpa only [if_neg hkey] using hbranch)\n          simp [members, hm]",
+      "full_pin": {
+        "git_blob": "309ed5cffd8168fdc5c2ae2858c36fb232b60538",
+        "bytes": 794,
+        "sha256": "6d23d47db2412dd2f2e03f8d9adb9ed9919e3658603df37a90032ad0299c6818"
+      },
+      "type_pin": {
+        "git_blob": "b1dbb8460141c8ad926481c91e4f782beeed39b7",
+        "bytes": 107,
+        "sha256": "ef3f46bc9773e61aa5d7e74ea1438c1f074906a078fe578e1461739edfb1cb9a"
+      },
+      "body_pin": {
+        "git_blob": "9ea8155112739edd7ff978325123ce188cd5f424",
+        "bytes": 683,
+        "sha256": "23ab19f8f4ad8e1179e41b563d83a12c706404baf46c555f21d1e2b27249a547"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.ActualPrefixForward",
+      "source": {
+        "git_blob": "833866648ac7576893da7d2960736e2f97e4bd41",
+        "bytes": 3329,
+        "sha256": "1e5ae9cb640aafec06c432ef47e989a3483c7271fb0f829d3a065c6cc1aa4020"
+      },
+      "name": "partial_edge_forward",
+      "kind": "theorem",
+      "full": "theorem partial_edge_forward (s : Nat) (src dst : List Nat) (c : Nat)\n    (he : partialEdgeB s src dst c = true) :\n    c ≤ 1 ∧ dst = (partialRaw s src c).drop (advance s) := by\n  have h := he\n  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  refine ⟨h.1.1.2, ?_⟩\n  by_cases hm : advance s = 1\n  · have h := he\n    simp only [partialEdgeB, if_pos hm, Bool.and_eq_true, decide_eq_true_eq] at h\n    simpa only [hm] using h.2.2.symm\n  · have hz : advance s = 0 := by\n      by_cases hmod : s % 4 = 0\n      · exact False.elim (hm (by simp only [advance, if_pos hmod]))\n      · simp only [advance, if_neg hmod]\n    have h := he\n    simp only [partialEdgeB, if_neg hm, Bool.and_eq_true, decide_eq_true_eq] at h\n    simpa only [hz, List.drop_zero] using h.2.symm",
+      "type": "theorem partial_edge_forward (s : Nat) (src dst : List Nat) (c : Nat)\n    (he : partialEdgeB s src dst c = true) :\n    c ≤ 1 ∧ dst = (partialRaw s src c).drop (advance s)",
+      "body": "by\n  have h := he\n  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  refine ⟨h.1.1.2, ?_⟩\n  by_cases hm : advance s = 1\n  · have h := he\n    simp only [partialEdgeB, if_pos hm, Bool.and_eq_true, decide_eq_true_eq] at h\n    simpa only [hm] using h.2.2.symm\n  · have hz : advance s = 0 := by\n      by_cases hmod : s % 4 = 0\n      · exact False.elim (hm (by simp only [advance, if_pos hmod]))\n      · simp only [advance, if_neg hmod]\n    have h := he\n    simp only [partialEdgeB, if_neg hm, Bool.and_eq_true, decide_eq_true_eq] at h\n    simpa only [hz, List.drop_zero] using h.2.symm",
+      "full_pin": {
+        "git_blob": "3bdb2a0fa84003ddcc86ae83c7c1aa30e7f4618f",
+        "bytes": 786,
+        "sha256": "0f07aaa7f8e9601553844ccd0f1811bc6a48e5f615eccbce8c5dfad4497d0d4c"
+      },
+      "type_pin": {
+        "git_blob": "c5141e50ba272e6260fa11032c0f1b2bd6d19797",
+        "bytes": 174,
+        "sha256": "05e4ea0301374a9adb70ced1e159ead779902dc96a9c6df0bce42b1102b5898e"
+      },
+      "body_pin": {
+        "git_blob": "a14a90fa64c875399c9080478e7b8be127511f50",
+        "bytes": 608,
+        "sha256": "750a8b99b06fcf13279bd3f008e2ae33e15dadf4fc09417492cddb313309bb20"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.PrefixWindowCaps",
+      "source": {
+        "git_blob": "4e9b4a7a52dd4be3e61e3529b6d08491d8d620a6",
+        "bytes": 15431,
+        "sha256": "e62378862d01e2cebc26ce0e2755ceb46a14cd5fe92c9046d5432ea64c72ed7f"
+      },
+      "name": "caps_window_partial_edge",
+      "kind": "theorem",
+      "full": "theorem caps_window_partial_edge (width : Nat) (rows : List (List Nat))\n    (hc : capsB width rows = true) (b : Nat)\n    (hb : b = 0 ∨ b = 80 ∨ b = 160) (s : Nat) (hs : s ≤ 52)\n    (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width) :\n    partialEdgeB s ((rows.getD (b+s) []).take k)\n      ((rows.getD (b+(s+1)) []).take (k - advance s))\n      (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2 = true :=\n  actual_prefix width rows hc b hb s hs k hk0 hkw",
+      "type": "theorem caps_window_partial_edge (width : Nat) (rows : List (List Nat))\n    (hc : capsB width rows = true) (b : Nat)\n    (hb : b = 0 ∨ b = 80 ∨ b = 160) (s : Nat) (hs : s ≤ 52)\n    (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width) :\n    partialEdgeB s ((rows.getD (b+s) []).take k)\n      ((rows.getD (b+(s+1)) []).take (k - advance s))\n      (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2 = true",
+      "body": "actual_prefix width rows hc b hb s hs k hk0 hkw",
+      "full_pin": {
+        "git_blob": "dd07735cd051b23986883b74dcd079bc609613a1",
+        "bytes": 468,
+        "sha256": "cded6ebf727fde5c647e2d8a3e29cc4ad330971a42eeb1d8abb60afd6a9767d2"
+      },
+      "type_pin": {
+        "git_blob": "7f28896352287b0f1d80226286d884532e46ad23",
+        "bytes": 415,
+        "sha256": "d8ca8c00a79827eba3dcad7fbde2459e591c4ac71c40c2c762e75a1edc9743dd"
+      },
+      "body_pin": {
+        "git_blob": "ee42dbae25d490782bf1d381ddf690359f5b3722",
+        "bytes": 47,
+        "sha256": "a70712cffb99713a33676e3812436ff743fba820d4762f2c441525c144802b25"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport",
+      "source": {
+        "git_blob": "e4957969173f4b34a70a5057f0be24f43c5c67bb",
+        "bytes": 8988,
+        "sha256": "63e113a8abc34f248565cf0db15d01febbea2fdc7ca376776ed76ee737288266"
+      },
+      "name": "caps_edge",
+      "kind": "theorem",
+      "full": "theorem caps_edge (width : Nat) (rows : List (List Nat))\n    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) []) = true := by\n  exact (retainedLowProfiles% caps_edge) width rows hc t ht",
+      "type": "theorem caps_edge (width : Nat) (rows : List (List Nat))\n    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) []) = true",
+      "body": "by\n  exact (retainedLowProfiles% caps_edge) width rows hc t ht",
+      "full_pin": {
+        "git_blob": "4cd88d7db630301e10bcb6b46dcc6978b054a4cc",
+        "bytes": 253,
+        "sha256": "3540aad47694b4b1f6a6b20f1e84a1740d0216781ed087b0f772f73220249728"
+      },
+      "type_pin": {
+        "git_blob": "dd5287c8fe68e9ad087e0392728435aa8ef184b0",
+        "bytes": 187,
+        "sha256": "25a5c278c0508df8c544b428f77bd71d86db40b38f386a5055143c501ba56d2d"
+      },
+      "body_pin": {
+        "git_blob": "629de60a9f2d14d8ea6d2e28b914c9a2230cd2f7",
+        "bytes": 62,
+        "sha256": "c18a961c0ddec362a7199f583ec0e883452b886000e0cdd7ac85e102edf324ea"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "name": "clock",
+      "kind": "def",
+      "full": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0",
+      "type": "def clock (t : Nat) : Nat",
+      "body": "if t % 2 = 0 then 1 else 0",
+      "full_pin": {
+        "git_blob": "656b1a4a5632c71582c7f6efb14f1e7e0639eabd",
+        "bytes": 55,
+        "sha256": "0e9245ce159fb81edbe9d11c757dcefac52c2e2781a5ff2d04fd972e90b28bed"
+      },
+      "type_pin": {
+        "git_blob": "9137b4be1c846f66a4e3d89568a9d3670e9081db",
+        "bytes": 25,
+        "sha256": "627e320405660e651788483d993802b4b0ec86aa27a06db7048833700a3a6c96"
+      },
+      "body_pin": {
+        "git_blob": "38a0a46ec6386ec3c2e0de182855a295b0ec3ef1",
+        "bytes": 26,
+        "sha256": "ff1a3f0c431c4ba024bd0138455ec5bc9c0c7ec4a57078254cbd17efcffe539c"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "name": "advance",
+      "kind": "def",
+      "full": "def advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0",
+      "type": "def advance (t : Nat) : Nat",
+      "body": "if t % 4 = 0 then 1 else 0",
+      "full_pin": {
+        "git_blob": "a7865150d577376755830542fb8356b989588d09",
+        "bytes": 57,
+        "sha256": "6b8aea8d18ab177053c84208354394dc5de6657ccef807e0aa86966bfb7b39aa"
+      },
+      "type_pin": {
+        "git_blob": "23930a794f3d7d9ed019ba79fe12f171002c653e",
+        "bytes": 27,
+        "sha256": "5a6919b8d297e6f25931296e440c32284f3b89fed34197cda7a5c9d56d4d0951"
+      },
+      "body_pin": {
+        "git_blob": "40467c2375d2d6ad56febde5f0b666bd164f75d3",
+        "bytes": 26,
+        "sha256": "2663954a7d47910d06739c51c4572a8a5b114b6489c0b198312c40df1e0aa946"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "name": "cut",
+      "kind": "def",
+      "full": "def cut (t : Nat) : Nat := (t + 3) / 4",
+      "type": "def cut (t : Nat) : Nat",
+      "body": "(t + 3) / 4",
+      "full_pin": {
+        "git_blob": "9b9cfdcac5b8e9f0f167239f1b81605fa0de0850",
+        "bytes": 38,
+        "sha256": "1d058c0a1bc263c0201056f3a866f6c2d5d4ff45e1cdb00da0ae15f35af4e14a"
+      },
+      "type_pin": {
+        "git_blob": "45ab69671e856200c587559248cc9be0fba04a89",
+        "bytes": 23,
+        "sha256": "85e916a935adb2e5889eefcd7f3f46be76ff5c7525b06624bdfa00839c733691"
+      },
+      "body_pin": {
+        "git_blob": "2efec358ceb81eb4ecfb63a09db3112a8c417fe9",
+        "bytes": 11,
+        "sha256": "f3632d2165be40f4ffb57608dd711c7b797b32dd8b3d707ecaf0ed0aa711635a"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "name": "leftRow",
+      "kind": "def",
+      "full": "def leftRow (t : Nat) : List Nat := leftRows.getD (t % 8) []",
+      "type": "def leftRow (t : Nat) : List Nat",
+      "body": "leftRows.getD (t % 8) []",
+      "full_pin": {
+        "git_blob": "d707ef3a34ab0f4a8b2909e3a234fb8ace2e24ec",
+        "bytes": 60,
+        "sha256": "a07ae6f94ea74b9f24c9671cd875dd6b42035597490b8c3e60ab72416263cce5"
+      },
+      "type_pin": {
+        "git_blob": "92c6183bf133b7c39a1db2d8a917cb68c1db326e",
+        "bytes": 32,
+        "sha256": "552855ad89c052f731c1969fd4cc7f9e80d788de79e95c12195ec05454603d7c"
+      },
+      "body_pin": {
+        "git_blob": "0712233e12b642556d7ed5e1099ffe7cd0ae4db3",
+        "bytes": 24,
+        "sha256": "43c7c21e89292da8cd002ef957d12ddace905b22d8761248dcd4449de2a96fb8"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "name": "leftLow",
+      "kind": "def",
+      "full": "def leftLow (t j : Nat) : Nat :=\n  let r := leftRow t\n  let c := (norm (r ++ r) 0).2\n  (norm (r.take (j % 20)) c).2",
+      "type": "def leftLow (t j : Nat) : Nat",
+      "body": "let r := leftRow t\n  let c := (norm (r ++ r) 0).2\n  (norm (r.take (j % 20)) c).2",
+      "full_pin": {
+        "git_blob": "38224242a09e33ab4bd2125003a2299889fa0dfd",
+        "bytes": 115,
+        "sha256": "3b3854b3b0395931871c97b5650bd6a4514b7676539cd3c016fc2fbbe26b7944"
+      },
+      "type_pin": {
+        "git_blob": "2af22024ce328d8dca311fc8a32f2513ed2964b5",
+        "bytes": 29,
+        "sha256": "85b0e2b7905c2e0ed86829b105c46d5995b057c1c5beab5fd7c036a202df162f"
+      },
+      "body_pin": {
+        "git_blob": "1ac4bf789b955fb241fa945c3601467c6adb9147",
+        "bytes": 80,
+        "sha256": "7676232b94e7be6777354e7b6d865a6b09c2c195d8f686003ef4c4f8f4e086ea"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "name": "norm",
+      "kind": "def",
+      "full": "def norm : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | x :: xs, c =>\n    let r := norm xs ((x + c) / 10)\n    ((x + c) % 10 :: r.1, r.2)",
+      "type": "def norm : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | x :: xs, c =>\n    let r",
+      "body": "norm xs ((x + c) / 10)\n    ((x + c) % 10 :: r.1, r.2)",
+      "full_pin": {
+        "git_blob": "c1d0af1fda0c8317c687fc9acae48748aef332a0",
+        "bytes": 153,
+        "sha256": "90129cdb1949d47319cba201d38a75e32001256d28436db5c29bb70ced669b59"
+      },
+      "type_pin": {
+        "git_blob": "49ec0cdd0e6d461a3d0c35c18f3921ad3d002087",
+        "bytes": 96,
+        "sha256": "123def3dc007ed5c5f445aa697d5e9689a150f4865b1f8ad6463be2c3efa1819"
+      },
+      "body_pin": {
+        "git_blob": "63933eb89c8710a685d63373df568f557cd59c5e",
+        "bytes": 53,
+        "sha256": "481cd8d02e1c37231f8bf1616ee8f9c7b046a9d96308a834ed5c15109a185d1a"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "name": "scalarCarry",
+      "kind": "def",
+      "full": "def scalarCarry (t : Nat) : Nat := if 10 ≤ scalar t then 1 else 0",
+      "type": "def scalarCarry (t : Nat) : Nat",
+      "body": "if 10 ≤ scalar t then 1 else 0",
+      "full_pin": {
+        "git_blob": "96e0cb2c0507840eea5dd4ec001fbe9060a41c69",
+        "bytes": 67,
+        "sha256": "f20ea17c97e8d42c8792bd9e4b8714c6b2817e31be506ecc5ea3ec1a99ee5e86"
+      },
+      "type_pin": {
+        "git_blob": "cde74f0a6a2e084ecb4be4571e33c3ec80c3eb2b",
+        "bytes": 31,
+        "sha256": "d82d42063bcde31b91ec4b5630074da1a14913812bc4fbe46207387c3e366025"
+      },
+      "body_pin": {
+        "git_blob": "893c6bea074e95288ac6b4b7b96ec1462f203fb3",
+        "bytes": 32,
+        "sha256": "9fe7486a55ca7a55947f1062681434b67f759f27ec678cea94de943147d6624f"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "name": "edgeB",
+      "kind": "def",
+      "full": "def edgeB (width t : Nat) (src dst : List Nat) : Bool :=\n  let nt := (t + 1) % 240\n  let raw := rawWindow width t src\n  decide (0 < width) &&\n  decide (src.length = width) &&\n  decide (dst.length = width) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide ((norm src (leftLow t (cut t))).2 = scalarCarry t) &&\n  decide ((norm src.reverse (scalarCarry t)).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide (raw.getD 0 0 = (leftRow nt).getD (cut t % 20) 0) &&\n     decide (raw.drop 1 = dst)\n   else\n     decide (raw.take width = dst) &&\n     decide (raw.getD width 0 = scalar nt))",
+      "type": "def edgeB (width t : Nat) (src dst : List Nat) : Bool",
+      "body": "let nt := (t + 1) % 240\n  let raw := rawWindow width t src\n  decide (0 < width) &&\n  decide (src.length = width) &&\n  decide (dst.length = width) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide ((norm src (leftLow t (cut t))).2 = scalarCarry t) &&\n  decide ((norm src.reverse (scalarCarry t)).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide (raw.getD 0 0 = (leftRow nt).getD (cut t % 20) 0) &&\n     decide (raw.drop 1 = dst)\n   else\n     decide (raw.take width = dst) &&\n     decide (raw.getD width 0 = scalar nt))",
+      "full_pin": {
+        "git_blob": "b497efcd4df712b765c10aa88109de28428ea0c6",
+        "bytes": 637,
+        "sha256": "077ec52947e310ffab865baff3fc35b5d290d10b7f7f83f841642fc6a80ae594"
+      },
+      "type_pin": {
+        "git_blob": "4b7a0ab87306b1a398a054806a5d1f6ea66b9176",
+        "bytes": 53,
+        "sha256": "3bd2ffdf21c4d24e9d24a34e3a809d3041f2a400b4d96fc57d03fe3b4d2b73bb"
+      },
+      "body_pin": {
+        "git_blob": "68a6313580ffdddcfc01b530120b367aeab5e6cb",
+        "bytes": 578,
+        "sha256": "2935b47a109a2d0172af8898213a8b9ee4ecdd227e13b0277f9cd180fc8a314b"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "name": "capsB",
+      "kind": "def",
+      "full": "def capsB (width : Nat) (rows : List (List Nat)) : Bool :=\n  decide (rows.length = 240) &&\n  (List.range 240).all fun t =>\n    edgeB width t (rows.getD t []) (rows.getD ((t + 1) % 240) [])",
+      "type": "def capsB (width : Nat) (rows : List (List Nat)) : Bool",
+      "body": "decide (rows.length = 240) &&\n  (List.range 240).all fun t =>\n    edgeB width t (rows.getD t []) (rows.getD ((t + 1) % 240) [])",
+      "full_pin": {
+        "git_blob": "673dc9622a164f45573989a9cd98d61064c511c3",
+        "bytes": 188,
+        "sha256": "b88cd593b1d47ca0cc6f2735620da121068d6e1619926907cc8321a024b40f50"
+      },
+      "type_pin": {
+        "git_blob": "655c9c6240f4bd5ae214b3613f3ddf5e6c9851b7",
+        "bytes": 55,
+        "sha256": "edca70d5bddd74e08b20fd7cafab2c263762972b07505dc4b74881fb994abed8"
+      },
+      "body_pin": {
+        "git_blob": "c2dd5c1c06239dcdd61786843027692997235d04",
+        "bytes": 127,
+        "sha256": "69a85699fba260ac3d56361df1cc9b9395183b9ffd6a20959477800f547c5376"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Tail",
+      "source": {
+        "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+        "bytes": 13202,
+        "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+      },
+      "name": "norm_carry_le_one",
+      "kind": "theorem",
+      "full": "theorem norm_carry_le_one (A : List Nat) (c : Nat)\n    (hA : ∀ x ∈ A, x ≤ 18) (hc : c ≤ 1) :\n    (norm A c).2 ≤ 1 :=\n  norm_carry_le A c hA hc",
+      "type": "theorem norm_carry_le_one (A : List Nat) (c : Nat)\n    (hA : ∀ x ∈ A, x ≤ 18) (hc : c ≤ 1) :\n    (norm A c).2 ≤ 1",
+      "body": "norm_carry_le A c hA hc",
+      "full_pin": {
+        "git_blob": "c78f53130f9f4a14578bcd24d39c8744b4660265",
+        "bytes": 152,
+        "sha256": "981fcc26161284fb514bd4589925f69482f1fd7ea14045ccab6b430eb231678d"
+      },
+      "type_pin": {
+        "git_blob": "f546ad25fd8720a696fc065047e259a7fd571c09",
+        "bytes": 123,
+        "sha256": "edbec0f6a0de26376330e38dbbefd5ddeead332453cc703300607e70f76e897b"
+      },
+      "body_pin": {
+        "git_blob": "c92c20e59674be88a8df501ece66c4251f6d8443",
+        "bytes": 23,
+        "sha256": "349c1117726f15ca07b7f633ac4e97d4b4edefe1bf8730caed5901c9058f2976"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.Tail",
+      "source": {
+        "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+        "bytes": 13202,
+        "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+      },
+      "name": "scalarCarry_le_one",
+      "kind": "theorem",
+      "full": "theorem scalarCarry_le_one (t : Nat) : scalarCarry t ≤ 1 :=\n  (scalar_facts t).2.1",
+      "type": "theorem scalarCarry_le_one (t : Nat) : scalarCarry t ≤ 1",
+      "body": "(scalar_facts t).2.1",
+      "full_pin": {
+        "git_blob": "dc98b26f23140306f1688b44224ffae38d702519",
+        "bytes": 84,
+        "sha256": "260bdb72ef1120d1768773666746482446f95f978d35fc17b45ec30ddf13c417"
+      },
+      "type_pin": {
+        "git_blob": "22ac72ce519d748a1b96b907c8d1521233976f78",
+        "bytes": 58,
+        "sha256": "d1144fc5bbb03b06557c945a44d9ad0b63c661a80cd5f32c4d3c606050e14509"
+      },
+      "body_pin": {
+        "git_blob": "9a63b93fdabe55123407c6cfd5c4edc6244f7825",
+        "bytes": 20,
+        "sha256": "85f4ee8a62a6c562ddce07c088585875fe3b5e35f21601c4face2cf057b2f616"
+      }
+    },
+    {
+      "packet": "transport",
+      "module": "P196.W20ScalarT240.JointPhysical",
+      "source": {
+        "git_blob": "436c24b761df9842ae6ac4484adfcc4eb3599bd6",
+        "bytes": 7658,
+        "sha256": "33072c3803039ea5ea86851abd206a98a13c9dd57f564a57c841ae03a10d0cce"
+      },
+      "name": "highCarry",
+      "kind": "def",
+      "full": "def highCarry (t : Nat) (Q : List Nat) (j : Nat) : Nat :=\n  (norm (Q.drop j).reverse (scalarCarry t)).2",
+      "type": "def highCarry (t : Nat) (Q : List Nat) (j : Nat) : Nat",
+      "body": "(norm (Q.drop j).reverse (scalarCarry t)).2",
+      "full_pin": {
+        "git_blob": "073974827fb94d374b100d49c76220c9a05ca7d0",
+        "bytes": 103,
+        "sha256": "02d35c77aaad723283fcc3fe969e5f71128034c496e78685a0e878256f680276"
+      },
+      "type_pin": {
+        "git_blob": "41f872202bfefe5739b5419a13f018dec60f4d55",
+        "bytes": 54,
+        "sha256": "f1abe792952eb780c15fc0a3a7f9d0d9f6058deed5dd5e897c318c23d3bd64b8"
+      },
+      "body_pin": {
+        "git_blob": "f3edae4d10b12eb2b85789bec6029ded5d93d44d",
+        "bytes": 43,
+        "sha256": "f807485d6a805b1849cb850892021fbbf16ac85739bda7852870ec07270b6e9b"
+      }
+    },
+    {
+      "packet": "transport",
+      "source_module": "P196.W20ScalarT240.PrefixTreeMembership",
+      "source": {
+        "git_blob": "2f83223eb780074ee8cacee6047fb16f8db62dd2",
+        "bytes": 3018,
+        "sha256": "af5e27cabcff278c3630f12b656b60f00c7777c8270466438ad2f7d6f6669dc3"
+      },
+      "name": "PrefixTree",
+      "kind": "inductive",
+      "full": "inductive PrefixTree where\n  | empty : PrefixTree\n  | node (left : PrefixTree) (value : List Nat) (right : PrefixTree) : PrefixTree",
+      "type": "inductive PrefixTree where\n  | empty : PrefixTree\n  | node (left : PrefixTree) (value : List Nat) (right : PrefixTree) : PrefixTree",
+      "body": null,
+      "full_pin": {
+        "git_blob": "c88da7cfd87d82ab33cfaf4c3e7821661dbe4d11",
+        "bytes": 131,
+        "sha256": "3761b48d16ba4cebfe5588625e5412994dff4b4c9f8535ea37c94e8c8da8ae79"
+      },
+      "type_pin": {
+        "git_blob": "c88da7cfd87d82ab33cfaf4c3e7821661dbe4d11",
+        "bytes": 131,
+        "sha256": "3761b48d16ba4cebfe5588625e5412994dff4b4c9f8535ea37c94e8c8da8ae79"
+      },
+      "body_pin": null
+    }
+  ],
+  "counts": {
+    "subject_declarations": 9,
+    "public_theorems": 4,
+    "private_theorems": 1,
+    "definitions": 4,
+    "prior_API_records": 42,
+    "unique_prior_APIs": 31
+  },
+  "source_executions": 0
+}

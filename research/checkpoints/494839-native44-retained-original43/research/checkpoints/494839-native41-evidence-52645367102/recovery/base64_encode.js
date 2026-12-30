@@ -1,0 +1,1 @@
+function bytesBase64(a){const chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";let s="";for(let i=0;i<a.length;i+=3){let v=(a[i]<<16)|((a[i+1]||0)<<8)|(a[i+2]||0);s+=chars[(v>>>18)&63]+chars[(v>>>12)&63]+(i+1<a.length?chars[(v>>>6)&63]:"=")+(i+2<a.length?chars[v&63]:"=");}return s;}

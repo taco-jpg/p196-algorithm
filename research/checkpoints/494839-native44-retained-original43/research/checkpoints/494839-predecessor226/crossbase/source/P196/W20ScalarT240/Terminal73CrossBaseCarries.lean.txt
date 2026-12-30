@@ -1,0 +1,202 @@
+import P196.W20ScalarT240.Terminal73ThreeCellActual
+
+/-! Actual phase73 suffix facts and the precise boundary of a cross-base
+identification argument. Source-only until native verification.
+The three actual rows remain distinct; no full cap witness is constructed. -/
+namespace W20ScalarT240.Terminal73CrossBaseCarries
+open Terminal73ThreeCell
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+/-- Every scalar coefficient resets either binary incoming carry. -/
+theorem scalar_binary_reset (t c : Nat) (hc : c ≤ 1) :
+    (scalar t + c) / 10 = scalarCarry t := by
+  have ht : t % 6 = 0 ∨ t % 6 = 1 ∨ t % 6 = 2 ∨
+      t % 6 = 3 ∨ t % 6 = 4 ∨ t % 6 = 5 := by omega
+  rcases ht with ht | ht | ht | ht | ht | ht <;>
+    simp [scalar, scalarCarry, ht] <;> omega
+
+private theorem reverse_drop_scalar_reset
+    (A : List Nat) (t k c d : Nat)
+    (hk : k ≤ A.length) (hc : c ≤ 1) (hd : d ≤ 1) :
+    (norm (((A ++ [scalar t]).drop k).reverse) c).2 =
+      (norm (((A ++ [scalar t]).drop k).reverse) d).2 := by
+  induction A generalizing k with
+  | nil =>
+    have hk0 : k = 0 := by change k ≤ 0 at hk; omega
+    subst k
+    simpa only [List.nil_append, List.drop_zero, List.reverse_cons,
+      List.reverse_nil, List.nil_append, norm] using
+      (scalar_binary_reset t c hc).trans (scalar_binary_reset t d hd).symm
+  | cons x A ih =>
+    cases k with
+    | zero =>
+      simp only [List.drop_zero, List.reverse_append, List.reverse_cons,
+        List.reverse_nil, List.nil_append, List.singleton_append, norm,
+        scalar_binary_reset t c hc, scalar_binary_reset t d hd]
+    | succ k =>
+      exact ih k (by simp only [List.length_cons] at hk; omega)
+
+private theorem suffix_reset_of_scalar_tail
+    (Q : List Nat) (t k c d : Nat)
+    (hk : k < Q.length)
+    (htail : Q.getD (Q.length - 1) 0 = scalar t)
+    (hc : c ≤ 1) (hd : d ≤ 1) :
+    (norm (Q.drop k).reverse c).2 = (norm (Q.drop k).reverse d).2 := by
+  obtain hnil | ⟨A, x, hQ⟩ := List.eq_nil_or_concat Q
+  · subst Q
+    simp at hk
+  rw [List.concat_eq_append] at hQ
+  subst Q
+  have hx : x = scalar t := by
+    simpa [List.getElem?_append_right] using htail
+  subst x
+  apply reverse_drop_scalar_reset A t k c d
+  · simp only [List.length_append, List.length_singleton] at hk
+    omega
+  · exact hc
+  · exact hd
+
+/-- Any nonempty omitted suffix of an actual row forgets an arbitrary binary
+input at its right boundary. This is a same-row fact, not a cross-base equality. -/
+theorem caps_inner_suffix_input_independent
+    (width : Nat) (rows : List (List Nat)) (hcaps : capsB width rows = true)
+    (t k c d : Nat) (ht : t < 240) (hk : k < width)
+    (hc : c ≤ 1) (hd : d ≤ 1) :
+    (norm ((rows.getD t []).drop k).reverse c).2 =
+      (norm ((rows.getD t []).drop k).reverse d).2 := by
+  have hh := hcaps
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh
+  have he := List.all_eq_true.mp hh.2 t (List.mem_range.mpr ht)
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+  have hlen : (rows.getD t []).length = width := he.1.1.1.1.1.1.2
+  have htail := caps_scalar_tail width rows hcaps t ht
+  apply suffix_reset_of_scalar_tail (rows.getD t []) t k c d
+  · omega
+  · simpa only [tailDigit, hlen] using htail
+  · exact hc
+  · exact hd
+
+/-- The actual depth2 inlet can be computed with either binary input on the
+same omitted suffix. The physical inlet remains the scalarCarry instance. -/
+theorem caps_phase73_inlet_reset
+    (width : Nat) (rows : List (List Nat)) (hcaps : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width)
+    (c : Nat) (hc : c ≤ 1) :
+    Terminal73TwoCell.actualInlet rows b 73 =
+      (norm ((rows.getD (b+73) []).drop 2).reverse c).2 := by
+  exact caps_inner_suffix_input_independent width rows hcaps (b+73) 2
+    (scalarCarry (b+73)) c (by omega) (by omega)
+    (scalarCarry_le_one _) hc
+
+/-- The three phases have different actual terminal coefficients. -/
+theorem caps_phase73_tail_values
+    (width : Nat) (rows : List (List Nat)) (hcaps : capsB width rows = true) :
+    tailDigit width (rows.getD 73 []) = 16 ∧
+      tailDigit width (rows.getD 153 []) = 10 ∧
+      tailDigit width (rows.getD 233 []) = 4 := by
+  exact ⟨caps_scalar_tail width rows hcaps 73 (by decide),
+    caps_scalar_tail width rows hcaps 153 (by decide),
+    caps_scalar_tail width rows hcaps 233 (by decide)⟩
+
+private theorem tail_eq_of_drop_eq
+    (width k : Nat) (A B : List Nat) (hk : k < width)
+    (h : A.drop k = B.drop k) :
+    tailDigit width A = tailDigit width B := by
+  have he := congrArg (fun Q : List Nat => Q.getD (width - 1 - k) 0) h
+  have hi : k + (width - 1 - k) = width - 1 := by omega
+  simpa only [tailDigit, List.getD_eq_getElem?_getD,
+    List.getElem?_drop, hi] using he
+
+/-- Equal actual suffixes across these bases would identify16,10,4.
+Even a nonempty suffix equality is unavailable from checker-port period80. -/
+theorem caps_phase73_suffixes_pairwise_distinct
+    (width : Nat) (rows : List (List Nat)) (hcaps : capsB width rows = true)
+    (k : Nat) (hk : k < width) :
+    (rows.getD 73 []).drop k ≠ (rows.getD 153 []).drop k ∧
+      (rows.getD 153 []).drop k ≠ (rows.getD 233 []).drop k ∧
+      (rows.getD 233 []).drop k ≠ (rows.getD 73 []).drop k := by
+  obtain ⟨h73, h153, h233⟩ := caps_phase73_tail_values width rows hcaps
+  refine ⟨?_, ?_, ?_⟩
+  · intro h
+    have he := tail_eq_of_drop_eq width k _ _ hk h
+    omega
+  · intro h
+    have he := tail_eq_of_drop_eq width k _ _ hk h
+    omega
+  · intro h
+    have he := tail_eq_of_drop_eq width k _ _ hk h
+    omega
+
+/-- The15-row cover also fixes the actual depth2 branch bit from the third
+coefficient. No relation between different actual rows is used. -/
+theorem caps_phase73_branch_inlet
+    (width : Nat) (rows : List (List Nat)) (hcaps : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw : 3 ≤ width) :
+    (((rows.getD (b+73) []).take 3).getD 1 0 = 12 ∧
+        11 ≤ ((rows.getD (b+73) []).take 3).getD 2 0 ∧
+        ((rows.getD (b+73) []).take 3).getD 2 0 ≤ 18 ∧
+        Terminal73TwoCell.actualInlet rows b 73 = 1) ∨
+      (((rows.getD (b+73) []).take 3).getD 1 0 = 17 ∧
+        ((rows.getD (b+73) []).take 3).getD 2 0 ∈ [1,2,3,5,6,7,8] ∧
+        Terminal73TwoCell.actualInlet rows b 73 = 0) := by
+  have hs := caps_surviving73_cover width rows hcaps b hb hw
+  have ports := Terminal73TwoCell.caps_inlet73 width rows hcaps b hb (by omega)
+  have hp := Terminal73TwoCell.caps_pair73_exact width rows hcaps b hb (by omega)
+  have hbounds := surviving_bounds _ hs
+  have htake : ((rows.getD (b+73) []).take 3).take 2 =
+      (rows.getD (b+73) []).take 2 := by
+    simp only [List.take_take, show min 2 3 = 2 from rfl]
+  rcases hbounds.2 with ha | hbnd
+  · have hsecond := ha.1
+    have hpair : (rows.getD (b+73) []).take 2 = [11,12] := by
+      rcases hp with hp | hp
+      · exact hp
+      · have he := congrArg (fun Q : List Nat => Q.getD 1 0) (htake.trans hp)
+        simp only [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt
+          (show 1 < 2 from by decide)] at he
+        change ((rows.getD (b+73) []).take 3).getD 1 0 = 17 at he
+        omega
+    exact Or.inl ⟨ha.1, ha.2.1, ha.2.2, ports.1 hpair⟩
+  · have hsecond := hbnd.1
+    have hpair : (rows.getD (b+73) []).take 2 = [11,17] := by
+      rcases hp with hp | hp
+      · have he := congrArg (fun Q : List Nat => Q.getD 1 0) (htake.trans hp)
+        simp only [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt
+          (show 1 < 2 from by decide)] at he
+        change ((rows.getD (b+73) []).take 3).getD 1 0 = 12 at he
+        omega
+      · exact hp
+    exact Or.inr ⟨hbnd.1, hbnd.2, ports.2 hpair⟩
+
+/-- A source-only port witness. This is not an edge or a240-row cap. -/
+def sourcePortRow (i : Fin 3) (choice : Bool) : List Nat :=
+  (if choice then [11,12,11] else [11,17,1]) ++ [scalar (80*i.val+73)]
+
+/-- Either branch, independently at each base, satisfies every listed source
+condition: length, alphabet, the15-triple cover, both actual normalization exits,
+the correct scalar tail, and its chosen actual depth2 inlet.
+No target, next edge, or complete cyclic capsB premise is supplied. -/
+theorem independent_source_port_choices (i : Fin 3) (choice : Bool) :
+    let t := 80*i.val+73
+    let Q := sourcePortRow i choice
+    Q.length = 4 ∧ (∀ x ∈ Q, x ≤ 18) ∧ Q.take 3 ∈ surviving73 ∧
+      (norm Q (leftLow t (cut t))).2 = scalarCarry t ∧
+      (norm Q.reverse (scalarCarry t)).2 = leftHigh t (cut t) ∧
+      tailDigit 4 Q = scalar t ∧
+      (norm (Q.drop 2).reverse (scalarCarry t)).2 =
+        (if choice then 1 else 0) := by
+  revert i choice
+  decide
+
+#print axioms scalar_binary_reset
+#print axioms caps_inner_suffix_input_independent
+#print axioms caps_phase73_inlet_reset
+#print axioms caps_phase73_tail_values
+#print axioms caps_phase73_suffixes_pairwise_distinct
+#print axioms caps_phase73_branch_inlet
+#print axioms independent_source_port_choices
+end W20ScalarT240.Terminal73CrossBaseCarries

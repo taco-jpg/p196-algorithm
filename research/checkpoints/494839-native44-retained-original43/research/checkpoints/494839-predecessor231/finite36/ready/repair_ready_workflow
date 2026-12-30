@@ -1,0 +1,147 @@
+name: Remaining97 finite36 source verification
+"on":
+  push:
+    branches:
+      - ci/494839-remaining97-finite36-source-verification
+permissions:
+  contents: read
+concurrency:
+  group: p196-remaining97-finite36-source-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
+    env:
+      P196_INPUTS_SHA256: 0893958d5489bb516956ca0b19ecfdfb2601e56db410418582d43c26f0599d85
+      GIT_CONFIG_COUNT: "3"
+      GIT_CONFIG_KEY_0: core.packedGitWindowSize
+      GIT_CONFIG_VALUE_0: 1m
+      GIT_CONFIG_KEY_1: core.packedGitLimit
+      GIT_CONFIG_VALUE_1: 32m
+      GIT_CONFIG_KEY_2: pack.deltaCacheSize
+      GIT_CONFIG_VALUE_2: 8m
+    steps:
+      - name: Check out the exact activation and its two ancestors
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/494839-remaining97-finite36-source-verification/
+            /.github/workflows/p196_remaining97_finite36_source_verification.yml
+      - name: Verify frozen files and run 39 synthetic controller cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-remaining97-finite36-source-fixtures" "$RUNNER_TEMP/p196-remaining97-finite36-source-control"
+          python3 - <<'PY'
+          import ast, hashlib, json, os
+          from pathlib import Path
+          gate = Path("research/checkpoints/494839-remaining97-finite36-source-verification/gate")
+          raw = (gate / "INPUTS.json").read_bytes()
+          if hashlib.sha256(raw).hexdigest() != os.environ["P196_INPUTS_SHA256"]:
+              raise RuntimeError("workflow INPUTS digest")
+          cfg = json.loads(raw)
+          if cfg["ready"] is not True or os.environ["GITHUB_RUN_ATTEMPT"] != "1":
+              raise RuntimeError("inert or repeated invocation refused")
+          def verify(data, pin):
+              actual = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                        "git_blob": hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()}
+              if any(actual[k] != pin[k] for k in ("bytes", "sha256", "git_blob")):
+                  raise RuntimeError("frozen file pin")
+          for filename, field in (("controller.py", "controller"), ("tests.py", "tests"), ("RESTORATION.json", "restoration"), ("OFFICIAL_AUTHENTICATION_BASIS.json", "official_success_authentication_basis"), ("RECENT_ORIGINALS_API.json", "recent_originals_api"), ("CORE97_ADDITIONAL_ORIGINALS_API.json", "additional_originals_api"), ("FINITE97_CURRENT_ORIGINALS_API.json", "finite97_current_originals_api"), ("FORWARD_PROVENANCE_BINDING.json", "forward_official_provenance_binding"), ("FORWARD_PROVENANCE_REVIEW.json", "forward_official_provenance_review")):
+              verify((gate / filename).read_bytes(), cfg[field])
+          for filename, pin in cfg["late_metadata_bindings"].items():
+              verify((gate / filename).read_bytes(), pin)
+          for filename, pin in cfg["recent_metadata_bindings"].items():
+              verify((gate / filename).read_bytes(), pin)
+          for filename, pin in cfg["additional_metadata_bindings"].items():
+              verify((gate / filename).read_bytes(), pin)
+          for filename, pin in cfg["finite97_current_metadata_bindings"].items():
+              verify((gate / filename).read_bytes(), pin)
+          ast_records = []
+          for filename in ("controller.py", "tests.py"):
+              data = (gate / filename).read_bytes()
+              ast.parse(data.decode("utf-8"), filename=str(gate / filename))
+              ast_records.append({"filename": filename, "bytes": len(data),
+                                  "sha256": hashlib.sha256(data).hexdigest()})
+          ast_receipt = {"schema": "p196-remaining97-finite36-hosted-ast-preflight-v1",
+                         "status": "EXACT_TWO_FROZEN_PYTHON_SOURCES_PARSED",
+                         "records": ast_records, "controller_invocations": 0, "lean_invocations": 0}
+          ast_path = Path(os.environ["RUNNER_TEMP"]) / "p196-remaining97-finite36-source-control" / "AST.json"
+          ast_path.write_text(json.dumps(ast_receipt, indent=2)+"\n")
+          manifest = json.loads((gate / "RESTORATION.json").read_bytes())
+          root = gate.parent
+          for subject in manifest["subjects"]:
+              verify((root / subject["stored_source"]).read_bytes(), subject["source"])
+          if cfg["required_synthetic_tests"] != 39:
+              raise RuntimeError("synthetic case count")
+          print("Exact controller, fixture, restoration and 36 frozen Remaining97 finite sources verified.")
+          PY
+          set +e
+          timeout --signal=TERM --kill-after=5s 120s python3 - \
+            research/checkpoints/494839-remaining97-finite36-source-verification/gate/tests.py \
+            --report "$RUNNER_TEMP/p196-remaining97-finite36-source-fixtures/RESULT.json" \
+            >"$RUNNER_TEMP/p196-remaining97-finite36-source-fixtures/STDOUT.txt" \
+            2>"$RUNNER_TEMP/p196-remaining97-finite36-source-fixtures/STDERR.txt" <<'PY'
+          import os, resource, sys
+          resource.setrlimit(resource.RLIMIT_AS, (2147483648, 2147483648))
+          resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+          os.execv(sys.executable, [sys.executable, *sys.argv[1:]])
+          PY
+          fixture_rc=$?
+          set -e
+          cat "$RUNNER_TEMP/p196-remaining97-finite36-source-fixtures/STDOUT.txt"
+          cat "$RUNNER_TEMP/p196-remaining97-finite36-source-fixtures/STDERR.txt" >&2
+          exit "$fixture_rc"
+      - name: Restore48 exact original imports and verify 36 new Remaining97 finite sources
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          controller_started=$(date +%s)
+          set +e
+          timeout --signal=TERM --kill-after=15s 90m python3 -u \
+            research/checkpoints/494839-remaining97-finite36-source-verification/gate/controller.py \
+            2>"$RUNNER_TEMP/p196-remaining97-finite36-source-control/STDERR.txt" | \
+            tee "$RUNNER_TEMP/p196-remaining97-finite36-source-control/STDOUT.txt"
+          controller_pipeline=("${PIPESTATUS[@]}")
+          controller_rc="${controller_pipeline[0]}"
+          stdout_tee_rc="${controller_pipeline[1]}"
+          set -e
+          python3 - "$controller_rc" "$controller_started" "$stdout_tee_rc" <<'PY'
+          import hashlib, json, os, sys, time
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-remaining97-finite36-source-control"
+          def pin(path):
+              data = path.read_bytes()
+              return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          record = {"schema": "p196-cp114-outer-controller-process-v1",
+                    "returncode": int(sys.argv[1]), "elapsed_seconds": time.time()-int(sys.argv[2]),
+                    "stdout_tee_returncode": int(sys.argv[3]),
+                    "wall_limit_minutes": 90, "kill_grace_seconds": 15,
+                    "stdout": pin(root/"STDOUT.txt"), "stderr": pin(root/"STDERR.txt"),
+                    "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"]}
+          (root/"PROCESS.json").write_text(json.dumps(record, indent=2)+"\n")
+          PY
+          cat "$RUNNER_TEMP/p196-remaining97-finite36-source-control/STDERR.txt" >&2
+          if [ "$controller_rc" -ne 0 ]; then exit "$controller_rc"; fi
+          exit "$stdout_tee_rc"
+      - name: Preserve all receipts, complete logs and original new outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-remaining97-finite36-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-remaining97-finite36-source-fixtures/
+            ${{ runner.temp }}/p196-remaining97-finite36-source-control/
+            ${{ runner.temp }}/p196-remaining97-finite36-source-evidence/
+            ${{ runner.temp }}/p196-remaining97-finite36-source-work/new-lib/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+          overwrite: false

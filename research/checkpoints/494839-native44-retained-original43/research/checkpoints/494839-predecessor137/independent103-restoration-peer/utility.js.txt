@@ -1,0 +1,99 @@
+function reviewRestoration103(I,H){
+ const J=JSON.stringify,checks=[],rows=[],subjects=[],ck=(n,p,d)=>{checks.push({name:n,pass:!!p,...(d===undefined?{}:{detail:d})});if(!p)throw new Error(n);},same=(n,a,b)=>ck(n,J(a)===J(b),{actual:H.pin(J(a)),expected:H.pin(J(b))});
+ const M=I.current.json,B=I.previous.json,O=I.basis.json,V=I.inventory.json,D=I.delta.json,F=I.source_index.json,A=I.axioms.json,P=I.provenance.json,X=I.packet_index.json;
+ same("current delta pin",D.current,I.current.pin);same("previous delta pin",D.previous,I.previous.pin);
+ ck("18 complete top-level operations",D.operation_count===18&&D.operations.length===18);
+ const fwd=JSON.parse(J(B)),inv=JSON.parse(J(M)),changed=new Set();
+ for(const e of D.operations){
+  ck("unique delta key "+e.key,!changed.has(e.key));changed.add(e.key);
+  ck("before presence "+e.key,Object.hasOwn(B,e.key)===e.before_present);
+  ck("after presence "+e.key,Object.hasOwn(M,e.key)===e.after_present);
+  if(e.before_present)same("full before value "+e.key,B[e.key],e.before);
+  if(e.after_present)same("full after value "+e.key,M[e.key],e.after);
+  if(e.after_present)fwd[e.key]=e.after;else delete fwd[e.key];
+  if(e.before_present)inv[e.key]=e.before;else delete inv[e.key];
+ }
+ const reorder=(o,ref)=>Object.fromEntries(Object.keys(ref).map(k=>[k,o[k]]));
+ ck("complete forward JSON bytes",J(reorder(fwd,M),null,2)+"\n"===I.current.text);
+ ck("complete inverse JSON bytes",J(reorder(inv,B),null,2)+"\n"===I.previous.text);
+ same("complete resulting key sets forward",Object.keys(fwd).sort(),Object.keys(M).sort());
+ same("complete resulting key sets inverse",Object.keys(inv).sort(),Object.keys(B).sort());
+ const unchanged=Object.keys(B).filter(k=>!changed.has(k));
+ for(const k of unchanged)same("unchanged entire top-level "+k,M[k],B[k]);
+ same("historical official entire basis",M.prior_official,O.prior_official);
+ same("pinned complete authentication basis",M.official_success_authentication_basis,I.basis.pin);
+ same("limits entirely unchanged",M.limits,B.limits);
+ ck("inert readiness",M.ready===false);
+ ck("correct source-only schema",M.schema==="p196-thirteen-103-original-import-restoration-v1"&&M.status==="FROZEN_103_SOURCE_VERIFICATION_WITH_EXACT_ORIGINALS");
+ const expectedScope={subjects:103,original_dependencies:137,accepted191_dependencies:100,other_original_dependencies:37,total_modules:240,new_source_axiom_commands:63,old_source_compiles:0,old_proof_replays:0,old_object_keys_recomputed:0,diagnostic_object_adoption:0,ledger_adoption:false,canonical_acceptance:false};
+ same("exact scope",M.scope,expectedScope);
+ ck("100 foundation/37 research/103 subjects",M.foundation_bundle.selected.length===100&&M.original_objects.length===37&&M.subjects.length===103);
+ const of=new Map(O.foundation_bundle.selected.map(x=>[x.module,x])),oo=new Map(O.original_objects.map(x=>[x.module,x])),vr=new Map(V.original_records.map(x=>[x.module,x]));
+ for(const[group,current,base]of[["foundation",M.foundation_bundle.selected,of],["research",M.original_objects,oo]]){
+  for(const r of current){
+   ck(group+"/"+r.module+"/basis present",base.has(r.module));
+   same(group+"/"+r.module+"/whole original record",r,base.get(r.module));
+   same(group+"/"+r.module+"/inventory complete record",r,vr.get(r.module));
+   rows.push({group,module:r.module,record:r,record_pin:H.pin(J(r)),basis_record_pin:H.pin(J(base.get(r.module)))});
+  }
+ }
+ const fmeta={...M.foundation_bundle},bmeta={...B.foundation_bundle};delete fmeta.selected;delete bmeta.selected;
+ same("foundation archive metadata unchanged",fmeta,bmeta);
+ const selected=["P196.W20ScalarT240.Terminal45TwelveFourteenCut"];
+ same("one selected official module",M.selected_official_modules,selected);
+ const historical=new Set(["P196.W20ScalarT240.Terminal20TwelveFiveOneForced","P196.W20ScalarT240.Terminal45TenNineCut","P196.W20ScalarT240.Terminal20TwelveWidthTwelve",...selected]);
+ same("only one historical official in original rows",M.original_objects.filter(r=>historical.has(r.module)).map(r=>r.module),selected);
+ const index=new Map(F.files.filter(f=>f.module).map(f=>[f.module,f])),order=new Map(V.subjects.map((s,i)=>[s.module,i])),prov=new Map(P.source_paths.map(r=>[r.module,r])),bound=new Map(I.boundary.leaves.map(r=>[r.module,r]));
+ same("all103 exact subject order",M.subjects.map(s=>s.module),V.subjects.map(s=>s.module));
+ same("all103 exact compile order",M.subjects.map(s=>s.module),V.compile_order);
+ ck("63 commands",M.subjects.reduce((n,s)=>n+s.axiom_commands.length,0)===63&&A.command_count===63&&A.subject_count===103);
+ for(let i=0;i<M.subjects.length;i++){
+  const s=M.subjects[i],v=V.subjects[i],f=index.get(s.module),a=A.subjects[i],p=prov.get(s.module),tree=bound.get(s.module);
+  for(const key of["module","source","stored_source","prior_status","imports","axiom_commands"])same(s.module+"/"+key,s[key],v[key]);
+  ck(s.module+"/uninvoked peer status",s.prior_status==="NOT_INVOKED"&&s.status==="FULL_SOURCE_PEER_PASS_NOT_INVOKED"&&s.full_source_readback===true);
+  ck(s.module+"/source index presence",!!f);
+  same(s.module+"/full source pin",{git_blob:f.git_blob,bytes:f.bytes,sha256:f.sha256},s.source);
+  ck(s.module+"/source path",f.path===s.stored_source);
+  same(s.module+"/axiom source",a.source,s.source);
+  same(s.module+"/axiom commands",a.commands,s.axiom_commands.map(n=>"#print axioms "+n));
+  ck(s.module+"/axiom ordinal",a.ordinal===i+1&&a.module===s.module);
+  same(s.module+"/actual committed source pin",p.source,s.source);
+  ck(s.module+"/independent actual tree leaf",tree.pass&&tree.leaf.sha===s.source.git_blob&&tree.leaf.size===s.source.bytes&&tree.leaf.mode==="100644");
+  same(s.module+"/source imports",M.imports[s.module],s.imports);
+  for(const dep of s.imports)if(order.has(dep))ck(s.module+"/subject prerequisite "+dep,order.get(dep)<i);
+  ck(s.module+"/recorded source peer",M.source_reviews.some(r=>J(r)===J(s.source_peer)));
+  subjects.push({module:s.module,source:s.source,stored_source:s.stored_source,axiom_commands:s.axiom_commands,imports:s.imports,source_peer:s.source_peer,source_comparison:s.source_comparison,committed_path:p.committed_path});
+ }
+ same("entire graph identity",M.imports,V.imports);
+ same("external modules",M.external,V.external);
+ const originals=new Set(rows.map(r=>r.module)),subj=new Set(M.subjects.map(s=>s.module));
+ ck("137 unique originals",originals.size===137&&rows.length===137);
+ ck("original subjects disjoint",![...subj].some(n=>originals.has(n)));
+ const seen=new Set(),active=new Set();function visit(n){if(!n.startsWith("P196.")){ck("listed external "+n,M.external.includes(n));return;}if(active.has(n))throw Error("cycle "+n);if(seen.has(n))return;ck("graph entry "+n,Array.isArray(M.imports[n]));active.add(n);M.imports[n].forEach(visit);active.delete(n);seen.add(n);}
+ M.subjects.forEach(s=>visit(s.module));
+ same("exact240-node closure",[...seen].sort(),[...originals,...subj].sort());
+ ck("no unvisited or extra graph key",Object.keys(M.imports).length===240&&Object.keys(M.imports).every(n=>seen.has(n)));
+ for(const n of V.excluded_pending_actual_modules)ck("excluded pending adapter "+n,!seen.has(n));
+ ck("ExtraTwelve remains excluded",![...seen].some(n=>n.includes("Terminal22ThirteenExtraTwelve")));
+ same("basis and prior history preserved",M.history.complete_official_authentication_basis,I.basis.pin);
+ same("complete predecessor history",M.history.complete_previous_history,B.history);
+ same("complete predecessor retained",M.history.complete_predecessor_restoration,I.previous.pin);
+ same("checkpoint provenance pin",M.source_checkpoint_provenance.full_source_provenance,I.provenance.pin);
+ for(const k of["commit","tree","sole_parent","prefix","alias_index"])same("complete checkpoint field "+k,M.source_checkpoint_provenance[k],P[k]);
+ same("all103 checkpoint path aliases",M.source_checkpoint_provenance.source_aliases,P.source_paths.map(r=>({module:r.module,git_blob:r.source.git_blob,path:r.committed_path,verification:r.method})));
+ ck("stage exact103 and63",M.stage_needs.current_source_count===103&&M.stage_needs.new_source_axiom_commands===63);
+ ck("actual CP135 commit",M.source_checkpoint===P.commit&&P.commit===I.boundary.commit&&P.tree===I.boundary.tree&&P.sole_parent===I.boundary.sole_parent);
+ ck("independent103 current leaves",I.boundary.leaves.length===103&&I.boundary.leaves.every(x=>x.pass));
+ ck("three full committed texts",I.committed_texts.length===3);
+ ck("metadata only author execution",Object.values(M.execution).every(v=>v===0));
+ ck("35 mandatory fixtures",M.stage_needs.required_synthetic_cases===35);
+ same("stage exact source list",M.stage_needs.current_sources,M.subjects.map(s=>({path:s.stored_source,...s.source})));
+ same("stage compile order",M.stage_needs.compile_order,M.subjects.map(s=>s.module));
+ same("stage selected official",M.stage_needs.selected_official_modules,selected);
+ ck("125 exact indexed paths",X.file_count===125&&X.files.length===125&&new Set(X.files.map(f=>f.path)).size===125);
+ const xf=new Map(X.files.map(f=>[f.path,f]));
+ for(const s of M.subjects){const f=xf.get(s.stored_source);ck("indexed subject "+s.module,!!f);same("indexed full pin "+s.module,{git_blob:f.git_blob,bytes:f.bytes,sha256:f.sha256},s.source);}
+ for(const r of I.metadata_reads){const f=xf.get(r.path);same("metadata full readback "+r.path,{git_blob:f.git_blob,bytes:f.bytes,sha256:f.sha256},r.pin);}
+ ck("all22 non-source packet files read",I.metadata_reads.length===22);
+ return{schema:"p196-restoration103-independent-comparison-v1",status:"PASS_METADATA_ONLY",inputs:Object.fromEntries(Object.entries(I).filter(([,v])=>v?.pin).map(([k,v])=>[k,v.pin])),counts:{checks:checks.length,whole_inverse_operations:18,unchanged_top_level_fields:unchanged.length,complete_original_records:137,foundation:100,research:37,subjects:103,graph_nodes:seen.size,commands:63,fixtures:35,packet_files:125,independent_committed_leaves:103,full_committed_texts:3,full_metadata_reads:22},checks,unchanged_top_level_fields:unchanged,complete_original_records:rows,complete_subject_bindings:subjects,complete_import_graph:M.imports,whole_inverse:D,committed_boundary:I.boundary,qualifications:{source_bodies:"Existing closed full-source peers reused; no repeated mathematical or kernel review.",objects:"Metadata identities only. No original object bytes, archive, intake, compiler, fixture, model, or ref operation."},execution:{compiler:0,fixtures:0,payloads:0,archives:0,models:0,refs:0}};
+}

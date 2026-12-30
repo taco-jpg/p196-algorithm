@@ -1,0 +1,124 @@
+import P196.W20ScalarT240.Terminal0SixTenFifthAlgebra
+
+/-! Small fifth coefficients in the early 173610 prefix.
+These scalar consequences reuse the existing exact transport identities. -/
+namespace W20ScalarT240.Terminal0SixTenSmall
+open Terminal76Boundary Terminal0SixTenFifth
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem small_cases (x : Nat) (hx : x≤2) : x=0 ∨ x=1 ∨ x=2 := by
+  omega
+
+private theorem bit_cases (a : Nat) (ha : a≤1) : a=0 ∨ a=1 := by
+  omega
+
+theorem small_step0 (x c : Nat) (hx : x≤2) (hc : c≤1) :
+    step 0 [17,3,6,10,x] c=[11,9,7,x+1] := by
+  have e := step0_173610 x c (Nat.le_trans hx (by decide : 2≤18)) hc
+  have h : (x+1)%10+(x+c)/10=x+1 := by omega
+  rw [h] at e
+  exact e
+
+#print axioms small_step0
+
+theorem small_step1 (x a : Nat) (hx : x≤2) (ha : a≤1) :
+    step 1 [11,9,7,x+1] a=[3,9,15,2*x+2+a] := by
+  have hbound : x+1≤18 := by omega
+  have e := step1_1197 (x+1) a hbound ha
+  have q : (x+1+a)/10=0 := by omega
+  have h : (x+1)%10+(x+1+a)%10=2*x+2+a := by omega
+  rw [q,h] at e
+  exact e
+
+#print axioms small_step1
+
+theorem small_step2 (x a b : Nat) (hx : x≤2) (ha : a≤1) (hb : b≤1) :
+    step 2 [3,9,15,2*x+2+a] b=[9,13,5,2*x+8+a] := by
+  have hbound : 2*x+2+a≤18 := by omega
+  have e := step2_3915 0 (2*x+2+a) b (by decide) hbound hb
+  have h : (2*x+2+a+1)%10+5+0+(2*x+2+a+b)/10=2*x+8+a := by omega
+  rw [h] at e
+  exact e
+
+#print axioms small_step2
+
+theorem small_bounds (x a c : Nat) (hx : x≤2) (ha : a≤1) (hc : c≤1) :
+    2*x+8+a≤18 ∧ (2*x+8+a+c)/10≤1 ∧
+    (2*x+8+a)%10+(2*x+8+a+c)%10≤18 := by
+  have first : (2*x+8+a)%10≤9 :=
+    Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+  have second : (2*x+8+a+c)%10≤9 :=
+    Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+  exact ⟨by omega,by omega,Nat.add_le_add first second⟩
+
+def RawProfile (x a c d : Nat) (q : List Nat) : Prop :=
+  (x=0 ∧
+    ((a=0 ∧ c=0 ∧ q=[7,9,9]) ∨
+     (a=0 ∧ c=1 ∧ q=[7,9,10]) ∨
+     (a=1 ∧ c=0 ∧ q=[7,9,11]) ∨
+     (a=1 ∧ c=1 ∧ q=[7,10,2+d]))) ∨
+  (x=1 ∧ q=[7,10,3+2*a+c]) ∨
+  (x=2 ∧ q=[7,10,7+2*a+c])
+
+def SmallProfile (x a c d : Nat) (q : List Nat) : Prop :=
+  (x=0 ∧ a=1 ∧ c=1 ∧ d=1 ∧ q=[7,10,3]) ∨
+  (x=1 ∧
+    ((a=0 ∧ c=0 ∧ q=[7,10,3]) ∨
+     (a=1 ∧ c=0 ∧ q=[7,10,5]) ∨
+     (a=1 ∧ c=1 ∧ q=[7,10,6]))) ∨
+  (x=2 ∧ a=0 ∧
+    ((c=0 ∧ q=[7,10,7]) ∨ (c=1 ∧ q=[7,10,8])))
+
+theorem small_raw_profile (x a c d : Nat)
+    (hx : x≤2) (ha : a≤1) (hc : c≤1) (hd : d≤1) :
+    RawProfile x a c d
+      [7,9+(2*x+8+a+c)/10,
+       ((2*x+8+a)%10+(2*x+8+a+c)%10+1)%10+1+
+         (2*x+8+a+c)/10+((2*x+8+a)%10+(2*x+8+a+c)%10+d)/10] := by
+  rcases small_cases x hx with rfl | rfl | rfl <;>
+    rcases bit_cases a ha with rfl | rfl <;>
+    rcases bit_cases c hc with rfl | rfl <;>
+    rcases bit_cases d hd with rfl | rfl <;>
+    unfold RawProfile <;> decide
+
+#print axioms small_raw_profile
+
+theorem small_profile_of_raw (x a c d : Nat) (q : List Nat)
+    (ha : a≤1) (hc : c≤1) (hd : d≤1) (raw : RawProfile x a c d q)
+    (nine : ∀ n : Nat, q=[7,9,n] → n=16 ∨ n=18)
+    (not2 : q≠[7,10,2]) (not4 : q≠[7,10,4]) (not9 : q≠[7,10,9])
+    (upper : ∀ n : Nat, q=[7,10,n] → n≤9) :
+    SmallProfile x a c d q := by
+  unfold RawProfile at raw
+  unfold SmallProfile
+  rcases raw with ⟨rfl,raw⟩ | ⟨rfl,hq⟩ | ⟨rfl,hq⟩
+  · rcases raw with ⟨rfl,rfl,hq⟩ | ⟨rfl,rfl,hq⟩ |
+      ⟨rfl,rfl,hq⟩ | ⟨rfl,rfl,hq⟩
+    · have h := nine 9 hq
+      omega
+    · have h := nine 10 hq
+      omega
+    · have h := nine 11 hq
+      omega
+    · rcases bit_cases d hd with rfl | rfl
+      · exact False.elim (not2 hq)
+      · exact Or.inl ⟨rfl,rfl,rfl,rfl,hq⟩
+  · rcases bit_cases a ha with rfl | rfl <;>
+      rcases bit_cases c hc with rfl | rfl
+    · exact Or.inr (Or.inl ⟨rfl,Or.inl ⟨rfl,rfl,hq⟩⟩)
+    · exact False.elim (not4 hq)
+    · exact Or.inr (Or.inl ⟨rfl,Or.inr (Or.inl ⟨rfl,rfl,hq⟩)⟩)
+    · exact Or.inr (Or.inl ⟨rfl,Or.inr (Or.inr ⟨rfl,rfl,hq⟩)⟩)
+  · rcases bit_cases a ha with rfl | rfl <;>
+      rcases bit_cases c hc with rfl | rfl
+    · exact Or.inr (Or.inr ⟨rfl,rfl,Or.inl ⟨rfl,hq⟩⟩)
+    · exact Or.inr (Or.inr ⟨rfl,rfl,Or.inr ⟨rfl,hq⟩⟩)
+    · exact False.elim (not9 hq)
+    · have h := upper 10 hq
+      omega
+
+#print axioms small_profile_of_raw
+end W20ScalarT240.Terminal0SixTenSmall

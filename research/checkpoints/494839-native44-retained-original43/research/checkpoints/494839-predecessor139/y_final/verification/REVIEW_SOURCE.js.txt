@@ -1,0 +1,58 @@
+function reviewSymbolicY(subject,coordinate,H,extract){
+ const declarations=extract(subject.text),api=extract(coordinate.text),checks=[];
+ const verify=(id,ok,detail)=>{checks.push({id,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(id);};
+ const expectedTypes={
+source_x_cases:`private theorem source_x_cases (E X h1 : Nat)
+    (hE : E=6 ∨ E=15) (hX : X≤18) (hh1 : h1≤1)
+    (hV : (X+E/10)%10+(E+(X+h1)/10)%10=10) :
+    X=4 ∨ X=13`,
+middle_a_high:`private theorem middle_a_high (a H : Nat)
+    (ha : a≤18) (hH : H≤1)
+    (hK : (a+H)/10=0)
+    (hx : (a+1)%10+(a+H)%10=12) :
+    a=5 ∧ H=1`,
+source_y_cases:`private theorem source_y_cases (E X Y h2 : Nat)
+    (hE : E=6 ∨ E=15) (hX : X=4 ∨ X=13)
+    (hY : Y≤18) (hh2 : h2≤1)
+    (ha : (Y+(X+E/10)/10)%10+(X+(Y+h2)/10)%10=5) :
+    Y=1 ∨ Y=10`,
+tail_output_cases:`private theorem tail_output_cases (Y Z l1 c20 c21 : Nat)
+    (hY : Y=1 ∨ Y=10) (hl1 : l1≤1)
+    (hZ : Z≤18) (hc20 : c20≤1) (hc21 : c21≤1)
+    (hH :
+      ((Z+(Y+l1)/10)%10+(Y+(Z+c20)/10)%10+c21)/10=1)
+    (h13 : ¬(Z=9 ∧ (Z+(Y+l1)/10)/10≠c20 ∧ c21=c20)) :
+    let d := (Z+(Y+l1)/10)%10+(Y+(Z+c20)/10)%10
+    d%10+(d+c21)%10 ∈ [0,1,2,9]`,
+bounded_ten_zero_twelve_y:`theorem bounded_ten_zero_twelve_y
+    (E X Y Z c20 c21 : Nat)
+    (hbounded : bounded E X Y Z c20 c21)
+    (hmoving : movingCompatible E X Y Z c20 c21)
+    (hV : (coordinates E X Y Z c20 c21).V=10)
+    (hK : (coordinates E X Y Z c20 c21).K=0)
+    (hx : (coordinates E X Y Z c20 c21).x=12) :
+    (coordinates E X Y Z c20 c21).y ∈ [0,1,2,9]`
+ };
+ verify("subject-exact-pin",JSON.stringify(H.pin(subject.text))===JSON.stringify(subject.pin));
+ verify("coordinate-exact-pin",H.pin(coordinate.text).git_blob==="ddd82a36479175321f1d99b10116fa0100c74816");
+ verify("five-complete-declarations",declarations.length===5);
+ for(const [name,type] of Object.entries(expectedTypes))verify("full-type:"+name,declarations.find(d=>d.name===name)?.type===type);
+ verify("one-direct-import",JSON.stringify(subject.text.match(/^import .+$/gm))===JSON.stringify(["import P196.W20ScalarT240.Terminal20IncomingTwoEdgeArithmetic"]));
+ verify("explicit-coordinate-namespace",subject.text.includes("namespace W20ScalarT240.Terminal20IncomingTenZeroTwelve\nopen Terminal20IncomingTwoEdgeArithmetic"));
+ verify("no-private-or-classical-name-substitution",!/\b(?:sorry|admit|native_decide|unsafe|by_contra)\b/.test(subject.text));
+ verify("single-public-axiom-print",JSON.stringify(subject.text.match(/^#print axioms .+$/gm))===JSON.stringify(["#print axioms bounded_ten_zero_twelve_y"]));
+ for(const x of ["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 8000000","set_option maxRecDepth 10000"])verify("option:"+x,subject.text.includes(x));
+ verify("four-private-theorems",declarations.filter(d=>d.type.startsWith("private theorem")).length===4);
+ verify("seven-full-dependency-declarations",api.length===7);
+ const coord=api.find(d=>d.name==="coordinates").full;
+ for(const x of ["let h2 := (Z+c20)/10","let h1 := (Y+h2)/10","let h0 := (X+h1)/10","let l0 := E/10","let l1 := (X+l0)/10","let l2 := (Y+l1)/10","let l3 := (Z+l2)/10","let V := (X+l0)%10+(E+h0)%10","let a := (Y+l1)%10+(X+h1)%10","let d := (Z+l2)%10+(Y+h2)%10","let ell := (V+1)/10","let H := (d+c21)/10","let K := (a+H)/10","let x := (a+ell)%10+(a+H)%10","let y := (d+(a+ell)/10)%10+(d+c21)%10","⟨h0,h1,h2,l1,l2,l3,V,a,d,ell,H,K,x,y⟩"])verify("coordinate-formula:"+x,coord.includes(x));
+ verify("exact-six-input-bounds",api.find(d=>d.name==="bounded").full.includes("(E=6 ∨ E=15) ∧ X≤18 ∧ Y≤18 ∧ Z≤18 ∧ c20≤1 ∧ c21≤1"));
+ verify("exact-third-moving-corner",api.find(d=>d.name==="movingCompatible").full.includes("¬(Z=9 ∧ q.l20_13≠c20 ∧ c21=c20)"));
+ const publicBody=declarations.find(d=>d.name==="bounded_ten_zero_twelve_y").body;
+ for(const x of ["rcases hbounded with ⟨hE,hX,hY,hZ,hc20,hc21⟩","source_x_cases E X ((Y+(Z+c20)/10)/10) hE hX hh1 hVformula","middle_a_high q.a q.H21_11 ha hH hKformula hxformula","source_y_cases E X Y ((Z+c20)/10) hE hXcases hY hh2 haformula","hmoving.2.2","tail_output_cases Y Z ((X+E/10)/10) c20 c21","hYcases hl1 hZ hc20 hc21 hHformula h13","rw [hAH.1,hell]","exact hytail"])verify("exact-proof-application:"+x,publicBody.includes(x));
+ verify("no-later-trajectory-premises",!/\b(?:capsB|rows|width|h27|h36|remainingParameters|input61|output32)\b/.test(expectedTypes.bounded_ten_zero_twelve_y));
+ verify("source-helper-complete-E-cases",declarations.find(d=>d.name==="source_x_cases").body.includes("rcases hE with rfl | rfl <;> omega"));
+ verify("source-y-complete-E-X-cases",declarations.find(d=>d.name==="source_y_cases").body.includes("rcases hE with rfl | rfl <;>\n    rcases hX with rfl | rfl <;> omega"));
+ verify("tail-complete-Y-cases",declarations.find(d=>d.name==="tail_output_cases").body.includes("rcases hY with rfl | rfl"));
+ return {checks,subject_declarations:declarations,dependency_declarations:api};
+}

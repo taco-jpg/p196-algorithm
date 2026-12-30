@@ -1,0 +1,190 @@
+def authenticate_finite97_originals(manifest, gate, output):
+    require(manifest["original_objects"] == FINITE97_EXPECTED_ORIGINAL_ROWS and
+            manifest["finite97_current_originals_api"] == FINITE97_CURRENT_ORIGINALS_API and
+            manifest["finite97_current_metadata_bindings"] == FINITE97_CURRENT_METADATA_BINDINGS and
+            manifest["selected_finite97_current_modules"] == list(FINITE97_CURRENT_MODULES) and
+            manifest["finite97_current_originals"] == FINITE97_CURRENT_ROWS,
+            "exact eleven current rows and three-original interface")
+    current = {row["module"]: row for row in manifest["original_objects"]}
+    require(len(current) == len(manifest["original_objects"]) == 11 and
+            len(FINITE97_CURRENT_ROWS) == 3 and
+            all(current.get(row["module"]) == row for row in EXPECTED_ORIGINAL_ROWS + FINITE97_CURRENT_ROWS) and
+            not {row["module"] for row in EXPECTED_ORIGINAL_ROWS}.intersection(FINITE97_CURRENT_MODULES) and
+            not set(current).intersection(dict(SUBJECTS)), "complete disjoint current import accounting")
+    historical = dict(manifest)
+    historical["original_objects"] = list(EXPECTED_ORIGINAL_ROWS)
+    inherited = authenticate_core97_originals(historical, gate, output)
+    require(inherited["status"] ==
+            "FIVE_CURRENT_ORIGINAL_METADATA_ROWS_AUTHENTICATED_RAW_VERIFICATION_PENDING" and
+            inherited["selected_originals"] == len(inherited["objects"]) == 5 and
+            inherited["historical_only_payloads_restored"] is False,
+            "unchanged five-original authentication with historical-only Local2")
+    raw = (gate / "FINITE97_CURRENT_ORIGINALS_API.json").read_bytes()
+    verify_bytes(raw, FINITE97_CURRENT_ORIGINALS_API, "finite97 current API")
+    api = strict_json(raw)
+    require(api["schema"] == "p196-remaining97-finite36-current-originals-api-v1" and
+            api["status"] == "EXACT_THREE_PUBLISHED_ORIGINAL_METADATA_ROWS_RAW_VERIFICATION_PENDING" and
+            api["selected_modules"] == list(FINITE97_CURRENT_MODULES) and
+            api["original_objects"] == FINITE97_CURRENT_ROWS and
+            api["metadata_bindings"] == FINITE97_CURRENT_METADATA_BINDINGS and
+            api["batches"] == manifest["prior_finite97_current_verifications"] and
+            api["counts"] == FINITE97_CURRENT_COUNTS and api["raw_verification_completed"] is False and
+            api["raw_before_install_mandatory"] is True and
+            api["canonical_acceptance"] is False and api["ledger_adoption"] is False,
+            "exact selected rows, complete histories and raw boundary")
+    directory = output / "finite97-current-original-metadata"
+    directory.mkdir(parents=True)
+    (directory / "FINITE97_CURRENT_ORIGINALS_API.json").write_bytes(raw)
+    docs = {}
+    for filename, pin in FINITE97_CURRENT_METADATA_BINDINGS.items():
+        require(Path(filename).name == filename and filename.endswith(".json"), "fixed metadata basename")
+        data = (gate / filename).read_bytes()
+        verify_bytes(data, pin, "finite97 metadata " + filename)
+        docs[filename] = strict_json(data)
+        (directory / filename).write_bytes(data)
+    old = docs["FINITE97_CORE97_SOURCE_RESTORATION.json"]
+    require(old["original_objects"] == EXPECTED_ORIGINAL_ROWS and
+            old["foundation_bundle"] == manifest["foundation_bundle"] and old["limits"] == manifest["limits"] and
+            len(old["imports"]) == 47 and len(old["subjects"]) == 2 and
+            all(manifest["imports"].get(name) == imports for name, imports in old["imports"].items()),
+            "whole unchanged forty-five-original producer manifest")
+    result, auth = docs["FINITE97_CORE97_RESULT.json"], docs["FINITE97_CORE97_AUTHENTICATION.json"]
+    comparison, locators = docs["FINITE97_CORE97_AUTHENTICATION_COMPARISON.json"], docs["FINITE97_CORE97_OBJECT_LOCATORS.json"]
+    handoff, readback = docs["FINITE97_CORE97_CUSTODY_HANDOFF.json"], docs["FINITE97_CORE97_COMMITTED_READBACKS.json"]
+    release, publication = docs["FINITE97_CORE97_ROOT_RELEASE.json"], docs["FINITE97_CORE97_PUBLICATION.json"]
+    require(result["schema"] == "p196-remaining97-core-two-source-verification-result-v1" and
+            result["status"] == "REMAINING97_CORE_TWO_OFFICIAL_VERIFICATION_PASS" and
+            result["subjects"] == FINITE97_CORE97_SUBJECTS and
+            result["activation"] == FINITE97_CORE97_ACTIVATION and
+            result["toolchain"] == FINITE97_CORE97_TOOLCHAIN and
+            result["official_subjects"] == result["native_invocations"] == 2 and result["restored_original_count"] == 45 and
+            result["old_source_compiles"] == result["old_proof_replays"] == result["old_kernel_object_keys_recomputed"] ==
+            result["original_actions_artifact_downloads"] == 0 and
+            result["canonical_acceptance"] is False and result["ledger_changed"] is False,
+            "complete exact successful Core97 producer result")
+    require(auth["schema"] == "p196-core97-proof-repair-original-authentication-v1" and
+            auth["status"] == comparison["status"] == "AUTHENTICATED_ORIGINAL_TWO_SOURCE_OFFICIAL_PASS" and
+            auth["original_identity"] == FINITE97_CORE97_IDENTITY and
+            auth["original_result"] == FINITE97_CURRENT_METADATA_BINDINGS["FINITE97_CORE97_RESULT.json"] and
+            auth["comparison"] == FINITE97_CURRENT_METADATA_BINDINGS["FINITE97_CORE97_AUTHENTICATION_COMPARISON.json"] and
+            auth["checks"] == auth["checks_passed"] == comparison["checks_total"] ==
+            comparison["checks_passed"] == len(comparison["checks"]) == 205 and
+            all(row["pass"] is True for row in comparison["checks"]) and auth["failures"] == comparison["failures"] == [] and
+            auth["outcome"] == {"invoked": 2, "passed": 2, "failed": 0, "blocked": 0} and auth["scope"] == old["scope"] and
+            auth["restoration"] == FINITE97_CURRENT_METADATA_BINDINGS["FINITE97_CORE97_SOURCE_RESTORATION.json"] and
+            auth["original_log_requests"] == auth["parser_invocations"] == 1 and auth["raw_gzip_decodes"] == 0 and
+            auth["canonical_acceptance"] is False and auth["ledger_adoption"] is False,
+            "closed205 authentication, complete producer manifest and consumed sole intake")
+    custody = FINITE97_CORE97_CUSTODY
+    require(handoff["candidate"] == release["candidate"] == publication["candidate"] == readback["candidate"] == custody["candidate"] and
+            handoff["tree"] == release["tree"] == publication["tree"] == readback["root"] == custody["tree"] and
+            handoff["sole_parent"] == release["sole_parent"] == publication["sole_parent"] == FINITE97_CORE97_IDENTITY["head"] and
+            release["reference"] == publication["reference"] == handoff["proposed_reference"] == custody["reference"] and
+            release["status"] == "CLOSED_EXACT_DATA_ONLY_PUBLICATION_RELEASE" and release["checks"] == 90 and release["failures"] == 0 and
+            release["handoff"] == FINITE97_CURRENT_METADATA_BINDINGS["FINITE97_CORE97_CUSTODY_HANDOFF.json"] and
+            release["readbacks"] == FINITE97_CURRENT_METADATA_BINDINGS["FINITE97_CORE97_COMMITTED_READBACKS.json"] and
+            publication["status"] == "PUBLISHED_EXACT_REVIEWED_DATA_ONLY_EVIDENCE_REFERENCE" and
+            publication["postread"]["object"]["sha"] == custody["candidate"] and
+            publication["root_release"] == FINITE97_CURRENT_METADATA_BINDINGS["FINITE97_CORE97_ROOT_RELEASE.json"] and
+            publication["create_calls"] == 1 and publication["force"] is False,
+            "exact independently released and published Core97 custody")
+    require(handoff["authentication"] == release["authentication"] == publication["authentication"] == locators["authentication"] ==
+            FINITE97_CURRENT_METADATA_BINDINGS["FINITE97_CORE97_AUTHENTICATION.json"] and
+            handoff["result"] == publication["result"] == locators["result"] ==
+            FINITE97_CURRENT_METADATA_BINDINGS["FINITE97_CORE97_RESULT.json"] and
+            handoff["object_locators"] == publication["object_locators"] ==
+            FINITE97_CURRENT_METADATA_BINDINGS["FINITE97_CORE97_OBJECT_LOCATORS.json"] and
+            len(readback["files"]) == len({row["path"] for row in readback["files"]}) == 31 and
+            sum(row["encoding"] == "base64" for row in readback["files"]) == 2 and
+            all(row["ref"] == custody["candidate"] and row["status"] ==
+                ("REMOTE_COMMITTED_BASE64_FULL_READBACK" if row["encoding"] == "base64"
+                 else "REMOTE_COMMITTED_TEXT_FULL_READBACK") for row in readback["files"]) and
+            handoff["raw_gzip_decodes"] == publication["raw_gzip_decodes"] == locators["raw_gzip_decodes"] == 0 and
+            handoff["raw_installations"] == publication["raw_installations"] == locators["raw_installations"] == 0 and
+            locators["raw_identity_verified"] is False and publication["raw_before_install_mandatory"] is True and
+            publication["canonical_acceptance"] is False and publication["ledger_adoption"] is False,
+            "all committed source/object evidence retained; raw verification remains mandatory")
+    full = {row["module"]: row for row in result["subjects"]}
+    authenticated = {row["module"]: row for row in auth["subjects"]}
+    located = {row["module"]: row for row in locators["objects"]}
+    core_modules = list(FINITE97_CURRENT_MODULES)[1:]
+    require(len(full) == len(authenticated) == len(located) == 2 and
+            set(full) == set(authenticated) == set(located) == set(core_modules) and
+            result["successful_subjects"] == sorted(core_modules), "exact two accepted Core97 imports")
+    selected = {}
+    for module in core_modules:
+        subject, record, locator, row = full[module], authenticated[module], located[module], current[module]
+        process, audit = subject["execution"], subject["axioms"]
+        old_subject = next(item for item in old["subjects"] if item["module"] == module)
+        require(subject["status"] == record["status"] == locator["status"] == row["qualification"] ==
+                "OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS" and
+                row["source"] == subject["source"] == record["source"] == locator["source"] == old_subject["source"] and
+                subject["source_git_blob"] == row["source"]["git_blob"] and
+                row["object"] == subject["object"] == subject["retained_original_object"] == record["raw_object"] == locator["raw_object"] and
+                row["original_execution"] == process == record["execution"] == locator["execution"] and
+                row["printed_axioms"] == audit == record["axioms"] == locator["axioms"] and
+                subject["source_changed"] == record["source_changed"] == locator["source_changed"] and
+                subject["prior_status"] == record["prior_status"] == locator["prior_status"] and
+                process["returncode"] == 0 and process["termination"] is None and
+                process["wall_limit_seconds"] == 1200 and process["address_space_limit_bytes"] == 6442450944 and
+                0 <= process["elapsed_seconds"] <= 1200 and process["peak_rss_kib"] > 0 and
+                [item["declaration"] for item in audit] == old_subject["axiom_commands"] and
+                len(audit) == 2 and all(set(item["axioms"]) <= ALLOWED_AXIOMS for item in audit) and
+                manifest["imports"][module] == old_subject["imports"] == locator["imports"],
+                "exact source, process, cost and four allowed original audits")
+        require(row["transport"]["kind"] == "gzip" and
+                row["transport"]["pin"] == record["compressed_original"] == locator["compressed_original"] == locator["transport"]["pin"] and
+                row["original_envelope"] == record["original_envelope"] == locator["original_envelope"] and
+                row["transport"]["retained_commit"] == custody["candidate"] and locator["transport"]["retained_commit"] is None and
+                row["transport"]["retained_path"] == locator["transport"]["retained_path"] and
+                any(item["path"] == row["transport"]["retained_path"] and item["pin"] == row["transport"]["pin"] and
+                    item["canonical_base64_equal"] is True for item in readback["files"] if item["encoding"] == "base64") and
+                row["raw_identity_verified"] is False and row["installed"] is False,
+                "published exact compressed bytes; no unverified raw installation")
+        selected[module] = {"module": module, "source": row["source"], "object": row["object"],
+            "transport": row["transport"], "original_execution": process, "printed_axioms": audit,
+            "batch": "core97", "raw_decode_and_identity_verification": "REQUIRED_BEFORE_INSTALL"}
+    guard_docs = {}
+    for filename in ("CORE97_GUARD4_RESULT.json", "CORE97_GUARD4_AUTHENTICATION.json", "CORE97_GUARD4_OBJECT_LOCATORS.json"):
+        data = (gate / filename).read_bytes()
+        verify_bytes(data, CORE97_ADDITIONAL_METADATA_BINDINGS[filename], "inherited Guard4 metadata")
+        guard_docs[filename] = strict_json(data)
+    module = FINITE97_CURRENT_MODULES[0]
+    row = current[module]
+    subject = next(item for item in guard_docs["CORE97_GUARD4_RESULT.json"]["subjects"] if item["module"] == module)
+    record = next(item for item in guard_docs["CORE97_GUARD4_AUTHENTICATION.json"]["successful_subjects"] if item["module"] == module)
+    locator = next(item for item in guard_docs["CORE97_GUARD4_OBJECT_LOCATORS.json"]["objects"] if item["module"] == module)
+    require(inherited["additional_pre_install_metadata_authentication"]["status"] ==
+            "TWO_ORIGINAL_METADATA_ROWS_AUTHENTICATED_RAW_VERIFICATION_PENDING" and
+            subject["status"] == row["qualification"] == "OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS" and
+            row["source"] == subject["source"] == record["source"] == locator["source"] and
+            row["object"] == subject["object"] == record["object"] == locator["raw_object"] and
+            row["original_execution"] == subject["execution"] == record["execution"] == locator["original_execution"] and
+            row["printed_axioms"] == subject["axioms"] == record["printed_axioms"] == locator["printed_axioms"] == [] and
+            row["original_envelope"] == record["original_envelope"] == locator["envelope"] and
+            row["transport"]["kind"] == "gzip" and row["transport"]["pin"] == record["compressed_original"] == locator["compressed"] and
+            row["transport"]["retained_path"] == locator["compressed_path"] and
+            row["transport"]["retained_commit"] == manifest["prior_additional_verifications"]["guard4"]["custody"]["commit"] and
+            row["raw_identity_verified"] is False and row["installed"] is False,
+            "Data import selected from the unchanged fully authenticated Guard4 history")
+    selected[module] = {"module": module, "source": row["source"], "object": row["object"],
+        "transport": row["transport"], "original_execution": row["original_execution"],
+        "printed_axioms": [], "batch": "guard4", "raw_decode_and_identity_verification": "REQUIRED_BEFORE_INSTALL"}
+    objects = inherited["objects"] + [selected[module] for module in FINITE97_CURRENT_MODULES]
+    require(len(objects) == len({row["module"] for row in objects}) == 8 and
+            all(row["source"] == current[row["module"]]["source"] and row["object"] == current[row["module"]]["object"] and
+                row["transport"] == current[row["module"]]["transport"] and
+                row["raw_decode_and_identity_verification"] == "REQUIRED_BEFORE_INSTALL" for row in objects) and
+            not set(inherited["historical_only_modules"]).intersection(row["module"] for row in objects),
+            "eight current recent imports; historical Local2 remains metadata only")
+    receipt = {"schema": "p196-remaining97-finite36-current-original-authentication-v1",
+        "status": "EIGHT_CURRENT_ORIGINAL_METADATA_ROWS_AUTHENTICATED_RAW_VERIFICATION_PENDING",
+        "objects": objects, "selected_originals": 8, "new_selected_originals": 3,
+        "historical_core97_original_authentication": inherited, "current_api": FINITE97_CURRENT_ORIGINALS_API,
+        "current_metadata_bindings": FINITE97_CURRENT_METADATA_BINDINGS,
+        "historical_only_modules": inherited["historical_only_modules"], "historical_only_payloads_restored": False,
+        "raw_decode_and_identity_verification": "REQUIRED_BEFORE_INSTALL", "source_or_native_invocations": 0,
+        "canonical_acceptance": False, "ledger_adoption": False}
+    atomic_json(output / "RECENT_ORIGINAL_AUTHENTICATION.json", receipt)
+    return receipt
+

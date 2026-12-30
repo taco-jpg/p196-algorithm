@@ -1,0 +1,263 @@
+{
+  "schema": "p196-post14-34-retry6-component-exact-delta-v1",
+  "status": "INERT_SOURCE_DRAFT_FINAL_AUTHENTICATED_MAP_PENDING",
+  "components": {
+    "driver": {
+      "original": {
+        "git_blob": "d86dbbbfa497448677e4c109c689d64b3d4b80c6",
+        "bytes": 26710,
+        "sha256": "645c3b7ebee0d500ef66dbb9c9342df0542bcacbf1c8384b0773d9c306118ca4"
+      },
+      "successor": {
+        "git_blob": "035a557f7be2dcdfcdc368e2e55dae391cc94256",
+        "bytes": 34230,
+        "sha256": "cfdca765022129632761aa83f83dc64c766879a16094d90fc98e210f1d31894c"
+      },
+      "substitutions": [
+        {
+          "label": "scope_docstring",
+          "before": "\"\"\"Capture complete fresh34 prebuild output, then run the unchanged verifier.\n\nThis driver never writes the replay ledger or infers mathematical acceptance.\nAll34 selected modules are fresh; all157 authenticated foundations are preserved.",
+          "after": "\"\"\"Capture complete28 prebuild output, then run the unchanged verifier.\n\nThis driver never writes the replay ledger or infers mathematical acceptance.\nSix selected objects are preserved unreplayed; all157 foundations stay exact."
+        },
+        {
+          "label": "pending_authoritative_map_constants",
+          "before": "RECEIPT_NAME = \"w20-prebuild-verification.json\"",
+          "after": "ORIGINAL_SOURCE_COMMIT = \"1bcc6b32e5712d811479cd63fb52418d50c7c84e\"\nREPAIR_MAP_GIT_BLOB = \"PENDING_AUTHENTICATED_REPAIR_MAP\"\nREPAIR_MAP_SHA256 = \"PENDING_AUTHENTICATED_REPAIR_MAP\"\nREPAIR_MAP_BYTES = 0\nRECEIPT_NAME = \"w20-prebuild-verification.json\""
+        },
+        {
+          "label": "scope_label",
+          "before": "\"Fresh34/foundation157 source scopes differ\"",
+          "after": "\"Selected34/foundation157 source scopes differ\""
+        },
+        {
+          "label": "project_label",
+          "before": "\"Fresh34 project/endpoint union differs\"",
+          "after": "\"Selected34 project/endpoint union differs\""
+        },
+        {
+          "label": "add_reviewed_repair_and_partial_guards",
+          "before": "def load_inputs(cfg, repo, root, temp, api):",
+          "after": "def repair_scope(cfg, repo, root, api, selected):\n    pin = cfg[\"repair_map\"]\n    require(pin[\"path\"] == str(root / \"REPAIR1_MAP.json\")\n            and pin[\"git_blob\"] == REPAIR_MAP_GIT_BLOB\n            and pin[\"sha256\"] == REPAIR_MAP_SHA256\n            and pin[\"bytes\"] == REPAIR_MAP_BYTES, \"Exact active-only REPAIR1 map pin differs\")\n    repair = json.loads(check_raw_file(repo / pin[\"path\"], pin, repo / root))\n    require(repair[\"schema\"] == \"p196-post14-34-one-source-repair-map-v1\"\n            and repair[\"original_source_commit\"] == ORIGINAL_SOURCE_COMMIT\n            and repair[\"original_canonical_status\"] == \"not-invoked\"\n            and repair[\"original_ledger_entries\"] == 6605\n            and set(repair[\"selected_modules\"]) == selected\n            and len(repair[\"selected_modules\"]) == 34\n            and repair[\"proof_acceptance_inferred\"] is False,\n            \"Repair map source, scope, or acceptance state differs\")\n    expected_counts = {\"selected_modules\": 34, \"projects\": 34, \"endpoints\": 44,\n                       \"foundation_modules\": 157, \"reused_unreplayed_modules\": 6,\n                       \"preserved_modules\": 163, \"preserved_outputs\": 1141,\n                       \"prebuild_modules\": 28, \"expected_canonical_first_replays\": 34,\n                       \"expected_final_ledger_entries\": 6639}\n    require(repair[\"counts\"] == expected_counts, \"Repair map count contract differs\")\n    reused = set(repair[\"reused_unreplayed_modules\"])\n    fresh = set(repair[\"prebuild_modules\"])\n    require(len(reused) == len(repair[\"reused_unreplayed_modules\"]) == 6\n            and len(fresh) == len(repair[\"prebuild_modules\"]) == 28\n            and not reused & fresh and reused | fresh == selected,\n            \"Repair map does not partition six reused and28 prebuild modules\")\n    replacements = repair[\"replacements\"]\n    require(len(replacements) == 1\n            and len({r[\"module\"] for r in replacements}) == 1\n            and {r[\"module\"] for r in replacements} <= fresh,\n            \"Repair map must contain only the one reviewed source replacement\")\n    for row in replacements:\n        require(api[\"module_name\"](row[\"path\"]) == row[\"module\"]\n                and all(cfg[\"source_files\"][row[\"path\"]][field] == row[\"successor\"][field]\n                        for field in (\"git_blob\", \"sha256\", \"bytes\")),\n                \"Repaired source identity differs from the reviewed successor\")\n        check_raw_file(repo / row[\"path\"], row[\"successor\"], repo / \"lean\")\n    return repair, reused\n\n\n\ndef load_partial(cfg, repo, root, temp, api, bound, selected, reused, ledger_raw):\n    path = safe_runtime_path(temp / \"w20-partial-retry-intake.json\", temp, repo)\n    partial = load_json_file(path)\n    pin = file_pin(path)\n    require(partial[\"schema\"] == \"p196-post14-34-six-unreplayed-intake-v1\"\n            and partial[\"status\"] == \"UNACCEPTED_SIX_OBJECTS_RESTORED\"\n            and partial[\"source_commit\"] == bound[\"source_commit\"] == os.environ[\"GITHUB_SHA\"]\n            and partial[\"inputs_sha256\"] == os.environ[\"INPUTS_SHA256\"]\n            and partial[\"helper_sha256\"] == cfg[\"support_files\"][\"gate/partial_retry.py\"][\"sha256\"]\n            and partial[\"original_source_commit\"] == ORIGINAL_SOURCE_COMMIT\n            and partial[\"original_canonical_status\"] == \"not-invoked\"\n            and partial[\"original_prebuild_status\"] == \"prebuilding\"\n            and partial[\"restored_module_count\"] == 6\n            and partial[\"installed_output_count\"] == 42,\n            \"Actual six-object partial intake contract differs\")\n    require(pin[\"sha256\"] == bound[\"partial_retry_intake_sha256\"]\n            and partial[\"ledger_before_sha256\"] == partial[\"ledger_after_sha256\"] ==\n                digest(ledger_raw), \"Partial intake or unchanged ledger binding differs\")\n    objects, costs, outputs = (partial[\"objects\"], partial[\"prior_object_resources\"],\n                               partial[\"output_files\"])\n    require(set(objects) == set(costs) == reused and len(outputs) == 42\n            and reused <= selected\n            and objects == bound[\"unreplayed_reused_objects\"]\n            and costs == bound[\"prior_unreplayed_object_resources\"],\n            \"Six actual objects or their original costs differ\")\n    actual_files = {}\n    for module in sorted(reused):\n        obj, cost = objects[module], costs[module]\n        seconds = cost[\"compile_replay_seconds\"]\n        require(obj[\"source_sha256\"] == cfg[\"source_files\"][api[\"module_path\"](module)][\"sha256\"]\n                and cost[\"actual_object_key\"] == obj[\"actual_object_key\"]\n                and isinstance(seconds, (int, float)) and not isinstance(seconds, bool)\n                and math.isfinite(seconds) and 0 <= seconds <= 1200,\n                \"A reused object's cost is not bound to its unchanged source and actual key\")\n        files = require_complete_outputs(repo, module)\n        stem = \"lean/.lake/build/lib/lean/\" + module.replace(\".\", \"/\")\n        require(files[stem + \".olean\"][\"sha256\"] == obj[\"olean_sha256\"]\n                and files[stem + \".trace\"][\"sha256\"] == obj[\"trace_sha256\"],\n                \"Reused actual object hashes differ\")\n        require(not set(actual_files) & set(files), \"Overlapping reused output inventory\")\n        actual_files.update(files)\n    require(set(actual_files) == set(outputs)\n            and all(actual_files[p][\"sha256\"] == outputs[p][\"sha256\"]\n                    and actual_files[p][\"bytes\"] == outputs[p][\"bytes\"] for p in outputs),\n            \"Actual six-module output inventory differs from all42 authenticated files\")\n    for name in outputs:\n        require(name.startswith(\"lean/.lake/\") and \"..\" not in Path(name).parts,\n                \"Unsafe partial output path\")\n    return partial, pin\n\n\n\ndef load_inputs(cfg, repo, root, temp, api):"
+        },
+        {
+          "label": "bind_repair_scope",
+          "before": "    selected, foundation = source_scope(cfg, api)\n    bound_path",
+          "after": "    selected, foundation = source_scope(cfg, api)\n    repair, reused = repair_scope(cfg, repo, root, api, selected)\n    bound_path"
+        },
+        {
+          "label": "bind_partial_after_foundation",
+          "before": "    expected_files = intake[\"foundation_output_files\"]",
+          "after": "    partial, partial_pin = load_partial(cfg, repo, root, temp, api, bound,\n                                        selected, reused, ledger_raw)\n    expected_files = intake[\"foundation_output_files\"]"
+        },
+        {
+          "label": "preserve_all163_outputs",
+          "before": "    preserved = {str(Path(\"lean\") / p): pin for p, pin in expected_files.items()}\n    for path in preserved:",
+          "after": "    preserved = {str(Path(\"lean\") / p): pin for p, pin in expected_files.items()}\n    require(not set(preserved) & set(partial[\"output_files\"]),\n            \"Foundation and reused output inventories overlap\")\n    preserved.update(partial[\"output_files\"])\n    require(len(preserved) == 1141, \"All163 preserved modules must have1141 outputs\")\n    for path in preserved:"
+        },
+        {
+          "label": "preserve_map_hash",
+          "before": "    source_hashes = dict(bound[\"preserved_files_sha256\"])\n",
+          "after": "    source_hashes = dict(bound[\"preserved_files_sha256\"])\n    source_hashes[str(root / \"REPAIR1_MAP.json\")] = REPAIR_MAP_SHA256\n"
+        },
+        {
+          "label": "map_bound_plan",
+          "before": "    ordered, plan = prebuild_plan(cfg[\"topological_layers\"], selected, dependencies)",
+          "after": "    ordered, plan = prebuild_plan(cfg[\"topological_layers\"], selected, reused, dependencies)\n    require([row[\"module\"] for row in plan] == repair[\"prebuild_modules\"],\n            \"Actual28-target topological plan differs from the immutable repair map\")"
+        },
+        {
+          "label": "reuse_context",
+          "before": "            \"selected\": selected, \"reused\": set(), \"bound\": bound, \"intake\": intake,",
+          "after": "            \"selected\": selected, \"reused\": reused, \"bound\": bound, \"intake\": intake,\n            \"repair\": repair, \"partial_intake\": partial, \"partial_intake_pin\": partial_pin,"
+        },
+        {
+          "label": "reuse_complement_topological_plan",
+          "before": "def prebuild_plan(layers, selected, dependencies):\n    require(isinstance(layers, list) and all(isinstance(x, list) and x for x in layers),\n            \"Invalid topological layers\")\n    ordered = [m for layer in layers for m in layer]\n    require(len(ordered) == len(set(ordered)) == 34 and set(ordered) == selected,\n            \"Topological plan must name exactly the fresh selected34\")\n    level = {m: i for i, layer in enumerate(layers) for m in layer}\n    for module in ordered:\n        require(MODULE.fullmatch(module), \"Invalid module name\")\n        for dep in set(dependencies[module]) & selected:\n            require(level[dep] < level[module], \"Selected import violates the pinned layer order\")\n    return ordered, [{\"module\": m, \"layer\": level[m], \"reason\": \"fresh-selected-source\",\n                      \"selected_dependencies\": sorted(set(dependencies[m]) & selected)}\n                     for m in ordered]\n\n\n\n",
+          "after": "def prebuild_plan(layers, selected, reused, dependencies):\n    require(isinstance(layers, list) and all(isinstance(x, list) and x for x in layers),\n            \"Invalid topological layers\")\n    ordered = [m for layer in layers for m in layer]\n    require(len(ordered) == len(set(ordered)) == 34 and set(ordered) == selected\n            and len(reused) == 6 and reused <= selected,\n            \"Topological plan must name selected34 with exactly six reused objects\")\n    level = {m: i for i, layer in enumerate(layers) for m in layer}\n    for module in ordered:\n        require(MODULE.fullmatch(module), \"Invalid module name\")\n        for dep in set(dependencies[module]) & selected:\n            require(level[dep] < level[module], \"Selected import violates the pinned layer order\")\n        if module in reused:\n            require(set(dependencies[module]) & selected <= reused,\n                    \"A reused object depends on an unbuilt selected source\")\n    plan = [{\"module\": m, \"layer\": level[m], \"reason\": \"fresh-selected-source\",\n             \"selected_dependencies\": sorted(set(dependencies[m]) & selected)}\n            for m in ordered if m not in reused]\n    require(len(plan) == 28, \"Exactly28 selected targets need their first successful build\")\n    return ordered, plan\n\n\n"
+        },
+        {
+          "label": "preserve_partial_receipt",
+          "before": "                           (\"w20-foundation157-intake.json\", context[\"intake_pin\"])):",
+          "after": "                           (\"w20-foundation157-intake.json\", context[\"intake_pin\"]),\n                           (\"w20-partial-retry-intake.json\", context[\"partial_intake_pin\"])):"
+        },
+        {
+          "label": "truthful_prebuild_receipt",
+          "before": "              \"prebuild_target_count\": 34, \"all_selected_modules_fresh\": True,\n              \"preserved_foundation_count\": 157, \"preserved_unreplayed_count\": 0,\n              \"preserved_unreplayed_modules\": [],\n              \"prior_unreplayed_object_resources\": {},",
+          "after": "              \"prebuild_target_count\": 28, \"all_selected_modules_fresh\": False,\n              \"preserved_foundation_count\": 157, \"preserved_unreplayed_count\": 6,\n              \"preserved_unreplayed_modules\": sorted(context[\"reused\"]),\n              \"prior_unreplayed_object_resources\": context[\"partial_intake\"][\"prior_object_resources\"],"
+        },
+        {
+          "label": "partial_receipt_hash",
+          "before": "              \"intake_sha256\": context[\"intake_pin\"][\"sha256\"], \"rows\": [], \"errors\": [],",
+          "after": "              \"intake_sha256\": context[\"intake_pin\"][\"sha256\"],\n              \"partial_retry_intake_sha256\": context[\"partial_intake_pin\"][\"sha256\"],\n              \"rows\": [], \"errors\": [],"
+        },
+        {
+          "label": "first_signal_only_cleanup_guard",
+          "before": "    def stopped(signum, _frame):\n        raise InterruptedError(\"Monitor termination signal \" + str(signum))",
+          "after": "    termination_started = False\n    def stopped(signum, _frame):\n        nonlocal termination_started\n        if termination_started:\n            return\n        termination_started = True\n        raise InterruptedError(\"Monitor termination signal \" + str(signum))"
+        }
+      ]
+    },
+    "adapter": {
+      "original": {
+        "git_blob": "19e460661a9629d66013e5d3c722c36f61d6cd5f",
+        "bytes": 10597,
+        "sha256": "ab515bae1a2d2c7cfc09cb601abe25bf736a0dbcb209da65202f42e8d7ea36ff"
+      },
+      "successor": {
+        "git_blob": "a6fbf857cef6e962a5ff8fd44b7c5ff51079dc05",
+        "bytes": 10888,
+        "sha256": "5c4a6413c57fed1cfd98659812833f9196cffdecc8db3c631ae48639bbdb1573"
+      },
+      "substitutions": [
+        {
+          "label": "correct_scope_docstring",
+          "before": "\"\"\"Fresh6 CLI/scope adapter",
+          "after": "\"\"\"Selected34 CLI/scope adapter"
+        },
+        {
+          "label": "bind_draft_driver",
+          "before": "DRIVER_SHA256 = \"645c3b7ebee0d500ef66dbb9c9342df0542bcacbf1c8384b0773d9c306118ca4\"",
+          "after": "DRIVER_SHA256 = \"cfdca765022129632761aa83f83dc64c766879a16094d90fc98e210f1d31894c\""
+        },
+        {
+          "label": "add_six_same_object_prior_costs",
+          "before": "    source_commit = os.environ[\"GITHUB_SHA\"]",
+          "after": "    prior.update({m: row[\"compile_replay_seconds\"]\n                  for m, row in context[\"partial_intake\"][\"prior_object_resources\"].items()})\n    source_commit = os.environ[\"GITHUB_SHA\"]"
+        },
+        {
+          "label": "truthful_command_kind",
+          "before": "monitored_command_kind=\"prebuild34-then-unchanged-canonical\"",
+          "after": "monitored_command_kind=\"prebuild28-reuse6-then-unchanged-canonical\""
+        },
+        {
+          "label": "record_six_prior_cost_origins",
+          "before": "                prior_unreplayed_object_resources={},",
+          "after": "                prior_unreplayed_object_resources=context[\"partial_intake\"][\"prior_object_resources\"],"
+        },
+        {
+          "label": "bind_partial_receipt",
+          "before": "                foundation_intake_sha256=context[\"intake_pin\"][\"sha256\"],",
+          "after": "                foundation_intake_sha256=context[\"intake_pin\"][\"sha256\"],\n                partial_retry_intake_sha256=context[\"partial_intake_pin\"][\"sha256\"],"
+        },
+        {
+          "label": "truthful_reuse_flag",
+          "before": "                all_selected_modules_fresh=True, driver_returncode=None,",
+          "after": "                all_selected_modules_fresh=False, driver_returncode=None,"
+        }
+      ]
+    },
+    "tests": {
+      "original": {
+        "git_blob": "190cfda7c40f7fffffceabeb98a6e71ffae0f3c3",
+        "bytes": 17927,
+        "sha256": "c59e0d19ff1c4de6d3d16cb6cc3cd83e7860b2575ce30442bd33c3d887555c9e"
+      },
+      "successor": {
+        "git_blob": "1ef6042cb65fe4efbfe7c142847dabe6a490dabf",
+        "bytes": 24192,
+        "sha256": "a4dad345739be37fabb677c370601cf2ca9e06ef890543a9dedb110a437cd421"
+      },
+      "substitutions": [
+        {
+          "label": "fixture_scope_docstring",
+          "before": "\"\"\"Bounded Python-only fixtures for fresh34 prebuild orchestration.",
+          "after": "\"\"\"Bounded Python-only fixtures for selected34 with six reused objects."
+        },
+        {
+          "label": "six_reused_synthetic_scope",
+          "before": "        self.selected = {\"P196.Fixture.M\" + str(i) for i in range(34)}",
+          "after": "        self.selected = {\"P196.Fixture.M\" + str(i) for i in range(34)}\n        self.reused = {\"P196.Fixture.M\" + str(i) for i in range(6)}\n        self.prior_resources = {m: {\"actual_object_key\": \"fixture-key-\" + m,\n                                   \"compile_replay_seconds\": float(i + 1)}\n                                for i, m in enumerate(sorted(self.reused))}"
+        },
+        {
+          "label": "plan_reuse_argument",
+          "before": "D.prebuild_plan(self.layers, self.selected, self.dependencies)",
+          "after": "D.prebuild_plan(self.layers, self.selected, self.reused, self.dependencies)",
+          "count": 1
+        },
+        {
+          "label": "invalid_plan_reuse_argument",
+          "before": "D.prebuild_plan(layers, self.selected, self.dependencies)",
+          "after": "D.prebuild_plan(layers, self.selected, self.reused, self.dependencies)",
+          "count": 1
+        },
+        {
+          "label": "selected_fresh_dependency_target",
+          "before": "\"P196.Fixture.M5\"",
+          "after": "\"P196.Fixture.M7\"",
+          "count": 10
+        },
+        {
+          "label": "selected_fresh_dependency_source",
+          "before": "\"P196.Fixture.M4\"",
+          "after": "\"P196.Fixture.M6\"",
+          "count": 3
+        },
+        {
+          "label": "fresh_complement_plan_count",
+          "before": "        self.assertEqual(len(plan), 34)\n        self.assertEqual({row[\"module\"] for row in plan}, self.selected)",
+          "after": "        self.assertEqual(len(plan), 28)\n        self.assertEqual({row[\"module\"] for row in plan}, self.selected - self.reused)"
+        },
+        {
+          "label": "transitive_fixture_comment",
+          "before": "# independently of the complete fresh34 source inventory.",
+          "after": "# independently of the complete selected34 source inventory."
+        },
+        {
+          "label": "synthetic_reuse_and_signal_injection_helper",
+          "before": "    def execute_fixture(self, failed=None, canonical_exit=0):\n        ledger = self.runtime / \"ledger.json\"\n        ledger.write_bytes(b'{\"old.foundation\":\"actual-old-key\"}\\n')\n        fake_outputs = {}\n        cfg = {\"comparison_base_commit\": \"a\" * 40,\n               \"canonical_command\": [\"python3\", \"tools/verify.py\", \"--changed\", \"a\" * 40,\n                                     \"--report-json\", \"${RUNNER_TEMP}/w20-downstream-verification.json\"]}\n        (self.repo / \"tools\").mkdir()\n        (self.repo / \"tools/verify.py\").write_text(\"fixture data only\\n\")\n        context = {\"cfg\": cfg, \"repo\": self.repo, \"temp\": self.runtime,\n                   \"root\": Path(\"fixture-gate\"), \"selected\": self.selected, \"reused\": set(),\n                   \"intake\": {\"prior_object_resources\": {}}, \"ledger_raw\": ledger.read_bytes(),\n                   \"ledger_path\": ledger, \"intake_pin\": {\"sha256\": \"1\" * 64},\n                   \"plan\": self.plan()}\n        calls = []\n        def capture(command, cwd, directory, label, before_spawn=None, after_spawn=None):\n            calls.append(command)\n            code = canonical_exit\n            if command[0] == \"lake\":\n                module = command[2]\n                code = 1 if module == failed else 0\n                if code == 0:\n                    fake_outputs[module] = {\"synthetic/\" + module: {\"bytes\": 1, \"sha256\": \"0\" * 64}}\n            row = {\"command\": command, \"returncode\": code, \"full_capture\": True,\n                   \"stdout\": {\"path\": str(directory / (label + \".stdout.log\"))},\n                   \"stderr\": {\"path\": str(directory / (label + \".stderr.log\"))}}\n            if before_spawn:\n                before_spawn(row)\n            if after_spawn:\n                after_spawn(row)\n            return row\n        def outputs(_repo, module):\n            return dict(fake_outputs.get(module, {}))\n        def complete(_repo, module):\n            self.assertIn(module, fake_outputs)\n            return dict(fake_outputs[module])\n        receipt = self.runtime / D.RECEIPT_NAME\n        with mock.patch.dict(os.environ, {\"GITHUB_SHA\": \"b\" * 40, \"INPUTS_SHA256\": \"c\" * 64}), \\\n             mock.patch.object(D, \"monitor_handshake\", return_value=None), \\\n             mock.patch.object(D, \"preserved_unchanged\", return_value=None), \\\n             mock.patch.object(D, \"capture_command\", side_effect=capture), \\\n             mock.patch.object(D, \"module_outputs\", side_effect=outputs), \\\n             mock.patch.object(D, \"require_complete_outputs\", side_effect=complete), \\\n             mock.patch.object(D, \"check_raw_file\", return_value=b\"x\"), \\\n             mock.patch.object(D, \"contains_sorry\", return_value=False), \\\n             contextlib.redirect_stdout(io.StringIO()):\n            code = D.execute(context, receipt, self.runtime)\n        return code, json.loads(receipt.read_bytes()), calls, ledger\n\n",
+          "after": "    def execute_fixture(self, failed=None, canonical_exit=0, interrupted=False):\n        ledger = self.runtime / \"ledger.json\"\n        ledger.write_bytes(b'{\"old.foundation\":\"actual-old-key\"}\\n')\n        fake_outputs = {m: {\"synthetic/\" + m: {\"bytes\": 1, \"sha256\": \"0\" * 64}}\n                        for m in self.reused}\n        cfg = {\"comparison_base_commit\": \"a\" * 40,\n               \"canonical_command\": [\"python3\", \"tools/verify.py\", \"--changed\", \"a\" * 40,\n                                     \"--report-json\", \"${RUNNER_TEMP}/w20-downstream-verification.json\"]}\n        (self.repo / \"tools\").mkdir()\n        (self.repo / \"tools/verify.py\").write_text(\"fixture data only\\n\")\n        context = {\"cfg\": cfg, \"repo\": self.repo, \"temp\": self.runtime,\n                   \"root\": Path(\"fixture-gate\"), \"selected\": self.selected, \"reused\": self.reused,\n                   \"intake\": {\"prior_object_resources\": {}},\n                   \"partial_intake\": {\"prior_object_resources\": self.prior_resources},\n                   \"partial_intake_pin\": {\"sha256\": \"2\" * 64},\n                   \"ledger_raw\": ledger.read_bytes(),\n                   \"ledger_path\": ledger, \"intake_pin\": {\"sha256\": \"1\" * 64},\n                   \"plan\": self.plan()}\n        calls, handlers = [], {}\n        self.signal_events = []\n        original_atomic_json = D.atomic_json\n        def durable(path, record):\n            if interrupted and record[\"status\"] == \"DRIVER_FAILED\":\n                for signum in (D.signal.SIGTERM, D.signal.SIGINT):\n                    handlers[signum](signum, None)\n                    self.signal_events.append((\"cleanup\", signum))\n            return original_atomic_json(path, record)\n        def capture(command, cwd, directory, label, before_spawn=None, after_spawn=None):\n            calls.append(command)\n            if interrupted:\n                self.assertEqual(command[0], \"lake\")\n                row = {\"command\": command, \"returncode\": None, \"status\": \"running\",\n                       \"full_capture\": False,\n                       \"stdout\": {\"path\": str(directory / (label + \".stdout.log\"))},\n                       \"stderr\": {\"path\": str(directory / (label + \".stderr.log\"))}}\n                if before_spawn:\n                    before_spawn(row)\n                if after_spawn:\n                    after_spawn(row)\n                self.signal_events.append((\"first\", D.signal.SIGTERM))\n                handlers[D.signal.SIGTERM](D.signal.SIGTERM, None)\n                self.fail(\"The first termination signal did not interrupt prebuild\")\n            code = canonical_exit\n            if command[0] == \"lake\":\n                module = command[2]\n                code = 1 if module == failed else 0\n                if code == 0:\n                    fake_outputs[module] = {\"synthetic/\" + module: {\"bytes\": 1, \"sha256\": \"0\" * 64}}\n            row = {\"command\": command, \"returncode\": code, \"full_capture\": True,\n                   \"stdout\": {\"path\": str(directory / (label + \".stdout.log\"))},\n                   \"stderr\": {\"path\": str(directory / (label + \".stderr.log\"))}}\n            if before_spawn:\n                before_spawn(row)\n            if after_spawn:\n                after_spawn(row)\n            return row\n        def outputs(_repo, module):\n            return dict(fake_outputs.get(module, {}))\n        def complete(_repo, module):\n            self.assertIn(module, fake_outputs)\n            return dict(fake_outputs[module])\n        receipt = self.runtime / D.RECEIPT_NAME\n        with mock.patch.dict(os.environ, {\"GITHUB_SHA\": \"b\" * 40, \"INPUTS_SHA256\": \"c\" * 64}), \\\n             mock.patch.object(D, \"monitor_handshake\", return_value=None), \\\n             mock.patch.object(D, \"preserved_unchanged\", return_value=None), \\\n             mock.patch.object(D, \"capture_command\", side_effect=capture), \\\n             mock.patch.object(D, \"module_outputs\", side_effect=outputs), \\\n             mock.patch.object(D, \"require_complete_outputs\", side_effect=complete), \\\n             mock.patch.object(D, \"check_raw_file\", return_value=b\"x\"), \\\n             mock.patch.object(D, \"contains_sorry\", return_value=False), \\\n             contextlib.redirect_stdout(io.StringIO()):\n            if interrupted:\n                with mock.patch.object(D, \"load_configuration\",\n                                       return_value=(cfg, self.repo, context[\"root\"], self.runtime, {})), \\\n                     mock.patch.object(D, \"load_inputs\", return_value=context), \\\n                     mock.patch.object(D.signal, \"signal\",\n                                       side_effect=lambda signum, fn: handlers.__setitem__(signum, fn)), \\\n                     mock.patch.object(D.sys, \"argv\", [\"prebuild_verify.py\"]), \\\n                     mock.patch.object(D, \"atomic_json\", side_effect=durable):\n                    with self.assertRaisesRegex(InterruptedError, \"Monitor termination signal 15\"):\n                        D.main()\n                code = None\n            else:\n                code = D.execute(context, receipt, self.runtime)\n        return code, json.loads(receipt.read_bytes()), calls, ledger\n\n"
+        },
+        {
+          "label": "failed_path_reuse_counts",
+          "before": "        self.assertEqual(len(calls), 34)\n        self.assertEqual(record[\"preserved_unreplayed_count\"], 0)\n        self.assertEqual(record[\"prior_unreplayed_object_resources\"], {})",
+          "after": "        self.assertEqual(len(calls), 28)\n        self.assertEqual(record[\"preserved_unreplayed_count\"], 6)\n        self.assertEqual(record[\"prior_unreplayed_object_resources\"], self.prior_resources)"
+        },
+        {
+          "label": "successful_path_reuse_counts",
+          "before": "        self.assertEqual(len(calls), 35)\n        self.assertEqual(sum(command[0] == \"lake\" for command in calls), 34)",
+          "after": "        self.assertEqual(len(calls), 29)\n        self.assertEqual(sum(command[0] == \"lake\" for command in calls), 28)"
+        },
+        {
+          "label": "truthful_reused_selected_receipt",
+          "before": "        self.assertTrue(record[\"all_selected_modules_fresh\"])",
+          "after": "        self.assertFalse(record[\"all_selected_modules_fresh\"])\n        self.assertEqual(record[\"preserved_unreplayed_modules\"], sorted(self.reused))"
+        },
+        {
+          "label": "new_repeated_signal_regression",
+          "before": "    def test_preserved_foundation_scope_forbids_compilation_and_replay(self):",
+          "after": "    def test_first_signal_preserves_failure_receipt_despite_repeated_delivery(self):\n        code, record, calls, ledger = self.execute_fixture(interrupted=True)\n        self.assertIsNone(code)\n        self.assertEqual(record[\"status\"], \"DRIVER_FAILED\")\n        self.assertEqual(record[\"phase\"], \"failed\")\n        self.assertEqual(record[\"errors\"], [\n            {\"type\": \"InterruptedError\", \"message\": \"Monitor termination signal 15\"}])\n        self.assertEqual(self.signal_events, [\n            (\"first\", D.signal.SIGTERM), (\"cleanup\", D.signal.SIGTERM),\n            (\"cleanup\", D.signal.SIGINT)])\n        self.assertEqual(len(calls), 1)\n        self.assertEqual(calls[0][0], \"lake\")\n        self.assertFalse(record[\"canonical_started\"])\n        self.assertIsNone(record[\"canonical_returncode\"])\n        self.assertFalse(record[\"prebuild_ledger_modified\"])\n        self.assertFalse(record[\"active_target\"][\"capture\"][\"full_capture\"])\n        self.assertEqual(record[\"prior_unreplayed_object_resources\"], self.prior_resources)\n        self.assertEqual(ledger.read_bytes(), b'{\"old.foundation\":\"actual-old-key\"}\\n')\n\n    def test_preserved_foundation_scope_forbids_compilation_and_replay(self):"
+        },
+        {
+          "label": "reuse_scope_fixture",
+          "before": "        foundation, selected = {\"P196.Foundation\"}, {\"P196.New\"}",
+          "after": "        foundation, selected = {\"P196.Foundation\"}, {\"P196.New\", \"P196.Reused\"}\n        reused = {\"P196.Reused\"}"
+        },
+        {
+          "label": "forbid_reused_compilation_allow_canonical_replay",
+          "before": "            self.assertIsNotNone(M.scope_violation(row, selected, foundation, set(), 9.0))",
+          "after": "            self.assertIsNotNone(M.scope_violation(row, selected, foundation, reused, 9.0))\n        row = {\"kind\": \"compile\", \"module\": \"P196.Reused\", \"pid\": 124,\n               \"start_boot_seconds\": 10.0}\n        self.assertIsNotNone(M.scope_violation(row, selected, foundation, reused, None))\n        self.assertIsNotNone(M.scope_violation(row, selected, foundation, reused, 9.0))\n        row[\"kind\"] = \"replay\"\n        self.assertIsNone(M.scope_violation(row, selected, foundation, reused, 9.0))"
+        },
+        {
+          "label": "reused_same_object_cost_fixture",
+          "before": "        prior = {\"P196.Foundation\": 3.25}",
+          "after": "        prior = {\"P196.Foundation\": 3.25, \"P196.Reused\": 4.75}"
+        },
+        {
+          "label": "reused_cumulative_cost_boundary",
+          "before": "        self.assertIsNone(M.prior_total_violation({\"P196.New\": 900.0}, prior))",
+          "after": "        self.assertIsNone(M.prior_total_violation({\"P196.New\": 900.0}, prior))\n        reused = M.prior_total_violation({\"P196.Reused\": 1195.25}, prior)\n        self.assertEqual(reused[\"module\"], \"P196.Reused\")\n        self.assertEqual(reused[\"known_same_object_seconds\"], 1200)"
+        },
+        {
+          "label": "actual_map_partition_and_source_binding",
+          "before": "        malformed = []",
+          "after": "        repair_path = PACKAGE / \"REPAIR1_MAP.json\"\n        if not repair_path.is_file():\n            repair_path = PACKAGE / \"original/REPAIR1_MAP.json\"\n        repair_raw = repair_path.read_bytes()\n        self.assertEqual(len(repair_raw), D.REPAIR_MAP_BYTES)\n        self.assertEqual(hashlib.sha256(repair_raw).hexdigest(), D.REPAIR_MAP_SHA256)\n        self.assertEqual(D.blob_id(repair_raw), D.REPAIR_MAP_GIT_BLOB)\n        repair = json.loads(repair_raw)\n        self.assertEqual(repair[\"schema\"], \"p196-post14-34-one-source-repair-map-v1\")\n        self.assertEqual(repair[\"original_source_commit\"], D.ORIGINAL_SOURCE_COMMIT)\n        self.assertEqual(repair[\"original_ledger_entries\"], 6605)\n        reused = set(repair[\"reused_unreplayed_modules\"])\n        targets = set(repair[\"prebuild_modules\"])\n        self.assertEqual((len(reused), len(targets)), (6, 28))\n        self.assertFalse(reused & targets)\n        self.assertEqual(reused | targets, selected)\n        self.assertEqual([m for m in flattened if m not in reused], repair[\"prebuild_modules\"])\n        self.assertEqual(len(repair[\"replacements\"]), 1)\n        self.assertTrue({r[\"module\"] for r in repair[\"replacements\"]} <= targets)\n        for row in repair[\"replacements\"]:\n            self.assertEqual(api[\"module_name\"](row[\"path\"]), row[\"module\"])\n            for field in (\"bytes\", \"sha256\", \"git_blob\"):\n                self.assertEqual(cfg[\"source_files\"][row[\"path\"]][field], row[\"successor\"][field])\n        malformed = []"
+        },
+        {
+          "label": "reject_reused_object_with_fresh_selected_dependency",
+          "before": "        with self.assertRaises(AssertionError):\n            self.plan()\n\n    def test_failed_dependency_skips_transitive_only_and_continues_independent(self):",
+          "after": "        with self.assertRaises(AssertionError):\n            self.plan()\n        self.dependencies = {m: [] for m in self.selected}\n        self.dependencies[\"P196.Fixture.M0\"] = [\"P196.Fixture.M6\"]\n        self.layers = [sorted(self.selected - {\"P196.Fixture.M0\"}), [\"P196.Fixture.M0\"]]\n        with self.assertRaises(AssertionError):\n            self.plan()\n\n    def test_failed_dependency_skips_transitive_only_and_continues_independent(self):"
+        }
+      ]
+    }
+  },
+  "source_execution": false
+}

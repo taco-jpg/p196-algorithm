@@ -1,0 +1,129 @@
+name: Preserve 139 missing Native218 original object envelopes
+"on":
+  push:
+    branches:
+      - ci/494839-native218-object-intake-51930360004
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-native218-object-custody-51930360004
+  cancel-in-progress: false
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      P196_INPUTS_SHA256: 5d525d2b16a1efdc2fb829f6555ab16720d4dc995cc6953ea2dd3d1784de1e4e
+      GIT_CONFIG_COUNT: "3"
+      GIT_CONFIG_KEY_0: core.packedGitWindowSize
+      GIT_CONFIG_VALUE_0: 1m
+      GIT_CONFIG_KEY_1: core.packedGitLimit
+      GIT_CONFIG_VALUE_1: 32m
+      GIT_CONFIG_KEY_2: pack.deltaCacheSize
+      GIT_CONFIG_VALUE_2: 8m
+    steps:
+      - name: Check out the exact data-only activation
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/494839-z4579-phase27-source-verification/data-intake/51930360004/
+            /.github/workflows/p196_native218_object_intake_51930360004.yml
+      - name: Verify frozen data-only files and run 20 synthetic cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-native218-object-custody-control" "$RUNNER_TEMP/p196-native218-object-custody-fixtures"
+          python3 - <<'PY'
+          import ast, hashlib, json, os
+          from pathlib import Path
+          gate = Path("research/checkpoints/494839-z4579-phase27-source-verification/data-intake/51930360004")
+          raw = (gate / "INPUTS.json").read_bytes()
+          if hashlib.sha256(raw).hexdigest() != os.environ["P196_INPUTS_SHA256"]:
+              raise RuntimeError("workflow INPUTS digest")
+          cfg = json.loads(raw)
+          if cfg["ready"] is not True or os.environ["GITHUB_RUN_ATTEMPT"] != "1":
+              raise RuntimeError("inert or repeated reader refused")
+          def pin(data):
+              return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()}
+          for name, expected in {"controller.py": cfg["controller"], "tests.py": cfg["tests"],
+                                  **cfg["bindings"]}.items():
+              if pin((gate / name).read_bytes()) != expected:
+                  raise RuntimeError("frozen input pin: " + name)
+          if cfg["required_synthetic_tests"] != 20:
+              raise RuntimeError("fixed synthetic case count")
+          ast.parse((gate / "controller.py").read_text())
+          ast.parse((gate / "tests.py").read_text())
+          print("Exact frozen data-only source and metadata verified; original acquisition has not started.")
+          PY
+          set +e
+          timeout --signal=TERM --kill-after=5s 120s python3 -u - \
+            research/checkpoints/494839-z4579-phase27-source-verification/data-intake/51930360004/tests.py \
+            --report "$RUNNER_TEMP/p196-native218-object-custody-fixtures/RESULT.json" \
+            >"$RUNNER_TEMP/p196-native218-object-custody-fixtures/STDOUT.txt" \
+            2>"$RUNNER_TEMP/p196-native218-object-custody-fixtures/STDERR.txt" <<'PY'
+          import os, resource, sys
+          resource.setrlimit(resource.RLIMIT_AS, (2147483648, 2147483648))
+          resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+          os.execv(sys.executable, [sys.executable, "-u", *sys.argv[1:]])
+          PY
+          fixture_rc=$?
+          set -e
+          cat "$RUNNER_TEMP/p196-native218-object-custody-fixtures/STDOUT.txt"
+          cat "$RUNNER_TEMP/p196-native218-object-custody-fixtures/STDERR.txt" >&2
+          exit "$fixture_rc"
+      - name: Acquire the original artifact once and preserve only the 139 missing envelopes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          controller_started=$(date +%s)
+          set +e
+          timeout --signal=TERM --kill-after=15s 2700s python3 -u \
+            research/checkpoints/494839-z4579-phase27-source-verification/data-intake/51930360004/controller.py \
+            2>"$RUNNER_TEMP/p196-native218-object-custody-control/STDERR.txt" \
+            | tee "$RUNNER_TEMP/p196-native218-object-custody-control/STDOUT.txt"
+          pipeline_statuses=("${PIPESTATUS[@]}")
+          controller_rc=${pipeline_statuses[0]}
+          tee_rc=${pipeline_statuses[1]}
+          set -e
+          python3 - "$controller_rc" "$tee_rc" "$controller_started" <<'PY'
+          import hashlib, json, os, sys, time
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-native218-object-custody-control"
+          def pin(path):
+              data = path.read_bytes()
+              return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          record = {"schema": "p196-native218-data-only-outer-process-v1",
+                    "controller_returncode": int(sys.argv[1]), "tee_returncode": int(sys.argv[2]),
+                    "elapsed_seconds": time.time()-int(sys.argv[3]), "wall_limit_seconds": 2700,
+                    "kill_grace_seconds": 15, "live_unbuffered_stdout": True,
+                    "stdout": pin(root / "STDOUT.txt"), "stderr": pin(root / "STDERR.txt"),
+                    "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                    "qualification": "An interrupted step may lack this final outer receipt; complete available stream files and the controller acquisition latch remain the observed state."}
+          (root / "PROCESS.json").write_text(json.dumps(record, indent=2)+"\n")
+          PY
+          cat "$RUNNER_TEMP/p196-native218-object-custody-control/STDERR.txt" >&2
+          if [ "$controller_rc" -ne 0 ]; then
+            exit "$controller_rc"
+          fi
+          exit "$tee_rc"
+      - name: Preserve the original ZIP and complete or partial custody evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-native218-object-custody-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-native218-original-object-custody/
+            ${{ runner.temp }}/p196-native218-object-custody-control/
+            ${{ runner.temp }}/p196-native218-object-custody-fixtures/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+          overwrite: false

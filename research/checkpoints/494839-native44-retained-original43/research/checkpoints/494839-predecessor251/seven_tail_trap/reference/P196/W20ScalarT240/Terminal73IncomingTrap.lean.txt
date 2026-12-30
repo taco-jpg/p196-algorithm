@@ -1,0 +1,63 @@
+import P196.W20ScalarT240.Terminal73WholeIncomingDefs
+
+/-! A width-independent incoming carry trap. The proof is algebraic and does
+not use a graph computation or finite-width search as a premise. -/
+namespace W20ScalarT240.Terminal73IncomingTrap
+open Terminal73WholeIncoming
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+def Trap (s : State) : Prop :=
+  s.loB = 0 ∧ s.hiB = 1 ∧ s.hiC = 1 ∧ s.prevB = 0
+
+theorem column_trap (s r : State) (x y z : Nat)
+    (hcolumn : Column s r x y z) (htrap : Trap s) : Trap r := by
+  rcases htrap with ⟨hslo, hshi, hschi, hsprev⟩
+  rcases hcolumn with
+    ⟨hs, hr, hx, hy, hz, hloA, hhiA, hyCell, hloB, hhiB,
+      hzCell, hloC, hhiC, hprev⟩
+  rcases hr with ⟨hrla, hrha, hrlb, hrhb, hrlc, hrhc, hrprev⟩
+  simp only [hslo, hsprev, Nat.add_zero] at hzCell
+  have hzlt : z < 10 := by
+    rw [hzCell]
+    exact Nat.mod_lt y (by decide)
+  have hz9 : z = 9 := by omega
+  have hy9 : y = 9 := by omega
+  unfold Trap
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
+
+theorem run_no_trap (base width : Nat) (A B C : List Nat)
+    (trace : Nat → State)
+    (hrun : Run base width A B C trace)
+    (i : Nat) (hi : 0 < i) (hiw : i ≤ width)
+    (htrap : Trap (trace i)) : False := by
+  rcases hrun with
+    ⟨hw, hA, hB, hC, hprefix, hinit, hterm, hbound, hfirst, hcols⟩
+  have propagation : ∀ n : Nat, i + n ≤ width → Trap (trace (i+n)) := by
+    intro n
+    induction n with
+    | zero =>
+        intro _
+        simpa only [Nat.add_zero] using htrap
+    | succ n ih =>
+        intro hn
+        have hn' : i + n ≤ width := by omega
+        have hcolumn := hcols (i+n) (by omega) (by omega)
+        have hindex : i + Nat.succ n = (i+n)+1 := by omega
+        rw [hindex]
+        exact column_trap (trace (i+n)) (trace ((i+n)+1))
+          (A.getD (i+n) 0) (B.getD (i+n) 0) (C.getD ((i+n)-1) 0)
+          hcolumn (ih hn')
+  have hiend : i + (width-i) = width := by omega
+  have hend := propagation (width-i) (by omega)
+  rw [hiend] at hend
+  rcases hend with ⟨hlow, hhigh, hreverse, hprevious⟩
+  rcases hterm with
+    ⟨htailA, htailB, htailC, hexitLA, hexitHA, hexitLB, hexitHB, hrest⟩
+  omega
+
+#print axioms column_trap
+#print axioms run_no_trap
+end W20ScalarT240.Terminal73IncomingTrap

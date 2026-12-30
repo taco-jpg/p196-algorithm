@@ -1,0 +1,60 @@
+function generateTenZeroTwelveFinite(saved,guardSource,H){
+ const base="P196.W20ScalarT240.Terminal22TenZeroTwelveCut",ns="W20ScalarT240.Terminal22TenZeroTwelveCut";
+ const options="set_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n";
+ const head=imports=>imports.map(m=>"import "+m).join("\n")+"\n\nnamespace "+ns+"\n\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership\n\n"+options+"\n";
+ const end="\nend "+ns+"\n",lit=q=>"["+q.join(",")+"]",lists=qs=>"["+qs.map(lit).join(",\n  ")+"]";
+ const files=[],stages=[],parts=[];
+ function add(suffix,role,text){
+  const module=base+suffix;
+  files.push({module,path:"source/"+module.replaceAll(".","/")+".lean.txt",role,pin:H.pin(text),text,
+   imports:[...text.matchAll(/^import (\S+)$/gm)].map(m=>m[1]),
+   axiom_commands:[...text.matchAll(/^#print axioms .+$/gm)].map(m=>m[0]),status:"NOT_INVOKED"});
+ }
+ const key=q=>q.reduce((a,x)=>a*19n+BigInt(x),0n);
+ for(let phase=22;phase<=36;phase++){
+  const st=saved.stages.find(s=>s.phase===phase);if(!st)throw Error("missing stage "+phase);
+  const sorted=st.states.map((row,i)=>({row,source_index:i,parent_index:st.parent_indices[i],key:key(row)})).sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
+  sorted.forEach((x,i)=>{if(x.row.some(z=>!Number.isInteger(z)||z<0||z>18)||(i&&sorted[i-1].key>=x.key))throw Error("invalid row/key "+phase);});
+  stages.push({phase,rows:sorted.map(x=>x.row),permutation:sorted.map(x=>({source_index:x.source_index,parent_index:x.parent_index,key_decimal:x.key.toString()})),source_row_count:st.states.length,source_edges:st.edges.length});
+ }
+ if(stages.at(-1).rows.length!==0)throw Error("terminal not empty");
+ add("Guards","guards",guardSource);
+ let seedText=head([base+"Guards"])+
+  "def seed (y : Nat) : List Nat :=\n  [18,11,6,13,16,15,9,7,6,1,12,y]\n\n"+
+  "def badSeeds : List (List Nat) :=\n  "+lists(stages[0].rows)+"\n\n"+
+  "theorem seedCover (y : Nat) (hy : y ∈ [0,1,2,9]) : seed y ∈ badSeeds := by\n"+
+  "  simp only [List.mem_cons, List.mem_singleton] at hy\n"+
+  "  rcases hy with rfl | rfl | rfl | rfl <;> decide\n\n#print axioms seedCover\n"+end;
+ add("Seeds","seeds",seedText);
+ function tree(rows){
+  if(!rows.length)return ".empty";
+  const mid=Math.floor(rows.length/2);
+  return "(.node "+tree(rows.slice(0,mid))+" "+lit(rows[mid])+" "+tree(rows.slice(mid+1))+")";
+ }
+ for(const st of stages.slice(1)){
+  add("Tree"+st.phase,"tree",head([base+"Guards"])+"def pTree"+st.phase+" : PrefixTree :=\n  "+tree(st.rows)+"\n\n"+
+   "def pAt"+st.phase+" : List (List Nat) := members pTree"+st.phase+"\n"+end);
+ }
+ const append=xs=>xs.length===1?xs[0]:xs[0]+" ++ ("+append(xs.slice(1))+")";
+ const conjunction=xs=>xs.length===1?xs[0]:"And.intro ("+xs[0]+") ("+conjunction(xs.slice(1))+")";
+ for(let s=22;s<=35;s++){
+  const st=stages.find(x=>x.phase===s),src=s===22?"badSeeds":"pAt"+s,dst="pTree"+(s+1);
+  let body=head([base+(s===22?"Seeds":"Tree"+s),base+"Tree"+(s+1)]),names=[];
+  for(let start=0;start<st.rows.length;start+=8){
+   const name="part"+s+"_"+String(start/8).padStart(3,"0"),rows=st.rows.slice(start,start+8);names.push(name);
+   parts.push({phase:s,name,start,rows,source_list:src,target_tree:dst,guard_phase:s+1});
+   body+="private def "+name+" : List (List Nat) :=\n  "+lists(rows)+"\n\n"+
+    "private theorem "+name+"_step :\n    treeStepClaim "+s+" "+name+" "+dst+" (targetGuard "+(s+1)+") := by\n"+
+    "  unfold treeStepClaim\n  decide +kernel\n\n";
+  }
+  if(!names.length)throw Error("empty source "+s);
+  body+="theorem step"+s+" :\n    treeStepClaim "+s+" "+src+" "+dst+" (targetGuard "+(s+1)+") := by\n"+
+   "  have partition : "+src+" = "+append(names)+" := by rfl\n"+
+   "  rw [partition]\n  intro c\n"+(names.length>1?"  simp only [List.all_append, Bool.and_eq_true]\n":"")+
+   "  exact "+conjunction(names.map(n=>n+"_step c"))+"\n\n#print axioms step"+s+"\n"+end;
+  add("Step"+s,"step",body);
+ }
+ return {schema:"p196-four-seed-ten-zero-twelve-generated-source-v1",status:"SOURCE_ONLY_NOT_INVOKED",namespace:ns,files,stage_rows:stages,partitions:parts,
+  counts:{source_modules:files.length,stages:stages.length,trees:14,steps:14,seeds:4,rows:stages.reduce((a,s)=>a+s.rows.length,0),edges:stages.reduce((a,s)=>a+s.source_edges,0),partitions:parts.length,axiom_prints:files.reduce((a,f)=>a+f.axiom_commands.length,0)},
+  execution:{Lean:0,model:0,scalar_enumerations:0}};
+}

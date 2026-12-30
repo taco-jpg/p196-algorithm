@@ -1,0 +1,255 @@
+{
+  "schema": "p196-native218-custody-parser-independent-complete-api-v1",
+  "status": "SOURCE_ONLY_REVIEWER_UNEXECUTED",
+  "parser": {
+    "git_blob": "5e70f34a569264a5735daca10ad7eab6f2d60374",
+    "bytes": 6794,
+    "sha256": "44367bcf2d1293b96962f6bf55d9b91fc3eeffaf749f550b53c6f92704f90476"
+  },
+  "baseline": {
+    "git_blob": "a4280b0fb3fc32af60f0dd8e1e0d87dce31e6e2e",
+    "bytes": 5478,
+    "sha256": "119f6b4289379bb67681c4eacc886f98aa475617a067c6553a9b18690a042280"
+  },
+  "producer": {
+    "git_blob": "5d36405c1190883070642c699dbe45db73c25226",
+    "bytes": 66936,
+    "sha256": "232faf23b16d5373e2f8a34c459f44519c07badd8113e02470967a4b875dd907"
+  },
+  "public_methods": [
+    "scan",
+    "materialize",
+    "metadata",
+    "parts"
+  ],
+  "complete_current_inner_functions": [
+    {
+      "name": "require",
+      "signature": "function require(ok,message){if(!ok)throw Error(message);}",
+      "full": "function require(ok,message){if(!ok)throw Error(message);}",
+      "pin": {
+        "git_blob": "cde5a32ac035470716fa67a0df1329f099e01fe1",
+        "bytes": 58,
+        "sha256": "67e024f64123710a105908b62b521a0c3510870c5f5798d59953f80b8e09a158"
+      }
+    },
+    {
+      "name": "same",
+      "signature": "function same(a,b){return a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;}",
+      "full": "function same(a,b){return a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;}",
+      "pin": {
+        "git_blob": "6217cbfcc6de7d58977ebe8c845b5115d66a4333",
+        "bytes": 91,
+        "sha256": "eb0170e3dddec26b2d7cf999cfb1ac1abef72a7276274f29a2026b9fecd51656"
+      }
+    },
+    {
+      "name": "validPin",
+      "signature": "function validPin(p,max){return p&&/^[a-f0-9]{40}$/.test(p.git_blob)&&/^[a-f0-9]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&p.bytes<=max;}",
+      "full": "function validPin(p,max){return p&&/^[a-f0-9]{40}$/.test(p.git_blob)&&/^[a-f0-9]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&p.bytes<=max;}",
+      "pin": {
+        "git_blob": "182e501b0d2e3d80ab500e344454fcd3e77adc9b",
+        "bytes": 160,
+        "sha256": "11b6432ff1a01a4277fbb8f834d17714b632a214c08e80cf9f117204b8c1fb6c"
+      }
+    },
+    {
+      "name": "scan",
+      "signature": "function scan(log){",
+      "full": "function scan(log){\nrequire(typeof log===\"string\"&&H.utf8(log).length<=48*1024*1024,\"whole retained reader log bound\");\nconst entries=[],seen=new Set(),descriptorCounts=new Map();let position=0,recordBytes=0;\nwhile(true){\nconst at=log.indexOf(marker,position);if(at<0)break;\nconst begin=at+marker.length;let end=log.indexOf(\"\\n\",begin);if(end<0)end=log.length;\nlet raw=log.slice(begin,end);if(raw.endsWith(\"\\r\"))raw=raw.slice(0,-1);\nrequire(raw.length<=176000,\"reader record character bound\");\nconst row=JSON.parse(raw);\nrequire(Object.keys(row).sort().join(\",\")===\"base64,kind,name,pin\",\"reader record fields\");\nrequire(validPin(row.pin,131072)&&Object.keys(row.pin).sort().join(\",\")===\"bytes,git_blob,sha256\"&&typeof row.base64===\"string\",\"reader record pin\");\nrequire(row.base64.length===4*Math.ceil(row.pin.bytes/3)&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(row.base64),\"reader base64 shape\");\nrequire(typeof row.kind===\"string\"&&typeof row.name===\"string\",\"record names\");\nlet allowed=false;\nif(row.kind===\"original-acquisition-started\")allowed=row.name===\"ORIGINAL_ACQUISITION_LATCH.json\";\nelse if(row.kind===\"selected-original-envelope-authenticated\")allowed=/^P196\\.W20ScalarT240\\.[A-Za-z0-9_]+$/.test(row.name);\nelse if(row.kind===\"complete-parts-descriptor\")allowed=Object.values(kinds).includes(row.name);\nelse if(row.kind.endsWith(\"-part\")){const base=row.kind.slice(0,-5),name=kinds[base];allowed=typeof name===\"string\"&&row.name.startsWith(name+\"/\")&&/^[0-9]{4}$/.test(row.name.slice(name.length+1));}\nrequire(allowed,\"reader record kind/name\");\nconst key=row.kind+\":\"+row.name;\nif(row.kind===\"complete-parts-descriptor\"){const count=(descriptorCounts.get(row.name)||0)+1;require(count<=(row.name===\"ACQUISITION.json\"?2:1),\"duplicate descriptor count\");descriptorCounts.set(row.name,count);}\nelse require(!seen.has(key),\"duplicate reader record\");\nseen.add(key);\nrecordBytes+=H.utf8(marker+raw+\"\\n\").length;require(recordBytes<=16*1024*1024,\"exact emitter byte bound\");\nentries.push({kind:row.kind,name:row.name,pin:row.pin,start:begin,end:begin+raw.length});\nrequire(entries.length<=2048,\"reader record count bound\");position=end+1;\n}\nconst completions=log.split(complete).length-1;require(completions<=1,\"duplicate complete marker\");\nrequire(entries.length>0,\"no retained reader records\");\nif(completions===1){\nrequire(seen.has(\"original-acquisition-started:ORIGINAL_ACQUISITION_LATCH.json\"),\"complete reader without acquisition latch\");\nfor(const [kind,name]of Object.entries(kinds)){if(kind===\"custody-failure-receipt\")continue;require(seen.has(kind+\"-part:\"+name+\"/0000\")&&seen.has(\"complete-parts-descriptor:\"+name),\"complete reader without required grouped records\");}\nrequire(entries.filter(r=>r.kind===\"selected-original-envelope-authenticated\").length===139&&!entries.some(r=>r.kind===\"custody-failure-receipt-part\"),\"complete reader selected-count or failure contradiction\");\n}\nreturn {schema:\"p196-native218-object-custody-log-index-v1\",records:entries,record_bytes:recordBytes,complete_marker:completions===1,original_log_pin:H.pin(log),original_artifact_acquisitions:0,native_invocations:0};\n}",
+      "pin": {
+        "git_blob": "3dacab4ffc48f7cd80a3c8d54b8f2715c6fdf8f4",
+        "bytes": 3152,
+        "sha256": "a0dce436c3b7d9e7f94c12be818e55201540578e235ca3e4af63939368fb419a"
+      }
+    },
+    {
+      "name": "materialize",
+      "signature": "function materialize(log,entry){",
+      "full": "function materialize(log,entry){\nconst row=JSON.parse(log.slice(entry.start,entry.end));require(row.kind===entry.kind&&row.name===entry.name&&same(row.pin,entry.pin),\"reader entry changed\");\nconst bytes=H.decode(row.base64);require(same(H.pinBytes(bytes),entry.pin),\"reader record full byte identity\");\nreturn bytes;\n}",
+      "pin": {
+        "git_blob": "3f95f485c4f6a7786a4e61cad80937d068c0ad13",
+        "bytes": 318,
+        "sha256": "c7a431324cdbd6099ef26be476f31f09dcd53dd4c03815091e9fd4d03c0fe6c2"
+      }
+    },
+    {
+      "name": "metadata",
+      "signature": "function metadata(log,index,kind){",
+      "full": "function metadata(log,index,kind){\nconst records=index.records.filter(r=>r.kind===kind);require(records.length===1,\"unique reader metadata \"+kind);\nreturn {pin:records[0].pin,value:JSON.parse(H.textOf(materialize(log,records[0])))};\n}",
+      "pin": {
+        "git_blob": "d48fef48cfc09d99e26e0613917826062f5063b7",
+        "bytes": 234,
+        "sha256": "11b6d84f98a9c7d526fb46a3a21f7345e8615491732ba2c9ad530d009c6f83db"
+      }
+    },
+    {
+      "name": "parts",
+      "signature": "function parts(log,index,kind,expected){",
+      "full": "function parts(log,index,kind,expected){\nrequire(Object.hasOwn(kinds,kind),\"known grouped record kind\");const name=kinds[kind];\nconst candidates=index.records.filter(r=>r.kind===\"complete-parts-descriptor\"&&r.name===name),matches=[];\nfor(const entry of candidates){const value=JSON.parse(H.textOf(materialize(log,entry)));require(Object.keys(value).sort().join(\",\")===\"kind,name,parts,whole\"&&Object.hasOwn(kinds,value.kind)&&value.name===kinds[value.kind],\"descriptor fields and identity\");if(value.kind===kind)matches.push({entry,value});}\nrequire(matches.length===1,\"one complete grouped descriptor\");\nconst {entry,value:descriptor}=matches[0];\nrequire(validPin(descriptor.whole,8*1024*1024)&&Object.keys(descriptor.whole).sort().join(\",\")===\"bytes,git_blob,sha256\",\"group whole bound\");\nif(expected)require(validPin(expected,8*1024*1024)&&same(expected,descriptor.whole),\"expected whole original bytes\");\nrequire(Array.isArray(descriptor.parts)&&descriptor.parts.length>=1&&descriptor.parts.length<=64,\"group part count\");\nconst bytes=new Uint8Array(descriptor.whole.bytes);let offset=0,previous=-1;\nfor(let number=0;number<descriptor.parts.length;number++){\nconst part=descriptor.parts[number];require(Object.keys(part).sort().join(\",\")===\"bytes,git_blob,number,offset,sha256\"&&part.number===number&&part.offset===offset&&validPin(part,131072),\"contiguous part descriptor\");\nconst partName=name+\"/\"+String(number).padStart(4,\"0\"),found=index.records.filter(r=>r.kind===kind+\"-part\"&&r.name===partName);\nrequire(found.length===1&&same(found[0].pin,part)&&found[0].start>previous&&found[0].end<entry.start,\"exact ordered part record\");\nconst data=materialize(log,found[0]);require(offset+data.length<=bytes.length,\"group total bound\");bytes.set(data,offset);offset+=data.length;previous=found[0].end;\n}\nrequire(offset===bytes.length&&same(H.pinBytes(bytes),descriptor.whole),\"complete group byte identity\");\nreturn {kind,name,pin:descriptor.whole,bytes,descriptor_pin:entry.pin,reader_complete:index.complete_marker,original_result_or_object_acceptance:false,gzip_decodes:0,original_artifact_acquisitions:0,native_invocations:0};\n}",
+      "pin": {
+        "git_blob": "ac739f0e097dbef5620004ccec6bf3a2e32d460e",
+        "bytes": 2134,
+        "sha256": "a36bb5ab9d92133ab9debf3c1ffd835997328671c2c93849a1fe7b2fc2d95764"
+      }
+    }
+  ],
+  "complete_baseline_inner_functions": [
+    {
+      "name": "require",
+      "signature": "function require(ok,message){if(!ok)throw Error(message);}",
+      "full": "function require(ok,message){if(!ok)throw Error(message);}",
+      "pin": {
+        "git_blob": "cde5a32ac035470716fa67a0df1329f099e01fe1",
+        "bytes": 58,
+        "sha256": "67e024f64123710a105908b62b521a0c3510870c5f5798d59953f80b8e09a158"
+      }
+    },
+    {
+      "name": "same",
+      "signature": "function same(a,b){return a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;}",
+      "full": "function same(a,b){return a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;}",
+      "pin": {
+        "git_blob": "6217cbfcc6de7d58977ebe8c845b5115d66a4333",
+        "bytes": 91,
+        "sha256": "eb0170e3dddec26b2d7cf999cfb1ac1abef72a7276274f29a2026b9fecd51656"
+      }
+    },
+    {
+      "name": "validPin",
+      "signature": "function validPin(p,max){return p&&/^[a-f0-9]{40}$/.test(p.git_blob)&&/^[a-f0-9]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&p.bytes<=max;}",
+      "full": "function validPin(p,max){return p&&/^[a-f0-9]{40}$/.test(p.git_blob)&&/^[a-f0-9]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&p.bytes<=max;}",
+      "pin": {
+        "git_blob": "182e501b0d2e3d80ab500e344454fcd3e77adc9b",
+        "bytes": 160,
+        "sha256": "11b6432ff1a01a4277fbb8f834d17714b632a214c08e80cf9f117204b8c1fb6c"
+      }
+    },
+    {
+      "name": "scan",
+      "signature": "function scan(log){",
+      "full": "function scan(log){\nrequire(typeof log===\"string\"&&H.utf8(log).length<=48*1024*1024,\"whole retained reader log bound\");\nconst entries=[],seen=new Set();let position=0,recordBytes=0;\nwhile(true){\nconst at=log.indexOf(marker,position);if(at<0)break;\nconst begin=at+marker.length;let end=log.indexOf(\"\\n\",begin);if(end<0)end=log.length;\nlet raw=log.slice(begin,end);if(raw.endsWith(\"\\r\"))raw=raw.slice(0,-1);\nrequire(raw.length<=352000,\"reader record character bound\");\nconst row=JSON.parse(raw);\nrequire(Object.keys(row).sort().join(\",\")===\"base64,kind,name,pin\",\"reader record fields\");\nrequire(validPin(row.pin,262144)&&typeof row.base64===\"string\",\"reader record pin\");\nrequire(row.base64.length===4*Math.ceil(row.pin.bytes/3)&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(row.base64),\"reader base64 shape\");\nconst fixed={\"member-manifest\":\"MEMBERS.json\",\"original-result-authentication\":\"AUTHENTICATION.json\",\"acquisition-receipt\":\"ACQUISITION.json\",\"acquisition-failure\":\"ACQUISITION.json\"};\nrequire(row.kind===\"selected-original-member-part\"?/^[0-9]{3}\\/[0-9]{3}\\.bin$/.test(row.name):fixed[row.kind]===row.name,\"reader record kind/name\");\nconst key=row.kind+\":\"+row.name;require(!seen.has(key),\"duplicate reader record\");seen.add(key);\nrecordBytes+=H.utf8(marker+raw+\"\\n\").length;require(recordBytes<=32*1024*1024,\"exact emitter byte bound\");\nentries.push({kind:row.kind,name:row.name,pin:row.pin,start:begin,end:begin+raw.length});\nrequire(entries.length<=2048,\"reader record count bound\");position=end+1;\n}\nconst completions=log.split(complete).length-1;require(completions<=1,\"duplicate complete marker\");\nrequire(entries.length>0,\"no retained reader records\");\nconst completeRecords=[\"member-manifest:MEMBERS.json\",\"original-result-authentication:AUTHENTICATION.json\",\"acquisition-receipt:ACQUISITION.json\"];\nif(completions===1){require(completeRecords.every(k=>seen.has(k))&&!seen.has(\"acquisition-failure:ACQUISITION.json\"),\"complete reader marker without complete records\");}\nreturn {schema:\"p196-native21-reader-log-index-v1\",records:entries,record_bytes:recordBytes,complete_marker:completions===1,original_log_pin:H.pin(log),original_artifact_acquisitions:0,native_invocations:0};\n}",
+      "pin": {
+        "git_blob": "a59585f1e559ef4da21a6c7555fec096aca86a28",
+        "bytes": 2224,
+        "sha256": "fac27d46d8b1babba3a4d2f7a4792de3a998946571d12b32cb53eef1a09bcf89"
+      }
+    },
+    {
+      "name": "materialize",
+      "signature": "function materialize(log,entry){",
+      "full": "function materialize(log,entry){\nconst row=JSON.parse(log.slice(entry.start,entry.end));require(row.kind===entry.kind&&row.name===entry.name&&same(row.pin,entry.pin),\"reader entry changed\");\nconst bytes=H.decode(row.base64);require(same(H.pinBytes(bytes),entry.pin),\"reader record full byte identity\");\nreturn bytes;\n}",
+      "pin": {
+        "git_blob": "3f95f485c4f6a7786a4e61cad80937d068c0ad13",
+        "bytes": 318,
+        "sha256": "c7a431324cdbd6099ef26be476f31f09dcd53dd4c03815091e9fd4d03c0fe6c2"
+      }
+    },
+    {
+      "name": "metadata",
+      "signature": "function metadata(log,index,kind){",
+      "full": "function metadata(log,index,kind){\nconst records=index.records.filter(r=>r.kind===kind);require(records.length===1,\"unique reader metadata \"+kind);\nreturn {pin:records[0].pin,value:JSON.parse(H.textOf(materialize(log,records[0])))};\n}",
+      "pin": {
+        "git_blob": "d48fef48cfc09d99e26e0613917826062f5063b7",
+        "bytes": 234,
+        "sha256": "11b6d84f98a9c7d526fb46a3a21f7345e8615491732ba2c9ad530d009c6f83db"
+      }
+    },
+    {
+      "name": "member",
+      "signature": "function member(log,index,receipt,plan,manifest){",
+      "full": "function member(log,index,receipt,plan,manifest){\nrequire(receipt&&receipt.original&&receipt.original.run_id===51916251716&&receipt.original.artifact_id===17906847790&&receipt.original.head_sha===\"589019850d95170021fae53195799cfe8d34d0d9\",\"exact reader original identity\");\nrequire(receipt.original_acquisition_attempts===1&&receipt.original_zip_opens===1,\"reader original operation counts\");\nrequire(receipt.zip&&receipt.zip.bytes===80113286&&receipt.zip.sha256===\"434b65af5adc0f33ab4fb668e4f0f93d0decbdb7d57327d58147ae35725e0de1\",\"exact original archive identity\");\nrequire(receipt.selected_member_parts.some(p=>JSON.stringify(p)===JSON.stringify(plan)),\"member plan receipt binding\");\nrequire(validPin(plan.whole,8*1024*1024)&&Number.isSafeInteger(plan.selected_index)&&plan.selected_index>=0&&plan.selected_index<512,\"selected member bound\");\nrequire(Array.isArray(plan.parts)&&plan.parts.length>=1&&plan.parts.length<=32,\"selected part count\");\nrequire(plan.status===\"EXACT_ORIGINAL_LOG_COPY_COMPLETE\"||plan.status===\"PLANNED_EXACT_LOG_COPY\",\"member not selected for log copies\");\nif(manifest){const rows=manifest.files.filter(r=>r.path===plan.path);require(rows.length===1&&same(rows[0],plan.whole),\"member manifest identity\");}\nconst bytes=new Uint8Array(plan.whole.bytes);let offset=0;\nfor(let i=0;i<plan.parts.length;i++){\nconst part=plan.parts[i];require(part.part===i&&part.offset===offset&&validPin(part,262144),\"contiguous original part plan\");\nconst name=String(plan.selected_index).padStart(3,\"0\")+\"/\"+String(i).padStart(3,\"0\")+\".bin\";\nconst entries=index.records.filter(r=>r.kind===\"selected-original-member-part\"&&r.name===name);require(entries.length===1&&same(entries[0].pin,part),\"original part record binding\");\nconst data=materialize(log,entries[0]);require(offset+data.length<=bytes.length,\"original part total bound\");bytes.set(data,offset);offset+=data.length;\n}\nrequire(offset===bytes.length&&same(H.pinBytes(bytes),plan.whole),\"whole original member identity\");\nreturn {path:plan.path,pin:plan.whole,bytes,reader_complete:index.complete_marker,receipt_copy_status:plan.status,original_result_or_object_acceptance:false,gzip_decodes:0};\n}",
+      "pin": {
+        "git_blob": "fa513c84fa4d6eff9b9838df8688d714453b8fb2",
+        "bytes": 2164,
+        "sha256": "6618419eef2bd0b78ec33482a99776b16cba004ceef6562e67b20363bb464907"
+      }
+    }
+  ],
+  "complete_producer_emitters": [
+    {
+      "name": "emit",
+      "indent": 0,
+      "line": 161,
+      "end_line": 170,
+      "signature": "def emit(kind, name, data):",
+      "full": "def emit(kind, name, data):\n    global LOG_BYTES\n    require(len(data) <= LIMITS[\"part_bytes\"], \"log part bound\")\n    record = {\"kind\": kind, \"name\": name, \"pin\": pin_bytes(data),\n              \"base64\": base64.b64encode(data).decode(\"ascii\")}\n    line = MARKER + json.dumps(record, sort_keys=True, separators=(\",\", \":\"))\n    LOG_BYTES += len(line.encode()) + 1\n    require(LOG_BYTES <= LIMITS[\"base64_log_bytes\"], \"complete log bound\")\n    print(line, flush=True)\n",
+      "full_pin": {
+        "git_blob": "3e2f2df9a4131ece99afd9ab950bca51f19ea23f",
+        "bytes": 465,
+        "sha256": "2c781a211605960f3cc3b112cc287d0c4d3c2010fce3550d026072d480423fb0"
+      }
+    },
+    {
+      "name": "emit_parts",
+      "indent": 0,
+      "line": 171,
+      "end_line": 181,
+      "signature": "def emit_parts(kind, name, data):",
+      "full": "def emit_parts(kind, name, data):\n    parts = []\n    for offset in range(0, max(1, len(data)), LIMITS[\"part_bytes\"]):\n        raw = data[offset:offset + LIMITS[\"part_bytes\"]]\n        number = len(parts)\n        emit(kind + \"-part\", name + \"/\" + str(number).zfill(4), raw)\n        parts.append({\"number\": number, \"offset\": offset, **pin_bytes(raw)})\n    descriptor = dump({\"kind\": kind, \"name\": name, \"whole\": pin_bytes(data), \"parts\": parts})\n    emit(\"complete-parts-descriptor\", name, descriptor)\n    return {\"whole\": pin_bytes(data), \"parts\": parts}\n",
+      "full_pin": {
+        "git_blob": "759df96a77ffec7768c1800924e1b7e77d6d8b4a",
+        "bytes": 553,
+        "sha256": "038d2f38cca52d99c879ac0290bf5604716235f593b3f6a2c9616b6a02cc3655"
+      }
+    }
+  ],
+  "protocol": {
+    "marker": "P196_NATIVE218_OBJECT_CUSTODY_RECORD=",
+    "complete": "P196_NATIVE218_OBJECT_CUSTODY_COMPLETE=PASS",
+    "kinds": {
+      "priority-original-raw-object": "P196.W20ScalarT240.Terminal20TwelvePhase27Guard",
+      "priority-original-authentication": "PRIORITY_ORIGINAL_AUTHENTICATION.json",
+      "publication-boundary": "PUBLICATION_BOUNDARY.json",
+      "publication-receipt": "PUBLICATION.json",
+      "complete-original-authentication": "AUTHENTICATION.json",
+      "complete-acquisition-receipt": "ACQUISITION.json",
+      "custody-failure-receipt": "ACQUISITION.json"
+    }
+  },
+  "bounds": {
+    "retained_log_bytes": 50331648,
+    "emitter_record_bytes": 16777216,
+    "record_characters": 176000,
+    "part_bytes": 131072,
+    "records": 2048,
+    "whole_group_bytes": 8388608,
+    "parts_per_group": 64,
+    "selected_notifications_for_complete": 139
+  },
+  "historical_completeness_qualification": {
+    "author_record": {
+      "git_blob": "ea23e08134d8783608f45ef90bd2011c18b29e62",
+      "bytes": 8729,
+      "sha256": "94d327c79781d2fb57668a2138aed9eeffe920334dc8e0d2901587e770e1ddc4"
+    },
+    "field": "exact_inherited_complete_helpers.metadata",
+    "historical_record": {
+      "pin": {
+        "git_blob": "27f52b5a3bb5555ecaa72632556c0414ba5d6d17",
+        "bytes": 147,
+        "sha256": "608595596ee39b1a5bb79323077d87dddae8577744595916e23cdec2fe257bc9"
+      },
+      "source": "function metadata(log,index,kind){\nconst records=index.records.filter(r=>r.kind===kind);require(records.length===1,\"unique reader metadata \"+kind);"
+    },
+    "complete_corrected_record": {
+      "name": "metadata",
+      "signature": "function metadata(log,index,kind){",
+      "full": "function metadata(log,index,kind){\nconst records=index.records.filter(r=>r.kind===kind);require(records.length===1,\"unique reader metadata \"+kind);\nreturn {pin:records[0].pin,value:JSON.parse(H.textOf(materialize(log,records[0])))};\n}",
+      "pin": {
+        "git_blob": "d48fef48cfc09d99e26e0613917826062f5063b7",
+        "bytes": 234,
+        "sha256": "11b6d84f98a9c7d526fb46a3a21f7345e8615491732ba2c9ad530d009c6f83db"
+      }
+    },
+    "source_changed": false
+  },
+  "execution": {
+    "parser_factory": 0,
+    "parser_methods": 0,
+    "original_log_reads": 0,
+    "original_artifact_requests": 0,
+    "gzip_decodes": 0,
+    "native_invocations": 0
+  }
+}

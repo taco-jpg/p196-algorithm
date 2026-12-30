@@ -1,0 +1,102 @@
+import P196.W20ScalarT240.Terminal22Selected16CodeOnePendingTwoExclusion
+
+namespace W20ScalarT240.Terminal22Selected16CodeOneThirdTrace
+open ExceptionalPrefix JointChargeSupport PrefixTreeMembership ActualPrefixForward
+open Terminal22Selected16GateCompatibleRows
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+def at23 : List Nat := [16,11,8,10,11,13,5,17,13,8,11,9,0,0,0]
+def at24 : List (List Nat) :=
+  [[14,3,18,1,4,7,12,15,7,18,2,9,1,0,0],
+   [14,3,18,1,4,7,12,15,7,18,2,9,1,0,1]]
+def at25 : List (List Nat) :=
+  [[8,12,10,5,11,10,9,13,16,11,11,10,1,0],
+   [8,12,10,5,11,10,9,13,16,11,11,10,1,1]]
+
+theorem step22 : forwardPrefix 22 thirdOneRow 1 15=at23 := by
+  decide +kernel
+
+theorem step23 :
+    ∀ c : Fin 2,
+      [at23].all (fun q => decide (forwardPrefix 23 q c.val 15∈at24))=true := by
+  decide +kernel
+
+theorem step24 :
+    ∀ c : Fin 2,
+      at24.all (fun q => decide (forwardPrefix 24 q c.val 14∈at25))=true := by
+  decide +kernel
+
+/-- Three consecutive prefixes of the same actual cap. Later omitted
+carries are bounded actual carries; no independent row is introduced. -/
+theorem caps_third_one_to25
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (hrow : (rows.getD (b+22) []).take 15=thirdOneRow)
+    (hin : highCarry (b+22) (rows.getD (b+22) []) 15=1) :
+    (rows.getD (b+23) []).take 15=at23 ∧
+      (rows.getD (b+24) []).take 15∈at24 ∧
+      (rows.getD (b+25) []).take 14∈at25 := by
+  obtain ⟨c,hactual,hout⟩ := caps_forward_prefix
+    width rows hc b hb 22 (by decide) 15 (by decide) hw15
+      15 (by decide)
+  have hactual' : c.val=highCarry (b+22) (rows.getD (b+22) []) 15 := hactual
+  have hc1 : c.val=1 := hactual'.trans hin
+  have h23 : (rows.getD (b+23) []).take 15=at23 := by
+    rw [hrow,hc1,step22] at hout
+    exact hout
+  have h24 := caps_forward_mem width rows hc b hb
+    23 (by decide) 15 (by decide) hw15 15 (by decide)
+    [at23] at24 (List.mem_singleton.mpr h23) step23
+  have h25 := caps_forward_mem width rows hc b hb
+    24 (by decide) 15 (by decide) hw15 14 (by decide)
+    at24 at25 h24 step24
+  exact ⟨h23,h24,h25⟩
+
+theorem caps_pending_third_one_to25
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (hcode : 1=
+      highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12)
+    (hmem : (rows.getD (b+22) []).take 15∈
+      members (Terminal22Selected16InitialFresh.pendingThirdTree 1)) :
+    (rows.getD (b+23) []).take 15=at23 ∧
+      (rows.getD (b+24) []).take 15∈at24 ∧
+      (rows.getD (b+25) []).take 14∈at25 := by
+  have exactRow := caps_pending_third_one_exact width rows hc b hb hw15 hcode hmem
+  exact caps_third_one_to25 width rows hc b hb hw15 exactRow.1 exactRow.2
+
+/-- The original code1 provider alternatives are refined on the same
+rows, retaining the Fresh alternative and the full surviving trace. -/
+theorem caps_gate_filtered_code_one_trace
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (hcode : 1=
+      highCarry (b+22) (rows.getD (b+22) []) 12+
+        2*highCarry (b+23) (rows.getD (b+23) []) 12+
+        4*highCarry (b+24) (rows.getD (b+24) []) 12)
+    (hcover : Terminal22Selected16InitialGateFiltered.GateFilteredCover rows b 1) :
+    (rows.getD (b+22) []).take 15∈
+      members (Terminal22Selected16Fresh.forcedTree 22 1) ∨
+    ((rows.getD (b+22) []).take 15=thirdOneRow ∧
+      highCarry (b+22) (rows.getD (b+22) []) 15=1 ∧
+      (rows.getD (b+23) []).take 15=at23 ∧
+      (rows.getD (b+24) []).take 15∈at24 ∧
+      (rows.getD (b+25) []).take 14∈at25) := by
+  rcases Terminal22Selected16CodeOnePendingTwoExclusion.caps_gate_filtered_code_one
+    width rows hc b hb hw15 hcode hcover with hFresh | hThird
+  · exact Or.inl hFresh
+  · have trace := caps_third_one_to25 width rows hc b hb hw15 hThird.1 hThird.2
+    exact Or.inr ⟨hThird.1,hThird.2,trace.1,trace.2.1,trace.2.2⟩
+
+#print axioms step22
+#print axioms step23
+#print axioms step24
+#print axioms caps_third_one_to25
+#print axioms caps_pending_third_one_to25
+#print axioms caps_gate_filtered_code_one_trace
+end W20ScalarT240.Terminal22Selected16CodeOneThirdTrace

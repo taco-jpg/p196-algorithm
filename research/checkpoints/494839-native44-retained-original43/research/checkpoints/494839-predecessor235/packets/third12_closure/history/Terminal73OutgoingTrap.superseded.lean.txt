@@ -1,0 +1,60 @@
+import P196.W20ScalarT240.Terminal73WholeSuffixDefs
+
+/-! A persistent actual column state cannot meet the equal low/high
+normalization exits of row74. No finite graph or width search is a premise. -/
+namespace W20ScalarT240.Terminal73OutgoingTrap
+open Terminal73WholeSuffix
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+def Trap (s : State) : Prop :=
+  s.loB=1 ∧ s.hiB=0 ∧ s.hiC=0 ∧ s.prevB=9
+
+theorem column_trap (s n : State) (a b c d : Nat)
+    (hcolumn : Column s n a b c d) (htrap : Trap s) : Trap n := by
+  rcases hcolumn with ⟨_bs,bn,_ab,_bb,_cb,_db,
+    _la,_ha,_aout,lb,hb,bc,_lc,hc,_cout,_ld,_hd,prev⟩
+  rcases htrap with ⟨loB,hiB,hiC,oldPrev⟩
+  have hnB : n.hiB≤1 := bn.2.2.2.1
+  have hnC : n.hiC≤1 := bn.2.2.2.2.2.1
+  have b9 : b=9 := by omega
+  have nb0 : n.hiB=0 := by omega
+  have c9 : c=9 := by omega
+  have nc0 : n.hiC=0 := by omega
+  have nl1 : n.loB=1 := by omega
+  have np9 : n.prevB=9 := by omega
+  exact ⟨nl1,nb0,nc0,np9⟩
+
+theorem run_no_trap
+    (base width : Nat) (A B C D : List Nat) (trace : Nat → State)
+    (hrun : Run base width A B C D trace)
+    (i : Nat) (hi : i≤width) (htrap : Trap (trace i)) : False := by
+  rcases hrun with ⟨_width,_lenA,_lenB,_lenC,_lenD,_prefixes,
+    _tails,_initial,terminal,_bounded,columns⟩
+  have propagate : ∀ n, i+n≤width → Trap (trace (i+n)) := by
+    intro n
+    induction n with
+    | zero =>
+        intro _hn
+        simpa only [Nat.add_zero] using htrap
+    | succ n ih =>
+        intro hn
+        have here : Trap (trace (i+n)) := ih (by omega)
+        have edge : Column (trace (i+n)) (trace (i+(n+1)))
+            (A.getD (i+n) 0) (B.getD (i+n) 0)
+            (C.getD (i+n) 0) (D.getD (i+n) 0) := by
+          simpa only [Nat.add_assoc] using columns (i+n) (by omega)
+        exact column_trap _ _ _ _ _ _ edge here
+  have last := propagate (width-i) (by omega)
+  have index : i+(width-i)=width := by omega
+  rw [index] at last
+  have lowExit : (trace width).loB=scalarCarry (base+74) := terminal.2.2.1
+  have highExit : (trace width).hiB=scalarCarry (base+74) := terminal.2.2.2.1
+  rcases last with ⟨lowOne,highZero,_hc,_prev⟩
+  omega
+
+#print axioms column_trap
+#print axioms run_no_trap
+end W20ScalarT240.Terminal73OutgoingTrap

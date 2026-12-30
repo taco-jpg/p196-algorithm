@@ -1,0 +1,44 @@
+{
+  "before_path": "/workspace/scratch/494839441414/runtime_pending/actual_continuation/authenticate_phase11_one_second.py",
+  "before": {
+    "git_blob": "62925a542f785d602431bfcd064062d82c801e3a",
+    "bytes": 7652,
+    "sha256": "77eba10ef526ea57f575124dc57bf7ca6e25a144a76a46ee564a8c07d4f06209"
+  },
+  "before_text": "from pathlib import Path\nimport hashlib, json, os, re\nROOT=Path('/workspace/scratch/494839441414')\nBASE=ROOT/'runtime_pending/actual_continuation/phase11_one_second'\nATT=BASE/'local_phase11_one_second_attempt01'\nALLOWED={'propext','Classical.choice','Quot.sound'}\ndef pin(b):return {'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef read(p):return json.loads(p.read_bytes())\ndef write(p,b):\n with p.open('xb') as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b\n return pin(b)\nchecks=[]\ndef ck(n,v):checks.append({'check':n,'pass':bool(v)});assert v,n\nassert not (BASE/'AUTHENTICATION.json').exists(),'authentication exists; reconcile rather than repeating copies'\ncfg=read(BASE/'CONFIG.json');imp=read(BASE/'IMPORTS.json');g=read(ATT/'RESULT.json');batch=read(ATT/'BATCH_CONSUMED.json')\nck('two current source outcomes',len(g['results'])==len(cfg['sources'])==2)\nck('config exact',g['config']==pin((BASE/'CONFIG.json').read_bytes()))\nck('original imports exact',g['hydration']==pin((BASE/'IMPORTS.json').read_bytes()))\nck('consumed batch exact',g['batch_consumed']==pin((ATT/'BATCH_CONSUMED.json').read_bytes()) and batch['status']=='CONSUMED_BEFORE_FIRST_COMPILER_INVOCATION')\ntool=read(ROOT/'runtime_cache/OFFICIAL_LEAN_RUNTIME_IDENTITY.json')\nck('official compiler full bytes',g['executable']==tool['executable']==pin(Path(tool['executable_path']).read_bytes()) if 'executable_path' in tool else g['executable']==tool['executable'])\nck('official runtime record',g['toolchain']==pin((ROOT/'runtime_cache/OFFICIAL_LEAN_RUNTIME_IDENTITY.json').read_bytes()))\nck('limits unchanged',cfg['limits']=={'wall_seconds_per_source':1200,'address_space_bytes':6442450944,'threads':1})\nhistory={'source_scope':cfg['authorization']['source_scope'],'subject_sources':[x['pin'] for x in cfg['sources']],'prior_current_subject_invocations':0}\nck('exact two source pins',[x['pin']['git_blob'] for x in cfg['sources']]==['173c290f76b4f5025a0366b1c841aa2f8ffda03d','55b4f6e870c2764e90cda1315f966363c9ffadd7'])\nck('twenty-six unique originals',len(imp['installed'])==len({x['module'] for x in imp['installed']})==26)\nfor row in imp['installed']:\n p=Path(row['path']);q=ATT/'objects'/Path(*row['module'].split('.')).with_suffix('.olean')\n ck('unchanged read-only original '+row['module'],pin(p.read_bytes())==row['object']==pin(q.read_bytes()) and p.stat().st_mode&0o222==q.stat().st_mode&0o222==0)\nobserved=[];accepted=[]\nfor i,subject in enumerate(cfg['sources']):\n globalrow=g['results'][i];e=ATT/('source_'+str(i))\n ck(str(i)+':exact scope source',globalrow['module']==subject['module'] and globalrow['source']==subject['pin'])\n if globalrow['status']=='BLOCKED_NOT_INVOKED':\n  ck(str(i)+':blocked never invoked',globalrow['compiler_invocations']==0 and not e.exists())\n  observed.append(globalrow);continue\n r=read(e/'RESULT.json');intent=read(e/'CONSUMED.json');source=(e/'SOURCE.lean.txt').read_bytes();out=(e/'STDOUT.txt').read_bytes();err=(e/'STDERR.txt').read_bytes()\n ck(str(i)+':complete global source record',globalrow==dict(r,result_pin=pin((e/'RESULT.json').read_bytes())))\n ck(str(i)+':one original source process',r['compiler_invocations']==1 and r['limits']==cfg['limits'])\n ck(str(i)+':source exact',pin(source)==subject['pin']==r['source'])\n ck(str(i)+':source consumed first',r['consumed']==pin((e/'CONSUMED.json').read_bytes()) and intent['status']=='CONSUMED_BEFORE_COMPILER_INVOCATION' and intent['batch']==g['batch_consumed'])\n ck(str(i)+':official command',r['command']==intent['command'] and r['cwd']==intent['cwd'] and r['command'][1]=='-j1' and pin(Path(r['command'][0]).read_bytes())==g['executable'])\n ck(str(i)+':full stdout stderr',pin(out)==r['stdout'] and pin(err)==r['stderr'])\n audits=[{'declaration':m.group(1),'axioms':[x.strip() for x in (m.group(2) or '').split(',') if x.strip()]} for m in re.finditer(r\"'([^']+)' (?:depends on axioms:\\s*\\[([^\\]]*)\\]|does not depend on any axioms)\",out.decode(),re.S)]\n ck(str(i)+':audit observations exact',audits==r['printed_axioms'])\n ck(str(i)+':audit selector flag truthful',r['print_names_exact']==([x['declaration'] for x in audits]==subject['prints']))\n clean=[x['declaration'] for x in audits]==subject['prints'] and all(set(x['axioms'])<=ALLOWED for x in audits)\n ck(str(i)+':axiom flag truthful',r['standard_axioms_only']==clean)\n ck(str(i)+':zero accepted source replay',r['old_source_replays']==r['original_endpoint_requests']==0)\n observed.append({'module':r['module'],'source':r['source'],'result':pin((e/'RESULT.json').read_bytes()),'status':r['status'],'stdout':r['stdout'],'stderr':r['stderr'],'process':{k:r[k] for k in ['returncode','elapsed_seconds','termination','launch_error','command','cwd','lean_path','limits','compiler_invocations']},'printed_axioms':audits,'adoptable_object':r['adoptable_object'],'object':r['object']})\n if r['status']=='PASS':\n  ck(str(i)+':accepted process and audits',r['returncode']==0 and r['termination'] is None and r['launch_error'] is None and r['adoptable_object'] and clean and len(audits)==[4,3][i])\n  raw=Path(r['object_path']).read_bytes();ck(str(i)+':full raw identity',pin(raw)==r['object'])\n  ck(str(i)+':retained gzip identity',pin(Path(r['compressed_path']).read_bytes())==r['compressed'])\n  target=ROOT/'runtime_cache/accepted_imports'/Path(*r['module'].split('.')).with_suffix('.olean')\n  assert not target.exists(),'accepted target exists; reconcile before another copy'\n  target.parent.mkdir(parents=True,exist_ok=True);write(target,raw);os.chmod(target,0o444)\n  ck(str(i)+':accepted copy identity and mode',pin(target.read_bytes())==r['object'] and target.stat().st_mode&0o222==0)\n  accepted.append({'module':r['module'],'source':r['source'],'object':r['object'],'path':str(target),'read_only':True,'process':pin((e/'RESULT.json').read_bytes()),'stdout':r['stdout'],'compressed':r['compressed'],'compressed_path':r['compressed_path'],'qualification':'LOCAL_OFFICIAL_SOURCE_PROCESS_AXIOMS_PASS_RAW_VERIFIED_RESTORE_ONLY','subject_dependencies':intent['subject_dependencies'],'history':{'source_handoff':cfg['authorization'],'scope':cfg['scope'],'original_history':history}})\n else:\n  ck(str(i)+':failed source not accepted',r['status']=='FAILURE' and not r['adoptable_object'])\nck('all process counters match',g['compiler_invocations']==sum(x['compiler_invocations'] for x in g['results']) and g['pass_count']==len(accepted) and g['failure_count']==sum(x['status']=='FAILURE' for x in g['results']) and g['blocked_count']==sum(x['status']=='BLOCKED_NOT_INVOKED' for x in g['results']))\nck('global status truthful',(g['status']=='PASS')==(len(accepted)==2))\nck('global zero replay',g['old_source_replays']==g['original_endpoint_requests']==0)\nauth={'schema':'p196-phase11-one-second-original-authentication-v1','status':'ORIGINAL_OUTCOMES_AUTHENTICATED','scope':cfg['scope'],'global_result':pin((ATT/'RESULT.json').read_bytes()),'source_outcomes':observed,'accepted_count':len(accepted),'original_history':history,'checks':checks,'pass_checks':len(checks),'fail_checks':0,'accepted_source_compiles':0,'original_endpoint_requests':0,'canonical_acceptance':False,'ledger_adoption':False}\nap=write(BASE/'AUTHENTICATION.json',(json.dumps(auth,indent=2)+'\\n').encode())\nfor row in accepted:row['authentication']=ap\nrp=write(BASE/'ACCEPTED_ORIGINALS.json',(json.dumps(accepted,indent=2)+'\\n').encode())\nprint(json.dumps({'authentication':ap,'accepted_rows':rp,'checks':len(checks),'accepted_count':len(accepted),'objects':[{'module':x['module'],'source':x['source'],'object':x['object'],'path':x['path']} for x in accepted]}))\n",
+  "after": {
+    "git_blob": "7f4748986cf931fe2d70799e14d08e86034abc51",
+    "bytes": 7649,
+    "sha256": "c470d44088cebb0497b3952d958a59856f844e55874f65581d21bfa405c59bbb"
+  },
+  "edits": [
+    {
+      "before": "phase11_one_second",
+      "after": "phase5_three_one"
+    },
+    {
+      "before": "phase11-one-second",
+      "after": "phase5-three-one"
+    },
+    {
+      "before": "twenty-six unique originals",
+      "after": "twenty-eight unique originals"
+    },
+    {
+      "before": "==26",
+      "after": "==28"
+    },
+    {
+      "before": "[4,3][i]",
+      "after": "[10,3][i]"
+    },
+    {
+      "before": "173c290f76b4f5025a0366b1c841aa2f8ffda03d",
+      "after": "3d887b30780284ce39673fa58f3ec8bf7c82cede"
+    },
+    {
+      "before": "55b4f6e870c2764e90cda1315f966363c9ffadd7",
+      "after": "8264c4d653c939ba40c508922f112f9c99bc1e36"
+    }
+  ]
+}

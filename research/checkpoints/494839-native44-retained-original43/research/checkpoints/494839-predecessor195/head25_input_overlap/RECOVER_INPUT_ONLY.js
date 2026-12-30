@@ -1,0 +1,26 @@
+function frozenInputRecovery(b64,d,integritySource){
+const MAX=18960313,ZIP=453193;if(d.raw.bytes!==MAX||d.gzip.bytes!==ZIP)throw Error("fixed input bounds");
+if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(b64))throw Error("base64");
+const abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",z=new Uint8Array(b64.length/4*3-(b64.endsWith("==")?2:b64.endsWith("=")?1:0));let zi=0;
+for(let i=0;i<b64.length;i+=4){const v=abc.indexOf(b64[i])<<18|abc.indexOf(b64[i+1])<<12|(b64[i+2]==="="?0:abc.indexOf(b64[i+2]))<<6|(b64[i+3]==="="?0:abc.indexOf(b64[i+3]));if(zi<z.length)z[zi++]=v>>>16;if(zi<z.length)z[zi++]=v>>>8;if(zi<z.length)z[zi++]=v;}
+const pad=/function padded\(input\)\{[\s\S]*?return a;\}/;
+if((integritySource.match(pad)||[]).length!==1)throw Error("retained hash implementation");
+const hs=integritySource.replace(pad,"function padded(input){const n=input.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(input);a[n]=128;const hi=Math.floor(n/536870912),lo=(n*8)>>>0;let p=a.length-8;for(let s=24;s>=0;s-=8)a[p++]=(hi>>>s)&255;for(let s=24;s>=0;s-=8)a[p++]=(lo>>>s)&255;return a;}");
+const H=eval("("+hs+")")();function pin(a){const sha256=H.sha256Bytes(a),p=H.utf8("blob "+a.length+"\0"),b=new Uint8Array(p.length+a.length);b.set(p);b.set(a,p.length);return{git_blob:H.sha1Bytes(b),bytes:a.length,sha256};}
+const zp=pin(z);if(JSON.stringify(zp)!==JSON.stringify(d.gzip))throw Error("gzip identity");
+if(z.length!==ZIP||z[0]!==31||z[1]!==139||z[2]!==8||z[3]!==0)throw Error("gzip header");
+const end=z.length-8,u32=i=>(z[i]|z[i+1]<<8|z[i+2]<<16|z[i+3]<<24)>>>0;if(u32(end+4)!==MAX)throw Error("ISIZE");
+const out=new Uint8Array(MAX);let bp=80,op=0,blocks=0;
+function bits(n){if(bp+n>end*8)throw Error("input bound");let v=0;for(let i=0;i<n;i++,bp++)v|=(z[bp>>>3]>>>(bp&7)&1)<<i;return v;}
+function tree(ls){const count=new Int32Array(16),next=new Int32Array(16),t=[];for(const l of ls){if(l<0||l>15)throw Error("length");if(l)count[l]++;}let c=0,left=1;for(let l=1;l<=15;l++){left=(left<<1)-count[l];if(left<0)throw Error("oversubscribed tree");c=(c+count[l-1])<<1;next[l]=c;if(count[l])t[l]=new Int32Array(1<<l).fill(-1);}ls.forEach((l,s)=>{if(!l)return;let c=next[l]++,r=0;for(let i=0;i<l;i++){r=r<<1|c&1;c>>>=1;}if(t[l][r]!==-1)throw Error("duplicate code");t[l][r]=s;});return t;}
+function sym(t){let c=0;for(let l=1;l<=15;l++){c|=bits(1)<<(l-1);if(t[l]&&t[l][c]>=0)return t[l][c];}throw Error("invalid symbol");}
+const lb=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],le=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],db=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],de=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+let final;do{if(++blocks>1024)throw Error("block bound");final=bits(1);const kind=bits(2);if(kind===0){bp=(bp+7)&~7;const n=bits(16),inv=bits(16);if((n^inv)!==65535||op+n>MAX)throw Error("stored block");for(let i=0;i<n;i++)out[op++]=bits(8);continue;}
+let lt,dt;if(kind===1){lt=tree(Array.from({length:288},(_,i)=>i<=143?8:i<=255?9:i<=279?7:8));dt=tree(Array(32).fill(5));}else if(kind===2){const nl=bits(5)+257,nd=bits(5)+1,nc=bits(4)+4;if(nl>286||nd>32)throw Error("alphabet");const order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],cl=Array(19).fill(0);for(let i=0;i<nc;i++)cl[order[i]]=bits(3);const ct=tree(cl),ls=[];while(ls.length<nl+nd){const s=sym(ct);if(s<=15)ls.push(s);else{let n,v;if(s===16){if(!ls.length)throw Error("repeat");n=bits(2)+3;v=ls[ls.length-1];}else if(s===17){n=bits(3)+3;v=0;}else if(s===18){n=bits(7)+11;v=0;}else throw Error("length symbol");if(ls.length+n>nl+nd)throw Error("length overflow");for(let i=0;i<n;i++)ls.push(v);}}if(!ls[256])throw Error("end code");lt=tree(ls.slice(0,nl));dt=tree(ls.slice(nl));}else throw Error("reserved block");
+while(true){const s=sym(lt);if(s<256){if(op===MAX)throw Error("output bound");out[op++]=s;}else if(s===256)break;else{if(s>285)throw Error("reserved length");const j=s-257,n=lb[j]+bits(le[j]),ds=sym(dt);if(ds>29)throw Error("reserved distance");const distance=db[ds]+bits(de[ds]);if(distance>op||op+n>MAX)throw Error("copy bound");for(let i=0;i<n;i++,op++)out[op]=out[op-distance];}}}while(!final);
+if(Math.ceil(bp/8)!==end||op!==MAX)throw Error("exact member boundary");
+const ct=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;ct[i]=c>>>0;}let crc=0xffffffff;for(const v of out)crc=ct[(crc^v)&255]^(crc>>>8);crc=(crc^0xffffffff)>>>0;if(crc!==u32(end))throw Error("CRC32");
+const raw=pin(out);if(JSON.stringify(raw)!==JSON.stringify(d.raw))throw Error("raw identity");for(const v of out)if(v>127)throw Error("non-ASCII");
+const chunks=[];for(let i=0;i<out.length;i+=32768)chunks.push(String.fromCharCode(...out.subarray(i,Math.min(i+32768,out.length))));
+return{raw,gzip:zp,crc32:crc,blocks,chunk_size:32768,chunks,qualification:"Frozen original input only; no attempt/result, recurrence, classification or native action."};
+}

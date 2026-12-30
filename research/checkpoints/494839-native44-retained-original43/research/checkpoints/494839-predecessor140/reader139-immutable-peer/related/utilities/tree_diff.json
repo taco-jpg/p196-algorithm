@@ -1,0 +1,38 @@
+async function boundaryTreeDiff(shaBefore,shaAfter,label,gitRead) {
+ const nodes=[],unchanged=[],changes=[];
+ async function tree(sha){
+   if(sha===null)return new Map();
+   const r=await gitRead("missing139_boundary_tree_"+sha,"git/trees/"+sha);
+   const v=r.value;
+   if(v.sha!==sha||v.truncated===true||!Array.isArray(v.tree))throw Error("Incomplete raw tree:"+sha);
+   if(v.tree.length>10000)throw Error("Raw tree bound:"+sha);
+   const entries=new Map();
+   for(const e of v.tree){
+     if(entries.has(e.path)||e.path.includes("/")||e.path==="."||e.path===".."||!e.path)throw Error("Invalid raw tree member:"+sha);
+     if(!/^[0-9a-f]{40}$/.test(e.sha))throw Error("Invalid child identity");
+     entries.set(e.path,e);
+   }
+   nodes.push({sha,metadata_pin:r.pin,entry_count:entries.size});
+   return entries;
+ }
+ async function go(before,after,path){
+   if(before===after){unchanged.push({path,sha:before});return;}
+   const results=await Promise.allSettled([tree(before),tree(after)]);
+   for(const r of results)if(r.status==="rejected")throw r.reason;
+   const b=results[0].value,a=results[1].value;
+   const names=[...new Set([...b.keys(),...a.keys()])].sort();
+   for(const name of names){
+     const x=b.get(name),y=a.get(name),p=path?path+"/"+name:name;
+     if(x&&y&&x.sha===y.sha&&x.mode===y.mode&&x.type===y.type){unchanged.push({path:p,sha:x.sha,type:x.type,mode:x.mode});continue;}
+     if((x&&x.type!=="tree")||(y&&y.type!=="tree")){
+       if((x&&x.type==="tree")||(y&&y.type==="tree"))throw Error("Tree/blob type replacement:"+p);
+       changes.push({path:p,status:x?(y?"modified":"removed"):"added",
+         before:x?{sha:x.sha,mode:x.mode,type:x.type,size:x.size}:null,
+         after:y?{sha:y.sha,mode:y.mode,type:y.type,size:y.size}:null});
+     } else await go(x?.sha??null,y?.sha??null,p);
+   }
+ }
+ await go(shaBefore,shaAfter,"");
+ return {label,before_tree:shaBefore,after_tree:shaAfter,
+   changes,unchanged,raw_tree_reads:[...new Map(nodes.map(x=>[x.sha,x])).values()]};
+}

@@ -1,0 +1,94 @@
+import P196.W20ScalarT240.OuterSecond
+import P196.W20ScalarT240.Terminal79ClosingCarry
+
+/-! A same-row two-coefficient restriction across the physical 80-phase seam.
+The original source is79,159,239; its two successors are modular240 indices.
+No known exterior period is imposed on unknown rows or suffix carries.
+The result is necessary for capsB of width at least2, not a cap construction. -/
+namespace W20ScalarT240.Terminal79Second
+open Terminal79ClosingCarry
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- The two decimal equations retain both actual suffix carries. -/
+theorem closing_second_arithmetic (x y c d : Nat)
+    (hx : x ≤ 18) (hy : y ≤ 18) (hc : c ≤ 1) (hd : d ≤ 1)
+    (hlink : 1 = (x+c)/10)
+    (hfirst : y = x%10 + (x+c)%10)
+    (hsecond : 11 = (y+1)%10 + (17+d)%10) :
+    ((x=11 ∧ y=2+c) ∨ (x=16 ∧ y=12+c)) ∧ c+d=1 := by
+  have hcb : c=0 ∨ c=1 := by omega
+  have hdb : d=0 ∨ d=1 := by omega
+  rcases hcb with rfl | rfl <;> rcases hdb with rfl | rfl <;> omega
+
+private theorem seam_ports (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) :
+    advance (b+79)=0 ∧
+      clock (b+79)=0 ∧
+      leftLow (b+79) (cut (b+79))=0 ∧
+      advance ((b+79+1)%240)=1 ∧
+      leftLow ((b+79+1)%240) (cut ((b+79+1)%240))=1 ∧
+      headDomain ((((b+79+1)%240)+1)%240)=[11] := by
+  rcases hb with rfl | rfl | rfl <;> decide +kernel
+
+/-- The two seam edges use the same actual middle row. The high inlet after
+two source coefficients and the next row's head inlet sum to one. -/
+theorem caps_phase79_second_trace
+    (width : Nat) (rows : List (List Nat)) (hw : 2 ≤ width)
+    (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) :
+    ((secondDigit (rows.getD (b+79) [])=11 ∧
+        secondDigit (rows.getD ((b+79+1)%240) [])=
+          2 + secondHigh (b+79) (rows.getD (b+79) [])) ∨
+      (secondDigit (rows.getD (b+79) [])=16 ∧
+        secondDigit (rows.getD ((b+79+1)%240) [])=
+          12 + secondHigh (b+79) (rows.getD (b+79) []))) ∧
+      secondHigh (b+79) (rows.getD (b+79) []) +
+        headHigh ((b+79+1)%240) (rows.getD ((b+79+1)%240) [])=1 := by
+  have ht : b+79<240 := by omega
+  have hnt : (b+79+1)%240<240 := Nat.mod_lt _ (by decide)
+  have hnnt : (((b+79+1)%240)+1)%240<240 := Nat.mod_lt _ (by decide)
+  obtain ⟨ha,hclock,hlo,han,hln,hdom⟩ := seam_ports b hb
+  obtain ⟨hx,hyn,hcarry⟩ := caps_phase79_heads_and_carry width rows hc b hb
+  have hhead := caps_head_domain width rows hc ((((b+79+1)%240)+1)%240) hnnt
+  rw [hdom] at hhead
+  have hz : headDigit (rows.getD ((((b+79+1)%240)+1)%240) [])=11 := by
+    simpa only [List.mem_singleton] using hhead
+  have h0 := caps_second_data width rows hw hc (b+79) ht
+  have h1 := caps_second_data width rows hw hc ((b+79+1)%240) hnt
+  have hl := h0.inward_link
+  rw [hcarry] at hl
+  have he0 := h0.nonmoving ha
+  rw [hx,hlo,hclock] at he0
+  change secondDigit (rows.getD ((b+79+1)%240) []) =
+      secondDigit (rows.getD (b+79) [])%10 +
+        (secondDigit (rows.getD (b+79) []) +
+          secondHigh (b+79) (rows.getD (b+79) []))%10 at he0
+  have he1 := h1.moving han
+  rw [hz,hyn,hln] at he1
+  change 11 =
+      (secondDigit (rows.getD ((b+79+1)%240) [])+1)%10 +
+        (17+headHigh ((b+79+1)%240) (rows.getD ((b+79+1)%240) []))%10 at he1
+  exact closing_second_arithmetic _ _ _ _
+    h0.source_second_le h1.source_second_le h0.carry_le h1.head_data.carry_le
+    hl he0 he1
+
+/-- Every actual phase79 second coefficient is11 or16, independently at
+79,159,239. No fixed-width23 domain masks or phase53 membership are assumed. -/
+theorem caps_phase79_second_value
+    (width : Nat) (rows : List (List Nat)) (hw : 2 ≤ width)
+    (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) :
+    secondDigit (rows.getD (b+79) [])=11 ∨
+      secondDigit (rows.getD (b+79) [])=16 := by
+  have h := caps_phase79_second_trace width rows hw hc b hb
+  rcases h.1 with ⟨hx,_⟩ | ⟨hx,_⟩
+  · exact Or.inl hx
+  · exact Or.inr hx
+
+#print axioms closing_second_arithmetic
+#print axioms caps_phase79_second_trace
+#print axioms caps_phase79_second_value
+end W20ScalarT240.Terminal79Second

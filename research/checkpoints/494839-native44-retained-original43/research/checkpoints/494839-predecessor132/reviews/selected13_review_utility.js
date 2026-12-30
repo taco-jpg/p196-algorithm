@@ -1,0 +1,22 @@
+function inspectSelected13(finite,actual,data,original,apis,cache,pinFn,extract){
+ const checks=[],check=(id,ok,detail)=>{checks.push({id,pass:!!ok,detail});if(!ok)throw Error(id);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const literal={};for(const m of finite.matchAll(/def at(\d+) : List \(List Nat\) :=\s*(\[[^\n]+\])/g))literal[Number(m[1])]=JSON.parse(m[2]);
+ check("ten-literal-tables",Object.keys(literal).length===10);let prior;
+ for(const st of data.stages){const old=original.stages.find(s=>s.phase===st.phase);check("literal-rows-"+st.phase,eq(literal[st.phase],st.states),{rows:st.states.length});check("saved-row-origin-"+st.phase,eq(st.states,st.source_indices.map(i=>old.states[i])));
+  if(prior){const sm=new Map(prior.source_indices.map((v,i)=>[v,i])),dm=new Map(st.source_indices.map((v,i)=>[v,i]));const expected=old.edges.filter(e=>sm.has(e[0])).map(([i,c,k])=>{if(!dm.has(k))throw Error("Omitted target "+st.phase);return[sm.get(i),c,dm.get(k)];});check("exact-saved-edges-"+st.phase,eq(expected,st.edges),{edges:st.edges.length});if(st.phase<=44){const pairs=new Set(st.edges.map(e=>e[0]+":"+e[1]));check("unfiltered-both-carries-"+(st.phase-1),pairs.size===prior.states.length*2&&st.edges.length===prior.states.length*2&&prior.states.every((_,i)=>pairs.has(i+":0")&&pairs.has(i+":1")));}}prior=st;}
+ check("all19-eighths",eq(literal[36],Array.from({length:19},(_,d)=>[13,17,3,1,13,15,0,d])));
+ check("terminal-prefixes-ten-nine",literal[45].every(q=>eq(q.slice(0,4),[4,5,10,9])));const publicCalls=[];
+ for(let s=36;s<=43;s++){const a=data.stages.find(x=>x.phase===s),b=data.stages.find(x=>x.phase===s+1),k=a.states[0].length,r=b.states[0].length;check("width-step-"+s,r===k-(s%4===0?1:0));check("finite-raw-step-"+s,finite.includes(`theorem step${s} : ∀ c : Fin 2,\n    at${s}.all (fun q => decide (forwardPrefix ${s} q c.val ${r} ∈ at${s+1})) = true := by\n  decide +kernel`));const call=`${s} (by decide) ${k} (by decide) (by omega) ${r} (by decide) at${s} at${s+1} hm${s} step${s}`;check("actual-forward-call-"+s,actual.includes(call));publicCalls.push({phase:s,source_width:k,target_width:r,call,actual_carry:"same-row omitted carry from retained caps_forward_mem"});}
+ check("nine-actual-steps",(actual.match(/have hm(?:3[7-9]|4[0-5]) :=/g)||[]).length===9);
+ check("global45-guard-supplied",actual.includes("Terminal53Caps.caps_offset_terminal_profile width rows hc b hb")&&actual.includes("hm44 rfl guard45 step44"));
+ check("last-step-guard-contract",finite.includes("partialEdgeB 44 q ((partialRaw 44 q c.val).drop (advance 44)) c.val = true →")&&finite.includes("Terminal53.terminalDomain 45) = true →"));
+ check("official-tennine-endpoint",actual.includes("Terminal45TenNineCut.caps_phase45_ten_nine_impossible width rows hc b hb h45"));
+ check("derived-width-not-premise",!/\(hw\w*\s*:/.test(actual)&&actual.includes("have tail := caps_scalar_tail width rows hc (b+36) ht")&&actual.includes("have different : (0 : Nat) ≠ scalar (b+36)"));
+ check("prefix-full-width7",actual.includes("full.symm.trans h36")&&actual.includes("exact List.take_length")&&actual.includes("value.symm.trans tail"));
+ check("actual-eighth-bound",actual.includes("partial_bounds 36 _ _ _ he")&&actual.includes("exact seed_cover ⟨d, by omega⟩"));
+ check("no-unproved-N12-premise",!/\(hN\s*:|\(h27\s*:|\(h3615\s*:/.test(actual));
+ check("no-proof-holes",!/\b(?:sorry|admit|native_decide)\b|^\s*(?:axiom|opaque|variable)\b/m.test(finite+"\n"+actual));
+ const apiRecords=[];for(const e of apis.entries){const source=cache[e.source.git_blob];check("API-source-"+e.name,!!source&&pinFn(source.text).sha256===e.source.sha256);check("API-full-"+e.name,source.text.includes(e.full)&&pinFn(e.full).sha256===e.full_pin.sha256);check("API-type-body-"+e.name,pinFn(e.type).sha256===e.type_pin.sha256&&pinFn(e.body).sha256===e.body_pin.sha256);apiRecords.push(e);}
+ const declarations=[...extract(finite,pinFn),...extract(actual,pinFn)];check("all23-declarations",declarations.length===23);check("all13-prints",((finite+actual).match(/^#print axioms /gm)||[]).length===13);
+ return{schema:"p196-selected13-independent-source-comparison-v1",status:"PASS_SOURCE_MATH_API_ONLY_NOT_INVOKED",checks,complete_declarations:declarations,complete_apis:apiRecords,actual_forward_calls:publicCalls,counts:{checks:checks.length,declarations:declarations.length,apis:apiRecords.length,rows:data.total_states,edges:data.total_edges,unfiltered_steps:8,guarded_steps:1},new_transition_evaluations:0,Lean_invocations:0};
+}

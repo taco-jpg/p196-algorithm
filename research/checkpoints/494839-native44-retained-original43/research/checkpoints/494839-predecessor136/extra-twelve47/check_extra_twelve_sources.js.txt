@@ -1,0 +1,83 @@
+function checkExtraTwelveSources(I,H,extract) {
+ const J=JSON.stringify,checks=[],declarations=[],partitions=[],trees=[],publics=[],prints=[];
+ const ck=(n,p,d)=>{checks.push({name:n,pass:!!p,...(d===undefined?{}:{detail:d})});if(!p)throw new Error(n);};
+ const same=(n,a,b)=>ck(n,J(a)===J(b),{actual:H.pin(J(a)),expected:H.pin(J(b))});
+ const root="Terminal22ThirteenExtraTwelve",old="Terminal22N12ElevenZeroCut",ns="W20ScalarT240."+root,mp="P196.W20ScalarT240.";
+ const files=new Map(I.files.map(f=>[f.module,f])),parsed=new Map(),labels=[[5,1,6],[5,1,7],[5,1,15],[5,1,16],[9,1,4],[9,1,13],[10,1,7],[10,1,16],[15,0,7],[15,0,16],[15,1,5],[15,1,14]];
+ const header="\n\n/-! Literal certificates from the retained additional-twelve selection.\nThe existing V11 guard and final phase45-to46 proof are reused unchanged.\nNo transition model or Lean proof was invoked during source generation. -/\nnamespace "+ns+"\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 12000000\nset_option maxRecDepth 100000\n\n";
+ function whole(name,imports,body){
+  const f=files.get(mp+name);ck(name+"/exists",!!f);
+  const expected=imports.map(m=>"import "+mp+m).join("\n")+header+body+"\nend "+ns+"\n";
+  ck(name+"/complete_source",f.text===expected,{actual:f.pin,expected:H.pin(expected)});
+  same(name+"/pin",H.pin(f.text),f.pin);
+  same(name+"/imports",f.imports,imports.map(m=>mp+m));
+  ck(name+"/NOT_INVOKED",f.prior_status==="NOT_INVOKED");
+  ck(name+"/no admitted proof or native evaluator",!/\b(sorry|admit|native_decide|axiom|by_contra)\b|#eval\b/.test(f.text));
+  const ds=extract(f.text);parsed.set(f.module,ds);
+  const commands=[...f.text.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);
+  for(const d of ds){
+   const pub=d.kind==="theorem"&&!d.full.startsWith("private ");
+   declarations.push({module:f.module,name:d.name,kind:d.kind,full:d.full,type:d.type,full_pin:d.full_pin,type_pin:d.type_pin,body_pin:d.body_pin,public_theorem:pub});
+   if(pub)publics.push({module:f.module,name:d.name,full_type:d.type,type_pin:d.type_pin,full_pin:d.full_pin});
+  }
+  same(name+"/print exactly public theorems",commands,ds.filter(d=>d.kind==="theorem"&&!d.full.startsWith("private ")).map(d=>d.name));
+  prints.push(...commands.map(name=>({module:f.module,name,qualified:ns+"."+name})));
+ }
+ whole(root+"Reuse",[old+"Guards",old+"Tree45"],
+  "abbrev cutGuard (s : Nat) (q : List Nat) : Bool := "+old+".cutGuard s q\n\n"+
+  "abbrev pTree45 : PrefixTree := "+old+".pTree45\n\n"+
+  "abbrev pAt45 : List (List Nat) := "+old+".pAt45\n");
+ let seed="def seed (V K x y : Nat) : List Nat :=\n  [18,11,6,13,16,15,9,7,5+(V+K)/10,(V+1)%10+(V+K)%10,x,y]\n\n";
+ seed+="def badLabels : List (Nat × Nat × Nat) := ["+labels.map(t=>"("+t.join(",")+")").join(",")+"]\n\n";
+ seed+="def badSeeds : List (List Nat) := "+J(I.selection.json.stages[0].states)+"\n\n";
+ labels.forEach(([v,k,x],i)=>{seed+="private theorem seedLabel"+i+" : ∀ y : Fin 19,\n    seed "+v+" "+k+" "+x+" y.val ∈ badSeeds := by\n  decide +kernel\n\n";});
+ seed+="theorem seedCover (V K x y : Nat)\n    (hp : (V,K,x) ∈ badLabels) (hy : y ≤ 18) :\n    seed V K x y ∈ badSeeds := by\n  have hy19 : y < 19 := by omega\n  simp only [badLabels, List.mem_cons, List.not_mem_nil, or_false] at hp\n  rcases hp with "+labels.map(()=>"h").join(" | ")+"\n";
+ labels.forEach(([v,k,x],i)=>{seed+="  · have hv : V = "+v+" := congrArg Prod.fst h\n    have hk : K = "+k+" := congrArg (fun p : Nat × Nat × Nat => p.2.1) h\n    have hx : x = "+x+" := congrArg (fun p : Nat × Nat × Nat => p.2.2) h\n    subst V\n    subst K\n    subst x\n    exact seedLabel"+i+" ⟨y,hy19⟩\n";});
+ seed+="\n#print axioms seedCover\n";
+ whole(root+"Seeds",[root+"Reuse"],seed);
+ function parseTree(t){
+  let i=0;const ws=()=>{while(i<t.length&&/\s/.test(t[i]))i++;};
+  function node(){ws();if(t.startsWith("(.empty)",i)){i+=8;return [];}if(!t.startsWith("(.node ",i))throw new Error("tree node "+i);i+=7;const left=node();ws();if(t[i]!=="[")throw new Error("tree row");const end=t.indexOf("]",i),q=JSON.parse(t.slice(i,end+1));i=end+1;const right=node();ws();if(t[i++]!==")")throw new Error("tree close");return [...left,q,...right];}
+  const r=node();ws();if(i!==t.length)throw new Error("tree trailing");return r;
+ }
+ const render=xs=>{if(!xs.length)return "(.empty)";const m=Math.floor(xs.length/2);return "(.node "+render(xs.slice(0,m))+" "+J(xs[m])+" "+render(xs.slice(m+1))+")";};
+ for(const st of I.selection.json.stages.filter(s=>s.phase>=23&&s.phase<=44)){
+  const body="def pTree"+st.phase+" : PrefixTree := "+render(st.states)+"\n\ndef pAt"+st.phase+" : List (List Nat) := members pTree"+st.phase+"\n";
+  whole(root+"Tree"+st.phase,[root+"Reuse"],body);
+  const f=files.get(mp+root+"Tree"+st.phase),expr=f.text.match(new RegExp("def pTree"+st.phase+" : PrefixTree := (.*)\\n"))[1];
+  same("tree"+st.phase+"/complete members",parseTree(expr),st.states);
+  trees.push({phase:st.phase,source:f.pin,rows:st.states.length,rows_pin:H.pin(J(st.states)),complete_tree_body:expr});
+ }
+ for(const st of I.selection.json.stages.filter(s=>s.phase<=44)){
+  const s=st.phase,n=s+1,src=s===22?"badSeeds":"pAt"+s,names=[];let body="";
+  const records=[];
+  for(let off=0;off<st.states.length;off+=8){
+   const name="part"+String(off/8).padStart(3,"0"),rows=st.states.slice(off,off+8);
+   const def="private def "+name+" : List (List Nat) := "+J(rows);
+   const theorem="private theorem "+name+"_step :\n    treeStepClaim "+s+" "+name+" pTree"+n+" (cutGuard "+n+") := by\n  unfold treeStepClaim\n  decide +kernel";
+   body+=def+"\n"+theorem+"\n\n";names.push(name);
+   records.push({phase:s,name,offset:off,rows,rows_pin:H.pin(J(rows)),definition_pin:H.pin(def),certificate_pin:H.pin(theorem)});
+  }
+  const join=names.reduceRight((a,n)=>a?n+" ++ ("+a+")":n,""),proof=names.reduceRight((a,n)=>a?"⟨"+n+"_step c, "+a+"⟩":n+"_step c","");
+  body+="theorem step"+s+" : treeStepClaim "+s+" "+src+" pTree"+n+" (cutGuard "+n+") := by\n  have partition : "+src+" = "+join+" := by rfl\n  rw [partition]\n  intro c\n  simp only [List.all_append, Bool.and_eq_true]\n  exact "+proof+"\n\n#print axioms step"+s+"\n";
+  whole(root+"Step"+s,[root+(s===22?"Seeds":"Tree"+s),n===45?root+"Reuse":root+"Tree"+n],body);
+  const f=files.get(mp+root+"Step"+s),ds=parsed.get(f.module),defs=[...f.text.matchAll(/^private def (part\d+) : List \(List Nat\) := (.+)$/gm)];
+  same("step"+s+"/full ordered union",defs.flatMap(x=>JSON.parse(x[2])),st.states);
+  same("step"+s+"/part names",defs.map(x=>x[1]),names);
+  ck("step"+s+"/all carry certificates",ds.filter(d=>d.name.endsWith("_step")).length===names.length);
+  for(const p of records){
+   const d=ds.find(d=>d.name===p.name),t=ds.find(d=>d.name===p.name+"_step");
+   same("step"+s+"/"+p.name+"/full definition",d.full_pin,p.definition_pin);
+   same("step"+s+"/"+p.name+"/full certificate",t.full_pin,p.certificate_pin);
+  }
+  partitions.push(...records);
+ }
+ ck("47 exact modules",files.size===47);
+ ck("24 exact public prints",prints.length===24);
+ ck("22 new trees",trees.length===22);
+ ck("2282 exact partitions",partitions.length===2282);
+ ck("4650 complete declarations",declarations.length===4650);
+ ck("2294 kernel proof bodies",I.files.reduce((n,f)=>n+(f.text.match(/decide \+kernel/g)||[]).length,0)===2294);
+ ck("no duplicate final step",!files.has(mp+root+"Step45")&&!files.has(mp+root+"Tree45")&&!files.has(mp+root+"Tree46"));
+ return {schema:"p196-extra-twelve-author-source-comparison-v1",status:"STATIC_SOURCE_IDENTITY_PASS_NOT_NATIVE",checks,counts:{checks:checks.length,sources:47,declarations:declarations.length,public_theorems:publics.length,prints:prints.length,partitions:partitions.length,new_trees:trees.length},declarations,publics,prints,partitions,trees,Lean_invocations:0,model_calls:0};
+}

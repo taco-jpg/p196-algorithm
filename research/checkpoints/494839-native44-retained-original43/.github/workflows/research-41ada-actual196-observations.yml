@@ -1,0 +1,164 @@
+name: research-41ada-actual196-observations
+on:
+  push:
+    branches: [research/41ada-actual196-observations]
+permissions:
+  contents: write
+concurrency:
+  group: research-41ada-actual196-observations
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_BUDGET_MIN: "270"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: research/41ada-actual196-observations
+      - name: Install pinned Lean toolchain manager
+        shell: bash
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore source-bound verification cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Reconcile current main without changing verified source bytes
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          P196_MAIN_BASE=$(git rev-parse origin/main)
+          echo "P196_MAIN_BASE=$P196_MAIN_BASE" >> "$GITHUB_ENV"
+          if git merge --no-ff --no-commit "$P196_MAIN_BASE"; then
+            :
+          else
+            python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          allowed = set(["docs/catalog/files.csv","docs/catalog/sources.json","docs/catalog/projects.json","docs/catalog/archives.csv.gz","docs/catalog/duplicates.json","docs/catalog/summary.json","docs/RESEARCH_INDEX.md","docs/DRAFT_INDEX.md","docs/FORMALIZATION_BACKLOG.md","docs/FILE_INDEX.md","docs/ARCHIVE_CONTENTS.md","docs/COMPUTATION_INDEX.md"])
+          conflicts = subprocess.check_output(["git", "diff", "--name-only", "--diff-filter=U", "-z"]).decode().split("\0")
+          conflicts = [p for p in conflicts if p]
+          if not conflicts:
+              raise SystemExit("Merge failed without generated-file conflicts; stop for review")
+          if set(conflicts) - allowed:
+              raise SystemExit("Non-generated merge conflicts require review: " + repr(sorted(set(conflicts) - allowed)))
+          for path in conflicts:
+              subprocess.run(["git", "checkout", "--theirs", "--", path], check=True)
+              subprocess.run(["git", "add", "--", path], check=True)
+          PY
+          fi
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          manifest = json.loads(Path("reports/research/Actual196ObservationObstructions/source_manifest.json").read_text())
+          if manifest["source_count"] != 16 or manifest["audited_endpoint_count"] != 50:
+              raise SystemExit("Unexpected intake scope")
+          for row in manifest["modules"]:
+              path = "lean/" + row["module"].replace(".", "/") + ".lean"
+              actual = subprocess.check_output(["git", "hash-object", path], text=True).strip()
+              if actual != row["git_blob"]:
+                  raise SystemExit("Exact source changed: " + path)
+          PY
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md
+          if test -f "$(git rev-parse --git-path MERGE_HEAD)"; then
+            git commit -m 'Reconcile current main before actual196 observation publication'
+          elif ! git diff --cached --quiet; then
+            git commit -m 'Refresh actual196 observation catalog before canonical gate'
+          fi
+      - name: Run repository tooling regression tests
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Run unchanged source verification gate
+        timeout-minutes: 330
+        shell: bash
+        run: |
+          ulimit -v 8388608
+          python3 tools/verify.py --changed "$P196_MAIN_BASE" --report-json "$RUNNER_TEMP/actual196-observations-verification.json" 2>&1 | tee "$RUNNER_TEMP/actual196-observations-verification.log"
+      - name: Preserve successful source-bound receipt
+        shell: bash
+        run: |
+          mkdir -p reports/research/Actual196ObservationObstructions
+          python3 - <<'PYREPORT'
+          import json, os, shutil
+          from pathlib import Path
+          source = Path(os.environ["RUNNER_TEMP"]) / "actual196-observations-verification.json"
+          report = json.loads(source.read_text())
+          audited = "Actual196ObservationObstructions" in report.get("requested_audit_projects", [])
+          name = "verification.json" if audited else "maintenance_verification.json"
+          shutil.copyfile(source, Path("reports/research/Actual196ObservationObstructions") / name)
+          PYREPORT
+      - name: Regenerate catalogs and check local references
+        shell: bash
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Commit verified receipt and generated catalogs to isolated branch
+        env:
+          EXPECTED_PUBLICATION_BRANCH: research/41ada-actual196-observations
+        shell: bash
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_PUBLICATION_BRANCH"
+          git diff --exit-code -- lean tools .github
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/catalog/files.csv docs/catalog/sources.json docs/catalog/projects.json docs/catalog/archives.csv.gz docs/catalog/duplicates.json docs/catalog/summary.json docs/RESEARCH_INDEX.md docs/DRAFT_INDEX.md docs/FORMALIZATION_BACKLOG.md docs/FILE_INDEX.md docs/ARCHIVE_CONTENTS.md docs/COMPUTATION_INDEX.md reports/research/Actual196ObservationObstructions
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record actual196 observation verification and regenerated research catalogs'
+          fi
+          P196_VERIFIED_HEAD=$(git rev-parse HEAD)
+          python3 - "$P196_VERIFIED_HEAD" <<'PYTREE'
+          import json, subprocess, sys
+          head = sys.argv[1]
+          manifest = json.loads(subprocess.check_output(["git", "show", head + ":reports/research/Actual196ObservationObstructions/source_manifest.json"]))
+          if len(manifest["modules"]) != 16:
+              raise SystemExit("Unexpected final source count")
+          for row in manifest["modules"]:
+              path = "lean/" + row["module"].replace(".", "/") + ".lean"
+              actual = subprocess.check_output(["git", "rev-parse", head + ":" + path], text=True).strip()
+              if actual != row["git_blob"]:
+                  raise SystemExit("Final committed source differs: " + path)
+          PYTREE
+          echo "P196_VERIFIED_HEAD=$P196_VERIFIED_HEAD" >> "$GITHUB_ENV"
+          git push origin "$P196_VERIFIED_HEAD":refs/heads/research/41ada-actual196-observations
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+          git rev-parse HEAD
+      - name: Publish verified reconciliation to main without force
+        shell: bash
+        run: |
+          git merge-base --is-ancestor "$P196_MAIN_BASE" "$P196_VERIFIED_HEAD"
+          git diff --exit-code
+          git diff --cached --exit-code
+          git push origin "$P196_VERIFIED_HEAD":refs/heads/main
+          git rev-parse HEAD
+      - name: Retain exact verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual196-observations-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/actual196-observations-verification.json
+            ${{ runner.temp }}/actual196-observations-verification.log
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve verified dependency cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+

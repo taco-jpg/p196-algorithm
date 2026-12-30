@@ -1,0 +1,86 @@
+import P196.W20ScalarT240.Spec
+
+/-!
+The incoming71..73 column relation. State coordinates are in ordinary source
+order. A/B have consumed i columns; C has consumed i-1 columns after i>0.
+The first column consumes no C coefficient. The terminal consumes its scalar.
+-/
+namespace W20ScalarT240.Terminal73WholeIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+
+structure State where
+  loA : Nat
+  hiA : Nat
+  loB : Nat
+  hiB : Nat
+  loC : Nat
+  hiC : Nat
+  prevB : Nat
+deriving DecidableEq, Repr
+
+def Bounded (s : State) : Prop :=
+  s.loA ≤ 1 ∧ s.hiA ≤ 1 ∧ s.loB ≤ 1 ∧ s.hiB ≤ 1 ∧
+  s.loC ≤ 1 ∧ s.hiC ≤ 1 ∧ s.prevB ≤ 9
+
+def Initial (base : Nat) (s : State) : Prop :=
+  s.loA = leftLow (base+71) (cut (base+71)) ∧
+  s.hiA = leftHigh (base+71) (cut (base+71)) ∧
+  s.loB = leftLow (base+72) (cut (base+72)) ∧
+  s.hiB = leftHigh (base+72) (cut (base+72)) ∧
+  s.loC = leftLow (base+73) (cut (base+73)) ∧
+  s.hiC = leftHigh (base+73) (cut (base+73)) ∧ s.prevB = 0
+
+/-- The moving phase72 cell discarded on the left is kept explicitly. -/
+def First (base : Nat) (s r : State) (x y : Nat) : Prop :=
+  Bounded s ∧ Bounded r ∧ x = 13 ∧ y = 7 ∧
+  r.loA = (x+s.loA)/10 ∧ s.hiA = (x+r.hiA)/10 ∧
+  y = (x+s.loA)%10 + (x+r.hiA)%10 ∧
+  r.loB = (y+s.loB)/10 ∧ s.hiB = (y+r.hiB)/10 ∧
+  r.loC = s.loC ∧ r.hiC = s.hiC ∧ r.prevB = (y+r.hiB)%10 ∧
+  (y+s.loB)%10 + leftHighDigit (base+72) (cut (base+72)+19) =
+    (leftRow ((base+72+1)%240)).getD (cut (base+72)%20) 0
+
+/-- Input A/B at i emits C at i-1, using the retained previous reverse digit. -/
+def Column (s r : State) (x y z : Nat) : Prop :=
+  Bounded s ∧ Bounded r ∧ x ≤ 18 ∧ y ≤ 18 ∧ z ≤ 18 ∧
+  r.loA = (x+s.loA)/10 ∧ s.hiA = (x+r.hiA)/10 ∧
+  y = (x+s.loA)%10 + (x+r.hiA)%10 ∧
+  r.loB = (y+s.loB)/10 ∧ s.hiB = (y+r.hiB)/10 ∧
+  z = (y+s.loB)%10 + s.prevB ∧
+  r.loC = (z+s.loC)/10 ∧ s.hiC = (z+r.hiC)/10 ∧
+  r.prevB = (y+r.hiB)%10
+
+def Terminal (base : Nat) (s : State) (lastA lastB lastC : Nat) : Prop :=
+  lastA = scalar (base+71) ∧ lastB = scalar (base+72) ∧
+  lastC = scalar (base+73) ∧
+  s.loA = scalarCarry (base+71) ∧ s.hiA = scalarCarry (base+71) ∧
+  s.loB = scalarCarry (base+72) ∧ s.hiB = scalarCarry (base+72) ∧
+  (lastC+s.loC)/10 = scalarCarry (base+73) ∧
+  s.hiC = (lastC+scalarCarry (base+73))/10 ∧
+  scalarDigit (base+72)+s.prevB = lastC ∧
+  2*scalarDigit (base+71) = scalar (base+72)
+
+def Prefixes (A B C : List Nat) (s : Nat → State) : Prop :=
+  ((A.take 3 = [13,6,4] ∧ B.take 3 = [7,13,8]) ∨
+    (A.take 3 = [13,6,8] ∧ B.take 3 = [7,13,17])) ∧
+  C.take 2 = [11,12] ∧ 11 ≤ C.getD 2 0 ∧ C.getD 2 0 ≤ 18 ∧
+  (A.take 3 = [13,6,4] → (s 3).hiA = 0) ∧
+  (A.take 3 = [13,6,8] → (s 3).hiA = 1)
+
+def Run (base width : Nat) (A B C : List Nat) (s : Nat → State) : Prop :=
+  3 ≤ width ∧ A.length = width ∧ B.length = width ∧ C.length = width ∧
+  Prefixes A B C s ∧ Initial base (s 0) ∧
+  Terminal base (s width) (A.getD (width-1) 0)
+    (B.getD (width-1) 0) (C.getD (width-1) 0) ∧
+  (∀ i, i ≤ width → Bounded (s i)) ∧
+  First base (s 0) (s 1) (A.getD 0 0) (B.getD 0 0) ∧
+  (∀ i, 0 < i → i < width →
+    Column (s i) (s (i+1)) (A.getD i 0) (B.getD i 0) (C.getD (i-1) 0))
+
+/-- Only the shared ordinary-order row73 word is exposed for language joining. -/
+def Accepts (base width : Nat) (C : List Nat) : Prop :=
+  ∃ A B s, Run base width A B C s
+
+end W20ScalarT240.Terminal73WholeIncoming

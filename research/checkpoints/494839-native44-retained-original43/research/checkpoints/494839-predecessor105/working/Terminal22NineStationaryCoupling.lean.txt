@@ -1,0 +1,94 @@
+import P196.W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport
+
+namespace W20ScalarT240.Terminal22NineStationaryCoupling
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport Terminal20ThreeFiveFourteenLowCoreSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+theorem nine_tenth_outputs : ∀ H : Fin 2,
+    partialRaw 22 [18,11,6,13,16,15,9,7,9,9] H.val=
+      if H.val=0 then [16,11,8,10,11,13,5,17,16,18]
+      else [16,11,8,10,11,13,5,17,17,9] := by
+  decide +kernel
+
+theorem dual_zero_next_prefix :
+    partialRaw 23 [16,11,8,10,11,13,5,17,17,9] 0=
+      [14,3,18,1,4,7,12,15,15,9] := by
+  decide +kernel
+
+theorem caps_phase22_nine_tenth_profiles
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw10 : 10≤width)
+    (h22 : (rows.getD (b+22) []).take 10=[18,11,6,13,16,15,9,7,9,9]) :
+    let Q (s : Nat) := rows.getD (b+s) []
+    let c (s k : Nat) := highCarry (b+s) (Q s) k
+    (c 22 10=0 ∧ (Q 23).take 10=[16,11,8,10,11,13,5,17,16,18]) ∨
+    (c 22 10=1 ∧ c 23 10=0 ∧
+      (Q 23).take 10=[16,11,8,10,11,13,5,17,17,9] ∧
+      (Q 24).take 10=[14,3,18,1,4,7,12,15,15,9]) := by
+  let Q (s : Nat) := rows.getD (b+s) []
+  let c (s k : Nat) := highCarry (b+s) (Q s) k
+  change (Q 22).take 10=[18,11,6,13,16,15,9,7,9,9] at h22
+  have e22 := caps_window_partial_edge width rows hc b hb
+    22 (by decide) 10 (by decide) hw10
+  change partialEdgeB 22 ((Q 22).take 10) ((Q 23).take 10) (c 22 10)=true at e22
+  rw [h22] at e22
+  have g22 := partial_bounds _ _ _ _ e22
+  have output := stationary_output 22 _ _ _ (by decide) e22
+  have classified := nine_tenth_outputs ⟨c 22 10,Nat.lt_succ_of_le g22.2⟩
+  have p23 : (Q 23).take 10=
+      if c 22 10=0 then [16,11,8,10,11,13,5,17,16,18]
+      else [16,11,8,10,11,13,5,17,17,9] := output.symm.trans classified
+  have bits : c 22 10=0 ∨ c 22 10=1 := by omega
+  rcases bits with zero | one
+  · exact Or.inl ⟨zero,by simpa only [zero,if_pos rfl] using p23⟩
+  · have p23one : (Q 23).take 10=[16,11,8,10,11,13,5,17,17,9] := by
+      simpa only [one,Nat.one_ne_zero,if_false] using p23
+    have e23 := caps_window_partial_edge width rows hc b hb
+      23 (by decide) 10 (by decide) hw10
+    change partialEdgeB 23 ((Q 23).take 10) ((Q 24).take 10) (c 23 10)=true at e23
+    have g23 := partial_bounds _ _ _ _ e23
+    have len22 : (Q 22).length=width :=
+      (caps_head_data width rows hc (b+22)
+        (by rcases hb with rfl | rfl | rfl <;> omega)).source_length
+    have room22 : 10≤(Q 22).length := by rw [len22]; exact hw10
+    have jQ : 9<(Q 22).length := by omega
+    have jT : 9<((Q 22).take 10).length := by
+      rw [List.length_take,Nat.min_eq_left room22]
+      decide
+    have crop : ((Q 22).take 10).getD 9 0=(Q 22).getD 9 0 := by
+      rw [getD_at ((Q 22).take 10) 9 jT,getD_at (Q 22) 9 jQ]
+      exact List.getElem_take
+    have nine := congrArg (fun K : List Nat => K.getD 9 0) h22
+    change ((Q 22).take 10).getD 9 0=9 at nine
+    rw [crop] at nine
+    have low : lowCarry (b+22) (Q 22) 10=0 := by
+      unfold lowCarry
+      rw [h22]
+      rcases hb with rfl | rfl | rfl <;> decide +kernel
+    have ports : clock (b+22)=1 ∧ advance (b+22)=0 := by
+      rcases hb with rfl | rfl | rfl <;> decide
+    have succ22 : (b+22+1)%240=b+23 := by
+      rcases hb with rfl | rfl | rfl <;> decide
+    have full := caps_edge width rows hc (b+22)
+      (by rcases hb with rfl | rfl | rfl <;> decide)
+    rw [succ22] at full
+    change edgeB width (b+22) (Q 22) (Q 23)=true at full
+    have h2310 : c 23 10=0 := by
+      by_cases z : c 23 10=0
+      · exact z
+      · have o : c 23 10=1 := by omega
+        exact False.elim (StationaryNineTail.stationary_nine_tail_dual_impossible
+          width (b+22) (b+23) (Q 22) (Q 23) 10 full
+          ports.1 ports.2 (by decide) hw10 nine low one o)
+    rw [p23one,h2310] at e23
+    have p24 : (Q 24).take 10=[14,3,18,1,4,7,12,15,15,9] :=
+      (stationary_output 23 _ _ _ (by decide) e23).symm.trans dual_zero_next_prefix
+    exact Or.inr ⟨one,h2310,p23one,p24⟩
+
+#print axioms nine_tenth_outputs
+#print axioms dual_zero_next_prefix
+#print axioms caps_phase22_nine_tenth_profiles
+end W20ScalarT240.Terminal22NineStationaryCoupling

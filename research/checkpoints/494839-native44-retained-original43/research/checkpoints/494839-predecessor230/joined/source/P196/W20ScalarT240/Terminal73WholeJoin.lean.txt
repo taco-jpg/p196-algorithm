@@ -1,0 +1,183 @@
+import P196.W20ScalarT240.Terminal73WholeIncomingActual
+import P196.W20ScalarT240.Terminal73WholeSuffixActual
+import P196.W20ScalarT240.Terminal73WholeSuffixLetters
+
+/-! SAME-word necessity for the synchronized incoming/outgoing languages.
+The shared row73 word, width, base and actual carry cuts remain identical.
+No graph or emptiness certificate is evaluated or supplied here. -/
+namespace W20ScalarT240.Terminal73WholeJoin
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+def SharedCuts (incoming : Terminal73WholeIncoming.State)
+    (outgoing : Terminal73WholeSuffix.State) : Prop :=
+  incoming.loC = outgoing.loA ∧ incoming.hiC = outgoing.hiA
+
+def LetterRun (base width : Nat) (C : List Nat)
+    (outgoing : Nat → Terminal73WholeSuffix.State) : Prop :=
+  Terminal73WholeSuffix.initialB base (outgoing 0) = true ∧
+  (∀ i, i < width → ∃ hA hB hC hD : Fin 2,
+    Terminal73WholeSuffix.candidate (outgoing i) (C.getD i 0)
+      hA.val hB.val hC.val hD.val = outgoing (i+1) ∧
+    Terminal73WholeSuffix.branchB (outgoing i) (C.getD i 0) hA hB hC hD = true ∧
+    Terminal73WholeSuffix.prefixLetterB i (C.getD i 0)
+      (Terminal73WholeSuffix.emitB (outgoing i) (C.getD i 0) hA.val)
+      (Terminal73WholeSuffix.emitC (outgoing i) (C.getD i 0) hA.val)
+      (Terminal73WholeSuffix.emitD (outgoing i) (C.getD i 0) hA.val hC.val) = true) ∧
+  Terminal73WholeSuffix.endB base (outgoing (width-1)) (outgoing width)
+    (C.getD (width-1) 0) = true
+
+/-- Incoming0->1 emits no shared coefficient. The ordinary i->i+1 emission
+is outgoing i-1->i. Closure consumes the final scalar with BOTH recurrences. -/
+def CutSync (base width : Nat) (C : List Nat)
+    (incoming : Nat → Terminal73WholeIncoming.State)
+    (outgoing : Nat → Terminal73WholeSuffix.State) : Prop :=
+  SharedCuts (incoming 0) (outgoing 0) ∧
+  SharedCuts (incoming 1) (outgoing 0) ∧
+  (∀ i, 0 < i → i < width →
+    SharedCuts (incoming i) (outgoing (i-1)) ∧
+    SharedCuts (incoming (i+1)) (outgoing i)) ∧
+  SharedCuts (incoming width) (outgoing (width-1)) ∧
+  (outgoing width).loA = scalarCarry (base+73) ∧
+  (outgoing width).hiA = scalarCarry (base+73) ∧
+  (outgoing width).loA =
+    (C.getD (width-1) 0 + (incoming width).loC)/10 ∧
+  (incoming width).hiC =
+    (C.getD (width-1) 0 + (outgoing width).hiA)/10
+
+def Joined (base width : Nat) (A B C D E F : List Nat)
+    (incoming : Nat → Terminal73WholeIncoming.State)
+    (outgoing : Nat → Terminal73WholeSuffix.State) : Prop :=
+  Terminal73WholeIncoming.Run base width A B C incoming ∧
+  Terminal73WholeSuffix.Run base width C D E F outgoing ∧
+  CutSync base width C incoming outgoing ∧ LetterRun base width C outgoing
+
+def Accepts (base width : Nat) (C : List Nat) : Prop :=
+  ∃ A B D E F : List Nat,
+    ∃ incoming : Nat → Terminal73WholeIncoming.State,
+      ∃ outgoing : Nat → Terminal73WholeSuffix.State,
+        Joined base width A B C D E F incoming outgoing
+
+/-- Interface for a future finite-state emptiness proof. No instance is
+assumed or constructed by this necessity packet. -/
+def EmptyCertificate (base : Nat) : Prop :=
+  ∀ width : Nat, ∀ C : List Nat, Accepts base width C → False
+
+theorem canonical_shared (base : Nat) (A B C D E F : List Nat) (i : Nat) :
+    SharedCuts (Terminal73WholeIncoming.actualState base A B C i)
+      (Terminal73WholeSuffix.actualState base C D E F (i-1)) := by
+  exact ⟨rfl, rfl⟩
+
+theorem canonical_successor (base : Nat) (A B C D E F : List Nat) (i : Nat) :
+    SharedCuts (Terminal73WholeIncoming.actualState base A B C (i+1))
+      (Terminal73WholeSuffix.actualState base C D E F i) := by
+  simpa only [Nat.add_sub_cancel] using canonical_shared base A B C D E F (i+1)
+
+theorem canonical_sync (base width : Nat) (A B C D E F : List Nat)
+    (hi : Terminal73WholeIncoming.Run base width A B C
+      (Terminal73WholeIncoming.actualState base A B C))
+    (ho : Terminal73WholeSuffix.Run base width C D E F
+      (Terminal73WholeSuffix.actualState base C D E F)) :
+    CutSync base width C
+      (Terminal73WholeIncoming.actualState base A B C)
+      (Terminal73WholeSuffix.actualState base C D E F) := by
+  have hi' := hi
+  rcases hi' with ⟨_iw, _ia, _ib, _ic, _ip, _ii, terminalI, _ibd, _ifirst, _icols⟩
+  have ho' := ho
+  rcases ho' with ⟨_ow, _oc, _od, _oe, _of, _op, _ot, _oi, terminalO, _obd, _ocols⟩
+  rcases terminalI with ⟨_ta, _tb, _tc, _la, _ha, _lb, _hb,
+    closeLow, closeHigh, _scalarB, _scalarA⟩
+  have lowExit := terminalO.1
+  have highExit := terminalO.2.1
+  refine ⟨canonical_shared base A B C D E F 0,
+    canonical_shared base A B C D E F 1, ?_,
+    canonical_shared base A B C D E F width,
+    lowExit, highExit, ?_, ?_⟩
+  · intro i _hi0 _hi
+    exact ⟨canonical_shared base A B C D E F i,
+      canonical_successor base A B C D E F i⟩
+  · exact lowExit.trans closeLow.symm
+  · simpa only [highExit] using closeHigh
+
+/-- Both Runs use canonical actual witnesses. The shared word and all cuts
+are identical before any existential packaging or language intersection. -/
+theorem caps_joined
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (base : Nat) (hb : base = 0 ∨ base = 80 ∨ base = 160) (hw : 3 ≤ width) :
+    Joined base width
+      (rows.getD (base+71) []) (rows.getD (base+72) [])
+      (rows.getD (base+73) []) (rows.getD (base+74) [])
+      (rows.getD (base+75) []) (rows.getD (base+76) [])
+      (Terminal73WholeIncoming.actualState base
+        (rows.getD (base+71) []) (rows.getD (base+72) []) (rows.getD (base+73) []))
+      (Terminal73WholeSuffix.actualState base
+        (rows.getD (base+73) []) (rows.getD (base+74) [])
+        (rows.getD (base+75) []) (rows.getD (base+76) [])) := by
+  have hi := Terminal73WholeIncoming.caps_run width rows hc base hb hw
+  have ho := Terminal73WholeSuffix.caps_run width rows hc base hb hw
+  refine ⟨hi, ho, canonical_sync base width
+    (rows.getD (base+71) []) (rows.getD (base+72) [])
+    (rows.getD (base+73) []) (rows.getD (base+74) [])
+    (rows.getD (base+75) []) (rows.getD (base+76) []) hi ho, ?_⟩
+  exact Terminal73WholeSuffix.run_letter_conditions base width
+    (rows.getD (base+73) []) (rows.getD (base+74) [])
+    (rows.getD (base+75) []) (rows.getD (base+76) [])
+    (Terminal73WholeSuffix.actualState base
+      (rows.getD (base+73) []) (rows.getD (base+74) [])
+      (rows.getD (base+75) []) (rows.getD (base+76) [])) ho
+
+theorem caps_accepts
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (base : Nat) (hb : base = 0 ∨ base = 80 ∨ base = 160) (hw : 3 ≤ width) :
+    Accepts base width (rows.getD (base+73) []) := by
+  exact ⟨rows.getD (base+71) [], rows.getD (base+72) [],
+    rows.getD (base+74) [], rows.getD (base+75) [], rows.getD (base+76) [],
+    Terminal73WholeIncoming.actualState base
+      (rows.getD (base+71) []) (rows.getD (base+72) []) (rows.getD (base+73) []),
+    Terminal73WholeSuffix.actualState base
+      (rows.getD (base+73) []) (rows.getD (base+74) [])
+      (rows.getD (base+75) []) (rows.getD (base+76) []),
+    caps_joined width rows hc base hb hw⟩
+
+/-- Conditional consumer only. A future exact finite emptiness certificate
+is an explicit premise; this source supplies no such certificate. -/
+theorem caps_excluded_of_certificate
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (base : Nat) (hb : base = 0 ∨ base = 80 ∨ base = 160) (hw : 3 ≤ width)
+    (certificate : EmptyCertificate base) : False := by
+  exact certificate width (rows.getD (base+73) [])
+    (caps_accepts width rows hc base hb hw)
+
+/-- Width-restricted interface for a future finite-state emptiness proof.
+The minimum is explicit; this packet supplies no emptiness instance. -/
+def EmptyAbove (minimum base : Nat) : Prop :=
+  ∀ width : Nat, ∀ C : List Nat,
+    minimum ≤ width → Accepts base width C → False
+
+theorem caps_excluded_of_empty_above
+    (minimum width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (base : Nat) (hb : base = 0 ∨ base = 80 ∨ base = 160) (hw : 3 ≤ width)
+    (hminimum : minimum ≤ width) (certificate : EmptyAbove minimum base) : False := by
+  exact certificate width (rows.getD (base+73) []) hminimum
+    (caps_accepts width rows hc base hb hw)
+
+/-- A width23 emptiness proof at any allowed base excludes the exact
+Construction target. No shorter-width emptiness premise is required. -/
+theorem construction_excluded_of_empty_above
+    (base : Nat) (hb : base = 0 ∨ base = 80 ∨ base = 160)
+    (certificate : EmptyAbove 23 base) : ¬ Construction := by
+  rintro ⟨width, rows, hwidth, hcaps⟩
+  exact caps_excluded_of_empty_above 23 width rows hcaps base hb
+    (by omega) hwidth certificate
+
+#print axioms canonical_shared
+#print axioms canonical_successor
+#print axioms canonical_sync
+#print axioms caps_joined
+#print axioms caps_accepts
+#print axioms caps_excluded_of_certificate
+#print axioms caps_excluded_of_empty_above
+#print axioms construction_excluded_of_empty_above
+end W20ScalarT240.Terminal73WholeJoin

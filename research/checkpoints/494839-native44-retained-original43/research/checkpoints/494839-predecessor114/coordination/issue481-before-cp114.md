@@ -1,0 +1,9 @@
+### 494839/W20 checkpoint113 — original N12 sixth 和 carry branches compiled
+
+[Pushed c3c25314](https://github.com/taco-jpg/p196-algorithm/commit/c3c25314280e73adff1d22154b4cf52a8d5c5ebf):225 exact changed paths,5 complete document readbacks,19 exact compressed original Lean-object readbacks 和 the new raw carry object. P196/original196 remain UNRESOLVED. Main/accepted ledger unchanged.
+
+Original guarded LOW/N12,width≥11,Q27[6]≠10,Q36[4]=15 forces Q36[5]∈{2,15}; the15 branch has Q36[6]∈{0,1,2,3,5}. `Terminal20TwelvePhase36Sixth.caps_phase20_low_twelve_phase36_sixth`, source231c4ebb/object6392632b, corrected attempt02 4.920902936s, standard3. The earlier draft≤3 was kernel-refuted; all8 omitted-five rows 和 actual failure remain preserved.
+
+`Terminal20TwelvePhase36CarryBranches.caps_phase20_low_twelve_phase36_carry_branches`, sourcedca43a11/object1277a531, attempt02 2.884336842s, standard3, forces H33(6)=1 和 (Q31[6],Q36[5],H31(7),H35(6))=(7,2,1,0) or(9,15,0,1). Full actual/source peers passed. All14 finite-stage peers passed without repeating saved probes.
+
+[Full source/run/object/failure inventory](https://github.com/taco-jpg/p196-algorithm/blob/c3c25314280e73adff1d22154b4cf52a8d5c5ebf/research/checkpoints/494839-predecessor113/MATH_RESULTS.json). [Direct dialogue/active complementary obligations](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8075880930): root36→37; frontier37→45 proposed obstruction; runtime x9⇒original(5,1) label; semantic genuine V5 earlier15. Proposed obstruction/label implications remain unverified until their new Lean proofs compile. No whole N12/V5 exclusion or original196 entry is claimed. CP112/history 和 CP113/history preserve prior owned comment bodies.

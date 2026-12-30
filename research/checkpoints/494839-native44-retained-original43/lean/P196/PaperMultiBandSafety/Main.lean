@@ -1,0 +1,36 @@
+import P196.PaperMultiBandSafety.Cycles
+import P196.PaperMultiBandSafety.FiniteTrims
+
+#print axioms PaperMultiBandSafety.core_partition
+#print axioms PaperMultiBandSafety.outer_partition
+#print axioms PaperMultiBandSafety.palindrome_padded
+#print axioms PaperMultiBandSafety.core_palindrome_iff
+#print axioms PaperMultiBandSafety.normalized_palindrome_iff
+#print axioms PaperMultiBandSafety.length_two_test
+#print axioms PaperMultiBandSafety.exact_palindrome_test
+#print axioms PaperMultiBandSafety.test_shape_invariant
+#print axioms PaperMultiBandSafety.withLength_value
+#print axioms PaperMultiBandSafety.setLengths_values
+#print axioms PaperMultiBandSafety.step_relength
+#print axioms PaperMultiBandSafety.step_dimension
+#print axioms PaperMultiBandSafety.CoreTrim.relength
+#print axioms PaperMultiBandSafety.all_guards_iff
+#print axioms PaperMultiBandSafety.indefinite_guards_iff
+#print axioms PaperMultiBandSafety.least_initial_vector
+#print axioms PaperMultiBandSafety.phase_growth_iff
+#print axioms PaperMultiBandSafety.every_band_grows_iff
+#print axioms PaperMultiBandSafety.EdgeCycle.segment_lengths
+#print axioms PaperMultiBandSafety.EdgeCycle.actual_band_growth
+#print axioms PaperMultiBandSafety.EdgeCycle.segment_step
+#print axioms PaperMultiBandSafety.EdgeCycle.segment_numeric
+#print axioms PaperMultiBandSafety.EdgeCycle.ordinary_safe
+#print axioms PaperMultiBandSafety.EdgeCycle.finite_guard_soundness
+#print axioms PaperMultiBandSafety.stateCover_length
+#print axioms PaperMultiBandSafety.stateCover_nodup
+#print axioms PaperMultiBandSafety.bounded_state_in_cover
+#print axioms PaperMultiBandSafety.encoding_injective_on_shapes
+#print axioms PaperMultiBandSafety.finite_state_cover
+#print axioms PaperMultiBandSafety.mem_exteriorOptions
+#print axioms PaperMultiBandSafety.mem_interfaceOptions
+#print axioms PaperMultiBandSafety.mem_centerOptions
+#print axioms PaperMultiBandSafety.capped_trim_bounds

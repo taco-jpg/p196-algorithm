@@ -1,0 +1,18 @@
+function inspectZ8LiteralTrees(source,data) {
+ const key=q=>q.reduce((a,x)=>19n*a+BigInt(x),0n),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),checks=[];
+ const defs=[...source.matchAll(/^def tree(\d+) : PrefixTree :=\n  ([^\n]+)\n/gm)];
+ if(defs.length!==16)throw Error("tree count");
+ for(const m of defs){
+  const phase=+m[1],expr=m[2],tokens=expr.match(/\.node|\.empty|\d+|[()[\],]/g)||[];
+  if(expr.replace(/\.node|\.empty|\d+|[()[\],]|\s/g,"")!=="")throw Error("unexpected tree text");
+  let p=0;const eat=t=>{if(tokens[p++]!==t)throw Error("tree syntax "+phase);};
+  const parse=()=>{if(tokens[p]===".empty"){p++;return{rows:[],height:0};}eat("(");eat(".node");const l=parse();eat("[");const row=[];while(tokens[p]!=="]"){const n=Number(tokens[p++]);if(!Number.isInteger(n)||n<0||n>18)throw Error("cell");row.push(n);if(tokens[p]!=="]")eat(",");}eat("]");const r=parse();eat(")");if(Math.abs(l.height-r.height)>1)throw Error("unbalanced");return{rows:[...l.rows,row,...r.rows],height:1+Math.max(l.height,r.height)};};
+  const parsed=parse();if(p!==tokens.length)throw Error("tail");
+  const original=(phase===36?data.final_head_only:data.stages.find(s=>s.phase===phase).rows);
+  const sorted=original.slice().sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
+  if(!eq(parsed.rows,sorted))throw Error("literal rows");
+  const permutation=parsed.rows.map(q=>original.findIndex(r=>eq(q,r)));
+  if(new Set(permutation).size!==original.length)throw Error("not permutation");
+  checks.push({phase,saved_rows:original.length,parsed_literal_rows:parsed.rows.length,height:parsed.height,original_indices:permutation,exact_permutation:true,balanced:true,key_sorted:true});
+ }return checks;
+}

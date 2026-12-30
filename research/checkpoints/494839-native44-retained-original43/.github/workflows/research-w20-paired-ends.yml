@@ -1,0 +1,107 @@
+name: research-w20-paired-ends
+on:
+  push:
+    branches: [research/494839-w20-paired-ends]
+permissions:
+  contents: write
+concurrency:
+  group: research-w20-paired-ends
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore existing built modules
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: w20-paired-ends-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            w20-paired-ends-
+            w20-assembly-
+            w20-prefix-
+            w20-joint44-
+            w20-outer-head-
+            p8-reachability-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify changed Lean sources with canonical gate
+        timeout-minutes: 45
+        env:
+          LEAN_NUM_THREADS: "1"
+          KERNEL_REPLAY_JOBS: "1"
+          KERNEL_REPLAY_BATCH_SIZE: "1"
+          KERNEL_REPLAY_BUDGET_MIN: "30"
+        run: |
+          ulimit -v 6291456
+          python3 tools/verify.py --changed a3142f0c8d4b6c71052fbe5fbf3c3313e508e967 --report-json "$RUNNER_TEMP/w20-paired-ends-verification.json"
+      - name: Expose failed source build diagnostics
+        if: failure()
+        continue-on-error: true
+        working-directory: lean
+        timeout-minutes: 20
+        env:
+          LEAN_NUM_THREADS: "1"
+        run: |
+          ulimit -v 8388608
+          ulimit -t 1200
+          lake build P196.W20ScalarT240.PairedEndSupport
+      - name: Preserve exact successful receipt and source identities
+        run: |
+          mkdir -p reports/research/W20PairedEndSupport
+          cp "$RUNNER_TEMP/w20-paired-ends-verification.json" reports/research/W20PairedEndSupport/verification.json
+          python3 - <<'PY'
+          import os, json, hashlib
+          from pathlib import Path
+          ids = ('W20PairedEndSupport',)
+          status = 'Status: LEAN-VERIFIED. Canonical compilation, official kernel replay and endpoint audit passed for source ' + os.environ['GITHUB_SHA'] + '. P196 remains unresolved.'
+          paths = []
+          for identifier in ids:
+              p = Path('reports') / (identifier + '.md')
+              p.write_text(chr(10).join(status if s.startswith('Status: ') else s for s in p.read_text().splitlines()) + chr(10))
+              reg = json.loads((Path('lean/registry.d') / (identifier + '.json')).read_text())[identifier]
+              paths.extend('lean/' + s.replace('.', '/') + '.lean' for s in reg['modules'])
+          manifest = {'source_commit': os.environ['GITHUB_SHA'], 'base_commit': 'a3142f0c8d4b6c71052fbe5fbf3c3313e508e967', 'source_files': {}}
+          for name in paths:
+              data = Path(name).read_bytes()
+              manifest['source_files'][name] = {'bytes':len(data), 'sha256':hashlib.sha256(data).hexdigest()}
+          Path('reports/research/W20PairedEndSupport/source_manifest.json').write_text(json.dumps(manifest,indent=2)+chr(10))
+          PY
+      - name: Regenerate and check research catalog
+        run: |
+          python3 tools/research_catalog.py --write
+          python3 tools/research_catalog.py --check
+          python3 tools/check_references.py --check
+      - name: Save successful source-bound receipt and catalog on research branch
+        env:
+          EXPECTED_RESEARCH_BRANCH: research/494839-w20-paired-ends
+        run: |
+          test "$GITHUB_REF_NAME" = "$EXPECTED_RESEARCH_BRANCH"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs reports
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record complete paired-end W20 support verification'
+            git push origin HEAD:refs/heads/research/494839-w20-paired-ends
+          fi
+      - name: Save verification artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w20-paired-ends-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/w20-paired-ends-verification.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save branch-specific build progress
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: w20-paired-ends-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

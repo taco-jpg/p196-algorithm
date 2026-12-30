@@ -1,0 +1,68 @@
+import P196.W20ScalarT240.ClockZeroIncomingColumnPorts
+import P196.W20ScalarT240.ClockZeroIncomingColumnActual
+
+namespace W20ScalarT240.ClockZeroIncomingColumnPortActual
+open JointChargeSupport ClockZeroIncomingColumnPorts
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+theorem edge_port_step
+    (width t : Nat) (Q R : List Nat) (he : edgeB width t Q R=true)
+    (hg : clock t=0) (j : Nat) (hj : j<width) :
+    PortStep (lowCarry t Q j) (highCarry t Q j) (R.getD j 0)
+      (lowCarry t Q (j+1)) (highCarry t Q (j+1)) := by
+  have cell := ClockZeroIncomingColumnActual.edge_incoming_column_data
+    width t Q R he hg j hj
+  dsimp only at cell
+  rcases cell with ⟨hu,heta,hl,_,hhigh,hlow,hout,_⟩
+  exact cell_witness_implies_ports _ _ _ _ _ _ hl
+    ⟨hu,heta,hhigh,hlow,hout⟩
+
+/-- The existing physical-cell API is used three times on the identical
+actual source, target and phase; the shared intermediate ports are not
+replaced by independently chosen witnesses. -/
+theorem edge_three_column_ports
+    (width t : Nat) (Q R : List Nat) (he : edgeB width t Q R=true)
+    (hg : clock t=0) (j : Nat) (hj : j+2<width) :
+    ThreePorts (lowCarry t Q j) (highCarry t Q j)
+      (R.getD j 0) (R.getD (j+1) 0) (R.getD (j+2) 0)
+      (lowCarry t Q (j+3)) (highCarry t Q (j+3)) := by
+  have p0 := edge_port_step width t Q R he hg j (by omega)
+  have p1 := edge_port_step width t Q R he hg (j+1) (by omega)
+  have p2 := edge_port_step width t Q R he hg (j+2) hj
+  refine ⟨lowCarry t Q (j+1),highCarry t Q (j+1),
+    lowCarry t Q (j+2),highCarry t Q (j+2),p0,?_,?_⟩
+  · simpa only [Nat.add_assoc] using p1
+  · simpa only [Nat.add_assoc] using p2
+
+/-- The actual depth15 port pair is covered without identifying the
+actual source extras with a saved table's first output-triple witness. -/
+theorem caps_phase21_three_extra_ports
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width) :
+    let Q := rows.getD (b+21) []
+    let R := rows.getD (b+22) []
+    ThreePorts (lowCarry (b+21) Q 12) (highCarry (b+21) Q 12)
+      (R.getD 12 0) (R.getD 13 0) (R.getD 14 0)
+      (lowCarry (b+21) Q 15) (highCarry (b+21) Q 15) := by
+  have ht : b+21<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hn : (b+21+1)%240=b+22 := by
+    rcases hb with rfl | rfl | rfl <;> decide
+  have hg : clock (b+21)=0 := by
+    rcases hb with rfl | rfl | rfl <;> decide
+  have he : edgeB width (b+21) (rows.getD (b+21) [])
+      (rows.getD (b+22) [])=true := by
+    have h := hc
+    simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at h
+    have edge := (List.all_eq_true.mp h.2) (b+21) (List.mem_range.mpr ht)
+    simpa only [hn] using edge
+  exact edge_three_column_ports width (b+21)
+    (rows.getD (b+21) []) (rows.getD (b+22) []) he hg 12 (by omega)
+
+#print axioms edge_port_step
+#print axioms edge_three_column_ports
+#print axioms caps_phase21_three_extra_ports
+end W20ScalarT240.ClockZeroIncomingColumnPortActual

@@ -1,0 +1,59 @@
+import hashlib, json, os, resource, subprocess, time
+from pathlib import Path
+work = Path("/workspace/scratch/494839441414/cp99_root")
+name = "Terminal16TwelveFivePhysicalCut"
+source = work / "src/P196/W20ScalarT240" / (name + ".lean")
+output = work / "lib/lean/P196/W20ScalarT240" / (name + ".olean")
+expected_source = "632bda3a401cfc38fcfe268bbd08f266fe0bc9db3f4670f1cf82b1bac32997c0"
+dependency = work / "lib/lean/P196/W20ScalarT240/Terminal17TwelveFiveBackward.olean"
+expected_dependency = "74deb3c75b52401660fa379cfb1cf5cc0318eb68e89b1bbb769cb6fdb4eef9e2"
+binary = "/workspace/scratch/efe76f9f3d86/manager181/local_runtime_recovery_0412/owned_instance_v2/runtime/toolchain/bin/lean"
+assert hashlib.sha256(source.read_bytes()).hexdigest() == expected_source
+assert hashlib.sha256(dependency.read_bytes()).hexdigest() == expected_dependency
+assert Path(binary).is_file()
+assert not output.exists(), "Refuse to overwrite an existing target object"
+stem = name + ".attempt01"
+log = work / (stem + ".log")
+receipt = work / (stem + ".run.json")
+assert not log.exists() and not receipt.exists(), "Refuse a repeated first attempt"
+runner_raw = Path(__file__).read_bytes()
+runner_sha256 = hashlib.sha256(runner_raw).hexdigest()
+runner_copy = work / ("harness-" + runner_sha256 + ".py")
+if runner_copy.exists():
+    assert runner_copy.read_bytes() == runner_raw
+else:
+    runner_copy.write_bytes(runner_raw)
+env = dict(os.environ)
+env["LEAN_PATH"] = str(work / "lib/lean")
+command = [binary, "--profile", "-j", "1", "-o", str(output), "P196/W20ScalarT240/" + name + ".lean"]
+def limits():
+    resource.setrlimit(resource.RLIMIT_AS, (6442450944, 6442450944))
+started = time.monotonic()
+with log.open("xb") as stream:
+    try:
+        result = subprocess.run(command, cwd=work / "src", env=env, stdout=stream,
+                                stderr=subprocess.STDOUT, timeout=1200, preexec_fn=limits)
+        status = result.returncode
+    except subprocess.TimeoutExpired:
+        status = "TIMEOUT_1200"
+usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+record = {
+    "module": "P196.W20ScalarT240." + name, "exit_code": status,
+    "command": command, "runner_sha256": runner_sha256, "runner_snapshot": str(runner_copy),
+    "source_sha256_before": expected_source,
+    "source_unchanged_during_run": hashlib.sha256(source.read_bytes()).hexdigest() == expected_source,
+    "actual_source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+    "elapsed_seconds": time.monotonic() - started, "peak_rss_kib": usage.ru_maxrss,
+    "child_user_seconds": usage.ru_utime, "child_system_seconds": usage.ru_stime,
+    "inherited_cpu_rlimit": resource.getrlimit(resource.RLIMIT_CPU),
+    "diagnostic_lean_memory_mb": None, "diagnostic_command_markers": False,
+    "source": str(source), "output": str(output), "log": str(log),
+    "original_dependency": {"path": str(dependency), "sha256": expected_dependency},
+    "accepted_foundation_compiles": 0, "accepted_foundation_replays": 0,
+    "distribution_provenance": "unauthenticated reportedLean4.19",
+    "canonical_acceptance": False, "bounds": {"seconds": 1200, "address_space_bytes": 6442450944}}
+receipt.write_text(json.dumps(record, indent=2) + "\n")
+print(json.dumps(record), flush=True)
+text = log.read_text()
+print(text if len(text) < 18000 else "\n".join(x for x in text.splitlines() if ": error:" in x or "axioms" in x), flush=True)
+

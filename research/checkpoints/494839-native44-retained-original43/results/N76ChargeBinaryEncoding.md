@@ -1,0 +1,11 @@
+# Bounded charge quotient for compact width64 encoding
+
+LEAN-VERIFIED. Canonical registry: [N76ChargeBinaryEncoding.json](../lean/registry.d/N76ChargeBinaryEncoding.json); source: [Basic.lean](../lean/P196/N76ChargeBinaryEncoding/Basic.lean).
+
+`N76LiteralBridge.AlternatingCharge.width64_unsigned_affine` proves, for every original First228 stream of width64 and every phase below228, the existence of `z : Fin 256` with
+
+`alternatingSum (Q t) + 1408 = residue t 64 + 11 * z.val`.
+
+The constant is `11*128`. Original coefficient bounds imply an absolute alternating-sum bound of1152, so the canonical integer quotient shifted by128 fits in8 unsigned bits. The proof imports the complete arbitrary-width charge theorem and preserves every original accepted stream.
+
+This endpoint supports a smaller arithmetic CNF after the selector-table model exhausted resources. It adds no stronger mathematical restriction than the preceding full-charge theorem and claims no accepted return, no exclusion, and no decision of P196. Source, build, and official checker hashes are frozen in `binary_encoding_proof_manifest.json`.

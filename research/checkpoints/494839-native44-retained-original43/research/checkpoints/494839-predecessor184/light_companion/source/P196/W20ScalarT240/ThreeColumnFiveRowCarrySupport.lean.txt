@@ -1,0 +1,207 @@
+import P196.W20ScalarT240.ActualPackedCarryGates
+import P196.W20ScalarT240.PersistentThirdColumnSupport
+import P196.W20ScalarT240.FiveRowCarryTaggedPrefixTransport
+import P196.W20ScalarT240.ClockZeroFiveRowDeltaCellFinite
+import P196.W20ScalarT240.Terminal21IncomingTwelfth
+
+namespace W20ScalarT240.ThreeColumnFiveRowCarrySupport
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport
+open FiveRowCarryTaggedPrefixTransport ClockZeroFiveRowCellFinite
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 10000
+
+/-- This bundle links the three added columns to one actual five-row
+boundary at phases21 through25. The four short edges and the four extended
+edges use the same rows. The future-carry code uses least-significant-bit
+order c22+2*c23+4*c24, independently of the tree tagIndex convention. -/
+def CorrelatedFiveRows (rows : List (List Nat)) (b : Nat)
+    (closedCellB : Boundary → Bool) : Prop :=
+  let Q (s : Nat) := rows.getD (b+s) []
+  let c21 := projectedInlet (b+21) (Q 21) 12
+  let c22 := projectedInlet (b+22) (Q 22) 12
+  let c23 := projectedInlet (b+23) (Q 23) 12
+  let c24 := projectedInlet (b+24) (Q 24) 12
+  let c25 := projectedInlet (b+25) (Q 25) 11
+  RowFacts (b+21) (Q 21) 12 ∧
+  RowFacts (b+22) (Q 22) 12 ∧
+  RowFacts (b+23) (Q 23) 12 ∧
+  RowFacts (b+24) (Q 24) 12 ∧
+  RowFacts (b+25) (Q 25) 11 ∧
+  partialEdgeB 21 ((Q 21).take 12) ((Q 22).take 12) c21=true ∧
+  partialEdgeB 22 ((Q 22).take 12) ((Q 23).take 12) c22=true ∧
+  partialEdgeB 23 ((Q 23).take 12) ((Q 24).take 12) c23=true ∧
+  partialEdgeB 24 ((Q 24).take 12) ((Q 25).take 11) c24=true ∧
+  partialEdgeB 21 ((Q 21).take 15) ((Q 22).take 15)
+    (highCarry (b+21) (Q 21) 15)=true ∧
+  partialEdgeB 22 ((Q 22).take 15) ((Q 23).take 15)
+    (highCarry (b+22) (Q 22) 15)=true ∧
+  partialEdgeB 23 ((Q 23).take 15) ((Q 24).take 15)
+    (highCarry (b+23) (Q 23) 15)=true ∧
+  partialEdgeB 24 ((Q 24).take 15) ((Q 25).take 14)
+    (highCarry (b+24) (Q 24) 15)=true ∧
+  c22+2*c23+4*c24=
+    highCarry (b+22) (Q 22) 12+
+      2*highCarry (b+23) (Q 23) 12+
+      4*highCarry (b+24) (Q 24) 12 ∧
+  (prefixBoundary 21 ((Q 21).take 12) ((Q 22).take 12)
+    ((Q 23).take 12) ((Q 24).take 12) c21 c22 c23 c24 c25).qLow=
+      lowCarry (b+21) (Q 21) 12 ∧
+  closedCellB (prefixBoundary 21 ((Q 21).take 12) ((Q 22).take 12)
+    ((Q 23).take 12) ((Q 24).take 12) c21 c22 c23 c24 c25)=false
+
+/-- The five tags are projected from the same five actual rows. Existing
+five-row soundness excludes a selected closed boundary; this theorem supplies
+its correlated tags without constructing another tree-transport theorem. -/
+theorem caps_phase21_three_column_correlated_carries
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw15 : 15≤width)
+    (closedCellB : Boundary → Bool)
+    (hclosed : ∀ boundary : Boundary, closedCellB boundary=true → CaseClosed boundary) :
+    CorrelatedFiveRows rows b closedCellB := by
+  let Q (s : Nat) := rows.getD (b+s) []
+  let c21 := projectedInlet (b+21) (Q 21) 12
+  let c22 := projectedInlet (b+22) (Q 22) 12
+  let c23 := projectedInlet (b+23) (Q 23) 12
+  let c24 := projectedInlet (b+24) (Q 24) 12
+  let c25 := projectedInlet (b+25) (Q 25) 11
+  have f21 : RowFacts (b+21) (Q 21) 12 :=
+    caps_three_column_row_facts width rows hc b hb 21 (by decide) 12 hw15
+  have f22 : RowFacts (b+22) (Q 22) 12 :=
+    caps_three_column_row_facts width rows hc b hb 22 (by decide) 12 hw15
+  have f23 : RowFacts (b+23) (Q 23) 12 :=
+    caps_three_column_row_facts width rows hc b hb 23 (by decide) 12 hw15
+  have f24 : RowFacts (b+24) (Q 24) 12 :=
+    caps_three_column_row_facts width rows hc b hb 24 (by decide) 12 hw15
+  have f25 : RowFacts (b+25) (Q 25) 11 :=
+    caps_three_column_row_facts width rows hc b hb 25 (by decide) 11 (by omega)
+  have e21 := caps_window_partial_edge width rows hc b hb 21
+    (by decide) 12 (by decide) (by omega)
+  change partialEdgeB 21 ((Q 21).take 12) ((Q 22).take 12)
+    (highCarry (b+21) (Q 21) 12)=true at e21
+  rw [f21.projected_eq] at e21
+  have e22 := caps_window_partial_edge width rows hc b hb 22
+    (by decide) 12 (by decide) (by omega)
+  change partialEdgeB 22 ((Q 22).take 12) ((Q 23).take 12)
+    (highCarry (b+22) (Q 22) 12)=true at e22
+  rw [f22.projected_eq] at e22
+  have e23 := caps_window_partial_edge width rows hc b hb 23
+    (by decide) 12 (by decide) (by omega)
+  change partialEdgeB 23 ((Q 23).take 12) ((Q 24).take 12)
+    (highCarry (b+23) (Q 23) 12)=true at e23
+  rw [f23.projected_eq] at e23
+  have e24 := caps_window_partial_edge width rows hc b hb 24
+    (by decide) 12 (by decide) (by omega)
+  change partialEdgeB 24 ((Q 24).take 12) ((Q 25).take 11)
+    (highCarry (b+24) (Q 24) 12)=true at e24
+  rw [f24.projected_eq] at e24
+  have a21 := caps_window_partial_edge width rows hc b hb 21
+    (by decide) 15 (by decide) hw15
+  change partialEdgeB 21 ((Q 21).take 15) ((Q 22).take 15)
+    (highCarry (b+21) (Q 21) 15)=true at a21
+  have a22 := caps_window_partial_edge width rows hc b hb 22
+    (by decide) 15 (by decide) hw15
+  change partialEdgeB 22 ((Q 22).take 15) ((Q 23).take 15)
+    (highCarry (b+22) (Q 22) 15)=true at a22
+  have a23 := caps_window_partial_edge width rows hc b hb 23
+    (by decide) 15 (by decide) hw15
+  change partialEdgeB 23 ((Q 23).take 15) ((Q 24).take 15)
+    (highCarry (b+23) (Q 23) 15)=true at a23
+  have a24 := caps_window_partial_edge width rows hc b hb 24
+    (by decide) 15 (by decide) hw15
+  change partialEdgeB 24 ((Q 24).take 15) ((Q 25).take 14)
+    (highCarry (b+24) (Q 24) 15)=true at a24
+  have forcedCode : c22+2*c23+4*c24=
+      highCarry (b+22) (Q 22) 12+
+        2*highCarry (b+23) (Q 23) 12+
+        4*highCarry (b+24) (Q 24) 12 := by
+    rw [f22.projected_eq,f23.projected_eq,f24.projected_eq]
+  have boundaryOffset := prefixBoundary_offset b 21 hb
+    ((Q 21).take 12) ((Q 22).take 12)
+    ((Q 23).take 12) ((Q 24).take 12) c21 c22 c23 c24 c25
+  have lowOffset := congrArg (fun z : Boundary => z.qLow) boundaryOffset
+  have lowAbsolute :
+      (prefixBoundary (b+21) ((Q 21).take 12) ((Q 22).take 12)
+        ((Q 23).take 12) ((Q 24).take 12) c21 c22 c23 c24 c25).qLow=
+        lowCarry (b+21) (Q 21) 12 := by
+    rfl
+  have lowActual :
+      (prefixBoundary 21 ((Q 21).take 12) ((Q 22).take 12)
+        ((Q 23).take 12) ((Q 24).take 12) c21 c22 c23 c24 c25).qLow=
+        lowCarry (b+21) (Q 21) 12 :=
+    lowOffset.symm.trans lowAbsolute
+  have compatible := caps_closedCellB_eq_false width rows hc b hb
+    21 (by decide) (by decide) 12 (by decide) (by omega) closedCellB hclosed
+  change closedCellB (prefixBoundary 21
+    ((Q 21).take 12) ((Q 22).take 12) ((Q 23).take 12) ((Q 24).take 12)
+    (highCarry (b+21) (Q 21) 12)
+    (highCarry (b+22) (Q 22) 12)
+    (highCarry (b+23) (Q 23) 12)
+    (highCarry (b+24) (Q 24) 12)
+    (highCarry (b+25) (Q 25) 11))=false at compatible
+  rw [f21.projected_eq,f22.projected_eq,f23.projected_eq,
+    f24.projected_eq,f25.projected_eq] at compatible
+  exact ⟨f21,f22,f23,f24,f25,e21,e22,e23,e24,a21,a22,a23,a24,
+    forcedCode,lowActual,compatible⟩
+
+/-- The original fifteen binders are retained verbatim. Width15 is an
+explicit conditional premise in the conclusion, not a derived consequence.
+The returned phase21 preimage and the phase22/23/24 carry code are linked
+through the actual rows, with no saved-preimage or future-tree assumption. -/
+theorem caps_phase20_low_twelve_three_column_correlated_carries
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw12 : 12≤width)
+    (h20 : (rows.getD (b+20) []).take 4=[12,15,9,3])
+    (hA : (rows.getD (b+20) []).getD 4 0=3)
+    (hB : (rows.getD (b+20) []).getD 5 0=5 ∨
+      (rows.getD (b+20) []).getD 5 0=14)
+    (hC : (rows.getD (b+20) []).getD 6 0=2 ∨
+      (rows.getD (b+20) []).getD 6 0=11)
+    (hD : (rows.getD (b+20) []).getD 7 0=7 ∨
+      (rows.getD (b+20) []).getD 7 0=16)
+    (h18 : (rows.getD (b+18) []).take 4=[1,15,12,8])
+    (hN : (rows.getD (b+20) []).getD 8 0=15)
+    (h21 : (rows.getD (b+21) []).getD 8 0=12)
+    (h36 : (rows.getD (b+36) []).getD 4 0=13) :
+    15≤width →
+    let Q (s : Nat) := rows.getD (b+s) []
+    let V := (Q 21).getD 9 0
+    let a := (Q 21).getD 10 0
+    let d := (Q 21).getD 11 0
+    let c := projectedInlet (b+21) (Q 21) 12
+    let K := highCarry (b+21) (Q 21) 10
+    let x := (Q 22).getD 10 0
+    let y := (Q 22).getD 11 0
+    V≤18 ∧ a≤18 ∧ d≤18 ∧ c≤1 ∧
+    (Q 21).take 10=[9,5,13,6,8,7,9,13,12,V] ∧
+    highCarry (b+21) (Q 21) 11=(d+c)/10 ∧
+    K=(a+(d+c)/10)/10 ∧
+    (Q 21).take 12=[9,5,13,6,8,7,9,13,12,V,a,d] ∧
+    partialRaw 21 [9,5,13,6,8,7,9,13,12,V,a,d] c=(Q 22).take 12 ∧
+    (partialRaw 21 [9,5,13,6,8,7,9,13,12,V,a,d] c).getD 10 0=x ∧
+    (partialRaw 21 [9,5,13,6,8,7,9,13,12,V,a,d] c).getD 11 0=y ∧
+    CorrelatedFiveRows rows b extendedCellB := by
+  intro hw15
+  let Q (s : Nat) := rows.getD (b+s) []
+  let V := (Q 21).getD 9 0
+  have forward := Terminal20TwelveForwardPrefix.caps_phase20_low_twelve_forward_tenth
+    width rows hc b hb (by omega) h20 hA hB hC hD h18 hN h21
+  have prefix10 : (Q 21).take 10=[9,5,13,6,8,7,9,13,12,V] :=
+    forward.2.2.1
+  have incoming := Terminal21IncomingTwelfth.caps_phase21_incoming_twelfth
+    width rows hc b hb hw12 V prefix10
+  rcases incoming with
+    ⟨hV,ha,hd,hc1,carry11,carry10,prefix12,output12,outputX,outputY⟩
+  have f21 : RowFacts (b+21) (Q 21) 12 :=
+    caps_three_column_row_facts width rows hc b hb 21 (by decide) 12 hw15
+  rw [f21.projected_eq] at hc1 carry11 carry10 output12 outputX outputY
+  have correlated := caps_phase21_three_column_correlated_carries
+    width rows hc b hb hw15 extendedCellB extended_cell_closed
+  exact ⟨hV,ha,hd,hc1,prefix10,carry11,carry10,prefix12,
+    output12,outputX,outputY,correlated⟩
+
+#print axioms caps_three_column_row_facts
+#print axioms caps_phase21_three_column_correlated_carries
+#print axioms caps_phase20_low_twelve_three_column_correlated_carries
+end W20ScalarT240.ThreeColumnFiveRowCarrySupport

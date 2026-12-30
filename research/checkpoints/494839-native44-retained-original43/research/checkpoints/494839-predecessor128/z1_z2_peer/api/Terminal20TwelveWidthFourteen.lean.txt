@@ -1,0 +1,135 @@
+import P196.W20ScalarT240.Terminal20ShortWidthChain
+import P196.W20ScalarT240.Terminal20TwelveWidthTwelve
+
+/-! Original-width consequence of the exact eleven-entry phase20 prefix.
+Width12 and width13 use deterministic full-row certificates. The original
+N12 endpoint keeps every premise and does not add a new inward carry. -/
+namespace W20ScalarT240.Terminal20TwelveWidthFourteen
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport
+open Terminal20ShortWidthChain
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 100000
+
+private theorem take_succ_getD (q : List Nat) (n : Nat) (h : n < q.length) :
+    q.take (n+1) = q.take n ++ [q.getD n 0] := by
+  induction n generalizing q with
+  | zero =>
+      cases q with
+      | nil => simp at h
+      | cons a q => rfl
+  | succ n ih =>
+      cases q with
+      | nil => simp at h
+      | cons a q =>
+          have hn : n < q.length := by simpa using h
+          simpa using congrArg (fun r : List Nat => a :: r) (ih q hn)
+
+private theorem caps_source_bounded (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (t : Nat) (ht : t < 240) :
+    ∀ x, x ∈ rows.getD t [] → x ≤ 18 := by
+  have hh := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh
+  have he : edgeB width t (rows.getD t [])
+      (rows.getD ((t+1)%240) []) = true :=
+    (List.all_eq_true.mp hh.2) t (List.mem_range.mpr ht)
+  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he
+  have hall := he.1.1.1.1.2
+  intro x hx
+  exact of_decide_eq_true (List.all_eq_true.mp hall x hx)
+
+theorem caps_phase20_five_prefix_not_width_twelve
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (hp : (rows.getD (b+20) []).take 11 = [12,15,9,3,3,14,2,16,15,15,9]) :
+    width ≠ 12 := by
+  intro hw
+  subst width
+  let Q := rows.getD (b+20) []
+  have ht : b+20 < 240 := by rcases hb with rfl | rfl | rfl <;> decide
+  have hlen : Q.length = 12 := (caps_head_data 12 rows hc (b+20) ht).source_length
+  have hp' : Q.take 11 = core20 := hp
+  have fullTake : Q.take 12 = Q := by
+    rw [←hlen]
+    exact List.take_length
+  have tail := caps_scalar_tail 12 rows hc (b+20) ht
+  change Q.getD 11 0 = scalar (b+20) at tail
+  have full : Q = seed12 (b+20) := by
+    calc
+      Q = Q.take 12 := fullTake.symm
+      _ = Q.take 11 ++ [Q.getD 11 0] := take_succ_getD Q 11 (by omega)
+      _ = core20 ++ [scalar (b+20)] := by rw [hp',tail]
+      _ = seed12 (b+20) := rfl
+  exact caps_width12_seed_false rows hc b hb full
+
+theorem caps_phase20_five_prefix_not_width_thirteen
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (hp : (rows.getD (b+20) []).take 11 = [12,15,9,3,3,14,2,16,15,15,9]) :
+    width ≠ 13 := by
+  intro hw
+  subst width
+  let Q := rows.getD (b+20) []
+  have ht : b+20 < 240 := by rcases hb with rfl | rfl | rfl <;> decide
+  have hlen : Q.length = 13 := (caps_head_data 13 rows hc (b+20) ht).source_length
+  have hp' : Q.take 11 = core20 := hp
+  have fullTake : Q.take 13 = Q := by
+    rw [←hlen]
+    exact List.take_length
+  have tail := caps_scalar_tail 13 rows hc (b+20) ht
+  change Q.getD 12 0 = scalar (b+20) at tail
+  have first12 : Q.take 12 = core20 ++ [Q.getD 11 0] := by
+    rw [take_succ_getD Q 11 (by omega),hp']
+  have full : Q = seed13 (b+20) (Q.getD 11 0) := by
+    calc
+      Q = Q.take 13 := fullTake.symm
+      _ = Q.take 12 ++ [Q.getD 12 0] := take_succ_getD Q 12 (by omega)
+      _ = (core20 ++ [Q.getD 11 0]) ++ [scalar (b+20)] := by rw [first12,tail]
+      _ = seed13 (b+20) (Q.getD 11 0) := by
+        simp only [seed13,List.append_assoc,List.singleton_append]
+  have hall : ∀ x, x ∈ Q → x ≤ 18 := caps_source_bounded 13 rows hc (b+20) ht
+  have hm : Q.getD 11 0 ∈ seed13 (b+20) (Q.getD 11 0) := by simp [seed13]
+  rw [←full] at hm
+  exact caps_width13_seed_false rows hc b hb (Q.getD 11 0) (hall _ hm) full
+
+theorem caps_phase20_five_prefix_width_fourteen
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw11 : 11 ≤ width)
+    (hp : (rows.getD (b+20) []).take 11 = [12,15,9,3,3,14,2,16,15,15,9]) :
+    14 ≤ width := by
+  have h11 := Terminal20TwelveWidthTwelve.caps_phase20_tail_nine_not_width_eleven
+    width rows hc b hb hp
+  have h12 := caps_phase20_five_prefix_not_width_twelve width rows hc b hb hp
+  have h13 := caps_phase20_five_prefix_not_width_thirteen width rows hc b hb hp
+  omega
+
+theorem caps_phase20_low_twelve_width_fourteen
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw11 : 11≤width)
+    (h20 : (rows.getD (b+20) []).take 4=[12,15,9,3])
+    (hA : (rows.getD (b+20) []).getD 4 0=3)
+    (hB : (rows.getD (b+20) []).getD 5 0=5 ∨
+      (rows.getD (b+20) []).getD 5 0=14)
+    (hC : (rows.getD (b+20) []).getD 6 0=2 ∨
+      (rows.getD (b+20) []).getD 6 0=11)
+    (hD : (rows.getD (b+20) []).getD 7 0=7 ∨
+      (rows.getD (b+20) []).getD 7 0=16)
+    (h18 : (rows.getD (b+18) []).take 4=[1,15,12,8])
+    (hN : (rows.getD (b+20) []).getD 8 0=15)
+    (h21 : (rows.getD (b+21) []).getD 8 0=12)
+    (h27 : (rows.getD (b+27) []).getD 6 0≠10)
+    (h36 : (rows.getD (b+36) []).getD 4 0=15)
+    : 14≤width := by
+  have origin := Terminal20TwelveFiveOneForced.caps_phase20_low_twelve_five_one_forced
+    width rows hc b hb hw11 h20 hA hB hC hD h18 hN h21 h27 h36
+  have hV5 : (rows.getD (b+21) []).getD 9 0 = 5 := congrArg Prod.fst origin
+  have back := Terminal20TwelveFiveBackward.caps_phase20_low_twelve_five_backward
+    width rows hc b hb hw11 h20 hA hB hC hD h18 hN h21 hV5
+  exact caps_phase20_five_prefix_width_fourteen width rows hc b hb hw11 back.1
+
+#print axioms caps_phase20_five_prefix_not_width_twelve
+#print axioms caps_phase20_five_prefix_not_width_thirteen
+#print axioms caps_phase20_five_prefix_width_fourteen
+#print axioms caps_phase20_low_twelve_width_fourteen
+end W20ScalarT240.Terminal20TwelveWidthFourteen

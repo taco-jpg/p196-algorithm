@@ -1,0 +1,34 @@
+import P196.PaperSaturatedReturn.Returns
+
+#print axioms PaperSaturatedReturn.canonical_unique
+#print axioms PaperSaturatedReturn.successor_digits
+#print axioms PaperSaturatedReturn.prefix_mod
+#print axioms PaperSaturatedReturn.canonical_prefix
+#print axioms PaperSaturatedReturn.low_block_ledger
+#print axioms PaperSaturatedReturn.low_block_carry
+#print axioms PaperSaturatedReturn.center_columns
+#print axioms PaperSaturatedReturn.center_widen
+#print axioms PaperSaturatedReturn.center_interior
+#print axioms PaperSaturatedReturn.center_step
+#print axioms PaperSaturatedReturn.center_no_switch
+#print axioms PaperSaturatedReturn.reverse_block_bounds
+#print axioms PaperSaturatedReturn.zero_increment
+#print axioms PaperSaturatedReturn.nine_decrement
+#print axioms PaperSaturatedReturn.saturated_zero_step
+#print axioms PaperSaturatedReturn.saturated_nine_step
+#print axioms PaperSaturatedReturn.saturated_no_switch
+#print axioms PaperSaturatedReturn.zero_prefix_ledger
+#print axioms PaperSaturatedReturn.nine_prefix_ledger
+#print axioms PaperSaturatedReturn.zero_prefix_bound
+#print axioms PaperSaturatedReturn.nine_prefix_bound
+#print axioms PaperSaturatedReturn.prefix_color
+#print axioms PaperSaturatedReturn.union_prefix_bound
+#print axioms PaperSaturatedReturn.no_persistent_union
+#print axioms PaperSaturatedReturn.saturated_step
+#print axioms PaperSaturatedReturn.saturated_widen
+#print axioms PaperSaturatedReturn.saturated_propagate
+#print axioms PaperSaturatedReturn.late_width
+#print axioms PaperSaturatedReturn.bounded_gap_cover
+#print axioms PaperSaturatedReturn.bounded_gap_eventually
+#print axioms PaperSaturatedReturn.no_bounded_gap_returns
+#print axioms PaperSaturatedReturn.no_fixed_period_returns

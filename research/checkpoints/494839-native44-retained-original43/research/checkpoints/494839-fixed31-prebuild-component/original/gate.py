@@ -1,0 +1,567 @@
+"""Changed-only canonical verification of fixed31 on authentic accepted foundations."""
+from __future__ import annotations
+import hashlib, importlib.util, json, math, os, re, runpy, subprocess, sys
+from pathlib import Path
+
+ALLOWED_AXIOMS = {"Classical.choice", "Quot.sound", "propext"}
+
+
+def require(value, message):
+    if not value:
+        raise AssertionError(message)
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def sha(path):
+    return digest(Path(path).read_bytes())
+
+def read_json(path):
+    return json.loads(Path(path).read_bytes())
+
+def write_json(path, value):
+    path = Path(path)
+    require(not path.is_symlink(), "JSON output redirects")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name("." + path.name + ".tmp-" + str(os.getpid()))
+    created = False
+    try:
+        with temporary.open("xb") as stream:
+            created = True
+            stream.write((json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n").encode())
+        os.replace(temporary, path)
+    finally:
+        if created and temporary.exists():
+            temporary.unlink()
+
+def git(*args, check=True):
+    return subprocess.run(["git", *args], check=check, capture_output=True)
+
+def git_file(ref, path):
+    result = git("show", ref + ":" + str(path), check=False)
+    return result.stdout if result.returncode == 0 else None
+
+def module_path(module):
+    return "lean/" + module.replace(".", "/") + ".lean"
+
+def module_name(path):
+    require(path.startswith("lean/") and path.endswith(".lean"), "Invalid module source path")
+    return path[5:-5].replace("/", ".")
+
+def check_file(path, pin):
+    path = Path(path)
+    require(path.is_file() and not path.is_symlink(), "Missing or redirected file: " + str(path))
+    raw = path.read_bytes()
+    require(len(raw) == pin["bytes"] and digest(raw) == pin["sha256"], "File bytes differ: " + str(path))
+    if pin.get("git_blob"):
+        require(hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+                == pin["git_blob"], "Git blob differs: " + str(path))
+    return raw
+
+def numeric_cost(value):
+    return type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 1200
+
+
+def settings():
+    root = Path(os.environ["GATE_ROOT"])
+    require(not root.is_absolute() and ".." not in root.parts and str(root) == os.environ["GATE_ROOT"],
+            "Unsafe gate path")
+    raw = (root / "INPUTS.json").read_bytes()
+    require(digest(raw) == os.environ["INPUTS_SHA256"], "INPUTS hash differs")
+    cfg = json.loads(raw)
+    require(cfg["ready"] is True and cfg["schema"] == "p196-post23-fixed31-changed-cohort-v1",
+            "The reviewed cohort is not activated")
+    require(cfg["repository"] == os.environ["GITHUB_REPOSITORY"]
+            and cfg["branch"] == os.environ["GITHUB_REF_NAME"]
+            and cfg["gate_root"] == str(root), "Repository, branch or gate differs")
+    require(os.environ["GITHUB_WORKFLOW_REF"].split("@", 1)[0]
+            == cfg["repository"] + "/" + cfg["workflow"], "Workflow differs")
+    require(git("rev-parse", "HEAD").stdout.decode().strip() == os.environ["GITHUB_SHA"],
+            "HEAD differs from workflow source")
+    require(git_file(os.environ["GITHUB_SHA"], root / "INPUTS.json") == raw,
+            "Configuration differs from committed source")
+    for name, pin in cfg["support_files"].items():
+        require(name.startswith("gate/") and ".." not in Path(name).parts, "Invalid support path")
+        check_file(root / name, pin)
+    selected = {m for p in cfg["projects"].values() for m in p["modules"]}
+    endpoints = [e for p in cfg["projects"].values() for e in p["endpoints"]]
+    expected = cfg["counts"]["selected"]
+    require((len(selected), len(cfg["projects"]), len(endpoints)) ==
+            (expected["modules"], expected["projects"], expected["endpoints"]) == (31, 21, 63),
+            "Fixed31 scope differs")
+    require(len(set(endpoints)) == len(endpoints), "Duplicate registered endpoint")
+    require(set(cfg["source_files"]) == {module_path(m) for m in selected}, "Source union differs")
+    require(set(cfg["registry_files"]) == {"lean/registry.d/" + p + ".json" for p in cfg["projects"]},
+            "Registry union differs")
+    require(set(cfg["reports"]) == {"reports/" + p + ".md" for p in cfg["projects"]},
+            "Report union differs")
+    for name, project in cfg["projects"].items():
+        require(project["id"] == name, "Project identity differs")
+        # Match unchanged verify.audit_batches: optional map, otherwise exact roots.
+        mapping = project.get("endpoint_modules")
+        require(mapping is None or isinstance(mapping, dict), "Invalid endpoint mapping")
+        if mapping:
+            require(set(project["endpoints"]) == set(mapping),
+                    "Project endpoint mapping differs")
+            require(set(mapping.values()) <= set(project["modules"]),
+                    "Endpoint mapped outside its project")
+        else:
+            require(project["roots"] and set(project["roots"]) <= set(project["modules"]),
+                    "Fallback endpoint audit roots differ")
+    require(set(cfg["allowed_axioms"]) == ALLOWED_AXIOMS, "Axiom policy differs")
+    require(cfg["comparison_base_commit"] == cfg["fresh_main_base"], "Legacy bundle base field differs")
+    require(cfg["comparison_base_kind"] == "actual-accepted23-plus-original-accepted-fourth2-adoption",
+            "This gate may not silently become a main reconciliation")
+    for key in ("comparison_base_commit", "source_stage_commit"):
+        require(isinstance(cfg[key], str) and re.fullmatch(r"[0-9a-f]{40}", cfg[key]),
+                "Missing immutable source/base")
+    limits = cfg["operating_limits"]
+    require((limits["job_minutes"], limits["canonical_minutes"], limits["replay_budget_minutes"],
+             limits["replay_batch_size"], limits["replay_jobs"], limits["virtual_memory_bytes"],
+             limits["per_invocation_wall_seconds"], limits["per_module_compile_replay_wall_seconds"])
+            == (120, 100, 80, 1, 1, 6442450944, 1200, 1200), "Operating contract differs")
+    require(limits["internal_compiler_thread_count_claimed"] is False,
+            "Do not infer compiler-internal thread count")
+    require(len(cfg["expected_existing110_sha256"]) == 110
+            and len(cfg["expected_existing112_sha256"]) == 112
+            and set(cfg["expected_existing112_sha256"]) ==
+                set(cfg["expected_existing110_sha256"]) | set(cfg["fourth2"]["selected_sources"]),
+            "Authentic foundation scope differs")
+    require(len(cfg["current_import_closure_sha256"]) == 116
+            and len(cfg["preservation_import_closure_sha256"]) == 143,
+            "Selected or retained source closure differs")
+    require(len(cfg["expected_existing23_source_files"]) == 23
+            and len(cfg["expected_existing23_projects"]) == 13,
+            "Actual accepted23 source scope differs")
+    require(isinstance(cfg["source_stage_tree"], str) and re.fullmatch(r"[0-9a-f]{40}", cfg["source_stage_tree"]), "Missing source-stage tree")
+    return cfg, root
+
+def fetch_commit(ref):
+    require(isinstance(ref, str) and re.fullmatch(r"[0-9a-f]{40}", ref), "Invalid immutable ref")
+    if git("cat-file", "-e", ref + "^{commit}", check=False).returncode:
+        subprocess.run(["git", "fetch", "--no-tags", "origin", ref], check=True)
+    require(git("rev-parse", ref + "^{commit}").stdout.decode().strip() == ref, "Fetched ref differs")
+
+
+def bootstrap():
+    cfg, root = settings()
+    refs = {cfg["comparison_base_commit"], cfg["source_stage_commit"], cfg["source_packet"]["commit"],
+            cfg["dependency21"]["receipt_commit"], cfg["accepted23"]["source_commit"],
+            cfg["accepted23"]["receipt_commit"], cfg["accepted23_retained"]["commit"],
+            cfg["fourth2"]["retention_commit"], cfg["fourth2"]["source_commit"]}
+    refs.update(p["source_commit"] for p in cfg["unselected_peer_receipts"])
+    # Match unchanged normal CI historical source discovery.
+    for relative in git("ls-files", "-z").stdout.decode().split("\0"):
+        if relative and Path(relative).name == "source_manifest.json":
+            item = read_json(relative)
+            if isinstance(item, dict):
+                for key in ("verified_source_commit", "source_commit"):
+                    ref = item.get(key)
+                    if isinstance(ref, str) and re.fullmatch(r"[0-9a-f]{40}", ref):
+                        refs.add(ref)
+    for ref in sorted(refs):
+        fetch_commit(ref)
+    require(git("rev-parse", cfg["source_stage_commit"] + "^{tree}").stdout.decode().strip()
+            == cfg["source_stage_tree"], "Source-stage tree differs")
+    packet = git_file(cfg["source_packet"]["commit"], cfg["source_packet"]["path"])
+    require(packet is not None and hashlib.sha1(b"blob " + str(len(packet)).encode() + b"\0" + packet).hexdigest()
+            == cfg["source_packet"]["git_blob"], "Original frozen31 packet differs")
+    for ref in (cfg["comparison_base_commit"], cfg["source_stage_commit"]):
+        require(git("merge-base", "--is-ancestor", ref, "HEAD", check=False).returncode == 0,
+                "Immutable comparison/source stage is not an ancestor")
+    with Path(os.environ["GITHUB_ENV"]).open("a") as stream:
+        for name,value in (("FRESH_MAIN_BASE",cfg["comparison_base_commit"]),
+                           ("DOWNSTREAM_REPORT",cfg["output_report"])):
+            require("\n" not in value, "Invalid environment value")
+            print(name+"="+value,file=stream)
+    print("Actual accepted23, original Fourth2, and fixed31 snapshots bound.")
+
+
+def baseline_guard(cfg):
+    for path in cfg["protected_tools"]:
+        current = Path(path).read_bytes() if Path(path).is_file() else None
+        require(current == git_file(cfg["comparison_base_commit"],path),
+                "Protected base file changed: "+path)
+    for name in ("expected_existing50_source_files","expected_existing50_registry_files",
+                 "expected_existing23_source_files","expected_existing23_registry_files"):
+        for path,pin in cfg[name].items():
+            current=check_file(path,pin)
+            require(current==git_file(cfg["comparison_base_commit"],path),
+                    "An accepted source or registration changed")
+    for name in ("expected_existing50_projects","expected_existing23_projects"):
+        for project,item in cfg[name].items():
+            require(read_json("lean/registry.d/"+project+".json")=={project:item},
+                    "An accepted project registration differs")
+    for module,fingerprint in cfg["expected_existing112_sha256"].items():
+        path=module_path(module)
+        require(sha(path)==fingerprint and Path(path).read_bytes()
+                ==git_file(cfg["comparison_base_commit"],path),"Foundation source changed")
+    fourth=cfg["fourth2"]
+    require(fourth["foundation_adoption"]["comparison_base_commit"]==cfg["comparison_base_commit"]
+            and fourth["current23_acceptance"]==cfg["accepted23"],
+            "Actual Fourth2 comparison-base adoption differs")
+    for pin in list(fourth["selected_sources"].values())+[fourth["registry"]]:
+        require(check_file(pin["path"],pin)==git_file(cfg["comparison_base_commit"],pin["path"]),
+                "Original Fourth2 adoption bytes differ")
+
+def source_guard():
+    cfg, root = settings()
+    baseline_guard(cfg)
+    check_file(root / "SOURCE_REVISION_MAP.json", cfg["source_revision_map"])
+    changed = {}
+    for line in git("diff", "--name-status", cfg["comparison_base_commit"], "HEAD", "--", "lean").stdout.decode().splitlines():
+        cells = line.split("\t")
+        require(len(cells) == 2, "Unexpected rename or ambiguous active Lean diff")
+        changed[cells[1]] = cells[0]
+    expected_paths = set(cfg["source_files"]) | set(cfg["registry_files"])
+    require(set(changed) == expected_paths and set(changed.values()) == {"A"},
+            "Changed-only gate must add exactly the fixed31 sources and21 registries")
+    for paths in (cfg["source_files"], cfg["registry_files"], cfg["reports"]):
+        for path, pin in paths.items():
+            raw = check_file(path, pin)
+            require(git_file(os.environ["GITHUB_SHA"], path) == raw
+                    and git_file(cfg["source_stage_commit"], path) == raw,
+                    "Reviewed source stage/current Git bytes differ: " + path)
+    for name, project in cfg["projects"].items():
+        require(read_json("lean/registry.d/" + name + ".json") == {name: project},
+                "Selected project differs")
+    for module, fingerprint in cfg["preservation_import_closure_sha256"].items():
+        path = module_path(module)
+        require(Path(path).is_file() and not Path(path).is_symlink() and sha(path) == fingerprint,
+                "Retained closure source differs: " + module)
+        require(git_file(os.environ["GITHUB_SHA"], path) == Path(path).read_bytes(),
+                "Uncommitted closure source")
+    module_spec = importlib.util.spec_from_file_location("p196_post23_lean_source", "tools/lean_source.py")
+    parser = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(parser)
+    # The pinned parser's interface is checked in the fixture/static review.
+    imports = {}
+    for module in cfg["preservation_import_closure_sha256"]:
+        imports[module] = parser.imports(Path(module_path(module)).read_text())
+    roots = {module_name(p) for p in cfg["source_files"]}
+    seen, todo = set(), list(roots)
+    while todo:
+        module = todo.pop()
+        if module in seen or module == "Std":
+            continue
+        require(module in imports, "Missing local import: " + module)
+        seen.add(module)
+        todo.extend(imports[module])
+    require(seen == set(cfg["current_import_closure_sha256"]), "Actual selected import closure differs")
+    preserved = {p: sha(p) for p in cfg["protected_tools"] if Path(p).is_file()}
+    bound = {
+        "schema": 1, "status": "source-bindings-checked-before-build",
+        "source_commit": os.environ["GITHUB_SHA"], "source_stage_commit": cfg["source_stage_commit"],
+        "main_base": cfg["comparison_base_commit"], "comparison_base_kind": cfg["comparison_base_kind"],
+        "source_files": cfg["source_files"], "modules": sorted(roots), "projects": cfg["projects"],
+        "current_import_closure_sha256": cfg["preservation_import_closure_sha256"],
+        "selected_import_closure_sha256": cfg["current_import_closure_sha256"],
+        "preserved_files_sha256": preserved, "normal_main_workflow_unchanged": True,
+        "unrelated_global_registry_equality_required": False,
+    }
+    write_json(Path(os.environ["RUNNER_TEMP"], "w20-downstream-input-binding.json"), bound)
+    print("Exactly31 new sources,21 groups and63 endpoints bound;112 foundation sources unchanged.")
+
+def object_api(root):
+    return runpy.run_path(str(root / "gate/accepted50_cache.py"))
+
+
+def cache_guard():
+    cfg, root = settings()
+    temp=Path(os.environ["RUNNER_TEMP"])
+    first_path=temp/"w20-foundation23-intake.json"
+    fourth_path=temp/"w20-fourth2-intake.json"
+    first,fourth=read_json(first_path),read_json(fourth_path)
+    require(first["status"]=="accepted23-and-authenticated-full110-restored"
+            and first["accepted23"]==cfg["accepted23"]
+            and first["source_commit"]==fourth["source_commit"]==os.environ["GITHUB_SHA"]
+            and first["inputs_sha256"]==fourth["inputs_sha256"]==os.environ["INPUTS_SHA256"]
+            and first["helper_sha256"]==sha(root/"gate/foundation23.py")
+            and fourth["helper_sha256"]==sha(root/"gate/fourth2_cache.py"),
+            "Foundation intakes are not bound to this exact source")
+    require(fourth["schema"]=="p196-fourth2-genuine-cache-intake-receipt-v1"
+            and fourth["status"]=="TWO_AUTHENTIC_ACCEPTED_FOURTH53_ENTRIES_MERGED"
+            and fourth["foundation23_intake_sha256"]==sha(first_path)
+            and fourth["accepted23_identity"]==cfg["accepted23"]
+            and fourth["foundation_adoption"]==cfg["fourth2"]["foundation_adoption"]
+            and fourth["ledger_before_sha256"]==first["ledger_after_closure_sha256"]
+            and fourth["existing110_outputs_unchanged"] is True
+            and fourth["actual_archived_entries_merged"]==2
+            and fourth["restored_output_count"]==14
+            and fourth["archived_ledger_bulk_replaced"] is False
+            and fourth["replay_keys_synthesized"] is False
+            and fourth["c_outputs_regenerated"] is False
+            and fourth["compiler_or_checker_executed"] is False,
+            "Fourth2 selective original-ledger contract differs")
+    fixture_path=temp/"w20-foundation31-fixtures.json"
+    fixture=read_json(fixture_path)
+    require(fixture["status"]=="passed" and fixture["tests_run"]==cfg["fixture_contract"]["tests"]
+            and fixture["failures"]==fixture["errors"]==fixture["returncode"]==0
+            and fixture["source_commit"]==os.environ["GITHUB_SHA"]
+            and fixture["inputs_sha256"]==os.environ["INPUTS_SHA256"]
+            and fixture["foundation_sha256"]==sha(root/"gate/foundation23.py")
+            and fixture["fourth2_sha256"]==sha(root/"gate/fourth2_cache.py")
+            and fixture["test_source_sha256"]==sha(root/"gate/test_foundation31.py")
+            and fixture["log_sha256"]==sha(temp/"w20-foundation31-fixtures.log")
+            and fixture["process_virtual_memory_limit_bytes"]==2147483648
+            and fixture["command_wall_limit_seconds"]==120
+            and fixture["compiler_or_checker_executed"] is False
+            and fixture["live_cache_or_ledger_modified"] is False,
+            "Exact bounded foundation fixtures did not pass")
+    raw_ledger=Path("lean/.lake/kernel-replay-ok.json").read_bytes()
+    ledger=json.loads(raw_ledger)
+    require(digest(raw_ledger)==fourth["ledger_after_sha256"] and len(ledger)==6560,
+            "Actual merged ledger identity differs")
+    prior_raw=Path(temp/"w20-foundation23-compact/kernel-replay-ledger.json").read_bytes()
+    prior=json.loads(prior_raw)
+    require(digest(prior_raw)==cfg["accepted23"]["actual_ledger"]["sha256"]
+            and len(prior)==6558 and set(ledger)-set(prior)==set(cfg["fourth2"]["selected_keys"])
+            and all(ledger[m]==key for m,key in prior.items())
+            and fourth["selected_actual_ledger_entries"]==cfg["fourth2"]["selected_keys"],
+            "Only the two genuine original Fourth keys may extend actual23")
+    objects={**first["objects"],**fourth["objects"]}
+    require(len(first["objects"])==110 and len(objects)==112
+            and set(objects)==set(cfg["expected_existing112_sha256"]), "Foundation112 scope differs")
+    api,toolchain=object_api(root),Path("lean/lean-toolchain").read_text().strip()
+    output_files={p:pin for p,pin in first["old_archive_files"].items()
+                  if p!=".lake/kernel-replay-ok.json"}
+    for p,pin in cfg["fourth2"]["archive_members"].items():
+        if p.startswith("lean/.lake/") and p!="lean/.lake/kernel-replay-ok.json":
+            output_files[p[5:]]=pin
+    require(len(output_files)==784, "Actual112 seven-output union differs")
+    for p,pin in output_files.items():
+        check_file(Path("lean")/p,pin)
+    ledger_entries={m:ledger.get(m) for m in objects}
+    peers=first["receipt_authenticated_unselected_keys"]
+    for module,obj in objects.items():
+        base=Path("lean/.lake/build/lib/lean",*module.split("."))
+        require(api["object_key"](module,toolchain)==obj["actual_object_key"]
+                and sha(str(base)+".olean")==obj["olean_sha256"]
+                and sha(str(base)+".trace")==obj["trace_sha256"],"Actual foundation object changed")
+        if module in peers:
+            require(ledger.get(module) is None and peers[module]["accepted_key"]==obj["actual_object_key"],
+                    "Documented peer absence changed")
+        else:
+            require(ledger.get(module)==obj["actual_object_key"],"Actual foundation key differs")
+    accepted={**first["accepted50_module_keys"],**first["accepted_module_keys"],
+              **fourth["selected_actual_ledger_entries"]}
+    require(len(accepted)==75 and all(ledger.get(m)==k for m,k in accepted.items()),
+            "Prior75 accepted keys differ")
+    selected={module_name(p) for p in cfg["source_files"]}
+    for module in selected:
+        require(module not in ledger,"A new31 module already has an unbound saved key")
+        stem=module.replace(".","/")
+        for prefix in (".lake/build/lib/lean/",".lake/build/ir/"):
+            path=Path("lean",prefix+stem)
+            require(not any(path.parent.glob(path.name+".*")),"An unbound new31 output exists")
+    costs=dict(first["prior_object_resources"])
+    for module,row in fourth["prior_object_resources"].items():
+        obj=objects[module]
+        require(row["accepted_key"]==obj["actual_object_key"]
+                and row["olean_sha256"]==obj["olean_sha256"] and row["trace_sha256"]==obj["trace_sha256"]
+                and numeric_cost(row["compile_replay_seconds"]),"Fourth original resource/object mismatch")
+        costs[module]={**obj,"known_same_object_compile_replay_seconds":row["compile_replay_seconds"],
+                       "earlier_historical_cost_unknown":True,"original_cost_record":row,
+                       "zero_lifetime_cost_inferred":False}
+    require(set(costs)==set(objects),"Object resource coverage differs")
+    for module,row in costs.items():
+        require(row["actual_object_key"]==objects[module]["actual_object_key"]
+                and numeric_cost(row["known_same_object_compile_replay_seconds"]),
+                "Original object resource identity differs")
+    bound=read_json(temp/"w20-downstream-input-binding.json")
+    bound.update(status="actual112-foundation-bound-before-fixed31",
+        accepted23=cfg["accepted23"],fourth2_foundation_adoption=cfg["fourth2"]["foundation_adoption"],
+        foundation_intake_sha256=sha(first_path),fourth2_intake_sha256=sha(fourth_path),
+        foundation_fixture_receipt_sha256=sha(fixture_path),
+        authenticated_foundation_objects=objects,foundation_ledger_entries=ledger_entries,
+        accepted_prior_module_keys=accepted,receipt_authenticated_unselected_keys=peers,
+        prior_object_resources=costs,foundation_output_files=output_files,
+        prebuild_ledger_sha256=digest(raw_ledger),prebuild_ledger_entries=len(ledger),
+        no_ledger_keys_synthesized=True,ledger_modified_by_guard=False)
+    (temp/"w20-foundation31-prebuild-ledger.json").write_bytes(raw_ledger)
+    write_json(temp/"w20-downstream-cache-binding.json",bound)
+    print("All112 actual objects,75 prior selected keys,seven absences and original resources bound.")
+
+
+def report():
+    cfg,root=settings()
+    temp=Path(os.environ["RUNNER_TEMP"])
+    raw=temp/"w20-downstream-verification.json"
+    receipt,bound=read_json(raw),read_json(temp/"w20-downstream-cache-binding.json")
+    require(receipt["status"]=="passed" and receipt["errors"]==[]
+            and receipt["source_commit"]==os.environ["GITHUB_SHA"]
+            and receipt["base"]==cfg["comparison_base_commit"]
+            and set(receipt["requested_build_modules"])==set(bound["modules"])
+            and set(receipt["requested_audit_projects"])==set(cfg["projects"]),
+            "Canonical identity or selected scope differs")
+    require(receipt["toolchain"]==Path("lean/lean-toolchain").read_text().strip()
+            and receipt["verification_script_sha256"]==sha("tools/verify.py")
+            and receipt["verification_support_sha256"]["lean_source.py"]==sha("tools/lean_source.py"),
+            "Canonical tool identity differs")
+    for phase in ("rules","build","kernel_replay","axioms"):
+        require(receipt["phases"][phase]["status"]=="passed"
+                and not receipt["phases"][phase].get("errors",[]),"Canonical phase failed")
+    build,replay,axioms=(receipt["phases"][p] for p in ("build","kernel_replay","axioms"))
+    require(build["selected_module_count"]==31 and build["returncode"]==0,"Build coverage differs")
+    require(replay["module_count"]==replay["requested_replay_count"]==31
+            and replay["accepted_unchanged_count"]==replay["incomplete_count"]==0
+            and set(replay["accepted_module_keys"])==set(bound["modules"]),
+            "All31 new modules require first official replay")
+    require(axioms["endpoint_entries_checked"]==63
+            and set(receipt["endpoint_audits"])==set(cfg["projects"]),"Endpoint coverage differs")
+    resource_path=temp/"w20-resource-monitor.json"
+    resource=read_json(resource_path)
+    require(resource["status"]=="passed" and resource["canonical_returncode"]==0
+            and resource["violations"]==[] and resource["source_commit"]==os.environ["GITHUB_SHA"]
+            and resource["invocation_limit_seconds"]==resource["module_limit_seconds"]==1200
+            and resource["memory_limit_bytes"]==6442450944,"Resource acceptance differs")
+    require(resource["command"]==["python3","tools/verify.py","--changed",
+            cfg["comparison_base_commit"],"--report-json",str(raw)]
+            and resource["monitor_sha256"]==sha(root/"gate/resource_monitor.py")
+            and resource["canonical_verifier_sha256"]==sha("tools/verify.py"),
+            "Resource command/code identity differs")
+    require(resource["worker_environment"]=={"LEAN_NUM_THREADS":"1","KERNEL_REPLAY_JOBS":"1",
+            "KERNEL_REPLAY_BATCH_SIZE":"1","KERNEL_REPLAY_CHUNK_SIZE":"1"}
+            and resource["replay_ledger_modified_by_monitor"] is False
+            and all(numeric_cost(x) for x in resource["module_totals_seconds"].values()),
+            "Worker/ledger/resource contract differs")
+    for name,field in (("w20-foundation23-intake.json","foundation_intake_sha256"),
+                       ("w20-fourth2-intake.json","fourth2_intake_sha256"),
+                       ("w20-foundation31-fixtures.json","foundation_fixture_receipt_sha256")):
+        require(sha(temp/name)==bound[field],"Intake evidence changed during verification")
+    api,ledger=object_api(root),read_json("lean/.lake/kernel-replay-ok.json")
+    before=read_json(temp/"w20-foundation31-prebuild-ledger.json")
+    require(sha(temp/"w20-foundation31-prebuild-ledger.json")==bound["prebuild_ledger_sha256"]
+            and len(before)==6560 and len(ledger)==6591
+            and set(ledger)-set(before)==set(bound["modules"])
+            and all(ledger[m]==k for m,k in before.items()),
+            "Canonical ledger must preserve the actual map and add exactly31 official keys")
+    for path,pin in bound["foundation_output_files"].items():
+        check_file(Path("lean")/path,pin)
+    costs,deps={},{}
+    for module,key in replay["accepted_module_keys"].items():
+        require(ledger.get(module)==key==api["object_key"](module,receipt["toolchain"]),
+                "New accepted object/trace/ledger mismatch")
+        require(module in resource["module_totals_seconds"],"Missing new-module resource observation")
+        current=resource["module_totals_seconds"][module]
+        require(numeric_cost(current),"New compile plus replay exceeds1200 seconds")
+        costs[module]={"actual_accepted_key":key,"actual_object_key":key,
+            "recognized_current_compile_replay_seconds":current,"recognized_prior_compile_seconds":0,
+            "known_same_object_compile_replay_seconds":current,
+            "earlier_historical_cost_unknown":False,"no_historical_cost_reset":True}
+    for module,obj in bound["authenticated_foundation_objects"].items():
+        require(api["object_key"](module,receipt["toolchain"])==obj["actual_object_key"]
+                and ledger.get(module)==bound["foundation_ledger_entries"][module],
+                "An authentic foundation object or saved entry changed")
+        require(resource["module_totals_seconds"].get(module,0)==0
+                and not any(x.get("module")==module for x in resource["invocations"]),
+                "An unchanged foundation received a redundant compiler/checker invocation")
+        previous=bound["prior_object_resources"][module]
+        require(previous["actual_object_key"]==obj["actual_object_key"]
+                and numeric_cost(previous["known_same_object_compile_replay_seconds"]),
+                "Original same-object cost identity differs")
+        deps[module]=dict(previous,recognized_current_compile_replay_seconds=0,
+                          current_gate_selected=False,no_historical_cost_reset=True)
+    for module,key in bound["accepted_prior_module_keys"].items():
+        require(ledger.get(module)==key,"Prior accepted key was not preserved")
+    for path,pin in cfg["source_files"].items():
+        check_file(path,pin)
+        require(receipt["source_modules_sha256"][module_name(path)]==pin["sha256"],
+                "Canonical selected source differs")
+    requested=[]
+    for name,project in cfg["projects"].items():
+        check_file("lean/registry.d/"+name+".json",cfg["registry_files"]["lean/registry.d/"+name+".json"])
+        audit=receipt["endpoint_audits"][name]
+        require(set(audit["requested"])==set(audit["observed_axioms"])==set(project["endpoints"])
+                and all(set(xs)<=ALLOWED_AXIOMS for xs in audit["observed_axioms"].values()),
+                "Endpoint or axiom correspondence differs")
+        requested.extend(audit["requested"])
+    require(len(requested)==len(set(requested))==63,"Exact unique endpoint union differs")
+    tree={"modules":receipt["source_modules_sha256"],"registry":receipt["registry_sha256"],
+          "toolchain":receipt["toolchain"]}
+    require(digest(json.dumps(tree,sort_keys=True).encode())==receipt["source_tree_sha256"],
+            "Canonical tree fingerprint differs")
+    for path,value in bound["preserved_files_sha256"].items():
+        require(sha(path)==value,"Protected input changed during verification")
+    bound.update(current_object_resource_costs=costs,unchanged_foundation_object_resources=deps,
+        resource_monitor_sha256=sha(root/"gate/resource_monitor.py"),
+        resource_receipt_sha256=sha(resource_path),known_prior_plus_current_resource_bound_seconds=1200,
+        all75_prior_selected_keys_preserved=True,all112_foundation_objects_preserved=True,
+        zero_lifetime_cost_inferred=False)
+    out=Path(cfg["output_report"]);out.mkdir(parents=True,exist_ok=True)
+    (out/"verification.json").write_bytes(raw.read_bytes())
+    (out/"resource-monitor.json").write_bytes(resource_path.read_bytes())
+    write_json(out/"source_manifest.json",{"source_commit":receipt["source_commit"],
+        "base_commit":receipt["base"],"source_files":cfg["source_files"]})
+    write_json(out/"cache-binding.json",bound)
+    write_json(out/"cohorts.json",{"accepted23":cfg["accepted23"],"fourth2":cfg["fourth2"],
+        "selected_projects":cfg["projects"],"counts":cfg["counts"],
+        "original_frozen31_packet":cfg["source_packet"],"proof_only_revision":cfg["source_revision_map"]})
+    start,end="<!-- w20-post23-31:start -->","<!-- w20-post23-31:end -->"
+    report_prefix=out.relative_to("reports").as_posix()
+    for name in cfg["projects"]:
+        path=Path("reports",name+".md");text=path.read_text()
+        require(len(re.findall(r"^(?:Status:|UNCOMPILED:)",text,flags=re.M))==1,
+                "Report must retain one canonical status line")
+        text=re.sub(r"^(?:Status:|UNCOMPILED:).*$",
+            "Status: LEAN-VERIFIED for the registered endpoints and their stated hypotheses.",
+            text,count=1,flags=re.M)
+        text=re.sub(r"^# Source-only:\s*","# ",text,count=1,flags=re.I)
+        require(start not in text and end not in text,"Unexpected earlier fixed31 report block")
+        block=(start+"\n\n## Changed-only canonical verification\n\nVerification: source "
+            +receipt["source_commit"]+" against adopted accepted foundation "+receipt["base"]
+            +" passed the unchanged verifier for31 new modules,21 groups and63 endpoints. "
+            "All31 received first official replay. All112 authentic foundation objects and75 prior selected keys "
+            "remained unchanged, with zero new foundation compiler/checker invocations. "
+            "The seven peer ledger absences retain their original receipt-authenticated object provenance. "
+            "Only the two Fourth53 entries read from the genuine original saved ledger were merged before this gate. "
+            "Historical object-bound resource costs and original limit qualifications remain explicit; "
+            "the new modules satisfy the unchanged6GiB/1200-second resource contract. "
+            "No cap witness or P196 resolution is asserted.\n\n"
+            "[Canonical receipt]("+report_prefix+"/verification.json) | "
+            "[Source manifest]("+report_prefix+"/source_manifest.json) | "
+            "[Object and resource binding]("+report_prefix+"/cache-binding.json)\n\n"+end+"\n")
+        path.write_text(text.rstrip()+"\n\n"+block)
+    print("Fixed31 accepted:63 audits;112 foundation objects and75 prior keys preserved.")
+
+def artifact_record():
+    cfg, _ = settings()
+    out = Path(cfg["output_report"])
+    source = read_json(out / "artifact-source.json")
+    require(os.environ["ACCEPTED_ARTIFACT_ID"].isdigit(), "Accepted artifact ID missing")
+    record = {"schema": 1, "repository": cfg["repository"], "workflow": cfg["workflow"],
+              "run_id": int(os.environ["GITHUB_RUN_ID"]), "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "source_commit": os.environ["GITHUB_SHA"], "artifact_name": source["artifact_name"],
+              "artifact_id": int(os.environ["ACCEPTED_ARTIFACT_ID"]),
+              "artifact_url": os.environ["ACCEPTED_ARTIFACT_URL"],
+              "artifact_digest": os.environ["ACCEPTED_ARTIFACT_DIGEST"],
+              "archive_sha256": source["archive_sha256"]}
+    write_json(out / "artifact.json", record)
+
+
+def publish():
+    cfg, _ = settings()
+    branch = cfg["branch"]
+    remote = git("ls-remote", "origin", "refs/heads/" + branch).stdout.decode().split()
+    require(remote and remote[0] == os.environ["GITHUB_SHA"], "Owned CI ref advanced; do not overwrite it")
+    sys.path.insert(0, "tools")
+    import research_catalog
+    explicit = {"docs/audit/checkpoint_audit.json", "docs/audit/frozen_source_map.tsv"}
+    explicit.update(cfg["reports"])
+    explicit.update(p.as_posix() for p in Path(cfg["output_report"]).iterdir() if p.is_file())
+    allowed = explicit | set(research_catalog.OUTPUTS)
+    subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+    subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+    subprocess.run(["git", "add", "--"] + sorted(allowed), check=True)
+    staged = set(git("diff", "--cached", "--name-only").stdout.decode().splitlines())
+    require(staged <= allowed, "Unexpected publication staging path")
+    if staged:
+        subprocess.run(["git", "commit", "-m", "Record fixed31 canonical acceptance and genuine foundation reuse"], check=True)
+        subprocess.run(["git", "push", "origin", "HEAD:refs/heads/" + branch], check=True)
+
+
+if __name__ == "__main__":
+    commands={"bootstrap":bootstrap,"source":source_guard,"cache":cache_guard,
+              "report":report,"artifact":artifact_record,"publish":publish}
+    require(len(sys.argv)==2 and sys.argv[1] in commands,"Unknown gate subcommand")
+    commands[sys.argv[1]]()

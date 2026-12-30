@@ -1,0 +1,63 @@
+function checkExtraTwelveLineage(I,H){
+ const J=JSON.stringify,checks=[],stages=[],joins=[],ck=(n,p,d)=>{checks.push({name:n,pass:!!p,...(d===undefined?{}:{detail:d})});if(!p)throw new Error(n);},same=(n,a,b)=>ck(n,J(a)===J(b),{actual:H.pin(J(a)),expected:H.pin(J(b))});
+ const P=I.parent.json,S=I.selection.json,labels=[[5,1,6],[5,1,7],[5,1,15],[5,1,16],[9,1,4],[9,1,13],[10,1,7],[10,1,16],[15,0,7],[15,0,16],[15,1,5],[15,1,14]],labelSet=new Set(labels.map(J));
+ const indices=[];P.parameters.forEach((p,i)=>{if(labelSet.has(J([p.V,p.K,p.x])))indices.push(i);});
+ ck("complete228 seed indices",indices.length===228);
+ same("complete12by19 parameters",S.seed_parameters.map(p=>[p.V,p.K,p.x,p.y]),labels.flatMap(t=>Array.from({length:19},(_,y)=>[...t,y])));
+ same("all parent parameter records",S.seed_parameters,indices.map(i=>({...P.parameters[i],parent_index:i})));
+ same("literal twelve-coordinate seed formula",S.stages[0].states,S.seed_parameters.map(({V,K,x,y})=>[18,11,6,13,16,15,9,7,5+Math.floor((V+K)/10),(V+1)%10+(V+K)%10,x,y]));
+ function project(chain,first,name){
+  let previous=[...first].sort((a,b)=>a-b);const out=[];
+  for(let j=0;j<chain.length;j++){
+   const p=chain[j];
+   if(j===0){out.push({phase:p.phase,states:previous.map(i=>p.states[i]),parent_chain:name,parent_indices:previous,edges:[],parent_edge_indices:[]});continue;}
+   const from=new Map(previous.map((v,i)=>[v,i])),chosen=[];
+   p.edges.forEach((e,i)=>{if(from.has(e[0]))chosen.push({e,i});});
+   ck(name+"/"+p.phase+"/full saved edge bounds",chosen.every(({e})=>e.length===3&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<chain[j-1].states.length&&(e[1]===0||e[1]===1)&&Number.isInteger(e[2])&&e[2]>=0&&e[2]<p.states.length));
+   const next=[...new Set(chosen.map(({e})=>e[2]))].sort((a,b)=>a-b),to=new Map(next.map((v,i)=>[v,i]));
+   out.push({phase:p.phase,states:next.map(i=>p.states[i]),parent_chain:name,parent_indices:next,edges:chosen.map(({e})=>[from.get(e[0]),e[1],to.get(e[2])]),parent_edge_indices:chosen.map(({i})=>i)});
+   previous=next;
+  }
+  return out;
+ }
+ const early=project(P.early_stages,indices,"early_stages"),last=early.at(-1),common0=P.common_stages[0];
+ ck("same actual phase36 join",last.phase===36&&common0.phase===36);
+ const byOriginal=new Map(common0.original_indices.map((v,i)=>[v,i]));
+ const join36=last.parent_indices.map((n,i)=>({early_local:i,early_parent:n,saved_original:P.at36_mapping_to_saved[n],common_parent:byOriginal.get(P.at36_mapping_to_saved[n])}));
+ ck("all598 full-row joins",join36.length===598&&join36.every(r=>r.common_parent!==undefined&&J(last.states[r.early_local])===J(common0.states[r.common_parent])));
+ same("complete saved phase36 map",S.join36,join36);joins.push({phase:36,records:join36});
+ const common=project(P.common_stages,join36.map(r=>r.common_parent),"common_stages"),byRow=new Map(last.states.map((q,i)=>[J(q),i]));
+ const remap=common[0].states.map(q=>byRow.get(J(q)));
+ ck("phase36 row bijection",remap.every(i=>i!==undefined)&&new Set(remap).size===last.states.length);
+ const full=[...early,...common.slice(1).map((s,i)=>i?s:{...s,edges:s.edges.map(e=>[remap[e[0]],e[1],e[2]])})];
+ same("all24 selected stages including all edges",S.stages,full);
+ for(const[field,name]of[["branchA","twelve_fourteen_branch"],["branchB","other45_branch"]]){
+  const chain=P[name],byRow45=new Map(chain[0].states.map((q,i)=>[J(q),i]));
+  const join45=full.at(-1).states.map((q,i)=>({common_local:i,branch_parent:byRow45.get(J(q))})).filter(r=>r.branch_parent!==undefined);
+  same("full saved conditional history "+field,S[field],{join45,stages:project(chain,join45.map(r=>r.branch_parent),name)});
+  joins.push({phase:45,branch:field,records:join45});
+ }
+ same("exact V11 shared final45",full.at(-1).states,I.v11_generation.json.stages.find(s=>s.phase===45).states);
+ ck("no conditional1214 branch needed",S.branchA.join45.length===0&&S.branchA.stages.every(s=>s.states.length===0));
+ ck("old other45 branch covers all11",S.branchB.join45.length===11);
+ same("old phase45 source order",S.branchB.stages[0].states,full.at(-1).states);
+ ck("old next46 empty",S.branchB.stages[1].phase===46&&S.branchB.stages[1].states.length===0&&S.branchB.stages[1].edges.length===0);
+ let width=12;
+ for(let i=0;i<full.length;i++){
+  const s=full[i];ck("phase order "+s.phase,s.phase===22+i);
+  if(i)width-=full[i-1].phase%4===0?1:0;
+  ck("bounded width"+s.phase,s.states.every(q=>q.length===width&&q.every(n=>Number.isInteger(n)&&n>=0&&n<=18)));
+  ck("unique rows"+s.phase,new Set(s.states.map(J)).size===s.states.length);
+  const keys=s.states.map(q=>q.reduce((a,n)=>19n*a+BigInt(n),0n));
+  ck("strict exact base19 ordering"+s.phase,keys.every((k,j)=>j===0||keys[j-1]<k));
+  if(i)ck("all selected carry/index bounds"+s.phase,s.edges.every(e=>e.length===3&&e[0]>=0&&e[0]<full[i-1].states.length&&(e[1]===0||e[1]===1)&&e[2]>=0&&e[2]<s.states.length));
+  if(s.phase===27)ck("exact actual27 prefix",s.states.every(q=>J(q.slice(0,7))==="[14,13,6,4,6,5,2]"));
+  if(s.phase===36)ck("exact actual36 fifth",s.states.every(q=>q[4]===13));
+  if(s.phase===45)ck("global45 target avoids TenNine",s.states.every(q=>J(q.slice(0,4))==="[4,5,12,9]"));
+  stages.push({phase:s.phase,width,rows:s.states.length,edges:s.edges.length,parent_chain:s.parent_chain,rows_pin:H.pin(J(s.states)),edges_pin:H.pin(J(s.edges)),indices_pin:H.pin(J(s.parent_indices)),edge_indices_pin:H.pin(J(s.parent_edge_indices))});
+ }
+ const counts={seeds:228,source_stages:24,rows:full.reduce((n,s)=>n+s.states.length,0),edges:full.reduce((n,s)=>n+s.edges.length,0),final45:11,existing46:0};
+ ck("exact row/edge totals",counts.rows===18189&&counts.edges===28410);
+ ck("source qualifications",S.original_model_calls===0&&S.Lean_invocations===0&&S.width_lower_bound===12&&S.status==="COMPUTATIONAL_ONLY_NOT_LEAN_VERIFIED");
+ return{schema:"p196-extra-twelve-author-lineage-comparison-v1",status:"STATIC_SAVED_EDGE_PROJECTION_PASS_NOT_NATIVE",inputs:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),counts:{checks:checks.length,...counts},checks,stages,joins,transition_evaluations:0,model_calls:0,Lean_invocations:0};
+}

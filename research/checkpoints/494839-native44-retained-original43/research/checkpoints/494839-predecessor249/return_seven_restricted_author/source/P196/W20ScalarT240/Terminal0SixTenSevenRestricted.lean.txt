@@ -1,0 +1,91 @@
+import P196.W20ScalarT240.Terminal0SixTenSevenFourth
+import P196.W20ScalarT240.Terminal5TenThreeZeroActual
+import P196.W20ScalarT240.Terminal5TenThreeOneActual
+import P196.W20ScalarT240.Terminal5ThreeFourthActual
+
+/-! Reuse the independently supplied phase5 fourth-coordinate exclusions.
+The conclusion retains the actual phase1 and phase3 suffix carries. -/
+namespace W20ScalarT240.Terminal0SixTenSeven
+open ExceptionalPrefix ActualPrefixForward ColumnNormalization
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem small_fourth_selection (n : Nat) (hn : n≤3)
+    (h0 : n≠0) (h1 : n≠1) (h3 : n≠3) : n=2 := by omega
+
+private theorem two_binary_bits (b c : Nat) (hb : b≤1) (hc : c≤1)
+    (he : 2=2*b+c) : b=1 ∧ c=0 := by omega
+
+private theorem four_plus_zero (c : Nat) (he : 4=4+c) : c=0 := by omega
+
+theorem caps_base_1736107_restricted
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 6≤width)
+    (y : Nat) (hy : y=15 ∨ y=16)
+    (hentry : (rows.getD base []).take 6=[17,3,6,10,7,y]) :
+    highCarryAt (rows.getD (base+3) []) (scalarCarry (base+3)) 5=0 ∧
+      (y=15 → highCarryAt (rows.getD (base+1) []) (scalarCarry (base+1)) 5=1 ∧
+        (rows.getD (base+5) []).take 4=[7,10,3,2]) ∧
+      (y=16 → highCarryAt (rows.getD (base+1) []) (scalarCarry (base+1)) 5=0 ∧
+        (rows.getD (base+5) []).take 4=[7,10,3,4]) := by
+  obtain ⟨n,q5,at15,at16⟩ :=
+    caps_base_1736107_phase5_fourth width rows hc base hb hw y hy hentry
+  have hw4 : 4≤width := Nat.le_trans (by decide : 4≤6) hw
+  have n0 : n≠0 := by
+    intro he
+    apply Terminal5TenThreeZero.caps_phase5_71030_excluded width rows hc base hb hw4
+    simpa only [he] using q5
+  have n1 : n≠1 := by
+    intro he
+    apply Terminal5TenThreeOne.caps_phase5_71031_excluded width rows hc base hb hw4
+    simpa only [he] using q5
+  have n3 : n≠3 := by
+    intro he
+    exact Terminal5ThreeFourthGate.caps_phase5_7103_selected_fourth_excluded
+      width rows hc base hb hw4 n (Or.inl he) q5
+  have n5 : n≠5 := by
+    intro he
+    exact Terminal5ThreeFourthGate.caps_phase5_7103_selected_fourth_excluded
+      width rows hc base hb hw4 n (Or.inr (Or.inl he)) q5
+  rcases hy with hy15 | hy16
+  · have prof := at15 hy15
+    have n2 := small_fourth_selection n prof.2 n0 n1 n3
+    obtain ⟨b,eb,_e1⟩ := caps_forward_prefix width rows hc base hb
+      1 (by decide) 5 (by decide) (Nat.le_trans (by decide : 5≤6) hw) 1 (by decide)
+    obtain ⟨c,ec,_e3⟩ := caps_forward_prefix width rows hc base hb
+      3 (by decide) 5 (by decide) (Nat.le_trans (by decide : 5≤6) hw) 1 (by decide)
+    have bb : b.val≤1 := Nat.le_of_lt_succ b.isLt
+    have cb : c.val≤1 := Nat.le_of_lt_succ c.isLt
+    have bEq : highCarryAt (rows.getD (base+1) []) (scalarCarry (base+1)) 5=b.val := eb.symm
+    have cEq : highCarryAt (rows.getD (base+3) []) (scalarCarry (base+3)) 5=c.val := ec.symm
+    have bits := n2.symm.trans prof.1
+    rw [bEq,cEq] at bits
+    obtain ⟨b1,c0⟩ := two_binary_bits b.val c.val bb cb bits
+    refine ⟨cEq.trans c0,?_,?_⟩
+    · intro _
+      refine ⟨bEq.trans b1,?_⟩
+      simpa only [n2] using q5
+    · intro h16
+      exact False.elim ((by decide : (15:Nat)≠16) (hy15.symm.trans h16))
+  · have prof := at16 hy16
+    have n4 : n=4 := by
+      rcases prof.2 with h4 | h5
+      · exact h4
+      · exact False.elim (n5 h5)
+    have c0 := four_plus_zero
+      (highCarryAt (rows.getD (base+3) []) (scalarCarry (base+3)) 5)
+      (n4.symm.trans prof.1)
+    obtain ⟨_,_,_,_,at16cut⟩ :=
+      caps_base_1736107_early_profile width rows hc base hb hw y (Or.inr hy16) hentry
+    refine ⟨c0,?_,?_⟩
+    · intro h15
+      exact False.elim ((by decide : (16:Nat)≠15) (hy16.symm.trans h15))
+    · intro _
+      refine ⟨at16cut hy16,?_⟩
+      simpa only [n4] using q5
+
+#print axioms caps_base_1736107_restricted
+
+end W20ScalarT240.Terminal0SixTenSeven

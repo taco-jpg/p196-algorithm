@@ -1,0 +1,119 @@
+function checkRootFive(api,extract,H,delta,history){
+ const checks=[];const check=(id,pass,detail)=>{checks.push({id,pass:!!pass,...(detail?{detail}:{})});};
+ const sources=new Map(api.whole_sources.map(s=>[s.module,s]));
+ const ownModules=[...new Set(api.own.map(r=>r.module))];
+ check("counts/own",api.own.length===29);check("counts/called",api.called.length===139);
+ check("counts/whole",api.whole_sources.length===28);check("counts/prints",api.prints.length===14);
+ check("sources/unique",sources.size===api.whole_sources.length);
+ for(const s of api.whole_sources){
+  const p=H.pin(s.source_text);check("source/"+s.module+"/identity",JSON.stringify(p)===JSON.stringify(s.pin));
+  check("source/"+s.module+"/path",typeof s.path==="string"&&s.path.endsWith(".lean.txt"));
+ }
+ for(const r of [...api.own,...api.called]){
+  const s=sources.get(r.module),id=r.module+"."+r.name;
+  check(id+"/supplier",!!s&&r.source.git_blob===s.pin.git_blob&&r.source_file===s.path);
+  check(id+"/reconstruction",r.type+r.separator+r.body===r.full);
+  check(id+"/full-pin",JSON.stringify(H.pin(r.full))===JSON.stringify(r.full_pin));
+  check(id+"/type-pin",JSON.stringify(H.pin(r.type))===JSON.stringify(r.type_pin));
+  check(id+"/body-pin",JSON.stringify(H.pin(r.body))===JSON.stringify(r.body_pin));
+  if(s){const q=r.span,start=q.byte_start??q.start_byte,end=q.byte_end??q.end_byte;
+   check(id+"/utf8-span",Array.from(H.utf8(s.source_text).slice(start,end)).join(",")===Array.from(H.utf8(r.full)).join(","));
+   const chars=Number.isInteger(q.char_start)&&Number.isInteger(q.char_end);
+   check(id+(chars?"/char-span":"/byte-only-span-schema"),chars?s.source_text.slice(q.char_start,q.char_end)===r.full:q.char_start===undefined&&q.char_end===undefined);
+  }
+ }
+ for(const mod of ownModules){
+  const s=sources.get(mod),records=extract(s.source_text,s.module,s.pin,s.path,H);
+  const expected=api.own.filter(r=>r.module===mod);
+  check(mod+"/declarations",JSON.stringify(records)===JSON.stringify(expected));
+  check(mod+"/clean",!/\b(sorry|admit|native_decide|unsafe|by_contra)\b/.test(s.source_text));
+  check(mod+"/options",s.source_text.includes("set_option autoImplicit false")&&s.source_text.includes("set_option Elab.async false"));
+  const actual=[...s.source_text.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);
+  const listed=api.prints.filter(p=>p.module===mod).map(p=>p.selector);
+  check(mod+"/prints",JSON.stringify(actual)===JSON.stringify(listed));
+ }
+
+ const own=n=>api.own.find(r=>r.name===n),called=(m,n)=>api.called.find(r=>r.module.endsWith("."+m)&&r.name===n);
+ const a=own("caps_third11_eight_five_sixth_profile"),late=own("caps_phase76_120417_seventh_forced"),closed=own("caps_third11_eight_five_ten_false"),last=own("caps_third11_eight_five_sixth_nine"),incoming=own("incoming_run_five_ten_later_upper"),outgoing=own("run_five_ten_seventh_two");
+ const facts=[
+ ["subjects/eight",ownModules.length===8],
+ ["width/actual7",a.type.includes("(hw : 7≤width)")],
+ ["width/late7",late.type.includes("(hw : 7≤width)")],
+ ["width/incoming9",incoming.type.includes("(hw : 9≤width)")],
+ ["width/outgoing8",outgoing.type.includes("(hw : 8≤width)")],
+ ["width/closed9",closed.type.includes("(hw : 9≤width)")&&last.type.includes("(hw : 9≤width)")],
+ ["actual/same-caps",[a,late,closed,last].every(r=>r.type.includes("capsB width rows=true")&&r.type.includes("base=0 ∨ base=80 ∨ base=160"))],
+ ["actual/branch",[a,closed,last].every(r=>r.type.includes("(base+73) []).getD 2 0=11")&&r.type.includes("(base+73) []).getD 3 0=8")&&r.type.includes("(base+73) []).getD 4 0=5"))],
+ ["actual/two-runs",[a,closed].every(r=>r.body.includes("WholeIncoming.Run base width U V A si")&&r.body.includes("WholeSuffix.Run base width A B C D so"))],
+ ["actual/two-caps-witnesses",[a,closed].every(r=>r.body.includes("WholeIncoming.caps_run width rows hc base hb")&&r.body.includes("WholeSuffix.caps_run width rows hc base hb"))],
+ ["actual/middle11",a.body.includes("have z : A.getD 2 0=11 := hz")&&closed.body.includes("have z : A.getD 2 0=11 := hz")],
+ ["actual/upper10",a.body.includes("have upper : A.getD 5 0≤10")],
+ ["actual/late14102",a.body.includes("caps_phase76_12041_sixth_excluded")&&a.body.includes("D.take 6=[1,2,0,4,1,D.getD 5 0]")],
+ ["profile/nine",own("FiveSixthProfile").body.includes("(a=9 ∧ h=1 ∧ b=9 ∧ v=0 ∧ j=0 ∧ c=1 ∧ w=0 ∧ t=3)")],
+ ["profile/ten-preserves-free-j",own("FiveSixthProfile").body.includes("(a=10 ∧ h=1 ∧ b=1 ∧ v=0 ∧ c=3 ∧ t=7+w)")],
+ ["incoming/six-typed-columns",[3,4,5,6,7,8].every(i=>incoming.body.includes("Column (s "+i+") (s "+(i+1)+")"))],
+ ["incoming/delayed-index",incoming.body.includes("(C.getD 7 0)")&&incoming.body.includes("columns 8 (by decide) (by omega)")],
+ ["incoming/upper7",incoming.type.includes("C.getD 6 0≤9")],
+ ["incoming/conditional-upper8",incoming.type.includes("(C.getD 6 0=9 → C.getD 7 0≤9)")],
+ ["incoming/selected-zero",incoming.body.includes("have low6 : (s 6).loB=0")&&incoming.body.includes("have prev7zero : (s 7).prevB=0")],
+ ["outgoing/typed-columns",[5,6,7].every(i=>outgoing.body.includes("Column (s "+i+") (s "+(i+1)+")"))],
+ ["outgoing/separate-carry-coordinates",outgoing.body.includes("have highC6 : (s 6).hiC=0")&&outgoing.body.includes("have highC7 : (s 7).hiC=0")],
+ ["outgoing/result",outgoing.type.includes("D.getD 5 0=7 ∧ D.getD 6 0=2")],
+ ["late/entry",late.type.includes("take 7=[1,2,0,4,1,7,v]")&&late.type.includes("(hv : v=2 ∨ v=3)")],
+ ["late/conclusion",late.type.includes("v=3 ∧")&&late.type.includes("(base+77)) 6=1")&&late.type.includes("(base+79)) 6=1")],
+ ["late/actual-four-ports",["let c76 := actualInlet rows base 76 7","let c77 := actualInlet rows base 77 6","let c78 := actualInlet rows base 78 6","let c79 := actualInlet rows base 79 6"].every(t=>late.body.includes(t))],
+ ["late/crop7to6",late.body.includes("take 6=\n      step 76 ((rows.getD (base+76) []).take 7)")],
+ ["late/three-actual-transports",[76,77,78].every(t=>late.body.includes("have e"+t+" := caps_late_partial_edge"))],
+ ["late/typed-getD",["fourth","fifth","sixth"].every(n=>late.body.includes("have "+n+" :"))],
+ ["late/required-H3",late.body.includes("(scalarCarry (base+79)) 3=1 := late.2.2.1")],
+ ["late/79-boundary",late.body.includes("LatePrefixBoundary.caps_phase79_partial_edge")],
+ ["late/three-recursions",["have rec5 :","have rec4 :","have rec3 :"].every(t=>late.body.includes(t))],
+ ["late/no-port-identification",late.body.includes("seven_return_arithmetic v c77 c78 c79")],
+ ["closed/upper-pair",closed.body.includes("ten profile upper.1 upper.2")],
+ ["closed/entry7",closed.body.includes("D.take 7=[1,2,0,4,1,7,2]")],
+ ["closed/forced3",closed.body.includes("(by omega) 2 (Or.inl rfl) entry7")],
+ ["survivor/full-eight-fields",[["73",5,9],["74",5,9],["75",5,1],["76",5,3]].every(([phase,i,n])=>last.type.includes("(base+"+phase+") []).getD "+i+" 0="+n))],
+ ["survivor/carries",last.type.includes("(base+73)) 6=1")&&last.type.includes("(base+74)) 5=0")&&last.type.includes("(base+74)) 6=0")&&last.type.includes("(base+75)) 6=0")],
+ ["called/middle",called("Terminal73MiddleThird","incoming_run_middle_adjacent")?.source.git_blob==="b3cfa7bc85fe7fd181f822dcd7077ca5f497aa5f"],
+ ["called/sharp",called("Terminal73ElevenEightFifthActual","caps_third11_eight_fifth_sharp")?.source.git_blob==="a68df8f338bfb1dcdcfc2deb74d3229d4efa4398"],
+ ["called/late14102",called("Terminal76FifthOneSixth","caps_phase76_12041_sixth_excluded")?.source.git_blob==="14102a770c2af7cca042ce1e8f8e682d4a724538"],
+ ["called/low-return",called("Terminal77FourFourthClosed","caps_phase76_zero_four_fifth_refined")?.source.git_blob==="0dc49023e094711d7e391b5bf6a09c56eb06b547"],
+ ["called/outgoingRun",!!called("Terminal73WholeSuffixDefs","Run")],
+ ["called/incomingRun",!!called("Terminal73WholeIncomingDefs","Run")],
+ ["called/high-carry",!!called("ColumnNormalization","highCarryAt_eq")]
+ ];for(const[id,pass]of facts)check(id,pass);
+ for(const original of history){
+  const files=new Map(original.files.map(f=>[f.name,f])),receipt=JSON.parse(files.get("RECEIPT.json").text),id="native/"+original.label;
+  for(const f of files.values())check(id+"/"+f.name+"/identity",JSON.stringify(H.pin(f.text))===JSON.stringify(f.pin));
+  const src=files.get("SOURCE.lean.txt"),out=files.get("STDOUT.txt"),err=files.get("STDERR.txt");
+  check(id+"/source-binding",receipt.source_git_blob===src.pin.git_blob&&receipt.source_sha256===src.pin.sha256&&receipt.source_bytes===src.pin.bytes);
+  check(id+"/stdout",receipt.stdout_sha256===out.pin.sha256);
+  check(id+"/stderr",receipt.stderr_sha256===err.pin.sha256);
+  check(id+"/limits",receipt.timeout_seconds===1200&&receipt.address_space_bytes===6442450944&&receipt.original_invocations===1);
+  const audits=[...out.text.matchAll(/'([^']+)' depends on axioms: \[([^\]]*)\]/g)].map(m=>({name:m[1],axioms:m[2].split(",").map(s=>s.trim()).filter(Boolean)}));
+  check(id+"/audit-count",audits.length===receipt.axiom_prints);
+  if(receipt.status==="PASS"){
+   const s=sources.get(receipt.module);
+   check(id+"/current-source",s?.pin.git_blob===receipt.source_git_blob);
+   check(id+"/success",receipt.exit_code===0&&receipt.object_bytes>0&&!!receipt.object_sha256&&!out.text.includes("error:"));
+   const declared=api.prints.filter(p=>p.module===receipt.module).map(p=>p.qualified_name);
+   check(id+"/selectors",JSON.stringify(declared)===JSON.stringify(audits.map(a=>a.name)));
+   check(id+"/standard-axioms",audits.every(a=>a.axioms.every(x=>["propext","Classical.choice","Quot.sound"].includes(x))));
+  }else{
+   check(id+"/failed-original",receipt.exit_code===1&&receipt.object_bytes===null&&receipt.object_sha256===null);
+   check(id+"/diagnostic",out.text.includes("unknown constant 'Nat.reduceEq'")&&out.text.includes("sorryAx"));
+  }
+ }
+ check("native/five-pass",history.filter(o=>JSON.parse(o.files.find(f=>f.name==="RECEIPT.json").text).status==="PASS").length===5);
+ check("delta/old-identity",JSON.stringify(H.pin(delta.old_full))===JSON.stringify(delta.old));
+ check("delta/new-identity",JSON.stringify(H.pin(delta.current_full))===JSON.stringify(delta.current));
+ let f=delta.old_full;for(const o of delta.operations)f=f.slice(0,o.start_char)+o.new_text+f.slice(o.old_end_char);check("delta/forward",f===delta.current_full);
+ let b=delta.current_full;for(const o of [...delta.operations].reverse())b=b.slice(0,o.start_char)+o.old_text+b.slice(o.current_end_char);check("delta/reverse",b===delta.old_full);
+ const module="P196.W20ScalarT240.Terminal76FifthOneSevenAlgebra";
+ const old=extract(delta.old_full,module,delta.old,"history/13f446.lean.txt",H),now=api.own.filter(r=>r.module===module);
+ check("delta/all-types",old.length===5&&now.length===5&&old.every((r,i)=>r.type===now[i].type));
+ check("delta/four-unchanged",old.slice(0,4).every((r,i)=>r.full===now[i].full));
+ check("delta/prints",JSON.stringify([...delta.old_full.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]))===JSON.stringify([...delta.current_full.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1])));
+ check("delta/import-options",delta.old_full.split("def returnFifth")[0]===delta.current_full.split("def returnFifth")[0]);
+ return{schema:"P196_CP239_FIVE_TEN_INDEPENDENT_COMPARISON_V1",total:checks.length,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks,scope:"Independent source/API/caller/retained original metadata checks only; no compiler, object read, graph or physical query."};
+}

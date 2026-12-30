@@ -1,0 +1,135 @@
+import P196.W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport
+import P196.W20ScalarT240.Terminal21NineNextZeroProfile
+
+namespace W20ScalarT240.Terminal20TenZeroNeutralNine
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport Terminal20ThreeFiveFourteenLowCoreSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+theorem moving_ten_to_zero : ∀ D : Fin 19, ∀ H : Fin 2,
+    (D.val+1)%10+(10+(D.val+H.val)/10)%10=0 →
+    D.val=9 ∧ H.val=0 := by
+  decide +kernel
+
+private theorem one_of_nonzero_bit (c : Nat) (hc : c≤1) (hn : c≠0) : c=1 := by
+  omega
+
+theorem caps_phase20_ten_zero_neutral_nine
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw12 : 12≤width)
+    (h20 : (rows.getD (b+20) []).take 11=[12,15,9,3,3,14,2,16,15,8,10])
+    (hzero : (rows.getD (b+21) []).getD 10 0=0) :
+    let Q (s : Nat) := rows.getD (b+s) []
+    (Q 20).getD 11 0=9 ∧
+      highCarry (b+20) (Q 20) 12=0 ∧
+      lowCarry (b+20) (Q 20) 12=1 ∧
+      highCarry (b+21) (Q 21) 11=1 ∧
+      (Q 21).take 11=[9,5,13,6,8,7,9,13,14,9,0] := by
+  let Q (s : Nat) := rows.getD (b+s) []
+  let D := (Q 20).getD 11 0
+  let eta := highCarry (b+20) (Q 20) 12
+  change (Q 20).take 11=[12,15,9,3,3,14,2,16,15,8,10] at h20
+  change (Q 21).getD 10 0=0 at hzero
+  have hlen (s : Nat) (hs : s≤22) : (Q s).length=width :=
+    (caps_head_data width rows hc (b+s)
+      (by rcases hb with rfl | rfl | rfl <;> omega)).source_length
+  have idx (s : Nat) (hs : s≤22) (j : Nat) (hj : j<12) : j<(Q s).length := by
+    rw [hlen s hs]
+    exact Nat.lt_of_lt_of_le hj hw12
+  have hw11 : 11≤width := Nat.le_trans (by decide : 11≤12) hw12
+  have p20 : (Q 20).take 12=[12,15,9,3,3,14,2,16,15,8,10,D] := by
+    rw [take_succ_getD (Q 20) 11 (idx 20 (by decide) 11 (by decide)),h20]
+    rfl
+  have edge20 := caps_window_partial_edge width rows hc b hb
+    20 (by decide) 12 (by decide) hw12
+  change partialEdgeB 20 ((Q 20).take 12) ((Q 21).take 11) eta=true at edge20
+  rw [p20] at edge20
+  have bounds20 := partial_bounds _ _ _ _ edge20
+  have output := moving_output 20 _ _ _ (by decide) edge20
+  have last := congrArg (fun K : List Nat => K.getD 10 0) output
+  change (D+1)%10+(10+(D+eta)/10)%10=((Q 21).take 11).getD 10 0 at last
+  have jT : 10<((Q 21).take 11).length := by
+    rw [List.length_take,hlen 21 (by decide),Nat.min_eq_left hw11]
+    decide
+  have crop : ((Q 21).take 11).getD 10 0=(Q 21).getD 10 0 := by
+    rw [getD_at ((Q 21).take 11) 10 jT,
+      getD_at (Q 21) 10 (idx 21 (by decide) 10 (by decide))]
+    exact List.getElem_take
+  rw [crop,hzero] at last
+  have found := moving_ten_to_zero
+    ⟨D,Nat.lt_succ_of_le (bounds20.1 D (by simp))⟩
+    ⟨eta,Nat.lt_succ_of_le bounds20.2⟩ last
+  change D=9 ∧ eta=0 at found
+  have low12 : lowCarry (b+20) (Q 20) 12=1 := by
+    unfold lowCarry
+    rw [p20,found.1]
+    rcases hb with rfl | rfl | rfl <;> decide
+  have actual20 : edgeB width (b+20) (Q 20) (Q 21)=true := by
+    have he := caps_edge width rows hc (b+20)
+      (by rcases hb with rfl | rfl | rfl <;> decide)
+    have next : (b+20+1)%240=b+21 := by
+      rcases hb with rfl | rfl | rfl <;> decide
+    simpa only [next] using he
+  have nonzero : highCarry (b+21) (Q 21) 11≠0 := by
+    intro zero
+    exact MovingNineTail.moving_nine_tail_impossible
+      width (b+20) (b+21) (Q 20) (Q 21) 12 actual20
+      (by rcases hb with rfl | rfl | rfl <;> decide)
+      (by rcases hb with rfl | rfl | rfl <;> decide)
+      (by decide) hw12 found.1 low12 found.2 zero
+  have edge21 := caps_window_partial_edge width rows hc b hb
+    21 (by decide) 11 (by decide) hw11
+  change partialEdgeB 21 ((Q 21).take 11) ((Q 22).take 11)
+    (highCarry (b+21) (Q 21) 11)=true at edge21
+  have high11 := one_of_nonzero_bit _ (partial_bounds _ _ _ _ edge21).2 nonzero
+  have p21 : (Q 21).take 11=[9,5,13,6,8,7,9,13,14,9,0] := by
+    rw [found.1,found.2] at output
+    change [9,5,13,6,8,7,9,13,14,9,0]=(Q 21).take 11 at output
+    exact output.symm
+  exact ⟨found.1,found.2,low12,high11,p21⟩
+
+theorem caps_phase20_ten_zero_next_two
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw12 : 12≤width)
+    (h20 : (rows.getD (b+20) []).take 11=[12,15,9,3,3,14,2,16,15,8,10])
+    (hzero : (rows.getD (b+21) []).getD 10 0=0)
+    (h2110 : highCarry (b+21) (rows.getD (b+21) []) 10=0)
+    (h2210 : highCarry (b+22) (rows.getD (b+22) []) 10=0) :
+    let Q (s : Nat) := rows.getD (b+s) []
+    (Q 20).getD 11 0=9 ∧
+      highCarry (b+20) (Q 20) 12=0 ∧
+      lowCarry (b+20) (Q 20) 12=1 ∧
+      highCarry (b+21) (Q 21) 11=1 ∧ (Q 22).getD 10 0=2 := by
+  let Q (s : Nat) := rows.getD (b+s) []
+  have neutral := caps_phase20_ten_zero_neutral_nine width rows hc b hb hw12 h20 hzero
+  change (Q 20).getD 11 0=9 ∧ highCarry (b+20) (Q 20) 12=0 ∧
+    lowCarry (b+20) (Q 20) 12=1 ∧ highCarry (b+21) (Q 21) 11=1 ∧
+    (Q 21).take 11=[9,5,13,6,8,7,9,13,14,9,0] at neutral
+  have p21 : (Q 21).take 10=[9,5,13,6,8,7,9,13,14,9] := by
+    have cropped := congrArg (fun K : List Nat => K.take 10) neutral.2.2.2.2
+    rw [List.take_take] at cropped
+    exact cropped
+  have next := Terminal21NineNextZeroProfile.caps_phase21_nine_next_zero_profile
+    width rows hc b hb (Nat.le_trans (by decide : 11≤12) hw12) p21 h2110 h2210
+  change ((Q 21).getD 10 0≤4 ∧
+      (Q 22).getD 10 0=2*(Q 21).getD 10 0+1+highCarry (b+21) (Q 21) 11 ∧
+      1≤(Q 22).getD 10 0 ∧ (Q 22).getD 10 0≤9) ∨
+    ((Q 21).getD 10 0=9 ∧ highCarry (b+21) (Q 21) 11=0 ∧
+      (Q 22).getD 10 0=9) at next
+  change (Q 21).getD 10 0=0 at hzero
+  have result : (Q 22).getD 10 0=2 := by
+    rcases next with small | nine
+    · have equation := small.2.1
+      rw [hzero,neutral.2.2.2.1] at equation
+      exact equation
+    · have contradiction := nine.1
+      rw [hzero] at contradiction
+      contradiction
+  exact ⟨neutral.1,neutral.2.1,neutral.2.2.1,neutral.2.2.2.1,result⟩
+
+#print axioms moving_ten_to_zero
+#print axioms caps_phase20_ten_zero_neutral_nine
+#print axioms caps_phase20_ten_zero_next_two
+end W20ScalarT240.Terminal20TenZeroNeutralNine

@@ -1,0 +1,43 @@
+{
+  "schema": "p196-phase36-through45-runner-hash-retention-inverse-v1",
+  "prior": {
+    "git_blob": "26c24d8c58467331ccc00f6d2cc7cfcc1054b656",
+    "bytes": 7775,
+    "sha256": "319ba5037ee8374c9b6e42d00b86dccd05cfc0cce1d2d5ab3f7e34a00f2bb119"
+  },
+  "current": {
+    "git_blob": "a1f5b1791cdfdf65f0835bbcbfc7d78df6a74d2c",
+    "bytes": 9217,
+    "sha256": "f201c69619907dbb1d874056f46350b9ff470f681ec9278a5dd36153a8525103"
+  },
+  "operations": [
+    {
+      "label": "pin_bounded_hash_source",
+      "old": "  const expected={\"input\":{\"git_blob\":\"1e8f9d7431526852e06b1a45269c552c3b961a46\",\"bytes\":71232,\"sha256\":\"079a86e850b9d7856940c7c1ac65d4a6f4245d6ad1d1fd9dba7a55e022cd4c50\"},\"evaluator\":{\"git_blob\":\"f80db9aeb16fced90060407a97f7354c06901540\",\"bytes\":11852,\"sha256\":\"0c44616209ab11d2d21c654a20dc9874b2535e0d1ecf0af9f45bc73a900d29ea\"},\"boundary\":{\"git_blob\":\"04dcf3e5e73aefe41f629cf9b10504c75526de5c\",\"bytes\":5022,\"sha256\":\"fb26f776d2ab19a585afe0693a85a2fc301059f358c3056cd806f8923a7a4811\"},\"hashing\":{\"git_blob\":\"1ebd84ae81299219fea7e7bff27531a869190d82\",\"bytes\":3091,\"sha256\":\"36dea9354deb15d4c6b5c0fa7de94d823f0bfd355c6156d6f539180ca44cba1c\"}};\n",
+      "new": "  const expected={\"input\":{\"git_blob\":\"1e8f9d7431526852e06b1a45269c552c3b961a46\",\"bytes\":71232,\"sha256\":\"079a86e850b9d7856940c7c1ac65d4a6f4245d6ad1d1fd9dba7a55e022cd4c50\"},\"evaluator\":{\"git_blob\":\"f80db9aeb16fced90060407a97f7354c06901540\",\"bytes\":11852,\"sha256\":\"0c44616209ab11d2d21c654a20dc9874b2535e0d1ecf0af9f45bc73a900d29ea\"},\"boundary\":{\"git_blob\":\"04dcf3e5e73aefe41f629cf9b10504c75526de5c\",\"bytes\":5022,\"sha256\":\"fb26f776d2ab19a585afe0693a85a2fc301059f358c3056cd806f8923a7a4811\"},\"hashing\":{\"git_blob\":\"1ebd84ae81299219fea7e7bff27531a869190d82\",\"bytes\":3091,\"sha256\":\"36dea9354deb15d4c6b5c0fa7de94d823f0bfd355c6156d6f539180ca44cba1c\"},\"bounded_hashing\":{\"git_blob\":\"26860846d74aef2277ff7f19c4be485c8eb392e2\",\"bytes\":3111,\"sha256\":\"1196d8d932e7d379b485bb7bf2db3988149a4aa3b7dbe8c6dda6e5ea5c9add96\"}};\n"
+    },
+    {
+      "label": "load_bounded_helper",
+      "old": "  need(same(H.pin(hashingText),expected.hashing),\"HASH_SOURCE_PIN\");\n",
+      "new": "  need(same(H.pin(hashingText),expected.hashing),\"HASH_SOURCE_PIN\");\n  const boundedText=load(\"frontier_fresh25_nodes_hash_source\")?.text;\n  need(typeof boundedText===\"string\"&&same(H.pin(boundedText),expected.bounded_hashing),\"BOUNDED_HASH_SOURCE_PIN\");\n  const HB=Function(boundedText+\";return frontierIntegrityBounded();\")();\n  const pinResult=text=>{\n    need(text.length<=134217728,\"RESULT_BYTES_BEFORE_HASH\");\n    const bytes=new Uint8Array(text.length);\n    for(let i=0;i<text.length;i++){\n      const n=text.charCodeAt(i);need(n<=127,\"RESULT_ASCII_BEFORE_HASH\");bytes[i]=n;\n    }\n    const header=H.utf8(\"blob \"+bytes.length+\"\\0\");\n    let gitBytes=new Uint8Array(header.length+bytes.length);\n    gitBytes.set(header);gitBytes.set(bytes,header.length);\n    const git_blob=HB.sha1Bytes(gitBytes);gitBytes=null;\n    return {git_blob,bytes:bytes.length,sha256:HB.sha256Bytes(bytes)};\n  };\n"
+    },
+    {
+      "label": "retain_before_result_hash",
+      "old": "  let resultPin=null;\n  if(typeof originalText===\"string\"){\n    resultPin=H.pin(originalText);\n    store(\"frontier_phase36_late_original_result\",{text:originalText,pin:resultPin,value:originalValue});\n  }\n",
+      "new": "  let resultPin=null,resultHashError=null;\n  const hashStarted=Date.now();\n  if(typeof originalText===\"string\"){\n    store(\"frontier_phase36_late_original_result\",{text:originalText,pin:null,value:originalValue,status:\"HASH_PENDING_ORIGINAL_RETAINED\"});\n    try {\n      resultPin=pinResult(originalText);\n      store(\"frontier_phase36_late_original_result\",{text:originalText,pin:resultPin,value:originalValue,status:\"RAW_PIN_COMPLETE\"});\n    } catch(error) {\n      resultHashError=String(error?.message||error);\n    }\n  }\n  const resultHashMs=Date.now()-hashStarted;\n"
+    },
+    {
+      "label": "hash_failure_failclosed",
+      "old": "  const controlOk=failure===null&&returned!==null&&\n",
+      "new": "  const controlOk=failure===null&&resultHashError===null&&returned!==null&&\n"
+    },
+    {
+      "label": "hash_qualification",
+      "old": "    evaluator_ms:returned?.elapsed_ms??null,execution_error:failure,\n",
+      "new": "    evaluator_ms:returned?.elapsed_ms??null,execution_error:failure,\n    result_hash_error:resultHashError,result_hash_ms:resultHashMs,\n"
+    }
+  ],
+  "whole_inverse": true,
+  "evaluator_changed": false,
+  "invocations": 0
+}

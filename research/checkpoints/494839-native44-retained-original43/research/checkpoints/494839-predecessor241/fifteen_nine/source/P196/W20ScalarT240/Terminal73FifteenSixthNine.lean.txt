@@ -1,0 +1,112 @@
+import P196.W20ScalarT240.Terminal73FifteenSixthNineCore
+import P196.W20ScalarT240.Terminal73FifteenSixthOne
+
+/-! Actual same-word elimination of the sixth9 arm.
+All preceding profiles, both Runs, and the late return use the same caps rows
+and base. Width8 is retained for the incoming seventh emission. -/
+namespace W20ScalarT240.Terminal73FifteenSixthNine
+open ColumnNormalization Terminal73FifteenSixth Terminal73FifteenOneCut
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem take_succ_getD (q : List Nat) (n : Nat) (hn : n<q.length) :
+    q.take (n+1)=q.take n++[q.getD n 0] := by
+  induction q generalizing n with
+  | nil => simp at hn
+  | cons x q ih =>
+      cases n with
+      | zero => rfl
+      | succ n =>
+          have hn' : n<q.length := by
+            simpa only [List.length_cons,Nat.succ_lt_succ_iff] using hn
+          change x :: q.take (n+1)=x :: (q.take n++[q.getD n 0])
+          exact congrArg (List.cons x) (ih n hn')
+
+private theorem middle_fifteen (x : Nat)
+    (h : x+8=15 ∨ x=15+1) : x=7 ∨ x=16 := by omega
+
+theorem caps_third15_fifth15_sixth9_excluded
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 8≤width)
+    (hz : (rows.getD (base+73) []).getD 2 0=15)
+    (hf : (rows.getD (base+73) []).getD 4 0=15)
+    (h9 : (rows.getD (base+73) []).getD 5 0=9) : False := by
+  let U := rows.getD (base+71) []
+  let V := rows.getD (base+72) []
+  let A := rows.getD (base+73) []
+  let B := rows.getD (base+74) []
+  let C := rows.getD (base+75) []
+  let D := rows.getD (base+76) []
+  let si := Terminal73WholeIncoming.actualState base U V A
+  let so := Terminal73WholeSuffix.actualState base A B C D
+  have hw3 : 3≤width := Nat.le_trans (by decide : 3≤8) hw
+  have hw5 : 5≤width := Nat.le_trans (by decide : 5≤8) hw
+  have hw7 : 7≤width := Nat.le_trans (by decide : 7≤8) hw
+  have hin : Terminal73WholeIncoming.Run base width U V A si :=
+    Terminal73WholeIncoming.caps_run width rows hc base hb hw3
+  have hout : Terminal73WholeSuffix.Run base width A B C D so :=
+    Terminal73WholeSuffix.caps_run width rows hc base hb hw3
+  have profile := caps_third15_fifth15_profile width rows hc base hb hw7 hz hf
+  have one := caps_third15_one_cut_refined width rows hc base hb hw5 hz
+  have z : A.getD 2 0=15 := hz
+  have rangeLo : 11≤A.getD 2 0 := by rw [z]; decide
+  have rangeHi : A.getD 2 0≤16 := by rw [z]; decide
+  have middle := Terminal73MiddleThird.incoming_run_middle_adjacent
+    base width U V A si hin hw5 rangeLo rangeHi
+  have predecessor : V.getD 3 0=7 ∨ V.getD 3 0=16 := by
+    have h : V.getD 3 0+8=A.getD 2 0 ∨
+        V.getD 3 0=A.getD 2 0+1 := middle.1
+    rw [z] at h
+    exact middle_fifteen _ h
+  have hA5 : (so 5).hiA=1 := profile.1
+  have b4 : B.getD 4 0=12 := profile.2.2.1
+  have c4 : C.getD 4 0=11 := profile.2.2.2.1
+  have d4eq : D.getD 4 0=3+(so 5).hiC := profile.2.2.2.2
+  have lenD : D.length=width := hout.2.2.2.2.1
+  have entry4 : D.take 4=[1,2,0,4] := one.2.2.2.2.2
+  have late : (so 5).hiC=0 →
+      D.getD 5 0=8 ∨ D.getD 5 0=9 ∨ D.getD 5 0=17 ∨ D.getD 5 0=18 := by
+    intro zero
+    have d4 : D.getD 4 0=3 := by
+      simpa only [zero,Nat.add_zero] using d4eq
+    have entry5 : D.take 5=[1,2,0,4,3] := by
+      have hn : 4<D.length := by rw [lenD]; omega
+      have h := take_succ_getD D 4 hn
+      rw [entry4,d4] at h
+      exact h
+    have entry6 : D.take 6=[1,2,0,4,3,D.getD 5 0] := by
+      have hn : 5<D.length := by rw [lenD]; omega
+      have h := take_succ_getD D 5 hn
+      rw [entry5] at h
+      exact h
+    have cover := Terminal76ThreeFourSixth.caps_phase76_1204_three_four_sixth_cover
+      width rows hc base hb (Nat.le_trans (by decide : 6≤8) hw)
+      3 (D.getD 5 0) (Or.inl rfl) entry6
+    exact cover.1 rfl
+  exact runs_thirteen_fifteen_nine_false
+    base width U V A B C D si so hin hout hw predecessor
+    one.1 hf h9 b4 c4 hA5 late
+
+theorem caps_third15_fifth15_sixth_six_cover
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (hw : 8≤width)
+    (hz : (rows.getD (base+73) []).getD 2 0=15)
+    (hf : (rows.getD (base+73) []).getD 4 0=15) :
+    (rows.getD (base+73) []).getD 5 0=10 ∨
+    (rows.getD (base+73) []).getD 5 0=12 ∨
+    (rows.getD (base+73) []).getD 5 0=13 ∨
+    (rows.getD (base+73) []).getD 5 0=14 ∨
+    (rows.getD (base+73) []).getD 5 0=16 ∨
+    (rows.getD (base+73) []).getD 5 0=17 := by
+  have old := Terminal73FifteenSixthOne.caps_third15_fifth15_sixth_cover
+    width rows hc base hb (Nat.le_trans (by decide : 7≤8) hw) hz hf
+  rcases old with nine | rest
+  · exact False.elim (caps_third15_fifth15_sixth9_excluded
+      width rows hc base hb hw hz hf nine)
+  · exact rest
+
+#print axioms caps_third15_fifth15_sixth9_excluded
+#print axioms caps_third15_fifth15_sixth_six_cover
+end W20ScalarT240.Terminal73FifteenSixthNine

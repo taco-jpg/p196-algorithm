@@ -1,0 +1,74 @@
+function inspectNative218Remaining(original,current,repair,levels,ptm,H){
+  const checks=[],same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const check=(name,pass,detail={})=>checks.push({name,pass:!!pass,...detail});
+  function decls(text){
+    const ms=[...text.matchAll(/^(private )?(def|theorem|abbrev) (\w+)\b/gm)];
+    return ms.map((m,i)=>{
+      const raw=text.slice(m.index,ms[i+1]?.index??text.length);
+      const stops=[raw.indexOf("\n#print axioms"),raw.indexOf("\n/--"),raw.indexOf("\nend ")].filter(x=>x>=0);
+      const full=raw.slice(0,stops.length?Math.min(...stops):undefined).trim();
+      const at=m[2]==="theorem"?full.indexOf(":= by"):full.indexOf(":=");
+      if(at<0)throw Error("declaration separator "+m[3]);
+      return{name:m[3],kind:m[2],private:!!m[1],full,type:full.slice(0,at).trimEnd(),body:full.slice(at+2).trimStart()};
+    });
+  }
+  const old=decls(original),now=decls(current),nowMap=new Map(now.map(d=>[d.name,d]));
+  const changed=new Set(repair.kind==="NineLongStep52"?repair.operations.map(o=>o.name):
+    [repair.kind==="Five"?"caps_phase20_low_twelve_twelfth_not_five":"caps_phase20_low_twelve_twelfth_not_seven"]);
+  const identities=[];
+  for(const a of old){const b=nowMap.get(a.name);check("original_type:"+a.name,!!b&&a.type===b.type);check("original_body:"+a.name,!!b&&(changed.has(a.name)||a.full===b.full));identities.push({name:a.name,private:a.private,kind:a.kind,type:a.type,old_full:H.pin(a.full),new_full:b?H.pin(b.full):null,body_changed:!!b&&a.body!==b.body});}
+  const publicTypes=old.filter(d=>!d.private&&d.kind==="theorem").map(d=>({name:d.name,type:d.type,original:H.pin(d.type),current:H.pin(nowMap.get(d.name).type)}));
+  const imports=s=>s.split("\n").filter(l=>l.startsWith("import "));
+  const prints=s=>s.split("\n").filter(l=>l.startsWith("#print axioms "));
+  const options=s=>s.split("\n").filter(l=>l.startsWith("set_option "));
+  check("imports_exact",same(imports(original),imports(current)));
+  check("prints_exact",same(prints(original),prints(current)));
+  check("options_exact",same(options(original),options(current)));
+  check("source_pins",same(H.pin(original),repair.original)&&same(H.pin(current),repair.current));
+  let inverse=current;
+  for(const o of [...repair.operations].reverse()){check("inverse_unique:"+o.name,inverse.split(o.after).length===2);inverse=inverse.replace(o.after,o.before);}
+  check("whole_source_inverse",inverse===original);
+  check("no_new_axiom_or_placeholder",!/\b(sorry|admit|axiom|native_decide)\b/.test(current));
+  const added=now.filter(d=>!old.some(o=>o.name===d.name));
+  check("new_declaration_inventory",added.length===repair.newDeclarations.length&&added.every(d=>repair.newDeclarations.some(n=>n.name===d.name)));
+  let evidence={};
+  if(repair.kind==="Five"||repair.kind==="Seven"){
+    const z=repair.kind==="Five"?5:7,op=repair.operations[0];
+    check("one_prefix_block",repair.operations.length===1&&op.name==="prefix12");
+    check("explicit_old_prefix",op.after.includes("have prefix11 : (Q 20).take 11=[12,15,9,3,3,14,2,16,15,15,9] := back.1"));
+    check("same_original_coefficient",op.after.includes(`have coefficient11 : (Q 20).getD 11 0=${z} := h${z}`));
+    check("same_width_witness",op.after.includes("Nat.lt_of_lt_of_le (by decide : 11<12) hw12"));
+    check("explicit_take_successor_normalization",op.after.includes("change (Q 20).take 12=(Q 20).take 11 ++ [(Q 20).getD 11 0] at extended"));
+    check("rewrite_only_same_row_facts",op.after.includes("rw [prefix11,coefficient11] at extended\n    exact extended"));
+    evidence={local_prefix_proof:op.after,conclusion_coefficient:z,new_public_declarations:0};
+  }else{
+    const ps=repair.original_partitions,flat=ps.flatMap(x=>x.rows);
+    check("partition_count",ps.length===78);
+    check("row_count",flat.length===617);
+    check("row_width",flat.every(q=>q.length===6));
+    const begin=levels.indexOf("def lTree52 : PrefixTree :="),end=levels.indexOf("\ndef lAt52",begin);
+    const treeText=levels.slice(begin,end);
+    const levelRows=[...treeText.matchAll(/\[[0-9,\s]*\]/g)].map(m=>JSON.parse(m[0]));
+    check("original_levels_inorder_rows_exact",same(levelRows,flat));
+    check("terminal_tree_empty",levels.includes("def lTree53 : PrefixTree := .empty"));
+    check("unchanged_guard_horizon12",levels.includes("if s=53 then cyclicPrefixChainB 12 53 (q.take 5) else true"));
+    check("exact_tree_step_formula_available",ptm.includes("partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val = true →\n      guard ((partialRaw s q c.val).drop (advance s)) = true →\n      contains ((partialRaw s q c.val).drop (advance s)) dst = true"));
+    const cells=[];
+    for(const p of ps){const op=repair.operations.find(x=>x.name===p.name+"_step");
+      check("literal_list_preserved:"+p.name,current.includes(`private def ${p.name} : List (List Nat) := ${JSON.stringify(p.rows)}\n`));
+      check("original_carry_exhaustion:"+p.name,op.after.includes("have hc : c.val=0 ∨ c.val=1 := by\n    have hlt := c.isLt\n    omega"));
+      check("list_membership_assembly:"+p.name,op.after.includes("apply List.all_eq_true.mpr")&&op.after.includes(`simp only [${p.name}, List.mem_cons, List.not_mem_nil, or_false] at hq`));
+      for(let i=0;i<p.rows.length;i++)for(const c of [0,1]){
+        const row=p.rows[i],q=JSON.stringify(row),name=`${p.name}_row${String(i).padStart(3,"0")}_c${c}`,dst=`((partialRaw 52 ${q} ${c}).drop (advance 52))`;
+        const expected=`private theorem ${name} :\n    decide (partialEdgeB 52 ${q} ${dst} ${c} = true →\n      longGuard 53 ${dst} = true →\n      contains ${dst} lTree53 = true) = true := by\n  decide +kernel`;
+        const d=nowMap.get(name);check("closed_original_cell:"+name,!!d&&d.full===expected);
+        check("cell_reassembly:"+name,op.after.includes(`simpa only [hc] using ${name}`));
+        cells.push({name,part:p.name,index:i,row,carry:c,full:H.pin(expected)});
+      }
+    }
+    check("all_row_carry_cells",cells.length===1234&&new Set(cells.map(c=>c.name)).size===1234);
+    check("public_assembly_byte_exact",nowMap.get("longStep52").full===old.find(d=>d.name==="longStep52").full);
+    evidence={partitions:ps,cells,retained_rows:617,finite_carries:[0,1],terminal_guard:"longGuard 53",kernel_leaves:1234,original_grouped_kernel_checks:78,model_evaluations:0};
+  }
+  return {schema:"p196-native218-remaining-three-author-comparison-v1",status:checks.every(c=>c.pass)?"STATIC_PASS_NOT_INVOKED":"BLOCKED",module:repair.module,original:H.pin(original),current:H.pin(current),counts:{old_declarations:old.length,current_declarations:now.length,new_private:added.length,public_theorems:publicTypes.length,checks:checks.length,failures:checks.filter(x=>!x.pass).length},checks,declarations:identities,public_types:publicTypes,evidence,execution:{lean:0,model:0,original_acquisition:0,fixture:0},qualification:"Author text/API comparison only; original failures remain failures; repaired source has no compiled object."};
+}

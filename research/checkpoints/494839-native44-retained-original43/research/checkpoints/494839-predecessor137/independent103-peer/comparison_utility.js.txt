@@ -1,0 +1,154 @@
+function reviewFixed103(I,H){
+const checks=[];const J=x=>JSON.stringify(x);const eq=(a,b)=>J(a)===J(b);const c=(id,ok,details)=>checks.push({id,pass:!!ok,...(details===undefined?{}:{details})});
+const pin=x=>H.pin(x),count=(s,p)=>p?s.split(p).length-1:0;
+function inverse(label,before,after,spec){
+ let f=before;const regions=[];
+ for(let i=0;i<spec.edits.length;i++){
+  const e=spec.edits[i],n=count(f,e.before),want=e.count??1;
+  c(label+".forward-region."+i,n===want,{actual:n,expected:want});f=f.split(e.before).join(e.after);
+  regions.push({index:i,before:e.before,after:e.after,count:want,inverse_anchor:e.inverse_anchor??null});
+ }
+ c(label+".whole-forward",f===after);
+ let r=after;
+ for(let i=spec.edits.length-1;i>=0;i--){
+  const e=spec.edits[i];
+  if(e.after===""){
+    c(label+".deletion-anchor."+i,!!e.inverse_anchor&&count(r,e.inverse_anchor)===1);
+    r=r.replace(e.inverse_anchor,e.before+e.inverse_anchor);
+  }else{c(label+".inverse-region."+i,count(r,e.after)===(e.count??1));r=r.split(e.after).join(e.before);}
+ }
+ c(label+".whole-inverse",r===before);
+ return{baseline:pin(before),current:pin(after),recovered:pin(r),regions};
+}
+const inverses={
+ controller_cohort:inverse("controller-cohort",I.controller_base.text,I.controller_precount.text,I.controller_delta.value),
+ controller_counts:inverse("controller-counts",I.controller_precount.text,I.controller.text,I.count_delta.value),
+ fixtures:inverse("fixtures",I.tests_base.text,I.tests.text,I.fixture_delta.value),
+ workflow:inverse("workflow",I.workflow_base.text,I.workflow.text,I.workflow_delta.value)
+};
+function pyBlocks(t,methods=false){
+ const re=methods?/^(?:    )?def ([A-Za-z_]\w*)[^\n]*\n/gm:/^(?:def|class) ([A-Za-z_]\w*)[^\n]*\n/gm;
+ const ms=[...t.matchAll(re)];return ms.map((m,i)=>({name:m[1],signature:m[0].trim(),full:t.slice(m.index,ms[i+1]?.index??t.length)}));
+}
+const cb=pyBlocks(I.controller_base.text),cc=pyBlocks(I.controller.text);
+c("controller.33-top-level-blocks",cb.length===33&&cc.length===33);
+c("controller.all-signatures-exact",eq(cb.map(x=>x.signature),cc.map(x=>x.signature)));
+const blocks=cc.map((x,i)=>({...x,source:pin(x.full),baseline:pin(cb[i].full),exact:x.full===cb[i].full}));
+c("controller.28-unchanged-blocks",blocks.filter(x=>x.exact).length===28);
+c("controller.five-changed-blocks",eq(blocks.filter(x=>!x.exact).map(x=>x.name),["validate_scope","select_official_originals","restore_foundation","emit_retained_text","main"]));
+for(const x of blocks)c("controller.block."+x.name,x.exact||["validate_scope","select_official_originals","restore_foundation","emit_retained_text","main"].includes(x.name),{pin:x.source,unchanged:x.exact});
+const tb=pyBlocks(I.tests_base.text,true),tc=pyBlocks(I.tests.text,true);
+c("fixtures.43-complete-blocks",tb.length===43&&tc.length===43);
+const fixtureBlocks=tc.map((x,i)=>({...x,source:pin(x.full),baseline:pin(tb[i].full),exact:x.full===tb[i].full}));
+c("fixtures.35-tests",tc.filter(x=>x.name.startsWith("test_")).length===35);
+c("fixtures.numbers-1-through-35",eq(tc.filter(x=>x.name.startsWith("test_")).map(x=>Number(x.name.slice(5,7))),Array.from({length:35},(_,i)=>i+1)));
+c("fixtures.31-old-tests-exact",fixtureBlocks.filter(x=>x.name.startsWith("test_")&&x.exact).length===31);
+c("fixtures.seven-helpers-main-exact",fixtureBlocks.filter(x=>!x.name.startsWith("test_")).length===8&&fixtureBlocks.filter(x=>!x.name.startsWith("test_")).every(x=>x.exact));
+c("fixtures.changed-cases-only",eq(fixtureBlocks.filter(x=>!x.exact).map(x=>Number(x.name.slice(5,7))),[10,32,34,35]));
+c("fixtures.header-exact",I.tests.text.slice(0,I.tests.text.indexOf("    def setUp"))===I.tests_base.text.slice(0,I.tests_base.text.indexOf("    def setUp")));
+const cfg=I.inputs.value,oldCfg=I.inputs_base.value;
+const fcfg=JSON.parse(J(oldCfg));
+for(const [i,o] of I.inputs_delta.value.operations.entries()){
+ c("config.preimage."+i,Object.hasOwn(fcfg,o.key)===o.before_exists&&(!o.before_exists||eq(fcfg[o.key],o.before)));
+ if(o.after_exists)fcfg[o.key]=o.after;else delete fcfg[o.key];
+ c("config.postimage."+i,Object.hasOwn(cfg,o.key)===o.after_exists&&(!o.after_exists||eq(cfg[o.key],o.after)));
+}
+c("config.26-fields",I.inputs_delta.value.operations.length===26);
+c("config.whole-forward",JSON.stringify(fcfg,null,2)+"\n"===I.inputs.text);
+const rcfg=JSON.parse(J(cfg));
+for(const o of [...I.inputs_delta.value.operations].reverse()){if(o.before_exists)rcfg[o.key]=o.before;else delete rcfg[o.key];}
+const restoredCfg=Object.fromEntries(Object.keys(oldCfg).map(k=>[k,rcfg[k]]));
+c("config.whole-inverse",JSON.stringify(restoredCfg,null,2)+"\n"===I.inputs_base.text);
+for(const k of ["ready","official_success_authentication_basis","toolchain","limits","required_synthetic_tests","actions"])c("config.unchanged."+k,eq(cfg[k],oldCfg[k]));
+inverses.configuration={operations:I.inputs_delta.value.operations,baseline:I.inputs_base.pin,current:I.inputs.pin,recovered:pin(JSON.stringify(restoredCfg,null,2)+"\n")};
+
+const m=I.restoration.value,basis=I.basis.value,s=I.controller.text,w=I.workflow.text;
+const subjectBlock=s.slice(s.indexOf("SUBJECTS = ("),s.indexOf("PREVIOUS_SOURCE_PINS"));
+const subjects=[...subjectBlock.matchAll(/\("([^"]+)", "([0-9a-f]{40})"\)/g)].map(x=>({module:x[1],git_blob:x[2]}));
+c("scope.103-exact-ordered-subjects",eq(subjects,m.subjects.map(x=>({module:x.module,git_blob:x.source.git_blob}))));
+c("scope.all-not-invoked",m.subjects.every(x=>x.prior_status==="NOT_INVOKED"));
+c("scope.exact-config",eq(cfg.scope,m.scope)&&eq(I.handoff.value.scope,m.scope));
+c("scope.fixed-counts",m.subjects.length===103&&m.original_objects.length===37&&m.foundation_bundle.selected.length===100&&Object.keys(m.imports).length===240&&m.subjects.reduce((n,x)=>n+x.axiom_commands.length,0)===63);
+const originals=[...m.foundation_bundle.selected,...m.original_objects],names=originals.map(x=>x.module),sn=subjects.map(x=>x.module),selected=cfg.selected_official_modules;
+c("scope.unique-originals",new Set(names).size===137);
+c("scope.unique-subjects",new Set(sn).size===103);
+c("scope.disjoint",sn.every(x=>!names.includes(x)));
+c("scope.singleton-selected",eq(selected,["P196.W20ScalarT240.Terminal45TwelveFourteenCut"])&&eq(selected,m.selected_official_modules));
+c("scope.selected-not-subject",selected.every(x=>names.includes(x)&&!sn.includes(x)));
+const basisRows=new Map([...basis.foundation_bundle.selected,...basis.original_objects].map(x=>[x.module,x]));
+for(const row of originals)c("original.exact-basis."+row.module,eq(row,basisRows.get(row.module)));
+c("history.complete-prior-official-exact",eq(m.prior_official,basis.prior_official));
+c("history.authentication-basis-exact",eq(cfg.official_success_authentication_basis,I.basis.pin)&&eq(m.official_success_authentication_basis,I.basis.pin));
+const external=new Set(m.external);c("graph.exact-toolchain-external",eq([...external].sort(),["Lean.Elab.ElabRules","Std"]));const seen=new Set(),active=new Set();function walk(n){if(external.has(n)||seen.has(n))return; c("graph.defined."+n,Object.hasOwn(m.imports,n));if(active.has(n))throw Error("cycle "+n);active.add(n);for(const x of m.imports[n]||[])walk(x);active.delete(n);seen.add(n);}for(const n of sn)walk(n);
+c("graph.reachable-240",seen.size===240&&eq([...seen].sort(),[...names,...sn].sort()));
+const done=new Set(names);for(const sub of m.subjects){c("graph.topological."+sub.module,m.imports[sub.module].every(x=>done.has(x)));done.add(sub.module);}
+for(const [field,k] of [["controller","controller"],["tests","tests"],["restoration","restoration"]])c("config.exact-pin."+field,eq(cfg[field],I[k].pin));
+c("config.inert-ready",cfg.ready===false);
+for(const k of ["source_stage_commit","source_stage_tree"])c("config.pending."+k,/^PENDING_/.test(cfg[k]));
+for(const k of ["restoration_review","restoration_comparison","controller_review","controller_comparison"])c("config.pending."+k,/^PENDING_/.test(cfg[k].git_blob)&&cfg[k].bytes===0);
+c("config.35-fixtures",cfg.required_synthetic_tests===35);
+c("config.source-checkpoint",cfg.source_checkpoint===m.source_checkpoint&&cfg.source_checkpoint==="f99ac64758944f8532f1614469fc4bec62fd2115");
+c("config.no-active-other-scope",!sn.some(n=>/ExtraTwelve|ParameterRestriction|Phase27Guard|BadElevenCut/.test(n)));
+const bmap=Object.fromEntries(cc.map(x=>[x.name,x.full]));
+const containsChecks={
+ "validate_scope":["== 63","len(originals) == 37 and len(foundation) == 100","len(set(restored)) == 137","len(reached) == 240","not set(restored).intersection(dict(SUBJECTS))"],
+ "select_official_originals":["manifest[\"prior_official\"] == basis[\"prior_official\"]","len(authenticated[\"objects\"]) == 4","row == previous[module]","expected[\"elapsed_seconds\"]","record[\"recompiled\"] is False","record[\"proof_replayed\"] is False","row[\"new_compile_requested\"] is False","only the selected TwelveFourteen official object is installed"],
+ "restore_foundation":["== 100","selected_objects=100","167","281","1338","read_foundation_tar("],
+ "main":["prior_official\"] = basis[\"prior_official\"][\"previous_prior_official\"]","env[\"LEAN_PATH\"] = str(import_library)","137 restored import files","EXACT_37_ORIGINALS_RESTORED","result[\"restored_original_count\"] = 137","result[\"restored_prior_official_success_count\"] = 1","1200, 6442450944, 67108864, 33554432","OFFICIAL_INVOCATION_STARTED","BLOCKED_BY_FAILED_SUBJECT","PARTIAL_UNACCEPTED.olean.bin","ORIGINAL.olean.bin","retained_object.chmod(0o444)","OFFICIAL_AXIOM_OUTPUT_REJECTED","len(passed) == 103","THIRTEEN_103_NEW_SOURCE_OFFICIAL_VERIFICATION_PASS","SUBJECT_FAILURES_PRESERVED"],
+ "emit_retained_text":["COMPLETE_FILE_RETAINED_IN_ARTIFACT_ONLY","262144","flush=True","EXACT_RETAINED_TEXT_LOG_COPY_COMPLETE","P196_THIRTEEN103_RETAINED_PART_BASE64="]
+};
+for(const [fn,needles] of Object.entries(containsChecks))for(const [i,n] of needles.entries())c("source-context."+fn+"."+i,bmap[fn].includes(n),n);
+c("main.raw-object-preserved-before-audit",bmap.main.indexOf('shutil.copyfile(object_path, retained_object)')<bmap.main.indexOf("audit = audit_axioms"));
+c("main.auth-before-original-restoration",bmap.main.indexOf("select_official_originals(")<bmap.main.indexOf("restore_foundation("));
+c("main.restoration-before-subject-loop",bmap.main.indexOf("prepare_shared_import_root(")<bmap.main.indexOf("for index, subject"));
+c("main.only-new-subject-compile-loop",count(bmap.main,"[str(lean), \"-j1\", \"-o\", str(object_path), relative.as_posix()]")===1);
+c("main.63-command-source-audit",bmap.main.includes('module, subject["axiom_commands"]'));
+c("fixtures.35-static-latch",I.tests.text.includes("EXPECTED_TESTS = 35")&&I.tests.text.includes("suite.countTestCases() != EXPECTED_TESTS")&&I.tests.text.includes("not result.skipped"));
+const testmap=Object.fromEntries(tc.map(x=>[x.name,x.full]));
+for(const [num,needles] of [[10,["137","103","63"]],[32,["137","103","240","C.prepare_shared_import_root","C.ALL_REUSED_OFFICIAL_OBJECTS"]],[34,["p196-thirteen-103-one-selected-official-original-v1","selection_replaced","selected_official_modules\"][:] = [extra]","C.authenticate_current_official","elapsed_seconds"]],[35,["P196_THIRTEEN103_RETAINED_BEGIN_BASE64=","P196_THIRTEEN103_RETAINED_PART_BASE64=","P196_THIRTEEN103_RETAINED_END_BASE64=","p196-thirteen-103-retained-text-parts-v1","flush","expected_pin","COMPLETE_FILE_RETAINED_IN_ARTIFACT_ONLY"]]]){
+ const body=tc.find(x=>x.name.startsWith("test_"+num+"_")).full;
+ for(const [j,n] of needles.entries())c("fixture-context."+num+"."+j,body.includes(n),n);
+}
+
+const wfNeedles=[
+ 'branches:\n      - ci/494839-thirteen-103-source-verification',
+ 'permissions:\n  contents: read','cancel-in-progress: false','timeout-minutes: 200',
+ 'ref: $'+'{{ github.sha }}','fetch-depth: 3','persist-credentials: false',
+ 'Verify frozen files and run 35 synthetic controller cases',
+ 'cfg["ready"] is not True or os.environ["GITHUB_RUN_ATTEMPT"] != "1"',
+ '("OFFICIAL_AUTHENTICATION_BASIS.json", "official_success_authentication_basis")',
+ 'for subject in manifest["subjects"]','cfg["required_synthetic_tests"] != 35',
+ 'timeout --signal=TERM --kill-after=5s 120s','resource.RLIMIT_AS, (2147483648, 2147483648)',
+ 'exit "$fixture_rc"','timeout --signal=TERM --kill-after=15s 185m python3 -u',
+ 'tee "$RUNNER_TEMP/p196-thirteen-103-source-control/STDOUT.txt"',
+ 'controller_pipeline=("$'+'{PIPESTATUS[@]}")',
+ 'controller_rc="$'+'{controller_pipeline[0]}"','stdout_tee_rc="$'+'{controller_pipeline[1]}"',
+ '"stdout_tee_returncode": int(sys.argv[3])',
+ 'if [ "$controller_rc" -ne 0 ]; then exit "$controller_rc"; fi',
+ 'exit "$stdout_tee_rc"','if: always()','retention-days: 90','compression-level: 0','overwrite: false',
+ '/p196-thirteen-103-source-work/new-lib/'
+];for(const [i,n] of wfNeedles.entries())c("workflow.contract."+i,w.includes(n),n);
+c("workflow.exact-input-digest-once",count(w,cfg.controller.sha256)===0&&count(w,I.inputs.pin.sha256)===1);
+c("workflow.checkout-once",count(w,"uses: actions/checkout@")===1);
+c("workflow.upload-once",count(w,"uses: actions/upload-artifact@")===1);
+c("workflow.no-duplicate-controller-stdout-cat",!w.includes('cat "$RUNNER_TEMP/p196-thirteen-103-source-control/STDOUT.txt"'));
+c("workflow.immediate-pipeline-status",/tee "\$RUNNER_TEMP\/p196-thirteen-103-source-control\/STDOUT\.txt"\n          controller_pipeline=\("\$\{PIPESTATUS\[@\]\}"\)/.test(w));
+c("workflow.fixture-before-controller",w.indexOf("exit \"$fixture_rc\"")<w.indexOf("185m python3 -u"));
+c("workflow.pinned-actions",w.includes(cfg.actions.checkout)&&w.includes(cfg.actions.upload_artifact));
+c("workflow.only-contents-read",!w.includes("contents: write")&&!w.includes("workflow_dispatch")&&!w.includes("pull_request")&&!w.includes("schedule:"));
+c("workflow.live-output-does-not-change-subject-command",bmap.main.includes('[str(lean), "-j1", "-o", str(object_path), relative.as_posix()]'));
+for(const entry of I.index.value.files){
+ const r=I.packet[entry.path];
+ c("packet.present."+entry.path,!!r);
+ if(r)c("packet.full-text-pin."+entry.path,eq(pin(r.text),{git_blob:entry.git_blob,bytes:entry.bytes,sha256:entry.sha256})&&entry.mode==="100644");
+}
+c("packet.22-unique-files",I.index.value.files.length===22&&new Set(I.index.value.files.map(x=>x.path)).size===22);
+c("metadata.independent-peer-same-restoration",I.metadata_peer.value.subject.git_blob===I.restoration.pin.git_blob&&I.metadata_peer.value.status==="PASS_METADATA_ONLY_NO_EXECUTION");
+return{schema:"p196-thirteen103-independent-executable-comparison-v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_API_INERT_CONFIGURATION":"CHECK_FAILURE",
+ checks,failed:checks.filter(x=>!x.pass),counts:{checks:checks.length,controller_blocks:cc.length,controller_functions:cc.filter(x=>x.signature.startsWith("def ")).length,exact_old_blocks:blocks.filter(x=>x.exact).length,fixture_blocks:tc.length,fixture_cases:35,exact_old_case_bodies:31,exact_helpers_and_main:8,cohort_inverse_regions:15,receipt_correction_regions:3,fixture_inverse_regions:14,configuration_fields:26,workflow_regions:13,ordered_subjects:103,original_records:137,import_nodes:240,prints:63,packet_files:22},
+ pins:{controller:I.controller.pin,tests:I.tests.pin,inputs:I.inputs.pin,workflow:I.workflow.pin,restoration:I.restoration.pin,basis:I.basis.pin,author:I.handoff.pin,baseline_peer:I.baseline_peer.pin,metadata_peer:I.metadata_peer.pin},
+ scope:m.scope,selected_official_modules:selected,subject_tuples:subjects,original_rows:originals.map(x=>({module:x.module,source:x.source,object:x.object,original_execution:x.original_execution,qualification:x.qualification})),
+ inverse_records:inverses,controller_blocks:blocks,fixture_blocks:fixtureBlocks,
+ qualification:{method:"Complete source/context inspection and text/JSON inverses. Review utility processes source as data only.",controller_invocations:0,fixture_invocations:0,Python_AST:0,Lean_invocations:0,model_evaluations:0,original_payload_reads:0,archive_opens:0,original_artifact_acquisitions:0,ref_actions:0},
+ limits:cfg.limits};
+}

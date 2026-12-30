@@ -1,0 +1,467 @@
+    def test_37_exact_five_recent_originals_and_forward_provenance(self):
+        actual_manifest = C.strict_json((HERE / "RESTORATION.json").read_bytes())
+        api_raw = (HERE / "RECENT_ORIGINALS_API.json").read_bytes()
+        C.verify_bytes(api_raw, C.RECENT_ORIGINALS_API, "fixture current recent API")
+        actual_api = C.strict_json(api_raw)
+        self.assertEqual(actual_manifest["recent_originals_api"], C.RECENT_ORIGINALS_API)
+        self.assertEqual(actual_manifest["recent_metadata_bindings"], C.RECENT_METADATA_BINDINGS)
+        self.assertEqual(actual_manifest["selected_recent_modules"], list(C.SELECTED_RECENT_MODULES))
+        self.assertEqual(actual_api["metadata_bindings"], C.RECENT_METADATA_BINDINGS)
+        self.assertEqual(len(C.RECENT_METADATA_BINDINGS), 15)
+        self.assertEqual(len(C.SELECTED_RECENT_MODULES), 5)
+        keys = ("forest7", "local2", "forward_official")
+        self.assertEqual(set(C.RECENT_BATCH_CONTRACT), set(keys))
+        self.assertEqual([C.RECENT_BATCH_CONTRACT[k]["subject_count"] for k in keys], [7, 2, 1])
+        self.assertEqual([len(C.RECENT_BATCH_CONTRACT[k]["modules"]) for k in keys], [2, 2, 1])
+        self.assertFalse(set(C.SELECTED_RECENT_MODULES).intersection(dict(C.SUBJECTS)))
+        process_changes = {
+            "coherent-process-return": ("returncode", 1),
+            "coherent-process-termination": ("termination", "synthetic timeout"),
+            "coherent-process-wall": ("wall_limit_seconds", 1201),
+            "coherent-process-memory": ("address_space_limit_bytes", 6442450945),
+            "coherent-process-negative-cost": ("elapsed_seconds", -1),
+            "coherent-process-excess-cost": ("elapsed_seconds", 1200.125),
+            "coherent-process-rss": ("peak_rss_kib", 0),
+            "coherent-process-threads": ("command", ["synthetic-lean", "-j2", "wrong.lean"]),
+            "coherent-process-path": ("command", ["synthetic-lean", "-j1", "wrong.lean"]),
+        }
+
+        def prepared(change=None):
+            selected_modules = list(C.SELECTED_RECENT_MODULES)
+            contracts = copy.deepcopy(C.RECENT_BATCH_CONTRACT)
+            toolchain = {
+                "asset_id": 250981932, "bytes": 343842845,
+                "observed_archive_sha256": "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe",
+                "version": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\n",
+                "version_process": {"returncode": 0, "synthetic": True},
+                "decompression": {"returncode": 0, "synthetic": True}}
+            tool_changes = {
+                "coherent-toolchain-asset": ("asset_id", 250981933),
+                "coherent-toolchain-size": ("bytes", 343842846),
+                "coherent-toolchain-digest": ("observed_archive_sha256", "0"*64),
+                "coherent-toolchain-version": ("version", "synthetic wrong version\n"),
+                "coherent-toolchain-process": ("version_process", {"returncode": 1}),
+                "coherent-toolchain-decompression": ("decompression", {"returncode": 1})}
+            if change in tool_changes:
+                field, value = tool_changes[change]
+                toolchain[field] = copy.deepcopy(value)
+            batches, documents, selected_rows, sets = {}, {}, {}, {}
+            for ordinal, key in enumerate(keys):
+                contract = contracts[key]
+                selected, count = list(contract["modules"]), (7, 2, 1)[ordinal]
+                modules = selected + ["P196.Synthetic.ForestSibling" + str(i)
+                                      for i in range(count-len(selected))]
+                identity = {"run_id": 100+ordinal, "job_id": 200+ordinal, "run_attempt": 1,
+                            "head_sha": chr(97+ordinal)*40, "head_branch": "ci/synthetic-" + key}
+                activation = {"commit": identity["head_sha"], "run_attempt": 1,
+                              "ready_only_inverse": True, "workflow_hash_only_inverse": True}
+                custody = {"commit": chr(100+ordinal)*40, "tree": chr(97+ordinal)*40,
+                           "sole_parent": identity["head_sha"], "reference": "research/synthetic-" + key,
+                           "prefix": "research/synthetic-" + key}
+                contract.update(modules=selected, original_run=copy.deepcopy(identity),
+                                run_id=identity["run_id"], job_id=identity["job_id"],
+                                original_activation=copy.deepcopy(activation), subject_count=count,
+                                restored_original_count=(26, 25, 23)[ordinal],
+                                printed_axioms=(23, 6, 3)[ordinal])
+                filenames = {field: actual_api["batches"][key][field] for field in
+                             ("result_file", "authentication_file", "object_inventory_file", "publication_file")}
+                subjects, authentication_rows, locator_rows = [], [], []
+                for position, module in enumerate(modules):
+                    source_pin = C.pin_bytes(("synthetic source only: " + module + "\n").encode())
+                    object_pin = C.pin_bytes(("synthetic raw descriptor only: " + module + "\n").encode())
+                    compressed = C.pin_bytes(("synthetic compressed descriptor, never decoded: " + module).encode())
+                    process = {
+                        "command": ["synthetic-lean", "-j1", "-o", "synthetic.olean",
+                                    C.module_file(module, ".lean").as_posix()],
+                        "returncode": 0, "termination": None, "wall_limit_seconds": 1200,
+                        "address_space_limit_bytes": 6442450944, "elapsed_seconds": 0.125+position/1000,
+                        "peak_rss_kib": 1024+position,
+                        "stdout": C.pin_bytes(("synthetic permitted prints: " + module).encode()),
+                        "stderr": C.pin_bytes(b"")}
+                    if key == "forest7" and position == 0 and change in process_changes:
+                        field, value = process_changes[change]
+                        process[field] = copy.deepcopy(value)
+                    print_count = (3, 4, 4, 3, 3, 3, 3)[position] if key == "forest7" else 3
+                    axioms = [{"declaration": module.replace("P196.", "", 1) + ".synthetic_" + str(i),
+                               "axioms": ["propext", "Quot.sound"]} for i in range(print_count)]
+                    if key == "forest7" and position == 0:
+                        if change == "coherent-disallowed-axiom":
+                            axioms[0]["axioms"].append("sorryAx")
+                        if change == "coherent-duplicate-declaration":
+                            axioms[1]["declaration"] = axioms[0]["declaration"]
+                        if change == "coherent-print-count":
+                            axioms.pop()
+                    subject = {"module": module, "source": source_pin, "source_git_blob": source_pin["git_blob"],
+                               "source_changed": False, "status": "OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS",
+                               "prior_status": "NOT_INVOKED", "object": object_pin,
+                               "retained_original_object": copy.deepcopy(object_pin),
+                               "execution": process, "axioms": axioms}
+                    if key == "forest7" and position == 0:
+                        if change == "coherent-changed-source":
+                            subject["source_changed"] = True
+                        if change == "coherent-status":
+                            subject["status"] = "UNKNOWN"
+                    subjects.append(copy.deepcopy(subject))
+                    authenticated = {
+                        "module": module, "source": copy.deepcopy(source_pin),
+                        "prior_status": subject["prior_status"], "stdout": copy.deepcopy(process["stdout"]),
+                        "stderr": copy.deepcopy(process["stderr"]), "compressed": copy.deepcopy(compressed)}
+                    if key == "forward_official":
+                        authenticated.update(current_status=subject["status"],
+                            original_execution=copy.deepcopy(process), printed_axioms=copy.deepcopy(axioms),
+                            raw_object_declared=copy.deepcopy(object_pin))
+                    else:
+                        authenticated.update(original_status=subject["status"],
+                            execution=copy.deepcopy(process), axioms=copy.deepcopy(axioms),
+                            raw_object=copy.deepcopy(object_pin))
+                    authentication_rows.append(authenticated)
+                    retained_path = custody["prefix"] + "/objects/" + C.module_file(module, ".olean.gz").as_posix()
+                    locator_rows.append({
+                        "module": module, "source": copy.deepcopy(source_pin),
+                        "raw_object": copy.deepcopy(object_pin), "compressed": copy.deepcopy(compressed),
+                        "original_execution": copy.deepcopy(process), "printed_axioms": copy.deepcopy(axioms),
+                        "retained_path": retained_path, "canonical_acceptance": False, "ledger_adoption": False})
+                    if module in selected:
+                        selected_rows[module] = {
+                            "module": module, "source": copy.deepcopy(source_pin), "object": copy.deepcopy(object_pin),
+                            "original_execution": copy.deepcopy(process), "printed_axioms": copy.deepcopy(axioms),
+                            "qualification": "OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS",
+                            "transport": {"kind": "gzip", "pin": copy.deepcopy(compressed),
+                                          "retained_commit": custody["commit"], "retained_path": retained_path}}
+                result = {
+                    "schema": contract["result_schema"], "status": contract["result_status"],
+                    "subjects": subjects, "toolchain": copy.deepcopy(toolchain),
+                    "activation": copy.deepcopy(activation), "official_subjects": count, "native_invocations": count,
+                    "restored_original_count": contract["restored_original_count"],
+                    "successful_subjects": list(modules), "verified_original_cohort": list(modules),
+                    "old_source_compiles": 0, "old_proof_replays": 0, "old_kernel_object_keys_recomputed": 0,
+                    "canonical_acceptance": False, "ledger_changed": False, "original_actions_artifact_downloads": 0}
+                auth = {"schema": contract["authentication_schema"], "status": contract["authentication_status"],
+                        "toolchain": copy.deepcopy(toolchain)}
+                if key == "forest7":
+                    auth.update(copy.deepcopy(identity))
+                    auth.update(
+                        original_toolchain=copy.deepcopy(toolchain), successful_originals=authentication_rows,
+                        counts={"passed": 7, "invocations": 7, "failed": 0, "blocked": 0, "printed_axioms": 23},
+                        new_native_invocations=0, old_proof_replays=0, raw_installations=0,
+                        canonical_acceptance=False, ledger_adoption=False,
+                        checks_total=113, checks=[{"pass": True, "synthetic": i} for i in range(113)])
+                elif key == "local2":
+                    auth.update(
+                        identity=copy.deepcopy(identity), subjects=authentication_rows, checks=915, failures=0,
+                        original_native_invocations=2, authentication_subject_invocations=0,
+                        authentication_fixture_invocations=0, authentication_parser_reinvocations=0,
+                        qualification={"new_raw_objects_installed": False,
+                                       "canonical_acceptance": False, "ledger_adoption": False})
+                else:
+                    auth.update(
+                        identity=copy.deepcopy(identity), subject=authentication_rows[0],
+                        checks={"total": 576, "passed": 576, "failed": 0},
+                        qualification={"unchanged_source_official_producer": "AUTHENTICATED",
+                                       "old_historical_object_installed_in_this_job": False,
+                                       "automatic_downstream_adoption": False, "accepted_dependency_recompiles": 0,
+                                       "canonical_acceptance": False, "ledger_changed": False})
+                locators = {"original_run": copy.deepcopy(identity), "objects": locator_rows}
+                publication = {
+                    "status": contract["publication_status"], "commit": custody["commit"],
+                    "reference": custody["reference"], "tree": custody["tree"], "sole_parent": custody["sole_parent"],
+                    "post_reference": {"object": {"sha": custody["commit"]}}}
+                batch = {
+                    "modules": selected, "original_run": copy.deepcopy(identity),
+                    "original_subjects": copy.deepcopy(subjects), "original_toolchain": copy.deepcopy(toolchain),
+                    **filenames, "custody": copy.deepcopy(custody)}
+                batches[key] = batch
+                documents[filenames["result_file"]] = result
+                documents[filenames["authentication_file"]] = auth
+                documents[filenames["object_inventory_file"]] = locators
+                documents[filenames["publication_file"]] = publication
+                sets[key] = {"result": result, "auth": auth, "locators": locators,
+                             "publication": publication, "batch": batch, "contract": contract}
+            forward_module = "P196.W20ScalarT240.ActualPrefixForward"
+            forward_row = selected_rows[forward_module]
+            historical = {
+                "module": forward_module, "source": copy.deepcopy(forward_row["source"]),
+                "object": copy.deepcopy(forward_row["object"]), "qualification": "ORIGINAL_QUALIFIED_PASS",
+                "transport": {"kind": "envelope", "pin": C.pin_bytes(b"synthetic historical Forward envelope")}}
+            qualified = {
+                "module": forward_module, "source": copy.deepcopy(historical["source"]),
+                "object": copy.deepcopy(historical["object"]), "original_status": "QUALIFIED_LOCAL_DIAGNOSTIC_ONLY",
+                "runtime_provenance": "synthetic historical qualification, preserved",
+                "raw_decode_and_identity_verification": "REQUIRED_BEFORE_INSTALL",
+                "official_acceptance": False, "canonical_acceptance": False, "ledger_adoption": False}
+            comparison = {
+                "status": "MATCH", "historical_raw_object": copy.deepcopy(historical["object"]),
+                "new_official_raw_object": copy.deepcopy(forward_row["object"]),
+                "source": copy.deepcopy(forward_row["source"]), "official_producer_authenticated": True,
+                "producer_gap_resolved_for_identical_bytes": True, "automatic_downstream_adoption": False}
+            sets["forward_official"]["result"]["historical_object_comparison"] = copy.deepcopy(comparison)
+            sets["forward_official"]["auth"]["historical_object_comparison"] = copy.deepcopy(comparison)
+            sets["forward_official"]["auth"]["historical_diagnostic"] = {
+                "history": {"original_row": copy.deepcopy(historical),
+                            "qualified_forward_original": copy.deepcopy(qualified)}}
+            binding = {
+                "historical_original_row": copy.deepcopy(historical),
+                "current_official_original_row": copy.deepcopy(forward_row),
+                "evidence": {"source_and_raw_identity_equal": True},
+                "binding_rules": {"historical_records_rewritten": False, "automatic_global_adoption": False}}
+            review = {
+                "schema": "p196-forward-official-root-custody-and-binding-release-v1",
+                "status": "RELEASED_EXACT_CUSTODY_PUBLICATION_AND_IDENTICAL_OBJECT_PROVENANCE",
+                "candidate": forward_row["transport"]["retained_commit"],
+                "exact_source": copy.deepcopy(forward_row["source"]), "exact_raw": copy.deepcopy(forward_row["object"]),
+                "exact_compressed": copy.deepcopy(forward_row["transport"]["pin"]),
+                "failed": 0, "historical_records_rewritten": False, "canonical_acceptance": False, "ledger_adoption": False}
+            row_list = [copy.deepcopy(selected_rows[module]) for module in selected_modules]
+            api = {
+                "schema": "p196-fresh18-eleven-five-recent-originals-api-v1",
+                "status": "EXACT_FIVE_PUBLISHED_ORIGINAL_METADATA_ROWS_RAW_VERIFICATION_PENDING",
+                "counts": {"batches": 3, "complete_historical_subjects": 10, "selected_originals": 5,
+                           "complete_historical_axiom_reports": 32, "selected_axiom_reports": 16, "metadata_files": 15},
+                "raw_verification_completed": False, "new_source_compiles": 0, "old_proof_replays": 0,
+                "original_payload_actions": 0, "canonical_acceptance": False, "ledger_adoption": False,
+                "selected_modules": list(selected_modules), "batches": batches,
+                "original_objects": copy.deepcopy(row_list)}
+            manifest = {"selected_recent_modules": list(selected_modules),
+                        "original_objects": copy.deepcopy(row_list), "qualified_forward_original": copy.deepcopy(qualified)}
+            targets = {
+                "forest_result": sets["forest7"]["result"], "forest_auth": sets["forest7"]["auth"],
+                "forest_locators": sets["forest7"]["locators"], "forest_publication": sets["forest7"]["publication"],
+                "local_auth": sets["local2"]["auth"], "forward_auth": sets["forward_official"]["auth"],
+                "forward_result": sets["forward_official"]["result"],
+                "binding": binding, "review": review, "api": api, "manifest": manifest}
+            changes = {
+                "manifest-selection": ("manifest", ("selected_recent_modules",), []),
+                "manifest-originals": ("manifest", ("original_objects",), []),
+                "manifest-original-source": ("manifest", ("original_objects", 0, "source", "bytes"), 1),
+                "api-schema": ("api", ("schema",), "invalid"),
+                "api-status": ("api", ("status",), "COMPLETE"),
+                "api-counts": ("api", ("counts", "metadata_files"), 14),
+                "api-raw-premature": ("api", ("raw_verification_completed",), True),
+                "api-recompile": ("api", ("new_source_compiles",), 1),
+                "api-replay": ("api", ("old_proof_replays",), 1),
+                "api-payload": ("api", ("original_payload_actions",), 1),
+                "api-canonical": ("api", ("canonical_acceptance",), True),
+                "api-ledger": ("api", ("ledger_adoption",), True),
+                "api-selection": ("api", ("selected_modules",), []),
+                "api-batch-run": ("api", ("batches", "local2", "original_run", "job_id"), 999),
+                "api-selected-modules": ("api", ("batches", "local2", "modules"), []),
+                "binding-old-object": ("binding", ("historical_original_row", "object", "sha256"), "0"*64),
+                "binding-new-object": ("binding", ("current_official_original_row", "object", "bytes"), 1),
+                "binding-identity": ("binding", ("evidence", "source_and_raw_identity_equal"), False),
+                "binding-rewrite": ("binding", ("binding_rules", "historical_records_rewritten"), True),
+                "binding-global": ("binding", ("binding_rules", "automatic_global_adoption"), True),
+                "review-schema": ("review", ("schema",), "invalid"),
+                "review-release": ("review", ("status",), "PENDING"),
+                "review-candidate": ("review", ("candidate",), "0"*40),
+                "review-source": ("review", ("exact_source", "sha256"), "0"*64),
+                "review-object": ("review", ("exact_raw", "bytes"), 1),
+                "review-compressed": ("review", ("exact_compressed", "sha256"), "0"*64),
+                "review-failure": ("review", ("failed",), 1),
+                "review-history": ("review", ("historical_records_rewritten",), True),
+                "review-canonical": ("review", ("canonical_acceptance",), True),
+                "review-ledger": ("review", ("ledger_adoption",), True),
+                "result-schema": ("forest_result", ("schema",), "invalid"),
+                "result-status": ("forest_result", ("status",), "UNKNOWN"),
+                "result-invocations": ("forest_result", ("native_invocations",), 8),
+                "result-restored": ("forest_result", ("restored_original_count",), 27),
+                "result-attempt": ("forest_result", ("activation", "run_attempt"), 2),
+                "result-inverse": ("forest_result", ("activation", "ready_only_inverse"), False),
+                "result-success": ("forest_result", ("successful_subjects",), []),
+                "result-verified": ("forest_result", ("verified_original_cohort",), []),
+                "result-recompile": ("forest_result", ("old_source_compiles",), 1),
+                "result-replay": ("forest_result", ("old_proof_replays",), 1),
+                "result-recompute": ("forest_result", ("old_kernel_object_keys_recomputed",), 1),
+                "result-canonical": ("forest_result", ("canonical_acceptance",), True),
+                "result-ledger": ("forest_result", ("ledger_changed",), True),
+                "result-acquisition": ("forest_result", ("original_actions_artifact_downloads",), 1),
+                "auth-schema": ("forest_auth", ("schema",), "invalid"),
+                "auth-status": ("forest_auth", ("status",), "UNKNOWN"),
+                "auth-run": ("forest_auth", ("run_id",), 999),
+                "auth-check-count": ("forest_auth", ("checks_total",), 112),
+                "auth-check-failed": ("forest_auth", ("checks", 0, "pass"), False),
+                "auth-invocations": ("forest_auth", ("new_native_invocations",), 1),
+                "auth-raw-install": ("forest_auth", ("raw_installations",), 1),
+                "auth-original-cost": ("forest_auth", ("successful_originals", 0, "execution", "elapsed_seconds"), 0.9),
+                "auth-original-output": ("forest_auth", ("successful_originals", 0, "stdout", "bytes"), 1),
+                "auth-original-prior": ("forest_auth", ("successful_originals", 0, "prior_status"), "UNKNOWN"),
+                "locator-run": ("forest_locators", ("original_run", "job_id"), 999),
+                "locator-rows": ("forest_locators", ("objects",), []),
+                "locator-source": ("forest_locators", ("objects", 0, "source", "sha256"), "0"*64),
+                "locator-object": ("forest_locators", ("objects", 0, "raw_object", "bytes"), 1),
+                "locator-compressed": ("forest_locators", ("objects", 0, "compressed", "sha256"), "0"*64),
+                "locator-path": ("forest_locators", ("objects", 0, "retained_path"), "research/wrong"),
+                "locator-canonical": ("forest_locators", ("objects", 0, "canonical_acceptance"), True),
+                "publication-status": ("forest_publication", ("status",), "PENDING"),
+                "publication-target": ("forest_publication", ("post_reference", "object", "sha"), "0"*40),
+                "publication-tree": ("forest_publication", ("tree",), "0"*40),
+                "publication-parent": ("forest_publication", ("sole_parent",), "0"*40),
+                "local-check-count": ("local_auth", ("checks",), 914),
+                "local-failure": ("local_auth", ("failures",), 1),
+                "local-reparse": ("local_auth", ("authentication_parser_reinvocations",), 1),
+                "local-installed": ("local_auth", ("qualification", "new_raw_objects_installed"), True),
+                "local-canonical": ("local_auth", ("qualification", "canonical_acceptance"), True),
+                "forward-check-count": ("forward_auth", ("checks", "passed"), 575),
+                "forward-producer": ("forward_auth", ("qualification", "unchanged_source_official_producer"), "PENDING"),
+                "forward-old-installed": ("forward_auth", ("qualification", "old_historical_object_installed_in_this_job"), True),
+                "forward-recompile": ("forward_auth", ("qualification", "accepted_dependency_recompiles"), 1),
+                "forward-auto-adoption": ("forward_auth", ("qualification", "automatic_downstream_adoption"), True),
+                "forward-history": ("forward_auth", ("historical_diagnostic", "history", "original_row", "qualification"), "PROMOTED"),
+                "forward-qualified-history": ("forward_auth", ("historical_diagnostic", "history", "qualified_forward_original", "official_acceptance"), True),
+                "forward-comparison": ("forward_result", ("historical_object_comparison", "status"), "DIFFERENT"),
+                "forward-mismatched-raw": ("forward_result", ("historical_object_comparison", "new_official_raw_object", "sha256"), "0"*64),
+                "forward-source": ("forward_result", ("historical_object_comparison", "source", "sha256"), "0"*64),
+            }
+            if change in changes:
+                target_name, path, replacement = changes[change]
+                target = targets[target_name]
+                for part in path[:-1]:
+                    target = target[part]
+                target[path[-1]] = copy.deepcopy(replacement)
+            if change == "api-duplicate-row":
+                api["original_objects"].append(copy.deepcopy(api["original_objects"][0]))
+            if change == "auth-duplicate-row":
+                sets["forest7"]["auth"]["successful_originals"].append(
+                    copy.deepcopy(sets["forest7"]["auth"]["successful_originals"][0]))
+            if change == "locator-duplicate-row":
+                sets["forest7"]["locators"]["objects"].append(copy.deepcopy(sets["forest7"]["locators"]["objects"][0]))
+            raw, pins = {}, {}
+            first_result_file = batches["forest7"]["result_file"]
+            def seal(name, document):
+                data = (json.dumps(document, sort_keys=True, indent=2) + "\n").encode()
+                if change == "duplicate-json" and name == first_result_file:
+                    data = data[:-2] + b', "schema": "duplicate"}\n'
+                raw[name], pins[name] = data, C.pin_bytes(data)
+            for key in keys:
+                bundle, batch = sets[key], batches[key]
+                seal(batch["result_file"], bundle["result"])
+                result_pin = pins[batch["result_file"]]
+                result_field = "original_result" if key == "forest7" else "result"
+                bundle["auth"][result_field] = copy.deepcopy(result_pin)
+                seal(batch["authentication_file"], bundle["auth"])
+                result_field = "original_result" if key == "forest7" else "source_result"
+                auth_field = "metadata_authentication" if key == "forest7" else "source_authentication"
+                bundle["locators"][result_field] = copy.deepcopy(result_pin)
+                bundle["locators"][auth_field] = copy.deepcopy(pins[batch["authentication_file"]])
+                seal(batch["object_inventory_file"], bundle["locators"])
+                seal(batch["publication_file"], bundle["publication"])
+            for name in C.RECENT_METADATA_BINDINGS:
+                if name not in raw:
+                    seal(name, {"synthetic_only": True, "metadata_name": name,
+                                "qualification": "invented retained metadata; no payload"})
+            self.assertEqual(set(raw), set(C.RECENT_METADATA_BINDINGS))
+            metadata_bindings = {name: copy.deepcopy(pins[name]) for name in C.RECENT_METADATA_BINDINGS}
+            if change == "unsafe-metadata-name":
+                metadata_bindings["../escape.json"] = copy.deepcopy(pins[first_result_file])
+            api["metadata_bindings"] = copy.deepcopy(metadata_bindings)
+            seal("RECENT_ORIGINALS_API.json", api)
+            seal("FORWARD_PROVENANCE_BINDING.json", binding)
+            review["binding_proposal"] = copy.deepcopy(pins["FORWARD_PROVENANCE_BINDING.json"])
+            seal("FORWARD_PROVENANCE_REVIEW.json", review)
+            manifest["recent_originals_api"] = copy.deepcopy(pins["RECENT_ORIGINALS_API.json"])
+            manifest["recent_metadata_bindings"] = copy.deepcopy(metadata_bindings)
+            if change == "manifest-api-pin":
+                manifest["recent_originals_api"]["sha256"] = "0"*64
+            if change == "manifest-metadata-pin":
+                manifest["recent_metadata_bindings"][first_result_file]["sha256"] = "0"*64
+            if change == "raw-pin-corruption":
+                raw[first_result_file] += b" "
+            subjects = C.SUBJECTS
+            if change == "subject-overlap":
+                subjects = (*C.SUBJECTS, (selected_modules[0], row_list[0]["source"]["git_blob"]))
+            all_changes = tuple(process_changes) + tuple(tool_changes) + (
+                "coherent-disallowed-axiom", "coherent-duplicate-declaration", "coherent-print-count",
+                "coherent-changed-source", "coherent-status") + tuple(changes) + (
+                "api-duplicate-row", "auth-duplicate-row", "locator-duplicate-row",
+                "unsafe-metadata-name", "duplicate-json", "manifest-api-pin",
+                "manifest-metadata-pin", "raw-pin-corruption", "subject-overlap")
+            constants = {
+                "RECENT_ORIGINALS_API": pins["RECENT_ORIGINALS_API.json"],
+                "RECENT_METADATA_BINDINGS": metadata_bindings,
+                "SELECTED_RECENT_MODULES": tuple(selected_modules), "RECENT_BATCH_CONTRACT": contracts,
+                "FORWARD_PROVENANCE_BINDING": pins["FORWARD_PROVENANCE_BINDING.json"],
+                "FORWARD_PROVENANCE_REVIEW": pins["FORWARD_PROVENANCE_REVIEW.json"],
+                "HISTORICAL_FORWARD_ROW": historical, "SUBJECTS": subjects}
+            return {"manifest": manifest, "raw": raw, "constants": constants,
+                    "rows": row_list, "changes": all_changes}
+
+        def invoke(values, label, error=None, omit=None):
+            gate, output = self.root / ("recent-gate-" + label), self.root / ("recent-output-" + label)
+            gate.mkdir(parents=True)
+            for name, data in values["raw"].items():
+                self.assertEqual(Path(name).name, name)
+                if name != omit:
+                    (gate / name).write_bytes(data)
+            before = copy.deepcopy(values)
+            denied = AssertionError("synthetic recent metadata must not acquire, decode, install, or execute")
+            with (
+                mock.patch.multiple(C, **values["constants"]),
+                mock.patch.object(C, "git_blob", side_effect=denied) as fetch_blob,
+                mock.patch.object(C, "api_json", side_effect=denied) as fetch_api,
+                mock.patch.object(C.urllib.request, "urlopen", side_effect=denied) as urlopen,
+                mock.patch.object(C, "run_process", side_effect=denied) as process,
+                mock.patch.object(C.subprocess, "Popen", side_effect=denied) as popen,
+                mock.patch.object(C.subprocess, "run", side_effect=denied) as subprocess_run,
+                mock.patch.object(C, "download_toolchain", side_effect=denied) as toolchain,
+                mock.patch.object(C, "decode_object", side_effect=denied) as decode,
+                mock.patch.object(C, "bounded_gzip", side_effect=denied) as bounded_gzip,
+                mock.patch.object(C.gzip, "decompress", side_effect=denied) as decompress,
+                mock.patch.object(C.tarfile, "open", side_effect=denied) as tar_open,
+                mock.patch.object(C.zipfile, "ZipFile", side_effect=denied) as zip_open,
+                mock.patch.object(C, "copy_original", side_effect=denied) as install,
+                mock.patch.object(C, "restore_foundation", side_effect=denied) as restore,
+            ):
+                if error is None:
+                    receipt = C.authenticate_recent_originals(values["manifest"], gate, output)
+                else:
+                    with self.assertRaises(error):
+                        C.authenticate_recent_originals(values["manifest"], gate, output)
+                    receipt = None
+                for operation in (fetch_blob, fetch_api, urlopen, process, popen, subprocess_run,
+                                  toolchain, decode, bounded_gzip, decompress, tar_open, zip_open,
+                                  install, restore):
+                    operation.assert_not_called()
+            self.assertEqual(values, before)
+            receipt_path = output / "RECENT_ORIGINAL_AUTHENTICATION.json"
+            if error is None:
+                self.assertEqual(C.strict_json(receipt_path.read_bytes()), receipt)
+                retained = output / "recent-original-metadata"
+                self.assertEqual({path.name for path in retained.iterdir()}, set(values["raw"]))
+                for name, data in values["raw"].items():
+                    self.assertEqual((retained / name).read_bytes(), data)
+            else:
+                self.assertFalse(receipt_path.exists())
+            self.assertEqual(list(output.rglob("*.olean")), [])
+            self.assertEqual(list(output.rglob("*.gz")), [])
+            return receipt
+
+        valid = prepared()
+        receipt = invoke(valid, "valid")
+        self.assertEqual(receipt["status"], "EXACT_FIVE_ORIGINAL_METADATA_ROWS_AUTHENTICATED_RAW_VERIFICATION_PENDING")
+        self.assertEqual(receipt["selected_originals"], 5)
+        self.assertEqual(receipt["historical_batch_subjects"], 10)
+        self.assertEqual(receipt["new_compile_count"], 0)
+        self.assertEqual(receipt["old_proof_replays"], 0)
+        self.assertEqual(receipt["raw_decode_and_identity_verification"], "REQUIRED_BEFORE_INSTALL")
+        self.assertIs(receipt["canonical_acceptance"], False)
+        self.assertIs(receipt["ledger_adoption"], False)
+        self.assertEqual(receipt["api"], valid["constants"]["RECENT_ORIGINALS_API"])
+        self.assertEqual(receipt["metadata_bindings"], valid["constants"]["RECENT_METADATA_BINDINGS"])
+        self.assertEqual([row["module"] for row in receipt["objects"]], list(C.SELECTED_RECENT_MODULES))
+        expected = {row["module"]: row for row in valid["rows"]}
+        for row in receipt["objects"]:
+            original = expected[row["module"]]
+            for field in ("source", "object", "transport", "original_execution", "printed_axioms"):
+                self.assertEqual(row[field], original[field])
+            self.assertEqual(row["raw_decode_and_identity_verification"], "REQUIRED_BEFORE_INSTALL")
+        self.assertEqual(len(valid["changes"]), len(set(valid["changes"])))
+        for number, change in enumerate(valid["changes"]):
+            with self.subTest(recent_metadata_rejection=change):
+                invoke(prepared(change), "rejected-" + str(number), RuntimeError)
+        for number, name in enumerate(valid["raw"]):
+            corrupted = prepared()
+            corrupted["raw"][name] += b" "
+            with self.subTest(recent_exact_file_pin=name):
+                invoke(corrupted, "file-pin-" + str(number), RuntimeError)
+            with self.subTest(recent_required_file=name):
+                invoke(prepared(), "file-missing-" + str(number), FileNotFoundError, name)
+

@@ -1,0 +1,33 @@
+function authorCheck(I,H){
+ const checks=[];const ck=(id,a,b)=>checks.push({id,pass:JSON.stringify(a)===JSON.stringify(b),actual:a,expected:b});
+ for(const x of [I.source,I.predecessor])ck("source-"+x.pin.git_blob,H.pin(x.text),x.pin);
+ let f=I.predecessor.text;
+ for(const [i,c]of I.changes.entries()){ck("forward-unique-"+i,f.split(c.before).length-1,1);f=f.replace(c.before,c.after);}
+ ck("whole-forward",f===I.source.text,true);
+ let v=I.source.text;
+ for(const [i,c]of [...I.changes].reverse().entries()){
+ if(c.after===""){const a="import P196.W20ScalarT240.TwoStepCarryTaggedPrefixTransport\n";ck("inverse-anchor-"+i,v.split(a).length-1,1);v=v.replace(a,c.before+a);}
+ else{ck("inverse-unique-"+i,v.split(c.after).length-1,1);v=v.replace(c.after,c.before);}}
+ ck("whole-inverse",v===I.predecessor.text,true);
+ const sources=new Map(I.sources.map(x=>[x.module,x]));
+ for(const d of I.own){
+ ck("own-occurs-"+d.name,I.source.text.includes(d.full),true);
+ ck("own-parts-"+d.name,d.type+d.body===d.full,true);
+ for(const p of ["full","type","body"])ck("own-"+p+"-"+d.name,H.pin(d[p]),d[p+"_pin"]);}
+ for(const a of I.api.records){
+ const s=sources.get(a.module),id=a.module+"."+a.name;
+ ck("api-source-"+id,s&&H.pin(s.text),a.source);
+ ck("api-occurs-"+id,s&&s.text.includes(a.full),true);
+ ck("api-parts-"+id,a.type+a.body===a.full,true);
+ for(const p of ["full","type","body"])ck("api-"+p+"-"+id,H.pin(a[p]),a[p+"_pin"]);}
+ for(const [id,needle,expected]of I.sourceChecks)ck(id,I.source.text.includes(needle),expected);
+ ck("no-admission",/\b(sorry|admit|unsafe|native_decide)\b/.test(I.source.text),false);
+ ck("no-new-axiom-macro",/^(axiom|elab|macro) /m.test(I.source.text),false);
+ ck("no-finite-evaluation",/by decide|decide \+kernel|ofReduceBool|\brun_tac\b/.test(I.source.text),false);
+ ck("counts",I.graph.counts,{originals:87,new_or_pending:8,total:95});
+ const pool=new Map([...I.restoration.foundation_bundle.selected,...I.restoration.original_objects].map(x=>[x.module,x]));
+ for(const r of I.graph.original_records){ck("original-"+r.module,r.record,pool.get(r.module));ck("imports-"+r.module,r.imports,I.restoration.imports[r.module]);}
+ const pos=new Map(I.graph.topological_order.map((x,i)=>[x,i]));
+ for(const [m,ds]of Object.entries(I.graph.imports))ck("acyclic-"+m,ds.filter(x=>x.startsWith("P196.")).every(x=>pos.has(x)&&pos.get(x)<pos.get(m)),true);
+ return {schema:"p196-five-row-three-bit-transport-author-static-v1",source:I.source.pin,predecessor:I.predecessor.pin,total:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,qualification:"Text/hash/API/import checks only. No theorem, finite table, model, fixture or native execution."};
+}
