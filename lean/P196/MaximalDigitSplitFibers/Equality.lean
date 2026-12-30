@@ -1,4 +1,4 @@
-import P196.Agent101DigitSplit.Agent101MultiplicityBounds
+import P196.DigitSplitFibers.Enumeration.MultiplicityBounds
 
 /-!
 Agent #7. Exact equality in the established digit-splitting maximum.

@@ -4,7 +4,7 @@ Status: PENDING CANONICAL VERIFICATION.
 
 ## Registered scope
 
-This group contains **3 modules / 9 public endpoints**. The canonical sources are `lean/P196/W20ScalarT240/Outer51Downstream.lean`, `Outer51DownstreamCaps.lean`, and `Outer51LightLimit.lean` in that same directory. The first two use namespace `W20ScalarT240.PrefixWindow45.Outer51Downstream`; the third uses `W20ScalarT240.Outer51LightLimit`.
+This group contains **3 modules / 9 public endpoints**. The canonical sources are `lean/P196/ScalarCapChecks240/Outer51Downstream.lean`, `Outer51DownstreamCaps.lean`, and `Outer51LightLimit.lean` in that same directory. The first two use namespace `W20ScalarT240.PrefixWindow45.Outer51Downstream`; the third uses `W20ScalarT240.Outer51LightLimit`.
 
 The actual-cap consumers require the original `capsB width rows = true` and one independent offset `b = 0 ∨ b = 80 ∨ b = 160`. Existing width bounds supply the required prefixes; no extra outer51, frozen-mask, or row-period premise remains.
 

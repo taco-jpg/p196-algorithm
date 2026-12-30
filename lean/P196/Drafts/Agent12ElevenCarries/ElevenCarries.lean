@@ -1,4 +1,4 @@
-import P196.Agent1Pr104Repair.DelayedOverlapGate
+import P196.DelayedOverlapSafety.DelayedOverlapGate
 
 /-!
 Agent #12. Concrete all-parameter carry certificates for the source (1,6)

@@ -25,4 +25,4 @@ Two interrupted drafts remain unverified and retained. A bounded helper probe is
 
 The public source preserves the final source bytes. Independent publication-candidate review passed. The unchanged repository gate `python3 tools/verify.py --changed d8b7b1aaf72b1fb41c55fe9989141e8a61d258d1` completed **ALL CHECKS PASSED**: one build, one fresh official independent kernel replay, and five permitted-axiom endpoint audits. It used44.143s wall,41.901s CPU, and 470000KiB peak child RSS on one CPU with an8GiB limit.
 
-No accepted seam, decimal witness, general exclusion, or196 decision is supplied. Source: [N152EvenTails.lean](../../../lean/P196/N152EvenTails/N152EvenTails.lean).
+No accepted seam, decimal witness, general exclusion, or196 decision is supplied. Source: [N152EvenTails.lean](../../../lean/P196/SeamPeriod152/EvenTerminalBounds.lean).

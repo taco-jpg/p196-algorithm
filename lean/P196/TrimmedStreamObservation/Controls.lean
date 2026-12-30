@@ -1,4 +1,4 @@
-import P196.Agent5ExactDigitStreams.CoordinateStreams
+import P196.DigitStreams.ExactDigitStreams.CoordinateStreams
 
 /-!
 # Concrete obstructions without terminal trimming

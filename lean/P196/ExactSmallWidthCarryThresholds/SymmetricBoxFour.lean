@@ -1,4 +1,4 @@
-import P196.Agent10EightCarry.DifferenceObservability
+import P196.CarryObservability.EightStepRecovery.DifferenceObservability
 
 /-!
 Symmetric integer series of widths four and six under a fourth-smoothing

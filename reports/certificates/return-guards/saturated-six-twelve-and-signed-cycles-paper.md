@@ -319,7 +319,7 @@ d_i=\gamma_i+j_i+j_{1,i}-2,
 \qquad D=\sum_{i<P}d_i,\quad E=\sum_{i<P}e_i.
 \]
 
-**LEAN-VERIFIED:** the four original natural-number lower-bound clauses can be filled iff \(D\ge0\) and \(E\ge0\). This is the exact statement `Agent218.ThresholdFeasibility.thresholdsFit_iff`; the source is `lean/P196/Agent218CertificateAudit/ThresholdFeasibility.lean`.
+**LEAN-VERIFIED:** the four original natural-number lower-bound clauses can be filled iff \(D\ge0\) and \(E\ge0\). This is the exact statement `Agent218.ThresholdFeasibility.thresholdsFit_iff`; the source is `lean/P196/ReturnCertificateAudit/ThresholdFeasibility.lean`.
 
 **THEOREM — complete proof.** For one coordinate the constraints are \(\ell_i\ge2\) and \(\ell_{i+1\bmod P}\le\ell_i+d_i\). Summation gives \(D\ge0\). Conversely set \(p_0=0\), \(p_i=\sum_{t<i}d_t\), \(M=2-\min_{0\le i<P}p_i\), and \(\ell_i=M+p_i\). Each threshold is an integer at least 2. Every edge before the last satisfies equality. The last edge satisfies
 

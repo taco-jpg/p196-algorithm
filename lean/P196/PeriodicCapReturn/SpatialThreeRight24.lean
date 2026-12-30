@@ -1,5 +1,5 @@
 import P196.PeriodicCapReturn.Caps
-import P196.N228SpatialThreeBulk.Caps
+import P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.Caps
 
 /-! A literal witness-validation interface for one finite synthesis domain:
 all 684 original RIGHT rows, spatial cut 2, and free width 24. The existing

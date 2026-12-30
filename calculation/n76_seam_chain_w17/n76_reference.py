@@ -1,11 +1,11 @@
 """Python reference for the original N76 checker (hand port of the Lean definitions; NOT Lean-verified).
 
 Everything is read from the repository's own Lean fixture, nothing is retyped:
-  lean/P196/N76AssemblyMod11/Data.lean    rootHeads, outerBands, innerBands, pieces, trims
-  lean/P196/N76AssemblyMod11/Core.lean    junction, makeEdge
-  lean/P196/N76CycleLift/Junction.lean    localEdge (= makeEdge (pieces t) (pieces (t+1)) Q Z (trims t))
+  lean/P196/SeamPeriod76/AssemblyModEleven/Data.lean    rootHeads, outerBands, innerBands, pieces, trims
+  lean/P196/SeamPeriod76/AssemblyModEleven/Core.lean    junction, makeEdge
+  lean/P196/SeamPeriod76/CycleLift/Junction.lean    localEdge (= makeEdge (pieces t) (pieces (t+1)) Q Z (trims t))
   lean/P196/MovingWall/{Norm,Step,Cert}.lean   mwtm, norm blocks, mwNext*, mwedgeOK      -> mwedgeOK_direct
-  lean/P196/N76DeterministicSuccessor/NextSeam.lean   seamGuards, nextSeam                -> reduced form
+  lean/P196/SeamPeriod76/DeterministicSuccessor/NextSeam.lean   seamGuards, nextSeam                -> reduced form
 Lean fact used (N76DeterministicSuccessor.accepted_iff_nextSeam, LEAN-VERIFIED): for t < 456,
     mwedgeOK 10 (localEdge t Q Z) = true  <->  seamGuards t Q  and  Z = nextSeam t Q.
 Lists are least-significant-digit first, as in Lean.  check_reference.py validates this port.
@@ -15,7 +15,7 @@ import re, sys, os
 REPO = os.environ.get("P196_REPO") or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
 def _parse_lists(name):
-    src = open(os.path.join(REPO, "lean", "P196", "N76AssemblyMod11", "Data.lean")).read()
+    src = open(os.path.join(REPO, "lean", "P196", "SeamPeriod76", "AssemblyModEleven", "Data.lean")).read()
     m = re.search(r"def " + name + r" : List \(List Nat\) := \[(.*?)\]\n\n", src, re.S)
     body = m.group(1)
     lists = re.findall(r"\[([0-9,\s]*)\]", body)

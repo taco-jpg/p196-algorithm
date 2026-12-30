@@ -12,7 +12,7 @@ The minimality statement is conditional. It does not prove that any cap exists, 
 
 ## Source and reuse
 
-- [ScalarSuffix.lean](../../../lean/P196/W20ScalarT240/ScalarSuffix.lean)
+- [ScalarSuffix.lean](../../../lean/P196/ScalarCapChecks240/ScalarSuffix.lean)
 - [Registry](../../../lean/registry.d/W20ScalarT240ScalarSuffix.json)
 - [Source-bound changed-only verification](../../research/W20ScalarT240ScalarSuffix/verification.json)
 - [Original complete draft](https://github.com/taco-jpg/p196-algorithm/tree/a444c351d452e242e2bf411b66fbea6dd85908de/research/checkpoints/4363-t240-scalar-suffix) at commit `a444c351d452e242e2bf411b66fbea6dd85908de`.

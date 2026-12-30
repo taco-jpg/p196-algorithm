@@ -1,5 +1,5 @@
 import P196.CentreEndpointDensity.Actual
-import P196.Agent2SaturatedProfile.Agent2SaturatedProfile
+import P196.SaturatedProfile.SaturatedProfile
 
 /-! A saturated literal endpoint cycle forces the computed alternating clock. -/
 namespace CentreEndpointDensity

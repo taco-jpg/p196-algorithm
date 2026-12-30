@@ -1,5 +1,5 @@
-import P196.Agent2SaturatedProfile.CertificateCharge
-import P196.Agent2SaturatedProfile.CertificateAccounting
+import P196.SaturatedProfile.CertificateCharge
+import P196.SaturatedProfile.CertificateAccounting
 import P196.Drafts.Agent112SmallPeriodObstruction.SmallPeriodObstruction
 
 /-! Agent #412: charge transport without an unjustified divisibility premise.

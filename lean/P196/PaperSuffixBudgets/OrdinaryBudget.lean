@@ -1,5 +1,5 @@
 import P196.PaperSuffixBudgets.Divisibility
-import P196.Agent2SaturatedProfile.WholeWordBridge
+import P196.SaturatedProfile.WholeWordBridge
 
 /-! Arithmetic minima applied to actual whole-word width growth. The mod-9
 charge equations and the width increment of a supplied band return are explicit

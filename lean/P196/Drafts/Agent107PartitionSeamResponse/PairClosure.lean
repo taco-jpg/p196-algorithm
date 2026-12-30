@@ -1,4 +1,4 @@
-import P196.Agent8CommonOverflowDefect.PairResponse
+import P196.CommonOverflowDefect.PairResponse
 import P196.Drafts.Agent107PartitionSeamResponse.SeamMass
 
 /-!

@@ -1,5 +1,5 @@
 import P196.PaperInterfaceDictionary.Enumeration
-import P196.Agent2SaturatedProfile.ReturnCertificate
+import P196.SaturatedProfile.ReturnCertificate
 
 /-! The exact finite syntactic state set of REPORT_201 Theorem 201.2.
 Every original phase and every bounded block word is retained. -/

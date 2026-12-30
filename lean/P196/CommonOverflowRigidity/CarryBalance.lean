@@ -1,4 +1,4 @@
-import P196.Agent8CommonOverflowDefect.Agent8DefectTransport
+import P196.CommonOverflowDefect.DefectTransport
 
 /-!
 Antisymmetry of the old normalized digits fixes their total digit sum.

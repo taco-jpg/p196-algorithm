@@ -1,4 +1,4 @@
-import P196.Agent8CommonOverflowDefect.RawSymmetryObstruction
+import P196.CommonOverflowDefect.RawSymmetryObstruction
 
 /-!
 Exact mass loss for the actual reset-carry construction attached to an arbitrary

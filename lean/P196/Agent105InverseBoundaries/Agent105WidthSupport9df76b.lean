@@ -1,4 +1,4 @@
-import P196.Agent101DigitSplit.Agent101NumericFibers
+import P196.DigitSplitFibers.Enumeration.NumericFibers
 
 /-!
 Agent 105：实际十进制宽度、有限数位与跨宽度前驱的支持接口。

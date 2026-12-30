@@ -1,6 +1,6 @@
-import P196.N152CarrySeparation.PhaseSevenCutJoin
-import P196.N152CarrySeparation.RenewalPrefixBarrier
-import P196.N76LiteralBridge.Adapter
+import P196.SeamPeriod152.CarrySeparation.PhaseSevenCutJoin
+import P196.SeamPeriod152.CarrySeparation.RenewalPrefixBarrier
+import P196.SeamPeriod76.LiteralCheckerBridge.Adapter
 
 namespace N228ClosingPrefix
 open N152CarrySeparation NeutralRunInverse NeutralEvenBarrier TerminalPrefixProduct

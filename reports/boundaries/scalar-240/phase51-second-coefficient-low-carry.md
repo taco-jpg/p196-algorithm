@@ -3,7 +3,7 @@
 Status: PENDING. Source is complete; canonical compilation, official kernel replay and endpoint axiom audit remain pending.
 
 This group contains **1 module / 2 public endpoints** in
-`lean/P196/W20ScalarT240/OuterSecond51.lean`.
+`lean/P196/ScalarCapChecks240/OuterSecond51.lean`.
 
 | Public endpoint under W20ScalarT240.OuterSecond51 | Exact scope |
 | --- | --- |

@@ -1,5 +1,5 @@
 import P196.CommonOverflowGap.Numeric
-import P196.Agent8CommonOverflowDefect.Agent8DefectWitness
+import P196.CommonOverflowDefect.DefectWitness
 
 /-!
 The existing canonical common-overflow witness instantiates the new gap

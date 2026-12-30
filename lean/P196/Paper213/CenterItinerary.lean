@@ -1,4 +1,4 @@
-import P196.Agent213KnownBaseMechanisms.CenterRigidity
+import P196.KnownNondecimalBaseMechanisms.CenterRigidity
 import P196.Drafts.Agent120NeutralBandCalibration.A120Base
 
 /-!

@@ -1,4 +1,4 @@
-import P196.Agent10EightCarry.ActualCarryObservability
+import P196.CarryObservability.EightStepRecovery.ActualCarryObservability
 
 /-!
 Five canonical pairs witness the missing lower bounds at exact widths ten,

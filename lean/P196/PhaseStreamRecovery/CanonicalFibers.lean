@@ -1,5 +1,5 @@
 import P196.PhaseStreamRecovery.WidthRecovery
-import P196.Agent6CertificateCoordinateAudit.ExteriorNormalization
+import P196.CertificateCoordinates.CertificateCoordinateAudit.ExteriorNormalization
 
 /-!
 # Complete fibers of the original exterior stream observations

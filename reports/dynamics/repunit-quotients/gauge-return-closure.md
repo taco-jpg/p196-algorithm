@@ -46,7 +46,7 @@ $$
 \qquad
 S(M_hq)=(H-1)\left(\frac{23H}{20}-50\right).
 $$
-This is the same first integer as for the canonical source $q_c=9\cdot10^{h-1}-52$. The [five-step theorem](../../../lean/P196/X07FiveReturn/Basic.lean) consequently gives
+This is the same first integer as for the canonical source $q_c=9\cdot10^{h-1}-52$. The [five-step theorem](../../../lean/P196/RepunitQuotients/FiveAdditionReturn.lean) consequently gives
 $$
 \boxed{S^5(M_hq)=M_{h+1}\,11\cdot10^{h-1}}.
 $$
@@ -201,7 +201,7 @@ Run
 ```sh
 python3 calculation/x07_five_return/gauge_closure_check.py
 ```
-The compact control uses ordinary integer decimal reversal, direct construction of the displayed digit strings, and actual integers $M_hq$. It checks the new gauge identities, the guarded predecessors, the quotient-residue reset, and the endpoint-induced signed prefixes over the explicitly printed widths. The all-width claims follow from the algebra above and the cited already-proved bridges; sampled controls supply no all-time conclusion on their own. The explicit gauge source is formalized in `lean/P196/X07FiveReturnGauge/Basic.lean`, with eight registered endpoints in `lean/registry.d/X07FiveReturnGauge.json`. In particular, `same_orbit_all_h` proves equality with the canonical source at every positive time, without a time cutoff. The complete five-family compatibility theorem and predecessor construction retain the PAPER PROOF label.
+The compact control uses ordinary integer decimal reversal, direct construction of the displayed digit strings, and actual integers $M_hq$. It checks the new gauge identities, the guarded predecessors, the quotient-residue reset, and the endpoint-induced signed prefixes over the explicitly printed widths. The all-width claims follow from the algebra above and the cited already-proved bridges; sampled controls supply no all-time conclusion on their own. The explicit gauge source is formalized in `lean/P196/RepunitQuotients/FiveAdditionGaugeReturn.lean`, with eight registered endpoints in `lean/registry.d/X07FiveReturnGauge.json`. In particular, `same_orbit_all_h` proves equality with the canonical source at every positive time, without a time cutoff. The complete five-family compatibility theorem and predecessor construction retain the PAPER PROOF label.
 
 Publication verification: `python3 tools/verify.py --changed` passed with independent kernel replay. The check covered these four Lean modules and six already-published X07GuardBridge modules: 25 newly registered endpoints across the original five-step result, quotient invariant, explicit gauge source, and six-step quotient absorption; 40 endpoints were audited in total. Only `propext`, `Classical.choice`, and `Quot.sound` occur.
 

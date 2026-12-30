@@ -24,7 +24,7 @@ strengthening is **COMPUTED exact rational elimination**, not a Lean theorem.
 All coefficients are least significant first. Complete data are supplied twice:
 
 - `calculation/agent-116/cert20.json`: all `(B,C,B2,C2,u,v)` edges.
-- `lean/P196/Agent116Base20Certificate/Certificate.lean`: eight named exterior
+- `lean/P196/Base20NeutralBandCertificate/Certificate.lean`: eight named exterior
   words, eight named centers, the literal edge list, and six theorem endpoints.
 
 The stored certificate uses this phase order:

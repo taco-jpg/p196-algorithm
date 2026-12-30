@@ -37,7 +37,7 @@ equations; no unknown rows or carries are identified between laps.
 ## Scope and limits
 
 This group contains **1 module / 1 public endpoint** at
-`lean/P196/W20ScalarT240/Outer49Downstream.lean`. Its only new finite check
+`lean/P196/ScalarCapChecks240/Outer49Downstream.lean`. Its only new finite check
 visits the existing13 Forward49 tuples. It constructs no new source domain,
 transition table, search, propagation result, or physical obstruction.
 

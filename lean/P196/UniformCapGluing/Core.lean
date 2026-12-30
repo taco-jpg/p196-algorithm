@@ -1,5 +1,5 @@
-import P196.N76LiteralBridge.PeriodicAdapter
-import P196.N152CarrySeparation.RepairedUniform
+import P196.SeamPeriod76.LiteralCheckerBridge.PeriodicAdapter
+import P196.SeamPeriod152.CarrySeparation.RepairedUniform
 
 namespace N76UniformCapGluing
 

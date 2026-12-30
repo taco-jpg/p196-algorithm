@@ -1,6 +1,6 @@
 import P196.PaperUniformTemplates.Oracle
 import P196.PaperPhysical101.Rooted
-import P196.Agent101ProtectedFamily.Compat
+import P196.ProtectedCoefficientFamilies.Compat
 import P196.CertificateToLychrel.SymbolicGrowth
 
 /-! Canonical positive ordinary realizations of every admissible template,

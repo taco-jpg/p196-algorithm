@@ -1,6 +1,6 @@
 import P196.FiniteExteriorHistories.Obstruction
-import P196.Agent6NormalizedCarryAccounting.NormalizedCarry
-import P196.Agent6CertificateCoordinateAudit.ExteriorNormalization
+import P196.CertificateCoordinates.NormalizedCarryAccounting.NormalizedCarry
+import P196.CertificateCoordinates.CertificateCoordinateAudit.ExteriorNormalization
 
 /-!
 # Phase padding through the boundary phase eighteen

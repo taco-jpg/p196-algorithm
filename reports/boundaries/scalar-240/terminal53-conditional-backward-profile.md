@@ -6,8 +6,8 @@ Status: PENDING CANONICAL VERIFICATION.
 
 This group contains **2 modules / 4 public endpoints**, in namespace
 `W20ScalarT240.PrefixWindow45.Terminal53`. The canonical files are
-`lean/P196/W20ScalarT240/Terminal53Finite.lean` and
-`lean/P196/W20ScalarT240/Terminal53Profile.lean`.
+`lean/P196/ScalarCapChecks240/Terminal53Finite.lean` and
+`lean/P196/ScalarCapChecks240/Terminal53Profile.lean`.
 
 The actual-cap endpoints retain three hypotheses: the original
 `capsB width rows = true`; an independent offset

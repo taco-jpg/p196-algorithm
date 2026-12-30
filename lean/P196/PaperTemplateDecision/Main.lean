@@ -1,6 +1,6 @@
 import P196.PaperTemplateDecision.Paths
 import P196.CertificateToLychrel.AdmissibleHeads
-import P196.Agent101ProtectedFamily.Compat
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-! REPORT 201.5: a total finite cycle decision for the original bounded
 certificate class, the stated uniform thresholds, and the conditional

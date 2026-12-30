@@ -1,5 +1,5 @@
 import P196.NeutralNineCap.RootTerminalFour
-import P196.N228RootSuffixCarry.RootTwoGate
+import P196.ThreeLapSeamCycles.OpeningRootSuffix.Carry.RootTwoGate
 
 /-! Neutral-cap adapter of the existing RootTwoGate tail restriction.
 The actual closing edge first supplies terminal4. The existing first-three-

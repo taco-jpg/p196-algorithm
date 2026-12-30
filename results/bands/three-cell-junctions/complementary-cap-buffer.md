@@ -11,5 +11,5 @@ Both actual RIGHT ports give an exact paired condition on the computed middle-pr
 The complete upstream advance has length `P.length+1`; no preserved prefix domain is supplied.
 A refill-derived LEFT family has exact operator formulas and the first two actual opposition relations.
 No returning source, closed invariant, decimal Lychrel witness, or196 decision is claimed.
-Lean: `lean/P196/V3ComplementBuffer/`; five modules and twenty-two endpoints.
+Lean: `lean/P196/MovingWallRegeneration/ComplementBuffer/`; five modules and twenty-two endpoints.
 Scope: `reports/bands/three-cell-junctions/complementary-cap-buffer.md`; registry: `lean/registry.d/V3ComplementBuffer.json`.

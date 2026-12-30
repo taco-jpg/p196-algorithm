@@ -1,5 +1,5 @@
 import P196.Drafts.Agent114Cap4KernelActualExit.CapCore
-import P196.Agent6CertificateCoordinateAudit.OuterBridge
+import P196.CertificateCoordinates.CertificateCoordinateAudit.OuterBridge
 
 namespace Agent114.Exterior
 open P196.Agent7.Finite

@@ -1,5 +1,5 @@
 import P196.CommonOverflowRigidity.Invariant
-import P196.Agent8CommonOverflowDefect.Agent8DefectTransport
+import P196.CommonOverflowDefect.DefectTransport
 
 /-!
 The finite two-layer carry invariant is followed by the actual carries of

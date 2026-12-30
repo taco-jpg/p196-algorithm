@@ -1,4 +1,4 @@
-import P196.Agent1PeriodicReturnCore.CondensationBound
+import P196.PeriodicReturnFamilies.ReturnCore.CondensationBound
 
 /-! Finite downward composition of cyclic-interval lift bounds.
 

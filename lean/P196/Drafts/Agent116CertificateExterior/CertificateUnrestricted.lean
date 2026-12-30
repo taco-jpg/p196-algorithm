@@ -1,4 +1,4 @@
-import P196.Agent6CertificateCoordinateAudit.CertificateExterior
+import P196.CertificateCoordinates.CertificateCoordinateAudit.CertificateExterior
 
 /-!
 A stronger cyclic certificate reduction: if a finite exterior escape proof

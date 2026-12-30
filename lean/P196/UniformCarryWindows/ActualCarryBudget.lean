@@ -1,6 +1,6 @@
 import P196.UniformCarryWindows.LinearEnvelope
-import P196.Agent9DigitSumWindows.DecimalEmbedding
-import P196.Agent9DigitSumWindows.ProfileIsolation
+import P196.DigitSumWindows.DecimalEmbedding
+import P196.DigitSumWindows.ProfileIsolation
 
 set_option autoImplicit false
 

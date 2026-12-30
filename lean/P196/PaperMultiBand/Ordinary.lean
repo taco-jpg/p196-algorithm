@@ -1,5 +1,5 @@
 import P196.PaperMultiBand.Alignment
-import P196.Agent101ProtectedFamily.Compat
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-! The complete raw transition of REPORT_215 equation(5), connected to
 the original ordinary decimal step and its exact pair-word representation. -/

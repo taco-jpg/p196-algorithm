@@ -1,4 +1,4 @@
-import P196.Agent2SaturatedProfile.CertificateConsequences
+import P196.SaturatedProfile.CertificateConsequences
 import P196.Drafts.Agent112CertificateAdmissibility.AdmissibleCompat
 
 /-!

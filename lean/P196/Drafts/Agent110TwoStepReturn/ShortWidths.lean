@@ -1,4 +1,4 @@
-import P196.Agent5OrdinaryStreamPrefix.ExteriorCore
+import P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore
 
 /-! Agent #110: exact finite widths 0 and 1 for the original Agent6.advance.
 At this checkpoint compilation is pending; no theorem acceptance is inferred. -/

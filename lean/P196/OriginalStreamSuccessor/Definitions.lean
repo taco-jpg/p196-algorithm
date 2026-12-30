@@ -1,5 +1,5 @@
 import P196.BoundedStreamCandidates.Phase
-import P196.Agent5ExactDigitStreams.CoordinateStreams
+import P196.DigitStreams.ExactDigitStreams.CoordinateStreams
 
 /-!
 # Executable reconstruction of an original exterior successor

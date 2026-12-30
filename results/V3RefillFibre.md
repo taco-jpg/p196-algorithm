@@ -9,5 +9,5 @@ The neutral count changes q+1 to q; no returned gauge source or sustainable budg
 Five modules/13 endpoints; compilation, independent kernel replay and standard-axiom checks.
 Existing carry gauge and complementary normalization symmetry are attributed; no solver or mask scan.
 No all-time invariant, decimal Lychrel witness or196 decision.
-Lean: `lean/P196/V3RefillFibre/`; registry: `lean/registry.d/V3RefillFibre.json`.
+Lean: `lean/P196/MovingWallRegeneration/RefillFibre/`; registry: `lean/registry.d/V3RefillFibre.json`.
 Report: `reports/V3RefillFibre.md`.

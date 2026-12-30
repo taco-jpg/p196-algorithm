@@ -1,7 +1,7 @@
 import P196.NeutralNineCap.CompatiblePair17413
-import P196.N228ReturningRootPairs.SharpFirst228
-import P196.N228ClosingPair1814.First228
-import P196.N228RootPrefix1817.AllWidths
+import P196.ThreeLapSeamCycles.ReturningRootPairs.SharpFirst228
+import P196.ThreeLapSeamCycles.ClosingRootPrefixes.Pair18_14.First228
+import P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix18_17.AllWidths
 
 /-!
 Reuse already verified ORIGINAL root-pair exclusions at the explicitly

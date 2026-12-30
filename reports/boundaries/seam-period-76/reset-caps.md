@@ -2,7 +2,7 @@
 
 **LEAN-VERIFIED:** five modules / 14 audited endpoints. Independent source/candidate semantic reviews and the unchanged public build, official kernel replay, and axiom gate passed.
 
-For every canonical phase `t : Fin 76`, explicit two-coefficient caps on each end of an arbitrary bounded middle word give a source whose deterministic successor passes the original physical edge checker. [CapAcceptance](../../../lean/P196/N76ResetCaps/CapAcceptance.lean) constructs an actual accepted edge at each phase. The separate [PhaseSix](../../../lean/P196/N76ResetCaps/PhaseSix.lean) calculation shows that these particular cap choices do not themselves form a successor-closed family.
+For every canonical phase `t : Fin 76`, explicit two-coefficient caps on each end of an arbitrary bounded middle word give a source whose deterministic successor passes the original physical edge checker. [CapAcceptance](../../../lean/P196/SeamPeriod76/ResetCaps/CapAcceptance.lean) constructs an actual accepted edge at each phase. The separate [PhaseSix](../../../lean/P196/SeamPeriod76/ResetCaps/PhaseSix.lean) calculation shows that these particular cap choices do not themselves form a successor-closed family.
 
 ## An arbitrary middle with four controlled coefficients
 

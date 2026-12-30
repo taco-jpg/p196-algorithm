@@ -63,7 +63,7 @@ Admissibility.raw_return_centre_symmetric derives C.reverse=C from any positive-
 
 ## Exact numerical-return reformulation
 
-Numerical.lean imports the existing ReverseAddInverse.symmetric_value_injective theorem. Its list adapter follows the already verified V3NumericalReturn/Bridge.lean application at source9d74a17303f094e88d4192e3f1a50b989facff65 (issue476 comment8021639783); no foundational injectivity theorem is reproved.
+Numerical.lean imports the existing ReverseAddInverse.symmetric_value_injective theorem. Its list adapter follows the already verified MovingWallRegeneration/NumericalReturn/Bridge.lean application at source9d74a17303f094e88d4192e3f1a50b989facff65 (issue476 comment8021639783); no foundational injectivity theorem is reproved.
 
 The new template_value_phase_and_length uses exact canonical normalization: the first two normalized cap digits distinguish all eight phases. Equal numerical values of two protected templates therefore force equal phases. Canonical digit length is raw coefficient length plus the phase marker length, so their raw lengths agree. This structural step needs bounded centres but no symmetry. Existing fixed-length bounded symmetric injectivity then supplies literal equality in the return application.
 

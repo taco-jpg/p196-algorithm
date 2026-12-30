@@ -97,7 +97,7 @@ completed **ALL CHECKS PASSED**: one build, one fresh official independent
 kernel replay, and six permitted-axiom endpoint audits. It used63.009 seconds,
 44.691 CPU seconds, and 469452KiB peak child RSS on one CPU with an8GiB limit.
 The module is
-[`N152OddTails.lean`](../../../lean/P196/N152OddTails/N152OddTails.lean).
+[`N152OddTails.lean`](../../../lean/P196/SeamPeriod152/OddTerminalCoefficients.lean).
 
 No solver was run for this result. The equalities leave the remaining
 coefficients, complete physical compatibility, and return construction

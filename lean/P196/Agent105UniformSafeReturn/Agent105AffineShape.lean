@@ -1,5 +1,5 @@
 import P196.Agent105NormalizeReview.Agent105AffineNormalize
-import P196.Agent102AffineRuns.Agent102RunEndpoints
+import P196.AffineRuns.RunEndpoints
 
 /-!
 Agent #105, session 8f1107db019a: eventual shape of an actual affine-run family.

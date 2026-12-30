@@ -8,7 +8,7 @@ The word “entry” means a local physical predecessor. No relationship with th
 
 ## An original phase5 predecessor
 
-[PhaseFiveEntry](../lean/P196/N76AdjustableEntry/PhaseFiveEntry.lean) defines
+[PhaseFiveEntry](../lean/P196/SeamPeriod76/AdjustableEntry/PhaseFiveEntry.lean) defines
 
 ```lean
 predecessor w R := [3,9] ++ (R ++ [w,2])
@@ -32,7 +32,7 @@ supplies both middle exits for every boundedT. Its actual `pairMiddle` is exactl
 
 ## An adjustable exact phase6 bridge
 
-[PhaseSixAdjustable](../lean/P196/N76AdjustableEntry/PhaseSixAdjustable.lean) generalizes the earlier trailing-zero phase6 connector. For boundedP and v≤8, its source is
+[PhaseSixAdjustable](../lean/P196/SeamPeriod76/AdjustableEntry/PhaseSixAdjustable.lean) generalizes the earlier trailing-zero phase6 connector. For boundedP and v≤8, its source is
 
 ```lean
 word 7 1 8 v 4 (P ++ [0])
@@ -50,7 +50,7 @@ The original accepted target is precisely `incomingTail 16 (v+4) (bridgeMiddle P
 
 ## The same middle supplies both required ports
 
-[EntryPorts](../lean/P196/N76AdjustableEntry/EntryPorts.lean) sets
+[EntryPorts](../lean/P196/SeamPeriod76/AdjustableEntry/EntryPorts.lean) sets
 
 ```lean
 entryPrefix U := resetTarget (10 :: U)

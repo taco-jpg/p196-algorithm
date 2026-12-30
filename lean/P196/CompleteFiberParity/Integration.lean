@@ -1,7 +1,7 @@
 import P196.CompleteFiberParity.ProfileParity
 import P196.CompleteFiberParity.CrossWidth
 import P196.Agent105AllPredecessors.Agent105Predecessors9df76b
-import P196.Agent2OverflowFibers.Agent2OverflowBound
+import P196.OverflowFibers.OverflowBound
 
 /-!
 # Parity of the complete positive predecessor set
