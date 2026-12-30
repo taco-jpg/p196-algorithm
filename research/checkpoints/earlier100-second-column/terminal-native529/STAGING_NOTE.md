@@ -1,1 +1,0 @@
-The author prepared the actual consumer source but no audit file. Audit copy failed before native consumer execution. A full18-input imported contract audit was then prepared locally. Existing provider objects remain unchanged.

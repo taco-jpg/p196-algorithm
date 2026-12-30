@@ -1,0 +1,7 @@
+# Recover the current OuterCatalog restoration failure
+
+This exact acquisition targets original run 52718196624, attempt 1, job 163157061403, head 38ee5890f17d6760015f149916e89d5fbe0677e3 and its already produced artifact 18227352186. The 912735-byte ZIP is fixed by SHA256 98461840b0c339d1c74f7086de653d4d5bd5b307f42f9706a84f708be20e3d4c. The complete original LOG is retained as f34b34a0ee45b2e3481432a1cebb19902e29366d; it will not be reacquired.
+
+Only fixed-target literals and their deterministic dependent pins change from the successful earlier transfer. All ten owned Python case bodies, endpoint restrictions, token boundaries, resource and request ceilings, failure accounting and immutable-blob publication logic remain literal. No archive member is extracted or executed by the transfer. There is no ref/tree/commit/tag mutation, workflow rerun or native invocation. Two bounded raw chunks are expected. Original two metadata reads, one archive redirect request and one signed delivery are allowed only inside one newly bound execution; there is no retry.
+
+The template remains inert until Root's current source review and exact main-before binding are supplied. The original failed computation remains a failure with zero proof starts and zero kernel replays. Recovery conveys no native acceptance. All current transfer Python cases, acquisition, controller and publication outcomes remain unrun.

@@ -1,0 +1,45 @@
+return function reproduce(H,SOURCEraw,externalRawByRole){
+ const S=JSON.parse(SOURCEraw),checks=[],R={},ck=(name,v)=>{checks.push({name,pass:!!v});if(!v)throw Error(name);},eq=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+ ck("source-kind",S.schema==="p196.fixed-post95-research-tail-source.v1");
+ ck("unbound-current-actions",S.current_actual===null&&S.independent_review===null&&S.root_adoption===null&&S.native_execution===null&&S.python_execution===null&&S.authority===null&&S.ref_updates===0);
+ for(const r of S.records){ck("unique-role/"+r.role,!Object.hasOwn(R,r.role));const v=r.complete_utf8===undefined?externalRawByRole[r.role]:r.complete_utf8;ck("complete-role/"+r.role,typeof v==="string");ck("whole-role/"+r.role,eq(H.pin(v),r.identity));R[r.role]=v;}
+ ck("complete-record-count",Object.keys(R).length===44&&S.complete_record_count===44);
+ const readParts=name=>{
+  const idx=JSON.parse(R[name+"-index"]);ck("parts-only-whole/"+name,idx.whole_hosted===false);
+  let bytes=0,utf16=0;const pieces=[];
+  for(const p of idx.parts){const v=R[p.role];ck("part-whole/"+p.role,eq(H.pin(v),p.identity));ck("part-contiguous/"+p.role,p.offset===bytes&&p.utf16_start===utf16&&p.utf16_end===utf16+v.length);bytes+=p.identity.bytes;utf16+=v.length;pieces.push(v);}
+  const raw=pieces.join("");ck("complete-parted-whole/"+name,eq(H.pin(raw),idx.whole)&&bytes===idx.whole.bytes);return{raw,parsed:JSON.parse(raw),index:idx};
+ };
+ const bodies=readParts("complete-body-records"),pairs=readParts("original-correspondence"),C=JSON.parse(R.configuration);
+ ck("complete-body-selection",eq(H.pin(bodies.raw),C.body_records)&&eq(H.pin(R["complete-body-records-index"]),C.body_index));
+ ck("complete-pair-selection",eq(H.pin(pairs.raw),C.pairs)&&eq(H.pin(R["original-correspondence-index"]),C.pairs_index));
+ ck("selected-router",eq(H.pin(R["subject-router"]),C.router_identity));
+ ck("selected-genuine-base-ACTUAL",eq(H.pin(R["canonical-base-ACTUAL"]),C.canonical_base.actual));
+ ck("selected-genuine-base-plan",eq(H.pin(R["canonical-base-composition-plan"]),C.canonical_base.composition_plan));
+ ck("selected-prior1105-review",eq(H.pin(R["prior1105-independent-review"]),C.canonical_base.prior1105_independent_review));
+ const I={config:C,intake:JSON.parse(R["fixed-original-intake"]),origin_rows:JSON.parse(R["origin-rows"]),body_records:bodies.parsed,pairs:pairs.parsed,route_raw:R["subject-router"],base_commit:JSON.parse(R["canonical-base-commit-provider"]),base_root:JSON.parse(R["canonical-base-root-provider"]),root_actual:JSON.parse(R["canonical-base-ACTUAL"]),alias_proof:JSON.parse(R["existing-alias-proof"]),root_context_providers:JSON.parse(R["unchanged-root-context-providers"]),references:JSON.parse(R["operative-references"]),frontier:JSON.parse(R["canonical-frontier"])};
+ const out=new Function(R["build-source"])()(H,new Function(R["tree-helper"])(),I),generated={
+  "preservation-manifest":out.manifest_raw,
+  "operations":JSON.stringify(out.operations,null,2)+"\n",
+  "typed-directory-recipes":JSON.stringify(out.recipes,null,2)+"\n",
+  "unchanged-boundaries":JSON.stringify(out.boundaries,null,2)+"\n",
+  "source-checks":JSON.stringify(out.checks,null,2)+"\n",
+  "source-summary":JSON.stringify(out.summary,null,2)+"\n"
+ };
+ for(const[role,v]of Object.entries(generated))ck("exact-generated-body/"+role,v===R[role]);
+ ck("expected-tree",out.expected_tree===S.prospective.tree&&out.expected_tree==="59bcad4272161dda842d21b1e0b1a3e2f0969d54");
+ ck("exact-counts",out.operations.length===665&&out.expected_files===56437&&out.recipes.length===390&&out.boundaries.length===494);
+ ck("exact-source-conditions",out.summary.conditions===9473&&out.checks.every(c=>c.pass));
+ ck("literal-current-wrapper-summary",JSON.stringify(out.summary)===JSON.stringify(S.summary));
+ const all=new Map([...bodies.parsed.records.map(b=>[b.identity.git_blob,b.raw]),...pairs.parsed.pairs.flatMap(p=>[[p.before.git_blob,p.complete_before_utf8],[p.after.git_blob,p.complete_after_utf8]])]);
+ ck("whole-selected-body-domain",all.size===180&&bodies.parsed.records.length===156&&pairs.parsed.pairs.length===12);
+ ck("initial-intake-reading-qualified",I.intake.whole_body_index.length===152&&S.initial_reading_snapshot.body_records===152&&S.initial_reading_snapshot.current_complete_body_records===180);
+ const scans=JSON.parse(R["source-and-status-inspection"]);ck("complete-selected-source-inspection",scans.source_headers.length===82&&new Set(scans.source_headers.map(x=>x.identity.git_blob)).size===68);
+ for(const x of scans.source_headers){const v=all.get(x.identity.git_blob);ck("inspection-whole-source/"+x.path,typeof v==="string"&&eq(H.pin(v),x.identity));ck("inspection-exact-imports/"+x.path,JSON.stringify([...v.matchAll(/^import[ \t]+[^\r\n]*/gm)].map(m=>m[0]))===JSON.stringify(x.imports));}
+ ck("bounded-operative-reference-domain",I.references.script_workflow_records===41&&I.references.complete_matching_lines.length===243);
+ for(const x of I.references.complete_matching_lines){const v=all.get(x.body.git_blob);ck("reference-whole-body/"+x.body.git_blob+"/"+x.line,typeof v==="string"&&eq(H.pin(v),x.body));ck("reference-complete-line/"+x.body.git_blob+"/"+x.line,v.split(/\r?\n/)[x.line-1]===x.complete_line);}
+ ck("five-held-operative-paths",I.references.active_path_holds.length===5);
+ for(const x of I.references.active_path_holds){ck("held-operative-whole-body/"+x.path,typeof all.get(x.identity.git_blob)==="string"&&eq(H.pin(all.get(x.identity.git_blob)),x.identity));}
+ const observer=JSON.parse(R["observer-metadata-inspection"]);ck("observer-only-failure",observer.status==="OBSERVER_ONLY_NO_INPUT_CHANGE");
+ return{schema:"p196.fixed-post95-research-packaged-replay.v1",status:"PASS_SOURCE_ONLY",source:H.pin(SOURCEraw),records:Object.keys(R).length,package_conditions:checks.length,source_conditions:out.summary.conditions,generated:Object.fromEntries(Object.entries(generated).map(([k,v])=>[k,H.pin(v)])),summary:out.summary,checks,native_execution:null,python_execution:null,refs:0};
+};

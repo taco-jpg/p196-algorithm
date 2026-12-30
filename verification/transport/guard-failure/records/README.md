@@ -1,0 +1,11 @@
+# Recover the current OuterCatalog Guard-stage failure
+
+This inactive source selects original run 52724487810, attempt 1, job 163178228990, head fdc10eddf14ad41538fb5c06fd9fc6f72df9dfda and artifact 18229851454. The exact 22,394,040-byte ZIP has SHA256 fcaac98a5e4c1252c8780db54a24b8aa05a51941ca6ce321ae62a45a4b37e346. Original LOG 136c45af8cafa91435cc0ef8888721fd7c9c07dc is already retained; it is not acquired by this transfer.
+
+The original run reports nineteen proof processes and nine replays after successful restoration of 5,145 runtime members. Its last recorded compiler stage is P196.Periodic.PeriodFour.Foundations.Guard. The specific compiler cause and full individual fixture receipts remain inside the artifact. These observations confer no native acceptance.
+
+The transfer keeps the accepted 524,288-byte raw chunk size, exact whole-archive authentication before any publication, token-free signed delivery, fixed endpoints, one archive request, no retries and no member execution. This archive requires exactly 43 chunks, with a final 373,944-byte raw chunk. The finite caps are 43 Git blob POSTs and 47 total requests, 25,165,824 response bytes, 30,822,400 request bytes, and 65,536 bytes each for complete manifests and receipts. Existing wall 300 seconds, CPU 120 seconds, address space 256 MiB, file size 16 MiB, per-request 20 seconds and individual chunk/request limits remain literal. Budget exhaustion remains a failure.
+
+All relay function bodies are literal Transfer2. Nine prior Python method bodies remain literal; the tenth changes only its two expected request counters. One added network-free case exercises the complete current-size 43-POST path, maximal allowlisted headers, exact last chunk, manifest/receipt bounds, response closure, privacy and refusal before a 44th POST or chunk. Eleven current Python cases remain unrun. The separate read-only reassembler requires all 43 exact indexed chunks and the exact whole ZIP hash; it never validates or executes archive members.
+
+A genuine current Root source review and exact fresh main-before binding are required before the workflow becomes active. Original Transfer2 source, approvals, failures and all complete before/after spans are retained. This package creates no controller, grant, ref update, artifact acquisition, native invocation or mathematical acceptance.

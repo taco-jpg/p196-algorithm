@@ -1,0 +1,5 @@
+return function rawTreeHash(H,entries){
+ const cmp=(a,b)=>{for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])return a[i]-b[i];return a.length-b.length;},items=entries.slice().sort((a,b)=>cmp(H.utf8(a.path+(a.type==="tree"?"/":"\0")),H.utf8(b.path+(b.type==="tree"?"/":"\0")))),pieces=[],seen=new Set();let length=0;
+ for(const e of items){if(seen.has(e.path)||e.path.includes("/")||!/^[0-9a-f]{40}$/.test(e.sha))throw Error("Invalid tree");seen.add(e.path);const a=H.utf8(e.mode.replace(/^0+/,"")+" "+e.path+"\0"),b=new Uint8Array(20);for(let i=0;i<20;i++)b[i]=parseInt(e.sha.slice(i*2,i*2+2),16);pieces.push(a,b);length+=a.length+20;}
+ const header=H.utf8("tree "+length+"\0"),raw=new Uint8Array(header.length+length);raw.set(header);let at=header.length;for(const p of pieces){raw.set(p,at);at+=p.length;}return{sha:H.sha1(raw),bytes:length,entries:entries.length};
+};
