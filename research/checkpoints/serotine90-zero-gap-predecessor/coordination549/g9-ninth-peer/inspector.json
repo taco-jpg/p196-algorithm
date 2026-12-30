@@ -1,0 +1,87 @@
+(function(I,H,U){
+ const checks=[];
+ const check=(name,pass,details)=>checks.push({name,pass:!!pass,...(details===undefined?{}:{details})});
+ const norm=U.norm, strip=U.strip;
+ const selected=I.selected,parent=I.suppliers.upper_parent;
+ const definitions=(src,name)=>{
+   const marker="def "+name, start=src.indexOf(marker);
+   if(start<0)throw Error("Missing definition "+name);
+   const endHeader=src.indexOf(": Prop :=",start);
+   const params=src.slice(start+marker.length,endHeader).trim();
+   const bodyStart=endHeader+": Prop :=".length;
+   const tail=src.slice(bodyStart),m=/\n(?:private theorem|theorem|#print|end)\b/.exec(tail);
+   if(!m)throw Error("Definition end "+name);
+   return {params,body:tail.slice(0,m.index).trim()};
+ };
+ const countBinders=header=>{
+   let i=0,n=0;
+   while(i<header.length){
+     while(/\s/.test(header[i]||""))i++;
+     if(i>=header.length)break;
+     if(header[i]!=="(")throw Error("Unexpected binder prefix "+header.slice(i,i+20));
+     let d=1,j=i+1;for(;j<header.length&&d;j++){if(header[j]==="(")d++;if(header[j]===")")d--;}
+     if(d)throw Error("Unclosed binder");
+     const body=header.slice(i+1,j-1),q=U.firstAt(body,":");
+     if(q<0)throw Error("No binder type");
+     n+=body.slice(0,q).trim().split(/\s+/).length;i=j;
+   }
+   return n;
+ };
+ const endpointNames=s=>[...s.matchAll(/^theorem\s+([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
+ const printNames=s=>[...s.matchAll(/^#print axioms\s+(\S+)/gm)].map(m=>m[1]);
+ const body=x=>x.body??x.text;
+ check("six_selected_bodies_exact_identity",Object.values(selected).every(v=>{const h=H.identity(v.body);return h.computed_git_blob===v.identity.git_blob&&h.sha256===v.identity.sha256&&h.bytes===v.identity.bytes;}));
+ check("six_upper_parent_supplier_bodies_exact_identity",Object.values(parent).every(v=>{const h=H.identity(body(v));return h.computed_git_blob===v.identity.git_blob&&h.sha256===v.identity.sha256&&h.bytes===v.identity.bytes;}));
+ const s=selected.scalar.body,p=selected.physical.body,a=selected.actual.body;
+ const dn=["normalized_ninth_ancestor_rows","seventeen_delay_without_nine","physical_ninth_matched_ancestor_ports","actual196000_terminal100_nine_ninth_ancestors"];
+ const ds=[U.decl(s,dn[0]),U.decl(s,dn[1]),U.decl(p,dn[2]),U.decl(a,dn[3])];
+ const se=U.examples(selected.scalar_audit.body),pe=U.examples(selected.physical_audit.body),ae=U.examples(selected.actual_audit.body);
+ const pp=U.decl(parent.physical.text,"physical_nine_upper_ninth_ports"),ap=U.decl(parent.actual.text,"actual196000_terminal100_nine_upper_ninth");
+ const ppe=U.examples(parent.physical_audit.text),ape=U.examples(parent.actual_audit.text);
+ check("four_public_endpoints_exact_roster",JSON.stringify([...endpointNames(s),...endpointNames(p),...endpointNames(a)])===JSON.stringify(dn));
+ check("source_and_audit_print_rosters_exact",[[s,selected.scalar_audit.body],[p,selected.physical_audit.body],[a,selected.actual_audit.body]].every(([x,y])=>JSON.stringify(endpointNames(x))===JSON.stringify(printNames(x))&&JSON.stringify(printNames(x))===JSON.stringify(printNames(y))));
+ check("seven_complete_examples",se.length===3&&pe.length===2&&ae.length===2);
+ check("full_public_input_counts_16_7_19_21",JSON.stringify(ds.map(d=>countBinders(d.header)))===JSON.stringify([16,7,19,21]));
+ check("four_named_complete_example_types",norm(ds[0].type)===norm(se[0].type)&&norm(ds[1].type)===norm(se[2].type)&&norm(ds[2].type)===norm(pe[0].type)&&norm(ds[3].type)===norm(ae[0].type));
+ const rows=definitions(s,"NinthMatchedAncestorRows"),ports=definitions(p,"NinthMatchedAncestorPorts");
+ check("scalar_full_expansion_from_definition",norm(ds[0].header)===norm(se[1].header)&&norm(rows.body)===norm(se[1].result));
+ const rowsLambda="(fun "+rows.params+" =>\n"+rows.body+")";
+ const portsExpanded=ports.body.replace(/\bNinthMatchedAncestorRows\b/g,rowsLambda);
+ const portsLambda="(fun "+ports.params+" =>\n"+portsExpanded+")";
+ const physicalExpected="(s 7 = 14 → ("+portsLambda+" s q u H J K))";
+ check("physical_expanded_new_predicate_from_both_exact_definitions",norm(U.conj(pe[1].result)[1])===norm(physicalExpected));
+ check("physical_complete_previous_named_result_literal",strip(U.conj(ds[2].result)[0])===strip(pp.result));
+ check("physical_original_19_input_header_literal",ds[2].header===pp.header);
+ check("physical_expanded_original_header_exact",pe[1].header===ppe[3].header);
+ check("physical_complete_previous_expanded_result_literal",strip(U.conj(pe[1].result)[0])===strip(ppe[3].result));
+ check("actual_original_21_input_header_literal",ds[3].header===ap.header&&ae.every(e=>e.header===ape[0].header));
+ check("actual_complete_previous_named_result_literal",strip(U.conj(ds[3].result)[0])===strip(ap.result));
+ check("actual_complete_previous_expanded_result_literal",strip(U.conj(ae[1].result)[0])===strip(ape[1].result));
+ const oldW=U.witness(U.conj(ap.result)[1]),newW=U.witness(U.conj(ds[3].result)[1]);
+ const oldEW=U.witness(U.conj(ape[1].result)[1]),newEW=U.witness(U.conj(ae[1].result)[1]);
+ check("same_six_witness_binders_literal",oldW.binders==="∃ a K e J b H"&&newW.binders===oldW.binders&&newEW.binders===oldEW.binders&&oldEW.binders===oldW.binders);
+ check("complete_same_named_witness_literal",strip(U.conj(newW.body)[0])===strip(oldW.body));
+ check("complete_same_expanded_witness_literal",strip(U.conj(newEW.body)[0])===strip(oldEW.body));
+ const ng=U.conj(newW.body)[1],eNg=U.conj(newEW.body)[1];
+ const application="NinthMatchedAncestorPorts (columnSum e J) (columnSum a K) (columnSum p L) H J K";
+ const expandedApplication="("+portsLambda+" (columnSum e J) (columnSum a K) (columnSum p L) H J K)";
+ check("actual_complete_new_guard_exact_expansion",ng.includes(application)&&norm(ng.replace(application,expandedApplication))===norm(eNg));
+ const guardPrefix="columnSum g W 3 = 9 → columnSum p L 3 = 13 → columnSum g W 4 = 4 → columnSum p L 6 = 7 → columnSum e J 7 = 14 →";
+ check("new_actual_guard_retains_original_five_conditions",norm(strip(ng)).startsWith(guardPrefix)&&!ds[3].header.includes("hpal")&&!ds[3].header.includes("hD3"));
+ check("same_prior_ports_projection_exact",strip(U.proj(oldW.body,[1,1,1,2]))===strip(I.actual_base_projection.priorGuard));
+ check("same_original_history_projection_exact",strip(U.proj(oldW.body,Array(13).fill(1)))===strip(I.actual_base_projection.base));
+ const apf=a.slice(a.indexOf(":= by",a.indexOf("theorem "+dn[3])));
+ check("actual_calls_parent_once_and_chooses_same_witness_once",(apf.match(/have hOld := actual196000_terminal100_nine_upper_ninth/g)||[]).length===1&&(apf.match(/obtain ⟨a, K, e, J, b, H, hWitness⟩ := hOld\.2/g)||[]).length===1&&apf.includes("refine ⟨a, K, e, J, b, H, hWitness, ?_⟩"));
+ check("actual_physical_call_uses_original_maps_modes_widths",apf.includes("hJH hHistory hIncoming.1 hMapBS hPorts hcU hcV")&&apf.includes("(canonical_admissible _ _ _ hBCan) (canonical_admissible _ _ _ hSCan)")&&apf.includes("(canonical_admissible _ _ _ hQCan) (canonical_admissible _ _ _ hp)"));
+ check("both_normalized_S8_arms_and_actual_inner_bits_retained",ports.body.includes("12 ≤ H ∧")&&ports.body.includes("s 8 = 13 → s 9 ≤ 15")&&ports.body.includes("s 8 = 18 →")&&ports.body.includes("NinthMatchedAncestorRows (s 9 + 10)")&&(ports.body.match(/\(carry s \(J - 10\)\) \(carry q \(K - 9\)\)/g)||[]).length===2);
+ const generic=body(I.suppliers.generic_output_bounds);
+ const gd=U.decl(generic,"growing_output_bounds");
+ check("original_generic_A5_bounds_signature_and_root_namespace",generic.includes("namespace Actual196BSecondNongrowingRootOneGrowingRestriction")&&gd.header.includes("(hp : p < 2) (hz : z < 2)")&&norm(gd.result)==="A ≤ v+1 ∧ v ≤ A+10"&&p.includes("Actual196BSecondNongrowingRootOneGrowingRestriction.growing_output_bounds\n      5")&&p.includes("(Nat.lt_succ_of_le hBB8) (Nat.lt_succ_of_le hBB9) hBPrevious9 hBOutput9"));
+ check("maximum_arm_retains_q9_not_nine_before_shift",p.includes("hPrevious.2.2.2.2 hQB9Bit hEmit")&&p.includes("have hRelation : s 9 + 10 = b 9 := hPrevious.2.2.1")&&s.includes("(hNe : q ≠ 9)"));
+ check("width_9_10_11_exclusions_precede_final_12",p.indexOf("have hHNot9")<p.indexOf("have h9H")&&p.includes("have hHNotTen : H ≠ 10")&&p.includes("have hHNotEleven : H ≠ 11")&&p.includes("J - 1 - 9 = 1")&&p.includes("K - 1 - 9 = 1")&&p.includes("J - 1 - 9 = 2")&&p.includes("K - 1 - 9 = 2")&&p.includes("exact ⟨hH12, hInterior, hMaximum⟩"));
+ check("new_imports_and_audit_namespaces_exact",s.startsWith("import Std\n")&&p.startsWith("import P196.Direct196Nongrowth.Earlier000NineUpperNinthPhysical\nimport P196.Direct196Nongrowth.Earlier000NineNinthAncestorRows\n")&&a.startsWith("import P196.Direct196Nongrowth.Earlier000Terminal100NineUpperNinth\nimport P196.Direct196Nongrowth.Earlier000NineNinthAncestorPhysical\n")&&selected.physical_audit.body.includes("open DecimalDigits FoldedDecimal NormalizationBridge OverflowCarryNormalization")&&selected.actual_audit.body.includes("open P196.Direct196Nongrowth.Earlier000NineNinthAncestorRows")&&selected.actual_audit.body.includes("open P196.Direct196Nongrowth.Earlier000NineNinthAncestorPhysical"));
+ check("historical_H10_to_H12_strengthening_explicit",I.history.classification==="GENUINE_CONCLUSION_STRENGTHENING_NOT_PROOF_ONLY_REPAIR"&&I.history.edits.predicate_before.includes("10 ≤ H")&&I.history.edits.predicate_after.includes("12 ≤ H")&&I.history.unchanged_actual_source.git_blob===selected.actual.identity.git_blob);
+ check("all_new_bodies_no_admission_or_native_tactics",Object.values(selected).every(v=>!/\bsorry\b|\badmit\b|\baxiom\s|\bnative_decide\b|\bunsafe\b/.test(v.body.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,""))));
+ check("source_options_preserved_no_new_limits",Object.values(selected).every(v=>v.body.includes("set_option autoImplicit false")&&v.body.includes("set_option Elab.async false")&&v.body.includes("set_option maxHeartbeats 400000")));
+ return {schema:"p196.incoming-review.g9-ninth-ancestor.first.v1",status:checks.every(c=>c.pass)?"PASS_SOURCE_API_TEXT_OBSERVATIONS":"OBSERVATIONS_WITH_FAILURES",checks,pass:checks.filter(c=>c.pass).length,total:checks.length,full_public_input_counts:ds.map(d=>countBinders(d.header)),full_examples:{scalar:se.length,physical:pe.length,actual:ae.length},literal_parent_lengths:{source:ap.result.length,expanded:ape[1].result.length,source_witness:oldW.body.length,expanded_witness:oldEW.body.length},native_calls:0,parser_calls:0,enumeration_calls:0,scope:"Independent immutable-source text comparisons; no Lean elaboration or execution."};
+})

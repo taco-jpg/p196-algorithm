@@ -1,0 +1,24 @@
+(function(oldSource,newSource,audit,patches,U,H,failureLog){
+ const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass});
+ let f=oldSource,forwardUnique=true;for(const p of patches){forwardUnique&&=f.split(p.before).length===2;f=f.replace(p.before,p.after);}
+ let inv=newSource,inverseUnique=true;for(const p of patches.slice().reverse()){inverseUnique&&=inv.split(p.after).length===2;inv=inv.replace(p.after,p.before);}
+ ck("five_unique_forward_replacements_exact",patches.length===5&&forwardUnique&&f===newSource);
+ ck("five_unique_inverse_replacements_restore_original_bytes",inverseUnique&&inv===oldSource);
+ const pub=s=>[...s.matchAll(/^theorem\s+(\w+)/gm)].map(m=>m[1]);
+ const names=pub(oldSource);
+ ck("same_five_public_declarations",names.length===5&&JSON.stringify(pub(newSource))===JSON.stringify(names));
+ for(const name of names)ck("complete_public_type_unchanged_"+name,U.decl(oldSource,name).type===U.decl(newSource,name).type);
+ const defs=s=>s.slice(s.indexOf("def TenFourFifthPorts"),s.indexOf("theorem physical_ten_four_fifth_ports"));
+ ck("both_public_predicate_definitions_literal",defs(oldSource)===defs(newSource));
+ const lines=(s,prefix)=>s.split("\n").filter(l=>l.startsWith(prefix));
+ ck("imports_namespaces_options_prints_literal",["import ","namespace ","open ","set_option ","#print axioms ","end "].every(p=>JSON.stringify(lines(oldSource,p))===JSON.stringify(lines(newSource,p))));
+ ck("entire_original_audit_identity_unchanged",H.identity(audit).computed_git_blob==="27194b84b7a62245e6c9ab6100de09084c429ccc");
+ ck("exact_original_failed_source_identity",H.identity(oldSource).computed_git_blob==="f75bb8931571ddf7791c447ac753018df255147e");
+ ck("exact_original_failed_log_identity",H.identity(failureLog).computed_git_blob==="586aa59751783341ef32b967f2bbcf1888421d5e");
+ ck("all_measured_five_diagnostic_locations_match",JSON.stringify([...failureLog.matchAll(/\.lean:(\d+):\d+: error:/g)].map(m=>Number(m[1])))===JSON.stringify([131,270,273,279,282]));
+ ck("same_r_balance_before_quotient_rewrite",patches[0].after.includes("have hCGNamed : 4 + 10 * carry r 5 =")&&patches[0].after.includes("2 * r 4 + 1 + carry r (L - 5)")&&patches[0].after.includes("using hCG\n    simpa only [hRL5] using hCGNamed"));
+ ck("four_carry_aliases_use_only_existing_equalities",patches[1].after.includes("have hVB5Named : carry v (L - 5) = 1 := hVB5")&&patches[2].after.includes("have hRB5Named : carry r (L - 5) = 1 := hRB5")&&patches[3].after.includes("have hVL5Named : carry v 5 = 0 := hVL5")&&patches[4].after.includes("have hRL5Named : carry r 5 = 0 := hRL5"));
+ ck("original_Foundation_calls_literal",["(folded_carry_transition v L 5 hi hv.2.2.2.1).2","(folded_carry_transition r L 5 hi hr.2.2.2.1).2","folded_emission_no_overflow v L 5 hi hv.2.2.2.1 hcV0","folded_emission_no_overflow r L 5 hi hr.2.2.2.1 hcR0"].every(t=>oldSource.includes(t)&&newSource.includes(t)));
+ ck("no_new_omega_or_new_premise_or_admission", (newSource.match(/\bomega\b/g)||[]).length===(oldSource.match(/\bomega\b/g)||[]).length&&!/\bsorry\b|\badmit\b|\bnative_decide\b|\baxiom\s/.test(newSource));
+ return {schema:"p196.incoming-review.measured-ten-four-seed-repair.first.v1",status:checks.every(c=>c.pass)?"PASS_PROOF_ONLY_TEXT_COMPARISON":"FAILED_COMPARISON",checks,pass:checks.filter(c=>c.pass).length,total:checks.length,public_declarations:names,original_audit_examples:U.examples(audit).length,native_calls:0,parser_calls:0,provider_reproofs:0};
+})

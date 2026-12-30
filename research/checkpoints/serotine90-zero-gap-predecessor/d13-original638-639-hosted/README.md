@@ -1,37 +1,38 @@
-# D13 original638/639 hosted four-target preparation
+# D13 original four-target continuation: six missing copy lengths
 
-Status: NOT_EXECUTED_NOT_DEPLOYED. Root owns activation after independent review 和 a fresh attempt-journal check.
+Prepared control data only. Root owns activation 和 the attempt-journal check. This preparation invokes no native stage, downloads no archive, decodes no raw object, 和 changes no ref.
 
-The exact original638 two records precede the639 two additions:465 accepted providers, four new modules, seven endpoints, twelve original gates. The UNKNOWN OriginJump/Later07 targets are excluded.
+## Original measured failure
 
-## Preserved native contract
+Run52639074146/job162896059961 at commit1d408fea17985cd4f6551bb8010f02406a7f096f failed during provider restoration. The unchanged D13 driver was invoked zero times; zero native stages ran. Both archive member loops completed. The failure at original wrapper line501 was in the individual gzip-base64 cache route: object.bytes was null before the bounded read.
 
-The original driver de3d52ca17a2cf2592118afc32078a62a6a51777 is copied byte-for-byte. Derived PLAN adds only top-level compiler 和 checker identity dictionaries with authenticated paths; every original field remains literal.
-Original per-stage limits remain1200CPU seconds,1210wall seconds,64MiB stack,8GiB address space 和 one worker. Strict compilation, official SAME-object replay, complete imported audit, allowed axioms 和 first-failure stop remain owned by that driver. The300-minute workflow envelope accommodates twelve original gates plus setup; it changes no gate cap.
-Accepted providers are immutable copies/hardlinks. No accepted-provider compilation or replay occurs. No automatic retries occur. Missing original STATE is unconfirmed, never inferred acceptance.
+Original RESULT1917bbb7b7bd180f085ed69d93fb890c4ed90bc9, full log9e982b50b7ecb365b8aafc6fe8e7f9e41f253014 和 actual restoration38cee9f2765e40781674d9795352c9007031290e remain preserved.
 
-## Restoration
+## Exact original size authority
 
-The766 checked-in byte-cache inputs total88341019B. They supply eight target source/audit texts,337 original source texts,335 individual object transports,75 original archive parts, two original part manifests 和 supporting metadata. Two original archives supply128 source files 和130 objects. Only selected regular members are copied; every restored source/object/import header is authenticated before native entry.
-All461 original closure rows remain literal; four original accepted rows are added. Raw accepted object bytes total156551672. Historical qualifications remain in the original closure 和 route inventory without retroactive full-type claims.
-Main64 artifact18135378743/run52501904599 supplies the exact official checker 和 original runtime observations. Existing pinned elan bootstrap restores Lean4.19.0. The checker is never rebuilt. Existing permissions/authentication/concurrency remain; tokens are filtered from child environments 和 never printed.
+The original hosted input plan41ae24822954aa0e27234c1bff07efcf9a144986, committed atb698dd2607042fb03b20d50739f857d3d62b2493, supplies six previously omitted byte counts. Each accepted_modules row matches the same source identity, object SHA256, path 和 original gzip carrier identity.
 
-## Evidence 和 comparison history
+| Module suffix | Effective object bytes |
+| --- | ---: |
+| StationaryFourthFinite | 618816 |
+| StationaryFourthFibre | 252200 |
+| OddCutMemory | 106064 |
+| StationaryFourthStream | 86848 |
+| StationaryFourthProjection | 522704 |
+| StationaryFourthScalar | 277800 |
 
-The data-only exporter copies original STATE/PLAN/CLOSURE/logs 和 accepted new objects. It invokes no proof tool, modifies no original evidence 和 does not re-export465 dependencies. Always-run artifact preservation retains partial stages 和 failures.
-Author First37/39 preserves two observer mismatches: namespace-relative #print names 和 terminal helper newlines. Focused3/3 resolves them with unchanged candidates. An earlier workflow inverse observer used overlapping replacement labels; final ten nonoverlapping patches invert exactly.
-Child preparation has zero native/parser calls, raw-object decodes, raw-archive downloads 和 ref mutations. Future raw runtime checks are not claimed completed.
+CLOSURE461, CLOSURE465 和 Routes465 are unchanged, including their historical null fields. Each effective restoration row also retains its separate original null object identity 和 exact size-authority selector. The original known-size subtotal156551672 becomes complete158416104 after adding1864432 recorded bytes. No historical proof qualification is upgraded.
 
-## Exact pins
+## Control delta
 
-- Wrapper: `107801a431f1ab26faff3690f5f15e37fe7111e7`.
-- Manifest: `968fb4896d83b9fe29212d7c0caa69d1714a05c2`.
-- Cache: `f8793f51858cf04b0a68edbb845fa91c34b9016b`.
-- Workflow template: `77cfbee117d4eb3023552bd91a683271f49e4f44`.
-- Exporter: `2ed8ef3be3295ab8cf259ab2d291d83712545a60`.
-- Full review inputs: `3fcfd232927750972de5230bbedc156c7f31cf9e`.
-- Delta: `e799916a6a8b37ae919778f0d80e7246348624f2`.
-- First: `68c6b16324116315946ad71a5f395d766b2bb3e5`.
-- Focused: `4ab3bacf1d367ccadc2f3c36511c0655d1625e6c`.
+Seven explicit wrapper patches bind the new manifest, authenticate the original size authority, restrict recovery to exactly the six original null rows, reject invalid sizes before donor restoration, add one cache role, 和 preserve the authority/null records in output evidence. The complete archive restoration, decoding, original driver invocation 和 final protection suffix remains byte-identical. The require_identity helper remains byte-identical.
 
-Prepared directory: `research/checkpoints/serotine90-zero-gap-predecessor/d13-original638-639-hosted`. Root may activate only through the existing `.github/workflows/serotine90-incoming-continuation.yml`, after review 和 sole-lane reconciliation. Publication anchor CP545 `bef9529631af5c81fec473365d187440fe695499` is provenance, not a rollback instruction.
+The cache contains767 entries:765 unchanged entries, one replacement restoration metadata file, one added original authority file. The workflow changes only its three runner/manifest/cache hashes. ExportNativeEvidence.py remains byte-identical.
+
+The original driverde3d52ca17a2cf2592118afc32078a62a6a51777, four source/audit pairs, seven endpoints, twelve verification gates,1200 CPU seconds,1210 wall seconds,64 MiB stack,8 GiB address space, one worker, official checker 和 permitted axioms are unchanged. Accepted465 providers are copied 和 authenticated, never rebuilt or replayed.
+
+## Comparison history
+
+The focused author comparison passes34/34. Its complete inputs 和 inspector are included. An earlier unexecuted wrapper draft placed the new cache role before Main64 while the cache appended it after Main64; observation065e623e96b35660cddb86063763d5b7188cf960 preserves that concrete author defect. The selected wrapper appends the authority after Main64 和 passes the exact constructor comparison. The initial independent peer of the original control remains historical; a new focused peer is required.
+
+No automatic retry is authorized by this artifact. Root must select the reviewed candidate 和 confirm the current execution route.

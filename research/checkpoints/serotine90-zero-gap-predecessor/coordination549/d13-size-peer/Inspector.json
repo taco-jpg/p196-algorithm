@@ -1,0 +1,115 @@
+(function inspect(I, R, H) {
+"use strict";
+const c=I.comparison_input, checks=[];
+const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
+const same=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
+const copy=x=>JSON.parse(JSON.stringify(x));
+const check=(name,pass,evidence)=>checks.push({name,pass:!!pass,evidence});
+const id=(raw,pin)=>{const v=H.identity(raw);return v.computed_git_blob===(pin.git_blob||pin.blob)&&v.bytes===pin.bytes&&v.sha256===pin.sha256;};
+const identityOnly=pin=>({bytes:pin.bytes,git_blob:pin.git_blob||pin.blob,sha256:pin.sha256});
+const count=(s,x)=>s.split(x).length-1;
+const patch=(raw,ps,inverse=false)=>{
+ let out=raw; const order=inverse?[...ps].reverse():ps;
+ for(const p of order){const from=inverse?p.after:p.before,to=inverse?p.before:p.after;
+ if(count(out,from)!==1) return {ok:false,label:p.label,count:count(out,from)};
+ out=out.replace(from,to);}
+ return {ok:true,body:out};
+};
+const expectedPins={
+ runner:"9bc06d86f83cc1e1de7226bdffc6798fbfad6143",
+ manifest:"742c28c39fe134b81d79b6b43edab23a395624b7",
+ cache:"f5c6a6bf0663cc25a3352ba5419296e85cbd6430",
+ workflow:"a7be207d509b07aaa5b4831306063e0b61928b36",
+ restoration:"d09a5434278a19e512e90e123ee15aa57e59d33e",
+ authority:"41ae24822954aa0e27234c1bff07efcf9a144986"
+};
+const observed=Object.fromEntries(Object.entries(R.selected).map(([k,v])=>[k,H.identity(v)]));
+check("six_whole_remote_bodies_match_selected_git",Object.keys(expectedPins).every(k=>observed[k].computed_git_blob===expectedPins[k]),observed);
+check("selected_whole_bodies_match_complete_frozen_inputs",
+ R.selected.runner===c.r&&R.selected.workflow===c.w&&same(JSON.parse(R.selected.manifest),c.m)&&same(JSON.parse(R.selected.cache),c.cache)&&same(JSON.parse(R.selected.restoration),c.s)&&same(JSON.parse(R.selected.authority),c.A),
+ "Whole text for runner/workflow; complete parsed JSON equality for four metadata bodies.");
+check("baseline_remains_original_reviewed_selection",
+ H.identity(c.or).computed_git_blob==="107801a431f1ab26faff3690f5f15e37fe7111e7"&&H.identity(c.ow).computed_git_blob==="77cfbee117d4eb3023552bd91a683271f49e4f44"&&H.identity(R.originalManifest).computed_git_blob==="968fb4896d83b9fe29212d7c0caa69d1714a05c2"&&H.identity(R.originalCache).computed_git_blob==="f8793f51858cf04b0a68edbb845fa91c34b9016b"&&same(JSON.parse(R.originalManifest),c.om)&&same(JSON.parse(R.originalCache),c.oc),
+ "Prior independent review7769 is reused; original controls are not rerun.");
+check("whole_original_size_authority_authenticated",id(R.selected.authority,I.authority_identity)&&same(I.authority_identity,c.m.object_size_authority),I.authority_identity);
+check("original_native_driver_body_exact",id(I.original_driver.body,I.original_driver.identity)&&I.original_driver.identity.git_blob==="de3d52ca17a2cf2592118afc32078a62a6a51777"&&same(c.om.original_driver,c.m.original_driver),I.original_driver.identity);
+
+const nulls=Object.keys(c.C.accepted).filter(m=>c.C.accepted[m].object_bytes===null).sort();
+const sizeMap={
+"P196.UniformSixRelaxationProbe.StationaryFourthFinite":618816,
+"P196.UniformSixRelaxationProbe.StationaryFourthFibre":252200,
+"P196.UniformSixRelaxationProbe.OddCutMemory":106064,
+"P196.UniformSixRelaxationProbe.StationaryFourthStream":86848,
+"P196.UniformSixRelaxationProbe.StationaryFourthProjection":522704,
+"P196.UniformSixRelaxationProbe.StationaryFourthScalar":277800
+};
+check("exact_six_original_null_modules",nulls.length===6&&same(nulls,Object.keys(sizeMap).sort())&&same(c.m.recovered_object_sizes,sizeMap),sizeMap);
+const oldBy=Object.fromEntries(c.os.providers.map(p=>[p.module,p]));
+const newBy=Object.fromEntries(c.s.providers.map(p=>[p.module,p]));
+check("465_provider_names_and_order_preserved",c.s.providers.length===465&&same(c.os.providers.map(p=>p.module),c.s.providers.map(p=>p.module))&&Object.keys(c.C.accepted).length===465,465);
+const authorityRows=nulls.map(module=>{
+ const a=c.A.accepted_modules[module],p=newBy[module],o=oldBy[module],old=c.C.accepted[module],t=a.object_transport_binding;
+ const sourceMatch=a.source_git_blob===p.source.git_blob&&a.source_sha256===p.source.sha256&&a.source_bytes===p.source.bytes&&a.source===p.source_path&&a.object===p.object_path&&same(a.imports,p.imports);
+ const hashMatch=a.object_sha256===p.object.sha256&&a.object_sha256===old.object_sha256&&a.object_bytes===sizeMap[module]&&p.object.bytes===sizeMap[module];
+ const transportMatch=p.object_route.kind==="cache"&&p.object_route.encoding==="gzip-base64"&&t.kind==="gzip-base64-git-blob"&&t.git_blob===p.object_route.identity.git_blob&&t.transport_sha256===p.object_route.identity.sha256&&t.transport_bytes===p.object_route.identity.bytes&&t.sha256===p.object.sha256&&t.bytes===a.object_bytes&&same(o.object_route,p.object_route);
+ const historicalMatch=o.object.bytes===null&&same(p.historical_object_identity,{bytes:null,sha256:old.object_sha256})&&same(p.effective_object_size_authority,{git_blob:expectedPins.authority,selector:["accepted_modules",module,"object_bytes"]});
+ return {module,bytes:p.object.bytes,sourceMatch,hashMatch,transportMatch,historicalMatch};
+});
+check("six_source_paths_and_imports_match_original_authority",authorityRows.every(x=>x.sourceMatch),authorityRows.map(({module,sourceMatch})=>({module,pass:sourceMatch})));
+check("six_raw_hashes_and_sizes_match_original_authority",authorityRows.every(x=>x.hashMatch),authorityRows.map(({module,bytes,hashMatch})=>({module,bytes,pass:hashMatch})));
+check("six_same_original_gzip_transports_bound",authorityRows.every(x=>x.transportMatch),authorityRows.map(({module,transportMatch})=>({module,pass:transportMatch})));
+check("six_historical_null_identities_explicitly_preserved",authorityRows.every(x=>x.historicalMatch),authorityRows.map(({module,historicalMatch})=>({module,pass:historicalMatch})));
+const expectedRestoration=copy(c.os);
+for(const p of expectedRestoration.providers)if(Object.hasOwn(sizeMap,p.module)){
+ p.object.bytes=sizeMap[p.module];
+ p.historical_object_identity={bytes:null,sha256:p.object.sha256};
+ p.effective_object_size_authority={git_blob:expectedPins.authority,selector:["accepted_modules",p.module,"object_bytes"]};
+}
+expectedRestoration.counts.object_bytes=158416104;
+check("entire_restoration_is_only_six_fills_qualifications_and_total",same(expectedRestoration,c.s),"All source hashes, object hashes, routes, imports, archive descriptors and original qualifications otherwise unchanged.");
+check("459_other_complete_provider_rows_unchanged",c.s.providers.filter(p=>!Object.hasOwn(sizeMap,p.module)).length===459&&c.s.providers.every(p=>Object.hasOwn(sizeMap,p.module)||same(p,oldBy[p.module])),459);
+const total=c.s.providers.reduce((s,p)=>s+p.object.bytes,0);
+check("complete_size_total_exact",total===158416104&&Object.values(sizeMap).reduce((a,b)=>a+b,0)===1864432&&c.os.counts.object_bytes===156551672&&c.m.scope.object_bytes===total&&c.s.counts.object_bytes===total,{originalKnownSubtotal:156551672,recovered:1864432,effectiveTotal:total});
+check("all_effective_source_and_object_sizes_positive_integer",c.s.providers.every(p=>["source","object"].every(k=>Number.isInteger(p[k].bytes)&&p[k].bytes>0)),930);
+const expectedManifest=copy(c.om);
+for(const key of ["restoration","input_cache","object_size_authority","recovered_object_sizes","size_recovery_record","prior_setup_failure"])expectedManifest[key]=copy(c.m[key]);
+expectedManifest.scope.object_bytes=158416104;
+expectedManifest.qualification.object_size_recovery=c.m.qualification.object_size_recovery;
+check("entire_manifest_delta_restricted_to_declared_metadata",same(expectedManifest,c.m),"No original target/runtime/driver/checker/limits/authority field replacement.");
+check("original_closure_and_route_pins_literal",["original_closure","original_closure461","routes","original_routing_packet"].every(k=>same(c.om[k],c.m[k])),["original_closure","original_closure461","routes","original_routing_packet"]);
+check("four_targets_seven_endpoints_twelve_original_gates_literal",same(c.om.records,c.m.records)&&c.m.records.length===4&&c.m.records.reduce((s,r)=>s+r.endpoints.length,0)===7&&c.m.scope.native_gates===12&&c.m.records.every(r=>!Object.hasOwn(c.C.accepted,r.module)),{targets:4,endpoints:7,gates:12});
+check("all_original_limits_runtime_and_activation_ownership_literal",["limits","runtime","runtime_pins","checker","donor","accepted_axioms","toolchain","operational_limits","ownership"].every(k=>same(c.om[k],c.m[k]))&&same(c.m.limits,{threads:1,stack_bytes:67108864,address_space_bytes:8589934592,cpu_seconds:1200,wall_seconds:1210})&&c.m.ownership.owner==="Root838"&&c.m.ownership.activation_delegated===false&&c.m.ownership.fresh_journal_check_required_before_activation===true,c.m.limits);
+check("selected_identity_propagation_exact",id(R.selected.restoration,c.m.restoration)&&id(R.selected.cache,c.m.input_cache.index)&&c.r.includes('EXPECTED_MANIFEST = "'+expectedPins.manifest+'"')&&[expectedPins.runner,expectedPins.manifest,expectedPins.cache].every(p=>c.w.includes(p)),expectedPins);
+const pf=patch(c.or,c.rp),pi=patch(c.r,c.rp,true);
+check("seven_exact_runner_patches_forward_and_inverse",c.rp.length===7&&pf.ok&&pi.ok&&pf.body===c.r&&pi.body===c.or,c.rp.map(p=>p.label));
+const wf=patch(c.ow,c.wp),wi=patch(c.w,c.wp,true);
+check("three_workflow_hash_substitutions_forward_and_inverse",c.wp.length===3&&wf.ok&&wi.ok&&wf.body===c.w&&wi.body===c.ow,c.wp.map(p=>p.label));
+const suffix='        spec = M["donor"]\n';
+check("whole_runtime_restoration_native_and_finally_suffix_literal",c.r.includes(suffix)&&c.or.includes(suffix)&&c.r.slice(c.r.indexOf(suffix))===c.or.slice(c.or.indexOf(suffix)),{selectedStart:c.r.indexOf(suffix),originalStart:c.or.indexOf(suffix)});
+check("global_and_nested_control_helpers_literal",c.r.slice(c.r.indexOf("def now()"),c.r.indexOf("def main()"))===c.or.slice(c.or.indexOf("def now()"),c.or.indexOf("def main()"))&&c.r.slice(c.r.indexOf("    def persist()"),c.r.indexOf("    persist()\n    try:"))===c.or.slice(c.or.indexOf("    def persist()"),c.or.indexOf("    persist()\n    try:")),"Original hashing, bounded reads, cache authentication, path checks, API and evidence helpers unchanged.");
+check("positive_integer_preflight_precedes_all_restoration",c.r.indexOf('if type(expected_bytes) is not int or expected_bytes <= 0:')>c.r.indexOf('missing_sizes =')&&c.r.indexOf('if type(expected_bytes) is not int or expected_bytes <= 0:')<c.r.indexOf(suffix)&&c.r.includes('if missing_sizes != set(M["recovered_object_sizes"]) or len(missing_sizes) != 6:'),"Every source and object size is validated before donor or raw materialization.");
+
+const roles=[];
+const add=(p,label)=>roles.push({pin:identityOnly(p),label});
+for(const r of c.m.records){add(r.source,"new-source:"+r.module);add(r.audit,"new-audit:"+r.module);}
+for(const p of c.s.providers){if(p.source_route.kind==="cache")add(p.source_route.identity,"accepted-source:"+p.module);if(p.object_route.kind==="cache")add(p.object_route.identity,"accepted-object-transport:"+p.module);}
+for(const a of c.s.archives){add(a.original_parts_manifest,"archive-manifest:"+a.key);for(const p of a.parts)add(p.identity,"archive-part:"+a.key+":"+p.index);}
+for(const k of ["original_plan638","original_plan","original_closure461","original_closure","original_driver","restoration","routes","original_routing_packet"])add(c.m[k],"metadata:"+k);
+add(c.m.donor.original_result,"metadata:original-main64-result");
+add(c.m.object_size_authority,"metadata:object_size_authority");
+const built=[],seen=new Map();let duplicateMismatch=false;
+for(const {pin,label} of roles){let e=seen.get(pin.git_blob);if(e){if(!same(identityOnly(e),pin)||e.labels.includes(label))duplicateMismatch=true;e.labels.push(label);}else{e={...pin,labels:[label],path:pin.git_blob+".blob"};seen.set(pin.git_blob,e);built.push(e);}}
+check("767_role_constructor_order_and_complete_cache_exact",!duplicateMismatch&&roles.length===767&&built.length===767&&same(c.cache,{schema:"p196.d13-hosted-four-byte-cache.v1",entries:built}),{roles:roles.length,entries:built.length,lastTwo:built.slice(-2).map(x=>x.labels)});
+const newCacheBy=Object.fromEntries(c.cache.entries.map(e=>[e.git_blob,e]));
+const unchanged=c.oc.entries.filter(e=>same(e,newCacheBy[e.git_blob])).length;
+const removed=c.oc.entries.filter(e=>!Object.hasOwn(newCacheBy,e.git_blob));
+const oldCacheBy=Object.fromEntries(c.oc.entries.map(e=>[e.git_blob,e]));
+const added=c.cache.entries.filter(e=>!Object.hasOwn(oldCacheBy,e.git_blob));
+check("765_cache_entries_literal_one_replace_one_append",c.oc.entries.length===766&&unchanged===765&&same(removed.map(x=>x.git_blob),[c.om.restoration.git_blob])&&same(added.map(x=>x.git_blob),[expectedPins.restoration,expectedPins.authority]),{unchanged,removed:removed.map(x=>x.git_blob),added:added.map(x=>x.git_blob)});
+check("cache_counts_and_total_bytes_exact",c.m.input_cache.expected_entries===767&&c.m.input_cache.expected_labels===767&&c.m.input_cache.total_bytes===c.cache.entries.reduce((s,e)=>s+e.bytes,0),c.m.input_cache);
+check("original_failure_retained_as_zero_native_setup_failure",c.failure.status==="FAILED_OR_INTERRUPTED"&&c.failure.native_driver_invocations===0&&c.failure.observed_native_stage_count===0&&c.failure.accepted_new_modules.length===0&&c.failure.failure==="TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'"&&c.m.prior_setup_failure.result.git_blob==="1917bbb7b7bd180f085ed69d93fb890c4ed90bc9"&&c.m.prior_setup_failure.native_driver_invocations===0,{run_id:c.failure.run_id,status:c.failure.status,stages:c.failure.observed_native_stage_count});
+check("actual_null_failure_location_not_archive_iteration",c.or.includes('raw = stream.read(p["object"]["bytes"] + 1)')&&c.r.includes('raw = stream.read(p["object"]["bytes"] + 1)')&&I.recovery.original_run.native_driver_invocations===0&&I.recovery.precise_failure.includes("individual gzip-base64"),"Unchanged bounded gzip read now receives the authenticated positive size; no archive-member or proof failure is inferred.");
+check("construction_error_and_previous_peer_history_preserved",I.construction_history.git_blob==="065e623e96b35660cddb86063763d5b7188cf960"&&R.baselinePeer.git_blob==="7769ef2ccfe8b76dbcf1a8f213552f48446324ae"&&c.r.indexOf('add(M["object_size_authority"], "metadata:object_size_authority")')>c.r.indexOf('add(M["donor"]["original_result"], "metadata:original-main64-result")'),"Prior static peer did not detect the missing-size setup blocker; historical peer and real setup failure are retained. Selected authority role is after Main64.");
+
+return {schema:"p196.d13-six-size-independent-comparison.v1",status:checks.every(x=>x.pass)?"PASS":"FAILED_OBSERVATIONS_RETAINED",passed:checks.filter(x=>x.pass).length,total:checks.length,checks,scope:{controller_execution:0,python_parser:0,native_calls:0,raw_decode:0,archive_download:0,ref_mutations:0},method:"Independent whole-text identities, exact reversible edit comparison, complete metadata joins and cache-order reconstruction only."};
+})

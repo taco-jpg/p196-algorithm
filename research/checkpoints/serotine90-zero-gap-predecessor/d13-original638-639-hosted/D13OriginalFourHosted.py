@@ -23,7 +23,7 @@ import urllib.error
 import urllib.request
 EXPECTED_REPOSITORY = "taco-jpg/p196-algorithm"
 EXPECTED_BRANCH = "research/serotine90-zero-gap-predecessor-20261224"
-EXPECTED_MANIFEST = "968fb4896d83b9fe29212d7c0caa69d1714a05c2"
+EXPECTED_MANIFEST = "742c28c39fe134b81d79b6b43edab23a395624b7"
 EXPECTED_DRIVER = "de3d52ca17a2cf2592118afc32078a62a6a51777"
 EXPECTED_TARGETS = [["P196.UniformSixRelaxationProbe.StationaryZeroPairFirstDepartureObstruction","6b164c5046327162687172192334137e2fc335ef","fa58259b23e69ad16326a79240f2317ec089db82"],["P196.UniformSixRelaxationProbe.StationaryZeroPairReferenceFrontier","de9fd264194430738a06e1e90be121356f7db174","17965ca803aa19d848205efdd5c9f84dd9d8f459"],["P196.UniformSixRelaxationProbe.StationaryZeroDepartureShiftedReturn","20f11f26eac3c32eb81788c153f4b69507f0a538","22cace7a393df57c5c4c17d9dcc5daf57db980aa"],["P196.UniformSixRelaxationProbe.StationaryActualBoundarySixteen","5cbd6821a0000e9d35760defbcb1e5a8873bd24b","3e5b8be222d42236d0821be47cbb2610efe87af1"]]
 def now():
@@ -278,6 +278,7 @@ def main():
         C461 = json.loads(raw_closure461)
         S = json.loads(get_blob(M["restoration"], "metadata:restoration"))
         R = json.loads(get_blob(M["routes"], "metadata:routes"))
+        A = json.loads(get_blob(M["object_size_authority"], "metadata:object_size_authority"))
         get_blob(M["original_routing_packet"], "metadata:original_routing_packet")
         if P["records"] != M["records"] or P638["records"] != P["records"][:2]:
             raise RuntimeError("Original638/639 records changed")
@@ -293,6 +294,10 @@ def main():
         original_rows = {p["module"]: p for p in R["rows"]}
         if len(by_module) != 465 or set(by_module) != set(C["accepted"]) or set(original_rows) != set(by_module):
             raise RuntimeError("Exact465 restoration selection differs")
+        missing_sizes = {module for module, row in C["accepted"].items()
+                         if row["object_bytes"] is None}
+        if missing_sizes != set(M["recovered_object_sizes"]) or len(missing_sizes) != 6:
+            raise RuntimeError("Exact original six missing object sizes differ")
         for module, row in C["accepted"].items():
             p = by_module[module]
             old = original_rows[module]
@@ -300,7 +305,38 @@ def main():
             if p["source"]["git_blob"] != source_blob or p["source_path"] != row["source"] or p["object_path"] != row["object"]:
                 raise RuntimeError("Original accepted path/source locator changed")
             for kind in ("source", "object"):
-                if p[kind]["sha256"] != row[kind+"_sha256"] or p[kind]["bytes"] != row[kind+"_bytes"]:
+                expected_bytes = row[kind+"_bytes"]
+                if kind == "object" and expected_bytes is None:
+                    authority = A["accepted_modules"][module]
+                    transport = authority["object_transport_binding"]
+                    route = p["object_route"]
+                    if route["kind"] != "cache" or route["encoding"] != "gzip-base64":
+                        raise RuntimeError("Recovered size is outside its exact original route")
+                    if (authority["source_git_blob"] != p["source"]["git_blob"] or
+                            authority["source_sha256"] != p["source"]["sha256"] or
+                            authority["source_bytes"] != p["source"]["bytes"] or
+                            authority["source"] != p["source_path"] or
+                            authority["object"] != p["object_path"] or
+                            authority["object_sha256"] != p["object"]["sha256"]):
+                        raise RuntimeError("Original size authority source/object identity differs")
+                    if (transport["kind"] != "gzip-base64-git-blob" or
+                            transport["git_blob"] != route["identity"]["git_blob"] or
+                            transport["transport_sha256"] != route["identity"]["sha256"] or
+                            transport["transport_bytes"] != route["identity"]["bytes"] or
+                            transport["sha256"] != p["object"]["sha256"] or
+                            transport["bytes"] != authority["object_bytes"]):
+                        raise RuntimeError("Original size authority transport identity differs")
+                    expected_bytes = authority["object_bytes"]
+                    if (expected_bytes != M["recovered_object_sizes"][module] or
+                            old["object"]["bytes"] is not None or
+                            p["historical_object_identity"] != {"bytes": None, "sha256": row["object_sha256"]} or
+                            p["effective_object_size_authority"] != {
+                                "git_blob": M["object_size_authority"]["git_blob"],
+                                "selector": ["accepted_modules", module, "object_bytes"]}):
+                        raise RuntimeError("Recovered size or historical null qualification differs")
+                if type(expected_bytes) is not int or expected_bytes <= 0:
+                    raise RuntimeError("Missing or invalid original restoration byte size")
+                if p[kind]["sha256"] != row[kind+"_sha256"] or p[kind]["bytes"] != expected_bytes:
                     raise RuntimeError("Original accepted byte identity changed")
             if p["imports"] != row["imports"] or old["imports"] != row["imports"]:
                 raise RuntimeError("Original accepted imports changed")
@@ -349,6 +385,7 @@ def main():
                     "original_driver", "restoration", "routes", "original_routing_packet"):
             add(M[key], "metadata:" + key)
         add(M["donor"]["original_result"], "metadata:original-main64-result")
+        add(M["object_size_authority"], "metadata:object_size_authority")
         expected = []
         entries = {}
         for pin, label in required:
@@ -362,9 +399,9 @@ def main():
                 entry = dict(pin, labels=[label], path=key+".blob")
                 expected.append(entry)
                 entries[key] = entry
-        if cache != {"schema": "p196.d13-hosted-four-byte-cache.v1", "entries": expected} or len(required) != 766 or len(expected) != 766:
-            raise RuntimeError("Exact766 input selection differs")
-        if M["input_cache"]["expected_labels"] != 766:
+        if cache != {"schema": "p196.d13-hosted-four-byte-cache.v1", "entries": expected} or len(required) != 767 or len(expected) != 767:
+            raise RuntimeError("Exact767 input selection differs")
+        if M["input_cache"]["expected_labels"] != 767:
             raise RuntimeError("Exact cache role count differs")
 
         for relative, raw, pin in (
@@ -373,11 +410,19 @@ def main():
                 ("originals/CLOSURE461.json", raw_closure461, M["original_closure461"]),
                 ("originals/CLOSURE465.json", raw_closure, M["original_closure"])):
             write_fixed(relative, raw, pin)
+        write_fixed("originals/ObjectSizeAuthority.json",
+                    get_blob(M["object_size_authority"], "metadata:object_size_authority"),
+                    M["object_size_authority"])
         write_json(out / "RESTORATION_SELECTION.json", S)
         result["selection_observed"] = {"accepted_providers": 465, "targets": 4,
-                                        "endpoints": 7, "cache_entries": 766,
+                                        "endpoints": 7, "cache_entries": 767,
                                         "original_records_unchanged": True,
                                         "original461_rows_unchanged": True}
+        result["object_size_recovery"] = {
+            "original_null_modules": sorted(missing_sizes),
+            "authority": M["object_size_authority"],
+            "supplemental_bytes": M["recovered_object_sizes"],
+            "original_null_rows_preserved": True}
         spec = M["donor"]
         artifact = api_json("GET", "/actions/artifacts/" + str(spec["artifact"]["id"]), "main64-runtime")
         for field in ("id", "name", "size_in_bytes", "digest"):
