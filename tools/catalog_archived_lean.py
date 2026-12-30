@@ -517,6 +517,8 @@ def load_cp432(root, paths, entry, archived):
             'CP432 archive coverage/role count differs')
 
 
+# CP433 keeps five exact SOURCE_ONLY_UNINVOKED raw inputs. Original43's
+# separate adopted receipts/objects do not confer acceptance on these sources.
 CP433_ROOT = 'research/checkpoints/494839-source-progress-cp433'
 CP433_LAYOUT = 'cp433-source-only-v1'
 CP433_HEAD = '04d9b2376cec924175eb4010865af3065fe06eef'
@@ -526,61 +528,65 @@ CP433_EVIDENCE = {
     'legacy39_zero_repair/INDEX.json': '0a86f1c9da2562150a757e55d724ae949c67be49',
     'semantic13_seven_late/INDEX.json': '6b9343cee449e393da00d4b31992f2a862754857',
 }
+CP433_GROUPS = {'frontier17_sixth_nine': 2, 'legacy39_zero_repair': 1, 'semantic13_seven_late': 2}
 
 
 def load_cp433(root, paths, entry, archived):
-    """Classify the five uninvoked source copies bound to the CP433 checkpoint."""
+    """Preserve exact uninvoked CP433 source-only inputs; do not promote them."""
     import lean_source
-
-    require(entry['root'] == CP433_ROOT and entry['original_head'] == CP433_HEAD
-            and entry['evidence_git_blobs'] == CP433_EVIDENCE, 'CP433 evidence pins differ')
-
+    require(entry['root'] == CP433_ROOT and entry['original_head'] == CP433_HEAD and
+            entry['evidence_git_blobs'] == CP433_EVIDENCE, 'CP433 checkpoint/evidence pins differ')
     def evidence(name):
         raw = regular(root, paths, CP433_ROOT + '/' + name)
-        require(git_blob(raw) == CP433_EVIDENCE[name], 'CP433 custody pin differs: ' + name)
+        require(git_blob(raw) == CP433_EVIDENCE[name], 'CP433 original evidence bytes differ: ' + name)
         return json.loads(raw)
-
-    checkpoint = evidence('CHECKPOINT.json')
-    require(checkpoint['checkpoint'] == 'CP433'
-            and checkpoint['status'] == 'COMPLETE_ORIGINAL43_CUSTODY_915_ADOPTION_AND_NEW_SOURCE_PROGRESS',
-            'CP433 status differs')
-    inventory = {row['path']: row for row in checkpoint['files']
-                 if row['path'].startswith(CP433_ROOT + '/') and row['path'].endswith('.lean')}
-    records = {}
-    for group, count in (('frontier17_sixth_nine', 2), ('legacy39_zero_repair', 1), ('semantic13_seven_late', 2)):
+    cp = evidence('CHECKPOINT.json')
+    require(cp['checkpoint'] == 'CP433' and
+            cp['status'] == 'COMPLETE_ORIGINAL43_CUSTODY_915_ADOPTION_AND_NEW_SOURCE_PROGRESS' and
+            cp['native44_preparation']['status'] == 'NOT_FROZEN_NOT_ACTIVATED' and
+            {r['packet'] for r in cp['current_source_only_work']} == set(CP433_GROUPS) and
+            all(r['status'].startswith('SOURCE_ONLY_UNINVOKED') for r in cp['current_source_only_work']),
+            'CP433 original source-only scope differs')
+    inventory = {r['path']: r for r in cp['files'] if r['path'].endswith('.lean')}
+    require(len(inventory) == 5 and set(inventory) == set(entry['git_blobs']) == set(entry['roles']),
+            'CP433 exact raw inventory differs')
+    seen = set()
+    for group, count in CP433_GROUPS.items():
         index = evidence(group + '/INDEX.json')
-        require(index['status'] == 'SOURCE_ONLY_UNINVOKED', 'CP433 packet was invoked: ' + group)
+        require(index['status'] == 'SOURCE_ONLY_UNINVOKED', 'CP433 group source status differs: ' + group)
         if group == 'legacy39_zero_repair':
-            require(index['native_invocations'] == 0, 'CP433 timeout repair was invoked')
-            module = index['module']
-            subjects = [{'module': module, 'relative_source': 'source/' + module.replace('.', '/') + '.lean',
-                         'source': index['current'], 'status': index['status'],
-                         'imports': [line.removeprefix('import ') for line in index['current_imports']]}]
+            require(index['original_status'] == 'TIMEOUT_CONSUMED_COMPLETE' and index['original_index39'] == 0 and
+                    index['native_invocations'] == index['provider_replays'] == 0,
+                    'CP433 uninvoked timeout repair evidence differs')
+            subjects = {index['current']['git_blob']: {'source': index['current'], 'imports': index['current_imports'],
+                        'status': index['status']}}
         else:
-            subjects = index['subjects']
-        require(len(subjects) == count, 'CP433 packet scope differs: ' + group)
-        for subject in subjects:
-            relative = 'source/' + subject['module'].replace('.', '/') + '.lean'
-            require(subject['relative_source'] == relative and subject['status'] == 'SOURCE_ONLY_UNINVOKED',
-                    'CP433 raw source was invoked or moved: ' + relative)
-            name = CP433_ROOT + '/' + group + '/' + relative
-            require(name not in records and name not in archived and name in inventory,
-                    'CP433 duplicate or unpinned source: ' + name)
-            records[name] = subject
-
-    actual = {path for path in paths if path.startswith(CP433_ROOT + '/') and path.endswith('.lean')}
-    require(set(records) == set(inventory) == set(entry['git_blobs']) == actual and len(records) == 5,
-            'CP433 exact raw coverage differs')
-    for name, subject in records.items():
-        source = subject['source']
-        pinned = inventory[name]
-        raw = regular(root, paths, name)
-        imports = lean_source.imports(raw.decode('utf-8'))
-        require(len(raw) == source['bytes'] == pinned['bytes']
-                and digest(raw) == source['sha256'] == pinned['sha256']
-                and git_blob(raw) == source['git_blob'] == pinned['git_blob'] == entry['git_blobs'][name]
-                and imports == subject['imports'], 'CP433 raw source identity or imports differ: ' + name)
-        archived[name] = ('archived-inert-source-only', frozenset(imports))
+            require(index['author_actions']['native'] in (False, 0), 'CP433 uninvoked group differs: ' + group)
+            subjects = {r['source']['git_blob']: r for r in index['subjects']}
+        packet_rows = index.get('files', index.get('leaves'))
+        packet = {r['path']: r for r in packet_rows if r['path'].endswith('.lean')}
+        expect = {name.removeprefix(CP433_ROOT + '/' + group + '/') for name in inventory
+                  if name.startswith(CP433_ROOT + '/' + group + '/')}
+        require(len(subjects) == len(packet) == count and set(packet) == expect,
+                'CP433 packet raw source scope differs: ' + group)
+        for rel, row in packet.items():
+            name = CP433_ROOT + '/' + group + '/' + rel
+            pin = {k: row[k] for k in ('git_blob', 'bytes', 'sha256')}
+            subject = subjects[pin['git_blob']]
+            require(subject['source'] == pin and subject['status'] == 'SOURCE_ONLY_UNINVOKED' and
+                    all(inventory[name][k] == value for k,value in pin.items()),
+                    'CP433 source status/identity differs: ' + name)
+            raw = regular(root, paths, name)
+            require(name not in archived and len(raw) == pin['bytes'] and digest(raw) == pin['sha256'] and
+                    git_blob(raw) == pin['git_blob'] == entry['git_blobs'][name] and
+                    entry['roles'][name] == 'archived-inert-source-only',
+                    'CP433 historical raw bytes/role differ: ' + name)
+            imports = lean_source.imports(raw.decode('utf-8'))
+            require(imports == [m.removeprefix('import ') for m in subject['imports']],
+                    'CP433 lexical historical imports differ: ' + name)
+            archived[name] = ('archived-inert-source-only', frozenset(imports))
+            seen.add(name)
+    require(seen == set(inventory), 'CP433 incomplete archival coverage')
 
 
 def load(root, paths):

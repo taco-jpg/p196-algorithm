@@ -1,4 +1,4 @@
-name: Verify report relocation candidate
+name: Verify base-20 computation and duplicate checkpoint cleanup
 on:
   push:
     branches: [cleanup-verify/report-relocation]
@@ -6,24 +6,59 @@ permissions:
   contents: write
 concurrency:
   group: report-relocation-verification
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 100
     env:
-      BASE: 4b08db4a16b6b3a9f3017554ddc1a30a4bc06f3f
-      CANDIDATE: 6eac24299979f07241a07e17b8c99af6697c03c3
+      BASE: 085c86967571ba6478494e78f03100df3157c750
+      ARCHIVE_DONOR: 6eac24299979f07241a07e17b8c99af6697c03c3
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 7
-      - name: Check out reconciled source
+          fetch-depth: 10
+      - name: Apply the rebased cleanup to exact main
         run: |
           set -euo pipefail
-          git checkout --detach "$CANDIDATE"
-          git merge-base --is-ancestor "$BASE" HEAD
+          base64 -d .github/scripts/base20-checkpoint-cleanup.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/base20-checkpoint-cleanup.patch"
+          git checkout --detach "$BASE"
+          git apply --index "$RUNNER_TEMP/base20-checkpoint-cleanup.patch"
+          python3 - <<'PY'
+          import csv, io, os, subprocess
+          from pathlib import Path
+          root = 'research/checkpoints/2fda-native-symbolic'
+          index = root+'/execution-log-restoration.tsv'
+          readme = root+'/ARCHIVED_EXECUTION_LOGS.md'
+          donor = os.environ['ARCHIVE_DONOR']
+          def git(*args, input=None):
+              return subprocess.check_output(['git','--no-replace-objects',*args], input=input)
+          data = git('show', donor+':'+index)
+          title = git('show', donor+':'+readme)
+          raw = git('ls-tree','-rz','HEAD','--','research/checkpoints')
+          tree = {}
+          for entry in raw.split(b'\0'):
+              if entry:
+                  information, name = entry.split(b'\t', 1)
+                  mode, kind, oid = information.decode().split()
+                  if kind == 'blob':
+                      tree[name.decode()] = (mode, oid)
+          rows = list(csv.DictReader(io.StringIO(data.decode()), delimiter='\t'))
+          assert len(rows)==216
+          names = {row['original_path'] for row in rows}
+          assert len(names)==216
+          for row in rows:
+              mode_and_blob = (row['git_mode'], row['git_blob'])
+              assert row['retained_identical_copy'] not in names
+              assert tree[row['original_path']] == mode_and_blob == tree[row['retained_identical_copy']]
+          git('rm','--pathspec-from-file=-','--pathspec-file-nul',
+              input=b''.join(name.encode()+b'\0' for name in sorted(names)))
+          Path(index).write_bytes(data)
+          Path(readme).write_bytes(title)
+          git('add','--',index,readme)
+          PY
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Relocate base-20 computations and archive exact checkpoint log duplicates'
           python3 - <<'PY'
           import json, re, subprocess
           from pathlib import Path
@@ -57,11 +92,13 @@ jobs:
           paths = ["research/checkpoints/494839-source-progress-cp432/frontier43_additional/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/frontier43_repairs/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/frontier_refined_peer/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/semantic43_copied/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/semantic43_repairs/HANDOFF.md","research/checkpoints/494839-source-progress-cp432/semantic69_future/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/frontier17_sixth_nine/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/legacy39_zero_repair/packet/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/root43_oom_peer/HANDOFF.md","research/checkpoints/494839-source-progress-cp433/semantic13_seven_late/HANDOFF.md"]
           manifest = Path('docs/audit/documentation_language_exceptions.json')
           data = json.loads(manifest.read_bytes())
-          staged = [str(manifest)]
+          staged = []
           for name in paths:
               path = Path(name)
               raw = path.read_bytes()
               original = raw.decode('utf-8')
+              if not re.search(r'[\u3400-\u9fff]', original):
+                  continue
               assert set(re.findall(r'[\u3400-\u9fff]', original)) == {chr(0x548c)}, name
               assert not any(row['path'] == name for row in data['exceptions']), name
               companion = path.with_suffix('.en.md')
@@ -71,8 +108,9 @@ jobs:
                   'english_companion':str(companion),
                   'reason':'Exact checkpoint handoff preserved. The reading copy corrects the accidental conjunction substitutions.'})
               staged.append(str(companion))
-          manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
-          subprocess.run(['git','add','--',*staged], check=True)
+          if staged:
+              manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
+              subprocess.run(['git','add','--',str(manifest),*staged], check=True)
           PY
       - name: Replay the relocated base-20 certificate
         run: |
@@ -174,12 +212,12 @@ jobs:
       - name: Check affected Lean imports, kernel replay and axioms
         run: |
           set -euo pipefail
-          python3 -B tools/verify.py --changed "$BASE" --report-json "$RUNNER_TEMP/report-relocation-lean.json"
+          python3 -B tools/verify.py --changed "$BASE" --report-json "$RUNNER_TEMP/base20-log-cleanup-lean.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: report-relocation-lean
-          path: ${{ runner.temp }}/report-relocation-lean.json
+          name: base20-log-cleanup-lean
+          path: ${{ runner.temp }}/base20-log-cleanup-lean.json
           if-no-files-found: ignore
       - name: Publish only the checked tree if main has not advanced
         run: |
@@ -195,7 +233,7 @@ jobs:
           test -z "$(git ls-files --others --exclude-standard)"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Publish checked report relocations and regenerated catalogs'
+          git commit -m 'Publish checked base-20 computation relocation and archived log consolidation'
           publish=$(git rev-parse HEAD)
           if [ "$live" != "$BASE" ]; then
             publish=$(git commit-tree HEAD^{tree} -p "$live" -p "$publish" -m 'Publish the exact checked cleanup tree after history-only main updates')
