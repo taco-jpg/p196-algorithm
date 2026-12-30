@@ -1,0 +1,3 @@
+# SAME seven-edge selected tail
+
+SOURCE_ONLY_UNCOMPILED. For an actual own-width>=7 row with prefix[14,16,13,9c],c<2, the source retains seven SAME incoming edges and proves an earlier actual[10,9,3,v] at time s-7,width K-2, with v in4/5/13/14. When c=0 only4/13 remain. All actual maps, widths, modes and joins are retained. The existing high-return private step helpers are imported by exact declaring-module names; no original inverse computation or induction helper is repeated. Ten saved b1 paths are retained; both b0 projections are empty. Native and distinct source review are pending. The caller's original512114 fifth history is a separate entry composition, not replaced by this source.
