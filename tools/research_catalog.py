@@ -49,7 +49,7 @@ NAVIGATION_SOURCES = {
     'README.md', 'ARCHIVE.md', 'RESULTS.md', 'AGENTS.md', 'lean/README.md',
     'results/README.md', 'reports/README.md', 'calculation/README.md',
     'docs/README.md', 'docs/history/README.md', 'docs/CURRENT_STATE.md', 'docs/RESEARCH_GUIDE.md',
-    'docs/VERIFICATION.md', 'docs/ARCHIVE_VERIFICATION.md', 'docs/REFERENCE_AUDIT.md',
+    'docs/RESEARCH_RESULTS.md', 'docs/VERIFICATION.md', 'docs/ARCHIVE_VERIFICATION.md', 'docs/REFERENCE_AUDIT.md',
     'docs/history/AGENTS_2026-10-29.md', 'docs/MAINTENANCE.md',
     'docs/audit/README.md', 'docs/audit/ARCHIVED_LEAN.md',
     'docs/audit/ORGANIZATION_2026-12-23.md',

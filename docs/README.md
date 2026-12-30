@@ -4,6 +4,7 @@ Start with the [research guide](RESEARCH_GUIDE.md) and [current state](CURRENT_S
 
 | Question | Canonical destination |
 | --- | --- |
+| What are the major research results and their limits? | [Detailed results matrix](RESEARCH_RESULTS.md) |
 | Which formal results exist? | [Research index](RESEARCH_INDEX.md) and [registered drafts](DRAFT_INDEX.md) |
 | Which claims need formalization or comparison? | [Formalization backlog](FORMALIZATION_BACKLOG.md) |
 | Where is a file or its owning project? | [File inventory](FILE_INDEX.md) |
