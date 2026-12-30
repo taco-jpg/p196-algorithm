@@ -1,0 +1,34 @@
+(function buildNonterminalClosureOverlay({old,audit,parentH,prefix},U){
+ const checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};
+ for(const[k,b]of Object.entries({old,audit,parentH})){ck(k+" bytes",U.bytes(b.raw)===b.pin.bytes);ck(k+" Git",U.git(b.raw)===b.pin.blob);ck(k+" SHA256",U.sha256(b.raw)===b.pin.sha256);}
+ const H=JSON.parse(parentH.raw);
+ ck("historical handoff source",U.eq(H.artifacts.source,old.pin));
+ ck("historical handoff audit",U.eq(H.artifacts.audit,audit.pin));
+ ck("historical source exact",old.pin.blob==="3c15bed8997529b1add4820231bd51ad185c9869");
+ const edits=[
+ {label:"first_closed_numeric_rw",before:"        rw [a3,history.third_lower.2.2]\n        decide\n",after:"        rw [a3,history.third_lower.2.2]\n"},
+ {label:"second_closed_numeric_rw",before:"        rw [a4,low4]\n        decide\n",after:"        rw [a4,low4]\n"}
+ ];
+ let selected=old.raw;const applied=[];
+ for(const e of edits){const at=selected.indexOf(e.before);ck(e.label+" unique",at>=0&&selected.indexOf(e.before,at+e.before.length)<0);applied.push({...e,offset_utf16:at});selected=selected.slice(0,at)+e.after+selected.slice(at+e.before.length);}
+ let recovered=selected;for(const e of [...applied].reverse()){ck(e.label+" inverse location",recovered.slice(e.offset_utf16,e.offset_utf16+e.after.length)===e.after);recovered=recovered.slice(0,e.offset_utf16)+e.before+recovered.slice(e.offset_utf16+e.after.length);}
+ ck("whole source inverse exact",recovered===old.raw);
+ ck("selected source exact Git",U.git(selected)==="015457b13f10247781bc587c2ce2a3d2ef5c55e2");
+ ck("exactly thirty removed bytes",U.bytes(old.raw)-U.bytes(selected)===30);
+ const first=old.raw.indexOf("private theorem retained_low_width"),publicAt=old.raw.indexOf("\ntheorem supplied_two_sixteen_eighteen_three_nonterminal_fifth");
+ ck("private helper located",first>=0&&publicAt>first);
+ ck("both edits inside private helper region",applied.every(e=>e.offset_utf16>first&&e.offset_utf16<publicAt));
+ ck("all code before first private edit literal",old.raw.slice(0,applied[0].offset_utf16)===selected.slice(0,applied[0].offset_utf16));
+ const tail="theorem supplied_two_sixteen_eighteen_three_nonterminal_fifth";
+ ck("complete public suffix literal",old.raw.slice(old.raw.indexOf(tail))===selected.slice(selected.indexOf(tail)));
+ const publicDefs=s=>[...s.matchAll(/^def [\s\S]*?(?=\n\n)/gm)].map(m=>m[0]);
+ ck("all public result definitions literal",U.eq(publicDefs(old.raw),publicDefs(selected)));
+ ck("all imports literal",U.eq(old.raw.match(/^import .+$/gm),selected.match(/^import .+$/gm)));
+ ck("exact two public endpoints retained",(selected.match(/^theorem /gm)||[]).length===2);
+ ck("full audit unchanged",audit.pin.blob==="2fd9467b9e0fa178098d7fceee2496d735fe5d81");
+ const pin=(path,raw)=>({path:prefix+path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)});
+ const source={pin:pin("sources/c365-TwoSixteenEighteenThreeNonterminalFifthAncestry-rw-closure-R2.lean.txt",selected),raw:selected};
+ const v={schema:"R94_C365_NONTERMINAL_FIFTH_TWO_RW_CLOSURES_R2_INVERSE_V1",author:"boundary_physical",historical_handoff:parentH.pin,before:old.pin,after:source.pin,audit:audit.pin,whole_before:old.raw,whole_after:selected,whole_audit:audit.raw,edits:applied,whole_inverse_exact:true,public_definitions_types_and_audit_literal:true,reason:"Preventive source correction: each rw already closes a definitionally reflexive numeric equality, so the following decide has no goal. Remove only those two lines. No compiler failure or successful Lean invocation is claimed.",historical_context_policy:"The complete182 R1 context and prior handoff remain immutable. Any new selected context must bind this explicit source overlay and preserve a full inverse to the old182 context.",source_review:"AUTHOR_ONLY_PENDING_GENUINE_PEER",native:"NOT_RUN",checks,check_count:checks.length,all_checks_pass:true,accepted_proof_reexecutions:0,original_endpoint_calls:0,opaque_payload_reads:0,ref_actions:0};
+ const raw=U.canonical(v),conservation={pin:pin("construction/c365-nonterminal-fifth-two-rw-closures-R2-whole-inverse.json",raw),raw};
+ return{source,conservation};
+})

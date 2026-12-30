@@ -1,0 +1,157 @@
+function reviewOriginal179Transport(I,U){
+"use strict";
+let count=0,phase="authentication";const summary={};const assessments=[];const rowResults=[];
+function ck(label,ok){count++;summary[phase]=(summary[phase]||0)+1;if(!ok)throw Error(phase+": "+label);}
+const eq=(a,b)=>U.eq(a,b),clone=x=>JSON.parse(JSON.stringify(x));
+function triple(p){if(!p||typeof p!=="object")return null;const g=p.blob||p.git_blob||p.git_blob_sha;return Number.isInteger(p.bytes)&&typeof p.sha256==="string"?{...(g?{blob:g}:{}),bytes:p.bytes,sha256:p.sha256}:null;}
+function same(a,b){const x=triple(a),y=triple(b);return !!x&&!!y&&x.bytes===y.bytes&&x.sha256===y.sha256&&(!x.blob||!y.blob||x.blob===y.blob);}
+function exactPin(a,b){const x=triple(a),y=triple(b);return !!x&&!!y&&x.blob&&y.blob&&eq(x,y);}
+function auth(b,k){ck(k+" input box",b&&b.pin&&typeof b.raw==="string");ck(k+" complete bytes/Git/SHA",U.git(b.raw)===(b.pin.blob||b.pin.git_blob)&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);}
+const owners={},ownerByBlob=new Map();
+for(const [k,b]of Object.entries(I.owners)){auth(b,k);owners[k]=k==="cp162_materializer_code"?b.raw:JSON.parse(b.raw);ownerByBlob.set(b.pin.blob,{key:k,doc:owners[k],pin:b.pin});}
+for(const k of ["handoff","map","parent204","inverse205"])auth(I[k],k);
+const M=JSON.parse(I.map.raw),H=JSON.parse(I.handoff.raw),C=owners.context,C204=JSON.parse(I.parent204.raw),Inv=JSON.parse(I.inverse205.raw);
+ck("exact39 original inputs",Object.keys(I.owners).length===39);
+ck("selected map and context identities",exactPin(H.artifacts.map,I.map.pin)&&exactPin(M.context,I.owners.context.pin)&&exactPin(M.context_handoff,I.owners.context_handoff.pin));
+for(const [k,p]of Object.entries(H.complete_input_pins))ck("H owns input "+k,exactPin(p,I.owners[k].pin));
+ck("input pin table literal",eq(M.complete_input_pins,H.complete_input_pins));
+phase="whole_frozen_context_preservation";
+const inverse=clone(C);for(const k of Inv.added_fields)delete inverse[k];for(const [k,v]of Object.entries(Inv.context_preimages))inverse[k]=clone(v);
+for(const e of Inv.context_append_rules){let a=inverse;for(const k of e.path)a=a[k];ck("parent append boundary "+e.path.join("/"),Array.isArray(a)&&a.length>=e.old_length);a.length=e.old_length;}
+ck("whole frozen204 exact byte inverse",U.canonical(inverse)===I.parent204.raw);
+ck("frozen204 pin matches inverse",exactPin(Inv.context_parent,I.parent204.pin));
+ck("all179 original records literal in205",eq(C.original_source_object_records,C204.original_source_object_records));
+ck("all25 old pending source/audit bodies literal",eq(C.complete_pending_source_and_audit_records.slice(0,25),C204.complete_pending_source_and_audit_records));
+ck("frozen205 counts",C.graph.nodes.length===205&&C.graph.project_edges.length===310&&C.graph.external_import_edges.length===17&&C.original_source_object_records.length===179&&C.complete_pending_source_and_audit_records.length===26);
+ck("map declared scope",eq(M.scope,{modules:205,project_edges:310,standard_import_edges:17,originals:179,pending:26,pending_endpoints:64,pending_explicit_inputs:434}));
+const originals=C.original_source_object_records,pending=new Set(C.graph.pending_topological_order),nodes=new Map(C.graph.nodes.map(r=>[r.module,r])),top=new Map(C.graph.topological_order.map((m,i)=>[m,i]));
+ck("whole205 graph unique",nodes.size===205&&top.size===205&&pending.size===26);
+ck("original and pending partition",originals.every(r=>nodes.has(r.module)&&!pending.has(r.module))&&new Set(originals.map(r=>r.module)).size===179);
+for(const e of C.graph.project_edges)ck("topological edge "+e.from+" -> "+e.to,top.has(e.from)&&top.has(e.to)&&top.get(e.to)<top.get(e.from));
+ck("original topological order exact",eq(M.original_topological_order,C.graph.topological_order.filter(m=>!pending.has(m))));
+ck("pending order preserved",eq(M.pending_topological_order,C.graph.pending_topological_order));
+ck("179 complete map rows",M.rows.length===179&&new Set(M.rows.map(r=>r.module)).size===179);
+const specs=[["local122","local122","provider_peer"],["global161","provider161","provider_peer"],["original93","provider93","original93_peer"]];
+const providerMatches={local122:0,global161:0,original93:0},preferred={local122:0,global161:0,original93:0};
+const archiveMap=new Map();let rawCount=0,encodedCount=0,flatCount=0,literalCount=0,altCount=0;
+const indexCache=new Map();
+function objectIndex(owner){
+ if(indexCache.has(owner))return indexCache.get(owner);const moduleRecords=new Map(),allObjects=[];
+ function walk(v){if(!v||typeof v!=="object")return;if(Array.isArray(v)){for(const x of v)walk(x);return;}allObjects.push(v);
+ if(typeof v.module==="string"){if(!moduleRecords.has(v.module))moduleRecords.set(v.module,[]);moduleRecords.get(v.module).push(v);}
+ for(const [k,x]of Object.entries(v)){if(k.startsWith("P196.")&&x&&typeof x==="object"&&!Array.isArray(x)){if(!moduleRecords.has(k))moduleRecords.set(k,[]);moduleRecords.get(k).push(x);}walk(x);}}
+ walk(owner);const r={moduleRecords,allObjects};indexCache.set(owner,r);return r;
+}
+function contains(owner,value,module){const ix=objectIndex(owner),list=module?(ix.moduleRecords.get(module)||[]):ix.allObjects;return list.some(x=>eq(x,value));}
+function containsPin(owner,p){return objectIndex(owner).allObjects.some(x=>exactPin(x,p));}
+phase="179_source_object_and_route_joins";
+for(let i=0;i<M.rows.length;i++){
+ const r=M.rows[i],o=originals[i],s=r.selected_route;
+ ck(r.module+" full original row literal",eq(r.complete_frozen_original_record,o)&&r.module===o.module&&eq(r.imports,o.imports)&&eq(r.source,o.source)&&eq(r.object,o.object)&&r.old_record_rewritten===false);
+ ck(r.module+" source/object identities complete",!!triple(r.source)&&!!triple(r.object));
+ const matches=[];
+ for(const [label,key,authority]of specs){const d=owners[key],j=d.module_members.findIndex(x=>x.module===r.module&&same(x.source,r.source)&&same(x.object,r.object));
+ if(j>=0){providerMatches[label]++;matches.push({provider:label,input_pin:I.owners[key].pin,selector:"/module_members/"+j,authority:I.owners[authority].pin});}}
+ ck(r.module+" all current provider matches exact",matches.length===r.all_current_provider_matches.length&&matches.every((x,j)=>x.provider===r.all_current_provider_matches[j].provider&&x.selector===r.all_current_provider_matches[j].selector&&exactPin(x.input_pin,r.all_current_provider_matches[j].input_pin)&&exactPin(x.authority,r.all_current_provider_matches[j].authority)));
+ if(matches.length){
+ const m=matches[0],key=specs.find(x=>x[0]===m.provider)[1],pr=owners[key],idx=Number(m.selector.split("/").at(-1)),member=pr.module_members[idx];
+ preferred[m.provider]++;
+ ck(r.module+" preferred archive route",s.kind==="existing_current_archive_member"&&s.provider===m.provider&&exactPin(s.input_pin,m.input_pin)&&s.selector===m.selector&&eq(s.complete_member_record,member)&&exactPin(s.authority,m.authority));
+ ck(r.module+" exact archive member routes",member.source.archive_id===s.archive_id&&member.object.archive_id===s.archive_id&&(!member.trace||member.trace.archive_id===s.archive_id)&&s.current_wrapper_route_already_present===true);
+ const a=pr.archives.find(x=>x.id===s.archive_id);ck(r.module+" existing selected archive",!!a);
+ if(!archiveMap.has(a.id))archiveMap.set(a.id,{provider:m.provider,input_pin:I.owners[key].pin,complete_archive_record:a,authority:I.owners[specs.find(x=>x[0]===m.provider)[2]].pin});
+ }else if(s.kind==="existing_raw_git_object_locator"){
+ rawCount++;ck(r.module+" raw full Git pin pair",exactPin(r.source,s.source_transport.pin)&&exactPin(r.object,s.object_transport.pin));
+ const accepted=o.complete_selected_original_record;
+ ck(r.module+" raw original authority literal",eq(s.complete_historical_authority,accepted.acceptance));
+ ck(r.module+" raw remains unprobed",s.current_wrapper_route_already_present===false&&s.current_raw_git_adapter===null&&s.raw_object_availability_probed===false);
+ for(const j of s.additional_existing_metadata_joins){const own=ownerByBlob.get(j.input_pin.blob);ck(r.module+" raw owning metadata pin",!!own&&exactPin(j.input_pin,own.pin));ck(r.module+" complete historical metadata row",j.module===r.module&&contains(own.doc,j.complete_record,r.module));}
+ if(s.retained_alternative_encoded_transport!==null){altCount++;ck(r.module+" alternative encoded locator conserved",contains(o,s.retained_alternative_encoded_transport));}
+ }else{
+ encodedCount++;ck(r.module+" encoded route kind",s.kind==="existing_whole_gzip_base64_carrier"||s.kind==="existing_gzip_base64_literal_parts");
+ ck(r.module+" encoded source/raw exact",exactPin(r.source,s.source_transport.pin)&&exactPin(r.object,s.expected_raw_object));
+ ck(r.module+" complete original locator retained",contains(o,s.complete_saved_locator));
+ ck(r.module+" encoded pending runtime",s.current_wrapper_route_already_present===false&&s.current_decoder_adapter===null&&s.payload_read_in_this_task===false);
+ if(s.kind==="existing_whole_gzip_base64_carrier"){flatCount++;ck(r.module+" whole carrier not invented parts",s.parts_literal===null&&exactPin(s.whole_carrier_single_input,s.encoded_pin)&&exactPin(s.complete_saved_locator.opaque,s.encoded_pin));}
+ else{literalCount++;let end=0;ck(r.module+" explicit historical parts literal",contains(s.complete_saved_locator,{object:s.complete_saved_locator.object})||eq(s.parts_literal,s.complete_saved_locator.object?.literal_parts));
+ for(const p of s.parts_literal){ck(r.module+" contiguous literal encoded interval",p.start===end&&p.end_exclusive-p.start===p.pin.bytes);end=p.end_exclusive;}
+ ck(r.module+" whole encoded literal extent",end===s.encoded_pin.bytes&&s.parts_literal.length===1&&exactPin(s.parts_literal[0].pin,s.encoded_pin)&&s.whole_carrier_single_input===null);}
+ const j=s.external_authority_join,own=ownerByBlob.get(j.input_pin.blob);
+ ck(r.module+" external native metadata owner",j.module===r.module&&!!own&&exactPin(j.input_pin,own.pin));
+ ck(r.module+" external source/object/wire join",exactPin(j.source,r.source)&&exactPin(j.object,r.object)&&exactPin(j.encoded,s.encoded_pin)&&!!triple(j.original_native_result)&&j.new_native_intake===false);
+ if(j.join_kind==="EXISTING_FLAT_WIRE_AND_ORIGINAL_RESULT"){
+ ck(r.module+" flat existing native result",exactPin(j.original_native_result,j.input_pin)&&own.doc.status==="PASSED"&&containsPin(own.doc,r.source)&&containsPin(own.doc,r.object));
+ ck(r.module+" flat pending normalization exact",j.normalization_to_single_part_pending===true&&j.complete_manifest===null&&/\.olean\.gz\.b64\.txt$/.test(j.encoding_label_from_saved_path));
+ }else if(j.join_kind==="EXISTING_CP162_ACCEPTANCE_ROW"){
+ ck(r.module+" literal original accepted row",contains(own.doc,j.complete_original_record,r.module));
+ const q=j.complete_original_record;ck(r.module+" accepted original native pin joins",same(q.source,r.source)&&same(q.raw_olean_identity,r.object)&&same(q.exact_object_transport,s.encoded_pin)&&exactPin(q.original_result,j.original_native_result)&&q.status==="PASSED_ALL_THREE_NATIVE_STAGES");
+ }else{
+ ck(r.module+" literal complete ordinary manifest",j.join_kind==="EXISTING_ORDINARY_MANIFEST_AUTHORITY"&&contains(own.doc,j.complete_manifest));
+ ck(r.module+" manifest source/raw/wire/native pin joins",containsPin(j.complete_manifest,r.source)&&containsPin(j.complete_manifest,r.object)&&containsPin(j.complete_manifest,s.encoded_pin)&&containsPin(j.complete_manifest,j.original_native_result));
+ ck(r.module+" manifest owning identity",j.manifest_pin===null||containsPin(own.doc,j.manifest_pin)||exactPin(j.manifest_pin,own.pin));
+ }
+ }
+ rowResults.push({module:r.module,route:s.kind,provider:s.provider||null,source_object_match:true,whole_original_record_literal:true,authority_join:true});
+}
+phase="coverage_and_archive_conservation";
+ck("independently derived128+35+16 partition",Object.values(preferred).reduce((a,b)=>a+b,0)===128&&rawCount===35&&encodedCount===16&&flatCount===4&&literalCount===12);
+ck("provider coverage independently derived",eq(providerMatches,M.coverage.current_provider_counts)&&eq(preferred,M.coverage.preferred_provider_counts));
+ck("coverage saved current128 matches",owners.VR_coverage.counts.covered_by_any_current_provider===128&&owners.VR_coverage.counts.remaining_without_these_current_transports===51);
+ck("three alternative raw encoded locators retained",altCount===3);
+ck("all three complete archive records literal",M.selected_archives.length===archiveMap.size&&M.selected_archives.every(a=>{const b=archiveMap.get(a.complete_archive_record.id);return b&&a.provider===b.provider&&exactPin(a.input_pin,b.input_pin)&&eq(a.complete_archive_record,b.complete_archive_record)&&exactPin(a.authority,b.authority);}));
+let archiveBytes=0,partCount=0;
+for(const [id,a]of archiveMap){const d=a.complete_archive_record;archiveBytes+=d.bytes;partCount+=d.parts.length;
+ ck(id+" existing part table",d.parts.length>0&&d.parts.every(p=>Number.isInteger(p.bytes)&&p.bytes>=0&&/^[0-9a-f]{64}$/.test(p.sha256)&&(p.blob||p.git_blob)));
+}
+ck("exact24 parts /97167525 bytes",partCount===24&&archiveBytes===97167525&&M.coverage.selected_archive_parts===24&&H.selected_archive_bytes===archiveBytes);
+ck("all selected archive IDs are necessary",archiveMap.size===3&&new Set(M.rows.filter(r=>r.selected_route.archive_id).map(r=>r.selected_route.archive_id)).size===3);
+ck("raw35 pending mount scope exact",eq(M.remaining_current_runtime_joins[0].modules,M.rows.filter(r=>r.selected_route.kind==="existing_raw_git_object_locator").map(r=>r.module))&&M.remaining_current_runtime_joins[0].adapter_selected===null);
+ck("encoded16 pending decoder scope exact",eq(M.remaining_current_runtime_joins[1].modules,M.rows.filter(r=>r.selected_route.kind.includes("gzip")).map(r=>r.module))&&M.remaining_current_runtime_joins[1].adapter_selected===null);
+phase="native_result_locators_and_decoder_provenance";
+const encRows=M.rows.filter(r=>r.selected_route.kind.includes("gzip"));
+ck("sixteen whole external joins exact",eq(M.recovered_CP162_metadata.complete16_external_native_result_joins,encRows.map(r=>r.selected_route.external_authority_join)));
+const nine=M.recovered_CP162_metadata.exact_nine_historical_rows;
+ck("nine recovered historical original rows",nine.length===9&&new Set(nine.map(x=>x.module)).size===9);
+const newlyLocated=encRows.filter(r=>!containsPin(r.complete_frozen_original_record,r.selected_route.external_authority_join.original_native_result)).map(r=>r.module).sort();
+ck("nine absent row-local native locators independently recovered",newlyLocated.length===9&&eq(newlyLocated,nine.map(r=>r.module).sort()));
+for(const r of nine){const owner=ownerByBlob.get(r.input_pin.blob),target=encRows.find(x=>x.module===r.module);ck(r.module+" recovered whole historical row",!!owner&&!!target&&contains(owner.doc,r.complete_historical_row,r.module));ck(r.module+" complete original native locator",!!triple(target.selected_route.external_authority_join.original_native_result));}
+const PM=owners.cp162_parent_materialization,PP=owners.cp162_original_parent_map;
+ck("exact historical materializer pin",exactPin(PM.materializer,I.owners.cp162_materializer_code.pin)&&exactPin(M.recovered_CP162_metadata.historical_materializer,I.owners.cp162_materializer_code.pin));
+ck("exact historical materialization identity",exactPin(M.recovered_CP162_metadata.historical_materialization,I.owners.cp162_parent_materialization.pin)&&PM.status==="PASS_EXACT_ELEVEN_PARENT_MATERIALIZATION_ZERO_TARGET_INVOCATIONS");
+ck("historical materializer no target proofs",PM.operations.provider_compilations===0&&PM.operations.provider_replays===0&&PM.operations.target_compilations===0&&PM.new_mathematical_credit===0);
+ck("historical eleven parent rows distinct from current179",PM.rows.length===11&&PP.rows.length===12&&PM.opaque_restore_ledger.length===2&&PM.operations.existing_opaque_restores===2);
+for(const r of PM.rows){const q=PP.rows.find(x=>x.module===r.module);ck(r.module+" prior materialization pair exact",!!q&&same(q.source,r.source)&&same(q.object,r.object)&&eq(q.imports,r.imports));}
+ck("unselected historical decoder qualification",M.recovered_CP162_metadata.materializer_source_read_only===true&&M.recovered_CP162_metadata.selected_current_runtime_decoder===null&&M.recovered_CP162_metadata.uniform16_current_contract_assembled===false);
+const oldCode=owners.cp162_materializer_code;
+for(const phrase of ["base64.b64decode(wire[:-1],validate=True)","with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as z:","raw=z.read(r['object']['bytes']+1)","assert len(raw)==r['object']['bytes'] and z.read(1)==b''","assert pin(raw)==r['object']"])ck("historical exact bounded decoder operation "+phrase,oldCode.includes(phrase));
+phase="external_authority_and_status";
+ck("Root4480 whole positive external authority",owners.provider_peer.all_checks_pass===true&&owners.provider_peer.status==="GENUINE_INDEPENDENT4480_PASS"&&owners.provider_peer.subject_corrections.length===0);
+ck("Root4480 exact provider subjects",exactPin(owners.provider_peer.input_pins.provider161,I.owners.provider161.pin)&&exactPin(owners.provider_peer.input_pins.local122,I.owners.local122.pin));
+ck("BP2809 positive original93 authority",owners.original93_peer.all_checks_pass===true&&owners.original93_peer.genuine_independent_provider_review===true&&owners.original93_peer.genuine_independent_intake===true&&owners.original93_peer.blocking_findings.length===0&&exactPin(owners.original93_peer.subjects.provider93,I.owners.provider93.pin));
+ck("frozen204 authority is reused without reexecution",owners.VR204_peer.all_checks_pass===true&&owners.VR204_peer.check_count===8591&&exactPin(owners.VR204_peer.reviewed_context,I.parent204.pin));
+const stringLeaves=v=>typeof v==="string"?[v]:Array.isArray(v)?v.flatMap(stringLeaves):v&&typeof v==="object"?Object.values(v).flatMap(stringLeaves):[];
+for(const s of M.current_owner_status.snapshots){const owner=ownerByBlob.get(s.input_pin.blob);ck("owner snapshot saved input "+s.owner,!!owner);const text=stringLeaves(owner.doc).join("\n");for(const p of s.selected_pending_passages)ck("literal pending status passage "+s.owner,text.includes(p));}
+for(const r of M.current_owner_status.selected_pending_modules){const p=C.complete_pending_source_and_audit_records.find(x=>x.module===r.module);ck(r.module+" remains source pending",!!p&&pending.has(r.module)&&r.selected_native_status==="PENDING_UNRUN"&&r.new_acceptance_found===false);ck(r.module+" exact selected pending variant",same(r.source,p.source)&&same(r.audit,p.audit));}
+ck("no selected M234 through M244 promotion",M.current_owner_status.selected_M234_through_M244_promoted===false&&M.current_owner_status.M231_is_distinct===true);
+for(const r of M.current_owner_status.new_external_source_peers){const own=ownerByBlob.get(r.receipt.blob);ck(r.module+" source-only existing receipt",!!own&&r.status==="SOURCE_API_PASS_NATIVE_PENDING"&&r.program_reexecuted===false&&containsPin(own.doc,r.source)&&containsPin(own.doc,r.audit));}
+ck("map remains source-only unassembled",M.current_runtime_provider_assembled===false&&M.native==="NOT_RUN"&&M.accepted_proof_reexecutions===0&&M.original_endpoint_calls===0&&M.opaque_payload_acquisitions===0&&M.archive_or_encoded_decodes===0&&M.ref_actions===0);
+ck("H remains source-only no controller claim",H.current_runtime_provider_assembled===false&&H.current_controller_admission===false&&H.native==="NOT_RUN"&&H.old_authority_program_reexecutions===0);
+assessments.push(
+ {topic:"Whole parent custody",assessment:"The one-node205 extension reverses to the exact frozen204 bytes. The179 source/object rows and25 older pending source/audit records remain literal.",pass:true},
+ {topic:"Archive coverage",assessment:"Every128 selected archive row is reconstructed against the actual local122/global161/original93 module table. The provider priority and all overlap tuples are checked independently.",pass:true},
+ {topic:"Missing transport distinction",assessment:"The remaining35 raw and16 encoded routes have complete historical identities and metadata joins. This review does not claim current physical availability.",pass:true},
+ {topic:"Recovered original result locators",assessment:"Nine previously absent row-local result locators are recovered from exact existing ordinary metadata; all16 wire/raw/native joins are bound. This is not a fresh native intake.",pass:true},
+ {topic:"Four flat carriers",assessment:"Each whole carrier remains a whole pinned existing wire with no invented old part list. An explicit current one-part adapter is reviewed separately.",pass:true},
+ {topic:"Historical decoder",assessment:"The existing821ac20a decoder and85f046ba restoration are read as provenance. Their old proof or codec operations are not repeated and do not count as current uniform16 restoration.",pass:true},
+ {topic:"External authorities",assessment:"Root4480 and BP2809 are positive external provider authorities. VR8591 and VR128 are reused prior records, not new independent review credit.",pass:true},
+ {topic:"Authorship disclosure",assessment:"The reviewer authored earlier source/context/provider preparation and frozen204 review. The selected179 transport constructor and map were authored by proof_inventory; this review independently examines their new joins.",pass:true},
+ {topic:"Current status",assessment:"Saved owner comments remain historical snapshots. New G9/Local4 acceptances or in-flight work require an external current admission overlay and are not inferred here.",pass:true});
+return {schema:"R94_C361_ORIGINAL179_GENUINE_TRANSPORT_REVIEW_V1",reviewer:"verification_route",subject_author:"proof_inventory",status:"PASS_METADATA_TRANSPORT_MAP_NOT_NATIVE",
+ genuine_independent_transport_review:true,genuine_independent_context_preservation_review:true,all_checks_pass:true,check_count:count,assessment_count:assessments.length,
+ blocking_findings:[],subject_corrections:[],reviewed_handoff:I.handoff.pin,reviewed_map:I.map.pin,reviewed_context:I.owners.context.pin,
+ reused_frozen204_authority:I.owners.VR204_peer.pin,reused_original161_local122_authority:I.owners.provider_peer.pin,reused_original93_authority:I.owners.original93_peer.pin,
+ scope:M.scope,coverage:{archive_rows:128,raw_git_rows:rawCount,encoded_rows:encodedCount,literal_part_rows:literalCount,flat_whole_carriers:flatCount,provider_matches:providerMatches,preferred_provider:preferred,archive_count:archiveMap.size,part_count:partCount,archive_bytes:archiveBytes,nine_original_result_locators_recovered:9},
+ check_summary:summary,row_results:rowResults,assessments,complete_input_pins:{owners:Object.fromEntries(Object.entries(I.owners).map(([k,b])=>[k,b.pin])),handoff:I.handoff.pin,map:I.map.pin,parent204:I.parent204.pin,inverse205:I.inverse205.pin},
+ current_runtime_provider_assembled:false,current_controller_admission:false,current_payload_availability_verified:false,
+ old_authority_program_reexecutions:0,accepted_proof_reexecutions:0,opaque_payload_acquisitions:0,codec_invocations:0,original_endpoint_calls:0,ref_actions:0,native:"NOT_RUN"};
+}

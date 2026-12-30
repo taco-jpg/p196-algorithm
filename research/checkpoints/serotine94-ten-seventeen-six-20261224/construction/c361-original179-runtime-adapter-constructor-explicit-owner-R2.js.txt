@@ -1,0 +1,212 @@
+function buildOriginal179RuntimeAdapters(U,I){
+  const checks=[];
+  function ck(id,ok){checks.push({id,pass:!!ok});if(!ok)throw Error(id);}
+  function norm(p){const b=p&&(p.blob||p.git_blob);if(!p||!/^[0-9a-f]{40}$/.test(b)||!/^[0-9a-f]{64}$/.test(p.sha256)||!Number.isSafeInteger(p.bytes)||p.bytes<0)throw Error("incomplete identity");return {blob:b,bytes:p.bytes,sha256:p.sha256};}
+  function pof(raw,path){return {path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)};}
+  for(const [k,b] of Object.entries(I)){ck(k+" exact full input",U.git(b.raw)===norm(b.pin).blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);}
+  const H=JSON.parse(I.transport_handoff.raw),M=JSON.parse(I.transport_map.raw),C=JSON.parse(I.context205.raw);
+  const prefix="research/checkpoints/serotine94-ten-seventeen-six-20261224/";
+  const mountPrefix=prefix+"reuse/c361-original179-mounted-inputs";
+  ck("selected transport H and map exact",U.eq(H.artifacts.map,I.transport_map.pin));
+  ck("selected complete205 exact",U.eq(H.selected205_context,I.context205.pin));
+  ck("source-only map179 and candidates26",M.scope.originals===179&&M.scope.pending===26&&M.rows.length===179&&C.complete_pending_source_and_audit_records.length===26);
+  const byModule=new Map(M.rows.map((r,i)=>[r.module,{r,i}]));
+  ck("original179 unique and complete topological list",byModule.size===179&&M.original_topological_order.length===179&&new Set(M.original_topological_order).size===179&&M.original_topological_order.every(n=>byModule.has(n)));
+  const rawSet=new Set(M.remaining_current_runtime_joins.find(g=>g.kind==="raw_git_adapter_and_mount_map").modules);
+  const encSet=new Set(M.remaining_current_runtime_joins.find(g=>g.kind==="gzip_base64_decoder_adapter_and_mount_map").modules);
+  ck("exact disjoint raw35 encoded16",rawSet.size===35&&encSet.size===16&&[...rawSet].every(n=>!encSet.has(n)));
+  const aliasRows=[],normalizations=[],rawRows=[],encodedRows=[];
+  function alias(module,role,path,pin,selector){
+    const n=norm(pin);aliasRows.push({module,role,path,pin:n,map_selector:selector,
+      git_tree_entry:{path,mode:"100644",type:"blob",sha:n.blob},
+      body_acquired:false,physical_alias_created:false,availability_rechecked:false});
+  }
+  for(const module of M.original_topological_order){
+    if(!rawSet.has(module)&&!encSet.has(module))continue;
+    const {r,i}=byModule.get(module),route=r.selected_route,rel=module.replaceAll(".","/");
+    const source=norm(r.source),object=norm(r.object);
+    const row={module,imports:r.imports,source,object,source_mount:mountPrefix+"/sources/"+rel+".lean",
+      outputs:{source:"sources/"+rel+".lean",object:"lib/"+rel+".olean"},
+      provenance:{transport_map:I.transport_map.pin,row_selector:"/rows/"+i,
+        row_sha256:U.sha256(U.canonical(r)),historical_route_kind:route.kind,
+        frozen_record_sha256:U.sha256(U.canonical(r.complete_frozen_original_record))}};
+    alias(module,"source",row.source_mount,source,"/rows/"+i+"/source");
+    if(rawSet.has(module)){
+      ck(module+" exact raw route",route.kind==="existing_raw_git_object_locator"&&U.eq(norm(route.object_transport.pin),object)&&U.eq(norm(route.source_transport.pin),source));
+      row.object_mount=mountPrefix+"/objects/"+rel+".olean";
+      row.existing_encoded_alternative_retained_in_map=route.retained_alternative_encoded_transport!==null;
+      alias(module,"raw_object",row.object_mount,object,"/rows/"+i+"/object");
+      rawRows.push(row);
+    }else{
+      ck(module+" exact encoded raw/source pair",U.eq(norm(route.expected_raw_object),object)&&U.eq(norm(route.source_transport.pin),source));
+      const wire=norm(route.encoded_pin);
+      const originalParts=route.parts_literal;
+      const selectedParts=originalParts||[{start:0,end_exclusive:wire.bytes,pin:route.whole_carrier_single_input}];
+      ck(module+" exact whole one-part wire",selectedParts.length===1&&selectedParts[0].start===0&&selectedParts[0].end_exclusive===wire.bytes&&U.eq(norm(selectedParts[0].pin),wire));
+      row.encoded=wire;
+      row.parts=selectedParts.map(p=>({start:p.start,end_exclusive:p.end_exclusive,pin:norm(p.pin),
+        mount:mountPrefix+"/encoded/"+rel+".olean.gz.b64.txt"}));
+      row.original_native_result=norm(route.external_authority_join.original_native_result);
+      row.original_result_authority={metadata:route.external_authority_join.input_pin,
+        transport_map:I.transport_map.pin,map_selector:"/rows/"+i+"/selected_route/external_authority_join",
+        qualification:"Recovered existing original result locator; no new proof or intake."};
+      row.historical_parts_literal=originalParts;
+      row.historical_flat_carrier_literal=route.whole_carrier_single_input;
+      alias(module,"encoded_carrier",row.parts[0].mount,wire,"/rows/"+i+"/selected_route/encoded_pin");
+      if(originalParts===null){
+        normalizations.push({module,map_row:"/rows/"+i,
+          original_complete_saved_locator:route.complete_saved_locator,
+          original_parts_literal:null,
+          original_whole_carrier_single_input:route.whole_carrier_single_input,
+          original_encoded_pin:route.encoded_pin,
+          normalized_parts:selectedParts,
+          exact_inverse:{parts_literal:null,whole_carrier_single_input:route.whole_carrier_single_input},
+          transformation:"External one-part range [0,wire.bytes); same whole encoded pin, no byte transformation."});
+      }
+      encodedRows.push(row);
+    }
+  }
+  ck("raw35 encoded16 four flat external normalizations",rawRows.length===35&&encodedRows.length===16&&normalizations.length===4);
+  ck("all102 alias paths unique",aliasRows.length===102&&new Set(aliasRows.map(x=>x.path)).size===102);
+  ck("Git aliases have no content or acquisition",aliasRows.every(x=>Object.keys(x.git_tree_entry).join(",")==="path,mode,type,sha"&&!Object.hasOwn(x.git_tree_entry,"content")&&x.body_acquired===false));
+  ck("twelve original part lists remain literal",encodedRows.filter(r=>r.historical_parts_literal!==null).length===12&&encodedRows.every(r=>r.historical_parts_literal===null||U.eq(r.historical_parts_literal,byModule.get(r.module).r.selected_route.parts_literal)));
+  ck("four flat whole pin identities unchanged",normalizations.every(n=>U.eq(norm(n.original_whole_carrier_single_input),norm(n.original_encoded_pin))&&U.eq(n.exact_inverse.whole_carrier_single_input,n.original_whole_carrier_single_input)));
+  ck("all16 authority selectors explicitly owned by map",encodedRows.every(r=>U.eq(r.original_result_authority.transport_map,I.transport_map.pin)&&r.original_result_authority.map_selector===r.provenance.row_selector+"/selected_route/external_authority_join"&&!Object.hasOwn(r.original_result_authority,"selector")));
+  const adapterPin=norm(I.restorer_source.pin);
+  function manifest(group,rows){return {
+    schema:"R94_C361_ORIGINAL179_MOUNTS_V1",author:"PI",group,module_count:rows.length,
+    runtime_status:"NOT_RUN",adapter:adapterPin,adapter_source:I.restorer_source.pin,
+    transport_handoff:I.transport_handoff.pin,transport_map:I.transport_map.pin,
+    historical_materializer:I.historical_materializer.pin,mount_prefix:mountPrefix,rows,
+    totals:{source_bytes:rows.reduce((n,r)=>n+r.source.bytes,0),object_bytes:rows.reduce((n,r)=>n+r.object.bytes,0),
+      encoded_bytes:rows.reduce((n,r)=>n+(r.encoded?.bytes||0),0)},
+    native_targets:[],native_selection:"EXTERNAL_CURRENT_POSITIVE_ADMISSION_REQUIRED",
+    source_object_tuple_changes:0,opaque_acquisitions:0,codec_invocations:0,accepted_proof_reexecutions:0,
+    current_runtime_admission:false,physical_aliases_created:false};}
+  const raw35=manifest("raw35",rawRows),encoded16=manifest("encoded16",encodedRows);
+  const aliasPlan={schema:"R94_C361_ORIGINAL179_METADATA_ONLY_GIT_ALIASES_V1",author:"PI",
+    status:"PROPOSED_EXISTING_OBJECT_ALIASES_NOT_CREATED",transport_map:I.transport_map.pin,
+    count:102,source_aliases:51,raw_object_aliases:35,encoded_carrier_aliases:16,
+    mount_prefix:mountPrefix,aliases:aliasRows,git_tree_entries:aliasRows.map(x=>x.git_tree_entry),
+    requirement:"Root must verify actual tree membership before runtime. Missing existing blob identity is a blocker; no payload fallback or object reconstruction is authorized by this plan.",
+    opaque_body_acquisitions:0,ref_actions:0,physical_alias_creation:false};
+  const pendingByModule=new Map(C.complete_pending_source_and_audit_records.map(r=>[r.module,r]));
+  const candidates=M.pending_topological_order.map(module=>{const r=pendingByModule.get(module);if(!r)throw Error("missing candidate "+module);return{
+    module,imports:r.imports,source:norm(r.source),audit:norm(r.audit),source_locator:r.source,audit_locator:r.audit,
+    historical_status:r.status,context_selector:"/complete_pending_source_and_audit_records/"+C.complete_pending_source_and_audit_records.indexOf(r)};});
+  ck("all26 candidate identities exact",candidates.length===26&&new Set(candidates.map(x=>x.module)).size===26&&candidates.every(c=>U.eq(c.source,norm(pendingByModule.get(c.module).source))&&U.eq(c.audit,norm(pendingByModule.get(c.module).audit))));
+  const baseOriginals=M.original_topological_order.map(n=>({module:n,source:byModule.get(n).r.source,object:byModule.get(n).r.object}));
+  const pending={schema:"R94_C361_ORIGINAL179_PENDING_CANDIDATES_V1",author:"PI",
+    status:"FROZEN_CANDIDATES_ONLY_NO_NATIVE_QUEUE",context:I.context205.pin,transport_map:I.transport_map.pin,
+    selector:I.pending_selector.pin,base_originals:baseOriginals,candidates,
+    private_name_binding:C.private_name_binding,
+    current_admission_overlay:null,current_admission_schema:"R94_C361_CURRENT_POSITIVE_ADMISSION_OVERLAY_V1",
+    overlay_required_fields:["current_snapshot_complete","genuine_admission_authority","accepted_records","in_flight_modules"],
+    accepted_record_required_fields:["module","source","object","original_acceptance","genuine_authority","native_acceptance_positive"],
+    accepted_candidate_extra_required_fields:["audit"],
+    no_duplicate_schedule_rule:"Remove exact newly admitted candidate source/audit identities, defer in-flight modules and their dependent candidates, and reject identity variants until an explicit selected overlay is supplied.",
+    Root_must_refresh_after:["G9 current terminal admission","Local4 current terminal admission"],
+    native_targets_committed:[],native_processes:0};
+  const old=I.historical_materializer.raw,py=I.restorer_source.raw;
+  const p0=old.indexOf("def pin(b):\n"),p1=old.indexOf("def file_pin(",p0),
+        r0=old.indexOf("def read_exact("),r1=old.indexOf("def main():",r0);
+  ck("historical source spans available",p0>=0&&p1>p0&&r0>=0&&r1>r0);
+  const pinFunction=old.slice(p0,p1),rwFunctions=old.slice(r0,r1);
+  ck("pin function literal",py.includes(pinFunction));
+  ck("exact reader/writer functions literal",py.includes(rwFunctions));
+  const coreLines=[
+    "assert wire.endswith(b'\\n') and b'\\n' not in wire[:-1] and b'\\r' not in wire",
+    "compressed=base64.b64decode(wire[:-1],validate=True)",
+    "assert compressed[:2]==b'\\x1f\\x8b' and compressed[4:8]==b'\\0\\0\\0\\0'",
+    "with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as z:",
+    "raw=z.read(r['object']['bytes']+1)",
+    "assert len(raw)==r['object']['bytes'] and z.read(1)==b''",
+    "assert pin(raw)==r['object']"];
+  for(const line of coreLines)ck("historical decoder line "+line,old.split("\n").some(x=>x.trim()===line)&&py.split("\n").some(x=>x.trim()===line));
+  ck("no execution/network imports",!/\b(?:subprocess|urllib|requests|socket|os\.system|exec\(|eval\()\b/.test(py));
+  ck("Python optimization rejected",py.includes("assert __debug__"));
+  ck("manifest and self source authenticated",py.includes("manifest_raw=read_exact(manifest_path,expected_manifest)")&&py.includes("assert pin(Path(__file__).read_bytes())==cfg['adapter']"));
+  ck("fresh non-symlink output and input mounts",py.includes("not out.exists()")&&py.includes("all(not q.is_symlink()")&&py.includes("with path.open('xb')"));
+  ck("all source and raw/output byte identities checked",py.includes("src=read_exact(mounted(root,r['source_mount']),r['source'])")&&py.includes("raw=read_exact(mounted(root,r['object_mount']),r['object'])")&&py.includes("write_exact(sp,src,r['source']);write_exact(op,raw,r['object'])"));
+  ck("one reserved decode per encoded row",py.includes("RESERVED_BEFORE_EXISTING_TRANSPORT_DECODE")&&py.includes("ledger['decode_invocations']=1;save_state(report,state)")&&py.includes("x['decode_invocations']==1"));
+  ck("no native queue in either group",raw35.native_targets.length===0&&encoded16.native_targets.length===0&&py.includes("assert cfg['native_targets']==[]"));
+  ck("selector rejects missing/current variant admissions",I.pending_selector.raw.includes("current admission snapshot required")&&I.pending_selector.raw.includes("accepted candidate variant requires an explicit source/audit overlay")&&I.pending_selector.raw.includes("deferred_for_in_flight_prerequisites")&&I.pending_selector.raw.includes("native_targets_committed:[]"));
+  ck("source and object byte totals exact",raw35.totals.object_bytes===46705160&&encoded16.totals.object_bytes===27054520&&encoded16.totals.encoded_bytes===12041044);
+  const select=eval("("+I.pending_selector.raw+")");
+  function fixturePin(s){return {blob:U.git(s),bytes:U.bytes(s),sha256:U.sha256(s)};}
+  function fixtureBox(v){const raw=U.canonical(v);return {pin:fixturePin(raw),raw};}
+  const fixtureAuthority=fixturePin("SYNTHETIC_METADATA_TEST_ONLY_NO_NATIVE_AUTHORITY\n");
+  const fs=fixturePin("fixture-source\n"),fa=fixturePin("fixture-audit\n"),fo=fixturePin("fixture-object\n");
+  const fb={bytes:fo.bytes,sha256:fo.sha256};
+  const fixtureCandidates=fixtureBox({schema:"R94_C361_ORIGINAL179_PENDING_CANDIDATES_V1",
+    synthetic_metadata_test_only:true,base_originals:[{module:"Test.Original",source:fb,object:fb}],
+    candidates:[{module:"Test.Alpha",imports:["Test.Original"],source:fs,audit:fa},
+                {module:"Test.Beta",imports:["Test.Alpha"],source:fs,audit:fa}],private_name_binding:{}});
+  function overlay(extra){return fixtureBox({schema:"R94_C361_CURRENT_POSITIVE_ADMISSION_OVERLAY_V1",
+    synthetic_metadata_test_only:true,current_snapshot_complete:true,genuine_admission_authority:fixtureAuthority,
+    accepted_records:[],in_flight_modules:[],...extra});}
+  function run(extra){return select(U,{candidates:fixtureCandidates,current_admissions:overlay(extra)});}
+  function rejects(fn){try{fn();return false;}catch{return true;}}
+  const fixtureAccepted={module:"Test.Alpha",source:fs,audit:fa,object:fb,
+    original_acceptance:fixtureAuthority,genuine_authority:fixtureAuthority,native_acceptance_positive:true,
+    synthetic_metadata_test_only:true};
+  ck("selector fixture: empty accepted set retains two candidates",run({}).unaccepted_candidates.length===2);
+  const fr=run({accepted_records:[fixtureAccepted]});
+  ck("selector fixture: accepted Alpha omitted exactly once",fr.accepted_candidates.length===1&&fr.unaccepted_candidates.length===1&&fr.unaccepted_candidates[0].module==="Test.Beta"&&fr.native_targets_committed.length===0);
+  const ff=run({in_flight_modules:["Test.Alpha"]});
+  ck("selector fixture: in-flight Alpha defers dependent Beta",ff.in_flight_candidates.length===1&&ff.deferred_for_in_flight_prerequisites.length===1&&ff.unaccepted_candidates.length===0);
+  ck("selector fixture: accepted plus in-flight never schedules accepted",run({accepted_records:[fixtureAccepted],in_flight_modules:["Test.Alpha"]}).in_flight_candidates.length===0);
+  ck("selector fixture: duplicate acceptance rejected",rejects(()=>run({accepted_records:[fixtureAccepted,fixtureAccepted]})));
+  ck("selector fixture: source variant rejected",rejects(()=>run({accepted_records:[{...fixtureAccepted,source:fa}]})));
+  ck("selector fixture: audit variant rejected",rejects(()=>run({accepted_records:[{...fixtureAccepted,audit:fs}]})));
+  ck("selector fixture: incomplete current snapshot rejected",rejects(()=>run({current_snapshot_complete:false})));
+  ck("selector fixture: nonpositive acceptance rejected",rejects(()=>run({accepted_records:[{...fixtureAccepted,native_acceptance_positive:false}]})));
+  ck("selector fixture: missing current overlay rejected",rejects(()=>select(U,{candidates:fixtureCandidates})));
+  ck("selector fixture: raw pin mismatch rejected",rejects(()=>select(U,{candidates:{...fixtureCandidates,raw:fixtureCandidates.raw+" "},current_admissions:overlay({})})));
+  ck("selector fixture: archived byte-only original retained",run({accepted_records:[{...fixtureAccepted,module:"Test.Original",source:fb,object:fb}]}).unaccepted_candidates.length===2);
+  const conservation={schema:"R94_C361_ORIGINAL179_RUNTIME_SOURCE_AND_ROUTE_CONSERVATION_V1",author:"PI",
+    historical_materializer:{pin:I.historical_materializer.pin,complete_raw:old},
+    selected_restorer:I.restorer_source.pin,selected_pending_filter:I.pending_selector.pin,
+    inherited_literal_spans:{pin_function:pinFunction,reader_writer_functions:rwFunctions},
+    inherited_reindented_decoder_lines:coreLines,
+    selected_adapter_changes:[
+      "Replace the historical hardcoded eleven-parent configuration with externally pinned raw35 and encoded16 manifests.",
+      "Preserve exact authentication/copy functions and decoder byte checks; expose fresh group outputs through explicit CLI bindings.",
+      "Omit ZIP_STORED restoration because these two missing groups contain only raw Git objects and existing gzip/base64 carriers.",
+      "Authenticate every source/object and encoded carrier; reject symlinks, existing outputs and duplicate paths; emit per-group receipts.",
+      "Keep compilation and admission outside this adapter; current pending selection requires an external positive admission snapshot."],
+    flat_route_normalizations:normalizations,
+    twelve_explicit_part_lists_preserved:encodedRows.filter(r=>r.historical_parts_literal!==null).map(r=>({module:r.module,parts_literal:r.historical_parts_literal,context_row:r.provenance.row_selector})),
+    original_map_unchanged:I.transport_map.pin,complete_original_map_inverse:"Read the exact pinned original map; no original row is overwritten.",
+    Python:"NOT_RUN",codec_invocations:0,accepted_proof_reexecutions:0};
+  const paths={
+    raw35:prefix+"reuse/c361-original179-raw35-mounts.json",
+    encoded16:prefix+"reuse/c361-original179-encoded16-mounts-explicit-owner-R1.json",
+    aliases:prefix+"reuse/c361-original179-existing-blob-alias-plan.json",
+    pending:prefix+"controls/c361-original179-dynamic-pending-candidates.json",
+    conservation:prefix+"reviews/c361-original179-runtime-adapter-conservation.json",
+    runtime_contract:prefix+"controls/c361-original179-runtime-adapter-contract-explicit-owner-R1.json",
+    author:prefix+"reviews/c361-original179-runtime-adapter-author-explicit-owner-R1.json"};
+  const rawText=U.canonical(raw35),encodedText=U.canonical(encoded16);
+  const rawPin=pof(rawText,paths.raw35),encPin=pof(encodedText,paths.encoded16);
+  function call(group,p){return {group,manifest:p,argv:["python3",I.restorer_source.pin.path,"--group",group,"--manifest",p.path,"--manifest-blob",p.blob,"--manifest-sha256",p.sha256,"--manifest-bytes",String(p.bytes),"--input-root","<ROOT_BOUND_CHECKOUT>","--output-root","<ROOT_BOUND_FRESH_"+group.toUpperCase()+"_OUTPUT>"],status:"NOT_INVOKED"};}
+  const contract={schema:"R94_C361_ORIGINAL179_RUNTIME_ADAPTER_CONTRACT_V1",author:"PI",
+    status:"SOURCE_ONLY_PREPARATION",source:I.restorer_source.pin,selector:I.pending_selector.pin,
+    scope:{originals:179,already_current_archive_rows:128,raw:35,encoded:16,aliases:102,
+      pending_candidates_at_frozen205:26,native_targets_committed:0},
+    calls:[call("raw35",rawPin),call("encoded16",encPin)],
+    output_layout:{source:"sources/<module path>.lean",object:"lib/<module path>.olean",receipt:"restoration-receipt.json"},
+    required_before_runtime:["Genuine source/metadata review","Root current physical Git alias membership","Root-controlled fresh output paths","Current positive admission overlay before any pending compile selection"],
+    already_reviewed_archive_routes_unchanged:M.selected_archives.map(a=>({id:a.complete_archive_record.id,pin:a.input_pin,authority:a.authority,bytes:a.complete_archive_record.bytes,sha256:a.complete_archive_record.sha256,parts:a.complete_archive_record.parts.length})),
+    current_runtime_provider_assembled:false,source_review:"PENDING",Python:"NOT_RUN",native:"NOT_RUN",
+    accepted_proof_reexecutions:0,opaque_acquisitions:0,codec_invocations:0,original_endpoint_calls:0,ref_actions:0};
+  const author={schema:"R94_C361_ORIGINAL179_RUNTIME_ADAPTER_AUTHOR_V1",author:"PI",
+    check_count:checks.length,checks,all_checks_pass:true,subject_corrections:[],
+    scope:contract.scope,input_pins:Object.fromEntries(Object.entries(I).map(([k,b])=>[k,b.pin])),
+    source_checks_only:true,synthetic_selector_metadata_tests:12,synthetic_fixtures_not_admission_authority:true,Python:"NOT_RUN",pending_selector_runtime:"ONLY_SYNTHETIC_METADATA_TESTS_NO_CURRENT_SELECTION",
+    native:"NOT_RUN",accepted_proof_reexecutions:0,old_authority_program_reexecutions:0,
+    opaque_payload_acquisitions:0,codec_invocations:0,original_endpoint_calls:0,ref_actions:0};
+  const objects={raw35,encoded16,aliases:aliasPlan,pending,conservation,runtime_contract:contract,author};
+  const rawOutputs=Object.fromEntries(Object.entries(objects).map(([k,v])=>[k,U.canonical(v)]));
+  return {objects,raw_outputs:rawOutputs,pins:Object.fromEntries(Object.entries(rawOutputs).map(([k,v])=>[k,pof(v,paths[k])]))};
+}

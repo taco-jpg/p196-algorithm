@@ -1,0 +1,193 @@
+import P196.Direct196Nongrowth.TwoSixteenEighteenThreeNonterminalFifthAncestry
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Refine the existing M241 low-third actual ancestry. Its SAME growing boundary
+has fifth2 or11, correlated with both low5 and reflected high4. No predecessor
+is reselected, and the terminal-fifth9 branch is not used.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection
+  SevenColumn (OverflowTail)
+  Actual196OneGrowthFirstHitSeventeenRestriction
+  Actual196OneGrowthFirstHitSeventeenBoundary
+  P196.Actual196NongrowthAdjacency.FiveEightFiveFourEightIncoming
+  P196.Actual196NongrowthAdjacency.TenSevenElevenNineIncoming
+  P196.Actual196NongrowthAdjacency.TenSevenElevenNineLowFifthSelection
+  Direct196Nongrowth.TwoSixteenEighteenThreeNonterminalFifthAncestry
+
+namespace Direct196Nongrowth.TwoSixteenEighteenThreeLowFifthBoundary
+
+def LowFifthBoundaryPorts (u : Nat → Nat) (J : Nat) : Prop :=
+  ∃ H, H≤1 ∧ carry (columnSum u J) (J-4)=H ∧
+    carry (columnSum u J) 5=H ∧
+    ((wordPrefix (columnSum u J) 5=[10,3,9,7,2+9*H] ∧
+      CarryPorts (columnSum u J) J [0,1,0,0,0] [1,0,0,0,H]) ∨
+     ∃ B, B≤1 ∧
+       wordPrefix (columnSum u J) 5=[10,12,18,7+9*B,2+9*H] ∧
+       CarryPorts (columnSum u J) J [0,1,1,1,B] [1,1,1,B,H])
+
+def SeventeenLowFifthBoundaryHistory (t L : Nat) (s : Nat → Nat) : Prop :=
+  SeventeenLowFifthContinuation t L s ∧
+  ∃ (e f a u : Nat → Nat) (J : Nat),
+    SeventeenLowHistory t L 1 s e f a ∧
+    OneFourEarlier (t-3) L 0 J a u ∧
+    wordPrefix (columnSum e L) 5=[4,18,11,7,0] ∧
+    wordPrefix (columnSum f L) 5=[2,9,5,13,9] ∧
+    wordPrefix (columnSum a L) 5=[1,4,12,16,9] ∧
+    (columnSum u J 3=7 ∨ columnSum u J 3=16) ∧
+    6≤J ∧ LowFifthBoundaryPorts u J
+
+private theorem large_fourth_scalar
+    (X B : Nat) (bitB : B≤1) (casesX : X=7 ∨ X=16)
+    (emission : 16=(X+1)%10+(18+B)%10) :
+    X=7+9*B ∧ (X+1)/10=B := by
+  rcases casesX with seven | sixteen <;> constructor <;> omega
+
+private theorem boundary_fifth_scalar
+    (X A C H N : Nat) (bound : X≤18) (bitH : H≤1) (bitN : N≤1)
+    (shape : (C=7 ∧ A=0) ∨ (C=16 ∧ A=1))
+    (reverse : H=(X+N)/10)
+    (emission : 9=(X+A)%10+(C+H)%10) :
+    X=2+9*H ∧ (X+A)/10=H := by
+  have casesH : H=0 ∨ H=1 := by omega
+  rcases shape with ⟨seven,zero⟩ | ⟨sixteen,one⟩ <;>
+    rcases casesH with none | oneH <;> constructor <;> omega
+
+theorem supplied_seventeen_low_fifth_boundary
+    (t L : Nat) (s : Nat → Nat) (roomL : 7≤L)
+    (data : SeventeenLowFifthContinuation t L s) :
+    SeventeenLowFifthBoundaryHistory t L s := by
+  have whole := data
+  obtain ⟨e,f,a,u,J,history,boundary,wordE,wordF,wordA,fourthCases⟩ := data
+  have drop := boundary.width_step
+  have roomJ : 6≤J := by omega
+  have ad := canonical_admissible _ _ _ boundary.earlier
+  have a3 := congrArg (fun xs : List Nat => xs.getD 3 0) wordA
+  have a4 := congrArg (fun xs : List Nat => xs.getD 4 0) wordA
+  change columnSum a L 3=16 at a3
+  change columnSum a L 4=9 at a4
+  let q := columnSum u J
+  let H := carry q (J-4)
+  let N := carry q (J-5)
+  have hH : H≤1 := carry_bounded q J ad.2.2.1 (J-4) (Nat.sub_le J 4)
+  have hN : N≤1 := carry_bounded q J ad.2.2.1 (J-5) (Nat.sub_le J 5)
+  have reverse := fiveEightAccepted[high_transition] q J 4 ad (by omega)
+  change H=(q 4+N)/10 at reverse
+  have emission3 := (boundary.columns 3 (by omega)).symm.trans
+    (fiveEightAccepted[growing_emission] q J 3 ad (by decide) (by omega) boundary.mode)
+  have emission4 := (boundary.columns 4 (by omega)).symm.trans
+    (fiveEightAccepted[growing_emission] q J 4 ad (by decide) (by omega) boundary.mode)
+  have out3 : 16=(q 3+carry q 3)%10+(q 2+carry q (J-3))%10 := by
+    simpa only [Nat.reduceSub,a3] using emission3
+  have out4 : 9=(q 4+carry q 4)%10+(q 3+H)%10 := by
+    simpa only [Nat.reduceSub,a4] using emission4
+  have result : LowFifthBoundaryPorts u J := by
+    rcases boundary.cases with small | large
+    · obtain ⟨head,second,third,low1,low2,low3,high1,high2,high3⟩ := small
+      have sourceFourth : q 3=7 := by
+        have fixed : 16=q 3%10+9 := by
+          simpa only [third,low3,high3,Nat.add_zero,Nat.reduceMod] using out3
+        rcases fourthCases with seven | sixteen
+        · exact seven
+        · omega
+      have low4 : carry q 4=0 := by
+        change (q 3+carry q 3)/10=0
+        rw [sourceFourth,low3]
+        decide
+      have profile := boundary_fifth_scalar (q 4) (carry q 4) (q 3) H N
+        (ad.2.2.1 4 (by omega)) hH hN
+        (Or.inl ⟨sourceFourth,low4⟩) reverse out4
+      have fifth : q 4=2+9*H := profile.1
+      have low5 : carry q 5=H := profile.2
+      have word : wordPrefix q 5=[10,3,9,7,2+9*H] := by
+        change [q 0,q 1,q 2,q 3,q 4]=[10,3,9,7,2+9*H]
+        rw [head,second,third,sourceFourth,fifth]
+      have ports : CarryPorts q J [0,1,0,0,0] [1,0,0,0,H] := by
+        constructor
+        · change [0,carry q 1,carry q 2,carry q 3,carry q 4]=[0,1,0,0,0]
+          rw [low1,low2,low3,low4]
+        · change [carry q J,carry q (J-1),carry q (J-2),
+            carry q (J-3),carry q (J-4)]=[1,0,0,0,H]
+          rw [boundary.mode,high1,high2,high3]
+      exact ⟨H,hH,rfl,low5,Or.inl ⟨word,ports⟩⟩
+    · obtain ⟨_zero,head,second,third,low1,low2,low3,high1,high2⟩ := large
+      let B := carry q (J-3)
+      have hB : B≤1 := carry_bounded q J ad.2.2.1 (J-3) (Nat.sub_le J 3)
+      have fixed : 16=(q 3+1)%10+(18+B)%10 := by
+        simpa only [third,low3] using out3
+      have selected := large_fourth_scalar (q 3) B hB fourthCases fixed
+      have sourceFourth : q 3=7+9*B := selected.1
+      have low4 : carry q 4=B := by
+        change (q 3+carry q 3)/10=B
+        rw [low3]
+        exact selected.2
+      have shape : (q 3=7 ∧ carry q 4=0) ∨ (q 3=16 ∧ carry q 4=1) := by
+        have casesB : B=0 ∨ B=1 := by omega
+        rcases casesB with zeroB | oneB
+        · exact Or.inl ⟨by omega,by omega⟩
+        · exact Or.inr ⟨by omega,by omega⟩
+      have profile := boundary_fifth_scalar (q 4) (carry q 4) (q 3) H N
+        (ad.2.2.1 4 (by omega)) hH hN shape reverse out4
+      have fifth : q 4=2+9*H := profile.1
+      have low5 : carry q 5=H := profile.2
+      have word : wordPrefix q 5=[10,12,18,7+9*B,2+9*H] := by
+        change [q 0,q 1,q 2,q 3,q 4]=[10,12,18,7+9*B,2+9*H]
+        rw [head,second,third,sourceFourth,fifth]
+      have ports : CarryPorts q J [0,1,1,1,B] [1,1,1,B,H] := by
+        constructor
+        · change [0,carry q 1,carry q 2,carry q 3,carry q 4]=[0,1,1,1,B]
+          rw [low1,low2,low3,low4]
+        · change [carry q J,carry q (J-1),carry q (J-2),
+            carry q (J-3),carry q (J-4)]=[1,1,1,B,H]
+          rw [boundary.mode,high1,high2]
+      exact ⟨H,hH,rfl,low5,Or.inr ⟨B,hB,word,ports⟩⟩
+  exact ⟨whole,e,f,a,u,J,history,boundary,wordE,wordF,wordA,fourthCases,roomJ,result⟩
+
+def NonterminalM241BoundaryHistory (k R : Nat) (r : Nat → Nat) : Prop :=
+  NonterminalM241History k R r ∧
+  ∃ (s : Nat → Nat) (L b c e : Nat),
+    b<2 ∧ c<2 ∧ e<2 ∧
+    Canonical (orbit 196 (k-1)) s L ∧ Admissible L (columnSum s L) ∧
+    5≤L ∧ L+1=R ∧ nextWidth (columnSum s L) L=R ∧
+    (∀ i, i<R → nextColumns (columnSum s L) L i=columnSum r R i) ∧
+    carry (columnSum s L) L=1 ∧
+    wordPrefix (columnSum s L) 4=[9,17,3+9*b,6+9*c] ∧
+    OverflowTail [7,11,9] (segment (columnSum s L) 1 3) 9 0 1 ∧
+    CarryPorts (columnSum s L) L [0,0,1,b,c] [1,1,b,c,e] ∧
+    (b=0 → SeventeenLowContinuation (k-1) L s) ∧
+    (b=1 → c=0 ∧ SeventeenHighContinuation (k-1) L s) ∧
+    (b=0 → c=1 ∧ columnSum s L 4≤1 ∧
+      columnSum r R 4=6+columnSum s L 4 ∧ e=0 ∧
+      SeventeenLowFifthContinuation (k-1) L s) ∧
+    (columnSum r R 4=9 →
+      b=1 ∧ c=0 ∧ SeventeenHighContinuation (k-1) L s) ∧
+    (b=0 → 11≤L ∧
+      ((columnSum r R 4=6 ∧ columnSum s L 4=0) ∨
+       (columnSum r R 4=7 ∧ columnSum s L 4=1))) ∧
+    (b=1 → 7≤columnSum r R 4 ∧
+      ((e=0 ∧ columnSum s L 4=columnSum r R 4-6) ∨
+       (e=1 ∧ columnSum s L 4=columnSum r R 4+3))) ∧
+    (b=0 → SeventeenLowFifthBoundaryHistory (k-1) L s)
+
+theorem supplied_nonterminal_m241_low_boundary
+    (k R : Nat) (r : Nat → Nat)
+    (data : NonterminalM241History k R r) :
+    NonterminalM241BoundaryHistory k R r := by
+  have whole := data
+  obtain ⟨_base,_wide,s,L,b,c,e,hb,hc,he,canS,adS,roomL,drop,width,join,
+    growing,source,tail,ports,oldLow,oldHigh,lowSelected,ninthSelected,
+    refinedLow,refinedHigh⟩ := data
+  have attached : b=0 → SeventeenLowFifthBoundaryHistory (k-1) L s := by
+    intro zero
+    have roomEleven := (refinedLow zero).1
+    exact supplied_seventeen_low_fifth_boundary (k-1) L s
+      (by omega) (lowSelected zero).2.2.2.2
+  exact ⟨whole,s,L,b,c,e,hb,hc,he,canS,adS,roomL,drop,width,join,
+    growing,source,tail,ports,oldLow,oldHigh,lowSelected,ninthSelected,
+    refinedLow,refinedHigh,attached⟩
+
+end Direct196Nongrowth.TwoSixteenEighteenThreeLowFifthBoundary
