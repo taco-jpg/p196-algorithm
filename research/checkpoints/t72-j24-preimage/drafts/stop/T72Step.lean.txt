@@ -1,0 +1,76 @@
+import T72Paired
+import T72Encode
+
+/-! A necessary and sufficient condition on the projected word.
+The last symbol is part of the gate and cannot be dropped. -/
+namespace T72Preimage
+open Agent120.Neutral MovingWall V3JunctionClosure V3JunctionTail
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 5000000
+
+def wanted (t : Nat) := if t%6=0 then 5 else 2
+
+private theorem last_code (t x a b : Nat) (ht : t%2=0)
+    (hx : x≤18) (ha : a≤1) (hb : b≤1) :
+    tailAllowed t x a ↔ symbol x a b = wanted t := by
+  have h : ∀ X : Fin 19, ∀ A B : Fin 2,
+      ((X.val=4 ∨ X.val=13) ↔ symbol X.val A.val B.val=5) ∧
+      ((X.val=1 ∨ X.val=10) ↔ symbol X.val A.val B.val=2) := by decide +kernel
+  have H := h ⟨x,by omega⟩ ⟨a,by omega⟩ ⟨b,by omega⟩
+  unfold tailAllowed wanted
+  split
+  · exact H.1
+  · split
+    · exact H.2
+    · omega
+
+def Rule (t : Nat) (S M : List Nat) : Prop :=
+  S.getLast? = some (wanted t) ∧ expand (anchor t) S = M
+
+theorem even_rule (t : Nat) (X M : List Nat) (ht : t%2=0)
+    (hX : ∀ x∈X, x≤18) (hne : X ≠ []) :
+    Splice t X M ↔ Rule t (atPhase t X) M := by
+  cases hr : X.reverse with
+  | nil => exact (hne (by simpa using congrArg List.reverse hr)).elim
+  | cons x R =>
+    have e : X=R.reverse++[x] := by simpa using congrArg List.reverse hr
+    rw [e] at hX ⊢
+    have hx := hX x (by simp)
+    have hc := norm_carry_le_one 10 (by decide) R.reverse _
+      (fun v hv => hX v (List.mem_append_left _ hv)) (background_hyp t _ hX).cU_le
+    unfold Splice Rule
+    rw [even_splice_iff t _ _ x ht hX,←expand_even t _ x hX,
+      last_code t x _ (rightCarry t) ht hx hc (rightCarry_le t)]
+    have hlast : (atPhase t (R.reverse++[x])).getLast? =
+        some (symbol x (norm 10 R.reverse (mwcU 10 (B t) (U t))).2 (rightCarry t)) := by
+      rw [atPhase,project_snoc]
+      simp
+    rw [hlast,Option.some.injEq]
+    exact and_iff_right hX
+
+theorem even_from_rule (t : Nat) (X M : List Nat) (ht : t%2=0)
+    (hX : ∀ x∈X, x≤18) (hr : Rule t (atPhase t X) M) : Splice t X M := by
+  have hne : X≠[] := by
+    intro he
+    subst X
+    have h : none = some (wanted t) := hr.1
+    contradiction
+  exact (even_rule t X M ht hX hne).mpr hr
+
+theorem replace_even (t : Nat) (X X' M Y : List Nat) (ht : t%2=0)
+    (hp : Paired t X M Y) (hb : ∀ x∈X', x≤18)
+    (he : atPhase t X' = atPhase t X) : Splice t X' M ∧ Splice (t+1) M Y := by
+  have hne : X ≠ [] := by
+    obtain ⟨A,x,_,_,rfl,_⟩ := hp
+    simp
+  obtain ⟨h1,h2⟩ := paired_sound t X M Y ht hp
+  refine ⟨even_from_rule _ _ _ ht hb ?_,h2⟩
+  rw [he]
+  exact (even_rule _ _ _ ht h1.1 hne).mp h1
+
+#print axioms even_rule
+#print axioms even_from_rule
+#print axioms replace_even
+end T72Preimage
