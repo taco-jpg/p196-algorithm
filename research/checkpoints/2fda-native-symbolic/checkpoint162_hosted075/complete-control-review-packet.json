@@ -1,0 +1,317 @@
+{
+  "schema": "p196.native075.controls-review-packet.v1",
+  "status": "PREPARATION_NOT_ACTIVATED",
+  "source_admissions_before_run": 0,
+  "full_current": {
+    "preflight": "#!/usr/bin/env python3\n\"\"\"Bind original075 controls and first-entry source/provider identities before Lean.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport ast, hashlib, json, os, re, shutil\nPACKET=Path(os.environ[\"P196_PACKET\"])\nOUT=Path(os.environ[\"RUNNER_TEMP\"])/\"p196-2fda-native162\"/\"evidence\"\ndef pin(raw):\n return {\"blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest(),\"sha256\":hashlib.sha256(raw).hexdigest(),\"bytes\":len(raw)}\ndef external(n):\n return n in (\"Std\",\"Lean\") or n.startswith(\"Init.\")\ndef main():\n assert os.environ[\"GITHUB_REPOSITORY\"]==\"taco-jpg/p196-algorithm\"\n assert os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"\n act=json.loads((PACKET/\"ACTIVATE.json\").read_bytes())\n assert act[\"operation_id\"]==\"original075-head18-word-window-first-entry\"\n copied=OUT/\"controls\";copied.mkdir(parents=True,exist_ok=False)\n rows=[]\n for row in act[\"controls\"]:\n  rel=PurePosixPath(row[\"path\"])\n  assert not rel.is_absolute() and \"..\" not in rel.parts\n  assert row[\"path\"].startswith(str(PACKET)+\"/\") or row[\"path\"]==\".github/workflows/2fda-checkpoint162-native.yml\"\n  path=Path.cwd()/rel;raw=path.read_bytes()\n  assert pin(raw)==row[\"pin\"],row[\"path\"]\n  if path.suffix==\".py\":ast.parse(raw,filename=row[\"path\"])\n  target=copied/path.name;assert not target.exists();target.write_bytes(raw)\n  rows.append({\"path\":row[\"path\"],\"pin\":row[\"pin\"]})\n shutil.copyfile(PACKET/\"ACTIVATE.json\",copied/\"ACTIVATE.json\")\n cfg=json.loads((PACKET/\"native162-inputs.json\").read_bytes())\n assert cfg[\"counts\"]=={\"parents\":108,\"targets\":6,\"exports\":9}\n assert len(cfg[\"parents\"])==108 and len(cfg[\"targets\"])==6\n assert cfg[\"operation_boundary\"][\"source_native_entries\"]==0\n assert cfg[\"provenance\"][\"original073_excluded\"] is True\n assert pin((PACKET/\"native162_driver.py\").read_bytes())[\"blob\"]==\"a7aada1d5a32d698a225eeab91962f4bc6e90703\"\n assert [t[\"source\"] for t in cfg[\"targets\"]]==act[\"sources\"]\n seen=set();source_ids=set()\n for row in cfg[\"parents\"]:\n  assert row[\"module\"] not in seen\n  assert all(n in seen or external(n) for n in row[\"imports\"]),row[\"module\"]\n  seen.add(row[\"module\"]);source_ids.add(row[\"source\"][\"blob\"])\n for spec in cfg[\"targets\"]:\n  assert spec[\"module\"] not in seen and spec[\"source\"][\"blob\"] not in source_ids\n  assert all(n in seen or external(n) for n in spec[\"imports\"]),spec[\"module\"]\n  assert spec[\"native_status\"]==\"NEVER_STARTED\" and spec[\"current_source_invocations\"]==0\n  assert spec[\"prior_source_invocation_count\"]==0 and spec[\"expected_object\"] is None\n  assert spec[\"source\"][\"blob\"] not in (\"4017ac7074783f62e0fd4639779a3bc8dfaea205\",\"841e35222ac58dcd42e9b53e080800c0d583a00f\",\"5b5c6beb115581e191cebd97a8930b86775cac90\")\n  src=PACKET/\"source\"/(spec[\"module\"].replace(\".\",\"/\")+\".lean\")\n  raw=src.read_bytes();assert pin(raw)==spec[\"source\"]\n  assert re.findall(r\"^import\\s+(\\S+)\\s*$\",raw.decode(\"utf-8\"),re.M)==spec[\"imports\"]\n  seen.add(spec[\"module\"]);source_ids.add(spec[\"source\"][\"blob\"])\n report={\"schema\":\"p196.native075.control-preflight.v1\",\"status\":\"PASSED\",\"commit\":os.environ[\"GITHUB_SHA\"],\"run_id\":os.environ[\"GITHUB_RUN_ID\"],\"checked_controls\":rows,\"accepted_provider_count\":108,\"first_entry_sources\":act[\"sources\"],\"native_driver\":\"Unchanged original074 driver; strict, same-object default replay, full imported audit and limits preserved.\",\"native_proof_invocations\":0,\"accepted_provider_compilations\":0}\n (OUT/\"control-preflight.json\").write_text(json.dumps(report,indent=2)+\"\\n\")\n print(json.dumps({\"control_preflight\":\"PASSED\",\"controls\":len(rows),\"targets\":6,\"accepted_parents\":108}),flush=True)\nif __name__==\"__main__\":main()\n",
+    "exporter": "#!/usr/bin/env python3\n\"\"\"Export original075 current evidence once, preserving exact UTF8 or raw-base64 data.\"\"\"\nfrom pathlib import Path\nimport base64, hashlib, json, os\nBASE=Path(os.environ[\"RUNNER_TEMP\"])/\"p196-2fda-native162\"\nOUT=BASE/\"evidence\";EXPORT=BASE/\"original075-export\"\ndef pin(raw):\n return {\"blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest(),\"sha256\":hashlib.sha256(raw).hexdigest(),\"bytes\":len(raw)}\ndef main():\n assert os.environ[\"GITHUB_REPOSITORY\"]==\"taco-jpg/p196-algorithm\"\n assert os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"\n EXPORT.mkdir(parents=True,exist_ok=False);rows=[]\n for path in sorted(OUT.rglob(\"*\")):\n  if not path.is_file() or path.is_symlink():continue\n  rel=path.relative_to(OUT).as_posix()\n  if rel.startswith(\"runtime-originals/\"):continue\n  raw=path.read_bytes()\n  if path.suffix==\".olean\":\n   record={\"path\":rel,\"encoding\":\"base64\",\"raw\":pin(raw),\"data\":base64.b64encode(raw).decode(\"ascii\")}\n  else:\n   record={\"path\":rel,\"encoding\":\"utf-8\",\"raw\":pin(raw),\"data\":raw.decode(\"utf-8\")}\n  wire=(json.dumps(record,ensure_ascii=False,separators=(\",\",\":\"))+\"\\n\").encode(\"utf-8\")\n  name=\"record-\"+str(len(rows)).zfill(4)+\".json\";(EXPORT/name).write_bytes(wire)\n  text=wire.decode(\"utf-8\");parts=(len(text)+59999)//60000\n  rows.append({\"file\":name,\"path\":rel,\"raw\":record[\"raw\"],\"encoding\":record[\"encoding\"],\"record\":pin(wire),\"parts\":parts})\n index={\"schema\":\"p196.native075.original-evidence-export.v1\",\"commit\":os.environ[\"GITHUB_SHA\"],\"run_id\":int(os.environ[\"GITHUB_RUN_ID\"]),\"run_attempt\":int(os.environ[\"GITHUB_RUN_ATTEMPT\"]),\"records\":rows,\"qualification\":\"Original current evidence only. Complete control files remain in the original artifact and match pre-existing public pins; their stdout bodies are omitted to avoid log masking. Runtime originals remain in the pinned tools artifact. Partial or failed target results are not admissions.\",\"provider_compilations\":0,\"provider_replays\":0,\"export_invocations\":1}\n (EXPORT/\"index.json\").write_text(json.dumps(index,indent=2)+\"\\n\")\n print(\"P196075_EXPORT_INDEX \"+json.dumps(index,separators=(\",\",\":\")),flush=True)\n for row in rows:\n  if row[\"path\"].startswith(\"controls/\"):\n   print(\"P196075_CONTROL_REFERENCE \"+json.dumps(row,separators=(\",\",\":\")),flush=True)\n   continue\n  text=(EXPORT/row[\"file\"]).read_text();chunks=[text[i:i+60000] for i in range(0,len(text),60000)]\n  for i,chunk in enumerate(chunks):\n   print(\"P196075_EXPORT_PART \"+json.dumps({\"file\":row[\"file\"],\"index\":i,\"total\":len(chunks),\"text\":chunk},ensure_ascii=False,separators=(\",\",\":\")),flush=True)\n print(\"P196075_EXPORT_COMPLETE \"+json.dumps(pin((EXPORT/\"index.json\").read_bytes())),flush=True)\nif __name__==\"__main__\":main()\n",
+    "workflow": "name: P196 CP162 exact native continuation\n'on':\n  push:\n    branches: [main]\n    paths:\n      - 'research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/ACTIVATE.json'\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: p196-2fda-checkpoint162-native\n  cancel-in-progress: false\njobs:\n  native:\n    if: ${{ github.run_attempt == 1 }}\n    runs-on: ubuntu-24.04\n    timeout-minutes: 180\n    env:\n      LEAN_NUM_THREADS: '1'\n      P196_PACKET: 'research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075'\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 1\n          persist-credentials: false\n      - name: Preserve controls and check the exact import-boundary repair\n        id: controls\n        run: python3 \"$P196_PACKET/preflight.py\"\n      - name: Reject repeated exact-commit native execution\n        id: dedup\n        timeout-minutes: 10\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 \"$P196_PACKET/native162_dedup.py\"\n      - name: Download the existing pinned tools-only runtime\n        if: ${{ steps.dedup.outputs.execute == 'true' }}\n        uses: actions/download-artifact@v4\n        with:\n          name: p196-native-runtime-51633588102-1\n          repository: taco-jpg/p196-algorithm\n          run-id: 51633588102\n          github-token: ${{ github.token }}\n          path: ${{ runner.temp }}/p196-runtime-download\n      - name: Verify every runtime member and restore the exact tools\n        if: ${{ steps.dedup.outputs.execute == 'true' }}\n        id: runtime\n        timeout-minutes: 20\n        env:\n          P196_RUNTIME_DOWNLOAD: ${{ runner.temp }}/p196-runtime-download\n        run: python3 \"$P196_PACKET/runtime_bootstrap.py\"\n      - name: Restore the exact accepted project providers\n        if: ${{ steps.dedup.outputs.execute == 'true' && steps.runtime.outcome == 'success' }}\n        id: materialize\n        timeout-minutes: 30\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 \"$P196_PACKET/native162_driver.py\" materialize\n      - name: Check head18-zero-certificate\n        if: ${{ always() && steps.dedup.outputs.execute == 'true' && steps.materialize.outcome == 'success' }}\n        timeout-minutes: 63\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 \"$P196_PACKET/native162_driver.py\" target head18-zero-certificate\n      - name: Check head18-zero-actual-obstruction\n        if: ${{ always() && steps.dedup.outputs.execute == 'true' && steps.materialize.outcome == 'success' }}\n        timeout-minutes: 63\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 \"$P196_PACKET/native162_driver.py\" target head18-zero-actual-obstruction\n      - name: Check construction-source-nine-head18-residual-certificate\n        if: ${{ always() && steps.dedup.outputs.execute == 'true' && steps.materialize.outcome == 'success' }}\n        timeout-minutes: 63\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 \"$P196_PACKET/native162_driver.py\" target construction-source-nine-head18-residual-certificate\n      - name: Check construction-source-nine-head18-residual-obstruction\n        if: ${{ always() && steps.dedup.outputs.execute == 'true' && steps.materialize.outcome == 'success' }}\n        timeout-minutes: 63\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 \"$P196_PACKET/native162_driver.py\" target construction-source-nine-head18-residual-obstruction\n      - name: Check orbit-c2-bzero-emitted-window-scalar\n        if: ${{ always() && steps.dedup.outputs.execute == 'true' && steps.materialize.outcome == 'success' }}\n        timeout-minutes: 63\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 \"$P196_PACKET/native162_driver.py\" target orbit-c2-bzero-emitted-window-scalar\n      - name: Check construction-source-nine-e8-head-eighteen-incoming\n        if: ${{ always() && steps.dedup.outputs.execute == 'true' && steps.materialize.outcome == 'success' }}\n        timeout-minutes: 63\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 \"$P196_PACKET/native162_driver.py\" target construction-source-nine-e8-head-eighteen-incoming\n      - name: Report all original target results\n        if: ${{ always() && steps.dedup.outputs.execute == 'true' && steps.materialize.outcome == 'success' }}\n        run: python3 \"$P196_PACKET/native162_driver.py\" summary\n      - name: Export exact current evidence once as complete text records\n        if: ${{ always() && steps.controls.outcome == 'success' && steps.dedup.outputs.execute == 'true' }}\n        run: python3 \"$P196_PACKET/export_original.py\"\n      - name: Preserve complete original evidence and object carriers\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: p196-2fda-native075-original-${{ github.run_id }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/p196-2fda-native162/evidence\n            ${{ runner.temp }}/p196-2fda-native162/original075-export\n            ${{ runner.temp }}/p196-2fda-native162/parents\n          if-no-files-found: error\n          compression-level: 0\n          retention-days: 90\n",
+    "activation": {
+      "schema": "p196.native075.first-entry-activation.v1",
+      "operation_id": "original075-head18-word-window-first-entry",
+      "owner": "root970-continuation-of-root885",
+      "task": "p196-2fda-native075-head18-word-window-first-entry",
+      "fence": 1,
+      "sources": [
+        {
+          "blob": "4c5955b8bcb3506c9da04a0676b35df0ac1fe2c3",
+          "sha256": "09908f4b4e84f7416649f0538c624ab60e61095bef76b38718cff316883ca91d",
+          "bytes": 21066
+        },
+        {
+          "blob": "763235264f06438312c17fe420f33db1013ebd1b",
+          "sha256": "611d281e48907d1a4a78bb67a12757cca9c07e7a2b435f8fcb476ac9d3d9e8b9",
+          "bytes": 8026
+        },
+        {
+          "blob": "f1fe73045e276b9d223c1b0e624cd1186b19d969",
+          "sha256": "11e2f2fe0da8f6caf221f481706b88310563ebafec7721e830d68072e74ff82e",
+          "bytes": 25281
+        },
+        {
+          "blob": "3089b11eee9a02588ab97b8e44be68f80f81e052",
+          "sha256": "fc42053c7c0dfff390cc57a871ee5de3a45f6711ff0fc5af33c9e50651842a73",
+          "bytes": 10045
+        },
+        {
+          "blob": "d8701fae58a38ea6b0c356ca40b005223cc7f4e3",
+          "sha256": "0c65cef87570562a56fe0d720e204f60856575988dd885e567df1a0484d88fae",
+          "bytes": 6353
+        },
+        {
+          "blob": "a62789e3e8f83ccaf596f0e5210d40448d801bcc",
+          "sha256": "2807ef16ae40d4050f5345dc28e85c0c6f1b10705aa5c7f1f830c5295aaf202f",
+          "bytes": 12158
+        }
+      ],
+      "counts": {
+        "parents": 108,
+        "targets": 6,
+        "exports": 9
+      },
+      "controls": [
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/native162_driver.py",
+          "pin": {
+            "blob": "a7aada1d5a32d698a225eeab91962f4bc6e90703",
+            "sha256": "94d0200d08466e35fd32211e9ad858db3daa3ba84c39edf37e33d5ad7d4b902e",
+            "bytes": 17970
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/native162-inputs.json",
+          "pin": {
+            "blob": "31602335ccc49aa738a08796d29f669b2905612e",
+            "sha256": "8591b554514b7a9aaeec6144c6b731909412ae04c37c8203c4fa8e45063982d8",
+            "bytes": 842482
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/native162_dedup.py",
+          "pin": {
+            "blob": "19969e60b5bbf6a6701e1b3a72d6eedf717886d1",
+            "sha256": "75438bbeaedf2f12d48d1545fd35afe73abec757a6f60ae9b93ccaa0827e2933",
+            "bytes": 6183
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/runtime_bootstrap.py",
+          "pin": {
+            "blob": "a68b0543c4ab5930fe340af1bb3f8cf0fe85d1cb",
+            "sha256": "9882d095da07f2890bd6909cfd3d9aed1def19fbba409769a45e399ec3eef194",
+            "bytes": 6570
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/preflight.py",
+          "pin": {
+            "blob": "31bcf35e95ece3798fd16612946fa8660e333ac4",
+            "sha256": "e49d83bdd646ddb7ce0f210e698a86e7c303fbe7c03502365d2a43d800525f9e",
+            "bytes": 3599
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/export_original.py",
+          "pin": {
+            "blob": "90ccc2bd03d5ba33ae8aa32ba571a6e7b55fbe9c",
+            "sha256": "ff0feeb87c356096a363678307869999dfd46be350b43f6ebd5867bf65afc6d7",
+            "bytes": 2707
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196SourceNineHeadEighteenZeroCertificate.lean",
+          "pin": {
+            "blob": "4c5955b8bcb3506c9da04a0676b35df0ac1fe2c3",
+            "sha256": "09908f4b4e84f7416649f0538c624ab60e61095bef76b38718cff316883ca91d",
+            "bytes": 21066
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196SourceNineHeadEighteenZeroObstruction.lean",
+          "pin": {
+            "blob": "763235264f06438312c17fe420f33db1013ebd1b",
+            "sha256": "611d281e48907d1a4a78bb67a12757cca9c07e7a2b435f8fcb476ac9d3d9e8b9",
+            "bytes": 8026
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196SourceNineHeadEighteenResidualCertificate.lean",
+          "pin": {
+            "blob": "f1fe73045e276b9d223c1b0e624cd1186b19d969",
+            "sha256": "11e2f2fe0da8f6caf221f481706b88310563ebafec7721e830d68072e74ff82e",
+            "bytes": 25281
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196SourceNineHeadEighteenResidualObstruction.lean",
+          "pin": {
+            "blob": "3089b11eee9a02588ab97b8e44be68f80f81e052",
+            "sha256": "fc42053c7c0dfff390cc57a871ee5de3a45f6711ff0fc5af33c9e50651842a73",
+            "bytes": 10045
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196C2BZeroEmittedWindowScalar.lean",
+          "pin": {
+            "blob": "d8701fae58a38ea6b0c356ca40b005223cc7f4e3",
+            "sha256": "0c65cef87570562a56fe0d720e204f60856575988dd885e567df1a0484d88fae",
+            "bytes": 6353
+          }
+        },
+        {
+          "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196SourceNineE8HeadEighteenIncoming.lean",
+          "pin": {
+            "blob": "a62789e3e8f83ccaf596f0e5210d40448d801bcc",
+            "sha256": "2807ef16ae40d4050f5345dc28e85c0c6f1b10705aa5c7f1f830c5295aaf202f",
+            "bytes": 12158
+          }
+        },
+        {
+          "path": ".github/workflows/2fda-checkpoint162-native.yml",
+          "pin": {
+            "blob": "d1ea89f9c8e191fea18633d3c41d42b94bcdd0cb",
+            "sha256": "b6b283a697fd8b335ffa500f2752bf5ec8edad1051aa15798151294ab4a166e4",
+            "bytes": 5214
+          }
+        }
+      ],
+      "expected_prior_workflow": {
+        "blob": "8987e4cf9ba528f90915bd4be5de2252f1fbda74",
+        "sha256": "2ae7c1490bc37bfa08d999bf7d537269c5e77ad301632c9decc6fb848c007dcb",
+        "bytes": 3291
+      },
+      "native_entries_before_activation": 0,
+      "qualification": "Six unchanged never-entered sources, nine public artifacts. Reuse108 accepted source/object pairs without recompilation/replay. Original073, completed074 and delegated841e/5b5c excluded. P196 remains open."
+    }
+  },
+  "configuration": {
+    "blob": "31602335ccc49aa738a08796d29f669b2905612e",
+    "sha256": "8591b554514b7a9aaeec6144c6b731909412ae04c37c8203c4fa8e45063982d8",
+    "bytes": 842482
+  },
+  "accepted_basis": {
+    "blob": "184b26091569fb8e3e5168795c8f97e71ade5dd1",
+    "sha256": "9a160712f95597c0e9074c032518454fe3be778698e3bf324c7f8105e962c300",
+    "bytes": 1601949
+  },
+  "previous_checked_controls": {
+    "blob": "c3945d4643cf8a844ade9355c76e1dd84c6ebb9d",
+    "sha256": "922378964649ba3125a03a3175c0ff517d379d21aff23afcfcfd78409c85f0bf",
+    "bytes": 4227
+  },
+  "previous_actual_native_result": {
+    "blob": "bafa3e78a7a76ca6b2342509e50be098c8ec15ef",
+    "sha256": "a9a65c2ff66230f48a5cd0ed2298ea889cd597703cd3ac47ee69d5ee46ad1aba",
+    "bytes": 6565
+  },
+  "files": [
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/native162_driver.py",
+      "pin": {
+        "blob": "a7aada1d5a32d698a225eeab91962f4bc6e90703",
+        "sha256": "94d0200d08466e35fd32211e9ad858db3daa3ba84c39edf37e33d5ad7d4b902e",
+        "bytes": 17970
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/native162-inputs.json",
+      "pin": {
+        "blob": "31602335ccc49aa738a08796d29f669b2905612e",
+        "sha256": "8591b554514b7a9aaeec6144c6b731909412ae04c37c8203c4fa8e45063982d8",
+        "bytes": 842482
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/native162_dedup.py",
+      "pin": {
+        "blob": "19969e60b5bbf6a6701e1b3a72d6eedf717886d1",
+        "sha256": "75438bbeaedf2f12d48d1545fd35afe73abec757a6f60ae9b93ccaa0827e2933",
+        "bytes": 6183
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/runtime_bootstrap.py",
+      "pin": {
+        "blob": "a68b0543c4ab5930fe340af1bb3f8cf0fe85d1cb",
+        "sha256": "9882d095da07f2890bd6909cfd3d9aed1def19fbba409769a45e399ec3eef194",
+        "bytes": 6570
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/preflight.py",
+      "pin": {
+        "blob": "31bcf35e95ece3798fd16612946fa8660e333ac4",
+        "sha256": "e49d83bdd646ddb7ce0f210e698a86e7c303fbe7c03502365d2a43d800525f9e",
+        "bytes": 3599
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/export_original.py",
+      "pin": {
+        "blob": "90ccc2bd03d5ba33ae8aa32ba571a6e7b55fbe9c",
+        "sha256": "ff0feeb87c356096a363678307869999dfd46be350b43f6ebd5867bf65afc6d7",
+        "bytes": 2707
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196SourceNineHeadEighteenZeroCertificate.lean",
+      "pin": {
+        "blob": "4c5955b8bcb3506c9da04a0676b35df0ac1fe2c3",
+        "sha256": "09908f4b4e84f7416649f0538c624ab60e61095bef76b38718cff316883ca91d",
+        "bytes": 21066
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196SourceNineHeadEighteenZeroObstruction.lean",
+      "pin": {
+        "blob": "763235264f06438312c17fe420f33db1013ebd1b",
+        "sha256": "611d281e48907d1a4a78bb67a12757cca9c07e7a2b435f8fcb476ac9d3d9e8b9",
+        "bytes": 8026
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196SourceNineHeadEighteenResidualCertificate.lean",
+      "pin": {
+        "blob": "f1fe73045e276b9d223c1b0e624cd1186b19d969",
+        "sha256": "11e2f2fe0da8f6caf221f481706b88310563ebafec7721e830d68072e74ff82e",
+        "bytes": 25281
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196SourceNineHeadEighteenResidualObstruction.lean",
+      "pin": {
+        "blob": "3089b11eee9a02588ab97b8e44be68f80f81e052",
+        "sha256": "fc42053c7c0dfff390cc57a871ee5de3a45f6711ff0fc5af33c9e50651842a73",
+        "bytes": 10045
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196C2BZeroEmittedWindowScalar.lean",
+      "pin": {
+        "blob": "d8701fae58a38ea6b0c356ca40b005223cc7f4e3",
+        "sha256": "0c65cef87570562a56fe0d720e204f60856575988dd885e567df1a0484d88fae",
+        "bytes": 6353
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/source/P196/Actual196SourceNineE8HeadEighteenIncoming.lean",
+      "pin": {
+        "blob": "a62789e3e8f83ccaf596f0e5210d40448d801bcc",
+        "sha256": "2807ef16ae40d4050f5345dc28e85c0c6f1b10705aa5c7f1f830c5295aaf202f",
+        "bytes": 12158
+      }
+    },
+    {
+      "path": ".github/workflows/2fda-checkpoint162-native.yml",
+      "pin": {
+        "blob": "d1ea89f9c8e191fea18633d3c41d42b94bcdd0cb",
+        "sha256": "b6b283a697fd8b335ffa500f2752bf5ec8edad1051aa15798151294ab4a166e4",
+        "bytes": 5214
+      }
+    },
+    {
+      "path": "research/checkpoints/2fda-native-symbolic/checkpoint162_hosted075/ACTIVATE.json",
+      "pin": {
+        "blob": "4f3275ce9e982aad9643ec740ed851497f6a6ce2",
+        "sha256": "ae766d7efec027fdd64ecaf6b755556e0ff76c646c6b54c570b5f9affe98f6d8",
+        "bytes": 6085
+      }
+    }
+  ],
+  "deltas": {
+    "driver": "Unchanged exacta7aada1d from original074. All strict/replay/type/axiom checks and8GiB1200CPU1210wall limits preserved.",
+    "preflight": "Replace zero-provider/single-target checks with exact108-parent/six-target dependency and first-entry checks. Full original controls are hashed/copied; Python syntax parsed before native.",
+    "exporter": {
+      "old": {
+        "blob": "eea172e43eb88602c6e48e395fadfa44cfb1bb9e",
+        "sha256": "124d0f79264d407668ebe68a1df14f1db60912ae223ef8a61c0f20f71cfa809b",
+        "bytes": 2421
+      },
+      "before": " for row in rows:\n  text=(EXPORT/row[\"file\"]).read_text();chunks=[text[i:i+60000] for i in range(0,len(text),60000)]",
+      "after": " for row in rows:\n  if row[\"path\"].startswith(\"controls/\"):\n   print(\"P196075_CONTROL_REFERENCE \"+json.dumps(row,separators=(\",\",\":\")),flush=True)\n   continue\n  text=(EXPORT/row[\"file\"]).read_text();chunks=[text[i:i+60000] for i in range(0,len(text),60000)]",
+      "other_changes": "Run labels074->075 and explicit control-reference qualification only; original file records and object byte encoding unchanged."
+    },
+    "workflow": "Same existing workflow filename/name/concurrency; main trigger changes only to isolated075 ACTIVATE path. Materializer receives read-only GH_TOKEN needed to restore accepted public objects. Each requested target step uses always() after successful materialization so independent targets can run after another target's process failure. Exact-commit dedup and first-attempt checks remain. Preserve parents in artifact for future exact reuse; no provider execution."
+  },
+  "review_request": "Review only the new control/identity/dependency/export boundaries. No source arithmetic enumeration, old peer reproduction, native call or provider execution. Full configuration is public at the pin above; no hidden input."
+}
