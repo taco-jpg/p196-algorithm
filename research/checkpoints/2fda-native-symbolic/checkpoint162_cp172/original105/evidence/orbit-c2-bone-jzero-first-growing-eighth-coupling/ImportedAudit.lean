@@ -1,0 +1,3 @@
+import P196.Actual196C2BOneJZeroFirstGrowingEighthCoupling
+#check @Actual196C2BOneJZeroFirstGrowingEighthCoupling.first_growing_eighth_from_same_maps
+#print axioms Actual196C2BOneJZeroFirstGrowingEighthCoupling.first_growing_eighth_from_same_maps
