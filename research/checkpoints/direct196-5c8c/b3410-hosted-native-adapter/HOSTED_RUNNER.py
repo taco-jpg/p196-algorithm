@@ -30,6 +30,278 @@ BRANCH = "main"
 PACKET = "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter"
 PHYSICAL_CUSTODY = (204141, "5d0f7979a2bb7a7745da06ea2b3ce8f3ff94fbf007ca94bb2d4c8aa98dde19ea")
 PHYSICAL_CUSTODY_GIT = "eb23508c8fe7476b186c954bba25dacaf346214d"
+# Fixed DATA re-encoding of five existing admitted M203 objects only.
+M203_CANONICAL_CAPTURE_PIN = {"bytes":27195,"sha256":"89a074cd084a37311947c9e918d30b68b67ac3ab9ba7065900e60cee187bec26","git_blob":"8442252b547ead84c3148f3a487521e4964f904e"}
+M203_FIXED_OBJECT_TEXT = {
+  "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal": {
+    "original_repository": "taco-jpg/p196-algorithm",
+    "original_ref": "01d0d35da774b830313f7a4b0f15cb5c2c220a06",
+    "original_path": "research/checkpoints/direct196-5c8c/m203-original-object-routes/objects/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.olean",
+    "raw_pin": {
+      "bytes": 133256,
+      "sha256": "aa92855fcc6c9edbcefa2694396ba6b89add412703854735ba6e8d44a744fe13",
+      "git_blob": "a5781ded3a32013db58aa886fc6900e03aec0d59"
+    },
+    "canonical_text_pin": {
+      "bytes": 177676,
+      "sha256": "d2bc38fc8ae00a841ddb880439f869731e5f79c88f46a85bd7aa41b2e5f7adaf",
+      "git_blob": "3324ca568f779499d008c6c5cea78fc38910d9c4"
+    },
+    "parts": [
+      {
+        "order": 1,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/a5781ded3a32013db58aa886fc6900e03aec0d59.part-0001.b64.txt",
+        "bytes": 177676,
+        "sha256": "d2bc38fc8ae00a841ddb880439f869731e5f79c88f46a85bd7aa41b2e5f7adaf",
+        "git_blob": "3324ca568f779499d008c6c5cea78fc38910d9c4"
+      }
+    ]
+  },
+  "P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage": {
+    "original_repository": "taco-jpg/p196-algorithm",
+    "original_ref": "01d0d35da774b830313f7a4b0f15cb5c2c220a06",
+    "original_path": "research/checkpoints/direct196-5c8c/m203-original-object-routes/objects/P196/Actual196NongrowthAdjacency/OuterOneThreeColumnImage.olean",
+    "raw_pin": {
+      "bytes": 590160,
+      "sha256": "25c3961e82497f261ff32e3714eccd6870bb5a03f2cd77d8f65ab8bbea606a62",
+      "git_blob": "6b69c17bdd371268f97682a08db0802df10fbadd"
+    },
+    "canonical_text_pin": {
+      "bytes": 786880,
+      "sha256": "ed208b2c3a6851106cc1cf126cdee718efc2d68e531525f428472bcf026cee1e",
+      "git_blob": "766c06e9a082afa23f059448b918fb50ee8f20d6"
+    },
+    "parts": [
+      {
+        "order": 1,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/6b69c17bdd371268f97682a08db0802df10fbadd.part-0001.b64.txt",
+        "bytes": 262144,
+        "sha256": "3b6b481e120aeabc61b35a4689659fe37d04b9b72f851e6821df2eaedf698cc9",
+        "git_blob": "924788c378277726dd67af16358f2583e2d1be29"
+      },
+      {
+        "order": 2,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/6b69c17bdd371268f97682a08db0802df10fbadd.part-0002.b64.txt",
+        "bytes": 262144,
+        "sha256": "c5b5a59c21166082c3d739d876e60daed15b62ca6b34be8dd3b3f7d99e7e4e55",
+        "git_blob": "1bceb31b093e2d33efbe344d5c08864c0b7d62ef"
+      },
+      {
+        "order": 3,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/6b69c17bdd371268f97682a08db0802df10fbadd.part-0003.b64.txt",
+        "bytes": 262144,
+        "sha256": "d826fdf530f1f7929f8b1fba1db23e1f30523e4508f5f5e0b1a82d7fc9a1db1b",
+        "git_blob": "1aeddf516862819a80a2205e3c3d166b2f911f60"
+      },
+      {
+        "order": 4,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/6b69c17bdd371268f97682a08db0802df10fbadd.part-0004.b64.txt",
+        "bytes": 448,
+        "sha256": "6da0a0ce02a50725a97521d828b0e3da265339095bccaa4012699541e385694c",
+        "git_blob": "21f60036a1ccdf332fbe372f36517e5e3e040404"
+      }
+    ]
+  },
+  "P196.Actual196NongrowthAdjacency.ThirteenSixFifteenLowSecond": {
+    "original_repository": "taco-jpg/p196-algorithm",
+    "original_ref": "01d0d35da774b830313f7a4b0f15cb5c2c220a06",
+    "original_path": "research/checkpoints/direct196-5c8c/m203-original-object-routes/objects/P196/Actual196NongrowthAdjacency/ThirteenSixFifteenLowSecond.olean",
+    "raw_pin": {
+      "bytes": 1305312,
+      "sha256": "ee0718369d518a5d0fd77b16a2d0b656782e8d855195cb8dcdba6513282e7d72",
+      "git_blob": "9f228a5db5c66d05b5fc7e106fc1d713f1b4e255"
+    },
+    "canonical_text_pin": {
+      "bytes": 1740416,
+      "sha256": "943ec2f7efec0fa7ed926d897f5474fd5a8d5504c0a7162f9702e45a61845a2e",
+      "git_blob": "006b86131f406cdfe1af321635bd53e21144a2ef"
+    },
+    "parts": [
+      {
+        "order": 1,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/9f228a5db5c66d05b5fc7e106fc1d713f1b4e255.part-0001.b64.txt",
+        "bytes": 262144,
+        "sha256": "521af620d98b7068a68a966a2440366bd93cb6f984ae0a0295feef28f2d5c26c",
+        "git_blob": "50bfcc326467ba10ac2e9cb39809cca8672ae033"
+      },
+      {
+        "order": 2,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/9f228a5db5c66d05b5fc7e106fc1d713f1b4e255.part-0002.b64.txt",
+        "bytes": 262144,
+        "sha256": "a1f84f01d733d3da824143e5eb48a9422dba99d7e23ce49e3026c62b8f7dd100",
+        "git_blob": "ed039e476249a03af26717a4e59d3b774793d1af"
+      },
+      {
+        "order": 3,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/9f228a5db5c66d05b5fc7e106fc1d713f1b4e255.part-0003.b64.txt",
+        "bytes": 262144,
+        "sha256": "2df424839c108c4103562d334242660815566e8330bbe37d68c7f1f7920e1483",
+        "git_blob": "d5193e76eba4619c539b86eda99c563c9be2f109"
+      },
+      {
+        "order": 4,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/9f228a5db5c66d05b5fc7e106fc1d713f1b4e255.part-0004.b64.txt",
+        "bytes": 262144,
+        "sha256": "bbc755c96e204e7170319964e20d488a67a115db27b27aec456bac38b294576a",
+        "git_blob": "a6240eebb857c8fb200b4aad485ab4b939048005"
+      },
+      {
+        "order": 5,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/9f228a5db5c66d05b5fc7e106fc1d713f1b4e255.part-0005.b64.txt",
+        "bytes": 262144,
+        "sha256": "e34a392e9e35790570a6fa3e7682cd9c52196008ae6f87faecc532123f479820",
+        "git_blob": "79b2f49e6f243c2b05ca5da0e5f6541c60878963"
+      },
+      {
+        "order": 6,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/9f228a5db5c66d05b5fc7e106fc1d713f1b4e255.part-0006.b64.txt",
+        "bytes": 262144,
+        "sha256": "01a32529c5be60db540ae56121241c56ec6a009349af84515be40a1665756c86",
+        "git_blob": "c242cdb1b15c0678a432f2cad78a14d727741647"
+      },
+      {
+        "order": 7,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/9f228a5db5c66d05b5fc7e106fc1d713f1b4e255.part-0007.b64.txt",
+        "bytes": 167552,
+        "sha256": "f6a8d40a30cf57bad3340aaaaad5fb8a7306cbc6806d2588daa8700acfa81821",
+        "git_blob": "19361fb1e2bed19e7e12f6d3083f6fd7c1eae742"
+      }
+    ]
+  },
+  "P196.Actual196NongrowthAdjacency.ThreeFourUniformIncoming": {
+    "original_repository": "taco-jpg/p196-algorithm",
+    "original_ref": "01d0d35da774b830313f7a4b0f15cb5c2c220a06",
+    "original_path": "research/checkpoints/direct196-5c8c/m203-original-object-routes/objects/P196/Actual196NongrowthAdjacency/ThreeFourUniformIncoming.olean",
+    "raw_pin": {
+      "bytes": 1722064,
+      "sha256": "9ae65dc7eb0d4c4f08e33fbeef3ae0c2a9424c7bfaea0f6cce056e3416c14c34",
+      "git_blob": "b5b2837071c2ebdc31acacd04809589111827f06"
+    },
+    "canonical_text_pin": {
+      "bytes": 2296088,
+      "sha256": "86151e72e958f5db5cbc2de25f41cfaf243f4d9fa4ad788cfec7da0184b110b1",
+      "git_blob": "195c842d17d443c80976a9cae0b9052061c327f2"
+    },
+    "parts": [
+      {
+        "order": 1,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/b5b2837071c2ebdc31acacd04809589111827f06.part-0001.b64.txt",
+        "bytes": 262144,
+        "sha256": "b63a6fdecc04b5f0cc7006b60610285efeb4c0c36ba9ed915275770fce5d17b5",
+        "git_blob": "7b386c4974e3682e3a4d496a0b5a9312358f4f10"
+      },
+      {
+        "order": 2,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/b5b2837071c2ebdc31acacd04809589111827f06.part-0002.b64.txt",
+        "bytes": 262144,
+        "sha256": "6fbacfb8e4c1b20835abb64e1e908bc5c76f8cd88e339f2d3cb154fd44734eec",
+        "git_blob": "f73772ee5e9da23357bfffd9ac89dbbf7fdfb493"
+      },
+      {
+        "order": 3,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/b5b2837071c2ebdc31acacd04809589111827f06.part-0003.b64.txt",
+        "bytes": 262144,
+        "sha256": "db8b30b4ff02d8e4e1ff349913fdaf6dfa46b71be03d14dd96d157671af471f2",
+        "git_blob": "8f28a53a9c5a44fb46437779bbc53fa8bbdfa7ce"
+      },
+      {
+        "order": 4,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/b5b2837071c2ebdc31acacd04809589111827f06.part-0004.b64.txt",
+        "bytes": 262144,
+        "sha256": "2df08a25ef77a11470e89eca9f8978ac08525b05798fe03e3724585d8a17b799",
+        "git_blob": "0bd97e8567f04de278ce3b8b0f14b3aea76aed92"
+      },
+      {
+        "order": 5,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/b5b2837071c2ebdc31acacd04809589111827f06.part-0005.b64.txt",
+        "bytes": 262144,
+        "sha256": "f692d43644d5f8d7adcaf6ff31248abb643737c8db563919650b820c84d03818",
+        "git_blob": "1ae5ca17b8be13e6170d2b6f0261edd907cd4904"
+      },
+      {
+        "order": 6,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/b5b2837071c2ebdc31acacd04809589111827f06.part-0006.b64.txt",
+        "bytes": 262144,
+        "sha256": "82d10b9455574e7ac6277900e6af9fca841303b82b3956df9a5d075c22aefb07",
+        "git_blob": "a8038b8426ad898f600796ea50d807a579fe3c1b"
+      },
+      {
+        "order": 7,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/b5b2837071c2ebdc31acacd04809589111827f06.part-0007.b64.txt",
+        "bytes": 262144,
+        "sha256": "6b40a069dde3226d026b7943348b5f20d995e65bc8fcde4deb571fb5798bc5f0",
+        "git_blob": "c19cf5e9def0cb151fd77c0d86d145ae66a78b71"
+      },
+      {
+        "order": 8,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/b5b2837071c2ebdc31acacd04809589111827f06.part-0008.b64.txt",
+        "bytes": 262144,
+        "sha256": "d449b971a8c3e1714f53e68740e1e3c177d8fb45cbf4f0aaf805720662586724",
+        "git_blob": "d11f5d83c5af3a5969f08406152ef79098aa76a7"
+      },
+      {
+        "order": 9,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/b5b2837071c2ebdc31acacd04809589111827f06.part-0009.b64.txt",
+        "bytes": 198936,
+        "sha256": "8b9e733b809e4f75e106d9df291833c0c6cdb4661794b18724262640198f8877",
+        "git_blob": "41e0368dfca5040d5f783bd46b497e0c9d70bcad"
+      }
+    ]
+  },
+  "P196.Actual196NongrowthAdjacency.TwelveNineStrictReturn": {
+    "original_repository": "taco-jpg/p196-algorithm",
+    "original_ref": "01d0d35da774b830313f7a4b0f15cb5c2c220a06",
+    "original_path": "research/checkpoints/direct196-5c8c/m203-original-object-routes/objects/P196/Actual196NongrowthAdjacency/TwelveNineStrictReturn.olean",
+    "raw_pin": {
+      "bytes": 817864,
+      "sha256": "355e2149b5f2fa5535f307a24a39d90e70aaaaeaafca7df9f9b6469c6aa6b546",
+      "git_blob": "6ec1b02bbe638c499862d64c7ae02dd9fbf5f114"
+    },
+    "canonical_text_pin": {
+      "bytes": 1090488,
+      "sha256": "85a1513c7e2d758dc562a2f3892219bd2254f1aee9994144a130c053bf3a498e",
+      "git_blob": "41c5574c500accd632b7fcd3003ba2aeca66da9d"
+    },
+    "parts": [
+      {
+        "order": 1,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/6ec1b02bbe638c499862d64c7ae02dd9fbf5f114.part-0001.b64.txt",
+        "bytes": 262144,
+        "sha256": "c29075f24031cd68f2f1ac23aaa19661d9a5a0be1f7444656fbe0049ec76572d",
+        "git_blob": "b3793741e5298feb557db969c80a5f0c30205675"
+      },
+      {
+        "order": 2,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/6ec1b02bbe638c499862d64c7ae02dd9fbf5f114.part-0002.b64.txt",
+        "bytes": 262144,
+        "sha256": "9c6edbf66a122dc165d334179ac4e9bc80a46681d01c94a61d93568106e1dd16",
+        "git_blob": "079a5c62bd474567a03c0ef65099b4492b2522c7"
+      },
+      {
+        "order": 3,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/6ec1b02bbe638c499862d64c7ae02dd9fbf5f114.part-0003.b64.txt",
+        "bytes": 262144,
+        "sha256": "4b2573c272cdd2f124c52e65a58a0f61364b5eae8abf243e26861387f5fbb31b",
+        "git_blob": "751bdb06cfe7b50d72736decf5b5a678cea3ba01"
+      },
+      {
+        "order": 4,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/6ec1b02bbe638c499862d64c7ae02dd9fbf5f114.part-0004.b64.txt",
+        "bytes": 262144,
+        "sha256": "fca6323fa29a81a02c0dd68abfb238f8557316dc41d2f3d16d54bdf8906db295",
+        "git_blob": "16df03690e7c4b7f5dcb2ca6e2179f0bbef72608"
+      },
+      {
+        "order": 5,
+        "path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/6ec1b02bbe638c499862d64c7ae02dd9fbf5f114.part-0005.b64.txt",
+        "bytes": 41912,
+        "sha256": "9bb6ad75427fa19332a012eebfb527d0d8dbbb7302179afd6eba82684262eb02",
+        "git_blob": "f9b6b5bc80421065f307d8744d9c24948ccd98cb"
+      }
+    ]
+  }
+}
+
 SELECTED_PROVIDERS = ["P196.Agent104P620Witness.PrefixCertificate","P196.Agent104P620Witness.PrefixInverse","P196.Agent104P620Witness.LongRowsBase","P196.Agent104P620Witness.FastInverse","P196.Agent104P620Witness.FastRowsBase","P196.Agent117P2641.Agent124FastPred","P196.Direct196Overflow.ZeroGapA","P196.Direct196Overflow.ZeroGapB","P196.Foundations.LychrelDigitSums","P196.Agent104P620Witness.ActualPrefix","P196.Direct196Overflow.ZeroGapBActual","P196.Direct196Overflow.ZeroGapAActual","P196.Agent104P620Witness.PalindromeBridge","P196.Agent104P620Witness.ShortBoundary","P196.Agent104P620Witness.Agent124PrefixK","P196.Direct196Overflow.ZeroGapBWhole","P196.Direct196Overflow.ZeroGapAWhole","P196.Direct196Overflow.ZeroGapAImageWidth","P196.Agent117P2641.Agent124PrefixR","P196.Agent117P2641.Agent124CodeCert","P196.Agent124ForwardInvariant.A124W3Data000","P196.Agent124ForwardInvariant.A124W3Data001","P196.Agent124ForwardInvariant.A124W3Tree","P196.Agent117P2641.Agent124LeadOne","P196.Agent117P2641.Agent124PrefixL","P196.Agent124ForwardInvariant.Agent124Forward","P196.Agent124ForwardInvariant.A124W3Fwd000","P196.Agent124ForwardInvariant.A124W3Fwd001","P196.Agent124ForwardInvariant.A124W3Fwd002","P196.Agent124ForwardInvariant.A124W3Fwd003","P196.Agent124ForwardInvariant.A124W3Branch","P196.Agent124ForwardInvariant.A124W3Final","P196.Direct196Overflow.ForwardPrefix","P196.Direct196Overflow.Prefix11011","P196.Direct196Overflow.Prefix1011Fifth","P196.Direct196Overflow.Boundary","P196.Direct196Overflow.Prefix10101SixthData","P196.Direct196Overflow.Prefix10101SixthRows0","P196.Direct196Overflow.Prefix10101SixthRows1","P196.Direct196Overflow.Prefix10101SixthRows2","P196.Direct196Overflow.Prefix10101SixthRows3","P196.Direct196Overflow.Prefix10101SixthShort","P196.Direct196Overflow.Prefix10101Sixth","P196.Direct196Overflow.Prefix1100Sixth","P196.Direct196Overflow.DigitBoundary","P196.Direct196Overflow.SixthBoundary","P196.Direct196Overflow.Prefix101001SeventhData","P196.Direct196Overflow.Prefix101001SeventhRows0","P196.Direct196Overflow.Prefix101001SeventhRows1","P196.Direct196Overflow.Prefix101001SeventhRows2","P196.Direct196Overflow.Prefix101001SeventhRows3","P196.Direct196Overflow.Prefix101001SeventhRows4","P196.Direct196Overflow.Prefix101001SeventhRows5","P196.Direct196Overflow.Prefix101001SeventhRows6","P196.Direct196Overflow.Prefix101001SeventhRows7","P196.Direct196Overflow.Prefix101001SeventhRows8","P196.Direct196Overflow.Prefix101001SeventhRows9","P196.Direct196Overflow.Prefix101001SeventhRows10","P196.Direct196Overflow.Prefix101001SeventhRows11","P196.Direct196Overflow.Prefix101001SeventhRows12","P196.Direct196Overflow.Prefix101001SeventhRows13","P196.Direct196Overflow.Prefix101001SeventhRows14","P196.Direct196Overflow.Prefix101001SeventhRows15","P196.Direct196Overflow.Prefix101001SeventhShortBase","P196.Direct196Overflow.Prefix101001SeventhShortSlices0","P196.Direct196Overflow.Prefix101001SeventhShortSlices1","P196.Direct196Overflow.Prefix101001SeventhShortSlices2","P196.Direct196Overflow.Prefix101001SeventhShortSlices3","P196.Direct196Overflow.Prefix101001SeventhShortSlices4","P196.Direct196Overflow.Prefix101001SeventhShortSlices5","P196.Direct196Overflow.Prefix101001SeventhShortSlices6","P196.Direct196Overflow.Prefix101001SeventhShortSlices7","P196.Direct196Overflow.Prefix101001SeventhShortSlices8","P196.Direct196Overflow.Prefix101001SeventhShortSlices9","P196.Direct196Overflow.Prefix101001SeventhShort","P196.Direct196Overflow.Prefix101001Seventh","P196.Direct196Overflow.SeventhBoundary","P196.Direct196Overflow.ZeroGapCoverage","P196.Direct196Overflow.ZeroGap196","P196.Direct196Overflow.ZeroGapBImageWidth","P196.Direct196Overflow.ZeroGap196Strong","P196.Direct196Overflow.ZeroGapASecond","P196.Direct196Overflow.ZeroGapASecondActual","P196.Actual196BSecondNongrowingElevenAncestryCore","P196.Actual196BSecondNongrowingRootOneGrowingRestriction","P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness","P196.Actual196BSecondNongrowingRootOneLowReturnObstruction","P196.Actual196BSecondNongrowingRootOneThreeStepMode","P196.Actual196BSecondNongrowingRootOneLowFourStepMode","P196.Actual196FourteenSourceEighteenBranch","P196.Actual196FourteenSourceEighteenModes","P196.Actual196FourteenSourceEighteenRestriction","P196.Actual196FourteenSourceEighteenZeroRestriction","P196.Actual196BSecondNongrowingRootOneLowFourthRowShape","P196.Actual196BSecondNongrowingRootOneLowZeroFifthRow","P196.Actual196BSecondNongrowingRootOneLowFifthContinuation","P196.Actual196BSecondNongrowingRootOneLowFifthFirstPort","P196.Actual196FourteenSourceNineReturnSlice01","P196.Actual196FourteenSourceNineReturnSlice02","P196.Actual196FourteenSourceNineReturnSlice03","P196.Actual196FourteenSourceNineReturnSlice04","P196.Actual196FourteenSourceNineReturnSlice05","P196.Actual196FourteenSourceNineReturnSlice06","P196.Actual196FourteenSourceNineReturnSlice07","P196.Actual196FourteenSourceNineReturnSlice08","P196.Actual196FourteenSourceEighteenZeroReturnStructure","P196.Actual196FourteenSourceEighteenZeroReturnSourceForms","P196.Actual196FourteenSourceEighteenZeroReturnObstructions","P196.Actual196FourteenSourceEighteenZeroReturn","P196.Actual196TwoFourteenOuterAncestry","P196.Actual196TwoFourteenOuterFirstRows","P196.Actual196TwoFourteenOuterMiddleRows","P196.Actual196TwoFourteenOuterGrowingRows","P196.Actual196TwoFourteenOuterLastRows","P196.Actual196FourteenSourceEighteenOneNongrowing","P196.Actual196FourteenSourceEighteenNongrowingReturn","P196.Actual196TwoFourteenEighteenDescent","P196.Actual196TwoFourteenOuterDescent","P196.Actual196TwoFourteenOuterResiduals","P196.Actual196TwoFourteenPZeroPrehistory","P196.Actual196TwoFourteenPZeroAOneObstruction","P196.Direct196Overflow.BThreeFourNineReturn","P196.Agent107FoldedTransducer.Agent107TransducerDefs","P196.Direct196Overflow.BTenEighteenZeroNineReturn","P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage","P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal","P196.Actual196NongrowthAdjacency.ThirteenSixFifteenLowSecond","P196.Actual196NongrowthAdjacency.TwelveNineStrictReturn","P196.Actual196NongrowthAdjacency.ThreeFourUniformIncoming"]
 TARGETS = [
   {
@@ -993,11 +1265,61 @@ class Run:
                 "Incomplete or extended original compressed stream")
         return bind_identity(raw, row["raw_object"], "original decoded accepted object")
 
+    def restore_m203_object_text(self, row):
+        require(len(M203_FIXED_OBJECT_TEXT) == 5 and row["module"] in M203_FIXED_OBJECT_TEXT,
+                "Unselected fixed M203 object text transport")
+        fixed = M203_FIXED_OBJECT_TEXT[row["module"]]
+        route, pin = row["object_transport"], row["raw_object"]
+        require(route["kind"] == "ordinary_git_file" and
+                route["repository"] == fixed["original_repository"] == REPOSITORY and
+                route["ref"] == fixed["original_ref"] and route["path"] == fixed["original_path"] and
+                core_pin(route["raw_pin"]) == core_pin(pin) == fixed["raw_pin"],
+                "Fixed M203 original object route or identity changed")
+        parts, encoded_pin = fixed["parts"], fixed["canonical_text_pin"]
+        require(1 <= len(parts) <= 9 and
+                encoded_pin["bytes"] == 4 * ((pin["bytes"] + 2) // 3),
+                "Fixed M203 canonical text extent changed")
+        chunks, total = [], 0
+        for index, part in enumerate(parts, 1):
+            self.check_lease()
+            require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9,
+                    "No fixed M203 object transport time remains")
+            expected_path = (PACKET + "/carriers/m203/" + pin["git_blob"] +
+                             ".part-" + str(index).zfill(4) + ".b64.txt")
+            require(part["order"] == index and part["path"] == expected_path and
+                    type(part["bytes"]) is int and 0 < part["bytes"] <= 262144 and
+                    part["bytes"] % 4 == 0, "Fixed M203 ordered text part changed")
+            destination = self.work / "m203-text" / (pin["git_blob"] + "-" + str(index) + ".b64.txt")
+            text = self.fetch_source(os.environ["GITHUB_SHA"], part["path"], destination,
+                                     (part["bytes"], part["sha256"]))
+            bind_identity(text, part, "fixed M203 canonical text part")
+            total += len(text)
+            require(total <= encoded_pin["bytes"], "Fixed M203 text total exceeded")
+            chunks.append(text)
+        encoded = b"".join(chunks)
+        bind_identity(encoded, encoded_pin, "fixed M203 complete canonical text")
+        raw = base64.b64decode(encoded, validate=True)
+        require(base64.b64encode(raw) == encoded, "Fixed M203 noncanonical Base64")
+        bind_identity(raw, pin, "fixed M203 original admitted object")
+        self.check_lease()
+        require(self.remaining() > FINAL_RESERVE_NS, "Fixed M203 transport consumed final reserve")
+        self.report.setdefault("m203_object_text_restorations", []).append({
+            "module": row["module"], "original_repository": route["repository"],
+            "original_ref": route["ref"], "original_path": route["path"],
+            "original_raw_pin": core_pin(pin), "capture_manifest_pin": M203_CANONICAL_CAPTURE_PIN,
+            "transport": "CURRENT_HEAD_FIXED_CANONICAL_BASE64_TEXT_PARTS",
+            "current_head": os.environ["GITHUB_SHA"], "canonical_text_pin": encoded_pin,
+            "parts": parts, "restored_bytes_verified": True, "provider_executed": False})
+        self.save()
+        return raw
+
     def restore_one(self, row, kind):
         route, pin = row[kind + "_transport"], row["raw_" + kind]
         mode = route["kind"]
         if mode == "git_utf8_blob":
             raw = self.physical_carrier(route["physical"])
+        elif mode == "ordinary_git_file" and kind == "object":
+            raw = self.restore_m203_object_text(row)
         elif mode == "ordinary_git_file":
             destination = self.work / "m203" / (pin["git_blob"] + ".bin")
             raw = self.fetch_source(route["ref"], route["path"], destination,
