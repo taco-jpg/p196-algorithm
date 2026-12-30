@@ -287,6 +287,26 @@ def load_earlier100_516(root, paths, entry, archived):
         seen.add(name)
     require(seen == set(entry['git_blobs']), 'PR516 manifest contains unclassified paths')
 
+def load_w20_source_progress(root, paths, entry, archived):
+    """Bind the loose source-only handoffs without assigning proof acceptance."""
+    import lean_source
+
+    prefix = entry['root'] + '/'
+    require(re.fullmatch(r'research/checkpoints/494839-source-progress-cp43[123]/', prefix),
+            'unexpected W20 source-progress archive root')
+    require(re.fullmatch(r'[0-9a-f]{40}', entry['original_head']), 'invalid original source revision')
+    pins = entry['git_blobs']
+    actual = {name for name in paths if name.startswith(prefix) and name.endswith('.lean')}
+    require(actual == set(pins), 'W20 source-progress archived path set differs')
+    for name, blob in sorted(pins.items()):
+        require(name not in archived and re.fullmatch(r'[0-9a-f]{40}', blob),
+                'duplicate or invalid W20 source-progress pin: ' + name)
+        raw = regular(root, paths, name)
+        require(git_blob(raw) == blob, 'W20 source-progress source bytes differ: ' + name)
+        imports = frozenset(lean_source.imports(raw.decode('utf-8')))
+        archived[name] = ('archived-inert-source-only', imports)
+
+
 def load(root, paths):
     """Return path -> (evidence role, original checkpoint import universe)."""
     paths = set(paths)
@@ -299,6 +319,9 @@ def load(root, paths):
         prefix = entry['root']
         require(re.fullmatch(r'research/checkpoints/[A-Za-z0-9_-]+', prefix), 'invalid checkpoint root')
         layout = entry.get('layout', 'independent-n76')
+        if layout == 'w20-source-progress-archive-v1':
+            load_w20_source_progress(root, paths, entry, archived)
+            continue
         if layout == 'earlier100-archive516-v1':
             load_earlier100_516(root, paths, entry, archived)
             continue
@@ -380,3 +403,4 @@ def check_imports(imports, active, archived, module_path):
     if missing:
         raise ValueError(f'Missing repository Lean imports: {missing}')
     require(not historical_missing, f'imports outside pinned checkpoint closure: {historical_missing}')
+
