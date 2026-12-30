@@ -1,43 +1,34 @@
-# Repository organization and current navigation (2026-12-23)
+# P196 research mission (read first)
 
-The current entry points are [README.md](README.md), [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md), [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md), and [docs/FORMALIZATION_BACKLOG.md](docs/FORMALIZATION_BACKLOG.md). Older coordination and mission text is retained in the [historical instruction archive](docs/history/AGENTS_2026-10-29.md). It must not override an explicit owner request to maintain shared documentation, organize the repository or correct stale checkpoints.
+**Our job is to do mathematics: prove or disprove the decimal 196 conjecture, and, independently, prove or disprove the existence of a decimal Lychrel number. We are not here to accumulate files, archives, commits, or organizational changes.**
 
-## Maintaining the catalog
+A resolution must use the original reverse-and-add operation and establish an actual palindrome hit or nonpalindromicity for **every** future iterate. A decimal witness on another orbit does not resolve 196. An obstruction to one certificate format, including a proof of no finite DFA for the original 196 seed, rules out that format; it is not itself a proof that 196 is Lychrel.
 
-- Reuse existing formalizations and statement-level paper audits. A new filename is not a new result.
-- Preserve stable Lean module paths and the existing registry-fragment structure. Do not move proofs merely to rename their folders.
-- Record exact mathematical scope, endpoint correspondence, computational limits and remaining obligations. Never infer whole-paper coverage from a matching name.
-- After adding or editing repository material, run `python3 tools/research_catalog.py --write` and `python3 tools/research_catalog.py --check`. Generated indexes must not be edited by hand.
-- Keep one canonical catalog and backlog. Reuse `tools/research_catalog.py` and the existing statement-level source audits instead of creating a competing index or silently treating a whole report as formalized.
-- Publication workflows must reuse `research_catalog.OUTPUTS` for generated-file staging and conflict allowlists. Preserve explicit noncatalog source/report staging and the existing canonical verification gates; do not maintain copied output lists.
-- Run `python3 tools/check_references.py --check`, `python3 tools/audit_checkpoints.py --check` and `python3 tools/audit_preservation.py --check`. A legitimate edit to an original file also needs its exact reviewed hash and explanation in `docs/audit/preservation_changes.json`; never refresh an unexplained hash only to silence the check.
-- Run `python3 tools/verify.py --changed <base>` before publishing a source change; full verification remains `python3 tools/verify.py`. A success explicitly labeled **changed-only** is not a full-build success; verification-input changes force the full gate.
-- Preserve unique unsuccessful research. Exact duplicate prose may become a redirect to its canonical source, with the original Git provenance retained. Frozen archives and historical tags stay intact.
-- Distinguish active-source verification from offline release archives and old tag contents. Report incomplete build/replay outcomes explicitly.
-- Publish authorized changes directly to `main`, without force-pushing or rewriting history. Reconcile concurrent commits before publishing.
+## What to work on
 
-## Active proof and contribution rules
+Spend research time on the hardest unresolved mathematical implication toward an all-time result. Read [OPEN_PROBLEMS.md](OPEN_PROBLEMS.md), [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md), [README.md](README.md) and the relevant existing proofs. Look up existing endpoints before writing another version: [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md), [formalization backlog](docs/FORMALIZATION_BACKLOG.md), or `python3 tools/research_catalog.py --query NAME`.
 
-- Use the pinned Lean 4.19.0 toolchain without Mathlib. No `sorry`, `admit`, custom axioms, `native_decide`, or kernel-bypassing metaprogramming. The allowed axioms are `propext`, `Classical.choice` and `Quot.sound`.
-- The active contribution budget is 8 GB and 20 minutes per Lean file. Split oversized certificates while preserving their exact statements. Historical archive measurements are a separate verification universe.
-- Every computation needs its exact predicate, finite bounds, solver outcome and reproduction command. A timeout remains undecided. Preserve original data paths that support reproduction.
-- Changes to the verifier, toolchain, Lake configuration or axiom policy require full verification. Deleted or renamed modules must include surviving importers in their affected closure.
-- Run the repository-maintenance tests before publishing tool changes. The workflow runs the same tests.
+1. Identify one precise missing lemma, construction, counterexample, or arithmetic condition. Say why it would advance an all-time result. Claim a distinct research lane in the authorized coordination workspace; do not duplicate an already checked proof or another active task.
+2. Develop the mathematics. Try to extend finite or conditional results to an actual invariant, an inductive recurrence, a sound growing certificate with a decimal instance, or a provably exhaustive reduction. If a proposed mechanism fails, isolate and attack the exact obstruction rather than producing repeated searches.
+3. Formalize genuine new results in Lean. If a finite computation is part of a reduction, prove the reduction and actually perform the required decision, not just another finite prefix check.
+4. Complete one coherent mathematical result. Report its exact statement, dependencies, verified status, and remaining premise. If the conjecture remains open, move on to the next substantive obligation; keep the mathematical mission active.
 
-## Single persistent branch
+**What counts as progress:** an accepted all-time decimal certificate, an original-orbit resolution, a theorem that closes a real missing implication or gives a rigorous obstruction to a serious proposed proof, or a sound finite reduction with its required check. A longer numerical replay of 196, an ever-larger finite-state lower bound by itself, a new filename, an archive, and a cosmetic reorganization are not solutions. Finite computations are exploratory unless their exact finite scope is the stated result. Never turn finite evidence or a conditional theorem into an unconditional conclusion.
 
-- Keep `main` as the sole persistent remote working branch. Reuse existing source paths and the canonical catalog.
-- Use local worktrees for isolated work. A temporary remote branch must serve a concrete PR or CI requirement; reconcile its unique work into `main` and retire the ref after its publishing jobs finish.
-- Preserve failed or unreviewed variants through immutable Git ancestry and an exact ref receipt. Do not activate historical candidate modules merely to retire a branch.
-- Before retiring a ref, verify its exact current tip is reachable from `main`. Use an explicit expected-SHA lease; if the tip advanced, preserve the newer work first. Preserve archive tags.
+## Research standards
 
-## Documentation language
+- Use original mathematical definitions and the pinned Lean 4.19.0 toolchain without Mathlib. No `sorry`, `admit`, custom axioms, `native_decide`, or kernel-bypassing metaprogramming. Only `propext`, `Classical.choice`, and `Quot.sound` are permitted.
+- Verify new mathematical endpoints using actual compilation, official kernel replay, and an independent imported axiom audit; record the exact source, dependencies, commands and outcomes. For computations, record the exact predicate, bounds, and solver outcome; a timeout is undecided.
+- Separate LEAN-VERIFIED, PAPER PROOF, COMPUTED and UNDECIDED results. State exactly what is not established. Budget active Lean files at 8 GB and 20 minutes each; split oversized certificates without weakening their statements.
+- Reuse existing mathematical subject directories, source definitions and verified providers. Place new formal results under a descriptive subject in `lean/P196/`, with their actual registry fragment and endpoint scope. Keep one concise result note and the necessary reproducible data, not copies under agent names.
+- Preserve unique source and negative results in compact, exact checkpoints when useful. Keep original commit/path/blob/hash and actual receipt, not a copied repository, provider tree, repeated snapshots, raw cache, or enormous log dump. Archive evidence is not the result. Do not activate unreviewed historical candidate sources as accepted proofs.
 
-- Write maintained documentation, generated pages, new code comments/docstrings, and publication text in English. Conversational vocabulary preferences do not apply to repository deliverables.
-- Run `python3 tools/check_documentation_language.py --check` before publishing documentation. Correct generator inputs as well as their generated pages.
-- Preserve exact historical evidence. A frozen document may retain its original bytes only with an individually checked SHA-256 and a fully English reading copy in `docs/audit/documentation_language_exceptions.json`.
-- Registry prose translations belong in `docs/registry_english.json`, bound to the exact original text. The catalog applies them for display while verification inputs and all theorem contracts remain unchanged.
+## Publication and maintenance (support the mathematics, do not replace it)
 
-## Historical coordination
+- Do not spend a research assignment on organizing, deduplicating, archiving, renaming, tallying or maintaining the repository unless the owner explicitly assigns that task or a concrete blocker prevents mathematical work.
+- Coordinate publication of an independently checked mathematical contribution against the fresh main head. Keep `main` the sole persistent working branch. Use an isolated local worktree; do not create persistent branches/PRs, force-push, rewrite history, or invent contributor identities. A necessary temporary CI ref must be retired safely after completion, preserving its exact unique history. Do not overwrite concurrent work.
+- Check actual changed Lean import/dependency closure with `python3 tools/verify.py --changed <base>`; a scoped success is not full-project verification. A verifier, toolchain, Lake configuration or axiom-policy change requires full verification. If full integration is blocked, preserve a small exact checked candidate and report the blocker without labeling it published.
+- Integration maintainers batch the canonical catalog and registry updates, run `python3 tools/research_catalog.py --write` then `--check`, the reference/checkpoint/preservation/language checks, and any applicable maintenance tests. Generated indexes must not be hand-edited; use the single catalog and `research_catalog.OUTPUTS`. Retain exact historical pins and reviewed edit receipts in `docs/audit/preservation_changes.json`. An individual researcher should not repeatedly rebuild the entire catalog or create competing catalogs instead of pursuing the missing mathematics.
+- Write maintained documentation, code comments and publication text in English. Preserve exact source-language originals only through the documented hash-bound reading copies and registry translation rules. Existing frozen archives and valid citations stay intact; preserve proof scope and original objects.
 
-The [instruction archive](docs/history/AGENTS_2026-10-29.md) preserves former mission statements, issue-room procedures, task ownership and restrictions on shared documents. Follow the current guidance above for maintenance, and the user's explicit task and publication authorization.
+Historical instructions are available in [docs/history/AGENTS_2026-10-29.md](docs/history/AGENTS_2026-10-29.md). They explain earlier tasks and issue rooms, not mandatory current assignments. The research mission above comes first; explicit current owner directions govern the assigned task.
