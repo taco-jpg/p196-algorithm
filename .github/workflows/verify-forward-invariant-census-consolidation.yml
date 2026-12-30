@@ -1,0 +1,96 @@
+name: Consolidate the forward-invariant census
+on:
+  push:
+    branches: [maintenance/consolidate-forward-invariant-census]
+permissions:
+  contents: write
+concurrency:
+  group: descriptive-document-moves
+  cancel-in-progress: false
+jobs:
+  verify-and-publish:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Consolidate the original forward-invariant census
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD > "$RUNNER_TEMP/publication-base"
+          git fetch --depth=1 --filter=blob:none --no-tags origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:.github/scripts/consolidate-forward-invariant-census.py" > "$RUNNER_TEMP/consolidate.py"
+          python3 -B "$RUNNER_TEMP/consolidate.py"
+          bash -n research/prefixes/forward-invariant-census/run.sh
+          bash -n research/prefixes/forward-invariant-census/src/install_cert.sh
+          git add -A
+          git diff HEAD --exit-code -- lean/P196 lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
+          git diff --cached --check
+      - name: Fetch immutable checkpoint sources
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+
+          commits = {
+              '4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+              'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+              '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+              '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+              '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+              '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+              'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+              'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+              'ea713112f7766907e748751b1c599da42edd0c15',
+              'f53d96cfc8711d27bf2c3088667bcd0af26a66ed',
+          }
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is not None:
+                  if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                      raise SystemExit(f'Invalid pinned source commit in {path}')
+                  commits.add(source)
+          for source in sorted(commits):
+              if subprocess.run(['git', 'cat-file', '-e', source + '^{commit}'], stderr=subprocess.DEVNULL).returncode:
+                  subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', '--filter=blob:none', 'origin', source], check=True)
+          PY
+      - name: Run maintenance tests and refresh catalogs
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/check_references.py --write
+          python3 -B tools/audit_checkpoints.py --write --check
+          python3 -B tools/research_catalog.py --write
+      - name: Verify the exact publication tree
+        run: |
+          set -euo pipefail
+          python3 -B tools/check_references.py --check
+          python3 -B tools/audit_checkpoints.py --check
+          python3 -B tools/audit_preservation.py --check
+          python3 -B tools/check_documentation_language.py --check
+          python3 -B tools/research_catalog.py --check
+          python3 -B tools/verify.py --rules-only
+          git add -A
+          git diff --cached --check
+          git diff --cached --exit-code -- lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
+          git write-tree > "$RUNNER_TEMP/verified-tree"
+      - name: Publish with a fast-forward only
+        run: |
+          set -euo pipefail
+          base="$(cat "$RUNNER_TEMP/publication-base")"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$base"
+          test "$(git write-tree)" = "$(cat "$RUNNER_TEMP/verified-tree")"
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Consolidate the forward-invariant census in prefix research"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$(cat "$RUNNER_TEMP/verified-tree")"
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+          git push --force-with-lease="refs/heads/maintenance/consolidate-forward-invariant-census:$GITHUB_SHA" origin :refs/heads/maintenance/consolidate-forward-invariant-census
