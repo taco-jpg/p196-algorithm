@@ -11,3 +11,11 @@ TwelveSixFourEighteenEighteenHistory.lean.txt contains the actual proof candidat
 The prior leaf [1,10,15,9,1] and generic predecessor plumbing receive no new mathematical credit. The accepted SameNongrowingFiveStep and its complete SameNongrowingFourStep parent are preserved in API_BINDINGS.json. Research scope and current division are recorded in RESEARCH_SCOPE.json. All files stay outside the verified build.
 
 Resume with exact source/API review and the authorized new-source-only native intake. Never rerun interrupted M257R1 or invoke accepted providers as new candidates. Live refs remain held; this checkpoint uses detached publication.
+
+## Prepared source/API packet
+
+Author preparation87/0 和 exact returned-program reproduction are preserved in AUTHOR_PREPARATION.json 和 RETURNED_REPRODUCTION.json. PREPARATION_INPUTS.json contains whole source/audit/supplier text, the full accepted parent receipt, original source interfaces, exact identity closure, 和 independent arithmetic inputs. These checks do not establish Lean compilation.
+
+The iterative observer initially omitted the original positive-head filter for nongrowing candidates. Its81/6 failure, full original program, 和 exact observer-only correction are preserved under observer/. The Lean source 和 audit stayed unchanged throughout. The corrected observer also implements the original growing first10 boundary even though these eleven target rows do not use it.
+
+For offline preparation reproduction, import prepare.cjs 和 call the exported function with PREPARATION_INPUTS.json 和 the H export from the already preserved recovery/hash.js. The returned87/0 result must equal AUTHOR_PREPARATION.json exactly. This JavaScript step is auxiliary; authorized Lean4.19.0 compilation, new-object kernel replay 和 full axiom audit remain mandatory. Existing accepted provider objects are import-only.
