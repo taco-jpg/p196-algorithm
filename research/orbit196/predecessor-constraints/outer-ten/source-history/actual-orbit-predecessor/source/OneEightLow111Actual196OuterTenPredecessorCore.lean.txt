@@ -1,0 +1,205 @@
+import OneEightLow111Original22GlobalLiftGapCore
+
+namespace P196.Research.OneEightLow111Actual196OuterTenPredecessor
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Research.OneEightLow111Original22GlobalLiftGap
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 8000000
+
+/- Source292 is a local team scope label, not execution authority.
+   Every predecessor in the actual-orbit theorem is the preceding actual
+   orbit row, with its original index and canonical digits retained.
+   The nongrowing branch is not discarded.
+   The canonical-digit helper and the fixed 196 witness below reuse
+   existing proof patterns with zero new mathematical credit. -/
+
+private theorem nongrowing_outer_ten_scalar
+    (a low high : Nat)
+    (_highBound : high ≤ 1)
+    (_last : (a + high) / 10 = 0)
+    (_first : low = a / 10)
+    (_next : 10 + 10 * low = 2 * a + high) :
+    a = 5 ∧ low = 0 ∧ high = 0 := by
+  omega
+
+theorem same_nongrowing_head_ten_initial_constraints
+    (A P : Nat → Nat) (V : Nat)
+    (hA : Admissible V A) (hNongrowA : carry A V = 0)
+    (hAP : ∀ k, k < V → nextColumns A V k = P k)
+    (hP0 : P 0 = 10) :
+    A 0 = 5 ∧ carry A 1 = 0 ∧ carry A (V - 1) = 0 := by
+  have lowRow : carry A 1 = A 0 / 10 := by
+    simp only [carry, Nat.add_zero]
+  have highBound := carry_bounded A V hA.2.2.1 (V - 1) (Nat.sub_le _ _)
+  have lastRow := (folded_carry_transition A V 0 hA.1 hA.2.2.2.1).2
+  have finalRow : (A 0 + carry A (V - 1)) / 10 = 0 := by
+    simpa only [Nat.sub_zero, hNongrowA] using lastRow.symm
+  have nextRow := next_column_no_overflow A V 0 hA.1 hA.2.2.2.1 hNongrowA
+  have zeroCarry : carry A 0 = 0 := rfl
+  have headRow : 10 + 10 * carry A 1 = 2 * A 0 + carry A (V - 1) := by
+    simpa only [Nat.zero_add, Nat.sub_zero, hAP 0 hA.1, hP0,
+      hNongrowA, zeroCarry, Nat.add_zero] using nextRow
+  exact nongrowing_outer_ten_scalar (A 0) (carry A 1) (carry A (V - 1))
+    highBound finalRow lowRow headRow
+
+private theorem same_canonical_columns
+    (n : Nat) (d e : Nat → Nat) (L : Nat)
+    (hd : Canonical n d L) (he : Canonical n e L) :
+    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by
+  have heq := value_injective d e L hd.2.1 he.2.1
+    (hd.2.2.2.trans he.2.2.2.symm)
+  intro i hi
+  have hm : L - 1 - i < L := by omega
+  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]
+
+private def digits196 : Nat → Nat :=
+  fun i => ([6, 9, 1] : List Nat).getD i 0
+
+private theorem canonical196 : Canonical 196 digits196 3 := by
+  have hb : ∀ i : Fin 3, digits196 i.val ≤ 9 := by decide
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro i hi
+  exact hb ⟨i, hi⟩
+
+private theorem actual_zero_not_outer_ten
+    (d : Nat → Nat) (W : Nat)
+    (hc : Canonical 196 d W) (houter : columnSum d W 0 = 10) : False := by
+  have width : W = 3 :=
+    (DecimalQuantitativeMass.decimalLength_of_canonical 196 d W hc).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical 196 digits196 3 canonical196)
+  subst W
+  have same := same_canonical_columns 196 d digits196 3 hc canonical196 0 (by decide)
+  have seven : columnSum digits196 3 0 = 7 := by decide
+  have impossible : (7 : Nat) = 10 := seven.symm.trans (same.symm.trans houter)
+  exact (by decide : (7 : Nat) ≠ 10) impossible
+
+theorem same_actual196_outer_ten_predecessor_split
+    (t : Nat) (d : Nat → Nat) (W : Nat)
+    (hc : Canonical (orbit 196 t) d W)
+    (houter : columnSum d W 0 = 10) :
+    ∃ s : Nat, ∃ e : Nat → Nat, ∃ V : Nat,
+      t = s + 1 ∧
+      0 < orbit 196 s ∧
+      Canonical (orbit 196 s) e V ∧
+      Admissible V (columnSum e V) ∧
+      W = nextWidth (columnSum e V) V ∧
+      (∀ i, i < W →
+        nextColumns (columnSum e V) V i = columnSum d W i) ∧
+      ((W = V ∧
+        carry (columnSum e V) V = 0 ∧
+        columnSum e V 0 = 5 ∧
+        carry (columnSum e V) 1 = 0 ∧
+        carry (columnSum e V) (V - 1) = 0 ∧
+        d 0 = 5 ∧ d (W - 1) = 5) ∨
+       (W = V + 1 ∧
+        carry (columnSum e V) V = 1 ∧
+        2 < V ∧
+        columnSum e V 0 = 9 ∧
+        carry (columnSum e V) 1 = 0 ∧
+        carry (columnSum e V) (V - 1) = 1 ∧
+        d 0 = 9 ∧ d (W - 1) = 1 ∧
+        columnSum d W 1 ≤ 9 ∧
+        (columnSum d W 1 = 9 ∨ columnSum d W 1 ≤ columnSum d W 2))) := by
+  cases t with
+  | zero =>
+    exact False.elim (actual_zero_not_outer_ten d W hc houter)
+  | succ s =>
+    have positive := DecimalDigits.orbit_positive 196 (by decide) s
+    obtain ⟨e, V, previous⟩ := canonical_exists (orbit 196 s) positive
+    let A : Nat → Nat := columnSum e V
+    have hA : Admissible V A :=
+      NormalizationBridge.canonical_admissible (orbit 196 s) e V previous
+    have current : Canonical (step (orbit 196 s)) d W := hc
+    obtain ⟨f, nextCanonical, nextRows⟩ :=
+      representation_next (orbit 196 s) e A V previous (fun _ _ => rfl)
+    have width : W = nextWidth A V :=
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 s)) d W current).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 s)) f (nextWidth A V) nextCanonical)
+    rw [← width] at nextCanonical nextRows
+    have represented : ∀ i, i < W → nextColumns A V i = columnSum d W i := by
+      intro i hi
+      exact (nextRows i hi).symm.trans
+        (same_canonical_columns (step (orbit 196 s)) d f W current nextCanonical i hi).symm
+    refine ⟨s, e, V, rfl, positive, previous, hA, width, represented, ?_⟩
+    rcases actual_overflow_cases e V previous.2.1 with nongrowing | growing
+    · have zeroCarry : carry A V = 0 := nongrowing
+      have sameWidth : W = V := by
+        simpa only [nextWidth, zeroCarry, if_true] using width
+      have rows : ∀ i, i < V → nextColumns A V i = columnSum d W i := by
+        intro i hi
+        exact represented i (by omega)
+      obtain ⟨aFive, lowZero, highZero⟩ :=
+        same_nongrowing_head_ten_initial_constraints A (columnSum d W) V
+          hA zeroCarry rows houter
+      have outputCanonical : Canonical (step (orbit 196 s)) (output A) V :=
+        canonical_next_no_overflow (orbit 196 s) e V previous nongrowing
+      have currentV : Canonical (step (orbit 196 s)) d V := by
+        rw [← sameWidth]
+        exact current
+      have equalDigits := value_injective d (output A) V
+        currentV.2.1 outputCanonical.2.1
+        (currentV.2.2.2.trans outputCanonical.2.2.2.symm)
+      have units : d 0 = 5 := by
+        calc
+          d 0 = output A 0 := equalDigits 0 hA.1
+          _ = 5 := by
+            change (A 0 + 0) % 10 = 5
+            rw [aFive]
+      have mirror : A (V - 1) = A 0 := by
+        simpa only [Nat.sub_zero] using (hA.2.2.2.1 0 hA.1).symm
+      have topV : d (V - 1) = 5 := by
+        calc
+          d (V - 1) = output A (V - 1) := equalDigits (V - 1) (by have h := hA.1; omega)
+          _ = (A (V - 1) + carry A (V - 1)) % 10 := rfl
+          _ = 5 := by
+            rw [mirror, aFive, highZero]
+      have top : d (W - 1) = 5 := by
+        simpa only [sameWidth] using topV
+      exact Or.inl ⟨sameWidth, zeroCarry, aFive, lowZero, highZero, units, top⟩
+    · have oneCarry : carry A V = 1 := growing
+      have grownWidth : W = V + 1 := by
+        simpa only [nextWidth, oneCarry, Nat.one_ne_zero, if_false] using width
+      have rows : ∀ i, i < V + 1 → nextColumns A V i = columnSum d W i := by
+        intro i hi
+        exact represented i (by omega)
+      obtain ⟨wide, aNine, lowZero, highOne, firstBound, firstOrder⟩ :=
+        same_growing_head_ten_initial_constraints A (columnSum d W) V
+          hA oneCarry rows houter
+      have outputCanonical : Canonical (step (orbit 196 s)) (extended A V) (V + 1) :=
+        canonical_next_overflow (orbit 196 s) e V previous growing
+      have currentV : Canonical (step (orbit 196 s)) d (V + 1) := by
+        rw [← grownWidth]
+        exact current
+      have equalDigits := value_injective d (extended A V) (V + 1)
+        currentV.2.1 outputCanonical.2.1
+        (currentV.2.2.2.trans outputCanonical.2.2.2.symm)
+      have units : d 0 = 9 := by
+        calc
+          d 0 = extended A V 0 := equalDigits 0 (by omega)
+          _ = output A 0 := by
+            simp only [extended, if_pos hA.1]
+          _ = 9 := by
+            change (A 0 + 0) % 10 = 9
+            rw [aNine]
+      have topV : d V = 1 := by
+        calc
+          d V = extended A V V := equalDigits V (by omega)
+          _ = 1 := by
+            simp only [extended, Nat.lt_irrefl, if_false, oneCarry]
+      have top : d (W - 1) = 1 := by
+        have last : W - 1 = V := by omega
+        rw [last]
+        exact topV
+      exact Or.inr ⟨grownWidth, oneCarry, wide, aNine, lowZero, highOne,
+        units, top, firstBound, firstOrder⟩
+
+#check same_nongrowing_head_ten_initial_constraints
+#print axioms same_nongrowing_head_ten_initial_constraints
+#check same_actual196_outer_ten_predecessor_split
+#print axioms same_actual196_outer_ten_predecessor_split
+
+end P196.Research.OneEightLow111Actual196OuterTenPredecessor

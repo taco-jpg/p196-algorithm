@@ -1,0 +1,70 @@
+import P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection SevenColumn Direct196Overflow
+open Actual196FourteenSourceEighteenZeroReturn
+open Actual196OneGrowthFirstHitNine Actual196OneGrowthFirstHitWord
+open Actual196OneGrowthFirstHitPreimage
+open Actual196OneGrowthFirstHitSeventeenOriginalC2GrowingExclusion
+open Actual196OneGrowthFirstHitSeventeenOriginalC2SourceRestriction
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroIncoming
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroSixths
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneIncoming
+open Actual196OneGrowthFirstHitSeventeenOriginalC2OuterBit
+open Actual196C2BOneGrowingRestriction
+open Actual196C2NineFourteenNineRestriction
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroEarlier
+open Actual196C2TwoEightFourteenGrowing
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneInnerSixthNine
+open Actual196C2BOneInnerNineSeventhHistory
+open Actual196C2BOneHFourteenExcludedHistory
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineSeventh
+open Actual196C2BOneHNineOuterSeventhHistory
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSeventh
+open Actual196C2BOneHNineOuterEighthHistory
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option pp.deepTerms true
+set_option pp.maxSteps 1000000
+
+example : ∀ (t V : Nat) (v : Nat → Nat)
+    (_old : OriginalC2BOneHNineOuterSeventhHistory t V v),
+    OriginalC2BOneHNineOuterEighthHistory t V v :=
+  Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.refine_original_c2_bone_hnine_outer_eighth
+
+#check Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.refine_original_c2_bone_hnine_outer_eighth
+#print axioms Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.refine_original_c2_bone_hnine_outer_eighth
+
+example : ∀ (t V : Nat) (v : Nat → Nat)
+    (_history : OriginalC2BOneHNineOuterEighthHistory t V v),
+    OriginalC2BOneHNineOuterSeventhHistory t V v :=
+  Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.original_c2_bone_hnine_outer_eighth_preserves_history
+
+#check Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.original_c2_bone_hnine_outer_eighth_preserves_history
+#print axioms Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.original_c2_bone_hnine_outer_eighth_preserves_history
+
+example : ∀ (t W L K : Nat) (g d p : Nat → Nat)
+    (_old : IncomingSeventeenC2BOneHNineOuterSeventh t W L K g d p),
+    IncomingSeventeenC2BOneHNineOuterEighth t W L K g d p :=
+  Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.incoming_seventeen_c2_bone_hnine_outer_eighth
+
+#check Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.incoming_seventeen_c2_bone_hnine_outer_eighth
+#print axioms Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.incoming_seventeen_c2_bone_hnine_outer_eighth
+
+example : ∀ (t W L K : Nat) (g d p : Nat → Nat)
+    (_history : IncomingSeventeenC2BOneHNineOuterEighth t W L K g d p),
+    IncomingSeventeenC2BOneHNineOuterSeventh t W L K g d p :=
+  Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.incoming_seventeen_c2_bone_hnine_outer_eighth_preserves_history
+
+#check Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.incoming_seventeen_c2_bone_hnine_outer_eighth_preserves_history
+#print axioms Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.incoming_seventeen_c2_bone_hnine_outer_eighth_preserves_history
+
+example : ∀ (t W L : Nat) (g d : Nat → Nat)
+    (_hseg : FirstHitSegment t W L g d),
+    ∃ p K, IncomingSeventeenC2BOneHNineOuterEighth t W L K g d p :=
+  Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.first_hit_k1_c2_bone_hnine_outer_eighth
+
+#check Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.first_hit_k1_c2_bone_hnine_outer_eighth
+#print axioms Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth.first_hit_k1_c2_bone_hnine_outer_eighth
