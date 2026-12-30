@@ -2,7 +2,7 @@
 
 ## Current canonical verification
 
-The exact [W20OuterTriple package](../../../reports/W20OuterTriple.md) is now
+The exact [W20OuterTriple package](../../../reports/boundaries/scalar-240/coherent-three-column-limits.md) is now
 registered and verified: two active modules and six endpoints, with the
 [source-bound receipt](../../../reports/research/W20OuterTriple/verification.json)
 recording compilation, official replay and endpoint audits. The canonical
@@ -13,7 +13,7 @@ traces and the four interface controls are covered; the generic physical-cap
 necessity adapter, external search/exporter equivalence and exhaustive search
 statistics remain separate. No accepted `capsB` trajectory is supplied.
 
-Current physical follow-through: [W20PrefixPhysical](../../../reports/W20PrefixPhysical.md) now supplies the actual-edge partial-prefix projection. [W20SavedPrefixCap](../../../reports/W20SavedPrefixCap.md) uses the same actual coefficients and suffix carries to exclude the specified phases47..53 prefixes, hence exactly eight saved traceFor representatives, at every width>=5. The weaker finite certificates remain valid; this does not exclude their head masks, other triple paths, smaller widths or all caps. The generic necessity adapter for the particular tripleEdgeB/traceB checker remains a distinct statement; the new projection targets partialEdgeB.
+Current physical follow-through: [W20PrefixPhysical](../../../reports/boundaries/scalar-240/physical-partial-prefix-projection.md) now supplies the actual-edge partial-prefix projection. [W20SavedPrefixCap](../../../reports/boundaries/scalar-240/saved-prefix-representative-exclusion.md) uses the same actual coefficients and suffix carries to exclude the specified phases47..53 prefixes, hence exactly eight saved traceFor representatives, at every width>=5. The weaker finite certificates remain valid; this does not exclude their head masks, other triple paths, smaller widths or all caps. The generic necessity adapter for the particular tripleEdgeB/traceB checker remains a distinct statement; the new projection targets partialEdgeB.
 
 The pending compilation statements below describe the frozen local checkpoint,
 whose failed attempt and original status are preserved in `STATUS.json` and logs.

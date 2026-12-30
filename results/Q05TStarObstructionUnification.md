@@ -60,7 +60,7 @@ The following are simultaneous obligations on any proposed all-time T* cycle. Th
 
 4. **A finite monotone reservoir cannot renew itself.** For the symmetric central-zero corridor of width \(z_t>0\), the exact one-step law is \(z_{t+1}+\gamma_t\le z_t\). If the corridor stays positive through a 120-step macro, then \(z_{120}+30\le z_0\), contradicting a closed return \(z_{120}=z_0\). A homogeneous 9-band is also not a same-sector regenerative reservoir: the exact carry map sends its tracked interior into the even-only sector instead of restoring 9 (results/AgentY12NeutralNineIrreversibility.md; its bounded-sector hypothesis must be retained).
 
-5. **Extreme uniform bands are not rooted alternatives.** The base-10 theorem results/ExtremeUniformIsolation10.md proves that the uniform cut targets 0 and 18 have only their constant predecessor trajectory for every overflow word; they are not reachable from the physical position-0 root. A candidate cannot repair T* by silently switching to one of those unrooted uniform bands.
+5. **Extreme uniform bands are not rooted alternatives.** The base-10 theorem results/obstructions/absorbing-lattices/decimal-extreme-uniform-predecessors.md proves that the uniform cut targets 0 and 18 have only their constant predecessor trajectory for every overflow word; they are not reachable from the physical position-0 root. A candidate cannot repair T* by silently switching to one of those unrooted uniform bands.
 
 6. **Centre parity must be explicit.** Equation (2) is the new all-phase bridge: even- and odd-length centre states cannot be collapsed into a single stationary state when the physical overflow clock contains ones.
 

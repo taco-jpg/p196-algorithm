@@ -2,7 +2,7 @@
 
 ## Source and exact scope
 
-The source is the physical-root paragraph of `results/E2ExtremeUniformIsolation.md`. Its preceding unique-predecessor proof is already available in `P196.PaperExtremeIsolation.Main`. This package proves the remaining propagation from a reached extreme cut back to the canonical position-0 root.
+The source is the physical-root paragraph of `results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md`. Its preceding unique-predecessor proof is already available in `P196.PaperExtremeIsolation.Main`. This package proves the remaining propagation from a reached extreme cut back to the canonical position-0 root.
 
 The statement is uniform in the radix `b >= 2`, temporal period `p > 0`, binary overflow stream, and positive spatial depth. There is no finite search or cap. The independent decimal uniform-cycle census in the final paragraph of the source note is not part of this package. Nonuniform SCCs and decimal Lychrel existence remain outside its conclusion.
 
