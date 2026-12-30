@@ -2677,6 +2677,37 @@ def run(verify_generated=False):
                 schema = "frozen paired-end source and historical document identities"
             else:
                 schema = "unsupported"
+        elif name == "research/checkpoints/manager529-zero-orbit/REUSE_MANIFEST.json":
+            raw = (ROOT / name).read_bytes()
+            blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            if blob != "780cce0577118d4b044f2f85d7898bc8d813d9cb":
+                raise ValueError("Original machine-local reuse receipt differs: " + name)
+            if (value["status"] != "SOURCE_HASH_MATCHED_LOCAL_OBJECT_REUSE"
+                    or value["new_compilations"] != 0 or value["new_replays"] != 0
+                    or not _digest(value["repository_head"], 40)
+                    or len(value["files"]) != 64
+                    or not all(Path(row["source"]).is_absolute() and Path(row["snapshot"]).is_absolute()
+                               and _digest(row["sha256"], 64) and _nonnegative_integer(row["bytes"])
+                               for row in value["files"])):
+                raise ValueError("Invalid original machine-local reuse receipt: " + name)
+            schema = "exact historical machine-local reuse receipt; no current object verification"
+        elif name == "research/checkpoints/manager599-earlier000-second-native/MANIFEST.json":
+            raw = (ROOT / name).read_bytes()
+            blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            if blob != "94cd7129475cb7d6a17c87df47356495e616f719":
+                raise ValueError("Original retained checkpoint manifest differs: " + name)
+            declared = value["files"]
+            if (value["provider_files_excluded"] is not True
+                    or value["remote_prefix"] != str(Path(name).parent)
+                    or len(declared) != 28
+                    or not all(_safe_relative(row["checkpoint_path"]) and _safe_relative(row["original_path"])
+                               and _digest(row["git_blob"], 40) and _digest(row["sha256"], 64)
+                               and _nonnegative_integer(row["bytes"]) for row in declared)):
+                raise ValueError("Invalid retained checkpoint manifest: " + name)
+            for row in declared:
+                check(name, row["checkpoint_path"], row["sha256"], row["bytes"],
+                      historical=row["original_path"], expected_git_blob=row["git_blob"])
+            schema = "exact retained checkpoint files and original paths"
         elif isinstance(value, dict) and isinstance(value.get("files"), list):
             for row in value["files"]:
                 check(name, row["path"], row.get("sha256"), row.get("bytes"))
@@ -3294,4 +3325,5 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 
