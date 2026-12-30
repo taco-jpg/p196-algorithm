@@ -1,4 +1,4 @@
-name: Validate mathematical subject relocation
+name: Validate checkpoint archive restoration
 on:
   push:
     branches: [maintenance/uniform-cap-report-check]
@@ -7,20 +7,20 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
         with:
           path: control
       - uses: actions/checkout@v4
         with:
-          ref: a77e9d2e482fcb51f74408e4b924b7546300ab47
+          ref: 686c012cc09ec3dbcc4cad32825c0df68f1a2dd2
           path: source
-      - name: Prepare the exact Lean subject relocation
+      - name: Restore and validate all omitted checkpoint paths
         working-directory: source
         run: |
           git fetch --no-tags --depth=1 origin 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb
-          python3 ../control/prepare-lean.py
+          python3 ../control/prepare-archive.py
       - name: Fetch the original checkpoint inputs
         working-directory: source
         run: |
@@ -61,22 +61,14 @@ jobs:
           python3 tools/audit_checkpoints.py --check
           python3 tools/audit_preservation.py --check
           python3 tools/check_documentation_language.py --check
-          python3 tools/verify.py --rules-only
-      - name: Install elan
-        run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Verify affected Lean modules and endpoints
-        working-directory: source
-        timeout-minutes: 280
-        run: python3 tools/verify.py --changed 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb --report-json "$RUNNER_TEMP/lean-subject-verification.json"
+          git diff --quiet 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb -- lean
       - name: Preserve the prepared patch
         if: always()
         working-directory: source
-        run: git diff --binary HEAD > "$RUNNER_TEMP/lean-subject-relocation.patch"
+        run: git diff --binary HEAD > "$RUNNER_TEMP/checkpoint-restoration.patch"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lean-subject-relocation
-          path: ${{ runner.temp }}/lean-subject-relocation.patch
+          name: checkpoint-restoration
+          path: ${{ runner.temp }}/checkpoint-restoration.patch
           if-no-files-found: error
