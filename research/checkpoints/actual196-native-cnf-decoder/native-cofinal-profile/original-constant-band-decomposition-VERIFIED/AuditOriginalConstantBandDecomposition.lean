@@ -1,0 +1,28 @@
+import OriginalConstantBandDecomposition
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check OriginalConstantBand
+#print axioms OriginalConstantBand
+#check originalBandWord
+#print axioms originalBandWord
+#check originalBandPrepend
+#print axioms originalBandPrepend
+#check originalBandDecompose
+#print axioms originalBandDecompose
+#check originalBandWord_prepend
+#print axioms originalBandWord_prepend
+#check originalBandWord_decompose
+#print axioms originalBandWord_decompose
+#check originalAdjacentChanges
+#print axioms originalAdjacentChanges
+#check originalBandDecompose_head
+#print axioms originalBandDecompose_head
+#check originalBandDecompose_count_cons
+#print axioms originalBandDecompose_count_cons
+#check originalBandDecompose_count_bound
+#print axioms originalBandDecompose_count_bound
+#check originalBand_occurs
+#print axioms originalBand_occurs
+#check originalBand_word_length_bound
+#print axioms originalBand_word_length_bound
+#check originalBand_long_exists
+#print axioms originalBand_long_exists
