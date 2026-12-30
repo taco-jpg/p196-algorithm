@@ -309,12 +309,21 @@ def validate_activation():
     check_pin((ROOT / EXPORT_WORKFLOW_PATH).read_bytes(), activation["workflow_pin"],
               "Reviewed recovery workflow")
     selector = activation["selector"]
-    require(isinstance(selector, dict) and selector.get("kind") in ("metadata_receipts", "paths"),
-            "Only metadata-first or exact file-range selectors are supported")
-    if selector["kind"] == "metadata_receipts":
-        require(set(selector) == {"kind"}, "Metadata-first selector has no arbitrary path inputs")
+    require(isinstance(selector, dict) and selector.get("kind") in
+            ("metadata_receipts", "paths", "zip_shards"),
+            "Only reviewed metadata, fixed ZIP quarters, or exact file ranges")
+    part = os.environ.get("P196_RECOVERY_PART", "metadata")
+    require(part in ("metadata", "zip_0", "zip_1", "zip_2", "zip_3"),
+            "Exact recovery job partition")
+    if selector["kind"] == "zip_shards":
+        require(set(selector) == {"kind"} and part != "metadata",
+                "Four fixed quarters have no arbitrary range inputs")
+        selector = {"kind": "zip_shard", "quarter": int(part[-1])}
+    elif selector["kind"] == "metadata_receipts":
+        require(part == "metadata" and set(selector) == {"kind"},
+                "Metadata-only selection has no shard job or arbitrary inputs")
     else:
-        require(set(selector) == {"kind", "files"} and
+        require(part == "metadata" and set(selector) == {"kind", "files"} and
                 isinstance(selector["files"], list) and 1 <= len(selector["files"]) <= 16,
                 "Bounded explicit subsequent selector")
     dump(BUNDLE / "metadata" / "recovery_activation.json", activation)
@@ -403,6 +412,22 @@ def emit_selected(selector, index):
     records = {row["path"]: row for row in index["files"]}
     index_path = BUNDLE / "FILE_INDEX.json"
     records["FILE_INDEX.json"] = file_record(index_path)
+    if selector["kind"] == "zip_shard":
+        quarter = selector["quarter"]
+        require(type(quarter) is int and 0 <= quarter < 4, "Exact ZIP quarter number")
+        record = records["original_artifact.zip"]
+        require(record["bytes"] == ARTIFACT_BYTES and record["sha256"] == ARTIFACT_SHA256,
+                "Quarter source is the independently verified whole original ZIP")
+        start = ARTIFACT_BYTES * quarter // 4
+        end = ARTIFACT_BYTES * (quarter + 1) // 4
+        files = []
+        for offset in range(start, end, MAX_SELECTED_RAW_BYTES):
+            files.append({"path": "original_artifact.zip",
+                          "expected_source": {key: record[key] for key in
+                                              ("bytes", "sha256", "git_blob")},
+                          "offset": offset, "length": min(MAX_SELECTED_RAW_BYTES, end - offset)})
+        require(1 <= len(files) <= 2, "Each fixed ZIP quarter has at most two bounded ranges")
+        selector = {"kind": "paths", "files": files}
     jobs = []
     deferred = []
     if selector["kind"] == "metadata_receipts":
