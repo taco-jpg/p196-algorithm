@@ -1,6 +1,6 @@
-import P196.Agent102AffineRuns.Agent102AffineRuns
-import P196.Agent105AffineComponents.Agent105AffineBasics
-import P196.Agent105AffineComponents.Agent105TailSelection
+import P196.Dynamics.AffineRuns.TailDecisions.AffineRuns
+import P196.Dynamics.AffineRuns.Interfaces.AffineBasics
+import P196.Dynamics.AffineRuns.Interfaces.TailSelection
 
 /-!
 Agent #105, session 8f1107db019a. Transfer Agent #102's literal-word equality

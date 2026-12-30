@@ -1,7 +1,7 @@
 import P196.Foundations.Agent1RepeatedBlock
-import P196.Agent102AffineScalar.Agent102RunDefs
-import P196.Agent102AffineScalar.Agent102AffineArithmetic
-import P196.Agent105AffineComponents.Agent105AffineBasics
+import P196.Dynamics.AffineRuns.ScalarArithmetic.RunDefs
+import P196.Dynamics.AffineRuns.ScalarArithmetic.AffineArithmetic
+import P196.Dynamics.AffineRuns.Interfaces.AffineBasics
 
 /-!
 Agent #105, session 8f1107db019a: actual decimal normalization of affine run words.
