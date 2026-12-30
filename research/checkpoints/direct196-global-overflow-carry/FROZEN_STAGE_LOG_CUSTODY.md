@@ -10,3 +10,16 @@ python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/dir
 ```
 
 The existing retained [exact Git source](https://github.com/taco-jpg/p196-algorithm/tree/0d83341252c10cd8648628beb419f62e83c37ae7) supplies all original bytes. Do not rerun or activate archived work from this custody receipt.
+
+## Additional exact inactive archived source copies
+
+The [additional exact custody manifest](frozen-source-snapshot-custody-manifest.json) consolidates 56 original duplicate historical source/stage snapshots (172,715 original payload bytes). The exact original terminal summary, archive or stage receipt remains in place; each removed archived byte stream has another identical retained physical copy, and all maintained human links, current inputs and active Lean modules remain unchanged. Generated inventory links are regenerated from current physical sources. The original paths can be restored exactly. No fresh proof acceptance is claimed.
+
+Restore only in a fresh external directory, keeping the original full repository-relative paths:
+
+```sh
+python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
+python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/direct196-global-overflow-carry/frozen-source-snapshot-custody-manifest.json /tmp/direct196-global-overflow-carry-frozen-originals
+```
+
+The existing retained [exact Git source](https://github.com/taco-jpg/p196-algorithm/tree/0d83341252c10cd8648628beb419f62e83c37ae7) supplies all original bytes. Do not rerun or activate archived work from this custody receipt.
