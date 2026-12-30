@@ -27,15 +27,19 @@ jobs:
           base=$(git rev-parse origin/main)
           printf '%s\n' "$base" > "$RUNNER_TEMP/archive-base"
           git checkout --detach "$base"
-          git diff --binary "$SOURCE_BASE" "$SOURCE" | git apply --index --3way
+          if test -e .github/workflows/organization-archive-parallel.yml; then
+            git diff --binary "$SOURCE_BASE" "$SOURCE" | git apply --index --3way
+          fi
           old=.github/workflows/organization-archive-parallel.yml
           new=docs/history/infrastructure/workflows/organization-archive-parallel.yml
           test ! -e "$old"
-          test "$(git rev-parse "$base:$old")" = "$(git rev-parse ":$new")"
+          test "$(git rev-parse "$SOURCE_BASE:$old")" = "$(git rev-parse ":$new")"
           git diff --cached --check
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Move the retired archive workflow into repository history'
+          if ! git diff --cached --quiet; then
+            git commit -m 'Move the retired archive workflow into repository history'
+          fi
       - name: Fetch the pinned historical checkpoint inputs
         run: |
           set -euo pipefail
@@ -94,6 +98,9 @@ jobs:
           fi
           test -z "$(git status --porcelain)"
           git diff --check "$(cat "$RUNNER_TEMP/archive-base")" HEAD
+          publication=$(printf '%s\n' 'Retain the exact workflow archive verification controls' |
+            git commit-tree HEAD^{tree} -p HEAD -p "$GITHUB_SHA")
+          git checkout --detach "$publication"
           git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/archive-verified"
       - name: Publish the verified tree if main is still at the checked parent
         env:
@@ -111,5 +118,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" HEAD
           gh auth setup-git
           git push --force-with-lease="$GITHUB_REF:$GITHUB_SHA" origin ":$GITHUB_REF"
