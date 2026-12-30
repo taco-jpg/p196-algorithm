@@ -17,7 +17,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / "calculation/neutral_band/structure/bauto.cpp"
+SOURCE = ROOT / "calculation/decimal_frontier/lattice_formats/code/bauto_orig.cpp"
 CSOURCE = ROOT / "calculation/neutral_band/structure/cauto_fast.cpp"
 
 

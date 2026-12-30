@@ -70,7 +70,7 @@ Output:
 {"status":"MIRROR_ACCEPTED","base":20,"period":8,"overflow":2,"exterior_trim":2,"center_trim":1,"max_B":91,"max_C":27}
 ```
 
-The script compiles the existing exact `bauto.cpp` and `cauto_fast.cpp` in a
+The script compiles the original `bauto_orig.cpp` translation unit and `cauto_fast.cpp` in a
 temporary directory. It uses these constructive source queries:
 
 ```bash
