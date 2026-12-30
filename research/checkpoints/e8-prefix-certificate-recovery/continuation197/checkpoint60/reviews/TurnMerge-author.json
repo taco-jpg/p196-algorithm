@@ -1,0 +1,1139 @@
+{
+  "schema": "p196.root197.compact_root_turn_merge.author01.v1",
+  "status": "SOURCE_ONLY_NATIVE_UNENTERED",
+  "module": "CompactRootTurnMerge",
+  "namespace": "Rec0Rotation.CompactRootTurnMerge",
+  "source": {
+    "git_blob": "9271916352c7b5b2e7ed61dd9083bad8ccde3b24",
+    "bytes": 32111,
+    "sha256": "3d6601253835a932c8327b3e9b8f8cde555b5c41f1c5c9d3784fdcf476edb8af",
+    "text": "import CompactRootOneFourthLayer\nimport Lean.PrivateName\n\n/-! A finite outward merge of actual original Links. No donor membership,\nunbounded extension, or whole-row return is assumed or concluded. -/\nnamespace Rec0Rotation.CompactRootTurnMerge\nopen W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactRootPredecessor\nopen Rec0Rotation.CompactRootSecondLayer\nopen Rec0Rotation.CompactRootOneFourthLayer\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nmacro \"turnMergeMono\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.cyclic_mono_constant))\nmacro \"turnMergeExt\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.four_ext))\nmacro \"turnMergeLiftedStep\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.lifted_column_step))\n\nprivate def block (i : Time80) : Block := ⟨i.val/4,by omega⟩\nprivate def nextBlock (j : Block) : Block := ⟨(j.val+1)%20,by omega⟩\nprivate def prevBlock (j : Block) : Block := ⟨(j.val+19)%20,by omega⟩\nprivate def index (j : Block) (r : Fin 4) : Time80 := ⟨4*j.val+r.val,by omega⟩\nprivate def next80 (i : Time80) : Time80 := ⟨(i.val+1)%80,by omega⟩\n\nprivate def ports (p0 p1 p2 p3 : Port) (i : Time80) : Port :=\n  match i.val%4 with | 0 => p0 | 1 => p1 | 2 => p2 | _ => p3\ndef phaseColumn (x0 x1 x2 x3 : Nat) (i : Time80) : Nat :=\n  match i.val%4 with | 0 => x0 | 1 => x1 | 2 => x2 | _ => x3\n\ndef mergeProfile : Time80 → Port :=\n  ports ⟨1,0,1⟩ ⟨1,0,0⟩ ⟨0,1,1⟩ ⟨0,1,0⟩\nprivate def lowProfile : Time80 → Port :=\n  ports ⟨0,0,5⟩ ⟨1,1,0⟩ ⟨0,1,3⟩ ⟨1,1,0⟩\nprivate def highProfile : Time80 → Port :=\n  ports ⟨1,1,5⟩ ⟨1,1,0⟩ ⟨0,1,8⟩ ⟨0,1,0⟩\nprivate def impossibleProfile : Time80 → Port :=\n  ports ⟨1,1,0⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩\n\nprivate def lowSecond (z : Block → Bit) (i : Time80) : Port :=\n  ports ⟨(z (block i)).val,0,5+(z (block i)).val⟩\n    ⟨1,1,0⟩ ⟨1,0,9⟩ ⟨0,1,0⟩ i\nprivate def highSecond (z v : Block → Bit) (i : Time80) : Port :=\n  ports ⟨(z (block i)).val,1,7+(z (block i)).val⟩\n    ⟨0,1,0⟩ ⟨(v (block i)).val,0,1-(v (block i)).val⟩ ⟨0,0,0⟩ i\n\nprivate def Four (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 x4 : Nat)\n    (q0 q1 q2 q3 : Port) : Prop :=\n  Step 0 p0 x0 x1 q0 ∧ Step 1 p1 x1 x2 q1 ∧\n  Step 2 p2 x2 x3 q2 ∧ Step 3 p3 x3 x4 q3\n\nprivate theorem bit_cases (b : Bit) : b=0 ∨ b=1 := by\n  have h : b.val=0 ∨ b.val=1 := by have := b.isLt; omega\n  rcases h with h|h\n  · exact Or.inl (Fin.ext h)\n  · exact Or.inr (Fin.ext h)\n\nprivate theorem phase_index (j : Block) (r : Fin 4) :\n    (index j r).val%4=r.val := by dsimp [index]; omega\nprivate theorem block_index (j : Block) (r : Fin 4) :\n    block (index j r)=j := by apply Fin.ext; dsimp [block,index]; omega\nprivate theorem next_prev (j : Block) : nextBlock (prevBlock j)=j := by\n  apply Fin.ext\n  dsimp [nextBlock,prevBlock]\n  have := j.isLt\n  omega\nprivate theorem next_index_zero (j : Block) :\n    next80 (index j 0)=index j 1 := by apply Fin.ext; dsimp [next80,index]; omega\nprivate theorem next_index_one (j : Block) :\n    next80 (index j 1)=index j 2 := by apply Fin.ext; dsimp [next80,index]; omega\nprivate theorem next_index_two (j : Block) :\n    next80 (index j 2)=index j 3 := by apply Fin.ext; dsimp [next80,index]; omega\nprivate theorem next_index_three (j : Block) :\n    next80 (index j 3)=index (nextBlock j) 0 := by\n  apply Fin.ext\n  dsimp [next80,index,nextBlock]\n  omega\n\nprivate theorem phase_step (t : Nat) (p q : Port) (x y : Nat) :\n    Step t p x y q ↔ Step (t%4) p x y q := by\n  have htwo : (t%4)%2=t%2 := by omega\n  simp only [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,Nat.mod_mod,htwo]\n\nprivate theorem blocks (p q : Time80 → Port) (x : Time80 → Nat)\n    (h : Link (liftEighty p) (liftEighty x) (liftEighty q)) (j : Block) :\n    Four (p (index j 0)) (p (index j 1)) (p (index j 2)) (p (index j 3))\n      (x (index j 0)) (x (index j 1)) (x (index j 2)) (x (index j 3))\n      (x (index (nextBlock j) 0))\n      (q (index j 0)) (q (index j 1)) (q (index j 2)) (q (index j 3)) := by\n  have hs (i : Time80) := turnMergeLiftedStep p q x h i\n  refine ⟨?_,?_,?_,?_⟩\n  · simpa only [phase_index,next_index_zero] using\n      (phase_step _ _ _ _ _).mp (hs (index j 0))\n  · simpa only [phase_index,next_index_one] using\n      (phase_step _ _ _ _ _).mp (hs (index j 1))\n  · simpa only [phase_index,next_index_two] using\n      (phase_step _ _ _ _ _).mp (hs (index j 2))\n  · simpa only [phase_index,next_index_three] using\n      (phase_step _ _ _ _ _).mp (hs (index j 3))\n\nprivate theorem decreasing_constant (a : Block → Bit)\n    (h : ∀ j, (a (nextBlock j)).val≤(a j).val) : ∀ j, a j=a 0 := by\n  let b : Block → Bit := fun j => ⟨1-(a j).val,by omega⟩\n  have hm (j : Block) : (b j).val≤(b (nextBlock j)).val := by\n    have hh := h j\n    dsimp [b]\n    omega\n  have hb : ∀ j, b j=b 0 := turnMergeMono b hm\n  intro j\n  have hh := congrArg Fin.val (hb j)\n  have hj := (a j).isLt\n  have h0 := (a 0).isLt\n  dsimp [b] at hh\n  apply Fin.ext\n  omega\n\nprivate theorem turn_start (f g : Bit) (p0 p1 p2 : Port)\n    (x0 x1 x2 x3 : Nat) (hg : p1.hi=g.val)\n    (hs : Step 0 p0 x0 x1 ⟨f.val,1,8+f.val⟩ ∧\n      Step 1 p1 x1 x2 ⟨1,0,0⟩ ∧ Step 2 p2 x2 x3 ⟨0,1,0⟩) :\n    x0=5*g.val+9*f.val ∧ x1=9+5*g.val ∧ x2=9 := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  change h1=g.val at hg\n  rcases bit_cases f with rfl|rfl <;> rcases bit_cases g with rfl|rfl\n  all_goals\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hs\n    refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem turn_pair_constraints (f F g G e : Bit)\n    (p0 p1 p2 p3 q0 q1 q2 : Port) (x0 x1 x2 x3 y0 y1 y2 y3 : Nat)\n    (he : p0.lo=e.val) (hg : p1.hi=g.val)\n    (hp : Four p0 p1 p2 p3 x0 x1 x2 x3 (5*G.val+9*F.val)\n      ⟨f.val,1,8+f.val⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩)\n    (hq : Step 0 q0 y0 y1 p0 ∧ Step 1 q1 y1 y2 p1 ∧ Step 2 q2 y2 y3 p2) :\n    (g.val=0 → G.val=0) ∧\n    (g.val=0 → f.val=1 → F.val=1) ∧\n    (g.val=0 → f.val=F.val → e.val=1) ∧\n    (g.val=1 → G.val=1 →\n      y0=5+3*F.val+9*e.val ∧ y1=10+3*F.val ∧ y2=2+5*F.val) := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  rcases p3 with ⟨l3,h3,d3⟩\n  rcases q0 with ⟨a0,b0,c0⟩\n  rcases q1 with ⟨a1,b1,c1⟩\n  rcases q2 with ⟨a2,b2,c2⟩\n  change l0=e.val at he\n  change h1=g.val at hg\n  rcases bit_cases f with rfl|rfl <;> rcases bit_cases F with rfl|rfl <;>\n    rcases bit_cases g with rfl|rfl <;> rcases bit_cases G with rfl|rfl <;>\n    rcases bit_cases e with rfl|rfl\n  all_goals\n    simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hp hq\n    refine ⟨?_,?_,?_,?_⟩\n    · omega\n    · omega\n    · omega\n    · intro hg' hG'\n      refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem turn_one_tail (F : Bit) (p2 p3 : Port) (x3 : Nat)\n    (h2 : Step 2 p2 9 x3 ⟨0,1,0⟩)\n    (h3 : Step 3 p3 x3 (5+9*F.val) ⟨1,0,0⟩) :\n    x3=12+5*F.val ∧ p2=⟨0,1,3+5*F.val⟩ ∧ p3=⟨1-F.val,1,0⟩ := by\n  rcases p2 with ⟨l2,h2',d2⟩\n  rcases p3 with ⟨l3,h3',d3⟩\n  rcases bit_cases F with rfl|rfl\n  all_goals\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at h2 h3\n    refine ⟨?_,?_,?_⟩\n    all_goals first | omega | (congr 1 <;> omega)\n\nprivate theorem turn_one_seam (F H E : Bit) (p2 p3 : Port) (y3 : Nat)\n    (h2 : Step 2 p2 (2+5*F.val) y3 ⟨0,1,3+5*F.val⟩)\n    (h3 : Step 3 p3 y3 (5+3*H.val+9*E.val) ⟨1-F.val,1,0⟩) :\n    H=F ∧ E=F := by\n  rcases p2 with ⟨l2,h2',d2⟩\n  rcases p3 with ⟨l3,h3',d3⟩\n  rcases bit_cases F with rfl|rfl <;> rcases bit_cases H with rfl|rfl <;>\n    rcases bit_cases E with rfl|rfl\n  all_goals\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at h2 h3\n    constructor <;> first | rfl | omega\n\nprivate def caseProfile (f g : Bit) : Time80 → Port :=\n  if g.val=0 then\n    if f.val=0 then mergeProfile else impossibleProfile\n  else if f.val=0 then lowProfile else highProfile\n\nprivate theorem constant_block (f g : Bit) (p0 p1 p2 p3 : Port)\n    (x0 x1 x2 x3 : Nat)\n    (he : p0.lo=if g.val=0 then 1 else f.val) (hg : p1.hi=g.val)\n    (hs : Four p0 p1 p2 p3 x0 x1 x2 x3 (5*g.val+9*f.val)\n      ⟨f.val,1,8+f.val⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩) :\n    p0=caseProfile f g 0 ∧ p1=caseProfile f g 1 ∧\n    p2=caseProfile f g 2 ∧ p3=caseProfile f g 3 := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  rcases p3 with ⟨l3,h3,d3⟩\n  change l0=(if g.val=0 then 1 else f.val) at he\n  change h1=g.val at hg\n  rcases bit_cases f with rfl|rfl <;> rcases bit_cases g with rfl|rfl\n  all_goals\n    simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hs\n    simp at he hg\n  · change (⟨l0,h0,d0⟩ : Port)=⟨1,0,1⟩ ∧ (⟨l1,h1,d1⟩ : Port)=⟨1,0,0⟩ ∧ (⟨l2,h2,d2⟩ : Port)=⟨0,1,1⟩ ∧ (⟨l3,h3,d3⟩ : Port)=⟨0,1,0⟩\n    refine ⟨?_,?_,?_,?_⟩ <;> congr 1 <;> omega\n  · change (⟨l0,h0,d0⟩ : Port)=⟨0,0,5⟩ ∧ (⟨l1,h1,d1⟩ : Port)=⟨1,1,0⟩ ∧ (⟨l2,h2,d2⟩ : Port)=⟨0,1,3⟩ ∧ (⟨l3,h3,d3⟩ : Port)=⟨1,1,0⟩\n    refine ⟨?_,?_,?_,?_⟩ <;> congr 1 <;> omega\n  · change (⟨l0,h0,d0⟩ : Port)=⟨1,1,0⟩ ∧ (⟨l1,h1,d1⟩ : Port)=⟨1,0,0⟩ ∧ (⟨l2,h2,d2⟩ : Port)=⟨0,1,0⟩ ∧ (⟨l3,h3,d3⟩ : Port)=⟨1,0,0⟩\n    refine ⟨?_,?_,?_,?_⟩ <;> congr 1 <;> omega\n  · change (⟨l0,h0,d0⟩ : Port)=⟨1,1,5⟩ ∧ (⟨l1,h1,d1⟩ : Port)=⟨1,1,0⟩ ∧ (⟨l2,h2,d2⟩ : Port)=⟨0,1,8⟩ ∧ (⟨l3,h3,d3⟩ : Port)=⟨0,1,0⟩\n    refine ⟨?_,?_,?_,?_⟩ <;> congr 1 <;> omega\n\nprivate theorem turn_index (f : Block → Bit) (j : Block) (r : Fin 4) :\n    turnProfile f (index j r) =\n      match r.val with\n      | 0 => ⟨(f j).val,1,8+(f j).val⟩\n      | 1 => ⟨1,0,0⟩\n      | 2 => ⟨0,1,0⟩\n      | _ => ⟨1,0,0⟩ := by\n  have hb : (⟨(4*j.val+r.val)/4,by omega⟩ : Block)=j := by\n    apply Fin.ext\n    omega\n  unfold turnProfile\n  rw [phase_index]\n  change (match r.val with\n    | 0 => (⟨(f ⟨(4*j.val+r.val)/4,by omega⟩).val,1,\n        8+(f ⟨(4*j.val+r.val)/4,by omega⟩).val⟩ : Port)\n    | 1 => ⟨1,0,0⟩ | 2 => ⟨0,1,0⟩ | _ => ⟨1,0,0⟩) = _\n  rw [hb]\n\nprivate theorem impossible_start (p0 p1 p2 : Port) (x0 x1 x2 x3 : Nat)\n    (hs : Step 0 p0 x0 x1 ⟨1,1,0⟩ ∧\n      Step 1 p1 x1 x2 ⟨1,0,0⟩ ∧ Step 2 p2 x2 x3 ⟨0,1,0⟩) :\n    x0=18 := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hs\n  omega\n\nprivate theorem impossible_exit (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 : Nat)\n    (hs : Four p0 p1 p2 p3 x0 x1 x2 x3 18\n      ⟨1,1,0⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩) : False := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  rcases p3 with ⟨l3,h3,d3⟩\n  simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hs\n  omega\n\nprivate theorem no_impossible_incoming (p : Time80 → Port) (x : Time80 → Nat) :\n    ¬Link (liftEighty p) (liftEighty x) (liftEighty impossibleProfile) := by\n  intro h\n  have hs (j : Block) :\n      Four (p (index j 0)) (p (index j 1)) (p (index j 2)) (p (index j 3))\n        (x (index j 0)) (x (index j 1)) (x (index j 2)) (x (index j 3))\n        (x (index (nextBlock j) 0)) ⟨1,1,0⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩ := by\n    simpa only [impossibleProfile,ports,phase_index] using blocks p _ x h j\n  have hx (j : Block) : x (index j 0)=18 :=\n    impossible_start _ _ _ _ _ _ _ ⟨(hs j).1,(hs j).2.1,(hs j).2.2.1⟩\n  exact impossible_exit _ _ _ _ _ _ _ _ (by\n    simpa only [hx (nextBlock 0)] using hs 0)\n\nprivate theorem turn_two_incoming_cases (f : Block → Bit)\n    (p q : Time80 → Port) (x y : Time80 → Nat)\n    (hp : Link (liftEighty p) (liftEighty x) (liftEighty (turnProfile f)))\n    (hq : Link (liftEighty q) (liftEighty y) (liftEighty p)) :\n    p=mergeProfile ∨ p=lowProfile ∨ p=highProfile := by\n  have hs (j : Block) :\n      Four (p (index j 0)) (p (index j 1)) (p (index j 2)) (p (index j 3))\n        (x (index j 0)) (x (index j 1)) (x (index j 2)) (x (index j 3))\n        (x (index (nextBlock j) 0))\n        ⟨(f j).val,1,8+(f j).val⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩ := by\n    simpa only [turn_index] using blocks p _ x hp j\n  have ht (j : Block) := blocks q p y hq j\n  let g : Block → Bit := fun j =>\n    ⟨(p (index j 1)).hi,by have hh := (hs j).2.1.1.2.1; omega⟩\n  let e : Block → Bit := fun j =>\n    ⟨(p (index j 0)).lo,by have hh := (hs j).1.1.1; omega⟩\n  have hx (j : Block) :=\n    turn_start (f j) (g j) _ _ _ _ _ _ _ rfl\n      ⟨(hs j).1,(hs j).2.1,(hs j).2.2.1⟩\n  have hc (j : Block) :=\n    turn_pair_constraints (f j) (f (nextBlock j)) (g j) (g (nextBlock j)) (e j)\n      _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ rfl rfl\n      (by simpa only [(hx (nextBlock j)).1] using hs j)\n      ⟨(ht j).1,(ht j).2.1,(ht j).2.2.1⟩\n  have hgdec (j : Block) : (g (nextBlock j)).val≤(g j).val := by\n    have hh := (hc j).1\n    have hj := (g j).isLt\n    have hn := (g (nextBlock j)).isLt\n    omega\n  have hg := decreasing_constant g hgdec\n  have words : ∃ f0 g0 : Bit, (∀ j, f j=f0) ∧ (∀ j, g j=g0) ∧\n      (∀ j, (e j).val=if g0.val=0 then 1 else f0.val) := by\n    rcases bit_cases (g 0) with hg0|hg1\n    · have hgz (j : Block) : (g j).val=0 :=\n        congrArg Fin.val ((hg j).trans hg0)\n      have hfm (j : Block) : (f j).val≤(f (nextBlock j)).val := by\n        have hh := (hc j).2.1 (hgz j)\n        have hj := (f j).isLt\n        have hn := (f (nextBlock j)).isLt\n        omega\n      have hf : ∀ j, f j=f 0 := turnMergeMono f hfm\n      refine ⟨f 0,0,hf,(fun j => (hg j).trans hg0),?_⟩\n      intro j\n      change (e j).val=1\n      exact (hc j).2.2.1 (hgz j)\n        (congrArg Fin.val ((hf j).trans (hf (nextBlock j)).symm))\n    · have hgo (j : Block) : (g j).val=1 :=\n        congrArg Fin.val ((hg j).trans hg1)\n      have hy (j : Block) := (hc j).2.2.2 (hgo j) (hgo (nextBlock j))\n      have tail (j : Block) :=\n        turn_one_tail (f (nextBlock j)) _ _ _\n          (by simpa only [(hx j).2.2] using (hs j).2.2.1)\n          (by simpa only [(hx (nextBlock j)).1,hgo (nextBlock j)] using (hs j).2.2.2)\n      have seam (j : Block) :\n          f (nextBlock (nextBlock j))=f (nextBlock j) ∧\n          e (nextBlock j)=f (nextBlock j) := by\n        apply turn_one_seam _ _ _ (q (index j 2)) (q (index j 3)) (y (index j 3))\n        · simpa only [(hy j).2.2,(tail j).2.1] using (ht j).2.2.1\n        · simpa only [(hy (nextBlock j)).1,(tail j).2.2] using (ht j).2.2.2\n      have hfn (j : Block) : f (nextBlock j)=f j := by\n        simpa only [next_prev] using (seam (prevBlock j)).1\n      have hen (j : Block) : e j=f j := by\n        simpa only [next_prev] using (seam (prevBlock j)).2\n      have hfm (j : Block) : (f j).val≤(f (nextBlock j)).val :=\n        Nat.le_of_eq (congrArg Fin.val (hfn j).symm)\n      have hf : ∀ j, f j=f 0 := turnMergeMono f hfm\n      refine ⟨f 0,1,hf,(fun j => (hg j).trans hg1),?_⟩\n      intro j\n      change (e j).val=(f 0).val\n      exact congrArg Fin.val ((hen j).trans (hf j))\n  obtain ⟨f0,g0,hf0,hg0,he0⟩ := words\n  have hcase (j : Block) :=\n    constant_block f0 g0 _ _ _ _ _ _ _ _\n      (he0 j) (congrArg Fin.val (hg0 j))\n      (by simpa only [hf0 j,hf0 (nextBlock j),(hx (nextBlock j)).1,hg0 (nextBlock j)]\n        using hs j)\n  have hpCase : p=caseProfile f0 g0 := by\n    apply turnMergeExt\n    · intro j\n      simpa only [caseProfile,mergeProfile,lowProfile,highProfile,impossibleProfile,\n        ports,phase_index] using (hcase j).1\n    · intro j\n      simpa only [caseProfile,mergeProfile,lowProfile,highProfile,impossibleProfile,\n        ports,phase_index] using (hcase j).2.1\n    · intro j\n      simpa only [caseProfile,mergeProfile,lowProfile,highProfile,impossibleProfile,\n        ports,phase_index] using (hcase j).2.2.1\n    · intro j\n      simpa only [caseProfile,mergeProfile,lowProfile,highProfile,impossibleProfile,\n        ports,phase_index] using (hcase j).2.2.2\n  rcases bit_cases f0 with rfl|rfl <;> rcases bit_cases g0 with rfl|rfl\n  · exact Or.inl hpCase\n  · exact Or.inr (Or.inl hpCase)\n  · have hi : p=impossibleProfile := hpCase\n    exact False.elim (no_impossible_incoming q y (by simpa only [hi] using hq))\n  · exact Or.inr (Or.inr hpCase)\n\nprivate theorem low_start (p0 p1 p2 : Port) (x0 x1 x2 x3 : Nat)\n    (hs : Step 0 p0 x0 x1 ⟨0,0,5⟩ ∧\n      Step 1 p1 x1 x2 ⟨1,1,0⟩ ∧ Step 2 p2 x2 x3 ⟨0,1,3⟩) : x0=5 := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hs\n  omega\n\nprivate theorem high_start (p0 p1 p2 : Port) (x0 x1 x2 x3 : Nat)\n    (hs : Step 0 p0 x0 x1 ⟨1,1,5⟩ ∧\n      Step 1 p1 x1 x2 ⟨1,1,0⟩ ∧ Step 2 p2 x2 x3 ⟨0,1,8⟩) : x0=17 := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hs\n  omega\n\nprivate theorem low_block (z : Bit) (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 : Nat)\n    (hz : p0.lo=z.val)\n    (hs : Four p0 p1 p2 p3 x0 x1 x2 x3 5\n      ⟨0,0,5⟩ ⟨1,1,0⟩ ⟨0,1,3⟩ ⟨1,1,0⟩) :\n    p0=⟨z.val,0,5+z.val⟩ ∧ p1=⟨1,1,0⟩ ∧\n      p2=⟨1,0,9⟩ ∧ p3=⟨0,1,0⟩ := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  rcases p3 with ⟨l3,h3,d3⟩\n  change l0=z.val at hz\n  have hb := z.isLt\n  simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hs\n  refine ⟨?_,?_,?_,?_⟩ <;> congr 1 <;> omega\n\nprivate theorem high_block (z v : Bit) (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 : Nat)\n    (hz : p0.lo=z.val) (hv : p2.lo=v.val)\n    (hs : Four p0 p1 p2 p3 x0 x1 x2 x3 17\n      ⟨1,1,5⟩ ⟨1,1,0⟩ ⟨0,1,8⟩ ⟨0,1,0⟩) :\n    p0=⟨z.val,1,7+z.val⟩ ∧ p1=⟨0,1,0⟩ ∧\n      p2=⟨v.val,0,1-v.val⟩ ∧ p3=⟨0,0,0⟩ := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  rcases p3 with ⟨l3,h3,d3⟩\n  change l0=z.val at hz\n  change l2=v.val at hv\n  have hb := z.isLt\n  have hc := v.isLt\n  simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hs\n  refine ⟨?_,?_,?_,?_⟩ <;> congr 1 <;> omega\n\nprivate theorem low_incoming (p : Time80 → Port) (x : Time80 → Nat)\n    (h : Link (liftEighty p) (liftEighty x) (liftEighty lowProfile)) :\n    ∃ z : Block → Bit, p=lowSecond z := by\n  have hs (j : Block) :\n      Four (p (index j 0)) (p (index j 1)) (p (index j 2)) (p (index j 3))\n        (x (index j 0)) (x (index j 1)) (x (index j 2)) (x (index j 3))\n        (x (index (nextBlock j) 0)) ⟨0,0,5⟩ ⟨1,1,0⟩ ⟨0,1,3⟩ ⟨1,1,0⟩ := by\n    simpa only [lowProfile,ports,phase_index] using blocks p _ x h j\n  have hx (j : Block) : x (index j 0)=5 :=\n    low_start _ _ _ _ _ _ _ ⟨(hs j).1,(hs j).2.1,(hs j).2.2.1⟩\n  let z : Block → Bit := fun j =>\n    ⟨(p (index j 0)).lo,by have hh := (hs j).1.1.1; omega⟩\n  have hf (j : Block) := low_block (z j) _ _ _ _ _ _ _ _ rfl\n    (by simpa only [hx (nextBlock j)] using hs j)\n  refine ⟨z,?_⟩\n  apply turnMergeExt\n  · intro j; simpa only [lowSecond,ports,phase_index,block_index] using (hf j).1\n  · intro j; simpa only [lowSecond,ports,phase_index,block_index] using (hf j).2.1\n  · intro j; simpa only [lowSecond,ports,phase_index,block_index] using (hf j).2.2.1\n  · intro j; simpa only [lowSecond,ports,phase_index,block_index] using (hf j).2.2.2\n\nprivate theorem high_incoming (p : Time80 → Port) (x : Time80 → Nat)\n    (h : Link (liftEighty p) (liftEighty x) (liftEighty highProfile)) :\n    ∃ z v : Block → Bit, p=highSecond z v := by\n  have hs (j : Block) :\n      Four (p (index j 0)) (p (index j 1)) (p (index j 2)) (p (index j 3))\n        (x (index j 0)) (x (index j 1)) (x (index j 2)) (x (index j 3))\n        (x (index (nextBlock j) 0)) ⟨1,1,5⟩ ⟨1,1,0⟩ ⟨0,1,8⟩ ⟨0,1,0⟩ := by\n    simpa only [highProfile,ports,phase_index] using blocks p _ x h j\n  have hx (j : Block) : x (index j 0)=17 :=\n    high_start _ _ _ _ _ _ _ ⟨(hs j).1,(hs j).2.1,(hs j).2.2.1⟩\n  let z : Block → Bit := fun j =>\n    ⟨(p (index j 0)).lo,by have hh := (hs j).1.1.1; omega⟩\n  let v : Block → Bit := fun j =>\n    ⟨(p (index j 2)).lo,by have hh := (hs j).2.2.1.1.1; omega⟩\n  have hf (j : Block) := high_block (z j) (v j) _ _ _ _ _ _ _ _ rfl rfl\n    (by simpa only [hx (nextBlock j)] using hs j)\n  refine ⟨z,v,?_⟩\n  apply turnMergeExt\n  · intro j; simpa only [highSecond,ports,phase_index,block_index] using (hf j).1\n  · intro j; simpa only [highSecond,ports,phase_index,block_index] using (hf j).2.1\n  · intro j; simpa only [highSecond,ports,phase_index,block_index] using (hf j).2.2.1\n  · intro j; simpa only [highSecond,ports,phase_index,block_index] using (hf j).2.2.2\n\nprivate theorem high_second_impossible (z v : Bit) (p0 p1 p2 : Port)\n    (x0 x1 x2 x3 : Nat)\n    (hs : Step 0 p0 x0 x1 ⟨z.val,1,7+z.val⟩ ∧\n      Step 1 p1 x1 x2 ⟨0,1,0⟩ ∧ Step 2 p2 x2 x3 ⟨v.val,0,1-v.val⟩) : False := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  rcases bit_cases z with rfl|rfl <;> rcases bit_cases v with rfl|rfl\n  all_goals\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hs\n    omega\n\nprivate theorem high_second_no_incoming (z v : Block → Bit)\n    (p : Time80 → Port) (x : Time80 → Nat) :\n    ¬Link (liftEighty p) (liftEighty x) (liftEighty (highSecond z v)) := by\n  intro h\n  have hs := blocks p (highSecond z v) x h 0\n  apply high_second_impossible (z 0) (v 0) _ _ _ _ _ _ _\n  simpa only [highSecond,ports,phase_index,block_index] using\n    (show Step 0 (p (index 0 0)) (x (index 0 0)) (x (index 0 1))\n        (highSecond z v (index 0 0)) ∧\n      Step 1 (p (index 0 1)) (x (index 0 1)) (x (index 0 2))\n        (highSecond z v (index 0 1)) ∧\n      Step 2 (p (index 0 2)) (x (index 0 2)) (x (index 0 3))\n        (highSecond z v (index 0 2)) from ⟨hs.1,hs.2.1,hs.2.2.1⟩)\n\nprivate theorem low_second_start (z : Bit) (p0 p1 p2 : Port)\n    (x0 x1 x2 x3 : Nat)\n    (hs : Step 0 p0 x0 x1 ⟨z.val,0,5+z.val⟩ ∧\n      Step 1 p1 x1 x2 ⟨1,1,0⟩ ∧ Step 2 p2 x2 x3 ⟨1,0,9⟩) :\n    x0=9+9*z.val := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  rcases bit_cases z with rfl|rfl\n  all_goals\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hs\n    omega\n\nprivate theorem low_second_pair (z Z e : Bit)\n    (p0 p1 p2 p3 q0 q1 q2 : Port) (x0 x1 x2 x3 y0 y1 y2 y3 : Nat)\n    (he : p0.lo=e.val)\n    (hp : Four p0 p1 p2 p3 x0 x1 x2 x3 (9+9*Z.val)\n      ⟨z.val,0,5+z.val⟩ ⟨1,1,0⟩ ⟨1,0,9⟩ ⟨0,1,0⟩)\n    (hq : Step 0 q0 y0 y1 p0 ∧ Step 1 q1 y1 y2 p1 ∧ Step 2 q2 y2 y3 p2) :\n    (z.val=0 → Z.val=0) ∧ (z.val=1 → Z.val=1 → e.val=0) ∧\n      (z.val=0 → Z.val=0 → y0=0) := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  rcases p3 with ⟨l3,h3,d3⟩\n  rcases q0 with ⟨a0,b0,c0⟩\n  rcases q1 with ⟨a1,b1,c1⟩\n  rcases q2 with ⟨a2,b2,c2⟩\n  change l0=e.val at he\n  rcases bit_cases z with rfl|rfl <;> rcases bit_cases Z with rfl|rfl <;>\n    rcases bit_cases e with rfl|rfl\n  all_goals\n    simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hp hq\n    refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem low_second_zero_impossible\n    (p0 p1 p2 p3 q0 q1 q2 q3 : Port) (x0 x1 x2 x3 y0 y1 y2 y3 : Nat)\n    (hp : Four p0 p1 p2 p3 x0 x1 x2 x3 9\n      ⟨0,0,5⟩ ⟨1,1,0⟩ ⟨1,0,9⟩ ⟨0,1,0⟩)\n    (hq : Four q0 q1 q2 q3 y0 y1 y2 y3 0 p0 p1 p2 p3) : False := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  rcases p3 with ⟨l3,h3,d3⟩\n  rcases q0 with ⟨a0,b0,c0⟩\n  rcases q1 with ⟨a1,b1,c1⟩\n  rcases q2 with ⟨a2,b2,c2⟩\n  rcases q3 with ⟨a3,b3,c3⟩\n  simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hp hq\n  omega\n\nprivate theorem low_second_one (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 : Nat)\n    (he : p0.lo=0)\n    (hp : Four p0 p1 p2 p3 x0 x1 x2 x3 18\n      ⟨1,0,6⟩ ⟨1,1,0⟩ ⟨1,0,9⟩ ⟨0,1,0⟩) :\n    p0=⟨0,1,8⟩ ∧ p1=⟨0,1,0⟩ ∧ p2=⟨1,0,8⟩ ∧ p3=⟨1,0,0⟩ := by\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  rcases p3 with ⟨l3,h3,d3⟩\n  change l0=0 at he\n  simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hp\n  refine ⟨?_,?_,?_,?_⟩ <;> congr 1 <;> omega\n\nprivate theorem low_second_two_incoming (z : Block → Bit)\n    (p q : Time80 → Port) (x y : Time80 → Nat)\n    (hp : Link (liftEighty p) (liftEighty x) (liftEighty (lowSecond z)))\n    (hq : Link (liftEighty q) (liftEighty y) (liftEighty p)) :\n    p=branchOneInner := by\n  have hs (j : Block) :\n      Four (p (index j 0)) (p (index j 1)) (p (index j 2)) (p (index j 3))\n        (x (index j 0)) (x (index j 1)) (x (index j 2)) (x (index j 3))\n        (x (index (nextBlock j) 0))\n        ⟨(z j).val,0,5+(z j).val⟩ ⟨1,1,0⟩ ⟨1,0,9⟩ ⟨0,1,0⟩ := by\n    simpa only [lowSecond,ports,phase_index,block_index] using blocks p _ x hp j\n  have ht (j : Block) := blocks q p y hq j\n  have hx (j : Block) : x (index j 0)=9+9*(z j).val :=\n    low_second_start (z j) _ _ _ _ _ _ _ ⟨(hs j).1,(hs j).2.1,(hs j).2.2.1⟩\n  let e : Block → Bit := fun j =>\n    ⟨(p (index j 0)).lo,by have hh := (hs j).1.1.1; omega⟩\n  have hc (j : Block) :=\n    low_second_pair (z j) (z (nextBlock j)) (e j)\n      _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ rfl\n      (by simpa only [hx (nextBlock j)] using hs j)\n      ⟨(ht j).1,(ht j).2.1,(ht j).2.2.1⟩\n  have hm (j : Block) : (z (nextBlock j)).val≤(z j).val := by\n    have hh := (hc j).1\n    have hj := (z j).isLt\n    have hn := (z (nextBlock j)).isLt\n    omega\n  have hz := decreasing_constant z hm\n  rcases bit_cases (z 0) with hz0|hz1\n  · have hz' (j : Block) : z j=0 := (hz j).trans hz0\n    have hy (j : Block) : y (index j 0)=0 :=\n      (hc j).2.2 (congrArg Fin.val (hz' j))\n        (congrArg Fin.val (hz' (nextBlock j)))\n    exact False.elim (low_second_zero_impossible\n      _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n      (by simpa only [hx (nextBlock 0),hz' 0,hz' (nextBlock 0)] using hs 0)\n      (by simpa only [hy (nextBlock 0)] using ht 0))\n  · have hz' (j : Block) : z j=1 := (hz j).trans hz1\n    have he (j : Block) : (p (index j 0)).lo=0 :=\n      (hc j).2.1 (congrArg Fin.val (hz' j))\n        (congrArg Fin.val (hz' (nextBlock j)))\n    have hf (j : Block) := low_second_one _ _ _ _ _ _ _ _ (he j)\n      (by simpa only [hx (nextBlock j),hz' j,hz' (nextBlock j)] using hs j)\n    apply turnMergeExt\n    · intro j; simpa only [branchOneInner,predecessorProfile,phase_index] using (hf j).1\n    · intro j; simpa only [branchOneInner,predecessorProfile,phase_index] using (hf j).2.1\n    · intro j; simpa only [branchOneInner,predecessorProfile,phase_index] using (hf j).2.2.1\n    · intro j; simpa only [branchOneInner,predecessorProfile,phase_index] using (hf j).2.2.2\n\n/-- Four actual incoming period80 Links into the turn family force a finite\nmerge: the first outer profile is the A-side merge, or the third is the\noriginal branch-one profile. The four supplied columns are not replaced. -/\ntheorem turn_four_incoming_merge (f : Block → Bit)\n    (p1 p2 p3 p4 : Time80 → Port) (x1 x2 x3 x4 : Time80 → Nat)\n    (h1 : Link (liftEighty p1) (liftEighty x1) (liftEighty (turnProfile f)))\n    (h2 : Link (liftEighty p2) (liftEighty x2) (liftEighty p1))\n    (h3 : Link (liftEighty p3) (liftEighty x3) (liftEighty p2))\n    (h4 : Link (liftEighty p4) (liftEighty x4) (liftEighty p3)) :\n    p1=mergeProfile ∨ p3=branchOneInner := by\n  rcases turn_two_incoming_cases f p1 p2 x1 x2 h1 h2 with hm|hl|hh\n  · exact Or.inl hm\n  · obtain ⟨z,hz⟩ := low_incoming p2 x2 (by simpa only [hl] using h2)\n    exact Or.inr (low_second_two_incoming z p3 p4 x3 x4\n      (by simpa only [hz] using h3) h4)\n  · obtain ⟨z,v,hz⟩ := high_incoming p2 x2 (by simpa only [hh] using h2)\n    exact False.elim (high_second_no_incoming z v p3 x3\n      (by simpa only [hz] using h3))\n\nprivate theorem constant_link (p0 p1 p2 p3 q0 q1 q2 q3 : Port)\n    (x0 x1 x2 x3 : Nat)\n    (hs : Four p0 p1 p2 p3 x0 x1 x2 x3 x0 q0 q1 q2 q3) :\n    Link (liftEighty (ports p0 p1 p2 p3))\n      (liftEighty (phaseColumn x0 x1 x2 x3))\n      (liftEighty (ports q0 q1 q2 q3)) := by\n  have hh (i : Time80) :\n      Step i.val (ports p0 p1 p2 p3 i) (phaseColumn x0 x1 x2 x3 i)\n        (phaseColumn x0 x1 x2 x3 (next80 i)) (ports q0 q1 q2 q3 i) := by\n    apply (phase_step _ _ _ _ _).mpr\n    have hc : i.val%4=0 ∨ i.val%4=1 ∨ i.val%4=2 ∨ i.val%4=3 := by omega\n    rcases hc with hc|hc|hc|hc\n    · have hn : (next80 i).val%4=1 := by dsimp [next80]; omega\n      simpa only [ports,phaseColumn,hc,hn] using hs.1\n    · have hn : (next80 i).val%4=2 := by dsimp [next80]; omega\n      simpa only [ports,phaseColumn,hc,hn] using hs.2.1\n    · have hn : (next80 i).val%4=3 := by dsimp [next80]; omega\n      simpa only [ports,phaseColumn,hc,hn] using hs.2.2.1\n    · have hn : (next80 i).val%4=0 := by dsimp [next80]; omega\n      simpa only [ports,phaseColumn,hc,hn] using hs.2.2.2\n  intro i\n  let j : Time80 := ⟨i.val%80,by omega⟩\n  have h := hh j\n  have h4 : (i.val%80)%4=i.val%4 := by omega\n  have h2 : (i.val%80)%2=i.val%2 := by omega\n  have ht : ((i.val+1)%240)%80=(i.val%80+1)%80 := by omega\n  simpa only [j,liftEighty,tick,next80,Step,Valid,Legal,Emit,W20Spatial.Bind,\n    clock,advance,h4,h2,ht] using h\n\n/-- The merge alternative has a literal original incoming column. -/\ntheorem turn_merge_construct :\n    Link (liftEighty mergeProfile) (liftEighty (phaseColumn 0 9 9 10))\n      (liftEighty (turnProfile (fun _ => 0))) := by\n  change Link (liftEighty (ports ⟨1,0,1⟩ ⟨1,0,0⟩ ⟨0,1,1⟩ ⟨0,1,0⟩))\n    (liftEighty (phaseColumn 0 9 9 10))\n    (liftEighty (ports ⟨0,1,8⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩))\n  apply constant_link\n  simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance]\n\n/-- Three literal columns return from the original B profile to the turn\nfamily. This is a spatial Link path, not a decimal row-return certificate. -/\ntheorem turn_branch_one_construct :\n    ∃ p q : Time80 → Port,\n      Link (liftEighty branchOneInner) (liftEighty (phaseColumn 18 14 9 8))\n        (liftEighty p) ∧\n      Link (liftEighty p) (liftEighty (phaseColumn 5 10 2 12)) (liftEighty q) ∧\n      Link (liftEighty q) (liftEighty (phaseColumn 5 14 9 12))\n        (liftEighty (turnProfile (fun _ => 0))) := by\n  refine ⟨lowSecond (fun _ => 1),lowProfile,?_,?_,?_⟩\n  · change Link (liftEighty (ports ⟨0,1,8⟩ ⟨0,1,0⟩ ⟨1,0,8⟩ ⟨1,0,0⟩))\n      (liftEighty (phaseColumn 18 14 9 8))\n      (liftEighty (ports ⟨1,0,6⟩ ⟨1,1,0⟩ ⟨1,0,9⟩ ⟨0,1,0⟩))\n    apply constant_link\n    simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance]\n  · change Link (liftEighty (ports ⟨1,0,6⟩ ⟨1,1,0⟩ ⟨1,0,9⟩ ⟨0,1,0⟩))\n      (liftEighty (phaseColumn 5 10 2 12))\n      (liftEighty (ports ⟨0,0,5⟩ ⟨1,1,0⟩ ⟨0,1,3⟩ ⟨1,1,0⟩))\n    apply constant_link\n    simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance]\n  · change Link (liftEighty (ports ⟨0,0,5⟩ ⟨1,1,0⟩ ⟨0,1,3⟩ ⟨1,1,0⟩))\n      (liftEighty (phaseColumn 5 14 9 12))\n      (liftEighty (ports ⟨0,1,8⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩))\n    apply constant_link\n    simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance]\n\n#print axioms turn_four_incoming_merge\n#print axioms turn_merge_construct\n#print axioms turn_branch_one_construct\nend Rec0Rotation.CompactRootTurnMerge\n"
+  },
+  "audit": {
+    "git_blob": "3a28a9323dbe412e3728a6d361e9b24b415e49d3",
+    "bytes": 1384,
+    "sha256": "cad008c1518c2f416956165ef5bc0755001e76dad26d34b90d679629aa539794",
+    "text": "import CompactRootTurnMerge\nopen W20Spatial\nopen Rec0Rotation.CompactRootPredecessor\nopen Rec0Rotation.CompactRootSecondLayer\nopen Rec0Rotation.CompactRootOneFourthLayer\nopen Rec0Rotation.CompactRootTurnMerge\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (f : Block → Bit)\n    (p1 p2 p3 p4 : Time80 → Port) (x1 x2 x3 x4 : Time80 → Nat)\n    (h1 : Link (liftEighty p1) (liftEighty x1) (liftEighty (turnProfile f)))\n    (h2 : Link (liftEighty p2) (liftEighty x2) (liftEighty p1))\n    (h3 : Link (liftEighty p3) (liftEighty x3) (liftEighty p2))\n    (h4 : Link (liftEighty p4) (liftEighty x4) (liftEighty p3)) :\n    p1=mergeProfile ∨ p3=branchOneInner :=\n  turn_four_incoming_merge f p1 p2 p3 p4 x1 x2 x3 x4 h1 h2 h3 h4\n\n#print axioms turn_four_incoming_merge\n\nexample :\n    Link (liftEighty mergeProfile) (liftEighty (phaseColumn 0 9 9 10))\n      (liftEighty (turnProfile (fun _ => 0))) :=\n  turn_merge_construct\n\n#print axioms turn_merge_construct\n\nexample :\n    ∃ p q : Time80 → Port,\n      Link (liftEighty branchOneInner) (liftEighty (phaseColumn 18 14 9 8))\n        (liftEighty p) ∧\n      Link (liftEighty p) (liftEighty (phaseColumn 5 10 2 12)) (liftEighty q) ∧\n      Link (liftEighty q) (liftEighty (phaseColumn 5 14 9 12))\n        (liftEighty (turnProfile (fun _ => 0))) :=\n  turn_branch_one_construct\n\n#print axioms turn_branch_one_construct\n"
+  },
+  "public_headers": [
+    {
+      "name": "turn_four_incoming_merge",
+      "text": "theorem turn_four_incoming_merge (f : Block → Bit)\n    (p1 p2 p3 p4 : Time80 → Port) (x1 x2 x3 x4 : Time80 → Nat)\n    (h1 : Link (liftEighty p1) (liftEighty x1) (liftEighty (turnProfile f)))\n    (h2 : Link (liftEighty p2) (liftEighty x2) (liftEighty p1))\n    (h3 : Link (liftEighty p3) (liftEighty x3) (liftEighty p2))\n    (h4 : Link (liftEighty p4) (liftEighty x4) (liftEighty p3)) :\n    p1=mergeProfile ∨ p3=branchOneInner",
+      "pin": {
+        "git_blob": "dad78d674b2e28b65184e7d10a52a1bf03eedf5f",
+        "bytes": 432,
+        "sha256": "00865db8c9eb5752cddec3581a856f99cf577e8c381d120fb9c366b63c52b145"
+      }
+    },
+    {
+      "name": "turn_merge_construct",
+      "text": "theorem turn_merge_construct :\n    Link (liftEighty mergeProfile) (liftEighty (phaseColumn 0 9 9 10))\n      (liftEighty (turnProfile (fun _ => 0)))",
+      "pin": {
+        "git_blob": "9e473a1d7fa89b1ba75a25f4cb18eca96a0d90b9",
+        "bytes": 147,
+        "sha256": "6294b461f2cd87cd8bc7a754c4b45f9b18e21c244ad2d9d580f21004312bcbf6"
+      }
+    },
+    {
+      "name": "turn_branch_one_construct",
+      "text": "theorem turn_branch_one_construct :\n    ∃ p q : Time80 → Port,\n      Link (liftEighty branchOneInner) (liftEighty (phaseColumn 18 14 9 8))\n        (liftEighty p) ∧\n      Link (liftEighty p) (liftEighty (phaseColumn 5 10 2 12)) (liftEighty q) ∧\n      Link (liftEighty q) (liftEighty (phaseColumn 5 14 9 12))\n        (liftEighty (turnProfile (fun _ => 0)))",
+      "pin": {
+        "git_blob": "cc800b236f7cfb316e0ea1999a9b15310282ebe1",
+        "bytes": 362,
+        "sha256": "b07af5c2a9261023bb577665e5d5f48e7161cf21b727e83e2c83352259d5a16b"
+      }
+    }
+  ],
+  "own_declarations": [
+    {
+      "name": "turnMergeMono",
+      "kind": "macro",
+      "private": false,
+      "pin": {
+        "git_blob": "ba17dc03fcd3204240111633d8f0c2e872195913",
+        "bytes": 165,
+        "sha256": "85ad1e2d7c2e5e19949c2824742339fead52b813cd084b4f49a111a8cc25b041"
+      }
+    },
+    {
+      "name": "turnMergeExt",
+      "kind": "macro",
+      "private": false,
+      "pin": {
+        "git_blob": "671feba969f172c9154b1ca54b3bc6ad8e7d5ae8",
+        "bytes": 152,
+        "sha256": "85c98cd3b7e5b95cbd2a168b31fd981d1b7d21506c3d0c0d22d0109fb245c601"
+      }
+    },
+    {
+      "name": "turnMergeLiftedStep",
+      "kind": "macro",
+      "private": false,
+      "pin": {
+        "git_blob": "17c2735021e2018030d428fe90faa19dfb0ec3ba",
+        "bytes": 170,
+        "sha256": "49c4d1f9ba9506b8d10c78503bb59cc50b311674879108c1b7722b0b60d9feb5"
+      }
+    },
+    {
+      "name": "block",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "b41c371d55689ad3dabdec8c2eb980ee862ba34a",
+        "bytes": 65,
+        "sha256": "7b6c53382768b94c91d429b406914b17a197353542b2b42d913ae0c51d75d33c"
+      }
+    },
+    {
+      "name": "nextBlock",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "6ca5301f25a2bc847da3ac2b1bf8ad9c1f054070",
+        "bytes": 73,
+        "sha256": "a086f891a7c0ea2cfb7788b6c8d05affabc37cd21655c09fe97fc499d29aca61"
+      }
+    },
+    {
+      "name": "prevBlock",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "70f91a04822f0a258f7aef7ea96506db63343aea",
+        "bytes": 74,
+        "sha256": "cfa2e756e497cd491339f4c5d78eb9c96697394b80cd4a07dd743d308a8bd4bd"
+      }
+    },
+    {
+      "name": "index",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "80d21efea2c4513f710f694f6cd3107d1728b19f",
+        "bytes": 83,
+        "sha256": "11eeed3599872ed122cef5105b62c99261576f90265b5c73955810174f5604f5"
+      }
+    },
+    {
+      "name": "next80",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "39bffd34149c9e27cfa8cc68bdae33adba6fbd15",
+        "bytes": 73,
+        "sha256": "2e017b2f875bd46d2f65d36556d42d77df88b32ae444b2316ba5e499c5ef21b8"
+      }
+    },
+    {
+      "name": "ports",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "c3e023cf81384fbd74d063e543e11ded1569292d",
+        "bytes": 123,
+        "sha256": "330b9fc31035622ff9fe2cbebd28fee2f63a4350269ba1e06bc01838af3693c8"
+      }
+    },
+    {
+      "name": "phaseColumn",
+      "kind": "def",
+      "private": false,
+      "pin": {
+        "git_blob": "f9e5df82f469bcca0ace5914c7a5c7a482df0d87",
+        "bytes": 120,
+        "sha256": "1b6dc14e4c5aa2c2d59b0421c595c2e0bd6fb2f27f73a60ced7e5af75db3d2b5"
+      }
+    },
+    {
+      "name": "mergeProfile",
+      "kind": "def",
+      "private": false,
+      "pin": {
+        "git_blob": "bdb100c40325d860354b435329aa6b02c934fb22",
+        "bytes": 94,
+        "sha256": "250e8edcc960f2e5cbbe258095248a8c681a256eb977dd3d704fbbf0196854e8"
+      }
+    },
+    {
+      "name": "lowProfile",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "c430084fbe9427b662d861cd27627066fb2eb60f",
+        "bytes": 100,
+        "sha256": "018d7d981f0d66a1d8ef8e0cbc07cf80a17b31eea51078b120e9fc6d39acb0e6"
+      }
+    },
+    {
+      "name": "highProfile",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "659f630881f861454e2fe698be96cf71b64a0366",
+        "bytes": 101,
+        "sha256": "d7a9975e3ac7e15a3fa77571ba159fe1b7a6647870f443fa984b4b956c84218a"
+      }
+    },
+    {
+      "name": "impossibleProfile",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "96b198f5591b0be8d0d0e351c5792e91e5946c19",
+        "bytes": 108,
+        "sha256": "b237c40f2efbac3b1a305a198e2702406187ccda2012a164c287e61cf64d7e47"
+      }
+    },
+    {
+      "name": "lowSecond",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "da1653f82e7de984c13a4238730cbb52ec31e9df",
+        "bytes": 161,
+        "sha256": "7a47621bb0d886d11e93b516e64f25dc01494c7796526635f216872a37b791fa"
+      }
+    },
+    {
+      "name": "highSecond",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "9e171f401571a2b1385067345d00ffa416e8c6b9",
+        "bytes": 199,
+        "sha256": "d5b22f5de74fcf2b01ec5b875e9e070e9936dd4f616038c8089ec8b12b39b4d5"
+      }
+    },
+    {
+      "name": "Four",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "d6964f3cf9d64e530b870f5db9cb994dae23f71b",
+        "bytes": 189,
+        "sha256": "a63ca53a3f04150f7e1eeb0c1d650777975ab5ef3f22f56563cbd7c649431aee"
+      }
+    },
+    {
+      "name": "bit_cases",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "867281c93e44ec21fb02c5eeced993668f41eac3",
+        "bytes": 196,
+        "sha256": "3cfce302df7a1960158413bd9cc436d463c290b12198c779f04b92ffa4a8b70b"
+      }
+    },
+    {
+      "name": "phase_index",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "f2b180e8c6661909004dad63993ab8415e86fb9c",
+        "bytes": 109,
+        "sha256": "582a63641a3cd726c045f54b89d94289c3cd1175ca36bb4623e712603b3ca1b6"
+      }
+    },
+    {
+      "name": "block_index",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "41b614dd0b8aeb4b13467fd4442dd5c86faa8e2b",
+        "bytes": 126,
+        "sha256": "ea4d9b218baa416afc999e32f35f204a34b54db76b2d9c0305a2016e66f20a58"
+      }
+    },
+    {
+      "name": "next_prev",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "5f6b54e65bc395c6030ad549bfa1cf8999e3a74d",
+        "bytes": 143,
+        "sha256": "8f929c61d4d13bef41fcf4c420c2d7102aa4c5de0fab4a421f1ef07a805d4cd7"
+      }
+    },
+    {
+      "name": "next_index_zero",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "d8f5be5f60af7fb3a99a4c161b80c4eec94a01e1",
+        "bytes": 128,
+        "sha256": "9fd30529a48c76179a39469b17c8dd3526b50087015e811282ab23fec18c0cd8"
+      }
+    },
+    {
+      "name": "next_index_one",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "a9d6c9c9fc39606dfada86fd2d6ee492a53bebb4",
+        "bytes": 127,
+        "sha256": "e321f83cee1ea2dcfeb1c1ab27b064091cf1de17879f54be08114c9fc5f9c678"
+      }
+    },
+    {
+      "name": "next_index_two",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "49ce443658c30c997b8abc15e7ed2288f9923349",
+        "bytes": 127,
+        "sha256": "53435d1290e05e31e05d7dc68a79c020f81a22cd9b6ce67292b9fad01a212b23"
+      }
+    },
+    {
+      "name": "next_index_three",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "d4702699aae0b607c9940830d5bc5cffa02bc7e4",
+        "bytes": 156,
+        "sha256": "a1667df51b932770a4d7b1229e469ee854fde648e45099b0689de4610bec6ff6"
+      }
+    },
+    {
+      "name": "phase_step",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "545284b07d44e1dfac9d527b5205e86ae55afe03",
+        "bytes": 234,
+        "sha256": "8bb12c8d10a0ff0b1cac1a6c91411dff7aadcab3e677e1f6e70943a36a115c78"
+      }
+    },
+    {
+      "name": "blocks",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "e43c8308068c13efc4e85061b2f2568ad2575467",
+        "bytes": 882,
+        "sha256": "a71b42e0a36cfcf8114152a8f60b2501debc80355e9650807ac21048b33ad071"
+      }
+    },
+    {
+      "name": "decreasing_constant",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "40d49796e8e59e586ecce731d9e45db37efc466f",
+        "bytes": 487,
+        "sha256": "cf6ba8b8a4d6ecf76f311f259cfeb73bd542d981490623072a86a970dee63f02"
+      }
+    },
+    {
+      "name": "turn_start",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "f3c7576260cde8b157756d980f15a901266023c8",
+        "bytes": 584,
+        "sha256": "5e9538e8d3b5786294594745e1fcfa7ff89dd21b127ed7cf4a4977e9e6185d77"
+      }
+    },
+    {
+      "name": "turn_pair_constraints",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "ad9a416c47597677284cbb1ac934224deb589b34",
+        "bytes": 1255,
+        "sha256": "a258e9b468f0abc3416cac4ca31edd6939afd2b18529d72e21b707227698323a"
+      }
+    },
+    {
+      "name": "turn_one_tail",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "3d39d9c4387ab07ec0c4f2e887452bdddf8b2891",
+        "bytes": 491,
+        "sha256": "0298d32210ca349a6e04af6567e7c211b1318f339aaf136f666fca55b926adf2"
+      }
+    },
+    {
+      "name": "turn_one_seam",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "62c122b85299a0f6fd596d2ab0e1b02426c62bd8",
+        "bytes": 513,
+        "sha256": "4c4f5cc017d429023c702a775472ddedc0dd99f08c696b81ebaf7f5c5fb54928"
+      }
+    },
+    {
+      "name": "caseProfile",
+      "kind": "def",
+      "private": true,
+      "pin": {
+        "git_blob": "11507a2ad666e16a2e7c6305053f14b72b90f29e",
+        "bytes": 183,
+        "sha256": "b520befcddf2dbee9a81056b6b3dc2cf250090691ab6c91c7dc4e8bfcde26f95"
+      }
+    },
+    {
+      "name": "constant_block",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "dfcc0f026559f1492295bd8c73b79f2bcea099e1",
+        "bytes": 1639,
+        "sha256": "be6cb58c2e9172cb2c0c87102258e5c36f9ca98a30da5e3f68fb3ccc2118db83"
+      }
+    },
+    {
+      "name": "turn_index",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "b4fa7c2a2b6a0b9c3720a6b3cee99f1d9a6562de",
+        "bytes": 608,
+        "sha256": "3cb8435fa206a6bbfd6b4a7025ad0022bca1f1866854f3f8ae413e07bb1e771b"
+      }
+    },
+    {
+      "name": "impossible_start",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "3c28ec734eb57c95c9a62b7436392e7fcc09aa6f",
+        "bytes": 370,
+        "sha256": "c67c5c2a5de5aa5405653e3c10950c7d252238ad83121d9e86351143e56bb446"
+      }
+    },
+    {
+      "name": "impossible_exit",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "d476306d1c6fb7393ea659dcd9ef0b25d1359f68",
+        "bytes": 393,
+        "sha256": "31a13e34ee1918380ea0edf10374fc6cab03c28996426e26850059b3bbad1280"
+      }
+    },
+    {
+      "name": "no_impossible_incoming",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "e65221471a26a5957746bf7643f677d6715baa11",
+        "bytes": 718,
+        "sha256": "77a4326835029e28580447dd8e3e7c9a7ab6a8764722f08004d0b3c2ad48faab"
+      }
+    },
+    {
+      "name": "turn_two_incoming_cases",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "83869566b225f6586f63b1b01b98a0ce646b538f",
+        "bytes": 4666,
+        "sha256": "6e0323b30a43d2d1a59cc2facac7d18c13d280a26f4de4e05f7dcd77df369642"
+      }
+    },
+    {
+      "name": "low_start",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "8c6505fe7e6da39f39351a3072572092efcc7494",
+        "bytes": 358,
+        "sha256": "8d423c9821d10bff26c045fde1c3b54c2ea75cb17e1ffde269089cafb72829e4"
+      }
+    },
+    {
+      "name": "high_start",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "6b2d5f326b7ffbd7b95e72aa1956af3dae9ec449",
+        "bytes": 360,
+        "sha256": "5a560994abc2d591f6079b145f663c5b527dbf66123c54ee34ca2c668358ffc7"
+      }
+    },
+    {
+      "name": "low_block",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "c6f70e8e754411c611a634ec9ca77521736a1705",
+        "bytes": 590,
+        "sha256": "9a96e99dd5876c81772af859a97ea7de7bd793e492be0d28e36e5f91c486e613"
+      }
+    },
+    {
+      "name": "high_block",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "cf2c74c27e04a1d82d1e78c4e7b495f7f7507508",
+        "bytes": 667,
+        "sha256": "a4c239854b7b8544c4824c71421bdeeb5bf9eebaa482bd40542f62718bef5cdc"
+      }
+    },
+    {
+      "name": "low_incoming",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "c966ac99432074a8695b98cebca1ee3173668b34",
+        "bytes": 1220,
+        "sha256": "1fdd64cf933fa9123cd66cbe16161fe50091ac0b1cfeddd53ed58ba78ee966db"
+      }
+    },
+    {
+      "name": "high_incoming",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "e82b508ef45dbd126bd0f694a4bc22b2a52ac625",
+        "bytes": 1350,
+        "sha256": "fdf9c137b62768324cfa1924d77cbfa950b1436689da7833af106c89614be4d1"
+      }
+    },
+    {
+      "name": "high_second_impossible",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "2fa9135a3e45b06aee17017b44cb90d82809128e",
+        "bytes": 494,
+        "sha256": "846fc50d8e5c6d662091c9e99b0f3933b580c67b83319983254a59ab1e7fcb48"
+      }
+    },
+    {
+      "name": "high_second_no_incoming",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "484628f9d0763ceba8ee19cd8648e91d1ffe7ed5",
+        "bytes": 702,
+        "sha256": "5fadfb8ecfd02f9000f71364c7123b37a213142c3f378d507df5a3f27dbdfc1e"
+      }
+    },
+    {
+      "name": "low_second_start",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "557d468d02c39ebd42fa1e530e407e68bbfcd238",
+        "bytes": 451,
+        "sha256": "c426962d375428965d6f75777f939618de5cf5bbb1413227fd78fae72c612211"
+      }
+    },
+    {
+      "name": "low_second_pair",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "357bd8c39c2e4050e8df7e0e420afe14a051c543",
+        "bytes": 924,
+        "sha256": "f9b8fdd6bf076d02276c83586f103a9a8ead48bc4b01a9dfa4d7caf3a074c0de"
+      }
+    },
+    {
+      "name": "low_second_zero_impossible",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "ba762968016d670d1c9eb6fff657b6b96bc9838b",
+        "bytes": 616,
+        "sha256": "20399466429e77a32b06a83d87f41e96adb6b5c8e0781de3cf5ed0cc728e2114"
+      }
+    },
+    {
+      "name": "low_second_one",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "40f406a2e8c66c9b2615762d4d42876b19031aea",
+        "bytes": 542,
+        "sha256": "15abf5a87a3aa047fb50b42fd299014e268016e4c0024290708bf126f36cef1a"
+      }
+    },
+    {
+      "name": "low_second_two_incoming",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "c1f6af999435d0c5fa8fe2b4990f0816d894a80b",
+        "bytes": 2729,
+        "sha256": "a2ecdf9582a4b2436ff7979ebde1f513a433a8e635201e7aaf8891cc171f0e37"
+      }
+    },
+    {
+      "name": "turn_four_incoming_merge",
+      "kind": "theorem",
+      "private": false,
+      "pin": {
+        "git_blob": "c551cd68d630f068068b73511d67e378433146e7",
+        "bytes": 870,
+        "sha256": "99a88e835d5a4f55fdb35787a6e06c18d14fdf26b407328804e0ec65ad0c6634"
+      }
+    },
+    {
+      "name": "constant_link",
+      "kind": "theorem",
+      "private": true,
+      "pin": {
+        "git_blob": "896f6abd32c1d0fa1049e0f881a991c7d45f7847",
+        "bytes": 1473,
+        "sha256": "fdfce266accc8d9b8ad7f517a2253fde7bb6fdc2f9616ab9fd87b9f6333e20bb"
+      }
+    },
+    {
+      "name": "turn_merge_construct",
+      "kind": "theorem",
+      "private": false,
+      "pin": {
+        "git_blob": "95c357fe55537970684d8a57235ed4e04fe2080e",
+        "bytes": 590,
+        "sha256": "15da6b77d876edd4fc0547370c0f9ffb103ad63c0cd4e0354a00409d97f95315"
+      }
+    },
+    {
+      "name": "turn_branch_one_construct",
+      "kind": "theorem",
+      "private": false,
+      "pin": {
+        "git_blob": "59aa58c593f8f553404229e76a0c998e89c68308",
+        "bytes": 1468,
+        "sha256": "b7b60053d7a8873a24abacbee61eadafb5947729a29d3535c01459af5285ad64"
+      }
+    }
+  ],
+  "selected_import": {
+    "module": "CompactRootOneFourthLayer",
+    "source": {
+      "git_blob": "aa6f01b379021058b73afa429bea7b0f4e2c4d51",
+      "bytes": 13709,
+      "sha256": "ce41740ecbfec96720200bcf4ec2c0cf09fc1c3a549daa8d4c1f0098b52c9a18"
+    },
+    "audit": {
+      "git_blob": "b6929693c828d15ec6564e774f9b451a1702e358",
+      "bytes": 1373,
+      "sha256": "f3c9a8c8ad7cfdeeef197f6f7837ac15adf4214b09ebefa0a4705583c070cade"
+    },
+    "status": "PENDING ORIGINAL COMPILATION"
+  },
+  "accepted_upstream": [
+    {
+      "module": "CompactRootPredecessor",
+      "source": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "registry": "ca34b4191c144d36138af214cd83a4cfedf657e3",
+      "qualification": "d060aa6cd73124167a0839295ea1c3723edd26a0"
+    },
+    {
+      "module": "CompactRootSecondLayer",
+      "source": {
+        "git_blob": "c01b48cc6dfa40b40f58bf7031bd1a4f6001598c",
+        "bytes": 6728,
+        "sha256": "7bf56881a7724d787dda66b5b6c0a46a9df2766abd934542fdf177dcf16052be"
+      },
+      "registry": "432135bd029929d5fe14dc2b0301734ef8d48f4f"
+    },
+    {
+      "module": "CompactRootThirdLayer",
+      "source": {
+        "git_blob": "2f28677f017e8087e6ca0c7bb779f8191a186d0c",
+        "bytes": 8307,
+        "sha256": "8d1c56c0ce45c428401515fd98169d455f77348198dd13edd48e9c66d665f900"
+      },
+      "registry": "c2f39ce4a49279827b889c31dff8916b4e6d3030",
+      "status": "ROOT-REPORTED ORIGINAL THREE-STAGE PASS; NO BODY REPLAY HERE"
+    }
+  ],
+  "suppliers": [
+    {
+      "module": "CompactRootPredecessor",
+      "status": "ACCEPTED_INTERFACE_REUSED",
+      "whole_source_pin": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "regions": [
+        {
+          "name": "Block",
+          "text": "abbrev Block := Fin 20\n",
+          "pin": {
+            "git_blob": "8f2452198bf96ab687bc2daac9b493d0f9fedc92",
+            "bytes": 23,
+            "sha256": "6cb5b729857ec20e8dd987a204bb042bc2368f0ce33ee31e1661d9fd842f1987"
+          }
+        },
+        {
+          "name": "Bit",
+          "text": "abbrev Bit := Fin 2\n",
+          "pin": {
+            "git_blob": "33d0adf5a9fecf3836fa72513ce3a042c6a11744",
+            "bytes": 20,
+            "sha256": "34408694568da60880dd93ef2ea40f72f6d1a644d7967e3b6cba9e2b3735f342"
+          }
+        },
+        {
+          "name": "Time80",
+          "text": "abbrev Time80 := Fin 80\n\n",
+          "pin": {
+            "git_blob": "93a36d6e1de6cf5a088fed0c40b0437c04c3d9d0",
+            "bytes": 25,
+            "sha256": "0bfac6fb908f057e68f4e9872bac0c8c92dd979d84983d57f9a77b23dac8a725"
+          }
+        },
+        {
+          "name": "liftEighty",
+          "text": "def liftEighty {α : Type} (f : Time80 → α) : Time → α :=\n  fun i => f ⟨i.val%80, by omega⟩\n\n",
+          "pin": {
+            "git_blob": "9f548607d5538d951476e3467e1acd05034bf27d",
+            "bytes": 103,
+            "sha256": "ae47eca18171516dce47b63c800080b1e225e1cf4382b3f07370de7fe6fa2fd3"
+          }
+        },
+        {
+          "name": "predecessorProfile",
+          "text": "def predecessorProfile (a e : Block → Bit) (i : Time80) : Port :=\n  let j := block i\n  match i.val%4 with\n  | 0 => ⟨(e j).val, 1, 3+5*(a j).val+(e j).val⟩\n  | 1 => ⟨0, (a j).val, 0⟩\n  | 2 => ⟨1, 0, 6+2*(a (nextBlock j)).val⟩\n  | _ => ⟨(a (nextBlock j)).val, 0, 0⟩\n\n",
+          "pin": {
+            "git_blob": "56e33216f8bfe47cebc5778f92033fa910c50692",
+            "bytes": 283,
+            "sha256": "66da7c6daec6ba625b52d52f2939554ccc246279b28e1db5def4b0e511624860"
+          }
+        },
+        {
+          "name": "cyclic_mono_constant",
+          "text": "private theorem cyclic_mono_constant (a : Block → Bit)\n    (hm : ∀ j, (a j).val ≤ (a (nextBlock j)).val) :\n    ∀ j, a j = a 0 := by\n  have walk (n : Nat) : ∀ j : Block,\n      (a j).val ≤ (a ⟨(j.val+n)%20, by omega⟩).val := by\n    induction n with\n    | zero =>\n      intro j\n      simpa only [Nat.add_zero,Nat.mod_eq_of_lt j.isLt] using Nat.le_refl (a j).val\n    | succ n ih =>\n      intro j\n      have hh := hm ⟨(j.val+n)%20,by omega⟩\n      have he : nextBlock ⟨(j.val+n)%20,by omega⟩ =\n          (⟨(j.val+(n+1))%20,by omega⟩ : Block) := by\n        apply Fin.ext\n        dsimp [nextBlock]\n        omega\n      rw [he] at hh\n      exact Nat.le_trans (ih j) hh\n  intro j\n  have hl : (a 0).val ≤ (a j).val := by\n    simpa only [Fin.val_zero,Nat.zero_add,Nat.mod_eq_of_lt j.isLt] using walk j.val 0\n  have hu := walk (20-j.val) j\n  have he : (j.val+(20-j.val))%20 = 0 := by have := j.isLt; omega\n  have hu' : (a j).val ≤ (a 0).val := by\n    simpa only [he] using hu\n  apply Fin.ext\n  exact Nat.le_antisymm hu' hl\n\n",
+          "pin": {
+            "git_blob": "100b417d9a7c59f1d7e3171ab6ed212c06cae55b",
+            "bytes": 1042,
+            "sha256": "968153f9cf0021e3c58f4ef3b48a46f34ecd516a17fec351837152ee65e512c8"
+          }
+        },
+        {
+          "name": "four_ext",
+          "text": "private theorem four_ext {α : Type} (f g : Time80 → α)\n    (h0 : ∀ j, f (index j 0) = g (index j 0))\n    (h1 : ∀ j, f (index j 1) = g (index j 1))\n    (h2 : ∀ j, f (index j 2) = g (index j 2))\n    (h3 : ∀ j, f (index j 3) = g (index j 3)) : f = g := by\n  funext i\n  let j := block i\n  have hc : i.val%4=0 ∨ i.val%4=1 ∨ i.val%4=2 ∨ i.val%4=3 := by omega\n  rcases hc with hc|hc|hc|hc\n  · have hi : i = index j 0 := by apply Fin.ext; dsimp [index,j,block]; omega\n    rw [hi]\n    exact h0 j\n  · have hi : i = index j 1 := by apply Fin.ext; dsimp [index,j,block]; omega\n    rw [hi]\n    exact h1 j\n  · have hi : i = index j 2 := by apply Fin.ext; dsimp [index,j,block]; omega\n    rw [hi]\n    exact h2 j\n  · have hi : i = index j 3 := by apply Fin.ext; dsimp [index,j,block]; omega\n    rw [hi]\n    exact h3 j\n\n",
+          "pin": {
+            "git_blob": "b53dd3c62ebc438902dd86ddbd118d6f9e0d05d6",
+            "bytes": 825,
+            "sha256": "9149b8db46d12b7ba092767d0882cb910ad7459dd75d79402395039718bae3ac"
+          }
+        },
+        {
+          "name": "lifted_column_step",
+          "text": "private theorem lifted_column_step (p q : Time80 → Port) (y : Time80 → Nat)\n    (h : Link (liftEighty p) (liftEighty y) (liftEighty q)) (i : Time80) :\n    Step i.val (p i) (y i) (y (next80 i)) (q i) := by\n  have hi : i.val < 240 := by have := i.isLt; omega\n  have hh := h ⟨i.val,hi⟩\n  have hm : i.val%80 = i.val := Nat.mod_eq_of_lt i.isLt\n  have ht : ((i.val+1)%240)%80 = (i.val+1)%80 := by omega\n  simpa only [liftEighty,tick,next80,hm,ht] using hh\n\n",
+          "pin": {
+            "git_blob": "ad5304f7615300b67ba4ca8df7b8b868efa8d6be",
+            "bytes": 459,
+            "sha256": "ad3939146eb66c63f5faccd7becb0b58ccd85f76d89c65b096820e5dd0e5c244"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactRootSecondLayer",
+      "status": "ACCEPTED_INTERFACE_REUSED",
+      "whole_source_pin": {
+        "git_blob": "c01b48cc6dfa40b40f58bf7031bd1a4f6001598c",
+        "bytes": 6728,
+        "sha256": "7bf56881a7724d787dda66b5b6c0a46a9df2766abd934542fdf177dcf16052be"
+      },
+      "regions": [
+        {
+          "name": "branchOneInner",
+          "text": "def branchOneInner : Time80 → Port :=\n  predecessorProfile (fun _ => 1) (fun _ => 0)\n\n",
+          "pin": {
+            "git_blob": "3603a925763a0895ccbe0c6de861aa838d1500ad",
+            "bytes": 88,
+            "sha256": "8f27dadddc92be8466d86a82333cec658d970bf63e2373eba56b264544e5fbf8"
+          }
+        }
+      ]
+    },
+    {
+      "module": "CompactRootOneFourthLayer",
+      "status": "SOURCE_ONLY_PENDING",
+      "whole_source_pin": {
+        "git_blob": "aa6f01b379021058b73afa429bea7b0f4e2c4d51",
+        "bytes": 13709,
+        "sha256": "ce41740ecbfec96720200bcf4ec2c0cf09fc1c3a549daa8d4c1f0098b52c9a18"
+      },
+      "regions": [
+        {
+          "name": "block",
+          "text": "private def block (i : Time80) : Block := ⟨i.val/4,by omega⟩\n",
+          "pin": {
+            "git_blob": "b41c371d55689ad3dabdec8c2eb980ee862ba34a",
+            "bytes": 65,
+            "sha256": "7b6c53382768b94c91d429b406914b17a197353542b2b42d913ae0c51d75d33c"
+          }
+        },
+        {
+          "name": "turnProfile",
+          "text": "def turnProfile (f : Block → Bit) (i : Time80) : Port :=\n  match i.val%4 with\n  | 0 => ⟨(f (block i)).val,1,8+(f (block i)).val⟩\n  | 1 => ⟨1,0,0⟩\n  | 2 => ⟨0,1,0⟩\n  | _ => ⟨1,0,0⟩\n\n",
+          "pin": {
+            "git_blob": "1439b9b0dd7797ad224735cfac0ab3ebf824d006",
+            "bytes": 199,
+            "sha256": "447315d764119d527760a5f115031439267a777156af2534c721af1d830f7dcf"
+          }
+        }
+      ]
+    },
+    {
+      "module": "W20Spatial.Port",
+      "status": "EXISTING_PROVIDER_NO_REPLAY",
+      "whole_source_pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "regions": [
+        {
+          "name": "Port",
+          "text": "structure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq\n\n",
+          "pin": {
+            "git_blob": "e9fee620d7a0b7b8b4c8aa7f6a1d64f95ff393e0",
+            "bytes": 81,
+            "sha256": "6045bd3143c3f07fe2c64e9c93f462213a433abd8158be1fe56ef4bc83d14286"
+          }
+        },
+        {
+          "name": "Legal",
+          "text": "def Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)\n\n",
+          "pin": {
+            "git_blob": "b6ee9877e27bcc226732938c75a69ce3e3065a12",
+            "bytes": 69,
+            "sha256": "e66ce11df6969ae33460a9de43c10e86aeca841207ab0e43f31280a8bb5f4512"
+          }
+        },
+        {
+          "name": "Valid",
+          "text": "def Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay\n\n",
+          "pin": {
+            "git_blob": "1383d461a124117422de480b155504a5a597ddfd",
+            "bytes": 88,
+            "sha256": "d0974308cfd317c8e3dd4b1d0f5960475b69ff91bcad7c24f8f0005da5b0f504"
+          }
+        },
+        {
+          "name": "Emit",
+          "text": "def Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y\n\n",
+          "pin": {
+            "git_blob": "73e3605be792dd37aaaf87484d7ce98eba839a1c",
+            "bytes": 141,
+            "sha256": "7490a25ac391e0116830770f569901606e43098ebe27a3acc3c037145a0c99f7"
+          }
+        },
+        {
+          "name": "Bind",
+          "text": "def Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h\n\n",
+          "pin": {
+            "git_blob": "2c76c34d6dfa3b752acc8fc8e16afb8336a991a2",
+            "bytes": 112,
+            "sha256": "41e1fa7311fff0443570a1c4b44de75a38969798bf1908aa6a291f256603a414"
+          }
+        }
+      ]
+    },
+    {
+      "module": "W20Spatial.Edge",
+      "status": "EXISTING_PROVIDER_NO_REPLAY",
+      "whole_source_pin": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "regions": [
+        {
+          "name": "Step",
+          "text": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay\n\n",
+          "pin": {
+            "git_blob": "4802e2fa8ada17ba75b505d0531faec1042353ec",
+            "bytes": 236,
+            "sha256": "60364be17289d267d93816af4e6b931185fd7d80d929259a4bf903df866f787d"
+          }
+        }
+      ]
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "status": "EXISTING_PROVIDER_NO_REPLAY",
+      "whole_source_pin": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "regions": [
+        {
+          "name": "Time",
+          "text": "abbrev Time := Fin 240\n",
+          "pin": {
+            "git_blob": "1002e5bb6c61292154a726eb3283803155b10faf",
+            "bytes": 23,
+            "sha256": "61160cfede5a35260c3ebbcc248e02baeae57034b90fbc5dc999ea3abe2f3f62"
+          }
+        },
+        {
+          "name": "Column",
+          "text": "abbrev Column := Time → Nat\n",
+          "pin": {
+            "git_blob": "4c145af52e502901b91ee642df754e526649d1ef",
+            "bytes": 30,
+            "sha256": "89fcf56551d3c4d4e3ce6c58c7bdd913e8055f3642a64039dfc0a0ff6340d9b0"
+          }
+        },
+        {
+          "name": "Profile",
+          "text": "abbrev Profile := Time → Port\n",
+          "pin": {
+            "git_blob": "e5e34a860d36028fe8b43c3b1212f07ece1e40a0",
+            "bytes": 32,
+            "sha256": "a5f69efb34f0a7ccb185bba159ec580382360d3ff90931a6e8297233909dbabf"
+          }
+        },
+        {
+          "name": "tick",
+          "text": "def tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩\n\n",
+          "pin": {
+            "git_blob": "f3499f485b655092d35bc5a955b342aaa122acaf",
+            "bytes": 81,
+            "sha256": "42163b12473618f9dd023296ddb9b91125252414e89d2282b1262d9a1a9e92e1"
+          }
+        },
+        {
+          "name": "Link",
+          "text": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)\n\n",
+          "pin": {
+            "git_blob": "7df6535aff6943c9173dae5ed2da26b77d89c6df",
+            "bytes": 112,
+            "sha256": "5b9782d881625791252a3936d5a2b7b90fa90cd0d203b9b936ba024a92471b6b"
+          }
+        }
+      ]
+    },
+    {
+      "module": "P196.W20ScalarT240.Spec",
+      "whole_source_pin": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "status": "EXISTING_PROVIDER_SOURCE_REUSED_NO_REPLAY",
+      "regions": [
+        {
+          "name": "clock",
+          "text": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0",
+          "pin": {
+            "git_blob": "656b1a4a5632c71582c7f6efb14f1e7e0639eabd",
+            "bytes": 55,
+            "sha256": "0e9245ce159fb81edbe9d11c757dcefac52c2e2781a5ff2d04fd972e90b28bed"
+          }
+        },
+        {
+          "name": "advance",
+          "text": "def advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0",
+          "pin": {
+            "git_blob": "a7865150d577376755830542fb8356b989588d09",
+            "bytes": 57,
+            "sha256": "6b8aea8d18ab177053c84208354394dc5de6657ccef807e0aa86966bfb7b39aa"
+          }
+        }
+      ]
+    }
+  ],
+  "source_findings": [
+    "The actual first layer supplies g from its phase-one high carry and e from its phase-zero low carry. They are not fresh ports chosen for the conclusion.",
+    "The first outward column has x0=5g+9f, x1=9+5g, x2=9. The next incoming column forces g[next]≤g[current]. The accepted cyclic20 supplier makes g constant.",
+    "With g=0, f is cyclic monotone and constant. With g=1, the actual next first value of the second column forces f[nextnext]=f[next] and e[next]=f[next].",
+    "The four constant cases reduce to mergeProfile, impossibleProfile, lowProfile, or highProfile. impossibleProfile cannot supply its actual next first coefficient18.",
+    "An actual incoming Link into highProfile gives highSecond. Its first three original Steps contradict the carry equations, so the supplied third Link removes that case.",
+    "An actual incoming Link into lowProfile gives lowSecond z. Two more actual Links force z constant; the zero case conflicts with the next actual outer first value0, and the one case equals branchOneInner.",
+    "The merge construction and three-column B-to-Turn0 construction retain all original Step equations and both carries. They are spatial paths only.",
+    "The statement is finite and explicitly period80 through liftEighty. It does not prove a closed collection under arbitrary further columns, a donor attachment, or an original decimal return."
+  ],
+  "pre_freeze_source_correction": {
+    "before": {
+      "git_blob": "09a24fbb54205b2a6e7ca5aff9bad0fa5a834d45",
+      "bytes": 31775,
+      "sha256": "1cc5fd9ccc1593992ff8f3561af14e6e889c5ddfea88e216dc215d0ec26bf539"
+    },
+    "after": {
+      "git_blob": "9271916352c7b5b2e7ed61dd9083bad8ccde3b24",
+      "bytes": 32111,
+      "sha256": "3d6601253835a932c8327b3e9b8f8cde555b5c41f1c5c9d3784fdcf476edb8af"
+    },
+    "changes": [
+      {
+        "before": "  · change p0=⟨1,0,1⟩ ∧ p1=⟨1,0,0⟩ ∧ p2=⟨0,1,1⟩ ∧ p3=⟨0,1,0⟩",
+        "after": "  · change (⟨l0,h0,d0⟩ : Port)=⟨1,0,1⟩ ∧ (⟨l1,h1,d1⟩ : Port)=⟨1,0,0⟩ ∧ (⟨l2,h2,d2⟩ : Port)=⟨0,1,1⟩ ∧ (⟨l3,h3,d3⟩ : Port)=⟨0,1,0⟩",
+        "reason": "After rcases, use the surviving Port constructor fields in the explicit change target."
+      },
+      {
+        "before": "  · change p0=⟨0,0,5⟩ ∧ p1=⟨1,1,0⟩ ∧ p2=⟨0,1,3⟩ ∧ p3=⟨1,1,0⟩",
+        "after": "  · change (⟨l0,h0,d0⟩ : Port)=⟨0,0,5⟩ ∧ (⟨l1,h1,d1⟩ : Port)=⟨1,1,0⟩ ∧ (⟨l2,h2,d2⟩ : Port)=⟨0,1,3⟩ ∧ (⟨l3,h3,d3⟩ : Port)=⟨1,1,0⟩",
+        "reason": "After rcases, use the surviving Port constructor fields in the explicit change target."
+      },
+      {
+        "before": "  · change p0=⟨1,1,0⟩ ∧ p1=⟨1,0,0⟩ ∧ p2=⟨0,1,0⟩ ∧ p3=⟨1,0,0⟩",
+        "after": "  · change (⟨l0,h0,d0⟩ : Port)=⟨1,1,0⟩ ∧ (⟨l1,h1,d1⟩ : Port)=⟨1,0,0⟩ ∧ (⟨l2,h2,d2⟩ : Port)=⟨0,1,0⟩ ∧ (⟨l3,h3,d3⟩ : Port)=⟨1,0,0⟩",
+        "reason": "After rcases, use the surviving Port constructor fields in the explicit change target."
+      },
+      {
+        "before": "  · change p0=⟨1,1,5⟩ ∧ p1=⟨1,1,0⟩ ∧ p2=⟨0,1,8⟩ ∧ p3=⟨0,1,0⟩",
+        "after": "  · change (⟨l0,h0,d0⟩ : Port)=⟨1,1,5⟩ ∧ (⟨l1,h1,d1⟩ : Port)=⟨1,1,0⟩ ∧ (⟨l2,h2,d2⟩ : Port)=⟨0,1,8⟩ ∧ (⟨l3,h3,d3⟩ : Port)=⟨0,1,0⟩",
+        "reason": "After rcases, use the surviving Port constructor fields in the explicit change target."
+      }
+    ],
+    "reason": "Four explicit change targets referred to port names already destructed by rcases. The surviving constructor fields were substituted before freezing; no compiler invocation occurred."
+  },
+  "static_checks": [
+    {
+      "name": "source full identity",
+      "pass": true
+    },
+    {
+      "name": "audit full identity",
+      "pass": true
+    },
+    {
+      "name": "56 declarations, three complete public types",
+      "pass": true
+    },
+    {
+      "name": "full types and axiom audits",
+      "pass": true
+    },
+    {
+      "name": "no sorry/admit/native_decide/custom axiom",
+      "pass": true
+    },
+    {
+      "name": "qualified Bind",
+      "pass": true
+    },
+    {
+      "name": "three accepted canonical private names",
+      "pass": true
+    },
+    {
+      "name": "four same Link witnesses",
+      "pass": true
+    },
+    {
+      "name": "original Fin240 lift",
+      "pass": true
+    },
+    {
+      "name": "phase3 next block",
+      "pass": true
+    },
+    {
+      "name": "whole Fin wrap",
+      "pass": true
+    },
+    {
+      "name": "actual g carry",
+      "pass": true
+    },
+    {
+      "name": "actual e carry",
+      "pass": true
+    },
+    {
+      "name": "derived g constancy",
+      "pass": true
+    },
+    {
+      "name": "actual next second-column value",
+      "pass": true
+    },
+    {
+      "name": "derived f constancy",
+      "pass": true
+    },
+    {
+      "name": "same Valid bits",
+      "pass": true
+    },
+    {
+      "name": "dead actual next18",
+      "pass": true
+    },
+    {
+      "name": "third Link kills high",
+      "pass": true
+    },
+    {
+      "name": "two remaining Links in low",
+      "pass": true
+    },
+    {
+      "name": "low actual next0",
+      "pass": true
+    },
+    {
+      "name": "original B conclusion",
+      "pass": true
+    },
+    {
+      "name": "merge column",
+      "pass": true
+    },
+    {
+      "name": "first B column",
+      "pass": true
+    },
+    {
+      "name": "middle B column",
+      "pass": true
+    },
+    {
+      "name": "last B column",
+      "pass": true
+    },
+    {
+      "name": "no donor/decimal-return conclusion",
+      "pass": true
+    },
+    {
+      "name": "exact imports",
+      "pass": true
+    },
+    {
+      "name": "pre-freeze inverse 0",
+      "pass": true
+    },
+    {
+      "name": "pre-freeze inverse 1",
+      "pass": true
+    },
+    {
+      "name": "pre-freeze inverse 2",
+      "pass": true
+    },
+    {
+      "name": "pre-freeze inverse 3",
+      "pass": true
+    },
+    {
+      "name": "whole pre-freeze inverse",
+      "pass": true
+    }
+  ],
+  "operations": {
+    "encoder": 0,
+    "solver": 0,
+    "scalar_orbit": 0,
+    "finite_table_evaluation": 0,
+    "lean": 0,
+    "native": 0,
+    "accepted_provider_replay": 0,
+    "ref_or_workflow_mutations": 0
+  },
+  "native_status": "UNENTERED. Source proof and full-type audit require a later original Lean gate."
+}
