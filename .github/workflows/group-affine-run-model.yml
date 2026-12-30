@@ -1,0 +1,106 @@
+name: Organize the affine run model with exact source custody
+on:
+  push:
+    branches: [maintenance/group-affine-run-model]
+permissions:
+  contents: read
+concurrency:
+  group: affine-run-model-on-current-main
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      base: ${{ steps.ready.outputs.base }}
+      verified_tree: ${{ steps.ready.outputs.verified_tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Apply the physical relocation to current main
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/affine-run-model"
+          mkdir -p "$work"
+          cp .github/maintenance/affine-model.py .github/maintenance/affine-model.json "$work/"
+          git fetch --no-tags --depth=2 origin refs/heads/main
+          base="$(git rev-parse FETCH_HEAD)"
+          git switch --detach "$base"
+          printf '%s\n' "$base" > "$work/base"
+          python3 -B "$work/affine-model.py" "$work/affine-model.json" "$base"
+          git add -A
+      - name: Install pinned Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          printf '%s\n' "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Validate imports and registered Lean sources
+        run: python3 -B tools/verify.py --source-rules-only
+      - name: Prepare exact Git archive evidence
+        run: python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
+      - name: Verify the regenerated catalog and preservation evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 tools/research_catalog.py --write
+          python3 tools/check_references.py --write
+          python3 tools/audit_checkpoints.py --write --check
+          python3 tools/research_catalog.py --write
+          python3 tools/check_references.py --check
+          python3 tools/audit_preservation.py --check
+          python3 tools/research_catalog.py --check
+          git add -A
+          python3 tools/check_documentation_language.py --check
+      - name: Bind the checked physical tree
+        id: ready
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/affine-run-model"
+          base="$(cat "$work/base")"
+          checked="$(git write-tree)"
+          printf 'base=%s\nverified_tree=%s\n' "$base" "$checked" >> "$GITHUB_OUTPUT"
+          git diff --cached --binary --full-index "$base" > "$work/checked.patch"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: affine-run-model-verified
+          path: ${{ runner.temp }}/affine-run-model/checked.patch
+          if-no-files-found: error
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 2
+      - uses: actions/download-artifact@v4
+        with:
+          name: affine-run-model-verified
+          path: ${{ runner.temp }}/verified
+      - name: Publish the verified checked-out tree
+        env:
+          BASE: ${{ needs.verify.outputs.base }}
+          CHECKED: ${{ needs.verify.outputs.verified_tree }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          live="$(git ls-remote origin refs/heads/main | cut -f1)"
+          git fetch --no-tags --depth=1 origin "$BASE" "$live"
+          test "$(git rev-parse "$live^{tree}")" = "$(git rev-parse "$BASE^{tree}")"
+          git switch --detach "$live"
+          git apply --index --binary "$RUNNER_TEMP/verified/checked.patch"
+          test "$(git write-tree)" = "$CHECKED"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          published="$(git commit-tree "$CHECKED" -p "$live" -m 'Group the affine run model within the affine returns hierarchy')"
+          git push origin "$published:refs/heads/main"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$published"
+          git push --force-with-lease="$GITHUB_REF:$GITHUB_SHA" origin ":$GITHUB_REF"
