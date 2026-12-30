@@ -1,0 +1,21 @@
+return async function collect(sid,expectedSha){
+const a=Function(load("Recovery230Adapter"))()(tools,load,store),root="/workspace/scratch/da84c8fe8002/recovery245/order/native",ids=["01","02","03"],ordinal=ids.indexOf(sid);
+a.check(ordinal>=0,"Invalid stage");
+const rr=await tools.exec_command({cmd:"cat "+root+"/stage_custody/stages/"+sid+"/COMPLETE_STAGE.json",workdir:"/",shell:"/bin/bash",login:false,max_output_tokens:500000});
+a.check(rr.exit_code===0,"Capsule read failed");const raw=rr.output,identity=a.identity(raw);a.check(identity.git_blob===expectedSha,"Capsule identity mismatch");
+const cap={raw,id:identity,value:JSON.parse(raw)};store("OrderCapsule245:"+sid,cap);const pub=await a.publish(raw,"OrderCapsule245:"+sid);cap.pub=pub;store("OrderCapsule245:"+sid,cap);
+const r=cap.value.original_stage_result,ACT=load("OrderAuthority245:ACT"),plan=load("OrderPlan245"),A=load("OrderAuthority245:A"+sid),prev=ordinal===0?null:load("OrderAck245:"+ids[ordinal-1]).id;
+const index={schema:"p196-root832-order-stage-index245-v1",base_checkpoint:"0f3694464d666ddcbd8905f78b4da2d3bdb92428",base_index:load("Checkpoint245Index").id,stage_id:sid,capsule:pub,status:r.status,prior_native_history:[],native_calls_this_repair:ordinal+1,root_known_collected_calls:391+ordinal+1,cumulative_active_seconds:r.cumulative_active_seconds,cumulative_cleanup_seconds:r.cumulative_cleanup_seconds,admission:false,original29:"UNBOUND",P196:"UNDECIDED"};
+let iraw=JSON.stringify(index,null,2)+"\n",ipub=await a.publish(iraw,"OrderStageIndex245:"+sid);store("OrderStageIndex245:"+sid,{raw:iraw,id:a.identity(iraw),value:index,pub:ipub});
+const ack={schema:"p196-root365-durable-stage-ack-v1",global_ACT:ACT.id,plan:plan.id,stage_id:sid,ordinal,previous_ack:prev,capsule:pub,durable_index_receipt:{acknowledged:true,index:ipub},record_identities:cap.value.record_identities,stage_status:r.status,cumulative_active_seconds:r.cumulative_active_seconds,cumulative_cleanup_seconds:r.cumulative_cleanup_seconds,products:r.output_products,stage_authorization:A.id};
+const ar=JSON.stringify(ack,null,2)+"\n",ap=await a.publish(ar,"OrderAck245:"+sid);store("OrderAck245:"+sid,{raw:ar,id:a.identity(ar),value:ack,pub:ap});
+const rows=[{path:"stage_acknowledgements/"+sid+".json",raw:ar},{path:"stage_acknowledgements/"+sid+".publication.json",raw:JSON.stringify(ap,null,2)+"\n"}];
+let next=null;
+if(r.status==="PASS"&&ordinal<2){
+next=ids[ordinal+1];const v=JSON.parse(JSON.stringify(load("OrderAuthority245:A01").value));v.stage_id=next;v.ordinal=ordinal+1;v.job=plan.value.jobs[ordinal+1];v.previous_ack=a.identity(ar);v.charged_before_active=r.cumulative_active_seconds;v.charged_before_cleanup=r.cumulative_cleanup_seconds;v.task=load("OrderNativeTask245");
+const nr=JSON.stringify(v,null,2)+"\n",np=await a.publish(nr,"OrderAuthority245:A"+next);store("OrderAuthority245:A"+next,{raw:nr,id:a.identity(nr),value:v,pub:np});rows.push({path:"stage_authorizations/"+next+".json",raw:nr},{path:"stage_authorizations/"+next+".publication.json",raw:JSON.stringify(np,null,2)+"\n"});
+}
+const cmd="python3 - <<'PY'\nfrom pathlib import Path\nimport json,os\nb=Path("+JSON.stringify(root)+");rows=json.loads("+JSON.stringify(JSON.stringify(rows))+")\nassert all(not (b/r['path']).exists() for r in rows)\nfor r in rows:\n p=b/r['path'];p.parent.mkdir(parents=True,exist_ok=True)\n with p.open('xb') as f:f.write(r['raw'].encode());f.flush();os.fsync(f.fileno())\n fd=os.open(p.parent,os.O_RDONLY|os.O_DIRECTORY);os.fsync(fd);os.close(fd)\n assert p.read_text()==r['raw']\nprint('Exact durable stage ACK and authorized successor files installed.')\nPY";
+const install=await tools.exec_command({cmd,workdir:"/",shell:"/bin/bash",login:false,max_output_tokens:500});a.check(install.exit_code===0,"ACK installation failed");store("OrderCustodyInstall245:"+sid,install);
+return{stage:sid,status:r.status,active_seconds:r.active_seconds,cumulative_active_seconds:r.cumulative_active_seconds,cumulative_cleanup_seconds:r.cumulative_cleanup_seconds,capsule:pub,ack:ap,next};
+};
