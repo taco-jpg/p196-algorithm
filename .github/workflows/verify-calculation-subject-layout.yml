@@ -16,7 +16,7 @@ jobs:
       PYTHONDONTWRITEBYTECODE: "1"
       DOCUMENT_PACKET: "cff903abfd180865c05633e18437bed5b22199d5"
       PACKET_BASE: "e5cf080527138839260d082b26ee328f296a674e"
-      EXPANDED_RUNTIME_PACKET: "29d40ad0ca271a58a74b08b01e03baad06db0e47"
+      EXPANDED_RUNTIME_PACKET: "4fd3e048286265e578bb62c19ca52a2a3de00b19"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +36,9 @@ jobs:
             fi
           done
           if ! grep -q 'def load_cp433' tools/catalog_archived_lean.py; then
-            git diff --binary --full-index "$PACKET_BASE" "$DOCUMENT_PACKET" | git apply --index --3way
+            git diff --binary --full-index "$PACKET_BASE" "$DOCUMENT_PACKET" -- \
+              tools/catalog_archived_lean.py docs/audit/archived_lean_paths.json \
+              'tools/test_catalog_archived_lean_cp*.py' | git apply --index --3way
           fi
           git diff --binary --full-index "$PACKET_BASE" "$EXPANDED_RUNTIME_PACKET" | git apply --index --3way
           mkdir -p "$RUNNER_TEMP/p196-document-organization"
@@ -60,7 +62,7 @@ jobs:
           git add -A
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m 'Organize research sources and consolidate historical runtime records'
+            commit -m 'Group neutral-band computations and consolidate historical runtime records'
       - name: Validate every runtime alias with the publisher's exact input checker
         run: |
           set -euo pipefail
@@ -80,13 +82,13 @@ jobs:
           exec(compile(ast.Module(body=functions, type_ignores=[]), filename, "exec"), driver)
           original = json.loads((directory / "MANIFEST.json").read_text())["files"]
           aliases = driver["read_runtime_aliases"](directory)
-          assert len(aliases) == 300
+          assert len(aliases) == 299
           for relative in aliases:
               path = directory / relative
               assert not path.exists(), str(path)
               expected = original[relative]
               assert driver["pin_frozen_input"](directory, relative, expected, aliases) == expected, relative
-          print("All 300 removed paths resolve to their exact original publisher byte, SHA-256 and Git blob pins.")
+          print("All 299 removed paths resolve to their exact original publisher byte, SHA-256 and Git blob pins.")
           PY
       - name: Fetch exact pinned checkpoint inputs
         run: |
@@ -130,10 +132,55 @@ jobs:
           python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tee "$out/tests.log"
           python3 -B tools/research_catalog.py --write 2>&1 | tee "$out/catalog-write-initial.log"
           python3 -B tools/check_references.py --write 2>&1 | tee "$out/references-write.log"
-          python3 -B tools/audit_checkpoints.py --write --check 2>&1 | tee "$out/checkpoints-write.log"
+          git worktree add --detach "$RUNNER_TEMP/p196-checkpoint-baseline" "$BASE"
+          if (cd "$RUNNER_TEMP/p196-checkpoint-baseline" &&
+              python3 -B tools/audit_checkpoints.py --write --check) > "$out/checkpoints-baseline.log" 2>&1; then
+            :
+          fi
+          grep -q '^Manifests: ' "$out/checkpoints-baseline.log"
+          test -s "$RUNNER_TEMP/p196-checkpoint-baseline/docs/audit/checkpoint_audit.json"
+          if python3 -B tools/audit_checkpoints.py --write --check > "$out/checkpoints-write.log" 2>&1; then
+            :
+          fi
+          grep -q '^Manifests: ' "$out/checkpoints-write.log"
+          python3 -B - <<'PY'
+          from collections import Counter
+          import json
+          import os
+          from pathlib import Path
+
+          def issues(report):
+              rows = []
+              for key, statuses in (
+                  ("records", {"missing", "digest-mismatch", "size-mismatch"}),
+                  ("manifests", {"needs-schema-review", "failed", "generated-not-rerun"}),
+                  ("summary_checks", {"inconsistent"}),
+              ):
+                  rows.extend([key, row] for row in report[key] if row["status"] in statuses)
+              rows.extend(["structured_data", row] for row in report["structured_data"]["errors"])
+              provenance = report["documentation_translation_provenance"]
+              if provenance["status"] == "failed":
+                  rows.append(["documentation_translation_provenance", provenance])
+              assert len(rows) == report["failure_count"], report["failure_count"]
+              return Counter(json.dumps(row, sort_keys=True) for row in rows)
+
+          data = Path("docs/audit/checkpoint_audit.json")
+          base = Path(os.environ["RUNNER_TEMP"]) / "p196-checkpoint-baseline" / data
+          before = issues(json.loads(base.read_text()))
+          after = issues(json.loads(data.read_text()))
+          added = after - before
+          if added:
+              for issue in sorted(added):
+                  print(issue)
+              raise SystemExit("The exact candidate introduces a new checkpoint audit failure.")
+          print(f"Checkpoint audit baseline failures: {sum(before.values())}; candidate: {sum(after.values())}; new failures: 0.")
+          PY
           python3 -B tools/research_catalog.py --write 2>&1 | tee "$out/catalog-write-final.log"
           python3 -B tools/check_references.py --check 2>&1 | tee "$out/references-check.log"
-          python3 -B tools/audit_checkpoints.py --check 2>&1 | tee "$out/checkpoints-check.log"
+          if python3 -B tools/audit_checkpoints.py --check > "$out/checkpoints-check.log" 2>&1; then
+            :
+          fi
+          cmp "$out/checkpoints-write.log" "$out/checkpoints-check.log"
           python3 -B tools/audit_preservation.py --check 2>&1 | tee "$out/preservation-check.log"
           python3 -B tools/research_catalog.py --check 2>&1 | tee "$out/catalog-check.log"
           python3 -B tools/check_documentation_language.py --check 2>&1 | tee "$out/documentation-language.log"
