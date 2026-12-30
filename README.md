@@ -1,9 +1,13 @@
-# Physical repository reorganization — checkpoint 17
+# P196 physical migration: checkpoint 18
 
-Status: **incomplete; 工作 continues**. The completed reorganization still awaits publication to main. P196 remains unresolved.
+P196 remains unresolved. The final reorganization is incomplete.
 
-STATE.json records the exact validation candidate, detached research intake, native results, remaining gates, 和 ownership. CUSTODY.json identifies every added continuity artifact. Earlier checkpoint data remains in place; superseded root metadata is retained under history/checkpoint16.
+The canonical validation branch is physically migrated at `09c8a77d746ae3e26f4dce9f037e76930324c4af`, with an independently reviewed 4,538-path addition. Final publication to `main` remains pending.
 
-The revised Guard diagnostic completed 25 strict compilations, 25 official same-object replays, 和 its imported-axiom audit. Its complete successful archive is still awaiting Root-owned transfer 和 validation. The separate full 7,492-module gate remains pending.
+The fixed ledger export completed 和 20 owned Python cases 都 passed. Both canonical gates failed. A separate HTTP failure prevented complete output publication; the exact failed outcomes remain recorded. The original ledger ZIP remains unacquired.
 
-The fixed preservation-ledger controller has a concrete reviewed-input binding 和 an exact source replay. Actual exporter execution, current Python tests, preservation/reference/reproduction checks, independent final-tree review, 和 final main publication remain outstanding.
+The successful Guard2 diagnostic archive was acquired once. The 60 immutable carriers 都 passed authentication. Shared service replacement interrupted whole archive validation; resume from these carriers. The source diagnostic reports 25 official replays. Full 7,492-module verification remains pending.
+
+Earlier checkpoint data remain literal. The five superseded root metadata files are retained under `history/checkpoint17/`. `STATE.json` records exact ownership, acquisition counts, completed work 和 outstanding verification. `CUSTODY.json` lists complete source, actual, review 和 transport records.
+
+Original archive 和 LOG acquisitions are single use. The current successful archive is recoverable from `verification/guard2-original-recovery/manifest.json` 和 its 60 chunk files. Private Serotine sessions are excluded.
