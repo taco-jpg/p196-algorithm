@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      BASE: 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb
-      CANDIDATE: c0124c17af537e6a5794299a9ca32f622803b616
+      BASE: e5cf080527138839260d082b26ee328f296a674e
+      CANDIDATE: 81337d5776d23daf6bd9aed91bcd40dc85279107
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
@@ -82,6 +82,46 @@ jobs:
           python3 "$root/base20_replay.py" --selftest --certificate "$root/cert20.json" --orbit-steps 1000
           python3 "$root/base20_search.py" --reconstruct --output "$RUNNER_TEMP/base20-reconstructed.json"
           python3 "$root/base20_transfer.py" --full-system
+      - name: Verify exact duplicate log restoration
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import csv, subprocess
+          from pathlib import Path
+          root = 'research/checkpoints/2fda-native-symbolic'
+          archive = '9465c9f7bb63a5179c392737f5e1a66fe82ad4cb'
+          def git(*args):
+              return subprocess.check_output(['git', '--no-replace-objects', *args])
+          def indexed(ref, *paths):
+              result = {}
+              for row in git('ls-tree', '-rz', ref, '--', *paths).split(b'\0'):
+                  if row:
+                      details, name = row.split(b'\t', 1)
+                      mode, kind, identity = details.decode().split()
+                      if kind == 'blob':
+                          result[name.decode()] = (mode, identity)
+              return result
+          current = indexed('HEAD', root)
+          original = indexed(archive, root)
+          index = Path(root) / 'execution-log-restoration.tsv'
+          rows = list(csv.DictReader(index.open(), delimiter='\t'))
+          assert len(rows) == 216 and sum(row['bytes'] == '0' for row in rows) == 202
+          deleted = {row['original_path'] for row in rows}
+          assert len(deleted) == len(rows) and original.keys() - current.keys() == deleted
+          sizes = {}
+          for row in rows:
+              previous = row['original_path']
+              retained = row['retained_identical_copy']
+              identity = (row['git_mode'], row['git_blob'])
+              if retained not in current:
+                  current.update(indexed('HEAD', retained))
+              assert original[previous] == identity == current[retained], row
+              assert not Path(previous).exists(), previous
+              if identity[1] not in sizes:
+                  sizes[identity[1]] = int(git('cat-file', '-s', identity[1]))
+              assert sizes[identity[1]] == int(row['bytes']), row
+          print('216 original log paths match retained Git blobs; 202 empty')
+          PY
       - name: Check tooling and regenerate indexes
         run: |
           set -euo pipefail
@@ -141,4 +181,7 @@ jobs:
           test -z "$(git ls-files --others --exclude-standard)"
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish checked report relocations and regenerated catalogs'
           git push origin HEAD:refs/heads/main
-          git push origin --delete cleanup-verify/report-relocation
+          verification_ref=refs/heads/cleanup-verify/report-relocation
+          if [ "$(git ls-remote origin "$verification_ref" | cut -f1)" = "$GITHUB_SHA" ]; then
+            git push --force-with-lease="$verification_ref:$GITHUB_SHA" origin ":$verification_ref"
+          fi
