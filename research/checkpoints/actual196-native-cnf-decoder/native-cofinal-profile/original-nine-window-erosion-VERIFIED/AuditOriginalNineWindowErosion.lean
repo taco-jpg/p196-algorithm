@@ -1,0 +1,12 @@
+import OriginalNineWindowErosion
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check original_nine_trace_constant_subband
+#print axioms original_nine_trace_constant_subband
+#check original_nine_trace_long_subband
+#print axioms original_nine_trace_long_subband
+#check original_all_nine_from_subband
+#print axioms original_all_nine_from_subband
+#check original_nine_window_backward_subwindow
+#print axioms original_nine_window_backward_subwindow
+#check original_nine_window_backward_adjacent
+#print axioms original_nine_window_backward_adjacent
