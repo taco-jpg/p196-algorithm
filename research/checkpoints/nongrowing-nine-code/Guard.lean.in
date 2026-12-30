@@ -1,0 +1,137 @@
+import P196.Direct196Inverse.Front
+import P196.Agent119EightFamilies.EightFamilies
+
+namespace P196.Direct196Inverse
+open DecimalDigits FoldedDecimal DecimalZeroGap NormalizationBridge Lychrel196
+open P196.Direct196Overflow.Interior (Image)
+open Agent119.EightFamilies
+set_option autoImplicit false
+set_option maxHeartbeats 1500000
+
+variable {W L d : Nat} {q r : Row}
+
+def Seed (L : Nat) (r : Row) := L=3 ∧ WordEq L q196 r
+
+def Residues (L : Nat) (r : Row) :=
+  3≤L ∧ Admissible L r ∧ value r L % 3 ≠ 0 ∧ (4≤L → 11 ∣ value r L)
+
+def Ground (L : Nat) (r : Row) :=
+  Seed L r ∨ (4≤L ∧ Residues L r)
+
+def Entry (L : Nat) (A : Row → Prop) (r : Row) :=
+  Seed L r ∨ (4≤L ∧ Lift (L-1) A r)
+
+/-- At depth d retain d complete history blocks ending in growth, or
+stop at the exact seed. Each level includes the full equal-width segment. -/
+def Keep : Nat → Nat → Row → Prop
+  | 0, L => Front L (Ground L)
+  | d+1, L => Front L (Entry L (Keep d (L-1)))
+
+theorem seed_respects (L : Nat) : Respects L (Seed L) := by
+  rintro q r e ⟨h,u⟩
+  exact ⟨h,fun i hi => (u i hi).trans (e i hi)⟩
+
+theorem ground_respects (L : Nat) : Respects L (Ground L) := by
+  rintro q r e (h | ⟨hl,a,v,b,c⟩)
+  · exact Or.inl (seed_respects L _ _ e h)
+  · have eq := value_congr q r L e
+    exact Or.inr ⟨hl,a,admissible_congr L _ _ v e,by rw [← eq]; exact b,
+      by rw [← eq]; exact c⟩
+
+theorem entry_respects (L : Nat) (A : Row → Prop) : Respects L (Entry L A) := by
+  rintro q r e (h | ⟨hl,u,i,g,a⟩)
+  · exact Or.inl (seed_respects L _ _ e h)
+  · have e' : WordEq (L-1+1) q r := by rw [show L-1+1=L by omega]; exact e
+    exact Or.inr ⟨hl,u,image_target i e',g,a⟩
+
+theorem keep_respects (d L : Nat) : Respects L (Keep d L) := by
+  cases d with
+  | zero => exact front_respects (ground_respects L)
+  | succ d => exact front_respects (entry_respects L _)
+
+def seedB (L : Nat) (q : Row) : Bool :=
+  decide (L=3) && (List.range L).all fun i => decide (q196 i=q i)
+
+def groundB (L : Nat) (q : Row) : Bool :=
+  seedB L q || (decide (4≤L) && validB L q &&
+    decide (value q L % 3 ≠ 0 ∧ 11 ∣ value q L))
+
+def keepB : Nat → Nat → Row → Bool
+  | 0, L, q => (shortlist L q).any (groundB L)
+  | d+1, L, q => (shortlist L q).any fun z =>
+    seedB L z || (decide (4≤L) && (growthPool (L-1) z).any (keepB d (L-1)))
+
+theorem seedB_iff (L : Nat) (q : Row) : seedB L q=true ↔ Seed L q := by
+  simp only [seedB,Seed,WordEq,List.all_eq_true,List.mem_range,Bool.and_eq_true,decide_eq_true_eq]
+
+theorem groundB_iff (L : Nat) (q : Row) : groundB L q=true ↔ Ground L q := by
+  simp only [groundB,Ground,Residues,Bool.or_eq_true,seedB_iff,Bool.and_eq_true,
+    decide_eq_true_eq,validB_iff]
+  apply or_congr Iff.rfl
+  constructor
+  · rintro ⟨⟨h,v⟩,a,b⟩
+    exact ⟨h,by omega,v,a,fun _ => b⟩
+  · rintro ⟨h,_,v,a,b⟩
+    exact ⟨⟨h,v⟩,a,b h⟩
+
+theorem keepB_iff (d L : Nat) (q : Row) : keepB d L q=true ↔ Keep d L q := by
+  induction d generalizing L q with
+  | zero => exact front_any (ground_respects L) (groundB L) (groundB_iff L)
+  | succ d ih =>
+    rw [keepB,Keep]
+    apply front_any (entry_respects L _)
+    intro z
+    simp only [Entry,Bool.or_eq_true,Bool.and_eq_true,seedB_iff,decide_eq_true_eq,
+      lift_any (keep_respects d (L-1)) (keepB d (L-1)) (ih (L-1))]
+
+theorem image_value (h : Image q r W L) : step (value q W)=value r L := by
+  obtain ⟨n,u,_,hu,e⟩ := valid_word_realizable q W h.valid.1 h.valid.2.1
+    h.valid.2.2.1 h.valid.2.2.2.1 h.valid.2.2.2.2
+  obtain ⟨p,hp,f⟩ := representation_next n u q W hu e
+  rw [←h.width] at hp f
+  rw [←step_eq_word_value _ _ _ _ hu e]
+  exact step_eq_word_value _ _ _ _ hp (fun i hi => (f i hi).trans (h.agrees i hi).symm)
+
+theorem image_residues (h : Image q r W L) (a : Residues W q) : Residues L r := by
+  have ha := a.1
+  have hw := h.width
+  unfold nextWidth at hw
+  have v := image_valid h
+  have eq := image_value h
+  have hd := a.2.2.1
+  refine ⟨by split at hw <;> omega,v,?_,?_⟩
+  · rw [← eq,step_mod3]
+    omega
+  · intro hl
+    by_cases big : 4≤W
+    · rw [← eq]
+      exact AstraModular.step_preserves_dvd11 _ (a.2.2.2 big)
+    · have le : L=4 := by split at hw <;> omega
+      exact AstraModular.even_symmetric_value_dvd11 r L (by omega) v.2.2.2.1
+
+theorem seed_residues (h : Seed L r) : Residues L r := by
+  obtain ⟨rfl,e⟩ := h
+  have v : Admissible 3 q196 := canonical_admissible 196 d196 3 canonical196
+  refine ⟨by decide,admissible_congr _ _ _ v e,?_,by omega⟩
+  rw [←value_congr q196 r 3 e]
+  decide
+
+theorem keep_residues (h : Keep d L r) : Residues L r := by
+  induction d generalizing L r with
+  | zero =>
+    rw [Keep] at h
+    induction h with
+    | base a => exact a.elim seed_residues (fun x => x.2)
+    | push _ e ih => exact image_residues (flat_image e) ih
+  | succ d ih =>
+    rw [Keep] at h
+    induction h with
+    | base a =>
+      rcases a with s | ⟨hl,q,i,_,k⟩
+      · exact seed_residues s
+      · have u := image_residues i (ih k)
+        rw [show L-1+1=L by omega] at u
+        exact u
+    | push _ e j => exact image_residues (flat_image e) j
+
+end P196.Direct196Inverse
