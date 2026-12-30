@@ -1,0 +1,1343 @@
+{
+  "schema": "p196.spatial197.growing-bulk-suffix-source-author.v1",
+  "status": "SOURCE_ONLY_NATIVE_UNENTERED",
+  "module": "P196.NeutralNineCap.GrowingBulkSuffixTerminal",
+  "source": {
+    "git_blob": "d1c99b400945145b692b39298fee8c1d12c53715",
+    "bytes": 7056,
+    "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+  },
+  "complete_source": "import P196.Foundations.LychrelDigitSums\n\n/-! Backward residuals through one original growing row.\nThe source bulk6/12 gives residual6/3, respectively. A suffix of doubled\nresidual coefficients transports that residual outward. All ports belong\nto the same actual row; no cap representation or persistence is inferred. -/\nnamespace NeutralNineCap.GrowingBulkSuffixTerminal\nopen DecimalDigits FoldedDecimal\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate theorem reverse_residual_arithmetic\n    (x e eNext f fNext a b r : Nat)\n    (he : e≤1) (hE : eNext≤1) (hf : f≤1) (ha : a≤9)\n    (hr0 : 1≤r) (hr9 : r≤9)\n    (hlow : a+10*eNext=x+e)\n    (hhigh : b+10*f=x+fNext)\n    (hresidual : b+eNext=r+fNext) :\n    eNext=f ∧ a+eNext=r+e := by\n  have hmatch : eNext=f := by omega\n  exact ⟨hmatch,by omega⟩\n\n/-- The inner reflected residual identifies the actual outgoing carries\nand determines the low-digit residual at the same source column. -/\ntheorem actual_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi : i<L) (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i)) :\n    carry q (i+1)=carry q (L-i) ∧\n      output q i+carry q (i+1)=r+carry q i := by\n  have he:=carry_bounded q L hAd.2.2.1 i (by omega)\n  have hE:=carry_bounded q L hAd.2.2.1 (i+1) (by omega)\n  have hf:=carry_bounded q L hAd.2.2.1 (L-i) (by omega)\n  have ha:=output_bounded q i\n  have hlow:=column_equation q i\n  have hsym:=hAd.2.2.2.1 i hi\n  have hind : L-1-i+1=L-i := by omega\n  have hhigh : output q (L-1-i)+10*carry q (L-i)=\n      q i+carry q (L-1-i) := by\n    simpa only [hind,← hsym] using column_equation q (L-1-i)\n  exact reverse_residual_arithmetic\n    (q i) (carry q i) (carry q (i+1))\n    (carry q (L-i)) (carry q (L-1-i))\n    (output q i) (output q (L-1-i)) r\n    he hE hf ha hr0 hr9 hlow hhigh hresidual\n\n/-- A successor coefficient2*r transports residualr one position outward\nalong the same original growing row. -/\ntheorem growing_double_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi0 : 0<i) (hi : i<L) (hg : carry q L=1)\n    (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i))\n    (hdouble : nextColumns q L i=2*r) :\n    output q (L-i)+carry q i=r+carry q (L-i) := by\n  have hr:=actual_reverse_residual L q hAd i hi r hr0 hr9 hresidual\n  have hj : L-i<L := by omega\n  have hc : nextColumns q L i=output q i+output q (L-i) := by\n    simpa only [output,extended,if_pos hj] using\n      folded_emission_overflow q L i hi hg\n  omega\n\nprivate theorem source_bulk_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (c r : Nat) (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (k : Nat) (hk : k<L) (hstock : q k=c) :\n    output q (L-1-k)+carry q (k+1)=\n      r+carry q (L-1-k) := by\n  have he:=carry_bounded q L hAd.2.2.1 k (by omega)\n  have hf:=carry_bounded q L hAd.2.2.1 (L-1-k) (by omega)\n  have hsym:=hAd.2.2.2.1 k hk\n  rcases hbulk with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩\n  all_goals\n    simp only [output,carry,← hsym,hstock]\n    omega\n\nprivate theorem suffix_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (hr0 : 1≤r) (hr9 : r≤9) (j d : Nat)\n    (hbound : j+d<L) (hstock : q (j+d)=c)\n    (hsuffix : ∀ i, j<i → i≤j+d → nextColumns q L i=2*r) :\n    output q (L-1-j)+carry q (j+1)=\n      r+carry q (L-1-j) := by\n  induction d generalizing j with\n  | zero =>\n    have hj : j<L := by omega\n    have hstock' : q j=c := by\n      simpa only [Nat.add_zero] using hstock\n    exact source_bulk_residual L q hAd c r hbulk j hj hstock'\n  | succ d ih =>\n    have hsum : (j+1)+d=j+(d+1) := by omega\n    have hbound' : (j+1)+d<L := by omega\n    have hstock' : q ((j+1)+d)=c := by\n      simpa only [hsum] using hstock\n    have hsuffix' : ∀ i, j+1<i → i≤(j+1)+d →\n        nextColumns q L i=2*r := by\n      intro i hi hik\n      exact hsuffix i (by omega) (by omega)\n    have hr:=ih (j+1) hbound' hstock' hsuffix'\n    have hb:=growing_double_reverse_residual L q hAd (j+1)\n      (by omega) (by omega) hg r hr0 hr9 hr\n      (hsuffix (j+1) (by omega) (by omega))\n    simpa only [show L-(j+1)=L-1-j by omega] using hb\n\n/-- Arbitrarily many successor bulk cells may be removed: the preceding\nactual coefficient remains in [r-1,r+10]. Only one source bulk cell at k\nis needed, and j=0 is included. -/\ntheorem growing_bulk_suffix_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (j k : Nat) (hjk : j≤k) (hk : k<L) (hstock : q k=c)\n    (hsuffix : ∀ i, j<i → i≤k → nextColumns q L i=2*r) :\n    r-1≤nextColumns q L j ∧ nextColumns q L j≤r+10 := by\n  have hr0 : 1≤r := by rcases hbulk with h | h <;> omega\n  have hr9 : r≤9 := by rcases hbulk with h | h <;> omega\n  have hsum : j+(k-j)=k := by omega\n  have hr:=suffix_residual L q hAd hg c r hbulk hr0 hr9 j (k-j) (by omega)\n    (by simpa only [hsum] using hstock)\n    (by intro i hi hik; exact hsuffix i hi (by omega))\n  have hj : j<L := by omega\n  have hl:=actual_reverse_residual L q hAd j hj r hr0 hr9 hr\n  have he:=carry_bounded q L hAd.2.2.1 j (by omega)\n  have hE:=carry_bounded q L hAd.2.2.1 (j+1) (by omega)\n  have hx : extended q L (L-j)≤9 := by\n    unfold extended\n    split\n    · exact output_bounded q (L-j)\n    · rw [hg]\n      omega\n  have hc : nextColumns q L j=output q j+extended q L (L-j) := by\n    simpa only [output] using folded_emission_overflow q L j hj hg\n  omega\n\n/-- Sourcebulk12, growing step, targetbulk6: the surviving actual\nterminal coefficient is between2 and13. -/\ntheorem growing_twelve_six_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=12)\n    (hsix : ∀ i, j<i → i≤k → nextColumns q L i=6) :\n    2≤nextColumns q L j ∧ nextColumns q L j≤13 := by\n  exact growing_bulk_suffix_terminal_bounds L q hAd hg 12 3\n    (Or.inl ⟨rfl,rfl⟩) j k hjk hk hstock hsix\n\n/-- Sourcebulk6, growing step, targetbulk12: the surviving actual\nterminal coefficient is between5 and16. -/\ntheorem growing_six_twelve_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=6)\n    (htwelve : ∀ i, j<i → i≤k → nextColumns q L i=12) :\n    5≤nextColumns q L j ∧ nextColumns q L j≤16 := by\n  exact growing_bulk_suffix_terminal_bounds L q hAd hg 6 6\n    (Or.inr ⟨rfl,rfl⟩) j k hjk hk hstock htwelve\n\n#print axioms actual_reverse_residual\n#print axioms growing_double_reverse_residual\n#print axioms growing_bulk_suffix_terminal_bounds\n#print axioms growing_twelve_six_suffix_bounds\n#print axioms growing_six_twelve_suffix_bounds\nend NeutralNineCap.GrowingBulkSuffixTerminal\n",
+  "source_full_readback_verified": true,
+  "own_declarations": [
+    {
+      "name": "reverse_residual_arithmetic",
+      "start_utf8": 527,
+      "end_utf8": 893,
+      "body": "private theorem reverse_residual_arithmetic\n    (x e eNext f fNext a b r : Nat)\n    (he : e≤1) (hE : eNext≤1) (hf : f≤1) (ha : a≤9)\n    (hr0 : 1≤r) (hr9 : r≤9)\n    (hlow : a+10*eNext=x+e)\n    (hhigh : b+10*f=x+fNext)\n    (hresidual : b+eNext=r+fNext) :\n    eNext=f ∧ a+eNext=r+e := by\n  have hmatch : eNext=f := by omega\n  exact ⟨hmatch,by omega⟩\n\n",
+      "pin": {
+        "git_blob": "e01581a3ff4e6a7258c5b47d0d799f1f14df56cb",
+        "bytes": 366,
+        "sha256": "fb10c180a9ec375f41d2cc074637391b490cf3c67c260aea92b60ca055b3c0ec"
+      },
+      "header": "private theorem reverse_residual_arithmetic\n    (x e eNext f fNext a b r : Nat)\n    (he : e≤1) (hE : eNext≤1) (hf : f≤1) (ha : a≤9)\n    (hr0 : 1≤r) (hr9 : r≤9)\n    (hlow : a+10*eNext=x+e)\n    (hhigh : b+10*f=x+fNext)\n    (hresidual : b+eNext=r+fNext) :\n    eNext=f ∧ a+eNext=r+e",
+      "header_pin": {
+        "git_blob": "9d9dd89f0a7642040f317d7b909ef8907e321582",
+        "bytes": 292,
+        "sha256": "1b6bfcf75582e80b21b6e672e3b3fafd9a3116a51a4ebb7ebf0f3b4ed5155a8a"
+      },
+      "private": true
+    },
+    {
+      "name": "actual_reverse_residual",
+      "start_utf8": 1033,
+      "end_utf8": 1978,
+      "body": "theorem actual_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi : i<L) (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i)) :\n    carry q (i+1)=carry q (L-i) ∧\n      output q i+carry q (i+1)=r+carry q i := by\n  have he:=carry_bounded q L hAd.2.2.1 i (by omega)\n  have hE:=carry_bounded q L hAd.2.2.1 (i+1) (by omega)\n  have hf:=carry_bounded q L hAd.2.2.1 (L-i) (by omega)\n  have ha:=output_bounded q i\n  have hlow:=column_equation q i\n  have hsym:=hAd.2.2.2.1 i hi\n  have hind : L-1-i+1=L-i := by omega\n  have hhigh : output q (L-1-i)+10*carry q (L-i)=\n      q i+carry q (L-1-i) := by\n    simpa only [hind,← hsym] using column_equation q (L-1-i)\n  exact reverse_residual_arithmetic\n    (q i) (carry q i) (carry q (i+1))\n    (carry q (L-i)) (carry q (L-1-i))\n    (output q i) (output q (L-1-i)) r\n    he hE hf ha hr0 hr9 hlow hhigh hresidual\n\n",
+      "pin": {
+        "git_blob": "fdf91637b969ec77745e777068cb2e6bc2836da6",
+        "bytes": 945,
+        "sha256": "d78f942c0281f9b190b5773e51b146c55bb2d8b05395ae1ca4d51cb24628cb94"
+      },
+      "header": "theorem actual_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi : i<L) (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i)) :\n    carry q (i+1)=carry q (L-i) ∧\n      output q i+carry q (i+1)=r+carry q i",
+      "header_pin": {
+        "git_blob": "818e1f51f9ddee29cdfc56ae7d8d758fdbd0f1f1",
+        "bytes": 302,
+        "sha256": "2ea96937cbf542b4cf13971f9cf21e166de7c8df6f707a7c30a2059635f35226"
+      },
+      "private": false
+    },
+    {
+      "name": "growing_double_reverse_residual",
+      "start_utf8": 2091,
+      "end_utf8": 2708,
+      "body": "theorem growing_double_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi0 : 0<i) (hi : i<L) (hg : carry q L=1)\n    (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i))\n    (hdouble : nextColumns q L i=2*r) :\n    output q (L-i)+carry q i=r+carry q (L-i) := by\n  have hr:=actual_reverse_residual L q hAd i hi r hr0 hr9 hresidual\n  have hj : L-i<L := by omega\n  have hc : nextColumns q L i=output q i+output q (L-i) := by\n    simpa only [output,extended,if_pos hj] using\n      folded_emission_overflow q L i hi hg\n  omega\n\n",
+      "pin": {
+        "git_blob": "f2044fea8338f2ad710ab50104571ba72fe1672d",
+        "bytes": 617,
+        "sha256": "6cf1f73e407dbda97d40a28a18af215d3b25c76d15221731592f5d099acdd558"
+      },
+      "header": "theorem growing_double_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi0 : 0<i) (hi : i<L) (hg : carry q L=1)\n    (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i))\n    (hdouble : nextColumns q L i=2*r) :\n    output q (L-i)+carry q i=r+carry q (L-i)",
+      "header_pin": {
+        "git_blob": "8d213ea1fd97affab32c6220a57fa69cd37eef26",
+        "bytes": 349,
+        "sha256": "7ba52de0fd598bf4e2905a8d47b4e00480431444a6a574a3c7c21feab5235ba7"
+      },
+      "private": false
+    },
+    {
+      "name": "source_bulk_residual",
+      "start_utf8": 2708,
+      "end_utf8": 3225,
+      "body": "private theorem source_bulk_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (c r : Nat) (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (k : Nat) (hk : k<L) (hstock : q k=c) :\n    output q (L-1-k)+carry q (k+1)=\n      r+carry q (L-1-k) := by\n  have he:=carry_bounded q L hAd.2.2.1 k (by omega)\n  have hf:=carry_bounded q L hAd.2.2.1 (L-1-k) (by omega)\n  have hsym:=hAd.2.2.2.1 k hk\n  rcases hbulk with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩\n  all_goals\n    simp only [output,carry,← hsym,hstock]\n    omega\n\n",
+      "pin": {
+        "git_blob": "df29cdab2255bbe5afc12c13b4408028150f57d5",
+        "bytes": 517,
+        "sha256": "e3c179867ea31293f07c6f29096364007d84198f87c5f5e7537310a8a94de4b7"
+      },
+      "header": "private theorem source_bulk_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (c r : Nat) (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (k : Nat) (hk : k<L) (hstock : q k=c) :\n    output q (L-1-k)+carry q (k+1)=\n      r+carry q (L-1-k)",
+      "header_pin": {
+        "git_blob": "5f719ae20e62c4ead34e0487d63594b5373ff7ed",
+        "bytes": 252,
+        "sha256": "2170f08357eae68d54c765ea5e3985cfd61ed1d9fb3b20af889a38ded93177e4"
+      },
+      "private": true
+    },
+    {
+      "name": "suffix_residual",
+      "start_utf8": 3225,
+      "end_utf8": 4406,
+      "body": "private theorem suffix_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (hr0 : 1≤r) (hr9 : r≤9) (j d : Nat)\n    (hbound : j+d<L) (hstock : q (j+d)=c)\n    (hsuffix : ∀ i, j<i → i≤j+d → nextColumns q L i=2*r) :\n    output q (L-1-j)+carry q (j+1)=\n      r+carry q (L-1-j) := by\n  induction d generalizing j with\n  | zero =>\n    have hj : j<L := by omega\n    have hstock' : q j=c := by\n      simpa only [Nat.add_zero] using hstock\n    exact source_bulk_residual L q hAd c r hbulk j hj hstock'\n  | succ d ih =>\n    have hsum : (j+1)+d=j+(d+1) := by omega\n    have hbound' : (j+1)+d<L := by omega\n    have hstock' : q ((j+1)+d)=c := by\n      simpa only [hsum] using hstock\n    have hsuffix' : ∀ i, j+1<i → i≤(j+1)+d →\n        nextColumns q L i=2*r := by\n      intro i hi hik\n      exact hsuffix i (by omega) (by omega)\n    have hr:=ih (j+1) hbound' hstock' hsuffix'\n    have hb:=growing_double_reverse_residual L q hAd (j+1)\n      (by omega) (by omega) hg r hr0 hr9 hr\n      (hsuffix (j+1) (by omega) (by omega))\n    simpa only [show L-(j+1)=L-1-j by omega] using hb\n\n",
+      "pin": {
+        "git_blob": "183b7057706b909f211253f1c5472902946983b0",
+        "bytes": 1181,
+        "sha256": "31dfa526defc81143037c6238023eb6c801cb2c9701f9392fb3d8229a14ae88a"
+      },
+      "header": "private theorem suffix_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (hr0 : 1≤r) (hr9 : r≤9) (j d : Nat)\n    (hbound : j+d<L) (hstock : q (j+d)=c)\n    (hsuffix : ∀ i, j<i → i≤j+d → nextColumns q L i=2*r) :\n    output q (L-1-j)+carry q (j+1)=\n      r+carry q (L-1-j)",
+      "header_pin": {
+        "git_blob": "916316a7001b2fe3f6f22bb25d7d689547a95f24",
+        "bytes": 379,
+        "sha256": "02c32af2ef217e22fea35011a0d9a587efff41fea9e95bca6753710160f3fd12"
+      },
+      "private": true
+    },
+    {
+      "name": "growing_bulk_suffix_terminal_bounds",
+      "start_utf8": 4586,
+      "end_utf8": 5748,
+      "body": "theorem growing_bulk_suffix_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (j k : Nat) (hjk : j≤k) (hk : k<L) (hstock : q k=c)\n    (hsuffix : ∀ i, j<i → i≤k → nextColumns q L i=2*r) :\n    r-1≤nextColumns q L j ∧ nextColumns q L j≤r+10 := by\n  have hr0 : 1≤r := by rcases hbulk with h | h <;> omega\n  have hr9 : r≤9 := by rcases hbulk with h | h <;> omega\n  have hsum : j+(k-j)=k := by omega\n  have hr:=suffix_residual L q hAd hg c r hbulk hr0 hr9 j (k-j) (by omega)\n    (by simpa only [hsum] using hstock)\n    (by intro i hi hik; exact hsuffix i hi (by omega))\n  have hj : j<L := by omega\n  have hl:=actual_reverse_residual L q hAd j hj r hr0 hr9 hr\n  have he:=carry_bounded q L hAd.2.2.1 j (by omega)\n  have hE:=carry_bounded q L hAd.2.2.1 (j+1) (by omega)\n  have hx : extended q L (L-j)≤9 := by\n    unfold extended\n    split\n    · exact output_bounded q (L-j)\n    · rw [hg]\n      omega\n  have hc : nextColumns q L j=output q j+extended q L (L-j) := by\n    simpa only [output] using folded_emission_overflow q L j hj hg\n  omega\n\n",
+      "pin": {
+        "git_blob": "e50b4aac7950bdbc9e67c1780ecd5e6d81bc6a48",
+        "bytes": 1162,
+        "sha256": "fa673527d8b043061890373c9741fd94bf574a02a64dc286fdb9b6dc7970a22d"
+      },
+      "header": "theorem growing_bulk_suffix_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (j k : Nat) (hjk : j≤k) (hk : k<L) (hstock : q k=c)\n    (hsuffix : ∀ i, j<i → i≤k → nextColumns q L i=2*r) :\n    r-1≤nextColumns q L j ∧ nextColumns q L j≤r+10",
+      "header_pin": {
+        "git_blob": "cf2da07b4d7b8fcc68fdbc407277735f83727cce",
+        "bytes": 358,
+        "sha256": "182dc508712dc8e46712cb08760dbbe1cabe98dc50d463b67743687764b7d7a8"
+      },
+      "private": false
+    },
+    {
+      "name": "growing_twelve_six_suffix_bounds",
+      "start_utf8": 5857,
+      "end_utf8": 6263,
+      "body": "theorem growing_twelve_six_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=12)\n    (hsix : ∀ i, j<i → i≤k → nextColumns q L i=6) :\n    2≤nextColumns q L j ∧ nextColumns q L j≤13 := by\n  exact growing_bulk_suffix_terminal_bounds L q hAd hg 12 3\n    (Or.inl ⟨rfl,rfl⟩) j k hjk hk hstock hsix\n\n",
+      "pin": {
+        "git_blob": "76e82f8d0dca4e129b9b55d75feae8e4c9077223",
+        "bytes": 406,
+        "sha256": "3338ffbc6e55b2e9055db67f147ba851299302cb13c8875b29bb94b183357a2d"
+      },
+      "header": "theorem growing_twelve_six_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=12)\n    (hsix : ∀ i, j<i → i≤k → nextColumns q L i=6) :\n    2≤nextColumns q L j ∧ nextColumns q L j≤13",
+      "header_pin": {
+        "git_blob": "0212f9c1f48a7746c4e8a9ef927ccc1590e2c073",
+        "bytes": 288,
+        "sha256": "fbf11b293532104a7db1ddd4ef18d7f0033ef2931fcc3d2897136de6572ebd78"
+      },
+      "private": false
+    },
+    {
+      "name": "growing_six_twelve_suffix_bounds",
+      "start_utf8": 6372,
+      "end_utf8": 6783,
+      "body": "theorem growing_six_twelve_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=6)\n    (htwelve : ∀ i, j<i → i≤k → nextColumns q L i=12) :\n    5≤nextColumns q L j ∧ nextColumns q L j≤16 := by\n  exact growing_bulk_suffix_terminal_bounds L q hAd hg 6 6\n    (Or.inr ⟨rfl,rfl⟩) j k hjk hk hstock htwelve\n\n",
+      "pin": {
+        "git_blob": "2080765bd7e439aecde0b90ac6b331d8cb8a0fd7",
+        "bytes": 411,
+        "sha256": "6c5d2399f3db4e3ba85c42c886a8b0e3c05fb0a5200df54c561c7a037b534df3"
+      },
+      "header": "theorem growing_six_twelve_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=6)\n    (htwelve : ∀ i, j<i → i≤k → nextColumns q L i=12) :\n    5≤nextColumns q L j ∧ nextColumns q L j≤16",
+      "header_pin": {
+        "git_blob": "d0e3806b45320056ab5735c8c5b6d5ded4ab1ecc",
+        "bytes": 291,
+        "sha256": "16e74536037202f88f9ed8758676ca767ac70fa27542ea5391d9d31f6f066652"
+      },
+      "private": false
+    }
+  ],
+  "public_headers": [
+    {
+      "name": "actual_reverse_residual",
+      "header": "theorem actual_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi : i<L) (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i)) :\n    carry q (i+1)=carry q (L-i) ∧\n      output q i+carry q (i+1)=r+carry q i",
+      "pin": {
+        "git_blob": "818e1f51f9ddee29cdfc56ae7d8d758fdbd0f1f1",
+        "bytes": 302,
+        "sha256": "2ea96937cbf542b4cf13971f9cf21e166de7c8df6f707a7c30a2059635f35226"
+      }
+    },
+    {
+      "name": "growing_double_reverse_residual",
+      "header": "theorem growing_double_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi0 : 0<i) (hi : i<L) (hg : carry q L=1)\n    (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i))\n    (hdouble : nextColumns q L i=2*r) :\n    output q (L-i)+carry q i=r+carry q (L-i)",
+      "pin": {
+        "git_blob": "8d213ea1fd97affab32c6220a57fa69cd37eef26",
+        "bytes": 349,
+        "sha256": "7ba52de0fd598bf4e2905a8d47b4e00480431444a6a574a3c7c21feab5235ba7"
+      }
+    },
+    {
+      "name": "growing_bulk_suffix_terminal_bounds",
+      "header": "theorem growing_bulk_suffix_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (j k : Nat) (hjk : j≤k) (hk : k<L) (hstock : q k=c)\n    (hsuffix : ∀ i, j<i → i≤k → nextColumns q L i=2*r) :\n    r-1≤nextColumns q L j ∧ nextColumns q L j≤r+10",
+      "pin": {
+        "git_blob": "cf2da07b4d7b8fcc68fdbc407277735f83727cce",
+        "bytes": 358,
+        "sha256": "182dc508712dc8e46712cb08760dbbe1cabe98dc50d463b67743687764b7d7a8"
+      }
+    },
+    {
+      "name": "growing_twelve_six_suffix_bounds",
+      "header": "theorem growing_twelve_six_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=12)\n    (hsix : ∀ i, j<i → i≤k → nextColumns q L i=6) :\n    2≤nextColumns q L j ∧ nextColumns q L j≤13",
+      "pin": {
+        "git_blob": "0212f9c1f48a7746c4e8a9ef927ccc1590e2c073",
+        "bytes": 288,
+        "sha256": "fbf11b293532104a7db1ddd4ef18d7f0033ef2931fcc3d2897136de6572ebd78"
+      }
+    },
+    {
+      "name": "growing_six_twelve_suffix_bounds",
+      "header": "theorem growing_six_twelve_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=6)\n    (htwelve : ∀ i, j<i → i≤k → nextColumns q L i=12) :\n    5≤nextColumns q L j ∧ nextColumns q L j≤16",
+      "pin": {
+        "git_blob": "d0e3806b45320056ab5735c8c5b6d5ded4ab1ecc",
+        "bytes": 291,
+        "sha256": "16e74536037202f88f9ed8758676ca767ac70fa27542ea5391d9d31f6f066652"
+      }
+    }
+  ],
+  "supplier": {
+    "module": "P196.Foundations.LychrelDigitSums",
+    "pin": {
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+    },
+    "complete_consumed_regions": [
+      {
+        "name": "Admissible",
+        "start_utf8": 59153,
+        "end_utf8": 59361,
+        "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n",
+        "pin": {
+          "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+          "bytes": 208,
+          "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+        }
+      },
+      {
+        "name": "carry",
+        "start_utf8": 19237,
+        "end_utf8": 19327,
+        "body": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n",
+        "pin": {
+          "git_blob": "e652008743bbe860faa17e2ccf14f8de7a75d995",
+          "bytes": 90,
+          "sha256": "93cedad3610b734fe1796be03838889cdec821f10643ef9810446c753b5b641f"
+        }
+      },
+      {
+        "name": "output",
+        "start_utf8": 19374,
+        "end_utf8": 19448,
+        "body": "def output (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10\n\n",
+        "pin": {
+          "git_blob": "cc79a491c5de4967959b37e73b009071600305bb",
+          "bytes": 74,
+          "sha256": "72791b833110f91f191847e7e9b966ce8caa24fc7e23c2b5f1f4580ca8d53e21"
+        }
+      },
+      {
+        "name": "extended",
+        "start_utf8": 30550,
+        "end_utf8": 30645,
+        "body": "def extended (q : Nat → Nat) (L i : Nat) : Nat :=\n  if i < L then output q i else carry q L\n\n",
+        "pin": {
+          "git_blob": "d18672467830aaf56a5e79b7212319e210b4f6e1",
+          "bytes": 95,
+          "sha256": "92d453aa9c32e03b116bc2a55b7a578db426780335aa9a2057009126434f80a4"
+        }
+      },
+      {
+        "name": "nextColumns",
+        "start_utf8": 43686,
+        "end_utf8": 43841,
+        "body": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i\n\n",
+        "pin": {
+          "git_blob": "ed6bf5c648cc8bb9ff85228341a2b19e13c87a6e",
+          "bytes": 155,
+          "sha256": "f36ba5290dd3acdc2ae36a4bba953d24a4ab80fd84f2472c5caf93721d99e29f"
+        }
+      },
+      {
+        "name": "carry_bounded",
+        "start_utf8": 20103,
+        "end_utf8": 20426,
+        "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+        "pin": {
+          "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+          "bytes": 323,
+          "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+        }
+      },
+      {
+        "name": "output_bounded",
+        "start_utf8": 20426,
+        "end_utf8": 20532,
+        "body": "theorem output_bounded (q : Nat → Nat) (i : Nat) : output q i ≤ 9 := by\n  simp only [output]\n  omega\n\n",
+        "pin": {
+          "git_blob": "91b411a31de551a311fdc74f7ff13c2233009b46",
+          "bytes": 106,
+          "sha256": "72723e8523220edb3ebb2141f85c277811cc89a1e4288da2b6d0bb4c447d7de0"
+        }
+      },
+      {
+        "name": "column_equation",
+        "start_utf8": 19930,
+        "end_utf8": 20103,
+        "body": "theorem column_equation (q : Nat → Nat) (i : Nat) :\n    output q i + 10 * carry q (i + 1) = q i + carry q i := by\n  simp only [output, carry]\n  exact Nat.mod_add_div _ _\n\n",
+        "pin": {
+          "git_blob": "162fb5c66b1bfbd2c7d1595e4df8e55d7d041f50",
+          "bytes": 173,
+          "sha256": "c7cb681a9b491717f31d5ad33c5fc08a696a35d03a1ce9bfa4f3b323bcc26583"
+        }
+      },
+      {
+        "name": "folded_emission_overflow",
+        "start_utf8": 48570,
+        "end_utf8": 48889,
+        "body": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i) := by\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, extended, hi, if_pos, output]\n\n",
+        "pin": {
+          "git_blob": "67978f1b3d1f6e5d970f1ccc6c6cd50add4163e1",
+          "bytes": 319,
+          "sha256": "4a55eab399457cf7edb0eba2eacc548d4b5e9c7aadeb98db0920c160bd185799"
+        }
+      }
+    ],
+    "original_object": {
+      "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+      "bytes": 13922984,
+      "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+    },
+    "accepted_authority": {
+      "git_blob": "951342597e9094ca00f109831c720f7929cf6fe4",
+      "bytes": 21344,
+      "sha256": "c4913e4ce04c8a5ef2f26f201fa81decdd7fbeecf57a24293b307ba602828e0e"
+    },
+    "full_source_rehashed": true,
+    "object_fetched": false
+  },
+  "prior_art": {
+    "searches": [
+      {
+        "query": "\"residual\" \"suffix\"",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Action completed."
+            }
+          ],
+          "structuredContent": {
+            "results": [
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix17_4/FiveResidual.lean",
+                "path": "lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix17_4/FiveResidual.lean",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix17_4/FiveResidual.lean",
+                "display_title": "lean/P196/ThreeLapSeamCycles/ClosingRootPrefixes/Prefix17_4/FiveResidual.lean",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "/-- The odd fourth coefficient5 forces an actual nonempty remaining\nmiddle suffix. Its final boundary supplies one additional output cell. -/\ntheorem literal_closing_prefix174135_short (Z T : List Nat)",
+                    "matches": [
+                      {
+                        "text": "suffix",
+                        "indices": [
+                          75,
+                          81
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "\nprivate theorem residual_actual_odd (Q : Nat → List Nat)\n    (h : N228Construction.First228 Q) (k : Fin 3) :",
+                    "matches": [
+                      {
+                        "text": "residual",
+                        "indices": [
+                          17,
+                          25
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/ARCHIVE.md",
+                "path": "ARCHIVE.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/ARCHIVE.md",
+                "display_title": "ARCHIVE.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "| --- | --- |\n| `archive/agent-105/ceil-half-suffix-b622465107d1` | `archive/2026-10-17/research/agent-1/ceilhalf-verification-20261017T0210Z` |\n| `deep-clean/automation-20261017` | `archive/2026-10-17/main` |",
+                    "matches": [
+                      {
+                        "text": "suffix",
+                        "indices": [
+                          45,
+                          51
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "| `docs/agent-61/status-reproduction-20261016` | `archive/2026-10-17/docs/agent-61/status-reproduction-20261016` |\n| `docs/agent-62/residual-five-guide-20261016-bd61bb` | `archive/2026-10-17/docs/agent-62/residual-five-guide-20261016-bd61bb` |\n| `docs/agent-63/report-index-links-20261016` | `archive/2026-10-17/main` |",
+                    "matches": [
+                      {
+                        "text": "residual",
+                        "indices": [
+                          132,
+                          140
+                        ]
+                      },
+                      {
+                        "text": "residual",
+                        "indices": [
+                          205,
+                          213
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/research/checkpoints/folded-mixed-guard/GUARDS.md",
+                "path": "research/checkpoints/folded-mixed-guard/GUARDS.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/research/checkpoints/folded-mixed-guard/GUARDS.md",
+                "display_title": "research/checkpoints/folded-mixed-guard/GUARDS.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "\n## A concrete guard with all nine slots covered\n\n[MixedFilter](MixedFilter.lean.in) specializes to the [six-state predecessor guard](https://github.com/taco-jpg/p196-algorithm/blob/b87abfefb06a12bb51e30252ce2343573190a677/research/checkpoints/seed18-image/guard/Seed18Guard.lean.in). Its exact residual `residual15` after 15 and one further pair x is independent of later pairs and the center. It accepts precisely when x differs from 18. This includes every nonempty mixed suffix. The theorem `filter_learner_cut` therefore exports the whole nine-slot restriction on N learner states. Theorem `filter_completion_with_cut` proves that adding the cut preserves the exact `Separated` completion criterion in both directions. A positive mask is still missing.\n\n## Checked evidence\n",
+                    "matches": [
+                      {
+                        "text": "residual",
+                        "indices": [
+                          295,
+                          303
+                        ]
+                      },
+                      {
+                        "text": "residual",
+                        "indices": [
+                          305,
+                          313
+                        ]
+                      },
+                      {
+                        "text": "suffix",
+                        "indices": [
+                          475,
+                          481
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/research/NeutralNineFourSpacerExclusion/README.md",
+                "path": "reports/research/NeutralNineFourSpacerExclusion/README.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/research/NeutralNineFourSpacerExclusion/README.md",
+                "display_title": "reports/research/NeutralNineFourSpacerExclusion/README.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "\nThe unchanged official changed-only gate accepted seven modules across six registry projects, with 27 endpoint inventories. Five authentic replay keys from the prior five-module gate were reused, and StepTwo and Terminal received two fresh kernel replays. The full report, earlier fresh-replay report, exact binary objects and independent 31-check evidence review are retained here. P196 remains unresolved.\n\nThe terminal result excludes every root `4 :: (List.replicate m 9 ++ [d,u,4])` for natural `m`, `d` in `{1,3,5,10,12,14}` and `u` in `{1,10}`, under the exact `fixedCarry 0`. It retains all 228 actual RIGHT transitions and the original closing edge. Charge and same-row opening constraints reduce the possible suffix, then the symbolic original phase-four boundary is 12 where the prescribed carry requires 5. No residual root enumeration was run. Arbitrary head-four roots, arbitrary carry streams, positive returns and exact entry from seed196 remain outside this statement.\n\nThe selected projects are NeutralRightWidthSevenHeadFour, NeutralNineFourSpacerReturn, NeutralNineFourSpacerOpening, NeutralRightFixedCarryOpening, NeutralNineFourSpacerStepTwo and NeutralNineFourSpacerTerminal. Their unchanged registry fragments define the exact 27 audited endpoints. The additional compatible-LEFT consumer is a separate later publication.\n",
+                    "matches": [
+                      {
+                        "text": "suffix",
+                        "indices": [
+                          720,
+                          726
+                        ]
+                      },
+                      {
+                        "text": "residual",
+                        "indices": [
+                          823,
+                          831
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/lean/P196/Foundations/PeriodicQuotient/Validity/OutsidePositivity.lean",
+                "path": "lean/P196/Foundations/PeriodicQuotient/Validity/OutsidePositivity.lean",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/lean/P196/Foundations/PeriodicQuotient/Validity/OutsidePositivity.lean",
+                "display_title": "lean/P196/Foundations/PeriodicQuotient/Validity/OutsidePositivity.lean",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "\n/-!\nPositive outside coefficients for the exact period-four quotient. Normalization\npositivity is inherited from Agent8.canonical_step. Whole-period suffix removal\npreserves the head of residual ++ period, including an empty residual.\n-/\n",
+                    "matches": [
+                      {
+                        "text": "suffix",
+                        "indices": [
+                          150,
+                          156
+                        ]
+                      },
+                      {
+                        "text": "residual",
+                        "indices": [
+                          187,
+                          195
+                        ]
+                      },
+                      {
+                        "text": "residual",
+                        "indices": [
+                          226,
+                          234
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/docs/DRAFT_INDEX.md",
+                "path": "docs/DRAFT_INDEX.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/docs/DRAFT_INDEX.md",
+                "display_title": "docs/DRAFT_INDEX.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "\nDraft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidation. Kept because each of its files proves at least one theorem statement found nowhere else in the repository. Author's description: Elementary suffix-trimming lemmas for the original exterior map.\n",
+                    "matches": [
+                      {
+                        "text": "suffix",
+                        "indices": [
+                          226,
+                          232
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "\nDraft, not reviewed: compiled and axiom-audited during the 2026-10-17 consolidation. Kept because each of its files proves at least one theorem statement found nowhere else in the repository. Author's description: # Residual-five predecessor filter: the exact local nine-sum transition table This is an incremental WIP source checkpoint for Agent #103's specific residual-five fiber. It reuses Agent #105's original ValidEdge/decodePair semantics and does not alter the generic decoder. The table classifies every valid scanner edge whose two target digits sum to nine. It is the finite arithmetic layer needed before proving the accepted-word recurrence. No 196 reachability or exclusion claim is made.\n",
+                    "matches": [
+                      {
+                        "text": "Residual",
+                        "indices": [
+                          217,
+                          225
+                        ]
+                      },
+                      {
+                        "text": "residual",
+                        "indices": [
+                          364,
+                          372
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/research/AAECCombinedLowNineTerminal/README.md",
+                "path": "reports/research/AAECCombinedLowNineTerminal/README.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/research/AAECCombinedLowNineTerminal/README.md",
+                "display_title": "reports/research/AAECCombinedLowNineTerminal/README.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "Its11 raw clauses are five units for last coefficient4 plus six clauses for\npenultimate coefficient1 or10, derived from the already accepted suffix adapter.\n",
+                    "matches": [
+                      {
+                        "text": "suffix",
+                        "indices": [
+                          141,
+                          147
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "sets were not durably saved before that reset; their observation hashes remain.\nThere is no resumable residual or saved CDCL state claim and no SAT/UNSAT result.\nThe original model, actual audits, accepted Lean evidence and separate Library-",
+                    "matches": [
+                      {
+                        "text": "residual",
+                        "indices": [
+                          102,
+                          110
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/research/checkpoints/4363-outer-third49/CHECKPOINT.md",
+                "path": "research/checkpoints/4363-outer-third49/CHECKPOINT.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/research/checkpoints/4363-outer-third49/CHECKPOINT.md",
+                "display_title": "research/checkpoints/4363-outer-third49/CHECKPOINT.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "# Eight-edge phase49 residual obstruction\n\nStatus: LEAN-VERIFIED three-cell strengthening. The historical five-cell certificate below failed with an out-of-memory panic; it was not accepted. The stronger width>=3 theorem passed the unchanged canonical verifier and official kernel replay.",
+                    "matches": [
+                      {
+                        "text": "residual",
+                        "indices": [
+                          21,
+                          29
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "\nFor original capsB width rows=true, width>=3 and k:Fin3, the actual row at49+80*k cannot begin[10,6,2]. The accepted observed widths are3,3,3,3,2,2,2,2,1. Every edge uses its original source row and actual omitted-suffix carry. No equality between rows80 apart is assumed.\n",
+                    "matches": [
+                      {
+                        "text": "suffix",
+                        "indices": [
+                          215,
+                          221
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/research/checkpoints/actual196-padded-aliases/GUARD.md",
+                "path": "research/checkpoints/actual196-padded-aliases/GUARD.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/research/checkpoints/actual196-padded-aliases/GUARD.md",
+                "display_title": "research/checkpoints/actual196-padded-aliases/GUARD.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "\nChecked research checkpoint for [the active coordination thread](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8171274914). Parent [10adc36](https://github.com/taco-jpg/p196-algorithm/commit/10adc36d114bf89df28e819bc8239bdbb0c7ff4f) supplies the numeric predecessor proofs, exact [filter table](filter528.dfa) and residual annotations. The new modules use the same pinned Lean 4.19.0 dependencies. The conjecture remains open.\n",
+                    "matches": [
+                      {
+                        "text": "residual",
+                        "indices": [
+                          336,
+                          344
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "\n`filter_both` proves simultaneous rejection of both infinite padded families at every padding length. `filter_fork` checks distinct states for the two length-nine prefixes, acceptance of the actual full time-79 word, and rejection of the edited terminating word with the same suffix. **The filter alone fails safety.** `filter_not_safe` proves this using the admitted two-digit word with pair [1] and absent center, whose next number is a palindrome. That example is a counterexample to safety of this language only.\n",
+                    "matches": [
+                      {
+                        "text": "suffix",
+                        "indices": [
+                          277,
+                          283
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/research/W20ScalarT240ScalarSuffix/failed-attempt1-job.log",
+                "path": "reports/research/W20ScalarT240ScalarSuffix/failed-attempt1-job.log",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/research/W20ScalarT240ScalarSuffix/failed-attempt1-job.log",
+                "display_title": "reports/research/W20ScalarT240ScalarSuffix/failed-attempt1-job.log",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "2026-12-24T07:00:04.6252003Z  * [new branch]          research/4363-t240-penultimate -> origin/research/4363-t240-penultimate\n2026-12-24T07:00:04.6253387Z  * [new branch]          research/4363-t240-scalar-suffix -> origin/research/4363-t240-scalar-suffix\n2026-12-24T07:00:04.6254239Z  * [new branch]          research/4363-t240-third-column -> origin/research/4363-t240-third-column",
+                    "matches": [
+                      {
+                        "text": "suffix",
+                        "indices": [
+                          206,
+                          212
+                        ]
+                      },
+                      {
+                        "text": "suffix",
+                        "indices": [
+                          249,
+                          255
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "2026-12-24T07:00:04.6272193Z  * [new tag]             archive/2026-10-17/docs/agent-61/status-reproduction-20261016 -> archive/2026-10-17/docs/agent-61/status-reproduction-20261016\n2026-12-24T07:00:04.6273614Z  * [new tag]             archive/2026-10-17/docs/agent-62/residual-five-guide-20261016-bd61bb -> archive/2026-10-17/docs/agent-62/residual-five-guide-20261016-bd61bb\n2026-12-24T07:00:04.6275250Z  * [new tag]             archive/2026-10-17/formalize/agent-14/carryfree-residue-saturation-20261016 -> archive/2026-10-17/formalize/agent-14/carryfree-residue-saturation-20261016",
+                    "matches": [
+                      {
+                        "text": "residual",
+                        "indices": [
+                          268,
+                          276
+                        ]
+                      },
+                      {
+                        "text": "residual",
+                        "indices": [
+                          340,
+                          348
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "isError": false
+        }
+      },
+      {
+        "query": "\"normalize\" \"last\" \"12\"",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Action completed."
+            }
+          ],
+          "structuredContent": {
+            "results": [
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/calculation/neutral_band/bases/base-1286/check.py",
+                "path": "calculation/neutral_band/bases/base-1286/check.py",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/calculation/neutral_band/bases/base-1286/check.py",
+                "display_title": "calculation/neutral_band/bases/base-1286/check.py",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "from pathlib import Path\nimport json,sys\n\ndef normalize(base,word,initial):\n    output=[];carry=initial\n    for v in word:\n        assert 0<=v<=2*(base-1)",
+                    "matches": [
+                      {
+                        "text": "normalize",
+                        "indices": [
+                          46,
+                          55
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/calculation/new_structures/automata/backward-safety-synthesis/transducer.py",
+                "path": "calculation/new_structures/automata/backward-safety-synthesis/transducer.py",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/calculation/new_structures/automata/backward-safety-synthesis/transducer.py",
+                "display_title": "calculation/new_structures/automata/backward-safety-synthesis/transducer.py",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "    return outer + ([centre] if centre is not None else []) + outer[::-1]\n\n\ndef normalize(p):\n    c = 0\n    out = []\n    for x in p:",
+                    "matches": [
+                      {
+                        "text": "normalize",
+                        "indices": [
+                          80,
+                          89
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/rle/bounded-counter-normalization-quotient-2026-12-29.md",
+                "path": "reports/rle/bounded-counter-normalization-quotient-2026-12-29.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/rle/bounded-counter-normalization-quotient-2026-12-29.md",
+                "display_title": "reports/rle/bounded-counter-normalization-quotient-2026-12-29.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "# P196 bounded-counter normalization: exact scope (research note, 2026-12-29)\n\n**Status:** mathematical conditional result; not Lean-compiled, not an original Step theorem, not a P196 resolution. Distinct from signed physical compression #610 and DFA retiming #226.",
+                    "matches": [
+                      {
+                        "text": "12",
+                        "indices": [
+                          71,
+                          73
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "\nCarry phase, original RLE skeleton, finite short-slot values, residues r_i in [0,P), and finite locally stable guards form a finite *control alphabet*, under a uniform bound on number of slots and short values. But general cross-long comparisons (x_i<x_j) are not functions of residues; they depend on k_i-k_j. For example r_1=r_2=0 permits x_1<x_2 or x_1>x_2. No uniform finite exact guard quotient follows from residue data alone. For the conditional quotient, either (a) prove all branch guards invariant on the intended lifted orthant, (b) supply an exact finite relational partition stable under tested transitions, or (c) retain the guard as an integer stock predicate on each edge. The last is finite control plus counters, not an unconditional finite automaton.\n",
+                    "matches": [
+                      {
+                        "text": "last",
+                        "indices": [
+                          694,
+                          698
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/dynamics/renewal/exact-interface-continuation-2026-12-21.md",
+                "path": "reports/dynamics/renewal/exact-interface-continuation-2026-12-21.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/dynamics/renewal/exact-interface-continuation-2026-12-21.md",
+                "display_title": "reports/dynamics/renewal/exact-interface-continuation-2026-12-21.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "the successor's last coefficient determines the incoming high bit; at overflow\nphases both bits work if the last source coefficient differs from 9, while a 9\npasses that bit into the shifted neighboring high digit. The lane's README gives",
+                    "matches": [
+                      {
+                        "text": "last",
+                        "indices": [
+                          16,
+                          20
+                        ]
+                      },
+                      {
+                        "text": "last",
+                        "indices": [
+                          108,
+                          112
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "The fixed-width model uses a 26-step mask with five one-column advances, repeated\n12 times. It enforces both carry streams, normalized digits, the overflow partner\nshift, and exact return of the junction after a 60-cell translation. Width 16",
+                    "matches": [
+                      {
+                        "text": "12",
+                        "indices": [
+                          82,
+                          84
+                        ]
+                      },
+                      {
+                        "text": "normalize",
+                        "indices": [
+                          124,
+                          133
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/periodic/p12-defects/p12-invisible-defect.md",
+                "path": "reports/periodic/p12-defects/p12-invisible-defect.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/periodic/p12-defects/p12-invisible-defect.md",
+                "display_title": "reports/periodic/p12-defects/p12-invisible-defect.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "W0 = [5,18,4,8,1,15,4,0,5]\nW1 = [10,14,13,12,9,7,10,4,5]\nC0 = [0,0,1,0,0,0,1,0,0]  (incoming ascending carry)",
+                    "matches": [
+                      {
+                        "text": "12",
+                        "indices": [
+                          42,
+                          44
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "`P[x]=W0[(x-34) mod 9]` for `34<=x<h`. Its entries lie in `0..18`,\nits first and last coefficients are 10, and it is realized by a canonical\ndecimal integer: for every `x<h`, choose digit `d[x]=min(P[x],9)` and",
+                    "matches": [
+                      {
+                        "text": "last",
+                        "indices": [
+                          81,
+                          85
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/research/checkpoints/manager630-comment-8171250484/comment-at-1227c4a5.md",
+                "path": "research/checkpoints/manager630-comment-8171250484/comment-at-1227c4a5.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/research/checkpoints/manager630-comment-8171250484/comment-at-1227c4a5.md",
+                "display_title": "research/checkpoints/manager630-comment-8171250484/comment-at-1227c4a5.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "\nReviews are separate evidence: original physical semantics64e34406; repaired/private-change/full-native review90cc5dd2; actual attachment review1963f2f7. The last discloses639's authorship of the earlier uncompiled age fragment. Reviewer native calls0.\n",
+                    "matches": [
+                      {
+                        "text": "last",
+                        "indices": [
+                          159,
+                          163
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "\nOriginal fourcover01 remains INTERRUPTED_UNKNOWN after one launch 和 executor restart. Exact source/audit, started record, empty log 和 owner observation remain intact; no fabricated exit, timeout, CPU/wall cost or success. Separately numbered fourcover02 failed6.642778258s/no object. Two private elaboration fixes normalize the old segment/wordPrefix relation 和 provide FourthHeader decidability. Public five headers 和 four definitions are unchanged. Its rejected diagnostic sorryAx has no accepted credit.\n",
+                    "matches": [
+                      {
+                        "text": "normalize",
+                        "indices": [
+                          319,
+                          328
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/research/checkpoints/manager630-comment-8171250484/comment-at-1227c4a5.en.md",
+                "path": "research/checkpoints/manager630-comment-8171250484/comment-at-1227c4a5.en.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/research/checkpoints/manager630-comment-8171250484/comment-at-1227c4a5.en.md",
+                "display_title": "research/checkpoints/manager630-comment-8171250484/comment-at-1227c4a5.en.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "\nReviews are separate evidence: original physical semantics64e34406; repaired/private-change/full-native review90cc5dd2; actual attachment review1963f2f7. The last discloses639's authorship of the earlier uncompiled age fragment. Reviewer native calls0.\n",
+                    "matches": [
+                      {
+                        "text": "last",
+                        "indices": [
+                          159,
+                          163
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "\nOriginal fourcover01 remains INTERRUPTED_UNKNOWN after one launch and executor restart. Exact source/audit, started record, empty log and owner observation remain intact; no fabricated exit, timeout, CPU/wall cost or success. Separately numbered fourcover02 failed6.642778258s/no object. Two private elaboration fixes normalize the old segment/wordPrefix relation and provide FourthHeader decidability. Public five headers and four definitions are unchanged. Its rejected diagnostic sorryAx has no accepted credit.\n",
+                    "matches": [
+                      {
+                        "text": "normalize",
+                        "indices": [
+                          319,
+                          328
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/periodic/p12-defects/p12-overflow-transfer.md",
+                "path": "reports/periodic/p12-defects/p12-overflow-transfer.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/periodic/p12-defects/p12-overflow-transfer.md",
+                "display_title": "reports/periodic/p12-defects/p12-overflow-transfer.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "\n**PAPER PROOF.** This proves an all-bulk-width **one-step** finite-support classification for the three `gam=1` temporal phases `t=0,4,8` of the published base-10, p=12, m=9 absorbing lattice (`data/lat_p12m9.txt`). It is the overflow counterpart of `Agent5P12BulkCollisionTransfer`, which settled the nine `gam=0` phases. It neither constructs nor excludes a centre orbit or a decimal Lychrel certificate.\n",
+                    "matches": [
+                      {
+                        "text": "12",
+                        "indices": [
+                          167,
+                          169
+                        ]
+                      },
+                      {
+                        "text": "12",
+                        "indices": [
+                          205,
+                          207
+                        ]
+                      },
+                      {
+                        "text": "12",
+                        "indices": [
+                          259,
+                          261
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "\nA finite bulk-supported defect means the first changed symmetric site and all later changed sites lie safely inside the periodic bulk, with at least two unchanged cells before the centre and the original exterior unchanged. Start each residue at its original lower carry, original upper outgoing carry, and original preceding coefficient. Require the FIRST replacement x to differ from q_i; subsequent x may equal q_i. An accepting path is a return to the original `(a,b,v)` at a later cut. Acceptance constructs a valid whole-word collision because the lower/upper carry boundaries and previous coefficient align with the unchanged exterior/centre. Conversely, any such finite-support collision must reach an accepting baseline cut: after the last coefficient difference, the lattice's non-9 reset sites erase carry differences in at most two additional cells, and the previous-coefficient memory is already restored. Therefore exhaustive reachability of these at-most-684-state graphs decides the existence of a finite-support collision at EVERY compatible bulk width, not only at a sampled length.\n",
+                    "matches": [
+                      {
+                        "text": "last",
+                        "indices": [
+                          745,
+                          749
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/periodic/p12-defects/p12-non-erasing-front-jump.md",
+                "path": "reports/periodic/p12-defects/p12-non-erasing-front-jump.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/reports/periodic/p12-defects/p12-non-erasing-front-jump.md",
+                "display_title": "reports/periodic/p12-defects/p12-non-erasing-front-jump.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "\nUse the published phase t=1 periodic-lattice exterior and bulk in `calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt` (overflow g_1=0). Let n=200+30k, so n is even; construct its symmetric pair-coefficient word P from the exterior B_1, followed by the spatial-period-9 row W_1 to the middle, and then the reflection. Entries are in [0,18] and the first/last coefficient is positive less than 9. Thus there is a canonical n-digit decimal seed realizing P, and normalizing P has terminal carry zero.\n",
+                    "matches": [
+                      {
+                        "text": "12",
+                        "indices": [
+                          121,
+                          123
+                        ]
+                      },
+                      {
+                        "text": "last",
+                        "indices": [
+                          366,
+                          370
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "\n1. At lower coordinates 59,...,65, replace the seven coefficients `[4,5,10,14,13,12,9]` by `[9,5,0,15,3,12,14]`, and make the corresponding seven symmetric changes in the upper half. This is the proved carry-return **invisible** seven-column motif from `Agent5P12BulkCollisionTransfer`: its exact two-sided carry path returns to the original carry state after seven cells, and the *entire* next pairword remains equal to baseline if no further change is made.\n2. At lower coordinate J=59+9k, and the symmetric upper position n-1-J, replace only coefficient 4 by 5. Because the periodic phase-1 bulk has coefficient 4 and entering lower/upper carries respectively (1,0) at every J≡59 (mod 9), both normalized digits increase by exactly 1, without changing outgoing carries. Therefore the next pair-coefficient at J (and by reflection at n-1-J) increases by exactly 2, while all other successor pair coefficients agree.",
+                    "matches": [
+                      {
+                        "text": "12",
+                        "indices": [
+                          82,
+                          84
+                        ]
+                      },
+                      {
+                        "text": "12",
+                        "indices": [
+                          105,
+                          107
+                        ]
+                      },
+                      {
+                        "text": "12",
+                        "indices": [
+                          262,
+                          264
+                        ]
+                      },
+                      {
+                        "text": "normalize",
+                        "indices": [
+                          700,
+                          709
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/calculation/dynamics/renewal/model-synthesis-2026-12-21/whole_template_attempt/README.md",
+                "path": "calculation/dynamics/renewal/model-synthesis-2026-12-21/whole_template_attempt/README.md",
+                "display_url": "https://github.com/taco-jpg/p196-algorithm/blob/7bdcf590bbb2399dcae0d819299e3bcb53205a26/calculation/dynamics/renewal/model-synthesis-2026-12-21/whole_template_attempt/README.md",
+                "display_title": "calculation/dynamics/renewal/model-synthesis-2026-12-21/whole_template_attempt/README.md",
+                "text_matches": [
+                  {
+                    "property": "content",
+                    "fragment": "its normalized digit is `a = (s+c) mod base`. The overflow seam condition\nsets the last exterior upper digit to `a`. Consequently the finite equations\nimply the complete pairword transition for every positive band length.",
+                    "matches": [
+                      {
+                        "text": "normalize",
+                        "indices": [
+                          4,
+                          13
+                        ]
+                      },
+                      {
+                        "text": "last",
+                        "indices": [
+                          83,
+                          87
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "property": "content",
+                    "fragment": "uses the weaker exact normalized-digit mismatch. `--odd-guard` reproduces\nthe earlier restriction. The finite case with root 18/width 12 was UNSAT\nunder the stronger guard. Widths 24, 32, 48, 64 otherwise reached time",
+                    "matches": [
+                      {
+                        "text": "normalize",
+                        "indices": [
+                          22,
+                          31
+                        ]
+                      },
+                      {
+                        "text": "12",
+                        "indices": [
+                          134,
+                          136
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "isError": false
+        }
+      }
+    ],
+    "index": {
+      "git_blob": "827f5a1efca5444a3a2779dbbec2a4cf4d2114c6",
+      "bytes": 192961,
+      "sha256": "281c2f1b90c5d702af6c8a1b162bd5241bef981f355ee60fbcb27f98efd25d7b"
+    },
+    "read_sources": [
+      {
+        "path": "lean/P196/Drafts/ResidualFive/BoundaryRawTrimBridges/BoundaryBridge.lean",
+        "body": "import P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge\nimport P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge\nimport P196.Drafts.ReturnCertificates.TwoStepReturn.ShortWidths\nimport P196.Drafts.RadixArithmetic.ExteriorReview.ExteriorCoverage\n\nnamespace Agent19.TwoStep\nopen P196.Agent6\nopen Agent110.TwoStepBoundary Agent110.TwoStepShort\n\ntheorem terminal_eq (p q : Word) (x y : Nat)\n    (h : p ++ [x] = q ++ [y]) : x = y := by\n  have hh := congrArg List.getLast? h\n  simpa using hh\n\ntheorem terminal_pair_eq (p q : Word) (x y u v : Nat)\n    (h : p ++ [x,y] = q ++ [u,v]) : x = u ∧ y = v := by\n  have hh := congrArg (fun w : Word => w.reverse.take 2) h\n  simpa [List.reverse_append, and_comm] using hh\n\n/-- The three possible trim allocations force exactly the existing finite\nboundary predicate. All inputs here are equalities of original raw words. -/\ntheorem boundary_from_suffixes (xs ys : Word) (x w q r : Nat)\n    (hx : x ≠ 6) (hw : w ≠ 12) (hqr : q+r=2)\n    (hB : Bounded (xs ++ [x])) (hW : Bounded (ys ++ [w]))\n    (hfirst : rawWord 6 (xs ++ [x]) = (ys ++ [w]) ++ List.replicate q 12)\n    (hsecond : rawWord 12 (ys ++ [w]) = (xs ++ [x]) ++ List.replicate r 6) :\n    False := by\n  obtain ⟨a,mu,p,P,ha,hmu,hraw1,hP⟩ := raw_six_tail xs x hB\n  obtain ⟨b,nu,z,Q,hb,hnu,hraw2,hQ⟩ := raw_twelve_tail ys w hW\n  have hxbound : x ≤ 18 := hB x (by simp)\n  have hwbound : w ≤ 18 := hW w (by simp)\n  have hq : q=0 ∨ q=1 ∨ q=2 := by omega\n  rcases hq with rfl | rfl | rfl\n  · have hr : r=2 := by omega\n    subst r\n    have hl1 : firstLast mu x a = w := terminal_eq (p++[P]) ys _ _ (by\n      simpa [List.append_assoc] using hraw1.symm.trans hfirst)\n    have hl2 : Q=6 ∧ secondLast nu w b=6 := terminal_pair_eq z (xs++[x]) _ _ _ _ (by\n      simpa using hraw2.symm.trans hsecond)\n    apply boundary_impossible 0 mu nu x a b w (by omega) hmu hnu hxbound ha hb hwbound\n    rw [hl2.1] at hQ\n    simp [boundaryCandidate, hx, hl1, hw, hl2.2, hQ]\n  · have hr : r=1 := by omega\n    subst r\n    have hl1 : P=w ∧ firstLast mu x a=12 := terminal_pair_eq p ys _ _ _ _ (by\n      simpa [List.append_assoc] using hraw1.symm.trans hfirst)\n    have hl2 : Q=x ∧ secondLast nu w b=6 := terminal_pair_eq z xs _ _ _ _ (by\n      simpa [List.append_assoc] using hraw2.symm.trans hsecond)\n    apply boundary_impossible 1 mu nu x a b w (by omega) hmu hnu hxbound ha hb hwbound\n    rw [hl1.1] at hP\n    rw [hl2.1] at hQ\n    simp [boundaryCandidate, hx, hl1.2, hw, hP, hl2.2, hQ]\n  · have hr : r=0 := by omega\n    subst r\n    have hl1 : P=12 ∧ firstLast mu x a=12 := terminal_pair_eq p (ys++[w]) _ _ _ _ (by\n      simpa using hraw1.symm.trans hfirst)\n    have hl2 : secondLast nu w b=x := terminal_eq (z++[Q]) xs _ _ (by\n      simpa [List.append_assoc] using hraw2.symm.trans hsecond)\n    apply boundary_impossible 2 mu nu x a b w (by omega) hmu hnu hxbound ha hb hwbound\n    rw [hl1.1] at hP\n    simp [boundaryCandidate, hx, hl1.2, hw, hP, hl2]\n\n\n/-- Every bounded word fixed by the original phase-six trim fails to return\nunder two applications of the original advance, at every finite width. -/\ntheorem bounded_trim_not_period_two (w : Word) (hB : Bounded w)\n    (htrim : trim 6 w = w) :\n    advance (advance (⟨6,w⟩ : Exterior)) ≠ (⟨6,w⟩ : Exterior) := by\n  intro hcycle\n  by_cases hlen : 2 ≤ w.length\n  · let v := trim 12 (rawWord 6 w)\n    have hreturn : trim 6 (rawWord 12 v) = w := by\n      have hh := congrArg Exterior.word hcycle\n      simpa only [advance_six, advance_twelve] using hh\n    obtain ⟨q,hq⟩ := trim_spec 12 (rawWord 6 w)\n    obtain ⟨r,hr⟩ := trim_spec 6 (rawWord 12 v)\n    have hqr : q+r=2 := trim_two_step_count 12 6 w\n      (rawWord 6 w) (rawWord 12 v) q r\n      (raw_length 6 w) (raw_length 12 v) hreturn hq hr\n    have hvlen : 1 ≤ v.length := by\n      have hh := congrArg List.length hq\n      simp only [List.length_append, List.length_replicate, raw_length] at hh\n      change w.length + 1 = v.length + q at hh\n      omega\n    obtain ⟨xs,x,hx⟩ := exists_snoc w (by intro hz; simp [hz] at hlen)\n    obtain ⟨ys,y,hy⟩ := exists_snoc v (by intro hz; simp [hz] at hvlen)\n    have hxphase : x ≠ 6 := by\n      have hh := trim_last 6 w\n      rw [htrim, hx] at hh\n      simpa using hh\n    have hyphase : y ≠ 12 := by\n      have hh := trim_last 12 (rawWord 6 w)\n      change v.getLast? ≠ some 12 at hh\n      rw [hy] at hh\n      simpa using hh\n    have hV : Bounded v := trim_bounded 18 12 (rawWord 6 w)\n      (raw_bounded 6 w (Or.inl rfl) hB)\n    apply boundary_from_suffixes xs ys x y q r hxphase hyphase hqr\n    · simpa only [← hx] using hB\n    · simpa only [← hy] using hV\n    · simpa only [← hx, ← hy] using hq\n    · simpa only [← hx, ← hy, hreturn] using hr\n  · cases w with\n    | nil => exact empty_not_period_two hcycle\n    | cons x xs =>\n        have hxs : xs = [] := List.length_eq_zero_iff.mp (by\n          simp only [List.length_cons] at hlen; omega)\n        subst xs\n        exact singleton_not_period_two x (hB x (by simp)) hcycle\n\n/-- The requested theorem for the unchanged original Canonical predicate and\nunchanged original advance, with no restriction on the word length. -/\ntheorem canonical_phase_six_not_period_two (s : Exterior) (hs : Canonical s)\n    (hphase : s.phase = 6) : advance (advance s) ≠ s := by\n  rcases s with ⟨c,w⟩\n  change c = 6 at hphase\n  subst c\n  rcases hs with ⟨_,_,_,hB,_,htrim⟩\n  exact bounded_trim_not_period_two w hB htrim\n\n#print axioms boundary_from_suffixes\n#print axioms bounded_trim_not_period_two\n#print axioms canonical_phase_six_not_period_two\nend Agent19.TwoStep\n",
+        "pin": {
+          "git_blob": "37724022df4c25a99ac612ae39c6130c8d8d1230",
+          "bytes": 5616,
+          "sha256": "2d0932f41300b283d1fde3a0a095ed4779d0e6f7c71578d9b15c28464cf39edf"
+        }
+      },
+      {
+        "path": "lean/P196/Drafts/ResidualFive/BoundaryRawTrimBridges/RawBridge.lean",
+        "body": "import P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail\nimport P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail\nimport P196.Drafts.ReturnCertificates.TwoStepReturn.BoundaryArithmetic\n\n/-! Isolated Agent19 candidate. All formulas below are projections of the\noriginal Agent6.advance; no width bound or monotonicity is assumed. -/\nnamespace Agent19.TwoStep\nopen P196.Agent6\nopen Agent110.TwoStepNorm Agent110.TwoStepZip Agent110.TwoStepBoundary\n\ndef Bounded (w : Word) : Prop := ∀ x ∈ w, x ≤ 18\n\ndef rawWord (c : Nat) (w : Word) : Word :=\n  let k := if 10 ≤ c then 1 else 0\n  let t := c - 9 * k\n  let left := norm w 0\n  let right := norm w.reverse k\n  let u := c + left.2 - 10 * k\n  let rhs := if right.2 == 0 then right.1.reverse ++ [t]\n             else 1 :: right.1.reverse\n  List.zipWith Nat.add (left.1 ++ [u]) rhs\n\ntheorem advance_six (w : Word) :\n    advance ⟨6,w⟩ = ⟨12, trim 12 (rawWord 6 w)⟩ := rfl\n\ntheorem advance_twelve (w : Word) :\n    advance ⟨12,w⟩ = ⟨6, trim 6 (rawWord 12 w)⟩ := rfl\n\ntheorem norm_carry_bound (w : Word) (e : Nat) (hw : Bounded w)\n    (he : e ≤ 1) : (norm w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => exact he\n  | cons x xs ih =>\n      have hx : x ≤ 18 := hw x (by simp)\n      have ht : Bounded xs := by\n        intro y hy\n        exact hw y (by simp [hy])\n      exact ih ((x+e)/10) ht (by omega)\n\ntheorem norm_digit_bound (w : Word) (e : Nat) :\n    ∀ x ∈ (norm w e).1, x ≤ 9 := by\n  induction w generalizing e with\n  | nil => simp [norm]\n  | cons x xs ih =>\n      intro y hy\n      simp only [norm, List.mem_cons] at hy\n      rcases hy with rfl | hy\n      · omega\n      · exact ih _ _ hy\n\ntheorem exists_snoc (w : Word) (h : w ≠ []) :\n    ∃ p x, w = p ++ [x] := by\n  induction w with\n  | nil => contradiction\n  | cons x xs ih =>\n      by_cases ht : xs = []\n      · subst xs; exact ⟨[], x, rfl⟩\n      · obtain ⟨p,y,hp⟩ := ih ht\n        exact ⟨x::p,y,by simp [hp]⟩\n\ntheorem raw_length (c : Nat) (w : Word) :\n    (rawWord c w).length = w.length + 1 := by\n  unfold rawWord\n  split <;> dsimp only <;> split <;> simp [norm_digits_length]\n\ntheorem zip_bounded (a b : Word)\n    (ha : ∀ x ∈ a, x ≤ 9) (hb : ∀ x ∈ b, x ≤ 9) :\n    Bounded (List.zipWith Nat.add a b) := by\n  induction a generalizing b with\n  | nil => simp [Bounded]\n  | cons x xs ih =>\n      cases b with\n      | nil => simp [Bounded]\n      | cons y ys =>\n          have hx := ha x (by simp)\n          have hy := hb y (by simp)\n          intro z hz\n          simp only [List.zipWith, List.mem_cons] at hz\n          rcases hz with rfl | hz\n          · change x + y ≤ 18; omega\n          · exact ih ys (by intro z hz; exact ha z (by simp [hz]))\n              (by intro z hz; exact hb z (by simp [hz])) z hz\n\ntheorem raw_bounded (c : Nat) (w : Word) (hc : c = 6 ∨ c = 12)\n    (hw : Bounded w) : Bounded (rawWord c w) := by\n  have he := norm_carry_bound w 0 hw (by omega)\n  have hd := norm_digit_bound w 0\n  have hr := norm_digit_bound w.reverse (if 10 ≤ c then 1 else 0)\n  unfold rawWord\n  apply zip_bounded\n  · intro x hx\n    simp only [List.mem_append, List.mem_singleton] at hx\n    rcases hx with hx | rfl\n    · exact hd x hx\n    · rcases hc with rfl | rfl <;> simp <;> omega\n  · intro x hx\n    by_cases hr0 : (norm w.reverse (if 10 ≤ c then 1 else 0)).2 = 0\n    · simp only [show ((norm w.reverse (if 10 ≤ c then 1 else 0)).2 == 0) = true by simpa using hr0, ite_true] at hx\n      simp only [List.mem_append, List.mem_reverse, List.mem_singleton] at hx\n      rcases hx with hx | rfl\n      · exact hr x hx\n      · rcases hc with rfl | rfl <;> decide\n    · simp only [show ((norm w.reverse (if 10 ≤ c then 1 else 0)).2 == 0) = false by simpa using hr0, Bool.false_eq_true, ite_false] at hx\n      simp only [List.mem_cons, List.mem_reverse] at hx\n      rcases hx with rfl | hx\n      · omega\n      · exact hr x hx\n\n/-- Two terminal columns of the exact raw successor for every nonempty word.\nThe reflected penultimate digit may be arbitrary, but remains a decimal digit. -/\ntheorem raw_tail (c k t : Nat) (xs : Word) (x : Nat)\n    (hk : (if 10 ≤ c then 1 else 0) = k) (ht : c - 9*k = t)\n    (hw : Bounded (xs ++ [x])) :\n    ∃ a mu p P,\n      a ≤ 1 ∧ mu ≤ 1 ∧\n      rawWord c (xs ++ [x]) = p ++\n        [P, c + (x+a)/10 - 10*k + (if mu = 0 then t else (x+k)%10)] ∧\n      (if mu = 0 then P = (x+a)%10 + (x+k)%10\n       else (x+a)%10 ≤ P ∧ P ≤ (x+a)%10 + 9) := by\n  let a := (norm xs 0).2\n  let mu := (norm (xs ++ [x]).reverse k).2\n  have hxs : Bounded xs := by\n    intro y hy; exact hw y (by simp [hy])\n  have ha : a ≤ 1 := norm_carry_bound xs 0 hxs (by omega)\n  have hkbit : k ≤ 1 := by rw [← hk]; split <;> omega\n  have hmu : mu ≤ 1 := norm_carry_bound _ k\n    (by intro y hy; exact hw y (List.mem_reverse.mp hy)) hkbit\n  have hrev : (xs ++ [x]).reverse = x :: xs.reverse := by simp\n  have hnorm : norm (xs ++ [x]).reverse k =\n      ((x+k)%10 :: (norm xs.reverse ((x+k)/10)).1,\n       (norm xs.reverse ((x+k)/10)).2) := by rw [hrev]; rfl\n  have hlen : (norm xs 0).1.length =\n      (norm xs.reverse ((x+k)/10)).1.reverse.length := by\n    simp [norm_digits_length]\n  by_cases hm : mu = 0\n  · refine ⟨a,mu,\n      List.zipWith Nat.add (norm xs 0).1\n        (norm xs.reverse ((x+k)/10)).1.reverse,\n      (x+a)%10+(x+k)%10,ha,hmu,?_,by simp [hm]⟩\n    have hz : (norm xs.reverse ((x+k)/10)).2 = 0 := by\n      simpa [mu, hnorm] using hm\n    simp only [rawWord, hk, ht, norm_snoc, hnorm, hz, beq_self_eq_true,\n      List.reverse_cons, a, ite_true]\n    rw [zipWith_add_snoc _ _ _ _ (by simp [hlen])]\n    rw [zipWith_add_snoc _ _ _ _ hlen]\n    simp [a, hm, List.append_assoc]\n  · have hrne : 1 :: (norm xs.reverse ((x+k)/10)).1.reverse ≠ [] := by simp\n    obtain ⟨ys,y,hy⟩ := exists_snoc _ hrne\n    have hybound : y ≤ 9 := by\n      have hymem : y ∈ 1 :: (norm xs.reverse ((x+k)/10)).1.reverse := by\n        rw [hy]; simp\n      simp only [List.mem_cons, List.mem_reverse] at hymem\n      rcases hymem with rfl | hymem\n      · omega\n      · exact norm_digit_bound _ _ _ hymem\n    have hyslen : (norm xs 0).1.length = ys.length := by\n      have hh := congrArg List.length hy\n      simp only [List.length_cons, List.length_append, List.length_singleton, List.length_nil] at hh\n      omega\n    refine ⟨a,mu,List.zipWith Nat.add (norm xs 0).1 ys,\n      (x+a)%10+y,ha,hmu,?_,by simp [hm]; omega⟩\n    have hz : (norm xs.reverse ((x+k)/10)).2 ≠ 0 := by\n      simpa [mu, hnorm] using hm\n    simp only [rawWord, hk, ht, norm_snoc, hnorm, List.reverse_cons,\n      show ((norm xs.reverse ((x+k)/10)).2 == 0) = false by simpa using hz,\n      a, Bool.false_eq_true, ite_false]\n    rw [← List.cons_append, hy]\n    rw [zipWith_add_snoc _ _ _ _ (by simp [hyslen])]\n    rw [zipWith_add_snoc _ _ _ _ hyslen]\n    simp [a, hm, List.append_assoc]\n\n\ntheorem raw_six_tail (xs : Word) (x : Nat) (hw : Bounded (xs ++ [x])) :\n    ∃ a mu p P, a ≤ 1 ∧ mu ≤ 1 ∧\n      rawWord 6 (xs ++ [x]) = p ++ [P, firstLast mu x a] ∧\n      firstPenultPossible mu x a P = true := by\n  obtain ⟨a,mu,p,P,ha,hmu,hr,hP⟩ := raw_tail 6 0 6 xs x rfl rfl hw\n  have hL : 6 + (x+a)/10 - 10*0 + (if mu = 0 then 6 else (x+0)%10) =\n      firstLast mu x a := by\n    by_cases hm : mu = 0 <;> simp [firstLast, hm] <;> omega\n  refine ⟨a,mu,p,P,ha,hmu,by simpa only [hL] using hr,?_⟩\n  by_cases hm : mu = 0 <;> simpa [firstPenultPossible, hm] using hP\n\ntheorem raw_twelve_tail (xs : Word) (x : Nat) (hw : Bounded (xs ++ [x])) :\n    ∃ a mu p P, a ≤ 1 ∧ mu ≤ 1 ∧\n      rawWord 12 (xs ++ [x]) = p ++ [P, secondLast mu x a] ∧\n      secondPenultPossible mu x a P = true := by\n  obtain ⟨a,mu,p,P,ha,hmu,hr,hP⟩ := raw_tail 12 1 3 xs x rfl rfl hw\n  have hL : 12 + (x+a)/10 - 10*1 + (if mu = 0 then 3 else (x+1)%10) =\n      secondLast mu x a := by\n    by_cases hm : mu = 0 <;> simp [secondLast, hm] <;> omega\n  refine ⟨a,mu,p,P,ha,hmu,by simpa only [hL] using hr,?_⟩\n  by_cases hm : mu = 0 <;> simpa [secondPenultPossible, hm] using hP\n\ntheorem boundary_impossible (q mu nu x a b w : Nat)\n    (hq : q ≤ 2) (hmu : mu ≤ 1) (hnu : nu ≤ 1) (hx : x ≤ 18)\n    (ha : a ≤ 1) (hb : b ≤ 1) (hw : w ≤ 18)\n    (h : boundaryCandidate q mu nu x a b w = true) : False := by\n  have hh : anyBoundaryCandidate = true := by\n    unfold anyBoundaryCandidate\n    exact List.any_eq_true.mpr ⟨q, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨mu, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨nu, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨x, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨a, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨b, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨w, List.mem_range.mpr (by omega), h⟩⟩⟩⟩⟩⟩⟩\n  rw [no_abstract_two_step_boundary] at hh\n  contradiction\n\n#print axioms raw_tail\n#print axioms raw_six_tail\n#print axioms raw_twelve_tail\n#print axioms boundary_impossible\nend Agent19.TwoStep\n",
+        "pin": {
+          "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+          "bytes": 9034,
+          "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+        }
+      },
+      {
+        "path": "lean/P196/Drafts/ResidualFive/BoundaryRawTrimBridges/TrimBridge.lean",
+        "body": "import P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore\n\n/-! Elementary suffix-trimming lemmas for the original exterior map. -/\nnamespace Agent19.TwoStep\n\nopen P196.Agent6\n\nprivate theorem drop_phase_spec (c : Nat) (raw : List Nat) :\n    ∃ q, raw = List.replicate q c ++ raw.dropWhile (fun x => x == c) := by\n  induction raw with\n  | nil => exact ⟨0, rfl⟩\n  | cons x xs ih =>\n      by_cases hx : x = c\n      · subst x\n        obtain ⟨q, hq⟩ := ih\n        refine ⟨q + 1, ?_⟩\n        calc\n          c :: xs = c :: (List.replicate q c ++ xs.dropWhile (fun x => x == c)) :=\n            congrArg (List.cons c) hq\n          _ = List.replicate (q + 1) c ++\n              (c :: xs).dropWhile (fun x => x == c) := by\n            simp [List.replicate_succ, List.dropWhile_cons]\n      · exact ⟨0, by simp [List.dropWhile_cons, hx]⟩\n\nprivate theorem drop_phase_head (c : Nat) (raw : List Nat) :\n    (raw.dropWhile (fun x => x == c)).head? ≠ some c := by\n  induction raw with\n  | nil => simp\n  | cons x xs ih =>\n      by_cases hx : x = c\n      · subst x\n        simpa [List.dropWhile_cons] using ih\n      · simp [List.dropWhile_cons, hx]\n\nprivate theorem drop_phase_idempotent (c : Nat) (raw : List Nat) :\n    (raw.dropWhile (fun x => x == c)).dropWhile (fun x => x == c) =\n      raw.dropWhile (fun x => x == c) := by\n  induction raw with\n  | nil => rfl\n  | cons x xs ih =>\n      by_cases hx : x = c\n      · subst x\n        simpa [List.dropWhile_cons] using ih\n      · simp [List.dropWhile_cons, hx]\n\n/-- The deleted suffix consists only of copies of the phase. -/\ntheorem trim_spec (c : Nat) (raw : List Nat) :\n    ∃ q, raw = trim c raw ++ List.replicate q c := by\n  obtain ⟨q, hq⟩ := drop_phase_spec c raw.reverse\n  refine ⟨q, ?_⟩\n  have h := congrArg List.reverse hq\n  simpa [trim] using h\n\n/-- A trimmed word never has the phase as its final surviving entry. -/\ntheorem trim_last (c : Nat) (raw : List Nat) :\n    (trim c raw).getLast? ≠ some c := by\n  simpa [trim] using drop_phase_head c raw.reverse\n\n/-- Trimming the same phase twice has no further effect. -/\ntheorem trim_idempotent (c : Nat) (raw : List Nat) :\n    trim c (trim c raw) = trim c raw := by\n  simp only [trim, List.reverse_reverse]\n  rw [drop_phase_idempotent]\n\n/-- The final entry of a nonempty trimmed word differs from the phase. -/\ntheorem trim_getLast (c : Nat) (raw : List Nat) (hne : trim c raw ≠ []) :\n    (trim c raw).getLast hne ≠ c := by\n  intro h\n  apply trim_last c raw\n  rw [List.getLast?_eq_getLast hne, h]\n\n/-- Every surviving coefficient occurred in the untrimmed word. -/\ntheorem mem_of_mem_trim {c x : Nat} {raw : List Nat}\n    (hx : x ∈ trim c raw) : x ∈ raw := by\n  obtain ⟨q, hq⟩ := trim_spec c raw\n  rw [hq]\n  exact List.mem_append_left _ hx\n\n/-- Trimming preserves any upper bound on all coefficients. -/\ntheorem trim_bounded (bound c : Nat) (raw : List Nat)\n    (h : ∀ x ∈ raw, x ≤ bound) : ∀ x ∈ trim c raw, x ≤ bound := by\n  intro x hx\n  exact h x (mem_of_mem_trim hx)\n\n/-- The suffix decomposition also records its exact length. -/\ntheorem trim_length (c : Nat) (raw : List Nat) (q : Nat)\n    (h : raw = trim c raw ++ List.replicate q c) :\n    raw.length = (trim c raw).length + q := by\n  exact congrArg List.length h |>.trans (by simp)\n\n/-- A two-step return whose raw lengths grow by one removes two entries total. -/\ntheorem trim_two_step_count (c d : Nat) (w raw₁ raw₂ : List Nat) (q r : Nat)\n    (hlen₁ : raw₁.length = w.length + 1)\n    (hlen₂ : raw₂.length = (trim c raw₁).length + 1)\n    (hreturn : trim d raw₂ = w)\n    (hq : raw₁ = trim c raw₁ ++ List.replicate q c)\n    (hr : raw₂ = trim d raw₂ ++ List.replicate r d) : q + r = 2 := by\n  have hq' := trim_length c raw₁ q hq\n  have hr' := trim_length d raw₂ r hr\n  rw [hreturn] at hr'\n  omega\n\n#print axioms trim_spec\n#print axioms trim_last\n#print axioms trim_idempotent\n#print axioms trim_getLast\n#print axioms mem_of_mem_trim\n#print axioms trim_bounded\n#print axioms trim_length\n#print axioms trim_two_step_count\n\nend Agent19.TwoStep\n",
+        "pin": {
+          "git_blob": "0206e5a64bbe13007400d8d3a0289c32bd240efc",
+          "bytes": 4075,
+          "sha256": "e365287af4e31f3a7daf90e5012b3b76d8f00c9fb9de112a81566da3772e4f0a"
+        }
+      }
+    ],
+    "qualification": "Bounded default-branch search and exact three-source reading only. DRAFT_INDEX records historic compilation/audit as registered drafts; no original object or native receipt was qualified here. No general repository-wide absence claim.",
+    "root_report": "Root separately reported no match for OuterCharge getLast/rawOne trim12. Not repeated."
+  },
+  "checks": [
+    {
+      "name": "selected source full readback",
+      "pass": true
+    },
+    {
+      "name": "selected source identity",
+      "pass": true
+    },
+    {
+      "name": "full original Foundation identity",
+      "pass": true
+    },
+    {
+      "name": "exact supplier region Admissible",
+      "pass": true
+    },
+    {
+      "name": "exact supplier region carry",
+      "pass": true
+    },
+    {
+      "name": "exact supplier region output",
+      "pass": true
+    },
+    {
+      "name": "exact supplier region extended",
+      "pass": true
+    },
+    {
+      "name": "exact supplier region nextColumns",
+      "pass": true
+    },
+    {
+      "name": "exact supplier region carry_bounded",
+      "pass": true
+    },
+    {
+      "name": "exact supplier region output_bounded",
+      "pass": true
+    },
+    {
+      "name": "exact supplier region column_equation",
+      "pass": true
+    },
+    {
+      "name": "exact supplier region folded_emission_overflow",
+      "pass": true
+    },
+    {
+      "name": "exact own region and header reverse_residual_arithmetic",
+      "pass": true
+    },
+    {
+      "name": "exact own region and header actual_reverse_residual",
+      "pass": true
+    },
+    {
+      "name": "exact own region and header growing_double_reverse_residual",
+      "pass": true
+    },
+    {
+      "name": "exact own region and header source_bulk_residual",
+      "pass": true
+    },
+    {
+      "name": "exact own region and header suffix_residual",
+      "pass": true
+    },
+    {
+      "name": "exact own region and header growing_bulk_suffix_terminal_bounds",
+      "pass": true
+    },
+    {
+      "name": "exact own region and header growing_twelve_six_suffix_bounds",
+      "pass": true
+    },
+    {
+      "name": "exact own region and header growing_six_twelve_suffix_bounds",
+      "pass": true
+    },
+    {
+      "name": "one unchanged accepted import",
+      "pass": true
+    },
+    {
+      "name": "eight declarations",
+      "pass": true
+    },
+    {
+      "name": "five public endpoints",
+      "pass": true
+    },
+    {
+      "name": "five exact axiom audit lines",
+      "pass": true
+    },
+    {
+      "name": "same actual carry names",
+      "pass": true
+    },
+    {
+      "name": "generic residual interval",
+      "pass": true
+    },
+    {
+      "name": "original reflected equation index",
+      "pass": true
+    },
+    {
+      "name": "both actual source bulk labels",
+      "pass": true
+    },
+    {
+      "name": "unbounded suffix induction",
+      "pass": true
+    },
+    {
+      "name": "actual successor suffix",
+      "pass": true
+    },
+    {
+      "name": "outer j zero not excluded",
+      "pass": true
+    },
+    {
+      "name": "physical seed and in-width bounds",
+      "pass": true
+    },
+    {
+      "name": "both concrete intervals",
+      "pass": true
+    },
+    {
+      "name": "no finite decision or admitted proof",
+      "pass": true
+    },
+    {
+      "name": "source serial elaboration option",
+      "pass": true
+    },
+    {
+      "name": "no Core or pending cf3 dependency",
+      "pass": true
+    },
+    {
+      "name": "prior defining text lean/P196/Drafts/ResidualFive/BoundaryRawTrimBridges/BoundaryBridge.lean",
+      "pass": true
+    },
+    {
+      "name": "prior defining text lean/P196/Drafts/ResidualFive/BoundaryRawTrimBridges/RawBridge.lean",
+      "pass": true
+    },
+    {
+      "name": "prior defining text lean/P196/Drafts/ResidualFive/BoundaryRawTrimBridges/TrimBridge.lean",
+      "pass": true
+    }
+  ],
+  "check_count": 39,
+  "failed": 0,
+  "findings": [
+    "The generic arithmetic uses the original low and reflected column equations, not independently guessed ports.",
+    "Elimination gives a+11*eNext=r+10*f+e. For 1<=r<=9 and decimal a, unequal binary eNext/f are impossible.",
+    "Consequently a+eNext=r+e, so r-1<=a<=r+1.",
+    "The original symmetry index L-1-i has successor carry at L-i; the subtraction identity is proved explicitly.",
+    "For an interior growing successor, original folded_emission_overflow identifies its value with a plus the previous reflected output.",
+    "A target value2*r and the inner residual imply the outer residual; the step requires positive i, as stated.",
+    "Source12 gives residual3; source6 gives residual6. This uses one actual source cell and original binary carry bounds.",
+    "The induction runs over arbitrary suffix length d, shifting its outer coordinate from j to j+1 while retaining the same terminal source coordinate.",
+    "The final theorem permits j=0: it uses extended rather than requiring a positive-index interior formula.",
+    "The extended digit is bounded by9 using output_bounded or the actual global carry1.",
+    "The two intervals are [2,13] for source12/target6 and [5,16] for source6/target12.",
+    "The theorem is an actual-row interval theorem. Connecting it to a trimmed Charge.step cap needs the existing physical representation and suffix decomposition.",
+    "No growing prehistory, center-stock persistence, all-time clock hypothesis or actual196 occurrence is inferred.",
+    "Prior Agent19 trim and raw-tail results supply exact original exterior suffix formulas and a period-two exclusion; their terminal-image lower/upper invariant is not stated in the three read sources."
+  ],
+  "finding_count": 14,
+  "scope_limits": [
+    "The Core cap-terminal conclusion needs a sound physical representation plus a suffix decomposition; it is not asserted by this module.",
+    "The all-time protected-stock/pair-length argument is separate.",
+    "cf3 forward-prefix ownership and native965 sole conditional entrance remain untouched."
+  ],
+  "operations": {
+    "new_Lean_sources": 1,
+    "metadata_identity_checks": 39,
+    "Lean_invocations": 0,
+    "official_checker": 0,
+    "proof_or_table_evaluations": 0,
+    "graph_census": 0,
+    "accepted_source_edits": 0,
+    "accepted_provider_builds": 0,
+    "binary_reads": 0,
+    "original_archive_requests": 0,
+    "workflow_or_ref_mutations": 0,
+    "host_probes": 0
+  },
+  "review_status": "Independent source peer pending; this author is not native acceptance."
+}

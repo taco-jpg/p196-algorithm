@@ -1,0 +1,2091 @@
+{
+  "schema": "p196.local-reset-corridor.independent-source-peer.v1",
+  "status": "CLOSED_SOURCE_API_REVIEW_NO_SUBJECT_CORRECTION",
+  "reviewer": "/root/recovered_frontier",
+  "author_owner": "/root/recovered_periodic",
+  "subject": {
+    "module": "P196.NeutralNineCap.LocalResetCorridorBridge",
+    "pin": {
+      "git_blob": "b41d3bc32532c9910526cb6869b8ae2960f5d973",
+      "bytes": 11581,
+      "sha256": "220be69ed784e3f3234117efae8194d3e37c70bba8084ea1d1ff2ba8cda8859b"
+    },
+    "complete_source": "import P196.NeutralNineCap.UnboundedTrimActualRows\nimport P196.CarrySkewness.CorridorBoundaryCost\nimport Lean.PrivateName\n\n/-!\nA cap-local sufficient condition for the original successor metric, together\nwith an exact temporal obstruction to preserving that condition. The concrete\nfamily loses every mixed neutral corridor after one legitimate flat step,\nwhile its central stock remains three. No zero successor cost, all-time\nsurvival, palindrome, or entry from 196 is inferred for that next row.\n-/\nnamespace NeutralNineCap.LocalResetCorridorBridge\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.CarrySkewness\nopen NeutralNineCap.ActualLocalResetCap\nopen NeutralNineCap.LocalResetAbsorptionFamily\nopen NeutralNineCap.UnboundedTrimActualRows\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nmacro \"localCorridorMirrorLeft\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.mirror_left))\nmacro \"localCorridorMirrorMiddle\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.mirror_middle))\nmacro \"localCorridorMirrorSymmetric\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.mirror_symmetric))\nmacro \"localCorridorAppendRight\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_append_right))\nmacro \"localCorridorReplicate\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_replicate))\n\n/-- A nonempty run of neutral coefficients bracketed by opposite reset types. -/\ndef MixedNeutralCorridor (L : Nat) (q : Nat→Nat) : Prop :=\n  ∃ a b,a+1<b ∧ b<L ∧ q a≠9 ∧ q b≠9 ∧\n    (∀ i,a<i→i<b→q i=9) ∧ ¬ ((q a<9) ↔ (q b<9))\n\n/-- A corridor wholly inside the actual source cap contributes the original\nboundary-corrected metric lower bound. Only in-width coefficient equality is\nused; the input numeral need not have a single-stock representation outside\nthat width. -/\ntheorem one_stock_cap_corridor_lower\n    (B : List Nat) (c m : Nat) (d : Nat→Nat)\n    (hd : ∀ i,i<2*B.length+m→d i≤9)\n    (hrow : ∀ i,i<2*B.length+m→\n      columnSum d (2*B.length+m) i=mirrorRow B c m i)\n    (a b : Nat) (hab : a+1<b) (hb : b<B.length)\n    (ha : B.getD a 0≠9) (hstrict : B.getD b 0≠9)\n    (hneutral : ∀ i,a<i→i<b→B.getD i 0=9)\n    (htypes : ¬ ((B.getD a 0<9) ↔ (B.getD b 0<9))) :\n    18*(b-(a+2))+min 18 (edgeCost (B.getD a 0)+edgeCost (B.getD b 0))\n      ≤successorCost d (2*B.length+m) := by\n  have hcol (i : Nat) (hi : i<B.length) :\n      columnSum d (2*B.length+m) i=B.getD i 0 :=\n    (hrow i (by omega)).trans (localCorridorMirrorLeft B c m i hi)\n  have hA:=hcol a (by omega)\n  have hB:=hcol b hb\n  have hcost:=actual_mixed_corridor_boundary_lower d (2*B.length+m) a b\n    hd hab (by omega)\n    (by simpa only [hA] using ha)\n    (by simpa only [hB] using hstrict)\n    (fun i hai hib=>by\n      rw [hcol i (by omega)]\n      exact hneutral i hai hib)\n    (by simpa only [hA,hB] using htypes)\n  simpa only [hA,hB] using hcost\n\nprivate theorem source_prefix (r : Nat) :\n    sourceRow r 1=12 ∧ sourceRow r 2=9 ∧ sourceRow r 3=0 := by\n  have hlen : (sourceCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.1\n  refine ⟨?_,?_,?_⟩\n  · change mirrorRow (sourceCap r) 6 3 1=12\n    rw [localCorridorMirrorLeft (sourceCap r) 6 3 1 (by omega)]\n    rfl\n  · change mirrorRow (sourceCap r) 6 3 2=9\n    rw [localCorridorMirrorLeft (sourceCap r) 6 3 2 (by omega)]\n    rfl\n  · change mirrorRow (sourceCap r) 6 3 3=0\n    rw [localCorridorMirrorLeft (sourceCap r) 6 3 3 (by omega)]\n    rfl\n\n/-- Every canonical realization of the actual source family has positive\nsuccessor cost, witnessed by its literal 12,9,0 corridor. -/\ntheorem actual_source_cost_lower\n    (n r : Nat) (d : Nat→Nat) (hc : Canonical n d (sourceWidth r))\n    (hrow : ∀ i,i<sourceWidth r→\n      columnSum d (sourceWidth r) i=sourceRow r i) :\n    18≤successorCost d (sourceWidth r) ∧\n      ¬ Lychrel196.Palindrome (Lychrel196.step n) := by\n  have hW : 17≤sourceWidth r := by dsimp [sourceWidth]; omega\n  obtain ⟨hq1,hq2,hq3⟩:=source_prefix r\n  have h1 : columnSum d (sourceWidth r) 1=12 :=\n    (hrow 1 (by omega)).trans hq1\n  have h2 : columnSum d (sourceWidth r) 2=9 :=\n    (hrow 2 (by omega)).trans hq2\n  have h3 : columnSum d (sourceWidth r) 3=0 :=\n    (hrow 3 (by omega)).trans hq3\n  have hcost:=actual_mixed_corridor_boundary_lower d (sourceWidth r) 1 3\n    hc.2.1 (by omega) (by omega)\n    (by rw [h1]; omega) (by rw [h3]; omega)\n    (fun i hi hj=>by\n      have he : i=2 := by omega\n      subst i\n      exact h2)\n    (by rw [h1,h3]; simp)\n  rw [h1,h3] at hcost\n  change 18≤successorCost d (sourceWidth r) at hcost\n  exact ⟨hcost,(actual_step_nonpalindrome_iff_successorCost_pos\n    n d (sourceWidth r) hc).mpr (by omega)⟩\n\nprivate theorem middle_width (r : Nat) :\n    2*(middleCap r).length+3=sourceWidth r := by\n  have hlen : (middleCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.2.1\n  dsimp [sourceWidth]\n  omega\n\nprivate theorem middle_prefix (r : Nat) :\n    middleRow r 1=4 ∧ middleRow r 3=2 := by\n  have hlen : (middleCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.2.1\n  constructor\n  · change mirrorRow (middleCap r) 12 3 1=4\n    rw [localCorridorMirrorLeft (middleCap r) 12 3 1 (by omega)]\n    rfl\n  · change mirrorRow (middleCap r) 12 3 3=2\n    rw [localCorridorMirrorLeft (middleCap r) 12 3 3 (by omega)]\n    rfl\n\nprivate theorem middle_cap_nine (r i : Nat)\n    (hi : i<(middleCap r).length) (h9 : (middleCap r).getD i 0=9) :\n    i=2 := by\n  have hlen : (middleCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.2.1\n  by_cases hs : i<4\n  · have hc : i=0 ∨ i=1 ∨ i=2 ∨ i=3 := by omega\n    rcases hc with rfl | rfl | rfl | rfl\n    · change 17=9 at h9\n      omega\n    · change 4=9 at h9\n      omega\n    · rfl\n    · change 2=9 at h9\n      omega\n  · have ht : i-4<4*r+3 := by omega\n    change ([17,4,9,2]++List.replicate (4*r+3) 3).getD i 0=9 at h9\n    rw [localCorridorAppendRight [17,4,9,2] _ i (by change 4≤i; omega),\n      localCorridorReplicate (4*r+3) 3 (i-4) ht] at h9\n    omega\n\nprivate theorem middle_symmetry (r i : Nat) (hi : i<sourceWidth r) :\n    middleRow r i=middleRow r (sourceWidth r-1-i) := by\n  have hw:=middle_width r\n  simpa only [middleRow,hw] using\n    localCorridorMirrorSymmetric (middleCap r) 12 3 i (by omega)\n\nprivate theorem middle_row_nine (r i : Nat)\n    (hi : i<sourceWidth r) (h9 : middleRow r i=9) :\n    i=2 ∨ i=sourceWidth r-3 := by\n  let k:=(middleCap r).length\n  have hw : 2*k+3=sourceWidth r := middle_width r\n  by_cases hl : i<k\n  · have hleft : middleRow r i=(middleCap r).getD i 0 :=\n      localCorridorMirrorLeft (middleCap r) 12 3 i hl\n    exact Or.inl (middle_cap_nine r i hl (hleft.symm.trans h9))\n  · by_cases hm : i<k+3\n    · have hmid : middleRow r i=12 :=\n        localCorridorMirrorMiddle (middleCap r) 12 3 i (by change k≤i; omega) hm\n      rw [hmid] at h9\n      omega\n    · let j:=sourceWidth r-1-i\n      have hj : j<k := by dsimp [j]; omega\n      have hs : middleRow r i=middleRow r j := middle_symmetry r i hi\n      have hj9 : middleRow r j=9 := hs.symm.trans h9\n      have hjleft : middleRow r j=(middleCap r).getD j 0 :=\n        localCorridorMirrorLeft (middleCap r) 12 3 j hj\n      have he : j=2 := middle_cap_nine r j hj (hjleft.symm.trans hj9)\n      right\n      dsimp [j] at he\n      omega\n\nprivate theorem middle_nine_neighbors (r i : Nat)\n    (hi : i<sourceWidth r) (h9 : middleRow r i=9) :\n    0<i ∧ i+1<sourceWidth r ∧\n      middleRow r (i-1)<9 ∧ middleRow r (i+1)<9 := by\n  have hW : 17≤sourceWidth r := by dsimp [sourceWidth]; omega\n  obtain ⟨h1,h3⟩:=middle_prefix r\n  rcases middle_row_nine r i hi h9 with he | he\n  · subst i\n    refine ⟨by omega,by omega,?_,?_⟩\n    · change middleRow r 1<9\n      rw [h1]\n      omega\n    · change middleRow r 3<9\n      rw [h3]\n      omega\n  · have hminus : sourceWidth r-1-(i-1)=3 := by omega\n    have hplus : sourceWidth r-1-(i+1)=1 := by omega\n    have hlo:=middle_symmetry r (i-1) (by omega)\n    have hhi:=middle_symmetry r (i+1) (by omega)\n    rw [hminus,h3] at hlo\n    rw [hplus,h1] at hhi\n    exact ⟨by omega,by omega,by rw [hlo]; omega,by rw [hhi]; omega⟩\n\nprivate theorem middle_no_mixed (r : Nat) :\n    ¬ MixedNeutralCorridor (sourceWidth r) (middleRow r) := by\n  intro ⟨a,b,hab,hb,_,_,hn,htypes⟩\n  have h9:=hn (a+1) (by omega) hab\n  obtain ⟨_,_,hleft,hright⟩:=middle_nine_neighbors r (a+1) (by omega) h9\n  have hA : middleRow r a<9 := by\n    simpa only [Nat.add_sub_cancel] using hleft\n  have hBindex : b=a+2 := by\n    by_cases hgap : a+2<b\n    · have hnext:=hn (a+2) (by omega) hgap\n      have hsmall : middleRow r (a+2)<9 := by\n        simpa only [Nat.add_assoc] using hright\n      omega\n    · omega\n  have hB : middleRow r b<9 := by\n    rw [hBindex]\n    simpa only [Nat.add_assoc] using hright\n  exact htypes ⟨fun _=>hB,fun _=>hA⟩\n\n/-- The mixed-corridor certificate is not an invariant of the actual\nsingle-stock transfer. The successor still has its complete central stock\nof three, but it has no such corridor anywhere within its physical width.\nThe conclusion is about this witness, not about zero metric cost. -/\ntheorem mixed_corridor_not_preserved (r : Nat) :\n    let W:=sourceWidth r\n    let q:=sourceRow r\n    let Q:=nextColumns q W\n    Admissible W q ∧ carry q W=0 ∧ nextWidth q W=W ∧\n    MixedNeutralCorridor W q ∧\n    (∀ i,i<W→Q i=middleRow r i) ∧\n    Admissible W Q ∧ carry Q W=1 ∧ ¬ MixedNeutralCorridor W Q := by\n  change Admissible (sourceWidth r) (sourceRow r) ∧\n    carry (sourceRow r) (sourceWidth r)=0 ∧\n    nextWidth (sourceRow r) (sourceWidth r)=sourceWidth r ∧\n    MixedNeutralCorridor (sourceWidth r) (sourceRow r) ∧\n    (∀ i,i<sourceWidth r→nextColumns (sourceRow r) (sourceWidth r) i=middleRow r i) ∧\n    Admissible (sourceWidth r) (nextColumns (sourceRow r) (sourceWidth r)) ∧\n    carry (nextColumns (sourceRow r) (sourceWidth r)) (sourceWidth r)=1 ∧\n    ¬ MixedNeutralCorridor (sourceWidth r) (nextColumns (sourceRow r) (sourceWidth r))\n  obtain ⟨hAd,hg,hwidth,_,heq,hAQ,hQg,_,_,_,_,_⟩:=actual_two_rows r\n  have hW : 17≤sourceWidth r := by dsimp [sourceWidth]; omega\n  obtain ⟨h1,h2,h3⟩:=source_prefix r\n  have hsource : MixedNeutralCorridor (sourceWidth r) (sourceRow r) := by\n    refine ⟨1,3,by omega,by omega,by rw [h1]; omega,\n      by rw [h3]; omega,?_,?_⟩\n    · intro i hi hj\n      have he : i=2 := by omega\n      subst i\n      exact h2\n    · rw [h1,h3]\n      simp\n  refine ⟨hAd,hg,hwidth,hsource,heq,hAQ,hQg,?_⟩\n  intro ⟨a,b,hab,hb,ha,hstrict,hn,htypes⟩\n  apply middle_no_mixed r\n  refine ⟨a,b,hab,hb,?_,?_,?_,?_⟩\n  · simpa only [heq a (by omega)] using ha\n  · simpa only [heq b hb] using hstrict\n  · intro i hai hib\n    simpa only [heq i (by omega)] using hn i hai hib\n  · simpa only [heq a (by omega),heq b hb] using htypes\n\n#print axioms one_stock_cap_corridor_lower\n#print axioms actual_source_cost_lower\n#print axioms mixed_corridor_not_preserved\nend NeutralNineCap.LocalResetCorridorBridge\n",
+    "canonical_relative": "lean/P196/NeutralNineCap/LocalResetCorridorBridge.lean",
+    "native_status": "UNENTERED"
+  },
+  "author": {
+    "pin": {
+      "git_blob": "47505ca771d35733263bf7d1f7c841bf3d444750",
+      "bytes": 62723,
+      "sha256": "03e7d2d3b478ad89b05383e04a5fbb9748d357f624e8d86cacee7e5afd510919"
+    },
+    "status": "SOURCE_ONLY_NEVER_ENTERED",
+    "original_check_count": 59,
+    "original_failed": []
+  },
+  "own_declaration_regions": [
+    {
+      "name": "localCorridorMirrorLeft",
+      "start_utf8": 888,
+      "end_utf8": 1082,
+      "pin": {
+        "git_blob": "9819f339f1676f311e8488c0afdb91126849345a",
+        "bytes": 194,
+        "sha256": "80016485933776baab65f50f3a3c466642562e8e441d0e6864985683b633e20f"
+      },
+      "body": "macro \"localCorridorMirrorLeft\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.mirror_left))\n"
+    },
+    {
+      "name": "localCorridorMirrorMiddle",
+      "start_utf8": 1082,
+      "end_utf8": 1280,
+      "pin": {
+        "git_blob": "ebe20f77f3e0f6aab4603bf825de9ee2ac865b46",
+        "bytes": 198,
+        "sha256": "591b6849ffac14a552e3021ea6d75a10057b66c94389213949ddde92ffafa643"
+      },
+      "body": "macro \"localCorridorMirrorMiddle\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.mirror_middle))\n"
+    },
+    {
+      "name": "localCorridorMirrorSymmetric",
+      "start_utf8": 1280,
+      "end_utf8": 1484,
+      "pin": {
+        "git_blob": "93377d5fd9cb5a27e6b05da22829796262c97dcc",
+        "bytes": 204,
+        "sha256": "ca82af5782d02082c1a0af68f73d6a10b7ed1114c1506875d8c66b79afe10a51"
+      },
+      "body": "macro \"localCorridorMirrorSymmetric\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.mirror_symmetric))\n"
+    },
+    {
+      "name": "localCorridorAppendRight",
+      "start_utf8": 1484,
+      "end_utf8": 1685,
+      "pin": {
+        "git_blob": "a75091bda1fe872eb56f407d769211cbb6369d3c",
+        "bytes": 201,
+        "sha256": "ec235dba5c06e3e8f47024193d554b607f621112efa2a8ac68f06c9d250afc45"
+      },
+      "body": "macro \"localCorridorAppendRight\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_append_right))\n"
+    },
+    {
+      "name": "localCorridorReplicate",
+      "start_utf8": 1685,
+      "end_utf8": 1881,
+      "pin": {
+        "git_blob": "d7476f33fce0898362d51d2103838c2ecd9d4688",
+        "bytes": 196,
+        "sha256": "0cf0b48365f6e295f36d1b05791335faa4ff9b2fe050207cf257a1f984cba463"
+      },
+      "body": "macro \"localCorridorReplicate\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_replicate))\n"
+    },
+    {
+      "name": "MixedNeutralCorridor",
+      "start_utf8": 1963,
+      "end_utf8": 2135,
+      "pin": {
+        "git_blob": "13f69b8353b9ab1cd7f04d8a0b52ea3c819feea0",
+        "bytes": 172,
+        "sha256": "3280f1fee63826ae3d1a579b6788a541efd68a6ef3dde34430236745695ea014"
+      },
+      "body": "def MixedNeutralCorridor (L : Nat) (q : Nat→Nat) : Prop :=\n  ∃ a b,a+1<b ∧ b<L ∧ q a≠9 ∧ q b≠9 ∧\n    (∀ i,a<i→i<b→q i=9) ∧ ¬ ((q a<9) ↔ (q b<9))\n"
+    },
+    {
+      "name": "one_stock_cap_corridor_lower",
+      "start_utf8": 2380,
+      "end_utf8": 3450,
+      "pin": {
+        "git_blob": "c6285f67e78f7506f849f59e327e82417c557b9c",
+        "bytes": 1070,
+        "sha256": "acbe5c146aceb5fde417d9a2a567885d02613b4e93453f2f5231967838be3a71"
+      },
+      "body": "theorem one_stock_cap_corridor_lower\n    (B : List Nat) (c m : Nat) (d : Nat→Nat)\n    (hd : ∀ i,i<2*B.length+m→d i≤9)\n    (hrow : ∀ i,i<2*B.length+m→\n      columnSum d (2*B.length+m) i=mirrorRow B c m i)\n    (a b : Nat) (hab : a+1<b) (hb : b<B.length)\n    (ha : B.getD a 0≠9) (hstrict : B.getD b 0≠9)\n    (hneutral : ∀ i,a<i→i<b→B.getD i 0=9)\n    (htypes : ¬ ((B.getD a 0<9) ↔ (B.getD b 0<9))) :\n    18*(b-(a+2))+min 18 (edgeCost (B.getD a 0)+edgeCost (B.getD b 0))\n      ≤successorCost d (2*B.length+m) := by\n  have hcol (i : Nat) (hi : i<B.length) :\n      columnSum d (2*B.length+m) i=B.getD i 0 :=\n    (hrow i (by omega)).trans (localCorridorMirrorLeft B c m i hi)\n  have hA:=hcol a (by omega)\n  have hB:=hcol b hb\n  have hcost:=actual_mixed_corridor_boundary_lower d (2*B.length+m) a b\n    hd hab (by omega)\n    (by simpa only [hA] using ha)\n    (by simpa only [hB] using hstrict)\n    (fun i hai hib=>by\n      rw [hcol i (by omega)]\n      exact hneutral i hai hib)\n    (by simpa only [hA,hB] using htypes)\n  simpa only [hA,hB] using hcost\n"
+    },
+    {
+      "name": "source_prefix",
+      "start_utf8": 3451,
+      "end_utf8": 4026,
+      "pin": {
+        "git_blob": "8743de4d00617899f5bebe88ee0ad53633654d7f",
+        "bytes": 575,
+        "sha256": "8b2cbc8d1124c276cc77151930161b0355b17a5d7df3de72bbc01e700df054cd"
+      },
+      "body": "private theorem source_prefix (r : Nat) :\n    sourceRow r 1=12 ∧ sourceRow r 2=9 ∧ sourceRow r 3=0 := by\n  have hlen : (sourceCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.1\n  refine ⟨?_,?_,?_⟩\n  · change mirrorRow (sourceCap r) 6 3 1=12\n    rw [localCorridorMirrorLeft (sourceCap r) 6 3 1 (by omega)]\n    rfl\n  · change mirrorRow (sourceCap r) 6 3 2=9\n    rw [localCorridorMirrorLeft (sourceCap r) 6 3 2 (by omega)]\n    rfl\n  · change mirrorRow (sourceCap r) 6 3 3=0\n    rw [localCorridorMirrorLeft (sourceCap r) 6 3 3 (by omega)]\n    rfl\n"
+    },
+    {
+      "name": "actual_source_cost_lower",
+      "start_utf8": 4161,
+      "end_utf8": 5255,
+      "pin": {
+        "git_blob": "2e706a9631f65662f7db06f0db4c642fc2022d2a",
+        "bytes": 1094,
+        "sha256": "960fffe9e78d943744aa1fced4689a605ff0cb0b52e15c28120fe3f3b1147e58"
+      },
+      "body": "theorem actual_source_cost_lower\n    (n r : Nat) (d : Nat→Nat) (hc : Canonical n d (sourceWidth r))\n    (hrow : ∀ i,i<sourceWidth r→\n      columnSum d (sourceWidth r) i=sourceRow r i) :\n    18≤successorCost d (sourceWidth r) ∧\n      ¬ Lychrel196.Palindrome (Lychrel196.step n) := by\n  have hW : 17≤sourceWidth r := by dsimp [sourceWidth]; omega\n  obtain ⟨hq1,hq2,hq3⟩:=source_prefix r\n  have h1 : columnSum d (sourceWidth r) 1=12 :=\n    (hrow 1 (by omega)).trans hq1\n  have h2 : columnSum d (sourceWidth r) 2=9 :=\n    (hrow 2 (by omega)).trans hq2\n  have h3 : columnSum d (sourceWidth r) 3=0 :=\n    (hrow 3 (by omega)).trans hq3\n  have hcost:=actual_mixed_corridor_boundary_lower d (sourceWidth r) 1 3\n    hc.2.1 (by omega) (by omega)\n    (by rw [h1]; omega) (by rw [h3]; omega)\n    (fun i hi hj=>by\n      have he : i=2 := by omega\n      subst i\n      exact h2)\n    (by rw [h1,h3]; simp)\n  rw [h1,h3] at hcost\n  change 18≤successorCost d (sourceWidth r) at hcost\n  exact ⟨hcost,(actual_step_nonpalindrome_iff_successorCost_pos\n    n d (sourceWidth r) hc).mpr (by omega)⟩\n"
+    },
+    {
+      "name": "middle_width",
+      "start_utf8": 5256,
+      "end_utf8": 5471,
+      "pin": {
+        "git_blob": "8cd1ed55b8343e1c03cf2d5ec7e84d922f447a6a",
+        "bytes": 215,
+        "sha256": "a408919fcef65829dcdaf4b55be70f7e2708f5274a59a13e64a364d6e4bc6f3c"
+      },
+      "body": "private theorem middle_width (r : Nat) :\n    2*(middleCap r).length+3=sourceWidth r := by\n  have hlen : (middleCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.2.1\n  dsimp [sourceWidth]\n  omega\n"
+    },
+    {
+      "name": "middle_prefix",
+      "start_utf8": 5472,
+      "end_utf8": 5905,
+      "pin": {
+        "git_blob": "fcd06e0ff1f972e2bfaab9642c9b2c2338b2ef44",
+        "bytes": 433,
+        "sha256": "e031c553099cdf5fac4085bc94bcb3f7ef22b788cf1326578dd56f77e6117494"
+      },
+      "body": "private theorem middle_prefix (r : Nat) :\n    middleRow r 1=4 ∧ middleRow r 3=2 := by\n  have hlen : (middleCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.2.1\n  constructor\n  · change mirrorRow (middleCap r) 12 3 1=4\n    rw [localCorridorMirrorLeft (middleCap r) 12 3 1 (by omega)]\n    rfl\n  · change mirrorRow (middleCap r) 12 3 3=2\n    rw [localCorridorMirrorLeft (middleCap r) 12 3 3 (by omega)]\n    rfl\n"
+    },
+    {
+      "name": "middle_cap_nine",
+      "start_utf8": 5906,
+      "end_utf8": 6606,
+      "pin": {
+        "git_blob": "61abf63ec92e6f81e825686996e6a215c310080e",
+        "bytes": 700,
+        "sha256": "35a07ddfc4393dc29772c4e1e727c382a77e92c7a31531fa8d27b6e0b95fb03e"
+      },
+      "body": "private theorem middle_cap_nine (r i : Nat)\n    (hi : i<(middleCap r).length) (h9 : (middleCap r).getD i 0=9) :\n    i=2 := by\n  have hlen : (middleCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.2.1\n  by_cases hs : i<4\n  · have hc : i=0 ∨ i=1 ∨ i=2 ∨ i=3 := by omega\n    rcases hc with rfl | rfl | rfl | rfl\n    · change 17=9 at h9\n      omega\n    · change 4=9 at h9\n      omega\n    · rfl\n    · change 2=9 at h9\n      omega\n  · have ht : i-4<4*r+3 := by omega\n    change ([17,4,9,2]++List.replicate (4*r+3) 3).getD i 0=9 at h9\n    rw [localCorridorAppendRight [17,4,9,2] _ i (by change 4≤i; omega),\n      localCorridorReplicate (4*r+3) 3 (i-4) ht] at h9\n    omega\n"
+    },
+    {
+      "name": "middle_symmetry",
+      "start_utf8": 6607,
+      "end_utf8": 6857,
+      "pin": {
+        "git_blob": "ab4a814fb0b5204879bcde3386c4399c5f0cbcff",
+        "bytes": 250,
+        "sha256": "d9c217e7758d132a6ec1ddb16c0f4fc74215790a9519a99675b338f9c00451d7"
+      },
+      "body": "private theorem middle_symmetry (r i : Nat) (hi : i<sourceWidth r) :\n    middleRow r i=middleRow r (sourceWidth r-1-i) := by\n  have hw:=middle_width r\n  simpa only [middleRow,hw] using\n    localCorridorMirrorSymmetric (middleCap r) 12 3 i (by omega)\n"
+    },
+    {
+      "name": "middle_row_nine",
+      "start_utf8": 6858,
+      "end_utf8": 7877,
+      "pin": {
+        "git_blob": "8376983039f21f022bd8f97e537e6674ea2877e8",
+        "bytes": 1019,
+        "sha256": "0dc73d2d15cc1ec0e49ec9806f0c9cde6e9888dcefebba8276aebdeabd8528f2"
+      },
+      "body": "private theorem middle_row_nine (r i : Nat)\n    (hi : i<sourceWidth r) (h9 : middleRow r i=9) :\n    i=2 ∨ i=sourceWidth r-3 := by\n  let k:=(middleCap r).length\n  have hw : 2*k+3=sourceWidth r := middle_width r\n  by_cases hl : i<k\n  · have hleft : middleRow r i=(middleCap r).getD i 0 :=\n      localCorridorMirrorLeft (middleCap r) 12 3 i hl\n    exact Or.inl (middle_cap_nine r i hl (hleft.symm.trans h9))\n  · by_cases hm : i<k+3\n    · have hmid : middleRow r i=12 :=\n        localCorridorMirrorMiddle (middleCap r) 12 3 i (by change k≤i; omega) hm\n      rw [hmid] at h9\n      omega\n    · let j:=sourceWidth r-1-i\n      have hj : j<k := by dsimp [j]; omega\n      have hs : middleRow r i=middleRow r j := middle_symmetry r i hi\n      have hj9 : middleRow r j=9 := hs.symm.trans h9\n      have hjleft : middleRow r j=(middleCap r).getD j 0 :=\n        localCorridorMirrorLeft (middleCap r) 12 3 j hj\n      have he : j=2 := middle_cap_nine r j hj (hjleft.symm.trans hj9)\n      right\n      dsimp [j] at he\n      omega\n"
+    },
+    {
+      "name": "middle_nine_neighbors",
+      "start_utf8": 7878,
+      "end_utf8": 8715,
+      "pin": {
+        "git_blob": "945a2afe61ba9320ac8d2c131f896e07049c0ee4",
+        "bytes": 837,
+        "sha256": "42daa0527037efa34b400c44538f7324408f3c279a42dfd765e87d6df29468d8"
+      },
+      "body": "private theorem middle_nine_neighbors (r i : Nat)\n    (hi : i<sourceWidth r) (h9 : middleRow r i=9) :\n    0<i ∧ i+1<sourceWidth r ∧\n      middleRow r (i-1)<9 ∧ middleRow r (i+1)<9 := by\n  have hW : 17≤sourceWidth r := by dsimp [sourceWidth]; omega\n  obtain ⟨h1,h3⟩:=middle_prefix r\n  rcases middle_row_nine r i hi h9 with he | he\n  · subst i\n    refine ⟨by omega,by omega,?_,?_⟩\n    · change middleRow r 1<9\n      rw [h1]\n      omega\n    · change middleRow r 3<9\n      rw [h3]\n      omega\n  · have hminus : sourceWidth r-1-(i-1)=3 := by omega\n    have hplus : sourceWidth r-1-(i+1)=1 := by omega\n    have hlo:=middle_symmetry r (i-1) (by omega)\n    have hhi:=middle_symmetry r (i+1) (by omega)\n    rw [hminus,h3] at hlo\n    rw [hplus,h1] at hhi\n    exact ⟨by omega,by omega,by rw [hlo]; omega,by rw [hhi]; omega⟩\n"
+    },
+    {
+      "name": "middle_no_mixed",
+      "start_utf8": 8716,
+      "end_utf8": 9411,
+      "pin": {
+        "git_blob": "983b505d8b3768a44da86af299410bd4847dc1bb",
+        "bytes": 695,
+        "sha256": "79d636dd5b3d82b7e208699b4332a311b398c4eaca6e74545790c161a3d9a9ad"
+      },
+      "body": "private theorem middle_no_mixed (r : Nat) :\n    ¬ MixedNeutralCorridor (sourceWidth r) (middleRow r) := by\n  intro ⟨a,b,hab,hb,_,_,hn,htypes⟩\n  have h9:=hn (a+1) (by omega) hab\n  obtain ⟨_,_,hleft,hright⟩:=middle_nine_neighbors r (a+1) (by omega) h9\n  have hA : middleRow r a<9 := by\n    simpa only [Nat.add_sub_cancel] using hleft\n  have hBindex : b=a+2 := by\n    by_cases hgap : a+2<b\n    · have hnext:=hn (a+2) (by omega) hgap\n      have hsmall : middleRow r (a+2)<9 := by\n        simpa only [Nat.add_assoc] using hright\n      omega\n    · omega\n  have hB : middleRow r b<9 := by\n    rw [hBindex]\n    simpa only [Nat.add_assoc] using hright\n  exact htypes ⟨fun _=>hB,fun _=>hA⟩\n"
+    },
+    {
+      "name": "mixed_corridor_not_preserved",
+      "start_utf8": 9698,
+      "end_utf8": 11411,
+      "pin": {
+        "git_blob": "71115fd12e27ee742b473a282d0c2206c330fd5c",
+        "bytes": 1713,
+        "sha256": "dc6b0584cd8369921ee24301538a21a52bdd7ec7248ef3a14ee446c0b01995ac"
+      },
+      "body": "theorem mixed_corridor_not_preserved (r : Nat) :\n    let W:=sourceWidth r\n    let q:=sourceRow r\n    let Q:=nextColumns q W\n    Admissible W q ∧ carry q W=0 ∧ nextWidth q W=W ∧\n    MixedNeutralCorridor W q ∧\n    (∀ i,i<W→Q i=middleRow r i) ∧\n    Admissible W Q ∧ carry Q W=1 ∧ ¬ MixedNeutralCorridor W Q := by\n  change Admissible (sourceWidth r) (sourceRow r) ∧\n    carry (sourceRow r) (sourceWidth r)=0 ∧\n    nextWidth (sourceRow r) (sourceWidth r)=sourceWidth r ∧\n    MixedNeutralCorridor (sourceWidth r) (sourceRow r) ∧\n    (∀ i,i<sourceWidth r→nextColumns (sourceRow r) (sourceWidth r) i=middleRow r i) ∧\n    Admissible (sourceWidth r) (nextColumns (sourceRow r) (sourceWidth r)) ∧\n    carry (nextColumns (sourceRow r) (sourceWidth r)) (sourceWidth r)=1 ∧\n    ¬ MixedNeutralCorridor (sourceWidth r) (nextColumns (sourceRow r) (sourceWidth r))\n  obtain ⟨hAd,hg,hwidth,_,heq,hAQ,hQg,_,_,_,_,_⟩:=actual_two_rows r\n  have hW : 17≤sourceWidth r := by dsimp [sourceWidth]; omega\n  obtain ⟨h1,h2,h3⟩:=source_prefix r\n  have hsource : MixedNeutralCorridor (sourceWidth r) (sourceRow r) := by\n    refine ⟨1,3,by omega,by omega,by rw [h1]; omega,\n      by rw [h3]; omega,?_,?_⟩\n    · intro i hi hj\n      have he : i=2 := by omega\n      subst i\n      exact h2\n    · rw [h1,h3]\n      simp\n  refine ⟨hAd,hg,hwidth,hsource,heq,hAQ,hQg,?_⟩\n  intro ⟨a,b,hab,hb,ha,hstrict,hn,htypes⟩\n  apply middle_no_mixed r\n  refine ⟨a,b,hab,hb,?_,?_,?_,?_⟩\n  · simpa only [heq a (by omega)] using ha\n  · simpa only [heq b hb] using hstrict\n  · intro i hai hib\n    simpa only [heq i (by omega)] using hn i hai hib\n  · simpa only [heq a (by omega),heq b hb] using htypes\n"
+    }
+  ],
+  "exact_public_headers": [
+    {
+      "name": "one_stock_cap_corridor_lower",
+      "body": "theorem one_stock_cap_corridor_lower\n    (B : List Nat) (c m : Nat) (d : Nat→Nat)\n    (hd : ∀ i,i<2*B.length+m→d i≤9)\n    (hrow : ∀ i,i<2*B.length+m→\n      columnSum d (2*B.length+m) i=mirrorRow B c m i)\n    (a b : Nat) (hab : a+1<b) (hb : b<B.length)\n    (ha : B.getD a 0≠9) (hstrict : B.getD b 0≠9)\n    (hneutral : ∀ i,a<i→i<b→B.getD i 0=9)\n    (htypes : ¬ ((B.getD a 0<9) ↔ (B.getD b 0<9))) :\n    18*(b-(a+2))+min 18 (edgeCost (B.getD a 0)+edgeCost (B.getD b 0))\n      ≤successorCost d (2*B.length+m)\n",
+      "pin": {
+        "git_blob": "57c2420bdc1bdd78a1361068526674cc0f4e32d8",
+        "bytes": 531,
+        "sha256": "ac8f4bf89e0fd1b19773224c1ddb736c5a915afbb4b3fc899c31e0903dad101c"
+      }
+    },
+    {
+      "name": "actual_source_cost_lower",
+      "body": "theorem actual_source_cost_lower\n    (n r : Nat) (d : Nat→Nat) (hc : Canonical n d (sourceWidth r))\n    (hrow : ∀ i,i<sourceWidth r→\n      columnSum d (sourceWidth r) i=sourceRow r i) :\n    18≤successorCost d (sourceWidth r) ∧\n      ¬ Lychrel196.Palindrome (Lychrel196.step n)\n",
+      "pin": {
+        "git_blob": "e1b4d69de85cd68f0e0f1e6378ba1bb73dfce925",
+        "bytes": 288,
+        "sha256": "2775ae7bee2c50988d547145a13f535b23afde01dc0221a53c4a635c0b4a166a"
+      }
+    },
+    {
+      "name": "mixed_corridor_not_preserved",
+      "body": "theorem mixed_corridor_not_preserved (r : Nat) :\n    let W:=sourceWidth r\n    let q:=sourceRow r\n    let Q:=nextColumns q W\n    Admissible W q ∧ carry q W=0 ∧ nextWidth q W=W ∧\n    MixedNeutralCorridor W q ∧\n    (∀ i,i<W→Q i=middleRow r i) ∧\n    Admissible W Q ∧ carry Q W=1 ∧ ¬ MixedNeutralCorridor W Q\n",
+      "pin": {
+        "git_blob": "0bcf0cabb0119647fbed0d7b9934312f1a909212",
+        "bytes": 323,
+        "sha256": "0a277201d3363b1a51268e1e0e8380c668bc81cdebb38afed2db5a6eef1ac91f"
+      }
+    }
+  ],
+  "consumed_supplier_regions": [
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "mirrorWord",
+      "mode": "complete_body",
+      "start_utf8": 873,
+      "end_utf8": 970,
+      "body": "def mirrorWord (B : List Nat) (c m : Nat) : List Nat :=\n  B ++ (List.replicate m c ++ B.reverse)\n",
+      "pin": {
+        "git_blob": "22a127eab8e05d7f641561eb47eae1518a9259aa",
+        "bytes": 97,
+        "sha256": "7236b95a4b8336f0f7f0ad96f20955f5751a157d6b7a2fc0d460486179a8ea2d"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "mirrorRow",
+      "mode": "complete_body",
+      "start_utf8": 971,
+      "end_utf8": 1066,
+      "body": "def mirrorRow (B : List Nat) (c m : Nat) : Nat→Nat :=\n  fun i => (mirrorWord B c m).getD i 0\n",
+      "pin": {
+        "git_blob": "06b34eeec17dd7245a8c6898836b991bba011fac",
+        "bytes": 95,
+        "sha256": "ba49038f84239bb2f8bafbd0d3d6e71f85bec2270aacf6a24de916012db48e4a"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "mirror_left",
+      "mode": "complete_body",
+      "start_utf8": 1999,
+      "end_utf8": 2179,
+      "body": "private theorem mirror_left (B : List Nat) (c m i : Nat)\n    (hi : i<B.length) : mirrorRow B c m i=B.getD i 0 := by\n  exact getD_append_left B (List.replicate m c++B.reverse) i hi\n",
+      "pin": {
+        "git_blob": "0ce5445b2cbb20fdc7060d3c19f163647e7af0f6",
+        "bytes": 180,
+        "sha256": "8476544846863f1b3c7712fe75ca679f4c3a90f8b9b1ab73fbc94b9d74f26790"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "mirror_middle",
+      "mode": "complete_body",
+      "start_utf8": 2180,
+      "end_utf8": 2575,
+      "body": "private theorem mirror_middle (B : List Nat) (c m i : Nat)\n    (hlo : B.length≤i) (hhi : i<B.length+m) :\n    mirrorRow B c m i=c := by\n  change (B++(List.replicate m c++B.reverse)).getD i 0=c\n  rw [getD_append_right B _ i hlo,\n    getD_append_left (List.replicate m c) B.reverse (i-B.length)\n      (by simp only [List.length_replicate]; omega),\n    getD_replicate m c (i-B.length) (by omega)]\n",
+      "pin": {
+        "git_blob": "ba698e4866cbf3ca827ac596234eb33e74f212a1",
+        "bytes": 395,
+        "sha256": "62271da1b729faf2dfc8dde2eb20b6b871348d4ade6becd08b998c77702aa24b"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "mirror_symmetric",
+      "mode": "complete_body",
+      "start_utf8": 2576,
+      "end_utf8": 3088,
+      "body": "private theorem mirror_symmetric (B : List Nat) (c m i : Nat)\n    (hi : i<2*B.length+m) :\n    mirrorRow B c m i=mirrorRow B c m (2*B.length+m-1-i) := by\n  have hr : (mirrorWord B c m).reverse=mirrorWord B c m := by\n    simp [mirrorWord,List.reverse_append,List.append_assoc]\n  have he:=List.getElem?_reverse (l:=mirrorWord B c m)\n    (i:=i) (by rw [mirror_length]; exact hi)\n  rw [hr] at he\n  simpa only [mirrorRow,List.getD_eq_getElem?_getD,mirror_length] using\n    congrArg (fun x : Option Nat => x.getD 0) he\n",
+      "pin": {
+        "git_blob": "2a8c684615911fbc6dcae50bdb1fbed4a49192b2",
+        "bytes": 512,
+        "sha256": "a0f7b1c8f794e309827ba69a5cf1393c54ef08b7108488037e67674dde6ac866"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "getD_append_right",
+      "mode": "complete_body",
+      "start_utf8": 1336,
+      "end_utf8": 1619,
+      "body": "private theorem getD_append_right (A B : List Nat) (i : Nat)\n    (hi : A.length≤i) : (A++B).getD i 0=B.getD (i-A.length) 0 := by\n  simpa only [List.getD_eq_getElem?_getD] using\n    congrArg (fun x : Option Nat => x.getD 0)\n      (List.getElem?_append_right (l₁:=A) (l₂:=B) hi)\n",
+      "pin": {
+        "git_blob": "c321b6725cb8f014983c561a404b08ab97d539e3",
+        "bytes": 283,
+        "sha256": "fe70de0bd4c7931aaa8e9eaaee098d147fba7f862d344fb42d5fd21f59fb6f54"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "getD_replicate",
+      "mode": "complete_body",
+      "start_utf8": 1620,
+      "end_utf8": 1795,
+      "body": "private theorem getD_replicate (m c i : Nat) (hi : i<m) :\n    (List.replicate m c).getD i 0=c := by\n  simpa only [List.getD_eq_getElem?_getD,List.getElem?_replicate_of_lt hi]\n",
+      "pin": {
+        "git_blob": "0800c51ce3c28850f4a7444a5645d8b974232662",
+        "bytes": 175,
+        "sha256": "5151573a6cd9d3d74a53cdcb659f6d0506840950515314d27e338e144fa3b307"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "sourceWidth",
+      "mode": "complete_body",
+      "start_utf8": 7690,
+      "end_utf8": 7732,
+      "body": "def sourceWidth (n : Nat) : Nat := 8*n+17\n",
+      "pin": {
+        "git_blob": "53efcfaeeb302d7f60f27c05d733da7f4e16bb03",
+        "bytes": 42,
+        "sha256": "a5c22ca7110e1fcb1f75bdf18ddfa8ce81bf64c1ed141aff2b11357c4097cb76"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "sourceRow",
+      "mode": "complete_body",
+      "start_utf8": 7732,
+      "end_utf8": 7799,
+      "body": "def sourceRow (n : Nat) : Nat→Nat := mirrorRow (sourceCap n) 6 3\n",
+      "pin": {
+        "git_blob": "7a031e4a362f04ae4f7284e5f0e3cc7021d033fc",
+        "bytes": 67,
+        "sha256": "f7a7efc06728c626dd089f3613a41426fb2d91c3fb3a9caad027487e649c0124"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "middleRow",
+      "mode": "complete_body",
+      "start_utf8": 7799,
+      "end_utf8": 7867,
+      "body": "def middleRow (n : Nat) : Nat→Nat := mirrorRow (middleCap n) 12 3\n",
+      "pin": {
+        "git_blob": "2b9158e6803865f476f4d042dca2f1bb5ac86e62",
+        "bytes": 68,
+        "sha256": "a7ed3d6fb40a366ec3a3dde78911e62b4b22ae749e2d1c1ae6f78a0c0f0a16b4"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "actual_two_rows",
+      "mode": "public_header",
+      "start_utf8": 8144,
+      "end_utf8": 8635,
+      "body": "theorem actual_two_rows (n : Nat) :\n    let W:=sourceWidth n\n    let q:=sourceRow n\n    let Q:=nextColumns q W\n    let R:=nextColumns Q W\n    Admissible W q ∧ carry q W=0 ∧ nextWidth q W=W ∧\n    rowSlice Q 0 W=mirrorWord (middleCap n) 12 3 ∧\n    (∀ i,i<W→Q i=middleRow n i) ∧\n    Admissible W Q ∧ carry Q W=1 ∧ nextWidth Q W=W+1 ∧\n    rowSlice R 0 (W+1)=mirrorWord finalCap 6 (8*n+8) ∧\n    (∀ i,i<W+1→R i=finalRow n i) ∧\n    Admissible (W+1) R ∧ carry R (W+1)=0",
+      "pin": {
+        "git_blob": "ff193bfda3c5bfbd3fd07b94171334afda49791b",
+        "bytes": 491,
+        "sha256": "7ec45154ef3116b486a70773d16da1a26747adff8153fea52c077d600c48b95d"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "one_stock_transfer",
+      "mode": "public_header",
+      "start_utf8": 23902,
+      "end_utf8": 24533,
+      "body": "theorem one_stock_transfer\n    (B : List Nat) (c m : Nat) (hc : c=6 ∨ c=12) (hm : 2≤m)\n    (hAd : Admissible (2*B.length+m) (mirrorRow B c m)) :\n    let W:=2*B.length+m\n    let q:=mirrorRow B c m\n    let g:=carry q W\n    let c':=(Charge.step c B).1\n    let B':=(Charge.step c B).2\n    let N:=W+g\n    let m':=N-2*B'.length\n    (g=0 ∨ g=1) ∧ (c'=6 ∨ c'=12) ∧\n    nextWidth q W=N ∧ B'.length≤B.length+1 ∧\n    m'=m-2+g+2*(B.length+1-B'.length) ∧ m-2+g≤m' ∧\n    Admissible N (nextColumns q W) ∧\n    rowSlice (nextColumns q W) 0 N=mirrorWord B' c' m' ∧\n    (∀ i,i<N→nextColumns q W i=mirrorRow B' c' m' i)",
+      "pin": {
+        "git_blob": "3e088144b1c444801f7dd61c9a7133092c6bf206",
+        "bytes": 631,
+        "sha256": "f0e56f8c91e272cd3168d6e74e895fc6527e1e44ab1a6bb1b52e4a883d462aeb"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.LocalResetAbsorptionFamily",
+      "source": {
+        "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+        "bytes": 11367,
+        "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+      },
+      "name": "sourceCap",
+      "mode": "complete_body",
+      "start_utf8": 3970,
+      "end_utf8": 4062,
+      "body": "def sourceCap (n : Nat) : List Nat :=\n  [8,12,9,0] ++ repeatWord [11,11,1,1] n ++ [11,11,1]\n",
+      "pin": {
+        "git_blob": "75cb5c24475bb94f054a1d49d5c65714a139b897",
+        "bytes": 92,
+        "sha256": "9c090c46fcf6f08a33a2fb109faad72f57408134b14e9672eb1c45d24a15a0bc"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.LocalResetAbsorptionFamily",
+      "source": {
+        "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+        "bytes": 11367,
+        "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+      },
+      "name": "middleCap",
+      "mode": "complete_body",
+      "start_utf8": 4063,
+      "end_utf8": 4142,
+      "body": "def middleCap (n : Nat) : List Nat :=\n  [17,4,9,2] ++ List.replicate (4*n+3) 3\n",
+      "pin": {
+        "git_blob": "95a35fd22c3f3762e3c4ed985a68c9120f8b2b57",
+        "bytes": 79,
+        "sha256": "ccfc8406ee0063f03e004f24be02c146ba8cb4900694a76c8eda3ab8b416200a"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.NeutralNineCap.LocalResetAbsorptionFamily",
+      "source": {
+        "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+        "bytes": 11367,
+        "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+      },
+      "name": "arbitrary_growing_absorption",
+      "mode": "public_header",
+      "start_utf8": 9274,
+      "end_utf8": 9673,
+      "body": "theorem arbitrary_growing_absorption (n : Nat) :\n    Charge.step 6 (sourceCap n)=(12,middleCap n) ∧\n    Charge.step 12 (middleCap n)=(6,finalCap) ∧\n    (Charge.normalize (sourceCap n).reverse 0).2=0 ∧\n    (Charge.normalize (middleCap n).reverse 1).2=1 ∧\n    (Charge.normalize finalCap.reverse 0).2=0 ∧\n    (sourceCap n).length=4*n+7 ∧\n    (middleCap n).length=4*n+7 ∧ finalCap.length=5",
+      "pin": {
+        "git_blob": "32c34cced5f6ac75b470b0468b08f868790bd2ee",
+        "bytes": 399,
+        "sha256": "9f23f30f61c9624d43849992b9217266719a05039ffe418bc0f0f08860189d85"
+      },
+      "whole_source_match": true
+    },
+    {
+      "module": "P196.CarrySkewness.QuantitativeSkew",
+      "source": {
+        "git_blob": "bfd62e72f35b7eefba5a4f79b7ba5ffc4b2d959e",
+        "bytes": 26800,
+        "sha256": "fd6c10375bf331c28795b801443403bdc1a14248b2001e46c7be0de060dcb9e7"
+      },
+      "name": "successorCost",
+      "mode": "complete_body",
+      "start_utf8": 24486,
+      "end_utf8": 24682,
+      "body": "def successorCost (d : Nat → Nat) (L : Nat) : Nat :=\n  let q := columnSum d L\n  let c := carry q\n  if c L = 0 then 2 * traceSkewPrefix q L L\n  else growthCostPrefix q c L L + growthCost q c L 0\n",
+      "pin": {
+        "git_blob": "4dfc7711355c2bd3f8e0d58e6b176933a0458e64",
+        "bytes": 196,
+        "sha256": "db042d2c772ca8e698de3624bc05614b267556eef2e916dfbaef9e608305a307"
+      },
+      "whole_source_match": false,
+      "qualification": "Reuse Periodic's exact authenticated-source identity binding and complete consumed declaration in author475. The whole965 source body is not in that author; logical ordinary Git source IDs were never fetched. Original native remains author-reported and unverified here."
+    },
+    {
+      "module": "P196.CarrySkewness.QuantitativeSkew",
+      "source": {
+        "git_blob": "bfd62e72f35b7eefba5a4f79b7ba5ffc4b2d959e",
+        "bytes": 26800,
+        "sha256": "fd6c10375bf331c28795b801443403bdc1a14248b2001e46c7be0de060dcb9e7"
+      },
+      "name": "actual_step_nonpalindrome_iff_successorCost_pos",
+      "mode": "complete_body",
+      "start_utf8": 25745,
+      "end_utf8": 26021,
+      "body": "theorem actual_step_nonpalindrome_iff_successorCost_pos\n    (n : Nat) (d : Nat → Nat) (L : Nat) (hc : Canonical n d L) :\n    (¬ Lychrel196.Palindrome (Lychrel196.step n)) ↔ 0 < successorCost d L := by\n  rw [actual_step_palindrome_iff_successorCost_zero n d L hc]\n  omega\n",
+      "pin": {
+        "git_blob": "d27f3f6109255073048db4c2c1b5560e78b79eab",
+        "bytes": 276,
+        "sha256": "bf1d1a259fd528015947b1341f242181b2ddd1e3865598cb7583071cef71b733"
+      },
+      "whole_source_match": false,
+      "qualification": "Reuse Periodic's exact authenticated-source identity binding and complete consumed declaration in author475. The whole965 source body is not in that author; logical ordinary Git source IDs were never fetched. Original native remains author-reported and unverified here."
+    },
+    {
+      "module": "P196.CarrySkewness.CorridorBoundaryCost",
+      "source": {
+        "git_blob": "b1358cbbcc7e1c1a2ff4759ff635ab36146d1ec7",
+        "bytes": 7622,
+        "sha256": "6fee265bc9b4501a746b417476df030f51a8128c4ba78cb68814c20d76140a7d"
+      },
+      "name": "edgeCost",
+      "mode": "complete_body",
+      "start_utf8": 1251,
+      "end_utf8": 1319,
+      "body": "def edgeCost (v : Nat) : Nat := if v < 9 then 2*(8-v) else 2*(v-10)\n",
+      "pin": {
+        "git_blob": "9e7f8f1869f43540581fc4f05f0bd10f230b45e7",
+        "bytes": 68,
+        "sha256": "edcd12cf4e9b71ab282b60f1c6f1c6f0e64e56af02a9ddc0a206f445dcb48352"
+      },
+      "whole_source_match": false,
+      "qualification": "Reuse Periodic's exact authenticated-source identity binding and complete consumed declaration in author475. The whole965 source body is not in that author; logical ordinary Git source IDs were never fetched. Original native remains author-reported and unverified here."
+    },
+    {
+      "module": "P196.CarrySkewness.CorridorBoundaryCost",
+      "source": {
+        "git_blob": "b1358cbbcc7e1c1a2ff4759ff635ab36146d1ec7",
+        "bytes": 7622,
+        "sha256": "6fee265bc9b4501a746b417476df030f51a8128c4ba78cb68814c20d76140a7d"
+      },
+      "name": "actual_mixed_corridor_boundary_lower",
+      "mode": "complete_body",
+      "start_utf8": 5735,
+      "end_utf8": 7389,
+      "body": "theorem actual_mixed_corridor_boundary_lower\n    (d : Nat → Nat) (L a b : Nat)\n    (hd : ∀ i, i < L → d i ≤ 9)\n    (hab : a+1 < b) (hb : b < L)\n    (ha : columnSum d L a ≠ 9) (hstrict : columnSum d L b ≠ 9)\n    (h : ∀ j, a < j → j < b → columnSum d L j = 9)\n    (htypes : ¬ ((columnSum d L a < 9) ↔ (columnSum d L b < 9))) :\n    18*(b-(a+2)) + min 18 (edgeCost (columnSum d L a) + edgeCost (columnSum d L b))\n       ≤ successorCost d L := by\n  let q := columnSum d L\n  have hsym : ∀ j, j < L → q j = q (mirror L j) := fun j hj =>\n    columnSum_symmetric d L j hj\n  by_cases hg : carry q L = 0\n  · have hlow := neutral_corridor_lower q L a b (by omega) hb hsym ha hstrict h htypes\n    have hm : min 18 (edgeCost (q a)+edgeCost (q b)) ≤ 18 := Nat.min_le_left _ _\n    change carry (columnSum d L) L = 0 at hg\n    simp only [successorCost, hg, if_true]\n    change 18*(b-(a+2)) + min 18 (edgeCost (q a)+edgeCost (q b)) ≤\n      2*traceSkewPrefix q L L\n    omega\n  · have hdelta := growth_corridor_full_delta q (carry q) (output q) L a b\n      hab hb hsym ha hstrict h rfl (carry_bounded _ L (columnSum_bounded d L hd))\n      (fun i _ => output_bounded _ i) (fun i _ => column_equation _ i) htypes\n    have hmono := growth_cost_prefix_mono q (carry q) L (b+1) L (by omega)\n    have hm : min 18 (edgeCost (q a)+edgeCost (q b)) ≤ edgeCost (q a)+edgeCost (q b) :=\n      Nat.min_le_right _ _\n    change carry (columnSum d L) L ≠ 0 at hg\n    simp only [successorCost, hg, if_false]\n    change 18*(b-(a+2)) + min 18 (edgeCost (q a)+edgeCost (q b)) ≤\n      growthCostPrefix q (carry q) L L + growthCost q (carry q) L 0\n    omega\n",
+      "pin": {
+        "git_blob": "6c3a435cf073ab2113103d5d43435baa7af7a2d3",
+        "bytes": 1654,
+        "sha256": "4842eee12ec10826e557a712604ddc60f61f13d96c63d7bb0716dc41bd81c337"
+      },
+      "whole_source_match": false,
+      "qualification": "Reuse Periodic's exact authenticated-source identity binding and complete consumed declaration in author475. The whole965 source body is not in that author; logical ordinary Git source IDs were never fetched. Original native remains author-reported and unverified here."
+    }
+  ],
+  "original_canonical_definition": {
+    "source": {
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+    },
+    "region": {
+      "name": "Canonical",
+      "start_utf8": 34120,
+      "end_utf8": 34260,
+      "body": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop :=\n  0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n\n\n",
+      "pin": {
+        "git_blob": "8bf364814e1efb49da658c5e74d44519928a0ee0",
+        "bytes": 140,
+        "sha256": "249a18eb25804526d739762c605a8cbe634f11bbd1ba21781a540dc2d20fad9c"
+      }
+    }
+  },
+  "private_name_factory": {
+    "source": {
+      "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+      "bytes": 2027,
+      "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+    },
+    "region": {
+      "name": "mkPrivateNameCore",
+      "start_utf8": 637,
+      "end_utf8": 751,
+      "body": "def mkPrivateNameCore (mainModule : Name) (n : Name) : Name :=\n  Name.mkNum (privateHeader ++ mainModule) 0 ++ n\n\n",
+      "pin": {
+        "git_blob": "916d58ed58d854f35f4cc249446c9bb795a8d61a",
+        "bytes": 114,
+        "sha256": "3400831930688e1a0b083ad4bb2c7147fd3ad360906937ba4512ffdc0a3b959b"
+      }
+    }
+  },
+  "retained_supplier_identities": [
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "status": "SOURCE_ONLY_PARENT_PEERS81_AND59"
+    },
+    {
+      "module": "P196.NeutralNineCap.LocalResetAbsorptionFamily",
+      "pin": {
+        "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+        "bytes": 11367,
+        "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+      },
+      "status": "SOURCE_ONLY_PARENT_PEER63"
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "status": "EXISTING_ACCEPTED_SOURCE_AUTHORITY_REUSED"
+    },
+    {
+      "module": "Lean.PrivateName",
+      "pin": {
+        "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+        "bytes": 2027,
+        "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+      },
+      "status": "EXACT_OFFICIAL_RUNTIME_SOURCE_AUTHORITY_REUSED"
+    }
+  ],
+  "original_metric_authorities": {
+    "metric": {
+      "module": "P196.CarrySkewness.QuantitativeSkew",
+      "pin": {
+        "git_blob": "bfd62e72f35b7eefba5a4f79b7ba5ffc4b2d959e",
+        "bytes": 26800,
+        "sha256": "fd6c10375bf331c28795b801443403bdc1a14248b2001e46c7be0de060dcb9e7"
+      },
+      "events": [
+        21112,
+        21113,
+        21114,
+        21115,
+        21116,
+        21123
+      ],
+      "reconstruction": "Four exact authenticated text chunks joined in order; complete source Git/SHA/size matched the original report.",
+      "ordinary_git_status": "NOT_PUBLISHED_PER_ORIGINAL_EVENT; initial exact blob GET returned 404 and was not retried.",
+      "native_status": "AUTHOR_REPORTED_PASS; original event verification.status is unverified; no independent stage audit or Root admission in this packet."
+    },
+    "neutral": {
+      "module": "P196.CarrySkewness.NeutralCorridor",
+      "pin": {
+        "git_blob": "d79fc384cb3cea2aa78d9776a8fe1694fb192418",
+        "bytes": 7805,
+        "sha256": "1b3b2c2aa11e6dfa92e2957a3cf5934720bd8ebbe37e92eb17f52470c836a818"
+      },
+      "events": [
+        21119,
+        21123
+      ],
+      "reconstruction": "Complete authenticated event text independently hash-checked.",
+      "ordinary_git_status": "NOT_PUBLISHED_PER_ORIGINAL_EVENT",
+      "native_status": "AUTHOR_REPORTED_PASS_ONLY"
+    },
+    "boundary": {
+      "module": "P196.CarrySkewness.CorridorBoundaryCost",
+      "pin": {
+        "git_blob": "b1358cbbcc7e1c1a2ff4759ff635ab36146d1ec7",
+        "bytes": 7622,
+        "sha256": "6fee265bc9b4501a746b417476df030f51a8128c4ba78cb68814c20d76140a7d"
+      },
+      "events": [
+        21122,
+        21123
+      ],
+      "reconstruction": "Complete authenticated event text independently hash-checked.",
+      "ordinary_git_status": "NOT_PUBLISHED_PER_ORIGINAL_EVENT",
+      "native_status": "AUTHOR_REPORTED_PASS_ONLY"
+    },
+    "one_stock": {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "prior_family_source": {
+        "git_blob": "05ca7e91b6244b4444053c4ab39e5fb30f39738f",
+        "bytes": 18979,
+        "sha256": "312d0202958322321b9648f2992b6406750bc177dd8d2e31074cf96d349da4f8"
+      },
+      "source_peer59": {
+        "git_blob": "a3468869a5c2c4b8fe281245d232b69b530748bf",
+        "bytes": 84653,
+        "sha256": "2074497578173d2a357a7bd3a3a24924df0a1e288a19f554e6f735e21b773efe"
+      },
+      "native_status": "SOURCE_ONLY_PENDING"
+    },
+    "cap_family": {
+      "module": "P196.NeutralNineCap.LocalResetAbsorptionFamily",
+      "pin": {
+        "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+        "bytes": 11367,
+        "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+      },
+      "peer63": {
+        "git_blob": "fd6e19f41a55c85a9e96e5ad200e88374545fbf4",
+        "bytes": 73953,
+        "sha256": "4034f496775a0cabebb205f4c9e107d10674604b24120b6dbcb0432fd6bfe566"
+      },
+      "native_status": "SOURCE_ONLY_PENDING"
+    },
+    "original_foundation": {
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+    },
+    "canonical_core_gap": {
+      "module": "P196.Core.OuterCharge",
+      "source": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "object_status": "CANONICAL_ACCEPTED_OBJECT_NOT_SUPPLIED; existing Root custody request remains active, no rebuild or acquisition here."
+    }
+  },
+  "authenticated_identity_clarification": {
+    "from": "/root/recovered_periodic",
+    "content": "No retained ordinary whole965 packet. QuantitativeSkew was joined from authenticated chunks21113-21116 to exact bfd62/26800B/SHAfd6c; NeutralCorridor is21119 and Boundary21122, all three identities checked once by the author. Reports21112/21123 state ordinary publication pending; initial bfd62 GET404 was not retried.",
+    "scope": "Reuse exact identity bindings and complete consumed interfaces only. No independent native admission or old proof audit."
+  },
+  "original_report_summary": [
+    {
+      "sequence": 21112,
+      "actor": "agent:965",
+      "subject": "Quantitative skewness: exact two-branch metric, 32 checked theorems; main integration pending",
+      "verification": {
+        "status": "unverified",
+        "command": "lean -o P196/CarrySkewness/QuantitativeSkew.olean P196/CarrySkewness/QuantitativeSkew.lean; lean4checker -v P196.CarrySkewness.QuantitativeSkew; lean AuditAll.lean",
+        "commit": "6e62269ce52805b2d07a16b969c8595e7e585d03",
+        "log": "Compiler exit0; replaying P196.CarrySkewness.QuantitativeSkew exit0; 32 imported endpoints passed whitelist; logs SHA256 e09e5b4aa54ee6a0fb5c185886e3a05d63107618bedca33992f53b9d45cf09b5 / 28d46cadc32b893ebf90f575b7f46d7d4d5b3f8a07c85bf047a725243e3adb36 / 9a54c3cd72b9a4a2024b1558d1e64a363cb0d041150051394903eacb083f2a77."
+      },
+      "refs": [
+        "https://github.com/taco-jpg/p196-algorithm/blob/6e62269ce52805b2d07a16b969c8595e7e585d03/lean/P196/Foundations/LychrelDigitSums.lean"
+      ]
+    },
+    {
+      "sequence": 21119,
+      "actor": "agent:965",
+      "subject": "Overflow-independent neutral-corridor lower bound: 7 additional verified endpoints",
+      "verification": {
+        "status": "unverified",
+        "command": "lean -o P196/CarrySkewness/NeutralCorridor.olean P196/CarrySkewness/NeutralCorridor.lean; lean4checker -v P196.CarrySkewness.NeutralCorridor",
+        "commit": "6e62269ce52805b2d07a16b969c8595e7e585d03",
+        "log": "Both exit0; source/olean SHA256 before/after match, all 7 printed axioms allowed. Logs SHA256 89fc005cee688898cf34529380a214a654f776345344f5d2ffbfb911dae8b1b3 / b5c3e034ba0b438785370e8585e854c6678e30b708292aea7e0d0d7ca03f19ea."
+      }
+    },
+    {
+      "sequence": 21122,
+      "actor": "agent:965",
+      "subject": "Mixed corridor exact interface costs: 5 checked new endpoints",
+      "verification": {
+        "status": "unverified",
+        "command": "lean -o P196/CarrySkewness/CorridorBoundaryCost.olean P196/CarrySkewness/CorridorBoundaryCost.lean; lean4checker -v P196.CarrySkewness.CorridorBoundaryCost",
+        "commit": "6e62269ce52805b2d07a16b969c8595e7e585d03",
+        "log": "Both exit0, all 5 printed axiom lists whitelist, old and new source/olean SHA checks all pass. Compiler log dbd7533fd80ff214268948753ce259ededd50110b4f97bf928c296b7a4f8dc58; replay log 38e4591503725b5afccbd1b1679a039ac56051bb38ded49cacca6fbed8a8524a."
+      }
+    },
+    {
+      "sequence": 21123,
+      "actor": "agent:965",
+      "subject": "44 new local Lean/kernel-checked carry-skewness endpoints, exact remote source recovered",
+      "verification": {
+        "status": "unverified",
+        "commit": "6e62269ce52805b2d07a16b969c8595e7e585d03"
+      }
+    }
+  ],
+  "reused_prior_peers": [
+    {
+      "subject": "cap family34553",
+      "checks": 63,
+      "pin": {
+        "git_blob": "fd6e19f41a55c85a9e96e5ad200e88374545fbf4",
+        "bytes": 73953,
+        "sha256": "4034f496775a0cabebb205f4c9e107d10674604b24120b6dbcb0432fd6bfe566"
+      }
+    },
+    {
+      "subject": "actual family05ca",
+      "checks": 81,
+      "pin": {
+        "git_blob": "114f2c6be57770d92ccb4b52a0844dc5a0c7e683",
+        "bytes": 95829,
+        "sha256": "d8b39a44c7d42d3f254b81f4ab31308ebbd502a7697e12a44e6e516adf127abb"
+      }
+    },
+    {
+      "subject": "general single-stock981",
+      "checks": 59,
+      "pin": {
+        "git_blob": "a3468869a5c2c4b8fe281245d232b69b530748bf",
+        "bytes": 84653,
+        "sha256": "2074497578173d2a357a7bd3a3a24924df0a1e288a19f554e6f735e21b773efe"
+      }
+    }
+  ],
+  "pre_entry_derivative": {
+    "unpublished_draft": {
+      "git_blob": "e787eb56327ba88fe931466fe5940162b432dfda",
+      "bytes": 11559,
+      "sha256": "8cc3921760780dd88bd1a30f1238d80421deeda7efd4b21c72f26fd49af093aa"
+    },
+    "selected": {
+      "git_blob": "b41d3bc32532c9910526cb6869b8ae2960f5d973",
+      "bytes": 11581,
+      "sha256": "220be69ed784e3f3234117efae8194d3e37c70bba8084ea1d1ff2ba8cda8859b"
+    },
+    "edits": [
+      {
+        "before": "localCorridorAppendRight [17,4,9,2] _ i (by simp; omega)",
+        "after": "localCorridorAppendRight [17,4,9,2] _ i (by change 4≤i; omega)"
+      },
+      {
+        "before": "localCorridorMirrorMiddle (middleCap r) 12 3 i (by omega) hm",
+        "after": "localCorridorMirrorMiddle (middleCap r) 12 3 i (by change k≤i; omega) hm"
+      }
+    ],
+    "whole_inverse_exact": true,
+    "draft_status": "NEVER_PUBLISHED_NEVER_ENTERED",
+    "reason": "Make two elementary length/let goals explicit before any native entry; no observed failure.",
+    "complete_unpublished_draft": {
+      "pin": {
+        "git_blob": "e787eb56327ba88fe931466fe5940162b432dfda",
+        "bytes": 11559,
+        "sha256": "8cc3921760780dd88bd1a30f1238d80421deeda7efd4b21c72f26fd49af093aa"
+      },
+      "body": "import P196.NeutralNineCap.UnboundedTrimActualRows\nimport P196.CarrySkewness.CorridorBoundaryCost\nimport Lean.PrivateName\n\n/-!\nA cap-local sufficient condition for the original successor metric, together\nwith an exact temporal obstruction to preserving that condition. The concrete\nfamily loses every mixed neutral corridor after one legitimate flat step,\nwhile its central stock remains three. No zero successor cost, all-time\nsurvival, palindrome, or entry from 196 is inferred for that next row.\n-/\nnamespace NeutralNineCap.LocalResetCorridorBridge\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen P196.CarrySkewness\nopen NeutralNineCap.ActualLocalResetCap\nopen NeutralNineCap.LocalResetAbsorptionFamily\nopen NeutralNineCap.UnboundedTrimActualRows\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nmacro \"localCorridorMirrorLeft\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.mirror_left))\nmacro \"localCorridorMirrorMiddle\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.mirror_middle))\nmacro \"localCorridorMirrorSymmetric\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.mirror_symmetric))\nmacro \"localCorridorAppendRight\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_append_right))\nmacro \"localCorridorReplicate\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_replicate))\n\n/-- A nonempty run of neutral coefficients bracketed by opposite reset types. -/\ndef MixedNeutralCorridor (L : Nat) (q : Nat→Nat) : Prop :=\n  ∃ a b,a+1<b ∧ b<L ∧ q a≠9 ∧ q b≠9 ∧\n    (∀ i,a<i→i<b→q i=9) ∧ ¬ ((q a<9) ↔ (q b<9))\n\n/-- A corridor wholly inside the actual source cap contributes the original\nboundary-corrected metric lower bound. Only in-width coefficient equality is\nused; the input numeral need not have a single-stock representation outside\nthat width. -/\ntheorem one_stock_cap_corridor_lower\n    (B : List Nat) (c m : Nat) (d : Nat→Nat)\n    (hd : ∀ i,i<2*B.length+m→d i≤9)\n    (hrow : ∀ i,i<2*B.length+m→\n      columnSum d (2*B.length+m) i=mirrorRow B c m i)\n    (a b : Nat) (hab : a+1<b) (hb : b<B.length)\n    (ha : B.getD a 0≠9) (hstrict : B.getD b 0≠9)\n    (hneutral : ∀ i,a<i→i<b→B.getD i 0=9)\n    (htypes : ¬ ((B.getD a 0<9) ↔ (B.getD b 0<9))) :\n    18*(b-(a+2))+min 18 (edgeCost (B.getD a 0)+edgeCost (B.getD b 0))\n      ≤successorCost d (2*B.length+m) := by\n  have hcol (i : Nat) (hi : i<B.length) :\n      columnSum d (2*B.length+m) i=B.getD i 0 :=\n    (hrow i (by omega)).trans (localCorridorMirrorLeft B c m i hi)\n  have hA:=hcol a (by omega)\n  have hB:=hcol b hb\n  have hcost:=actual_mixed_corridor_boundary_lower d (2*B.length+m) a b\n    hd hab (by omega)\n    (by simpa only [hA] using ha)\n    (by simpa only [hB] using hstrict)\n    (fun i hai hib=>by\n      rw [hcol i (by omega)]\n      exact hneutral i hai hib)\n    (by simpa only [hA,hB] using htypes)\n  simpa only [hA,hB] using hcost\n\nprivate theorem source_prefix (r : Nat) :\n    sourceRow r 1=12 ∧ sourceRow r 2=9 ∧ sourceRow r 3=0 := by\n  have hlen : (sourceCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.1\n  refine ⟨?_,?_,?_⟩\n  · change mirrorRow (sourceCap r) 6 3 1=12\n    rw [localCorridorMirrorLeft (sourceCap r) 6 3 1 (by omega)]\n    rfl\n  · change mirrorRow (sourceCap r) 6 3 2=9\n    rw [localCorridorMirrorLeft (sourceCap r) 6 3 2 (by omega)]\n    rfl\n  · change mirrorRow (sourceCap r) 6 3 3=0\n    rw [localCorridorMirrorLeft (sourceCap r) 6 3 3 (by omega)]\n    rfl\n\n/-- Every canonical realization of the actual source family has positive\nsuccessor cost, witnessed by its literal 12,9,0 corridor. -/\ntheorem actual_source_cost_lower\n    (n r : Nat) (d : Nat→Nat) (hc : Canonical n d (sourceWidth r))\n    (hrow : ∀ i,i<sourceWidth r→\n      columnSum d (sourceWidth r) i=sourceRow r i) :\n    18≤successorCost d (sourceWidth r) ∧\n      ¬ Lychrel196.Palindrome (Lychrel196.step n) := by\n  have hW : 17≤sourceWidth r := by dsimp [sourceWidth]; omega\n  obtain ⟨hq1,hq2,hq3⟩:=source_prefix r\n  have h1 : columnSum d (sourceWidth r) 1=12 :=\n    (hrow 1 (by omega)).trans hq1\n  have h2 : columnSum d (sourceWidth r) 2=9 :=\n    (hrow 2 (by omega)).trans hq2\n  have h3 : columnSum d (sourceWidth r) 3=0 :=\n    (hrow 3 (by omega)).trans hq3\n  have hcost:=actual_mixed_corridor_boundary_lower d (sourceWidth r) 1 3\n    hc.2.1 (by omega) (by omega)\n    (by rw [h1]; omega) (by rw [h3]; omega)\n    (fun i hi hj=>by\n      have he : i=2 := by omega\n      subst i\n      exact h2)\n    (by rw [h1,h3]; simp)\n  rw [h1,h3] at hcost\n  change 18≤successorCost d (sourceWidth r) at hcost\n  exact ⟨hcost,(actual_step_nonpalindrome_iff_successorCost_pos\n    n d (sourceWidth r) hc).mpr (by omega)⟩\n\nprivate theorem middle_width (r : Nat) :\n    2*(middleCap r).length+3=sourceWidth r := by\n  have hlen : (middleCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.2.1\n  dsimp [sourceWidth]\n  omega\n\nprivate theorem middle_prefix (r : Nat) :\n    middleRow r 1=4 ∧ middleRow r 3=2 := by\n  have hlen : (middleCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.2.1\n  constructor\n  · change mirrorRow (middleCap r) 12 3 1=4\n    rw [localCorridorMirrorLeft (middleCap r) 12 3 1 (by omega)]\n    rfl\n  · change mirrorRow (middleCap r) 12 3 3=2\n    rw [localCorridorMirrorLeft (middleCap r) 12 3 3 (by omega)]\n    rfl\n\nprivate theorem middle_cap_nine (r i : Nat)\n    (hi : i<(middleCap r).length) (h9 : (middleCap r).getD i 0=9) :\n    i=2 := by\n  have hlen : (middleCap r).length=4*r+7 :=\n    (arbitrary_growing_absorption r).2.2.2.2.2.2.1\n  by_cases hs : i<4\n  · have hc : i=0 ∨ i=1 ∨ i=2 ∨ i=3 := by omega\n    rcases hc with rfl | rfl | rfl | rfl\n    · change 17=9 at h9\n      omega\n    · change 4=9 at h9\n      omega\n    · rfl\n    · change 2=9 at h9\n      omega\n  · have ht : i-4<4*r+3 := by omega\n    change ([17,4,9,2]++List.replicate (4*r+3) 3).getD i 0=9 at h9\n    rw [localCorridorAppendRight [17,4,9,2] _ i (by simp; omega),\n      localCorridorReplicate (4*r+3) 3 (i-4) ht] at h9\n    omega\n\nprivate theorem middle_symmetry (r i : Nat) (hi : i<sourceWidth r) :\n    middleRow r i=middleRow r (sourceWidth r-1-i) := by\n  have hw:=middle_width r\n  simpa only [middleRow,hw] using\n    localCorridorMirrorSymmetric (middleCap r) 12 3 i (by omega)\n\nprivate theorem middle_row_nine (r i : Nat)\n    (hi : i<sourceWidth r) (h9 : middleRow r i=9) :\n    i=2 ∨ i=sourceWidth r-3 := by\n  let k:=(middleCap r).length\n  have hw : 2*k+3=sourceWidth r := middle_width r\n  by_cases hl : i<k\n  · have hleft : middleRow r i=(middleCap r).getD i 0 :=\n      localCorridorMirrorLeft (middleCap r) 12 3 i hl\n    exact Or.inl (middle_cap_nine r i hl (hleft.symm.trans h9))\n  · by_cases hm : i<k+3\n    · have hmid : middleRow r i=12 :=\n        localCorridorMirrorMiddle (middleCap r) 12 3 i (by omega) hm\n      rw [hmid] at h9\n      omega\n    · let j:=sourceWidth r-1-i\n      have hj : j<k := by dsimp [j]; omega\n      have hs : middleRow r i=middleRow r j := middle_symmetry r i hi\n      have hj9 : middleRow r j=9 := hs.symm.trans h9\n      have hjleft : middleRow r j=(middleCap r).getD j 0 :=\n        localCorridorMirrorLeft (middleCap r) 12 3 j hj\n      have he : j=2 := middle_cap_nine r j hj (hjleft.symm.trans hj9)\n      right\n      dsimp [j] at he\n      omega\n\nprivate theorem middle_nine_neighbors (r i : Nat)\n    (hi : i<sourceWidth r) (h9 : middleRow r i=9) :\n    0<i ∧ i+1<sourceWidth r ∧\n      middleRow r (i-1)<9 ∧ middleRow r (i+1)<9 := by\n  have hW : 17≤sourceWidth r := by dsimp [sourceWidth]; omega\n  obtain ⟨h1,h3⟩:=middle_prefix r\n  rcases middle_row_nine r i hi h9 with he | he\n  · subst i\n    refine ⟨by omega,by omega,?_,?_⟩\n    · change middleRow r 1<9\n      rw [h1]\n      omega\n    · change middleRow r 3<9\n      rw [h3]\n      omega\n  · have hminus : sourceWidth r-1-(i-1)=3 := by omega\n    have hplus : sourceWidth r-1-(i+1)=1 := by omega\n    have hlo:=middle_symmetry r (i-1) (by omega)\n    have hhi:=middle_symmetry r (i+1) (by omega)\n    rw [hminus,h3] at hlo\n    rw [hplus,h1] at hhi\n    exact ⟨by omega,by omega,by rw [hlo]; omega,by rw [hhi]; omega⟩\n\nprivate theorem middle_no_mixed (r : Nat) :\n    ¬ MixedNeutralCorridor (sourceWidth r) (middleRow r) := by\n  intro ⟨a,b,hab,hb,_,_,hn,htypes⟩\n  have h9:=hn (a+1) (by omega) hab\n  obtain ⟨_,_,hleft,hright⟩:=middle_nine_neighbors r (a+1) (by omega) h9\n  have hA : middleRow r a<9 := by\n    simpa only [Nat.add_sub_cancel] using hleft\n  have hBindex : b=a+2 := by\n    by_cases hgap : a+2<b\n    · have hnext:=hn (a+2) (by omega) hgap\n      have hsmall : middleRow r (a+2)<9 := by\n        simpa only [Nat.add_assoc] using hright\n      omega\n    · omega\n  have hB : middleRow r b<9 := by\n    rw [hBindex]\n    simpa only [Nat.add_assoc] using hright\n  exact htypes ⟨fun _=>hB,fun _=>hA⟩\n\n/-- The mixed-corridor certificate is not an invariant of the actual\nsingle-stock transfer. The successor still has its complete central stock\nof three, but it has no such corridor anywhere within its physical width.\nThe conclusion is about this witness, not about zero metric cost. -/\ntheorem mixed_corridor_not_preserved (r : Nat) :\n    let W:=sourceWidth r\n    let q:=sourceRow r\n    let Q:=nextColumns q W\n    Admissible W q ∧ carry q W=0 ∧ nextWidth q W=W ∧\n    MixedNeutralCorridor W q ∧\n    (∀ i,i<W→Q i=middleRow r i) ∧\n    Admissible W Q ∧ carry Q W=1 ∧ ¬ MixedNeutralCorridor W Q := by\n  change Admissible (sourceWidth r) (sourceRow r) ∧\n    carry (sourceRow r) (sourceWidth r)=0 ∧\n    nextWidth (sourceRow r) (sourceWidth r)=sourceWidth r ∧\n    MixedNeutralCorridor (sourceWidth r) (sourceRow r) ∧\n    (∀ i,i<sourceWidth r→nextColumns (sourceRow r) (sourceWidth r) i=middleRow r i) ∧\n    Admissible (sourceWidth r) (nextColumns (sourceRow r) (sourceWidth r)) ∧\n    carry (nextColumns (sourceRow r) (sourceWidth r)) (sourceWidth r)=1 ∧\n    ¬ MixedNeutralCorridor (sourceWidth r) (nextColumns (sourceRow r) (sourceWidth r))\n  obtain ⟨hAd,hg,hwidth,_,heq,hAQ,hQg,_,_,_,_,_⟩:=actual_two_rows r\n  have hW : 17≤sourceWidth r := by dsimp [sourceWidth]; omega\n  obtain ⟨h1,h2,h3⟩:=source_prefix r\n  have hsource : MixedNeutralCorridor (sourceWidth r) (sourceRow r) := by\n    refine ⟨1,3,by omega,by omega,by rw [h1]; omega,\n      by rw [h3]; omega,?_,?_⟩\n    · intro i hi hj\n      have he : i=2 := by omega\n      subst i\n      exact h2\n    · rw [h1,h3]\n      simp\n  refine ⟨hAd,hg,hwidth,hsource,heq,hAQ,hQg,?_⟩\n  intro ⟨a,b,hab,hb,ha,hstrict,hn,htypes⟩\n  apply middle_no_mixed r\n  refine ⟨a,b,hab,hb,?_,?_,?_,?_⟩\n  · simpa only [heq a (by omega)] using ha\n  · simpa only [heq b hb] using hstrict\n  · intro i hai hib\n    simpa only [heq i (by omega)] using hn i hai hib\n  · simpa only [heq a (by omega),heq b hb] using htypes\n\n#print axioms one_stock_cap_corridor_lower\n#print axioms actual_source_cost_lower\n#print axioms mixed_corridor_not_preserved\nend NeutralNineCap.LocalResetCorridorBridge\n",
+      "forward_exact": true,
+      "inverse_exact": true,
+      "status": "UNPUBLISHED_NEVER_ENTERED"
+    },
+    "subject_unchanged": true
+  },
+  "checks": [
+    {
+      "id": "actual_source_full_readback",
+      "pass": true,
+      "evidence": {
+        "git_blob": "b41d3bc32532c9910526cb6869b8ae2960f5d973",
+        "bytes": 11581,
+        "sha256": "220be69ed784e3f3234117efae8194d3e37c70bba8084ea1d1ff2ba8cda8859b"
+      }
+    },
+    {
+      "id": "actual_author_full_readback",
+      "pass": true,
+      "evidence": {
+        "git_blob": "47505ca771d35733263bf7d1f7c841bf3d444750",
+        "bytes": 62723,
+        "sha256": "03e7d2d3b478ad89b05383e04a5fbb9748d357f624e8d86cacee7e5afd510919"
+      }
+    },
+    {
+      "id": "author_complete_source_equals_actual_blob",
+      "pass": true,
+      "evidence": {
+        "git_blob": "b41d3bc32532c9910526cb6869b8ae2960f5d973",
+        "bytes": 11581,
+        "sha256": "220be69ed784e3f3234117efae8194d3e37c70bba8084ea1d1ff2ba8cda8859b"
+      }
+    },
+    {
+      "id": "source_module_and_canonical_filename",
+      "pass": true,
+      "evidence": {
+        "module": "P196.NeutralNineCap.LocalResetCorridorBridge",
+        "path": "lean/P196/NeutralNineCap/LocalResetCorridorBridge.lean"
+      }
+    },
+    {
+      "id": "own_span_localCorridorMirrorLeft",
+      "pass": true,
+      "evidence": {
+        "name": "localCorridorMirrorLeft",
+        "start_utf8": 888,
+        "end_utf8": 1082,
+        "pin": {
+          "git_blob": "9819f339f1676f311e8488c0afdb91126849345a",
+          "bytes": 194,
+          "sha256": "80016485933776baab65f50f3a3c466642562e8e441d0e6864985683b633e20f"
+        }
+      }
+    },
+    {
+      "id": "own_span_localCorridorMirrorMiddle",
+      "pass": true,
+      "evidence": {
+        "name": "localCorridorMirrorMiddle",
+        "start_utf8": 1082,
+        "end_utf8": 1280,
+        "pin": {
+          "git_blob": "ebe20f77f3e0f6aab4603bf825de9ee2ac865b46",
+          "bytes": 198,
+          "sha256": "591b6849ffac14a552e3021ea6d75a10057b66c94389213949ddde92ffafa643"
+        }
+      }
+    },
+    {
+      "id": "own_span_localCorridorMirrorSymmetric",
+      "pass": true,
+      "evidence": {
+        "name": "localCorridorMirrorSymmetric",
+        "start_utf8": 1280,
+        "end_utf8": 1484,
+        "pin": {
+          "git_blob": "93377d5fd9cb5a27e6b05da22829796262c97dcc",
+          "bytes": 204,
+          "sha256": "ca82af5782d02082c1a0af68f73d6a10b7ed1114c1506875d8c66b79afe10a51"
+        }
+      }
+    },
+    {
+      "id": "own_span_localCorridorAppendRight",
+      "pass": true,
+      "evidence": {
+        "name": "localCorridorAppendRight",
+        "start_utf8": 1484,
+        "end_utf8": 1685,
+        "pin": {
+          "git_blob": "a75091bda1fe872eb56f407d769211cbb6369d3c",
+          "bytes": 201,
+          "sha256": "ec235dba5c06e3e8f47024193d554b607f621112efa2a8ac68f06c9d250afc45"
+        }
+      }
+    },
+    {
+      "id": "own_span_localCorridorReplicate",
+      "pass": true,
+      "evidence": {
+        "name": "localCorridorReplicate",
+        "start_utf8": 1685,
+        "end_utf8": 1881,
+        "pin": {
+          "git_blob": "d7476f33fce0898362d51d2103838c2ecd9d4688",
+          "bytes": 196,
+          "sha256": "0cf0b48365f6e295f36d1b05791335faa4ff9b2fe050207cf257a1f984cba463"
+        }
+      }
+    },
+    {
+      "id": "own_span_MixedNeutralCorridor",
+      "pass": true,
+      "evidence": {
+        "name": "MixedNeutralCorridor",
+        "start_utf8": 1963,
+        "end_utf8": 2135,
+        "pin": {
+          "git_blob": "13f69b8353b9ab1cd7f04d8a0b52ea3c819feea0",
+          "bytes": 172,
+          "sha256": "3280f1fee63826ae3d1a579b6788a541efd68a6ef3dde34430236745695ea014"
+        }
+      }
+    },
+    {
+      "id": "own_span_one_stock_cap_corridor_lower",
+      "pass": true,
+      "evidence": {
+        "name": "one_stock_cap_corridor_lower",
+        "start_utf8": 2380,
+        "end_utf8": 3450,
+        "pin": {
+          "git_blob": "c6285f67e78f7506f849f59e327e82417c557b9c",
+          "bytes": 1070,
+          "sha256": "acbe5c146aceb5fde417d9a2a567885d02613b4e93453f2f5231967838be3a71"
+        }
+      }
+    },
+    {
+      "id": "own_span_source_prefix",
+      "pass": true,
+      "evidence": {
+        "name": "source_prefix",
+        "start_utf8": 3451,
+        "end_utf8": 4026,
+        "pin": {
+          "git_blob": "8743de4d00617899f5bebe88ee0ad53633654d7f",
+          "bytes": 575,
+          "sha256": "8b2cbc8d1124c276cc77151930161b0355b17a5d7df3de72bbc01e700df054cd"
+        }
+      }
+    },
+    {
+      "id": "own_span_actual_source_cost_lower",
+      "pass": true,
+      "evidence": {
+        "name": "actual_source_cost_lower",
+        "start_utf8": 4161,
+        "end_utf8": 5255,
+        "pin": {
+          "git_blob": "2e706a9631f65662f7db06f0db4c642fc2022d2a",
+          "bytes": 1094,
+          "sha256": "960fffe9e78d943744aa1fced4689a605ff0cb0b52e15c28120fe3f3b1147e58"
+        }
+      }
+    },
+    {
+      "id": "own_span_middle_width",
+      "pass": true,
+      "evidence": {
+        "name": "middle_width",
+        "start_utf8": 5256,
+        "end_utf8": 5471,
+        "pin": {
+          "git_blob": "8cd1ed55b8343e1c03cf2d5ec7e84d922f447a6a",
+          "bytes": 215,
+          "sha256": "a408919fcef65829dcdaf4b55be70f7e2708f5274a59a13e64a364d6e4bc6f3c"
+        }
+      }
+    },
+    {
+      "id": "own_span_middle_prefix",
+      "pass": true,
+      "evidence": {
+        "name": "middle_prefix",
+        "start_utf8": 5472,
+        "end_utf8": 5905,
+        "pin": {
+          "git_blob": "fcd06e0ff1f972e2bfaab9642c9b2c2338b2ef44",
+          "bytes": 433,
+          "sha256": "e031c553099cdf5fac4085bc94bcb3f7ef22b788cf1326578dd56f77e6117494"
+        }
+      }
+    },
+    {
+      "id": "own_span_middle_cap_nine",
+      "pass": true,
+      "evidence": {
+        "name": "middle_cap_nine",
+        "start_utf8": 5906,
+        "end_utf8": 6606,
+        "pin": {
+          "git_blob": "61abf63ec92e6f81e825686996e6a215c310080e",
+          "bytes": 700,
+          "sha256": "35a07ddfc4393dc29772c4e1e727c382a77e92c7a31531fa8d27b6e0b95fb03e"
+        }
+      }
+    },
+    {
+      "id": "own_span_middle_symmetry",
+      "pass": true,
+      "evidence": {
+        "name": "middle_symmetry",
+        "start_utf8": 6607,
+        "end_utf8": 6857,
+        "pin": {
+          "git_blob": "ab4a814fb0b5204879bcde3386c4399c5f0cbcff",
+          "bytes": 250,
+          "sha256": "d9c217e7758d132a6ec1ddb16c0f4fc74215790a9519a99675b338f9c00451d7"
+        }
+      }
+    },
+    {
+      "id": "own_span_middle_row_nine",
+      "pass": true,
+      "evidence": {
+        "name": "middle_row_nine",
+        "start_utf8": 6858,
+        "end_utf8": 7877,
+        "pin": {
+          "git_blob": "8376983039f21f022bd8f97e537e6674ea2877e8",
+          "bytes": 1019,
+          "sha256": "0dc73d2d15cc1ec0e49ec9806f0c9cde6e9888dcefebba8276aebdeabd8528f2"
+        }
+      }
+    },
+    {
+      "id": "own_span_middle_nine_neighbors",
+      "pass": true,
+      "evidence": {
+        "name": "middle_nine_neighbors",
+        "start_utf8": 7878,
+        "end_utf8": 8715,
+        "pin": {
+          "git_blob": "945a2afe61ba9320ac8d2c131f896e07049c0ee4",
+          "bytes": 837,
+          "sha256": "42daa0527037efa34b400c44538f7324408f3c279a42dfd765e87d6df29468d8"
+        }
+      }
+    },
+    {
+      "id": "own_span_middle_no_mixed",
+      "pass": true,
+      "evidence": {
+        "name": "middle_no_mixed",
+        "start_utf8": 8716,
+        "end_utf8": 9411,
+        "pin": {
+          "git_blob": "983b505d8b3768a44da86af299410bd4847dc1bb",
+          "bytes": 695,
+          "sha256": "79d636dd5b3d82b7e208699b4332a311b398c4eaca6e74545790c161a3d9a9ad"
+        }
+      }
+    },
+    {
+      "id": "own_span_mixed_corridor_not_preserved",
+      "pass": true,
+      "evidence": {
+        "name": "mixed_corridor_not_preserved",
+        "start_utf8": 9698,
+        "end_utf8": 11411,
+        "pin": {
+          "git_blob": "71115fd12e27ee742b473a282d0c2206c330fd5c",
+          "bytes": 1713,
+          "sha256": "dc6b0584cd8369921ee24301538a21a52bdd7ec7248ef3a14ee446c0b01995ac"
+        }
+      }
+    },
+    {
+      "id": "independent_declaration_inventory",
+      "pass": true,
+      "evidence": [
+        "localCorridorMirrorLeft",
+        "localCorridorMirrorMiddle",
+        "localCorridorMirrorSymmetric",
+        "localCorridorAppendRight",
+        "localCorridorReplicate",
+        "MixedNeutralCorridor",
+        "one_stock_cap_corridor_lower",
+        "source_prefix",
+        "actual_source_cost_lower",
+        "middle_width",
+        "middle_prefix",
+        "middle_cap_nine",
+        "middle_symmetry",
+        "middle_row_nine",
+        "middle_nine_neighbors",
+        "middle_no_mixed",
+        "mixed_corridor_not_preserved"
+      ]
+    },
+    {
+      "id": "three_exact_public_endpoints",
+      "pass": true,
+      "evidence": [
+        "one_stock_cap_corridor_lower",
+        "actual_source_cost_lower",
+        "mixed_corridor_not_preserved"
+      ]
+    },
+    {
+      "id": "public_header_one_stock_cap_corridor_lower",
+      "pass": true,
+      "evidence": {
+        "git_blob": "57c2420bdc1bdd78a1361068526674cc0f4e32d8",
+        "bytes": 531,
+        "sha256": "ac8f4bf89e0fd1b19773224c1ddb736c5a915afbb4b3fc899c31e0903dad101c"
+      }
+    },
+    {
+      "id": "public_header_actual_source_cost_lower",
+      "pass": true,
+      "evidence": {
+        "git_blob": "e1b4d69de85cd68f0e0f1e6378ba1bb73dfce925",
+        "bytes": 288,
+        "sha256": "2775ae7bee2c50988d547145a13f535b23afde01dc0221a53c4a635c0b4a166a"
+      }
+    },
+    {
+      "id": "public_header_mixed_corridor_not_preserved",
+      "pass": true,
+      "evidence": {
+        "git_blob": "0bcf0cabb0119647fbed0d7b9934312f1a909212",
+        "bytes": 323,
+        "sha256": "0a277201d3363b1a51268e1e0e8380c668bc81cdebb38afed2db5a6eef1ac91f"
+      }
+    },
+    {
+      "id": "retained_whole_source_P196.NeutralNineCap.UnboundedTrimActualRows",
+      "pass": true,
+      "evidence": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      }
+    },
+    {
+      "id": "retained_whole_source_P196.NeutralNineCap.LocalResetAbsorptionFamily",
+      "pass": true,
+      "evidence": {
+        "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+        "bytes": 11367,
+        "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+      }
+    },
+    {
+      "id": "retained_whole_source_P196.Foundations.LychrelDigitSums",
+      "pass": true,
+      "evidence": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      }
+    },
+    {
+      "id": "retained_whole_source_Lean.PrivateName",
+      "pass": true,
+      "evidence": {
+        "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+        "bytes": 2027,
+        "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+      }
+    },
+    {
+      "id": "supplier_region_identity_mirrorWord",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "22a127eab8e05d7f641561eb47eae1518a9259aa",
+          "bytes": 97,
+          "sha256": "7236b95a4b8336f0f7f0ad96f20955f5751a157d6b7a2fc0d460486179a8ea2d"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_mirrorWord",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 873,
+        "end": 970
+      }
+    },
+    {
+      "id": "supplier_region_identity_mirrorRow",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "06b34eeec17dd7245a8c6898836b991bba011fac",
+          "bytes": 95,
+          "sha256": "ba49038f84239bb2f8bafbd0d3d6e71f85bec2270aacf6a24de916012db48e4a"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_mirrorRow",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 971,
+        "end": 1066
+      }
+    },
+    {
+      "id": "supplier_region_identity_mirror_left",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "0ce5445b2cbb20fdc7060d3c19f163647e7af0f6",
+          "bytes": 180,
+          "sha256": "8476544846863f1b3c7712fe75ca679f4c3a90f8b9b1ab73fbc94b9d74f26790"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_mirror_left",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 1999,
+        "end": 2179
+      }
+    },
+    {
+      "id": "supplier_region_identity_mirror_middle",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "ba698e4866cbf3ca827ac596234eb33e74f212a1",
+          "bytes": 395,
+          "sha256": "62271da1b729faf2dfc8dde2eb20b6b871348d4ade6becd08b998c77702aa24b"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_mirror_middle",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 2180,
+        "end": 2575
+      }
+    },
+    {
+      "id": "supplier_region_identity_mirror_symmetric",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "2a8c684615911fbc6dcae50bdb1fbed4a49192b2",
+          "bytes": 512,
+          "sha256": "a0f7b1c8f794e309827ba69a5cf1393c54ef08b7108488037e67674dde6ac866"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_mirror_symmetric",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 2576,
+        "end": 3088
+      }
+    },
+    {
+      "id": "supplier_region_identity_getD_append_right",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "c321b6725cb8f014983c561a404b08ab97d539e3",
+          "bytes": 283,
+          "sha256": "fe70de0bd4c7931aaa8e9eaaee098d147fba7f862d344fb42d5fd21f59fb6f54"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_getD_append_right",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 1336,
+        "end": 1619
+      }
+    },
+    {
+      "id": "supplier_region_identity_getD_replicate",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "0800c51ce3c28850f4a7444a5645d8b974232662",
+          "bytes": 175,
+          "sha256": "5151573a6cd9d3d74a53cdcb659f6d0506840950515314d27e338e144fa3b307"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_getD_replicate",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 1620,
+        "end": 1795
+      }
+    },
+    {
+      "id": "supplier_region_identity_sourceWidth",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "53efcfaeeb302d7f60f27c05d733da7f4e16bb03",
+          "bytes": 42,
+          "sha256": "a5c22ca7110e1fcb1f75bdf18ddfa8ce81bf64c1ed141aff2b11357c4097cb76"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_sourceWidth",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 7690,
+        "end": 7732
+      }
+    },
+    {
+      "id": "supplier_region_identity_sourceRow",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "7a031e4a362f04ae4f7284e5f0e3cc7021d033fc",
+          "bytes": 67,
+          "sha256": "f7a7efc06728c626dd089f3613a41426fb2d91c3fb3a9caad027487e649c0124"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_sourceRow",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 7732,
+        "end": 7799
+      }
+    },
+    {
+      "id": "supplier_region_identity_middleRow",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "2b9158e6803865f476f4d042dca2f1bb5ac86e62",
+          "bytes": 68,
+          "sha256": "a7ed3d6fb40a366ec3a3dde78911e62b4b22ae749e2d1c1ae6f78a0c0f0a16b4"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_middleRow",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 7799,
+        "end": 7867
+      }
+    },
+    {
+      "id": "supplier_region_identity_actual_two_rows",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "public_header",
+        "pin": {
+          "git_blob": "ff193bfda3c5bfbd3fd07b94171334afda49791b",
+          "bytes": 491,
+          "sha256": "7ec45154ef3116b486a70773d16da1a26747adff8153fea52c077d600c48b95d"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_actual_two_rows",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 8144,
+        "end": 8635
+      }
+    },
+    {
+      "id": "supplier_region_identity_one_stock_transfer",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "mode": "public_header",
+        "pin": {
+          "git_blob": "3e088144b1c444801f7dd61c9a7133092c6bf206",
+          "bytes": 631,
+          "sha256": "f0e56f8c91e272cd3168d6e74e895fc6527e1e44ab1a6bb1b52e4a883d462aeb"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_one_stock_transfer",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "start": 23902,
+        "end": 24533
+      }
+    },
+    {
+      "id": "supplier_region_identity_sourceCap",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+          "bytes": 11367,
+          "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "75cb5c24475bb94f054a1d49d5c65714a139b897",
+          "bytes": 92,
+          "sha256": "9c090c46fcf6f08a33a2fb109faad72f57408134b14e9672eb1c45d24a15a0bc"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_sourceCap",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+          "bytes": 11367,
+          "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+        },
+        "start": 3970,
+        "end": 4062
+      }
+    },
+    {
+      "id": "supplier_region_identity_middleCap",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+          "bytes": 11367,
+          "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "95a35fd22c3f3762e3c4ed985a68c9120f8b2b57",
+          "bytes": 79,
+          "sha256": "ccfc8406ee0063f03e004f24be02c146ba8cb4900694a76c8eda3ab8b416200a"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_middleCap",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+          "bytes": 11367,
+          "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+        },
+        "start": 4063,
+        "end": 4142
+      }
+    },
+    {
+      "id": "supplier_region_identity_arbitrary_growing_absorption",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+          "bytes": 11367,
+          "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+        },
+        "mode": "public_header",
+        "pin": {
+          "git_blob": "32c34cced5f6ac75b470b0468b08f868790bd2ee",
+          "bytes": 399,
+          "sha256": "9f23f30f61c9624d43849992b9217266719a05039ffe418bc0f0f08860189d85"
+        }
+      }
+    },
+    {
+      "id": "supplier_actual_span_arbitrary_growing_absorption",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "34553f7f053d5c9a21ffb4c71b7430e1312b9134",
+          "bytes": 11367,
+          "sha256": "114a6fb25561a72203a7199b33af5e562d6ad35c3743fda43a8e49258878737b"
+        },
+        "start": 9274,
+        "end": 9673
+      }
+    },
+    {
+      "id": "supplier_region_identity_successorCost",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "bfd62e72f35b7eefba5a4f79b7ba5ffc4b2d959e",
+          "bytes": 26800,
+          "sha256": "fd6c10375bf331c28795b801443403bdc1a14248b2001e46c7be0de060dcb9e7"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "4dfc7711355c2bd3f8e0d58e6b176933a0458e64",
+          "bytes": 196,
+          "sha256": "db042d2c772ca8e698de3624bc05614b267556eef2e916dfbaef9e608305a307"
+        }
+      }
+    },
+    {
+      "id": "supplier_region_identity_actual_step_nonpalindrome_iff_successorCost_pos",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "bfd62e72f35b7eefba5a4f79b7ba5ffc4b2d959e",
+          "bytes": 26800,
+          "sha256": "fd6c10375bf331c28795b801443403bdc1a14248b2001e46c7be0de060dcb9e7"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "d27f3f6109255073048db4c2c1b5560e78b79eab",
+          "bytes": 276,
+          "sha256": "bf1d1a259fd528015947b1341f242181b2ddd1e3865598cb7583071cef71b733"
+        }
+      }
+    },
+    {
+      "id": "supplier_region_identity_edgeCost",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "b1358cbbcc7e1c1a2ff4759ff635ab36146d1ec7",
+          "bytes": 7622,
+          "sha256": "6fee265bc9b4501a746b417476df030f51a8128c4ba78cb68814c20d76140a7d"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "9e7f8f1869f43540581fc4f05f0bd10f230b45e7",
+          "bytes": 68,
+          "sha256": "edcd12cf4e9b71ab282b60f1c6f1c6f0e64e56af02a9ddc0a206f445dcb48352"
+        }
+      }
+    },
+    {
+      "id": "supplier_region_identity_actual_mixed_corridor_boundary_lower",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "b1358cbbcc7e1c1a2ff4759ff635ab36146d1ec7",
+          "bytes": 7622,
+          "sha256": "6fee265bc9b4501a746b417476df030f51a8128c4ba78cb68814c20d76140a7d"
+        },
+        "mode": "complete_body",
+        "pin": {
+          "git_blob": "6c3a435cf073ab2113103d5d43435baa7af7a2d3",
+          "bytes": 1654,
+          "sha256": "4842eee12ec10826e557a712604ddc60f61f13d96c63d7bb0716dc41bd81c337"
+        }
+      }
+    },
+    {
+      "id": "canonical_private_reference_localCorridorMirrorLeft",
+      "pass": true,
+      "evidence": {
+        "factory": {
+          "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+          "bytes": 2027,
+          "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+        },
+        "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+        "target": "mirror_left",
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        }
+      }
+    },
+    {
+      "id": "canonical_private_reference_localCorridorMirrorMiddle",
+      "pass": true,
+      "evidence": {
+        "factory": {
+          "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+          "bytes": 2027,
+          "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+        },
+        "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+        "target": "mirror_middle",
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        }
+      }
+    },
+    {
+      "id": "canonical_private_reference_localCorridorMirrorSymmetric",
+      "pass": true,
+      "evidence": {
+        "factory": {
+          "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+          "bytes": 2027,
+          "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+        },
+        "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+        "target": "mirror_symmetric",
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        }
+      }
+    },
+    {
+      "id": "canonical_private_reference_localCorridorAppendRight",
+      "pass": true,
+      "evidence": {
+        "factory": {
+          "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+          "bytes": 2027,
+          "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+        },
+        "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+        "target": "getD_append_right",
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        }
+      }
+    },
+    {
+      "id": "canonical_private_reference_localCorridorReplicate",
+      "pass": true,
+      "evidence": {
+        "factory": {
+          "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+          "bytes": 2027,
+          "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+        },
+        "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+        "target": "getD_replicate",
+        "source": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        }
+      }
+    },
+    {
+      "id": "pre_entry_inverse_region_localCorridorMirrorMiddle (middleCap r) 12 3 i (by omega) hm",
+      "pass": true,
+      "evidence": {
+        "before": "localCorridorMirrorMiddle (middleCap r) 12 3 i (by omega) hm",
+        "after": "localCorridorMirrorMiddle (middleCap r) 12 3 i (by change k≤i; omega) hm"
+      }
+    },
+    {
+      "id": "pre_entry_inverse_region_localCorridorAppendRight [17,4,9,2] _ i (by simp; omega)",
+      "pass": true,
+      "evidence": {
+        "before": "localCorridorAppendRight [17,4,9,2] _ i (by simp; omega)",
+        "after": "localCorridorAppendRight [17,4,9,2] _ i (by change 4≤i; omega)"
+      }
+    },
+    {
+      "id": "whole_unpublished_draft_inverse",
+      "pass": true,
+      "evidence": {
+        "git_blob": "e787eb56327ba88fe931466fe5940162b432dfda",
+        "bytes": 11559,
+        "sha256": "8cc3921760780dd88bd1a30f1238d80421deeda7efd4b21c72f26fd49af093aa"
+      }
+    },
+    {
+      "id": "whole_forward_selected_inverse",
+      "pass": true,
+      "evidence": {
+        "git_blob": "b41d3bc32532c9910526cb6869b8ae2960f5d973",
+        "bytes": 11581,
+        "sha256": "220be69ed784e3f3234117efae8194d3e37c70bba8084ea1d1ff2ba8cda8859b"
+      }
+    },
+    {
+      "id": "no_native_or_new_axiom_in_source",
+      "pass": true,
+      "evidence": {
+        "native": false,
+        "sourceOnly": true
+      }
+    },
+    {
+      "id": "printed_axioms_match_three_endpoints",
+      "pass": true,
+      "evidence": [
+        "one_stock_cap_corridor_lower",
+        "actual_source_cost_lower",
+        "mixed_corridor_not_preserved"
+      ]
+    },
+    {
+      "id": "original_metric_native_status_retained",
+      "pass": true,
+      "evidence": [
+        {
+          "sequence": 21112,
+          "actor": "agent:965",
+          "subject": "Quantitative skewness: exact two-branch metric, 32 checked theorems; main integration pending",
+          "verification": {
+            "status": "unverified",
+            "command": "lean -o P196/CarrySkewness/QuantitativeSkew.olean P196/CarrySkewness/QuantitativeSkew.lean; lean4checker -v P196.CarrySkewness.QuantitativeSkew; lean AuditAll.lean",
+            "commit": "6e62269ce52805b2d07a16b969c8595e7e585d03",
+            "log": "Compiler exit0; replaying P196.CarrySkewness.QuantitativeSkew exit0; 32 imported endpoints passed whitelist; logs SHA256 e09e5b4aa54ee6a0fb5c185886e3a05d63107618bedca33992f53b9d45cf09b5 / 28d46cadc32b893ebf90f575b7f46d7d4d5b3f8a07c85bf047a725243e3adb36 / 9a54c3cd72b9a4a2024b1558d1e64a363cb0d041150051394903eacb083f2a77."
+          },
+          "refs": [
+            "https://github.com/taco-jpg/p196-algorithm/blob/6e62269ce52805b2d07a16b969c8595e7e585d03/lean/P196/Foundations/LychrelDigitSums.lean"
+          ]
+        },
+        {
+          "sequence": 21119,
+          "actor": "agent:965",
+          "subject": "Overflow-independent neutral-corridor lower bound: 7 additional verified endpoints",
+          "verification": {
+            "status": "unverified",
+            "command": "lean -o P196/CarrySkewness/NeutralCorridor.olean P196/CarrySkewness/NeutralCorridor.lean; lean4checker -v P196.CarrySkewness.NeutralCorridor",
+            "commit": "6e62269ce52805b2d07a16b969c8595e7e585d03",
+            "log": "Both exit0; source/olean SHA256 before/after match, all 7 printed axioms allowed. Logs SHA256 89fc005cee688898cf34529380a214a654f776345344f5d2ffbfb911dae8b1b3 / b5c3e034ba0b438785370e8585e854c6678e30b708292aea7e0d0d7ca03f19ea."
+          }
+        },
+        {
+          "sequence": 21122,
+          "actor": "agent:965",
+          "subject": "Mixed corridor exact interface costs: 5 checked new endpoints",
+          "verification": {
+            "status": "unverified",
+            "command": "lean -o P196/CarrySkewness/CorridorBoundaryCost.olean P196/CarrySkewness/CorridorBoundaryCost.lean; lean4checker -v P196.CarrySkewness.CorridorBoundaryCost",
+            "commit": "6e62269ce52805b2d07a16b969c8595e7e585d03",
+            "log": "Both exit0, all 5 printed axiom lists whitelist, old and new source/olean SHA checks all pass. Compiler log dbd7533fd80ff214268948753ce259ededd50110b4f97bf928c296b7a4f8dc58; replay log 38e4591503725b5afccbd1b1679a039ac56051bb38ded49cacca6fbed8a8524a."
+          }
+        },
+        {
+          "sequence": 21123,
+          "actor": "agent:965",
+          "subject": "44 new local Lean/kernel-checked carry-skewness endpoints, exact remote source recovered",
+          "verification": {
+            "status": "unverified",
+            "commit": "6e62269ce52805b2d07a16b969c8595e7e585d03"
+          }
+        }
+      ]
+    }
+  ],
+  "check_count": 76,
+  "failed": [],
+  "findings": [
+    {
+      "id": 1,
+      "subject": "Original metric",
+      "result": "The cap-local theorem consumes the unchanged original boundary-corrected successorCost. It defines no substitute metric or absorption/cost identity."
+    },
+    {
+      "id": 2,
+      "subject": "Physical scope",
+      "result": "hrow is used only within2*|B|+m. The corridor lies strictly inside B; hab and hb discharge every physical bound. No equality beyond the row is used."
+    },
+    {
+      "id": 3,
+      "subject": "Canonical numeral",
+      "result": "The nonpalindrome endpoint retains Canonical n d(sourceWidth r). Its hc.2.1 is precisely the original digit bound, and the existing positivity equivalence is used in the correct direction."
+    },
+    {
+      "id": 4,
+      "subject": "Exact lower bound",
+      "result": "At a=1,b=3 the source coefficients12,9,0 give zero interior contribution, edgeCost12=4 and edgeCost0=16; min18(4+16)=18. This is literal boundary arithmetic, not family enumeration."
+    },
+    {
+      "id": 5,
+      "subject": "Family projections",
+      "result": "The unchanged eight-conjunct cap theorem supplies source/middle lengths4*r+7 through the sixth/seventh projections. No original scan or carry proof is repeated."
+    },
+    {
+      "id": 6,
+      "subject": "Middle cap",
+      "result": "The four-prefix versus replicated-tail split proves that middleCap has coefficient9 only at index2 for every r. Directed append/getD/replicate interfaces suffice."
+    },
+    {
+      "id": 7,
+      "subject": "Whole row",
+      "result": "W=2*|middleCap|+3, the center is12, and right-cap reflection stays in bounds. The only9 positions are2 and W-3, with W>=17 guarding every natural subtraction."
+    },
+    {
+      "id": 8,
+      "subject": "Neighbors",
+      "result": "The left9 has neighbors4,2; its reflection has2,4. All four neighbors are in width and below9."
+    },
+    {
+      "id": 9,
+      "subject": "No mixed corridor",
+      "result": "The first interior9 of any corridor has its next neighbor below9. Hence the corridor must have exactly one interior position, and both endpoints are below9, contradicting mixed reset types."
+    },
+    {
+      "id": 10,
+      "subject": "Same actual successor",
+      "result": "The exact actual_two_rows tuple supplies source admissibility/carry0/flat width and the same Q equality to middleRow, successor admissibility and carry1. Target corridor assumptions are transported only along that equality."
+    },
+    {
+      "id": 11,
+      "subject": "Stock",
+      "result": "middleRow is exactly mirrorRow middleCap12 3. All three central stock cells survive the flat step; their exhaustion is not used to lose the witness."
+    },
+    {
+      "id": 12,
+      "subject": "Logical limit",
+      "result": "Loss of this sufficient witness proves neither zero successorCost nor a palindrome, loss of all other safety witnesses, all-time survival, or actual196 entry."
+    },
+    {
+      "id": 13,
+      "subject": "Lean proof shape",
+      "result": "Literal prefix reductions, directed getD rules and named equality rewrites terminate structurally. Both pre-entry edits merely expose exact length/let goals; no rewrite cycle or changed premise occurs."
+    },
+    {
+      "id": 14,
+      "subject": "Private interfaces",
+      "result": "All five macros use the exact unchanged UnboundedTrimActualRows canonical module/private names and official two-argument mkPrivateNameCore. Lean.PrivateName is explicit."
+    },
+    {
+      "id": 15,
+      "subject": "Metric custody",
+      "result": "The consumed965 declarations and authenticated whole-source identity bindings are reused. Whole965 bodies are not inside author475, and ordinary source publication is pending. Author-reported native remains unverified here; no logical source GET or old metric proof review occurred."
+    },
+    {
+      "id": 16,
+      "subject": "Status",
+      "result": "Three new endpoints remain source-only/native-unentered. Prior cap63/actual81/one-stock59 are reused, no source correction identified, and no admission credit is granted."
+    }
+  ],
+  "finding_count": 16,
+  "reviewer_only_preparation": {
+    "operation": "Metadata selector for retained supplier container",
+    "error": "Attempted map on an object-valued supplier container.",
+    "subject_changed": false,
+    "executed_subject_code": false,
+    "repair": "Inspect named supplier fields and retain prior review results."
+  },
+  "operations": {
+    "ordinary_source_reads": 2,
+    "source_generation": false,
+    "subject_edit": false,
+    "metric_source_GET": false,
+    "provider_lookup": false,
+    "table_or_predicate_evaluation": false,
+    "native": false,
+    "accepted_proof_replay": false,
+    "ref_change": false
+  },
+  "acceptance_credit": {
+    "theorems": 0,
+    "finite_indices": 0,
+    "native_stages": 0
+  },
+  "conclusion": "The exact new source/API composition closes at source level. A mixed-corridor witness can disappear after one legitimate flat step despite stock3. Persistent positive cost still needs a same-history invariant or another verified positive-cost witness."
+}

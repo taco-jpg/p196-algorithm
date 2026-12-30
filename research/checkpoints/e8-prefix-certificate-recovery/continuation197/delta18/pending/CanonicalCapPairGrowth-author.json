@@ -1,0 +1,920 @@
+{
+  "schema": "p196.spatial197.canonical-cap-pair-growth-author.v1",
+  "status": "SOURCE_ONLY_NATIVE_UNENTERED_PEER_PENDING",
+  "module": "P196.NeutralNineCap.CanonicalCapPairGrowth",
+  "source": {
+    "git_blob": "669fff2817cdc682af17699a4ef1315c4ab7772d",
+    "bytes": 14561,
+    "sha256": "616f4be11fb5d7b6ca29aaf3cd2b475c8353b9bdda39c44e69f8ae740be0193e"
+  },
+  "complete_source": "import P196.Core.OuterCharge\nimport P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge\nimport P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge\n\n/-! Clock-specific canonical cap pair growth. The source terminal guards\nare explicit. No growing-image or persistent physical-stock premise is\ninferred here. Old norm/zip/trim contracts are reused, without evaluating\nthe old finite boundary predicate. -/\nnamespace NeutralNineCap.CanonicalCapPairGrowth\nopen P196.Agent3 P196.Agent6 Agent19.TwoStep\nopen Agent110.TwoStepNorm Agent110.TwoStepZip\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate theorem normalize_eq_norm (w : List Nat) (e : Nat) :\n    Charge.normalize w e=norm w e := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp only [Charge.normalize,norm,ih]\n\nprivate theorem core_step_raw (c : Nat) (B : List Nat)\n    (hc : c=6 ∨ c=12) (hB : Bounded B) :\n    (Charge.step c B).2=trim (if c=6 then 12 else 6) (rawWord c B) := by\n  rcases hc with rfl | rfl\n  · have hb := norm_carry_bound B.reverse 0\n      (by intro x hx; exact hB x (List.mem_reverse.mp hx)) (by omega)\n    by_cases hz : (norm B.reverse 0).2=0\n    · simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,hz]\n    · have ho : (norm B.reverse 0).2=1 := by omega\n      simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,ho]\n  · have hb := norm_carry_bound B.reverse 1\n      (by intro x hx; exact hB x (List.mem_reverse.mp hx)) (by omega)\n    by_cases hz : (norm B.reverse 1).2=0\n    · simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,hz]\n    · have ho : (norm B.reverse 1).2=1 := by omega\n      simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,ho]\n\nprivate theorem core_step_bounded (c : Nat) (B : List Nat)\n    (hc : c=6 ∨ c=12) (hB : Bounded B) :\n    Bounded (Charge.step c B).2 := by\n  change ∀ x ∈ (Charge.step c B).2, x≤18\n  rw [core_step_raw c B hc hB]\n  exact trim_bounded 18 (if c=6 then 12 else 6) (rawWord c B)\n    (raw_bounded c B hc hB)\n\nprivate theorem trim_snoc_phase (c : Nat) (xs : List Nat) :\n    trim c (xs ++ [c])=trim c xs := by\n  simp [P196.Agent6.trim,List.reverse_append,List.dropWhile_cons]\n\nprivate theorem trim_keep_terminal (c b : Nat) (xs : List Nat) (hb : b≠c) :\n    trim c (xs ++ [b])=xs ++ [b] := by\n  simp [P196.Agent6.trim,List.reverse_append,List.dropWhile_cons,hb]\n\n/-- The clock is the exact original reverse-normalizer output0, not an\nexistentially selected boundary label. -/\nprivate theorem raw_flat_suffix (c k t : Nat) (xs : List Nat) (b : Nat)\n    (hk : (if 10≤c then 1 else 0)=k) (ht : c-9*k=t)\n    (hg : (norm (xs ++ [b]).reverse k).2=0) :\n    ∃ p, rawWord c (xs ++ [b])=p ++\n      [(b+(norm xs 0).2)%10+(b+k)%10,\n       c+(b+(norm xs 0).2)/10-10*k+t] := by\n  have hrev : (xs ++ [b]).reverse=b::xs.reverse := by simp\n  have hnorm : norm (xs ++ [b]).reverse k=\n      ((b+k)%10::(norm xs.reverse ((b+k)/10)).1,\n        (norm xs.reverse ((b+k)/10)).2) := by\n    rw [hrev]\n    rfl\n  have hz : (norm xs.reverse ((b+k)/10)).2=0 := by\n    simpa only [hnorm] using hg\n  have hlen : (norm xs 0).1.length=\n      (norm xs.reverse ((b+k)/10)).1.reverse.length := by\n    simp [norm_digits_length]\n  refine ⟨List.zipWith Nat.add (norm xs 0).1\n    (norm xs.reverse ((b+k)/10)).1.reverse,?_⟩\n  simp only [rawWord,hk,ht,norm_snoc,hnorm,hz,beq_self_eq_true,\n    List.reverse_cons,ite_true]\n  rw [zipWith_add_snoc _ _ _ _ (by simp [hlen])]\n  rw [zipWith_add_snoc _ _ _ _ hlen]\n  simp [List.append_assoc]\n\n/-- The growing clock is the exact original reverse-normalizer output1. -/\nprivate theorem raw_growing_suffix (c k : Nat) (xs : List Nat) (b : Nat)\n    (hk : (if 10≤c then 1 else 0)=k)\n    (hg : (norm (xs ++ [b]).reverse k).2=1) :\n    ∃ p, rawWord c (xs ++ [b])=p ++\n      [c+(b+(norm xs 0).2)/10-10*k+(b+k)%10] := by\n  have hrev : (xs ++ [b]).reverse=b::xs.reverse := by simp\n  have hnorm : norm (xs ++ [b]).reverse k=\n      ((b+k)%10::(norm xs.reverse ((b+k)/10)).1,\n        (norm xs.reverse ((b+k)/10)).2) := by\n    rw [hrev]\n    rfl\n  have ho : (norm xs.reverse ((b+k)/10)).2=1 := by\n    simpa only [hnorm] using hg\n  have hlen : ((norm xs 0).1 ++ [(b+(norm xs 0).2)%10]).length=\n      (1::(norm xs.reverse ((b+k)/10)).1.reverse).length := by\n    simp [norm_digits_length]\n  refine ⟨List.zipWith Nat.add\n    ((norm xs 0).1 ++ [(b+(norm xs 0).2)%10])\n    (1::(norm xs.reverse ((b+k)/10)).1.reverse),?_⟩\n  simp only [rawWord,hk,norm_snoc,hnorm,ho,\n    show ((1 : Nat)==0)=false from rfl,\n    Bool.false_eq_true,ite_false,List.reverse_cons]\n  rw [← List.cons_append]\n  exact zipWith_add_snoc _ _ _ _ hlen\n\nprivate theorem flat_six_terminal (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 6 (xs ++ [b])=xs ++ [b]) (hb2 : 2≤b)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 0).2=0) :\n    ∃ p w, (Charge.step 6 (xs ++ [b])).2=p ++ [w] ∧\n      4≤w ∧ w≠12 ∧\n      (xs ++ [b]).length≤(Charge.step 6 (xs ++ [b])).2.length := by\n  let E:=(Charge.step 6 (xs ++ [b])).2\n  let a:=(norm xs 0).2\n  let P:=(b+a)%10+b%10\n  have hxs : Bounded xs := by\n    intro x hx\n    exact hB x (by simp [hx])\n  have ha : a≤1 := norm_carry_bound xs 0 hxs (by omega)\n  have hb : b≤18 := hB b (by simp)\n  have hb6 : b≠6 := by\n    have hh:=trim_last 6 (xs ++ [b])\n    change trim 6 (xs ++ [b])=xs ++ [b] at hcanonical\n    rw [hcanonical] at hh\n    simpa using hh\n  have hf : (norm (xs ++ [b]).reverse 0).2=0 := by\n    simpa only [normalize_eq_norm] using hflat\n  obtain ⟨p,hraw⟩:=raw_flat_suffix 6 0 6 xs b rfl rfl hf\n  change rawWord 6 (xs ++ [b])=p ++ [P,6+(b+a)/10+6] at hraw\n  have ht : 6+(b+a)/10+6=12+(b+a)/10 := by omega\n  rw [ht] at hraw\n  have hl:=congrArg List.length hraw\n  rw [raw_length] at hl\n  simp only [List.length_append,List.length_cons,List.length_nil] at hl\n  have hE : E=trim 12 (rawWord 6 (xs ++ [b])) :=\n    core_step_raw 6 (xs ++ [b]) (Or.inl rfl) hB\n  by_cases hz : (b+a)/10=0\n  · have hP : P=2*b+a := by dsimp [P]; omega\n    have hP12 : P≠12 := by omega\n    have hEP : E=p ++ [P] := by\n      rw [hE,hraw,hz]\n      simpa [List.append_assoc] using\n        (trim_snoc_phase 12 (p ++ [P])).trans\n          (trim_keep_terminal 12 P p hP12)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p,P,hEP,by omega,hP12,hlen⟩\n  · have ho : (b+a)/10=1 := by omega\n    have hEP : E=(p ++ [P]) ++ [13] := by\n      rw [hE,hraw,ho]\n      simpa [List.append_assoc] using\n        trim_keep_terminal 12 13 (p ++ [P]) (by omega)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p ++ [P],13,hEP,by omega,by omega,hlen⟩\n\nprivate theorem flat_twelve_terminal (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 12 (xs ++ [b])=xs ++ [b]) (hb16 : b≤16)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 1).2=0) :\n    ∃ p w, (Charge.step 12 (xs ++ [b])).2=p ++ [w] ∧\n      w≠6 ∧ w≠15 ∧\n      (xs ++ [b]).length≤(Charge.step 12 (xs ++ [b])).2.length := by\n  let E:=(Charge.step 12 (xs ++ [b])).2\n  let a:=(norm xs 0).2\n  let P:=(b+a)%10+(b+1)%10\n  have hxs : Bounded xs := by\n    intro x hx\n    exact hB x (by simp [hx])\n  have ha : a≤1 := norm_carry_bound xs 0 hxs (by omega)\n  have hb : b≤18 := hB b (by simp)\n  have hb12 : b≠12 := by\n    have hh:=trim_last 12 (xs ++ [b])\n    change trim 12 (xs ++ [b])=xs ++ [b] at hcanonical\n    rw [hcanonical] at hh\n    simpa using hh\n  have hf : (norm (xs ++ [b]).reverse 1).2=0 := by\n    simpa only [normalize_eq_norm] using hflat\n  obtain ⟨p,hraw⟩:=raw_flat_suffix 12 1 3 xs b rfl rfl hf\n  change rawWord 12 (xs ++ [b])=p ++ [P,12+(b+a)/10-10+3] at hraw\n  have ht : 12+(b+a)/10-10+3=5+(b+a)/10 := by omega\n  rw [ht] at hraw\n  have hl:=congrArg List.length hraw\n  rw [raw_length] at hl\n  simp only [List.length_append,List.length_cons,List.length_nil] at hl\n  have hE : E=trim 6 (rawWord 12 (xs ++ [b])) :=\n    core_step_raw 12 (xs ++ [b]) (Or.inr rfl) hB\n  by_cases hz : (b+a)/10=0\n  · have hEP : E=(p ++ [P]) ++ [5] := by\n      rw [hE,hraw,hz]\n      simpa [List.append_assoc] using\n        trim_keep_terminal 6 5 (p ++ [P]) (by omega)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p ++ [P],5,hEP,by omega,by omega,hlen⟩\n  · have ho : (b+a)/10=1 := by omega\n    have hP : P=2*b+a-19 := by dsimp [P]; omega\n    have hP6 : P≠6 := by omega\n    have hP15 : P≠15 := by omega\n    have hEP : E=p ++ [P] := by\n      rw [hE,hraw,ho]\n      simpa [List.append_assoc] using\n        (trim_snoc_phase 6 (p ++ [P])).trans\n          (trim_keep_terminal 6 P p hP6)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p,P,hEP,hP6,hP15,hlen⟩\n\nprivate theorem growing_length_of_terminal\n    (c k target : Nat) (hc : c=6 ∨ c=12)\n    (hk : (if 10≤c then 1 else 0)=k)\n    (ht : (if c=6 then 12 else 6)=target)\n    (xs : List Nat) (b : Nat) (hB : Bounded (xs ++ [b]))\n    (hg : (Charge.normalize (xs ++ [b]).reverse k).2=1)\n    (hterminal : c+(b+(norm xs 0).2)/10-10*k+(b+k)%10≠target) :\n    (Charge.step c (xs ++ [b])).2.length=(xs ++ [b]).length+1 := by\n  have hg' : (norm (xs ++ [b]).reverse k).2=1 := by\n    simpa only [normalize_eq_norm] using hg\n  obtain ⟨p,hraw⟩:=raw_growing_suffix c k xs b hk hg'\n  have hkeep : trim target (rawWord c (xs ++ [b]))=\n      rawWord c (xs ++ [b]) := by\n    rw [hraw]\n    exact trim_keep_terminal target _ p hterminal\n  have hstep : (Charge.step c (xs ++ [b])).2=\n      trim target (rawWord c (xs ++ [b])) := by\n    simpa only [ht] using core_step_raw c (xs ++ [b]) hc hB\n  calc\n    (Charge.step c (xs ++ [b])).2.length =\n        (trim target (rawWord c (xs ++ [b]))).length :=\n      congrArg List.length hstep\n    _ = (rawWord c (xs ++ [b])).length := congrArg List.length hkeep\n    _ = (xs ++ [b]).length+1 := raw_length c (xs ++ [b])\n\nprivate theorem six_flat_twelve_grow_length (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 6 (xs ++ [b])=xs ++ [b])\n    (hb2 : 2≤b)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 0).2=0)\n    (hgrow : (Charge.normalize (Charge.step 6 (xs ++ [b])).2.reverse 1).2=1) :\n    (xs ++ [b]).length+1≤\n      (Charge.step 12 (Charge.step 6 (xs ++ [b])).2).2.length := by\n  let E:=(Charge.step 6 (xs ++ [b])).2\n  obtain ⟨p,w,hEp,hw4,hw12,hlen⟩:=\n    flat_six_terminal xs b hB hcanonical hb2 hflat\n  have hEp' : E=p ++ [w] := hEp\n  have hBE : Bounded E := core_step_bounded 6 (xs ++ [b]) (Or.inl rfl) hB\n  have hBW : Bounded (p ++ [w]) := by simpa only [hEp'] using hBE\n  have hp : Bounded p := by\n    intro x hx\n    exact hBW x (by simp [hx])\n  have ha : (norm p 0).2≤1 := norm_carry_bound p 0 hp (by omega)\n  have hw : w≤18 := hBW w (by simp)\n  have ht : 12+(w+(norm p 0).2)/10-10*1+(w+1)%10≠6 := by omega\n  have hg : (Charge.normalize (p ++ [w]).reverse 1).2=1 := by\n    change (Charge.normalize E.reverse 1).2=1 at hgrow\n    simpa only [hEp'] using hgrow\n  have hD : (Charge.step 12 E).2.length=E.length+1 := by\n    rw [hEp']\n    exact growing_length_of_terminal 12 1 6 (Or.inr rfl) rfl rfl p w hBW hg ht\n  have hlen' : (xs ++ [b]).length≤E.length := hlen\n  change (xs ++ [b]).length+1≤(Charge.step 12 E).2.length\n  omega\n\nprivate theorem twelve_flat_six_grow_length (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 12 (xs ++ [b])=xs ++ [b])\n    (hb16 : b≤16)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 1).2=0)\n    (hgrow : (Charge.normalize (Charge.step 12 (xs ++ [b])).2.reverse 0).2=1) :\n    (xs ++ [b]).length+1≤\n      (Charge.step 6 (Charge.step 12 (xs ++ [b])).2).2.length := by\n  let E:=(Charge.step 12 (xs ++ [b])).2\n  obtain ⟨p,w,hEp,hw6,hw15,hlen⟩:=\n    flat_twelve_terminal xs b hB hcanonical hb16 hflat\n  have hEp' : E=p ++ [w] := hEp\n  have hBE : Bounded E := core_step_bounded 12 (xs ++ [b]) (Or.inr rfl) hB\n  have hBW : Bounded (p ++ [w]) := by simpa only [hEp'] using hBE\n  have hp : Bounded p := by\n    intro x hx\n    exact hBW x (by simp [hx])\n  have ha : (norm p 0).2≤1 := norm_carry_bound p 0 hp (by omega)\n  have hw : w≤18 := hBW w (by simp)\n  have ht : 6+(w+(norm p 0).2)/10-10*0+(w+0)%10≠12 := by omega\n  have hg : (Charge.normalize (p ++ [w]).reverse 0).2=1 := by\n    change (Charge.normalize E.reverse 0).2=1 at hgrow\n    simpa only [hEp'] using hgrow\n  have hD : (Charge.step 6 E).2.length=E.length+1 := by\n    rw [hEp']\n    exact growing_length_of_terminal 6 0 12 (Or.inl rfl) rfl rfl p w hBW hg ht\n  have hlen' : (xs ++ [b]).length≤E.length := hlen\n  change (xs ++ [b]).length+1≤(Charge.step 6 E).2.length\n  omega\n\n/-- Canonical bulk6, actual flat clock0 then growing clock1.\nThe terminal lower guard is explicit; it is not inferred from boundedness\nor zero charge. A protected preceding growing image may supply it. -/\ntheorem canonical_six_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 6 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ 2≤b)\n    (hflat : (Charge.normalize B.reverse 0).2=0)\n    (hgrow : (Charge.normalize (Charge.step 6 B).2.reverse 1).2=1) :\n    B.length+1≤(Charge.step 12 (Charge.step 6 B).2).2.length := by\n  obtain ⟨xs,b,rfl,hb⟩:=hterminal\n  exact six_flat_twelve_grow_length xs b hB hcanonical hb hflat hgrow\n\n/-- Canonical bulk12, actual flat clock0 then growing clock1.\nThis opposite alignment requires the terminal upper guard<=16. -/\ntheorem canonical_twelve_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 12 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ b≤16)\n    (hflat : (Charge.normalize B.reverse 1).2=0)\n    (hgrow : (Charge.normalize (Charge.step 12 B).2.reverse 0).2=1) :\n    B.length+1≤(Charge.step 6 (Charge.step 12 B).2).2.length := by\n  obtain ⟨xs,b,rfl,hb⟩:=hterminal\n  exact twelve_flat_six_grow_length xs b hB hcanonical hb hflat hgrow\n\n#print axioms canonical_six_flat_growing_pair_length\n#print axioms canonical_twelve_flat_growing_pair_length\nend NeutralNineCap.CanonicalCapPairGrowth\n",
+  "source_full_readback_verified": true,
+  "own_declarations": [
+    {
+      "name": "normalize_eq_norm",
+      "start_utf8": 677,
+      "end_utf8": 885,
+      "body": "private theorem normalize_eq_norm (w : List Nat) (e : Nat) :\n    Charge.normalize w e=norm w e := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp only [Charge.normalize,norm,ih]\n\n",
+      "pin": {
+        "git_blob": "7e409d1be0d514fef76d7e11c55dfd226fd19e62",
+        "bytes": 208,
+        "sha256": "c9250ea9fbd2ed01e6d3fe64730126768332a5b95132d574bebe84dd58f8cf80"
+      },
+      "private": true,
+      "header": "private theorem normalize_eq_norm (w : List Nat) (e : Nat) :\n    Charge.normalize w e=norm w e",
+      "header_pin": {
+        "git_blob": "4a69e0df16e2beccaa8b0d5bc0a8c06093675201",
+        "bytes": 94,
+        "sha256": "0c20d1d2e5340bb9653e5f6bb7f5bf267d2b50b29899b7b3d24574bd0748ff3a"
+      }
+    },
+    {
+      "name": "core_step_raw",
+      "start_utf8": 885,
+      "end_utf8": 1834,
+      "body": "private theorem core_step_raw (c : Nat) (B : List Nat)\n    (hc : c=6 ∨ c=12) (hB : Bounded B) :\n    (Charge.step c B).2=trim (if c=6 then 12 else 6) (rawWord c B) := by\n  rcases hc with rfl | rfl\n  · have hb := norm_carry_bound B.reverse 0\n      (by intro x hx; exact hB x (List.mem_reverse.mp hx)) (by omega)\n    by_cases hz : (norm B.reverse 0).2=0\n    · simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,hz]\n    · have ho : (norm B.reverse 0).2=1 := by omega\n      simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,ho]\n  · have hb := norm_carry_bound B.reverse 1\n      (by intro x hx; exact hB x (List.mem_reverse.mp hx)) (by omega)\n    by_cases hz : (norm B.reverse 1).2=0\n    · simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,hz]\n    · have ho : (norm B.reverse 1).2=1 := by omega\n      simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,ho]\n\n",
+      "pin": {
+        "git_blob": "3c827640d519bf8bbe032162901cc2f723ebf7ab",
+        "bytes": 949,
+        "sha256": "6718303105f8c048f92824a0f422b2413ed676fcc645ac269a6ddca942f9aca2"
+      },
+      "private": true,
+      "header": "private theorem core_step_raw (c : Nat) (B : List Nat)\n    (hc : c=6 ∨ c=12) (hB : Bounded B) :\n    (Charge.step c B).2=trim (if c=6 then 12 else 6) (rawWord c B)",
+      "header_pin": {
+        "git_blob": "8fe55442c739570392f5b410f5b7d3ec2d6f4f21",
+        "bytes": 164,
+        "sha256": "2299ef9c58caf7a45abbde0fe3b506e1eea3a2394dfafed90582e3fefd6c4677"
+      }
+    },
+    {
+      "name": "core_step_bounded",
+      "start_utf8": 1834,
+      "end_utf8": 2143,
+      "body": "private theorem core_step_bounded (c : Nat) (B : List Nat)\n    (hc : c=6 ∨ c=12) (hB : Bounded B) :\n    Bounded (Charge.step c B).2 := by\n  change ∀ x ∈ (Charge.step c B).2, x≤18\n  rw [core_step_raw c B hc hB]\n  exact trim_bounded 18 (if c=6 then 12 else 6) (rawWord c B)\n    (raw_bounded c B hc hB)\n\n",
+      "pin": {
+        "git_blob": "df3b97cb8bd7a783d380381bcabfd39eefceaa28",
+        "bytes": 309,
+        "sha256": "5d2a738f62a04862d47eaa753dcbf23ac3513e96d3ce6d62699e756d53c1b233"
+      },
+      "private": true,
+      "header": "private theorem core_step_bounded (c : Nat) (B : List Nat)\n    (hc : c=6 ∨ c=12) (hB : Bounded B) :\n    Bounded (Charge.step c B).2",
+      "header_pin": {
+        "git_blob": "10cab4dd47e785f1b43a0786ec755cb8d44d3397",
+        "bytes": 133,
+        "sha256": "82d01403120a44edb5dedd4c8e23e6c7475e309d35a9c19a1f2a8902b7471e75"
+      }
+    },
+    {
+      "name": "trim_snoc_phase",
+      "start_utf8": 2143,
+      "end_utf8": 2309,
+      "body": "private theorem trim_snoc_phase (c : Nat) (xs : List Nat) :\n    trim c (xs ++ [c])=trim c xs := by\n  simp [P196.Agent6.trim,List.reverse_append,List.dropWhile_cons]\n\n",
+      "pin": {
+        "git_blob": "ef6c268f75640e66a3e91499788b216280868957",
+        "bytes": 166,
+        "sha256": "2114724f7886c8c18604a276232292b1d49e56cb56361b1b7b0253eadbd0e16a"
+      },
+      "private": true,
+      "header": "private theorem trim_snoc_phase (c : Nat) (xs : List Nat) :\n    trim c (xs ++ [c])=trim c xs",
+      "header_pin": {
+        "git_blob": "a68ccb3dc5716480d730ddf51cc1102adc051512",
+        "bytes": 92,
+        "sha256": "f2dff40831a61f272dd89353c35b81857f18838893235bce3644c4a62b7d7589"
+      }
+    },
+    {
+      "name": "trim_keep_terminal",
+      "start_utf8": 2309,
+      "end_utf8": 2496,
+      "body": "private theorem trim_keep_terminal (c b : Nat) (xs : List Nat) (hb : b≠c) :\n    trim c (xs ++ [b])=xs ++ [b] := by\n  simp [P196.Agent6.trim,List.reverse_append,List.dropWhile_cons,hb]\n\n",
+      "pin": {
+        "git_blob": "33b3c84e59b4d661130b752580a8113ed7da6207",
+        "bytes": 187,
+        "sha256": "96146dad8fea1d7661f440d7bfd08fa48551fc9372bf987cca562d45569ff2b3"
+      },
+      "private": true,
+      "header": "private theorem trim_keep_terminal (c b : Nat) (xs : List Nat) (hb : b≠c) :\n    trim c (xs ++ [b])=xs ++ [b]",
+      "header_pin": {
+        "git_blob": "85b5c8b202766b15bc553a3a42918afd0a1ef510",
+        "bytes": 110,
+        "sha256": "d226051228b651c9c849f66fb424181f1d5ca5df4dee42ddb77f6e3036544036"
+      }
+    },
+    {
+      "name": "raw_flat_suffix",
+      "start_utf8": 2609,
+      "end_utf8": 3633,
+      "body": "private theorem raw_flat_suffix (c k t : Nat) (xs : List Nat) (b : Nat)\n    (hk : (if 10≤c then 1 else 0)=k) (ht : c-9*k=t)\n    (hg : (norm (xs ++ [b]).reverse k).2=0) :\n    ∃ p, rawWord c (xs ++ [b])=p ++\n      [(b+(norm xs 0).2)%10+(b+k)%10,\n       c+(b+(norm xs 0).2)/10-10*k+t] := by\n  have hrev : (xs ++ [b]).reverse=b::xs.reverse := by simp\n  have hnorm : norm (xs ++ [b]).reverse k=\n      ((b+k)%10::(norm xs.reverse ((b+k)/10)).1,\n        (norm xs.reverse ((b+k)/10)).2) := by\n    rw [hrev]\n    rfl\n  have hz : (norm xs.reverse ((b+k)/10)).2=0 := by\n    simpa only [hnorm] using hg\n  have hlen : (norm xs 0).1.length=\n      (norm xs.reverse ((b+k)/10)).1.reverse.length := by\n    simp [norm_digits_length]\n  refine ⟨List.zipWith Nat.add (norm xs 0).1\n    (norm xs.reverse ((b+k)/10)).1.reverse,?_⟩\n  simp only [rawWord,hk,ht,norm_snoc,hnorm,hz,beq_self_eq_true,\n    List.reverse_cons,ite_true]\n  rw [zipWith_add_snoc _ _ _ _ (by simp [hlen])]\n  rw [zipWith_add_snoc _ _ _ _ hlen]\n  simp [List.append_assoc]\n\n",
+      "pin": {
+        "git_blob": "aee5db2d1602d0248713208cc496f469d7386aaa",
+        "bytes": 1024,
+        "sha256": "6cd6bfb90d927e8fb948431021e0589aa780cc5c3bad6dca4b699c44e9d2bb48"
+      },
+      "private": true,
+      "header": "private theorem raw_flat_suffix (c k t : Nat) (xs : List Nat) (b : Nat)\n    (hk : (if 10≤c then 1 else 0)=k) (ht : c-9*k=t)\n    (hg : (norm (xs ++ [b]).reverse k).2=0) :\n    ∃ p, rawWord c (xs ++ [b])=p ++\n      [(b+(norm xs 0).2)%10+(b+k)%10,\n       c+(b+(norm xs 0).2)/10-10*k+t]",
+      "header_pin": {
+        "git_blob": "f961006993abe1c759182996c203176f218f02ab",
+        "bytes": 285,
+        "sha256": "0a5ce43f87292bb55ededf855383fa431e615d5bf3c8a7544c409907919e764d"
+      }
+    },
+    {
+      "name": "raw_growing_suffix",
+      "start_utf8": 3708,
+      "end_utf8": 4750,
+      "body": "private theorem raw_growing_suffix (c k : Nat) (xs : List Nat) (b : Nat)\n    (hk : (if 10≤c then 1 else 0)=k)\n    (hg : (norm (xs ++ [b]).reverse k).2=1) :\n    ∃ p, rawWord c (xs ++ [b])=p ++\n      [c+(b+(norm xs 0).2)/10-10*k+(b+k)%10] := by\n  have hrev : (xs ++ [b]).reverse=b::xs.reverse := by simp\n  have hnorm : norm (xs ++ [b]).reverse k=\n      ((b+k)%10::(norm xs.reverse ((b+k)/10)).1,\n        (norm xs.reverse ((b+k)/10)).2) := by\n    rw [hrev]\n    rfl\n  have ho : (norm xs.reverse ((b+k)/10)).2=1 := by\n    simpa only [hnorm] using hg\n  have hlen : ((norm xs 0).1 ++ [(b+(norm xs 0).2)%10]).length=\n      (1::(norm xs.reverse ((b+k)/10)).1.reverse).length := by\n    simp [norm_digits_length]\n  refine ⟨List.zipWith Nat.add\n    ((norm xs 0).1 ++ [(b+(norm xs 0).2)%10])\n    (1::(norm xs.reverse ((b+k)/10)).1.reverse),?_⟩\n  simp only [rawWord,hk,norm_snoc,hnorm,ho,\n    show ((1 : Nat)==0)=false from rfl,\n    Bool.false_eq_true,ite_false,List.reverse_cons]\n  rw [← List.cons_append]\n  exact zipWith_add_snoc _ _ _ _ hlen\n\n",
+      "pin": {
+        "git_blob": "05be9280c985fa9cc0f9674c354794bea27b84f7",
+        "bytes": 1042,
+        "sha256": "6586f7cb370c26364f5df049b2d51934ad9799923924d4e5962818c124360880"
+      },
+      "private": true,
+      "header": "private theorem raw_growing_suffix (c k : Nat) (xs : List Nat) (b : Nat)\n    (hk : (if 10≤c then 1 else 0)=k)\n    (hg : (norm (xs ++ [b]).reverse k).2=1) :\n    ∃ p, rawWord c (xs ++ [b])=p ++\n      [c+(b+(norm xs 0).2)/10-10*k+(b+k)%10]",
+      "header_pin": {
+        "git_blob": "9cfa5bd0020f71763f404138bf073b977b9a4084",
+        "bytes": 240,
+        "sha256": "b6475cad66b5fb71e13620b9258828dff0aa7db25bdfb4f4aaf5db42f2612029"
+      }
+    },
+    {
+      "name": "flat_six_terminal",
+      "start_utf8": 4750,
+      "end_utf8": 6938,
+      "body": "private theorem flat_six_terminal (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 6 (xs ++ [b])=xs ++ [b]) (hb2 : 2≤b)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 0).2=0) :\n    ∃ p w, (Charge.step 6 (xs ++ [b])).2=p ++ [w] ∧\n      4≤w ∧ w≠12 ∧\n      (xs ++ [b]).length≤(Charge.step 6 (xs ++ [b])).2.length := by\n  let E:=(Charge.step 6 (xs ++ [b])).2\n  let a:=(norm xs 0).2\n  let P:=(b+a)%10+b%10\n  have hxs : Bounded xs := by\n    intro x hx\n    exact hB x (by simp [hx])\n  have ha : a≤1 := norm_carry_bound xs 0 hxs (by omega)\n  have hb : b≤18 := hB b (by simp)\n  have hb6 : b≠6 := by\n    have hh:=trim_last 6 (xs ++ [b])\n    change trim 6 (xs ++ [b])=xs ++ [b] at hcanonical\n    rw [hcanonical] at hh\n    simpa using hh\n  have hf : (norm (xs ++ [b]).reverse 0).2=0 := by\n    simpa only [normalize_eq_norm] using hflat\n  obtain ⟨p,hraw⟩:=raw_flat_suffix 6 0 6 xs b rfl rfl hf\n  change rawWord 6 (xs ++ [b])=p ++ [P,6+(b+a)/10+6] at hraw\n  have ht : 6+(b+a)/10+6=12+(b+a)/10 := by omega\n  rw [ht] at hraw\n  have hl:=congrArg List.length hraw\n  rw [raw_length] at hl\n  simp only [List.length_append,List.length_cons,List.length_nil] at hl\n  have hE : E=trim 12 (rawWord 6 (xs ++ [b])) :=\n    core_step_raw 6 (xs ++ [b]) (Or.inl rfl) hB\n  by_cases hz : (b+a)/10=0\n  · have hP : P=2*b+a := by dsimp [P]; omega\n    have hP12 : P≠12 := by omega\n    have hEP : E=p ++ [P] := by\n      rw [hE,hraw,hz]\n      simpa [List.append_assoc] using\n        (trim_snoc_phase 12 (p ++ [P])).trans\n          (trim_keep_terminal 12 P p hP12)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p,P,hEP,by omega,hP12,hlen⟩\n  · have ho : (b+a)/10=1 := by omega\n    have hEP : E=(p ++ [P]) ++ [13] := by\n      rw [hE,hraw,ho]\n      simpa [List.append_assoc] using\n        trim_keep_terminal 12 13 (p ++ [P]) (by omega)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p ++ [P],13,hEP,by omega,by omega,hlen⟩\n\n",
+      "pin": {
+        "git_blob": "25f28228a52806cc1b1c400a317e6d3067e2c0de",
+        "bytes": 2188,
+        "sha256": "6cce533cdc6d8cd07f61f41963aace00d649ec748bffd824ada53d68be37aad1"
+      },
+      "private": true,
+      "header": "private theorem flat_six_terminal (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 6 (xs ++ [b])=xs ++ [b]) (hb2 : 2≤b)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 0).2=0) :\n    ∃ p w, (Charge.step 6 (xs ++ [b])).2=p ++ [w] ∧\n      4≤w ∧ w≠12 ∧\n      (xs ++ [b]).length≤(Charge.step 6 (xs ++ [b])).2.length",
+      "header_pin": {
+        "git_blob": "4f5d53758781cd33b948c01e1cc975d7776e8efd",
+        "bytes": 367,
+        "sha256": "fa58374cab87f54019e9c275eb2789c38a012417a1d6d14a184d07c3b6e2ec45"
+      }
+    },
+    {
+      "name": "flat_twelve_terminal",
+      "start_utf8": 6938,
+      "end_utf8": 9177,
+      "body": "private theorem flat_twelve_terminal (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 12 (xs ++ [b])=xs ++ [b]) (hb16 : b≤16)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 1).2=0) :\n    ∃ p w, (Charge.step 12 (xs ++ [b])).2=p ++ [w] ∧\n      w≠6 ∧ w≠15 ∧\n      (xs ++ [b]).length≤(Charge.step 12 (xs ++ [b])).2.length := by\n  let E:=(Charge.step 12 (xs ++ [b])).2\n  let a:=(norm xs 0).2\n  let P:=(b+a)%10+(b+1)%10\n  have hxs : Bounded xs := by\n    intro x hx\n    exact hB x (by simp [hx])\n  have ha : a≤1 := norm_carry_bound xs 0 hxs (by omega)\n  have hb : b≤18 := hB b (by simp)\n  have hb12 : b≠12 := by\n    have hh:=trim_last 12 (xs ++ [b])\n    change trim 12 (xs ++ [b])=xs ++ [b] at hcanonical\n    rw [hcanonical] at hh\n    simpa using hh\n  have hf : (norm (xs ++ [b]).reverse 1).2=0 := by\n    simpa only [normalize_eq_norm] using hflat\n  obtain ⟨p,hraw⟩:=raw_flat_suffix 12 1 3 xs b rfl rfl hf\n  change rawWord 12 (xs ++ [b])=p ++ [P,12+(b+a)/10-10+3] at hraw\n  have ht : 12+(b+a)/10-10+3=5+(b+a)/10 := by omega\n  rw [ht] at hraw\n  have hl:=congrArg List.length hraw\n  rw [raw_length] at hl\n  simp only [List.length_append,List.length_cons,List.length_nil] at hl\n  have hE : E=trim 6 (rawWord 12 (xs ++ [b])) :=\n    core_step_raw 12 (xs ++ [b]) (Or.inr rfl) hB\n  by_cases hz : (b+a)/10=0\n  · have hEP : E=(p ++ [P]) ++ [5] := by\n      rw [hE,hraw,hz]\n      simpa [List.append_assoc] using\n        trim_keep_terminal 6 5 (p ++ [P]) (by omega)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p ++ [P],5,hEP,by omega,by omega,hlen⟩\n  · have ho : (b+a)/10=1 := by omega\n    have hP : P=2*b+a-19 := by dsimp [P]; omega\n    have hP6 : P≠6 := by omega\n    have hP15 : P≠15 := by omega\n    have hEP : E=p ++ [P] := by\n      rw [hE,hraw,ho]\n      simpa [List.append_assoc] using\n        (trim_snoc_phase 6 (p ++ [P])).trans\n          (trim_keep_terminal 6 P p hP6)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p,P,hEP,hP6,hP15,hlen⟩\n\n",
+      "pin": {
+        "git_blob": "0af0e4b7e8f8128b1c674130422c89d3281cae78",
+        "bytes": 2239,
+        "sha256": "3f9de3031b5cd8bc30cae97cefae6b2a24323cc587975223f8950c68b53db518"
+      },
+      "private": true,
+      "header": "private theorem flat_twelve_terminal (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 12 (xs ++ [b])=xs ++ [b]) (hb16 : b≤16)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 1).2=0) :\n    ∃ p w, (Charge.step 12 (xs ++ [b])).2=p ++ [w] ∧\n      w≠6 ∧ w≠15 ∧\n      (xs ++ [b]).length≤(Charge.step 12 (xs ++ [b])).2.length",
+      "header_pin": {
+        "git_blob": "1df2cfce0553105ac33ee2ec4947264d4a7c92e7",
+        "bytes": 375,
+        "sha256": "58d2df12cfa8b89926253e2a018a783d515b4517c05cd3ff79216460eec1352a"
+      }
+    },
+    {
+      "name": "growing_length_of_terminal",
+      "start_utf8": 9177,
+      "end_utf8": 10315,
+      "body": "private theorem growing_length_of_terminal\n    (c k target : Nat) (hc : c=6 ∨ c=12)\n    (hk : (if 10≤c then 1 else 0)=k)\n    (ht : (if c=6 then 12 else 6)=target)\n    (xs : List Nat) (b : Nat) (hB : Bounded (xs ++ [b]))\n    (hg : (Charge.normalize (xs ++ [b]).reverse k).2=1)\n    (hterminal : c+(b+(norm xs 0).2)/10-10*k+(b+k)%10≠target) :\n    (Charge.step c (xs ++ [b])).2.length=(xs ++ [b]).length+1 := by\n  have hg' : (norm (xs ++ [b]).reverse k).2=1 := by\n    simpa only [normalize_eq_norm] using hg\n  obtain ⟨p,hraw⟩:=raw_growing_suffix c k xs b hk hg'\n  have hkeep : trim target (rawWord c (xs ++ [b]))=\n      rawWord c (xs ++ [b]) := by\n    rw [hraw]\n    exact trim_keep_terminal target _ p hterminal\n  have hstep : (Charge.step c (xs ++ [b])).2=\n      trim target (rawWord c (xs ++ [b])) := by\n    simpa only [ht] using core_step_raw c (xs ++ [b]) hc hB\n  calc\n    (Charge.step c (xs ++ [b])).2.length =\n        (trim target (rawWord c (xs ++ [b]))).length :=\n      congrArg List.length hstep\n    _ = (rawWord c (xs ++ [b])).length := congrArg List.length hkeep\n    _ = (xs ++ [b]).length+1 := raw_length c (xs ++ [b])\n\n",
+      "pin": {
+        "git_blob": "166b75e335ea1da4b47b85423807e18fffd692eb",
+        "bytes": 1138,
+        "sha256": "135612ea23ac3a617824b99c1bb62b947d68e14450d7b1b5759ddae1167b5b4b"
+      },
+      "private": true,
+      "header": "private theorem growing_length_of_terminal\n    (c k target : Nat) (hc : c=6 ∨ c=12)\n    (hk : (if 10≤c then 1 else 0)=k)\n    (ht : (if c=6 then 12 else 6)=target)\n    (xs : List Nat) (b : Nat) (hB : Bounded (xs ++ [b]))\n    (hg : (Charge.normalize (xs ++ [b]).reverse k).2=1)\n    (hterminal : c+(b+(norm xs 0).2)/10-10*k+(b+k)%10≠target) :\n    (Charge.step c (xs ++ [b])).2.length=(xs ++ [b]).length+1",
+      "header_pin": {
+        "git_blob": "e1a9b8d8076d023d92d4cd68d3ab4df2ac2a0a6f",
+        "bytes": 407,
+        "sha256": "1c81e90f47103d7b0ac16ef08c737738a078b19b671dd3fb710bde028b809b5a"
+      }
+    },
+    {
+      "name": "six_flat_twelve_grow_length",
+      "start_utf8": 10315,
+      "end_utf8": 11691,
+      "body": "private theorem six_flat_twelve_grow_length (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 6 (xs ++ [b])=xs ++ [b])\n    (hb2 : 2≤b)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 0).2=0)\n    (hgrow : (Charge.normalize (Charge.step 6 (xs ++ [b])).2.reverse 1).2=1) :\n    (xs ++ [b]).length+1≤\n      (Charge.step 12 (Charge.step 6 (xs ++ [b])).2).2.length := by\n  let E:=(Charge.step 6 (xs ++ [b])).2\n  obtain ⟨p,w,hEp,hw4,hw12,hlen⟩:=\n    flat_six_terminal xs b hB hcanonical hb2 hflat\n  have hEp' : E=p ++ [w] := hEp\n  have hBE : Bounded E := core_step_bounded 6 (xs ++ [b]) (Or.inl rfl) hB\n  have hBW : Bounded (p ++ [w]) := by simpa only [hEp'] using hBE\n  have hp : Bounded p := by\n    intro x hx\n    exact hBW x (by simp [hx])\n  have ha : (norm p 0).2≤1 := norm_carry_bound p 0 hp (by omega)\n  have hw : w≤18 := hBW w (by simp)\n  have ht : 12+(w+(norm p 0).2)/10-10*1+(w+1)%10≠6 := by omega\n  have hg : (Charge.normalize (p ++ [w]).reverse 1).2=1 := by\n    change (Charge.normalize E.reverse 1).2=1 at hgrow\n    simpa only [hEp'] using hgrow\n  have hD : (Charge.step 12 E).2.length=E.length+1 := by\n    rw [hEp']\n    exact growing_length_of_terminal 12 1 6 (Or.inr rfl) rfl rfl p w hBW hg ht\n  have hlen' : (xs ++ [b]).length≤E.length := hlen\n  change (xs ++ [b]).length+1≤(Charge.step 12 E).2.length\n  omega\n\n",
+      "pin": {
+        "git_blob": "2c245883bdec91a6f36c9369db29062e421f2355",
+        "bytes": 1376,
+        "sha256": "ee36d943cf44f3bd4fa8b8a1e775197af6fcf82a0ee3f4f19809d7f074d7e760"
+      },
+      "private": true,
+      "header": "private theorem six_flat_twelve_grow_length (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 6 (xs ++ [b])=xs ++ [b])\n    (hb2 : 2≤b)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 0).2=0)\n    (hgrow : (Charge.normalize (Charge.step 6 (xs ++ [b])).2.reverse 1).2=1) :\n    (xs ++ [b]).length+1≤\n      (Charge.step 12 (Charge.step 6 (xs ++ [b])).2).2.length",
+      "header_pin": {
+        "git_blob": "602f41cd4df145f94c727adcc1a78a998f6a6ddc",
+        "bytes": 401,
+        "sha256": "08b2a67696538eaa0a2fadecc23b64dab7251a11f42d3e9332787501191b5886"
+      }
+    },
+    {
+      "name": "twelve_flat_six_grow_length",
+      "start_utf8": 11691,
+      "end_utf8": 13075,
+      "body": "private theorem twelve_flat_six_grow_length (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 12 (xs ++ [b])=xs ++ [b])\n    (hb16 : b≤16)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 1).2=0)\n    (hgrow : (Charge.normalize (Charge.step 12 (xs ++ [b])).2.reverse 0).2=1) :\n    (xs ++ [b]).length+1≤\n      (Charge.step 6 (Charge.step 12 (xs ++ [b])).2).2.length := by\n  let E:=(Charge.step 12 (xs ++ [b])).2\n  obtain ⟨p,w,hEp,hw6,hw15,hlen⟩:=\n    flat_twelve_terminal xs b hB hcanonical hb16 hflat\n  have hEp' : E=p ++ [w] := hEp\n  have hBE : Bounded E := core_step_bounded 12 (xs ++ [b]) (Or.inr rfl) hB\n  have hBW : Bounded (p ++ [w]) := by simpa only [hEp'] using hBE\n  have hp : Bounded p := by\n    intro x hx\n    exact hBW x (by simp [hx])\n  have ha : (norm p 0).2≤1 := norm_carry_bound p 0 hp (by omega)\n  have hw : w≤18 := hBW w (by simp)\n  have ht : 6+(w+(norm p 0).2)/10-10*0+(w+0)%10≠12 := by omega\n  have hg : (Charge.normalize (p ++ [w]).reverse 0).2=1 := by\n    change (Charge.normalize E.reverse 0).2=1 at hgrow\n    simpa only [hEp'] using hgrow\n  have hD : (Charge.step 6 E).2.length=E.length+1 := by\n    rw [hEp']\n    exact growing_length_of_terminal 6 0 12 (Or.inl rfl) rfl rfl p w hBW hg ht\n  have hlen' : (xs ++ [b]).length≤E.length := hlen\n  change (xs ++ [b]).length+1≤(Charge.step 6 E).2.length\n  omega\n\n",
+      "pin": {
+        "git_blob": "c81c0bb2f33be5ebeb3f592b8acb67c4206dc506",
+        "bytes": 1384,
+        "sha256": "173fd189a0097827f3b965ddebb6950ad20dfe649070b0a6ad9edaaa35f02fd4"
+      },
+      "private": true,
+      "header": "private theorem twelve_flat_six_grow_length (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 12 (xs ++ [b])=xs ++ [b])\n    (hb16 : b≤16)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 1).2=0)\n    (hgrow : (Charge.normalize (Charge.step 12 (xs ++ [b])).2.reverse 0).2=1) :\n    (xs ++ [b]).length+1≤\n      (Charge.step 6 (Charge.step 12 (xs ++ [b])).2).2.length",
+      "header_pin": {
+        "git_blob": "838db1f44c7defdf09d3f62d8f23d5dd8c5152e7",
+        "bytes": 405,
+        "sha256": "33b7ac88bc0954c3fce8d63399701009c38bd1960595f0d8b2d4b25609c1d1d0"
+      }
+    },
+    {
+      "name": "canonical_six_flat_growing_pair_length",
+      "start_utf8": 13280,
+      "end_utf8": 13778,
+      "body": "theorem canonical_six_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 6 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ 2≤b)\n    (hflat : (Charge.normalize B.reverse 0).2=0)\n    (hgrow : (Charge.normalize (Charge.step 6 B).2.reverse 1).2=1) :\n    B.length+1≤(Charge.step 12 (Charge.step 6 B).2).2.length := by\n  obtain ⟨xs,b,rfl,hb⟩:=hterminal\n  exact six_flat_twelve_grow_length xs b hB hcanonical hb hflat hgrow\n\n",
+      "pin": {
+        "git_blob": "23e5cea59be0d9936ad1d02df7e7cfa224fb6b1a",
+        "bytes": 498,
+        "sha256": "9645d3501f2cf3e4980c6ebcf204e69d5b5300927ca270f7b9a8dd2071556c74"
+      },
+      "private": false,
+      "header": "theorem canonical_six_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 6 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ 2≤b)\n    (hflat : (Charge.normalize B.reverse 0).2=0)\n    (hgrow : (Charge.normalize (Charge.step 6 B).2.reverse 1).2=1) :\n    B.length+1≤(Charge.step 12 (Charge.step 6 B).2).2.length",
+      "header_pin": {
+        "git_blob": "f11a95cbfcd2dfbbf9cb7a006209430c9f9356ad",
+        "bytes": 382,
+        "sha256": "ced06590ef34cb58bd2815df8aa4b54d4200f12ac7f8f992aab1fdb3acc35539"
+      }
+    },
+    {
+      "name": "canonical_twelve_flat_growing_pair_length",
+      "start_utf8": 13906,
+      "end_utf8": 14410,
+      "body": "theorem canonical_twelve_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 12 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ b≤16)\n    (hflat : (Charge.normalize B.reverse 1).2=0)\n    (hgrow : (Charge.normalize (Charge.step 12 B).2.reverse 0).2=1) :\n    B.length+1≤(Charge.step 6 (Charge.step 12 B).2).2.length := by\n  obtain ⟨xs,b,rfl,hb⟩:=hterminal\n  exact twelve_flat_six_grow_length xs b hB hcanonical hb hflat hgrow\n\n",
+      "pin": {
+        "git_blob": "893e61cd376ab71fa6a53d20999fafd4624edf77",
+        "bytes": 504,
+        "sha256": "609dd09d916b80ad38e3748c1e024bc360dc68a90abc6f514abc1afbbf83adf6"
+      },
+      "private": false,
+      "header": "theorem canonical_twelve_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 12 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ b≤16)\n    (hflat : (Charge.normalize B.reverse 1).2=0)\n    (hgrow : (Charge.normalize (Charge.step 12 B).2.reverse 0).2=1) :\n    B.length+1≤(Charge.step 6 (Charge.step 12 B).2).2.length",
+      "header_pin": {
+        "git_blob": "efcba4651380905d4934e4d43dadfbf691a0d4c2",
+        "bytes": 388,
+        "sha256": "5c1f3e7ea33a69ce059aa78bda8700941308bb40d93c85172f234bcf9d6af70b"
+      }
+    }
+  ],
+  "public_headers": [
+    {
+      "name": "canonical_six_flat_growing_pair_length",
+      "header": "theorem canonical_six_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 6 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ 2≤b)\n    (hflat : (Charge.normalize B.reverse 0).2=0)\n    (hgrow : (Charge.normalize (Charge.step 6 B).2.reverse 1).2=1) :\n    B.length+1≤(Charge.step 12 (Charge.step 6 B).2).2.length",
+      "pin": {
+        "git_blob": "f11a95cbfcd2dfbbf9cb7a006209430c9f9356ad",
+        "bytes": 382,
+        "sha256": "ced06590ef34cb58bd2815df8aa4b54d4200f12ac7f8f992aab1fdb3acc35539"
+      }
+    },
+    {
+      "name": "canonical_twelve_flat_growing_pair_length",
+      "header": "theorem canonical_twelve_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 12 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ b≤16)\n    (hflat : (Charge.normalize B.reverse 1).2=0)\n    (hgrow : (Charge.normalize (Charge.step 12 B).2.reverse 0).2=1) :\n    B.length+1≤(Charge.step 6 (Charge.step 12 B).2).2.length",
+      "pin": {
+        "git_blob": "efcba4651380905d4934e4d43dadfbf691a0d4c2",
+        "bytes": 388,
+        "sha256": "5c1f3e7ea33a69ce059aa78bda8700941308bb40d93c85172f234bcf9d6af70b"
+      }
+    }
+  ],
+  "original_sources": [
+    {
+      "module": "P196.Core.OuterCharge",
+      "pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "body": "import Lean\n\n/-! All-width alternating-charge algebra for the exact outer list map.\nThe actual whole-word semiconjugacy is a written dependency, not assumed\nas an axiom. This standalone module uses the same explicit list operation\nas OuterEscape.lean. No theorem here asserts decimal Lychrel existence. -/\nnamespace P196.Agent3.Charge\n\nset_option maxRecDepth 100000\nset_option maxHeartbeats 2000000\n\ndef alt : List Nat → Int\n  | [] => 0\n  | x :: xs => (x : Int) - alt xs\n\ndef sign : List Nat → Int\n  | [] => 1\n  | _ :: xs => -sign xs\n\ndef charge (c : Nat) (w : List Nat) : Int := 2 * alt w + sign w * (c : Int)\n\ndef normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\ndef trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\ndef step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\ntheorem sign_cases (w : List Nat) : sign w = 1 ∨ sign w = -1 := by\n  induction w with\n  | nil => simp [sign]\n  | cons x xs ih =>\n    simp only [sign]\n    rcases ih with h | h <;> simp [h]\n\ntheorem sign_append (a b : List Nat) : sign (a ++ b) = sign a * sign b := by\n  induction a with\n  | nil => simp [sign]\n  | cons x xs ih => simp [sign, ih, Int.neg_mul]\n\ntheorem alt_append (a b : List Nat) : alt (a ++ b) = alt a + sign a * alt b := by\n  induction a with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    simp only [List.cons_append, alt, sign, ih, Int.neg_mul]\n    omega\n\ntheorem sign_reverse (w : List Nat) : sign w.reverse = sign w := by\n  induction w with\n  | nil => simp [sign]\n  | cons x xs ih => simp [List.reverse_cons, sign_append, sign, ih]\n\ntheorem alt_reverse (w : List Nat) : alt w.reverse = -sign w * alt w := by\n  induction w with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    rw [List.reverse_cons, alt_append, ih, sign_reverse]\n    rcases sign_cases xs with h | h <;> simp [alt, sign, h] <;> omega\n\ntheorem sign_of_length (a b : List Nat) (h : a.length = b.length) : sign a = sign b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => rfl\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [sign, ih ys h]\n\ntheorem normalize_length (w : List Nat) (e : Nat) : (normalize w e).1.length = w.length := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [normalize, ih]\n\ntheorem normalize_sign (w : List Nat) (e : Nat) : sign (normalize w e).1 = sign w :=\n  sign_of_length _ _ (normalize_length w e)\n\ntheorem normalize_carry (w : List Nat) (e : Nat)\n    (he : e ≤ 1) (hw : ∀ x ∈ w, x ≤ 18) : (normalize w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => exact he\n  | cons x xs ih =>\n    have hx : x ≤ 18 := hw x (by simp)\n    exact ih ((x + e) / 10) (by omega) (by intro y hy; exact hw y (by simp [hy]))\n\ntheorem normalize_alt (w : List Nat) (e : Nat) :\n    (alt (normalize w e).1 + sign w * ((normalize w e).2 : Int) - alt w - (e : Int)) % 11 = 0 := by\n  induction w generalizing e with\n  | nil => simp [normalize, alt, sign]\n  | cons x xs ih =>\n    have h := ih ((x + e) / 10)\n    rcases sign_cases xs with hs | hs\n    all_goals\n      simp only [normalize, alt, sign, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg] at *\n      omega\n\ntheorem alt_zip (a b : List Nat) (h : a.length = b.length) :\n    alt (List.zipWith (fun x y => x + y) a b) = alt a + alt b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => simp [alt]\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      have hh : xs.length = ys.length := by simpa using h\n      simp only [List.zipWith_cons_cons, alt, Int.ofNat_add, ih ys hh]\n      omega\n\ntheorem charge_append_bulk (c : Nat) (w : List Nat) : charge c (w ++ [c]) = charge c w := by\n  rw [charge, alt_append, sign_append]\n  rcases sign_cases w with h | h <;> simp [charge, alt, sign, h] <;> omega\n\ntheorem charge_trim (c : Nat) (w : List Nat) : charge c (trim c w) = charge c w := by\n  have h (v : List Nat) :\n      charge c (v.dropWhile (fun x => x == c)).reverse = charge c v.reverse := by\n    induction v with\n    | nil => simp [charge, alt, sign]\n    | cons x xs ih =>\n      by_cases hc : x = c\n      · subst x\n        simpa [List.dropWhile_cons, List.reverse_cons, charge_append_bulk] using ih\n      · simp [List.dropWhile_cons_of_neg, hc]\n  simpa [trim] using h w.reverse\n\ndef rawZero (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (R.1.reverse ++ [c - 9 * k])\n\ndef rawOne (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (1 :: R.1.reverse)\n\ntheorem raw_zero_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\n    (hg : (normalize B.reverse k).2 = 0) :\n    (charge (2 * (c - 9 * k)) (rawZero c k B) - 2 * charge c B) % 11 = 0 := by\n  let D := (normalize B 0).1\n  let e := (normalize B 0).2\n  let R := (normalize B.reverse k).1\n  have hD := normalize_alt B 0\n  have hR := normalize_alt B.reverse k\n  have hDL : D.length = B.length := normalize_length B 0\n  have hRL : R.length = B.length := by simpa [R] using normalize_length B.reverse k\n  have hDS : sign D = sign B := normalize_sign B 0\n  have hRS : sign R = sign B := by simpa [R, sign_reverse] using normalize_sign B.reverse k\n  have hsraw : sign (rawZero c k B) = -sign B := by\n    have hh : (rawZero c k B).length = (B ++ [0]).length := by\n      simp [rawZero, normalize_length]\n    simpa [sign_append, sign] using sign_of_length _ _ hh\n  have ha : alt (rawZero c k B) =\n      alt D + sign B * ((c + e - 10 * k : Nat) : Int) - sign B * alt R +\n      sign B * ((c - 9 * k : Nat) : Int) := by\n    unfold rawZero\n    rw [alt_zip _ _ (by simp [normalize_length])]\n    simp only [alt_append, alt_reverse, normalize_sign, sign_reverse, alt, Int.sub_zero]\n    rcases sign_cases B with hs | hs <;> simp [D, R, e, hs] <;> omega\n  simp only [hg, sign_reverse, alt_reverse] at hR\n  change (alt D + sign B * (e : Int) - alt B - 0) % 11 = 0 at hD\n  change (alt R + sign B * (0 : Int) - (-sign B * alt B) - (k : Int)) % 11 = 0 at hR\n  rw [charge, ha, hsraw]\n  rcases sign_cases B with hs | hs\n  all_goals\n    simp only [charge, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg, Int.zero_mul,\n      Int.mul_zero, Int.ofNat_mul] at *\n    omega\n\ntheorem raw_one_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\n    (hg : (normalize B.reverse k).2 = 1) :\n    charge (2 * (c - 9 * k)) (rawOne c k B) % 11 = 0 := by\n  let D := (normalize B 0).1\n  let e := (normalize B 0).2\n  let R := (normalize B.reverse k).1\n  have hD := normalize_alt B 0\n  have hR := normalize_alt B.reverse k\n  have hsraw : sign (rawOne c k B) = -sign B := by\n    have hh : (rawOne c k B).length = (B ++ [0]).length := by\n      simp [rawOne, normalize_length]\n    simpa [sign_append, sign] using sign_of_length _ _ hh\n  have ha : alt (rawOne c k B) =\n      alt D + sign B * ((c + e - 10 * k : Nat) : Int) + 1 + sign B * alt R := by\n    unfold rawOne\n    rw [alt_zip _ _ (by simp [normalize_length])]\n    simp only [alt_append, alt, alt_reverse, normalize_sign, sign_reverse, Int.sub_zero]\n    rcases sign_cases B with hs | hs <;> simp [D, R, e, hs] <;> omega\n  simp only [hg, sign_reverse, alt_reverse] at hR\n  change (alt D + sign B * (e : Int) - alt B - 0) % 11 = 0 at hD\n  change (alt R + sign B * (1 : Int) - (-sign B * alt B) - (k : Int)) % 11 = 0 at hR\n  rw [charge, ha, hsraw]\n  rcases sign_cases B with hs | hs\n  all_goals\n    simp only [charge, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg, Int.zero_mul,\n      Int.mul_zero, Int.ofNat_mul] at *\n    omega\n\ntheorem step_charge_nonoverflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0) :\n    (charge (step c B).1 (step c B).2 - 2 * charge c B) % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_zero_charge c k B hck hg\n  simpa [step, hg, rawZero, charge_trim, k] using h\n\ntheorem step_charge_overflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_one_charge c k B hck hg\n  simpa [step, hg, rawOne, charge_trim, k] using h\n\ntheorem step_charge_preserves_zero (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hB : ∀ x ∈ B, x ≤ 18) (hz : charge c B % 11 = 0) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  have hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 ≤ 1 := by\n    apply normalize_carry\n    · split <;> omega\n    · intro x hx\n      exact hB x (by simpa using hx)\n  by_cases hzero : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0\n  · have h := step_charge_nonoverflow c B hc0 hc1 hc9 hzero\n    omega\n  · have hone : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1 := by omega\n    exact step_charge_overflow c B hc0 hc1 hc9 hone\n\n#print axioms sign_cases\n#print axioms sign_append\n#print axioms alt_append\n#print axioms sign_reverse\n#print axioms alt_reverse\n#print axioms sign_of_length\n#print axioms normalize_length\n#print axioms normalize_sign\n#print axioms normalize_carry\n#print axioms normalize_alt\n#print axioms alt_zip\n#print axioms charge_append_bulk\n#print axioms charge_trim\n#print axioms raw_zero_charge\n#print axioms raw_one_charge\n#print axioms step_charge_nonoverflow\n#print axioms step_charge_overflow\n#print axioms step_charge_preserves_zero\n\nend P196.Agent3.Charge\n"
+    },
+    {
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge",
+      "path": "lean/P196/Drafts/ResidualFive/BoundaryRawTrimBridges/RawBridge.lean",
+      "body": "import P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail\nimport P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail\nimport P196.Drafts.ReturnCertificates.TwoStepReturn.BoundaryArithmetic\n\n/-! Isolated Agent19 candidate. All formulas below are projections of the\noriginal Agent6.advance; no width bound or monotonicity is assumed. -/\nnamespace Agent19.TwoStep\nopen P196.Agent6\nopen Agent110.TwoStepNorm Agent110.TwoStepZip Agent110.TwoStepBoundary\n\ndef Bounded (w : Word) : Prop := ∀ x ∈ w, x ≤ 18\n\ndef rawWord (c : Nat) (w : Word) : Word :=\n  let k := if 10 ≤ c then 1 else 0\n  let t := c - 9 * k\n  let left := norm w 0\n  let right := norm w.reverse k\n  let u := c + left.2 - 10 * k\n  let rhs := if right.2 == 0 then right.1.reverse ++ [t]\n             else 1 :: right.1.reverse\n  List.zipWith Nat.add (left.1 ++ [u]) rhs\n\ntheorem advance_six (w : Word) :\n    advance ⟨6,w⟩ = ⟨12, trim 12 (rawWord 6 w)⟩ := rfl\n\ntheorem advance_twelve (w : Word) :\n    advance ⟨12,w⟩ = ⟨6, trim 6 (rawWord 12 w)⟩ := rfl\n\ntheorem norm_carry_bound (w : Word) (e : Nat) (hw : Bounded w)\n    (he : e ≤ 1) : (norm w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => exact he\n  | cons x xs ih =>\n      have hx : x ≤ 18 := hw x (by simp)\n      have ht : Bounded xs := by\n        intro y hy\n        exact hw y (by simp [hy])\n      exact ih ((x+e)/10) ht (by omega)\n\ntheorem norm_digit_bound (w : Word) (e : Nat) :\n    ∀ x ∈ (norm w e).1, x ≤ 9 := by\n  induction w generalizing e with\n  | nil => simp [norm]\n  | cons x xs ih =>\n      intro y hy\n      simp only [norm, List.mem_cons] at hy\n      rcases hy with rfl | hy\n      · omega\n      · exact ih _ _ hy\n\ntheorem exists_snoc (w : Word) (h : w ≠ []) :\n    ∃ p x, w = p ++ [x] := by\n  induction w with\n  | nil => contradiction\n  | cons x xs ih =>\n      by_cases ht : xs = []\n      · subst xs; exact ⟨[], x, rfl⟩\n      · obtain ⟨p,y,hp⟩ := ih ht\n        exact ⟨x::p,y,by simp [hp]⟩\n\ntheorem raw_length (c : Nat) (w : Word) :\n    (rawWord c w).length = w.length + 1 := by\n  unfold rawWord\n  split <;> dsimp only <;> split <;> simp [norm_digits_length]\n\ntheorem zip_bounded (a b : Word)\n    (ha : ∀ x ∈ a, x ≤ 9) (hb : ∀ x ∈ b, x ≤ 9) :\n    Bounded (List.zipWith Nat.add a b) := by\n  induction a generalizing b with\n  | nil => simp [Bounded]\n  | cons x xs ih =>\n      cases b with\n      | nil => simp [Bounded]\n      | cons y ys =>\n          have hx := ha x (by simp)\n          have hy := hb y (by simp)\n          intro z hz\n          simp only [List.zipWith, List.mem_cons] at hz\n          rcases hz with rfl | hz\n          · change x + y ≤ 18; omega\n          · exact ih ys (by intro z hz; exact ha z (by simp [hz]))\n              (by intro z hz; exact hb z (by simp [hz])) z hz\n\ntheorem raw_bounded (c : Nat) (w : Word) (hc : c = 6 ∨ c = 12)\n    (hw : Bounded w) : Bounded (rawWord c w) := by\n  have he := norm_carry_bound w 0 hw (by omega)\n  have hd := norm_digit_bound w 0\n  have hr := norm_digit_bound w.reverse (if 10 ≤ c then 1 else 0)\n  unfold rawWord\n  apply zip_bounded\n  · intro x hx\n    simp only [List.mem_append, List.mem_singleton] at hx\n    rcases hx with hx | rfl\n    · exact hd x hx\n    · rcases hc with rfl | rfl <;> simp <;> omega\n  · intro x hx\n    by_cases hr0 : (norm w.reverse (if 10 ≤ c then 1 else 0)).2 = 0\n    · simp only [show ((norm w.reverse (if 10 ≤ c then 1 else 0)).2 == 0) = true by simpa using hr0, ite_true] at hx\n      simp only [List.mem_append, List.mem_reverse, List.mem_singleton] at hx\n      rcases hx with hx | rfl\n      · exact hr x hx\n      · rcases hc with rfl | rfl <;> decide\n    · simp only [show ((norm w.reverse (if 10 ≤ c then 1 else 0)).2 == 0) = false by simpa using hr0, Bool.false_eq_true, ite_false] at hx\n      simp only [List.mem_cons, List.mem_reverse] at hx\n      rcases hx with rfl | hx\n      · omega\n      · exact hr x hx\n\n/-- Two terminal columns of the exact raw successor for every nonempty word.\nThe reflected penultimate digit may be arbitrary, but remains a decimal digit. -/\ntheorem raw_tail (c k t : Nat) (xs : Word) (x : Nat)\n    (hk : (if 10 ≤ c then 1 else 0) = k) (ht : c - 9*k = t)\n    (hw : Bounded (xs ++ [x])) :\n    ∃ a mu p P,\n      a ≤ 1 ∧ mu ≤ 1 ∧\n      rawWord c (xs ++ [x]) = p ++\n        [P, c + (x+a)/10 - 10*k + (if mu = 0 then t else (x+k)%10)] ∧\n      (if mu = 0 then P = (x+a)%10 + (x+k)%10\n       else (x+a)%10 ≤ P ∧ P ≤ (x+a)%10 + 9) := by\n  let a := (norm xs 0).2\n  let mu := (norm (xs ++ [x]).reverse k).2\n  have hxs : Bounded xs := by\n    intro y hy; exact hw y (by simp [hy])\n  have ha : a ≤ 1 := norm_carry_bound xs 0 hxs (by omega)\n  have hkbit : k ≤ 1 := by rw [← hk]; split <;> omega\n  have hmu : mu ≤ 1 := norm_carry_bound _ k\n    (by intro y hy; exact hw y (List.mem_reverse.mp hy)) hkbit\n  have hrev : (xs ++ [x]).reverse = x :: xs.reverse := by simp\n  have hnorm : norm (xs ++ [x]).reverse k =\n      ((x+k)%10 :: (norm xs.reverse ((x+k)/10)).1,\n       (norm xs.reverse ((x+k)/10)).2) := by rw [hrev]; rfl\n  have hlen : (norm xs 0).1.length =\n      (norm xs.reverse ((x+k)/10)).1.reverse.length := by\n    simp [norm_digits_length]\n  by_cases hm : mu = 0\n  · refine ⟨a,mu,\n      List.zipWith Nat.add (norm xs 0).1\n        (norm xs.reverse ((x+k)/10)).1.reverse,\n      (x+a)%10+(x+k)%10,ha,hmu,?_,by simp [hm]⟩\n    have hz : (norm xs.reverse ((x+k)/10)).2 = 0 := by\n      simpa [mu, hnorm] using hm\n    simp only [rawWord, hk, ht, norm_snoc, hnorm, hz, beq_self_eq_true,\n      List.reverse_cons, a, ite_true]\n    rw [zipWith_add_snoc _ _ _ _ (by simp [hlen])]\n    rw [zipWith_add_snoc _ _ _ _ hlen]\n    simp [a, hm, List.append_assoc]\n  · have hrne : 1 :: (norm xs.reverse ((x+k)/10)).1.reverse ≠ [] := by simp\n    obtain ⟨ys,y,hy⟩ := exists_snoc _ hrne\n    have hybound : y ≤ 9 := by\n      have hymem : y ∈ 1 :: (norm xs.reverse ((x+k)/10)).1.reverse := by\n        rw [hy]; simp\n      simp only [List.mem_cons, List.mem_reverse] at hymem\n      rcases hymem with rfl | hymem\n      · omega\n      · exact norm_digit_bound _ _ _ hymem\n    have hyslen : (norm xs 0).1.length = ys.length := by\n      have hh := congrArg List.length hy\n      simp only [List.length_cons, List.length_append, List.length_singleton, List.length_nil] at hh\n      omega\n    refine ⟨a,mu,List.zipWith Nat.add (norm xs 0).1 ys,\n      (x+a)%10+y,ha,hmu,?_,by simp [hm]; omega⟩\n    have hz : (norm xs.reverse ((x+k)/10)).2 ≠ 0 := by\n      simpa [mu, hnorm] using hm\n    simp only [rawWord, hk, ht, norm_snoc, hnorm, List.reverse_cons,\n      show ((norm xs.reverse ((x+k)/10)).2 == 0) = false by simpa using hz,\n      a, Bool.false_eq_true, ite_false]\n    rw [← List.cons_append, hy]\n    rw [zipWith_add_snoc _ _ _ _ (by simp [hyslen])]\n    rw [zipWith_add_snoc _ _ _ _ hyslen]\n    simp [a, hm, List.append_assoc]\n\n\ntheorem raw_six_tail (xs : Word) (x : Nat) (hw : Bounded (xs ++ [x])) :\n    ∃ a mu p P, a ≤ 1 ∧ mu ≤ 1 ∧\n      rawWord 6 (xs ++ [x]) = p ++ [P, firstLast mu x a] ∧\n      firstPenultPossible mu x a P = true := by\n  obtain ⟨a,mu,p,P,ha,hmu,hr,hP⟩ := raw_tail 6 0 6 xs x rfl rfl hw\n  have hL : 6 + (x+a)/10 - 10*0 + (if mu = 0 then 6 else (x+0)%10) =\n      firstLast mu x a := by\n    by_cases hm : mu = 0 <;> simp [firstLast, hm] <;> omega\n  refine ⟨a,mu,p,P,ha,hmu,by simpa only [hL] using hr,?_⟩\n  by_cases hm : mu = 0 <;> simpa [firstPenultPossible, hm] using hP\n\ntheorem raw_twelve_tail (xs : Word) (x : Nat) (hw : Bounded (xs ++ [x])) :\n    ∃ a mu p P, a ≤ 1 ∧ mu ≤ 1 ∧\n      rawWord 12 (xs ++ [x]) = p ++ [P, secondLast mu x a] ∧\n      secondPenultPossible mu x a P = true := by\n  obtain ⟨a,mu,p,P,ha,hmu,hr,hP⟩ := raw_tail 12 1 3 xs x rfl rfl hw\n  have hL : 12 + (x+a)/10 - 10*1 + (if mu = 0 then 3 else (x+1)%10) =\n      secondLast mu x a := by\n    by_cases hm : mu = 0 <;> simp [secondLast, hm] <;> omega\n  refine ⟨a,mu,p,P,ha,hmu,by simpa only [hL] using hr,?_⟩\n  by_cases hm : mu = 0 <;> simpa [secondPenultPossible, hm] using hP\n\ntheorem boundary_impossible (q mu nu x a b w : Nat)\n    (hq : q ≤ 2) (hmu : mu ≤ 1) (hnu : nu ≤ 1) (hx : x ≤ 18)\n    (ha : a ≤ 1) (hb : b ≤ 1) (hw : w ≤ 18)\n    (h : boundaryCandidate q mu nu x a b w = true) : False := by\n  have hh : anyBoundaryCandidate = true := by\n    unfold anyBoundaryCandidate\n    exact List.any_eq_true.mpr ⟨q, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨mu, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨nu, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨x, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨a, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨b, List.mem_range.mpr (by omega),\n      List.any_eq_true.mpr ⟨w, List.mem_range.mpr (by omega), h⟩⟩⟩⟩⟩⟩⟩\n  rw [no_abstract_two_step_boundary] at hh\n  contradiction\n\n#print axioms raw_tail\n#print axioms raw_six_tail\n#print axioms raw_twelve_tail\n#print axioms boundary_impossible\nend Agent19.TwoStep\n",
+      "pin": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      }
+    },
+    {
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge",
+      "path": "lean/P196/Drafts/ResidualFive/BoundaryRawTrimBridges/TrimBridge.lean",
+      "body": "import P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore\n\n/-! Elementary suffix-trimming lemmas for the original exterior map. -/\nnamespace Agent19.TwoStep\n\nopen P196.Agent6\n\nprivate theorem drop_phase_spec (c : Nat) (raw : List Nat) :\n    ∃ q, raw = List.replicate q c ++ raw.dropWhile (fun x => x == c) := by\n  induction raw with\n  | nil => exact ⟨0, rfl⟩\n  | cons x xs ih =>\n      by_cases hx : x = c\n      · subst x\n        obtain ⟨q, hq⟩ := ih\n        refine ⟨q + 1, ?_⟩\n        calc\n          c :: xs = c :: (List.replicate q c ++ xs.dropWhile (fun x => x == c)) :=\n            congrArg (List.cons c) hq\n          _ = List.replicate (q + 1) c ++\n              (c :: xs).dropWhile (fun x => x == c) := by\n            simp [List.replicate_succ, List.dropWhile_cons]\n      · exact ⟨0, by simp [List.dropWhile_cons, hx]⟩\n\nprivate theorem drop_phase_head (c : Nat) (raw : List Nat) :\n    (raw.dropWhile (fun x => x == c)).head? ≠ some c := by\n  induction raw with\n  | nil => simp\n  | cons x xs ih =>\n      by_cases hx : x = c\n      · subst x\n        simpa [List.dropWhile_cons] using ih\n      · simp [List.dropWhile_cons, hx]\n\nprivate theorem drop_phase_idempotent (c : Nat) (raw : List Nat) :\n    (raw.dropWhile (fun x => x == c)).dropWhile (fun x => x == c) =\n      raw.dropWhile (fun x => x == c) := by\n  induction raw with\n  | nil => rfl\n  | cons x xs ih =>\n      by_cases hx : x = c\n      · subst x\n        simpa [List.dropWhile_cons] using ih\n      · simp [List.dropWhile_cons, hx]\n\n/-- The deleted suffix consists only of copies of the phase. -/\ntheorem trim_spec (c : Nat) (raw : List Nat) :\n    ∃ q, raw = trim c raw ++ List.replicate q c := by\n  obtain ⟨q, hq⟩ := drop_phase_spec c raw.reverse\n  refine ⟨q, ?_⟩\n  have h := congrArg List.reverse hq\n  simpa [trim] using h\n\n/-- A trimmed word never has the phase as its final surviving entry. -/\ntheorem trim_last (c : Nat) (raw : List Nat) :\n    (trim c raw).getLast? ≠ some c := by\n  simpa [trim] using drop_phase_head c raw.reverse\n\n/-- Trimming the same phase twice has no further effect. -/\ntheorem trim_idempotent (c : Nat) (raw : List Nat) :\n    trim c (trim c raw) = trim c raw := by\n  simp only [trim, List.reverse_reverse]\n  rw [drop_phase_idempotent]\n\n/-- The final entry of a nonempty trimmed word differs from the phase. -/\ntheorem trim_getLast (c : Nat) (raw : List Nat) (hne : trim c raw ≠ []) :\n    (trim c raw).getLast hne ≠ c := by\n  intro h\n  apply trim_last c raw\n  rw [List.getLast?_eq_getLast hne, h]\n\n/-- Every surviving coefficient occurred in the untrimmed word. -/\ntheorem mem_of_mem_trim {c x : Nat} {raw : List Nat}\n    (hx : x ∈ trim c raw) : x ∈ raw := by\n  obtain ⟨q, hq⟩ := trim_spec c raw\n  rw [hq]\n  exact List.mem_append_left _ hx\n\n/-- Trimming preserves any upper bound on all coefficients. -/\ntheorem trim_bounded (bound c : Nat) (raw : List Nat)\n    (h : ∀ x ∈ raw, x ≤ bound) : ∀ x ∈ trim c raw, x ≤ bound := by\n  intro x hx\n  exact h x (mem_of_mem_trim hx)\n\n/-- The suffix decomposition also records its exact length. -/\ntheorem trim_length (c : Nat) (raw : List Nat) (q : Nat)\n    (h : raw = trim c raw ++ List.replicate q c) :\n    raw.length = (trim c raw).length + q := by\n  exact congrArg List.length h |>.trans (by simp)\n\n/-- A two-step return whose raw lengths grow by one removes two entries total. -/\ntheorem trim_two_step_count (c d : Nat) (w raw₁ raw₂ : List Nat) (q r : Nat)\n    (hlen₁ : raw₁.length = w.length + 1)\n    (hlen₂ : raw₂.length = (trim c raw₁).length + 1)\n    (hreturn : trim d raw₂ = w)\n    (hq : raw₁ = trim c raw₁ ++ List.replicate q c)\n    (hr : raw₂ = trim d raw₂ ++ List.replicate r d) : q + r = 2 := by\n  have hq' := trim_length c raw₁ q hq\n  have hr' := trim_length d raw₂ r hr\n  rw [hreturn] at hr'\n  omega\n\n#print axioms trim_spec\n#print axioms trim_last\n#print axioms trim_idempotent\n#print axioms trim_getLast\n#print axioms mem_of_mem_trim\n#print axioms trim_bounded\n#print axioms trim_length\n#print axioms trim_two_step_count\n\nend Agent19.TwoStep\n",
+      "pin": {
+        "git_blob": "0206e5a64bbe13007400d8d3a0289c32bd240efc",
+        "bytes": 4075,
+        "sha256": "e365287af4e31f3a7daf90e5012b3b76d8f00c9fb9de112a81566da3772e4f0a"
+      }
+    },
+    {
+      "module": "P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail",
+      "path": "lean/P196/Drafts/ReturnCertificates/TwoStepReturn/NormTail.lean",
+      "pin": {
+        "git_blob": "7b32fc66c15e2ec8fc82a4d24c5ba2271ecd764d",
+        "bytes": 1136,
+        "sha256": "37996885f7738d544894c5481dc384e8fbfe11647f5135ea6181dc336dea4180"
+      },
+      "body": "import P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore\n\n/-! Agent #110: exact carry interface for original P196.Agent6.norm.\nProposed source-bridge layer; no all-width nonreturn theorem claimed. -/\nnamespace Agent110.TwoStepNorm\nopen P196.Agent6\n\ntheorem norm_snoc (xs : Word) (x e : Nat) :\n    norm (xs ++ [x]) e =\n      ((norm xs e).1 ++ [(x + (norm xs e).2) % 10],\n       (x + (norm xs e).2) / 10) := by\n  induction xs generalizing e with\n  | nil => simp [norm]\n  | cons y ys ih => simp [norm, ih]\n\ntheorem norm_digits_length (xs : Word) (e : Nat) :\n    (norm xs e).1.length = xs.length := by\n  induction xs generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [norm, ih]\n\ntheorem norm_terminal_digit (xs : Word) (x e : Nat) :\n    (norm (xs ++ [x]) e).1.getLast? =\n      some ((x + (norm xs e).2) % 10) := by\n  rw [norm_snoc]\n  simp\n\ntheorem norm_terminal_carry (xs : Word) (x e : Nat) :\n    (norm (xs ++ [x]) e).2 =\n      (x + (norm xs e).2) / 10 := by\n  rw [norm_snoc]\n\n#print axioms norm_snoc\n#print axioms norm_digits_length\n#print axioms norm_terminal_digit\n#print axioms norm_terminal_carry\nend Agent110.TwoStepNorm\n"
+    },
+    {
+      "module": "P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail",
+      "path": "lean/P196/Drafts/ReturnCertificates/TwoStepReturn/ZipTail.lean",
+      "pin": {
+        "git_blob": "a913f575e711990683758722c975ba3449c2c9f9",
+        "bytes": 1077,
+        "sha256": "02a1a780cc7579343795d3b77369b1772fdd93db948e607b0929b7aeeb2e8c42"
+      },
+      "body": "import P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore\n\n/-! Generic last-column preservation for original exterior raw zipWith Nat.add.\nThis is a bridge lemma, not an all-length cycle theorem. -/\nnamespace Agent110.TwoStepZip\nopen P196.Agent6\n\ntheorem zipWith_add_snoc (xs ys : Word) (x y : Nat)\n    (hlen : xs.length = ys.length) :\n    List.zipWith Nat.add (xs ++ [x]) (ys ++ [y]) =\n      List.zipWith Nat.add xs ys ++ [x + y] := by\n  induction xs generalizing ys with\n  | nil =>\n      cases ys with\n      | nil => simp\n      | cons y ys => simp at hlen\n  | cons a as ih =>\n      cases ys with\n      | nil => simp at hlen\n      | cons b bs =>\n          have htail : as.length = bs.length := by simpa using hlen\n          simp [List.zipWith, ih bs htail]\n\ntheorem zipWith_add_terminal (xs ys : Word) (x y : Nat)\n    (hlen : xs.length = ys.length) :\n    (List.zipWith Nat.add (xs ++ [x]) (ys ++ [y])).getLast? =\n      some (x + y) := by\n  rw [zipWith_add_snoc xs ys x y hlen]\n  simp\n\n#print axioms zipWith_add_snoc\n#print axioms zipWith_add_terminal\nend Agent110.TwoStepZip\n"
+    },
+    {
+      "module": "P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore",
+      "path": "lean/P196/DigitStreams/OrdinaryStreamPrefix/ExteriorCore.lean",
+      "pin": {
+        "git_blob": "aab842a9da5e052115cac89b5229f2aa68f8e4e7",
+        "bytes": 3238,
+        "sha256": "4f4f31795a5198bffccf86ba1b7beed33da43e93063dfd0253266e8d1626d8e2"
+      },
+      "body": "import Std\n\n/-! Exact autonomous exterior map for the decimal complementary-band quotient.\nThe ordinary reverse-and-add bridge is a separate written proof. -/\nnamespace P196.Agent6\n\nabbrev Word := List Nat\n\n/-- Normalize a finite coefficient word with a specified incoming carry. -/\ndef norm : Word → Nat → Word × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n      let rest := norm xs ((x + e) / 10)\n      ((x + e) % 10 :: rest.1, rest.2)\n\nstructure Exterior where\n  phase : Nat\n  word : Word\n  deriving DecidableEq, Repr\n\n/-- Delete the homogeneous phase suffix, leaving the canonical interface. -/\ndef trim (c : Nat) (w : Word) : Word :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n/-- The actual overflow is computed, not independently selected. -/\ndef advance (s : Exterior) : Exterior :=\n  let c := s.phase\n  let k := if 10 ≤ c then 1 else 0\n  let t := c - 9 * k\n  let left := norm s.word 0\n  let right := norm s.word.reverse k\n  let u := c + left.2 - 10 * k\n  let rhs := if right.2 == 0 then right.1.reverse ++ [t]\n             else 1 :: right.1.reverse\n  let raw := List.zipWith Nat.add (left.1 ++ [u]) rhs\n  ⟨2 * t, trim (2 * t) raw⟩\n\ndef iterate : Nat → Exterior → Exterior\n  | 0, s => s\n  | n + 1, s => iterate n (advance s)\n\n/-- True exactly when the exterior exceeds the cap at some time at most n. -/\ndef escapes (cap : Nat) : Nat → Exterior → Bool\n  | 0, s => decide (cap < s.word.length)\n  | n + 1, s => if cap < s.word.length then true else escapes cap n (advance s)\n\ntheorem escapes_sound (cap n : Nat) (s : Exterior)\n    (h : escapes cap n s = true) :\n    ∃ t, t ≤ n ∧ cap < (iterate t s).word.length := by\n  induction n generalizing s with\n  | zero =>\n      have hs : cap < s.word.length := by simpa [escapes] using h\n      exact ⟨0, Nat.le_refl 0, hs⟩\n  | succ n ih =>\n      by_cases hs : cap < s.word.length\n      · exact ⟨0, Nat.zero_le _, hs⟩\n      · have hn : escapes cap n (advance s) = true := by\n          simpa [escapes, hs] using h\n        obtain ⟨t, ht, hw⟩ := ih (advance s) hn\n        exact ⟨t + 1, Nat.succ_le_succ ht, hw⟩\n\n/-- Fixed-width base-19 digits, least significant first. -/\ndef digits19 : Nat → Nat → Word\n  | 0, _ => []\n  | n + 1, z => z % 19 :: digits19 n (z / 19)\n\n/-- All periodic phases, positive first coefficient, then `tailWidth` digits.\nCanonical trimming gives a bijection with exteriors of length <=tailWidth+1. -/\ndef decode (tailWidth phaseIndex firstIndex tailCode : Nat) : Exterior :=\n  let c := 2 * (phaseIndex + 1)\n  ⟨c, trim c ((firstIndex + 1) :: digits19 tailWidth tailCode)⟩\n\ndef checkChunk (tailWidth bound phaseIndex firstIndex : Nat) : Bool :=\n  (List.range (19 ^ tailWidth)).all fun z =>\n    escapes (tailWidth + 1) bound (decode tailWidth phaseIndex firstIndex z)\n\ntheorem checkChunk_sound (tailWidth bound phaseIndex firstIndex z : Nat)\n    (hz : z < 19 ^ tailWidth)\n    (h : checkChunk tailWidth bound phaseIndex firstIndex = true) :\n    ∃ t, t ≤ bound ∧ tailWidth + 1 <\n      (iterate t (decode tailWidth phaseIndex firstIndex z)).word.length := by\n  apply escapes_sound\n  exact List.all_eq_true.mp h z (List.mem_range.mpr hz)\n\n#print axioms escapes_sound\n#print axioms checkChunk_sound\n\nend P196.Agent6\n"
+    }
+  ],
+  "consumed_regions": [
+    {
+      "name": "normalize",
+      "start_utf8": 616,
+      "end_utf8": 790,
+      "body": "def normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\n",
+      "pin": {
+        "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+        "bytes": 174,
+        "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+      },
+      "source": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "module": "P196.Core.OuterCharge"
+    },
+    {
+      "name": "trim",
+      "start_utf8": 790,
+      "end_utf8": 889,
+      "body": "def trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+      "pin": {
+        "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+        "bytes": 99,
+        "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+      },
+      "source": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "module": "P196.Core.OuterCharge"
+    },
+    {
+      "name": "step",
+      "start_utf8": 889,
+      "end_utf8": 1267,
+      "body": "def step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\n",
+      "pin": {
+        "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+        "bytes": 378,
+        "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+      },
+      "source": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "module": "P196.Core.OuterCharge"
+    },
+    {
+      "name": "Bounded",
+      "start_utf8": 453,
+      "end_utf8": 509,
+      "body": "def Bounded (w : Word) : Prop := ∀ x ∈ w, x ≤ 18\n\n",
+      "pin": {
+        "git_blob": "fbc146938b494ff97dd1f0c220cda8479a02a51e",
+        "bytes": 56,
+        "sha256": "e2bb77bf19a85024bf42ebc122760c38eaeb3b26c1ac9e8d259d7c5733f03b9d"
+      },
+      "source": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge"
+    },
+    {
+      "name": "norm_carry_bound",
+      "start_utf8": 1033,
+      "end_utf8": 1386,
+      "body": "theorem norm_carry_bound (w : Word) (e : Nat) (hw : Bounded w)\n    (he : e ≤ 1) : (norm w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => exact he\n  | cons x xs ih =>\n      have hx : x ≤ 18 := hw x (by simp)\n      have ht : Bounded xs := by\n        intro y hy\n        exact hw y (by simp [hy])\n      exact ih ((x+e)/10) ht (by omega)\n\n",
+      "pin": {
+        "git_blob": "566dcc4cc5ee152a7d49cd1a3a8fdedfea35acce",
+        "bytes": 353,
+        "sha256": "0c21f964ac9b7e59e47cb2d16cd72db153165cc73421981a6fdf21dbdbe377f5"
+      },
+      "source": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge"
+    },
+    {
+      "name": "rawWord",
+      "start_utf8": 509,
+      "end_utf8": 836,
+      "body": "def rawWord (c : Nat) (w : Word) : Word :=\n  let k := if 10 ≤ c then 1 else 0\n  let t := c - 9 * k\n  let left := norm w 0\n  let right := norm w.reverse k\n  let u := c + left.2 - 10 * k\n  let rhs := if right.2 == 0 then right.1.reverse ++ [t]\n             else 1 :: right.1.reverse\n  List.zipWith Nat.add (left.1 ++ [u]) rhs\n\n",
+      "pin": {
+        "git_blob": "ccc7e3463ddf1e048c13dd70c9a6cd42ad6f7178",
+        "bytes": 327,
+        "sha256": "6356de7816c4a694719157a4d30cbaecf3f1a87c0ae85ce92ee970bb16a76801"
+      },
+      "source": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge"
+    },
+    {
+      "name": "raw_length",
+      "start_utf8": 1978,
+      "end_utf8": 2147,
+      "body": "theorem raw_length (c : Nat) (w : Word) :\n    (rawWord c w).length = w.length + 1 := by\n  unfold rawWord\n  split <;> dsimp only <;> split <;> simp [norm_digits_length]\n\n",
+      "pin": {
+        "git_blob": "3d3cca35f3ecac22df00b8db73690ea3a8bf305b",
+        "bytes": 169,
+        "sha256": "52a5a4763aa939ad8d431622739ec0fed81cb2a6a0c2917ac890e69e3b55c3c6"
+      },
+      "source": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge"
+    },
+    {
+      "name": "raw_bounded",
+      "start_utf8": 2791,
+      "end_utf8": 3917,
+      "body": "theorem raw_bounded (c : Nat) (w : Word) (hc : c = 6 ∨ c = 12)\n    (hw : Bounded w) : Bounded (rawWord c w) := by\n  have he := norm_carry_bound w 0 hw (by omega)\n  have hd := norm_digit_bound w 0\n  have hr := norm_digit_bound w.reverse (if 10 ≤ c then 1 else 0)\n  unfold rawWord\n  apply zip_bounded\n  · intro x hx\n    simp only [List.mem_append, List.mem_singleton] at hx\n    rcases hx with hx | rfl\n    · exact hd x hx\n    · rcases hc with rfl | rfl <;> simp <;> omega\n  · intro x hx\n    by_cases hr0 : (norm w.reverse (if 10 ≤ c then 1 else 0)).2 = 0\n    · simp only [show ((norm w.reverse (if 10 ≤ c then 1 else 0)).2 == 0) = true by simpa using hr0, ite_true] at hx\n      simp only [List.mem_append, List.mem_reverse, List.mem_singleton] at hx\n      rcases hx with hx | rfl\n      · exact hr x hx\n      · rcases hc with rfl | rfl <;> decide\n    · simp only [show ((norm w.reverse (if 10 ≤ c then 1 else 0)).2 == 0) = false by simpa using hr0, Bool.false_eq_true, ite_false] at hx\n      simp only [List.mem_cons, List.mem_reverse] at hx\n      rcases hx with rfl | hx\n      · omega\n      · exact hr x hx\n\n",
+      "pin": {
+        "git_blob": "8e678b7aa8ede05802e3f15b0cbfbc622866027c",
+        "bytes": 1126,
+        "sha256": "81ff5bf56d1f8e9bf6b5135f4ec4243f0e4f9d095c58a0d09ab5b77a26745983"
+      },
+      "source": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge"
+    },
+    {
+      "name": "trim_last",
+      "start_utf8": 1893,
+      "end_utf8": 2035,
+      "body": "theorem trim_last (c : Nat) (raw : List Nat) :\n    (trim c raw).getLast? ≠ some c := by\n  simpa [trim] using drop_phase_head c raw.reverse\n\n",
+      "pin": {
+        "git_blob": "4e7199cc35f1a8d8d61e6c4d9b594a440c711113",
+        "bytes": 142,
+        "sha256": "e3587f94b2f43d085787cb6f94c8426205402b2ed4177e335631eb6a6c041b57"
+      },
+      "source": {
+        "git_blob": "0206e5a64bbe13007400d8d3a0289c32bd240efc",
+        "bytes": 4075,
+        "sha256": "e365287af4e31f3a7daf90e5012b3b76d8f00c9fb9de112a81566da3772e4f0a"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge"
+    },
+    {
+      "name": "trim_bounded",
+      "start_utf8": 2841,
+      "end_utf8": 3021,
+      "body": "theorem trim_bounded (bound c : Nat) (raw : List Nat)\n    (h : ∀ x ∈ raw, x ≤ bound) : ∀ x ∈ trim c raw, x ≤ bound := by\n  intro x hx\n  exact h x (mem_of_mem_trim hx)\n\n",
+      "pin": {
+        "git_blob": "757144c76e4cf6e53a9922cf784720a63bfd50a0",
+        "bytes": 180,
+        "sha256": "d8495766e887cea888713dd6a0d99b7209c10d1b620fec3531b915acbc4b0060"
+      },
+      "source": {
+        "git_blob": "0206e5a64bbe13007400d8d3a0289c32bd240efc",
+        "bytes": 4075,
+        "sha256": "e365287af4e31f3a7daf90e5012b3b76d8f00c9fb9de112a81566da3772e4f0a"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge"
+    },
+    {
+      "name": "norm_snoc",
+      "start_utf8": 251,
+      "end_utf8": 506,
+      "body": "theorem norm_snoc (xs : Word) (x e : Nat) :\n    norm (xs ++ [x]) e =\n      ((norm xs e).1 ++ [(x + (norm xs e).2) % 10],\n       (x + (norm xs e).2) / 10) := by\n  induction xs generalizing e with\n  | nil => simp [norm]\n  | cons y ys ih => simp [norm, ih]\n\n",
+      "pin": {
+        "git_blob": "70236da800f4e3e35f09a808541fff69a3c3c57f",
+        "bytes": 255,
+        "sha256": "4cc170546af95f1ac1a00366686575d99de6d6fd68ccd239e49c71d1d3aee29b"
+      },
+      "source": {
+        "git_blob": "7b32fc66c15e2ec8fc82a4d24c5ba2271ecd764d",
+        "bytes": 1136,
+        "sha256": "37996885f7738d544894c5481dc384e8fbfe11647f5135ea6181dc336dea4180"
+      },
+      "module": "P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail"
+    },
+    {
+      "name": "norm_digits_length",
+      "start_utf8": 506,
+      "end_utf8": 687,
+      "body": "theorem norm_digits_length (xs : Word) (e : Nat) :\n    (norm xs e).1.length = xs.length := by\n  induction xs generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [norm, ih]\n\n",
+      "pin": {
+        "git_blob": "de09691b659ffd0ecbe44d59c24665059cb845f5",
+        "bytes": 181,
+        "sha256": "78ad7f9d49c61ab701ad909e00093c60f1e012ed969be73257e881830e8a2480"
+      },
+      "source": {
+        "git_blob": "7b32fc66c15e2ec8fc82a4d24c5ba2271ecd764d",
+        "bytes": 1136,
+        "sha256": "37996885f7738d544894c5481dc384e8fbfe11647f5135ea6181dc336dea4180"
+      },
+      "module": "P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail"
+    },
+    {
+      "name": "zipWith_add_snoc",
+      "start_utf8": 248,
+      "end_utf8": 760,
+      "body": "theorem zipWith_add_snoc (xs ys : Word) (x y : Nat)\n    (hlen : xs.length = ys.length) :\n    List.zipWith Nat.add (xs ++ [x]) (ys ++ [y]) =\n      List.zipWith Nat.add xs ys ++ [x + y] := by\n  induction xs generalizing ys with\n  | nil =>\n      cases ys with\n      | nil => simp\n      | cons y ys => simp at hlen\n  | cons a as ih =>\n      cases ys with\n      | nil => simp at hlen\n      | cons b bs =>\n          have htail : as.length = bs.length := by simpa using hlen\n          simp [List.zipWith, ih bs htail]\n\n",
+      "pin": {
+        "git_blob": "66d434e7336e6979ffb5be9ca3c4c8d80753c249",
+        "bytes": 512,
+        "sha256": "3601fa366a2814727ec9d626d869c96594fd463ebe93e32438f5322984c95b18"
+      },
+      "source": {
+        "git_blob": "a913f575e711990683758722c975ba3449c2c9f9",
+        "bytes": 1077,
+        "sha256": "02a1a780cc7579343795d3b77369b1772fdd93db948e607b0929b7aeeb2e8c42"
+      },
+      "module": "P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail"
+    },
+    {
+      "name": "Word",
+      "start_utf8": 182,
+      "end_utf8": 207,
+      "body": "abbrev Word := List Nat\n\n",
+      "pin": {
+        "git_blob": "eb5721c1d890acf1efee7f7abe1476c686395424",
+        "bytes": 25,
+        "sha256": "78ddfc2dfe332c77b9a0708a25ed89109b96d1c792e8199661535ff0568666a0"
+      },
+      "source": {
+        "git_blob": "aab842a9da5e052115cac89b5229f2aa68f8e4e7",
+        "bytes": 3238,
+        "sha256": "4f4f31795a5198bffccf86ba1b7beed33da43e93063dfd0253266e8d1626d8e2"
+      },
+      "module": "P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore"
+    },
+    {
+      "name": "norm",
+      "start_utf8": 283,
+      "end_utf8": 443,
+      "body": "def norm : Word → Nat → Word × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n      let rest := norm xs ((x + e) / 10)\n      ((x + e) % 10 :: rest.1, rest.2)\n\n",
+      "pin": {
+        "git_blob": "e2ec06c68ab75c0246a6aba092501d82d547fa20",
+        "bytes": 160,
+        "sha256": "59961724cd0572570f4d5ecc20e4672f2340fce9d249dc82c3420df8c6cb35d5"
+      },
+      "source": {
+        "git_blob": "aab842a9da5e052115cac89b5229f2aa68f8e4e7",
+        "bytes": 3238,
+        "sha256": "4f4f31795a5198bffccf86ba1b7beed33da43e93063dfd0253266e8d1626d8e2"
+      },
+      "module": "P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore"
+    },
+    {
+      "name": "trim",
+      "start_utf8": 603,
+      "end_utf8": 694,
+      "body": "def trim (c : Nat) (w : Word) : Word :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+      "pin": {
+        "git_blob": "952211fd31fe157501aca647850a8e3ba4f3615e",
+        "bytes": 91,
+        "sha256": "71b1d89b01af5938b3b9b1e19bdb840f449f19f518a79a21e2a838234eb29ca8"
+      },
+      "source": {
+        "git_blob": "aab842a9da5e052115cac89b5229f2aa68f8e4e7",
+        "bytes": 3238,
+        "sha256": "4f4f31795a5198bffccf86ba1b7beed33da43e93063dfd0253266e8d1626d8e2"
+      },
+      "module": "P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore"
+    }
+  ],
+  "checks": [
+    {
+      "name": "whole source exact readback",
+      "pass": true
+    },
+    {
+      "name": "selected source identity",
+      "pass": true
+    },
+    {
+      "name": "whole original source P196.Core.OuterCharge",
+      "pass": true
+    },
+    {
+      "name": "whole original source P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge",
+      "pass": true
+    },
+    {
+      "name": "whole original source P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge",
+      "pass": true
+    },
+    {
+      "name": "whole original source P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail",
+      "pass": true
+    },
+    {
+      "name": "whole original source P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail",
+      "pass": true
+    },
+    {
+      "name": "whole original source P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Core.OuterCharge.normalize",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Core.OuterCharge.trim",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Core.OuterCharge.step",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge.Bounded",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge.norm_carry_bound",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge.rawWord",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge.raw_length",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge.raw_bounded",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge.trim_last",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge.trim_bounded",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail.norm_snoc",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail.norm_digits_length",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail.zipWith_add_snoc",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore.Word",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore.norm",
+      "pass": true
+    },
+    {
+      "name": "consumed original region P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore.trim",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header normalize_eq_norm",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header core_step_raw",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header core_step_bounded",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header trim_snoc_phase",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header trim_keep_terminal",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header raw_flat_suffix",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header raw_growing_suffix",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header flat_six_terminal",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header flat_twelve_terminal",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header growing_length_of_terminal",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header six_flat_twelve_grow_length",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header twelve_flat_six_grow_length",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header canonical_six_flat_growing_pair_length",
+      "pass": true
+    },
+    {
+      "name": "whole own declaration and header canonical_twelve_flat_growing_pair_length",
+      "pass": true
+    },
+    {
+      "name": "fourteen own declarations",
+      "pass": true
+    },
+    {
+      "name": "two public length endpoints",
+      "pass": true
+    },
+    {
+      "name": "exact two audit names",
+      "pass": true
+    },
+    {
+      "name": "Core normalizer identity proved recursively",
+      "pass": true
+    },
+    {
+      "name": "actual0 clock in flat suffix",
+      "pass": true
+    },
+    {
+      "name": "actual1 clock in growing suffix",
+      "pass": true
+    },
+    {
+      "name": "no original existential clock formula used",
+      "pass": true
+    },
+    {
+      "name": "six terminal guard explicit",
+      "pass": true
+    },
+    {
+      "name": "twelve terminal guard explicit",
+      "pass": true
+    },
+    {
+      "name": "canonical trims explicit",
+      "pass": true
+    },
+    {
+      "name": "both exact middle clocks",
+      "pass": true
+    },
+    {
+      "name": "no decisions or admitted proof",
+      "pass": true
+    },
+    {
+      "name": "no new scan or predicate definition",
+      "pass": true
+    },
+    {
+      "name": "no finite enumeration syntax",
+      "pass": true
+    },
+    {
+      "name": "serial elaboration",
+      "pass": true
+    }
+  ],
+  "check_count": 53,
+  "failed": 0,
+  "findings": [
+    "Core.normalize and Agent6.norm are identified by their two exact recursive clauses; no name-based object compatibility is assumed.",
+    "Core.trim and Agent6.trim have identical defining bodies. The Core/Agent19 raw correspondence is proved separately at bulk6 and12.",
+    "Original bounded reverse-carry output is0 or1, making Core's '=1' branch agree with the old raw map's Boolean '=0' branch.",
+    "The flat raw suffix uses the exact actual reverse-normalizer clock0. Its last two entries are the unshifted low/high digit sum and c+(b+a)/10-10*k+t.",
+    "The growing raw suffix uses the exact actual reverse-normalizer clock1. Its final entry is c+(b+a)/10-10*k+(b+k)%10.",
+    "Both suffix identities reuse original norm_snoc and zipWith_add_snoc; they do not instantiate an existential mu as the actual clock.",
+    "For sourcebulk6 and low carry0, the raw tail12 is removed once; the preceding coefficient is2*b+a>=4 and differs from12 because canonical b!=6.",
+    "For sourcebulk6 and low carry1, the raw tail13 survives; the middle cap grows by one.",
+    "For the following growingbulk12, terminal6 is possible only for middle terminal3 or12; both are excluded. Thus growing trim is empty.",
+    "For sourcebulk12 and low carry0, raw tail5 survives.",
+    "For sourcebulk12 and low carry1, the preceding raw coefficient is2*b+a-19, including the b9/a1 boundary0. Canonical b!=12 prevents a second6 trim.",
+    "The latter coefficient15 would require b17/a0, excluded by the explicit source terminal upper bound16.",
+    "For the following growingbulk6, terminal12 is possible only for middle terminal6 or15; both are excluded.",
+    "Original raw_bounded and trim_bounded supply the complete middle bound, including its actual prefix carry. No old bound proof is rebuilt.",
+    "Each flat step loses at most one of its |B|+1 raw entries; each following growing step loses none. The pair cap length is at least|B|+1.",
+    "Both public endpoints preserve exact Core clocks, canonical trim and a nonempty terminal guard. Neither image membership nor persistence follows merely from these source statements.",
+    "The source does not import or evaluate the pending d1 suffix theorem. Frontier's separate actual-cap bridge is required to derive the public guards from physical history."
+  ],
+  "finding_count": 17,
+  "prior_art": {
+    "source_search_author": {
+      "git_blob": "beef4cb773cc75d81c57a056f596734fae8f45b3",
+      "bytes": 100727,
+      "sha256": "6f670cd58976e4b01cfa612ac4ae6a8894ab6c08b541df0fd91108773a90c5ac"
+    },
+    "role": "Original Agent19 raw/trim and Agent110 norm/zip statements are reused. The old boundary predicate and its no-period-two certificate are not invoked or evaluated.",
+    "old_raw_tail_qualification": "raw_tail's existential mu is not asserted to be the current clock. New clock-specific suffix statements avoid that gap.",
+    "trim_helpers": "Two elementary trim reductions are source-level namespace adaptations of the already-written, still-unentered 34553 private helpers; no accepted object was rebuilt."
+  },
+  "physical_integration": {
+    "suffix_source": {
+      "git_blob": "d1c99b400945145b692b39298fee8c1d12c53715",
+      "bytes": 7056,
+      "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+    },
+    "suffix_peer_root_report": {
+      "git_blob": "ac6e0cb1c5b0a372f51a03aa29f3c7c4b3a44fb1",
+      "checks": 36,
+      "findings": 12,
+      "status": "ROOT_REPORTED_CLOSED_SOURCE_REVIEW"
+    },
+    "actual_cap_bridge_owner": "/root/recovered_frontier",
+    "final_deficit_owner": "/root",
+    "supplied_image_membership": false,
+    "supplied_all_time_stock": false
+  },
+  "native_readiness": {
+    "status": "HELD_IMPORTED_OBJECT_CUSTODY_AND_NEW_SOURCE_REVIEW",
+    "direct_imports": [
+      "P196.Core.OuterCharge",
+      "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge",
+      "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge"
+    ],
+    "read_transitive_sources": [
+      "P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail",
+      "P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail",
+      "P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore"
+    ],
+    "old_transitive_unqualified": "RawBridge also imports P196.Drafts.ReturnCertificates.TwoStepReturn.BoundaryArithmetic. Its defining body/object was not acquired or evaluated in this task.",
+    "qualification": "Whole source identities and exact used interfaces are bound. Imported native object identities are not claimed here; preserve original accepted-provider custody and do not rebuild suppliers."
+  },
+  "scope_limits": [
+    "No actual196 entry or conclusion.",
+    "No arbitrary all-time actual history excluded after protected stock is lost.",
+    "No replacement of canonical terminal guards by boundedness or zero charge.",
+    "No source change to d1, cf3, existing cap families or original providers."
+  ],
+  "operations": {
+    "new_Lean_sources": 1,
+    "source_reads_existing_definitions": 6,
+    "metadata_checks": 53,
+    "native_calls": 0,
+    "official_checker_calls": 0,
+    "old_boundary_predicate_evaluations": 0,
+    "cap_or_graph_census": 0,
+    "accepted_provider_builds": 0,
+    "binary_reads": 0,
+    "host_probes": 0,
+    "branch_or_workflow_mutations": 0,
+    "original_archive_requests": 0
+  },
+  "native965_boundary": "cf3 sole conditional first-run ownership remains unchanged; this new module is not selected or authorized for a duplicate cf3 run."
+}

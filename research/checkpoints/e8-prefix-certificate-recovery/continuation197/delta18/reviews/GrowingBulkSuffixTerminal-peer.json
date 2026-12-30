@@ -1,0 +1,335 @@
+{
+  "schema": "p196-root197-growing-suffix-root-independent-peer-v1",
+  "status": "CLOSED_SOURCE_API_REVIEW_NATIVE_UNENTERED",
+  "source": {
+    "git_blob_sha": "d1c99b400945145b692b39298fee8c1d12c53715",
+    "bytes": 7056,
+    "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+  },
+  "author": {
+    "git_blob_sha": "beef4cb773cc75d81c57a056f596734fae8f45b3",
+    "bytes": 100727,
+    "sha256": "6f670cd58976e4b01cfa612ac4ae6a8894ab6c08b541df0fd91108773a90c5ac"
+  },
+  "complete_source": "import P196.Foundations.LychrelDigitSums\n\n/-! Backward residuals through one original growing row.\nThe source bulk6/12 gives residual6/3, respectively. A suffix of doubled\nresidual coefficients transports that residual outward. All ports belong\nto the same actual row; no cap representation or persistence is inferred. -/\nnamespace NeutralNineCap.GrowingBulkSuffixTerminal\nopen DecimalDigits FoldedDecimal\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate theorem reverse_residual_arithmetic\n    (x e eNext f fNext a b r : Nat)\n    (he : e≤1) (hE : eNext≤1) (hf : f≤1) (ha : a≤9)\n    (hr0 : 1≤r) (hr9 : r≤9)\n    (hlow : a+10*eNext=x+e)\n    (hhigh : b+10*f=x+fNext)\n    (hresidual : b+eNext=r+fNext) :\n    eNext=f ∧ a+eNext=r+e := by\n  have hmatch : eNext=f := by omega\n  exact ⟨hmatch,by omega⟩\n\n/-- The inner reflected residual identifies the actual outgoing carries\nand determines the low-digit residual at the same source column. -/\ntheorem actual_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi : i<L) (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i)) :\n    carry q (i+1)=carry q (L-i) ∧\n      output q i+carry q (i+1)=r+carry q i := by\n  have he:=carry_bounded q L hAd.2.2.1 i (by omega)\n  have hE:=carry_bounded q L hAd.2.2.1 (i+1) (by omega)\n  have hf:=carry_bounded q L hAd.2.2.1 (L-i) (by omega)\n  have ha:=output_bounded q i\n  have hlow:=column_equation q i\n  have hsym:=hAd.2.2.2.1 i hi\n  have hind : L-1-i+1=L-i := by omega\n  have hhigh : output q (L-1-i)+10*carry q (L-i)=\n      q i+carry q (L-1-i) := by\n    simpa only [hind,← hsym] using column_equation q (L-1-i)\n  exact reverse_residual_arithmetic\n    (q i) (carry q i) (carry q (i+1))\n    (carry q (L-i)) (carry q (L-1-i))\n    (output q i) (output q (L-1-i)) r\n    he hE hf ha hr0 hr9 hlow hhigh hresidual\n\n/-- A successor coefficient2*r transports residualr one position outward\nalong the same original growing row. -/\ntheorem growing_double_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi0 : 0<i) (hi : i<L) (hg : carry q L=1)\n    (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i))\n    (hdouble : nextColumns q L i=2*r) :\n    output q (L-i)+carry q i=r+carry q (L-i) := by\n  have hr:=actual_reverse_residual L q hAd i hi r hr0 hr9 hresidual\n  have hj : L-i<L := by omega\n  have hc : nextColumns q L i=output q i+output q (L-i) := by\n    simpa only [output,extended,if_pos hj] using\n      folded_emission_overflow q L i hi hg\n  omega\n\nprivate theorem source_bulk_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (c r : Nat) (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (k : Nat) (hk : k<L) (hstock : q k=c) :\n    output q (L-1-k)+carry q (k+1)=\n      r+carry q (L-1-k) := by\n  have he:=carry_bounded q L hAd.2.2.1 k (by omega)\n  have hf:=carry_bounded q L hAd.2.2.1 (L-1-k) (by omega)\n  have hsym:=hAd.2.2.2.1 k hk\n  rcases hbulk with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩\n  all_goals\n    simp only [output,carry,← hsym,hstock]\n    omega\n\nprivate theorem suffix_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (hr0 : 1≤r) (hr9 : r≤9) (j d : Nat)\n    (hbound : j+d<L) (hstock : q (j+d)=c)\n    (hsuffix : ∀ i, j<i → i≤j+d → nextColumns q L i=2*r) :\n    output q (L-1-j)+carry q (j+1)=\n      r+carry q (L-1-j) := by\n  induction d generalizing j with\n  | zero =>\n    have hj : j<L := by omega\n    have hstock' : q j=c := by\n      simpa only [Nat.add_zero] using hstock\n    exact source_bulk_residual L q hAd c r hbulk j hj hstock'\n  | succ d ih =>\n    have hsum : (j+1)+d=j+(d+1) := by omega\n    have hbound' : (j+1)+d<L := by omega\n    have hstock' : q ((j+1)+d)=c := by\n      simpa only [hsum] using hstock\n    have hsuffix' : ∀ i, j+1<i → i≤(j+1)+d →\n        nextColumns q L i=2*r := by\n      intro i hi hik\n      exact hsuffix i (by omega) (by omega)\n    have hr:=ih (j+1) hbound' hstock' hsuffix'\n    have hb:=growing_double_reverse_residual L q hAd (j+1)\n      (by omega) (by omega) hg r hr0 hr9 hr\n      (hsuffix (j+1) (by omega) (by omega))\n    simpa only [show L-(j+1)=L-1-j by omega] using hb\n\n/-- Arbitrarily many successor bulk cells may be removed: the preceding\nactual coefficient remains in [r-1,r+10]. Only one source bulk cell at k\nis needed, and j=0 is included. -/\ntheorem growing_bulk_suffix_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (j k : Nat) (hjk : j≤k) (hk : k<L) (hstock : q k=c)\n    (hsuffix : ∀ i, j<i → i≤k → nextColumns q L i=2*r) :\n    r-1≤nextColumns q L j ∧ nextColumns q L j≤r+10 := by\n  have hr0 : 1≤r := by rcases hbulk with h | h <;> omega\n  have hr9 : r≤9 := by rcases hbulk with h | h <;> omega\n  have hsum : j+(k-j)=k := by omega\n  have hr:=suffix_residual L q hAd hg c r hbulk hr0 hr9 j (k-j) (by omega)\n    (by simpa only [hsum] using hstock)\n    (by intro i hi hik; exact hsuffix i hi (by omega))\n  have hj : j<L := by omega\n  have hl:=actual_reverse_residual L q hAd j hj r hr0 hr9 hr\n  have he:=carry_bounded q L hAd.2.2.1 j (by omega)\n  have hE:=carry_bounded q L hAd.2.2.1 (j+1) (by omega)\n  have hx : extended q L (L-j)≤9 := by\n    unfold extended\n    split\n    · exact output_bounded q (L-j)\n    · rw [hg]\n      omega\n  have hc : nextColumns q L j=output q j+extended q L (L-j) := by\n    simpa only [output] using folded_emission_overflow q L j hj hg\n  omega\n\n/-- Sourcebulk12, growing step, targetbulk6: the surviving actual\nterminal coefficient is between2 and13. -/\ntheorem growing_twelve_six_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=12)\n    (hsix : ∀ i, j<i → i≤k → nextColumns q L i=6) :\n    2≤nextColumns q L j ∧ nextColumns q L j≤13 := by\n  exact growing_bulk_suffix_terminal_bounds L q hAd hg 12 3\n    (Or.inl ⟨rfl,rfl⟩) j k hjk hk hstock hsix\n\n/-- Sourcebulk6, growing step, targetbulk12: the surviving actual\nterminal coefficient is between5 and16. -/\ntheorem growing_six_twelve_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=6)\n    (htwelve : ∀ i, j<i → i≤k → nextColumns q L i=12) :\n    5≤nextColumns q L j ∧ nextColumns q L j≤16 := by\n  exact growing_bulk_suffix_terminal_bounds L q hAd hg 6 6\n    (Or.inr ⟨rfl,rfl⟩) j k hjk hk hstock htwelve\n\n#print axioms actual_reverse_residual\n#print axioms growing_double_reverse_residual\n#print axioms growing_bulk_suffix_terminal_bounds\n#print axioms growing_twelve_six_suffix_bounds\n#print axioms growing_six_twelve_suffix_bounds\nend NeutralNineCap.GrowingBulkSuffixTerminal\n",
+  "full_public_headers": [
+    {
+      "name": "actual_reverse_residual",
+      "header": "theorem actual_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi : i<L) (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i)) :\n    carry q (i+1)=carry q (L-i) ∧\n      output q i+carry q (i+1)=r+carry q i",
+      "pin": {
+        "git_blob": "818e1f51f9ddee29cdfc56ae7d8d758fdbd0f1f1",
+        "bytes": 302,
+        "sha256": "2ea96937cbf542b4cf13971f9cf21e166de7c8df6f707a7c30a2059635f35226"
+      }
+    },
+    {
+      "name": "growing_double_reverse_residual",
+      "header": "theorem growing_double_reverse_residual\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (i : Nat) (hi0 : 0<i) (hi : i<L) (hg : carry q L=1)\n    (r : Nat) (hr0 : 1≤r) (hr9 : r≤9)\n    (hresidual : output q (L-1-i)+carry q (i+1)=\n      r+carry q (L-1-i))\n    (hdouble : nextColumns q L i=2*r) :\n    output q (L-i)+carry q i=r+carry q (L-i)",
+      "pin": {
+        "git_blob": "8d213ea1fd97affab32c6220a57fa69cd37eef26",
+        "bytes": 349,
+        "sha256": "7ba52de0fd598bf4e2905a8d47b4e00480431444a6a574a3c7c21feab5235ba7"
+      }
+    },
+    {
+      "name": "growing_bulk_suffix_terminal_bounds",
+      "header": "theorem growing_bulk_suffix_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (j k : Nat) (hjk : j≤k) (hk : k<L) (hstock : q k=c)\n    (hsuffix : ∀ i, j<i → i≤k → nextColumns q L i=2*r) :\n    r-1≤nextColumns q L j ∧ nextColumns q L j≤r+10",
+      "pin": {
+        "git_blob": "cf2da07b4d7b8fcc68fdbc407277735f83727cce",
+        "bytes": 358,
+        "sha256": "182dc508712dc8e46712cb08760dbbe1cabe98dc50d463b67743687764b7d7a8"
+      }
+    },
+    {
+      "name": "growing_twelve_six_suffix_bounds",
+      "header": "theorem growing_twelve_six_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=12)\n    (hsix : ∀ i, j<i → i≤k → nextColumns q L i=6) :\n    2≤nextColumns q L j ∧ nextColumns q L j≤13",
+      "pin": {
+        "git_blob": "0212f9c1f48a7746c4e8a9ef927ccc1590e2c073",
+        "bytes": 288,
+        "sha256": "fbf11b293532104a7db1ddd4ef18d7f0033ef2931fcc3d2897136de6572ebd78"
+      }
+    },
+    {
+      "name": "growing_six_twelve_suffix_bounds",
+      "header": "theorem growing_six_twelve_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=6)\n    (htwelve : ∀ i, j<i → i≤k → nextColumns q L i=12) :\n    5≤nextColumns q L j ∧ nextColumns q L j≤16",
+      "pin": {
+        "git_blob": "d0e3806b45320056ab5735c8c5b6d5ded4ab1ecc",
+        "bytes": 291,
+        "sha256": "16e74536037202f88f9ed8758676ca767ac70fa27542ea5391d9d31f6f066652"
+      }
+    }
+  ],
+  "original_foundation_regions": [
+    {
+      "name": "Admissible",
+      "start_utf8": 59153,
+      "end_utf8": 59361,
+      "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n",
+      "pin": {
+        "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+        "bytes": 208,
+        "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+      }
+    },
+    {
+      "name": "carry",
+      "start_utf8": 19237,
+      "end_utf8": 19327,
+      "body": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n",
+      "pin": {
+        "git_blob": "e652008743bbe860faa17e2ccf14f8de7a75d995",
+        "bytes": 90,
+        "sha256": "93cedad3610b734fe1796be03838889cdec821f10643ef9810446c753b5b641f"
+      }
+    },
+    {
+      "name": "output",
+      "start_utf8": 19374,
+      "end_utf8": 19448,
+      "body": "def output (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10\n\n",
+      "pin": {
+        "git_blob": "cc79a491c5de4967959b37e73b009071600305bb",
+        "bytes": 74,
+        "sha256": "72791b833110f91f191847e7e9b966ce8caa24fc7e23c2b5f1f4580ca8d53e21"
+      }
+    },
+    {
+      "name": "extended",
+      "start_utf8": 30550,
+      "end_utf8": 30645,
+      "body": "def extended (q : Nat → Nat) (L i : Nat) : Nat :=\n  if i < L then output q i else carry q L\n\n",
+      "pin": {
+        "git_blob": "d18672467830aaf56a5e79b7212319e210b4f6e1",
+        "bytes": 95,
+        "sha256": "92d453aa9c32e03b116bc2a55b7a578db426780335aa9a2057009126434f80a4"
+      }
+    },
+    {
+      "name": "nextColumns",
+      "start_utf8": 43686,
+      "end_utf8": 43841,
+      "body": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i\n\n",
+      "pin": {
+        "git_blob": "ed6bf5c648cc8bb9ff85228341a2b19e13c87a6e",
+        "bytes": 155,
+        "sha256": "f36ba5290dd3acdc2ae36a4bba953d24a4ab80fd84f2472c5caf93721d99e29f"
+      }
+    },
+    {
+      "name": "carry_bounded",
+      "start_utf8": 20103,
+      "end_utf8": 20426,
+      "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+      "pin": {
+        "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+        "bytes": 323,
+        "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+      }
+    },
+    {
+      "name": "output_bounded",
+      "start_utf8": 20426,
+      "end_utf8": 20532,
+      "body": "theorem output_bounded (q : Nat → Nat) (i : Nat) : output q i ≤ 9 := by\n  simp only [output]\n  omega\n\n",
+      "pin": {
+        "git_blob": "91b411a31de551a311fdc74f7ff13c2233009b46",
+        "bytes": 106,
+        "sha256": "72723e8523220edb3ebb2141f85c277811cc89a1e4288da2b6d0bb4c447d7de0"
+      }
+    },
+    {
+      "name": "column_equation",
+      "start_utf8": 19930,
+      "end_utf8": 20103,
+      "body": "theorem column_equation (q : Nat → Nat) (i : Nat) :\n    output q i + 10 * carry q (i + 1) = q i + carry q i := by\n  simp only [output, carry]\n  exact Nat.mod_add_div _ _\n\n",
+      "pin": {
+        "git_blob": "162fb5c66b1bfbd2c7d1595e4df8e55d7d041f50",
+        "bytes": 173,
+        "sha256": "c7cb681a9b491717f31d5ad33c5fc08a696a35d03a1ce9bfa4f3b323bcc26583"
+      }
+    },
+    {
+      "name": "folded_emission_overflow",
+      "start_utf8": 48570,
+      "end_utf8": 48889,
+      "body": "theorem folded_emission_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hc : carry q L = 1) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + extended q L (L - i) := by\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, extended, hi, if_pos, output]\n\n",
+      "pin": {
+        "git_blob": "67978f1b3d1f6e5d970f1ccc6c6cd50add4163e1",
+        "bytes": 319,
+        "sha256": "4a55eab399457cf7edb0eba2eacc548d4b5e9c7aadeb98db0920c160bd185799"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "label": "complete source equals author",
+      "pass": true
+    },
+    {
+      "label": "selected source exact hash",
+      "pass": true
+    },
+    {
+      "label": "sole canonical Foundation import",
+      "pass": true
+    },
+    {
+      "label": "forbidden proof tokens absent",
+      "pass": true
+    },
+    {
+      "label": "eight declarations",
+      "pass": true
+    },
+    {
+      "label": "five public contracts",
+      "pass": true
+    },
+    {
+      "label": "reverse_residual_arithmetic exact body and offset",
+      "pass": true
+    },
+    {
+      "label": "reverse_residual_arithmetic header",
+      "pass": true
+    },
+    {
+      "label": "actual_reverse_residual exact body and offset",
+      "pass": true
+    },
+    {
+      "label": "actual_reverse_residual header",
+      "pass": true
+    },
+    {
+      "label": "growing_double_reverse_residual exact body and offset",
+      "pass": true
+    },
+    {
+      "label": "growing_double_reverse_residual header",
+      "pass": true
+    },
+    {
+      "label": "source_bulk_residual exact body and offset",
+      "pass": true
+    },
+    {
+      "label": "source_bulk_residual header",
+      "pass": true
+    },
+    {
+      "label": "suffix_residual exact body and offset",
+      "pass": true
+    },
+    {
+      "label": "suffix_residual header",
+      "pass": true
+    },
+    {
+      "label": "growing_bulk_suffix_terminal_bounds exact body and offset",
+      "pass": true
+    },
+    {
+      "label": "growing_bulk_suffix_terminal_bounds header",
+      "pass": true
+    },
+    {
+      "label": "growing_twelve_six_suffix_bounds exact body and offset",
+      "pass": true
+    },
+    {
+      "label": "growing_twelve_six_suffix_bounds header",
+      "pass": true
+    },
+    {
+      "label": "growing_six_twelve_suffix_bounds exact body and offset",
+      "pass": true
+    },
+    {
+      "label": "growing_six_twelve_suffix_bounds header",
+      "pass": true
+    },
+    {
+      "label": "actual_reverse_residual public full header",
+      "pass": true
+    },
+    {
+      "label": "growing_double_reverse_residual public full header",
+      "pass": true
+    },
+    {
+      "label": "growing_bulk_suffix_terminal_bounds public full header",
+      "pass": true
+    },
+    {
+      "label": "growing_twelve_six_suffix_bounds public full header",
+      "pass": true
+    },
+    {
+      "label": "growing_six_twelve_suffix_bounds public full header",
+      "pass": true
+    },
+    {
+      "label": "Foundation Admissible exact region",
+      "pass": true
+    },
+    {
+      "label": "Foundation carry exact region",
+      "pass": true
+    },
+    {
+      "label": "Foundation output exact region",
+      "pass": true
+    },
+    {
+      "label": "Foundation extended exact region",
+      "pass": true
+    },
+    {
+      "label": "Foundation nextColumns exact region",
+      "pass": true
+    },
+    {
+      "label": "Foundation carry_bounded exact region",
+      "pass": true
+    },
+    {
+      "label": "Foundation output_bounded exact region",
+      "pass": true
+    },
+    {
+      "label": "Foundation column_equation exact region",
+      "pass": true
+    },
+    {
+      "label": "Foundation folded_emission_overflow exact region",
+      "pass": true
+    }
+  ],
+  "check_count": 36,
+  "findings": [
+    "Scalar elimination gives a+11*eNext=r+10*f+e. eNext=0,f=1 forces a>=11; eNext=1,f=0 forces a+11<=10. Explicit bit/digit/range bounds exclude both, hence eNext=f and a+eNext=r+e.",
+    "All ports are actual carry q at i,i+1,L-i,L-1-i. Source symmetry and i<L bind the reflected high equation to the SAME q i.",
+    "For i>0, original growing emission plus target2*r transports the residual outward exactly; no free reflected bit is selected.",
+    "At source q k=12, outgoing low carry1 and reflected output2+incoming carry give residual3.",
+    "At source q k=6, outgoing low carry0 and reflected output6+incoming carry give residual6.",
+    "Suffix induction generalizes j while decreasing arbitrary d=k-j. The same endpoint k=(j+1)+d is retained and target at j+1 is the actual quantified suffix cell.",
+    "The residual gives r-1<=low output<=r+1; the other growing summand<=9 gives terminal in[r-1,r+10].",
+    "j=0 is included correctly: extended q L L is the actual growth carry1, not zero. The original emission identity remains valid.",
+    "Specializations(c,r)=(12,3) and(6,6) yield[2,13] and[5,16], respectively, covering both phase alignments.",
+    "Only accepted Foundation source8a865/object63f80c is consumed; no binary/provider build or accepted replay occurred.",
+    "Normalized cap identity/nonemptiness is NOT asserted. A sound physical-row representation and exact trimming suffix remain required to apply this to a Charge.step cap.",
+    "No pair-length, finite-reserve,196-entry or all-time result is supplied. Exhaustion of a finite protected stock can let the original orbit leave this representation."
+  ],
+  "finding_count": 12,
+  "source_corrections": 0,
+  "native": {
+    "compiler": 0,
+    "checker": 0,
+    "accepted_replays": 0,
+    "provider_rebuilds": 0,
+    "table_evaluations": 0,
+    "status": "UNENTERED"
+  },
+  "scope": "Symbolic original-row interval claims, source review only; no kernel acceptance."
+}
