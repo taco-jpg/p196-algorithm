@@ -1,5 +1,5 @@
 import P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_7.Scalars
-import P196.N228ClosingPrefix.Core
+import P196.ThreeLapSeamCycles.ClosingRootPrefixes.ClosingPair.Core
 
 namespace N228ClosingPrefix87
 open N152CarrySeparation NeutralRunInverse

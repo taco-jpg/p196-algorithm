@@ -13,6 +13,7 @@ import git_evidence_reuse as files
 from audit_relocated_lean_sources import (
     DIGEST40, PRECOMPILE_MANIFEST, PRECOMPILE_SOURCE, PRECOMPILE_SOURCE_COMMIT,
     digest, eligible_path, exact_mapping, identity, safe_repo_path,
+    d64b_closing_source_pin,
 )
 
 LEDGER = "docs/audit/preservation_changes.json"
@@ -141,7 +142,8 @@ def collect_requests(root, moves):
         if not p.is_file() or p.is_symlink():
             continue
         try:
-            value = json.loads(p.read_bytes())
+            raw = p.read_bytes()
+            value = json.loads(raw)
         except (ValueError, UnicodeError):
             continue  # normal gate will reject malformed manifests
         refs = set(references(value, moves))
@@ -154,6 +156,10 @@ def collect_requests(root, moves):
             matched[name] = refs
             pins.update((commit, old) for commit, old in explicit_pins(value, moves) if old in refs)
             pins.update((commit, old) for commit, old in historical.get(name, set()) if old in refs)
+            for old in refs:
+                pin = d64b_closing_source_pin(name, old, raw)
+                if pin is not None:
+                    pins.add((pin, old))
     return matched, pins
 
 

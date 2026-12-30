@@ -81,3 +81,21 @@ class RelocatedAuditTests(unittest.TestCase):
         self.ledger["path_mappings"].append(dict(original_prefix=self.old,current_prefix=self.dep))
         self.current_files["docs/audit/preservation_changes.json"]=json.dumps(self.ledger).encode()
         self.assertEqual(self.check()["status"],"missing")
+
+
+class ExactD64bClosingPinTests(unittest.TestCase):
+    def test_content_bound_source_commit(self):
+        name="research/checkpoints/example/source_manifest.json"
+        target="lean/P196/Old/Basic.lean"
+        commit="1"*40
+        row={"git_blob":"2"*40,"sha256":"3"*64,"bytes":123}
+        raw=json.dumps({"accepted_source_commits":[commit],"files":{target:row}}).encode()
+        git,sha,_=h.identity(raw)
+        fixture={name:{"manifest_git":git,"manifest_sha256":sha,"pin":commit,
+                       "declared_field":"accepted_source_commits",
+                       "rows":{target:(row["git_blob"],row["sha256"],row["bytes"])}}}
+        with patch.object(h,"D64B_CLOSING_SOURCE_PINS",fixture):
+            self.assertEqual(h.d64b_closing_source_pin(name,target,raw),commit)
+            self.assertIsNone(h.d64b_closing_source_pin(name,target+"x",raw))
+            with self.assertRaises(ValueError):
+                h.d64b_closing_source_pin(name,target,raw+b" ")

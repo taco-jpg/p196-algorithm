@@ -1,6 +1,6 @@
 import P196.NeutralNineCap.CompatiblePair17413
 import P196.NeutralNineCap.AutomaticWidth
-import P196.N228ClosingTail.RootSuffixThird
+import P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffixThird
 
 /-!
 Transport of the original three-cell suffix necessity to the free RIGHT cap.

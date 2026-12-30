@@ -1,4 +1,4 @@
-import P196.N228ClosingTail.RootSuffixThird
+import P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffixThird
 import P196.ThreeLapSeamCycles.ReturningRootPairs.OpeningHeads
 import P196.SeamPeriod76.DeterministicSuccessor.WidthControl
 

@@ -2459,7 +2459,7 @@ def historical_document_tool(root, manifest, target):
 def run(verify_generated=False):
     from source_coverage import document_moves
     moved_documents = document_moves(ROOT)
-    from audit_relocated_lean_sources import RelocatedLeanAudit
+    from audit_relocated_lean_sources import RelocatedLeanAudit, D64B_CLOSING_SOURCE_PINS, d64b_closing_source_pin
     relocated_lean = RelocatedLeanAudit(ROOT)
     from audit_historical_organization import HistoricalOrganizationAudit
     historical_organization = HistoricalOrganizationAudit(ROOT)
@@ -2662,8 +2662,11 @@ def run(verify_generated=False):
                 check(name, Path(old).name, row["sha256"], row.get("bytes"), old)
             schema = "historical absolute frozen paths"
         elif isinstance(value, dict) and isinstance(value.get("files"), dict) and not strict_packet:
+            bound = (ROOT / name).read_bytes() if name in D64B_CLOSING_SOURCE_PINS else None
             for target, row in value["files"].items():
-                check(name, target, row.get("sha256"), row.get("bytes"))
+                pin = d64b_closing_source_pin(name, target, bound) if bound is not None else None
+                check(name, target, row.get("sha256"), row.get("bytes"),
+                      snapshot=pin, expected_git_blob=row.get("git_blob") if pin is not None else None)
             schema = "relative file hash map"
         elif name == "research/checkpoints/494839-w20-paired-ends/MANIFEST.json":
             # Preserve the pre-verification manifest. The frozen Lean text was

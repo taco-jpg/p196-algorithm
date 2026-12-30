@@ -1,4 +1,4 @@
-import P196.N228ClosingPrefix174.OddStrict
+import P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix17_4.OddStrict
 import Lean
 
 /-!
@@ -25,7 +25,7 @@ private theorem no1715_prefix_formula :
          (b+a/10)%10+(a+(b+(c+k)/10)/10)%10,
          (c+(b+a/10)/10)%10+(b+(c+k)/10)%10] := by
   run_tac
-    let n := Lean.mkPrivateNameCore `P196.N228ClosingPrefix.Core
+    let n := Lean.mkPrivateNameCore `P196.ThreeLapSeamCycles.ClosingRootPrefixes.ClosingPair.Core
       `N228ClosingPrefix.prefix74_formula
     Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
 

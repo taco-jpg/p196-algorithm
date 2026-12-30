@@ -1,7 +1,7 @@
 import P196.ThreeLapSeamCycles.ReturningRootPairs.OpeningHeads
 import P196.ThreeLapSeamCycles.ReturningRootPairs.SharpClosing
 import P196.ThreeLapSeamCycles.ReturningRootPairs.SharpOpening
-import P196.N228ClosingPrefix.First228
+import P196.ThreeLapSeamCycles.ClosingRootPrefixes.ClosingPair.First228
 
 namespace N228ReturningRootPairs
 open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge

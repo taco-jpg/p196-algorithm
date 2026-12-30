@@ -1,4 +1,4 @@
-import P196.N228ClosingPrefix174.OddStrict
+import P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix17_4.OddStrict
 import P196.ThreeLapSeamCycles.OpeningRootPrefixes.Prefix17_4_13_5_9.Basic
 
 namespace N228ClosingPrefix174

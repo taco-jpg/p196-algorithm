@@ -1,4 +1,4 @@
-import P196.N228ClosingPrefix.Core
+import P196.ThreeLapSeamCycles.ClosingRootPrefixes.ClosingPair.Core
 
 namespace N228ClosingPrefix174
 open N152CarrySeparation NeutralRunInverse

@@ -1,4 +1,4 @@
-import P196.N228ClosingPrefix.Core
+import P196.ThreeLapSeamCycles.ClosingRootPrefixes.ClosingPair.Core
 import P196.ThreeLapSeamCycles.ClosingRootPrefixes.Pair18_14.Scalar
 
 namespace N228ClosingPair1814

@@ -1,4 +1,4 @@
-import P196.N228ClosingPrefix174.Core
+import P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix17_4.Core
 import P196.SeamPeriod76.LiteralCheckerBridge.PeriodicAdapter
 
 namespace N228ClosingPrefix174

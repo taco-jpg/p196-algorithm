@@ -1,4 +1,4 @@
-import P196.N228ClosingTail.RootSuffixThird
+import P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffixThird
 import Lean
 
 /-!
@@ -28,14 +28,14 @@ def FourthLastAllowed (e d : Nat) : Prop :=
 private theorem suffix4_split_last :
     ∀ (A : List Nat), A≠[] → ∃ B a, A=B++[a] := by
   run_tac
-    let n := Lean.mkPrivateNameCore `P196.N228ClosingTail.RootSuffix
+    let n := Lean.mkPrivateNameCore `P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffix
       `N228ClosingTail.split_last
     Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
 
 private theorem suffix4_snoc_inj :
     ∀ (A B : List Nat) (a b : Nat), A++[a]=B++[b] → A=B ∧ a=b := by
   run_tac
-    let n := Lean.mkPrivateNameCore `P196.N228ClosingTail.RootSuffix
+    let n := Lean.mkPrivateNameCore `P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffix
       `N228ClosingTail.snoc_inj
     Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
 
@@ -45,7 +45,7 @@ private theorem suffix4_aligned_snoc :
         NeutralRunInverse.aligned A l ((a+h)/10) ++
           [(a+exitCarry A l)%10+(a+h)%10] := by
   run_tac
-    let n := Lean.mkPrivateNameCore `P196.N228ClosingTail.RootSuffix
+    let n := Lean.mkPrivateNameCore `P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffix
       `N228ClosingTail.aligned_snoc
     Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
 
@@ -55,7 +55,7 @@ private theorem suffix4_shifted_snoc :
         window A l ((a+h)/10) [(a+exitCarry A l)%10] [B] [] ++
           [L+(a+h)%10] := by
   run_tac
-    let n := Lean.mkPrivateNameCore `P196.N228ClosingTail.RootSuffix
+    let n := Lean.mkPrivateNameCore `P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffix
       `N228ClosingTail.shifted_snoc
     Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
 
@@ -64,7 +64,7 @@ private theorem suffix4_aligned_window :
       window A l h [L] [] [R] =
         NeutralRunInverse.aligned A l h ++ [L+R] := by
   run_tac
-    let n := Lean.mkPrivateNameCore `P196.N228ClosingTail.RootSuffix
+    let n := Lean.mkPrivateNameCore `P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffix
       `N228ClosingTail.aligned_window
     Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
 
@@ -72,7 +72,7 @@ private theorem suffix4_double_scalar :
     ∀ (y j : Nat), y+j<10 →
       (y+j)%10+y%10=2*y+j := by
   run_tac
-    let n := Lean.mkPrivateNameCore `P196.N228ClosingTail.RootSuffixThird
+    let n := Lean.mkPrivateNameCore `P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffixThird
       `N228ClosingTail.suffix3_double_scalar
     Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
 
@@ -80,7 +80,7 @@ private theorem suffix4_last_scalar :
     ∀ (c p : Nat), c≤1 → p≤1 →
       (10+c+p)/10+(10+c+1)%10=2 → c=0 := by
   run_tac
-    let n := Lean.mkPrivateNameCore `P196.N228ClosingTail.RootSuffixThird
+    let n := Lean.mkPrivateNameCore `P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffixThird
       `N228ClosingTail.suffix3_last_scalar
     Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
 
@@ -90,7 +90,7 @@ private theorem suffix4_middle_tail_ten :
       Accept f3 Q3 Q4 → Accept f4 Q4 Q5 →
       v=4 ∨ (v=9 ∧ exitCarry G 0=0) ∨ v=13 := by
   run_tac
-    let n := Lean.mkPrivateNameCore `P196.N228ClosingTail.RootSuffixThird
+    let n := Lean.mkPrivateNameCore `P196.ThreeLapSeamCycles.ClosingRootSuffixes.RootSuffixThird
       `N228ClosingTail.suffix3_middle_tail_ten
     Lean.Elab.Tactic.evalTactic (← `(tactic| exact $(Lean.mkIdent n)))
 

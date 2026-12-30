@@ -34,6 +34,78 @@ def require(ok, message):
         raise ValueError(message)
 
 
+# Two original generic files-map manifests predate source relocation. Their
+# recorded source commits are exact, but the old generic dispatcher omitted them.
+# Bind only the exact immutable manifest identities and 14 reviewed N228 rows.
+D64B_CLOSING_SOURCE_PINS = {'research/checkpoints/d64b-accepted85-86-main-20261223/source_manifest.json': {'declared_field': 'source_commit',
+                                                                                'manifest_git': '386903ab28888a908b1b0184de911b9bceeae750',
+                                                                                'manifest_sha256': 'fbc2f3c9cd265ff93d30a443322e56528fffea5bead78071b32c3b74b184fcdf',
+                                                                                'pin': '69597806ce3fc2e9a756762ed30cbf433ec925f8',
+                                                                                'rows': {'lean/P196/N228ClosingPrefix/Core.lean': ('03854646252b204155ed657660846170131c9c04',
+                                                                                                                                   '2f7fdbe09450b5e9f2c0edfc8e4ee807117acca3e6f0de4c0702ae748fd8c740',
+                                                                                                                                   6274),
+                                                                                         'lean/P196/N228ClosingPrefix174/Core.lean': ('dd6d15dc1457eaa8df57bd84f0824d5b6408121f',
+                                                                                                                                      '84bcc89fde9755239f40abd534dcad388c856c47b1f93f612d2bc3a91e8f7a76',
+                                                                                                                                      7618),
+                                                                                         'lean/P196/N228ClosingPrefix174/FifthEven.lean': ('c9aa9c2cf8654b0da1619477cf07fa7bef8f5122',
+                                                                                                                                           '1913d58d8bdf1b751cf4817b4d7de2dbe8429421cdc40f533ce188029e02cb6b',
+                                                                                                                                           9739),
+                                                                                         'lean/P196/N228ClosingPrefix174/First228.lean': ('b9ef31a2a45cb31a6f8ff8c8d4e59989e64efa20',
+                                                                                                                                          'e6cf59cb093f7771660f8370f405ac5efaf133d9b19ea17caf1261302f64e317',
+                                                                                                                                          1765),
+                                                                                         'lean/P196/N228ClosingPrefix174/OddNext.lean': ('a22ca7cc87072bb2445f6955a23c21287c9de5d6',
+                                                                                                                                         'ba8459b0b0e049675de4fd7f7ce15386abafec594284c8b2ba51c410c51de7ac',
+                                                                                                                                         7649),
+                                                                                         'lean/P196/N228ClosingPrefix174/OddStrict.lean': ('c5f490cccd9c0f7fabd2a350d08cb4e3fbfd9fe3',
+                                                                                                                                           '8ab4c63d6d55068b920677124a889d1d36946cec646d80c828358e1d4fc64dbe',
+                                                                                                                                           11314)}},
+ 'research/checkpoints/d64b-whole5-twelve856-main-20261223/source_manifest.json': {'declared_field': 'accepted_source_commits',
+                                                                                   'manifest_git': '68c520bc6c7f947ffa89d720838866c420838df6',
+                                                                                   'manifest_sha256': 'bafa2cdf924dd6b79f03185568f7ae7f54f049e4c8c6ce68a472af7a91ed86c3',
+                                                                                   'pin': 'f6292af46d19409f28e9e3510fef2086f70aa4b3',
+                                                                                   'rows': {'lean/P196/N228ClosingPrefix/Core.lean': ('03854646252b204155ed657660846170131c9c04',
+                                                                                                                                      '2f7fdbe09450b5e9f2c0edfc8e4ee807117acca3e6f0de4c0702ae748fd8c740',
+                                                                                                                                      6274),
+                                                                                            'lean/P196/N228ClosingPrefix174/Core.lean': ('dd6d15dc1457eaa8df57bd84f0824d5b6408121f',
+                                                                                                                                         '84bcc89fde9755239f40abd534dcad388c856c47b1f93f612d2bc3a91e8f7a76',
+                                                                                                                                         7618),
+                                                                                            'lean/P196/N228ClosingPrefix174/FifthEven.lean': ('c9aa9c2cf8654b0da1619477cf07fa7bef8f5122',
+                                                                                                                                              '1913d58d8bdf1b751cf4817b4d7de2dbe8429421cdc40f533ce188029e02cb6b',
+                                                                                                                                              9739),
+                                                                                            'lean/P196/N228ClosingPrefix174/First228.lean': ('b9ef31a2a45cb31a6f8ff8c8d4e59989e64efa20',
+                                                                                                                                             'e6cf59cb093f7771660f8370f405ac5efaf133d9b19ea17caf1261302f64e317',
+                                                                                                                                             1765),
+                                                                                            'lean/P196/N228ClosingPrefix174/FiveResidual.lean': ('ef73aa7c54d2dbe4cb1d98ef0c6b2e507d3cc530',
+                                                                                                                                                 '22fc88d7b40b9d2aeb0de86da35f9a2915032aad70d02905949cf8f20907d2a0',
+                                                                                                                                                 3936),
+                                                                                            'lean/P196/N228ClosingPrefix174/OddNext.lean': ('a22ca7cc87072bb2445f6955a23c21287c9de5d6',
+                                                                                                                                            'ba8459b0b0e049675de4fd7f7ce15386abafec594284c8b2ba51c410c51de7ac',
+                                                                                                                                            7649),
+                                                                                            'lean/P196/N228ClosingPrefix174/OddStrict.lean': ('c5f490cccd9c0f7fabd2a350d08cb4e3fbfd9fe3',
+                                                                                                                                              '8ab4c63d6d55068b920677124a889d1d36946cec646d80c828358e1d4fc64dbe',
+                                                                                                                                              11314),
+                                                                                            'lean/P196/N228ClosingPrefix174/StrictEven.lean': ('f2d6d218780fb74732e4bfe5d21cf29c1c03da3f',
+                                                                                                                                               '3df6c809184f0cb461423b5b748c9abdc6fd4de84dbb34e84ab02c0750ff4a70',
+                                                                                                                                               9722)}}}
+
+
+def d64b_closing_source_pin(manifest, target, raw):
+    record = D64B_CLOSING_SOURCE_PINS.get(manifest)
+    if record is None or target not in record["rows"]:
+        return None
+    require(identity(raw)[:2] == (record["manifest_git"], record["manifest_sha256"]),
+            "Original d64b closing source manifest identity differs")
+    data = json.loads(raw)
+    pin = record["pin"]
+    declaration = data.get(record["declared_field"])
+    require(declaration == pin if isinstance(declaration, str) else
+            isinstance(declaration, list) and pin in declaration,
+            "Original d64b source commit declaration differs")
+    row = data["files"][target]
+    require((row["git_blob"], row["sha256"], row["bytes"]) == record["rows"][target],
+            "Original d64b closing source digest row differs")
+    return pin
+
 def eligible_path(p):
     return isinstance(p,str) and SOURCE_PATH.fullmatch(p) is not None
 

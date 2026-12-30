@@ -1,5 +1,5 @@
 import P196.ThreeLapSeamCycles.ClosingRootPrefixes.Prefix8_4_4.Scalars
-import P196.N228ClosingPrefix.Core
+import P196.ThreeLapSeamCycles.ClosingRootPrefixes.ClosingPair.Core
 import P196.SeamPeriod76.LiteralCheckerBridge.PeriodicAdapter
 
 namespace N228ClosingPrefix844
