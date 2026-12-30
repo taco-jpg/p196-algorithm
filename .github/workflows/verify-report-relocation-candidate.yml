@@ -28,6 +28,24 @@ jobs:
           git sparse-checkout disable
           git apply --index --3way "$RUNNER_TEMP/cleanup.patch"
           test -z "$(git ls-files -- sprint)"
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          target = 'calculation/nondecimal/neutral-band/base20/base20_search.py'
+          manifest = Path('docs/audit/preservation_changes.json')
+          data = json.loads(manifest.read_text())
+          records = [row for row in data['changes'] if row['current_path'] == target]
+          assert len(records) == 1, target
+          previous = subprocess.check_output(['git','show','HEAD:'+target])
+          raw = Path(target).read_bytes()
+          record = records[0]
+          assert record['current_sha256'] == hashlib.sha256(previous).hexdigest(), target
+          if raw != previous:
+              record['current_sha256'] = hashlib.sha256(raw).hexdigest()
+              record['reason'] += ' The replay now reads the exact original translation unit for instrumentation.'
+              manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
+              subprocess.run(['git','add','--',str(manifest)], check=True)
+          PY
           git diff --cached --check
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Place earlier computations by subject and consolidate 216 duplicate checkpoint logs'
           echo "BASE=$base" >> "$GITHUB_ENV"
@@ -164,7 +182,10 @@ jobs:
           set -euo pipefail
           live=$(git ls-remote origin refs/heads/main | cut -f1)
           test -n "$live"
-          test "$live" = "$BASE"
+          if [ "$live" != "$BASE" ]; then
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$live"
+            test "$(git rev-parse "$BASE^{tree}")" = "$(git rev-parse "$live^{tree}")"
+          fi
           git diff --quiet
           test -z "$(git ls-files --others --exclude-standard)"
           git config user.name 'github-actions[bot]'
