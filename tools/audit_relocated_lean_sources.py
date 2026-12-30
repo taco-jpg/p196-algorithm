@@ -200,6 +200,28 @@ def rewrite_imports(raw,mapping):
     return src.encode("utf-8")
 
 
+def rewrite_reviewed_source(raw, ledger, mapping):
+    """Import tokens plus exact recorded Lean.mkPrivateNameCore provider rebindings."""
+    modules=module_mapping(ledger)
+    out=rewrite_imports(raw,modules)
+    seen=set()
+    for item in mapping.get("private_module_rebindings", []):
+        old=item["provider_old"]; new=item["provider_new"]
+        decl=item["unchanged_user_declaration"]
+        require(item["consumer_old_path"] in {mapping["original_prefix"],mapping["current_prefix"]}
+                and item["consumer_new_path"]==mapping["current_prefix"]
+                and modules.get(old)==new
+                and isinstance(decl,str) and re.fullmatch(r"[A-Za-z0-9_'.]+",decl)
+                and (old,decl) not in seen,
+                "Invalid exact private-name provider relocation receipt")
+        seen.add((old,decl))
+        token=re.compile(rb'(Lean\.mkPrivateNameCore[ \t]+`)' + re.escape(old.encode()) +
+                         rb'([ \t\r\n]+`' + re.escape(decl.encode()) + rb')(?![A-Za-z0-9_\'.])')
+        out,count=token.subn(lambda hit:hit[1]+new.encode()+hit[2],out)
+        require(count==1,"Private provider rebinding does not match exactly one retained declaration")
+    return out
+
+
 def validate_payloads(*,old_path,expected,expected_bytes,expected_git_blob,
                       pinned_raw,retained_raw,current_raw,ledger):
     """Validate both independent historical snapshots and the exact mapped bytes."""
@@ -217,8 +239,8 @@ def validate_payloads(*,old_path,expected,expected_bytes,expected_git_blob,
             "Exact retained pre-migration source differs from preservation receipt")
     require(current_id[1]==mapping["current_sha256"],
             "Current renamed source differs from preservation receipt")
-    require(rewrite_imports(retained_raw,module_mapping(ledger))==current_raw,
-            "Relocated source differs outside exact mapped Lean import tokens")
+    require(rewrite_reviewed_source(retained_raw,ledger,mapping)==current_raw,
+            "Relocated source differs outside exact mapped Lean import/private-provider tokens")
     return {"mapping":mapping,"original_identity":old_id,
             "retained_identity":retained_id,"current_identity":current_id}
 

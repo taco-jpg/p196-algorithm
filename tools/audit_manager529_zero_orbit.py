@@ -123,7 +123,7 @@ def inspect(name, value, rows, *, check, root):
             dep = dep_source.get(target)
             if dep:
                 _need(dep["source_sha256"] == dig, "dependency source identity differs")
-            check(name,target,dig,size,historical=src,role="transported-file",
+            check(name,target,dig,size,historical=src,role="source" if target.startswith("lean/") else "transported-file",
                   expected_git_blob=dep["source_git_blob"] if dep else None)
             rows[-1]["role"]="historical-reuse-retained-source"
             retained += 1

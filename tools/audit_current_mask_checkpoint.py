@@ -107,9 +107,17 @@ def recorded(rows,name,target,expected,size,role,detail,receipt):
 
 
 def live_result(root,rows,check,name,target,expected,size,historical=None):
-    raw=rawfile(root,target)
-    verified(raw,expected,size,target)
-    check(name,target,expected,size,role="transported-file",historical=historical)
+    if target.startswith("lean/"):
+        # This exact frozen dependency manifest may refer to a relocated active
+        # source. The ordinary historical source checker verifies original Git
+        # identity and reviewed current import/provider relocation.
+        check(name,target,expected,size,role="source",historical=historical)
+        require(rows[-1]["status"] in {"verified","verified-historical-git","verified-historical-map"},
+                "historical dependency source identity differs: "+target)
+    else:
+        raw=rawfile(root,target)
+        verified(raw,expected,size,target)
+        check(name,target,expected,size,role="transported-file",historical=historical)
     rows[-1]["role"]="retained-current-mask-historical-payload"
 
 

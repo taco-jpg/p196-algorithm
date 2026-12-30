@@ -174,6 +174,22 @@ def prepare(root, fetch_missing, fetch, check_object):
         return {"relocation_paths": 0}
     matched, pins = collect_requests(root, moves)
     retained = {row["retained_snapshot"] for row in moves.values()}
+    historical_rows = []
+    history_path = root / "docs/audit/history/subject_organization_snapshot_bindings.json"
+    if history_path.is_file() and not history_path.is_symlink():
+        history = json.loads(history_path.read_bytes())
+        files.require(history.get("schema") == "p196-reviewed-historical-manifest-bindings-v1"
+                      and digest(history.get("snapshot"), DIGEST40), "invalid historical organization preparation")
+        historic_snapshot = history["snapshot"]
+        for row in history["bindings"]:
+            manifest = row["manifest"]
+            files.require(safe_repo_path(manifest) and safe_repo_path(row["snapshot_path"]),
+                          "unsafe historical organization path")
+            p = root / manifest
+            if p.is_file() and not p.is_symlink() and identity(p.read_bytes())[1] == row["manifest_sha256"]:
+                historical_rows.append(row)
+        if historical_rows:
+            retained.add(historic_snapshot)
     commits = retained | {commit for commit, _ in pins}
     missing_commits = [c for c in sorted(commits) if not check_object(root, c + "^{commit}")]
     if missing_commits:
@@ -199,6 +215,14 @@ def prepare(root, fetch_missing, fetch, check_object):
         mode, blob = files.lookup(root, commit, old)
         files.require(mode in {"100644", "100755"}, "historical source not a regular Git file")
         needed.add(blob)
+    for row in historical_rows:
+        mode, source_blob = files.lookup(root, historic_snapshot, row["snapshot_path"])
+        files.require(mode in {"100644", "100755"} and source_blob == row["git_blob"],
+                      "historical organization source differs")
+        mode, manifest_blob = files.lookup(root, historic_snapshot, row["manifest"])
+        files.require(mode in {"100644", "100755"} and manifest_blob == identity((root / row["manifest"]).read_bytes())[0],
+                      "historical organization manifest differs")
+        needed.update((source_blob, manifest_blob))
     missing_blobs = [blob for blob in sorted(needed) if not check_object(root, blob)]
     if missing_blobs:
         files.require(fetch_missing, "exact relocated source/manifest blobs must be fetched")

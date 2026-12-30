@@ -2508,6 +2508,9 @@ def run(verify_generated=False):
 
     def check(manifest, target, expected=None, expected_bytes=None, historical=None, role="file", snapshot=None,
               expected_git_blob=None):
+        if snapshot is None and target.startswith("lean/") and not (ROOT / target).is_file():
+            snapshot = historical_organization.source_snapshot(manifest, historical or target, role, target,
+                                                                expected, expected_bytes, expected_git_blob)
         relocation_row = relocated_lean.inspect(manifest, target, expected, expected_bytes, snapshot, role, expected_git_blob, historical)
         if relocation_row is not None:
             rows.append(relocation_row)
@@ -3029,6 +3032,12 @@ def run(verify_generated=False):
                         receipt = json.loads(receipt_path.read_text()) if receipt_path.is_file() else {}
                         source_path = ROOT / entry["path"]
                         raw = source_path.read_bytes() if source_path.is_file() else b""
+                        if hashlib.sha256(raw).hexdigest() != entry[sha_key]:
+                            retained = historical_organization.bound_bytes(
+                                name, entry["path"], "original-import-identity", entry["path"],
+                                entry[sha_key], entry.get("source_bytes"), entry.get("git_blob"))
+                            if retained is not None:
+                                raw = retained
                         delta = value.get("only_source_delta", {})
                         changed = entry["module"] == delta.get("module")
                         if changed:
