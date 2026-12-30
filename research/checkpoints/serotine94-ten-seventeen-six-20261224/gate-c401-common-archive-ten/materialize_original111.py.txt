@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Exact original125 transport adapters. Only the owning native intake may call them."""
+def transport_pointer(value,pointer):
+    assert pointer.startswith("/")
+    for token in pointer[1:].split("/"):
+        token=token.replace("~1","/").replace("~0","~")
+        value=value[int(token)] if isinstance(value,list) else value[token]
+    return value
+
+def transport_identity(record):
+    assert isinstance(record,dict) and {"bytes","sha256"}<=set(record)
+    result={"bytes":record["bytes"],"sha256":record["sha256"]}
+    if "blob" in record:result["blob"]=record["blob"]
+    if "git_blob" in record:
+        assert "blob" not in result or result["blob"]==record["git_blob"]
+        result["blob"]=record["git_blob"]
+    return result
+
+def transport_base64(data,strip_whitespace=False):
+    assert isinstance(data,bytes)
+    if strip_whitespace:data=b"".join(data.split())
+    return base64.b64decode(data,validate=True)
+
+def transport_inflate(data,expected,gzip=False):
+    import zlib
+    decoder=zlib.decompressobj((16+zlib.MAX_WBITS) if gzip else zlib.MAX_WBITS)
+    raw=decoder.decompress(data,expected["bytes"]+1)
+    assert decoder.eof and not decoder.unconsumed_tail and not decoder.unused_data
+    assert len(raw)==expected["bytes"]
+    return match(raw,expected,"exact bounded decompressed original")
+
+def acquire_original_carrier(p):
+    assert {"blob","bytes","sha256"}<=set(p)
+    if "path" in p:return acquire_part(p)
+    url="https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/"+p["blob"]
+    request=urllib.request.Request(url,headers={"Accept":"application/vnd.github+json",
+      "User-Agent":"P196-Root94-finite-native","Authorization":"Bearer "+os.environ["GH_TOKEN"]})
+    cap=2*p["bytes"]+100000
+    with urllib.request.urlopen(request,timeout=300) as response:
+        assert response.status==200 and response.geturl().startswith("https://api.github.com/")
+        encoded=response.read(cap+1)
+    assert len(encoded)<=cap
+    return decode_blob(json.loads(encoded),p),"GitHub API existing raw original locator"
+
+def original_transport_selftest():
+    import zlib
+    raw=b"selected\x00transport\xff";expected=pin(raw)
+    assert transport_base64(base64.b64encode(raw))==raw
+    assert transport_base64(base64.b64encode(raw)+b"\n",True)==raw
+    require_rejection(lambda:transport_base64(b"%%%"))
+    encoded=zlib.compress(raw)
+    assert transport_inflate(encoded,expected)==raw
+    require_rejection(lambda:transport_inflate(encoded,{**expected,"bytes":len(raw)-1}))
+    require_rejection(lambda:transport_inflate(encoded+b"x",expected))
+    compressor=zlib.compressobj(wbits=16+zlib.MAX_WBITS)
+    packed=compressor.compress(raw)+compressor.flush()
+    assert transport_inflate(packed,expected,True)==raw
+    require_rejection(lambda:transport_inflate(packed+packed,expected,True))
+    save("original-transport-synthetic-tests.json",{"status":"passed","base64":True,
+      "bounded_zlib":True,"bounded_gzip":True,"oversized_output_rejected":True,
+      "trailing_stream_rejected":True,"original_payloads_used":0,"network_calls":0,"proof_processes":0})
+
+def restore_original111():
+    routes=json.loads(exact(MANIFEST["restoration_routes"]))
+    context=json.loads(exact(MANIFEST["source_context"]))
+    authority=json.loads(exact(routes["authority_context"]))
+    owner=json.loads(exact(routes["authority_restoration"]))
+    assert routes["rows"]==originals and len(originals)==111
+    assert PLAN["original_order"]==routes["original_order"]==[r["module"] for r in originals]
+    assert len(context["nodes"])==121 and len({n["module"] for n in context["nodes"]})==121
+    nodes={n["module"]:n for n in context["nodes"]}
+    authority_nodes={n["module"]:n for n in authority["nodes"]}
+    selected_modules=set(routes["original_order"])
+    assert originals==[r for r in owner["rows"] if r["module"] in selected_modules]
+    archive_ids={r["route"]["archive_id"] for r in originals}
+    assert routes["archives"]==[a for a in owner["archives"] if a["id"] in archive_ids]
+    assert archive_ids=={"c359-local148189-original122","c391-common4-original-run52723102333-1"}
+    expected={a["id"]:{} for a in routes["archives"]};destinations=set()
+    trace_present=0
+    bitcut="P196.Direct196Nongrowth.COneNineEightOlderBitCut"
+    for row in originals:
+        module=row["module"];node=nodes[module]
+        assert node==authority_nodes[module] and node["module"]==module
+        assert node["source"]==row["source"] and node["object"]==row["object"]
+        assert node["imports"]==row["imports"]
+        original=node["original_record"];route=row["route"]
+        assert route["kind"]=="existing_archive_member"
+        if module==bitcut:
+            assert row["whole_original_record"]==original
+            assert row["trace"] is None and original["trace"] is None
+            assert route["source_member"]==row["source"]["member"]
+            assert route["object_member"]==row["object"]["member"]
+            assert route["acceptance"]==original["acceptance"]==node["source_acceptance"]
+            assert route["original_member_index"]["blob"]=="cc3c13b7fd915060ad3425594c1a1781d9edcdc3"
+            assert original["source"]["blob"]=="054a8aff3c7fe8f4240b59df60776ddb46ced42b"
+            assert original["object"]["blob"]=="96381b3e13974842681865d1e5f1cf1fcd4f3f72"
+            assert route["archive_id"]=="c391-common4-original-run52723102333-1"
+        else:
+            assert transport_pointer(authority,row["literal_context_selector"])==node
+            assert transport_pointer(authority,row["original_authority_selector"])==original
+            assert row["trace_field_present"] is True and "trace" in original
+            assert row["trace_field_value"]==original["trace"] and original["trace"] is None
+            complete=route["complete_member_record"]
+            assert complete["module"]==module and complete["trace"] is None
+            assert complete["source"]==route["source_member"]==row["source"]
+            assert complete["object"]==route["object_member"]==row["object"]
+            assert route["archive_id"]=="c359-local148189-original122"
+        trace_present+=1
+        for kind,root,suffix in (("source",SOURCES,".lean"),("object",OBJECTS,".olean")):
+            p=row[kind];assert {"blob","bytes","sha256","archive_id","member"}<=set(p)
+            assert p["archive_id"]==route["archive_id"]
+            destination=module_path(root,module,suffix)
+            assert destination not in destinations;destinations.add(destination)
+            member=p["member"]
+            assert relative(member)==Path("target-work")/("sources" if kind=="source" else "objects")/Path(*module.split(".")).with_suffix(suffix)
+            group=expected[route["archive_id"]]
+            assert member not in group
+            group[member]=(row,kind,p,destination)
+    assert routes["route_counts"]=={"existing_archive_member":111}
+    assert len(destinations)==222 and trace_present==111
+    assert len(expected["c359-local148189-original122"])==220
+    assert len(expected["c391-common4-original-run52723102333-1"])==2
+    assert sum(len(a["parts"]) for a in routes["archives"])==13
+    assert sum(a["bytes"] for a in routes["archives"])==50992193
+    assert not WORK.exists() and not WORK.is_symlink(),"Fresh exact original111 workspace required"
+    WORK.mkdir(parents=True)
+    transport=[]
+    for archive in routes["archives"]:
+        chunks=[];parts=[];group=expected[archive["id"]]
+        for i,p in enumerate(archive["parts"]):
+            assert p["index"]==i and p["offset"]==sum(len(c) for c in chunks)
+            data,route=acquire_part(p);chunks.append(data)
+            parts.append({"pin":p,"route":route,"observed":pin(data)})
+        data=b"".join(chunks);match(data,archive,"whole selected original archive")
+        seen=set();selected=set()
+        with tarfile.open(fileobj=io.BytesIO(data),mode="r|gz") as tf:
+            for member in tf:
+                relative(member.name)
+                assert member.name not in seen;seen.add(member.name)
+                if member.name not in group:continue
+                row,kind,p,destination=group[member.name]
+                assert member.isfile() and member.size==p["bytes"]
+                stream=tf.extractfile(member);assert stream is not None
+                payload=stream.read(p["bytes"]+1)
+                assert not destination.exists() and not destination.is_symlink()
+                match(payload,p,row["module"]+" "+kind)
+                destination.parent.mkdir(parents=True,exist_ok=True)
+                destination.write_bytes(payload);destination.chmod(0o444)
+                selected.add(member.name)
+        assert selected==set(group),"Missing selected original archive member"
+        transport.append({"kind":"existing_archive_member","archive":archive,"parts":parts,
+          "observed":{"bytes":len(data),"sha256":sha(data)},"selected_members":sorted(selected)})
+        del data,chunks
+    assert len(list(SOURCES.rglob("*.lean")))==111
+    assert len(list(OBJECTS.rglob("*.olean")))==111
+    save("original-transport-restoration.json",{"status":"passed","selected_original_count":111,
+      "source_object_members":222,"retained_trace_members":0,"historical_trace_null":111,
+      "historical_trace_absent":0,"routes":routes,"transport":transport,
+      "authority_context":routes["authority_context"],"authority_restoration":routes["authority_restoration"],
+      "accepted_original_records_unchanged":True,"accepted_dependency_rebuilds":0,
+      "accepted_dependency_replays":0,"special_original_carriers_selected":False,"proof_processes":0})

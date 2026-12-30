@@ -1,0 +1,42 @@
+(D,U)=>{
+ const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>U.eq(a,b),pin=(raw,p)=>U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+ const H=D.H,M=D.M,P=D.P,C=D.C,S=D.S,registry=D.registry,dispatch=D.dispatch,inv=D.inv,delta=D.delta,w=D.workflow,r=D.runner;
+ ck("fixed10/11/full100/original111",eq(M.scope,{target_modules:10,theorem_endpoints:11,full_explicit_inputs:100,import_only_originals:111})&&eq(H.scope,M.scope));
+ ck("same existing branch",M.finite_branch==="ci/serotine94-c382-future-sixth-native"&&w.includes("branches: [ci/serotine94-c382-future-sixth-native]"));
+ ck("source author peer complete",M.source_peers.length===8&&eq(registry.targets,M.targets)&&eq(registry.scope,M.scope));
+ ck("manifest hash in exact workflow",w.includes("P196_EXPECTED_MANIFEST_SHA256: "+H.artifacts.manifest.sha256));
+ ck("62 unique bound inputs",M.files.length===62&&new Set(M.files.map(p=>p.path)).size===62);
+ const targets=new Map(M.targets.map(t=>[t.module,t])),nodes=new Map(C.nodes.map(n=>[n.module,n])),order=new Map(M.targets.map((t,i)=>[t.module,i]));ck("121 unique context nodes",nodes.size===121&&C.nodes.length===121);
+ let full=0,ep=0,examples=0,queries=0;for(const t of M.targets){const n=nodes.get(t.module),s=S.selected_targets.find(x=>x.module===t.module);ck("literal target identities:"+t.module,eq(t.source,n.source)&&eq(t.audit,n.audit)&&eq(t.imports,n.imports)&&eq(t.source,s.source)&&eq(t.audit,s.audit));
+ ck("full source bytes:"+t.module,pin(n.complete_source_raw,t.source));ck("full audit bytes:"+t.module,pin(n.complete_audit_raw,t.audit));ck("literal source imports:"+t.module,eq([...n.complete_source_raw.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),t.imports));ck("literal audit import:"+t.module,eq([...n.complete_audit_raw.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),[t.module]));
+ const expected=t.imports.filter(m=>targets.has(m));ck("exact pending order:"+t.module,eq(P.pending_dependencies[t.module],expected)&&expected.every(m=>order.get(m)<order.get(t.module)));
+ const prints=[...n.complete_audit_raw.matchAll(/^#print axioms ([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);ck("full axiom audit names:"+t.module,prints.length===t.endpoints.length&&prints.every((x,i)=>x===t.endpoints[i]||x===t.endpoints[i].split(".").pop()));
+ const ex=[...n.complete_audit_raw.matchAll(/^example\b/gm)].length,ch=[...n.complete_audit_raw.matchAll(/^#check\b/gm)].length;ck("actual imported query counts:"+t.module,ex===t.audit_examples&&ch===t.audit_check_directives&&ex+ch===t.audit_queries);
+ full+=t.full_explicit_inputs;ep+=t.endpoints.length;examples+=ex;queries+=ch;
+ ck("source and audit manifest binding:"+t.module,[t.source,t.audit].every(p=>M.files.some(f=>eq(f,p))));
+ }
+ ck("exact11 endpoints full100",ep===11&&full===100);ck("14examples12checks",examples===14&&queries===12);
+ const reached=new Set(),active=new Set();let acyclic=true,closed=true;function visit(m){if(reached.has(m))return;if(active.has(m)){acyclic=false;return;}const n=nodes.get(m);if(!n){closed=false;return;}active.add(m);for(const d of n.imports.filter(m=>m.startsWith("P196.")))visit(d);active.delete(m);reached.add(m);}for(const m of targets.keys())visit(m);
+ ck("whole121 closure",closed&&acyclic&&reached.size===121);ck("188 project edges",C.nodes.reduce((n,x)=>n+x.imports.filter(d=>d.startsWith("P196.")).length,0)===188);
+ ck("111 original pairs",P.accepted_members.length===111&&C.nodes.filter(n=>n.object).length===111);
+ ck("archive-only original routes",P.accepted_members.every(n=>n.route.kind==="existing_archive_member"));
+ ck("no target or unknown original reentry",P.accepted_members.every(n=>!targets.has(n.module)&&!n.module.includes("COneNongrowing"))&&!P.original_order.includes("P196.Actual196FourteenSourceEighteenOneGrowing"));
+ ck("two archives13parts",P.original_archives.length===2&&P.original_archives.reduce((n,a)=>n+a.parts.length,0)===13);
+ ck("no accepted original compilation",M.accepted_provider_rebuilds===0&&M.accepted_provider_replays===0&&M.unknown_source_attempts_restarted===0);
+ ck("exact four frozen functions",eq(M.function_reuse,H.unchanged_native_protocol.functions)&&eq(inv.four_frozen_verification_functions,M.function_reuse));
+ ck("runtime frozen",eq(M.runtime,H.unchanged_native_protocol.runtime)&&eq(M.limits,H.unchanged_native_protocol.limits));
+ ck("literal leaf-only execution",r.includes('for name in ("run","audit_axioms","official_checker","verify"):')&&r.includes('raw=function(g7 if name=="verify" else core,name)')&&r.includes('exec(compile(raw,"<literal-frozen-"+name+">","exec"),globals())'));
+ ck("strict restored-source path",r.includes('env["LEAN_PATH"]=str(OBJECTS)+os.pathsep+str(checkerlib)')&&r.includes('assert not list(checkerlib.rglob("P196/**/*.olean"))'));
+ ck("same object verification remains explicit",H.unchanged_native_protocol.same_object_official_replay===true&&H.unchanged_native_protocol.serial_jobs===1);
+ ck("preflight before restoration",r.includes("preflight();restore_original111()")&&w.indexOf("id: preflight")<w.indexOf("id: intake"));
+ ck("completed C400 intake failure guard",dispatch.preceding_intake_failure.source_commit==="ad13ac30c03e923dae0937b0b28b78acdf066242"&&dispatch.preceding_intake_failure.retained_unentered.length===4&&dispatch.preceding_intake_failure.deferred_unentered.length===3);
+ ck("original failure exact identity",dispatch.preceding_intake_failure.failure.blob==="54307e931a3f1126ca268f74aebe11e8879204ac");
+ ck("fresh acceptance stops duplicate execution",r.includes('assert not matches,"An exact selected source already has a published original acceptance; restore it instead of reexecuting it"'));
+ ck("all failure collectors retained",w.includes("if: always() && steps.binding.outcome == 'success'")&&w.includes("Upload evidence after every outcome")&&w.includes('test "$GATE_OUTCOME" = success')&&w.includes('test "$PERSIST_OUTCOME" = success'));
+ ck("final acceptance exact full cohort",w.includes('acceptance["endpoint_count"]==11')&&w.includes('acceptance["full_explicit_audit_arguments"]==100')&&w.includes('acceptance["fresh_target_imported_audit_processes"]==10'));
+ ck("independent targets first",M.targets.slice(0,3).every(t=>P.pending_dependencies[t.module].length===0)&&M.targets[1].module.endsWith("ResidualSixthScalar")&&M.targets[2].module.endsWith("ZeroCHighPairScalar"));
+ ck("all code deltas exact",inv.records.every(x=>{let f=x.complete_prior_raw;for(const e of x.edits){if(f.slice(e.offset,e.offset+e.old.length)!==e.old)return false;f=f.slice(0,e.offset)+e.new+f.slice(e.offset+e.old.length);}if(f!==x.complete_selected_raw)return false;for(const e of [...x.edits].reverse()){if(f.slice(e.offset,e.offset+e.new.length)!==e.new)return false;f=f.slice(0,e.offset)+e.old+f.slice(e.offset+e.new.length);}return f===x.complete_prior_raw&&pin(x.complete_prior_raw,x.prior)&&pin(x.complete_selected_raw,x.selected);}));
+ let wf=D.oldworkflow;for(const e of delta.workflow_edits){ck("workflow edit:"+e.label,wf.slice(e.offset,e.offset+e.old.length)===e.old);wf=wf.slice(0,e.offset)+e.new+wf.slice(e.offset+e.old.length);}ck("whole workflow forward",wf===w);for(const e of [...delta.workflow_edits].reverse()){ck("workflow inverse:"+e.label,wf.slice(e.offset,e.offset+e.new.length)===e.new);wf=wf.slice(0,e.offset)+e.old+wf.slice(e.offset+e.new.length);}ck("whole workflow inverse",wf===D.oldworkflow);
+ ck("bounded reviewer exact subject",D.transport.result.reviewed_runner.blob===H.artifacts.runner.blob&&D.transport.result.reviewed_helper.blob===H.artifacts.materializer.blob&&D.transport.result.all_checks_pass===true);
+ return {schema:"P196_C402_ARCHIVE_TEN_ROOT_CONTROL_PEER_V1",check_count:checks.length,all_pass:checks.every(x=>x.pass),checks,findings:checks.filter(x=>!x.pass),subject_edits:0,scope:"Independent whole-controller/manifest/workflow/source-selection review. BP3942 separately covers literal archive transport/caller metadata. No actual Python or Lean process was run in this review."};
+}
