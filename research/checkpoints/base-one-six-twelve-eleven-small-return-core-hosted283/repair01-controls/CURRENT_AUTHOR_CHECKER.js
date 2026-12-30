@@ -1,0 +1,33 @@
+function check283controls(H,pyToJson,b,current,state,source,audit,peer,failure){
+ const c=[],add=(name,pass,detail)=>{c.push({name,pass:!!pass,detail});if(!pass)throw Error(name);},eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ const oldLine=b.runner.raw.split("\n").find(l=>l.startsWith("TARGETS = ")),newLine=current.runner.raw.split("\n").find(l=>l.startsWith("TARGETS = "));
+ add("exact one TARGETS inverse",current.runner.raw.replace(newLine,oldLine)===b.runner.raw&&current.runner.raw.split(newLine).length===2);
+ add("exact two workflow hash inverse",current.workflow.raw.split(current.runner.pin.sha256).length===3&&current.workflow.raw.split(current.runner.pin.sha256).join(b.runner.pin.sha256)===b.workflow.raw);
+ const ot=pyToJson(oldLine.slice(10)),nt=pyToJson(newLine.slice(10));
+ add("sole same module",ot.length===1&&nt.length===1&&ot[0].module===nt[0].module);
+ const allowed=new Set(["source_pin","source_git_sha1","source_review_blob","source_review_publication","source_review_path","source_review_origin","source_review_scope","source_origin_publication","source_origin_root","source_status"]);
+ for(const k of Object.keys(ot[0]))if(!allowed.has(k))add("unchanged target field "+k,eq(ot[0][k],nt[0][k]));
+ add("exact current source target",eq(nt[0].source_pin,[source.pin.bytes,source.pin.sha256])&&nt[0].source_git_sha1===source.pin.git_blob_sha1);
+ add("exact unchanged full audit target",eq(nt[0].audit_pin,[audit.pin.bytes,audit.pin.sha256])&&nt[0].audit_git_sha1===audit.pin.git_blob_sha1);
+ add("exact current genuine peer target",nt[0].source_review_blob===peer.pin.git_blob_sha1&&nt[0].source_review_publication===state.authority.publication&&nt[0].source_review_path===state.authority.peer_path);
+ add("Python-safe whole target roundtrip",eq(nt,[state.target]));
+ const t=current.template.doc,bt=b.template.doc;
+ add("disabled current template",t.enabled===false&&t.current_revision==="283repair01");
+ for(const k of ["activation_id","approved_preparation_commit","current_control_review_pin","approved_task_id","task","required_current_control_review"])add("fresh null "+k,t[k]===null);
+ add("derived runner/workflow pins",t.approved_runner_sha256===current.runner.pin.sha256&&t.approved_workflow_sha256===current.workflow.pin.sha256);
+ for(const k of ["scope_id","required_activation_status","limits","runner_budget_seconds","provider_restoration","target_order","maximum_new_targets","physical_custody_sha256","standard_pins_sha256","closed_manifest_pin","required_actual_actor","required_selected_providers","available_selected_providers","required_historical_identities","available_historical_identities","final_encoded_parts","final_decoded_bytes","zero_admission_export_provenance"])add("unchanged template "+k,eq(t[k],bt[k]));
+ add("current57/61/217/121513816",t.available_selected_providers===57&&t.available_historical_identities===61&&t.final_encoded_parts===217&&t.final_decoded_bytes===121513816);
+ add("actual executed283 baseline",t.current_executed_baseline.head===failure.doc.head&&t.current_executed_baseline.run===52787106667&&t.current_executed_baseline.job===163390533105&&t.current_executed_baseline.runner.git_blob_sha1===b.runner.pin.git_blob_sha1);
+ add("original whole failure retained once",t.original_failure.record.git_blob_sha1===failure.pin.git_blob_sha1&&t.original_failure.whole_runner_seconds==="62.525958081"&&t.original_failure.charge_by_this_packet===false);
+ add("exact source audit peer authority",eq(t.current_source_authority.source,source.pin)&&eq(t.current_source_authority.audit,audit.pin)&&eq(t.current_source_peer,peer.pin));
+ add("actual distinct audit origin",t.current_source_authority.audit_origin.commit===state.authority.audit_publication&&t.current_source_authority.audit_origin.path===state.authority.audit_path);
+ const files=current.installation.doc.files;
+ add("exact8 unique physical files",files.length===8&&new Set(files.map(r=>r.path)).size===8);
+ add("consumed activation excluded",files.every(r=>!r.path.endsWith("/ACTIVATION.json"))&&current.installation.doc.consumed_activation_must_not_be_touched===state.packet+"/ACTIVATION.json");
+ const af=files.find(r=>r.path.endsWith("CoreAudit.lean.txt")),sf=files.find(r=>r.path.endsWith("Core.lean.txt"));
+ add("native audit alias and actual original filename",!!af&&eq(af.pin,audit.pin)&&af.origin.commit===state.authority.audit_publication&&af.origin.path===state.authority.audit_path);
+ add("native source alias and current publication",!!sf&&eq(sf.pin,source.pin)&&sf.origin.commit===state.authority.publication&&sf.origin.path===state.authority.source_path);
+ add("unchanged physical manifest identity pins",files.some(r=>r.pin.git_blob_sha1==="6188048a99ea29ae8c9002addace36f152c6ce59")&&files.some(r=>r.pin.git_blob_sha1==="67eb968eee320f1fdaa26657791468a270be601c"));
+ add("metadata whole forward inverse recorded",current.delta.doc.disabled_template.whole_forward_verified&&current.delta.doc.disabled_template.whole_inverse_verified);
+ return{schema:"p196-283repair01-current-author-controls-v1",passed:c.length,failed:0,comparisons:c,baseline_suite_rerun:0,source_suite_rerun:0,native:0,provider_execution:0,activation:0,ref:0};
+}
