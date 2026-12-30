@@ -5,7 +5,7 @@
 - Both 9448-digit r234 seeds avoid palindromes for 20000 steps. Independent GMP and decimal positional replay checks every transition on the shared orbit; the final integer has 19448 digits.
 - All 20001 checked pairwords have the prescribed temporal cap and at least six full period-20 band copies.
 - Exhaustive width-4 130321-centre and sampled width-5 200000-centre searches find new first-merger depths through 22; width-5 not exhaustive.
-- Source and checkpoints: calculation/new_structures/agent-X24/{delayed_replay.cpp,depth_sweep.cpp,delayed22_20k.log}.
+- Source and checkpoints: calculation/new_structures/dynamics/collision-fibres/delayed22-inverse-stitch/{delayed_replay.cpp,depth_sweep.cpp,delayed22_20k.log}.
 - Reproduce: compile delayed_replay.cpp with g++ -O3 -std=c++17 -lgmp, run ./delayed_replay 234 20000.
 - Details and limitations: reports/AgentX24Delayed22InverseStitch.md.
 - Not an infinite Lychrel proof, regenerative centre, or Lean result.

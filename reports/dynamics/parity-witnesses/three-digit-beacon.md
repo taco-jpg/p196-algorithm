@@ -25,6 +25,6 @@ Since each starting seed 879 or 978 has `F_32` and both become 1857 after one st
 
 ## Reproduction
 
-Run `bash calculation/new_structures/agent-X27/small_reproduce.sh` from any working directory, with C++17, GMP and Python3 installed. The script compiles all C++ sources, runs both census engines, independently replays 879 through 20k, extends the literal-digit check to 100k, asserts the exact deterministic summaries, and verifies the two integer starters' first-step coalescence.
+Run `bash calculation/new_structures/dynamics/parity-witnesses/parity-beacons/small_reproduce.sh` from any working directory, with C++17, GMP and Python3 installed. The script compiles all C++ sources, runs both census engines, independently replays 879 through 20k, extends the literal-digit check to 100k, asserts the exact deterministic summaries, and verifies the two integer starters' first-step coalescence.
 
 This is **COMPUTED FINITE HORIZON**, with exact 2- and 3-digit seed scope, not a proof of any base-10 Lychrel number, not a uniqueness statement among all larger seeds, and not a Lean result.

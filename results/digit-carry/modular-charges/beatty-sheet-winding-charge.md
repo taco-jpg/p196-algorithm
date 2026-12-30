@@ -5,4 +5,4 @@
 **COMPUTED controls only:** exact rational-phase cut arrangement and separate integer/schoolbook arithmetic checks; no finite-horizon survival result.
 **NOT LEAN-VERIFIED. NOT a base-10 Lychrel certificate.** No impossibility theorem for balanced multi-sheet cycles.
 Report: reports/AgentY15BeattyWindingCharge.md.
-Reproduce: python3 calculation/new_structures/agent-Y15/beatty_charge.py
+Reproduce: python3 calculation/new_structures/digit-carry/modular-charges/beatty-winding/beatty_charge.py

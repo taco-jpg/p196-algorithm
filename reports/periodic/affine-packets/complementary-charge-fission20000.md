@@ -89,7 +89,7 @@ This is a **discharge** mechanism: an arbitrarily long complementary two-colour 
 From repository root:
 
 ```
-bash calculation/new_structures/agent-X10/charged_fission_reproduce.sh
+bash calculation/new_structures/periodic/affine-packets/hierarchical-fusion/charged_fission_reproduce.sh
 ```
 
 This compiles the three C++ tools, rechecks the complete 90-channel 20k table and the best-channel packet trace, runs the native Python identity controls, and independently repeats three separate 20,001-step complete-word decimal orbits plus two 1001-step controls, comparing deterministic outputs to the checked-in compact traces. Requires only `g++` (C++17) and Python 3 stdlib. No Lean file is added; the repo-wide `tools/verify.py --changed` cannot run without a full repository checkout and Lean 4.19.0 on the machine running the agent.

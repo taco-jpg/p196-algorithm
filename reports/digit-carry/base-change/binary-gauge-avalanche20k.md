@@ -45,14 +45,14 @@ Independently, `lift_replay.cpp` constructs `r=14000` as an explicit decimal dig
 Reproduction from the repository root:
 
 ```sh
-g++ -O3 -std=c++17 calculation/new_structures/agent-X28/affine_carry.cpp -o /tmp/x28_affine
+g++ -O3 -std=c++17 calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/affine_carry.cpp -o /tmp/x28_affine
 /tmp/x28_affine 14000 20000
-python3 calculation/new_structures/agent-X28/carry_gauge.py 25000
-g++ -O3 -std=c++17 calculation/new_structures/agent-X28/lift_replay.cpp -lgmpxx -lgmp -o /tmp/x28_replay
+python3 calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/carry_gauge.py 25000
+g++ -O3 -std=c++17 calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/lift_replay.cpp -lgmpxx -lgmp -o /tmp/x28_replay
 /tmp/x28_replay 14000 20000
 ```
 
-Compact logs: `calculation/new_structures/agent-X28/affine_14000_20000.txt` and `calculation/new_structures/agent-X28/replay_14000_20000.txt`. They are **not** full orbit traces or evidence of infinite survival.
+Compact logs: `calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/affine_14000_20000.txt` and `calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/replay_14000_20000.txt`. They are **not** full orbit traces or evidence of infinite survival.
 
 ## 4. What breaks, and a structural next construction
 

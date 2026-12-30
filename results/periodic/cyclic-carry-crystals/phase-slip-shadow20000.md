@@ -5,5 +5,5 @@
 - Every state has a mirrored digit mismatch at index <=18 in unchanged outer digits; common outer guard >=14,129 digits on both sides.
 - Independent radix-1e9 bigint and decimal schoolbook arithmetic agree on EVERY state, with FNV64 MSB-first decimal final checksum d4ed11ed5dc47a65.
 - Additional 20k-step shadows: a 80-block patch 3465, a 1/80-block patch 4653, and a one-block 6534; smaller Q=10000 one-block case passes two engines with minimum pair-period-4 run 1,273.
-- Reproduction: g++ -O3 -std=c++17 calculation/new_structures/agent-X30/phase_shadow.cpp -o /tmp/x30s && /tmp/x30s 12000 4000 1 1 20000; same command for independent_limb.cpp (executable /tmp/x30i). CSV and source in that directory; proof-scheme discussion in reports/AgentX30PhaseSlipShadow20000.md.
+- Reproduction: g++ -O3 -std=c++17 calculation/new_structures/periodic/cyclic-carry-crystals/multicolour-dipoles/phase_shadow.cpp -o /tmp/x30s && /tmp/x30s 12000 4000 1 1 20000; same command for independent_limb.cpp (executable /tmp/x30i). CSV and source in that directory; proof-scheme discussion in reports/AgentX30PhaseSlipShadow20000.md.
 - **NOT** a base-10 Lychrel certificate, an infinite-time result, or a Lean proof. Both the periodic region and guard decrease; no self-renewing cycle is found.

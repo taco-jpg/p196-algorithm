@@ -4,6 +4,6 @@
 - The uniform C=9^257 odd-length reference enjoys exact commutation RAA(I9(D)) = I9(RAA(D)) with insertion of two central nines on every checked edge; all m>=0 extra insertions follow by the local carry lemma.
 - Fully checked at t=0..20000: reference L22000 and L22001 match central two-9 digit insertion and central two-18 pairword insertion, overflow bits and ordinary decimal steps.
 - Proven shield bound for arbitrary C and L: at least L-t coefficient-18 sites on each flank; exact same nonpalindromic outer witness as the base reference.
-- Source and compact output: calculation/new_structures/agent-X26/pump_parametric.cpp, pump_checkpoints.tsv.
+- Source and compact output: calculation/new_structures/bands/guarded-shells/odd-centre-uniform-pump/pump_parametric.cpp, pump_checkpoints.tsv.
 - Soundness, reproducibility and exact limitations: reports/AgentX26OddCentreAllL.md.
 - This is **not** an infinite decimal Lychrel certificate, a Lean-verified result, or a statement about 196.

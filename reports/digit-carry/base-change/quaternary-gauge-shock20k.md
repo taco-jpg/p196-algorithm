@@ -29,11 +29,11 @@ The smallest certified seed improves the binary-gauge example's 28,004 digits by
 From repository root:
 
 ```sh
-g++ -O3 -std=c++17 calculation/new_structures/agent-X28/quaternary_affine.cpp -o /tmp/x28q_affine
+g++ -O3 -std=c++17 calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/quaternary_affine.cpp -o /tmp/x28q_affine
 /tmp/x28q_affine 12062 20000
 
-g++ -O3 -std=c++17 calculation/new_structures/agent-X28/quaternary_replay.cpp -lgmpxx -lgmp -o /tmp/x28q_gmp
+g++ -O3 -std=c++17 calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/quaternary_replay.cpp -lgmpxx -lgmp -o /tmp/x28q_gmp
 /tmp/x28q_gmp 12062 20000
 ```
 
-Reference output files: `calculation/new_structures/agent-X28/quaternary_affine_12062_20000.txt` and `calculation/new_structures/agent-X28/quaternary_replay_12062_20000.txt`. The family claim is **COMPUTED finite-horizon** supported by a PAPER PROOF of sound symbolic semantics. Neither a decimal Lychrel number nor a Lean-verified theorem has been established.
+Reference output files: `calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/quaternary_affine_12062_20000.txt` and `calculation/new_structures/digit-carry/base-change/binary-quaternary-gauge/quaternary_replay_12062_20000.txt`. The family claim is **COMPUTED finite-horizon** supported by a PAPER PROOF of sound symbolic semantics. Neither a decimal Lychrel number nor a Lean-verified theorem has been established.

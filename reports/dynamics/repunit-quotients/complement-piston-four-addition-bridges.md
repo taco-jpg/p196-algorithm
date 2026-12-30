@@ -149,10 +149,10 @@ For family B, phases zero, one, and two have pairs $(5,9),(4,1),(5,6)$. At phase
 
 ## 5. Reproduction and independent audit
 
-The [standalone verifier](../../../calculation/new_structures/agent-X07F4/X07_Four_Step_Bridges.py) loads the [compact certificates](../../../calculation/new_structures/agent-X07F4/X07_Four_Step_Bridges.json) from its own directory. From the repository root, run:
+The [standalone verifier](../../../calculation/new_structures/dynamics/repunit-quotients/four-addition-bridges/four_step_bridges.py) loads the [compact certificates](../../../calculation/new_structures/dynamics/repunit-quotients/four-addition-bridges/four_step_bridges.json) from its own directory. From the repository root, run:
 
 ```bash
-python3 calculation/new_structures/agent-X07F4/X07_Four_Step_Bridges.py
+python3 calculation/new_structures/dynamics/repunit-quotients/four-addition-bridges/four_step_bridges.py
 ```
 
 The portable verifier uses ordinary integer carry arithmetic to check the finite certificates. It includes separate true-integer controls at widths 49, 59, 101, and 123. Those controls validate implementation; the closed finite carry cycles establish the unbounded-parameter statement.

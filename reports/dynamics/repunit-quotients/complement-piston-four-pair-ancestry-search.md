@@ -63,7 +63,7 @@ This statement applies along the guarded scalar phase, not across an unprotected
 
 The implementation removes zero-indegree states, then computes strongly connected components. The independent audit instead uses individual subtraction columns, repeated images of the full state set, and separate forward/backward reachability traversals. It also compares every valid target under both growth choices with the existing `X07_Renewal.py::previous` implementation: **246,924 comparisons, zero mismatches**.
 
-Compact observed results: [prefix_audit_result.json](../../../calculation/new_structures/agent-X07Continuation20261221/prefix_audit_result.json). The complete graph JSON is generated on demand rather than committed.
+Compact observed results: [prefix_audit_result.json](../../../calculation/new_structures/dynamics/repunit-quotients/four-pair-renewal-synthesis/prefix_audit_result.json). The complete graph JSON is generated on demand rather than committed.
 
 ## 3. Return-synthesis record
 
@@ -90,7 +90,7 @@ For equal-outer exits, the first two growth bits must be `11`: the first exit be
 
 Eight available symmetric digit increments suffice for the residue adjustment used by the model. This capacity restriction is sufficient, not a complete characterization of realizable source words. Earlier midpoint-zero models omit general interiors; positive-outer models omit equal-outer exits.
 
-Two early loaded solver versions were reconstructed from subsequent recorded edits. Their immutable reproducer filenames, original execution commands, reconstruction disclosures, hashes, and exact predicates appear in [attempt_manifest.json](../../../calculation/new_structures/agent-X07Continuation20261221/renewal_synthesis/attempt_manifest.json). Recorded outcomes appear in [recorded_outcomes.json](../../../calculation/new_structures/agent-X07Continuation20261221/renewal_synthesis/recorded_outcomes.json). Reproduction commands use the named immutable files, not a later edited source.
+Two early loaded solver versions were reconstructed from subsequent recorded edits. Their immutable reproducer filenames, original execution commands, reconstruction disclosures, hashes, and exact predicates appear in [attempt_manifest.json](../../../calculation/new_structures/dynamics/repunit-quotients/four-pair-renewal-synthesis/renewal_synthesis/attempt_manifest.json). Recorded outcomes appear in [recorded_outcomes.json](../../../calculation/new_structures/dynamics/repunit-quotients/four-pair-renewal-synthesis/renewal_synthesis/recorded_outcomes.json). Reproduction commands use the named immutable files, not a later edited source.
 
 ## 4. Other completed constructive attempts
 
@@ -101,19 +101,19 @@ Two early loaded solver versions were reconstructed from subsequent recorded edi
 - Exact quotient-template search for \(q=A10^r+b\): normalized \(1\le A\le1000\), \(10\nmid A\), \(|b|\le1000\), charge two. The recorded finite graph contains 200,100 states; no cycle contained in this box was found.
 - Exact complete-integer symbolic search from the existing family \(N(H)=(100H-1)11H\), \(H=10^r\): no shifted-parameter cycle was accepted in 80 symbolic transitions. This search crosses failed guards using the existing N29 checker. It is not an infinite-orbit claim or a new survival result.
 
-The symbolic driver supports sparse polynomials with terminating decimal rational coefficients. Automatically inferred templates use literal blocks and zero/nine runs; general nontrivial periodic words remain outside that automatic canonicalizer. Independent integer controls covered 120 reversal/materialization comparisons. Details: [recorded_outcome.json](../../../calculation/new_structures/agent-X07Continuation20261221/quotient_dynamics/recorded_outcome.json).
+The symbolic driver supports sparse polynomials with terminating decimal rational coefficients. Automatically inferred templates use literal blocks and zero/nine runs; general nontrivial periodic words remain outside that automatic canonicalizer. Independent integer controls covered 120 reversal/materialization comparisons. Details: [recorded_outcome.json](../../../calculation/new_structures/dynamics/repunit-quotients/four-pair-renewal-synthesis/quotient_dynamics/recorded_outcome.json).
 
 ## 5. Reproduction and remaining obligation
 
-Dependencies are pinned in [requirements.txt](../../../calculation/new_structures/agent-X07Continuation20261221/requirements.txt). From the repository root:
+Dependencies are pinned in [requirements.txt](../../../calculation/new_structures/dynamics/repunit-quotients/four-pair-renewal-synthesis/requirements.txt). From the repository root:
 
 ```sh
-python3 calculation/new_structures/agent-X07Continuation20261221/prefix_core.py
-python3 calculation/new_structures/agent-X07Continuation20261221/prefix_audit.py
+python3 calculation/new_structures/dynamics/repunit-quotients/four-pair-renewal-synthesis/prefix_core.py
+python3 calculation/new_structures/dynamics/repunit-quotients/four-pair-renewal-synthesis/prefix_audit.py
 ```
 
-Run solver-manifest commands from `calculation/new_structures/agent-X07Continuation20261221/renewal_synthesis/`. Run symbolic commands from its parent directory. The old X07 inverse test and N29 checker are imported from their existing repository locations.
+Run solver-manifest commands from `calculation/new_structures/dynamics/repunit-quotients/four-pair-renewal-synthesis/renewal_synthesis/`. Run symbolic commands from its parent directory. The old X07 inverse test and N29 checker are imported from their existing repository locations.
 
 The remaining constructive obligation is an actual finite decimal return family whose output supplies another valid input indefinitely. None of the recorded outcomes closes that obligation.
 
-Publication validation rebuilt the graph and repeated the independent audit after the path changes. Both passed; the official changed-file verifier reported `ALL CHECKS PASSED`, and the workflow regression reported `U44_ALERT_CHECK_TESTS_PASS`. No Lean file changed. Exact validation scope: [publication_validation.json](../../../calculation/new_structures/agent-X07Continuation20261221/publication_validation.json).
+Publication validation rebuilt the graph and repeated the independent audit after the path changes. Both passed; the official changed-file verifier reported `ALL CHECKS PASSED`, and the workflow regression reported `U44_ALERT_CHECK_TESTS_PASS`. No Lean file changed. Exact validation scope: [publication_validation.json](../../../calculation/new_structures/dynamics/repunit-quotients/four-pair-renewal-synthesis/publication_validation.json).

@@ -6,6 +6,6 @@
 - **Redirect:** replace a permanent symmetric *zero* reservoir by a nonzero carry-active band (or off-centre regenerating sector) and prove an actual growth transition, rather than increasing the initial zero padding.
 - **COMPUTED controls:** C++ tests every positive 2..7-digit integer with a nonempty zero corridor (918,180 cases) plus 1,000,000 seeded random longer integers; 1,918,180 exact equalities, no failure; both overflow classes seen.
 - Independent ordinary Python big integers: 100,000 more tests, 50,917 overflows, no failure.
-- Reproduce: `g++ -O3 -std=c++17 calculation/new_structures/agent-X04/zero_monotone.cpp -o /tmp/x04z && /tmp/x04z`; `python3 calculation/new_structures/agent-X04/zero_budget_python.py`.
-- Files: `calculation/new_structures/agent-X04/{zero_monotone.cpp,zero_budget_python.py}`; proof [exact zero corridor budget](../../../reports/bands/zero-corridors/exact-zero-corridor-budget.md).
+- Reproduce: `g++ -O3 -std=c++17 calculation/new_structures/bands/zero-corridors/commuting-budget/zero_monotone.cpp -o /tmp/x04z && /tmp/x04z`; `python3 calculation/new_structures/bands/zero-corridors/commuting-budget/zero_budget_python.py`.
+- Files: `calculation/new_structures/bands/zero-corridors/commuting-budget/{zero_monotone.cpp,zero_budget_python.py}`; proof [exact zero corridor budget](../../../reports/bands/zero-corridors/exact-zero-corridor-budget.md).
 - Scope: universal one-step theorem only for z>0. Once z=0, a new zero interval may appear; no eternal absence is asserted. No claim about 196 or a decimal Lychrel certificate.

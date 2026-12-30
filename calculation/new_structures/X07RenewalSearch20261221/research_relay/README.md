@@ -12,8 +12,8 @@ The executed arithmetic dependencies came from the local
 or verify both dependency hashes against `results.json` before using another
 revision. The live repository's X07 reports were separately audited at main
 `9959500fc224934d808725feff52f5175b6bdf1d`. The program imports
-`calculation/new_structures/agent-X05/affine_rle.py` directly and reads
-`calculation/new_structures/agent-X07/renewal_events.json`. No upstream arithmetic
+`calculation/new_structures/bands/affine-corridors/two-counter-carry-engine/affine_rle.py` directly and reads
+`calculation/new_structures/dynamics/repunit-quotients/complement-piston/renewal_events.json`. No upstream arithmetic
 engine or repair data is copied into this checkpoint.
 
 Pass the checkout with `--repo /path/to/p196-algorithm`, or set

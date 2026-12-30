@@ -26,6 +26,6 @@ A candidate two-timescale macro-certificate needs a **renewal edge** that compen
 
 ## Reproduction and limits
 
-From repository root: `g++ -O3 -std=c++17 calculation/new_structures/agent-X12/envelope.cpp -o /tmp/x12_env && /tmp/x12_env --full && python3 calculation/new_structures/agent-X12/envelope_bigint.py`. The short C++ default mode checks selected controls. Exact compact data: `calculation/new_structures/agent-X12/envelope_observations.json`.
+From repository root: `g++ -O3 -std=c++17 calculation/new_structures/boundaries/centre-renewal/dual-clock-insertion/envelope.cpp -o /tmp/x12_env && /tmp/x12_env --full && python3 calculation/new_structures/boundaries/centre-renewal/dual-clock-insertion/envelope_bigint.py`. The short C++ default mode checks selected controls. Exact compact data: `calculation/new_structures/boundaries/centre-renewal/dual-clock-insertion/envelope_observations.json`.
 
 No all-parameter proof, infinite palindrome-free decimal certificate, or Lean verification is claimed. No file imported by other agents is modified; local GitHub checkout and repository-wide `tools/verify.py --changed` were unavailable.

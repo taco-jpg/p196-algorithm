@@ -25,9 +25,9 @@ On input alphabet {a,a+9}, the one-bit local carry state is *reset* at every col
 ## Independently reproducible computations
 
 From the repository root:
-1. python3 calculation/new_structures/agent-X02/funnel_exhaustive.py
-2. c++ -O3 -std=c++17 calculation/new_structures/agent-X02/relay_funnel.cpp -o /tmp/x02digits && /tmp/x02digits 20200 20000
-3. c++ -O3 -std=c++17 calculation/new_structures/agent-X02/independent_gmp.cpp -o /tmp/x02gmp -lgmpxx -lgmp && /tmp/x02gmp 20200 20000
+1. python3 calculation/new_structures/dynamics/collision-fibres/binary-funnel/funnel_exhaustive.py
+2. c++ -O3 -std=c++17 calculation/new_structures/dynamics/collision-fibres/binary-funnel/relay_funnel.cpp -o /tmp/x02digits && /tmp/x02digits 20200 20000
+3. c++ -O3 -std=c++17 calculation/new_structures/dynamics/collision-fibres/binary-funnel/independent_gmp.cpp -o /tmp/x02gmp -lgmpxx -lgmp && /tmp/x02gmp 20200 20000
 
 The Python program independently enumerates all binary choices for a=5..8 and h=1..11 (8,188 seeds) using built-in arbitrary-precision integers. The digit C++ program constructs TWO distinct 40,400-digit starting seeds (binary choices from independent xorshift sequences), checks N1 differs and N2 agrees, then checks a closed-form 40,401-digit N2. Next it performs 20,000 actual digit-list reverse-and-add operations, checking every iterate for palindromicity and checking every pair at positions j in [t+20, len(N_t)-t-21] against the six-cycle [14,10,2,4,8,16] at step t starting from N2. The second C++ program uses GNU GMP arbitrary-precision integer addition with an independently formed reversed integer and *independent* decimal conversion. It performs the SAME 20,000 full iterations and band assertions, with no reuse of the digit-addition routine. Both check 489,875,762 pair positions and yield 48,684 final digits, minimum corridor 8,644, and matching least-significant-first digit fingerprint FNV64 e55e4d3ead4fa4c0. Exact output is recorded in replay_20000.txt.
 

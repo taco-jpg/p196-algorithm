@@ -26,7 +26,7 @@ This is stronger than a passive large-seed no-palindrome check because every one
 
 From the repo root:
 
-    g++ -O3 -std=c++17 calculation/new_structures/agent-X12/beat20k.cpp -o /tmp/agent_x12_20k
+    g++ -O3 -std=c++17 calculation/new_structures/boundaries/centre-renewal/dual-clock-insertion/beat20k.cpp -o /tmp/agent_x12_20k
     /tmp/agent_x12_20k 300 20000 20000
 
 A smaller positive control: `/tmp/agent_x12_20k 20 200 200` gives final hashes `cacde6f3b12578e8` and `13d0cbbde8abc632`, seed/final length 1365/1465.

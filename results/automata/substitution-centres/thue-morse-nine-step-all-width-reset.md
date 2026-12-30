@@ -4,6 +4,6 @@
 **PAPER PROOF:** exact natural density of two-port-only width parameters = 11/12 (16-factor primitive substitution matrix).
 **COMPUTED controls:** 96 small widths, 864 ordinary big-int edges; exact finite factor check 326+128 states; positive matrix power M^5.
 Scope is **nine steps only**, no phase-nine return cycle, no infinite decimal Lychrel proof, and NOT Lean-verified.
-Code `calculation/new_structures/agent-X16/prove_nine_step.py`; compact data `calculation/new_structures/agent-X16/nine_step_universal_proof_data.json`.
+Code `calculation/new_structures/automata/substitution-centres/nine-step-reset/prove_nine_step.py`; compact data `calculation/new_structures/automata/substitution-centres/nine-step-reset/nine_step_universal_proof_data.json`.
 Proof and geometry: [thue morse nine step all width reset](../../../reports/automata/substitution-centres/thue-morse-nine-step-all-width-reset.md).
-Reproduce: `python3 calculation/new_structures/agent-X16/prove_nine_step.py`.
+Reproduce: `python3 calculation/new_structures/automata/substitution-centres/nine-step-reset/prove_nine_step.py`.

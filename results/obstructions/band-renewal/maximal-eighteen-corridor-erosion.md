@@ -4,4 +4,4 @@
 **Search redirect**: Any genuine periodic REPAIR must pass through extinction and rebirth of the 18-run, or transfer its invariant to distinct/multiple bands.
 **Scope**: This neither proves nor excludes decimal Lychrel numbers, nor excludes reappearing 18-runs, distinct species, or transient repairs. Not LEAN-VERIFIED.
 Proof: reports/AgentY01MaximalNineCorridorNoRepair.md.
-Ordinary-bigint reproduction: python3 calculation/new_structures/agent-Y01/check_nine_centre.py (95,479 cases).
+Ordinary-bigint reproduction: python3 calculation/new_structures/obstructions/band-renewal/maximal-eighteen-corridor/check_nine_centre.py (95,479 cases).

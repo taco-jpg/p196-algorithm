@@ -1,6 +1,6 @@
 # Agent X16: synchronized automatic carry-ribbon certificate format
 
-**Primary label: PAPER PROOF (conditional soundness).** All orbit and finite-family experiments are **COMPUTED**; no base-10 Lychrel number is proved. Computation paths: `calculation/new_structures/agent-X16/`.
+**Primary label: PAPER PROOF (conditional soundness).** All orbit and finite-family experiments are **COMPUTED**; no base-10 Lychrel number is proved. Computation paths: `calculation/new_structures/automata/substitution-centres/nine-step-reset/`.
 
 ## New format, beyond fixed repeated bands and one-tape regular-centre languages
 
@@ -26,9 +26,9 @@ Take the same automatic family but `P_i=17` where `u(min(i,n-1-i))=0`, `P_i=14` 
 **What breaks:** in the 17/14 live decimal probe the max matching low-end pairword prefix between t and t+8 is only 5 over t=8..20000, so there is no evidence of a fixed p8 exterior; the genuine next step after 20000 is *unconstrained*. The new direction is to synthesize phase-indexed DFAOs for the time-dependent carry boundary, with nonperiodic centre indexing, rather than enforcing a repeating p8 band or extrapolating finite survival.
 
 Reproduce from repository root:
-`python3 calculation/new_structures/agent-X16/automatic_ribbon.py --output /tmp/x16_196.json`
-`python3 calculation/new_structures/agent-X16/second_probe.py --a 17 --b 14 --k 63 --steps 20000 --output /tmp/x16_live.json`
-`python3 calculation/new_structures/agent-X16/base9_control.py`
-`python3 calculation/new_structures/agent-X16/search_tm.py`
+`python3 calculation/new_structures/automata/substitution-centres/nine-step-reset/automatic_ribbon.py --output /tmp/x16_196.json`
+`python3 calculation/new_structures/automata/substitution-centres/nine-step-reset/second_probe.py --a 17 --b 14 --k 63 --steps 20000 --output /tmp/x16_live.json`
+`python3 calculation/new_structures/automata/substitution-centres/nine-step-reset/base9_control.py`
+`python3 calculation/new_structures/automata/substitution-centres/nine-step-reset/search_tm.py`
 
 Verification limitation: this isolated sandbox has no GitHub network access for a checkout, hence cannot run the complete repository `python3 tools/verify.py --changed`; no Lean files were added. All Python programs were run locally. The exact mathematical format is a proposed finite verification discipline, not an implemented complete DFA product checker.

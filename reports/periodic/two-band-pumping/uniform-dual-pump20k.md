@@ -4,7 +4,7 @@
 
 ## The exact family
 
-Let `B,W,V` be the period-20/period-48 decimal coefficient arrays in `calculation/new_structures/agent-X20/two_counter.cpp`. All coefficient words below are least significant first and coefficient entries may be as large as 18. Define
+Let `B,W,V` be the period-20/period-48 decimal coefficient arrays in `calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/two_counter.cpp`. All coefficient words below are least significant first and coefficient entries may be as large as 18. Define
 
 `H(m,n) = B ++ W^m ++ [9] ++ V^n`,
 `P0(m,n) = H(m,n) ++ [9] ++ reverse(H(m,n))`,
@@ -58,13 +58,13 @@ Independent Python built-in arbitrary-precision `int` checks (64 ordinary additi
 
 ```sh
 # From repository root
-g++ -O3 -std=c++17 calculation/new_structures/agent-X20/pump_guard20k.cpp -o /tmp/x20pump
+g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/pump_guard20k.cpp -o /tmp/x20pump
 /tmp/x20pump 427 509 10000 0
 /tmp/x20pump 427 509 20001 10000
 /tmp/x20pump 509 427 10000 0
 /tmp/x20pump 509 427 20001 10000
 # Independent baseline integer replays (both must pass):
-g++ -O3 -std=c++17 calculation/new_structures/agent-X20/asymmetric20k.cpp -o /tmp/x20_big
+g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-pumping/independent-dual-counter/asymmetric20k.cpp -o /tmp/x20_big
 /tmp/x20_big 427 509 20000
 /tmp/x20_big 509 427 20000
 ```

@@ -32,6 +32,6 @@ Every one of the 136 witnesses passes an **independent Python big-integer** reve
 
 Reproduce from the repository root:
 
-    sh calculation/new_structures/agent-X07/renewal_run.sh
+    sh calculation/new_structures/dynamics/repunit-quotients/complement-piston/renewal_run.sh
 
 The script compiles the independent C++ digit scanner, exhaustively recomputes the complete 136-record JSON fixture, replays every witness with Python arbitrary-precision integers, and checks the two long examples. No SAT, probabilistic search, infinite-horizon conclusion, base-10 Lychrel theorem, or Lean checker is claimed. **Next construction:** combine two staggered regeneration defects, since a single repaired centre of length 1 or 2 is consumed quickly and the one-gap relay does not repeat in the checked window.

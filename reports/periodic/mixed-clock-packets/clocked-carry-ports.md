@@ -32,6 +32,6 @@ The finite two-ended four-port and moving-window recurrence is a plausible 792-r
 ## Reproduce
 From the repository root (C++17 and GMP installed):
 
-    sh calculation/new_structures/agent-X25/run_ports.sh
+    sh calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/run_ports.sh
 
 The runner checks the exact fixture, q350 control, and independently derives all q140 GMP carries. No Lean files were changed. Shell GitHub DNS and Lean4.19.0 are unavailable in the sandbox, so repository-wide tools/verify.py --changed could not be run.

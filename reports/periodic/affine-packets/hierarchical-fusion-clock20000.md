@@ -73,7 +73,7 @@ For independent tests, `hierarchical_fusion_replay.cpp` builds the **entire ordi
 - R110 q12040: `5249565364949052768`;
 - R165 q11971: `10506554422228640177`.
 
-Thus there are 60,003 explicitly replayed nonpalindromic decimal states, plus the universal exact packet/shield statement for these three infinite *parameter* families up to a finite horizon. The stored compact checkpoint traces (not 60,003 giant numerals) can be reproduced by `bash calculation/new_structures/agent-X10/reproduce_clocked.sh`, requiring g++ and standard tools. This script tests each clocked case, its universal shield, all whole-digit arithmetic, and the clock scan. No Lean files were touched. The repository-wide Lean verifier was unavailable locally; this is not a Lean-verification claim.
+Thus there are 60,003 explicitly replayed nonpalindromic decimal states, plus the universal exact packet/shield statement for these three infinite *parameter* families up to a finite horizon. The stored compact checkpoint traces (not 60,003 giant numerals) can be reproduced by `bash calculation/new_structures/periodic/affine-packets/hierarchical-fusion/reproduce_clocked.sh`, requiring g++ and standard tools. This script tests each clocked case, its universal shield, all whole-digit arithmetic, and the clock scan. No Lean files were touched. The repository-wide Lean verifier was unavailable locally; this is not a Lean-verification claim.
 
 ## 4. The specific missing infinite condition
 

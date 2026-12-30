@@ -7,6 +7,6 @@
 - Independent MSB-first decimal-string arithmetic agrees with the LSD-first digit-vector implementation on the full base corner at **every** step; independent Python big integers check all four corners through 300 steps for `(100,100)` and additional small controls.
 - Base corner grows from 34,608 to 42,903 decimal digits; 20,001-state FNV64 digest `3b6facc7d66a409d` (defined by `dual_replay.cpp`).
 - First pairword insertion failures for `(Q,R)=(100,100)` occur at step 393 (outer Q) and 337 (central R), not at a palindrome; the two finite renewal clocks remain distinct.
-- Data: `calculation/new_structures/agent-X19/first_break.csv` (36 independent Q,R choices), full runnable sources in the same directory.
-- Reproduce: `bash calculation/new_structures/agent-X19/reproduce.sh` (C++17, Python 3); report [dual counter square](../../../reports/bands/nine-reservoirs/dual-counter-square.md).
+- Data: `calculation/new_structures/bands/nine-reservoirs/dual-counter-square/first_break.csv` (36 independent Q,R choices), full runnable sources in the same directory.
+- Reproduce: `bash calculation/new_structures/bands/nine-reservoirs/dual-counter-square/reproduce.sh` (C++17, Python 3); report [dual counter square](../../../reports/bands/nine-reservoirs/dual-counter-square.md).
 - **Not claimed**: insertion-square closure at all Q,R or unlimited time, any finite infinite-time certificate, Lean verification, or anything about the orbit of 196.

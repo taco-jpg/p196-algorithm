@@ -5,5 +5,5 @@ New q245 9,965-digit seed survives 20,000 independently GMP/grade-school/pairwor
 q246: 20,000 steps, min prefix 384, FNV64 7c692254ff423566.
 By N10's existing PAPER insertion lemma, the q245 base trajectory conditionally pumps to every q>=245 for the SAME FINITE 20,000 steps; no all-time conclusion.
 Packet drifts left 20 columns per 88 steps and still requires regeneration.
-Code/data: calculation/new_structures/agent-X15/packet_replay.cpp and observations.json.
+Code/data: calculation/new_structures/boundaries/centre-renewal/coupled-defect-packet/packet_replay.cpp and observations.json.
 Explanation and scope: reports/AgentX15CoupledDefectPacket.md.

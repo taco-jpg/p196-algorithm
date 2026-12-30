@@ -11,4 +11,4 @@
 **COMPUTED:** a 3,000-digit Beatty seed survives 20,000 genuine decimal steps with zero palindromes; GMP and independent schoolbook numerals agree at EVERY step; final length 11,271 digits.
 **NOT LEAN-VERIFIED.** Neither a base-10 Lychrel number nor a proof for 196 is claimed; no all-time decimal template has closed.
 Report: [quadratic rotation sheet format corrected](../../../reports/certificates/affine-words/quadratic-rotation-sheet-format-corrected.md).
-Reproduce: `calculation/new_structures/agent-X11/README.md`; code and compact data in that directory.
+Reproduce: `calculation/new_structures/certificates/affine-words/rotation-cell-exhaustion/README.md`; code and compact data in that directory.

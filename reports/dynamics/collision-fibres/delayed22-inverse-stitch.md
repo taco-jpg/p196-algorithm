@@ -19,11 +19,11 @@ The code depth_sweep.cpp uses an exact pair-coefficient normalization and foldin
 
 ## Independent 20,000-step test
 
-For r=234 both seeds have exactly 9448 decimal digits. Compile delayed_replay.cpp, which reuses the first X24 C++ implementation via a source include. It compares GMP mpz_add against separately implemented positional decimal addition at each of the 20000 transitions from seed A, and separately checks both seeds for the 22 initial transitions. Each of the 20001 states on the A trajectory was checked for palindromicity and against the prescribed period-eight B cap plus the W band. Zero palindromes; at least six whole period-20 bands were intact at *every* step, with the last length 19448 digits. The second seed shares the entire orbit after t=22. Checkpoint values and hashes are in calculation/new_structures/agent-X24/delayed22_20k.log.
+For r=234 both seeds have exactly 9448 decimal digits. Compile delayed_replay.cpp, which reuses the first X24 C++ implementation via a source include. It compares GMP mpz_add against separately implemented positional decimal addition at each of the 20000 transitions from seed A, and separately checks both seeds for the 22 initial transitions. Each of the 20001 states on the A trajectory was checked for palindromicity and against the prescribed period-eight B cap plus the W band. Zero palindromes; at least six whole period-20 bands were intact at *every* step, with the last length 19448 digits. The second seed shares the entire orbit after t=22. Checkpoint values and hashes are in calculation/new_structures/dynamics/collision-fibres/delayed22-inverse-stitch/delayed22_20k.log.
 
 Reproduce:
 
-    cd calculation/new_structures/agent-X24
+    cd calculation/new_structures/dynamics/collision-fibres/delayed22-inverse-stitch
     g++ -O3 -std=c++17 delayed_replay.cpp -lgmp -o delayed_replay
     ./delayed_replay 234 20000
     g++ -O3 -std=c++17 depth_sweep.cpp -o depth_sweep

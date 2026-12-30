@@ -27,13 +27,13 @@ The true Q=6500 orbit retains at least 1637 central 18 coefficients at every t<=
 ## Reproduce
 All commands from repository root:
 
-1. g++ -O3 -std=c++17 calculation/new_structures/agent-X29/triple.cpp -o /tmp/x29_triple
+1. g++ -O3 -std=c++17 calculation/new_structures/periodic/packet-erasers/cross-phase-reservoir/triple.cpp -o /tmp/x29_triple
 2. /tmp/x29_triple 300 6500 20000 80
-3. g++ -O3 -std=c++17 calculation/new_structures/agent-X29/independent_gmp.cpp -lgmpxx -lgmp -o /tmp/x29_gmp
-4. python3 calculation/new_structures/agent-X29/construct.py --out /tmp/x29_seeds
+3. g++ -O3 -std=c++17 calculation/new_structures/periodic/packet-erasers/cross-phase-reservoir/independent_gmp.cpp -lgmpxx -lgmp -o /tmp/x29_gmp
+4. python3 calculation/new_structures/periodic/packet-erasers/cross-phase-reservoir/construct.py --out /tmp/x29_seeds
 5. /tmp/x29_gmp /tmp/x29_seeds/base.seed 20000 0542b847044b048d
-6. python3 calculation/new_structures/agent-X29/packets.py
-7. python3 calculation/new_structures/agent-X29/lemma.py
-8. python3 calculation/new_structures/agent-X29/reset_search.py
+6. python3 calculation/new_structures/periodic/packet-erasers/cross-phase-reservoir/packets.py
+7. python3 calculation/new_structures/periodic/packet-erasers/cross-phase-reservoir/lemma.py
+8. python3 calculation/new_structures/periodic/packet-erasers/cross-phase-reservoir/reset_search.py
 
 Local git clone cannot resolve github.com and Lean is absent, so the full repository tools/verify.py --changed was unavailable. This atomic result adds only non-Lean code/data/note/report, and the standalone computations above were completed. It is not presented as whole-repository verification.

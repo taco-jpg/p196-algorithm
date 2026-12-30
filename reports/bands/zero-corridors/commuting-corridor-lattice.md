@@ -20,9 +20,9 @@ The new actionable target is a centre/interface rule with z(t+period)>=z(t), ide
 
 Reproduce from repository root (C++17, libgmp):
 ```sh
-g++ -O3 -std=c++17 calculation/new_structures/agent-X04/hybrid.cpp -o /tmp/x04
+g++ -O3 -std=c++17 calculation/new_structures/bands/zero-corridors/commuting-budget/hybrid.cpp -o /tmp/x04
 /tmp/x04 calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 20000
-g++ -O3 -std=c++17 calculation/new_structures/agent-X04/gmp_check.cpp -lgmp -o /tmp/x04g
+g++ -O3 -std=c++17 calculation/new_structures/bands/zero-corridors/commuting-budget/gmp_check.cpp -lgmp -o /tmp/x04g
 /tmp/x04g calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 20000 --single
 /tmp/x04g calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 2000
 ```

@@ -12,5 +12,5 @@
 - A palindrome-free return at a larger X07 exponent with quotient 2 modulo 9 therefore takes **at least three additions counting the exit**.
 - **Sharp for every $h\ge3$.** Set $L=10^{h-1}$. Take $q=10^h-A$ with padded $A$ starting in 0, ending in 5, enclosing a palindrome of digit sum 3 modulo 9. Three additions give $M_{h+1}\cdot11L$ without a palindrome. The next exit differs, so indefinite renewal remains open.
 
-[Full proof](../../../reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md) · **COMPUTED** via `python3 calculation/new_structures/agent-Y13/first_exit_rigidity.py` for all 123,456 inputs at `h=1..6`. Of 61,222 exits, 222 yield all nines. Five inputs yield the same second-step exception. The construction was checked at every width 3 through 100.
+[Full proof](../../../reports/dynamics/repunit-quotients/repunit-quotient-three-step-return.md) · **COMPUTED** via `python3 calculation/new_structures/dynamics/repunit-quotients/exponent-doubling/first_exit_rigidity.py` for all 123,456 inputs at `h=1..6`. Of 61,222 exits, 222 yield all nines. Five inputs yield the same second-step exception. The construction was checked at every width 3 through 100.
 No Lean verification or decimal Lychrel certificate is claimed.

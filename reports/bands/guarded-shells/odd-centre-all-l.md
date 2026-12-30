@@ -30,8 +30,8 @@ Finally apply the previously established adversarial-centre carry-box lemma. Its
 From the repository root:
 
 ~~~sh
-g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/agent-X26/pump_parametric.cpp -o /tmp/x26_pump
+g++ -std=c++17 -O3 -Wall -Wextra -Werror calculation/new_structures/bands/guarded-shells/odd-centre-uniform-pump/pump_parametric.cpp -o /tmp/x26_pump
 /tmp/x26_pump 22000 20000 257
 ~~~
 
-The expected six-line output is under calculation/new_structures/agent-X26/pump_checkpoints.tsv; a separate ordinary GNU MP replay of the L22000 Thue-Morse centre and the fixed-L universal carry-box data are in the earlier X26 result. No Lean theorem has been added. A future all-time theorem would still require an autonomous recharge / regenerative centre that prevents the finite band from being exhausted by unbounded t.
+The expected six-line output is under calculation/new_structures/bands/guarded-shells/odd-centre-uniform-pump/pump_checkpoints.tsv; a separate ordinary GNU MP replay of the L22000 Thue-Morse centre and the fixed-L universal carry-box data are in the earlier X26 result. No Lean theorem has been added. A future all-time theorem would still require an autonomous recharge / regenerative centre that prevents the finite band from being exhausted by unbounded t.

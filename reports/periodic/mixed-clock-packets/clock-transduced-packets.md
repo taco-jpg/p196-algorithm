@@ -21,9 +21,9 @@ A tile is a *finite spacetime array* of pair coefficients P(t,i), low/right carr
 The empirical candidate shear is (spatial gap, temporal collision)=(180,198), with first-contact coordinate increment 135. What is MISSING is an exact 198-row tile whose boundary port relation repeats when an extra 180-column gap is inserted, plus a *wake-erasing* nonlinear output and a regenerative return. Therefore this format is a precise conditional construction mechanism, not a decimal instance of an infinite cycle. It extends N21's disjoint carry firewalls by allowing mixed environmental/internal clocks and nonlinear species-changing collision tiles.
 
 ## Reproduce
-g++ -O3 -std=c++17 calculation/new_structures/agent-X25/collision.cpp -o /tmp/x25
+g++ -O3 -std=c++17 calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/collision.cpp -o /tmp/x25
 /tmp/x25 220 2200 > /tmp/x25.jsonl
-diff -u calculation/new_structures/agent-X25/collision_table.jsonl /tmp/x25.jsonl
-python3 calculation/new_structures/agent-X25/independent_bigint.py --q 140 --gap 360 --steps 1000
+diff -u calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/collision_table.jsonl /tmp/x25.jsonl
+python3 calculation/new_structures/periodic/mixed-clock-packets/counterpropagating-ports/independent_bigint.py --q 140 --gap 360 --steps 1000
 
 No Lean files were changed. Shell GitHub DNS prevented a local checkout and the repository-wide verify.py --changed could not be run. No Lean verification is claimed; the two standalone arithmetic engines were run locally.

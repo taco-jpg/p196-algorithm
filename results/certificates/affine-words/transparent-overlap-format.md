@@ -5,6 +5,6 @@
 - At `t=14` the formal packet successor violates the capacity guard at four decimal positions (maximum aggregate 14): first failure of this *format*, not proof of a palindrome or failure of actual arithmetic.
 - Universal parameter bound `q>=11` is derived exactly from all external packet separation constraints, without finite-q sampling. Symbolic per-packet updates plus aggregate capacity and exposed-outer-pair asymmetry are checked at every state.
 - Independent C++ schoolbook decimal digits match the COMPLETE symbolic word at each of the 14 inspected states for q=11,12,100,600; independent Python big-integer additions and nonpalindrome controls also pass.
-- Code/data: `calculation/new_structures/agent-X10/{overlap_capacity.cpp,overlap_capacity_check.txt,overlap_bigint.py,overlap_reproduce.sh}`; report: [transparent overlap format](../../../reports/certificates/affine-words/transparent-overlap-format.md).
-- Reproduce: `bash calculation/new_structures/agent-X10/overlap_reproduce.sh` (g++, Python3).
+- Code/data: `calculation/new_structures/periodic/affine-packets/hierarchical-fusion/{overlap_capacity.cpp,overlap_capacity_check.txt,overlap_bigint.py,overlap_reproduce.sh}`; report: [transparent overlap format](../../../reports/certificates/affine-words/transparent-overlap-format.md).
+- Reproduce: `bash calculation/new_structures/periodic/affine-packets/hierarchical-fusion/overlap_reproduce.sh` (g++, Python3).
 - **NOT CLAIMED**: a closed base-10 certificate, an infinite Lychrel orbit, a Lean formalization, or any conclusion for 196. This complements, rather than extends to infinity, the earlier X10 20,000-step disjoint-sheet result.

@@ -110,8 +110,8 @@ Both X11 independent replay scripts had a missing outer closing parenthesis in t
 
 | File | Original SHA-256 | Repaired SHA-256 |
 | --- | --- | --- |
-| [independent_replay.py](../calculation/new_structures/agent-X11/independent_replay.py) | `e867c4448ac3672d441b532ac84e3fe406fe9473ed7a806fae598b5fe64b9820` | `f2910b133e17c0f62c785de475f3050de523a2cc231ec07f4f8849109888f1fe` |
-| [independent_replay_u_9_12_6.py](../calculation/new_structures/agent-X11/independent_replay_u_9_12_6.py) | `8bac83bd72c526a71f26b307b04e279bbb8fc2357e637831c964f1f1f219bdab` | `04417360da300ca986a2d3f2da7958a664550797d2d31f68956370394f6f4512` |
+| [independent_replay.py](../calculation/new_structures/certificates/affine-words/rotation-cell-exhaustion/independent_replay.py) | `e867c4448ac3672d441b532ac84e3fe406fe9473ed7a806fae598b5fe64b9820` | `f2910b133e17c0f62c785de475f3050de523a2cc231ec07f4f8849109888f1fe` |
+| [independent_replay_u_9_12_6.py](../calculation/new_structures/certificates/affine-words/rotation-cell-exhaustion/independent_replay_u_9_12_6.py) | `8bac83bd72c526a71f26b307b04e279bbb8fc2357e637831c964f1f1f219bdab` | `04417360da300ca986a2d3f2da7958a664550797d2d31f68956370394f6f4512` |
 
 ## Maintaining consistency
 

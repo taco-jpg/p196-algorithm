@@ -16,7 +16,7 @@ The four-edge square is a *positive* two-counter mechanism: the Q increment appe
 From repository root run:
 
 ```
-bash calculation/new_structures/agent-X19/reproduce.sh
+bash calculation/new_structures/bands/nine-reservoirs/dual-counter-square/reproduce.sh
 ```
 
 `dual_replay.cpp` is a standalone ordinary decimal digit-vector simulator. On each time slice it explicitly checks palindrome absence, a four-edge base-100 `99` insertion square, the independent pairword `18` square, and a separate MSB-first decimal-string reverse-and-add implementation for the base corner. The pairword insertion matcher uses greedy subsequence matching for an inserted *fixed* symbol (`18`); independently, 200,000 randomized small cases were differentially checked against exhaustive dynamic programming. `independent.py` uses Python arbitrary-precision integers and an independently implemented set-valued deletion automaton, checking `(Q,R,steps)=(5,5,13),(10,20,25),(20,20,50),(100,100,300)`, and a deliberate mutated-insertion negative control.

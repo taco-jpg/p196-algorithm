@@ -12,4 +12,4 @@ The centre guard `s(k) not in {101100,001101}` is itself binary-automatic: the s
 
 **What breaks:** t=9 does NOT yet reproduce the t=3 pairword alphabet or carry interface; only the sparsity/location of the neutral ports returns. The next construction should synthesize a finite-state *two-port return map* on the non-neutral symbols, with the six-bit guard as a selectable regular subfamily; merely repeating the observed nine-step neutral-count pattern would not prove anything infinite.
 
-Reproduce: `python3 calculation/new_structures/agent-X16/neutral_ports_t9.py`. Compact data in `calculation/new_structures/agent-X16/neutral_ports_t9_data.json`. No Lean and no full repo verification (no isolated checkout/toolchain).
+Reproduce: `python3 calculation/new_structures/automata/substitution-centres/nine-step-reset/neutral_ports_t9.py`. Compact data in `calculation/new_structures/automata/substitution-centres/nine-step-reset/neutral_ports_t9_data.json`. No Lean and no full repo verification (no isolated checkout/toolchain).

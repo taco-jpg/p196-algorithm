@@ -60,6 +60,6 @@ Here C=(v+1)-v=1, not 0 modulo 9. Thus, for **every** irrational alpha (includin
 
 ## Reproduction / limitations
 
-Run: python3 calculation/new_structures/agent-Y15/beatty_charge.py
+Run: python3 calculation/new_structures/digit-carry/modular-charges/beatty-winding/beatty_charge.py
 
 The script computes an exact rational-phase finite-circle partition and tests winding charges v=-8..8; it compares two independent implementations of ordinary decimal reverse-add (arbitrary-precision integer and schoolbook digits) on arithmetic controls. Those finite tests confirm code behavior only, not the theorem. The exact partition implementation accepts rational phases; the PAPER PROOF applies to arbitrary fixed real phases. No Lean, all-time decimal witness, or infinite orbit is claimed.

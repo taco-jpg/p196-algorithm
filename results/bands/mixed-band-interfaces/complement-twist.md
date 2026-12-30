@@ -4,5 +4,5 @@
 - **COMPUTED:** New decimal N01-derived seed replaces only the entire 48-period band with its 18-complement; `k=500` survives 20,000 reverse-add steps with 50 full W-periods and 20 full complemented-V-periods verified at every step.
 - Ordinary digits remain nonpalindromic at every one of 20,001 states; decimal length 68,082 -> 78,082; overflow word `(10)^10000`. Independent GMP and decimal-digit algorithms agree on every digit and pairword at every step.
 - **NOT CLAIMED:** An infinite base-10 Lychrel number, a temporal centre/kink cycle, or a proof that any complement-domain wall is stable. Uncompensated mixed-spin walls spread.
-- Code/data: `calculation/new_structures/agent-X06/twist.cpp`, `calculation/new_structures/agent-X06/observations.json`.
+- Code/data: `calculation/new_structures/bands/mixed-band-interfaces/complement-twist/twist.cpp`, `calculation/new_structures/bands/mixed-band-interfaces/complement-twist/observations.json`.
 - Proof, scope and reproduction: [complement twist](../../../reports/bands/mixed-band-interfaces/complement-twist.md).

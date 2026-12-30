@@ -69,7 +69,7 @@ Both families have an unequal *exposed outer pair* of decimal digits at every sy
 - `(11977,56,161)`: 20,001/20,001 matches/nonpalindromes; 24,394→32,648; FNV64 `1307506684224705553`.
 - `(600,56,109)`: 1,001/1,001 matches/nonpalindromes through t1,000; exact bound q=600 and FNV64 `4870332162165790597`.
 
-No palindrome was observed, and all real whole-number digits matched exact symbolic words in 61,004 states across these four controls. Every t0..20000 step of the first three controls is independently checked, not just the sparse checkpoint rows. Source, compact deterministic traces, paper derivation and reproducer: `calculation/new_structures/agent-X10/`, [three level fusion clock20000](../../../results/periodic/affine-packets/three-level-fusion-clock20000.md), and `bash calculation/new_structures/agent-X10/reproduce_nested3.sh`. No Lean files were changed and the repository-wide Lean checker could not be run here; do not label this LEAN-VERIFIED.
+No palindrome was observed, and all real whole-number digits matched exact symbolic words in 61,004 states across these four controls. Every t0..20000 step of the first three controls is independently checked, not just the sparse checkpoint rows. Source, compact deterministic traces, paper derivation and reproducer: `calculation/new_structures/periodic/affine-packets/hierarchical-fusion/`, [three level fusion clock20000](../../../results/periodic/affine-packets/three-level-fusion-clock20000.md), and `bash calculation/new_structures/periodic/affine-packets/hierarchical-fusion/reproduce_nested3.sh`. No Lean files were changed and the repository-wide Lean checker could not be run here; do not label this LEAN-VERIFIED.
 
 ## 5. Where a true infinite proof would have to improve
 

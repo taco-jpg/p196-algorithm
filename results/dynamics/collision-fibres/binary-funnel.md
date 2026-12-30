@@ -7,4 +7,4 @@ Exhaustive Python bigint check: 8,188 seeds for a=5..8,h<=11, all pass.
 For a=8,h=20200, independent ordinary-digit and GNU GMP arithmetic replay 20,000 steps from N2=9(7)^40398 68, 0 palindromes.
 Each step retains an exact interior six-phase pairword band, 489,875,762 pair positions checked in EACH replay; final 48,684 digits and matching FNV64 e55e4d3ead4fa4c0.
 This is a finite-horizon positive mechanism, NOT a base-10 Lychrel certificate and NOT an infinite palindrome-avoidance theorem.
-Code and compact data: calculation/new_structures/agent-X02/; proof and commands: reports/AgentX02BinaryFunnel.md.
+Code and compact data: calculation/new_structures/dynamics/collision-fibres/binary-funnel/; proof and commands: reports/AgentX02BinaryFunnel.md.

@@ -22,7 +22,7 @@ To certify nonpalindromicity, let w_t be the smallest low-end index at which the
 ## Reproduction, independent checks
 From repository root:
 ```sh
-cd calculation/new_structures/agent-X26
+cd calculation/new_structures/bands/guarded-shells/odd-centre-uniform-pump
 g++ -O3 -std=c++17 -Wall -Wextra -Werror universal.cpp -o universal
 ./universal 22000 20000 257 > checkpoints-replay.tsv
 g++ -O3 -std=c++17 gmp.cpp -lgmpxx -lgmp -o gmp

@@ -10,13 +10,13 @@ from pathlib import Path
 _pre=argparse.ArgumentParser(add_help=False)
 def _default_repo():
     for candidate in Path(__file__).resolve().parents:
-        if (candidate/'calculation/new_structures/agent-X05/affine_rle.py').is_file():
+        if (candidate/'calculation/new_structures/bands/affine-corridors/two-counter-carry-engine/affine_rle.py').is_file():
             return str(candidate)
     return str(Path.cwd())
 _pre.add_argument('--repo',default=os.environ.get('P196_REPO_ROOT',_default_repo()))
 _early,_unused=_pre.parse_known_args()
 ROOT=Path(_early.repo).resolve()
-spec=importlib.util.spec_from_file_location('p196_affine',ROOT/'calculation/new_structures/agent-X05/affine_rle.py')
+spec=importlib.util.spec_from_file_location('p196_affine',ROOT/'calculation/new_structures/bands/affine-corridors/two-counter-carry-engine/affine_rle.py')
 aff=importlib.util.module_from_spec(spec);sys.modules[spec.name]=aff;spec.loader.exec_module(aff)
 L,ONE=aff.L,aff.ONE
 
@@ -85,7 +85,7 @@ def scan(meta,initial,steps,minimum,maxruns):
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--repo',default=str(ROOT));ap.add_argument('--steps',type=int,default=80);ap.add_argument('--min',type=int,default=1000);ap.add_argument('--runs',type=int,default=400);ap.add_argument('--digits',default='0,9');ap.add_argument('--limit',type=int,default=0);ap.add_argument('--skip',type=int,default=0)
-    args=ap.parse_args();rows=json.load(open(ROOT/'calculation/new_structures/agent-X07/renewal_events.json'))['events'];uniq={}
+    args=ap.parse_args();rows=json.load(open(ROOT/'calculation/new_structures/dynamics/repunit-quotients/complement-piston/renewal_events.json'))['events'];uniq={}
     for row in rows:
         ds=digits(row);key=tuple(x-y for x,y in zip(ds,ds[::-1]));uniq.setdefault(key,row)
     vals=list(map(int,args.digits.split(',')));count=collections.Counter();start=time.time();n=0

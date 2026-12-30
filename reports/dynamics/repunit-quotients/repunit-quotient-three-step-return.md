@@ -196,6 +196,6 @@ The construction requires a difference ending in 5. A repeatable return remains 
 
 ## Reproduction
 
-Run `python3 calculation/new_structures/agent-Y13/first_exit_rigidity.py` from the repository root.
+Run `python3 calculation/new_structures/dynamics/repunit-quotients/exponent-doubling/first_exit_rigidity.py` from the repository root.
 The controls exhaust all guarded inputs at $h=1,\ldots,6$, then check the constructive family at every $h=3,\ldots,100$.
 The proof above applies to every width. No Lean verification or decimal Lychrel certificate is claimed.

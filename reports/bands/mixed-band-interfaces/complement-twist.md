@@ -34,7 +34,7 @@ Let `W_t` and `V_t` be obtained from the original `W,V` by `T_(1-t mod 2)` (both
 
 The code draws 9,600 random bulk cases over spatial lengths 1..32, checks 9,592 absorbing cases and skips 8 all-9 neutral cases, checks both 8-phase bulk returns, and independently replays each step with (1) manual digit-array decimal addition and (2) GMP `mpz_class` arithmetic and string reversal, comparing *every digit* and the complete pairword at every step, then checking the two protected full-period windows and palindrome exclusion. The production command is
 
-    g++ -O3 -std=c++17 calculation/new_structures/agent-X06/twist.cpp -lgmpxx -lgmp -o /tmp/x06twist
+    g++ -O3 -std=c++17 calculation/new_structures/bands/mixed-band-interfaces/complement-twist/twist.cpp -lgmpxx -lgmp -o /tmp/x06twist
     /tmp/x06twist 500 20000
 
 ## Limits and search direction

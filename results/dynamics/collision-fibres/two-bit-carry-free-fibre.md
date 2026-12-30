@@ -5,5 +5,5 @@
 - Compared with X30's preceding 5632-symbol theorem, this adds the second independent two-step switch and its interaction, including 2112 new symbols. It also gives a four-class exact local interface catalogue.
 - At Q=8000, **7744^4000**, about 2^51675.45, seeds inherit W10's known palindrome-free t=0..20000 orbit; no claim after t=20000.
 - **COMPUTED:** a deterministic mixed-colour Q8000 member passes 20001 full-state independent schoolbook/radix-1e9 checks, 32000→40323 digits, 8323 overflows, zero palindromes, final FNV64 MSB ASCII 33f8ce7f29c9f033.
-- Reproduce: python3 calculation/new_structures/agent-X30/two_bit_counts.py; g++ -O3 -std=c++17 calculation/new_structures/agent-X30/two_bit_dipoles.cpp -o /tmp/x30b && /tmp/x30b 8000 2 20000. Proof in reports/AgentX30TwoBitCarryFreeFibre.md.
+- Reproduce: python3 calculation/new_structures/periodic/cyclic-carry-crystals/multicolour-dipoles/two_bit_counts.py; g++ -O3 -std=c++17 calculation/new_structures/periodic/cyclic-carry-crystals/multicolour-dipoles/two_bit_dipoles.cpp -o /tmp/x30b && /tmp/x30b 8000 2 20000. Proof in reports/AgentX30TwoBitCarryFreeFibre.md.
 - **NOT** a base-10 Lychrel number/certificate, Lean proof or infinite result.
