@@ -7,7 +7,7 @@ These seven retained October 2026 research bundles contain their original report
 | Mathematical question | Original report and reproduction | Registered Lean result |
 | --- | --- | --- |
 | Forward abstraction from the actual orbit of 196; the width-8 core is one strongly connected component | [Forward orbit abstraction](agent-01/REPORT.md); [run script](agent-01/run_all.sh); [recovered SCC log](agent-01/results/L8scc.log) | `Sprint01ForwardWalk` |
-| Forward invariant census through width 9; width-8 prefix exclusions | [Forward invariant census](agent-02/REPORT.md); [run script](agent-02/run.sh) | `SprintAgent02` |
+| Forward invariant census through width 9; width-8 prefix exclusions | [Forward invariant census](../research/prefixes/forward-invariant-census/REPORT.md); [run script](../research/prefixes/forward-invariant-census/run.sh) | `SprintAgent02` |
 | Limit of enriched state; 196's prefix state lies on a cycle | [Enriched forward state](agent-03/REPORT.md); [run script](agent-03/run_all.sh) | `SprintAgent03` |
 | Anatomy of prefix-abstraction cycles | [Prefix cycle structure](agent-04/REPORT.md); [run script](agent-04/run_all.sh) | `SprintAgent04` |
 

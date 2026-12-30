@@ -19,6 +19,11 @@ class HistoricalOrganizationAudit:
         if row['status'] not in {'missing', 'digest-mismatch', 'size-mismatch'}:
             return
         if self.rows is None:
+            bindings = self.root / BINDINGS
+            if not bindings.exists() and not bindings.is_symlink():
+                # With no reviewed binding, retain the original audit failure.
+                self.rows = {}
+                return
             raw = json.loads(self.audit.current_file(BINDINGS))
             require(raw['schema'] == 'p196-reviewed-historical-manifest-bindings-v1', 'Unknown historic binding schema')
             self.snapshot = raw['snapshot']

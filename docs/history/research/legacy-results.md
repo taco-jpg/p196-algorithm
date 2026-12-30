@@ -3298,11 +3298,11 @@ A positive seed A with orbit A t a palindrome beginning with pre forces every Ag
 
 ### SprintAgent02
 
-Sprint agent 02 result; see sprint/agent-02/REPORT.md for what is and is NOT claimed. Registered by the owner when merging PR without editing the statements; nothing here proves that 196 is a Lychrel number.
+Sprint agent 02 result; see research/prefixes/forward-invariant-census/REPORT.md for what is and is NOT claimed. Registered by the owner when merging PR without editing the statements; nothing here proves that 196 is a Lychrel number.
 
 - Root modules: `P196.PalindromePrefixAncestry.FourDigitFamilies.WidthEight.Prefix2342.Conclusion`, `P196.PalindromePrefixAncestry.FourDigitFamilies.WidthEight.Prefixes9149And6676.Conclusion`, `P196.PalindromePrefixAncestry.OrbitForwardInvariant.ThreeColumn.Optimality.Conclusion`
 - 216 modules, 13 checked endpoints
-- Report: [sprint/agent-02/REPORT.md](../../../sprint/agent-02/REPORT.md)
+- Report: [research/prefixes/forward-invariant-census/REPORT.md](../../../research/prefixes/forward-invariant-census/REPORT.md)
 
 ### SprintAgent19
 

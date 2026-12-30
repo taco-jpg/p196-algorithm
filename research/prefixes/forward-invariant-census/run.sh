@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Reproduce every COMPUTED number of sprint/agent-02/REPORT.md.
+# Reproduce every COMPUTED number of research/prefixes/forward-invariant-census/REPORT.md.
 # Run from the repository root. Needs gcc and python3 (3.13 used). Single-threaded.
 # Memory: k<=7 < 1 GB; k=7 peel 3.2 GB; k=8 direct closure 4.3 GB; k=9 lifted closure 4.6 GB.
 set -euo pipefail
-S=sprint/agent-02
-B=${BUILD:-/tmp/agent02-build}
-D=${DATA:-/tmp/agent02-data}
+S=research/prefixes/forward-invariant-census
+B=${BUILD:-/tmp/forward-invariant-census-build}
+D=${DATA:-/tmp/forward-invariant-census-data}
 mkdir -p "$B" "$D"
 for t in fwdclosure prefixes peel scc bitstats liftclosure backclosure; do
   gcc -O2 -march=native -o "$B/$t" "$S/src/$t.c"
@@ -15,7 +15,7 @@ echo "w0 = $W"
 
 # 1. Reproduce Agent #124's width-3 package byte for byte (needs the archive tag):
 #    git fetch origin 'refs/tags/archive/2026-10-17/research/agent-124/*:refs/tags/archive/2026-10-17/research/agent-124/*'
-python3 -I "$S/repro/gen_fwd_agent124.py" 3 "$D/w3" --leaf 512 > /dev/null
+python3 -I "$S/repro/generate_width_three_closure.py" 3 "$D/w3" --leaf 512 > /dev/null
 for f in lean/P196/Agent124ForwardInvariant/A124W3*.lean; do
   b=$(basename "$f")
   cmp -s <(sed 's/import P196.Agent124ForwardInvariant./import /; s/import P196.Agent117P2641./import /' "$f") "$D/w3/$b" \

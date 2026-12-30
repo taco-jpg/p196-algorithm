@@ -9,7 +9,7 @@
 set -euo pipefail
 K=$1; P=$2; TAG=$3; NS=$4
 OUT=$(mktemp -d)
-python3 -I sprint/agent-02/repro/gen_code4.py "$K" "$OUT" "$P" --tag "$TAG"
+python3 -I research/prefixes/forward-invariant-census/repro/gen_code4.py "$K" "$OUT" "$P" --tag "$TAG"
 for f in "$OUT"/*.lean; do
   b=$(basename "$f")
   case $b in *Short*|*Final*) continue;; esac
@@ -21,4 +21,4 @@ for f in "$OUT"/*.lean; do
 done
 rm -rf "$OUT"
 # one module per entry (each width-8 entry check needs about 5 GB)
-python3 -I sprint/agent-02/src/split_entries.py "lean/P196/Sprint/Agent02/A124${TAG}Entries.lean"
+python3 -I research/prefixes/forward-invariant-census/src/split_entries.py "lean/P196/Sprint/Agent02/A124${TAG}Entries.lean"

@@ -1,6 +1,6 @@
 # Sprint agent 02 — generalizing `Agent124ForwardInvariant`
 
-Branch `sprint/agent-02-forward-invariant`. Everything is under `sprint/agent-02/` and
+Branch `sprint/agent-02-forward-invariant`. Everything is under `research/prefixes/forward-invariant-census/` and
 `lean/P196/Sprint/Agent02/`. Machine used: 2-core x86 VM, 7.8 GB RAM, Lean 4.19.0, gcc, Python 3.13.
 
 ## 1. Answer
@@ -55,7 +55,7 @@ absent from `fset` but fail `noOverflowPre`), and neither can do better at width
 
 ### COMPUTED (exact commands in §3; all numbers measured)
 
-1. **Reproduction.** `repro/gen_fwd_agent124.py 3 OUT --leaf 512` (Agent 124's `gen_fwd.py` from tag
+1. **Reproduction.** `repro/generate_width_three_closure.py 3 OUT --leaf 512` (Agent 124's `gen_fwd.py` from tag
    `archive/2026-10-17/research/agent-124/s20261015T1600`) regenerates all 19 files of
    `lean/P196/Agent124ForwardInvariant/A124W3*.lean` byte-identically (after the import-path rewrite).
    `lake build P196.Agent124ForwardInvariant.A124W3Summary` succeeds (118 s wall with dependencies).
@@ -152,19 +152,19 @@ absent from `fset` but fail `noOverflowPre`), and neither can do better at width
 
 ```bash
 git fetch origin 'refs/tags/archive/2026-10-17/research/agent-124/*:refs/tags/archive/2026-10-17/research/agent-124/*'
-bash sprint/agent-02/run.sh              # all COMPUTED items; DATA=/path BUILD=/path to relocate
+bash research/prefixes/forward-invariant-census/run.sh              # all COMPUTED items; DATA=/path BUILD=/path to relocate
 cd lean
 lake build P196.Sprint.Agent02.W3Final P196.Sprint.Agent02.P2342 P196.Sprint.Agent02.P9149P6676
-python3 ../sprint/agent-02/src/leantime.py P196/Sprint/Agent02/*.lean   # per-file time / peak RSS
-python3 -I ../sprint/agent-02/src/gen_limit.py P196/Sprint/Agent02  # regenerates W3Data.lean
+python3 ../research/prefixes/forward-invariant-census/src/leantime.py P196/Sprint/Agent02/*.lean   # per-file time / peak RSS
+python3 -I ../research/prefixes/forward-invariant-census/src/gen_limit.py P196/Sprint/Agent02  # regenerates W3Data.lean
 ```
 
 The width-8 certificates are regenerated and installed with Agent 124's archived `gen_code4.py`
 (copied to `repro/`, with its `scope.py`):
 
 ```bash
-bash sprint/agent-02/src/install_cert.sh 8 2342 S2K8 CertK8
-bash sprint/agent-02/src/install_cert.sh 8 9149,6676 S2K8B CertK8B
+bash research/prefixes/forward-invariant-census/src/install_cert.sh 8 2342 S2K8 CertK8
+bash research/prefixes/forward-invariant-census/src/install_cert.sh 8 9149,6676 S2K8B CertK8B
 cd lean && lake build P196.Sprint.Agent02.P2342 P196.Sprint.Agent02.P9149P6676
 ```
 

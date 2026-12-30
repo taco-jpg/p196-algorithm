@@ -277,6 +277,13 @@ def load_registry():
                 raise ValueError(f'Duplicate registered project: {name}')
             projects[name] = entry
             origins[name] = relative
+    # Display current report locations while retaining byte-bound registry inputs.
+    moves = source_coverage.document_moves(ROOT)
+    if moves:
+        names = re.compile('|'.join(map(re.escape, sorted(moves, key=len, reverse=True))))
+        for entry in projects.values():
+            if isinstance(entry.get('scope'), str):
+                entry['scope'] = names.sub(lambda match: moves[match[0]], entry['scope'])
     return projects, origins
 
 def kind(path):
@@ -562,6 +569,8 @@ def existing_coverage():
 def computation_bundle(path, directory=False):
     """Keep reproduction trees intact while giving each one a navigable home."""
     parts = Path(path).parts
+    if parts[:2] == ('research', 'prefixes') and len(parts) >= (3 if directory else 4):
+        return '/'.join(parts[:3])
     if not parts or parts[0] not in ('calculation', 'sprint'):
         return None
     if len(parts) <= 2:
@@ -1283,7 +1292,7 @@ def render_computation_index(header, files, sources):
         return (2 if preferred else 3, len(p.parts), path)
     lines = [header, '# Computation and sprint index\n',
              '[Current research](CURRENT_STATE.md) · [Formal results](RESEARCH_INDEX.md) · [Coverage queue](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md)\n',
-             f'**{len(groups):,} reproduction folders, {sum(map(len, groups.values())):,} files.** Every tracked computation/sprint file belongs to one folder below. Stable paths retain the scripts’ relative imports and original evidence. Frozen releases appear in [archive contents](ARCHIVE_CONTENTS.md).\n',
+             f'**{len(groups):,} reproduction folders, {sum(map(len, groups.values())):,} files.** Every tracked computation file belongs to one folder below. Stable paths retain the scripts’ relative imports and original evidence. Frozen releases appear in [archive contents](ARCHIVE_CONTENTS.md).\n',
              'The entry notes are local readmes or documents that explicitly mention a path in that folder. These references are navigation links, not claims of semantic coverage or successful reproduction. Read the note’s exact predicate, bounds, solver status and formalization assessment before reusing a result. The full source records and references are in [sources.json](catalog/sources.json).\n',
              '| Folder | Files | Program sources | Text records | Entry notes and citing reports |\n| --- | ---: | ---: | ---: | --- |']
     for bundle, rows in sorted(groups.items()):
