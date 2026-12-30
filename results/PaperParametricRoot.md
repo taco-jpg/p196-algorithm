@@ -10,4 +10,4 @@ The duplicate-free exhaustive enumeration is transported through an invertible r
 Original canonical-column bridges preserve every source coefficient; the stronger prescribed-carry bridge retains every given carry unchanged.
 No repeated temporal schedule beyond this single parametric word, higher spatial column, SCC, center, ordinary integer orbit, Lychrel/196 result, or finite-control census is claimed.
 Lean: `lean/P196/PaperParametricRoot/`; registry: `lean/registry.d/PaperParametricRoot.json`.
-Coverage: [PaperParametricRootCoverage.md](../reports/PaperParametricRootCoverage.md).
+Coverage: [PaperParametricRootCoverage.md](../reports/automata/carry-transducers/parametric-first-column-root-coverage.md).
