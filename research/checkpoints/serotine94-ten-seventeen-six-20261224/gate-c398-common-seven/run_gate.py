@@ -169,7 +169,14 @@ def check_dispatch():
     assert len(nodes)==132
     for row,source in zip(MANIFEST["targets"],source_plan["selected_targets"]):
         node=nodes[row["module"]]
-        assert all(row[k]==source[k]==node[k] for k in ("module","source","audit","imports"))
+        assert all(row[k]==source[k]==node[k] for k in ("module","source","imports"))
+        assert row["audit"]==source["audit"]
+        assert set(row["audit"])==set(node["audit"])=={"path","blob","bytes","sha256"}
+        assert all(row["audit"][k]==node["audit"][k] for k in ("blob","bytes","sha256"))
+        if row["audit"]["path"]!=node["audit"]["path"]:
+            assert row["module"]=="P196.Direct196Nongrowth.COneNineCommonOneZeroZeroExclusion"
+            assert row["audit"]["path"]=="research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c396-CommonOneZeroZeroExclusion-full6-10-7.lean.txt"
+            assert node["audit"]["path"]=="research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c396-COneNineCommonOneZeroZeroExclusion-full6-10-7.lean.txt"
         assert row["endpoints"]==[e["qualified_name"] for e in source["endpoints"]]
         assert row["full_explicit_inputs"]==source["full_explicit_inputs"]==sum(e["full_inputs"] for e in source["endpoints"])
         assert exact(row["source"]).decode()==node["complete_source_raw"]

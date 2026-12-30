@@ -1,0 +1,63 @@
+function buildResidualSixthPacket(I,U){
+"use strict";
+const base="research/checkpoints/serotine94-ten-seventeen-six-20261224/",checks=[];
+const encode=x=>JSON.stringify(x,null,2)+"\n",digest=s=>({blob:U.git(s),bytes:U.bytes(s),sha256:U.sha256(s)}),pin=(s,path)=>({path,...digest(s)});
+const check=(id,pass,details)=>{checks.push({id,pass:!!pass,details});if(!pass)throw new Error(id+" "+JSON.stringify(details));};
+const identity=(a,b)=>a.blob===b.blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+for(const [k,v]of Object.entries(I))check("input:"+k,identity(digest(v.raw),v.pin),v.pin);
+const M=I.model.raw,S=I.source.raw,A=I.audit.raw,rows=JSON.parse(I.rows.raw);
+const ns="Direct196Nongrowth.COneNineResidualSixthScalar",tail="\nend "+ns+"\n";
+check("original-model-ending",M.endsWith(tail),{namespace:ns});
+const at=M.length-tail.length,insert=S.slice(at,-tail.length);
+check("one-insertion-forward",M.slice(0,at)+insert+M.slice(at)===S,{at,index_unit:"UTF16_CODE_UNITS"});
+check("one-insertion-inverse",S.slice(0,at)+S.slice(at+insert.length)===M,I.model.pin);
+const modelDefinition=M.slice(M.indexOf("def ResidualSixthCells "),at).trimEnd();
+check("whole-model-definition-literal",S.includes(modelDefinition),{definition_blob:U.git(modelDefinition),bytes:U.bytes(modelDefinition)});
+check("whole-original-prefix-and-namespace-literal",S.startsWith(M.slice(0,at))&&S.endsWith(tail),{unchanged_original_bytes:I.model.pin.bytes});
+check("same-lean-only-import",JSON.stringify(S.match(/^import .+$/gm))===JSON.stringify(["import Lean"]),{project_imports:0,standard_imports:["Lean"]});
+check("same-options",JSON.stringify(S.match(/^set_option .+$/gm))===JSON.stringify(M.match(/^set_option .+$/gm)),S.match(/^set_option .+$/gm));
+check("no-proof-bypass",!/\b(?:sorry|admit|native_decide|axiom|unsafe)\b/.test(S),{sorry:false,admit:false,native_decide:false,new_axioms:false,unsafe:false});
+check("no-new-resource-or-linter-options",!/maxHeartbeats|maxRecDepth|set_option\s+linter|set_option\s+warningAsError/.test(insert),{new_caps:false,disabled_linters:false});
+check("no-full-census-proof",!/interval_cases|decide\s*\+|for\s+\w+\s+in|List\.range|Finset\.range|native_decide/.test(insert),{strategy:"Small bit case splits and scoped arithmetic lemmas."});
+const expectedProfiles=[[0,0,2,4],[0,1,3,11],[0,1,3,15],[0,1,8,1],[0,1,8,5],[1,0,3,9],[1,0,3,14],[1,0,8,9]];
+const found=[...S.matchAll(/\(h = (\d+) ∧ j = (\d+) ∧ R = (\d+) ∧ S = (\d+)\)/g)].map(m=>m.slice(1).map(Number));
+check("joint-eight-profile-order",JSON.stringify(found)===JSON.stringify(expectedProfiles),found);
+check("eight-profiles-unique",new Set(found.map(x=>x.join(","))).size===8,{profiles:8});
+check("saved-computation-metadata",rows.tested===46208&&rows.matching===26&&rows.profile_count===8&&rows.profiles.reduce((n,x)=>n+x.count,0)===26,{tested:rows.tested,matching:rows.matching,profiles:rows.profile_count});
+check("saved-profile-correspondence",JSON.stringify(rows.profiles.map(x=>x.tuple))===JSON.stringify(found),{method:"Compare only saved tuples; original finite JS is not executed."});
+check("saved26-group-labels",rows.profiles.every(p=>p.rows.length===p.count&&p.rows.every(r=>JSON.stringify([r.h,r.j,r.R,r.S])===JSON.stringify(p.tuple))),{rows:26,qualification:"Saved-row metadata only, not a new model evaluation."});
+const profileStart=S.indexOf("def ResidualSixthProfile "),profileEnd=S.indexOf("\nprivate theorem ",profileStart),profile=S.slice(profileStart,profileEnd).trimEnd();
+const theoremName="residual_sixth_eight_profiles",publicStart=S.indexOf("theorem "+theoremName+"\n"),publicEnd=S.indexOf(" := by",publicStart),header=S.slice(publicStart,publicEnd);
+const expectedHeader="theorem residual_sixth_eight_profiles\n    (h j R S r q p g f : Nat)\n    (cells : ResidualSixthCells h j R S r q p g f) :\n    ResidualSixthProfile h j R S";
+check("exact-full10-header",header===expectedHeader,{nat_inputs:9,model_premises:1,total:10,header});
+check("one-public-theorem",JSON.stringify([...S.matchAll(/^theorem\s+(\w+)/gm)].map(m=>m[1]))===JSON.stringify([theoremName]),{public_theorems:1});
+const localLets=S.slice(S.indexOf("\n  let r5 :=",publicStart),S.indexOf("\n  change ",publicStart));
+const modelLets=M.slice(M.indexOf("\n  let r5 :="),M.indexOf("\n  h ≤ 1"));
+check("all15-local-cell-definitions-literal",localLets===modelLets,{count:(localLets.match(/\n  let /g)||[]).length});
+const publicProof=S.slice(publicEnd+" := by".length,-tail.length);
+check("public-proof-no-global-omega",!/\bomega\b/.test(publicProof),{strategy:"All arithmetic is delegated to small private lemmas; the public proof assembles their conclusions."});
+const helpers=[...S.matchAll(/^private theorem\s+(\w+)[\s\S]*?(?=\nprivate theorem|\ntheorem residual_sixth_eight_profiles)/gm)].map(m=>({name:m[1],raw:m[0].trimEnd(),header:m[0].slice(0,m[0].indexOf(" := by"))}));
+const names=["bit_cases","remainder_pair_bound","tenth_bit","fifth_g","fifth_p","final_sixth","sixth_g","sixth_p","fifth_q","source_fifth_halves","sixth_four","sixth_thirteen_false","sixth_seven_low","sixth_sixteen_low","sixth_seven_high","sixth_sixteen_high","source_low_nine","source_high_two_eleven","source_low_two_eleven","source_high_nine_eighteen","source_low_eighteen"];
+check("exact-private-helper-inventory",JSON.stringify(helpers.map(h=>h.name))===JSON.stringify(names),{count:helpers.length,names});
+check("audit-import",JSON.stringify(A.match(/^import .+$/gm))===JSON.stringify(["import P196."+ns]),{module:"P196."+ns});
+const examples=[...A.matchAll(/\bexample\b[\s\S]*?(?=\n\n#print|$)/g)].map(x=>x[0]),ex=examples[0],sep=ex.indexOf(":=");
+check("one-whole-audit-example",examples.length===1&&sep>=0,{count:examples.length});
+const norm=s=>s.replace(/\s+/g," ").trim();
+check("full10-imported-type",norm(ex.slice(0,sep).replace(/^example/,"theorem "+theoremName))===norm(header),{complete_example:ex.trimEnd()});
+const application="residual_sixth_eight_profiles h j R S r q p g f cells";
+check("ordered-full10-application",norm(ex.slice(sep+2))===application,application);
+check("exact-single-axiom-query",JSON.stringify([...A.matchAll(/^#print axioms\s+(\S+)\s*$/gm)].map(m=>m[1]))===JSON.stringify([theoremName]),{query:theoremName});
+check("complete-model-profile-type-checks",A.includes("Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Prop")&&A.includes("(ResidualSixthProfile : Nat → Nat → Nat → Nat → Prop)"),{model_inputs:9,profile_inputs:4});
+const inverse={schema:"R94_C399_RESIDUAL_SIXTH_MODEL_TO_PROOF_INVERSE_V1",author:"proof_inventory",status:"EXACT_APPEND_ONLY_SOURCE_EXTENSION",model:I.model.pin,source:I.source.pin,audit:I.audit.pin,whole_original_model_raw:M,edits:[{kind:"INSERT",at_utf16:at,before:"",after:insert}],forward_result:digest(M.slice(0,at)+insert+M.slice(at)),inverse_result:digest(S.slice(0,at)+S.slice(at+insert.length)),unchanged_declarations:["ResidualSixthCells"],new_public_declarations:["ResidualSixthProfile",theoremName],public_model_assumptions_changed:false,original_options_changed:false,original_imports_changed:false,native:"NOT_RUN"};
+const inverseRaw=encode(inverse),inversePin=pin(inverseRaw,base+"construction/c399-ResidualSixthScalar-model-to-proof-whole-inverse.json");
+const proofOutline=[
+{step:"Fifth-column shape",consequence:"G5=10*h+5*j, P5=9+5*h+3*j, g5=p5=1-j, low6G=h, low6P=1.",helpers:["fifth_g","fifth_p"]},
+{step:"Terminal sixth restriction",consequence:"j=0 permits F6=9 or18; j=1 forces F6=18. Backward G/P emission then restricts P6 for each h/j pair.",helpers:["final_sixth","sixth_g","sixth_p"]},
+{step:"Earlier fifth restriction",consequence:"The h=j=1 branch is impossible. Q5 is4/13 for00 and7/16 for01/10. The zero incoming quotient identifies R and r5.",helpers:["fifth_q","source_fifth_halves"]},
+{step:"Earlier sixth restriction",consequence:"The six scoped Q5/P6 cases restrict Q6; the original S/r quotient and emission identify the final eight correlated tuples.",helpers:["sixth_four","sixth_thirteen_false","sixth_seven_low","sixth_sixteen_low","sixth_seven_high","sixth_sixteen_high","source_low_nine","source_high_two_eleven","source_low_two_eleven","source_high_nine_eighteen","source_low_eighteen"]}
+];
+const api={schema:"R94_C399_RESIDUAL_SIXTH_EIGHT_PROFILE_COMPLETE_SOURCE_API_V1",author:"proof_inventory",status:"SOURCE_ONLY_NOT_RUN",module:"P196."+ns,complete_inputs:I,model_definition_literal:modelDefinition,profile_definition:profile,profiles:found,public_interface:{name:theoremName,qualified_name:ns+"."+theoremName,full_explicit_inputs:10,nat_inputs:["h","j","R","S","r","q","p","g","f"],model_premise:"ResidualSixthCells h j R S r q p g f",conclusion:"ResidualSixthProfile h j R S",whole_header:header,whole_public_proof:S.slice(publicStart,-tail.length),whole_audit:A,ordered_application:application,predicate_inputs:{ResidualSixthCells:9,ResidualSixthProfile:4}},private_declarations:helpers,proof_outline:proofOutline,delta:inversePin,context:{project_modules:1,project_edges:0,imports:["Lean"],accepted_project_object_dependencies:0,new_targets:1,new_endpoints:1,full_explicit_inputs:10},computation_qualification:"The saved46208-assignment/26-row computation is evidence only. Its source is included as ordinary data and is not executed. The theorem is a necessary-profile implication, not a claim that all local cases occur on the actual orbit.",external_support:{reviewer:"native_execution",scope:"Bounded symbolic fifth-shape corroboration only; no whole-source/API or native credit.",native_or_program_execution:false},independent_peer:"PENDING_ROOT",native:"NOT_RUN",execution:{old_programs:0,finite_model_reexecutions:0,Lean_or_native_processes:0,accepted_proof_replays:0,ref_mutations:0}};
+const apiRaw=encode(api),apiPin=pin(apiRaw,base+"contracts/c399-ResidualSixthScalar-eight-profiles-complete-source-api.json");
+const report={schema:"R94_C399_RESIDUAL_SIXTH_EIGHT_PROFILE_AUTHOR_CHECKS_V1",author:"proof_inventory",role:"AUTHOR_STATIC_SOURCE_API_ASSEMBLY_NOT_INDEPENDENT_PROOF_REVIEW",status:"PASS",check_count:checks.length,all_checks_pass:checks.every(c=>c.pass),checks,blocking_findings:[],output_pins:{api:apiPin,inverse:inversePin},scope:{new_source:I.source.pin,full_explicit_inputs:10,profiles:8,private_arithmetic_helpers:21,model_literal:true},semantic_author_assessments:proofOutline,limitations:{Lean_elaboration:"NOT_RUN",proof_acceptance:"NOT_CLAIMED",physical_correspondence:"ROOT_REVIEW_PENDING",sufficiency_or_actual_occurrence:"NOT_CLAIMED"},execution:api.execution};
+return{api:apiRaw,inverse:inverseRaw,report:encode(report)};
+}

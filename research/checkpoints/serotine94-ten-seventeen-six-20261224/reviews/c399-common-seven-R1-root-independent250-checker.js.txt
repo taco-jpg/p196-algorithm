@@ -1,0 +1,79 @@
+(D,U)=>{
+ const checks=[];function check(name,ok,details=null){checks.push({name,pass:!!ok,details});}
+ const H=D.H,M=D.M,P=D.P,C=D.C,R=D.R,dispatch=D.dispatch,CI=D.CI,X=D.X;
+ const pin=(raw,p)=>typeof raw==="string"&&U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256;
+ const same=(a,b)=>U.eq(a,b);
+ for(const[role,p]of Object.entries(H.artifacts))check("artifact:"+role,pin(D.raws[role],p));
+ check("scope",same(M.scope,{target_modules:7,theorem_endpoints:11,full_explicit_inputs:87,import_only_originals:125}));
+ check("registry literal",same(D.registry.targets,M.targets)&&same(D.registry.scope,M.scope));
+ check("125 unchanged route rows",same(P.accepted_members,R.rows)&&R.rows.length===125);
+ check("original order",same(P.original_order,R.original_order)&&same(P.original_order,R.rows.map(x=>x.module)));
+ check("archive records literal",same(P.original_archives,R.archives));
+ check("trace null/absent",R.rows.filter(x=>x.trace_field_present&&x.trace_field_value===null).length===110&&R.rows.filter(x=>!x.trace_field_present&&!Object.hasOwn(x,"trace_field_value")).length===15);
+ check("routes count",same(R.route_counts,{existing_archive_member:121,existing_raw_git_object_locator:1,existing_gzip_base64_file:1,existing_json_base64_zlib_packet:1,existing_base64_literal_parts:1}));
+ const nodes=new Map(C.nodes.map(n=>[n.module,n])),targets=M.targets.map(t=>t.module),old=new Set(P.original_order),pos=new Map(targets.map((n,i)=>[n,i]));
+ check("132 unique nodes",nodes.size===132&&C.nodes.length===132);
+ check("204 actual project edges",C.nodes.reduce((s,n)=>s+n.imports.filter(d=>d.startsWith("P196.")).length,0)===204);
+ check("target order bindings",same(targets,P.target_order)&&same(targets,dispatch.selected_order)&&same(targets,C.target_order));
+ for(const row of R.rows){const n=nodes.get(row.module);check("original:"+row.module,!!n&&same(n.source,row.source)&&same(n.object,row.object)&&same(n.imports,row.imports)&&row.imports.every(d=>!pos.has(d)));}
+ const reach=new Set(),active=new Set();let acyclic=true,closed=true;
+ function visit(n){if(reach.has(n))return;if(active.has(n)){acyclic=false;return;}const node=nodes.get(n);if(!node){closed=false;return;}active.add(n);for(const d of node.imports)if(d.startsWith("P196."))visit(d);active.delete(n);reach.add(n);}
+ for(const n of targets)visit(n);check("exact transitive closure",acyclic&&closed&&reach.size===132);
+ let endpoints=0,full=0,examples=0,qchecks=0;
+ for(const row of M.targets){
+  const n=nodes.get(row.module),sp=D.sourcePlan.selected_targets.find(x=>x.module===row.module);
+  check("new source disjoint:"+row.name,!old.has(row.module)&&!dispatch.consumed_source_blobs.includes(row.source.blob));
+  check("target source binding:"+row.name,!!n&&pin(n.complete_source_raw,row.source)&&same(n.source,row.source));
+  check("target audit binding:"+row.name,!!n&&!!sp&&pin(n.complete_audit_raw,row.audit)&&n.complete_audit_raw===sp.complete_audit_raw&&["blob","bytes","sha256"].every(k=>n.audit[k]===row.audit[k])&&(n.audit.path===row.audit.path||row.module===H.genuine_preflight_correction.exact_single_alias.module&&n.audit.path===H.genuine_preflight_correction.exact_single_alias.context_audit_path&&row.audit.path===H.genuine_preflight_correction.exact_single_alias.source_plan_audit_path));
+  check("pending topology:"+row.name,row.imports.every(d=>!d.startsWith("P196.")||old.has(d)||pos.has(d)&&pos.get(d)<pos.get(row.module)));
+  check("target input records:"+row.name,!!sp&&same(row.imports,sp.imports)&&same(row.source,sp.source)&&same(row.audit,sp.audit)&&same(row.endpoints,sp.endpoints.map(x=>x.qualified_name))&&row.full_explicit_inputs===sp.full_explicit_inputs);
+  const a=n.complete_audit_raw,ec=(a.match(/^example\b/gm)||[]).length,hc=(a.match(/^#check\b/gm)||[]).length,axi=[...a.matchAll(/^#print axioms ([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);
+  check("audit elaboration forms:"+row.name,ec===row.audit_examples&&hc===row.audit_check_directives&&ec+hc===row.audit_queries&&axi.length===row.endpoints.length&&axi.every((x,i)=>x===row.endpoints[i]||x===row.endpoints[i].split(".").at(-1)));
+  endpoints+=row.endpoints.length;full+=row.full_explicit_inputs;examples+=ec;qchecks+=hc;
+ }
+ check("whole audit totals",endpoints===11&&full===87&&examples===16&&qchecks===3);
+ for(const[name,p]of Object.entries(M.function_reuse.functions))check("frozen verification leaf:"+name,pin(D.frozen[name],p)&&same(p,CI.frozen_functions[name]));
+ function apply(original,edits){let out=original;for(const e of edits){if(out.slice(e.offset,e.offset+e.before.length)!==e.before)return null;out=out.slice(0,e.offset)+e.after+out.slice(e.offset+e.before.length);}return out;}
+ for(const[name,c]of Object.entries(CI.components)){check("inverse original identity:"+name,pin(c.original_raw,c.original_pin));check("inverse selected identity:"+name,pin(c.selected_raw,c.selected_pin));check("whole source forward:"+name,apply(c.original_raw,c.edits)===c.selected_raw&&c.selected_raw===D.raws[name]);}
+ for(const[name,c]of Object.entries(X.components)){const role=name==="workflow"?"workflow_candidate":name;check("full control original:"+name,pin(c.original_raw,c.original_pin));check("full control selected:"+name,pin(c.selected_raw,c.selected_pin)&&c.selected_raw===D.raws[role]);if(c.edits)check("whole workflow delta",apply(c.original_raw,c.edits)===c.selected_raw);}
+ const w=D.raws.workflow_candidate,run=D.raws.runner,mat=D.raws.materializer,pub=D.raws.publisher,v=D.frozen.verify;
+ check("workflow manifest bound",w.includes("P196_EXPECTED_MANIFEST_SHA256: "+H.artifacts.manifest.sha256));
+ check("same finite workflow",w.includes("branches: [ci/serotine94-c382-future-sixth-native]")&&H.activation.workflow_path===".github/workflows/serotine94-c382-future-sixth.yml");
+ check("exact checkout",w.includes("ref: ${{ github.sha }}")&&w.includes("persist-credentials: false")&&w.includes("cancel-in-progress: false"));
+ check("caps literal",M.limits.seconds_per_action===1200&&M.limits.address_space_bytes===8589934592&&M.limits.stack_bytes===67108864&&M.limits.threads===1&&same(M.limits.strict_flags,["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"]));
+ check("finite partial-budget qualification",M.execution_budget.gate_minutes===185&&M.execution_budget.job_minutes===300&&M.execution_budget.full_stage_worst_case_minutes===420&&M.execution_budget.partial_complete_acceptances_preserved===true&&w.includes("timeout-minutes: 185"));
+ check("no accepted provider proof entry",P.accepted_source_rebuilds===0&&P.accepted_object_replays===0&&P.original_unknown_restarts===0&&run.includes('assert set(TARGETS).isdisjoint(PLAN["original_order"])'));
+ check("fresh admission scan present",run.includes("fresh_acceptance_scan()")&&run.includes("REPLAN_RESTORE_ONLY_REQUIRED"));
+ check("literal no-original entrypoints",run.includes('exec(compile(raw,"<literal-frozen-"+name+">","exec"),globals())')&&!run.includes("subprocess.run("));
+ check("incomplete objects quarantined",v.includes('preserve_partial_outputs(row)')&&v.includes('"partial_objects_are_eligible":False')&&v.includes('"SKIPPED_PENDING_DEPENDENCY"'));
+ check("same attempt receipt eligibility",v.includes('expected["source_commit"]==os.environ["GITHUB_SHA"]')&&v.includes('expected["run_id"]==os.environ["GITHUB_RUN_ID"]')&&v.includes('expected["attempt"]==os.environ["GITHUB_RUN_ATTEMPT"]'));
+ check("postcheck invalidates acceptance",run.includes('p.rename(p.with_name(p.stem+"-invalidated.json"))'));
+ check("bounded transport",mat.includes('decoder.decompress(data,expected["bytes"]+1)')&&mat.includes('not decoder.unconsumed_tail and not decoder.unused_data')&&mat.includes('assert len(destinations)')===false&&mat.includes('len(destinations)==250'));
+ check("originals read-only",mat.includes("destination.chmod(0o444)")&&mat.includes('proof_processes":0'));
+ check("evidence scoped leased nonforce",pub.includes('git(["ls-remote","origin","refs/heads/"+BRANCH],authenticated=True).split()[0]==SOURCE')&&pub.includes('git(["push","origin","HEAD:refs/heads/"+BRANCH],authenticated=True)')&&!pub.includes('--force')&&pub.includes('line.startswith("A\\t"+destination+"/")'));
+ check("failure retained",w.includes("if: always()")&&w.includes('test "$GATE_OUTCOME" = success')&&w.includes('test "$PERSIST_OUTCOME" = success'));
+ check("tree exact manifest inputs",D.treePins.length===M.files.length&&D.treePins.every(x=>x.pass));
+
+ const corr=H.genuine_preflight_correction,edit=corr.exact_runner_edit;
+ check("genuine R0 blocker preserved",corr.kind==="STATIC_PREFLIGHT_BLOCKER_BEFORE_ACTIVATION"&&corr.native_entry_before_correction===0);
+ check("narrow exact runner correction",D.R0.raws.runner.slice(edit.offset,edit.offset+edit.before.length)===edit.before&&D.R0.raws.runner.slice(0,edit.offset)+edit.after+D.R0.raws.runner.slice(edit.offset+edit.before.length)===run);
+ check("exact narrow alias source block",run.includes(edit.after)&&edit.after.includes('set(row["audit"])==set(node["audit"])=={"path","blob","bytes","sha256"}'));
+ for(const role of ["materializer","publisher","plan","registry","dispatch","transport_metadata"])check("R0/R1 subject conserved:"+role,D.R0.raws[role]===D.raws[role]);
+ check("all mathematical targets conserved",same(D.R0.M.targets,M.targets)&&same(D.R0.M.scope,M.scope));
+ const m0=JSON.parse(JSON.stringify(D.R0.M)),m1=JSON.parse(JSON.stringify(M));
+ for(const x of [m0,m1]){delete x.selected_control_inverse;delete x.files[0];delete x.files[6];}
+ check("exact manifest only3 changed slots",same(m0,m1));
+ const we=corr.workflow_only_R0_R1_change;
+ check("workflow only manifest pin correction",D.R0.raws.workflow_candidate.slice(we.offset,we.offset+we.before.length)===we.before&&D.R0.raws.workflow_candidate.slice(0,we.offset)+we.after+D.R0.raws.workflow_candidate.slice(we.offset+we.before.length)===w);
+ function joined(module,a,b,s){const keys=["path","blob","bytes","sha256"];if(!same(a,s)||!same(Object.keys(a).sort(),keys.slice().sort())||!same(Object.keys(b).sort(),keys.slice().sort())||!keys.slice(1).every(k=>a[k]===b[k]))return false;return a.path===b.path||module===corr.exact_single_alias.module&&a.path===corr.exact_single_alias.source_plan_audit_path&&b.path===corr.exact_single_alias.context_audit_path;}
+ const er=M.targets.find(x=>x.module===corr.exact_single_alias.module),en=nodes.get(er.module),ea=er.audit,eb=en.audit;
+ check("actual known alias admitted",joined(er.module,ea,eb,ea));
+ check("wrong module alias rejected",!joined("Other.Module",ea,eb,ea));
+ check("reversed alias rejected",!joined(er.module,eb,ea,eb));
+ check("other path alias rejected",!joined(er.module,{...ea,path:"other"},eb,{...ea,path:"other"}));
+ for(const k of ["blob","bytes","sha256"])check("changed audit identity rejected:"+k,!joined(er.module,ea,{...eb,[k]:k==="bytes"?eb[k]+1:"changed"},ea));
+ check("extra audit field rejected",!joined(er.module,ea,{...eb,extra:true},ea));
+ check("source plan mismatch rejected",!joined(er.module,ea,eb,{...ea,path:"other"}));
+
+ return {schema:"P196_C399_ROOT_SEVEN_CONTROLS_INDEPENDENT_V1",scope:"Whole selected seven-target controller, literal stage leaves, complete source/context/restore joins, exact workflow and publication scope. Static review only.",check_count:checks.length,checks,findings:checks.filter(x=>!x.pass),all_pass:checks.every(x=>x.pass)};
+}
