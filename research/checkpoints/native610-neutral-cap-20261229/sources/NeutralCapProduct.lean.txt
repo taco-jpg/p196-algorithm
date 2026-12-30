@@ -1,0 +1,149 @@
+import NeutralSharedHeadCenter
+import P196.Agent107FoldedTransducer.Agent107TransducerTablesData
+namespace Native610.CenterJoining
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Fusion196.PrefixHorizon
+open Native610.OppositeVirtual (rowOver row_width_step)
+set_option Elab.async false
+set_option maxHeartbeats 1400000
+
+abbrev P2 := State×State
+abbrev P3 := State×State×State
+
+def p2Next (s:P2) (x a b:Nat) : P2 :=
+  (nextState s.1 x a,nextState s.2 (emit s.1 x a) b)
+def p2Out (s:P2) (x a b:Nat) : Nat := emit s.2 (emit s.1 x a) b
+def p2Legal (s:P2) (x a b:Nat) : Prop :=
+  Transition s.1 x (p2Next s x a b).1 ∧
+    Transition s.2 (emit s.1 x a) (p2Next s x a b).2
+instance (s:P2) (x a b:Nat) : Decidable (p2Legal s x a b) := by unfold p2Legal;infer_instance
+
+def p2Gate (s:P2) (z:Nat) (pool:List P2) : Prop :=
+  ∀ (x:Fin 19) (a b:Fin 2),p2Legal s x.val a.val b.val→
+    p2Out s x.val a.val b.val=z→p2Next s x.val a.val b.val∈pool
+instance (s:P2) (z:Nat) (pool:List P2) : Decidable (p2Gate s z pool) := by unfold p2Gate;infer_instance
+
+def p3Next (s:P3) (x a b c:Nat) : P3 :=
+  (nextState s.1 x a,nextState s.2.1 (emit s.1 x a) b,
+    nextState s.2.2 (emit s.2.1 (emit s.1 x a) b) c)
+def p3Out (s:P3) (x a b c:Nat) : Nat :=
+  emit s.2.2 (emit s.2.1 (emit s.1 x a) b) c
+def p3Legal (s:P3) (x a b c:Nat) : Prop :=
+  Transition s.1 x (p3Next s x a b c).1 ∧
+  Transition s.2.1 (emit s.1 x a) (p3Next s x a b c).2.1 ∧
+  Transition s.2.2 (emit s.2.1 (emit s.1 x a) b) (p3Next s x a b c).2.2
+instance (s:P3) (x a b c:Nat) : Decidable (p3Legal s x a b c) := by unfold p3Legal;infer_instance
+
+def p3Gate (s:P3) (z:Nat) (pool:List P3) : Prop :=
+  ∀ (x:Fin 19) (a b c:Fin 2),p3Legal s x.val a.val b.val c.val→
+    p3Out s x.val a.val b.val c.val=z→p3Next s x.val a.val b.val c.val∈pool
+instance (s:P3) (z:Nat) (pool:List P3) : Decidable (p3Gate s z pool) := by unfold p3Gate;infer_instance
+
+def p2NoTerminal14 (s:P2) : Prop :=
+  Terminal s.1 none→Terminal s.2 (terminalCenter s.1 none)→
+    terminalCenter s.2 (terminalCenter s.1 none)≠some 14
+instance (s:P2) : Decidable (p2NoTerminal14 s) := by unfold p2NoTerminal14;infer_instance
+
+def p3NoTerminal14 (s:P3) : Prop :=
+  Terminal s.1 none→Terminal s.2.1 (terminalCenter s.1 none)→
+  Terminal s.2.2 (terminalCenter s.2.1 (terminalCenter s.1 none))→
+    terminalCenter s.2.2 (terminalCenter s.2.1 (terminalCenter s.1 none))≠some 14
+instance (s:P3) : Decidable (p3NoTerminal14 s) := by unfold p3NoTerminal14;infer_instance
+
+def ps (v:Row) (i:Nat) : State := actualState v.size v.col i
+def p2At (v:Row) (i:Nat) : P2 := (ps v i,ps v.next i)
+def p3At (v:Row) (i:Nat) : P3 := (ps v i,ps v.next i,ps v.next.next i)
+
+theorem ps_transition (v:Row) (i:Nat) (hi:i<v.size/2) :
+    Transition (ps v i) (v.col i) (ps v (i+1)) :=
+  (actual_accepts v.size v.col v.ok).2.1 i hi
+
+theorem ps_output (v:Row) (i:Nat) (hi:i<v.size/2) :
+    emit (ps v i) (v.col i) (ps v (i+1)).high=v.next.col i :=
+  actual_emit v.size v.col v.ok i hi
+
+theorem ps_initial (v:Row) : ps v 0=initial (rowOver v 0) :=
+  actual_initial v.size v.col v.ok
+
+theorem p2_actual_advance (v:Row) (i:Nat) (z:Nat) (pool:List P2)
+    (h0:i<v.size/2) (h1:i<v.next.size/2)
+    (hout:v.next.next.col i=z) (h:p2Gate (p2At v i) z pool) :
+    p2At v (i+1)∈pool := by
+  have t0:=ps_transition v i h0
+  have t1:=ps_transition v.next i h1
+  have o0:=ps_output v i h0
+  have o1:=ps_output v.next i h1
+  have hx:=v.ok.2.2.1 i (by omega)
+  have a:=t0.2.2.1
+  have b:=t1.2.2.1
+  have e0:=t0.2.2.2.2
+  have e1:=t1.2.2.2.2
+  have he:p2Legal (p2At v i) (v.col i) (ps v (i+1)).high (ps v.next (i+1)).high := by
+    unfold p2Legal p2Next p2At
+    dsimp
+    rw [o0,←e0,←e1]
+    exact ⟨t0,t1⟩
+  have hz:p2Out (p2At v i) (v.col i) (ps v (i+1)).high (ps v.next (i+1)).high=z := by
+    unfold p2Out p2At
+    dsimp
+    rw [o0,o1,hout]
+  have ht:=h ⟨v.col i,by omega⟩ ⟨(ps v (i+1)).high,by omega⟩
+    ⟨(ps v.next (i+1)).high,by omega⟩ he hz
+  change p2Next (p2At v i) (v.col i) (ps v (i+1)).high (ps v.next (i+1)).high∈pool at ht
+  unfold p2Next p2At at ht
+  dsimp at ht
+  rw [o0,←e0,←e1] at ht
+  exact ht
+
+theorem p3_actual_advance (v:Row) (i:Nat) (z:Nat) (pool:List P3)
+    (h0:i<v.size/2) (h1:i<v.next.size/2) (h2:i<v.next.next.size/2)
+    (hout:v.next.next.next.col i=z) (h:p3Gate (p3At v i) z pool) :
+    p3At v (i+1)∈pool := by
+  have t0:=ps_transition v i h0
+  have t1:=ps_transition v.next i h1
+  have t2:=ps_transition v.next.next i h2
+  have o0:=ps_output v i h0
+  have o1:=ps_output v.next i h1
+  have o2:=ps_output v.next.next i h2
+  have hx:=v.ok.2.2.1 i (by omega)
+  have a:=t0.2.2.1
+  have b:=t1.2.2.1
+  have c:=t2.2.2.1
+  have e0:=t0.2.2.2.2
+  have e1:=t1.2.2.2.2
+  have e2:=t2.2.2.2.2
+  have he:p3Legal (p3At v i) (v.col i) (ps v (i+1)).high
+      (ps v.next (i+1)).high (ps v.next.next (i+1)).high := by
+    unfold p3Legal p3Next p3At
+    dsimp
+    rw [o0,o1,←e0,←e1,←e2]
+    exact ⟨t0,t1,t2⟩
+  have hz:p3Out (p3At v i) (v.col i) (ps v (i+1)).high
+      (ps v.next (i+1)).high (ps v.next.next (i+1)).high=z := by
+    unfold p3Out p3At
+    dsimp
+    rw [o0,o1,o2,hout]
+  have ht:=h ⟨v.col i,by omega⟩ ⟨(ps v (i+1)).high,by omega⟩
+    ⟨(ps v.next (i+1)).high,by omega⟩ ⟨(ps v.next.next (i+1)).high,by omega⟩ he hz
+  change p3Next (p3At v i) (v.col i) (ps v (i+1)).high
+    (ps v.next (i+1)).high (ps v.next.next (i+1)).high∈pool at ht
+  unfold p3Next p3At at ht
+  dsimp at ht
+  rw [o0,o1,←e0,←e1,←e2] at ht
+  exact ht
+
+theorem ps_terminal (v:Row) : Terminal (ps v (v.size/2)) (inputCenter v.size v.col) :=
+  (actual_accepts v.size v.col v.ok).2.2
+
+theorem ps_center (v:Row) :
+    terminalCenter (ps v (v.size/2)) (inputCenter v.size v.col)=inputCenter v.next.size v.next.col := by
+  exact congrArg Word.center (actual_output v.size v.col v.ok)
+
+#print axioms ps_transition
+#print axioms ps_output
+#print axioms ps_initial
+#print axioms p2_actual_advance
+#print axioms p3_actual_advance
+#print axioms ps_terminal
+#print axioms ps_center
+end Native610.CenterJoining

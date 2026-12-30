@@ -1,0 +1,160 @@
+import NeutralAlternateGrowth
+import MirrorCenterDynamics
+import Growth16AnchoredInverse
+namespace Native610.CenterJoining
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Fusion196.PrefixHorizon RunAncestry
+open Native610.OppositeVirtual (rowOver)
+set_option Elab.async false
+set_option maxHeartbeats 1500000
+
+theorem source_weight_bound (q:Nat) (h:q≤18) : sourceCarryWeight q≤9 := by
+  unfold sourceCarryWeight
+  omega
+
+theorem source_weight_non9 (q:Nat) (h:sourceCarryWeight q=4∨sourceCarryWeight q=5) :
+    q≠9 := by unfold sourceCarryWeight at h;omega
+
+theorem non9_weight_digit (q:Nat) (h:q≤18) (hn:q≠9) :
+    (q+q/10)%10=sourceCarryWeight q := by
+  unfold sourceCarryWeight
+  omega
+
+theorem non9_growth_weight_pair (a b:Nat) (ha:a≤18) (hb:b≤18) (na:a≠9) (nb:b≠9) :
+    (b+a/10)%10+(a+b/10)%10=sourceCarryWeight a+sourceCarryWeight b := by
+  have h (x c:Nat) (hx:x≤18) (hn:x≠9) (hc:c≤1) :
+      (x+c)%10=x%10+c := by omega
+  rw [h b (a/10) hb nb (by omega),h a (b/10) ha na (by omega)]
+  unfold sourceCarryWeight
+  omega
+
+/-- A neutral9 emitted by genuine growth, with the
+preceding source weight4/5, forces the next source
+also non-nine and complementary weight. Thus no free
+neutral source can break the anchored alternating
+weight equation. -/
+theorem growth_nine_weight45 (v:Row) (j:Nat) (hj:0<j)
+    (hw:2*j+1≤v.size) (g:rowOver v 0=1)
+    (hprev:sourceCarryWeight (v.col (j-1))=4∨sourceCarryWeight (v.col (j-1))=5)
+    (hout:v.next.col j=9) :
+    v.col j≠9 ∧ sourceCarryWeight (v.col (j-1))+sourceCarryWeight (v.col j)=9 := by
+  have hn:=source_weight_non9 _ hprev
+  have hf:=center_non9_reset v.col v.size (j-1) v.ok (by omega) hn
+  rw [show j-1+1=j by omega] at hf
+  have he:=growth_header_gate_actual v j hj hw g
+  rw [hf,hout] at he
+  have ha:=v.ok.2.2.1 (j-1) (by omega)
+  have hb:=v.ok.2.2.1 j (by omega)
+  have hr:=reflected_input_bound v (j-1) (by omega)
+  have gate:∀ a:Fin 19,∀ b:Fin 19,∀ r:Fin 2,
+    (sourceCarryWeight a.val=4∨sourceCarryWeight a.val=5)→
+    growthHeaderGate a.val b.val (a.val/10) r.val 9→
+    b.val≠9∧sourceCarryWeight a.val+sourceCarryWeight b.val=9 := by decide +kernel
+  exact gate ⟨v.col (j-1),by omega⟩ ⟨v.col j,by omega⟩
+    ⟨reflectedIn v (j-1),by omega⟩ hprev he
+
+/-- Growth inverse of an anchored initial neutral-nine
+band: exact alternating source weights4/5 for ALL
+positions, not just a finite prefix diagnostic. -/
+theorem growth_49_band_inverse (v:Row) (L:Nat)
+    (hw:2*L+1≤v.size) (g:rowOver v 0=1)
+    (h0:v.next.col 0=4) (h9:∀ j,0<j→j≤L→v.next.col j=9) :
+    ∀ j,j≤L→sourceCarryWeight (v.col j)=(if j%2=0 then 4 else 5) := by
+  intro j
+  induction j with
+  | zero=>
+    intro _
+    rw [growth_head_four_inverse v g h0]
+    rfl
+  | succ j ih=>
+    intro hj
+    have hp:=ih (by omega)
+    have hprev : sourceCarryWeight (v.col j)=4∨sourceCarryWeight (v.col j)=5 := by
+      rw [hp];split <;> simp
+    have he:=growth_nine_weight45 v (j+1) (by omega) (by omega) g
+      (by simpa only [show j+1-1=j by omega] using hprev) (h9 (j+1) (by omega) hj)
+    rw [show j+1-1=j by omega] at he
+    by_cases h:j%2=0
+    · rw [if_pos h] at hp
+      rw [if_neg (by omega : (j+1)%2≠0)]
+      omega
+    · rw [if_neg h] at hp
+      rw [if_pos (by omega : (j+1)%2=0)]
+      omega
+
+/-- Full odd-target growth cap theorem. For a genuine
+even physical source whose growing output has first
+half 4, then only nines, then14, the new true center
+MUST be18 and the neutral band length odd. This includes
+a possible neutral9 old central source, whose real
+midpoint carry is handled separately. -/
+theorem growth_neutral_14_cap (v:Row) (m:Nat) (hm:2≤m)
+    (hw:v.size=2*m) (g:rowOver v 0=1)
+    (h0:v.next.col 0=4)
+    (h9:∀ j,0<j→j<m-1→v.next.col j=9)
+    (hLast:v.next.col (m-1)=14) :
+    (m-2)%2=1 ∧ v.next.col m=18 := by
+  have hp:=growth_49_band_inverse v (m-2) (by omega) g h0
+    (fun j hj hj'=>h9 j hj (by omega)) (m-2) (by omega)
+  have hprev:sourceCarryWeight (v.col (m-2))=4∨sourceCarryWeight (v.col (m-2))=5 := by
+    rw [hp];split <;> simp
+  have hn:=source_weight_non9 _ hprev
+  have f:=center_non9_reset v.col v.size (m-2) v.ok (by omega) hn
+  rw [show m-2+1=m-1 by omega] at f
+  have hc:=even_growth_center v m (by omega) hw g
+  by_cases hLast9:v.col (m-1)=9
+  · have ht:=center_nine_transport v.col v.size (m-1) v.ok (by omega) hLast9
+    rw [show m-1+1=m by omega] at ht
+    have hr:=reflected_nine_transport v (m-2) (by omega)
+      (by rw [show m-2+1=m-1 by omega];exact hLast9)
+    rw [show m-2+1=m-1 by omega] at hr
+    have hr':reflectedIn v (m-1)=carry v.col m := by
+      unfold reflectedIn
+      rw [hw,show 2*m-1-(m-1)=m by omega]
+    have he:=original_growth_marked v (m-1) (by omega) (by omega) g
+    rw [show m-1-1=m-2 by omega,f,hr,hr',ht,f,hLast9] at he
+    have hpq:=v.ok.2.2.1 (m-2) (by omega)
+    have hprev5:sourceCarryWeight (v.col (m-2))=5 := by
+      have gate:∀ a:Fin 19,
+        (sourceCarryWeight a.val=4∨sourceCarryWeight a.val=5)→
+        (9+a.val/10)%10+(a.val+a.val/10)%10=14→sourceCarryWeight a.val=5 ∧ a.val/10=0 := by decide +kernel
+      exact (gate ⟨v.col (m-2),by omega⟩ hprev (he.symm.trans hLast)).1
+    have hbit:v.col (m-2)/10=0 := by
+      have gate:∀ a:Fin 19,
+        (sourceCarryWeight a.val=4∨sourceCarryWeight a.val=5)→
+        (9+a.val/10)%10+(a.val+a.val/10)%10=14→a.val/10=0 := by decide +kernel
+      exact gate ⟨v.col (m-2),by omega⟩ hprev (he.symm.trans hLast)
+    have hodd:(m-2)%2=1 := by
+      by_cases h:(m-2)%2=0
+      · rw [if_pos h] at hp;omega
+      · omega
+    rw [hLast9,ht,f,hbit] at hc
+    exact ⟨hodd,hc.2⟩
+  · have hb:=adjacent_non9_reflected v (m-2) (by omega)
+      (by rw [show m-2+1=m-1 by omega];exact hLast9)
+    rw [show m-2+1=m-1 by omega] at hb
+    have he:=original_growth_marked v (m-1) (by omega) (by omega) g
+    rw [show m-1-1=m-2 by omega,f,hb] at he
+    have qa:=v.ok.2.2.1 (m-2) (by omega)
+    have qb:=v.ok.2.2.1 (m-1) (by omega)
+    rw [non9_growth_weight_pair _ _ qa qb hn hLast9] at he
+    have hwb:=source_weight_bound _ qb
+    have hp5:sourceCarryWeight (v.col (m-2))=5:=by omega
+    have hw9:sourceCarryWeight (v.col (m-1))=9:=by omega
+    have hodd:(m-2)%2=1:=by
+      by_cases h:(m-2)%2=0
+      · rw [if_pos h] at hp;omega
+      · omega
+    have fm:=center_non9_reset v.col v.size (m-1) v.ok (by omega) hLast9
+    rw [show m-1+1=m by omega] at fm
+    rw [fm,non9_weight_digit _ qb hLast9,hw9] at hc
+    exact ⟨hodd,hc.2⟩
+
+#print axioms source_weight_bound
+#print axioms source_weight_non9
+#print axioms non9_weight_digit
+#print axioms non9_growth_weight_pair
+#print axioms growth_nine_weight45
+#print axioms growth_49_band_inverse
+#print axioms growth_neutral_14_cap
+end Native610.CenterJoining

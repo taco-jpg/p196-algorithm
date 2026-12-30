@@ -1,0 +1,116 @@
+import NeutralFlatCapInverse
+namespace Native610.CenterJoining
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer DecimalMass
+open Fusion196.PrefixHorizon
+open Native610.SixExteriorMass Native610.ExteriorFoldMass
+open Native610.OppositeVirtual (rowOver row_over_bit row_width_step)
+set_option Elab.async false
+set_option maxHeartbeats 1300000
+
+def seedResidue9 (t:Nat) : Nat := ([5,1,2,4,8,7]:List Nat)[t%6]?.getD 0
+
+theorem seed_residue9_double (t:Nat) : (2*seedResidue9 t)%9=seedResidue9 (t+1) := by
+  have gate:∀ k:Fin 6,(2*seedResidue9 k.val)%9=seedResidue9 (k.val+1):=by decide +kernel
+  have e0:seedResidue9 t=seedResidue9 (t%6):=by unfold seedResidue9;rw [Nat.mod_mod]
+  have e1:seedResidue9 (t+1)=seedResidue9 (t%6+1):=by
+    unfold seedResidue9;rw [show (t+1)%6=(t%6+1)%6 by omega]
+  rw [e0,e1]
+  exact gate ⟨t%6,by omega⟩
+
+/-- Full original seed charge residue exact cycle modulo9. -/
+theorem actual_seed_mass_mod9 (t:Nat) : wholeCharge t%9=seedResidue9 t := by
+  induction t with
+  | zero=>decide +kernel
+  | succ t ih=>
+    have hb:=whole_mass_step t
+    have he:wholeCharge (t+1)%9=(2*(wholeCharge t%9))%9:=by omega
+    rw [he,ih,seed_residue9_double]
+
+/-- Actual full neutral cap has exact center residue,
+hence phase restriction independent of its length. -/
+theorem actual_neutral_center_residue (t m:Nat) (hm:2≤m)
+    (hw:(orbit t).size/2=m) (h0:(orbit t).col 0=4)
+    (h9:∀ j,0<j→j<m-1→(orbit t).col j=9)
+    (hl:(orbit t).col (m-1)=14) :
+    (orbit t).col m%9=seedResidue9 t := by
+  let v:=orbit t
+  obtain ⟨hodd,hc⟩:=actual_neutral_cap_requires_odd t m hm hw h0 h9 hl
+  change v.size%2=1 at hodd
+  change v.size/2=m at hw
+  have hs:=neutral_half_sum v.col m hm h0 h9 hl
+  have he:=folded_mass_formula v.col v.size v.ok.2.2.2.1
+  rw [hw,hs,if_neg (by omega)] at he
+  have hr:=actual_seed_mass_mod9 t
+  change wordSum v.col v.size%9=seedResidue9 t at hr
+  change v.col m%9=seedResidue9 t
+  omega
+
+theorem actual_neutral_center14_phase (t m:Nat) (hm:2≤m)
+    (hw:(orbit t).size/2=m) (h0:(orbit t).col 0=4)
+    (h9:∀ j,0<j→j<m-1→(orbit t).col j=9)
+    (hl:(orbit t).col (m-1)=14) (hc:(orbit t).col m=14) :
+    t%6=0 := by
+  have h:=actual_neutral_center_residue t m hm hw h0 h9 hl
+  rw [hc] at h
+  have he:seedResidue9 t=seedResidue9 (t%6):=by unfold seedResidue9;rw [Nat.mod_mod]
+  rw [he] at h
+  have gate:∀ k:Fin 6,14%9=seedResidue9 k.val→k.val=0:=by decide +kernel
+  exact gate ⟨t%6,by omega⟩ h
+
+theorem actual_neutral_center4_phase (t m:Nat) (hm:2≤m)
+    (hw:(orbit t).size/2=m) (h0:(orbit t).col 0=4)
+    (h9:∀ j,0<j→j<m-1→(orbit t).col j=9)
+    (hl:(orbit t).col (m-1)=14) (hc:(orbit t).col m=4) :
+    t%6=3 := by
+  have h:=actual_neutral_center_residue t m hm hw h0 h9 hl
+  rw [hc] at h
+  have he:seedResidue9 t=seedResidue9 (t%6):=by unfold seedResidue9;rw [Nat.mod_mod]
+  rw [he] at h
+  have gate:∀ k:Fin 6,4%9=seedResidue9 k.val→k.val=3:=by decide +kernel
+  exact gate ⟨t%6,by omega⟩ h
+
+/-- Actual full neutral-cap center14 can only enter
+flat, at phase t+1 divisible6; the source terminal
+three-column cap is one of two exact classes. -/
+theorem actual_neutral_center14_ancestry (t m:Nat) (hm:3≤m)
+    (hw:(orbit (t+1)).size/2=m) (h0:(orbit (t+1)).col 0=4)
+    (h9:∀ j,0<j→j<m-1→(orbit (t+1)).col j=9)
+    (hl:(orbit (t+1)).col (m-1)=14) (hc:(orbit (t+1)).col m=14) :
+    rowOver (orbit t) 0=0 ∧ (t+1)%6=0 ∧
+    (((orbit t).col (m-2)=14∧(orbit t).col (m-1)=16∧(orbit t).col m=16)∨
+      (((orbit t).col (m-2)=4∨(orbit t).col (m-2)=9)∧(orbit t).col (m-1)=17∧(orbit t).col m=6)) := by
+  have hg:=actual_neutral_cap_no_growth t m (by omega) hw h0 h9 hl
+  have hb:=row_over_bit (orbit t) 0
+  have g:rowOver (orbit t) 0=0:=by omega
+  have hp:=actual_neutral_center14_phase (t+1) m (by omega) hw h0 h9 hl hc
+  obtain ⟨hodd,_⟩:=actual_neutral_cap_requires_odd (t+1) m (by omega) hw h0 h9 hl
+  have he:=row_width_step (orbit t) 0
+  change (orbit (t+1)).size=(orbit t).size+rowOver (orbit t) 0 at he
+  have hsv:(orbit t).size=2*m+1:=by omega
+  exact ⟨g,hp,flat_neutral_cap14_three (orbit t) m hm hsv g (h9 (m-2) (by omega) (by omega)) hl hc⟩
+
+theorem actual_neutral_center4_ancestry (t m:Nat) (hm:3≤m)
+    (hw:(orbit (t+1)).size/2=m) (h0:(orbit (t+1)).col 0=4)
+    (h9:∀ j,0<j→j<m-1→(orbit (t+1)).col j=9)
+    (hl:(orbit (t+1)).col (m-1)=14) (hc:(orbit (t+1)).col m=4) :
+    rowOver (orbit t) 0=0 ∧ (t+1)%6=3 ∧
+    ((((orbit t).col (m-2)=14∨(orbit t).col (m-2)=9)∧(orbit t).col (m-1)=6∧(orbit t).col m=12)∨
+      ((orbit t).col (m-2)=4∧(orbit t).col (m-1)=7∧(orbit t).col m=2)) := by
+  have hg:=actual_neutral_cap_no_growth t m (by omega) hw h0 h9 hl
+  have hb:=row_over_bit (orbit t) 0
+  have g:rowOver (orbit t) 0=0:=by omega
+  have hp:=actual_neutral_center4_phase (t+1) m (by omega) hw h0 h9 hl hc
+  obtain ⟨hodd,_⟩:=actual_neutral_cap_requires_odd (t+1) m (by omega) hw h0 h9 hl
+  have he:=row_width_step (orbit t) 0
+  change (orbit (t+1)).size=(orbit t).size+rowOver (orbit t) 0 at he
+  have hsv:(orbit t).size=2*m+1:=by omega
+  exact ⟨g,hp,flat_neutral_cap4_three (orbit t) m hm hsv g (h9 (m-2) (by omega) (by omega)) hl hc⟩
+
+#print axioms seed_residue9_double
+#print axioms actual_seed_mass_mod9
+#print axioms actual_neutral_center_residue
+#print axioms actual_neutral_center14_phase
+#print axioms actual_neutral_center4_phase
+#print axioms actual_neutral_center14_ancestry
+#print axioms actual_neutral_center4_ancestry
+end Native610.CenterJoining
