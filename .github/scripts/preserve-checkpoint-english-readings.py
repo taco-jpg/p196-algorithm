@@ -92,5 +92,14 @@ code = code.replace(guard, 'and isinstance(document, dict) and document.get("arc
 old_report = 'provenance_path=self.PATH, recorded_source_commit=self.source_commit,'
 assert code.count(old_report) == 1
 code = code.replace(old_report, 'provenance_path=self.PATH, recorded_source_commit=document.get("source_commit", self.source_commit),')
+protected = '         "tools/research_catalog.py", "tools/source_coverage.py"}),'
+assert code.count(protected) == 1
+code = code.replace(protected, '         "tools/research_catalog.py", "tools/source_coverage.py", "tools/audit_preservation.py"}),')
+original_tool = Path("tools/audit_preservation.py").read_bytes()
+assert len(original_tool) == 5533 and sha256(original_tool).hexdigest() == "93f7256e2bbbea09271bf9154836438dce3a6a7ace3b7718ec089b5f080971db"
+assert git_blob(original_tool) == "fc2a41fb27c131aa281f14ef620837d1839575b4"
+saved = Path("docs/audit/history/tooling/24312e30/audit_preservation.py.original")
+assert not saved.exists()
+saved.write_bytes(original_tool)
 verifier.write_text(code)
 print(f"Prepared exact English readings for {len(updates)} archived checkpoint handoffs.")
