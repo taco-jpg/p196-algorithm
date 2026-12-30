@@ -1,0 +1,240 @@
+{
+  "schema": "p196.compact-independent-source-peer.v1",
+  "status": "CLOSED22_NO_CORRECTION_NATIVE_PENDING",
+  "owner": "/root/recovered_frontier",
+  "selected_source": {
+    "pin": {
+      "git_blob": "66f3d8a5bed4e28c987707cb38b15aed3e763d97",
+      "bytes": 4766,
+      "sha256": "fdcb7ebd1b3b137808a02fe69ee881fe3f369782ec38a648b0fae7db56550db9"
+    },
+    "text": "import P196.NeutralNineCap.AlternatingOverflowJointPath\n\n/-! Finite-horizon consequences of the accepted joint-coordinate\ncertificates. This proof uses only the supplied finite path and does not\nassume an infinite extension or re-evaluate any original graph table. -/\nnamespace NeutralNineCap.AlternatingOverflowFiniteJointPath\nopen NeutralNineCap.AlternatingOverflowJointStep\nopen NeutralNineCap.AlternatingOverflowJointRank\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate theorem deadRank_le_six (s : Nat×Nat) : deadRank s≤6 := by\n  unfold deadRank\n  split\n  · omega\n  · split <;> omega\n\n/-- Seven further valid edges suffice to exclude a dead joint state.\nAll hypotheses are restricted to the one finite path through index N. -/\ntheorem seven_future_edges_force_live\n    (s : Nat→Nat×Nat) (N : Nat)\n    (hb : ∀ i,i≤N→(s i).1≤18 ∧ (s i).2≤18)\n    (hc : ∀ i,i≤N→core (s i).1=true)\n    (hs : ∀ i,i<N→∃ u v : Fin 2,\n      s (i+1)=jointStep (s i).1 (s i).2 u.val v.val)\n    (i : Nat) (hi : i+7≤N) : live (s i)=true := by\n  have deadStep (j : Nat) (hj : j<N) (hd : live (s j)=false) :\n      live (s (j+1))=false ∧ deadRank (s (j+1))<deadRank (s j) := by\n    obtain ⟨u,v,he⟩:=hs j hj\n    have ha : (s j).1<19 := by have h:=(hb j (by omega)).1;omega\n    have hx : (s j).2<19 := by have h:=(hb j (by omega)).2;omega\n    have hcert:=finite_dead_rank ⟨(s j).1,ha⟩ ⟨(s j).2,hx⟩ u v\n    dsimp only at hcert\n    rw [←he] at hcert\n    exact hcert (hc j (by omega)) (hc (j+1) (by omega))\n      (hb (j+1) (by omega)).2 hd\n  cases hstart : live (s i) with\n  | true => rfl\n  | false =>\n    have descend (k : Nat) : k≤7 →\n        live (s (i+k))=false ∧\n          deadRank (s (i+k))+k≤deadRank (s i) := by\n      induction k with\n      | zero =>\n        intro _\n        simpa only [Nat.add_zero] using\n          And.intro hstart (Nat.le_refl (deadRank (s i)))\n      | succ k ih =>\n        intro hk\n        have hprev:=ih (by omega)\n        have hd:=deadStep (i+k) (by omega) hprev.1\n        have ht : i+(k+1)=i+k+1 := by omega\n        rw [ht]\n        exact ⟨hd.1,by omega⟩\n    have hd:=(descend 7 (by decide)).2\n    have hbnd:=deadRank_le_six (s i)\n    omega\n\n/-- A finite core path has the exact cycle successor after seven\npast edges whenever eight further edges remain. The extra edge retains\nliveness of the successor; no infinite path is supplied. -/\ntheorem finite_joint_path_cycle_successor\n    (s : Nat→Nat×Nat) (N : Nat)\n    (hb : ∀ i,i≤N→(s i).1≤18 ∧ (s i).2≤18)\n    (hc : ∀ i,i≤N→core (s i).1=true)\n    (hs : ∀ i,i<N→∃ u v : Fin 2,\n      s (i+1)=jointStep (s i).1 (s i).2 u.val v.val)\n    (n : Nat) (hn : 7≤n) (hN : n+8≤N) :\n    cycle (s n)=true ∧ s (n+1)=cycleNext (s n) := by\n  have hl (i : Nat) (hi : i≤n+1) : live (s i)=true :=\n    seven_future_edges_force_live s N hb hc hs i (by omega)\n  have ranks (i : Nat) (hi : i≤n+1) :\n      distance (s i)≤6 ∧ (distance (s i)=0 ↔ cycle (s i)=true) := by\n    have ha : (s i).1<19 := by have h:=(hb i (by omega)).1;omega\n    have hx : (s i).2<19 := by have h:=(hb i (by omega)).2;omega\n    exact finite_live_rank ⟨(s i).1,ha⟩ ⟨(s i).2,hx⟩ (hl i hi)\n  have stepFacts (i : Nat) (hi : i≤n) :\n      (cycle (s i)=true →\n        s (i+1)=cycleNext (s i) ∧ cycle (s (i+1))=true) ∧\n      (cycle (s i)=false → distance (s (i+1))<distance (s i)) := by\n    obtain ⟨u,v,he⟩:=hs i (by omega)\n    have ha : (s i).1<19 := by have h:=(hb i (by omega)).1;omega\n    have hx : (s i).2<19 := by have h:=(hb i (by omega)).2;omega\n    have hcert:=finite_live_step ⟨(s i).1,ha⟩ ⟨(s i).2,hx⟩ u v\n    dsimp only at hcert\n    rw [←he] at hcert\n    exact hcert (hc i (by omega)) (hc (i+1) (by omega))\n      (hb (i+1) (by omega)).2 (hl i (by omega)) (hl (i+1) (by omega))\n  have rankBound (k : Nat) : k≤n →\n      cycle (s k)=true ∨ distance (s k)+k≤distance (s 0) := by\n    induction k with\n    | zero => intro _;exact Or.inr (by omega)\n    | succ k ih =>\n      intro hk\n      have hprev:=ih (by omega)\n      cases hz : cycle (s k) with\n      | true => exact Or.inl ((stepFacts k (by omega)).1 hz).2\n      | false =>\n        rcases hprev with hbad|hbound\n        · simp only [hz,Bool.false_eq_true] at hbad\n        · have hd:=(stepFacts k (by omega)).2 hz\n          exact Or.inr (by omega)\n  have cn : cycle (s n)=true := by\n    rcases rankBound n (by omega) with h|h\n    · exact h\n    · have hr:=(ranks 0 (by omega)).1\n      omega\n  exact ⟨cn,((stepFacts n (by omega)).1 cn).1⟩\n\n#print axioms seven_future_edges_force_live\n#print axioms finite_joint_path_cycle_successor\nend NeutralNineCap.AlternatingOverflowFiniteJointPath\n"
+  },
+  "module": "P196.NeutralNineCap.AlternatingOverflowFiniteJointPath",
+  "reused_accepted_interfaces": {
+    "JointPath": {
+      "git_blob": "b4a98e28cac751a2044a2376a3940838520f4fc6",
+      "bytes": 4834,
+      "sha256": "699eec36eecfcc627e96b62cecd5ea0c41f260065f997b66ce5bb3a6400754b5"
+    },
+    "JointRank": {
+      "git_blob": "0a1492375efaaff29ed88438c8474e751b96d8d4",
+      "bytes": 3908,
+      "sha256": "738b7bf77277c6d6c24b78b7453d641d42cc66722b378e13da049d51cae550b4"
+    },
+    "portable18": {
+      "git_blob": "951342597e9094ca00f109831c720f7929cf6fe4",
+      "bytes": 21344,
+      "sha256": "c4913e4ce04c8a5ef2f26f201fa81decdd7fbeecf57a24293b307ba602828e0e"
+    }
+  },
+  "consumed_certificate_headers": [
+    {
+      "name": "finite_dead_rank",
+      "source_pin": {
+        "git_blob": "0a1492375efaaff29ed88438c8474e751b96d8d4",
+        "bytes": 3908,
+        "sha256": "738b7bf77277c6d6c24b78b7453d641d42cc66722b378e13da049d51cae550b4"
+      },
+      "header": "theorem finite_dead_rank :\n    ∀ (a x : Fin 19) (u v : Fin 2),\n      let s := (a.val,x.val)\n      let t := jointStep a.val x.val u.val v.val\n      core a.val=true → core t.1=true → t.2≤18 → live s=false →\n        live t=false ∧ deadRank t<deadRank s"
+    },
+    {
+      "name": "finite_live_rank",
+      "source_pin": {
+        "git_blob": "0a1492375efaaff29ed88438c8474e751b96d8d4",
+        "bytes": 3908,
+        "sha256": "738b7bf77277c6d6c24b78b7453d641d42cc66722b378e13da049d51cae550b4"
+      },
+      "header": "theorem finite_live_rank :\n    ∀ (a x : Fin 19),\n      let s := (a.val,x.val)\n      live s=true → distance s≤6 ∧ (distance s=0 ↔ cycle s=true)"
+    },
+    {
+      "name": "finite_live_step",
+      "source_pin": {
+        "git_blob": "0a1492375efaaff29ed88438c8474e751b96d8d4",
+        "bytes": 3908,
+        "sha256": "738b7bf77277c6d6c24b78b7453d641d42cc66722b378e13da049d51cae550b4"
+      },
+      "header": "theorem finite_live_step :\n    ∀ (a x : Fin 19) (u v : Fin 2),\n      let s := (a.val,x.val)\n      let t := jointStep a.val x.val u.val v.val\n      core a.val=true → core t.1=true → t.2≤18 →\n      live s=true → live t=true →\n        (cycle s=true → t=cycleNext s ∧ cycle t=true) ∧\n        (cycle s=false → distance t<distance s)"
+    }
+  ],
+  "result": {
+    "status": "CLOSED_BOUNDED_SOURCE_INTERFACE",
+    "passed": 22,
+    "failed": [],
+    "checks": [
+      {
+        "id": "source.identity",
+        "pass": true
+      },
+      {
+        "id": "sole.accepted.import",
+        "pass": true
+      },
+      {
+        "id": "own.exact.names",
+        "pass": true
+      },
+      {
+        "id": "structural.bound.proof",
+        "pass": true
+      },
+      {
+        "id": "finite.hb.both.endpoints",
+        "pass": true
+      },
+      {
+        "id": "finite.hc.both.endpoints",
+        "pass": true
+      },
+      {
+        "id": "finite.hs.both.endpoints",
+        "pass": true
+      },
+      {
+        "id": "live.seven.future.margin",
+        "pass": true
+      },
+      {
+        "id": "live.descending.domain",
+        "pass": true
+      },
+      {
+        "id": "live.natural.rank.contradiction",
+        "pass": true
+      },
+      {
+        "id": "cycle.past.and.future.margins",
+        "pass": true
+      },
+      {
+        "id": "cycle.successor.conclusion",
+        "pass": true
+      },
+      {
+        "id": "cycle.successor.live.scope",
+        "pass": true
+      },
+      {
+        "id": "cycle.step.scope",
+        "pass": true
+      },
+      {
+        "id": "cycle.rank.induction.scope",
+        "pass": true
+      },
+      {
+        "id": "cycle.initial.rank.bound",
+        "pass": true
+      },
+      {
+        "id": "accepted.three.certificates",
+        "pass": true
+      },
+      {
+        "id": "certificate.actual.target.rewrite",
+        "pass": true
+      },
+      {
+        "id": "no.unbounded.path.premises",
+        "pass": true
+      },
+      {
+        "id": "no.unchecked.proof_or_evaluation",
+        "pass": true
+      },
+      {
+        "id": "settings.retained",
+        "pass": true
+      },
+      {
+        "id": "two.axiom.displays",
+        "pass": true
+      }
+    ]
+  },
+  "semantic_findings": [
+    {
+      "id": "F01",
+      "finding": "All boundedness/core hypotheses range over i<=N, while transition hypotheses range over i<N. The total function s beyond N carries no validity or extension premise."
+    },
+    {
+      "id": "F02",
+      "finding": "Seven_future uses exactly the edges i through i+6 and endpoints through i+7. The source guard i+7<=N supplies each source and target certificate hypothesis."
+    },
+    {
+      "id": "F03",
+      "finding": "If the initial state were dead, finite_dead_rank propagates deadness and strict descent. The accumulated natural-number inequality at k=7 contradicts the new structural bound deadRank<=6."
+    },
+    {
+      "id": "F04",
+      "finding": "The structural bound inspects only the original deadRank definition: the live branch returns0, every explicit nonlive rank is at most6, and the default returns1. No original graph certificate is re-evaluated."
+    },
+    {
+      "id": "F05",
+      "finding": "n+8<=N makes every state through n+1 live because i+7<=N. The extra future edge is needed for the successor used by finite_live_step."
+    },
+    {
+      "id": "F06",
+      "finding": "The distance induction either preserves cycle membership or accumulates distance(s k)+k<=distance(s0). At n>=7 this contradicts the accepted initial distance bound6 unless the current state is on cycle."
+    },
+    {
+      "id": "F07",
+      "finding": "Both certificate calls use the exact target equality from hs, with unchanged Fin19 coordinates and Fin2 ports. The new proof does not replace the original jointStep relation."
+    },
+    {
+      "id": "F08",
+      "finding": "The public conclusion supplies cycle(s n) and its exact next value. It does not assert an unrestricted period, an infinite extension, or an actual physical history."
+    },
+    {
+      "id": "F09",
+      "finding": "For N=18, liveness is available through11. The cycle/successor public endpoint applies at n=7,8,9,10, and its last successor value is state11."
+    },
+    {
+      "id": "F10",
+      "finding": "For the later original-history composition, pair-state i is at time2*(i+1), while its accepted core proof shifts at time2*i and uses local clocks k<55. States through18 therefore require original clocks0..90 inclusive, exactly91."
+    },
+    {
+      "id": "F11",
+      "finding": "Starting at index7, at most3 cycle transitions reach phase(12,9) by index10. A current-or-next prefix event then lies at indices7..11, original even times16..24."
+    },
+    {
+      "id": "F12",
+      "finding": "The later six-change consumer must prove finite-prefix exact width; the accepted infinite-hclock width endpoint cannot be instantiated from91 clocks alone. Original width_count_identity suffices after a finite parity count. This is outside the present finite-path source."
+    }
+  ],
+  "native_horizon_table": {
+    "N": 18,
+    "core_original_clock_indices": [
+      0,
+      90
+    ],
+    "original_clock_count": 91,
+    "live_state_indices": [
+      0,
+      11
+    ],
+    "cycle_and_next_source_indices": [
+      7,
+      10
+    ],
+    "last_successor_index": 11,
+    "possible_event_original_times": [
+      16,
+      18,
+      20,
+      22,
+      24
+    ]
+  },
+  "operations": {
+    "source_generation": 0,
+    "source_changes": 0,
+    "old_certificate_evaluations": 0,
+    "Lean_invocations": 0,
+    "checker_invocations": 0,
+    "native_stage_audits": 0,
+    "binary_reads": 0,
+    "original_requests": 0,
+    "ref_mutations": 0
+  }
+}

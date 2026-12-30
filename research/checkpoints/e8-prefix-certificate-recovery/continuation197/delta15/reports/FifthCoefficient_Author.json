@@ -1,0 +1,118 @@
+{
+  "schema": "p196.actual-fifth-lift.source-author.v1",
+  "status": "SOURCE_ONLY_NATIVE_PENDING",
+  "selected_source": {
+    "module": "P196.NeutralNineCap.AlternatingOverflowFifthCoefficient",
+    "pin": {
+      "git_blob": "133fea40f86a7cfaff2390546be4c9cdf89c73cd",
+      "bytes": 7842,
+      "sha256": "cf63a3f9e12639430e98d5f7f99249467a3812e7e5b9c9a46337f2aa8887dbb1"
+    },
+    "body": "import P196.NeutralNineCap.AlternatingOverflowFourthCoefficient\n\n/-! Exact fifth-coordinate lift of an original flat/growing pair.\nThe fourth-coordinate ports are induced by the actual fifth coefficient\nand the two actual deeper reflected carries. No outer trajectory, graph\nliveness, uniform stock or independent fourth-port choice is assumed. -/\nnamespace NeutralNineCap.AlternatingOverflowFifthCoefficient\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen NeutralNineCap.AlternatingOverflowFourthCoefficient\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\ndef flatFifth (x y z u : Nat) : Nat :=\n  let c := (x+1)/10\n  let p := (y+c)/10\n  2*z+p+u-10*((z+p)/10+(z+u)/10)\n\ndef fifthStep (a x y z u v : Nat) : Nat :=\n  let d4 := (z+u)/10\n  let d3 := (y+d4)/10\n  let d2 := (x+d3)/10\n  let c := (x+1)/10\n  let p := (y+c)/10\n  let A := 2*a+d2-20\n  let X := 2*x+1+d3-10*(c+d2)\n  let Y := 2*y+c+d4-10*(p+d3)\n  let Z := flatFifth x y z u\n  let C := (X+(A+1)/10)/10\n  let D := (Y+C)/10\n  let e4 := (Z+v)/10\n  Z+Y+D+e4-10*((Z+D)/10+(Y+e4)/10)\n\nprivate theorem actual_fifth_pair_values\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 5≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    let Q := nextColumns q L\n    let u := carry q (L-5)\n    let v := carry Q (L-5)\n    Q 4=flatFifth (q 2) (q 3) (q 4) u ∧\n      nextColumns Q L 4=fifthStep (q 1) (q 2) (q 3) (q 4) u v := by\n  let Q : Nat→Nat := nextColumns q L\n  let R : Nat→Nat := nextColumns Q L\n  let u := carry q (L-4)\n  let v := carry Q (L-4)\n  let w := carry q (L-5)\n  let z := carry Q (L-5)\n  have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\n  have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd\n  have hg : carry Q L=1 := hgrow\n  have hc1 : carry q 1=0 := by change (q 0+0)/10=0;rw [hhead]\n  have ha := hAd.2.2.1 1 (by omega)\n  have hc2 : carry q 2=1 := by\n    change (q 1+carry q 1)/10=1\n    rw [hc1]\n    omega\n  have hc3 : carry q 3=(q 2+1)/10 := by\n    change (q 2+carry q 2)/10=(q 2+1)/10\n    rw [hc2]\n  have hc4 : carry q 4=(q 3+(q 2+1)/10)/10 := by\n    change (q 3+carry q 3)/10=(q 3+(q 2+1)/10)/10\n    rw [hc3]\n  have hc5 : carry q 5=(q 4+(q 3+(q 2+1)/10)/10)/10 := by\n    change (q 4+carry q 4)/10=(q 4+(q 3+(q 2+1)/10)/10)/10\n    rw [hc4]\n  have hs1 : L-1-1=L-2 := by omega\n  have hs2 : L-1-2=L-3 := by omega\n  have hs3 : L-1-3=L-4 := by omega\n  have hs4 : L-1-4=L-5 := by omega\n  have hu : u=(q 4+w)/10 := by\n    simpa only [hs4] using\n      (folded_carry_transition q L 4 (by omega) hAd.2.2.2.1).2\n  have hd : carry q (L-3)=(q 3+u)/10 := by\n    simpa only [hs3] using\n      (folded_carry_transition q L 3 (by omega) hAd.2.2.2.1).2\n  have hb : carry q (L-2)=(q 2+(q 3+u)/10)/10 := by\n    simpa only [hs2,hd] using\n      (folded_carry_transition q L 2 (by omega) hAd.2.2.2.1).2\n  have hQ0 : Q 0=17 := by\n    have he:=next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n    change Q 0+10*(carry q 1+carry q L)=2*q 0+0+carry q (L-1) at he\n    rw [hc1,hflat,hhead,hback] at he\n    omega\n  have hQ1eq : Q 1+20=2*q 1+(q 2+(q 3+u)/10)/10 := by\n    have he:=next_column_no_overflow q L 1 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc1,hc2,hback,hs1,hb,\n      Nat.add_zero,Nat.reduceMul] using he\n  have hQ1 : Q 1=2*q 1+(q 2+(q 3+u)/10)/10-20 := by omega\n  have hQ2eq : Q 2+10*((q 2+1)/10+(q 2+(q 3+u)/10)/10)=\n      2*q 2+1+(q 3+u)/10 := by\n    have he:=next_column_no_overflow q L 2 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc2,hc3,hs2,hd,hb] using he\n  have hQ2 : Q 2=2*q 2+1+(q 3+u)/10-\n      10*((q 2+1)/10+(q 2+(q 3+u)/10)/10) := by omega\n  have hQ3eq : Q 3+10*((q 3+(q 2+1)/10)/10+(q 3+u)/10)=\n      2*q 3+(q 2+1)/10+u := by\n    have he:=next_column_no_overflow q L 3 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc3,hc4,hs3,hd] using he\n  have hQ3 : Q 3=2*q 3+(q 2+1)/10+u-\n      10*((q 3+(q 2+1)/10)/10+(q 3+u)/10) := by omega\n  have hQ4eq : Q 4+\n      10*((q 4+(q 3+(q 2+1)/10)/10)/10+u)=\n      2*q 4+(q 3+(q 2+1)/10)/10+w := by\n    have he:=next_column_no_overflow q L 4 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc4,hc5,hs4] using he\n  have hQ4 : Q 4=flatFifth (q 2) (q 3) (q 4) w := by\n    rw [hu] at hQ4eq\n    unfold flatFifth\n    omega\n  have hQc1 : carry Q 1=1 := by change (Q 0+0)/10=1;rw [hQ0]\n  have hQc2 : carry Q 2=(Q 1+1)/10 := by\n    change (Q 1+carry Q 1)/10=(Q 1+1)/10\n    rw [hQc1]\n  have hQc3 : carry Q 3=(Q 2+(Q 1+1)/10)/10 := by\n    change (Q 2+carry Q 2)/10=(Q 2+(Q 1+1)/10)/10\n    rw [hQc2]\n  have hQc4 : carry Q 4=(Q 3+(Q 2+(Q 1+1)/10)/10)/10 := by\n    change (Q 3+carry Q 3)/10=(Q 3+(Q 2+(Q 1+1)/10)/10)/10\n    rw [hQc3]\n  have hQc5 : carry Q 5=(Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10 := by\n    change (Q 4+carry Q 4)/10=\n      (Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10\n    rw [hQc4]\n  have hv : v=(Q 4+z)/10 := by\n    simpa only [hs4] using\n      (folded_carry_transition Q L 4 (by omega) hQ.2.2.2.1).2\n  have he : carry Q (L-3)=(Q 3+v)/10 := by\n    simpa only [hs3] using\n      (folded_carry_transition Q L 3 (by omega) hQ.2.2.2.1).2\n  have hGrow4 : L-4+1=L-3 := by omega\n  have hR4eq : R 4+\n      10*((Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10+(Q 3+v)/10)=\n      Q 4+Q 3+(Q 3+(Q 2+(Q 1+1)/10)/10)/10+v := by\n    have ht:=next_column_overflow_interior Q L 4\n      (by omega) (by omega) hQ.2.2.2.1 hg\n    simpa only [Nat.reduceAdd,Nat.reduceSub,hGrow4,hQc4,hQc5,he] using ht\n  have hR4 : R 4=Q 4+Q 3+(Q 3+(Q 2+(Q 1+1)/10)/10)/10+v-\n      10*((Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10+(Q 3+v)/10) := by omega\n  change Q 4=flatFifth (q 2) (q 3) (q 4) w ∧\n    R 4=fifthStep (q 1) (q 2) (q 3) (q 4) w z\n  refine ⟨hQ4,?_⟩\n  rw [hR4,hv,hQ4,hQ3,hQ2,hQ1,hu]\n  rfl\n\n/-- The actual fifth lift names both deeper original ports, derives\nthe fourth ports from them, and retains the original fourth output.\nThe width is the source width: the first step is flat and the second\ngrows. The growing equation uses L-4+1=L-3 for its outer reverse carry. -/\ntheorem actual_pair_fifth_lift\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 5≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    let Q := nextColumns q L\n    let u := carry q (L-5)\n    let v := carry Q (L-5)\n    carry q (L-4)=(q 4+u)/10 ∧\n    carry Q (L-4)=(Q 4+v)/10 ∧\n    Q 4=flatFifth (q 2) (q 3) (q 4) u ∧\n    nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      ((q 4+u)/10) ((Q 4+v)/10) ∧\n    nextColumns Q L 4=fifthStep (q 1) (q 2) (q 3) (q 4) u v := by\n  let Q : Nat→Nat := nextColumns q L\n  let u := carry q (L-5)\n  let v := carry Q (L-5)\n  have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\n  have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd\n  have hs : L-1-4=L-5 := by omega\n  have hu4 : carry q (L-4)=(q 4+u)/10 := by\n    simpa only [hs] using\n      (folded_carry_transition q L 4 (by omega) hAd.2.2.2.1).2\n  have hv4 : carry Q (L-4)=(Q 4+v)/10 := by\n    simpa only [hs] using\n      (folded_carry_transition Q L 4 (by omega) hQ.2.2.2.1).2\n  have hfour : nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      ((q 4+u)/10) ((Q 4+v)/10) := by\n    have h:=actual_pair_fourth_step L q hAd (by omega)\n      hhead hsecond hback hflat hgrow\n    change nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      (carry q (L-4)) (carry Q (L-4)) at h\n    simpa only [hu4,hv4] using h\n  have hvalues:=actual_fifth_pair_values L q hAd hL\n    hhead hsecond hback hflat hgrow\n  exact ⟨hu4,hv4,hvalues.1,hfour,hvalues.2⟩\n\n#print axioms actual_pair_fifth_lift\nend NeutralNineCap.AlternatingOverflowFifthCoefficient\n",
+    "path": "/workspace/scratch/p196-spatial197-fifth-coefficient/sources/P196/NeutralNineCap/AlternatingOverflowFifthCoefficient.lean"
+  },
+  "direct_imports": [
+    "P196.NeutralNineCap.AlternatingOverflowFourthCoefficient"
+  ],
+  "accepted_fourth_source": {
+    "module": "P196.NeutralNineCap.AlternatingOverflowFourthCoefficient",
+    "pin": {
+      "git_blob": "17436541fcec08b714225f9471b26281a533e2ea",
+      "bytes": 4871,
+      "sha256": "4c6b5dcb8584ae93e60b9511b4954180fe752a8255d2786f376e125c3fd5547f"
+    },
+    "body": "import P196.Foundations.LychrelDigitSums\n\n/-! Exact fourth-coefficient arithmetic for one original flat/growing pair.\nThe two relaxed inputs are named by their actual reflected carries.\nThe growing outer coefficient is not used as an extra reflected port.\n-/\nnamespace NeutralNineCap.AlternatingOverflowFourthCoefficient\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\ndef fourthStep (a x y u v : Nat) : Nat :=\n  let d := (y+u)/10\n  let c := (x+1)/10\n  let b := (x+d)/10\n  let A := 2*a+b-20\n  let X := 2*x+1+d-10*(c+b)\n  let Y := 2*y+c+u-10*((y+c)/10+d)\n  let z := (X+(A+1)/10)/10\n  let e := (Y+v)/10\n  Y+X+z+e-10*((Y+z)/10+(X+e)/10)\n\n/-- The fourth output coefficient uses the SAME original row and its\nactual flat successor. The two incoming ports are original carries,\nnot independently chosen witnesses. -/\ntheorem actual_pair_fourth_step\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 4≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    nextColumns (nextColumns q L) L 3 =\n      fourthStep (q 1) (q 2) (q 3)\n        (carry q (L-4)) (carry (nextColumns q L) (L-4)) := by\n  let Q : Nat→Nat := nextColumns q L\n  let R : Nat→Nat := nextColumns Q L\n  let u := carry q (L-4)\n  let v := carry Q (L-4)\n  have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\n  have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd\n  have hg : carry Q L=1 := hgrow\n  have hc1 : carry q 1=0 := by change (q 0+0)/10=0; rw [hhead]\n  have ha := hAd.2.2.1 1 (by omega)\n  have hc2 : carry q 2=1 := by\n    change (q 1+carry q 1)/10=1\n    rw [hc1]\n    omega\n  have hc3 : carry q 3=(q 2+1)/10 := by\n    change (q 2+carry q 2)/10=(q 2+1)/10\n    rw [hc2]\n  have hc4 : carry q 4=(q 3+(q 2+1)/10)/10 := by\n    change (q 3+carry q 3)/10=(q 3+(q 2+1)/10)/10\n    rw [hc3]\n  have hs1 : L-1-1=L-2 := by omega\n  have hs2 : L-1-2=L-3 := by omega\n  have hs3 : L-1-3=L-4 := by omega\n  have hd : carry q (L-3)=(q 3+u)/10 := by\n    simpa only [hs3] using\n      (folded_carry_transition q L 3 (by omega) hAd.2.2.2.1).2\n  have hb : carry q (L-2)=(q 2+(q 3+u)/10)/10 := by\n    simpa only [hs2,hd] using\n      (folded_carry_transition q L 2 (by omega) hAd.2.2.2.1).2\n  have hQ0 : Q 0=17 := by\n    have he := next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n    change Q 0+10*(carry q 1+carry q L)=2*q 0+0+carry q (L-1) at he\n    rw [hc1,hflat,hhead,hback] at he\n    omega\n  have hQ1eq : Q 1+20=2*q 1+(q 2+(q 3+u)/10)/10 := by\n    have he := next_column_no_overflow q L 1\n      (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc1,hc2,hback,hs1,hb,\n      Nat.add_zero,Nat.reduceMul] using he\n  have hQ1 : Q 1=2*q 1+(q 2+(q 3+u)/10)/10-20 := by omega\n  have hQ2eq : Q 2+10*((q 2+1)/10+(q 2+(q 3+u)/10)/10)=\n      2*q 2+1+(q 3+u)/10 := by\n    have he := next_column_no_overflow q L 2\n      (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc2,hc3,hs2,hd,hb] using he\n  have hQ2 : Q 2=2*q 2+1+(q 3+u)/10-\n      10*((q 2+1)/10+(q 2+(q 3+u)/10)/10) := by omega\n  have hQ3eq : Q 3+10*((q 3+(q 2+1)/10)/10+(q 3+u)/10)=\n      2*q 3+(q 2+1)/10+u := by\n    have he := next_column_no_overflow q L 3\n      (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc3,hc4,hs3,hd] using he\n  have hQ3 : Q 3=2*q 3+(q 2+1)/10+u-\n      10*((q 3+(q 2+1)/10)/10+(q 3+u)/10) := by omega\n  have hQc1 : carry Q 1=1 := by change (Q 0+0)/10=1; rw [hQ0]\n  have hQc2 : carry Q 2=(Q 1+1)/10 := by\n    change (Q 1+carry Q 1)/10=(Q 1+1)/10\n    rw [hQc1]\n  have hQc3 : carry Q 3=(Q 2+(Q 1+1)/10)/10 := by\n    change (Q 2+carry Q 2)/10=(Q 2+(Q 1+1)/10)/10\n    rw [hQc2]\n  have hQc4 : carry Q 4=(Q 3+(Q 2+(Q 1+1)/10)/10)/10 := by\n    change (Q 3+carry Q 3)/10=(Q 3+(Q 2+(Q 1+1)/10)/10)/10\n    rw [hQc3]\n  have he : carry Q (L-3)=(Q 3+v)/10 := by\n    simpa only [hs3] using\n      (folded_carry_transition Q L 3 (by omega) hQ.2.2.2.1).2\n  have hf : carry Q (L-2)=(Q 2+(Q 3+v)/10)/10 := by\n    simpa only [hs2,he] using\n      (folded_carry_transition Q L 2 (by omega) hQ.2.2.2.1).2\n  have hGrow3 : L-3+1=L-2 := by omega\n  have hR3eq : R 3+\n      10*((Q 3+(Q 2+(Q 1+1)/10)/10)/10+(Q 2+(Q 3+v)/10)/10)=\n      Q 3+Q 2+(Q 2+(Q 1+1)/10)/10+(Q 3+v)/10 := by\n    have ht := next_column_overflow_interior Q L 3\n      (by omega) (by omega) hQ.2.2.2.1 hg\n    simpa only [Nat.reduceAdd,Nat.reduceSub,hGrow3,hQc3,hQc4,he,hf] using ht\n  have hR3 : R 3=Q 3+Q 2+(Q 2+(Q 1+1)/10)/10+(Q 3+v)/10-\n      10*((Q 3+(Q 2+(Q 1+1)/10)/10)/10+(Q 2+(Q 3+v)/10)/10) := by omega\n  change R 3=fourthStep (q 1) (q 2) (q 3) u v\n  rw [hR3,hQ3,hQ2,hQ1]\n  rfl\n\n#print axioms actual_pair_fourth_step\nend NeutralNineCap.AlternatingOverflowFourthCoefficient\n"
+  },
+  "foundation": {
+    "pin": {
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+    },
+    "path": "/workspace/scratch/p196-root197-fifth-lift/suppliers/Foundation.lean",
+    "complete_cached_source_locally_available": true
+  },
+  "complete_consumed_foundation_regions": [
+    {
+      "name": "carry",
+      "start_utf8": 19237,
+      "end_utf8": 19327,
+      "body": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n",
+      "pin": {
+        "git_blob": "e652008743bbe860faa17e2ccf14f8de7a75d995",
+        "bytes": 90,
+        "sha256": "93cedad3610b734fe1796be03838889cdec821f10643ef9810446c753b5b641f"
+      }
+    },
+    {
+      "name": "folded_carry_transition",
+      "start_utf8": 47637,
+      "end_utf8": 47983,
+      "body": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]\n\n",
+      "pin": {
+        "git_blob": "72bdb497166c06aa837cc3413b5613c02a1da184",
+        "bytes": 346,
+        "sha256": "4074c6105ea586e84a2120d7949e585ab3142871b00c2d3a1fdbd402c18068a5"
+      }
+    },
+    {
+      "name": "next_column_no_overflow",
+      "start_utf8": 45492,
+      "end_utf8": 45997,
+      "body": "theorem next_column_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + carry q (L - i)) =\n      2 * q i + carry q i + carry q (L - 1 - i) := by\n  have hlow := column_equation q i\n  have hhigh := column_equation q (L - 1 - i)\n  have hind : L - 1 - i + 1 = L - i := by omega\n  rw [hind, ← hs i hi] at hhigh\n  simp only [nextColumns, hc, ite_true, columnSum, reflected]\n  omega\n\n",
+      "pin": {
+        "git_blob": "31da1243891f2f2bec88a94daef98ace1b67e52a",
+        "bytes": 505,
+        "sha256": "a8f72a80a65ebe045afbd278acdaaa3110a8b599a607a50e9d748643e8db8395"
+      }
+    },
+    {
+      "name": "next_column_overflow_interior",
+      "start_utf8": 46745,
+      "end_utf8": 47430,
+      "body": "theorem next_column_overflow_interior (q : Nat → Nat) (L i : Nat)\n    (hi0 : 0 < i) (hi : i < L)\n    (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 1) :\n    nextColumns q L i + 10 * (carry q (i + 1) + carry q (L - i + 1)) =\n      q i + q (i - 1) + carry q i + carry q (L - i) := by\n  have hm : L - i < L := by omega\n  have hlow := column_equation q i\n  have hhigh := column_equation q (L - i)\n  have hind : L - 1 - (L - i) = i - 1 := by omega\n  have hsym := hs (L - i) hm\n  rw [hind] at hsym\n  rw [hsym] at hhigh\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel]\n  simp only [extended, hi, hm, if_pos]\n  omega\n\n",
+      "pin": {
+        "git_blob": "9021cde68c70a61b17be88c3aa227a070ddc72e5",
+        "bytes": 685,
+        "sha256": "b16fb6859f37e791657ab8e16b13606f62f3acaab3a34438584f98b8e01df100"
+      }
+    },
+    {
+      "name": "admissible_next",
+      "start_utf8": 99195,
+      "end_utf8": 99554,
+      "body": "theorem admissible_next (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    Admissible (nextWidth q L) (nextColumns q L) := by\n  obtain ⟨n,d,_,hc,hr⟩ := valid_word_realizable q L ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  obtain ⟨e,he,hr'⟩ := representation_next n d q L hc hr\n  exact admissible_congr _ _ _ (canonical_admissible _ _ _ he) hr'\n\n",
+      "pin": {
+        "git_blob": "d4e2dff1118410da0455cff958f1e6626624df5d",
+        "bytes": 359,
+        "sha256": "4a858a25156afa02b499a06a31ea7fd411985e43c8061a8cfc41881ecbbd6342"
+      }
+    },
+    {
+      "name": "carry_bounded",
+      "start_utf8": 20103,
+      "end_utf8": 20426,
+      "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+      "pin": {
+        "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+        "bytes": 323,
+        "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+      }
+    }
+  ],
+  "findings": [
+    "With width at least5, both original reflected scans are evaluated at L-5. Their induced fourth ports are exactly (q4+u5)/10 and (Q4+v5)/10.",
+    "The source row is flat, hence Q has the SAME width L and inherited actual admissibility. The second step grows and uses reverse L-4+1=L-3 in its fifth-coordinate equation.",
+    "flatFifth is the exact original flat fourth-index output, including both original incoming and outgoing carries; it is not selected by a free fourth port.",
+    "fifthStep retains the actual flat outputs at indices1,2,3 and the exact forward carry through them before computing the grow fifth output.",
+    "The public endpoint also reuses accepted actual_pair_fourth_step with both induced ports. No next-row collar, stock, cap, periodicity, graph liveness or independent port assignment is assumed.",
+    "This is new source algebra, not native proof acceptance or a complete physical-history construction."
+  ],
+  "operations": {
+    "api_calls": 0,
+    "native_invocations": 0,
+    "accepted_source_replays": 0,
+    "old_fourth_graph_evaluations": 0,
+    "old_diagnostic_evaluations": 0
+  }
+}

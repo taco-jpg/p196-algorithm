@@ -1,0 +1,230 @@
+{
+  "schema": "p196.bounded-source-interface-peer.v1",
+  "status": "CLOSED_SOURCE_INTERFACE_NO_CORRECTION_NATIVE_PENDING",
+  "reviewer": "/root/recovered_frontier",
+  "scope": "Only original finite-clock path lifting and exact Lean interfaces",
+  "selected_source": {
+    "module": "P196.NeutralNineCap.AlternatingOverflowFiniteFirstThree",
+    "git_blob": "217e35ce19cca6ce55be658801b96e9a416985f8",
+    "bytes": 6849,
+    "sha256": "070b0d90f09bd5f53b21a822746133f38226c4bf35a29dac079611a49de26d7b",
+    "local_path": "/workspace/scratch/p196-root197-finite-three/sources/P196/NeutralNineCap/AlternatingOverflowFiniteFirstThree.lean"
+  },
+  "complete_selected_source": "import P196.NeutralNineCap.AlternatingOverflowFiniteJointPath\nimport P196.NeutralNineCap.AlternatingOverflowEventualJointCycle\nimport Lean.PrivateName\n\n/-! The original finite carry prefix supplies a finite joint path.\nOnly accepted finite head/core and actual transition theorems are used.\nNo carry value beyond the stated horizon is assumed. -/\nnamespace NeutralNineCap.AlternatingOverflowFiniteFirstThree\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen NeutralNineCap.AlternatingOverflowFiniteHeadWindow\nopen NeutralNineCap.AlternatingOverflowSecondCore\nopen NeutralNineCap.AlternatingOverflowJointStep\nopen NeutralNineCap.AlternatingOverflowJointRank\nopen NeutralNineCap.AlternatingOverflowEventualJointCycle\nopen NeutralNineCap.AlternatingOverflowFiniteJointPath\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\n/-- Reuse the unchanged original shift identity under its canonical module. -/\nmacro \"originalIterPairsShift\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.AlternatingOverflowEventualJointCycle\n    `NeutralNineCap.AlternatingOverflowEventualJointCycle.iterPairs_shift))\n\n/-- A prefix of 2*N+55 actual alternating clocks supplies all original\njoint states through N, all transitions before N, and their exact heads. -/\ntheorem finite_alternation_joint_data\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q) (N : Nat)\n    (hclock : ∀ i,i<2*N+55→\n      carry (iterPairs q L i).2 (iterPairs q L i).1=i%2) :\n    (∀ i,i≤N→(evenJoint q L i).1≤18 ∧ (evenJoint q L i).2≤18) ∧\n    (∀ i,i≤N→core (evenJoint q L i).1=true) ∧\n    (∀ i,i<N→∃ u v : Fin 2,\n      evenJoint q L (i+1)=jointStep (evenJoint q L i).1\n        (evenJoint q L i).2 u.val v.val) ∧\n    (∀ i,i≤N→\n      let S:=iterPairs q L (2*(i+1))\n      S.2 0=8 ∧ nextColumns S.2 S.1 0=17 ∧ carry S.2 (S.1-1)=1) := by\n  let state:=fun i => iterPairs q L (2*(i+1))\n  have adm (i : Nat) : Admissible (state i).1 (state i).2 :=\n    CarryHistory.iterPairs_admissible q L (2*(i+1)) hAd\n  have clockAt (i k : Nat) (hi : i≤N) (hk : k<9) :\n      carry (iterPairs (state i).2 (state i).1 k).2\n        (iterPairs (state i).2 (state i).1 k).1=k%2 := by\n    change carry (iterPairs (iterPairs q L (2*(i+1))).2\n      (iterPairs q L (2*(i+1))).1 k).2\n      (iterPairs (iterPairs q L (2*(i+1))).2\n        (iterPairs q L (2*(i+1))).1 k).1=k%2\n    rw [originalIterPairsShift]\n    have h:=hclock (2*(i+1)+k) (by omega)\n    simpa [Nat.add_mod,Nat.mul_mod] using h\n  have headAt (i : Nat) (hi : i≤N) :\n      (state i).2 0=8 ∧ nextColumns (state i).2 (state i).1 0=17 ∧\n      carry (state i).2 ((state i).1-1)=1 :=\n    nine_clock_values_force_initial_pair (state i).1 (state i).2 (adm i)\n      (clockAt i 0 hi (by decide)) (clockAt i 1 hi (by decide))\n      (clockAt i 2 hi (by decide)) (clockAt i 3 hi (by decide))\n      (clockAt i 4 hi (by decide)) (clockAt i 5 hi (by decide))\n      (clockAt i 6 hi (by decide)) (clockAt i 7 hi (by decide))\n      (clockAt i 8 hi (by decide))\n  have coreAt (i : Nat) (hi : i≤N) : SecondCore ((state i).2 1) := by\n    have hc:=fifty_five_clocks_force_core_pair\n      (iterPairs q L (2*i)).1 (iterPairs q L (2*i)).2\n      (CarryHistory.iterPairs_admissible q L (2*i) hAd) (by\n        intro k hk\n        rw [originalIterPairsShift]\n        have h:=hclock (2*i+k) (by omega)\n        simpa [Nat.add_mod,Nat.mul_mod] using h)\n    have ht : 2*i+2=2*(i+1) := by omega\n    simpa only [originalIterPairsShift,ht] using hc.1\n  have lowerSecond (i : Nat) (hi : i≤N) : 10≤(state i).2 1 := by\n    have hc:=coreAt i hi\n    unfold SecondCore at hc\n    omega\n  have widthAt (i : Nat) (hi : i≤N) : 3≤(state i).1 := by\n    have ha:=adm i\n    have hh:=(headAt i hi).1\n    have hl:=lowerSecond i hi\n    by_cases hw : 3≤(state i).1\n    · exact hw\n    · have casesL : (state i).1=1 ∨ (state i).1=2 := by\n        have hp:=ha.1\n        omega\n      rcases casesL with h1|h2\n      · have hback:=(headAt i hi).2.2\n        have hz : carry (state i).2 ((state i).1-1)=0 := by rw [h1];rfl\n        omega\n      · have he:=ha.2.2.2.1 0 ha.1\n        have hz : (state i).2 0=(state i).2 1 := by\n          simpa only [h2,Nat.sub_zero,Nat.reduceSub] using he\n        omega\n  refine ⟨?_,?_,?_,?_⟩\n  · intro i hi\n    have hw:=widthAt i hi\n    exact ⟨(adm i).2.2.1 1 (by omega),(adm i).2.2.1 2 (by omega)⟩\n  · intro i hi\n    have hn:=coreAt i hi\n    change core ((state i).2 1)=true\n    rcases hn with h|h|h|h <;> simp [core,h]\n  · intro i hi\n    let S:=state i\n    let Q:=nextColumns S.2 S.1\n    have hS : Admissible S.1 S.2 := adm i\n    have hL : 3≤S.1 := widthAt i (by omega)\n    have hf : carry S.2 S.1=0 := clockAt i 0 (by omega) (by decide)\n    have hw : nextWidth S.2 S.1=S.1 := by simp only [nextWidth,hf,ite_true]\n    have hg : carry Q S.1=1 := by\n      have h1:=clockAt i 1 (by omega) (by decide)\n      change carry Q (nextWidth S.2 S.1)=1 at h1\n      simpa only [hw] using h1\n    have hQ : Admissible S.1 Q := by\n      simpa only [hw] using NormalizationBridge.admissible_next S.2 S.1 hS\n    have hu:=carry_bounded S.2 S.1 hS.2.2.1 (S.1-3) (by omega)\n    have hv:=carry_bounded Q S.1 hQ.2.2.1 (S.1-3) (by omega)\n    let u : Fin 2 := ⟨carry S.2 (S.1-3),by omega⟩\n    let v : Fin 2 := ⟨carry Q (S.1-3),by omega⟩\n    have hj:=actual_pair_joint_step S.1 S.2 hS\n      (headAt i (by omega)).1 (lowerSecond i (by omega))\n      (headAt i (by omega)).2.2 hf hg\n    have ht : 2*(i+1)+2=2*((i+1)+1) := by omega\n    have he : iterPairs S.2 S.1 2=state (i+1) := by\n      simpa only [ht] using originalIterPairsShift L q (2*(i+1)) 2\n    have hp:=congrArg (fun z : Nat×(Nat→Nat) => (z.2 1,z.2 2)) he\n    have hnext : evenJoint q L (i+1)=\n        (nextColumns (nextColumns S.2 S.1) S.1 1,\n          nextColumns (nextColumns S.2 S.1) S.1 2) := by\n      simpa only [iterPairs,hw] using hp.symm\n    exact ⟨u,v,hnext.trans hj⟩\n  · exact headAt\n\n/-- A finite actual clock window forces the exact original joint cycle\nand its successor on every indicated interior pair. -/\ntheorem finite_alternation_first_three_cycle\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q) (N : Nat)\n    (hclock : ∀ i,i<2*N+55→\n      carry (iterPairs q L i).2 (iterPairs q L i).1=i%2)\n    (n : Nat) (hn : 7≤n) (hN : n+8≤N) :\n    (iterPairs q L (2*(n+1))).2 0=8 ∧\n      cycle (evenJoint q L n)=true ∧\n      evenJoint q L (n+1)=cycleNext (evenJoint q L n) := by\n  have hd:=finite_alternation_joint_data L q hAd N hclock\n  have hc:=finite_joint_path_cycle_successor (evenJoint q L) N\n    hd.1 hd.2.1 hd.2.2.1 n hn hN\n  exact ⟨(hd.2.2.2 n (by omega)).1,hc⟩\n\n#print axioms finite_alternation_joint_data\n#print axioms finite_alternation_first_three_cycle\nend NeutralNineCap.AlternatingOverflowFiniteFirstThree\n",
+  "prior_closed_finite_path_peer": {
+    "name": "AlternatingOverflowFiniteJointPath_IndependentPeer22.json",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/finite_joint_path_peer/AlternatingOverflowFiniteJointPath_IndependentPeer22.json",
+    "pin": {
+      "git_blob": "76ef74a504837e9a70e7456aa9ed3665ff7b2859",
+      "bytes": 12951,
+      "sha256": "542c8a638fee50b4c5392f37ef4b61c4c5f20ae94ab9830285f50cb1e25c5254"
+    },
+    "full_readback_verified": true
+  },
+  "reused_supplier_pins": [
+    {
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+    },
+    {
+      "git_blob": "421beed2e4e5cea2fbdbad864f2cde4dcb3ed8fa",
+      "bytes": 4320,
+      "sha256": "b18d5f691cbeb4a942dc1e4bca8b9e3e6fa5008b6bdd3ec7126821d86137b4f5"
+    },
+    {
+      "git_blob": "1a94f109d59b20c656c7c343d43efbcfd9d20350",
+      "bytes": 5021,
+      "sha256": "2b1df7f249e1013e5c39c665a1113911ffe230618e6e5e3b81f969193d43f9e2"
+    },
+    {
+      "git_blob": "1e60ace4f90e5380db775e92cea9f6d698182fd4",
+      "bytes": 5539,
+      "sha256": "adde30ce34a515678599bd1f4fd3e7d1cee2a70bcf4f50b5fb9d1f439272ae61"
+    },
+    {
+      "git_blob": "161092172e92dc92784010f448cff2943d2dfd46",
+      "bytes": 4863,
+      "sha256": "9a0baf1225fe2da0e791535c947a093d8b264c22710fa17c93ca7546053f19cd"
+    },
+    {
+      "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+      "bytes": 2027,
+      "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+    }
+  ],
+  "consumed_contracts": {
+    "private_shift": "private theorem iterPairs_shift (L : Nat) (q : Nat→Nat) (s t : Nat) :\n    iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t=iterPairs q L (s+t) := by\n  induction t with\n  | zero => simp only [iterPairs,Nat.add_zero]\n  | succ t ih =>\n    rw [Nat.add_succ]\n    exact congrArg (fun z : Nat×(Nat→Nat) =>\n      (nextWidth z.2 z.1,nextColumns z.2 z.1)) ih\n\n",
+    "private_canonical_binding": {
+      "module": "P196.NeutralNineCap.AlternatingOverflowEventualJointCycle",
+      "user_name": "NeutralNineCap.AlternatingOverflowEventualJointCycle.iterPairs_shift",
+      "mangled": "_private.P196.NeutralNineCap.AlternatingOverflowEventualJointCycle.0.NeutralNineCap.AlternatingOverflowEventualJointCycle.iterPairs_shift"
+    },
+    "private_factory": "def mkPrivateNameCore (mainModule : Name) (n : Name) : Name :=\n  Name.mkNum (privateHeader ++ mainModule) 0 ++ n\n\n",
+    "head": "theorem nine_clock_values_force_initial_pair\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (h0 : carry (iterPairs q L 0).2 (iterPairs q L 0).1=0)\n    (h1 : carry (iterPairs q L 1).2 (iterPairs q L 1).1=1)\n    (h2 : carry (iterPairs q L 2).2 (iterPairs q L 2).1=0)\n    (h3 : carry (iterPairs q L 3).2 (iterPairs q L 3).1=1)\n    (h4 : carry (iterPairs q L 4).2 (iterPairs q L 4).1=0)\n    (h5 : carry (iterPairs q L 5).2 (iterPairs q L 5).1=1)\n    (h6 : carry (iterPairs q L 6).2 (iterPairs q L 6).1=0)\n    (h7 : carry (iterPairs q L 7).2 (iterPairs q L 7).1=1)\n    (h8 : carry (iterPairs q L 8).2 (iterPairs q L 8).1=0) :\n    q 0=8 ∧ nextColumns q L 0=17 ∧ carry q (L-1)=1 := by",
+    "core": "theorem fifty_five_clocks_force_core_pair\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hclock : ∀ i,i<55→carry (iterPairs q L i).2 (iterPairs q L i).1=i%2) :\n    SecondCore ((iterPairs q L 2).2 1) ∧\n      CoreEdge ((iterPairs q L 2).2 1) ((iterPairs q L 4).2 1) := by",
+    "joint": "theorem actual_pair_joint_step\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    (nextColumns (nextColumns q L) L 1,\n      nextColumns (nextColumns q L) L 2) =\n      jointStep (q 1) (q 2) (carry q (L-3))\n        (carry (nextColumns q L) (L-3)) := by",
+    "finite_cycle": "theorem finite_joint_path_cycle_successor\n    (s : Nat→Nat×Nat) (N : Nat)\n    (hb : ∀ i,i≤N→(s i).1≤18 ∧ (s i).2≤18)\n    (hc : ∀ i,i≤N→core (s i).1=true)\n    (hs : ∀ i,i<N→∃ u v : Fin 2,\n      s (i+1)=jointStep (s i).1 (s i).2 u.val v.val)\n    (n : Nat) (hn : 7≤n) (hN : n+8≤N) :\n    cycle (s n)=true ∧ s (n+1)=cycleNext (s n) := by"
+  },
+  "checks": [
+    {
+      "id": "exact_current_source",
+      "pass": true,
+      "evidence": "Local complete UTF8 bytes bind Git/SHA256/size."
+    },
+    {
+      "id": "two_public_endpoints",
+      "pass": true,
+      "evidence": "Only finite_alternation_joint_data and finite_alternation_first_three_cycle."
+    },
+    {
+      "id": "fixed_imports",
+      "pass": true,
+      "evidence": "New finite path plus original EventualJointCycle and runtime name factory."
+    },
+    {
+      "id": "explicit_private_factory",
+      "pass": true,
+      "evidence": "Exact canonical module and full user name."
+    },
+    {
+      "id": "private_factory_runtime",
+      "pass": true,
+      "evidence": "The retained Lean.PrivateName factory has precisely the two-name signature."
+    },
+    {
+      "id": "private_shift_origin",
+      "pass": true,
+      "evidence": "Accepted original private shift statement, no supplier reproof."
+    },
+    {
+      "id": "same_original_initial_state",
+      "pass": true,
+      "evidence": "Both endpoints retain original initial admissibility."
+    },
+    {
+      "id": "finite_clock_only",
+      "pass": true,
+      "evidence": "No unbounded clock hypothesis."
+    },
+    {
+      "id": "actual_even_state",
+      "pass": true,
+      "evidence": "No independent state selection."
+    },
+    {
+      "id": "head_clock_guard",
+      "pass": true,
+      "evidence": "2*(i+1)+k <= 2*N+10 < 2*N+55."
+    },
+    {
+      "id": "core_clock_guard",
+      "pass": true,
+      "evidence": "i<=N and k<55 imply 2*i+k<2*N+55."
+    },
+    {
+      "id": "core_offset",
+      "pass": true,
+      "evidence": "The accepted local-time2 core is the desired state i."
+    },
+    {
+      "id": "head_contract",
+      "pass": true,
+      "evidence": "All nine actual head clocks are supplied."
+    },
+    {
+      "id": "original_core_contract",
+      "pass": true,
+      "evidence": "Original source core theorem retained."
+    },
+    {
+      "id": "derived_width_not_added",
+      "pass": true,
+      "evidence": "W=1 contradicts the actual back carry; W=2 symmetry contradicts head8 and second>=10."
+    },
+    {
+      "id": "coordinate_bounds",
+      "pass": true,
+      "evidence": "Coordinates1/2 are in width under derived W>=3."
+    },
+    {
+      "id": "bounded_boolean_core",
+      "pass": true,
+      "evidence": "SecondCore values are exactly the Boolean core cases."
+    },
+    {
+      "id": "same_actual_flat_successor",
+      "pass": true,
+      "evidence": "No free successor row."
+    },
+    {
+      "id": "typed_growing_clock",
+      "pass": true,
+      "evidence": "Local Q alias is normalized before the flat width rewrite."
+    },
+    {
+      "id": "actual_finite_ports",
+      "pass": true,
+      "evidence": "Ports are actual reflected source/successor carries, bounded using each original admissibility proof."
+    },
+    {
+      "id": "exact_joint_contract",
+      "pass": true,
+      "evidence": "Existing actual_pair_joint_step supplies the exact pair."
+    },
+    {
+      "id": "same_two_step_time",
+      "pass": true,
+      "evidence": "The transition joins state i to state i+1 on the same trajectory."
+    },
+    {
+      "id": "pair_projection_flat_width",
+      "pass": true,
+      "evidence": "Projecting columns avoids requiring a separate growth-width normalization."
+    },
+    {
+      "id": "endpoint_interval",
+      "pass": true,
+      "evidence": "n and its successor stay in the finite supplied path."
+    },
+    {
+      "id": "prior_finite_peer_reused",
+      "pass": true,
+      "evidence": "Existing CLOSED22 finite-path proof is consumed directly."
+    },
+    {
+      "id": "no_original_evaluation",
+      "pass": true,
+      "evidence": "Closed small numeral obligations only; no table, rank census or native action."
+    }
+  ],
+  "check_count": 26,
+  "failed": 0,
+  "findings": [
+    "The finite clock window is sufficient: core at state i shifts the original55-clock theorem from time2*i, while head at state i shifts the9-clock theorem from time2*(i+1). The maximum core read for i<=N is2*N+54.",
+    "All state bounds and core predicates are supplied through N inclusive. Actual transition equations are supplied only for i<N; the finite path consumer receives exactly that boundary.",
+    "The width>=3 fact is derived from original admissibility, head8, actual back carry1 and second core>=10. It is not an added public hypothesis.",
+    "The Fin2 witnesses are the actual carries at width-3 in the source row and its actual flat successor. Admissibility of the latter is transported through the explicit nextWidth equality.",
+    "The source preserves the typed Q alias normalization for the growing carry. The column-pair projection of two original iterPairs steps rewrites only the first flat width, matching the accepted joint-step contract.",
+    "The private theorem is resolved under the original compiled module and complete user namespace through the exact runtime two-argument name factory. No private name is guessed from another module.",
+    "The final result exposes only head8, cycle membership and the exact next joint pair under n>=7 and n+8<=N. It does not assert a full-state return, physical existence or an infinite extension.",
+    "For N=18 the finite assumption comprises clocks0..90. The public interior result applies to n7..10, with the final next joint state at11.",
+    "This is a static source/interface peer. The new finite path and this new bridge still require their own original native gates; accepted suppliers are reused without reproof."
+  ],
+  "publication": {
+    "status": "LOCAL_ONLY_NOT_UPLOADED",
+    "reason": "Observed primary GitHub403 quota; no API retry or alternate endpoint",
+    "logical_git_id_is_content_identity_only": true
+  },
+  "operations": {
+    "source_local_read": true,
+    "source_changes": false,
+    "native": false,
+    "predicate_evaluation": false,
+    "accepted_replay": false,
+    "original_endpoint_request": false,
+    "binary_request": false,
+    "git_mutation": false
+  }
+}
+

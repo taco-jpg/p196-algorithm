@@ -1,0 +1,1021 @@
+{
+  "schema": "p196.bounded-source-interface-peer.v1",
+  "status": "CLOSED_SOURCE_INTERFACE_NO_CORRECTION_NATIVE_PENDING",
+  "reviewer": "/root/recovered_frontier",
+  "selected_source": {
+    "module": "NormalizedLeftFiniteCapWindow",
+    "git_blob": "7cf2bdc70dcdf59dd4893f8f8fd0b113ce920ed0",
+    "bytes": 8609,
+    "sha256": "35f21142a9a13b1d14f297c38a01194f71f73de8203d5f8d3afe1250fa1536ed",
+    "local_path": "/workspace/scratch/e8e69f9d0f3e/periodic-finite-cap-window01/NormalizedLeftFiniteCapWindow.lean",
+    "ordinary_source_already_published": true
+  },
+  "complete_selected_source": "import NormalizedLeftCapEscape\nimport Init.Data.List.Erase\nimport Lean.PrivateName\n\n/-!\nA symbolic finite-clock obstruction for complete normalized-left states.\nThe recursive budget is 2 * sum_{k=0}^M 19^k. No state list is evaluated.\nA window of C_M transitions has C_M+1 states, including both endpoints.\n-/\nnamespace Fusion196.NormalizedLeftFiniteCapWindow\nopen Fusion196.PhysicalLanguage\nopen Fusion196.LiteralNormalizedLeft\nopen Fusion196.OpposedOuterFusion\nopen Fusion196.OpposedFusionCharge (left_trace_physical left_return_even)\nopen Fusion196.AlternatingRingObstruction (no_left_rotated_alternating)\nopen Fusion196.OuterChargeNormalizedNonrecurrence\n\nset_option autoImplicit false\nset_option Elab.async false\n\nmacro \"originalBoundedCaps\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `NormalizedLeftCapEscape\n    `Fusion196.NormalizedLeftCapEscape.boundedCaps))\nmacro \"originalBoundedStates\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `NormalizedLeftCapEscape\n    `Fusion196.NormalizedLeftCapEscape.boundedStates))\nmacro \"originalBoundedStateMembership\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `NormalizedLeftCapEscape\n    `Fusion196.NormalizedLeftCapEscape.mem_boundedStates))\nmacro \"originalPhysicalPrefixBounds\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `OuterChargeNormalizedLeftBridge\n    `Fusion196.OuterChargeNormalizedLeftBridge.physical_left_bounds))\nmacro \"originalLeftReanchor\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `NormalizedLeftNonrecurrence\n    `Fusion196.NormalizedLeftNonrecurrence.reanchor))\nmacro \"originalChargeClock\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `OuterChargeNormalizedNonrecurrence\n    `Fusion196.OuterChargeNormalizedNonrecurrence.chargeCarry_eq_clock))\n\n/-- Symbolic complete-state capacity: two stable phases and at most\nM coefficients, each in the original alphabet zero through eighteen. -/\ndef capStateBudget : Nat → Nat\n  | 0 => 2\n  | M+1 => 2+19*capStateBudget M\n\nprivate theorem flatMap_length_constant {α β : Type}\n    (xs : List α) (f : α→List β) (k : Nat) :\n    (∀ x∈xs,(f x).length=k) →\n      (xs.flatMap f).length=xs.length*k := by\n  induction xs with\n  | nil => intro h; rfl\n  | cons x xs ih =>\n    intro h\n    have hx := h x List.mem_cons_self\n    have ht : ∀ y∈xs,(f y).length=k :=\n      fun y hy => h y (List.mem_cons_of_mem x hy)\n    rw [List.flatMap_cons,List.length_append,hx,ih ht,List.length_cons,\n      Nat.add_mul,Nat.one_mul]\n    omega\n\nprivate theorem boundedStates_length (M : Nat) :\n    (originalBoundedStates M).length=capStateBudget M := by\n  have hstates (n : Nat) :\n      (originalBoundedStates n).length=\n        2*(originalBoundedCaps n).length := by\n    change ((originalBoundedCaps n).flatMap\n      (fun B => [(B,6),(B,12)])).length=2*(originalBoundedCaps n).length\n    have h := flatMap_length_constant (originalBoundedCaps n)\n      (fun B => [(B,6),(B,12)]) 2 (by intro B hB; rfl)\n    omega\n  rw [hstates]\n  induction M with\n  | zero => rfl\n  | succ M ih =>\n    have hflat := flatMap_length_constant (List.range 19)\n      (fun x => (originalBoundedCaps M).map (fun B => x::B))\n      (originalBoundedCaps M).length (by intro x hx; simp)\n    have hc :\n        (originalBoundedCaps (M+1)).length=\n          19*(originalBoundedCaps M).length+1 := by\n      change ((List.range 19).flatMap\n        (fun x => (originalBoundedCaps M).map (fun B => x::B))).length+1=\n          19*(originalBoundedCaps M).length+1\n      rw [hflat,List.length_range]\n    rw [hc]\n    change 2*(19*(originalBoundedCaps M).length+1)=2+19*capStateBudget M\n    omega\n\n/-- A finite sequence of distinct COMPLETE states cannot be longer\nthan any list covering all of them. The proof deletes only the final\nvisited state; it never enumerates the cover or any actual orbit. -/\nprivate theorem distinct_sequence_length_le (f : Nat→Left)\n    (S : List Left) (n : Nat) :\n    (∀ i,i<n→f i∈S) →\n    (∀ i j,i<j→j<n→f i≠f j) →\n    n≤S.length := by\n  induction n generalizing S with\n  | zero => intro hmem hne; omega\n  | succ n ih =>\n    intro hmem hne\n    have hn := hmem n (by omega)\n    have hsmall : ∀ i,i<n→f i∈S.erase (f n) := by\n      intro i hi\n      exact (List.mem_erase_of_ne (hne i n hi (by omega))).mpr\n        (hmem i (by omega))\n    have hdistinct : ∀ i j,i<j→j<n→f i≠f j :=\n      fun i j hij hj => hne i j hij (by omega)\n    have hbound := ih (S.erase (f n)) hsmall hdistinct\n    have hlength := List.length_erase_of_mem hn\n    have hpositive := List.length_pos_of_mem hn\n    omega\n\n/-- Only clock values at transition times in [N,N+H) are needed.\nBoth compared states may include the final endpoint N+H. The repeated\nstate is reanchored with its actual phase i+r. -/\nprivate theorem finite_clock_states_distinct\n    (q : Left) (N H r : Nat)\n    (hp : Physical ((leftSample q).word 1))\n    (hs : q.2=6 ∨ q.2=12)\n    (hclock : ∀ t,N≤t→t<N+H→clock (leftAt q t)=(t+r)%2)\n    (i j : Nat) (hNi : N≤i) (hij : i<j) (hj : j≤N+H) :\n    leftAt q i≠leftAt q j := by\n  intro hrepeat\n  let p := leftAt q i\n  have hphysical := left_trace_physical q hp hs i\n  have hpositive : 0<j-i := by omega\n  have hreturn : leftAt p (j-i)=p := by\n    change leftAt (leftAt q i) (j-i)=leftAt q i\n    rw [originalLeftReanchor,show i+(j-i)=j by omega]\n    exact hrepeat.symm\n  have hcondition : LeftCondition p (j-i) :=\n    ⟨hpositive,hphysical.1,hphysical.2,hreturn⟩\n  have heven := left_return_even p (j-i) hcondition\n  have hperiod : j-i=2*((j-i)/2) := by omega\n  have hevenCondition : LeftCondition p (2*((j-i)/2)) :=\n    hperiod ▸ hcondition\n  apply no_left_rotated_alternating p ((j-i)/2) (i+r) hevenCondition\n  intro k hk\n  change clock (leftAt (leftAt q i) k)=(k+(i+r))%2\n  rw [originalLeftReanchor]\n  have hactual := hclock (i+k) (by omega) (by omega)\n  rw [show i+k+r=k+(i+r) by omega] at hactual\n  exact hactual\n\n/-- C_M actual alternating transitions force at least one of their\nC_M+1 endpoint-inclusive complete caps to have length greater than M.\nThe initial state may be reanchored at any N and any clock phase r.\nNo infinite-clock premise or numerical cap census is used. -/\ntheorem finite_alternating_left_window_exits_cap\n    (q : Left) (N r M : Nat)\n    (hp : Physical ((leftSample q).word 1))\n    (hs : q.2=6 ∨ q.2=12)\n    (hclock : ∀ t,N≤t→t<N+capStateBudget M→\n      clock (leftAt q t)=(t+r)%2) :\n    ∃ j,j≤capStateBudget M ∧ M<(leftAt q (N+j)).1.length := by\n  classical\n  by_cases hex : ∃ j,j≤capStateBudget M ∧\n      M<(leftAt q (N+j)).1.length\n  · exact hex\n  · have hmem : ∀ i,i<capStateBudget M+1→\n        leftAt q (N+i)∈originalBoundedStates M := by\n      intro i hi\n      have hvalid := left_trace_physical q hp hs (N+i)\n      have hlen : (leftAt q (N+i)).1.length≤M := by\n        by_cases hlarge : M<(leftAt q (N+i)).1.length\n        · exact False.elim (hex ⟨i,by omega,hlarge⟩)\n        · omega\n      have hbound := originalPhysicalPrefixBounds\n        (leftAt q (N+i)).1 (leftAt q (N+i)).2 hvalid.1\n      exact originalBoundedStateMembership M (leftAt q (N+i))\n        hlen hbound hvalid.2\n    have hdistinct : ∀ i j,i<j→j<capStateBudget M+1→\n        leftAt q (N+i)≠leftAt q (N+j) := by\n      intro i j hij hj\n      exact finite_clock_states_distinct q N (capStateBudget M) r\n        hp hs hclock (N+i) (N+j) (by omega) (by omega) (by omega)\n    have hbound := distinct_sequence_length_le\n      (fun i => leftAt q (N+i)) (originalBoundedStates M)\n      (capStateBudget M+1) hmem hdistinct\n    rw [boundedStates_length] at hbound\n    omega\n\n/-- The identical endpoint-inclusive finite-window bound for the\noriginal Charge.step iterator and its SAME reverse-normalization carry. -/\ntheorem finite_alternating_charge_window_exits_cap\n    (q : Left) (N r M : Nat)\n    (hp : Physical ((leftSample q).word 1))\n    (hs : q.2=6 ∨ q.2=12)\n    (hcarry : ∀ t,N≤t→t<N+capStateBudget M→\n      chargeCarry (chargeStateAt q t)=(t+r)%2) :\n    ∃ j,j≤capStateBudget M ∧ M<(chargeStateAt q (N+j)).1.length := by\n  have hclock : ∀ t,N≤t→t<N+capStateBudget M→\n      clock (leftAt q t)=(t+r)%2 := by\n    intro t ht ht'\n    exact (originalChargeClock q hp hs t).symm.trans (hcarry t ht ht')\n  obtain ⟨j,hj,hlarge⟩ :=\n    finite_alternating_left_window_exits_cap q N r M hp hs hclock\n  refine ⟨j,hj,?_⟩\n  rw [chargeStateAt_eq_leftAt q hp hs (N+j)]\n  exact hlarge\n\n#print axioms finite_alternating_left_window_exits_cap\n#print axioms finite_alternating_charge_window_exits_cap\nend Fusion196.NormalizedLeftFiniteCapWindow\n",
+  "author": {
+    "pin": {
+      "git_blob": "9ab36cae7bbaa58b336df38b6049bfaff872d9e2",
+      "bytes": 64975,
+      "sha256": "b40b91d142a2296ca91605215103fa9d08da8442c378fd8b175fbd24840e2950"
+    },
+    "local_path": "/workspace/scratch/e8e69f9d0f3e/periodic-finite-cap-window01/NormalizedLeftFiniteCapWindowAuthor01.json",
+    "uploaded": false
+  },
+  "public_types": [
+    {
+      "name": "finite_alternating_left_window_exits_cap",
+      "header": "theorem finite_alternating_left_window_exits_cap\n    (q : Left) (N r M : Nat)\n    (hp : Physical ((leftSample q).word 1))\n    (hs : q.2=6 ∨ q.2=12)\n    (hclock : ∀ t,N≤t→t<N+capStateBudget M→\n      clock (leftAt q t)=(t+r)%2) :\n    ∃ j,j≤capStateBudget M ∧ M<(leftAt q (N+j)).1.length"
+    },
+    {
+      "name": "finite_alternating_charge_window_exits_cap",
+      "header": "theorem finite_alternating_charge_window_exits_cap\n    (q : Left) (N r M : Nat)\n    (hp : Physical ((leftSample q).word 1))\n    (hs : q.2=6 ∨ q.2=12)\n    (hcarry : ∀ t,N≤t→t<N+capStateBudget M→\n      chargeCarry (chargeStateAt q t)=(t+r)%2) :\n    ∃ j,j≤capStateBudget M ∧ M<(chargeStateAt q (N+j)).1.length"
+    }
+  ],
+  "reused_peer": {
+    "pin": {
+      "git_blob": "fcf34a5e154fc6642a18e081f16f5c93f25119f6",
+      "bytes": 796900,
+      "sha256": "8bb01c933e2ff83b35d397181048a673a615b8532708f2a4ccc8be2fdfb40a47"
+    },
+    "checks": 132,
+    "findings": 12,
+    "full_readback_verified": true
+  },
+  "reused_whole_supplier_identities": [
+    {
+      "module": "NormalizedLeftCapEscape",
+      "pin": {
+        "git_blob": "262986435ea826035fc9229125c3df9dd530687c",
+        "bytes": 5602,
+        "sha256": "853c2aba06711171819684899cbc94e38b2f238cb900d25933dbb303e41b043f"
+      }
+    },
+    {
+      "module": "OuterChargeNormalizedLeftBridge",
+      "pin": {
+        "git_blob": "d2870d797815266dc6c55e9aba327dd280e2d116",
+        "bytes": 9755,
+        "sha256": "37c672a5e954267d0194d322556528057876fb33707fae0ddefe38bc8b803454"
+      }
+    },
+    {
+      "module": "NormalizedLeftNonrecurrence",
+      "pin": {
+        "git_blob": "ea6a9ec33426738ebb0b9cb78798831b3e7390f1",
+        "bytes": 2453,
+        "sha256": "bbbd6b9d51a55532e369d26d7ff744542753b589aeeb87747ef7d85bba1fa082"
+      }
+    },
+    {
+      "module": "OuterChargeNormalizedNonrecurrence",
+      "pin": {
+        "git_blob": "b0222e6338e75ae72ada4d8660d8677de0177e8f",
+        "bytes": 2979,
+        "sha256": "73ec34852f3a3f4692b9ca2b40c9d10a7bf1c3162d51dd30e29a874284506e57"
+      }
+    },
+    {
+      "module": "AlternatingRingObstruction",
+      "pin": {
+        "git_blob": "580a0f75b50457439b753c9b3e2a7f949e10c6cb",
+        "bytes": 9723,
+        "sha256": "d4a07049fe919d56bd0f55abf4055ed607e9402406fb09530cdbdb1fe1e09d13"
+      },
+      "imports": [
+        "AlternatingRingInvariant"
+      ],
+      "namespace": "Fusion196.AlternatingRingObstruction"
+    },
+    {
+      "module": "OpposedFusionCharge",
+      "pin": {
+        "git_blob": "ccdbc3b2ba262b1db76442b6cd35f233184bc415",
+        "bytes": 19260,
+        "sha256": "d925141e5a9e45bb14e5f19a856e6e76cb83150dce6dd25db5e9b1f85d6de76c"
+      }
+    }
+  ],
+  "consumed_region_bindings": [
+    {
+      "module": "NormalizedLeftCapEscape",
+      "name": "boundedCaps",
+      "source_pin": {
+        "git_blob": "262986435ea826035fc9229125c3df9dd530687c",
+        "bytes": 5602,
+        "sha256": "853c2aba06711171819684899cbc94e38b2f238cb900d25933dbb303e41b043f"
+      },
+      "start_utf8": 874,
+      "end_utf8": 1036,
+      "pin": {
+        "git_blob": "3ef6b4a6425be4f5df0b248a4a39ba1324fae176",
+        "bytes": 162,
+        "sha256": "20e77c8200378168e2dab4a99f8c815675222d32b9cc761530913b4bd8d7969e"
+      }
+    },
+    {
+      "module": "NormalizedLeftCapEscape",
+      "name": "boundedStates",
+      "source_pin": {
+        "git_blob": "262986435ea826035fc9229125c3df9dd530687c",
+        "bytes": 5602,
+        "sha256": "853c2aba06711171819684899cbc94e38b2f238cb900d25933dbb303e41b043f"
+      },
+      "start_utf8": 1037,
+      "end_utf8": 1140,
+      "pin": {
+        "git_blob": "5b52c69e35b4cad2cab413ba3516632732e15ecf",
+        "bytes": 103,
+        "sha256": "0f98617428d095e35435bae8582fcb7b4490c28bd667dff6dd8d6b6059e479bc"
+      }
+    },
+    {
+      "module": "NormalizedLeftCapEscape",
+      "name": "mem_boundedStates",
+      "source_pin": {
+        "git_blob": "262986435ea826035fc9229125c3df9dd530687c",
+        "bytes": 5602,
+        "sha256": "853c2aba06711171819684899cbc94e38b2f238cb900d25933dbb303e41b043f"
+      },
+      "start_utf8": 1975,
+      "end_utf8": 2405,
+      "pin": {
+        "git_blob": "377354858c996412f82fda0e3cf5f758edd5d813",
+        "bytes": 430,
+        "sha256": "32e1098f80ec58b3e605bc5e566b25af3171b361daaed790a50d45fe3df8fcd9"
+      }
+    },
+    {
+      "module": "OuterChargeNormalizedLeftBridge",
+      "name": "physical_left_bounds",
+      "source_pin": {
+        "git_blob": "d2870d797815266dc6c55e9aba327dd280e2d116",
+        "bytes": 9755,
+        "sha256": "37c672a5e954267d0194d322556528057876fb33707fae0ddefe38bc8b803454"
+      },
+      "start_utf8": 4832,
+      "end_utf8": 5406,
+      "pin": {
+        "git_blob": "e65177c8501744dc93fef13508f7f14b9ffcd616",
+        "bytes": 574,
+        "sha256": "9d417ba95c99283f2d2f2df3ab7b0a1e8c7869dee7f2d6f7d5b5440608bb1056"
+      }
+    },
+    {
+      "module": "NormalizedLeftNonrecurrence",
+      "name": "reanchor",
+      "source_pin": {
+        "git_blob": "ea6a9ec33426738ebb0b9cb78798831b3e7390f1",
+        "bytes": 2453,
+        "sha256": "bbbd6b9d51a55532e369d26d7ff744542753b589aeeb87747ef7d85bba1fa082"
+      },
+      "start_utf8": 759,
+      "end_utf8": 1037,
+      "pin": {
+        "git_blob": "ccc6e770e1b184c328346118c7c5578d246e92a1",
+        "bytes": 278,
+        "sha256": "e7437aa60f4cc77236500da7d52d1663acdaa6c004815300532d08e495b896f0"
+      }
+    },
+    {
+      "module": "NormalizedLeftNonrecurrence",
+      "name": "eventually_alternating_left_states_distinct",
+      "source_pin": {
+        "git_blob": "ea6a9ec33426738ebb0b9cb78798831b3e7390f1",
+        "bytes": 2453,
+        "sha256": "bbbd6b9d51a55532e369d26d7ff744542753b589aeeb87747ef7d85bba1fa082"
+      },
+      "start_utf8": 1253,
+      "end_utf8": 2352,
+      "pin": {
+        "git_blob": "c608315662697dc2fa39962a7b04e977b45a0ab9",
+        "bytes": 1099,
+        "sha256": "b15d3fd2319d9995102273cfa88b17958d12a1df49c0cb74badc97698a131759"
+      }
+    },
+    {
+      "module": "OuterChargeNormalizedNonrecurrence",
+      "name": "chargeStateAt",
+      "source_pin": {
+        "git_blob": "b0222e6338e75ae72ada4d8660d8677de0177e8f",
+        "bytes": 2979,
+        "sha256": "73ec34852f3a3f4692b9ca2b40c9d10a7bf1c3162d51dd30e29a874284506e57"
+      },
+      "start_utf8": 741,
+      "end_utf8": 893,
+      "pin": {
+        "git_blob": "9b23193b3c629ad7584a7839e087a8d7bd93757d",
+        "bytes": 152,
+        "sha256": "0369afb9ff22bba417bd82b20a11c7f6061cfa56b1d5599fd9db5549504abf2a"
+      }
+    },
+    {
+      "module": "OuterChargeNormalizedNonrecurrence",
+      "name": "chargeCarry",
+      "source_pin": {
+        "git_blob": "b0222e6338e75ae72ada4d8660d8677de0177e8f",
+        "bytes": 2979,
+        "sha256": "73ec34852f3a3f4692b9ca2b40c9d10a7bf1c3162d51dd30e29a874284506e57"
+      },
+      "start_utf8": 894,
+      "end_utf8": 992,
+      "pin": {
+        "git_blob": "38753b3a8a5c746540355cdb9fbefac30200215a",
+        "bytes": 98,
+        "sha256": "62aef8caca9178c856bc8f28fe64b88a9392db4ba49de01d33e0445dd641c94c"
+      }
+    },
+    {
+      "module": "OuterChargeNormalizedNonrecurrence",
+      "name": "chargeStateAt_eq_leftAt",
+      "source_pin": {
+        "git_blob": "b0222e6338e75ae72ada4d8660d8677de0177e8f",
+        "bytes": 2979,
+        "sha256": "73ec34852f3a3f4692b9ca2b40c9d10a7bf1c3162d51dd30e29a874284506e57"
+      },
+      "start_utf8": 1057,
+      "end_utf8": 1620,
+      "pin": {
+        "git_blob": "97b3876441f329f897cb9ad6e55cfa106f922d73",
+        "bytes": 563,
+        "sha256": "20651021de4d35364de79a41385a8cdc964a4d471ce2a708314860d19af7358a"
+      }
+    },
+    {
+      "module": "OuterChargeNormalizedNonrecurrence",
+      "name": "chargeCarry_eq_clock",
+      "source_pin": {
+        "git_blob": "b0222e6338e75ae72ada4d8660d8677de0177e8f",
+        "bytes": 2979,
+        "sha256": "73ec34852f3a3f4692b9ca2b40c9d10a7bf1c3162d51dd30e29a874284506e57"
+      },
+      "start_utf8": 1621,
+      "end_utf8": 1984,
+      "pin": {
+        "git_blob": "67f2552d35f152c41fa3abe19aa2c53cc965bcbd",
+        "bytes": 363,
+        "sha256": "b257d1f92e1fd20ffe53ea71f92672cc4558238574165c79821e20f776922f14"
+      }
+    },
+    {
+      "module": "AlternatingRingObstruction",
+      "name": "no_left_rotated_alternating",
+      "source_pin": {
+        "git_blob": "580a0f75b50457439b753c9b3e2a7f949e10c6cb",
+        "bytes": 9723,
+        "sha256": "d4a07049fe919d56bd0f55abf4055ed607e9402406fb09530cdbdb1fe1e09d13"
+      },
+      "start_utf8": 8111,
+      "end_utf8": 9104,
+      "pin": {
+        "git_blob": "52c19ff14e7af06f5a4fcaa09d1549a5f9f51bea",
+        "bytes": 993,
+        "sha256": "6d8ea5b745f349be5d12fdd9f5f62edf02a1ede58f52e1ab11d41eb177d782f0"
+      }
+    },
+    {
+      "module": "OpposedFusionCharge",
+      "name": "left_trace_physical",
+      "source_pin": {
+        "git_blob": "ccdbc3b2ba262b1db76442b6cd35f233184bc415",
+        "bytes": 19260,
+        "sha256": "d925141e5a9e45bb14e5f19a856e6e76cb83150dce6dd25db5e9b1f85d6de76c"
+      },
+      "start_utf8": 9413,
+      "end_utf8": 9873,
+      "pin": {
+        "git_blob": "556e940891b1eb108d3bb2f2dc23b5357a830205",
+        "bytes": 460,
+        "sha256": "7b47944a23122b01debe92c8f7848ec92c298c130c21f4803a0f5b3d9cb7cbf7"
+      }
+    },
+    {
+      "module": "OpposedFusionCharge",
+      "name": "left_return_even",
+      "source_pin": {
+        "git_blob": "ccdbc3b2ba262b1db76442b6cd35f233184bc415",
+        "bytes": 19260,
+        "sha256": "d925141e5a9e45bb14e5f19a856e6e76cb83150dce6dd25db5e9b1f85d6de76c"
+      },
+      "start_utf8": 13693,
+      "end_utf8": 13959,
+      "pin": {
+        "git_blob": "7cf4e94408522e707c69d7dcb0ab5bdcd6439ad8",
+        "bytes": 266,
+        "sha256": "a9a61ea4521979cd57a8dd21bfbe85c3982ba8f716efb450963c2c647172d052"
+      }
+    }
+  ],
+  "runtime_api_qualification": {
+    "regions": [
+      {
+        "module": "Init.Data.List.Erase",
+        "source_pin": {
+          "git_blob": "834e34084ce663447b3204087d25192663f72c46",
+          "bytes": 24496,
+          "sha256": "1bd9f0a1d933b5d85877d5932dfa1741bf1e51e14466b37d59d2574f81390e03"
+        },
+        "path": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux/src/lean/Init/Data/List/Erase.lean",
+        "name": "length_erase_of_mem",
+        "start_utf8": 12949,
+        "body": "@[simp] theorem length_erase_of_mem [LawfulBEq α] {a : α} {l : List α} (h : a ∈ l) :\n    length (l.erase a) = length l - 1 := by\n  rw [erase_eq_eraseP]; exact length_eraseP_of_mem h (beq_self_eq_true a)\n",
+        "pin": {
+          "git_blob": "bd0e83a2be10f97cfc62dfe6ab6f2b24f68445cd",
+          "bytes": 208,
+          "sha256": "297ed454d6ebd92f8fbd26ebb8341e0949e88a2c94a2a94060cf80b3551cb628"
+        }
+      },
+      {
+        "module": "Init.Data.List.Erase",
+        "source_pin": {
+          "git_blob": "834e34084ce663447b3204087d25192663f72c46",
+          "bytes": 24496,
+          "sha256": "1bd9f0a1d933b5d85877d5932dfa1741bf1e51e14466b37d59d2574f81390e03"
+        },
+        "path": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux/src/lean/Init/Data/List/Erase.lean",
+        "name": "mem_erase_of_ne",
+        "start_utf8": 14234,
+        "body": "@[simp] theorem mem_erase_of_ne [LawfulBEq α] {a b : α} {l : List α} (ab : a ≠ b) :\n    a ∈ l.erase b ↔ a ∈ l :=\n  erase_eq_eraseP b l ▸ mem_eraseP_of_neg (mt eq_of_beq ab.symm)\n",
+        "pin": {
+          "git_blob": "cad55d448106413f4e39e1dd79af9844d9d07382",
+          "bytes": 191,
+          "sha256": "79b73976fbcc155bb322836b357c400d5c5f73069e0447eb23914197f81ede72"
+        }
+      },
+      {
+        "module": "Init.Data.List.Lemmas",
+        "source_pin": {
+          "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+          "bytes": 148264,
+          "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+        },
+        "path": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux/src/lean/Init/Data/List/Lemmas.lean",
+        "name": "length_pos_of_mem",
+        "start_utf8": 5165,
+        "body": "theorem length_pos_of_mem {a : α} : ∀ {l : List α}, a ∈ l → 0 < length l\n  | _::_, _ => Nat.zero_lt_succ _\n",
+        "pin": {
+          "git_blob": "5ad3d09494ce43acfe9c467f575f6f7c8157dabd",
+          "bytes": 115,
+          "sha256": "e77bc4317cc4ca10fffe417dddb27f699104460d2da3fa0952d8ee5bfabf42d2"
+        }
+      },
+      {
+        "module": "Init.Data.List.Basic",
+        "source_pin": {
+          "git_blob": "14269b0d0ed7856668d2ccd148dbeb6eef793b64",
+          "bytes": 86710,
+          "sha256": "c879b9cf52e2b3a38157e82a3c59097e0a847e31d714287bfe97761e4e58ed77"
+        },
+        "path": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux/src/lean/Init/Data/List/Basic.lean",
+        "name": "flatMap_cons",
+        "start_utf8": 25388,
+        "body": "@[simp] theorem flatMap_cons {x : α} {xs : List α} {f : α → List β} :\n  List.flatMap f (x :: xs) = f x ++ List.flatMap f xs := by simp [flatten, List.flatMap]\n",
+        "pin": {
+          "git_blob": "2b8a6efb1def02859bd2aa4e538b5a0cd2d0b8b8",
+          "bytes": 165,
+          "sha256": "25cba492695f26b8d69a0ce9d9a6c4d6ceeccf6329f574ff77c62035a1e69f68"
+        }
+      }
+    ],
+    "whole_runtime_sources_reacquired": false,
+    "previously_retained_full_Lemmas_span_verified": true,
+    "other_runtime_snippets_checked_as_provided_original_interfaces": true
+  },
+  "exact_clock_proof_inverse": {
+    "old_source": {
+      "git_blob": "ea6a9ec33426738ebb0b9cb78798831b3e7390f1",
+      "bytes": 2453,
+      "sha256": "bbbd6b9d51a55532e369d26d7ff744542753b589aeeb87747ef7d85bba1fa082"
+    },
+    "current_source": {
+      "git_blob": "7cf2bdc70dcdf59dd4893f8f8fd0b113ce920ed0",
+      "bytes": 8609,
+      "sha256": "35f21142a9a13b1d14f297c38a01194f71f73de8203d5f8d3afe1250fa1536ed"
+    },
+    "groups": [
+      {
+        "from": "originalLeftReanchor",
+        "to": "reanchor",
+        "occurrences": 2
+      },
+      {
+        "from": "hclock (i+k) (by omega) (by omega)",
+        "to": "hclock (i+k) (by omega)",
+        "occurrences": 1
+      }
+    ],
+    "exact": true
+  },
+  "exact_pre_native_source_inverses": {
+    "current": {
+      "git_blob": "7cf2bdc70dcdf59dd4893f8f8fd0b113ce920ed0",
+      "bytes": 8609,
+      "sha256": "35f21142a9a13b1d14f297c38a01194f71f73de8203d5f8d3afe1250fa1536ed"
+    },
+    "intermediate": {
+      "git_blob": "c107928c253d6fe84c57871445e721b375dd2919",
+      "bytes": 8579,
+      "sha256": "e4ca385aa94067e2d9f8c629934e8a079c6af2d3cbebaf03eb3332c60b705dc0"
+    },
+    "original": {
+      "git_blob": "82efb125ff97e17519dfca3daadb2459b733c684",
+      "bytes": 8548,
+      "sha256": "935060fe190980d380416146a5f655fcc09154f2b705a1dcfac97e288e305ece"
+    },
+    "exact": true,
+    "source_changes_by_reviewer": false
+  },
+  "checks": [
+    {
+      "id": "source_identity",
+      "pass": true,
+      "evidence": "Full local source matches original published identity."
+    },
+    {
+      "id": "author_identity",
+      "pass": true,
+      "evidence": "Exact local author bytes, not uploaded."
+    },
+    {
+      "id": "subject_source_bytes",
+      "pass": true,
+      "evidence": "Author selection equals local source body."
+    },
+    {
+      "id": "own_span_originalBoundedCaps",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_originalBoundedCaps",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_originalBoundedStates",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_originalBoundedStates",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_originalBoundedStateMembership",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_originalBoundedStateMembership",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_originalPhysicalPrefixBounds",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_originalPhysicalPrefixBounds",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_originalLeftReanchor",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_originalLeftReanchor",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_originalChargeClock",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_originalChargeClock",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_capStateBudget",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_capStateBudget",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_flatMap_length_constant",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_flatMap_length_constant",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_boundedStates_length",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_boundedStates_length",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_distinct_sequence_length_le",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_distinct_sequence_length_le",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_finite_clock_states_distinct",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_finite_clock_states_distinct",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_finite_alternating_left_window_exits_cap",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_finite_alternating_left_window_exits_cap",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "own_span_finite_alternating_charge_window_exits_cap",
+      "pass": true,
+      "evidence": "Exact UTF8 declaration span."
+    },
+    {
+      "id": "own_hash_finite_alternating_charge_window_exits_cap",
+      "pass": true,
+      "evidence": "Exact declaration identity."
+    },
+    {
+      "id": "reused_whole_NormalizedLeftCapEscape",
+      "pass": true,
+      "evidence": "Reused cached whole-source authority, no old proof audit."
+    },
+    {
+      "id": "reused_whole_OuterChargeNormalizedLeftBridge",
+      "pass": true,
+      "evidence": "Reused cached whole-source authority, no old proof audit."
+    },
+    {
+      "id": "reused_whole_NormalizedLeftNonrecurrence",
+      "pass": true,
+      "evidence": "Reused cached whole-source authority, no old proof audit."
+    },
+    {
+      "id": "reused_whole_OuterChargeNormalizedNonrecurrence",
+      "pass": true,
+      "evidence": "Reused cached whole-source authority, no old proof audit."
+    },
+    {
+      "id": "reused_whole_AlternatingRingObstruction",
+      "pass": true,
+      "evidence": "Reused cached whole-source authority, no old proof audit."
+    },
+    {
+      "id": "reused_whole_OpposedFusionCharge",
+      "pass": true,
+      "evidence": "Reused cached whole-source authority, no old proof audit."
+    },
+    {
+      "id": "supplier_span_NormalizedLeftCapEscape.boundedCaps",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_NormalizedLeftCapEscape.boundedCaps",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_NormalizedLeftCapEscape.boundedStates",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_NormalizedLeftCapEscape.boundedStates",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_NormalizedLeftCapEscape.mem_boundedStates",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_NormalizedLeftCapEscape.mem_boundedStates",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_OuterChargeNormalizedLeftBridge.physical_left_bounds",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_OuterChargeNormalizedLeftBridge.physical_left_bounds",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_NormalizedLeftNonrecurrence.reanchor",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_NormalizedLeftNonrecurrence.reanchor",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_NormalizedLeftNonrecurrence.eventually_alternating_left_states_distinct",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_NormalizedLeftNonrecurrence.eventually_alternating_left_states_distinct",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_OuterChargeNormalizedNonrecurrence.chargeStateAt",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_OuterChargeNormalizedNonrecurrence.chargeStateAt",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_OuterChargeNormalizedNonrecurrence.chargeCarry",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_OuterChargeNormalizedNonrecurrence.chargeCarry",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_OuterChargeNormalizedNonrecurrence.chargeStateAt_eq_leftAt",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_OuterChargeNormalizedNonrecurrence.chargeStateAt_eq_leftAt",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_OuterChargeNormalizedNonrecurrence.chargeCarry_eq_clock",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_OuterChargeNormalizedNonrecurrence.chargeCarry_eq_clock",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_AlternatingRingObstruction.no_left_rotated_alternating",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_AlternatingRingObstruction.no_left_rotated_alternating",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_OpposedFusionCharge.left_trace_physical",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_OpposedFusionCharge.left_trace_physical",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "supplier_span_OpposedFusionCharge.left_return_even",
+      "pass": true,
+      "evidence": "Consumed region is exact in the retained original source."
+    },
+    {
+      "id": "supplier_hash_OpposedFusionCharge.left_return_even",
+      "pass": true,
+      "evidence": "Consumed region identity."
+    },
+    {
+      "id": "runtime_snippet_hash_length_erase_of_mem",
+      "pass": true,
+      "evidence": "Exact supplied runtime API snippet, no runtime execution."
+    },
+    {
+      "id": "runtime_snippet_hash_mem_erase_of_ne",
+      "pass": true,
+      "evidence": "Exact supplied runtime API snippet, no runtime execution."
+    },
+    {
+      "id": "runtime_snippet_hash_length_pos_of_mem",
+      "pass": true,
+      "evidence": "Exact supplied runtime API snippet, no runtime execution."
+    },
+    {
+      "id": "runtime_retained_span_length_pos_of_mem",
+      "pass": true,
+      "evidence": "Snippet agrees with previously retained full runtime source."
+    },
+    {
+      "id": "runtime_snippet_hash_flatMap_cons",
+      "pass": true,
+      "evidence": "Exact supplied runtime API snippet, no runtime execution."
+    },
+    {
+      "id": "inverse_group_count_originalLeftReanchor",
+      "pass": true,
+      "evidence": "Each recorded exact inverse replacement is scoped to the new finite proof."
+    },
+    {
+      "id": "inverse_group_count_hclock (i+k) (by omega) (by omega)",
+      "pass": true,
+      "evidence": "Each recorded exact inverse replacement is scoped to the new finite proof."
+    },
+    {
+      "id": "whole_clock_inverse",
+      "pass": true,
+      "evidence": "Whole finite-clock proof restores old distinctness proof exactly."
+    },
+    {
+      "id": "old_clock_proof_anchor",
+      "pass": true,
+      "evidence": "Inverse endpoint is the retained original proof."
+    },
+    {
+      "id": "new_clock_proof_anchor",
+      "pass": true,
+      "evidence": "Current inverse endpoint is in the selected finite source."
+    },
+    {
+      "id": "public_header_finite_alternating_left_window_exits_cap",
+      "pass": true,
+      "evidence": "Complete public statement exact."
+    },
+    {
+      "id": "public_header_finite_alternating_charge_window_exits_cap",
+      "pass": true,
+      "evidence": "Complete public statement exact."
+    },
+    {
+      "id": "private_name_originalBoundedCaps",
+      "pass": true,
+      "evidence": "Canonical module plus exact private user namespace."
+    },
+    {
+      "id": "private_name_originalBoundedStates",
+      "pass": true,
+      "evidence": "Canonical module plus exact private user namespace."
+    },
+    {
+      "id": "private_name_originalBoundedStateMembership",
+      "pass": true,
+      "evidence": "Canonical module plus exact private user namespace."
+    },
+    {
+      "id": "private_name_originalPhysicalPrefixBounds",
+      "pass": true,
+      "evidence": "Canonical module plus exact private user namespace."
+    },
+    {
+      "id": "private_name_originalLeftReanchor",
+      "pass": true,
+      "evidence": "Canonical module plus exact private user namespace."
+    },
+    {
+      "id": "private_name_originalChargeClock",
+      "pass": true,
+      "evidence": "Canonical module plus exact private user namespace."
+    },
+    {
+      "id": "private_factory",
+      "pass": true,
+      "evidence": "Reuses exact previously checked two-argument factory."
+    },
+    {
+      "id": "two_public_endpoints",
+      "pass": true,
+      "evidence": "Left and Charge finite-window endpoints only."
+    },
+    {
+      "id": "symbolic_capacity_recurrence",
+      "pass": true,
+      "evidence": "Two phases times lists of length<=M over nineteen symbols."
+    },
+    {
+      "id": "capacity_list_shape",
+      "pass": true,
+      "evidence": "The budget measures the complete symbolic cover."
+    },
+    {
+      "id": "variable_product_normalized",
+      "pass": true,
+      "evidence": "The generic flatMap proof makes the variable product distribution explicit before omega."
+    },
+    {
+      "id": "explicit_induction_arrows",
+      "pass": true,
+      "evidence": "Sequence membership/distinctness stay as explicit induction premises."
+    },
+    {
+      "id": "erase_orientation",
+      "pass": true,
+      "evidence": "Earlier states differ from the erased final value in the required orientation."
+    },
+    {
+      "id": "erase_length_and_positive",
+      "pass": true,
+      "evidence": "One covered occurrence is removed; positive length validates Nat subtraction."
+    },
+    {
+      "id": "same_complete_state",
+      "pass": true,
+      "evidence": "Distinctness concerns the complete cap plus stable phase."
+    },
+    {
+      "id": "finite_clock_boundary",
+      "pass": true,
+      "evidence": "Transitions are half-open; compared states may reach the final endpoint."
+    },
+    {
+      "id": "physical_positive_return",
+      "pass": true,
+      "evidence": "Return uses original physical/stable trace and positive exact period."
+    },
+    {
+      "id": "odd_return_excluded",
+      "pass": true,
+      "evidence": "Original parity theorem precedes the even-return obstruction."
+    },
+    {
+      "id": "actual_phase_shift",
+      "pass": true,
+      "evidence": "No even anchor or zero-phase restriction."
+    },
+    {
+      "id": "strict_window_clock_use",
+      "pass": true,
+      "evidence": "For k<j-i, N<=i+k<j<=N+H."
+    },
+    {
+      "id": "endpoint_inclusive_pigeonhole",
+      "pass": true,
+      "evidence": "C_M+1 states are compared with a cover of size C_M."
+    },
+    {
+      "id": "physical_alphabet_bound",
+      "pass": true,
+      "evidence": "Cover membership uses original coefficient bounds and both actual stable flags."
+    },
+    {
+      "id": "charge_same_trace",
+      "pass": true,
+      "evidence": "Both carry and endpoint state map through the same original Charge trace."
+    },
+    {
+      "id": "no_decision_or_execution",
+      "pass": true,
+      "evidence": "No list/orbit evaluation or new decision census."
+    },
+    {
+      "id": "preparation_induction_unique",
+      "pass": true,
+      "evidence": "Exact declared pre-native induction-premise replacement is unique."
+    },
+    {
+      "id": "preparation_induction_whole_inverse",
+      "pass": true,
+      "evidence": "Current source reconstructs the exact unpublished intermediate source."
+    },
+    {
+      "id": "preparation_arithmetic_unique",
+      "pass": true,
+      "evidence": "Exact declared arithmetic-normalization replacement is unique."
+    },
+    {
+      "id": "preparation_arithmetic_whole_inverse",
+      "pass": true,
+      "evidence": "Intermediate source reconstructs the exact unpublished initial source."
+    },
+    {
+      "id": "closed132_reuse",
+      "pass": true,
+      "evidence": "Existing132 independent supplier review reused without repeated proof review."
+    }
+  ],
+  "check_count": 102,
+  "failed": 0,
+  "findings": [
+    {
+      "topic": "Complete-state cover",
+      "finding": "The symbolic list contains every original cap of length at most M over0..18, paired with stable phase6 or12. It can include unrealizable states; only coverage is required."
+    },
+    {
+      "topic": "Exact capacity",
+      "finding": "The cover length obeys C_0=2 and C_(M+1)=2+19*C_M. The flatMap proof and constant19 recurrence establish this symbolically without evaluating a cap list or an orbit."
+    },
+    {
+      "topic": "Finite induction",
+      "finding": "The sequence-length induction quantifies membership and distinctness after the colon, then generalizes the cover list. Erasing the final visited state preserves earlier membership because the complete states are distinct."
+    },
+    {
+      "topic": "Runtime erase API",
+      "finding": "The supplied mem_erase_of_ne orientation is earlier value != final value; length_erase_of_mem and length_pos_of_mem support the exact natural-subtraction step. The original Left type is a pair of a Nat list and a Nat, so the ordinary lawful equality instances apply."
+    },
+    {
+      "topic": "Correct endpoints",
+      "finding": "C_M transitions use clocks at N<=t<N+C_M. The proof compares states at N through N+C_M inclusive. The clock of the final state is never required."
+    },
+    {
+      "topic": "Original return",
+      "finding": "A hypothesized repeated complete state yields the same reanchored original leftAt trajectory with positive period j-i. Original physical/stable propagation supplies every LeftCondition field."
+    },
+    {
+      "topic": "Odd return",
+      "finding": "The original left_return_even theorem excludes an odd return before the original no_left_rotated_alternating theorem is used on period2*((j-i)/2)."
+    },
+    {
+      "topic": "Arbitrary phase",
+      "finding": "The reanchored phase is i+r. For k<j-i, the only clock read is at i+k, strictly before j<=N+H; no evenness premise on N or i is added."
+    },
+    {
+      "topic": "Whole proof inverse",
+      "finding": "The finite distinctness proof differs from the retained infinite variant only by two exact private-reanchor names and the one additional upper-window clock argument. The complete inverse is exact."
+    },
+    {
+      "topic": "Contradiction",
+      "finding": "If all C_M+1 visited caps had length<=M, the exact physical alphabet and stable flags put them in a list of length C_M. Distinctness and the erase induction contradict that length bound."
+    },
+    {
+      "topic": "Same Charge history",
+      "finding": "The Charge endpoint transports both clocks and final cap through the existing same-state chargeStateAt_eq_leftAt and chargeCarry_eq_clock interfaces. It does not select another trajectory."
+    },
+    {
+      "topic": "Private bindings",
+      "finding": "All six macro bindings use the exact canonical module and complete private name through the previously checked Lean4.19 factory."
+    },
+    {
+      "topic": "Quantitative limit",
+      "finding": "The conclusion is a running-window maximum: some endpoint-inclusive cap exceeds M. It does not assert monotone cap length, growth at the final endpoint, a last-visit deadline, or increased adjacency."
+    },
+    {
+      "topic": "Native prerequisites",
+      "finding": "The four bridge/nonrecurrence/escape suppliers remain source-only in the retained author, and original Core object custody remains incomplete. This review supplies no native acceptance or executable restoration."
+    }
+  ],
+  "retained_native_prerequisites": [
+    "OuterChargeNormalizedLeftBridge",
+    "NormalizedLeftNonrecurrence",
+    "OuterChargeNormalizedNonrecurrence",
+    "NormalizedLeftCapEscape"
+  ],
+  "publication": {
+    "status": "LOCAL_ONLY_NOT_UPLOADED",
+    "reason": "Primary GitHub quota403 hold; no retry or alternate endpoint",
+    "logical_git_id_is_content_identity_only": true
+  },
+  "operations": {
+    "source_local_read": true,
+    "source_changes": false,
+    "native": false,
+    "predicate_evaluation": false,
+    "cap_enumeration": false,
+    "orbit_enumeration": false,
+    "accepted_replay": false,
+    "original_endpoint_request": false,
+    "binary_request": false,
+    "git_mutation": false
+  }
+}

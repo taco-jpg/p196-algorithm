@@ -1,0 +1,279 @@
+{
+  "schema": "p196.bounded-source-interface-peer.v1",
+  "status": "CLOSED_SOURCE_REVIEW_NO_CORRECTION_NATIVE_PENDING",
+  "reviewer": "/root/recovered_frontier",
+  "selected_source": {
+    "git_blob": "58c0808b60e1348536f92a00587484b8283dcbd7",
+    "bytes": 3325,
+    "sha256": "18aa7ea73b59c5a766ecb9a55fc20eadc37d364fd164e9f77d70dbeab1b8fe15"
+  },
+  "complete_selected_source": "import P196.NeutralNineCap.FiniteAlternatingWindow\n\n/-! A finite, unconditional alternative on the same original orbit.\nThe clock is computed from the actual carry; it is not an external word.\nThe only nontrivial window input is the finite six-change theorem. -/\nnamespace NeutralNineCap.FiniteCarryDefectDichotomy\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen NeutralNineCap.AlternatingOverflowSixChanges\nopen NeutralNineCap.FiniteAlternatingWindow\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\n/-- A finite binary word without two equal neighbors has its uniquely\ndetermined alternating phase. No value at the endpoint N is used. -/\nprivate theorem binary_no_repeat_is_alternating\n    (c : Nat→Nat) (N : Nat)\n    (hb : ∀ i,i<N→c i≤1)\n    (hne : ∀ i,i+1<N→c i≠c (i+1)) :\n    ∀ i,i<N→c i=(i+c 0)%2 := by\n  intro i\n  induction i with\n  | zero =>\n    intro hi\n    have h0:=hb 0 hi\n    simp only [Nat.zero_add]\n    omega\n  | succ i ih =>\n    intro hi\n    have he:=ih (by omega)\n    have hcur:=hb i (by omega)\n    have hnext:=hb (i+1) hi\n    have hd:=hne i (by omega)\n    omega\n\n/-- In every original 92-clock window, either one of rows16 through25\nhas six adjacent-change positions, or two neighboring actual final\ncarries among clock values0 through91 are equal. This statement does not\nassume alternating carries, a cap, a return, or any actual196 entry. -/\ntheorem ninety_two_window_six_changes_or_equal_carries\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q) (s : Nat) :\n    (∃ t,16≤t ∧ t≤25 ∧\n      SixChangeIndices (iterPairs q L (s+t)).1 (iterPairs q L (s+t)).2) ∨\n    (∃ i,i<91 ∧\n      carry (iterPairs q L (s+i)).2 (iterPairs q L (s+i)).1 =\n      carry (iterPairs q L (s+(i+1))).2 (iterPairs q L (s+(i+1))).1) := by\n  let c:=fun i => carry (iterPairs q L (s+i)).2 (iterPairs q L (s+i)).1\n  have hb : ∀ i,i<92→c i≤1 := by\n    intro i _\n    have had:=CarryHistory.iterPairs_admissible q L (s+i) hAd\n    exact carry_bounded _ _ had.2.2.1 _ (Nat.le_refl _)\n  by_cases hr : ∃ i,i<91 ∧ c i=c (i+1)\n  · exact Or.inr hr\n  · have hne : ∀ i,i+1<92→c i≠c (i+1) := by\n      intro i hi he\n      exact hr ⟨i,by omega,he⟩\n    have hc:=binary_no_repeat_is_alternating c 92 hb hne\n    exact Or.inl\n      (ninety_two_clock_window_forces_six_changes L q hAd s (c 0) hc)\n\n/-- When the ten displayed original rows all lack six change positions,\nan actual equal-carry pair is forced before offset91. This is a necessary\nfinite obstruction for any proposed low-variation cap history. -/\ntheorem no_six_changes_forces_equal_carries\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q) (s : Nat)\n    (hlow : ∀ t,16≤t→t≤25→\n      ¬SixChangeIndices (iterPairs q L (s+t)).1 (iterPairs q L (s+t)).2) :\n    ∃ i,i<91 ∧\n      carry (iterPairs q L (s+i)).2 (iterPairs q L (s+i)).1 =\n      carry (iterPairs q L (s+(i+1))).2 (iterPairs q L (s+(i+1))).1 := by\n  rcases ninety_two_window_six_changes_or_equal_carries L q hAd s with hs|hr\n  · obtain ⟨t,h16,h25,hc⟩:=hs\n    exact False.elim (hlow t h16 h25 hc)\n  · exact hr\n\n#print axioms ninety_two_window_six_changes_or_equal_carries\n#print axioms no_six_changes_forces_equal_carries\nend NeutralNineCap.FiniteCarryDefectDichotomy\n",
+  "public_endpoint_count": 2,
+  "own_declarations": [
+    {
+      "name": "binary_no_repeat_is_alternating",
+      "private": true
+    },
+    {
+      "name": "ninety_two_window_six_changes_or_equal_carries",
+      "private": false
+    },
+    {
+      "name": "no_six_changes_forces_equal_carries",
+      "private": false
+    }
+  ],
+  "exact_pending_supplier": {
+    "pin": {
+      "git_blob": "36a5c672dd800ddf228d974d74f26880e2a3830f",
+      "bytes": 3552,
+      "sha256": "0902951d59630b8005e7cde535bd9efea2e7fcfbeaf488852cd4ea9714b5efbd"
+    },
+    "complete_source": "import P196.NeutralNineCap.AlternatingOverflowFiniteSixChanges\n\n/-! Phase-independent finite windows on the same original history.\nReanchoring consumes at most one additional clock value. -/\nnamespace NeutralNineCap.FiniteAlternatingWindow\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen NeutralNineCap.AlternatingOverflowFiniteFirstThree\nopen NeutralNineCap.AlternatingOverflowFiniteSixChanges\nopen NeutralNineCap.AlternatingOverflowSixChanges\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\n/-- Ninety-two actual alternating clock values, with either starting\nphase, force a row with six distinct adjacent changes between times16\nand25 inclusive. No assumption is made beyond the finite clock prefix. -/\ntheorem ninety_two_rotating_clocks_force_six_changes\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q) (r : Nat)\n    (hclock : ∀ i,i<92→\n      carry (iterPairs q L i).2 (iterPairs q L i).1=(i+r)%2) :\n    ∃ t,16≤t ∧ t≤25 ∧\n      SixChangeIndices (iterPairs q L t).1 (iterPairs q L t).2 := by\n  let offset:=r%2\n  let S:=iterPairs q L offset\n  have ho : offset≤1 := by\n    have h:=Nat.mod_lt r (by decide : 0<2)\n    dsimp [offset]\n    omega\n  have hS : Admissible S.1 S.2 := CarryHistory.iterPairs_admissible q L offset hAd\n  have hsclock : ∀ i,i<91→\n      carry (iterPairs S.2 S.1 i).2 (iterPairs S.2 S.1 i).1=i%2 := by\n    intro i hi\n    change carry (iterPairs (iterPairs q L offset).2\n      (iterPairs q L offset).1 i).2\n      (iterPairs (iterPairs q L offset).2 (iterPairs q L offset).1 i).1=i%2\n    rw [originalIterPairsShift]\n    have hh:=hclock (offset+i) (by omega)\n    have hp : (offset+i+r)%2=i%2 := by dsimp [offset];omega\n    exact hh.trans hp\n  obtain ⟨j,hj,hchanges⟩:=ninety_one_clocks_force_six_changes S.1 S.2 hS hsclock\n  change SixChangeIndices\n    (iterPairs (iterPairs q L offset).2 (iterPairs q L offset).1\n      (2*((7+j)+1))).1\n    (iterPairs (iterPairs q L offset).2 (iterPairs q L offset).1\n      (2*((7+j)+1))).2 at hchanges\n  rw [originalIterPairsShift] at hchanges\n  exact ⟨offset+2*((7+j)+1),by omega,by omega,hchanges⟩\n\n/-- The same phase-independent conclusion from any original starting\ntime s. The output row remains on that exact iterPairs history. -/\ntheorem ninety_two_clock_window_forces_six_changes\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q) (s r : Nat)\n    (hclock : ∀ i,i<92→\n      carry (iterPairs q L (s+i)).2 (iterPairs q L (s+i)).1=(i+r)%2) :\n    ∃ t,16≤t ∧ t≤25 ∧\n      SixChangeIndices (iterPairs q L (s+t)).1 (iterPairs q L (s+t)).2 := by\n  let S:=iterPairs q L s\n  have hS : Admissible S.1 S.2 := CarryHistory.iterPairs_admissible q L s hAd\n  have hsclock : ∀ i,i<92→\n      carry (iterPairs S.2 S.1 i).2 (iterPairs S.2 S.1 i).1=(i+r)%2 := by\n    intro i hi\n    change carry (iterPairs (iterPairs q L s).2 (iterPairs q L s).1 i).2\n      (iterPairs (iterPairs q L s).2 (iterPairs q L s).1 i).1=(i+r)%2\n    rw [originalIterPairsShift]\n    exact hclock i hi\n  obtain ⟨t,ht,h25,hchanges⟩:=\n    ninety_two_rotating_clocks_force_six_changes S.1 S.2 hS r hsclock\n  change SixChangeIndices\n    (iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t).1\n    (iterPairs (iterPairs q L s).2 (iterPairs q L s).1 t).2 at hchanges\n  rw [originalIterPairsShift] at hchanges\n  exact ⟨t,ht,h25,hchanges⟩\n\n#print axioms ninety_two_rotating_clocks_force_six_changes\n#print axioms ninety_two_clock_window_forces_six_changes\nend NeutralNineCap.FiniteAlternatingWindow\n",
+    "consumed_public_header": "theorem ninety_two_clock_window_forces_six_changes\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q) (s r : Nat)\n    (hclock : ∀ i,i<92→\n      carry (iterPairs q L (s+i)).2 (iterPairs q L (s+i)).1=(i+r)%2) :\n    ∃ t,16≤t ∧ t≤25 ∧\n      SixChangeIndices (iterPairs q L (s+t)).1 (iterPairs q L (s+t)).2",
+    "status": "SOURCE_PEER_CLOSED_NATIVE_PENDING",
+    "reported_peer_logical_pin": "39532f3f5bfc0f07f4e4a7b6c32129704f332bec"
+  },
+  "reused_accepted_foundation": {
+    "module": "P196.Foundations.LychrelDigitSums",
+    "pin": {
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+    },
+    "consumed": [
+      {
+        "name": "Admissible",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n"
+      },
+      {
+        "name": "carry_bounded",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n"
+      },
+      {
+        "name": "CarryHistory.iterPairs_admissible",
+        "source": {
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        "body": "theorem iterPairs_admissible (q : Nat → Nat) (L k : Nat) (ha : Admissible L q) :\n    Admissible (iterPairs q L k).1 (iterPairs q L k).2 := by\n  induction k with\n  | zero => exact ha\n  | succ k ih => exact NormalizationBridge.admissible_next _ _ ih\n"
+      }
+    ]
+  },
+  "classical_requirement": {
+    "required_added_command": false,
+    "official_runtime": {
+      "body": "/-\nCopyright (c) 2024 Lean FRO, LLC. All rights reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthors: Leonardo de Moura, Mario Carneiro\n-/\nprelude\nimport Init.Classical\n\n/-! # by_cases tactic and if-then-else support -/\n\n/--\n`by_cases (h :)? p` splits the main goal into two cases, assuming `h : p` in the first branch, and `h : ¬ p` in the second branch.\n-/\nsyntax \"by_cases \" (atomic(ident \" : \"))? term : tactic\n\nmacro_rules\n  | `(tactic| by_cases $e) => `(tactic| by_cases h : $e)\nmacro_rules\n  | `(tactic| by_cases $h : $e) =>\n    `(tactic| open Classical in refine if $h:ident : $e then ?pos else ?neg)\n\n/-! ## if-then-else -/\n\n@[simp] theorem if_true {_ : Decidable True} (t e : α) : ite True t e = t := if_pos trivial\n\n@[simp] theorem if_false {_ : Decidable False} (t e : α) : ite False t e = e := if_neg id\n\ntheorem ite_id [Decidable c] {α} (t : α) : (if c then t else t) = t := by split <;> rfl\n\n/-- A function applied to a `dite` is a `dite` of that function applied to each of the branches. -/\ntheorem apply_dite (f : α → β) (P : Prop) [Decidable P] (x : P → α) (y : ¬P → α) :\n    f (dite P x y) = dite P (fun h => f (x h)) (fun h => f (y h)) := by\n  by_cases h : P <;> simp [h]\n\n/-- A function applied to a `ite` is a `ite` of that function applied to each of the branches. -/\ntheorem apply_ite (f : α → β) (P : Prop) [Decidable P] (x y : α) :\n    f (ite P x y) = ite P (f x) (f y) :=\n  apply_dite f P (fun _ => x) (fun _ => y)\n\n/-- A `dite` whose results do not actually depend on the condition may be reduced to an `ite`. -/\n@[simp] theorem dite_eq_ite [Decidable P] :\n  (dite P (fun _ => a) (fun _ => b)) = ite P a b := rfl\n\n@[deprecated \"Use `ite_eq_right_iff`\" (since := \"2024-09-18\")]\ntheorem ite_some_none_eq_none [Decidable P] :\n    (if P then some x else none) = none ↔ ¬ P := by\n  simp only [ite_eq_right_iff, reduceCtorEq]\n  rfl\n\n@[deprecated \"Use `Option.ite_none_right_eq_some`\" (since := \"2024-09-18\")]\ntheorem ite_some_none_eq_some [Decidable P] :\n    (if P then some x else none) = some y ↔ P ∧ x = y := by\n  split <;> simp_all\n\n@[deprecated \"Use `dite_eq_right_iff\" (since := \"2024-09-18\")]\ntheorem dite_some_none_eq_none [Decidable P] {x : P → α} :\n    (if h : P then some (x h) else none) = none ↔ ¬P := by\n  simp\n\n@[deprecated \"Use `Option.dite_none_right_eq_some`\" (since := \"2024-09-18\")]\ntheorem dite_some_none_eq_some [Decidable P] {x : P → α} {y : α} :\n    (if h : P then some (x h) else none) = some y ↔ ∃ h : P, x h = y := by\n  by_cases h : P <;> simp [h]\n",
+      "pin": {
+        "git_blob": "6e0a21841901366e39d5d54ed3549b366e55295e",
+        "bytes": 2572,
+        "sha256": "df3f6e039cf9c2daa2888b071018da1747520b04207bb6dbfd078c63c5fc8419"
+      },
+      "returned_sha": "6e0a21841901366e39d5d54ed3549b366e55295e",
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Init/ByCases.lean"
+    },
+    "conclusion": "by_cases supplies its own local Classical scope; source unchanged"
+  },
+  "checks": [
+    {
+      "name": "selected Git identity",
+      "pass": true
+    },
+    {
+      "name": "selected UTF8 byte count",
+      "pass": true
+    },
+    {
+      "name": "selected SHA256",
+      "pass": true
+    },
+    {
+      "name": "single exact import",
+      "pass": true
+    },
+    {
+      "name": "namespace exact",
+      "pass": true
+    },
+    {
+      "name": "one private and two public declarations",
+      "pass": true
+    },
+    {
+      "name": "axiom print targets exact",
+      "pass": true
+    },
+    {
+      "name": "fixed options retained",
+      "pass": true
+    },
+    {
+      "name": "no proof bypass or evaluator source",
+      "pass": true
+    },
+    {
+      "name": "binary premise is finite",
+      "pass": true
+    },
+    {
+      "name": "dependent bound remains after induction binder",
+      "pass": true
+    },
+    {
+      "name": "base uses actual bounded c0",
+      "pass": true
+    },
+    {
+      "name": "successor has both finite bit bounds",
+      "pass": true
+    },
+    {
+      "name": "successor has adjacent disequality",
+      "pass": true
+    },
+    {
+      "name": "clock is actual same original orbit",
+      "pass": true
+    },
+    {
+      "name": "admissibility supplier uses same time",
+      "pass": true
+    },
+    {
+      "name": "carry endpoint uses reflexive in-width bound",
+      "pass": true
+    },
+    {
+      "name": "exact 92-value/91-edge split",
+      "pass": true
+    },
+    {
+      "name": "negative branch produces every needed disequality",
+      "pass": true
+    },
+    {
+      "name": "binary theorem specializes to exact92",
+      "pass": true
+    },
+    {
+      "name": "original history and actual initial phase supplied",
+      "pass": true
+    },
+    {
+      "name": "no source classical alteration",
+      "pass": true
+    },
+    {
+      "name": "official v4.19 by_cases supplies Classical locally",
+      "pass": true
+    },
+    {
+      "name": "official runtime returned Git identity exact",
+      "pass": true
+    },
+    {
+      "name": "pending supplier identity exact",
+      "pass": true
+    },
+    {
+      "name": "supplier takes arbitrary s/r and exact finite clock",
+      "pass": true
+    },
+    {
+      "name": "supplier output same actual rows16 through25",
+      "pass": true
+    },
+    {
+      "name": "low-variation corollary retains actual row predicate",
+      "pass": true
+    },
+    {
+      "name": "Foundation text retains exact authority",
+      "pass": true
+    },
+    {
+      "name": "Admissible projection supplies digit bound",
+      "pass": true
+    },
+    {
+      "name": "carry_bounded includes final width",
+      "pass": true
+    },
+    {
+      "name": "iterPairs admissibility exact same orbit",
+      "pass": true
+    }
+  ],
+  "check_count": 32,
+  "failed": [],
+  "findings": [
+    {
+      "topic": "Finite binary induction",
+      "finding": "The index is introduced before induction while i<N remains an implication. The successor induction hypothesis therefore accepts the predecessor bound. The base uses c0<=1; the successor uses the two binary bounds, adjacent disequality and the preceding parity identity. No value at N is consumed."
+    },
+    {
+      "topic": "Actual carry bound",
+      "finding": "At each s+i, original iterPairs_admissible provides the digit bound in hAd.2.2.1. carry_bounded is applied at the row's exact width, using width<=width. The binary clock is computed from the original row."
+    },
+    {
+      "topic": "Exact endpoints",
+      "finding": "The clock domain is i<92, namely offsets0 through91. The repeat witness satisfies i<91, so both i and i+1 are in that domain. No value at offset92 is required."
+    },
+    {
+      "topic": "No additional classical command",
+      "finding": "Lean4.19.0 Init/ByCases.lean expands by_cases to open Classical in refine if. The existential split has the needed local classical decision without changing this source."
+    },
+    {
+      "topic": "Definitional clock alias",
+      "finding": "The local c unfolds to the actual final carry at s+i. Consequently Or.inr hr has the displayed original-orbit equality type and hc exactly matches the supplier's hclock at r=c0."
+    },
+    {
+      "topic": "Supplier application",
+      "finding": "The exact pending36a5 endpoint accepts L,q,hAd,s,r and a 92-value alternating clock. Its existential uses the same iterPairs q L (s+t) state and times16 through25."
+    },
+    {
+      "topic": "Corollary",
+      "finding": "The low-variation premise excludes the identical SixChangeIndices witness produced by the first disjunct. The other disjunct is returned unchanged."
+    },
+    {
+      "topic": "Meaning of unconditional",
+      "finding": "The main theorem has no alternating-clock, cap, return, or physical-entry premise. It still requires the displayed original Admissible condition and the imported finite-window theorem."
+    },
+    {
+      "topic": "Native status",
+      "finding": "The selected source and its finite-window dependency remain pending original native verification. This source review gives no proof-object or mathematical acceptance credit."
+    }
+  ],
+  "source_changes": 0,
+  "operations": {
+    "source_identity_and_interface_checks": true,
+    "compiler_invocations": 0,
+    "proof_replays": 0,
+    "predicate_or_clock_evaluations": 0,
+    "runtime_version_probes": 0,
+    "executor_requests": 0,
+    "original_actions_requests": 0,
+    "branch_ref_mutations": 0
+  },
+  "limitations": [
+    "Pending supplier and subject still require original strict/replay/import verification.",
+    "No actual SixChangeIndices or equal-carry witness was computed."
+  ],
+  "publication": {
+    "ordinary_utf8_only": true,
+    "root_owns_source_publication": true
+  }
+}

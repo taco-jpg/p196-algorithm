@@ -1,0 +1,2583 @@
+{
+  "schema": "p196.spatial-general-fifth-independent-source-peer.v1",
+  "status": "CLOSED_SOURCE_ONLY_57",
+  "selected_source": {
+    "module": "P196.NeutralNineCap.AlternatingOverflowFifthCoefficient",
+    "pin": {
+      "git_blob": "133fea40f86a7cfaff2390546be4c9cdf89c73cd",
+      "bytes": 7842,
+      "sha256": "cf63a3f9e12639430e98d5f7f99249467a3812e7e5b9c9a46337f2aa8887dbb1"
+    },
+    "body": "import P196.NeutralNineCap.AlternatingOverflowFourthCoefficient\n\n/-! Exact fifth-coordinate lift of an original flat/growing pair.\nThe fourth-coordinate ports are induced by the actual fifth coefficient\nand the two actual deeper reflected carries. No outer trajectory, graph\nliveness, uniform stock or independent fourth-port choice is assumed. -/\nnamespace NeutralNineCap.AlternatingOverflowFifthCoefficient\nopen DecimalDigits FoldedDecimal OverflowCarryNormalization\nopen NeutralNineCap.AlternatingOverflowFourthCoefficient\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\ndef flatFifth (x y z u : Nat) : Nat :=\n  let c := (x+1)/10\n  let p := (y+c)/10\n  2*z+p+u-10*((z+p)/10+(z+u)/10)\n\ndef fifthStep (a x y z u v : Nat) : Nat :=\n  let d4 := (z+u)/10\n  let d3 := (y+d4)/10\n  let d2 := (x+d3)/10\n  let c := (x+1)/10\n  let p := (y+c)/10\n  let A := 2*a+d2-20\n  let X := 2*x+1+d3-10*(c+d2)\n  let Y := 2*y+c+d4-10*(p+d3)\n  let Z := flatFifth x y z u\n  let C := (X+(A+1)/10)/10\n  let D := (Y+C)/10\n  let e4 := (Z+v)/10\n  Z+Y+D+e4-10*((Z+D)/10+(Y+e4)/10)\n\nprivate theorem actual_fifth_pair_values\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 5≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    let Q := nextColumns q L\n    let u := carry q (L-5)\n    let v := carry Q (L-5)\n    Q 4=flatFifth (q 2) (q 3) (q 4) u ∧\n      nextColumns Q L 4=fifthStep (q 1) (q 2) (q 3) (q 4) u v := by\n  let Q : Nat→Nat := nextColumns q L\n  let R : Nat→Nat := nextColumns Q L\n  let u := carry q (L-4)\n  let v := carry Q (L-4)\n  let w := carry q (L-5)\n  let z := carry Q (L-5)\n  have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\n  have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd\n  have hg : carry Q L=1 := hgrow\n  have hc1 : carry q 1=0 := by change (q 0+0)/10=0;rw [hhead]\n  have ha := hAd.2.2.1 1 (by omega)\n  have hc2 : carry q 2=1 := by\n    change (q 1+carry q 1)/10=1\n    rw [hc1]\n    omega\n  have hc3 : carry q 3=(q 2+1)/10 := by\n    change (q 2+carry q 2)/10=(q 2+1)/10\n    rw [hc2]\n  have hc4 : carry q 4=(q 3+(q 2+1)/10)/10 := by\n    change (q 3+carry q 3)/10=(q 3+(q 2+1)/10)/10\n    rw [hc3]\n  have hc5 : carry q 5=(q 4+(q 3+(q 2+1)/10)/10)/10 := by\n    change (q 4+carry q 4)/10=(q 4+(q 3+(q 2+1)/10)/10)/10\n    rw [hc4]\n  have hs1 : L-1-1=L-2 := by omega\n  have hs2 : L-1-2=L-3 := by omega\n  have hs3 : L-1-3=L-4 := by omega\n  have hs4 : L-1-4=L-5 := by omega\n  have hu : u=(q 4+w)/10 := by\n    simpa only [hs4] using\n      (folded_carry_transition q L 4 (by omega) hAd.2.2.2.1).2\n  have hd : carry q (L-3)=(q 3+u)/10 := by\n    simpa only [hs3] using\n      (folded_carry_transition q L 3 (by omega) hAd.2.2.2.1).2\n  have hb : carry q (L-2)=(q 2+(q 3+u)/10)/10 := by\n    simpa only [hs2,hd] using\n      (folded_carry_transition q L 2 (by omega) hAd.2.2.2.1).2\n  have hQ0 : Q 0=17 := by\n    have he:=next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n    change Q 0+10*(carry q 1+carry q L)=2*q 0+0+carry q (L-1) at he\n    rw [hc1,hflat,hhead,hback] at he\n    omega\n  have hQ1eq : Q 1+20=2*q 1+(q 2+(q 3+u)/10)/10 := by\n    have he:=next_column_no_overflow q L 1 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc1,hc2,hback,hs1,hb,\n      Nat.add_zero,Nat.reduceMul] using he\n  have hQ1 : Q 1=2*q 1+(q 2+(q 3+u)/10)/10-20 := by omega\n  have hQ2eq : Q 2+10*((q 2+1)/10+(q 2+(q 3+u)/10)/10)=\n      2*q 2+1+(q 3+u)/10 := by\n    have he:=next_column_no_overflow q L 2 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc2,hc3,hs2,hd,hb] using he\n  have hQ2 : Q 2=2*q 2+1+(q 3+u)/10-\n      10*((q 2+1)/10+(q 2+(q 3+u)/10)/10) := by omega\n  have hQ3eq : Q 3+10*((q 3+(q 2+1)/10)/10+(q 3+u)/10)=\n      2*q 3+(q 2+1)/10+u := by\n    have he:=next_column_no_overflow q L 3 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc3,hc4,hs3,hd] using he\n  have hQ3 : Q 3=2*q 3+(q 2+1)/10+u-\n      10*((q 3+(q 2+1)/10)/10+(q 3+u)/10) := by omega\n  have hQ4eq : Q 4+\n      10*((q 4+(q 3+(q 2+1)/10)/10)/10+u)=\n      2*q 4+(q 3+(q 2+1)/10)/10+w := by\n    have he:=next_column_no_overflow q L 4 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc4,hc5,hs4] using he\n  have hQ4 : Q 4=flatFifth (q 2) (q 3) (q 4) w := by\n    rw [hu] at hQ4eq\n    unfold flatFifth\n    omega\n  have hQc1 : carry Q 1=1 := by change (Q 0+0)/10=1;rw [hQ0]\n  have hQc2 : carry Q 2=(Q 1+1)/10 := by\n    change (Q 1+carry Q 1)/10=(Q 1+1)/10\n    rw [hQc1]\n  have hQc3 : carry Q 3=(Q 2+(Q 1+1)/10)/10 := by\n    change (Q 2+carry Q 2)/10=(Q 2+(Q 1+1)/10)/10\n    rw [hQc2]\n  have hQc4 : carry Q 4=(Q 3+(Q 2+(Q 1+1)/10)/10)/10 := by\n    change (Q 3+carry Q 3)/10=(Q 3+(Q 2+(Q 1+1)/10)/10)/10\n    rw [hQc3]\n  have hQc5 : carry Q 5=(Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10 := by\n    change (Q 4+carry Q 4)/10=\n      (Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10\n    rw [hQc4]\n  have hv : v=(Q 4+z)/10 := by\n    simpa only [hs4] using\n      (folded_carry_transition Q L 4 (by omega) hQ.2.2.2.1).2\n  have he : carry Q (L-3)=(Q 3+v)/10 := by\n    simpa only [hs3] using\n      (folded_carry_transition Q L 3 (by omega) hQ.2.2.2.1).2\n  have hGrow4 : L-4+1=L-3 := by omega\n  have hR4eq : R 4+\n      10*((Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10+(Q 3+v)/10)=\n      Q 4+Q 3+(Q 3+(Q 2+(Q 1+1)/10)/10)/10+v := by\n    have ht:=next_column_overflow_interior Q L 4\n      (by omega) (by omega) hQ.2.2.2.1 hg\n    simpa only [Nat.reduceAdd,Nat.reduceSub,hGrow4,hQc4,hQc5,he] using ht\n  have hR4 : R 4=Q 4+Q 3+(Q 3+(Q 2+(Q 1+1)/10)/10)/10+v-\n      10*((Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10+(Q 3+v)/10) := by omega\n  change Q 4=flatFifth (q 2) (q 3) (q 4) w ∧\n    R 4=fifthStep (q 1) (q 2) (q 3) (q 4) w z\n  refine ⟨hQ4,?_⟩\n  rw [hR4,hv,hQ4,hQ3,hQ2,hQ1,hu]\n  rfl\n\n/-- The actual fifth lift names both deeper original ports, derives\nthe fourth ports from them, and retains the original fourth output.\nThe width is the source width: the first step is flat and the second\ngrows. The growing equation uses L-4+1=L-3 for its outer reverse carry. -/\ntheorem actual_pair_fifth_lift\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 5≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    let Q := nextColumns q L\n    let u := carry q (L-5)\n    let v := carry Q (L-5)\n    carry q (L-4)=(q 4+u)/10 ∧\n    carry Q (L-4)=(Q 4+v)/10 ∧\n    Q 4=flatFifth (q 2) (q 3) (q 4) u ∧\n    nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      ((q 4+u)/10) ((Q 4+v)/10) ∧\n    nextColumns Q L 4=fifthStep (q 1) (q 2) (q 3) (q 4) u v := by\n  let Q : Nat→Nat := nextColumns q L\n  let u := carry q (L-5)\n  let v := carry Q (L-5)\n  have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\n  have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd\n  have hs : L-1-4=L-5 := by omega\n  have hu4 : carry q (L-4)=(q 4+u)/10 := by\n    simpa only [hs] using\n      (folded_carry_transition q L 4 (by omega) hAd.2.2.2.1).2\n  have hv4 : carry Q (L-4)=(Q 4+v)/10 := by\n    simpa only [hs] using\n      (folded_carry_transition Q L 4 (by omega) hQ.2.2.2.1).2\n  have hfour : nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      ((q 4+u)/10) ((Q 4+v)/10) := by\n    have h:=actual_pair_fourth_step L q hAd (by omega)\n      hhead hsecond hback hflat hgrow\n    change nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      (carry q (L-4)) (carry Q (L-4)) at h\n    simpa only [hu4,hv4] using h\n  have hvalues:=actual_fifth_pair_values L q hAd hL\n    hhead hsecond hback hflat hgrow\n  exact ⟨hu4,hv4,hvalues.1,hfour,hvalues.2⟩\n\n#print axioms actual_pair_fifth_lift\nend NeutralNineCap.AlternatingOverflowFifthCoefficient\n",
+    "path": "/workspace/scratch/p196-spatial197-fifth-coefficient/sources/P196/NeutralNineCap/AlternatingOverflowFifthCoefficient.lean"
+  },
+  "author": {
+    "pin": {
+      "git_blob": "3058095ef84520aba1b49d6799d1743d2ffe5bf8",
+      "bytes": 19751,
+      "sha256": "b4afb752f54d370c14467c176169b631a4f242c34804d9b23240ad1ec9c3c469"
+    },
+    "full_ordinary_readback_verified": true
+  },
+  "direct_imports": [
+    "P196.NeutralNineCap.AlternatingOverflowFourthCoefficient"
+  ],
+  "reused_authorities": {
+    "accepted_fourth": {
+      "source_pin": {
+        "git_blob": "17436541fcec08b714225f9471b26281a533e2ea",
+        "bytes": 4871,
+        "sha256": "4c6b5dcb8584ae93e60b9511b4954180fe752a8255d2786f376e125c3fd5547f"
+      },
+      "original_native_packet": {
+        "git_blob": "09cbf0fb39c1c5f20458158becec6e553635d388",
+        "bytes": 385197,
+        "sha256": "8ba748709c0c3bbdbbbe252e62a3432b19e1c708ab8b58a972c11583475b2d61"
+      },
+      "original_object_metadata": {
+        "encoding": "gzip+base64",
+        "raw_bytes": 807024,
+        "raw_sha256": "b2f798ea8204d07ab13cfc42c74b29c30e3e7e720e1cfb9e2a0142f25573b111",
+        "compressed_bytes": 263316,
+        "compressed_sha256": "e14e670fd2efcff682845fe0e1220fd0871383304d05e492d279fbe178a908ca",
+        "raw_git_blob_published": false,
+        "carrier_packet": {
+          "git_blob": "09cbf0fb39c1c5f20458158becec6e553635d388",
+          "bytes": 385197,
+          "sha256": "8ba748709c0c3bbdbbbe252e62a3432b19e1c708ab8b58a972c11583475b2d61"
+        },
+        "decoded_by_this_review": false
+      },
+      "previous_focused_peer": {
+        "git_blob": "8a4340ae7e4de823c6c140303eb551f7d7c88da9",
+        "bytes": 82309,
+        "sha256": "39e8bed39e963e298711f8a28fd036f7d0a2a04833a45fb57c4fddacbbce3dbe"
+      },
+      "previous_63_checks_reused_without_rerun": true
+    },
+    "foundation": {
+      "pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "whole_source_prior_local_readback_verified": true,
+      "prior_supplier_regions_reused": true
+    },
+    "fifth_obstruction_peer92": {
+      "git_blob": "c63bc1ec288b6bd0e443e29ee8b1d984998b7086",
+      "bytes": 67928,
+      "sha256": "89d7a6c598d42636ae6c8c3f63d5b8dac9290184f96377b3f4253049dcf759d5",
+      "scope": "Only prior exact Foundation binding and alias-interface observation reused; obstruction predicate and native work not repeated."
+    }
+  },
+  "own_declarations": [
+    {
+      "name": "flatFifth",
+      "visibility": "public",
+      "body": "def flatFifth (x y z u : Nat) : Nat :=\n  let c := (x+1)/10\n  let p := (y+c)/10\n  2*z+p+u-10*((z+p)/10+(z+u)/10)\n",
+      "pin": {
+        "git_blob": "bb191e47c0335b88e9cc8eea42a23dd430920f69",
+        "bytes": 112,
+        "sha256": "7718481827763e6b8da07230c2501ed5b74a8ce4b35b9f80b23ae12bebd537d9"
+      },
+      "start_utf8": 647,
+      "end_utf8": 759,
+      "header": "def flatFifth (x y z u : Nat) : Nat"
+    },
+    {
+      "name": "fifthStep",
+      "visibility": "public",
+      "body": "def fifthStep (a x y z u v : Nat) : Nat :=\n  let d4 := (z+u)/10\n  let d3 := (y+d4)/10\n  let d2 := (x+d3)/10\n  let c := (x+1)/10\n  let p := (y+c)/10\n  let A := 2*a+d2-20\n  let X := 2*x+1+d3-10*(c+d2)\n  let Y := 2*y+c+d4-10*(p+d3)\n  let Z := flatFifth x y z u\n  let C := (X+(A+1)/10)/10\n  let D := (Y+C)/10\n  let e4 := (Z+v)/10\n  Z+Y+D+e4-10*((Z+D)/10+(Y+e4)/10)\n",
+      "pin": {
+        "git_blob": "c90017d2d70da0d33adf3a614395cf9beba40996",
+        "bytes": 361,
+        "sha256": "1090927b1b3f8fa92d250511ca39a9dc6143f8175f99076c6925422a11a1028c"
+      },
+      "start_utf8": 760,
+      "end_utf8": 1121,
+      "header": "def fifthStep (a x y z u v : Nat) : Nat"
+    },
+    {
+      "name": "actual_fifth_pair_values",
+      "visibility": "private",
+      "body": "private theorem actual_fifth_pair_values\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 5≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    let Q := nextColumns q L\n    let u := carry q (L-5)\n    let v := carry Q (L-5)\n    Q 4=flatFifth (q 2) (q 3) (q 4) u ∧\n      nextColumns Q L 4=fifthStep (q 1) (q 2) (q 3) (q 4) u v := by\n  let Q : Nat→Nat := nextColumns q L\n  let R : Nat→Nat := nextColumns Q L\n  let u := carry q (L-4)\n  let v := carry Q (L-4)\n  let w := carry q (L-5)\n  let z := carry Q (L-5)\n  have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\n  have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd\n  have hg : carry Q L=1 := hgrow\n  have hc1 : carry q 1=0 := by change (q 0+0)/10=0;rw [hhead]\n  have ha := hAd.2.2.1 1 (by omega)\n  have hc2 : carry q 2=1 := by\n    change (q 1+carry q 1)/10=1\n    rw [hc1]\n    omega\n  have hc3 : carry q 3=(q 2+1)/10 := by\n    change (q 2+carry q 2)/10=(q 2+1)/10\n    rw [hc2]\n  have hc4 : carry q 4=(q 3+(q 2+1)/10)/10 := by\n    change (q 3+carry q 3)/10=(q 3+(q 2+1)/10)/10\n    rw [hc3]\n  have hc5 : carry q 5=(q 4+(q 3+(q 2+1)/10)/10)/10 := by\n    change (q 4+carry q 4)/10=(q 4+(q 3+(q 2+1)/10)/10)/10\n    rw [hc4]\n  have hs1 : L-1-1=L-2 := by omega\n  have hs2 : L-1-2=L-3 := by omega\n  have hs3 : L-1-3=L-4 := by omega\n  have hs4 : L-1-4=L-5 := by omega\n  have hu : u=(q 4+w)/10 := by\n    simpa only [hs4] using\n      (folded_carry_transition q L 4 (by omega) hAd.2.2.2.1).2\n  have hd : carry q (L-3)=(q 3+u)/10 := by\n    simpa only [hs3] using\n      (folded_carry_transition q L 3 (by omega) hAd.2.2.2.1).2\n  have hb : carry q (L-2)=(q 2+(q 3+u)/10)/10 := by\n    simpa only [hs2,hd] using\n      (folded_carry_transition q L 2 (by omega) hAd.2.2.2.1).2\n  have hQ0 : Q 0=17 := by\n    have he:=next_column_no_overflow q L 0 hAd.1 hAd.2.2.2.1 hflat\n    change Q 0+10*(carry q 1+carry q L)=2*q 0+0+carry q (L-1) at he\n    rw [hc1,hflat,hhead,hback] at he\n    omega\n  have hQ1eq : Q 1+20=2*q 1+(q 2+(q 3+u)/10)/10 := by\n    have he:=next_column_no_overflow q L 1 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc1,hc2,hback,hs1,hb,\n      Nat.add_zero,Nat.reduceMul] using he\n  have hQ1 : Q 1=2*q 1+(q 2+(q 3+u)/10)/10-20 := by omega\n  have hQ2eq : Q 2+10*((q 2+1)/10+(q 2+(q 3+u)/10)/10)=\n      2*q 2+1+(q 3+u)/10 := by\n    have he:=next_column_no_overflow q L 2 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc2,hc3,hs2,hd,hb] using he\n  have hQ2 : Q 2=2*q 2+1+(q 3+u)/10-\n      10*((q 2+1)/10+(q 2+(q 3+u)/10)/10) := by omega\n  have hQ3eq : Q 3+10*((q 3+(q 2+1)/10)/10+(q 3+u)/10)=\n      2*q 3+(q 2+1)/10+u := by\n    have he:=next_column_no_overflow q L 3 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc3,hc4,hs3,hd] using he\n  have hQ3 : Q 3=2*q 3+(q 2+1)/10+u-\n      10*((q 3+(q 2+1)/10)/10+(q 3+u)/10) := by omega\n  have hQ4eq : Q 4+\n      10*((q 4+(q 3+(q 2+1)/10)/10)/10+u)=\n      2*q 4+(q 3+(q 2+1)/10)/10+w := by\n    have he:=next_column_no_overflow q L 4 (by omega) hAd.2.2.2.1 hflat\n    simpa only [Nat.reduceAdd,hc4,hc5,hs4] using he\n  have hQ4 : Q 4=flatFifth (q 2) (q 3) (q 4) w := by\n    rw [hu] at hQ4eq\n    unfold flatFifth\n    omega\n  have hQc1 : carry Q 1=1 := by change (Q 0+0)/10=1;rw [hQ0]\n  have hQc2 : carry Q 2=(Q 1+1)/10 := by\n    change (Q 1+carry Q 1)/10=(Q 1+1)/10\n    rw [hQc1]\n  have hQc3 : carry Q 3=(Q 2+(Q 1+1)/10)/10 := by\n    change (Q 2+carry Q 2)/10=(Q 2+(Q 1+1)/10)/10\n    rw [hQc2]\n  have hQc4 : carry Q 4=(Q 3+(Q 2+(Q 1+1)/10)/10)/10 := by\n    change (Q 3+carry Q 3)/10=(Q 3+(Q 2+(Q 1+1)/10)/10)/10\n    rw [hQc3]\n  have hQc5 : carry Q 5=(Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10 := by\n    change (Q 4+carry Q 4)/10=\n      (Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10\n    rw [hQc4]\n  have hv : v=(Q 4+z)/10 := by\n    simpa only [hs4] using\n      (folded_carry_transition Q L 4 (by omega) hQ.2.2.2.1).2\n  have he : carry Q (L-3)=(Q 3+v)/10 := by\n    simpa only [hs3] using\n      (folded_carry_transition Q L 3 (by omega) hQ.2.2.2.1).2\n  have hGrow4 : L-4+1=L-3 := by omega\n  have hR4eq : R 4+\n      10*((Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10+(Q 3+v)/10)=\n      Q 4+Q 3+(Q 3+(Q 2+(Q 1+1)/10)/10)/10+v := by\n    have ht:=next_column_overflow_interior Q L 4\n      (by omega) (by omega) hQ.2.2.2.1 hg\n    simpa only [Nat.reduceAdd,Nat.reduceSub,hGrow4,hQc4,hQc5,he] using ht\n  have hR4 : R 4=Q 4+Q 3+(Q 3+(Q 2+(Q 1+1)/10)/10)/10+v-\n      10*((Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10+(Q 3+v)/10) := by omega\n  change Q 4=flatFifth (q 2) (q 3) (q 4) w ∧\n    R 4=fifthStep (q 1) (q 2) (q 3) (q 4) w z\n  refine ⟨hQ4,?_⟩\n  rw [hR4,hv,hQ4,hQ3,hQ2,hQ1,hu]\n  rfl\n",
+      "pin": {
+        "git_blob": "73377969eb5d3f45a16e72a0dfe5f2010a005f07",
+        "bytes": 4743,
+        "sha256": "3716fa937806a0222d89d2c3980bfa267908aad321813e1bca6e0c38a372531a"
+      },
+      "start_utf8": 1122,
+      "end_utf8": 5865,
+      "header": "private theorem actual_fifth_pair_values\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 5≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    let Q := nextColumns q L\n    let u := carry q (L-5)\n    let v := carry Q (L-5)\n    Q 4=flatFifth (q 2) (q 3) (q 4) u ∧\n      nextColumns Q L 4=fifthStep (q 1) (q 2) (q 3) (q 4) u v"
+    },
+    {
+      "name": "actual_pair_fifth_lift",
+      "visibility": "public",
+      "body": "theorem actual_pair_fifth_lift\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 5≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    let Q := nextColumns q L\n    let u := carry q (L-5)\n    let v := carry Q (L-5)\n    carry q (L-4)=(q 4+u)/10 ∧\n    carry Q (L-4)=(Q 4+v)/10 ∧\n    Q 4=flatFifth (q 2) (q 3) (q 4) u ∧\n    nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      ((q 4+u)/10) ((Q 4+v)/10) ∧\n    nextColumns Q L 4=fifthStep (q 1) (q 2) (q 3) (q 4) u v := by\n  let Q : Nat→Nat := nextColumns q L\n  let u := carry q (L-5)\n  let v := carry Q (L-5)\n  have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\n  have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd\n  have hs : L-1-4=L-5 := by omega\n  have hu4 : carry q (L-4)=(q 4+u)/10 := by\n    simpa only [hs] using\n      (folded_carry_transition q L 4 (by omega) hAd.2.2.2.1).2\n  have hv4 : carry Q (L-4)=(Q 4+v)/10 := by\n    simpa only [hs] using\n      (folded_carry_transition Q L 4 (by omega) hQ.2.2.2.1).2\n  have hfour : nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      ((q 4+u)/10) ((Q 4+v)/10) := by\n    have h:=actual_pair_fourth_step L q hAd (by omega)\n      hhead hsecond hback hflat hgrow\n    change nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      (carry q (L-4)) (carry Q (L-4)) at h\n    simpa only [hu4,hv4] using h\n  have hvalues:=actual_fifth_pair_values L q hAd hL\n    hhead hsecond hback hflat hgrow\n  exact ⟨hu4,hv4,hvalues.1,hfour,hvalues.2⟩\n",
+      "pin": {
+        "git_blob": "f9b9fc5370b40b872a7c802d86e615e0b7659c60",
+        "bytes": 1603,
+        "sha256": "7834e22503d2addb343adb0fd6135a1bdde68ec5e9fd7b9302d350182838ec0f"
+      },
+      "start_utf8": 6146,
+      "end_utf8": 7749,
+      "header": "theorem actual_pair_fifth_lift\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 5≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    let Q := nextColumns q L\n    let u := carry q (L-5)\n    let v := carry Q (L-5)\n    carry q (L-4)=(q 4+u)/10 ∧\n    carry Q (L-4)=(Q 4+v)/10 ∧\n    Q 4=flatFifth (q 2) (q 3) (q 4) u ∧\n    nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      ((q 4+u)/10) ((Q 4+v)/10) ∧\n    nextColumns Q L 4=fifthStep (q 1) (q 2) (q 3) (q 4) u v"
+    }
+  ],
+  "complete_consumed_foundation_regions": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "carry",
+      "start_utf8": 19237,
+      "end_utf8": 19327,
+      "body": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n",
+      "pin": {
+        "git_blob": "e652008743bbe860faa17e2ccf14f8de7a75d995",
+        "bytes": 90,
+        "sha256": "93cedad3610b734fe1796be03838889cdec821f10643ef9810446c753b5b641f"
+      },
+      "verified_defining_namespace": "DecimalDigits",
+      "whole_source_locally_hash_verified": true
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "folded_carry_transition",
+      "start_utf8": 47637,
+      "end_utf8": 47983,
+      "body": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]\n\n",
+      "pin": {
+        "git_blob": "72bdb497166c06aa837cc3413b5613c02a1da184",
+        "bytes": 346,
+        "sha256": "4074c6105ea586e84a2120d7949e585ab3142871b00c2d3a1fdbd402c18068a5"
+      },
+      "verified_defining_namespace": "FoldedDecimal",
+      "whole_source_locally_hash_verified": true
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "next_column_no_overflow",
+      "start_utf8": 45492,
+      "end_utf8": 45997,
+      "body": "theorem next_column_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + carry q (L - i)) =\n      2 * q i + carry q i + carry q (L - 1 - i) := by\n  have hlow := column_equation q i\n  have hhigh := column_equation q (L - 1 - i)\n  have hind : L - 1 - i + 1 = L - i := by omega\n  rw [hind, ← hs i hi] at hhigh\n  simp only [nextColumns, hc, ite_true, columnSum, reflected]\n  omega\n\n",
+      "pin": {
+        "git_blob": "31da1243891f2f2bec88a94daef98ace1b67e52a",
+        "bytes": 505,
+        "sha256": "a8f72a80a65ebe045afbd278acdaaa3110a8b599a607a50e9d748643e8db8395"
+      },
+      "verified_defining_namespace": "FoldedDecimal",
+      "whole_source_locally_hash_verified": true
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "next_column_overflow_interior",
+      "start_utf8": 46745,
+      "end_utf8": 47430,
+      "body": "theorem next_column_overflow_interior (q : Nat → Nat) (L i : Nat)\n    (hi0 : 0 < i) (hi : i < L)\n    (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 1) :\n    nextColumns q L i + 10 * (carry q (i + 1) + carry q (L - i + 1)) =\n      q i + q (i - 1) + carry q i + carry q (L - i) := by\n  have hm : L - i < L := by omega\n  have hlow := column_equation q i\n  have hhigh := column_equation q (L - i)\n  have hind : L - 1 - (L - i) = i - 1 := by omega\n  have hsym := hs (L - i) hm\n  rw [hind] at hsym\n  rw [hsym] at hhigh\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel]\n  simp only [extended, hi, hm, if_pos]\n  omega\n\n",
+      "pin": {
+        "git_blob": "9021cde68c70a61b17be88c3aa227a070ddc72e5",
+        "bytes": 685,
+        "sha256": "b16fb6859f37e791657ab8e16b13606f62f3acaab3a34438584f98b8e01df100"
+      },
+      "verified_defining_namespace": "FoldedDecimal",
+      "whole_source_locally_hash_verified": true
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "admissible_next",
+      "start_utf8": 99195,
+      "end_utf8": 99554,
+      "body": "theorem admissible_next (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    Admissible (nextWidth q L) (nextColumns q L) := by\n  obtain ⟨n,d,_,hc,hr⟩ := valid_word_realizable q L ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  obtain ⟨e,he,hr'⟩ := representation_next n d q L hc hr\n  exact admissible_congr _ _ _ (canonical_admissible _ _ _ he) hr'\n\n",
+      "pin": {
+        "git_blob": "d4e2dff1118410da0455cff958f1e6626624df5d",
+        "bytes": 359,
+        "sha256": "4a858a25156afa02b499a06a31ea7fd411985e43c8061a8cfc41881ecbbd6342"
+      },
+      "verified_defining_namespace": "NormalizationBridge",
+      "whole_source_locally_hash_verified": true
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "carry_bounded",
+      "start_utf8": 20103,
+      "end_utf8": 20426,
+      "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+      "pin": {
+        "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+        "bytes": 323,
+        "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+      },
+      "verified_defining_namespace": "DecimalDigits",
+      "whole_source_locally_hash_verified": true
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "Admissible",
+      "start_utf8": 59153,
+      "end_utf8": 59361,
+      "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n",
+      "pin": {
+        "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+        "bytes": 208,
+        "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+      },
+      "verified_defining_namespace": "FoldedDecimal",
+      "whole_source_locally_hash_verified": true
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "nextWidth",
+      "start_utf8": 58932,
+      "end_utf8": 59021,
+      "body": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1\n\n",
+      "pin": {
+        "git_blob": "e8f5e9df944437a2bfe759acb326969bcf2c9a76",
+        "bytes": 89,
+        "sha256": "6c6f949a02434874041ace25bcbc982811b733472bf5f9060776cd69eeddc08f"
+      },
+      "verified_defining_namespace": "FoldedDecimal",
+      "whole_source_locally_hash_verified": true
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "nextColumns",
+      "start_utf8": 43686,
+      "end_utf8": 43841,
+      "body": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i\n\n",
+      "pin": {
+        "git_blob": "ed6bf5c648cc8bb9ff85228341a2b19e13c87a6e",
+        "bytes": 155,
+        "sha256": "f36ba5290dd3acdc2ae36a4bba953d24a4ab80fd84f2472c5caf93721d99e29f"
+      },
+      "verified_defining_namespace": "FoldedDecimal",
+      "whole_source_locally_hash_verified": true
+    }
+  ],
+  "full_public_header": "theorem actual_pair_fifth_lift\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 5≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1) :\n    let Q := nextColumns q L\n    let u := carry q (L-5)\n    let v := carry Q (L-5)\n    carry q (L-4)=(q 4+u)/10 ∧\n    carry Q (L-4)=(Q 4+v)/10 ∧\n    Q 4=flatFifth (q 2) (q 3) (q 4) u ∧\n    nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      ((q 4+u)/10) ((Q 4+v)/10) ∧\n    nextColumns Q L 4=fifthStep (q 1) (q 2) (q 3) (q 4) u v",
+  "checks": [
+    {
+      "id": "GF001",
+      "name": "Complete current author identity",
+      "passed": true,
+      "evidence": {
+        "git_blob": "3058095ef84520aba1b49d6799d1743d2ffe5bf8",
+        "bytes": 19751,
+        "sha256": "b4afb752f54d370c14467c176169b631a4f242c34804d9b23240ad1ec9c3c469"
+      }
+    },
+    {
+      "id": "GF002",
+      "name": "Complete selected source identity",
+      "passed": true,
+      "evidence": {
+        "git_blob": "133fea40f86a7cfaff2390546be4c9cdf89c73cd",
+        "bytes": 7842,
+        "sha256": "cf63a3f9e12639430e98d5f7f99249467a3812e7e5b9c9a46337f2aa8887dbb1"
+      }
+    },
+    {
+      "id": "GF003",
+      "name": "Author ordinary readback",
+      "passed": true,
+      "evidence": "Retained complete original connector response; no repeat GET."
+    },
+    {
+      "id": "GF004",
+      "name": "Sole project import",
+      "passed": true,
+      "evidence": [
+        "P196.NeutralNineCap.AlternatingOverflowFourthCoefficient"
+      ]
+    },
+    {
+      "id": "GF005",
+      "name": "Accepted fourth whole source identical",
+      "passed": true,
+      "evidence": {
+        "git_blob": "17436541fcec08b714225f9471b26281a533e2ea",
+        "bytes": 4871,
+        "sha256": "4c6b5dcb8584ae93e60b9511b4954180fe752a8255d2786f376e125c3fd5547f"
+      }
+    },
+    {
+      "id": "GF006",
+      "name": "Foundation whole identity reused",
+      "passed": true,
+      "evidence": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      }
+    },
+    {
+      "id": "GF007",
+      "name": "Original Foundation region carry",
+      "passed": true,
+      "evidence": {
+        "name": "carry",
+        "pin": {
+          "git_blob": "e652008743bbe860faa17e2ccf14f8de7a75d995",
+          "bytes": 90,
+          "sha256": "93cedad3610b734fe1796be03838889cdec821f10643ef9810446c753b5b641f"
+        },
+        "start_utf8": 19237,
+        "end_utf8": 19327,
+        "defining_namespace": "DecimalDigits"
+      }
+    },
+    {
+      "id": "GF008",
+      "name": "Original Foundation region folded_carry_transition",
+      "passed": true,
+      "evidence": {
+        "name": "folded_carry_transition",
+        "pin": {
+          "git_blob": "72bdb497166c06aa837cc3413b5613c02a1da184",
+          "bytes": 346,
+          "sha256": "4074c6105ea586e84a2120d7949e585ab3142871b00c2d3a1fdbd402c18068a5"
+        },
+        "start_utf8": 47637,
+        "end_utf8": 47983,
+        "defining_namespace": "FoldedDecimal"
+      }
+    },
+    {
+      "id": "GF009",
+      "name": "Original Foundation region next_column_no_overflow",
+      "passed": true,
+      "evidence": {
+        "name": "next_column_no_overflow",
+        "pin": {
+          "git_blob": "31da1243891f2f2bec88a94daef98ace1b67e52a",
+          "bytes": 505,
+          "sha256": "a8f72a80a65ebe045afbd278acdaaa3110a8b599a607a50e9d748643e8db8395"
+        },
+        "start_utf8": 45492,
+        "end_utf8": 45997,
+        "defining_namespace": "FoldedDecimal"
+      }
+    },
+    {
+      "id": "GF010",
+      "name": "Original Foundation region next_column_overflow_interior",
+      "passed": true,
+      "evidence": {
+        "name": "next_column_overflow_interior",
+        "pin": {
+          "git_blob": "9021cde68c70a61b17be88c3aa227a070ddc72e5",
+          "bytes": 685,
+          "sha256": "b16fb6859f37e791657ab8e16b13606f62f3acaab3a34438584f98b8e01df100"
+        },
+        "start_utf8": 46745,
+        "end_utf8": 47430,
+        "defining_namespace": "FoldedDecimal"
+      }
+    },
+    {
+      "id": "GF011",
+      "name": "Original Foundation region admissible_next",
+      "passed": true,
+      "evidence": {
+        "name": "admissible_next",
+        "pin": {
+          "git_blob": "d4e2dff1118410da0455cff958f1e6626624df5d",
+          "bytes": 359,
+          "sha256": "4a858a25156afa02b499a06a31ea7fd411985e43c8061a8cfc41881ecbbd6342"
+        },
+        "start_utf8": 99195,
+        "end_utf8": 99554,
+        "defining_namespace": "NormalizationBridge"
+      }
+    },
+    {
+      "id": "GF012",
+      "name": "Original Foundation region carry_bounded",
+      "passed": true,
+      "evidence": {
+        "name": "carry_bounded",
+        "pin": {
+          "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+          "bytes": 323,
+          "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+        },
+        "start_utf8": 20103,
+        "end_utf8": 20426,
+        "defining_namespace": "DecimalDigits"
+      }
+    },
+    {
+      "id": "GF013",
+      "name": "Retained definition Admissible",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+          "bytes": 208,
+          "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+        },
+        "defining_namespace": "FoldedDecimal"
+      }
+    },
+    {
+      "id": "GF014",
+      "name": "Retained definition nextWidth",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "e8f5e9df944437a2bfe759acb326969bcf2c9a76",
+          "bytes": 89,
+          "sha256": "6c6f949a02434874041ace25bcbc982811b733472bf5f9060776cd69eeddc08f"
+        },
+        "defining_namespace": "FoldedDecimal"
+      }
+    },
+    {
+      "id": "GF015",
+      "name": "Retained definition nextColumns",
+      "passed": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "ed6bf5c648cc8bb9ff85228341a2b19e13c87a6e",
+          "bytes": 155,
+          "sha256": "f36ba5290dd3acdc2ae36a4bba953d24a4ab80fd84f2472c5caf93721d99e29f"
+        },
+        "defining_namespace": "FoldedDecimal"
+      }
+    },
+    {
+      "id": "GF016",
+      "name": "Exact four own declarations",
+      "passed": true,
+      "evidence": [
+        {
+          "name": "flatFifth",
+          "pin": {
+            "git_blob": "bb191e47c0335b88e9cc8eea42a23dd430920f69",
+            "bytes": 112,
+            "sha256": "7718481827763e6b8da07230c2501ed5b74a8ce4b35b9f80b23ae12bebd537d9"
+          },
+          "visibility": "public"
+        },
+        {
+          "name": "fifthStep",
+          "pin": {
+            "git_blob": "c90017d2d70da0d33adf3a614395cf9beba40996",
+            "bytes": 361,
+            "sha256": "1090927b1b3f8fa92d250511ca39a9dc6143f8175f99076c6925422a11a1028c"
+          },
+          "visibility": "public"
+        },
+        {
+          "name": "actual_fifth_pair_values",
+          "pin": {
+            "git_blob": "73377969eb5d3f45a16e72a0dfe5f2010a005f07",
+            "bytes": 4743,
+            "sha256": "3716fa937806a0222d89d2c3980bfa267908aad321813e1bca6e0c38a372531a"
+          },
+          "visibility": "private"
+        },
+        {
+          "name": "actual_pair_fifth_lift",
+          "pin": {
+            "git_blob": "f9b9fc5370b40b872a7c802d86e615e0b7659c60",
+            "bytes": 1603,
+            "sha256": "7834e22503d2addb343adb0fd6135a1bdde68ec5e9fd7b9302d350182838ec0f"
+          },
+          "visibility": "public"
+        }
+      ]
+    },
+    {
+      "id": "GF017",
+      "name": "One public theorem",
+      "passed": true,
+      "evidence": "actual_pair_fifth_lift"
+    },
+    {
+      "id": "GF018",
+      "name": "No new decision or untrusted proof mechanism",
+      "passed": true,
+      "evidence": "Source algebra only; no finite predicate or graph evaluation."
+    },
+    {
+      "id": "GF019",
+      "name": "Exact proof options",
+      "passed": true,
+      "evidence": "Inherited resource options; no native invocation."
+    },
+    {
+      "id": "GF020",
+      "name": "Canonical namespace closure",
+      "passed": true,
+      "evidence": "P196.NeutralNineCap.AlternatingOverflowFifthCoefficient"
+    },
+    {
+      "id": "GF021",
+      "name": "Same original physical hypotheses",
+      "passed": true,
+      "evidence": "(L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 5≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1)"
+    },
+    {
+      "id": "GF022",
+      "name": "Actual deeper ports use source width",
+      "passed": true,
+      "evidence": "let Q := nextColumns q L\n    let u := carry q (L-5)\n    let v := carry Q (L-5)"
+    },
+    {
+      "id": "GF023",
+      "name": "Five exact public conclusions",
+      "passed": true,
+      "evidence": "carry q (L-4)=(q 4+u)/10 ∧\n    carry Q (L-4)=(Q 4+v)/10 ∧\n    Q 4=flatFifth (q 2) (q 3) (q 4) u ∧\n    nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      ((q 4+u)/10) ((Q 4+v)/10) ∧\n    nextColumns Q L 4=fifthStep (q 1) (q 2) (q 3) (q 4) u v"
+    },
+    {
+      "id": "GF024",
+      "name": "Intermediate actual width remains L",
+      "passed": true,
+      "evidence": "have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]"
+    },
+    {
+      "id": "GF025",
+      "name": "Intermediate admissibility uses original theorem",
+      "passed": true,
+      "evidence": "have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd"
+    },
+    {
+      "id": "GF026",
+      "name": "Original leading forward carry",
+      "passed": true,
+      "evidence": "have hc1 : carry q 1=0 := by change (q 0+0)/10=0;rw [hhead]"
+    },
+    {
+      "id": "GF027",
+      "name": "Original q1 bound and carry2",
+      "passed": true,
+      "evidence": "have ha := hAd.2.2.1 1 (by omega)\n  have hc2 : carry q 2=1 := by\n    change (q 1+carry q 1)/10=1\n    rw [hc1]\n    omega"
+    },
+    {
+      "id": "GF028",
+      "name": "Forward carry3",
+      "passed": true,
+      "evidence": "have hc3 : carry q 3=(q 2+1)/10"
+    },
+    {
+      "id": "GF029",
+      "name": "Forward carry4",
+      "passed": true,
+      "evidence": "have hc4 : carry q 4=(q 3+(q 2+1)/10)/10"
+    },
+    {
+      "id": "GF030",
+      "name": "Forward carry5",
+      "passed": true,
+      "evidence": "have hc5 : carry q 5=(q 4+(q 3+(q 2+1)/10)/10)/10"
+    },
+    {
+      "id": "GF031",
+      "name": "Reverse fifth input index",
+      "passed": true,
+      "evidence": "have hs4 : L-1-4=L-5 := by omega"
+    },
+    {
+      "id": "GF032",
+      "name": "Induced original fourth port",
+      "passed": true,
+      "evidence": "have hu : u=(q 4+w)/10 := by\n    simpa only [hs4] using\n      (folded_carry_transition q L 4 (by omega) hAd.2.2.2.1).2"
+    },
+    {
+      "id": "GF033",
+      "name": "Reverse third carry",
+      "passed": true,
+      "evidence": "have hd : carry q (L-3)=(q 3+u)/10"
+    },
+    {
+      "id": "GF034",
+      "name": "Reverse second carry",
+      "passed": true,
+      "evidence": "have hb : carry q (L-2)=(q 2+(q 3+u)/10)/10"
+    },
+    {
+      "id": "GF035",
+      "name": "Flat head equation uses original boundary",
+      "passed": true,
+      "evidence": "change Q 0+10*(carry q 1+carry q L)=2*q 0+0+carry q (L-1) at he"
+    },
+    {
+      "id": "GF036",
+      "name": "Flat original output1",
+      "passed": true,
+      "evidence": "have hQ1eq : Q 1+20=2*q 1+(q 2+(q 3+u)/10)/10"
+    },
+    {
+      "id": "GF037",
+      "name": "Flat original output2",
+      "passed": true,
+      "evidence": "have hQ2eq : Q 2+10*((q 2+1)/10+(q 2+(q 3+u)/10)/10)=\n      2*q 2+1+(q 3+u)/10"
+    },
+    {
+      "id": "GF038",
+      "name": "Flat original output3",
+      "passed": true,
+      "evidence": "have hQ3eq : Q 3+10*((q 3+(q 2+1)/10)/10+(q 3+u)/10)=\n      2*q 3+(q 2+1)/10+u"
+    },
+    {
+      "id": "GF039",
+      "name": "Flat original output4",
+      "passed": true,
+      "evidence": "have hQ4eq : Q 4+\n      10*((q 4+(q 3+(q 2+1)/10)/10)/10+u)=\n      2*q 4+(q 3+(q 2+1)/10)/10+w"
+    },
+    {
+      "id": "GF040",
+      "name": "Flat fifth subtraction derived from exact equality",
+      "passed": true,
+      "evidence": "have hQ4 : Q 4=flatFifth (q 2) (q 3) (q 4) w := by\n    rw [hu] at hQ4eq\n    unfold flatFifth\n    omega"
+    },
+    {
+      "id": "GF041",
+      "name": "Intermediate forward carry4",
+      "passed": true,
+      "evidence": "have hQc4 : carry Q 4=(Q 3+(Q 2+(Q 1+1)/10)/10)/10"
+    },
+    {
+      "id": "GF042",
+      "name": "Intermediate forward carry5",
+      "passed": true,
+      "evidence": "have hQc5 : carry Q 5=(Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10"
+    },
+    {
+      "id": "GF043",
+      "name": "Induced intermediate fourth port",
+      "passed": true,
+      "evidence": "have hv : v=(Q 4+z)/10 := by\n    simpa only [hs4] using\n      (folded_carry_transition Q L 4 (by omega) hQ.2.2.2.1).2"
+    },
+    {
+      "id": "GF044",
+      "name": "Growing outer reflected carry",
+      "passed": true,
+      "evidence": "have he : carry Q (L-3)=(Q 3+v)/10"
+    },
+    {
+      "id": "GF045",
+      "name": "Growing original shift index",
+      "passed": true,
+      "evidence": "have hGrow4 : L-4+1=L-3 := by omega"
+    },
+    {
+      "id": "GF046",
+      "name": "Growing original output4 exact equality",
+      "passed": true,
+      "evidence": "have hR4eq : R 4+\n      10*((Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10+(Q 3+v)/10)=\n      Q 4+Q 3+(Q 3+(Q 2+(Q 1+1)/10)/10)/10+v"
+    },
+    {
+      "id": "GF047",
+      "name": "Growing supplier exact index4",
+      "passed": true,
+      "evidence": "have ht:=next_column_overflow_interior Q L 4\n      (by omega) (by omega) hQ.2.2.2.1 hg\n    simpa only [Nat.reduceAdd,Nat.reduceSub,hGrow4,hQc4,hQc5,he] using ht"
+    },
+    {
+      "id": "GF048",
+      "name": "Final fifth substitution uses same original ports",
+      "passed": true,
+      "evidence": "rw [hR4,hv,hQ4,hQ3,hQ2,hQ1,hu]\n  rfl"
+    },
+    {
+      "id": "GF049",
+      "name": "Public fourth output reuses accepted theorem",
+      "passed": true,
+      "evidence": "have h:=actual_pair_fourth_step L q hAd (by omega)\n      hhead hsecond hback hflat hgrow"
+    },
+    {
+      "id": "GF050",
+      "name": "Public fourth replacement uses induced actual ports",
+      "passed": true,
+      "evidence": "simpa only [hu4,hv4] using h"
+    },
+    {
+      "id": "GF051",
+      "name": "Public conjunction uses same private pair proof",
+      "passed": true,
+      "evidence": "have hvalues:=actual_fifth_pair_values L q hAd hL\n    hhead hsecond hback hflat hgrow\n  exact ⟨hu4,hv4,hvalues.1,hfour,hvalues.2⟩"
+    },
+    {
+      "id": "GF052",
+      "name": "Flat formula exact symbolic substitution",
+      "passed": true,
+      "evidence": {
+        "method": "Arithmetic syntax trees; no numeric substitution or evaluation",
+        "expanded_tree_pin": {
+          "git_blob": "0489b8312dc8ee9e99603c669d21dce49d8246b5",
+          "bytes": 361,
+          "sha256": "179b4b574a43a4c4a6ac1b3559c2eef86f68afedb9aa4aaf9e9ac1cd0e90d1d9"
+        }
+      }
+    },
+    {
+      "id": "GF053",
+      "name": "Growing formula exact symbolic substitution",
+      "passed": true,
+      "evidence": {
+        "method": "Arithmetic syntax trees with the original truncating-subtraction grouping preserved",
+        "expanded_tree_pin": {
+          "git_blob": "12d93dcd6589e39cc56031df85e8fd0f84feff89",
+          "bytes": 4357,
+          "sha256": "7632fa2a523fa79ecdd27e445d309f14616ccfea496b96641a0a4903b62f20fa"
+        }
+      }
+    },
+    {
+      "id": "GF054",
+      "name": "No independently chosen fourth ports",
+      "passed": true,
+      "evidence": "The two public deeper ports are let-bound original carries."
+    },
+    {
+      "id": "GF055",
+      "name": "Public endpoint keeps width5 bound",
+      "passed": true,
+      "evidence": "Every supplied emission index is strictly below L; the second step uses Q at width L."
+    },
+    {
+      "id": "GF056",
+      "name": "Output aliases normalized before arithmetic",
+      "passed": true,
+      "evidence": "Every output value used by omega is explicitly typed with the same Q/R application as its conclusion."
+    },
+    {
+      "id": "GF057",
+      "name": "Axiom command selects only current endpoint",
+      "passed": true,
+      "evidence": "No native or imported accepted-stage execution performed here."
+    }
+  ],
+  "check_summary": {
+    "passed": 57,
+    "failed": 0
+  },
+  "symbolic_formula_bindings": {
+    "flat": [
+      "-",
+      [
+        "+",
+        [
+          "+",
+          [
+            "*",
+            [
+              "atom",
+              "2"
+            ],
+            [
+              "atom",
+              "z"
+            ]
+          ],
+          [
+            "/",
+            [
+              "+",
+              [
+                "atom",
+                "y"
+              ],
+              [
+                "/",
+                [
+                  "+",
+                  [
+                    "atom",
+                    "x"
+                  ],
+                  [
+                    "atom",
+                    "1"
+                  ]
+                ],
+                [
+                  "atom",
+                  "10"
+                ]
+              ]
+            ],
+            [
+              "atom",
+              "10"
+            ]
+          ]
+        ],
+        [
+          "atom",
+          "u"
+        ]
+      ],
+      [
+        "*",
+        [
+          "atom",
+          "10"
+        ],
+        [
+          "+",
+          [
+            "/",
+            [
+              "+",
+              [
+                "atom",
+                "z"
+              ],
+              [
+                "/",
+                [
+                  "+",
+                  [
+                    "atom",
+                    "y"
+                  ],
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "x"
+                      ],
+                      [
+                        "atom",
+                        "1"
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ]
+                ],
+                [
+                  "atom",
+                  "10"
+                ]
+              ]
+            ],
+            [
+              "atom",
+              "10"
+            ]
+          ],
+          [
+            "/",
+            [
+              "+",
+              [
+                "atom",
+                "z"
+              ],
+              [
+                "atom",
+                "u"
+              ]
+            ],
+            [
+              "atom",
+              "10"
+            ]
+          ]
+        ]
+      ]
+    ],
+    "growing": [
+      "-",
+      [
+        "+",
+        [
+          "+",
+          [
+            "+",
+            [
+              "-",
+              [
+                "+",
+                [
+                  "+",
+                  [
+                    "*",
+                    [
+                      "atom",
+                      "2"
+                    ],
+                    [
+                      "atom",
+                      "z"
+                    ]
+                  ],
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "y"
+                      ],
+                      [
+                        "/",
+                        [
+                          "+",
+                          [
+                            "atom",
+                            "x"
+                          ],
+                          [
+                            "atom",
+                            "1"
+                          ]
+                        ],
+                        [
+                          "atom",
+                          "10"
+                        ]
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ]
+                ],
+                [
+                  "atom",
+                  "u"
+                ]
+              ],
+              [
+                "*",
+                [
+                  "atom",
+                  "10"
+                ],
+                [
+                  "+",
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "z"
+                      ],
+                      [
+                        "/",
+                        [
+                          "+",
+                          [
+                            "atom",
+                            "y"
+                          ],
+                          [
+                            "/",
+                            [
+                              "+",
+                              [
+                                "atom",
+                                "x"
+                              ],
+                              [
+                                "atom",
+                                "1"
+                              ]
+                            ],
+                            [
+                              "atom",
+                              "10"
+                            ]
+                          ]
+                        ],
+                        [
+                          "atom",
+                          "10"
+                        ]
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ],
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "z"
+                      ],
+                      [
+                        "atom",
+                        "u"
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "-",
+              [
+                "+",
+                [
+                  "+",
+                  [
+                    "*",
+                    [
+                      "atom",
+                      "2"
+                    ],
+                    [
+                      "atom",
+                      "y"
+                    ]
+                  ],
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "x"
+                      ],
+                      [
+                        "atom",
+                        "1"
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ]
+                ],
+                [
+                  "/",
+                  [
+                    "+",
+                    [
+                      "atom",
+                      "z"
+                    ],
+                    [
+                      "atom",
+                      "u"
+                    ]
+                  ],
+                  [
+                    "atom",
+                    "10"
+                  ]
+                ]
+              ],
+              [
+                "*",
+                [
+                  "atom",
+                  "10"
+                ],
+                [
+                  "+",
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "y"
+                      ],
+                      [
+                        "/",
+                        [
+                          "+",
+                          [
+                            "atom",
+                            "x"
+                          ],
+                          [
+                            "atom",
+                            "1"
+                          ]
+                        ],
+                        [
+                          "atom",
+                          "10"
+                        ]
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ],
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "y"
+                      ],
+                      [
+                        "/",
+                        [
+                          "+",
+                          [
+                            "atom",
+                            "z"
+                          ],
+                          [
+                            "atom",
+                            "u"
+                          ]
+                        ],
+                        [
+                          "atom",
+                          "10"
+                        ]
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "/",
+            [
+              "+",
+              [
+                "-",
+                [
+                  "+",
+                  [
+                    "+",
+                    [
+                      "*",
+                      [
+                        "atom",
+                        "2"
+                      ],
+                      [
+                        "atom",
+                        "y"
+                      ]
+                    ],
+                    [
+                      "/",
+                      [
+                        "+",
+                        [
+                          "atom",
+                          "x"
+                        ],
+                        [
+                          "atom",
+                          "1"
+                        ]
+                      ],
+                      [
+                        "atom",
+                        "10"
+                      ]
+                    ]
+                  ],
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "z"
+                      ],
+                      [
+                        "atom",
+                        "u"
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ]
+                ],
+                [
+                  "*",
+                  [
+                    "atom",
+                    "10"
+                  ],
+                  [
+                    "+",
+                    [
+                      "/",
+                      [
+                        "+",
+                        [
+                          "atom",
+                          "y"
+                        ],
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "x"
+                            ],
+                            [
+                              "atom",
+                              "1"
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ]
+                      ],
+                      [
+                        "atom",
+                        "10"
+                      ]
+                    ],
+                    [
+                      "/",
+                      [
+                        "+",
+                        [
+                          "atom",
+                          "y"
+                        ],
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "z"
+                            ],
+                            [
+                              "atom",
+                              "u"
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ]
+                      ],
+                      [
+                        "atom",
+                        "10"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "/",
+                [
+                  "+",
+                  [
+                    "-",
+                    [
+                      "+",
+                      [
+                        "+",
+                        [
+                          "*",
+                          [
+                            "atom",
+                            "2"
+                          ],
+                          [
+                            "atom",
+                            "x"
+                          ]
+                        ],
+                        [
+                          "atom",
+                          "1"
+                        ]
+                      ],
+                      [
+                        "/",
+                        [
+                          "+",
+                          [
+                            "atom",
+                            "y"
+                          ],
+                          [
+                            "/",
+                            [
+                              "+",
+                              [
+                                "atom",
+                                "z"
+                              ],
+                              [
+                                "atom",
+                                "u"
+                              ]
+                            ],
+                            [
+                              "atom",
+                              "10"
+                            ]
+                          ]
+                        ],
+                        [
+                          "atom",
+                          "10"
+                        ]
+                      ]
+                    ],
+                    [
+                      "*",
+                      [
+                        "atom",
+                        "10"
+                      ],
+                      [
+                        "+",
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "x"
+                            ],
+                            [
+                              "atom",
+                              "1"
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ],
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "x"
+                            ],
+                            [
+                              "/",
+                              [
+                                "+",
+                                [
+                                  "atom",
+                                  "y"
+                                ],
+                                [
+                                  "/",
+                                  [
+                                    "+",
+                                    [
+                                      "atom",
+                                      "z"
+                                    ],
+                                    [
+                                      "atom",
+                                      "u"
+                                    ]
+                                  ],
+                                  [
+                                    "atom",
+                                    "10"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "atom",
+                                "10"
+                              ]
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "-",
+                        [
+                          "+",
+                          [
+                            "*",
+                            [
+                              "atom",
+                              "2"
+                            ],
+                            [
+                              "atom",
+                              "a"
+                            ]
+                          ],
+                          [
+                            "/",
+                            [
+                              "+",
+                              [
+                                "atom",
+                                "x"
+                              ],
+                              [
+                                "/",
+                                [
+                                  "+",
+                                  [
+                                    "atom",
+                                    "y"
+                                  ],
+                                  [
+                                    "/",
+                                    [
+                                      "+",
+                                      [
+                                        "atom",
+                                        "z"
+                                      ],
+                                      [
+                                        "atom",
+                                        "u"
+                                      ]
+                                    ],
+                                    [
+                                      "atom",
+                                      "10"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "atom",
+                                  "10"
+                                ]
+                              ]
+                            ],
+                            [
+                              "atom",
+                              "10"
+                            ]
+                          ]
+                        ],
+                        [
+                          "atom",
+                          "20"
+                        ]
+                      ],
+                      [
+                        "atom",
+                        "1"
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ]
+                ],
+                [
+                  "atom",
+                  "10"
+                ]
+              ]
+            ],
+            [
+              "atom",
+              "10"
+            ]
+          ]
+        ],
+        [
+          "/",
+          [
+            "+",
+            [
+              "-",
+              [
+                "+",
+                [
+                  "+",
+                  [
+                    "*",
+                    [
+                      "atom",
+                      "2"
+                    ],
+                    [
+                      "atom",
+                      "z"
+                    ]
+                  ],
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "y"
+                      ],
+                      [
+                        "/",
+                        [
+                          "+",
+                          [
+                            "atom",
+                            "x"
+                          ],
+                          [
+                            "atom",
+                            "1"
+                          ]
+                        ],
+                        [
+                          "atom",
+                          "10"
+                        ]
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ]
+                ],
+                [
+                  "atom",
+                  "u"
+                ]
+              ],
+              [
+                "*",
+                [
+                  "atom",
+                  "10"
+                ],
+                [
+                  "+",
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "z"
+                      ],
+                      [
+                        "/",
+                        [
+                          "+",
+                          [
+                            "atom",
+                            "y"
+                          ],
+                          [
+                            "/",
+                            [
+                              "+",
+                              [
+                                "atom",
+                                "x"
+                              ],
+                              [
+                                "atom",
+                                "1"
+                              ]
+                            ],
+                            [
+                              "atom",
+                              "10"
+                            ]
+                          ]
+                        ],
+                        [
+                          "atom",
+                          "10"
+                        ]
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ],
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "z"
+                      ],
+                      [
+                        "atom",
+                        "u"
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "atom",
+              "v"
+            ]
+          ],
+          [
+            "atom",
+            "10"
+          ]
+        ]
+      ],
+      [
+        "*",
+        [
+          "atom",
+          "10"
+        ],
+        [
+          "+",
+          [
+            "/",
+            [
+              "+",
+              [
+                "-",
+                [
+                  "+",
+                  [
+                    "+",
+                    [
+                      "*",
+                      [
+                        "atom",
+                        "2"
+                      ],
+                      [
+                        "atom",
+                        "z"
+                      ]
+                    ],
+                    [
+                      "/",
+                      [
+                        "+",
+                        [
+                          "atom",
+                          "y"
+                        ],
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "x"
+                            ],
+                            [
+                              "atom",
+                              "1"
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ]
+                      ],
+                      [
+                        "atom",
+                        "10"
+                      ]
+                    ]
+                  ],
+                  [
+                    "atom",
+                    "u"
+                  ]
+                ],
+                [
+                  "*",
+                  [
+                    "atom",
+                    "10"
+                  ],
+                  [
+                    "+",
+                    [
+                      "/",
+                      [
+                        "+",
+                        [
+                          "atom",
+                          "z"
+                        ],
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "y"
+                            ],
+                            [
+                              "/",
+                              [
+                                "+",
+                                [
+                                  "atom",
+                                  "x"
+                                ],
+                                [
+                                  "atom",
+                                  "1"
+                                ]
+                              ],
+                              [
+                                "atom",
+                                "10"
+                              ]
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ]
+                      ],
+                      [
+                        "atom",
+                        "10"
+                      ]
+                    ],
+                    [
+                      "/",
+                      [
+                        "+",
+                        [
+                          "atom",
+                          "z"
+                        ],
+                        [
+                          "atom",
+                          "u"
+                        ]
+                      ],
+                      [
+                        "atom",
+                        "10"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "/",
+                [
+                  "+",
+                  [
+                    "-",
+                    [
+                      "+",
+                      [
+                        "+",
+                        [
+                          "*",
+                          [
+                            "atom",
+                            "2"
+                          ],
+                          [
+                            "atom",
+                            "y"
+                          ]
+                        ],
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "x"
+                            ],
+                            [
+                              "atom",
+                              "1"
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ]
+                      ],
+                      [
+                        "/",
+                        [
+                          "+",
+                          [
+                            "atom",
+                            "z"
+                          ],
+                          [
+                            "atom",
+                            "u"
+                          ]
+                        ],
+                        [
+                          "atom",
+                          "10"
+                        ]
+                      ]
+                    ],
+                    [
+                      "*",
+                      [
+                        "atom",
+                        "10"
+                      ],
+                      [
+                        "+",
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "y"
+                            ],
+                            [
+                              "/",
+                              [
+                                "+",
+                                [
+                                  "atom",
+                                  "x"
+                                ],
+                                [
+                                  "atom",
+                                  "1"
+                                ]
+                              ],
+                              [
+                                "atom",
+                                "10"
+                              ]
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ],
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "y"
+                            ],
+                            [
+                              "/",
+                              [
+                                "+",
+                                [
+                                  "atom",
+                                  "z"
+                                ],
+                                [
+                                  "atom",
+                                  "u"
+                                ]
+                              ],
+                              [
+                                "atom",
+                                "10"
+                              ]
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "-",
+                        [
+                          "+",
+                          [
+                            "+",
+                            [
+                              "*",
+                              [
+                                "atom",
+                                "2"
+                              ],
+                              [
+                                "atom",
+                                "x"
+                              ]
+                            ],
+                            [
+                              "atom",
+                              "1"
+                            ]
+                          ],
+                          [
+                            "/",
+                            [
+                              "+",
+                              [
+                                "atom",
+                                "y"
+                              ],
+                              [
+                                "/",
+                                [
+                                  "+",
+                                  [
+                                    "atom",
+                                    "z"
+                                  ],
+                                  [
+                                    "atom",
+                                    "u"
+                                  ]
+                                ],
+                                [
+                                  "atom",
+                                  "10"
+                                ]
+                              ]
+                            ],
+                            [
+                              "atom",
+                              "10"
+                            ]
+                          ]
+                        ],
+                        [
+                          "*",
+                          [
+                            "atom",
+                            "10"
+                          ],
+                          [
+                            "+",
+                            [
+                              "/",
+                              [
+                                "+",
+                                [
+                                  "atom",
+                                  "x"
+                                ],
+                                [
+                                  "atom",
+                                  "1"
+                                ]
+                              ],
+                              [
+                                "atom",
+                                "10"
+                              ]
+                            ],
+                            [
+                              "/",
+                              [
+                                "+",
+                                [
+                                  "atom",
+                                  "x"
+                                ],
+                                [
+                                  "/",
+                                  [
+                                    "+",
+                                    [
+                                      "atom",
+                                      "y"
+                                    ],
+                                    [
+                                      "/",
+                                      [
+                                        "+",
+                                        [
+                                          "atom",
+                                          "z"
+                                        ],
+                                        [
+                                          "atom",
+                                          "u"
+                                        ]
+                                      ],
+                                      [
+                                        "atom",
+                                        "10"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "atom",
+                                    "10"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "atom",
+                                "10"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "/",
+                        [
+                          "+",
+                          [
+                            "-",
+                            [
+                              "+",
+                              [
+                                "*",
+                                [
+                                  "atom",
+                                  "2"
+                                ],
+                                [
+                                  "atom",
+                                  "a"
+                                ]
+                              ],
+                              [
+                                "/",
+                                [
+                                  "+",
+                                  [
+                                    "atom",
+                                    "x"
+                                  ],
+                                  [
+                                    "/",
+                                    [
+                                      "+",
+                                      [
+                                        "atom",
+                                        "y"
+                                      ],
+                                      [
+                                        "/",
+                                        [
+                                          "+",
+                                          [
+                                            "atom",
+                                            "z"
+                                          ],
+                                          [
+                                            "atom",
+                                            "u"
+                                          ]
+                                        ],
+                                        [
+                                          "atom",
+                                          "10"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "atom",
+                                      "10"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "atom",
+                                  "10"
+                                ]
+                              ]
+                            ],
+                            [
+                              "atom",
+                              "20"
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "1"
+                          ]
+                        ],
+                        [
+                          "atom",
+                          "10"
+                        ]
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ]
+                ],
+                [
+                  "atom",
+                  "10"
+                ]
+              ]
+            ],
+            [
+              "atom",
+              "10"
+            ]
+          ],
+          [
+            "/",
+            [
+              "+",
+              [
+                "-",
+                [
+                  "+",
+                  [
+                    "+",
+                    [
+                      "*",
+                      [
+                        "atom",
+                        "2"
+                      ],
+                      [
+                        "atom",
+                        "y"
+                      ]
+                    ],
+                    [
+                      "/",
+                      [
+                        "+",
+                        [
+                          "atom",
+                          "x"
+                        ],
+                        [
+                          "atom",
+                          "1"
+                        ]
+                      ],
+                      [
+                        "atom",
+                        "10"
+                      ]
+                    ]
+                  ],
+                  [
+                    "/",
+                    [
+                      "+",
+                      [
+                        "atom",
+                        "z"
+                      ],
+                      [
+                        "atom",
+                        "u"
+                      ]
+                    ],
+                    [
+                      "atom",
+                      "10"
+                    ]
+                  ]
+                ],
+                [
+                  "*",
+                  [
+                    "atom",
+                    "10"
+                  ],
+                  [
+                    "+",
+                    [
+                      "/",
+                      [
+                        "+",
+                        [
+                          "atom",
+                          "y"
+                        ],
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "x"
+                            ],
+                            [
+                              "atom",
+                              "1"
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ]
+                      ],
+                      [
+                        "atom",
+                        "10"
+                      ]
+                    ],
+                    [
+                      "/",
+                      [
+                        "+",
+                        [
+                          "atom",
+                          "y"
+                        ],
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "z"
+                            ],
+                            [
+                              "atom",
+                              "u"
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ]
+                      ],
+                      [
+                        "atom",
+                        "10"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "/",
+                [
+                  "+",
+                  [
+                    "-",
+                    [
+                      "+",
+                      [
+                        "+",
+                        [
+                          "*",
+                          [
+                            "atom",
+                            "2"
+                          ],
+                          [
+                            "atom",
+                            "z"
+                          ]
+                        ],
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "y"
+                            ],
+                            [
+                              "/",
+                              [
+                                "+",
+                                [
+                                  "atom",
+                                  "x"
+                                ],
+                                [
+                                  "atom",
+                                  "1"
+                                ]
+                              ],
+                              [
+                                "atom",
+                                "10"
+                              ]
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ]
+                      ],
+                      [
+                        "atom",
+                        "u"
+                      ]
+                    ],
+                    [
+                      "*",
+                      [
+                        "atom",
+                        "10"
+                      ],
+                      [
+                        "+",
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "z"
+                            ],
+                            [
+                              "/",
+                              [
+                                "+",
+                                [
+                                  "atom",
+                                  "y"
+                                ],
+                                [
+                                  "/",
+                                  [
+                                    "+",
+                                    [
+                                      "atom",
+                                      "x"
+                                    ],
+                                    [
+                                      "atom",
+                                      "1"
+                                    ]
+                                  ],
+                                  [
+                                    "atom",
+                                    "10"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "atom",
+                                "10"
+                              ]
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ],
+                        [
+                          "/",
+                          [
+                            "+",
+                            [
+                              "atom",
+                              "z"
+                            ],
+                            [
+                              "atom",
+                              "u"
+                            ]
+                          ],
+                          [
+                            "atom",
+                            "10"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "atom",
+                    "v"
+                  ]
+                ],
+                [
+                  "atom",
+                  "10"
+                ]
+              ]
+            ],
+            [
+              "atom",
+              "10"
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  "reviewer": {
+    "language": "JavaScript",
+    "source": "function reviewGeneralFifth(U, author, previousFourth, foundationBindings) {\n  const checks=[];\n  const same=(a,b)=>JSON.stringify(U.canon(a))===JSON.stringify(U.canon(b));\n  const add=(name,passed,evidence)=>checks.push({id:\"GF\"+String(checks.length+1).padStart(3,\"0\"),name,passed:!!passed,evidence});\n  const norm=s=>s.replace(/\\s+/g,\"\");\n  const a=author.body,source=a.selected_source.body;\n  const expectedSource={git_blob:\"133fea40f86a7cfaff2390546be4c9cdf89c73cd\",bytes:7842,sha256:\"cf63a3f9e12639430e98d5f7f99249467a3812e7e5b9c9a46337f2aa8887dbb1\"};\n  const expectedAuthor={git_blob:\"3058095ef84520aba1b49d6799d1743d2ffe5bf8\",bytes:19751,sha256:\"b4afb752f54d370c14467c176169b631a4f242c34804d9b23240ad1ec9c3c469\"};\n  add(\"Complete current author identity\",same(U.textPin(author.text),expectedAuthor),expectedAuthor);\n  add(\"Complete selected source identity\",same(U.textPin(source),expectedSource)&&same(a.selected_source.pin,expectedSource),expectedSource);\n  add(\"Author ordinary readback\",author.full_readback_verified===true,\"Retained complete original connector response; no repeat GET.\");\n  add(\"Sole project import\",same([...source.matchAll(/^import (.+)$/gm)].map(x=>x[1]),[\"P196.NeutralNineCap.AlternatingOverflowFourthCoefficient\"]),a.direct_imports);\n  add(\"Accepted fourth whole source identical\",a.accepted_fourth_source.body===previousFourth.selected_source.body&&same(U.textPin(a.accepted_fourth_source.body),previousFourth.selected_source.pin),previousFourth.selected_source.pin);\n  add(\"Foundation whole identity reused\",same(a.foundation.pin,foundationBindings[0].source_pin),a.foundation.pin);\n  const suppliers=[];\n  for(const r of a.complete_consumed_foundation_regions){\n    const old=foundationBindings.find(x=>x.name===r.name);\n    add(\"Original Foundation region \"+r.name,!!old&&same(U.textPin(r.body),r.pin)&&old.body===r.body&&old.start_utf8===r.start_utf8&&old.end_utf8===r.end_utf8&&same(old.pin,r.pin),{name:r.name,pin:r.pin,start_utf8:r.start_utf8,end_utf8:r.end_utf8,defining_namespace:old?.verified_defining_namespace});\n    if(old)suppliers.push(old);\n  }\n  for(const name of [\"Admissible\",\"nextWidth\",\"nextColumns\"]){\n    const old=foundationBindings.find(x=>x.name===name);\n    add(\"Retained definition \"+name,!!old&&same(U.textPin(old.body),old.pin)&&old.whole_source_locally_hash_verified===true,{pin:old?.pin,defining_namespace:old?.verified_defining_namespace});\n    if(old)suppliers.push(old);\n  }\n  const starts=[...source.matchAll(/^(?:(?:private|protected) )?(?:def|theorem|lemma) ([^\\s(:]+)/gm)];\n  const declarations=starts.map((m,i)=>{\n    let end=starts[i+1]?.index??source.length;\n    const tail=source.slice(m.index,end),cuts=[tail.indexOf(\"\\n/--\"),tail.indexOf(\"\\n#print axioms\"),tail.indexOf(\"\\nend \")].filter(x=>x>=0);\n    if(cuts.length)end=m.index+Math.min(...cuts);\n    while(end>m.index&&/\\s/.test(source[end-1]))end--;\n    const body=source.slice(m.index,end)+\"\\n\",headerEnd=body.indexOf(\" := by\");\n    return {name:m[1],visibility:m[0].startsWith(\"private \")?\"private\":\"public\",body,pin:U.textPin(body),start_utf8:U.utf8(source.slice(0,m.index)).length,end_utf8:U.utf8(source.slice(0,end)).length+1,header:headerEnd<0?body.split(\" :=\\n\")[0]:body.slice(0,headerEnd)};\n  });\n  add(\"Exact four own declarations\",same(declarations.map(x=>x.name),[\"flatFifth\",\"fifthStep\",\"actual_fifth_pair_values\",\"actual_pair_fifth_lift\"]),declarations.map(x=>({name:x.name,pin:x.pin,visibility:x.visibility})));\n  add(\"One public theorem\",declarations.filter(x=>x.visibility===\"public\"&&x.body.startsWith(\"theorem \")).length===1,\"actual_pair_fifth_lift\");\n  const sourceNoComments=source.replace(/\\/-[\\s\\S]*?-\\//g,\"\").replace(/--[^\\n]*/g,\"\");\n  add(\"No new decision or untrusted proof mechanism\",!/\\b(sorry|admit|axiom|native_decide|decide|unsafe|partial|run_tac|eval)\\b/.test(sourceNoComments),\"Source algebra only; no finite predicate or graph evaluation.\");\n  add(\"Exact proof options\",source.includes(\"set_option autoImplicit false\\nset_option Elab.async false\\nset_option maxHeartbeats 8000000\\nset_option maxRecDepth 20000\"),\"Inherited resource options; no native invocation.\");\n  add(\"Canonical namespace closure\",source.includes(\"namespace NeutralNineCap.AlternatingOverflowFifthCoefficient\\n\")&&source.endsWith(\"end NeutralNineCap.AlternatingOverflowFifthCoefficient\\n\"),a.selected_source.module);\n  const priv=declarations.find(x=>x.name===\"actual_fifth_pair_values\").body,pub=declarations.find(x=>x.name===\"actual_pair_fifth_lift\").body;\n  const present=(label,text,hay=source)=>add(label,norm(hay).includes(norm(text)),text);\n  present(\"Same original physical hypotheses\",`(L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hL : 5≤L) (hhead : q 0=8) (hsecond : 10≤q 1)\n    (hback : carry q (L-1)=1) (hflat : carry q L=0)\n    (hgrow : carry (nextColumns q L) L=1)`,pub);\n  present(\"Actual deeper ports use source width\",`let Q := nextColumns q L\n    let u := carry q (L-5)\n    let v := carry Q (L-5)`,pub);\n  present(\"Five exact public conclusions\",`carry q (L-4)=(q 4+u)/10 ∧\n    carry Q (L-4)=(Q 4+v)/10 ∧\n    Q 4=flatFifth (q 2) (q 3) (q 4) u ∧\n    nextColumns Q L 3=fourthStep (q 1) (q 2) (q 3)\n      ((q 4+u)/10) ((Q 4+v)/10) ∧\n    nextColumns Q L 4=fifthStep (q 1) (q 2) (q 3) (q 4) u v`,pub);\n  present(\"Intermediate actual width remains L\",\"have hw : nextWidth q L=L := by simp only [nextWidth,hflat,ite_true]\",priv);\n  present(\"Intermediate admissibility uses original theorem\",`have hQ : Admissible L Q := by\n    simpa only [hw] using NormalizationBridge.admissible_next q L hAd`,priv);\n  present(\"Original leading forward carry\",\"have hc1 : carry q 1=0 := by change (q 0+0)/10=0;rw [hhead]\",priv);\n  present(\"Original q1 bound and carry2\",`have ha := hAd.2.2.1 1 (by omega)\n  have hc2 : carry q 2=1 := by\n    change (q 1+carry q 1)/10=1\n    rw [hc1]\n    omega`,priv);\n  present(\"Forward carry3\",\"have hc3 : carry q 3=(q 2+1)/10\",priv);\n  present(\"Forward carry4\",\"have hc4 : carry q 4=(q 3+(q 2+1)/10)/10\",priv);\n  present(\"Forward carry5\",\"have hc5 : carry q 5=(q 4+(q 3+(q 2+1)/10)/10)/10\",priv);\n  present(\"Reverse fifth input index\",\"have hs4 : L-1-4=L-5 := by omega\",priv);\n  present(\"Induced original fourth port\",`have hu : u=(q 4+w)/10 := by\n    simpa only [hs4] using\n      (folded_carry_transition q L 4 (by omega) hAd.2.2.2.1).2`,priv);\n  present(\"Reverse third carry\",\"have hd : carry q (L-3)=(q 3+u)/10\",priv);\n  present(\"Reverse second carry\",\"have hb : carry q (L-2)=(q 2+(q 3+u)/10)/10\",priv);\n  present(\"Flat head equation uses original boundary\",\"change Q 0+10*(carry q 1+carry q L)=2*q 0+0+carry q (L-1) at he\",priv);\n  present(\"Flat original output1\",\"have hQ1eq : Q 1+20=2*q 1+(q 2+(q 3+u)/10)/10\",priv);\n  present(\"Flat original output2\",`have hQ2eq : Q 2+10*((q 2+1)/10+(q 2+(q 3+u)/10)/10)=\n      2*q 2+1+(q 3+u)/10`,priv);\n  present(\"Flat original output3\",`have hQ3eq : Q 3+10*((q 3+(q 2+1)/10)/10+(q 3+u)/10)=\n      2*q 3+(q 2+1)/10+u`,priv);\n  present(\"Flat original output4\",`have hQ4eq : Q 4+\n      10*((q 4+(q 3+(q 2+1)/10)/10)/10+u)=\n      2*q 4+(q 3+(q 2+1)/10)/10+w`,priv);\n  present(\"Flat fifth subtraction derived from exact equality\",`have hQ4 : Q 4=flatFifth (q 2) (q 3) (q 4) w := by\n    rw [hu] at hQ4eq\n    unfold flatFifth\n    omega`,priv);\n  present(\"Intermediate forward carry4\",\"have hQc4 : carry Q 4=(Q 3+(Q 2+(Q 1+1)/10)/10)/10\",priv);\n  present(\"Intermediate forward carry5\",\"have hQc5 : carry Q 5=(Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10\",priv);\n  present(\"Induced intermediate fourth port\",`have hv : v=(Q 4+z)/10 := by\n    simpa only [hs4] using\n      (folded_carry_transition Q L 4 (by omega) hQ.2.2.2.1).2`,priv);\n  present(\"Growing outer reflected carry\",\"have he : carry Q (L-3)=(Q 3+v)/10\",priv);\n  present(\"Growing original shift index\",\"have hGrow4 : L-4+1=L-3 := by omega\",priv);\n  present(\"Growing original output4 exact equality\",`have hR4eq : R 4+\n      10*((Q 4+(Q 3+(Q 2+(Q 1+1)/10)/10)/10)/10+(Q 3+v)/10)=\n      Q 4+Q 3+(Q 3+(Q 2+(Q 1+1)/10)/10)/10+v`,priv);\n  present(\"Growing supplier exact index4\",`have ht:=next_column_overflow_interior Q L 4\n      (by omega) (by omega) hQ.2.2.2.1 hg\n    simpa only [Nat.reduceAdd,Nat.reduceSub,hGrow4,hQc4,hQc5,he] using ht`,priv);\n  present(\"Final fifth substitution uses same original ports\",`rw [hR4,hv,hQ4,hQ3,hQ2,hQ1,hu]\n  rfl`,priv);\n  present(\"Public fourth output reuses accepted theorem\",`have h:=actual_pair_fourth_step L q hAd (by omega)\n      hhead hsecond hback hflat hgrow`,pub);\n  present(\"Public fourth replacement uses induced actual ports\",\"simpa only [hu4,hv4] using h\",pub);\n  present(\"Public conjunction uses same private pair proof\",`have hvalues:=actual_fifth_pair_values L q hAd hL\n    hhead hsecond hback hflat hgrow\n  exact ⟨hu4,hv4,hvalues.1,hfour,hvalues.2⟩`,pub);\n  const atom=x=>[\"atom\",String(x)],op=(o,x,y)=>[o,x,y],plus=(x,y)=>op(\"+\",x,y),minus=(x,y)=>op(\"-\",x,y),times=(x,y)=>op(\"*\",x,y),div=(x,y)=>op(\"/\",x,y);\n  function parse(expr,env,functions){\n    const tokens=expr.match(/[A-Za-z_][A-Za-z_0-9]*|\\d+|[()+\\-*/]/g)||[];\n    let at=0;\n    function primary(){\n      const t=tokens[at++];\n      if(t===\"(\"){const x=binary(0);if(tokens[at++]!==\")\")throw Error(\"Unclosed arithmetic group\");return x;}\n      if(!t)throw Error(\"Missing arithmetic atom\");\n      if(functions[t]){const args=functions[t].params.map(()=>primary());return functions[t].apply(args);}\n      if(t===\")\"||/^[+\\-*/]$/.test(t))throw Error(\"Unexpected arithmetic token \"+t);\n      return env[t]??atom(t);\n    }\n    const precedence={\"+\":1,\"-\":1,\"*\":2,\"/\":2};\n    function binary(min){\n      let lhs=primary();\n      while(precedence[tokens[at]]>=min){\n        const symbol=tokens[at++],p=precedence[symbol];\n        lhs=op(symbol,lhs,binary(p+1));\n      }\n      return lhs;\n    }\n    const result=binary(0);\n    if(at!==tokens.length)throw Error(\"Unconsumed arithmetic tokens\");\n    return result;\n  }\n  function definition(name,params,functions){\n    const body=declarations.find(x=>x.name===name).body;\n    const rhs=body.slice(body.indexOf(\" :=\\n\")+5).trim().split(\"\\n\").map(x=>x.trim());\n    return {params,apply(args){\n      const env=Object.fromEntries(params.map((p,i)=>[p,args[i]]));\n      for(const line of rhs.slice(0,-1)){\n        const m=/^let ([A-Za-z_0-9]+) := (.+)$/.exec(line);\n        if(!m)throw Error(\"Unexpected let region\");\n        env[m[1]]=parse(m[2],env,functions);\n      }\n      return parse(rhs.at(-1),env,functions);\n    }};\n  }\n  const flat=definition(\"flatFifth\",[\"x\",\"y\",\"z\",\"u\"],{});\n  const fifth=definition(\"fifthStep\",[\"a\",\"x\",\"y\",\"z\",\"u\",\"v\"],{flatFifth:flat});\n  const [a0,x,y,z,u,v]=[\"a\",\"x\",\"y\",\"z\",\"u\",\"v\"].map(atom),one=atom(1),ten=atom(10),two=atom(2),twenty=atom(20);\n  const c3=div(plus(x,one),ten),c4=div(plus(y,c3),ten),c5=div(plus(z,c4),ten);\n  const d4=div(plus(z,u),ten),d3=div(plus(y,d4),ten),d2=div(plus(x,d3),ten);\n  const A=minus(plus(times(two,a0),d2),twenty);\n  const X=minus(plus(plus(times(two,x),one),d3),times(ten,plus(c3,d2)));\n  const Y=minus(plus(plus(times(two,y),c3),d4),times(ten,plus(c4,d3)));\n  const Z=minus(plus(plus(times(two,z),c4),u),times(ten,plus(c5,d4)));\n  const Qc2=div(plus(A,one),ten),Qc3=div(plus(X,Qc2),ten),Qc4=div(plus(Y,Qc3),ten),Qc5=div(plus(Z,Qc4),ten);\n  const e4=div(plus(Z,v),ten),e3=div(plus(Y,e4),ten);\n  const R4=minus(plus(plus(plus(Z,Y),Qc4),e4),times(ten,plus(Qc5,e3)));\n  add(\"Flat formula exact symbolic substitution\",same(flat.apply([x,y,z,u]),Z),{method:\"Arithmetic syntax trees; no numeric substitution or evaluation\",expanded_tree_pin:U.textPin(JSON.stringify(Z))});\n  add(\"Growing formula exact symbolic substitution\",same(fifth.apply([a0,x,y,z,u,v]),R4),{method:\"Arithmetic syntax trees with the original truncating-subtraction grouping preserved\",expanded_tree_pin:U.textPin(JSON.stringify(R4))});\n  add(\"No independently chosen fourth ports\",!/\\(u v : Nat\\)/.test(declarations.find(x=>x.name===\"actual_pair_fifth_lift\").header)&&pub.includes(\"((q 4+u)/10) ((Q 4+v)/10)\"),\"The two public deeper ports are let-bound original carries.\");\n  add(\"Public endpoint keeps width5 bound\",pub.includes(\"(hL : 5≤L)\")&&!pub.includes(\"L+1\"),\"Every supplied emission index is strictly below L; the second step uses Q at width L.\");\n  add(\"Output aliases normalized before arithmetic\",priv.includes(\"change Q 0+10*\")&&[\"hQ1eq : Q 1\",\"hQ2eq : Q 2\",\"hQ3eq : Q 3\",\"hQ4eq : Q 4\",\"hR4eq : R 4\"].every(x=>priv.includes(x)),\"Every output value used by omega is explicitly typed with the same Q/R application as its conclusion.\");\n  add(\"Axiom command selects only current endpoint\",same([...source.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),[\"actual_pair_fifth_lift\"]),\"No native or imported accepted-stage execution performed here.\");\n  return {checks,declarations,suppliers,full_public_header:declarations.find(x=>x.name===\"actual_pair_fifth_lift\").header,symbolic_formula_bindings:{flat:Z,growing:R4},summary:{passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length}};\n}",
+    "pin": {
+      "git_blob": "f76c9592f0f5c43fabe16f635090abf0e16db599",
+      "bytes": 12982,
+      "sha256": "e0f3204c428c2b2c28b532b0cd7794ca191d33ddbda3703770199e2d25bf4252"
+    },
+    "execution": "57 metadata/static symbolic checks; no numeric state enumeration or Lean execution",
+    "preparation_history": "The first review-script wrapper had a JavaScript serialization SyntaxError before execution; the function declaration form corrected that wrapper. Subject and supplier bytes were unchanged."
+  },
+  "findings": [
+    {
+      "label": "Original rows and widths",
+      "statement": "Q is nextColumns q L and has the same width L because the first original carry is zero. Its original admissibility follows from admissible_next. The second carry is one, so the second output has width L+1; its interior equation is still evaluated with input width L."
+    },
+    {
+      "label": "Fifth coordinate convention",
+      "statement": "The fifth coefficient is index 4. Width at least 5 makes that coordinate an original interior coordinate in both input rows. No new leading coefficient or extended boundary is substituted for it."
+    },
+    {
+      "label": "Actual deeper reverse ports",
+      "statement": "The theorem binds u5=carry q (L-5) and v5=carry Q (L-5). Reflection at index 4 gives u4=(q 4+u5)/10 and v4=(Q 4+v5)/10. Thus the fourth ports are determined by the same two actual scans."
+    },
+    {
+      "label": "Growing reverse alignment",
+      "statement": "The original growing interior equation at index 4 uses the outgoing reverse carry at L-4+1=L-3, and the incoming reverse carry at L-4. The exact source has both indices in those roles."
+    },
+    {
+      "label": "Forward scan alignment",
+      "statement": "The original head 8 gives carry q 1=0; the retained coefficient bound and q 1>=10 give carry q 2=1. The remaining forward carries use the original recursion through q 2, q 3, q 4. Q 0=17 then starts the intermediate forward scan with carry Q 1=1."
+    },
+    {
+      "label": "Flat fifth formula",
+      "statement": "The syntax-tree substitution of original flat emission at index 4 is exactly flatFifth. Its natural subtraction is justified by the preceding exact additive equality; no cancellation rule over unconstrained naturals is assumed."
+    },
+    {
+      "label": "Growing fifth formula",
+      "statement": "The syntax-tree substitution of original growing emission at index 4 is exactly fifthStep, including the intermediate outputs at indices 1, 2, 3, 4 and both forward and reverse scans. The symbolic comparison preserves every natural subtraction and parenthesis; no coefficient assignments were evaluated."
+    },
+    {
+      "label": "Fourth-coordinate consistency",
+      "statement": "The public fourth-output clause invokes the already accepted actual_pair_fourth_step and rewrites its two actual ports by hu4/hv4. The accepted fourth proof and original native stages were reused, not executed or re-audited."
+    },
+    {
+      "label": "Lean alias interface",
+      "statement": "The new output equations and omega conclusions are all explicitly typed using the same Q or R applications. Q 0 is converted before arithmetic; the fifth flat equation preserves Q 4 across unfold flatFifth, and the growing equation preserves R 4. The earlier obstruction's mixed expanded/local-function goal pattern does not occur in these checked sites."
+    },
+    {
+      "label": "Namespaces and dependencies",
+      "statement": "All new calls resolve through the accepted FourthCoefficient import to the retained Foundation definitions. FoldedDecimal supplies both emission equations and folded_carry_transition; NormalizationBridge.admissible_next is fully qualified. There is no private-name macro or new runtime-module dependency."
+    },
+    {
+      "label": "Exact scope",
+      "statement": "This is a conditional exact one-pair lift for a physically admissible source with head 8, second coefficient at least 10, original reverse boundary carry 1, and original flat/grow carries 0/1. These hypotheses remain explicit; the theorem does not derive them from arbitrary initial data."
+    },
+    {
+      "label": "No realizability or persistence conclusion",
+      "statement": "The source does not assert that arbitrary scalar graph edges, fourth cycles, collars, caps, or complete histories are realizable. The deeper ports are actual carries, and no temporal wrap, periodic return or all-time stock hypothesis is added or discharged."
+    },
+    {
+      "label": "Native qualification",
+      "statement": "The current source remains uncompiled in this review. The 57 checks establish source identity, exact supplier bindings, formula alignment and static interfaces only. Root retains first native scheduling and acceptance."
+    }
+  ],
+  "operations": {
+    "source_modifications": 0,
+    "new_lean_invocations": 0,
+    "accepted_native_replays": 0,
+    "predicate_evaluations": 0,
+    "graph_evaluations": 0,
+    "provider_acquisitions": 0,
+    "binary_gets": 0,
+    "branch_ref_mutations": 0,
+    "executor_calls": 0,
+    "ordinary_author_gets": 1
+  },
+  "current_source_native_status": "PENDING_ROOT_INITIAL_NATIVE",
+  "publication_qualification": "The original author and selected source are already ordinary published/readback verified. This independent peer is a new immutable text artifact; it does not confer native acceptance."
+}

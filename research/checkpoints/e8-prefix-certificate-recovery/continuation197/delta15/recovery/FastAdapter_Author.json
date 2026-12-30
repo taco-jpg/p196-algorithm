@@ -1,0 +1,613 @@
+{
+  "schema": "p196.fast-local-runtime-adapter-author.v1",
+  "status": "PREPARED_DRAFT_HELD_EXECUTOR_VALIDATION_AND_RUNTIME_MANIFEST_RECONCILIATION",
+  "owner": "/root/recovered_frontier",
+  "selected_adapter": {
+    "name": "FastLocalGateAdapterDraft02.py",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/fast_local_runtime_adapter/FastLocalGateAdapterDraft02.py",
+    "pin": {
+      "git_blob": "03b5f5a5bbf8a50f32535364fadfce592664ba1f",
+      "bytes": 23908,
+      "sha256": "acd384496ffcaf071465a011f7667ce20816c63052478d6b2dc2d66c3d1630b5"
+    },
+    "full_readback_verified": true
+  },
+  "local_write": {
+    "initial_draft_pin": {
+      "git_blob": "aefa330624b8698c0fb7a043e9b85aaef680f32f",
+      "bytes": 20639,
+      "sha256": "1bc6922a6df44e46d6b371812adde5e7c339164767a17f70237af122dd4eaf30"
+    },
+    "path": "/workspace/scratch/p196-frontier197-fast-runtime/fast_local_gate_adapter.py",
+    "reported_error": "Failed to write file, then environment explicitly offline",
+    "completion": "UNCONFIRMED_DO_NOT_RETRY_BEFORE_RECONCILIATION",
+    "selected_draft02_write_attempted": false
+  },
+  "complete_initial_unexecuted_draft": "#!/usr/bin/env python3\n\"\"\"Exact local staging for one explicitly selected NEW/strict-failed Gate02 attempt.\nNo downloads, provider builds, version probes, automatic retries, or gate edits.\nDefault action validates metadata only. Only --execute starts the frozen gate.\n\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport argparse, copy, hashlib, json, os, re, shutil, signal, stat, subprocess, sys, tempfile, time\n\nGATE_SHA = \"56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b\"\nLEAN_SHA = \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\"\nCHECKER_SHA = \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"\nRESTORED = \"EXACT_ACCEPTED_SOURCE_OBJECT_PAIRS_RESTORED_NO_OLD_PROOF_REPEAT\"\nMAX_PAYLOAD = 2 * 1024**3\nMEMORY_RESERVE = 512 * 1024**2\nOUTPUT_RESERVE = 256 * 1024**2\nPRELOAD_SECONDS = 900\nCHUNK = 1024**2\n\ndef safe_relative(value):\n    p = PurePosixPath(value)\n    if not value or p.is_absolute() or \"\\\\\" in value or any(x in (\"\", \".\", \"..\") for x in value.split(\"/\")):\n        raise ValueError(\"Unsafe relative path\")\n    return p\n\ndef pin(path):\n    p = Path(path); before = p.stat()\n    if not stat.S_ISREG(before.st_mode):\n        raise ValueError(\"Expected regular input: \" + str(p))\n    h = hashlib.sha256()\n    g = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    with p.open(\"rb\") as f:\n        for block in iter(lambda: f.read(CHUNK), b\"\"):\n            h.update(block); g.update(block)\n    after = p.stat()\n    if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) != (\n            after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns):\n        raise ValueError(\"File changed during read: \" + str(p))\n    return {\"bytes\": before.st_size, \"sha256\": h.hexdigest(), \"git_blob\": g.hexdigest()}\n\ndef matches(got, expected):\n    return all(got[k] == expected[k] for k in (\"bytes\", \"sha256\")) and (\n        \"git_blob\" not in expected or got[\"git_blob\"] == expected[\"git_blob\"])\n\ndef require_pin(path, expected):\n    actual = pin(path)\n    if not matches(actual, expected):\n        raise ValueError(\"Identity mismatch: \" + str(path))\n    return actual\n\ndef save(path, value):\n    p = Path(path); p.parent.mkdir(parents=True, exist_ok=True)\n    data = (json.dumps(value, indent=2, sort_keys=True) + \"\\n\").encode()\n    temp = p.with_name(p.name + \".writing\")\n    with temp.open(\"wb\") as f:\n        f.write(data); f.flush(); os.fsync(f.fileno())\n    os.replace(temp, p)\n    if p.read_bytes() != data:\n        raise ValueError(\"Persistent JSON readback mismatch\")\n    return pin(p)\n\ndef load_bound(item):\n    require_pin(item[\"path\"], item[\"pin\"])\n    return json.loads(Path(item[\"path\"]).read_bytes())\n\ndef copy_exact(source, destination, expected, executable=False, overwrite=False):\n    source, destination = Path(source), Path(destination)\n    if destination.exists() and not overwrite:\n        raise FileExistsError(str(destination))\n    destination.parent.mkdir(parents=True, exist_ok=True)\n    before = source.stat()\n    if not stat.S_ISREG(before.st_mode) or before.st_size != expected[\"bytes\"]:\n        raise ValueError(\"Source size/type mismatch\")\n    tmp = destination.with_name(destination.name + \".copying\")\n    h = hashlib.sha256()\n    g = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    count = 0\n    try:\n        with source.open(\"rb\") as src, tmp.open(\"xb\") as dst:\n            for block in iter(lambda: src.read(CHUNK), b\"\"):\n                count += len(block); h.update(block); g.update(block); dst.write(block)\n            dst.flush(); os.fsync(dst.fileno())\n        after = source.stat()\n        actual = {\"bytes\": count, \"sha256\": h.hexdigest(), \"git_blob\": g.hexdigest()}\n        if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) != (\n                after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns):\n            raise ValueError(\"Input changed while copied\")\n        if not matches(actual, expected):\n            raise ValueError(\"Copied input differs from authority\")\n        require_pin(tmp, expected)\n        os.chmod(tmp, 0o555 if executable else 0o444)\n        os.replace(tmp, destination)\n        require_pin(destination, expected)\n        return actual\n    finally:\n        if tmp.exists():\n            tmp.unlink()\n\ndef reject_active_or_passed(row, original_root):\n    folder = original_root / \"evidence\" / row[\"short\"]\n    if not folder.exists():\n        return\n    for p in folder.glob(\"*/RESULT.json\"):\n        old = json.loads(p.read_bytes())\n        if old.get(\"module\") != row[\"module\"]:\n            raise ValueError(\"Conflicting prior module receipt\")\n        stages = old.get(\"stages\", [])\n        if old.get(\"status\") != \"STRICT_BUILD_FAILED_NO_ACCEPTANCE\":\n            raise ValueError(\"Prior active, accepted, or non-strict-failed attempt must not be selected\")\n        if not stages or stages[0].get(\"status\") != \"FAILED\":\n            raise ValueError(\"Prior receipt does not establish an actual strict failure\")\n\ndef validate(request):\n    if request[\"status\"] != \"FROZEN_NEW_OR_STRICT_FAILED_ONLY\":\n        raise ValueError(\"A frozen Root selection is required\")\n    plan = load_bound(request[\"plan\"])\n    restored = load_bound(request[\"restoration\"])\n    runtime = load_bound(request[\"runtime_manifest\"])\n    gate_pin = require_pin(request[\"gate\"][\"path\"], request[\"gate\"][\"pin\"])\n    if gate_pin[\"sha256\"] != GATE_SHA:\n        raise ValueError(\"Gate02 bytes changed\")\n    if restored[\"status\"] != RESTORED or restored[\"module_count\"] != plan[\"accepted_module_count\"]:\n        raise ValueError(\"Restoration contract mismatch\")\n    files = restored[\"files\"]\n    if len(files) != 2 * plan[\"accepted_module_count\"]:\n        raise ValueError(\"Incomplete accepted source/object pairs\")\n    paths, pairs = set(), {}\n    for f in files:\n        relative = str(safe_relative(f[\"relative\"]))\n        if relative in paths or relative.split(\"/\")[0] not in (\"sources\", \"objects\"):\n            raise ValueError(\"Duplicate or unexpected provider path\")\n        paths.add(relative)\n        pairs.setdefault(f[\"module\"], set()).add(f[\"kind\"])\n        suffix = \".lean\" if f[\"kind\"] == \"source\" else \".olean\" if f[\"kind\"] == \"object\" else None\n        prefix = \"sources/\" if f[\"kind\"] == \"source\" else \"objects/\"\n        if suffix is None or relative != prefix + f[\"module\"].replace(\".\", \"/\") + suffix:\n            raise ValueError(\"Provider module/path mismatch\")\n    if len(pairs) != plan[\"accepted_module_count\"] or any(v != {\"source\", \"object\"} for v in pairs.values()):\n        raise ValueError(\"Provider pair mismatch\")\n    selection = request[\"selection\"]\n    start, count = selection[\"start\"], selection[\"count\"]\n    if not isinstance(start, int) or not isinstance(count, int) or start < 0 or count < 1:\n        raise ValueError(\"Invalid selected interval\")\n    rows = plan[\"modules\"][start:start+count]\n    if len(rows) != count or len(selection[\"eligibility\"]) != count:\n        raise ValueError(\"Selection out of bounds\")\n    root = Path(request[\"original_root\"]).resolve()\n    if root != Path(request[\"plan\"][\"path\"]).resolve().parent:\n        raise ValueError(\"Original plan/root mismatch\")\n    excluded = set(request[\"excluded_active_source_sha256\"])\n    for row, authority in zip(rows, selection[\"eligibility\"]):\n        if row[\"module\"] in pairs or authority[\"module\"] != row[\"module\"] or authority[\"source_pin\"] != row[\"source_pin\"]:\n            raise ValueError(\"Accepted or differently authorized target\")\n        if row[\"source_pin\"][\"sha256\"] in excluded:\n            raise ValueError(\"Target is explicitly active elsewhere\")\n        relative = str(safe_relative(row[\"relative\"]))\n        if relative != row[\"module\"].replace(\".\", \"/\") + \".lean\":\n            raise ValueError(\"Target module/path mismatch\")\n        require_pin(root / \"sources\" / relative, row[\"source_pin\"])\n        if (root / \"objects\" / (row[\"module\"].replace(\".\", \"/\") + \".olean\")).exists():\n            raise ValueError(\"A target object already exists; no automatic replay/rebuild\")\n        reject_active_or_passed(row, root)\n        if authority[\"state\"] == \"STRICT_FAILED\":\n            failed = load_bound(authority[\"failure_receipt\"])\n            if failed.get(\"source\") != row[\"source_pin\"] or failed.get(\"module\") != row[\"module\"]:\n                raise ValueError(\"Failure belongs to another source\")\n            if failed.get(\"status\") != \"STRICT_BUILD_FAILED_NO_ACCEPTANCE\" or not failed.get(\"stages\") or failed[\"stages\"][0].get(\"status\") != \"FAILED\":\n                raise ValueError(\"Actual strict failure not established\")\n        elif authority[\"state\"] != \"NEVER_ENTERED\":\n            raise ValueError(\"Only new or actually strict-failed targets are allowed\")\n    if not re.fullmatch(r\"[A-Za-z0-9_-]+\", selection[\"attempt\"]):\n        raise ValueError(\"Unsafe attempt name\")\n    cpus = sorted(os.sched_getaffinity(0))\n    if not 0 <= selection[\"cpu_index\"] < len(cpus):\n        raise ValueError(\"CPU index is outside the original affinity\")\n    if runtime[\"status\"] != \"EXACT_AUTHORIZED_RUNTIME_LEAVES_NO_NATIVE\":\n        raise ValueError(\"Runtime manifest is not complete\")\n    runtime_rows = runtime[\"rows\"]\n    rpaths = [str(safe_relative(x[\"relative\"])) for x in runtime_rows]\n    if len(rpaths) != len(set(rpaths)) or len(runtime_rows) != runtime[\"runtime_leaf_count\"]:\n        raise ValueError(\"Runtime manifest duplicate/count error\")\n    if any(not (p == \"bin/lean\" or p.startswith(\"lib/lean/\") and p.endswith((\".olean\", \".so\"))) for p in rpaths):\n        raise ValueError(\"Unexpected runtime file type\")\n    lean = next(x for x in runtime_rows if x[\"relative\"] == \"bin/lean\")\n    if lean[\"sha256\"] != LEAN_SHA or runtime[\"checker\"][\"sha256\"] != CHECKER_SHA:\n        raise ValueError(\"Original compiler/checker identity changed\")\n    if plan[\"runtime\"][\"lean_sha256\"] != LEAN_SHA or plan[\"runtime\"][\"checker_sha256\"] != CHECKER_SHA:\n        raise ValueError(\"Plan tool identity changed\")\n    payload = sum(x[\"bytes\"] for x in runtime_rows) + runtime[\"checker\"][\"bytes\"] + sum(x[\"bytes\"] for x in files) + sum(x[\"source_pin\"][\"bytes\"] for x in rows) + gate_pin[\"bytes\"]\n    if payload > MAX_PAYLOAD:\n        raise ValueError(\"Preload exceeds the fixed 2 GiB payload bound\")\n    return plan, restored, runtime, rows, payload\n\ndef available_memory():\n    values = dict(line.split(\":\", 1) for line in Path(\"/proc/meminfo\").read_text().splitlines())\n    return int(values[\"MemAvailable\"].split()[0]) * 1024\n\ndef tmpfs_base(path):\n    base = Path(path).resolve()\n    if str(base) not in (\"/tmp\", \"/dev/shm\"):\n        raise ValueError(\"Fast base must be the explicit /tmp or /dev/shm mount\")\n    matches_mount = any(fields[1] == str(base) and fields[2] == \"tmpfs\"\n                        for fields in (line.split() for line in Path(\"/proc/mounts\").read_text().splitlines()))\n    if not matches_mount:\n        raise ValueError(\"Fast base is not the observed tmpfs mount\")\n    return base\n\ndef export_snapshot(fast, output, input_relatives, prior, terminal=False):\n    records, errors = dict(prior), []\n    for p in sorted(fast.rglob(\"*\")):\n        if not p.is_file():\n            continue\n        relative = str(p.relative_to(fast))\n        if relative.startswith(\"runtime/\") or relative in input_relatives or relative.endswith((\".copying\", \".writing\")):\n            continue\n        if p.is_symlink():\n            errors.append({\"relative\": relative, \"error\": \"Unexpected output symlink\"}); continue\n        try:\n            got = pin(p)\n            if relative in records and records[relative][\"pin\"] == got:\n                continue\n            target = output / \"original_outputs\" / relative\n            copy_exact(p, target, got, overwrite=True)\n            records[relative] = {\"original_path\": str(p), \"persistent_path\": str(target), \"pin\": got,\n                                 \"full_readback_verified\": True}\n        except (OSError, ValueError) as exc:\n            errors.append({\"relative\": relative, \"error\": str(exc)})\n    save(output / \"EXPORT_MANIFEST.json\", {\"status\": \"FINAL\" if terminal and not errors else \"SNAPSHOT\",\n         \"files\": records, \"errors\": errors, \"original_receipt_paths_rewritten\": False})\n    if terminal and errors:\n        raise RuntimeError(\"Final output export incomplete; tmpfs retained\")\n    return records\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--request\", required=True)\n    parser.add_argument(\"--execute\", action=\"store_true\")\n    args = parser.parse_args()\n    request_bytes = Path(args.request).read_bytes()\n    request = json.loads(request_bytes)\n    plan, restored, runtime, selected, payload = validate(request)\n    base = tmpfs_base(request[\"fast_base\"])\n    free = os.statvfs(base).f_bavail * os.statvfs(base).f_frsize\n    memory = available_memory()\n    capacity = {\"payload_bytes\": payload, \"tmpfs_free_bytes\": free, \"mem_available_bytes\": memory,\n                \"memory_reserve_bytes\": MEMORY_RESERVE, \"output_reserve_bytes\": OUTPUT_RESERVE,\n                \"adequate\": free >= payload + OUTPUT_RESERVE and memory >= payload + MEMORY_RESERVE}\n    if not args.execute:\n        print(json.dumps({\"status\": \"VALIDATED_NO_NATIVE\", \"capacity\": capacity,\n                          \"selected_modules\": [x[\"module\"] for x in selected],\n                          \"gate_sha256\": GATE_SHA}), flush=True)\n        return 0\n    if not capacity[\"adequate\"]:\n        raise RuntimeError(\"Insufficient measured tmpfs/memory headroom; no native started\")\n    output = Path(request[\"output_root\"]).resolve()\n    if output == Path(request[\"original_root\"]).resolve() or not str(output).startswith(\"/workspace/\"):\n        raise ValueError(\"Export must be a distinct owned workspace path\")\n    output.mkdir(parents=True, exist_ok=False)\n    with (output / \"EXECUTION_INTENT.json\").open(\"x\") as f:\n        json.dump({\"status\": \"PRELOAD_ONLY\", \"request_pin\": pin(args.request), \"pid\": os.getpid(),\n                   \"capacity\": capacity, \"native_started\": False}, f, indent=2)\n        f.flush(); os.fsync(f.fileno())\n    fast = Path(tempfile.mkdtemp(prefix=\"p196-fast-gate-\", dir=base))\n    save(output / \"FAST_ROOT.json\", {\"path\": str(fast), \"owned_by_this_attempt\": True,\n                                    \"automatic_cleanup\": False})\n    original_root = Path(request[\"original_root\"])\n    for name, item in ((\"PLAN.original.json\", request[\"plan\"]), (\"RESTORE.original.json\", request[\"restoration\"]),\n                       (\"RuntimeManifest.original.json\", request[\"runtime_manifest\"])):\n        copy_exact(item[\"path\"], output / \"inputs\" / name, item[\"pin\"])\n    copy_exact(args.request, output / \"inputs\" / \"REQUEST.original.json\", pin(args.request))\n    staging, inputs, exports = [], set(), {}\n    process = None\n    start = time.monotonic()\n    def deadline(_sig, _frame):\n        raise TimeoutError(\"Preload exceeded900 seconds; no native started\")\n    old_alarm = signal.signal(signal.SIGALRM, deadline)\n    signal.setitimer(signal.ITIMER_REAL, PRELOAD_SECONDS)\n    try:\n        for row in runtime[\"rows\"]:\n            dest = fast / \"runtime\" / row[\"relative\"]\n            actual = copy_exact(row[\"source\"], dest, row, executable=row[\"relative\"] == \"bin/lean\")\n            staging.append({\"kind\": \"runtime\", \"relative\": \"runtime/\" + row[\"relative\"], \"pin\": actual})\n        checker = runtime[\"checker\"]\n        copy_exact(checker[\"path\"], fast / \"runtime/bin/lean4checker\", checker, executable=True)\n        derived_restore = copy.deepcopy(restored)\n        for original, row in zip(restored[\"files\"], derived_restore[\"files\"]):\n            relative = str(safe_relative(original[\"relative\"]))\n            got = copy_exact(original[\"local\"], fast / relative, original)\n            row[\"local\"] = str(fast / relative)\n            inputs.add(relative); staging.append({\"kind\": \"accepted\", \"relative\": relative, \"pin\": got})\n        derived_restore[\"restoration_method\"] = \"Exact verified local byte copies; original restoration receipt preserved separately\"\n        for row in selected:\n            relative = \"sources/\" + row[\"relative\"]\n            got = copy_exact(original_root / relative, fast / relative, row[\"source_pin\"])\n            staging.append({\"kind\": \"new_source\", \"relative\": relative, \"pin\": got})\n        copy_exact(request[\"gate\"][\"path\"], fast / \"gate.py\", request[\"gate\"][\"pin\"])\n        derived_plan = copy.deepcopy(plan)\n        derived_plan[\"runtime\"][\"lean\"] = str(fast / \"runtime/bin/lean\")\n        derived_plan[\"runtime\"][\"checker\"] = str(fast / \"runtime/bin/lean4checker\")\n        save(fast / \"PLAN.json\", derived_plan)\n        save(fast / \"RESTORE_RECEIPT.json\", derived_restore)\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        signal.signal(signal.SIGALRM, old_alarm)\n        save(output / \"STAGING_RECEIPT.json\", {\"status\": \"EXACT_BYTES_READY_NO_OLD_PROOF_REPEAT\",\n             \"files\": staging, \"runtime_manifest\": request[\"runtime_manifest\"][\"pin\"],\n             \"original_plan\": request[\"plan\"][\"pin\"], \"derived_plan\": pin(fast / \"PLAN.json\"),\n             \"original_restore\": request[\"restoration\"][\"pin\"],\n             \"derived_restore\": pin(fast / \"RESTORE_RECEIPT.json\"),\n             \"allowed_plan_delta\": [\"runtime.lean\", \"runtime.checker\"],\n             \"allowed_restore_delta\": [\"files[*].local\", \"restoration_method\"],\n             \"gate_unchanged\": GATE_SHA, \"seconds\": time.monotonic()-start})\n        exports = export_snapshot(fast, output, inputs, exports)\n        selection = request[\"selection\"]\n        command = [sys.executable, str(fast / \"gate.py\"), \"--plan\", str(fast / \"PLAN.json\"),\n                   \"--start\", str(selection[\"start\"]), \"--count\", str(selection[\"count\"]),\n                   \"--attempt\", selection[\"attempt\"], \"--cpu-index\", str(selection[\"cpu_index\"])]\n        env = os.environ.copy()\n        if env.get(\"LD_PRELOAD\"):\n            raise ValueError(\"Unqualified LD_PRELOAD; no native started\")\n        env[\"P196_ROOT\"] = str(fast)\n        env[\"LEAN_SYSROOT\"] = str(fast / \"runtime\")\n        env[\"LD_LIBRARY_PATH\"] = str(fast / \"runtime/lib/lean\") + \":\" + str(fast / \"runtime/lib\")\n        env[\"PYTHONDONTWRITEBYTECODE\"] = \"1\"\n        save(output / \"NATIVE_INTENT.json\", {\"argv\": command, \"cwd\": str(fast),\n             \"environment_paths\": {k: env[k] for k in (\"P196_ROOT\", \"LEAN_SYSROOT\", \"LD_LIBRARY_PATH\")},\n             \"gate_sha256\": GATE_SHA, \"automatic_retry\": False, \"resume_build\": False})\n        with (fast / \"gate.stdout.log\").open(\"xb\") as stream:\n            process = subprocess.Popen(command, cwd=fast, env=env, stdout=stream,\n                                       stderr=subprocess.STDOUT, start_new_session=True)\n            def stop_own_gate(_sig, _frame):\n                # Gate02's KeyboardInterrupt cleanup terminates only its own stage process.\n                if process.poll() is None:\n                    process.send_signal(signal.SIGINT)\n            signal.signal(signal.SIGINT, stop_own_gate)\n            signal.signal(signal.SIGTERM, stop_own_gate)\n            save(output / \"NATIVE_STARTED.json\", {\"gate_pid\": process.pid,\n                 \"fast_root\": str(fast), \"native_started\": True})\n            while process.poll() is None:\n                try:\n                    process.wait(timeout=5)\n                except subprocess.TimeoutExpired:\n                    exports = export_snapshot(fast, output, inputs, exports)\n            code = process.wait()\n        for row in derived_restore[\"files\"]:\n            require_pin(row[\"local\"], row)\n        exports = export_snapshot(fast, output, inputs, exports, terminal=True)\n        save(output / \"ADAPTER_RESULT.json\", {\"status\": \"GATE_EXITED_OUTPUTS_EXPORTED\",\n             \"gate_exit_code\": code, \"native_started\": True, \"fast_root_retained\": str(fast),\n             \"accepted_inputs_unchanged\": True, \"export_manifest_pin\": pin(output / \"EXPORT_MANIFEST.json\"),\n             \"proof_acceptance\": \"ONLY_ORIGINAL_GATE_RECEIPTS_AND_ROOT_ADMISSION\"})\n        return code\n    except BaseException as exc:\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        try:\n            exports = export_snapshot(fast, output, inputs, exports, terminal=False)\n        finally:\n            save(output / \"ADAPTER_ERROR.json\", {\"status\": \"PRESERVED_NO_AUTOMATIC_RETRY\",\n                 \"error_type\": type(exc).__name__, \"error\": str(exc), \"fast_root\": str(fast),\n                 \"gate_pid\": process.pid if process else None,\n                 \"gate_running\": process is not None and process.poll() is None,\n                 \"native_started\": process is not None})\n        raise\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+  "exact_nine_group_delta": {
+    "before": {
+      "git_blob": "aefa330624b8698c0fb7a043e9b85aaef680f32f",
+      "bytes": 20639,
+      "sha256": "1bc6922a6df44e46d6b371812adde5e7c339164767a17f70237af122dd4eaf30"
+    },
+    "after": {
+      "git_blob": "03b5f5a5bbf8a50f32535364fadfce592664ba1f",
+      "bytes": 23908,
+      "sha256": "acd384496ffcaf071465a011f7667ce20816c63052478d6b2dc2d66c3d1630b5"
+    },
+    "groups": [
+      {
+        "label": "fixed_runtime_shape_roots_unknown_originals",
+        "before": "CHUNK = 1024**2\n",
+        "after": "CHUNK = 1024**2\nRUNTIME_SHAPE_SHA = \"3e2cc5abc7f35494a8ff5fc5c71b804e71c854c8cfc2a96b6fae6ad72a4bd16d\"\nOFFICIAL_RUNTIME = \"/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux\"\nALTERNATE_RUNTIME = \"/workspace/scratch/02f47ca1bccf/p196-root95-runtime-recovery147/lean-4.19.0-linux\"\nQUARANTINED_ORIGINALS = {\n  \"P196.NeutralNineCap.AlternatingOverflowFiniteJointPath\": {\n    \"bytes\": 4766,\n    \"git_blob\": \"66f3d8a5bed4e28c987707cb38b15aed3e763d97\",\n    \"sha256\": \"fdcb7ebd1b3b137808a02fe69ee881fe3f369782ec38a648b0fae7db56550db9\"\n  },\n  \"P196.NeutralNineCap.AlternatingOverflowFiniteWidth\": {\n    \"bytes\": 1577,\n    \"git_blob\": \"49d10fa4c59b88096c55e66d17e4e503ecbefb60\",\n    \"sha256\": \"6c7c64a77dab5e0212f82b64fd81b5f7bd3bd42e429c46ecaa7e3e388c0848b9\"\n  }\n}\n"
+      },
+      {
+        "label": "copy_temp_ownership",
+        "before": "    count = 0\n    try:\n        with source.open(\"rb\") as src, tmp.open(\"xb\") as dst:\n",
+        "after": "    count = 0\n    created_tmp = False\n    try:\n        with source.open(\"rb\") as src, tmp.open(\"xb\") as dst:\n            created_tmp = True\n"
+      },
+      {
+        "label": "preserve_preexisting_copy_temp",
+        "before": "    finally:\n        if tmp.exists():\n            tmp.unlink()\n",
+        "after": "    finally:\n        if created_tmp and tmp.exists():\n            tmp.unlink()\n"
+      },
+      {
+        "label": "unresolved_original_quarantine",
+        "before": "        if row[\"source_pin\"][\"sha256\"] in excluded:\n            raise ValueError(\"Target is explicitly active elsewhere\")\n",
+        "after": "        if row[\"source_pin\"][\"sha256\"] in excluded:\n            raise ValueError(\"Target is explicitly active or unresolved elsewhere\")\n        if row[\"module\"] in QUARANTINED_ORIGINALS:\n            release = load_bound(authority[\"original_terminal_failure\"])\n            if release.get(\"module\") != row[\"module\"] or release.get(\"source\") != QUARANTINED_ORIGINALS[row[\"module\"]]:\n                raise ValueError(\"Unknown original attempt was not discharged by its exact receipt\")\n            if release.get(\"status\") != \"STRICT_BUILD_FAILED_NO_ACCEPTANCE\" or not release.get(\"stages\") or release[\"stages\"][0].get(\"status\") != \"FAILED\":\n                raise ValueError(\"Do not duplicate either unresolved original gate\")\n"
+      },
+      {
+        "label": "runtime_exact_inventory_and_read_scope",
+        "before": "    runtime_rows = runtime[\"rows\"]\n    rpaths = [str(safe_relative(x[\"relative\"])) for x in runtime_rows]\n",
+        "after": "    runtime_rows = runtime[\"rows\"]\n    if runtime[\"official_root\"] != OFFICIAL_RUNTIME or runtime[\"alternate_root\"] != ALTERNATE_RUNTIME:\n        raise ValueError(\"Runtime source roots differ from the authorized inventory\")\n    shape = json.dumps([[r[\"relative\"], r[\"bytes\"]] for r in runtime_rows], separators=(\",\", \":\")).encode()\n    if hashlib.sha256(shape).hexdigest() != RUNTIME_SHAPE_SHA:\n        raise ValueError(\"Runtime leaf set or size inventory differs from the frozen catalog\")\n    for row in runtime_rows:\n        relative = str(safe_relative(row[\"relative\"]))\n        if row[\"source\"] != ALTERNATE_RUNTIME + \"/\" + relative or row[\"official_source\"] != OFFICIAL_RUNTIME + \"/\" + relative:\n            raise ValueError(\"Runtime leaf is outside the bound local roots\")\n    rpaths = [str(safe_relative(x[\"relative\"])) for x in runtime_rows]\n"
+      },
+      {
+        "label": "persistent_export_capacity",
+        "before": "    memory = available_memory()\n    capacity = {\"payload_bytes\": payload, \"tmpfs_free_bytes\": free, \"mem_available_bytes\": memory,\n                \"memory_reserve_bytes\": MEMORY_RESERVE, \"output_reserve_bytes\": OUTPUT_RESERVE,\n                \"adequate\": free >= payload + OUTPUT_RESERVE and memory >= payload + MEMORY_RESERVE}\n",
+        "after": "    memory = available_memory()\n    export_parent = Path(request[\"output_root\"]).resolve().parent\n    while not export_parent.exists():\n        export_parent = export_parent.parent\n    export_stat = os.statvfs(export_parent)\n    export_free = export_stat.f_bavail * export_stat.f_frsize\n    capacity = {\"payload_bytes\": payload, \"tmpfs_free_bytes\": free, \"mem_available_bytes\": memory,\n                \"workspace_free_bytes\": export_free,\n                \"memory_reserve_bytes\": MEMORY_RESERVE, \"output_reserve_bytes\": OUTPUT_RESERVE,\n                \"adequate\": free >= payload + OUTPUT_RESERVE and memory >= payload + MEMORY_RESERVE\n                    and export_free >= OUTPUT_RESERVE}\n"
+      },
+      {
+        "label": "bounded_preload_progress_and_memory_recheck",
+        "before": "        for row in runtime[\"rows\"]:\n            dest = fast / \"runtime\" / row[\"relative\"]\n",
+        "after": "        for index, row in enumerate(runtime[\"rows\"]):\n            if index % 25 == 0:\n                if available_memory() < MEMORY_RESERVE + row[\"bytes\"]:\n                    raise MemoryError(\"Concurrent memory pressure; preload stopped before a new gate\")\n                save(output / \"STAGING_PROGRESS.json\", {\"status\": \"PRELOAD_ONLY\", \"completed\": index,\n                     \"total\": len(runtime[\"rows\"]), \"seconds\": time.monotonic()-start,\n                     \"native_started\": False})\n            dest = fast / \"runtime\" / row[\"relative\"]\n"
+      },
+      {
+        "label": "early_dynamic_loader_guard",
+        "before": "    if not args.execute:\n",
+        "after": "    if os.environ.get(\"LD_PRELOAD\"):\n        raise ValueError(\"Unqualified LD_PRELOAD; no native started\")\n    if not args.execute:\n"
+      },
+      {
+        "label": "fresh_pre_native_headroom",
+        "before": "        save(output / \"NATIVE_INTENT.json\", {\"argv\": command, \"cwd\": str(fast),\n",
+        "after": "        if available_memory() < MEMORY_RESERVE:\n            raise MemoryError(\"Insufficient fresh headroom after staging; no native started\")\n        save(output / \"NATIVE_INTENT.json\", {\"argv\": command, \"cwd\": str(fast),\n"
+      }
+    ],
+    "whole_inverse": true,
+    "actual_write_failure_preserved": true
+  },
+  "unchanged_gate": {
+    "pin": {
+      "git_blob": "3bdff07b64b33662da2bb5067215b6c1129c69ce",
+      "bytes": 8772,
+      "sha256": "56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b"
+    },
+    "source": "#!/usr/bin/env python3\n\"\"\"Compile, replay the same object, and audit imported endpoints for new E8 sources.\"\"\"\nfrom pathlib import Path\nimport argparse,hashlib,json,os,re,resource,signal,subprocess,time\n\nROOT=Path(os.environ[\"P196_ROOT\"])\ndef sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()\ndef save(path,data):\n    path.parent.mkdir(parents=True,exist_ok=True)\n    temp=path.with_suffix(path.suffix+\".tmp\")\n    temp.write_text(json.dumps(data,indent=2,sort_keys=True)+\"\\n\")\n    temp.replace(path)\ndef before_exec():\n    os.setsid()\n    os.sched_setaffinity(0,{sorted(os.sched_getaffinity(0))[args.cpu_index]})\n    resource.setrlimit(resource.RLIMIT_CORE,(0,0))\n    resource.setrlimit(resource.RLIMIT_AS,(8589934592,8589934592))\n    resource.setrlimit(resource.RLIMIT_CPU,(1200,1200))\ndef run_stage(folder,name,args,cwd,env):\n    log=folder/(name+\".log\")\n    record={\"stage\":name,\"argv\":args,\"cwd\":str(cwd),\"status\":\"STARTED\",\n            \"limits\":{\"cpus\":1,\"as_bytes\":8589934592,\"cpu_seconds\":1200,\"wall_seconds\":1260}}\n    save(folder/(name+\".json\"),record)\n    start=time.monotonic()\n    usage0=resource.getrusage(resource.RUSAGE_CHILDREN)\n    with log.open(\"xb\") as out:\n        proc=subprocess.Popen(args,cwd=cwd,env=env,stdout=out,stderr=subprocess.STDOUT,preexec_fn=before_exec)\n        try:\n            record[\"pid\"]=proc.pid\n            try:\n                record[\"proc_start_ticks\"]=int(Path(\"/proc/\"+str(proc.pid)+\"/stat\").read_text().rsplit(\")\",1)[1].split()[19])\n            except FileNotFoundError:\n                record[\"proc_start_ticks\"]=None\n            save(folder/(name+\".json\"),record)\n            while True:\n                elapsed=time.monotonic()-start\n                if elapsed>=1260: raise subprocess.TimeoutExpired(args,1260)\n                try:\n                    code=proc.wait(timeout=min(10,1260-elapsed))\n                    timed=False\n                    break\n                except subprocess.TimeoutExpired:\n                    heartbeat={\"pid\":proc.pid,\"elapsed_seconds\":time.monotonic()-start,\"terminal\":False}\n                    try:\n                        status=Path(\"/proc/\"+str(proc.pid)+\"/status\").read_text()\n                        heartbeat[\"memory_status\"]=[line for line in status.splitlines() if line.startswith((\"VmRSS:\",\"VmHWM:\",\"VmSize:\"))]\n                    except (FileNotFoundError,ProcessLookupError): pass\n                    save(folder/(name+\".heartbeat.json\"),heartbeat)\n        except subprocess.TimeoutExpired:\n            os.killpg(proc.pid,signal.SIGKILL)\n            code=proc.wait()\n            timed=True\n        except BaseException:\n            try: os.killpg(proc.pid,signal.SIGKILL)\n            except ProcessLookupError: pass\n            proc.wait()\n            raise\n    usage1=resource.getrusage(resource.RUSAGE_CHILDREN)\n    record.update(status=\"PASS\" if code==0 and not timed else \"FAILED\",exit_code=code,wall_timeout=timed,\n                  seconds=time.monotonic()-start,cpu_user_seconds=usage1.ru_utime-usage0.ru_utime,\n                  cpu_system_seconds=usage1.ru_stime-usage0.ru_stime,\n                  maxrss_kib=usage1.ru_maxrss,log_sha256=sha(log),log_bytes=log.stat().st_size)\n    save(folder/(name+\".json\"),record)\n    print(json.dumps({\"stage\":name,\"module\":folder.parent.name,**{k:record[k] for k in [\"status\",\"exit_code\",\"seconds\"]}}),flush=True)\n    return record,log\nparser=argparse.ArgumentParser()\nparser.add_argument(\"--plan\",default=str(ROOT/\"FIVE_PLAN.json\"))\nparser.add_argument(\"--start\",type=int,default=0)\nparser.add_argument(\"--attempt\",default=\"v01\")\nparser.add_argument(\"--resume-build-from\")\nparser.add_argument(\"--cpu-index\",type=int,default=0)\nparser.add_argument(\"--count\",type=int,default=1)\nargs=parser.parse_args()\nplan_path=Path(args.plan)\nplan=json.loads(plan_path.read_text())\nrestored=json.loads((ROOT/\"RESTORE_RECEIPT.json\").read_text())\nassert restored[\"status\"]==\"EXACT_ACCEPTED_SOURCE_OBJECT_PAIRS_RESTORED_NO_OLD_PROOF_REPEAT\"\nassert restored[\"module_count\"]==plan[\"accepted_module_count\"] and len(restored[\"files\"])==2*plan[\"accepted_module_count\"]\nfor f in restored[\"files\"]:\n    assert sha(f[\"local\"])==f[\"sha256\"]\nlean=Path(plan[\"runtime\"][\"lean\"])\nchecker=Path(plan[\"runtime\"][\"checker\"])\nassert sha(lean)==plan[\"runtime\"][\"lean_sha256\"] and sha(checker)==plan[\"runtime\"][\"checker_sha256\"]\nobjects=ROOT/\"objects\"\nobjects.mkdir(exist_ok=True)\nenv=os.environ.copy()\nenv[\"LEAN_PATH\"]=str(objects)+\":\"+str(lean.parent.parent/\"lib/lean\")\nenv[\"LEAN_NUM_THREADS\"]=\"1\"\nenv[\"LEAN_ABORT_ON_PANIC\"]=\"1\"\nenv[\"PATH\"]=str(lean.parent)+os.pathsep+env.get(\"PATH\",\"\")\nfor index,row in enumerate(plan[\"modules\"][args.start:args.start+args.count],start=args.start):\n    src=ROOT/\"sources\"/row[\"relative\"]\n    assert sha(src)==row[\"source_pin\"][\"sha256\"] and src.stat().st_size==row[\"source_pin\"][\"bytes\"]\n    text=src.read_text()\n    assert not re.search(r\"\\b(sorry|admit|native_decide)\\b\",text)\n    assert not re.search(r\"^\\s*(axiom|opaque)\\s\",text,re.M)\n    folder=ROOT/\"evidence\"/row[\"short\"]/args.attempt\n    folder.mkdir(parents=True,exist_ok=False)\n    obj=objects/(row[\"module\"].replace(\".\",\"/\")+\".olean\")\n    obj.parent.mkdir(parents=True,exist_ok=True)\n    resume=bool(args.resume_build_from) and index==args.start\n    assert resume or not obj.exists()\n    result={\"schema\":\"p196.root190.new-module-native.v1\",\"module\":row[\"module\"],\"source\":row[\"source_pin\"],\n            \"plan_sha256\":sha(plan_path),\"restoration_sha256\":sha(ROOT/\"RESTORE_RECEIPT.json\"),\n            \"status\":\"STARTED\",\"stages\":[],\"old_proof_repeat\":0}\n    save(folder/\"RESULT.json\",result)\n    if resume:\n        prior_path=Path(args.resume_build_from)\n        prior=json.loads(prior_path.read_text())\n        assert prior[\"module\"]==row[\"module\"] and prior[\"source\"]==row[\"source_pin\"]\n        assert prior[\"stages\"][0][\"stage\"]==\"strict-build\" and prior[\"stages\"][0][\"status\"]==\"PASS\"\n        assert sha(obj)==prior[\"object\"][\"sha256\"]\n        assert sha(prior_path.parent/\"strict-build.log\")==prior[\"stages\"][0][\"log_sha256\"]\n        result[\"stages\"].append({**prior[\"stages\"][0],\"reused_exact_build_receipt\":str(prior_path),\"receipt_sha256\":sha(prior_path),\"new_compile\":False})\n    else:\n        stage,log=run_stage(folder,\"strict-build\",[str(lean),\"-j1\",\"-s131072\",\"-Dprofiler=true\",\"-Dprofiler.threshold=100\",\"-o\",str(obj),row[\"relative\"]],ROOT/\"sources\",env)\n        result[\"stages\"].append(stage)\n        save(folder/\"RESULT.json\",result)\n        if stage[\"status\"]!=\"PASS\":\n            result[\"status\"]=\"STRICT_BUILD_FAILED_NO_ACCEPTANCE\";save(folder/\"RESULT.json\",result)\n            print(log.read_text()[-20000:],flush=True)\n            raise SystemExit(1)\n    before=sha(obj)\n    result[\"object\"]={\"path\":str(obj),\"sha256\":before,\"bytes\":obj.stat().st_size}\n    result[\"status\"]=\"STRICT_PASS_REPLAY_PENDING\"\n    save(folder/\"RESULT.json\",result)\n    stage,log=run_stage(folder,\"official-same-object-replay\",[str(checker),\"-v\",row[\"module\"]],ROOT/\"sources\",env)\n    result[\"stages\"].append(stage)\n    save(folder/\"RESULT.json\",result)\n    assert sha(obj)==before\n    if stage[\"status\"]!=\"PASS\":\n        result[\"status\"]=\"REPLAY_FAILED_NO_ACCEPTANCE\";save(folder/\"RESULT.json\",result)\n        print(log.read_text()[-20000:],flush=True)\n        raise SystemExit(1)\n    result[\"status\"]=\"REPLAY_PASS_IMPORT_PENDING\"\n    save(folder/\"RESULT.json\",result)\n    audit=folder/\"ImportedAudit.lean\"\n    audit.write_text(\"import \"+row[\"module\"]+\"\\n\"+\"\\n\".join(\"#check \"+e+\"\\n#print axioms \"+e for e in row[\"endpoints\"])+\"\\n\")\n    stage,log=run_stage(folder,\"imported-endpoint-audit\",[str(lean),\"-j1\",\"-s131072\",str(audit)],ROOT/\"sources\",env)\n    result[\"stages\"].append(stage)\n    save(folder/\"RESULT.json\",result)\n    assert sha(obj)==before\n    out=log.read_text()\n    found={}\n    for match in re.finditer(r\"'([^']+)' depends on axioms:\\s*\\[([^\\]]*)\\]\",out):\n        found[match.group(1)]={x.strip() for x in match.group(2).split(\",\") if x.strip()}\n    for match in re.finditer(r\"'([^']+)' does not depend on any axioms\",out):\n        found[match.group(1)]=set()\n    ax_ok=all(e in found and found[e]<={\"propext\",\"Classical.choice\",\"Quot.sound\"} for e in row[\"endpoints\"])\n    result[\"endpoint_axioms\"]={k:sorted(v) for k,v in found.items()}\n    result[\"object_unchanged_after_replay_and_import\"]=sha(obj)==before\n    result[\"status\"]=\"PASS_STRICT_REPLAY_IMPORTED_AXIOMS\" if stage[\"status\"]==\"PASS\" and ax_ok else \"AUDIT_FAILED_NO_ACCEPTANCE\"\n    save(folder/\"RESULT.json\",result)\n    print(json.dumps({\"module\":row[\"module\"],\"status\":result[\"status\"],\"object\":result[\"object\"],\"endpoints\":len(row[\"endpoints\"])}),flush=True)\n    if result[\"status\"]!=\"PASS_STRICT_REPLAY_IMPORTED_AXIOMS\":\n        print(out[-20000:],flush=True);raise SystemExit(1)\n"
+  },
+  "gate_interface_peer": {
+    "logical_pin": {
+      "git_blob": "fc580ba02fc60422c4e7a54f8119b4a5b3b06d3b",
+      "bytes": 7020,
+      "sha256": "ec9651352385220daf356df4b826989c2cdca71535ef2babe57920a01987dbdd"
+    },
+    "checks": 18,
+    "constraints": 16,
+    "qualification": "Peer operative constraints received; peer local publication held at its offline boundary"
+  },
+  "original_active_or_unknown_gates": [
+    {
+      "path": "/workspace/scratch/p196-root197-finite-joint/PLAN01.json",
+      "pin": {
+        "git_blob": "1fe3cf775a8f25ed6b71c6dc0cc74b9fb11d4e38",
+        "bytes": 1096,
+        "sha256": "497e17575ad9fcd85a5ec4ebca1f60bbc6da01f4b79c404bae4eee0c31a049cf"
+      },
+      "plan": {
+        "accepted_module_count": 17,
+        "modules": [
+          {
+            "endpoints": [
+              "NeutralNineCap.AlternatingOverflowFiniteJointPath.seven_future_edges_force_live",
+              "NeutralNineCap.AlternatingOverflowFiniteJointPath.finite_joint_path_cycle_successor"
+            ],
+            "module": "P196.NeutralNineCap.AlternatingOverflowFiniteJointPath",
+            "relative": "P196/NeutralNineCap/AlternatingOverflowFiniteJointPath.lean",
+            "short": "AlternatingOverflowFiniteJointPath",
+            "source_pin": {
+              "bytes": 4766,
+              "git_blob": "66f3d8a5bed4e28c987707cb38b15aed3e763d97",
+              "sha256": "fdcb7ebd1b3b137808a02fe69ee881fe3f369782ec38a648b0fae7db56550db9"
+            }
+          }
+        ],
+        "runtime": {
+          "checker": "/workspace/shared/p196-root838-recovery555/restored/runtime/lean4checker",
+          "checker_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "lean": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux/bin/lean",
+          "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+        }
+      },
+      "status": "EXISTING_ORIGINAL_OUTCOME_UNKNOWN_NEVER_SELECTED_BY_ADAPTER"
+    },
+    {
+      "path": "/workspace/scratch/p196-root197-finite-width/PLAN01.json",
+      "pin": {
+        "git_blob": "af5c634fec3867502dfb0f561c8a2b03c72c4813",
+        "bytes": 979,
+        "sha256": "d85402c179cf3378144d10b5ba8e45f4c6b527ef54230ab970f4e784cfdd837d"
+      },
+      "plan": {
+        "accepted_module_count": 2,
+        "modules": [
+          {
+            "endpoints": [
+              "NeutralNineCap.AlternatingOverflowFiniteWidth.finite_alternation_width"
+            ],
+            "module": "P196.NeutralNineCap.AlternatingOverflowFiniteWidth",
+            "relative": "P196/NeutralNineCap/AlternatingOverflowFiniteWidth.lean",
+            "short": "AlternatingOverflowFiniteWidth",
+            "source_pin": {
+              "bytes": 1577,
+              "git_blob": "49d10fa4c59b88096c55e66d17e4e503ecbefb60",
+              "sha256": "6c7c64a77dab5e0212f82b64fd81b5f7bd3bd42e429c46ecaa7e3e388c0848b9"
+            }
+          }
+        ],
+        "runtime": {
+          "checker": "/workspace/shared/p196-root838-recovery555/restored/runtime/lean4checker",
+          "checker_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+          "lean": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux/bin/lean",
+          "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+        }
+      },
+      "status": "EXISTING_ORIGINAL_OUTCOME_UNKNOWN_NEVER_SELECTED_BY_ADAPTER"
+    }
+  ],
+  "probe_original_path": "/workspace/scratch/p196-root197-runtime-probe/RESULT.json",
+  "probe_original_value": {
+    "purpose": "Investigate observed prolonged cold native startup; no mathematical proof invocation",
+    "files": [
+      {
+        "relative": "bin/lean",
+        "bytes": 8880,
+        "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "copy_verify_seconds": 0.003782464999858348
+      },
+      {
+        "relative": "lib/lean/libleanshared.so",
+        "bytes": 153918616,
+        "sha256": "2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d",
+        "copy_verify_seconds": 74.23847654200017
+      },
+      {
+        "relative": "lib/lean/libInit_shared.so",
+        "bytes": 6120,
+        "sha256": "44bc5837306f8e24a5db0db56d56ca3114415bd65e3b107426d3c93e21d20098",
+        "copy_verify_seconds": 0.010684075000426674
+      },
+      {
+        "relative": "lib/lean/libleanshared_1.so",
+        "bytes": 6120,
+        "sha256": "44bc5837306f8e24a5db0db56d56ca3114415bd65e3b107426d3c93e21d20098",
+        "copy_verify_seconds": 0.004122565999750805
+      }
+    ],
+    "native_proof_calls": 0,
+    "version_probe": {
+      "exit_code": 0,
+      "stdout": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\n",
+      "stderr": "",
+      "seconds": 0.2847092829997564
+    }
+  },
+  "read_only_runtime_leaf_comparisons": [
+    {
+      "path": "/tmp/p196-root197-runtime-probe/bin/lean",
+      "bytes": 8880,
+      "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+      "seconds": 0.0006513280004583066,
+      "device": 39,
+      "inode": 87789,
+      "expected_match": true
+    },
+    {
+      "path": "/tmp/p196-root197-runtime-probe/lib/lean/libleanshared.so",
+      "bytes": 153918616,
+      "sha256": "2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d",
+      "seconds": 0.5633666439998706,
+      "device": 39,
+      "inode": 87792,
+      "expected_match": true
+    },
+    {
+      "path": "/tmp/p196-root197-runtime-probe/lib/lean/libInit_shared.so",
+      "bytes": 6120,
+      "sha256": "44bc5837306f8e24a5db0db56d56ca3114415bd65e3b107426d3c93e21d20098",
+      "seconds": 0.00012083000001439359,
+      "device": 39,
+      "inode": 88392,
+      "expected_match": true
+    },
+    {
+      "path": "/tmp/p196-root197-runtime-probe/lib/lean/libleanshared_1.so",
+      "bytes": 6120,
+      "sha256": "44bc5837306f8e24a5db0db56d56ca3114415bd65e3b107426d3c93e21d20098",
+      "seconds": 0.00003186799949617125,
+      "device": 39,
+      "inode": 88393,
+      "expected_match": true
+    },
+    {
+      "path": "/workspace/scratch/02f47ca1bccf/p196-root95-runtime-recovery147/lean-4.19.0-linux/bin/lean",
+      "bytes": 8880,
+      "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+      "seconds": 0.00939088500035723,
+      "device": 65040,
+      "inode": 526650,
+      "expected_match": true
+    },
+    {
+      "path": "/workspace/scratch/02f47ca1bccf/p196-root95-runtime-recovery147/lean-4.19.0-linux/lib/lean/libleanshared.so",
+      "bytes": 153918616,
+      "sha256": "2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d",
+      "seconds": 1.3167328520003139,
+      "device": 65040,
+      "inode": 398474,
+      "expected_match": true
+    },
+    {
+      "path": "/workspace/scratch/02f47ca1bccf/p196-root95-runtime-recovery147/lean-4.19.0-linux/lib/lean/libInit_shared.so",
+      "bytes": 6120,
+      "sha256": "44bc5837306f8e24a5db0db56d56ca3114415bd65e3b107426d3c93e21d20098",
+      "seconds": 0.012095215000044846,
+      "device": 65040,
+      "inode": 397543,
+      "expected_match": true
+    },
+    {
+      "path": "/workspace/scratch/02f47ca1bccf/p196-root95-runtime-recovery147/lean-4.19.0-linux/lib/lean/libleanshared_1.so",
+      "bytes": 6120,
+      "sha256": "44bc5837306f8e24a5db0db56d56ca3114415bd65e3b107426d3c93e21d20098",
+      "seconds": 0.003150566999465809,
+      "device": 65040,
+      "inode": 399031,
+      "expected_match": true
+    }
+  ],
+  "runtime_inventory": {
+    ".olean": {
+      "count": 1471,
+      "bytes": 1061238608
+    },
+    ".so": {
+      "count": 4,
+      "bytes": 167472304
+    },
+    ".ilean": {
+      "count": 1471,
+      "bytes": 42373935
+    }
+  },
+  "runtime_catalog": {
+    "name": "RuntimeLeafCatalog01.json",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/fast_local_runtime_adapter/RuntimeLeafCatalog01.json",
+    "pin": {
+      "git_blob": "5598f079a1249ac6c5526b541933e1fb143a7501",
+      "bytes": 143958,
+      "sha256": "9b01d2026f2dea061f64d98acc7cdfb7447333facda5ef825998303ae0c120df"
+    },
+    "full_readback_verified": true
+  },
+  "runtime_shape": {
+    "sha256": "3e2cc5abc7f35494a8ff5fc5c71b804e71c854c8cfc2a96b6fae6ad72a4bd16d",
+    "leaves": 1476,
+    "bytes": 1228719792
+  },
+  "runtime_manifest_builder": {
+    "name": "BindRuntimeManifestReadOnly01.py",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/fast_local_runtime_adapter/BindRuntimeManifestReadOnly01.py",
+    "pin": {
+      "git_blob": "b90e9d5642dd8a005a0f1eb5f14d41f9ec57a969",
+      "bytes": 4819,
+      "sha256": "519c1ff2457a4ae77e6b855cc26e6b9dd4e50fcb60bf9d40dc5988464199f3fd"
+    },
+    "full_readback_verified": true
+  },
+  "manifest_builder_attempt": {
+    "session": 57639,
+    "kind": "LOCAL_READ_ONLY_HASH_COMPARISON",
+    "native_calls": 0,
+    "command_started_once": true,
+    "exit_notice_seen": true,
+    "final_result": "UNKNOWN",
+    "collection_error": "exec-server transport disconnected; recovery timed out after45s",
+    "retry": false,
+    "expected_paths": [
+      "/workspace/scratch/p196-frontier197-fast-runtime/RuntimeManifest01.json",
+      "/workspace/scratch/p196-frontier197-fast-runtime/RuntimeManifestProgress01.json",
+      "/workspace/scratch/p196-frontier197-fast-runtime/RuntimeManifestError01.json"
+    ]
+  },
+  "observed_capacity_before_offline": {
+    "paths": [
+      {
+        "path": "/tmp",
+        "exists": true,
+        "device": 39,
+        "inode": 1,
+        "free_bytes": 1252098048
+      },
+      {
+        "path": "/dev/shm",
+        "exists": true,
+        "device": 38,
+        "inode": 1,
+        "free_bytes": 4911411200
+      },
+      {
+        "path": "/workspace/scratch/p196-root197-runtime-probe",
+        "exists": true,
+        "device": 65040,
+        "inode": 1063317,
+        "free_bytes": 1864933376,
+        "entries": [
+          "PROGRESS.json",
+          "RESULT.json"
+        ]
+      },
+      {
+        "path": "/workspace/scratch/02f47ca1bccf/p196-root95-runtime-recovery147/lean-4.19.0-linux",
+        "exists": true,
+        "device": 65040,
+        "inode": 397490,
+        "free_bytes": 1864933376
+      },
+      {
+        "path": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux",
+        "exists": true,
+        "device": 65056,
+        "inode": 262147,
+        "free_bytes": 15834185728
+      }
+    ],
+    "memory_status": "MemTotal:       10206448 kB\nMemFree:         1095060 kB\nMemAvailable:    1822512 kB\nBuffers:            9052 kB\nCached:          6043628 kB\nSwapCached:            0 kB\nActive:          4310300 kB\nInactive:        3721836 kB\nActive(anon):    3840520 kB\nInactive(anon):  3339620 kB\nActive(file):     469780 kB\nInactive(file):   382216 kB\nUnevictable:       29944 kB\nMlocked:               0 kB\nSwapTotal:             0 kB\nSwapFree:              0 kB\nDirty:                 0 kB\nWriteback:             0 kB\nAnonPages:       2010300 kB\nMapped:           384296 kB\nShmem:           5169588 kB\nKReclaimable:     238308 kB\nSlab:             400596 kB\nSReclaimable:     238308 kB\nSUnreclaim:       162288 kB\nKernelStack:       12144 kB\nPageTables:       126740 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:     5103224 kB\nCommitted_AS:    9759300 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       13508 kB\nVmallocChunk:          0 kB\nPercpu:             6768 kB\nAnonHugePages:    339968 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:         0 kB\nFilePmdMapped:         0 kB\nBalloon:               0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      524288 kB\nDirectMap2M:    10311680 kB\nDirectMap1G:    17825792 kB\n",
+    "qualification": "Historical observation only. It does not authorize a new >1GiB preload. Fresh checks are required."
+  },
+  "resource_contract": {
+    "proof_gate_unchanged": true,
+    "cpus": 1,
+    "address_space_bytes": 8589934592,
+    "cpu_seconds": 1200,
+    "wall_seconds": 1260,
+    "lean_stack_arg": "-s131072",
+    "lean_threads": "-j1;LEAN_NUM_THREADS=1",
+    "panic": "LEAN_ABORT_ON_PANIC=1",
+    "preload_bytes_bound": 2147483648,
+    "preload_wall_seconds": 900,
+    "host_memory_reserve_bytes": 536870912,
+    "persistent_output_reserve_bytes": 268435456,
+    "staging_consumes_host_memory_outside_child_AS": true,
+    "maxrss_is_driver_cumulative_RUSAGE_CHILDREN_high_water": true
+  },
+  "allowed_control_delta": {
+    "plan": [
+      "runtime.lean",
+      "runtime.checker"
+    ],
+    "restore": [
+      "files[*].local",
+      "restoration_method"
+    ],
+    "environment": [
+      "P196_ROOT",
+      "LEAN_SYSROOT",
+      "LD_LIBRARY_PATH"
+    ],
+    "source_bytes": 0,
+    "gate_bytes": 0,
+    "proof_commands_or_caps": 0
+  },
+  "export_contract": {
+    "same_execution": true,
+    "original_receipts_not_rewritten": true,
+    "separate_persistent_path_manifest": true,
+    "all_new_outputs_and_failed_started_records": true,
+    "full_readback_before_any_cleanup": true,
+    "automatic_cleanup": false,
+    "accepted_import_bytes_verified_before_and_after": true
+  },
+  "checks": [
+    {
+      "id": "gate_exact",
+      "pass": true
+    },
+    {
+      "id": "compiler_exact",
+      "pass": true
+    },
+    {
+      "id": "checker_exact",
+      "pass": true
+    },
+    {
+      "id": "explicit_execute_only",
+      "pass": true
+    },
+    {
+      "id": "unchanged_gate_file",
+      "pass": true
+    },
+    {
+      "id": "no_version_probe",
+      "pass": true
+    },
+    {
+      "id": "no_resume",
+      "pass": true
+    },
+    {
+      "id": "no_fetch",
+      "pass": true
+    },
+    {
+      "id": "root_path_binding",
+      "pass": true
+    },
+    {
+      "id": "dynamic_library_paths_bound",
+      "pass": true
+    },
+    {
+      "id": "original_tools_qualified",
+      "pass": true
+    },
+    {
+      "id": "full_runtime_shape_bound",
+      "pass": true
+    },
+    {
+      "id": "runtime_paths_qualified",
+      "pass": true
+    },
+    {
+      "id": "accepted_pairs_complete",
+      "pass": true
+    },
+    {
+      "id": "no_accepted_selection",
+      "pass": true
+    },
+    {
+      "id": "source_identity",
+      "pass": true
+    },
+    {
+      "id": "target_object_absent",
+      "pass": true
+    },
+    {
+      "id": "current_unknown_originals_quarantined",
+      "pass": true
+    },
+    {
+      "id": "failed_receipt_is_exact",
+      "pass": true
+    },
+    {
+      "id": "scope_paths_safe",
+      "pass": true
+    },
+    {
+      "id": "copy_byte_identity",
+      "pass": true
+    },
+    {
+      "id": "no_source_metadata_mutation",
+      "pass": true
+    },
+    {
+      "id": "own_temporary_cleanup_only",
+      "pass": true
+    },
+    {
+      "id": "copy_bound",
+      "pass": true
+    },
+    {
+      "id": "tmpfs_verified",
+      "pass": true
+    },
+    {
+      "id": "fresh_headroom_before_preload",
+      "pass": true
+    },
+    {
+      "id": "fresh_headroom_during_preload",
+      "pass": true
+    },
+    {
+      "id": "fresh_headroom_before_native",
+      "pass": true
+    },
+    {
+      "id": "persistent_space_guard",
+      "pass": true
+    },
+    {
+      "id": "preload_wall_bound",
+      "pass": true
+    },
+    {
+      "id": "stage_timer_unchanged",
+      "pass": true
+    },
+    {
+      "id": "new_workspace_exclusive",
+      "pass": true
+    },
+    {
+      "id": "gate_intent_before_popen",
+      "pass": true
+    },
+    {
+      "id": "same_execution_gate",
+      "pass": true
+    },
+    {
+      "id": "original_receipts_unmodified",
+      "pass": true
+    },
+    {
+      "id": "failed_outputs_exported",
+      "pass": true
+    },
+    {
+      "id": "final_output_readback",
+      "pass": true
+    },
+    {
+      "id": "accepted_freeze_after_gate",
+      "pass": true
+    },
+    {
+      "id": "no_fastroot_automatic_delete",
+      "pass": true
+    },
+    {
+      "id": "only_own_future_gate_interrupt",
+      "pass": true
+    },
+    {
+      "id": "exact_forward_inverse",
+      "pass": true
+    }
+  ],
+  "executed_python_validation": false,
+  "executed_fixture_tests": false,
+  "pending": [
+    "Reconcile the one read-only manifest-builder attempt without rerunning it blindly.",
+    "Hash-bind the complete runtime manifest; metadata counts alone are insufficient.",
+    "Run Python syntax and bounded copy/path/export fixtures when the executor is actually available.",
+    "Root must freeze a genuinely new or observed strict-failed selection; both unresolved original modules remain quarantined.",
+    "Measure current tmpfs free space, workspace space and MemAvailable before and during any preload."
+  ],
+  "operations": {
+    "network_or_downloads": 0,
+    "new_version_probes": 0,
+    "compiler_or_checker_invocations": 0,
+    "accepted_provider_rebuilds": 0,
+    "active_gate_mutations": 0,
+    "active_process_terminations": 0,
+    "original_artifact_requests": 0,
+    "ref_mutations": 0
+  }
+}
