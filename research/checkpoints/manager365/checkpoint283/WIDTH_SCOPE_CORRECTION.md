@@ -1,0 +1,4 @@
+**Scope correction from independent review295:** the width48 witness does not meet the strongest available original7 clock/width consequence. The accepted width-potential argument supplies (tau−100)+188≤4H+1. Oldesttau=t−4≥106 requiresH≥49; the proposed phase labeltau113 requiresH≥50. The report checked weaker width inequalities 和 omitted this consequence. The generic WholeGuardCriterion explicitly assumes only47≤H, so its fixed witness 和 local-exclusion theorem retain that weaker scope. They do not establish insufficiency of the full original7-derived local conditions at the required widths. The requested stronger deliverable remains incomplete;390 is deriving the exact clock-width lemma 和 correcting the witness scope. Source/kernel verification is still pending. The original record below is preserved, 和 its final management inference is qualified by this correction.
+
+---
+
