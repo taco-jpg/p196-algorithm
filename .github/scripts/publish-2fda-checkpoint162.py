@@ -82,6 +82,35 @@ def pin(path):
     }
 
 
+
+def read_runtime_aliases(directory):
+    manifest_path = directory / "runtime-restoration.json"
+    if not manifest_path.exists():
+        return {}
+    manifest = json.loads(manifest_path.read_text())
+    assert manifest["schema"] == 1 and manifest["root"] == PREFIX
+    aliases = {row["path"]: row for row in manifest["files"]}
+    assert len(aliases) == manifest["removed_paths"] == len(manifest["files"])
+    for key, row in aliases.items():
+        canonical = row["canonical_path"]
+        for name in (key, canonical):
+            relative = Path(name)
+            assert not relative.is_absolute() and ".." not in relative.parts, name
+        assert canonical not in aliases and row["git_mode"] == "100644", key
+    return aliases
+
+
+def pin_frozen_input(directory, relative, expected, aliases):
+    path = directory / relative
+    if path.is_file() or relative not in aliases:
+        return pin(path)
+    row = aliases[relative]
+    assert {"blob": row["git_blob"], "sha256": row["sha256"], "bytes": row["bytes"]} == expected, relative
+    canonical = directory / row["canonical_path"]
+    assert canonical.is_file() and not canonical.is_symlink(), str(canonical)
+    return pin(canonical)
+
+
 def gate(name, command):
     row = {"name": name, "command": command, "status": "RUNNING"}
     STATE["gates"].append(row)
@@ -209,13 +238,14 @@ def main():
     save()
     manifest_path = ROOT / PREFIX / "MANIFEST.json"
     manifest = json.loads(manifest_path.read_text())
+    aliases = read_runtime_aliases(manifest_path.parent)
     checked = []
     assert isinstance(manifest["files"], dict), "Expected canonical relative file hash map"
     for relative, expected in manifest["files"].items():
         target = Path(relative)
         assert not target.is_absolute() and ".." not in target.parts, relative
         path = manifest_path.parent / target
-        assert pin(path) == expected, relative
+        assert pin_frozen_input(manifest_path.parent, relative, expected, aliases) == expected, relative
         checked.append({"path": path.relative_to(ROOT).as_posix(), "pin": expected})
     assert len(checked) == manifest["file_count"]
     assert sum(row["pin"]["bytes"] for row in checked) == manifest["total_bytes"]

@@ -31,3 +31,14 @@ The finite actual-orbit certificate remains6144 steps in12 blocks; no universal 
 Native023 queues27 source-only modules with118 exported interfaces, including the nine never-executed native022 sources, original second17 restrictions and exact surviving actual-history refinements. One compatibility interface receives zero novelty credit. These sources are explicitly unaccepted until their first strict build, same-object replay and imported audit pass. Previously accepted proofs must not be rerun. Research continues on the original first-hit assumptions, retaining every genuine incoming mode and the same actual witnesses.
 
 Publication011 retains every publisher function from publication010 and the same seven whole-repository gates. Publication010 stopped before those gates because shallow checkout omitted the required original ancestor; the retry fetches complete ancestry of the exact workflow commit, with no unrelated branch refs. The [original failure](publication010/original-receipt.json) and [exact repair](publication011/ancestry-repair.json) are preserved. The publication workflow freezes full file identities, merges current main without overwriting foreign source changes, regenerates the canonical catalog, checks references, checkpoint preservation and documentation language, and runs changed-file verification. It retains the single existing owned continuation branch. Proof checks and object decoding are not repeated by publication.
+
+## Restoring historical runtime records
+
+The repeated historical runtime indexes, receipts, and restoration records share byte-identical payloads. The [restoration manifest](runtime-restoration.json) records each removed path, its surviving copy, and its original Git blob and mode. The original checkpoint layouts, including their immutable source manifests, are available together in the exact retained Git snapshot.
+
+Run the following from the repository root when reproducing one of the original checkpoint attempts. Use the restored working tree for the original commands.
+
+```sh
+git fetch --depth=1 origin e5cf080527138839260d082b26ee328f296a674e
+git worktree add --detach ../p196-historical-runtime e5cf080527138839260d082b26ee328f296a674e
+```
