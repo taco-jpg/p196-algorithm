@@ -1,0 +1,11 @@
+async function publish(rows,label,message){
+ const p="recovery166:",D=eval("("+load(p+"Decode")+")"),hm={exports:{}};new Function("module",load(p+"HashHelper"))(hm);const H=hm.exports.H;
+ if(load(p+"PublicationMode")!=="DETACHED_DURING_EXTERNAL_BRANCH_RETIREMENT"||load(p+"Published:"+label))throw Error("publication guard");
+ const prior=load(p+"BlobProgress:"+label),parent=prior?.parent||load(p+"OwnedHead"),base=prior?.base||load(p+"OwnedTree"),entries=prior?.entries||[];
+ for(let i=entries.length;i<rows.length;i++){const row=rows[i],h=H(row.content),r=D(await tools.mcp__codex_apps__github_create_blob({repository_full_name:"taco-jpg/p196-algorithm",content:row.content,encoding:"utf-8"}));if(r.sha!==h.git_blob)throw Error("blob identity");entries.push({path:row.path,mode:"100644",type:"blob",sha:r.sha});store(p+"BlobProgress:"+label,{parent,base,entries});if(i===0)notify({first_remote_file:row.path,blob:r.sha});}
+ const tr=D(await tools.mcp__codex_apps__github_create_tree({repository_full_name:"taco-jpg/p196-algorithm",base_tree_sha:base,tree_elements:entries}));store(p+"TreeProgress:"+label,{parent,tree:tr.sha,entries});
+ const co=D(await tools.mcp__codex_apps__github_create_commit({repository_full_name:"taco-jpg/p196-algorithm",parent_sha:parent,tree_sha:tr.sha,message}));const receipt={commit:co.sha,parent,tree:tr.sha,files:entries};store(p+"Published:"+label,receipt);store(p+"OwnedHead",co.sha);store(p+"OwnedTree",tr.sha);notify({commit:co.sha,tree:tr.sha,files:entries.length});
+ const read=[];
+ for(let i=0;i<rows.length;i+=6){const group=rows.slice(i,i+6),rr=await Promise.allSettled(group.map(row=>tools.mcp__codex_apps__github_fetch_file({repository_full_name:"taco-jpg/p196-algorithm",ref:co.sha,path:row.path,encoding:"utf-8"})));for(let j=0;j<rr.length;j++){if(rr[j].status!=="fulfilled")throw rr[j].reason;const r=D(rr[j].value),row=group[j];if(r.content!==row.content||r.sha!==entries[i+j].sha||r.git_lfs_pointer)throw Error("whole readback");read.push({path:row.path,...H(r.content)});if(/verification\/(verify\.js|inputs\.json|hash-helper\.js)$/.test(row.path))store(p+"Returned:"+label+":"+row.path,r.content);}store(p+"Readback:"+label,read);}
+ return{commit:co.sha,parent,tree:tr.sha,whole_files:read.length};
+}
