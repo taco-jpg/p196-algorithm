@@ -1,0 +1,42 @@
+"use strict";
+// Original inverse body retained literally; only the public frontier wrapper changes to length10.
+const inverse = (function(target){
+ const ngMemo=new Map(),gMemo=new Map(),cy=(a,x)=>Math.floor((a+x)/10),ld=(a,x)=>(a+x)%10;
+ function ng(i,x,y){const key=i+":"+x+":"+y;if(ngMemo.has(key))return ngMemo.get(key);if(i===target.length)return[[]];const out=[];for(let a=0;a<19;a++)for(let z=0;z<2;z++)if(cy(a,z)===y&&target[i]===ld(a,x)+ld(a,z))for(const t of ng(i+1,cy(a,x),z))out.push([a,...t]);ngMemo.set(key,out);return out;}
+ function gt(i,prev,x,y){const key=i+":"+prev+":"+x+":"+y;if(gMemo.has(key))return gMemo.get(key);if(i===target.length)return[0,1].some(z=>cy(prev,z)===y)?[[]]:[];const out=[];for(let a=0;a<19;a++)for(let z=0;z<2;z++)if(cy(prev,z)===y&&target[i]===ld(a,x)+ld(prev,z))for(const t of gt(i+1,a,cy(a,x),z))out.push([a,...t]);gMemo.set(key,out);return out;}
+ const no=ng(0,0,0).filter(w=>w[0]>0);let yes=[];if(target.length&&target[0]>0&&target[0]<=10){const a=target[0]<=9?target[0]+9:9;yes=gt(1,a,cy(a,0),1).map(t=>[a,...t]);}
+ return{ng:no,g:yes,preds:[...no,...yes]};
+});
+
+function wordCode(w){return w.reduce((n,a)=>19*n+a,1);}
+function decodeWord(n){const w=[];while(n>1){w.push(n%19);n=Math.floor(n/19);}return w.reverse();}
+function assertTen(w){if(w.length!==10||w.some(a=>!Number.isInteger(a)||a<0||a>18)||!Number.isSafeInteger(wordCode(w)))throw Error("original10 only");}
+function inverseTen(w){assertTen(w);return inverse(w);}
+function shortTerminal(w){const j=w[1],k=w[2];return (w[0]===1&&!(j<=10&&k<=18&&(j!==0||k>=9)&&(j===0||(j<=k+2&&k<=j+9))))||(w[0]===3&&j>=13);}
+function classify(w,terminal9){
+ if(shortTerminal(w))return[2,null];
+ if(w[0]===3&&w[1]===10&&w[2]<6)return[5,null];
+ const hit=terminal9.find(r=>r.code===wordCode(w.slice(0,9)));
+ if(hit)return[4,{supplier:hit.supplier,rank:hit.rank,code:hit.code}];
+ if(w.every((a,i)=>a===w[9-i]))return[3,null];
+ return[0,null];
+}
+function create(roots,terminal9){
+ const s={schema:"P196_ORIGINAL_TEN_FRONTIER_V1",status:"COMPUTATIONAL_ONLY_UNCOMPILED",inverse_source:"c9ba79545ec486297946c418014190f1e6f3a1f0",original_engine:"07e5b7c6f1abe1e777ae46b1a236f27f72f55d48",root_basis:"1c07d4baf56ac2f489602dadb5d07b85dd7dfbd6",types:["pending_original10","expanded_original10","pending_short_adapter","width10_symmetric_boundary","pending_nine_certificate_lift","pending_three_ten_adapter"],roots:[],nodes:[],queue:[],cursor:0,rows:[],batches:[],original_ten_calls:0,other_inverse_calls:0,accepted_provider_replays:0,terminal9};
+ const map=new Map();for(const root of roots){assertTen(root.word);const code=wordCode(root.word);let node=map.get(code);if(node===undefined){node=s.nodes.length;const [type,terminal]=classify(root.word,terminal9);s.nodes.push([code,type,[],terminal]);map.set(code,node);if(type===0)s.queue.push(node);}s.roots.push({...root,node});}
+ return s;
+}
+function step(snapshot,budget){
+ const s=JSON.parse(JSON.stringify(snapshot)),index=new Map(s.nodes.map((n,i)=>[n[0],i]));let count=0,entries=0;const start=s.cursor,first=s.rows.length;
+ function add(w){assertTen(w);const code=wordCode(w);if(index.has(code))return index.get(code);const [type,terminal]=classify(w,s.terminal9),i=s.nodes.length;s.nodes.push([code,type,[],terminal]);index.set(code,i);if(type===0)s.queue.push(i);return i;}
+ while(s.cursor<s.queue.length&&count<budget){const i=s.queue[s.cursor++],n=s.nodes[i];if(n[1]!==0)continue;const got=inverseTen(decodeWord(n[0])),ng=got.ng.map(add),g=got.g.map(add);n[1]=1;n[2]=[...new Set([...ng,...g])];s.rows.push([i,ng,g]);entries+=ng.length+g.length;count++;s.original_ten_calls++;}
+ s.batches.push({index:s.batches.length,start,end:s.cursor,first_row:first,new_rows:count,predecessor_entries:entries,nodes:s.nodes.length,pending:s.nodes.filter(n=>n[1]===0).length});return s;
+}
+function closure(snapshot){
+ const n=snapshot.nodes,ranks=Array(n.length).fill(-1);
+ n.forEach((v,i)=>{if([2,4,5].includes(v[1])||(v[1]===1&&v[2].length===0))ranks[i]=0;});
+ let change=true,rounds=0;while(change){change=false;rounds++;for(let i=0;i<n.length;i++)if(ranks[i]<0&&n[i][1]===1&&n[i][2].every(j=>ranks[j]>=0)){ranks[i]=1+Math.max(-1,...n[i][2].map(j=>ranks[j]));change=true;}}
+ const closed=snapshot.roots.filter(r=>ranks[r.node]>=0).map(r=>({...r,rank:ranks[r.node]}));
+ return{status:"COMPUTATIONAL_ONLY_UNCOMPILED",rounds,ranks,closed_roots:closed,open_roots:snapshot.roots.filter(r=>ranks[r.node]<0),closed_nodes:ranks.filter(r=>r>=0).length,types:snapshot.types.map((t,i)=>({type:t,count:n.filter(v=>v[1]===i).length}))};
+}
+module.exports={wordCode,decodeWord,assertTen,inverseTen,create,step,closure};
