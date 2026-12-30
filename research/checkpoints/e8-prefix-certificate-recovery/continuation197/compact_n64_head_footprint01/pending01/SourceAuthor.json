@@ -1,0 +1,337 @@
+{
+  "schema": "p196.encoder_application_source_delta.v1",
+  "scope": "Original n64/u0/six-return application with appended exact-head constraints only",
+  "status": "SOURCE_ONLY_UNEXECUTED_NO_NEW_INPUT",
+  "selected_source": {
+    "name": "compactReturnChoiceHeadCNF01.js",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/compact_head_constraint_encoder/compactReturnChoiceHeadCNF01.js",
+    "pin": {
+      "git_blob": "52a0341988df09526950f70919333a2b4f9cf318",
+      "bytes": 5597,
+      "sha256": "cdce53817437fd7da34cb7643556a595c861fe7c4bbf9a9f85dc58ac265b7b7a"
+    },
+    "full_readback_verified": true
+  },
+  "canonical_function": "compactReturnChoiceCNF",
+  "original_source": {
+    "git_blob": "d7ca18986e653e7b44d54fec44a0dc2cd9bb0209",
+    "bytes": 4512,
+    "sha256": "ccf4717c3661f86e33039e2bf85f750d9d9cef05ff1380012c591c045d32ae0e"
+  },
+  "complete_original_source": "function compactReturnChoiceCNF(n,u,ports,laps=6,selectMassThreeCycle=false) {\nif(n!==64||u!==0||laps!==6||selectMassThreeCycle!==false)throw Error(\"This source selects only n64/u0/six laps/all mass classes\");\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");\nlet variables=1;const clauses=[[1]],memo=new Map(),nodes=[];const fresh=()=>++variables;\nconst add=c=>{const xs=[...new Set(c)];if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;clauses.push(xs.filter(x=>x!==-1));};\nconst and=(a,b)=>{if(a===-1||b===-1||a===-b)return -1;if(a===1)return b;if(b===1||a===b)return a;if(a>b)[a,b]=[b,a];const k=\"a:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-z,a]);add([-z,b]);add([z,-a,-b]);nodes.push({z,op:\"and\",a,b});return z;};\nconst or=(a,b)=>-and(-a,-b);\nconst xor=(a,b)=>{if(a===-1)return b;if(b===-1)return a;if(a===1)return -b;if(b===1)return -a;if(a===b)return -1;if(a===-b)return 1;if(a>b)[a,b]=[b,a];const k=\"x:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-a,-b,-z]);add([a,b,-z]);add([a,-b,z]);add([-a,b,z]);nodes.push({z,op:\"xor\",a,b});return z;};\nconst bits=(x,k)=>Array.from({length:k},(_,i)=>(x&(1<<i))?1:-1);const equal=(a,b)=>{add([-a,b]);add([a,-b]);};const pin=(a,b)=>add([b?a:-a]);\nconst normDigit=(q,cin)=>{let c=cin;const z=q.map(v=>{const x=xor(v,c);c=and(v,c);return x;});const cout=or(z[4],and(z[3],or(z[2],z[1])));return {d:[z[0],xor(z[1],cout),xor(z[2],and(cout,-z[1])),xor(z[3],and(cout,or(z[1],z[2])))],c:cout};};\nconst sumDigits=(a,b)=>{if(a.every((v,i)=>v===b[i]))return [-1,...a];let c=-1;const q=[];for(let i=0;i<4;i++){const x=xor(a[i],b[i]);q.push(xor(x,c));c=or(and(a[i],b[i]),and(x,c));}q.push(c);return q;};\nconst half=Array.from({length:Math.ceil(n/2)},()=>Array.from({length:5},fresh));for(const q of half){add([-q[4],-q[3]]);add([-q[4],-q[2]]);add([-q[4],-q[1],-q[0]]);}\nconst mirror=(h,L)=>h.concat(h.slice(0,Math.floor(L/2)).reverse());let q=mirror(half,n);const stageMeta=[],lapHalves=[half];\nfor(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];let c=lo?1:-1;const ds=[];for(const v of q){const z=normDigit(v,c);ds.push(z.d);c=z.c;}pin(c,hi);\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j],!!(delay&(1<<j)));ds.shift();}else if(t%2===0)ds.push(bits(delay,4));\nconst h=[];for(let i=0;i<Math.ceil(ds.length/2);i++)h.push(sumDigits(ds[i],ds[ds.length-1-i]));q=mirror(h,ds.length);stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}\nif(q.length!==n)throw Error(\"Core width changed after selected laps\");\nconst returnSelectors=[];\nfor(let k=1;k<=laps;k++){\n const target=lapHalves[k];\n if(target.length!==half.length)throw Error(\"Lap boundary width mismatch\");\n const selector=fresh();\n for(let i=0;i<half.length;i++)for(let j=0;j<5;j++){\n  add([-selector,-half[i][j],target[i][j]]);\n  add([-selector,half[i][j],-target[i][j]]);\n }\n returnSelectors.push({k,selector});\n}\nadd(returnSelectors.map(choice=>choice.selector));\nconst selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==0)throw Error(\"Selected mass cycle requires three laps, u0, even width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];\n  const choices=h.map(q=>Array.from({length:19},(_,v)=>{\n   const raw=v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"full half mass0,6,3 or2,5,8 modulo9\");\n}\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters,\n closureKind:\"selected_return_to_initial_lap_boundary\",hardFinalEqualityRequired:false,returnSelectors};\n}\n",
+  "complete_selected_source": "function compactReturnChoiceCNF(n,u,ports,laps=6,selectMassThreeCycle=false) {\nif(n!==64||u!==0||laps!==6||selectMassThreeCycle!==false)throw Error(\"This source selects only n64/u0/six laps/all mass classes\");\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");\nlet variables=1;const clauses=[[1]],memo=new Map(),nodes=[];const fresh=()=>++variables;\nconst add=c=>{const xs=[...new Set(c)];if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;clauses.push(xs.filter(x=>x!==-1));};\nconst and=(a,b)=>{if(a===-1||b===-1||a===-b)return -1;if(a===1)return b;if(b===1||a===b)return a;if(a>b)[a,b]=[b,a];const k=\"a:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-z,a]);add([-z,b]);add([z,-a,-b]);nodes.push({z,op:\"and\",a,b});return z;};\nconst or=(a,b)=>-and(-a,-b);\nconst xor=(a,b)=>{if(a===-1)return b;if(b===-1)return a;if(a===1)return -b;if(b===1)return -a;if(a===b)return -1;if(a===-b)return 1;if(a>b)[a,b]=[b,a];const k=\"x:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-a,-b,-z]);add([a,b,-z]);add([a,-b,z]);add([-a,b,z]);nodes.push({z,op:\"xor\",a,b});return z;};\nconst bits=(x,k)=>Array.from({length:k},(_,i)=>(x&(1<<i))?1:-1);const equal=(a,b)=>{add([-a,b]);add([a,-b]);};const pin=(a,b)=>add([b?a:-a]);\nconst normDigit=(q,cin)=>{let c=cin;const z=q.map(v=>{const x=xor(v,c);c=and(v,c);return x;});const cout=or(z[4],and(z[3],or(z[2],z[1])));return {d:[z[0],xor(z[1],cout),xor(z[2],and(cout,-z[1])),xor(z[3],and(cout,or(z[1],z[2])))],c:cout};};\nconst sumDigits=(a,b)=>{if(a.every((v,i)=>v===b[i]))return [-1,...a];let c=-1;const q=[];for(let i=0;i<4;i++){const x=xor(a[i],b[i]);q.push(xor(x,c));c=or(and(a[i],b[i]),and(x,c));}q.push(c);return q;};\nconst half=Array.from({length:Math.ceil(n/2)},()=>Array.from({length:5},fresh));for(const q of half){add([-q[4],-q[3]]);add([-q[4],-q[2]]);add([-q[4],-q[1],-q[0]]);}\nconst mirror=(h,L)=>h.concat(h.slice(0,Math.floor(L/2)).reverse());let q=mirror(half,n);const stageMeta=[],lapHalves=[half],headObservations=[];\nfor(let t=0;t<80*laps;t++){headObservations.push({t,bits:q[0].slice()});const [lo,hi,delay]=ports[t%80];let c=lo?1:-1;const ds=[];for(const v of q){const z=normDigit(v,c);ds.push(z.d);c=z.c;}pin(c,hi);\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j],!!(delay&(1<<j)));ds.shift();}else if(t%2===0)ds.push(bits(delay,4));\nconst h=[];for(let i=0;i<Math.ceil(ds.length/2);i++)h.push(sumDigits(ds[i],ds[ds.length-1-i]));q=mirror(h,ds.length);stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}\nif(q.length!==n)throw Error(\"Core width changed after selected laps\");\nconst returnSelectors=[];\nfor(let k=1;k<=laps;k++){\n const target=lapHalves[k];\n if(target.length!==half.length)throw Error(\"Lap boundary width mismatch\");\n const selector=fresh();\n for(let i=0;i<half.length;i++)for(let j=0;j<5;j++){\n  add([-selector,-half[i][j],target[i][j]]);\n  add([-selector,half[i][j],-target[i][j]]);\n }\n returnSelectors.push({k,selector});\n}\nadd(returnSelectors.map(choice=>choice.selector));\nconst canonicalHeads=[17,11,3,9,0,7,15,10,1,5,11,1,3,8,17,8,17,10,1,6,12,9,18,16,14,8,17,14,9,17,15,8,18,10,1,6,13,12,6,10,2,2,4,11,3,4,9,13,7,10,0,6,13,12,5,7,14,8,16,15,11,7,15,7,15,5,11,11,3,12,5,13,7,11,4,10,1,3,7,8];\nconst allowedHeads=canonicalHeads.map((h,t)=>t===25?[h,6]:t===26?[h,12]:t===27?[h,9]:t===45?[h,9]:[h]);\nconst headConstraintStart={variables,clauses:clauses.length};\nfor(const {t,bits:observed} of headObservations){\n const allowed=allowedHeads[t%80];\n if(allowed.length===1){\n  for(let j=0;j<5;j++)pin(observed[j],!!(allowed[0]&(1<<j)));\n }else{\n  for(let value=0;value<32;value++){\n   if(allowed.includes(value))continue;\n   add(observed.map((lit,j)=>(value&(1<<j))?-lit:lit));\n  }\n }\n}\nconst headConstraintEnd={variables,clauses:clauses.length};\nconst selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==0)throw Error(\"Selected mass cycle requires three laps, u0, even width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];\n  const choices=h.map(q=>Array.from({length:19},(_,v)=>{\n   const raw=v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"full half mass0,6,3 or2,5,8 modulo9\");\n}\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters,\n closureKind:\"selected_return_to_initial_lap_boundary\",hardFinalEqualityRequired:false,returnSelectors,\n headConstraints:{canonicalHeads,allowedHeads,observations:headObservations,start:headConstraintStart,end:headConstraintEnd,\n encoding:\"five unit literals for a singleton; block each disallowed five-bit value for a two-value set; no new variables\"}};\n}\n",
+  "exact_regions": [
+    {
+      "label": "Observe without changing original initial variables",
+      "old": "const stageMeta=[],lapHalves=[half];",
+      "replacement": "const stageMeta=[],lapHalves=[half],headObservations=[];"
+    },
+    {
+      "label": "Copy q[0] before each original transition",
+      "old": "for(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];",
+      "replacement": "for(let t=0;t<80*laps;t++){headObservations.push({t,bits:q[0].slice()});const [lo,hi,delay]=ports[t%80];"
+    },
+    {
+      "label": "Append only head clauses after original selected-return OR",
+      "old": "add(returnSelectors.map(choice=>choice.selector));\nconst selectedFilters=[];",
+      "replacement": "add(returnSelectors.map(choice=>choice.selector));\nconst canonicalHeads=[17,11,3,9,0,7,15,10,1,5,11,1,3,8,17,8,17,10,1,6,12,9,18,16,14,8,17,14,9,17,15,8,18,10,1,6,13,12,6,10,2,2,4,11,3,4,9,13,7,10,0,6,13,12,5,7,14,8,16,15,11,7,15,7,15,5,11,11,3,12,5,13,7,11,4,10,1,3,7,8];\nconst allowedHeads=canonicalHeads.map((h,t)=>t===25?[h,6]:t===26?[h,12]:t===27?[h,9]:t===45?[h,9]:[h]);\nconst headConstraintStart={variables,clauses:clauses.length};\nfor(const {t,bits:observed} of headObservations){\n const allowed=allowedHeads[t%80];\n if(allowed.length===1){\n  for(let j=0;j<5;j++)pin(observed[j],!!(allowed[0]&(1<<j)));\n }else{\n  for(let value=0;value<32;value++){\n   if(allowed.includes(value))continue;\n   add(observed.map((lit,j)=>(value&(1<<j))?-lit:lit));\n  }\n }\n}\nconst headConstraintEnd={variables,clauses:clauses.length};\nconst selectedFilters=[];"
+    },
+    {
+      "label": "Return observational head metadata",
+      "old": "closureKind:\"selected_return_to_initial_lap_boundary\",hardFinalEqualityRequired:false,returnSelectors};",
+      "replacement": "closureKind:\"selected_return_to_initial_lap_boundary\",hardFinalEqualityRequired:false,returnSelectors,\n headConstraints:{canonicalHeads,allowedHeads,observations:headObservations,start:headConstraintStart,end:headConstraintEnd,\n encoding:\"five unit literals for a singleton; block each disallowed five-bit value for a two-value set; no new variables\"}};"
+    }
+  ],
+  "exact_region_count": 4,
+  "whole_forward_and_reverse_verified": true,
+  "head_metadata": {
+    "name": "CompactReturnChoiceHeadConstraints01.json",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/compact_head_constraint_encoder/CompactReturnChoiceHeadConstraints01.json",
+    "pin": {
+      "git_blob": "a0b6cc7690cab537333b2ba5c83f558e04dac3b3",
+      "bytes": 21044,
+      "sha256": "95b56380d9b242afa2b8c2bc9b4cd336110c244b53d127a4fbbdd0ad1d1a062c"
+    },
+    "full_readback_verified": true
+  },
+  "mathematical_sources": {
+    "footprint": {
+      "pin": {
+        "git_blob": "104b6f68c721196ba0997621d1cbfb8085a46650",
+        "bytes": 31203,
+        "sha256": "d3ac0dc1bd46da513af9e5e218a978cf338198282963fb1b88e7cedfbe1c95ec"
+      },
+      "status": "104b source pending Math14"
+    },
+    "periodic_footprint": {
+      "name": "CompactPeriodicHeadFootprint.lean",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/compact_periodic_head_footprint/CompactPeriodicHeadFootprint.lean",
+      "pin": {
+        "git_blob": "ebb2c30e48b75d6d25d0ba519eb3fdfb0f1994bc",
+        "bytes": 5662,
+        "sha256": "b1f43ac59a1f47ef5c33056c77de991cd8a0c9001f152e56b05f838691a44134"
+      },
+      "full_readback_verified": true
+    },
+    "finite_consumer": {
+      "name": "CompactReturnHeadPropagation02.lean",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/compact_return_head_propagation/CompactReturnHeadPropagation02.lean",
+      "pin": {
+        "git_blob": "c936ef34ef4511fc04d27a6e3d9ca84cbeff6e1e",
+        "bytes": 3081,
+        "sha256": "4f4049ac8fdf087891772fc55b9753fdbc8e89af44099b18b6efb941d9951074"
+      },
+      "full_readback_verified": true
+    },
+    "finite_consumer_audit": {
+      "name": "CompactReturnHeadPropagationFullTypeAudit02.lean",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/compact_return_head_propagation/CompactReturnHeadPropagationFullTypeAudit02.lean",
+      "pin": {
+        "git_blob": "654a161480907155b6bff84dfad70ad788184278",
+        "bytes": 906,
+        "sha256": "d3224c4bedd578f44e61bc3665a8a55400aa8b9c8ec372e821ce653c919859d7"
+      },
+      "full_readback_verified": true
+    },
+    "finite_consumer_author": {
+      "name": "CompactReturnHeadPropagation.author02.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/compact_return_head_propagation/CompactReturnHeadPropagation.author02.json",
+      "pin": {
+        "git_blob": "05d1d08695550ef1dc030e6754ea62716de7c27f",
+        "bytes": 17044,
+        "sha256": "1e7178cb586d87a6d8b910c82a9b89c917e647559c53ecbdd0be08ac21aa4c4e"
+      },
+      "full_readback_verified": true
+    },
+    "finite_consumer_peer": {
+      "git_blob": "e61230a7996e23d33f1b04a307f5debd5226c107",
+      "bytes": 23066,
+      "sha256": "d8c40936ac5f849dfde4dda3b492771df91a4beed9fa80d9e7f005f36e58a819",
+      "status": "Frontier-reported CLOSED24+9, no correction, source-only; no new peer fetch here"
+    },
+    "acceptance": "New head application is not kernel-qualified; all pending sources remain explicit"
+  },
+  "original_bitvector_contract": {
+    "initial_symmetric_half": "Unchanged original ceil(n/2) independent five-bit coefficients mirrored to width n; original <=18 clauses unchanged",
+    "steps": "Unchanged original480 normalization/pair steps and all compatibility flags",
+    "checkpoints": "Unchanged original7 lap half-rows",
+    "returns": "Unchanged original six selectors for k=1..6 and original positive-selector OR; no hard C6=C0",
+    "mass": "Unchanged selectMassThreeCycle=false guard; no mass filter added"
+  },
+  "append_only_guarantee": {
+    "observations": "Copy q[0] before each original step with Array.slice, with no gate/variable/clause calls",
+    "prefix": "All original clauses through the original return-selector OR retain their order and literal identities",
+    "variable_allocation": "Every original fresh/gate call remains in the same order. The appended block has no fresh/and/or/xor/normalizer call; selector IDs are unchanged by source construction.",
+    "clause_suffix": "Only the union-of-allowed-head clauses follow the original selector OR",
+    "branches": "Keep both values at each of25/26/27/45 and every original return selector; no selected branch/correlation restriction",
+    "returned_metadata": "New headConstraints includes canonical row, allowed sets, signed pre-step observations and before/after counts"
+  },
+  "truth_table_clause_explanation": {
+    "representation": "observed[j] is the signed SAT literal for coefficient bit j, least significant first",
+    "forbidden_value_clause": "At forbidden value v, bit1 contributes -observed[j] and bit0 contributes observed[j]. The resulting disjunction is false exactly when all five bit values equal v.",
+    "signed_or_constant_literals": "The original add helper handles signs, true/false literals, duplicates and tautologies; its body is unchanged",
+    "allowed_pair_count": 2,
+    "disallowed_words_per_pair": 30,
+    "extra_sat_variables": 0
+  },
+  "literal_head_custody": {
+    "extraction": "Only read existing blockData numeric x/y/z/w fields from104b; no donor normalization or old head census executed",
+    "canonical_time0": "block19.w gives donorHead80=17; existing donor periodicity gives phase0=17",
+    "remaining_times": "blockk.x/y/z/w give original times4*k+1..4*k+4",
+    "head_binding": "Existing heads_all source region, with pending native qualification retained",
+    "full_metadata_pin": {
+      "git_blob": "a0b6cc7690cab537333b2ba5c83f558e04dac3b3",
+      "bytes": 21044,
+      "sha256": "95b56380d9b242afa2b8c2bc9b4cd336110c244b53d127a4fbbdd0ad1d1a062c"
+    }
+  },
+  "static_checks": [
+    {
+      "check": "Exact original d7ca source identity",
+      "pass": true
+    },
+    {
+      "check": "Unique old region: Observe without changing original initial variables",
+      "pass": true
+    },
+    {
+      "check": "Unique old region: Copy q[0] before each original transition",
+      "pass": true
+    },
+    {
+      "check": "Unique old region: Append only head clauses after original selected-return OR",
+      "pass": true
+    },
+    {
+      "check": "Unique old region: Return observational head metadata",
+      "pass": true
+    },
+    {
+      "check": "Whole forward equality",
+      "pass": true
+    },
+    {
+      "check": "Unique selected region: Return observational head metadata",
+      "pass": true
+    },
+    {
+      "check": "Unique selected region: Append only head clauses after original selected-return OR",
+      "pass": true
+    },
+    {
+      "check": "Unique selected region: Copy q[0] before each original transition",
+      "pass": true
+    },
+    {
+      "check": "Unique selected region: Observe without changing original initial variables",
+      "pass": true
+    },
+    {
+      "check": "Whole reverse recovers original d7ca",
+      "pass": true
+    },
+    {
+      "check": "Original n64/u0/six/all-mass guard byte-identical",
+      "pass": true
+    },
+    {
+      "check": "Unchanged primitive/init line: let variables=1;",
+      "pass": true
+    },
+    {
+      "check": "Unchanged primitive/init line: const add=c=>",
+      "pass": true
+    },
+    {
+      "check": "Unchanged primitive/init line: const and=(a,b)=>",
+      "pass": true
+    },
+    {
+      "check": "Unchanged primitive/init line: const or=(a,b)=>",
+      "pass": true
+    },
+    {
+      "check": "Unchanged primitive/init line: const xor=(a,b)=>",
+      "pass": true
+    },
+    {
+      "check": "Unchanged primitive/init line: const bits=(x,k)=>",
+      "pass": true
+    },
+    {
+      "check": "Unchanged primitive/init line: const normDigit=(q,cin)=>",
+      "pass": true
+    },
+    {
+      "check": "Unchanged primitive/init line: const sumDigits=(a,b)=>",
+      "pass": true
+    },
+    {
+      "check": "Unchanged primitive/init line: const half=",
+      "pass": true
+    },
+    {
+      "check": "All return-selector creation/guarded equality/OR bytes unchanged",
+      "pass": true
+    },
+    {
+      "check": "Observation precedes every original transition",
+      "pass": true
+    },
+    {
+      "check": "Observations clone bits and never touch SAT gates",
+      "pass": true
+    },
+    {
+      "check": "Head clauses are appended only after original selector OR",
+      "pass": true
+    },
+    {
+      "check": "New head block creates no SAT variables/gates",
+      "pass": true
+    },
+    {
+      "check": "Singleton constraint uses original pin",
+      "pass": true
+    },
+    {
+      "check": "Two-value constraint blocks each disallowed five-bit word",
+      "pass": true
+    },
+    {
+      "check": "Exactly eighty literal canonical heads",
+      "pass": true
+    },
+    {
+      "check": "Exactly seventy-six singleton and four two-value phases",
+      "pass": true
+    },
+    {
+      "check": "Exact two-value exceptions retained without branch selection",
+      "pass": true
+    },
+    {
+      "check": "All other phases retain the literal canonical singleton",
+      "pass": true
+    },
+    {
+      "check": "Every canonical literal binds a blockData x/y/z/w slot",
+      "pass": true
+    },
+    {
+      "check": "Time0 is original row19.w at80, requiring existing periodicity",
+      "pass": true
+    },
+    {
+      "check": "Return semantics remain selected positive return, not hard sixth return",
+      "pass": true
+    },
+    {
+      "check": "Original optional mass branch remains byte-identical",
+      "pass": true
+    },
+    {
+      "check": "One function declaration; no invocation added",
+      "pass": true
+    },
+    {
+      "check": "JavaScript syntax parsed without calling encoder",
+      "pass": true
+    }
+  ],
+  "static_check_count": 38,
+  "parser_check": {
+    "method": "new Function(source) syntax parsing only; returned function never invoked",
+    "passed": true
+  },
+  "output_status": {
+    "DIMACS": null,
+    "PREPARATION": null,
+    "archive": null,
+    "input_counts": null,
+    "generation_attempt": null,
+    "solver_attempt": null
+  },
+  "consumption": {
+    "original_run": 52806099183,
+    "original_status": "UNKNOWN",
+    "original_guard": "Consumed; unchanged, no reexecution or mutation",
+    "new_generation": "A separately authorized original input preparation is required",
+    "new_solver": "No solver entry authorized or performed by this source task"
+  },
+  "operation_counts": {
+    "full_encoder_calls": 0,
+    "solver_calls": 0,
+    "donor_trace_calls": 0,
+    "lean_native_calls": 0,
+    "provider_replays": 0,
+    "archive_downloads": 0,
+    "ref_workflow_mutations": 0
+  },
+  "limitations": [
+    "This is an application-source derivative, not a proof of SAT-encoding correctness or UNSAT.",
+    "The original arithmetic checker and accepted CompactArbitraryCycle witness/seed predicate remain unchanged.",
+    "No concrete coefficient witness or positive cycle was found or evaluated.",
+    "3000 offered head-clause calls follow from source policy; the actual simplified suffix/count/hash is unknown until the new original preparation."
+  ]
+}
