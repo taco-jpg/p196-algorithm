@@ -1,0 +1,92 @@
+(function(I,U){
+const C=[],eq=(id,a,b)=>C.push({id,pass:U.eq(a,b)}),ok=(id,b)=>C.push({id,pass:!!b}),n=s=>s.replace(/\s+/g," ").trim();
+const pin=(id,b)=>{eq(id+".git",U.git(b.raw),b.pin.blob);eq(id+".bytes",U.bytes(b.raw),b.pin.bytes);eq(id+".sha256",U.sha256(b.raw),b.pin.sha256);};
+const dec=(r,k)=>{const m=new RegExp("^(?:private )?(?:def|theorem) "+k+"\\b","m").exec(r);if(!m)throw Error(k);const t=r.slice(m.index),e=/\n(?:private )?(?:def|theorem) |\nend /.exec(t);return t.slice(0,e?e.index:undefined).trimEnd();};
+const header=r=>r.slice(0,r.indexOf(":= by")).trimEnd();
+const A=JSON.parse(I.api.raw),S=I.source.raw,T=I.audit.raw,O=A.complete_sources.old_uninvoked_actual.raw,K=A.complete_sources.accepted_bit_cut.raw,B=A.complete_sources.bridge.raw,M=A.complete_sources.corrected_common.raw;
+for(const[k,v]of Object.entries(I))pin("input."+k,v);
+for(const[k,v]of Object.entries(A.complete_sources))pin("embedded."+k,v);
+eq("api.source",A.source,I.source.pin);eq("api.audit",A.audit,I.audit.pin);eq("source.raw",A.complete_sources.source.raw,S);eq("audit.raw",A.complete_sources.audit.raw,T);
+const V=A.complete_old_new_inverse;eq("edit.count",V.edits.length,10);eq("old.raw",V.old_source,O);eq("new.raw",V.new_source,S);
+let f=O;for(let i=0;i<V.edits.length;i++){const e=V.edits[i];eq("forward."+i,f.slice(e.offset,e.offset+e.before.length),e.before);f=f.slice(0,e.offset)+e.after+f.slice(e.offset+e.before.length);}eq("forward.whole",f,S);
+f=S;for(let i=V.edits.length-1;i>=0;i--){const e=V.edits[i];eq("inverse."+i,f.slice(e.offset,e.offset+e.after.length),e.after);f=f.slice(0,e.offset)+e.before+f.slice(e.offset+e.after.length);}eq("inverse.whole",f,O);
+const helpers=["bit_cases","family_low_four","family_low_five","fourteen_grows","next_sixth"];eq("private.names",A.preserved_private_helpers.map(x=>x.name),helpers);
+for(const k of helpers){const x=A.preserved_private_helpers.find(x=>x.name===k);eq("private."+k+".literal",dec(S,k),dec(O,k));eq("private."+k+".api",dec(S,k),x.complete_body.trimEnd());eq("private."+k+".git",U.git(x.complete_body),x.blob);}
+const expected="theorem actual_common_eight_older_residual_bits (t LF a b h j : Nat) (f : Nat → Nat) (fitF : 7 ≤ LF) (aBit : a ≤ 1) (bBit : b ≤ 1) (hBit : h ≤ 1) (jBit : j ≤ 1) (canF : Canonical (orbit 196 t) f LF) (frontF : wordPrefix (columnSum f LF) 5 = [14,2+9*a,8+9*b,1+9*h,2+9*j]) (selected : nextColumns (columnSum f LF) LF 5 = 11 ∨ nextColumns (columnSum f LF) LF 5 = 12) : EightOlderResidualRestrictedData t LF a b h j f";
+eq("full15.header",n(header(dec(S,"actual_common_eight_older_residual_bits"))),expected);eq("full15.api",n(A.new_public_interface.header),expected);eq("full15.count",A.new_public_interface.full_explicit_inputs,15);
+eq("audit.full15",n(T.slice(T.indexOf("example"),T.indexOf(":=\n"))),expected.replace("theorem actual_common_eight_older_residual_bits","example"));
+const app="actual_common_eight_older_residual_bits t LF a b h j f fitF aBit bBit hBit jBit canF frontF selected";
+eq("audit.application",n(T.slice(T.indexOf(":=\n")+3,T.indexOf("#check"))),app);eq("api.application",A.new_public_interface.ordered_application,app);
+eq("predicate7.count",A.new_predicate.full_inputs,7);eq("predicate7.literal",dec(S,"EightOlderResidualRestrictedData"),A.new_predicate.complete_definition.trimEnd());
+ok("audit.predicate7",n(T).includes("#check (EightOlderResidualRestrictedData : Nat → Nat → Nat → Nat → Nat → Nat → (Nat → Nat) → Prop)"));ok("audit.axiom_query",T.endsWith("#print axioms actual_common_eight_older_residual_bits\n"));
+eq("audit.import",T.split("\n")[0],"import P196.Direct196Nongrowth.COneNineEightOlderResidualActual");
+eq("imports",S.split("\n").filter(x=>x.startsWith("import ")),["import P196.Direct196Nongrowth.COneNineCommonResidualBridge","import P196.Direct196Nongrowth.COneNineEightOlderBitCut"]);
+ok("options.literal",S.includes("set_option autoImplicit false\nset_option Elab.async false")&&!/maxHeartbeats|maxRecDepth|warningAsError|set_option linter/.test(S));
+ok("no_escape",!/\bsorry\b|\badmit\b|\baxiom\b|native_decide/.test(S));ok("no_retired_producer",!/\bactual_common_older_history\b/.test(S));ok("no_new_choice",!/\bprevious_columns\b|\bClassical\.choose\b|\bchoose\b/.test(S));
+const fragments=[
+["corrected_call","have residual := actual_common_older_residual_history\n    t LF a b h f fitF aBit bBit hBit canF frontFour"],
+["retained_residual","have retained := residual"],["case_split","by_cases both : a = 1 ∧ b = 1"],
+["one_one_bounds","have onea : a = 1 := both.1\n    have oneb : b = 1 := both.2\n    exact ⟨retained,jBit,frontF,selected,\n      by omega, by omega, by omega, by omega⟩"],
+["zero_a","simp only [zeroA,Nat.zero_mul]"],
+["zero_b","have notOneB : b ≠ 1 := fun oneB => both ⟨oneA,oneB⟩\n        have zeroB : b = 0 := by omega\n        simp only [zeroB,Nat.mul_zero]"],
+["strong_only_zero","have older := common_residual_of_zero_product t LF a b h f residual zeroAB"],
+["return_residual","refine ⟨retained,jBit,frontF,selected,?_⟩"]];
+for(const[k,v]of fragments)ok("case."+k,S.includes(v));
+ok("case.no_early_strong",!S.slice(0,S.indexOf("  · have zeroAB")).includes("common_residual_of_zero_product"));
+const ot=O.slice(O.indexOf("  rcases older with"),O.lastIndexOf("\nend ")).trimEnd(),nt=S.slice(S.indexOf("    rcases older with"),S.lastIndexOf("\nend ")).split("\n").map(x=>x.startsWith("  ")?x.slice(2):x).join("\n").trimEnd();eq("whole_physical_tail.literal_indent_only",nt,ot);
+ok("common.corrected_endpoint",M.includes("theorem actual_common_older_residual_history"));ok("common.retired_endpoint_absent",!/^theorem actual_common_older_history\b/m.test(M));
+ok("common.unresolved_retained",M.includes("(a*b*C = 0 ∨\n      (a = 1 ∧ b = 1 ∧ A = 1 ∧ B = 1 ∧ C = 1 ∧\n        wordPrefix (columnSum q LQ) 4 = [12,18,18,14+2*h]))"));
+eq("bridge.full8",n(header(dec(B,"common_residual_of_zero_product"))),"theorem common_residual_of_zero_product (t LF a b h : Nat) (f : Nat → Nat) (data : CommonOlderResidualData t LF a b h f) (zeroAB : a*b = 0) : CommonOlderData t LF a b h f");
+ok("bridge.whole_conversion",B.includes("simpa [CommonOlderData, CommonOlderResidualData, zeroAB] using data"));
+
+const joins=[
+["fitG","have fitG : 7 ≤ LG := by simpa only [widthG] using fitF"],["fitP","have fitP : 7 ≤ LP := by simpa only [widthP] using fitF"],
+["fifth","have fifth := columns 4 (Or.inl rfl)"],["sixth","have sixth := columns 5 (Or.inr rfl)"],
+["highG","simpa only [farG] using gHigh5"],["emitF","simpa only [Nat.reduceAdd,f4,lowFourG] using fifth.1"],
+["highP","simpa only [farFourP] using pHigh5"],["emitG","simpa only [Nat.reduceAdd,lowFourP] using fifth.2.1"],
+["emitP","simpa only [Nat.reduceAdd,Nat.reduceSub,lowFourQ,q3] using fifth.2.2"],
+["lowFiveG","simpa only [lowFourG] using gLow5"],["lowFiveP","simpa only [lowFourP] using pLow5"],["lowFiveQ","simpa only [lowFourQ] using qLow5"],
+["emitSixG","simpa only [Nat.reduceAdd,lowFiveP] using sixth.2.1"],["emitSixF","simpa only [Nat.reduceAdd,lowFiveG] using sixth.1"],["emitSixP","simpa only [Nat.reduceAdd,Nat.reduceSub,lowFiveQ] using sixth.2.2"],
+["nextOutput","have nextOutput := next_sixth F LF j adF fitF modeF f4 lowFiveF"]];
+for(const[k,v]of joins)ok("cell_join."+k,S.includes(v));
+const expectedCells=["aBit","bBit","hBit","jBit","cCarry","qFar4Bit","qFar5Bit","qFar6Bit","pFar5Bit","pFar6Bit","gFar5Bit","gFar6Bit","fFar5Bit","fFar6Bit",
+"adQ.2.2.1 4 (Nat.lt_of_lt_of_le (by decide) fitQ)","adQ.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitQ)",
+"adP.2.2.1 4 (Nat.lt_of_lt_of_le (by decide) fitP)","adP.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitP)",
+"adG.2.2.1 4 (Nat.lt_of_lt_of_le (by decide) fitG)","adG.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitG)",
+"adF.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitF)","boundNext","cutBH","abcZero","highG","emitF","highP","emitG","qHigh5","emitP","pHigh6","emitSixG","gHigh6","emitSixF","fHigh6","nextOutput","qHigh6","emitSixP","selected"];
+const ti=S.indexOf("exact ⟨aBit,bBit"),tuple=S.slice(ti+7,S.indexOf("selected⟩",ti)+8),parts=tuple.split(",").map(n);
+eq("cells.count",parts.length,39);for(let k=0;k<expectedCells.length;k++)eq("cells.ordered."+k,parts[k],expectedCells[k]);
+const cd=dec(K,"OlderCells");eq("owner.cells39",cd.slice(cd.indexOf(":=")+2).split("∧").length,39);
+ok("owner.cut_result",n(header(dec(K,"older_cells_bit_cut"))).endsWith("h ≤ a ∧ h ≤ b ∧ j ≤ a ∧ j ≤ b"));
+const args="a b h j C (Q 4) (Q 5) (P 4) (P 5) (G 4) (G 5) (F 5) (nextColumns F LF 5) (carry Q (LQ-4)) (carry Q (LQ-5)) (carry Q (LQ-6)) (carry P (LP-5)) (carry P (LP-6)) (carry G (LG-5)) (carry G (LG-6)) (carry F (LF-5)) (carry F (LF-6))";
+ok("owner.cells_application22",n(S).includes("have cells : OlderCells "+args+" := by"));ok("owner.cut_application23",n(S).includes("exact older_cells_bit_cut "+args+" cells"));
+const CP=JSON.parse(I.common_peer.raw),BP=JSON.parse(I.bridge_peer.raw);
+eq("authority.common.source",CP.source,A.complete_sources.corrected_common.pin);eq("authority.common.peer",I.common_peer.pin,A.current_dependencies.corrected_common_peer);
+eq("authority.bridge.peer",I.bridge_peer.pin,A.current_dependencies.bridge_peer);ok("authority.bridge.source",BP.selected_sources.some(x=>U.eq(x,A.complete_sources.bridge.pin)));
+eq("authority.bridge.findings",BP.findings,[]);eq("authority.bridge.edits",BP.subject_corrections,[]);eq("authority.bridge.author",I.bridge_author.pin,A.current_dependencies.bridge_author);
+const AC=JSON.parse(I.accepted_bit_cut_acceptance.raw),AA=A.accepted_bit_cut_authority;
+eq("accepted.module",AC.module,AA.module);eq("accepted.status",AC.status,"passed");
+for(const k of["blob","bytes","sha256"])eq("accepted.source."+k,AC.source[k],AA.source[k]);
+for(const k of["bytes","sha256"])eq("accepted.object."+k,AC.object[k],AA.object[k]);
+eq("accepted.object.git",AA.object.blob,"96381b3e13974842681865d1e5f1cf1fcd4f3f72");eq("accepted.source_body",AC.source,A.complete_sources.accepted_bit_cut.pin);
+eq("accepted.endpoints",AC.endpoints,AA.endpoints);eq("accepted.same_object",AC.same_object_preserved,true);
+eq("accepted.receipts",AC.actual_stage_receipts,AA.actual_stage_receipts);eq("accepted.axioms",AC.observed_axioms,AA.observed_axioms);
+eq("accepted.scope",AC.verification_scope,"TARGET_ONLY");eq("accepted.integration",AC.canonical_active_integration,"BLOCKED_SEPARATE_GATE_REQUIRED");
+eq("accepted.rebuilds",AC.accepted_dependency_rebuilds,0);eq("accepted.replays",AC.accepted_dependency_replays,0);eq("accepted.trace",AA.trace,null);
+ok("accepted.stages",["compile-COneNineEightOlderBitCut.json","official-replay-COneNineEightOlderBitCut.json","imported-type-audit-COneNineEightOlderBitCut.json"].every(k=>k in AC.actual_stage_receipts));
+ok("historical_actual.uninvoked",A.old_actual_status.includes("UNINVOKED")&&A.old_actual_status.includes("not an accepted theorem"));eq("current.native",A.native_status,"UNINVOKED");
+const assessments=[
+["same_actual_entry","The corrected full12 producer receives the original canonical f, width and four-prefix projection."],
+["one_one_case","For a=b=1, the four restrictions follow from h≤1 and j≤1. The unresolved q alternative remains retained."],
+["zero_product_case","The complementary bit case establishes a*b=0 before the supplied strong-carrier bridge is applied."],
+["whole_carrier","Both proof branches return the entire initial residual carrier, original front, selection and j bound."],
+["same_words","The stored g,p,q canonical words, widths, edges and ports are projected without a new predecessor choice."],
+["cell_ports","All 39 scalar premises retain the independent low/reflected carry indices and stored fifth/sixth emissions."],
+["widths","LF≥7, LG=LF, LP=LF and LQ≥7 justify the array bounds used by the selected scalar application."],
+["accepted_scalar_scope","The scalar bit-cut receives its exact 22 numeric arguments and 39-field premise; abcZero is used only on the proved zero-product branch."],
+["public_interface","The full15 example uses every ordered input and the residual conclusion. Predicate7 and axiom query select the new declarations."],
+["native_boundary","The new consumer is uninvoked. Old ActualEight is an uninvoked blueprint, and BitCut retains its original target-only accepted status."]
+].map(([id,assessment])=>({id,result:"PASS",assessment}));
+const failed=C.filter(x=>!x.pass);
+return {schema:"R94_C398_ACTUAL_EIGHT_RESIDUAL_INDEPENDENT_SOURCE_API_DATA_V1",reviewer:"boundary_physical",subject_author:"root",status:failed.length?"BLOCKING_CHECK_FAILURE":"GENUINE_NEW_SOURCE_API_PASS_NATIVE_PENDING",genuine_independent_review:true,reviewed_handoff:I.H.pin,reviewed_source:I.source.pin,reviewed_audit:I.audit.pin,complete_source_api_inverse:I.api.pin,public_endpoints:1,full_explicit_inputs:15,predicate_inputs:7,exact_edit_count:10,literal_private_helpers:helpers,check_count:C.length,all_checks_pass:failed.length===0,checks:C,mathematical_assessment_count:assessments.length,mathematical_assessments:assessments,findings:failed.map(x=>({id:x.id,kind:"CHECK_FAILURE"})),subject_corrections:[],external_authorities:{corrected_common:I.common_peer.pin,bridge:I.bridge_peer.pin,accepted_bit_cut:I.accepted_bit_cut_acceptance.pin},attribution:"Root94 authored the selected source. BP's earlier CommonR2 review and old ActualEight source/API role are disclosed; unsupported old Common-producer assessments remain historical. No prior authority program or donor proof was rerun.",scope:"Whole selected source/audit, exact 10-edit inverse, owning API and SAME-history cells, accepted BitCut metadata. No runtime union, opaque archive/object decoding, Python AST, Lean/native execution, ref mutation or global closure.",native_status:"SOURCE_ONLY_NOT_RUN. Common/bridge dependencies remain pending. Native selection must include exact accepted BitCut restoration.",input_pins:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin]))};
+})

@@ -1,0 +1,32 @@
+function validateSixthR2Custody(I,U){
+ const checks=[];function check(name,pass){checks.push({name,pass:!!pass});if(!pass)throw Error(name);}
+ const P=I.publication,D=I.diff,A=P.archive,X=I.index,F=new Map(D.changes.map(c=>[c.path,c.new]));
+ check("only original47 evidence additions",D.counts.ADD===47&&D.counts.MOD===0&&D.counts.DEL===0&&D.changes.every(c=>c.path.startsWith(I.prefix+"/")));
+ check("sole original source parent",U.eq(I.commit.parents.map(p=>p.sha),[I.source]));
+ check("literal original source run attempt",P.source_commit===I.source&&P.run_id===I.run_id&&P.attempt===I.attempt);
+ check("exact terminal original attempt",I.run.id===I.run_id&&I.run.head_sha===I.source&&I.run.run_attempt===I.attempt&&I.run.conclusion==="success");
+ check("actual publication acceptance equals preserved receipt",U.eq(P.mathematical_acceptance,JSON.parse(I.raw["acceptance.json"]))&&P.mathematical_status==="passed"&&P.p196==="UNRESOLVED");
+ for(const [name,p]of Object.entries(P.readable_files)){
+   const f=F.get(p.path),r=I.raw[name];check("readable tree identity "+name,!!f&&f.sha===p.blob_sha&&f.size===p.bytes);
+   check("readable complete content "+name,typeof r==="string"&&U.git(r)===p.blob_sha&&U.bytes(r)===p.bytes&&U.sha256(r)===p.sha256);
+ }
+ const pp=I.publication_pin,pt=F.get(pp.path);
+ check("publication exact tree and full bytes",!!pt&&pt.sha===pp.blob&&pt.size===pp.bytes&&U.git(I.publication_raw)===pp.blob&&U.bytes(I.publication_raw)===pp.bytes&&U.sha256(I.publication_raw)===pp.sha256);
+ const descriptor=I.descriptor,p=I.descriptor_pin,f=F.get(p.path);
+ check("archive descriptor exact tree and bytes",!!f&&f.sha===p.blob&&f.size===p.bytes&&U.git(I.descriptor_raw)===p.blob&&U.bytes(I.descriptor_raw)===p.bytes&&U.sha256(I.descriptor_raw)===p.sha256);
+ check("archive descriptor equals publication",descriptor.bytes===A.bytes&&descriptor.sha256===A.sha256&&U.eq(descriptor.parts,A.parts)&&descriptor.reconstructed_path===A.path&&p.blob===A.parts_manifest_blob_sha&&p.sha256===A.parts_manifest_sha256);
+ check("actual five-part archive",A.storage==="concatenated_chunks"&&A.blob_sha===null&&A.parts.length===5&&A.bytes===19090877);
+ let offset=0;for(let i=0;i<A.parts.length;i++){const p=A.parts[i],f=F.get(p.path);check("archive part tree and offset "+i,p.index===i&&p.offset===offset&&!!f&&f.sha===p.blob_sha&&f.size===p.bytes);offset+=p.bytes;}check("whole archive byte count",offset===A.bytes);
+ const sums=JSON.parse(I.raw["SHA256SUMS.json"]);
+ for(const [member,p]of Object.entries(X.files))check("indexed original checksum "+member,!!sums[member]&&sums[member].bytes===p.bytes&&sums[member].sha256===p.sha256);
+ const tr=JSON.parse(I.raw["archive-transport.json"]),old=I.plan.original_archives[0];
+ check("actual restoration-only original95",tr.status==="passed"&&tr.proof_processes===0&&tr.restored_modules_requested===95&&U.eq(tr.archive,old)&&tr.observed.bytes===old.bytes&&tr.observed.sha256===old.sha256);
+ for(let i=0;i<old.parts.length;i++){const a=tr.parts[i],p=old.parts[i];check("old archive exact observed part "+i,U.eq(a.pin,p)&&a.observed.blob===p.blob&&a.observed.bytes===p.bytes&&a.observed.sha256===p.sha256);}
+ const runtime=JSON.parse(I.raw["runtime-identity.json"]),checker=JSON.parse(I.raw["official-checker-identity.json"]);
+ check("actual pinned Lean4.19",runtime.version.startsWith("Lean (version 4.19.0,")&&runtime.files["bin/lean"]==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"&&runtime.files["lib/lean/libleanshared.so"]==="2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d");
+ check("actual pinned official checker",checker.source_commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f"&&checker.executable_bytes===154840392&&checker.executable_sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9");
+ for(const [name,pin]of Object.entries(I.frozen_functions)){const q=X.files["actual-controls/"+name+".py.txt"];check("literal executed frozen leaf "+name,!!q&&q.blob===pin.blob&&q.bytes===pin.bytes&&q.sha256===pin.sha256);}
+ const artifact=I.artifacts.artifacts.find(a=>a.workflow_run?.id===I.run_id&&a.workflow_run?.head_sha===I.source);
+ check("original artifact fallback",!!artifact&&artifact.id===18238979720&&artifact.size_in_bytes===19461307&&artifact.digest==="sha256:20be64bafe4d0c99904732c567dbb42c45dabbeac3b47c196b1d0eee6f5e7632");
+ return {status:"ACTUAL_ORIGINAL_CUSTODY_PASS",checks,count:checks.length,artifact,opaque_payloads_acquired:false,archive_decodes:0,proof_processes:0,ref_mutations:0};
+}
