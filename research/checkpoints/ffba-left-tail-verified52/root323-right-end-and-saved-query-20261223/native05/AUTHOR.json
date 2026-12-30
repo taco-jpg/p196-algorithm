@@ -1,0 +1,121 @@
+from pathlib import Path
+import ast
+import hashlib
+import json
+import re
+
+BASE=Path('/tmp/p196-ffba-b537-scalar-native04-controller.py')
+DEST=Path('/tmp/p196-ffba-b537-scalar-native05-controller.py')
+REVIEW=Path('/tmp/p196-ffba-b537-scalar-native05-REVIEW.json')
+STATIC=Path('/tmp/p196-ffba-b537-scalar-native05-STATIC.json')
+SRC=Path('/tmp/p196-ffba-b537-continuation/repairs/scalar-source03/P196/UniformCapLeftTailDynamics/RootEightB537Q11ZeroHeadScalar.lean')
+OWNER=Path('/workspace/shared/p196-d13-recovery644/runtime/lean4/src/lean/Lean/PrivateName.lean')
+PRINT=Path('/workspace/shared/p196-d13-recovery644/runtime/lean4/src/lean/Lean/Elab/Print.lean')
+MODULE='P196.UniformCapLeftTailDynamics.RootEightB537Q11ZeroHeadScalar'
+NS='UniformCapLeftTailDynamics.B537Q11ZeroHeadScalar'
+
+def identity(data):
+    if isinstance(data,str):data=data.encode()
+    return {'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()}
+def save(path,text):
+    with path.open('x') as f:f.write(text)
+    assert path.read_text()==text
+    return {'path':str(path),**identity(text)}
+
+before=BASE.read_text()
+assert identity(before)['sha256']=='a6d092a26af3d97843a349a9548fbdbef54f5c859e6e93940b99f1fde63a0a86'
+source=SRC.read_text()
+assert identity(source)=={'bytes':6901,'sha256':'18b75bdb7d390daa72327c7698e5e475a58e697dcef1150ce61a9e549c77326d','git_blob':'3e986d6971b003ff9ea01a9603997828869ce7de'}
+private=re.findall(r'^private theorem ([A-Za-z0-9_]+)',source,re.M)
+public=re.findall(r'^theorem ([A-Za-z0-9_]+)',source,re.M)
+assert len(private)==6 and public==['b537_zero_three_map_heads_scalar']
+short=private+public
+assert re.findall(r'^#print axioms (.+)$',source,re.M)==short
+audits=['_private.'+MODULE+'.0.'+NS+'.'+x for x in private]+[NS+'.'+x for x in public]
+owner=OWNER.read_text()
+assert 'def mkPrivateNameCore (mainModule : Name) (n : Name) : Name :=\n  Name.mkNum (privateHeader ++ mainModule) 0 ++ n' in owner
+assert identity(owner)['sha256']=='12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce'
+print_owner=PRINT.read_text()
+assert "logInfo m!\"'{constName}' depends on axioms:" in print_owner
+
+after=before
+spans=[]
+def replace(label,old,new):
+    global after
+    assert after.count(old)==1,(label,after.count(old))
+    at=after.index(old)
+    after=after[:at]+new+after[at+len(old):]
+    spans.append({'label':label,'stage_offset_char':at,'before':old,'after':new})
+
+replace('fresh_once_path',"WORK=Path('/tmp/p196-ffba-b537-scalar-native04')","WORK=Path('/tmp/p196-ffba-b537-scalar-native05')")
+replace('source_path',"SOURCE=Path('/tmp/p196-ffba-b537-continuation/repairs/scalar-source02/P196/UniformCapLeftTailDynamics/RootEightB537Q11ZeroHeadScalar.lean')",'SOURCE=Path('+repr(str(SRC))+')')
+replace('source_sha256',"SOURCE_SHA='b922b929965c9d15147ca84154b140ea2f3ac86a6fc900078761fd51a1638f55'","SOURCE_SHA='18b75bdb7d390daa72327c7698e5e475a58e697dcef1150ce61a9e549c77326d'")
+replace('source_git',"SOURCE_GIT='58bc68aae60f231646b06aac4dcec25adb5a4269'","SOURCE_GIT='3e986d6971b003ff9ea01a9603997828869ce7de'")
+replace('source_publication_commit',"SOURCE_COMMIT='a6b09f687f7fdc923ff8bb3421c31ebf0bfb9a2f'","SOURCE_COMMIT='85bd53e3c3440f423673b4b5bfd44b3418835a55'")
+replace('seven_canonical_audits',"AUDIT='UniformCapLeftTailDynamics.B537Q11ZeroHeadScalar.b537_zero_three_map_heads_scalar'",'AUDITS='+repr(audits))
+replace('source_size',"SOURCE.stat().st_size==4212","SOURCE.stat().st_size==6901")
+replace('seven_body_declaration_inventory',"len(re.findall(r'^theorem ',text,re.M))==1 and", "len(re.findall(r'^theorem ',text,re.M))==1 and\n            re.findall(r'^private theorem ([A-Za-z0-9_]+)',text,re.M)==[name.rsplit('.',1)[1] for name in AUDITS[:-1]] and")
+replace('seven_source_audit_inventory',"re.findall(r'^#print axioms (.+)$',text,re.M)==['b537_zero_three_map_heads_scalar']", "re.findall(r'^#print axioms (.+)$',text,re.M)==[name.rsplit('.',1)[1] for name in AUDITS]")
+replace('audit_scope_description',"'Exact one-body audit scope differs'","'Exact seven-body audit scope differs'")
+replace('source_publication_path',"research/checkpoints/ffba-left-tail-verified52/root320-scalar-measured-repair-20261223/SOURCE02.lean","research/checkpoints/ffba-left-tail-verified52/root322-scalar-small-contexts-20261223/source/P196/UniformCapLeftTailDynamics/RootEightB537Q11ZeroHeadScalar.lean")
+replace('immediate_prior_compile_result',"'prior_compile_result_sha256':'c1be8eb78db5dfbd6cc7834e7faa68ea29e5d8c4d1a64ad3a3becf48128487f8'","'prior_compile_result_sha256':'77f971137bbebc301b998dd2a59b15e929588d849b85559e646d0ba7ebd73ab4'")
+replace('immediate_prior_compile_log',"'prior_compile_log_sha256':'73ff594965439403b226c56d4d10ff055a661338912e19d7244e39873de6d557'","'prior_compile_log_sha256':'40cc40b2f1913aa9f1a8785f9eecbe36157de794eac9f4168ab811f82a69e9bb'")
+replace('immediate_prior_compile_source',"'prior_compile_source_git_blob':'b543f3853a2b83852795a8cce41da5ba8c7bd0d1'","'prior_compile_source_git_blob':'58bc68aae60f231646b06aac4dcec25adb5a4269'")
+replace('intent_seven_audits',"'expected_audits':[AUDIT],'work':str(WORK)","'expected_audits':AUDITS,'work':str(WORK)")
+replace('gate_seven_audits',"target={'module':MODULE,'source_sha256':SOURCE_SHA,'expected_audits':[AUDIT]}","target={'module':MODULE,'source_sha256':SOURCE_SHA,'expected_audits':AUDITS}")
+
+inverse=after
+for s in reversed(spans):
+    at=s['stage_offset_char'];new=s['after'];old=s['before']
+    assert inverse[at:at+len(new)]==new
+    inverse=inverse[:at]+old+inverse[at+len(new):]
+assert inverse==before
+ast_before=ast.parse(before);ast_after=ast.parse(after)
+checks=[]
+def check(name,passed):
+    assert passed,name
+    checks.append({'name':name,'passed':True})
+check('exact_forward_inverse',inverse==before)
+check('original04_controller_identity',identity(before)['git_blob']=='0615d3561b5ea4e62a511b7d71d977847042dfbb')
+check('new_source_identity',identity(source)['git_blob']=='3e986d6971b003ff9ea01a9603997828869ce7de')
+check('all7_canonical_names_distinct',len(audits)==len(set(audits))==7)
+check('one_public_six_private',len(private)==6 and len(public)==1)
+check('native05_unentered',not Path('/tmp/p196-ffba-b537-scalar-native05').exists())
+for name in ['require','digest','read','write','load','scalar_limits','journal_atomic']:
+    b=next(n for n in ast.walk(ast_before) if isinstance(n,ast.FunctionDef) and n.name==name)
+    a=next(n for n in ast.walk(ast_after) if isinstance(n,ast.FunctionDef) and n.name==name)
+    check('unchanged_function_'+name,ast.get_source_segment(before,b)==ast.get_source_segment(after,a))
+for literal in ['resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648))',
+                "controls.memory_available()>=2415919104", "'cpu_seconds':1200,'wall_seconds':1200,'heartbeats':4000000,'lean_flag':'-j1','cpu_affinity_slots':1",
+                'builder.build(MODULE)',"verified=controls.verify_builder(root,target,{'runtime':runtime})",
+                "write(WORK/'EXECUTION_INTENT.json',intent,exclusive=True)",
+                "all(x['object_sha256']==object_sha for x in journal)"]:
+    check('literal_'+literal,before.count(literal)==after.count(literal)==1)
+check('builder_file_unchanged',identity(Path('/tmp/p196-ffba-native737-2rpccpm5/packet/trusted_build.py').read_bytes())['sha256']=='28f90c67b419bb7fea24973899fc798303a65dd1119b46c562b7faac0beadc00')
+check('subject_not_executed',not Path('/tmp/p196-ffba-b537-scalar-native05').exists())
+
+doc={'schema':'p196-b537-scalar-native05-control-delta/v1','status':'SOURCE_ONLY_UNINVOKED_AWAITING_ROOT_CONTROL_REVIEW',
+     'before':{'path':str(BASE),**identity(before),'full_text':before},'after':{'path':str(DEST),**identity(after),'full_text':after},
+     'ordered_spans':spans,'span_count':len(spans),'inverse_exact':True,
+     'source':{'path':str(SRC),**identity(source),'full_text':source,'publication_commit':'85bd53e3c3440f423673b4b5bfd44b3418835a55',
+               'root_source_review_git_blob':'671b98de121028cdd1ea11d2e502efa4f45277f2'},
+     'expected_canonical_audits':audits,
+     'private_name_authority':{'path':str(OWNER),**identity(owner),'full_text':owner},
+     'print_axiom_authority':{'path':str(PRINT),**identity(print_owner),'full_text':print_owner},
+     'unchanged_protocol':{'trusted_builder_sha256':'28f90c67b419bb7fea24973899fc798303a65dd1119b46c562b7faac0beadc00',
+                          'address_space_bytes':2147483648,'pre_build_available_bytes':2415919104,'cpu_seconds':1200,'wall_seconds':1200,
+                          'heartbeats':4000000,'lean_flag':'-j1','cpu_affinity_slots':1,'original_gate':'run_new.py.verify_builder',
+                          'same_object_replay':True,'intent_before_build':True,'stop_first_failure':True,'automatic_retry':False,
+                          'native737_changed':False},
+     'measured_history':{'native04_custody':'b6faf2b9f75802fd52ba85df48b07d7b1483f109',
+                         'compile_exit':1,'replay_entered':False,'final_object_exists':False,
+                         'diagnosis':'Native04 printed the clean public dependency audit, then out of memory; it did not produce a final object. No inference of a more precise internal failure stage.'},
+     'static_checks':checks,'controller_invocations':0,'lean_calls':0,'checker_calls':0,
+     'authorization':'Root must independently review this complete controller/delta and explicitly authorize its one original invocation.'}
+saved_controller=save(DEST,after)
+saved_review=save(REVIEW,json.dumps(doc,indent=2,sort_keys=True)+'\n')
+static={'schema':'p196-b537-scalar-native05-static-only/v1','status':'PASS_SOURCE_ONLY_UNINVOKED','checks':checks,
+        'pass_count':len(checks),'span_count':len(spans),'controller':saved_controller,'review':saved_review,
+        'source':identity(source),'expected_audits':audits,'native05_work_exists':False,'lean_calls':0,'checker_calls':0}
+saved_static=save(STATIC,json.dumps(static,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'controller':saved_controller,'review':saved_review,'static':saved_static,'span_count':len(spans),'checks':len(checks),'status':static['status']}))
