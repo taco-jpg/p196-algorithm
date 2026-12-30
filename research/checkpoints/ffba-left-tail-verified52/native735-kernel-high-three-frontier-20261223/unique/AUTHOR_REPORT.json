@@ -1,0 +1,212 @@
+{
+  "accepted_authority": {
+    "actual_full_readback": true,
+    "bytes": 427900,
+    "git_blob": "6bd38e1262164f79c376ea7ddc31bbc49c43572a",
+    "sha256": "0c3a798249d9a7d5c3e99b83771edc703534413acdd317fbe9b17f84b5dd7add"
+  },
+  "actions": {
+    "checker_calls": 0,
+    "inverse_queries": 0,
+    "native_calls": 0,
+    "original_evidence_calls": 0,
+    "predicate_calls": 0,
+    "proof_executions": 0,
+    "ref_actions": 0,
+    "static_text_validation_calls": 1
+  },
+  "author": "/root/left_tail_research",
+  "complete_body_captures": [
+    {
+      "complete_defining_source": true,
+      "end": 1835,
+      "name": "phase38_scan_alternating_mod_eleven",
+      "offset": 989,
+      "text": "theorem phase38_scan_alternating_mod_eleven\n    (F : List Nat) (i p : Nat) :\n    alternatingSum (phase38Scan F i p) % 11 =\n      ((p : Int)+(i : Int)-(exitCarry F.reverse 0 : Int)+\n        8*paritySign F.length) % 11 := by\n  induction F generalizing i p with\n  | nil =>\n    change ((8+i+p : Nat) : Int) % 11 =\n      ((p : Int)+(i : Int)-(0 : Int)+8*(1 : Int)) % 11\n    omega\n  | cons a A ih =>\n    have hTail := ih ((a+i)/10) ((a+exitCarry A.reverse 0)%10)\n    have hForward := Nat.mod_add_div (a+i) 10\n    have hReflected := Nat.mod_add_div (a+exitCarry A.reverse 0) 10\n    have hReverse :\n        exitCarry (a::A).reverse 0=(a+exitCarry A.reverse 0)/10 := by\n      simp only [List.reverse_cons,exit_append,exitCarry]\n    rw [phase38_scan_cons]\n    simp only [alternatingSum,List.length_cons,paritySign,hReverse,\n      Int.ofNat_add]\n    omega"
+    },
+    {
+      "complete_defining_source": true,
+      "end": 2721,
+      "name": "phase38_scan_bounded_of_pad",
+      "offset": 1835,
+      "text": "theorem phase38_scan_bounded_of_pad\n    (F : List Nat) (i p : Nat)\n    (hF : bounded F) (hi : i≤1) (hp : p≤9) :\n    bounded (phase38Scan F i p) := by\n  induction F generalizing i p with\n  | nil =>\n    change bounded [8+i+p]\n    intro x hx\n    have he : x=8+i+p := List.mem_singleton.mp hx\n    omega\n  | cons a A ih =>\n    have ha : a≤18 := hF a List.mem_cons_self\n    have hA : bounded A := fun x hx => hF x (List.mem_cons_of_mem a hx)\n    have hiNext : (a+i)/10≤1 := by omega\n    have hMod : (a+exitCarry A.reverse 0)%10<10 :=\n      Nat.mod_lt _ (by decide)\n    have hPadNext : (a+exitCarry A.reverse 0)%10≤9 := by omega\n    have hTail := ih ((a+i)/10) ((a+exitCarry A.reverse 0)%10)\n      hA hiNext hPadNext\n    rw [phase38_scan_cons]\n    intro x hx\n    rcases List.mem_cons.mp hx with hx|hx\n    · have hd : (a+i)%10<10 := Nat.mod_lt _ (by decide)\n      omega\n    · exact hTail x hx"
+    },
+    {
+      "complete_defining_source": true,
+      "end": 4049,
+      "name": "terminal16_tail_bounded",
+      "offset": 2721,
+      "text": "theorem terminal16_tail_bounded\n    (U : List Nat) (b : Nat) (hState : Terminal16State U b) :\n    bounded U.tail := by\n  obtain ⟨F,i,p,hF,hi,_,hMap⟩ := hState\n  cases U with\n  | nil =>\n    intro x hx\n    cases hx\n  | cons y U =>\n    cases F with\n    | nil =>\n      have hLength := congrArg List.length hMap\n      simp only [List.cons_append,List.length_cons,List.length_append,\n        List.length_nil,phase38Scan,digits,exitCarry,List.reverse_nil,\n        List.nil_append,List.zipWith_cons_cons,List.zipWith_nil_left] at hLength\n      omega\n    | cons a A =>\n      have ha : a≤18 := hF a List.mem_cons_self\n      have hA : bounded A := fun x hx => hF x (List.mem_cons_of_mem a hx)\n      have hiNext : (a+i)/10≤1 := by omega\n      have hMod : (a+exitCarry A.reverse 0)%10<10 :=\n        Nat.mod_lt _ (by decide)\n      have hTailBound := phase38_scan_bounded_of_pad A ((a+i)/10)\n        ((a+exitCarry A.reverse 0)%10) hA hiNext (by omega)\n      have hTail : U++[16]=phase38Scan A ((a+i)/10)\n          ((a+exitCarry A.reverse 0)%10) := by\n        have he := congrArg List.tail hMap\n        simpa only [List.cons_append,phase38_scan_cons,List.tail_cons] using he\n      intro x hx\n      have hMem : x∈U := by simpa only [List.tail_cons] using hx\n      apply hTailBound x\n      rw [←hTail]\n      exact List.mem_append_left [16] hMem"
+    },
+    {
+      "complete_defining_source": true,
+      "end": 4662,
+      "name": "terminal16_state_mod_eleven",
+      "offset": 4049,
+      "text": "theorem terminal16_state_mod_eleven\n    (U : List Nat) (b : Nat) (hState : Terminal16State U b) :\n    ((b : Int)+8*paritySign U.length) % 11 =\n      alternatingSum (U++[16]) % 11 := by\n  obtain ⟨F,i,p,_,_,hBalance,hMap⟩ := hState\n  have hScanLength : (phase38Scan F i p).length=F.length+1 :=\n    padded_scan_length F i 0 p 8\n  have hLength : F.length=U.length := by\n    have he := congrArg List.length hMap\n    rw [hScanLength] at he\n    simp only [List.length_append,List.length_cons,List.length_nil] at he\n    omega\n  have hMod := phase38_scan_alternating_mod_eleven F i p\n  rw [←hMap,hLength] at hMod\n  omega"
+    },
+    {
+      "complete_defining_source": true,
+      "end": 5096,
+      "name": "terminal16_empty_iff",
+      "offset": 4662,
+      "text": "theorem terminal16_empty_iff (b : Nat) :\n    Terminal16State [] b ↔ b=8 := by\n  constructor\n  · intro hState\n    have hMod := terminal16_state_mod_eleven [] b hState\n    have hHead := terminal16_head_bounds [] b hState\n    change ((b : Int)+8) % 11=(16 : Int) % 11 at hMod\n    change b≤16+1 ∧ 16≤b+10 at hHead\n    omega\n  · intro hb\n    subst b\n    refine ⟨[],0,8,?_,by decide,by decide,?_⟩\n    · intro x hx\n      cases hx\n    · rfl"
+    },
+    {
+      "complete_defining_source": true,
+      "end": 6508,
+      "name": "terminal16_eleven_apart_impossible",
+      "offset": 5096,
+      "text": "theorem terminal16_eleven_apart_impossible\n    (U : List Nat) (b : Nat)\n    (hLow : Terminal16State U b)\n    (hHigh : Terminal16State U (b+11)) : False := by\n  cases U with\n  | nil =>\n    have hLowEight := (terminal16_empty_iff b).mp hLow\n    have hHighEight := (terminal16_empty_iff (b+11)).mp hHigh\n    omega\n  | cons y A =>\n    have hA : bounded A := by\n      simpa only [List.tail_cons] using terminal16_tail_bounded (y::A) b hLow\n    have hUpper : y≤b+10 := by\n      simpa only [List.cons_append,List.headD_cons] using\n        (terminal16_head_bounds (y::A) b hLow).2\n    have hLower : b+11≤y+1 := by\n      simpa only [List.cons_append,List.headD_cons] using\n        (terminal16_head_bounds (y::A) (b+11) hHigh).1\n    have hCell : y=b+10 := by omega\n    have hDeficitCell : (b+11)-1=y := by omega\n    have hExcess : Terminal16State ((b+10)::A) b := by\n      simpa only [hCell] using hLow\n    have hDeficit : Terminal16State (((b+11)-1)::A) (b+11) := by\n      simpa only [hDeficitCell] using hHigh\n    have hReverseBit : exitCarry A.reverse 1≤1 :=\n      exit_bound A.reverse 1 (by decide)\n        (fun x hx => hA x (List.mem_reverse.mp hx))\n    by_cases hZero : exitCarry A.reverse 1=0\n    · exact terminal16_deficit_reverse_zero_impossible A (b+11)\n        (by omega) hDeficit hZero\n    · have hOne : exitCarry A.reverse 1=1 := by omega\n      exact terminal16_excess_reverse_impossible A b hExcess hA hOne"
+    },
+    {
+      "complete_defining_source": true,
+      "end": 7145,
+      "name": "terminal16_state_unique",
+      "offset": 6508,
+      "text": "theorem terminal16_state_unique\n    (U : List Nat) (b c : Nat)\n    (hB : Terminal16State U b) (hC : Terminal16State U c) : b=c := by\n  have hModB := terminal16_state_mod_eleven U b hB\n  have hModC := terminal16_state_mod_eleven U c hC\n  have hHeadB := terminal16_head_bounds U b hB\n  have hHeadC := terminal16_head_bounds U c hC\n  have hCases : b=c ∨ b+11=c ∨ c+11=b := by omega\n  rcases hCases with hEqual|hBC|hCB\n  · exact hEqual\n  · exact False.elim (terminal16_eleven_apart_impossible U b hB\n      (by simpa only [hBC] using hC))\n  · exact False.elim (terminal16_eleven_apart_impossible U c hC\n      (by simpa only [hCB] using hB))"
+    }
+  ],
+  "complete_source": "import P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates\nimport P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge\n\n/-! Uniqueness of the natural terminal16 balance on one complete word.\nThe appended terminal coefficient is retained. The output word need not\nbe assumed bounded: its tail is bounded by the state witness itself.\nNo inverse, finite checker, census, or native evaluation is used.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseThirtyNinePrefixFilters PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseTwentyTwentyFourSixTenSourcePeeling PhaseSixteenTwentyPaddedTerminalStates\nopen Agent2Exterior\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace TerminalSixteenStateUniqueness\n\ntheorem phase38_scan_alternating_mod_eleven\n    (F : List Nat) (i p : Nat) :\n    alternatingSum (phase38Scan F i p) % 11 =\n      ((p : Int)+(i : Int)-(exitCarry F.reverse 0 : Int)+\n        8*paritySign F.length) % 11 := by\n  induction F generalizing i p with\n  | nil =>\n    change ((8+i+p : Nat) : Int) % 11 =\n      ((p : Int)+(i : Int)-(0 : Int)+8*(1 : Int)) % 11\n    omega\n  | cons a A ih =>\n    have hTail := ih ((a+i)/10) ((a+exitCarry A.reverse 0)%10)\n    have hForward := Nat.mod_add_div (a+i) 10\n    have hReflected := Nat.mod_add_div (a+exitCarry A.reverse 0) 10\n    have hReverse :\n        exitCarry (a::A).reverse 0=(a+exitCarry A.reverse 0)/10 := by\n      simp only [List.reverse_cons,exit_append,exitCarry]\n    rw [phase38_scan_cons]\n    simp only [alternatingSum,List.length_cons,paritySign,hReverse,\n      Int.ofNat_add]\n    omega\n\ntheorem phase38_scan_bounded_of_pad\n    (F : List Nat) (i p : Nat)\n    (hF : bounded F) (hi : i≤1) (hp : p≤9) :\n    bounded (phase38Scan F i p) := by\n  induction F generalizing i p with\n  | nil =>\n    change bounded [8+i+p]\n    intro x hx\n    have he : x=8+i+p := List.mem_singleton.mp hx\n    omega\n  | cons a A ih =>\n    have ha : a≤18 := hF a List.mem_cons_self\n    have hA : bounded A := fun x hx => hF x (List.mem_cons_of_mem a hx)\n    have hiNext : (a+i)/10≤1 := by omega\n    have hMod : (a+exitCarry A.reverse 0)%10<10 :=\n      Nat.mod_lt _ (by decide)\n    have hPadNext : (a+exitCarry A.reverse 0)%10≤9 := by omega\n    have hTail := ih ((a+i)/10) ((a+exitCarry A.reverse 0)%10)\n      hA hiNext hPadNext\n    rw [phase38_scan_cons]\n    intro x hx\n    rcases List.mem_cons.mp hx with hx|hx\n    · have hd : (a+i)%10<10 := Nat.mod_lt _ (by decide)\n      omega\n    · exact hTail x hx\n\ntheorem terminal16_tail_bounded\n    (U : List Nat) (b : Nat) (hState : Terminal16State U b) :\n    bounded U.tail := by\n  obtain ⟨F,i,p,hF,hi,_,hMap⟩ := hState\n  cases U with\n  | nil =>\n    intro x hx\n    cases hx\n  | cons y U =>\n    cases F with\n    | nil =>\n      have hLength := congrArg List.length hMap\n      simp only [List.cons_append,List.length_cons,List.length_append,\n        List.length_nil,phase38Scan,digits,exitCarry,List.reverse_nil,\n        List.nil_append,List.zipWith_cons_cons,List.zipWith_nil_left] at hLength\n      omega\n    | cons a A =>\n      have ha : a≤18 := hF a List.mem_cons_self\n      have hA : bounded A := fun x hx => hF x (List.mem_cons_of_mem a hx)\n      have hiNext : (a+i)/10≤1 := by omega\n      have hMod : (a+exitCarry A.reverse 0)%10<10 :=\n        Nat.mod_lt _ (by decide)\n      have hTailBound := phase38_scan_bounded_of_pad A ((a+i)/10)\n        ((a+exitCarry A.reverse 0)%10) hA hiNext (by omega)\n      have hTail : U++[16]=phase38Scan A ((a+i)/10)\n          ((a+exitCarry A.reverse 0)%10) := by\n        have he := congrArg List.tail hMap\n        simpa only [List.cons_append,phase38_scan_cons,List.tail_cons] using he\n      intro x hx\n      have hMem : x∈U := by simpa only [List.tail_cons] using hx\n      apply hTailBound x\n      rw [←hTail]\n      exact List.mem_append_left [16] hMem\n\ntheorem terminal16_state_mod_eleven\n    (U : List Nat) (b : Nat) (hState : Terminal16State U b) :\n    ((b : Int)+8*paritySign U.length) % 11 =\n      alternatingSum (U++[16]) % 11 := by\n  obtain ⟨F,i,p,_,_,hBalance,hMap⟩ := hState\n  have hScanLength : (phase38Scan F i p).length=F.length+1 :=\n    padded_scan_length F i 0 p 8\n  have hLength : F.length=U.length := by\n    have he := congrArg List.length hMap\n    rw [hScanLength] at he\n    simp only [List.length_append,List.length_cons,List.length_nil] at he\n    omega\n  have hMod := phase38_scan_alternating_mod_eleven F i p\n  rw [←hMap,hLength] at hMod\n  omega\n\ntheorem terminal16_empty_iff (b : Nat) :\n    Terminal16State [] b ↔ b=8 := by\n  constructor\n  · intro hState\n    have hMod := terminal16_state_mod_eleven [] b hState\n    have hHead := terminal16_head_bounds [] b hState\n    change ((b : Int)+8) % 11=(16 : Int) % 11 at hMod\n    change b≤16+1 ∧ 16≤b+10 at hHead\n    omega\n  · intro hb\n    subst b\n    refine ⟨[],0,8,?_,by decide,by decide,?_⟩\n    · intro x hx\n      cases hx\n    · rfl\n\ntheorem terminal16_eleven_apart_impossible\n    (U : List Nat) (b : Nat)\n    (hLow : Terminal16State U b)\n    (hHigh : Terminal16State U (b+11)) : False := by\n  cases U with\n  | nil =>\n    have hLowEight := (terminal16_empty_iff b).mp hLow\n    have hHighEight := (terminal16_empty_iff (b+11)).mp hHigh\n    omega\n  | cons y A =>\n    have hA : bounded A := by\n      simpa only [List.tail_cons] using terminal16_tail_bounded (y::A) b hLow\n    have hUpper : y≤b+10 := by\n      simpa only [List.cons_append,List.headD_cons] using\n        (terminal16_head_bounds (y::A) b hLow).2\n    have hLower : b+11≤y+1 := by\n      simpa only [List.cons_append,List.headD_cons] using\n        (terminal16_head_bounds (y::A) (b+11) hHigh).1\n    have hCell : y=b+10 := by omega\n    have hDeficitCell : (b+11)-1=y := by omega\n    have hExcess : Terminal16State ((b+10)::A) b := by\n      simpa only [hCell] using hLow\n    have hDeficit : Terminal16State (((b+11)-1)::A) (b+11) := by\n      simpa only [hDeficitCell] using hHigh\n    have hReverseBit : exitCarry A.reverse 1≤1 :=\n      exit_bound A.reverse 1 (by decide)\n        (fun x hx => hA x (List.mem_reverse.mp hx))\n    by_cases hZero : exitCarry A.reverse 1=0\n    · exact terminal16_deficit_reverse_zero_impossible A (b+11)\n        (by omega) hDeficit hZero\n    · have hOne : exitCarry A.reverse 1=1 := by omega\n      exact terminal16_excess_reverse_impossible A b hExcess hA hOne\n\ntheorem terminal16_state_unique\n    (U : List Nat) (b c : Nat)\n    (hB : Terminal16State U b) (hC : Terminal16State U c) : b=c := by\n  have hModB := terminal16_state_mod_eleven U b hB\n  have hModC := terminal16_state_mod_eleven U c hC\n  have hHeadB := terminal16_head_bounds U b hB\n  have hHeadC := terminal16_head_bounds U c hC\n  have hCases : b=c ∨ b+11=c ∨ c+11=b := by omega\n  rcases hCases with hEqual|hBC|hCB\n  · exact hEqual\n  · exact False.elim (terminal16_eleven_apart_impossible U b hB\n      (by simpa only [hBC] using hC))\n  · exact False.elim (terminal16_eleven_apart_impossible U c hC\n      (by simpa only [hCB] using hB))\n\n#print axioms phase38_scan_alternating_mod_eleven\n#print axioms phase38_scan_bounded_of_pad\n#print axioms terminal16_tail_bounded\n#print axioms terminal16_state_mod_eleven\n#print axioms terminal16_empty_iff\n#print axioms terminal16_eleven_apart_impossible\n#print axioms terminal16_state_unique\nend TerminalSixteenStateUniqueness\nend UniformCapLeftTailDynamics\n",
+  "dependency_status": "All project providers are accepted in exact core942. This new seven-body source is uncompiled. Standard owners are complete pinned Lean4.19.0 texts; computed standard member identities do not assert standalone existence in the P196 repository.",
+  "findings": [
+    {
+      "finding": "The accepted754 definition quantifies one bounded source, a low inlet at most1, an exact natural balance, and the full equality U++[16]=phase38Scan F i p. No alternative terminal or cropped output is substituted.",
+      "id": "U01"
+    },
+    {
+      "finding": "The new alternating modulo11 identity is stated for arbitrary F,i,p. It uses the existing accepted5 alternatingSum/paritySign definitions and accepted701 one-cell scan equation, with Nat.mod_add_div for each carry.",
+      "id": "U02"
+    },
+    {
+      "finding": "The empty scan reduces to one coefficient 8+i+p. The cons scan subtracts the alternating sum of the exact same recursive tail; base10 carry terms cancel modulo11. This is a symbolic source proof, not evaluated finite data.",
+      "id": "U03"
+    },
+    {
+      "finding": "The bounded scan lemma assumes only bounded F, i≤1 and p≤9. Both the first digit plus pad and the empty terminal are then ≤18; recursive pad is a decimal remainder.",
+      "id": "U04"
+    },
+    {
+      "finding": "For a nonempty U the source cannot be empty by full lengths. Removing the exact first output gives U.tail++[16] equal to the same recursive scan at the decimal-remainder pad, proving bounded U.tail without bounding the original first output.",
+      "id": "U05"
+    },
+    {
+      "finding": "State modulo11 uses the full length equality to identify F.length with U.length. The exact natural balance replaces p+i−reverse0 by b only after the state witness has supplied its equality.",
+      "id": "U06"
+    },
+    {
+      "finding": "The empty-state direction combines the common modulo11 residue with the accepted head interval for []++[16]; the converse provides the explicit empty source at inlet0/pad8.",
+      "id": "U07"
+    },
+    {
+      "finding": "For the same complete U, both accepted head bounds refer to the identical head of U++[16]. They constrain the two state parameters to a common interval of width11.",
+      "id": "U08"
+    },
+    {
+      "finding": "The two same-word residues and that interval leave only equality or a difference of exactly11. No independent row or unrelated suffix witness is introduced.",
+      "id": "U09"
+    },
+    {
+      "finding": "States b and b+11 force a nonempty first coefficient b+10, simultaneously excess+10 for the low state and deficit−1 for the high state. The already established bounded tail gives one reverse inlet1 bit. Bit0 invokes accepted778 deficit obstruction; bit1 invokes accepted754 excess obstruction.",
+      "id": "U10"
+    },
+    {
+      "finding": "The exported uniqueness theorem has exactly the two SAME-U state premises and no extra boundedness or nonempty condition. The empty word is explicitly classified as state8.",
+      "id": "U11"
+    },
+    {
+      "finding": "The signed−1 residuals discussed for B537 and B354 do not supply a second natural Terminal16State. This interface makes no exclusion claim for either candidate and never converts a negative balance with truncated subtraction.",
+      "id": "U12"
+    }
+  ],
+  "full_api": {
+    "actual_full_readback": true,
+    "bytes": 643533,
+    "git_blob": "3e6840a9fad2a88dd022a05103f7fffba6aaad32",
+    "sha256": "285e03cd9293a68e82413a6a02a1e29e8a22aee4f7866aa71d108d208dfcca5c"
+  },
+  "module": "P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenStateUniqueness",
+  "native_inventory": {
+    "actual_full_readback": true,
+    "bytes": 2443,
+    "git_blob": "d7eb4255c0a88cf2caa9bbe5b68bb2e2ebc6ab61",
+    "sha256": "0d2e65f3b4d722c0a4d4f8ff931c93c656203be0831b5e3ed97019da838cc6cd"
+  },
+  "observations": [
+    "An abbreviated historical27716 locator was accidentally supplied once to the blob reader; it returned422 with no source. The later full27716 read is exact.",
+    "Prepared source/API writes interrupted before dispatch were not executed.",
+    "Accepted845 private visibility was corrected immediately in coordination. No new proof uses that private name.",
+    "The shared functions runtime was replaced during the first read-only recovery check; no mutation was in flight. The saved source, API, inventory and current942 core were recovered once and full-hash matched. The unfinished static validator was reconstructed and executed once as a text/identity check."
+  ],
+  "prior_work_adopted": {
+    "existing_algebra": "Accepted5 paritySign and alternatingSum are reused. The new phase38 residue equation is a specific complete padded-scan bridge.",
+    "existing_definition": "Accepted754 includes a bounded source, low inlet at most1, exact natural balance and complete U++[16].",
+    "existing_obstructions": "Accepted754 excess_reverse_impossible and778 deficit_reverse_zero_impossible are used directly.",
+    "private_correction": "Accepted845 terminal16_reverse_zero_state_bound is private and is not invoked or re-proved here."
+  },
+  "public_endpoints": {
+    "empty": "terminal16_empty_iff (b : Nat) : Terminal16State [] b ↔ b=8",
+    "scope": "The SAME complete word U and terminal16 are fixed. No extra bounded-U or nonempty premise.",
+    "signed_boundary": "p+i<exitCarry source.reverse0 does not supply a natural Terminal16State by truncated subtraction. Neither Cap B537 nor Env B354 gains a missing natural state.",
+    "tail": "terminal16_tail_bounded (U : List Nat) (b : Nat) (hState : Terminal16State U b) : bounded U.tail",
+    "unique": "terminal16_state_unique (U : List Nat) (b c : Nat) (hB : Terminal16State U b) (hC : Terminal16State U c) : b=c"
+  },
+  "qualification": "The source and every explicit dependency/audit command are recorded, but no Lean compilation, audit execution, kernel replay or new admission is claimed.",
+  "schema": "p196-terminal-sixteen-state-uniqueness-author/v1",
+  "scope": {
+    "full_project_sources": 9,
+    "full_standard_sources": 5,
+    "new_audits": 7,
+    "new_bodies": 7,
+    "project_contracts": 15,
+    "standard_contracts": 21
+  },
+  "search_record": {
+    "accepted_catalog": "Exact942 module inventory and complete35-source local bank inspected for state uniqueness/incompatibility interfaces.",
+    "alternating_owner": {
+      "core942_match": true,
+      "identity": {
+        "bytes": 8516,
+        "git_blob": "533ebd2642f66fe309bb3aac2f88fcc911c3e1af",
+        "sha256": "ada961df1c000ba587a1c9c003a3ed4f27d0197a25f428c4f9e599b94a830243"
+      },
+      "path": "lean/P196/Drafts/D20261015Agent2ComplementarySearchAlternatingCharge/AlternatingCharge.lean",
+      "ref": "72b7d1d4c83c3cc08d34b8b257ac35d5d54a450c",
+      "repository": "taco-jpg/p196-algorithm"
+    },
+    "conclusion": "No equivalent verified terminal16 uniqueness endpoint was found in these stated boundaries; no exhaustive claim about uninspected text.",
+    "default_branch_queries": [
+      {
+        "query": "terminal16_unique",
+        "results": 0
+      },
+      {
+        "query": "Terminal16State uniqueness",
+        "results": 0
+      }
+    ]
+  },
+  "static_checks": 108,
+  "static_program": {
+    "bytes": 4359,
+    "created": true,
+    "full_readback_exact": true,
+    "git_blob": "1d868744b47e410b1eaa45276a1658dd111ba409",
+    "sha256": "55b7c909e47dd1234b5764209e766c4e711308e28eed41999b01b54023a861cc"
+  },
+  "static_result": {
+    "bytes": 9747,
+    "created": true,
+    "full_readback_exact": true,
+    "git_blob": "c20bee8ace6300734721e0b13e268afe7d5a60fa",
+    "sha256": "b1f85acd1a36bf7894c151214235181f55f030b9c72910f450ae447cab167372"
+  },
+  "static_status": "PASS",
+  "status": "SOURCE_ONLY_NATIVE_PENDING",
+  "subject": {
+    "actual_full_readback": true,
+    "bytes": 7566,
+    "git_blob": "356dfda693ea52d97d5ab6c0fbd10aaf6e93237b",
+    "sha256": "aec3456b10923606e3038a9f51c9907f570dcbb3ed52885d7adfff613d4e485a"
+  }
+}
