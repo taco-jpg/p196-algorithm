@@ -40,8 +40,19 @@ assert len(moves) == 37
 paths = {}
 module_map = {}
 tokens = {}
+previous_layout = {
+    'Agent105AffineComponents': 'AffineReturns/Components',
+    'Agent105NormalizeReview': 'AffineReturns/Normalization',
+    'Agent105UniformIntegerReturn': 'AffineReturns/Uniform/Integer',
+    'Agent105UniformSafeReturn': 'AffineReturns/Uniform/Safe',
+}
 for row in moves:
     before = row['old_path']
+    if not Path(before).is_file():
+        parent, leaf = before.removeprefix(module_path).rsplit('/', 1)
+        if parent in previous_layout:
+            before = module_path + previous_layout[parent] + '/' + leaf.removeprefix('Agent105')
+            row['old_path'] = before
     after = row['new_path'].replace('Dynamics/AffineRuns/', 'AffineReturnDynamics/RunModels/')
     assert before.startswith(module_path) and after.startswith(module_path)
     assert before.endswith('.lean') and after.endswith('.lean')
