@@ -2,7 +2,7 @@
 
 ## Current continuation status
 
-[V3BackwardCompatibility](V3BackwardCompatibility.md) subsequently proves `no_phase0_predecessor_41145`: no bounded phase0 source of any length reaches a phase1 suffix `[4,11,4,5]` in the original one-V-tile splice format. The coefficient4 source-return route below is therefore excluded in that format. Its conditional carry theorems and finite HandPatch instance remain valid. With an actual predecessor plus the eight-splice contract, coefficient9 is forced; `phase0_nine_birth` supplies an entry into that suffix, while a complete source-compatible return remains open.
+[V3BackwardCompatibility](bands/three-cell-junctions/actual-predecessors-and-neutral-branch.md) subsequently proves `no_phase0_predecessor_41145`: no bounded phase0 source of any length reaches a phase1 suffix `[4,11,4,5]` in the original one-V-tile splice format. The coefficient4 source-return route below is therefore excluded in that format. Its conditional carry theorems and finite HandPatch instance remain valid. With an actual predecessor plus the eight-splice contract, coefficient9 is forced; `phase0_nine_birth` supplies an entry into that suffix, while a complete source-compatible return remains open.
 
 ## Historical construction direction
 
