@@ -1,6 +1,6 @@
 # N76 seam chain, widths 15 and 17 (and an independent run at 14 and 16)
 
-Result note: `results/N76SeamChainWidth17.md`. **Label: COMPUTED** (CaDiCaL 1.5.3 through python-sat 1.9.dev27; UNSAT
+Result note: `results/boundaries/seam-period-76/width-exclusions/width-through-17-chain-exclusion.md`. **Label: COMPUTED** (CaDiCaL 1.5.3 through python-sat 1.9.dev27; UNSAT
 answers carry no proof certificate; nothing here is Lean-checked). Exclusion only: no certificate, no decimal witness,
 no statement about 196.
 

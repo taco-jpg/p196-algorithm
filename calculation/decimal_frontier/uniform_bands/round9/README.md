@@ -6,4 +6,4 @@
 - `chain1/`: backward cones for chain 1 at P = 72, 88, 96 (all UNDECIDED: >2.9e9 states by layer 5-11, and the N12 control is not
   recovered at T = 72 either, so the method does not scale), plus `ktail.cpp` (all-period minimum exterior heights for the Agent6 ports:
   >= 18, >= 19 for alignment 1, >= 16 for the period-16 port). Details: `chain1/FINAL_R9.md`. P = 88 is closed by
-  `results/Clock0001ThreeDividesR.md` anyway.
+  `results/computations/exterior-census/clock-0001-repeat-divisibility-by-three.md` anyway.

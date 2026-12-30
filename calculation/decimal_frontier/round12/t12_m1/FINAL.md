@@ -91,7 +91,7 @@ U23 (4,9,14), U26 (2,9,16).  Base case |C''| <= 15: |C| = 1..6 AC46, 7..12 round
 
 ## 3. Soundness
 - Inputs that are PAPER PROOF from earlier rounds: folded two-carry law, forced clock (1000)^30, T12 cone radii
-  (junction side <= 152, centre side <= 122, results/T12MinimalCarryCone.md), pumping (T12Rooted120CutPumping),
+  (junction side <= 152, centre side <= 122, results/digit-carry/normalization/120-step-minimal-carry-cone.md), pumping (T12Rooted120CutPumping),
   centre/seam independence (round 11).  Base case of B uses AC46 and the round-11 census (COMPUTED).
 - Free port = superset of every genuine context (2.2).  Right port of the seam windows and left port of the centre
   windows are exact by the cone lemma; this was also checked on genuine orbits (below).

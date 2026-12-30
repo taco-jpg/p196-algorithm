@@ -31,13 +31,13 @@ not supply it.
 
 ## Source reconciliation that changed the search
 
-`results/T12NoTemplateReturn.md` supersedes the older open T12 target in
+`results/obstructions/finite-centres/rooted-120-step-template-no-return.md` supersedes the older open T12 target in
 `docs/FOCUS_SWARM.md`. Its report, `round12/t12_all_m/FINAL.md`, includes an
 erosion theorem excluding the fixed-q T12 return at all periods in its
 separated-band regime. Corollary A3 also forces depletion of the inner band
 in nondecreasing-q standard-clock returns in that regime.
 
-`results/BirthTowersT16T55.md` reports that every rooted closed 24-history
+`results/computations/closed-histories/birth-towers-period-16-and-55.md` reports that every rooted closed 24-history
 of clock `(0001)^6` is 12-periodic. Its ICH definition explicitly includes
 arbitrary periodic coefficient lattices. Rotating the clock gives the same
 conclusion for `(1000)^6`. Since both target bands have minimal temporal

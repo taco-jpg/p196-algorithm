@@ -1,6 +1,6 @@
 # Rounds 6-8 tools (Studio, 2026-10-31 .. 2026-11-01)
 
-Sources behind `results/ReachDiskRounds6to8.md` / `reports/ReachDiskRounds6to8.md`. Same graph as `../reach.cpp` / `../reachmt.cpp`
+Sources behind `results/computations/exterior-census/reachdisk-rounds-six-through-eight.md` / `reports/computations/exterior-census/reachdisk-rounds-six-through-eight.md`. Same graph as `../reach.cpp` / `../reachmt.cpp`
 (see `../README.md`); these versions keep the visited set on disk and add backward cones and the window filter.
 
 | file | what |

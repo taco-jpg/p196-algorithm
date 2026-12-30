@@ -4,7 +4,7 @@ Question: does the N76 fixture (`lean/P196/SeamPeriod76/AssemblyModEleven/Data.l
 original edges are all accepted by `mwedgeOK 10`? Then `N76CycleLift` gives a positive decimal Lychrel number.
 `N76DeterministicSuccessor` makes the successor of a seam unique and width-preserving, so it suffices to follow one seam of
 width w from phase 0: D(w) = the largest number of consecutive original edges t = 0, 1, ... that any of the 19^w seams of
-width w gets accepted. A cycle needs D(w) >= 76. Result and exact scope: `results/N76SeamChainDepth.md` (COMPUTED).
+width w gets accepted. A cycle needs D(w) >= 76. Result and exact scope: `results/boundaries/seam-period-76/width-exclusions/width-through-14-cycle-depth.md` (COMPUTED).
 
 | file | role |
 | --- | --- |
