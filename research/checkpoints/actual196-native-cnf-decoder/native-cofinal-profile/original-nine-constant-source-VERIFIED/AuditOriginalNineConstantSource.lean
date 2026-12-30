@@ -1,0 +1,10 @@
+import OriginalNineConstantSource
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check original_nine_middle_constant
+#print axioms original_nine_middle_constant
+#check original_nine_constant_three_source
+#print axioms original_nine_constant_three_source
+#check original_nine_window_constant_source
+#print axioms original_nine_window_constant_source
+#check actual_nine_window_constant_source
+#print axioms actual_nine_window_constant_source
