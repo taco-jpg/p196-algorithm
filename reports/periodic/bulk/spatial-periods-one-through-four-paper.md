@@ -23,7 +23,7 @@ Repository base inspected: `c6902ac6c366ce018e68a810f58b400dda07145a`.
 - [`Agent1PeriodicQuotient.lean`](../../../lean/P196/Foundations/PeriodicQuotient/Stripping/WholePeriodQuotient.lean): `quotient_step_bounded`, `quotient_width_balance`.
 - [`Agent1PeriodicPhaseCatalog.lean`](../../../lean/P196/PeriodicReturnFamilies/PhaseCatalog/PeriodicPhaseCatalog.lean): the retained 59-phase, 124-labelled-edge catalog. Its coverage requires initial catalog membership; its domain excludes arbitrary period-4 blocks.
 - [`persist_exterior_bulk_collapse.lean`](../../../lean/P196/Drafts/Research/persist_exterior_bulk_collapse.lean): the specific alternating 13/14 collapse to 9, which is a special case of Section 4.
-- [`Agent112TwoPhaseObstruction`](../../../lean/P196/Drafts/Agent112TwoPhaseObstruction): temporal alternation of constant bands 6 and 12 at a fixed cut. Its hypotheses differ from the spatial-period-2 statement below.
+- [`Agent112TwoPhaseObstruction`](../../../lean/P196/Drafts/PeriodicStrips/TwoPhaseObstruction): temporal alternation of constant bands 6 and 12 at a fixed cut. Its hypotheses differ from the spatial-period-2 statement below.
 
 **IDEA — verification status:** New Lean modules submitted: **0**. The new results carry the label **THEOREM** because complete mathematical proofs are supplied. Numerical checks validate formulas and displayed examples; the proofs establish the general statements. The existing Lean definitions establish context, without a claim that the new theorems were checked by Lean.
 

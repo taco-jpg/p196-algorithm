@@ -31,7 +31,7 @@ Controls of the decimal tools on this certificate:
 | 7 | 100101011000 | 011011001001 | 189 561 ... 1238227 (K = 11, alive) |
 | 14 | 10 | 10 | 54 15 1 **0** |
 | 14 | 1010010100 | 0101110100 (and 1010001011) | 186 172 178 332 260 526 (K <= 8, alive) |
-(Decimal, for contrast: every census stream dies at K = 6, `results/NeutralBandNoCapAllPeriods.md`.)
+(Decimal, for contrast: every census stream dies at K = 6, `results/bands/neutral/periodic-no-cap-obstruction.md`.)
 A 0 closes that stream for every centre width and period; "alive" decides nothing.
 Exact centre searches so far (`cauto_fast b e^k g^k 1 1 -vall -allm -sym -cap 20000000`, <= 5 GB):
 base 7 (100100, 011011) k = 1, 2: no centre of any width; base 3 (11100, 01011) k = 2: no centre of any width;

@@ -7,7 +7,7 @@ it is not a certificate.
 ## What is new and what is already on main
 
 Already on main (not restated): no centre of any width or time period sits on the 9-wire of the census exteriors p11 and p12
-(`results/NeutralBandNoCapAllPeriods.md`), and none on the lattice B0/W9 of p12 (`results/EdgeRelaxW9NoCentre.md`; that lattice
+(`results/bands/neutral/periodic-no-cap-obstruction.md`), and none on the lattice B0/W9 of p12 (`results/obstructions/finite-centres/period-12-spatial-nine-edge-relaxation.md`; that lattice
 is W0 below: `data/mchk13b/lat/p12m9.txt` is a rotation of `lattice_kinks/data/lat_p12m9.txt`).
 New here: **completeness of the tails.** Not only the census exteriors but every d-periodic rooted infinite closed history (ICH,
 r13c section 1) on these two clocks ends, above a finite head, in one of these objects. So no left part of time period d of any

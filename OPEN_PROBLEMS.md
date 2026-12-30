@@ -9,13 +9,13 @@
 | Complete the N228 assembly | Construct the actual first-228 acceptance premise, including edge 227 to 0. The scalar lap conditions and normalized congruences are necessary, not a feasible seam. |
 | Find a repeatable renewal | The X07 constructions and nonrestart obstructions leave a nondepleting physical composition to be supplied. |
 | Finish exact paper-to-Lean coverage | Use the [central backlog](docs/FORMALIZATION_BACKLOG.md); do not re-formalize an existing endpoint under another name. |
-| Reconcile remaining exterior/centre cases | Preserve each predicate, width, clock, cap and UNKNOWN outcome. The [December synchronization audit](reports/OpenProblemsSync20261223.md) identifies which October tasks were already superseded. |
+| Reconcile remaining exterior/centre cases | Preserve each predicate, width, clock, cap and UNKNOWN outcome. The [December synchronization audit](reports/status/open-problems-sync-2026-12-23.md) identifies which October tasks were already superseded. |
 
 ## Superseded tasks and positive controls
 
-The old E1 key-free exterior task has later period-at-most-32 coverage; do not repeat it unchanged. Several original E2 clocks have been decided; the December audit lists the precise remaining dense streams. The former fixed-q T12 target is excluded in the scoped [T12 no-return result](results/T12NoTemplateReturn.md). Known neutral p11/p12 wires have later [formal no-go certificates](results/MovingWallFormatAndWireNoGo.md). Different formats and explicit exceptions remain separate problems.
+The old E1 key-free exterior task has later period-at-most-32 coverage; do not repeat it unchanged. Several original E2 clocks have been decided; the December audit lists the precise remaining dense streams. The former fixed-q T12 target is excluded in the scoped [T12 no-return result](results/obstructions/finite-centres/rooted-120-step-template-no-return.md). Known neutral p11/p12 wires have later [formal no-go certificates](results/boundaries/moving-walls/certificate-format-and-wire-impossibility.md). Different formats and explicit exceptions remain separate problems.
 
-The [base-6 Hughes certificate](results/Base6HughesNeutralCycle.md) supplements the historical list of nondecimal controls below. A positive control in another base does not give a decimal instance. Likewise, [N152 accepted seed orbits are disjoint from 196's orbit](results/boundaries/seam-period-152/seed-disjointness-from-orbit196.md), so that route addresses decimal existence separately from P196.
+The [base-6 Hughes certificate](results/nondecimal/neutral-cycles/base-six-hughes-cycle.md) supplements the historical list of nondecimal controls below. A positive control in another base does not give a decimal instance. Likewise, [N152 accepted seed orbits are disjoint from 196's orbit](results/boundaries/seam-period-152/seed-disjointness-from-orbit196.md), so that route addresses decimal existence separately from P196.
 
 ## Historical task list — 2026-10-28
 
@@ -34,8 +34,8 @@ Labels: LEAN-VERIFIED / COMPUTED / PAPER PROOF / UNDECIDED. Every item below is 
 - Neutral-band format (`Agent120.Neutral.cycleOK`): the exterior B evolves alone and sends two bit streams (carry, overflow)
   to the centre C. Decimal single-band exteriors exist only for periods 11 and 12 (up to period 24, COMPUTED); no centre
   exists for p11 with 1 or 2 laps or p12 with 2 laps, at any length (COMPUTED, `cauto_fast`). All laps and widths on
-  these exteriors (p11, p12, p22) are closed as well (`results/NeutralBandNoCapAllPeriods.md`; total all-orbit no-go in
-  `results/MultiCounterJunction.md`), so no more p11/p12 centre searches are needed. See
+  these exteriors (p11, p12, p22) are closed as well (`results/bands/neutral/periodic-no-cap-obstruction.md`; total all-orbit no-go in
+  `results/boundaries/multiband/multi-counter-junction-format-and-obstructions.md`), so no more p11/p12 centre searches are needed. See
   `calculation/neutral_band/README.md`. Further unreviewed claims about this route (centre width, overflow count) sit in
   128 closed pull requests, kept as tags `archive/2026-10-28/*`; treat them as unverified.
 - Absorbing / lattice format (`lean/P196/AbsorbingBand`, `lean/P196/LatticeBand`, `reports/REPORT_LATTICE_BAND.md`): needs no

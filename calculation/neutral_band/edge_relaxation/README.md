@@ -1,6 +1,6 @@
 # Neutral band: no cap for the carry streams of the known decimal exteriors
 
-Result note: `results/NeutralBandNoCapAllPeriods.md`; details: `reports/NeutralBandNoCapAllPeriods.md`. Reproduce: `sh run_checks.sh`.
+Result note: `results/bands/neutral/periodic-no-cap-obstruction.md`; details: `reports/bands/neutral/periodic-no-cap-obstruction.md`. Reproduce: `sh run_checks.sh`.
 
 - `up4.cpp`: upward transfer construction of periodic left ends (exteriors) under a 9-wire, complete when the interface set repeats.
 - `wiretbl.py`: a wire carrying a fixed stream as a period-1 "lattice" table (cells 9, up carry = stream, down carry = complement).

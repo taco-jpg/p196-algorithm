@@ -18,7 +18,7 @@ nonrestart results were treated as completed work. Earlier insertion searches,
 the quotient-17039 walks, and the targeted four-pair predecessor queries were
 excluded from the new scope.
 
-The existing [MultiCounterJunction](../../MultiCounterJunction.md) obstructions also
+The existing [MultiCounterJunction](../../boundaries/multiband/multi-counter-junction-format-and-obstructions.md) obstructions also
 supersede older suggestions to search wider centres in the specified neutral
 p11/p12 band architectures. Those results are restricted to their stated
 band/orbit hypotheses; they do not exclude all decimal reverse-and-add orbits.
@@ -174,7 +174,7 @@ conclusions is implied.
 
 ## Concurrent checkpoint
 
-[RenewalSynthesis20261221](../../RenewalSynthesis20261221.md) landed during publication
+[RenewalSynthesis20261221](../renewal/reproducible-model-synthesis-2026-12-21.md) landed during publication
 at `5bf66a61eab26010b902bffa96a0a5029292e796`. Its literal-return batch uses
 linked counts 3,4 with its stated collar combinations; the exact predicates
 here are recorded separately. Its universal physical-prefix safe-set graph

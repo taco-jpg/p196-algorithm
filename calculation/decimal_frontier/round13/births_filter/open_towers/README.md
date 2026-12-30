@@ -1,6 +1,6 @@
 # Open birth towers: run to completion
 
-These are the 28 towers that r13c (results/BirthTowersT16T55.md) left UNDECIDED after its time caps. Every earlier run stopped on a time cap; none of them went this deep.
+These are the 28 towers that r13c (results/computations/closed-histories/birth-towers-period-16-and-55.md) left UNDECIDED after its time caps. Every earlier run stopped on a time cap; none of them went this deep.
 
 | runfiles | clock, period | what "all die" decides |
 |---|---|---|

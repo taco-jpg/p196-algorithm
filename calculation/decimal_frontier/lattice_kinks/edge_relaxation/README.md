@@ -1,6 +1,6 @@
 # Edge relaxation for lattice kinks (K1/K2)
 
-Result note: `results/EdgeRelaxW9NoCentre.md`. Reproduce everything: `sh run_checks.sh` (about 10 minutes, < 2 GB, needs g++ and python-sat).
+Result note: `results/obstructions/finite-centres/period-12-spatial-nine-edge-relaxation.md`. Reproduce everything: `sh run_checks.sh` (about 10 minutes, < 2 GB, needs g++ and python-sat).
 
 - `klib.py`: reference local rule (window of K lower-half cells with exact lattice below, free input above), validated against genuine pair-word evolution by `test_klib.py`.
 - `export_tbl.py`: bulk lattice tables `lat_*.tbl` for the C++ tool.

@@ -2,7 +2,7 @@
 
 **No decimal Lychrel witness or Lean proof was obtained.**
 This is the owner's requested publication of concrete models, controls, and bounded
-outcomes. See [the full report](../../reports/RenewalSynthesis20261221.md).
+outcomes. See [the full report](../../reports/dynamics/renewal/reproducible-model-synthesis-2026-12-21.md).
 
 Baseline: `9959500fc224934d808725feff52f5175b6bdf1d`.
 Dependencies: `requirements.txt`. C++ utilities use C++17.
@@ -18,7 +18,7 @@ Dependencies: `requirements.txt`. C++ utilities use C++17.
 | `resume_certificate` | Moving W20/scalar junctions, prior-art charge specialization, and independent decimal edge controls |
 
 The resumed work is documented in
-[the continuation report](../../reports/RenewalContinuation20261221.md).
+[the continuation report](../../reports/dynamics/renewal/exact-interface-continuation-2026-12-21.md).
 Its completed-run manifests identify inputs, commands, solver limits, controls,
 and the exact scopes of every outcome.
 

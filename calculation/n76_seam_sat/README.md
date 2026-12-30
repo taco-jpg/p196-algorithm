@@ -1,6 +1,6 @@
 # N76 seam chains: carry-explicit model and SAT results (COMPUTED)
 
-Result note: `results/N76SeamChainSAT.md`. Every claim here is COMPUTED or UNDECIDED. Nothing in this directory is
+Result note: `results/boundaries/seam-period-76/width-exclusions/original-checker-chain-sat.md`. Every claim here is COMPUTED or UNDECIDED. Nothing in this directory is
 Lean-verified, and no UNSAT answer carries a proof certificate (CaDiCaL 1.9.5 through python-sat 1.9.dev27; the
 runs were made on a 2-core container, so the times are indicative only).
 
