@@ -43,3 +43,16 @@ python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/2fd
 ```
 
 The existing retained [exact Git source](https://github.com/taco-jpg/p196-algorithm/tree/0d83341252c10cd8648628beb419f62e83c37ae7) supplies all original bytes. Do not rerun or activate archived work from this custody receipt.
+
+## Fifth frozen-duplicate batch: complete closed subtrees
+
+The [fifth exact custody manifest](frozen-duplicate-custody-batch5-manifest.json) replaces 289 redundant historical intake/result metadata copies (1,970,876 original payload bytes). The [complete subtree index](closed-subtree-completeness-manifest.json) independently checks the exact original recursive Git tree, identity, file count and terminal receipt for 3 fully compacted subtrees (31 original paths). Other roots are partial exact duplicate compactions only: every unique or last retained physical byte copy remains present. The exact results and archived status/intake metadata are recoverable; original terminal summaries, archive receipts and explicit failed/unstarted/zero-native observations remain physical and unchanged. No active or latest runtime inputs, linked source providers, or new proof acceptance are changed. The zero-native attempt is still recorded as never invoked.
+
+Restore all fifth-batch original paths separately to a fresh external directory:
+
+```sh
+python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
+python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/2fda-native-symbolic/frozen-duplicate-custody-batch5-manifest.json /tmp/cp162-frozen-originals-batch5
+```
+
+The per-file manifest verifies every original payload byte; the completeness index additionally rejects omitted original subtree paths and changed status receipts.

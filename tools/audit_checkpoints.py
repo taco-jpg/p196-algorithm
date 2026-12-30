@@ -2609,7 +2609,9 @@ def run(verify_generated=False):
         from audit_native43_original_manifests import inspect as inspect_native43_original_manifests
         from git_evidence_reuse import inspect as inspect_git_evidence_reuse
         from git_snapshot_reuse import inspect as inspect_git_snapshot_reuse
-        extra = (inspect_git_snapshot_reuse(name, value, rows, root=ROOT)
+        from audit_frozen_subtree_custody import inspect as inspect_frozen_subtree_custody
+        extra = (inspect_frozen_subtree_custody(name, value, rows, root=ROOT)
+                 or inspect_git_snapshot_reuse(name, value, rows, root=ROOT)
                  or inspect_git_evidence_reuse(name, value, rows, root=ROOT)
                  or inspect_r627_checkpoint(name, value, rows, root=ROOT)
                  or inspect_manager529_zero_orbit(name, value, rows, check=check, root=ROOT)
