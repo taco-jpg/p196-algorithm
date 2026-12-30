@@ -1,0 +1,73 @@
+import P196.Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection SevenColumn Direct196Overflow
+open Actual196FourteenSourceEighteenZeroReturn
+open Actual196OneGrowthFirstHitNine Actual196OneGrowthFirstHitWord
+open Actual196OneGrowthFirstHitPreimage
+open Actual196OneGrowthFirstHitSeventeenOriginalC2GrowingExclusion
+open Actual196OneGrowthFirstHitSeventeenOriginalC2SourceRestriction
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroIncoming
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroSixths
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneIncoming
+open Actual196OneGrowthFirstHitSeventeenOriginalC2OuterBit
+open Actual196C2BOneGrowingRestriction
+open Actual196C2NineFourteenNineRestriction
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BZeroEarlier
+open Actual196C2TwoEightFourteenGrowing
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneInnerSixthNine
+open Actual196C2BOneInnerNineSeventhHistory
+open Actual196C2BOneHFourteenExcludedHistory
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineSeventh
+open Actual196C2BOneHNineOuterSeventhHistory
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSeventh
+open Actual196C2BOneHNineOuterEighthHistory
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighth
+open Actual196C2BOneHNineOuterEighthParentHistory
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterEighthParent
+open Actual196C2BOneHNineOuterNinthHistory
+open Actual196C2BOneHNineOuterSmallNinthHistory
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterNinth
+open Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option pp.deepTerms true
+set_option pp.maxSteps 1000000
+
+example : ∀ (t V : Nat) (v : Nat → Nat)
+    (_old : OriginalC2BOneHNineOuterNinthHistory t V v),
+  OriginalC2BOneHNineOuterSmallNinthHistory t V v :=
+  Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.refine_original_c2_bone_hnine_outer_small_ninth
+
+example : ∀ (t V : Nat) (v : Nat → Nat)
+    (_history : OriginalC2BOneHNineOuterSmallNinthHistory t V v),
+  OriginalC2BOneHNineOuterNinthHistory t V v :=
+  Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.original_c2_bone_hnine_outer_small_ninth_preserves_history
+
+example : ∀ (t W L K : Nat) (g d p : Nat → Nat)
+    (_old : IncomingSeventeenC2BOneHNineOuterNinth t W L K g d p),
+  IncomingSeventeenC2BOneHNineOuterSmallNinth t W L K g d p :=
+  Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.incoming_seventeen_c2_bone_hnine_outer_small_ninth
+
+example : ∀ (t W L K : Nat) (g d p : Nat → Nat)
+    (_history : IncomingSeventeenC2BOneHNineOuterSmallNinth t W L K g d p),
+  IncomingSeventeenC2BOneHNineOuterNinth t W L K g d p :=
+  Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.incoming_seventeen_c2_bone_hnine_outer_small_ninth_preserves_history
+
+example : ∀ (t W L : Nat) (g d : Nat → Nat)
+    (_hseg : FirstHitSegment t W L g d),
+  ∃ p K, IncomingSeventeenC2BOneHNineOuterSmallNinth t W L K g d p :=
+  Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.first_hit_k1_c2_bone_hnine_outer_small_ninth
+
+#check Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.refine_original_c2_bone_hnine_outer_small_ninth
+#print axioms Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.refine_original_c2_bone_hnine_outer_small_ninth
+#check Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.original_c2_bone_hnine_outer_small_ninth_preserves_history
+#print axioms Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.original_c2_bone_hnine_outer_small_ninth_preserves_history
+#check Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.incoming_seventeen_c2_bone_hnine_outer_small_ninth
+#print axioms Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.incoming_seventeen_c2_bone_hnine_outer_small_ninth
+#check Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.incoming_seventeen_c2_bone_hnine_outer_small_ninth_preserves_history
+#print axioms Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.incoming_seventeen_c2_bone_hnine_outer_small_ninth_preserves_history
+#check Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.first_hit_k1_c2_bone_hnine_outer_small_ninth
+#print axioms Actual196OneGrowthFirstHitSeventeenOriginalC2BOneHNineOuterSmallNinth.first_hit_k1_c2_bone_hnine_outer_small_ninth
+
