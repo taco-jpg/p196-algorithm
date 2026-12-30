@@ -80,8 +80,8 @@ The [Sprint Agent 01 SCC log](../sprint/agent-01/results/L8scc.log) was recovere
 
 Two literal references have no retained target in this checkout or its release ZIPs:
 
-- The studio `results/r9/` directory in [FINAL_R9.md](../calculation/decimal_frontier/uniform_bands/round9/chain1/FINAL_R9.md). Sources are retained beside the report; the complete original run directory is absent.
-- `results/exterior_vs_reach.json` in [EQUIV_R8.md](../calculation/decimal_frontier/uniform_bands/rounds6to8/design/EQUIV_R8.md).
+- The studio `results/r9/` directory in [FINAL_R9.md](../calculation/decimal_frontier/uniform_bands/backward-cones-and-wrapped-windows/periodic-exterior-tail-cones/periodic-exterior-tail-cones.md). Sources are retained beside the report; the complete original run directory is absent.
+- `results/exterior_vs_reach.json` in [EQUIV_R8.md](../calculation/decimal_frontier/uniform_bands/external-memory-reachability/design/exterior-reachability-equivalence.md).
 
 Visible preservation notes identify these omissions, and [REFERENCE_DISPOSITIONS.json](REFERENCE_DISPOSITIONS.json) records their exact scopes. The original reports remain attributed historical claims. No replacement evidence is fabricated.
 

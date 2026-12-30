@@ -1,6 +1,6 @@
 # EQUIV_R8 — reach graph vs the Agent120 exterior system
 
-> **Historical output path.** `results/exterior_vs_reach.json` below is not a standalone file in this checkout. The retained [equivalence program](../r8/equiv.py) records the computational method; the missing output must not be mistaken for current checked evidence. See the [reference audit](../../../../../docs/REFERENCE_AUDIT.md).
+> **Historical output path.** `results/exterior_vs_reach.json` below is not a standalone file in this checkout. The retained [equivalence program](../window-filtered-search/equiv.py) records the computational method; the missing output must not be mistaken for current checked evidence. See the [reference audit](../../../../../docs/REFERENCE_AUDIT.md).
 
 Goal: check that "reach reaches a 9-wire stream at height h" matches "the Agent120 B-system has a B-cycle with that overflow word g and carry stream e of width h".
 Sources (read-only clone `~/p196_repo` on studio): `calculation/neutral_band_search.py` (exact Python mirror of the Lean `nextB`, `e2 = 1 - e1`, trimming of 9s),
@@ -21,7 +21,7 @@ then `verify_ext.verify`: (1) B_{t+1} = Bstep(B_t) for all t, e1 and gam equal t
 B-lengths over t are 25..29 (p11, p22) and 51..53 (p12, T=24), i.e. the width is the height.
 
 ## B. Agent120 mirror -> reach (every periodic orbit of the B-map up to a width bound, compared with reach)
-`brute_r8.py b L pmax`: all trimmed B lists with at most L coefficients (each coefficient 0..2b-2, B[0] != 0, B[-1] != b-1), the map Bstep, every periodic orbit inside the box; for each orbit (g, e) reach (WIRE, ALLFITS=1) is run with clock g.
+`brute_exterior_equivalence.py b L pmax`: all trimmed B lists with at most L coefficients (each coefficient 0..2b-2, B[0] != 0, B[-1] != b-1), the map Bstep, every periodic orbit inside the box; for each orbit (g, e) reach (WIRE, ALLFITS=1) is run with clock g.
 
 | base | L | lists | periodic orbits | (g, e), widths | reach |
 |---|---|---|---|---|---|

@@ -1,6 +1,6 @@
 # Complete thirteen-word open-root factor basis
 
-**LEAN-VERIFIED.** This package converts the complete mathematical PAPERPROOF in `results/Agent12RootFactorBasis.md`. Its source calculation is `calculation/decimal_frontier/exterior_census/py/agent12_factor_basis.py`, available in the repository's git tree. The proof covers arbitrary finite word lengths. The separate weighted Aho construction and numerical necklace census are outside this package.
+**LEAN-VERIFIED.** This package converts the complete mathematical PAPERPROOF in `results/Agent12RootFactorBasis.md`. Its source calculation is `calculation/decimal_frontier/exterior_census/py/decimal_forbidden_factor_basis.py`, available in the repository's git tree. The proof covers arbitrary finite word lengths. The separate weighted Aho construction and numerical necklace census are outside this package.
 
 ## Exact transition and language
 

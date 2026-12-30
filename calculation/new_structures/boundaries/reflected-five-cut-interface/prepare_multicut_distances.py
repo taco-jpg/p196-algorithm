@@ -36,7 +36,7 @@ def obtain(destination,candidates):
 
 
 def tool(name,data_dir):
-    source=HERE/(name+'.cpp');upstream=REPO/'calculation/decimal_frontier/uniform_bands/rounds6to8/bands/window.cpp'
+    source=HERE/(name+'.cpp');upstream=REPO/'calculation/decimal_frontier/uniform_bands/external-memory-reachability/bands/window.cpp'
     build=data_dir/'tools';build.mkdir(exist_ok=True)
     binary=build/name;stamp=build/(name+'.sha256')
     signature=hashlib.sha256(source.read_bytes()+upstream.read_bytes()).hexdigest()

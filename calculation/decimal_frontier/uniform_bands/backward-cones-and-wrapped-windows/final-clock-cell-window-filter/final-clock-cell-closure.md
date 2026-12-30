@@ -103,7 +103,7 @@ interfaces the forward set shrinks from > 2e10 to 1.3e7 orbits.
 
 ## 5. Files (studio `~/p196_run/r9u/`, copied to `~/Desktop/p196_studio/r9u/`)
 * `winbits.h` (bitset windows, wrapped windows, BB_w family), `wbuild.cpp` (A_w builder), `bwin.cpp` (BB_w fixpoint),
-  `backdisk_r9u.cpp`, `reachdisk_wc_r9u.cpp` (forward + window check + BFILT), `pathcheck.cpp`, `wincd.h` (c,d-only windows: written,
+  `backward_cone.cpp`, `window_coreachability.cpp` (forward + window check + BFILT), `pathcheck.cpp`, `wincd.h` (c,d-only windows: written,
   not used — its builder was too slow at w = 12).
 * Logs: `logs/fwdB8_T32.log` (main result), `logs/fwdB9_T32.log`, `logs/posB_T24_0001.log`, `logs/posB_T12_0001.log`, `logs/posB_b13.log`,
   `logs/posB_b4.log`, `logs/controls2.log`, `logs/controls3.log` (path checks),

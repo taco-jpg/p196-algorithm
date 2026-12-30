@@ -8,4 +8,4 @@ If gamma=0 the untrimmed nextB has length n, hence the canonical nextB has lengt
 
 Scope: the canonical Agent120 neutral-band B-system with e2=1-e1; no conclusion about absorbing/lattice exteriors, centres, existence of a base-10 Lychrel number, or an actual orbit of 196.
 
-Independent checks: python3 calculation/decimal_frontier/exterior_census/py/agent722_top_overflow.py (482,648 exhaustively enumerated canonical words, bases 2..11, widths 1..4; 15,000 independent ordinary-integer reverse-and-add checks). No Lean file is added.
+Independent checks: python3 calculation/decimal_frontier/exterior_census/py/overflow_top_growth_check.py (482,648 exhaustively enumerated canonical words, bases 2..11, widths 1..4; 15,000 independent ordinary-integer reverse-and-add checks). No Lean file is added.

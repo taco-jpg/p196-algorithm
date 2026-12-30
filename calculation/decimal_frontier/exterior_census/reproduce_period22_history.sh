@@ -2,9 +2,9 @@
 # Complete reproducibility control, run from any directory in a real checkout.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-SRC="$ROOT/calculation/decimal_frontier/exterior_census/src/Agent732P22History.cpp"
-ORACLE="$ROOT/calculation/decimal_frontier/exterior_census/py/Agent732P22Oracle.py"
-CONTROL="$ROOT/calculation/decimal_frontier/exterior_census/py/Agent732P22PositiveControls.py"
+SRC="$ROOT/calculation/decimal_frontier/exterior_census/src/period22_weighted_history.cpp"
+ORACLE="$ROOT/calculation/decimal_frontier/exterior_census/py/period22_history_oracle.py"
+CONTROL="$ROOT/calculation/decimal_frontier/exterior_census/py/period22_nondecimal_positive_controls.py"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 ulimit -v 8388608  # 8 GiB virtual memory per process

@@ -1,4 +1,4 @@
-// backdisk9.cpp -- round 9: backdisk.cpp (round 8) with 128-bit c/d streams, so T <= 128 (was 64). Otherwise unchanged.
+// backward_cone.cpp -- round 9: backdisk.cpp (round 8) with 128-bit c/d streams, so T <= 128 (was 64). Otherwise unchanged.
 // backdisk.cpp -- round 7: backward cone (reverse reachability) on the graph of reachdisk.cpp. Same keys, step relation, bottom
 // interface, root rule and ROT quotient; the state set is explored from the TARGET keys through predecessors, with the same
 // external-memory buckets, generations and manifest. Answer: REACHABLE (the bottom interface reaches a target, with the height) or

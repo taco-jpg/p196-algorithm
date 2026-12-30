@@ -1,4 +1,4 @@
-// backdisk_r9u.cpp -- r9u copy of round-8 backdisk.cpp; only the window filter storage (bitsets, winbits.h) and the optional wrapped windows changed.
+// backward_cone.cpp -- r9u copy of round-8 backdisk.cpp; only the window filter storage (bitsets, winbits.h) and the optional wrapped windows changed.
 // backdisk.cpp -- round 7: backward cone (reverse reachability) on the graph of reachdisk.cpp. Same keys, step relation, bottom
 // interface, root rule and ROT quotient; the state set is explored from the TARGET keys through predecessors, with the same
 // external-memory buckets, generations and manifest. Answer: REACHABLE (the bottom interface reaches a target, with the height) or

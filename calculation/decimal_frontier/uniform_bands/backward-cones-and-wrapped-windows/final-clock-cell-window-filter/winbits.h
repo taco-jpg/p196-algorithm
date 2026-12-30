@@ -1,4 +1,4 @@
-// winbits.h -- round 9u: the window abstraction of FILTER_R8.md stored as bitsets (one file per clock phase), so that w = 10 fits in
+// winbits.h -- round 9u: the window abstraction of window-filter-soundness.md stored as bitsets (one file per clock phase), so that w = 10 fits in
 // memory for clocks with up to 5 overflow slots per window. The abstraction is EXACTLY the one of backdisk.cpp's buildWindowSet:
 // A_w(ph) = closure of the bottom pattern (c = 0, d = overflow mask, r = 1 at the overflow slots) under the per-slot rule run from ANY
 // start value x in 0..2B-2, no closing condition, no root condition. Only the storage changes (hash set -> bitset).
@@ -7,7 +7,7 @@
 // New in r9u: WRAP=1 also tests the windows that wrap around t = T-1 -> 0 (start slots T-w+1 .. T-1). Soundness: an edge has x_T = x_0,
 // so slot 0 receives exactly the running value that slot T-1 produced; a wrapped window is therefore also one application of the
 // per-slot rule from the start value x_s, and its clock phases are (s + j) mod L because L divides T. The induction of FILTER_R8 section 3
-// goes through unchanged (see FINAL_R9U.md). Requires T % L == 0.
+// goes through unchanged (see final-clock-cell-closure.md). Requires T % L == 0.
 #pragma once
 #include <cstdint>
 #include <cstdio>
@@ -162,7 +162,7 @@ static inline bool allOK(u64 c, u64 d, u128 r) {
 
 // ---- r9u: the backward (co-reachability) window family BB_w(ph) within A_w(ph), built by bwin.cpp. A window content is in BB_w(ph) iff it
 // lies in A_w(ph) and some chain of abstract steps inside A_w(ph) leads from it to a TARGET window (a window of a 9-wire interface or of a
-// uniform band). Every interface on a path bottom -> target has all its windows (wrapped ones included) in BB_w (FINAL_R9U.md section 2),
+// uniform band). Every interface on a path bottom -> target has all its windows (wrapped ones included) in BB_w (final-clock-cell-closure.md section 2),
 // so a forward search may drop every successor with a window outside BB_w without losing any bottom -> target path.
 namespace wb {
 static std::vector<const u64*> bbits;

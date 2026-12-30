@@ -84,13 +84,13 @@ No candidate certificate. Premise (B) is unproved. At the time of this report, t
 `run_r6.py`) and logs were on the Studio and not yet in the repository.
 
 **Current source locations (2026-12-23).** The committed
-[rounds 6–8 package](../../../calculation/decimal_frontier/uniform_bands/rounds6to8/README.md)
-now includes [reachdisk.cpp](../../../calculation/decimal_frontier/uniform_bands/rounds6to8/bands/reachdisk.cpp),
-[backdisk.cpp](../../../calculation/decimal_frontier/uniform_bands/rounds6to8/bands/backdisk.cpp)
-and [run_r6.py](../../../calculation/decimal_frontier/uniform_bands/rounds6to8/r6/run_r6.py),
+[rounds 6–8 package](../../../calculation/decimal_frontier/uniform_bands/external-memory-reachability/README.md)
+now includes [reachdisk.cpp](../../../calculation/decimal_frontier/uniform_bands/external-memory-reachability/bands/reachdisk.cpp),
+[backdisk.cpp](../../../calculation/decimal_frontier/uniform_bands/external-memory-reachability/bands/backdisk.cpp)
+and [run_r6.py](../../../calculation/decimal_frontier/uniform_bands/external-memory-reachability/forward-search-queue/run_forward_bfs_queue.py),
 round-specific variants and design notes. Its README records the original
 `~/p196_run` runner-path assumption. Source availability does not close premise
 (B), certify wraparound filtering or imply that every historical run artifact
 was recovered.
 
-Sources (Studio rounds 6-8 tools and design notes): `calculation/decimal_frontier/uniform_bands/rounds6to8/`.
+Sources (Studio rounds 6-8 tools and design notes): `calculation/decimal_frontier/uniform_bands/external-memory-reachability/`.

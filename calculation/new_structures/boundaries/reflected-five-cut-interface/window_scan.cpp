@@ -1,5 +1,5 @@
 #define main previous_window_main
-#include "../../../decimal_frontier/uniform_bands/rounds6to8/bands/window.cpp"
+#include "../../../decimal_frontier/uniform_bands/external-memory-reachability/bands/window.cpp"
 #undef main
 #include <algorithm>
 #include <fstream>

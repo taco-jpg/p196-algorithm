@@ -18,7 +18,7 @@ Repo `~/p196_repo` was only pulled (now 4a490bab); nothing tracked was changed, 
   a REACHABLE would have had to be checked against the language by hand. Neither happened.
 
 ## 1. Tools (new, round 9)
-* `backdisk9.cpp`: backdisk (r8) with 128-bit c/d streams (T <= 128, keys up to 5 words) and window sets read from bitsets (env WINFILE).
+* `backward_cone.cpp`: backdisk (r8) with 128-bit c/d streams (T <= 128, keys up to 5 words) and window sets read from bitsets (env WINFILE).
   Otherwise identical (same predecessor DFS, root rule, ROT quotient, manifest, guards).
 * `winbits.cpp`: the same window abstraction (same abstract step, bottom pattern, closure) stored as an exact bitset per clock phase.
   w = 10 counts equal round 7 exactly (28,699,436 / 25,467,296 / 114,741,888 / 97,404,348). New w = 12 (clock 0001): 1,691,146,196 /
