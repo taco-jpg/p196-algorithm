@@ -1,0 +1,68 @@
+name: Verify prefix experiment migration
+on:
+  push:
+    branches: [maintenance/verify-prefix-experiment-migration]
+  create:
+permissions:
+  contents: write
+concurrency:
+  group: prefix-experiment-migration
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/maintenance/verify-prefix-experiment-migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Prepare the migration on the live main tree
+        run: |
+          set -euo pipefail
+          cp .github/scripts/move_prefix_experiments.py "$RUNNER_TEMP/move_prefix_experiments.py"
+          git fetch --no-tags --depth=2 origin main
+          git switch --detach FETCH_HEAD
+          git rev-parse HEAD > "$RUNNER_TEMP/migration-base"
+          python3 -B "$RUNNER_TEMP/move_prefix_experiments.py"
+      - name: Run the standard verification gates
+        run: |
+          set -euo pipefail
+          for sha in 4d4dd7f7a6b7310187c28fd19a79ecd81b584b27 ac6c154bdc8d5c9a4dafc08ffba9e34579f28476 39e7ef50f24e0034472ea72c41fae81991c9eba7 3f9c7b11fd03445bef34094afc33fdd6512778e1 8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7 9ff57c54751da220f1d2b1bac9e7774ccca7d0e6 c479ac69d22ef7313c70b64769ce94ab1021c59f e879d8e8ca113534f8f0ad56649d1719d42c3b74 ea713112f7766907e748751b1c599da42edd0c15 f53d96cfc8711d27bf2c3088667bcd0af26a66ed; do
+            git cat-file -e "$sha^{commit}" || git fetch --no-tags --depth=1 origin "$sha"
+          done
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/check_references.py --write
+          python3 -B tools/audit_checkpoints.py --write --check
+          python3 -B tools/research_catalog.py --write
+          python3 -B tools/research_catalog.py --check
+          python3 -B tools/check_references.py --check
+          python3 -B tools/audit_checkpoints.py --check
+          python3 -B tools/audit_preservation.py --check
+          python3 -B tools/check_documentation_language.py --check
+          python3 -B tools/verify.py --changed "$(cat "$RUNNER_TEMP/migration-base")"
+          git add -A
+          git diff --cached --check
+          git diff --cached --binary > "$RUNNER_TEMP/prefix-experiment-migration.patch"
+      - name: Publish the checked migration
+        run: |
+          set -euo pipefail
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Organize actual-196 prefix experiments by subject'
+          git push origin HEAD:refs/heads/main
+      - name: Preserve the checked candidate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prefix-experiment-migration
+          path: |
+            ${{ runner.temp }}/migration-base
+            ${{ runner.temp }}/prefix-experiment-migration.patch
+          if-no-files-found: ignore
+      - name: Retire the temporary verification branch
+        if: success()
+        run: |
+          set -euo pipefail
+          git push --force-with-lease="refs/heads/maintenance/verify-prefix-experiment-migration:$GITHUB_SHA" origin :refs/heads/maintenance/verify-prefix-experiment-migration
