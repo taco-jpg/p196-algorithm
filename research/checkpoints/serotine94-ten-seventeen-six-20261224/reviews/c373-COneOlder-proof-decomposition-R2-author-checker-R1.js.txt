@@ -1,0 +1,48 @@
+(function checkC373COneOlderDecomposition({conservation,selected,audit,diagnostic},U){
+ const checks=[];const ck=(id,ok)=>{checks.push({id,passed:ok===true});if(ok!==true)throw Error(id);};
+ for(const [k,b]of Object.entries({conservation,selected,audit,diagnostic})){ck(k+" Git",U.git(b.raw)===b.pin.blob);ck(k+" bytes",U.bytes(b.raw)===b.pin.bytes);ck(k+" SHA256",U.sha256(b.raw)===b.pin.sha256);}
+ const C=JSON.parse(conservation.raw),old=C.complete_old_source,now=C.complete_selected_source;
+ ck("selected body literal",now===selected.raw);
+ ck("actual historical source",U.git(old)==="66da2c95399b4988f9276106cfdfacddd5ba63d4");
+ ck("actual source pin",U.git(old)===C.historical_source.blob&&U.bytes(old)===C.historical_source.bytes&&U.sha256(old)===C.historical_source.sha256);
+ ck("actual diagnostic literal",C.measured_diagnostic.complete_raw===diagnostic.raw&&C.measured_diagnostic.blob===diagnostic.pin.blob);
+ ck("measured fixed heartbeat",diagnostic.raw.includes("maximum number of heartbeats (200000)")&&diagnostic.raw.includes(":264:18:"));
+ ck("unchanged audit binding",U.eq(C.unchanged_audit,audit.pin));
+ const target=C.actual_target_binding.targets.find(x=>x.module==="P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCOneOlder");
+ ck("actual source target",U.eq(target.source,C.historical_source));ck("actual audit target",U.eq(target.audit,audit.pin));
+ let fwd=old;for(const [i,e]of C.ordered_edits.entries()){ck("forward span "+i,fwd.slice(e.position,e.position+e.before.length)===e.before);fwd=fwd.slice(0,e.position)+e.after+fwd.slice(e.position+e.before.length);}
+ ck("whole forward bytes",fwd===now);
+ let inv=now;for(const [i,e]of C.ordered_edits.slice().reverse().entries()){ck("inverse span "+i,inv.slice(e.position,e.position+e.after.length)===e.after);inv=inv.slice(0,e.position)+e.before+inv.slice(e.position+e.after.length);}
+ ck("whole inverse bytes",inv===old);ck("whole inverse Git",U.git(inv)===C.historical_source.blob);ck("whole inverse SHA256",U.sha256(inv)===C.historical_source.sha256);
+ const publics=raw=>[...raw.matchAll(/^theorem ([A-Za-z0-9_]+)([\s\S]*?) := by\n/gm)].map(m=>({name:m[1],type:m[2]}));
+ const before=publics(old),after=publics(now);ck("all public types literal",U.eq(before,after)&&after.length===2);
+ const def=(raw,name)=>{const a=raw.indexOf("def "+name),b=raw.indexOf("\n\n",a);return raw.slice(a,b<0?raw.length:b);};
+ const names=["COneOlderEZeroData","COneOlderEOneData","COneOlderGrowingData","COneOlderData"];
+ const definitions=names.map(name=>{const a=def(old,name),b=def(now,name);ck("whole result predicate "+name,a===b);return{name,complete_definition:b};});
+ const start=old.indexOf("theorem physical_c_one_older_growing\n");
+ ck("whole prior private/helper prefix literal",now.slice(0,start)===old.slice(0,start));
+ const suffix=old.slice(old.indexOf("\ndef COneOlderData"));
+ ck("whole second public theorem and suffix literal",now.endsWith(suffix));
+ const imports=s=>[...s.matchAll(/^import .+$/gm)].map(m=>m[0]),options=s=>[...s.matchAll(/^set_option .+$/gm)].map(m=>m[0]);
+ ck("imports literal",U.eq(imports(old),imports(now)));ck("options literal",U.eq(options(old),options(now)));
+ ck("no heartbeat override",!/^set_option (maxHeartbeats|maxRecDepth)/m.test(now));
+ ck("no unsafe proof escape",!(/\b(sorry|admit|native_decide|unsafe)\b/.test(now))&&!/^axiom\b/m.test(now));
+ const ns="Direct196Nongrowth.FourteenEighteenNineSeventeenCOneOlder";
+ const expected={physical_c_one_older_growing:["v","u","s","LV","LU","LS","D","E","haV","vu","data","growsV"],physical_c_one_older:["v","u","s","LV","LU","LS","D","E","haV","vu","data"]};
+ const examples=[...audit.raw.matchAll(/^example([\s\S]*?) :=\n/gm)].map(m=>m[1]);
+ ck("two complete term-style audit examples",examples.length===2);
+ const norm=x=>x.replace(/\s+/g," ").trim();
+ const interfaces=after.map((x,i)=>{const args=expected[x.name];ck("full imported audit type "+x.name,norm(examples[i])===norm(x.type));ck("ordered imported application "+x.name,audit.raw.includes(x.name+" "+args.join(" ")));ck("qualified axiom query "+x.name,audit.raw.includes("#print axioms "+ns+"."+x.name));ck("actual declared type "+x.name,norm(target.interfaces[i].complete_public_type)===norm(x.type));return{name:x.name,qualified:ns+"."+x.name,complete_type:x.type,ordered_arguments:args,explicit_inputs:args.length};});
+ ck("full12/11 unchanged",interfaces[0].explicit_inputs===12&&interfaces[1].explicit_inputs===11&&target.full_explicit_inputs===23);
+ const freshNames=C.new_private_theorems,helpers=[];
+ for(const name of freshNames){ck("new helper absent historically "+name,!old.includes("private theorem "+name));const a=now.indexOf("private theorem "+name+"\n"),e=now.indexOf(" := by\n",a);ck("new private helper complete "+name,a>=0&&e>a);helpers.push({name,complete_header:now.slice(a,e)});}
+ ck("four isolated private lemmas",helpers.length===4);
+ ck("small F-selection lemma used",now.includes("have selected := e_one_required_fourth D (carry s 4) (u 3)"));
+ ck("direct fourth-value transport",now.includes("row.1.trans (congrArg (fun z : Nat => D + 9 * z) lowFour.symm)"));
+ ck("direct exceptional-port transport",now.includes("row.2.2 zeroD (lowFour.symm.trans oneC)"));
+ ck("main calls zero branch",now.includes("exact e_zero_physical_branch v s LV D haV growsV fitSix head.1"));
+ ck("main calls one branch",now.includes("exact e_one_physical_branch v u s LV D haV growsV fitSix head.1"));
+ ck("main calls width lemma",now.includes("have fitSeven := growing_width_seven v u s LV D E"));
+ const inputPins={conservation:conservation.pin,selected:selected.pin,audit:audit.pin,diagnostic:diagnostic.pin};
+ return {schema:"R94_C373_CONE_OLDER_PROOF_DECOMPOSITION_R2_AUTHOR_CHECKS_V1",author:"boundary_physical",independent:false,status:"SOURCE_ONLY_NOT_RUN",all_checks_pass:true,check_count:checks.length,checks,inputs:inputPins,interfaces,unchanged_definitions:definitions,new_private_interfaces:helpers,measured_failure:"Original strict native200000-heartbeat exhaustion in the growing declaration; missing public identifier diagnostics are downstream consequences.",repair:"Narrow per-declaration branch contexts, a closed fourth-value lemma, and explicit equality transport. Public premises/results and all existing private suppliers are unchanged.",performance_qualification:"No Lean invocation or successful performance measurement for this selected repair.",accepted_proof_reexecutions:0,prior_authority_program_reexecutions:0,original_endpoint_calls:0,opaque_payload_reads:0,ref_actions:0};
+})
