@@ -1,0 +1,67 @@
+function reviewAuditOnlyControls(input,U) {
+  const checks=[];function ck(name,pass){checks.push({name,pass:!!pass});if(!pass)throw Error(name);}
+  const {manifest:M,plan:P,registry:R,runner,publisher,workflow,inverse:I,source,audit,old_audit,audit_inverse:A,projection:Q,peer,original_index:index,original_scheduler:ledger,original_postcheck:post,original_checker:checker,old_runner,old_publisher,old_workflow,runtime_block,raw,pins,helper_texts,frozen}=input;
+  for(const [key,value]of Object.entries(raw)){const p=pins[key];ck("exact input "+key,!!p&&U.git(value)===p.blob&&U.bytes(value)===p.bytes&&U.sha256(value)===p.sha256);}
+  ck("scope exact one audit",U.eq(M.scope,{target_modules:1,theorem_endpoints:1,full_explicit_inputs:32,project_providers:0,new_audit_invocations:1,source_compilations:0,official_replay_invocations:0}));
+  ck("separate cross-run scope",M.verification_scope==="AUDIT_ONLY_CROSS_RUN_COMPLETION"&&R.verification_scope===M.verification_scope);
+  ck("one selected module",R.targets.length===1&&R.targets[0].module===P.module&&P.module==="P196.Direct196Nongrowth.COneNineEightOlderSixthScalar");
+  ck("exact unchanged source",U.git(source)==="ae2e4080028ac4597377d7602be2ba1b0223ca97"&&U.eq(P.source,M.source)&&U.eq(R.targets[0].source,P.source));
+  ck("exact repaired audit",U.git(audit)==="b59764a739568ae4ca0dd61f892f728b37591ec0"&&U.eq(M.audit,P.audit)&&U.eq(R.targets[0].imported_audit,P.audit));
+  ck("only Lean source import",U.eq(source.split("\n").filter(x=>x.startsWith("import ")),["import Lean"]));
+  ck("only selected object audit import",U.eq(audit.split("\n").filter(x=>x.startsWith("import ")),["import "+P.module]));
+  ck("one full-type check and one axiom query",(audit.match(/^#check /gm)||[]).length===1&&(audit.match(/^#print axioms /gm)||[]).length===1);
+  ck("original object route literal",U.eq(P.object,Q.object)&&U.eq(M.original_stage_qualified_object,Q.object)&&Q.object.raw_standalone_publication===false);
+  ck("original object identity",Q.object.blob==="711870154f054979fd69dc45f1576fedb3f8a4f3"&&Q.object.bytes===523104&&Q.object.sha256==="7cd39a4110e2f985592afeee2ec2b7318809dbb5d968fe0a457a1c47bcb93650");
+  ck("no project provider admission",P.project_provider_modules.length===0&&R.project_provider_modules.length===0&&Q.acceptance===null);
+  ck("exact source object metadata in original archive",["blob","bytes","sha256"].every(k=>index.files[P.source_member][k]===P.source[k]&&index.files[P.object.member][k]===P.object[k]));
+  ck("original run identity",P.original_run_id==="52736457300"&&P.original_attempt==="1"&&P.original_source_commit==="59bc11cb8c1b17b96511dbdc071c46c99a6f3f35"&&P.original_evidence_commit==="0c06836d516fd79a7d1644c0f71080405090edc7");
+  ck("original ledger identity",ledger.source_commit===P.original_source_commit&&ledger.run_id===P.original_run_id&&ledger.attempt===P.original_attempt&&ledger.global_integrity_confirmed===true);
+  const state=ledger.target_states.find(x=>x.module===P.module);ck("original failed audit quarantine literal",U.eq(state,Q.original_state)&&state.status==="FAILED"&&state.complete_acceptance_available_for_import===false&&state.quarantine_status==="COMPLETE");
+  ck("original not admitted",state.quarantined_outputs.length===1&&state.quarantined_outputs[0].eligible_for_import===false);
+  for(const prefix of ["compile-","official-replay-","imported-type-audit-"]){
+    const s=Q.original_stage_receipts[prefix];ck(prefix+" receipt binding",U.eq(P.original_stage_receipts[prefix],{receipt:s.receipt,log:s.log}));
+    ck(prefix+" complete old raw identity",U.git(s.receipt_raw)===s.receipt.blob&&U.sha256(s.receipt_raw)===s.receipt.sha256&&U.git(s.log_raw)===s.log.blob&&U.sha256(s.log_raw)===s.log.sha256);
+    ck(prefix+" original result",s.record.status===(prefix==="imported-type-audit-"?"failed":"passed")&&s.record.returncode===(prefix==="imported-type-audit-"?1:0));
+    ck(prefix+" original caps",s.record.wall_seconds_limit===1200&&s.record.address_space_bytes===8589934592&&s.record.stack_bytes===67108864);
+  }
+  ck("original integrity passed",post.status==="passed"&&post.selected_original_count===111&&post.accepted_dependency_rebuilds===0&&post.accepted_dependency_replays===0);
+  ck("original official checker identity",checker.source_commit==="e11f65c651edd58d68ba260015d2bfde5102cd7f"&&checker.executable_sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"&&checker.toolchain==="leanprover/lean4:v4.19.0");
+  ck("whole source and audit inverse inputs",A.full_source_raw===source&&A.original_audit_raw===old_audit&&A.selected_audit_raw===audit&&A.edits.length===18);
+  let text=old_audit;for(const [i,e]of A.edits.entries()){ck("audit alpha edit "+i,text.slice(e.offset,e.offset+e.before.length)===e.before&&e.after==="(_"+e.before.slice(1));text=text.slice(0,e.offset)+e.after+text.slice(e.offset+e.before.length);}
+  ck("whole selected audit exact",text===audit);for(const [i,e]of [...A.edits].reverse().entries()){ck("audit inverse edit "+i,text.slice(e.offset,e.offset+e.after.length)===e.after);text=text.slice(0,e.offset)+e.before+text.slice(e.offset+e.after.length);}ck("whole original audit recovered",text===old_audit);
+  const subject=peer.subjects.find(x=>x.key==="earlier");ck("closed independent audit delta peer",peer.result.all_pass===true&&peer.result.findings.length===0&&peer.result.subject_corrections.length===0&&subject.full_inputs===32&&U.eq(subject.source,P.source)&&U.eq(subject.selected_audit,P.audit));
+  ck("other peer subjects not selected",R.targets.length===1&&P.endpoints.length===1&&P.endpoints[0]==="Direct196Nongrowth.COneNineEightOlderSixthScalar.earlier_sixth_eleven_or_twelve");
+  for(const [name,body]of Object.entries(helper_texts))ck("literal reused helper "+name,runner.includes(body)&&I.reused_literal_helpers.some(x=>x.name===name&&x.raw===body));
+  for(const [name,body]of Object.entries(frozen))ck("literal frozen function "+name,U.git(body)===M.function_reuse.functions[name].blob&&U.bytes(body)===M.function_reuse.functions[name].bytes&&U.sha256(body)===M.function_reuse.functions[name].sha256);
+  ck("only two frozen functions loaded",runner.includes('for name in ("run","audit_axioms"):')&&!runner.includes('for name in ("run","audit_axioms","official_checker","verify")'));
+  ck("no verify or checker execution command",!runner.includes('def verify(')&&!runner.includes('def official_checker(')&&!runner.includes('run("compile-')&&!runner.includes('run("official-replay-'));
+  ck("only one native proof command",(runner.match(/\blog=run\(/g)||[]).length===1&&runner.includes('log=run("imported-type-audit-"+NAME')&&runner.includes('str(AUDIT_OBJECT),str(AUDIT_FILE)'));
+  ck("strict audit compiler flags",["-j1","-s65536","-DwarningAsError=true","-DautoImplicit=false","-DElab.async=false"].every(x=>runner.includes('"'+x+'"')));
+  ck("separate import environment",runner.includes('env["LEAN_PATH"]=str(OBJECTS)')&&runner.includes('env["LEAN_NUM_THREADS"]="1"'));
+  ck("fresh exactly selected object workspace",runner.includes('assert not WORK.exists() and not WORK.is_symlink()')&&runner.includes('assert set(OBJECTS.rglob("*.olean"))=={OBJECT_FILE}'));
+  ck("original payload integrity before extraction",runner.includes('data=b"".join(chunks);match(data,archive,"whole original C395 archive")')&&runner.includes('assert member.isfile() and member.size==p["bytes"]')&&runner.includes('assert found==set(expected)'));
+  ck("original object read-only and no overwrite",runner.includes('assert not destination.exists() and not destination.is_symlink()')&&runner.includes('destination.chmod(0o444)'));
+  ck("corrected audit once only",runner.includes('assert not list(OUT.glob("imported-type-audit-*.json"))')&&runner.includes('match(AUDIT_FILE.read_bytes(),PLAN["audit"],"corrected audit")'));
+  ck("before and after source/object protection",runner.includes('before=restored_integrity();root=runtime()')&&runner.includes('after=restored_integrity();runtime()')&&runner.includes('assert before==after'));
+  ck("cross-run receipt retains original evidence",runner.includes('"original_proof_stage_evidence":evidence')&&runner.includes('"final_original_post_audit_check_reached":False')&&runner.includes('"verification_scope":"AUDIT_ONLY_CROSS_RUN_COMPLETION"'));
+  ck("postcheck invalidates incomplete custody",runner.includes('for p in OUT.glob("acceptance*.json"):p.rename')&&runner.includes('save("import-postcheck.json",{"status":"failed"'));
+  ck("only expected CLI actions",runner.includes('sys.argv[1] in {"preflight","restore","audit","collect"}'));
+  ck("new whole controller inverse explicit",I.controller_edit.before===old_runner&&I.controller_edit.after===runner&&I.controller_edit.kind==="WHOLE_FILE_REPLACEMENT_NEW_AUDIT_ONLY_PROTOCOL");
+  let pub=old_publisher;for(const e of I.publisher_edits){ck("publisher exact forward span "+e.before.slice(0,35),pub.split(e.before).length===2);pub=pub.replace(e.before,e.after);}ck("whole publisher forward",pub===publisher);
+  for(const e of [...I.publisher_edits].reverse()){ck("publisher exact inverse span "+e.after.slice(0,35),pub.split(e.after).length===2);pub=pub.replace(e.after,e.before);}ck("whole publisher reverse",pub===old_publisher);
+  let wf=old_workflow;for(const [i,e]of input.workflow_edits.entries()){ck("workflow exact forward "+i,Number.isInteger(e.offset)&&e.offset>=0&&wf.slice(e.offset,e.offset+e.before.length)===e.before);wf=wf.slice(0,e.offset)+e.after+wf.slice(e.offset+e.before.length);}ck("whole workflow forward",wf===workflow);
+  for(const [i,e]of [...input.workflow_edits].reverse().entries()){ck("workflow exact inverse "+i,e.offset<=wf.length&&wf.slice(e.offset,e.offset+e.after.length)===e.after);wf=wf.slice(0,e.offset)+e.before+wf.slice(e.offset+e.after.length);}ck("whole workflow reverse",wf===old_workflow);
+  ck("literal Lean runtime install block",workflow.includes(runtime_block));
+  ck("no new checker stage or original proof gate",!workflow.includes("id: checker")&&!workflow.includes('run_gate.py" verify')&&!workflow.includes('run_gate.py" official_checker'));
+  ck("exact bounded audit gate",workflow.includes('timeout-minutes: 25\n        run: python3 -B "$P196_PACKET/run_gate.py" audit'));
+  ck("same finite workflow branch",workflow.includes("branches: [ci/serotine94-c382-future-sixth-native]")&&workflow.includes("cancel-in-progress: false"));
+  ck("manifest workflow binding",workflow.includes("P196_EXPECTED_MANIFEST_SHA256: "+U.sha256(raw.manifest)));
+  ck("same leased publisher",publisher.includes('git(["ls-remote","origin","refs/heads/"+BRANCH],authenticated=True).split()[0]==SOURCE')&&publisher.includes('git(["push","origin","HEAD:refs/heads/"+BRANCH],authenticated=True)'));
+  ck("artifact fallback retained",workflow.includes('if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'));
+  ck("exact seven-part original archive",P.archive.parts.length===7&&P.archive.bytes===25669248&&P.archive.sha256==="1c19be4075c86920dce9c97563e0f0bf3caa235d1849a51fd43f53df22fbcf46");
+  let offset=0;for(const [i,p]of P.archive.parts.entries()){ck("archive part contiguous "+i,p.index===i&&p.offset===offset&&p.bytes>0&&p.bytes<=4194304);offset+=p.bytes;}ck("whole original archive byte sum",offset===P.archive.bytes);
+  ck("manifest paths unique",new Set(M.files.map(p=>p.path)).size===M.files.length);
+  ck("unchanged proof cap",M.limits.seconds_per_action===1200&&M.limits.address_space_bytes===8589934592&&M.limits.stack_bytes===67108864&&M.limits.threads===1);
+  ck("no new canonical adoption",M.canonical_active_integration==="BLOCKED_SEPARATE_GATE_REQUIRED"&&M.G1_dependency===false&&M.unknown_source_attempts_restarted===0);
+  return {schema:"P196_AUDIT_ONLY_AUTHOR_STATIC_CONTROLS_REVIEW_V1",status:"AUTHOR_STATIC_PASS_NATIVE_NOT_RUN",checks,all_pass:checks.every(x=>x.pass),scope:M.scope,findings:[],verification_limits:{python_AST_executed:false,transport_selftests_executed:false,native_audit_executed:false,old_proof_or_reviewer_replayed:false,actual_CI_preflight_required:true},p196:"UNRESOLVED"};
+}

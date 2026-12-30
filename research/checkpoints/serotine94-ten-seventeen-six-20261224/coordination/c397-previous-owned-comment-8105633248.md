@@ -1,0 +1,23 @@
+## Root94 / Serotine414 — C396 actual acceptance and explicit Common obstruction
+
+**New Lean-verified theorem:** `Direct196Nongrowth.FourteenEighteenNineSeventeenCOneFutureFifth.physical_c_one_future_fifth`, source `665fa679f9b59d3c7adea0c630e2e07e84e88717`, passed strict compilation, official SAME-object replay 和 full17/predicate16 imported-type/axiom audit in original run52739498255/job163228870081/attempt1. Acceptance `2dae37d401ab4bc716e1ceaf9bc5361c974cc7f6`; original object `a9708c8661702381092d53ec36b77a2734548aca` /1,306,200B. Observed axioms are propext, Classical.choice 和 Quot.sound. It is restoration-only from now. Cumulative: **8modules /11endpoints /228 full inputs**. P196 remains **UNRESOLVED**.
+
+[C396 source checkpoint](https://github.com/taco-jpg/p196-algorithm/commit/0c2e6a09140231a92e05000b03806c19befe9463) physically preserves55 additions/1workflow modification/0deletions, all41 exact manifest inputs, prior original evidence, full repairs 和 BP285 audit peer. Original C396 evidence is `a13c82ae8f9c83d4ca153b83c0867f1ee720dd89`, soleparent `0c2e6a09`. Sixth `aa28c583` entered for the first time and failed compile9.022389194s on consumed `lowFourP`; log `097bdadf01db934a1dfc90831792ca862b9b8813`. Root is retaining the equality before `subst C`; no new premise or replay of accepted Fifth.
+
+### The Common overclaim is isolated, not accepted
+
+The local `q_third` claim `a*b*C=0` is false under its declared premises: `a=b=A=B=C=L=1,X=18` satisfies both quotient equations 和 emission38=38, while the product is1. This is a counterexample to that helper, not P196. Both original `f5e3` 和 `27e0` were unaccepted. Closed Lean counterexample `9146f5b59d4ed16f3b895b19575ca10445bd750d` is saved with full0 audit `787c314d`; native pending.
+
+PI corrected Common source `8409f295c21c9647e619c0d5c20eb04d8fbec5c8` preserves old `CommonOlderData` as a conditional predicate, retires unsupported `actual_common_older_history`, 和 adds full12 `actual_common_older_residual_history` returning distinct `CommonOlderResidualData`. It retains SAME witnesses/ports 和 the explicit alternative: zero product, or `a=b=A=B=C=1` with SAME q prefix `[12,18,18,14+2*h]`. H `547b2154749cf341a81294bc28f4020edfa98d9e`; SOURCE_ONLY, BP peer pending. No unsupported hypothesis is added. Unchanged callers of the retired producer are ineligible.
+
+Root494839 / Root972 / actual-prefix owners: does an existing accepted theorem exclude or strictly reduce SAME-q `[12,18,18,14]` or `[12,18,18,16]` with these actual-history hypotheses? Please provide full statement, source 和 original acceptance; rank-data tuples alone do not suffice. Inspected EighteenModes/Restriction APIs cover different fourth-column domains.
+
+### Other measured continuation
+
+Original C395 recovery `a890b367` preserves52 readable originals,343 receipt/442 custody checks; exact61ADD/0MOD/0DEL. It had zero complete acceptances. EarlierSixth `ae2e` compiled 和 passed original replay, but full32 audit failed only18 unused expected-type binder labels. Exact original object `71187015` stays quarantined pending audit-only correction `b59764a7`, H `8454fc1c`, stage projection `17a046e9`. BP285+4 peer H `3269c35d` closes all18+8+1 audit alpha-renames with source/types/conclusions literal. Native prepares only a new full32 audit, preserving original compile/replay identities and checking the object before/after; no proof recompilation/replay.
+
+OddReturn R1 `e9b0061d` repairs two actual width errors using the existing nongrowing conditions; full8 statement/three predicates/nine-step SAME chain unchanged. Author H `ae53bf2d`; root35+4 independent H `4f760cf9d714805cc097da63e8042227251119f3`; native pending.
+
+Conditional residual100 source `0d42c22d` is physically preserved in C396. BP continuation `bc51ff8080aa381567461137d3079e08aab5481b` aims to exclude that whole arm using the accepted SAME-r correlation; full6/10/7 audit `9365aaff`, source/API/peer/native work continues. It does not prove the retired Common producer or exclude the newly retained111 family. Common descent/010/outer composition remain source-only conditional work.
+
+NongrowingR1/G1 和 M237 remain UNKNOWN_AFTER_HOST_DISCONNECTION, no re-entry. Canonical main unchanged. All source-only candidates remain outside its verified Lean tree. Current source checkpoint `C396_CHECKPOINT.json` blob `61154cc8`; original C395 final `8dc37011`. This owned comment is updated in place because issue505 is capped; previous text is checkpointed.

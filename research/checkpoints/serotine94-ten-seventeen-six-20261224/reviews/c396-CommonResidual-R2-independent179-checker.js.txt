@@ -1,0 +1,57 @@
+(function(U,I){
+"use strict";const checks=[];function ck(id,ok){checks.push({id,pass:!!ok});if(!ok)throw Error(id);}function eq(id,a,b){ck(id,U.eq(a,b));}
+function auth(id,p,r){eq(id+".git",U.git(r),p.blob);eq(id+".bytes",U.bytes(r),p.bytes);eq(id+".sha",U.sha256(r),p.sha256);}
+for(const[k,v]of Object.entries(I))auth("input."+k,v.pin,v.raw);
+function dec(raw,kind,name){const m=new RegExp("^(?:private )?"+kind+" "+name+"\\b","m").exec(raw);if(!m)throw Error(name);const rest=raw.slice(m.index+m[0].length);const n=/^(?:private )?(?:theorem|def)\s|^end\b/m.exec(rest);let s=raw.slice(m.index,n?m.index+m[0].length+n.index:raw.length).trim();const c=s.lastIndexOf("\n/--");if(c>=0&&s.slice(c).trim().endsWith("-/"))s=s.slice(0,c).trim();return s;}
+function head(s){return s.slice(0,s.indexOf(":= by")).trim();}
+const S=I.source.raw,O=I.old.raw,A=I.audit.raw,H=JSON.parse(I.H.raw),V=JSON.parse(I.inverse.raw),API=JSON.parse(I.api.raw);
+eq("old_source_embed",V.old_source_raw,O);eq("new_source_embed",V.current_source_raw,S);eq("old_audit_embed",V.old_audit.raw,I.oldAudit.raw);eq("new_audit_embed",V.current_audit.raw,A);
+auth("counterexample",V.counterexample.pin,V.counterexample.raw);auth("counterexample_audit",V.counterexample_audit.pin,V.counterexample_audit.raw);
+eq("diagnostic_embed",V.original_diagnostic.raw,I.diagnostic.raw);eq("receipt_embed",V.original_compile_receipt.raw,I.receipt.raw);
+eq("edit_count",V.edits.length,13);let f=O;
+for(let i=0;i<V.edits.length;i++){const e=V.edits[i];eq("edit"+i+".offset",f.slice(e.offset,e.offset+e.before.length),e.before);eq("edit"+i+".unique",f.split(e.before).length,2);f=f.slice(0,e.offset)+e.after+f.slice(e.offset+e.before.length);}
+eq("whole_forward",f,S);let r=S;for(let i=V.edits.length-1;i>=0;i--){const e=V.edits[i];eq("inverse"+i+".offset",r.slice(e.offset,e.offset+e.after.length),e.after);r=r.slice(0,e.offset)+e.before+r.slice(e.offset+e.after.length);}eq("whole_inverse",r,O);
+eq("imports",S.match(/^import .+$/gm),O.match(/^import .+$/gm));eq("options",S.match(/^set_option .+$/gm),O.match(/^set_option .+$/gm));
+ck("no_caps",!/^set_option (?:maxHeartbeats|maxRecDepth)/m.test(S));ck("no_bypass",!/\b(?:sorry|admit|axiom|native_decide)\b/.test(S));
+const oldNames=[...O.matchAll(/^private theorem (\w+)/gm)].map(m=>m[1]),newNames=[...S.matchAll(/^private theorem (\w+)/gm)].map(m=>m[1]);
+eq("old_private_count",oldNames.length,33);eq("new_private_count",newNames.length,35);
+const changed=["p_second","q_third","q_fourth","q_middle_distinct","growing_head_inverse"];
+for(const n of oldNames){const before=dec(O,"theorem",n),after=dec(S,"theorem",n);if(changed.includes(n))ck("changed_private."+n,before!==after);else eq("literal_private."+n,before,after);}
+eq("new_private_set",newNames.filter(n=>!oldNames.includes(n)),["q_third_residual_cases","one_one_high_fourth"]);
+for(const n of ["p_second","q_fourth","growing_head_inverse"]){eq("alpha_only."+n,dec(S,"theorem",n),dec(O,"theorem",n).replace("(xBound :","(_xBound :"));}
+eq("alpha_only.q_middle_distinct",dec(S,"theorem","q_middle_distinct"),dec(O,"theorem","q_middle_distinct").replace("(bCarry :","(_bCarry :").replace("(cCarry :","(_cCarry :"));
+const oldQ=dec(O,"theorem","q_third"),newQ=dec(S,"theorem","q_third");
+let expectedQ=oldQ.replace("(xBound :","(_xBound :").replace(" ∧ a*b*C = 0 := by"," := by").replace("    rcases bit_cases A aCarry with rfl | rfl <;>\n","    rcases bit_cases A aCarry with rfl | rfl <;>\n    rcases bit_cases B bCarry with rfl | rfl <;>\n");
+eq("q_third_precise_change",newQ,expectedQ);ck("q_third_retains_bound",newQ.includes("(_xBound : X ≤ 18)"));ck("q_third_no_false_cut",!head(newQ).includes("a*b*C = 0"));
+const strong=dec(O,"def","CommonOlderData");eq("strong_predicate_literal",dec(S,"def","CommonOlderData"),strong);eq("two_column_ports_literal",dec(S,"def","TwoColumnPorts"),dec(O,"def","TwoColumnPorts"));
+const residual=dec(S,"def","CommonOlderResidualData"),newCut="(a*b*C = 0 ∨\n      (a = 1 ∧ b = 1 ∧ A = 1 ∧ B = 1 ∧ C = 1 ∧\n        wordPrefix (columnSum q LQ) 4 = [12,18,18,14+2*h]))";
+eq("entire_residual_predicate_conservation",residual,strong.replace("def CommonOlderData","def CommonOlderResidualData").replace("a*b*C = 0",newCut));
+const oldPub=dec(O,"theorem","actual_common_older_history"),newPub=dec(S,"theorem","actual_common_older_residual_history");
+eq("same_full12_premises",head(newPub),head(oldPub).replace("actual_common_older_history","actual_common_older_residual_history").replace("CommonOlderData t LF a b h f","CommonOlderResidualData t LF a b h f"));
+eq("new_public_header_API",head(newPub),API.current_public_theorem.header);eq("new_public_header_H",head(newPub),H.public_theorem.header);
+eq("public_name_set",[...S.matchAll(/^theorem (\w+)/gm)].map(m=>m[1]),["actual_common_older_residual_history"]);
+eq("three_same_choices",(newPub.match(/Direct196Overflow.ZeroGapASecondActual.previous_columns/g)||[]).length,3);
+eq("no_new_public_omega",(newPub.match(/\bomega\b/g)||[]).length,0);
+ck("old_false_binding_absent",!newPub.includes("abcZero"));
+ck("new_three_result_join",newPub.includes("obtain ⟨q2,lowThreeQ,abLe⟩"));
+ck("new_residual_join",newPub.includes("aCarry,bCarry,cCarry,aLe,abLe,residualCases,"));
+ck("new_SAME_prefix",newPub.includes("wordPrefix Q 4 = [12,18,18,14+2*h]"));
+for(const s of ["g,p,q,LG,LP,LQ,A,B,C,canG,canP,canQ,widthG,widthP,widthQ,fitQ,","adG,adP,adQ,edgeGF,edgePG,edgeQP,zeroG,zeroP,oneQ,frontG,frontP,frontQ,","lowOneG,lowTwoG,lowThreeG,lowFourG,farOneG,farTwoG,farThreeG,farFourG,","lowOneP,lowTwoP,lowThreeP,lowFourP,farOneP,farTwoP,farThreeP,farFourP,","lowOneQ,lowTwoQ,lowThreeQ,lowFourQ,rfl,rfl,rfl,"]){ck("retained_construction."+s.slice(0,20),oldPub.includes(s)&&newPub.includes(s));}
+const tail="  intro i selected\n";eq("whole_fifth_sixth_emission_tail",oldPub.slice(oldPub.indexOf(tail)),newPub.slice(newPub.indexOf(tail)));
+eq("old_actual_age_owner_header_present",I.slice01.raw.includes("theorem actual_width_four_positive"),true);
+ck("original_previous_owner",I.previous.raw.includes("nextWidth (columnSum e K) K = L"));
+const expectation="example "+head(newPub).slice(head(newPub).indexOf("\n")+1).trim().replace(/\s+/g," ");
+const normalize=s=>s.replace(/\s+/g," ").trim();
+ck("audit_full12_expected_type",normalize(A).includes(expectation));
+ck("audit_full12_application",A.includes("actual_common_older_residual_history t LF a b h f fitF aBit bBit hBit canF frontF"));
+for(const name of ["TwoColumnPorts","CommonOlderData","CommonOlderResidualData"])ck("audit_predicate."+name,A.includes("#check ("+name+" :"));
+eq("one_axiom_query",(A.match(/^#print axioms /gm)||[]).length,1);
+ck("new_query_name",A.includes("#print axioms Direct196Nongrowth.COneNineCommonOlderHistory.actual_common_older_residual_history"));
+ck("no_old_query",!A.includes("actual_common_older_history"));
+const actual=JSON.parse(I.receipt.raw);eq("actual_failed",actual.status,"failed");eq("actual_return",actual.returncode,1);eq("actual_log_bytes",actual.log_bytes,I.diagnostic.pin.bytes);eq("actual_log_hash",actual.log_sha256,I.diagnostic.pin.sha256);
+eq("measured_q_third_errors",(I.diagnostic.raw.match(/:173:69: error: omega/g)||[]).length,6);eq("measured_unused_errors",(I.diagnostic.raw.match(/error: unused variable/g)||[]).length,5);
+const a=1,b=1,AA=1,X=18,L=1,B=1,C=1;const diag={bits:[a,b,AA,B,C].every(v=>v<=1),bound:X<=18,aLe:a<=AA,low:L===Math.floor((X+AA)/10),high:B===Math.floor((X+C)/10),emit:11+5*a+2*b+10*(L+AA)===X+(7+2*a+9*AA)+AA+B,new_three:X===4+3*a+2*b+9*B&&L===B&&a*b<=B,old_zero_product:a*b*C===0};
+for(const[k,v]of Object.entries(diag))eq("closed_counterexample."+k,v,k==="old_zero_product"?false:true);
+ck("no_unconditional_old_adoption",H.downstream_boundary.unchanged_old_unconditional_callers_native_eligible===false);ck("explicit_unresolved",H.public_contract_correction.unresolved.includes("fourth14/16"));
+return U.canonical({schema:"R94_C396_COMMON_RESIDUAL_R2_INDEPENDENT_SOURCE_API_V1",reviewer:"boundary_physical",author:"proof_inventory",status:"GENUINE_CURRENT_SOURCE_API_PASS_NATIVE_NOT_RUN",input_pins:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),check_count:checks.length,checks,all_checks_pass:true,findings:[],subject_corrections:[],public_header:head(newPub),new_result_definition:residual,changed_private_declarations:changed,new_private_declarations:["q_third_residual_cases","one_one_high_fourth"],closed_counterexample:diag,semantic_assessments:[{id:"corrected_scalar",pass:true,result:"The third-cell equations imply exactly X=4+3a+2b+9B, low=B and ab<=B. They do not imply abC=0; the latter conclusion is removed."},{id:"bit_alternative",pass:true,result:"The zero product or all-five-bits-one alternative is exhaustive; A and B follow from their retained lower and upper bounds."},{id:"same_q_normalization",pass:true,result:"The all-one bit branch normalizes the SAME q prefix to [12,18,18,14+2h], without choosing a new row or assuming its exclusion."},{id:"strong_predicate",pass:true,result:"The original CommonOlderData remains a literal conditional predicate. It is not returned by the replacement unconditional theorem."},{id:"same_history",pass:true,result:"The original three actual choices, canonicity, width identities, mode maps and independent low/reflected ports are retained."},{id:"source_contract",pass:true,result:"The full12 entrance assumptions are unchanged. The result is a distinct residual carrier and the old producer name is retired."},{id:"strict_lint",pass:true,result:"Measured unused binders receive underscores without removing hypotheses; imports/options/caps remain unchanged."},{id:"native_boundary",pass:true,result:"Old unconditional callers require explicit adaptation and are not made native-eligible by this review."}],historical_review_disclosure:"BP313 did not identify the old false q_third conjunct. The measured native failure and closed counterexample supersede that assessment. No prior authority program was rerun, and the old review is not current mathematical authority for the zero-product claim.",reviewer_only_correction:"Declaration extraction excludes an immediately trailing documentation comment when comparing the literal old predicate. One pre-dispatch metadata-fetch parenthesis typo was corrected; no subject source changed.",limitations:{native:"NOT_RUN",compile_performance:"NOT_MEASURED",new_actual_unresolved_branch_excluded:false,whole_provider_or_runtime_review:false,accepted_proof_replay:false,old_authority_program_replay:false,original_endpoint_calls:0,opaque_payloads:0,ref_mutations:0}});
+})

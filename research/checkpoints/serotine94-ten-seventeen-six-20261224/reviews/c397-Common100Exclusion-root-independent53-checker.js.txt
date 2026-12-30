@@ -1,0 +1,28 @@
+(function(api,U){
+const checks=[];const check=(id,pass,detail)=>{checks.push({id,pass:!!pass,detail});if(!pass)throw Error(id);};
+const cs=api.complete_sources;const source=cs.source.raw,audit=cs.audit.raw;
+for(const [name,v] of Object.entries(cs)){const p=v.pin;check("source-pin-"+name,U.git(v.raw)===p.blob&&U.bytes(v.raw)===p.bytes&&U.sha256(v.raw)===p.sha256,{blob:p.blob,bytes:p.bytes});}
+check("selected-source",cs.source.pin.blob==="bc51ff8080aa381567461137d3079e08aab5481b",null);
+check("corrected-common-selected",cs.common.pin.blob==="8409f295c21c9647e619c0d5c20eb04d8fbec5c8",null);
+check("conditional-parent-selected",cs.parent_source.pin.blob==="0d42c22d173e82486a34884611145f1b219dc1e2",null);
+const names=[...source.matchAll(/^theorem ([A-Za-z0-9_]+)/gm)].map(x=>x[1]);
+check("exact-three-public-endpoints",U.eq(names,api.interfaces.map(x=>x.name)),names);
+check("full-inputs-six-ten-seven",U.eq(api.interfaces.map(x=>x.inputs),[6,10,7]),null);
+for(const x of api.interfaces){check("complete-header-"+x.name,source.includes(x.header+" := by"),x.inputs);const body=x.header.replace("theorem "+x.name,"example")+" :=\n  "+x.ordered_application;check("full-audit-"+x.name,audit.includes(body),x.ordered_application);check("axiom-query-"+x.name,audit.includes("#print axioms "+x.name),null);}
+for(const x of api.called_owning_declarations){check("owner-declaration-"+x.name,cs[x.input].raw.includes(x.complete_declaration),{input:x.input,owner:cs[x.input].pin.blob});}
+for(const x of api.literal_private_copies){check("literal-copy-"+x.name,source.includes(x.body)&&cs.common.raw.includes(x.body),{current_owner:cs.common.pin.blob});}
+for(const x of api.new_private_proofs){check("complete-private-"+x.name,source.includes(x.complete_body),null);}
+const clean=source.replace(/\/\*[\s\S]*?\*\//g,"").replace(/--[^\n]*/g,"");
+check("no-proof-escape",!/\b(sorry|admit|axiom|native_decide)\b/.test(clean),null);
+check("single-project-import",U.eq([...source.matchAll(/^import (.+)$/gm)].map(x=>x[1]),["P196.Direct196Nongrowth.COneNineCommonOneZeroZero"]),null);
+check("no-retired-producer-call",!clean.includes("actual_common_older_history"),null);
+check("actual-row-inputs-literal",source.includes("(front : wordPrefix (columnSum d L) 4 = [6,9,8,5])")&&source.includes("(fit : 8 ≤ L)"),null);
+check("same-r-actual-age",source.includes("((t-3)-1) LR r fitR canR frontR"),null);
+check("same-stored-q-p",source.includes("have pCell := (cells 4 (Or.inl rfl)).2.2")&&source.includes("lowFourQ : carry (columnSum q LQ) 4 = 1 := qLow4.trans oneC"),null);
+check("retains-whole-data",source.includes("refine ⟨data,?_⟩"),null);
+check("no-extra-unresolved-cut-input",api.interfaces[1].header==="theorem supplied_common_one_zero_zero_impossible\n    (t LF a b h : Nat) (f : Nat → Nat)\n    (data : CommonOneZeroZeroData t LF a b h f)\n    (onea : a = 1) (zerob : b = 0) (zeroh : h = 0) : False",null);
+let considered=0,contradictions=0;
+for(let R=0;R<=10;R++)for(let H=0;H<=1;H++)for(let J=0;J<=1;J++)for(let K=0;K<=1;K++){considered++;const Q=R%10+(R+H)%10,P=(Q+1)%10+(11+J)%10;if(Math.floor((R+H)/10)===1&&Math.floor((P+K)/10)===1)contradictions++;}
+check("finite-scalar-sanity",considered===88&&contradictions===0,{considered,contradictions,qualification:"Sanity check only; the Lean omega proof is pending compilation."});
+return{schema:"p196.root94.independent-source-review.checks.v1",status:"PASS",subject:cs.source.pin,audit:cs.audit.pin,check_count:checks.length,checks,native_status:"SOURCE_ONLY_NOT_RUN",proof_acceptance:false};
+})
