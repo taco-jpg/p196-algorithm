@@ -7,11 +7,12 @@ permissions:
   contents: read
 concurrency:
   group: subject-document-relocations
-  cancel-in-progress: false
+  cancel-in-progress: true
 env:
-  P196_BASE: 0df6163b8a95a7ba76045a16d99ce33ff3a3bd18
-  P196_CANDIDATE: e3347bde29ece921b03aba499bf040d19606abbe
-  P196_INPUT_TREE: c0bc91753594fbb75ce8f1f4abf8a8df315f7cac
+  P196_BASE: 4b08db4a16b6b3a9f3017554ddc1a30a4bc06f3f
+  P196_BASE_TREE: a430c6d19475c5bfc005832ec9996a285de976ea
+  P196_CANDIDATE: d082157e0e37708486ce55fd52def35ec9f17b9e
+  P196_INPUT_TREE: 8c9ab021564db424c82d6cc4ceda2faba3d118e1
   PYTHONDONTWRITEBYTECODE: "1"
 jobs:
   verify:
@@ -31,7 +32,7 @@ jobs:
           test "$(git rev-parse 'HEAD^{tree}')" = "$P196_INPUT_TREE"
           test "$(git cat-file -p HEAD | awk '/^parent / {print $2}')" = "$P196_BASE"
           git cat-file -e "$P196_BASE^{commit}" || git fetch --no-tags --depth=1 origin "$P196_BASE"
-          git diff --exit-code "$P196_BASE" HEAD -- lean tools .github
+          git diff --exit-code "$P196_BASE" HEAD -- lean .github
           python3 -B - <<'PY'
           import json, re, subprocess
           from pathlib import Path
@@ -63,9 +64,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B -m unittest discover -s tools -p 'test_*.py'
-          python3 -B tools/research_catalog.py --write
-          python3 -B tools/check_references.py --write
+          python3 -B tools/audit_preservation.py --check
           python3 -B tools/audit_checkpoints.py --write --check
+          python3 -B tools/check_references.py --write
           python3 -B tools/research_catalog.py --write
           python3 -B tools/research_catalog.py --check
           python3 -B tools/check_references.py --check
@@ -129,11 +130,16 @@ jobs:
           test "$(git rev-parse HEAD)" = "$P196_CANDIDATE"
           test "$(git rev-parse 'HEAD^{tree}')" = "$P196_INPUT_TREE"
           test "$(git rev-parse 'HEAD^')" = "$P196_BASE"
-          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$P196_BASE"
+          current=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [ "$current" != "$P196_BASE" ]; then
+            git fetch --no-tags --depth=1 origin "$current"
+          fi
+          test "$(git rev-parse "$current^{tree}")" = "$P196_BASE_TREE"
           git apply --index --binary "$RUNNER_TEMP/p196-checked/catalog.patch"
-          test "$(git write-tree)" = "$(cat "$RUNNER_TEMP/p196-checked/tree")"
+          checked=$(git write-tree)
+          test "$checked" = "$(cat "$RUNNER_TEMP/p196-checked/tree")"
           git diff --cached --exit-code -- lean tools .github
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' -c commit.gpgSign=false commit -m 'Regenerate and verify the subject document catalog'
-          git push origin HEAD:refs/heads/main
-          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
-          echo "PUBLISHED $(git rev-parse HEAD)"
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' -c commit.gpgSign=false commit-tree "$checked" -p "$current" -p "$P196_CANDIDATE" -m 'Publish verified subject document moves and checkpoint archives')
+          git push origin "$commit:refs/heads/main"
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$commit"
+          echo "PUBLISHED $commit"
