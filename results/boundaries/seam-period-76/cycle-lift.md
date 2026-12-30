@@ -8,6 +8,6 @@ For every `a,k >= 2`, its seed returns after 456 ordinary decimal steps with tho
 The proof supplies the missing raw-list phase/carry/trim lift from the first 76 original checker acceptances.
 No accepted `Q` or concrete decimal Lychrel witness is constructed; N76 existence and the global decimal existence conjecture remain unresolved.
 
-Lean: [`VariableLift.lean`](../lean/P196/N76CycleLift/VariableLift.lean).
-Registry: [`N76CycleLift.json`](../lean/registry.d/N76CycleLift.json).
-Report: [`N76CycleLift.md`](../reports/N76CycleLift.md).
+Lean: [`VariableLift.lean`](../../../lean/P196/N76CycleLift/VariableLift.lean).
+Registry: [`N76CycleLift.json`](../../../lean/registry.d/N76CycleLift.json).
+Report: [`N76CycleLift.md`](../../../reports/boundaries/seam-period-76/cycle-lift.md).
