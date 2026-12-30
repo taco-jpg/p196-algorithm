@@ -1,0 +1,1936 @@
+{
+  "schema": "p196.periodic194.uniform-center-seam.independent-source-peer.v1",
+  "status": "CLOSED64_SOURCE_INTERFACE_CHECKS_NO_CORRECTION_UNCOMPILED",
+  "subject": {
+    "git_blob": "f9aa9ce75eddeb82b04ad8d8c428048647391565",
+    "bytes": 5308,
+    "sha256": "1df08a0f81ceea972c59b8c5638b8d8b5b9d7e80e2ac6839e980bff93db168b0"
+  },
+  "module": "P196.Agent2SaturatedProfile.UniformCenterSeam",
+  "path": "P196/Agent2SaturatedProfile/UniformCenterSeam.lean",
+  "complete_source": "import P196.Agent2SaturatedProfile.ReturnCertificate\n\n/-! A uniform center discharges the original full-template center equation.\nThe final carry is the actual selector from Agent109.data. The result\ndoes not choose the outer cap or transition block, prove a closed\ncertificate, identify an E8 clock, or establish entry from196.\nEven total growth for a full checked return is already supplied by\nAgent110.Accounting.totalGam_even and is not reproved here. -/\nnamespace Agent109.Cert.UniformCenterSeam\n\nopen Agent109 Agent109.Cert\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nprivate theorem stable_entrance (x : Nat) (hx : x≤18) :\n    x+kOf x-10*kOf x=tOf x := by\n  unfold tOf kOf\n  split <;> omega\n\nprivate theorem pair_uniform (m x : Nat) :\n    pair (List.replicate m x)=List.replicate m (x+x) := by\n  simp only [pair,List.reverse_replicate,zipAdd_replicate]\n\nprivate theorem two_ends_uniform (m x : Nat) :\n    [x]++List.replicate m x++[x]=List.replicate (m+2) x := by\n  change List.replicate 1 x++\n    (List.replicate m x++List.replicate 1 x)=List.replicate (m+2) x\n  simp only [List.replicate_append_replicate]\n  apply congrArg (fun n=>List.replicate n x)\n  omega\n\nprivate theorem one_end_uniform (m x : Nat) :\n    List.replicate m x++[x]=List.replicate (m+1) x := by\n  change List.replicate m x++List.replicate 1 x=List.replicate (m+1) x\n  simp only [List.replicate_append_replicate]\n\n/-- The original raw center is a uniform block whose length loses exactly\none coefficient in the actual growth branch. This holds for every center\nlength, with no guessed boundary carry or supplied target center. -/\ntheorem uniform_center_raw (c : Nat) (B A : Word) (m : Nat)\n    (hc : Phase c) (hB : Bounded B) :\n    Cr c B A (List.replicate m (18-c))=\n      List.replicate\n        (m+2-(data c B A (List.replicate m (18-c))).γ)\n        (18-(tOf c+tOf c)) := by\n  have hd : 18-c≤18 := Nat.sub_le _ _\n  have hn := norm_band_tail (18-c) m hd\n  have hDC : (data c B A (List.replicate m (18-c))).DC=\n      List.replicate m (tOf (18-c)) := by\n    change (norm (List.replicate m (18-c)) (kOf (18-c))).1=_\n    exact congrArg (fun p : Word×Nat=>p.1) hn\n  have hE : (data c B A (List.replicate m (18-c))).e2=kOf (18-c) := by\n    change (norm (List.replicate m (18-c)) (kOf (18-c))).2=_\n    exact congrArg (fun p : Word×Nat=>p.2) hn\n  have hU : u2 c B A (List.replicate m (18-c))=tOf (18-c) := by\n    unfold u2\n    rw [hE]\n    exact stable_entrance (18-c) hd\n  have hg := gamma_le c B A (List.replicate m (18-c)) hB\n  have hcases : (data c B A (List.replicate m (18-c))).γ=0 ∨\n      (data c B A (List.replicate m (18-c))).γ=1 := by omega\n  rcases hcases with h0|h1\n  · simp only [Cr,h0,ite_true,hDC,hU,Nat.sub_zero]\n    rw [two_ends_uniform,pair_uniform,next_complement c hc]\n  · have hlen : m+2-1=m+1 := by omega\n    simp only [Cr,h1,Nat.one_ne_zero,ite_false,hDC,hU,hlen]\n    rw [one_end_uniform,pair_uniform,next_complement c hc]\n\nprivate theorem parity_credit (ε γ : Nat) (he : ε≤1) (hg : γ≤1) :\n    (ε+2-γ)%2≤1 ∧ (ε+2-γ)%2=(ε+γ)%2 ∧\n      γ+(ε+2-γ)/2=1+ε*γ := by\n  have hr : (ε+2-γ)%2≤1 := by omega\n  have hp : (ε+2-γ)%2=(ε+γ)%2 := by omega\n  refine ⟨hr,hp,?_⟩\n  by_cases h0 : ε=0\n  · subst ε\n    simp only [Nat.zero_add,Nat.zero_mul,Nat.add_zero]\n    omega\n  · have h1 : ε=1 := by omega\n    subst ε\n    simp only [Nat.one_mul]\n    omega\n\n/-- For an empty or one-coefficient uniform center, the original checker\ncenter equation has an explicit solution: equal trimming on both sides\nand a residual center selected by parity. The same actual carry also\nfixes its exact contribution to the inner-band budget. -/\ntheorem uniform_center_checker_seam (c : Nat) (B A : Word) (ε : Nat)\n    (hc : Phase c) (hB : Bounded B) (he : ε≤1) :\n    let C := List.replicate ε (18-c)\n    let γ := (data c B A C).γ\n    let d' := 18-(tOf c+tOf c)\n    let k := (ε+2-γ)/2\n    let ε' := (ε+2-γ)%2\n    Cr c B A C=List.replicate k d'++List.replicate ε' d'++List.replicate k d' ∧\n    ε'≤1 ∧ ε'=(ε+γ)%2 ∧ γ+k=1+ε*γ := by\n  dsimp only\n  have hg := gamma_le c B A (List.replicate ε (18-c)) hB\n  have hp := parity_credit ε (data c B A (List.replicate ε (18-c))).γ he hg\n  refine ⟨?_,hp.1,hp.2.1,hp.2.2⟩\n  rw [uniform_center_raw c B A ε hc hB]\n  simp only [List.replicate_append_replicate]\n  apply congrArg (fun n=>List.replicate n (18-(tOf c+tOf c)))\n  omega\n\n/-- The original LocalOK inner inequality after the explicit center trim.\nAll outer/transition equations, the nonpalindrome check, and the other\nlower-bound conditions remain separate original checker obligations. -/\ntheorem original_uniform_center_inner_budget (c : Nat) (B A : Word) (ε : Nat)\n    (hB : Bounded B) (he : ε≤1) (lo loNext j2 : Nat) :\n    let γ := (data c B A (List.replicate ε (18-c))).γ\n    loNext+2≤lo+γ+j2+(ε+2-γ)/2 ↔\n      loNext+1≤lo+j2+ε*γ := by\n  dsimp only\n  have hg := gamma_le c B A (List.replicate ε (18-c)) hB\n  have hcredit := (parity_credit ε\n    (data c B A (List.replicate ε (18-c))).γ he hg).2.2\n  omega\n\n#print axioms uniform_center_raw\n#print axioms uniform_center_checker_seam\n#print axioms original_uniform_center_inner_budget\n\nend Agent109.Cert.UniformCenterSeam\n",
+  "complete_author": {
+    "pin": {
+      "git_blob": "9eaf29f2ab9a9738aec9f26f7611869f724072f4",
+      "bytes": 136160,
+      "sha256": "9348f007522b9527098723691fb2e7a0bc4314e130359fb99fac11bd3d9b9f51"
+    },
+    "body": {
+      "schema": "p196.spatial.uniform-center-seam.source-author.v1",
+      "status": "SOURCE_ONLY_UNCOMPILED",
+      "source": {
+        "module": "P196.Agent2SaturatedProfile.UniformCenterSeam",
+        "path": "P196/Agent2SaturatedProfile/UniformCenterSeam.lean",
+        "pin": {
+          "git_blob_sha": "f9aa9ce75eddeb82b04ad8d8c428048647391565",
+          "bytes": 5308,
+          "sha256": "1df08a0f81ceea972c59b8c5638b8d8b5b9d7e80e2ac6839e980bff93db168b0"
+        },
+        "complete_text": "import P196.Agent2SaturatedProfile.ReturnCertificate\n\n/-! A uniform center discharges the original full-template center equation.\nThe final carry is the actual selector from Agent109.data. The result\ndoes not choose the outer cap or transition block, prove a closed\ncertificate, identify an E8 clock, or establish entry from196.\nEven total growth for a full checked return is already supplied by\nAgent110.Accounting.totalGam_even and is not reproved here. -/\nnamespace Agent109.Cert.UniformCenterSeam\n\nopen Agent109 Agent109.Cert\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nprivate theorem stable_entrance (x : Nat) (hx : x≤18) :\n    x+kOf x-10*kOf x=tOf x := by\n  unfold tOf kOf\n  split <;> omega\n\nprivate theorem pair_uniform (m x : Nat) :\n    pair (List.replicate m x)=List.replicate m (x+x) := by\n  simp only [pair,List.reverse_replicate,zipAdd_replicate]\n\nprivate theorem two_ends_uniform (m x : Nat) :\n    [x]++List.replicate m x++[x]=List.replicate (m+2) x := by\n  change List.replicate 1 x++\n    (List.replicate m x++List.replicate 1 x)=List.replicate (m+2) x\n  simp only [List.replicate_append_replicate]\n  apply congrArg (fun n=>List.replicate n x)\n  omega\n\nprivate theorem one_end_uniform (m x : Nat) :\n    List.replicate m x++[x]=List.replicate (m+1) x := by\n  change List.replicate m x++List.replicate 1 x=List.replicate (m+1) x\n  simp only [List.replicate_append_replicate]\n\n/-- The original raw center is a uniform block whose length loses exactly\none coefficient in the actual growth branch. This holds for every center\nlength, with no guessed boundary carry or supplied target center. -/\ntheorem uniform_center_raw (c : Nat) (B A : Word) (m : Nat)\n    (hc : Phase c) (hB : Bounded B) :\n    Cr c B A (List.replicate m (18-c))=\n      List.replicate\n        (m+2-(data c B A (List.replicate m (18-c))).γ)\n        (18-(tOf c+tOf c)) := by\n  have hd : 18-c≤18 := Nat.sub_le _ _\n  have hn := norm_band_tail (18-c) m hd\n  have hDC : (data c B A (List.replicate m (18-c))).DC=\n      List.replicate m (tOf (18-c)) := by\n    change (norm (List.replicate m (18-c)) (kOf (18-c))).1=_\n    exact congrArg (fun p : Word×Nat=>p.1) hn\n  have hE : (data c B A (List.replicate m (18-c))).e2=kOf (18-c) := by\n    change (norm (List.replicate m (18-c)) (kOf (18-c))).2=_\n    exact congrArg (fun p : Word×Nat=>p.2) hn\n  have hU : u2 c B A (List.replicate m (18-c))=tOf (18-c) := by\n    unfold u2\n    rw [hE]\n    exact stable_entrance (18-c) hd\n  have hg := gamma_le c B A (List.replicate m (18-c)) hB\n  have hcases : (data c B A (List.replicate m (18-c))).γ=0 ∨\n      (data c B A (List.replicate m (18-c))).γ=1 := by omega\n  rcases hcases with h0|h1\n  · simp only [Cr,h0,ite_true,hDC,hU,Nat.sub_zero]\n    rw [two_ends_uniform,pair_uniform,next_complement c hc]\n  · have hlen : m+2-1=m+1 := by omega\n    simp only [Cr,h1,Nat.one_ne_zero,ite_false,hDC,hU,hlen]\n    rw [one_end_uniform,pair_uniform,next_complement c hc]\n\nprivate theorem parity_credit (ε γ : Nat) (he : ε≤1) (hg : γ≤1) :\n    (ε+2-γ)%2≤1 ∧ (ε+2-γ)%2=(ε+γ)%2 ∧\n      γ+(ε+2-γ)/2=1+ε*γ := by\n  have hr : (ε+2-γ)%2≤1 := by omega\n  have hp : (ε+2-γ)%2=(ε+γ)%2 := by omega\n  refine ⟨hr,hp,?_⟩\n  by_cases h0 : ε=0\n  · subst ε\n    simp only [Nat.zero_add,Nat.zero_mul,Nat.add_zero]\n    omega\n  · have h1 : ε=1 := by omega\n    subst ε\n    simp only [Nat.one_mul]\n    omega\n\n/-- For an empty or one-coefficient uniform center, the original checker\ncenter equation has an explicit solution: equal trimming on both sides\nand a residual center selected by parity. The same actual carry also\nfixes its exact contribution to the inner-band budget. -/\ntheorem uniform_center_checker_seam (c : Nat) (B A : Word) (ε : Nat)\n    (hc : Phase c) (hB : Bounded B) (he : ε≤1) :\n    let C := List.replicate ε (18-c)\n    let γ := (data c B A C).γ\n    let d' := 18-(tOf c+tOf c)\n    let k := (ε+2-γ)/2\n    let ε' := (ε+2-γ)%2\n    Cr c B A C=List.replicate k d'++List.replicate ε' d'++List.replicate k d' ∧\n    ε'≤1 ∧ ε'=(ε+γ)%2 ∧ γ+k=1+ε*γ := by\n  dsimp only\n  have hg := gamma_le c B A (List.replicate ε (18-c)) hB\n  have hp := parity_credit ε (data c B A (List.replicate ε (18-c))).γ he hg\n  refine ⟨?_,hp.1,hp.2.1,hp.2.2⟩\n  rw [uniform_center_raw c B A ε hc hB]\n  simp only [List.replicate_append_replicate]\n  apply congrArg (fun n=>List.replicate n (18-(tOf c+tOf c)))\n  omega\n\n/-- The original LocalOK inner inequality after the explicit center trim.\nAll outer/transition equations, the nonpalindrome check, and the other\nlower-bound conditions remain separate original checker obligations. -/\ntheorem original_uniform_center_inner_budget (c : Nat) (B A : Word) (ε : Nat)\n    (hB : Bounded B) (he : ε≤1) (lo loNext j2 : Nat) :\n    let γ := (data c B A (List.replicate ε (18-c))).γ\n    loNext+2≤lo+γ+j2+(ε+2-γ)/2 ↔\n      loNext+1≤lo+j2+ε*γ := by\n  dsimp only\n  have hg := gamma_le c B A (List.replicate ε (18-c)) hB\n  have hcredit := (parity_credit ε\n    (data c B A (List.replicate ε (18-c))).γ he hg).2.2\n  omega\n\n#print axioms uniform_center_raw\n#print axioms uniform_center_checker_seam\n#print axioms original_uniform_center_inner_budget\n\nend Agent109.Cert.UniformCenterSeam\n"
+      },
+      "own_declarations": [
+        {
+          "name": "stable_entrance",
+          "visibility": "private",
+          "complete_header": "private theorem stable_entrance (x : Nat) (hx : x≤18) :\n    x+kOf x-10*kOf x=tOf x := by",
+          "complete_region": "private theorem stable_entrance (x : Nat) (hx : x≤18) :\n    x+kOf x-10*kOf x=tOf x := by\n  unfold tOf kOf\n  split <;> omega\n\n"
+        },
+        {
+          "name": "pair_uniform",
+          "visibility": "private",
+          "complete_header": "private theorem pair_uniform (m x : Nat) :\n    pair (List.replicate m x)=List.replicate m (x+x) := by",
+          "complete_region": "private theorem pair_uniform (m x : Nat) :\n    pair (List.replicate m x)=List.replicate m (x+x) := by\n  simp only [pair,List.reverse_replicate,zipAdd_replicate]\n\n"
+        },
+        {
+          "name": "two_ends_uniform",
+          "visibility": "private",
+          "complete_header": "private theorem two_ends_uniform (m x : Nat) :\n    [x]++List.replicate m x++[x]=List.replicate (m+2) x := by",
+          "complete_region": "private theorem two_ends_uniform (m x : Nat) :\n    [x]++List.replicate m x++[x]=List.replicate (m+2) x := by\n  change List.replicate 1 x++\n    (List.replicate m x++List.replicate 1 x)=List.replicate (m+2) x\n  simp only [List.replicate_append_replicate]\n  apply congrArg (fun n=>List.replicate n x)\n  omega\n\n"
+        },
+        {
+          "name": "one_end_uniform",
+          "visibility": "private",
+          "complete_header": "private theorem one_end_uniform (m x : Nat) :\n    List.replicate m x++[x]=List.replicate (m+1) x := by",
+          "complete_region": "private theorem one_end_uniform (m x : Nat) :\n    List.replicate m x++[x]=List.replicate (m+1) x := by\n  change List.replicate m x++List.replicate 1 x=List.replicate (m+1) x\n  simp only [List.replicate_append_replicate]\n\n/-- The original raw center is a uniform block whose length loses exactly\none coefficient in the actual growth branch. This holds for every center\nlength, with no guessed boundary carry or supplied target center. -/\n"
+        },
+        {
+          "name": "uniform_center_raw",
+          "visibility": "public",
+          "complete_header": "theorem uniform_center_raw (c : Nat) (B A : Word) (m : Nat)\n    (hc : Phase c) (hB : Bounded B) :\n    Cr c B A (List.replicate m (18-c))=\n      List.replicate\n        (m+2-(data c B A (List.replicate m (18-c))).γ)\n        (18-(tOf c+tOf c)) := by",
+          "complete_region": "theorem uniform_center_raw (c : Nat) (B A : Word) (m : Nat)\n    (hc : Phase c) (hB : Bounded B) :\n    Cr c B A (List.replicate m (18-c))=\n      List.replicate\n        (m+2-(data c B A (List.replicate m (18-c))).γ)\n        (18-(tOf c+tOf c)) := by\n  have hd : 18-c≤18 := Nat.sub_le _ _\n  have hn := norm_band_tail (18-c) m hd\n  have hDC : (data c B A (List.replicate m (18-c))).DC=\n      List.replicate m (tOf (18-c)) := by\n    change (norm (List.replicate m (18-c)) (kOf (18-c))).1=_\n    exact congrArg (fun p : Word×Nat=>p.1) hn\n  have hE : (data c B A (List.replicate m (18-c))).e2=kOf (18-c) := by\n    change (norm (List.replicate m (18-c)) (kOf (18-c))).2=_\n    exact congrArg (fun p : Word×Nat=>p.2) hn\n  have hU : u2 c B A (List.replicate m (18-c))=tOf (18-c) := by\n    unfold u2\n    rw [hE]\n    exact stable_entrance (18-c) hd\n  have hg := gamma_le c B A (List.replicate m (18-c)) hB\n  have hcases : (data c B A (List.replicate m (18-c))).γ=0 ∨\n      (data c B A (List.replicate m (18-c))).γ=1 := by omega\n  rcases hcases with h0|h1\n  · simp only [Cr,h0,ite_true,hDC,hU,Nat.sub_zero]\n    rw [two_ends_uniform,pair_uniform,next_complement c hc]\n  · have hlen : m+2-1=m+1 := by omega\n    simp only [Cr,h1,Nat.one_ne_zero,ite_false,hDC,hU,hlen]\n    rw [one_end_uniform,pair_uniform,next_complement c hc]\n\n"
+        },
+        {
+          "name": "parity_credit",
+          "visibility": "private",
+          "complete_header": "private theorem parity_credit (ε γ : Nat) (he : ε≤1) (hg : γ≤1) :\n    (ε+2-γ)%2≤1 ∧ (ε+2-γ)%2=(ε+γ)%2 ∧\n      γ+(ε+2-γ)/2=1+ε*γ := by",
+          "complete_region": "private theorem parity_credit (ε γ : Nat) (he : ε≤1) (hg : γ≤1) :\n    (ε+2-γ)%2≤1 ∧ (ε+2-γ)%2=(ε+γ)%2 ∧\n      γ+(ε+2-γ)/2=1+ε*γ := by\n  have hr : (ε+2-γ)%2≤1 := by omega\n  have hp : (ε+2-γ)%2=(ε+γ)%2 := by omega\n  refine ⟨hr,hp,?_⟩\n  by_cases h0 : ε=0\n  · subst ε\n    simp only [Nat.zero_add,Nat.zero_mul,Nat.add_zero]\n    omega\n  · have h1 : ε=1 := by omega\n    subst ε\n    simp only [Nat.one_mul]\n    omega\n\n/-- For an empty or one-coefficient uniform center, the original checker\ncenter equation has an explicit solution: equal trimming on both sides\nand a residual center selected by parity. The same actual carry also\nfixes its exact contribution to the inner-band budget. -/\n"
+        },
+        {
+          "name": "uniform_center_checker_seam",
+          "visibility": "public",
+          "complete_header": "theorem uniform_center_checker_seam (c : Nat) (B A : Word) (ε : Nat)\n    (hc : Phase c) (hB : Bounded B) (he : ε≤1) :\n    let C := List.replicate ε (18-c)\n    let γ := (data c B A C).γ\n    let d' := 18-(tOf c+tOf c)\n    let k := (ε+2-γ)/2\n    let ε' := (ε+2-γ)%2\n    Cr c B A C=List.replicate k d'++List.replicate ε' d'++List.replicate k d' ∧\n    ε'≤1 ∧ ε'=(ε+γ)%2 ∧ γ+k=1+ε*γ := by",
+          "complete_region": "theorem uniform_center_checker_seam (c : Nat) (B A : Word) (ε : Nat)\n    (hc : Phase c) (hB : Bounded B) (he : ε≤1) :\n    let C := List.replicate ε (18-c)\n    let γ := (data c B A C).γ\n    let d' := 18-(tOf c+tOf c)\n    let k := (ε+2-γ)/2\n    let ε' := (ε+2-γ)%2\n    Cr c B A C=List.replicate k d'++List.replicate ε' d'++List.replicate k d' ∧\n    ε'≤1 ∧ ε'=(ε+γ)%2 ∧ γ+k=1+ε*γ := by\n  dsimp only\n  have hg := gamma_le c B A (List.replicate ε (18-c)) hB\n  have hp := parity_credit ε (data c B A (List.replicate ε (18-c))).γ he hg\n  refine ⟨?_,hp.1,hp.2.1,hp.2.2⟩\n  rw [uniform_center_raw c B A ε hc hB]\n  simp only [List.replicate_append_replicate]\n  apply congrArg (fun n=>List.replicate n (18-(tOf c+tOf c)))\n  omega\n\n/-- The original LocalOK inner inequality after the explicit center trim.\nAll outer/transition equations, the nonpalindrome check, and the other\nlower-bound conditions remain separate original checker obligations. -/\n"
+        },
+        {
+          "name": "original_uniform_center_inner_budget",
+          "visibility": "public",
+          "complete_header": "theorem original_uniform_center_inner_budget (c : Nat) (B A : Word) (ε : Nat)\n    (hB : Bounded B) (he : ε≤1) (lo loNext j2 : Nat) :\n    let γ := (data c B A (List.replicate ε (18-c))).γ\n    loNext+2≤lo+γ+j2+(ε+2-γ)/2 ↔\n      loNext+1≤lo+j2+ε*γ := by",
+          "complete_region": "theorem original_uniform_center_inner_budget (c : Nat) (B A : Word) (ε : Nat)\n    (hB : Bounded B) (he : ε≤1) (lo loNext j2 : Nat) :\n    let γ := (data c B A (List.replicate ε (18-c))).γ\n    loNext+2≤lo+γ+j2+(ε+2-γ)/2 ↔\n      loNext+1≤lo+j2+ε*γ := by\n  dsimp only\n  have hg := gamma_le c B A (List.replicate ε (18-c)) hB\n  have hcredit := (parity_credit ε\n    (data c B A (List.replicate ε (18-c))).γ he hg).2.2\n  omega\n\n"
+        }
+      ],
+      "public_endpoints": [
+        "Agent109.Cert.UniformCenterSeam.uniform_center_raw",
+        "Agent109.Cert.UniformCenterSeam.uniform_center_checker_seam",
+        "Agent109.Cert.UniformCenterSeam.original_uniform_center_inner_budget"
+      ],
+      "complete_consumed_suppliers": [
+        {
+          "name": "Word",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "abbrev Word := List Nat\n\n/-! ## Verbatim copies of Agent #8 definitions -/\n\n"
+        },
+        {
+          "name": "norm",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "def norm : Word → Nat → Word × Nat\n  | [], e => ([], e)\n  | x :: xs, e => (((x + e) % 10) :: (norm xs ((x + e) / 10)).1,\n                   (norm xs ((x + e) / 10)).2)\n\n"
+        },
+        {
+          "name": "Bounded",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "def Bounded (w : Word) : Prop := ∀ x ∈ w, x ≤ 18\n\n"
+        },
+        {
+          "name": "kOf",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "def kOf (x : Nat) : Nat := if 10 ≤ x then 1 else 0\n"
+        },
+        {
+          "name": "tOf",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "def tOf (x : Nat) : Nat := x - 9 * kOf x\n\n/-- A legal band phase. -/\n"
+        },
+        {
+          "name": "Phase",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "def Phase (x : Nat) : Prop := 1 ≤ x ∧ x ≤ 17 ∧ x ≠ 9\n\n"
+        },
+        {
+          "name": "norm_band_tail",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "theorem norm_band_tail (x m : Nat) (hx : x ≤ 18) :\n    norm (List.replicate m x) (kOf x) = (List.replicate m (tOf x), kOf x) := by\n  induction m with\n  | zero => rfl\n  | succ m ih =>\n    have h1 : (x + kOf x) % 10 = tOf x := by\n      unfold tOf kOf; split <;> omega\n    have h2 : (x + kOf x) / 10 = kOf x := by\n      unfold kOf; split <;> omega\n    simp only [List.replicate_succ, norm, h1, h2, ih]\n\n/-- First column of a band: digit `x+e-10k_x`, then the uniform tail. -/\n"
+        },
+        {
+          "name": "zipAdd_replicate",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "theorem zipAdd_replicate (m p q : Nat) :\n    zipAdd (List.replicate m p) (List.replicate m q) = List.replicate m (p + q) := by\n  induction m with\n  | zero => rfl\n  | succ m ih => simp [List.replicate_succ, zipAdd, ih]\n\n/-! ## Normalization with an explicit final carry -/\n\n/-- Same-length normalized digit block and final carry. -/\n"
+        },
+        {
+          "name": "next_complement",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "theorem next_complement (c : Nat) (hc : Phase c) :\n    18 - (tOf c + tOf c) = tOf (18 - c) + tOf (18 - c) := by\n  have := complement_t c hc; omega\n\n/-! ## The whole template: normalization identity (5) -/\n\n/-- Block data (3) of the method note: normalized blocks and their carries. -/\n"
+        },
+        {
+          "name": "Data",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "structure Data where\n  DB : Word\n  DA : Word\n  DC : Word\n  DRA : Word\n  DRB : Word\n  e0 : Nat\n  e1 : Nat\n  e2 : Nat\n  e3 : Nat\n  γ : Nat\n\n"
+        },
+        {
+          "name": "data",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "def data (c : Nat) (B A C : Word) : Data :=\n  { DB := (norm B 0).1, e0 := (norm B 0).2,\n    DA := (norm A (kOf c)).1, e1 := (norm A (kOf c)).2,\n    DC := (norm C (kOf (18 - c))).1, e2 := (norm C (kOf (18 - c))).2,\n    DRA := (norm A.reverse (kOf (18 - c))).1, e3 := (norm A.reverse (kOf (18 - c))).2,\n    DRB := (norm B.reverse (kOf c)).1, γ := (norm B.reverse (kOf c)).2 }\n\n/-- Entrance digits (4). -/\n"
+        },
+        {
+          "name": "u2",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "def u2 (c : Nat) (B A C : Word) : Nat := (18 - c) + (data c B A C).e2 - 10 * kOf (18 - c)\n"
+        },
+        {
+          "name": "pair",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "def pair (w : Word) : Word := zipAdd w w.reverse\n\n"
+        },
+        {
+          "name": "Cr",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "def Cr (c : Nat) (B A C : Word) : Word :=\n  if (data c B A C).γ = 0 then\n    pair ([tOf (18 - c)] ++ (data c B A C).DC ++ [u2 c B A C])\n  else\n    pair ((data c B A C).DC ++ [u2 c B A C])\n\n/-- **Identity (8).** For every phase `c ∈ {1,…,17}∖{9}`, all blocks with\ncoefficients at most 18 (no symmetry or positivity needed at word level) and all\nband lengths `g+2, h+2 ≥ 2`, one actual step (Agent #8 `stepWord`) of the template\nis again a template with phase `2 t_c`, blocks `B_r,A_r,C_r` and band lengths\n`g+γ, h+γ`, where `γ` is the actual final carry. -/\n"
+        },
+        {
+          "name": "gamma_le",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "complete_region": "theorem gamma_le (c : Nat) (B A C : Word) (hB : Bounded B) :\n    (data c B A C).γ ≤ 1 := by\n  exact norm_carry_le B.reverse (kOf c) (bounded_reverse B hB)\n    (by unfold kOf; split <;> omega)\n\n/-! ## Pairing a symmetric-shaped digit word -/\n\n"
+        },
+        {
+          "name": "State",
+          "source_pin": {
+            "git_blob_sha": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+            "bytes": 19076,
+            "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+          },
+          "complete_region": "structure State where\n  c : Nat\n  B : Word\n  A : Word\n  C : Word\nderiving DecidableEq, Repr, Inhabited\n\n/-- Trimming data: `B_r = B' ++ c'^j`, `A_r = c'^j1 ++ A' ++ d'^j2`,\n`C_r = d'^k ++ C' ++ d'^k`, and lower bounds `lo`, `lo'` for the band\nlengths at this state. -/\n"
+        },
+        {
+          "name": "Link",
+          "source_pin": {
+            "git_blob_sha": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+            "bytes": 19076,
+            "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+          },
+          "complete_region": "structure Link where\n  j : Nat\n  j1 : Nat\n  j2 : Nat\n  k : Nat\n  lo : Nat\n  lo' : Nat\nderiving DecidableEq, Repr, Inhabited\n\n"
+        },
+        {
+          "name": "gam",
+          "source_pin": {
+            "git_blob_sha": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+            "bytes": 19076,
+            "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+          },
+          "complete_region": "def gam (s : State) : Nat := (data s.c s.B s.A s.C).γ\n\n/-- The local condition at index `i` (successor index `i+1 mod P`). -/\n"
+        },
+        {
+          "name": "LocalOK",
+          "source_pin": {
+            "git_blob_sha": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+            "bytes": 19076,
+            "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+          },
+          "complete_region": "def LocalOK (s s' : State) (L L' : Link) : Prop :=\n  Phase s.c ∧ Bounded s.B ∧ Bounded s.A ∧ Bounded s.C ∧\n  tOf s.c + tOf s.c = s'.c ∧\n  Br s.c s.B s.A s.C = s'.B ++ List.replicate L.j s'.c ∧\n  Ar s.c s.B s.A s.C =\n    List.replicate L.j1 s'.c ++ s'.A ++ List.replicate L.j2 (18 - s'.c) ∧\n  Cr s.c s.B s.A s.C =\n    List.replicate L.k (18 - s'.c) ++ s'.C ++ List.replicate L.k (18 - s'.c) ∧\n  ¬ StepPal s.c s.B s.A s.C ∧\n  2 ≤ L.lo ∧ 2 ≤ L.lo' ∧\n  L'.lo + 2 ≤ L.lo + gam s + L.j + L.j1 ∧\n  L'.lo' + 2 ≤ L.lo' + gam s + L.j2 + L.k\n\ninstance (s s' : State) (L L' : Link) : Decidable (LocalOK s s' L L') := by\n  unfold LocalOK; exact inferInstance\n\n"
+        },
+        {
+          "name": "certificate_sound",
+          "source_pin": {
+            "git_blob_sha": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+            "bytes": 19076,
+            "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+          },
+          "complete_region": "theorem certificate_sound (cert : Certificate) (hc : check cert = true) (n G H : Nat)\n    (hn : pairWord n = template (cert.st 0).c (cert.st 0).B (cert.st 0).A (cert.st 0).C G H)\n    (hG : (cert.lk 0).lo ≤ G) (hH : (cert.lk 0).lo' ≤ H) :\n    ∀ k, ¬ Palindrome (orbit (step n) k) := by\n  have hv := check_sound cert hc\n  have hinv : ∀ k, Inv cert (orbit (step n) k) := by\n    intro k\n    induction k with\n    | zero => exact ⟨0, hv.1, G, H, n, rfl, hn, hG, hH⟩\n    | succ k ih => exact inv_step cert hv _ ih\n  exact fun k => inv_not_palindrome cert hv _ (hinv k)\n\n/-! ## Realizability of admissible templates by ordinary integers -/\n\n/-- Mirrored pair-word shape: symmetric, with an even middle coefficient. -/\ninductive Mirr : Word → Prop\n  | nil : Mirr []\n  | single (m : Nat) : m % 2 = 0 → Mirr [m]\n  | wrap (a : Nat) (q : Word) : Mirr q → Mirr ([a] ++ q ++ [a])\n\n"
+        },
+        {
+          "name": "totalGam_even",
+          "source_pin": {
+            "git_blob_sha": "9084d6a60a48e2d19abbb3ab9f7018efe770f770",
+            "bytes": 13193,
+            "sha256": "514876f1d10120f4421d884a229cf3ca5f36e47fb337adc14a15ffdc9141758b"
+          },
+          "complete_region": "theorem totalGam_even (cert : Certificate) (hv : Valid cert) :\n    ∃ q : Int, 0 ≤ q ∧ totalGam cert = 2 * q := by\n  refine ⟨totalG cert + totalH cert, ?_, totalGam_eq_twice_gains cert hv⟩\n  have hg := totalG_nonneg cert hv\n  have hh := totalH_nonneg cert hv\n  omega\n\n/-- Direct checker endpoint: no numerical accounting assumptions are supplied. -/\n",
+          "role": "existing result reused in the interpretation; not imported or reproved by the new source"
+        },
+        {
+          "name": "checked_accounting",
+          "source_pin": {
+            "git_blob_sha": "9084d6a60a48e2d19abbb3ab9f7018efe770f770",
+            "bytes": 13193,
+            "sha256": "514876f1d10120f4421d884a229cf3ca5f36e47fb337adc14a15ffdc9141758b"
+          },
+          "complete_region": "theorem checked_accounting (cert : Certificate) (hc : check cert = true) :\n    totalGam cert = 2 * (totalG cert + totalH cert) ∧\n    0 ≤ totalG cert ∧ 0 ≤ totalH cert ∧\n    ∃ q : Int, 0 ≤ q ∧ totalGam cert = 2 * q := by\n  have hv := check_sound cert hc\n  exact ⟨totalGam_eq_twice_gains cert hv, totalG_nonneg cert hv,\n    totalH_nonneg cert hv, totalGam_even cert hv⟩\n\n",
+          "role": "existing result reused in the interpretation; not imported or reproved by the new source"
+        }
+      ],
+      "complete_original_sources": [
+        {
+          "key": "CurrentTemplateStep",
+          "path": "P196/Agent2SaturatedProfile/TemplateStep.lean",
+          "project": "Agent6CertificateCoordinateAudit",
+          "source_pin": {
+            "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "bytes": 31470,
+            "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+          },
+          "canonical_tree_entry": {
+            "path": "P196/Agent2SaturatedProfile/TemplateStep.lean",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+            "size": 31470,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d"
+          },
+          "body": "import Std\n\n/-!\nAgent #109: kernel-checked actual whole-word bridge for the complementary\ntwo-gap template of\n`proofs/contributions/2026-10-15-complementary-bulk-quotient/METHOD_AND_PROOF.md`.\n\nDefinitions `Word`, `zipAdd`, `pair`, `normalize`, `stepWord`, `template`\nare verbatim copies of Agent #8's `PeriodObstructions.lean`; `reverseAux`,\n`reverseFuel`, `reverse10`, `step` are verbatim copies of\n`Lychrel196` in `proofs/research/continuation/LychrelDigitSums.lean`.\n`Compat.lean` proves the copies equal to the originals.\n\nCore Lean 4.19.0 + Std only; see the token scan in `build.sh` and the axiom report of `Audit.lean`.\nNo cycle, safe orbit, Lychrel witness or statement about 196 is claimed.\n-/\n\nnamespace Agent109\n\nabbrev Word := List Nat\n\n/-! ## Verbatim copies of Agent #8 definitions -/\n\ndef zipAdd : Word → Word → Word\n  | x :: xs, y :: ys => (x + y) :: zipAdd xs ys\n  | _, _ => []\n\ndef pair (w : Word) : Word := zipAdd w w.reverse\n\ndef normalize : Word → Nat → Word\n  | [], e => if e = 0 then [] else [e]\n  | x :: xs, e => ((x + e) % 10) :: normalize xs ((x + e) / 10)\n\ndef stepWord (w : Word) : Word := pair (normalize w 0)\n\ndef template (c : Nat) (B A C : Word) (g h : Nat) : Word :=\n  B ++ List.replicate g c ++ A ++ List.replicate h (18 - c) ++ C ++\n    List.replicate h (18 - c) ++ A.reverse ++ List.replicate g c ++ B.reverse\n\n/-! ## Basic `zipAdd` algebra -/\n\ntheorem zipAdd_eq_zipWith (a b : Word) : zipAdd a b = List.zipWith (· + ·) a b := by\n  induction a generalizing b with\n  | nil => cases b <;> rfl\n  | cons x xs ih =>\n    cases b with\n    | nil => rfl\n    | cons y ys => simp [zipAdd, ih]\n\ntheorem zipAdd_append (a a' b b' : Word) (h : a.length = b.length) :\n    zipAdd (a ++ a') (b ++ b') = zipAdd a b ++ zipAdd a' b' := by\n  simp only [zipAdd_eq_zipWith]\n  exact List.zipWith_append h\n\ntheorem zipAdd_length (a b : Word) (h : a.length = b.length) :\n    (zipAdd a b).length = a.length := by\n  simp [zipAdd_eq_zipWith, List.length_zipWith, h]\n\ntheorem zipAdd_comm (a b : Word) : zipAdd a b = zipAdd b a := by\n  induction a generalizing b with\n  | nil => cases b <;> rfl\n  | cons x xs ih =>\n    cases b with\n    | nil => rfl\n    | cons y ys => simp [zipAdd, ih, Nat.add_comm]\n\ntheorem zipAdd_reverse (a b : Word) (h : a.length = b.length) :\n    (zipAdd a b).reverse = zipAdd a.reverse b.reverse := by\n  induction a generalizing b with\n  | nil => cases b <;> rfl\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [zipAdd, List.reverse_cons]\n      rw [ih ys h, zipAdd_append _ _ _ _ (by simp [h])]\n      rfl\n\ntheorem zipAdd_replicate (m p q : Nat) :\n    zipAdd (List.replicate m p) (List.replicate m q) = List.replicate m (p + q) := by\n  induction m with\n  | zero => rfl\n  | succ m ih => simp [List.replicate_succ, zipAdd, ih]\n\n/-! ## Normalization with an explicit final carry -/\n\n/-- Same-length normalized digit block and final carry. -/\ndef norm : Word → Nat → Word × Nat\n  | [], e => ([], e)\n  | x :: xs, e => (((x + e) % 10) :: (norm xs ((x + e) / 10)).1,\n                   (norm xs ((x + e) / 10)).2)\n\ndef carryWord (e : Nat) : Word := if e = 0 then [] else [e]\n\ntheorem normalize_eq_norm (w : Word) (e : Nat) :\n    normalize w e = (norm w e).1 ++ carryWord (norm w e).2 := by\n  induction w generalizing e with\n  | nil => simp [normalize, norm, carryWord]\n  | cons x xs ih => simp [normalize, norm, ih]\n\ntheorem norm_length (w : Word) (e : Nat) : (norm w e).1.length = w.length := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [norm, ih]\n\ntheorem norm_append (a b : Word) (e : Nat) :\n    norm (a ++ b) e = ((norm a e).1 ++ (norm b (norm a e).2).1,\n                       (norm b (norm a e).2).2) := by\n  induction a generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [norm, ih]\n\n/-- Coefficients at most 18 with incoming carry at most one. -/\ndef Bounded (w : Word) : Prop := ∀ x ∈ w, x ≤ 18\n\ntheorem norm_carry_le (w : Word) (e : Nat) (hw : Bounded w) (he : e ≤ 1) :\n    (norm w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => simpa [norm] using he\n  | cons x xs ih =>\n    simp only [norm]\n    apply ih\n    · intro y hy; exact hw y (by simp [hy])\n    · have := hw x (by simp); omega\n\ntheorem norm_digit_lt (w : Word) (e : Nat) :\n    ∀ y ∈ (norm w e).1, y < 10 := by\n  induction w generalizing e with\n  | nil => simp [norm]\n  | cons x xs ih =>\n    intro y hy\n    simp only [norm, List.mem_cons] at hy\n    rcases hy with hy | hy\n    · subst hy; exact Nat.mod_lt _ (by decide)\n    · exact ih _ y hy\n\n/-! ## Constant bands -/\n\ndef kOf (x : Nat) : Nat := if 10 ≤ x then 1 else 0\ndef tOf (x : Nat) : Nat := x - 9 * kOf x\n\n/-- A legal band phase. -/\ndef Phase (x : Nat) : Prop := 1 ≤ x ∧ x ≤ 17 ∧ x ≠ 9\n\ntheorem norm_band_tail (x m : Nat) (hx : x ≤ 18) :\n    norm (List.replicate m x) (kOf x) = (List.replicate m (tOf x), kOf x) := by\n  induction m with\n  | zero => rfl\n  | succ m ih =>\n    have h1 : (x + kOf x) % 10 = tOf x := by\n      unfold tOf kOf; split <;> omega\n    have h2 : (x + kOf x) / 10 = kOf x := by\n      unfold kOf; split <;> omega\n    simp only [List.replicate_succ, norm, h1, h2, ih]\n\n/-- First column of a band: digit `x+e-10k_x`, then the uniform tail. -/\ntheorem norm_band (x m e : Nat) (hx : x ≤ 18) (hx9 : x ≠ 9) (he : e ≤ 1) :\n    norm (List.replicate (m + 1) x) e =\n      ((x + e - 10 * kOf x) :: List.replicate m (tOf x), kOf x) := by\n  have h1 : (x + e) % 10 = x + e - 10 * kOf x := by\n    unfold kOf; split <;> omega\n  have h2 : (x + e) / 10 = kOf x := by\n    unfold kOf; split <;> omega\n  simp only [List.replicate_succ, norm, h1, h2, norm_band_tail x m hx]\n\ntheorem complement_k (c : Nat) (hc : Phase c) : kOf c + kOf (18 - c) = 1 := by\n  unfold Phase at hc; unfold kOf; split <;> split <;> omega\n\ntheorem complement_t (c : Nat) (hc : Phase c) : tOf c + tOf (18 - c) = 9 := by\n  unfold Phase at hc; unfold tOf kOf; split <;> split <;> omega\n\ntheorem complement_phase (c : Nat) (hc : Phase c) : Phase (18 - c) := by\n  simp only [Phase] at *; omega\n\ntheorem next_phase (c : Nat) (hc : Phase c) : Phase (tOf c + tOf c) := by\n  simp only [Phase] at *\n  by_cases h : 10 ≤ c <;> simp [tOf, kOf, h] <;> omega\n\ntheorem next_complement (c : Nat) (hc : Phase c) :\n    18 - (tOf c + tOf c) = tOf (18 - c) + tOf (18 - c) := by\n  have := complement_t c hc; omega\n\n/-! ## The whole template: normalization identity (5) -/\n\n/-- Block data (3) of the method note: normalized blocks and their carries. -/\nstructure Data where\n  DB : Word\n  DA : Word\n  DC : Word\n  DRA : Word\n  DRB : Word\n  e0 : Nat\n  e1 : Nat\n  e2 : Nat\n  e3 : Nat\n  γ : Nat\n\ndef data (c : Nat) (B A C : Word) : Data :=\n  { DB := (norm B 0).1, e0 := (norm B 0).2,\n    DA := (norm A (kOf c)).1, e1 := (norm A (kOf c)).2,\n    DC := (norm C (kOf (18 - c))).1, e2 := (norm C (kOf (18 - c))).2,\n    DRA := (norm A.reverse (kOf (18 - c))).1, e3 := (norm A.reverse (kOf (18 - c))).2,\n    DRB := (norm B.reverse (kOf c)).1, γ := (norm B.reverse (kOf c)).2 }\n\n/-- Entrance digits (4). -/\ndef u0 (c : Nat) (B A C : Word) : Nat := c + (data c B A C).e0 - 10 * kOf c\ndef u1 (c : Nat) (B A C : Word) : Nat := (18 - c) + (data c B A C).e1 - 10 * kOf (18 - c)\ndef u2 (c : Nat) (B A C : Word) : Nat := (18 - c) + (data c B A C).e2 - 10 * kOf (18 - c)\ndef u3 (c : Nat) (B A C : Word) : Nat := c + (data c B A C).e3 - 10 * kOf c\n\n/-- The digit word (5), for band lengths `g+1`, `h+1` (without the overflow digit). -/\ndef digitWord (c : Nat) (B A C : Word) (g h : Nat) : Word :=\n  (data c B A C).DB ++ (u0 c B A C :: List.replicate g (tOf c)) ++ (data c B A C).DA ++\n    (u1 c B A C :: List.replicate h (tOf (18 - c))) ++ (data c B A C).DC ++\n    (u2 c B A C :: List.replicate h (tOf (18 - c))) ++ (data c B A C).DRA ++\n    (u3 c B A C :: List.replicate g (tOf c)) ++ (data c B A C).DRB\n\ntheorem bounded_reverse (w : Word) (h : Bounded w) : Bounded w.reverse := by\n  intro x hx; exact h x (List.mem_reverse.mp hx)\n\n/-- Identity (5): the actual carry normalization of the template, for all band\nlengths at least one, with no freely chosen carries. -/\ntheorem norm_template (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C) :\n    norm (template c B A C (g + 1) (h + 1)) 0 =\n      (digitWord c B A C g h, (data c B A C).γ) := by\n  have hc' := complement_phase c hc\n  unfold Phase at hc hc'\n  have kc : kOf c ≤ 1 := by unfold kOf; split <;> omega\n  have kd : kOf (18 - c) ≤ 1 := by unfold kOf; split <;> omega\n  have b0 := norm_carry_le B 0 hB (by decide)\n  have b1 := norm_carry_le A (kOf c) hA kc\n  have b2 := norm_carry_le C (kOf (18 - c)) hC kd\n  have b3 := norm_carry_le A.reverse (kOf (18 - c)) (bounded_reverse A hA) kd\n  simp only [template, norm_append,\n    norm_band c g _ (by omega) hc.2.2 b0,\n    norm_band (18 - c) h _ (by omega) hc'.2.2 b1,\n    norm_band (18 - c) h _ (by omega) hc'.2.2 b2,\n    norm_band c g _ (by omega) hc.2.2 b3]\n  simp [digitWord, data, u0, u1, u2, u3]\n\n/-- Identity (5) for Agent #8's `normalize`: digit word plus the overflow digit. -/\ntheorem normalize_template (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C) :\n    normalize (template c B A C (g + 1) (h + 1)) 0 =\n      digitWord c B A C g h ++ carryWord (data c B A C).γ := by\n  rw [normalize_eq_norm, norm_template c B A C g h hc hB hA hC]\n\ntheorem gamma_le (c : Nat) (B A C : Word) (hB : Bounded B) :\n    (data c B A C).γ ≤ 1 := by\n  exact norm_carry_le B.reverse (kOf c) (bounded_reverse B hB)\n    (by unfold kOf; split <;> omega)\n\n/-! ## Pairing a symmetric-shaped digit word -/\n\ntheorem pair_split (X1 X2 X3 X4 X5 : Word) (m n p q : Nat)\n    (h15 : X1.length = X5.length) (h24 : X2.length = X4.length) :\n    pair (X1 ++ List.replicate m p ++ X2 ++ List.replicate n q ++ X3 ++\n          List.replicate n q ++ X4 ++ List.replicate m p ++ X5) =\n      zipAdd X1 X5.reverse ++ List.replicate m (p + p) ++ zipAdd X2 X4.reverse ++\n        List.replicate n (q + q) ++ pair X3 ++ List.replicate n (q + q) ++\n        (zipAdd X2 X4.reverse).reverse ++ List.replicate m (p + p) ++\n        (zipAdd X1 X5.reverse).reverse := by\n  unfold pair\n  simp only [List.reverse_append, List.reverse_replicate, List.append_assoc]\n  rw [zipAdd_append _ _ _ _ (by simp [h15]),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp [h24]),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp),\n      zipAdd_append _ _ _ _ (by simp [h24]),\n      zipAdd_append _ _ _ _ (by simp)]\n  rw [zipAdd_reverse X2 X4.reverse (by simp [h24]),\n      zipAdd_reverse X1 X5.reverse (by simp [h15])]\n  simp only [List.reverse_reverse, zipAdd_replicate]\n  rw [zipAdd_comm X4 X2.reverse, zipAdd_comm X5 X1.reverse]\n\n/-! ## Identity (8): one actual step of the template -/\n\n/-- Returned exterior block `B_r` of (6)/(7). -/\ndef Br (c : Nat) (B A C : Word) : Word :=\n  if (data c B A C).γ = 0 then\n    zipAdd ((data c B A C).DB ++ [u0 c B A C]) ((data c B A C).DRB.reverse ++ [tOf c])\n  else\n    zipAdd ((data c B A C).DB ++ [u0 c B A C]) ([1] ++ (data c B A C).DRB.reverse)\n\n/-- Returned interface block `A_r` of (6)/(7). -/\ndef Ar (c : Nat) (B A C : Word) : Word :=\n  if (data c B A C).γ = 0 then\n    zipAdd ([tOf c] ++ (data c B A C).DA ++ [u1 c B A C])\n      ([u3 c B A C] ++ (data c B A C).DRA.reverse ++ [tOf (18 - c)])\n  else\n    zipAdd ((data c B A C).DA ++ [u1 c B A C])\n      ([u3 c B A C] ++ (data c B A C).DRA.reverse)\n\n/-- Returned central block `C_r` of (6)/(7). -/\ndef Cr (c : Nat) (B A C : Word) : Word :=\n  if (data c B A C).γ = 0 then\n    pair ([tOf (18 - c)] ++ (data c B A C).DC ++ [u2 c B A C])\n  else\n    pair ((data c B A C).DC ++ [u2 c B A C])\n\n/-- **Identity (8).** For every phase `c ∈ {1,…,17}∖{9}`, all blocks with\ncoefficients at most 18 (no symmetry or positivity needed at word level) and all\nband lengths `g+2, h+2 ≥ 2`, one actual step (Agent #8 `stepWord`) of the template\nis again a template with phase `2 t_c`, blocks `B_r,A_r,C_r` and band lengths\n`g+γ, h+γ`, where `γ` is the actual final carry. -/\ntheorem stepWord_template (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C) :\n    stepWord (template c B A C (g + 2) (h + 2)) =\n      template (tOf c + tOf c) (Br c B A C) (Ar c B A C) (Cr c B A C)\n        (g + (data c B A C).γ) (h + (data c B A C).γ) := by\n  unfold stepWord\n  rw [normalize_template c B A C (g + 1) (h + 1) hc hB hA hC]\n  have hlB : (data c B A C).DB.length = B.length := norm_length _ _\n  have hlRB : (data c B A C).DRB.length = B.length := by\n    simp [data, norm_length]\n  have hlA : (data c B A C).DA.length = A.length := norm_length _ _\n  have hlRA : (data c B A C).DRA.length = A.length := by\n    simp [data, norm_length]\n  have hnext := next_complement c hc\n  have hγ1 := gamma_le c B A C hB\n  rcases (by omega : (data c B A C).γ = 0 ∨ (data c B A C).γ = 1) with hγ | hγ\n  · -- no overflow\n    have hw : digitWord c B A C (g + 1) (h + 1) ++ carryWord (data c B A C).γ =\n        ((data c B A C).DB ++ [u0 c B A C]) ++ List.replicate g (tOf c) ++\n        ([tOf c] ++ (data c B A C).DA ++ [u1 c B A C]) ++ List.replicate h (tOf (18 - c)) ++\n        ([tOf (18 - c)] ++ (data c B A C).DC ++ [u2 c B A C]) ++\n        List.replicate h (tOf (18 - c)) ++\n        ([tOf (18 - c)] ++ (data c B A C).DRA ++ [u3 c B A C]) ++\n        List.replicate g (tOf c) ++ ([tOf c] ++ (data c B A C).DRB) := by\n      simp only [digitWord, carryWord, hγ, if_true, List.append_nil,\n        List.replicate_succ', List.append_assoc, List.cons_append, List.singleton_append,\n        List.nil_append]\n    rw [hw, pair_split _ _ _ _ _ _ _ _ _ (by simp [hlB, hlRB]) (by simp [hlA, hlRA])]\n    simp only [template, Br, Ar, Cr, hγ, if_true, Nat.add_zero, hnext,\n      List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,\n      List.append_assoc, List.singleton_append, List.cons_append]\n  · -- overflow: the appended leading one shifts the reflected alignment\n    have hw : digitWord c B A C (g + 1) (h + 1) ++ carryWord (data c B A C).γ =\n        ((data c B A C).DB ++ [u0 c B A C]) ++ List.replicate (g + 1) (tOf c) ++\n        ((data c B A C).DA ++ [u1 c B A C]) ++ List.replicate (h + 1) (tOf (18 - c)) ++\n        ((data c B A C).DC ++ [u2 c B A C]) ++\n        List.replicate (h + 1) (tOf (18 - c)) ++\n        ((data c B A C).DRA ++ [u3 c B A C]) ++\n        List.replicate (g + 1) (tOf c) ++ ((data c B A C).DRB ++ [1]) := by\n      simp only [digitWord, carryWord, hγ, List.append_assoc, List.cons_append,\n        List.singleton_append, List.nil_append]\n      simp\n    rw [hw, pair_split _ _ _ _ _ _ _ _ _ (by simp [hlB, hlRB]) (by simp [hlA, hlRA])]\n    simp only [template, Br, Ar, Cr, hγ, hnext, List.reverse_append, List.reverse_cons,\n      List.reverse_nil, List.nil_append, List.append_assoc, List.singleton_append,\n      List.cons_append]\n    simp\n\n/-! ## Ordinary integers: verbatim copies of the accepted `Lychrel196` semantics -/\n\n/-- Decimal reversal, consuming the least significant digit at each step. -/\ndef reverseAux (n acc : Nat) : Nat :=\n  if h : n = 0 then acc\n  else reverseAux (n / 10) (10 * acc + n % 10)\ntermination_by n\ndecreasing_by\n  exact Nat.div_lt_self (Nat.pos_of_ne_zero h) (by decide)\n\n/-- Structurally recursive implementation used by kernel evaluation. -/\ndef reverseFuel : Nat → Nat → Nat → Nat\n  | 0, _, acc => acc\n  | fuel + 1, n, acc =>\n      if n = 0 then acc else reverseFuel fuel (n / 10) (10 * acc + n % 10)\n\ndef reverse10 (n : Nat) : Nat := reverseFuel n n 0\n\ndef Palindrome (n : Nat) : Prop := reverse10 n = n\n\ndef step (n : Nat) : Nat := n + reverse10 n\n\n/-- Verbatim copy of `Agent8.orbit` (word orbit). -/\ndef orbitWord (w : Word) : Nat → Word\n  | 0 => w\n  | n + 1 => stepWord (orbitWord w n)\n\n/-- Verbatim copy of `Lychrel196.orbit` (integer orbit). -/\ndef orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)\n\n/-! ## Decimal digit words (least significant digit first) -/\n\ndef evalL : Word → Nat\n  | [] => 0\n  | x :: xs => x + 10 * evalL xs\n\ndef digitsFuel : Nat → Nat → Word\n  | 0, _ => []\n  | fuel + 1, n => if n = 0 then [] else (n % 10) :: digitsFuel fuel (n / 10)\n\n/-- Canonical decimal digits of `n`, least significant first; `digits 0 = []`. -/\ndef digits (n : Nat) : Word := digitsFuel n n\n\n/-- Mirrored pair word of an ordinary integer: `D + rev D` for its digits `D`. -/\ndef pairWord (n : Nat) : Word := pair (digits n)\n\ntheorem digitsFuel_stable (f f' n : Nat) (hf : n ≤ f) (hf' : n ≤ f') :\n    digitsFuel f n = digitsFuel f' n := by\n  induction f generalizing f' n with\n  | zero =>\n    have : n = 0 := by omega\n    subst this; cases f' <;> simp [digitsFuel]\n  | succ f ih =>\n    cases f' with\n    | zero => have : n = 0 := by omega\n              subst this; simp [digitsFuel]\n    | succ f' =>\n      by_cases hn : n = 0\n      · subst hn; simp [digitsFuel]\n      · simp only [digitsFuel, hn, if_false]\n        have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n        rw [ih f' (n / 10) (by omega) (by omega)]\n\ntheorem digits_zero : digits 0 = [] := by simp [digits, digitsFuel]\n\ntheorem digits_pos (n : Nat) (hn : n ≠ 0) : digits n = (n % 10) :: digits (n / 10) := by\n  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩\n  simp only [digits, digitsFuel, hn, if_false]\n  have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n  rw [digitsFuel_stable m ((m + 1) / 10) ((m + 1) / 10) (by omega) (by omega)]\n\ntheorem evalL_digits (n : Nat) : evalL (digits n) = n := by\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n    by_cases hn : n = 0\n    · subst hn; simp [digits_zero, evalL]\n    · rw [digits_pos n hn, evalL]\n      have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n      rw [ih (n / 10) hd]; omega\n\ntheorem evalL_append (a b : Word) :\n    evalL (a ++ b) = evalL a + 10 ^ a.length * evalL b := by\n  induction a with\n  | nil => simp [evalL]\n  | cons x xs ih =>\n    simp only [List.cons_append, evalL, ih, List.length_cons, Nat.pow_succ]\n    rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm 10 (10 ^ xs.length)]\n    omega\n\ntheorem evalL_zipAdd (a b : Word) (h : a.length = b.length) :\n    evalL (zipAdd a b) = evalL a + evalL b := by\n  induction a generalizing b with\n  | nil => cases b <;> simp_all [zipAdd, evalL]\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [zipAdd, evalL, ih ys h]; omega\n\ntheorem reverseFuel_digits (fuel n acc : Nat) (h : n ≤ fuel) :\n    reverseFuel fuel n acc =\n      acc * 10 ^ (digits n).length + evalL (digits n).reverse := by\n  induction fuel generalizing n acc with\n  | zero =>\n    have : n = 0 := by omega\n    subst this; simp [reverseFuel, digits_zero, evalL]\n  | succ fuel ih =>\n    by_cases hn : n = 0\n    · subst hn; simp [reverseFuel, digits_zero, evalL]\n    · have hd := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 10)\n      simp only [reverseFuel, hn, if_false]\n      rw [ih (n / 10) _ (by omega), digits_pos n hn, List.reverse_cons, evalL_append]\n      simp only [List.length_cons, List.length_reverse, evalL, Nat.pow_succ, Nat.mul_zero,\n        Nat.add_zero]\n      generalize 10 ^ List.length (digits (n / 10)) = P\n      have e1 : acc * (P * 10) = 10 * (acc * P) := by\n        rw [Nat.mul_comm P 10, Nat.mul_left_comm]\n      have e2 : n % 10 * P = P * (n % 10) := Nat.mul_comm _ _\n      have e3 : (10 * acc + n % 10) * P = 10 * (acc * P) + P * (n % 10) := by\n        rw [Nat.add_mul, Nat.mul_assoc, e2]\n      omega\n\ntheorem reverse10_eq (n : Nat) : reverse10 n = evalL (digits n).reverse := by\n  rw [reverse10, reverseFuel_digits n n 0 (Nat.le_refl n)]; simp\n\ntheorem step_eq_evalL_pair (n : Nat) : step n = evalL (pairWord n) := by\n  rw [step, reverse10_eq, pairWord, pair, evalL_zipAdd _ _ (by simp), evalL_digits]\n\n/-! ## Canonical digit words -/\n\n/-- All digits below ten and, if nonempty, the most significant digit is positive. -/\ndef Canon : Word → Prop\n  | [] => True\n  | [x] => 0 < x ∧ x < 10\n  | x :: y :: ys => x < 10 ∧ Canon (y :: ys)\n\ntheorem evalL_pos_of_canon (x : Nat) (xs : Word) (h : Canon (x :: xs)) :\n    0 < evalL (x :: xs) := by\n  induction xs generalizing x with\n  | nil => simp [Canon] at h; simp [evalL]; omega\n  | cons y ys ih =>\n    have := ih y h.2\n    simp only [evalL] at *; omega\n\ntheorem digits_evalL (D : Word) (h : Canon D) : digits (evalL D) = D := by\n  induction D with\n  | nil => simp [evalL, digits_zero]\n  | cons x xs ih =>\n    cases xs with\n    | nil =>\n      simp only [Canon] at h\n      rw [digits_pos _ (by simp [evalL]; omega)]\n      simp [evalL]\n      have : x % 10 = x := Nat.mod_eq_of_lt h.2\n      have : x / 10 = 0 := Nat.div_eq_of_lt h.2\n      simp_all [digits_zero]\n    | cons y ys =>\n      have hpos := evalL_pos_of_canon y ys h.2\n      have hx : x < 10 := h.1\n      rw [digits_pos _ (by simp only [evalL] at *; omega)]\n      have h1 : evalL (x :: y :: ys) % 10 = x := by simp only [evalL]; omega\n      have h2 : evalL (x :: y :: ys) / 10 = evalL (y :: ys) := by simp only [evalL]; omega\n      rw [h1, h2, ih h.2]\n\ntheorem evalL_norm (w : Word) (e : Nat) :\n    evalL (normalize w e) = evalL w + e := by\n  induction w generalizing e with\n  | nil => by_cases he : e = 0 <;> simp [normalize, evalL, he]\n  | cons x xs ih =>\n    simp only [normalize, evalL, ih]; omega\n\n/-- Last coefficient positive (the exterior of a nonempty word). -/\ndef LastPos (w : Word) : Prop := ∀ x, w.getLast? = some x → 0 < x\n\ntheorem canon_normalize (w : Word) (e : Nat) (hw : Bounded w) (he : e ≤ 1)\n    (hlast : LastPos w) : Canon (normalize w e) := by\n  induction w generalizing e with\n  | nil =>\n    by_cases h0 : e = 0\n    · simp [normalize, h0, Canon]\n    · simp [normalize, h0, Canon]; omega\n  | cons x xs ih =>\n    have hx := hw x (by simp)\n    cases xs with\n    | nil =>\n      have hxp : 0 < x := hlast x (by simp)\n      by_cases hc : (x + e) / 10 = 0\n      · simp [normalize, hc, Canon]; omega\n      · simp [normalize, hc, Canon]; omega\n    | cons y ys =>\n      have hb : Bounded (y :: ys) := fun z hz => hw z (by simp_all)\n      have hl : LastPos (y :: ys) := by\n        intro z hz; apply hlast z; simpa [List.getLast?_cons_cons] using hz\n      have ht := ih ((x + e) / 10) hb (by omega) hl\n      simp only [normalize] at ht ⊢\n      exact ⟨Nat.mod_lt _ (by decide), ht⟩\n\ntheorem bounded_pair_digits (n : Nat) : Bounded (pairWord n) := by\n  have hd : ∀ y ∈ digits n, y < 10 := by\n    intro y hy\n    induction n using Nat.strongRecOn with\n    | ind n ih =>\n      by_cases hn : n = 0\n      · subst hn; simp [digits_zero] at hy\n      · rw [digits_pos n hn] at hy\n        rcases List.mem_cons.mp hy with h | h\n        · subst h; exact Nat.mod_lt _ (by decide)\n        · exact ih (n / 10) (Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide)) h\n  have key : ∀ a b : Word, (∀ y ∈ a, y < 10) → (∀ y ∈ b, y < 10) → Bounded (zipAdd a b) := by\n    intro a; induction a with\n    | nil => intro b _ _ z hz; cases b <;> simp [zipAdd] at hz\n    | cons x xs ih =>\n      intro b ha hb z hz\n      cases b with\n      | nil => simp [zipAdd] at hz\n      | cons y ys =>\n        simp only [zipAdd, List.mem_cons] at hz\n        rcases hz with hz | hz\n        · have := ha x (by simp); have := hb y (by simp); omega\n        · exact ih ys (fun t ht => ha t (by simp [ht])) (fun t ht => hb t (by simp [ht])) z hz\n  exact key _ _ hd (fun y hy => hd y (List.mem_reverse.mp hy))\n\ntheorem canon_digits (n : Nat) : Canon (digits n) := by\n  induction n using Nat.strongRecOn with\n  | ind n ih =>\n    by_cases hn : n = 0\n    · subst hn; simp [digits_zero, Canon]\n    · rw [digits_pos n hn]\n      by_cases hq : n / 10 = 0\n      · rw [hq, digits_zero]; simp only [Canon]; omega\n      · have := ih (n / 10) (Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide))\n        rw [digits_pos (n / 10) hq] at this ⊢\n        exact ⟨Nat.mod_lt _ (by decide), this⟩\n\ntheorem canon_last_pos (E : Word) (z : Nat) (h : Canon (E ++ [z])) : 0 < z := by\n  induction E with\n  | nil => simp [Canon] at h; exact h.1\n  | cons a F ih =>\n    cases F with\n    | nil => simp [Canon] at h; exact h.2.1\n    | cons b F => exact ih h.2\n\ntheorem pair_last (E : Word) (z : Nat) (hz : 0 < z) :\n    LastPos (pair (E ++ [z])) := by\n  intro x hx\n  cases E with\n  | nil => simp [pair, zipAdd] at hx; omega\n  | cons z0 E' =>\n    have hw : pair (z0 :: E' ++ [z]) =\n        (z0 + z) :: (zipAdd E' E'.reverse ++ [z + z0]) := by\n      have : (z0 :: E' ++ [z]).reverse = z :: (E'.reverse ++ [z0]) := by simp\n      rw [pair, this, List.cons_append, zipAdd,\n        zipAdd_append _ _ _ _ (by simp : E'.length = E'.reverse.length)]\n      rfl\n    rw [hw] at hx\n    simp [List.getLast?_cons, List.getLast?_append] at hx\n    omega\n\ntheorem lastPos_pairWord (n : Nat) : LastPos (pairWord n) := by\n  by_cases hn : n = 0\n  · subst hn; intro x hx; simp [pairWord, digits_zero, pair, zipAdd] at hx\n  · have hc := canon_digits n\n    have hne : digits n ≠ [] := by rw [digits_pos n hn]; simp\n    obtain ⟨E, z, hEz⟩ : ∃ E z, digits n = E ++ [z] := by\n      cases hdec : (digits n).reverse with\n      | nil => simp at hdec; exact absurd hdec hne\n      | cons z E => exact ⟨E.reverse, z, by\n          have := congrArg List.reverse hdec; simpa using this⟩\n    rw [hEz] at hc\n    unfold pairWord; rw [hEz]\n    exact pair_last E z (canon_last_pos E z hc)\n\n/-- **Integer bridge.** For every natural `n`, the mirrored pair word of the\naccepted reverse-and-add `step n = n + reverse10 n` is Agent #8's `stepWord`\nof the mirrored pair word of `n`. -/\ntheorem pairWord_step (n : Nat) : pairWord (step n) = stepWord (pairWord n) := by\n  have hcan := canon_normalize (pairWord n) 0 (bounded_pair_digits n) (by decide)\n    (lastPos_pairWord n)\n  have hval : step n = evalL (normalize (pairWord n) 0) := by\n    rw [evalL_norm, step_eq_evalL_pair]; rfl\n  rw [stepWord, pairWord, hval, digits_evalL _ hcan]\n\n/-- The word orbit is the actual integer orbit, at every time. -/\ntheorem pairWord_orbit (n k : Nat) : pairWord (orbit n k) = orbitWord (pairWord n) k := by\n  induction k with\n  | zero => rfl\n  | succ k ih => rw [orbit, orbitWord, pairWord_step, ih]\n\n/-- Every later integer of the orbit is the value of the corresponding word. -/\ntheorem orbit_succ_value (n k : Nat) :\n    orbit n (k + 1) = evalL (orbitWord (pairWord n) k) := by\n  rw [orbit, step_eq_evalL_pair, pairWord_orbit]\n\n/-! ## Actual integers in template form, and palindromes -/\n\n/-- **Actual-orbit template step.** If an ordinary integer `n` has mirrored pair\nword equal to a template, then `n + reverse10 n` has the explicit returned\ntemplate as its mirrored pair word. -/\ntheorem actual_template_step (n c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C)\n    (hn : pairWord n = template c B A C (g + 2) (h + 2)) :\n    pairWord (step n) =\n      template (tOf c + tOf c) (Br c B A C) (Ar c B A C) (Cr c B A C)\n        (g + (data c B A C).γ) (h + (data c B A C).γ) := by\n  rw [pairWord_step, hn, stepWord_template c B A C g h hc hB hA hC]\n\ntheorem canon_iff (D : Word) : Canon D ↔ (∀ y ∈ D, y < 10) ∧ LastPos D := by\n  induction D with\n  | nil => simp [Canon, LastPos]\n  | cons x xs ih =>\n    cases xs with\n    | nil =>\n      simp only [Canon, LastPos, List.mem_singleton, forall_eq, List.getLast?_singleton,\n        Option.some.injEq, forall_eq']\n      constructor <;> intro h <;> exact ⟨h.2, h.1⟩\n    | cons y ys =>\n      have hl : LastPos (x :: y :: ys) ↔ LastPos (y :: ys) := by\n        simp [LastPos, List.getLast?_cons_cons]\n      simp only [Canon, ih, hl, List.mem_cons]\n      constructor\n      · rintro ⟨hx, hall, hlp⟩\n        refine ⟨?_, hlp⟩\n        intro z hz\n        rcases hz with hz | hz\n        · omega\n        · exact hall z (by simp_all)\n      · rintro ⟨hall, hlp⟩\n        exact ⟨hall x (Or.inl rfl), fun z hz => hall z (Or.inr hz), hlp⟩\n\ntheorem evalL_lt (W : Word) (h : ∀ y ∈ W, y < 10) : evalL W < 10 ^ W.length := by\n  induction W with\n  | nil => simp [evalL]\n  | cons x xs ih =>\n    have hx := h x (by simp)\n    have := ih (fun y hy => h y (by simp [hy]))\n    simp only [evalL, List.length_cons, Nat.pow_succ]\n    have : 10 * evalL xs + 10 ≤ 10 ^ xs.length * 10 := by\n      rw [Nat.mul_comm (10 ^ xs.length) 10]; omega\n    omega\n\ntheorem evalL_ge (x : Nat) (xs : Word) (h : Canon (x :: xs)) :\n    10 ^ xs.length ≤ evalL (x :: xs) := by\n  induction xs generalizing x with\n  | nil => simp [Canon] at h; simp [evalL]; omega\n  | cons y ys ih =>\n    have := ih y h.2\n    simp only [evalL, List.length_cons, Nat.pow_succ] at *\n    rw [Nat.mul_comm (10 ^ ys.length) 10]; omega\n\n/-- Palindromes of the accepted semantics are exactly integers whose canonical\ndigit word is a list palindrome. -/\ntheorem palindrome_iff (m : Nat) : Palindrome m ↔ (digits m).reverse = digits m := by\n  constructor\n  · intro hp\n    unfold Palindrome at hp\n    rw [reverse10_eq] at hp\n    have hc := canon_digits m\n    rcases hD : digits m with _ | ⟨d0, F⟩\n    · rfl\n    · rw [hD] at hp hc\n      have hall := ((canon_iff _).mp hc).1\n      by_cases hd0 : d0 = 0\n      · exfalso\n        subst hd0\n        have hlt : evalL (0 :: F).reverse < 10 ^ F.length := by\n          rw [List.reverse_cons, evalL_append]\n          simp only [List.length_reverse, evalL, Nat.mul_zero, Nat.add_zero]\n          have := evalL_lt F.reverse\n            (fun y hy => hall y (List.mem_cons_of_mem _ (List.mem_reverse.mp hy)))\n          simpa using this\n        have hge := evalL_ge _ F hc\n        have hm : evalL (digits m) = m := evalL_digits m\n        rw [hD] at hm\n        omega\n      · have hcr : Canon (d0 :: F).reverse := by\n          rw [canon_iff]\n          refine ⟨fun y hy => hall y (List.mem_reverse.mp hy), ?_⟩\n          intro x hx\n          simp [List.getLast?_reverse] at hx\n          omega\n        have h1 := digits_evalL _ hcr\n        rw [hp, hD] at h1\n        exact h1.symm\n  · intro h\n    unfold Palindrome\n    rw [reverse10_eq, h, evalL_digits]\n\n/-- Safety of the next integer is a property of the normalized word:\n`step n` is a palindrome iff `normalize (pairWord n) 0` is a list palindrome. -/\ntheorem step_palindrome_iff (n : Nat) :\n    Palindrome (step n) ↔\n      (normalize (pairWord n) 0).reverse = normalize (pairWord n) 0 := by\n  have hcan := canon_normalize (pairWord n) 0 (bounded_pair_digits n) (by decide)\n    (lastPos_pairWord n)\n  have hval : step n = evalL (normalize (pairWord n) 0) := by\n    rw [evalL_norm, step_eq_evalL_pair]; rfl\n  rw [palindrome_iff, hval, digits_evalL _ hcan]\n\n/-- Template form of the safety test: for `n` realizing the template, `step n`\nis a palindrome iff the explicit digit word (5) (with its overflow digit) is a\nlist palindrome. -/\ntheorem actual_template_palindrome_iff (n c : Nat) (B A C : Word) (g h : Nat)\n    (hc : Phase c) (hB : Bounded B) (hA : Bounded A) (hC : Bounded C)\n    (hn : pairWord n = template c B A C (g + 1) (h + 1)) :\n    Palindrome (step n) ↔\n      (digitWord c B A C g h ++ carryWord (data c B A C).γ).reverse =\n        digitWord c B A C g h ++ carryWord (data c B A C).γ := by\n  rw [step_palindrome_iff, hn, normalize_template c B A C g h hc hB hA hC]\n\nend Agent109\n"
+        },
+        {
+          "key": "Cycle:P196/Agent2SaturatedProfile/ReturnCertificate.lean",
+          "path": "P196/Agent2SaturatedProfile/ReturnCertificate.lean",
+          "project": "Agent6CertificateCoordinateAudit",
+          "source_pin": {
+            "git_blob_sha": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+            "bytes": 19076,
+            "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+          },
+          "canonical_tree_entry": {
+            "path": "P196/Agent2SaturatedProfile/ReturnCertificate.lean",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+            "size": 19076,
+            "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/a2ba0d5f74f45819a34480668173a3c72b2f6d48"
+          },
+          "body": "import P196.Agent2SaturatedProfile.TemplateStep\n\n/-!\nAgent #109: soundness of finite *return certificates* for the complementary\ntwo-gap template (conditional criterion of\n`2026-10-15-complementary-bulk-quotient/METHOD_AND_PROOF.md`).\n\nA certificate is a finite cyclic list of symbolic states `(c,B,A,C)` together\nwith explicit trimming data linking the exact successor `(2t_c, B_r, A_r, C_r)`\n(identity (8), `Agent109.stepWord_template`) to the next listed state, lower\nbounds for both band lengths, and a band-length-independent non-palindrome test.\nSoundness: if the Boolean checker accepts, every ordinary integer realizing the\nfirst state with long enough bands has an infinite palindrome-free orbit after\none step. **No certificate instance is known or supplied here.**\n\nCore Lean 4.19.0 + Std only (see the token scan of the accompanying build).\n-/\n\nnamespace Agent109.Cert\n\nopen Agent109\n\n/-! ## Palindromicity of the nine-segment shape -/\n\ntheorem append_inj_left' {a b c d : Word} (h : a ++ b = c ++ d) (hl : a.length = c.length) :\n    a = c ∧ b = d := List.append_inj h hl\n\ntheorem shape_reverse (X1 X2 X3 X4 X5 : Word) (m n p q : Nat) :\n    (X1 ++ List.replicate m p ++ X2 ++ List.replicate n q ++ X3 ++\n      List.replicate n q ++ X4 ++ List.replicate m p ++ X5).reverse =\n    X5.reverse ++ List.replicate m p ++ X4.reverse ++ List.replicate n q ++ X3.reverse ++\n      List.replicate n q ++ X2.reverse ++ List.replicate m p ++ X1.reverse := by\n  simp [List.reverse_append, List.reverse_replicate, List.append_assoc]\n\n/-- A nine-segment word with mirrored segment lengths is a palindrome iff its\nthree finite blocks are mirrored; the run lengths `m,n` are irrelevant. -/\ntheorem shape_palindrome_iff (X1 X2 X3 X4 X5 : Word) (m n p q : Nat)\n    (h15 : X1.length = X5.length) (h24 : X2.length = X4.length) :\n    (X1 ++ List.replicate m p ++ X2 ++ List.replicate n q ++ X3 ++\n      List.replicate n q ++ X4 ++ List.replicate m p ++ X5).reverse =\n    (X1 ++ List.replicate m p ++ X2 ++ List.replicate n q ++ X3 ++\n      List.replicate n q ++ X4 ++ List.replicate m p ++ X5) ↔\n    (X5.reverse = X1 ∧ X4.reverse = X2 ∧ X3.reverse = X3) := by\n  rw [shape_reverse]\n  simp only [List.append_assoc]\n  constructor\n  · intro h\n    obtain ⟨e1, h⟩ := List.append_inj h (by simp [h15])\n    obtain ⟨_, h⟩ := List.append_inj h (by simp)\n    obtain ⟨e2, h⟩ := List.append_inj h (by simp [h24])\n    obtain ⟨_, h⟩ := List.append_inj h (by simp)\n    obtain ⟨e3, _⟩ := List.append_inj h (by simp)\n    exact ⟨e1, e2, e3⟩\n  · rintro ⟨e1, e2, e3⟩\n    rw [e1, e2, e3]\n    have e4 : X4 = X2.reverse := by rw [← e2, List.reverse_reverse]\n    have e5 : X5 = X1.reverse := by rw [← e1, List.reverse_reverse]\n    rw [e4, e5]\n\n/-! ## The digit word of a template step in nine-segment form -/\n\n/-- Band-length-independent palindrome test of the next ordinary integer. -/\ndef StepPal (c : Nat) (B A C : Word) : Prop :=\n  if (data c B A C).γ = 0 then\n    ([tOf c] ++ (data c B A C).DRB).reverse = (data c B A C).DB ++ [u0 c B A C] ∧\n    ([tOf (18 - c)] ++ (data c B A C).DRA ++ [u3 c B A C]).reverse =\n      [tOf c] ++ (data c B A C).DA ++ [u1 c B A C] ∧\n    ([tOf (18 - c)] ++ (data c B A C).DC ++ [u2 c B A C]).reverse =\n      [tOf (18 - c)] ++ (data c B A C).DC ++ [u2 c B A C]\n  else\n    ((data c B A C).DRB ++ [1]).reverse = (data c B A C).DB ++ [u0 c B A C] ∧\n    ((data c B A C).DRA ++ [u3 c B A C]).reverse = (data c B A C).DA ++ [u1 c B A C] ∧\n    ((data c B A C).DC ++ [u2 c B A C]).reverse = (data c B A C).DC ++ [u2 c B A C]\n\ninstance (x : Nat) : Decidable (Phase x) :=\n  inferInstanceAs (Decidable (1 ≤ x ∧ x ≤ 17 ∧ x ≠ 9))\n\ninstance (w : Word) : Decidable (Bounded w) :=\n  inferInstanceAs (Decidable (∀ x ∈ w, x ≤ 18))\n\ninstance (c : Nat) (B A C : Word) : Decidable (StepPal c B A C) := by\n  unfold StepPal; exact inferInstance\n\n/-- For all band lengths `g+2, h+2`, the next ordinary integer of a realized\ntemplate is a palindrome iff `StepPal` holds. -/\ntheorem step_palindrome_template (n c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C)\n    (hn : pairWord n = template c B A C (g + 2) (h + 2)) :\n    Palindrome (step n) ↔ StepPal c B A C := by\n  rw [actual_template_palindrome_iff n c B A C (g + 1) (h + 1) hc hB hA hC hn]\n  have hlB : (data c B A C).DB.length = B.length := norm_length _ _\n  have hlRB : (data c B A C).DRB.length = B.length := by simp [data, norm_length]\n  have hlA : (data c B A C).DA.length = A.length := norm_length _ _\n  have hlRA : (data c B A C).DRA.length = A.length := by simp [data, norm_length]\n  have hγ1 := gamma_le c B A C hB\n  unfold StepPal\n  rcases (by omega : (data c B A C).γ = 0 ∨ (data c B A C).γ = 1) with hγ | hγ\n  · have hw : digitWord c B A C (g + 1) (h + 1) ++ carryWord (data c B A C).γ =\n        ((data c B A C).DB ++ [u0 c B A C]) ++ List.replicate g (tOf c) ++\n        ([tOf c] ++ (data c B A C).DA ++ [u1 c B A C]) ++ List.replicate h (tOf (18 - c)) ++\n        ([tOf (18 - c)] ++ (data c B A C).DC ++ [u2 c B A C]) ++\n        List.replicate h (tOf (18 - c)) ++\n        ([tOf (18 - c)] ++ (data c B A C).DRA ++ [u3 c B A C]) ++\n        List.replicate g (tOf c) ++ ([tOf c] ++ (data c B A C).DRB) := by\n      simp only [digitWord, carryWord, hγ, if_true, List.append_nil,\n        List.replicate_succ', List.append_assoc, List.cons_append, List.singleton_append,\n        List.nil_append]\n    rw [hw, shape_palindrome_iff _ _ _ _ _ _ _ _ _ (by simp [hlB, hlRB]) (by simp [hlA, hlRA])]\n    simp only [hγ, if_true]\n  · have hw : digitWord c B A C (g + 1) (h + 1) ++ carryWord (data c B A C).γ =\n        ((data c B A C).DB ++ [u0 c B A C]) ++ List.replicate (g + 1) (tOf c) ++\n        ((data c B A C).DA ++ [u1 c B A C]) ++ List.replicate (h + 1) (tOf (18 - c)) ++\n        ((data c B A C).DC ++ [u2 c B A C]) ++\n        List.replicate (h + 1) (tOf (18 - c)) ++\n        ((data c B A C).DRA ++ [u3 c B A C]) ++\n        List.replicate (g + 1) (tOf c) ++ ((data c B A C).DRB ++ [1]) := by\n      simp only [digitWord, carryWord, hγ, List.append_assoc, List.cons_append,\n        List.singleton_append, List.nil_append]\n      simp\n    rw [hw, shape_palindrome_iff _ _ _ _ _ _ _ _ _ (by simp [hlB, hlRB]) (by simp [hlA, hlRA])]\n    simp only [hγ]\n    simp\n\n/-! ## Moving band letters out of the finite blocks -/\n\ntheorem template_trim (c : Nat) (B A C : Word) (j j1 j2 k g h : Nat) :\n    template c (B ++ List.replicate j c)\n        (List.replicate j1 c ++ A ++ List.replicate j2 (18 - c))\n        (List.replicate k (18 - c) ++ C ++ List.replicate k (18 - c)) g h =\n      template c B A C (g + j + j1) (h + j2 + k) := by\n  simp only [template, List.reverse_append, List.reverse_replicate, List.append_assoc]\n  have r1 : ∀ (l : Word), List.replicate j c ++ (List.replicate g c ++\n      (List.replicate j1 c ++ l)) = List.replicate (g + j + j1) c ++ l := by\n    intro l\n    rw [← List.append_assoc, ← List.append_assoc, List.replicate_append_replicate,\n      List.replicate_append_replicate]\n    congr 2; omega\n  have r2 : ∀ (l : Word), List.replicate j2 (18 - c) ++ (List.replicate h (18 - c) ++\n      (List.replicate k (18 - c) ++ l)) = List.replicate (h + j2 + k) (18 - c) ++ l := by\n    intro l\n    rw [← List.append_assoc, ← List.append_assoc, List.replicate_append_replicate,\n      List.replicate_append_replicate]\n    congr 2; omega\n  have r3 : ∀ (l : Word), List.replicate k (18 - c) ++ (List.replicate h (18 - c) ++\n      (List.replicate j2 (18 - c) ++ l)) = List.replicate (h + j2 + k) (18 - c) ++ l := by\n    intro l\n    rw [← List.append_assoc, ← List.append_assoc, List.replicate_append_replicate,\n      List.replicate_append_replicate]\n    congr 2; omega\n  have r4 : ∀ (l : Word), List.replicate j1 c ++ (List.replicate g c ++\n      (List.replicate j c ++ l)) = List.replicate (g + j + j1) c ++ l := by\n    intro l\n    rw [← List.append_assoc, ← List.append_assoc, List.replicate_append_replicate,\n      List.replicate_append_replicate]\n    congr 2; omega\n  rw [r1, r2, r3, r4]\n\n/-! ## Certificates -/\n\nstructure State where\n  c : Nat\n  B : Word\n  A : Word\n  C : Word\nderiving DecidableEq, Repr, Inhabited\n\n/-- Trimming data: `B_r = B' ++ c'^j`, `A_r = c'^j1 ++ A' ++ d'^j2`,\n`C_r = d'^k ++ C' ++ d'^k`, and lower bounds `lo`, `lo'` for the band\nlengths at this state. -/\nstructure Link where\n  j : Nat\n  j1 : Nat\n  j2 : Nat\n  k : Nat\n  lo : Nat\n  lo' : Nat\nderiving DecidableEq, Repr, Inhabited\n\nstructure Certificate where\n  states : List State\n  links : List Link\nderiving Repr\n\ndef gam (s : State) : Nat := (data s.c s.B s.A s.C).γ\n\n/-- The local condition at index `i` (successor index `i+1 mod P`). -/\ndef LocalOK (s s' : State) (L L' : Link) : Prop :=\n  Phase s.c ∧ Bounded s.B ∧ Bounded s.A ∧ Bounded s.C ∧\n  tOf s.c + tOf s.c = s'.c ∧\n  Br s.c s.B s.A s.C = s'.B ++ List.replicate L.j s'.c ∧\n  Ar s.c s.B s.A s.C =\n    List.replicate L.j1 s'.c ++ s'.A ++ List.replicate L.j2 (18 - s'.c) ∧\n  Cr s.c s.B s.A s.C =\n    List.replicate L.k (18 - s'.c) ++ s'.C ++ List.replicate L.k (18 - s'.c) ∧\n  ¬ StepPal s.c s.B s.A s.C ∧\n  2 ≤ L.lo ∧ 2 ≤ L.lo' ∧\n  L'.lo + 2 ≤ L.lo + gam s + L.j + L.j1 ∧\n  L'.lo' + 2 ≤ L.lo' + gam s + L.j2 + L.k\n\ninstance (s s' : State) (L L' : Link) : Decidable (LocalOK s s' L L') := by\n  unfold LocalOK; exact inferInstance\n\ndef Certificate.P (cert : Certificate) : Nat := cert.states.length\ndef Certificate.st (cert : Certificate) (i : Nat) : State := cert.states.getD i default\ndef Certificate.lk (cert : Certificate) (i : Nat) : Link := cert.links.getD i default\n\n/-- Proposition-level validity. -/\ndef Valid (cert : Certificate) : Prop :=\n  0 < cert.P ∧ ∀ i, i < cert.P →\n    LocalOK (cert.st i) (cert.st ((i + 1) % cert.P)) (cert.lk i) (cert.lk ((i + 1) % cert.P))\n\n/-- Boolean checker (kernel-evaluable by `decide`). -/\ndef check (cert : Certificate) : Bool :=\n  decide (0 < cert.P) &&\n    (List.range cert.P).all fun i =>\n      decide (LocalOK (cert.st i) (cert.st ((i + 1) % cert.P)) (cert.lk i)\n        (cert.lk ((i + 1) % cert.P)))\n\ntheorem check_sound (cert : Certificate) (h : check cert = true) : Valid cert := by\n  unfold check at h\n  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at h\n  exact ⟨h.1, fun i hi => h.2 i hi⟩\n\n/-! ## Soundness -/\n\n/-- The orbit invariant: `m` is the successor of an integer realizing some\ncertificate state with band lengths above that state's bounds. -/\ndef Inv (cert : Certificate) (m : Nat) : Prop :=\n  ∃ i, i < cert.P ∧ ∃ G H n, m = step n ∧\n    pairWord n = template (cert.st i).c (cert.st i).B (cert.st i).A (cert.st i).C G H ∧\n    (cert.lk i).lo ≤ G ∧ (cert.lk i).lo' ≤ H\n\ntheorem inv_not_palindrome (cert : Certificate) (hv : Valid cert) (m : Nat)\n    (hm : Inv cert m) : ¬ Palindrome m := by\n  obtain ⟨i, hi, G, H, n, rfl, hn, hG, hH⟩ := hm\n  have hl := hv.2 i hi\n  obtain ⟨hc, hB, hA, hC, -, -, -, -, hnp, h2, h2', -, -⟩ := hl\n  obtain ⟨g, rfl⟩ : ∃ g, G = g + 2 := ⟨G - 2, by omega⟩\n  obtain ⟨h, rfl⟩ : ∃ h, H = h + 2 := ⟨H - 2, by omega⟩\n  rw [step_palindrome_template n _ _ _ _ g h hc hB hA hC hn]\n  exact hnp\n\ntheorem inv_step (cert : Certificate) (hv : Valid cert) (m : Nat)\n    (hm : Inv cert m) : Inv cert (step m) := by\n  obtain ⟨i, hi, G, H, n, rfl, hn, hG, hH⟩ := hm\n  have hl := hv.2 i hi\n  obtain ⟨hc, hB, hA, hC, hc', hBr, hAr, hCr, -, h2, h2', hlo, hlo'⟩ := hl\n  obtain ⟨g, rfl⟩ : ∃ g, G = g + 2 := ⟨G - 2, by omega⟩\n  obtain ⟨h, rfl⟩ : ∃ h, H = h + 2 := ⟨H - 2, by omega⟩\n  have hs := actual_template_step n _ _ _ _ g h hc hB hA hC hn\n  rw [hc', hBr, hAr, hCr, template_trim] at hs\n  refine ⟨(i + 1) % cert.P, Nat.mod_lt _ hv.1, _, _, step n, rfl, hs, ?_, ?_⟩\n  · unfold gam at hlo; omega\n  · unfold gam at hlo'; omega\n\n/-- **Certificate soundness.** If `check cert = true`, then for every ordinary\ninteger `n` whose mirrored pair word is the template of the first state with\nband lengths at least the first bounds, no iterate of `step n` is a palindrome. -/\ntheorem certificate_sound (cert : Certificate) (hc : check cert = true) (n G H : Nat)\n    (hn : pairWord n = template (cert.st 0).c (cert.st 0).B (cert.st 0).A (cert.st 0).C G H)\n    (hG : (cert.lk 0).lo ≤ G) (hH : (cert.lk 0).lo' ≤ H) :\n    ∀ k, ¬ Palindrome (orbit (step n) k) := by\n  have hv := check_sound cert hc\n  have hinv : ∀ k, Inv cert (orbit (step n) k) := by\n    intro k\n    induction k with\n    | zero => exact ⟨0, hv.1, G, H, n, rfl, hn, hG, hH⟩\n    | succ k ih => exact inv_step cert hv _ ih\n  exact fun k => inv_not_palindrome cert hv _ (hinv k)\n\n/-! ## Realizability of admissible templates by ordinary integers -/\n\n/-- Mirrored pair-word shape: symmetric, with an even middle coefficient. -/\ninductive Mirr : Word → Prop\n  | nil : Mirr []\n  | single (m : Nat) : m % 2 = 0 → Mirr [m]\n  | wrap (a : Nat) (q : Word) : Mirr q → Mirr ([a] ++ q ++ [a])\n\ntheorem realize (q : Word) (hq : Mirr q) (hb : Bounded q) :\n    ∃ D : Word, pair D = q ∧ (∀ y ∈ D, y < 10) ∧ (LastPos q → LastPos D) := by\n  induction hq with\n  | nil => exact ⟨[], rfl, by simp, fun _ => fun x hx => by simp at hx⟩\n  | single m hm =>\n    have hm18 := hb m (by simp)\n    refine ⟨[m / 2], ?_, ?_, ?_⟩\n    · simp [pair, zipAdd]; omega\n    · simp; omega\n    · intro hl x hx\n      have := hl m (by simp)\n      simp at hx; omega\n  | wrap a q hq ih =>\n    have ha := hb a (by simp)\n    obtain ⟨D, hD, hd, -⟩ := ih (fun x hx => hb x (by simp [hx]))\n    refine ⟨[a - min 9 a] ++ D ++ [min 9 a], ?_, ?_, ?_⟩\n    · have hrev : ([a - min 9 a] ++ D ++ [min 9 a]).reverse =\n          [min 9 a] ++ D.reverse ++ [a - min 9 a] := by simp\n      rw [pair, hrev, List.append_assoc, List.append_assoc,\n        zipAdd_append _ _ _ _ (by simp),\n        zipAdd_append _ _ _ _ (by simp : D.length = D.reverse.length)]\n      have : pair D = zipAdd D D.reverse := rfl\n      rw [← this, hD]\n      simp [zipAdd]\n      constructor <;> omega\n    · intro y hy\n      simp only [List.mem_append, List.mem_singleton] at hy\n      rcases hy with (hy | hy) | hy\n      · omega\n      · exact hd y hy\n      · omega\n    · intro hl x hx\n      have h1 : ([a] ++ q ++ [a]).getLast? = some a := by\n        rw [List.getLast?_append]; simp\n      have hpos := hl a h1\n      have h2 : ([a - min 9 a] ++ D ++ [min 9 a]).getLast? = some (min 9 a) := by\n        rw [List.getLast?_append]; simp\n      rw [h2] at hx\n      have hx' : min 9 a = x := Option.some.inj hx\n      omega\n\ntheorem mirr_wrap (X C : Word) (hC : Mirr C) : Mirr (X ++ C ++ X.reverse) := by\n  induction X with\n  | nil => simpa using hC\n  | cons x X ih =>\n    have : x :: X ++ C ++ (x :: X).reverse = [x] ++ (X ++ C ++ X.reverse) ++ [x] := by simp\n    rw [this]; exact Mirr.wrap x _ ih\n\ntheorem template_mirr (c : Nat) (B A C : Word) (g h : Nat) (hC : Mirr C) :\n    Mirr (template c B A C g h) := by\n  have := mirr_wrap (B ++ List.replicate g c ++ A ++ List.replicate h (18 - c)) C hC\n  have e : template c B A C g h =\n      (B ++ List.replicate g c ++ A ++ List.replicate h (18 - c)) ++ C ++\n        (B ++ List.replicate g c ++ A ++ List.replicate h (18 - c)).reverse := by\n    simp [template, List.reverse_append, List.reverse_replicate]\n  rw [e]; exact this\n\ntheorem template_lastPos (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c) (hg : 0 < g)\n    (hB : ∀ b, B.head? = some b → 0 < b) : LastPos (template c B A C g h) := by\n  intro x hx\n  unfold template at hx\n  rw [List.getLast?_append] at hx\n  cases hBe : B with\n  | nil =>\n    rw [hBe] at hx\n    simp at hx\n    obtain ⟨g', rfl⟩ : ∃ g', g = g' + 1 := ⟨g - 1, by omega⟩\n    rw [List.getLast?_replicate] at hx\n    simp at hx\n    unfold Phase at hc; omega\n  | cons b B' =>\n    rw [hBe] at hx\n    simp [List.getLast?_reverse] at hx\n    exact hx ▸ hB b (by simp [hBe])\n\ntheorem template_bounded (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C) :\n    Bounded (template c B A C g h) := by\n  unfold Phase at hc\n  intro x hx\n  simp only [template, List.mem_append, List.mem_reverse, List.mem_replicate] at hx\n  rcases hx with ((((((((h1 | h1) | h1) | h1) | h1) | h1) | h1) | h1) | h1)\n  · exact hB x h1\n  · omega\n  · exact hA x h1\n  · omega\n  · exact hC x h1\n  · omega\n  · exact hA x h1\n  · omega\n  · exact hB x h1\n\n/-- Every admissible template is the mirrored pair word of an ordinary integer. -/\ntheorem template_realized (c : Nat) (B A C : Word) (g h : Nat) (hc : Phase c) (hg : 0 < g)\n    (hB : Bounded B) (hA : Bounded A) (hC : Bounded C) (hCm : Mirr C)\n    (hB0 : ∀ b, B.head? = some b → 0 < b) :\n    ∃ n, pairWord n = template c B A C g h := by\n  obtain ⟨D, hD, hd, hl⟩ := realize _ (template_mirr c B A C g h hCm)\n    (template_bounded c B A C g h hc hB hA hC)\n  have hcan : Canon D := (canon_iff D).mpr ⟨hd, hl (template_lastPos c B A C g h hc hg hB0)⟩\n  exact ⟨evalL D, by rw [pairWord, digits_evalL D hcan, hD]⟩\n\n/-! ## Existence from a certificate -/\n\n/-- Admissibility of the first state: `C₀ = H ++ M ++ rev H` with `M` empty or\none even coefficient, and a positive exterior if `B₀` is nonempty. -/\ndef Admissible0 (cert : Certificate) (H M : Word) : Prop :=\n  (cert.st 0).C = H ++ M ++ H.reverse ∧ M.length ≤ 1 ∧ (∀ m ∈ M, m % 2 = 0) ∧\n  (∀ b, (cert.st 0).B.head? = some b → 0 < b)\n\ninstance (cert : Certificate) (H M : Word) : Decidable (Admissible0 cert H M) := by\n  unfold Admissible0; exact inferInstance\n\ntheorem mirr_of_split (H M : Word) (hM : M.length ≤ 1) (he : ∀ m ∈ M, m % 2 = 0) :\n    Mirr (H ++ M ++ H.reverse) := by\n  apply mirr_wrap\n  cases M with\n  | nil => exact Mirr.nil\n  | cons m M' =>\n    cases M' with\n    | nil => exact Mirr.single m (he m (by simp))\n    | cons _ _ => simp at hM\n\n/-- **Conditional existence.** An accepted certificate with an admissible first\nstate yields an ordinary integer none of whose iterates (including itself) is a\npalindrome. -/\ntheorem certificate_existence (cert : Certificate) (hc : check cert = true)\n    (H M : Word) (hadm : decide (Admissible0 cert H M) = true) :\n    ∃ m, ∀ k, ¬ Palindrome (orbit m k) := by\n  have hv := check_sound cert hc\n  have ha : Admissible0 cert H M := of_decide_eq_true hadm\n  obtain ⟨hCe, hM, hev, hB0⟩ := ha\n  obtain ⟨hph, hB, hA, hC, -, -, -, -, -, h2, h2', -, -⟩ := hv.2 0 hv.1\n  have hCm : Mirr (cert.st 0).C := by rw [hCe]; exact mirr_of_split H M hM hev\n  obtain ⟨n, hn⟩ := template_realized _ _ _ _ (cert.lk 0).lo (cert.lk 0).lo' hph\n    (by omega) hB hA hC hCm hB0\n  exact ⟨step n, certificate_sound cert hc n _ _ hn (Nat.le_refl _) (Nat.le_refl _)⟩\n\nend Agent109.Cert\n\n#print axioms Agent109.Cert.shape_palindrome_iff\n#print axioms Agent109.Cert.step_palindrome_template\n#print axioms Agent109.Cert.template_trim\n#print axioms Agent109.Cert.check_sound\n#print axioms Agent109.Cert.certificate_sound\n#print axioms Agent109.Cert.template_realized\n#print axioms Agent109.Cert.certificate_existence\n"
+        },
+        {
+          "key": "CertificateAccounting",
+          "path": "P196/Agent2SaturatedProfile/CertificateAccounting.lean",
+          "source_pin": {
+            "git_blob_sha": "9084d6a60a48e2d19abbb3ab9f7018efe770f770",
+            "bytes": 13193,
+            "sha256": "514876f1d10120f4421d884a229cf3ca5f36e47fb337adc14a15ffdc9141758b"
+          },
+          "body": "import P196.Agent2SaturatedProfile.ReturnCertificate\n\n/-!\nAgent #110: exact structural accounting for Agent #109 return certificates.\n\nAll sums are finite recursive prefix sums in `Int`. The width equation follows\nfrom the actual lengths of `Br`, `Ar`, and `Cr` and the trimming equations in\n`LocalOK`; no numerical balance equation is an additional hypothesis. Trims\nneed not be maximal, and no integer realization or positive exterior digit is\nassumed. These are necessary conditions on a valid symbolic certificate, not\na certificate instance, infinite seed, or a statement about 196.\n-/\n\nnamespace Agent110.Accounting\n\nopen Agent109 Agent109.Cert\n\n/-- Physical width occupied by the finite blocks, counting mirrored copies. -/\ndef width (s : State) : Int :=\n  2 * (s.B.length : Int) + 2 * (s.A.length : Int) + (s.C.length : Int)\n\n/-- Signed change of the outer band after the supplied trim. -/\ndef dg (s : State) (L : Link) : Int :=\n  (gam s : Int) + (L.j : Int) + (L.j1 : Int) - 2\n\n/-- Signed change of the inner band after the supplied trim. -/\ndef dh (s : State) (L : Link) : Int :=\n  (gam s : Int) + (L.j2 : Int) + (L.k : Int) - 2\n\n/-- Sum over the indices `0,...,n-1`; no external summation library is used. -/\ndef sumPrefix (f : Nat → Int) : Nat → Int\n  | 0 => 0\n  | n + 1 => sumPrefix f n + f n\n\ndef totalGam (cert : Certificate) : Int :=\n  sumPrefix (fun i => (gam (cert.st i) : Int)) cert.P\n\ndef totalG (cert : Certificate) : Int :=\n  sumPrefix (fun i => dg (cert.st i) (cert.lk i)) cert.P\n\ndef totalH (cert : Certificate) : Int :=\n  sumPrefix (fun i => dh (cert.st i) (cert.lk i)) cert.P\n\ndef totalJ (cert : Certificate) : Int :=\n  sumPrefix (fun i => ((cert.lk i).j : Int)) cert.P\n\ndef totalJ1 (cert : Certificate) : Int :=\n  sumPrefix (fun i => ((cert.lk i).j1 : Int)) cert.P\n\ndef totalJ2 (cert : Certificate) : Int :=\n  sumPrefix (fun i => ((cert.lk i).j2 : Int)) cert.P\n\ndef totalK (cert : Certificate) : Int :=\n  sumPrefix (fun i => ((cert.lk i).k : Int)) cert.P\n\ntheorem sumPrefix_congr {f g : Nat → Int} (n : Nat)\n    (h : ∀ i, i < n → f i = g i) : sumPrefix f n = sumPrefix g n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simp only [sumPrefix]\n    rw [ih (fun i hi => h i (by omega)), h n (by omega)]\n\ntheorem sumPrefix_add (f g : Nat → Int) (n : Nat) :\n    sumPrefix (fun i => f i + g i) n = sumPrefix f n + sumPrefix g n := by\n  induction n with\n  | zero => rfl\n  | succ n ih => simp only [sumPrefix, ih]; omega\n\ntheorem sumPrefix_sub (f g : Nat → Int) (n : Nat) :\n    sumPrefix (fun i => f i - g i) n = sumPrefix f n - sumPrefix g n := by\n  induction n with\n  | zero => rfl\n  | succ n ih => simp only [sumPrefix, ih]; omega\n\ntheorem sumPrefix_two_mul (f : Nat → Int) (n : Nat) :\n    sumPrefix (fun i => 2 * f i) n = 2 * sumPrefix f n := by\n  induction n with\n  | zero => rfl\n  | succ n ih => simp only [sumPrefix, ih]; omega\n\ntheorem sumPrefix_one (n : Nat) : sumPrefix (fun _ => 1) n = (n : Int) := by\n  induction n with\n  | zero => rfl\n  | succ n ih => simp only [sumPrefix, ih]; omega\n\ntheorem sumPrefix_two (n : Nat) : sumPrefix (fun _ => 2) n = 2 * (n : Int) := by\n  induction n with\n  | zero => rfl\n  | succ n ih => simp only [sumPrefix, ih]; omega\n\ntheorem sumPrefix_le {f g : Nat → Int} (n : Nat)\n    (h : ∀ i, i < n → f i ≤ g i) : sumPrefix f n ≤ sumPrefix g n := by\n  induction n with\n  | zero => exact Int.le_refl _\n  | succ n ih =>\n    have h₁ := ih (fun i hi => h i (by omega))\n    have h₂ := h n (by omega)\n    simp only [sumPrefix]\n    omega\n\ntheorem sumPrefix_difference (f : Nat → Int) (n : Nat) :\n    sumPrefix (fun i => f (i + 1) - f i) n = f n - f 0 := by\n  induction n with\n  | zero => simp [sumPrefix]\n  | succ n ih => simp only [sumPrefix, ih]; omega\n\n/-- A cyclic difference telescopes to zero, including the last-to-first link. -/\ntheorem sumPrefix_cyclic_difference (f : Nat → Int) (P : Nat) :\n    sumPrefix (fun i => f ((i + 1) % P) - f i) P = 0 := by\n  have he := sumPrefix_congr P\n    (f := fun i => f ((i + 1) % P) - f i)\n    (g := fun i => f ((i + 1) % P) - f (i % P))\n    (fun i hi => by dsimp; rw [Nat.mod_eq_of_lt hi])\n  rw [he, sumPrefix_difference (fun i => f (i % P))]\n  simp [Nat.zero_mod, Nat.mod_self]\n\n/-- The returned exterior block always gains precisely one position. -/\ntheorem Br_length (s : State) :\n    (Br s.c s.B s.A s.C).length = s.B.length + 1 := by\n  unfold Br\n  split <;> rw [zipAdd_length] <;> simp [data, norm_length]\n\n/-- The returned interface length is `|A|+2-gamma`, expressed without Nat subtraction. -/\ntheorem Ar_length (s : State) (hB : Bounded s.B) :\n    (Ar s.c s.B s.A s.C).length + gam s = s.A.length + 2 := by\n  have hg := gamma_le s.c s.B s.A s.C hB\n  unfold Ar\n  split <;> rw [zipAdd_length] <;> simp [data, norm_length, gam] at * <;> omega\n\n/-- The returned central length is `|C|+2-gamma`, with exact pairing length. -/\ntheorem Cr_length (s : State) (hB : Bounded s.B) :\n    (Cr s.c s.B s.A s.C).length + gam s = s.C.length + 2 := by\n  have hg := gamma_le s.c s.B s.A s.C hB\n  unfold Cr\n  split <;> unfold pair <;> rw [zipAdd_length _ _ (by simp)] <;>\n    simp [data, norm_length, gam] at * <;> omega\n\n/-- Exact physical width balance for any accepted local trimming, maximal or not. -/\ntheorem local_width_balance (s s' : State) (L L' : Link)\n    (h : LocalOK s s' L L') :\n    width s' + 2 * (dg s L + dh s L) = width s + (gam s : Int) := by\n  obtain ⟨_, hB, _, _, _, hBr, hAr, hCr, _, _, _, _, _⟩ := h\n  have hb := Br_length s\n  have ha := Ar_length s hB\n  have hc := Cr_length s hB\n  rw [hBr] at hb\n  rw [hAr] at ha\n  rw [hCr] at hc\n  simp only [List.length_append, List.length_replicate] at hb ha hc\n  unfold width dg dh\n  omega\n\ntheorem local_outer_lower (s s' : State) (L L' : Link)\n    (h : LocalOK s s' L L') : (L'.lo : Int) - (L.lo : Int) ≤ dg s L := by\n  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hlo, _⟩ := h\n  unfold dg\n  omega\n\ntheorem local_inner_lower (s s' : State) (L L' : Link)\n    (h : LocalOK s s' L L') : (L'.lo' : Int) - (L.lo' : Int) ≤ dh s L := by\n  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hlo⟩ := h\n  unfold dh\n  omega\n\n/-- Exact signed exterior width change, before taking the cyclic sum. -/\ntheorem local_B_length_difference (s s' : State) (L L' : Link)\n    (h : LocalOK s s' L L') :\n    (s'.B.length : Int) - (s.B.length : Int) = 1 - (L.j : Int) := by\n  obtain ⟨_, _, _, _, _, hb, _, _, _, _, _, _, _⟩ := h\n  have hl := Br_length s\n  rw [hb] at hl\n  simp only [List.length_append, List.length_replicate] at hl\n  omega\n\n/-- Exact signed interface width change, with the actual overflow carry. -/\ntheorem local_A_length_difference (s s' : State) (L L' : Link)\n    (h : LocalOK s s' L L') :\n    (s'.A.length : Int) - (s.A.length : Int) =\n      2 - (gam s : Int) - ((L.j1 : Int) + (L.j2 : Int)) := by\n  obtain ⟨_, hB, _, _, _, _, ha, _, _, _, _, _, _⟩ := h\n  have hl := Ar_length s hB\n  rw [ha] at hl\n  simp only [List.length_append, List.length_replicate] at hl\n  omega\n\n/-- Exact signed central width change; its symmetric trim uses two copies of `k`. -/\ntheorem local_C_length_difference (s s' : State) (L L' : Link)\n    (h : LocalOK s s' L L') :\n    (s'.C.length : Int) - (s.C.length : Int) =\n      2 - (gam s : Int) - 2 * (L.k : Int) := by\n  obtain ⟨_, hB, _, _, _, _, _, hc, _, _, _, _, _⟩ := h\n  have hl := Cr_length s hB\n  rw [hc] at hl\n  simp only [List.length_append, List.length_replicate] at hl\n  omega\n\n/-- A cycle returns exactly one exterior letter per step in total. -/\ntheorem totalJ_eq_period (cert : Certificate) (hv : Valid cert) :\n    totalJ cert = (cert.P : Int) := by\n  have he := sumPrefix_congr cert.P\n    (f := fun i => ((cert.st ((i + 1) % cert.P)).B.length : Int) -\n      ((cert.st i).B.length : Int))\n    (g := fun i => 1 - ((cert.lk i).j : Int))\n    (fun i hi => local_B_length_difference _ _ _ _ (hv.2 i hi))\n  rw [sumPrefix_cyclic_difference (fun i => ((cert.st i).B.length : Int)) cert.P] at he\n  rw [sumPrefix_sub, sumPrefix_one] at he\n  change 0 = (cert.P : Int) - totalJ cert at he\n  omega\n\n/-- Interface trim counts are forced by cyclic interface width balance. -/\ntheorem totalJ1_add_totalJ2 (cert : Certificate) (hv : Valid cert) :\n    totalJ1 cert + totalJ2 cert = 2 * (cert.P : Int) - totalGam cert := by\n  have he := sumPrefix_congr cert.P\n    (f := fun i => ((cert.st ((i + 1) % cert.P)).A.length : Int) -\n      ((cert.st i).A.length : Int))\n    (g := fun i => 2 - (gam (cert.st i) : Int) -\n      (((cert.lk i).j1 : Int) + ((cert.lk i).j2 : Int)))\n    (fun i hi => local_A_length_difference _ _ _ _ (hv.2 i hi))\n  rw [sumPrefix_cyclic_difference (fun i => ((cert.st i).A.length : Int)) cert.P] at he\n  rw [sumPrefix_sub, sumPrefix_sub, sumPrefix_two, sumPrefix_add] at he\n  change 0 = 2 * (cert.P : Int) - totalGam cert - (totalJ1 cert + totalJ2 cert) at he\n  omega\n\n/-- Central symmetric trim counts are forced by cyclic central width balance. -/\ntheorem two_totalK (cert : Certificate) (hv : Valid cert) :\n    2 * totalK cert = 2 * (cert.P : Int) - totalGam cert := by\n  have he := sumPrefix_congr cert.P\n    (f := fun i => ((cert.st ((i + 1) % cert.P)).C.length : Int) -\n      ((cert.st i).C.length : Int))\n    (g := fun i => 2 - (gam (cert.st i) : Int) - 2 * ((cert.lk i).k : Int))\n    (fun i hi => local_C_length_difference _ _ _ _ (hv.2 i hi))\n  rw [sumPrefix_cyclic_difference (fun i => ((cert.st i).C.length : Int)) cert.P] at he\n  rw [sumPrefix_sub, sumPrefix_sub, sumPrefix_two, sumPrefix_two_mul] at he\n  change 0 = 2 * (cert.P : Int) - totalGam cert - 2 * totalK cert at he\n  omega\n\n/-- Expanding the definition relates the outer gain to the supplied trim totals. -/\ntheorem totalG_eq_trim_counts (cert : Certificate) :\n    totalG cert = totalGam cert + totalJ cert + totalJ1 cert - 2 * (cert.P : Int) := by\n  unfold totalG dg\n  rw [sumPrefix_sub, sumPrefix_add, sumPrefix_add, sumPrefix_two]\n  rfl\n\n/-- Expanding the definition relates the inner gain to the supplied trim totals. -/\ntheorem totalH_eq_trim_counts (cert : Certificate) :\n    totalH cert = totalGam cert + totalJ2 cert + totalK cert - 2 * (cert.P : Int) := by\n  unfold totalH dh\n  rw [sumPrefix_sub, sumPrefix_add, sumPrefix_add, sumPrefix_two]\n  rfl\n\n/-- With exact exterior accounting, the outer gain only needs the `j1` total. -/\ntheorem totalG_eq_totalJ1 (cert : Certificate) (hv : Valid cert) :\n    totalG cert = totalGam cert + totalJ1 cert - (cert.P : Int) := by\n  have hg := totalG_eq_trim_counts cert\n  have hj := totalJ_eq_period cert hv\n  omega\n\n/-- Each inner gain can equivalently be read as central trim minus interface trim. -/\ntheorem totalH_eq_totalK_sub_totalJ1 (cert : Certificate) (hv : Valid cert) :\n    totalH cert = totalK cert - totalJ1 cert := by\n  have hh := totalH_eq_trim_counts cert\n  have hj := totalJ1_add_totalJ2 cert hv\n  omega\n\n/-- The exact width identity summed around a valid cyclic certificate. -/\ntheorem totalGam_eq_twice_gains (cert : Certificate) (hv : Valid cert) :\n    totalGam cert = 2 * (totalG cert + totalH cert) := by\n  have he := sumPrefix_congr cert.P\n    (f := fun i => (gam (cert.st i) : Int) -\n      2 * (dg (cert.st i) (cert.lk i) + dh (cert.st i) (cert.lk i)))\n    (g := fun i => width (cert.st ((i + 1) % cert.P)) - width (cert.st i))\n    (fun i hi => by\n      dsimp\n      have hw := local_width_balance _ _ _ _ (hv.2 i hi)\n      omega)\n  rw [sumPrefix_cyclic_difference (fun i => width (cert.st i)) cert.P] at he\n  rw [sumPrefix_sub, sumPrefix_two_mul, sumPrefix_add] at he\n  change totalGam cert - 2 * (totalG cert + totalH cert) = 0 at he\n  omega\n\ntheorem totalG_nonneg (cert : Certificate) (hv : Valid cert) : 0 ≤ totalG cert := by\n  have he := sumPrefix_le cert.P\n    (f := fun i => ((cert.lk ((i + 1) % cert.P)).lo : Int) - ((cert.lk i).lo : Int))\n    (g := fun i => dg (cert.st i) (cert.lk i))\n    (fun i hi => local_outer_lower _ _ _ _ (hv.2 i hi))\n  rw [sumPrefix_cyclic_difference (fun i => ((cert.lk i).lo : Int)) cert.P] at he\n  exact he\n\ntheorem totalH_nonneg (cert : Certificate) (hv : Valid cert) : 0 ≤ totalH cert := by\n  have he := sumPrefix_le cert.P\n    (f := fun i => ((cert.lk ((i + 1) % cert.P)).lo' : Int) - ((cert.lk i).lo' : Int))\n    (g := fun i => dh (cert.st i) (cert.lk i))\n    (fun i hi => local_inner_lower _ _ _ _ (hv.2 i hi))\n  rw [sumPrefix_cyclic_difference (fun i => ((cert.lk i).lo' : Int)) cert.P] at he\n  exact he\n\n/-- Evenness of the actual total overflow, with an explicit nonnegative half. -/\ntheorem totalGam_even (cert : Certificate) (hv : Valid cert) :\n    ∃ q : Int, 0 ≤ q ∧ totalGam cert = 2 * q := by\n  refine ⟨totalG cert + totalH cert, ?_, totalGam_eq_twice_gains cert hv⟩\n  have hg := totalG_nonneg cert hv\n  have hh := totalH_nonneg cert hv\n  omega\n\n/-- Direct checker endpoint: no numerical accounting assumptions are supplied. -/\ntheorem checked_accounting (cert : Certificate) (hc : check cert = true) :\n    totalGam cert = 2 * (totalG cert + totalH cert) ∧\n    0 ≤ totalG cert ∧ 0 ≤ totalH cert ∧\n    ∃ q : Int, 0 ≤ q ∧ totalGam cert = 2 * q := by\n  have hv := check_sound cert hc\n  exact ⟨totalGam_eq_twice_gains cert hv, totalG_nonneg cert hv,\n    totalH_nonneg cert hv, totalGam_even cert hv⟩\n\nend Agent110.Accounting\n"
+        }
+      ],
+      "verification_authority": {
+        "prior_binding": {
+          "git_blob_sha": "88f2da0393da06abb770bcf8dda64fd72a923fbd",
+          "bytes": 246135,
+          "sha256": "7c6cb86e58062ba8c459194f5cad52c182838a878485ce4cc5bc198e4a6462a4"
+        },
+        "registry_pin": {
+          "git_blob_sha": "47438c0ba613448b9180b9e8dd20017d7324a369",
+          "bytes": 1610315,
+          "sha256": "3a28ec38651f5bc7f52d0f16fcd6c70c0438019435dc7143790363c8087c7814"
+        },
+        "canonical_tree": "83c3c0be03af131d68a52c7278f521f0826d1e77",
+        "accepted_membership": [
+          {
+            "name": "Agent6CertificateCoordinateAudit",
+            "entry": {
+              "id": "agent6-certificate-coordinate-audit",
+              "title": null,
+              "scope": "Original full checker acceptance implies normalized-row signed-beta cancellation and both signs. An executable necessary filter preserves the original Boolean checker when used as a precheck. Exact rejected controls demonstrate insufficiency. Weighted normalized-row balance is separate from legacy totalGam. No accepted certificate instance, integer realization, new global cycle exclusion, or 196 conclusion.",
+              "roots": [
+                "P196.Agent6CertificateCoordinateAudit.CertificateControls"
+              ],
+              "modules": [
+                "P196.Agent2SaturatedProfile.CertificateAccounting",
+                "P196.Agent2SaturatedProfile.ReturnCertificate",
+                "P196.Agent2SaturatedProfile.TemplateStep",
+                "P196.Agent6CertificateCoordinateAudit.CertificateControls",
+                "P196.Agent6CertificateCoordinateAudit.CertificateCoordinates",
+                "P196.Agent6CertificateCoordinateAudit.CertificateExterior",
+                "P196.Agent6CertificateCoordinateAudit.CertificateFilter",
+                "P196.Agent6CertificateCoordinateAudit.CertificateRealization",
+                "P196.Agent6CertificateCoordinateAudit.ExteriorNormalization",
+                "P196.Agent6CertificateCoordinateAudit.OuterBounds",
+                "P196.Agent6CertificateCoordinateAudit.OuterBridge",
+                "P196.Agent6CoordinateDynamics.CoordinateCycle",
+                "P196.Agent6CoordinateDynamics.CoordinateDynamics",
+                "P196.Agent6CoordinateDynamics.CoordinateSign",
+                "P196.Agent6CoordinateDynamics.ExteriorObservationInjective",
+                "P196.Agent6CoordinateDynamics.ExteriorUpdateLaw",
+                "P196.Agent6CoordinateThreshold.CoordinateThreshold",
+                "P196.Agent6CoordinateThreshold.ExteriorFactorizationProof",
+                "P196.Agent6CoordinateThreshold.OuterFinite",
+                "P196.Agent6CoordinateThreshold.TARGET"
+              ],
+              "claims": [
+                {
+                  "id": "A6-CERTIFICATECOORDINATES",
+                  "module": "CertificateCoordinates",
+                  "endpoints": [
+                    "Agent6.CertificateCoordinates.rowOuter_orbit",
+                    "Agent6.CertificateCoordinates.rowOuter_orbit_of_lt",
+                    "Agent6.CertificateCoordinates.rowOuter_closed",
+                    "Agent6.CertificateCoordinates.rowSum_eq_orbitSum",
+                    "Agent6.CertificateCoordinates.rowContributionSum_eq_contributionSum",
+                    "Agent6.CertificateCoordinates.valid_row_contribution_sum_eq_zero",
+                    "Agent6.CertificateCoordinates.checked_row_contribution_sum_eq_zero",
+                    "Agent6.CertificateCoordinates.valid_row_both_signs",
+                    "Agent6.CertificateCoordinates.checked_row_both_signs",
+                    "Agent6.CertificateCoordinates.checked_coordinate_conditions",
+                    "Agent6.CertificateCoordinates.checked_row_weighted_balance"
+                  ]
+                },
+                {
+                  "id": "A6-CERTIFICATEFILTER",
+                  "module": "CertificateFilter",
+                  "endpoints": [
+                    "Agent6.CertificateFilter.coordinateFilter_eq_true_iff",
+                    "Agent6.CertificateFilter.checked_coordinateFilter",
+                    "Agent6.CertificateFilter.check_eq_false_of_coordinateFilter_eq_false",
+                    "Agent6.CertificateFilter.period_pos_of_coordinateFilter",
+                    "Agent6.CertificateFilter.coordinateFilter_eq_false_of_period_zero",
+                    "Agent6.CertificateFilter.filteredCheck_eq_check"
+                  ]
+                },
+                {
+                  "id": "A6-CERTIFICATECONTROLS",
+                  "module": "CertificateControls",
+                  "endpoints": [
+                    "Agent6.CertificateControls.cancellationCandidate_period",
+                    "Agent6.CertificateControls.cancellationCandidate_link_count",
+                    "Agent6.CertificateControls.cancellationCandidate_rows",
+                    "Agent6.CertificateControls.cancellationCandidate_contributions",
+                    "Agent6.CertificateControls.cancellationCandidate_sum_zero",
+                    "Agent6.CertificateControls.cancellationCandidate_filter_passes",
+                    "Agent6.CertificateControls.cancellationCandidate_first_phase_failure",
+                    "Agent6.CertificateControls.cancellationCandidate_check_false",
+                    "Agent6.CertificateControls.cancellationCandidate_filteredCheck_false",
+                    "Agent6.CertificateControls.coordinateFilter_not_sufficient",
+                    "Agent6.CertificateControls.emptyCandidate_boundary",
+                    "Agent6.CertificateControls.zeroPhaseCandidate_boundary"
+                  ]
+                }
+              ],
+              "endpoints": [
+                "Agent6.CertificateCoordinates.rowOuter_orbit",
+                "Agent6.CertificateCoordinates.rowOuter_orbit_of_lt",
+                "Agent6.CertificateCoordinates.rowOuter_closed",
+                "Agent6.CertificateCoordinates.rowSum_eq_orbitSum",
+                "Agent6.CertificateCoordinates.rowContributionSum_eq_contributionSum",
+                "Agent6.CertificateCoordinates.valid_row_contribution_sum_eq_zero",
+                "Agent6.CertificateCoordinates.checked_row_contribution_sum_eq_zero",
+                "Agent6.CertificateCoordinates.valid_row_both_signs",
+                "Agent6.CertificateCoordinates.checked_row_both_signs",
+                "Agent6.CertificateCoordinates.checked_coordinate_conditions",
+                "Agent6.CertificateCoordinates.checked_row_weighted_balance",
+                "Agent6.CertificateFilter.coordinateFilter_eq_true_iff",
+                "Agent6.CertificateFilter.checked_coordinateFilter",
+                "Agent6.CertificateFilter.check_eq_false_of_coordinateFilter_eq_false",
+                "Agent6.CertificateFilter.period_pos_of_coordinateFilter",
+                "Agent6.CertificateFilter.coordinateFilter_eq_false_of_period_zero",
+                "Agent6.CertificateFilter.filteredCheck_eq_check",
+                "Agent6.CertificateControls.cancellationCandidate_period",
+                "Agent6.CertificateControls.cancellationCandidate_link_count",
+                "Agent6.CertificateControls.cancellationCandidate_rows",
+                "Agent6.CertificateControls.cancellationCandidate_contributions",
+                "Agent6.CertificateControls.cancellationCandidate_sum_zero",
+                "Agent6.CertificateControls.cancellationCandidate_filter_passes",
+                "Agent6.CertificateControls.cancellationCandidate_first_phase_failure",
+                "Agent6.CertificateControls.cancellationCandidate_check_false",
+                "Agent6.CertificateControls.cancellationCandidate_filteredCheck_false",
+                "Agent6.CertificateControls.coordinateFilter_not_sufficient",
+                "Agent6.CertificateControls.emptyCandidate_boundary",
+                "Agent6.CertificateControls.zeroPhaseCandidate_boundary"
+              ],
+              "origin": {
+                "registry": [
+                  "deep-clean/automation-20261017",
+                  "proofs/contributions/agent-6/certificate-coordinate-audit-20261016/certificate.registry.json"
+                ],
+                "author": null
+              }
+            }
+          },
+          {
+            "name": "OrdinaryExteriorHistories",
+            "entry": {
+              "id": "ordinary-exterior-histories",
+              "title": "Eight distinct ordinary seeds of equal width realize every finite exterior history",
+              "scope": "An ordinary observation consists of the full terminal carry of the mirrored-pair-word normalization at time t and the separate low and high prefixes of the canonical decimal digits of the accepted Lychrel196 integer orbit at time t+1. If an ordinary integer realizes an existing complementary template at a nonneutral phase, all three finite blocks have coefficients bounded by 18, and both initial bands have length at least 2*T+cut+2, these observations agree with the original exterior observation of outerIter through every t at most T. The actual carry, separate ends, original stream numerators, current exterior widths, and carry-dependent high denominators are retained. The adapter reuses the existing whole-template normalization and actual_outer_orbit; no supplied interior path, initial trimming, or extra positivity hypothesis is needed. For every nonneutral valid exterior target, finite cut and T, and lower width W, the existing all-phase exterior history construction yields one word A longer than both the target and W, initially valid and maximally trimmed at all eight phases. With g=2*T+cut+2, each phase d has a positive ordinary seed whose exact pair word is template d A [] [] g g, whose initial decimal width is 2*A.length+4*g, and whose observations through T equal the target exterior history. The same A is chosen before d. An explicit injective family indexed by Fin 8 realizes phases 2,4,6,8,10,12,14,16; all eight seeds have equal full decimal widths at every time through T+1. Reusable adapters identify the canonical digits of every ordinary successor with the full pair-word normalization and its width increment with the actual terminal carry, including zero. Equal finite ordinary histories and equal initial widths therefore preserve equal widths through the successor of the last observed transition. Literal template length gives positive realizations of the stated common width; the first positive-length phase band separates template phases and hence ordinary seeds, without assuming pairWord injective. The seeds depend on the finite cutoff and horizon. No single integer realizing an infinite exterior history, replacement of an arbitrary separately supplied integer history, optimal band length, total carry count, palindrome avoidance, or conclusion about 196 is claimed.",
+              "roots": [
+                "P196.OrdinaryExteriorHistories.Family"
+              ],
+              "modules": [
+                "P196.Agent101ProtectedFamily.Compat",
+                "P196.Agent2SaturatedProfile.ReturnCertificate",
+                "P196.Agent2SaturatedProfile.TemplateStep",
+                "P196.Agent5ExactDigitStreams.AdicDigits",
+                "P196.Agent5ExactDigitStreams.CoordinateStreams",
+                "P196.Agent5ExactDigitStreams.DigitDefinitions",
+                "P196.Agent5ExactDigitStreams.FractionDigits",
+                "P196.Agent6CertificateCoordinateAudit.OuterBounds",
+                "P196.Agent6CertificateCoordinateAudit.OuterBridge",
+                "P196.Agent6CoordinateDynamics.CoordinateCycle",
+                "P196.Agent6CoordinateDynamics.CoordinateDynamics",
+                "P196.Agent6CoordinateDynamics.CoordinateSign",
+                "P196.Agent6CoordinateDynamics.ExteriorObservationInjective",
+                "P196.Agent6CoordinateDynamics.ExteriorUpdateLaw",
+                "P196.Agent6CoordinateThreshold.CoordinateThreshold",
+                "P196.Agent6CoordinateThreshold.ExteriorFactorizationProof",
+                "P196.Agent6CoordinateThreshold.OuterFinite",
+                "P196.Agent6CoordinateThreshold.TARGET",
+                "P196.FiniteExteriorHistories.Evolution",
+                "P196.FiniteExteriorHistories.History",
+                "P196.FiniteExteriorHistories.Obstruction",
+                "P196.FiniteExteriorHistories.Prefix",
+                "P196.FiniteExteriorHistories.Reset",
+                "P196.Foundations.LychrelDigitSums",
+                "P196.Foundations.PeriodObstructions",
+                "P196.OrdinaryExteriorHistories.Ends",
+                "P196.OrdinaryExteriorHistories.Family",
+                "P196.OrdinaryExteriorHistories.History",
+                "P196.OrdinaryExteriorHistories.Numeric",
+                "P196.OrdinaryExteriorHistories.Realization",
+                "P196.OrdinaryExteriorHistories.Width",
+                "P196.StreamNonisolation.Append",
+                "P196.StreamObservationInjectivity.Injectivity",
+                "P196.StreamObservationInjectivity.Values",
+                "P196.TrimmedStreamObservation.LowPrefix",
+                "P196.TrimmedStreamObservation.WidthRecovery",
+                "P196.UniversalPhasePrefixes.Extension",
+                "P196.UniversalPhasePrefixes.Relay"
+              ],
+              "claims": [
+                {
+                  "id": "A5-ORDINARY-EXTERIOR-HISTORIES",
+                  "endpoints": [
+                    "Agent5.OrdinaryExteriorHistories.digits_step_eq_normalize",
+                    "Agent5.OrdinaryExteriorHistories.phase_of_nonneutral",
+                    "Agent5.OrdinaryExteriorHistories.ordinary_step_observation_of_template",
+                    "Agent5.OrdinaryExteriorHistories.ordinary_history_of_template",
+                    "Agent5.OrdinaryExteriorHistories.digits_step_length",
+                    "Agent5.OrdinaryExteriorHistories.digits_length_of_template",
+                    "Agent5.OrdinaryExteriorHistories.positive_template_realized",
+                    "Agent5.OrdinaryExteriorHistories.template_phase_injective",
+                    "Agent5.OrdinaryExteriorHistories.distinct_phase_seeds",
+                    "Agent5.OrdinaryExteriorHistories.digit_widths_of_same_history",
+                    "Agent5.OrdinaryExteriorHistories.arbitrarily_wide_all_phase_ordinary_history",
+                    "Agent5.OrdinaryExteriorHistories.eight_phase_ordinary_family"
+                  ]
+                }
+              ],
+              "endpoints": [
+                "Agent5.OrdinaryExteriorHistories.digits_step_eq_normalize",
+                "Agent5.OrdinaryExteriorHistories.phase_of_nonneutral",
+                "Agent5.OrdinaryExteriorHistories.ordinary_step_observation_of_template",
+                "Agent5.OrdinaryExteriorHistories.ordinary_history_of_template",
+                "Agent5.OrdinaryExteriorHistories.digits_step_length",
+                "Agent5.OrdinaryExteriorHistories.digits_length_of_template",
+                "Agent5.OrdinaryExteriorHistories.positive_template_realized",
+                "Agent5.OrdinaryExteriorHistories.template_phase_injective",
+                "Agent5.OrdinaryExteriorHistories.distinct_phase_seeds",
+                "Agent5.OrdinaryExteriorHistories.digit_widths_of_same_history",
+                "Agent5.OrdinaryExteriorHistories.arbitrarily_wide_all_phase_ordinary_history",
+                "Agent5.OrdinaryExteriorHistories.eight_phase_ordinary_family"
+              ]
+            }
+          }
+        ],
+        "scope": "Exact canonical source/tree identities plus recorded membership in non-draft registry projects. This is not a new compiler, axiom, or accepted-object audit. Historical b216 local verification and canonical b82 status remain distinct."
+      },
+      "bounded_prior_work": {
+        "inspected": [
+          {
+            "key": "CertificateCarryBudget",
+            "pin": {
+              "git_blob_sha": "225b1d49e77eb0d484b9a0f7c9628383bdf34eea",
+              "bytes": 8443,
+              "sha256": "53f8990188593dfd37329f04f4e8ff5c17e24729810887deb5a5482002826172"
+            },
+            "declarations": [
+              "import P196.Agent2SaturatedProfile.ReturnCertificate",
+              "import P196.Foundations.LychrelDigitSums",
+              "namespace Agent110.CarryBudget",
+              "def exterior (s : State) : Nat := s.B.head?.getD s.c",
+              "def OuterStep (a b γ : Nat) : Prop :=",
+              "theorem exterior_le (s : State) (hc : Phase s.c) (hB : Bounded s.B) :",
+              "theorem exterior_pos (s : State) (hc : Phase s.c)",
+              "theorem trimmed_head (w B : Word) (c j a : Nat)",
+              "theorem raw_exterior_step (c : Nat) (B A C : Word)",
+              "theorem local_outer_step (s s' : State) (L L' : Link)",
+              "theorem outer_step_positive (a b γ : Nat) (ha : 0 < a) (hs : OuterStep a b γ) :",
+              "theorem outer_potential_table : ∀ a : Fin 19, ∀ e : Fin 2, 0 < a.val →",
+              "theorem outer_potential_step (a b γ : Nat) (ha : 0 < a) (ha18 : a ≤ 18)",
+              "def count (g : Nat → Nat) : Nat → Nat",
+              "def carryCount (cert : Certificate) : Nat := count (fun i => gam (cert.st i)) cert.P",
+              "theorem exterior_positive_along (cert : Certificate) (hv : Valid cert)",
+              "theorem certificate_carry_budget_of_positive (cert : Certificate) (hv : Valid cert)",
+              "theorem certificate_carry_budget (cert : Certificate) (hv : Valid cert)"
+            ]
+          },
+          {
+            "key": "CertificateAccounting",
+            "pin": {
+              "git_blob_sha": "9084d6a60a48e2d19abbb3ab9f7018efe770f770",
+              "bytes": 13193,
+              "sha256": "514876f1d10120f4421d884a229cf3ca5f36e47fb337adc14a15ffdc9141758b"
+            },
+            "declarations": [
+              "import P196.Agent2SaturatedProfile.ReturnCertificate",
+              "namespace Agent110.Accounting",
+              "def width (s : State) : Int :=",
+              "def dg (s : State) (L : Link) : Int :=",
+              "def dh (s : State) (L : Link) : Int :=",
+              "def sumPrefix (f : Nat → Int) : Nat → Int",
+              "def totalGam (cert : Certificate) : Int :=",
+              "def totalG (cert : Certificate) : Int :=",
+              "def totalH (cert : Certificate) : Int :=",
+              "def totalJ (cert : Certificate) : Int :=",
+              "def totalJ1 (cert : Certificate) : Int :=",
+              "def totalJ2 (cert : Certificate) : Int :=",
+              "def totalK (cert : Certificate) : Int :=",
+              "theorem sumPrefix_congr {f g : Nat → Int} (n : Nat)",
+              "theorem sumPrefix_add (f g : Nat → Int) (n : Nat) :",
+              "theorem sumPrefix_sub (f g : Nat → Int) (n : Nat) :",
+              "theorem sumPrefix_two_mul (f : Nat → Int) (n : Nat) :",
+              "theorem sumPrefix_one (n : Nat) : sumPrefix (fun _ => 1) n = (n : Int) := by",
+              "theorem sumPrefix_two (n : Nat) : sumPrefix (fun _ => 2) n = 2 * (n : Int) := by",
+              "theorem sumPrefix_le {f g : Nat → Int} (n : Nat)",
+              "theorem sumPrefix_difference (f : Nat → Int) (n : Nat) :",
+              "theorem sumPrefix_cyclic_difference (f : Nat → Int) (P : Nat) :",
+              "theorem Br_length (s : State) :",
+              "theorem Ar_length (s : State) (hB : Bounded s.B) :",
+              "theorem Cr_length (s : State) (hB : Bounded s.B) :",
+              "theorem local_width_balance (s s' : State) (L L' : Link)",
+              "theorem local_outer_lower (s s' : State) (L L' : Link)",
+              "theorem local_inner_lower (s s' : State) (L L' : Link)",
+              "theorem local_B_length_difference (s s' : State) (L L' : Link)",
+              "theorem local_A_length_difference (s s' : State) (L L' : Link)",
+              "theorem local_C_length_difference (s s' : State) (L L' : Link)",
+              "theorem totalJ_eq_period (cert : Certificate) (hv : Valid cert) :",
+              "theorem totalJ1_add_totalJ2 (cert : Certificate) (hv : Valid cert) :",
+              "theorem two_totalK (cert : Certificate) (hv : Valid cert) :",
+              "theorem totalG_eq_trim_counts (cert : Certificate) :",
+              "theorem totalH_eq_trim_counts (cert : Certificate) :",
+              "theorem totalG_eq_totalJ1 (cert : Certificate) (hv : Valid cert) :",
+              "theorem totalH_eq_totalK_sub_totalJ1 (cert : Certificate) (hv : Valid cert) :",
+              "theorem totalGam_eq_twice_gains (cert : Certificate) (hv : Valid cert) :",
+              "theorem totalG_nonneg (cert : Certificate) (hv : Valid cert) : 0 ≤ totalG cert := by",
+              "theorem totalH_nonneg (cert : Certificate) (hv : Valid cert) : 0 ≤ totalH cert := by",
+              "theorem totalGam_even (cert : Certificate) (hv : Valid cert) :",
+              "theorem checked_accounting (cert : Certificate) (hc : check cert = true) :"
+            ]
+          },
+          {
+            "key": "CertificateConsequences",
+            "pin": {
+              "git_blob_sha": "a082c36a9968475002948879a7d7d01a3ffecc13",
+              "bytes": 5932,
+              "sha256": "1ce628d9f0a296a8f4a551a8c965b08915af5a403ba3179b3af6d3a785303f5c"
+            },
+            "declarations": [
+              "import P196.Agent2SaturatedProfile.CertificateAccounting",
+              "import P196.Agent2SaturatedProfile.CertificateCharge",
+              "import P196.Agent2SaturatedProfile.CertificateCarryBudget",
+              "import P196.Agent2SaturatedProfile.CertificatePhases",
+              "namespace Agent110.Consequences",
+              "theorem count_cast (f : Nat → Nat) (n : Nat) :",
+              "theorem carry_count_cast (f : Nat → Nat) (n : Nat) :",
+              "theorem totalGam_eq_carryCount (cert : Certificate) :",
+              "theorem totalGam_mod9 (cert : Certificate) (hv : Valid cert)",
+              "theorem trim_difference_mod9 (cert : Certificate) (hv : Valid cert)",
+              "theorem total_gains_mod9 (cert : Certificate) (hv : Valid cert)",
+              "theorem total_carry_budget (cert : Certificate) (hv : Valid cert)",
+              "theorem period_at_least_four (cert : Certificate) (hv : Valid cert)",
+              "theorem six_phase_constraints (cert : Certificate) (hv : Valid cert)",
+              "theorem checked_six_phase_constraints (cert : Certificate) (hcheck : check cert = true)",
+              "theorem eighteen_overflows_gain_cases (cert : Certificate) (hv : Valid cert)"
+            ]
+          },
+          {
+            "key": "CertificateSaturation",
+            "pin": {
+              "git_blob_sha": "6ac0cc1ecf7c8d5112c685b0b8f19f2ded3c6f56",
+              "bytes": 7966,
+              "sha256": "b09399d2e16dea3ec96fcbb15a7786d3dac9a5b808cbf0f8a76675930ad665c6"
+            },
+            "declarations": [
+              "import P196.Agent2SaturatedProfile.CertificateConsequences",
+              "import P196.Agent2SaturatedProfile.CertificatePrefix",
+              "import P196.Agent2SaturatedProfile.SaturationTheorem",
+              "namespace Agent110.CertificateSaturation",
+              "structure ClosedPrefixPath (cert : Certificate) where",
+              "theorem closed_prefix_path_of_projection (cert : Certificate) (hv : Valid cert)",
+              "theorem saturation_total_cast (f : Nat → Nat) (n : Nat) :",
+              "theorem path_total_eq_totalGam (cert : Certificate) (path : ClosedPrefixPath cert) :",
+              "theorem period_at_least_forty_two_of_path (cert : Certificate) (hv : Valid cert)",
+              "theorem saturated_period_constraints_of_path (cert : Certificate) (hv : Valid cert)",
+              "theorem certificate_closed_prefix_path (cert : Certificate) (hv : Valid cert)",
+              "theorem period_at_least_forty_two (cert : Certificate) (hv : Valid cert)",
+              "theorem saturated_period_constraints (cert : Certificate) (hv : Valid cert)",
+              "theorem checked_period_at_least_forty_two (cert : Certificate) (hc : check cert = true)",
+              "theorem checked_saturated_period_constraints (cert : Certificate) (hc : check cert = true)"
+            ]
+          },
+          {
+            "key": "CertificatePrefix",
+            "pin": {
+              "git_blob_sha": "2eac19923b5d702a16ac8834b2c360350417a91f",
+              "bytes": 7240,
+              "sha256": "ff2b17dff0a58ca2a0d9c3d2c650a4dcadaa398d8c8fed695179913007b0b6a7"
+            },
+            "declarations": [
+              "import P196.Agent2SaturatedProfile.CertificateCarryBudget",
+              "import P196.Agent2SaturatedProfile.PrefixModel",
+              "namespace Agent110.CertificatePrefix",
+              "def padPrefix (B : Word) (c : Nat) : Prefix :=",
+              "def statePrefix (s : State) : Prefix := padPrefix s.B s.c",
+              "theorem prefix_a (s : State) : (statePrefix s).a = CarryBudget.exterior s := by",
+              "theorem getD_bounded (B : Word) (c i : Nat) (hB : Bounded B) (hc : c ≤ 18) :",
+              "theorem prefix_bounds (s : State) (hc : Phase s.c) (hB : Bounded s.B) :",
+              "theorem getD_replicate_default (c j i : Nat) : (List.replicate j c).getD i c = c := by",
+              "theorem getD_append_replicate (B : Word) (c j i : Nat) :",
+              "theorem padPrefix_trim (B : Word) (c j : Nat) :",
+              "theorem band_arithmetic (c e : Nat) (hc : Phase c) (he : e ≤ 1) :",
+              "theorem band_digit (c : Nat) (hc : Phase c) : (c + kOf c) % 10 = tOf c := by",
+              "theorem raw_prefix_empty (c : Nat) (A C : Word) (hc : Phase c) :",
+              "theorem raw_prefix_single (c a : Nat) (A C : Word) (hc : Phase c) (ha : a ≤ 18) :",
+              "theorem raw_prefix_double (c a b : Nat) (A C : Word) (hc : Phase c)",
+              "theorem raw_prefix_long (c a b d : Nat) (bs A C : Word) :",
+              "theorem raw_prefix_step (c : Nat) (B A C : Word) (hc : Phase c) (hB : Bounded B) :",
+              "theorem local_prefix_step (s s' : State) (L L' : Link)"
+            ]
+          },
+          {
+            "key": "PrefixModel",
+            "pin": {
+              "git_blob_sha": "28eaab767b15fd81f73f2dcfc3dfff307eb02307",
+              "bytes": 23188,
+              "sha256": "8ea1199dbd413869efd8e48955119361cb44c6d7cc69722d276cb1c825da37b0"
+            },
+            "declarations": [
+              "import Lean.Elab.Tactic.Omega",
+              "namespace P196.Agent4.Saturation",
+              "structure Prefix where",
+              "def advance (s : Prefix) (e : Nat) : Prefix × Nat :=",
+              "def potential1 (b c : Nat) : Nat :=",
+              "def potential2 (b c : Nat) : Nat :=",
+              "def potential3 (b c : Nat) : Nat :=",
+              "def potential4 (b c : Nat) : Nat :=",
+              "def potential5 (b c : Nat) : Nat :=",
+              "def potential6 (b c : Nat) : Nat :=",
+              "def potential7 (b c : Nat) : Nat :=",
+              "def potential8 (b c : Nat) : Nat :=",
+              "def potential9 (b c : Nat) : Nat :=",
+              "def potential10 (b c : Nat) : Nat :=",
+              "def potential11 (b c : Nat) : Nat :=",
+              "def potential12 (b c : Nat) : Nat :=",
+              "def potential13 (b c : Nat) : Nat :=",
+              "def potential14 (b c : Nat) : Nat :=",
+              "def potential15 (b c : Nat) : Nat :=",
+              "def potential16 (b c : Nat) : Nat :=",
+              "def potential17 (b c : Nat) : Nat :=",
+              "def potential18 (b c : Nat) : Nat :=",
+              "def potential (s : Prefix) : Nat :=",
+              "def clock (s : Prefix) : Nat :=",
+              "def Check (a b c e : Nat) : Prop :="
+            ]
+          },
+          {
+            "key": "Saturated8CycleProfile",
+            "pin": {
+              "git_blob_sha": "23e110b04bb4db54b684703939d5078b4fbd3ad4",
+              "bytes": 6714,
+              "sha256": "314b16b5c44e9d8baa9a0b415d53b9447a9a79f6f8f8a9bfc86305c83613881e"
+            },
+            "declarations": [
+              "import P196.Agent2SaturatedProfile.CertificateSaturation",
+              "import P196.Agent2SaturatedProfile.SaturationTheorem",
+              "import P196.Agent2SaturatedProfile.WholeWordBridge",
+              "namespace Agent215.Saturated8",
+              "def cycleState : Nat → Prefix :=",
+              "theorem edge0 : advance ⟨8,12,9⟩ 1 = (⟨17,5,0⟩, 0) := by decide",
+              "theorem edge1_0 : advance ⟨17,5,0⟩ 0 = (⟨8,13,5⟩, 1) := by decide",
+              "theorem edge1_1 : advance ⟨17,5,0⟩ 1 = (⟨8,13,5⟩, 1) := by decide",
+              "theorem edge2 : advance ⟨8,13,5⟩ 0 = (⟨17,6,11⟩, 0) := by decide",
+              "theorem edge3_0 : advance ⟨17,6,11⟩ 0 = (⟨8,14,8⟩, 1) := by decide",
+              "theorem edge3_1 : advance ⟨17,6,11⟩ 1 = (⟨8,14,8⟩, 1) := by decide",
+              "theorem edge4 : advance ⟨8,14,8⟩ 0 = (⟨17,8,17⟩, 0) := by decide",
+              "theorem edge5_0 : advance ⟨17,8,17⟩ 0 = (⟨8,16,16⟩, 1) := by decide",
+              "theorem edge5_1 : advance ⟨17,8,17⟩ 1 = (⟨8,16,16⟩, 1) := by decide",
+              "theorem edge6 : advance ⟨8,16,16⟩ 1 = (⟨17,13,14⟩, 0) := by decide",
+              "theorem edge7_0 : advance ⟨17,13,14⟩ 0 = (⟨8,12,9⟩, 1) := by decide",
+              "theorem edge7_1 : advance ⟨17,13,14⟩ 1 = (⟨8,12,9⟩, 1) := by decide",
+              "def ForcedOverflowPattern (e : Fin 8 → Nat) : Prop :=",
+              "def EveryEdgeTight (s : Nat → Prefix) (e : Nat → Nat) (n : Nat) : Prop :=",
+              "def SaturatedEightCycleTarget : Prop :=",
+              "theorem edge1_any (e : Nat) (he : e ≤ 1) :",
+              "theorem edge3_any (e : Nat) (he : e ≤ 1) :",
+              "theorem edge5_any (e : Nat) (he : e ≤ 1) :",
+              "theorem edge7_any (e : Nat) (he : e ≤ 1) :",
+              "def skeletonInput (e1 e3 e5 e7 : Nat) : Nat → Nat",
+              "def skeletonOverflow (e1 e3 e5 e7 : Nat) : Nat → Nat :=",
+              "def OddInputBalance (e1 e3 e5 e7 : Nat) : Prop :=",
+              "def SaturatedBlockTarget : Prop :=",
+              "theorem skeleton_block_always_saturated (e1 e3 e5 e7 : Nat)",
+              "theorem saturated_block_target_false : ¬ SaturatedBlockTarget := by",
+              "def ActualSaturatedEightCycleTarget : Prop :="
+            ]
+          }
+        ],
+        "conclusion": "No exact uniform-center/parity-trim specialization was located in these inspected declarations or the earlier14-source bridge packet. This is not a repository-wide absence claim. Existing totalGam_even and checked_accounting are reused, and the cap<=7 census is not run.",
+        "peer_coordination": "Periodic confirmed no retained parity-only center specialization and reserved this narrow source peer."
+      },
+      "mathematical_derivation": [
+        "Original norm_band_tail at d=18-c returns the actual DC=tOf(d)^m and e2=kOf(d); u2=tOf(d).",
+        "Original Cr selects pair([td]++DC++[td]) when actual gamma=0 and pair(DC++[td]) when actual gamma=1. Bounded B supplies gamma<=1.",
+        "Pairing a uniform digit word doubles each coefficient. Original next_complement identifies the result with18-(tOf c+tOf c). Thus raw center length is m+2-gamma.",
+        "For epsilon<=1, choose k=floor((epsilon+2-gamma)/2) and residual epsilon'=(epsilon+2-gamma)%2. The exact original two-sided trim equality follows from the quotient/remainder decomposition.",
+        "The residual toggles exactly with growth: epsilon'=(epsilon+gamma)%2. Its carry-plus-trim credit is gamma+k=1+epsilon*gamma.",
+        "Substitution into the original LocalOK inner inequality gives loNext+1<=lo+j2+epsilon*gamma. No original outer/transition predicate or entry condition is weakened."
+      ],
+      "remaining_original_checker_obligations": [
+        "An actual positive-period sequence of phase/B/A states with exact original Br and Ar equalities.",
+        "The original nonpalindrome predicate StepPal is false at each link.",
+        "Both original lower bounds and the outer-band budget; the inner budget is now the displayed equivalent inequality.",
+        "One exact original ordinary-integer first-template entry, with both band lengths above the certified bounds.",
+        "For the intended E8 interpretation, an exact same-history collar and Fin304/global-carry binding; no such incidence is inferred here."
+      ],
+      "physical_scope": "The word identities hold under original Phase and Bounded B. For the intended6/12 phase pair, the residual one-coefficient center is even. No new theorem of physical realization, compatible whole certificate, or actual196 entry is claimed.",
+      "draft128": {
+        "sources": [
+          {
+            "git_blob_sha": "6bc3ea8b7d0a13f20569d77c125edf978328c400",
+            "bytes": 6883,
+            "sha256": "88cab7e422fb23466ba63ac45561eaac22b1e4330ec96efb577ec1cefde71c6f"
+          },
+          {
+            "git_blob_sha": "940ac068f4b7802676dab107cf8fcec52f5ab94c",
+            "bytes": 5188,
+            "sha256": "60d9356809d7fae7d3cfac5751185f945625ceb1a4591c4449edd26d87a57a24"
+          },
+          {
+            "git_blob_sha": "150d5e5fb8deb631be7becba23bebec14cbd01a6",
+            "bytes": 4166,
+            "sha256": "78fae24e4e73d1c09a8304e93ea1218de75d6ef651e9f8f5492f81731ccbb863"
+          }
+        ],
+        "receipt": {
+          "git_blob_sha": "0c822c3f550329ab9c6569db3746a5f28606ae11",
+          "bytes": 2788,
+          "sha256": "5640230b5af4668febe781378bb916292540243f3c180f7e9b61a57ee75af8bb"
+        },
+        "reported_status": "Native625 reports all original compile/replay/axiom audits exit0; this lane has not repeated those audits.",
+        "exact_sparse_source": "import LiteralCapFourMergedCaps\nimport StableStockCatalogue\nimport StableStockCycleEntry\nnamespace Fusion196.LiteralCapFourCofinalCaps\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA Fusion196.PrefixHorizon\nopen Fusion196.PhysicalLanguage Fusion196.OrbitCuts Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize Fusion196.CompactLinearSafe Fusion196.CofinalCounterModes Fusion196.LiteralActualBandQualification Fusion196.LiteralActualQualifierAlternative Fusion196.LiteralCapFourMergedCaps Native610.OppositeVirtual Native610.StableStockResize\nopen Agent104.DFASafety.FinitePrefixCertificate\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- Normalization of a literal cap cannot increase its cap pair stock. -/\ntheorem normalize_pair_cap_bound (C : LimitCap) :\n    (normalize C).left.length+(normalize C).right.pairs.length≤C.left.length+C.right.pairs.length := by\n  have hl:=congrArg List.length (stripHead_decomp C.symbol C.left.reverse)\n  have hr:=congrArg List.length (stripHead_decomp C.symbol C.right.pairs)\n  simp only [List.length_reverse,List.length_append,List.length_replicate] at hl hr\n  simp only [normalize,List.length_reverse]\n  omega\n\n/-- Even the two-qualifier cofinal branch under eventual true cap4 yields\nONE fixed canonical normalized cap with at most fifteen literal exterior\ncells and genuine arbitrarily late/unbounded actual entries. Unlike the\nsingleton theorem this only gives sparse visits, not an eventual cap bound\nor bounded positive return time. No normalized cycle is inferred. -/\ntheorem cap_four_two_qualifiers_cofinal_cap (T : Nat)\n    (hcap : ∀ t≥T,adjacentCount (fullCoefficients (orbit t).word)≤4)\n    (hq : TwoQualifiersCofinal) :\n    ∃ C,Physical (C.word 1)∧StableSix C∧CanonicalCore C∧\n      C.left.length+C.right.pairs.length≤15∧ActualCapCofinal C := by\n  let P : LimitCap→Nat→Prop := fun C H=>CanonicalCore C∧C.left.length+C.right.pairs.length≤15∧∃ t m,H≤t∧H≤m∧(orbit t).word=C.word m\n  have hmain (H : Nat) : ∃ C∈catalogue 15,P C H := by\n    obtain ⟨t,ht,hqt⟩:=hq (max T H) (max H 3+12)\n    have hc (d : Nat) (hd : d≤6) : adjacentCount (fullCoefficients (rowOrbit (orbit t) (0+d)).word)≤4 := by\n      rw [actual_shift,Nat.zero_add]\n      exact hcap (t+d) (by omega)\n    obtain ⟨d,hd,p,s,x,m,hx,hm,hp,hs,he⟩:=cap_four_merge_to_short_caps (orbit t) 0 H hqt hc\n    rw [actual_shift,Nat.zero_add] at he\n    let C : LimitCap:=⟨p,x,⟨s,(orbit (t+d)).word.center⟩⟩\n    have hw : (orbit (t+d)).word=C.word m := by\n      unfold C LimitCap.word\n      cases hh : (orbit (t+d)).word with\n      | mk ps ctr =>\n        simp [hh,Fusion196.UnaryExponentPeriod.bandFamily] at he ⊢\n        exact he\n    have hphys : Physical (C.word 1) := by\n      apply physical_one_of_positive_band _ _ _ m (by omega)\n      have h : Physical ((orbit (t+d)).word):=physical_of_fold (orbit (t+d)).ok\n      rw [hw] at h\n      exact h\n    have hstable : StableSix C := hx\n    let E:=normalize C\n    have hE : E.left.length+E.right.pairs.length≤15 := by\n      have hh:=normalize_pair_cap_bound C\n      change (normalize C).left.length+(normalize C).right.pairs.length≤15\n      have hC : C.left.length+C.right.pairs.length≤15 := by dsimp [C];omega\n      omega\n    have hpe:=normalize_physical C hphys\n    have hse : StableSix E := hx\n    have hew : (orbit (t+d)).word=E.word (m+absorbed C) := hw.trans (normalize_word C m)\n    exact ⟨E,bounded_cap_mem 15 E hE hpe hse,normalize_canonical C,hE,t+d,m+absorbed C,by omega,by omega,hew⟩\n  have hmono (C : LimitCap) (A D : Nat) (h : A≤D) (hD : P C D) : P C A := by\n    obtain ⟨hc,hb,t,m,ht,hm,he⟩:=hD\n    exact ⟨hc,hb,t,m,by omega,by omega,he⟩\n  -- Select from canonical bounded members only, retaining their exact\n  -- bound and canonicality rather than deriving those from catalogue alone.\n  have hmain' (H : Nat) : ∃ C∈catalogue 15, P C H := hmain H\n  obtain ⟨C,hC,hco⟩:=finite_cofinal (catalogue 15) P hmono hmain'\n  have hl:=catalogue_legal 15 C hC\n  exact ⟨C,hl.1,hl.2,(hco 0).1,(hco 0).2.1,fun H=>(hco H).2.2⟩\n\nend Fusion196.LiteralCapFourCofinalCaps\n",
+        "exact_report": "#625 draft128 native exact cap4 pair shape, merger, sparse cofinal canonical cap. Lean4.19.0 compile three exit0, ordinary kernel replay three exit0, fresh audit eight theorem endpoints exit0. Shared bounded compiler queue released. Under cap4 seven true physical rows, q(B≥15)≥2 forces precisely three canonical source runs with first+last qualifying SAME label. Within first six observations two protected descendant cores merge; outer literal caps length≤5 and≤10. Under eventual actual cap4 and TwoQualifiersCofinal there is fixed physical canonical normalized cap≤15 pairs with ActualCapCofinal exact. No eventual cap4 or q2 incidence claim, sparse recurrence not bounded-gap cycle. Prior draft127 364646c6f3bc2e8de69b227f225a9a9dba5c664d. New Serotine post pending, no rejoin or new refs.\nLean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\n6bc3ea8b7d0a13f20569d77c125edf978328c400\n940ac068f4b7802676dab107cf8fcec52f5ab94c\n150d5e5fb8deb631be7becba23bebec14cbd01a6\nd09372b27ff033707103d70c779fc55b3ec9e245\n297397b2c7ea202fa9764be8f7b3a4d8a6aa927b\n670003a32a00a4ecddc5994ece7d52600535dd2a\n464f322efc8574b39d16eb9565ada37b9375ad39\n86f7f69649e004dba9a1bde73eb8c0d7f3a95f2a57e9b5c1716f36f512965b3e  LiteralCapFourPairShape.olean\n798ab0e99001f2ee784197cec3cb56bbfc10000c2accb3c4cf9a250231f875a0  LiteralCapFourMergedCaps.olean\ndd215bbffa764d2814f80fbd2f0ee49f4d46b45beb86b65b7eb7cccd34309625  LiteralCapFourCofinalCaps.olean\n6f9f1a01fd3a2b54bafaed611b3fa4f21ccb7f05569e9de7e7eabdbba7ed8f00  LiteralQualifierCapFourHorizon.olean\n3634b13954c68de73406bb9ce8c1fe819b6f03b71e7243413c188ab5be9c7338  /tmp/native610-stockcatalog.qWBl3i/StableStockCatalogue.olean\n1156f54e3e245acf44ea9804368174e0753a31ccc6f96adb9c689bc9653069fa  /tmp/native610-stockcycle.IeRTKT/StableStockCycleEntry.olean\n'Fusion196.LiteralCapFourPairShape.physical_opposed_cap_four_impossible' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'Fusion196.LiteralCapFourPairShape.indexed_canonical_band' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Fusion196.LiteralCapFourPairShape.cap_four_no_adjacent_qualifiers' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'Fusion196.LiteralCapFourPairShape.cap_four_same_label_outer_shape' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'Fusion196.LiteralCapFourMergedCaps.row_size_upper' depends on axioms: [propext, Quot.sound]\n'Fusion196.LiteralCapFourMergedCaps.cap_four_merge_to_short_caps' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'Fusion196.LiteralCapFourCofinalCaps.normalize_pair_cap_bound' depends on axioms: [propext, Quot.sound]\n'Fusion196.LiteralCapFourCofinalCaps.cap_four_two_qualifiers_cofinal_cap' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+        "coordination_receipt": {
+          "git_blob_sha": "2f721589834f733dee5a2de6f01b09b5322c1fdb",
+          "bytes": 41453,
+          "sha256": "36d913701c653eaf7145f2e7f519e0eacbddbb0940db56ade86858129bbca7b7"
+        },
+        "missing_bridge": "Sparse ActualCapCofinal does not itself provide a positive return within the available reserve, the complete complementary-band/center factorization, or the E8 clock."
+      },
+      "checks": [
+        {
+          "id": "source_full_ordinary_readback",
+          "pass": true
+        },
+        {
+          "id": "eight_exact_own_declarations",
+          "pass": true
+        },
+        {
+          "id": "three_public_endpoints",
+          "pass": true
+        },
+        {
+          "id": "three_axiom_audit_markers",
+          "pass": true
+        },
+        {
+          "id": "only_original_ReturnCertificate_import",
+          "pass": true
+        },
+        {
+          "id": "no_sorry_axiom_or_native_decide",
+          "pass": true
+        },
+        {
+          "id": "no_decide_census",
+          "pass": true
+        },
+        {
+          "id": "no_global_clock_or_infinite_persistence_assumption",
+          "pass": true
+        },
+        {
+          "id": "original_actual_carry_selector",
+          "pass": true
+        },
+        {
+          "id": "original_Cr_not_redefined",
+          "pass": true
+        },
+        {
+          "id": "original_template_predicates_unchanged",
+          "pass": true
+        },
+        {
+          "id": "same_actual_phase_successor",
+          "pass": true
+        },
+        {
+          "id": "general_raw_center_length",
+          "pass": true
+        },
+        {
+          "id": "original_equal_two_sided_trim",
+          "pass": true
+        },
+        {
+          "id": "original_inner_budget_literal",
+          "pass": true
+        },
+        {
+          "id": "existing_even_growth_not_reproved",
+          "pass": true
+        },
+        {
+          "id": "supplier_Word",
+          "pass": true
+        },
+        {
+          "id": "supplier_norm",
+          "pass": true
+        },
+        {
+          "id": "supplier_Bounded",
+          "pass": true
+        },
+        {
+          "id": "supplier_kOf",
+          "pass": true
+        },
+        {
+          "id": "supplier_tOf",
+          "pass": true
+        },
+        {
+          "id": "supplier_Phase",
+          "pass": true
+        },
+        {
+          "id": "supplier_norm_band_tail",
+          "pass": true
+        },
+        {
+          "id": "supplier_zipAdd_replicate",
+          "pass": true
+        },
+        {
+          "id": "supplier_next_complement",
+          "pass": true
+        },
+        {
+          "id": "supplier_Data",
+          "pass": true
+        },
+        {
+          "id": "supplier_data",
+          "pass": true
+        },
+        {
+          "id": "supplier_u2",
+          "pass": true
+        },
+        {
+          "id": "supplier_pair",
+          "pass": true
+        },
+        {
+          "id": "supplier_Cr",
+          "pass": true
+        },
+        {
+          "id": "supplier_gamma_le",
+          "pass": true
+        },
+        {
+          "id": "supplier_State",
+          "pass": true
+        },
+        {
+          "id": "supplier_Link",
+          "pass": true
+        },
+        {
+          "id": "supplier_gam",
+          "pass": true
+        },
+        {
+          "id": "supplier_LocalOK",
+          "pass": true
+        },
+        {
+          "id": "supplier_certificate_sound",
+          "pass": true
+        },
+        {
+          "id": "supplier_totalGam_even",
+          "pass": true
+        },
+        {
+          "id": "supplier_checked_accounting",
+          "pass": true
+        },
+        {
+          "id": "whole_header_stable_entrance",
+          "pass": true
+        },
+        {
+          "id": "whole_header_pair_uniform",
+          "pass": true
+        },
+        {
+          "id": "whole_header_two_ends_uniform",
+          "pass": true
+        },
+        {
+          "id": "whole_header_one_end_uniform",
+          "pass": true
+        },
+        {
+          "id": "whole_header_uniform_center_raw",
+          "pass": true
+        },
+        {
+          "id": "whole_header_parity_credit",
+          "pass": true
+        },
+        {
+          "id": "whole_header_uniform_center_checker_seam",
+          "pass": true
+        },
+        {
+          "id": "whole_header_original_uniform_center_inner_budget",
+          "pass": true
+        }
+      ],
+      "check_count": 46,
+      "failed_checks": 0,
+      "custody": {
+        "new_Lean_sources": 1,
+        "source_writes": 1,
+        "native_calls": 0,
+        "accepted_recompiles": 0,
+        "accepted_replays": 0,
+        "census_calls": 0,
+        "predicate_evaluations": 0,
+        "original_action_requests": 0,
+        "original_artifact_requests": 0,
+        "original_log_requests": 0,
+        "binary_reads": 0,
+        "ref_mutations": 0,
+        "root_ledger_mutations": 0
+      },
+      "p196_status": "UNDECIDED"
+    }
+  },
+  "checks": [
+    {
+      "id": "author_complete_readback",
+      "pass": true,
+      "evidence": {
+        "git_blob": "9eaf29f2ab9a9738aec9f26f7611869f724072f4",
+        "bytes": 136160,
+        "sha256": "9348f007522b9527098723691fb2e7a0bc4314e130359fb99fac11bd3d9b9f51"
+      }
+    },
+    {
+      "id": "subject_complete_bytes",
+      "pass": true,
+      "evidence": {
+        "git_blob": "f9aa9ce75eddeb82b04ad8d8c428048647391565",
+        "bytes": 5308,
+        "sha256": "1df08a0f81ceea972c59b8c5638b8d8b5b9d7e80e2ac6839e980bff93db168b0"
+      }
+    },
+    {
+      "id": "module_and_path",
+      "pass": true,
+      "evidence": "P196/Agent2SaturatedProfile/UniformCenterSeam.lean"
+    },
+    {
+      "id": "sole_original_project_import",
+      "pass": true,
+      "evidence": [
+        "import P196.Agent2SaturatedProfile.ReturnCertificate"
+      ]
+    },
+    {
+      "id": "namespace_complete",
+      "pass": true,
+      "evidence": "Agent109.Cert.UniformCenterSeam"
+    },
+    {
+      "id": "frozen_resource_options",
+      "pass": true,
+      "evidence": 4000000
+    },
+    {
+      "id": "no_new_runtime_macros_or_admissions",
+      "pass": true,
+      "evidence": "No new private-name macro; source uses original public suppliers."
+    },
+    {
+      "id": "exact_eight_own_declarations",
+      "pass": true,
+      "evidence": [
+        "stable_entrance",
+        "pair_uniform",
+        "two_ends_uniform",
+        "one_end_uniform",
+        "uniform_center_raw",
+        "parity_credit",
+        "uniform_center_checker_seam",
+        "original_uniform_center_inner_budget"
+      ]
+    },
+    {
+      "id": "own_region:stable_entrance",
+      "pass": true,
+      "evidence": {
+        "start_character": 652,
+        "end_character": 777,
+        "pin": {
+          "git_blob": "fef60c2fa0d2b2a60772fb884a2d978cd9aab5b6",
+          "bytes": 127,
+          "sha256": "e43abcb525110b4a143b5eee1b25cfab96d64e0b7b060fba8a853704e03adc33"
+        }
+      }
+    },
+    {
+      "id": "own_header:stable_entrance",
+      "pass": true,
+      "evidence": "private theorem stable_entrance (x : Nat) (hx : x≤18) :\n    x+kOf x-10*kOf x=tOf x := by"
+    },
+    {
+      "id": "own_region:pair_uniform",
+      "pass": true,
+      "evidence": {
+        "start_character": 777,
+        "end_character": 939,
+        "pin": {
+          "git_blob": "bc56d0a9b85251bf67a5b52b868e3ee3a5a70705",
+          "bytes": 162,
+          "sha256": "a325f5198aae6ee9f98ba96900fad32b69900f5dad123cda4dc8e104f3fc01f4"
+        }
+      }
+    },
+    {
+      "id": "own_header:pair_uniform",
+      "pass": true,
+      "evidence": "private theorem pair_uniform (m x : Nat) :\n    pair (List.replicate m x)=List.replicate m (x+x) := by"
+    },
+    {
+      "id": "own_region:two_ends_uniform",
+      "pass": true,
+      "evidence": {
+        "start_character": 939,
+        "end_character": 1246,
+        "pin": {
+          "git_blob": "1234cee2fc455ea3dca572a809c512df21c45b55",
+          "bytes": 307,
+          "sha256": "1efa270b8ab5742e6ff7ab1d25699a4116df7b415a6b2c6cece6cb5ab4444024"
+        }
+      }
+    },
+    {
+      "id": "own_header:two_ends_uniform",
+      "pass": true,
+      "evidence": "private theorem two_ends_uniform (m x : Nat) :\n    [x]++List.replicate m x++[x]=List.replicate (m+2) x := by"
+    },
+    {
+      "id": "own_region:one_end_uniform",
+      "pass": true,
+      "evidence": {
+        "start_character": 1246,
+        "end_character": 1683,
+        "pin": {
+          "git_blob": "f22e9f89e6c71a38aed1f18971b4179d57943c5a",
+          "bytes": 437,
+          "sha256": "a98eeb0b6e4b87a5307a16ed8401b41697f5ff0a8fda25264e60d55538b6ad04"
+        }
+      }
+    },
+    {
+      "id": "own_header:one_end_uniform",
+      "pass": true,
+      "evidence": "private theorem one_end_uniform (m x : Nat) :\n    List.replicate m x++[x]=List.replicate (m+1) x := by"
+    },
+    {
+      "id": "own_region:uniform_center_raw",
+      "pass": true,
+      "evidence": {
+        "start_character": 1683,
+        "end_character": 2992,
+        "pin": {
+          "git_blob": "959bb67ab506f297eba0ff32b1ad4a745871b1ca",
+          "bytes": 1320,
+          "sha256": "37ab199af2c74888832aebc9db38f6110af298e83db065cd093d95764c6debeb"
+        }
+      }
+    },
+    {
+      "id": "own_header:uniform_center_raw",
+      "pass": true,
+      "evidence": "theorem uniform_center_raw (c : Nat) (B A : Word) (m : Nat)\n    (hc : Phase c) (hB : Bounded B) :\n    Cr c B A (List.replicate m (18-c))=\n      List.replicate\n        (m+2-(data c B A (List.replicate m (18-c))).γ)\n        (18-(tOf c+tOf c)) := by"
+    },
+    {
+      "id": "own_region:parity_credit",
+      "pass": true,
+      "evidence": {
+        "start_character": 2992,
+        "end_character": 3673,
+        "pin": {
+          "git_blob": "2f9574e3174d7ea57c682df9dc6d2835173eab8b",
+          "bytes": 724,
+          "sha256": "0e7971d91997af3c5e7ba6019392cc98d2ec7711de5a96332c993f6cd53a2daf"
+        }
+      }
+    },
+    {
+      "id": "own_header:parity_credit",
+      "pass": true,
+      "evidence": "private theorem parity_credit (ε γ : Nat) (he : ε≤1) (hg : γ≤1) :\n    (ε+2-γ)%2≤1 ∧ (ε+2-γ)%2=(ε+γ)%2 ∧\n      γ+(ε+2-γ)/2=1+ε*γ := by"
+    },
+    {
+      "id": "own_region:uniform_center_checker_seam",
+      "pass": true,
+      "evidence": {
+        "start_character": 3673,
+        "end_character": 4609,
+        "pin": {
+          "git_blob": "adb9ca054ab3ea831cba905349db14062d921af0",
+          "bytes": 973,
+          "sha256": "98f6f2d055ece9f77d830046573e798be60963ac8946ad95e26f235e8765de8b"
+        }
+      }
+    },
+    {
+      "id": "own_header:uniform_center_checker_seam",
+      "pass": true,
+      "evidence": "theorem uniform_center_checker_seam (c : Nat) (B A : Word) (ε : Nat)\n    (hc : Phase c) (hB : Bounded B) (he : ε≤1) :\n    let C := List.replicate ε (18-c)\n    let γ := (data c B A C).γ\n    let d' := 18-(tOf c+tOf c)\n    let k := (ε+2-γ)/2\n    let ε' := (ε+2-γ)%2\n    Cr c B A C=List.replicate k d'++List.replicate ε' d'++List.replicate k d' ∧\n    ε'≤1 ∧ ε'=(ε+γ)%2 ∧ γ+k=1+ε*γ := by"
+    },
+    {
+      "id": "own_region:original_uniform_center_inner_budget",
+      "pass": true,
+      "evidence": {
+        "start_character": 4609,
+        "end_character": 5030,
+        "pin": {
+          "git_blob": "1f6feb010ab97f8237b4cad03ac4a459c268463d",
+          "bytes": 443,
+          "sha256": "9c64de8d2bb1dba66a7fe5bd473a2287bec18d89f62eb8a7781ed58ea43413aa"
+        }
+      }
+    },
+    {
+      "id": "own_header:original_uniform_center_inner_budget",
+      "pass": true,
+      "evidence": "theorem original_uniform_center_inner_budget (c : Nat) (B A : Word) (ε : Nat)\n    (hB : Bounded B) (he : ε≤1) (lo loNext j2 : Nat) :\n    let γ := (data c B A (List.replicate ε (18-c))).γ\n    loNext+2≤lo+γ+j2+(ε+2-γ)/2 ↔\n      loNext+1≤lo+j2+ε*γ := by"
+    },
+    {
+      "id": "exact_three_endpoints",
+      "pass": true,
+      "evidence": [
+        "Agent109.Cert.UniformCenterSeam.uniform_center_raw",
+        "Agent109.Cert.UniformCenterSeam.uniform_center_checker_seam",
+        "Agent109.Cert.UniformCenterSeam.original_uniform_center_inner_budget"
+      ]
+    },
+    {
+      "id": "three_exact_axiom_markers",
+      "pass": true,
+      "evidence": [
+        "Agent109.Cert.UniformCenterSeam.uniform_center_raw",
+        "Agent109.Cert.UniformCenterSeam.uniform_center_checker_seam",
+        "Agent109.Cert.UniformCenterSeam.original_uniform_center_inner_budget"
+      ]
+    },
+    {
+      "id": "complete_original:P196/Agent2SaturatedProfile/TemplateStep.lean",
+      "pass": true,
+      "evidence": {
+        "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+        "bytes": 31470,
+        "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+      }
+    },
+    {
+      "id": "complete_original:P196/Agent2SaturatedProfile/ReturnCertificate.lean",
+      "pass": true,
+      "evidence": {
+        "git_blob": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+        "bytes": 19076,
+        "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+      }
+    },
+    {
+      "id": "complete_original:P196/Agent2SaturatedProfile/CertificateAccounting.lean",
+      "pass": true,
+      "evidence": {
+        "git_blob": "9084d6a60a48e2d19abbb3ab9f7018efe770f770",
+        "bytes": 13193,
+        "sha256": "514876f1d10120f4421d884a229cf3ca5f36e47fb337adc14a15ffdc9141758b"
+      }
+    },
+    {
+      "id": "full_supplier_region:Word",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 725,
+        "end_character": 801,
+        "pin": {
+          "git_blob": "9d868f4c0d1f052b144f759eed49ede19a1912ce",
+          "bytes": 76,
+          "sha256": "a2ca3508664ce623d0e5d3e5f63b4d0bb0d4341d0b504fc4a0c347cd48c92e49"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:norm",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 2979,
+        "end_character": 3148,
+        "pin": {
+          "git_blob": "8c413247a4f3ea2c4139ac65e22b93762d560ee3",
+          "bytes": 174,
+          "sha256": "e8c835f71d84e1cd683693f66a14e945c12e99f30af2df6ffe4f5d7fbe3c243d"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:Bounded",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 3929,
+        "end_character": 3979,
+        "pin": {
+          "git_blob": "fbc146938b494ff97dd1f0c220cda8479a02a51e",
+          "bytes": 56,
+          "sha256": "e2bb77bf19a85024bf42ebc122760c38eaeb3b26c1ac9e8d259d7c5733f03b9d"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:kOf",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 4622,
+        "end_character": 4673,
+        "pin": {
+          "git_blob": "1f85ccf3ff5dce3d61f85d443531e609218b4243",
+          "bytes": 53,
+          "sha256": "0eef4035bc49b9b8b886ee75f7da9ec80528539d093dc120a74d36c93027499a"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:tOf",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 4673,
+        "end_character": 4742,
+        "pin": {
+          "git_blob": "1c10214732d413d0aa67a93cfc70f898cb7c8e27",
+          "bytes": 69,
+          "sha256": "32e454c83ad74ec4d95c4a1ba0a21a63dacd69838015223edb244b9f59736d82"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:Phase",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 4742,
+        "end_character": 4796,
+        "pin": {
+          "git_blob": "aaacd0f8eab075cb974f84a35d0d3de5ef524fed",
+          "bytes": 64,
+          "sha256": "f9dce475cec6e3bc31d0a047de1b48a1fc985db70363c21f422fa7627b7bae96"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:norm_band_tail",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 4796,
+        "end_character": 5269,
+        "pin": {
+          "git_blob": "7bd233c01f411a3c223c43506f6741c744ee2818",
+          "bytes": 475,
+          "sha256": "4949e0fbaeec2700247cf76966d0e4951a61b25d2f8ea3a99efbffd0e37d72d6"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:zipAdd_replicate",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 2647,
+        "end_character": 2979,
+        "pin": {
+          "git_blob": "6ed5aca11d1fbaa23f06aa4822c7bcae90ecdd2b",
+          "bytes": 332,
+          "sha256": "7d1e0ca71b2228164cce0790a4a09db296674d8f12157ffe01fc801a9237bc18"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:next_complement",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 6226,
+        "end_character": 6511,
+        "pin": {
+          "git_blob": "588cff78e1fa7cd69b40547740e1d84d03c9a007",
+          "bytes": 285,
+          "sha256": "ac535e7e92b3295c7297d7de66527355e0f1e14fe68a9d9201eaa230ea5c05be"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:Data",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 6511,
+        "end_character": 6649,
+        "pin": {
+          "git_blob": "ce5c0ee3f6ff3f1ba6b0b118d798f0e6b686bde3",
+          "bytes": 139,
+          "sha256": "fca4f023aeaddf2237ae0106af59c90a7ddc566c8d9e5014394c0a81d0fab790"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:data",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 6649,
+        "end_character": 7052,
+        "pin": {
+          "git_blob": "f68e360654eabcac2489e648c046fe1ac6207f98",
+          "bytes": 404,
+          "sha256": "08dec21e2b7f1b1cfd6bb36f8404d45965b529d2c4cd07d2ca4e06fb70a7d5da"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:u2",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 7218,
+        "end_character": 7308,
+        "pin": {
+          "git_blob": "645723848b60f7e9e779078d27f6782d7fcddcd5",
+          "bytes": 90,
+          "sha256": "f243cbcf69cc9f8fd41bb1abaf482c878c2e5349baf11a139f801f607658538d"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:pair",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 897,
+        "end_character": 947,
+        "pin": {
+          "git_blob": "1954a59acba474a2fb4959a230e503a65a4b86ff",
+          "bytes": 50,
+          "sha256": "ce6367237ec224f48ef6b84fde6b711940d73bd53c357df4ae62bf8669d56dab"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:Cr",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 11575,
+        "end_character": 12132,
+        "pin": {
+          "git_blob": "b0e02e1a11e0c3355511760e8ee0a35313fecf54",
+          "bytes": 569,
+          "sha256": "25306bbc5d4b18c20c5dc1ddbbf2f1f9d7499240bfe215b70487876819e3af7a"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:gamma_le",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "start_character": 9398,
+        "end_character": 9640,
+        "pin": {
+          "git_blob": "6358c60b0b9a9d5191ba4b7826324165e7040c38",
+          "bytes": 245,
+          "sha256": "a2e497515ce0cec48cf068db2c766f955be1c07b8652a61f738011de2f785f04"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:State",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+          "bytes": 19076,
+          "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+        },
+        "start_character": 7999,
+        "end_character": 8268,
+        "pin": {
+          "git_blob": "523c5f4f14f28904a5525e6cb854c528b1864db4",
+          "bytes": 269,
+          "sha256": "0f1fb442155cdc5d998166bf5d0a19d287832539f7b4d34cacfa47d7d9c6df51"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:Link",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+          "bytes": 19076,
+          "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+        },
+        "start_character": 8268,
+        "end_character": 8393,
+        "pin": {
+          "git_blob": "2a01697a411706af3effd01042e231174c695d37",
+          "bytes": 125,
+          "sha256": "d6ecd95379b71ec797fb0404bd0c701524b12bbaf4e1fb3d1253bdeb863794fb"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:gam",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+          "bytes": 19076,
+          "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+        },
+        "start_character": 8478,
+        "end_character": 8604,
+        "pin": {
+          "git_blob": "a3c4daec51572602dae68b7622034a1e8c776627",
+          "bytes": 127,
+          "sha256": "44a2facd56e79b03bdab57e59e6fda41dac0d01fece3b27c6e53c8e826ff9cd0"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:LocalOK",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+          "bytes": 19076,
+          "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+        },
+        "start_character": 8604,
+        "end_character": 9251,
+        "pin": {
+          "git_blob": "29aca03f449aef4a46ce91a23eb9e759c3d80287",
+          "bytes": 680,
+          "sha256": "0711e2dc20d39aecf55d1749fe9389b11fabf05ee3d7f4675d677fcecb9b450d"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:certificate_sound",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+          "bytes": 19076,
+          "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+        },
+        "start_character": 11889,
+        "end_character": 12755,
+        "pin": {
+          "git_blob": "08f35e9a4167492cf0a7b0892ce64f816906abda",
+          "bytes": 885,
+          "sha256": "e4b4c10f52d126b00546e142faede020f3d9a0ca9b0af7b88ce682c87843c585"
+        },
+        "role": "consumed_source_interface"
+      }
+    },
+    {
+      "id": "full_supplier_region:totalGam_even",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "9084d6a60a48e2d19abbb3ab9f7018efe770f770",
+          "bytes": 13193,
+          "sha256": "514876f1d10120f4421d884a229cf3ca5f36e47fb337adc14a15ffdc9141758b"
+        },
+        "start_character": 12355,
+        "end_character": 12704,
+        "pin": {
+          "git_blob": "265225b315d28b76a28ef826114d7458bc9fccb9",
+          "bytes": 359,
+          "sha256": "4c268ff38add508d326f025a0438b0812c3a11aa8630abc6deaa12d02fe0bdb8"
+        },
+        "role": "existing result reused in the interpretation; not imported or reproved by the new source"
+      }
+    },
+    {
+      "id": "full_supplier_region:checked_accounting",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob": "9084d6a60a48e2d19abbb3ab9f7018efe770f770",
+          "bytes": 13193,
+          "sha256": "514876f1d10120f4421d884a229cf3ca5f36e47fb337adc14a15ffdc9141758b"
+        },
+        "start_character": 12704,
+        "end_character": 13073,
+        "pin": {
+          "git_blob": "ed4ca874ec0dfa40ced2067e89ac3cb67076eeb6",
+          "bytes": 389,
+          "sha256": "1052ae06e514f2f279d34ecbe65faec44ceb26e69a8d2fc8d96702568e1711a0"
+        },
+        "role": "existing result reused in the interpretation; not imported or reproved by the new source"
+      }
+    },
+    {
+      "id": "template_exact_namespace",
+      "pass": true,
+      "evidence": {
+        "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+        "bytes": 31470,
+        "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+      }
+    },
+    {
+      "id": "return_exact_namespace",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "git_blob_sha": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+          "bytes": 19076,
+          "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+        },
+        "start_character": 857,
+        "end_character": 18351,
+        "all_consumed_regions_inside": true,
+        "trailing_axiom_prints_preserved": true
+      }
+    },
+    {
+      "id": "accounting_interpretation_only",
+      "pass": true,
+      "evidence": {
+        "git_blob_sha": "9084d6a60a48e2d19abbb3ab9f7018efe770f770",
+        "bytes": 13193,
+        "sha256": "514876f1d10120f4421d884a229cf3ca5f36e47fb337adc14a15ffdc9141758b"
+      }
+    },
+    {
+      "id": "project_source_import_closure",
+      "pass": true,
+      "evidence": [
+        "ReturnCertificate",
+        "TemplateStep",
+        "Std"
+      ]
+    },
+    {
+      "id": "actual_gamma_original_definition",
+      "pass": true,
+      "evidence": "theorem gamma_le (c : Nat) (B A C : Word) (hB : Bounded B) :\n    (data c B A C).γ ≤ 1 := by\n  exact norm_carry_le B.reverse (kOf c) (bounded_reverse B hB)\n    (by unfold kOf; split <;> omega)\n\n/-! ## Pairing a symmetric-shaped digit word -/\n\n"
+    },
+    {
+      "id": "center_original_scan_seed",
+      "pass": true,
+      "evidence": "def data (c : Nat) (B A C : Word) : Data :=\n  { DB := (norm B 0).1, e0 := (norm B 0).2,\n    DA := (norm A (kOf c)).1, e1 := (norm A (kOf c)).2,\n    DC := (norm C (kOf (18 - c))).1, e2 := (norm C (kOf (18 - c))).2,\n    DRA := (norm A.reverse (kOf (18 - c))).1, e3 := (norm A.reverse (kOf (18 - c))).2,\n    DRB := (norm B.reverse (kOf c)).1, γ := (norm B.reverse (kOf c)).2 }\n\n/-- Entrance digits (4). -/\n"
+    },
+    {
+      "id": "same_original_raw_center_branches",
+      "pass": true,
+      "evidence": "def Cr (c : Nat) (B A C : Word) : Word :=\n  if (data c B A C).γ = 0 then\n    pair ([tOf (18 - c)] ++ (data c B A C).DC ++ [u2 c B A C])\n  else\n    pair ((data c B A C).DC ++ [u2 c B A C])\n\n/-- **Identity (8).** For every phase `c ∈ {1,…,17}∖{9}`, all blocks with\ncoefficients at most 18 (no symmetry or positivity needed at word level) and all\nband lengths `g+2, h+2 ≥ 2`, one actual step (Agent #8 `stepWord`) of the template\nis again a template with phase `2 t_c`, blocks `B_r,A_r,C_r` and band lengths\n`g+γ, h+γ`, where `γ` is the actual final carry. -/\n"
+    },
+    {
+      "id": "original_local_center_equation_bound",
+      "pass": true,
+      "evidence": "def LocalOK (s s' : State) (L L' : Link) : Prop :=\n  Phase s.c ∧ Bounded s.B ∧ Bounded s.A ∧ Bounded s.C ∧\n  tOf s.c + tOf s.c = s'.c ∧\n  Br s.c s.B s.A s.C = s'.B ++ List.replicate L.j s'.c ∧\n  Ar s.c s.B s.A s.C =\n    List.replicate L.j1 s'.c ++ s'.A ++ List.replicate L.j2 (18 - s'.c) ∧\n  Cr s.c s.B s.A s.C =\n    List.replicate L.k (18 - s'.c) ++ s'.C ++ List.replicate L.k (18 - s'.c) ∧\n  ¬ StepPal s.c s.B s.A s.C ∧\n  2 ≤ L.lo ∧ 2 ≤ L.lo' ∧\n  L'.lo + 2 ≤ L.lo + gam s + L.j + L.j1 ∧\n  L'.lo' + 2 ≤ L.lo' + gam s + L.j2 + L.k\n\ninstance (s s' : State) (L L' : Link) : Decidable (LocalOK s s' L L') := by\n  unfold LocalOK; exact inferInstance\n\n"
+    },
+    {
+      "id": "original_inner_budget_bound",
+      "pass": true,
+      "evidence": "lo = L.lo', loNext = L'.lo', j2 = L.j2; gamma = gam s."
+    },
+    {
+      "id": "original_certificate_not_discharged",
+      "pass": true,
+      "evidence": "The original full checked certificate and initial template remain required."
+    },
+    {
+      "id": "raw_center_all_lengths",
+      "pass": true,
+      "evidence": "The raw-center identity is general in m."
+    },
+    {
+      "id": "parity_only_at_epsilon_bit",
+      "pass": true,
+      "evidence": "Both epsilon and actual gamma are bounded before the parity credit."
+    },
+    {
+      "id": "native_dependency_status_recorded",
+      "pass": true,
+      "evidence": {
+        "project_prerequisites": [
+          "P196.Agent2SaturatedProfile.TemplateStep",
+          "P196.Agent2SaturatedProfile.ReturnCertificate"
+        ],
+        "already_in_current_physical121": [],
+        "native_object_custody": "NOT_REVIEWED_BY_THIS_SOURCE_PEER"
+      }
+    }
+  ],
+  "check_count": 64,
+  "failed_checks": [],
+  "findings": [
+    {
+      "id": "original_namespace_and_imports",
+      "finding": "The sole project import is the original ReturnCertificate, which imports TemplateStep and Std. Word/norm/data/Cr/Phase suppliers are in Agent109; LocalOK/certificate_sound are in Agent109.Cert. No private-name macro or extra runtime import is needed."
+    },
+    {
+      "id": "actual_center_scan",
+      "finding": "For d=18-c, the original norm_band_tail fixes DC=replicate m (tOf d) and e2=kOf d. The proof uses the same data projection and entrance carry as the original template definitions."
+    },
+    {
+      "id": "entrance_digit",
+      "finding": "stable_entrance uses the original kOf threshold. In its two branches, x+kOf x-10*kOf x equals tOf x under the retained bound x≤18; this specializes u2 to tOf(18-c)."
+    },
+    {
+      "id": "actual_final_carry",
+      "finding": "The branch selector remains gamma=(norm B.reverse (kOf c)).2. Bounded B proves gamma≤1. Gamma is neither chosen independently nor replaced by a clock value."
+    },
+    {
+      "id": "uniform_pair_and_length",
+      "finding": "The original Cr has two ends in its zero-carry branch and one end in its one-carry branch. Pairing each uniform word doubles its coefficient, producing exactly m+2-gamma coefficients, including m=0."
+    },
+    {
+      "id": "original_phase_complement",
+      "finding": "next_complement at the unchanged Phase c identifies the doubled coefficient with18-(tOf c+tOf c). Bounded A is unnecessary for this center-only identity; it remains a separate whole-template obligation."
+    },
+    {
+      "id": "symmetric_trim",
+      "finding": "For epsilon≤1, k=floor((epsilon+2-gamma)/2) and epsilon'=(epsilon+2-gamma)%2 reconstruct the raw center as equal k-length margins with the residual center between them. Quotient/remainder arithmetic gives the literal list length equality."
+    },
+    {
+      "id": "parity_and_budget_credit",
+      "finding": "The exact residual parity is epsilon'=(epsilon+gamma)%2. Splitting only the bounded epsilon establishes gamma+k=1+epsilon*gamma; gamma remains the actual original carry throughout."
+    },
+    {
+      "id": "original_inner_budget_equivalence",
+      "finding": "With lo=L.lo', loNext=L'.lo', j2=L.j2 and gamma=gam s, the original inner LocalOK inequality is equivalent to loNext+1≤lo+j2+epsilon*gamma. This is an equivalence, not a replacement of the other LocalOK conjuncts."
+    },
+    {
+      "id": "full_return_obligations_retained",
+      "finding": "No phase/B/A return sequence, Br/Ar equation, nonpalindrome test, lower-bound system, checked certificate, or ordinary-integer first-template entry is constructed. certificate_sound continues to require the complete original checker acceptance and entry."
+    },
+    {
+      "id": "existing_accounting_not_reproved",
+      "finding": "The complete original totalGam_even and checked_accounting bodies are retained for interpretation only. The new source does not import Accounting or establish a full cycle from center parity."
+    },
+    {
+      "id": "finite_review_scope",
+      "finding": "The prior-work inventory supports only its bounded no-specialization finding. No cap map, census, table, original predicate, native compilation or accepted proof replay was executed by this review."
+    },
+    {
+      "id": "native_dependency_custody",
+      "finding": "The canonical TemplateStep75326 and ReturnCertificatea2ba source identities are bound, but their corresponding accepted object custody is outside this peer. Neither module is in the current physical121 restore, so a future native preparation must supply those exact providers separately."
+    },
+    {
+      "id": "source_only_conclusion",
+      "finding": "All eight own declarations, three public headers and22 complete supplier regions match the frozen sources. No source correction is requested. The new module remains uncompiled and provides no actual196 entry or E8 clock binding."
+    }
+  ],
+  "findings_count": 14,
+  "reviewer_only_prepublication_history": {
+    "initial_reviewer_only_failure": [
+      {
+        "id": "return_exact_namespace",
+        "pass": false,
+        "evidence": {
+          "git_blob_sha": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+          "bytes": 19076,
+          "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+        }
+      }
+    ],
+    "correction": "The exact original ReturnCertificate has its namespace end followed by seven existing #print axioms commands. The reviewer now verifies the literal namespace boundaries and that every consumed region lies inside them, rather than requiring the file to end at the namespace terminator.",
+    "subject_changed": false,
+    "supplier_changed": false,
+    "unaffected_checks_reused": 63
+  },
+  "native_prerequisites": {
+    "source_imports": [
+      "P196.Agent2SaturatedProfile.ReturnCertificate"
+    ],
+    "transitive_project_sources": [
+      {
+        "module": "P196.Agent2SaturatedProfile.TemplateStep",
+        "source_pin": {
+          "git_blob_sha": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "bytes": 31470,
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        }
+      },
+      {
+        "module": "P196.Agent2SaturatedProfile.ReturnCertificate",
+        "source_pin": {
+          "git_blob_sha": "a2ba0d5f74f45819a34480668173a3c72b2f6d48",
+          "bytes": 19076,
+          "sha256": "d6fb7731d67e3ca3ef5163a24c205888fac1af0e3b1b5140ff08dafb89e45b16"
+        }
+      }
+    ],
+    "runtime": [
+      "Std"
+    ],
+    "current_physical121_contains_prerequisites": false,
+    "accepted_object_custody_reviewed": false
+  },
+  "operations": {
+    "source_generation": 0,
+    "predicate_evaluation": 0,
+    "table_or_census_execution": 0,
+    "native": 0,
+    "accepted_compile": 0,
+    "accepted_replay": 0,
+    "binary_acquisition": 0,
+    "original_endpoint_requests": 0,
+    "ref_mutations": 0
+  },
+  "P196": "UNDECIDED"
+}
