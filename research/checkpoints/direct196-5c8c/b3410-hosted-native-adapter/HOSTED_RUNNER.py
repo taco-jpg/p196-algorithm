@@ -931,7 +931,16 @@ class Run:
         elif codec == "json-zlib-base64-file":
             require(len(parts) == 1, "Historical JSON file carrier count changed")
             document = unique_json(parts[0])
-            require(document["schema"] == "p196.hosted-registry-recovery.complete-prefix-capture.v1",
+            expected_schema = "p196.hosted-registry-recovery.complete-prefix-capture.v1"
+            if row["module"] == "P196.Actual196BSecondNongrowingRootOneGrowingRestriction":
+                require(route["physical"][0]["git_blob"] == "dbba8e0108c57c74a437e8898d70497c091f048a",
+                        "Original growing-pair carrier identity differs")
+                expected_schema = "P196_CORE11_ORIGINAL_GROWING_PAIR_OPAQUE_ENCODED_COPY_V1"
+            elif row["module"] == "P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness":
+                require(route["physical"][0]["git_blob"] == "9553654c349ff78db17d57e9d4faa1a5a0806240",
+                        "Original nongrowing carrier identity differs")
+                expected_schema = "p196.core12.unchanged-original-record-copy.v1"
+            require(document["schema"] == expected_schema,
                     "Original JSON file-carrier schema differs")
             entry = document["files"][route["member"]]
             require(entry["encoding"] == "zlib+base64" and entry["bytes"] == row["raw_object"]["bytes"] and
