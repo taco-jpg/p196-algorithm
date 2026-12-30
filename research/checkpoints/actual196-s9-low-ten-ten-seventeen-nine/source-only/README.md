@@ -14,4 +14,4 @@ Coordination: Root95 owns these three low prefixes; M193 the high5-prefix path a
 
 The research directory retains all281 computed original4 rows, Lean equalities, unfinished queue, terminal reasons, paths, and pure specialization. Resume by consulting saved rows before computing any new predecessor list. These source checks and counts are not Lean acceptance.
 
-Native checking of the candidate and imported audit under Lean4.19.0 remains required. The verified source tree is unchanged. Publication is detached during the shared live-ref retirement hold.
+The candidate still needs Lean4.19.0 compilation with its axiom report. The imported audit is supplied as a separate compatibility check. The verified source tree is unchanged. Publication is detached during the shared live-ref retirement hold.
