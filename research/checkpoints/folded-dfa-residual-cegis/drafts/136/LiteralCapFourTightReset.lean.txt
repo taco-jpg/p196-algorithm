@@ -1,0 +1,103 @@
+import LiteralCapFourStockWindow
+namespace Fusion196.LiteralCapFourTightReset
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer Agent107.FoldedDFA Fusion196.PrefixHorizon
+open Fusion196.PhysicalLanguage Fusion196.LiteralDeterministicLimit Fusion196.LiteralStableNormalize Fusion196.CanonicalRLEUnique Fusion196.LiteralChainInterval Fusion196.LiteralCanonicalCountConcat Fusion196.LiteralCofinalRightSkeleton Fusion196.LiteralMaximalCofinalRuns Fusion196.LiteralActualBandQualification Fusion196.LiteralReversalSignature Fusion196.LiteralOpposedAlternations Fusion196.LiteralCapFourStockCatalogue Fusion196.LiteralCapFourWindowSupply Fusion196.LiteralSixStockTransfer Native610.StableStockResize Native610.OppositeVirtual
+open Native610.SixTemporalInterior (A)
+open Agent104.DFASafety.FinitePrefixCertificate
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Exact canonical RLE of a positive marked maximal core with canonical
+left and right literal RLEs. This ties their counts to the ACTUAL
+qualification signature, not merely equal rendered lengths. -/
+theorem canonical_cap_partition (C : LimitCap) (t m : Nat) (hm : 0<m)
+    (hc : CanonicalCore C) (he : (orbit t).word=C.word m)
+    (a b : List Run) (ha : Canonical a) (hb : Canonical b)
+    (hA : renderRuns a=C.left) (hB : renderRuns b=C.right.pairs) :
+    chosenRLE (orbit t).word.pairs=a++[(C.symbol,m)]++b := by
+  let mid : List Run:=[(C.symbol,m)]
+  have hmid : Canonical mid := by
+    refine ⟨by simp [mid,RunSeparated],?_⟩
+    intro r hr
+    have hh : r=(C.symbol,m) := by simpa [mid] using hr
+    rw [hh];exact hm
+  have hrMid : renderRuns mid=List.replicate m C.symbol := by simp [mid,renderRuns]
+  have hlastMid : (renderRuns mid).getLast?=some C.symbol := by
+    rw [hrMid];simp [List.getLast?_replicate,show m≠0 by omega]
+  have hright : Canonical (mid++b) := by
+    apply canonical_append_of_word_boundary mid b hmid hb
+    intro x hx
+    rw [hlastMid] at hx
+    have hx' : x=C.symbol := (Option.some.inj hx).symm
+    rw [hx',hB]
+    exact hc.2
+  have hheadRight : (renderRuns (mid++b)).head?=some C.symbol := by
+    rw [render_append_runs,hrMid]
+    cases m <;> simp_all [List.replicate_succ]
+  have hall : Canonical (a++(mid++b)) := by
+    apply canonical_append_of_word_boundary a (mid++b) ha hright
+    intro x hx hh
+    rw [hheadRight] at hh
+    have hx' : x=C.symbol := (Option.some.inj hh).symm
+    rw [hA,hx'] at hx
+    apply hc.1
+    simpa [List.head?_reverse] using hx
+  have hrender : renderRuns (a++(mid++b))=(orbit t).word.pairs := by
+    rw [render_append_runs,render_append_runs,hA,hB,hrMid,he]
+    simp [LimitCap.word,Fusion196.UnaryExponentPeriod.bandFamily,List.append_assoc]
+  have hspec:=chosen_rle_spec (orbit t).word.pairs
+  have huniq:=canonical_render_injective (chosenRLE (orbit t).word.pairs) (a++(mid++b)) hspec.1 hall (hspec.2.trans hrender.symm)
+  simpa [mid,List.append_assoc] using huniq
+
+/-- At a genuine cap4+stock reset q(3)<2, the positive canonical stable
+core of ≥3 cells consumes the sole qualifying slot. Each of at most two
+exterior runs is either stable of length≤2 or outside label of length≤U.
+This sharpens the reset pair bound from 5*max(3,U+1) to 2*max(2,U). -/
+theorem tight_pointwise_reset_bound (C : LimitCap) (t m U : Nat)
+    (hm : 3≤m) (hs : StableSix C) (hc : CanonicalCore C)
+    (he : (orbit t).word=C.word m)
+    (hq : actualQualifiers t 3<2)
+    (ha : adjacentCount (fullCoefficients (orbit t).word)≤4)
+    (hu : sixOutsideCount (fullCoefficients (orbit t).word)≤2*U) :
+    C.left.length+C.right.pairs.length≤2*max 2 U := by
+  let W:=C.left.length+C.right.pairs.length
+  obtain ⟨a,b,ha',hb',hA,hB,hlen,hdata⟩:=actual_cap_four_stock_runs C t m W U (by omega) hc he ha hu (by omega)
+  have hpart:=canonical_cap_partition C t m (by omega) hc he a b ha' hb' hA hB
+  have hq' : longStableCount (chosenRLE (orbit t).word.pairs) 3<2 := by
+    simpa [actualQualifiers,rowSignature,longLabels,longStableCount,rowOrbit] using hq
+  rw [hpart,long_count_append,long_count_append] at hq'
+  have hmid : longStableCount [(C.symbol,m)] 3=1 := by
+    rw [long_count_cons]
+    have hqual : qualifies 3 (C.symbol,m) := ⟨hs,hm⟩
+    simp [longStableCount,indicator,hqual]
+  rw [hmid] at hq'
+  have hqa : longStableCount a 3=0 := by omega
+  have hqb : longStableCount b 3=0 := by omega
+  have hzero (rs : List Run) (hz : longStableCount rs 3=0) (r : Run) (hr : r∈rs) : ¬qualifies 3 r := by
+    intro hqual
+    have hh : r∈rs.filter (fun r=>decide (qualifies 3 r)) := List.mem_filter.mpr ⟨hr,decide_eq_true hqual⟩
+    have he : rs.filter (fun r=>decide (qualifies 3 r))=[] := List.length_eq_zero_iff.mp hz
+    rw [he] at hh
+    simp at hh
+  have hbound (r : Run) (hr : r∈a++b) : r.2≤max 2 U := by
+    by_cases h : A r.1
+    · have hnon : ¬qualifies 3 r := by
+        rcases List.mem_append.mp hr with hh|hh
+        · exact hzero a hqa r hh
+        · exact hzero b hqb r hh
+      have hh : r.2<3 := by
+        by_cases h0 : 3≤r.2
+        · exact False.elim (hnon ⟨h,h0⟩)
+        · omega
+      omega
+    · have hh:=(hdata r hr).2.2.2 h
+      omega
+  have hl:=render_length_le a (max 2 U) (fun r hr=>hbound r (List.mem_append.mpr (Or.inl hr)))
+  have hr:=render_length_le b (max 2 U) (fun r hr=>hbound r (List.mem_append.mpr (Or.inr hr)))
+  rw [hA] at hl
+  rw [hB] at hr
+  have hh:=Nat.mul_le_mul_right (max 2 U) hlen
+  rw [Nat.add_mul] at hh
+  omega
+
+end Fusion196.LiteralCapFourTightReset
