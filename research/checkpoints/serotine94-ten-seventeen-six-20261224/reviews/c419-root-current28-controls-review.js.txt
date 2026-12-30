@@ -1,0 +1,34 @@
+function(U,input){
+const checks=[];const need=(n,v)=>{if(!v)throw Error(n);checks.push(n);};
+for(const k of ["runnerInverse","runnerInitialInverse","publisherInverse"]){
+ const v=JSON.parse(input[k]);let cur=v.complete_before;
+ need(k+" before identity",U.git(cur)===v.before.blob&&U.sha256(cur)===v.before.sha256&&U.bytes(cur)===v.before.bytes);
+ for(const [i,e]of v.edits.entries()){need(k+" exact edit "+i,cur.slice(e.offset,e.offset+e.old.length)===e.old);cur=cur.slice(0,e.offset)+e.new+cur.slice(e.offset+e.old.length);}
+ need(k+" exact after",cur===v.complete_after&&U.git(cur)===v.after.blob&&U.sha256(cur)===v.after.sha256&&U.bytes(cur)===v.after.bytes);
+}
+const r=JSON.parse(input.runnerInverse),i=JSON.parse(input.runnerInitialInverse),p=JSON.parse(input.publisherInverse);
+need("runner delta chain",r.complete_before===i.complete_after);
+need("selected runner",r.complete_after===input.runner);need("selected publisher",p.complete_after===input.publisher);
+const c=JSON.parse(input.context),nodes=new Map(c.nodes.map(n=>[n.module,n]));
+need("166 unique nodes",nodes.size===166);
+need("138 originals and 28 pending",c.original_order.length===138&&c.target_order.length===28);
+const targets=new Set(c.target_order),originals=new Set(c.original_order);
+need("disjoint exact partition",targets.size===28&&originals.size===138&&[...targets].every(m=>!originals.has(m))&&[...nodes.keys()].every(m=>targets.has(m)||originals.has(m)));
+let edge=0,standard=0;
+for(const n of c.nodes){
+ for(const imp of n.imports){if(imp.startsWith("P196.")){need(n.module+" import "+imp,nodes.has(imp));edge++;}else standard++;}
+ if(targets.has(n.module)){
+  need(n.module+" source identity",U.git(n.complete_source_raw)===n.source.blob&&U.bytes(n.complete_source_raw)===n.source.bytes&&U.sha256(n.complete_source_raw)===n.source.sha256);
+  need(n.module+" no inherited object",!n.object);
+  need(n.module+" audit identity",U.git(n.complete_audit_raw)===n.audit.blob&&U.bytes(n.complete_audit_raw)===n.audit.bytes&&U.sha256(n.complete_audit_raw)===n.audit.sha256);
+ }else need(n.module+" no pending import",n.imports.every(x=>!targets.has(x)));
+}
+need("260 project edges",edge===260);need("37 standard edges",standard===37);
+const visiting=new Set(),done=new Set();
+function visit(m){if(done.has(m))return;need(m+" acyclic",!visiting.has(m));visiting.add(m);for(const imp of nodes.get(m).imports)if(imp.startsWith("P196."))visit(imp);visiting.delete(m);done.add(m);}
+for(const m of c.target_order)visit(m);need("all166 reachable from selected28",done.size===166);
+for(const m of c.target_order)need(m+" selected topological order",nodes.get(m).imports.filter(x=>targets.has(x)).every(x=>c.target_order.indexOf(x)<c.target_order.indexOf(m)));
+need("selected common R2",nodes.get("P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming").source.blob==="27ca8882fda19eef899daa7c5436c6b7e82992de");
+need("selected thin accepted-bound reuse",nodes.get("P196.Direct196Nongrowth.COneNineOneSixThreeExclusion").source.blob==="3d40f71b15f5646c8de44200e6fe266e326ae277");
+return {status:"PASS_STATIC_CONTROLLER_AND_EXACT_GRAPH_REVIEW",checks:checks.length,check_names:checks,graph:{nodes:166,project_edges:edge,standard_edges:standard,originals:138,pending:28},native_executions:0,prior_authority_validators_reexecuted:0};
+}

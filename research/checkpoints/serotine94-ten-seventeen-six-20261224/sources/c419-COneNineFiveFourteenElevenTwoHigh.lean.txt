@@ -1,0 +1,137 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The low branch [5,14,11,2,13+4H], H<2, is excluded using the SAME
+actual incoming history. Existing growing balance/output bounds are reused.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196BSecondNongrowingRootOneGrowingRestriction
+  Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+
+namespace Direct196Nongrowth.COneNineFiveFourteenElevenTwoHigh
+
+macro "lowCommonStep[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+macro "lowCommonIncoming[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  let scope := `Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem two_fourth_delayed_bound
+    (X B C F : Nat)
+    (xBound : X ≤ 18) (bBit : B < 2) (cBit : C < 2) (fBit : F < 2)
+    (high : C = (X+F)/10)
+    (fourth : 2 = (X+B)%10+(2+9*B+C)%10) :
+    (X+F)%10 ≤ 1 := by
+  rcases lowCommonStep[bit_cases_lt] B bBit with b0 | b1 <;>
+    rcases lowCommonStep[bit_cases_lt] C cBit with c0 | c1 <;> omega
+
+private theorem growing_two_fourth_fifth_bound
+    (q r : Nat → Nat) (K L : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 5 ≤ K) (mode : carry q K = 1)
+    (profile : GrowingFiveFourteenSource q K)
+    (fourth : r 3 = 2) : r 4 ≤ 10 := by
+  obtain ⟨B,bBit,prefix,_lowOne,_lowTwo,lowThree,_farOne,_farTwo⟩ := profile
+  have q2 : q 2 = 2+9*B := congrArg (fun xs : List Nat => xs.getD 2 0) prefix
+  have bits (i : Nat) : carry q (K-i) < 2 :=
+    Nat.lt_succ_of_le (carry_bounded q K ad.2.2.1 (K-i) (Nat.sub_le K i))
+  have highThree := lowCommonStep[reflected_cell] q K 3 ad (by omega)
+  have outThree := lowCommonStep[g_cell] q r K L 3 ad edge (by decide) (by omega) mode
+  rw [fourth,lowThree,q2] at outThree
+  have delay := two_fourth_delayed_bound
+    (q 3) B (carry q (K-3)) (carry q (K-4)) (ad.2.2.1 3 (by omega))
+    bBit (bits 3) (bits 4) highThree outThree
+  have outFour := lowCommonStep[g_cell] q r K L 4 ad edge (by decide) (by omega) mode
+  have digitBound : (q 4+carry q 4)%10 < 10 :=
+    Nat.mod_lt _ (by decide)
+  omega
+
+private theorem one_eight_twelve_ten_fifth_lower
+    (q r : Nat → Nat) (K L : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 5 ≤ K) (mode : carry q K = 1)
+    (profile : GrowingOneEightSource q K)
+    (fourth : r 3 = 10) : 4 ≤ r 4 := by
+  obtain ⟨A,B,_aBit,bBit,prefix,_lowOne,_lowTwo,lowThree,_farOne,farTwo⟩ := profile
+  have q2 : q 2 = 5+9*B := congrArg (fun xs : List Nat => xs.getD 2 0) prefix
+  have bits (i : Nat) : carry q (K-i) < 2 :=
+    Nat.lt_succ_of_le (carry_bounded q K ad.2.2.1 (K-i) (Nat.sub_le K i))
+  have highTwo := lowCommonStep[reflected_cell] q K 2 ad (by omega)
+  rw [farTwo,q2] at highTwo
+  have highThree := lowCommonStep[reflected_cell] q K 3 ad (by omega)
+  have outThree := lowCommonStep[g_cell] q r K L 3 ad edge (by decide) (by omega) mode
+  rw [fourth,lowThree,q2] at outThree
+  obtain ⟨q3,lowFourRaw⟩ :=
+    growing_source_balance 5 5 B (q 3) (carry q (K-3)) (carry q (K-4))
+      (by decide) (by decide) bBit
+      (Nat.lt_succ_of_le (ad.2.2.1 3 (by omega))) (bits 3) (bits 4)
+      highTwo.symm outThree highThree.symm
+  have lowFour : carry q 4 = carry q (K-3) := by
+    change (q 3+carry q 3)/10=carry q (K-3)
+    rw [lowThree]
+    exact lowFourRaw
+  rw [q3] at highThree
+  have outFour := lowCommonStep[g_cell] q r K L 4 ad edge (by decide) (by omega) mode
+  rw [lowFour,q3] at outFour
+  have bound := (growing_output_bounds 5 (carry q (K-3)) (r 4) (q 4)
+    (carry q (K-4)) (bits 3) (bits 4) highThree.symm outFour).1
+  omega
+
+theorem actual_five_fourteen_eleven_two_high_impossible
+    (t L H : Nat) (d : Nat → Nat)
+    (fit : 7 ≤ L) (hBit : H < 2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5 = [5,14,11,2,13+4*H]) : False := by
+  let p := columnSum d L
+  have firstThree : wordPrefix p 3 = [5,14,11] :=
+    congrArg (fun xs : List Nat => xs.take 3) front
+  have p3 : p 3 = 2 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have p4 : p 4 = 13+4*H := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  obtain ⟨_can,_fit,_front,e,K,_canE,fitE,adE,edgeE,arms⟩ :=
+    actual_five_fourteen_eleven_history t L d fit can firstThree
+  let q := columnSum e K
+  rcases arms with growing | flat
+  · obtain ⟨mode,_width,profile⟩ := growing
+    have bound := growing_two_fourth_fifth_bound q p K L adE edgeE
+      (Nat.le_trans (by decide : 5 ≤ 6) fitE) mode profile p3
+    rw [p4] at bound
+    omega
+  · obtain ⟨modeE,_widthE,portsE,f,J,_canF,_widthF,wideF,adF,edgeF,
+      modeF,portsF,older⟩ := flat
+    let r := columnSum f J
+    obtain ⟨_qPrefix,_qLowOne,_qLowTwo,qLowThree,_qFarOne,_qFarTwo,qFarThree⟩ := portsE
+    obtain ⟨_rPrefix,_rLowOne,_rLowTwo,rLowThree,_rFarOne,_rFarTwo,rFarThree⟩ := portsF
+    have fourthQ := lowCommonIncoming[ng_at] q p K L 3 2 0 0 adE edgeE
+      (by omega) modeE p3 qLowThree qFarThree (by decide) (by decide) (by decide)
+    have q3 : q 3 = 1 := fourthQ.1
+    have qFarFour : carry q (K-4) = 0 := fourthQ.2.1
+    have qLowFour : carry q 4 = 0 := fourthQ.2.2
+    have fifthQ := lowCommonIncoming[ng_at] q p K L 4 (13+4*H) 0 0 adE edgeE
+      (by omega) modeE p4 qLowFour qFarFour (by omega) (by omega) (by omega)
+    have q4 : q 4 = 6+2*H := by have h := fifthQ.1; omega
+    have fourthR := lowCommonIncoming[ng_at] r q J K 3 1 1 1 adF edgeF
+      (by omega) modeF q3 rLowThree rFarThree (by decide) (by decide) (by decide)
+    have r3 : r 3 = 10 := fourthR.1
+    have rFarFour : carry r (J-4) = 0 := fourthR.2.1
+    have rLowFour : carry r 4 = 1 := fourthR.2.2
+    have fifthR := lowCommonIncoming[ng_at] r q J K 4 (6+2*H) 1 0 adF edgeF
+      (by omega) modeF q4 rLowFour rFarFour (by omega) (by omega) (by omega)
+    have r4 : r 4 = 2+H := by have h := fifthR.1; omega
+    obtain ⟨g,W,_canG,fitG,_widthG,adG,edgeG,modeG,profileG⟩ := older
+    have bound := one_eight_twelve_ten_fifth_lower
+      (columnSum g W) r W J adG edgeG
+      (Nat.le_trans (by decide : 5 ≤ 6) fitG) modeG profileG r3
+    rw [r4] at bound
+    omega
+
+end Direct196Nongrowth.COneNineFiveFourteenElevenTwoHigh

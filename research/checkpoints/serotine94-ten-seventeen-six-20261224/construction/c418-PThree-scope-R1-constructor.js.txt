@@ -1,0 +1,21 @@
+function(I,U){
+const checks=[];const chk=(id,ok)=>{checks.push({id,pass:!!ok});if(!ok)throw Error(id);};
+for(const[k,b]of Object.entries(I))chk("identity:"+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+const before="  CarryHistory SevenColumnProjection Direct196Overflow\n",after=before+"  P196.Prefix10171.Branch1279Transport\n";
+chk("exact-one-source-span",I.old_source.raw.split(before).length===2&&I.new_source.raw===I.old_source.raw.replace(before,after));
+chk("whole-source-inverse",I.new_source.raw.replace(after,before)===I.old_source.raw);
+chk("owning-namespace",I.physical.raw.includes("namespace P196.Prefix10171.Branch1279Transport")&&I.physical.raw.includes("def PhysicalStep"));
+chk("whole-declaration-suffix",I.old_source.raw.slice(I.old_source.raw.indexOf("\nnamespace "))===I.new_source.raw.slice(I.new_source.raw.indexOf("\nnamespace ")));
+const api=JSON.parse(I.old_api.raw),dependency=JSON.parse(I.old_dependency.raw),conservation=JSON.parse(I.old_conservation.raw);
+api.selected_source=I.new_source.pin;api.inputs.source=I.new_source;
+for(const o of api.owning_declarations)if(o.input==="source")o.source=I.new_source.pin;
+dependency.source_only_append.source=I.new_source.pin;
+conservation.new_source=I.new_source.pin;
+function diff(a,b,p="",out=[]){if(U.eq(a,b))return out;if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)){for(const k of new Set([...Object.keys(a),...Object.keys(b)]))diff(a[k],b[k],p+"/"+k.replace(/~/g,"~0").replace(/\//g,"~1"),out);}else if(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length){for(let i=0;i<a.length;i++)diff(a[i],b[i],p+"/"+i,out);}else out.push({pointer:p,before:a,after:b});return out;}
+function assign(o,p,v){const ks=p.slice(1).split("/").map(k=>k.replace(/~1/g,"/").replace(/~0/g,"~"));let q=o;for(const k of ks.slice(0,-1))q=q[k];q[ks.at(-1)]=v;}
+const outputs={api,dependency,conservation},inverses={};
+for(const[k,o]of Object.entries(outputs)){const old=JSON.parse(I["old_"+k].raw),changes=diff(old,o),back=JSON.parse(U.canonical(o));for(const e of changes.slice().reverse())assign(back,e.pointer,e.before);chk("whole-json-inverse:"+k,U.canonical(back)===I["old_"+k].raw);inverses[k]={old:I["old_"+k].pin,changes};}
+const report={schema:"R94_C418_PTHREE_SCOPE_R1_AUTHOR_V1",status:"PASS_METADATA_AND_SOURCE_DELTA_ONLY",checks,count:checks.length,audit:I.audit.pin,source_proof_suffix_literal:true,new_native:"NOT_RUN",finding:"Static source scope omission: PhysicalStep belongs to an explicit owning namespace absent from the original open list. One namespace is added; no measured compile failure is claimed.",historical_author43_not_reexecuted:true};
+const inverse={schema:"R94_C418_PTHREE_SCOPE_R1_EXACT_INVERSE_V1",old_handoff:I.old_handoff.pin,old_source:I.old_source.pin,new_source:I.new_source.pin,source_edit:{before,after},audit:I.audit.pin,metadata:inverses,qualification:report.finding};
+return {api:U.canonical(api),dependency:U.canonical(dependency),conservation:U.canonical(conservation),inverse:U.canonical(inverse),report:U.canonical(report)};
+}

@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Exact original138 transport adapter. Only the owning native intake may call them."""
+def transport_pointer(value,pointer):
+    assert pointer.startswith("/")
+    for token in pointer[1:].split("/"):
+        token=token.replace("~1","/").replace("~0","~")
+        value=value[int(token)] if isinstance(value,list) else value[token]
+    return value
+
+def transport_identity(record):
+    assert isinstance(record,dict) and {"bytes","sha256"}<=set(record)
+    result={"bytes":record["bytes"],"sha256":record["sha256"]}
+    if "blob" in record:result["blob"]=record["blob"]
+    if "git_blob" in record:
+        assert "blob" not in result or result["blob"]==record["git_blob"]
+        result["blob"]=record["git_blob"]
+    return result
+
+def transport_base64(data,strip_whitespace=False):
+    assert isinstance(data,bytes)
+    if strip_whitespace:data=b"".join(data.split())
+    return base64.b64decode(data,validate=True)
+
+def transport_inflate(data,expected,gzip=False):
+    import zlib
+    decoder=zlib.decompressobj((16+zlib.MAX_WBITS) if gzip else zlib.MAX_WBITS)
+    raw=decoder.decompress(data,expected["bytes"]+1)
+    assert decoder.eof and not decoder.unconsumed_tail and not decoder.unused_data
+    assert len(raw)==expected["bytes"]
+    return match(raw,expected,"exact bounded decompressed original")
+
+def acquire_original_carrier(p):
+    assert {"blob","bytes","sha256"}<=set(p)
+    if "path" in p:return acquire_part(p)
+    url="https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/"+p["blob"]
+    request=urllib.request.Request(url,headers={"Accept":"application/vnd.github+json",
+      "User-Agent":"P196-Root94-finite-native","Authorization":"Bearer "+os.environ["GH_TOKEN"]})
+    cap=2*p["bytes"]+100000
+    with urllib.request.urlopen(request,timeout=300) as response:
+        assert response.status==200 and response.geturl().startswith("https://api.github.com/")
+        encoded=response.read(cap+1)
+    assert len(encoded)<=cap
+    return decode_blob(json.loads(encoded),p),"GitHub API existing raw original locator"
+
+def original_transport_selftest():
+    import zlib
+    raw=b"selected\x00transport\xff";expected=pin(raw)
+    assert transport_base64(base64.b64encode(raw))==raw
+    assert transport_base64(base64.b64encode(raw)+b"\n",True)==raw
+    require_rejection(lambda:transport_base64(b"%%%"))
+    encoded=zlib.compress(raw)
+    assert transport_inflate(encoded,expected)==raw
+    require_rejection(lambda:transport_inflate(encoded,{**expected,"bytes":len(raw)-1}))
+    require_rejection(lambda:transport_inflate(encoded+b"x",expected))
+    compressor=zlib.compressobj(wbits=16+zlib.MAX_WBITS)
+    packed=compressor.compress(raw)+compressor.flush()
+    assert transport_inflate(packed,expected,True)==raw
+    require_rejection(lambda:transport_inflate(packed+packed,expected,True))
+    save("original-transport-synthetic-tests.json",{"status":"passed","base64":True,
+      "bounded_zlib":True,"bounded_gzip":True,"oversized_output_rejected":True,
+      "trailing_stream_rejected":True,"original_payloads_used":0,"network_calls":0,"proof_processes":0})
+
+def restore_original138():
+    routes=json.loads(exact(MANIFEST["restoration_routes"]))
+    context=json.loads(exact(MANIFEST["source_context"]))
+    historical=json.loads(exact(routes["original_source_context"]))
+    owner=json.loads(exact(routes["authority_projection"]))
+    earlier=json.loads(exact(routes["earlier_original132_projection"]))
+    extra=json.loads(exact(routes["extra_original_authority"]))
+    adoption=json.loads(exact(routes["generic_cross_run_route"]))
+    bindings=json.loads(exact(MANIFEST["transport_metadata_bindings"]))
+    assert routes["rows"]==originals and len(originals)==138
+    assert PLAN["original_order"]==routes["original_order"]==[r["module"] for r in originals]
+    assert routes["context"]==MANIFEST["source_context"]==bindings["source_context"]
+    for key in ("authority_projection","earlier_original132_projection",
+                "extra_original_authority","generic_cross_run_route","original_source_context"):
+        assert bindings[key]==routes[key]
+    assert bindings["count"]==138 and bindings["source_object_identities"]==276
+    assert bindings["archive_original_count"]==133 and bindings["special_original_count"]==5
+    assert bindings["archive_only"] is False and bindings["special_carriers_selected"] is True
+    assert bindings["raw_api_original_object_routes_selected"] is True
+    assert len(context["nodes"])==166 and len({n["module"] for n in context["nodes"]})==166
+    assert owner["status"]=="ORIGINAL_RECEIPT_IDENTITIES_ONLY_RESTORE_WITHOUT_REEXECUTION"
+    assert len(owner["module_members"])==len(owner["selected_original_order"])==133
+    assert owner["selected_original_order"]==[r["module"] for r in owner["module_members"]]
+    assert owner["selected_original_order"]==PLAN["original_order"][:133]
+    assert owner["historical_original132_members"]==earlier["module_members"]
+    assert owner["historical_original130_nodes"]==historical["nodes"][:130]==context["nodes"][:130]
+    assert context["nodes"][132]==owner["new_original_node"]
+    assert len(earlier["accepted_members"])==len(earlier["original_acceptances"])==2
+    assert len(owner["accepted_members"])==len(owner["original_acceptances"])==1
+    assert extra["provider_count"]==len(extra["providers"])==5
+    assert [p["module"] for p in extra["providers"]]==PLAN["original_order"][133:]
+    assert extra["existing_original133_projection"]==routes["authority_projection"]
+    assert extra["source_object_conflicts"]==0 and extra["foundation_overlap"]["source_and_object_exact"] is True
+    foundation=next(r for r in owner["module_members"] if r["module"]=="P196.Foundations.LychrelDigitSums")
+    assert extra["foundation_overlap"]["original133"]==foundation
+    for kind in ("source","object"):
+        assert transport_identity(extra["foundation_overlap"]["original54"][kind])==transport_identity(foundation[kind])
+    modes=context["nodes"][127]
+    assert modes["module"]=="P196.Actual196FourteenSourceEighteenOneGrowingModes"
+    assert modes["original_record"]["qualifications"]==historical["nodes"][127]["original_record"]["qualifications"]
+    assert context["historical_qualification"]["modes"]==historical["historical_qualification"]["modes"]
+    assert routes["archives"]==[earlier["archive"]]
+    archive=earlier["archive"]
+    assert bindings["archive"]==archive==adoption["archive"]
+    assert archive["id"]=="c414-common-residual-twenty-original-run52835170238-1"
+    assert archive["source_commit"]=="2e61529331d8097822bffd57c4d13a0cb4ea16c1"
+    assert archive["evidence_commit"]=="fde69474171a9f5b6aa7a96549ddbc61cd1910ba"
+    assert archive["run_id"]=="52835170238" and archive["attempt"]=="1"
+    assert archive["bytes"]==36609958 and len(archive["parts"])==9
+    assert archive["sha256"]=="de44218046af1609ebbfef88d6776d9f781286cf65de112b27ca00d08c7ae243"
+    index=json.loads(exact(archive["file_index"]))
+    assert index["source_commit"]==archive["source_commit"]
+    assert index["run_id"]==archive["run_id"] and index["attempt"]==archive["attempt"]
+    descriptor=json.loads(exact(archive["parts_manifest"]))
+    assert descriptor["bytes"]==archive["bytes"] and descriptor["sha256"]==archive["sha256"]
+    assert [{**{k:v for k,v in q.items() if k!="blob_sha"},"blob":q["blob_sha"]} for q in descriptor["parts"]]==archive["parts"]
+    authorities={routes["authority_projection"]["blob"]:owner,
+      routes["earlier_original132_projection"]["blob"]:earlier,
+      routes["extra_original_authority"]["blob"]:extra}
+    nodes={n["module"]:n for n in context["nodes"]}
+    expected={};destinations=set();special=[];trace_present=0;node_trace_present=0;missing_git=[]
+    for i,row in enumerate(originals):
+        module=row["module"];node=nodes[module];route=row["route"]
+        assert row["literal_context_selector"]=="/nodes/"+str(i)
+        assert transport_pointer(context,row["literal_context_selector"])==node
+        assert context["original_source_selectors"][module]==row["literal_context_selector"]
+        assert node["source"]==row["source"] and node["object"]==row["object"] and node["imports"]==row["imports"]
+        authority=transport_pointer(authorities[row["original_record_authority"]["blob"]],row["original_record_selector"])
+        member=transport_pointer(authorities[row["provider"]["blob"]],row["provider_selector"])
+        assert authority==node["original_record"] and member==row["complete_member_record"]
+        if i<130:
+            assert node==historical["nodes"][i]
+            assert row["original_record_authority"]==routes["authority_projection"]
+            assert row["original_record_selector"]=="/historical_original130_nodes/"+str(i)+"/original_record"
+        elif i<132:
+            assert row["original_record_authority"]==routes["earlier_original132_projection"]
+            assert row["original_record_selector"]=="/accepted_members/"+str(i-130)
+            assert node["trace"] is None and authority["trace"] is None
+            accepted=earlier["original_acceptances"][module]
+            assert accepted["pin"]==authority["acceptance"]
+            receipt=json.loads(exact(accepted["pin"]))
+            assert receipt==accepted["complete_record"] and receipt["status"]=="passed"
+            assert receipt["module"]==module and receipt["source_commit"]==archive["source_commit"]
+            assert receipt["run_id"]==archive["run_id"] and receipt["attempt"]==archive["attempt"]
+            assert transport_identity(receipt["source"])==transport_identity(node["source"])
+            assert receipt["object"]=={k:node["object"][k] for k in ("bytes","sha256")}
+            assert receipt["endpoints"]==authority["endpoints"] and receipt["same_object_preserved"] is True
+            assert receipt["accepted_dependency_rebuilds"]==receipt["accepted_dependency_replays"]==0
+            assert receipt["imported_audit_source"]==authority["imported_audit"]
+        elif i==132:
+            assert row["original_record_authority"]==routes["authority_projection"]
+            assert row["original_record_selector"]=="/new_original_node/original_record"
+            assert authority==adoption["current_complete_accepted_original_record"]
+            accepted=owner["original_acceptances"][module]
+            receipt=json.loads(exact(accepted["pin"]))
+            assert accepted["pin"]["path"]=="research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c415-R3-generic-audit-only/run-52845291407-1/acceptance.json"
+            assert adoption["current_acceptance"]["path"]=="research/checkpoints/serotine94-ten-seventeen-six-20261224/evidence/c415-R3-generic-audit-only/run-52845291407-1/acceptance-COneNineThirteenSeventeenZeroExclusion.json"
+            assert {**accepted["pin"],"path":adoption["current_acceptance"]["path"]}==adoption["current_acceptance"]
+            assert receipt==accepted["record"]==adoption["complete_current_acceptance"]
+            assert receipt["status"]=="passed" and receipt["verification_scope"]=="AUDIT_ONLY_CROSS_RUN_COMPLETION"
+            assert receipt["source_commit"]=="3061cbcfda9ac16b27673adeb48ef550765d4865"
+            assert receipt["run_id"]=="52845291407" and receipt["attempt"]=="1"
+            assert receipt["source_compilations"]==receipt["official_replay_invocations"]==0
+            assert receipt["new_audit_invocations"]==1 and receipt["same_original_object_preserved"] is True
+            assert receipt["original_proof_stage_evidence"]==authority["original_proof_stage_evidence"]
+            assert receipt["endpoints"]==authority["endpoints"] and receipt["full_explicit_inputs"]==8
+            assert transport_identity(receipt["source"])==transport_identity(node["source"])
+            assert receipt["object"]==transport_identity(node["object"])
+            assert route=={**adoption["route"],"qualification_authority":routes["generic_cross_run_route"]}
+        else:
+            assert row["original_record_authority"]==row["provider"]==routes["extra_original_authority"]
+            assert row["original_record_selector"]==row["provider_selector"]=="/providers/"+str(i-133)
+            assert authority["module"]==module and authority["imports"]==node["imports"]
+            assert authority["source"]==node["source"] and authority["original_object"]==node["object"]
+            assert "trace" not in authority and "trace" not in node
+            assert route["source_authority"]==routes["extra_original_authority"]
+            assert route["source_raw_selector"]=="/providers/"+str(i-133)+"/source_raw"
+            assert route["object_carrier"]==authority["carrier"] and route["object_identity"]==authority["original_object"]
+            assert route["qualification"]==authority["qualification"]
+            assert authority["carrier"]["original_git_commit"]=="75ad8e54a1dc2703cb3b314e8d6ad42ed69bcbae"
+            match(authority["source_raw"].encode(),node["source"],module+" original source in exact handoff")
+            if i==133:
+                assert authority["status"]=="EXISTING_ACCEPTED_PROVIDER_ORIGINAL54_BINDING"
+                assert authority["original_binding"]["blob"]=="8322616cf70a5ea64f2457490b7a5d633844c1f1"
+                for kind in ("source","object"):
+                    assert transport_identity(authority["original_binding"]["record"][kind])==transport_identity(node[kind])
+                assert route["kind"]=="existing_raw_original_carrier" and authority["carrier"]["storage"]=="raw"
+            else:
+                assert authority["status"]=="EXISTING_ACCEPTED_ORIGINAL_SOURCE_OBJECT_NO_REEXECUTION"
+                result=authority["original_result"]["record"]
+                assert result["module"]==module and result["source_sha256"]==node["source"]["sha256"]
+                assert result["object_sha256"]==node["object"]["sha256"]
+                if "object_bytes" in result:assert result["object_bytes"]==node["object"]["bytes"]
+                assert result["status"].endswith("PASS")
+                assert len(authority["original_stages"])==3
+                match(authority["audit_raw"].encode(),authority["audit"],module+" historical audit source")
+                for j,stage in enumerate(authority["original_stages"]):
+                    match(stage["complete_receipt_raw"].encode(),stage["receipt"],module+" historical receipt")
+                    match(stage["complete_log_raw"].encode(),stage["log"],module+" historical log")
+                    assert json.loads(stage["complete_receipt_raw"])==stage["record"]
+                    record=stage["record"];assert record["returncode"]==0
+                    selected=node["source"] if j<2 else authority["audit"]
+                    assert record["source_sha256"]==selected["sha256"]
+                    if "source_sha256_after" in record:assert record["source_sha256_after"]==selected["sha256"]
+                    if j<2:assert record["object_sha256"]==node["object"]["sha256"]
+                assert route["kind"]=="existing_gzip_original_carrier" and authority["carrier"]["storage"]=="gzip"
+                assert set(node["object"])=={"bytes","sha256"},"No fabricated historical raw-object Git identity"
+        assert row["trace_field_present"]==("trace" in authority)
+        if row["trace_field_present"]:
+            trace_present+=1
+            assert row["trace_field_value"]==authority["trace"] and authority["trace"] is None
+        else:assert "trace_field_value" not in row
+        assert row["source_node_trace_field_present"]==("trace" in node)
+        if row["source_node_trace_field_present"]:
+            node_trace_present+=1
+            assert row["source_node_trace_field_value"]==node["trace"] and node["trace"] is None
+        else:assert "source_node_trace_field_value" not in row
+        binding={k:row[k] for k in ("module","literal_context_selector","provider","provider_selector","original_record_authority","original_record_selector")}
+        assert bindings["rows"][i]==binding
+        if i<133:
+            assert row["provider"]==routes["authority_projection"] and row["provider_selector"]=="/module_members/"+str(i)
+            assert member["module"]==module and node["imports"]==owner["imports"][module]
+            assert ("trace" in member)==row["trace_field_present"]
+            if "trace" in member:assert member["trace"] is None
+        if "blob" not in node["object"]:missing_git.append(module)
+        for kind,root,suffix in (("source",SOURCES,".lean"),("object",OBJECTS,".olean")):
+            if i>=133:
+                original=transport_identity(authority["source"] if kind=="source" else authority["original_object"])
+            elif module=="P196.Actual196FourteenSourceEighteenOneGrowingModes":
+                original=transport_identity(authority["complete_selected_original"][kind])
+            elif module in {
+              "P196.Actual196FourteenSourceEighteenOneNongrowing",
+              "P196.Actual196FourteenSourceEighteenNongrowingReturn"}:
+                assert isinstance(authority[kind],str) and isinstance(authority[kind+"_pin"],dict)
+                original=transport_identity(authority[kind+"_pin"])
+            else:
+                original=transport_identity(authority[kind])
+            selected=transport_identity(row[kind])
+            assert all(selected[k]==v for k,v in original.items())
+            assert {"bytes","sha256"}<=set(row[kind])
+            destination=module_path(root,module,suffix)
+            assert destination not in destinations
+            destinations.add(destination)
+            if i<133:
+                assert route["archive_id"]==archive["id"]
+                if i<132:assert route["kind"]=="existing_archive_member"
+                p=route[kind+"_member"]
+                assert transport_identity(p)==selected and p["archive_id"]==archive["id"]
+                if i<132:assert p==member[kind]
+                member_name=p["member"]
+                if i==132 and kind=="object":
+                    assert member_name=="failed-target-artifacts/COneNineThirteenSeventeenZeroExclusion/target.olean"
+                else:
+                    assert relative(member_name)==Path("target-work")/("sources" if kind=="source" else "objects")/Path(*module.split(".")).with_suffix(suffix)
+                assert transport_identity(index["files"][member_name])==selected
+                assert member_name not in expected
+                expected[member_name]=(row,kind,p,destination)
+        if i>=133:special.append((row,node,authority))
+    assert len(expected)==266 and len(destinations)==276 and len(bindings["rows"])==138
+    assert len(special)==5
+    assert routes["route_counts"]=={"existing_archive_member":132,
+      "existing_archive_member_with_current_cross_run_acceptance":1,
+      "existing_raw_original_carrier":1,"existing_gzip_original_carrier":4}
+    assert routes["archive_member_counts"]=={archive["id"]:133}
+    assert trace_present==routes["historical_trace_null"]==118 and routes["historical_trace_absent"]==20
+    assert node_trace_present==routes["source_node_trace_null"]==9 and routes["source_node_trace_absent"]==129
+    assert missing_git==routes["historical_object_git_absent"]==bindings["historical_object_git_absent"]
+    assert len(missing_git)==4
+    assert not WORK.exists() and not WORK.is_symlink(),"Fresh exact original138 workspace required"
+    WORK.mkdir(parents=True)
+    observed={}
+    def write_original(destination,payload,p,label,module,kind):
+        assert not destination.exists() and not destination.is_symlink(),label
+        match(payload,p,label)
+        destination.parent.mkdir(parents=True,exist_ok=True)
+        destination.write_bytes(payload);destination.chmod(0o444)
+        observed.setdefault(module,{})[kind]=pin(payload)
+    chunks=[];parts=[]
+    for i,p in enumerate(archive["parts"]):
+        assert p["index"]==i and p["offset"]==sum(len(c) for c in chunks)
+        data,acquisition=acquire_original_carrier(p);chunks.append(data)
+        parts.append({"pin":p,"route":acquisition,"observed":pin(data)})
+    data=b"".join(chunks);match(data,archive,"whole selected original archive")
+    selected=set();seen=set()
+    with tarfile.open(fileobj=io.BytesIO(data),mode="r|gz") as tf:
+        for member in tf:
+            relative(member.name)
+            assert member.name not in seen;seen.add(member.name)
+            if member.name not in expected:continue
+            row,kind,p,destination=expected[member.name]
+            assert member.isfile() and member.size==p["bytes"]
+            stream=tf.extractfile(member);assert stream is not None
+            payload=stream.read(p["bytes"]+1)
+            write_original(destination,payload,row[kind],row["module"]+" "+kind,row["module"],kind)
+            selected.add(member.name)
+    assert selected==set(expected),"Missing selected original archive member"
+    transport=[{"kind":"existing_archive_member","archive":archive,"parts":parts,
+      "observed":{"bytes":len(data),"sha256":sha(data)},"selected_members":sorted(selected)}]
+    del data,chunks
+    for row,node,authority in special:
+        module=row["module"];route=row["route"]
+        source=authority["source_raw"].encode()
+        write_original(module_path(SOURCES,module,".lean"),source,row["source"],module+" original source",module,"source")
+        packed,acquisition=acquire_original_carrier(route["object_carrier"])
+        if route["kind"]=="existing_gzip_original_carrier":
+            payload=transport_inflate(packed,row["object"],True)
+        else:
+            assert route["kind"]=="existing_raw_original_carrier"
+            payload=match(packed,row["object"],module+" original raw object")
+        write_original(module_path(OBJECTS,module,".olean"),payload,row["object"],module+" original object",module,"object")
+        transport.append({"kind":route["kind"],"module":module,"carrier":route["object_carrier"],
+          "acquisition":acquisition,"observed_carrier":pin(packed),"observed_object":pin(payload),
+          "historical_raw_object_git_identity_present":"blob" in row["object"],
+          "historical_qualification":authority["qualification"],"proof_processes":0})
+        del packed,payload,source
+    assert set(SOURCES.rglob("*.lean"))=={module_path(SOURCES,r["module"],".lean") for r in originals}
+    assert set(OBJECTS.rglob("*.olean"))=={module_path(OBJECTS,r["module"],".olean") for r in originals}
+    assert set(observed)==set(PLAN["original_order"])
+    assert not any(p.is_symlink() for p in WORK.rglob("*")) and not list(WORK.rglob("*.trace"))
+    save("original-transport-restoration.json",{"status":"passed","selected_original_count":138,
+      "source_object_members":276,"retained_trace_members":0,"historical_trace_null":118,
+      "historical_trace_absent":20,"source_node_trace_null":9,"source_node_trace_absent":129,
+      "historical_raw_object_git_absent":missing_git,"observed_original_identities":observed,
+      "routes":routes,"transport":transport,"archive_member_counts":routes["archive_member_counts"],
+      "authority_projection":routes["authority_projection"],
+      "extra_original_authority":routes["extra_original_authority"],
+      "generic_cross_run_route":routes["generic_cross_run_route"],
+      "original_source_context":routes["original_source_context"],"accepted_original_records_unchanged":True,
+      "special_original_carriers_selected":True,"raw_original_object_api_routes_selected":True,
+      "historical_gate_qualification_preserved":True,"accepted_dependency_rebuilds":0,
+      "accepted_dependency_replays":0,"proof_processes":0})

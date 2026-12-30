@@ -1,0 +1,139 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFiveNineTwelveThreeExclusion
+import P196.Direct196Nongrowth.COneNineFiveFourteenElevenLargeFourth
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The two existing large-fourth cuts and the separate M0/C0 cut are
+applied to the SAME stored P. Every original S14/G/P carrier is retained.
+The surviving P=[5,9,12,8,5H] growing incoming arm is not excluded here.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196FourteenSourceEighteenOneGrowingModes
+  Direct196Nongrowth.COneNineTwoOneFourteenNineIncoming
+  Direct196Nongrowth.COneNineTwoOneFourteenNineOlder
+  Direct196Nongrowth.COneNineFiveNineTwelveThreeExclusion
+  Direct196Nongrowth.COneNineFiveFourteenElevenLargeFourth
+
+namespace Direct196Nongrowth.COneNineTwoOneFourteenNineForcedOlder
+
+macro "forcedBase[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+def ElevenNineFourForcedData
+    (t L C H : Nat) (d : Nat → Nat) : Prop :=
+  ElevenNineFourOlderRestrictedData t L C H d ∧
+  ∃ (e : Nat → Nat) (K M : Nat),
+    Canonical (orbit 196 (t-1)) e K ∧ K = L ∧ 11 ≤ K ∧
+    Admissible K (columnSum e K) ∧
+    PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+    DecimalDigits.carry (columnSum e K) K = 0 ∧ M < 2 ∧
+    wordPrefix (columnSum e K) 5 =
+      [5,9+5*M,12-M,3+10*M+5*C,10*(1-C)+H*(5-M)] ∧
+    DecimalDigits.carry (columnSum e K) 1 = 0 ∧
+    DecimalDigits.carry (columnSum e K) 2 = M ∧
+    DecimalDigits.carry (columnSum e K) 3 = 1 ∧
+    DecimalDigits.carry (columnSum e K) 4 = M ∧
+    DecimalDigits.carry (columnSum e K) 5 = 1-C ∧
+    DecimalDigits.carry (columnSum e K) (K-1) = 1 ∧
+    DecimalDigits.carry (columnSum e K) (K-2) = 1 ∧
+    DecimalDigits.carry (columnSum e K) (K-3) = M ∧
+    DecimalDigits.carry (columnSum e K) (K-4) = 1-C ∧
+    DecimalDigits.carry (columnSum e K) (K-5) =
+      (if H = 0 then 1-M else M) ∧
+    SmallSixthNongrowingProfile C (columnSum d L 5) (columnSum e K 5)
+      (DecimalDigits.carry (columnSum e K) (K-5))
+      (DecimalDigits.carry (columnSum e K) (K-6)) ∧
+    DecimalDigits.carry (columnSum e K) 6 =
+      (columnSum e K 5+(1-C))/10 ∧
+    (columnSum d L 5 = 0 → C = 0 → H = M) ∧
+    (C = 0 → 12 ≤ L) ∧
+    (M = 0 → C = 1) ∧
+    (C = 0 → M = 1 ∧ H = 1) ∧
+    M = 0 ∧ C = 1 ∧
+    wordPrefix (columnSum e K) 5 = [5,9,12,8,5*H] ∧
+    wordPrefix (columnSum d L) 5 = [11,9,4,17,1+9*H]
+
+theorem supplied_eleven_nine_four_forced
+    (t L C H : Nat) (d : Nat → Nat)
+    (data : ElevenNineFourOlderData t L C H d) :
+    ElevenNineFourForcedData t L C H d := by
+  have cBit : C < 2 := data.2.2.1
+  have hBit : H < 2 := data.2.2.2.1
+  have frontD := data.2.2.2.2.1
+  have narrowed := supplied_eleven_nine_four_older_restricted t L C H d data
+  refine ⟨narrowed, ?_⟩
+  obtain ⟨e,K,M,canE,width,fitE,ad,edge,mode,mBit,frontE,
+    lowOne,lowTwo,lowThree,lowFour,lowFive,
+    farOne,farTwo,farThree,farFour,farFive,
+    profile,lowSix,zeroCut,cFit,zeroM,zeroC⟩ := narrowed.2
+  have mZero : M = 0 := by
+    rcases forcedBase[bit_cases_lt] M mBit with mZero | mOne
+    · exact mZero
+    · rcases forcedBase[bit_cases_lt] C cBit with cZero | cOne
+      · have hOne : H = 1 := (zeroC cZero).2
+        have frontP : wordPrefix (columnSum e K) 5 = [5,14,11,13,14] := by
+          simpa only [mOne,cZero,hOne] using frontE
+        exact False.elim (actual_five_fourteen_eleven_thirteen_fourteen_impossible
+          (t-1) K e (Nat.le_trans (by decide : 7 ≤ 11) fitE) canE frontP)
+      · have frontP : wordPrefix (columnSum e K) 5 = [5,14,11,18,4*H] := by
+          simpa only [mOne,cOne,Nat.mul_comm] using frontE
+        exact False.elim (actual_five_fourteen_eleven_eighteen_small_impossible
+          (t-1) K H e (Nat.le_trans (by decide : 7 ≤ 11) fitE) hBit canE frontP)
+  have cOne : C = 1 := zeroM mZero
+  have frontP : wordPrefix (columnSum e K) 5 = [5,9,12,8,5*H] := by
+    simpa only [mZero,cOne,Nat.mul_comm] using frontE
+  have frontG : wordPrefix (columnSum d L) 5 = [11,9,4,17,1+9*H] := by
+    simpa only [cOne] using frontD
+  exact ⟨e,K,M,canE,width,fitE,ad,edge,mode,mBit,frontE,
+    lowOne,lowTwo,lowThree,lowFour,lowFive,
+    farOne,farTwo,farThree,farFour,farFive,
+    profile,lowSix,zeroCut,cFit,zeroM,zeroC,mZero,cOne,frontP,frontG⟩
+
+def TwoOneFourteenNineForcedOlderData
+    (t L A : Nat) (d : Nat → Nat) : Prop :=
+  TwoOneFourteenNineOlderData t L A d ∧
+  ∃ (e : Nat → Nat) (K C H : Nat),
+    Canonical (orbit 196 (t-1)) e K ∧ K+1 = L ∧ 11 ≤ K ∧
+    Admissible K (columnSum e K) ∧
+    PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+    DecimalDigits.carry (columnSum e K) K = 1 ∧
+    GrowingTwoOneSources 1 0 (columnSum e K) ∧ C < 2 ∧ H < 2 ∧
+    wordPrefix (columnSum e K) 5 = [11,9,4,8+9*C,1+9*H] ∧
+    DecimalDigits.carry (columnSum e K) 1 = 1 ∧
+    DecimalDigits.carry (columnSum e K) 2 = 1 ∧
+    DecimalDigits.carry (columnSum e K) 3 = 0 ∧
+    DecimalDigits.carry (columnSum e K) 4 = C ∧
+    DecimalDigits.carry (columnSum e K) 5 = H ∧
+    DecimalDigits.carry (columnSum e K) (K-1) = 0 ∧
+    DecimalDigits.carry (columnSum e K) (K-2) = 0 ∧
+    DecimalDigits.carry (columnSum e K) (K-3) = C ∧
+    DecimalDigits.carry (columnSum e K) (K-4) = H ∧
+    SmallSixthIncomingProfile A H (columnSum e K 5)
+      (DecimalDigits.carry (columnSum e K) (K-5))
+      (DecimalDigits.carry (columnSum e K) (K-6)) ∧
+    DecimalDigits.carry (columnSum e K) 6 = (columnSum e K 5+H)/10 ∧
+    (columnSum e K 5 = 9 → 12 ≤ K) ∧
+    ElevenNineFourOlderData (t-1) K C H e ∧
+    ElevenNineFourForcedData (t-1) K C H e
+
+theorem supplied_two_one_fourteen_nine_forced_older
+    (t L A : Nat) (d : Nat → Nat)
+    (data : TwoOneFourteenNineOlderData t L A d) :
+    TwoOneFourteenNineForcedOlderData t L A d := by
+  refine ⟨data, ?_⟩
+  obtain ⟨e,K,C,H,canE,width,fitK,ad,edge,mode,relation,cBit,hBit,frontE,
+    lowOne,lowTwo,lowThree,lowFour,lowFive,
+    farOne,farTwo,farThree,farFour,profile,lowSix,nineWidth,older⟩ := data.2
+  have forced := supplied_eleven_nine_four_forced (t-1) K C H e older
+  exact ⟨e,K,C,H,canE,width,fitK,ad,edge,mode,relation,cBit,hBit,frontE,
+    lowOne,lowTwo,lowThree,lowFour,lowFive,
+    farOne,farTwo,farThree,farFour,profile,lowSix,nineWidth,older,forced⟩
+
+end Direct196Nongrowth.COneNineTwoOneFourteenNineForcedOlder

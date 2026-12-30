@@ -1,0 +1,103 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineElevenNineLowFifthPredecessor
+import P196.Direct196Nongrowth.COneNineFiveFourteenElevenTwoHigh
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Keep the original low-fifth predecessor carrier and its SAME selected row.
+On the m=1,R=0 arm at width at least seven, the actual two-high obstruction
+forces D=G=1. The width condition is internal; no old caller premise changes.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection Actual196TwoFourteenOuterOneZero
+  Direct196Nongrowth.COneNineElevenNineLowFifthPredecessor
+  Direct196Nongrowth.COneNineFiveFourteenElevenTwoHigh
+
+namespace Direct196Nongrowth.COneNineElevenNineLowFifthRestricted
+
+def ElevenNineLowFifthRestrictedData
+    (t L D R G : Nat) (d : Nat → Nat) : Prop :=
+  ElevenNineLowFifthPredecessorData t L D R G d ∧
+  ∃ (e : Nat → Nat) (K : Nat),
+    Canonical (orbit 196 (t-1)) e K ∧ K=L ∧
+    nextWidth (columnSum e K) K=L ∧
+    (∀ i, i<L → nextColumns (columnSum e K) K i=columnSum d L i) ∧
+    carry (columnSum e K) K=0 ∧
+    ∃ (m v reverse lower : Nat),
+      m<2 ∧ reverse<2 ∧ lower<2 ∧
+      ElevenNineFourthCases 0 1 9 R m v reverse lower ∧
+      wordPrefix (columnSum e K) 4=[5,9+5*m,11+(1-m)*0,v] ∧
+      ElevenNineNongrowingPorts (columnSum e K) K 0 m reverse lower ∧
+      columnSum e K 4+10*R=(25+m+D+9*G)/2 ∧
+      carry (columnSum e K) (K-5)=(25+m+D+9*G)%2 ∧
+      carry (columnSum e K) 5=1-R ∧
+      (7≤K → m=1 → R=0 → D=1 ∧ G=1)
+
+theorem supplied_low_fifth_restricted
+    (t L D R G : Nat) (d : Nat → Nat)
+    (dBit : D<2) (gBit : G≤1)
+    (data : ElevenNineLowFifthPredecessorData t L D R G d) :
+    ElevenNineLowFifthRestrictedData t L D R G d := by
+  have preserved := data
+  rcases data with
+    ⟨e,K,canE,width,next,map,mode,m,v,reverse,lower,
+      mBit,reverseBit,lowerBit,oldCases,front,ports,fifth,farFive,lowFive⟩
+  refine ⟨preserved,e,K,canE,width,next,map,mode,m,v,reverse,lower,
+    mBit,reverseBit,lowerBit,oldCases,front,ports,fifth,farFive,lowFive,?_⟩
+  intro fitK mOne rZero
+  have vTwo : v=2 := by
+    have alternatives := oldCases
+    unfold ElevenNineFourthCases at alternatives
+    rcases alternatives with h | h | h | h
+    · exact False.elim ((by decide : (1:Nat)≠0) h.2.1)
+    · exact False.elim ((by decide : (9:Nat)≠4) h.2.2.1)
+    · have formula := h.2.2.2.1
+      omega
+    · exact False.elim ((by decide : (0:Nat)≠1) h.1)
+  have q0 : columnSum e K 0=5 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have q1 : columnSum e K 1=14 := by
+    have h := congrArg (fun xs : List Nat => xs.getD 1 0) front
+    change columnSum e K 1=9+5*m at h
+    omega
+  have q2 : columnSum e K 2=11 :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have q3 : columnSum e K 3=2 := by
+    have h : columnSum e K 3=v :=
+      congrArg (fun xs : List Nat => xs.getD 3 0) front
+    exact h.trans vTwo
+  have fifthEq : columnSum e K 4=(26+D+9*G)/2 := by omega
+  have impossible (H : Nat) (hBit : H<2)
+      (value : columnSum e K 4=13+4*H) : False := by
+    apply actual_five_fourteen_eleven_two_high_impossible
+      (t-1) K H e fitK hBit canE
+    change [columnSum e K 0,columnSum e K 1,columnSum e K 2,
+      columnSum e K 3,columnSum e K 4]=[5,14,11,2,13+4*H]
+    rw [q0,q1,q2,q3,value]
+  have dOne : D=1 := by
+    by_cases dZero : D=0
+    · have choices : G=0 ∨ G=1 := by omega
+      rcases choices with gZero | gOne
+      · exact False.elim (impossible 0 (by decide) (by omega))
+      · exact False.elim (impossible 1 (by decide) (by omega))
+    · omega
+  have gOne : G=1 := by
+    by_cases gZero : G=0
+    · exact False.elim (impossible 0 (by decide) (by omega))
+    · omega
+  exact ⟨dOne,gOne⟩
+
+theorem actual_eleven_nine_three_low_fifth_restricted
+    (t L D R G : Nat) (d : Nat → Nat) (fit : 5≤L)
+    (dBit : D<2) (rBit : R<2) (gBit : G≤1)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5=[11,9,3,6+9*R,6+D+9*G]) :
+    ElevenNineLowFifthRestrictedData t L D R G d := by
+  exact supplied_low_fifth_restricted t L D R G d dBit gBit
+    (actual_eleven_nine_three_low_fifth_predecessor
+      t L D R G d fit dBit rBit gBit can front)
+
+end Direct196Nongrowth.COneNineElevenNineLowFifthRestricted
