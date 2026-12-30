@@ -1,0 +1,156 @@
+name: Verify and publish the affine run hierarchy
+on:
+  push:
+    branches: [maintenance/publish-affine-subject-hierarchy]
+permissions:
+  contents: read
+concurrency:
+  group: affine-run-hierarchy-publication
+  cancel-in-progress: true
+env:
+  BASE: '859acb1654e9a75d8a618eb15c7cca6524a0b76d'
+  CANDIDATE: '7f9035313205cfea1ccaec9b1cd5bfdb03e4512d'
+  PROOF_COMMIT: '9ac1771b7fb5e7dae33f0aa8340fb6d3de156c1e'
+  PROOF_RUN: '52669754513'
+  STAGING_REF: 'refs/heads/maintenance/publish-affine-subject-hierarchy'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  verify-indexes:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/maintenance/publish-affine-subject-hierarchy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    outputs:
+      checked_tree: ${{ steps.pack.outputs.checked_tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Stage exact Lean source and preservation edits
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$CANDIDATE" HEAD
+          test "$(git rev-parse "$CANDIDATE^")" = "$BASE"
+          work="$RUNNER_TEMP/affine-ledger"
+          mkdir -p "$work"
+          for file in apply_affine_ledger.py affine_ledger.json; do
+            git show "HEAD:.github/maintenance/$file" > "$work/$file"
+          done
+          git switch --detach "$CANDIDATE"
+          git reset --soft "$BASE"
+          python3 "$work/apply_affine_ledger.py" "$work/affine_ledger.json"
+      - name: Fetch pinned checkpoint source snapshots
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+                     'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+                     '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+                     '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+                     '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+                     '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+                     'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+                     'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+                     'ea713112f7766907e748751b1c599da42edd0c15',
+                     'f53d96cfc8711d27bf2c3088667bcd0af26a66ed'}
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is not None:
+                  if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                      raise SystemExit(f'Invalid pinned source commit in {path}')
+                  commits.add(source)
+          for source in sorted(commits):
+              if subprocess.run(['git','cat-file','-e',source+'^{commit}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+                  subprocess.run(['git','fetch','--no-tags','--depth=1','origin',source], check=True)
+          PY
+      - name: Prepare exact Git archive evidence
+        run: python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
+      - name: Run repository tooling regressions
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Regenerate and verify the research indexes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research_catalog.py --write
+          python3 tools/check_references.py --write
+          python3 tools/audit_checkpoints.py --write --check
+          python3 tools/research_catalog.py --write
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          python3 tools/research_catalog.py --check
+          git add -A
+          python3 tools/check_documentation_language.py --check
+          git diff --cached --exit-code "$CANDIDATE" -- lean
+      - name: Bind and retain the exact checked tree
+        id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          checked_tree="$(git write-tree)"
+          printf 'checked_tree=%s\n' "$checked_tree" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/affine-checked"
+          git diff --cached --binary --full-index "$BASE" > "$RUNNER_TEMP/affine-checked/verified.patch"
+          printf '%s\n' "$checked_tree" > "$RUNNER_TEMP/affine-checked/tree.sha"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: affine-run-checked-tree
+          path: ${{ runner.temp }}/affine-checked
+          if-no-files-found: error
+  publish:
+    needs: verify-indexes
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Require successful replay of the exact Lean candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 96); do
+            receipt="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PROOF_RUN")"
+            test "$(jq -r .head_sha <<< "$receipt")" = "$PROOF_COMMIT"
+            if [ "$(jq -r .status <<< "$receipt")" = completed ]; then
+              test "$(jq -r .conclusion <<< "$receipt")" = success
+              exit 0
+            fi
+            sleep 30
+          done
+          echo 'The exact Lean replay has not completed.'
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 2
+      - uses: actions/download-artifact@v4
+        with:
+          name: affine-run-checked-tree
+          path: ${{ runner.temp }}/affine-checked
+      - name: Publish the exact verified tree with a fast-forward push
+        env:
+          CHECKED_TREE: ${{ needs.verify-indexes.outputs.checked_tree }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE"
+          live="$(git ls-remote origin refs/heads/main | cut -f1)"
+          git fetch --no-tags --depth=1 origin "$live"
+          test "$(git rev-parse "$live^{tree}")" = "$(git rev-parse "$BASE^{tree}")"
+          git switch --detach "$live"
+          test "$(cat "$RUNNER_TEMP/affine-checked/tree.sha")" = "$CHECKED_TREE"
+          git apply --index --binary "$RUNNER_TEMP/affine-checked/verified.patch"
+          test "$(git write-tree)" = "$CHECKED_TREE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          published="$(git commit-tree "$CHECKED_TREE" -p "$live" -m 'Group affine runs, intervals, boundary cases and interfaces by mathematical subject')"
+          git push origin "$published:refs/heads/main"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$published"
+          git push --force-with-lease="$STAGING_REF:$GITHUB_SHA" origin ":$STAGING_REF"
