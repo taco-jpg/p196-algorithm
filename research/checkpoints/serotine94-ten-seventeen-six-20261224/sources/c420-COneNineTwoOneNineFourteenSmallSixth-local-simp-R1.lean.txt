@@ -1,0 +1,770 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+import P196.Direct196Nongrowth.COneNineOneSixThreeExclusion
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+This source develops the actual [2,1,9,12,14,A] obstruction, A<2.
+The selected existing mode history supplies the SAME E and its stored F.
+All later predecessors are justified actual canonical predecessors.
+No inverse-table census, new clock premise, or old proof execution is used.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196FourteenSourceEighteenOneGrowingModes
+  Actual196FourteenSourceNineReturnSlice
+  Actual196BSecondNongrowingRootOneGrowingRestriction
+  Direct196Nongrowth.COneNineOneSixThreeExclusion
+
+namespace Direct196Nongrowth.COneNineTwoOneNineFourteenSmallSixth
+
+macro "smallSixthBase[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem next_width_upper (q : Nat → Nat) (K : Nat) :
+    nextWidth q K ≤ K+1 := by
+  unfold nextWidth
+  split <;> omega
+
+private theorem predecessor_width
+    (q : Nat → Nat) (K L n : Nat)
+    (next : nextWidth q K = L) (fit : n+1 ≤ L) : n ≤ K := by
+  have upper : L ≤ K+1 := by
+    rw [←next]
+    exact next_width_upper q K
+  exact Nat.le_of_succ_le_succ (Nat.le_trans fit upper)
+
+private theorem inverse_ng_at
+    (q r : Nat → Nat) (K L i Y A B : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (index : i < K) (mode : carry q K = 0)
+    (positive : 1 ≤ Y) (upper : Y ≤ 17) (notNine : Y ≠ 9)
+    (aBit : A < 2)
+    (low : carry q i = A) (far : carry q (K-i) = B)
+    (output : r i = Y) :
+    q i = 10*B+(Y-A)/2 ∧
+    carry q (K-(i+1)) = (Y-A)%2 ∧ carry q (i+1) = B := by
+  have high : carry q (K-i) = (q i+carry q (K-(i+1)))/10 :=
+    smallSixthBase[reflected_cell] q K i ad index
+  rw [far] at high
+  have cell : r i = (q i+carry q i)%10+(q i+carry q (K-(i+1)))%10 :=
+    smallSixthBase[ng_cell] q r K L i ad edge index mode
+  rw [output,low] at cell
+  have selected := smallSixthBase[inverse_cell] Y (q i) A B
+    (carry q (K-(i+1))) positive upper notNine (ad.2.2.1 i index) aBit
+    (Nat.lt_succ_of_le
+      (carry_bounded q K ad.2.2.1 (K-(i+1)) (Nat.sub_le K (i+1))))
+    high cell
+  refine ⟨selected.1,selected.2.1,?_⟩
+  change (q i+carry q i)/10 = B
+  rw [low]
+  exact selected.2.2
+
+private theorem second_twelve_growing_impossible
+    (X H : Nat) (hBit : H < 2)
+    (_out : 12 = (X+1)%10+(11+H)%10) : False := by
+  have remBound := Nat.mod_lt (X+1) (by decide : 0 < 10)
+  rcases smallSixthBase[bit_cases_lt] H hBit with rfl | rfl <;> omega
+
+private theorem second_four_growing
+    (X H J : Nat) (_xBound : X ≤ 18) (hBit : H < 2) (_jBit : J < 2)
+    (_high : H = (X+J)/10)
+    (_out : 4 = (X+1)%10+(14+H)%10) :
+    X = 9 ∧ H = 0 ∧ J = 0 ∧ (X+1)/10 = 1 := by
+  rcases smallSixthBase[bit_cases_lt] H hBit with h0 | h1
+  · have x9 : X = 9 := by omega
+    exact ⟨x9,h0,by omega,by omega⟩
+  · omega
+
+private theorem third_four_growing
+    (X H : Nat) (_hBit : H < 2)
+    (_high : 0 = (X+H)/10)
+    (_out : 14 = (X+1)%10+9) :
+    X = 4 ∧ (X+1)/10 = 0 := by
+  have small : X+H < 10 := by omega
+  have xSmall : X < 10 := by omega
+  have x4 : X = 4 := by omega
+  exact ⟨x4,by omega⟩
+
+private theorem ten_growing_head
+    (X H : Nat) (_xBound : X ≤ 18) (_hBit : H < 2)
+    (_high : 1 = (X+H)/10) (_out : 10 = X%10+1) :
+    X = 9 ∧ H = 1 := by
+  have x9 : X = 9 := by omega
+  exact ⟨x9,by omega⟩
+
+private theorem nine_mod_high_one
+    (X H : Nat) (_xBound : X ≤ 18) (_hBit : H < 2)
+    (_high : 1 = (X+H)/10) (_out : 9 = X%10) :
+    X = 9 ∧ H = 1 := by
+  have x9 : X = 9 := by omega
+  exact ⟨x9,by omega⟩
+
+private theorem six_mod_high_one
+    (X H : Nat) (_xBound : X ≤ 18) (_hBit : H < 2)
+    (_high : 1 = (X+H)/10) (_out : 6 = X%10) :
+    X = 16 := by
+  omega
+
+private theorem sixteen_delayed_nonzero
+    (X H : Nat) (hBit : H < 2)
+    (_out : 0 = (X+1)%10+(16+H)%10) : False := by
+  rcases smallSixthBase[bit_cases_lt] H hBit with rfl | rfl <;> omega
+
+private theorem nine_zero_low_high_one
+    (X H : Nat) (_xBound : X ≤ 18) (_hBit : H < 2)
+    (high : 1 = (X+H)/10)
+    (out : 9 = X%10+(X+H)%10) :
+    ∃ B, B < 2 ∧ X = 9+5*B ∧ H = 1 ∧ X/10 = B := by
+  have lower : 10 ≤ X+H := by omega
+  have upper : X+H < 20 := by omega
+  by_cases x9 : X = 9
+  · have h1 : H = 1 := by omega
+    exact ⟨0,by decide,by simpa only [Nat.mul_zero,Nat.add_zero] using x9,
+      h1,by simp only [x9]⟩
+  · have ten : 10 ≤ X := by omega
+    have divX : X/10 = 1 := by omega
+    have balanceX := Nat.mod_add_div X 10
+    have balanceH := Nat.mod_add_div (X+H) 10
+    rw [divX] at balanceX
+    rw [←high] at balanceH
+    have x14 : X = 14 := by omega
+    have h1 : H = 1 := by omega
+    exact ⟨1,by decide,by simpa only [Nat.mul_one] using x14,h1,divX⟩
+
+private theorem sixth_source_fourth
+    (B X H : Nat) (bBit : B < 2)
+    (value : X = 10+(6-B)/2) (port : H = (6-B)%2) :
+    X = 13-B ∧ H = B := by
+  rcases smallSixthBase[bit_cases_lt] B bBit with b0 | b1
+  · simpa only [b0] using And.intro value port
+  · simpa only [b1] using And.intro value port
+
+private theorem zero_low_one
+    (X H B : Nat) (_xBound : X ≤ 18) (_hBit : H < 2)
+    (_high : B = (X+H)/10)
+    (_out : 0 = (X+1)%10+(X+H)%10) :
+    X = 9 ∧ H = 1 ∧ B = 1 ∧ (X+1)/10 = 1 := by
+  have zeroLow : (X+1)%10 = 0 := by omega
+  have x9 : X = 9 := by omega
+  have h1 : H = 1 := by omega
+  exact ⟨x9,h1,by omega,by omega⟩
+
+private theorem nine_low_one_high_one
+    (X H : Nat) (_xBound : X ≤ 18) (_hBit : H < 2)
+    (high : 1 = (X+H)/10)
+    (out : 9 = (X+1)%10+(X+H)%10) :
+    X = 14 ∧ H = 0 := by
+  have lower : 10 ≤ X+H := by omega
+  have upper : X+H < 20 := by omega
+  have notNine : X ≠ 9 := by
+    intro x9
+    have h1 : H = 1 := by omega
+    rw [x9,h1] at out
+    omega
+  have ten : 10 ≤ X := by omega
+  have divLow : (X+1)/10 = 1 := by omega
+  have balanceLow := Nat.mod_add_div (X+1) 10
+  have balanceHigh := Nat.mod_add_div (X+H) 10
+  rw [divLow] at balanceLow
+  rw [←high] at balanceHigh
+  exact ⟨by omega,by omega⟩
+
+private theorem small_high_one
+    (A X H : Nat) (_aBit : A < 2) (_xBound : X ≤ 18) (_hBit : H < 2)
+    (high : 1 = (X+H)/10)
+    (out : A = X%10+(X+H)%10) :
+    X = 10 ∧ H = A := by
+  have lower : 10 ≤ X+H := by omega
+  have upper : X+H < 20 := by omega
+  have notNine : X ≠ 9 := by
+    intro x9
+    have h1 : H = 1 := by omega
+    rw [x9,h1] at out
+    omega
+  have ten : 10 ≤ X := by omega
+  have divX : X/10 = 1 := by omega
+  have balanceX := Nat.mod_add_div X 10
+  have balanceHigh := Nat.mod_add_div (X+H) 10
+  rw [divX] at balanceX
+  rw [←high] at balanceHigh
+  exact ⟨by omega,by omega⟩
+
+private theorem six_growing_zero
+    (X H J : Nat) (hBit : H < 2)
+    (_high : H = (X+J)/10)
+    (_out : 6 = X%10+(6+H)%10) :
+    X = 0 ∧ H = 0 := by
+  rcases smallSixthBase[bit_cases_lt] H hBit with h0 | h1
+  · have small : X+J < 10 := by omega
+    exact ⟨by omega,h0⟩
+  · omega
+
+private theorem ten_growing_nine
+    (X H J : Nat) (_xBound : X ≤ 18) (_hBit : H < 2) (_jBit : J < 2)
+    (_high : H = (X+J)/10)
+    (_out : 10 = X%10+H) :
+    X = 9 ∧ H = 1 ∧ J = 1 := by
+  have remBound := Nat.mod_lt X (by decide : 0 < 10)
+  have h1 : H = 1 := by omega
+  have x9 : X = 9 := by omega
+  exact ⟨x9,h1,by omega⟩
+
+private theorem two_delayed_upper
+    (X H : Nat) (hBit : H < 2)
+    (_out : 14 = X%10+(2+H)%10) : False := by
+  have remBound := Nat.mod_lt X (by decide : 0 < 10)
+  rcases smallSixthBase[bit_cases_lt] H hBit with rfl | rfl <;> omega
+
+private theorem actual_two_twelve_six_impossible
+    (t L : Nat) (d : Nat → Nat)
+    (fit : 5 ≤ L) (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3 = [2,12,6]) : False := by
+  let s := columnSum d L
+  have s0 : s 0 = 2 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have s1 : s 1 = 12 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have s2 : s 2 = 6 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have age := actual_width_four_positive t L d
+    (Nat.le_trans (by decide : 4 ≤ 5) fit) can
+  obtain ⟨e,K,canE,nextE,mapE⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns t L d age can
+  let q := columnSum e K
+  have next : nextWidth q K = L := nextE
+  have columns : ∀ i, i < L → nextColumns q K i = s i := mapE
+  have ad : Admissible K q := canonical_admissible _ _ _ canE
+  have edge : PhysicalStep q s K L := ⟨next.symm,fun i hi => (columns i hi).symm⟩
+  have fitK : 4 ≤ K := predecessor_width q K L 4 next fit
+  have indexK (i : Nat) (hi : i ≤ 3) : i < K :=
+    Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 3 < 4) fitK)
+  have indexL (i : Nat) (hi : i ≤ 3) : i < L :=
+    Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 3 < 5) fit)
+  have bits := carry_bounded q K ad.2.2.1
+  rcases smallSixthBase[bit_cases_lt] (carry q K)
+    (Nat.lt_succ_of_le (bits K (Nat.le_refl K))) with mode | mode
+  · have width : K = L := by simpa only [nextWidth,mode,if_true] using next
+    have fitSame : 5 ≤ K := by rw [width]; exact fit
+    have first := inverse_ng_at q s K L 0 2 0 0 ad edge (indexK 0 (by decide))
+      mode (by decide) (by decide) (by decide) (by decide) rfl
+      (by simpa only [Nat.sub_zero] using mode) s0
+    have q0 : q 0 = 1 := first.1
+    have farOne : carry q (K-1) = 0 := first.2.1
+    have lowOne : carry q 1 = 0 := first.2.2
+    have second := inverse_ng_at q s K L 1 12 0 0 ad edge (indexK 1 (by decide))
+      mode (by decide) (by decide) (by decide) (by decide) lowOne farOne s1
+    have q1 : q 1 = 6 := second.1
+    have farTwo : carry q (K-2) = 0 := second.2.1
+    have lowTwo : carry q 2 = 0 := second.2.2
+    have third := inverse_ng_at q s K L 2 6 0 0 ad edge (indexK 2 (by decide))
+      mode (by decide) (by decide) (by decide) (by decide) lowTwo farTwo s2
+    have q2 : q 2 = 3 := third.1
+    have prefixQ : wordPrefix q 3 = [1,6,3] := by
+      change [q 0,q 1,q 2] = _
+      rw [q0,q1,q2]
+    exact actual_one_six_three_impossible (t-1) K e fitSame canE prefixQ
+  · have image : wordPrefix (nextColumns q K) 4 = [2,12,6,s 3] := by
+      change [nextColumns q K 0,nextColumns q K 1,nextColumns q K 2,nextColumns q K 3] = _
+      rw [columns 0 (indexL 0 (by decide)),columns 1 (indexL 1 (by decide)),
+        columns 2 (indexL 2 (by decide)),columns 3 (indexL 3 (by decide))]
+      exact congrArg (fun xs : List Nat => xs ++ [s 3]) front
+    obtain ⟨q0,_tail⟩ :=
+      growing_four_frame 2 12 6 (s 3) (by decide) (by decide) q K ad fitK mode image
+    have lowOne : carry q 1 = 1 := by change (q 0+0)/10=1; rw [q0]
+    have second : s 1 = (q 1+carry q 1)%10+(q 0+carry q (K-1))%10 :=
+      smallSixthBase[g_cell] q s K L 1 ad edge (by decide) (indexK 1 (by decide)) mode
+    rw [s1,q0,lowOne] at second
+    exact second_twelve_growing_impossible (q 1) (carry q (K-1))
+      (Nat.lt_succ_of_le (bits (K-1) (Nat.sub_le K 1))) second
+
+
+private theorem actual_five_four_fourteen_nine_fourteen_impossible
+    (t L : Nat) (d : Nat → Nat)
+    (fit : 7 ≤ L) (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 6 = [5,4,14,12,9,14]) : False := by
+  let s := columnSum d L
+  have s0 : s 0 = 5 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have s1 : s 1 = 4 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have s2 : s 2 = 14 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have s3 : s 3 = 12 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have s4 : s 4 = 9 := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  have s5 : s 5 = 14 := congrArg (fun xs : List Nat => xs.getD 5 0) front
+  have age := actual_width_four_positive t L d
+    (Nat.le_trans (by decide : 4 ≤ 7) fit) can
+  obtain ⟨e,K,canE,nextE,mapE⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns t L d age can
+  let q := columnSum e K
+  have next : nextWidth q K = L := nextE
+  have columns : ∀ i, i < L → nextColumns q K i = s i := mapE
+  have ad : Admissible K q := canonical_admissible _ _ _ canE
+  have edge : PhysicalStep q s K L := ⟨next.symm,fun i hi => (columns i hi).symm⟩
+  have fitK : 6 ≤ K := predecessor_width q K L 6 next fit
+  have indexK (i : Nat) (hi : i ≤ 5) : i < K :=
+    Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 5 < 6) fitK)
+  have indexL (i : Nat) (hi : i ≤ 5) : i < L :=
+    Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 5 < 7) fit)
+  have bits := carry_bounded q K ad.2.2.1
+  rcases smallSixthBase[bit_cases_lt] (carry q K)
+    (Nat.lt_succ_of_le (bits K (Nat.le_refl K))) with mode | mode
+  · have width : K = L := by simpa only [nextWidth,mode,if_true] using next
+    have fitSame : 5 ≤ K := by
+      rw [width]
+      exact Nat.le_trans (by decide : 5 ≤ 7) fit
+    have first := inverse_ng_at q s K L 0 5 0 0 ad edge (indexK 0 (by decide))
+      mode (by decide) (by decide) (by decide) (by decide) rfl
+      (by simpa only [Nat.sub_zero] using mode) s0
+    have q0 : q 0 = 2 := first.1
+    have farOne : carry q (K-1) = 1 := first.2.1
+    have lowOne : carry q 1 = 0 := first.2.2
+    have second := inverse_ng_at q s K L 1 4 0 1 ad edge (indexK 1 (by decide))
+      mode (by decide) (by decide) (by decide) (by decide) lowOne farOne s1
+    have q1 : q 1 = 12 := second.1
+    have farTwo : carry q (K-2) = 0 := second.2.1
+    have lowTwo : carry q 2 = 1 := second.2.2
+    have third := inverse_ng_at q s K L 2 14 1 0 ad edge (indexK 2 (by decide))
+      mode (by decide) (by decide) (by decide) (by decide) lowTwo farTwo s2
+    have q2 : q 2 = 6 := third.1
+    have prefixQ : wordPrefix q 3 = [2,12,6] := by
+      change [q 0,q 1,q 2] = _
+      rw [q0,q1,q2]
+    exact actual_two_twelve_six_impossible (t-1) K e fitSame canE prefixQ
+  · have image : wordPrefix (nextColumns q K) 4 = [5,4,14,12] := by
+      change [nextColumns q K 0,nextColumns q K 1,nextColumns q K 2,nextColumns q K 3] = _
+      rw [columns 0 (indexL 0 (by decide)),columns 1 (indexL 1 (by decide)),
+        columns 2 (indexL 2 (by decide)),columns 3 (indexL 3 (by decide)),
+        s0,s1,s2,s3]
+    obtain ⟨q0,_tail⟩ :=
+      growing_four_frame 5 4 14 12 (by decide) (by decide) q K ad
+        (Nat.le_trans (by decide : 4 ≤ 6) fitK) mode image
+    have lowOne : carry q 1 = 1 := by change (q 0+0)/10=1; rw [q0]
+    have highOne : carry q (K-1) = (q 1+carry q (K-2))/10 :=
+      smallSixthBase[reflected_cell] q K 1 ad (indexK 1 (by decide))
+    have second : s 1 = (q 1+carry q 1)%10+(q 0+carry q (K-1))%10 :=
+      smallSixthBase[g_cell] q s K L 1 ad edge (by decide) (indexK 1 (by decide)) mode
+    rw [s1,lowOne,q0] at second
+    obtain ⟨q1,_farOne,farTwo,lowTwoScalar⟩ :=
+      second_four_growing (q 1) (carry q (K-1)) (carry q (K-2))
+        (ad.2.2.1 1 (indexK 1 (by decide)))
+        (Nat.lt_succ_of_le (bits (K-1) (Nat.sub_le K 1)))
+        (Nat.lt_succ_of_le (bits (K-2) (Nat.sub_le K 2))) highOne second
+    have lowTwo : carry q 2 = 1 := by
+      change (q 1+carry q 1)/10=1
+      rw [lowOne]
+      exact lowTwoScalar
+    have highTwo : carry q (K-2) = (q 2+carry q (K-3))/10 :=
+      smallSixthBase[reflected_cell] q K 2 ad (indexK 2 (by decide))
+    rw [farTwo] at highTwo
+    have third : s 2 = (q 2+carry q 2)%10+(q 1+carry q (K-2))%10 :=
+      smallSixthBase[g_cell] q s K L 2 ad edge (by decide) (indexK 2 (by decide)) mode
+    rw [s2,lowTwo,q1,farTwo] at third
+    obtain ⟨q2,lowThreeScalar⟩ :=
+      third_four_growing (q 2) (carry q (K-3))
+        (Nat.lt_succ_of_le (bits (K-3) (Nat.sub_le K 3))) highTwo third
+    have lowThree : carry q 3 = 0 := by
+      change (q 2+carry q 2)/10=0
+      rw [lowTwo]
+      exact lowThreeScalar
+    have highThree : carry q (K-3) = (q 3+carry q (K-4))/10 :=
+      smallSixthBase[reflected_cell] q K 3 ad (indexK 3 (by decide))
+    have fourth : s 3 = (q 3+carry q 3)%10+(q 2+carry q (K-3))%10 :=
+      smallSixthBase[g_cell] q s K L 3 ad edge (by decide) (indexK 3 (by decide)) mode
+    rw [s3,lowThree,q2] at fourth
+    have upperFour : (4+carry q (K-3))/10=0 := by
+      simpa only [q2] using highTwo.symm
+    have selectFour := growing_source_balance 4 8 0 (q 3)
+      (carry q (K-3)) (carry q (K-4))
+      (by decide) (by decide) (by decide)
+      (Nat.lt_succ_of_le (ad.2.2.1 3 (indexK 3 (by decide))))
+      (Nat.lt_succ_of_le (bits (K-3) (Nat.sub_le K 3)))
+      (Nat.lt_succ_of_le (bits (K-4) (Nat.sub_le K 4)))
+      upperFour fourth highThree.symm
+    have q3 : q 3 = 8+9*carry q (K-3) := selectFour.1
+    have lowFour : carry q 4 = carry q (K-3) := by
+      change (q 3+carry q 3)/10=carry q (K-3)
+      rw [lowThree]
+      exact selectFour.2
+    have highFour : carry q (K-4) = (q 4+carry q (K-5))/10 :=
+      smallSixthBase[reflected_cell] q K 4 ad (indexK 4 (by decide))
+    have fifth : s 4 = (q 4+carry q 4)%10+(q 3+carry q (K-4))%10 :=
+      smallSixthBase[g_cell] q s K L 4 ad edge (by decide) (indexK 4 (by decide)) mode
+    rw [s4,lowFour,q3] at fifth
+    have upperFive :
+        (8+9*carry q (K-3)+carry q (K-4))/10=carry q (K-3) := by
+      simpa only [q3] using highThree.symm
+    have selectFive := growing_source_balance 8 1 (carry q (K-3)) (q 4)
+      (carry q (K-4)) (carry q (K-5))
+      (by decide) (by decide)
+      (Nat.lt_succ_of_le (bits (K-3) (Nat.sub_le K 3)))
+      (Nat.lt_succ_of_le (ad.2.2.1 4 (indexK 4 (by decide))))
+      (Nat.lt_succ_of_le (bits (K-4) (Nat.sub_le K 4)))
+      (Nat.lt_succ_of_le (bits (K-5) (Nat.sub_le K 5)))
+      upperFive fifth highFour.symm
+    have q4 : q 4 = 1+9*carry q (K-4) := selectFive.1
+    have lowFive : carry q 5 = carry q (K-4) := by
+      change (q 4+carry q 4)/10=carry q (K-4)
+      rw [lowFour]
+      exact selectFive.2
+    have sixth : s 5 = (q 5+carry q 5)%10+(q 4+carry q (K-5))%10 :=
+      smallSixthBase[g_cell] q s K L 5 ad edge (by decide) (indexK 5 (by decide)) mode
+    rw [s5,lowFive,q4] at sixth
+    have upperSix :
+        (1+9*carry q (K-4)+carry q (K-5))/10=carry q (K-4) := by
+      simpa only [q4] using highFour.symm
+    have bounds := growing_output_bounds 1 (carry q (K-4)) 14 (q 5)
+      (carry q (K-5))
+      (Nat.lt_succ_of_le (bits (K-4) (Nat.sub_le K 4)))
+      (Nat.lt_succ_of_le (bits (K-5) (Nat.sub_le K 5))) upperSix sixth
+    exact (by decide : ¬ (14:Nat) ≤ 11) bounds.2
+
+
+private theorem actual_ten_nine_nine_zero_nine_impossible
+    (t L : Nat) (d : Nat → Nat)
+    (fit : 7 ≤ L) (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 6 = [10,9,9,6,0,9]) : False := by
+  let s := columnSum d L
+  have s0 : s 0 = 10 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have s1 : s 1 = 9 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have s2 : s 2 = 9 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have s3 : s 3 = 6 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have s4 : s 4 = 0 := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  have s5 : s 5 = 9 := congrArg (fun xs : List Nat => xs.getD 5 0) front
+  have age := actual_width_four_positive t L d
+    (Nat.le_trans (by decide : 4 ≤ 7) fit) can
+  obtain ⟨e,K,canE,nextE,mapE⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns t L d age can
+  let q := columnSum e K
+  have next : nextWidth q K = L := nextE
+  have columns : ∀ i, i < L → nextColumns q K i = s i := mapE
+  have ad : Admissible K q := canonical_admissible _ _ _ canE
+  have edge : PhysicalStep q s K L := ⟨next.symm,fun i hi => (columns i hi).symm⟩
+  have fitK : 6 ≤ K := predecessor_width q K L 6 next fit
+  have indexK (i : Nat) (hi : i ≤ 5) : i < K :=
+    Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 5 < 6) fitK)
+  have indexL (i : Nat) (hi : i ≤ 5) : i < L :=
+    Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 5 < 7) fit)
+  have bits := carry_bounded q K ad.2.2.1
+  rcases smallSixthBase[bit_cases_lt] (carry q K)
+    (Nat.lt_succ_of_le (bits K (Nat.le_refl K))) with mode | mode
+  · have width : K = L := by simpa only [nextWidth,mode,if_true] using next
+    have fitSame : 7 ≤ K := by rw [width]; exact fit
+    have first := inverse_ng_at q s K L 0 10 0 0 ad edge (indexK 0 (by decide))
+      mode (by decide) (by decide) (by decide) (by decide) rfl
+      (by simpa only [Nat.sub_zero] using mode) s0
+    have q0 : q 0 = 5 := first.1
+    have farOne : carry q (K-1) = 0 := first.2.1
+    have lowOne : carry q 1 = 0 := first.2.2
+    have highOne : carry q (K-1) = (q 1+carry q (K-2))/10 :=
+      smallSixthBase[reflected_cell] q K 1 ad (indexK 1 (by decide))
+    rw [farOne] at highOne
+    have second : s 1 = (q 1+carry q 1)%10+(q 1+carry q (K-2))%10 :=
+      smallSixthBase[ng_cell] q s K L 1 ad edge (indexK 1 (by decide)) mode
+    rw [s1,lowOne] at second
+    have selectTwo :=
+      Actual196BSecondNongrowingRootOneNongrowingUniqueness.nine_zero_ports
+        (q 1) (carry q (K-2))
+        (Nat.lt_succ_of_le (ad.2.2.1 1 (indexK 1 (by decide))))
+        (Nat.lt_succ_of_le (bits (K-2) (Nat.sub_le K 2)))
+        highOne.symm second
+    have q1 : q 1 = 4 := selectTwo.1
+    have farTwo : carry q (K-2) = 1 := selectTwo.2.1
+    have lowTwo : carry q 2 = 0 := by
+      change (q 1+carry q 1)/10=0
+      rw [lowOne]
+      exact selectTwo.2.2
+    have highTwo : carry q (K-2) = (q 2+carry q (K-3))/10 :=
+      smallSixthBase[reflected_cell] q K 2 ad (indexK 2 (by decide))
+    rw [farTwo] at highTwo
+    have third : s 2 = (q 2+carry q 2)%10+(q 2+carry q (K-3))%10 :=
+      smallSixthBase[ng_cell] q s K L 2 ad edge (indexK 2 (by decide)) mode
+    rw [s2,lowTwo,Nat.add_zero] at third
+    obtain ⟨B,bBit,q2,farThree,lowThreeScalar⟩ :=
+      nine_zero_low_high_one (q 2) (carry q (K-3))
+        (ad.2.2.1 2 (indexK 2 (by decide)))
+        (Nat.lt_succ_of_le (bits (K-3) (Nat.sub_le K 3))) highTwo third
+    have lowThree : carry q 3 = B := by
+      change (q 2+carry q 2)/10=B
+      rw [lowTwo,Nat.add_zero]
+      exact lowThreeScalar
+    have selectFour := inverse_ng_at q s K L 3 6 B 1 ad edge (indexK 3 (by decide))
+      mode (by decide) (by decide) (by decide) bBit lowThree farThree s3
+    obtain ⟨q3,farFour⟩ :=
+      sixth_source_fourth B (q 3) (carry q (K-4)) bBit
+        selectFour.1 selectFour.2.1
+    have lowFour : carry q 4 = 1 := selectFour.2.2
+    have highFour : carry q (K-4) = (q 4+carry q (K-5))/10 :=
+      smallSixthBase[reflected_cell] q K 4 ad (indexK 4 (by decide))
+    rw [farFour] at highFour
+    have fifth : s 4 = (q 4+carry q 4)%10+(q 4+carry q (K-5))%10 :=
+      smallSixthBase[ng_cell] q s K L 4 ad edge (indexK 4 (by decide)) mode
+    rw [s4,lowFour] at fifth
+    obtain ⟨q4,farFive,oneB,lowFiveScalar⟩ :=
+      zero_low_one (q 4) (carry q (K-5)) B
+        (ad.2.2.1 4 (indexK 4 (by decide)))
+        (Nat.lt_succ_of_le (bits (K-5) (Nat.sub_le K 5))) highFour fifth
+    have q2Fourteen : q 2 = 14 := by
+      simpa only [oneB,Nat.mul_one] using q2
+    have q3Twelve : q 3 = 12 := by simpa only [oneB] using q3
+    have lowFive : carry q 5 = 1 := by
+      change (q 4+carry q 4)/10=1
+      rw [lowFour]
+      exact lowFiveScalar
+    have highFive : carry q (K-5) = (q 5+carry q (K-6))/10 :=
+      smallSixthBase[reflected_cell] q K 5 ad (indexK 5 (by decide))
+    rw [farFive] at highFive
+    have sixth : s 5 = (q 5+carry q 5)%10+(q 5+carry q (K-6))%10 :=
+      smallSixthBase[ng_cell] q s K L 5 ad edge (indexK 5 (by decide)) mode
+    rw [s5,lowFive] at sixth
+    obtain ⟨q5,_farSix⟩ :=
+      nine_low_one_high_one (q 5) (carry q (K-6))
+        (ad.2.2.1 5 (indexK 5 (by decide)))
+        (Nat.lt_succ_of_le (bits (K-6) (Nat.sub_le K 6))) highFive sixth
+    have prefixQ : wordPrefix q 6 = [5,4,14,12,9,14] := by
+      change [q 0,q 1,q 2,q 3,q 4,q 5] = _
+      rw [q0,q1,q2Fourteen,q3Twelve,q4,q5]
+    exact actual_five_four_fourteen_nine_fourteen_impossible
+      (t-1) K e fitSame canE prefixQ
+  · have headOutput : nextColumns q K 0 = 10 :=
+      (columns 0 (indexL 0 (by decide))).trans s0
+    have headCell := folded_emission_overflow q K 0 (indexK 0 (by decide)) mode
+    rw [headOutput] at headCell
+    have head : 10 = q 0%10+1 := by
+      simpa only [Nat.sub_zero,extended,Nat.lt_irrefl,if_false,mode,
+        show carry q 0 = 0 from rfl,Nat.add_zero] using headCell
+    have highHead : carry q K = (q 0+carry q (K-1))/10 := by
+      simpa only [Nat.sub_zero] using
+        smallSixthBase[reflected_cell] q K 0 ad (indexK 0 (by decide))
+    rw [mode] at highHead
+    obtain ⟨q0,farOne⟩ :=
+      ten_growing_head (q 0) (carry q (K-1))
+        (ad.2.2.1 0 (indexK 0 (by decide)))
+        (Nat.lt_succ_of_le (bits (K-1) (Nat.sub_le K 1))) highHead head
+    -- This is the legal growing head9 branch: its ordinary first carry is zero.
+    have lowOne : carry q 1 = 0 := by change (q 0+0)/10=0; rw [q0]
+    have highOne : carry q (K-1) = (q 1+carry q (K-2))/10 :=
+      smallSixthBase[reflected_cell] q K 1 ad (indexK 1 (by decide))
+    rw [farOne] at highOne
+    have secondCell : s 1 = (q 1+carry q 1)%10+(q 0+carry q (K-1))%10 :=
+      smallSixthBase[g_cell] q s K L 1 ad edge (by decide) (indexK 1 (by decide)) mode
+    have second : 9 = q 1%10 := by
+      simpa only [s1,lowOne,q0,farOne,Nat.add_zero] using secondCell
+    obtain ⟨q1,farTwo⟩ :=
+      nine_mod_high_one (q 1) (carry q (K-2))
+        (ad.2.2.1 1 (indexK 1 (by decide)))
+        (Nat.lt_succ_of_le (bits (K-2) (Nat.sub_le K 2))) highOne second
+    have lowTwo : carry q 2 = 0 := by
+      change (q 1+carry q 1)/10=0
+      rw [q1,lowOne]
+    have highTwo : carry q (K-2) = (q 2+carry q (K-3))/10 :=
+      smallSixthBase[reflected_cell] q K 2 ad (indexK 2 (by decide))
+    rw [farTwo] at highTwo
+    have thirdCell : s 2 = (q 2+carry q 2)%10+(q 1+carry q (K-2))%10 :=
+      smallSixthBase[g_cell] q s K L 2 ad edge (by decide) (indexK 2 (by decide)) mode
+    have third : 9 = q 2%10 := by
+      simpa only [s2,lowTwo,q1,farTwo,Nat.add_zero] using thirdCell
+    obtain ⟨q2,farThree⟩ :=
+      nine_mod_high_one (q 2) (carry q (K-3))
+        (ad.2.2.1 2 (indexK 2 (by decide)))
+        (Nat.lt_succ_of_le (bits (K-3) (Nat.sub_le K 3))) highTwo third
+    have lowThree : carry q 3 = 0 := by
+      change (q 2+carry q 2)/10=0
+      rw [q2,lowTwo]
+    have highThree : carry q (K-3) = (q 3+carry q (K-4))/10 :=
+      smallSixthBase[reflected_cell] q K 3 ad (indexK 3 (by decide))
+    rw [farThree] at highThree
+    have fourthCell : s 3 = (q 3+carry q 3)%10+(q 2+carry q (K-3))%10 :=
+      smallSixthBase[g_cell] q s K L 3 ad edge (by decide) (indexK 3 (by decide)) mode
+    have fourth : 6 = q 3%10 := by
+      simpa only [s3,lowThree,q2,farThree,Nat.add_zero] using fourthCell
+    have q3 : q 3 = 16 :=
+      six_mod_high_one (q 3) (carry q (K-4))
+        (ad.2.2.1 3 (indexK 3 (by decide)))
+        (Nat.lt_succ_of_le (bits (K-4) (Nat.sub_le K 4))) highThree fourth
+    have lowFour : carry q 4 = 1 := by
+      change (q 3+carry q 3)/10=1
+      rw [q3,lowThree]
+    have fifth : s 4 = (q 4+carry q 4)%10+(q 3+carry q (K-4))%10 :=
+      smallSixthBase[g_cell] q s K L 4 ad edge (by decide) (indexK 4 (by decide)) mode
+    rw [s4,lowFour,q3] at fifth
+    exact sixteen_delayed_nonzero (q 4) (carry q (K-4))
+      (Nat.lt_succ_of_le (bits (K-4) (Nat.sub_le K 4))) fifth
+
+
+
+/-- The fifth14 branch of the actual two-one-nine history has no sixth bit. -/
+theorem actual_two_one_nine_fourteen_small_sixth_impossible
+    (t L A : Nat) (d : Nat → Nat)
+    (fit : 8 ≤ L) (aBit : A < 2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 6 = [2,1,9,12,14,A]) : False := by
+  let s := columnSum d L
+  have s0 : s 0 = 2 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have s1 : s 1 = 1 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have s2 : s 2 = 9 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have s3 : s 3 = 12 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have s4 : s 4 = 14 := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  have s5 : s 5 = A := congrArg (fun xs : List Nat => xs.getD 5 0) front
+  have frontFour : wordPrefix s 4 = [2,1,9,12] := by
+    change [s 0,s 1,s 2,s 3] = _
+    rw [s0,s1,s2,s3]
+  have terminal : TwoOneTerminalCases 1 0 s :=
+    Or.inr ⟨rfl,Or.inl frontFour⟩
+  obtain ⟨e,K,canE,nextE,mapE,modes⟩ :=
+    actual_two_one_mode_history t L 1 0 d
+      (Nat.le_trans (by decide : 5 ≤ 8) fit) (by decide) can terminal
+  let q := columnSum e K
+  have next : nextWidth q K = L := nextE
+  have columns : ∀ i, i < L → nextColumns q K i = s i := mapE
+  have ad : Admissible K q := canonical_admissible _ _ _ canE
+  have edge : PhysicalStep q s K L := ⟨next.symm,fun i hi => (columns i hi).symm⟩
+  have fitK : 7 ≤ K := predecessor_width q K L 7 next fit
+  have indexK (i : Nat) (hi : i ≤ 5) : i < K :=
+    Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 5 < 7) fitK)
+  have bits := carry_bounded q K ad.2.2.1
+  rcases modes with nongrowing | growing
+  · obtain ⟨width,mode,relation⟩ := nongrowing
+    have fitE : 8 ≤ K := by rw [width]; exact fit
+    have selected := Or.resolve_left relation.2
+      (fun wrong => (by decide : (1:Nat) ≠ 0) wrong.1)
+    obtain ⟨_one,_frontS,frontE,f,H,stepF,_tailF,frontF⟩ := selected
+    have q0 : q 0 = 1 := congrArg (fun xs : List Nat => xs.getD 0 0) frontE
+    have q1 : q 1 = 0 := congrArg (fun xs : List Nat => xs.getD 1 0) frontE
+    have q2 : q 2 = 9 := congrArg (fun xs : List Nat => xs.getD 2 0) frontE
+    have q3 : q 3 = 16 := congrArg (fun xs : List Nat => xs.getD 3 0) frontE
+    have lowOne : carry q 1 = 0 := by
+      change (q 0+0)/10=0
+      rw [q0]
+    have lowTwo : carry q 2 = 0 := by
+      change (q 1+carry q 1)/10=0
+      rw [q1,lowOne]
+    have lowThree : carry q 3 = 0 := by
+      change (q 2+carry q 2)/10=0
+      rw [q2,lowTwo]
+    have lowFour : carry q 4 = 1 := by
+      change (q 3+carry q 3)/10=1
+      rw [q3,lowThree]
+    have fourth : s 3 = (q 3+carry q 3)%10+(q 3+carry q (K-4))%10 :=
+      smallSixthBase[ng_cell] q s K L 3 ad edge (indexK 3 (by decide)) mode
+    rw [s3,q3,lowThree,Nat.add_zero] at fourth
+    have farFour : carry q (K-4) = 0 :=
+      smallSixthBase[sixteen_fourth_port] 0 (carry q (K-4))
+        (by decide) (Nat.lt_succ_of_le (bits (K-4) (Nat.sub_le K 4))) fourth
+    have fifth := inverse_ng_at q s K L 4 14 1 0 ad edge (indexK 4 (by decide))
+      mode (by decide) (by decide) (by decide) (by decide) lowFour farFour s4
+    have q4 : q 4 = 6 := fifth.1
+    have farFive : carry q (K-5) = 1 := fifth.2.1
+    have lowFive : carry q 5 = 0 := fifth.2.2
+    have highFive : carry q (K-5) = (q 5+carry q (K-6))/10 :=
+      smallSixthBase[reflected_cell] q K 5 ad (indexK 5 (by decide))
+    rw [farFive] at highFive
+    have sixth : s 5 = (q 5+carry q 5)%10+(q 5+carry q (K-6))%10 :=
+      smallSixthBase[ng_cell] q s K L 5 ad edge (indexK 5 (by decide)) mode
+    rw [s5,lowFive,Nat.add_zero] at sixth
+    obtain ⟨q5,_farSix⟩ :=
+      small_high_one A (q 5) (carry q (K-6)) aBit
+        (ad.2.2.1 5 (indexK 5 (by decide)))
+        (Nat.lt_succ_of_le (bits (K-6) (Nat.sub_le K 6))) highFive sixth
+
+    -- The next source is the SAME F stored by the accepted mode history.
+    obtain ⟨canF,_widthF,nextF,mapF,modeF⟩ := stepF
+    let v := columnSum f H
+    have nextV : nextWidth v H = K := nextF
+    have columnsV : ∀ i, i < K → nextColumns v H i = q i := mapF
+    have adV : Admissible H v := canonical_admissible _ _ _ canF
+    have edgeV : PhysicalStep v q H K :=
+      ⟨nextV.symm,fun i hi => (columnsV i hi).symm⟩
+    have fitH : 7 ≤ H := predecessor_width v H K 7 nextV fitE
+    have indexH (i : Nat) (hi : i ≤ 5) : i < H :=
+      Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 5 < 7) fitH)
+    have bitsV := carry_bounded v H adV.2.2.1
+    have v0 : v 0 = 10 := congrArg (fun xs : List Nat => xs.getD 0 0) frontF
+    have v1 : v 1 = 9 := congrArg (fun xs : List Nat => xs.getD 1 0) frontF
+    have v2 : v 2 = 9 := congrArg (fun xs : List Nat => xs.getD 2 0) frontF
+    have v3 : v 3 = 6 := congrArg (fun xs : List Nat => xs.getD 3 0) frontF
+    have lowOneV : carry v 1 = 1 := by
+      change (v 0+0)/10=1
+      rw [v0]
+    have lowTwoV : carry v 2 = 1 := by
+      change (v 1+carry v 1)/10=1
+      rw [v1,lowOneV]
+    have lowThreeV : carry v 3 = 1 := by
+      change (v 2+carry v 2)/10=1
+      rw [v2,lowTwoV]
+    have lowFourV : carry v 4 = 0 := by
+      change (v 3+carry v 3)/10=0
+      rw [v3,lowThreeV]
+    have highFourV : carry v (H-4) = (v 4+carry v (H-5))/10 :=
+      smallSixthBase[reflected_cell] v H 4 adV (indexH 4 (by decide))
+    have fifthV : q 4 = (v 4+carry v 4)%10+(v 3+carry v (H-4))%10 :=
+      smallSixthBase[g_cell] v q H K 4 adV edgeV (by decide) (indexH 4 (by decide)) modeF
+    rw [q4,lowFourV,v3,Nat.add_zero] at fifthV
+    obtain ⟨v4,_farFourV⟩ :=
+      six_growing_zero (v 4) (carry v (H-4)) (carry v (H-5))
+        (Nat.lt_succ_of_le (bitsV (H-4) (Nat.sub_le H 4))) highFourV fifthV
+    have lowFiveV : carry v 5 = 0 := by
+      change (v 4+carry v 4)/10=0
+      rw [v4,lowFourV]
+    have highFiveV : carry v (H-5) = (v 5+carry v (H-6))/10 :=
+      smallSixthBase[reflected_cell] v H 5 adV (indexH 5 (by decide))
+    have sixthVCell : q 5 = (v 5+carry v 5)%10+(v 4+carry v (H-5))%10 :=
+      smallSixthBase[g_cell] v q H K 5 adV edgeV (by decide) (indexH 5 (by decide)) modeF
+    have farFiveSmall : carry v (H-5) < 10 :=
+      Nat.lt_trans (Nat.lt_succ_of_le (bitsV (H-5) (Nat.sub_le H 5)))
+        (by decide : 2 < 10)
+    have sixthV : 10 = v 5%10+carry v (H-5) := by
+      simpa only [q5,lowFiveV,v4,Nat.add_zero,Nat.zero_add,
+        Nat.mod_eq_of_lt farFiveSmall] using sixthVCell
+    obtain ⟨v5,_farFiveV,_farSixV⟩ :=
+      ten_growing_nine (v 5) (carry v (H-5)) (carry v (H-6))
+        (adV.2.2.1 5 (indexH 5 (by decide)))
+        (Nat.lt_succ_of_le (bitsV (H-5) (Nat.sub_le H 5)))
+        (Nat.lt_succ_of_le (bitsV (H-6) (Nat.sub_le H 6))) highFiveV sixthV
+    have prefixV : wordPrefix v 6 = [10,9,9,6,0,9] := by
+      change [v 0,v 1,v 2,v 3,v 4,v 5] = _
+      rw [v0,v1,v2,v3,v4,v5]
+    exact actual_ten_nine_nine_zero_nine_impossible
+      ((t-1)-1) H f fitH canF prefixV
+  · obtain ⟨_width,mode,relation⟩ := growing
+    have selected := Or.resolve_left relation
+      (fun wrong => (by decide : (1:Nat) ≠ 0) wrong.1)
+    rcases selected.2 with frontE | ⟨R,n,_rBit,_nBit,frontE,_port⟩
+    · have q0 : q 0 = 11 := congrArg (fun xs : List Nat => xs.getD 0 0) frontE
+      have q1 : q 1 = 9 := congrArg (fun xs : List Nat => xs.getD 1 0) frontE
+      have q2 : q 2 = 9 := congrArg (fun xs : List Nat => xs.getD 2 0) frontE
+      have q3 : q 3 = 2 := congrArg (fun xs : List Nat => xs.getD 3 0) frontE
+      have lowOne : carry q 1 = 1 := by
+        change (q 0+0)/10=1
+        rw [q0]
+      have lowTwo : carry q 2 = 1 := by
+        change (q 1+carry q 1)/10=1
+        rw [q1,lowOne]
+      have lowThree : carry q 3 = 1 := by
+        change (q 2+carry q 2)/10=1
+        rw [q2,lowTwo]
+      have lowFour : carry q 4 = 0 := by
+        change (q 3+carry q 3)/10=0
+        rw [q3,lowThree]
+      have fifth : s 4 = (q 4+carry q 4)%10+(q 3+carry q (K-4))%10 :=
+        smallSixthBase[g_cell] q s K L 4 ad edge (by decide) (indexK 4 (by decide)) mode
+      rw [s4,lowFour,q3,Nat.add_zero] at fifth
+      exact two_delayed_upper (q 4) (carry q (K-4))
+        (Nat.lt_succ_of_le (bits (K-4) (Nat.sub_le K 4))) fifth
+    · have q0 : q 0 = 11 := congrArg (fun xs : List Nat => xs.getD 0 0) frontE
+      have q1 : q 1 = 9 := congrArg (fun xs : List Nat => xs.getD 1 0) frontE
+      have q2 : q 2 = 4 := congrArg (fun xs : List Nat => xs.getD 2 0) frontE
+      have lowOne : carry q 1 = 1 := by
+        change (q 0+0)/10=1
+        rw [q0]
+      have lowTwo : carry q 2 = 1 := by
+        change (q 1+carry q 1)/10=1
+        rw [q1,lowOne]
+      have third : s 2 = (q 2+carry q 2)%10+(q 1+carry q (K-2))%10 :=
+        smallSixthBase[g_cell] q s K L 2 ad edge (by decide) (indexK 2 (by decide)) mode
+      rw [s2,lowTwo,q1,q2] at third
+      exact smallSixthBase[terminal_four_source_third_impossible]
+        (carry q (K-2))
+        (Nat.lt_succ_of_le (bits (K-2) (Nat.sub_le K 2))) third
+
+end Direct196Nongrowth.COneNineTwoOneNineFourteenSmallSixth
