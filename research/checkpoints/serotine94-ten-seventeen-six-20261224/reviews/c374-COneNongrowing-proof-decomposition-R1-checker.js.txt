@@ -1,0 +1,73 @@
+(function checkCOneNongrowingRepair({boxes},U) {
+ const checks=[];
+ function check(name,ok,detail=null){checks.push({name,passed:!!ok,...(detail===null?{}:{detail})});if(!ok)throw new Error(name);}
+ const names=["old","selected","audit","conservation","diagnostic","API","priorReview","olderReview"];
+ check("exact eight ordinary inputs",U.eq(Object.keys(boxes).sort(),names.slice().sort()));
+ for(const name of names){const b=boxes[name];check(name+" Git",U.git(b.raw)===b.pin.blob);check(name+" bytes",U.bytes(b.raw)===b.pin.bytes);check(name+" SHA",U.sha256(b.raw)===b.pin.sha256);}
+ const old=boxes.old.raw,now=boxes.selected.raw,audit=boxes.audit.raw,con=JSON.parse(boxes.conservation.raw),api=JSON.parse(boxes.API.raw),prior=JSON.parse(boxes.priorReview.raw),parent=JSON.parse(boxes.olderReview.raw),log=boxes.diagnostic.raw;
+ const tuple=p=>({blob:p.blob,bytes:p.bytes,sha256:p.sha256});
+ const pinEq=(a,b)=>U.eq(tuple(a),tuple(b));
+ check("selected source pin",pinEq(con.selected_source,boxes.selected.pin));
+ check("historical source pin",pinEq(con.historical_source,boxes.old.pin));
+ check("unchanged audit pin",pinEq(con.unchanged_audit,boxes.audit.pin));
+ check("original diagnostic pin",pinEq(con.original_diagnostic,boxes.diagnostic.pin));
+ check("complete old source",con.complete_original_source===old);
+ check("complete selected source",con.complete_selected_source===now);
+ check("complete unchanged audit",con.complete_unchanged_audit===audit);
+ check("exact three edits",con.edits.length===3);
+ let forward=old;
+ for(let i=0;i<con.edits.length;i++){const e=con.edits[i],at=forward.indexOf(e.before);check("edit "+i+" unique before",at>=0&&forward.indexOf(e.before,at+1)<0);check("edit "+i+" position",at===e.offset_before);forward=forward.slice(0,at)+e.after+forward.slice(at+e.before.length);}
+ check("whole forward exact",forward===now);
+ let inverse=now;
+ for(let i=con.edits.length-1;i>=0;i--){const e=con.edits[i],at=inverse.indexOf(e.after);check("edit "+i+" unique inverse",at>=0&&inverse.indexOf(e.after,at+1)<0);inverse=inverse.slice(0,at)+e.before+inverse.slice(at+e.after.length);}
+ check("whole inverse exact",inverse===old);
+ function declarations(s){return [...s.matchAll(/^(?:private )?(?:theorem|def) (\w+)/gm)].map(m=>({name:m[1],at:m.index,private:m[0].startsWith("private "),def:m[0].includes("def ")}));}
+ function declaration(s,name){const d=declarations(s),i=d.findIndex(x=>x.name===name);if(i<0)throw new Error("missing "+name);return s.slice(d[i].at,i+1<d.length?d[i+1].at:s.indexOf("\nend ",d[i].at));}
+ const od=declarations(old),nd=declarations(now),publics=od.filter(x=>!x.private&&!x.def),defs=od.filter(x=>x.def),privateOld=od.filter(x=>x.private);
+ check("three public endpoints",publics.length===3);
+ check("five result definitions",defs.length===5);
+ check("five old private lemmas",privateOld.length===5);
+ for(const d of publics){const a=declaration(old,d.name).split(" := by\n")[0],b=declaration(now,d.name).split(" := by\n")[0];check("full public type "+d.name,a===b);}
+ for(const d of defs)check("literal definition "+d.name,declaration(old,d.name)===declaration(now,d.name));
+ for(const d of privateOld)check("literal old private "+d.name,declaration(old,d.name)===declaration(now,d.name));
+ const added=nd.filter(x=>!od.some(y=>y.name===x.name));
+ check("six new private lemmas",added.length===6&&added.every(x=>x.private&&!x.def));
+ check("exact helper names",U.eq(added.map(x=>x.name),con.new_private_helpers));
+ check("whole wrapper proof literal",declaration(old,publics[2].name)===declaration(now,publics[2].name));
+ check("imports literal",U.eq(old.match(/^import .+$/gm),now.match(/^import .+$/gm)));
+ check("options literal",U.eq(old.match(/^set_option .+$/gm),now.match(/^set_option .+$/gm)));
+ check("no new budget options",!now.includes("maxHeartbeats")&&!now.includes("maxRecDepth"));
+ check("no by_contra",!now.includes("by_contra"));
+ check("no proof holes or native_decide",!/(?:\bsorry\b|\badmit\b|\baxiom\b|\bnative_decide\b)/.test(now));
+ check("observed unsupported tactic",log.includes(":260:5: error: unknown tactic"));
+ check("observed fixed heartbeat",log.includes("200000")&&log.includes(":246:10: error:"));
+ check("observed head index failure",log.includes(":335:12: error:")&&log.includes("carry w (0 + 1)"));
+ check("observed reflected index failure",log.includes(":369:4: error:"));
+ check("observed cascading wrapper error",log.includes(":393:14: error: unknown identifier"));
+ check("head correction exact",now.includes("(by simpa only [Nat.zero_add, head.2, Nat.mul_one] using head.1)"));
+ check("reflected correction exact",now.includes("simpa only [Nat.reduceAdd, lowTwo, Nat.sub_zero] using third.2.1"));
+ check("two core width case splits",(now.match(/by_cases wide : 8 ≤ LV/g)||[]).length===2);
+ check("two original width parity witnesses",(now.match(/have central : v 3 % 2 = 0 := haV\.2\.2\.2\.2/g)||[]).length===2);
+ const row=api.actual_original_target.rows[0];
+ check("one actual target",api.actual_original_target.rows.length===1);
+ check("actual source tuple",pinEq(row.source,boxes.old.pin));
+ check("actual audit tuple",pinEq(row.audit,boxes.audit.pin));
+ check("all three interface rows",api.complete_interfaces.length===3);
+ const compact=s=>s.replace(/\s+/g," ").trim();
+ for(let i=0;i<api.complete_interfaces.length;i++){const x=api.complete_interfaces[i],name=x.public_endpoint.split(".").pop(),head=declaration(now,name).split(" := by\n")[0].replace("theorem "+name,"").trim();check("interface type "+i,compact(head)===compact(x.complete_public_type));check("audit full example "+i,compact(audit).includes(compact("example "+x.complete_public_type+" :=")));check("audit ordered application "+i,audit.includes(x.ordered_application));check("audit qualified axiom query "+i,audit.split("\n").filter(line=>line===x.axiom_query).length===1);check("arity "+i,x.full_explicit_input_count===[12,14,11][i]);}
+ check("full37 inputs",api.complete_interfaces.reduce((n,x)=>n+x.full_explicit_input_count,0)===37);
+ check("exact three axiom queries",(audit.match(/^#print axioms /gm)||[]).length===3);
+ check("prior Root204 source authority",prior.genuine_independent_source_review===true&&prior.all_checks_pass===true&&prior.check_count===204);
+ check("prior subject old source exact",pinEq(prior.subjects.source,boxes.old.pin));
+ check("prior subject unchanged audit exact",pinEq(prior.subjects.audit,boxes.audit.pin));
+ check("old complete96 context reused",pinEq(prior.subjects.context,api.inherited_context));
+ check("parent VR133 source authority",parent.genuine_independent_source_delta_review===true&&parent.all_checks_pass===true&&parent.check_count===133);
+ check("selected parent source exact",pinEq(parent.subjects.selected_source,api.complete_local_imported_sources.older.pin));
+ for(const [k,b] of Object.entries(api.complete_local_imported_sources)){check("local imported "+k+" Git",U.git(b.raw)===b.pin.blob);check("local imported "+k+" bytes",U.bytes(b.raw)===b.pin.bytes);check("local imported "+k+" SHA",U.sha256(b.raw)===b.pin.sha256);}
+ check("exact original center definition",api.owning_Admissible.complete_definition.includes("q i % 2 = 0"));
+ check("seven author assessments",api.author_assessments.length===7);
+ check("bounded support only",api.bounded_support.source_or_native_credit===false);
+ check("native not run",api.native_executed===false&&con.safety_and_status.native_executed===false);
+ check("independent source peer pending",api.independent_repair_review==="PENDING");
+ return {schema:"R94_C374_COneNongrowing_PROOF_DECOMPOSITION_AUTHOR_CHECKS_V1",author:"boundary_physical",independent_review:false,all_checks_pass:true,check_count:checks.length,checks,selected_source:boxes.selected.pin,unchanged_audit:boxes.audit.pin,historical_source:boxes.old.pin,whole_inverse:boxes.conservation.pin,diagnostic:boxes.diagnostic.pin,API:boxes.API.pin,prior_authorities:{root204:boxes.priorReview.pin,VR133:boxes.olderReview.pin},scope:{public_endpoints:3,full_explicit_inputs:[12,14,11],total_inputs:37,result_definitions:5,private_helpers_added:6,exact_edits:3},native:"NOT_RUN",fixed_cap_performance:"PENDING",blocking_findings:[],subject_corrections:[],author_assessments:api.author_assessments,metadata_corrections:[api.author_metadata_correction]};
+})
