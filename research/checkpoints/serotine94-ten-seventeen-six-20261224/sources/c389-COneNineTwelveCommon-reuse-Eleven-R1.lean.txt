@@ -1,0 +1,413 @@
+import P196.Direct196Nongrowth.COneNineTwelveSixth
+import P196.Direct196Nongrowth.COneNineElevenOneOne
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+A new SAME-Common-history bit cut for the retained Z9/S12 arm.
+Only the two stored fifth/sixth physical cells are used.
+R1 reuses the existing ElevenOneOne full9 supplier for f-sixth9; the new
+physical scalar proof is confined to f-sixth0. Both public types remain literal. The existing actual
+e/f choices and CommonOlder g/p/q choices are retained; no new actual row,
+clock, width, carry identification, or native acceptance is assumed.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineCommonOlderHistory
+  Direct196Nongrowth.COneNineTwelveSixth
+  Direct196Nongrowth.COneNineElevenOneOne
+
+namespace Direct196Nongrowth.COneNineTwelveCommon
+
+private def gFar (a h : Nat) : Nat := (1-a)*(1-h)+a*h
+private def pFar (a h : Nat) : Nat := 1-h+a*h
+private def gNext (b j : Nat) : Nat := (1-b)*(1-j)+b*j
+private def pNext (b j : Nat) : Nat := (1-b)*j
+private def qBase (a b h : Nat) : Nat := 5-3*a+3*b+(3-a)*h
+
+private theorem bit_cases (X : Nat) (bound : X ≤ 1) :
+    X = 0 ∨ X = 1 := by omega
+
+private theorem q_fifth_bounds
+    (Q C I D P B : Nat) (bitC : C ≤ 1) (bitI : I ≤ 1)
+    (low : D = (Q+C)/10) (output : P+10*D = Q+B+I) :
+    B ≤ P+1 ∧ P ≤ B+10 := by
+  have identity := Nat.mod_add_div (Q+C) 10
+  have remainder := Nat.mod_lt (Q+C) (by decide : 0 < 10)
+  rw [← low] at identity
+  omega
+
+private theorem fifth_bit_cut
+    (a b h j : Nat) (bitA : a ≤ 1) (bitB : b ≤ 1)
+    (bitH : h ≤ 1) (bitJ : j ≤ 1) (joint : b*h ≤ a)
+    (lower : qBase a b h ≤ 5*gFar a h+2*j+10*pFar a h+1)
+    (upper : 5*gFar a h+2*j+10*pFar a h ≤ qBase a b h+10) :
+    h ≤ a*b ∧ (a = 0 → b = 0 → j = 0) := by
+  rcases bit_cases a bitA with rfl | rfl <;>
+    rcases bit_cases b bitB with rfl | rfl <;>
+    rcases bit_cases h bitH with rfl | rfl <;>
+    rcases bit_cases j bitJ with rfl | rfl <;>
+    simp only [gFar,pFar,qBase,Nat.reduceSub,Nat.reduceMul,
+      Nat.reduceAdd] at * <;> omega
+
+private theorem q_delay_lower
+    (M Q D I J : Nat) (lowerM : 7 ≤ M) (upperM : M ≤ 9)
+    (bitD : D ≤ 1) (bitI : I ≤ 1) (bitJ : J ≤ 1)
+    (high : I = (Q+J)/10) (balance : M+10*D = Q+I) :
+    M-1 ≤ (Q+J)%10 := by
+  have same : I = D := by
+    rcases bit_cases D bitD with rfl | rfl <;>
+      rcases bit_cases I bitI with rfl | rfl <;> omega
+  have identity := Nat.mod_add_div (Q+J) 10
+  rw [← high] at identity
+  omega
+
+private theorem zero_ng_cell
+    (X L C H : Nat) (boundX : X ≤ 18)
+    (bitL : L ≤ 1) (bitC : C ≤ 1) (bitH : H ≤ 1)
+    (high : C = (X+H)/10)
+    (output : 0 = (X+L)%10+(X+H)%10) :
+    L ≤ C ∧ X = 10*C-L ∧ H = L := by
+  have firstZero : (X+L)%10 = 0 := by omega
+  have secondZero : (X+H)%10 = 0 := by omega
+  have first := Nat.mod_add_div (X+L) 10
+  have second := Nat.mod_add_div (X+H) 10
+  rw [firstZero] at first
+  rw [secondZero,← high] at second
+  have boundLow : (X+L)/10 ≤ 1 := by omega
+  have sameLow : (X+L)/10 = C := by omega
+  rw [sameLow] at first
+  omega
+
+private theorem zero_high_successor_linear
+    (X H Y : Nat) (_bitH : H ≤ 1)
+    (high : 0 = (X+H)/10)
+    (output : Y = (X+1)%10+(X+H)%10)
+    (nonNine : Y ≠ 9) :
+    Y = 2*X+1+H := by
+  have small : X+H < 10 := by omega
+  have boundX : X ≤ 8 := by
+    by_cases bound : X ≤ 8
+    · exact bound
+    · have nineX : X = 9 := by omega
+      have zeroH : H = 0 := by omega
+      have nineY : Y = 9 := by
+        simpa only [nineX,zeroH,Nat.reduceAdd,Nat.reduceMod] using output
+      exact False.elim (nonNine nineY)
+  rw [Nat.mod_eq_of_lt (by omega : X+1 < 10),
+    Nat.mod_eq_of_lt small] at output
+  omega
+
+private theorem zero_high_successor_positive
+    (X H Y : Nat) (bitH : H ≤ 1)
+    (high : 0 = (X+H)/10)
+    (output : Y = (X+1)%10+(X+H)%10) : 1 ≤ Y := by
+  by_cases nine : Y = 9
+  · omega
+  · have linear := zero_high_successor_linear X H Y bitH high output nine
+    omega
+
+private theorem common_zero_scalar
+    (a b h j C G P Q D I J X Y : Nat)
+    (bitA : a ≤ 1) (bitB : b ≤ 1) (bitH : h ≤ 1) (bitJ : j ≤ 1)
+    (bitC : C ≤ 1) (bitD : D ≤ 1) (bitI : I ≤ 1) (bitQJ : J ≤ 1)
+    (bitX : X ≤ 1) (bitY : Y ≤ 1)
+    (boundG : G ≤ 18)
+    (joint : b*h ≤ a)
+    (qLow : D = (Q+C)/10) (qHigh : I = (Q+J)/10)
+    (qOut : 5*gFar a h+2*j+10*pFar a h+10*D = Q+qBase a b h+I)
+    (gHigh : gNext b j = (G+X)/10)
+    (gOut : 0 = (G+gFar a h)%10+(G+X)%10)
+    (pHigh : pNext b j = (P+Y)/10)
+    (pOut : G = (P+pFar a h)%10+(P+Y)%10)
+    (lowerP : (Q+J)%10 ≤ P) :
+    j = a+b-a*b ∧ a*b = h := by
+  have qBounds := q_fifth_bounds Q C I D
+    (5*gFar a h+2*j+10*pFar a h) (qBase a b h) bitC bitI qLow qOut
+  have fifthCut := fifth_bit_cut a b h j bitA bitB bitH bitJ joint
+    qBounds.1 qBounds.2
+  rcases bit_cases a bitA with zeroA | oneA
+  · subst a
+    rcases bit_cases b bitB with zeroB | oneB
+    · subst b
+      have zeroH : h = 0 := by
+        have bound := fifthCut.1
+        omega
+      have zeroJ : j = 0 := fifthCut.2 rfl rfl
+      exact ⟨by omega,by omega⟩
+    · subst b
+      have zeroH : h = 0 := by
+        have bound := fifthCut.1
+        omega
+      subst h
+      have oneJ : j = 1 := by
+        by_cases one : j = 1
+        · exact one
+        · have zeroJ : j = 0 := by omega
+          have impossible := zero_ng_cell G 1 0 X boundG (by decide) (by decide) bitX
+            (by simpa only [gNext,zeroJ,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] using gHigh)
+            (by simpa only [gFar,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] using gOut)
+          omega
+      exact ⟨by omega,by decide⟩
+  · subst a
+    rcases bit_cases b bitB with zeroB | oneB
+    · subst b
+      have zeroH : h = 0 := by
+        have bound := fifthCut.1
+        omega
+      subst h
+      have oneJ : j = 1 := by
+        by_cases one : j = 1
+        · exact one
+        · have zeroJ : j = 0 := by omega
+          have dataG := zero_ng_cell G 0 1 X boundG (by decide) (by decide) bitX
+            (by simpa only [gNext,zeroJ,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] using gHigh)
+            (by simpa only [gFar,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd,Nat.add_zero] using gOut)
+          have tenG : G = 10 := by simpa only [Nat.reduceMul,Nat.sub_zero] using dataG.2.1
+          have linearP := zero_high_successor_linear P Y 10 bitY
+            (by simpa only [pNext,zeroJ,Nat.reduceSub,Nat.reduceMul] using pHigh)
+            (by simpa only [pFar,tenG,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] using pOut)
+            (by decide)
+          have fourP : P = 4 := by omega
+          have balance : 8+10*D = Q+I := by
+            have raw := qOut
+            simp only [gFar,pFar,qBase,zeroJ,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] at raw
+            omega
+          have delay := q_delay_lower 8 Q D I J (by decide) (by decide)
+            bitD bitI bitQJ qHigh balance
+          omega
+      exact ⟨by omega,by decide⟩
+    · subst b
+      have oneJ : j = 1 := by
+        by_cases one : j = 1
+        · exact one
+        · have zeroJ : j = 0 := by omega
+          have farG : gFar 1 h = h := by
+            simp only [gFar,Nat.reduceSub,Nat.zero_mul,Nat.one_mul,Nat.zero_add]
+          have farP : pFar 1 h = 1 := by unfold pFar; omega
+          have dataG := zero_ng_cell G h 0 X boundG bitH (by decide) bitX
+            (by simpa only [gNext,zeroJ,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] using gHigh)
+            (by simpa only [farG] using gOut)
+          have zeroG : G = 0 := by omega
+          have positive := zero_high_successor_positive P Y 0 bitY
+            (by simpa only [pNext,Nat.reduceSub,Nat.zero_mul] using pHigh)
+            (by simpa only [farP,zeroG] using pOut)
+          omega
+      subst j
+      have oneH : h = 1 := by
+        by_cases one : h = 1
+        · exact one
+        · have zeroH : h = 0 := by omega
+          have dataG := zero_ng_cell G 0 1 X boundG (by decide) (by decide) bitX
+            (by simpa only [gNext,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] using gHigh)
+            (by simpa only [gFar,zeroH,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd,Nat.add_zero] using gOut)
+          have tenG : G = 10 := by simpa only [Nat.reduceMul,Nat.sub_zero] using dataG.2.1
+          have linearP := zero_high_successor_linear P Y 10 bitY
+            (by simpa only [pNext,Nat.reduceSub,Nat.zero_mul] using pHigh)
+            (by simpa only [pFar,zeroH,tenG,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] using pOut)
+            (by decide)
+          have fourP : P = 4 := by omega
+          have balance : 7+10*D = Q+I := by
+            have raw := qOut
+            simp only [gFar,pFar,qBase,zeroH,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] at raw
+            omega
+          have delay := q_delay_lower 7 Q D I J (by decide) (by decide)
+            bitD bitI bitQJ qHigh balance
+          omega
+      exact ⟨by decide,by simpa only [Nat.one_mul] using oneH.symm⟩
+
+private theorem first_fifth_cell
+    (b k j X H : Nat) (bitB : b ≤ 1) (bitK : k ≤ 1)
+    (bitJ : j ≤ 1) (boundX : X ≤ 18) (bitH : H ≤ 1)
+    (high : k = (X+H)/10)
+    (output : 3+9*j = (X+b)%10+(X+H)%10) :
+    X = 1+10*k+(5-b)*j ∧ (X+b)/10 = k ∧ H = gNext b j := by
+  rcases bit_cases b bitB with rfl | rfl <;>
+    rcases bit_cases k bitK with rfl | rfl <;>
+    rcases bit_cases j bitJ with rfl | rfl <;>
+    simp only [gNext,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd,Nat.add_zero] at * <;> omega
+
+private theorem second_fifth_cell
+    (b k l j X H : Nat) (bitB : b ≤ 1) (bitK : k ≤ 1)
+    (bitL : l ≤ 1) (bitJ : j ≤ 1) (boundX : X ≤ 18) (bitH : H ≤ 1)
+    (high : l = (X+H)/10)
+    (output : 1+10*k+(5-b)*j = (X+1)%10+(X+H)%10) :
+    X = 5*k+2*j+10*l ∧ (X+1)/10 = l ∧ H = pNext b j := by
+  rcases bit_cases b bitB with rfl | rfl <;>
+    rcases bit_cases k bitK with rfl | rfl <;>
+    rcases bit_cases l bitL with rfl | rfl <;>
+    rcases bit_cases j bitJ with rfl | rfl <;>
+    simp only [pNext,Nat.reduceSub,Nat.reduceMul,Nat.reduceAdd] at * <;> omega
+
+private theorem growing_fifth_linear
+    (Q C I D P B : Nat)
+    (low : D = (Q+C)/10)
+    (high : C = (B+9*C+I)/10)
+    (output : P = (Q+C)%10+(B+9*C+I)%10) :
+    P+10*D = Q+B+I := by
+  have first := Nat.mod_add_div (Q+C) 10
+  have second := Nat.mod_add_div (B+9*C+I) 10
+  rw [← low] at first
+  rw [← high] at second
+  omega
+
+def TwelveCommonBits (LF a b h : Nat) (f : Nat → Nat) : Prop :=
+  carry (columnSum f LF) (LF-4) = a+b-a*b ∧ h ≤ a*b ∧
+  (columnSum f LF 5 = 0 → a*b = h) ∧
+  (columnSum f LF 5 = 9 →
+    a = 1 ∧ b = 1 ∧ carry (columnSum f LF) (LF-4) = 1)
+
+private theorem actual_common_twelve_zero_bits
+    (t LF a b h : Nat) (f : Nat → Nat)
+    (data : CommonOlderData t LF a b h f)
+    (fifth : columnSum f LF 4 =
+      3+9*carry (columnSum f LF) (LF-4))
+    (sixth : columnSum f LF 5 = 0) :
+    TwelveCommonBits LF a b h f := by
+  rcases data with ⟨fitF,bitA,bitB,bitH,_canF,_frontF,_age,joint,
+    g,p,q,LG,LP,LQ,_A,_B,C,_canG,_canP,_canQ,widthG,widthP,_widthQ,fitQ,
+    adG,adP,adQ,_gf,_pg,_qp,_modeG,_modeP,_modeQ,_frontG,_frontP,frontQ,
+    _bitQA,_bitQB,bitC,_jointA,_jointB,_jointC,
+    _lowOneG,_lowTwoG,_lowThreeG,lowFourG,
+    _farOneG,_farTwoG,_farThreeG,farFourG,
+    _lowOneP,_lowTwoP,_lowThreeP,lowFourP,
+    _farOneP,_farTwoP,_farThreeP,farFourP,
+    _lowOneQ,_lowTwoQ,_lowThreeQ,lowFourQ,
+    _farOneQ,_farTwoQ,farThreeQ,portsF,portsG,portsP,portsQ,emissions⟩
+  let qG := columnSum g LG
+  let qP := columnSum p LP
+  let qQ := columnSum q LQ
+  let j := carry (columnSum f LF) (LF-4)
+  have bitJ : j ≤ 1 := portsF.2.2.2.1
+  rcases portsG with ⟨_bitGL4,_bitGL5,_bitGL6,bitGF4,bitGF5,bitGF6,
+    lowFiveG,_lowSixG,highFourG,highFiveG⟩
+  rcases portsP with ⟨_bitPL4,_bitPL5,_bitPL6,bitPF4,bitPF5,bitPF6,
+    lowFiveP,_lowSixP,highFourP,highFiveP⟩
+  rcases portsQ with ⟨_bitQL4,bitQL5,_bitQL6,bitQF4,bitQF5,_bitQF6,
+    lowFiveQ,_lowSixQ,highFourQ,_highFiveQ⟩
+  have bitK : gFar a h ≤ 1 := by
+    simpa only [farFourG,gFar] using bitGF4
+  have bitL : pFar a h ≤ 1 := by
+    simpa only [farFourP,pFar] using bitPF4
+  have fifthCells := emissions 4 (Or.inl rfl)
+  have firstG := first_fifth_cell b (gFar a h) j (qG 4)
+    (carry qG (LG-5)) bitB bitK bitJ
+    (adG.2.2.1 4 (by omega)) bitGF5
+    (by simpa only [farFourG,gFar] using highFourG)
+    (by simpa only [fifth,lowFourG,Nat.reduceAdd] using fifthCells.1)
+  have fifthG : qG 4 = 1+10*gFar a h+(5-b)*j := firstG.1
+  have lowFiveGSelected : carry qG 5 = gFar a h := by
+    rw [lowFourG] at lowFiveG
+    exact lowFiveG.trans firstG.2.1
+  have highFiveGSelected : carry qG (LG-5) = gNext b j := firstG.2.2
+  have firstP := second_fifth_cell b (gFar a h) (pFar a h) j (qP 4)
+    (carry qP (LP-5)) bitB bitK bitL bitJ
+    (adP.2.2.1 4 (by omega)) bitPF5
+    (by simpa only [farFourP,pFar] using highFourP)
+    (by simpa only [fifthG,lowFourP,Nat.reduceAdd] using fifthCells.2.1)
+  have fifthP : qP 4 = 5*gFar a h+2*j+10*pFar a h := firstP.1
+  have lowFivePSelected : carry qP 5 = pFar a h := by
+    rw [lowFourP] at lowFiveP
+    exact lowFiveP.trans firstP.2.1
+  have highFivePSelected : carry qP (LP-5) = pNext b j := firstP.2.2
+  have fourthQ : qQ 3 = qBase a b h+9*C := by
+    simpa only [qBase] using
+      congrArg (fun xs : List Nat => xs.getD 3 0) frontQ
+  have highThirdQ : C = (qBase a b h+9*C+carry qQ (LQ-4))/10 := by
+    have raw := (folded_carry_transition qQ LQ 3 (by omega) adQ.2.2.2.1).2
+    have index : LQ-1-3 = LQ-4 := by omega
+    simpa only [index,farThreeQ,fourthQ,Nat.reduceAdd] using raw
+  have lowFiveQSelected : carry qQ 5 = (qQ 4+C)/10 := by
+    simpa only [lowFourQ] using lowFiveQ
+  have balanceQ := growing_fifth_linear (qQ 4) C
+    (carry qQ (LQ-4)) (carry qQ 5) (qP 4) (qBase a b h)
+    lowFiveQSelected highThirdQ
+    (by simpa only [lowFourQ,fourthQ,Nat.reduceSub] using fifthCells.2.2)
+  have selectedBalance :
+      5*gFar a h+2*j+10*pFar a h+10*carry qQ 5 =
+        qQ 4+qBase a b h+carry qQ (LQ-4) := by
+    simpa only [fifthP] using balanceQ
+  have sixthCells := emissions 5 (Or.inr rfl)
+  have sixthQ : qP 5 =
+      (qQ 5+carry qQ 5)%10+(qQ 4+carry qQ (LQ-5))%10 := by
+    simpa only [Nat.reduceSub] using sixthCells.2.2
+  have lowerP : (qQ 4+carry qQ (LQ-5))%10 ≤ qP 5 := by omega
+  have selected := common_zero_scalar a b h j C (qG 5) (qP 5) (qQ 4)
+    (carry qQ 5) (carry qQ (LQ-4)) (carry qQ (LQ-5))
+    (carry qG (LG-6)) (carry qP (LP-6))
+    bitA bitB bitH bitJ bitC bitQL5 bitQF4 bitQF5 bitGF6 bitPF6
+    (adG.2.2.1 5 (by omega)) joint
+    lowFiveQSelected highFourQ selectedBalance
+    (by simpa only [highFiveGSelected] using highFiveG)
+    (by simpa only [sixth,lowFiveGSelected,Nat.reduceAdd] using sixthCells.1)
+    (by simpa only [highFivePSelected] using highFiveP)
+    (by simpa only [lowFivePSelected,Nat.reduceAdd] using sixthCells.2.1)
+    lowerP
+  refine ⟨selected.1,?_,fun _ => selected.2,?_⟩
+  · simpa only [selected.2] using (Nat.le_refl h)
+  · intro impossible
+    have bad : (0 : Nat) = 9 := sixth.symm.trans impossible
+    cases bad
+
+theorem actual_common_twelve_bits
+    (t LF a b h : Nat) (f : Nat → Nat)
+    (data : CommonOlderData t LF a b h f)
+    (fifth : columnSum f LF 4 =
+      3+9*carry (columnSum f LF) (LF-4))
+    (sixth : columnSum f LF 5 = 0 ∨ columnSum f LF 5 = 9)
+    (nine : columnSum f LF 5 = 9 →
+      carry (columnSum f LF) (LF-4) = 1) :
+    TwelveCommonBits LF a b h f := by
+  rcases sixth with zero | value
+  · exact actual_common_twelve_zero_bits t LF a b h f data fifth zero
+  · have oneJ := nine value
+    have twelve : columnSum f LF 4 = 12 := by
+      simpa only [oneJ,Nat.reduceMul,Nat.reduceAdd] using fifth
+    have selected := actual_common_twelve_nine_one_one t LF a b h f data twelve value
+    have oneA : a = 1 := selected.2.2.2.1
+    have oneB : b = 1 := selected.2.2.2.2
+    have bitH : h ≤ 1 := data.2.2.2.1
+    refine ⟨?_,?_,?_,fun _ => ⟨oneA,oneB,oneJ⟩⟩
+    · simp only [oneJ,oneA,oneB,Nat.reduceAdd,Nat.reduceMul,Nat.reduceSub]
+    · simpa only [oneA,oneB,Nat.reduceMul] using bitH
+    · intro impossible
+      have bad : (0 : Nat) = 9 := impossible.symm.trans value
+      cases bad
+
+def TwelveCommonPairData
+    (t LZ : Nat) (z e : Nat → Nat) (LE : Nat)
+    (f : Nat → Nat) (LF a b h : Nat) : Prop :=
+  TwelveActualOlderPairData t LZ z e LE f LF a b h ∧
+  TwelveCommonBits LF a b h f
+
+theorem actual_twelve_pair_common_bits
+    (t LZ : Nat) (z e : Nat → Nat) (LE : Nat)
+    (f : Nat → Nat) (LF a b h : Nat)
+    (data : TwelveActualOlderPairData t LZ z e LE f LF a b h) :
+    TwelveCommonPairData t LZ z e LE f LF a b h := by
+  refine ⟨data,?_⟩
+  rcases data with ⟨_,_,_,_,_,_,_,_,
+    _,_,_,_,_,_,_,_,
+    _,_,_,_,_,_,_,_,
+    _,_,_,_,_,_,_,_,
+    _,_,_,_,_,_,_,_,
+    _,_,_,fifthF,_,casesF,_,common⟩
+  have sixth : columnSum f LF 5 = 0 ∨ columnSum f LF 5 = 9 := by
+    rcases casesF with zero | two | three
+    · exact Or.inl zero.1
+    · exact Or.inr two.1
+    · exact Or.inr three.1
+  have nine : columnSum f LF 5 = 9 →
+      carry (columnSum f LF) (LF-4) = 1 := by
+    intro value
+    rcases casesF with zero | two | three
+    · have impossible := zero.1
+      omega
+    · exact two.2.1
+    · exact three.2.1
+  exact actual_common_twelve_bits (((t-2)-1)-1) LF a b h f
+    common fifthF sixth nine
+
+end Direct196Nongrowth.COneNineTwelveCommon
