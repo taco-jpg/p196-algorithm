@@ -1,0 +1,3 @@
+import P196.Actual196C2BOneJZeroSeventhFifteenCertificateChunk05
+#check @Actual196C2BOneJZeroSeventhFifteenCertificate.chunk05_rows_dead
+#print axioms Actual196C2BOneJZeroSeventhFifteenCertificate.chunk05_rows_dead

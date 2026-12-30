@@ -1,0 +1,7 @@
+import P196.Actual196SourceNineE8EighthScalar
+#check @Actual196SourceNineE8EighthScalar.seventh_first_reverse_zero
+#print axioms Actual196SourceNineE8EighthScalar.seventh_first_reverse_zero
+#check @Actual196SourceNineE8EighthScalar.p_eighth_cases
+#print axioms Actual196SourceNineE8EighthScalar.p_eighth_cases
+#check @Actual196SourceNineE8EighthScalar.b_eighth_cases
+#print axioms Actual196SourceNineE8EighthScalar.b_eighth_cases

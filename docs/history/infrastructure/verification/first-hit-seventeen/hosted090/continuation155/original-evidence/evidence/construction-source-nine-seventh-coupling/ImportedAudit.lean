@@ -1,0 +1,3 @@
+import P196.Actual196SourceNineSeventhCoupling
+#check @Actual196SourceNineSeventhCoupling.source_nine_fifteen_seventh_coupling
+#print axioms Actual196SourceNineSeventhCoupling.source_nine_fifteen_seventh_coupling
