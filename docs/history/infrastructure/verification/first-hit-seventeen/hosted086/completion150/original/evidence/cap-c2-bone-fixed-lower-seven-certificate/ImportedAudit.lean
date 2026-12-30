@@ -1,3 +1,0 @@
-import P196.Actual196C2BOneFixedLowerSevenCertificate
-#check @Actual196C2BOneFixedLowerSevenCertificate.fixed_lower_fourteen_seventh_roots_dead
-#print axioms Actual196C2BOneFixedLowerSevenCertificate.fixed_lower_fourteen_seventh_roots_dead

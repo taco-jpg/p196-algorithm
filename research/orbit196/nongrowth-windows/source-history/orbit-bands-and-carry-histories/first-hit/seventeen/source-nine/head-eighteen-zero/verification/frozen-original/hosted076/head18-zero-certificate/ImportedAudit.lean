@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineHeadEighteenZeroCertificate
-#check @Actual196SourceNineHeadEighteenZeroCertificate.head_eighteen_czero_sixth_certificate
-#print axioms Actual196SourceNineHeadEighteenZeroCertificate.head_eighteen_czero_sixth_certificate
