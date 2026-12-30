@@ -1,0 +1,1074 @@
+{
+  "schema": "p196.compact-half-shift-independent-source-api-peer.v1",
+  "status": "CLOSED31_PLUS12_NO_SUBJECT_CORRECTION_SOURCE_ONLY",
+  "subject": {
+    "module": "CompactHalfShift",
+    "namespace": "Rec0Rotation",
+    "pin": {
+      "git_blob": "b69c0fa05ab3351c95b4a7d1fd168073bb7e7b94",
+      "bytes": 3682,
+      "sha256": "d622073f6d14e0297bfce5103d31056a86e01dc0e75e5595e1d3977fb9ce2e79"
+    },
+    "complete_source": "import CompactCheck\n\n/-! Half-epoch transfer for the original compact computation.\nThe input core is arbitrary. Both compatibility flags are retained.\nThe only closed finite obligation concerns the original donor ports;\nits kernel decision is source text and has not been executed here. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nprivate theorem donorPort_half_shift :\n    ∀ t : Fin 40,\n      donorPort 0 (40+t.val) = donorPort 10 t.val ∧\n      donorPort 10 (40+t.val) = donorPort 0 t.val := by\n  decide +kernel\n\nprivate theorem compactStep_shift_forty\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    compactStep (40+t) p C = compactStep t p C := by\n  simp only [compactStep,\n    show (40+t)%4 = t%4 by omega,\n    show (40+t)%2 = t%2 by omega]\n\nprivate theorem compactOK_shift_forty\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    compactOK (40+t) p C = compactOK t p C := by\n  simp only [compactOK, show (40+t)%4 = t%4 by omega]\n\nprivate theorem compactRun_shift_forty\n    (u v : Nat)\n    (hp : ∀ t : Fin 40, donorPort u (40+t.val) = donorPort v t.val)\n    (C : List Nat) (k : Nat) (hk : k ≤ 40) :\n    compactRun u C (40+k) =\n      let a := compactRun u C 40\n      let b := compactRun v a.1 k\n      (b.1, a.2 && b.2) := by\n  let a := compactRun u C 40\n  change compactRun u C (40+k) =\n    ((compactRun v a.1 k).1, a.2 && (compactRun v a.1 k).2)\n  revert hk\n  induction k with\n  | zero =>\n    intro _\n    change a = (a.1, a.2 && true)\n    apply Prod.ext\n    · rfl\n    · change a.2 = a.2 && true\n      cases a.2 <;> rfl\n  | succ k ih =>\n    intro hk\n    have hprior := ih (by omega)\n    have hport := hp ⟨k, by omega⟩\n    change donorPort u (40+k) = donorPort v k at hport\n    let b := compactRun v a.1 k\n    change\n      (compactStep (40+k) (donorPort u (40+k))\n          (compactRun u C (40+k)).1,\n        (compactRun u C (40+k)).2 &&\n          compactOK (40+k) (donorPort u (40+k))\n            (compactRun u C (40+k)).1) =\n      (compactStep k (donorPort v k) b.1,\n        a.2 && (b.2 && compactOK k (donorPort v k) b.1))\n    simp only [hprior]\n    change\n      (compactStep (40+k) (donorPort u (40+k)) b.1,\n        (a.2 && b.2) && compactOK (40+k) (donorPort u (40+k)) b.1) =\n      (compactStep k (donorPort v k) b.1,\n        a.2 && (b.2 && compactOK k (donorPort v k) b.1))\n    simp only [hport, compactStep_shift_forty, compactOK_shift_forty]\n    apply Prod.ext\n    · rfl\n    · change\n        (a.2 && b.2) && compactOK k (donorPort v k) b.1 =\n        a.2 && (b.2 && compactOK k (donorPort v k) b.1)\n      cases a.2 <;> cases b.2 <;> rfl\n\n/-- The zero-cut eighty-step computation is its first forty steps\nfollowed by the ten-cut forty-step computation, including both flags. -/\ntheorem compactRun_zero_eighty_split (C : List Nat) :\n    compactRun 0 C 80 =\n      let a := compactRun 0 C 40\n      let b := compactRun 10 a.1 40\n      (b.1, a.2 && b.2) := by\n  exact compactRun_shift_forty 0 10\n    (fun t => (donorPort_half_shift t).1) C 40 (Nat.le_refl 40)\n\n/-- The ten-cut computation has the same split with the two cuts exchanged.\nNo fixed-return or compatibility hypothesis is imposed on the input core. -/\ntheorem compactRun_ten_eighty_split (C : List Nat) :\n    compactRun 10 C 80 =\n      let a := compactRun 10 C 40\n      let b := compactRun 0 a.1 40\n      (b.1, a.2 && b.2) := by\n  exact compactRun_shift_forty 10 0\n    (fun t => (donorPort_half_shift t).2) C 40 (Nat.le_refl 40)\n\n#print axioms compactRun_zero_eighty_split\n#print axioms compactRun_ten_eighty_split\nend Rec0Rotation\n",
+    "ordinary_readback_verified": true,
+    "native_status": "UNENTERED"
+  },
+  "original_author": {
+    "pin": {
+      "git_blob": "1b43ba5fa9e2c991aa88341d1804abfa563f4e9c",
+      "bytes": 61197,
+      "sha256": "ed9aa798a49d7483b40a47f8cc16d7f76c3ec8ccbd7e73e7fb8169c34c1023fc"
+    },
+    "ordinary_readback_verified": true,
+    "author_checks_reused_as_author_evidence_only": 44
+  },
+  "intended_full_type_audit": {
+    "pin": {
+      "git_blob": "4e38ddf3f003f9e0369b8d51825fcab653da0d93",
+      "bytes": 597,
+      "sha256": "099af5fcfbd7ff951084c45ace45a707c63f9cbadbed36968de4a065554eaa25"
+    },
+    "complete_source": "import CompactHalfShift\n\n#check (@Rec0Rotation.compactRun_zero_eighty_split :\n  ∀ C : List Nat,\n    Rec0Rotation.compactRun 0 C 80 =\n      let a := Rec0Rotation.compactRun 0 C 40\n      let b := Rec0Rotation.compactRun 10 a.1 40\n      (b.1, a.2 && b.2))\n#print axioms Rec0Rotation.compactRun_zero_eighty_split\n\n#check (@Rec0Rotation.compactRun_ten_eighty_split :\n  ∀ C : List Nat,\n    Rec0Rotation.compactRun 10 C 80 =\n      let a := Rec0Rotation.compactRun 10 C 40\n      let b := Rec0Rotation.compactRun 0 a.1 40\n      (b.1, a.2 && b.2))\n#print axioms Rec0Rotation.compactRun_ten_eighty_split\n",
+    "ordinary_readback_verified": true,
+    "status": "UNEXECUTED"
+  },
+  "own_declarations": [
+    {
+      "name": "donorPort_half_shift",
+      "private": true,
+      "header": "private theorem donorPort_half_shift :\n    ∀ t : Fin 40,\n      donorPort 0 (40+t.val) = donorPort 10 t.val ∧\n      donorPort 10 (40+t.val) = donorPort 0 t.val",
+      "body": "private theorem donorPort_half_shift :\n    ∀ t : Fin 40,\n      donorPort 0 (40+t.val) = donorPort 10 t.val ∧\n      donorPort 10 (40+t.val) = donorPort 0 t.val := by\n  decide +kernel",
+      "pin": {
+        "git_blob": "d0407223c67f13af1d345956665e0bec16c16051",
+        "bytes": 185,
+        "sha256": "d5944a71b58b613f7f493a58ded2e0b8fd740cca072eaffd62a02f60f66c5cdb"
+      },
+      "start_utf8": 485
+    },
+    {
+      "name": "compactStep_shift_forty",
+      "private": true,
+      "header": "private theorem compactStep_shift_forty\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    compactStep (40+t) p C = compactStep t p C",
+      "body": "private theorem compactStep_shift_forty\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    compactStep (40+t) p C = compactStep t p C := by\n  simp only [compactStep,\n    show (40+t)%4 = t%4 by omega,\n    show (40+t)%2 = t%2 by omega]",
+      "pin": {
+        "git_blob": "a04914b4d7972f28a0877c75ade08f9bbeeaa76e",
+        "bytes": 239,
+        "sha256": "efc57544f752af512ca3737f19589e8b3d3398a5c676758096ee6e3648a0ea47"
+      },
+      "start_utf8": 672
+    },
+    {
+      "name": "compactOK_shift_forty",
+      "private": true,
+      "header": "private theorem compactOK_shift_forty\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    compactOK (40+t) p C = compactOK t p C",
+      "body": "private theorem compactOK_shift_forty\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    compactOK (40+t) p C = compactOK t p C := by\n  simp only [compactOK, show (40+t)%4 = t%4 by omega]",
+      "pin": {
+        "git_blob": "b0d134d47b758cab36664f74ebc9d5a0af0efdda",
+        "bytes": 193,
+        "sha256": "a28d73a58901b7c13470bc9a5cd1bf46c264e98330f7ea7731119486839d7c48"
+      },
+      "start_utf8": 913
+    },
+    {
+      "name": "compactRun_shift_forty",
+      "private": true,
+      "header": "private theorem compactRun_shift_forty\n    (u v : Nat)\n    (hp : ∀ t : Fin 40, donorPort u (40+t.val) = donorPort v t.val)\n    (C : List Nat) (k : Nat) (hk : k ≤ 40) :\n    compactRun u C (40+k) =\n      let a := compactRun u C 40\n      let b := compactRun v a.1 k\n      (b.1, a.2 && b.2)",
+      "body": "private theorem compactRun_shift_forty\n    (u v : Nat)\n    (hp : ∀ t : Fin 40, donorPort u (40+t.val) = donorPort v t.val)\n    (C : List Nat) (k : Nat) (hk : k ≤ 40) :\n    compactRun u C (40+k) =\n      let a := compactRun u C 40\n      let b := compactRun v a.1 k\n      (b.1, a.2 && b.2) := by\n  let a := compactRun u C 40\n  change compactRun u C (40+k) =\n    ((compactRun v a.1 k).1, a.2 && (compactRun v a.1 k).2)\n  revert hk\n  induction k with\n  | zero =>\n    intro _\n    change a = (a.1, a.2 && true)\n    apply Prod.ext\n    · rfl\n    · change a.2 = a.2 && true\n      cases a.2 <;> rfl\n  | succ k ih =>\n    intro hk\n    have hprior := ih (by omega)\n    have hport := hp ⟨k, by omega⟩\n    change donorPort u (40+k) = donorPort v k at hport\n    let b := compactRun v a.1 k\n    change\n      (compactStep (40+k) (donorPort u (40+k))\n          (compactRun u C (40+k)).1,\n        (compactRun u C (40+k)).2 &&\n          compactOK (40+k) (donorPort u (40+k))\n            (compactRun u C (40+k)).1) =\n      (compactStep k (donorPort v k) b.1,\n        a.2 && (b.2 && compactOK k (donorPort v k) b.1))\n    simp only [hprior]\n    change\n      (compactStep (40+k) (donorPort u (40+k)) b.1,\n        (a.2 && b.2) && compactOK (40+k) (donorPort u (40+k)) b.1) =\n      (compactStep k (donorPort v k) b.1,\n        a.2 && (b.2 && compactOK k (donorPort v k) b.1))\n    simp only [hport, compactStep_shift_forty, compactOK_shift_forty]\n    apply Prod.ext\n    · rfl\n    · change\n        (a.2 && b.2) && compactOK k (donorPort v k) b.1 =\n        a.2 && (b.2 && compactOK k (donorPort v k) b.1)\n      cases a.2 <;> cases b.2 <;> rfl",
+      "pin": {
+        "git_blob": "f5683d7ee469d34eb381515794c44d77c24304ff",
+        "bytes": 1622,
+        "sha256": "7bca29d0f13c14cf705cde62474afc4cfc87d901168e1393c08c3e4939b8990e"
+      },
+      "start_utf8": 1108
+    },
+    {
+      "name": "compactRun_zero_eighty_split",
+      "private": false,
+      "header": "theorem compactRun_zero_eighty_split (C : List Nat) :\n    compactRun 0 C 80 =\n      let a := compactRun 0 C 40\n      let b := compactRun 10 a.1 40\n      (b.1, a.2 && b.2)",
+      "body": "theorem compactRun_zero_eighty_split (C : List Nat) :\n    compactRun 0 C 80 =\n      let a := compactRun 0 C 40\n      let b := compactRun 10 a.1 40\n      (b.1, a.2 && b.2) := by\n  exact compactRun_shift_forty 0 10\n    (fun t => (donorPort_half_shift t).1) C 40 (Nat.le_refl 40)",
+      "pin": {
+        "git_blob": "86db11092322dc0fd95bed192ebb827a20ae7d2c",
+        "bytes": 276,
+        "sha256": "07a112d0f60a9ec69c752441c78d117eb738381197e49cc4c5c8d508a01bada8"
+      },
+      "start_utf8": 2871
+    },
+    {
+      "name": "compactRun_ten_eighty_split",
+      "private": false,
+      "header": "theorem compactRun_ten_eighty_split (C : List Nat) :\n    compactRun 10 C 80 =\n      let a := compactRun 10 C 40\n      let b := compactRun 0 a.1 40\n      (b.1, a.2 && b.2)",
+      "body": "theorem compactRun_ten_eighty_split (C : List Nat) :\n    compactRun 10 C 80 =\n      let a := compactRun 10 C 40\n      let b := compactRun 0 a.1 40\n      (b.1, a.2 && b.2) := by\n  exact compactRun_shift_forty 10 0\n    (fun t => (donorPort_half_shift t).2) C 40 (Nat.le_refl 40)",
+      "pin": {
+        "git_blob": "e7781ebf0c697335f6d887027f3c23ef1a5df881",
+        "bytes": 276,
+        "sha256": "a9c6b9074688b45be8509df51411c66d93bdd0271d138b4a03023c2c01f725cb"
+      },
+      "start_utf8": 3302
+    }
+  ],
+  "full_public_headers": [
+    {
+      "name": "Rec0Rotation.compactRun_zero_eighty_split",
+      "header": "theorem compactRun_zero_eighty_split (C : List Nat) :\n    compactRun 0 C 80 =\n      let a := compactRun 0 C 40\n      let b := compactRun 10 a.1 40\n      (b.1, a.2 && b.2)"
+    },
+    {
+      "name": "Rec0Rotation.compactRun_ten_eighty_split",
+      "header": "theorem compactRun_ten_eighty_split (C : List Nat) :\n    compactRun 10 C 80 =\n      let a := compactRun 10 C 40\n      let b := compactRun 0 a.1 40\n      (b.1, a.2 && b.2)"
+    }
+  ],
+  "complete_original_defining_sources": [
+    {
+      "module": "CompactCheck",
+      "name": "CompactCheck",
+      "sha": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+      "body": "import CoreClosing\n\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n\ndef compactStep (t : Nat) (p : W20Spatial.Port) (C : List Nat) : List Nat :=\n  let D := (norm 10 C p.lo).1\n  pairs (if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D)\n\ndef compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)\n\ntheorem compactStep_eq (u t : Nat) (C : List Nat) :\n    compactStep t (donorPort u t) C = coreTimeStep u t C := by\n  simp only [compactStep,donorPort,record,coreTimeStep,coreNext,coreDigits,\n    show t%8%4=t%4 by omega,show t%8%2=t%2 by omega]\n\ntheorem compactOK_iff (u t : Nat) (C : List Nat) :\n    compactOK t (donorPort u t) C = true ↔ coreTimeOK u t C := by\n  simp only [compactOK,donorPort,record,coreTimeOK,coreCompatible,coreDigits,\n    Bool.and_eq_true,decide_eq_true_eq,show t%8%4=t%4 by omega]\n  by_cases h : t%4=0\n  · simp [h]\n  · simp [h]\n\ndef compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)\n\ntheorem compactRun_fst (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).1 = coreOrbit u C t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [compactRun,compactStep_eq,ih,coreOrbit]\n\ntheorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j) := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    rw [compactRun,Bool.and_eq_true,ih,compactRun_fst,compactOK_iff]\n    constructor\n    · rintro ⟨h,h'⟩ j hj\n      by_cases he : j=t\n      · subst j; exact h'\n      · exact h j (by omega)\n    · intro h\n      exact ⟨fun j hj => h j (by omega),h t (by omega)⟩\n\ndef compactCheck (u : Nat) (C : List Nat) : Bool :=\n  let R := compactRun u C 80\n  R.2 && decide (R.1 = C)\n\ntheorem compactCheck_iff (u : Nat) (C : List Nat) :\n    compactCheck u C = true ↔ coreCheck u C := by\n  rw [compactCheck,Bool.and_eq_true,decide_eq_true_eq,compactRun_fst,compactRun_snd]\n  unfold coreCheck\n  constructor\n  · rintro ⟨h,hc⟩\n    exact ⟨fun t => h t.val t.isLt,hc⟩\n  · rintro ⟨h,hc⟩\n    exact ⟨fun j hj => h ⟨j,hj⟩,hc⟩\n\ntheorem compact_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : compactCheck u C = true) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor C) :=\n  periodic_core_seed hu ((compactCheck_iff u C).mp h) q hq\n\nend Rec0Rotation\n",
+      "pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "git_matches": true
+    },
+    {
+      "module": "W20Spatial.Port",
+      "name": "W20Spatial.Port",
+      "sha": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+      "pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "body": "import P196.W20ScalarT240.GaugeLists\nimport P196.W20ScalarT240.Tail\n\n/-!\nA vertical cut of the W20/scalar frame. On a moving edge the high digit\nand target coefficient are both delayed. Only their difference is needed.\nOn a stationary even edge only the high digit is delayed. An odd edge is\naligned and stores zero. All three cases use the original physical clock.\n-/\nnamespace W20Spatial\nopen W20ScalarT240\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 1200000\n\nstructure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq\n\ndef Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)\n\ndef Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay\n\ndef Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h\n\ndef Raw (t h d : Nat) (U V Y : List Nat) : Prop :=\n  List.zipWith (· + ·) (U ++ [scalarDigit t])\n      (if clock t = 0 then V ++ [scalarDigit t] else h :: V) =\n    if advance t = 1 then d :: Y else Y ++ [scalar ((t+1)%240)]\n\ndef Aligned (t b : Nat) (U V Y : List Nat) : Prop :=\n  Raw t (if advance t = 1 then 0 else b) b U V Y\n\nprivate theorem moving (t : Nat) (ha : advance t = 1) : clock t ≠ 0 := by\n  unfold clock advance at *\n  split at ha <;> split <;> omega\n\nprivate theorem delay_moving (t h d : Nat) (U V Y : List Nat)\n    (ha : advance t = 1) (hu : ∀ a ∈ U, a ≤ 9) :\n    Raw t h d U V Y ↔ ∃ b, Legal t b ∧ Bind t h d b ∧ Aligned t b U V Y := by\n  have hg := moving t ha\n  have hz : scalarDigit t ≤ 9 := by unfold scalarDigit; omega\n  cases U with\n  | nil =>\n    simp only [Raw, Aligned, Legal, Bind, ha, hg, ↓reduceIte, List.nil_append,\n      List.zipWith_cons_cons, List.cons.injEq, Nat.add_zero, false_implies, and_true]\n    constructor\n    · rintro ⟨he,hy⟩\n      exact ⟨scalarDigit t, hz, by omega, rfl, hy⟩\n    · rintro ⟨b,_,he,hb,hy⟩\n      exact ⟨by omega,hy⟩\n  | cons a U =>\n    have h := hu a (by simp)\n    simp only [Raw, Aligned, Legal, Bind, ha, hg, ↓reduceIte, List.cons_append,\n      List.zipWith_cons_cons, List.cons.injEq, Nat.add_zero, false_implies, and_true]\n    constructor\n    · rintro ⟨he,hy⟩\n      exact ⟨a,h,by omega,rfl,hy⟩\n    · rintro ⟨b,_,he,hb,hy⟩\n      exact ⟨by omega,hy⟩\n\n/-- This eliminates the two delayed boundary values without truncating\na negative difference or losing either boundary check. -/\ntheorem bind_iff (t h d : Nat) (U V Y : List Nat)\n    (hu : ∀ a ∈ U, a ≤ 9) (hh : h ≤ 9) :\n    Raw t h d U V Y ↔ ∃ b, Legal t b ∧ Bind t h d b ∧ Aligned t b U V Y := by\n  by_cases ha : advance t = 1\n  · exact delay_moving t h d U V Y ha hu\n  by_cases hg : clock t = 0\n  · simp [Raw,Aligned,Legal,Bind,ha,hg]\n    exact ⟨fun he => ⟨0,⟨by decide,rfl⟩,rfl,he⟩, fun ⟨_,_,_,he⟩ => he⟩\n  · simp [Raw,Aligned,Legal,Bind,ha,hg,hh]\n    exact ⟨fun he => ⟨h,hh,rfl,he⟩, fun ⟨_,_,he,hout⟩ => he ▸ hout⟩\n\ndef Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y\n\ntheorem aligned_cons (t b u v y : Nat) (U V Y : List Nat)\n    (hu : ∀ a ∈ U, a ≤ 9) (hv : v ≤ 9) :\n    Aligned t b (u::U) (v::V) (y::Y) ↔\n      Emit t b u v y ∧ ∃ c, Legal t c ∧ Bind t v y c ∧ Aligned t c U V Y := by\n  rw [← bind_iff t v y U V Y hu hv]\n  by_cases ha : advance t = 1\n  · simp [Aligned, Raw, Emit, ha, moving t ha]\n  by_cases hg : clock t = 0 <;> simp [Aligned, Raw, Emit, ha, hg]\n\nend W20Spatial\n",
+      "entry": {
+        "name": "Port.lean.in",
+        "path": "research/checkpoints/w20-t240-spatial-seam/W20Spatial/Port.lean.in",
+        "sha": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "size": 3565,
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/contents/research/checkpoints/w20-t240-spatial-seam/W20Spatial/Port.lean.in?ref=b42c240809dccea9b1a2e7428419244ba747cad1",
+        "html_url": "https://github.com/taco-jpg/p196-algorithm/blob/b42c240809dccea9b1a2e7428419244ba747cad1/research/checkpoints/w20-t240-spatial-seam/W20Spatial/Port.lean.in",
+        "git_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "download_url": "https://raw.githubusercontent.com/taco-jpg/p196-algorithm/b42c240809dccea9b1a2e7428419244ba747cad1/research/checkpoints/w20-t240-spatial-seam/W20Spatial/Port.lean.in",
+        "type": "file",
+        "_links": {
+          "self": "https://api.github.com/repos/taco-jpg/p196-algorithm/contents/research/checkpoints/w20-t240-spatial-seam/W20Spatial/Port.lean.in?ref=b42c240809dccea9b1a2e7428419244ba747cad1",
+          "git": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+          "html": "https://github.com/taco-jpg/p196-algorithm/blob/b42c240809dccea9b1a2e7428419244ba747cad1/research/checkpoints/w20-t240-spatial-seam/W20Spatial/Port.lean.in"
+        },
+        "ref": "b42c240809dccea9b1a2e7428419244ba747cad1",
+        "source_ref_qualification": "ORIGINAL_EXPLICITLY_CITED_SUPPLIER_REF"
+      }
+    },
+    {
+      "module": "Ports",
+      "name": "Ports",
+      "sha": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+      "body": "import Marker\nimport W20Spatial.Code\n\n/-! A vertical signature for the full rec0 computation. The spatial\ncuts advance after phases zero and four of each epoch. This moves the\ndeletion through three net tile gains with no stored coefficient buffer. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 4000\nset_option maxHeartbeats 2000000\n\ndef offset (j : Nat) := 2 * ((j+9)%10)\ndef place (j i : Nat) := 20 + offset j + (i+3)/4\n\ntheorem place_step (j i : Nat) : place j (i+1) = place j i + moveAt i := by\n  unfold place moveAt\n  split <;> omega\n\ntheorem place_end (j : Nat) :\n    place j 8 = 20*(1+gain j) + offset (j+1) := by\n  unfold place gain offset\n  split <;> omega\n\ntheorem cycle_length {F : Nat → List Nat} (hf : InnerCycle F)\n    (j : Nat) (hj : j ≤ 30) : (F j).length = (F 1).length + 2*offset j := by\n  have he := chain_length (one_lifts 8 (by decide) _ _ (cycle_chain hf))\n    (by decide) j hj\n  unfold offset\n  omega\n\ntheorem run_length (C : List Nat) (i : Nat) :\n    (run C i).length = C.length + 40 + (i+1)/2 := by\n  induction i with\n  | zero => rw [run,frame_length]\n  | succ i ih =>\n    rw [run,inside,length_pairs,List.length_append,norm_length,\n      P8ReturnReachability.marker_phaseIter_zero_length,ih]\n    split <;> omega\n\ndef record (i p : Nat) (X : List Nat) : W20Spatial.Port :=\n  let c := lowCarry (phaseIter 0 i)\n  ⟨entering c X p, entering c X (X.length-p), lag i (norm 10 X c).1 p⟩\n\ndef profile (F : Nat → List Nat) (u : Nat) : W20Spatial.Profile := fun t =>\n  let j := t.val / 8\n  let i := t.val % 8\n  record i (place j i + u) (run (F j) i)\n\ntheorem record_valid (t i p : Nat) (ht : i = t%8) {X : List Nat} (hx : Bounded X) :\n    W20Spatial.Valid t (record i p X) := by\n  let c := lowCarry (phaseIter 0 i)\n  have hcarry (k : Nat) : entering c X k ≤ 1 :=\n    norm_carry_le_one 10 (by decide) _ _\n      (fun x h => hx x (List.mem_of_mem_take h)) (finite_phase_identities _).1\n  have hd (k : Nat) : digitAt (norm 10 X c).1 k ≤ 9 := by\n    unfold digitAt\n    cases hk : (norm 10 X c).1[k]? with\n    | none => simp\n    | some x =>\n      have hx' := norm_digit_lt 10 (by decide) X c x (List.mem_of_getElem? hk)\n      simp only [Option.getD_some]\n      omega\n  refine ⟨hcarry _,hcarry _,?_,?_⟩\n  · change lag i (norm 10 X c).1 p ≤ 9\n    unfold lag\n    split\n    · split <;> exact hd _\n    · decide\n  · intro he\n    have hi : i%2 ≠ 0 := by unfold W20ScalarT240.clock at he; split at he <;> omega\n    change lag i (norm 10 X c).1 p = 0\n    exact if_neg hi\n\ntheorem profile_good {F : Nat → List Nat} (hf : InnerCycle F) (u : Nat) :\n    W20Spatial.Good (profile F u) := by\n  intro t\n  have h := (cycle_bounds hf (t.val / 8) (by omega)).1\n  exact record_valid _ _ _ rfl (run_aligned h (t.val%8) (by omega)).2.1\n\ntheorem same_port {F : Nat → List Nat} {u v : Nat}\n    (he : profile F u = profile F v) (j i : Nat) (hj : j < 30) (hi : i < 8) :\n    record i (place j i + u) (run (F j) i) =\n      record i (place j i + v) (run (F j) i) := by\n  have h := congrFun he ⟨8*j+i,by omega⟩\n  simp only [profile,show (8*j+i)/8 = j by omega,show (8*j+i)%8 = i by omega] at h\n  exact h\n\ndef smaller (F : Nat → List Nat) (u v j : Nat) : List Nat :=\n  shave (offset j+u) (offset j+v) (F j)\n\ntheorem shorten_steps {F : Nat → List Nat} (hf : InnerCycle F)\n    {u v : Nat} (hu : u < v) (hv : 2*v+2 ≤ (F 1).length)\n    (he : profile F u = profile F v) (j i : Nat) (hj : j < 30) (hi : i ≤ 8) :\n    run (smaller F u v j) i = shave (place j i+u) (place j i+v) (run (F j) i) := by\n  have hlen := cycle_length hf j (by omega)\n  induction i with\n  | zero =>\n    rw [run,run]\n    have ha : place j 0+u = 20*1+(offset j+u) := by unfold place;omega\n    have hb : place j 0+v = 20*1+(offset j+v) := by unfold place;omega\n    rw [ha,hb,shave_frame 1 (by omega) (by omega)]\n    rfl\n  | succ i ih =>\n    have hs := same_port he j i hj hi\n    simp only [record,W20Spatial.Port.mk.injEq] at hs\n    have hb : 2*(place j i+v) < (run (F j) i).length := by\n      rw [run_length]\n      unfold place\n      omega\n    rw [run,ih (by omega),run,place_step,\n      show place j i + moveAt i + u = place j i + u + moveAt i by omega,\n      show place j i + moveAt i + v = place j i + v + moveAt i by omega]\n    exact inside_shave i (by unfold place;omega) (by omega) hb hs.1 hs.2.1 hs.2.2\n\ntheorem shorten_cycle {F : Nat → List Nat} (hf : InnerCycle F)\n    {u v : Nat} (hu : u < v) (hv : 2*v+2 ≤ (F 1).length)\n    (he : profile F u = profile F v) :\n    InnerCycle (smaller F u v) ∧\n      (smaller F u v 1).length + 2*(v-u) = (F 1).length := by\n  refine ⟨⟨?_,?_⟩,?_⟩\n  · unfold smaller\n    rw [hf.1]\n    rfl\n  · intro j hj\n    have hlen := cycle_length hf (j+1) hj\n    rw [shorten_steps hf hu hv he j 8 hj (by decide),hf.2 j hj,place_end,\n      Nat.add_assoc,Nat.add_assoc,shave_frame _ (by omega) (by omega)]\n    rfl\n  · have h1 : offset 1 = 0 := by decide\n    rw [smaller,h1,Nat.zero_add,Nat.zero_add,shave_length (by omega) (by omega)]\n    omega\n\nend Rec0Rotation\n",
+      "pin": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "git_matches": true
+    },
+    {
+      "module": "PeriodicExterior",
+      "name": "PeriodicExterior",
+      "sha": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+      "body": "import JoinSynth\n\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 40000\nset_option maxHeartbeats 3000000\n\ndef periodicDonor : List Nat := frame 4 []\n\ntheorem outerMatch_mono {a b : Nat} {X Y : List Nat}\n    (hab : a ≤ b) (hx : b ≤ X.length) (hy : b ≤ Y.length)\n    (he : OuterMatch b X Y) : OuterMatch a X Y := by\n  rcases he with ⟨ht,hd⟩\n  constructor\n  · have h := congrArg (List.take a) ht\n    simpa only [List.take_take,Nat.min_eq_left hab] using h\n  · have h := congrArg (List.drop (b-a)) hd\n    simpa only [List.drop_drop,show X.length-b+(b-a)=X.length-a by omega,\n      show Y.length-b+(b-a)=Y.length-a by omega] using h\n\ninstance (a : Nat) (X Y : List Nat) : Decidable (OuterMatch a X Y) :=\n  inferInstanceAs (Decidable (X.take a = Y.take a ∧\n    X.drop (X.length-a) = Y.drop (Y.length-a)))\n\ntheorem periodic_outer19 :\n    ∀ k : Fin 10, OuterMatch (place (k.val+1) 8+19)\n      (run periodicDonor 8) (frame (1+gain (k.val+1)) periodicDonor) := by\n  decide +kernel\n\ntheorem periodic_outer_all {k u : Nat} (hk : k < 10) (hu : u ≤ 19) :\n    OuterMatch (place (k+1) 8+u)\n      (run periodicDonor 8) (frame (1+gain (k+1)) periodicDonor) := by\n  apply outerMatch_mono (b := place (k+1) 8+19) (by omega)\n  · rw [run_length,periodicDonor,frame_length]\n    unfold place offset\n    simp only [List.length_nil]\n    omega\n  · rw [frame_length,periodicDonor,frame_length]\n    unfold place offset\n    simp only [List.length_nil]\n    omega\n  · exact periodic_outer19 ⟨k,hk⟩\n\nend Rec0Rotation\n",
+      "pin": {
+        "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+        "bytes": 1615,
+        "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02"
+      },
+      "git_matches": true
+    }
+  ],
+  "original_supplier_identities": [
+    {
+      "module": "CompactCheck",
+      "pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "path": "research/checkpoints/rec0-rotation/native-split-synthesis/CompactCheck.lean"
+    },
+    {
+      "module": "W20Spatial.Port",
+      "pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "ref": "b42c240809dccea9b1a2e7428419244ba747cad1",
+      "path": "research/checkpoints/w20-t240-spatial-seam/W20Spatial/Port.lean.in"
+    },
+    {
+      "module": "Ports",
+      "pin": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "path": "research/checkpoints/rec0-rotation/Ports.lean.in"
+    },
+    {
+      "module": "PeriodicExterior",
+      "pin": {
+        "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+        "bytes": 1615,
+        "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02"
+      },
+      "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "path": "research/checkpoints/rec0-rotation/native-split-synthesis/PeriodicExterior.lean"
+    },
+    {
+      "module": "Inner",
+      "pin": {
+        "git_blob": "dce71fd7ccee5b8e318dafa25abb4c30aaab1e81",
+        "bytes": 5613,
+        "sha256": "cb41466d0da6031bb9b357b74aff1a403ddf94c8dfb1f97bad100dd2fc57bcda"
+      },
+      "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "path": "research/checkpoints/rec0-rotation/Inner.lean.in"
+    },
+    {
+      "module": "Marker",
+      "pin": {
+        "git_blob": "c2292b6ece70c9ac5b42bd62da734620f91562b8",
+        "bytes": 4547,
+        "sha256": "ac04213cda92da27e3fa572b8756e73acdf3c7e03391ee5c975e18270d29a597"
+      },
+      "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "path": "research/checkpoints/rec0-rotation/Marker.lean.in"
+    },
+    {
+      "module": "Excision",
+      "pin": {
+        "git_blob": "a60ac8e9e648574d856d7fba6010f64d85d23496",
+        "bytes": 6472,
+        "sha256": "4f0c5829e831c2305e33c8cf23dd860dd806708e680dfe8fa81f23d03aa603c2"
+      },
+      "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "path": "research/checkpoints/rec0-rotation/Excision.lean.in"
+    },
+    {
+      "module": "Rotation",
+      "pin": {
+        "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+        "bytes": 5615,
+        "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+      },
+      "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "path": "research/checkpoints/rec0-rotation/Rotation.lean.in"
+    },
+    {
+      "module": "P196.P8UniversalPump.Iteration",
+      "pin": {
+        "git_blob": "e71a9250008d4d0e4b9ee363dbf43e509d129f2e",
+        "bytes": 9130,
+        "sha256": "23039185951147d8f0950d6d5168113ce092736145e4cb86cc849ca83be76b2c"
+      },
+      "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "path": "lean/P196/P8UniversalPump/Iteration.lean"
+    },
+    {
+      "module": "P196.LatticeBand.Band",
+      "pin": {
+        "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+        "bytes": 4317,
+        "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730"
+      },
+      "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "path": "lean/P196/LatticeBand/Band.lean"
+    },
+    {
+      "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+      "pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120Base.lean"
+    },
+    {
+      "module": "P196.P8UniversalPump.Data",
+      "pin": {
+        "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+        "bytes": 4679,
+        "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+      },
+      "ref": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "path": "lean/P196/P8UniversalPump/Data.lean"
+    }
+  ],
+  "consumed_original_regions": [
+    {
+      "module": "CompactCheck",
+      "declaration": "donorPort",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "start_utf8_bytes": 215,
+      "bytes": 113,
+      "text": "def donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n\n",
+      "region_pin": {
+        "git_blob": "8aae970a340eb83ab0bf92450fbb5025226c2833",
+        "bytes": 113,
+        "sha256": "df10b52bcf723c6f6a2b64ae8d8751a3ccdd54d6fdca00495172e59f8cdd2827"
+      }
+    },
+    {
+      "module": "CompactCheck",
+      "declaration": "compactStep",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "start_utf8_bytes": 328,
+      "bytes": 178,
+      "text": "def compactStep (t : Nat) (p : W20Spatial.Port) (C : List Nat) : List Nat :=\n  let D := (norm 10 C p.lo).1\n  pairs (if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D)\n\n",
+      "region_pin": {
+        "git_blob": "04fb4a53176616809acfd9290919811658a178e8",
+        "bytes": 178,
+        "sha256": "a168c6fa4bafca7da5394c18cddbea69f281bba5595b29279c996df65d55ae04"
+      }
+    },
+    {
+      "module": "CompactCheck",
+      "declaration": "compactOK",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "start_utf8_bytes": 506,
+      "bytes": 183,
+      "text": "def compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)\n\n",
+      "region_pin": {
+        "git_blob": "09a9a54b2bc3770ab3744b075fe9c2fa5c7a4954",
+        "bytes": 183,
+        "sha256": "bc16ebd25f4044fef3ec3f311976b6a7f7fa31712edd8453818b1b7f808b0287"
+      }
+    },
+    {
+      "module": "CompactCheck",
+      "declaration": "compactRun",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "start_utf8_bytes": 1245,
+      "bytes": 222,
+      "text": "def compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)\n\n",
+      "region_pin": {
+        "git_blob": "34336751a08ae67e5bf3c8561eb81adbf6a9d93f",
+        "bytes": 222,
+        "sha256": "5ee917987beb7f7aa5f241f1592e0b557c86cd338e9b2f9087dddfb8a6300e8d"
+      }
+    },
+    {
+      "module": "W20Spatial.Port",
+      "declaration": "Port",
+      "source_pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "start_utf8_bytes": 501,
+      "bytes": 81,
+      "text": "structure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq\n\n",
+      "region_pin": {
+        "git_blob": "e9fee620d7a0b7b8b4c8aa7f6a1d64f95ff393e0",
+        "bytes": 81,
+        "sha256": "6045bd3143c3f07fe2c64e9c93f462213a433abd8158be1fe56ef4bc83d14286"
+      }
+    },
+    {
+      "module": "Ports",
+      "declaration": "offset",
+      "source_pin": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "start_utf8_bytes": 446,
+      "bytes": 39,
+      "text": "def offset (j : Nat) := 2 * ((j+9)%10)\n",
+      "region_pin": {
+        "git_blob": "7b6cd35a188171483e57a0d654b1c21bee288915",
+        "bytes": 39,
+        "sha256": "550e39cd9f7df1f5a6b8bd7e7bcacfdbc338ccc04b5d215f4d0aec969a87e0a8"
+      }
+    },
+    {
+      "module": "Ports",
+      "declaration": "place",
+      "source_pin": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "start_utf8_bytes": 485,
+      "bytes": 50,
+      "text": "def place (j i : Nat) := 20 + offset j + (i+3)/4\n\n",
+      "region_pin": {
+        "git_blob": "a821989c69470b3d0c82705c917184e63c7ae778",
+        "bytes": 50,
+        "sha256": "2354bfa25315f17154a1081f207d5fb5ac8cd1b967c8b817d56402d8530dfb86"
+      }
+    },
+    {
+      "module": "Ports",
+      "declaration": "record",
+      "source_pin": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      },
+      "start_utf8_bytes": 1355,
+      "bytes": 171,
+      "text": "def record (i p : Nat) (X : List Nat) : W20Spatial.Port :=\n  let c := lowCarry (phaseIter 0 i)\n  ⟨entering c X p, entering c X (X.length-p), lag i (norm 10 X c).1 p⟩\n\n",
+      "region_pin": {
+        "git_blob": "8ac66a54a904774c1c120ea03835693c723a93a0",
+        "bytes": 171,
+        "sha256": "090fb951977c8c08236d35ce220e356ca48d8a38a8a61f530c7f79fc531690e1"
+      }
+    },
+    {
+      "module": "PeriodicExterior",
+      "declaration": "periodicDonor",
+      "source_pin": {
+        "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+        "bytes": 1615,
+        "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02"
+      },
+      "start_utf8_bytes": 212,
+      "bytes": 44,
+      "text": "def periodicDonor : List Nat := frame 4 []\n\n",
+      "region_pin": {
+        "git_blob": "b50ffa43fde5a98f1f27937a8e8f408f4b99a1b5",
+        "bytes": 44,
+        "sha256": "59a214dc54a60911f0e142868d6a8487ab0d7c98e6d64dc4f143e7889421bf6b"
+      }
+    },
+    {
+      "module": "Inner",
+      "declaration": "inside",
+      "source_pin": {
+        "git_blob": "dce71fd7ccee5b8e318dafa25abb4c30aaab1e81",
+        "bytes": 5613,
+        "sha256": "cb41466d0da6031bb9b357b74aff1a403ddf94c8dfb1f97bad100dd2fc57bcda"
+      },
+      "start_utf8_bytes": 462,
+      "bytes": 102,
+      "text": "def inside (t : Fin 8) (Y : List Nat) : List Nat :=\n  pairs ((norm 10 Y (lowCarry t)).1 ++ marker t)\n\n",
+      "region_pin": {
+        "git_blob": "d640a531327f1789a823de4b99023b70258a91df",
+        "bytes": 102,
+        "sha256": "9c8c7b337cded59d12d60e0a0b81ddc3b775395d889aa4fe0fd520abcd31bab7"
+      }
+    },
+    {
+      "module": "Inner",
+      "declaration": "run",
+      "source_pin": {
+        "git_blob": "dce71fd7ccee5b8e318dafa25abb4c30aaab1e81",
+        "bytes": 5613,
+        "sha256": "cb41466d0da6031bb9b357b74aff1a403ddf94c8dfb1f97bad100dd2fc57bcda"
+      },
+      "start_utf8_bytes": 564,
+      "bytes": 232,
+      "text": "def run (C : List Nat) : Nat → List Nat\n  | 0 => frame 1 C\n  | i + 1 => inside (phaseIter 0 i) (run C i)\n\n/-- Matching high carry allows all q paired tiles, including the last one,\nto remain outside the same computed residual. -/\n",
+      "region_pin": {
+        "git_blob": "dddc140f102ff5d0a0d8734ddec9f8c770470eb8",
+        "bytes": 232,
+        "sha256": "90b72b31eef68055b5560174fbb7126ab094726c57e8394d399cdcbae45c7423"
+      }
+    },
+    {
+      "module": "Marker",
+      "declaration": "lag",
+      "source_pin": {
+        "git_blob": "c2292b6ece70c9ac5b42bd62da734620f91562b8",
+        "bytes": 4547,
+        "sha256": "ac04213cda92da27e3fa572b8756e73acdf3c7e03391ee5c975e18270d29a597"
+      },
+      "start_utf8_bytes": 2509,
+      "bytes": 134,
+      "text": "def lag (i : Nat) (X : List Nat) (p : Nat) :=\n  if i%2 = 0 then\n    if i%4 = 0 then digitAt X p else digitAt X (X.length-p)\n  else 0\n\n",
+      "region_pin": {
+        "git_blob": "c6f81d35201ff98ef6a601831f019c99e49643e9",
+        "bytes": 134,
+        "sha256": "6160154b692df0eab44937d21ecfd134fb1f62283db5f2d1ca0eb11f32e0bd1b"
+      }
+    },
+    {
+      "module": "Excision",
+      "declaration": "entering",
+      "source_pin": {
+        "git_blob": "a60ac8e9e648574d856d7fba6010f64d85d23496",
+        "bytes": 6472,
+        "sha256": "4f0c5829e831c2305e33c8cf23dd860dd806708e680dfe8fa81f23d03aa603c2"
+      },
+      "start_utf8_bytes": 4272,
+      "bytes": 79,
+      "text": "def entering (c : Nat) (X : List Nat) (a : Nat) :=\n  (norm 10 (X.take a) c).2\n\n",
+      "region_pin": {
+        "git_blob": "68fdbc04079614a56ef8f1f1292d5d4d4d0eca92",
+        "bytes": 79,
+        "sha256": "4e58bf687c314412c54134bb9db75b65e84d51cac7e1185ff57861346a9bafa1"
+      }
+    },
+    {
+      "module": "Rotation",
+      "declaration": "frame",
+      "source_pin": {
+        "git_blob": "d4785f232bddc138ec33b2860a61473f2b302ecc",
+        "bytes": 5615,
+        "sha256": "b6c554b615f0be81e60aca0bed2f0225c863a9aa5153d037c7c027d0f597eccf"
+      },
+      "start_utf8_bytes": 518,
+      "bytes": 157,
+      "text": "def frame (k : Nat) (C : List Nat) : List Nat :=\n  rp (tile 0) k ++ C ++ rp (tile 0).reverse k\n\n/-- Phase-zero cuts occur every eight ordinary additions. -/\n",
+      "region_pin": {
+        "git_blob": "d1a9d9fe0db1017c33ea38ca0ac9a0212ff4fdfa",
+        "bytes": 157,
+        "sha256": "7878a6c3bfdb4d13b1ba50daad1df0af23353a97569386a541ab7627380ddfb8"
+      }
+    },
+    {
+      "module": "P196.P8UniversalPump.Iteration",
+      "declaration": "phaseIter",
+      "source_pin": {
+        "git_blob": "e71a9250008d4d0e4b9ee363dbf43e509d129f2e",
+        "bytes": 9130,
+        "sha256": "23039185951147d8f0950d6d5168113ce092736145e4cb86cc849ca83be76b2c"
+      },
+      "start_utf8_bytes": 575,
+      "bytes": 93,
+      "text": "def phaseIter (t : Fin 8) : Nat → Fin 8\n  | 0 => t\n  | n + 1 => nextPhase (phaseIter t n)\n\n",
+      "region_pin": {
+        "git_blob": "2a8e9ff3f5ba0cee72f6f905d314eaa703642e8e",
+        "bytes": 93,
+        "sha256": "2327af13ceaa80008301f202a8f40d09f80cbb65148e413664f328be788f40b8"
+      }
+    },
+    {
+      "module": "P196.LatticeBand.Band",
+      "declaration": "rp",
+      "source_pin": {
+        "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+        "bytes": 4317,
+        "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730"
+      },
+      "start_utf8_bytes": 431,
+      "bytes": 142,
+      "text": "def rp (W : List Nat) : Nat → List Nat\n  | 0 => []\n  | q + 1 => W ++ rp W q\n\n/-- The first `l` entries of the periodic word `W W W ...`. -/\n",
+      "region_pin": {
+        "git_blob": "9bffa3409f13eb042cd737a046252f3d1930e30e",
+        "bytes": 142,
+        "sha256": "d0bb1aa86db297278f7a8b95e8fe66848ef0a0f7a9f1493d7c31d6edb0507ed8"
+      }
+    },
+    {
+      "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+      "declaration": "norm",
+      "source_pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "start_utf8_bytes": 885,
+      "bytes": 203,
+      "text": "def norm (b : Nat) : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | v :: w, c =>\n      let r := norm b w ((v + c) / b)\n      ((v + c) % b :: r.1, r.2)\n\n/-- Fuel-based canonical digits. -/\n",
+      "region_pin": {
+        "git_blob": "666c6454a05bbd072c5fb1ff1f4a029714f0ce42",
+        "bytes": 203,
+        "sha256": "0d793957ce88a5ff7709d2ee751a17d2b372d1e667b503d20f9fbc2bf0c052c8"
+      }
+    },
+    {
+      "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+      "declaration": "pairs",
+      "source_pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "start_utf8_bytes": 1413,
+      "bytes": 130,
+      "text": "def pairs (D : List Nat) : List Nat := List.zipWith (· + ·) D D.reverse\n\n/-- Ordinary base-`b` reversal of a natural number. -/\n",
+      "region_pin": {
+        "git_blob": "49db2196c3b84180d49703e44f8ee1666fb34742",
+        "bytes": 130,
+        "sha256": "8f251004f4dbb1fd645d877f1a2e8e8f9be4007eaaf739027befa43848c709e3"
+      }
+    },
+    {
+      "module": "P196.P8UniversalPump.Data",
+      "declaration": "tile",
+      "source_pin": {
+        "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+        "bytes": 4679,
+        "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+      },
+      "start_utf8_bytes": 348,
+      "bytes": 77,
+      "text": "def tile (t : Fin 8) : List Nat := N76AssemblyMod11.outerBands.getD t.val []\n",
+      "region_pin": {
+        "git_blob": "73221bcb8309c25a47bf8748d0111b95fb1e9d4b",
+        "bytes": 77,
+        "sha256": "a0a3a806b2b38e6a84656f644c40a8a196a5af831f39252016f5560dfc3c48b3"
+      }
+    },
+    {
+      "module": "P196.P8UniversalPump.Data",
+      "declaration": "lowCarry",
+      "source_pin": {
+        "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+        "bytes": 4679,
+        "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+      },
+      "start_utf8_bytes": 511,
+      "bytes": 56,
+      "text": "def lowCarry (t : Fin 8) : Nat := (norm 10 (cap t) 0).2\n",
+      "region_pin": {
+        "git_blob": "f4d8346ecf310e883e6888bfc2a400acdf094e8d",
+        "bytes": 56,
+        "sha256": "8afeab2a885db74d093bb059dc4da2bf50ba5af61ca78cef7062c4438793aadd"
+      }
+    }
+  ],
+  "whole_source_region_position_bindings": [
+    {
+      "name": "donorPort",
+      "whole_source_available": true,
+      "region_pin_verified": true,
+      "found": true,
+      "offset_matches": true,
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      }
+    },
+    {
+      "name": "compactStep",
+      "whole_source_available": true,
+      "region_pin_verified": true,
+      "found": true,
+      "offset_matches": true,
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      }
+    },
+    {
+      "name": "compactOK",
+      "whole_source_available": true,
+      "region_pin_verified": true,
+      "found": true,
+      "offset_matches": true,
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      }
+    },
+    {
+      "name": "compactRun",
+      "whole_source_available": true,
+      "region_pin_verified": true,
+      "found": true,
+      "offset_matches": true,
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      }
+    },
+    {
+      "name": "Port",
+      "whole_source_available": true,
+      "region_pin_verified": true,
+      "found": true,
+      "offset_matches": true,
+      "source_pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      }
+    },
+    {
+      "name": "offset",
+      "whole_source_available": true,
+      "region_pin_verified": true,
+      "found": true,
+      "offset_matches": true,
+      "source_pin": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      }
+    },
+    {
+      "name": "place",
+      "whole_source_available": true,
+      "region_pin_verified": true,
+      "found": true,
+      "offset_matches": true,
+      "source_pin": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      }
+    },
+    {
+      "name": "record",
+      "whole_source_available": true,
+      "region_pin_verified": true,
+      "found": true,
+      "offset_matches": true,
+      "source_pin": {
+        "git_blob": "f2e4f1838c3363bb224d2faad1fa941cf3513728",
+        "bytes": 5100,
+        "sha256": "00aa05ad576c35f845d85954111065703c01ecaf65511939460e25027ef2f6ff"
+      }
+    },
+    {
+      "name": "periodicDonor",
+      "whole_source_available": true,
+      "region_pin_verified": true,
+      "found": true,
+      "offset_matches": true,
+      "source_pin": {
+        "git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+        "bytes": 1615,
+        "sha256": "3052a143c40d9a9b1a3ea38026a2895c6b76f028f5697be51e20e1bfdfaaaf02"
+      }
+    },
+    {
+      "name": "inside",
+      "whole_source_available": false,
+      "region_pin_verified": true
+    },
+    {
+      "name": "run",
+      "whole_source_available": false,
+      "region_pin_verified": true
+    },
+    {
+      "name": "lag",
+      "whole_source_available": false,
+      "region_pin_verified": true
+    },
+    {
+      "name": "entering",
+      "whole_source_available": false,
+      "region_pin_verified": true
+    },
+    {
+      "name": "frame",
+      "whole_source_available": false,
+      "region_pin_verified": true
+    },
+    {
+      "name": "phaseIter",
+      "whole_source_available": false,
+      "region_pin_verified": true
+    },
+    {
+      "name": "rp",
+      "whole_source_available": false,
+      "region_pin_verified": true
+    },
+    {
+      "name": "norm",
+      "whole_source_available": false,
+      "region_pin_verified": true
+    },
+    {
+      "name": "pairs",
+      "whole_source_available": false,
+      "region_pin_verified": true
+    },
+    {
+      "name": "tile",
+      "whole_source_available": false,
+      "region_pin_verified": true
+    },
+    {
+      "name": "lowCarry",
+      "whole_source_available": false,
+      "region_pin_verified": true
+    }
+  ],
+  "source_custody_qualification": "All twenty region hashes and all four retained whole bodies were independently bound. Nine regions also have independently checked exact positions in those whole bodies. Other region-to-whole-source provenance is retained from the authenticated author packet, without a new whole-source acquisition.",
+  "checks": [
+    {
+      "id": "H01",
+      "name": "Exact whole selected source",
+      "pass": true
+    },
+    {
+      "id": "H02",
+      "name": "Exact complete author",
+      "pass": true
+    },
+    {
+      "id": "H03",
+      "name": "Exact unexecuted full-type audit source",
+      "pass": true
+    },
+    {
+      "id": "H04",
+      "name": "Embedded current body equals ordinary current body",
+      "pass": true
+    },
+    {
+      "id": "H05",
+      "name": "Only direct import CompactCheck",
+      "pass": true
+    },
+    {
+      "id": "H06",
+      "name": "Canonical Rec0Rotation namespace",
+      "pass": true
+    },
+    {
+      "id": "H07",
+      "name": "Six own declarations, four private",
+      "pass": true
+    },
+    {
+      "id": "H08",
+      "name": "Exact own declaration inventory",
+      "pass": true
+    },
+    {
+      "id": "H09",
+      "name": "All four whole defining-source identities",
+      "pass": true
+    },
+    {
+      "id": "H10",
+      "name": "Independent CompactCheck readback equals embedded source",
+      "pass": true
+    },
+    {
+      "id": "H11",
+      "name": "All twenty exact consumed-region bodies",
+      "pass": true
+    },
+    {
+      "id": "H12",
+      "name": "Exact region offsets wherever the whole source is retained",
+      "pass": true
+    },
+    {
+      "id": "H13",
+      "name": "Twelve distinct supplier identities",
+      "pass": true
+    },
+    {
+      "id": "H14",
+      "name": "Original typed Port includes DecidableEq",
+      "pass": true
+    },
+    {
+      "id": "H15",
+      "name": "Paired Fin40 identity has both required original directions",
+      "pass": true
+    },
+    {
+      "id": "H16",
+      "name": "Exactly one source-only finite kernel obligation",
+      "pass": true
+    },
+    {
+      "id": "H17",
+      "name": "Adding40 preserves both original step branches",
+      "pass": true
+    },
+    {
+      "id": "H18",
+      "name": "Adding40 preserves the original compatibility branch",
+      "pass": true
+    },
+    {
+      "id": "H19",
+      "name": "Generic run induction has exact Fin40 interface and k<=40",
+      "pass": true
+    },
+    {
+      "id": "H20",
+      "name": "Fixed base a and re-quantified bound",
+      "pass": true
+    },
+    {
+      "id": "H21",
+      "name": "Base case retains arbitrary a flag",
+      "pass": true
+    },
+    {
+      "id": "H22",
+      "name": "Successor obtains k<=40 and k<40 from k+1<=40",
+      "pass": true
+    },
+    {
+      "id": "H23",
+      "name": "Original prior core and prior flag are both used",
+      "pass": true
+    },
+    {
+      "id": "H24",
+      "name": "Prior pair then port/phase are rewritten in the correct order",
+      "pass": true
+    },
+    {
+      "id": "H25",
+      "name": "Boolean associativity retains false as well as true flags",
+      "pass": true
+    },
+    {
+      "id": "H26",
+      "name": "Zero split uses paired projection1 at exact k40",
+      "pass": true
+    },
+    {
+      "id": "H27",
+      "name": "Ten split uses paired projection2 at exact k40",
+      "pass": true
+    },
+    {
+      "id": "H28",
+      "name": "Complete public let-bound headers equal frozen author headers",
+      "pass": true
+    },
+    {
+      "id": "H29",
+      "name": "Full-type audit names exact arbitrary-C endpoints",
+      "pass": true
+    },
+    {
+      "id": "H30",
+      "name": "No proof escape or native-evaluation directive",
+      "pass": true
+    },
+    {
+      "id": "H31",
+      "name": "Missing original/new object custody remains explicit",
+      "pass": true
+    }
+  ],
+  "findings": [
+    {
+      "id": "HF01",
+      "finding": "The leaf proves two exact state equalities for arbitrary List Nat C. Both the core and the accumulated Boolean flag are preserved."
+    },
+    {
+      "id": "HF02",
+      "finding": "The one finite donor claim has exactly the necessary Fin40 range and both u0/u10 directions. It remains an unexecuted decide +kernel obligation; this peer does not certify its truth."
+    },
+    {
+      "id": "HF03",
+      "finding": "The original Port structure has decidable equality. The finite obligation uses donorPort and its original defining sources, rather than an exported-trace axiom or a replacement port array."
+    },
+    {
+      "id": "HF04",
+      "finding": "The symbolic phase helpers preserve t%4 and t%2 after adding40. The original normalization inputs, core, carry check and deleted-head check remain unchanged."
+    },
+    {
+      "id": "HF05",
+      "finding": "In the generic induction, a=compactRun u C40 is fixed independently of k. Reverting hk gives the inductive hypothesis its required k<=40 argument."
+    },
+    {
+      "id": "HF06",
+      "finding": "The successor bound k+1<=40 gives both the prior bound k<=40 and the exact Fin40 witness k<40. No endpoint40 donor port is incorrectly requested."
+    },
+    {
+      "id": "HF07",
+      "finding": "Nat addition recurses on its second argument, so the displayed change from run at40+(k+1) to the original successor equation at40+k is definitionally aligned."
+    },
+    {
+      "id": "HF08",
+      "finding": "The prior whole pair is rewritten before current port/phase substitution. The final flags are (a.2&&b.2)&&currentOK and a.2&&(b.2&&currentOK), closed by explicit Boolean cases without assuming a true flag."
+    },
+    {
+      "id": "HF09",
+      "finding": "At k40 the literal40+40 target is80. Projection1 of the paired donor statement supplies u0 thenu10; projection2 supplies the swapped direction."
+    },
+    {
+      "id": "HF10",
+      "finding": "Both full public types match Root's consumer names in Rec0Rotation, with result (b.1,a.2&&b.2). They impose no width, coefficient, symmetry, return or compatibility hypothesis on C."
+    },
+    {
+      "id": "HF11",
+      "finding": "A reviewer-only header extractor initially stopped at the first := inside a let-bound statement. It was corrected to the theorem's := by separator. Both frozen public headers then matched exactly; the subject source was unchanged."
+    },
+    {
+      "id": "HF12",
+      "finding": "No concrete source correction was found. Elaboration, the finite donor proof, imported full-type checks and original object custody remain pending; there is no native acceptance credit."
+    }
+  ],
+  "reviewer_preparation_history": [
+    {
+      "status": "REVIEWER_HEADER_PARSER_CORRECTED",
+      "failed_check": "H28",
+      "prior_passed_checks": 27,
+      "detail": "The initial extractor stopped at the first := inside a let-bound public statement. It now stops at the theorem's := by proof separator. Both full headers match the frozen author; all subject bytes are unchanged."
+    }
+  ],
+  "dependency_status": {
+    "direct_original_source": {
+      "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+      "bytes": 3095,
+      "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+    },
+    "direct_original_object": null,
+    "transitive_original_object_custody": "UNAVAILABLE_HERE_HELD",
+    "new_object": null,
+    "original_AB": "UNKNOWN_UNTOUCHED",
+    "exclusive_grants": "UNCHANGED"
+  },
+  "actions": {
+    "source_mutations": 0,
+    "finite_port_decisions_executed": 0,
+    "original_trace_calls": 0,
+    "normalizer_calls": 0,
+    "solver_calls": 0,
+    "Lean_calls": 0,
+    "accepted_proof_replays": 0,
+    "provider_rebuilds": 0,
+    "ref_or_workflow_changes": 0
+  },
+  "counts": {
+    "source_api_checks": 31,
+    "passed": 31,
+    "failed": 0,
+    "findings": 12,
+    "own_declarations": 6,
+    "public_endpoints": 2,
+    "whole_original_sources": 4,
+    "consumed_regions": 20,
+    "subject_corrections": 0
+  },
+  "independent_scope": "This leaf only. Root's three-lap phase-transfer algebra is reviewed in a separate record.",
+  "n16_original_attempt": {
+    "terminal": {
+      "git_blob": "058b44188e2f7e436ae80c3201e404b617d35300",
+      "bytes": 14433,
+      "sha256": "5fa9213a05bc96cc46a47857bb3b72d18703f524ff455b77af87cec63f75cfee"
+    },
+    "status": "UNKNOWN_CONSUMED_NO_RETRY_UNTOUCHED"
+  }
+}

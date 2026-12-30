@@ -1,0 +1,5 @@
+import CompactThreeCheck
+#check Rec0Rotation.compactThreeCheck_trial
+#print axioms Rec0Rotation.compactThreeCheck_trial
+#check Rec0Rotation.compactThreeCheck_seed
+#print axioms Rec0Rotation.compactThreeCheck_seed

@@ -1,0 +1,815 @@
+{
+  "schema": "p196.rec0_join_import_only.independent_peer.v1",
+  "status": "CLOSED_SOURCE_INTERFACE_NO_SUBJECT_CORRECTION_NATIVE_UNENTERED",
+  "reviewer": "recovered_spatial",
+  "subject": {
+    "git_blob": "cea3b4a7c6e24a9882d5ed2ce656941fee0e40db",
+    "bytes": 5404,
+    "sha256": "3840d2d54d10f889cbc60a4049936c91911f81ccd21ab077671357c8341cfca2"
+  },
+  "author": {
+    "git_blob": "2185cd74ad6da60db657f8a7c861c9a6dfe7d8cc",
+    "bytes": 90845,
+    "sha256": "c3c2a3721d63047fdf7867c56c3c18bc85ae4a78510b720c4ccb6690f2ec6dca"
+  },
+  "portable_bundle": {
+    "git_blob": "40fdd1142d09c29f71f51026b970a49fc9d49d96",
+    "bytes": 723201,
+    "sha256": "7d42e5dd467678f14c7042f31dd722756d9c10d65e7317a5284fb59da4288d12"
+  },
+  "prior_own_binding": {
+    "git_blob": "5402acb440df4bb231bc0869beae911452fd64e8",
+    "bytes": 19737,
+    "sha256": "d182bea8c674afa174f0772d8cbf482e769eafff596e300000e408c4e5006cfd"
+  },
+  "scope": "Independent import-only source/API and import-union review. No new original DAG discovery, supplier proof review, scalar evaluation, solver, native invocation, object fetch or ref mutation.",
+  "source_versions": {
+    "original": {
+      "pin": {
+        "git_blob": "70d281d4b3ae8d423e99ca2c38fe511e8f26c658",
+        "bytes": 5388,
+        "sha256": "69e73ad278bc08e860720fd867dc8cf27955d636125d091f1aac2571e3f48541"
+      },
+      "complete_source": "import Separate\n\n/-! Exact split synthesis for T80. Neither donor need complete a physical lap:\nthe first supplies exterior strips, the second supplies the central strips.\nOnly their interface traces, partial seam equalities and final splice must\nmatch. The actual merged word is checked by the original Lap semantics. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 4000\nset_option maxHeartbeats 600000\n\ndef joinRow (A B : Nat → List Nat) (u v k : Nat) : List Nat :=\n  splice (offset (k+1)+u) (offset (k+1)+v) (A k) (B k)\n\ndef OuterMatch (a : Nat) (X Y : List Nat) : Prop :=\n  X.take a = Y.take a ∧ X.drop (X.length-a) = Y.drop (Y.length-a)\n\ntheorem join_steps (A B : Nat → List Nat) (u v k : Nat)\n    (ha : offset (k+1)+u ≤ (A k).length)\n    (hb : 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (hp : ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (i : Nat) (hi : i ≤ 8) :\n    run (joinRow A B u v k) i =\n      splice (place (k+1) i+u) (place (k+1) i+v) (run (A k) i) (run (B k) i) := by\n  induction i with\n  | zero =>\n    rw [run,run,run]\n    have h1 : place (k+1) 0+u = 20*1+(offset (k+1)+u) := by unfold place; omega\n    have h2 : place (k+1) 0+v = 20*1+(offset (k+1)+v) := by unfold place; omega\n    rw [h1,h2,splice_frame 1 ha (by omega)]\n    rfl\n  | succ i ih =>\n    have hh := hp i (by omega)\n    have h1 : place (k+1) i+u < (run (A k) i).length := by\n      rw [run_length]\n      unfold place\n      omega\n    have h2 : 2*(place (k+1) i+v) < (run (B k) i).length := by\n      rw [run_length]\n      unfold place\n      omega\n    rw [run,ih (by omega),run,run,place_step,\n      show place (k+1) i+moveAt i+u = place (k+1) i+u+moveAt i by omega,\n      show place (k+1) i+moveAt i+v = place (k+1) i+v+moveAt i by omega]\n    exact inside_splice i (by unfold place; omega) h1 (by unfold place; omega) h2 hh\n\ntheorem join_edge (A B : Nat → List Nat) (u v k : Nat)\n    (ha : offset (k+1)+u ≤ (A k).length)\n    (hb : 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (ha' : offset (k+2)+u ≤ (A (k+1)).length)\n    (hb' : 2*(offset (k+2)+v) ≤ (B (k+1)).length)\n    (hp : ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (ho : OuterMatch (place (k+1) 8+u) (run (A k) 8)\n      (frame (1+gain (k+1)) (A (k+1))))\n    (hc : coreAt (place (k+1) 8+v) (run (B k) 8) =\n      coreAt (place (k+1) 8+v) (frame (1+gain (k+1)) (B (k+1)))) :\n    run (joinRow A B u v k) 8 = frame (1+gain (k+1)) (joinRow A B u v (k+1)) := by\n  rw [join_steps A B u v k ha hb hp 8 (by decide)]\n  have he : splice (place (k+1) 8+u) (place (k+1) 8+v) (run (A k) 8) (run (B k) 8) =\n      splice (place (k+1) 8+u) (place (k+1) 8+v) (frame (1+gain (k+1)) (A (k+1)))\n        (frame (1+gain (k+1)) (B (k+1))) := by\n    unfold OuterMatch at ho\n    unfold splice\n    rw [ho.1,ho.2,hc]\n  rw [he,place_end,\n    show 20*(1+gain (k+1))+offset (k+1+1)+u =\n      20*(1+gain (k+1))+(offset (k+2)+u) by rw [Nat.add_assoc],\n    show 20*(1+gain (k+1))+offset (k+1+1)+v =\n      20*(1+gain (k+1))+(offset (k+2)+v) by rw [Nat.add_assoc],\n    splice_frame _ ha' hb']\n  rfl\n\ntheorem join_lap (A B : Nat → List Nat) (u v : Nat)\n    (ha : ∀ k, k ≤ 10 → offset (k+1)+u ≤ (A k).length)\n    (hb : ∀ k, k ≤ 10 → 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (hp : ∀ k, k < 10 → ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (ho : ∀ k, k < 10 → OuterMatch (place (k+1) 8+u) (run (A k) 8)\n      (frame (1+gain (k+1)) (A (k+1))))\n    (hc : ∀ k, k < 10 → coreAt (place (k+1) 8+v) (run (B k) 8) =\n      coreAt (place (k+1) 8+v) (frame (1+gain (k+1)) (B (k+1))))\n    (hclose : joinRow A B u v 10 = joinRow A B u v 0) :\n    Lap (joinRow A B u v 0) (joinRow A B u v 0) := by\n  have h (k : Nat) (hk : k ≤ 10) : sweep (joinRow A B u v 0) k = (joinRow A B u v k,true) := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      rw [sweep,ih (by omega),join_edge A B u v k (ha k (by omega))\n        (hb k (by omega)) (ha (k+1) hk) (by have := hb (k+1) hk; change 2*(offset (k+2)+v)+2 ≤ (B (k+1)).length at this; omega)\n        (hp k (by omega)) (ho k (by omega)) (hc k (by omega)),\n        strip_frame]\n      simp\n  exact (h 10 (by decide)).trans (congrArg (fun x => (x,true)) hclose)\n\ntheorem join_parity (A B : Nat → List Nat) (u v : Nat)\n    (ha : u ≤ (A 0).length) (hb : 2*v ≤ (B 0).length) :\n    (joinRow A B u v 0).length % 2 = (B 0).length % 2 := by\n  have h : (joinRow A B u v 0).length + 2*v = (B 0).length + 2*u := by\n    unfold joinRow\n    rw [show offset (0+1) = 0 by decide, Nat.zero_add, Nat.zero_add]\n    exact splice_length ha hb\n  omega\n\ntheorem joined_seed {A B : Nat → List Nat} {u v : Nat}\n    (hl : Lap (joinRow A B u v 0) (joinRow A B u v 0))\n    (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (joinRow A B u v 0)) ∧\n      Lychrel 10 (val 10 (template 0 q (joinRow A B u v 0))) ∧\n      wordIter 80 (template 0 q (joinRow A B u v 0)) =\n        template 0 (q+1) (joinRow A B u v 0) := by\n  have ht := (trial_split _).mpr (Or.inl hl)\n  exact ⟨(trial_seed ht q hq).1,(trial_seed ht q hq).2,\n    lap_actual hl (lap_target hl).1 q hq⟩\n\nend Rec0Rotation\n"
+    },
+    "selected": {
+      "pin": {
+        "git_blob": "cea3b4a7c6e24a9882d5ed2ce656941fee0e40db",
+        "bytes": 5404,
+        "sha256": "3840d2d54d10f889cbc60a4049936c91911f81ccd21ab077671357c8341cfca2"
+      },
+      "complete_source": "import Crossing\nimport LapOrbit\n\n/-! Exact split synthesis for T80. Neither donor need complete a physical lap:\nthe first supplies exterior strips, the second supplies the central strips.\nOnly their interface traces, partial seam equalities and final splice must\nmatch. The actual merged word is checked by the original Lap semantics. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 4000\nset_option maxHeartbeats 600000\n\ndef joinRow (A B : Nat → List Nat) (u v k : Nat) : List Nat :=\n  splice (offset (k+1)+u) (offset (k+1)+v) (A k) (B k)\n\ndef OuterMatch (a : Nat) (X Y : List Nat) : Prop :=\n  X.take a = Y.take a ∧ X.drop (X.length-a) = Y.drop (Y.length-a)\n\ntheorem join_steps (A B : Nat → List Nat) (u v k : Nat)\n    (ha : offset (k+1)+u ≤ (A k).length)\n    (hb : 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (hp : ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (i : Nat) (hi : i ≤ 8) :\n    run (joinRow A B u v k) i =\n      splice (place (k+1) i+u) (place (k+1) i+v) (run (A k) i) (run (B k) i) := by\n  induction i with\n  | zero =>\n    rw [run,run,run]\n    have h1 : place (k+1) 0+u = 20*1+(offset (k+1)+u) := by unfold place; omega\n    have h2 : place (k+1) 0+v = 20*1+(offset (k+1)+v) := by unfold place; omega\n    rw [h1,h2,splice_frame 1 ha (by omega)]\n    rfl\n  | succ i ih =>\n    have hh := hp i (by omega)\n    have h1 : place (k+1) i+u < (run (A k) i).length := by\n      rw [run_length]\n      unfold place\n      omega\n    have h2 : 2*(place (k+1) i+v) < (run (B k) i).length := by\n      rw [run_length]\n      unfold place\n      omega\n    rw [run,ih (by omega),run,run,place_step,\n      show place (k+1) i+moveAt i+u = place (k+1) i+u+moveAt i by omega,\n      show place (k+1) i+moveAt i+v = place (k+1) i+v+moveAt i by omega]\n    exact inside_splice i (by unfold place; omega) h1 (by unfold place; omega) h2 hh\n\ntheorem join_edge (A B : Nat → List Nat) (u v k : Nat)\n    (ha : offset (k+1)+u ≤ (A k).length)\n    (hb : 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (ha' : offset (k+2)+u ≤ (A (k+1)).length)\n    (hb' : 2*(offset (k+2)+v) ≤ (B (k+1)).length)\n    (hp : ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (ho : OuterMatch (place (k+1) 8+u) (run (A k) 8)\n      (frame (1+gain (k+1)) (A (k+1))))\n    (hc : coreAt (place (k+1) 8+v) (run (B k) 8) =\n      coreAt (place (k+1) 8+v) (frame (1+gain (k+1)) (B (k+1)))) :\n    run (joinRow A B u v k) 8 = frame (1+gain (k+1)) (joinRow A B u v (k+1)) := by\n  rw [join_steps A B u v k ha hb hp 8 (by decide)]\n  have he : splice (place (k+1) 8+u) (place (k+1) 8+v) (run (A k) 8) (run (B k) 8) =\n      splice (place (k+1) 8+u) (place (k+1) 8+v) (frame (1+gain (k+1)) (A (k+1)))\n        (frame (1+gain (k+1)) (B (k+1))) := by\n    unfold OuterMatch at ho\n    unfold splice\n    rw [ho.1,ho.2,hc]\n  rw [he,place_end,\n    show 20*(1+gain (k+1))+offset (k+1+1)+u =\n      20*(1+gain (k+1))+(offset (k+2)+u) by rw [Nat.add_assoc],\n    show 20*(1+gain (k+1))+offset (k+1+1)+v =\n      20*(1+gain (k+1))+(offset (k+2)+v) by rw [Nat.add_assoc],\n    splice_frame _ ha' hb']\n  rfl\n\ntheorem join_lap (A B : Nat → List Nat) (u v : Nat)\n    (ha : ∀ k, k ≤ 10 → offset (k+1)+u ≤ (A k).length)\n    (hb : ∀ k, k ≤ 10 → 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (hp : ∀ k, k < 10 → ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (ho : ∀ k, k < 10 → OuterMatch (place (k+1) 8+u) (run (A k) 8)\n      (frame (1+gain (k+1)) (A (k+1))))\n    (hc : ∀ k, k < 10 → coreAt (place (k+1) 8+v) (run (B k) 8) =\n      coreAt (place (k+1) 8+v) (frame (1+gain (k+1)) (B (k+1))))\n    (hclose : joinRow A B u v 10 = joinRow A B u v 0) :\n    Lap (joinRow A B u v 0) (joinRow A B u v 0) := by\n  have h (k : Nat) (hk : k ≤ 10) : sweep (joinRow A B u v 0) k = (joinRow A B u v k,true) := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      rw [sweep,ih (by omega),join_edge A B u v k (ha k (by omega))\n        (hb k (by omega)) (ha (k+1) hk) (by have := hb (k+1) hk; change 2*(offset (k+2)+v)+2 ≤ (B (k+1)).length at this; omega)\n        (hp k (by omega)) (ho k (by omega)) (hc k (by omega)),\n        strip_frame]\n      simp\n  exact (h 10 (by decide)).trans (congrArg (fun x => (x,true)) hclose)\n\ntheorem join_parity (A B : Nat → List Nat) (u v : Nat)\n    (ha : u ≤ (A 0).length) (hb : 2*v ≤ (B 0).length) :\n    (joinRow A B u v 0).length % 2 = (B 0).length % 2 := by\n  have h : (joinRow A B u v 0).length + 2*v = (B 0).length + 2*u := by\n    unfold joinRow\n    rw [show offset (0+1) = 0 by decide, Nat.zero_add, Nat.zero_add]\n    exact splice_length ha hb\n  omega\n\ntheorem joined_seed {A B : Nat → List Nat} {u v : Nat}\n    (hl : Lap (joinRow A B u v 0) (joinRow A B u v 0))\n    (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (joinRow A B u v 0)) ∧\n      Lychrel 10 (val 10 (template 0 q (joinRow A B u v 0))) ∧\n      wordIter 80 (template 0 q (joinRow A B u v 0)) =\n        template 0 (q+1) (joinRow A B u v 0) := by\n  have ht := (trial_split _).mpr (Or.inl hl)\n  exact ⟨(trial_seed ht q hq).1,(trial_seed ht q hq).2,\n    lap_actual hl (lap_target hl).1 q hq⟩\n\nend Rec0Rotation\n"
+    },
+    "unchanged_CoreClosing": {
+      "pin": {
+        "git_blob": "f9a961c76fc6a9e721e06f41fcb8a0c6b31ed816",
+        "bytes": 5323,
+        "sha256": "2cfdc6bbf06996856d1fa8b4853db742a24ad9b80b8cf37d11fabc3afd170d68"
+      },
+      "complete_source": "import CoreMotion\n\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef coreTimeStep (u t : Nat) (C : List Nat) : List Nat :=\n  coreNext (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8)) C\n\ndef coreTimeOK (u t : Nat) (C : List Nat) : Prop :=\n  coreCompatible (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8)) C\n\ndef coreOrbit (u : Nat) (C : List Nat) : Nat → List Nat\n  | 0 => C\n  | t+1 => coreTimeStep u t (coreOrbit u C t)\n\ndef coreCheck (u : Nat) (C : List Nat) : Prop :=\n  (∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) ∧ coreOrbit u C 80 = C\n\ntheorem replace_frame (k a : Nat) {X C : List Nat} (ha : a ≤ X.length) :\n    replaceCore (20*k+a) (frame k X) C = frame k (replaceCore a X C) := by\n  rw [replaceCore_splice,replaceCore_splice]\n  -- A zero cut of the donor core itself requires a frame on the second input.\n  have he : coreAt (20*k) (frame k C) = C := by\n    have hl : (rp (tile 0) k).length = 20*k := by\n      rw [length_rp,(phase_bounds (0 : Fin 8)).2.1]\n    unfold coreAt\n    rw [frame_length,show C.length+40*k-20*k-20*k=C.length by omega,\n      frame,List.append_assoc,← hl,List.drop_left,List.take_left]\n  have h := splice_frame k (X:=X) (Y:=C) (a:=a) (b:=0) ha (by omega)\n  rw [Nat.add_zero] at h\n  unfold splice at h ⊢\n  rw [he] at h\n  simpa [coreAt] using h\n\ntheorem run_core_orbit {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : coreCheck u C) (i : Nat) (hi : i ≤ 8) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) i =\n      replaceCore (place (k+1) i+u) (run periodicDonor i) (coreOrbit u C (8*k+i)) := by\n  induction i with\n  | zero =>\n    simp only [run,Nat.add_zero]\n    have ha : offset (k+1)+u ≤ periodicDonor.length := by\n      rw [periodicDonor,frame_length]\n      unfold offset\n      simp only [List.length_nil]\n      omega\n    rw [show place (k+1) 0+u=20*1+(offset (k+1)+u) by unfold place; omega,\n      replace_frame 1 _ ha]\n  | succ i ih =>\n    have ht : 8*k+i<80 := by omega\n    have he := h.1 ⟨8*k+i,ht⟩\n    change coreCompatible ((8*k+i)%8) (place ((8*k+i)/8+1) ((8*k+i)%8)+u)\n      (run periodicDonor ((8*k+i)%8)) (coreOrbit u C (8*k+i)) at he\n    rw [show (8*k+i)%8 = i by omega,show (8*k+i)/8=k by omega] at he\n    have hp : place (k+1) i+u < (run periodicDonor i).length := by\n      rw [run_length,periodicDonor,frame_length]\n      unfold place offset\n      simp only [List.length_nil]\n      omega\n    rw [run,ih (by omega),run,place_step,\n      show place (k+1) i+moveAt i+u=place (k+1) i+u+moveAt i by omega,\n      show 8*k+(i+1)=(8*k+i)+1 by omega,coreOrbit,coreTimeStep,\n      show (8*k+i)%8=i by omega,show (8*k+i)/8=k by omega]\n    exact replace_inside (by unfold place; omega) hp he\n\ntheorem periodic_core_edge {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : coreCheck u C) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) 8 =\n      frame (1+gain (k+1))\n        (replaceCore (offset (k+2)+u) periodicDonor (coreOrbit u C (8*(k+1)))) := by\n  rw [run_core_orbit hu hk h 8 (by decide)]\n  have ho := periodic_outer_all hk hu\n  unfold OuterMatch at ho\n  have he : replaceCore (place (k+1) 8+u) (run periodicDonor 8) (coreOrbit u C (8*k+8)) =\n      replaceCore (place (k+1) 8+u) (frame (1+gain (k+1)) periodicDonor) (coreOrbit u C (8*k+8)) := by\n    unfold replaceCore\n    rw [ho.1,ho.2]\n  rw [he,place_end,\n    show 20*(1+gain (k+1))+offset (k+1+1)+u = 20*(1+gain (k+1))+(offset (k+2)+u) by\n      rw [Nat.add_assoc],\n    show 8*k+8=8*(k+1) by omega,replace_frame]\n  rw [periodicDonor,frame_length]\n  unfold offset\n  simp only [List.length_nil]\n  omega\n\ntheorem periodic_core_lap {u : Nat} {C : List Nat} (hu : u ≤ 19) (h : coreCheck u C) :\n    Lap (replaceCore u periodicDonor C) (replaceCore u periodicDonor C) := by\n  let R (k : Nat) := replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))\n  have h0 : R 0 = replaceCore u periodicDonor C := by\n    simp only [R,show offset (0+1)=0 by decide,Nat.zero_add,Nat.mul_zero,coreOrbit]\n  have h10 : R 10 = R 0 := by\n    change replaceCore (offset (10+1)+u) periodicDonor (coreOrbit u C (8*10)) = R 0\n    rw [show offset (10+1)=0 by decide,Nat.zero_add,show (8:Nat)*10=80 by decide,h.2,h0]\n  have hs (k : Nat) (hk : k ≤ 10) : sweep (R 0) k = (R k,true) := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      rw [sweep,ih (by omega)]\n      have he := periodic_core_edge (k:=k) hu (by omega) h\n      change run (R k) 8 = frame (1+gain (k+1)) (R (k+1)) at he\n      rw [he,strip_frame]\n      simp\n  unfold Lap\n  rw [← h0,hs 10 (by decide),h10]\n\ntheorem periodic_core_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : coreCheck u C) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor C) := by\n  have hl := periodic_core_lap hu h\n  have ht := (trial_split _).mpr (Or.inl hl)\n  exact ⟨(trial_seed ht q hq).1,(trial_seed ht q hq).2,lap_actual hl (lap_target hl).1 q hq⟩\n\nend Rec0Rotation\n"
+    }
+  },
+  "inverse": {
+    "old_region": "import Separate\n",
+    "new_region": "import Crossing\nimport LapOrbit\n",
+    "occurrences": 1,
+    "entire_remaining_suffix_identical": true
+  },
+  "own_declarations": [
+    {
+      "name": "joinRow",
+      "kind": "def",
+      "pin": {
+        "git_blob": "1a2cb3113de7fd83abfac111587ea38535b828b4",
+        "bytes": 121,
+        "sha256": "5e630f4e8df40d7d5febfb2a72812f593af4ef8e76855b8874162928b4e169ba"
+      },
+      "header": "def joinRow (A B : Nat → List Nat) (u v k : Nat) : List Nat ",
+      "start_char": 531,
+      "end_char": 650
+    },
+    {
+      "name": "OuterMatch",
+      "kind": "def",
+      "pin": {
+        "git_blob": "2dbfaec40fa20a0e905830959c95f3e08fd988a0",
+        "bytes": 121,
+        "sha256": "0be7cc955b2e7b8a37fe0be0aec812c405b030914ce213d4f44f648128f182f8"
+      },
+      "header": "def OuterMatch (a : Nat) (X Y : List Nat) : Prop ",
+      "start_char": 650,
+      "end_char": 769
+    },
+    {
+      "name": "join_steps",
+      "kind": "theorem",
+      "pin": {
+        "git_blob": "5690e65e63390aa0b1bdf0b094842174e6db7788",
+        "bytes": 1240,
+        "sha256": "7ff3a0ca8109f429675b8b884487ecc042e67c6131597d1320a1b3d50325be2c"
+      },
+      "header": "theorem join_steps (A B : Nat → List Nat) (u v k : Nat)\n    (ha : offset (k+1)+u ≤ (A k).length)\n    (hb : 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (hp : ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (i : Nat) (hi : i ≤ 8) :\n    run (joinRow A B u v k) i =\n      splice (place (k+1) i+u) (place (k+1) i+v) (run (A k) i) (run (B k) i) ",
+      "start_char": 769,
+      "end_char": 1997
+    },
+    {
+      "name": "join_edge",
+      "kind": "theorem",
+      "pin": {
+        "git_blob": "a350063dc460055de5b2c525aa9dac265916d549",
+        "bytes": 1277,
+        "sha256": "6c797245921b90e9248ee8e2fc7f1df3629bcab2ac75744628c6c9e86e0aad25"
+      },
+      "header": "theorem join_edge (A B : Nat → List Nat) (u v k : Nat)\n    (ha : offset (k+1)+u ≤ (A k).length)\n    (hb : 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (ha' : offset (k+2)+u ≤ (A (k+1)).length)\n    (hb' : 2*(offset (k+2)+v) ≤ (B (k+1)).length)\n    (hp : ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (ho : OuterMatch (place (k+1) 8+u) (run (A k) 8)\n      (frame (1+gain (k+1)) (A (k+1))))\n    (hc : coreAt (place (k+1) 8+v) (run (B k) 8) =\n      coreAt (place (k+1) 8+v) (frame (1+gain (k+1)) (B (k+1)))) :\n    run (joinRow A B u v k) 8 = frame (1+gain (k+1)) (joinRow A B u v (k+1)) ",
+      "start_char": 1997,
+      "end_char": 3260
+    },
+    {
+      "name": "join_lap",
+      "kind": "theorem",
+      "pin": {
+        "git_blob": "4bbfd874817b7c2cb6b2e8753351c56640dd76b5",
+        "bytes": 1206,
+        "sha256": "5f2c6171b328420c1d91022e829e188be39881a0bf5e7c14e2e708ef3431c278"
+      },
+      "header": "theorem join_lap (A B : Nat → List Nat) (u v : Nat)\n    (ha : ∀ k, k ≤ 10 → offset (k+1)+u ≤ (A k).length)\n    (hb : ∀ k, k ≤ 10 → 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (hp : ∀ k, k < 10 → ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (ho : ∀ k, k < 10 → OuterMatch (place (k+1) 8+u) (run (A k) 8)\n      (frame (1+gain (k+1)) (A (k+1))))\n    (hc : ∀ k, k < 10 → coreAt (place (k+1) 8+v) (run (B k) 8) =\n      coreAt (place (k+1) 8+v) (frame (1+gain (k+1)) (B (k+1))))\n    (hclose : joinRow A B u v 10 = joinRow A B u v 0) :\n    Lap (joinRow A B u v 0) (joinRow A B u v 0) ",
+      "start_char": 3260,
+      "end_char": 4428
+    },
+    {
+      "name": "join_parity",
+      "kind": "theorem",
+      "pin": {
+        "git_blob": "9e172be842c3df74822e07a871aa9608becf0087",
+        "bytes": 375,
+        "sha256": "f6d389e097e376964e865b06f71aa51d0cb238cfd28ffc319eb1b54bccc0ff08"
+      },
+      "header": "theorem join_parity (A B : Nat → List Nat) (u v : Nat)\n    (ha : u ≤ (A 0).length) (hb : 2*v ≤ (B 0).length) :\n    (joinRow A B u v 0).length % 2 = (B 0).length % 2 ",
+      "start_char": 4428,
+      "end_char": 4797
+    },
+    {
+      "name": "joined_seed",
+      "kind": "theorem",
+      "pin": {
+        "git_blob": "ac6c5b04c5b7bc41a6d9c68aac54df3d92124c07",
+        "bytes": 516,
+        "sha256": "1e58f812300b76f64b7163df38700ce38b2dc61351e1048bfe5667ba233b5b3c"
+      },
+      "header": "theorem joined_seed {A B : Nat → List Nat} {u v : Nat}\n    (hl : Lap (joinRow A B u v 0) (joinRow A B u v 0))\n    (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (joinRow A B u v 0)) ∧\n      Lychrel 10 (val 10 (template 0 q (joinRow A B u v 0))) ∧\n      wordIter 80 (template 0 q (joinRow A B u v 0)) =\n        template 0 (q+1) (joinRow A B u v 0) ",
+      "start_char": 4797,
+      "end_char": 5301
+    }
+  ],
+  "complete_consumed_core_regions": [
+    {
+      "module": "Crossing",
+      "name": "inside_splice",
+      "kind": "theorem",
+      "source": "theorem inside_splice (i : Nat) {X Y : List Nat} {a b : Nat}\n    (ha : 0 < a) (ha' : a < X.length) (hb : 0 < b) (hb' : 2*b < Y.length)\n    (he : record i a X = record i b Y) :\n    inside (phaseIter 0 i) (splice a b X Y) =\n      splice (a+moveAt i) (b+moveAt i)\n        (inside (phaseIter 0 i) X) (inside (phaseIter 0 i) Y) := by\n  simp only [record,W20Spatial.Port.mk.injEq] at he\n  rw [inside,splice_norm (by omega) (by omega) he.1 he.2.1,\n    ← splice_marker i ha (by rw [norm_length]; omega) hb (by rw [norm_length];omega) he.2.2,\n    inside,inside]\n  apply splice_pairs\n  · rw [List.length_append,norm_length]\n    unfold moveAt\n    split <;> omega\n  · rw [List.length_append,norm_length,P8ReturnReachability.marker_phaseIter_zero_length]\n    unfold moveAt\n    split <;> split <;> omega\n\n",
+      "pin": {
+        "git_blob": "e98c2f4e2de0c3692b54283959cf972448f59e8a",
+        "bytes": 795,
+        "sha256": "76792aa8fc6e2a4c6d220cdf37d76418f66a68fe1cf76f3d3167c5da3384eafa"
+      },
+      "header": "theorem inside_splice (i : Nat) {X Y : List Nat} {a b : Nat}\n    (ha : 0 < a) (ha' : a < X.length) (hb : 0 < b) (hb' : 2*b < Y.length)\n    (he : record i a X = record i b Y) :\n    inside (phaseIter 0 i) (splice a b X Y) =\n      splice (a+moveAt i) (b+moveAt i)\n        (inside (phaseIter 0 i) X) (inside (phaseIter 0 i) Y) ",
+      "start_char": 3934,
+      "end_char": 4725,
+      "supplier_pin": {
+        "git_blob": "68777c08cf9ba7219357ac4571bcac2ee6796cab",
+        "bytes": 4762,
+        "sha256": "1367de3001014d8c15120d158c2a62572cf7082fd611c58ab31f102152a6c8c7"
+      }
+    },
+    {
+      "module": "Splice",
+      "name": "splice_frame",
+      "kind": "theorem",
+      "source": "theorem splice_frame (k : Nat) {X Y : List Nat} {a b : Nat}\n    (ha : a ≤ X.length) (hb : 2*b ≤ Y.length) :\n    splice (20*k+a) (20*k+b) (frame k X) (frame k Y) = frame k (splice a b X Y) := by\n  let A := rp (tile 0) k\n  let Z := rp (tile 0).reverse k\n  have hl : A.length = 20*k := by\n    simp only [A,length_rp,(phase_bounds (0 : Fin 8)).2.1]\n  have h1 : (frame k X).length - (20*k+a) = A.length + (X.length-a) := by\n    rw [frame_length,hl];omega\n  have h2 : (frame k Y).length - (20*k+b) - (20*k+b) = Y.length-b-b := by\n    rw [frame_length];omega\n  rw [splice,coreAt,h1,h2]\n  change (A ++ X ++ Z).take (20*k+a) ++\n    ((A ++ Y ++ Z).drop (20*k+b)).take (Y.length-b-b) ++\n    (A ++ X ++ Z).drop (A.length+(X.length-a)) =\n    A ++ splice a b X Y ++ Z\n  rw [← hl,List.append_assoc A X,List.append_assoc A Y,List.take_append,List.drop_append,\n    List.drop_append,List.take_append_of_le_length ha,\n    List.drop_append_of_le_length (show b ≤ Y.length by omega),\n    List.take_append_of_le_length (by rw [List.length_drop];omega),\n    List.drop_append_of_le_length (show X.length-a ≤ X.length by omega)]\n  simp only [splice,coreAt,List.append_assoc]\n\n",
+      "pin": {
+        "git_blob": "9eea611d1035c047879a897d798ed4851f449a75",
+        "bytes": 1161,
+        "sha256": "382ef5bde75d6871fe2e472547e3899f6284470dbd7911a2a975ad4144a1ac5b"
+      },
+      "header": "theorem splice_frame (k : Nat) {X Y : List Nat} {a b : Nat}\n    (ha : a ≤ X.length) (hb : 2*b ≤ Y.length) :\n    splice (20*k+a) (20*k+b) (frame k X) (frame k Y) = frame k (splice a b X Y) ",
+      "start_char": 811,
+      "end_char": 1962,
+      "supplier_pin": {
+        "git_blob": "ce30ab1957ea8faccdfb9118c98422e4d0e56495",
+        "bytes": 5051,
+        "sha256": "557ef906dc9138af728916f60004eee00621b1f8d57b64adcd97705b1b2d3f63"
+      }
+    },
+    {
+      "module": "Splice",
+      "name": "splice_length",
+      "kind": "theorem",
+      "source": "theorem splice_length {X Y : List Nat} {a b : Nat}\n    (ha : a ≤ X.length) (hb : 2*b ≤ Y.length) :\n    (splice a b X Y).length + 2*b = Y.length + 2*a := by\n  simp only [splice,coreAt,List.length_append,List.length_take,List.length_drop]\n  omega\n\n",
+      "pin": {
+        "git_blob": "07fa24b833da4aad4163a229366f7ba7778cf1dd",
+        "bytes": 250,
+        "sha256": "3c19daaa5f8c40f55e42588f472b15584fc93b9c800f24d31ac9064ecd92877c"
+      },
+      "header": "theorem splice_length {X Y : List Nat} {a b : Nat}\n    (ha : a ≤ X.length) (hb : 2*b ≤ Y.length) :\n    (splice a b X Y).length + 2*b = Y.length + 2*a ",
+      "start_char": 565,
+      "end_char": 811,
+      "supplier_pin": {
+        "git_blob": "ce30ab1957ea8faccdfb9118c98422e4d0e56495",
+        "bytes": 5051,
+        "sha256": "557ef906dc9138af728916f60004eee00621b1f8d57b64adcd97705b1b2d3f63"
+      }
+    },
+    {
+      "module": "LapOrbit",
+      "name": "trial_split",
+      "kind": "theorem",
+      "source": "theorem trial_split (C : List Nat) :\n    trial C = true ↔ Lap C C ∨ ∃ D E, Three C D E := by\n  rw [trial_laps]\n  constructor\n  · rintro ⟨D,E,hd,he,hc⟩\n    by_cases hcd : C = D\n    · subst D\n      exact Or.inl hd\n    have hde : D ≠ E := by\n      intro h\n      subst E\n      exact hcd (lap_unique hc he)\n    have hec : E ≠ C := by\n      intro h\n      subst E\n      exact hcd (lap_unique hc hd)\n    exact Or.inr ⟨D,E,hd,he,hc,hcd,hde,hec⟩\n  · rintro (h | ⟨D,E,hd,he,hc,_⟩)\n    · exact ⟨C,C,h,h,h⟩\n    · exact ⟨D,E,hd,he,hc⟩\n\n",
+      "pin": {
+        "git_blob": "424071862c2565b102af59df4cc2c83dabc540a8",
+        "bytes": 557,
+        "sha256": "4591c040de4d9392c12383118294565bf74b59edbf356e936fd94ef0b8b9e14e"
+      },
+      "header": "theorem trial_split (C : List Nat) :\n    trial C = true ↔ Lap C C ∨ ∃ D E, Three C D E ",
+      "start_char": 1756,
+      "end_char": 2278,
+      "supplier_pin": {
+        "git_blob": "392bffd9e2683f4da9127a154fca01eaba685874",
+        "bytes": 2897,
+        "sha256": "770733569a571c8e5cb9a2bf225f87a6822e6849815e0f99e1beb087c02b2075"
+      }
+    },
+    {
+      "module": "LapOrbit",
+      "name": "lap_actual",
+      "kind": "theorem",
+      "source": "theorem lap_actual {C D : List Nat} (h : Lap C D) (hb : Bounded C)\n    (q : Nat) (hq : 1 ≤ q) :\n    wordIter 80 (template 0 q C) = template 0 (q+1) D := by\n  have he := sweep_valid C 10 (congrArg Prod.snd h)\n  have hsrc (k : Nat) (hk : k ≤ 10) : Bounded (sweep C k).1 := by\n    cases k with\n    | zero => exact hb\n    | succ k => exact (bare_target (he k hk)).1\n  have step (k : Nat) (hk : k ≤ 10) :\n      wordIter (8*k) (template 0 q C) = template 0 (q+k/10) (sweep C k).1 := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      have hstep := (bare_edge_iff (hsrc k (by omega)) (q+k/10-1) _ _).mpr (he k hk)\n      have hg : q+k/10 + gain (k+1) = q+(k+1)/10 := by\n        unfold gain\n        split <;> omega\n      rw [show q+k/10-1+1 = q+k/10 by omega,hg] at hstep\n      rw [Nat.mul_succ,wordIter_add,ih (by omega)]\n      exact hstep\n  have hx := step 10 (by decide)\n  rw [h] at hx\n  exact hx\n\n",
+      "pin": {
+        "git_blob": "10b8e234bd0d50fe139c667265aa63aea8ab44d1",
+        "bytes": 914,
+        "sha256": "a7690fb61bcbe4332412e989805237f103b39fc16b74e863f95b4b4d4b27437d"
+      },
+      "header": "theorem lap_actual {C D : List Nat} (h : Lap C D) (hb : Bounded C)\n    (q : Nat) (hq : 1 ≤ q) :\n    wordIter 80 (template 0 q C) = template 0 (q+1) D ",
+      "start_char": 340,
+      "end_char": 1248,
+      "supplier_pin": {
+        "git_blob": "392bffd9e2683f4da9127a154fca01eaba685874",
+        "bytes": 2897,
+        "sha256": "770733569a571c8e5cb9a2bf225f87a6822e6849815e0f99e1beb087c02b2075"
+      }
+    },
+    {
+      "module": "Lap",
+      "name": "trial_laps",
+      "kind": "theorem",
+      "source": "theorem trial_laps (C : List Nat) :\n    trial C = true ↔ ∃ D E, Lap C D ∧ Lap D E ∧ Lap E C := by\n  rw [trial_closed]\n  constructor\n  · intro ht\n    have hs : (sweep C 30).2 = true := congrArg Prod.snd ht\n    have h10 : sweep C 10 = ((sweep C 10).1,true) :=\n      sweep_pair _ (sweep_prefix C 30 hs 10 (by decide))\n    have h20 : sweep C 20 = ((sweep C 20).1,true) :=\n      sweep_pair _ (sweep_prefix C 30 hs 20 (by decide))\n    exact ⟨(sweep C 10).1,(sweep C 20).1,h10,\n      (sweep_restart (a:=10) (by decide) h10 10).symm.trans h20,\n      (sweep_restart (a:=20) (by decide) h20 10).symm.trans ht⟩\n  · rintro ⟨D,E,hd,he,hc⟩\n    have h20 : sweep C 20 = (E,true) :=\n      (sweep_restart (a:=10) (by decide) hd 10).trans he\n    exact (sweep_restart (a:=20) (by decide) h20 10).trans hc\n\n",
+      "pin": {
+        "git_blob": "b632a5c68e4603bf4e9d93139a93804142782ae5",
+        "bytes": 804,
+        "sha256": "fa272595a4ab51047c1a18a835652addadda9f91c4e4586d0c0f88647a920828"
+      },
+      "header": "theorem trial_laps (C : List Nat) :\n    trial C = true ↔ ∃ D E, Lap C D ∧ Lap D E ∧ Lap E C ",
+      "start_char": 1782,
+      "end_char": 2568,
+      "supplier_pin": {
+        "git_blob": "2630870384666d5f49f3170c896b67741031a779",
+        "bytes": 3387,
+        "sha256": "91ff9cae8b12c5e9cab560e35b4669a6c1aa964a2bff8852758d3933993a3f9e"
+      }
+    },
+    {
+      "module": "Lap",
+      "name": "lap_target",
+      "kind": "theorem",
+      "source": "theorem lap_target {C D : List Nat} (h : Lap C D) :\n    Bounded D ∧ D.reverse = D := by\n  have he := sweep_valid C 10 (congrArg Prod.snd h) 9 (by decide)\n  rw [show (9:Nat)+1 = 10 by decide,h] at he\n  exact bare_target he\n\n",
+      "pin": {
+        "git_blob": "975081c1e3f5c2ac7c7ae08302432f4e581a4e8e",
+        "bytes": 225,
+        "sha256": "eb1b8889ed887d13f7865bffb0ade24e88ee965ede300b4b390f14946d610eec"
+      },
+      "header": "theorem lap_target {C D : List Nat} (h : Lap C D) :\n    Bounded D ∧ D.reverse = D ",
+      "start_char": 2568,
+      "end_char": 2791,
+      "supplier_pin": {
+        "git_blob": "2630870384666d5f49f3170c896b67741031a779",
+        "bytes": 3387,
+        "sha256": "91ff9cae8b12c5e9cab560e35b4669a6c1aa964a2bff8852758d3933993a3f9e"
+      }
+    },
+    {
+      "module": "ShortSeed",
+      "name": "trial_seed",
+      "kind": "theorem",
+      "source": "theorem trial_seed {C : List Nat} (ht : trial C = true) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q C) ∧ Lychrel 10 (val 10 (template 0 q C)) := by\n  refine ⟨template_positive 0 q C (trial_restrictions ht).1,?_⟩\n  intro n\n  rw [orbit_wordIter]\n  exact any_cut_safe (trial_sound ht) 1 (by decide) q hq n\n\n",
+      "pin": {
+        "git_blob": "d8cbdd802edc73963068b704818a7c7b7365e1b2",
+        "bytes": 322,
+        "sha256": "3cb936dc459aa61ba286d52f7b77ec2423357d37d8b47c4d5a210205a0eb920c"
+      },
+      "header": "theorem trial_seed {C : List Nat} (ht : trial C = true) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q C) ∧ Lychrel 10 (val 10 (template 0 q C)) ",
+      "start_char": 1163,
+      "end_char": 1477,
+      "supplier_pin": {
+        "git_blob": "44468dc38f3eeab88d34f95cb465170a744c75f5",
+        "bytes": 1515,
+        "sha256": "27d89770ef52f8f34fbc75f334c72267bd0b43b6b5e9c6bce9f4eca57d7d8876"
+      }
+    }
+  ],
+  "closure": {
+    "module_count": 79,
+    "complete_source_readbacks": 78,
+    "research_edges": 95,
+    "standard_roots": [
+      "Std"
+    ],
+    "provided_dependency_order": [
+      "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+      "P196.Drafts.Agent120NeutralBandCalibration.A120Template",
+      "P196.LatticeBand.Band",
+      "P196.LatticeBand.Digits",
+      "P196.MovingWall.Norm",
+      "P196.MovingWall.Step",
+      "P196.P8UniversalPump.Algebra",
+      "P196.Drafts.Agent120NeutralBandCalibration.A120Certificate",
+      "P196.MovingWall.Cert",
+      "P196.LatticeBand.Pairs",
+      "P196.LatticeBand.Step",
+      "P196.LatticeBand.Cert",
+      "P196.Agent2SaturatedProfile.ExteriorCharge",
+      "P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge",
+      "P196.RootedAllPhaseMod11.Core",
+      "P196.PaperMod11.Words",
+      "P196.N76AssemblyMod11.Core",
+      "P196.N76AssemblyMod11.Data",
+      "P196.P8UniversalPump.Data",
+      "P196.P8UniversalPump.Actual",
+      "P196.P8UniversalPump.Iteration",
+      "P196.P8SharpShield.Lift",
+      "P196.P8ReturnReachability.Clock",
+      "P196.P8ReturnReachability.Phase",
+      "P196.MovingWall.NineWireCore",
+      "P196.P8SharpShield.Prefix",
+      "P196.P8ReturnReachability.Admissibility",
+      "Rotation",
+      "Peak",
+      "Schedule",
+      "Two",
+      "Safety",
+      "Inner",
+      "Cycle",
+      "Trial",
+      "ShortSeed",
+      "Excision",
+      "Marker",
+      "P196.W20ScalarT240.Spec",
+      "P196.W20ScalarT240.GaugeDraft",
+      "P196.PaperCarryCentralizer.Classification",
+      "P196.PaperCarryCentralizer.Words",
+      "P196.W20ScalarT240.GaugeLists",
+      "P196.W20ScalarT240.Tail",
+      "W20Spatial.Port",
+      "W20Spatial.Edge",
+      "W20Spatial.Trace",
+      "W20Spatial.Code",
+      "Ports",
+      "W20Spatial.Inverse",
+      "Cell",
+      "Column",
+      "Splice",
+      "Crossing",
+      "P196.Foundations.LychrelDigitSums",
+      "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+      "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+      "P196.Agent107FoldedTransducer.Agent107TransducerNumeric",
+      "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+      "P196.Agent107FoldedTransducer.Agent107TransducerTablesChecks",
+      "P196.Agent107FoldedTransducer.Agent107TransducerTables",
+      "P196.Agent107FoldedTransducer.Agent107TransducerReachable",
+      "P196.Agent107FoldedTransducer.Agent107TransducerGraph",
+      "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "W20Spatial.Collision",
+      "Bound",
+      "FiniteTrial",
+      "Lap",
+      "LapOrbit",
+      "JoinSynth",
+      "PeriodicExterior",
+      "CoreMotion",
+      "CoreClosing",
+      "CompactCheck",
+      "CompactCompatibility",
+      "CompactThreeCheck"
+    ],
+    "no_new_discovery_walk": true
+  },
+  "environment": {
+    "local_JoinSynth_options": [
+      "set_option autoImplicit false",
+      "set_option Elab.async false",
+      "set_option maxRecDepth 4000",
+      "set_option maxHeartbeats 600000"
+    ],
+    "option_commands_in78": 151,
+    "option_names": [
+      "autoImplicit",
+      "Elab.async",
+      "maxRecDepth",
+      "maxHeartbeats"
+    ],
+    "instance_commands_in78": [
+      {
+        "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+        "line": 56,
+        "text": "instance (b N : Nat) : Decidable (IsPal b N) := by"
+      },
+      {
+        "module": "P196.RootedAllPhaseMod11.Core",
+        "line": 122,
+        "text": "instance (T : Target) (c : ChargeCase) : Decidable (CaseValid T c) := by"
+      },
+      {
+        "module": "P196.N76AssemblyMod11.Data",
+        "line": 87,
+        "text": "instance (limit : Nat) (c : ChargeCase) : Decidable (CaseValid limit c) := by"
+      },
+      {
+        "module": "W20Spatial.Inverse",
+        "line": 68,
+        "text": "instance instDecLink (p : Profile) (x : Column) (q : Profile) : Decidable (Link p x q) := by"
+      },
+      {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "line": 41,
+        "text": "instance (s : State) (q : Nat) (t : State) : Decidable (Transition s q t) := by"
+      },
+      {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "line": 51,
+        "text": "instance (s : State) (c : Option Nat) : Decidable (Terminal s c) := by"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "line": 30,
+        "text": "instance (w : Word) : Decidable (Ready w) := by"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "line": 56,
+        "text": "instance (w : Word) : Decidable (FiniteBad w) := by"
+      },
+      {
+        "module": "PeriodicExterior",
+        "line": 23,
+        "text": "instance (a : Nat) (X Y : List Nat) : Decidable (OuterMatch a X Y) :="
+      }
+    ],
+    "simp_attribute_spans_in78": [
+      {
+        "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.LatticeBand.Band",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.LatticeBand.Band",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.Agent2SaturatedProfile.ExteriorCharge",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.Agent2SaturatedProfile.ExteriorCharge",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.Agent2SaturatedProfile.ExteriorCharge",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.Agent2SaturatedProfile.ExteriorCharge",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.Agent2SaturatedProfile.ExteriorCharge",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.PaperMod11.Words",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.PaperMod11.Words",
+        "attribute": "simp"
+      },
+      {
+        "module": "Rotation",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "attribute": "simp"
+      },
+      {
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "attribute": "simp"
+      }
+    ],
+    "bound_author_explicit_name_scan": {
+      "named_declarations": 1928,
+      "collisions": [],
+      "qualification": "Lexical explicit namespace/declaration scan, including mutual blocks. Generated declaration names require Lean elaboration; no native action performed."
+    }
+  },
+  "object_custody": {
+    "accepted_foundation": {
+      "authority": {
+        "git_blob": "390afcff66c7c1499ae7195e51ee95d46895acc0",
+        "bytes": 13354,
+        "sha256": "78528c85c7f8ae784e4268bcbb47bdc1f3733f12ffbf29df9e81f2c8060b57f1"
+      },
+      "files": [
+        {
+          "module": "P196.Foundations.LychrelDigitSums",
+          "kind": "source",
+          "relative": "sources/P196/Foundations/LychrelDigitSums.lean",
+          "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+        },
+        {
+          "module": "P196.Foundations.LychrelDigitSums",
+          "kind": "object",
+          "relative": "objects/P196/Foundations/LychrelDigitSums.olean",
+          "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+          "bytes": 13922984,
+          "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+        }
+      ],
+      "original_module": "P196.Foundations.LychrelDigitSums",
+      "no_relabel": true
+    },
+    "other_exact_provider_descriptors": null,
+    "remaining_source_only_or_object_unavailable": 78,
+    "qualification": "Every null accepted_object means exact object custody is unavailable here (or the selected source is new/unentered). Historical object hashes are separate metadata only."
+  },
+  "checks": [
+    {
+      "name": "exact_original_JoinSynth_identity",
+      "pass": true
+    },
+    {
+      "name": "exact_selected_JoinSynth_identity",
+      "pass": true
+    },
+    {
+      "name": "single_header_forward_inverse",
+      "pass": true
+    },
+    {
+      "name": "entire_mathematical_suffix_unchanged",
+      "pass": true
+    },
+    {
+      "name": "unique_inventory79",
+      "pass": true
+    },
+    {
+      "name": "unique_complete_records78",
+      "pass": true
+    },
+    {
+      "name": "all78_complete_source_hashes",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "sole_omitted_accepted_source",
+      "pass": true
+    },
+    {
+      "name": "omitted_source_descriptor_exact",
+      "pass": true
+    },
+    {
+      "name": "bundle_selected_JoinSynth_exact",
+      "pass": true
+    },
+    {
+      "name": "CoreClosing_whole_source_unchanged",
+      "pass": true
+    },
+    {
+      "name": "supplied_order_all95_research_edges",
+      "pass": true,
+      "details": {
+        "edge_count": 95,
+        "problems": []
+      }
+    },
+    {
+      "name": "all79_order_names_unique",
+      "pass": true
+    },
+    {
+      "name": "excluded_unsafe_and_GF_modules",
+      "pass": true
+    },
+    {
+      "name": "canonical_A120_exact_module",
+      "pass": true
+    },
+    {
+      "name": "all78_import_headers_match_inventory",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "closed_lexical_masks_all78",
+      "pass": true
+    },
+    {
+      "name": "all78_stage_paths_match_module_names",
+      "pass": true,
+      "details": [
+        {
+          "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+          "path": "P196/Drafts/Agent120NeutralBandCalibration/A120Base.lean"
+        },
+        {
+          "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Template",
+          "path": "P196/Drafts/Agent120NeutralBandCalibration/A120Template.lean"
+        },
+        {
+          "module": "P196.LatticeBand.Band",
+          "path": "P196/LatticeBand/Band.lean"
+        }
+      ]
+    },
+    {
+      "name": "seven_own_names_exact",
+      "pass": true
+    },
+    {
+      "name": "all_seven_whole_declarations_byte_identical",
+      "pass": true
+    },
+    {
+      "name": "all_seven_headers_byte_identical",
+      "pass": true
+    },
+    {
+      "name": "four_local_option_commands_unchanged",
+      "pass": true
+    },
+    {
+      "name": "namespace_and_open_commands_unchanged",
+      "pass": true
+    },
+    {
+      "name": "all26_declared_consumed_research_regions_bind_exactly",
+      "pass": true,
+      "details": {
+        "count": 26,
+        "failed": []
+      }
+    },
+    {
+      "name": "eight_complete_core_supplier_regions_present",
+      "pass": true
+    },
+    {
+      "name": "self_Lap_disjunct_exact",
+      "pass": true
+    },
+    {
+      "name": "self_Lap_branch_witness_exact",
+      "pass": true
+    },
+    {
+      "name": "two_unchanged_self_Lap_use_sites",
+      "pass": true
+    },
+    {
+      "name": "Crossing_and_LapOrbit_exact_imports",
+      "pass": true
+    },
+    {
+      "name": "no_source_proof_replacements_or_helper_aliases",
+      "pass": true
+    },
+    {
+      "name": "unsafe_branch_absent_from_supplied_import_union",
+      "pass": true
+    },
+    {
+      "name": "only_four_option_names_in78_bodies",
+      "pass": true
+    },
+    {
+      "name": "only_instances_among_scanned_environment_commands",
+      "pass": true
+    },
+    {
+      "name": "Foundation_object_custody_is_sole_exact_provider",
+      "pass": true
+    },
+    {
+      "name": "native_entry_held_and_AB_status_preserved",
+      "pass": true
+    }
+  ],
+  "checks_passed": 35,
+  "checks_failed": [],
+  "findings": [
+    {
+      "topic": "Exact edit",
+      "result": "The only edit replaces the first import Separate line with import Crossing followed by import LapOrbit. The complete remaining JoinSynth byte suffix is unchanged; the inverse recovers original70d281."
+    },
+    {
+      "topic": "Own declarations",
+      "result": "All seven declaration bodies and headers are byte-identical. No new helper, premise, theorem, proof tactic, name, or namespace is introduced."
+    },
+    {
+      "topic": "CoreClosing",
+      "result": "The complete CoreClosing f9a961 source is unchanged. Its existing import CoreMotion and self-Lap use remain literal."
+    },
+    {
+      "topic": "Self-Lap API",
+      "result": "Original LapOrbit defines trial_split with Lap C C as its left disjunct. Both unchanged self-Lap call sites still have the exact public supplier. The existing converse branch also supplies three identical Lap witnesses to trial_laps; no alternative proof is needed."
+    },
+    {
+      "topic": "Splicing API",
+      "result": "Crossing imports Splice and supplies inside_splice. The exact splice/coreAt/splice_frame/splice_length statements and all26 declared research symbol regions occur in their pinned defining sources."
+    },
+    {
+      "topic": "Source closure",
+      "result": "The supplied79-module inventory and dependency order close95 research imports, with Std as the sole external root. All78 complete copied source bodies match both bundle and inventory Git/byte/SHA identities; the omitted source is the already-described canonical Foundation."
+    },
+    {
+      "topic": "Removed branch",
+      "result": "Separate, FixedLimit, FixedProfile and OrbitBound are absent from the selected union. Their original incomplete/compile-only statuses remain historical qualifications; the new edit does not promote them."
+    },
+    {
+      "topic": "Local options",
+      "result": "JoinSynth keeps its original autoImplicit=false, Elab.async=false, maxRecDepth4000 and maxHeartbeats600000. CoreClosing retains its own literal options. Among the78 copied bodies the scanner found only these four option names; no option edit is made."
+    },
+    {
+      "topic": "Environment extensions",
+      "result": "The78 copied bodies contain nine instance commands and17 simp attributes; the omitted Foundation contributes the separately retained tenth instance. No additional syntax/elaborator/export/alias/initialization command was found by the bounded lexical scan. The original author1928-name scan is bound, not promoted to an elaborated environment equivalence."
+    },
+    {
+      "topic": "Compilation qualification",
+      "result": "A narrower import environment can change implicit instance or simplifier availability even when explicit names and proof bytes are preserved. This peer establishes the exact source/interface edit, not successful elaboration or identical compiled imports. Generated names and tactic behavior remain a native gate obligation."
+    },
+    {
+      "topic": "Canonical names",
+      "result": "The only selected Agent120 base is P196.Drafts.Agent120NeutralBandCalibration.A120Base at5929c7a. It is not a flat A120Base module. No module/object renaming or equivalence with another canonical path is asserted."
+    },
+    {
+      "topic": "Object custody",
+      "result": "Only the canonical Foundation source/object pair has a complete accepted descriptor in this packet. The other78 selected providers are new/unentered or lack exact object custody. Historical object SHA strings do not supply Git objects and do not authorize provider rebuilds."
+    },
+    {
+      "topic": "Separate GF boundary",
+      "result": "GFRayPortAlignment and the Native967 GF package are excluded from this79-module union. The independently identified old/new Agent107DFA duplicate-declaration risk belongs to that separate combined import, not to this unchanged mathematical suffix."
+    }
+  ],
+  "findings_count": 13,
+  "reviewer_only_correction": {
+    "kind": "REVIEWER_ONLY_COUNT_LABEL_CORRECTION",
+    "original": {
+      "name": "all27_consumed_research_regions_bind_exactly",
+      "pass": false,
+      "details": {
+        "count": 26,
+        "failed": []
+      }
+    },
+    "corrected": {
+      "name": "all26_declared_consumed_research_regions_bind_exactly",
+      "pass": true,
+      "details": {
+        "count": 26,
+        "failed": []
+      }
+    },
+    "reason": "The author contains26 exact symbol-region bindings. All26 matched; the reviewer count literal27 was a counting typo. No source, binding, or author was changed."
+  },
+  "actions": {
+    "source_mutations": 0,
+    "new_DAG_reads": 0,
+    "native_calls": 0,
+    "solver_calls": 0,
+    "proof_replays": 0,
+    "object_reads": 0,
+    "ref_mutations": 0
+  },
+  "original_AB": "UNKNOWN_DO_NOT_REINVOKE",
+  "hash_helper": {
+    "git_blob": "7710ed090bb6050b07d20201da06ddf662257db4",
+    "bytes": 2669,
+    "sha256": "a8765a003080691edeff2b6cda42499a0688b1594edbd788e9138a640258c492"
+  }
+}

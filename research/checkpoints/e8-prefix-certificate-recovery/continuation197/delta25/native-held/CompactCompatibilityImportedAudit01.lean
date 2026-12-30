@@ -1,0 +1,5 @@
+import CompactCompatibility
+#check Rec0Rotation.compactRun_compatible_lap
+#print axioms Rec0Rotation.compactRun_compatible_lap
+#check Rec0Rotation.compactRun_actual_of_incoming_lap
+#print axioms Rec0Rotation.compactRun_actual_of_incoming_lap

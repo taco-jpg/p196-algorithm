@@ -1,0 +1,622 @@
+{
+  "schema": "p196.compact-phase-transfer-independent-source-math-api-peer.v1",
+  "status": "CLOSED37_PLUS14_NO_SOURCE_CORRECTION_UNCOMPILED",
+  "subject": {
+    "module": "CompactPhaseTransfer",
+    "namespace": "Rec0Rotation.CompactPhaseTransfer",
+    "pin": {
+      "git_blob": "bf1aedb8a62fc1c7477eb6bcf8edbef21f321332",
+      "bytes": 4267,
+      "sha256": "acb1be07681f8edba9c3392cfa909719d363fb56ff92851df8581f981c96b292"
+    },
+    "complete_source": "import CompactHalfShift\nimport CompactThreeCheck\n\n/-!\nSource-only phase-transfer draft. No Lean compiler or kernel has run on this\nmodule. It consumes the original compact checker and the separately pending\ntwo half-lap identities. There is no positive witness or original196 entry.\n-/\nnamespace Rec0Rotation.CompactPhaseTransfer\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nprivate def half (u : Nat) (s : List Nat × Bool) : List Nat × Bool :=\n  let r := compactRun u s.1 40\n  (r.1, s.2 && r.2)\n\nprivate def lap (u : Nat) (s : List Nat × Bool) : List Nat × Bool :=\n  let r := compactRun u s.1 80\n  (r.1, s.2 && r.2)\n\nprivate theorem lap_zero (s : List Nat × Bool) :\n    lap 0 s = half 10 (half 0 s) := by\n  rcases s with ⟨C, b⟩\n  cases b <;>\n    simp only [lap, half, compactRun_zero_eighty_split,\n      Bool.false_and, Bool.true_and]\n\nprivate theorem lap_ten (s : List Nat × Bool) :\n    lap 10 s = half 0 (half 10 s) := by\n  rcases s with ⟨C, b⟩\n  cases b <;>\n    simp only [lap, half, compactRun_ten_eighty_split,\n      Bool.false_and, Bool.true_and]\n\nprivate theorem check_iff_cube (u : Nat) (C : List Nat) :\n    compactThreeCheck u C = true ↔\n      lap u (lap u (lap u (C, true))) = (C, true) := by\n  let r0 := compactRun u C 80\n  let r1 := compactRun u r0.1 80\n  let r2 := compactRun u r1.1 80\n  change\n    (r0.2 && r1.2 && r2.2 && decide (r2.1 = C)) = true ↔\n      (r2.1, ((true && r0.2) && r1.2) && r2.2) = (C, true)\n  simp only [Bool.true_and, Prod.mk.injEq, Bool.and_eq_true,\n    decide_eq_true_eq, and_assoc]\n  constructor\n  · rintro ⟨h0, h1, h2, he⟩\n    exact ⟨he, h0, h1, h2⟩\n  · rintro ⟨he, h0, h1, h2⟩\n    exact ⟨h0, h1, h2, he⟩\n\nprivate theorem transfer_of_split (u v : Nat)\n    (hu : ∀ s : List Nat × Bool, lap u s = half v (half u s))\n    (hv : ∀ s : List Nat × Bool, lap v s = half u (half v s))\n    (C : List Nat) (h : compactThreeCheck u C = true) :\n    compactThreeCheck v (compactRun u C 40).1 = true := by\n  let D := (compactRun u C 40).1\n  have h80 : (compactRun u C 80).2 = true := by\n    have hh := h\n    unfold compactThreeCheck at hh\n    simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hh\n    exact hh.1\n  have h40 : (compactRun u C 40).2 = true :=\n    (compactRun_snd u C 40).mpr\n      (fun j hj => (compactRun_snd u C 80).mp h80 j (by omega))\n  have hhalf : half u (C, true) = (D, true) := by\n    simp only [half, Bool.true_and, h40, D]\n  have hcycle : lap u (lap u (lap u (C, true))) = (C, true) :=\n    (check_iff_cube u C).mp h\n  have hshifted : lap v (lap v (lap v (D, true))) = (D, true) := by\n    calc\n      lap v (lap v (lap v (D, true))) =\n          lap v (lap v (lap v (half u (C, true)))) := by rw [hhalf]\n      _ = half u (lap u (lap u (lap u (C, true)))) := by\n        simp only [hu, hv]\n      _ = half u (C, true) := congrArg (half u) hcycle\n      _ = (D, true) := hhalf\n  exact (check_iff_cube v D).mpr hshifted\n\n/-- Any original u0 three-lap certificate transfers to u10 at its actual\nforty-step intermediate core, with no bound on core width or coefficients. -/\ntheorem compactThreeCheck_zero_to_ten (C : List Nat)\n    (h : compactThreeCheck 0 C = true) :\n    compactThreeCheck 10 (compactRun 0 C 40).1 = true :=\n  transfer_of_split 0 10 lap_zero lap_ten C h\n\n/-- The converse uses the actual u10 forty-step intermediate core. -/\ntheorem compactThreeCheck_ten_to_zero (C : List Nat)\n    (h : compactThreeCheck 10 C = true) :\n    compactThreeCheck 0 (compactRun 10 C 40).1 = true :=\n  transfer_of_split 10 0 lap_ten lap_zero C h\n\n/-- Existence is equivalent at the two donor cuts. This does not assert\nthat either side has a witness. -/\ntheorem compactThreeCheck_zero_exists_iff_ten :\n    (∃ C : List Nat, compactThreeCheck 0 C = true) ↔\n      ∃ D : List Nat, compactThreeCheck 10 D = true := by\n  constructor\n  · rintro ⟨C, h⟩\n    exact ⟨(compactRun 0 C 40).1, compactThreeCheck_zero_to_ten C h⟩\n  · rintro ⟨C, h⟩\n    exact ⟨(compactRun 10 C 40).1, compactThreeCheck_ten_to_zero C h⟩\n\n#print axioms compactThreeCheck_zero_to_ten\n#print axioms compactThreeCheck_ten_to_zero\n#print axioms compactThreeCheck_zero_exists_iff_ten\n\nend Rec0Rotation.CompactPhaseTransfer\n",
+    "ordinary_readback_verified": true
+  },
+  "author": {
+    "pin": {
+      "git_blob": "79e648fbcb922244cbcc4301d2f86d8731b81c63",
+      "bytes": 3792,
+      "sha256": "60a0be18ac2294e9d24ba859ff5fb57f3bdc7dbbe73e0245c381464cd698cee5"
+    },
+    "complete_text": "{\n  \"schema\": \"p196-root197-compact-phase-transfer-author-v1\",\n  \"status\": \"SOURCE_DRAFT_UNCOMPILED_KERNEL_DECISIONS_UNEXECUTED\",\n  \"source\": {\n    \"git_blob\": \"bf1aedb8a62fc1c7477eb6bcf8edbef21f321332\",\n    \"bytes\": 4267,\n    \"sha256\": \"acb1be07681f8edba9c3392cfa909719d363fb56ff92851df8581f981c96b292\"\n  },\n  \"full_type_audit\": {\n    \"git_blob\": \"094be9f1055aadf97be9314f848db5f61c47c7dc\",\n    \"bytes\": 990,\n    \"sha256\": \"b8b145b9d7bcf4c5ce711f337a8dcee1ae9b4f8f07344e747ea8b59b73b3a5b4\"\n  },\n  \"half_shift\": {\n    \"git_blob\": \"b69c0fa05ab3351c95b4a7d1fd168073bb7e7b94\",\n    \"bytes\": 3682,\n    \"sha256\": \"d622073f6d14e0297bfce5103d31056a86e01dc0e75e5595e1d3977fb9ce2e79\"\n  },\n  \"half_shift_author\": {\n    \"git_blob\": \"1b43ba5fa9e2c991aa88341d1804abfa563f4e9c\",\n    \"bytes\": 61197,\n    \"sha256\": \"ed9aa798a49d7483b40a47f8cc16d7f76c3ec8ccbd7e73e7fb8169c34c1023fc\"\n  },\n  \"original_compact_checker\": \"19dcdb4fb9271027e10d1f5d404f9959a9a091ca\",\n  \"original_three_lap_consumer\": \"df47faf337fea028afe77518b01d27af507e6cca\",\n  \"statement\": {\n    \"forward\": \"For arbitrary C:List Nat, compactThreeCheck 0 C=true implies compactThreeCheck 10 (compactRun 0 C 40).1=true.\",\n    \"reverse\": \"The same statement with0 and10 interchanged.\",\n    \"existence\": \"(exists C, compactThreeCheck0 C=true) iff (exists D, compactThreeCheck10 D=true).\",\n    \"no_core_width_or_coefficient_premise\": true,\n    \"no_symmetry_premise\": true,\n    \"no_witness_asserted\": true\n  },\n  \"argument\": [\n    \"Attach the accumulated Boolean flag to the actual core. H_u(C,b)=(R40.fst,b&&R40.snd); F_u uses the original80-step run in the same way.\",\n    \"Pending HalfShift proves F_0=H_10 o H_0 and F_10=H_0 o H_10, including both flags. Its single finite donor-port equality uses original definitions in an unexecuted decide+kernel term, not an imported trace axiom.\",\n    \"The original three-lap Boolean check is equivalent to F_u(F_u(F_u(C,true)))=(C,true). The exact return and all three flags are kept.\",\n    \"Existing compactRun_snd derives the first40-step flag from the first80-step flag, which follows from the true three-lap check. Therefore H_u(C,true)=(D,true) for the actual intermediate core D.\",\n    \"Associating function composition gives F_v^3(H_u(s))=H_u(F_u^3(s)). Apply the original three-cycle equality and the true40-step flag to obtain the target check.\",\n    \"Interchanging0 and10 supplies the converse existence direction. H_0 and H_10 are not asserted to be pointwise inverses; their compositions are the corresponding80-step maps.\"\n  ],\n  \"scope\": {\n    \"width_uniform\": true,\n    \"selected_donor_cuts\": [\n      0,\n      10\n    ],\n    \"original_compatibility_flags_retained\": true,\n    \"exact_closure_after_steps\": 240,\n    \"not_an_80_step_fixed_point_claim\": true,\n    \"not_a_positive_witness\": true,\n    \"not_an_actual196_entry\": true,\n    \"not_a_physical_realization_of_new_GF_caps\": true,\n    \"significance\": \"A positive u0 three-lap certificate would transfer to the u10 interface identified in the GF data comparison; there is no need to search that second cut independently for existence once the transfer is kernel-checked.\"\n  },\n  \"dependency_status\": {\n    \"original_source_reused\": true,\n    \"CompactCompatibility\": \"SOURCE_REVIEWED_UNCOMPILED\",\n    \"CompactThreeCheck\": \"SOURCE_REVIEWED_UNCOMPILED\",\n    \"CompactHalfShift\": \"SOURCE_AUTHORED_UNCOMPILED\",\n    \"native_entries\": 0,\n    \"new_axioms\": 0,\n    \"closed_finite_port_decision_executed\": false\n  },\n  \"source_review\": {\n    \"independent_peer\": \"/root/recovered_periodic\",\n    \"status\": \"IN_PROGRESS_AT_AUTHOR_FREEZE\",\n    \"concrete_corrections_reported\": 0\n  },\n  \"actions\": {\n    \"solver_calls\": 0,\n    \"normalizer_calls\": 0,\n    \"compile_calls\": 0,\n    \"kernel_replays\": 0,\n    \"accepted_proof_replays\": 0,\n    \"ref_changes\": 0\n  }\n}\n",
+    "ordinary_readback_verified": true
+  },
+  "intended_full_type_audit": {
+    "pin": {
+      "git_blob": "094be9f1055aadf97be9314f848db5f61c47c7dc",
+      "bytes": 990,
+      "sha256": "b8b145b9d7bcf4c5ce711f337a8dcee1ae9b4f8f07344e747ea8b59b73b3a5b4"
+    },
+    "complete_source": "import CompactPhaseTransfer\n\n/-! Pending full-type and axiom audit; not executed. -/\n#check (@Rec0Rotation.CompactPhaseTransfer.compactThreeCheck_zero_to_ten :\n  ∀ C : List Nat, Rec0Rotation.compactThreeCheck 0 C = true →\n    Rec0Rotation.compactThreeCheck 10 (Rec0Rotation.compactRun 0 C 40).1 = true)\n#print axioms Rec0Rotation.CompactPhaseTransfer.compactThreeCheck_zero_to_ten\n\n#check (@Rec0Rotation.CompactPhaseTransfer.compactThreeCheck_ten_to_zero :\n  ∀ C : List Nat, Rec0Rotation.compactThreeCheck 10 C = true →\n    Rec0Rotation.compactThreeCheck 0 (Rec0Rotation.compactRun 10 C 40).1 = true)\n#print axioms Rec0Rotation.CompactPhaseTransfer.compactThreeCheck_ten_to_zero\n\n#check (Rec0Rotation.CompactPhaseTransfer.compactThreeCheck_zero_exists_iff_ten :\n  (∃ C : List Nat, Rec0Rotation.compactThreeCheck 0 C = true) ↔\n    ∃ D : List Nat, Rec0Rotation.compactThreeCheck 10 D = true)\n#print axioms Rec0Rotation.CompactPhaseTransfer.compactThreeCheck_zero_exists_iff_ten\n",
+    "ordinary_readback_verified": true,
+    "status": "UNEXECUTED"
+  },
+  "own_declarations": [
+    {
+      "name": "half",
+      "start_utf8": 452,
+      "end_utf8": 574,
+      "header": "private def half (u : Nat) (s : List Nat × Bool) : List Nat × Bool",
+      "body": "private def half (u : Nat) (s : List Nat × Bool) : List Nat × Bool :=\n  let r := compactRun u s.1 40\n  (r.1, s.2 && r.2)",
+      "pin": {
+        "git_blob": "7cd32cd4bf902a6fcb0a36816d54b4bcd974bc7a",
+        "bytes": 122,
+        "sha256": "f860b1c0291a81aec2363897dcf0f3ba01006ca43d5423bdb1300ee777db38a4"
+      },
+      "private": true
+    },
+    {
+      "name": "lap",
+      "start_utf8": 576,
+      "end_utf8": 697,
+      "header": "private def lap (u : Nat) (s : List Nat × Bool) : List Nat × Bool",
+      "body": "private def lap (u : Nat) (s : List Nat × Bool) : List Nat × Bool :=\n  let r := compactRun u s.1 80\n  (r.1, s.2 && r.2)",
+      "pin": {
+        "git_blob": "0a8da2ed990639f7a24f480c57ad1d9340b7ebea",
+        "bytes": 121,
+        "sha256": "e81ac699f6ce452e364b4ade6a47ad120675086a9ce15d83e69f545d3769cf5b"
+      },
+      "private": true
+    },
+    {
+      "name": "lap_zero",
+      "start_utf8": 699,
+      "end_utf8": 921,
+      "header": "private theorem lap_zero (s : List Nat × Bool) :\n    lap 0 s = half 10 (half 0 s)",
+      "body": "private theorem lap_zero (s : List Nat × Bool) :\n    lap 0 s = half 10 (half 0 s) := by\n  rcases s with ⟨C, b⟩\n  cases b <;>\n    simp only [lap, half, compactRun_zero_eighty_split,\n      Bool.false_and, Bool.true_and]",
+      "pin": {
+        "git_blob": "434c44cbfaf4a4792a9ad3c03cf92eeab2cae66e",
+        "bytes": 222,
+        "sha256": "6ed7956b6c97de1741ac8a9fc2d0638d6f72a4db4881a5c71aff7c29a6df0bdb"
+      },
+      "private": true
+    },
+    {
+      "name": "lap_ten",
+      "start_utf8": 923,
+      "end_utf8": 1144,
+      "header": "private theorem lap_ten (s : List Nat × Bool) :\n    lap 10 s = half 0 (half 10 s)",
+      "body": "private theorem lap_ten (s : List Nat × Bool) :\n    lap 10 s = half 0 (half 10 s) := by\n  rcases s with ⟨C, b⟩\n  cases b <;>\n    simp only [lap, half, compactRun_ten_eighty_split,\n      Bool.false_and, Bool.true_and]",
+      "pin": {
+        "git_blob": "416c79635f6a12e91f272af7807a14de3069ae1a",
+        "bytes": 221,
+        "sha256": "c67f804b44af13e74baee531bef763d4f6e0f0b1358404641606526f3fcc1309"
+      },
+      "private": true
+    },
+    {
+      "name": "check_iff_cube",
+      "start_utf8": 1146,
+      "end_utf8": 1756,
+      "header": "private theorem check_iff_cube (u : Nat) (C : List Nat) :\n    compactThreeCheck u C = true ↔\n      lap u (lap u (lap u (C, true))) = (C, true)",
+      "body": "private theorem check_iff_cube (u : Nat) (C : List Nat) :\n    compactThreeCheck u C = true ↔\n      lap u (lap u (lap u (C, true))) = (C, true) := by\n  let r0 := compactRun u C 80\n  let r1 := compactRun u r0.1 80\n  let r2 := compactRun u r1.1 80\n  change\n    (r0.2 && r1.2 && r2.2 && decide (r2.1 = C)) = true ↔\n      (r2.1, ((true && r0.2) && r1.2) && r2.2) = (C, true)\n  simp only [Bool.true_and, Prod.mk.injEq, Bool.and_eq_true,\n    decide_eq_true_eq, and_assoc]\n  constructor\n  · rintro ⟨h0, h1, h2, he⟩\n    exact ⟨he, h0, h1, h2⟩\n  · rintro ⟨he, h0, h1, h2⟩\n    exact ⟨h0, h1, h2, he⟩",
+      "pin": {
+        "git_blob": "7d694d51dcb32c5c0c6b58ad8fa44c9ac551cc8d",
+        "bytes": 610,
+        "sha256": "6893af327961ea372da13e56f5e2b1401b0c05a300ce96eae0b323144baa2542"
+      },
+      "private": true
+    },
+    {
+      "name": "transfer_of_split",
+      "start_utf8": 1758,
+      "end_utf8": 2988,
+      "header": "private theorem transfer_of_split (u v : Nat)\n    (hu : ∀ s : List Nat × Bool, lap u s = half v (half u s))\n    (hv : ∀ s : List Nat × Bool, lap v s = half u (half v s))\n    (C : List Nat) (h : compactThreeCheck u C = true) :\n    compactThreeCheck v (compactRun u C 40).1 = true",
+      "body": "private theorem transfer_of_split (u v : Nat)\n    (hu : ∀ s : List Nat × Bool, lap u s = half v (half u s))\n    (hv : ∀ s : List Nat × Bool, lap v s = half u (half v s))\n    (C : List Nat) (h : compactThreeCheck u C = true) :\n    compactThreeCheck v (compactRun u C 40).1 = true := by\n  let D := (compactRun u C 40).1\n  have h80 : (compactRun u C 80).2 = true := by\n    have hh := h\n    unfold compactThreeCheck at hh\n    simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hh\n    exact hh.1\n  have h40 : (compactRun u C 40).2 = true :=\n    (compactRun_snd u C 40).mpr\n      (fun j hj => (compactRun_snd u C 80).mp h80 j (by omega))\n  have hhalf : half u (C, true) = (D, true) := by\n    simp only [half, Bool.true_and, h40, D]\n  have hcycle : lap u (lap u (lap u (C, true))) = (C, true) :=\n    (check_iff_cube u C).mp h\n  have hshifted : lap v (lap v (lap v (D, true))) = (D, true) := by\n    calc\n      lap v (lap v (lap v (D, true))) =\n          lap v (lap v (lap v (half u (C, true)))) := by rw [hhalf]\n      _ = half u (lap u (lap u (lap u (C, true)))) := by\n        simp only [hu, hv]\n      _ = half u (C, true) := congrArg (half u) hcycle\n      _ = (D, true) := hhalf\n  exact (check_iff_cube v D).mpr hshifted",
+      "pin": {
+        "git_blob": "35025ec5680bca4a6b2e37a3b97e41b930b76708",
+        "bytes": 1230,
+        "sha256": "d822fe2a9feafe7ab3f473dae82d0f29c8dd174d89cff7101dfe9db07206ee7e"
+      },
+      "private": true
+    },
+    {
+      "name": "compactThreeCheck_zero_to_ten",
+      "start_utf8": 3141,
+      "end_utf8": 3337,
+      "header": "theorem compactThreeCheck_zero_to_ten (C : List Nat)\n    (h : compactThreeCheck 0 C = true) :\n    compactThreeCheck 10 (compactRun 0 C 40).1 = true",
+      "body": "theorem compactThreeCheck_zero_to_ten (C : List Nat)\n    (h : compactThreeCheck 0 C = true) :\n    compactThreeCheck 10 (compactRun 0 C 40).1 = true :=\n  transfer_of_split 0 10 lap_zero lap_ten C h",
+      "pin": {
+        "git_blob": "c122f25614a9704ffead0ecd8d79a1553e9d9f9b",
+        "bytes": 196,
+        "sha256": "3731d57671d5c70f530822737251a4ff97d9b958829c08ec2e29cd9d2a3dcd4e"
+      },
+      "private": false
+    },
+    {
+      "name": "compactThreeCheck_ten_to_zero",
+      "start_utf8": 3409,
+      "end_utf8": 3606,
+      "header": "theorem compactThreeCheck_ten_to_zero (C : List Nat)\n    (h : compactThreeCheck 10 C = true) :\n    compactThreeCheck 0 (compactRun 10 C 40).1 = true",
+      "body": "theorem compactThreeCheck_ten_to_zero (C : List Nat)\n    (h : compactThreeCheck 10 C = true) :\n    compactThreeCheck 0 (compactRun 10 C 40).1 = true :=\n  transfer_of_split 10 0 lap_ten lap_zero C h",
+      "pin": {
+        "git_blob": "229a2d7efe62accd74631a92c6ebf427899e11fe",
+        "bytes": 197,
+        "sha256": "a94ea2f5808bf152b7190d49fead255871d87dbd1a9d2e55e8bc9e14fb37fe20"
+      },
+      "private": false
+    },
+    {
+      "name": "compactThreeCheck_zero_exists_iff_ten",
+      "start_utf8": 3715,
+      "end_utf8": 4086,
+      "header": "theorem compactThreeCheck_zero_exists_iff_ten :\n    (∃ C : List Nat, compactThreeCheck 0 C = true) ↔\n      ∃ D : List Nat, compactThreeCheck 10 D = true",
+      "body": "theorem compactThreeCheck_zero_exists_iff_ten :\n    (∃ C : List Nat, compactThreeCheck 0 C = true) ↔\n      ∃ D : List Nat, compactThreeCheck 10 D = true := by\n  constructor\n  · rintro ⟨C, h⟩\n    exact ⟨(compactRun 0 C 40).1, compactThreeCheck_zero_to_ten C h⟩\n  · rintro ⟨C, h⟩\n    exact ⟨(compactRun 10 C 40).1, compactThreeCheck_ten_to_zero C h⟩",
+      "pin": {
+        "git_blob": "86faedb3b0ba359735e7f4f394f55164f07c9660",
+        "bytes": 371,
+        "sha256": "b01dc318d1d1a194833d2f9f9d6ad1565afad3a8922c0baaaf983a0a87a2c74e"
+      },
+      "private": false
+    }
+  ],
+  "full_public_headers": [
+    {
+      "name": "Rec0Rotation.CompactPhaseTransfer.compactThreeCheck_zero_to_ten",
+      "header": "theorem compactThreeCheck_zero_to_ten (C : List Nat)\n    (h : compactThreeCheck 0 C = true) :\n    compactThreeCheck 10 (compactRun 0 C 40).1 = true"
+    },
+    {
+      "name": "Rec0Rotation.CompactPhaseTransfer.compactThreeCheck_ten_to_zero",
+      "header": "theorem compactThreeCheck_ten_to_zero (C : List Nat)\n    (h : compactThreeCheck 10 C = true) :\n    compactThreeCheck 0 (compactRun 10 C 40).1 = true"
+    },
+    {
+      "name": "Rec0Rotation.CompactPhaseTransfer.compactThreeCheck_zero_exists_iff_ten",
+      "header": "theorem compactThreeCheck_zero_exists_iff_ten :\n    (∃ C : List Nat, compactThreeCheck 0 C = true) ↔\n      ∃ D : List Nat, compactThreeCheck 10 D = true"
+    }
+  ],
+  "complete_used_sources": [
+    {
+      "role": "original_defining_source",
+      "module": "CompactCheck",
+      "pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "body": "import CoreClosing\n\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n\ndef compactStep (t : Nat) (p : W20Spatial.Port) (C : List Nat) : List Nat :=\n  let D := (norm 10 C p.lo).1\n  pairs (if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D)\n\ndef compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)\n\ntheorem compactStep_eq (u t : Nat) (C : List Nat) :\n    compactStep t (donorPort u t) C = coreTimeStep u t C := by\n  simp only [compactStep,donorPort,record,coreTimeStep,coreNext,coreDigits,\n    show t%8%4=t%4 by omega,show t%8%2=t%2 by omega]\n\ntheorem compactOK_iff (u t : Nat) (C : List Nat) :\n    compactOK t (donorPort u t) C = true ↔ coreTimeOK u t C := by\n  simp only [compactOK,donorPort,record,coreTimeOK,coreCompatible,coreDigits,\n    Bool.and_eq_true,decide_eq_true_eq,show t%8%4=t%4 by omega]\n  by_cases h : t%4=0\n  · simp [h]\n  · simp [h]\n\ndef compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)\n\ntheorem compactRun_fst (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).1 = coreOrbit u C t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [compactRun,compactStep_eq,ih,coreOrbit]\n\ntheorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j) := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    rw [compactRun,Bool.and_eq_true,ih,compactRun_fst,compactOK_iff]\n    constructor\n    · rintro ⟨h,h'⟩ j hj\n      by_cases he : j=t\n      · subst j; exact h'\n      · exact h j (by omega)\n    · intro h\n      exact ⟨fun j hj => h j (by omega),h t (by omega)⟩\n\ndef compactCheck (u : Nat) (C : List Nat) : Bool :=\n  let R := compactRun u C 80\n  R.2 && decide (R.1 = C)\n\ntheorem compactCheck_iff (u : Nat) (C : List Nat) :\n    compactCheck u C = true ↔ coreCheck u C := by\n  rw [compactCheck,Bool.and_eq_true,decide_eq_true_eq,compactRun_fst,compactRun_snd]\n  unfold coreCheck\n  constructor\n  · rintro ⟨h,hc⟩\n    exact ⟨fun t => h t.val t.isLt,hc⟩\n  · rintro ⟨h,hc⟩\n    exact ⟨fun j hj => h ⟨j,hj⟩,hc⟩\n\ntheorem compact_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : compactCheck u C = true) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor C) :=\n  periodic_core_seed hu ((compactCheck_iff u C).mp h) q hq\n\nend Rec0Rotation\n"
+    },
+    {
+      "role": "source_reviewed_pending_consumer",
+      "module": "CompactThreeCheck",
+      "pin": {
+        "git_blob": "df47faf337fea028afe77518b01d27af507e6cca",
+        "bytes": 2530,
+        "sha256": "d4c47046e6d5272f8e1c8145f6fa3dcc15a2492eeba90bb7beeae04f2e87b49f"
+      },
+      "body": "import CompactCompatibility\n\n/-! Three compatible original compact laps, with literal closure only after\nthe third lap, give the original trial certificate at every positive reserve. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef compactThreeCheck (u : Nat) (C : List Nat) : Bool :=\n  let r0 := compactRun u C 80\n  let r1 := compactRun u r0.1 80\n  let r2 := compactRun u r1.1 80\n  r0.2 && r1.2 && r2.2 && decide (r2.1 = C)\n\n/-- Three compatible laps with the original core returned at the end\nsatisfy the existing original trial predicate. -/\ntheorem compactThreeCheck_trial {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : compactThreeCheck u C = true) :\n    trial (replaceCore u periodicDonor C) = true := by\n  let r0 := compactRun u C 80\n  let r1 := compactRun u r0.1 80\n  let r2 := compactRun u r1.1 80\n  change (r0.2 && r1.2 && r2.2 && decide (r2.1 = C)) = true at h\n  have hc : r0.2 = true ∧ r1.2 = true ∧ r2.2 = true ∧ r2.1 = C := by\n    simpa only [Bool.and_eq_true, decide_eq_true_eq, and_assoc] using h\n  have h0 : Lap (replaceCore u periodicDonor C)\n      (replaceCore u periodicDonor r0.1) :=\n    compactRun_compatible_lap hu hc.1\n  have h1 : Lap (replaceCore u periodicDonor r0.1)\n      (replaceCore u periodicDonor r1.1) :=\n    compactRun_compatible_lap hu hc.2.1\n  have h2 : Lap (replaceCore u periodicDonor r1.1)\n      (replaceCore u periodicDonor r2.1) :=\n    compactRun_compatible_lap hu hc.2.2.1\n  rw [hc.2.2.2] at h2\n  exact (trial_laps (replaceCore u periodicDonor C)).mpr\n    ⟨replaceCore u periodicDonor r0.1,\n      replaceCore u periodicDonor r1.1, h0, h1, h2⟩\n\n/-- The existing three-lap certificate supplies positivity, the original\nLychrel property, and the exact 240-step return at every reserve q ≥ 1. -/\ntheorem compactThreeCheck_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : compactThreeCheck u C = true) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 240 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+3) (replaceCore u periodicDonor C) := by\n  have ht := compactThreeCheck_trial hu h\n  exact ⟨(trial_seed ht q hq).1, (trial_seed ht q hq).2,\n    trial_actual ht q hq⟩\n\n#print axioms compactThreeCheck_trial\n#print axioms compactThreeCheck_seed\nend Rec0Rotation\n"
+    },
+    {
+      "role": "independently_reviewed_pending_leaf",
+      "module": "CompactHalfShift",
+      "pin": {
+        "git_blob": "b69c0fa05ab3351c95b4a7d1fd168073bb7e7b94",
+        "bytes": 3682,
+        "sha256": "d622073f6d14e0297bfce5103d31056a86e01dc0e75e5595e1d3977fb9ce2e79"
+      },
+      "body": "import CompactCheck\n\n/-! Half-epoch transfer for the original compact computation.\nThe input core is arbitrary. Both compatibility flags are retained.\nThe only closed finite obligation concerns the original donor ports;\nits kernel decision is source text and has not been executed here. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nprivate theorem donorPort_half_shift :\n    ∀ t : Fin 40,\n      donorPort 0 (40+t.val) = donorPort 10 t.val ∧\n      donorPort 10 (40+t.val) = donorPort 0 t.val := by\n  decide +kernel\n\nprivate theorem compactStep_shift_forty\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    compactStep (40+t) p C = compactStep t p C := by\n  simp only [compactStep,\n    show (40+t)%4 = t%4 by omega,\n    show (40+t)%2 = t%2 by omega]\n\nprivate theorem compactOK_shift_forty\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    compactOK (40+t) p C = compactOK t p C := by\n  simp only [compactOK, show (40+t)%4 = t%4 by omega]\n\nprivate theorem compactRun_shift_forty\n    (u v : Nat)\n    (hp : ∀ t : Fin 40, donorPort u (40+t.val) = donorPort v t.val)\n    (C : List Nat) (k : Nat) (hk : k ≤ 40) :\n    compactRun u C (40+k) =\n      let a := compactRun u C 40\n      let b := compactRun v a.1 k\n      (b.1, a.2 && b.2) := by\n  let a := compactRun u C 40\n  change compactRun u C (40+k) =\n    ((compactRun v a.1 k).1, a.2 && (compactRun v a.1 k).2)\n  revert hk\n  induction k with\n  | zero =>\n    intro _\n    change a = (a.1, a.2 && true)\n    apply Prod.ext\n    · rfl\n    · change a.2 = a.2 && true\n      cases a.2 <;> rfl\n  | succ k ih =>\n    intro hk\n    have hprior := ih (by omega)\n    have hport := hp ⟨k, by omega⟩\n    change donorPort u (40+k) = donorPort v k at hport\n    let b := compactRun v a.1 k\n    change\n      (compactStep (40+k) (donorPort u (40+k))\n          (compactRun u C (40+k)).1,\n        (compactRun u C (40+k)).2 &&\n          compactOK (40+k) (donorPort u (40+k))\n            (compactRun u C (40+k)).1) =\n      (compactStep k (donorPort v k) b.1,\n        a.2 && (b.2 && compactOK k (donorPort v k) b.1))\n    simp only [hprior]\n    change\n      (compactStep (40+k) (donorPort u (40+k)) b.1,\n        (a.2 && b.2) && compactOK (40+k) (donorPort u (40+k)) b.1) =\n      (compactStep k (donorPort v k) b.1,\n        a.2 && (b.2 && compactOK k (donorPort v k) b.1))\n    simp only [hport, compactStep_shift_forty, compactOK_shift_forty]\n    apply Prod.ext\n    · rfl\n    · change\n        (a.2 && b.2) && compactOK k (donorPort v k) b.1 =\n        a.2 && (b.2 && compactOK k (donorPort v k) b.1)\n      cases a.2 <;> cases b.2 <;> rfl\n\n/-- The zero-cut eighty-step computation is its first forty steps\nfollowed by the ten-cut forty-step computation, including both flags. -/\ntheorem compactRun_zero_eighty_split (C : List Nat) :\n    compactRun 0 C 80 =\n      let a := compactRun 0 C 40\n      let b := compactRun 10 a.1 40\n      (b.1, a.2 && b.2) := by\n  exact compactRun_shift_forty 0 10\n    (fun t => (donorPort_half_shift t).1) C 40 (Nat.le_refl 40)\n\n/-- The ten-cut computation has the same split with the two cuts exchanged.\nNo fixed-return or compatibility hypothesis is imposed on the input core. -/\ntheorem compactRun_ten_eighty_split (C : List Nat) :\n    compactRun 10 C 80 =\n      let a := compactRun 10 C 40\n      let b := compactRun 0 a.1 40\n      (b.1, a.2 && b.2) := by\n  exact compactRun_shift_forty 10 0\n    (fun t => (donorPort_half_shift t).2) C 40 (Nat.le_refl 40)\n\n#print axioms compactRun_zero_eighty_split\n#print axioms compactRun_ten_eighty_split\nend Rec0Rotation\n"
+    }
+  ],
+  "complete_consumed_regions": [
+    {
+      "name": "Rec0Rotation.compactRun",
+      "source": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "body": "def compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)",
+      "pin": {
+        "git_blob": "80786b93670d2ee287c29943512a429735dbcf4e",
+        "bytes": 220,
+        "sha256": "ffdccc150a37a801ddb0d103b2bcf38ff39256d95ef3951ba03be6d192c08abf"
+      },
+      "start_utf8": 1245,
+      "end_utf8": 1465
+    },
+    {
+      "name": "Rec0Rotation.compactRun_snd",
+      "source": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "body": "theorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j) := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    rw [compactRun,Bool.and_eq_true,ih,compactRun_fst,compactOK_iff]\n    constructor\n    · rintro ⟨h,h'⟩ j hj\n      by_cases he : j=t\n      · subst j; exact h'\n      · exact h j (by omega)\n    · intro h\n      exact ⟨fun j hj => h j (by omega),h t (by omega)⟩",
+      "pin": {
+        "git_blob": "afc14ecf52470e28b858ba282afe356b69064499",
+        "bytes": 488,
+        "sha256": "7029f21454b40e8ac947caf29d2a6aa408864dd0984747c0053d2d3655d534bb"
+      },
+      "start_utf8": 1677,
+      "end_utf8": 2165
+    },
+    {
+      "name": "Rec0Rotation.compactThreeCheck",
+      "source": {
+        "git_blob": "df47faf337fea028afe77518b01d27af507e6cca",
+        "bytes": 2530,
+        "sha256": "d4c47046e6d5272f8e1c8145f6fa3dcc15a2492eeba90bb7beeae04f2e87b49f"
+      },
+      "body": "def compactThreeCheck (u : Nat) (C : List Nat) : Bool :=\n  let r0 := compactRun u C 80\n  let r1 := compactRun u r0.1 80\n  let r2 := compactRun u r1.1 80\n  r0.2 && r1.2 && r2.2 && decide (r2.1 = C)",
+      "pin": {
+        "git_blob": "0802119e89ff2e49bafc550c312f322cf250e350",
+        "bytes": 196,
+        "sha256": "f3d8a4a549dd536ed4d5fbe36d6831b2057743ed717e8b20110e0d0d1988e089"
+      },
+      "start_utf8": 381,
+      "end_utf8": 577
+    },
+    {
+      "name": "Rec0Rotation.compactRun_zero_eighty_split",
+      "source": {
+        "git_blob": "b69c0fa05ab3351c95b4a7d1fd168073bb7e7b94",
+        "bytes": 3682,
+        "sha256": "d622073f6d14e0297bfce5103d31056a86e01dc0e75e5595e1d3977fb9ce2e79"
+      },
+      "body": "theorem compactRun_zero_eighty_split (C : List Nat) :\n    compactRun 0 C 80 =\n      let a := compactRun 0 C 40\n      let b := compactRun 10 a.1 40\n      (b.1, a.2 && b.2) := by\n  exact compactRun_shift_forty 0 10\n    (fun t => (donorPort_half_shift t).1) C 40 (Nat.le_refl 40)",
+      "pin": {
+        "git_blob": "86db11092322dc0fd95bed192ebb827a20ae7d2c",
+        "bytes": 276,
+        "sha256": "07a112d0f60a9ec69c752441c78d117eb738381197e49cc4c5c8d508a01bada8"
+      },
+      "header": "theorem compactRun_zero_eighty_split (C : List Nat) :\n    compactRun 0 C 80 =\n      let a := compactRun 0 C 40\n      let b := compactRun 10 a.1 40\n      (b.1, a.2 && b.2)",
+      "role": "pending_new_dependency"
+    },
+    {
+      "name": "Rec0Rotation.compactRun_ten_eighty_split",
+      "source": {
+        "git_blob": "b69c0fa05ab3351c95b4a7d1fd168073bb7e7b94",
+        "bytes": 3682,
+        "sha256": "d622073f6d14e0297bfce5103d31056a86e01dc0e75e5595e1d3977fb9ce2e79"
+      },
+      "body": "theorem compactRun_ten_eighty_split (C : List Nat) :\n    compactRun 10 C 80 =\n      let a := compactRun 10 C 40\n      let b := compactRun 0 a.1 40\n      (b.1, a.2 && b.2) := by\n  exact compactRun_shift_forty 10 0\n    (fun t => (donorPort_half_shift t).2) C 40 (Nat.le_refl 40)",
+      "pin": {
+        "git_blob": "e7781ebf0c697335f6d887027f3c23ef1a5df881",
+        "bytes": 276,
+        "sha256": "a9c6b9074688b45be8509df51411c66d93bdd0271d138b4a03023c2c01f725cb"
+      },
+      "header": "theorem compactRun_ten_eighty_split (C : List Nat) :\n    compactRun 10 C 80 =\n      let a := compactRun 10 C 40\n      let b := compactRun 0 a.1 40\n      (b.1, a.2 && b.2)",
+      "role": "pending_new_dependency"
+    }
+  ],
+  "independent_half_shift_peer": {
+    "name": "CompactHalfShift_IndependentPeer31.json",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/rec0_compact_half_shift_peer01/CompactHalfShift_IndependentPeer31.json",
+    "pin": {
+      "git_blob": "ed26772f10c2a1ad0c33e22e5461edfcaf100eeb",
+      "bytes": 59979,
+      "sha256": "28bb49fa90507321466f9c5311338e066e3efde19cbcfbdd34e4f2a2f70923fa"
+    },
+    "full_readback_verified": true
+  },
+  "checks": [
+    {
+      "id": "P01",
+      "name": "Exact whole selected subject",
+      "pass": true,
+      "basis": "Full ordinary source readback."
+    },
+    {
+      "id": "P02",
+      "name": "Only the intended two direct imports",
+      "pass": true,
+      "basis": "The new source consumes the pending half-lap identities and unchanged original three-lap definition."
+    },
+    {
+      "id": "P03",
+      "name": "Canonical namespace",
+      "pass": true,
+      "basis": "The three public endpoints are in Rec0Rotation.CompactPhaseTransfer."
+    },
+    {
+      "id": "P04",
+      "name": "Nine own declarations with three public endpoints",
+      "pass": true,
+      "basis": "Two private maps, four private lemmas, and three public endpoints."
+    },
+    {
+      "id": "P05",
+      "name": "Half map uses the original run40",
+      "pass": true,
+      "basis": "The incoming flag is retained by conjunction with the exact original forty-step flag."
+    },
+    {
+      "id": "P06",
+      "name": "Lap map uses the original run80",
+      "pass": true,
+      "basis": "The full lap carries the same accumulated Boolean state."
+    },
+    {
+      "id": "P07",
+      "name": "Zero factorization retains both Boolean cases",
+      "pass": true,
+      "basis": "The false case stays false; the true case is the conjunction of the two original half flags."
+    },
+    {
+      "id": "P08",
+      "name": "Ten factorization retains both Boolean cases",
+      "pass": true,
+      "basis": "The swapped split is used with the same flag order."
+    },
+    {
+      "id": "P09",
+      "name": "Cube expansion retains literal third-core closure",
+      "pass": true,
+      "basis": "This is the definitionally expanded three-lap state equality."
+    },
+    {
+      "id": "P10",
+      "name": "Boolean and proposition associativity is explicit",
+      "pass": true,
+      "basis": "Both the original checker and the left-associated accumulated flags normalize to the same three flag equalities."
+    },
+    {
+      "id": "P11",
+      "name": "Pair equality uses the correct conjunct order",
+      "pass": true,
+      "basis": "The manual constructors move the core-return equality between the leading and trailing positions."
+    },
+    {
+      "id": "P12",
+      "name": "First lap flag is extracted from the original checker",
+      "pass": true,
+      "basis": "The first original run80 flag follows from the check=true hypothesis."
+    },
+    {
+      "id": "P13",
+      "name": "Prefix flag uses the original full source interface",
+      "pass": true,
+      "basis": "Every j<40 is an original j<80; the same u,C,coreOrbit are retained."
+    },
+    {
+      "id": "P14",
+      "name": "No new true-half-flag premise",
+      "pass": true,
+      "basis": "Its only inputs are the two factorization identities, C, and the original checker hypothesis."
+    },
+    {
+      "id": "P15",
+      "name": "D is exactly the actual forty-step core",
+      "pass": true,
+      "basis": "No chosen or abstract replacement core is introduced."
+    },
+    {
+      "id": "P16",
+      "name": "True flagged image is established before shifting",
+      "pass": true,
+      "basis": "The proof uses the derived h40 together with the definition of D."
+    },
+    {
+      "id": "P17",
+      "name": "Shifted cycle begins from the true flagged image",
+      "pass": true,
+      "basis": "The first equality rewrites the right-hand half image to the actual D."
+    },
+    {
+      "id": "P18",
+      "name": "Only the two local split identities normalize the conjugation",
+      "pass": true,
+      "basis": "Both sides normalize to half u (half v (half u (half v (half u (half v (half u (C,true)))))))."
+    },
+    {
+      "id": "P19",
+      "name": "Literal full-state cycle equality is transported",
+      "pass": true,
+      "basis": "This uses full core-and-flag equality; no injectivity, inverse map or coordinate projection is assumed."
+    },
+    {
+      "id": "P20",
+      "name": "The final checker equivalence is used in the correct direction",
+      "pass": true,
+      "basis": "The established three-lap state cycle gives check_v(D)=true."
+    },
+    {
+      "id": "P21",
+      "name": "Zero-to-ten instantiation",
+      "pass": true,
+      "basis": "The output is the actual u0 forty-step core checked at u10."
+    },
+    {
+      "id": "P22",
+      "name": "Ten-to-zero instantiation",
+      "pass": true,
+      "basis": "The converse uses the actual u10 forty-step core."
+    },
+    {
+      "id": "P23",
+      "name": "Existence equivalence uses the actual two directional images",
+      "pass": true,
+      "basis": "No claim that either witness exists, or that either forty-step image is an inverse, is made."
+    },
+    {
+      "id": "P24",
+      "name": "All three exact public axiom requests are present",
+      "pass": true,
+      "basis": "The requests do not constitute executed imported-type or axiom audits."
+    },
+    {
+      "id": "P25",
+      "name": "Original direct source regions are retained",
+      "pass": true,
+      "basis": "Complete compactRun, compactRun_snd, and compactThreeCheck defining regions are retained with whole source identities."
+    },
+    {
+      "id": "P26",
+      "name": "No proof escape or native evaluation directive",
+      "pass": true,
+      "basis": "The only decide term is the original decidable equality inside the checker equivalence; no concrete checker is evaluated."
+    },
+    {
+      "id": "P27",
+      "name": "Reviewed source remains unchanged",
+      "pass": true,
+      "basis": "No subject mutation, compiler invocation or original predicate evaluation occurred."
+    },
+    {
+      "id": "P28",
+      "name": "Exact HalfShift leaf is independently closed",
+      "pass": true,
+      "basis": "Reuse the separate CLOSED31 leaf peer; its finite donor proof remains unexecuted."
+    },
+    {
+      "id": "P29",
+      "name": "Root author binds the exact selected source",
+      "pass": true,
+      "basis": "Root's current author describes the unchanged bf1aed source."
+    },
+    {
+      "id": "P30",
+      "name": "Root author binds exact HalfShift source and author",
+      "pass": true,
+      "basis": "The consumer and independently reviewed leaf use identical published bytes."
+    },
+    {
+      "id": "P31",
+      "name": "Both consumed half-split headers have the required flag order",
+      "pass": true,
+      "basis": "The complete let-bound statements quantify only C, with the same a/b order as lap_zero and lap_ten."
+    },
+    {
+      "id": "P32",
+      "name": "Exact pending phase type-audit source",
+      "pass": true,
+      "basis": "The audit source was fully read back; no audit execution is claimed."
+    },
+    {
+      "id": "P33",
+      "name": "Full forward public type is reproduced exactly",
+      "pass": true,
+      "basis": "Only the original three-lap checker hypothesis occurs."
+    },
+    {
+      "id": "P34",
+      "name": "Full reverse public type is reproduced exactly",
+      "pass": true,
+      "basis": "The actual forty-step intermediate core is taken at donor10."
+    },
+    {
+      "id": "P35",
+      "name": "Full existence type is reproduced exactly",
+      "pass": true,
+      "basis": "This is an existence equivalence, not an assertion of a witness."
+    },
+    {
+      "id": "P36",
+      "name": "The current author retains the non-inverse and native-pending qualifications",
+      "pass": true,
+      "basis": "The two compositions are original80-step maps; no one-lap fixed point or native result is inferred."
+    },
+    {
+      "id": "P37",
+      "name": "Full original statements and all source bytes remain unchanged",
+      "pass": true,
+      "basis": "No source edit was requested or performed."
+    }
+  ],
+  "findings": [
+    {
+      "id": "PF01",
+      "finding": "The subject's three public statements concern compactThreeCheck, with exact closure after three original80-step laps. They are not statements about an80-step fixed point."
+    },
+    {
+      "id": "PF02",
+      "finding": "The private maps act on the complete pair (core,accumulated Bool). A half appends its exact run40 flag; a lap appends its exact run80 flag. An incoming false flag is never discarded."
+    },
+    {
+      "id": "PF03",
+      "finding": "The frozen HalfShift endpoints supply lap0=half10∘half0 and lap10=half0∘half10 for every flagged state. The subject handles both incoming Boolean cases explicitly."
+    },
+    {
+      "id": "PF04",
+      "finding": "check_iff_cube expands all three actual run results and the literal final core equality. Explicit Bool.and_eq_true, decide_eq_true_eq and and_assoc rewrites retain every flag; the two constructors correctly reorder the final equality relative to the conjunction."
+    },
+    {
+      "id": "PF05",
+      "finding": "The first80-step flag follows from the original true three-lap checker. Original compactRun_snd then restricts its j<80 condition to j<40 on the same u,C and coreOrbit. The true40-step flag is derived, not assumed."
+    },
+    {
+      "id": "PF06",
+      "finding": "D is exactly (compactRun u C40).1. The hhalf proof therefore identifies half u (C,true) with (D,true), with no chosen replacement core or extra physical premise."
+    },
+    {
+      "id": "PF07",
+      "finding": "With H=half u and G=half v, the local hypotheses make lap u=G∘H and lap v=H∘G. Both sides of lap v^3(H(s))=H(lap u^3(s)) expand to the same seven nested half maps. This is the exact identity closed by simp only[hu,hv]."
+    },
+    {
+      "id": "PF08",
+      "finding": "The remaining calc steps use the proved hhalf, congrArg(half u) on the full original cycle equality, and check_iff_cube in the target direction. The local let aliases have the same original u,C and literal step counts throughout."
+    },
+    {
+      "id": "PF09",
+      "finding": "The two public directional theorems instantiate the generic transfer at0/10 and10/0 with the corresponding split lemmas in the correct order."
+    },
+    {
+      "id": "PF10",
+      "finding": "The existence equivalence chooses the actual forty-step image in each direction. Neither pointwise inverse maps nor an injectivity or surjectivity premise is assumed."
+    },
+    {
+      "id": "PF11",
+      "finding": "The statements impose no width, coefficient, symmetry, residue, SAT-model, compatibility-prefix or extra boundedness premise. They make no assertion that either side has a witness."
+    },
+    {
+      "id": "PF12",
+      "finding": "The full990-byte intended audit reproduces all three exact public types and axiom requests. It is source text only; no imported-type or axiom result is claimed."
+    },
+    {
+      "id": "PF13",
+      "finding": "The HalfShift donor-port Fin40 decision, HalfShift elaboration, CompactCompatibility and CompactThreeCheck dependencies, and this subject remain uncompiled. Original object custody and the finite donor equality's actual kernel acceptance are separate prerequisites."
+    },
+    {
+      "id": "PF14",
+      "finding": "No concrete subject-source correction was found. There was no solver, normalization, original-trace, Lean or accepted-proof execution in this review. The n16 original attempt remains consumed and UNKNOWN."
+    }
+  ],
+  "counts": {
+    "source_math_api_checks": 37,
+    "passed": 37,
+    "failed": 0,
+    "findings": 14,
+    "own_declarations": 9,
+    "public_endpoints": 3,
+    "complete_companion_sources": 3,
+    "consumed_regions": 5,
+    "subject_corrections": 0
+  },
+  "Lean_risk_boundary": {
+    "checked": "Exact names and types, local let expansions, Bool parenthesization, product-equality conjunct order, prefix-index inequality, local hu/hv rewrite orientation and termination, hhalf rewrite direction, and all three public specializations.",
+    "concrete_source_correction_found": false,
+    "compiler_invocations": 0,
+    "residual": "Elaboration and the pending finite donor-port decision have not been executed; the review is not a kernel or native acceptance."
+  },
+  "dependency_status": {
+    "original_source_reused": true,
+    "CompactCompatibility": "SOURCE_REVIEWED_UNCOMPILED",
+    "CompactThreeCheck": "SOURCE_REVIEWED_UNCOMPILED",
+    "CompactHalfShift": "SOURCE_AUTHORED_UNCOMPILED",
+    "native_entries": 0,
+    "new_axioms": 0,
+    "closed_finite_port_decision_executed": false
+  },
+  "source_custody": "Every whole body in this record was read through its ordinary published Git blob and identity-checked. The new HalfShift supplier review is separately published and reused without executing its finite decision.",
+  "actions": {
+    "source_mutations": 0,
+    "solver_calls": 0,
+    "original_map_calls": 0,
+    "normalizer_calls": 0,
+    "original_trace_calls": 0,
+    "Lean_calls": 0,
+    "finite_port_decisions": 0,
+    "accepted_proof_replays": 0,
+    "provider_rebuilds": 0,
+    "ref_or_workflow_changes": 0
+  },
+  "native_acceptance_credit": 0,
+  "n16_guard": {
+    "status": "CONSUMED_ONCE_UNKNOWN_EXTERNAL_TERMINATION",
+    "terminal": {
+      "git_blob": "058b44188e2f7e436ae80c3201e404b617d35300",
+      "bytes": 14433,
+      "sha256": "5fa9213a05bc96cc46a47857bb3b72d18703f524ff455b77af87cec63f75cfee"
+    },
+    "retry_authorized": false
+  }
+}
