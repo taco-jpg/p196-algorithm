@@ -1,0 +1,3156 @@
+{
+  "schema": "P196_SOURCE2_LOW_EIGHTH_SEMANTIC_CALLER_PEER_V1",
+  "status": "CLOSED_SOURCE_REVIEW_ZERO_OPEN_FINDINGS",
+  "reviewer": "/root/semantic_review",
+  "repository": "taco-jpg/p196-algorithm",
+  "author_index": {
+    "git_blob": "1b1b0f2f270d4b8f515472805f16de5c342b3039",
+    "bytes": 7558,
+    "sha256": "17b20f36908fb9fa0351d98a02806cad6afbf504d24416c6f8cc717e65db20f1"
+  },
+  "author_api": {
+    "git_blob": "8c34f68dccc88d7dd4f86afee4021a35e816e1eb",
+    "bytes": 3524269,
+    "sha256": "3e0325a2f48210d97d6ccd89e3554e31835aac00e8c2755ce5849211fd8ebae4"
+  },
+  "current_subjects": [
+    {
+      "module": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra",
+      "source": {
+        "git_blob": "0409b0c9ec81d5354785f993bee2b12bd199d83b",
+        "bytes": 3781,
+        "sha256": "1c000458b7105854f142f8c3654bfe5dc5de58adf9a6217c0cbe93effa8d53f5"
+      },
+      "full_source": "import P196.W20ScalarT240.Terminal76BoundaryAlgebra\n\nnamespace W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\nopen Terminal76Boundary\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 10000\n\ndef pValue (p : Fin 2) : Nat := if p.val=0 then 4 else 13\ndef uValue (u : Fin 2) : Nat := if u.val=0 then 11 else 15\ndef row3 (p u n a : Nat) : List Nat :=\n  (step 2 [3,9,11,p,1,9,u,n] a).take 8\ndef row4 (p u n a b : Nat) : List Nat :=\n  (step 3 (row3 p u n a) b).take 8\ndef row5 (p u n a b c : Nat) : List Nat :=\n  (step 4 (row4 p u n a b) c).take 7\n\ndef Gates (p u n a b c : Nat) : Prop :=\n  (row3 p u n a).take 7=[9,13,1,6,5,11,if u=11 then 1 else 5] ∧\n  (row4 p u n a b).take 7=[0,7,3,12,11,2,if u=11 then 3 else 12] ∧\n  (row5 p u n a b c).take 6=[7,10,6,5,4,5]\n\ndef SourcePort (u n : Nat) : Prop :=\n  (u=11 ∧ (n=0 ∨ n=3 ∨ n=4 ∨ n=5 ∨ n=9 ∨ n=12 ∨ n=13 ∨ n=14)) ∨\n  (u=15 ∧ (n=3 ∨ n=4 ∨ n=5 ∨ n=6 ∨ n=8 ∨ n=12 ∨ n=13 ∨ n=14 ∨ n=15 ∨ n=17 ∨ n=18))\n\nprivate instance gatesDecidable (p u n a b c : Nat) : Decidable (Gates p u n a b c) := by\n  unfold Gates\n  infer_instance\nprivate instance portDecidable (u n : Nat) : Decidable (SourcePort u n) := by\n  unfold SourcePort\n  infer_instance\n\ntheorem finite_eighth :\n    ∀ p u : Fin 2, ∀ n : Fin 19, ∀ a b c : Fin 2,\n      Gates (pValue p) (uValue u) n.val a.val b.val c.val →\n      SourcePort (uValue u) n.val ∧\n      2≤(row5 (pValue p) (uValue u) n.val a.val b.val c.val).getD 6 0 ∧\n      (row5 (pValue p) (uValue u) n.val a.val b.val c.val).getD 6 0≤8 := by\n  decide\n\ntheorem eighth_values (p u n : Nat) (hp : p=4 ∨ p=13)\n    (hu : u=11 ∨ u=15) (hn : n≤18) (a b c : Fin 2)\n    (gates : Gates p u n a.val b.val c.val) :\n    SourcePort u n ∧\n    2≤(row5 p u n a.val b.val c.val).getD 6 0 ∧\n    (row5 p u n a.val b.val c.val).getD 6 0≤8 := by\n  rcases hp with rfl | rfl <;> rcases hu with rfl | rfl\n  · exact finite_eighth 0 0 ⟨n,by omega⟩ a b c gates\n  · exact finite_eighth 0 1 ⟨n,by omega⟩ a b c gates\n  · exact finite_eighth 1 0 ⟨n,by omega⟩ a b c gates\n  · exact finite_eighth 1 1 ⟨n,by omega⟩ a b c gates\n\ntheorem finite_width_eight :\n    ∀ k : Fin 3, ∀ p u : Fin 2, ∀ a b c : Fin 2,\n      Gates (pValue p) (uValue u) (scalar (80*k.val+2)) a.val b.val c.val →\n      (row3 (pValue p) (uValue u) (scalar (80*k.val+2)) a.val).getD 7 0=\n        scalar (80*k.val+3) →\n      False := by\n  decide\n\ntheorem source_width_eight_impossible (base p u n : Nat)\n    (hb : base=0 ∨ base=80 ∨ base=160) (hp : p=4 ∨ p=13)\n    (hu : u=11 ∨ u=15) (a b c : Fin 2)\n    (gates : Gates p u n a.val b.val c.val)\n    (tail2 : n=scalar (base+2))\n    (tail3 : (row3 p u n a.val).getD 7 0=scalar (base+3)) :\n    False := by\n  rw [tail2] at gates tail3\n  rcases hb with rfl | rfl | rfl <;>\n    rcases hp with rfl | rfl <;> rcases hu with rfl | rfl\n  · exact finite_width_eight 0 0 0 a b c gates tail3\n  · exact finite_width_eight 0 0 1 a b c gates tail3\n  · exact finite_width_eight 0 1 0 a b c gates tail3\n  · exact finite_width_eight 0 1 1 a b c gates tail3\n  · exact finite_width_eight 1 0 0 a b c gates tail3\n  · exact finite_width_eight 1 0 1 a b c gates tail3\n  · exact finite_width_eight 1 1 0 a b c gates tail3\n  · exact finite_width_eight 1 1 1 a b c gates tail3\n  · exact finite_width_eight 2 0 0 a b c gates tail3\n  · exact finite_width_eight 2 0 1 a b c gates tail3\n  · exact finite_width_eight 2 1 0 a b c gates tail3\n  · exact finite_width_eight 2 1 1 a b c gates tail3\n\n#print axioms finite_eighth\n#print axioms eighth_values\n#print axioms finite_width_eight\n#print axioms source_width_eight_impossible\n\nend W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\n",
+      "relative_source": "P196/W20ScalarT240/Terminal2ElevenFourThirteenLowEighthAlgebra.lean",
+      "imports": [
+        "P196.W20ScalarT240.Terminal76BoundaryAlgebra"
+      ],
+      "options": [
+        "autoImplicit false",
+        "Elab.async false",
+        "maxHeartbeats 8000000",
+        "maxRecDepth 10000"
+      ],
+      "literal_ordered_audits": [
+        "#print axioms finite_eighth",
+        "#print axioms eighth_values",
+        "#print axioms finite_width_eight",
+        "#print axioms source_width_eight_impossible"
+      ],
+      "status": "SOURCE_ONLY_UNINVOKED_OUTSIDE_NATIVE57_CANDIDATE82",
+      "audits": [
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_eighth",
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.eighth_values",
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_width_eight",
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.source_width_eight_impossible"
+      ]
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthActual",
+      "source": {
+        "git_blob": "64ada411c5af5bc1155c6ba2ccf9516e3bf6030b",
+        "bytes": 11101,
+        "sha256": "f419ca403f0a03c115bfa4ed0800081f1f02f12e6a094269cfaa7d92784a9507"
+      },
+      "full_source": "import P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra\nimport P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual\n\nnamespace W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\nopen ExceptionalPrefix ActualPrefixForward Terminal76Boundary ColumnNormalization\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 10000\n\nabbrev Q (rows : List (List Nat)) (base s : Nat) : List Nat :=\n  rows.getD (base+s) []\n\nprivate abbrev take_value := p196TwoElevenFourThirteenTakeValue\nprivate abbrev take_succ_getD := p196TwoElevenFourThirteenTakeSucc\nprivate abbrev actual_edge := p196FiveFourteenEdge\n\nstructure ActualProfile (width : Nat) (rows : List (List Nat))\n    (base p z t x u n : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 : Fin 2) : Prop where\n  prior : Terminal2ElevenFourThirteenLowSeventh.ActualProfile width rows base p z t x u\n    b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4\n  width_nine : 9≤width\n  value : n=(Q rows base 2).getD 7 0\n  bound : n≤18\n  entry : (Q rows base 2).take 8=[3,9,11,p,1,9,u,n]\n  G2cut : G2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 8\n  G3cut : G3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 8\n  G4cut : G4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 8\n  link2 : F2.val=(n+G2.val)/10\n  link3 : F3.val=((row3 p u n G2.val).getD 7 0+G3.val)/10\n  link4 : F4.val=((row4 p u n G2.val G3.val).getD 7 0+G4.val)/10\n  image2 : (Q rows base 3).take 8=\n    (step 2 ((Q rows base 2).take 8) G2.val).take 8\n  image3 : (Q rows base 4).take 8=\n    (step 3 ((Q rows base 3).take 8) G3.val).take 8\n  image4 : (Q rows base 5).take 7=\n    (step 4 ((Q rows base 4).take 8) G4.val).take 7\n  q3 : (Q rows base 3).take 8=row3 p u n G2.val\n  q4 : (Q rows base 4).take 8=row4 p u n G2.val G3.val\n  q5 : (Q rows base 5).take 7=row5 p u n G2.val G3.val G4.val\n  gates : Gates p u n G2.val G3.val G4.val\n  selected : SourcePort u n ∧\n    2≤(row5 p u n G2.val G3.val G4.val).getD 6 0 ∧\n    (row5 p u n G2.val G3.val G4.val).getD 6 0≤8\n  source_port : SourcePort u n\n  phase5_seventh_bounds : 2≤(Q rows base 5).getD 6 0 ∧\n    (Q rows base 5).getD 6 0≤8\n\ntheorem profile_low_eighth\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (p z t x u : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 : Fin 2)\n    (old : Terminal2ElevenFourThirteenLowSeventh.ActualProfile width rows base p z t x u\n      b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4) :\n    ∃ n : Nat, ∃ G2 G3 G4 : Fin 2,\n      ActualProfile width rows base p z t x u n b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 := by\n  have hw8 : 8≤width := old.width_eight\n  have hp : p=4 ∨ p=13 := old.prior.prior.prior.source_choices\n  have hu : u=11 ∨ u=15 := by\n    have port := old.source_port\n    rcases port with ⟨eleven,_⟩ | ⟨fifteen,_⟩\n    · exact Or.inl eleven\n    · exact Or.inr fifteen\n  have ports2 := edge_ports width (base+2) _ _\n    (actual_edge width rows hc (base+2) (by omega))\n  have len2 : (Q rows base 2).length=width := ports2.1\n  let n := (Q rows base 2).getD 7 0\n  have entry : (Q rows base 2).take 8=[3,9,11,p,1,9,u,n] := by\n    calc\n      _ = (Q rows base 2).take 7++[n] :=\n        take_succ_getD _ 7 (by rw [len2]; omega)\n      _ = [3,9,11,p,1,9,u,n] := by rw [old.entry]; rfl\n  have nb : n≤18 := ports2.2.2.1 n\n    (List.mem_of_mem_take (by rw [entry]; simp))\n  obtain ⟨G2,G2cut,out2⟩ := ActualPrefixForward.caps_forward_prefix\n    width rows hc base hb 2 (by decide) 8 (by decide) hw8 8 (by decide)\n  change G2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 8 at G2cut\n  change (Q rows base 3).take 8=\n    (step 2 ((Q rows base 2).take 8) G2.val).take 8 at out2\n  have q3 : (Q rows base 3).take 8=row3 p u n G2.val := by\n    simpa only [entry,row3] using out2\n  obtain ⟨G3,G3cut,out3⟩ := ActualPrefixForward.caps_forward_prefix\n    width rows hc base hb 3 (by decide) 8 (by decide) hw8 8 (by decide)\n  change G3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 8 at G3cut\n  change (Q rows base 4).take 8=\n    (step 3 ((Q rows base 3).take 8) G3.val).take 8 at out3\n  have q4 : (Q rows base 4).take 8=row4 p u n G2.val G3.val := by\n    simpa only [q3,row4] using out3\n  obtain ⟨G4,G4cut,out4⟩ := ActualPrefixForward.caps_forward_prefix\n    width rows hc base hb 4 (by decide) 8 (by decide) hw8 7 (by decide)\n  change G4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 8 at G4cut\n  change (Q rows base 5).take 7=\n    (step 4 ((Q rows base 4).take 8) G4.val).take 7 at out4\n  have q5 : (Q rows base 5).take 7=row5 p u n G2.val G3.val G4.val := by\n    simpa only [q4,row5] using out4\n  have crop3 : (Q rows base 3).take 7=(row3 p u n G2.val).take 7 := by\n    have cropped := congrArg (fun q : List Nat => q.take 7) q3\n    simpa only [List.take_take] using cropped\n  have crop4 : (Q rows base 4).take 7=(row4 p u n G2.val G3.val).take 7 := by\n    have cropped := congrArg (fun q : List Nat => q.take 7) q4\n    simpa only [List.take_take] using cropped\n  have crop5 : (Q rows base 5).take 6=(row5 p u n G2.val G3.val G4.val).take 6 := by\n    have cropped := congrArg (fun q : List Nat => q.take 6) q5\n    simpa only [List.take_take] using cropped\n  have gates : Gates p u n G2.val G3.val G4.val :=\n    ⟨crop3.symm.trans old.q3,crop4.symm.trans old.q4,crop5.symm.trans old.q5⟩\n  have picked := eighth_values p u n hp hu nb G2 G3 G4 gates\n  have rec2 := highCarryAt_eq (Q rows base 2) (scalarCarry (base+2)) 7\n    (by rw [len2]; omega)\n  change highCarryAt (Q rows base 2) (scalarCarry (base+2)) 7=\n    (n+highCarryAt (Q rows base 2) (scalarCarry (base+2)) 8)/10 at rec2\n  rw [←old.F2cut,←G2cut] at rec2\n  have len3 : (Q rows base 3).length=width :=\n    (caps_head_data width rows hc (base+3) (by omega)).source_length\n  have rec3 := highCarryAt_eq (Q rows base 3) (scalarCarry (base+3)) 7\n    (by rw [len3]; omega)\n  change highCarryAt (Q rows base 3) (scalarCarry (base+3)) 7=\n    ((Q rows base 3).getD 7 0+highCarryAt (Q rows base 3) (scalarCarry (base+3)) 8)/10 at rec3\n  rw [take_value _ _ 8 7 (by decide) q3,←old.F3cut,←G3cut] at rec3\n  have len4 : (Q rows base 4).length=width :=\n    (caps_head_data width rows hc (base+4) (by omega)).source_length\n  have rec4 := highCarryAt_eq (Q rows base 4) (scalarCarry (base+4)) 7\n    (by rw [len4]; omega)\n  change highCarryAt (Q rows base 4) (scalarCarry (base+4)) 7=\n    ((Q rows base 4).getD 7 0+highCarryAt (Q rows base 4) (scalarCarry (base+4)) 8)/10 at rec4\n  rw [take_value _ _ 8 7 (by decide) q4,←old.F4cut,←G4cut] at rec4\n  have last5 : (Q rows base 5).getD 6 0=\n      (row5 p u n G2.val G3.val G4.val).getD 6 0 :=\n    take_value _ _ 7 6 (by decide) q5\n  have seventh_bounds : 2≤(Q rows base 5).getD 6 0 ∧\n      (Q rows base 5).getD 6 0≤8 := by\n    rw [last5]\n    exact picked.2\n  have hw9 : 9≤width := by\n    by_cases wide : 9≤width\n    · exact wide\n    · have width8 : width=8 := by omega\n      have physical2 := caps_scalar_tail width rows hc (base+2) (by omega)\n      have tail2 : n=scalar (base+2) := by\n        simpa only [tailDigit,width8] using physical2\n      have physical3 := caps_scalar_tail width rows hc (base+3) (by omega)\n      have tail3actual : (Q rows base 3).getD 7 0=scalar (base+3) := by\n        simpa only [tailDigit,width8] using physical3\n      have last3 : (Q rows base 3).getD 7 0=(row3 p u n G2.val).getD 7 0 :=\n        take_value _ _ 8 7 (by decide) q3\n      have tail3 : (row3 p u n G2.val).getD 7 0=scalar (base+3) :=\n        last3.symm.trans tail3actual\n      exact False.elim (source_width_eight_impossible base p u n\n        hb hp hu G2 G3 G4 gates tail2 tail3)\n  refine ⟨n,G2,G3,G4,?_⟩\n  exact {\n    prior := old\n    width_nine := hw9\n    value := rfl\n    bound := nb\n    entry := entry\n    G2cut := G2cut\n    G3cut := G3cut\n    G4cut := G4cut\n    link2 := rec2\n    link3 := rec3\n    link4 := rec4\n    image2 := out2\n    image3 := out3\n    image4 := out4\n    q3 := q3\n    q4 := q4\n    q5 := q5\n    gates := gates\n    selected := picked\n    source_port := picked.1\n    phase5_seventh_bounds := seventh_bounds }\n\ntheorem caps_phase2_eleven_four_thirteen_low_eighth_profile\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160)\n    (p : Nat) (hp : p=4 ∨ p=13)\n    (entry : (Q rows base 2).take 4=[3,9,11,p])\n    (five : (Q rows base 11).take 3=[1,7,5]) :\n    ∃ z t x u n : Nat, ∃ b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 : Fin 2,\n      ActualProfile width rows base p z t x u n b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 := by\n  obtain ⟨z,t,x,u,b,c,d,B,C,D,p5,p6,p7,p8,a5,b6,c7,d8,e9,f10,A2,A3,A4,A5,A6,A7,A8,A9,A10,l5,l6,l7,l8,l9,l10,E2,E3,E4,E5,E6,E7,E8,E9,E10,F2,F3,F4,old⟩ :=\n    Terminal2ElevenFourThirteenLowSeventh.caps_phase2_eleven_four_thirteen_low_seventh_profile\n      width rows hc base hb p hp entry five\n  obtain ⟨n,G2,G3,G4,full⟩ :=\n    profile_low_eighth width rows hc base hb p z t x u b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 old\n  exact ⟨z,t,x,u,n,b,c,d,B,C,D,p5,p6,p7,p8,a5,b6,c7,d8,e9,f10,A2,A3,A4,A5,A6,A7,A8,A9,A10,l5,l6,l7,l8,l9,l10,E2,E3,E4,E5,E6,E7,E8,E9,E10,F2,F3,F4,G2,G3,G4,full⟩\n\ntheorem caps_phase2_eleven_four_thirteen_low_eighth_values\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160)\n    (p : Nat) (hp : p=4 ∨ p=13)\n    (entry : (Q rows base 2).take 4=[3,9,11,p])\n    (five : (Q rows base 11).take 3=[1,7,5]) :\n    9≤width ∧\n    SourcePort ((Q rows base 2).getD 6 0) ((Q rows base 2).getD 7 0) ∧\n    2≤(Q rows base 5).getD 6 0 ∧ (Q rows base 5).getD 6 0≤8 := by\n  obtain ⟨z,t,x,u,n,b,c,d,B,C,D,p5,p6,p7,p8,a5,b6,c7,d8,e9,f10,A2,A3,A4,A5,A6,A7,A8,A9,A10,l5,l6,l7,l8,l9,l10,E2,E3,E4,E5,E6,E7,E8,E9,E10,F2,F3,F4,G2,G3,G4,full⟩ :=\n    caps_phase2_eleven_four_thirteen_low_eighth_profile width rows hc base hb p hp entry five\n  refine ⟨full.width_nine,?_,full.phase5_seventh_bounds.1,full.phase5_seventh_bounds.2⟩\n  simpa only [full.prior.value,full.value] using full.source_port\n\n#print axioms profile_low_eighth\n#print axioms caps_phase2_eleven_four_thirteen_low_eighth_profile\n#print axioms caps_phase2_eleven_four_thirteen_low_eighth_values\nend W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\n",
+      "relative_source": "P196/W20ScalarT240/Terminal2ElevenFourThirteenLowEighthActual.lean",
+      "imports": [
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra",
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual"
+      ],
+      "options": [
+        "autoImplicit false",
+        "Elab.async false",
+        "maxHeartbeats 8000000",
+        "maxRecDepth 10000"
+      ],
+      "literal_ordered_audits": [
+        "#print axioms profile_low_eighth",
+        "#print axioms caps_phase2_eleven_four_thirteen_low_eighth_profile",
+        "#print axioms caps_phase2_eleven_four_thirteen_low_eighth_values"
+      ],
+      "status": "SOURCE_ONLY_UNINVOKED_OUTSIDE_NATIVE57_CANDIDATE82",
+      "audits": [
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.profile_low_eighth",
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_profile",
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_values"
+      ]
+    }
+  ],
+  "canonical": {
+    "registry": {
+      "git_blob": "b894b46a7d516ec40633360ee2babe7257d90ca4",
+      "bytes": 1852057,
+      "sha256": "6de318839468a267f0df5d598baa3f3f402e86d2bf461a612b92867410c24079"
+    },
+    "ledger": {
+      "git_blob": "d8c6b35c94f6149971215e36a68706c5a4939c66",
+      "bytes": 89909,
+      "sha256": "797786b823a15ef5924a44795c6e7028c2241b5c7ffbdc4a248888fde2d1254a"
+    },
+    "record": {
+      "git_blob": "af2845c282901491e78079ad0f732d22f01b4ccd",
+      "bytes": 131838,
+      "sha256": "1d4ab5cc86aac396211499c8a6b003356379f81613e78deb51d5d1e0f96c6bbe"
+    },
+    "root_selection": {
+      "git_blob": "1ee4ef24d031dc85e2962e3148ffa643f5f5f97e",
+      "bytes": 97877,
+      "sha256": "0d51e314c7f1526a46c2da1ebb0985eca1b4b71512a6213e2417606b09bf3393"
+    }
+  },
+  "review_scope": "Complete new Actual and unchanged PURE source reading; exact current declarations, original caller, actual8/8/7 crops, distinct old7/fresh8 cuts, internal width9; no certificate evaluation.",
+  "full_subject_sources": [
+    {
+      "source": {
+        "git_blob": "0409b0c9ec81d5354785f993bee2b12bd199d83b",
+        "bytes": 3781,
+        "sha256": "1c000458b7105854f142f8c3654bfe5dc5de58adf9a6217c0cbe93effa8d53f5"
+      },
+      "full_source": "import P196.W20ScalarT240.Terminal76BoundaryAlgebra\n\nnamespace W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\nopen Terminal76Boundary\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 10000\n\ndef pValue (p : Fin 2) : Nat := if p.val=0 then 4 else 13\ndef uValue (u : Fin 2) : Nat := if u.val=0 then 11 else 15\ndef row3 (p u n a : Nat) : List Nat :=\n  (step 2 [3,9,11,p,1,9,u,n] a).take 8\ndef row4 (p u n a b : Nat) : List Nat :=\n  (step 3 (row3 p u n a) b).take 8\ndef row5 (p u n a b c : Nat) : List Nat :=\n  (step 4 (row4 p u n a b) c).take 7\n\ndef Gates (p u n a b c : Nat) : Prop :=\n  (row3 p u n a).take 7=[9,13,1,6,5,11,if u=11 then 1 else 5] ∧\n  (row4 p u n a b).take 7=[0,7,3,12,11,2,if u=11 then 3 else 12] ∧\n  (row5 p u n a b c).take 6=[7,10,6,5,4,5]\n\ndef SourcePort (u n : Nat) : Prop :=\n  (u=11 ∧ (n=0 ∨ n=3 ∨ n=4 ∨ n=5 ∨ n=9 ∨ n=12 ∨ n=13 ∨ n=14)) ∨\n  (u=15 ∧ (n=3 ∨ n=4 ∨ n=5 ∨ n=6 ∨ n=8 ∨ n=12 ∨ n=13 ∨ n=14 ∨ n=15 ∨ n=17 ∨ n=18))\n\nprivate instance gatesDecidable (p u n a b c : Nat) : Decidable (Gates p u n a b c) := by\n  unfold Gates\n  infer_instance\nprivate instance portDecidable (u n : Nat) : Decidable (SourcePort u n) := by\n  unfold SourcePort\n  infer_instance\n\ntheorem finite_eighth :\n    ∀ p u : Fin 2, ∀ n : Fin 19, ∀ a b c : Fin 2,\n      Gates (pValue p) (uValue u) n.val a.val b.val c.val →\n      SourcePort (uValue u) n.val ∧\n      2≤(row5 (pValue p) (uValue u) n.val a.val b.val c.val).getD 6 0 ∧\n      (row5 (pValue p) (uValue u) n.val a.val b.val c.val).getD 6 0≤8 := by\n  decide\n\ntheorem eighth_values (p u n : Nat) (hp : p=4 ∨ p=13)\n    (hu : u=11 ∨ u=15) (hn : n≤18) (a b c : Fin 2)\n    (gates : Gates p u n a.val b.val c.val) :\n    SourcePort u n ∧\n    2≤(row5 p u n a.val b.val c.val).getD 6 0 ∧\n    (row5 p u n a.val b.val c.val).getD 6 0≤8 := by\n  rcases hp with rfl | rfl <;> rcases hu with rfl | rfl\n  · exact finite_eighth 0 0 ⟨n,by omega⟩ a b c gates\n  · exact finite_eighth 0 1 ⟨n,by omega⟩ a b c gates\n  · exact finite_eighth 1 0 ⟨n,by omega⟩ a b c gates\n  · exact finite_eighth 1 1 ⟨n,by omega⟩ a b c gates\n\ntheorem finite_width_eight :\n    ∀ k : Fin 3, ∀ p u : Fin 2, ∀ a b c : Fin 2,\n      Gates (pValue p) (uValue u) (scalar (80*k.val+2)) a.val b.val c.val →\n      (row3 (pValue p) (uValue u) (scalar (80*k.val+2)) a.val).getD 7 0=\n        scalar (80*k.val+3) →\n      False := by\n  decide\n\ntheorem source_width_eight_impossible (base p u n : Nat)\n    (hb : base=0 ∨ base=80 ∨ base=160) (hp : p=4 ∨ p=13)\n    (hu : u=11 ∨ u=15) (a b c : Fin 2)\n    (gates : Gates p u n a.val b.val c.val)\n    (tail2 : n=scalar (base+2))\n    (tail3 : (row3 p u n a.val).getD 7 0=scalar (base+3)) :\n    False := by\n  rw [tail2] at gates tail3\n  rcases hb with rfl | rfl | rfl <;>\n    rcases hp with rfl | rfl <;> rcases hu with rfl | rfl\n  · exact finite_width_eight 0 0 0 a b c gates tail3\n  · exact finite_width_eight 0 0 1 a b c gates tail3\n  · exact finite_width_eight 0 1 0 a b c gates tail3\n  · exact finite_width_eight 0 1 1 a b c gates tail3\n  · exact finite_width_eight 1 0 0 a b c gates tail3\n  · exact finite_width_eight 1 0 1 a b c gates tail3\n  · exact finite_width_eight 1 1 0 a b c gates tail3\n  · exact finite_width_eight 1 1 1 a b c gates tail3\n  · exact finite_width_eight 2 0 0 a b c gates tail3\n  · exact finite_width_eight 2 0 1 a b c gates tail3\n  · exact finite_width_eight 2 1 0 a b c gates tail3\n  · exact finite_width_eight 2 1 1 a b c gates tail3\n\n#print axioms finite_eighth\n#print axioms eighth_values\n#print axioms finite_width_eight\n#print axioms source_width_eight_impossible\n\nend W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\n"
+    },
+    {
+      "source": {
+        "git_blob": "64ada411c5af5bc1155c6ba2ccf9516e3bf6030b",
+        "bytes": 11101,
+        "sha256": "f419ca403f0a03c115bfa4ed0800081f1f02f12e6a094269cfaa7d92784a9507"
+      },
+      "full_source": "import P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra\nimport P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual\n\nnamespace W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\nopen ExceptionalPrefix ActualPrefixForward Terminal76Boundary ColumnNormalization\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 10000\n\nabbrev Q (rows : List (List Nat)) (base s : Nat) : List Nat :=\n  rows.getD (base+s) []\n\nprivate abbrev take_value := p196TwoElevenFourThirteenTakeValue\nprivate abbrev take_succ_getD := p196TwoElevenFourThirteenTakeSucc\nprivate abbrev actual_edge := p196FiveFourteenEdge\n\nstructure ActualProfile (width : Nat) (rows : List (List Nat))\n    (base p z t x u n : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 : Fin 2) : Prop where\n  prior : Terminal2ElevenFourThirteenLowSeventh.ActualProfile width rows base p z t x u\n    b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4\n  width_nine : 9≤width\n  value : n=(Q rows base 2).getD 7 0\n  bound : n≤18\n  entry : (Q rows base 2).take 8=[3,9,11,p,1,9,u,n]\n  G2cut : G2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 8\n  G3cut : G3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 8\n  G4cut : G4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 8\n  link2 : F2.val=(n+G2.val)/10\n  link3 : F3.val=((row3 p u n G2.val).getD 7 0+G3.val)/10\n  link4 : F4.val=((row4 p u n G2.val G3.val).getD 7 0+G4.val)/10\n  image2 : (Q rows base 3).take 8=\n    (step 2 ((Q rows base 2).take 8) G2.val).take 8\n  image3 : (Q rows base 4).take 8=\n    (step 3 ((Q rows base 3).take 8) G3.val).take 8\n  image4 : (Q rows base 5).take 7=\n    (step 4 ((Q rows base 4).take 8) G4.val).take 7\n  q3 : (Q rows base 3).take 8=row3 p u n G2.val\n  q4 : (Q rows base 4).take 8=row4 p u n G2.val G3.val\n  q5 : (Q rows base 5).take 7=row5 p u n G2.val G3.val G4.val\n  gates : Gates p u n G2.val G3.val G4.val\n  selected : SourcePort u n ∧\n    2≤(row5 p u n G2.val G3.val G4.val).getD 6 0 ∧\n    (row5 p u n G2.val G3.val G4.val).getD 6 0≤8\n  source_port : SourcePort u n\n  phase5_seventh_bounds : 2≤(Q rows base 5).getD 6 0 ∧\n    (Q rows base 5).getD 6 0≤8\n\ntheorem profile_low_eighth\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (p z t x u : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 : Fin 2)\n    (old : Terminal2ElevenFourThirteenLowSeventh.ActualProfile width rows base p z t x u\n      b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4) :\n    ∃ n : Nat, ∃ G2 G3 G4 : Fin 2,\n      ActualProfile width rows base p z t x u n b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 := by\n  have hw8 : 8≤width := old.width_eight\n  have hp : p=4 ∨ p=13 := old.prior.prior.prior.source_choices\n  have hu : u=11 ∨ u=15 := by\n    have port := old.source_port\n    rcases port with ⟨eleven,_⟩ | ⟨fifteen,_⟩\n    · exact Or.inl eleven\n    · exact Or.inr fifteen\n  have ports2 := edge_ports width (base+2) _ _\n    (actual_edge width rows hc (base+2) (by omega))\n  have len2 : (Q rows base 2).length=width := ports2.1\n  let n := (Q rows base 2).getD 7 0\n  have entry : (Q rows base 2).take 8=[3,9,11,p,1,9,u,n] := by\n    calc\n      _ = (Q rows base 2).take 7++[n] :=\n        take_succ_getD _ 7 (by rw [len2]; omega)\n      _ = [3,9,11,p,1,9,u,n] := by rw [old.entry]; rfl\n  have nb : n≤18 := ports2.2.2.1 n\n    (List.mem_of_mem_take (by rw [entry]; simp))\n  obtain ⟨G2,G2cut,out2⟩ := ActualPrefixForward.caps_forward_prefix\n    width rows hc base hb 2 (by decide) 8 (by decide) hw8 8 (by decide)\n  change G2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 8 at G2cut\n  change (Q rows base 3).take 8=\n    (step 2 ((Q rows base 2).take 8) G2.val).take 8 at out2\n  have q3 : (Q rows base 3).take 8=row3 p u n G2.val := by\n    simpa only [entry,row3] using out2\n  obtain ⟨G3,G3cut,out3⟩ := ActualPrefixForward.caps_forward_prefix\n    width rows hc base hb 3 (by decide) 8 (by decide) hw8 8 (by decide)\n  change G3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 8 at G3cut\n  change (Q rows base 4).take 8=\n    (step 3 ((Q rows base 3).take 8) G3.val).take 8 at out3\n  have q4 : (Q rows base 4).take 8=row4 p u n G2.val G3.val := by\n    simpa only [q3,row4] using out3\n  obtain ⟨G4,G4cut,out4⟩ := ActualPrefixForward.caps_forward_prefix\n    width rows hc base hb 4 (by decide) 8 (by decide) hw8 7 (by decide)\n  change G4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 8 at G4cut\n  change (Q rows base 5).take 7=\n    (step 4 ((Q rows base 4).take 8) G4.val).take 7 at out4\n  have q5 : (Q rows base 5).take 7=row5 p u n G2.val G3.val G4.val := by\n    simpa only [q4,row5] using out4\n  have crop3 : (Q rows base 3).take 7=(row3 p u n G2.val).take 7 := by\n    have cropped := congrArg (fun q : List Nat => q.take 7) q3\n    simpa only [List.take_take] using cropped\n  have crop4 : (Q rows base 4).take 7=(row4 p u n G2.val G3.val).take 7 := by\n    have cropped := congrArg (fun q : List Nat => q.take 7) q4\n    simpa only [List.take_take] using cropped\n  have crop5 : (Q rows base 5).take 6=(row5 p u n G2.val G3.val G4.val).take 6 := by\n    have cropped := congrArg (fun q : List Nat => q.take 6) q5\n    simpa only [List.take_take] using cropped\n  have gates : Gates p u n G2.val G3.val G4.val :=\n    ⟨crop3.symm.trans old.q3,crop4.symm.trans old.q4,crop5.symm.trans old.q5⟩\n  have picked := eighth_values p u n hp hu nb G2 G3 G4 gates\n  have rec2 := highCarryAt_eq (Q rows base 2) (scalarCarry (base+2)) 7\n    (by rw [len2]; omega)\n  change highCarryAt (Q rows base 2) (scalarCarry (base+2)) 7=\n    (n+highCarryAt (Q rows base 2) (scalarCarry (base+2)) 8)/10 at rec2\n  rw [←old.F2cut,←G2cut] at rec2\n  have len3 : (Q rows base 3).length=width :=\n    (caps_head_data width rows hc (base+3) (by omega)).source_length\n  have rec3 := highCarryAt_eq (Q rows base 3) (scalarCarry (base+3)) 7\n    (by rw [len3]; omega)\n  change highCarryAt (Q rows base 3) (scalarCarry (base+3)) 7=\n    ((Q rows base 3).getD 7 0+highCarryAt (Q rows base 3) (scalarCarry (base+3)) 8)/10 at rec3\n  rw [take_value _ _ 8 7 (by decide) q3,←old.F3cut,←G3cut] at rec3\n  have len4 : (Q rows base 4).length=width :=\n    (caps_head_data width rows hc (base+4) (by omega)).source_length\n  have rec4 := highCarryAt_eq (Q rows base 4) (scalarCarry (base+4)) 7\n    (by rw [len4]; omega)\n  change highCarryAt (Q rows base 4) (scalarCarry (base+4)) 7=\n    ((Q rows base 4).getD 7 0+highCarryAt (Q rows base 4) (scalarCarry (base+4)) 8)/10 at rec4\n  rw [take_value _ _ 8 7 (by decide) q4,←old.F4cut,←G4cut] at rec4\n  have last5 : (Q rows base 5).getD 6 0=\n      (row5 p u n G2.val G3.val G4.val).getD 6 0 :=\n    take_value _ _ 7 6 (by decide) q5\n  have seventh_bounds : 2≤(Q rows base 5).getD 6 0 ∧\n      (Q rows base 5).getD 6 0≤8 := by\n    rw [last5]\n    exact picked.2\n  have hw9 : 9≤width := by\n    by_cases wide : 9≤width\n    · exact wide\n    · have width8 : width=8 := by omega\n      have physical2 := caps_scalar_tail width rows hc (base+2) (by omega)\n      have tail2 : n=scalar (base+2) := by\n        simpa only [tailDigit,width8] using physical2\n      have physical3 := caps_scalar_tail width rows hc (base+3) (by omega)\n      have tail3actual : (Q rows base 3).getD 7 0=scalar (base+3) := by\n        simpa only [tailDigit,width8] using physical3\n      have last3 : (Q rows base 3).getD 7 0=(row3 p u n G2.val).getD 7 0 :=\n        take_value _ _ 8 7 (by decide) q3\n      have tail3 : (row3 p u n G2.val).getD 7 0=scalar (base+3) :=\n        last3.symm.trans tail3actual\n      exact False.elim (source_width_eight_impossible base p u n\n        hb hp hu G2 G3 G4 gates tail2 tail3)\n  refine ⟨n,G2,G3,G4,?_⟩\n  exact {\n    prior := old\n    width_nine := hw9\n    value := rfl\n    bound := nb\n    entry := entry\n    G2cut := G2cut\n    G3cut := G3cut\n    G4cut := G4cut\n    link2 := rec2\n    link3 := rec3\n    link4 := rec4\n    image2 := out2\n    image3 := out3\n    image4 := out4\n    q3 := q3\n    q4 := q4\n    q5 := q5\n    gates := gates\n    selected := picked\n    source_port := picked.1\n    phase5_seventh_bounds := seventh_bounds }\n\ntheorem caps_phase2_eleven_four_thirteen_low_eighth_profile\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160)\n    (p : Nat) (hp : p=4 ∨ p=13)\n    (entry : (Q rows base 2).take 4=[3,9,11,p])\n    (five : (Q rows base 11).take 3=[1,7,5]) :\n    ∃ z t x u n : Nat, ∃ b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 : Fin 2,\n      ActualProfile width rows base p z t x u n b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 := by\n  obtain ⟨z,t,x,u,b,c,d,B,C,D,p5,p6,p7,p8,a5,b6,c7,d8,e9,f10,A2,A3,A4,A5,A6,A7,A8,A9,A10,l5,l6,l7,l8,l9,l10,E2,E3,E4,E5,E6,E7,E8,E9,E10,F2,F3,F4,old⟩ :=\n    Terminal2ElevenFourThirteenLowSeventh.caps_phase2_eleven_four_thirteen_low_seventh_profile\n      width rows hc base hb p hp entry five\n  obtain ⟨n,G2,G3,G4,full⟩ :=\n    profile_low_eighth width rows hc base hb p z t x u b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 old\n  exact ⟨z,t,x,u,n,b,c,d,B,C,D,p5,p6,p7,p8,a5,b6,c7,d8,e9,f10,A2,A3,A4,A5,A6,A7,A8,A9,A10,l5,l6,l7,l8,l9,l10,E2,E3,E4,E5,E6,E7,E8,E9,E10,F2,F3,F4,G2,G3,G4,full⟩\n\ntheorem caps_phase2_eleven_four_thirteen_low_eighth_values\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160)\n    (p : Nat) (hp : p=4 ∨ p=13)\n    (entry : (Q rows base 2).take 4=[3,9,11,p])\n    (five : (Q rows base 11).take 3=[1,7,5]) :\n    9≤width ∧\n    SourcePort ((Q rows base 2).getD 6 0) ((Q rows base 2).getD 7 0) ∧\n    2≤(Q rows base 5).getD 6 0 ∧ (Q rows base 5).getD 6 0≤8 := by\n  obtain ⟨z,t,x,u,n,b,c,d,B,C,D,p5,p6,p7,p8,a5,b6,c7,d8,e9,f10,A2,A3,A4,A5,A6,A7,A8,A9,A10,l5,l6,l7,l8,l9,l10,E2,E3,E4,E5,E6,E7,E8,E9,E10,F2,F3,F4,G2,G3,G4,full⟩ :=\n    caps_phase2_eleven_four_thirteen_low_eighth_profile width rows hc base hb p hp entry five\n  refine ⟨full.width_nine,?_,full.phase5_seventh_bounds.1,full.phase5_seventh_bounds.2⟩\n  simpa only [full.prior.value,full.value] using full.source_port\n\n#print axioms profile_low_eighth\n#print axioms caps_phase2_eleven_four_thirteen_low_eighth_profile\n#print axioms caps_phase2_eleven_four_thirteen_low_eighth_values\nend W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\n"
+    }
+  ],
+  "direct_complete_contracts": [
+    {
+      "module": "P196.W20ScalarT240.Terminal76BoundaryAlgebra",
+      "name": "step",
+      "qualified_name": "W20ScalarT240.Terminal76Boundary.step",
+      "kind": "def",
+      "visibility": "public",
+      "full_type": "def step (t : Nat) (q : List Nat) (c : Nat) : List Nat",
+      "full_declaration": "def step (t : Nat) (q : List Nat) (c : Nat) : List Nat :=\n  (partialRaw t q c).drop (advance t)\n",
+      "source": {
+        "git_blob": "3ad6a9a970c2d1efa4d80bacff92ecf5b22bf661",
+        "bytes": 2894,
+        "sha256": "3de8208efce844ad70f375e30eb5f8b8fb72c30d0a8d504026f503ddd1465940"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "38e770918bae134bf5977cd76f4f2fd06323d597",
+        "bytes": 96,
+        "sha256": "7b9338741d9bd34242adcfde74d4bbe4cda1f0b80a15970b1f48fd2d790f5ee9"
+      },
+      "declaration_git_blob": "38e770918bae134bf5977cd76f4f2fd06323d597",
+      "declaration_bytes": 96,
+      "declaration_sha256": "7b9338741d9bd34242adcfde74d4bbe4cda1f0b80a15970b1f48fd2d790f5ee9",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.ColumnNormalization",
+      "name": "edge_ports",
+      "qualified_name": "W20ScalarT240.ColumnNormalization.edge_ports",
+      "kind": "theorem",
+      "visibility": "public",
+      "full_type": "theorem edge_ports (width t : Nat) (src dst : List Nat)\n    (he : edgeB width t src dst = true) :\n    src.length = width ∧ dst.length = width ∧\n    (∀ x ∈ src, x ≤ 18) ∧\n    (∀ i, lowCarryAt src (leftLow t (cut t)) i ≤ 1) ∧\n    (∀ i, highCarryAt src (scalarCarry t) i ≤ 1) ∧\n    lowCarryAt src (leftLow t (cut t)) 0 = leftLow t (cut t) ∧\n    lowCarryAt src (leftLow t (cut t)) width = scalarCarry t ∧\n    highCarryAt src (scalarCarry t) 0 = leftHigh t (cut t) ∧\n    highCarryAt src (scalarCarry t) width = scalarCarry t",
+      "full_declaration": "theorem edge_ports (width t : Nat) (src dst : List Nat)\n    (he : edgeB width t src dst = true) :\n    src.length = width ∧ dst.length = width ∧\n    (∀ x ∈ src, x ≤ 18) ∧\n    (∀ i, lowCarryAt src (leftLow t (cut t)) i ≤ 1) ∧\n    (∀ i, highCarryAt src (scalarCarry t) i ≤ 1) ∧\n    lowCarryAt src (leftLow t (cut t)) 0 = leftLow t (cut t) ∧\n    lowCarryAt src (leftLow t (cut t)) width = scalarCarry t ∧\n    highCarryAt src (scalarCarry t) 0 = leftHigh t (cut t) ∧\n    highCarryAt src (scalarCarry t) width = scalarCarry t := by\n  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he\n  rcases he with ⟨⟨⟨⟨⟨⟨⟨_hw, hs⟩, hd⟩, hb⟩, _hbd⟩, hlo⟩, hhi⟩, _hout⟩\n  have hbound : ∀ x ∈ src, x ≤ 18 := by\n    simpa only [List.all_eq_true, decide_eq_true_eq] using hb\n  refine ⟨hs, hd, hbound, ?_, ?_, lowCarryAt_zero _ _, ?_, ?_, ?_⟩\n  · intro i\n    exact lowCarryAt_le_one src _ i hbound (leftLow_le_one _ _)\n  · intro i\n    exact highCarryAt_le_one src _ i hbound (scalarCarry_le_one _)\n  · simpa only [← hs, lowCarryAt_length] using hlo\n  · simpa only [highCarryAt_zero] using hhi\n  · rw [← hs, highCarryAt_length]\n",
+      "source": {
+        "git_blob": "cfdebe634cd209b4b2d14224c280c69b395cac4c",
+        "bytes": 7167,
+        "sha256": "3b4d28ae7b05ff0e53432491a064ba14cbde380b9a3faec855a2b92a8a5e09c0"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "6e400152c88610acc5e5b574095c14ee9090653d",
+        "bytes": 1189,
+        "sha256": "ba21917050a350c6a931e269cf77c55248ee08f0703f34672753be70322b7ff5"
+      },
+      "declaration_git_blob": "6e400152c88610acc5e5b574095c14ee9090653d",
+      "declaration_bytes": 1189,
+      "declaration_sha256": "ba21917050a350c6a931e269cf77c55248ee08f0703f34672753be70322b7ff5",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.ColumnNormalization",
+      "name": "highCarryAt",
+      "qualified_name": "W20ScalarT240.ColumnNormalization.highCarryAt",
+      "kind": "def",
+      "visibility": "public",
+      "full_type": "def highCarryAt (q : List Nat) (c i : Nat) : Nat",
+      "full_declaration": "def highCarryAt (q : List Nat) (c i : Nat) : Nat :=\n  (norm (q.drop i).reverse c).2\n",
+      "source": {
+        "git_blob": "cfdebe634cd209b4b2d14224c280c69b395cac4c",
+        "bytes": 7167,
+        "sha256": "3b4d28ae7b05ff0e53432491a064ba14cbde380b9a3faec855a2b92a8a5e09c0"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "53c15f09397db90ab4ab52b2414ff4a60836e75e",
+        "bytes": 84,
+        "sha256": "c574139137b1050eda0e9d78f87a7d50b6870e686a21037c5359aeb464a2bf70"
+      },
+      "declaration_git_blob": "53c15f09397db90ab4ab52b2414ff4a60836e75e",
+      "declaration_bytes": 84,
+      "declaration_sha256": "c574139137b1050eda0e9d78f87a7d50b6870e686a21037c5359aeb464a2bf70",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.ColumnNormalization",
+      "name": "highCarryAt_eq",
+      "qualified_name": "W20ScalarT240.ColumnNormalization.highCarryAt_eq",
+      "kind": "theorem",
+      "visibility": "public",
+      "full_type": "theorem highCarryAt_eq (q : List Nat) (c i : Nat) (hi : i < q.length) :\n    highCarryAt q c i =\n      (q.getD i 0 + highCarryAt q c (i + 1)) / 10",
+      "full_declaration": "theorem highCarryAt_eq (q : List Nat) (c i : Nat) (hi : i < q.length) :\n    highCarryAt q c i =\n      (q.getD i 0 + highCarryAt q c (i + 1)) / 10 := by\n  induction q generalizing c i with\n  | nil => simp at hi\n  | cons x q ih =>\n      cases i with\n      | zero =>\n          change (norm (x :: q).reverse c).2 =\n            (x + (norm q.reverse c).2) / 10\n          rw [List.reverse_cons, norm_append_eq]\n          rfl\n      | succ i =>\n          have hi' : i < q.length := by\n            simpa only [List.length_cons, Nat.succ_lt_succ_iff] using hi\n          change highCarryAt q c i =\n            (q.getD i 0 + highCarryAt q c (i + 1)) / 10\n          exact ih c i hi'\n",
+      "source": {
+        "git_blob": "cfdebe634cd209b4b2d14224c280c69b395cac4c",
+        "bytes": 7167,
+        "sha256": "3b4d28ae7b05ff0e53432491a064ba14cbde380b9a3faec855a2b92a8a5e09c0"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "9003d661aace211e83a79947c593571abfd28326",
+        "bytes": 669,
+        "sha256": "0a246dfebdc4b7b3cb04718c35c22178f84ced47e5563de5d897df870b32893c"
+      },
+      "declaration_git_blob": "9003d661aace211e83a79947c593571abfd28326",
+      "declaration_bytes": 669,
+      "declaration_sha256": "0a246dfebdc4b7b3cb04718c35c22178f84ced47e5563de5d897df870b32893c",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.ActualPrefixForward",
+      "name": "caps_forward_prefix",
+      "qualified_name": "W20ScalarT240.ActualPrefixForward.caps_forward_prefix",
+      "kind": "theorem",
+      "visibility": "public",
+      "full_type": "theorem caps_forward_prefix\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)\n    (s : Nat) (hs : s ≤ 52) (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width)\n    (r : Nat) (hr : r ≤ k - advance s) :\n    ∃ c : Fin 2,\n      c.val = (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2 ∧\n      (rows.getD (b+(s+1)) []).take r =\n        forwardPrefix s ((rows.getD (b+s) []).take k) c.val r",
+      "full_declaration": "theorem caps_forward_prefix\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)\n    (s : Nat) (hs : s ≤ 52) (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width)\n    (r : Nat) (hr : r ≤ k - advance s) :\n    ∃ c : Fin 2,\n      c.val = (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2 ∧\n      (rows.getD (b+(s+1)) []).take r =\n        forwardPrefix s ((rows.getD (b+s) []).take k) c.val r := by\n  let inward := (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2\n  have he := caps_window_partial_edge width rows hc b hb s hs k hk0 hkw\n  have hf := partial_edge_forward s _ _ inward he\n  refine ⟨⟨inward, Nat.lt_succ_of_le hf.1⟩, rfl, ?_⟩\n  have cropped := congrArg (List.take r) hf.2\n  simpa only [forwardPrefix, List.take_take, Nat.min_eq_left hr] using cropped\n",
+      "source": {
+        "git_blob": "833866648ac7576893da7d2960736e2f97e4bd41",
+        "bytes": 3329,
+        "sha256": "1e5ae9cb640aafec06c432ef47e989a3483c7271fb0f829d3a065c6cc1aa4020"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "873ebff06af707d7b81b63b16e0cc1d92c2b54b2",
+        "bytes": 872,
+        "sha256": "d10fd59faca02a963572610d20b10326deb2180b816455d06c19dd7345814bd5"
+      },
+      "declaration_git_blob": "873ebff06af707d7b81b63b16e0cc1d92c2b54b2",
+      "declaration_bytes": 872,
+      "declaration_sha256": "d10fd59faca02a963572610d20b10326deb2180b816455d06c19dd7345814bd5",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.Tail",
+      "name": "caps_scalar_tail",
+      "qualified_name": "W20ScalarT240.caps_scalar_tail",
+      "kind": "theorem",
+      "visibility": "public",
+      "full_type": "theorem caps_scalar_tail (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows=true) (t : Nat) (ht : t<240) :\n    tailDigit width (rows.getD t [])=scalar t",
+      "full_declaration": "theorem caps_scalar_tail (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows=true) (t : Nat) (ht : t<240) :\n    tailDigit width (rows.getD t [])=scalar t := by\n  have he : ∀ i : Nat, i<240 →\n      edgeB width i (rows.getD i []) (rows.getD ((i+1)%240) [])=true := by\n    simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at h\n    intro i hi\n    exact (List.all_eq_true.mp h.2) i (List.mem_range.mpr hi)\n  have htwo : ∀ i : Nat, i<240 → i%4=2 →\n      tailDigit width (rows.getD i [])=scalar i := by\n    intro i hi hp\n    exact edge_tail_phase_two width i _ _ (he i hi) hp\n  have hone : ∀ i : Nat, i<240 → i%4=1 →\n      tailDigit width (rows.getD i [])=scalar i := by\n    intro i hi hp\n    exact (edge_tail_odd width i _ _ (he i hi) (by omega)\n      (htwo ((i+1)%240) (by omega) (by omega))).1\n  have hzero : ∀ i : Nat, i<240 → i%4=0 →\n      tailDigit width (rows.getD i [])=scalar i := by\n    intro i hi hp\n    exact edge_tail_phase_zero width i _ _ (he i hi) hp\n      (hone ((i+1)%240) (by omega) (by omega))\n  have hp : t%4=0 ∨ t%4=1 ∨ t%4=2 ∨ t%4=3 := by omega\n  rcases hp with hp|hp|hp|hp\n  · exact hzero t ht hp\n  · exact hone t ht hp\n  · exact htwo t ht hp\n  · exact (edge_tail_odd width t _ _ (he t ht) (by omega)\n      (hzero ((t+1)%240) (by omega) (by omega))).1\n",
+      "source": {
+        "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+        "bytes": 13202,
+        "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "90d33a346517b0fe4b1847ac8be52381477f1c4d",
+        "bytes": 1318,
+        "sha256": "07c527a4f099bdfba82ca6b878db512cd8fc34ac56bf74c4b5828e0064e77000"
+      },
+      "declaration_git_blob": "90d33a346517b0fe4b1847ac8be52381477f1c4d",
+      "declaration_bytes": 1318,
+      "declaration_sha256": "07c527a4f099bdfba82ca6b878db512cd8fc34ac56bf74c4b5828e0064e77000",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.Tail",
+      "name": "tailDigit",
+      "qualified_name": "W20ScalarT240.tailDigit",
+      "kind": "def",
+      "visibility": "public",
+      "full_type": "def tailDigit (width : Nat) (src : List Nat) : Nat",
+      "full_declaration": "def tailDigit (width : Nat) (src : List Nat) : Nat := src.getD (width-1) 0\n",
+      "source": {
+        "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+        "bytes": 13202,
+        "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "6932b1db757720b11e8dc643160b034d15f8dc89",
+        "bytes": 75,
+        "sha256": "9e369534205a9b1f426e8abdf28bc5e92e2b49da398956582115f018e77c9d61"
+      },
+      "declaration_git_blob": "6932b1db757720b11e8dc643160b034d15f8dc89",
+      "declaration_bytes": 75,
+      "declaration_sha256": "9e369534205a9b1f426e8abdf28bc5e92e2b49da398956582115f018e77c9d61",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.OuterHead",
+      "name": "caps_head_data",
+      "qualified_name": "W20ScalarT240.caps_head_data",
+      "kind": "theorem",
+      "visibility": "public",
+      "full_type": "theorem caps_head_data (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    HeadData width t (rows.getD t []) (rows.getD ((t + 1) % 240) [])",
+      "full_declaration": "theorem caps_head_data (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    HeadData width t (rows.getD t []) (rows.getD ((t + 1) % 240) []) := by\n  apply edge_head_data\n  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h\n  exact (List.all_eq_true.mp h.2) t (List.mem_range.mpr ht)\n",
+      "source": {
+        "git_blob": "77b486505348da592d8383aae5a6f94d5a94be3a",
+        "bytes": 5111,
+        "sha256": "4ea93dcd00bcd8de9c0477757e11f18b6df7d144461b054518ea58b21a522fba"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "ed9acb713ea693ffb55c436b5a06033e630bf7a5",
+        "bytes": 343,
+        "sha256": "7ebc16edc624ba5a3180d4f94c973b405a74b8fa45e07e45e66e8d043d8cda5d"
+      },
+      "declaration_git_blob": "ed9acb713ea693ffb55c436b5a06033e630bf7a5",
+      "declaration_bytes": 343,
+      "declaration_sha256": "7ebc16edc624ba5a3180d4f94c973b405a74b8fa45e07e45e66e8d043d8cda5d",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.Spec",
+      "name": "scalar",
+      "qualified_name": "W20ScalarT240.scalar",
+      "kind": "def",
+      "visibility": "public",
+      "full_type": "def scalar (t : Nat) : Nat",
+      "full_declaration": "def scalar (t : Nat) : Nat := ([8,16,14,10,2,4] : List Nat).getD (t % 6) 0\n",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "4d1a2159bf9a440413c34ef8586503fa09d36cdc",
+        "bytes": 75,
+        "sha256": "0bfa8cf4b9e96e1329419b47bf5941a6805d302b16ef8bc1bb8bbf2195c3d855"
+      },
+      "declaration_git_blob": "4d1a2159bf9a440413c34ef8586503fa09d36cdc",
+      "declaration_bytes": 75,
+      "declaration_sha256": "0bfa8cf4b9e96e1329419b47bf5941a6805d302b16ef8bc1bb8bbf2195c3d855",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.Spec",
+      "name": "scalarCarry",
+      "qualified_name": "W20ScalarT240.scalarCarry",
+      "kind": "def",
+      "visibility": "public",
+      "full_type": "def scalarCarry (t : Nat) : Nat",
+      "full_declaration": "def scalarCarry (t : Nat) : Nat := if 10 ≤ scalar t then 1 else 0\n",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "01013907538a15707909edbccc5d2dedcb65fc81",
+        "bytes": 68,
+        "sha256": "37df0e7ef32cf6df09aae27eb40bed7c4cdc7492cc1f26ee8370ee10b12c4c1d"
+      },
+      "declaration_git_blob": "01013907538a15707909edbccc5d2dedcb65fc81",
+      "declaration_bytes": 68,
+      "declaration_sha256": "37df0e7ef32cf6df09aae27eb40bed7c4cdc7492cc1f26ee8370ee10b12c4c1d",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual",
+      "name": "ActualProfile",
+      "qualified_name": "W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.ActualProfile",
+      "kind": "structure",
+      "visibility": "public",
+      "full_type": "structure ActualProfile (width : Nat) (rows : List (List Nat)) (base p z t x u : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 : Fin 2) : Prop where\n  prior : Terminal2ElevenFourThirteenLowSixth.ActualProfile width rows base p z t\n    b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4\n  later : Terminal5TenSixFourLowSixth.ActualProfile width rows base x\n    p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E5 E6 E7 E8 E9 E10\n  width_eight : 8≤width\n  value : u=(Q rows base 2).getD 6 0\n  bound : u≤18\n  entry : (Q rows base 2).take 7=[3,9,11,p,1,9,u]\n  F2cut : F2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 7\n  F3cut : F3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 7\n  F4cut : F4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 7\n  image2 : (Q rows base 3).take 7=(step 2 ((Q rows base 2).take 7) F2.val).take 7\n  image3 : (Q rows base 4).take 7=(step 3 ((Q rows base 3).take 7) F3.val).take 7\n  image4 : (Q rows base 5).take 6=(step 4 ((Q rows base 4).take 7) F4.val).take 6\n  gates : Gates p u F2.val F3.val F4.val\n  selected : Selection p u F2.val F3.val F4.val\n  source_port : SourcePort u F3.val\n  cut4_link : E4.val=F3.val\n  forced_later : x=5 ∧ E5.val=0 ∧ l6.val=1\n  q3 : (Q rows base 3).take 7=[9,13,1,6,5,11,if u=11 then 1 else 5]\n  q4 : (Q rows base 4).take 7=[0,7,3,12,11,2,if u=11 then 3 else 12]\n  q5 : (Q rows base 5).take 6=[7,10,6,5,4,5]\n",
+      "full_declaration": "structure ActualProfile (width : Nat) (rows : List (List Nat)) (base p z t x u : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 : Fin 2) : Prop where\n  prior : Terminal2ElevenFourThirteenLowSixth.ActualProfile width rows base p z t\n    b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4\n  later : Terminal5TenSixFourLowSixth.ActualProfile width rows base x\n    p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E5 E6 E7 E8 E9 E10\n  width_eight : 8≤width\n  value : u=(Q rows base 2).getD 6 0\n  bound : u≤18\n  entry : (Q rows base 2).take 7=[3,9,11,p,1,9,u]\n  F2cut : F2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 7\n  F3cut : F3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 7\n  F4cut : F4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 7\n  image2 : (Q rows base 3).take 7=(step 2 ((Q rows base 2).take 7) F2.val).take 7\n  image3 : (Q rows base 4).take 7=(step 3 ((Q rows base 3).take 7) F3.val).take 7\n  image4 : (Q rows base 5).take 6=(step 4 ((Q rows base 4).take 7) F4.val).take 6\n  gates : Gates p u F2.val F3.val F4.val\n  selected : Selection p u F2.val F3.val F4.val\n  source_port : SourcePort u F3.val\n  cut4_link : E4.val=F3.val\n  forced_later : x=5 ∧ E5.val=0 ∧ l6.val=1\n  q3 : (Q rows base 3).take 7=[9,13,1,6,5,11,if u=11 then 1 else 5]\n  q4 : (Q rows base 4).take 7=[0,7,3,12,11,2,if u=11 then 3 else 12]\n  q5 : (Q rows base 5).take 6=[7,10,6,5,4,5]\n",
+      "source": {
+        "git_blob": "ecfd080c4a12cc61917ccc924b478e14dc5a0425",
+        "bytes": 11669,
+        "sha256": "ea2f553ddf095a0d8cc25c0c36c21068b7d50f20cdc703f70c840cebebcec30d"
+      },
+      "declaration_identity": {
+        "git_blob": "3eb302effac3e881f1c024dee8e8868636f322b6",
+        "bytes": 1555,
+        "sha256": "9067b616d02bc785ff6e14af033618355f84bbb3c7d667a21ea8efe629c549be"
+      },
+      "source_status": "SOURCE_ONLY_UNINVOKED_OUTSIDE_NATIVE55",
+      "current_status": "ORIGINAL56_UNINVOKED_MISSING_ACCEPTED_SUPPLIER"
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhAlgebra",
+      "name": "SourcePort",
+      "qualified_name": "W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.SourcePort",
+      "kind": "def",
+      "visibility": "public",
+      "full_type": "def SourcePort (u b : Nat) : Prop",
+      "full_declaration": "def SourcePort (u b : Nat) : Prop :=\n  (u=11 ∧ b=0) ∨ (u=15 ∧ b=1)\n",
+      "source": {
+        "git_blob": "7ac14cb74b1d56707fa8a1bd7228a770efcd5faf",
+        "bytes": 2539,
+        "sha256": "67cc2c5c3d637dda7b3a6e6055c1f50a190b122d345f2994869f56b9756b3c73"
+      },
+      "declaration_identity": {
+        "git_blob": "8907377c9719e9d9d155e6fac6e5da8b2e22094e",
+        "bytes": 73,
+        "sha256": "0e78bfccbc9c50d1a86cb129dcdef899da6dad3f9a12f67412325994aa33a956"
+      },
+      "source_status": "SOURCE_ONLY_UNINVOKED_OUTSIDE_NATIVE55",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual",
+      "name": "caps_phase2_eleven_four_thirteen_low_seventh_profile",
+      "qualified_name": "W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.caps_phase2_eleven_four_thirteen_low_seventh_profile",
+      "kind": "theorem",
+      "visibility": "public",
+      "full_type": "theorem caps_phase2_eleven_four_thirteen_low_seventh_profile\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160)\n    (p : Nat) (hp : p=4 ∨ p=13)\n    (entry : (Q rows base 2).take 4=[3,9,11,p])\n    (five : (Q rows base 11).take 3=[1,7,5]) :\n    ∃ z t x u : Nat, ∃ b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 : Fin 2,\n      ActualProfile width rows base p z t x u b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4",
+      "full_declaration": "theorem caps_phase2_eleven_four_thirteen_low_seventh_profile\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160)\n    (p : Nat) (hp : p=4 ∨ p=13)\n    (entry : (Q rows base 2).take 4=[3,9,11,p])\n    (five : (Q rows base 11).take 3=[1,7,5]) :\n    ∃ z t x u : Nat, ∃ b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 : Fin 2,\n      ActualProfile width rows base p z t x u b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 := by\n  obtain ⟨b,c,d,B,C,D,z,t,p5,p6,p7,p8,a5,b6,c7,d8,e9,f10,A2,A3,A4,A5,A6,A7,A8,A9,A10,l5,l6,l7,l8,l9,l10,E2,E3,E4,old⟩ :=\n    Terminal2ElevenFourThirteenLowSixth.caps_phase2_eleven_four_thirteen_low_sixth_profile\n      width rows hc base hb p hp entry five\n  obtain ⟨x,u,E5,E6,E7,E8,E9,E10,F2,F3,F4,profile⟩ :=\n    profile_low_seventh width rows hc base hb p z t b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 old\n  exact ⟨z,t,x,u,b,c,d,B,C,D,p5,p6,p7,p8,a5,b6,c7,d8,e9,f10,A2,A3,A4,A5,A6,A7,A8,A9,A10,l5,l6,l7,l8,l9,l10,E2,E3,E4,E5,E6,E7,E8,E9,E10,F2,F3,F4,profile⟩\n",
+      "source": {
+        "git_blob": "ecfd080c4a12cc61917ccc924b478e14dc5a0425",
+        "bytes": 11669,
+        "sha256": "ea2f553ddf095a0d8cc25c0c36c21068b7d50f20cdc703f70c840cebebcec30d"
+      },
+      "declaration_identity": {
+        "git_blob": "639a911bbe7fc51ec884cac5c16e7c9fc1c1aadf",
+        "bytes": 1290,
+        "sha256": "f93fb033208469d83ffdee556eccca2f5ea535708ad5fe26f7b4c3ed0fc3a1b5"
+      },
+      "source_status": "SOURCE_ONLY_UNINVOKED_OUTSIDE_NATIVE55",
+      "current_status": "ORIGINAL56_UNINVOKED_MISSING_ACCEPTED_SUPPLIER"
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthActual",
+      "name": "ActualProfile",
+      "qualified_name": "W20ScalarT240.Terminal2ElevenFourThirteenLowSixth.ActualProfile",
+      "kind": "structure",
+      "visibility": "public",
+      "full_type": "structure ActualProfile (width : Nat) (rows : List (List Nat)) (base p z t : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 : Fin 2) : Prop where\n  prior : Terminal2ElevenSixFuture.FourThirteenProfile width rows base p z\n    b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10\n  low : A7.val=0\n  low_fifth : Terminal5TenSixLowFifth.ActualProfile width rows base\n    ((Q rows base 5).getD 4 0)\n    p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10\n  width_six : 6≤width\n  tval : t=(Q rows base 2).getD 5 0\n  t_bound : t≤18\n  source_six : (Q rows base 2).take 6=[3,9,11,p,z,t]\n  E2cut : E2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 6\n  E3cut : E3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 6\n  E4cut : E4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 6\n  old2_link : A2.val=(t+E2.val)/10\n  old3_link : A3.val=(x3 z t E2.val+E3.val)/10\n  old4_link : A4.val=(y4 (x3 z t E2.val) E3.val+E4.val)/10\n  middle_one : A3.val=1\n  image2 : (Q rows base 3).take 6=\n    (step 2 ((Q rows base 2).take 6) E2.val).take 6\n  image3 : (Q rows base 4).take 6=\n    (step 3 ((Q rows base 3).take 6) E3.val).take 6\n  image4 : (Q rows base 5).take 5=\n    (step 4 ((Q rows base 4).take 6) E4.val).take 5\n  q3 : (Q rows base 3).take 6=[9,13,1,6,5,x3 z t E2.val]\n  q4 : (Q rows base 4).take 6=[0,7,3,12,11,y4 (x3 z t E2.val) E3.val]\n  q5 : (Q rows base 5).take 5=[7,10,6,5,r5 (y4 (x3 z t E2.val) E3.val) E4.val]\n  selected : z=1 ∧ t=9 ∧ A2.val=1 ∧ E2.val=1 ∧\n    E3.val=0 ∧ A4.val=0 ∧ l5.val=0\n  literal_rows : (Q rows base 3).take 6=[9,13,1,6,5,11] ∧\n    (Q rows base 4).take 6=[0,7,3,12,11,2] ∧\n    (Q rows base 5).take 5=[7,10,6,5,4]\n",
+      "full_declaration": "structure ActualProfile (width : Nat) (rows : List (List Nat)) (base p z t : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 : Fin 2) : Prop where\n  prior : Terminal2ElevenSixFuture.FourThirteenProfile width rows base p z\n    b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10\n  low : A7.val=0\n  low_fifth : Terminal5TenSixLowFifth.ActualProfile width rows base\n    ((Q rows base 5).getD 4 0)\n    p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10\n  width_six : 6≤width\n  tval : t=(Q rows base 2).getD 5 0\n  t_bound : t≤18\n  source_six : (Q rows base 2).take 6=[3,9,11,p,z,t]\n  E2cut : E2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 6\n  E3cut : E3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 6\n  E4cut : E4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 6\n  old2_link : A2.val=(t+E2.val)/10\n  old3_link : A3.val=(x3 z t E2.val+E3.val)/10\n  old4_link : A4.val=(y4 (x3 z t E2.val) E3.val+E4.val)/10\n  middle_one : A3.val=1\n  image2 : (Q rows base 3).take 6=\n    (step 2 ((Q rows base 2).take 6) E2.val).take 6\n  image3 : (Q rows base 4).take 6=\n    (step 3 ((Q rows base 3).take 6) E3.val).take 6\n  image4 : (Q rows base 5).take 5=\n    (step 4 ((Q rows base 4).take 6) E4.val).take 5\n  q3 : (Q rows base 3).take 6=[9,13,1,6,5,x3 z t E2.val]\n  q4 : (Q rows base 4).take 6=[0,7,3,12,11,y4 (x3 z t E2.val) E3.val]\n  q5 : (Q rows base 5).take 5=[7,10,6,5,r5 (y4 (x3 z t E2.val) E3.val) E4.val]\n  selected : z=1 ∧ t=9 ∧ A2.val=1 ∧ E2.val=1 ∧\n    E3.val=0 ∧ A4.val=0 ∧ l5.val=0\n  literal_rows : (Q rows base 3).take 6=[9,13,1,6,5,11] ∧\n    (Q rows base 4).take 6=[0,7,3,12,11,2] ∧\n    (Q rows base 5).take 5=[7,10,6,5,4]\n",
+      "source": {
+        "git_blob": "5f54e4bcdd4d114856514e67287579a1f9ed9820",
+        "bytes": 14615,
+        "sha256": "3a19c381f6018292d41b33626eb48633dceb8c9fb1268494c896dd490942e4e8"
+      },
+      "source_status": "UNINVOKED_MISSING_ACCEPTED_SUPPLIER",
+      "declaration_identity": {
+        "git_blob": "4f56ef135487daf9a77be8fd39290cd95b67e5f6",
+        "bytes": 1762,
+        "sha256": "4a76c4b4963c5e61a23000d4b893f186f94a924dded7d89a090473d17108e161"
+      },
+      "declaration_git_blob": "4f56ef135487daf9a77be8fd39290cd95b67e5f6",
+      "declaration_bytes": 1762,
+      "declaration_sha256": "4a76c4b4963c5e61a23000d4b893f186f94a924dded7d89a090473d17108e161",
+      "current_status": "ORIGINAL56_UNINVOKED_MISSING_ACCEPTED_SUPPLIER"
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal2ElevenSixFutureActual",
+      "name": "FourThirteenProfile",
+      "qualified_name": "W20ScalarT240.Terminal2ElevenSixFuture.FourThirteenProfile",
+      "kind": "structure",
+      "visibility": "public",
+      "full_type": "structure FourThirteenProfile (width : Nat) (rows : List (List Nat)) (base p z : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10\n      A2 A3 A4 A5 A6 A7 A8 A9 A10 : Fin 2) : Prop where\n  prior : Terminal2ElevenFourThirteen.FifthProfile width rows base p z\n    b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10\n  future : Terminal5TenSixFuture.FutureProfile width rows base\n    (four_thirteen_w p z A2.val A3.val A4.val)\n    p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A5 A6 A7 A8 A9 A10\n  source_fiber :\n    (z∈[1,10] ∧ A3.val=1 ∧ four_thirteen_w p z A2.val A3.val A4.val=5) ∨\n    (z∈[2,11] ∧ A3.val=0 ∧ four_thirteen_w p z A2.val A3.val A4.val=6)\n  five_source : A7.val=0 → z∈[1,10] ∧ A3.val=1\n  five_row_source : (rows.getD (base+11) []).take 3=[1,7,5] →\n    z∈[1,10] ∧ A3.val=1\n  six_from_source : z∈[2,11] →\n    A7.val=1 ∧ Terminal5TenSixFuture.SixReturn width rows base\n",
+      "full_declaration": "structure FourThirteenProfile (width : Nat) (rows : List (List Nat)) (base p z : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10\n      A2 A3 A4 A5 A6 A7 A8 A9 A10 : Fin 2) : Prop where\n  prior : Terminal2ElevenFourThirteen.FifthProfile width rows base p z\n    b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10\n  future : Terminal5TenSixFuture.FutureProfile width rows base\n    (four_thirteen_w p z A2.val A3.val A4.val)\n    p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A5 A6 A7 A8 A9 A10\n  source_fiber :\n    (z∈[1,10] ∧ A3.val=1 ∧ four_thirteen_w p z A2.val A3.val A4.val=5) ∨\n    (z∈[2,11] ∧ A3.val=0 ∧ four_thirteen_w p z A2.val A3.val A4.val=6)\n  five_source : A7.val=0 → z∈[1,10] ∧ A3.val=1\n  five_row_source : (rows.getD (base+11) []).take 3=[1,7,5] →\n    z∈[1,10] ∧ A3.val=1\n  six_from_source : z∈[2,11] →\n    A7.val=1 ∧ Terminal5TenSixFuture.SixReturn width rows base\n",
+      "source": {
+        "git_blob": "9a1043dcb1306708ea630e7c43249107a155ef3c",
+        "bytes": 9757,
+        "sha256": "c7a603998341e21cbed02694192c235b2c9d87fe39c539ffa9e37ce75d171502"
+      },
+      "source_status": "UNINVOKED_MISSING_ACCEPTED_SUPPLIER",
+      "declaration_identity": {
+        "git_blob": "db8588747a18ce5441110c170dd4b0a1347fd235",
+        "bytes": 920,
+        "sha256": "54a2badff4989fa468de5ba3d308e5c7922351cbdbf26ec623d2ae23ca5f23cb"
+      },
+      "declaration_git_blob": "db8588747a18ce5441110c170dd4b0a1347fd235",
+      "declaration_bytes": 920,
+      "declaration_sha256": "54a2badff4989fa468de5ba3d308e5c7922351cbdbf26ec623d2ae23ca5f23cb",
+      "current_status": "ORIGINAL56_UNINVOKED_MISSING_ACCEPTED_SUPPLIER"
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal2ElevenFourThirteenActual",
+      "name": "FifthProfile",
+      "qualified_name": "W20ScalarT240.Terminal2ElevenFourThirteen.FifthProfile",
+      "kind": "structure",
+      "visibility": "public",
+      "full_type": "structure FifthProfile (width : Nat) (rows : List (List Nat)) (base p z : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10\n      A2 A3 A4 A5 A6 A7 A8 A9 A10 : Fin 2) : Prop where\n  prior : Terminal2ElevenPorts.ActualProfile width rows base p b c d B C D\n  source_choices : p=4 ∨ p=13\n  width_five : 5≤width\n  source_six : t5 (w4 (v3 p B.val) C.val) D.val=6\n  ten : Terminal5TenThird.ActualProfile width rows base\n    (t5 (w4 (v3 p B.val) C.val) D.val) p5 p6 p7 p8 a5 b6 c7 d8 e9 f10\n  zval : z=(Q rows base 2).getD 4 0\n  z_bound : z≤18\n  source_five : (Q rows base 2).take 5=[3,9,11,p,z]\n  A2cut : A2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 5\n  A3cut : A3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 5\n  A4cut : A4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 5\n  old2_link : B.val=(z+A2.val)/10\n  old3_link : C.val=(x3 p z A2.val+A3.val)/10\n  old4_link : D.val=(y4 (x3 p z A2.val) A3.val+A4.val)/10\n  C_zero : C.val=0\n  D_one : D.val=1\n  phase3_cut4_zero : highCarryAt (Q rows base 3) (scalarCarry (base+3)) 4=0\n  phase4_cut4_one : highCarryAt (Q rows base 4) (scalarCarry (base+4)) 4=1\n  gate3 : (x3 p z A2.val+A3.val)/10=0\n  image2 : (Q rows base 3).take 5=(step 2 ((Q rows base 2).take 5) A2.val).take 5\n  image3 : (Q rows base 4).take 5=(step 3 ((Q rows base 3).take 5) A3.val).take 5\n  image4 : (Q rows base 5).take 4=(step 4 ((Q rows base 4).take 5) A4.val).take 4\n  q3 : (Q rows base 3).take 5=[9,13,1,6,x3 p z A2.val]\n  q4 : (Q rows base 4).take 5=[0,7,3,12,y4 (x3 p z A2.val) A3.val]\n  q5 : (Q rows base 5).take 4=[7,10,6,u5 (y4 (x3 p z A2.val) A3.val) A4.val]\n  six : Terminal5TenSixFourth.ActualProfile width rows base\n    (u5 (y4 (x3 p z A2.val) A3.val) A4.val)\n    p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A5 A6 A7 A8 A9 A10\n  fourth5_values : u5 (y4 (x3 p z A2.val) A3.val) A4.val∈[0,1,5,6]\n  selected : z∈[1,2,10,11] ∧\n    (y4 (x3 p z A2.val) A3.val+A4.val)/10=1 ∧\n    ((x3 p z A2.val=5 ∧ A3.val=1 ∧ y4 (x3 p z A2.val) A3.val=11 ∧\n        u5 (y4 (x3 p z A2.val) A3.val) A4.val=5) ∨\n     (x3 p z A2.val=6 ∧ A3.val=0 ∧ y4 (x3 p z A2.val) A3.val=12 ∧\n        u5 (y4 (x3 p z A2.val) A3.val) A4.val=6))\n",
+      "full_declaration": "structure FifthProfile (width : Nat) (rows : List (List Nat)) (base p z : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10\n      A2 A3 A4 A5 A6 A7 A8 A9 A10 : Fin 2) : Prop where\n  prior : Terminal2ElevenPorts.ActualProfile width rows base p b c d B C D\n  source_choices : p=4 ∨ p=13\n  width_five : 5≤width\n  source_six : t5 (w4 (v3 p B.val) C.val) D.val=6\n  ten : Terminal5TenThird.ActualProfile width rows base\n    (t5 (w4 (v3 p B.val) C.val) D.val) p5 p6 p7 p8 a5 b6 c7 d8 e9 f10\n  zval : z=(Q rows base 2).getD 4 0\n  z_bound : z≤18\n  source_five : (Q rows base 2).take 5=[3,9,11,p,z]\n  A2cut : A2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 5\n  A3cut : A3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 5\n  A4cut : A4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 5\n  old2_link : B.val=(z+A2.val)/10\n  old3_link : C.val=(x3 p z A2.val+A3.val)/10\n  old4_link : D.val=(y4 (x3 p z A2.val) A3.val+A4.val)/10\n  C_zero : C.val=0\n  D_one : D.val=1\n  phase3_cut4_zero : highCarryAt (Q rows base 3) (scalarCarry (base+3)) 4=0\n  phase4_cut4_one : highCarryAt (Q rows base 4) (scalarCarry (base+4)) 4=1\n  gate3 : (x3 p z A2.val+A3.val)/10=0\n  image2 : (Q rows base 3).take 5=(step 2 ((Q rows base 2).take 5) A2.val).take 5\n  image3 : (Q rows base 4).take 5=(step 3 ((Q rows base 3).take 5) A3.val).take 5\n  image4 : (Q rows base 5).take 4=(step 4 ((Q rows base 4).take 5) A4.val).take 4\n  q3 : (Q rows base 3).take 5=[9,13,1,6,x3 p z A2.val]\n  q4 : (Q rows base 4).take 5=[0,7,3,12,y4 (x3 p z A2.val) A3.val]\n  q5 : (Q rows base 5).take 4=[7,10,6,u5 (y4 (x3 p z A2.val) A3.val) A4.val]\n  six : Terminal5TenSixFourth.ActualProfile width rows base\n    (u5 (y4 (x3 p z A2.val) A3.val) A4.val)\n    p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A5 A6 A7 A8 A9 A10\n  fourth5_values : u5 (y4 (x3 p z A2.val) A3.val) A4.val∈[0,1,5,6]\n  selected : z∈[1,2,10,11] ∧\n    (y4 (x3 p z A2.val) A3.val+A4.val)/10=1 ∧\n    ((x3 p z A2.val=5 ∧ A3.val=1 ∧ y4 (x3 p z A2.val) A3.val=11 ∧\n        u5 (y4 (x3 p z A2.val) A3.val) A4.val=5) ∨\n     (x3 p z A2.val=6 ∧ A3.val=0 ∧ y4 (x3 p z A2.val) A3.val=12 ∧\n        u5 (y4 (x3 p z A2.val) A3.val) A4.val=6))\n",
+      "source": {
+        "git_blob": "d80222d3d1b455aff94fe858ab860777d8020343",
+        "bytes": 12262,
+        "sha256": "f17a5eedcf286a49d0362834b225fc8a984cb60c87c3d4d31a969dd14665d369"
+      },
+      "source_status": "UNINVOKED_MISSING_ACCEPTED_SUPPLIER",
+      "declaration_identity": {
+        "git_blob": "05a7cd584226832abc7d1540051a007978f8f9cf",
+        "bytes": 2172,
+        "sha256": "3259ab641b2faeda4701ac105d81407455a2e4c4156e6c7edd11ae430ed35a3c"
+      },
+      "declaration_git_blob": "05a7cd584226832abc7d1540051a007978f8f9cf",
+      "declaration_bytes": 2172,
+      "declaration_sha256": "3259ab641b2faeda4701ac105d81407455a2e4c4156e6c7edd11ae430ed35a3c",
+      "current_status": "ORIGINAL56_UNINVOKED_MISSING_ACCEPTED_SUPPLIER"
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal69ThirdActual",
+      "name": "take_value",
+      "qualified_name": "W20ScalarT240.Terminal69Third.take_value",
+      "kind": "theorem",
+      "visibility": "private",
+      "full_type": "private theorem take_value (q p : List Nat) (n i : Nat) (hi : i<n)\n    (hp : q.take n=p) : q.getD i 0=p.getD i 0",
+      "full_declaration": "private theorem take_value (q p : List Nat) (n i : Nat) (hi : i<n)\n    (hp : q.take n=p) : q.getD i 0=p.getD i 0 := by\n  have value : (q.take n).getD i 0=p.getD i 0 :=\n    congrArg (fun s : List Nat => s.getD i 0) hp\n  simpa only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte] using value\n",
+      "source": {
+        "git_blob": "9322d488e52d4d858b3c7bd6e19b1c29ff703062",
+        "bytes": 12417,
+        "sha256": "ae12ffea127bb145bf78d6596cb83996fea0a7add239d9e70b80e7a9de3a87c1"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "03725c2bdfea8f49834be5299ea78cf0f2169544",
+        "bytes": 306,
+        "sha256": "10a8bdbf4d00dd79a19d14ebd13900f001965f5c6968f50bb267e949fb7da6ad"
+      },
+      "declaration_git_blob": "03725c2bdfea8f49834be5299ea78cf0f2169544",
+      "declaration_bytes": 306,
+      "declaration_sha256": "10a8bdbf4d00dd79a19d14ebd13900f001965f5c6968f50bb267e949fb7da6ad",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal69ThirdActual",
+      "name": "take_succ_getD",
+      "qualified_name": "W20ScalarT240.Terminal69Third.take_succ_getD",
+      "kind": "theorem",
+      "visibility": "private",
+      "full_type": "private theorem take_succ_getD (q : List Nat) (n : Nat) (hn : n<q.length) :\n    q.take (n+1)=q.take n ++ [q.getD n 0]",
+      "full_declaration": "private theorem take_succ_getD (q : List Nat) (n : Nat) (hn : n<q.length) :\n    q.take (n+1)=q.take n ++ [q.getD n 0] := by\n  induction q generalizing n with\n  | nil => simp at hn\n  | cons z zs ih =>\n    cases n with\n    | zero => rfl\n    | succ n =>\n      exact congrArg (fun p : List Nat => z::p)\n        (ih n (by simpa only [List.length_cons,Nat.succ_lt_succ_iff] using hn))\n",
+      "source": {
+        "git_blob": "9322d488e52d4d858b3c7bd6e19b1c29ff703062",
+        "bytes": 12417,
+        "sha256": "ae12ffea127bb145bf78d6596cb83996fea0a7add239d9e70b80e7a9de3a87c1"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "07ce10381ca0cbac2547b56e849de1179fbc8750",
+        "bytes": 379,
+        "sha256": "f2b97a966f33292debfd4d9e7a689039829cd5329b65f1caaf74050245e15331"
+      },
+      "declaration_git_blob": "07ce10381ca0cbac2547b56e849de1179fbc8750",
+      "declaration_bytes": 379,
+      "declaration_sha256": "f2b97a966f33292debfd4d9e7a689039829cd5329b65f1caaf74050245e15331",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal5NineLargeActual",
+      "name": "actual_edge",
+      "qualified_name": "W20ScalarT240.Terminal5NineLarge.actual_edge",
+      "kind": "theorem",
+      "visibility": "private",
+      "full_type": "private theorem actual_edge (width : Nat) (rows : List (List Nat))\n    (hc : capsB width rows=true) (t : Nat) (ht : t<240) :\n    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) [])=true",
+      "full_declaration": "private theorem actual_edge (width : Nat) (rows : List (List Nat))\n    (hc : capsB width rows=true) (t : Nat) (ht : t<240) :\n    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) [])=true := by\n  simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at hc\n  exact List.all_eq_true.mp hc.2 t (List.mem_range.mpr ht)\n",
+      "source": {
+        "git_blob": "8a70c1324a0869b5d8bd907864e6408742931bb9",
+        "bytes": 6985,
+        "sha256": "0cbf3f8122f97e28509887d96345c51f69b46bc2d5ca505059d161f0131431e3"
+      },
+      "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "declaration_identity": {
+        "git_blob": "fabe2c2c541c62a2166aea714fbe6c732916bd38",
+        "bytes": 318,
+        "sha256": "e2a1528af0b02b6e56e3411787717c7abf39c34cc32aa37d56b73d1aa78ed51a"
+      },
+      "declaration_git_blob": "fabe2c2c541c62a2166aea714fbe6c732916bd38",
+      "declaration_bytes": 318,
+      "declaration_sha256": "e2a1528af0b02b6e56e3411787717c7abf39c34cc32aa37d56b73d1aa78ed51a",
+      "current_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    }
+  ],
+  "direct_private_bindings": [
+    {
+      "alias": "p196TwoElevenFourThirteenTakeValue",
+      "binding_module": "P196.W20ScalarT240.Terminal2ElevenFourThirteenActual",
+      "binding_source": {
+        "git_blob": "d80222d3d1b455aff94fe858ab860777d8020343",
+        "bytes": 12262,
+        "sha256": "f17a5eedcf286a49d0362834b225fc8a984cb60c87c3d4d31a969dd14665d369"
+      },
+      "full_binding": "elab \"p196TwoElevenFourThirteenTakeValue\" : term => do\n  return Lean.mkConst (Lean.mkPrivateNameCore\n    `P196.W20ScalarT240.Terminal69ThirdActual\n    `W20ScalarT240.Terminal69Third.take_value)",
+      "target_module": "P196.W20ScalarT240.Terminal69ThirdActual",
+      "target_qualified_name": "W20ScalarT240.Terminal69Third.take_value",
+      "target_found": true,
+      "target": {
+        "module": "P196.W20ScalarT240.Terminal69ThirdActual",
+        "name": "take_value",
+        "qualified_name": "W20ScalarT240.Terminal69Third.take_value",
+        "kind": "theorem",
+        "visibility": "private",
+        "full_type": "private theorem take_value (q p : List Nat) (n i : Nat) (hi : i<n)\n    (hp : q.take n=p) : q.getD i 0=p.getD i 0",
+        "full_declaration": "private theorem take_value (q p : List Nat) (n i : Nat) (hi : i<n)\n    (hp : q.take n=p) : q.getD i 0=p.getD i 0 := by\n  have value : (q.take n).getD i 0=p.getD i 0 :=\n    congrArg (fun s : List Nat => s.getD i 0) hp\n  simpa only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte] using value\n",
+        "source": {
+          "git_blob": "9322d488e52d4d858b3c7bd6e19b1c29ff703062",
+          "bytes": 12417,
+          "sha256": "ae12ffea127bb145bf78d6596cb83996fea0a7add239d9e70b80e7a9de3a87c1"
+        },
+        "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+        "declaration_identity": {
+          "git_blob": "03725c2bdfea8f49834be5299ea78cf0f2169544",
+          "bytes": 306,
+          "sha256": "10a8bdbf4d00dd79a19d14ebd13900f001965f5c6968f50bb267e949fb7da6ad"
+        },
+        "declaration_git_blob": "03725c2bdfea8f49834be5299ea78cf0f2169544",
+        "declaration_bytes": 306,
+        "declaration_sha256": "10a8bdbf4d00dd79a19d14ebd13900f001965f5c6968f50bb267e949fb7da6ad"
+      },
+      "consumer_modules": [
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenActual",
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthActual",
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual",
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthActual",
+        "P196.W20ScalarT240.Terminal5TenSixFourLowSixthActual"
+      ],
+      "direct_current_consumer": true,
+      "current_binding_status": "ORIGINAL56_UNINVOKED_MISSING_ACCEPTED_SUPPLIER",
+      "current_target_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "alias": "p196TwoElevenFourThirteenTakeSucc",
+      "binding_module": "P196.W20ScalarT240.Terminal2ElevenFourThirteenActual",
+      "binding_source": {
+        "git_blob": "d80222d3d1b455aff94fe858ab860777d8020343",
+        "bytes": 12262,
+        "sha256": "f17a5eedcf286a49d0362834b225fc8a984cb60c87c3d4d31a969dd14665d369"
+      },
+      "full_binding": "elab \"p196TwoElevenFourThirteenTakeSucc\" : term => do\n  return Lean.mkConst (Lean.mkPrivateNameCore\n    `P196.W20ScalarT240.Terminal69ThirdActual\n    `W20ScalarT240.Terminal69Third.take_succ_getD)",
+      "target_module": "P196.W20ScalarT240.Terminal69ThirdActual",
+      "target_qualified_name": "W20ScalarT240.Terminal69Third.take_succ_getD",
+      "target_found": true,
+      "target": {
+        "module": "P196.W20ScalarT240.Terminal69ThirdActual",
+        "name": "take_succ_getD",
+        "qualified_name": "W20ScalarT240.Terminal69Third.take_succ_getD",
+        "kind": "theorem",
+        "visibility": "private",
+        "full_type": "private theorem take_succ_getD (q : List Nat) (n : Nat) (hn : n<q.length) :\n    q.take (n+1)=q.take n ++ [q.getD n 0]",
+        "full_declaration": "private theorem take_succ_getD (q : List Nat) (n : Nat) (hn : n<q.length) :\n    q.take (n+1)=q.take n ++ [q.getD n 0] := by\n  induction q generalizing n with\n  | nil => simp at hn\n  | cons z zs ih =>\n    cases n with\n    | zero => rfl\n    | succ n =>\n      exact congrArg (fun p : List Nat => z::p)\n        (ih n (by simpa only [List.length_cons,Nat.succ_lt_succ_iff] using hn))\n",
+        "source": {
+          "git_blob": "9322d488e52d4d858b3c7bd6e19b1c29ff703062",
+          "bytes": 12417,
+          "sha256": "ae12ffea127bb145bf78d6596cb83996fea0a7add239d9e70b80e7a9de3a87c1"
+        },
+        "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+        "declaration_identity": {
+          "git_blob": "07ce10381ca0cbac2547b56e849de1179fbc8750",
+          "bytes": 379,
+          "sha256": "f2b97a966f33292debfd4d9e7a689039829cd5329b65f1caaf74050245e15331"
+        },
+        "declaration_git_blob": "07ce10381ca0cbac2547b56e849de1179fbc8750",
+        "declaration_bytes": 379,
+        "declaration_sha256": "f2b97a966f33292debfd4d9e7a689039829cd5329b65f1caaf74050245e15331"
+      },
+      "consumer_modules": [
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenActual",
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthActual",
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual",
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthActual",
+        "P196.W20ScalarT240.Terminal5TenSixFourLowSixthActual"
+      ],
+      "direct_current_consumer": true,
+      "current_binding_status": "ORIGINAL56_UNINVOKED_MISSING_ACCEPTED_SUPPLIER",
+      "current_target_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    },
+    {
+      "alias": "p196FiveFourteenEdge",
+      "binding_module": "P196.W20ScalarT240.Terminal5FourteenThirdActual",
+      "binding_source": {
+        "git_blob": "1f0426abca7cc438f03b4509413b76a15619e7cd",
+        "bytes": 17151,
+        "sha256": "3de8cf93595d3ef324c01f723ae8a038849800be594d80e7745a6fef55a1b326"
+      },
+      "full_binding": "elab \"p196FiveFourteenEdge\" : term => do\n  return Lean.mkConst (Lean.mkPrivateNameCore\n    `P196.W20ScalarT240.Terminal5NineLargeActual\n    `W20ScalarT240.Terminal5NineLarge.actual_edge)",
+      "target_module": "P196.W20ScalarT240.Terminal5NineLargeActual",
+      "target_qualified_name": "W20ScalarT240.Terminal5NineLarge.actual_edge",
+      "target_found": true,
+      "target": {
+        "module": "P196.W20ScalarT240.Terminal5NineLargeActual",
+        "name": "actual_edge",
+        "qualified_name": "W20ScalarT240.Terminal5NineLarge.actual_edge",
+        "kind": "theorem",
+        "visibility": "private",
+        "full_type": "private theorem actual_edge (width : Nat) (rows : List (List Nat))\n    (hc : capsB width rows=true) (t : Nat) (ht : t<240) :\n    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) [])=true",
+        "full_declaration": "private theorem actual_edge (width : Nat) (rows : List (List Nat))\n    (hc : capsB width rows=true) (t : Nat) (ht : t<240) :\n    edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) [])=true := by\n  simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at hc\n  exact List.all_eq_true.mp hc.2 t (List.mem_range.mpr ht)\n",
+        "source": {
+          "git_blob": "8a70c1324a0869b5d8bd907864e6408742931bb9",
+          "bytes": 6985,
+          "sha256": "0cbf3f8122f97e28509887d96345c51f69b46bc2d5ca505059d161f0131431e3"
+        },
+        "source_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+        "declaration_identity": {
+          "git_blob": "fabe2c2c541c62a2166aea714fbe6c732916bd38",
+          "bytes": 318,
+          "sha256": "e2a1528af0b02b6e56e3411787717c7abf39c34cc32aa37d56b73d1aa78ed51a"
+        },
+        "declaration_git_blob": "fabe2c2c541c62a2166aea714fbe6c732916bd38",
+        "declaration_bytes": 318,
+        "declaration_sha256": "e2a1528af0b02b6e56e3411787717c7abf39c34cc32aa37d56b73d1aa78ed51a"
+      },
+      "consumer_modules": [
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenActual",
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthActual",
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual",
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthActual",
+        "P196.W20ScalarT240.Terminal2ElevenNineActual",
+        "P196.W20ScalarT240.Terminal2ElevenNineFifthActual",
+        "P196.W20ScalarT240.Terminal2ElevenPortsActual",
+        "P196.W20ScalarT240.Terminal5FourteenThirdActual",
+        "P196.W20ScalarT240.Terminal5TenSixFourLowSixthActual",
+        "P196.W20ScalarT240.Terminal5TenSixFourthActual",
+        "P196.W20ScalarT240.Terminal5TenThirdActual"
+      ],
+      "direct_current_consumer": true,
+      "current_binding_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY",
+      "current_target_status": "ACCEPTED987_EXACT_SOURCE_RESTORE_ONLY"
+    }
+  ],
+  "checks": [
+    {
+      "label": "P196.W20ScalarT240.Spec: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Spec: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ExceptionalPrefix: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ExceptionalPrefix: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Tail: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Tail: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.OuterHead: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.OuterHead: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.HeadDomains: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.HeadDomains: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal76BoundaryAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal76BoundaryAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFourLowSixthAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFourLowSixthAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Data: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Data: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Phase45Head4: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Phase45Head4: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Phase45Head9: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Phase45Head9: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Phase46: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Phase46: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Phase47: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Phase47: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Phase48: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45Phase48: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindow45: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.GaugeDraft: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.GaugeDraft: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.PaperCarryCentralizer.Classification: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.PaperCarryCentralizer.Classification: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.Drafts.Agent120NeutralBandCalibration.A120Base: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.Drafts.Agent120NeutralBandCalibration.A120Base: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.PaperCarryCentralizer.Words: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.PaperCarryCentralizer.Words: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.GaugeLists: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.GaugeLists: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixPhysical: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixPhysical: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixTransport: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixTransport: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.OuterSecond: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.OuterSecond: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ExceptionalArithmetic: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ExceptionalArithmetic: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ExceptionalHead: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ExceptionalHead: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindowCaps: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixWindowCaps: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixNextBaseTransport: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.PrefixNextBaseTransport: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ActualPrefixForward: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ActualPrefixForward: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0PairPullback: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0PairPullback: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0TriplePullback: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0TriplePullback: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5SevenSecond: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5SevenSecond: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5FourteenThirdAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5FourteenThirdAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenThirdAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenThirdAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenPortsAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenPortsAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFourthAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFourthAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixLowFifthAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixLowFifthAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFutureAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFutureAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ColumnNormalization: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ColumnNormalization: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0TenZeroReturn: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0TenZeroReturn: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0ThirdCover: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0ThirdCover: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0FourthReturn: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0FourthReturn: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0SixFourthReturn: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal0SixFourthReturn: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.LatePrefixBoundary: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.LatePrefixBoundary: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.LatePrefixTransport: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.LatePrefixTransport: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11OneSecondActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11OneSecondActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5NineLargeActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5NineLargeActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73WholeIncomingDefs: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73WholeIncomingDefs: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73IncomingTrap: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73IncomingTrap: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.MovingColumnTrap: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.MovingColumnTrap: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ShiftedColumnTrap: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ShiftedColumnTrap: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11OneSevenOnlyActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11OneSevenOnlyActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.WidthFour: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.WidthFour: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5FourteenThirdActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5FourteenThirdActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenThirdActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenThirdActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11SevenFutureAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11SevenFutureAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11SevenFutureActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11SevenFutureActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73IncomingTrapEntry: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73IncomingTrapEntry: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73IncomingDualTrap: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73IncomingDualTrap: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ShiftedColumnDualTrap: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.ShiftedColumnDualTrap: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFourthActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFourthActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11ZeroFiveFifthAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11ZeroFiveFifthAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.MovingColumnDualTrap: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.MovingColumnDualTrap: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.MovingColumnDeadEnds: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.MovingColumnDeadEnds: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11ZeroFiveFifthClosed: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal11ZeroFiveFifthClosed: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.WidthFive: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.WidthFive: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFutureActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFutureActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenPortsActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenPortsActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal69ThirdAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal69ThirdAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal65TwoActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal65TwoActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal69TwoActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal69TwoActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73PairFrom72Algebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73PairFrom72Algebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73PairFrom72Actual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73PairFrom72Actual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal69ThirdActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal69ThirdActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenNineAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenNineAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenNineFifthAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenNineFifthAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirteenSelectedClosedAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirteenSelectedClosedAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirteenIncomingClosedAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirteenIncomingClosedAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirdLowerAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirdLowerAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirdLowerActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirdLowerActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73FourteenFourthFutureActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73FourteenFourthFutureActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirteenFourFiveClosedAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirteenFourFiveClosedAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirteenFourFiveClosedActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirteenFourFiveClosedActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirteenIncomingClosedActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal73ThirteenIncomingClosedActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenNineActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenNineActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenNineFifthActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenNineFifthActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenSixFutureActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenSixFutureActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixLowFifthActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixLowFifthActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFourLowSixthActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal5TenSixFourLowSixthActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra: exact imports",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthActual: whole byte identity",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthActual: exact imports",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.pValue: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.pValue: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.pValue: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.pValue: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.uValue: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.uValue: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.uValue: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.uValue: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row3: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row3: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row3: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row3: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row4: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row4: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row4: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row4: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row5: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row5: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row5: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.row5: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.Gates: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.Gates: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.Gates: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.Gates: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.SourcePort: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.SourcePort: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.SourcePort: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.SourcePort: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.gatesDecidable: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.gatesDecidable: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.gatesDecidable: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.gatesDecidable: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.portDecidable: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.portDecidable: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.portDecidable: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.portDecidable: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_eighth: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_eighth: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_eighth: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_eighth: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.eighth_values: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.eighth_values: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.eighth_values: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.eighth_values: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_width_eight: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_width_eight: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_width_eight: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_width_eight: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.source_width_eight_impossible: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.source_width_eight_impossible: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.source_width_eight_impossible: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.source_width_eight_impossible: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.Q: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.Q: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.Q: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.Q: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.take_value: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.take_value: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.take_value: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.take_value: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.take_succ_getD: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.take_succ_getD: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.take_succ_getD: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.take_succ_getD: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.actual_edge: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.actual_edge: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.actual_edge: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.actual_edge: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.ActualProfile: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.ActualProfile: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.ActualProfile: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.ActualProfile: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.profile_low_eighth: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.profile_low_eighth: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.profile_low_eighth: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.profile_low_eighth: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_profile: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_profile: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_profile: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_profile: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_values: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_values: complete body present",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_values: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "own_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_values: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal76Boundary.step: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal76Boundary.step: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal76Boundary.step: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal76Boundary.step: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.edge_ports: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.edge_ports: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.edge_ports: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.edge_ports: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.highCarryAt: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.highCarryAt: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.highCarryAt: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.highCarryAt: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.highCarryAt_eq: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.highCarryAt_eq: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.highCarryAt_eq: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ColumnNormalization.highCarryAt_eq: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ActualPrefixForward.caps_forward_prefix: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ActualPrefixForward.caps_forward_prefix: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ActualPrefixForward.caps_forward_prefix: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.ActualPrefixForward.caps_forward_prefix: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.caps_scalar_tail: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.caps_scalar_tail: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.caps_scalar_tail: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.caps_scalar_tail: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.tailDigit: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.tailDigit: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.tailDigit: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.tailDigit: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.caps_head_data: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.caps_head_data: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.caps_head_data: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.caps_head_data: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.scalar: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.scalar: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.scalar: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.scalar: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.scalarCarry: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.scalarCarry: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.scalarCarry: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.scalarCarry: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.ActualProfile: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.ActualProfile: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.ActualProfile: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.ActualProfile: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.SourcePort: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.SourcePort: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.SourcePort: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.SourcePort: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.caps_phase2_eleven_four_thirteen_low_seventh_profile: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.caps_phase2_eleven_four_thirteen_low_seventh_profile: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.caps_phase2_eleven_four_thirteen_low_seventh_profile: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSeventh.caps_phase2_eleven_four_thirteen_low_seventh_profile: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSixth.ActualProfile: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSixth.ActualProfile: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSixth.ActualProfile: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteenLowSixth.ActualProfile: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenSixFuture.FourThirteenProfile: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenSixFuture.FourThirteenProfile: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenSixFuture.FourThirteenProfile: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenSixFuture.FourThirteenProfile: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteen.FifthProfile: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteen.FifthProfile: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteen.FifthProfile: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal2ElevenFourThirteen.FifthProfile: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal69Third.take_value: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal69Third.take_value: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal69Third.take_value: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal69Third.take_value: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal69Third.take_succ_getD: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal69Third.take_succ_getD: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal69Third.take_succ_getD: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal69Third.take_succ_getD: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal5NineLarge.actual_edge: exact defining source",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal5NineLarge.actual_edge: complete body present",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal5NineLarge.actual_edge: declaration content identity",
+      "ok": true
+    },
+    {
+      "label": "called_declarations W20ScalarT240.Terminal5NineLarge.actual_edge: exact type prefix",
+      "ok": true
+    },
+    {
+      "label": "alias p196TwoElevenFourThirteenTakeValue: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196TwoElevenFourThirteenTakeValue: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196TwoElevenFourThirteenTakeSucc: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196TwoElevenFourThirteenTakeSucc: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveFourteenEdge: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveFourteenEdge: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196TwoElevenNineFifthTakeValue: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196TwoElevenNineFifthTakeValue: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196TwoElevenNineFifthTakeSucc: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196TwoElevenNineFifthTakeSucc: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveFourteenTakeHead: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveFourteenTakeHead: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveFourteenTakeGetD: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveFourteenTakeGetD: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveTenSixTakeValue: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveTenSixTakeValue: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveTenActualCutTwo: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveTenActualCutTwo: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveTenLatePairInverse: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveTenLatePairInverse: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveTenMovingEightInverse: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196FiveTenMovingEightInverse: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196SeventyThreeFourteenTakeValue: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196SeventyThreeFourteenTakeValue: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196SeventyThreeFourteenTakeSucc: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196SeventyThreeFourteenTakeSucc: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196LateLowerEdge: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196LateLowerEdge: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196LateLowerTakeSucc: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196LateLowerTakeSucc: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196LateLowerCut: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196LateLowerCut: exact private target",
+      "ok": true
+    },
+    {
+      "label": "alias p196ThirteenIncomingShape: defining binding bytes",
+      "ok": true
+    },
+    {
+      "label": "alias p196ThirteenIncomingShape: exact private target",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.Drafts.Agent120NeutralBandCalibration.A120Base: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.PaperCarryCentralizer.Classification: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.PaperCarryCentralizer.Words: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.ActualPrefixForward: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.ColumnNormalization: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.ExceptionalArithmetic: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.ExceptionalHead: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.ExceptionalPrefix: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.GaugeDraft: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.GaugeLists: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.HeadDomains: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.LatePrefixBoundary: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.LatePrefixTransport: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.MovingColumnDeadEnds: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.MovingColumnDualTrap: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.MovingColumnTrap: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.OuterHead: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.OuterSecond: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Penult: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PenultFinite: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PenultGraph: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PenultRelation: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixNextBaseTransport: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixPhysical: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixTransport: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixWindow45: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixWindow45Data: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixWindow45Phase45Head4: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixWindow45Phase45Head9: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixWindow45Phase46: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixWindow45Phase47: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixWindow45Phase48: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixWindowCaps: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.PrefixWindowNoWidth: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.ShiftedColumnDualTrap: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.ShiftedColumnTrap: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Spec: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Tail: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal0FourthReturn: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal0PairPullback: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal0SixFourthReturn: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal0SixTenFifth: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal0SixTenFifthAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal0SixTenFourActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal0SixTenFourAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal0TenZeroReturn: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal0ThirdCover: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal0TriplePullback: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal10ElevenNineExcluded: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal10ZeroNineTrap: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal10ZeroPairActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal10ZeroPairAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11OneSecondActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11OneSecondAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11OneSevenOnlyActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11OneSevenOnlyAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11OneTwoNineExcluded: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11SevenFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11SevenFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11TenFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11TenFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11ZeroFiveBadExcluded: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11ZeroFiveClosed: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11ZeroFiveFifthActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11ZeroFiveFifthAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11ZeroFiveFifthClosed: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11ZeroFiveFourthActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal11ZeroFiveFourthAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal13LowFourthActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal13LowFourthAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal15LowClosed: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal15LowFourthActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal15LowFourthAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal15LowFourthClosed: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal15TripleFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal15TripleFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17BackwardActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17BackwardAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17OneFourFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17OneFourFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17PairProfileActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17PairProfileAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17RemainingFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17RemainingFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17SixZeroFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17SixZeroFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17ThreeFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17ThreeFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17TwoFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17TwoFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17ZeroFiveFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal17ZeroFiveFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal21CarryOneActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal21PairFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal21PairFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal21TripleFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal21TripleFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal25PairFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal25PairFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5LowThirdObstructionAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5NineLargeActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5NineLargeAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5SevenSecond: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5TenFourExcludedActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5TenFourExcludedAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5TenThreeZeroActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5TenThreeZeroAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal65TwoActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal65TwoAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal69ThirdActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal69ThirdAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal69TwoActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal69TwoAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73IncomingDualTrap: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73IncomingTrap: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73IncomingTrapEntry: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73PairFrom72Actual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73PairFrom72Algebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73WholeIncomingDefs: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal76BoundaryAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal76FifthThreeDirect: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal76FifthThreeEarlyJoinActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal76FifthThreeEarlyJoinAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal76FifthThreeNoEight: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal76FifthThreeReturnActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal76FifthThreeReturnAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal76FifthThreeSeventhActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal76FifthThreeSeventhAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal76ThreeFourSixthTransport: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal76ThreeLateSixthArithmetic: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal77FourSevenDirect: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal9FiveThirteenActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal9FiveThirteenAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.ThirdFinite: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.ThirdGraph: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.ThirdPhysical: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.ThirdRelation: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.WidthFive: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.WidthFour: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73ThirdLowerAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73ThirdLowerActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73FourteenFourthFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73FourteenFourthFutureActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73ThirteenSelectedClosedAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73ThirteenFourFiveClosedAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73ThirteenFourFiveClosedActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73ThirteenIncomingClosedAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal73ThirteenIncomingClosedActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5FourteenThirdAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5FourteenThirdActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5TenThirdAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5TenThirdActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal2ElevenPortsAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal2ElevenPortsActual: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal2ElevenNineAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5TenSixFourthAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5TenSixFutureAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5TenSixLowFifthAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal5TenSixFourLowSixthAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "accepted987 P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhAlgebra: exact row",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenAlgebra: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenAlgebra: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthAlgebra: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthAlgebra: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal5TenSixFourthActual: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal5TenSixFourthActual: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal5TenSixFutureActual: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal5TenSixFutureActual: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenActual: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenActual: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenNineFifthAlgebra: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenNineFifthAlgebra: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenNineActual: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenNineActual: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenNineFifthActual: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenNineFifthActual: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenSixFutureActual: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenSixFutureActual: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal5TenSixLowFifthActual: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal5TenSixLowFifthActual: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthActual: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSixthActual: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal5TenSixFourLowSixthActual: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal5TenSixFourLowSixthActual: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthActual: identity remains absent from consumed621",
+      "ok": true
+    },
+    {
+      "label": "pending P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthActual: cohort boundary",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra: ordered audits",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra: original source options retained",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthActual: ordered audits",
+      "ok": true
+    },
+    {
+      "label": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthActual: original source options retained",
+      "ok": true
+    },
+    {
+      "label": "All43 old witnesses remain ordered; only G2/G3/G4 appended",
+      "ok": true
+    },
+    {
+      "label": "Actual edge2: source depth8/target depth8",
+      "ok": true
+    },
+    {
+      "label": "Actual cut2: old7 to fresh8 same row",
+      "ok": true
+    },
+    {
+      "label": "Actual edge3: source depth8/target depth8",
+      "ok": true
+    },
+    {
+      "label": "Actual cut3: old7 to fresh8 same row",
+      "ok": true
+    },
+    {
+      "label": "Actual edge4: source depth8/target depth7",
+      "ok": true
+    },
+    {
+      "label": "Actual cut4: old7 to fresh8 same row",
+      "ok": true
+    },
+    {
+      "label": "Actual lower crops bind all Gates to full old profile",
+      "ok": true
+    },
+    {
+      "label": "Internal width9 uses only original width8 plus SAME actual2 and actual3 tails",
+      "ok": true
+    },
+    {
+      "label": "Public caller retains original caps/base/p4-or13/entry/five",
+      "ok": true
+    }
+  ],
+  "bounded_topics": [
+    {
+      "topic": "Original caller",
+      "result": "SOURCE_CHECKED",
+      "detail": "The public profile retains only capsB, the same allowed base, p=4 or13, actual phase2 take4=[3,9,11,p], and actual phase11 take3=[1,7,5]. Width9 is a conclusion, not an added premise."
+    },
+    {
+      "topic": "Complete inherited history",
+      "result": "SOURCE_CHECKED",
+      "detail": "The complete Seventh.ActualProfile remains the prior field. Its43 Fin2 witnesses retain the same names, order and arguments; only actual phase2/3/4 cut8 witnesses G2/G3/G4 are appended."
+    },
+    {
+      "topic": "Actual source eighth",
+      "result": "SOURCE_CHECKED",
+      "detail": "n is the actual phase2 getter at index7. The imported private take_succ_getD extends old.entry at depth7; the same edge_ports witness supplies length=width and n≤18."
+    },
+    {
+      "topic": "Exact forward windows",
+      "result": "SOURCE_CHECKED",
+      "detail": "The accepted caps_forward_prefix calls use phases2/3/4, source depth8, target depths8/8/7. The phase4 advancing edge accounts for the shorter target. highCarryAt at depth8 is definitionally the returned norm-tail inlet."
+    },
+    {
+      "topic": "Gate construction",
+      "result": "SOURCE_CHECKED",
+      "detail": "Actual phase3/4 prefixes crop8→7 and actual phase5 crops7→6. The reverse cropped identities compose with old.q3/q4/q5, producing exactly the three PURE Gates without selecting an unrelated row."
+    },
+    {
+      "topic": "Old versus fresh cuts",
+      "result": "SOURCE_CHECKED",
+      "detail": "Each highCarryAt_eq recurrence is on the same physical row at index7. F2/F3/F4 are its old cut7 values; G2/G3/G4 remain distinct cut8 values. The phase3/4 getters are replaced using the corresponding actual q3/q4 prefix."
+    },
+    {
+      "topic": "PURE scope",
+      "result": "SOURCE_CHECKED_WITH_UNEXECUTED_CERTIFICATES",
+      "detail": "The complete unchanged0409 PURE was read. Its finite_eighth ranges over2 p values,2 u values,19 eighth values and3 separate Fin2 cuts under explicit Gates. Its separate finite_width_eight retains the three allowed scalar bases. No finite declaration was evaluated or recomputed by this review."
+    },
+    {
+      "topic": "Internal width9",
+      "result": "SOURCE_CHECKED",
+      "detail": "Old width≥8 leaves width8 as the only contrary case. caps_scalar_tail at actual phases2 and3 supplies the two final-cell scalar equalities; take_value transports the phase3 equality through q3 to source_width_eight_impossible."
+    },
+    {
+      "topic": "Final actual projections",
+      "result": "SOURCE_CHECKED",
+      "detail": "The phase5 seventh bounds transfer through take_value at depth7/index6. The final SourcePort uses full.prior.value for the old seventh u and full.value for the new eighth n. Both orientations agree with the stored equalities."
+    },
+    {
+      "topic": "Private and accepted contracts",
+      "result": "SOURCE_CHECKED",
+      "detail": "The three direct aliases resolve to the exact imported TakeValue/TakeSucc/Edge bindings and accepted private target declarations. All19 direct defining contracts and95 complete source identities were checked;160 accepted external rows match canonical987 exactly."
+    },
+    {
+      "topic": "Pending boundary",
+      "result": "SOURCE_CHECKED",
+      "detail": "All15 pending identities are absent from621 consumed IDs. The13 external pending identities match the current82-source selection; the two own sources remain outside it. No source or parent status is promoted."
+    },
+    {
+      "topic": "Review limits",
+      "result": "CLOSED_STATIC_SCOPE_ONLY",
+      "detail": "This is an independent source/caller/width/carry and exact-byte review. No Lean/compiler/helper/guard/native execution, accepted-provider replay, ref mutation or finite-certificate evaluation was performed. Pending proof elaboration and kernel acceptance remain outside this report."
+    }
+  ],
+  "counts": {
+    "static_checks": 588,
+    "bounded_topics": 12,
+    "current_findings": 0,
+    "own_sources": 2,
+    "ordered_audits": 7,
+    "old_witnesses": 43,
+    "fresh_witnesses": 3,
+    "whole_source_identities": 95,
+    "direct_contracts": 19,
+    "accepted_external_rows": 160,
+    "pending_total": 15
+  },
+  "qualification": "Source-only outside current82; the unchanged finite proofs remain unexecuted and acceptance is pending.",
+  "execution": {
+    "source": false,
+    "compiler": false,
+    "native": false,
+    "guard": false,
+    "finite_certificate": false,
+    "provider_replay": false,
+    "ref_mutation": false
+  }
+}

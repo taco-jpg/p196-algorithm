@@ -1,0 +1,131 @@
+{
+  "schema": "P196_SOURCE2_LOW_EIGHTH_SEMANTIC_CALLER_PEER_INDEX_V1",
+  "status": "CLOSED_SOURCE_REVIEW_ZERO_OPEN_FINDINGS",
+  "reviewer": "/root/semantic_review",
+  "report": {
+    "git_blob": "260ab541ad94ef2c97cdd6ec96bb558e6f94bbcf",
+    "bytes": 163155,
+    "sha256": "95939df0b5222b5e8af8ab7937e87a8e30f3167a649feb0db4eda87dca870117"
+  },
+  "subjects": [
+    {
+      "module": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra",
+      "source": {
+        "git_blob": "0409b0c9ec81d5354785f993bee2b12bd199d83b",
+        "bytes": 3781,
+        "sha256": "1c000458b7105854f142f8c3654bfe5dc5de58adf9a6217c0cbe93effa8d53f5"
+      },
+      "full_source": "import P196.W20ScalarT240.Terminal76BoundaryAlgebra\n\nnamespace W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\nopen Terminal76Boundary\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 10000\n\ndef pValue (p : Fin 2) : Nat := if p.val=0 then 4 else 13\ndef uValue (u : Fin 2) : Nat := if u.val=0 then 11 else 15\ndef row3 (p u n a : Nat) : List Nat :=\n  (step 2 [3,9,11,p,1,9,u,n] a).take 8\ndef row4 (p u n a b : Nat) : List Nat :=\n  (step 3 (row3 p u n a) b).take 8\ndef row5 (p u n a b c : Nat) : List Nat :=\n  (step 4 (row4 p u n a b) c).take 7\n\ndef Gates (p u n a b c : Nat) : Prop :=\n  (row3 p u n a).take 7=[9,13,1,6,5,11,if u=11 then 1 else 5] ∧\n  (row4 p u n a b).take 7=[0,7,3,12,11,2,if u=11 then 3 else 12] ∧\n  (row5 p u n a b c).take 6=[7,10,6,5,4,5]\n\ndef SourcePort (u n : Nat) : Prop :=\n  (u=11 ∧ (n=0 ∨ n=3 ∨ n=4 ∨ n=5 ∨ n=9 ∨ n=12 ∨ n=13 ∨ n=14)) ∨\n  (u=15 ∧ (n=3 ∨ n=4 ∨ n=5 ∨ n=6 ∨ n=8 ∨ n=12 ∨ n=13 ∨ n=14 ∨ n=15 ∨ n=17 ∨ n=18))\n\nprivate instance gatesDecidable (p u n a b c : Nat) : Decidable (Gates p u n a b c) := by\n  unfold Gates\n  infer_instance\nprivate instance portDecidable (u n : Nat) : Decidable (SourcePort u n) := by\n  unfold SourcePort\n  infer_instance\n\ntheorem finite_eighth :\n    ∀ p u : Fin 2, ∀ n : Fin 19, ∀ a b c : Fin 2,\n      Gates (pValue p) (uValue u) n.val a.val b.val c.val →\n      SourcePort (uValue u) n.val ∧\n      2≤(row5 (pValue p) (uValue u) n.val a.val b.val c.val).getD 6 0 ∧\n      (row5 (pValue p) (uValue u) n.val a.val b.val c.val).getD 6 0≤8 := by\n  decide\n\ntheorem eighth_values (p u n : Nat) (hp : p=4 ∨ p=13)\n    (hu : u=11 ∨ u=15) (hn : n≤18) (a b c : Fin 2)\n    (gates : Gates p u n a.val b.val c.val) :\n    SourcePort u n ∧\n    2≤(row5 p u n a.val b.val c.val).getD 6 0 ∧\n    (row5 p u n a.val b.val c.val).getD 6 0≤8 := by\n  rcases hp with rfl | rfl <;> rcases hu with rfl | rfl\n  · exact finite_eighth 0 0 ⟨n,by omega⟩ a b c gates\n  · exact finite_eighth 0 1 ⟨n,by omega⟩ a b c gates\n  · exact finite_eighth 1 0 ⟨n,by omega⟩ a b c gates\n  · exact finite_eighth 1 1 ⟨n,by omega⟩ a b c gates\n\ntheorem finite_width_eight :\n    ∀ k : Fin 3, ∀ p u : Fin 2, ∀ a b c : Fin 2,\n      Gates (pValue p) (uValue u) (scalar (80*k.val+2)) a.val b.val c.val →\n      (row3 (pValue p) (uValue u) (scalar (80*k.val+2)) a.val).getD 7 0=\n        scalar (80*k.val+3) →\n      False := by\n  decide\n\ntheorem source_width_eight_impossible (base p u n : Nat)\n    (hb : base=0 ∨ base=80 ∨ base=160) (hp : p=4 ∨ p=13)\n    (hu : u=11 ∨ u=15) (a b c : Fin 2)\n    (gates : Gates p u n a.val b.val c.val)\n    (tail2 : n=scalar (base+2))\n    (tail3 : (row3 p u n a.val).getD 7 0=scalar (base+3)) :\n    False := by\n  rw [tail2] at gates tail3\n  rcases hb with rfl | rfl | rfl <;>\n    rcases hp with rfl | rfl <;> rcases hu with rfl | rfl\n  · exact finite_width_eight 0 0 0 a b c gates tail3\n  · exact finite_width_eight 0 0 1 a b c gates tail3\n  · exact finite_width_eight 0 1 0 a b c gates tail3\n  · exact finite_width_eight 0 1 1 a b c gates tail3\n  · exact finite_width_eight 1 0 0 a b c gates tail3\n  · exact finite_width_eight 1 0 1 a b c gates tail3\n  · exact finite_width_eight 1 1 0 a b c gates tail3\n  · exact finite_width_eight 1 1 1 a b c gates tail3\n  · exact finite_width_eight 2 0 0 a b c gates tail3\n  · exact finite_width_eight 2 0 1 a b c gates tail3\n  · exact finite_width_eight 2 1 0 a b c gates tail3\n  · exact finite_width_eight 2 1 1 a b c gates tail3\n\n#print axioms finite_eighth\n#print axioms eighth_values\n#print axioms finite_width_eight\n#print axioms source_width_eight_impossible\n\nend W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\n",
+      "relative_source": "P196/W20ScalarT240/Terminal2ElevenFourThirteenLowEighthAlgebra.lean",
+      "imports": [
+        "P196.W20ScalarT240.Terminal76BoundaryAlgebra"
+      ],
+      "options": [
+        "autoImplicit false",
+        "Elab.async false",
+        "maxHeartbeats 8000000",
+        "maxRecDepth 10000"
+      ],
+      "literal_ordered_audits": [
+        "#print axioms finite_eighth",
+        "#print axioms eighth_values",
+        "#print axioms finite_width_eight",
+        "#print axioms source_width_eight_impossible"
+      ],
+      "status": "SOURCE_ONLY_UNINVOKED_OUTSIDE_NATIVE57_CANDIDATE82",
+      "audits": [
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_eighth",
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.eighth_values",
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.finite_width_eight",
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.source_width_eight_impossible"
+      ]
+    },
+    {
+      "module": "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthActual",
+      "source": {
+        "git_blob": "64ada411c5af5bc1155c6ba2ccf9516e3bf6030b",
+        "bytes": 11101,
+        "sha256": "f419ca403f0a03c115bfa4ed0800081f1f02f12e6a094269cfaa7d92784a9507"
+      },
+      "full_source": "import P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra\nimport P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual\n\nnamespace W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\nopen ExceptionalPrefix ActualPrefixForward Terminal76Boundary ColumnNormalization\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 10000\n\nabbrev Q (rows : List (List Nat)) (base s : Nat) : List Nat :=\n  rows.getD (base+s) []\n\nprivate abbrev take_value := p196TwoElevenFourThirteenTakeValue\nprivate abbrev take_succ_getD := p196TwoElevenFourThirteenTakeSucc\nprivate abbrev actual_edge := p196FiveFourteenEdge\n\nstructure ActualProfile (width : Nat) (rows : List (List Nat))\n    (base p z t x u n : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 : Fin 2) : Prop where\n  prior : Terminal2ElevenFourThirteenLowSeventh.ActualProfile width rows base p z t x u\n    b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4\n  width_nine : 9≤width\n  value : n=(Q rows base 2).getD 7 0\n  bound : n≤18\n  entry : (Q rows base 2).take 8=[3,9,11,p,1,9,u,n]\n  G2cut : G2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 8\n  G3cut : G3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 8\n  G4cut : G4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 8\n  link2 : F2.val=(n+G2.val)/10\n  link3 : F3.val=((row3 p u n G2.val).getD 7 0+G3.val)/10\n  link4 : F4.val=((row4 p u n G2.val G3.val).getD 7 0+G4.val)/10\n  image2 : (Q rows base 3).take 8=\n    (step 2 ((Q rows base 2).take 8) G2.val).take 8\n  image3 : (Q rows base 4).take 8=\n    (step 3 ((Q rows base 3).take 8) G3.val).take 8\n  image4 : (Q rows base 5).take 7=\n    (step 4 ((Q rows base 4).take 8) G4.val).take 7\n  q3 : (Q rows base 3).take 8=row3 p u n G2.val\n  q4 : (Q rows base 4).take 8=row4 p u n G2.val G3.val\n  q5 : (Q rows base 5).take 7=row5 p u n G2.val G3.val G4.val\n  gates : Gates p u n G2.val G3.val G4.val\n  selected : SourcePort u n ∧\n    2≤(row5 p u n G2.val G3.val G4.val).getD 6 0 ∧\n    (row5 p u n G2.val G3.val G4.val).getD 6 0≤8\n  source_port : SourcePort u n\n  phase5_seventh_bounds : 2≤(Q rows base 5).getD 6 0 ∧\n    (Q rows base 5).getD 6 0≤8\n\ntheorem profile_low_eighth\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160) (p z t x u : Nat)\n    (b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 : Fin 2)\n    (old : Terminal2ElevenFourThirteenLowSeventh.ActualProfile width rows base p z t x u\n      b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4) :\n    ∃ n : Nat, ∃ G2 G3 G4 : Fin 2,\n      ActualProfile width rows base p z t x u n b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 := by\n  have hw8 : 8≤width := old.width_eight\n  have hp : p=4 ∨ p=13 := old.prior.prior.prior.source_choices\n  have hu : u=11 ∨ u=15 := by\n    have port := old.source_port\n    rcases port with ⟨eleven,_⟩ | ⟨fifteen,_⟩\n    · exact Or.inl eleven\n    · exact Or.inr fifteen\n  have ports2 := edge_ports width (base+2) _ _\n    (actual_edge width rows hc (base+2) (by omega))\n  have len2 : (Q rows base 2).length=width := ports2.1\n  let n := (Q rows base 2).getD 7 0\n  have entry : (Q rows base 2).take 8=[3,9,11,p,1,9,u,n] := by\n    calc\n      _ = (Q rows base 2).take 7++[n] :=\n        take_succ_getD _ 7 (by rw [len2]; omega)\n      _ = [3,9,11,p,1,9,u,n] := by rw [old.entry]; rfl\n  have nb : n≤18 := ports2.2.2.1 n\n    (List.mem_of_mem_take (by rw [entry]; simp))\n  obtain ⟨G2,G2cut,out2⟩ := ActualPrefixForward.caps_forward_prefix\n    width rows hc base hb 2 (by decide) 8 (by decide) hw8 8 (by decide)\n  change G2.val=highCarryAt (Q rows base 2) (scalarCarry (base+2)) 8 at G2cut\n  change (Q rows base 3).take 8=\n    (step 2 ((Q rows base 2).take 8) G2.val).take 8 at out2\n  have q3 : (Q rows base 3).take 8=row3 p u n G2.val := by\n    simpa only [entry,row3] using out2\n  obtain ⟨G3,G3cut,out3⟩ := ActualPrefixForward.caps_forward_prefix\n    width rows hc base hb 3 (by decide) 8 (by decide) hw8 8 (by decide)\n  change G3.val=highCarryAt (Q rows base 3) (scalarCarry (base+3)) 8 at G3cut\n  change (Q rows base 4).take 8=\n    (step 3 ((Q rows base 3).take 8) G3.val).take 8 at out3\n  have q4 : (Q rows base 4).take 8=row4 p u n G2.val G3.val := by\n    simpa only [q3,row4] using out3\n  obtain ⟨G4,G4cut,out4⟩ := ActualPrefixForward.caps_forward_prefix\n    width rows hc base hb 4 (by decide) 8 (by decide) hw8 7 (by decide)\n  change G4.val=highCarryAt (Q rows base 4) (scalarCarry (base+4)) 8 at G4cut\n  change (Q rows base 5).take 7=\n    (step 4 ((Q rows base 4).take 8) G4.val).take 7 at out4\n  have q5 : (Q rows base 5).take 7=row5 p u n G2.val G3.val G4.val := by\n    simpa only [q4,row5] using out4\n  have crop3 : (Q rows base 3).take 7=(row3 p u n G2.val).take 7 := by\n    have cropped := congrArg (fun q : List Nat => q.take 7) q3\n    simpa only [List.take_take] using cropped\n  have crop4 : (Q rows base 4).take 7=(row4 p u n G2.val G3.val).take 7 := by\n    have cropped := congrArg (fun q : List Nat => q.take 7) q4\n    simpa only [List.take_take] using cropped\n  have crop5 : (Q rows base 5).take 6=(row5 p u n G2.val G3.val G4.val).take 6 := by\n    have cropped := congrArg (fun q : List Nat => q.take 6) q5\n    simpa only [List.take_take] using cropped\n  have gates : Gates p u n G2.val G3.val G4.val :=\n    ⟨crop3.symm.trans old.q3,crop4.symm.trans old.q4,crop5.symm.trans old.q5⟩\n  have picked := eighth_values p u n hp hu nb G2 G3 G4 gates\n  have rec2 := highCarryAt_eq (Q rows base 2) (scalarCarry (base+2)) 7\n    (by rw [len2]; omega)\n  change highCarryAt (Q rows base 2) (scalarCarry (base+2)) 7=\n    (n+highCarryAt (Q rows base 2) (scalarCarry (base+2)) 8)/10 at rec2\n  rw [←old.F2cut,←G2cut] at rec2\n  have len3 : (Q rows base 3).length=width :=\n    (caps_head_data width rows hc (base+3) (by omega)).source_length\n  have rec3 := highCarryAt_eq (Q rows base 3) (scalarCarry (base+3)) 7\n    (by rw [len3]; omega)\n  change highCarryAt (Q rows base 3) (scalarCarry (base+3)) 7=\n    ((Q rows base 3).getD 7 0+highCarryAt (Q rows base 3) (scalarCarry (base+3)) 8)/10 at rec3\n  rw [take_value _ _ 8 7 (by decide) q3,←old.F3cut,←G3cut] at rec3\n  have len4 : (Q rows base 4).length=width :=\n    (caps_head_data width rows hc (base+4) (by omega)).source_length\n  have rec4 := highCarryAt_eq (Q rows base 4) (scalarCarry (base+4)) 7\n    (by rw [len4]; omega)\n  change highCarryAt (Q rows base 4) (scalarCarry (base+4)) 7=\n    ((Q rows base 4).getD 7 0+highCarryAt (Q rows base 4) (scalarCarry (base+4)) 8)/10 at rec4\n  rw [take_value _ _ 8 7 (by decide) q4,←old.F4cut,←G4cut] at rec4\n  have last5 : (Q rows base 5).getD 6 0=\n      (row5 p u n G2.val G3.val G4.val).getD 6 0 :=\n    take_value _ _ 7 6 (by decide) q5\n  have seventh_bounds : 2≤(Q rows base 5).getD 6 0 ∧\n      (Q rows base 5).getD 6 0≤8 := by\n    rw [last5]\n    exact picked.2\n  have hw9 : 9≤width := by\n    by_cases wide : 9≤width\n    · exact wide\n    · have width8 : width=8 := by omega\n      have physical2 := caps_scalar_tail width rows hc (base+2) (by omega)\n      have tail2 : n=scalar (base+2) := by\n        simpa only [tailDigit,width8] using physical2\n      have physical3 := caps_scalar_tail width rows hc (base+3) (by omega)\n      have tail3actual : (Q rows base 3).getD 7 0=scalar (base+3) := by\n        simpa only [tailDigit,width8] using physical3\n      have last3 : (Q rows base 3).getD 7 0=(row3 p u n G2.val).getD 7 0 :=\n        take_value _ _ 8 7 (by decide) q3\n      have tail3 : (row3 p u n G2.val).getD 7 0=scalar (base+3) :=\n        last3.symm.trans tail3actual\n      exact False.elim (source_width_eight_impossible base p u n\n        hb hp hu G2 G3 G4 gates tail2 tail3)\n  refine ⟨n,G2,G3,G4,?_⟩\n  exact {\n    prior := old\n    width_nine := hw9\n    value := rfl\n    bound := nb\n    entry := entry\n    G2cut := G2cut\n    G3cut := G3cut\n    G4cut := G4cut\n    link2 := rec2\n    link3 := rec3\n    link4 := rec4\n    image2 := out2\n    image3 := out3\n    image4 := out4\n    q3 := q3\n    q4 := q4\n    q5 := q5\n    gates := gates\n    selected := picked\n    source_port := picked.1\n    phase5_seventh_bounds := seventh_bounds }\n\ntheorem caps_phase2_eleven_four_thirteen_low_eighth_profile\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160)\n    (p : Nat) (hp : p=4 ∨ p=13)\n    (entry : (Q rows base 2).take 4=[3,9,11,p])\n    (five : (Q rows base 11).take 3=[1,7,5]) :\n    ∃ z t x u n : Nat, ∃ b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 : Fin 2,\n      ActualProfile width rows base p z t x u n b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 G2 G3 G4 := by\n  obtain ⟨z,t,x,u,b,c,d,B,C,D,p5,p6,p7,p8,a5,b6,c7,d8,e9,f10,A2,A3,A4,A5,A6,A7,A8,A9,A10,l5,l6,l7,l8,l9,l10,E2,E3,E4,E5,E6,E7,E8,E9,E10,F2,F3,F4,old⟩ :=\n    Terminal2ElevenFourThirteenLowSeventh.caps_phase2_eleven_four_thirteen_low_seventh_profile\n      width rows hc base hb p hp entry five\n  obtain ⟨n,G2,G3,G4,full⟩ :=\n    profile_low_eighth width rows hc base hb p z t x u b c d B C D p5 p6 p7 p8 a5 b6 c7 d8 e9 f10 A2 A3 A4 A5 A6 A7 A8 A9 A10 l5 l6 l7 l8 l9 l10 E2 E3 E4 E5 E6 E7 E8 E9 E10 F2 F3 F4 old\n  exact ⟨z,t,x,u,n,b,c,d,B,C,D,p5,p6,p7,p8,a5,b6,c7,d8,e9,f10,A2,A3,A4,A5,A6,A7,A8,A9,A10,l5,l6,l7,l8,l9,l10,E2,E3,E4,E5,E6,E7,E8,E9,E10,F2,F3,F4,G2,G3,G4,full⟩\n\ntheorem caps_phase2_eleven_four_thirteen_low_eighth_values\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (base : Nat) (hb : base=0 ∨ base=80 ∨ base=160)\n    (p : Nat) (hp : p=4 ∨ p=13)\n    (entry : (Q rows base 2).take 4=[3,9,11,p])\n    (five : (Q rows base 11).take 3=[1,7,5]) :\n    9≤width ∧\n    SourcePort ((Q rows base 2).getD 6 0) ((Q rows base 2).getD 7 0) ∧\n    2≤(Q rows base 5).getD 6 0 ∧ (Q rows base 5).getD 6 0≤8 := by\n  obtain ⟨z,t,x,u,n,b,c,d,B,C,D,p5,p6,p7,p8,a5,b6,c7,d8,e9,f10,A2,A3,A4,A5,A6,A7,A8,A9,A10,l5,l6,l7,l8,l9,l10,E2,E3,E4,E5,E6,E7,E8,E9,E10,F2,F3,F4,G2,G3,G4,full⟩ :=\n    caps_phase2_eleven_four_thirteen_low_eighth_profile width rows hc base hb p hp entry five\n  refine ⟨full.width_nine,?_,full.phase5_seventh_bounds.1,full.phase5_seventh_bounds.2⟩\n  simpa only [full.prior.value,full.value] using full.source_port\n\n#print axioms profile_low_eighth\n#print axioms caps_phase2_eleven_four_thirteen_low_eighth_profile\n#print axioms caps_phase2_eleven_four_thirteen_low_eighth_values\nend W20ScalarT240.Terminal2ElevenFourThirteenLowEighth\n",
+      "relative_source": "P196/W20ScalarT240/Terminal2ElevenFourThirteenLowEighthActual.lean",
+      "imports": [
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowEighthAlgebra",
+        "P196.W20ScalarT240.Terminal2ElevenFourThirteenLowSeventhActual"
+      ],
+      "options": [
+        "autoImplicit false",
+        "Elab.async false",
+        "maxHeartbeats 8000000",
+        "maxRecDepth 10000"
+      ],
+      "literal_ordered_audits": [
+        "#print axioms profile_low_eighth",
+        "#print axioms caps_phase2_eleven_four_thirteen_low_eighth_profile",
+        "#print axioms caps_phase2_eleven_four_thirteen_low_eighth_values"
+      ],
+      "status": "SOURCE_ONLY_UNINVOKED_OUTSIDE_NATIVE57_CANDIDATE82",
+      "audits": [
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.profile_low_eighth",
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_profile",
+        "W20ScalarT240.Terminal2ElevenFourThirteenLowEighth.caps_phase2_eleven_four_thirteen_low_eighth_values"
+      ]
+    }
+  ],
+  "author_index": {
+    "git_blob": "1b1b0f2f270d4b8f515472805f16de5c342b3039",
+    "bytes": 7558,
+    "sha256": "17b20f36908fb9fa0351d98a02806cad6afbf504d24416c6f8cc717e65db20f1"
+  },
+  "author_api": {
+    "git_blob": "8c34f68dccc88d7dd4f86afee4021a35e816e1eb",
+    "bytes": 3524269,
+    "sha256": "3e0325a2f48210d97d6ccd89e3554e31835aac00e8c2755ce5849211fd8ebae4"
+  },
+  "counts": {
+    "static_checks": 588,
+    "bounded_topics": 12,
+    "current_findings": 0,
+    "own_sources": 2,
+    "ordered_audits": 7,
+    "old_witnesses": 43,
+    "fresh_witnesses": 3,
+    "whole_source_identities": 95,
+    "direct_contracts": 19,
+    "accepted_external_rows": 160,
+    "pending_total": 15
+  },
+  "canonical": {
+    "registry": {
+      "git_blob": "b894b46a7d516ec40633360ee2babe7257d90ca4",
+      "bytes": 1852057,
+      "sha256": "6de318839468a267f0df5d598baa3f3f402e86d2bf461a612b92867410c24079"
+    },
+    "ledger": {
+      "git_blob": "d8c6b35c94f6149971215e36a68706c5a4939c66",
+      "bytes": 89909,
+      "sha256": "797786b823a15ef5924a44795c6e7028c2241b5c7ffbdc4a248888fde2d1254a"
+    },
+    "record": {
+      "git_blob": "af2845c282901491e78079ad0f732d22f01b4ccd",
+      "bytes": 131838,
+      "sha256": "1d4ab5cc86aac396211499c8a6b003356379f81613e78deb51d5d1e0f96c6bbe"
+    },
+    "root_selection": {
+      "git_blob": "1ee4ef24d031dc85e2962e3148ffa643f5f5f97e",
+      "bytes": 97877,
+      "sha256": "0d51e314c7f1526a46c2da1ebb0985eca1b4b71512a6213e2417606b09bf3393"
+    }
+  },
+  "scope": "Complete new Actual and unchanged PURE source reading; exact current declarations, original caller, actual8/8/7 crops, distinct old7/fresh8 cuts, internal width9; no certificate evaluation.",
+  "qualification": "Source-only outside current82; the unchanged finite proofs remain unexecuted and acceptance is pending.",
+  "execution": {
+    "source": false,
+    "compiler": false,
+    "native": false,
+    "guard": false,
+    "finite_certificate": false,
+    "provider_replay": false,
+    "ref_mutation": false
+  }
+}
