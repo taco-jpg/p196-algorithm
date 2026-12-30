@@ -5192,8 +5192,824 @@ def main46():
     emit_cloud_files(OUT)
     return 0 if len(results)==len(NATIVE46_TARGETS) and not blocked and all(x["status"]=="PASS" for x in results) else 1
 
+NATIVE47_PLAN_STATUS = "ROOT_FROZEN_NATIVE47_COORDINATED_PREENTRY_RECOVERY"
+NATIVE47_TARGETS = ["d093382129bd3987e0fab976a5b3b72cf2fd3b5c","dc64b9b505277210087ae1814483a7c6abfc5bd4"]
+NATIVE47_FROZEN_TARGET_COUNT = 2
+NATIVE47_PROVIDER_COUNT = 915
+NATIVE47_SELECTION_PIN = {"git_blob":"00651265bb68d62ad7b4b4cc85712c54c2367272","bytes":3047,"sha256":"56accd1b606b7683d32f4282dbbebe9fe545042f504f960e204adad5e81079f6"}
+NATIVE47_CONTINUATION_PIN = {"git_blob":"d715bfd5835948f07ce2aae7672acb75c5c4d393","bytes":150672,"sha256":"db9d0e1f4e2df0b31611c7ce327c54384626b902047db6845fe57a8db1cad9d5"}
+NATIVE47_AUTHORITY_PIN = {"git_blob":"d8837e2ca913695f742c508254bd768551a7c479","bytes":5584,"sha256":"6360364ac26fef84b59918ee43729144fe3fc2b9ea6124b45df30541e1a50574"}
+NATIVE47_WORKFLOW_PIN = {"git_blob":"45861828b59ed9d3c19937a047c77df4d8b32971","bytes":1279,"sha256":"253dd57854a5c9d73d70fc6ee85c0a255cacc74c61431610ed0e6069ce54a910"}
+NATIVE47_ARCHIVE_TRANSPORT_PIN = {"git_blob":"b16be68d5b4ec760b4708ee7bc086f314ce11188","bytes":2640,"sha256":"3d210448bc8c669bdc3d1130975f0139e962583599a7b49932f24b764cb31901"}
+NATIVE46_EVIDENCE_COMMIT = "f7c74ce9da9635cc1b1cbb63cae8c816024a95aa"
+NATIVE46_PREENTRY_RECORD_PIN = {"git_blob":"2ba09c30cf70700e546d67ef7f16715bac9d7e00","bytes":5855,"sha256":"4cb326369ad540a6f21addec54593c992905c6b090030da6dfae6115c1af897d"}
+NATIVE46_PREENTRY_INDEX_PIN = {"git_blob":"12bb3656e97d77c99d79c57a7397a431136b4082","bytes":3760,"sha256":"e739fb1dc471b6f7e9dec5e38c56f498f1a2fd18b44b1a64a978588a269901f6"}
+NATIVE46_PREENTRY_EXPECTED_LEAVES = [{"path":"recovered/FILE_INDEX.json","git_blob":"926109520847c80d8ad4f6c2b0d5ae0358cb298a","bytes":2541,"sha256":"a6b24662971fa0ec131e2da39f4a0617c5c3a2448d078318d5682f32ac72bbb4"},{"path":"recovered/original_artifact.zip","git_blob":"2adfed2ba35822bb4636044dc49131b2a6ef0bf0","bytes":351,"sha256":"0c4036e0484b11968d20d45ef3bc546ba9710659fdd4a954580565f98d0d7347"},{"path":"recovered/originals/ARCHIVE_TRANSPORT_FAILURE.json","git_blob":"8c516759ec27963ff0bd29c84721834f4def5235","bytes":251,"sha256":"b6464c7a4468245908660ca66863b4a04f7ac3b6f9b80dce73c9616609a8c66a"},{"path":"recovered/metadata/native_run.json","git_blob":"2ffa69b0cbcf38c71b7e56f4068243e5564343d2","bytes":12529,"sha256":"20e5be1680a2b44671f47e6346f4b461d6a70f533b3b743a4a39718f60b6b853"},{"path":"recovered/metadata/native_job.json","git_blob":"a29bab7a548182b366f7e3a004f3582f46c5ce75","bytes":2167,"sha256":"bfb0601a3fd0eed95efcbcf725ff3c8b22f21c2e9ddad8dccd45222399054835"},{"path":"recovered/metadata/native_job_normalized.json","git_blob":"f6fbf0574a5326cdadeaf8bf2a313c2e1bb58ab1","bytes":1789,"sha256":"f2605c7360745e1672c2fc70ef822c1683c6ba5d4f1f74e3b1af7b24649fdb1d"},{"path":"recovered/metadata/original_artifact.json","git_blob":"d72e585f244aaf4a6635f0d544e75850fc0c135c","bytes":706,"sha256":"2751d6a4cc3ab4a235a23c500fbbf255f8aadca2ea7aba3f0e34eeb55e2463bd"},{"path":"recovered/metadata/recovery_activation.json","git_blob":"ed798f9ca966480900b22fafecbd941e074459f1","bytes":1101,"sha256":"93aefa56807578d754c94c13aa73104f08d83c3267652e746dd3c61c1d61d83c"},{"path":"recovered/EVIDENCE_EXPORT.json","git_blob":"edfbd35d827360590ce92e15ee7d0daa8909ebbf","bytes":1025,"sha256":"d3121089f7adafa006905bd0e16262f241deba52c6852c0abd46a72c6cc59c1b"},{"path":"metadata/native_jobs.json","git_blob":"4c94067bc99476fc3b7571e268910cddbaf52933","bytes":2194,"sha256":"12317685ff6d7ffc9616d50eb652652e4dc640aaf904054adbfcf534efbbe856"},{"path":"metadata/artifacts.json","git_blob":"ae5d367ce7f6d3618559ac7856cebcfa35b53ee2","bytes":738,"sha256":"fe3d128b5baf890b5705a33ac8c7fdb3878d67adba5b1bdffaa552488a96ecec"},{"path":"ORIGINAL_JOB_LOG.txt","git_blob":"e73e8815f216433575b11e55206dea93b4e054c0","bytes":19525,"sha256":"fc1e462ce6679680e84c05f39ec08e0d710218c43b3798914ba18ab875e6ca29"},{"path":"READONLY_RECOVERY_JOB_LOG.txt","git_blob":"1173cc016f26a3f5ba091e9e7826dfb8abad8104","bytes":53736,"sha256":"eb8468387c538a8196bfbe47a03fd13480f73650963c8b56b7295df3420088d5"},{"path":"NATIVE46_PREENTRY_RECORD.json","git_blob":"2ba09c30cf70700e546d67ef7f16715bac9d7e00","bytes":5855,"sha256":"4cb326369ad540a6f21addec54593c992905c6b090030da6dfae6115c1af897d"}]
+NATIVE46_ORIGINAL_CONTROLLER_PIN = {"git_blob":"ef0ee83e0be0c018015fd848cdc0cc25ec4e9249","bytes":420381,"sha256":"3cce0e974c8d9d4505266b0f713f391c59ed1532231df1c1a797c2621b5802cc"}
+NATIVE46_ORIGINAL_MANIFEST_PIN = {"git_blob":"128e9eeab13f846687f2bf55fdf94e20002bf888","bytes":1865391,"sha256":"24904d29f0905c646c8185d2dbeb5599c4f39b628f06abad8a053664cd43ad9b"}
+NATIVE46_ORIGINAL_OBSERVATION_PIN = {"git_blob":"6802d1e9d627ce6bc4000fde23e763691afcbb4a","bytes":5342,"sha256":"21188060449efd39f32bd073ec0d2e4731dac227d00cc7f21070d089ed797584"}
+NATIVE46_ORIGINAL_ACTIVATION_PIN = {"git_blob":"32aefe07b2794f87ca3389ef05265750b3ae346f","bytes":2638,"sha256":"801af03242595cb9d82f1ae0020d0a1b60a881614a787c189bba8347f8c96007"}
+NATIVE46_ORIGINAL_TRANSPORT_SCRIPT_PIN = {"git_blob":"73c1860033e88760c3fa6c7e6425455f3bfd37f4","bytes":10850,"sha256":"96457e3e7e71ed7b1328460c6b598abe59ba5d0c8f005de8ff5eff395abeecf7"}
+NATIVE46_ORIGINAL_ZIP_PIN = {"git_blob":"2adfed2ba35822bb4636044dc49131b2a6ef0bf0","bytes":351,"sha256":"0c4036e0484b11968d20d45ef3bc546ba9710659fdd4a954580565f98d0d7347"}
+NATIVE46_ORIGINAL_FAILURE_PIN = {"git_blob":"8c516759ec27963ff0bd29c84721834f4def5235","bytes":251,"sha256":"b6464c7a4468245908660ca66863b4a04f7ac3b6f9b80dce73c9616609a8c66a"}
+NATIVE46_ORIGINAL_RUN = 52681112377
+NATIVE46_ORIGINAL_JOB = 163035162543
+NATIVE46_ORIGINAL_HEAD = "8192d9075f0e3cf1361b63c6a6db9bdf7710955e"
+NATIVE46_ORIGINAL_STAGE = "52bb41f1d4c8c8675d62abe88754f7b84b11d5cd"
+
+def original46_transport_preentry_guard(archived46):
+    record_raw=get_blob(NATIVE46_PREENTRY_RECORD_PIN);record=json.loads(record_raw)
+    index_raw=get_blob(NATIVE46_PREENTRY_INDEX_PIN);index=json.loads(index_raw)
+    require(record["schema"]=="P196_NATIVE46_PREENTRY_TRANSPORT_FAILURE_EVIDENCE_V1" and
+            record["status"]=="ORIGINAL_JOB_TRANSPORT_FAILED_BEFORE_CONTROLLER" and
+            record["repository"]==REPO and record["workflow_id"]==CURRENT_NATIVE_WORKFLOW_ID and
+            record["run_id"]==NATIVE46_ORIGINAL_RUN and record["job_id"]==NATIVE46_ORIGINAL_JOB and
+            record["run_number"]==46 and record["run_attempt"]==1 and
+            record["head"]==NATIVE46_ORIGINAL_HEAD and
+            record["prepared_parent"]==NATIVE46_ORIGINAL_STAGE and
+            record["run_conclusion"]==record["job_conclusion"]=="failure",
+            "Exact original46 transport-failed identity and skipped-controller provenance")
+    require(index["schema"]=="P196_NATIVE46_PREENTRY_EVIDENCE_INDEX_V1" and
+            index["status"]==record["status"] and index["record"]==NATIVE46_PREENTRY_RECORD_PIN and
+            index["run_id"]==NATIVE46_ORIGINAL_RUN and index["job_id"]==NATIVE46_ORIGINAL_JOB and
+            index["source_invocations"]==index["accepted_provider_invocations"]==0 and
+            index["accepted_provider_count"]==915 and index["cumulative_consumed_count"]==512 and
+            index["original_artifact_recovered"] is True and
+            index["leaves"]==NATIVE46_PREENTRY_EXPECTED_LEAVES,
+            "Exact fourteen-leaf original46 custody index")
+    leaves={row["path"]:{k:row[k] for k in ("git_blob","bytes","sha256")} for row in index["leaves"]}
+    require(len(leaves)==len(index["leaves"])==14 and
+            leaves["NATIVE46_PREENTRY_RECORD.json"]==NATIVE46_PREENTRY_RECORD_PIN and
+            leaves["recovered/FILE_INDEX.json"]==record["recovery_file_index"] and
+            leaves["recovered/original_artifact.zip"]==record["original_artifact_zip"]==
+                NATIVE46_ORIGINAL_ZIP_PIN and
+            leaves["recovered/originals/ARCHIVE_TRANSPORT_FAILURE.json"]==record["original_failure"]==
+                NATIVE46_ORIGINAL_FAILURE_PIN and
+            leaves["recovered/metadata/native_run.json"]==record["run_metadata"] and
+            leaves["metadata/native_jobs.json"]==record["jobs_metadata"] and
+            leaves["metadata/artifacts.json"]==record["artifact_list"] and
+            leaves["ORIGINAL_JOB_LOG.txt"]==record["original_job_log"] and
+            leaves["READONLY_RECOVERY_JOB_LOG.txt"]==record["recovery"]["log"],
+            "Original metadata, sole failure and recovered ZIP have exact separate identities")
+    recovered={path:get_blob(pin) for path,pin in leaves.items()}
+    require(record["frozen_plan"]=={
+                "manifest":NATIVE46_ORIGINAL_MANIFEST_PIN,"controller":NATIVE46_ORIGINAL_CONTROLLER_PIN,
+                "activation":NATIVE46_ORIGINAL_ACTIVATION_PIN,"selection":NATIVE46_SELECTION_PIN,
+                "continuation":NATIVE46_CONTINUATION_PIN,"authority":NATIVE46_AUTHORITY_PIN,
+                "observation":NATIVE46_ORIGINAL_OBSERVATION_PIN,"workflow":NATIVE46_WORKFLOW_PIN},
+            "Every original46 frozen input remains historical and unchanged")
+    for pin in record["frozen_plan"].values(): get_blob(pin)
+    require(json.loads(get_blob(NATIVE46_ORIGINAL_MANIFEST_PIN))==archived46 and
+            json.loads(get_blob(NATIVE46_SELECTION_PIN))["subjects"]==archived46["subjects"],
+            "Original46 manifest and selection bind the exact two frozen bodies")
+    run=json.loads(recovered["recovered/metadata/native_run.json"])
+    jobs=json.loads(recovered["metadata/native_jobs.json"])
+    artifacts=json.loads(recovered["metadata/artifacts.json"])
+    log=recovered["ORIGINAL_JOB_LOG.txt"]
+    expected={"id":NATIVE46_ORIGINAL_RUN,"run_number":46,"run_attempt":1,
+              "head_sha":NATIVE46_ORIGINAL_HEAD,"head_branch":CURRENT_NATIVE_BRANCH,
+              "event":"push","workflow_id":CURRENT_NATIVE_WORKFLOW_ID,
+              "status":"completed","conclusion":"failure",
+              "path":".github/workflows/"+CURRENT_NATIVE_WORKFLOW}
+    require(all(run.get(key)==value for key,value in expected.items()),
+            "Original46 raw terminal run metadata")
+    require(jobs["total_count"]==1 and len(jobs["jobs"])==1,
+            "The original46 raw jobs endpoint contains exactly one job")
+    job=jobs["jobs"][0]
+    require(job["id"]==NATIVE46_ORIGINAL_JOB and job["run_id"]==NATIVE46_ORIGINAL_RUN and
+            job["head_sha"]==NATIVE46_ORIGINAL_HEAD and job["head_branch"]==CURRENT_NATIVE_BRANCH and
+            job["run_attempt"]==1 and job["status"]=="completed" and
+            job["conclusion"]=="failure" and job["name"]=="originals" and
+            json.loads(recovered["recovered/metadata/native_job.json"])==job,
+            "Recovered job and original jobs endpoint agree exactly")
+    normalized=json.loads(recovered["recovered/metadata/native_job_normalized.json"])
+    require(normalized=={key:job[key] for key in ("id","name","status","conclusion","run_id","steps")},
+            "The normalized recovery view preserves the original job fields and steps")
+    steps={step["number"]:step for step in job["steps"]}
+    require(len(steps)==len(job["steps"]) and
+            steps[1]["conclusion"]=="success" and
+            steps[2]["name"]=="Run actions/checkout@v4" and steps[2]["conclusion"]=="success" and
+            steps[3]["name"]=="Hydrate pinned CP434 Git objects without checkout" and
+            steps[3]["status"]=="completed" and steps[3]["conclusion"]=="failure" and
+            steps[4]["name"]=="Restore exact providers and verify selected new sources" and
+            steps[4]["status"]=="completed" and steps[4]["conclusion"]=="skipped" and
+            steps[5]["name"]=="Preserve original receipts, full logs, exact sources, and candidate objects" and
+            steps[5]["conclusion"]=="success" and
+            record["checkout"]=={"step":2,"status":"completed","conclusion":"success"} and
+            record["controller"]=={"step":4,"name":steps[4]["name"],"status":"completed",
+                "conclusion":"skipped","invocations":0},
+            "Actual46 transport failure precedes the skipped controller")
+    require(artifacts["total_count"]==1 and len(artifacts["artifacts"])==1,
+            "Exactly one original46 artifact")
+    artifact=artifacts["artifacts"][0]
+    require(artifact==json.loads(recovered["recovered/metadata/original_artifact.json"]) and
+            artifact["id"]==18210783619 and artifact["size_in_bytes"]==351 and
+            artifact["name"]=="p196-494839-native311-52681112377-1" and
+            artifact["digest"]=="sha256:"+NATIVE46_ORIGINAL_ZIP_PIN["sha256"] and
+            artifact["workflow_run"]["id"]==NATIVE46_ORIGINAL_RUN and
+            artifact["workflow_run"]["head_sha"]==NATIVE46_ORIGINAL_HEAD and
+            artifact["workflow_run"]["head_branch"]==CURRENT_NATIVE_BRANCH and
+            record["upload"]=={"step":5,"status":"completed","conclusion":"success",
+                "artifact_id":18210783619,"artifact_bytes":351,
+                "artifact_sha256":NATIVE46_ORIGINAL_ZIP_PIN["sha256"]},
+            "Original46 artifact metadata and digest agree with the sole recovered ZIP")
+    failure_raw=recovered["recovered/originals/ARCHIVE_TRANSPORT_FAILURE.json"]
+    failure=json.loads(failure_raw)
+    require(failure=={"automatic_retry_allowed":False,"compiler_invocations":0,
+                "controller_invocations":0,"error_type":"RuntimeError","provider_invocations":0,
+                "schema":"P196_NATIVE46_ARCHIVE_OBJECT_TRANSPORT_FAILURE_V1",
+                "status":"PREENTRY_TRANSPORT_STOPPED"},
+            "The original transport failure records no exception message or source entry")
+    zip_path=OUT/"PREVIOUS_NATIVE46_ORIGINAL_ARTIFACT.zip"
+    with zip_path.open("xb") as handle:
+        handle.write(recovered["recovered/original_artifact.zip"])
+        handle.flush();os.fsync(handle.fileno())
+    with zipfile.ZipFile(zip_path) as archive:
+        members=archive.infolist()
+        require(len(members)==1 and members[0].filename=="ARCHIVE_TRANSPORT_FAILURE.json" and
+                not members[0].is_dir() and not members[0].flag_bits&1 and
+                members[0].compress_type==8 and members[0].file_size==251 and
+                members[0].CRC==0x2bbdccc3 and
+                members[0].external_attr>>16==33188 and archive.read(members[0])==failure_raw,
+                "The exact351-byte original ZIP contains only the pinned251-byte failure")
+    file_index=json.loads(recovered["recovered/FILE_INDEX.json"])
+    require(file_index["schema"]=="p196.evidence-file-sha-index.v1" and
+            file_index["artifact_zip_downloaded"] is True and file_index["file_count"]==8 and
+            file_index["original_file_count"]==1 and file_index["original_uncompressed_bytes"]==251 and
+            file_index["source_dispositions"]=="NOT_ASSESSED" and
+            len(file_index["files"])==8 and
+            len({row["path"] for row in file_index["files"]})==8 and
+            {row["path"]:{k:row[k] for k in ("git_blob","bytes","sha256")} for row in file_index["files"]}==
+                {path[len("recovered/"):]:pin for path,pin in leaves.items()
+                 if path.startswith("recovered/") and path!="recovered/FILE_INDEX.json"},
+            "Read-only recovery preserves the complete original artifact and metadata inventory")
+    export=json.loads(recovered["recovered/EVIDENCE_EXPORT.json"])
+    recovery_activation=json.loads(recovered["recovered/metadata/recovery_activation.json"])
+    require(export["schema"]=="p196.native-original-evidence-export.v1" and
+            export["status"]=="EVIDENCE_ONLY_NO_MATHEMATICAL_ADOPTION" and
+            export["repository"]==REPO and export["branch"]=="main" and
+            export["native_run_id"]==NATIVE46_ORIGINAL_RUN and
+            export["native_job_id"]==NATIVE46_ORIGINAL_JOB and
+            export["native_head"]==NATIVE46_ORIGINAL_HEAD and export["native_attempt"]==1 and
+            export["artifact"]==NATIVE46_ORIGINAL_ZIP_PIN and export["artifact_id"]==18210783619 and
+            export["artifact_zip_downloaded"] is True and
+            export["original_file_count"]==1 and export["original_uncompressed_bytes"]==251 and
+            export["compiler_or_provider_invocations"]==export["native_workflow_mutations"]==
+                export["repository_writes"]==0 and export["automatic_retry"] is False and
+            export["source_dispositions"]=="NOT_ASSESSED" and
+            export["recovery_head"]==record["recovery"]["activation_commit"] and
+            recovery_activation["schema"]=="P196_NATIVE46_READONLY_RECOVERY_ACTIVATION_V1" and
+            recovery_activation["status"]=="ROOT_REVIEWED_READONLY_RECOVERY_ACTIVATION" and
+            recovery_activation["root_authorized_evidence_only"] is True and
+            recovery_activation["original"]=={
+                "artifact_bytes":351,"artifact_id":18210783619,
+                "artifact_sha256":NATIVE46_ORIGINAL_ZIP_PIN["sha256"],"native_attempt":1,
+                "native_head":NATIVE46_ORIGINAL_HEAD,"native_job_id":NATIVE46_ORIGINAL_JOB,
+                "native_run_id":NATIVE46_ORIGINAL_RUN} and
+            record["recovery"]["compiler_or_provider_invocations"]==0 and
+            record["recovery"]["original_bytes_verified"] is True,
+            "Evidence-only recovery is distinct from the original native execution")
+    require(b"Archive transport stopped before controller entry; preserve the original failure." in log and
+            b"Process completed with exit code 2." in log and
+            b"Uploaded bytes 351" in log and NATIVE46_ORIGINAL_ZIP_PIN["sha256"].encode() in log,
+            "Original job log binds the transport stop and exact artifact")
+    for key in ("source_invocations","compiler_invocations","accepted_provider_invocations",
+                "runtime_installations"):
+        require(record[key]==0,"Original46 has no controller, runtime, compiler, provider or source entry")
+    require(record["accepted_provider_count"]==915 and record["cumulative_consumed_count"]==512 and
+            record["unentered_source_ids"]==NATIVE46_TARGETS==
+                [row["source"]["git_blob"] for row in archived46["subjects"]] and
+            record["original_batch"] is None and record["successful_transport_receipt"] is None and
+            record["automatic_retry_authorized"] is False,
+            "Both original46 sources remain unentered; no batch or success receipt is synthesized")
+    activation_raw=get_blob(NATIVE46_ORIGINAL_ACTIVATION_PIN)
+    old_activation=json.loads(activation_raw)
+    require(old_activation["status"]=="ROOT_ACTIVATE_NATIVE46_COORDINATED_PREENTRY_RECOVERY" and
+            old_activation["expected_plan_parent"]==NATIVE46_ORIGINAL_STAGE and
+            old_activation["manifest_sha256"]==NATIVE46_ORIGINAL_MANIFEST_PIN["sha256"] and
+            old_activation["target_git_blobs"]==NATIVE46_TARGETS and
+            old_activation["controller"]==NATIVE46_ORIGINAL_CONTROLLER_PIN and
+            old_activation["selection_pin"]==NATIVE46_SELECTION_PIN and
+            old_activation["continuation_pin"]==NATIVE46_CONTINUATION_PIN and
+            old_activation["current_execution_authority"]==NATIVE46_AUTHORITY_PIN and
+            old_activation["offline_history_pin"]==NATIVE46_ORIGINAL_OBSERVATION_PIN and
+            old_activation["previous_original_run"]==NATIVE45_ORIGINAL_RUN and
+            old_activation["previous_original_job"]==NATIVE45_ORIGINAL_JOB,
+            "Original46 activation is immutable evidence, never current47 authorization")
+    old_transport=json.loads(get_blob(NATIVE46_ARCHIVE_TRANSPORT_PIN))
+    require(record["transport"]["step"]==3 and record["transport"]["status"]=="completed" and
+            record["transport"]["conclusion"]=="failure" and
+            record["transport"]["descriptor"]==NATIVE46_ARCHIVE_TRANSPORT_PIN and
+            record["transport"]["script"]==old_transport["script"]==NATIVE46_ORIGINAL_TRANSPORT_SCRIPT_PIN,
+            "Exact executed46 transport source and descriptor")
+    old_script=get_blob(NATIVE46_ORIGINAL_TRANSPORT_SCRIPT_PIN).decode("utf-8")
+    require(old_script.count('activation["previous_original_run"] == '+str(NATIVE44_ORIGINAL_RUN))==1 and
+            old_script.count('activation["previous_original_job"] == '+str(NATIVE44_ORIGINAL_JOB))==1 and
+            record["static_obstruction"]["status"]=="EXACT_SOURCE_PREDICATE_CONTRADICTION" and
+            record["static_obstruction"]["script_requires"]=={
+                "previous_original_run":NATIVE44_ORIGINAL_RUN,"previous_original_job":NATIVE44_ORIGINAL_JOB} and
+            record["static_obstruction"]["activation_provides"]=={
+                "previous_original_run":NATIVE45_ORIGINAL_RUN,"previous_original_job":NATIVE45_ORIGINAL_JOB} and
+            record["static_obstruction"]["runtime_failure_message_recorded"] is False,
+            "Static stale-predecessor contradiction is kept separate from the message-free original RuntimeError")
+    folder=OUT/"PREVIOUS_NATIVE46_EVIDENCE"
+    folder.mkdir(exist_ok=False)
+    for relative,data in recovered.items():
+        destination=folder/relative
+        require(destination.resolve().is_relative_to(folder.resolve()),
+                "Pinned historical evidence output stays inside its folder")
+        destination.parent.mkdir(parents=True,exist_ok=True)
+        with destination.open("xb") as handle:
+            handle.write(data);handle.flush();os.fsync(handle.fileno())
+    (OUT/"PREVIOUS_NATIVE46_PREENTRY_RECORD.json").write_bytes(record_raw)
+    (OUT/"PREVIOUS_NATIVE46_PREENTRY_INDEX.json").write_bytes(index_raw)
+    (OUT/"PREVIOUS_NATIVE46_ACTIVATION.json").write_bytes(activation_raw)
+    return record
+
+def continuation47_guard(m,archived46,record46,record43,registry,consumed):
+    require(m["schema"]=="P196_NATIVE47_FROZEN_PREENTRY_CONTINUATION_MANIFEST_V1" and
+            m["status"]=="FROZEN_SOURCE_ONLY_AWAITING_ROOT_ACTIVATION" and
+            m["repository"]==REPO and m["branch"]==CURRENT_NATIVE_BRANCH and
+            m["native_owner"]==archived46["native_owner"] and
+            m["execution_order"]==archived46["execution_order"] and
+            m["activation_owner"]==archived46["activation_owner"],
+            "Exact current47 scope and unchanged execution ownership")
+    require(m["preparation"]["schema"]=="NATIVE47_ORIGINAL46_PREENTRY_CONTINUATION" and
+            m["preparation"]["selection"]==NATIVE47_SELECTION_PIN and
+            m["preparation"]["continuation"]==NATIVE47_CONTINUATION_PIN and
+            m["preparation"]["original46_record"]==NATIVE46_PREENTRY_RECORD_PIN and
+            m["preparation"]["original46_manifest"]==NATIVE46_ORIGINAL_MANIFEST_PIN and
+            m["preparation"]["original46_controller"]==NATIVE46_ORIGINAL_CONTROLLER_PIN and
+            m["preparation"]["current_execution_authority"]==NATIVE47_AUTHORITY_PIN and
+            m["preparation"]["archive_input_transport"]==NATIVE47_ARCHIVE_TRANSPORT_PIN,
+            "Separately frozen47 manifest interface")
+    selection_raw=get_blob(NATIVE47_SELECTION_PIN);selection=json.loads(selection_raw)
+    plan_raw=get_blob(NATIVE47_CONTINUATION_PIN);plan=json.loads(plan_raw)
+    old_selection=json.loads(get_blob(NATIVE46_SELECTION_PIN))
+    old_plan=json.loads(get_blob(NATIVE46_CONTINUATION_PIN))
+    require(selection["schema"]=="P196_FROZEN_NATIVE47_SUBJECTS_V1" and
+            selection["status"]=="ROOT_FROZEN_UNACTIVATED" and
+            selection["subjects"]==m["subjects"]==archived46["subjects"]==old_selection["subjects"] and
+            selection["accepted_provider_count"]==len(registry)==915 and
+            selection["accepted_provider_registry"]==record43["new_registry"] and
+            selection["prior_native46_record"]==NATIVE46_PREENTRY_RECORD_PIN and
+            selection["original46_selection"]==NATIVE46_SELECTION_PIN,
+            "Only the unchanged two original46 subject records can enter47")
+    require(plan["schema"]=="P196_NATIVE47_PREENTRY_CONTINUATION_V1" and
+            plan["status"]=="ROOT_FROZEN_UNACTIVATED" and
+            plan["selection"]==NATIVE47_SELECTION_PIN and
+            plan["original46_record"]==NATIVE46_PREENTRY_RECORD_PIN and
+            plan["original46_manifest"]==NATIVE46_ORIGINAL_MANIFEST_PIN and
+            plan["original46_selection"]==NATIVE46_SELECTION_PIN and
+            plan["original46_continuation"]==NATIVE46_CONTINUATION_PIN and
+            plan["accepted_registry"]==record43["new_registry"] and
+            plan["cumulative_consumption"]==record43["cumulative_consumption"] and
+            plan["original46_source_invocations"]==0 and
+            plan["accepted_provider_invocations"]==0 and
+            plan["unchanged_consumed_reentry_authorized"] is False and
+            plan["original46_original_batch"] is None,
+            "Zero-entry46 changes no accepted or consumed source status")
+    require(m["providers"]==registry==archived46["providers"] and
+            m["provider_count"]==archived46["provider_count"]==NATIVE47_PROVIDER_COUNT==915 and
+            len(consumed)==512 and m["provider_raw_bytes"]==archived46["provider_raw_bytes"],
+            "Exact915 restore-only provider records and512 consumed identities")
+    for key in ("runtime","partial_artifact","stdlib_provider","limits","retained_foundation",
+                "legacy_checkout_archive","source_revision_qualification"):
+        require(m[key]==archived46[key],"Runtime, restoration transport, qualification and limits are unchanged")
+    ids=[row["source"]["git_blob"] for row in m["subjects"]]
+    require(ids==NATIVE47_TARGETS==NATIVE46_TARGETS and
+            len(ids)==len(set(ids))==NATIVE47_FROZEN_TARGET_COUNT==2 and
+            len({row["module"] for row in m["subjects"]})==2 and
+            not set(ids)&set(consumed) and record46["unentered_source_ids"]==ids,
+            "The exact two unconsumed original46 bodies receive their first permitted source entry")
+    items=plan["original46_targets"]
+    require(len(items)==len(archived46["subjects"])==2,
+            "Every original46 subject receives an exact unentered disposition")
+    for index,(before,item) in enumerate(zip(archived46["subjects"],items)):
+        require(item["native"]==46 and item["index"]==index and
+                item["module"]==before["module"] and item["original_source"]==before["source"] and
+                item["current_source"]==before["source"] and
+                item["original_classification"]=="UNENTERED" and item["original_status"] is None and
+                item["disposition"]=="UNCHANGED_UNENTERED" and item["revision_pin"] is None and
+                item["evidence"]==NATIVE46_PREENTRY_RECORD_PIN and item["source_invocations"]==0 and
+                isinstance(item.get("reason"),str) and item["reason"].strip(),
+                "Unchanged46 bodies are never represented as measured failures or source retries")
+    require(plan["inherited_original45_continuation"]==NATIVE46_CONTINUATION_PIN and
+            plan["inherited_original45_targets"]==old_plan["original45_targets"] and
+            len(plan["inherited_original45_targets"])==2 and
+            plan["inherited_original44_continuation"]==old_plan["inherited_original44_continuation"] and
+            plan["inherited_original44_targets"]==old_plan["inherited_original44_targets"] and
+            len(plan["inherited_original44_targets"])==170 and
+            all(item["disposition"]=="HELD_UNENTERED" and item["current_source"] is None
+                for item in plan["inherited_original44_targets"]) and
+            plan["inherited_post44_holds"]==old_plan["inherited_post44_holds"] and
+            plan["exclusive_routing"]==old_plan["exclusive_routing"],
+            "All170 old44 bodies, mathematical holds and exclusive external69 routing stay unchanged")
+    require(plan["post46_targets"]==[] and plan["target_git_blobs"]==ids and
+            plan["audit_count"]==sum(len(row["audits"]) for row in m["subjects"])==8 and
+            plan["disposition_counts"]=={"UNCHANGED_UNENTERED":2,"HELD_UNENTERED":0,"NEW_POST46_SOURCE":0} and
+            plan["inherited_original44_held_count"]==170,
+            "Exact two-source/eight-audit scope; no additional or held body enters47")
+    (OUT/"NATIVE47_FROZEN_SUBJECTS.json").write_bytes(selection_raw)
+    (OUT/"NATIVE47_CONTINUATION.json").write_bytes(plan_raw)
+    return plan["disposition_counts"]
+
+def current_main_execution_authority47(activation,root,observation):
+    require(isinstance(NATIVE47_AUTHORITY_PIN,dict) and
+            isinstance(NATIVE47_WORKFLOW_PIN,dict) and
+            isinstance(NATIVE47_ARCHIVE_TRANSPORT_PIN,dict),
+            "Current47 authority, reviewed workflow and archive transport are not frozen")
+    authority_raw=get_blob(NATIVE47_AUTHORITY_PIN);authority=json.loads(authority_raw)
+    require(authority["schema"]=="P196_NATIVE47_CURRENT_MAIN_AUTHORITY_V1" and
+            authority["status"]=="ROOT_COORDINATED_FROZEN_CURRENT_MAIN_AUTHORITY" and
+            authority["root_authorized_current_execution"] is True and
+            authority["repository"]==REPO and
+            authority["current_branch"]==CURRENT_NATIVE_BRANCH=="main" and
+            authority["historical_branch"]==BRANCH and
+            authority["source_branch_restoration"] is False and
+            authority["archived_live_tree_restoration"] is False,
+            "Explicit coordinated47 authority preserves main and the historical branch")
+    require(authority["current_workflow"]==CURRENT_NATIVE_WORKFLOW==WORKFLOW and
+            authority["current_workflow_id"]==CURRENT_NATIVE_WORKFLOW_ID==472486473 and
+            authority["current_workflow_source"]==NATIVE47_WORKFLOW_PIN and
+            authority["original44_workflow_source"]==CURRENT_NATIVE_WORKFLOW_PIN and
+            authority["historical_workflow_source"]==HISTORICAL_NATIVE_WORKFLOW_PIN and
+            authority["original44_authority"]==CURRENT_NATIVE_AUTHORITY_PIN and
+            authority["expected_run_number"]==47 and authority["historical_run_count"]==46 and
+            authority["current_activation_path"]=="research/checkpoints/494839-native311/ACTIVATE.json",
+            "Separate current47 authority retains both historical workflow bindings")
+    require(authority["original44_record"]==NATIVE44_PREENTRY_RECORD_PIN and
+            authority["original44_controller"]==NATIVE44_ORIGINAL_CONTROLLER_PIN and
+            authority["original44_manifest"]==NATIVE44_ORIGINAL_MANIFEST_PIN and
+            authority["original44_head"]==NATIVE44_ORIGINAL_HEAD and
+            authority["original44_evidence_commit"]==NATIVE44_EVIDENCE_COMMIT and
+            authority["archiving_commit"]==NATIVE44_ARCHIVING_COMMIT and
+            authority["archive_input_transport"]==NATIVE47_ARCHIVE_TRANSPORT_PIN and
+            authority["unchanged_consumed_source_reentry_authorized"] is False and
+            authority["original44_controller_invocations"]==0 and
+            isinstance(authority["archiving_coordination"],dict),
+            "Archived44 zero-entry evidence and separately coordinated input route")
+    require(authority["original45_record"]==NATIVE45_PREENTRY_RECORD_PIN and
+            authority["original45_controller"]==NATIVE45_ORIGINAL_CONTROLLER_PIN and
+            authority["original45_manifest"]==NATIVE45_ORIGINAL_MANIFEST_PIN and
+            authority["original45_authority"]==NATIVE45_AUTHORITY_PIN and
+            authority["original45_workflow_source"]==NATIVE45_WORKFLOW_PIN and
+            authority["original45_archive_transport"]==NATIVE45_ARCHIVE_TRANSPORT_PIN and
+            authority["original45_head"]==NATIVE45_ORIGINAL_HEAD and
+            authority["original45_evidence_commit"]==NATIVE45_EVIDENCE_COMMIT and
+            authority["original45_controller_invocations"]==0,
+            "Current47 authority binds the complete immutable skipped-controller45 provenance")
+    require(authority["original46_record"]==NATIVE46_PREENTRY_RECORD_PIN and
+            authority["original46_controller"]==NATIVE46_ORIGINAL_CONTROLLER_PIN and
+            authority["original46_manifest"]==NATIVE46_ORIGINAL_MANIFEST_PIN and
+            authority["original46_authority"]==NATIVE46_AUTHORITY_PIN and
+            authority["original46_workflow_source"]==NATIVE46_WORKFLOW_PIN and
+            authority["original46_archive_transport"]==NATIVE46_ARCHIVE_TRANSPORT_PIN and
+            authority["original46_head"]==NATIVE46_ORIGINAL_HEAD and
+            authority["original46_evidence_commit"]==NATIVE46_EVIDENCE_COMMIT and
+            authority["original46_controller_invocations"]==0,
+            "Current47 authority binds the exact failed-transport46 provenance")
+    coordination_raw=get_blob(authority["archiving_coordination"])
+    coordination=json.loads(coordination_raw)
+    require(coordination["schema"]=="P196_ROOT_ARCHIVE_INPUT_COORDINATION_V1" and
+            coordination["status"]=="ROOT_COORDINATED_ROUTE_AUTHORIZED" and
+            coordination["repository"]==REPO and
+            coordination["archiving_commit"]==NATIVE44_ARCHIVING_COMMIT and
+            coordination["archive_snapshot"]==NATIVE44_ORIGINAL_STAGE and
+            coordination["live_tree_restoration"] is False and
+            coordination["source_branch_restoration"] is False and
+            coordination["native_owner"]=="/root" and
+            isinstance(coordination["coordination_evidence"],list) and
+            len(coordination["coordination_evidence"])>0,
+            "A new explicit coordination record is required; archive status is not authorization")
+    for pin in coordination["coordination_evidence"]: get_blob(pin)
+    require(activation["current_execution_authority"]==NATIVE47_AUTHORITY_PIN and
+            observation["current_execution_authority"]==NATIVE47_AUTHORITY_PIN and
+            observation["current_branch"]==CURRENT_NATIVE_BRANCH and
+            observation["historical_branch"]==BRANCH,
+            "Current activation and snapshot bind the same explicit47 authority")
+    require(os.environ.get("GITHUB_REF")=="refs/heads/"+CURRENT_NATIVE_BRANCH and
+            os.environ.get("GITHUB_REF_NAME")==CURRENT_NATIVE_BRANCH and
+            os.environ.get("GITHUB_WORKFLOW")=="P196 494839 reviewed native originals" and
+            os.environ.get("GITHUB_WORKFLOW_REF")==
+                REPO+"/.github/workflows/"+CURRENT_NATIVE_WORKFLOW+"@refs/heads/"+CURRENT_NATIVE_BRANCH and
+            os.environ.get("GITHUB_WORKFLOW_SHA")==os.environ["GITHUB_SHA"],
+            "Actual same-workflow current-main push identity")
+    transport_raw=get_blob(NATIVE47_ARCHIVE_TRANSPORT_PIN);transport=json.loads(transport_raw)
+    require(transport["schema"]=="P196_NATIVE47_PINNED_ARCHIVE_OBJECT_TRANSPORT_V1" and
+            transport["status"]=="ROOT_FROZEN_COORDINATED_PREENTRY_TRANSPORT" and
+            transport["repository"]==REPO and
+            transport["archive_commit"]==NATIVE44_ORIGINAL_STAGE and
+            transport["archive_tree"]==NATIVE44_ARCHIVED_STAGE_TREE and
+            transport["archive_tag"]==NATIVE44_ARCHIVE_TAG and
+            transport["archive_tag_receipt"]==NATIVE44_ARCHIVE_TAG_RECEIPT and
+            transport["script_path"]=="research/checkpoints/494839-native47/prepare_archive_objects.py" and
+            transport["controller_lazy_fetch"] is False and
+            transport["worktree_replacement"] is False and transport["ref_updates"] is False and
+            transport["compiler_invocations"]==0 and transport["provider_invocations"]==0,
+            "One separately reviewed archive-object transfer, never an archived checkout")
+    old_transport=json.loads(get_blob(NATIVE46_ARCHIVE_TRANSPORT_PIN))
+    require(transport["original46_transport"]==NATIVE46_ARCHIVE_TRANSPORT_PIN and
+            transport["original46_script"]==old_transport["script"] and
+            transport["limits_unchanged"]==old_transport["limits_unchanged"],
+            "The new47 transport changes only the eleven reviewed generation/predecessor sites")
+    old_script=get_blob(old_transport["script"]).decode("utf-8")
+    expected_script=old_script
+    for before,after in [["os.environ.get(\"GITHUB_RUN_NUMBER\") == \"46\"","os.environ.get(\"GITHUB_RUN_NUMBER\") == \"47\""],["research/checkpoints/494839-native46/prepare_archive_objects.py","research/checkpoints/494839-native47/prepare_archive_objects.py"],["ROOT_ACTIVATE_NATIVE46_COORDINATED_PREENTRY_RECOVERY","ROOT_ACTIVATE_NATIVE47_COORDINATED_PREENTRY_RECOVERY"],["activation[\"previous_original_run\"] == 52663769898","activation[\"previous_original_run\"] == 52681112377"],["activation[\"previous_original_job\"] == 162978248503","activation[\"previous_original_job\"] == 163035162543"],["Only the separately coordinated46 activation may hydrate archive objects","Only the separately coordinated47 activation may hydrate archive objects"],["P196_NATIVE46_CURRENT_MAIN_AUTHORITY_V1","P196_NATIVE47_CURRENT_MAIN_AUTHORITY_V1"],["P196_NATIVE46_PINNED_ARCHIVE_OBJECT_TRANSPORT_V1","P196_NATIVE47_PINNED_ARCHIVE_OBJECT_TRANSPORT_V1"],["P196_NATIVE46_ARCHIVE_OBJECT_TRANSPORT_RECEIPT_V1","P196_NATIVE47_ARCHIVE_OBJECT_TRANSPORT_RECEIPT_V1"],["p196-native46-archive-transport.json","p196-native47-archive-transport.json"],["P196_NATIVE46_ARCHIVE_OBJECT_TRANSPORT_FAILURE_V1","P196_NATIVE47_ARCHIVE_OBJECT_TRANSPORT_FAILURE_V1"]]:
+        require(expected_script.count(before)==1,"Unique exact46 transport successor site")
+        expected_script=expected_script.replace(before,after,1)
+    require(get_blob(transport["script"]).decode("utf-8")==expected_script,
+            "Exact eleven-site transport inverse preserves all archive transfer logic")
+    require(activation["previous_original_run"]==NATIVE46_ORIGINAL_RUN and
+            activation["previous_original_job"]==NATIVE46_ORIGINAL_JOB and
+            ('activation["previous_original_run"] == '+str(NATIVE46_ORIGINAL_RUN)) in expected_script and
+            ('activation["previous_original_job"] == '+str(NATIVE46_ORIGINAL_JOB)) in expected_script,
+            "Current activation and transport explicitly bind the same immediate original46 predecessor")
+    tag=json.loads(get_blob(NATIVE44_ARCHIVE_TAG_RECEIPT))
+    activation_tag=json.loads(get_blob(NATIVE44_ACTIVATION_TAG_RECEIPT))
+    require(tag["ref"]=="refs/tags/"+NATIVE44_ARCHIVE_TAG and
+            tag["object"]["type"]=="commit" and tag["object"]["sha"]==NATIVE44_ORIGINAL_STAGE and
+            activation_tag["object"]["type"]=="commit" and
+            activation_tag["object"]["sha"]==NATIVE44_ORIGINAL_HEAD,
+            "Exact frozen archive-ref observations")
+    old_workflow=get_blob(CURRENT_NATIVE_WORKFLOW_PIN)
+    marker=b"      - name: Restore exact providers and verify selected new sources\n"
+    insertion="      - name: Hydrate pinned CP434 Git objects without checkout\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: python3 research/checkpoints/494839-native47/prepare_archive_objects.py\n".encode()
+    require(old_workflow.count(marker)==1 and
+            transport["workflow_insertion"]==insertion.decode() and
+            get_blob(NATIVE47_WORKFLOW_PIN)==old_workflow.replace(marker,insertion+marker,1),
+            "Only the pinned preentry transfer step changes; permissions and65min job remain exact")
+    check((root/".github"/"workflows"/CURRENT_NATIVE_WORKFLOW).read_bytes(),
+          NATIVE47_WORKFLOW_PIN,"Current47 workflow source")
+    check((root/transport["script_path"]).read_bytes(),transport["script"],
+          "Exact separately reviewed archive hydration script")
+    archive_header=local_commit_header45(NATIVE44_ORIGINAL_STAGE,root)
+    require(archive_header[0]=="tree "+NATIVE44_ARCHIVED_STAGE_TREE,
+            "Exact archived stage commit and tree are locally available")
+    require(git("diff","--name-only")=="" and git("diff","--cached","--name-only")=="",
+            "Preentry hydration does not replace tracked current-main files")
+    receipt_path=Path(os.environ["RUNNER_TEMP"])/"p196-native47-archive-transport.json"
+    receipt_raw=receipt_path.read_bytes();receipt=json.loads(receipt_raw)
+    require(receipt["schema"]=="P196_NATIVE47_ARCHIVE_OBJECT_TRANSPORT_RECEIPT_V1" and
+            receipt["status"]=="EXACT_ARCHIVE_OBJECTS_AVAILABLE_WITHOUT_CHECKOUT" and
+            receipt["repository"]==REPO and
+            receipt["archive_commit"]==NATIVE44_ORIGINAL_STAGE and
+            receipt["archive_tree"]==NATIVE44_ARCHIVED_STAGE_TREE and
+            receipt["head_before"]==receipt["head_after"]==os.environ["GITHUB_SHA"] and
+            receipt["worktree_unchanged"] is True and receipt["refs_unchanged"] is True and
+            receipt["controller_invocations"]==0 and receipt["compiler_invocations"]==0 and
+            receipt["provider_invocations"]==0,
+            "Original preentry transfer receipt preserves the exact active checkout")
+    (OUT/"CURRENT_NATIVE47_EXECUTION_AUTHORITY.json").write_bytes(authority_raw)
+    (OUT/"ARCHIVE_INPUT_COORDINATION.json").write_bytes(coordination_raw)
+    (OUT/"ARCHIVE_INPUT_TRANSPORT.json").write_bytes(transport_raw)
+    (OUT/"ARCHIVE_INPUT_TRANSPORT_RECEIPT.json").write_bytes(receipt_raw)
+    return authority
+
+def offline_history_observation47(raw,activation,root):
+    observation_raw=get_blob(activation["offline_history_pin"])
+    observation=json.loads(observation_raw)
+    old_raw=get_blob(NATIVE46_ORIGINAL_OBSERVATION_PIN);old=json.loads(old_raw)
+    require(observation["schema"]=="P196_ROOT_OFFLINE_HISTORY_OBSERVATION_V1" and
+            observation["status"]=="ROOT_AUTHENTICATED_IMMUTABLE_SNAPSHOT_NOT_LIVE" and
+            observation["root_authorized_control_observation"] is True and
+            observation["repository"]==REPO and
+            observation["branch"]==CURRENT_NATIVE_BRANCH and
+            observation["workflow"]==CURRENT_NATIVE_WORKFLOW and
+            observation["historical_branch"]==BRANCH and observation["historical_workflow"]==WORKFLOW,
+            "Explicit current47 snapshot and unchanged historical lane")
+    require(observation["manifest_sha256"]==sha(raw) and
+            observation["target_git_blobs"]==NATIVE47_TARGETS and
+            observation["workflow_source"]==NATIVE47_WORKFLOW_PIN and
+            observation["historical_workflow_source"]==HISTORICAL_NATIVE_WORKFLOW_PIN and
+            observation["archived_native44_observation"]==NATIVE44_ORIGINAL_OBSERVATION_PIN and
+            observation["archived_native44_authority"]==CURRENT_NATIVE_AUTHORITY_PIN,
+            "Exact separately frozen47 bytes and archived44 observation")
+    check(Path(__file__).read_bytes(),observation["controller"],"Exact frozen47 controller")
+    require(observation["live_history_claimed"] is False and
+            observation["api_retry_performed"] is False and
+            observation["historical_run_ids"]==old["historical_run_ids"]+[NATIVE46_ORIGINAL_RUN] and
+            len(observation["historical_run_ids"])==46 and
+            len(set(observation["historical_run_ids"]))==46 and
+            old["expected_next_run_number"]==46 and observation["expected_next_run_number"]==47 and
+            int(os.environ["GITHUB_RUN_NUMBER"])==47 and
+            int(os.environ["GITHUB_RUN_ID"]) not in observation["historical_run_ids"],
+            "Immutable46-run history and a fresh once-only47 invocation")
+    history=json.loads(get_blob(observation["authenticated_history_snapshot"]))
+    require(history["total_count"]==46 and len(history["workflow_runs"])==46 and
+            {run["id"] for run in history["workflow_runs"]}==set(observation["historical_run_ids"]) and
+            all(run["workflow_id"]==CURRENT_NATIVE_WORKFLOW_ID and run["run_attempt"]==1 and
+                run["status"]=="completed" for run in history["workflow_runs"]),
+            "Exact authenticated terminal history snapshot; no live-equivalence claim")
+    latest=[run for run in history["workflow_runs"] if run["id"]==NATIVE46_ORIGINAL_RUN]
+    require(len(latest)==1 and latest[0]["run_number"]==46 and
+            latest[0]["head_sha"]==NATIVE46_ORIGINAL_HEAD and
+            latest[0]["conclusion"]=="failure" and latest[0]["head_branch"]=="main",
+            "Immediate predecessor is the exact transport-failed46 original")
+    require(observation["concurrency_group"]=="p196-494839-native311-originals" and
+            observation["cancel_in_progress"] is False and
+            activation["previous_original_run"]==NATIVE46_ORIGINAL_RUN and
+            activation["previous_original_job"]==NATIVE46_ORIGINAL_JOB,
+            "Preserved serialized native lane and immediate original predecessor")
+    record43=json.loads(get_blob(NATIVE43_RECORD_PIN))
+    require(observation["native44_preentry_record"]==NATIVE44_PREENTRY_RECORD_PIN and
+            observation["native44_evidence_commit"]==NATIVE44_EVIDENCE_COMMIT and
+            observation["native43_record"]==NATIVE43_RECORD_PIN and
+            observation["accepted_registry"]==record43["new_registry"] and
+            observation["cumulative_consumption"]==record43["cumulative_consumption"] and
+            observation["selection_pin"]==NATIVE47_SELECTION_PIN and
+            observation["continuation_pin"]==NATIVE47_CONTINUATION_PIN and
+            observation["archive_input_transport"]==NATIVE47_ARCHIVE_TRANSPORT_PIN,
+            "Zero-entry44 preserves915 providers and512 consumed sources")
+    require(observation["archived_native45_observation"]==NATIVE45_ORIGINAL_OBSERVATION_PIN and
+            observation["archived_native45_authority"]==NATIVE45_AUTHORITY_PIN and
+            observation["native45_preentry_record"]==NATIVE45_PREENTRY_RECORD_PIN and
+            observation["native45_evidence_commit"]==NATIVE45_EVIDENCE_COMMIT and
+            observation["native45_source_invocations"]==0,
+            "Current47 snapshot appends exact original45 zero-entry evidence without rewriting44")
+    require(observation["archived_native46_observation"]==NATIVE46_ORIGINAL_OBSERVATION_PIN and
+            observation["archived_native46_authority"]==NATIVE46_AUTHORITY_PIN and
+            observation["native46_preentry_record"]==NATIVE46_PREENTRY_RECORD_PIN and
+            observation["native46_evidence_commit"]==NATIVE46_EVIDENCE_COMMIT and
+            observation["native46_source_invocations"]==0,
+            "Current47 snapshot appends original46 transport failure with no controller or source outcome")
+    current_main_execution_authority47(activation,root,observation)
+    (OUT/"OFFLINE_HISTORY_OBSERVATION.json").write_bytes(observation_raw)
+    (OUT/"ARCHIVED_NATIVE46_OFFLINE_OBSERVATION.json").write_bytes(old_raw)
+    return observation
+
+def verify_current_main_evidence_ancestry47(activation,root,observation):
+    chain_raw=get_blob(observation["evidence_ancestry_pin"])
+    chain=json.loads(chain_raw)
+    require(chain["schema"]=="P196_AUTHENTICATED_CURRENT_MAIN_PARENT_CHAIN_V1" and
+            chain["status"]=="AUTHENTICATED_READ_ONLY_PREPARATION" and
+            chain["repository"]==REPO and chain["branch"]==CURRENT_NATIVE_BRANCH and
+            chain["historical_branch"]==BRANCH and
+            chain["current_execution_authority"]==NATIVE47_AUTHORITY_PIN and
+            chain["native43_evidence_commit"]==NATIVE43_EVIDENCE_COMMIT and
+            chain["native44_evidence_commit"]==NATIVE44_EVIDENCE_COMMIT and
+            chain["native44_preentry_record"]==NATIVE44_PREENTRY_RECORD_PIN and
+            chain["evidence_commit"]==NATIVE39_EVIDENCE_COMMIT and
+            chain["evidence_file_index"]==NATIVE39_INDEX_PIN,
+            "Frozen Root-authorized evidence ancestry")
+    require(chain["native45_preentry_record"]==NATIVE45_PREENTRY_RECORD_PIN and
+            chain["native45_evidence_commit"]==NATIVE45_EVIDENCE_COMMIT,
+            "The exact CP438 original45 custody commit is separately bound")
+    require(chain["native46_preentry_record"]==NATIVE46_PREENTRY_RECORD_PIN and
+            chain["native46_evidence_commit"]==NATIVE46_EVIDENCE_COMMIT,
+            "The exact original46 transport-failure custody commit is separately bound")
+    records=chain["records"]
+    require(isinstance(records,list) and 1<=len(records)<=128 and
+            records[0]["commit"]==chain["checkpoint_parent"] and
+            records[-1]["commit"]==NATIVE39_EVIDENCE_COMMIT and
+            len({x["commit"] for x in records})==len(records),
+            "Finite unique chain reaches the exact evidence commit")
+    for i,record in enumerate(records):
+        require(re.fullmatch(r"[0-9a-f]{40}",record["commit"]) is not None and
+                re.fullmatch(r"[0-9a-f]{40}",record["tree"]) is not None and
+                isinstance(record["parents"],list) and
+                all(re.fullmatch(r"[0-9a-f]{40}",x) is not None for x in record["parents"]) and
+                len(set(record["parents"]))==len(record["parents"]),
+                "Exact commit, tree and parent identities")
+        metadata=json.loads(get_blob(record["metadata_pin"]))
+        url="https://api.github.com/repos/"+REPO+"/git/commits/"+record["commit"]
+        require(record["authenticated_url"]==url and metadata["url"]==url and
+                metadata["sha"]==record["commit"] and metadata["tree"]["sha"]==record["tree"] and
+                [x["sha"] for x in metadata["parents"]]==record["parents"],
+                "Every frozen link equals its authenticated original metadata")
+        if i+1<len(records):
+            require(records[i+1]["commit"] in record["parents"],
+                    "Continuous authenticated commit-parent chain")
+    bridge=[i for i,row in enumerate(records)
+            if row["commit"]==CURRENT_BRANCH_PRESERVATION_COMMIT]
+    require(len(bridge)==1 and bridge[0]+1<len(records) and
+            records[bridge[0]+1]["commit"]==HISTORICAL_PRESERVED_CHECKPOINT and
+            len(records[bridge[0]]["parents"])==2 and
+            records[bridge[0]]["parents"][1]==HISTORICAL_PRESERVED_CHECKPOINT,
+            "Authenticated main preservation merge follows the exact historical second parent")
+    require(NATIVE43_ORIGINAL_HEAD in [row["commit"] for row in records] and
+            NATIVE43_EVIDENCE_COMMIT in [row["commit"] for row in records] and
+            NATIVE41_EVIDENCE_COMMIT in [row["commit"] for row in records],
+            "Main custody chain retains actual43 head and exact43/41 evidence ancestry")
+    required44={NATIVE44_ORIGINAL_HEAD,NATIVE44_ORIGINAL_STAGE,
+                NATIVE44_ARCHIVING_COMMIT,NATIVE44_EVIDENCE_COMMIT}
+    require(required44<={row["commit"] for row in records},
+            "Current evidence chain retains exact44 stage, activation, archive event and zero-entry custody")
+    require({NATIVE45_ORIGINAL_HEAD,NATIVE45_ORIGINAL_STAGE,NATIVE45_EVIDENCE_COMMIT}<=
+                {row["commit"] for row in records},
+            "Actual45 activation, prepared parent and exact CP438 evidence remain in the authenticated chain")
+    require({NATIVE46_ORIGINAL_HEAD,NATIVE46_ORIGINAL_STAGE,NATIVE46_EVIDENCE_COMMIT}<=
+                {row["commit"] for row in records},
+            "Actual46 activation, prepared parent and exact zero-entry custody remain in the authenticated chain")
+    plan=activation["expected_plan_parent"]
+    require(re.fullmatch(r"[0-9a-f]{40}",plan) is not None,
+            "Exact local prepared commit")
+    env=dict(os.environ)
+    for key in ("GITHUB_TOKEN","GH_TOKEN"): env.pop(key,None)
+    env["GIT_NO_LAZY_FETCH"]="1";env["GIT_NO_REPLACE_OBJECTS"]="1"
+    env["GIT_TERMINAL_PROMPT"]="0";env["GIT_OPTIONAL_LOCKS"]="0"
+    result=subprocess.run(["git","--no-replace-objects","cat-file","commit",plan],
+        cwd=root,env=env,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+        timeout=20,check=False)
+    require(result.returncode==0 and 0<len(result.stdout)<=1024*1024,
+            "Prepared commit object is present in the shallow checkout")
+    data=result.stdout
+    identity=hashlib.sha1(b"commit "+str(len(data)).encode()+b"\0"+data).hexdigest()
+    require(identity==plan,"Local prepared commit object identity")
+    header=data.split(b"\n\n",1)[0].splitlines()
+    parents=[x[7:].decode("ascii") for x in header if x.startswith(b"parent ")]
+    require(parents==[chain["checkpoint_parent"]],
+            "Actual activation parent anchors the frozen ancestry chain")
+    (OUT/"EVIDENCE_ANCESTRY.json").write_bytes(chain_raw)
+
+def guard47(raw,activation):
+    require(NATIVE47_PLAN_STATUS=="ROOT_FROZEN_NATIVE47_COORDINATED_PREENTRY_RECOVERY" and
+            isinstance(NATIVE47_SELECTION_PIN,dict) and isinstance(NATIVE47_CONTINUATION_PIN,dict) and
+            isinstance(NATIVE47_AUTHORITY_PIN,dict) and isinstance(NATIVE47_WORKFLOW_PIN,dict) and
+            isinstance(NATIVE47_ARCHIVE_TRANSPORT_PIN,dict) and
+            isinstance(NATIVE44_EVIDENCE_COMMIT,str) and
+            re.fullmatch(r"[0-9a-f]{40}",NATIVE44_EVIDENCE_COMMIT) is not None,
+            "Unactivated47 requires coordinated transport, exact evidence and explicit Root freeze")
+    require(NATIVE46_PLAN_STATUS=="ROOT_FROZEN_NATIVE46_COORDINATED_PREENTRY_RECOVERY" and
+            NATIVE45_PLAN_STATUS=="ROOT_FROZEN_NATIVE45_COORDINATED_PREENTRY_RECOVERY" and
+            NATIVE44_PLAN_STATUS=="ROOT_FROZEN_NATIVE44_TERMINAL_CONTINUATION" and
+            NATIVE43_PLAN_STATUS=="ROOT_FROZEN_NATIVE43_PREENTRY_RECOVERY" and
+            NATIVE42_PLAN_STATUS=="ROOT_FROZEN_NATIVE42_COMPLETE_CONTINUATION" and
+            NATIVE41_PLAN_STATUS=="ROOT_FROZEN_NATIVE41_PREENTRY_RECOVERY" and
+            NATIVE40_PLAN_STATUS=="ROOT_FROZEN_NATIVE40_PARTIAL",
+            "All prior frozen control generations remain immutable historical evidence")
+    require(os.environ.get("GITHUB_REPOSITORY")==REPO and
+            os.environ.get("GITHUB_REF_NAME")==CURRENT_NATIVE_BRANCH and
+            os.environ.get("GITHUB_EVENT_NAME")=="push" and
+            os.environ.get("GITHUB_RUN_ATTEMPT")=="1","Exact repository, current-main push and first attempt")
+    require(activation["target_git_blobs"]==NATIVE47_TARGETS and
+            activation["manifest_sha256"]==sha(raw) and
+            activation["root_authorized_original"] is True and
+            activation["status"]=="ROOT_ACTIVATE_NATIVE47_COORDINATED_PREENTRY_RECOVERY" and
+            activation["selection_pin"]==NATIVE47_SELECTION_PIN and
+            activation["continuation_pin"]==NATIVE47_CONTINUATION_PIN and
+            activation["archive_input_transport"]==NATIVE47_ARCHIVE_TRANSPORT_PIN,
+            "Only the separate exact47 Root activation is current")
+    require(time.time()>=NATIVE33_QUOTA_RESET and time.time()>=NATIVE35_QUOTA_RESET,
+            "Historical recorded quota windows remain honored")
+    head=git("rev-parse","HEAD")
+    require(head==os.environ["GITHUB_SHA"],"Current checkout identity")
+    require(git("show","-s","--format=%P",head).split()==[activation["expected_plan_parent"]],
+            "Exact single prepared parent")
+    root=Path(git("rev-parse","--show-toplevel"))
+    require(git("diff-tree","--no-commit-id","--name-only","-r",head).splitlines()==
+                [str((HERE/"ACTIVATE.json").relative_to(root))],
+            "Only the current activation path may change")
+    observation=offline_history_observation47(raw,activation,root)
+    verify_current_main_evidence_ancestry47(activation,root,observation)
+    require(isinstance(NATIVE45_EVIDENCE_COMMIT,str) and
+            re.fullmatch(r"[0-9a-f]{40}",NATIVE45_EVIDENCE_COMMIT) is not None,
+            "Exact canonical original45 evidence commit")
+    require(isinstance(NATIVE46_EVIDENCE_COMMIT,str) and
+            re.fullmatch(r"[0-9a-f]{40}",NATIVE46_EVIDENCE_COMMIT) is not None,
+            "Exact canonical original46 evidence commit")
+    archived46_raw=get_blob(NATIVE46_ORIGINAL_MANIFEST_PIN);archived46=json.loads(archived46_raw)
+    record46=original46_transport_preentry_guard(archived46)
+    archived45_raw=get_blob(NATIVE45_ORIGINAL_MANIFEST_PIN);archived45=json.loads(archived45_raw)
+    record45=original45_transport_preentry_guard(archived45)
+    archived44_raw=get_blob(NATIVE44_ORIGINAL_MANIFEST_PIN);archived44=json.loads(archived44_raw)
+    archived44_observation=json.loads(get_blob(NATIVE44_ORIGINAL_OBSERVATION_PIN))
+    require(archived44_observation["controller"]==NATIVE44_ORIGINAL_CONTROLLER_PIN and
+            archived44_observation["manifest_sha256"]==NATIVE44_ORIGINAL_MANIFEST_PIN["sha256"] and
+            archived44_observation["current_execution_authority"]==CURRENT_NATIVE_AUTHORITY_PIN,
+            "Archived44 manifest, controller and authority are never rebound to47")
+    record44=original44_checkout_preentry_guard(archived44)
+    record41_raw=get_blob(NATIVE41_RECORD_PIN);record41=json.loads(record41_raw)
+    previous41=json.loads(get_blob(record41["original_manifest"]))
+    preentry40=original40_preentry_guard(previous41,archived44_observation)
+    original39,accounting39,registry868,consumed443=original39_partial_evidence_guard(previous41)
+    counts40=continuation40_partial_guard(previous41,original39,accounting39,registry868,consumed443)
+    preentry42_record=json.loads(get_blob(NATIVE42_PREENTRY_RECORD_PIN))
+    planned42=json.loads(get_blob(preentry42_record["unactivated_preparation"]["manifest"]))
+    rows41,registry874,consumed452=original41_complete_evidence_guard(
+        planned42,record41,previous41,registry868,consumed443)
+    counts42=continuation42_guard(
+        planned42,original39,accounting39,previous41,rows41,record41,registry874,consumed452)
+    preentry42=original42_preentry_guard(planned42,archived44_observation)
+    record43_raw=get_blob(NATIVE43_RECORD_PIN);record43=json.loads(record43_raw)
+    archived43=json.loads(get_blob(record43["original_manifest"]))
+    counts43=continuation43_revised_guard(archived43,planned42,record41,consumed452)
+    rows43,registry915,consumed512=original43_terminal_evidence_guard(
+        archived44,record43,archived43,registry874,consumed452)
+    counts44=continuation44_guard(
+        archived44,archived43,rows43,record43,registry915,consumed512,
+        original39,accounting39,previous41,rows41)
+    counts45=continuation45_guard(archived45,archived44,record44,record43,registry915,consumed512,
+        original39,previous41,archived43)
+    counts46=continuation46_guard(archived46,archived45,record45,record43,registry915,consumed512)
+    m=json.loads(raw)
+    counts47=continuation47_guard(m,archived46,record46,record43,registry915,consumed512)
+    (OUT/"PREVIOUS_NATIVE46_MANIFEST.json").write_bytes(archived46_raw)
+    (OUT/"PREVIOUS_NATIVE45_MANIFEST.json").write_bytes(archived45_raw)
+    (OUT/"PREVIOUS_NATIVE44_MANIFEST.json").write_bytes(archived44_raw)
+    (OUT/"PREVIOUS_NATIVE41_COMPLETE_EVIDENCE.json").write_bytes(record41_raw)
+    save(OUT/"AUTHORIZATION.json",{
+        "owner":"/root","targets":NATIVE47_TARGETS,"head":head,
+        "plan_parent":activation["expected_plan_parent"],"run_id":os.environ["GITHUB_RUN_ID"],
+        "manifest_sha256":sha(raw),"accepted_provider_invocations":0,
+        "current_branch":CURRENT_NATIVE_BRANCH,"historical_branch":BRANCH,
+        "current_workflow":CURRENT_NATIVE_WORKFLOW,"current_workflow_source":NATIVE47_WORKFLOW_PIN,
+        "historical_workflow_source":HISTORICAL_NATIVE_WORKFLOW_PIN,
+        "current_execution_authority":NATIVE47_AUTHORITY_PIN,
+        "archived_native44_authority":CURRENT_NATIVE_AUTHORITY_PIN,
+        "archive_input_transport":NATIVE47_ARCHIVE_TRANSPORT_PIN,
+        "previous_original_run":NATIVE46_ORIGINAL_RUN,"previous_original_job":NATIVE46_ORIGINAL_JOB,
+        "native46_preentry_record":NATIVE46_PREENTRY_RECORD_PIN,
+        "native46_evidence_commit":NATIVE46_EVIDENCE_COMMIT,
+        "native46_source_invocations":0,"native46_original_batch":None,
+        "archived_native46_authority":NATIVE46_AUTHORITY_PIN,
+        "native45_preentry_record":NATIVE45_PREENTRY_RECORD_PIN,
+        "native45_evidence_commit":NATIVE45_EVIDENCE_COMMIT,
+        "native45_source_invocations":0,"native45_original_batch":None,
+        "archived_native45_authority":NATIVE45_AUTHORITY_PIN,
+        "native44_preentry_record":NATIVE44_PREENTRY_RECORD_PIN,
+        "native44_evidence_commit":NATIVE44_EVIDENCE_COMMIT,
+        "native44_source_invocations":0,"native44_original_batch":None,
+        "last_source_original_run":NATIVE43_ORIGINAL_RUN,"last_source_original_job":NATIVE43_ORIGINAL_JOB,
+        "native43_record":NATIVE43_RECORD_PIN,"native43_file_index":record43["file_index"],
+        "native43_original_batch":record43["original_batch"],
+        "native43_evidence_commit":NATIVE43_EVIDENCE_COMMIT,
+        "native43_disposition_counts":record43["counts"],
+        "structural_successor_admission":NATIVE44_STRUCTURAL_ADMISSION_PIN,
+        "native42_preentry_record":NATIVE42_PREENTRY_RECORD_PIN,
+        "native42_source_invocations":preentry42["source_invocations"],
+        "native41_record":NATIVE41_RECORD_PIN,"native41_evidence_commit":NATIVE41_EVIDENCE_COMMIT,
+        "native40_preentry_record":NATIVE40_PREENTRY_RECORD_PIN,
+        "native40_source_invocations":preentry40["source_invocations"],
+        "original39_derived_accounting":NATIVE39_ACCOUNTING_PIN,
+        "current_cumulative_consumption":record43["cumulative_consumption"],
+        "selection_pin":NATIVE47_SELECTION_PIN,"continuation_pin":NATIVE47_CONTINUATION_PIN,
+        "historical40_classification":counts40,"historical42_classification":counts42,
+        "historical43_classification":counts43,"archived44_classification":counts44,
+        "historical45_classification":counts45,"historical46_classification":counts46,
+        "current_original_classification":counts47,
+        "accepted_provider_count":len(registry915),"cumulative_consumed_count":len(consumed512)})
+
+def main47():
+    require(NATIVE47_PLAN_STATUS=="ROOT_FROZEN_NATIVE47_COORDINATED_PREENTRY_RECOVERY",
+            "Unactivated Native47 requires exact zero-entry46 evidence, coordinated transport and Root freeze")
+    require(NATIVE42_PLAN_STATUS=="ROOT_FROZEN_NATIVE42_COMPLETE_CONTINUATION",
+            "Unactivated Native42: exact original evidence and Root freeze are absent")
+    raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)
+    require([x["source"]["git_blob"] for x in m["subjects"]]==NATIVE47_TARGETS,"Only the exact Root-frozen Native47 subjects")
+    require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},"Unchanged limits")
+    require(m["provider_count"]==NATIVE47_PROVIDER_COUNT,"Frozen accepted cone")
+    require(type(NATIVE47_FROZEN_TARGET_COUNT) is int and NATIVE47_FROZEN_TARGET_COUNT>0,"Root must freeze the unactivated Native47 template")
+    require(len(NATIVE47_TARGETS)==NATIVE47_FROZEN_TARGET_COUNT and len(set(NATIVE47_TARGETS))==NATIVE47_FROZEN_TARGET_COUNT,"Unique source identities")
+    planned={r["module"] for r in m["providers"]}|set(OFFICIAL_SDK_MODULES)
+    require(not set(NATIVE47_TARGETS)&{r["source"]["git_blob"] for r in m["providers"]},"No accepted source reentry")
+    for target in m["subjects"]:
+        require(target["module"] not in planned,"New module only")
+        require(all(n in planned for n in target["imports"]),"Closed topological import graph")
+        planned.add(target["module"])
+    guard47(raw,json.loads((HERE/"ACTIVATE.json").read_bytes()))
+    (OUT/"RESTORE_MANIFEST.json").write_bytes(raw)
+    lean=install_runtime(m);sdk=official_sdk_modules(lean,m);imports=restore(m);results=[];blocked=[];installed=[]
+    available={r["module"] for r in m["providers"]}|sdk
+    emit_cloud_files(OUT)
+    for index,target in enumerate(m["subjects"]):
+        missing=[n for n in target["imports"] if n not in available]
+        if missing:
+            record={"status":"UNINVOKED_MISSING_ACCEPTED_SUPPLIER","module":target["module"],
+                    "source":target["source"],"missing_modules":missing,"original_invocations":0}
+            blocked.append(record)
+            folder=OUT/("source_"+str(index));folder.mkdir(exist_ok=False)
+            save(folder/"UNINVOKED.json",record);emit_cloud_files(folder)
+            continue
+        result=invoke(target,m["limits"],lean,imports,index);results.append(result)
+        if result["status"]=="PASS":
+            require(result["adoptable_object"] is True,"New supplier adoption")
+            obj=OUT/("source_"+str(index))/(target["module"].split(".")[-1]+".olean")
+            data=check(obj.read_bytes(),result["candidate_object"],"New audited supplier")
+            destination=imports/(target["module"].replace(".","/")+".olean")
+            require(destination.resolve().is_relative_to(imports.resolve()),"New destination escape")
+            require(not destination.exists(),"Never replace accepted provider")
+            destination.parent.mkdir(parents=True,exist_ok=True)
+            with destination.open("xb") as f:
+                f.write(data);f.flush();os.fsync(f.fileno())
+            destination.chmod(0o444)
+            available.add(target["module"])
+            record={"module":target["module"],"source":target["source"],
+                    "object":result["candidate_object"],"audits":result["printed_axioms"],
+                    "mode":"0444","accepted_provider_invocations":0}
+            installed.append(record)
+            save(OUT/("source_"+str(index))/"INSTALLED_SUPPLIER.json",record)
+        emit_cloud_files(OUT/("source_"+str(index)))
+    save(OUT/"BATCH_RECEIPT.json",{"results":results,"selected_source_count":len(NATIVE47_TARGETS),
+        "uninvoked":[x["source"]["git_blob"] for x in blocked],"blocked":blocked,
+        "installed_new_suppliers":installed,
+        "accepted_provider_invocations":0,"automatic_reentry_allowed":False})
+    emit_cloud_files(OUT)
+    return 0 if len(results)==len(NATIVE47_TARGETS) and not blocked and all(x["status"]=="PASS" for x in results) else 1
+
+
 if __name__=="__main__":
-    try: sys.exit(main46())
+    try: sys.exit(main47())
     except Exception as exc:
         save(OUT/"CONTROLLER_FAILURE.json",{"error_type":type(exc).__name__,
             "message":str(exc) if isinstance(exc,RuntimeError) else "Controller stopped; preserve evidence and source-consumption state.",
