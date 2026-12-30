@@ -1,0 +1,488 @@
+{
+  "schema": "p196.compact-cut-three-transfer.independent-source-peer.v1",
+  "status": "CLOSED_SOURCE_API_ONLY_NO_CORRECTION",
+  "reviewer": "Root945/197 periodic lane",
+  "selected_source": {
+    "pin": {
+      "git_blob": "5ec45bc480e9eacabd1ceeb1e80b3e0ccea18185",
+      "bytes": 3626,
+      "sha256": "06ad82a1813ce858f93cd9e7c891411898e769fa71139ade9d9db3c472010f00"
+    },
+    "text": "import CompactCutRotation\nimport CompactThreeCheck\n\n/-! Pending three-lap transfer through the original donor cuts.\nNo compiler or kernel has run on this source. No positive witness is supplied. -/\nnamespace Rec0Rotation.CompactCutThreeTransfer\nopen Rec0Rotation.CompactCutRotation\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nprivate theorem threeCheck_iff (u : Nat) (C : List Nat) :\n    compactThreeCheck u C = true ↔\n      flaggedRun u 80 (flaggedRun u 80 (flaggedRun u 80 (C, true))) =\n        (C, true) := by\n  let r0 := compactRun u C 80\n  let r1 := compactRun u r0.1 80\n  let r2 := compactRun u r1.1 80\n  change\n    (r0.2 && r1.2 && r2.2 && decide (r2.1 = C)) = true ↔\n      (r2.1, ((true && r0.2) && r1.2) && r2.2) = (C, true)\n  simp only [Bool.true_and, Prod.mk.injEq, Bool.and_eq_true,\n    decide_eq_true_eq, and_assoc]\n  constructor\n  · rintro ⟨h0, h1, h2, he⟩\n    exact ⟨he, h0, h1, h2⟩\n  · rintro ⟨he, h0, h1, h2⟩\n    exact ⟨h0, h1, h2, he⟩\n\nprivate theorem transfer (u v n : Nat) (hn : n ≤ 80)\n    (he : ∀ x : List Nat × Bool,\n      flaggedRun v 80 (flaggedRun u n x) =\n        flaggedRun u n (flaggedRun u 80 x))\n    (C : List Nat) (h : compactThreeCheck u C = true) :\n    compactThreeCheck v (compactRun u C n).1 = true := by\n  let D := (compactRun u C n).1\n  have h80 : (compactRun u C 80).2 = true := by\n    have hh := h\n    unfold compactThreeCheck at hh\n    simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hh\n    exact hh.1\n  have hntrue : (compactRun u C n).2 = true :=\n    (compactRun_snd u C n).mpr\n      (fun j hj => (compactRun_snd u C 80).mp h80 j (by omega))\n  have hp : flaggedRun u n (C, true) = (D, true) := by\n    simp only [flaggedRun, Bool.true_and, hntrue, D]\n  have hc := (threeCheck_iff u C).mp h\n  apply (threeCheck_iff v D).mpr\n  calc\n    flaggedRun v 80 (flaggedRun v 80 (flaggedRun v 80 (D, true))) =\n        flaggedRun v 80 (flaggedRun v 80\n          (flaggedRun v 80 (flaggedRun u n (C, true)))) := by rw [hp]\n    _ = flaggedRun u n\n        (flaggedRun u 80 (flaggedRun u 80 (flaggedRun u 80 (C, true)))) := by\n      rw [he (C, true), he (flaggedRun u 80 (C, true)),\n        he (flaggedRun u 80 (flaggedRun u 80 (C, true)))]\n    _ = flaggedRun u n (C, true) := congrArg (flaggedRun u n) hc\n    _ = (D, true) := hp\n\n/-- Transfer through the actual s(u)-step intermediate core. -/\ntheorem compactThreeCheck_zero_to_cut (u : Fin 20) (C : List Nat)\n    (h : compactThreeCheck 0 C = true) :\n    compactThreeCheck u.val (compactRun 0 C (cutShift u)).1 = true := by\n  exact transfer 0 u.val (cutShift u)\n    (Nat.le_of_lt (Nat.mod_lt _ (by decide)))\n    (forward_intertwines u) C h\n\n/-- Reverse transfer uses the complementary prefix, including at u=0. -/\ntheorem compactThreeCheck_cut_to_zero (u : Fin 20) (C : List Nat)\n    (h : compactThreeCheck u.val C = true) :\n    compactThreeCheck 0 (compactRun u.val C (80-cutShift u)).1 = true := by\n  exact transfer u.val 0 (80-cutShift u)\n    (Nat.sub_le _ _) (backward_intertwines u) C h\n\n/-- Existence is independent of the cut. Closure remains after three laps. -/\ntheorem compactThreeCheck_zero_exists_iff_cut (u : Fin 20) :\n    (∃ C : List Nat, compactThreeCheck 0 C = true) ↔\n      ∃ D : List Nat, compactThreeCheck u.val D = true := by\n  constructor\n  · rintro ⟨C, h⟩\n    exact ⟨(compactRun 0 C (cutShift u)).1, compactThreeCheck_zero_to_cut u C h⟩\n  · rintro ⟨C, h⟩\n    exact ⟨(compactRun u.val C (80-cutShift u)).1, compactThreeCheck_cut_to_zero u C h⟩\n\nend Rec0Rotation.CompactCutThreeTransfer\n",
+    "full_ordinary_readback_verified": true
+  },
+  "imported_audit": {
+    "pin": {
+      "git_blob": "40a47bce030a9fdb0f1dfabd339f4e067f11de84",
+      "bytes": 987,
+      "sha256": "bce3cb862795c60e3cc48155a74ed2813faf6b331efce038f47ab923f71bde51"
+    },
+    "text": "import CompactCutThreeTransfer\n\nopen Rec0Rotation Rec0Rotation.CompactCutRotation\n\n#check (Rec0Rotation.CompactCutThreeTransfer.compactThreeCheck_zero_to_cut :\n  ∀ (u : Fin 20) (C : List Nat), compactThreeCheck 0 C = true →\n    compactThreeCheck u.val (compactRun 0 C (cutShift u)).1 = true)\n#print axioms Rec0Rotation.CompactCutThreeTransfer.compactThreeCheck_zero_to_cut\n\n#check (Rec0Rotation.CompactCutThreeTransfer.compactThreeCheck_cut_to_zero :\n  ∀ (u : Fin 20) (C : List Nat), compactThreeCheck u.val C = true →\n    compactThreeCheck 0 (compactRun u.val C (80-cutShift u)).1 = true)\n#print axioms Rec0Rotation.CompactCutThreeTransfer.compactThreeCheck_cut_to_zero\n\n#check (Rec0Rotation.CompactCutThreeTransfer.compactThreeCheck_zero_exists_iff_cut :\n  ∀ u : Fin 20,\n    (∃ C : List Nat, compactThreeCheck 0 C = true) ↔\n      ∃ D : List Nat, compactThreeCheck u.val D = true)\n#print axioms Rec0Rotation.CompactCutThreeTransfer.compactThreeCheck_zero_exists_iff_cut\n",
+    "full_ordinary_readback_verified": true,
+    "execution": "UNEXECUTED"
+  },
+  "own_declarations": [
+    {
+      "name": "threeCheck_iff",
+      "start_utf8": 404,
+      "text": "private theorem threeCheck_iff (u : Nat) (C : List Nat) :\n    compactThreeCheck u C = true ↔\n      flaggedRun u 80 (flaggedRun u 80 (flaggedRun u 80 (C, true))) =\n        (C, true) := by\n  let r0 := compactRun u C 80\n  let r1 := compactRun u r0.1 80\n  let r2 := compactRun u r1.1 80\n  change\n    (r0.2 && r1.2 && r2.2 && decide (r2.1 = C)) = true ↔\n      (r2.1, ((true && r0.2) && r1.2) && r2.2) = (C, true)\n  simp only [Bool.true_and, Prod.mk.injEq, Bool.and_eq_true,\n    decide_eq_true_eq, and_assoc]\n  constructor\n  · rintro ⟨h0, h1, h2, he⟩\n    exact ⟨he, h0, h1, h2⟩\n  · rintro ⟨he, h0, h1, h2⟩\n    exact ⟨h0, h1, h2, he⟩\n",
+      "pin": {
+        "git_blob": "06c66ce687cacf2ebba31187167e8b30575e4aee",
+        "bytes": 649,
+        "sha256": "059fa4ccf71e60e546ee911ca766038a23255cf74f373026ec795ee8c647f6bd"
+      },
+      "header": "private theorem threeCheck_iff (u : Nat) (C : List Nat) :\n    compactThreeCheck u C = true ↔\n      flaggedRun u 80 (flaggedRun u 80 (flaggedRun u 80 (C, true))) =\n        (C, true)"
+    },
+    {
+      "name": "transfer",
+      "start_utf8": 1054,
+      "text": "private theorem transfer (u v n : Nat) (hn : n ≤ 80)\n    (he : ∀ x : List Nat × Bool,\n      flaggedRun v 80 (flaggedRun u n x) =\n        flaggedRun u n (flaggedRun u 80 x))\n    (C : List Nat) (h : compactThreeCheck u C = true) :\n    compactThreeCheck v (compactRun u C n).1 = true := by\n  let D := (compactRun u C n).1\n  have h80 : (compactRun u C 80).2 = true := by\n    have hh := h\n    unfold compactThreeCheck at hh\n    simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hh\n    exact hh.1\n  have hntrue : (compactRun u C n).2 = true :=\n    (compactRun_snd u C n).mpr\n      (fun j hj => (compactRun_snd u C 80).mp h80 j (by omega))\n  have hp : flaggedRun u n (C, true) = (D, true) := by\n    simp only [flaggedRun, Bool.true_and, hntrue, D]\n  have hc := (threeCheck_iff u C).mp h\n  apply (threeCheck_iff v D).mpr\n  calc\n    flaggedRun v 80 (flaggedRun v 80 (flaggedRun v 80 (D, true))) =\n        flaggedRun v 80 (flaggedRun v 80\n          (flaggedRun v 80 (flaggedRun u n (C, true)))) := by rw [hp]\n    _ = flaggedRun u n\n        (flaggedRun u 80 (flaggedRun u 80 (flaggedRun u 80 (C, true)))) := by\n      rw [he (C, true), he (flaggedRun u 80 (C, true)),\n        he (flaggedRun u 80 (flaggedRun u 80 (C, true)))]\n    _ = flaggedRun u n (C, true) := congrArg (flaggedRun u n) hc\n    _ = (D, true) := hp\n",
+      "pin": {
+        "git_blob": "96b9638db2ec0810486e403d992f878424e93a19",
+        "bytes": 1320,
+        "sha256": "a5230ce707fbe1bcbfbe80f9aba7eee19f1b81ba89d9c929348dfff015abce61"
+      },
+      "header": "private theorem transfer (u v n : Nat) (hn : n ≤ 80)\n    (he : ∀ x : List Nat × Bool,\n      flaggedRun v 80 (flaggedRun u n x) =\n        flaggedRun u n (flaggedRun u 80 x))\n    (C : List Nat) (h : compactThreeCheck u C = true) :\n    compactThreeCheck v (compactRun u C n).1 = true"
+    },
+    {
+      "name": "compactThreeCheck_zero_to_cut",
+      "start_utf8": 2439,
+      "text": "theorem compactThreeCheck_zero_to_cut (u : Fin 20) (C : List Nat)\n    (h : compactThreeCheck 0 C = true) :\n    compactThreeCheck u.val (compactRun 0 C (cutShift u)).1 = true := by\n  exact transfer 0 u.val (cutShift u)\n    (Nat.le_of_lt (Nat.mod_lt _ (by decide)))\n    (forward_intertwines u) C h\n",
+      "pin": {
+        "git_blob": "3784f1dfd698c3737d1c8f32b7843df416e89d4c",
+        "bytes": 296,
+        "sha256": "4e341be1adeee441b9fecd1ec8c523b1881e06d5dc7421025a525a27487d3c95"
+      },
+      "header": "theorem compactThreeCheck_zero_to_cut (u : Fin 20) (C : List Nat)\n    (h : compactThreeCheck 0 C = true) :\n    compactThreeCheck u.val (compactRun 0 C (cutShift u)).1 = true"
+    },
+    {
+      "name": "compactThreeCheck_cut_to_zero",
+      "start_utf8": 2809,
+      "text": "theorem compactThreeCheck_cut_to_zero (u : Fin 20) (C : List Nat)\n    (h : compactThreeCheck u.val C = true) :\n    compactThreeCheck 0 (compactRun u.val C (80-cutShift u)).1 = true := by\n  exact transfer u.val 0 (80-cutShift u)\n    (Nat.sub_le _ _) (backward_intertwines u) C h\n",
+      "pin": {
+        "git_blob": "d19dd5e73d8db08c2365c35bf4313a1cfa588002",
+        "bytes": 278,
+        "sha256": "39f44ed58e8c3e590f39a1cf6d669d5a4fcc8e79c4a9554d0774dd84fce2c1a5"
+      },
+      "header": "theorem compactThreeCheck_cut_to_zero (u : Fin 20) (C : List Nat)\n    (h : compactThreeCheck u.val C = true) :\n    compactThreeCheck 0 (compactRun u.val C (80-cutShift u)).1 = true"
+    },
+    {
+      "name": "compactThreeCheck_zero_exists_iff_cut",
+      "start_utf8": 3166,
+      "text": "theorem compactThreeCheck_zero_exists_iff_cut (u : Fin 20) :\n    (∃ C : List Nat, compactThreeCheck 0 C = true) ↔\n      ∃ D : List Nat, compactThreeCheck u.val D = true := by\n  constructor\n  · rintro ⟨C, h⟩\n    exact ⟨(compactRun 0 C (cutShift u)).1, compactThreeCheck_zero_to_cut u C h⟩\n  · rintro ⟨C, h⟩\n    exact ⟨(compactRun u.val C (80-cutShift u)).1, compactThreeCheck_cut_to_zero u C h⟩\n",
+      "pin": {
+        "git_blob": "943661718d0943d97e6769a24b60ec50ca2ef5d7",
+        "bytes": 418,
+        "sha256": "65a2a1c1ddfd9d349d1745b4dfc9986e597477717e4307b82f8b5055b3d37dbd"
+      },
+      "header": "theorem compactThreeCheck_zero_exists_iff_cut (u : Fin 20) :\n    (∃ C : List Nat, compactThreeCheck 0 C = true) ↔\n      ∃ D : List Nat, compactThreeCheck u.val D = true"
+    }
+  ],
+  "complete_consumed_regions": [
+    {
+      "module": "CompactCutRotation",
+      "source_pin": {
+        "git_blob": "20b94bcc58ad08bf3b76bdd39e94d78d486e8ea0",
+        "bytes": 9439,
+        "sha256": "64894d8c1169cb484f80b84d0f0c0177a37c93ddad5cf91c45e66907a3542871"
+      },
+      "name": "cutShift",
+      "start_utf8": 390,
+      "text": "def cutShift (u : Fin 20) : Nat := (44 * u.val) % 80\n",
+      "pin": {
+        "git_blob": "b56aaeb6182296b20c3dd891fcde85030200363c",
+        "bytes": 53,
+        "sha256": "28b2aad663c9fd06109bae37d5ca1331995697450c5325895087090d333c1010"
+      },
+      "header": "def cutShift (u : Fin 20) : Nat"
+    },
+    {
+      "module": "CompactCutRotation",
+      "source_pin": {
+        "git_blob": "20b94bcc58ad08bf3b76bdd39e94d78d486e8ea0",
+        "bytes": 9439,
+        "sha256": "64894d8c1169cb484f80b84d0f0c0177a37c93ddad5cf91c45e66907a3542871"
+      },
+      "name": "flaggedRun",
+      "start_utf8": 444,
+      "text": "def flaggedRun (u n : Nat) (x : List Nat × Bool) : List Nat × Bool :=\n  let r := compactRun u x.1 n\n  (r.1, x.2 && r.2)\n",
+      "pin": {
+        "git_blob": "fc760a6f0c5e5998c4fca2c454033c470c27caae",
+        "bytes": 122,
+        "sha256": "21196563944ee05428a1650a2166d09620ab70c7ef3ec5c967c51f0911eb76e1"
+      },
+      "header": "def flaggedRun (u n : Nat) (x : List Nat × Bool) : List Nat × Bool"
+    },
+    {
+      "module": "CompactCutRotation",
+      "source_pin": {
+        "git_blob": "20b94bcc58ad08bf3b76bdd39e94d78d486e8ea0",
+        "bytes": 9439,
+        "sha256": "64894d8c1169cb484f80b84d0f0c0177a37c93ddad5cf91c45e66907a3542871"
+      },
+      "name": "forward",
+      "start_utf8": 567,
+      "text": "def forward (u : Fin 20) : List Nat × Bool → List Nat × Bool :=\n  flaggedRun 0 (cutShift u)\n",
+      "pin": {
+        "git_blob": "fb830bfd474ba4b20e9e64887627a51d2a9c7462",
+        "bytes": 96,
+        "sha256": "0b2d23f587b29c76f30a85cd5599a6c45b60baec72c35da1f0ca09ffe8550da0"
+      },
+      "header": "def forward (u : Fin 20) : List Nat × Bool → List Nat × Bool"
+    },
+    {
+      "module": "CompactCutRotation",
+      "source_pin": {
+        "git_blob": "20b94bcc58ad08bf3b76bdd39e94d78d486e8ea0",
+        "bytes": 9439,
+        "sha256": "64894d8c1169cb484f80b84d0f0c0177a37c93ddad5cf91c45e66907a3542871"
+      },
+      "name": "backward",
+      "start_utf8": 664,
+      "text": "def backward (u : Fin 20) : List Nat × Bool → List Nat × Bool :=\n  flaggedRun u.val (80 - cutShift u)\n",
+      "pin": {
+        "git_blob": "3aa3521d78ab862d3e82c702145cbc1618f231f2",
+        "bytes": 106,
+        "sha256": "81555d514015ad310c037c69e3a3ee8d3e6596839f464bd26f3ba0a4169047b6"
+      },
+      "header": "def backward (u : Fin 20) : List Nat × Bool → List Nat × Bool"
+    },
+    {
+      "module": "CompactCutRotation",
+      "source_pin": {
+        "git_blob": "20b94bcc58ad08bf3b76bdd39e94d78d486e8ea0",
+        "bytes": 9439,
+        "sha256": "64894d8c1169cb484f80b84d0f0c0177a37c93ddad5cf91c45e66907a3542871"
+      },
+      "name": "forward_intertwines",
+      "start_utf8": 5635,
+      "text": "theorem forward_intertwines (u : Fin 20) (x : List Nat × Bool) :\n    flaggedRun u.val 80 (forward u x) = forward u (flaggedRun 0 80 x) := by\n  calc\n    flaggedRun u.val 80 (forward u x) =\n        forward u (backward u (forward u x)) :=\n      flagged_cut_factorization u (forward u x)\n    _ = forward u (flaggedRun 0 80 x) :=\n      congrArg (forward u) (flagged_zero_factorization u x).symm\n",
+      "pin": {
+        "git_blob": "3485ec14db76b56316df447fe27e69c33d5a46a0",
+        "bytes": 391,
+        "sha256": "ba1d49603a30a187b516577c17e2ce6f625bff5d373cc529fff916c08fe4f49d"
+      },
+      "header": "theorem forward_intertwines (u : Fin 20) (x : List Nat × Bool) :\n    flaggedRun u.val 80 (forward u x) = forward u (flaggedRun 0 80 x)"
+    },
+    {
+      "module": "CompactCutRotation",
+      "source_pin": {
+        "git_blob": "20b94bcc58ad08bf3b76bdd39e94d78d486e8ea0",
+        "bytes": 9439,
+        "sha256": "64894d8c1169cb484f80b84d0f0c0177a37c93ddad5cf91c45e66907a3542871"
+      },
+      "name": "backward_intertwines",
+      "start_utf8": 6100,
+      "text": "theorem backward_intertwines (u : Fin 20) (x : List Nat × Bool) :\n    flaggedRun 0 80 (backward u x) = backward u (flaggedRun u.val 80 x) := by\n  calc\n    flaggedRun 0 80 (backward u x) =\n        backward u (forward u (backward u x)) :=\n      flagged_zero_factorization u (backward u x)\n    _ = backward u (flaggedRun u.val 80 x) :=\n      congrArg (backward u) (flagged_cut_factorization u x).symm\n",
+      "pin": {
+        "git_blob": "91a04646573f6c50fcbe1886c027f1ac098d07ab",
+        "bytes": 399,
+        "sha256": "e944972f3703e8cb9e13c5b6e0f121ce4e0edb895c60fe14b695a3b9821bec3e"
+      },
+      "header": "theorem backward_intertwines (u : Fin 20) (x : List Nat × Bool) :\n    flaggedRun 0 80 (backward u x) = backward u (flaggedRun u.val 80 x)"
+    },
+    {
+      "module": "CompactThreeCheck",
+      "source_pin": {
+        "git_blob": "df47faf337fea028afe77518b01d27af507e6cca",
+        "bytes": 2530,
+        "sha256": "d4c47046e6d5272f8e1c8145f6fa3dcc15a2492eeba90bb7beeae04f2e87b49f"
+      },
+      "name": "compactThreeCheck",
+      "start_utf8": 381,
+      "text": "def compactThreeCheck (u : Nat) (C : List Nat) : Bool :=\n  let r0 := compactRun u C 80\n  let r1 := compactRun u r0.1 80\n  let r2 := compactRun u r1.1 80\n  r0.2 && r1.2 && r2.2 && decide (r2.1 = C)\n",
+      "pin": {
+        "git_blob": "d10775f72047b883e2edd296f9036625e672db7d",
+        "bytes": 197,
+        "sha256": "8351d5683634ecbd21659ff63ae22ecdd6d37f158166f201ec6e032622d2e3c2"
+      },
+      "header": "def compactThreeCheck (u : Nat) (C : List Nat) : Bool"
+    },
+    {
+      "module": "CompactCheck",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "name": "compactRun_snd",
+      "start_utf8": 1677,
+      "text": "theorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j) := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    rw [compactRun,Bool.and_eq_true,ih,compactRun_fst,compactOK_iff]\n    constructor\n    · rintro ⟨h,h'⟩ j hj\n      by_cases he : j=t\n      · subst j; exact h'\n      · exact h j (by omega)\n    · intro h\n      exact ⟨fun j hj => h j (by omega),h t (by omega)⟩\n",
+      "pin": {
+        "git_blob": "77fdba5ba50d69a3f91e684e7741176cdf1c3a75",
+        "bytes": 489,
+        "sha256": "37f323ff440ea80e1802d9a450e10b98d33a16fbcaac94d868b1e8bbd559e4f4"
+      },
+      "header": "theorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j)"
+    }
+  ],
+  "supplier_authorities": [
+    {
+      "module": "CompactCutRotation",
+      "source": {
+        "name": "CompactCutRotation.lean",
+        "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/rec0_compact_cut_rotation01/CompactCutRotation.lean",
+        "pin": {
+          "git_blob": "20b94bcc58ad08bf3b76bdd39e94d78d486e8ea0",
+          "bytes": 9439,
+          "sha256": "64894d8c1169cb484f80b84d0f0c0177a37c93ddad5cf91c45e66907a3542871"
+        },
+        "full_readback_verified": true
+      },
+      "author": {
+        "name": "CompactCutRotationAuthor01.json",
+        "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/rec0_compact_cut_rotation01/CompactCutRotationAuthor01.json",
+        "pin": {
+          "git_blob": "ef58e69686c6514d986ec492cc3155f2002cc0a4",
+          "bytes": 30736,
+          "sha256": "ea0535b6ea4a98a30588659cfd5f422809d5b1ce24c55c81cabaef4f291b2c73"
+        },
+        "full_readback_verified": true
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED",
+      "role": "flagged definitions and public intertwining; independent upstream peer remains separate"
+    },
+    {
+      "module": "CompactThreeCheck",
+      "source": {
+        "git_blob": "df47faf337fea028afe77518b01d27af507e6cca",
+        "bytes": 2530,
+        "sha256": "d4c47046e6d5272f8e1c8145f6fa3dcc15a2492eeba90bb7beeae04f2e87b49f"
+      },
+      "Root_source_peer": {
+        "git_blob": "cd3e4af42ff41b997319456896c92c240443ae91",
+        "bytes": 24076,
+        "sha256": "698dfb5297cbd015479cdcaef969feff32e68a4bddf1751748f41cff90f80cd7"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED"
+    },
+    {
+      "module": "CompactCheck",
+      "source": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "status": "ORIGINAL_CHECKPOINT_REUSED_NO_ACCEPTED_PROOF_REPLAY"
+    }
+  ],
+  "preparation_checks": [
+    {
+      "name": "selected source exact",
+      "pass": true
+    },
+    {
+      "name": "audit exact",
+      "pass": true
+    },
+    {
+      "name": "cut supplier exact",
+      "pass": true
+    },
+    {
+      "name": "three checker supplier exact",
+      "pass": true
+    },
+    {
+      "name": "original checker exact",
+      "pass": true
+    },
+    {
+      "name": "only two selected imports",
+      "pass": true
+    },
+    {
+      "name": "namespace exact",
+      "pass": true
+    },
+    {
+      "name": "five own theorem declarations",
+      "pass": true
+    },
+    {
+      "name": "two private helper theorems",
+      "pass": true
+    },
+    {
+      "name": "three public theorem declarations",
+      "pass": true
+    },
+    {
+      "name": "explicit Boolean normalization",
+      "pass": true
+    },
+    {
+      "name": "three exact original run aliases",
+      "pass": true
+    },
+    {
+      "name": "all three compatibility flags plus final equality",
+      "pass": true
+    },
+    {
+      "name": "complete flagged cube",
+      "pass": true
+    },
+    {
+      "name": "helper returns exact n-step core",
+      "pass": true
+    },
+    {
+      "name": "prefix endpoint bound explicit only inside helper",
+      "pass": true
+    },
+    {
+      "name": "first original80 flag derived from checker",
+      "pass": true
+    },
+    {
+      "name": "original compactRun_snd supplies prefix",
+      "pass": true
+    },
+    {
+      "name": "prefix has exact true flag",
+      "pass": true
+    },
+    {
+      "name": "all-state intertwining premise",
+      "pass": true
+    },
+    {
+      "name": "exact three successive intertwining instances",
+      "pass": true
+    },
+    {
+      "name": "whole-state closure through congrArg",
+      "pass": true
+    },
+    {
+      "name": "forward exact phase shift",
+      "pass": true
+    },
+    {
+      "name": "reverse exact complementary prefix",
+      "pass": true
+    },
+    {
+      "name": "forward modular bound via original Nat lemma",
+      "pass": true
+    },
+    {
+      "name": "reverse Nat subtraction bound",
+      "pass": true
+    },
+    {
+      "name": "same selected public intertwining suppliers",
+      "pass": true
+    },
+    {
+      "name": "existence witnesses use actual cores",
+      "pass": true
+    },
+    {
+      "name": "three full type and three axiom audit commands",
+      "pass": true
+    },
+    {
+      "name": "all exact public endpoints audited",
+      "pass": true
+    },
+    {
+      "name": "no fixed-check conclusion",
+      "pass": true
+    },
+    {
+      "name": "no new donor decision",
+      "pass": true
+    },
+    {
+      "name": "no proof placeholder or custom axiom",
+      "pass": true
+    },
+    {
+      "name": "source options retained",
+      "pass": true
+    },
+    {
+      "name": "consumed intervals exact",
+      "pass": true
+    },
+    {
+      "name": "n16 consumed guard preserved",
+      "pass": true
+    }
+  ],
+  "checks_passed": 36,
+  "checks_failed": 0,
+  "semantic_findings": [
+    {
+      "topic": "Boolean grouping",
+      "finding": "The original left-associated three compatibility flags plus final decide equality normalize with Bool.and_eq_true and and_assoc to exactly h0,h1,h2,he. The flagged cube contains the same three flags and actual r2 core; threeCheck_iff only reorders the conjunction."
+    },
+    {
+      "topic": "Whole flagged states",
+      "finding": "The private transfer consumes an intertwining identity for every List Nat x Bool state. This matches the frozen public source interface, including states with false flags; no compatibility premise is silently added to intermediate states."
+    },
+    {
+      "topic": "Initial successful prefix",
+      "finding": "The first80-step flag is hh.1 after unfolding the original compactThreeCheck. compactRun_snd then restricts every j<n to j<80 using hn, so the chosen prefix flag is derived rather than supplied."
+    },
+    {
+      "topic": "Exactly three rewrites",
+      "finding": "The three explicit he instances act first on the innermost prefix, then on the prefix of one original lap, then two original laps. The result is the same prefix applied to the original flagged cube; no injectivity or inverse is needed."
+    },
+    {
+      "topic": "Final closure",
+      "finding": "congrArg applies the identical prefix map to the original complete flagged-state equality. The resulting D has its three-lap return and all three flags; no one-lap fixed-return conclusion appears."
+    },
+    {
+      "topic": "Forward Nat bound",
+      "finding": "Nat.le_of_lt expects cutShift u<80; reducible cutShift is (44*u.val)%80. Nat.mod_lt therefore fixes the modulus at80 and its numeral positivity argument. This is consistent source-level elaboration, not an executed Lean check."
+    },
+    {
+      "topic": "Reverse Nat bound",
+      "finding": "Nat.sub_le supplies80-cutShift u<=80 without requiring cutShift to be positive. At u0, the complementary prefix remains80; moving once around a successful three-lap cycle is allowed and is not claimed to leave C unchanged."
+    },
+    {
+      "topic": "Actual intermediate core",
+      "finding": "D is exactly the .1 field of the original compactRun at the chosen prefix. Public forward and reverse statements retain the distinct prefix lengths and original donor cuts."
+    },
+    {
+      "topic": "Existence witnesses",
+      "finding": "Each direction constructs its witness from its own original run prefix and invokes the matching public implication. Both directions quantify over arbitrary finite List Nat cores; no width, coefficient, symmetry, residue or SAT premise is present."
+    },
+    {
+      "topic": "Endpoint audit",
+      "finding": "The three imported #check signatures match the complete three public types, including Fin20, the successful three-lap premise, actual intermediate-core expression and existence quantifiers. The three #print axioms commands target those same names. The audit remains unexecuted."
+    },
+    {
+      "topic": "Dependency status",
+      "finding": "Frozen CompactCutRotation20b94 supplies the general flagged interface, while CompactThreeCheckdf47 supplies the original three-lap Boolean consumer. Both are pending native acceptance. The original CompactCheck source and compactRun_snd are reused; no original proof or provider was rebuilt."
+    },
+    {
+      "topic": "Source selection and execution",
+      "finding": "Only5ec45 is selected and readback-bound. Root reports the earlier longer tool calls aborted before dispatch; no earlier source variant is inferred. This peer performs no native, solver, trace, donor normalization, graph or mathematical predicate evaluation and preserves the consumed n16 guard."
+    }
+  ],
+  "source_corrections": [],
+  "acceptance_credit": 0,
+  "qualification": "Static identity/API review and mathematical source inspection do not certify elaboration, kernel execution, the upstream finite donor identity, or compiled provider custody.",
+  "actions": {
+    "native": 0,
+    "solver": 0,
+    "trace_evaluation": 0,
+    "donor_normalization": 0,
+    "new_mathematical_source": 0,
+    "source_mutation": 0,
+    "provider_rebuild": 0,
+    "accepted_replay": 0,
+    "ref_mutation": 0,
+    "workflow_mutation": 0
+  },
+  "preserved_n16": {
+    "status": "CONSUMED_ONCE_UNKNOWN_EXTERNAL_TERMINATION",
+    "terminal": "058b44188e2f7e436ae80c3201e404b617d35300",
+    "no_retry": true
+  }
+}
