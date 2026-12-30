@@ -183,7 +183,9 @@ def prepare(root, fetch_missing, fetch, check_object):
         historic_snapshot = history["snapshot"]
         for row in history["bindings"]:
             manifest = row["manifest"]
-            files.require(safe_repo_path(manifest) and safe_repo_path(row["snapshot_path"]),
+            files.require(safe_repo_path(manifest) and safe_repo_path(row["snapshot_path"])
+                          and safe_repo_path(row.get("snapshot_manifest_path", manifest))
+                          and safe_repo_path(row.get("current_path", row["snapshot_path"])),
                           "unsafe historical organization path")
             p = root / manifest
             if p.is_file() and not p.is_symlink() and identity(p.read_bytes())[1] == row["manifest_sha256"]:
@@ -219,7 +221,7 @@ def prepare(root, fetch_missing, fetch, check_object):
         mode, source_blob = files.lookup(root, historic_snapshot, row["snapshot_path"])
         files.require(mode in {"100644", "100755"} and source_blob == row["git_blob"],
                       "historical organization source differs")
-        mode, manifest_blob = files.lookup(root, historic_snapshot, row["manifest"])
+        mode, manifest_blob = files.lookup(root, historic_snapshot, row.get("snapshot_manifest_path", row["manifest"]))
         files.require(mode in {"100644", "100755"} and manifest_blob == identity((root / row["manifest"]).read_bytes())[0],
                       "historical organization manifest differs")
         needed.update((source_blob, manifest_blob))

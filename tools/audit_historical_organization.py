@@ -30,9 +30,9 @@ class HistoricalOrganizationAudit:
         require(expected or expected_git_blob, 'Manifest does not declare exact expected digest')
         self.audit.retained_ancestor(self.snapshot)
         current_manifest = self.audit.current_file(manifest)
-        old_manifest = self.audit.source(self.snapshot, manifest)
+        old_manifest = self.audit.source(self.snapshot, binding.get("snapshot_manifest_path", manifest))
         require(current_manifest == old_manifest and identity(current_manifest)[1] == binding['manifest_sha256'], 'Frozen manifest changed')
-        require(posixpath.normpath(path) == binding['snapshot_path'], 'Original resolved path differs')
+        require(posixpath.normpath(path) == binding.get('current_path', binding['snapshot_path']), 'Original resolved path differs')
         raw = self.audit.source(self.snapshot, binding['snapshot_path'])
         blob, sha, length = identity(raw)
         require((blob, sha, length) == (binding['git_blob'], binding['sha256'], binding['bytes']), 'Historical binding bytes differ')
@@ -65,7 +65,7 @@ class HistoricalOrganizationAudit:
                 return
             blob, sha, length = identity(raw)
             row.update(status='verified-historical-git', snapshot_commit=self.snapshot,
-                       snapshot_path=posixpath.normpath(row['resolved_path']), snapshot_bytes=length,
+                       snapshot_path=self.rows[(row['manifest'], row['declared_path'], row['role'])]['snapshot_path'], snapshot_bytes=length,
                        snapshot_sha256=sha, snapshot_git_blob_sha1=blob, historical_organization_binding=True,
                        expected_sha256=expected, expected_bytes=expected_bytes,
                        detail='Exact unchanged original manifest and prior Git source checked; no current-source compilation or replay claim.')
