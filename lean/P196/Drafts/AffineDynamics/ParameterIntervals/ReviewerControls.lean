@@ -1,4 +1,4 @@
-import P196.AffineParameterIntervals.PiecewiseCounts
+import P196.AffineReturnDynamics.RunWords.ParameterSets.PiecewiseCounts
 
 namespace Agent102.ParameterSets.PiecewiseReviewer
 

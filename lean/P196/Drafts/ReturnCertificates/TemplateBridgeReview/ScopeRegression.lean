@@ -1,4 +1,4 @@
-import P196.AffineReturns.Uniform.Integer.IntegerEndpoints
+import P196.AffineReturnDynamics.UniformReturns.Integer.IntegerEndpoints
 import P196.Drafts.ReturnCertificates.Compatibility.CertCompat
 
 /-!

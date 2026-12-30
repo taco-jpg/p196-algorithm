@@ -1,4 +1,4 @@
-import P196.AffineParameterIntervals.ParameterIntervalCompact
+import P196.AffineReturnDynamics.RunWords.ParameterSets.ParameterIntervalCompact
 
 /- 仅用于本地证据的具体规模控制，不增加冻结数学模块的接口。 -/
 set_option maxRecDepth 16384
