@@ -1,0 +1,3 @@
+import P196.Actual196FiveFamilySourceNineNongrowingFirstBit
+#check @Actual196FiveFamilySourceNineNongrowing.actual_source_nine_terminal_first_bit_zero
+#print axioms Actual196FiveFamilySourceNineNongrowing.actual_source_nine_terminal_first_bit_zero
