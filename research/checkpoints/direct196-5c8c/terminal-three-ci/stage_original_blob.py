@@ -3,6 +3,8 @@
 import argparse
 import base64
 import json
+import io
+import unittest
 import os
 from pathlib import Path
 import re
@@ -13,17 +15,19 @@ from native_common import atomic_json, identity, require, unique_json, Verificat
 from guard import load_activation, read_exact_tree_file
 import stage_one_exact_blob as stager
 
-BASE = "a72a6eff95b9a6da45aac012b5bdfed7f7951b5d"
+BASE = "ef68abcc95f731c37f18798947f42eac46222388"
 REPOSITORY = "taco-jpg/p196-algorithm"
 TEMP_REF = "refs/heads/research/direct196-terminal-three-5c8c"
 WORKFLOW = ".github/workflows/p196-terminal-three.yml"
 PACKET = "research/checkpoints/direct196-5c8c/terminal-three-ci"
 POLICY_PATH = PACKET + "/ORIGINAL_LARGE_BLOB_POLICY.json"
 HELPER_PATH = PACKET + "/stage_one_exact_blob.py"
+TEST_PATH = PACKET + "/test_original_blob_transport.py"
+FIXTURE_PATH = PACKET + "/UTF8_REQUEST_FIXTURES.json"
 EVIDENCE_NAMES = (
     "BOOTSTRAP.json", "ACTIVATION.detached.json", "ACTIVATION_BINDING.json",
     "ROOT_SELECTED_AUTHORIZATION.json", "ENTRY_RESULT.json", "HELPER_RECEIPT.json",
-    "COLLECTION.json",
+    "COLLECTION.json", "TRANSPORT_TESTS.json",
 )
 EVIDENCE_FILE_MAX = 256 * 1024
 EVIDENCE_TOTAL_MAX = 512 * 1024
@@ -78,9 +82,52 @@ def exact_policy(activation, checkout):
             "Explicit staging permission or operation differs")
     require(policy["limits"] == {
         "wall_seconds": 1200, "cpu_seconds": 300, "address_space_bytes": 805306368,
-        "file_bytes": 67108864, "post_request_bytes": 56673458, "post_attempts": 1,
+        "file_bytes": 67108864, "post_request_bytes": 46185155, "post_attempts": 1,
         "automatic_retries": 0, "job_minutes": 25}, "Staging bounds differ")
+    require(policy["post_encoding"] == "utf-8"
+            and policy["post_request_identity"] == stager.POST_REQUEST,
+            "Exact measured UTF8 request differs")
+    require(policy["diagnostics"] == {
+        "maximum_response_bytes": 65536, "maximum_error_items": 8,
+        "allowed_values_only": True, "raw_response_persisted": False,
+        "request_content_persisted": False, "response_headers_persisted": False},
+        "Bounded nonsecret diagnostics policy differs")
     return policy
+
+def run_transport_tests(activation, policy, checkout, evidence):
+    test_pin = activation["reviewed_files"][TEST_PATH]
+    fixture_pin = activation["reviewed_files"][FIXTURE_PATH]
+    require(policy["pure_tests"] == {
+        "test": {key: test_pin[key] for key in ("bytes", "sha256", "git_blob")},
+        "fixtures": {key: fixture_pin[key] for key in ("bytes", "sha256", "git_blob")},
+        "test_cases": 9, "network_actions": 0, "post_actions": 0,
+        "must_pass_before_post": True}, "Pure transport test identities differ")
+    read_exact_tree_file(checkout, TEST_PATH, test_pin)
+    read_exact_tree_file(checkout, FIXTURE_PATH, fixture_pin)
+    record = {"schema": "p196.original-blob.pure-transport-tests.v1",
+              "status": "STARTED", "run_id": os.environ["GITHUB_RUN_ID"],
+              "head": os.environ["GITHUB_SHA"], "test": policy["pure_tests"]["test"],
+              "fixtures": policy["pure_tests"]["fixtures"],
+              "helper": policy["helper"], "network_actions": 0,
+              "post_actions": 0, "native_actions": 0}
+    atomic_json(evidence / "TRANSPORT_TESTS.json", record)
+    import test_original_blob_transport as transport_tests
+    require(Path(transport_tests.__file__).resolve()
+            == (checkout / TEST_PATH).resolve(), "Test import path differs")
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(
+        transport_tests.ExactRequestTests)
+    require(suite.countTestCases() == 9, "Pure test count differs")
+    output = io.StringIO()
+    result = unittest.TextTestRunner(stream=output, verbosity=2).run(suite)
+    record.update(status="PASS" if result.wasSuccessful() else "FAILED_PRESERVED",
+                  tests_run=result.testsRun, failures=len(result.failures),
+                  errors=len(result.errors), skipped=len(result.skipped),
+                  unsuccessful_cases=[case.id() for case, _ in
+                                      result.failures + result.errors],
+                  output_pin=identity(output.getvalue().encode("utf-8")))
+    atomic_json(evidence / "TRANSPORT_TESTS.json", record)
+    require(result.wasSuccessful() and result.testsRun == 9
+            and not result.skipped, "Pure transport tests must pass before POST")
 
 def collect(evidence):
     evidence = private_evidence(evidence)
@@ -180,6 +227,9 @@ def stage(checkout, evidence):
                 and re.fullmatch(r"[0-9a-f]{40}", review.get("map", "")),
                 "Actual independent staging review is required")
         policy = exact_policy(activation, checkout)
+        entry["phase"] = "PURE_TRANSPORT_TESTS"
+        atomic_json(evidence / "ENTRY_RESULT.json", entry)
+        run_transport_tests(activation, policy, checkout, evidence)
         require(not list(Path(os.environ["RUNNER_TEMP"]).glob("exact-generated-blob-*")),
                 "A staging workspace already exists; no second entry")
         authorization = {

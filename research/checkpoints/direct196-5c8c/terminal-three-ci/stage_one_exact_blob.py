@@ -56,9 +56,12 @@ MEMORY_LIMIT = 768 * 1024 * 1024
 CPU_SECONDS = 300
 FILE_BYTES_LIMIT = 64 * 1024 * 1024
 IO_CHUNK = 1024 * 1024
-POST_PREFIX = b'{"encoding":"base64","content":"'
-POST_SUFFIX = b'"}'
-POST_BYTES = 56673458
+POST_BYTES = 46185155
+POST_REQUEST = {
+    "bytes": 46185155,
+    "sha256": "05333ee44d58ca9c7603b872b7f6a553d695b35af50dcb66ef04e6563d06d0d6",
+    "git_blob": "89bc6decea7238f2a83ec99b19bbc8f2887da2d1",
+}
 ALLOWED_GETS = {LAYOUT["git_blob"], CARRIER["git_blob"], MEMBER["git_blob"]}
 
 
@@ -309,16 +312,134 @@ def decode_member(layout_raw, carrier_raw):
     return bytes(assembled), observed
 
 
+
+SAFE_GITHUB_MESSAGES = frozenset({
+    "Validation Failed", "Validation failed", "Invalid request",
+    "Problems parsing JSON", "Body should be a JSON object",
+    "Not Found", "Bad credentials", "Requires authentication",
+    "Resource not accessible by integration",
+    "Resource not accessible by personal access token",
+    "Repository access blocked", "API rate limit exceeded",
+    "This API request has been rate limited.",
+    "This API request was rejected due to abuse rate limiting.",
+    "Sorry, we can't create a file this large.",
+    "Sorry, the blob is too large.", "Blob is too large", "Blob is too big",
+    "content is too large", "Content is too large",
+})
+SAFE_ERROR_RESOURCES = frozenset({"Blob", "GitBlob", "Repository", "blob", "repository"})
+SAFE_ERROR_FIELDS = frozenset({"content", "encoding", "sha", "repository"})
+SAFE_ERROR_CODES = frozenset({
+    "missing", "missing_field", "invalid", "already_exists", "unprocessable",
+    "too_large", "too_big", "custom", "forbidden", "rate_limited",
+})
+
+def safe_github_message(value):
+    if not isinstance(value, str) or len(value) > 512:
+        return None
+    if value in SAFE_GITHUB_MESSAGES:
+        return value
+    if re.fullmatch(
+        r"(?:[Cc]ontent|[Bb]lob|[Ff]ile|[Rr]equest(?: body)?) "
+        r"is too (?:large|big|long)"
+        r"(?: \(maximum is [0-9]{1,12} (?:bytes|characters)\))?\.?", value
+    ):
+        return value
+    return None
+
+def safe_blob_error(response, conn, deadline):
+    """Keep only declared nonsecret fields; never persist a raw response body."""
+    from http import HTTPStatus
+    try:
+        reason = HTTPStatus(response.status).phrase
+    except ValueError:
+        reason = "UNKNOWN_HTTP_STATUS"
+    result = {"http_status": response.status, "canonical_http_reason": reason,
+              "response_body_status": "NOT_READ", "raw_response_persisted": False,
+              "request_content_persisted": False, "response_headers_persisted": False}
+    try:
+        encoding = response.getheader("Content-Encoding", "identity").lower()
+        if encoding not in ("", "identity"):
+            result["response_body_status"] = "UNEXPECTED_ENCODING_NOT_READ"
+            return result
+        length = response.getheader("Content-Length")
+        if length is not None:
+            if re.fullmatch(r"[0-9]+", length) is None:
+                result["response_body_status"] = "INVALID_LENGTH_NOT_READ"
+                return result
+            result["declared_response_bytes"] = int(length)
+            if int(length) > JSON_RESPONSE_MAX:
+                result["response_body_status"] = "OVERSIZE_NOT_READ"
+                return result
+        body = bytearray()
+        read_response(response, conn, JSON_RESPONSE_MAX, deadline, body.extend)
+        raw = bytes(body)
+        result["response_bytes"] = len(raw)
+        result["response_sha256"] = hashlib.sha256(raw).hexdigest()
+        result["response_body_status"] = "BOUNDED_JSON_READ"
+        value = parse_json(raw)
+        if not isinstance(value, dict):
+            result["response_body_status"] = "NONOBJECT_JSON_NO_FIELDS_RETAINED"
+            return result
+        message = safe_github_message(value.get("message"))
+        if message is not None:
+            result["github_message"] = message
+            result["github_message_status"] = "DECLARED_SAFE_MESSAGE"
+        else:
+            result["github_message_status"] = "ABSENT_OR_UNRECOGNIZED_VALUE_OMITTED"
+        errors = value.get("errors")
+        if isinstance(errors, list):
+            result["error_item_count"] = len(errors)
+            result["errors"] = []
+            for item in errors[:8]:
+                safe = {}
+                if isinstance(item, dict):
+                    for key, allowed in (
+                        ("resource", SAFE_ERROR_RESOURCES),
+                        ("field", SAFE_ERROR_FIELDS),
+                        ("code", SAFE_ERROR_CODES),
+                    ):
+                        field = item.get(key)
+                        if isinstance(field, str) and field in allowed:
+                            safe[key] = field
+                    message = safe_github_message(item.get("message"))
+                    if message is not None:
+                        safe["message"] = message
+                result["errors"].append(safe)
+            result["error_items_omitted"] = max(0, len(errors) - 8)
+        # Unknown values, request echoes, arbitrary body fields, URLs, headers
+        # and server-supplied response.reason are never copied into evidence.
+    except BaseException as error:
+        result["response_body_status"] = "BOUNDED_DIAGNOSTIC_INCOMPLETE"
+        result["diagnostic_failure_type"] = type(error).__name__
+    return result
+
+
+
+def exact_utf8_request(raw):
+    require(isinstance(raw, bytes), "IMMUTABLE_UTF8_MEMBER")
+    text = raw.decode("utf-8", "strict")
+    require(text.encode("utf-8", "strict") == raw, "ORIGINAL_UTF8_ROUNDTRIP")
+    payload = json.dumps(
+        {"encoding": "utf-8", "content": text},
+        ensure_ascii=False, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8", "strict")
+    exact(payload, POST_REQUEST, "EXACT_MEASURED_UTF8_REQUEST")
+    return payload
+
+
 def post_single_blob(raw, token, deadline, receipt, work):
     require(WRITE_ENABLED is True, "DISABLED")
     require(isinstance(raw, bytes), "IMMUTABLE_POST_INPUT")
     exact(raw, MEMBER, "PRE_POST_COMPLETE_MEMBER")
-    encoded = base64.b64encode(raw)
-    content_length = len(POST_PREFIX) + len(encoded) + len(POST_SUFFIX)
+    payload = exact_utf8_request(raw)
+    content_length = len(payload)
     require(content_length == POST_BYTES, "EXACT_POST_BODY_SIZE")
     receipt["status"] = "POST_STARTED_OUTCOME_NOT_YET_OBSERVED"
     receipt["post_attempts"] = 1
     receipt["post_request_bytes"] = content_length
+    receipt["post_request_pin"] = identity(payload)
+    receipt["post_encoding"] = "utf-8"
+    receipt["original_utf8_roundtrip_exact"] = True
     save_receipt(work, receipt)  # Persists before any POST request bytes.
     conn = connection(deadline)
     try:
@@ -329,7 +450,7 @@ def post_single_blob(raw, token, deadline, receipt, work):
         for key, value in request_headers.items():
             conn.putheader(key, value)
         conn.endheaders()
-        for block in (POST_PREFIX, encoded, POST_SUFFIX):
+        for block in (payload,):
             view = memoryview(block)
             for start in range(0, len(view), IO_CHUNK):
                 seconds = remaining(deadline)
@@ -339,6 +460,10 @@ def post_single_blob(raw, token, deadline, receipt, work):
         response = conn.getresponse()
         receipt["post_http_status"] = response.status
         save_receipt(work, receipt)
+        if response.status != 201:
+            receipt["post_error_diagnostic"] = safe_blob_error(response, conn, deadline)
+            save_receipt(work, receipt)
+            raise StageError("HTTP_STATUS_" + str(response.status))
         validate_response(response, 201, JSON_RESPONSE_MAX)
         answer = bytearray()
         read_response(response, conn, JSON_RESPONSE_MAX, deadline, answer.extend)
