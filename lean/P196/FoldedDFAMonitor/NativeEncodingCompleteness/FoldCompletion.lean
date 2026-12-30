@@ -1,5 +1,5 @@
 import P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness
-import P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet
+import P196.Drafts.FiniteAutomata.MonitorVerification.DFAAlphabet
 
 /-! Every bounded folded prefix with the original positive outer boundary
 and a valid center is the fold of an original admissible symmetric word. -/

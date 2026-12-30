@@ -1,7 +1,7 @@
-import P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveResidues
+import P196.Drafts.ResidualFive.FiberCounts.ResidualFiveResidues
 import P196.ResidualFivePredecessorCount.ScanSupport
-import P196.Drafts.Agent19Session8ff2acAgent19Session8ff2ac.ResidualFivePredecessorFilter
-import P196.Drafts.Agent3PrefixContraction.PathCounts
+import P196.Drafts.ResidualFive.PredecessorFilter.ResidualFivePredecessorFilter
+import P196.Drafts.PalindromePrefixAncestry.PrefixContraction.PathCounts
 
 set_option autoImplicit false
 

@@ -1,5 +1,5 @@
 import P196.LatticeBand.Cert
-import P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge
+import P196.Drafts.ComplementaryBulk.AlternatingCharge.AlternatingCharge
 
 /-! Support for the concrete R6/V3 cycle filters.  The modular law is
 classical and already underlies AlternatingCharge; this file only connects it

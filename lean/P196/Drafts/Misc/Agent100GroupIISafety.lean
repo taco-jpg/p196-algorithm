@@ -1,4 +1,4 @@
-import P196.Drafts.Agent100GroupIIOverlap.Agent100GroupIIDynamics
+import P196.Drafts.PeriodicGroupII.Overlap.GroupIIDynamics
 
 /-!
 第二组延迟重叠修复的普通十进制语义。安全性指两次正时间输出；

@@ -1,4 +1,4 @@
-import P196.Drafts.Agent106CongruenceCarryBudget.Agent106CarryBudget
+import P196.Drafts.CarryBudgets.Congruence.CarryBudget
 
 set_option autoImplicit false
 

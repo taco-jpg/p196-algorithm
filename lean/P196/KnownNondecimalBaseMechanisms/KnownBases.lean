@@ -1,4 +1,4 @@
-import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate
+import P196.Drafts.NeutralBandCalibration.Certificate
 
 /-!
 # Agent 213: neutral-band calibration in bases 11, 17, 26

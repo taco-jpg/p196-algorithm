@@ -1,5 +1,5 @@
 import P196.DecimalInverseFibers.AllPredecessors.WordFiber
-import P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveFibers
+import P196.Drafts.ResidualFive.FiberCounts.ResidualFiveFibers
 
 set_option autoImplicit false
 

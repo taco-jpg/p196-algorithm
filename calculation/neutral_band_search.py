@@ -122,7 +122,7 @@ def _lean_certs():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lean", "P196")
     out = []
     L = lambda s: [int(x) for x in s.split(",")] if s.strip() else []
-    src = open(os.path.join(root, "Drafts", "Agent120NeutralBandCalibration", "A120PowerTwo.lean")).read()
+    src = open(os.path.join(root, "Drafts", "NeutralBandCalibration", "PowerTwo.lean")).read()
     for m in re.finditer(r"def cert(\d+) : List Edge :=\s*(\[.*?\])\n\n", src, re.S):
         es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in
               re.finditer(r"⟨\[([^\]]*)\], \[([^\]]*)\], \[([^\]]*)\], \[([^\]]*)\], (\d+), (\d+)⟩", m[2])]

@@ -1,5 +1,5 @@
 import P196.MultiCounterJunction.Step
-import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate
+import P196.Drafts.NeutralBandCalibration.Certificate
 
 /-!
 # Multi-counter VASS certificates and `lychrel_of_mcycle`

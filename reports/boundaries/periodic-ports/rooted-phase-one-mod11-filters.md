@@ -13,7 +13,7 @@ In each row the dynamical hypothesis is exactly `LatticeBand.ledgeOK 10 ⟨B0, i
 
 ## Existing laws and the checker bridge
 
-The modular law and alternating-word algebra already appear in [`AlternatingCharge.lean`](../../../lean/P196/Drafts/D20261015Agent2ComplementarySearchAlternatingCharge/AlternatingCharge.lean): `normalize_alternating_mod11`, `alternatingSum_append`, `alternatingSum_reverse`, and `alternatingSum_zip_add`. The current repository also has the broader folded-word treatment in `P196.PaperMod11`. This package supplies two exact checker applications of those laws.
+The modular law and alternating-word algebra already appear in [`AlternatingCharge.lean`](../../../lean/P196/Drafts/ComplementaryBulk/AlternatingCharge/AlternatingCharge.lean): `normalize_alternating_mod11`, `alternatingSum_append`, `alternatingSum_reverse`, and `alternatingSum_zip_add`. The current repository also has the broader folded-word treatment in `P196.PaperMod11`. This package supplies two exact checker applications of those laws.
 
 The proof uses the existing `ledgeOK_sound`, `LatticeBand.pairs_tm`, absorbing-block normalizer, and `digits_of_norm`. The checked next-band equality forces final carry 1 in each case. For sufficient stock, choose source central lengths 12 and 8 respectively; each raw symmetric coefficient word has even length and alternating sum 0. Normalization preserves that residue, including the appended carry. Its canonical digit pair-word therefore also has residue 0.
 

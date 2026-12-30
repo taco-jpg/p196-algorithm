@@ -1,4 +1,4 @@
-import P196.Drafts.Agent3TwoHistory.InverseFibers
+import P196.Drafts.PalindromePrefixAncestry.TwoHistories.InverseFibers
 
 /-
 Agent #9. Rational exponential envelopes for the existing Fibonacci sequence.

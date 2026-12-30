@@ -1,4 +1,4 @@
-import P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits
+import P196.Drafts.CeilingHalfArithmetic.Verification.PalindromeDigits
 
 /-!
 The X07 scalar quotient map preserves divisibility by eleven for all iterates.

@@ -1,5 +1,5 @@
 import P196.PaperBulkArithmetic.Ordinary
-import P196.Drafts.D20261015Agent3ComplementaryBulkBulkPhase.BulkPhase
+import P196.Drafts.ComplementaryBulk.BulkPhase.BulkPhase
 
 /-! Exact finite base comparisons from REPORT_202 §4 and REPORT_212 §3.
 The finite checks determine primitive arithmetic periods, then the general

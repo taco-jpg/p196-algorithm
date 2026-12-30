@@ -1,6 +1,6 @@
 import P196.ExactModulo99Periods.Arithmetic
 import P196.EightPalindromeFamilyExclusions.TemporalResidues
-import P196.Drafts.Agent1CeilhalfVerification.PairWeights
+import P196.Drafts.CeilingHalfArithmetic.Verification.PairWeights
 
 set_option autoImplicit false
 

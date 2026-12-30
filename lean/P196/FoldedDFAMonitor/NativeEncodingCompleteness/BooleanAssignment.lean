@@ -1,4 +1,4 @@
-import P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean
+import P196.Drafts.FiniteAutomata.MonitorVerification.DFABoolean
 
 /-! A semantic assignment to the original finite DFA arrays and sample-prefix
 variables. Optional centers in Lean are doubled coefficients; slot v+1

@@ -1,5 +1,5 @@
 import P196.SevenColumnCertificates.Common.PrefixExclusion
-import P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9FiniteProducts
+import P196.Drafts.FiniteEnsembles.MarkerCounts.FiniteProducts
 import P196.SymmetricCarryCensus.Support
 
 set_option autoImplicit false

@@ -1,4 +1,4 @@
-import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate
+import P196.Drafts.NeutralBandCalibration.Certificate
 
 /-!
 # Base 6: a twelve-step neutral-band cycle (Hughes's base-6 family in the Agent 120 format)

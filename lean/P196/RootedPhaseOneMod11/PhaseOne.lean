@@ -1,5 +1,5 @@
 import P196.LatticeBand.Cert
-import P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge
+import P196.Drafts.ComplementaryBulk.AlternatingCharge.AlternatingCharge
 
 /-!
 # Exact phase-one modulo-11 filters for two rooted edge templates

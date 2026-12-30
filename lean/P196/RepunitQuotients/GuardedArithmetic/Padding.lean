@@ -1,5 +1,5 @@
-import P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits
-import P196.Drafts.Agent108ModularAutonomy.LeadingWitness
+import P196.Drafts.CeilingHalfArithmetic.Verification.PalindromeDigits
+import P196.Drafts.ModularDynamics.Autonomy.LeadingWitness
 
 /-! Fixed-width decimal reversal used by the guarded X07 arithmetic bridge. -/
 

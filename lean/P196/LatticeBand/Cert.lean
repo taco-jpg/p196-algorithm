@@ -1,5 +1,5 @@
 import P196.LatticeBand.Step
-import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate
+import P196.Drafts.NeutralBandCalibration.Certificate
 
 /-!
 # Certificates for lattice templates

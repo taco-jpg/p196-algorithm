@@ -27,7 +27,7 @@ For period3 bands, either parity of central width can be selected while keeping 
 
 ## Attribution and scope
 
-The modulo11 arithmetic is established background. `P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge` already contains alternating-sum identities, normalization congruence, overflow reset and scalar exterior charge results. `PaperMod11` formalizes the parity-correct gates for folded words and counter progressions. The small value/step congruence lemmas in `Core.lean` support this application and are not presented as new modular laws.
+The modulo11 arithmetic is established background. `P196.Drafts.ComplementaryBulk.AlternatingCharge.AlternatingCharge` already contains alternating-sum identities, normalization congruence, overflow reset and scalar exterior charge results. `PaperMod11` formalizes the parity-correct gates for folded words and counter progressions. The small value/step congruence lemmas in `Core.lean` support this application and are not presented as new modular laws.
 
 The exact ordinary transition is supplied by the existing `P196.LatticeBand.Cert` and `P196.LatticeBand.Step` modules, ultimately using `Agent120.Neutral` canonical digits and ordinary reverse-and-add. No new checker or reversal implementation is introduced. The literal bulk rows are the rows used by the existing rooted `compute_bg` targets; the finite Lean checks establish every fact needed from them.
 

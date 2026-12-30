@@ -1,5 +1,5 @@
 import P196.CrossWidthTargetCensus.Pairing
-import P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9FiniteProducts
+import P196.Drafts.FiniteEnsembles.MarkerCounts.FiniteProducts
 
 /-!
 # Executable enumeration of accepted finite collision prefixes

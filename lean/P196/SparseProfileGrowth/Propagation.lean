@@ -1,5 +1,5 @@
 import P196.DigitSumWindows.ProfileIsolation
-import P196.Drafts.Agent106RunBirths.OverflowBirths
+import P196.Drafts.RunPopulation.Births.OverflowBirths
 
 /-!
 Nonzero columns of the original padded profile dynamics have an old nonzero

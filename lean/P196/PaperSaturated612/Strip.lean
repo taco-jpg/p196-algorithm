@@ -1,5 +1,5 @@
 import P196.PaperSaturated612.Clock
-import P196.Drafts.Agent4SaturationLift.ActualWordStrip
+import P196.Drafts.PeriodicStrips.SaturationLift.ActualWordStrip
 
 /-! The accepted certificate itself constructs the exact finite actual
 strip of duration 2W. The existing carry-strip bound then contradicts it. -/

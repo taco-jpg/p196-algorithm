@@ -1,4 +1,4 @@
-import P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge
+import P196.Drafts.ComplementaryBulk.AlternatingCharge.AlternatingCharge
 import P196.LatticeBand.Band
 
 /-!

@@ -1,4 +1,4 @@
-import P196.Drafts.Agent422Agent422.Agent422BaseDigits
+import P196.Drafts.RadixArithmetic.NormalizationSharpness.BaseDigits
 
 /-! The unchanged quotient-carry semantics, at the actual next width, for
 REPORT_202. Agent422BaseDigits supplies ordinary numeric reversal and carrying. -/

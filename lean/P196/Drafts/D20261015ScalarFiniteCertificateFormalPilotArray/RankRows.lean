@@ -1,4 +1,4 @@
-import P196.Drafts.Agent3PrefixContraction.FiniteGraph
+import P196.Drafts.PalindromePrefixAncestry.PrefixContraction.FiniteGraph
 
 namespace ScalarFinite
 

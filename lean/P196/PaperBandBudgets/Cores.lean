@@ -1,6 +1,6 @@
 import P196.PaperBandBudgets.Reset
 import P196.PaperCompanionRuns.Balance
-import P196.Drafts.D20261015Agent3ComplementaryBulkBulkPhase.BulkPhase
+import P196.Drafts.ComplementaryBulk.BulkPhase.BulkPhase
 
 /-! Sharp protected-core propagation in actual decimal dynamics. The
 overflow count is the sum of computed terminal carries, not an itinerary

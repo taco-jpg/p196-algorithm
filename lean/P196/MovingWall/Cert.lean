@@ -1,5 +1,5 @@
 import P196.MovingWall.Step
-import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate
+import P196.Drafts.NeutralBandCalibration.Certificate
 
 /-!
 # Certificates for moving-wall two-band templates

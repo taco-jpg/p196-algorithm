@@ -3262,7 +3262,7 @@ Results of the Claude sprint agents, registered when their pull requests were me
 
 Obstruction for the Agent124.Forward method, not a statement about palindromes of 196. For each of the 3,145 four-digit prefixes in `obstructed8` (3,134 with noOverflowPre plus 11 lead-one prefixes), an explicit list of inner carries walks the width-8 projection of orbit 196 100 to a full-width digit word beginning with that prefix (`forward_obstruction8`), so every code set that is closed under both forwardPrefix carry choices (fwdOK at width 8) and contains that projection contains an element of initialWordsL 8 pre. Generic lemma `forward_cannot_exclude`. Not claimed: anything at other widths or start times, anything about whether such palindromes occur, or about the backward (rank-certificate) method.
 
-- Root modules: `P196.Sprint.Agent01.W8Final`
+- Root modules: `P196.PalindromePrefixAncestry.OrbitForwardInvariant.WidthEight.WalkObstructions.Conclusion`
 - 35 modules, 5 checked endpoints
 - Report: [sprint/agent-01/REPORT.md](../../../sprint/agent-01/REPORT.md)
 
@@ -3272,7 +3272,7 @@ Obstruction for the Agent124.Forward method, not a statement about palindromes o
 
 Two statements about the k-column forward prefix abstraction (forwardPrefix with inner carry 0 or 1). (1) For any extra state X and any update δ : X → List Nat → Nat → X that never blocks a carry, the words of the least enriched invariant are exactly Reach w0 (proj_iff), and any enriched forward-closed set containing the start covers every Reach-word (enriched_invariant_covers, no_new_exclusion); this covers residues mod 99, width mod m, time mod 6 and the previous carry. (2) A word on a forward cycle, and every word forward-reachable from it, has no rank under any RowsClosed k rank function (rank_none_of_cycle, no_rank_of_cycleOK); the width-k projection of orbit 196 100 lies on such a cycle for k = 3..7 (kernel-checked carry witnesses), so no width-k batch entry for a k-digit prefix in its forward closure can pass entryOK (entryOK_false_3 .. entryOK_false_7). Not claimed: anything about palindromes of 196, that the forward closure equals the infinite-rank region (that was only computed), or anything at k ≥ 8.
 
-- Root modules: `P196.Sprint.Agent03.EnrichedNoGain`, `P196.Sprint.Agent03.CycleRank`
+- Root modules: `P196.PalindromePrefixAncestry.OrbitForwardInvariant.EnrichedStateLimits.EnrichedNoGain`, `P196.PalindromePrefixAncestry.OrbitForwardInvariant.EnrichedStateLimits.CycleRank`
 - 19 modules, 17 checked endpoints
 - Report: [sprint/agent-03/REPORT.md](../../../sprint/agent-03/REPORT.md)
 
@@ -3282,7 +3282,7 @@ Two statements about the k-column forward prefix abstraction (forwardPrefix with
 
 Method limits, not exclusions. For the RowsClosed rank interface consumed by Agent124.PrefixL.entryOK: a word that reaches a backward closed walk has no rank, so entryOK fails for every bound for any prefix having such an initial word. Instances at width 7, all through one explicit length-7 cycle: 13 three-digit prefixes (138, 164, 198, 248, 275, 398, 626, 710, 716, 790, 911, 936, 952), 20 four-digit prefixes (1337, 1475, 2288, 6820, 8834, 8935, 8846, 4668, 1386, 3657, 4965, 8835, 1114, 4345, 3654, 6787, 1299, 4439, 1452, 8802) and 4456. Also: the canonical width-7 column words of orbit 10097 at times 220..228 form a closed walk with the actual carries; every width-7 column word of orbit 10151 at times 5..80 has no rank in any RowsClosed 7 function, and orbit 10151 81 is a palindrome beginning 1337. NOT claimed: minimality of the length-7 cycle, any statement about higher widths, any exclusion of palindromes from the orbit of 196, or that any orbit repeats forever.
 
-- Root modules: `P196.Sprint.Agent04.PrefixesK7`, `P196.Sprint.Agent04.Realized`
+- Root modules: `P196.PalindromePrefixAncestry.BackwardCycleObstructions.RankTraps.PrefixesK7`, `P196.PalindromePrefixAncestry.BackwardCycleObstructions.RankTraps.Realized`
 - 3 modules, 58 checked endpoints
 - Report: [sprint/agent-04/REPORT.md](../../../sprint/agent-04/REPORT.md)
 
@@ -3292,7 +3292,7 @@ Method limits, not exclusions. For the RowsClosed rank interface consumed by Age
 
 A positive seed A with orbit A t a palindrome beginning with pre forces every Agent124 certificate entry (pre, b) accepted by entryOK (any width k, any rank function with RowsClosed/ShortClosed) to satisfy t <= b + 1, and keeps pre out of every entry list passing the two premises of no_196_of_entries with base check N < t. Instances: seed 1186060307891929990 reaches its first palindrome (119 digits, prefix 4456) at t = 261, so 4456, 445 and 44 can never pass the t <= 100 route; 449 four-digit prefixes (and their three- and two-digit parents) with kernel-checked witnesses t > 100 (Over100); 1514 certified four-digit entries whose bound b + 1 is attained by a real seed (Sharp). Not claimed: anything about whether 196 is a Lychrel number; witnesses are lower bounds only, absence of a large witness does not make a prefix certifiable.
 
-- Root modules: `P196.Sprint.Agent05.Witness4456`, `P196.Sprint.Agent05.Over100`, `P196.Sprint.Agent05.Sharp`
+- Root modules: `P196.PalindromePrefixAncestry.DelayWitnesses.Witness4456`, `P196.PalindromePrefixAncestry.DelayWitnesses.OverHundred.Conclusion`, `P196.PalindromePrefixAncestry.DelayWitnesses.Sharpness.Conclusion`
 - 33 modules, 32 checked endpoints
 - Report: [sprint/agent-05/REPORT.md](../../../sprint/agent-05/REPORT.md)
 
@@ -3300,7 +3300,7 @@ A positive seed A with orbit A t a palindrome beginning with pre forces every Ag
 
 Sprint agent 02 result; see sprint/agent-02/REPORT.md for what is and is NOT claimed. Registered by the owner when merging PR without editing the statements; nothing here proves that 196 is a Lychrel number.
 
-- Root modules: `P196.Sprint.Agent02.P2342`, `P196.Sprint.Agent02.P9149P6676`, `P196.Sprint.Agent02.W3Final`
+- Root modules: `P196.PalindromePrefixAncestry.FourDigitFamilies.WidthEight.Prefix2342.Conclusion`, `P196.PalindromePrefixAncestry.FourDigitFamilies.WidthEight.Prefixes9149And6676.Conclusion`, `P196.PalindromePrefixAncestry.OrbitForwardInvariant.ThreeColumn.Optimality.Conclusion`
 - 216 modules, 13 checked endpoints
 - Report: [sprint/agent-02/REPORT.md](../../../sprint/agent-02/REPORT.md)
 
@@ -3308,7 +3308,7 @@ Sprint agent 02 result; see sprint/agent-02/REPORT.md for what is and is NOT cla
 
 Sprint agent 19 result; see sprint/agent-19/REPORT.md for what is and is NOT claimed. Registered by the owner when merging PR without editing the statements; nothing here proves that 196 is a Lychrel number.
 
-- Root modules: `P196.Sprint.Agent19.Arith118`, `P196.Sprint.Agent19.Arith620`, `P196.Sprint.Agent19.Arith739`, `P196.Sprint.Agent19.ArithClasses`, `P196.Sprint.Agent19.ArithFourDigit`, `P196.Sprint.Agent19.ArithLight`, `P196.Sprint.Agent19.AuditHeavy`, `P196.Sprint.Agent19.AuditLight`, `P196.Sprint.Agent19.CycleFormats`
+- Root modules: `P196.PalindromePrefixAncestry.ArithmeticReview.Arith118`, `P196.PalindromePrefixAncestry.ArithmeticReview.Arith620`, `P196.PalindromePrefixAncestry.ArithmeticReview.Arith739`, `P196.PalindromePrefixAncestry.ArithmeticReview.ArithClasses`, `P196.PalindromePrefixAncestry.ArithmeticReview.ArithFourDigit`, `P196.PalindromePrefixAncestry.ArithmeticReview.ArithLight`, `P196.PalindromePrefixAncestry.ArithmeticReview.AuditHeavy`, `P196.PalindromePrefixAncestry.ArithmeticReview.AuditLight`, `P196.PalindromePrefixAncestry.ArithmeticReview.CycleFormats`
 - 11 modules, 96 checked endpoints
 - Report: [sprint/agent-19/REPORT.md](../../../sprint/agent-19/REPORT.md)
 
@@ -3316,7 +3316,7 @@ Sprint agent 19 result; see sprint/agent-19/REPORT.md for what is and is NOT cla
 
 Sprint agent 20 result; see sprint/agent-20/REPORT.md for what is and is NOT claimed. Registered by the owner when merging PR without editing the statements; nothing here proves that 196 is a Lychrel number.
 
-- Root modules: `P196.Sprint.Agent20.Controls`, `P196.Sprint.Agent20.DelayWitnesses`, `P196.Sprint.Agent20.TextbookPrefixes`
+- Root modules: `P196.PalindromePrefixAncestry.TextbookPrefixReview.Controls`, `P196.PalindromePrefixAncestry.TextbookPrefixReview.DelayWitnesses`, `P196.PalindromePrefixAncestry.TextbookPrefixReview.TextbookPrefixes`
 - 4 modules, 41 checked endpoints
 - Report: [sprint/agent-20/REPORT.md](../../../sprint/agent-20/REPORT.md)
 

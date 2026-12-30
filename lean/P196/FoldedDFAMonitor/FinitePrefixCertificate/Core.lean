@@ -1,4 +1,4 @@
-import P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA
+import P196.Drafts.FiniteAutomata.MonitorVerification.DFA
 
 /-! Finite replay support for full-word prefix lower-bound certificates.
 This module reuses the canonical folded word, actual column update, and DFA.

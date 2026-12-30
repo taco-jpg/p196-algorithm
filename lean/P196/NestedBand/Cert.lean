@@ -1,5 +1,5 @@
 import P196.NestedBand.Step
-import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate
+import P196.Drafts.NeutralBandCalibration.Certificate
 
 /-!
 # Soundness of two-level hierarchical (`NestedBand`) cycle certificates

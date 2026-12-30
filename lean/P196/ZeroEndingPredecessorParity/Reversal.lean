@@ -1,4 +1,4 @@
-import P196.Drafts.Agent108ModularAutonomy.DigitPerturbation
+import P196.Drafts.ModularDynamics.Autonomy.DigitPerturbation
 
 set_option autoImplicit false
 

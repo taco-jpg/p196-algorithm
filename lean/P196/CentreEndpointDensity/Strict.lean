@@ -1,6 +1,6 @@
 import P196.CentreEndpointDensity.Prefix
 import P196.CentreEndpointDensity.Phases
-import P196.Drafts.Agent4SaturationLift.ActualWordStrip
+import P196.Drafts.PeriodicStrips.SaturationLift.ActualWordStrip
 
 /-! Strict half-density for actual endpoint cycles with central digits 3 and 6. -/
 namespace CentreEndpointDensity

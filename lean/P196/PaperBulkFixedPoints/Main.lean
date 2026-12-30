@@ -1,4 +1,4 @@
-import P196.Drafts.Agent120NeutralBandCalibration.A120Base
+import P196.Drafts.NeutralBandCalibration.Base
 
 /-!
 # Aligned bulk fixed points in every radix and every spatial period

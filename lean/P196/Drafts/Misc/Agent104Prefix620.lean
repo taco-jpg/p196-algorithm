@@ -2,7 +2,7 @@
 Agent #124's original semantic checker and enumerations are unchanged. -/
 import P196.Drafts.Misc.Agent104Prefix620RowsAll
 import P196.Drafts.Misc.Agent104Prefix620ShortAll
-import P196.Drafts.Agent104Prefix620Kernel.Agent104Prefix620InitialAll
+import P196.Drafts.PalindromePrefixAncestry.Prefix620Kernel.Prefix620InitialAll
 
 namespace Agent104.Prefix620
 open Agent124.CodeCert Agent124.PrefixK Agent124.PrefixR

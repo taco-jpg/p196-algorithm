@@ -1,4 +1,4 @@
-import P196.Drafts.Agent106RunBirths.PopulationGrowth
+import P196.Drafts.RunPopulation.Births.PopulationGrowth
 
 /-!
 A finite source set controls the mass of a bounded nonnegative profile when

@@ -1,6 +1,6 @@
 import P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClosedPaths
-import P196.Drafts.Agent107DfaHornClosure.Agent107DFAArithmetic
-import P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker
+import P196.Drafts.FiniteAutomata.HornClosure.DFAArithmetic
+import P196.Drafts.FiniteAutomata.MonitorVerification.DFAChecker
 
 /-! Exact reachable-product witnesses for the canonical folded Horn rows.
 This is the converse to the existing Horn soundness theorem. It concerns the

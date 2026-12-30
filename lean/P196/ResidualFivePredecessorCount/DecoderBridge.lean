@@ -1,5 +1,5 @@
 import P196.DecimalInverseFibers.NumericDecoder.NumericDecoder
-import P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveFibers
+import P196.Drafts.ResidualFive.FiberCounts.ResidualFiveFibers
 
 /-!
 # Positive predecessors in the residual-five fiber

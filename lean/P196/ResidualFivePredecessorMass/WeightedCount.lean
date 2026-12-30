@@ -1,6 +1,6 @@
 import P196.ResidualFivePredecessorMass.SplitWeights
 import P196.ResidualFivePredecessorCount.ScanSupport
-import P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveResidues
+import P196.Drafts.ResidualFive.FiberCounts.ResidualFiveResidues
 
 set_option autoImplicit false
 

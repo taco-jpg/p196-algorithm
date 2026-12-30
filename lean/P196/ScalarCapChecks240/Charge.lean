@@ -1,5 +1,5 @@
 import P196.ScalarCapChecks240.Spec
-import P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge
+import P196.Drafts.ComplementaryBulk.AlternatingCharge.AlternatingCharge
 
 /-!
 Exact alternating-charge transport for the original W20 scalar T240 checker.

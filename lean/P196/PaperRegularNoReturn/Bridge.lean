@@ -1,6 +1,6 @@
 import P196.PaperRegularNoReturn.Table
 import P196.PaperBulkArithmetic.Ordinary
-import P196.Drafts.Agent422Agent422.Agent422DecimalCompatibility
+import P196.Drafts.RadixArithmetic.NormalizationSharpness.DecimalCompatibility
 import P196.PaperX07Predecessors.DecimalBridge
 import P196.ProtectedCoefficientFamilies.NormalizedSafety
 

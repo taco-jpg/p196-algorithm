@@ -1,4 +1,4 @@
-import P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9FiniteProducts
+import P196.Drafts.FiniteEnsembles.MarkerCounts.FiniteProducts
 
 /-! Shared explicit enumeration of all nineteen-symbol words of bounded
 length. The existing finite alphabet product is reused unchanged. -/

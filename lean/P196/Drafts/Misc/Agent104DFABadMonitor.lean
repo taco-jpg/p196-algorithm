@@ -1,4 +1,4 @@
-import P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean
+import P196.Drafts.FiniteAutomata.MonitorVerification.DFABoolean
 import P196.Foundations.LychrelDigitSums
 
 /-!

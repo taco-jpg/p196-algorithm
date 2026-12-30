@@ -1,5 +1,5 @@
 import P196.DecimalInverseFibers.AllPredecessors.ProfileExtraction
-import P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9FiniteProducts
+import P196.Drafts.FiniteEnsembles.MarkerCounts.FiniteProducts
 
 /-!
 Finite enumeration of symmetric coefficient words whose entries are even

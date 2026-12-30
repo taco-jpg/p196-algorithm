@@ -1,6 +1,6 @@
 /- Agent #104 finite-list partition of the frozen 620 instance.
 Agent #124's original semantic checker and enumerations are unchanged. -/
-import P196.Drafts.Agent104Prefix620Kernel.Agent104Prefix620DataCoverage
+import P196.Drafts.PalindromePrefixAncestry.Prefix620Kernel.Prefix620DataCoverage
 import P196.Drafts.Misc.Agent104Prefix620DataShortWords
 
 namespace Agent104.Prefix620

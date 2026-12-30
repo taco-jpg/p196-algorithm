@@ -1,4 +1,4 @@
-import P196.Drafts.Agent100GroupIIOverlap.Agent100GroupIIDynamics
+import P196.Drafts.PeriodicGroupII.Overlap.GroupIIDynamics
 
 /-! Mechanism of the Group II delayed overlap repair.  The redundant overlap
 is used only as a comparison word: it is not an admissible pair word.

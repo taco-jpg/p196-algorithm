@@ -1,4 +1,4 @@
-import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate
+import P196.Drafts.NeutralBandCalibration.Certificate
 
 /-!
 # Agent 116: an explicit base-20 neutral-band certificate

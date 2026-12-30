@@ -1,6 +1,6 @@
 import P196.Core.SignedDigitUniqueness
 import P196.PaperBulkLinearCharges.Congruence
-import P196.Drafts.Agent120NeutralBandCalibration.A120Base
+import P196.Drafts.NeutralBandCalibration.Base
 
 /-! Integer polynomial evaluations and explicit units modulo101.
 The coefficient evaluation is the existing signed Horner evaluation. -/

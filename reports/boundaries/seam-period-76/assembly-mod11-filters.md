@@ -74,7 +74,7 @@ This agreement supplies no cross-copy contradiction. The number456 is the assemb
 
 ## Attribution and limitations
 
-The general modulo11 facts are existing work. `P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge` supplies the alternating-sum algebra and normalization congruence. `P196.PaperMod11.Words` supplies the folded-word parity identities. `P196.RootedAllPhaseMod11.Core` supplies the value congruence and ordinary preservation of zero residue. The complete canonical-number transition is supplied by `P196.MovingWall.Cert` and its existing dependencies. This package specializes these established results to the exact N76 assembly; it introduces no new modular law or transition checker.
+The general modulo11 facts are existing work. `P196.Drafts.ComplementaryBulk.AlternatingCharge.AlternatingCharge` supplies the alternating-sum algebra and normalization congruence. `P196.PaperMod11.Words` supplies the folded-word parity identities. `P196.RootedAllPhaseMod11.Core` supplies the value congruence and ordinary preservation of zero residue. The complete canonical-number transition is supplied by `P196.MovingWall.Cert` and its existing dependencies. This package specializes these established results to the exact N76 assembly; it introduces no new modular law or transition checker.
 
 The residue table is a necessary condition for the stated accepted-edge family. An exact encoding of that family already entails these conditions. Explicit gates may assist propagation, but no solver speedup is claimed. No theorem here identifies a separate binary predicate with `mwedgeOK`; a filtered UNSAT computation would require its own soundness bridge before excluding a broader search predicate.
 

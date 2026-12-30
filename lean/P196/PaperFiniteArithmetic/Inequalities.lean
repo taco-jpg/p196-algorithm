@@ -1,5 +1,5 @@
 import P196.PaperFiniteArithmetic.Equations
-import P196.Drafts.Agent107PartitionSeamResponse.SeamRuns
+import P196.Drafts.DigitPartitions.SeamResponse.SeamRuns
 
 /-! Exact nonnegative slack-variable reduction, including strict and
 negated signed integer inequalities. -/

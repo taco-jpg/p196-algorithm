@@ -1,4 +1,4 @@
-import P196.Drafts.Agent112TwoPhaseObstruction.NumericStrip
+import P196.Drafts.PeriodicStrips.TwoPhaseObstruction.NumericStrip
 
 /-!
 Agent #14 / M99-A04: source-level regression fixtures.

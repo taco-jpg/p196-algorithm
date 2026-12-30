@@ -1,4 +1,4 @@
-import P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9FiniteProducts
+import P196.Drafts.FiniteEnsembles.MarkerCounts.FiniteProducts
 
 /-! Exact finite coordinate boxes and loop removal for the arithmetic
 automaton in REPORT_201, Theorem 201.7. -/

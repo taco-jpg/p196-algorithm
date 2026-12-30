@@ -175,7 +175,7 @@ This stronger computation has the same explicit frozen-itinerary limitation.
 ## Lean verification
 
 The only imported result is the existing
-`P196.Drafts.Agent120NeutralBandCalibration.A120Certificate`.
+`P196.Drafts.NeutralBandCalibration.Certificate`.
 Registered endpoints under `Agent116.Base20` are:
 
 ```text

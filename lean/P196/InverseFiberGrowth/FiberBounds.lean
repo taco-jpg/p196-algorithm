@@ -1,5 +1,5 @@
 import P196.InverseFiberGrowth.RationalEnvelopes
-import P196.Drafts.Agent7OddNooverflowFibers.SharpMaximum
+import P196.Drafts.NoOverflowPopulation.OddFibers.SharpMaximum
 
 /-!
 # Rational growth bounds for exact folded coefficient fibers

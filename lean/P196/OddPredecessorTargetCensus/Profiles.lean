@@ -1,5 +1,5 @@
 import P196.OddPredecessorTargetCensus.PrefixPairs
-import P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9FiniteProducts
+import P196.Drafts.FiniteEnsembles.MarkerCounts.FiniteProducts
 
 /-!
 # Complete finite coefficient families for the odd-multiplicity census

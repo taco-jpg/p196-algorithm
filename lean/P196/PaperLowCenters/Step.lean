@@ -1,4 +1,4 @@
-import P196.Drafts.Agent7RunPopulationRenewal.AncestryExtinction
+import P196.Drafts.RunPopulation.Renewal.AncestryExtinction
 
 /-! REPORT_206: actual central-column inequalities. These use the unchanged
 full-word decimal dynamics and include one-digit inputs. -/

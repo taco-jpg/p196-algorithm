@@ -1,4 +1,4 @@
-import P196.Drafts.Agent120NeutralBandCalibration.A120Template
+import P196.Drafts.NeutralBandCalibration.Template
 
 /-!
 # Periodic bands

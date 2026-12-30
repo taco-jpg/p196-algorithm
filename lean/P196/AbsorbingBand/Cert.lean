@@ -1,5 +1,5 @@
 import P196.AbsorbingBand.Step
-import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate
+import P196.Drafts.NeutralBandCalibration.Certificate
 
 /-!
 # Certificates for absorbing-band templates

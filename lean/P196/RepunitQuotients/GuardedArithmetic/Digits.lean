@@ -1,4 +1,4 @@
-import P196.Drafts.Agent1CeilhalfVerification.PalindromeDigits
+import P196.Drafts.CeilingHalfArithmetic.Verification.PalindromeDigits
 
 /-! Fixed-width decimal block arithmetic used by the exact X07 integer bridge. -/
 namespace X07GuardBridge

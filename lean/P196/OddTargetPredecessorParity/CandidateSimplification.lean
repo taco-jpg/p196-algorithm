@@ -1,5 +1,5 @@
 import P196.OddTargetPredecessorParity.CandidateBounds
-import P196.Drafts.Agent108ModularAutonomy.DigitPerturbation
+import P196.Drafts.ModularDynamics.Autonomy.DigitPerturbation
 
 /-!
 # The selected candidate needs only a palindrome test

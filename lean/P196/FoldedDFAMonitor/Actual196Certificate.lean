@@ -1,5 +1,5 @@
 import P196.FoldedDFAMonitor.SafetyRows
-import P196.Drafts.Agent107DfaHornClosure.Agent107DFAArithmetic
+import P196.Drafts.FiniteAutomata.HornClosure.DFAArithmetic
 
 /-! Conditional actual-196 soundness for the original Boolean DFA checks.
 A certificate must pass one-hot, safety, full folded-Horn closure, and the

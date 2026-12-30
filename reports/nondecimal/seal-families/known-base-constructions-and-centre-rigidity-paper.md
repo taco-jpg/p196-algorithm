@@ -391,8 +391,8 @@ In particular, the supplied decimal saturated format uses bulk symbols \(c,18-c\
 
 The inspected repository already contains a separate base-generic neutral checker:
 
-- `lean/P196/Drafts/Agent120NeutralBandCalibration/A120Template.lean`
-- `lean/P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean`
+- `lean/P196/Drafts/NeutralBandCalibration/Template.lean`
+- `lean/P196/Drafts/NeutralBandCalibration/Certificate.lean`
 
 Its coefficient template, from the units end, equals
 
@@ -456,7 +456,7 @@ Appendix B records their complete decimal values. The palindrome predicates cont
 
 ## 11. LEAN-VERIFIED — registered formal scope
 
-The new module `P196.KnownNondecimalBaseMechanisms.KnownBases` imports the existing `P196.Drafts.Agent120NeutralBandCalibration.A120Certificate`. Its explicit data instantiate that generic theorem; no search, assumed certificate, or new foundational assumption enters the proofs.
+The new module `P196.KnownNondecimalBaseMechanisms.KnownBases` imports the existing `P196.Drafts.NeutralBandCalibration.Certificate`. Its explicit data instantiate that generic theorem; no search, assumed certificate, or new foundational assumption enters the proofs.
 
 | Base | Certificate edges | \(\sum\gamma\) | \(\sum(u+v)\) | Net gain |
 |---:|---:|---:|---:|---:|
@@ -805,7 +805,7 @@ end Agent213
 ## Appendix D — complete Lean known-base certificates
 
 ```lean
-import P196.Drafts.Agent120NeutralBandCalibration.A120Certificate
+import P196.Drafts.NeutralBandCalibration.Certificate
 
 /-!
 # Agent 213: neutral-band calibration in bases 11, 17, 26
@@ -1035,13 +1035,13 @@ The runtime was Lean 4.19.0; execution used one Lean thread and an 8 GiB address
 [changed] against origin/main: 2 new/changed Lean file(s); building 2 module(s); auditing 1 project(s)
 [build] up to 1 Lean file(s) at a time
 ate.lean:354:0: 'Agent120.Neutral.pairs_digits_tmpl' depends on axioms: [propext, Quot.sound]
-info: ././././P196/Drafts/Agent120NeutralBandCalibration/A120Template.lean:355:0: 'Agent120.Neutral.step_tmpl' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Drafts/Agent120NeutralBandCalibration/A120Template.lean:356:0: 'Agent120.Neutral.not_isPal_tmpl' depends on axioms: [propext, Quot.sound]
-ℹ [5/6] Replayed P196.Drafts.Agent120NeutralBandCalibration.A120Certificate
-info: ././././P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean:180:0: 'Agent120.Neutral.edge_step' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean:181:0: 'Agent120.Neutral.chain_run' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean:182:0: 'Agent120.Neutral.lychrel_of_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
-info: ././././P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean:183:0: 'Agent120.Neutral.lychrel_of_entry' depends on axioms: [propext, Quot.sound]
+info: ././././P196/Drafts/NeutralBandCalibration/Template.lean:355:0: 'Agent120.Neutral.step_tmpl' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/Drafts/NeutralBandCalibration/Template.lean:356:0: 'Agent120.Neutral.not_isPal_tmpl' depends on axioms: [propext, Quot.sound]
+ℹ [5/6] Replayed P196.Drafts.NeutralBandCalibration.Certificate
+info: ././././P196/Drafts/NeutralBandCalibration/Certificate.lean:180:0: 'Agent120.Neutral.edge_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/Drafts/NeutralBandCalibration/Certificate.lean:181:0: 'Agent120.Neutral.chain_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/Drafts/NeutralBandCalibration/Certificate.lean:182:0: 'Agent120.Neutral.lychrel_of_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ././././P196/Drafts/NeutralBandCalibration/Certificate.lean:183:0: 'Agent120.Neutral.lychrel_of_entry' depends on axioms: [propext, Quot.sound]
 ℹ [6/6] Built P196.KnownNondecimalBaseMechanisms.KnownBases
 info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:151:0: 'Agent213.KnownBases.cert26_ok' does not depend on any axioms
 info: ././././P196/KnownNondecimalBaseMechanisms/KnownBases.lean:152:0: 'Agent213.KnownBases.cert26_overflows' does not depend on any axioms

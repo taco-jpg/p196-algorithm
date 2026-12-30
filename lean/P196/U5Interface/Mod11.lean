@@ -1,5 +1,5 @@
 import P196.U5Interface.Cuts
-import P196.Drafts.D20261015Agent2ComplementarySearchAlternatingCharge.AlternatingCharge
+import P196.Drafts.ComplementaryBulk.AlternatingCharge.AlternatingCharge
 
 /-!
 Necessary alternating residues for the existing U5 exterior interfaces.

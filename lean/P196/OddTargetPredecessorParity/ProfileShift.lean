@@ -1,6 +1,6 @@
 import P196.OddTargetPredecessorParity.Definitions
 import P196.DigitSplitFibers.PalindromePartition.PalindromeFibers
-import P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveResidues
+import P196.Drafts.ResidualFive.FiberCounts.ResidualFiveResidues
 
 /-!
 # Increasing the outer coefficient of an odd profile
