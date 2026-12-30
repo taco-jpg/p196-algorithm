@@ -1,0 +1,40 @@
+function(D,U){
+ const checks=[];const check=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name);};
+ const auth=(name,b)=>{check(name+":git",U.git(b.raw)===b.pin.blob);check(name+":bytes",U.bytes(b.raw)===b.pin.bytes);check(name+":sha256",U.sha256(b.raw)===b.pin.sha256);};
+ auth("owner",D.owner);
+ check("exact-owner-namespace",D.owner.raw.includes("namespace SevenColumnProjection\n"));
+ check("exact-owner-definition",D.owner.raw.includes("def wordPrefix (q : Nat → Nat) (k : Nat) : List Nat := segment q 0 k"));
+ check("owner-original-source",D.owner_original_row.source.blob===D.owner.pin.blob&&D.owner_original_row.source.sha256===D.owner.pin.sha256);
+ const inverses=[];
+ for(const r of D.rows){
+  auth(r.id+":source",{pin:r.source,raw:r.source_raw});auth(r.id+":old",r.old_audit);auth(r.id+":selected",r.selected_audit);
+  const a=r.old_audit.raw,b=r.selected_audit.raw,needle="wordPrefix",replacement="SevenColumnProjection.wordPrefix";
+  check(r.id+":one-original-name",(a.match(/\bwordPrefix\b/g)||[]).length===1);
+  check(r.id+":forward",a.replace(/\bwordPrefix\b/,replacement)===b);
+  check(r.id+":inverse",b.replace(replacement,needle)===a);
+  const at=a.indexOf(needle);
+  check(r.id+":prefix",a.slice(0,at)===b.slice(0,at));
+  check(r.id+":suffix",a.slice(at+needle.length)===b.slice(at+replacement.length));
+  const queries=x=>[...x.matchAll(/^#print axioms ([^\n]+)$/gm)].map(m=>m[1]);
+  check(r.id+":queries-literal",U.eq(queries(a),queries(b))&&U.eq(queries(a),r.endpoints));
+  check(r.id+":full-examples-count",(a.match(/^example\b/gm)||[]).length===r.full_counts.length);
+  check(r.id+":source-open-scope",r.source_raw.includes("SevenColumnProjection"));
+  check(r.id+":source-theorems",r.endpoints.every(q=>r.source_raw.includes("theorem "+q.split(".").pop())));
+  check(r.id+":import-literal",a.split("\n")[0]===b.split("\n")[0]);
+  check(r.id+":audit-options-literal",U.eq(a.match(/^set_option[^\n]*/gm),b.match(/^set_option[^\n]*/gm)));
+  inverses.push({id:r.id,source:r.source,old:r.old_audit.pin,selected:r.selected_audit.pin,offset:at,before:needle,after:replacement,whole_forward_inverse:true,full_counts:r.full_counts,endpoints:r.endpoints,scope:r.scope});
+ }
+ for(const k of ["native_compile","native_replay","native_audit","native_log","unchanged_lower_audit"])auth(k,D[k]);
+ const c=JSON.parse(D.native_compile.raw),r=JSON.parse(D.native_replay.raw),a=JSON.parse(D.native_audit.raw);
+ check("compile-pass",c.status==="passed"&&c.returncode===0);
+ check("same-module-replay-pass",r.status==="passed"&&r.returncode===0&&r.command.at(-1)==="P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion");
+ check("audit-failed",a.status==="failed"&&a.returncode===1);
+ check("audit-log-identity",a.log_bytes===D.native_log.pin.bytes&&a.log_sha256===D.native_log.pin.sha256);
+ check("only-reported-identifier-failure",(D.native_log.raw.match(/error:/g)||[]).length===1&&D.native_log.raw.includes("unknown identifier 'wordPrefix'"));
+ check("allowed-original-axioms",D.native_log.raw.includes("[propext,\n Classical.choice,\n Quot.sound]"));
+ check("stage-limits-literal",[c,r,a].every(x=>x.wall_seconds_limit===1200&&x.address_space_bytes===8589934592&&x.stack_bytes===67108864&&U.eq(x.cpu_affinity,[0])));
+ check("same-stage-import-path",c.lean_path===r.lean_path&&r.lean_path===a.lean_path);
+ check("lower-already-opens-owner",D.unchanged_lower_audit.raw.includes("FoldedDecimal SevenColumnProjection"));
+ check("no-native-run-claim",D.qualification.new_audit_native_execution==="NOT_RUN"&&D.qualification.same_object_not_accepted_until_full_audit_passes);
+ return {schema:"R94_C414_WORDPREFIX_AUDIT_REPAIR_AUTHOR_RESULT_V1",status:"PASS",checks:checks.length,failures:0,records:checks,exact_inverses:inverses,qualification:D.qualification};
+}

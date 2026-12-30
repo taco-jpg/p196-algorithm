@@ -1,0 +1,112 @@
+import Lean
+import P196.Actual196TwoFourteenOuterOneZeroElevenNine
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Reuse the accepted actual head-eleven predecessor classification.
+Only the new fifth coefficient and its actual two carry ports are derived.
+The original canonical predecessor, full map and all four-column fields stay.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection Actual196TwoFourteenOuterOneZero
+
+namespace Direct196Nongrowth.COneNineElevenNineLowFifthPredecessor
+
+private theorem fifth_cell
+    (X F m R D G : Nat)
+    (_xBound : X ≤ 18) (_fBit : F ≤ 1)
+    (_mBit : m < 2) (_rBit : R < 2)
+    (_dBit : D < 2) (_gBit : G ≤ 1)
+    (_high : (X+F)/10 = 1-R)
+    (_out : 6+D+9*G = (X+(1-m))%10+(X+F)%10) :
+    X+10*R = (25+m+D+9*G)/2 ∧
+    F = (25+m+D+9*G)%2 ∧
+    (X+(1-m))/10 = 1-R := by
+  have mCases : m=0 ∨ m=1 := by omega
+  have rCases : R=0 ∨ R=1 := by omega
+  have dCases : D=0 ∨ D=1 := by omega
+  have gCases : G=0 ∨ G=1 := by omega
+  rcases mCases with rfl | rfl <;>
+    rcases rCases with rfl | rfl <;>
+    rcases dCases with rfl | rfl <;>
+    rcases gCases with rfl | rfl <;>
+    refine ⟨?_,?_,?_⟩ <;> omega
+
+def ElevenNineLowFifthPredecessorData
+    (t L D R G : Nat) (d : Nat → Nat) : Prop :=
+  ∃ (e : Nat → Nat) (K : Nat),
+    Canonical (orbit 196 (t-1)) e K ∧ K=L ∧
+    nextWidth (columnSum e K) K=L ∧
+    (∀ i, i<L → nextColumns (columnSum e K) K i=columnSum d L i) ∧
+    carry (columnSum e K) K=0 ∧
+    ∃ (m v reverse lower : Nat),
+      m<2 ∧ reverse<2 ∧ lower<2 ∧
+      ElevenNineFourthCases 0 1 9 R m v reverse lower ∧
+      wordPrefix (columnSum e K) 4=[5,9+5*m,11+(1-m)*0,v] ∧
+      ElevenNineNongrowingPorts (columnSum e K) K 0 m reverse lower ∧
+      columnSum e K 4+10*R=(25+m+D+9*G)/2 ∧
+      carry (columnSum e K) (K-5)=(25+m+D+9*G)%2 ∧
+      carry (columnSum e K) 5=1-R
+
+theorem actual_eleven_nine_three_low_fifth_predecessor
+    (t L D R G : Nat) (d : Nat → Nat) (fit : 5≤L)
+    (dBit : D<2) (rBit : R<2) (gBit : G≤1)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5=[11,9,3,6+9*R,6+D+9*G]) :
+    ElevenNineLowFifthPredecessorData t L D R G d := by
+  have cases : TwoOneFourthCases 0 1 9 :=
+    Or.inr (Or.inl ⟨rfl,rfl,Or.inr rfl⟩)
+  have firstFour :
+      wordPrefix (columnSum d L) 4=[11,9,3+0,9-(3+0)+9*R] := by
+    exact congrArg (fun xs : List Nat => xs.take 4) front
+  have fifth : columnSum d L 4=6+D+9*G :=
+    congrArg (fun xs : List Nat => xs.getD 4 0) front
+  obtain ⟨e,K,canE,width,next,map,mode,m,v,reverse,lower,
+      mBit,reverseBit,lowerBit,oldCases,oldFront,oldPorts⟩ :=
+    actual_eleven_nine_correlated_nongrowing_predecessor
+      t L 0 1 9 R d fit cases rBit
+      (by intro bad; exact False.elim ((by decide : (9:Nat)≠3) bad))
+      can firstFour
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ canE
+  have fitK : 5≤K := by rw [width]; exact fit
+  have retainedPorts := oldPorts
+  have selected : reverse=1-R ∧ lower=1-m := by
+    have alternatives := oldCases
+    unfold ElevenNineFourthCases at alternatives
+    rcases alternatives with h | h | h | h
+    · exact False.elim ((by decide : (1:Nat)≠0) h.2.1)
+    · exact False.elim ((by decide : (9:Nat)≠4) h.2.2.1)
+    · exact ⟨h.2.2.2.2.1,h.2.2.2.2.2⟩
+    · exact False.elim ((by decide : (0:Nat)≠1) h.1)
+  rcases oldPorts with
+    ⟨_farOne,_farTwo,_farThree,farFour,_lowOne,_lowTwo,_lowThree,
+      lowFour,_thirdReverse,_fourthReverse⟩
+  have low : carry q 4=1-m := lowFour.trans selected.2
+  have high : carry q (K-4)=1-R := farFour.trans selected.1
+  have index : K-1-4=K-5 := by omega
+  have reverseCell := (folded_carry_transition q K 4 (by omega) ad.2.2.2.1).2
+  rw [index] at reverseCell
+  have reverseEquation : (q 4+carry q (K-5))/10=1-R :=
+    reverseCell.symm.trans high
+  have emitted := folded_emission_no_overflow q K 4 (by omega) ad.2.2.2.1 mode
+  rw [index,low] at emitted
+  have image : nextColumns q K 4=6+D+9*G :=
+    (map 4 (Nat.lt_of_lt_of_le (by decide : 4<5) fit)).trans fifth
+  rw [image] at emitted
+  have bits := carry_bounded q K ad.2.2.1
+  have step := fifth_cell (q 4) (carry q (K-5)) m R D G
+    (ad.2.2.1 4 (by omega)) (bits (K-5) (Nat.sub_le K 5))
+    mBit rBit dBit gBit reverseEquation emitted
+  have lowFive : carry q 5=1-R := by
+    change (q 4+carry q 4)/10=1-R
+    rw [low]
+    exact step.2.2
+  exact ⟨e,K,canE,width,next,map,mode,m,v,reverse,lower,
+    mBit,reverseBit,lowerBit,oldCases,oldFront,retainedPorts,
+    step.1,step.2.1,lowFive⟩
+
+end Direct196Nongrowth.COneNineElevenNineLowFifthPredecessor

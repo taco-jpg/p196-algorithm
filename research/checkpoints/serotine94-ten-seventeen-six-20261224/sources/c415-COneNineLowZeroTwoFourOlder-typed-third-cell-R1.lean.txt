@@ -1,0 +1,295 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineLowZeroTwoFourGrowing
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The SAME low R2/S4 growing W keeps its already retained nongrowing E.
+Existing inverse uniqueness determines three further E columns.
+The actual E prefix [7,11,12,10,0] is excluded by one justified growing
+predecessor, so the original W bits satisfy Z=1 or H=1.
+No occurrence, clock, or selected-mode premise is added.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196FourteenSourceEighteenOneGrowing
+  Direct196Nongrowth.COneNineFifteenSmallThirdBits
+  Direct196Nongrowth.COneNineSixNineNineHighIncoming
+  Direct196Nongrowth.COneNineLowZeroTwoFourNongrowing
+  Direct196Nongrowth.COneNineLowZeroTwoFourGrowing
+
+namespace Direct196Nongrowth.COneNineLowZeroTwoFourOlder
+
+macro "lowOlderHigh[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineSixNineNineHighIncoming
+  let scope := `Direct196Nongrowth.COneNineSixNineNineHighIncoming
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem zero_fifth_cell_impossible
+    (C X F : Nat) (cBit : C ≤ 1) (fBit : F ≤ 1)
+    (_out : 0 = (X+C)%10+(2+9*C+F)%10) : False := by
+  rcases lowOlderHigh[bit_cases] C cBit with rfl | rfl <;>
+    rcases lowOlderHigh[bit_cases] F fBit with rfl | rfl <;> omega
+
+theorem actual_seven_eleven_twelve_ten_zero_impossible
+    (t L : Nat) (d : Nat → Nat) (fit : 6 ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5 = [7,11,12,10,0]) :
+    False := by
+  let E := columnSum d L
+  have e0 : E 0 = 7 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have e1 : E 1 = 11 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have e2 : E 2 = 12 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have e3 : E 3 = 10 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have e4 : E 4 = 0 := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  obtain ⟨v,J,canV,widthNext,mapV,modeV,widthV⟩ :=
+    actual_seven_high_growing_predecessor t L 11 d
+      (Nat.le_trans (by decide : 5 ≤ 6) fit) can e0 e1 (Or.inl rfl)
+  let V := columnSum v J
+  have fitJ : 5 ≤ J := by omega
+  have adV : Admissible J V := canonical_admissible _ _ _ canV
+  have edge : PhysicalStep V E J L :=
+    ⟨widthNext.symm,fun i hi => (mapV i hi).symm⟩
+  let A := carry V (J-1)
+  let B := carry V (J-2)
+  let C := carry V (J-3)
+  have bits := carry_bounded V J adV.2.2.1
+  have aBit : A ≤ 1 := bits (J-1) (Nat.sub_le J 1)
+  have bBit : B ≤ 1 := bits (J-2) (Nat.sub_le J 2)
+  have cBit : C ≤ 1 := bits (J-3) (Nat.sub_le J 3)
+  have frontNext : wordPrefix (nextColumns V J) 4 = [7,11,12,10] := by
+    change [nextColumns V J 0,nextColumns V J 1,
+      nextColumns V J 2,nextColumns V J 3] = _
+    rw [←edge.2 0 (by omega),←edge.2 1 (by omega),
+      ←edge.2 2 (by omega),←edge.2 3 (by omega),e0,e1,e2,e3]
+  obtain ⟨head,_tail⟩ := Actual196FourteenSourceNineReturnSlice.growing_four_frame
+    7 11 12 10 (by decide) (by decide) V J adV (by omega) modeV frontNext
+  change V 0 = 16 at head
+  have lowOne : carry V 1 = 1 := by
+    change (V 0+0)/10 = 1
+    rw [head]
+  have upperOne : carry V (J-1+1) = 1 :=
+    (congrArg (carry V) (by omega : J-1+1=J)).trans modeV
+  have outOne : nextColumns V J 1 = 7+4 :=
+    (edge.2 1 (by omega)).symm.trans e1
+  obtain ⟨v1,lowTwo⟩ :=
+    lowTwoFourRestriction[growing_actual_interior_balance]
+      V J 1 7 4 1 adV (by decide) (by omega) modeV
+      (by decide) (by decide) (by decide) head lowOne upperOne outOne
+  change V 1 = 4+9*A at v1
+  change carry V 2 = A at lowTwo
+  have upperTwo : carry V (J-2+1) = A :=
+    congrArg (carry V) (by omega : J-2+1=J-1)
+  have outTwo : nextColumns V J 2 = 4+8 :=
+    (edge.2 2 (by omega)).symm.trans e2
+  obtain ⟨v2,lowThree⟩ :=
+    lowTwoFourRestriction[growing_actual_interior_balance]
+      V J 2 4 8 A adV (by decide) (by omega) modeV
+      (by decide) (by decide) (Nat.lt_succ_of_le aBit)
+      v1 lowTwo upperTwo outTwo
+  change V 2 = 8+9*B at v2
+  change carry V 3 = B at lowThree
+  have upperThree : carry V (J-3+1) = B :=
+    congrArg (carry V) (by omega : J-3+1=J-2)
+  have outThree : nextColumns V J 3 = 8+2 :=
+    (edge.2 3 (by omega)).symm.trans e3
+  obtain ⟨v3,lowFour⟩ :=
+    lowTwoFourRestriction[growing_actual_interior_balance]
+      V J 3 8 2 B adV (by decide) (by omega) modeV
+      (by decide) (by decide) (Nat.lt_succ_of_le bBit)
+      v2 lowThree upperThree outThree
+  change V 3 = 2+9*C at v3
+  change carry V 4 = C at lowFour
+  have finalCell := lowOlderHigh[g_cell] V E J L 4 adV edge
+    (by decide) (by omega) modeV
+  rw [e4,lowFour,v3] at finalCell
+  exact zero_fifth_cell_impossible C (V 4) (carry V (J-4)) cBit
+    (bits (J-4) (Nat.sub_le J 4)) finalCell
+
+def LowZeroTwoFourOlderPorts (E : Nat → Nat) (N Z H B : Nat) : Prop :=
+  wordPrefix E 6 =
+    [7,11,12,10+4*Z,10*Z+4*H,10*H+(3+9*B-Z)/2] ∧
+  carry E 4 = 1 ∧ carry E 5 = Z ∧ carry E 6 = H ∧
+  carry E (N-3) = 1 ∧ carry E (N-4) = Z ∧
+  carry E (N-5) = H ∧ carry E (N-6) = (3+9*B-Z)%2
+
+private theorem supplied_low_older_ports
+    (N Z H B : Nat) (E W : Nat → Nat) (fit : 6 ≤ N)
+    (zBit : Z ≤ 1) (hBit : H ≤ 1) (bBit : B ≤ 1)
+    (adE : Admissible N E) (edge : PhysicalStep E W N N)
+    (mode : carry E N = 0)
+    (frontE : wordPrefix E 3 = [7,11,12])
+    (frontW : wordPrefix W 6 = [15,3,6,1+9*Z,1+9*H,3+9*B]) :
+    LowZeroTwoFourOlderPorts E N Z H B := by
+  have e0 : E 0 = 7 := congrArg (fun xs : List Nat => xs.getD 0 0) frontE
+  have e1 : E 1 = 11 := congrArg (fun xs : List Nat => xs.getD 1 0) frontE
+  have e2 : E 2 = 12 := congrArg (fun xs : List Nat => xs.getD 2 0) frontE
+  have w2 : W 2 = 6 := congrArg (fun xs : List Nat => xs.getD 2 0) frontW
+  have w3 : W 3 = 1+9*Z := congrArg (fun xs : List Nat => xs.getD 3 0) frontW
+  have w4 : W 4 = 1+9*H := congrArg (fun xs : List Nat => xs.getD 4 0) frontW
+  have w5 : W 5 = 3+9*B := congrArg (fun xs : List Nat => xs.getD 5 0) frontW
+  have bits := carry_bounded E N adE.2.2.1
+  have lowTwo : carry E 2 = 1 := by
+    change (E 1+(E 0+0)/10)/10 = 1
+    rw [e0,e1]
+  have lowThree : carry E 3 = 1 := by
+    change (E 2+carry E 2)/10 = 1
+    rw [e2,lowTwo]
+  have thirdCell := lowOlderHigh[ng_cell] E W N N 2 adE edge (by omega) mode
+  rw [w2,e2,lowTwo] at thirdCell
+  change 6 = (12+1)%10+(12+carry E (N-3))%10 at thirdCell
+  have farThree : carry E (N-3) = 1 := by
+    have small := bits (N-3) (Nat.sub_le N 3)
+    omega
+
+  have highFourth := lowOlderHigh[reflected_cell] E N 3 adE (by omega)
+  have fourthCell := lowOlderHigh[ng_cell] E W N N 3 adE edge (by omega) mode
+  rw [w3,lowThree] at fourthCell
+  have fourthHigh : SevenColumn.carry (E 3) (carry E (N-4)) = 1 :=
+    highFourth.symm.trans farThree
+  obtain ⟨rawE3,rawFarFour,rawLowFour⟩ :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      (1+9*Z) (E 3) 1 1 (carry E (N-4))
+      (by omega) (by omega) (by omega)
+      (Nat.lt_succ_of_le (adE.2.2.1 3 (by omega))) (by decide)
+      (Nat.lt_succ_of_le (bits (N-4) (Nat.sub_le N 4)))
+      fourthHigh fourthCell
+  have e3 : E 3 = 10+4*Z := by
+    rcases lowOlderHigh[bit_cases] Z zBit with rfl | rfl <;> omega
+  have farFour : carry E (N-4) = Z := by
+    rcases lowOlderHigh[bit_cases] Z zBit with rfl | rfl <;> omega
+  have lowFour : carry E 4 = 1 := by
+    change (E 3+carry E 3)/10 = 1
+    rw [lowThree]
+    exact rawLowFour
+
+  have highFifth := lowOlderHigh[reflected_cell] E N 4 adE (by omega)
+  have fifthCell := lowOlderHigh[ng_cell] E W N N 4 adE edge (by omega) mode
+  rw [w4,lowFour] at fifthCell
+  have fifthHigh : SevenColumn.carry (E 4) (carry E (N-5)) = Z :=
+    highFifth.symm.trans farFour
+  obtain ⟨rawE4,rawFarFive,rawLowFive⟩ :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      (1+9*H) (E 4) 1 Z (carry E (N-5))
+      (by omega) (by omega) (by omega)
+      (Nat.lt_succ_of_le (adE.2.2.1 4 (by omega))) (by decide)
+      (Nat.lt_succ_of_le (bits (N-5) (Nat.sub_le N 5)))
+      fifthHigh fifthCell
+  have e4 : E 4 = 10*Z+4*H := by
+    rcases lowOlderHigh[bit_cases] H hBit with rfl | rfl <;> omega
+  have farFive : carry E (N-5) = H := by
+    rcases lowOlderHigh[bit_cases] H hBit with rfl | rfl <;> omega
+  have lowFive : carry E 5 = Z := by
+    change (E 4+carry E 4)/10 = Z
+    rw [lowFour]
+    exact rawLowFive
+
+  have highSixth := lowOlderHigh[reflected_cell] E N 5 adE (by omega)
+  have sixthCell := lowOlderHigh[ng_cell] E W N N 5 adE edge (by omega) mode
+  rw [w5,lowFive] at sixthCell
+  have sixthHigh : SevenColumn.carry (E 5) (carry E (N-6)) = H :=
+    highSixth.symm.trans farFive
+  obtain ⟨e5,farSix,rawLowSix⟩ :=
+    Actual196BSecondNongrowingRootOneNongrowingUniqueness.nongrowing_inverse_unique
+      (3+9*B) (E 5) Z H (carry E (N-6))
+      (by omega) (by omega) (by omega)
+      (Nat.lt_succ_of_le (adE.2.2.1 5 (by omega)))
+      (Nat.lt_succ_of_le zBit)
+      (Nat.lt_succ_of_le (bits (N-6) (Nat.sub_le N 6)))
+      sixthHigh sixthCell
+  have lowSix : carry E 6 = H := by
+    change (E 5+carry E 5)/10 = H
+    rw [lowFive]
+    exact rawLowSix
+  have selectedFront : wordPrefix E 6 =
+      [7,11,12,10+4*Z,10*Z+4*H,10*H+(3+9*B-Z)/2] := by
+    change [E 0,E 1,E 2,E 3,E 4,E 5] = _
+    rw [e0,e1,e2,e3,e4,e5]
+  exact ⟨selectedFront,lowFour,lowFive,lowSix,farThree,farFour,farFive,farSix⟩
+
+def LowZeroTwoFourGrowingOlderData
+    (t L K : Nat) (w : Nat → Nat) : Prop :=
+  LowZeroTwoFourGrowingData t L K w ∧
+  ∃ (Z H B : Nat),
+    Z ≤ 1 ∧ H ≤ 1 ∧ B ≤ 1 ∧
+    wordPrefix (columnSum w K) 6 = [15,3,6,1+9*Z,1+9*H,3+9*B] ∧
+    carry (columnSum w K) 4 = Z ∧
+    carry (columnSum w K) 5 = H ∧ carry (columnSum w K) 6 = B ∧
+    carry (columnSum w K) (K-3) = Z ∧
+    carry (columnSum w K) (K-4) = H ∧
+    carry (columnSum w K) (K-5) = B ∧
+    (Z = 1 ∨ H = 1) ∧
+    ∃ (e : Nat → Nat) (N : Nat),
+      Canonical (orbit 196 ((t-1)-1)) e N ∧ N=K ∧ 11 ≤ N ∧
+      Admissible N (columnSum e N) ∧
+      PhysicalStep (columnSum e N) (columnSum w K) N K ∧
+      carry (columnSum e N) N = 0 ∧
+      wordPrefix (columnSum e N) 3 = [7,11,12] ∧
+      LowZeroTwoFourOlderPorts (columnSum e N) N Z H B
+
+theorem supplied_low_zero_two_four_growing_older
+    (t L K : Nat) (w : Nat → Nat)
+    (data : LowZeroTwoFourGrowingData t L K w) :
+    LowZeroTwoFourGrowingOlderData t L K w := by
+  have preserved := data
+  rcases data.2 with
+    ⟨Z,H,B,zBit,hBit,bBit,frontW,lowFourW,lowFiveW,lowSixW,
+      farThreeW,farFourW,farFiveW,wideK,_middle,fifteen⟩
+  rcases fifteen with
+    ⟨_canW,_fitW,_aBit,_bBit,_oldFront,_zeroA,_zeroB,_positive,
+      e,N,canE,widthE,_fitE,adE,edgeEW,modeE,frontE⟩
+  subst N
+  have olderPorts := supplied_low_older_ports K Z H B
+    (columnSum e K) (columnSum w K) (by omega)
+    zBit hBit bBit adE edgeEW modeE frontE frontW
+  have selected : Z = 1 ∨ H = 1 := by
+    by_cases oneZ : Z=1
+    · exact Or.inl oneZ
+    · have zeroZ : Z=0 := by omega
+      by_cases oneH : H=1
+      · exact Or.inr oneH
+      · have zeroH : H=0 := by omega
+        have firstFive : wordPrefix (columnSum e K) 5 =
+            [7,11,12,10+4*Z,10*Z+4*H] :=
+          congrArg (fun xs : List Nat => xs.take 5) olderPorts.1
+        have excluded : wordPrefix (columnSum e K) 5 = [7,11,12,10,0] := by
+          simpa only [zeroZ,zeroH,Nat.mul_zero,Nat.add_zero] using firstFive
+        exact False.elim
+          (actual_seven_eleven_twelve_ten_zero_impossible
+            ((t-1)-1) K e (by omega) canE excluded)
+  exact ⟨preserved,Z,H,B,zBit,hBit,bBit,frontW,
+    lowFourW,lowFiveW,lowSixW,farThreeW,farFourW,farFiveW,selected,
+    e,K,canE,rfl,wideK,adE,edgeEW,modeE,frontE,olderPorts⟩
+
+def LowZeroTwoFourOlderCompleteIncomingData
+    (t L : Nat) (d : Nat → Nat) : Prop :=
+  LowZeroTwoFourCompleteIncomingData t L d ∧
+  ∃ (w : Nat → Nat) (K : Nat),
+    Canonical (orbit 196 (t-1)) w K ∧ 6 ≤ K ∧
+    Admissible K (columnSum w K) ∧
+    PhysicalStep (columnSum w K) (columnSum d L) K L ∧
+    (LowZeroTwoFourNongrowingData t L K w ∨
+      LowZeroTwoFourGrowingOlderData t L K w)
+
+theorem supplied_low_zero_two_four_older_complete
+    (t L : Nat) (d : Nat → Nat)
+    (data : LowZeroTwoFourCompleteIncomingData t L d) :
+    LowZeroTwoFourOlderCompleteIncomingData t L d := by
+  have preserved := data
+  rcases data with ⟨_old,_wide,w,K,canW,fitW,adW,edge,modes⟩
+  refine ⟨preserved,w,K,canW,fitW,adW,edge,?_⟩
+  rcases modes with nongrowing | growing
+  · exact Or.inl nongrowing
+  · exact Or.inr (supplied_low_zero_two_four_growing_older t L K w growing)
+
+theorem actual_six_nine_nine_seven_two_four_older_complete
+    (t L : Nat) (d : Nat → Nat) (fit : 7 ≤ L)
+    (canD : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 6 = [6,9,9,7,2,4]) :
+    LowZeroTwoFourOlderCompleteIncomingData t L d := by
+  exact supplied_low_zero_two_four_older_complete t L d
+    (actual_six_nine_nine_seven_two_four_complete t L d fit canD front)
+
+end Direct196Nongrowth.COneNineLowZeroTwoFourOlder
