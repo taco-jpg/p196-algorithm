@@ -283,6 +283,61 @@ jobs:
               path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False)+'\n')
           PY
           git add docs/audit/archived_lean_paths.json
+      - name: Update the six checkpoint links to the relocated charge results
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import csv
+          import hashlib
+          import json
+          from pathlib import Path
+          destinations = {
+              'PeriodicCapSpatialThreeCharge.md': 'digit-carry/cap-charge/spatial-three-right-mod11.md',
+              'PeriodicCapSpatialThreeLeftCharge.md': 'digit-carry/cap-charge/spatial-three-left-mod11.md',
+          }
+          files = {
+              'f86-spatial-three-charge-20261224/DERIVATION.md': 1,
+              'f86-spatial-three-charge-20261224/README.md': 1,
+              'f86-spatial-three-left-charge-20261224/DERIVATION.md': 1,
+              'f86-spatial-three-left-charge-20261224/README.md': 1,
+              'f86-spatial-three-right-root-eight-20261224/GLUING_CHECK.md': 2,
+          }
+          ledger_path = Path('docs/audit/preservation_changes.json')
+          ledger = json.loads(ledger_path.read_bytes())
+          approved = {entry['path']: entry for entry in ledger['changes']}
+          with Path('docs/audit/original-tree.tsv').open(newline='') as table:
+              original_rows = {row['original_path']: row for row in csv.DictReader(table, delimiter='\t')}
+          def blob(raw):
+              return hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+          for suffix, expected in files.items():
+              path = Path('research/checkpoints') / suffix
+              raw = path.read_bytes()
+              changed = raw
+              count = 0
+              for old, new in destinations.items():
+                  assert (Path('results') / new).is_file()
+                  former = ('../../../results/' + old).encode()
+                  count += changed.count(former)
+                  changed = changed.replace(former, ('../../../results/' + new).encode())
+              if count != expected:
+                  raise SystemExit(f'Expected {expected} moved links in {path}, found {count}')
+              key = path.as_posix()
+              assert not any(key.startswith(m['current_prefix']) for m in ledger['path_mappings']), key
+              if key in original_rows:
+                  original = original_rows[key]['git_blob_sha1']
+                  prior = approved.get(key)
+                  if blob(raw) != original:
+                      assert prior and prior['current_sha256'] == hashlib.sha256(raw).hexdigest(), key
+                  reason = 'Point to the existing right or left spatial-three cap-charge result at its new path.'
+                  approved[key] = {'path': key, 'current_path': key, 'original_git_blob': original,
+                                   'current_sha256': hashlib.sha256(changed).hexdigest(),
+                                   'reason': ((prior['reason'] + ' ') if prior else '') + reason}
+              path.write_bytes(changed)
+          ledger['changes'] = sorted(approved.values(), key=lambda entry: entry['path'])
+          ledger_path.write_text(json.dumps(ledger, indent=2, sort_keys=True, ensure_ascii=False)+'\n')
+          PY
+          git add -u
+          git diff --cached --check
       - name: Fetch historical inputs for the maintained audit
         run: |
           set -euo pipefail
