@@ -1,0 +1,43 @@
+function reviewSourceTransportRepair03(H){
+const p="root_external972r3",d=JSON.parse(load(p+"_delta")),r=load(p+"_runner"),w=load(p+"_workflow"),t=JSON.parse(load(p+"_template")),oldT=JSON.parse(load("root_external972r2_template")),m=JSON.parse(load(p+"_fixed_map")),c=load("root_m203_original_source_capture"),closed=JSON.parse(load("root_external972_provider_table")),rec=load("root_external972r2_recovered_failure"),checks=[];
+const eq=(a,b)=>H.canon(a)===H.canon(b);function ok(id,v){checks.push({id,pass:!!v});if(!v)throw Error(id)}
+for(const k of ["runner","workflow"]){const old=load("root_external972r2_"+k),now=load(p+"_"+k),edits=d[k+"_edits"];ok(k+" baseline pin",H.fingerprint(old).git_blob_sha1===d["baseline_"+k].git_blob_sha1);ok(k+" current pin",H.fingerprint(now).git_blob_sha1===d["current_"+k].git_blob_sha1);let s=old;for(const e of edits){ok(k+" exact forward "+e.label,s.split(e.before).length-1===e.occurrences);s=s.split(e.before).join(e.after)}ok(k+" complete forward",s===now);s=now;for(const e of [...edits].reverse()){ok(k+" exact inverse "+e.label,s.split(e.after).length-1===e.occurrences);s=s.split(e.after).join(e.before)}ok(k+" complete inverse",s===old)}
+ok("three source insertions",d.runner_edits.length===3&&d.runner_edits.every(e=>e.after.includes(e.before)));
+ok("two workflow digest occurrences",d.workflow_edits.length===1&&d.workflow_edits[0].occurrences===2&&d.workflow_edits[0].before===H.fingerprint(load("root_external972r2_runner")).sha256&&d.workflow_edits[0].after===H.fingerprint(r).sha256);
+const td=JSON.parse(load(p+"_template_delta"));let temp=JSON.parse(load("root_external972r2_template"));
+for(const op of td.operations){ok("template before "+op.key,Object.hasOwn(temp,op.key)===op.before_present&&(!op.before_present||eq(temp[op.key],op.before)));if(op.after_present)temp[op.key]=op.after;else delete temp[op.key]}
+ok("whole template forward",eq(temp,t));for(const op of [...td.operations].reverse()){ok("template inverse "+op.key,Object.hasOwn(temp,op.key)===op.after_present&&(!op.after_present||eq(temp[op.key],op.after)));if(op.before_present)temp[op.key]=op.before;else delete temp[op.key]}ok("whole template inverse",eq(temp,oldT));
+const expected={};for(const x of c){const row=closed.rows.find(z=>z.module===x.module),pin=H.fingerprint(x.body);expected[x.module]={original_repository:x.original_route.repository,original_ref:x.original_route.ref,original_path:x.original_route.path,raw_pin:x.raw_pin,current_path:x.current_path};ok("original source route "+x.module,!!row&&eq(row.source_transport,x.original_route)&&eq(row.raw_source,x.raw_pin));ok("exact source body "+x.module,x.verified&&pin.bytes===x.raw_pin.bytes&&pin.sha256===x.raw_pin.sha256&&pin.git_blob_sha1===x.raw_pin.git_blob);}
+ok("exact closed fixed-five map",c.length===5&&eq(m,expected)&&closed.rows.filter(x=>x.source_transport.kind==="ordinary_git_file").length===5);
+ok("embedded source map exact",r.includes("M203_FIXED_SOURCE_TEXT = "+JSON.stringify(m,null,2)+"\n"));
+const sp=H.fingerprint(load("root_m203_source_capture_manifest_text"));
+ok("capture origin pin",r.includes("M203_SOURCE_CAPTURE_PIN = "+JSON.stringify({bytes:sp.bytes,sha256:sp.sha256,git_blob:sp.git_blob_sha1})));
+const protectedParts=JSON.parse(load(p+"_protected_object_fragments"));for(const k of ["object_helper","object_map","ordinary_branch"])ok("unchanged historical fragment "+k,load("root_external972r2_runner").includes(protectedParts[k])&&r.includes(protectedParts[k]));
+ok("source branch precedes fallback",r.includes('elif mode == "ordinary_git_file" and kind == "source":\n            raw = self.restore_m203_source_text(row)\n        elif mode == "ordinary_git_file":'));
+ok("fixed original route triple match",r.includes('core_pin(route["raw_pin"]) == core_pin(pin) == fixed["raw_pin"]'));
+ok("current head source identity",r.includes('self.fetch_source(os.environ["GITHUB_SHA"], fixed["current_path"], destination,')&&r.includes('bind_identity(raw, pin, "fixed M203 original admitted source")'));
+ok("strict UTF8 roundtrip",r.includes('raw.decode("utf-8").encode("utf-8") == raw'));
+ok("both current lease and final reserve",r.includes('self.check_lease()\n        require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9,\n                "No fixed M203 source transport time remains")')&&r.includes('require(self.remaining() > FINAL_RESERVE_NS, "Fixed M203 source transport consumed final reserve")'));
+ok("no source executes in inserted blocks",!d.runner_edits.map(e=>e.after).join("\n").match(/subprocess\.|os\.system|Popen|eval\(/));
+for(const k of ["closed_manifest_pin","provider_restoration","required_leaf_actions","current_source_review_pin","current_source_peer","target_order","limits","runner_budget_seconds","deduplication","physical_custody_sha256","standard_pins_sha256"])ok("unchanged "+k,eq(t[k],oldT[k]));
+ok("all129 unchanged accepted source object pins",closed.rows.length===129&&H.fingerprint(load("root_external972_provider_table")).git_blob_sha1==="37031d44789d405567b2a497a11a42dba8e04271");
+ok("four gates unchanged",eq(t.required_leaf_actions,["compile","default_replay","imported_axiom_audit","full_literal_audit"]));
+ok("disabled fresh authority",t.enabled===false&&["activation_id","approved_preparation_commit","current_control_review_pin","approved_task_id","task"].every(k=>t[k]===null)&&t.required_actor.task===null&&t.current_accounting_observation.operative_fresh_root_ledger===null);
+ok("failure custody required in template",t.current_repair.complete_original_receipt===null&&t.activation_requirements.original_repair02_failure_closure_status==="REQUIRED_BEFORE_NATIVE");
+ok("actual complete original source404 now recovered",rec.original_run===52741895816&&rec.original_job===163236917004&&rec.receipt.git_blob_sha1==="4e6f82475dfc1cd5af0c539f25b8bce2a4a29e4b"&&rec.failed_original_url.endsWith("/OuterOneThreeColumnImage.lean.txt")&&rec.original_native_calls===0&&rec.original_admission===false);
+ok("original whole charge once",rec.actual_original_whole_seconds==="24.885288564"&&rec.counted_once&&!!load("root516_current_prior_accounting").unique_b3410_repair02_original_transport_failure_recovery);
+const findings=[
+["scope","Only five fixed source transports change; every source identity and closed129 original acceptance record remains exact."],
+["observed_failure","Actual original SOURCE OuterOneThreeColumnImage GET404 is now complete receipt-bound. This does not imply failure of every old source route."],
+["object_transport","All existing fixed object-part and decoded identity checks remain byte-exact, including canonical Base64 verification."],
+["source_transport","Current-head exact UTF8 aliases are guarded by original repository/ref/path and all three raw identities before common import and object custody validation."],
+["proof","No mathematical statements, full five-example audit, source peer, four native gates, allowed axioms or accepted provider execution policy changes."],
+["limits","The existing cumulative deadline, current task lease, final reserve, one CPU and8GiB limits remain unchanged."],
+["accounting","Original24.885288564 seconds charged exactly once. Fresh activation must use selected1291.639555939 and latest Root ledger; template history remains historical."],
+["authority","Current genuine control review is independent of author952; disabled metadata remains pending fresh Root claim and physical installation."],
+["preservation","No old source, peer, provider or control test suite rerun; only current exact delta and new source custody joins were checked."],
+["status","Control review passes. Neither this DATA recovery nor these controls admit B3410 without the four actual native gates."]
+].map(([id,finding])=>({id,finding}));
+const report={schema:"p196-root797-independent-b3410-repair03-control-review-v1",status:"PASS_CURRENT_CONTROL_REVIEW_FRESH_ROOT_ACTIVATION_REQUIRED",reviewer:{agent:797,author:952,independent:true},inputs:{runner:H.fingerprint(r),workflow:H.fingerprint(w),template:H.fingerprint(load(p+"_template")),delta:H.fingerprint(load(p+"_delta")),fixed_source_map:H.fingerprint(load(p+"_fixed_map")),source_capture:sp,closed_manifest:H.fingerprint(load("root_external972_provider_table")),recovered_original_receipt:rec.receipt,recovery_publication:load("root_faildata03_recovery_publication_published")},comparison_count:checks.length,checks,assessment_count:findings.length,assessments:findings,native_admission:false,execution:{native:0,provider_compile:0,provider_replay:0,old_suite:0,source_suite:0}};
+store(p+"_peer",JSON.stringify(report,null,2)+"\n");return{checks:checks.length,assessments:findings.length,pin:H.fingerprint(load(p+"_peer"))};
+}

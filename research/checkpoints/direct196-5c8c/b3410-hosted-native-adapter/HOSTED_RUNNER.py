@@ -302,6 +302,66 @@ M203_FIXED_OBJECT_TEXT = {
   }
 }
 
+# Fixed current-head UTF-8 aliases for five unchanged admitted M203 sources.
+M203_SOURCE_CAPTURE_PIN = {"bytes":7060,"sha256":"e77c8af132af5656deaeef9b894ff65d13602cc2ab252406e8c18cf2058f85b3","git_blob":"392f16ee0a39c21d235949327fbd31c117e8bd52"}
+M203_FIXED_SOURCE_TEXT = {
+  "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal": {
+    "original_repository": "taco-jpg/p196-algorithm",
+    "original_ref": "01d0d35da774b830313f7a4b0f15cb5c2c220a06",
+    "original_path": "research/checkpoints/direct196-5c8c/m203-original-object-routes/sources/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean.txt",
+    "raw_pin": {
+      "bytes": 3700,
+      "sha256": "e66e4e7a630bc1c04b75a97d46e5d2015cda7763109ef114f685743d0bd9a699",
+      "git_blob": "6fa560c3a352be635de2120f401c02814e53c0a3"
+    },
+    "current_path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/sources/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean.txt"
+  },
+  "P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage": {
+    "original_repository": "taco-jpg/p196-algorithm",
+    "original_ref": "01d0d35da774b830313f7a4b0f15cb5c2c220a06",
+    "original_path": "research/checkpoints/direct196-5c8c/m203-original-object-routes/sources/P196/Actual196NongrowthAdjacency/OuterOneThreeColumnImage.lean.txt",
+    "raw_pin": {
+      "bytes": 11163,
+      "sha256": "c85323a84fae0f427df945076e95668e55901bbdb740be9a461bba86b924ac96",
+      "git_blob": "620d88ba610cbc9ce9764e01052c09cf6321a314"
+    },
+    "current_path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/sources/P196/Actual196NongrowthAdjacency/OuterOneThreeColumnImage.lean.txt"
+  },
+  "P196.Actual196NongrowthAdjacency.ThirteenSixFifteenLowSecond": {
+    "original_repository": "taco-jpg/p196-algorithm",
+    "original_ref": "01d0d35da774b830313f7a4b0f15cb5c2c220a06",
+    "original_path": "research/checkpoints/direct196-5c8c/m203-original-object-routes/sources/P196/Actual196NongrowthAdjacency/ThirteenSixFifteenLowSecond.lean.txt",
+    "raw_pin": {
+      "bytes": 15574,
+      "sha256": "cfd4c9dd6d4749c3255b8dd450027fb7fbac743fa1af300fbf3a206e84160344",
+      "git_blob": "68a72bd499b88a894703938eda7384b8eac8e39f"
+    },
+    "current_path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/sources/P196/Actual196NongrowthAdjacency/ThirteenSixFifteenLowSecond.lean.txt"
+  },
+  "P196.Actual196NongrowthAdjacency.ThreeFourUniformIncoming": {
+    "original_repository": "taco-jpg/p196-algorithm",
+    "original_ref": "01d0d35da774b830313f7a4b0f15cb5c2c220a06",
+    "original_path": "research/checkpoints/direct196-5c8c/m203-original-object-routes/sources/P196/Actual196NongrowthAdjacency/ThreeFourUniformIncoming.lean.txt",
+    "raw_pin": {
+      "bytes": 22905,
+      "sha256": "853a46714028ea1883b31a59b4e6fc8c1b7ddf7f4fb01d7e5f8dd1682dd93f84",
+      "git_blob": "2f118738e1a27ec3454ba6c5045d2fac310e36fd"
+    },
+    "current_path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/sources/P196/Actual196NongrowthAdjacency/ThreeFourUniformIncoming.lean.txt"
+  },
+  "P196.Actual196NongrowthAdjacency.TwelveNineStrictReturn": {
+    "original_repository": "taco-jpg/p196-algorithm",
+    "original_ref": "01d0d35da774b830313f7a4b0f15cb5c2c220a06",
+    "original_path": "research/checkpoints/direct196-5c8c/m203-original-object-routes/sources/P196/Actual196NongrowthAdjacency/TwelveNineStrictReturn.lean.txt",
+    "raw_pin": {
+      "bytes": 11877,
+      "sha256": "a19e0fd38e0c1566efcf3ba7ed99e53dce6240c0229fb82693c602990a5dcf3d",
+      "git_blob": "9b37202fe4ecc8b7079cbd3245c5103b13803005"
+    },
+    "current_path": "research/checkpoints/direct196-5c8c/b3410-hosted-native-adapter/carriers/m203/sources/P196/Actual196NongrowthAdjacency/TwelveNineStrictReturn.lean.txt"
+  }
+}
+
 SELECTED_PROVIDERS = ["P196.Agent104P620Witness.PrefixCertificate","P196.Agent104P620Witness.PrefixInverse","P196.Agent104P620Witness.LongRowsBase","P196.Agent104P620Witness.FastInverse","P196.Agent104P620Witness.FastRowsBase","P196.Agent117P2641.Agent124FastPred","P196.Direct196Overflow.ZeroGapA","P196.Direct196Overflow.ZeroGapB","P196.Foundations.LychrelDigitSums","P196.Agent104P620Witness.ActualPrefix","P196.Direct196Overflow.ZeroGapBActual","P196.Direct196Overflow.ZeroGapAActual","P196.Agent104P620Witness.PalindromeBridge","P196.Agent104P620Witness.ShortBoundary","P196.Agent104P620Witness.Agent124PrefixK","P196.Direct196Overflow.ZeroGapBWhole","P196.Direct196Overflow.ZeroGapAWhole","P196.Direct196Overflow.ZeroGapAImageWidth","P196.Agent117P2641.Agent124PrefixR","P196.Agent117P2641.Agent124CodeCert","P196.Agent124ForwardInvariant.A124W3Data000","P196.Agent124ForwardInvariant.A124W3Data001","P196.Agent124ForwardInvariant.A124W3Tree","P196.Agent117P2641.Agent124LeadOne","P196.Agent117P2641.Agent124PrefixL","P196.Agent124ForwardInvariant.Agent124Forward","P196.Agent124ForwardInvariant.A124W3Fwd000","P196.Agent124ForwardInvariant.A124W3Fwd001","P196.Agent124ForwardInvariant.A124W3Fwd002","P196.Agent124ForwardInvariant.A124W3Fwd003","P196.Agent124ForwardInvariant.A124W3Branch","P196.Agent124ForwardInvariant.A124W3Final","P196.Direct196Overflow.ForwardPrefix","P196.Direct196Overflow.Prefix11011","P196.Direct196Overflow.Prefix1011Fifth","P196.Direct196Overflow.Boundary","P196.Direct196Overflow.Prefix10101SixthData","P196.Direct196Overflow.Prefix10101SixthRows0","P196.Direct196Overflow.Prefix10101SixthRows1","P196.Direct196Overflow.Prefix10101SixthRows2","P196.Direct196Overflow.Prefix10101SixthRows3","P196.Direct196Overflow.Prefix10101SixthShort","P196.Direct196Overflow.Prefix10101Sixth","P196.Direct196Overflow.Prefix1100Sixth","P196.Direct196Overflow.DigitBoundary","P196.Direct196Overflow.SixthBoundary","P196.Direct196Overflow.Prefix101001SeventhData","P196.Direct196Overflow.Prefix101001SeventhRows0","P196.Direct196Overflow.Prefix101001SeventhRows1","P196.Direct196Overflow.Prefix101001SeventhRows2","P196.Direct196Overflow.Prefix101001SeventhRows3","P196.Direct196Overflow.Prefix101001SeventhRows4","P196.Direct196Overflow.Prefix101001SeventhRows5","P196.Direct196Overflow.Prefix101001SeventhRows6","P196.Direct196Overflow.Prefix101001SeventhRows7","P196.Direct196Overflow.Prefix101001SeventhRows8","P196.Direct196Overflow.Prefix101001SeventhRows9","P196.Direct196Overflow.Prefix101001SeventhRows10","P196.Direct196Overflow.Prefix101001SeventhRows11","P196.Direct196Overflow.Prefix101001SeventhRows12","P196.Direct196Overflow.Prefix101001SeventhRows13","P196.Direct196Overflow.Prefix101001SeventhRows14","P196.Direct196Overflow.Prefix101001SeventhRows15","P196.Direct196Overflow.Prefix101001SeventhShortBase","P196.Direct196Overflow.Prefix101001SeventhShortSlices0","P196.Direct196Overflow.Prefix101001SeventhShortSlices1","P196.Direct196Overflow.Prefix101001SeventhShortSlices2","P196.Direct196Overflow.Prefix101001SeventhShortSlices3","P196.Direct196Overflow.Prefix101001SeventhShortSlices4","P196.Direct196Overflow.Prefix101001SeventhShortSlices5","P196.Direct196Overflow.Prefix101001SeventhShortSlices6","P196.Direct196Overflow.Prefix101001SeventhShortSlices7","P196.Direct196Overflow.Prefix101001SeventhShortSlices8","P196.Direct196Overflow.Prefix101001SeventhShortSlices9","P196.Direct196Overflow.Prefix101001SeventhShort","P196.Direct196Overflow.Prefix101001Seventh","P196.Direct196Overflow.SeventhBoundary","P196.Direct196Overflow.ZeroGapCoverage","P196.Direct196Overflow.ZeroGap196","P196.Direct196Overflow.ZeroGapBImageWidth","P196.Direct196Overflow.ZeroGap196Strong","P196.Direct196Overflow.ZeroGapASecond","P196.Direct196Overflow.ZeroGapASecondActual","P196.Actual196BSecondNongrowingElevenAncestryCore","P196.Actual196BSecondNongrowingRootOneGrowingRestriction","P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness","P196.Actual196BSecondNongrowingRootOneLowReturnObstruction","P196.Actual196BSecondNongrowingRootOneThreeStepMode","P196.Actual196BSecondNongrowingRootOneLowFourStepMode","P196.Actual196FourteenSourceEighteenBranch","P196.Actual196FourteenSourceEighteenModes","P196.Actual196FourteenSourceEighteenRestriction","P196.Actual196FourteenSourceEighteenZeroRestriction","P196.Actual196BSecondNongrowingRootOneLowFourthRowShape","P196.Actual196BSecondNongrowingRootOneLowZeroFifthRow","P196.Actual196BSecondNongrowingRootOneLowFifthContinuation","P196.Actual196BSecondNongrowingRootOneLowFifthFirstPort","P196.Actual196FourteenSourceNineReturnSlice01","P196.Actual196FourteenSourceNineReturnSlice02","P196.Actual196FourteenSourceNineReturnSlice03","P196.Actual196FourteenSourceNineReturnSlice04","P196.Actual196FourteenSourceNineReturnSlice05","P196.Actual196FourteenSourceNineReturnSlice06","P196.Actual196FourteenSourceNineReturnSlice07","P196.Actual196FourteenSourceNineReturnSlice08","P196.Actual196FourteenSourceEighteenZeroReturnStructure","P196.Actual196FourteenSourceEighteenZeroReturnSourceForms","P196.Actual196FourteenSourceEighteenZeroReturnObstructions","P196.Actual196FourteenSourceEighteenZeroReturn","P196.Actual196TwoFourteenOuterAncestry","P196.Actual196TwoFourteenOuterFirstRows","P196.Actual196TwoFourteenOuterMiddleRows","P196.Actual196TwoFourteenOuterGrowingRows","P196.Actual196TwoFourteenOuterLastRows","P196.Actual196FourteenSourceEighteenOneNongrowing","P196.Actual196FourteenSourceEighteenNongrowingReturn","P196.Actual196TwoFourteenEighteenDescent","P196.Actual196TwoFourteenOuterDescent","P196.Actual196TwoFourteenOuterResiduals","P196.Actual196TwoFourteenPZeroPrehistory","P196.Actual196TwoFourteenPZeroAOneObstruction","P196.Direct196Overflow.BThreeFourNineReturn","P196.Agent107FoldedTransducer.Agent107TransducerDefs","P196.Direct196Overflow.BTenEighteenZeroNineReturn","P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage","P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal","P196.Actual196NongrowthAdjacency.ThirteenSixFifteenLowSecond","P196.Actual196NongrowthAdjacency.TwelveNineStrictReturn","P196.Actual196NongrowthAdjacency.ThreeFourUniformIncoming"]
 TARGETS = [
   {
@@ -1313,6 +1373,38 @@ class Run:
         self.save()
         return raw
 
+    def restore_m203_source_text(self, row):
+        require(len(M203_FIXED_SOURCE_TEXT) == 5 and row["module"] in M203_FIXED_SOURCE_TEXT,
+                "Unselected fixed M203 source text transport")
+        fixed = M203_FIXED_SOURCE_TEXT[row["module"]]
+        route, pin = row["source_transport"], row["raw_source"]
+        require(route["kind"] == "ordinary_git_file" and route["encoding"] == "utf-8" and
+                route["repository"] == fixed["original_repository"] == REPOSITORY and
+                route["ref"] == fixed["original_ref"] and route["path"] == fixed["original_path"] and
+                core_pin(route["raw_pin"]) == core_pin(pin) == fixed["raw_pin"],
+                "Fixed M203 original source route or identity changed")
+        expected_path = PACKET + "/carriers/m203/sources/" + row["module"].replace(".", "/") + ".lean.txt"
+        require(fixed["current_path"] == expected_path, "Fixed M203 source alias path changed")
+        self.check_lease()
+        require(self.remaining() > FINAL_RESERVE_NS + 5 * 10**9,
+                "No fixed M203 source transport time remains")
+        destination = self.work / "m203-source-text" / (pin["git_blob"] + ".lean.txt")
+        raw = self.fetch_source(os.environ["GITHUB_SHA"], fixed["current_path"], destination,
+                                (pin["bytes"], pin["sha256"]))
+        bind_identity(raw, pin, "fixed M203 original admitted source")
+        require(raw.decode("utf-8").encode("utf-8") == raw, "Fixed M203 source UTF-8 roundtrip changed")
+        self.check_lease()
+        require(self.remaining() > FINAL_RESERVE_NS, "Fixed M203 source transport consumed final reserve")
+        self.report.setdefault("m203_source_text_restorations", []).append({
+            "module": row["module"], "original_repository": route["repository"],
+            "original_ref": route["ref"], "original_path": route["path"],
+            "original_raw_pin": core_pin(pin), "capture_manifest_pin": M203_SOURCE_CAPTURE_PIN,
+            "transport": "CURRENT_HEAD_FIXED_UTF8_SOURCE_ALIAS",
+            "current_head": os.environ["GITHUB_SHA"], "current_path": fixed["current_path"],
+            "restored_bytes_verified": True, "provider_executed": False})
+        self.save()
+        return raw
+
     def restore_one(self, row, kind):
         route, pin = row[kind + "_transport"], row["raw_" + kind]
         mode = route["kind"]
@@ -1320,6 +1412,8 @@ class Run:
             raw = self.physical_carrier(route["physical"])
         elif mode == "ordinary_git_file" and kind == "object":
             raw = self.restore_m203_object_text(row)
+        elif mode == "ordinary_git_file" and kind == "source":
+            raw = self.restore_m203_source_text(row)
         elif mode == "ordinary_git_file":
             destination = self.work / "m203" / (pin["git_blob"] + ".bin")
             raw = self.fetch_source(route["ref"], route["path"], destination,
