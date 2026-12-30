@@ -1,0 +1,83 @@
+name: Verify the period-twenty-two computation layout
+on:
+  push:
+    branches: [maintenance/period-twenty-two-exterior-history]
+permissions:
+  contents: read
+env:
+  BASE: '2a749a5943b3a3840f4830868261ab90089946af'
+  SOURCE: 'e7eb89d2f4b732de6ccffaa639f5cc4f2ba7cced'
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      tree: ${{ steps.seal.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Verify exact relocated dependency references
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/period-twenty-two"
+          mkdir -p "$work"
+          cp .github/maintenance/period22-ledger.py .github/maintenance/period22-moves.json "$work/"
+          test "$(git rev-parse "$SOURCE^")" = "$BASE"
+          git switch --detach "$SOURCE"
+          python3 -B "$work/period22-ledger.py" "$BASE" "$work/period22-moves.json"
+          python3 -B tools/audit_preservation.py --check
+          bash -n 'calculation/decimal_frontier/exterior_census/period-twenty-two/reproduce.sh'
+          c++ -O3 -std=c++17 -Wall -Wextra -Werror 'calculation/decimal_frontier/round11/periods33to48/src/PeriodTwentyTwoCutHistory.cpp' -o "$work/compatibility-cut-history"
+      - name: Reproduce the existing period-twenty-two certificate
+        working-directory: /tmp
+        run: bash "$GITHUB_WORKSPACE/calculation/decimal_frontier/exterior_census/period-twenty-two/reproduce.sh"
+      - name: Bind the proved dependency paths
+        id: seal
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/period-twenty-two"
+          git add -A
+          tree="$(git write-tree)"
+          printf 'tree=%s\n' "$tree" >> "$GITHUB_OUTPUT"
+          git diff --cached --binary --full-index "$BASE" > "$work/checked.patch"
+      - uses: actions/upload-artifact@v4
+        with:
+          path: ${{ runner.temp }}/period-twenty-two/checked.patch
+          name: checked-period-twenty-two-tree
+          if-no-files-found: error
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 2
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-period-twenty-two-tree
+          path: ${{ runner.temp }}/verified
+      - name: Publish the verified exact computation tree
+        env:
+          CHECKED: ${{ needs.verify.outputs.tree }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          live="$(git ls-remote origin refs/heads/main | cut -f1)"
+          git fetch --no-tags --depth=1 origin "$BASE" "$live"
+          test "$(git rev-parse "$live^{tree}")" = "$(git rev-parse "$BASE^{tree}")"
+          git switch --detach "$live"
+          git apply --index --binary "$RUNNER_TEMP/verified/checked.patch"
+          test "$(git write-tree)" = "$CHECKED"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit="$(git commit-tree "$CHECKED" -p "$live" -m 'Group period-22 exterior histories and their independent controls')"
+          git push origin "$commit:refs/heads/main"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$commit"
+          git push --force-with-lease="$GITHUB_REF:$GITHUB_SHA" origin ":$GITHUB_REF"
