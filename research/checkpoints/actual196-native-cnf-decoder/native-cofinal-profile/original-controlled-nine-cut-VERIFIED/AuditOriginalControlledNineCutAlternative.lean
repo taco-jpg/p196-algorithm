@@ -1,0 +1,6 @@
+import OriginalControlledNineCutAlternative
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check OriginalNineSourceControlled
+#print axioms OriginalNineSourceControlled
+#check original_bad_cut_reject_or_controlled_nines
+#print axioms original_bad_cut_reject_or_controlled_nines
