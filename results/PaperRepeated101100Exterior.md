@@ -10,4 +10,4 @@ An explicit nine-edge base-four path reaches a constant-three self-loop; every e
 Both original-source and existing `MultiCounterJunction.TStep` prefix bridges preserve all coefficients and actual high carries, restoring only omitted digits and derived mismatch flags.
 No minimum-depth theorem, complete reachable-graph/SCC census totals, ordinary integer realization, center, decimal Lychrel/196 conclusion, or control-run count is claimed.
 Lean: `lean/P196/PaperRepeated101100Exterior/`; registry: `lean/registry.d/PaperRepeated101100Exterior.json`.
-Coverage: [PaperRepeated101100ExteriorCoverage.md](../reports/PaperRepeated101100ExteriorCoverage.md).
+Coverage: [PaperRepeated101100ExteriorCoverage.md](../reports/automata/carry-transducers/repeated-101100-exterior-coverage.md).
