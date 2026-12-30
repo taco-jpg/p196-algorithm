@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unactivated partial Native40 preparation: cancelled Original39 files and explicit HELD dispositions."""
+"""Unactivated Native41 recovery: exact Native40 pre-entry failure, unchanged source cohort and Original39 barriers."""
 import base64, gzip, hashlib, json, os, re, resource, shutil, signal
 import subprocess, sys, tarfile, time, traceback, urllib.error, urllib.parse, urllib.request, zipfile
 from pathlib import Path
@@ -162,6 +162,10 @@ NATIVE39_ARTIFACT={"id":18194711940,"bytes":6904447,"sha256":"c653e993249a62f4ad
 NATIVE39_CONSUMED=["372609c25d4fa1590cc49754eabbba9d52ef6215","344a02a9c8ac2eb45449d564fb99344188e7f667","aca08f4ed2556214d0963b40e73e52babe418bee","5eddc45be4ec5803f991196205874ceed57faaff","f324ee9d040f81f47068d18d7434ec4ca1c8fd3f","2c65a2173a00f579ed7c3dd46cb381d12afacb5b","17b1b265e442659639cc75fe6aab5d702ba38018","b47844cbfb2d3bedcb0a0e57793bfc7ee9addc90","f0a585b5974e937d1b46eb0e73f333a8a9e4d516","ec215f41a4cbb27a25a224f5aa0b5e99231caf60","403f01c159aa3f6f5a35b3c4eca6b0ca4b147d54","2beb0a018018a0934bead79eb746402f6867b189","cd1091899526ed81c80228377c907edaa445545f","1a2db44468c7f6a0e17885924be48c4381ed53d4","3f0f13726f23ca08c203ca7002dd503ef31e59c9","2cc7b7329de2c4147e32a35edb41058e6c04ce5e","e1815a635861a6bc6797f165fa8961418b71750d","be14bd07c207c2ebcd34682a14085e908a2c28a9","e3493cdb741a7ab491290a16b8e2c57a8c2e4f71","5b9a994b17dc28037c52e49c0d2e444a4b3893cf","4f73dc4805639e017d27f48cc6d8d201e15f8e48","f74e7758aee357f49abc41906936155c6a0c5a61","6436870e41e259f3cd5dc594587ba900e0031ef2","e0fcc5361cb4a741c05c9b9312f69e2b58afe4cc","42038e4ff80d40f256dd05f97040380fe99621d2","7d91635c083da505994b2846c0a0724e3ca19033","e1041f7db8dbc8bc622a15a24b76ea037d100b8f","797da715a34581c768e73a10b8e97f0d97642ea4","95bae391e8d32c39501782cd1f96b478815476e9","410bb8e77cab44c9e2485c9a81783980545acadd","619ed12e63e69863858675ea8b8a434371b913fc","0930df4378aa8b3ccf2e058e77a161c2df429308","94168f07cbdbf279dfa767edb4b1d64a08b02f91","890fe708a25c96fc02ce90021b9127b8f07cdac0","c60605695c4d18e518761af97924e27d9a35e242"]
 NATIVE39_EXPECTED_OUTCOME={"schema":"P196_ORIGINAL_NATIVE39_PARTIAL_EXPECTED_V1","status":"ROOT_VERIFIED_ORIGINAL_EVIDENCE","evidence_mode":"ORIGINAL_FILES_WITH_EXPLICIT_PARTIAL_ACCOUNTING","file_count":1140,"original_file_count":1093,"original_uncompressed_bytes":20998146,"selected_count":173,"consumed_count":35,"consumed_complete_count":34,"consumed_unknown_count":1,"unentered_count":138,"blocked_count":73,"unreached_count":65,"pass_count":26,"rejected_count":5,"timeout_count":3,"ordered_clean_audit_count":93,"adopted_pass_count":26,"new_object_bytes":14984456,"accepted_before":842,"accepted_after":868,"provider_raw_bytes":496961120,"cumulative_consumed_count":443,"evidence_root":"research/checkpoints/494839-native39-evidence-52630111840","run_conclusion":"cancelled","job_conclusion":"cancelled","batch_state":"ABSENT","artifact_zip_path":"native39_original_artifact.zip"}
 
+HERE=Path(__file__).resolve().parent
+NATIVE41_PLAN_STATUS="ROOT_FROZEN_NATIVE41_PREENTRY_RECOVERY"
+NATIVE40_PREENTRY_RECORD_PIN={"git_blob":"d298a9820dd81cef28732314f96567d198639296","bytes":9941,"sha256":"7186fb42d20dcbe7ac22d31c3adb86ec2f0c6d7e7583b0237e6b6a7bad82130a"}
+
 OUT=Path(os.environ["RUNNER_TEMP"])/"p196-native311-originals"
 OUT.mkdir(parents=True,exist_ok=False)
 TOKEN=os.environ.get("GITHUB_TOKEN","")
@@ -296,19 +300,19 @@ def offline_history_observation(raw, activation, root):
             "Executing workflow identity for observed run number")
     require(os.environ.get("GITHUB_WORKFLOW_SHA")==os.environ["GITHUB_SHA"],
             "Executing workflow revision is the current push")
-    expected=[52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,52466842427,52469849803,52471788093,52473992723,52475480902,52477368336,52479801166,52484520640,52488167979,52489589763,52491845197,52494890566,52498090387,52499500782,52501595173,52503979098,52509862283,52513015862,52518922243,52531279701,52539383127,52545275889,52550708305,52565551826,52572850179,52579175207,52612242753,52630111840]
+    expected=[52448870767,52449393743,52450382738,52451662678,52453517585,52454353619,52455611212,52456871301,52457346703,52458786426,52462276985,52466842427,52469849803,52471788093,52473992723,52475480902,52477368336,52479801166,52484520640,52488167979,52489589763,52491845197,52494890566,52498090387,52499500782,52501595173,52503979098,52509862283,52513015862,52518922243,52531279701,52539383127,52545275889,52550708305,52565551826,52572850179,52579175207,52612242753,52630111840,52643032295]
     history=observation["historical_run_ids"]
-    require(len(history)==39 and len(set(history))==39 and set(history)==set(expected),
-            "Exact immutable history through Native39")
-    require(observation["expected_next_run_number"]==40 and
-            int(os.environ["GITHUB_RUN_NUMBER"])==40,
+    require(len(history)==40 and len(set(history))==40 and set(history)==set(expected),
+            "Exact immutable history through Native40")
+    require(observation["expected_next_run_number"]==41 and
+            int(os.environ["GITHUB_RUN_NUMBER"])==41,
             "No intervening native workflow run since observation")
     require(int(os.environ["GITHUB_RUN_ID"]) not in expected,
             "Fresh current native run identity")
     require(observation["concurrency_group"]=="p196-494839-native311-originals" and
             observation["cancel_in_progress"] is False,"Reviewed serialized workflow")
-    require(activation.get("previous_original_run")==52630111840,
-            "Native39 is the immediate original predecessor")
+    require(activation.get("previous_original_run")==52643032295,
+            "Native40 is the immediate original predecessor")
     index=json.loads(get_blob(NATIVE39_INDEX_PIN))
     files={x["path"]:x for x in index["files"]}
     run=json.loads(get_blob(files["metadata/native_run.json"]))
@@ -336,6 +340,8 @@ def offline_history_observation(raw, activation, root):
             observation["accepted_registry"]==NATIVE40_REGISTRY_PIN and
             observation["native39_expected_accounting"]==NATIVE39_EXPECTED_OUTCOME,
             "Snapshot exact evidence and acceptance boundary")
+    require(observation.get("native40_preentry_record")==NATIVE40_PREENTRY_RECORD_PIN,
+            "Snapshot binds the exact zero-entry Native40 original")
     (OUT/"OFFLINE_HISTORY_OBSERVATION.json").write_bytes(observation_raw)
     return observation
 
@@ -1613,7 +1619,119 @@ def continuation40_partial_guard(m,original,accounting,registry,consumed):
          {"revisions":qualified,"compiler_invocations":0,"accepted_replays":0})
     return counts
 
+def original40_preentry_guard(m,observation):
+    import zlib
+    require(observation.get("native40_preentry_record")==NATIVE40_PREENTRY_RECORD_PIN,
+            "Exact Native40 pre-entry observation")
+    record_raw=get_blob(NATIVE40_PREENTRY_RECORD_PIN);record=json.loads(record_raw)
+    require(record["schema"]=="P196_NATIVE40_EXACT_PREENTRY_FAILURE_V1" and
+            record["status"]=="COMPLETE_ORIGINAL_LOG_RECOVERED_ZERO_SOURCE_ENTRY" and
+            record["original_run"]==52643032295 and record["original_job"]==162909277942 and
+            record["original_head"]=="f9a2debcee5828f152cad8c6ce74f1472ad9df67" and
+            record["attempt"]==1,"Exact original Native40 identity")
+    require(record["controller"]=={"git_blob":"3c4e20e5b37ad49b6b27bd759eb9e5bb53533ae0","bytes":171871,"sha256":"0d2a7c5b85aa8bbd35f9cf02e3d1b2fc3e46d0f5df0b8e1dce9dbbca04f4f9c8"} and
+            record["manifest"]=={"git_blob":"6b5af066ddf2cef2e0924e9fa7137c4c712206ce","bytes":1815530,"sha256":"ac1a79e87ed139cb491e2a2cf7323735c3d358042757c13c1d5bf3b3c19849f9"} and
+            record["selection"]==NATIVE40_SELECTION_PIN and
+            record["continuation"]==NATIVE40_CONTINUATION_PIN,
+            "Executed Native40 controls remain immutable")
+    controller_raw=get_blob(record["controller"])
+    require(re.search(rb"(?m)^HERE\s*=",controller_raw) is None and
+            controller_raw.splitlines()[1987]==
+                b'    raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)',
+            "Measured omission and first failing statement preserved")
+    manifest_raw=get_blob(record["manifest"]);previous=json.loads(manifest_raw)
+    unchanged=("subjects","runtime","partial_artifact","providers","provider_count",
+               "provider_raw_bytes","stdlib_provider","limits","legacy_checkout_archive")
+    require(all(m[key]==previous[key] for key in unchanged),
+            "Same sixteen sources, providers, runtime, archive and limits")
+    require(len(m["subjects"])==16 and
+            sum(len(x["audits"]) for x in m["subjects"])==55 and
+            m["provider_count"]==868 and m["provider_raw_bytes"]==496961120 and
+            record["source_invocations"]==0 and record["provider_invocations"]==0 and
+            record["accepted_replays"]==0,
+            "Native40 entered no source or accepted provider")
+    expected_dispositions=[{"index":i,"module":x["module"],"source":x["source"],
+        "status":"UNENTERED_ORIGINAL40_PREMANIFEST_NAMEERROR","compiler_invocations":0}
+        for i,x in enumerate(m["subjects"])]
+    require(record["source_dispositions"]==expected_dispositions,
+            "All sixteen unchanged targets are genuinely unentered")
+    require(record["original_failure"]=={"git_blob":"138e6ed109829c3238d4aac7679a147ed2fa6fc4","bytes":378,"sha256":"4ec33bc74b4efd4f65e9fbd7cc18e0808572fa9484760bbcf2f110c3a63aa2d9"} and
+            record["original_log"]=={"git_blob":"7706ef815db33e09933ab91c44af4efc532cd5cc","bytes":22000,"sha256":"308c548ffbba2e74203ace2ae8b68732f152e05e7d6cae9666441608ad7dbe98"},
+            "Exact original failure and full log")
+    failure_raw=get_blob(record["original_failure"]);failure=json.loads(failure_raw)
+    require(failure==record["failure"] and failure["automatic_retry_allowed"] is False and
+            failure["consumed_sources"]==[] and failure["error_type"]=="NameError" and
+            failure["frames"]==[
+                {"file":"controller.py","function":"<module>","line":2040},
+                {"file":"controller.py","function":"main","line":1988}],
+            "Original failure occurred before manifest and source entry")
+    log_raw=get_blob(record["original_log"])
+    cloud_files=[];cloud_chunks=[]
+    for line in log_raw.decode("utf-8-sig").splitlines():
+        if " P196_CLOUD_FILE " in line:
+            cloud_files.append(json.loads(line.split(" P196_CLOUD_FILE ",1)[1]))
+        if " P196_CLOUD_CHUNK " in line:
+            cloud_chunks.append(json.loads(line.split(" P196_CLOUD_CHUNK ",1)[1]))
+    require(len(cloud_files)==1 and len(cloud_chunks)==1,
+            "Exactly the original single failure payload")
+    metadata=cloud_files[0];chunk=cloud_chunks[0]
+    require(metadata["path"]=="CONTROLLER_FAILURE.json" and
+            {k:metadata[k] for k in ("git_blob","bytes","sha256")}==record["original_failure"] and
+            metadata["parts"]==1 and metadata["zlib_bytes"]==213 and
+            metadata["zlib_sha256"]=="b44d1ee789ae10b72078c624cdf9bfa564c0c46c79af72ac909f0ac604440b9b" and
+            chunk["path"]==metadata["path"] and chunk["index"]==0,
+            "Exact original compressed transport metadata")
+    compressed=base64.b64decode(chunk["data"],validate=True)
+    require(len(compressed)==metadata["zlib_bytes"] and
+            sha(compressed)==metadata["zlib_sha256"],"Original compressed failure hash")
+    decoder=zlib.decompressobj();decoded=decoder.decompress(compressed,379)
+    require(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail and
+            decoded==failure_raw,"Bounded full original failure decode")
+    check(decoded,record["original_failure"],"Decoded original failure identity")
+    run_raw=get_blob(record["run_metadata"]);run=json.loads(run_raw)
+    expected_run={"id":52643032295,"run_number":40,"run_attempt":1,
+        "head_sha":"f9a2debcee5828f152cad8c6ce74f1472ad9df67",
+        "head_branch":BRANCH,"event":"push","workflow_id":472486473,
+        "status":"completed","conclusion":"failure","path":".github/workflows/"+WORKFLOW}
+    require(all(run.get(k)==v for k,v in expected_run.items()),
+            "Exact completed Native40 run metadata")
+    job_raw=get_blob(record["job_metadata"]);job=json.loads(job_raw)
+    require(set(job)=={"id","name","status","conclusion","run_id","logs_url","steps"} and
+            job["id"]==162909277942 and job["run_id"]==run["id"] and
+            job["name"]=="originals" and job["status"]=="completed" and
+            job["conclusion"]=="failure" and job["logs_url"] is None,
+            "Normalized original job fields; head and attempt bind through run metadata")
+    steps={x["number"]:x for x in job["steps"]}
+    require(steps[3]=={"name":"Restore exact providers and verify selected new sources",
+                "status":"completed","conclusion":"failure","number":3} and
+            steps[4]=={"name":"Preserve original receipts, full logs, exact sources, and candidate objects",
+                "status":"completed","conclusion":"success","number":4},
+            "Original verification failed and evidence preservation completed")
+    artifact_raw=get_blob(record["artifact_metadata"]);artifacts=json.loads(artifact_raw)
+    require(isinstance(artifacts,list) and len(artifacts)==1 and
+            record["artifact"]=={"id":18196646437,"bytes":367,
+                "sha256":"5dbfb4a3c5ee6854f67a40048a137e79f69e7f21e6f170839e853a0885ea9589",
+                "original_file_count":1},"Exact original single-file artifact")
+    artifact=artifacts[0];arun=artifact["workflow_run"]
+    require(artifact["id"]==18196646437 and artifact["size_in_bytes"]==367 and
+            artifact["digest"]=="sha256:"+record["artifact"]["sha256"] and
+            artifact["name"]=="p196-494839-native311-52643032295-1" and
+            arun["id"]==run["id"] and arun["head_sha"]==run["head_sha"] and
+            arun["head_branch"]==BRANCH,"Original artifact is bound to the failed run")
+    retained={"PREVIOUS_NATIVE40_PREENTRY.json":record_raw,
+        "PREVIOUS_NATIVE40_CONTROLLER.py":controller_raw,
+        "PREVIOUS_NATIVE40_MANIFEST.json":manifest_raw,
+        "PREVIOUS_NATIVE40_FAILURE.json":failure_raw,
+        "PREVIOUS_NATIVE40_ORIGINAL.log":log_raw,
+        "PREVIOUS_NATIVE40_RUN.json":run_raw,
+        "PREVIOUS_NATIVE40_JOB_NORMALIZED.json":job_raw,
+        "PREVIOUS_NATIVE40_ARTIFACT_METADATA.json":artifact_raw}
+    for name,data in retained.items(): (OUT/name).write_bytes(data)
+    return record
+
 def guard(raw,activation):
+    require(NATIVE41_PLAN_STATUS=="ROOT_FROZEN_NATIVE41_PREENTRY_RECOVERY",
+            "Unactivated Native41 recovery: explicit Root freeze is required")
     require(NATIVE40_PLAN_STATUS=="ROOT_FROZEN_NATIVE40_PARTIAL" and
             isinstance(NATIVE40_SELECTION_PIN,dict) and
             isinstance(NATIVE40_CONTINUATION_PIN,dict) and
@@ -1632,7 +1750,7 @@ def guard(raw,activation):
     require(activation.get("target_git_blobs")==TARGETS,"Activation targets")
     require(activation.get("manifest_sha256")==sha(raw),"Activation manifest")
     require(activation.get("root_authorized_original") is True,"Root activation")
-    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE40_PARTIAL_CONTINUATION","Inactive")
+    require(activation.get("status")=="ROOT_ACTIVATE_NATIVE41_PREENTRY_RECOVERY","Inactive")
     require(activation.get("selection_pin")==NATIVE40_SELECTION_PIN and
             activation.get("continuation_pin")==NATIVE40_CONTINUATION_PIN,
             "Root activation binds separately frozen source qualifications")
@@ -1652,13 +1770,17 @@ def guard(raw,activation):
             observation["continuation_pin"]==NATIVE40_CONTINUATION_PIN,
             "Immutable observation binds exact source continuation")
     m=json.loads(raw)
+    preentry40=original40_preentry_guard(m,observation)
     original,accounting,registry,consumed=original39_partial_evidence_guard(m)
     counts=continuation40_partial_guard(m,original,accounting,registry,consumed)
     save(OUT/"AUTHORIZATION.json",
          {"owner":"/root","targets":TARGETS,"head":head,
           "plan_parent":activation["expected_plan_parent"],"run_id":os.environ["GITHUB_RUN_ID"],
           "manifest_sha256":sha(raw),"accepted_provider_invocations":0,
-          "previous_original_run":52630111840,"previous_original_job":162865996588,
+          "previous_original_run":52643032295,"previous_original_job":162909277942,
+          "native40_preentry_record":NATIVE40_PREENTRY_RECORD_PIN,
+          "native40_source_invocations":preentry40["source_invocations"],
+          "last_source_original_run":52630111840,"last_source_original_job":162865996588,
           "original39_evidence_commit":NATIVE39_EVIDENCE_COMMIT,
           "original39_derived_accounting":NATIVE39_ACCOUNTING_PIN,
           "selection_pin":NATIVE40_SELECTION_PIN,"continuation_pin":NATIVE40_CONTINUATION_PIN,
@@ -1982,11 +2104,13 @@ def emit_cloud_files(folder):
         EMITTED_CLOUD_FILES.add(name)
 
 def main():
+    require(NATIVE41_PLAN_STATUS=="ROOT_FROZEN_NATIVE41_PREENTRY_RECOVERY",
+            "Unactivated Native41 recovery: explicit Root freeze is required")
     require(NATIVE40_PLAN_STATUS=="ROOT_FROZEN_NATIVE40_PARTIAL" and
             isinstance(NATIVE39_EXPECTED_OUTCOME,dict),
             "Unactivated partial Native40 template: exact original evidence and Root freeze are absent")
     raw=(HERE/"RESTORE_MANIFEST.json").read_bytes();m=json.loads(raw)
-    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the Root-frozen native40 subjects")
+    require([x["source"]["git_blob"] for x in m["subjects"]]==TARGETS,"Only the unchanged Root-frozen sixteen subjects for Native41")
     require(m["limits"]=={"timeout_seconds":1200,"address_space_bytes":6442450944,"jobs":1},"Unchanged limits")
     require(m["provider_count"]==NATIVE39_EXPECTED_OUTCOME["accepted_after"],"Frozen accepted cone")
     require(type(FROZEN_TARGET_COUNT) is int and FROZEN_TARGET_COUNT>0,"Root must freeze the unactivated native40 template")
