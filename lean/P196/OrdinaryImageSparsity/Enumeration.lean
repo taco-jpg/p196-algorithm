@@ -1,6 +1,6 @@
 import P196.SymmetricCarryCensus.Enumeration
 import P196.DigitSplitFibers.Enumeration.NumericFibers
-import P196.Drafts.Misc.Agent221FiniteSeedBridge
+import P196.Drafts.FiniteSeedRealization.ArithmeticBridge
 
 /-!
 # Exact enumeration of ordinary reverse-and-add images below a cutoff

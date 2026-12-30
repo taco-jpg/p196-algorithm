@@ -1,6 +1,6 @@
 import P196.SymmetricCarryCensus.Counts
 import P196.DigitSplitFibers.Enumeration.NumericFibers
-import P196.Drafts.Misc.Agent221FiniteSeedBridge
+import P196.Drafts.FiniteSeedRealization.ArithmeticBridge
 
 /-!
 # Numerical values of coefficient words with a fixed terminal carry

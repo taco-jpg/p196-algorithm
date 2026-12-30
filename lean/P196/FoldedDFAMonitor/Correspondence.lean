@@ -1,4 +1,4 @@
-import P196.Drafts.Misc.Agent104DFABadMonitor
+import P196.Drafts.FiniteAutomata.MonitorVerification.BadLanguageMonitor
 
 /-! Exact semantics of the existing four-state safety monitor.
 Original monitor, transducer, alphabet, and DFA definitions are unchanged.

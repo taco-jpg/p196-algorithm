@@ -1,4 +1,4 @@
-import P196.Drafts.Misc.Agent100DoubleGate
+import P196.Drafts.PeriodicGroupII.Overlap.DoubleGate
 
 /-! Local two-column obstruction after an overflow followed by a
 non-overflow.  These lemmas inspect only the first two columns of an

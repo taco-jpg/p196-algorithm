@@ -1,4 +1,4 @@
-import P196.Drafts.Misc.Agent100GroupIIDefect
+import P196.Drafts.PeriodicGroupII.Overlap.Defect
 
 /-! Exact first-step and normalization profiles for the upper-exterior
 Group II family.  The old GroupII.Domain and all old definitions remain
