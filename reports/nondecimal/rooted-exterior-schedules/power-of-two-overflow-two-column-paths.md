@@ -1,7 +1,7 @@
 # Two spatial transitions for an infinite power-of-two schedule family
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperParametricTwoColumns](../../../lean/registry.d/PaperParametricTwoColumns.json). See the [statement-level coverage evidence](../../PaperProofAutomatonAudit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperParametricTwoColumns](../../../lean/registry.d/PaperParametricTwoColumns.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** Put `r>=1`, `b=2^(r+1)`, `p=2r+4`, and

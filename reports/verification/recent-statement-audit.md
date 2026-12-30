@@ -1,6 +1,6 @@
 # Recent paper-proof audit and formalization map
 
-Baseline: `9959500`, December 21, 2026. This report records a targeted semantic audit of recent result notes, relevant reports, and existing Lean endpoints. The baseline contains 479 result notes; 292 mention `PAPER PROOF`. That count is a text-discovery count, not a count of independent unformalized theorems. A note may contain multiple claims, an already formalized subclaim, a finite computation, or only cite a paper lemma. The complete candidate-source inventory is in `reports/PaperProofCoverage.md`; this report does not claim a complete theorem-by-theorem review of all 292 notes.
+Baseline: `9959500`, December 21, 2026. This report records a targeted semantic audit of recent result notes, relevant reports, and existing Lean endpoints. The baseline contains 479 result notes; 292 mention `PAPER PROOF`. That count is a text-discovery count, not a count of independent unformalized theorems. A note may contain multiple claims, an already formalized subclaim, a finite computation, or only cite a paper lemma. The complete candidate-source inventory is in `reports/verification/paper-statement-coverage.md`; this report does not claim a complete theorem-by-theorem review of all 292 notes.
 
 ## New formalization: exact statement coverage
 

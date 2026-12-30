@@ -1,7 +1,7 @@
 # Agent3VectorCarryCovariance
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhaseCarryCovariance](../../../lean/registry.d/PaperPhaseCarryCovariance.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhaseCarryCovariance](../../../lean/registry.d/PaperPhaseCarryCovariance.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** For the decimal p8/m48 rec2 cyclic row map, consider the entire 48-parameter, time-independent spatial correction family C(P)=sum_(j=0..47) 10^j (P_j+alpha_j d_j(P)) modulo any M>=2, with d the actual unique periodic descending carry.

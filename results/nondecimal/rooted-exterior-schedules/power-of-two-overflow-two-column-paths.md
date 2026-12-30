@@ -1,7 +1,7 @@
 # Agent16F2TwoColumnFamily
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperParametricTwoColumns](../../../lean/registry.d/PaperParametricTwoColumns.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperParametricTwoColumns](../../../lean/registry.d/PaperParametricTwoColumns.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** For every integer `r>=1` and base `b=2^(r+1)`, the

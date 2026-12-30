@@ -101,7 +101,7 @@ def table_cells(line):
  return [v.strip() for v in parts]
 def clean(v):return re.sub(r'\s+',' ',v).strip()
 # Statement-table headers exclude cluster summaries and registry-count tables.
-for audit_name in ['reports/PaperProofCoverage.md','reports/PaperProofLegacyAudit.md','reports/PaperProofRecentAudit.md','reports/PaperProofAutomatonAudit.md']:
+for audit_name in ['reports/verification/paper-statement-coverage.md','reports/verification/legacy-statement-audit.md','reports/verification/recent-statement-audit.md','reports/verification/automaton-statement-audit.md']:
  inside=False;section=''
  for number,line in enumerate((root/audit_name).read_text().splitlines(),1):
   if line.startswith('#'):section=line.lstrip('# ').strip()
@@ -111,8 +111,8 @@ for audit_name in ['reports/PaperProofCoverage.md','reports/PaperProofLegacyAudi
    inside=True;continue
   if not inside or all(re.fullmatch(r':?-+:?',c.replace(' ','')) for c in cells):continue
   identity=audit_name+':'+str(number)
-  if audit_name.endswith('RecentAudit.md') and len(cells)>=4:statement,mapping,qualification=cells[1],cells[2],' | '.join(cells[3:])
-  elif audit_name.endswith('AutomatonAudit.md') and len(cells)>=3:statement,mapping,qualification=cells[1],cells[2],' | '.join(cells[3:])
+  if audit_name.endswith('/recent-statement-audit.md') and len(cells)>=4:statement,mapping,qualification=cells[1],cells[2],' | '.join(cells[3:])
+  elif audit_name.endswith('/automaton-statement-audit.md') and len(cells)>=3:statement,mapping,qualification=cells[1],cells[2],' | '.join(cells[3:])
   else:statement,mapping,qualification=cells[0],cells[1],' | '.join(cells[2:])
   raw_audit_rows[identity]={'audit':audit_name,'line':number,'section':section,'source_label':clean(cells[0]),'statement':clean(statement),'mapping':clean(mapping),'qualification':clean(qualification),'cells':cells}
 check(set(raw_audit_rows)==set(audit_rows),'raw-statement-table-coverage',missing=sorted(set(raw_audit_rows)-set(audit_rows)),extra=sorted(set(audit_rows)-set(raw_audit_rows)))

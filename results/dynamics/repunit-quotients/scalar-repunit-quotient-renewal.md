@@ -1,7 +1,7 @@
 # AgentX07RepunitQuotient
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [X07GuardBridge](../../../lean/registry.d/X07GuardBridge.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [X07GuardBridge](../../../lean/registry.d/X07GuardBridge.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 - **PAPER PROOF (all h):** Every `N=(10^h-1)q` with `0<q<10^h`, `q=2 (mod 9)` is a nonpalindrome. Write `m=decimal_digit_length(q)`, `A=10^m-q`, `R=reverse_m(A)` with exactly m padded digits. Then `reverse(N)=(10^h-1)*(1+R)` and a genuine reverse-and-add step reduces to `q'=q+1+R`, preserving `q'=2 (mod 9)`. Safety persists precisely while `q'<10^h`; failed guards are NOT asserted safe.

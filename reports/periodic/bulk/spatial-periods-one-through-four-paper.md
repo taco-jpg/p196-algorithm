@@ -1,7 +1,7 @@
 # REPORT_214 — Periodic bands of spatial periods 1–4
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent1PeriodicPhaseCatalog](../../../lean/registry.json), [Agent1PeriodicReturnClock](../../../lean/registry.json), [PaperBulkExamples](../../../lean/registry.d/PaperBulkExamples.json), [PaperBulkFixedPoints](../../../lean/registry.d/PaperBulkFixedPoints.json), [PaperForcedOverflow](../../../lean/registry.d/PaperForcedOverflow.json), [PaperLowCenters](../../../lean/registry.d/PaperLowCenters.json). See the [statement-level coverage evidence](../../PaperProofLegacyAudit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent1PeriodicPhaseCatalog](../../../lean/registry.json), [Agent1PeriodicReturnClock](../../../lean/registry.json), [PaperBulkExamples](../../../lean/registry.d/PaperBulkExamples.json), [PaperBulkFixedPoints](../../../lean/registry.d/PaperBulkFixedPoints.json), [PaperForcedOverflow](../../../lean/registry.d/PaperForcedOverflow.json), [PaperLowCenters](../../../lean/registry.d/PaperLowCenters.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 Agent: **214**. Direction: **4**. Date: **2026-10-22**.

@@ -1,7 +1,7 @@
 # AgentR33P12Mod11ParityCorrection
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperMod11](../../../lean/registry.d/PaperMod11.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperMod11](../../../lean/registry.d/PaperMod11.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF:** For every palindromic pairword P=H C rev(H), A(P)=0 if |C| is even; if |C| is odd, A(P)=2A(H)+(-1)^|H| A(C), where A is the least-significant-first alternating sum.

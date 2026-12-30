@@ -1,7 +1,7 @@
 # Agent3ScalarCarryModuli
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperScalarCarryModuli](../../../lean/registry.d/PaperScalarCarryModuli.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperScalarCarryModuli](../../../lean/registry.d/PaperScalarCarryModuli.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** In the decimal period-8, spatial-period-48 rec2 bulk, let Q_t=sum_j 10^j W_t[j], and D_t=sum_j 10^j d_t[j], where d_t is the unique periodic descending carry on the 48-cell lattice.

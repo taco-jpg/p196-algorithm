@@ -1,7 +1,7 @@
 # Agent19FiniteCorePumping
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [MovingWall](../../../lean/registry.d/MovingWall.json), [MultiCounterJunction](../../../lean/registry.d/MultiCounterJunction.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [MovingWall](../../../lean/registry.d/MovingWall.json), [MultiCounterJunction](../../../lean/registry.d/MultiCounterJunction.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** A base-generic finite commuting-strip criterion is sufficient for a periodic mirrored band with an arbitrary finite palindromic core to propagate by ordinary reverse-and-add at every band repetition count `k>=0`, with a finite-cycle palindrome-avoidance corollary under explicit phase, signed-length, and nondecreasing-cycle checks.

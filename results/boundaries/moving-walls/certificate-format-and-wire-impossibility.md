@@ -1,7 +1,7 @@
 # MovingWallFormatAndWireNoGo
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [MovingWall](../../../lean/registry.d/MovingWall.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [MovingWall](../../../lean/registry.d/MovingWall.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **Labels:** LEAN-VERIFIED (format soundness, base-9/13 controls, base-10 p11/p12 9-wire all-time no-go); COMPUTED + PAPER PROOF (W0 all-velocity moving-wall no-go, rec0 stationary-orbit no-go, Theorem M9 mod-9 flux, base-10 SAT exclusions); UNDECIDED (existence of a decimal Lychrel number or a wider/longer base-10 moving wall on rec0/rec2).

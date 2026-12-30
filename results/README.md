@@ -17,7 +17,7 @@ These short notes preserve Lean results, written proofs, finite computations, co
 
 [Research guide](../docs/RESEARCH_GUIDE.md) · [Lean roots](../docs/RESEARCH_INDEX.md) · [Find an old filename](../docs/history/README.md#find-a-renamed-source)
 
-Use the [research index](../docs/RESEARCH_INDEX.md) for registered groups and the [central backlog](../docs/FORMALIZATION_BACKLOG.md) for partial, unmapped or computational sources. The [paper-proof audit](../reports/PaperProofCoverage.md) records conversions and remaining obligations.
+Use the [research index](../docs/RESEARCH_INDEX.md) for registered groups and the [central backlog](../docs/FORMALIZATION_BACKLOG.md) for partial, unmapped or computational sources. The [paper-proof audit](../reports/verification/paper-statement-coverage.md) records conversions and remaining obligations.
 
 Before adding a result, search the registry and notes. A new name, repeated numerical control or another description is not a new result. Record the exact claim, scope, evidence, Lean endpoint or missing formalization, and reproduction path. Link longer arguments in `reports/` instead of copying them.
 

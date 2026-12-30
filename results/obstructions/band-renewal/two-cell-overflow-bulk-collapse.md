@@ -1,7 +1,7 @@
 # AgentY09TwoCellOverflowCollapse
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperTwoCell](../../../lean/registry.d/PaperTwoCell.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperTwoCell](../../../lean/registry.d/PaperTwoCell.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF** (all integer bases `b>=2`, every overflow sequence containing `gamma=1`): in the exact two-sided stationary-carry periodic bulk map for reverse-and-add, any spatial-period-2 coefficient block becomes spatially uniform on the first overflow, and the uniform class is forward invariant for every later overflow choice.

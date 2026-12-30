@@ -1,7 +1,7 @@
 # Agent3TimeVaryCarryNoGo
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhaseCarryCovariance](../../../lean/registry.d/PaperPhaseCarryCovariance.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhaseCarryCovariance](../../../lean/registry.d/PaperPhaseCarryCovariance.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** For the decimal p8/m48 rec2 cyclic row map, permit **384 independent** descending-carry correction coefficients alpha_(t,j), for every time phase t mod 8 and spatial cell j mod 48, in C_t(P)=sum 10^j(P_j+alpha_(t,j)d_j(P)) modulo arbitrary M>=2.

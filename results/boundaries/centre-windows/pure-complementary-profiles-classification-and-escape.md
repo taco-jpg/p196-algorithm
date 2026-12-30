@@ -10,4 +10,4 @@ The proof uses the unchanged quotient carries, output digits, actual widths, and
 Base `2` has no pure complementary profiles. Departure from this restricted class does not assert palindromicity.
 Scope excludes REPORT_202 §§4–5 bulk-period arithmetic and regular reset constructions; no decimal Lychrel instance is supplied.
 Lean: `lean/P196/BoundaryProfiles/PureProfiles/{Actual,Refolding,Pattern,Necessity,Classification,Escape,FirstExit,Sharpness}.lean`.
-Registry: `lean/registry.d/PaperPureProfiles.json`; legacy coverage: `reports/PaperProofLegacyAudit.md`.
+Registry: `lean/registry.d/PaperPureProfiles.json`; legacy coverage: `reports/verification/legacy-statement-audit.md`.

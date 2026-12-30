@@ -54,8 +54,8 @@ NAVIGATION_SOURCES = {
     'docs/audit/README.md', 'docs/audit/ARCHIVED_LEAN.md',
     'docs/audit/ORGANIZATION_2026-12-23.md',
     'tools/README.md', 'sprint/README.md', 'docs/CHECKPOINTS.md', 'docs/PRESERVATION.md',
-    'reports/PaperProofCoverage.md', 'reports/PaperProofLegacyAudit.md',
-    'reports/PaperProofRecentAudit.md', 'reports/PaperProofAutomatonAudit.md',
+    'reports/verification/paper-statement-coverage.md', 'reports/verification/legacy-statement-audit.md',
+    'reports/verification/recent-statement-audit.md', 'reports/verification/automaton-statement-audit.md',
     'reports/digit-carry/adjacent-statistics/adjacent-ones-four-and-five-column-transfer-counts.md', 'reports/automata/carry-transducers/exact-interval-preimages-formalization.md',
 }
 HISTORICAL_RESEARCH_SOURCES = {
@@ -93,8 +93,8 @@ BACKLOG_STATUS_TITLES = {
 
 
 STATEMENT_AUDITS = (
-    'reports/PaperProofCoverage.md', 'reports/PaperProofLegacyAudit.md',
-    'reports/PaperProofRecentAudit.md', 'reports/PaperProofAutomatonAudit.md',
+    'reports/verification/paper-statement-coverage.md', 'reports/verification/legacy-statement-audit.md',
+    'reports/verification/recent-statement-audit.md', 'reports/verification/automaton-statement-audit.md',
 )
 MAINTENANCE_EVIDENCE = {
     'docs/audit/archived_lean_paths.json', 'docs/audit/n76-flat-completeness-independent-643.json',
@@ -539,9 +539,9 @@ def existing_coverage():
             targets.discard(audit_name)
             if not targets: continue
             previous = targets.copy()
-            if audit_name.endswith('RecentAudit.md') and len(cells) >= 4:
+            if audit_name.endswith('/recent-statement-audit.md') and len(cells) >= 4:
                 statement, mapping, qualification = cells[1], cells[2], ' | '.join(cells[3:])
-            elif audit_name.endswith('AutomatonAudit.md') and len(cells) >= 3:
+            elif audit_name.endswith('/automaton-statement-audit.md') and len(cells) >= 3:
                 statement, mapping, qualification = cells[1], cells[2], ' | '.join(cells[3:])
             else:
                 statement, mapping, qualification = first, cells[1], ' | '.join(cells[2:])
@@ -1248,7 +1248,7 @@ def render_backlog(header, sources, backlog, summary):
     lines = [header, '# Formalization backlog and coverage review\n',
              '[Current state](CURRENT_STATE.md) · [Registered results](RESEARCH_INDEX.md) · [Computation folders](COMPUTATION_INDEX.md) · [All source records](catalog/sources.json)\n',
              '**A source in this queue is not necessarily an unproved theorem.** Multiple files may describe one result. The queue records unformalized assertions, partial conversions, computations, open problems, failed approaches and unresolved source mappings.\n',
-             'The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.\n',
+             'The detailed [paper coverage](../reports/verification/paper-statement-coverage.md), [legacy](../reports/verification/legacy-statement-audit.md), [recent](../reports/verification/recent-statement-audit.md) and [automaton](../reports/verification/automaton-statement-audit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.\n',
              f'**Coverage:** {summary["narrative_documents"]:,} research/guide documents and {summary["plain_text_records"]:,} plain-text records; {len(backlog):,} records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.\n',
              f'Frozen packages contain {summary["archive_lean_members"]:,} Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.\n',
              'All non-Lean files, including programs and raw computational artifacts, have an evidence role and nearby context in [files.csv](catalog/files.csv); archive members have their own complete ledger. Artifact review means that statement ownership still needs mapping, not that the data assert a theorem or that the result is unproved. Maintenance receipts are explicitly distinguished from mathematical artifacts.\n',

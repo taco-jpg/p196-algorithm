@@ -198,14 +198,14 @@ class RecoveredScopeTests(unittest.TestCase):
             root = Path(directory)
             source = root / 'results/PaperA.md'
             source.parent.mkdir(); source.write_text('# PaperA\n')
-            audit = root / 'reports/PaperProofCoverage.md'
-            audit.parent.mkdir()
+            audit = root / 'reports/verification/paper-statement-coverage.md'
+            audit.parent.mkdir(parents=True)
             audit.write_text('# Bundles\n| Bundle | Lean modules | Registered endpoints |\n'
                              '| --- | ---: | ---: |\n'
-                             '| [PaperA](../lean/registry.d/PaperA.json) | 7 | 24 |\n'
-                             '\n# Statements\n| [PaperA](../results/PaperA.md) | Exact source scope. | No extra claim. |\n')
+                             '| [PaperA](../../lean/registry.d/PaperA.json) | 7 | 24 |\n'
+                             '\n# Statements\n| [PaperA](../../results/PaperA.md) | Exact source scope. | No extra claim. |\n')
             rows = coverage.import_assessments(root, [source],
-                {'coverage_documents': ['reports/PaperProofCoverage.md']},
+                {'coverage_documents': ['reports/verification/paper-statement-coverage.md']},
                 coverage.KeyMatcher({'PaperA'}))['results/PaperA.md']
             self.assertEqual(len(rows), 1)
             self.assertIn('Exact source scope', rows[0]['assessment'])
@@ -260,7 +260,7 @@ class RecoveredScopeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / 'results/Source.md'; source.parent.mkdir(); source.write_text('# Source\n')
-            audit = root / 'reports/audit.md'; audit.parent.mkdir()
+            audit = root / 'reports/audit.md'; audit.parent.mkdir(parents=True)
             audit.write_text('# Scope\n| Source statement | Endpoint | Meaning |\n| --- | --- | --- |\n'
                              '| `Source`, finite graph | PaperA.edges | Actual local histories. |\n'
                              '| Same source, all-k deduction | PaperA.count | Every positive k. |\n')

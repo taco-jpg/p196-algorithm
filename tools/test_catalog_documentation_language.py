@@ -19,7 +19,7 @@ class CatalogDocumentationLanguageTests(unittest.TestCase):
         self.write('lean/registry.json', json.dumps({'projects': {}}))
         (self.root / 'lean/registry.d').mkdir()
         self.write('docs/catalog/coverage_annotations.json', json.dumps({'coverage_documents': []}))
-        self.write('reports/PaperProofCoverage.md', '# Existing statement assessments\n')
+        self.write('reports/verification/paper-statement-coverage.md', '# Existing statement assessments\n')
         self.root_patch = patch.object(catalog, 'ROOT', self.root)
         self.git_patch = patch.object(catalog, 'git', lambda *args: ('\0'.join(self.paths) + '\0').encode())
         self.root_patch.start()

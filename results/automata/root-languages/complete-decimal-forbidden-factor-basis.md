@@ -1,7 +1,7 @@
 # Complete decimal first-column forbidden-factor basis
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRootFactorBasis](../../../lean/registry.d/PaperRootFactorBasis.json). See the [statement-level coverage evidence](../../../reports/PaperProofAutomatonAudit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRootFactorBasis](../../../lean/registry.d/PaperRootFactorBasis.json). See the [statement-level coverage evidence](../../../reports/verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **COMPUTED (exact finite graph, no cap reached):** The base-10 canonical-root coefficient automaton has exactly 13 substring-minimal words with no legal trajectory from any starting coefficient in 0..18:

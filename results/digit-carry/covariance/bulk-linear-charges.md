@@ -1,7 +1,7 @@
 # Agent3BulkLinearCharges
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperBulkLinearCharges](../../../lean/registry.d/PaperBulkLinearCharges.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperBulkLinearCharges](../../../lean/registry.d/PaperBulkLinearCharges.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** For any base b>=2, cyclic bulk period m>=1 and modulus M>=2, the additive linear charges whose coefficients cancel independently variable ascending/descending carries in both overflow cases are exactly q[i]=b^i z (mod M) with (b²-1)z=(b^m-1)z=0 (mod M).

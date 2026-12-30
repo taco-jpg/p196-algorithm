@@ -1,7 +1,7 @@
 # Agent3SpatialWeightsMod198
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperSpatialWeightsMod198](../../../lean/registry.d/PaperSpatialWeightsMod198.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperSpatialWeightsMod198](../../../lean/registry.d/PaperSpatialWeightsMod198.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF (finite exact arithmetic certificates).** For decimal p8/m48 rec2, allow 384 independent phase/spatial pair-coefficient weights v_(t,j) and 384 independent descending-carry weights w_(t,j), with v_(0,0)=1. The cyclic bulk charge C_t(P)=sum_j(v_(t,j)P_j+w_(t,j)d_j(P)) obeys 11/2 covariance on all eight rec2 rows, every admissible one-site ±1 perturbation, and every adjacent two-site ±1 perturbation **if and only if modulus M divides 198**.

@@ -1,7 +1,7 @@
 # AgentQ09CarryPortCentralizer
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperCarryCentralizer](../../../lean/registry.d/PaperCarryCentralizer.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperCarryCentralizer](../../../lean/registry.d/PaperCarryCentralizer.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF, all bases b>=2**, for the full letterwise alphabet/carry automorphism group of the coefficient normalizer: exactly identity and (p,c,d,c') -> (2b-2-p,1-c,b-1-d,1-c').

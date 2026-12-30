@@ -1,7 +1,7 @@
 # Canonical-root obstruction for fixed overflow schedules
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRootRun](../../../lean/registry.d/PaperRootRun.json). See the [statement-level coverage evidence](../../../reports/PaperProofAutomatonAudit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperRootRun](../../../lean/registry.d/PaperRootRun.json). See the [statement-level coverage evidence](../../../reports/verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** In the `bauto3`/`bauto5` position automaton, a time-rooted overflow word beginning `11 0^r 1` with `r >= 1` has no outgoing edge from the canonical initial state for any base `b > 2^(r+1)`.

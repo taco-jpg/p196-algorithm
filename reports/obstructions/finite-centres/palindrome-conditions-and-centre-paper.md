@@ -1,7 +1,7 @@
 # Agent #206 — Palindrome conditions and the center
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent1PeriodicEighteenReturn](../../../lean/registry.json), [Agent2SaturatedProfile](../../../lean/registry.json), [CertificateToLychrel](../../../lean/registry.json), [PaperLowCenters](../../../lean/registry.d/PaperLowCenters.json). See the [statement-level coverage evidence](../../PaperProofLegacyAudit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent1PeriodicEighteenReturn](../../../lean/registry.json), [Agent2SaturatedProfile](../../../lean/registry.json), [CertificateToLychrel](../../../lean/registry.json), [PaperLowCenters](../../../lean/registry.d/PaperLowCenters.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 ## Answer

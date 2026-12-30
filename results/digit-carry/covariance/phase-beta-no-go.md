@@ -1,7 +1,7 @@
 # Agent3PhaseBetaNoGo
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhaseCarryCovariance](../../../lean/registry.d/PaperPhaseCarryCovariance.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperPhaseCarryCovariance](../../../lean/registry.d/PaperPhaseCarryCovariance.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** The decimal p8/m48 rec2 cyclic bulk admits a normalized time-phase-varying pair-weight and descending-carry correction

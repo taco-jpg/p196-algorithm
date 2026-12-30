@@ -17,7 +17,7 @@ Reports preserve longer arguments, model definitions, numerical evidence, correc
 
 [Research guide](../docs/RESEARCH_GUIDE.md) · [Lean roots](../docs/RESEARCH_INDEX.md) · [Find an old filename](../docs/history/README.md#find-a-renamed-source)
 
-The [paper-proof inventory](PaperProofCoverage.md), [legacy audit](PaperProofLegacyAudit.md), [recent audit](PaperProofRecentAudit.md) and [automaton audit](PaperProofAutomatonAudit.md) are the statement-level comparison records. Their baseline counts are historical; the [central backlog](../docs/FORMALIZATION_BACKLOG.md) combines their assessments with the current source census.
+The [paper-proof inventory](verification/paper-statement-coverage.md), [legacy audit](verification/legacy-statement-audit.md), [recent audit](verification/recent-statement-audit.md) and [automaton audit](verification/automaton-statement-audit.md) are the statement-level comparison records. Their baseline counts are historical; the [central backlog](../docs/FORMALIZATION_BACKLOG.md) combines their assessments with the current source census.
 
 A report can contain a formalized theorem, computed controls and a conjectural extension. Keep those components separate. A project name is a candidate correspondence until its precise assumptions, mathematical model and conclusion have been compared with the endpoint.
 

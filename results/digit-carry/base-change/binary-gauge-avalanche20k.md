@@ -1,7 +1,7 @@
 # AgentX28BinaryGaugeAvalanche20k
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperCarryBaseChange](../../../lean/registry.d/PaperCarryBaseChange.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperCarryBaseChange](../../../lean/registry.d/PaperCarryBaseChange.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 > **Scoped formalization update:** the carry-base-change statement in the first bullet is now covered by [PaperCarryBaseChange](../../../lean/registry.d/PaperCarryBaseChange.json). The affine run-length verifier and finite runs retain their separate evidence status. In the linked paper argument, the zero-correction iff requires `k>1`; at `k=1` the correction always vanishes. See [the updated report](../../../reports/digit-carry/base-change/binary-gauge-avalanche20k.md) for the exact boundary.

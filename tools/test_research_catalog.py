@@ -270,7 +270,7 @@ class InventoryCoverage(unittest.TestCase):
         self.write("lean/registry.json", json.dumps({"projects": {}}))
         (self.root / "lean/registry.d").mkdir()
         self.write("docs/catalog/coverage_annotations.json", json.dumps({"coverage_documents": []}))
-        self.write("reports/PaperProofCoverage.md", "# Existing statement assessments\n")
+        self.write("reports/verification/paper-statement-coverage.md", "# Existing statement assessments\n")
         self.write("calculation/new_structures/Case/README.txt", "A historical argument with an unproved extension.\n")
         self.write("calculation/new_structures/Case/rows.txt", "1 2 3\n4 5 6\n")
         self.write("calculation/new_structures/Case/run.py", "print('fixture')\n")
@@ -350,12 +350,12 @@ class InventoryCoverage(unittest.TestCase):
         self.assertEqual(set(outputs), catalog.GENERATED)
 
     def test_plain_text_can_use_an_existing_statement_assessment(self):
-        self.write("reports/PaperProofCoverage.md", "| [Readme](../calculation/new_structures/Case/README.txt) | **Computed source**: finite experiment. | No theorem asserted. |\n")
+        self.write("reports/verification/paper-statement-coverage.md", "| [Readme](../../calculation/new_structures/Case/README.txt) | **Computed source**: finite experiment. | No theorem asserted. |\n")
         assessment = catalog.existing_coverage()["calculation/new_structures/Case/README.txt"]
         self.assertIn("finite experiment", assessment["assessment"])
 
     def test_missing_assessed_source_is_an_error(self):
-        self.write("reports/PaperProofCoverage.md", "| [Lost](../results/Missing.md) | **Unmapped** | Missing source. |\n")
+        self.write("reports/verification/paper-statement-coverage.md", "| [Lost](../../results/Missing.md) | **Unmapped** | Missing source. |\n")
         with self.assertRaisesRegex(ValueError, "missing source"):
             catalog.existing_coverage()
 
@@ -393,11 +393,11 @@ class InventoryCoverage(unittest.TestCase):
 
     def test_registry_counts_do_not_create_a_source_coverage_assessment(self):
         self.write('results/PaperA.md', '# PaperA\nLEAN-VERIFIED.\n')
-        self.write('reports/PaperProofCoverage.md',
+        self.write('reports/verification/paper-statement-coverage.md',
                    '# Bundles\n| Bundle | Lean modules | Registered endpoints |\n'
                    '| --- | ---: | ---: |\n'
-                   '| [PaperA](../lean/registry.d/PaperA.json) | 7 | 24 |\n'
-                   '\n# Statements\n| [Case](../results/Case.md) | **Computed source**: finite experiment. | Separate scope. |\n')
+                   '| [PaperA](../../lean/registry.d/PaperA.json) | 7 | 24 |\n'
+                   '\n# Statements\n| [Case](../../results/Case.md) | **Computed source**: finite experiment. | Separate scope. |\n')
         mapping = catalog.existing_coverage()
         self.assertNotIn('results/PaperA.md', mapping)
         self.assertIn('finite experiment', mapping['results/Case.md']['assessment'])
@@ -429,9 +429,9 @@ class InventoryCoverage(unittest.TestCase):
 
     def test_four_table_rows_preserve_secondary_source_and_primary_review(self):
         self.write('reports/Case.md', '# Case companion\nPAPER PROOF.\n')
-        self.write('reports/PaperProofCoverage.md',
-                   '| [Case](../results/Case.md) / [report](Case.md) | **Formalized subset**: PaperA proves the finite claim. | Controls remain computational. |\n')
-        self.write('reports/PaperProofLegacyAudit.md',
+        self.write('reports/verification/paper-statement-coverage.md',
+                   '| [Case](../../results/Case.md) / [report](../Case.md) | **Formalized subset**: PaperA proves the finite claim. | Controls remain computational. |\n')
+        self.write('reports/verification/legacy-statement-audit.md',
                    '# Existing coverage\n| Source and paper claims | Formal coverage | Scope |\n'
                    '| --- | --- | --- |\n| Case | PaperA finite endpoint. | No decimal witness is claimed. |\n')
         mapping = catalog.existing_coverage()

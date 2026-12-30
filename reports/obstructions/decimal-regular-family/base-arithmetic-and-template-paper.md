@@ -1,7 +1,7 @@
 # REPORT_212 — base arithmetic and a decimal template obstruction
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../../../lean/registry.json), [PaperBulkArithmetic](../../../lean/registry.d/PaperBulkArithmetic.json), [PaperRegularFamily](../../../lean/registry.d/PaperRegularFamily.json), [PaperRegularNoReturn](../../../lean/registry.d/PaperRegularNoReturn.json). See the [statement-level coverage evidence](../../PaperProofLegacyAudit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../../../lean/registry.json), [PaperBulkArithmetic](../../../lean/registry.d/PaperBulkArithmetic.json), [PaperRegularFamily](../../../lean/registry.d/PaperRegularFamily.json), [PaperRegularNoReturn](../../../lean/registry.d/PaperRegularNoReturn.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **Agent:** #212. **Direction:** 2. **Date:** 2026-10-22.

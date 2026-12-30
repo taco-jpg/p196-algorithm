@@ -8,4 +8,4 @@ Any representation by fixed blocks and nonneutral runs contains at most as many 
 Consequently no family containing at least `2n` neutral symbols admits such representations with a uniform fixed-block budget.
 Scope: the specified itinerary and substitutions only; no obstruction to redesigned templates, no decimal Lychrel instance.
 Lean: `lean/P196/NeutralRepresentation/ActualCentreItineraries/CenterItinerary.lean`, `lean/P196/NeutralRepresentation/ActualCentreItineraries/Representation.lean`.
-Registry: `lean/registry.d/Paper213.json`; complete section-level audit: `reports/PaperProofLegacyAudit.md`.
+Registry: `lean/registry.d/Paper213.json`; complete section-level audit: `reports/verification/legacy-statement-audit.md`.

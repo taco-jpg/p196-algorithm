@@ -1,7 +1,7 @@
 # Agent12ThreeColumnAllK
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentCounts](../../../lean/registry.d/PaperAdjacentCounts.json), [PaperAdjacentOnes](../../../lean/registry.d/PaperAdjacentOnes.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentCounts](../../../lean/registry.d/PaperAdjacentCounts.json), [PaperAdjacentOnes](../../../lean/registry.d/PaperAdjacentOnes.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF:** For every integer k>=1, the canonical-root base-10 bauto3 position automaton under g=(11000)^k has exactly 4^k time-closed **first-three-spatial-column histories**, before any fourth-column requirement.

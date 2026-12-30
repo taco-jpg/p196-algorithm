@@ -1,7 +1,7 @@
 # Agent12SixthColumnNoGoAllK
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentOnes](../../../lean/registry.d/PaperAdjacentOnes.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperAdjacentOnes](../../../lean/registry.d/PaperAdjacentOnes.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF:** For every k>=1, the base-10 canonical-root position automaton with exact time-rooted overflow word g=(11000)^k admits **no time-closed six-spatial-column path**. Consequently the reachable spatial graph for each of these time periods has no directed SCC cycle at any spatial width.

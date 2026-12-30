@@ -1,7 +1,7 @@
 # Agent16F2ExactIntervalPreimage
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperIntervalPreimage](../../../lean/registry.d/PaperIntervalPreimage.json). See the [statement-level coverage evidence](../../../reports/PaperProofCoverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperIntervalPreimage](../../../lean/registry.d/PaperIntervalPreimage.json). See the [statement-level coverage evidence](../../../reports/verification/paper-statement-coverage.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** For every integer base `b>=2`, every finite binary-overflow time word `g`, and every exact automaton cut `(L,H,Y)`, an exact, cap-free backward **integer-interval preimage** algorithm decides whether any (not necessarily periodic) coefficient trajectory traverses the whole temporal word. The preimage is obtained by partitioning `x` into `[0,b−2]`, `{b−1}`, `[b,2b−2]`, then splitting on carry bit `c` and inverting the resulting affine map. Empty initial domain is a sound proof that the cut has **no outgoing time-closed edge**; a nonempty domain alone does not prove an edge or SCC.

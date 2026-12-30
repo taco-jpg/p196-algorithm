@@ -1,7 +1,7 @@
 # REPORT_215 — Interfaces, global residues, and affine run growth
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent105AffineComponents](../../../lean/registry.json), [Agent2SaturatedProfile](../../../lean/registry.json), [PaperAffineDynamics](../../../lean/registry.d/PaperAffineDynamics.json), [PaperAffineRuns](../../../lean/registry.d/PaperAffineRuns.json), [PaperLeastCyclePeriods](../../../lean/registry.d/PaperLeastCyclePeriods.json), [PaperMultiBand](../../../lean/registry.d/PaperMultiBand.json). See the [statement-level coverage evidence](../../PaperProofLegacyAudit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [Agent105AffineComponents](../../../lean/registry.json), [Agent2SaturatedProfile](../../../lean/registry.json), [PaperAffineDynamics](../../../lean/registry.d/PaperAffineDynamics.json), [PaperAffineRuns](../../../lean/registry.d/PaperAffineRuns.json), [PaperLeastCyclePeriods](../../../lean/registry.d/PaperLeastCyclePeriods.json), [PaperMultiBand](../../../lean/registry.d/PaperMultiBand.json). See the [statement-level coverage evidence](../../verification/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 Agent: **215**. Direction: **5**. Date: **2026-10-22**.

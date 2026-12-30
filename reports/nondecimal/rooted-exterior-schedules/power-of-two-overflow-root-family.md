@@ -1,7 +1,7 @@
 # Parametric root-column closure for a family of overflow schedules
 
 <!-- organization:coverage start -->
-> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperParametricRoot](../../../lean/registry.d/PaperParametricRoot.json). See the [statement-level coverage evidence](../../PaperProofAutomatonAudit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
+> **Coverage cross-reference:** Mapped subsets and supporting results: [PaperParametricRoot](../../../lean/registry.d/PaperParametricRoot.json). See the [statement-level coverage evidence](../../verification/automaton-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
 <!-- organization:coverage end -->
 
 **PAPER PROOF.** Let `r>=1`, `a=2^r`, `p=2r+4`, and
