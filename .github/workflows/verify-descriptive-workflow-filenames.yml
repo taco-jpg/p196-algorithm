@@ -1,4 +1,4 @@
-name: Verify and publish descriptive research workflow names
+name: Verify and publish research workflow organization
 on:
   push:
     branches: [cleanup/verify-descriptive-workflow-filenames]
@@ -10,8 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      SOURCE: 921fa937b58b73af6d69805172ab58fc48cea7fb
+      SOURCE: 321c0cabe47e2f67c798df995a56c46be6a4abe2
       SOURCE_BASE: 4b08db4a16b6b3a9f3017554ddc1a30a4bc06f3f
+      ARCHIVE_CONTROL: dcea5a88c335efc28ebd70690b620fe994a60df5
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@v4
@@ -22,8 +23,8 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags --depth=1 origin refs/heads/main:refs/remotes/origin/main
-          git fetch --no-tags --filter=blob:none --depth=1 origin "$SOURCE_BASE" "$SOURCE"
-          test "$(git rev-parse "$SOURCE^{tree}")" = 'f999dcb8d43b7eaeba3d716db5454ac7bab9adfc'
+          git fetch --no-tags --filter=blob:none --depth=1 origin "$SOURCE_BASE" "$SOURCE" "$ARCHIVE_CONTROL"
+          test "$(git rev-parse "$SOURCE^{tree}")" = '70877ee3af65b447126163e2913472b9e9c6014f'
           base=$(git rev-parse origin/main)
           printf '%s\n' "$base" > "$RUNNER_TEMP/archive-base"
           git checkout --detach "$base"
@@ -51,6 +52,10 @@ jobs:
               assert original == row['git_blob'], old
           print(f'Verified exact path and blob correspondence for {len(paths) // 2} workflows')
           PY
+          old=.github/workflows/organization-archive-parallel.yml
+          archived=docs/history/infrastructure/workflows/organization-archive-parallel.yml
+          test ! -e "$old"
+          test "$(git rev-parse "$SOURCE_BASE:$old")" = "$(git rev-parse ":$archived")"
           git diff --cached --check
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -114,7 +119,7 @@ jobs:
           test -z "$(git status --porcelain)"
           git diff --check "$(cat "$RUNNER_TEMP/archive-base")" HEAD
           publication=$(printf '%s\n' 'Retain exact workflow relocation verification controls' |
-            git commit-tree HEAD^{tree} -p HEAD -p "$GITHUB_SHA")
+            git commit-tree HEAD^{tree} -p HEAD -p "$GITHUB_SHA" -p "$ARCHIVE_CONTROL")
           git checkout --detach "$publication"
           git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/archive-verified"
       - name: Publish the verified tree if main is still at the checked parent
@@ -136,3 +141,9 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" HEAD
           gh auth setup-git
           git push --force-with-lease="$GITHUB_REF:$GITHUB_SHA" origin ":$GITHUB_REF"
+          branch=refs/heads/cleanup/verify-retired-workflow-archive
+          tip=$(git ls-remote origin "$branch" | cut -f1)
+          if test "$tip" = "$ARCHIVE_CONTROL"; then
+            git merge-base --is-ancestor "$tip" HEAD
+            git push --force-with-lease="$branch:$tip" origin ":$branch"
+          fi
