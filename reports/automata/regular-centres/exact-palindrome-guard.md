@@ -88,7 +88,7 @@ This is an *unbounded-length finite computation*.
 ## Machine-checked computation and independent controls
 
 Run:
-  python3 calculation/new_structures/agent-N08/exact_palindrome_guard.py
+  python3 calculation/new_structures/automata/exact-palindrome-guard/exact_palindrome_guard.py
 
 The script constructs the exact product automaton; checks its emptiness
 for the entire decimal regular family, and finds a positive witness in

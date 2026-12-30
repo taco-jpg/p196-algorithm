@@ -14,7 +14,7 @@ The short 16-coefficient core `87FEBC813IFI5D46` first matches only the original
 The 28-coefficient core `HEBBBCI8D2545G2HFAHE39AH9IF2` achieves much better *longer* repair. It has D(0)=-1, D(22)=-1, D(88)=0, **D(264)=2**, D(528)=61, D(792)=121, D(1000)=170, D(5000)=1078, D(10000)=2215, D(20000)=4487 at q=300. The q301 values of D at step 20000 are the same. Comparing with the empty-centre D(264)=60 shows a 58-coefficient gain in one macrocycle, but D(528)=61 confirms failure of renewal. The q300 seed has 12,134 digits; after exactly 20,000 steps it has 22,134 digits and still at least 1,552 matching coefficients.
 
 ## Fully reproducible search and checks
-`sh calculation/new_structures/agent-N16/regeneration_pulse/run.sh`
+`sh calculation/new_structures/bands/decimal-protected-exteriors/regeneration_pulse/run.sh`
 compiles three independent C++17 programs:
 - `search.cpp` uses fixed MT19937_64 seed 20261028 to sample exactly 600,000 random half-centres of lengths 1..30 at q5, screens their 22-step gain, and retests promising ones at 264 steps. Its deterministic 264-step winner is `HEBBBCI8D2645G2HFAHE3CG5IG8F2`, score M264−(39+20q) = -20.
 - `evolve.cpp` starts from that winner, runs 30,000 deterministic local mutations, and produces the final 28-character centre with score -2. The random search is a *discovery tool*, not exhaustive evidence of optimality.

@@ -25,7 +25,7 @@ The checkpoints at step 5k / 10k / 15k / 20k are lengths 11,632 / 14,132 / 16,63
 ## Reproduce from a repository checkout
 
 ```sh
-sh calculation/new_structures/agent-N02/glider_reflect_run.sh
+sh calculation/new_structures/automata/regular-centre-preimages/glider_reflect_run.sh
 ```
 
 The shell command runs independent Python integer controls, compiles the GMP+schoolbook 20,000-step replayer (requires `g++`, `libgmpxx`, `libgmp` and development headers), verifies all checkpoints, and confirms the separate exact step-20,124 exterior failure. Its final line is `N02_REFLECTING_CENTRE_20000_GMP_STEPS_PASS`. Both full replay and integrated shell checks passed locally against source-equivalent lattice fixtures. The C++ source includes the **already committed** `glider_replay.cpp` and the Python source imports the **already committed** `glider_independent.py`; there are no untracked inputs. A full repository `tools/verify.py --changed` run could not be performed without a checkout, so none is claimed.

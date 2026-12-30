@@ -18,7 +18,7 @@ At q=240, a second ordinary Python big-integer reverse-and-add replay starts fro
 
 At the q=600 mining sample the long 9-run decreases from 600 to 360; packet lengths grow from (2,2) to (204,204) over 400 steps, and the total integer length increases 604 to 768 digits. Every-25-step checkpoints are stored as `geometric_miner_checkpoints.tsv`. No data file beyond the published source and table is necessary.
 
-Reproduce with `python3 calculation/new_structures/agent-N29/geometric_miner.py --q 600 --qmin 240 --steps 400 --out /tmp/n29-9band.json` (Python standard library only). The run independently checks literal integer arithmetic at q=240 on **every** state and calls the exact checker at every edge.
+Reproduce with `python3 calculation/new_structures/certificates/geometric-affine-words/geometric_miner.py --q 600 --qmin 240 --steps 400 --out /tmp/n29-9band.json` (Python standard library only). The run independently checks literal integer arithmetic at q=240 on **every** state and calls the exact checker at every edge.
 
 ## What breaks, and the constructive redirect
 For the minimal parameter q=240, the periodic 9 reservoir is **fully consumed at t=400** (while q=600 retains 360 digits). Nothing in this calculation establishes the transition at t=401 within the same one-band format. A second geometric-series band with compensating net **positive** repetition gain, not another short-centre exclusion search, is the next candidate for an infinite decimal cycle. This is a finite constructive mechanism and a sharp resource-exhaustion landmark for its chosen representation.

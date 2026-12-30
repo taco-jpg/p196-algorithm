@@ -75,10 +75,10 @@ The separate `spacetime36_independent.cpp` implements plain digit-vector decimal
 To regenerate and verify all code, tables, classes and controls from repo root:
 
 ```
-sh calculation/new_structures/agent-N15/run_spacetime36.sh
+sh calculation/new_structures/automata/dyadic-core-shielding/run_spacetime36.sh
 ```
 
-The script checks both the all-height factor lemma and the exact committed 36-class tables bit-for-bit, compiles the independent integer implementation and asserts the actual 506,368 pairword entries. All files are under `calculation/new_structures/agent-N15/`, with no external data or packages.
+The script checks both the all-height factor lemma and the exact committed 36-class tables bit-for-bit, compiles the independent integer implementation and asserts the actual 506,368 pairword entries. All files are under `calculation/new_structures/automata/dyadic-core-shielding/`, with no external data or packages.
 
 ## 5. Missing temporal return, without disguising a finite strip as a proof of infinity
 

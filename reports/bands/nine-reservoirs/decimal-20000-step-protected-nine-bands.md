@@ -26,6 +26,6 @@ The Q=7000 engine additionally observed sum of central run lengths over t=0..200
 
 Run from a clean checkout:
 
-    bash calculation/new_structures/agent-N23/reproduce_20k.sh
+    bash calculation/new_structures/bands/nine-reservoir-transducer/reproduce_20k.sh
 
 It compiles both self-contained C++17 implementations, executes six independent full 20,000-step runs, compares exact final-length/checksum metadata and asserts saved small-data witnesses in seed20k.tsv. The earlier N23 result proves a 174-step algebraic corridor for a shorter version of the same decimal family for all padding parameters; this is a separate substantially longer numerical probe, not an extrapolated theorem. The next constructive task is to turn the observed central protected region into a finite speed bound with verified two-sided carry states and, crucially, an absorbing or replenishing mechanism when its two boundaries eventually meet. Full tools/verify.py --changed was unavailable without a GitHub shell checkout, and no Lean source is added.

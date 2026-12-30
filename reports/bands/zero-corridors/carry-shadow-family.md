@@ -47,11 +47,11 @@ The million-step overflow word contains a 131-step alternating 0101... segment s
 
 ## Reproducibility
 
-Portable C++17 and Python3 source, deterministic generation of all seeds, an independent arithmetic checker, and expected controls reside in calculation/new_structures/agent-N11/. Execute:
+Portable C++17 and Python3 source, deterministic generation of all seeds, an independent arithmetic checker, and expected controls reside in calculation/new_structures/bands/carry-shadow-zero-walls/. Execute:
 
 ~~~sh
-bash calculation/new_structures/agent-N11/reproduce.sh --quick
-bash calculation/new_structures/agent-N11/reproduce.sh
+bash calculation/new_structures/bands/carry-shadow-zero-walls/reproduce.sh --quick
+bash calculation/new_structures/bands/carry-shadow-zero-walls/reproduce.sh
 ~~~
 
 The quick mode executes two independent 20,000-step bubble replays and the 100k-step adaptive profile; the full mode additionally regenerates the one-million-step 196 orbit. Tools require only g++, Python3 standard library and a shell. No code or data from outside this repository is required.

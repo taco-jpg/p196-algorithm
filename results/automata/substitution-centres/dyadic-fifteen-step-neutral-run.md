@@ -5,5 +5,5 @@ All-height proof: 240 length-77 Thue–Morse factors of sigma^7(UV) (U,V in {14,
 Overflow word for steps 0..14: `011000010101001`. Each of N_1..N_15 has a concrete opposing unequal digit pair recorded in the evidence file (N_0 has leading/trailing 4/0).
 Independent ordinary C++ decimal digit-list replay verifies levels h=2..18, 15 steps, 6,290,677 interior local-arithmetic cells and 192 mutation rejections.
 Scope: the first 15 steps for every h, not infinite Lychrel, not Lean-verified, no certificate cycle, nothing about the 196 orbit.
-Proof: [dyadic fifteen step neutral run](../../../reports/automata/substitution-centres/dyadic-fifteen-step-neutral-run.md); source/data under `calculation/new_structures/agent-N15/`.
-Reproduce: `sh calculation/new_structures/agent-N15/run_bounded.sh`.
+Proof: [dyadic fifteen step neutral run](../../../reports/automata/substitution-centres/dyadic-fifteen-step-neutral-run.md); source/data under `calculation/new_structures/automata/dyadic-core-shielding/`.
+Reproduce: `sh calculation/new_structures/automata/dyadic-core-shielding/run_bounded.sh`.

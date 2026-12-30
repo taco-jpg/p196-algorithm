@@ -52,13 +52,13 @@ Controls: EMPTY is vacuously safe and closed (16 safety/82 closure states explor
 
 From the repository root run:
 
-    bash calculation/new_structures/agent-N09/run_checks.sh
+    bash calculation/new_structures/automata/backward-safety-synthesis/run_checks.sh
 
 The runner needs python3, g++, and GMP development libraries (gmpxx/gmp). It compiles 'replay.cpp' then checks:
 * 999 exhaustive source integers and 12,000 seeded random canonical strings of lengths 1..89; exact folded relation, successor-palindrome recognizer and deliberate wrong-output tests;
 * 2,500 successive decimal-196 transitions, independently comparing the finite-state relation with digit-list reverse-add and palindrome testing;
 * all 20,001 states at times 0..20,000 of the true 196 reverse-add orbit with independent GMP arbitrary-precision integer and little-endian digit-array arithmetic, complete pair-word normalization at each transition, and digit-for-digit equality across implementations.
 
-Expected final replay numbers: steps=20,000; final_digits=8,296; overflows=8,293; pal_states=0; all_even_half_states=3 (exactly steps 8,13,19); FNV-1a digest 358f091cfd74470d. Replay log is a small tracked text file, 'calculation/new_structures/agent-N09/replay_196_20000.txt'; the runner diffs all lines against freshly generated output. Example output terminates with 'AGENT_N09_ALL_CHECKS_PASSED'.
+Expected final replay numbers: steps=20,000; final_digits=8,296; overflows=8,293; pal_states=0; all_even_half_states=3 (exactly steps 8,13,19); FNV-1a digest 358f091cfd74470d. Replay log is a small tracked text file, 'calculation/new_structures/automata/backward-safety-synthesis/replay_196_20000.txt'; the runner diffs all lines against freshly generated output. Example output terminates with 'AGENT_N09_ALL_CHECKS_PASSED'.
 
 **Scope limitation:** this is finite decimal computational evidence and a general finite-state conditional theorem. It does not discover a safe nonempty decimal DFA, does not establish a 20,000-step repeating shape, does not provide a Lean proof, and makes no claim about 196 or any other integer beyond the tested finite steps. The next constructive task is counterexample-guided DFA synthesis using real orbit positive examples with the exact two product-graph checks as the oracle.

@@ -42,12 +42,12 @@ Two extreme seeds (no packets and all seven packets, each 641 decimal digits) we
 
 ## Reproduce (self-contained repo)
 
-    python3 calculation/new_structures/agent-N28/particle_eraser.py --emit-dir /tmp
-    g++ -O3 -std=c++17 calculation/new_structures/agent-N28/replay_int.cpp -o /tmp/n28_ordinary
+    python3 calculation/new_structures/certificates/multiple-carry-loop-slots/particle_eraser.py --emit-dir /tmp
+    g++ -O3 -std=c++17 calculation/new_structures/certificates/multiple-carry-loop-slots/replay_int.cpp -o /tmp/n28_ordinary
     /tmp/n28_ordinary /tmp/n28_eraser_base.seed 20000
     /tmp/n28_ordinary /tmp/n28_eraser_seven.seed 20000
 
-Source and full local table checks: calculation/new_structures/agent-N28/particle_eraser.py. Compact expected controls: calculation/new_structures/agent-N28/particle_eraser_observations.json. No third-party packages.
+Source and full local table checks: calculation/new_structures/certificates/multiple-carry-loop-slots/particle_eraser.py. Compact expected controls: calculation/new_structures/certificates/multiple-carry-loop-slots/particle_eraser_observations.json. No third-party packages.
 
 ## Next constructive direction
 

@@ -5,7 +5,7 @@
 - At `q=14000`, minimum interior zero run in checked iterates is 2,015 digits; largest necessary no-overlap `q` is 11,985.
 - A uniform finite-time nonpalindrome family is proved conditional on the checked recurrence: for **every** integer `q>=22107`, all 20,001 states through the 20,000th addition of `88 0^q 75` are nonpalindromic.
 - The 22 full-number SHA-256 checkpoints agree between symbolic Python and independent GMP C++.
-- Reproduce: `python3 calculation/new_structures/agent-N29/run_all.py` (needs g++, GMP, OpenSSL).
-- Sources and compact data: `calculation/new_structures/agent-N29/{packet_symbolic.py,replay_gmp.cpp,run_all.py,checkpoints.txt}`.
+- Reproduce: `python3 calculation/new_structures/certificates/geometric-affine-words/run_all.py` (needs g++, GMP, OpenSSL).
+- Sources and compact data: `calculation/new_structures/certificates/geometric-affine-words/{packet_symbolic.py,replay_gmp.cpp,run_all.py,checkpoints.txt}`.
 - Detailed recurrence and proof scope: [affine packets](../../../reports/bands/zero-corridors/affine-packets.md).
 - **NOT CLAIMED:** infinite base-10 Lychrel existence, a certificate for 196, a periodic centre, or any lower bound beyond step 20,000.

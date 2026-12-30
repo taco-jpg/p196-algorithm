@@ -9,6 +9,6 @@
 - Distinct three-cell example k12/k13: birth t51483, changed positions [0,1,2].
 - Full 256-row birth table SHA256: 8e9e43633153ca7993bcd486e258acbcc8b4fee2e0a7109706f5fdceee28004a.
 - Independent base-10^9 bigint replay from four literal original seeds confirms both birth types and all prior states nonpalindromic.
-- Reproduce: bash calculation/new_structures/agent-N12/run_pair_emission.sh; exact bigint control commands in report.
-- Code/data: calculation/new_structures/agent-N12/{master_pair_emission.cpp,birth_integer_oracle.cpp,verify_pair_emission.py,verify_birth_snapshots.py,pair_emission_checkpoints.csv}.
+- Reproduce: bash calculation/new_structures/bands/zero-wall-collisions/run_pair_emission.sh; exact bigint control commands in report.
+- Code/data: calculation/new_structures/bands/zero-wall-collisions/{master_pair_emission.cpp,birth_integer_oracle.cpp,verify_pair_emission.py,verify_birth_snapshots.py,pair_emission_checkpoints.csv}.
 - Details and limitations: reports/AgentN12CollisionBirthKernel256.md; no all-k or self-healing claim.

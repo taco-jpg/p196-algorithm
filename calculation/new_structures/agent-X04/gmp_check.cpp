@@ -1,6 +1,6 @@
 // Independent GMP arbitrary-precision arithmetic, separate from digit-vector kernel.
-// Reproduce baseline: ./gmp_check calculation/new_structures/agent-N16/rows.txt 300 14000 20000 --single
-// Reproduce full quartet (short control): ./gmp_check calculation/new_structures/agent-N16/rows.txt 300 14000 2000
+// Reproduce baseline: ./gmp_check calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 20000 --single
+// Reproduce full quartet (short control): ./gmp_check calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 2000
 #include <gmp.h>
 #include <algorithm>
 #include <cassert>
@@ -29,7 +29,7 @@ static string zpump(string p){p.insert(p.begin()+p.size()/2,'A');return p;}
 static int zerorun(const string&p){int n=p.size(),i=n/2-1;if(n%2 && p[i+1]!='A')return 0;int cnt=0;while(i>=0&&p[i]=='A'){cnt++;i--;}return 2*cnt+(n%2);}
 static uint64_t FNV=1469598103934665603ULL;
 static void add(uint64_t x){FNV^=x;FNV*=1099511628211ULL;}
-int main(int argc,char**argv){string rows=argc>1?argv[1]:"calculation/new_structures/agent-N16/rows.txt";int q=argc>2?atoi(argv[2]):300,z=argc>3?atoi(argv[3]):14000,T=argc>4?atoi(argv[4]):20000;bool single=argc>5&&string(argv[5])=="--single";ifstream f(rows);if(!f)return 2;string hdr;getline(f,hdr);for(int j=0;j<8;j++)getline(f,B[j]);for(int j=0;j<8;j++)getline(f,W[j]);if(B[0].size()!=39||W[0].size()!=20)return 3;
+int main(int argc,char**argv){string rows=argc>1?argv[1]:"calculation/new_structures/bands/decimal-protected-exteriors/rows.txt";int q=argc>2?atoi(argv[2]):300,z=argc>3?atoi(argv[3]):14000,T=argc>4?atoi(argv[4]):20000;bool single=argc>5&&string(argv[5])=="--single";ifstream f(rows);if(!f)return 2;string hdr;getline(f,hdr);for(int j=0;j<8;j++)getline(f,B[j]);for(int j=0;j<8;j++)getline(f,W[j]);if(B[0].size()!=39||W[0].size()!=20)return 3;
  mpz_t x[4];for(int i=0;i<(single?1:4);i++){mpz_init(x[i]);auto s=seed(q+(i&1),z+(i>=2));if(mpz_set_str(x[i],s.c_str(),10))return 4;}
  int minpre=1000000,minzero=1000000;for(int t=0;t<=T;t++){
    string s[4],p[4];for(int i=0;i<(single?1:4);i++){s[i]=textnum(x[i]);p[i]=pairs(s[i]);}

@@ -8,7 +8,7 @@ from pathlib import Path
 if hasattr(sys, "set_int_max_str_digits"):
     sys.set_int_max_str_digits(0)
 ROOT = Path(__file__).resolve().parents[3]
-ROWS = ROOT / "calculation/new_structures/agent-N26/p8_rec0_rows.txt"
+ROWS = ROOT / "calculation/new_structures/boundaries/binary-emitter-seam-repair/p8_rec0_rows.txt"
 REC1 = ROOT / "calculation/decimal_frontier/lattice_formats/agent14_p8_rows.json"
 OUT = Path(__file__).resolve().parent / "daughters.json"
 

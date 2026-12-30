@@ -4,7 +4,7 @@
 ## Seed and mechanism
 Take the first 39 rooted exterior columns of the known decimal p8/rec0 lattice and c repeats of its 20 spatial-period columns; let A_c denote their phase-zero pair coefficients, least significant first. Instead of the plain final copy of the lattice block, append a 20-coefficient centre half-block
     R = [17,3,1,13,17,11,14,3,18,1,2,0,13,3,0,16,6,9,6,1].
-Let P_c = A_c ++ R ++ reverse(R) ++ reverse(A_c), and realize it as an ordinary decimal seed by digit pairs (min(P_i,9), P_i-min(P_i,9)). Seed length = 118+40c digits. All data are committed in calculation/new_structures/agent-N26/.
+Let P_c = A_c ++ R ++ reverse(R) ++ reverse(A_c), and realize it as an ordinary decimal seed by digit pairs (min(P_i,9), P_i-min(P_i,9)). Seed length = 118+40c digits. All data are committed in calculation/new_structures/boundaries/binary-emitter-seam-repair/.
 
 With *the same seed length*, the plain lattice-core control uses R_plain equal to the rec0 20-column phase-zero bulk. Replacing R_plain by R changes the first time the 39-column exterior departs from its prescribed p8 schedule:
     t_plain = 88c+92,     t_repaired = 88c+252
@@ -16,7 +16,7 @@ A seeded stochastic local search on these 20 centre coefficients with 39-column 
 For c=225, P_c determines an exactly specified 9,118-digit decimal positive integer. Ordinary GMP integer addition N <- N + decimal_reverse(N) confirms for each t=0..20000 that the integer is not a palindrome and the first 39 pair sums follow the 8-phase rooted exterior; digit length grows to 19,118. Even t has outer pair sum 17; odd t has leading/trailing decimal digits 1 and 7. The ordinary-integer FNV64 reproducibility hashes are step0 f25bf72a3ee4a6f1, step1000 13be423e820cd8df, step5000 b6d7ececfb299d3b, step10000 71e10db63f03c7c6, step20000 539c600da22a6c0. At t=20052 the first 39-column mismatch is seen at column 38 (same GMP checker). This step is NOT a palindrome claim after the shape stops matching.
 
 ## Reproduction from repository root
-    cd calculation/new_structures/agent-N26
+    cd calculation/new_structures/boundaries/binary-emitter-seam-repair
     g++ -std=c++17 -O3 -Wall -Wextra -Werror repair_gmp.cpp -lgmpxx -lgmp -o /tmp/n26_repair_gmp
     /tmp/n26_repair_gmp p8_rec0_rows.txt 225 20000 39 repair_core.txt
     /tmp/n26_repair_gmp p8_rec0_rows.txt 225 20060 39 repair_core.txt   # expected failure at t=20052

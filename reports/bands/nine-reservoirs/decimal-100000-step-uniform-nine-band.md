@@ -1,6 +1,6 @@
 # N23: 100,000-step decimal uniform family and exact counter thresholds
 
-**COMPUTED finite-horizon certificate**, not an infinite decimal Lychrel result, and not a Lean proof. The complete arithmetic soundness argument for the underlying two-ended decimal carry map is in reports/AgentN23ParametricDecimal20kBand.md and source calculation/new_structures/agent-N23/exterior_pump.cpp.
+**COMPUTED finite-horizon certificate**, not an infinite decimal Lychrel result, and not a Lean proof. The complete arithmetic soundness argument for the underlying two-ended decimal carry map is in reports/AgentN23ParametricDecimal20kBand.md and source calculation/new_structures/bands/nine-reservoir-transducer/exterior_pump.cpp.
 
 For any integer Q>=30037, let N0(Q) be the true decimal integer with most-significant-first digits 12, then Q copies of the two-digit string 99, then 34. The two-ended digit map computes every exterior independently of Q while an untouched symmetric central 9 band has length at least 2. It checks U_t != reverse(V_t) at t=0..100000, which proves N_t(Q) is not a palindrome. Its band length satisfies the exact affine law L_t(Q)=L_t(30037)+2(Q-30037). The complete computed 100,001-state path at Q30037 attains minimum L=2 at final step 100000. The final exteriors each have width 50,692; the final total number has 101,386 decimal digits. Observed event counts are gamma0=58692, gamma1=41308 and paired-boundary-9 trimming=49310. Total band consumption in 100000 steps is 60072 decimal digits, computed exactly by the transfer law.
 
@@ -27,7 +27,7 @@ Oracle 2 (new protected_thousands.cpp) stores the integer in base-1000 limbs, re
 
 ## One-command rerun
 
-    bash calculation/new_structures/agent-N23/reproduce_100k.sh
+    bash calculation/new_structures/bands/nine-reservoir-transducer/reproduce_100k.sh
 
 It compiles the previously committed exact two-wall transducer and base-10 digit-vector oracle plus the new independent base-1000 limb oracle; it checks all six horizon/threshold/checksum controls in threshold_100k.tsv, confirms failure to maintain L>=2 at each Q_min-1, and replays the complete genuine base-10 100000-step boundary seed in both independent arithmetic implementations. All input and source is in this repository; no Lean files are added. Repository-wide tools/verify.py --changed is unavailable in the current environment; the standalone controls were run.
 

@@ -26,7 +26,7 @@ At H=20,000, `20,000=147*136+8`, the first eight losses total eight, so `D(20,00
 
 ## Reproduction
 ```sh
-sh calculation/new_structures/agent-N10/run_guard.sh
+sh calculation/new_structures/bands/guarded-shell-pumping/run_guard.sh
 ```
 Regenerates phase data, executes the 4,800 symbolic and 3,840 genuine-integer checks, computes the exact 136-cycle loss, then independently replays the 41,318-digit seed for 20,000 steps in C++.
 

@@ -34,4 +34,4 @@ Separate independent C++17 ordinary decimal digit-list replay of seed 196: 20,00
 
 ## Reproduce
 
-From repository root: `bash calculation/new_structures/agent-N07/reproduce.sh`, requiring Python 3 and a C++17 compiler. No external dependencies, SAT solver, shell networking, or hidden data. The compact expected numeric results are in `results.json`. No source under `lean/`, no 196 proof, and no CLAIM of full-repository `tools/verify.py --changed` success (shell git DNS is unavailable in this environment).
+From repository root: `bash calculation/new_structures/automata/two-track-safety/reproduce.sh`, requiring Python 3 and a C++17 compiler. No external dependencies, SAT solver, shell networking, or hidden data. The compact expected numeric results are in `results.json`. No source under `lean/`, no 196 proof, and no CLAIM of full-repository `tools/verify.py --changed` success (shell git DNS is unavailable in this environment).

@@ -24,6 +24,6 @@ The result claims **all Q>=6016 for exactly 20,000 steps**. Q=6016 is the smalle
 
 ## Reproduce
 
-    bash calculation/new_structures/agent-N23/reproduce_parametric.sh
+    bash calculation/new_structures/bands/nine-reservoir-transducer/reproduce_parametric.sh
 
-This invokes the previously shipped independent two-engine 20k controls, the new 10k random edge tests, computes the parametric path for Q=6016/7000/7001/8000, checks tabulated hashes and replays the Q=6016 boundary with two independent arithmetic engines. Source, exact commands, and compact TSV data are under calculation/new_structures/agent-N23/. Full tools/verify.py --changed was not available without an HTTPS GitHub shell checkout, and no Lean files were added.
+This invokes the previously shipped independent two-engine 20k controls, the new 10k random edge tests, computes the parametric path for Q=6016/7000/7001/8000, checks tabulated hashes and replays the Q=6016 boundary with two independent arithmetic engines. Source, exact commands, and compact TSV data are under calculation/new_structures/bands/nine-reservoir-transducer/. Full tools/verify.py --changed was not available without an HTTPS GitHub shell checkout, and no Lean files were added.

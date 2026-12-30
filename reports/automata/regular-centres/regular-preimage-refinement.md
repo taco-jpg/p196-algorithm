@@ -12,7 +12,7 @@ Iterate `S[t,e,0]=U[t,e]` and
 
 `S[t,e,k+1] = U[t,e] intersection Pre_(gamma[t],e)(S[(t+1) mod 8, (e+gamma[t]) mod 2, k])`.
 
-Thus `S[t,e,k]` is the **exact language of all centred decimal pairwords of arbitrary length** whose first k reverse-add steps preserve the prescribed rooted exterior and nonpalindromicity. This statement is a PAPER PROOF by induction, conditional only on the already specified rooted exterior data; the implemented automata are complete and checked with actual base-10 numbers. The precise data and tested scope are `calculation/new_structures/agent-N02/preimage_depth6.json`.
+Thus `S[t,e,k]` is the **exact language of all centred decimal pairwords of arbitrary length** whose first k reverse-add steps preserve the prescribed rooted exterior and nonpalindromicity. This statement is a PAPER PROOF by induction, conditional only on the already specified rooted exterior data; the implemented automata are complete and checked with actual base-10 numbers. The precise data and tested scope are `calculation/new_structures/automata/regular-centre-preimages/preimage_depth6.json`.
 
 ## Exact completed computation
 
@@ -32,13 +32,13 @@ All 16 depth-6 DFAs have a reachable accepting cycle, so **each accepts infinite
 
 ## Independent validation
 
-`python3 calculation/new_structures/agent-N02/preimage_check.py` runs three independent controls:
+`python3 calculation/new_structures/automata/regular-centre-preimages/preimage_check.py` runs three independent controls:
 
 1. **18,480 random predecessor membership checks** for bases fixed at 10, all four parity/overflow modes and three independently specified target languages. Every NFA-determinized preimage answer agrees with direct integer place-value evaluation, independent of the transducer used to build the automaton.
 2. **96 literal decimal digit-list replay steps**: for each of 16 phase/parity languages at depth 6, reconstruct a positive number realizing its shortest pairword, then run six ordinary digit-list `N + reverse(N)` updates. Every phase matches the expected overflow and all 39 exterior pair coefficients on every step; initial numbers at each step are nonpalindromic.
 3. **16 unboundedness checks** for the exact depth-6 deterministic machines: all have an accepting cycle reachable from their start state (all return true), independently of any sampled length.
 
-`python3 calculation/new_structures/agent-N02/regular_preimage.py 6` recomputes all seven depth tables. Depth 7 was not completed in this result; no claim of stabilization, all-k survival for a *fixed* seed, or a decimal certificate is made. For the known base-9 all-length **positive** certificate control, run the separate `base9_control.py` from the preceding commit.
+`python3 calculation/new_structures/automata/regular-centre-preimages/regular_preimage.py 6` recomputes all seven depth tables. Depth 7 was not completed in this result; no claim of stabilization, all-k survival for a *fixed* seed, or a decimal certificate is made. For the known base-9 all-length **positive** certificate control, run the separate `base9_control.py` from the preceding commit.
 
 ## Constructive next step
 

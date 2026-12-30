@@ -106,7 +106,7 @@ force a naive single-letter parity guard onto the entire orbit.
 
 ## Reproduction
 
-    sh calculation/new_structures/agent-N08/run.sh
+    sh calculation/new_structures/automata/exact-palindrome-guard/run.sh
 
 The transducer script checks the original 3,230 fully enumerated
 palindromic words across bases 2,3,4,10,13; every canonical one-digit

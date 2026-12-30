@@ -29,7 +29,7 @@ This is an exact **single edge only**, not a finite temporal cycle. The period-4
 
 ## Reproduction
 From repository root:
-    python3 calculation/new_structures/agent-N01/reproduce.py
+    python3 calculation/new_structures/periodic/two-band-diagonal-pumping/reproduce.py
 Requires only Python 3 standard library. The code generates target data from the k=2 integer, then checks the full finite Boolean matrix semigroup and independent big integers at six more lengths. A repository-wide tools/verify.py run and Lean kernel check were not available in the sandbox; **no Lean verification is claimed**.
 
 ## Reproducibility correction

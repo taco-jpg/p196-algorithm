@@ -46,7 +46,7 @@ The attempted same-format extension through step16 fails consistently at the *fi
 ## Reproduction from the repository alone
 
 \`\`\`sh
-cd calculation/new_structures/agent-N03
+cd calculation/new_structures/automata/morphic-centre-bands
 python3 bridge_certificate.py bridge_witness.txt
 # Expected: ALL CHECKS PASSED ... 26 independent decimal whole-word tests
 \`\`\`

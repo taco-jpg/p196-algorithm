@@ -17,6 +17,6 @@ The first eight pair coefficients as phases t=0,...,7 are rows (one row per posi
 
 First prefix failure (k,t): (0,196), (1,316), (2,404), (3,492), (5,668), (10,1108), (20,1988), (50,4628), (100,9028), (224,19940), (225,20028), (226,20116). Every tested k>=1 satisfies t_failure=228+88k; for untested k this is a conjectural formula. At k225 the prefix breaks at t20028, which is NOT a palindrome claim. The construction supplies scale-dependent, long *finite* nonpalindromic orbits, not one infinite orbit.
 
-Reproduce from the repository root: bash calculation/new_structures/agent-N06/run_checks.sh (requires C++17 and GMP headers/libraries). This runs two independent full-step engines, the sample-width controls, the source SCC frontier matcher, and exact assertions. All reference data and checksums are in observations.json. No Lean result or infinite-time soundness theorem has been claimed.
+Reproduce from the repository root: bash calculation/new_structures/periodic/period-eight-renormalisation/run_checks.sh (requires C++17 and GMP headers/libraries). This runs two independent full-step engines, the sample-width controls, the source SCC frontier matcher, and exact assertions. All reference data and checksums are in observations.json. No Lean result or infinite-time soundness theorem has been claimed.
 
 **Next direction:** Seek a finite 88-time-step macro-edge that shifts the active interface by 20 spatial positions, *and* a central restart mechanism that survives scale contraction. Simply extrapolating the observed slope would be invalid.

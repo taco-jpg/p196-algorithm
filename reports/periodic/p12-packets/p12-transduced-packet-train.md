@@ -20,6 +20,6 @@ The concrete 820-step witness reveals the obstacle: packet widths grow as their 
 
 ## Exact reproduction and validation
 
-From repository root: `sh calculation/new_structures/agent-N21/run.sh`.
+From repository root: `sh calculation/new_structures/periodic/mixed-phase-packet-trains/run.sh`.
 
 packet_train.py implements only radix coefficient normalization and reflected pair sums; it asserts the first nonlinear time, full translation symmetry and all positions, writes a compact sample trace and checks coefficient bounds and reflection. check_bigint.py independently constructs the six canonical decimal integer seeds, computes N+int(str(N)[::-1]) for all six at each step, rejects any palindrome and checks the entire pairword against the first engine. This gives 6x820 independently checked integer transitions; trace.jsonl is an exact fixture checked with diff. No state cap or random sampling. Nothing here establishes an infinite decimal Lychrel number; a finite nonpalindromic run is not an existence proof.

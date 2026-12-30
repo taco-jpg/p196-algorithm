@@ -38,10 +38,10 @@ Both seeds underwent 20,000 independent ordinary-digit reverse-and-add steps (us
 ## Reproducibility
 
 From repo root:
-- python3 calculation/new_structures/agent-N28/mask_gauge.py
+- python3 calculation/new_structures/certificates/multiple-carry-loop-slots/mask_gauge.py
 - printf '9448\n' > /tmp/n28_a.seed
 - printf '9988\n' > /tmp/n28_b.seed
-- g++ -O3 -std=c++17 calculation/new_structures/agent-N28/replay_int.cpp -o /tmp/n28_digit_oracle
+- g++ -O3 -std=c++17 calculation/new_structures/certificates/multiple-carry-loop-slots/replay_int.cpp -o /tmp/n28_digit_oracle
 - /tmp/n28_digit_oracle /tmp/n28_a.seed 20000
 - /tmp/n28_digit_oracle /tmp/n28_b.seed 20000
 

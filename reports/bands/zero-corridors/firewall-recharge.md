@@ -37,7 +37,7 @@ Net matched width loss: 12020 (outer) and 11969 (central) over 20000 steps. This
 
 From the repository root:
 
-`python3 calculation/new_structures/agent-N25/run_recharge.py`
+`python3 calculation/new_structures/bands/carry-free-splicing-firewall/run_recharge.py`
 
 This compiles and executes `safe_scan.cpp` for 20,000 transitions, verifies every published checkpoint in `recharge.json`, calls `regen_check.py` for a positive ordinary Python big-integer local control, and reruns the two independent full-orbit engines in `run.py`. No external Python packages or Lean are required. Data are compact checkpoints, not a 20,000-line log.
 

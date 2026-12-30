@@ -59,7 +59,7 @@ A separate C++ implementation `ca_bounded_independent.cpp` constructs the N_0(h)
 Run from repository root:
 
 ```
-sh calculation/new_structures/agent-N15/run_bounded.sh
+sh calculation/new_structures/automata/dyadic-core-shielding/run_bounded.sh
 ```
 
 The runner regenerates and verifies the committed JSON evidence and executes the independent C++ digit-list checker, returning `AGENT_N15_15_STEP_ALL_LEVEL_LOCAL_CERT_PASS` and `INDEPENDENT_DECIMAL_BOUND_RUN_PASS`. This new **bounded-neutral transfer format** is a practical search ingredient for hierarchical bands. A future infinite proof would require a time-dependent renormalisation edge mapping one entire dyadic block to a next-scale template, preserving a nonpalindromic witness for *all* temporal blocks. No such infinite closure is established here.

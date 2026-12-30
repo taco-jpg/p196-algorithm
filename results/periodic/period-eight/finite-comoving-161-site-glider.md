@@ -5,7 +5,7 @@
 - First violation at t=19723: F(t)=57, F(t+88)=37, matched motif length 0. Front has reached the nonperiodic 39-site entrance.
 - This is an explicit finite co-moving 161-cell period-88 glider, a stricter structural observation than the F(t) translation alone in N06RenormBufferedP8.
 - Checked independently using arbitrary-precision GMP decimal integer arithmetic, complete pairwords at every sampled step, and original vector source control.
-- Reproduce: bash calculation/new_structures/agent-N06/glider/run_glider.sh
-- Sources: calculation/new_structures/agent-N06/glider/{gmp_glider.cpp,run_glider.sh,glider_observations.json}
+- Reproduce: bash calculation/new_structures/periodic/period-eight-renormalisation/glider/run_glider.sh
+- Sources: calculation/new_structures/periodic/period-eight-renormalisation/glider/{gmp_glider.cpp,run_glider.sh,glider_observations.json}
 - Full report: reports/N06CoMovingGlider161.md
 - Not claimed: a stable infinite glider, a closed central restart rule, a decimal Lychrel certificate, or a theorem about 196.

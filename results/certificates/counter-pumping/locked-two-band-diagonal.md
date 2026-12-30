@@ -4,5 +4,5 @@ For every integer k>=2, the exact 80-state two-ended carry-transducer certifies 
 The paired powers of the 20- and 48-column relations have preperiod 1, period 1, so checking k=2,3 proves the identity for **all** k>=2.
 The general finite-semigroup edge criterion has a **PAPER PROOF** in reports/AgentN01LockedTwoBandDiagonal.md; the explicit coefficients and checker are computational.
 No Lychrel number or infinite template cycle is claimed. The junction has NOT been shown to close, and no 20,000-step shape-preserving orbit was found.
-Reproduce: `python3 calculation/new_structures/agent-N01/reproduce.py` (Python standard library only).
-Files: calculation/new_structures/agent-N01/reproduce.py, calculation/new_structures/agent-N01/expected.json, reports/AgentN01LockedTwoBandDiagonal.md.
+Reproduce: `python3 calculation/new_structures/periodic/two-band-diagonal-pumping/reproduce.py` (Python standard library only).
+Files: calculation/new_structures/periodic/two-band-diagonal-pumping/reproduce.py, calculation/new_structures/periodic/two-band-diagonal-pumping/expected.json, reports/AgentN01LockedTwoBandDiagonal.md.

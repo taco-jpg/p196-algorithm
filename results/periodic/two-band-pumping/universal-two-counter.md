@@ -4,4 +4,4 @@
 - **COMPUTED:** universal finite-state checker accepts six edges, rejects any checker assertion mismatch; separate digit normalization and actual Python big-int replays k=5..20 agree.
 - The first 6-step clock returns bulk values (8,16), with run lengths changing from (k,k) to (k-5,k-2). This is a constructive *nonclosed* 2-counter effect, not a decimal Lychrel certificate.
 - No Lean verification or claim that this cycle can repeat indefinitely.
-- Proof/reproduction: [universal two counter](../../../reports/periodic/two-band-pumping/universal-two-counter.md); code `calculation/new_structures/agent-N19/unary_allk.py`; run `python3 calculation/new_structures/agent-N19/unary_allk.py` from repo root after first result.
+- Proof/reproduction: [universal two counter](../../../reports/periodic/two-band-pumping/universal-two-counter.md); code `calculation/new_structures/periodic/counter-synchronized-pumping/unary_allk.py`; run `python3 calculation/new_structures/periodic/counter-synchronized-pumping/unary_allk.py` from repo root after first result.

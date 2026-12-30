@@ -6,4 +6,4 @@
 - **PAPER PROOF:** any symmetric central run of the six-cycle even pair coefficients loses at most one core cell per step, regardless of outside carries or overflow.
 - **COMPUTED:** explicit decimal 44002-digit seed `9 8^22000 0^22000 1` survived 20,000 steps (20,001 nonpalindromic states) in *independent* direct C++ digit-vector and GMP arbitrary-precision integer replays; final 52,235 digits and central cycle halfwidth 15,411, exact matching checkpoints.
 - Not claimed: decimal Lychrel existence, infinite stability, Lean verification, or full all-k decision for the six-edge example.
-- Proof, limitations, data and commands: [counter synchronized six cycle](../../../reports/periodic/two-band-pumping/counter-synchronized-six-cycle.md); reproduction under `calculation/new_structures/agent-N19/`.
+- Proof, limitations, data and commands: [counter synchronized six cycle](../../../reports/periodic/two-band-pumping/counter-synchronized-six-cycle.md); reproduction under `calculation/new_structures/periodic/counter-synchronized-pumping/`.

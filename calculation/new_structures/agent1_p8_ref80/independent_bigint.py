@@ -6,7 +6,7 @@ import json, random, sys
 from pathlib import Path
 sys.set_int_max_str_digits(100000)
 ROOT = Path(__file__).resolve().parents[3]
-P = json.loads((ROOT/'calculation/new_structures/agent-N10/phase.json').read_text())
+P = json.loads((ROOT/'calculation/new_structures/bands/guarded-shell-pumping/phase.json').read_text())
 
 def source(half, mid=None):
     pair = half + ([] if mid is None else [mid]) + half[::-1]

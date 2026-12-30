@@ -20,9 +20,9 @@ The C++ program separately performs actual reverse-and-add using custom base-10^
 
 ## Exact reproduction
 
-python3 calculation/new_structures/agent-N30/test_periodic.py
-python3 calculation/new_structures/agent-N30/test_uniform_bulk.py
-c++ -O3 -std=c++17 calculation/new_structures/agent-N30/periodic_family.cpp -o /tmp/n30_periodic
+python3 calculation/new_structures/bands/adversarial-centre-cone/test_periodic.py
+python3 calculation/new_structures/bands/adversarial-centre-cone/test_uniform_bulk.py
+c++ -O3 -std=c++17 calculation/new_structures/bands/adversarial-centre-cone/periodic_family.cpp -o /tmp/n30_periodic
 /tmp/n30_periodic 5500 20000 1 0
 /tmp/n30_periodic 5500 20000 37 3
 /tmp/n30_periodic 5500 20000 123 9

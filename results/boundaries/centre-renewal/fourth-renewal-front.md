@@ -6,5 +6,5 @@
 - All 352 overflow steps have the expected alternating 1010 clock and all 39 exterior columns match their time phase in each replay.
 - C++ deterministic nonexhaustive beam checked 46,430 distinct U candidates at n=60 (beam=128, 12 rounds, RNG seed 777); no exhaustive or optimality assertion.
 - Reproduce: from calculation/new_structures/agent-X18 run g++ -O3 -std=c++17 beam.cpp -o beam && ./beam 60 128 12 777 && python3 replay.py.
-- Code/data: calculation/new_structures/agent-X18/{beam.cpp,replay.py,candidate.json}; lattice data imported from calculation/new_structures/agent-N18/lattice.txt.
+- Code/data: calculation/new_structures/agent-X18/{beam.cpp,replay.py,candidate.json}; lattice data imported from calculation/new_structures/bands/period-eight-renewal/lattice.txt.
 - **UNDECIDED:** a fourth renewal, an indefinitely replenishing centre, any decimal Lychrel number, and any Lean proof.

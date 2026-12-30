@@ -6,6 +6,6 @@ The new *partial-high-block* rational-polynomial checker proves 174 ordinary DEC
 Independent ordinary Python big-integer replay checks every complete numeral at q=0,1,2,10,50,100,250.
 At step 175 (qbase 50), the single-symbol insertion rule first fails: q=0 has local [88], q=1 has [98,89], an interacting carry front, not an exclusion of richer formats.
 A reproducible frontier table for qbase=45..60 shows first collision steps 157..212 and the local substitution.
-Code/data/reproduction: calculation/new_structures/agent-N23/ and bash calculation/new_structures/agent-N23/reproduce_corridor.sh.
+Code/data/reproduction: calculation/new_structures/bands/nine-reservoir-transducer/ and bash calculation/new_structures/bands/nine-reservoir-transducer/reproduce_corridor.sh.
 Derivation and exact scope: reports/AgentN23DecimalPartialRadixCorridor.md.
 No infinite decimal certificate, no proof about 196, no new Lychrel number, no Lean claim.

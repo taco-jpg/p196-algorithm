@@ -38,8 +38,8 @@ Suppose the first \(L\) mirrored coefficients of a finite decimal seed agree wit
 
 ## Reproduction
 
-Run \`bash calculation/new_structures/agent-N17/run.sh\` from repository root. Standalone:
-\`python3 calculation/new_structures/agent-N17/semica.py\`,
-\`g++ -O3 -std=c++17 calculation/new_structures/agent-N17/particle.cpp -o /tmp/n17p && /tmp/n17p 8000 20000\`,
-\`g++ -O3 -std=c++17 calculation/new_structures/agent-N17/independent_gmp.cpp -lgmp -o /tmp/n17g && /tmp/n17g 8000 20000 /tmp/n17g.csv\`.
+Run \`bash calculation/new_structures/periodic/nonstationary-wake-pumps/run.sh\` from repository root. Standalone:
+\`python3 calculation/new_structures/periodic/nonstationary-wake-pumps/semica.py\`,
+\`g++ -O3 -std=c++17 calculation/new_structures/periodic/nonstationary-wake-pumps/particle.cpp -o /tmp/n17p && /tmp/n17p 8000 20000\`,
+\`g++ -O3 -std=c++17 calculation/new_structures/periodic/nonstationary-wake-pumps/independent_gmp.cpp -lgmp -o /tmp/n17g && /tmp/n17g 8000 20000 /tmp/n17g.csv\`.
 Controls: \`/tmp/n17p 500 1000\`; changing \(h\) to 250/500/1000/2000 and extending time reproduces the finite-band erosion onset. \`samples.csv\` records the independent big-integer milestones. No external input files or packages other than a C++ compiler, Python 3 and GMP are required.

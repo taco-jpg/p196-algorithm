@@ -31,10 +31,10 @@ A separate test constructs 30,000 random 10-digit nonzero decimal numbers with r
 
 ## Code and exact commands
 
-`calculation/new_structures/agent-N24/carry_latch.py` contains the self-contained finite projected transducer, paper-theorem row checker, 30k physical controls, and the digit-list 20k physical carry-source replay. `carry_latch_evidence.json` records all checkpoints and final SHA. Source input is the existing `p8_hybrid_data.json` in the same directory. Reproduce from repo root:
+`calculation/new_structures/bands/hybrid-neutral-lattice/carry_latch.py` contains the self-contained finite projected transducer, paper-theorem row checker, 30k physical controls, and the digit-list 20k physical carry-source replay. `carry_latch_evidence.json` records all checkpoints and final SHA. Source input is the existing `p8_hybrid_data.json` in the same directory. Reproduce from repo root:
 
 ```sh
-cd calculation/new_structures/agent-N24
+cd calculation/new_structures/bands/hybrid-neutral-lattice
 python3 carry_latch.py p8_hybrid_data.json 20000 > /tmp/carry_latch_evidence.json
 python3 reproduce_p8.py 20000
 ```

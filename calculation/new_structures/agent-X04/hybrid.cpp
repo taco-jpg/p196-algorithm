@@ -1,6 +1,6 @@
 // X04: commuting zero and p8/m20 lattice insertions in genuine decimal RAA.
 // Reproduce: g++ -O3 -std=c++17 hybrid.cpp -o hybrid
-//            ./hybrid calculation/new_structures/agent-N16/rows.txt 300 14000 20000
+//            ./hybrid calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 20000
 #include <bits/stdc++.h>
 using namespace std;
 using D = vector<uint8_t>;
@@ -31,7 +31,7 @@ int zeroWidth(const D&p){int n=p.size(),i=n/2-1;if(n%2&&p[n/2]!=0)return 0;
 bool isPal(const D&d){for(int i=0;i<(int)d.size()/2;i++)if(d[i]!=d[d.size()-1-i])return false;return true;}
 uint64_t hashv=1469598103934665603ULL;
 void hashadd(uint64_t x){hashv^=x;hashv*=1099511628211ULL;}
-int main(int argc,char**argv){string file=argc>1?argv[1]:"calculation/new_structures/agent-N16/rows.txt";
+int main(int argc,char**argv){string file=argc>1?argv[1]:"calculation/new_structures/bands/decimal-protected-exteriors/rows.txt";
  int q=argc>2?atoi(argv[2]):300,z=argc>3?atoi(argv[3]):14000,T=argc>4?atoi(argv[4]):20000;
  if(q<1||z<4||T<0)return 2;ifstream f(file);if(!f)return 2;
  string hdr;getline(f,hdr);for(int j=0;j<8;j++)getline(f,B[j]);for(int j=0;j<8;j++)getline(f,W[j]);

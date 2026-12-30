@@ -67,7 +67,7 @@ The separate C++ source `renorm32_independent.cpp` does *not* use the symbolic p
 From the repo root run:
 
 ```
-sh calculation/new_structures/agent-N15/run_renorm32.sh
+sh calculation/new_structures/automata/dyadic-core-shielding/run_renorm32.sh
 ```
 
 The runner verifies the existing all-height bounded-neutral carry premise, regenerates the 240-state and 32-state tables exactly, compiles the independent integer checker, and prints both `DYADIC_SPATIAL_SUBSTITUTION_COMPOSITION_PASS` and `RENORM_ORDINARY_DECIMAL_PASS`.

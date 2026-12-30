@@ -36,7 +36,7 @@ Equivalently, a certificate checker can verify a finite *guarded spacetime prefi
 Reproduce from repo root:
 
 ~~~sh
-bash calculation/new_structures/agent-N11/shadow_reproduce.sh
+bash calculation/new_structures/bands/carry-shadow-zero-walls/shadow_reproduce.sh
 ~~~
 
 ## Exactly what breaks and constructive next step

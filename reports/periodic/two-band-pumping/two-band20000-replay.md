@@ -42,11 +42,11 @@ At t=20,000 the 20-band rooted intact run is [39,5494), whereas the 48-band long
 ## Reproduction
 From repository root, with no downloaded external data:
 
-    g++ -O3 -std=c++17 calculation/new_structures/agent-N01/replay20k.cpp -o /tmp/n01_replay
+    g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-diagonal-pumping/replay20k.cpp -o /tmp/n01_replay
     /tmp/n01_replay 500 20000
-    g++ -O3 -std=c++17 calculation/new_structures/agent-N01/replay_gmp20k.cpp -lgmpxx -lgmp -o /tmp/n01_gmp
+    g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-diagonal-pumping/replay_gmp20k.cpp -lgmpxx -lgmp -o /tmp/n01_gmp
     /tmp/n01_gmp 500 20000
-    g++ -O3 -std=c++17 calculation/new_structures/agent-N01/front_probe.cpp -o /tmp/n01_front
+    g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-diagonal-pumping/front_probe.cpp -o /tmp/n01_front
     /tmp/n01_front
 
-The first two print FNV64=3fc9680e7260649, and the final probe prints the nine-row CSV captured verbatim in calculation/new_structures/agent-N01/fronts.csv. All computations use deterministic, explicitly defined seed arrays. Local replay completed; repository-wide verify.py was not available, and Lean is not claimed.
+The first two print FNV64=3fc9680e7260649, and the final probe prints the nine-row CSV captured verbatim in calculation/new_structures/periodic/two-band-diagonal-pumping/fronts.csv. All computations use deterministic, explicitly defined seed arrays. Local replay completed; repository-wide verify.py was not available, and Lean is not claimed.

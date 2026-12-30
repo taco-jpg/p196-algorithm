@@ -6,5 +6,5 @@
 - The latest failure of this 44-step test in the entire ensemble is t=715, so 716 is sharp for this recorded class and horizon.
 - At step 800, 27 distinct head windows occur; the 361 seeds are not all the same head state.
 - Two independent exhaustive engines (literal digit vectors and GMP big integers) agree on counts, earliest-sharp onset, no-palindrome and overflow controls.
-- Reproduce: `bash calculation/new_structures/agent-N17/run_universe.sh`; code `universe.cpp`, `universe_gmp.cpp` in the same directory; details in [wake attractor361](../../../reports/periodic/spatial-20-gliders/wake-attractor361.md).
+- Reproduce: `bash calculation/new_structures/periodic/nonstationary-wake-pumps/run_universe.sh`; code `universe.cpp`, `universe_gmp.cpp` in the same directory; details in [wake attractor361](../../../reports/periodic/spatial-20-gliders/wake-attractor361.md).
 - **Not claimed:** any all-time glider, an infinite base-10 Lychrel number, an all-width basin, a bound beyond step 1500, or Lean verification.

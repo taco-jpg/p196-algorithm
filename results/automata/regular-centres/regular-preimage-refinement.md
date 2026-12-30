@@ -6,6 +6,6 @@ All 16 classes remain nonempty and have unbounded accepted lengths at depth 6. L
 An explicit two-sided carry preimage NFA plus subset determinization, regular intersection, and DFA minimization constructs the result exactly.
 Checks: 18,480 independent integer membership tests; 96 ordinary-decimal-digit replays of the depth-6 shortest witnesses; 16 accepted-cycle unboundedness checks.
 This is a finite-horizon growing-centre mechanism, not an infinite orbit, decimal Lychrel proof, or conclusion about 196.
-Code/data: `calculation/new_structures/agent-N02/{regular_preimage.py,preimage_check.py,preimage_depth6.json}`.
-Reproduce: `python3 calculation/new_structures/agent-N02/preimage_check.py` and `python3 calculation/new_structures/agent-N02/regular_preimage.py 6`.
+Code/data: `calculation/new_structures/automata/regular-centre-preimages/{regular_preimage.py,preimage_check.py,preimage_depth6.json}`.
+Reproduce: `python3 calculation/new_structures/automata/regular-centre-preimages/preimage_check.py` and `python3 calculation/new_structures/automata/regular-centre-preimages/regular_preimage.py 6`.
 Report: [regular preimage refinement](../../../reports/automata/regular-centres/regular-preimage-refinement.md).

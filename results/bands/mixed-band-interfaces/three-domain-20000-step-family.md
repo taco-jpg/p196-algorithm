@@ -5,5 +5,5 @@
 - All 20000 steps passed two independent arithmetic paths and three exact carry-loop pumping contracts; external nonpalindrome anchors survived each step.
 - Independent second C++ digit-list implementation: 20000 steps, identical final FNV64=5791061973543803658.
 - This proves at most a uniform finite 20000-step prefix for all k_j>=25000, via the PAPER PROOF pumping lemma; the centre never closes in a finite cycle.
-- Code: calculation/new_structures/agent-N28/long_pair_replay.cpp; controls: long_run_20k.json; independent replay_int.cpp and paired_pump.py already committed.
+- Code: calculation/new_structures/certificates/multiple-carry-loop-slots/long_pair_replay.cpp; controls: long_run_20k.json; independent replay_int.cpp and paired_pump.py already committed.
 - Full explanation: reports/AgentN28LongPump20000.md.

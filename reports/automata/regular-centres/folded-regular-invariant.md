@@ -38,10 +38,10 @@ The literal uncorrected splices, however, emit an expanding defect interval rath
 
 From repository root:
 
-    python3 calculation/new_structures/agent-N04/folded_transducer.py
-    python3 calculation/new_structures/agent-N04/phasefront_scan.py --output /tmp/n04_scan.json
-    python3 calculation/new_structures/agent-N04/independent_replay.py --output /tmp/n04_bigint.json
+    python3 calculation/new_structures/automata/folded-regular-invariants/folded_transducer.py
+    python3 calculation/new_structures/automata/folded-regular-invariants/phasefront_scan.py --output /tmp/n04_scan.json
+    python3 calculation/new_structures/automata/folded-regular-invariants/independent_replay.py --output /tmp/n04_bigint.json
 
-Exhaustive transducer control: b9 has 2,880 checked folded words with even n=2,4 and odd n=3,5; b10 has 3,960; each with all possible valid coefficients for n<=5. Separately 3,000 random words per base (lengths up to 201 digits), all checked against ordinary big-integer addition: zero disagreement in both suites. Both expected outputs and exact command summaries are in `calculation/new_structures/agent-N04/*.json`. Python standard library only.
+Exhaustive transducer control: b9 has 2,880 checked folded words with even n=2,4 and odd n=3,5; b10 has 3,960; each with all possible valid coefficients for n<=5. Separately 3,000 random words per base (lengths up to 201 digits), all checked against ordinary big-integer addition: zero disagreement in both suites. Both expected outputs and exact command summaries are in `calculation/new_structures/automata/folded-regular-invariants/*.json`. Python standard library only.
 
 **Claim scope:** exact formal arithmetic and decidable finite-state invariant criterion for arbitrary `b>=2`; a computed 380-seed uncorrected phase-splice diagnostic to 64 decimal steps; three 64-step independent big-integer controls. **NOT CLAIMED:** existence of a nonempty decimal closed language/DFA, proof that any candidate orbit is Lychrel, exhaustive glider search, or a universal phase-wall-speed theorem.

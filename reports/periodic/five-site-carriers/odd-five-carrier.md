@@ -36,7 +36,7 @@ Every row has an odd coefficient, every row avoids the carry-exception coefficie
 
 ## Concrete decimal integer and full checker
 
-Use previously published `B0` (39 coefficients) and `W0` (20 coefficients) from `calculation/new_structures/agent-N10/phase.json` (also explicitly included in `replay.cpp`, so the program can run without a data loader). Set `q=300, k=4200`, `L=B0 ++ W0^q`, and:
+Use previously published `B0` (39 coefficients) and `W0` (20 coefficients) from `calculation/new_structures/bands/guarded-shell-pumping/phase.json` (also explicitly included in `replay.cpp`, so the program can run without a data loader). Set `q=300, k=4200`, `L=B0 ++ W0^q`, and:
 
 ```
 P0 = L ++ V0^(2*k) ++ reverse(L).

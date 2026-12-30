@@ -181,7 +181,7 @@ def main():
     base9_control()
     base50_control()
     p8 = json.loads(
-        (ROOT/'calculation/new_structures/agent-N10/phase.json').read_text())
+        (ROOT/'calculation/new_structures/bands/guarded-shell-pumping/phase.json').read_text())
     assert p8['gammas'] == [1,0,1,0,1,0,1,0]
     assert sum(p8['W0']) % 9 == 0
     decimal_control('DECIMAL_P8_M20_REC0_CLOCK_CONTROL_PASS',8,20,p8['gammas'],

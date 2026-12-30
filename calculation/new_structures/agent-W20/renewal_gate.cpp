@@ -1,8 +1,8 @@
 // Agent-W20: a programmable third-renewal gate in the decimal p8 / m20 centre.
 // From repository root:
 // g++ -std=c++17 -O3 calculation/new_structures/agent-W20/renewal_gate.cpp -o /tmp/w20_gate
-// /tmp/w20_gate scan calculation/new_structures/agent-N18/lattice.txt
-// /tmp/w20_gate long calculation/new_structures/agent-N18/lattice.txt 240 20000
+// /tmp/w20_gate scan calculation/new_structures/bands/period-eight-renewal/lattice.txt
+// /tmp/w20_gate long calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 20000
 // Ordinary digit operations and coefficient operations are separate implementations.
 #include <array>
 #include <algorithm>

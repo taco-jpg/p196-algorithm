@@ -7,7 +7,7 @@ Aperiodic Fibonacci/Thue–Morse macro word AB/BA (length 189 each) is included.
 COMPUTED controls: 26 independent ordinary decimal digit-list replays, including >22,000-digit seeds, plus two corrupted-input rejects.
 In those 26 controls, attempted same-format renewal fails at step 16 at first new centre column k=h+1; longer centre formats remain UNDECIDED.
 Does **not** establish an infinite decimal Lychrel orbit; no complete 20,000-step centre certificate.
-Witness: `calculation/new_structures/agent-N03/bridge_witness.txt`.
-Independent checker: `calculation/new_structures/agent-N03/bridge_certificate.py`.
+Witness: `calculation/new_structures/automata/morphic-centre-bands/bridge_witness.txt`.
+Independent checker: `calculation/new_structures/automata/morphic-centre-bands/bridge_certificate.py`.
 Details and finite-state soundness argument: [morphic centre bridge](../../../reports/automata/substitution-centres/morphic-centre-bridge.md).
-Run: `cd calculation/new_structures/agent-N03 && python3 bridge_certificate.py bridge_witness.txt`.
+Run: `cd calculation/new_structures/automata/morphic-centre-bands && python3 bridge_certificate.py bridge_witness.txt`.

@@ -4,7 +4,7 @@
 - For the same symmetric central core and `k=300,301` copies of `W_0`, exact `P_t(301)=I_t(P_t(300))` holds for **all t=0..20000**, not just for a prefix.
 - Independent C++ digit-list additions compare all 342,382,118 coefficients of the larger orbit (empty core); three other central cores independently pass.
 - Independent Python arbitrary-precision integer reversal verifies full-word pumping for `t=0..1000`.
-- Reproduction: `sh calculation/new_structures/agent-N10/run_pump.sh`.
-- Code `pump.cpp`, `pump_bigint.py` and earlier deterministic phase data share `calculation/new_structures/agent-N10/`.
+- Reproduction: `sh calculation/new_structures/bands/guarded-shell-pumping/run_pump.sh`.
+- Code `pump.cpp`, `pump_bigint.py` and earlier deterministic phase data share `calculation/new_structures/bands/guarded-shell-pumping/`.
 - Detailed soundness and limitations: [decimal pump commutation20000](../../../reports/bands/guarded-shells/decimal-pump-commutation20000.md).
 - **Not claimed:** an all-time commutation theorem, a periodic centre, or a decimal Lychrel certificate.

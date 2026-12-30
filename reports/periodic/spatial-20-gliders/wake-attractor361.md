@@ -17,10 +17,10 @@ Define front f_t as in the previous report. For **every** pair (a,b) and **every
 Reproduce from repository root:
 
 ```bash
-bash calculation/new_structures/agent-N17/run_universe.sh
+bash calculation/new_structures/periodic/nonstationary-wake-pumps/run_universe.sh
 ```
 
-On systems without GMP headers/library, the digit-list engine alone runs via `g++ -O3 -std=c++17 calculation/new_structures/agent-N17/universe.cpp -o /tmp/n17-universe && /tmp/n17-universe`, but that alone does not reproduce the independent validation.
+On systems without GMP headers/library, the digit-list engine alone runs via `g++ -O3 -std=c++17 calculation/new_structures/periodic/nonstationary-wake-pumps/universe.cpp -o /tmp/n17-universe && /tmp/n17-universe`, but that alone does not reproduce the independent validation.
 
 ## What this redirects
 

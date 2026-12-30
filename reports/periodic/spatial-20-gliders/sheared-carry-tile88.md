@@ -21,14 +21,14 @@ Compute each gate for BOTH Seed A and Seed B, thus eight bits at every time. The
 
 For every integer t=1000..20000, calculate all eight gate bits from a full decimal carry scan and compare them against the corresponding gate at t-88. **All eight agree in each of the 19,001 comparisons**, for a total of **152,008** checked bit equalities and zero violations. Independently verify that the window front moves `f(t)=f(t-88)-20`, its two digit arrays gain 44 digits, and the complete digit-window source and target coincide as shown in the preceding `AgentN13ShearedDigitGlider88` result.
 
-The measured phase-0..87 eight-bit gate table is committed as `calculation/new_structures/agent-N13/carry88.csv`. Gate column order: `lowA, lowB, highA, highB, lowEndA, lowEndB, highEndA, highEndB`; the phase origin is time t=1000. In exactly **49 out of 88 phases** the high incoming bits of orbit A and B differ. Therefore the contract is nontrivial: an internal perturbation affects the high-side carry schedule, yet its whole moving boundary state is 88-periodic in the finite test. The low incoming bits are equal between orbits, consistent with their common outer prefix.
+The measured phase-0..87 eight-bit gate table is committed as `calculation/new_structures/periodic/spatial-twenty-gliders/carry88.csv`. Gate column order: `lowA, lowB, highA, highB, lowEndA, lowEndB, highEndA, highEndB`; the phase origin is time t=1000. In exactly **49 out of 88 phases** the high incoming bits of orbit A and B differ. Therefore the contract is nontrivial: an internal perturbation affects the high-side carry schedule, yet its whole moving boundary state is 88-periodic in the finite test. The low incoming bits are equal between orbits, consistent with their common outer prefix.
 
 The primary C++17 checker performs full ordinary base-ten digit-list iteration through step 20000, recomputes carries from scratch and compares all eight bits to a ring of 88 previous states. The independent Python script constructs both starting integers from pair coefficients and uses native arbitrary-precision `int` reverse-and-add through step 2000. It independently rebuilds the carry state from the decimal representation, checks 8*1001=8008 carry equalities on t=1000..2000 and produces its own 88-row phase table. Both table outputs are byte-identical to `carry88.csv`. No C++ step function or external seed data is imported into the Python checker.
 
 Reproduce in any checkout of the repository:
 
 ```sh
-bash calculation/new_structures/agent-N13/carry_tile_run.sh
+bash calculation/new_structures/periodic/spatial-twenty-gliders/carry_tile_run.sh
 ```
 
 The runner compiles `carry_tile.cpp`, asserts the full 20,000-step primary tally, runs `carry_tile_independent.py`, compares the two 88-row outputs byte-for-byte, and compares both to the committed `carry88.csv`. Success is printed only as `AGENT_N13_88_PHASE_CARRY_TILE_REPLAY_PASS`.

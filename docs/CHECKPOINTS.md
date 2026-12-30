@@ -99,10 +99,10 @@ The changed print expressions were executed in isolation and their output matche
 
 | File | Original SHA-256 | Repaired SHA-256 |
 | --- | --- | --- |
-| [trace.jsonl](../calculation/new_structures/agent-N21/trace.jsonl) | `14de720750619b329185b965d1167ec7580f46b81dd44c45c620700b73c1a8c8` | `e275107524f2e4b7a93bac659c3960d2603357ae411e03b66f6f3e3b0304feb2` |
-| [packet_train.py](../calculation/new_structures/agent-N21/packet_train.py) | `0ab19ca3130b07b0cde3fab852f6c401e748944b8946d615ccf2ca9a5ae36949` | `6ccd1f319200c327709f265c922231334ef200386573e83e75bb21fa1340de38` |
-| [binary_trace.jsonl](../calculation/new_structures/agent-N21/binary_trace.jsonl) | `1f6882e4f993683f84cdd7a602ae05e28d1ed8bfbe27a27e3443994e22071446` | `8b0948b8d8fa9f479e4f7b0da7a8b06ae3e3dd77ce7086676931183820a9bd2c` |
-| [binary_scattering.py](../calculation/new_structures/agent-N21/binary_scattering.py) | `f699549743734a800347dca66e871749ec48dc0a8b2cf0f918f81c2bfd5480c3` | `6300954c39397cde4c2fabee18ca6dbdf91d9f1d72ff535a65d86e1c1c9d27c0` |
+| [trace.jsonl](../calculation/new_structures/periodic/mixed-phase-packet-trains/trace.jsonl) | `14de720750619b329185b965d1167ec7580f46b81dd44c45c620700b73c1a8c8` | `e275107524f2e4b7a93bac659c3960d2603357ae411e03b66f6f3e3b0304feb2` |
+| [packet_train.py](../calculation/new_structures/periodic/mixed-phase-packet-trains/packet_train.py) | `0ab19ca3130b07b0cde3fab852f6c401e748944b8946d615ccf2ca9a5ae36949` | `6ccd1f319200c327709f265c922231334ef200386573e83e75bb21fa1340de38` |
+| [binary_trace.jsonl](../calculation/new_structures/periodic/mixed-phase-packet-trains/binary_trace.jsonl) | `1f6882e4f993683f84cdd7a602ae05e28d1ed8bfbe27a27e3443994e22071446` | `8b0948b8d8fa9f479e4f7b0da7a8b06ae3e3dd77ce7086676931183820a9bd2c` |
+| [binary_scattering.py](../calculation/new_structures/periodic/mixed-phase-packet-trains/binary_scattering.py) | `f699549743734a800347dca66e871749ec48dc0a8b2cf0f918f81c2bfd5480c3` | `6300954c39397cde4c2fabee18ca6dbdf91d9f1d72ff535a65d86e1c1c9d27c0` |
 
 ## X11 replay syntax repair
 

@@ -20,6 +20,6 @@ Independent numerical control is plain Python arbitrary-precision decimal arithm
 
 Reproduce from repository root with Python 3 and no external dependencies:
 
-    sh calculation/new_structures/agent-N21/run_binary.sh
+    sh calculation/new_structures/periodic/mixed-phase-packet-trains/run_binary.sh
 
 The runner compares all nine rows with the exact binary_trace.jsonl fixture and executes the bigint checker. This is finite exact computation, not an exhaustive search beyond the nine ordered pairs and the 900-step validation horizon. A possible next constructive direction is to seek symbols whose collision OUTPUT returns to the same finite alphabet, with bounded packet widths and nondecreasing periodic gaps. The present A/B/C symbols do not demonstrate that property.

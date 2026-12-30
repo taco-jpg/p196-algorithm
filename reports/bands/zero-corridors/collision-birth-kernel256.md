@@ -10,12 +10,12 @@ All 256 pairs are identical under this padding through t=D_k-1; no length gap ch
 The initial gap length is NOT a monotone collision clock: for k=3, the shorter-gap seed has collision at step 51470 while the longer-gap seed collides at 51468; nevertheless their first difference at step 51469 is precisely two central positions at offsets [-1,0]. A different mechanism occurs for k=12: the first difference is three central positions [0,1,2] at step 51483, after the earlier collision t51482. Both are exact local changes in real decimal integers. The 256 cases therefore support a **small birth-kernel** view: a macroscopic zero corridor may disappear and inject a bounded local defect while distant exterior coefficients are still synchronized. They do not prove an eventual stationary glider or stable finite-state propagation: the N12 postcollision wave from k0/1 previously expanded to radius 3239 by t60000.
 
 ## Exact reproduction and independent controls
-From repo root, run `bash calculation/new_structures/agent-N12/run_pair_emission.sh`. It compiles the master transfer and the new `master_pair_emission.cpp`, generates all 257 master collision rows and 256 pair-birth rows, and independently checks counts, cross-table collision equality, all peripheral equality flags, and SHA256 `8e9e43633153ca7993bcd486e258acbcc8b4fee2e0a7109706f5fdceee28004a`. Expected output: `PAIR_EMISSION_ALL_256_PASS birth2=242 birth3=14 lag1to5`.
+From repo root, run `bash calculation/new_structures/bands/zero-wall-collisions/run_pair_emission.sh`. It compiles the master transfer and the new `master_pair_emission.cpp`, generates all 257 master collision rows and 256 pair-birth rows, and independently checks counts, cross-table collision equality, all peripheral equality flags, and SHA256 `8e9e43633153ca7993bcd486e258acbcc8b4fee2e0a7109706f5fdceee28004a`. Expected output: `PAIR_EMISSION_ALL_256_PASS birth2=242 birth3=14 lag1to5`.
 
 Independent real-integer controls do NOT use digit-array carry arithmetic. They start with the *literal original 52k-digit seeds*, execute each actual reverse+add step using arithmetic on base-10^9 integer limbs, assert every state nonpalindromic, and output the requested exact integers. To regenerate the two birth cases:
 
 ```sh
-cd calculation/new_structures/agent-N12
+cd calculation/new_structures/bands/zero-wall-collisions
 g++ -std=c++17 -O3 birth_integer_oracle.cpp -o /tmp/n12_birth_oracle
 /tmp/n12_birth_oracle 31003 51469 > /tmp/n12_31003_51469.txt
 /tmp/n12_birth_oracle 31004 51469 > /tmp/n12_31004_51469.txt

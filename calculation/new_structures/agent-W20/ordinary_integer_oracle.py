@@ -3,7 +3,7 @@
 
 Run from repository root:
     python3 calculation/new_structures/agent-W20/ordinary_integer_oracle.py \
-        calculation/new_structures/agent-N18/lattice.txt
+        calculation/new_structures/bands/period-eight-renewal/lattice.txt
 """
 import sys
 sys.set_int_max_str_digits(0)

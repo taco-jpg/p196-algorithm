@@ -34,7 +34,7 @@ Let `S(P)` be the integer sum of all coefficient entries of P. For any canonical
 A separately implemented Python program constructs a **canonical positive decimal integer** with the complete symmetric pairword P, checks its actual pairword by ordinary decimal digit reversal, then performs 240 independent true-integer reverse-add steps. It uses J=(2,2), U=(9,8,10), C=(0), eight independent widths q=20/40/80/160, k=80/240; source mod11 is zero, the actual overflow count is 60, and returned word and hypothesized positive-growth target have identical length and mod9 coefficient mass. But each comparison still has **461** incorrect coefficients, first at index `9q−8`, before the W/U junction. Thus no candidate return is claimed.
 
 Reproduce from repository root:
-`python3 calculation/new_structures/agent-N09/p12_joint240_gate.py`.
+`python3 calculation/new_structures/automata/backward-safety-synthesis/p12_joint240_gate.py`.
 
 ## Research consequence and single missing lemma
 

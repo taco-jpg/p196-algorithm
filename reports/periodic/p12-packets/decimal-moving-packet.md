@@ -15,6 +15,6 @@ This validates an interior mechanism only, not a global symbolic template or ete
 
 ## Reproduce
 ```sh
-python3 calculation/new_structures/agent-N05/phase_packet.py --steps 1000 --band 3000 --x 1008 --phase 2 --patch 8,8,4,16 > /tmp/n05-packet.json
+python3 calculation/new_structures/periodic/period-twelve-packets/phase_packet.py --steps 1000 --band 3000 --x 1008 --phase 2 --patch 8,8,4,16 > /tmp/n05-packet.json
 ```
 The compact output baseline `packet_samples.json` records (step, changed sites, left offset, right offset), including every 24th step and the endpoint. No external packages are required.

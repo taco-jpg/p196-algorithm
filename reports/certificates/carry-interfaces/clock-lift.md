@@ -27,11 +27,11 @@ A genuine initial integer **110102959969697** has the stored strip as its first 
 ## Reproduction and next construction
 Run from repo root:
 \`\`\`
-python3 calculation/new_structures/agent-N14/generate.py > /tmp/n14-witness.txt
-diff -u calculation/new_structures/agent-N14/decimal_p72_w5.txt /tmp/n14-witness.txt
-python3 calculation/new_structures/agent-N14/independent_check.py
-python3 calculation/new_structures/agent-N14/transfer.py
-g++ -O3 -std=c++17 calculation/new_structures/agent-N14/replay20k.cpp -o /tmp/n14-replay
+python3 calculation/new_structures/certificates/carry-interface-clock-lifts/generate.py > /tmp/n14-witness.txt
+diff -u calculation/new_structures/certificates/carry-interface-clock-lifts/decimal_p72_w5.txt /tmp/n14-witness.txt
+python3 calculation/new_structures/certificates/carry-interface-clock-lifts/independent_check.py
+python3 calculation/new_structures/certificates/carry-interface-clock-lifts/transfer.py
+g++ -O3 -std=c++17 calculation/new_structures/certificates/carry-interface-clock-lifts/replay20k.cpp -o /tmp/n14-replay
 /tmp/n14-replay 110102959969697 20000
 \`\`\`
 Expected: diff empty; independent PASS; transfer PASS (clock lift 2 and sixth-column horizon 10); \`first_pal=-1 nonpal_checked=20001 last_digits=8279\`.

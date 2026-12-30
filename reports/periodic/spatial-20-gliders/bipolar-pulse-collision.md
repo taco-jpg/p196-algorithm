@@ -35,7 +35,7 @@ The experiment is constructive data for a three-interface format: an outward pul
 One command from any repository root:
 
 ```sh
-bash calculation/new_structures/agent-N13/pulse_run.sh
+bash calculation/new_structures/periodic/spatial-twenty-gliders/pulse_run.sh
 ```
 
 On success this prints `AGENT_N13_BIPOLAR_PULSE_COLLISION_PASS`. The source, independent checker, full data generator and exact keyframes are all committed in the same result; no internet access or precomputed hidden files are necessary. The uncommitted full dense table is regenerated, not assumed. Python 3.11+ and a C++17 compiler are required.

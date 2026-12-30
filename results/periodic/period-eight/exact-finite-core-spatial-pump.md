@@ -5,7 +5,7 @@
 - First core mismatch occurs at t=11+88L; first frontier-translation mismatch at t=12+88L, for all listed tested L.
 - L=224 versus L=225: 19,723 consecutive identical full cores; at t=19,000 each core has 9,068 coefficients.
 - Direct digit-vector replay and independent GMP integer arithmetic both confirm the formula for each listed L; mutated-centre negative control fails at t=0.
-- Reproduce: bash calculation/new_structures/agent-N06/pump/run_pump.sh.
-- Source: calculation/new_structures/agent-N06/pump/{pump_pairs.cpp,gmp_pump.cpp,run_pump.sh,pump_observations.json}.
+- Reproduce: bash calculation/new_structures/periodic/period-eight-renormalisation/pump/run_pump.sh.
+- Source: calculation/new_structures/periodic/period-eight-renormalisation/pump/{pump_pairs.cpp,gmp_pump.cpp,run_pump.sh,pump_observations.json}.
 - Report: reports/N06SpatialPumpExactCores.md.
 - Not claimed: universal all-L pumping theorem, a closed macro-edge, any infinite decimal Lychrel orbit, or any result about 196.

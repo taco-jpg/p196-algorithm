@@ -1,6 +1,6 @@
 // Independent ordinary decimal arbitrary-precision replay for agent-W20.
 // g++ -std=c++17 -O3 calculation/new_structures/agent-W20/independent_gmp.cpp -lgmpxx -lgmp -o /tmp/w20_gmp
-// /tmp/w20_gmp calculation/new_structures/agent-N18/lattice.txt 240 20000
+// /tmp/w20_gmp calculation/new_structures/bands/period-eight-renewal/lattice.txt 240 20000
 #include <gmpxx.h>
 #include <algorithm>
 #include <cstdint>

@@ -5,5 +5,5 @@ The ten accepted languages are nonempty, contain an odd coefficient in every wor
 Independent ordinary integer and digit-list replay agree at all 70 tested edges (7 band widths x 10 phases).
 This is a positive CONTROL of a new, more flexible certificate format, not a discovery of a new base-9 Lychrel number.
 No base-10 certificate, 196 proof, or new Lean theorem is claimed.
-Code and expected data: `calculation/new_structures/agent-N07/b9_phase_control.py`, `b9_phase_expected.json`; reproduce with `b9_phase_reproduce.sh`.
+Code and expected data: `calculation/new_structures/automata/two-track-safety/b9_phase_control.py`, `b9_phase_expected.json`; reproduce with `b9_phase_reproduce.sh`.
 Proof explanation: [phase dfa control](../../../reports/automata/regular-centres/phase-dfa-control.md).

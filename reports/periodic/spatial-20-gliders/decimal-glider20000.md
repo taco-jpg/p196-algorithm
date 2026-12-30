@@ -25,7 +25,7 @@ Continuing the **same** seed beyond 20,000 steps, the **first exterior failure o
 ## Reproduce using tracked repository data
 
 ```sh
-sh calculation/new_structures/agent-N02/glider_run.sh
+sh calculation/new_structures/automata/regular-centre-preimages/glider_run.sh
 ```
 
 This compiles `glider_replay.cpp` with `g++ -O3 -std=c++17 -lgmpxx -lgmp` (GNU GMP development libraries required), runs the independently coded pure-Python integer tests for all `q=1..19` plus `q=30`, and runs the full GMP + schoolbook digit check through the 20,068th exterior failure for `q=228`, verifying the 20,000-step checkpoints. The script ends `N02_GMP_20000_STEPS_AND_20068_FRONT_BREAK_PASS`. Compact regression expectations are in `glider_data.json`. The C++ code is fully self-contained; the independent Python script reads the original tracked `p8_scc.txt` at runtime. The long run was executed locally in both 20,000-step and 20,090-step modes, and the complete integrated reproduction script passed in a synthetic checkout with byte-equivalent first-SCC input. No Lean modules are added. The full project `tools/verify.py --changed` was unavailable because no checked-out repository/toolchain exists locally; this does not imply the full verifier passed.

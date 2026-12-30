@@ -3,7 +3,7 @@
 > **Formalization update (2026-12-23): PARTIALLY FORMALIZED.** The existing [P8UniversalPump registry](../../../lean/registry.d/P8UniversalPump.json) and [proof map](../../periodic/period-eight/universal-insertion-and-return-criterion.md) cover the exact actual one-step normalization/pairword theorem and a conditional raw-return lift. Finite control counts remain computational, and no returning centre is supplied. The original pre-conversion note below is retained as history; its statement that no Lean formalization was committed is superseded for this exact subset.
 
 
-**Label: PAPER PROOF.** Scope: all arbitrary palindromic central coefficient words and all spatial band-copy counts r>=1, for the eight specific phase words already recorded in `calculation/new_structures/agent-N10/phase.json`. This is a **new local certificate format**, not a decimal Lychrel certificate. Finite arithmetic is independently COMPUTED.
+**Label: PAPER PROOF.** Scope: all arbitrary palindromic central coefficient words and all spatial band-copy counts r>=1, for the eight specific phase words already recorded in `calculation/new_structures/bands/guarded-shell-pumping/phase.json`. This is a **new local certificate format**, not a decimal Lychrel certificate. Finite arithmetic is independently COMPUTED.
 
 ## Theorem (all centres, all repetitions)
 Work in base 10 with palindromic pair-coefficient words (alphabet 0..18), least-significant position first. Let `B_t` (length 39) and `W_t` (length 20) be the eight phase words in `phase.json`, indexed t modulo eight. Let `T(P)` denote the pairword of the decimal carry-normalized value `val(P)`, allowing a terminal overflow. For arbitrary finite palindromic `C` and every r>=1, put
@@ -36,7 +36,7 @@ The independent formal-symbol engine `symbolic_pump.py` implements the full norm
 
 Reproduce both from the repository:
 ```sh
-sh calculation/new_structures/agent-N10/run_universal.sh
+sh calculation/new_structures/bands/guarded-shell-pumping/run_universal.sh
 ```
 No external packages; deterministic phase data committed previously. New source: `symbolic_pump.py`, `random_pump_control.py`, `run_universal.sh`.
 

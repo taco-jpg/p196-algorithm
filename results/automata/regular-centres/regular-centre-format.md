@@ -7,5 +7,5 @@ Positive control: the existing base-9 lattice rec0, 40 exact unbounded-word DFA 
 Decimal p8 rec0: one cut-carry bit gives full one-step 39-digit exterior preservation under explicit phase-dependent charge choices but does not close after two steps.
 Explicit 80->81->81 digit decimal replay first disagrees with the expected second-step exterior at index 38.
 No decimal Lychrel number, no assertion about 196, no Lean-verified claim.
-Reproduce: `python3 calculation/new_structures/agent-N02/carry_relation.py`, `python3 calculation/new_structures/agent-N02/independent_digit_check.py`, `python3 calculation/new_structures/agent-N02/base9_control.py`, `python3 calculation/new_structures/agent-N02/decimal_cut_probe.py`.
-Details: [regular centre format](../../../reports/automata/regular-centres/regular-centre-format.md); code and deterministic fixture under `calculation/new_structures/agent-N02/`.
+Reproduce: `python3 calculation/new_structures/automata/regular-centre-preimages/carry_relation.py`, `python3 calculation/new_structures/automata/regular-centre-preimages/independent_digit_check.py`, `python3 calculation/new_structures/automata/regular-centre-preimages/base9_control.py`, `python3 calculation/new_structures/automata/regular-centre-preimages/decimal_cut_probe.py`.
+Details: [regular centre format](../../../reports/automata/regular-centres/regular-centre-format.md); code and deterministic fixture under `calculation/new_structures/automata/regular-centre-preimages/`.

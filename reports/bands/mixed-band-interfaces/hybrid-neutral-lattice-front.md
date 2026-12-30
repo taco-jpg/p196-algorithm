@@ -35,7 +35,7 @@ A proposed state consists of temporal phase `t mod p`, a finite root `B_t`, a le
 From the repository root:
 
 ```
-cd calculation/new_structures/agent-N24
+cd calculation/new_structures/bands/hybrid-neutral-lattice
 python3 replay_bigint.py hybrid_data.json 20000 > bigint.json
 python3 replay_digitlist.py hybrid_data.json 20000 > digitlist.json
 python3 small_probe.py hybrid_data.json

@@ -4,5 +4,5 @@
 Independent full base-10^9 big-integer replays agree with every envelope and are nonpalindromic at all 20,001 stages for centres 0, 3^37, and 9^123. Independent randomized Python checks: 198,000.
 **Scope:** Finite-horizon all-centres result only; NOT an infinite Lychrel proof, NOT Lean-verified, NOT specific to 196. This is a new nondeterministic-mask format, not a repeat of the earlier shrinking concrete cone.
 Proof and soundness: reports/AgentN30TaintEnvelope.md.
-Reproduce: python3 calculation/new_structures/agent-N30/test_taint.py ; c++ -O3 -std=c++17 calculation/new_structures/agent-N30/taint_family.cpp -o /tmp/n30_taint && /tmp/n30_taint 5800 20000 37 3.
-Data: calculation/new_structures/agent-N30/taint_20000.json.
+Reproduce: python3 calculation/new_structures/bands/adversarial-centre-cone/test_taint.py ; c++ -O3 -std=c++17 calculation/new_structures/bands/adversarial-centre-cone/taint_family.cpp -o /tmp/n30_taint && /tmp/n30_taint 5800 20000 37 3.
+Data: calculation/new_structures/bands/adversarial-centre-cone/taint_20000.json.

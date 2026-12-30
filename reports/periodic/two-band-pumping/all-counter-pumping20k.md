@@ -27,7 +27,7 @@ All bulk coefficient values are EVEN. The independent digit checker bulk20k_pump
 ## Complete reproducibility
 Run from repo root:
 
-    bash calculation/new_structures/agent-N19/run_allq.sh
+    bash calculation/new_structures/periodic/counter-synchronized-pumping/run_allq.sh
 
 The runner compiles the direct digit-vector base engine, generates all 20001 reference trace rows, checks all 12 matrix/carry identities and 20000 aligned overlaps, then literally evolves the seeds k=15000 and k=15001 through all 20001 states, deleting one extra coefficient from each bulk and comparing the ENTIRE folded pairword; it checks minimum odd count 2. It also runs an independent q=2 finite arithmetic control. Local q=2 and q=7 complete 20000-step arithmetic checks passed. The previous run_bulk20k.sh independently verifies the reference with GMP arbitrary precision, with trace SHA256 0ac6f1d97ed2da30430bd1d8f393918691de847abcf4b678738b27187b297851.
 

@@ -7,7 +7,7 @@
 - Independent GMP ordinary-integer reversal verifies **all 20,001 baseline states** with matching trace FNV64 `ce0a760d6c88fccd`, and independently checks all four orbits for 2,000 steps.
 - At every measured step the zero corridor is nonincreasing, from 14,000 to 1,286: no centre renewal or infinite certificate is inferred.
 - Interpretation: a concrete positive 2D parameter-commutation mechanism with two different pumping alphabets; its missing ingredient is nonnegative two-counter cycle drift.
-- Reproduce: `g++ -O3 -std=c++17 calculation/new_structures/agent-X04/hybrid.cpp -o /tmp/x04 && /tmp/x04 calculation/new_structures/agent-N16/rows.txt 300 14000 20000`.
-- Independent: `g++ -O3 -std=c++17 calculation/new_structures/agent-X04/gmp_check.cpp -lgmp -o /tmp/x04g && /tmp/x04g calculation/new_structures/agent-N16/rows.txt 300 14000 20000 --single && /tmp/x04g calculation/new_structures/agent-N16/rows.txt 300 14000 2000`.
+- Reproduce: `g++ -O3 -std=c++17 calculation/new_structures/agent-X04/hybrid.cpp -o /tmp/x04 && /tmp/x04 calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 20000`.
+- Independent: `g++ -O3 -std=c++17 calculation/new_structures/agent-X04/gmp_check.cpp -lgmp -o /tmp/x04g && /tmp/x04g calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 20000 --single && /tmp/x04g calculation/new_structures/bands/decimal-protected-exteriors/rows.txt 300 14000 2000`.
 - Files: `calculation/new_structures/agent-X04/{hybrid.cpp,gmp_check.cpp,checkpoints.csv}`; explanation [commuting corridor lattice](../../../reports/bands/zero-corridors/commuting-corridor-lattice.md).
 - **Not claimed:** an all-q/all-z theorem, an all-time identity, a self-replenishing corridor, a base-10 Lychrel proof, or a statement about 196.

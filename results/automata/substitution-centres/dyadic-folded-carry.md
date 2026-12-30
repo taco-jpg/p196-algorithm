@@ -5,5 +5,5 @@ The first edge is independently certified for ALL h by a four-state Boolean carr
 By temporal step 3 the interior no longer follows a one-letter morphism; measured finite-prefix coding radius rises from 0 at t=1 to 20 at t=32 (h=11). Thus no all-time morphic closure has been found.
 This is **NOT** a decimal Lychrel certificate, not a proof of an infinite palindrome-free orbit, and says nothing specifically about 196.
 Proof/limits: [dyadic folded carry](../../../reports/automata/substitution-centres/dyadic-folded-carry.md).
-Reproduce: `sh calculation/new_structures/agent-N15/run.sh`.
-Sources/data/checkers: `calculation/new_structures/agent-N15/`.
+Reproduce: `sh calculation/new_structures/automata/dyadic-core-shielding/run.sh`.
+Sources/data/checkers: `calculation/new_structures/automata/dyadic-core-shielding/`.

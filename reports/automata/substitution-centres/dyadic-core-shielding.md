@@ -22,4 +22,4 @@ Each entry is a **first-passage time**: for every earlier t the entire k-coeffic
 
 **What breaks, and next construction**: the disturbance eventually reaches every tested exterior window. This is not an absorbing centre, a stable glider, or a stationary boundary cycle. The best new direction is to *nest* these shields at geometrically growing depths, and synchronize the time spent crossing each shell with a phase reset at the next shell. A genuine decimal certificate would require an exact recursive time renormalisation and a finite proof that the outer nonpalindrome witness survives all stages; none is obtained here. Finite data do not imply an all-h lower bound, perpetual non-palindromicity, or anything special about 196.
 
-Reproduce from repository root: `sh calculation/new_structures/agent-N15/run_shield.sh`. Only new files are added; no shared code or Lean modules are edited.
+Reproduce from repository root: `sh calculation/new_structures/automata/dyadic-core-shielding/run_shield.sh`. Only new files are added; no shared code or Lean modules are edited.

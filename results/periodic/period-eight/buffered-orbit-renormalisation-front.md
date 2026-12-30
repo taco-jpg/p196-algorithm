@@ -5,7 +5,7 @@
 - Two implementations: C++ digit-list and independent GMP big integer, matching modular and FNV64 final checksums.
 - Renormalisation: F(t+88)=F(t)-20 at 18,901 tested time positions, t=100..19,000. Empirical, not an infinite-time theorem.
 - Tested k>=1: eight-column prefix first breaks at t=228+88k (listed sample widths only).
-- Reproduce: bash calculation/new_structures/agent-N06/run_checks.sh
-- Source/data: calculation/new_structures/agent-N06/{buffered_prefix.cpp,independent_gmp.cpp,frontier.cpp,observations.json}
+- Reproduce: bash calculation/new_structures/periodic/period-eight-renormalisation/run_checks.sh
+- Source/data: calculation/new_structures/periodic/period-eight-renormalisation/{buffered_prefix.cpp,independent_gmp.cpp,frontier.cpp,observations.json}
 - Detail and exact limitations: reports/N06RenormBufferedP8.md
 - Not claimed: a decimal infinite-time certificate, Lean verification, or the fate of 196.

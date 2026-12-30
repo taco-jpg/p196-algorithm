@@ -3,7 +3,7 @@
 **COMPUTED**, finite temporal horizon, every band parameter k>=40. This does NOT establish a base-10 Lychrel number, a temporal certificate cycle, or a theorem in Lean. It extends the 128-step uniformly pumped construction in AgentN01TwoBand128StepChain and complements the explicit 20,000-step k500 independent replay.
 
 ## Seed and two synchronized gaps
-Use coefficient words least-significant first. The explicit 39-coefficient root B, length-20 row W and length-48 row V are shared with calculation/new_structures/agent-N01/replay20k.cpp. Let H_k=B ++ W^k ++ [9] ++ V^k and P_0(k)=H_k ++ [9] ++ reverse(H_k), with N_0(k)=val_10(P_0(k)). Every k>=40 gives an ordinary canonical integer after carry normalization. The source has 81+136k pair-coefficients.
+Use coefficient words least-significant first. The explicit 39-coefficient root B, length-20 row W and length-48 row V are shared with calculation/new_structures/periodic/two-band-diagonal-pumping/replay20k.cpp. Let H_k=B ++ W^k ++ [9] ++ V^k and P_0(k)=H_k ++ [9] ++ reverse(H_k), with N_0(k)=val_10(P_0(k)). Every k>=40 gives an ordinary canonical integer after carry normalization. The source has 81+136k pair-coefficients.
 
 At each t from 0 through 480, write P_t(k)=H_t(k) ++ centre_t ++ reverse(H_t(k)), centre_t empty or one palindromic coefficient as dictated by parity, with the lower half FACTORIZED exactly as
 
@@ -25,13 +25,13 @@ At t=480, with k=40, W_480=W_0, V_480=V_0 and A_480=A_0. Yet J_480 has 391 coeff
 
 ## Reproducible commands
 From the repository root (C++17 standard library for the main checker):
-    g++ -O3 -std=c++17 calculation/new_structures/agent-N01/chain480.cpp -o /tmp/n01chain480
+    g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-diagonal-pumping/chain480.cpp -o /tmp/n01chain480
     /tmp/n01chain480
 
 The checker reuses the seed arrays and ordinary digit arithmetic in replay20k.cpp, committed in the earlier N01 result. It prints PASS: EXACT 480 successive decimal edges for ALL k>=40 and centre suffix=1464, with six progress checkpoints.
 
 Separate GMP control (GMP development library required):
-    g++ -O3 -std=c++17 calculation/new_structures/agent-N01/replay_gmp20k.cpp -lgmpxx -lgmp -o /tmp/n01gmp
+    g++ -O3 -std=c++17 calculation/new_structures/periodic/two-band-diagonal-pumping/replay_gmp20k.cpp -lgmpxx -lgmp -o /tmp/n01gmp
     /tmp/n01gmp 45 480
 
-Expected compact machine-readable scope: calculation/new_structures/agent-N01/chain480_expected.json. Local program execution and independent GMP check completed; full repository verify.py and Lean kernel checking were unavailable. No stronger claim is made.
+Expected compact machine-readable scope: calculation/new_structures/periodic/two-band-diagonal-pumping/chain480_expected.json. Local program execution and independent GMP check completed; full repository verify.py and Lean kernel checking were unavailable. No stronger claim is made.

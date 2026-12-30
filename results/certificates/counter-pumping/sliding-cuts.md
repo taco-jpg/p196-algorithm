@@ -5,5 +5,5 @@
 - Each passing edge has two-sided carry-loop checks and an external nonpalindrome witness; each relocation preserves all parameters by a periodic-word identity.
 - Independent Python big-integer replay: 1925 and 3790 full pairword comparisons respectively across five distinct count choices.
 - First later failures: PERIOD_BREAK:j0 (k=240), GAMMA_SHIFT_INCOMPATIBLE:j0 (k=480). The search must turn to regenerated domains, not another negative fixed-width census.
-- Code: calculation/new_structures/agent-N28/reanchor.py; data: reanchor_observations.json.
+- Code: calculation/new_structures/certificates/multiple-carry-loop-slots/reanchor.py; data: reanchor_observations.json.
 - Mathematical statement and reproduction: reports/AgentN28SlidingCuts.md.

@@ -22,9 +22,9 @@ Independent base-10^9 limb bigint arithmetic in taint_family.cpp verifies full N
 
 ## Reproduction
 
-Run Python: python3 calculation/new_structures/agent-N30/test_taint.py
+Run Python: python3 calculation/new_structures/bands/adversarial-centre-cone/test_taint.py
 
-Compile C++: c++ -O3 -std=c++17 calculation/new_structures/agent-N30/taint_family.cpp -o /tmp/n30_taint
+Compile C++: c++ -O3 -std=c++17 calculation/new_structures/bands/adversarial-centre-cone/taint_family.cpp -o /tmp/n30_taint
 
 Run: /tmp/n30_taint 5800 20000 1 0 ; /tmp/n30_taint 5800 20000 37 3 ; /tmp/n30_taint 5800 20000 123 9
 

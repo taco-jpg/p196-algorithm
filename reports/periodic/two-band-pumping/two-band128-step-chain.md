@@ -3,7 +3,7 @@
 **COMPUTED, finite-horizon scope.** No Lychrel or infinite-orbit claim; no Lean verification. The general soundness proof of the 80-state two-ended carry matrix is in reports/AgentN01LockedTwoBandDiagonal.md. This result uses that exact finite checker 128 times, with a shared unbounded gap parameter and two distinct spatial bulk periods.
 
 ## Constructive family and canonical number
-The source is exactly the earlier decimal family P_0(k)=H_k ++ [9] ++ reverse(H_k), H_k=B ++ W^k ++ [9] ++ V^k, where |B|=39, |W|=20, |V|=48 and every coefficient is in 0..18; all arrays are in calculation/new_structures/agent-N01/reproduce.py. Let N_k=val_10(P_0(k)). For EVERY integer k>=12 the run proves that the next 128 ordinary reverse-and-add steps are nonpalindromic and that each of the 129 evolving symmetric coefficient words P_t(k), t=0..128, has the following precise two-band form:
+The source is exactly the earlier decimal family P_0(k)=H_k ++ [9] ++ reverse(H_k), H_k=B ++ W^k ++ [9] ++ V^k, where |B|=39, |W|=20, |V|=48 and every coefficient is in 0..18; all arrays are in calculation/new_structures/periodic/two-band-diagonal-pumping/reproduce.py. Let N_k=val_10(P_0(k)). For EVERY integer k>=12 the run proves that the next 128 ordinary reverse-and-add steps are nonpalindromic and that each of the 129 evolving symmetric coefficient words P_t(k), t=0..128, has the following precise two-band form:
 
     H_t(k) = B_t ++ (W_t)^(k-12) ++ J_t ++ (V_t)^(k-12) ++ C_t
     P_t(k) = H_t(k) ++ ([c_t] if c_t is present else []) ++ reverse(H_t(k))
@@ -30,5 +30,5 @@ The finite suffix |C_t| grows by 32 in 128 steps, exactly tracking one-fourth of
 
 ## Reproduction
 Run from repository root:
-    python3 calculation/new_structures/agent-N01/chain128.py
+    python3 calculation/new_structures/periodic/two-band-diagonal-pumping/chain128.py
 Requires Python 3 standard library and the earlier committed reproduce.py in the same directory. Source arrays and complete computation are in those two files, and the output must show 128 period-(1,1) matrix witnesses and the independent bigint control. Repository-wide verify.py and Lean kernel verification were unavailable in the local sandbox; no such check is claimed.

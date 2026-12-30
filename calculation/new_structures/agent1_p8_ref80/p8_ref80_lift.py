@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-PHASE = ROOT / 'calculation/new_structures/agent-N10/phase.json'
+PHASE = ROOT / 'calculation/new_structures/bands/guarded-shell-pumping/phase.json'
 
 def step(prefix):
     """Universal common prefix of a true daughter, for any unknown symmetric tail.

@@ -38,8 +38,8 @@ A separate Python exact-integer oracle runs `49,902` randomized one-step tests w
 ## Reproduce
 
 ```bash
-python3 calculation/new_structures/agent-N30/test_cone.py
-c++ -O3 -std=c++17 calculation/new_structures/agent-N30/cone_family.cpp -o /tmp/n30_cone
+python3 calculation/new_structures/bands/adversarial-centre-cone/test_cone.py
+c++ -O3 -std=c++17 calculation/new_structures/bands/adversarial-centre-cone/cone_family.cpp -o /tmp/n30_cone
 /tmp/n30_cone 16000 20000 1 0
 /tmp/n30_cone 16000 20000 37 3
 /tmp/n30_cone 16000 20000 123 9

@@ -41,12 +41,12 @@ The six-cycle corridor is **not** an infinite Lychrel proof: a finite initial co
 From repo root, with Python 3 and a C++17 compiler plus GMP development libraries:
 
 ```
-python3 calculation/new_structures/agent-N19/counter_six.py
-python3 calculation/new_structures/agent-N19/fold_check.py
-g++ -O3 -std=c++17 calculation/new_structures/agent-N19/replay_digits.cpp -o /tmp/n19_digits
+python3 calculation/new_structures/periodic/counter-synchronized-pumping/counter_six.py
+python3 calculation/new_structures/periodic/counter-synchronized-pumping/fold_check.py
+g++ -O3 -std=c++17 calculation/new_structures/periodic/counter-synchronized-pumping/replay_digits.cpp -o /tmp/n19_digits
 /tmp/n19_digits 22000 20000
-g++ -O3 -std=c++17 calculation/new_structures/agent-N19/replay_gmp.cpp -lgmpxx -lgmp -o /tmp/n19_gmp
+g++ -O3 -std=c++17 calculation/new_structures/periodic/counter-synchronized-pumping/replay_gmp.cpp -lgmpxx -lgmp -o /tmp/n19_gmp
 /tmp/n19_gmp 22000 20000
 ```
 
-Compare the FNV64 checkpoints and minimum width with `calculation/new_structures/agent-N19/checkpoints.csv`. All claims are decimal-only where marked COMPUTED, all parameter-wide theorem claims are conditional or labelled PAPER PROOF above. No Lean verification is claimed.
+Compare the FNV64 checkpoints and minimum width with `calculation/new_structures/periodic/counter-synchronized-pumping/checkpoints.csv`. All claims are decimal-only where marked COMPUTED, all parameter-wide theorem claims are conditional or labelled PAPER PROOF above. No Lean verification is claimed.

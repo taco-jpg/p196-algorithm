@@ -19,9 +19,9 @@ A second implementation `pump_bigint.py` uses Python arbitrary-precision integer
 
 Run the exact reproducer from the repository root:
 ```sh
-sh calculation/new_structures/agent-N10/run_pump.sh
+sh calculation/new_structures/bands/guarded-shell-pumping/run_pump.sh
 # or individually:
-cd calculation/new_structures/agent-N10
+cd calculation/new_structures/bands/guarded-shell-pumping
 python3 build_phase.py
 g++ -O3 -std=c++17 -Wall -Wextra -pedantic pump.cpp -o /tmp/n10-pump
 /tmp/n10-pump 300 20000 0

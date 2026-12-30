@@ -48,6 +48,6 @@ In the independently replayed N05 p12 packet (COMPUTED, distinct result `AgentN0
 
 ## 5. Reproduce necessary arithmetic
 ```sh
-python3 calculation/new_structures/agent-N05/balanced_glider_periods.py
+python3 calculation/new_structures/periodic/period-twelve-packets/balanced_glider_periods.py
 ```
-Expected outputs are the three horizons in `calculation/new_structures/agent-N05/balanced_horizons.json`; the script independently compares two literal pair-word length formulas over nine buffer-count controls. This script checks the necessary length budget only, not the finite carry tile witnesses or any full certificate.
+Expected outputs are the three horizons in `calculation/new_structures/periodic/period-twelve-packets/balanced_horizons.json`; the script independently compares two literal pair-word length formulas over nine buffer-count controls. This script checks the necessary length budget only, not the finite carry tile witnesses or any full certificate.

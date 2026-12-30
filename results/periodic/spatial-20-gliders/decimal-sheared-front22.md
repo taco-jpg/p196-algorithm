@@ -8,6 +8,6 @@
 - The 22-step equation fails at exactly t=0,1,2,3,10,11,14,15,16,17 in 0..19978.
 - f(0)=5100; f(20000)=556; final integer length=20,400.
 - The front is converging TOWARD the outer boundary, not a perpetual protected centre.
-- All input/code/controls: `calculation/new_structures/agent-N13/` (`bash run_all.sh`).
+- All input/code/controls: `calculation/new_structures/periodic/spatial-twenty-gliders/` (`bash run_all.sh`).
 - Explanation and alternative infinite-certificate format: [decimal sheared front22](../../../reports/periodic/spatial-20-gliders/decimal-sheared-front22.md).
 - No decimal Lychrel number proved, no infinite orbit certified, no claim about seed 196.

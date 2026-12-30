@@ -5,6 +5,6 @@ Both q=300 and q=301 survive 20,000 true reverse-and-add steps without any palin
 At q=300: D(528)=61 and D(20,000)=4,487 (the empty-centre control has 4,545). **The pulse is transient, not a periodic certificate**; the centre again consumes ~60 cells per 264 steps.
 A separate centre `87FEBC813IFI5D46` emits six exterior cells by t=22 (D=-6) but loses them thereafter; this proves transient outward repair occurs in actual decimal dynamics.
 The reproducible 600,000-sample 22/264-step screen followed by 30,000 deterministic mutation refinements discovers the 28-coefficient core; both engines and exact controls included.
-Code/data/one-command checks: `calculation/new_structures/agent-N16/regeneration_pulse/`; `sh calculation/new_structures/agent-N16/regeneration_pulse/run.sh`.
+Code/data/one-command checks: `calculation/new_structures/bands/decimal-protected-exteriors/regeneration_pulse/`; `sh calculation/new_structures/bands/decimal-protected-exteriors/regeneration_pulse/run.sh`.
 Further details: [decimal regeneration pulse](../../../reports/boundaries/centre-renewal/decimal-regeneration-pulse.md).
 **Not claimed:** an infinite Lychrel number, a repeating centre, or sustainable 60-cell-per-cycle regeneration.

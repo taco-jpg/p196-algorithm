@@ -13,8 +13,8 @@ Computed for the three bands (2), (6,12), (18), centre 8 and outer prefix (18,7,
 Every successful step carries a fixed nonpalindrome witness outside all insertion cuts. By the paired-pumping theorem plus the cut-shift lemma, **each stated finite prefix is valid simultaneously for all three independent band counts at least k**, not only the sampled numerals. Independent Python arbitrary-precision replay for five count-increment vectors gives 1925 (k=240) and 3790 (k=480) pairword equalities, with no palindrome in the checked prefixes. The earlier independent 20,000-step digit-list replay of the k=240 baseline remains a *finite* observation, not an extension of the all-length format to 20,000 steps.
 
 Reproduce from repository root:
-1. python3 calculation/new_structures/agent-N28/reanchor.py --k 240 --steps 800 --check
-2. python3 calculation/new_structures/agent-N28/reanchor.py --k 480 --steps 900 --check
-3. python3 calculation/new_structures/agent-N28/reanchor.py --k 120 --steps 400
+1. python3 calculation/new_structures/certificates/multiple-carry-loop-slots/reanchor.py --k 240 --steps 800 --check
+2. python3 calculation/new_structures/certificates/multiple-carry-loop-slots/reanchor.py --k 480 --steps 900 --check
+3. python3 calculation/new_structures/certificates/multiple-carry-loop-slots/reanchor.py --k 120 --steps 400
 
-Observations are also recorded under calculation/new_structures/agent-N28/reanchor_observations.json. Next constructive direction: replace exhausted periodic bulk with a regenerated periodic wake or a renormalized packet. Moving cuts postpone collision but by themselves do not supply an infinite certificate.
+Observations are also recorded under calculation/new_structures/certificates/multiple-carry-loop-slots/reanchor_observations.json. Next constructive direction: replace exhausted periodic bulk with a regenerated periodic wake or a renormalized packet. Moving cuts postpone collision but by themselves do not supply an infinite certificate.

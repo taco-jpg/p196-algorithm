@@ -23,9 +23,9 @@ The 40x40 Boolean transition matrices of **each** of these twelve columns satisf
 ## Reproduce from the repository
 
 ```
-python3 calculation/new_structures/agent-N19/unary_allk.py
-python3 calculation/new_structures/agent-N19/fold_check.py
-python3 calculation/new_structures/agent-N19/counter_six.py
+python3 calculation/new_structures/periodic/counter-synchronized-pumping/unary_allk.py
+python3 calculation/new_structures/periodic/counter-synchronized-pumping/fold_check.py
+python3 calculation/new_structures/periodic/counter-synchronized-pumping/counter_six.py
 ```
 
 The universal proof checker prints six `EDGE` lines, each with `(mu,period)=(1,1)` for *both* matrices, followed by `ALL SIX EDGES TRUE FOR EVERY INTEGER k>=5`. It does **not** use a width cap to infer a universal claim: the cap 64 in `eventual()` is only a fail-closed resource guard, and the actual matrices repeat at power 2 in every case. The existing six-phase propagation still does not provide a replenishing outer boundary, nondecreasing counter update, or an infinite decimal certificate. The next constructive target is to glue a second emitter to turn the measured counter skew into an expanding 2-counter cycle while retaining the odd-coefficient safety guard.

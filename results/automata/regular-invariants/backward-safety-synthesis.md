@@ -3,5 +3,5 @@ PAPER PROOF: From the decimal folded-pairword rational relation R, let Bad_0=Pre
 COMPUTED: exact NFA product, subset determinization and Moore DFA minimization through h=4. Raw states 15,105,685,9137,85771; minimized states 5,36,523,7749,74981 (for 1..5 upcoming palindrome opportunities).
 COMPUTED: all five DFAs independently match full decimal integer reverse-add on the 999 positive seeds 1..999, checking first h+1 steps; the 196 seed remains outside all five computed bad languages.
 UNDECIDED: no finite fixed point has been reached; this does not prove a decimal Lychrel number, nor negate existence of one. Further state explosion motivates targeted inductive-invariant learning, not another exclusion census.
-Source, counts, commands: `calculation/new_structures/agent-N09/learn_regular.py`, `backward_counts.txt`, `run_backward_checks.sh` (imports the immediately preceding N09 transducer result).
+Source, counts, commands: `calculation/new_structures/automata/backward-safety-synthesis/learn_regular.py`, `backward_counts.txt`, `run_backward_checks.sh` (imports the immediately preceding N09 transducer result).
 Explanation: `reports/automata/regular-invariants/backward-safety-synthesis.md`.

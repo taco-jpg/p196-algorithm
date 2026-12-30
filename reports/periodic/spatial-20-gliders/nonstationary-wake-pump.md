@@ -39,9 +39,9 @@ If a finite graph of phase-labelled guarded edges is found and closed under all 
 From the repository root:
 
 ```bash
-bash calculation/new_structures/agent-N17/run_pump.sh
+bash calculation/new_structures/periodic/nonstationary-wake-pumps/run_pump.sh
 ```
 
-All files are under `calculation/new_structures/agent-N17/`. `pump_universe.cpp` and `pump_gmp.cpp` implement independent exhaustive two-packet checks; `pump_long.cpp` and `pump_long_gmp.cpp` independently check every coefficient of the 20,000-step pair. `pump_random.cpp` tests a seeded 40-cell centre. `pump_exact_control.cpp` demands the correct failure when the root is reached; `pump_scope.csv` records exact scope and totals.
+All files are under `calculation/new_structures/periodic/nonstationary-wake-pumps/`. `pump_universe.cpp` and `pump_gmp.cpp` implement independent exhaustive two-packet checks; `pump_long.cpp` and `pump_long_gmp.cpp` independently check every coefficient of the 20,000-step pair. `pump_random.cpp` tests a seeded 40-cell centre. `pump_exact_control.cpp` demands the correct failure when the root is reached; `pump_scope.csv` records exact scope and totals.
 
 The new search target is a **carry-guard invariant under arbitrary wake evolution** and a regenerative head that moves *away from the root*, or a continuously renewed root shield. Merely extending the observed 20,000 steps does not yield a Lychrel proof.

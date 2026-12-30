@@ -36,6 +36,6 @@ This is not a certificate of a fixed decimal Lychrel number: the finite initial 
 
 ## Exact reproduction
 ```sh
-sh calculation/new_structures/agent-N10/run_glider.sh
+sh calculation/new_structures/bands/guarded-shell-pumping/run_glider.sh
 ```
 Uses C++17 compiler and Python standard library, no third-party dependencies. Replays five 20,000-step actual decimal orbits and two independent Python 1,400-step actual-bigint controls, verifying the 22-step scalar loss and 88-step full-window recurrence. Source `glider.cpp`, `glider_bigint.py`, `run_glider.sh`; compact observed wave metadata `glider_observations.json`. Repository-wide `tools/verify.py --changed` could not be run in the container without an accessible GitHub checkout; no Lean files are changed.

@@ -7,6 +7,6 @@
 - At t=60000: 5,861 unequal digit positions, maximal centre-distance 3,239; central wave, not a bounded glider.
 - First 16 symmetric pair coefficients and first palindrome-mismatch index agree between trajectories at every t<=60000.
 - Full original/padded SHA256: 6e0a9285178df82218b6529e59bef201fa139e1bfc13640a5ef7579fdbce6854 / 2ea97b25748ebacfd9d798b01ab884bb9577060dd925adbd197ff7d31c0b6d8a.
-- Code: calculation/new_structures/agent-N12/{defect_tracker.cpp,run_defect_wave.sh}.
-- Compact samples: calculation/new_structures/agent-N12/defect_samples.csv.
+- Code: calculation/new_structures/bands/zero-wall-collisions/{defect_tracker.cpp,run_defect_wave.sh}.
+- Compact samples: calculation/new_structures/bands/zero-wall-collisions/defect_samples.csv.
 - Proof obligations and limitations: reports/AgentN12PostcollisionDefectWave.md.

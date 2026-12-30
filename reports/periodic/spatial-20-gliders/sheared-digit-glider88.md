@@ -27,7 +27,7 @@ Source `glider.cpp` uses a self-contained byte-array decimal digit carry loop. I
 Reproduce from the repository root:
 
 ```sh
-bash calculation/new_structures/agent-N13/glider_run.sh
+bash calculation/new_structures/periodic/spatial-twenty-gliders/glider_run.sh
 ```
 
 Dependencies: GNU-compatible C++17 compiler and Python 3.11+ (Python needs `sys.set_int_max_str_digits`). No external data, internet access, downloaded binaries, hidden seed files or solvers are required. Complexity is O(20000 * ~20000) digit operations in the C++ full replay. The Python control is restricted to 2000 steps to keep the independent bigint check lightweight.

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 repo=calculation/new_structures/agent-W19
-phase=calculation/new_structures/agent-N26/p8_rec0_rows.txt
+phase=calculation/new_structures/boundaries/binary-emitter-seam-repair/p8_rec0_rows.txt
 bin=$(mktemp -d)
 trap 'rm -rf "$bin"' EXIT
 g++ -O3 -std=c++17 -Wall -Wextra -Werror "$repo/search_centre.cpp" -o "$bin/search"

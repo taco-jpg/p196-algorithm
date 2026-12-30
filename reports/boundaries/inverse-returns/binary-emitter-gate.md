@@ -34,6 +34,6 @@ where D=[18,11,0,6,18,15,6,11,18,10,0,10,3,1,17,5,17,14,3,6]. Each listed transi
 
 Reproduce from repository root:
 
-    python3 calculation/new_structures/agent-N26/binary_emitter_gate.py
+    python3 calculation/new_structures/boundaries/binary-emitter-seam-repair/binary_emitter_gate.py
 
 The code uses previously committed exact rec0 rows in the same directory, exhausts the finite carry matrix and checks 160 ordinary Python decimal integer additions n+int(str(n)[::-1]) for q=1,2,5,20; k=1,2,4,8; centre digits 0,1,2,6,8; both source alternatives. The exact missing lemma is a physically reached complete 80-edge or longer interface/centre return with nonnegative drift and an all-phase nonpalindrome invariant. No infinite base-10 result or Lean claim is made.

@@ -34,7 +34,7 @@ Beyond first emergence, the daughter set need not form a stable coherent glider:
 To reproduce the entire result with Python 3.11+ and a C++17 compiler:
 
 ```sh
-bash calculation/new_structures/agent-N13/pulse_train_run.sh
+bash calculation/new_structures/periodic/spatial-twenty-gliders/pulse_train_run.sh
 ```
 
 It prints `AGENT_N13_PULSE_TRAIN_INTERFERENCE_PASS` only after the 4000-step primary, full positive milestones, keyframe-byte comparison and the 901-step independent native-integer control pass.
