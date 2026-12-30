@@ -1,0 +1,62 @@
+{
+  "n": 13,
+  "u": 0,
+  "laps": 3,
+  "steps": 240,
+  "variables": 76495,
+  "clauses": 269564,
+  "gate_nodes": 76039,
+  "bytes": 5133307,
+  "source_pin": {
+    "git_blob": "160e85f769f30c8954c3d3188a896826f02e3d6d",
+    "bytes": 4091,
+    "sha256": "90daf9d1306a25d650b6b7b0498b4506fc5cc32ad374a138662c8f806a6ea9f5"
+  },
+  "dimacs_pin": {
+    "git_blob": "e56377755100852c9f47aa7859044eaee49b624c",
+    "bytes": 5133307,
+    "sha256": "d109a852c91eaa43b48021416e3a39670412b19b55734edbe20fd418bb452b05"
+  },
+  "trace_pin": {
+    "git_blob_sha": "d5f2af8f8536062f131e1210cb8565e9da170d60",
+    "bytes": 9600,
+    "sha256": "35b9ed25f28d8d7b7390ad67503dba7d0faf0d392d4496d93d76ba4d36817e89"
+  },
+  "original_encoder_pin": {
+    "git_blob_sha": "3255028e7a2ce2f5976cbf0726d5bedef3e1800f",
+    "bytes": 2416,
+    "sha256": "74300c7c6d6a67154e771fec9631c05426c594075c0d72f47c60deb25613ebd9"
+  },
+  "selected_filters": [
+    "weighted half mass0,6,3 or2,5,8 modulo9",
+    "weighted half alternating sum2 modulo11 at each lap"
+  ],
+  "zero_solver_calls": true,
+  "scope": "Positive search with explicit restrictions only; no completeness or exclusion claim.",
+  "edits": [
+    {
+      "from": "function compactCNF(n,u,ports) {",
+      "to": "function compactCycleCNF(n,u,ports,laps=3,selectMassThreeCycle=true) {\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");"
+    },
+    {
+      "from": "const stageMeta=[];",
+      "to": "const stageMeta=[],lapHalves=[half];"
+    },
+    {
+      "from": "for(let t=0;t<80;t++){const [lo,hi,delay]=ports[t];",
+      "to": "for(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];"
+    },
+    {
+      "from": "stageMeta.push({t,width:q.length,variables,clauses:clauses.length});}",
+      "to": "stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}"
+    },
+    {
+      "from": "throw Error(\"Core width changed after80steps\")",
+      "to": "throw Error(\"Core width changed after selected laps\")"
+    },
+    {
+      "from": "return {n,u,variables,clauses,initialHalf:half,nodes,stageMeta};",
+      "to": "const selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==1)throw Error(\"Selected mass cycle requires three laps, u0, odd width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];pin(h[h.length-1][0],false);\n  const choices=h.map((q,i)=>Array.from({length:i===h.length-1?10:19},(_,v)=>{\n   const raw=i===h.length-1?2*v:v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n  pin(residueFold(11,true)[2],true);\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"weighted half mass0,6,3 or2,5,8 modulo9\",\"weighted half alternating sum2 modulo11 at each lap\");\n}\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters};"
+    }
+  ]
+}

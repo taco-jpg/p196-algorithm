@@ -1,0 +1,941 @@
+{
+  "schema": "p196.rec0_compact_compatibility_author.v1",
+  "status": "FROZEN_SOURCE_ONLY_PENDING_INDEPENDENT_PEER_AND_ORIGINAL_NATIVE",
+  "module": "CompactCompatibility",
+  "filename": "CompactCompatibility.lean",
+  "source": {
+    "module": "CompactCompatibility",
+    "filename": "CompactCompatibility.lean",
+    "pin": {
+      "git_blob": "e47d141e040107ff1ae5e25ba75f746d5bb1d2fb",
+      "bytes": 4926,
+      "sha256": "430bfd19c7c6d0e7228cf96d8a39ca93053e53857c131ba87cb5526262848bdc"
+    },
+    "body": "import CompactCheck\n\n/-! Compatibility-only transport for the original Rec0 compact computation.\nThe existing donor induction is retained, with the returned core as target.\nNo equality between the initial and final compact cores is assumed. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nprivate theorem run_core_orbit_compatible {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) (i : Nat) (hi : i ≤ 8) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) i =\n      replaceCore (place (k+1) i+u) (run periodicDonor i) (coreOrbit u C (8*k+i)) := by\n  induction i with\n  | zero =>\n    simp only [run,Nat.add_zero]\n    have ha : offset (k+1)+u ≤ periodicDonor.length := by\n      rw [periodicDonor,frame_length]\n      unfold offset\n      simp only [List.length_nil]\n      omega\n    rw [show place (k+1) 0+u=20*1+(offset (k+1)+u) by unfold place; omega,\n      replace_frame 1 _ ha]\n  | succ i ih =>\n    have ht : 8*k+i<80 := by omega\n    have he := h ⟨8*k+i,ht⟩\n    change coreCompatible ((8*k+i)%8) (place ((8*k+i)/8+1) ((8*k+i)%8)+u)\n      (run periodicDonor ((8*k+i)%8)) (coreOrbit u C (8*k+i)) at he\n    rw [show (8*k+i)%8 = i by omega,show (8*k+i)/8=k by omega] at he\n    have hp : place (k+1) i+u < (run periodicDonor i).length := by\n      rw [run_length,periodicDonor,frame_length]\n      unfold place offset\n      simp only [List.length_nil]\n      omega\n    rw [run,ih (by omega),run,place_step,\n      show place (k+1) i+moveAt i+u=place (k+1) i+u+moveAt i by omega,\n      show 8*k+(i+1)=(8*k+i)+1 by omega,coreOrbit,coreTimeStep,\n      show (8*k+i)%8=i by omega,show (8*k+i)/8=k by omega]\n    exact replace_inside (by unfold place; omega) hp he\n\nprivate theorem periodic_core_edge_compatible {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) 8 =\n      frame (1+gain (k+1))\n        (replaceCore (offset (k+2)+u) periodicDonor (coreOrbit u C (8*(k+1)))) := by\n  rw [run_core_orbit_compatible hu hk h 8 (by decide)]\n  have ho := periodic_outer_all hk hu\n  unfold OuterMatch at ho\n  have he : replaceCore (place (k+1) 8+u) (run periodicDonor 8) (coreOrbit u C (8*k+8)) =\n      replaceCore (place (k+1) 8+u) (frame (1+gain (k+1)) periodicDonor) (coreOrbit u C (8*k+8)) := by\n    unfold replaceCore\n    rw [ho.1,ho.2]\n  rw [he,place_end,\n    show 20*(1+gain (k+1))+offset (k+1+1)+u = 20*(1+gain (k+1))+(offset (k+2)+u) by\n      rw [Nat.add_assoc],\n    show 8*k+8=8*(k+1) by omega,replace_frame]\n  rw [periodicDonor,frame_length]\n  unfold offset\n  simp only [List.length_nil]\n  omega\n\n/-- Eighty compatible original compact steps give an original lap to the\nactual returned core, without requiring that core to equal the input. -/\ntheorem compactRun_compatible_lap {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : (compactRun u C 80).2 = true) :\n    Lap (replaceCore u periodicDonor C)\n      (replaceCore u periodicDonor (compactRun u C 80).1) := by\n  have hc : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val) :=\n    fun t => ((compactRun_snd u C 80).mp h) t.val t.isLt\n  rw [compactRun_fst]\n  let R (k : Nat) := replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))\n  have h0 : R 0 = replaceCore u periodicDonor C := by\n    simp only [R,show offset (0+1)=0 by decide,Nat.zero_add,Nat.mul_zero,coreOrbit]\n  have h10 : R 10 = replaceCore u periodicDonor (coreOrbit u C 80) := by\n    change replaceCore (offset (10+1)+u) periodicDonor (coreOrbit u C (8*10)) = _\n    rw [show offset (10+1)=0 by decide,Nat.zero_add,show (8:Nat)*10=80 by decide]\n  have hs (k : Nat) (hk : k ≤ 10) : sweep (R 0) k = (R k,true) := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      rw [sweep,ih (by omega)]\n      have he := periodic_core_edge_compatible (k:=k) hu (by omega) hc\n      change run (R k) 8 = frame (1+gain (k+1)) (R (k+1)) at he\n      rw [he,strip_frame]\n      simp\n  unfold Lap\n  rw [← h0,hs 10 (by decide),h10]\n\n/-- An incoming lap supplies the bounded source required by the existing\nphysical transport theorem. The returned compact core is kept unchanged. -/\ntheorem compactRun_actual_of_incoming_lap\n    {u : Nat} {C D : List Nat} (hu : u ≤ 19)\n    (h : (compactRun u C 80).2 = true)\n    (hin : Lap D (replaceCore u periodicDonor C))\n    (q : Nat) (hq : 1 ≤ q) :\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor (compactRun u C 80).1) :=\n  lap_actual (compactRun_compatible_lap hu h) (lap_target hin).1 q hq\n\n#print axioms compactRun_compatible_lap\n#print axioms compactRun_actual_of_incoming_lap\nend Rec0Rotation\n",
+    "native_status": "UNENTERED"
+  },
+  "provenance": {
+    "repository": "taco-jpg/p196-algorithm",
+    "immutable_original_commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+    "original_api_authority": {
+      "git_blob": "a7d8ce6189ebf24e765def913370f933c6829b28",
+      "bytes": 22858,
+      "sha256": "42a96f124733fd48e7d5442882e3d6cd21adccb66f33e0b990d4fe648c75f388"
+    },
+    "observed_core_motion_path": "research/checkpoints/rec0-rotation/native-split-synthesis/CoreMotion.lean",
+    "core_motion_direct_import": {
+      "module": "PeriodicExterior",
+      "source_git_blob": "105a857f3dea5f549dfcd550d79ae38efe2fb477",
+      "scope": "Existing upstream identity supplied by Spatial; no new body or object audit in this derivative."
+    }
+  },
+  "exact_original_sources": {
+    "compact": {
+      "pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "body": "import CoreClosing\n\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n\ndef compactStep (t : Nat) (p : W20Spatial.Port) (C : List Nat) : List Nat :=\n  let D := (norm 10 C p.lo).1\n  pairs (if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D)\n\ndef compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)\n\ntheorem compactStep_eq (u t : Nat) (C : List Nat) :\n    compactStep t (donorPort u t) C = coreTimeStep u t C := by\n  simp only [compactStep,donorPort,record,coreTimeStep,coreNext,coreDigits,\n    show t%8%4=t%4 by omega,show t%8%2=t%2 by omega]\n\ntheorem compactOK_iff (u t : Nat) (C : List Nat) :\n    compactOK t (donorPort u t) C = true ↔ coreTimeOK u t C := by\n  simp only [compactOK,donorPort,record,coreTimeOK,coreCompatible,coreDigits,\n    Bool.and_eq_true,decide_eq_true_eq,show t%8%4=t%4 by omega]\n  by_cases h : t%4=0\n  · simp [h]\n  · simp [h]\n\ndef compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)\n\ntheorem compactRun_fst (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).1 = coreOrbit u C t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [compactRun,compactStep_eq,ih,coreOrbit]\n\ntheorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j) := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    rw [compactRun,Bool.and_eq_true,ih,compactRun_fst,compactOK_iff]\n    constructor\n    · rintro ⟨h,h'⟩ j hj\n      by_cases he : j=t\n      · subst j; exact h'\n      · exact h j (by omega)\n    · intro h\n      exact ⟨fun j hj => h j (by omega),h t (by omega)⟩\n\ndef compactCheck (u : Nat) (C : List Nat) : Bool :=\n  let R := compactRun u C 80\n  R.2 && decide (R.1 = C)\n\ntheorem compactCheck_iff (u : Nat) (C : List Nat) :\n    compactCheck u C = true ↔ coreCheck u C := by\n  rw [compactCheck,Bool.and_eq_true,decide_eq_true_eq,compactRun_fst,compactRun_snd]\n  unfold coreCheck\n  constructor\n  · rintro ⟨h,hc⟩\n    exact ⟨fun t => h t.val t.isLt,hc⟩\n  · rintro ⟨h,hc⟩\n    exact ⟨fun j hj => h ⟨j,hj⟩,hc⟩\n\ntheorem compact_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : compactCheck u C = true) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor C) :=\n  periodic_core_seed hu ((compactCheck_iff u C).mp h) q hq\n\nend Rec0Rotation\n"
+    },
+    "closing": {
+      "pin": {
+        "git_blob": "f9a961c76fc6a9e721e06f41fcb8a0c6b31ed816",
+        "bytes": 5323,
+        "sha256": "2cfdc6bbf06996856d1fa8b4853db742a24ad9b80b8cf37d11fabc3afd170d68"
+      },
+      "body": "import CoreMotion\n\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef coreTimeStep (u t : Nat) (C : List Nat) : List Nat :=\n  coreNext (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8)) C\n\ndef coreTimeOK (u t : Nat) (C : List Nat) : Prop :=\n  coreCompatible (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8)) C\n\ndef coreOrbit (u : Nat) (C : List Nat) : Nat → List Nat\n  | 0 => C\n  | t+1 => coreTimeStep u t (coreOrbit u C t)\n\ndef coreCheck (u : Nat) (C : List Nat) : Prop :=\n  (∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) ∧ coreOrbit u C 80 = C\n\ntheorem replace_frame (k a : Nat) {X C : List Nat} (ha : a ≤ X.length) :\n    replaceCore (20*k+a) (frame k X) C = frame k (replaceCore a X C) := by\n  rw [replaceCore_splice,replaceCore_splice]\n  -- A zero cut of the donor core itself requires a frame on the second input.\n  have he : coreAt (20*k) (frame k C) = C := by\n    have hl : (rp (tile 0) k).length = 20*k := by\n      rw [length_rp,(phase_bounds (0 : Fin 8)).2.1]\n    unfold coreAt\n    rw [frame_length,show C.length+40*k-20*k-20*k=C.length by omega,\n      frame,List.append_assoc,← hl,List.drop_left,List.take_left]\n  have h := splice_frame k (X:=X) (Y:=C) (a:=a) (b:=0) ha (by omega)\n  rw [Nat.add_zero] at h\n  unfold splice at h ⊢\n  rw [he] at h\n  simpa [coreAt] using h\n\ntheorem run_core_orbit {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : coreCheck u C) (i : Nat) (hi : i ≤ 8) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) i =\n      replaceCore (place (k+1) i+u) (run periodicDonor i) (coreOrbit u C (8*k+i)) := by\n  induction i with\n  | zero =>\n    simp only [run,Nat.add_zero]\n    have ha : offset (k+1)+u ≤ periodicDonor.length := by\n      rw [periodicDonor,frame_length]\n      unfold offset\n      simp only [List.length_nil]\n      omega\n    rw [show place (k+1) 0+u=20*1+(offset (k+1)+u) by unfold place; omega,\n      replace_frame 1 _ ha]\n  | succ i ih =>\n    have ht : 8*k+i<80 := by omega\n    have he := h.1 ⟨8*k+i,ht⟩\n    change coreCompatible ((8*k+i)%8) (place ((8*k+i)/8+1) ((8*k+i)%8)+u)\n      (run periodicDonor ((8*k+i)%8)) (coreOrbit u C (8*k+i)) at he\n    rw [show (8*k+i)%8 = i by omega,show (8*k+i)/8=k by omega] at he\n    have hp : place (k+1) i+u < (run periodicDonor i).length := by\n      rw [run_length,periodicDonor,frame_length]\n      unfold place offset\n      simp only [List.length_nil]\n      omega\n    rw [run,ih (by omega),run,place_step,\n      show place (k+1) i+moveAt i+u=place (k+1) i+u+moveAt i by omega,\n      show 8*k+(i+1)=(8*k+i)+1 by omega,coreOrbit,coreTimeStep,\n      show (8*k+i)%8=i by omega,show (8*k+i)/8=k by omega]\n    exact replace_inside (by unfold place; omega) hp he\n\ntheorem periodic_core_edge {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : coreCheck u C) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) 8 =\n      frame (1+gain (k+1))\n        (replaceCore (offset (k+2)+u) periodicDonor (coreOrbit u C (8*(k+1)))) := by\n  rw [run_core_orbit hu hk h 8 (by decide)]\n  have ho := periodic_outer_all hk hu\n  unfold OuterMatch at ho\n  have he : replaceCore (place (k+1) 8+u) (run periodicDonor 8) (coreOrbit u C (8*k+8)) =\n      replaceCore (place (k+1) 8+u) (frame (1+gain (k+1)) periodicDonor) (coreOrbit u C (8*k+8)) := by\n    unfold replaceCore\n    rw [ho.1,ho.2]\n  rw [he,place_end,\n    show 20*(1+gain (k+1))+offset (k+1+1)+u = 20*(1+gain (k+1))+(offset (k+2)+u) by\n      rw [Nat.add_assoc],\n    show 8*k+8=8*(k+1) by omega,replace_frame]\n  rw [periodicDonor,frame_length]\n  unfold offset\n  simp only [List.length_nil]\n  omega\n\ntheorem periodic_core_lap {u : Nat} {C : List Nat} (hu : u ≤ 19) (h : coreCheck u C) :\n    Lap (replaceCore u periodicDonor C) (replaceCore u periodicDonor C) := by\n  let R (k : Nat) := replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))\n  have h0 : R 0 = replaceCore u periodicDonor C := by\n    simp only [R,show offset (0+1)=0 by decide,Nat.zero_add,Nat.mul_zero,coreOrbit]\n  have h10 : R 10 = R 0 := by\n    change replaceCore (offset (10+1)+u) periodicDonor (coreOrbit u C (8*10)) = R 0\n    rw [show offset (10+1)=0 by decide,Nat.zero_add,show (8:Nat)*10=80 by decide,h.2,h0]\n  have hs (k : Nat) (hk : k ≤ 10) : sweep (R 0) k = (R k,true) := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      rw [sweep,ih (by omega)]\n      have he := periodic_core_edge (k:=k) hu (by omega) h\n      change run (R k) 8 = frame (1+gain (k+1)) (R (k+1)) at he\n      rw [he,strip_frame]\n      simp\n  unfold Lap\n  rw [← h0,hs 10 (by decide),h10]\n\ntheorem periodic_core_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : coreCheck u C) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor C) := by\n  have hl := periodic_core_lap hu h\n  have ht := (trial_split _).mpr (Or.inl hl)\n  exact ⟨(trial_seed ht q hq).1,(trial_seed ht q hq).2,lap_actual hl (lap_target hl).1 q hq⟩\n\nend Rec0Rotation\n"
+    },
+    "motion": {
+      "pin": {
+        "git_blob": "d9f700b027652dc761e02148aa2cd2f8e86a7eb8",
+        "bytes": 5020,
+        "sha256": "c22870f8f554c1d8c481c4556528294e2dd05a4d400e1871ea3458d132f2a874"
+      },
+      "body": "import PeriodicExterior\n\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 5000\nset_option maxHeartbeats 1000000\n\ndef replaceCore (a : Nat) (X C : List Nat) := X.take a ++ C ++ X.drop (X.length-a)\n\ntheorem replaceCore_splice (a : Nat) (X C : List Nat) :\n    replaceCore a X C = splice a 0 X C := by\n  simp [replaceCore,splice,coreAt]\n\ntheorem replace_pairs {a : Nat} {X C : List Nat} (ha : a ≤ X.length) :\n    pairs (replaceCore a X C) = replaceCore a (pairs X) (pairs C) := by\n  rw [replaceCore_splice,replaceCore_splice]\n  exact splice_pairs ha (by omega)\n\ntheorem replace_norm {c a : Nat} {X C D : List Nat}\n    (ha : a ≤ X.length)\n    (h : norm 10 C (entering c X a) = (D,entering c X (X.length-a))) :\n    norm 10 (replaceCore a X C) c = (replaceCore a (norm 10 X c).1 D,(norm 10 X c).2) := by\n  have h1 := (norm_split_at c ha).1\n  have h2 := (norm_split_at c (X := X) (p:=X.length-a) (by omega)).2\n  rw [replaceCore,List.append_assoc,norm_append]\n  change ((norm 10 (X.take a) c).1 ++ (norm 10 (C ++ X.drop (X.length-a)) (entering c X a)).1,\n      (norm 10 (C ++ X.drop (X.length-a)) (entering c X a)).2) = _\n  rw [norm_append,h,h2,← h1,replaceCore,norm_length,List.append_assoc]\n\ntheorem replace_low {X D : List Nat} {a : Nat} (ha : a < X.length)\n    (hd : D.head? = some (digitAt X a)) (m : Nat) :\n    replaceCore (a+1) (X ++ [m]) D.tail = replaceCore a X D ++ [m] := by\n  have hD : digitAt X a :: D.tail = D := by\n    cases D with\n    | nil => simp at hd\n    | cons d ds => simp only [List.head?_cons,Option.some.injEq] at hd; simp [hd]\n  rw [replaceCore,List.length_append,List.length_singleton,\n    show X.length+1-(a+1)=X.length-a by omega,\n    List.take_append_of_le_length ha,List.drop_append_of_le_length (by omega),\n    List.take_succ_eq_append_getElem ha,← digitAt_at ha,\n    List.append_assoc (X.take a),List.singleton_append,hD,replaceCore]\n  simp only [List.append_assoc]\n\ntheorem replace_high {X D : List Nat} {a : Nat} (ha : 0 < a) (ha' : a ≤ X.length) (m : Nat) :\n    replaceCore a (X ++ [m]) (D ++ [digitAt X (X.length-a)]) = replaceCore a X D ++ [m] := by\n  have hx : X.length-a < X.length := by omega\n  rw [replaceCore,List.length_append,List.length_singleton,\n    show X.length+1-a=X.length-a+1 by omega,\n    List.take_append_of_le_length ha',List.drop_append_of_le_length (by omega),replaceCore,\n    List.drop_eq_getElem_cons hx,← digitAt_at hx]\n  simp only [List.append_assoc,List.singleton_append,List.cons_append,List.nil_append]\n\ndef coreDigits (i a : Nat) (X C : List Nat) : List Nat :=\n  (norm 10 C (entering (lowCarry (phaseIter 0 i)) X a)).1\n\ndef coreCompatible (i a : Nat) (X C : List Nat) : Prop :=\n  (norm 10 C (entering (lowCarry (phaseIter 0 i)) X a)).2 =\n    entering (lowCarry (phaseIter 0 i)) X (X.length-a) ∧\n  (i%4 = 0 → (coreDigits i a X C).head? =\n    some (lag i (norm 10 X (lowCarry (phaseIter 0 i))).1 a))\n\ndef coreNext (i a : Nat) (X C : List Nat) : List Nat :=\n  let D := coreDigits i a X C\n  let L := lag i (norm 10 X (lowCarry (phaseIter 0 i))).1 a\n  pairs (if i%4=0 then D.tail else if i%2=0 then D++[L] else D)\n\ntheorem replace_inside {i a : Nat} {X C : List Nat} (ha : 0 < a) (ha' : a < X.length)\n    (h : coreCompatible i a X C) :\n    inside (phaseIter 0 i) (replaceCore a X C) =\n      replaceCore (a+moveAt i) (inside (phaseIter 0 i) X) (coreNext i a X C) := by\n  let c := lowCarry (phaseIter 0 i)\n  let N := (norm 10 X c).1\n  let D := coreDigits i a X C\n  have hn : norm 10 C (entering c X a) = (D,entering c X (X.length-a)) := Prod.ext rfl h.1\n  unfold inside coreNext\n  rw [replace_norm (by omega) hn]\n  change pairs (replaceCore a N D ++ marker (phaseIter 0 i)) =\n    replaceCore (a+moveAt i) (pairs (N ++ marker (phaseIter 0 i)))\n      (pairs (if i%4=0 then D.tail else if i%2=0 then D++[lag i N a] else D))\n  have hl := P8ReturnReachability.marker_phaseIter_zero_length i\n  have hN : N.length = X.length := norm_length _ _ _\n  cases hm : marker (phaseIter 0 i) with\n  | nil =>\n    rw [hm,List.length_nil] at hl\n    have hi : i%2 ≠ 0 := by split at hl <;> omega\n    have hj : i%4 ≠ 0 := by omega\n    simp only [List.append_nil,moveAt,if_neg hj,if_neg hi,Nat.add_zero]\n    exact replace_pairs (by omega)\n  | cons m ms =>\n    rw [hm,List.length_cons] at hl\n    have hi : i%2=0 := by split at hl <;> omega\n    have hs : ms=[] := by\n      apply List.length_eq_zero_iff.mp\n      rw [if_pos hi] at hl\n      omega\n    subst ms\n    by_cases hj : i%4=0\n    · have hd := h.2 hj\n      change D.head? = some (lag i N a) at hd\n      simp only [lag,if_pos hi,if_pos hj] at hd\n      simp only [moveAt,if_pos hj]\n      rw [← replace_low (by omega) hd m,replace_pairs (by simp only [List.length_append,List.length_singleton]; omega)]\n    · simp only [lag,if_pos hi,if_neg hj,moveAt,Nat.add_zero]\n      rw [← replace_high (by omega) (by omega) m,replace_pairs (by simp only [List.length_append,List.length_singleton]; omega)]\n\nend Rec0Rotation\n"
+    },
+    "lap": {
+      "pin": {
+        "git_blob": "2630870384666d5f49f3170c896b67741031a779",
+        "bytes": 3387,
+        "sha256": "91ff9cae8b12c5e9cab560e35b4669a6c1aa964a2bff8852758d3933993a3f9e"
+      },
+      "body": "import FiniteTrial\n\n/-! One partial deterministic map between shortest rec0 centres.\nIt is computed by the same ten successive guarded extractions as trial. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 4000\nset_option maxHeartbeats 350000\n\ndef Lap (C D : List Nat) := sweep C 10 = (D,true)\n\ntheorem lap_unique {C D E : List Nat} (hd : Lap C D) (he : Lap C E) : D = E :=\n  congrArg Prod.fst (hd.symm.trans he)\n\ntheorem sweep_prefix (C : List Nat) (n : Nat) (h : (sweep C n).2 = true)\n    (k : Nat) (hk : k ≤ n) : (sweep C k).2 = true := by\n  induction n with\n  | zero =>\n    rw [show k = 0 by omega]\n    rfl\n  | succ n ih =>\n    by_cases he : k = n+1\n    · exact he.symm ▸ h\n    rw [sweep] at h\n    simp only [Bool.and_eq_true] at h\n    exact ih h.1 (by omega)\n\ntheorem sweep_restart {C X : List Nat} {a : Nat} (ha : a%10 = 0)\n    (hx : sweep C a = (X,true)) (k : Nat) :\n    sweep C (a+k) = sweep X k := by\n  induction k with\n  | zero => exact hx\n  | succ k ih =>\n    have hg : gain (a+k+1) = gain (k+1) := by\n      unfold gain\n      split <;> split <;> first | rfl | omega\n    rw [Nat.add_succ,sweep,ih,sweep,hg]\n\ntheorem trial_closed (C : List Nat) : trial C = true ↔ sweep C 30 = (C,true) := by\n  have he : 1 + gain (29+1) = 2 := by decide\n  rw [show (30:Nat) = 29+1 by decide,sweep,he]\n  simp only [trial,Prod.mk.injEq,Bool.and_eq_true,decide_eq_true_eq]\n  constructor\n  · rintro ⟨hb,hz⟩\n    rw [hz,strip_frame]\n    exact ⟨rfl,hb,rfl⟩\n  · rintro ⟨hx,hb,hz⟩\n    exact ⟨hb,hz.trans (congrArg (frame 2) hx)⟩\n\ntheorem sweep_pair (Y : List Nat × Bool) (h : Y.2 = true) :\n    Y = (Y.1,true) := by\n  cases Y with\n  | mk X b =>\n    change b = true at h\n    subst b\n    rfl\n\ntheorem trial_laps (C : List Nat) :\n    trial C = true ↔ ∃ D E, Lap C D ∧ Lap D E ∧ Lap E C := by\n  rw [trial_closed]\n  constructor\n  · intro ht\n    have hs : (sweep C 30).2 = true := congrArg Prod.snd ht\n    have h10 : sweep C 10 = ((sweep C 10).1,true) :=\n      sweep_pair _ (sweep_prefix C 30 hs 10 (by decide))\n    have h20 : sweep C 20 = ((sweep C 20).1,true) :=\n      sweep_pair _ (sweep_prefix C 30 hs 20 (by decide))\n    exact ⟨(sweep C 10).1,(sweep C 20).1,h10,\n      (sweep_restart (a:=10) (by decide) h10 10).symm.trans h20,\n      (sweep_restart (a:=20) (by decide) h20 10).symm.trans ht⟩\n  · rintro ⟨D,E,hd,he,hc⟩\n    have h20 : sweep C 20 = (E,true) :=\n      (sweep_restart (a:=10) (by decide) hd 10).trans he\n    exact (sweep_restart (a:=20) (by decide) h20 10).trans hc\n\ntheorem lap_target {C D : List Nat} (h : Lap C D) :\n    Bounded D ∧ D.reverse = D := by\n  have he := sweep_valid C 10 (congrArg Prod.snd h) 9 (by decide)\n  rw [show (9:Nat)+1 = 10 by decide,h] at he\n  exact bare_target he\n\ntheorem lap_length {C D : List Nat} (h : Lap C D) : D.length = C.length := by\n  have he := sweep_valid C 10 (congrArg Prod.snd h)\n  have hl (k : Nat) (hk : k ≤ 10) :\n      (sweep C k).1.length + 40*(k/10) = C.length + 4*k := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      have ha := congrArg List.length (he k hk)\n      rw [run_length,frame_length] at ha\n      specialize ih (by omega)\n      unfold gain at ha\n      split at ha <;> omega\n  have hx := hl 10 (by decide)\n  rw [h] at hx\n  simp only at hx\n  omega\n\nend Rec0Rotation\n"
+    },
+    "lap_orbit": {
+      "pin": {
+        "git_blob": "392bffd9e2683f4da9127a154fca01eaba685874",
+        "bytes": 2897,
+        "sha256": "770733569a571c8e5cb9a2bf225f87a6822e6849815e0f99e1beb087c02b2075"
+      },
+      "body": "import Lap\n\n/-! Physical 80-step transport at each positive reserve, together with\na pointwise test for shorter returns on the same input list. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 4000\nset_option maxHeartbeats 350000\n\ntheorem lap_actual {C D : List Nat} (h : Lap C D) (hb : Bounded C)\n    (q : Nat) (hq : 1 ≤ q) :\n    wordIter 80 (template 0 q C) = template 0 (q+1) D := by\n  have he := sweep_valid C 10 (congrArg Prod.snd h)\n  have hsrc (k : Nat) (hk : k ≤ 10) : Bounded (sweep C k).1 := by\n    cases k with\n    | zero => exact hb\n    | succ k => exact (bare_target (he k hk)).1\n  have step (k : Nat) (hk : k ≤ 10) :\n      wordIter (8*k) (template 0 q C) = template 0 (q+k/10) (sweep C k).1 := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      have hstep := (bare_edge_iff (hsrc k (by omega)) (q+k/10-1) _ _).mpr (he k hk)\n      have hg : q+k/10 + gain (k+1) = q+(k+1)/10 := by\n        unfold gain\n        split <;> omega\n      rw [show q+k/10-1+1 = q+k/10 by omega,hg] at hstep\n      rw [Nat.mul_succ,wordIter_add,ih (by omega)]\n      exact hstep\n  have hx := step 10 (by decide)\n  rw [h] at hx\n  exact hx\n\ntheorem trial_actual {C : List Nat} (ht : trial C = true) (q : Nat) (hq : 1 ≤ q) :\n    wordIter 240 (template 0 q C) = template 0 (q+3) C := by\n  obtain ⟨D,E,hd,he,hc⟩ := (trial_laps C).mp ht\n  rw [show (240:Nat) = 80+80+80 by decide,wordIter_add,wordIter_add,\n    lap_actual hd (lap_target hc).1 q hq,\n    lap_actual he (lap_target hd).1 (q+1) (by omega),\n    lap_actual hc (lap_target he).1 (q+1+1) (by omega)]\n\ndef Three (C D E : List Nat) : Prop :=\n  Lap C D ∧ Lap D E ∧ Lap E C ∧ C ≠ D ∧ D ≠ E ∧ E ≠ C\n\ntheorem trial_split (C : List Nat) :\n    trial C = true ↔ Lap C C ∨ ∃ D E, Three C D E := by\n  rw [trial_laps]\n  constructor\n  · rintro ⟨D,E,hd,he,hc⟩\n    by_cases hcd : C = D\n    · subst D\n      exact Or.inl hd\n    have hde : D ≠ E := by\n      intro h\n      subst E\n      exact hcd (lap_unique hc he)\n    have hec : E ≠ C := by\n      intro h\n      subst E\n      exact hcd (lap_unique hc hd)\n    exact Or.inr ⟨D,E,hd,he,hc,hcd,hde,hec⟩\n  · rintro (h | ⟨D,E,hd,he,hc,_⟩)\n    · exact ⟨C,C,h,h,h⟩\n    · exact ⟨D,E,hd,he,hc⟩\n\ntheorem three_no_short {C D E : List Nat} (h : Three C D E)\n    (q : Nat) (hq : 1 ≤ q) :\n    wordIter 80 (template 0 q C) ≠ template 0 (q+1) C ∧\n    wordIter 160 (template 0 q C) ≠ template 0 (q+2) C := by\n  obtain ⟨hd,he,hc,hcd,_,hec⟩ := h\n  have h1 := lap_actual hd (lap_target hc).1 q hq\n  have h2 := lap_actual he (lap_target hd).1 (q+1) (by omega)\n  rw [show (160:Nat) = 80+80 by decide,wordIter_add,h1,h2]\n  exact ⟨fun h => hcd (template_injective_core _ _ h.symm),\n    fun h => hec (template_injective_core _ _ h)⟩\n\nend Rec0Rotation\n"
+    }
+  },
+  "exact_original_derivatives": [
+    {
+      "label": "compatibility_only_eight_step_induction",
+      "original": "theorem run_core_orbit {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : coreCheck u C) (i : Nat) (hi : i ≤ 8) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) i =\n      replaceCore (place (k+1) i+u) (run periodicDonor i) (coreOrbit u C (8*k+i)) := by\n  induction i with\n  | zero =>\n    simp only [run,Nat.add_zero]\n    have ha : offset (k+1)+u ≤ periodicDonor.length := by\n      rw [periodicDonor,frame_length]\n      unfold offset\n      simp only [List.length_nil]\n      omega\n    rw [show place (k+1) 0+u=20*1+(offset (k+1)+u) by unfold place; omega,\n      replace_frame 1 _ ha]\n  | succ i ih =>\n    have ht : 8*k+i<80 := by omega\n    have he := h.1 ⟨8*k+i,ht⟩\n    change coreCompatible ((8*k+i)%8) (place ((8*k+i)/8+1) ((8*k+i)%8)+u)\n      (run periodicDonor ((8*k+i)%8)) (coreOrbit u C (8*k+i)) at he\n    rw [show (8*k+i)%8 = i by omega,show (8*k+i)/8=k by omega] at he\n    have hp : place (k+1) i+u < (run periodicDonor i).length := by\n      rw [run_length,periodicDonor,frame_length]\n      unfold place offset\n      simp only [List.length_nil]\n      omega\n    rw [run,ih (by omega),run,place_step,\n      show place (k+1) i+moveAt i+u=place (k+1) i+u+moveAt i by omega,\n      show 8*k+(i+1)=(8*k+i)+1 by omega,coreOrbit,coreTimeStep,\n      show (8*k+i)%8=i by omega,show (8*k+i)/8=k by omega]\n    exact replace_inside (by unfold place; omega) hp he\n",
+      "current": "private theorem run_core_orbit_compatible {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) (i : Nat) (hi : i ≤ 8) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) i =\n      replaceCore (place (k+1) i+u) (run periodicDonor i) (coreOrbit u C (8*k+i)) := by\n  induction i with\n  | zero =>\n    simp only [run,Nat.add_zero]\n    have ha : offset (k+1)+u ≤ periodicDonor.length := by\n      rw [periodicDonor,frame_length]\n      unfold offset\n      simp only [List.length_nil]\n      omega\n    rw [show place (k+1) 0+u=20*1+(offset (k+1)+u) by unfold place; omega,\n      replace_frame 1 _ ha]\n  | succ i ih =>\n    have ht : 8*k+i<80 := by omega\n    have he := h ⟨8*k+i,ht⟩\n    change coreCompatible ((8*k+i)%8) (place ((8*k+i)/8+1) ((8*k+i)%8)+u)\n      (run periodicDonor ((8*k+i)%8)) (coreOrbit u C (8*k+i)) at he\n    rw [show (8*k+i)%8 = i by omega,show (8*k+i)/8=k by omega] at he\n    have hp : place (k+1) i+u < (run periodicDonor i).length := by\n      rw [run_length,periodicDonor,frame_length]\n      unfold place offset\n      simp only [List.length_nil]\n      omega\n    rw [run,ih (by omega),run,place_step,\n      show place (k+1) i+moveAt i+u=place (k+1) i+u+moveAt i by omega,\n      show 8*k+(i+1)=(8*k+i)+1 by omega,coreOrbit,coreTimeStep,\n      show (8*k+i)%8=i by omega,show (8*k+i)/8=k by omega]\n    exact replace_inside (by unfold place; omega) hp he\n",
+      "original_pin": {
+        "git_blob": "daf74679119c576c99866be11ac4ea78d0668f14",
+        "bytes": 1406,
+        "sha256": "2e34d551a4dd67b6c826acd6945a82443fa5fb8f806b16f6525ab3b21a1e9f5d"
+      },
+      "current_pin": {
+        "git_blob": "f74540a19d853e652f4352b3d00c05b5b8e6fe32",
+        "bytes": 1466,
+        "sha256": "9d4e6ec6bd83786f09b5b3025887cd43ef50f7cdb87b4e45a592eb76bd2182e1"
+      },
+      "edits": [
+        {
+          "before": "theorem run_core_orbit ",
+          "after": "private theorem run_core_orbit_compatible ",
+          "occurrences": 1,
+          "old_span_pin": {
+            "git_blob": "9093c2e90a79889797149bf7c049dcda20d141a5",
+            "bytes": 23,
+            "sha256": "267697777d0c8570add94f4110a4158d798c9e886a16bc148d1eae3d0914e73b"
+          },
+          "new_span_pin": {
+            "git_blob": "3aa0504c8b4f878a98da4c6a8e07586a987d5d50",
+            "bytes": 42,
+            "sha256": "8650b107f59b2670420a41cab40a3be5961dd02f5555dd6313bd193eea813cdc"
+          }
+        },
+        {
+          "before": "(h : coreCheck u C)",
+          "after": "(h : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val))",
+          "occurrences": 1,
+          "old_span_pin": {
+            "git_blob": "cce6ec9994370b13ea180d1270702e432814344e",
+            "bytes": 19,
+            "sha256": "64ee0777f2d99cbbb66100f41aa3e6b3a1f02c7a5975ceb16221984511cd20d1"
+          },
+          "new_span_pin": {
+            "git_blob": "97f4c72427507df874094d9a67c920d8ed13d41b",
+            "bytes": 62,
+            "sha256": "74d3835d86d990d5d3a9067ffafae5de288a4352dec6737bf5a149de776a3198"
+          }
+        },
+        {
+          "before": "have he := h.1 ⟨8*k+i,ht⟩",
+          "after": "have he := h ⟨8*k+i,ht⟩",
+          "occurrences": 1,
+          "old_span_pin": {
+            "git_blob": "94c98f0595cc44ee1f603c9d5f613329007860df",
+            "bytes": 29,
+            "sha256": "30e719e1d33bb1768aa953f336764c6621d3ef4f27bca9f464b63bd8bee9e0e6"
+          },
+          "new_span_pin": {
+            "git_blob": "927fbe9e43af8071243cfea6cdf134b8396734f3",
+            "bytes": 27,
+            "sha256": "34d0b5f4ad97281c40023fe861752b32fd60f60920e91fc66caa94632d6b1ffe"
+          }
+        }
+      ],
+      "whole_inverse_exact": true
+    },
+    {
+      "label": "compatibility_only_donor_edge",
+      "original": "theorem periodic_core_edge {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : coreCheck u C) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) 8 =\n      frame (1+gain (k+1))\n        (replaceCore (offset (k+2)+u) periodicDonor (coreOrbit u C (8*(k+1)))) := by\n  rw [run_core_orbit hu hk h 8 (by decide)]\n  have ho := periodic_outer_all hk hu\n  unfold OuterMatch at ho\n  have he : replaceCore (place (k+1) 8+u) (run periodicDonor 8) (coreOrbit u C (8*k+8)) =\n      replaceCore (place (k+1) 8+u) (frame (1+gain (k+1)) periodicDonor) (coreOrbit u C (8*k+8)) := by\n    unfold replaceCore\n    rw [ho.1,ho.2]\n  rw [he,place_end,\n    show 20*(1+gain (k+1))+offset (k+1+1)+u = 20*(1+gain (k+1))+(offset (k+2)+u) by\n      rw [Nat.add_assoc],\n    show 8*k+8=8*(k+1) by omega,replace_frame]\n  rw [periodicDonor,frame_length]\n  unfold offset\n  simp only [List.length_nil]\n  omega\n",
+      "current": "private theorem periodic_core_edge_compatible {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) 8 =\n      frame (1+gain (k+1))\n        (replaceCore (offset (k+2)+u) periodicDonor (coreOrbit u C (8*(k+1)))) := by\n  rw [run_core_orbit_compatible hu hk h 8 (by decide)]\n  have ho := periodic_outer_all hk hu\n  unfold OuterMatch at ho\n  have he : replaceCore (place (k+1) 8+u) (run periodicDonor 8) (coreOrbit u C (8*k+8)) =\n      replaceCore (place (k+1) 8+u) (frame (1+gain (k+1)) periodicDonor) (coreOrbit u C (8*k+8)) := by\n    unfold replaceCore\n    rw [ho.1,ho.2]\n  rw [he,place_end,\n    show 20*(1+gain (k+1))+offset (k+1+1)+u = 20*(1+gain (k+1))+(offset (k+2)+u) by\n      rw [Nat.add_assoc],\n    show 8*k+8=8*(k+1) by omega,replace_frame]\n  rw [periodicDonor,frame_length]\n  unfold offset\n  simp only [List.length_nil]\n  omega\n",
+      "original_pin": {
+        "git_blob": "4b6acb79fb524617dfb001d1219418f4191d611c",
+        "bytes": 909,
+        "sha256": "2a4c32fe6d7ba1f0b4cd21107b494326dcaf2593d9042dbb4cc097e01f7f48ff"
+      },
+      "current_pin": {
+        "git_blob": "3dec2902a67c76c1cceac9f79e61ea1f14dd7e66",
+        "bytes": 982,
+        "sha256": "3f982e136e4851bd4f182130cdb4a685885f110afdf68878475501fbf6dbe36e"
+      },
+      "edits": [
+        {
+          "before": "theorem periodic_core_edge ",
+          "after": "private theorem periodic_core_edge_compatible ",
+          "occurrences": 1,
+          "old_span_pin": {
+            "git_blob": "f9cac40d8e60b8fb7bb2ab15f8d7ceb1fbab6f12",
+            "bytes": 27,
+            "sha256": "9e4d8af875eb43b05e0977298c801e3d686b667c7e738e3f981b97129f69d101"
+          },
+          "new_span_pin": {
+            "git_blob": "c834497dcb49e2e40049a963bc54dc4e2d73ce01",
+            "bytes": 46,
+            "sha256": "3019612df58fb40e6c0c3842ae9808f71111f6a273b23b3feaed2c7b6f049a6e"
+          }
+        },
+        {
+          "before": "(h : coreCheck u C)",
+          "after": "(h : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val))",
+          "occurrences": 1,
+          "old_span_pin": {
+            "git_blob": "cce6ec9994370b13ea180d1270702e432814344e",
+            "bytes": 19,
+            "sha256": "64ee0777f2d99cbbb66100f41aa3e6b3a1f02c7a5975ceb16221984511cd20d1"
+          },
+          "new_span_pin": {
+            "git_blob": "97f4c72427507df874094d9a67c920d8ed13d41b",
+            "bytes": 62,
+            "sha256": "74d3835d86d990d5d3a9067ffafae5de288a4352dec6737bf5a149de776a3198"
+          }
+        },
+        {
+          "before": "rw [run_core_orbit hu hk h 8 (by decide)]",
+          "after": "rw [run_core_orbit_compatible hu hk h 8 (by decide)]",
+          "occurrences": 1,
+          "old_span_pin": {
+            "git_blob": "163a4434dc4eddfcf8d45b5e80aeb76aa1bab00d",
+            "bytes": 41,
+            "sha256": "ac17440924a3fb811c94bf00facb9c980fafc059b087fab6bcb75ebc1bdec342"
+          },
+          "new_span_pin": {
+            "git_blob": "2e2896176750099fd5ff672567f1902b211be010",
+            "bytes": 52,
+            "sha256": "e4fda9986b23b2e9de45853e05b977a7975787703d62f5023edd5d1eee9e3a98"
+          }
+        }
+      ],
+      "whole_inverse_exact": true
+    },
+    {
+      "label": "open_return_target_in_original_sweep",
+      "original": "theorem periodic_core_lap {u : Nat} {C : List Nat} (hu : u ≤ 19) (h : coreCheck u C) :\n    Lap (replaceCore u periodicDonor C) (replaceCore u periodicDonor C) := by\n  let R (k : Nat) := replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))\n  have h0 : R 0 = replaceCore u periodicDonor C := by\n    simp only [R,show offset (0+1)=0 by decide,Nat.zero_add,Nat.mul_zero,coreOrbit]\n  have h10 : R 10 = R 0 := by\n    change replaceCore (offset (10+1)+u) periodicDonor (coreOrbit u C (8*10)) = R 0\n    rw [show offset (10+1)=0 by decide,Nat.zero_add,show (8:Nat)*10=80 by decide,h.2,h0]\n  have hs (k : Nat) (hk : k ≤ 10) : sweep (R 0) k = (R k,true) := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      rw [sweep,ih (by omega)]\n      have he := periodic_core_edge (k:=k) hu (by omega) h\n      change run (R k) 8 = frame (1+gain (k+1)) (R (k+1)) at he\n      rw [he,strip_frame]\n      simp\n  unfold Lap\n  rw [← h0,hs 10 (by decide),h10]\n",
+      "current": "theorem compactRun_compatible_lap {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : (compactRun u C 80).2 = true) :\n    Lap (replaceCore u periodicDonor C)\n      (replaceCore u periodicDonor (compactRun u C 80).1) := by\n  have hc : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val) :=\n    fun t => ((compactRun_snd u C 80).mp h) t.val t.isLt\n  rw [compactRun_fst]\n  let R (k : Nat) := replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))\n  have h0 : R 0 = replaceCore u periodicDonor C := by\n    simp only [R,show offset (0+1)=0 by decide,Nat.zero_add,Nat.mul_zero,coreOrbit]\n  have h10 : R 10 = replaceCore u periodicDonor (coreOrbit u C 80) := by\n    change replaceCore (offset (10+1)+u) periodicDonor (coreOrbit u C (8*10)) = _\n    rw [show offset (10+1)=0 by decide,Nat.zero_add,show (8:Nat)*10=80 by decide]\n  have hs (k : Nat) (hk : k ≤ 10) : sweep (R 0) k = (R k,true) := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      rw [sweep,ih (by omega)]\n      have he := periodic_core_edge_compatible (k:=k) hu (by omega) hc\n      change run (R k) 8 = frame (1+gain (k+1)) (R (k+1)) at he\n      rw [he,strip_frame]\n      simp\n  unfold Lap\n  rw [← h0,hs 10 (by decide),h10]\n",
+      "original_pin": {
+        "git_blob": "7dca3e3e03c4ff6c06b4aa1414fde0c6558778c6",
+        "bytes": 963,
+        "sha256": "6d396d2c830d25663e3dd76c6344c8c591251260021368794ba3cb2f1305d256"
+      },
+      "current_pin": {
+        "git_blob": "bd3a70e071e2743dbd6e63366e4ed2022b129962",
+        "bytes": 1213,
+        "sha256": "66d139dfe1dfd8d9e6449197b994db74242bd138d4a6ee47a86edcf17b47505d"
+      },
+      "edits": [
+        {
+          "before": "theorem periodic_core_lap {u : Nat} {C : List Nat} (hu : u ≤ 19) (h : coreCheck u C) :\n    Lap (replaceCore u periodicDonor C) (replaceCore u periodicDonor C) := by\n",
+          "after": "theorem compactRun_compatible_lap {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : (compactRun u C 80).2 = true) :\n    Lap (replaceCore u periodicDonor C)\n      (replaceCore u periodicDonor (compactRun u C 80).1) := by\n",
+          "occurrences": 1,
+          "old_span_pin": {
+            "git_blob": "a0ba6462ee2dcb629dc188e76a1957e916e8c28e",
+            "bytes": 167,
+            "sha256": "e28639f058c412a6a904ddc8551afbd927c4e95f4f89f224ca859d7daa03cfc9"
+          },
+          "new_span_pin": {
+            "git_blob": "ccb45da84f1e0bb8df5e278d2a11dc879db01b17",
+            "bytes": 220,
+            "sha256": "5cbe6184eea00550599a8fc23f3b4cdecc360c0e40cb854bd4f8d479c79c0296"
+          }
+        },
+        {
+          "before": "  let R (k : Nat) :=",
+          "after": "  have hc : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val) :=\n    fun t => ((compactRun_snd u C 80).mp h) t.val t.isLt\n  rw [compactRun_fst]\n  let R (k : Nat) :=",
+          "occurrences": 1,
+          "old_span_pin": {
+            "git_blob": "8ae17f419a72167a970c3960db071798076d542e",
+            "bytes": 20,
+            "sha256": "421e3b6b7d8d6d1618cc49ea8e8d210e4020793706de8a0aafb6c672e5f49626"
+          },
+          "new_span_pin": {
+            "git_blob": "d2a4e6d631b8e3f6787445587ae6db3c754b5b05",
+            "bytes": 171,
+            "sha256": "e112d8b63dda2c7e37bab642ece2586af3c9a513459fc4f79eab84efa730f1b5"
+          }
+        },
+        {
+          "before": "  have h10 : R 10 = R 0 := by\n    change replaceCore (offset (10+1)+u) periodicDonor (coreOrbit u C (8*10)) = R 0\n    rw [show offset (10+1)=0 by decide,Nat.zero_add,show (8:Nat)*10=80 by decide,h.2,h0]\n",
+          "after": "  have h10 : R 10 = replaceCore u periodicDonor (coreOrbit u C 80) := by\n    change replaceCore (offset (10+1)+u) periodicDonor (coreOrbit u C (8*10)) = _\n    rw [show offset (10+1)=0 by decide,Nat.zero_add,show (8:Nat)*10=80 by decide]\n",
+          "occurrences": 1,
+          "old_span_pin": {
+            "git_blob": "2518da7942a4ecbd72dc72065b4211a8e5aee433",
+            "bytes": 203,
+            "sha256": "8495115ecd7ed6c98c7761481fc5b9337572943565e9b07cfeed8c9c4698bbd0"
+          },
+          "new_span_pin": {
+            "git_blob": "a252819a7914845590df9755972fd6153dc5dd19",
+            "bytes": 237,
+            "sha256": "1f2e028af0e862e51a769779081a0e199d9d28219be11a0a308c7824d8fcd73c"
+          }
+        },
+        {
+          "before": "have he := periodic_core_edge (k:=k) hu (by omega) h",
+          "after": "have he := periodic_core_edge_compatible (k:=k) hu (by omega) hc",
+          "occurrences": 1,
+          "old_span_pin": {
+            "git_blob": "dbfb177865e2f8ea5efb63a6a1bdc214d20d0efb",
+            "bytes": 52,
+            "sha256": "cd305325ff45dbad260b7d51e867ed931ba07211c07988216872769c6b3580d6"
+          },
+          "new_span_pin": {
+            "git_blob": "425a628c61c0ed9e51dfdbd9f485bb66a48c41de",
+            "bytes": 64,
+            "sha256": "9d2cfffb7657954b60ea369ebf6befa259500b04f196ae6f25723ac3f812d2b2"
+          }
+        }
+      ],
+      "whole_inverse_exact": true
+    }
+  ],
+  "own_declarations": [
+    {
+      "name": "run_core_orbit_compatible",
+      "start_byte": 439,
+      "body": "private theorem run_core_orbit_compatible {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) (i : Nat) (hi : i ≤ 8) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) i =\n      replaceCore (place (k+1) i+u) (run periodicDonor i) (coreOrbit u C (8*k+i)) := by\n  induction i with\n  | zero =>\n    simp only [run,Nat.add_zero]\n    have ha : offset (k+1)+u ≤ periodicDonor.length := by\n      rw [periodicDonor,frame_length]\n      unfold offset\n      simp only [List.length_nil]\n      omega\n    rw [show place (k+1) 0+u=20*1+(offset (k+1)+u) by unfold place; omega,\n      replace_frame 1 _ ha]\n  | succ i ih =>\n    have ht : 8*k+i<80 := by omega\n    have he := h ⟨8*k+i,ht⟩\n    change coreCompatible ((8*k+i)%8) (place ((8*k+i)/8+1) ((8*k+i)%8)+u)\n      (run periodicDonor ((8*k+i)%8)) (coreOrbit u C (8*k+i)) at he\n    rw [show (8*k+i)%8 = i by omega,show (8*k+i)/8=k by omega] at he\n    have hp : place (k+1) i+u < (run periodicDonor i).length := by\n      rw [run_length,periodicDonor,frame_length]\n      unfold place offset\n      simp only [List.length_nil]\n      omega\n    rw [run,ih (by omega),run,place_step,\n      show place (k+1) i+moveAt i+u=place (k+1) i+u+moveAt i by omega,\n      show 8*k+(i+1)=(8*k+i)+1 by omega,coreOrbit,coreTimeStep,\n      show (8*k+i)%8=i by omega,show (8*k+i)/8=k by omega]\n    exact replace_inside (by unfold place; omega) hp he\n",
+      "pin": {
+        "git_blob": "f74540a19d853e652f4352b3d00c05b5b8e6fe32",
+        "bytes": 1466,
+        "sha256": "9d4e6ec6bd83786f09b5b3025887cd43ef50f7cdb87b4e45a592eb76bd2182e1"
+      }
+    },
+    {
+      "name": "periodic_core_edge_compatible",
+      "start_byte": 1906,
+      "body": "private theorem periodic_core_edge_compatible {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) 8 =\n      frame (1+gain (k+1))\n        (replaceCore (offset (k+2)+u) periodicDonor (coreOrbit u C (8*(k+1)))) := by\n  rw [run_core_orbit_compatible hu hk h 8 (by decide)]\n  have ho := periodic_outer_all hk hu\n  unfold OuterMatch at ho\n  have he : replaceCore (place (k+1) 8+u) (run periodicDonor 8) (coreOrbit u C (8*k+8)) =\n      replaceCore (place (k+1) 8+u) (frame (1+gain (k+1)) periodicDonor) (coreOrbit u C (8*k+8)) := by\n    unfold replaceCore\n    rw [ho.1,ho.2]\n  rw [he,place_end,\n    show 20*(1+gain (k+1))+offset (k+1+1)+u = 20*(1+gain (k+1))+(offset (k+2)+u) by\n      rw [Nat.add_assoc],\n    show 8*k+8=8*(k+1) by omega,replace_frame]\n  rw [periodicDonor,frame_length]\n  unfold offset\n  simp only [List.length_nil]\n  omega\n",
+      "pin": {
+        "git_blob": "3dec2902a67c76c1cceac9f79e61ea1f14dd7e66",
+        "bytes": 982,
+        "sha256": "3f982e136e4851bd4f182130cdb4a685885f110afdf68878475501fbf6dbe36e"
+      }
+    },
+    {
+      "name": "compactRun_compatible_lap",
+      "start_byte": 3035,
+      "body": "theorem compactRun_compatible_lap {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : (compactRun u C 80).2 = true) :\n    Lap (replaceCore u periodicDonor C)\n      (replaceCore u periodicDonor (compactRun u C 80).1) := by\n  have hc : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val) :=\n    fun t => ((compactRun_snd u C 80).mp h) t.val t.isLt\n  rw [compactRun_fst]\n  let R (k : Nat) := replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))\n  have h0 : R 0 = replaceCore u periodicDonor C := by\n    simp only [R,show offset (0+1)=0 by decide,Nat.zero_add,Nat.mul_zero,coreOrbit]\n  have h10 : R 10 = replaceCore u periodicDonor (coreOrbit u C 80) := by\n    change replaceCore (offset (10+1)+u) periodicDonor (coreOrbit u C (8*10)) = _\n    rw [show offset (10+1)=0 by decide,Nat.zero_add,show (8:Nat)*10=80 by decide]\n  have hs (k : Nat) (hk : k ≤ 10) : sweep (R 0) k = (R k,true) := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      rw [sweep,ih (by omega)]\n      have he := periodic_core_edge_compatible (k:=k) hu (by omega) hc\n      change run (R k) 8 = frame (1+gain (k+1)) (R (k+1)) at he\n      rw [he,strip_frame]\n      simp\n  unfold Lap\n  rw [← h0,hs 10 (by decide),h10]\n",
+      "pin": {
+        "git_blob": "bd3a70e071e2743dbd6e63366e4ed2022b129962",
+        "bytes": 1213,
+        "sha256": "66d139dfe1dfd8d9e6449197b994db74242bd138d4a6ee47a86edcf17b47505d"
+      }
+    },
+    {
+      "name": "compactRun_actual_of_incoming_lap",
+      "start_byte": 4398,
+      "body": "theorem compactRun_actual_of_incoming_lap\n    {u : Nat} {C D : List Nat} (hu : u ≤ 19)\n    (h : (compactRun u C 80).2 = true)\n    (hin : Lap D (replaceCore u periodicDonor C))\n    (q : Nat) (hq : 1 ≤ q) :\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor (compactRun u C 80).1) :=\n  lap_actual (compactRun_compatible_lap hu h) (lap_target hin).1 q hq\n",
+      "pin": {
+        "git_blob": "750efdde21799ea662a24dc966f85f4ee79c8488",
+        "bytes": 422,
+        "sha256": "93542fa3d262e5a1a44fb4351ad756dc6ecaf0671c6992e0e37e2e91774eb5c0"
+      }
+    }
+  ],
+  "public_headers": [
+    {
+      "name": "Rec0Rotation.compactRun_compatible_lap",
+      "header": "theorem compactRun_compatible_lap {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : (compactRun u C 80).2 = true) :\n    Lap (replaceCore u periodicDonor C)\n      (replaceCore u periodicDonor (compactRun u C 80).1)\n",
+      "pin": {
+        "git_blob": "65d3896273fac67ace6410db3ff5085ba628f58f",
+        "bytes": 214,
+        "sha256": "9b55bc4a079ab819f2579ef87eefa1171a06f06aaa8bd1e74c08082dc9f020ab"
+      }
+    },
+    {
+      "name": "Rec0Rotation.compactRun_actual_of_incoming_lap",
+      "header": "theorem compactRun_actual_of_incoming_lap\n    {u : Nat} {C D : List Nat} (hu : u ≤ 19)\n    (h : (compactRun u C 80).2 = true)\n    (hin : Lap D (replaceCore u periodicDonor C))\n    (q : Nat) (hq : 1 ≤ q) :\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor (compactRun u C 80).1)\n",
+      "pin": {
+        "git_blob": "8ec9c8f430c83a82280a4e467595388f0b627c80",
+        "bytes": 349,
+        "sha256": "e2f31d2d71a30979588d387de0a5b81cd527cf39eca287b89ee82555eb1ca4db"
+      }
+    }
+  ],
+  "consumed_regions": [
+    {
+      "provider": "compact",
+      "provider_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "name": "compactRun",
+      "start_byte": 1245,
+      "body": "def compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)\n",
+      "pin": {
+        "git_blob": "e5db4e108fed67de6df0a5882a9422aae290472f",
+        "bytes": 221,
+        "sha256": "41338140966ed905be11768c4a1cb1c8f922e228f3ce30dfe0e7d0c0b23f4c0f"
+      }
+    },
+    {
+      "provider": "compact",
+      "provider_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "name": "compactRun_fst",
+      "start_byte": 1467,
+      "body": "theorem compactRun_fst (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).1 = coreOrbit u C t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [compactRun,compactStep_eq,ih,coreOrbit]\n",
+      "pin": {
+        "git_blob": "d0cf4a8558c4feaecc38ec068e061c1d14b5cd80",
+        "bytes": 209,
+        "sha256": "d20e4fb71fa02bc42249be4a760673bcff23eaae1a4984e7879ed40f3e31fade"
+      }
+    },
+    {
+      "provider": "compact",
+      "provider_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "name": "compactRun_snd",
+      "start_byte": 1677,
+      "body": "theorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j) := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    rw [compactRun,Bool.and_eq_true,ih,compactRun_fst,compactOK_iff]\n    constructor\n    · rintro ⟨h,h'⟩ j hj\n      by_cases he : j=t\n      · subst j; exact h'\n      · exact h j (by omega)\n    · intro h\n      exact ⟨fun j hj => h j (by omega),h t (by omega)⟩\n",
+      "pin": {
+        "git_blob": "77fdba5ba50d69a3f91e684e7741176cdf1c3a75",
+        "bytes": 489,
+        "sha256": "37f323ff440ea80e1802d9a450e10b98d33a16fbcaac94d868b1e8bbd559e4f4"
+      }
+    },
+    {
+      "provider": "closing",
+      "provider_pin": {
+        "git_blob": "f9a961c76fc6a9e721e06f41fcb8a0c6b31ed816",
+        "bytes": 5323,
+        "sha256": "2cfdc6bbf06996856d1fa8b4853db742a24ad9b80b8cf37d11fabc3afd170d68"
+      },
+      "name": "coreTimeStep",
+      "start_byte": 213,
+      "body": "def coreTimeStep (u t : Nat) (C : List Nat) : List Nat :=\n  coreNext (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8)) C\n",
+      "pin": {
+        "git_blob": "cd101b4192423c45ed14cc09ccdc0a22bb348c83",
+        "bytes": 127,
+        "sha256": "8dc82eb555bcd40af9fa85c6898d4087a651a205ec56a8576de9a09141684b72"
+      }
+    },
+    {
+      "provider": "closing",
+      "provider_pin": {
+        "git_blob": "f9a961c76fc6a9e721e06f41fcb8a0c6b31ed816",
+        "bytes": 5323,
+        "sha256": "2cfdc6bbf06996856d1fa8b4853db742a24ad9b80b8cf37d11fabc3afd170d68"
+      },
+      "name": "coreTimeOK",
+      "start_byte": 341,
+      "body": "def coreTimeOK (u t : Nat) (C : List Nat) : Prop :=\n  coreCompatible (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8)) C\n",
+      "pin": {
+        "git_blob": "e28467e1309492c2073b876bcf721403afc8f42a",
+        "bytes": 127,
+        "sha256": "9c921bbf85a77c317e57ac71b625813a8f974dd0367ea5295e646c3e70f84108"
+      }
+    },
+    {
+      "provider": "closing",
+      "provider_pin": {
+        "git_blob": "f9a961c76fc6a9e721e06f41fcb8a0c6b31ed816",
+        "bytes": 5323,
+        "sha256": "2cfdc6bbf06996856d1fa8b4853db742a24ad9b80b8cf37d11fabc3afd170d68"
+      },
+      "name": "coreOrbit",
+      "start_byte": 469,
+      "body": "def coreOrbit (u : Nat) (C : List Nat) : Nat → List Nat\n  | 0 => C\n  | t+1 => coreTimeStep u t (coreOrbit u C t)\n",
+      "pin": {
+        "git_blob": "234b39d7ad9801afb37c92502f7c2f052bbcd4d9",
+        "bytes": 115,
+        "sha256": "932f73f0cf5190d63fa4c6868561a4e2fcc782c8711959ea7de2db27afd5daee"
+      }
+    },
+    {
+      "provider": "closing",
+      "provider_pin": {
+        "git_blob": "f9a961c76fc6a9e721e06f41fcb8a0c6b31ed816",
+        "bytes": 5323,
+        "sha256": "2cfdc6bbf06996856d1fa8b4853db742a24ad9b80b8cf37d11fabc3afd170d68"
+      },
+      "name": "coreCheck",
+      "start_byte": 585,
+      "body": "def coreCheck (u : Nat) (C : List Nat) : Prop :=\n  (∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) ∧ coreOrbit u C 80 = C\n",
+      "pin": {
+        "git_blob": "59777e96c4d3a8995b47f44d48bd85532a9f1ebc",
+        "bytes": 135,
+        "sha256": "89884ca379634cd3df557c139cb19b92e8f0076434141ed1dba71c05ec05b2b8"
+      }
+    },
+    {
+      "provider": "closing",
+      "provider_pin": {
+        "git_blob": "f9a961c76fc6a9e721e06f41fcb8a0c6b31ed816",
+        "bytes": 5323,
+        "sha256": "2cfdc6bbf06996856d1fa8b4853db742a24ad9b80b8cf37d11fabc3afd170d68"
+      },
+      "name": "replace_frame",
+      "start_byte": 721,
+      "body": "theorem replace_frame (k a : Nat) {X C : List Nat} (ha : a ≤ X.length) :\n    replaceCore (20*k+a) (frame k X) C = frame k (replaceCore a X C) := by\n  rw [replaceCore_splice,replaceCore_splice]\n  -- A zero cut of the donor core itself requires a frame on the second input.\n  have he : coreAt (20*k) (frame k C) = C := by\n    have hl : (rp (tile 0) k).length = 20*k := by\n      rw [length_rp,(phase_bounds (0 : Fin 8)).2.1]\n    unfold coreAt\n    rw [frame_length,show C.length+40*k-20*k-20*k=C.length by omega,\n      frame,List.append_assoc,← hl,List.drop_left,List.take_left]\n  have h := splice_frame k (X:=X) (Y:=C) (a:=a) (b:=0) ha (by omega)\n  rw [Nat.add_zero] at h\n  unfold splice at h ⊢\n  rw [he] at h\n  simpa [coreAt] using h\n",
+      "pin": {
+        "git_blob": "e5ed962ccb4225c12fbf29ef4c3868e4b96df564",
+        "bytes": 738,
+        "sha256": "11484fe82f254da7830eb68f247eb4c43f2017732474a722f7e0318c465c87bf"
+      }
+    },
+    {
+      "provider": "motion",
+      "provider_pin": {
+        "git_blob": "d9f700b027652dc761e02148aa2cd2f8e86a7eb8",
+        "bytes": 5020,
+        "sha256": "c22870f8f554c1d8c481c4556528294e2dd05a4d400e1871ea3458d132f2a874"
+      },
+      "name": "replaceCore",
+      "start_byte": 218,
+      "body": "def replaceCore (a : Nat) (X C : List Nat) := X.take a ++ C ++ X.drop (X.length-a)\n",
+      "pin": {
+        "git_blob": "7794a4835d20d8638ced6bd5f58e4a45619a5196",
+        "bytes": 83,
+        "sha256": "ca799c754ad50b347957377eb5918aa49a7fc18e966b680aedb1ed7e17f4ac4a"
+      }
+    },
+    {
+      "provider": "motion",
+      "provider_pin": {
+        "git_blob": "d9f700b027652dc761e02148aa2cd2f8e86a7eb8",
+        "bytes": 5020,
+        "sha256": "c22870f8f554c1d8c481c4556528294e2dd05a4d400e1871ea3458d132f2a874"
+      },
+      "name": "coreCompatible",
+      "start_byte": 2694,
+      "body": "def coreCompatible (i a : Nat) (X C : List Nat) : Prop :=\n  (norm 10 C (entering (lowCarry (phaseIter 0 i)) X a)).2 =\n    entering (lowCarry (phaseIter 0 i)) X (X.length-a) ∧\n  (i%4 = 0 → (coreDigits i a X C).head? =\n    some (lag i (norm 10 X (lowCarry (phaseIter 0 i))).1 a))\n",
+      "pin": {
+        "git_blob": "b557259f9f36fd20ae324a5e813c1350109b5ea5",
+        "bytes": 282,
+        "sha256": "30e7660ddedef6d6256ba93e1920102b6aeb68a3d76558f5b33d9b6089029637"
+      }
+    },
+    {
+      "provider": "motion",
+      "provider_pin": {
+        "git_blob": "d9f700b027652dc761e02148aa2cd2f8e86a7eb8",
+        "bytes": 5020,
+        "sha256": "c22870f8f554c1d8c481c4556528294e2dd05a4d400e1871ea3458d132f2a874"
+      },
+      "name": "replace_inside",
+      "start_byte": 3188,
+      "body": "theorem replace_inside {i a : Nat} {X C : List Nat} (ha : 0 < a) (ha' : a < X.length)\n    (h : coreCompatible i a X C) :\n    inside (phaseIter 0 i) (replaceCore a X C) =\n      replaceCore (a+moveAt i) (inside (phaseIter 0 i) X) (coreNext i a X C) := by\n  let c := lowCarry (phaseIter 0 i)\n  let N := (norm 10 X c).1\n  let D := coreDigits i a X C\n  have hn : norm 10 C (entering c X a) = (D,entering c X (X.length-a)) := Prod.ext rfl h.1\n  unfold inside coreNext\n  rw [replace_norm (by omega) hn]\n  change pairs (replaceCore a N D ++ marker (phaseIter 0 i)) =\n    replaceCore (a+moveAt i) (pairs (N ++ marker (phaseIter 0 i)))\n      (pairs (if i%4=0 then D.tail else if i%2=0 then D++[lag i N a] else D))\n  have hl := P8ReturnReachability.marker_phaseIter_zero_length i\n  have hN : N.length = X.length := norm_length _ _ _\n  cases hm : marker (phaseIter 0 i) with\n  | nil =>\n    rw [hm,List.length_nil] at hl\n    have hi : i%2 ≠ 0 := by split at hl <;> omega\n    have hj : i%4 ≠ 0 := by omega\n    simp only [List.append_nil,moveAt,if_neg hj,if_neg hi,Nat.add_zero]\n    exact replace_pairs (by omega)\n  | cons m ms =>\n    rw [hm,List.length_cons] at hl\n    have hi : i%2=0 := by split at hl <;> omega\n    have hs : ms=[] := by\n      apply List.length_eq_zero_iff.mp\n      rw [if_pos hi] at hl\n      omega\n    subst ms\n    by_cases hj : i%4=0\n    · have hd := h.2 hj\n      change D.head? = some (lag i N a) at hd\n      simp only [lag,if_pos hi,if_pos hj] at hd\n      simp only [moveAt,if_pos hj]\n      rw [← replace_low (by omega) hd m,replace_pairs (by simp only [List.length_append,List.length_singleton]; omega)]\n    · simp only [lag,if_pos hi,if_neg hj,moveAt,Nat.add_zero]\n      rw [← replace_high (by omega) (by omega) m,replace_pairs (by simp only [List.length_append,List.length_singleton]; omega)]\n",
+      "pin": {
+        "git_blob": "fe76773f10b8edcb56a8e6a892e4110372823f3e",
+        "bytes": 1814,
+        "sha256": "9e3aba48d3738fade450e011476b6ef45f252b7f62f4979cd275501cfc3992bd"
+      }
+    },
+    {
+      "provider": "lap",
+      "provider_pin": {
+        "git_blob": "2630870384666d5f49f3170c896b67741031a779",
+        "bytes": 3387,
+        "sha256": "91ff9cae8b12c5e9cab560e35b4669a6c1aa964a2bff8852758d3933993a3f9e"
+      },
+      "name": "Lap",
+      "start_byte": 353,
+      "body": "def Lap (C D : List Nat) := sweep C 10 = (D,true)\n",
+      "pin": {
+        "git_blob": "21ff585ef063b8ee434765008d03836d3a370f1e",
+        "bytes": 50,
+        "sha256": "4e1a7c2e410eff1ffa12c3a1ba792cbde2cc09b7d49cf5ca7b315f110f5e4c34"
+      }
+    },
+    {
+      "provider": "lap",
+      "provider_pin": {
+        "git_blob": "2630870384666d5f49f3170c896b67741031a779",
+        "bytes": 3387,
+        "sha256": "91ff9cae8b12c5e9cab560e35b4669a6c1aa964a2bff8852758d3933993a3f9e"
+      },
+      "name": "lap_target",
+      "start_byte": 2612,
+      "body": "theorem lap_target {C D : List Nat} (h : Lap C D) :\n    Bounded D ∧ D.reverse = D := by\n  have he := sweep_valid C 10 (congrArg Prod.snd h) 9 (by decide)\n  rw [show (9:Nat)+1 = 10 by decide,h] at he\n  exact bare_target he\n",
+      "pin": {
+        "git_blob": "daa9ee4dcc1dfa5ef35a4c16de91ea9e1e120915",
+        "bytes": 224,
+        "sha256": "e28c4dbf9cb0a022da572345cd7dfc1cf28ad74d21bbd24a5be7365a7709e3ee"
+      }
+    },
+    {
+      "provider": "lap_orbit",
+      "provider_pin": {
+        "git_blob": "392bffd9e2683f4da9127a154fca01eaba685874",
+        "bytes": 2897,
+        "sha256": "770733569a571c8e5cb9a2bf225f87a6822e6849815e0f99e1beb087c02b2075"
+      },
+      "name": "lap_actual",
+      "start_byte": 340,
+      "body": "theorem lap_actual {C D : List Nat} (h : Lap C D) (hb : Bounded C)\n    (q : Nat) (hq : 1 ≤ q) :\n    wordIter 80 (template 0 q C) = template 0 (q+1) D := by\n  have he := sweep_valid C 10 (congrArg Prod.snd h)\n  have hsrc (k : Nat) (hk : k ≤ 10) : Bounded (sweep C k).1 := by\n    cases k with\n    | zero => exact hb\n    | succ k => exact (bare_target (he k hk)).1\n  have step (k : Nat) (hk : k ≤ 10) :\n      wordIter (8*k) (template 0 q C) = template 0 (q+k/10) (sweep C k).1 := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      have hstep := (bare_edge_iff (hsrc k (by omega)) (q+k/10-1) _ _).mpr (he k hk)\n      have hg : q+k/10 + gain (k+1) = q+(k+1)/10 := by\n        unfold gain\n        split <;> omega\n      rw [show q+k/10-1+1 = q+k/10 by omega,hg] at hstep\n      rw [Nat.mul_succ,wordIter_add,ih (by omega)]\n      exact hstep\n  have hx := step 10 (by decide)\n  rw [h] at hx\n  exact hx\n",
+      "pin": {
+        "git_blob": "0a7f6b54c7d743ed890cf7cebbb7b1c44fe7515f",
+        "bytes": 913,
+        "sha256": "f741d9a632f91b8232ee0129adcb0171d1ee3998e62cc807a21baa81ca648de4"
+      }
+    },
+    {
+      "provider": "lap_orbit",
+      "provider_pin": {
+        "git_blob": "392bffd9e2683f4da9127a154fca01eaba685874",
+        "bytes": 2897,
+        "sha256": "770733569a571c8e5cb9a2bf225f87a6822e6849815e0f99e1beb087c02b2075"
+      },
+      "name": "trial_actual",
+      "start_byte": 1254,
+      "body": "theorem trial_actual {C : List Nat} (ht : trial C = true) (q : Nat) (hq : 1 ≤ q) :\n    wordIter 240 (template 0 q C) = template 0 (q+3) C := by\n  obtain ⟨D,E,hd,he,hc⟩ := (trial_laps C).mp ht\n  rw [show (240:Nat) = 80+80+80 by decide,wordIter_add,wordIter_add,\n    lap_actual hd (lap_target hc).1 q hq,\n    lap_actual he (lap_target hd).1 (q+1) (by omega),\n    lap_actual hc (lap_target he).1 (q+1+1) (by omega)]\n",
+      "pin": {
+        "git_blob": "ec0e9d564ff1d0c50f1797c40e796cd11e4d0339",
+        "bytes": 419,
+        "sha256": "06223b7c08f33a663cceb08a7e8cda5163584daf254d6306647ccb90afad21d7"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "F01",
+      "finding": "Original run_core_orbit and periodic_core_edge consume only coreCheck.1; their complete bodies are retained under the compatibility-only binder."
+    },
+    {
+      "id": "F02",
+      "finding": "The only original use of coreCheck.2 is the old final R10=R0 identification. The selected endpoint instead identifies R10 with the actual returned core."
+    },
+    {
+      "id": "F03",
+      "finding": "compactRun_snd supplies all original eighty compatibility conditions, and compactRun_fst identifies the exact returned list with coreOrbit at time eighty."
+    },
+    {
+      "id": "F04",
+      "finding": "The original sweep induction, donor offsets, original donor outer matching, guarded strip_frame use and ten-edge count are unchanged."
+    },
+    {
+      "id": "F05",
+      "finding": "The main Lap statement requires no initial or final core equality and no additional boundedness or symmetry hypothesis."
+    },
+    {
+      "id": "F06",
+      "finding": "Physical wordIter transport still requires the existing lap_actual bounded-source premise. The second endpoint obtains that exact whole-source Bounded proof from lap_target of an explicitly supplied incoming Lap."
+    },
+    {
+      "id": "F07",
+      "finding": "For a closed compatible p-cycle, the incoming edge to the initial replaced row can be the last cycle edge. The present source does not assert existence of that edge or of any cycle."
+    },
+    {
+      "id": "F08",
+      "finding": "Existing reference_return_lychrel_of_dvd is not reproved. Its T=80*p application additionally needs p>0, literal closure of the p-cycle, its finite concatenated return and q0>=80*p."
+    },
+    {
+      "id": "F09",
+      "finding": "All old module names remain the original flat imports. No canonical namespace relocation or object-compatibility claim is made."
+    },
+    {
+      "id": "F10",
+      "finding": "No new table, compactRun computation, SAT call, native stage, accepted proof replay or source transformation of an existing supplier occurred."
+    }
+  ],
+  "checks": {
+    "count": 64,
+    "failed": 0,
+    "records": [
+      {
+        "name": "whole_original_identity:compact",
+        "pass": true,
+        "details": {
+          "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+          "bytes": 3095,
+          "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+        }
+      },
+      {
+        "name": "whole_original_identity:closing",
+        "pass": true,
+        "details": {
+          "git_blob": "f9a961c76fc6a9e721e06f41fcb8a0c6b31ed816",
+          "bytes": 5323,
+          "sha256": "2cfdc6bbf06996856d1fa8b4853db742a24ad9b80b8cf37d11fabc3afd170d68"
+        }
+      },
+      {
+        "name": "whole_original_identity:motion",
+        "pass": true,
+        "details": {
+          "git_blob": "d9f700b027652dc761e02148aa2cd2f8e86a7eb8",
+          "bytes": 5020,
+          "sha256": "c22870f8f554c1d8c481c4556528294e2dd05a4d400e1871ea3458d132f2a874"
+        }
+      },
+      {
+        "name": "whole_original_identity:lap",
+        "pass": true,
+        "details": {
+          "git_blob": "2630870384666d5f49f3170c896b67741031a779",
+          "bytes": 3387,
+          "sha256": "91ff9cae8b12c5e9cab560e35b4669a6c1aa964a2bff8852758d3933993a3f9e"
+        }
+      },
+      {
+        "name": "whole_original_identity:lap_orbit",
+        "pass": true,
+        "details": {
+          "git_blob": "392bffd9e2683f4da9127a154fca01eaba685874",
+          "bytes": 2897,
+          "sha256": "770733569a571c8e5cb9a2bf225f87a6822e6849815e0f99e1beb087c02b2075"
+        }
+      },
+      {
+        "name": "selected_source_identity",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_eight_step_induction:single_forward:6",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_eight_step_induction:single_forward:7",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_eight_step_induction:single_forward:8",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_eight_step_induction:whole_forward",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_eight_step_induction:single_inverse:10",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_eight_step_induction:single_inverse:11",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_eight_step_induction:single_inverse:12",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_eight_step_induction:whole_inverse",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_donor_edge:single_forward:14",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_donor_edge:single_forward:15",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_donor_edge:single_forward:16",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_donor_edge:whole_forward",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_donor_edge:single_inverse:18",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_donor_edge:single_inverse:19",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_donor_edge:single_inverse:20",
+        "pass": true
+      },
+      {
+        "name": "compatibility_only_donor_edge:whole_inverse",
+        "pass": true
+      },
+      {
+        "name": "open_return_target_in_original_sweep:single_forward:22",
+        "pass": true
+      },
+      {
+        "name": "open_return_target_in_original_sweep:single_forward:23",
+        "pass": true
+      },
+      {
+        "name": "open_return_target_in_original_sweep:single_forward:24",
+        "pass": true
+      },
+      {
+        "name": "open_return_target_in_original_sweep:single_forward:25",
+        "pass": true
+      },
+      {
+        "name": "open_return_target_in_original_sweep:whole_forward",
+        "pass": true
+      },
+      {
+        "name": "open_return_target_in_original_sweep:single_inverse:27",
+        "pass": true
+      },
+      {
+        "name": "open_return_target_in_original_sweep:single_inverse:28",
+        "pass": true
+      },
+      {
+        "name": "open_return_target_in_original_sweep:single_inverse:29",
+        "pass": true
+      },
+      {
+        "name": "open_return_target_in_original_sweep:single_inverse:30",
+        "pass": true
+      },
+      {
+        "name": "open_return_target_in_original_sweep:whole_inverse",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:compactRun",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:compactRun_fst",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:compactRun_snd",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:coreTimeStep",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:coreTimeOK",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:coreOrbit",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:coreCheck",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:replace_frame",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:replaceCore",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:coreCompatible",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:replace_inside",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:Lap",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:lap_target",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:lap_actual",
+        "pass": true
+      },
+      {
+        "name": "literal_consumed_region:trial_actual",
+        "pass": true
+      },
+      {
+        "name": "literal_own_declaration:run_core_orbit_compatible",
+        "pass": true
+      },
+      {
+        "name": "literal_own_declaration:periodic_core_edge_compatible",
+        "pass": true
+      },
+      {
+        "name": "literal_own_declaration:compactRun_compatible_lap",
+        "pass": true
+      },
+      {
+        "name": "literal_own_declaration:compactRun_actual_of_incoming_lap",
+        "pass": true
+      },
+      {
+        "name": "sole_exact_original_flat_import",
+        "pass": true
+      },
+      {
+        "name": "four_declarations_exact",
+        "pass": true
+      },
+      {
+        "name": "two_public_endpoints",
+        "pass": true
+      },
+      {
+        "name": "two_private_helper_derivatives",
+        "pass": true
+      },
+      {
+        "name": "no_new_axiom_or_placeholder",
+        "pass": true
+      },
+      {
+        "name": "no_initial_final_closing_equality",
+        "pass": true
+      },
+      {
+        "name": "compatibility_not_full_compactCheck",
+        "pass": true
+      },
+      {
+        "name": "unchanged_boolean_bridge",
+        "pass": true
+      },
+      {
+        "name": "unchanged_returned_core_bridge",
+        "pass": true
+      },
+      {
+        "name": "incoming_lap_bounds_exact_whole_source",
+        "pass": true
+      },
+      {
+        "name": "native_not_entered",
+        "pass": true
+      },
+      {
+        "name": "no_reproved_general_pump",
+        "pass": true
+      },
+      {
+        "name": "only_fixed_original_closed_arithmetic",
+        "pass": true
+      }
+    ]
+  },
+  "requested_native_endpoints": [
+    "Rec0Rotation.compactRun_compatible_lap",
+    "Rec0Rotation.compactRun_actual_of_incoming_lap"
+  ],
+  "exact_axiom_audit_lines": [
+    "#print axioms compactRun_compatible_lap",
+    "#print axioms compactRun_actual_of_incoming_lap"
+  ],
+  "boundaries": {
+    "native": "UNENTERED",
+    "accepted_proof_credit": 0,
+    "cycle_witness": "NOT_PROVIDED",
+    "p196_entry": "NOT_CLAIMED",
+    "supplier_object_custody": "Unchanged historical custody; no .olean acquisition or compatibility inferred here.",
+    "old_sat_n15": "COMPLETED_ORACLE_UNSAT_DO_NOT_REPEAT",
+    "original_A_B": "UNKNOWN_DO_NOT_REINVOKE",
+    "existing_exclusive_runtime_grants": "UNCHANGED"
+  },
+  "source_artifact": {
+    "name": "CompactCompatibility.lean",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/rec0_compact_compatibility01/CompactCompatibility.lean",
+    "pin": {
+      "git_blob": "e47d141e040107ff1ae5e25ba75f746d5bb1d2fb",
+      "bytes": 4926,
+      "sha256": "430bfd19c7c6d0e7228cf96d8a39ca93053e53857c131ba87cb5526262848bdc"
+    },
+    "full_readback_verified": true
+  }
+}

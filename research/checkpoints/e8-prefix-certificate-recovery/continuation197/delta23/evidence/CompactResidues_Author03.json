@@ -1,0 +1,1879 @@
+{
+  "schema": "p196.rec0.compact-residues.source-author.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED_UNENTERED",
+  "repository": "taco-jpg/p196-algorithm",
+  "selected_source": {
+    "module": "CompactResidues",
+    "namespace": "Rec0Rotation.CompactResidues",
+    "filename": "CompactResidues.lean",
+    "pin": {
+      "git_blob": "8b0ae3e405065c31e65d56052b2c1d94ff96c2ca",
+      "bytes": 18307,
+      "sha256": "8bcf54f0b032b74cd9d816e24e579f88e0583caa2f671e0c4f85851b4b2a4ebb"
+    },
+    "body": "import CompactCheck\nimport P196.Core.OuterCharge\n\n/-!\nResidue adapters for the original Rec0Rotation compact operators.\nSource only: this module has not been compiled or executed.\n\nThe original primitive import at the selected historical commit is\nP196.Drafts.Agent120NeutralBandCalibration.A120Base. Its exact source\nis 5929c7a0510e646b455e9e3f79a6bd64e71c6d32. No module-name or\ncompiled-object substitution is asserted for its later canonical path.\n\nThe only closed trace decisions below concern the original u=0 donor\nport data, not any candidate core or solver result.\n-/\nnamespace Rec0Rotation.CompactResidues\nopen Agent120.Neutral\nopen P196.Agent3\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef halfMass (C : List Nat) : Nat := C.sum / 2\n\ndef removedLag (t : Nat) (p : W20Spatial.Port) : Nat :=\n  if t % 4 = 0 then p.delay else 0\n\ndef appendedLag (t : Nat) (p : W20Spatial.Port) : Nat :=\n  if t % 4 = 2 then p.delay else 0\n\ndef portError (t : Nat) (p : W20Spatial.Port) : Int :=\n  (p.lo : Int) - (p.hi : Int) -\n    (removedLag t p : Int) + (appendedLag t p : Int)\n\ndef affineOffset (u : Nat) : Nat → Int\n  | 0 => 0\n  | t + 1 => 2 * affineOffset u t + portError t (donorPort u t)\n\nprivate theorem val_one_sum (C : List Nat) : val 1 C = C.sum := by\n  induction C with\n  | nil => rfl\n  | cons x xs ih =>\n    simp only [val, List.sum_cons, Nat.one_mul, ih]\n\nprivate theorem val_ten_mod_nine (C : List Nat) :\n    val 10 C % 9 = C.sum % 9 := by\n  induction C with\n  | nil => rfl\n  | cons x xs ih =>\n    simp only [val, List.sum_cons, Nat.add_mod, Nat.mul_mod,\n      show 10 % 9 = 1 by decide, Nat.one_mul, ih]\n\nprivate theorem pow_ten_mod_nine (n : Nat) : 10 ^ n % 9 = 1 := by\n  rw [Nat.pow_mod, show 10 % 9 = 1 by decide, Nat.one_pow]\n  decide\n\n/-- This is the original seeded norm_val identity reduced modulo9. -/\ntheorem norm_mass_mod_nine (C : List Nat) (lo : Nat) :\n    ((norm 10 C lo).1.sum + (norm 10 C lo).2) % 9 =\n      (C.sum + lo) % 9 := by\n  have h := congrArg (fun z : Nat => z % 9) (norm_val 10 C lo)\n  simpa only [Nat.add_mod, Nat.mul_mod, pow_ten_mod_nine,\n    Nat.one_mul, val_ten_mod_nine] using h\n\nprivate theorem sum_pairs (D : List Nat) :\n    (pairs D).sum = 2 * D.sum := by\n  have h := val_pairs 1 D\n  rw [val_one_sum, val_one_sum, val_one_sum, List.sum_reverse] at h\n  omega\n\nprivate theorem half_pairs (D : List Nat) :\n    halfMass (pairs D) = D.sum := by\n  have h := sum_pairs D\n  unfold halfMass\n  omega\n\nprivate theorem length_pairs (D : List Nat) :\n    (pairs D).length = D.length := by\n  simp only [pairs, List.length_zipWith, List.length_reverse, Nat.min_self]\n\nprivate theorem step_sum_even (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    (compactStep t p C).sum % 2 = 0 := by\n  unfold compactStep\n  split <;> first\n    | (rw [sum_pairs]; omega)\n    | (split <;> rw [sum_pairs] <;> omega)\n\n/-- No even-input premise is needed: halfMass is taken after pairs. -/\ntheorem compact_step_mass_mod_nine\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat)\n    (hok : compactOK t p C = true) :\n    (halfMass (compactStep t p C) + p.hi + removedLag t p) % 9 =\n      (C.sum + p.lo + appendedLag t p) % 9 := by\n  have hh := hok\n  simp only [compactOK, Bool.and_eq_true, decide_eq_true_eq] at hh\n  have hm := norm_mass_mod_nine C p.lo\n  rw [hh.1] at hm\n  by_cases h0 : t % 4 = 0\n  · have h2 : t % 4 ≠ 2 := by omega\n    have hd : (norm 10 C p.lo).1.head? = some p.delay := by\n      simpa only [h0, ite_true, decide_eq_true_eq] using hh.2\n    cases hn : (norm 10 C p.lo).1 with\n    | nil => simp [hn] at hd\n    | cons x xs =>\n      have hx : x = p.delay := by\n        simpa only [hn, List.head?_cons, Option.some.injEq] using hd\n      subst x\n      simp only [hn, List.sum_cons] at hm\n      simp only [compactStep, if_pos h0, hn, List.tail_cons, half_pairs,\n        removedLag, appendedLag, if_pos h0, if_neg h2, Nat.add_zero]\n      omega\n  · by_cases he : t % 2 = 0\n    · have h2 : t % 4 = 2 := by omega\n      simp only [compactStep, if_neg h0, if_pos he, half_pairs,\n        List.sum_append, List.sum_cons, List.sum_nil, Nat.add_zero,\n        removedLag, appendedLag, if_neg h0, if_pos h2]\n      omega\n    · have h2 : t % 4 ≠ 2 := by omega\n      simpa only [compactStep, if_neg h0, if_neg he, half_pairs,\n        removedLag, appendedLag, if_neg h0, if_neg h2, Nat.add_zero] using hm\n\ntheorem compact_step_half_residue\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat)\n    (hok : compactOK t p C = true) (heven : C.sum % 2 = 0) :\n    ((halfMass (compactStep t p C) : Int) -\n      2 * (halfMass C : Int) - portError t p) % 9 = 0 := by\n  have h := compact_step_mass_mod_nine t p C hok\n  have hm : C.sum = 2 * halfMass C := by\n    unfold halfMass\n    omega\n  unfold portError\n  rw [hm] at h\n  omega\n\nprivate theorem run_sum_even (u : Nat) (C : List Nat) (t : Nat)\n    (ht : 0 < t) :\n    (compactRun u C t).1.sum % 2 = 0 := by\n  cases t with\n  | zero => omega\n  | succ t =>\n    change (compactStep t (donorPort u t) (compactRun u C t).1).sum % 2 = 0\n    exact step_sum_even _ _ _\n\n/-- The exact time-dependent trace error remains explicit. -/\ntheorem compact_run_mass_residue (u : Nat) (C : List Nat) (t : Nat)\n    (heven : C.sum % 2 = 0) (hok : (compactRun u C t).2 = true) :\n    ((halfMass (compactRun u C t).1 : Int) -\n      ((2 ^ t : Nat) : Int) * (halfMass C : Int) - affineOffset u t) % 9 = 0 := by\n  induction t with\n  | zero => simp only [compactRun, affineOffset, Nat.pow_zero, Int.one_mul,\n      Int.sub_self, Int.sub_zero, Int.zero_emod]\n  | succ t ih =>\n    have hh : (compactRun u C t).2 = true ∧\n        compactOK t (donorPort u t) (compactRun u C t).1 = true := by\n      simpa only [compactRun, Bool.and_eq_true] using hok\n    have hp : (compactRun u C t).1.sum % 2 = 0 := by\n      by_cases hz : t = 0\n      · subst t; exact heven\n      · exact run_sum_even u C t (by omega)\n    have hstep := compact_step_half_residue t (donorPort u t)\n      (compactRun u C t).1 hh.2 hp\n    have hprev := ih hh.1\n    change ((halfMass\n      (compactStep t (donorPort u t) (compactRun u C t).1) : Int) -\n      ((2 ^ (t + 1) : Nat) : Int) * (halfMass C : Int) -\n      (2 * affineOffset u t + portError t (donorPort u t))) % 9 = 0\n    rw [Nat.pow_succ, Int.ofNat_mul]\n    have hpw : ((2 ^ t : Nat) : Int) * 2 * (halfMass C : Int) =\n        2 * (((2 ^ t : Nat) : Int) * (halfMass C : Int)) := by\n      rw [Int.mul_comm ((2 ^ t : Nat) : Int) 2, Int.mul_assoc]\n    rw [hpw]\n    omega\n\n/-- Exact original u0 donor data only; no candidate core is evaluated. -/\nprivate theorem zero_trace_offset : affineOffset 0 80 % 9 = 6 := by\n  decide +kernel\n\ntheorem compact_zero_fixed_mass (C : List Nat)\n    (h : compactCheck 0 C = true) :\n    halfMass C % 3 = 1 := by\n  have hc := h\n  simp only [compactCheck, Bool.and_eq_true, decide_eq_true_eq] at hc\n  have heven := run_sum_even 0 C 80 (by decide)\n  rw [hc.2] at heven\n  have hm := compact_run_mass_residue 0 C 80 heven hc.1\n  rw [hc.2] at hm\n  have hp : (2 ^ 80 : Nat) = 1208925819614629174706176 := by decide\n  rw [hp] at hm\n  have hoff := zero_trace_offset\n  omega\n\n/-- The namespace bridge reuses the existing general alternating identity. -/\ntheorem normalize_eq_original_norm (C : List Nat) (lo : Nat) :\n    Charge.normalize C lo = norm 10 C lo := by\n  induction C generalizing lo with\n  | nil => rfl\n  | cons x xs ih =>\n    simp only [Charge.normalize, norm, ih]\n\ntheorem norm_alternating_mod_eleven (C : List Nat) (lo : Nat) :\n    (Charge.alt (norm 10 C lo).1 +\n      Charge.sign C * ((norm 10 C lo).2 : Int) -\n      Charge.alt C - (lo : Int)) % 11 = 0 := by\n  simpa only [normalize_eq_original_norm] using Charge.normalize_alt C lo\n\nprivate theorem norm_sign (C : List Nat) (lo : Nat) :\n    Charge.sign (norm 10 C lo).1 = Charge.sign C := by\n  simpa only [normalize_eq_original_norm] using Charge.normalize_sign C lo\n\nprivate theorem pairs_alt (D : List Nat) :\n    Charge.alt (pairs D) = (1 - Charge.sign D) * Charge.alt D := by\n  unfold pairs\n  rw [Charge.alt_zip _ _ (by simp), Charge.alt_reverse]\n  simp only [Int.sub_mul, Int.one_mul, Int.neg_mul]\n  omega\n\nprivate theorem sign_even :\n    ∀ C : List Nat, C.length % 2 = 0 → Charge.sign C = 1\n  | [], _ => rfl\n  | [_], h => by simp at h\n  | _ :: _ :: xs, h => by\n      have hx : xs.length % 2 = 0 := by\n        simp only [List.length_cons] at h\n        omega\n      simpa only [Charge.sign, Int.neg_neg] using sign_even xs hx\n\nprivate theorem pairs_even_alt (D : List Nat)\n    (he : (pairs D).length % 2 = 0) : Charge.alt (pairs D) = 0 := by\n  have hD : D.length % 2 = 0 := by simpa only [length_pairs] using he\n  rw [pairs_alt, sign_even D hD]\n  rfl\n\nprivate theorem run_even_alt (u : Nat) (C : List Nat) (t : Nat)\n    (ht : 0 < t) (he : (compactRun u C t).1.length % 2 = 0) :\n    Charge.alt (compactRun u C t).1 = 0 := by\n  cases t with\n  | zero => omega\n  | succ t =>\n    change Charge.alt (compactStep t (donorPort u t) (compactRun u C t).1) = 0\n    change (compactStep t (donorPort u t) (compactRun u C t).1).length % 2 = 0 at he\n    let D := (norm 10 (compactRun u C t).1 (donorPort u t).lo).1\n    let E := if t % 4 = 0 then D.tail\n      else if t % 2 = 0 then D ++ [(donorPort u t).delay] else D\n    change Charge.alt (pairs E) = 0\n    change (pairs E).length % 2 = 0 at he\n    exact pairs_even_alt E he\n\ndef shortWidth (t : Nat) : Nat :=\n  if t % 4 = 1 ∨ t % 4 = 2 then 1 else 0\n\nprivate theorem compact_length (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    (compactStep t p C).length =\n      if t % 4 = 0 then C.length - 1\n      else if t % 2 = 0 then C.length + 1 else C.length := by\n  by_cases h0 : t % 4 = 0\n  · simp only [compactStep, if_pos h0, length_pairs, List.length_tail, norm_length]\n  · by_cases he : t % 2 = 0\n    · simp only [compactStep, if_neg h0, if_pos he, length_pairs,\n        List.length_append, List.length_singleton, norm_length]\n    · simp only [compactStep, if_neg h0, if_neg he, length_pairs, norm_length]\n\nprivate theorem compact_remove_positive\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat)\n    (h0 : t % 4 = 0) (hok : compactOK t p C = true) : 0 < C.length := by\n  have hh := hok\n  simp only [compactOK, if_pos h0, Bool.and_eq_true, decide_eq_true_eq] at hh\n  cases hn : (norm 10 C p.lo).1 with\n  | nil => simp [hn] at hh\n  | cons x xs =>\n    have hl := norm_length 10 C p.lo\n    rw [hn] at hl\n    simp only [List.length_cons] at hl\n    omega\n\nprivate theorem compact_width_balance\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat)\n    (hok : compactOK t p C = true) :\n    (compactStep t p C).length + shortWidth (t + 1) =\n      C.length + shortWidth t := by\n  rcases (show t % 4 = 0 ∨ t % 4 = 1 ∨ t % 4 = 2 ∨ t % 4 = 3 by omega)\n    with h0 | h1 | h2 | h3\n  · have hn : (t + 1) % 4 = 1 := by omega\n    have hp := compact_remove_positive t p C h0 hok\n    have hs : shortWidth t = 0 := by simp [shortWidth, h0]\n    have hs' : shortWidth (t + 1) = 1 := by simp [shortWidth, hn]\n    rw [compact_length, if_pos h0, hs, hs', Nat.add_zero]\n    omega\n  · have hn : (t + 1) % 4 = 2 := by omega\n    have he : t % 2 = 1 := by omega\n    simp [compact_length, shortWidth, h1, hn, he]\n  · have hn : (t + 1) % 4 = 3 := by omega\n    have he : t % 2 = 0 := by omega\n    simp [compact_length, shortWidth, h2, hn, he]\n  · have hn : (t + 1) % 4 = 0 := by omega\n    have he : t % 2 = 1 := by omega\n    simp [compact_length, shortWidth, h3, hn, he]\n\ntheorem compact_run_width_balance (u : Nat) (C : List Nat) (t : Nat)\n    (hok : (compactRun u C t).2 = true) :\n    (compactRun u C t).1.length + shortWidth t = C.length := by\n  induction t with\n  | zero => simp [compactRun, shortWidth]\n  | succ t ih =>\n    have hh : (compactRun u C t).2 = true ∧\n        compactOK t (donorPort u t) (compactRun u C t).1 = true := by\n      simpa only [compactRun, Bool.and_eq_true] using hok\n    change (compactStep t (donorPort u t) (compactRun u C t).1).length +\n      shortWidth (t + 1) = C.length\n    rw [compact_width_balance _ _ _ hh.2]\n    exact ih hh.1\n\n/-- This is a two-step signed-mass adapter, not a core-cycle assertion. -/\ntheorem last_two_alternating\n    (C : List Nat) (p r : W20Spatial.Port)\n    (heven : C.length % 2 = 0) (hzero : Charge.alt C = 0)\n    (pl : p.lo = 0) (ph : p.hi = 0) (pd : p.delay = 1)\n    (rl : r.lo = 0) (rh : r.hi = 0)\n    (h78 : compactOK 78 p C = true)\n    (h79 : compactOK 79 r (compactStep 78 p C) = true) :\n    Charge.alt (compactStep 79 r (compactStep 78 p C)) % 11 = 4 := by\n  let D := (norm 10 C p.lo).1\n  let E := D ++ [1]\n  let Q := compactStep 78 p C\n  let H := (norm 10 Q r.lo).1\n  have hD : D.length = C.length := norm_length 10 C p.lo\n  have sD : Charge.sign D = 1 := sign_even D (by omega)\n  have sE : Charge.sign E = -1 := by\n    change Charge.sign (D ++ [1]) = -1\n    rw [Charge.sign_append, sD]\n    rfl\n  have aE : Charge.alt E = Charge.alt D + 1 := by\n    change Charge.alt (D ++ [1]) = Charge.alt D + 1\n    rw [Charge.alt_append, sD]\n    simp only [Charge.alt, Int.sub_zero, Int.one_mul]\n  have qE : Q = pairs E := by\n    simp only [Q, compactStep, show 78 % 4 ≠ 0 by decide,\n      ite_false, show 78 % 2 = 0 by decide, ite_true, pd, D, E]\n  have qsign : Charge.sign Q = -1 :=\n    (Charge.sign_of_length Q E (by rw [qE, length_pairs])).trans sE\n  have hnormD := norm_alternating_mod_eleven C p.lo\n  have hp : (norm 10 C p.lo).2 = p.hi := by\n    have hh := h78\n    simp only [compactOK, Bool.and_eq_true, decide_eq_true_eq] at hh\n    exact hh.1\n  have ad : Charge.alt D % 11 = 0 := by\n    change (Charge.alt D + Charge.sign C * ((norm 10 C p.lo).2 : Int) -\n      Charge.alt C - (p.lo : Int)) % 11 = 0 at hnormD\n    rw [hp, ph, pl, hzero] at hnormD\n    simpa only [Int.ofNat_zero, Int.mul_zero, Int.add_zero, Int.sub_zero] using hnormD\n  have aq : Charge.alt Q % 11 = 2 := by\n    rw [qE, pairs_alt, sE, aE]\n    omega\n  have hr : (norm 10 Q r.lo).2 = r.hi := by\n    have hh := h79\n    change compactOK 79 r Q = true at hh\n    simp only [compactOK, Bool.and_eq_true, decide_eq_true_eq] at hh\n    exact hh.1\n  have hnormH := norm_alternating_mod_eleven Q r.lo\n  have ah : Charge.alt H % 11 = 2 := by\n    change (Charge.alt H + Charge.sign Q * ((norm 10 Q r.lo).2 : Int) -\n      Charge.alt Q - (r.lo : Int)) % 11 = 0 at hnormH\n    rw [hr, rh, rl] at hnormH\n    simp only [Int.ofNat_zero, Int.mul_zero, Int.add_zero, Int.sub_zero] at hnormH\n    omega\n  have sH : Charge.sign H = -1 := (norm_sign Q r.lo).trans qsign\n  change Charge.alt (compactStep 79 r Q) % 11 = 4\n  have hout : compactStep 79 r Q = pairs H := by\n    simp only [compactStep, show 79 % 4 ≠ 0 by decide, ite_false,\n      show 79 % 2 ≠ 0 by decide, H]\n  rw [hout, pairs_alt, sH]\n  omega\n\nprivate theorem zero_last_ports :\n    (donorPort 0 78).lo = 0 ∧ (donorPort 0 78).hi = 0 ∧\n    (donorPort 0 78).delay = 1 ∧\n    (donorPort 0 79).lo = 0 ∧ (donorPort 0 79).hi = 0 := by\n  decide +kernel\n\ntheorem compact_zero_fixed_alternating (C : List Nat)\n    (hodd : C.length % 2 = 1) (h : compactCheck 0 C = true) :\n    Charge.alt C % 11 = 4 := by\n  have hc := h\n  simp only [compactCheck, Bool.and_eq_true, decide_eq_true_eq] at hc\n  have hs := (compactRun_snd 0 C 80).mp hc.1\n  have h78 : compactOK 78 (donorPort 0 78) (compactRun 0 C 78).1 = true := by\n    rw [compactRun_fst, compactOK_iff]\n    exact hs 78 (by decide)\n  have h79 : compactOK 79 (donorPort 0 79) (compactRun 0 C 79).1 = true := by\n    rw [compactRun_fst, compactOK_iff]\n    exact hs 79 (by decide)\n  have hp78 : (compactRun 0 C 78).2 = true :=\n    (compactRun_snd 0 C 78).mpr (fun j hj => hs j (by omega))\n  have hw := compact_run_width_balance 0 C 78 hp78\n  have he : (compactRun 0 C 78).1.length % 2 = 0 := by\n    rw [show shortWidth 78 = 1 by decide] at hw\n    omega\n  have ha := run_even_alt 0 C 78 (by decide) he\n  obtain ⟨pl, ph, pd, rl, rh⟩ := zero_last_ports\n  have hr := last_two_alternating (compactRun 0 C 78).1\n    (donorPort 0 78) (donorPort 0 79) he ha pl ph pd rl rh h78 h79\n  change Charge.alt (compactRun 0 C 80).1 % 11 = 4 at hr\n  rwa [hc.2] at hr\n\ndef symmetricCore (H : List Nat) (middleHalf : Nat) : List Nat :=\n  H ++ [2 * middleHalf] ++ H.reverse\n\nprivate theorem half_symmetric (H : List Nat) (m : Nat) :\n    halfMass (symmetricCore H m) = H.sum + m := by\n  simp only [halfMass, symmetricCore, List.sum_append, List.sum_reverse,\n    List.sum_cons, List.sum_nil, Nat.add_zero]\n  omega\n\nprivate theorem alt_symmetric (H : List Nat) (m : Nat) :\n    Charge.alt (symmetricCore H m) =\n      2 * (Charge.alt H + Charge.sign H * (m : Int)) := by\n  unfold symmetricCore\n  rw [Charge.alt_append, Charge.alt_append, Charge.alt_reverse,\n    Charge.sign_append]\n  rcases Charge.sign_cases H with hs | hs <;>\n    simp only [hs, Charge.alt, Charge.sign, Int.ofNat_mul,\n      Int.sub_zero, Int.one_mul, Int.neg_one_mul, Int.neg_neg] <;> omega\n\n/-- These are necessary filters for the original fixed-point predicate. -/\ntheorem compact_zero_weighted_half_restrictions\n    (H : List Nat) (m : Nat)\n    (h : compactCheck 0 (symmetricCore H m) = true) :\n    (H.sum + m) % 3 = 1 ∧\n      (Charge.alt H + Charge.sign H * (m : Int)) % 11 = 2 := by\n  have hm := compact_zero_fixed_mass (symmetricCore H m) h\n  rw [half_symmetric] at hm\n  have ho : (symmetricCore H m).length % 2 = 1 := by\n    simp only [symmetricCore, List.length_append, List.length_reverse,\n      List.length_cons, List.length_nil]\n    omega\n  have ha := compact_zero_fixed_alternating (symmetricCore H m) ho h\n  rw [alt_symmetric] at ha\n  exact ⟨hm, by omega⟩\n\ndef residueLap : Nat → Int → Int\n  | 0, P => P\n  | k + 1, P => 4 * residueLap k P + 6\n\n/-- Fixed mass residues do not imply a fixed core state. -/\ntheorem residue_fixed_iff (P : Int) :\n    (4 * P + 6) % 9 = P % 9 ↔ P % 3 = 1 := by\n  omega\n\ntheorem residue_three_laps (P : Int) :\n    residueLap 3 P % 9 = P % 9 := by\n  simp only [residueLap]\n  omega\n\n/-- A multiple-of-three lap count gives no fixed-point mod3 filter.\nThis arithmetic identity does not assert a compatible physical cycle. -/\ntheorem residue_multiple_three_laps (P : Int) (k : Nat) :\n    residueLap (3 * k) P % 9 = P % 9 := by\n  induction k with\n  | zero => rfl\n  | succ k ih =>\n    rw [Nat.mul_succ]\n    have he : residueLap (3 * k + 3) P =\n        residueLap 3 (residueLap (3 * k) P) := rfl\n    rw [he, residue_three_laps, ih]\n\nend Rec0Rotation.CompactResidues\n",
+    "ordinary_readback": true
+  },
+  "original_inputs": [
+    {
+      "key": "A120Base",
+      "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+      "namespace": "Agent120.Neutral",
+      "path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120Base.lean",
+      "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "body": "import Std\n\n/-!\n# Agent #120: base-generic reverse-and-add on digit lists\n\nEverything is self-contained and stated for an arbitrary base `b`.\nDigit lists are least significant first. No decimal-specific fact is used,\nand nothing here concerns 196.\n\n* `val b w` evaluates any coefficient list (entries may exceed `b - 1`).\n* `norm b w c` is the carry normalization of `w` with incoming carry `c`.\n* `digits b N` is the canonical base-`b` digit list of `N` (fuel-based, so the\n  kernel can evaluate it on small literals).\n* `step b N = N + rev N`, `orbit`, `IsPal`, `Lychrel` are the ordinary\n  base-`b` reverse-and-add notions on natural numbers.\n-/\n\nnamespace Agent120.Neutral\n\n/-- Value of a least-significant-first coefficient list. -/\ndef val (b : Nat) : List Nat → Nat\n  | [] => 0\n  | d :: ds => d + b * val b ds\n\n/-- Carry normalization: digits and the final outgoing carry. -/\ndef norm (b : Nat) : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | v :: w, c =>\n      let r := norm b w ((v + c) / b)\n      ((v + c) % b :: r.1, r.2)\n\n/-- Fuel-based canonical digits. -/\ndef digitsAux (b : Nat) : Nat → Nat → List Nat\n  | 0, _ => []\n  | fuel + 1, N => if N = 0 then [] else N % b :: digitsAux b fuel (N / b)\n\n/-- Canonical base-`b` digits of `N`, least significant first; `digits b 0 = []`. -/\ndef digits (b N : Nat) : List Nat := digitsAux b N N\n\n/-- Mirrored digit sums of a digit list. -/\ndef pairs (D : List Nat) : List Nat := List.zipWith (· + ·) D D.reverse\n\n/-- Ordinary base-`b` reversal of a natural number. -/\ndef revNat (b N : Nat) : Nat := val b (digits b N).reverse\n\n/-- Ordinary base-`b` reverse-and-add. -/\ndef step (b N : Nat) : Nat := N + revNat b N\n\ndef orbit (b N : Nat) : Nat → Nat\n  | 0 => N\n  | t + 1 => step b (orbit b N t)\n\n/-- Base-`b` palindrome: the canonical digit list equals its reversal. -/\ndef IsPal (b N : Nat) : Prop := digits b N = (digits b N).reverse\n\ninstance (b N : Nat) : Decidable (IsPal b N) := by\n  unfold IsPal; infer_instance\n\n/-- Base-`b` Lychrel property: no orbit element, including the seed, is a palindrome. -/\ndef Lychrel (b N : Nat) : Prop := ∀ t, ¬ IsPal b (orbit b N t)\n\n/-! ## `val` -/\n\n@[simp] theorem val_nil (b : Nat) : val b [] = 0 := rfl\n\n@[simp] theorem val_cons (b d : Nat) (ds : List Nat) :\n    val b (d :: ds) = d + b * val b ds := rfl\n\ntheorem val_append (b : Nat) (u w : List Nat) :\n    val b (u ++ w) = val b u + b ^ u.length * val b w := by\n  induction u with\n  | nil => simp\n  | cons d ds ih =>\n      simp only [List.cons_append, val_cons, ih, List.length_cons, Nat.pow_succ]\n      rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm b (b ^ ds.length)]\n      omega\n\ntheorem val_zipWith_add (b : Nat) :\n    ∀ (u w : List Nat), u.length = w.length →\n      val b (List.zipWith (· + ·) u w) = val b u + val b w\n  | [], [], _ => by simp [List.zipWith]\n  | [], _ :: _, h => by simp at h\n  | _ :: _, [], h => by simp at h\n  | x :: xs, y :: ys, h => by\n      simp only [List.zipWith_cons_cons, val_cons]\n      have hl : xs.length = ys.length := by simpa using h\n      rw [val_zipWith_add b xs ys hl, Nat.mul_add]\n      omega\n\ntheorem val_pairs (b : Nat) (D : List Nat) :\n    val b (pairs D) = val b D + val b D.reverse := by\n  unfold pairs\n  exact val_zipWith_add b D D.reverse (by simp)\n\n/-! ## Normalization -/\n\n@[simp] theorem norm_nil (b c : Nat) : norm b [] c = ([], c) := rfl\n\ntheorem norm_cons (b v c : Nat) (w : List Nat) :\n    norm b (v :: w) c =\n      ((v + c) % b :: (norm b w ((v + c) / b)).1, (norm b w ((v + c) / b)).2) := rfl\n\ntheorem norm_length (b : Nat) : ∀ (w : List Nat) (c : Nat), (norm b w c).1.length = w.length\n  | [], _ => rfl\n  | v :: w, c => by\n      rw [norm_cons]\n      simp [norm_length b w]\n\ntheorem norm_append (b : Nat) : ∀ (u w : List Nat) (c : Nat),\n    norm b (u ++ w) c =\n      ((norm b u c).1 ++ (norm b w (norm b u c).2).1, (norm b w (norm b u c).2).2)\n  | [], w, c => by simp\n  | v :: u, w, c => by\n      rw [List.cons_append, norm_cons, norm_cons, norm_append b u w]\n      simp\n\n/-- The normalized digits are digits. -/\ntheorem norm_digit_lt (b : Nat) (hb : 0 < b) :\n    ∀ (w : List Nat) (c : Nat), ∀ d ∈ (norm b w c).1, d < b\n  | [], _ => by simp\n  | v :: w, c => by\n      rw [norm_cons]\n      intro d hd\n      simp only [List.mem_cons] at hd\n      rcases hd with rfl | hd\n      · exact Nat.mod_lt _ hb\n      · exact norm_digit_lt b hb w _ d hd\n\n/-- Value conservation of the normalization. -/\ntheorem norm_val (b : Nat) :\n    ∀ (w : List Nat) (c : Nat),\n      val b (norm b w c).1 + b ^ w.length * (norm b w c).2 = val b w + c\n  | [], c => by simp\n  | v :: w, c => by\n      rw [norm_cons]\n      have ih := norm_val b w ((v + c) / b)\n      simp only [val_cons, List.length_cons, Nat.pow_succ]\n      have hdm := Nat.mod_add_div (v + c) b\n      have e1 : b * val b (norm b w ((v + c) / b)).1 + b ^ w.length * b * (norm b w ((v + c) / b)).2\n          = b * (val b (norm b w ((v + c) / b)).1 + b ^ w.length * (norm b w ((v + c) / b)).2) := by\n        rw [Nat.mul_add, Nat.mul_comm (b ^ w.length) b, Nat.mul_assoc]\n      rw [ih] at e1\n      rw [Nat.mul_add] at e1\n      omega\n\n/-- Carries stay at most one for coefficients at most `2(b-1)`. -/\ntheorem norm_carry_le_one (b : Nat) (hb : 0 < b) :\n    ∀ (w : List Nat) (c : Nat), (∀ v ∈ w, v ≤ 2 * (b - 1)) → c ≤ 1 → (norm b w c).2 ≤ 1\n  | [], c, _, hc => by simpa using hc\n  | v :: w, c, hw, hc => by\n      rw [norm_cons]\n      apply norm_carry_le_one b hb w\n      · intro u hu\n        exact hw u (List.mem_cons_of_mem v hu)\n      · have hv := hw v List.mem_cons_self\n        have hlt : v + c < 2 * b := by omega\n        have : (v + c) / b < 2 := (Nat.div_lt_iff_lt_mul hb).mpr (by omega)\n        omega\n\n/-- A neutral run transmits its incoming carry and emits a uniform digit. -/\ntheorem norm_replicate_neutral (b : Nat) (hb : 2 ≤ b) :\n    ∀ (g e : Nat), e ≤ 1 →\n      norm b (List.replicate g (b - 1)) e = (List.replicate g ((b - 1) * (1 - e)), e)\n  | 0, e, _ => by simp\n  | g + 1, e, he => by\n      rw [List.replicate_succ, norm_cons]\n      have hq : (b - 1 + e) / b = e := by\n        rcases (by omega : e = 0 ∨ e = 1) with rfl | rfl\n        · exact Nat.div_eq_of_lt (by omega)\n        · have : b - 1 + 1 = b := by omega\n          rw [this, Nat.div_self (by omega)]\n      have hr : (b - 1 + e) % b = (b - 1) * (1 - e) := by\n        rcases (by omega : e = 0 ∨ e = 1) with rfl | rfl\n        · simp only [Nat.add_zero, Nat.sub_zero, Nat.mul_one]\n          exact Nat.mod_eq_of_lt (by omega)\n        · have : b - 1 + 1 = b := by omega\n          rw [this, Nat.mod_self]\n          simp\n      rw [hq, hr, norm_replicate_neutral b hb g e he, List.replicate_succ]\n\n/-! ## Canonical digits -/\n\ntheorem val_digitsAux (b : Nat) (hb : 2 ≤ b) :\n    ∀ (fuel N : Nat), N ≤ fuel → val b (digitsAux b fuel N) = N\n  | 0, N, h => by\n      have : N = 0 := by omega\n      simp [digitsAux, this]\n  | fuel + 1, N, h => by\n      unfold digitsAux\n      by_cases hN : N = 0\n      · simp [hN]\n      · simp only [hN, if_false, val_cons]\n        have hdiv : N / b ≤ fuel := by\n          have : N / b < N := Nat.div_lt_self (by omega) (by omega)\n          omega\n        rw [val_digitsAux b hb fuel (N / b) hdiv]\n        exact Nat.mod_add_div N b\n\ntheorem val_digits (b : Nat) (hb : 2 ≤ b) (N : Nat) : val b (digits b N) = N :=\n  val_digitsAux b hb N N (Nat.le_refl N)\n\n/-- Canonical digit lists: digits below `b` and a nonzero most significant digit. -/\ndef Canonical (b : Nat) (D : List Nat) : Prop :=\n  (∀ d ∈ D, d < b) ∧ D.getLast? ≠ some 0\n\ntheorem getLast?_cons_of_ne_nil {a : Nat} {l : List Nat} (h : l ≠ []) :\n    (a :: l).getLast? = l.getLast? := by\n  cases l with\n  | nil => exact absurd rfl h\n  | cons x xs => simp [List.getLast?_cons]\n\ntheorem canonical_tail {b d : Nat} {ds : List Nat} (hds : ds ≠ [])\n    (hc : Canonical b (d :: ds)) : Canonical b ds :=\n  ⟨fun x hx => hc.1 x (List.mem_cons_of_mem d hx), by\n    have := hc.2\n    rwa [getLast?_cons_of_ne_nil hds] at this⟩\n\ntheorem val_pos_of_canonical (b : Nat) (hb : 2 ≤ b) :\n    ∀ (D : List Nat), D ≠ [] → Canonical b D → 0 < val b D\n  | [], h, _ => absurd rfl h\n  | [d], _, hc => by\n      have h2 := hc.2\n      simp only [List.getLast?_singleton, ne_eq, Option.some.injEq] at h2\n      simp only [val_cons, val_nil, Nat.mul_zero, Nat.add_zero]\n      omega\n  | d :: e :: ds, _, hc => by\n      have hc' : Canonical b (e :: ds) := canonical_tail (by simp) hc\n      have := val_pos_of_canonical b hb (e :: ds) (by simp) hc'\n      simp only [val_cons] at this ⊢\n      have : 0 < b * (e + b * val b ds) := Nat.mul_pos (by omega) this\n      omega\n\ntheorem digitsAux_val (b : Nat) (hb : 2 ≤ b) :\n    ∀ (D : List Nat) (fuel : Nat), Canonical b D → val b D ≤ fuel →\n      digitsAux b fuel (val b D) = D\n  | [], fuel, _, _ => by\n      cases fuel <;> simp [digitsAux]\n  | d :: ds, fuel, hc, hle => by\n      have hpos := val_pos_of_canonical b hb (d :: ds) (by simp) hc\n      have hd : d < b := hc.1 d List.mem_cons_self\n      have hle' : d + b * val b ds ≤ fuel := by simpa only [val_cons] using hle\n      cases fuel with\n      | zero => omega\n      | succ fuel =>\n          unfold digitsAux\n          have hne : val b (d :: ds) ≠ 0 := by omega\n          simp only [hne, if_false]\n          have hmod : val b (d :: ds) % b = d := by\n            simp only [val_cons]\n            rw [Nat.add_mul_mod_self_left]\n            exact Nat.mod_eq_of_lt hd\n          have hdiv : val b (d :: ds) / b = val b ds := by\n            simp only [val_cons]\n            rw [Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hd]\n            simp\n          rw [hmod, hdiv]\n          congr 1\n          by_cases hds : ds = []\n          · subst hds\n            cases fuel <;> simp [digitsAux]\n          · have hc' : Canonical b ds := canonical_tail hds hc\n            apply digitsAux_val b hb ds fuel hc'\n            have hpos' := val_pos_of_canonical b hb ds hds hc'\n            have h2 : 2 * val b ds ≤ b * val b ds := Nat.mul_le_mul_right _ hb\n            omega\n\n/-- Canonical lists are recovered from their values. -/\ntheorem digits_val (b : Nat) (hb : 2 ≤ b) (D : List Nat) (hc : Canonical b D) :\n    digits b (val b D) = D :=\n  digitsAux_val b hb D (val b D) hc (Nat.le_refl _)\n\n/-- Reverse-and-add is evaluation of the mirrored digit sums. -/\ntheorem step_eq_val_pairs (b : Nat) (hb : 2 ≤ b) (N : Nat) :\n    step b N = val b (pairs (digits b N)) := by\n  rw [val_pairs, val_digits b hb]\n  rfl\n\ntheorem orbit_succ (b N t : Nat) : orbit b N (t + 1) = step b (orbit b N t) := rfl\n\ntheorem orbit_add (b N s t : Nat) : orbit b N (s + t) = orbit b (orbit b N s) t := by\n  induction t with\n  | zero => rfl\n  | succ t ih => rw [← Nat.add_assoc, orbit_succ, ih, orbit_succ]\n\nend Agent120.Neutral\n\n#print axioms Agent120.Neutral.norm_val\n#print axioms Agent120.Neutral.norm_replicate_neutral\n#print axioms Agent120.Neutral.digits_val\n#print axioms Agent120.Neutral.step_eq_val_pairs\n"
+    },
+    {
+      "key": "CompactCheck",
+      "module": "CompactCheck",
+      "namespace": "Rec0Rotation",
+      "path": "research/checkpoints/rec0-rotation/native-split-synthesis/CompactCheck.lean",
+      "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "body": "import CoreClosing\n\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n\ndef compactStep (t : Nat) (p : W20Spatial.Port) (C : List Nat) : List Nat :=\n  let D := (norm 10 C p.lo).1\n  pairs (if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D)\n\ndef compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)\n\ntheorem compactStep_eq (u t : Nat) (C : List Nat) :\n    compactStep t (donorPort u t) C = coreTimeStep u t C := by\n  simp only [compactStep,donorPort,record,coreTimeStep,coreNext,coreDigits,\n    show t%8%4=t%4 by omega,show t%8%2=t%2 by omega]\n\ntheorem compactOK_iff (u t : Nat) (C : List Nat) :\n    compactOK t (donorPort u t) C = true ↔ coreTimeOK u t C := by\n  simp only [compactOK,donorPort,record,coreTimeOK,coreCompatible,coreDigits,\n    Bool.and_eq_true,decide_eq_true_eq,show t%8%4=t%4 by omega]\n  by_cases h : t%4=0\n  · simp [h]\n  · simp [h]\n\ndef compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)\n\ntheorem compactRun_fst (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).1 = coreOrbit u C t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [compactRun,compactStep_eq,ih,coreOrbit]\n\ntheorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j) := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    rw [compactRun,Bool.and_eq_true,ih,compactRun_fst,compactOK_iff]\n    constructor\n    · rintro ⟨h,h'⟩ j hj\n      by_cases he : j=t\n      · subst j; exact h'\n      · exact h j (by omega)\n    · intro h\n      exact ⟨fun j hj => h j (by omega),h t (by omega)⟩\n\ndef compactCheck (u : Nat) (C : List Nat) : Bool :=\n  let R := compactRun u C 80\n  R.2 && decide (R.1 = C)\n\ntheorem compactCheck_iff (u : Nat) (C : List Nat) :\n    compactCheck u C = true ↔ coreCheck u C := by\n  rw [compactCheck,Bool.and_eq_true,decide_eq_true_eq,compactRun_fst,compactRun_snd]\n  unfold coreCheck\n  constructor\n  · rintro ⟨h,hc⟩\n    exact ⟨fun t => h t.val t.isLt,hc⟩\n  · rintro ⟨h,hc⟩\n    exact ⟨fun j hj => h ⟨j,hj⟩,hc⟩\n\ntheorem compact_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : compactCheck u C = true) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor C) :=\n  periodic_core_seed hu ((compactCheck_iff u C).mp h) q hq\n\nend Rec0Rotation\n"
+    },
+    {
+      "key": "OuterCharge",
+      "module": "P196.Core.OuterCharge",
+      "namespace": "P196.Agent3.Charge",
+      "pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "body": "import Lean\n\n/-! All-width alternating-charge algebra for the exact outer list map.\nThe actual whole-word semiconjugacy is a written dependency, not assumed\nas an axiom. This standalone module uses the same explicit list operation\nas OuterEscape.lean. No theorem here asserts decimal Lychrel existence. -/\nnamespace P196.Agent3.Charge\n\nset_option maxRecDepth 100000\nset_option maxHeartbeats 2000000\n\ndef alt : List Nat → Int\n  | [] => 0\n  | x :: xs => (x : Int) - alt xs\n\ndef sign : List Nat → Int\n  | [] => 1\n  | _ :: xs => -sign xs\n\ndef charge (c : Nat) (w : List Nat) : Int := 2 * alt w + sign w * (c : Int)\n\ndef normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\ndef trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\ndef step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\ntheorem sign_cases (w : List Nat) : sign w = 1 ∨ sign w = -1 := by\n  induction w with\n  | nil => simp [sign]\n  | cons x xs ih =>\n    simp only [sign]\n    rcases ih with h | h <;> simp [h]\n\ntheorem sign_append (a b : List Nat) : sign (a ++ b) = sign a * sign b := by\n  induction a with\n  | nil => simp [sign]\n  | cons x xs ih => simp [sign, ih, Int.neg_mul]\n\ntheorem alt_append (a b : List Nat) : alt (a ++ b) = alt a + sign a * alt b := by\n  induction a with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    simp only [List.cons_append, alt, sign, ih, Int.neg_mul]\n    omega\n\ntheorem sign_reverse (w : List Nat) : sign w.reverse = sign w := by\n  induction w with\n  | nil => simp [sign]\n  | cons x xs ih => simp [List.reverse_cons, sign_append, sign, ih]\n\ntheorem alt_reverse (w : List Nat) : alt w.reverse = -sign w * alt w := by\n  induction w with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    rw [List.reverse_cons, alt_append, ih, sign_reverse]\n    rcases sign_cases xs with h | h <;> simp [alt, sign, h] <;> omega\n\ntheorem sign_of_length (a b : List Nat) (h : a.length = b.length) : sign a = sign b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => rfl\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [sign, ih ys h]\n\ntheorem normalize_length (w : List Nat) (e : Nat) : (normalize w e).1.length = w.length := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [normalize, ih]\n\ntheorem normalize_sign (w : List Nat) (e : Nat) : sign (normalize w e).1 = sign w :=\n  sign_of_length _ _ (normalize_length w e)\n\ntheorem normalize_carry (w : List Nat) (e : Nat)\n    (he : e ≤ 1) (hw : ∀ x ∈ w, x ≤ 18) : (normalize w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => exact he\n  | cons x xs ih =>\n    have hx : x ≤ 18 := hw x (by simp)\n    exact ih ((x + e) / 10) (by omega) (by intro y hy; exact hw y (by simp [hy]))\n\ntheorem normalize_alt (w : List Nat) (e : Nat) :\n    (alt (normalize w e).1 + sign w * ((normalize w e).2 : Int) - alt w - (e : Int)) % 11 = 0 := by\n  induction w generalizing e with\n  | nil => simp [normalize, alt, sign]\n  | cons x xs ih =>\n    have h := ih ((x + e) / 10)\n    rcases sign_cases xs with hs | hs\n    all_goals\n      simp only [normalize, alt, sign, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg] at *\n      omega\n\ntheorem alt_zip (a b : List Nat) (h : a.length = b.length) :\n    alt (List.zipWith (fun x y => x + y) a b) = alt a + alt b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => simp [alt]\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      have hh : xs.length = ys.length := by simpa using h\n      simp only [List.zipWith_cons_cons, alt, Int.ofNat_add, ih ys hh]\n      omega\n\ntheorem charge_append_bulk (c : Nat) (w : List Nat) : charge c (w ++ [c]) = charge c w := by\n  rw [charge, alt_append, sign_append]\n  rcases sign_cases w with h | h <;> simp [charge, alt, sign, h] <;> omega\n\ntheorem charge_trim (c : Nat) (w : List Nat) : charge c (trim c w) = charge c w := by\n  have h (v : List Nat) :\n      charge c (v.dropWhile (fun x => x == c)).reverse = charge c v.reverse := by\n    induction v with\n    | nil => simp [charge, alt, sign]\n    | cons x xs ih =>\n      by_cases hc : x = c\n      · subst x\n        simpa [List.dropWhile_cons, List.reverse_cons, charge_append_bulk] using ih\n      · simp [List.dropWhile_cons_of_neg, hc]\n  simpa [trim] using h w.reverse\n\ndef rawZero (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (R.1.reverse ++ [c - 9 * k])\n\ndef rawOne (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (1 :: R.1.reverse)\n\ntheorem raw_zero_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\n    (hg : (normalize B.reverse k).2 = 0) :\n    (charge (2 * (c - 9 * k)) (rawZero c k B) - 2 * charge c B) % 11 = 0 := by\n  let D := (normalize B 0).1\n  let e := (normalize B 0).2\n  let R := (normalize B.reverse k).1\n  have hD := normalize_alt B 0\n  have hR := normalize_alt B.reverse k\n  have hDL : D.length = B.length := normalize_length B 0\n  have hRL : R.length = B.length := by simpa [R] using normalize_length B.reverse k\n  have hDS : sign D = sign B := normalize_sign B 0\n  have hRS : sign R = sign B := by simpa [R, sign_reverse] using normalize_sign B.reverse k\n  have hsraw : sign (rawZero c k B) = -sign B := by\n    have hh : (rawZero c k B).length = (B ++ [0]).length := by\n      simp [rawZero, normalize_length]\n    simpa [sign_append, sign] using sign_of_length _ _ hh\n  have ha : alt (rawZero c k B) =\n      alt D + sign B * ((c + e - 10 * k : Nat) : Int) - sign B * alt R +\n      sign B * ((c - 9 * k : Nat) : Int) := by\n    unfold rawZero\n    rw [alt_zip _ _ (by simp [normalize_length])]\n    simp only [alt_append, alt_reverse, normalize_sign, sign_reverse, alt, Int.sub_zero]\n    rcases sign_cases B with hs | hs <;> simp [D, R, e, hs] <;> omega\n  simp only [hg, sign_reverse, alt_reverse] at hR\n  change (alt D + sign B * (e : Int) - alt B - 0) % 11 = 0 at hD\n  change (alt R + sign B * (0 : Int) - (-sign B * alt B) - (k : Int)) % 11 = 0 at hR\n  rw [charge, ha, hsraw]\n  rcases sign_cases B with hs | hs\n  all_goals\n    simp only [charge, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg, Int.zero_mul,\n      Int.mul_zero, Int.ofNat_mul] at *\n    omega\n\ntheorem raw_one_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\n    (hg : (normalize B.reverse k).2 = 1) :\n    charge (2 * (c - 9 * k)) (rawOne c k B) % 11 = 0 := by\n  let D := (normalize B 0).1\n  let e := (normalize B 0).2\n  let R := (normalize B.reverse k).1\n  have hD := normalize_alt B 0\n  have hR := normalize_alt B.reverse k\n  have hsraw : sign (rawOne c k B) = -sign B := by\n    have hh : (rawOne c k B).length = (B ++ [0]).length := by\n      simp [rawOne, normalize_length]\n    simpa [sign_append, sign] using sign_of_length _ _ hh\n  have ha : alt (rawOne c k B) =\n      alt D + sign B * ((c + e - 10 * k : Nat) : Int) + 1 + sign B * alt R := by\n    unfold rawOne\n    rw [alt_zip _ _ (by simp [normalize_length])]\n    simp only [alt_append, alt, alt_reverse, normalize_sign, sign_reverse, Int.sub_zero]\n    rcases sign_cases B with hs | hs <;> simp [D, R, e, hs] <;> omega\n  simp only [hg, sign_reverse, alt_reverse] at hR\n  change (alt D + sign B * (e : Int) - alt B - 0) % 11 = 0 at hD\n  change (alt R + sign B * (1 : Int) - (-sign B * alt B) - (k : Int)) % 11 = 0 at hR\n  rw [charge, ha, hsraw]\n  rcases sign_cases B with hs | hs\n  all_goals\n    simp only [charge, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg, Int.zero_mul,\n      Int.mul_zero, Int.ofNat_mul] at *\n    omega\n\ntheorem step_charge_nonoverflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0) :\n    (charge (step c B).1 (step c B).2 - 2 * charge c B) % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_zero_charge c k B hck hg\n  simpa [step, hg, rawZero, charge_trim, k] using h\n\ntheorem step_charge_overflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_one_charge c k B hck hg\n  simpa [step, hg, rawOne, charge_trim, k] using h\n\ntheorem step_charge_preserves_zero (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hB : ∀ x ∈ B, x ≤ 18) (hz : charge c B % 11 = 0) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  have hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 ≤ 1 := by\n    apply normalize_carry\n    · split <;> omega\n    · intro x hx\n      exact hB x (by simpa using hx)\n  by_cases hzero : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0\n  · have h := step_charge_nonoverflow c B hc0 hc1 hc9 hzero\n    omega\n  · have hone : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1 := by omega\n    exact step_charge_overflow c B hc0 hc1 hc9 hone\n\n#print axioms sign_cases\n#print axioms sign_append\n#print axioms alt_append\n#print axioms sign_reverse\n#print axioms alt_reverse\n#print axioms sign_of_length\n#print axioms normalize_length\n#print axioms normalize_sign\n#print axioms normalize_carry\n#print axioms normalize_alt\n#print axioms alt_zip\n#print axioms charge_append_bulk\n#print axioms charge_trim\n#print axioms raw_zero_charge\n#print axioms raw_one_charge\n#print axioms step_charge_nonoverflow\n#print axioms step_charge_overflow\n#print axioms step_charge_preserves_zero\n\nend P196.Agent3.Charge\n"
+    }
+  ],
+  "consumed_supplier_regions": [
+    {
+      "supplier": "A120Base",
+      "name": "val",
+      "qualified_name": "Agent120.Neutral.val",
+      "source_pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "char_start": 738,
+      "char_end": 818,
+      "body": "def val (b : Nat) : List Nat → Nat\n  | [] => 0\n  | d :: ds => d + b * val b ds\n\n",
+      "pin": {
+        "git_blob": "c3374c1fabdc8ac7f4fff2b8e5308793126c528e",
+        "bytes": 82,
+        "sha256": "16850c9cbf154d59bbc982258086a1a3d8dd757193e51fa62d85ca97581f3c6e"
+      }
+    },
+    {
+      "supplier": "A120Base",
+      "name": "norm",
+      "qualified_name": "Agent120.Neutral.norm",
+      "source_pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "char_start": 883,
+      "char_end": 1045,
+      "body": "def norm (b : Nat) : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | v :: w, c =>\n      let r := norm b w ((v + c) / b)\n      ((v + c) % b :: r.1, r.2)\n\n",
+      "pin": {
+        "git_blob": "5363b6b5929ed82944e2d4da23d659033ee8615e",
+        "bytes": 167,
+        "sha256": "07768eec5963e0798dd2021f589c388bb5d81ed74f66d9a226357e4a49c984c0"
+      }
+    },
+    {
+      "supplier": "A120Base",
+      "name": "pairs",
+      "qualified_name": "Agent120.Neutral.pairs",
+      "source_pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "char_start": 1402,
+      "char_end": 1475,
+      "body": "def pairs (D : List Nat) : List Nat := List.zipWith (· + ·) D D.reverse\n\n",
+      "pin": {
+        "git_blob": "9bd28397ea97c9e5ee7e5dfbf788baaba8a72fd3",
+        "bytes": 75,
+        "sha256": "fd286e9d82fd450b6901e357997f4a69be46df69f5265b447584a18fd36f6d9c"
+      }
+    },
+    {
+      "supplier": "A120Base",
+      "name": "norm_val",
+      "qualified_name": "Agent120.Neutral.norm_val",
+      "source_pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "char_start": 4402,
+      "char_end": 5080,
+      "body": "theorem norm_val (b : Nat) :\n    ∀ (w : List Nat) (c : Nat),\n      val b (norm b w c).1 + b ^ w.length * (norm b w c).2 = val b w + c\n  | [], c => by simp\n  | v :: w, c => by\n      rw [norm_cons]\n      have ih := norm_val b w ((v + c) / b)\n      simp only [val_cons, List.length_cons, Nat.pow_succ]\n      have hdm := Nat.mod_add_div (v + c) b\n      have e1 : b * val b (norm b w ((v + c) / b)).1 + b ^ w.length * b * (norm b w ((v + c) / b)).2\n          = b * (val b (norm b w ((v + c) / b)).1 + b ^ w.length * (norm b w ((v + c) / b)).2) := by\n        rw [Nat.mul_add, Nat.mul_comm (b ^ w.length) b, Nat.mul_assoc]\n      rw [ih] at e1\n      rw [Nat.mul_add] at e1\n      omega\n\n",
+      "pin": {
+        "git_blob": "99e3f492dbb1ffd5e1cbb8bbf4d8df97a898a148",
+        "bytes": 680,
+        "sha256": "1cb4aed39e7f7ecd0ceb262a6ac79d096bb284c69132658cc62748a59b68de2f"
+      }
+    },
+    {
+      "supplier": "A120Base",
+      "name": "val_pairs",
+      "qualified_name": "Agent120.Neutral.val_pairs",
+      "source_pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "char_start": 3092,
+      "char_end": 3254,
+      "body": "theorem val_pairs (b : Nat) (D : List Nat) :\n    val b (pairs D) = val b D + val b D.reverse := by\n  unfold pairs\n  exact val_zipWith_add b D D.reverse (by simp)\n",
+      "pin": {
+        "git_blob": "4ace263405b543be0ecc47d780d83a02174eb8a5",
+        "bytes": 162,
+        "sha256": "a8d9f5c85a9cfb7ed985b3f5d23b4f7392b192f98f52b1d122ef58a0d3b9bc66"
+      }
+    },
+    {
+      "supplier": "A120Base",
+      "name": "norm_length",
+      "qualified_name": "Agent120.Neutral.norm_length",
+      "source_pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "char_start": 3508,
+      "char_end": 3689,
+      "body": "theorem norm_length (b : Nat) : ∀ (w : List Nat) (c : Nat), (norm b w c).1.length = w.length\n  | [], _ => rfl\n  | v :: w, c => by\n      rw [norm_cons]\n      simp [norm_length b w]\n\n",
+      "pin": {
+        "git_blob": "95946ec95b3c9916357d43fab13b049642d60ddf",
+        "bytes": 183,
+        "sha256": "a53fd5415e8fbdc2cb00edb7b2990dad1746a5fb262ee8cb04f909e5fba48f25"
+      }
+    },
+    {
+      "supplier": "CompactCheck",
+      "name": "donorPort",
+      "qualified_name": "Rec0Rotation.donorPort",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "char_start": 215,
+      "char_end": 328,
+      "body": "def donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n\n",
+      "pin": {
+        "git_blob": "8aae970a340eb83ab0bf92450fbb5025226c2833",
+        "bytes": 113,
+        "sha256": "df10b52bcf723c6f6a2b64ae8d8751a3ccdd54d6fdca00495172e59f8cdd2827"
+      }
+    },
+    {
+      "supplier": "CompactCheck",
+      "name": "compactStep",
+      "qualified_name": "Rec0Rotation.compactStep",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "char_start": 328,
+      "char_end": 506,
+      "body": "def compactStep (t : Nat) (p : W20Spatial.Port) (C : List Nat) : List Nat :=\n  let D := (norm 10 C p.lo).1\n  pairs (if t%4=0 then D.tail else if t%2=0 then D++[p.delay] else D)\n\n",
+      "pin": {
+        "git_blob": "04fb4a53176616809acfd9290919811658a178e8",
+        "bytes": 178,
+        "sha256": "a168c6fa4bafca7da5394c18cddbea69f281bba5595b29279c996df65d55ae04"
+      }
+    },
+    {
+      "supplier": "CompactCheck",
+      "name": "compactOK",
+      "qualified_name": "Rec0Rotation.compactOK",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "char_start": 506,
+      "char_end": 689,
+      "body": "def compactOK (t : Nat) (p : W20Spatial.Port) (C : List Nat) : Bool :=\n  let R := norm 10 C p.lo\n  decide (R.2 = p.hi) && (if t%4=0 then decide (R.1.head? = some p.delay) else true)\n\n",
+      "pin": {
+        "git_blob": "09a9a54b2bc3770ab3744b075fe9c2fa5c7a4954",
+        "bytes": 183,
+        "sha256": "bc16ebd25f4044fef3ec3f311976b6a7f7fa31712edd8453818b1b7f808b0287"
+      }
+    },
+    {
+      "supplier": "CompactCheck",
+      "name": "compactOK_iff",
+      "qualified_name": "Rec0Rotation.compactOK_iff",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "char_start": 934,
+      "char_end": 1241,
+      "body": "theorem compactOK_iff (u t : Nat) (C : List Nat) :\n    compactOK t (donorPort u t) C = true ↔ coreTimeOK u t C := by\n  simp only [compactOK,donorPort,record,coreTimeOK,coreCompatible,coreDigits,\n    Bool.and_eq_true,decide_eq_true_eq,show t%8%4=t%4 by omega]\n  by_cases h : t%4=0\n  · simp [h]\n  · simp [h]\n\n",
+      "pin": {
+        "git_blob": "51ae4950e20b9b3446faca30d35146cf81b9a58f",
+        "bytes": 311,
+        "sha256": "fb3a6d788c97a17473a42369633d57bffd70b192863c65e7df43d77ecd4b6746"
+      }
+    },
+    {
+      "supplier": "CompactCheck",
+      "name": "compactRun",
+      "qualified_name": "Rec0Rotation.compactRun",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "char_start": 1241,
+      "char_end": 1460,
+      "body": "def compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)\n\n",
+      "pin": {
+        "git_blob": "34336751a08ae67e5bf3c8561eb81adbf6a9d93f",
+        "bytes": 222,
+        "sha256": "5ee917987beb7f7aa5f241f1592e0b557c86cd338e9b2f9087dddfb8a6300e8d"
+      }
+    },
+    {
+      "supplier": "CompactCheck",
+      "name": "compactRun_fst",
+      "qualified_name": "Rec0Rotation.compactRun_fst",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "char_start": 1460,
+      "char_end": 1670,
+      "body": "theorem compactRun_fst (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).1 = coreOrbit u C t := by\n  induction t with\n  | zero => rfl\n  | succ t ih =>\n    rw [compactRun,compactStep_eq,ih,coreOrbit]\n\n",
+      "pin": {
+        "git_blob": "5f4e747f38a00ff2bac4b204328f441b39ebab43",
+        "bytes": 210,
+        "sha256": "7dce7bb323e2c5dc776151518814ca478c872dcbfcbd4c111916d19444917d9a"
+      }
+    },
+    {
+      "supplier": "CompactCheck",
+      "name": "compactRun_snd",
+      "qualified_name": "Rec0Rotation.compactRun_snd",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "char_start": 1670,
+      "char_end": 2142,
+      "body": "theorem compactRun_snd (u : Nat) (C : List Nat) (t : Nat) :\n    (compactRun u C t).2 = true ↔ ∀ j, j < t → coreTimeOK u j (coreOrbit u C j) := by\n  induction t with\n  | zero => simp [compactRun]\n  | succ t ih =>\n    rw [compactRun,Bool.and_eq_true,ih,compactRun_fst,compactOK_iff]\n    constructor\n    · rintro ⟨h,h'⟩ j hj\n      by_cases he : j=t\n      · subst j; exact h'\n      · exact h j (by omega)\n    · intro h\n      exact ⟨fun j hj => h j (by omega),h t (by omega)⟩\n\n",
+      "pin": {
+        "git_blob": "99722be6ee1b0a036ad48d248954dda895c34828",
+        "bytes": 490,
+        "sha256": "248cf6f37ee15905592ef96a356f14e2a1a9eb993ffa0c4d2226097f52daef39"
+      }
+    },
+    {
+      "supplier": "CompactCheck",
+      "name": "compactCheck",
+      "qualified_name": "Rec0Rotation.compactCheck",
+      "source_pin": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "char_start": 2142,
+      "char_end": 2250,
+      "body": "def compactCheck (u : Nat) (C : List Nat) : Bool :=\n  let R := compactRun u C 80\n  R.2 && decide (R.1 = C)\n\n",
+      "pin": {
+        "git_blob": "e9a1f30db965ab135c2afe87d59d65dd6d1542ed",
+        "bytes": 108,
+        "sha256": "1b10fa36207523fce1060c61faae75d2704d249aa41327a92b3236b6e5669ecc"
+      }
+    },
+    {
+      "supplier": "OuterCharge",
+      "name": "alt",
+      "qualified_name": "P196.Agent3.Charge.alt",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "char_start": 400,
+      "char_end": 472,
+      "body": "def alt : List Nat → Int\n  | [] => 0\n  | x :: xs => (x : Int) - alt xs\n\n",
+      "pin": {
+        "git_blob": "c12c192fb660f028b36f922266c31ad4e7741faf",
+        "bytes": 74,
+        "sha256": "46c541f961dee0175417db62b3727c75e5c94a22b05ddb29f9ac67752f5e2b23"
+      }
+    },
+    {
+      "supplier": "OuterCharge",
+      "name": "sign",
+      "qualified_name": "P196.Agent3.Charge.sign",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "char_start": 472,
+      "char_end": 535,
+      "body": "def sign : List Nat → Int\n  | [] => 1\n  | _ :: xs => -sign xs\n\n",
+      "pin": {
+        "git_blob": "d5feb984b8c529bcf88749f7b6f6a16b81613347",
+        "bytes": 65,
+        "sha256": "c76f402c04caaab7896e6c16227e0be0354133f9abe1e7f2585a38def47d6eb9"
+      }
+    },
+    {
+      "supplier": "OuterCharge",
+      "name": "normalize",
+      "qualified_name": "P196.Agent3.Charge.normalize",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "char_start": 612,
+      "char_end": 781,
+      "body": "def normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\n",
+      "pin": {
+        "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+        "bytes": 174,
+        "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+      }
+    },
+    {
+      "supplier": "OuterCharge",
+      "name": "normalize_alt",
+      "qualified_name": "P196.Agent3.Charge.normalize_alt",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "char_start": 3291,
+      "char_end": 3721,
+      "body": "theorem normalize_alt (w : List Nat) (e : Nat) :\n    (alt (normalize w e).1 + sign w * ((normalize w e).2 : Int) - alt w - (e : Int)) % 11 = 0 := by\n  induction w generalizing e with\n  | nil => simp [normalize, alt, sign]\n  | cons x xs ih =>\n    have h := ih ((x + e) / 10)\n    rcases sign_cases xs with hs | hs\n    all_goals\n      simp only [normalize, alt, sign, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg] at *\n      omega\n\n",
+      "pin": {
+        "git_blob": "e8e0796837e31329634d3374d85838727c7c9ea5",
+        "bytes": 430,
+        "sha256": "5063f73d061e2c4ea9e5575b096e341c64551f6869cb72317fcac4a728c49ab6"
+      }
+    },
+    {
+      "supplier": "OuterCharge",
+      "name": "normalize_sign",
+      "qualified_name": "P196.Agent3.Charge.normalize_sign",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "char_start": 2846,
+      "char_end": 2976,
+      "body": "theorem normalize_sign (w : List Nat) (e : Nat) : sign (normalize w e).1 = sign w :=\n  sign_of_length _ _ (normalize_length w e)\n\n",
+      "pin": {
+        "git_blob": "e700520ea500868d0aadb1ca6a00351e6daef887",
+        "bytes": 130,
+        "sha256": "79bd1695466867214d38468bc3cac45e21c8e97bbfb1efa8c1f71d621e7ad478"
+      }
+    },
+    {
+      "supplier": "OuterCharge",
+      "name": "alt_append",
+      "qualified_name": "P196.Agent3.Charge.alt_append",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "char_start": 1615,
+      "char_end": 1836,
+      "body": "theorem alt_append (a b : List Nat) : alt (a ++ b) = alt a + sign a * alt b := by\n  induction a with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    simp only [List.cons_append, alt, sign, ih, Int.neg_mul]\n    omega\n\n",
+      "pin": {
+        "git_blob": "f0ae99094aa523bfcd2896c489daa5f8d02753e7",
+        "bytes": 221,
+        "sha256": "82dc21e98b6a02b84db588b84d8cb571b3647ccc03a185dc22622b1c9433f0b4"
+      }
+    },
+    {
+      "supplier": "OuterCharge",
+      "name": "sign_append",
+      "qualified_name": "P196.Agent3.Charge.sign_append",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "char_start": 1446,
+      "char_end": 1615,
+      "body": "theorem sign_append (a b : List Nat) : sign (a ++ b) = sign a * sign b := by\n  induction a with\n  | nil => simp [sign]\n  | cons x xs ih => simp [sign, ih, Int.neg_mul]\n\n",
+      "pin": {
+        "git_blob": "544951a8654d5b1a7a93706045d83cf77867cf0b",
+        "bytes": 169,
+        "sha256": "d6e1dd7338e7de30eff8a92b8bf44b9a28ccd04b07ffde94985c4df8c93b5e4c"
+      }
+    },
+    {
+      "supplier": "OuterCharge",
+      "name": "alt_reverse",
+      "qualified_name": "P196.Agent3.Charge.alt_reverse",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "char_start": 2015,
+      "char_end": 2285,
+      "body": "theorem alt_reverse (w : List Nat) : alt w.reverse = -sign w * alt w := by\n  induction w with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    rw [List.reverse_cons, alt_append, ih, sign_reverse]\n    rcases sign_cases xs with h | h <;> simp [alt, sign, h] <;> omega\n\n",
+      "pin": {
+        "git_blob": "d04340e112662928028eee9ad1eec569077342d2",
+        "bytes": 270,
+        "sha256": "eda40ab410d046a556da6098f952ca7092572d585a6c2ccbf5af2898d5cf59c5"
+      }
+    },
+    {
+      "supplier": "OuterCharge",
+      "name": "alt_zip",
+      "qualified_name": "P196.Agent3.Charge.alt_zip",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "char_start": 3721,
+      "char_end": 4186,
+      "body": "theorem alt_zip (a b : List Nat) (h : a.length = b.length) :\n    alt (List.zipWith (fun x y => x + y) a b) = alt a + alt b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => simp [alt]\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      have hh : xs.length = ys.length := by simpa using h\n      simp only [List.zipWith_cons_cons, alt, Int.ofNat_add, ih ys hh]\n      omega\n\n",
+      "pin": {
+        "git_blob": "10410477f958759a6160035bac6f8f69da9428cf",
+        "bytes": 465,
+        "sha256": "3add47b4cffbc0bf3d3d04b9e832abb14dc6c4501baf6e176bf44b358786edc0"
+      }
+    },
+    {
+      "supplier": "OuterCharge",
+      "name": "sign_cases",
+      "qualified_name": "P196.Agent3.Charge.sign_cases",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "char_start": 1257,
+      "char_end": 1446,
+      "body": "theorem sign_cases (w : List Nat) : sign w = 1 ∨ sign w = -1 := by\n  induction w with\n  | nil => simp [sign]\n  | cons x xs ih =>\n    simp only [sign]\n    rcases ih with h | h <;> simp [h]\n\n",
+      "pin": {
+        "git_blob": "ba89b7d406fa84f89e80daff8e1386b4330c9da2",
+        "bytes": 191,
+        "sha256": "dd86085eefbfb4cfd52c7d2d80c639742434bf6ce31c16b55bf76a86566d82ba"
+      }
+    },
+    {
+      "supplier": "OuterCharge",
+      "name": "sign_of_length",
+      "qualified_name": "P196.Agent3.Charge.sign_of_length",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "char_start": 2285,
+      "char_end": 2661,
+      "body": "theorem sign_of_length (a b : List Nat) (h : a.length = b.length) : sign a = sign b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => rfl\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [sign, ih ys h]\n\n",
+      "pin": {
+        "git_blob": "1a5ff77a8c39e6f5dcb7ca7282415d5b7ca7fed3",
+        "bytes": 376,
+        "sha256": "154cda26b76fda943f8b4e8ab90e724d8fec7dc3b6221d5a201bc4de4edabfb2"
+      }
+    }
+  ],
+  "own_declarations": [
+    {
+      "name": "halfMass",
+      "kind": "def",
+      "private": false,
+      "char_start": 777,
+      "char_end": 825,
+      "pin": {
+        "git_blob": "0a653ec91d8407aaa19d06f53aabbd32dc2b7f3a",
+        "bytes": 48,
+        "sha256": "670c7955d63fbb6ac9f5a0a223e54084eb758f063e639eace32902f4e422e9e9"
+      },
+      "header": null
+    },
+    {
+      "name": "removedLag",
+      "kind": "def",
+      "private": false,
+      "char_start": 825,
+      "char_end": 917,
+      "pin": {
+        "git_blob": "cbff67f0ba97e767a5d338d10b6d8855885cc255",
+        "bytes": 92,
+        "sha256": "41fd3a1ba7d06d1baada9aba16356d3602cdcb9f52f97a9a0b3d29f422e67072"
+      },
+      "header": null
+    },
+    {
+      "name": "appendedLag",
+      "kind": "def",
+      "private": false,
+      "char_start": 917,
+      "char_end": 1010,
+      "pin": {
+        "git_blob": "f7153f6409cb8c21fd584e0813aa5aad759b8a71",
+        "bytes": 93,
+        "sha256": "d945ae272b4c2be9a63155df11c1670d2391b26bada41474b491feeaa9f23244"
+      },
+      "header": null
+    },
+    {
+      "name": "portError",
+      "kind": "def",
+      "private": false,
+      "char_start": 1010,
+      "char_end": 1151,
+      "pin": {
+        "git_blob": "22dd1534094f8f07a93c3242c548e055906cdaa2",
+        "bytes": 141,
+        "sha256": "1d1cd00a5547e62b4a000c2a3f08752e2210f4e0edfdcc383c63e9bb538a6c5f"
+      },
+      "header": null
+    },
+    {
+      "name": "affineOffset",
+      "kind": "def",
+      "private": false,
+      "char_start": 1151,
+      "char_end": 1266,
+      "pin": {
+        "git_blob": "6269878d5f4e03c0c491b13348de0d8775334a3f",
+        "bytes": 117,
+        "sha256": "d3a96e7d2b2c4becf503058d9ae5643e401a097800805d4c59dc1fdb1bd798d7"
+      },
+      "header": null
+    },
+    {
+      "name": "val_one_sum",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 1266,
+      "char_end": 1440,
+      "pin": {
+        "git_blob": "e9d6ae9cd03a505cd1bd917e1c4656026f05c155",
+        "bytes": 174,
+        "sha256": "d83115eeb27a261ab9e82f2178adf601f6914cd23ae6f6351f167187a69d2b54"
+      },
+      "header": "private theorem val_one_sum (C : List Nat) : val 1 C = C.sum"
+    },
+    {
+      "name": "val_ten_mod_nine",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 1440,
+      "char_end": 1691,
+      "pin": {
+        "git_blob": "bec2d918d29c423a35b88f442418b4c1915f78dd",
+        "bytes": 251,
+        "sha256": "b3345d4abb8b0de5121414599c532ea96f597d3bad52a01bd9aa9188e1fea36a"
+      },
+      "header": "private theorem val_ten_mod_nine (C : List Nat) :\n    val 10 C % 9 = C.sum % 9"
+    },
+    {
+      "name": "pow_ten_mod_nine",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 1691,
+      "char_end": 1826,
+      "pin": {
+        "git_blob": "33b2fdec8d292ce36e23ae6d3951b44e8bebb747",
+        "bytes": 135,
+        "sha256": "e6c62a715b9bedb33bb60b80125da6cdd9f7c3f86c6908f67ac66ecf253a2aed"
+      },
+      "header": "private theorem pow_ten_mod_nine (n : Nat) : 10 ^ n % 9 = 1"
+    },
+    {
+      "name": "norm_mass_mod_nine",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 1896,
+      "char_end": 2197,
+      "pin": {
+        "git_blob": "e5fbed297856952fdfe847ad5b83367390dabf5d",
+        "bytes": 301,
+        "sha256": "546a10fdac4bf0d6c84567ab1a40606674cca12238d60e36701c48f0892cda5a"
+      },
+      "header": "theorem norm_mass_mod_nine (C : List Nat) (lo : Nat) :\n    ((norm 10 C lo).1.sum + (norm 10 C lo).2) % 9 =\n      (C.sum + lo) % 9"
+    },
+    {
+      "name": "sum_pairs",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 2197,
+      "char_end": 2379,
+      "pin": {
+        "git_blob": "af993a0b3f6e18a813a82fd18265948086b25565",
+        "bytes": 182,
+        "sha256": "60cf690364fbefc609426271d08ff38df4e715894c00c519264d7c0796dafd5b"
+      },
+      "header": "private theorem sum_pairs (D : List Nat) :\n    (pairs D).sum = 2 * D.sum"
+    },
+    {
+      "name": "half_pairs",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 2379,
+      "char_end": 2511,
+      "pin": {
+        "git_blob": "fbe35197bf70f1f919497fd38b6fae30e8cf1ad1",
+        "bytes": 132,
+        "sha256": "7b3adb943bf5d28b135b41322e060782ae8ef45ce69ee9e36c2fc030caf87b2e"
+      },
+      "header": "private theorem half_pairs (D : List Nat) :\n    halfMass (pairs D) = D.sum"
+    },
+    {
+      "name": "length_pairs",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 2511,
+      "char_end": 2672,
+      "pin": {
+        "git_blob": "7a1e85be297236ded724f4c4ad62bf7ae917275c",
+        "bytes": 161,
+        "sha256": "c773446f086ed535c94cfb1eea75bfc989bf57771699d9d64f393345941ec903"
+      },
+      "header": "private theorem length_pairs (D : List Nat) :\n    (pairs D).length = D.length"
+    },
+    {
+      "name": "step_sum_even",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 2672,
+      "char_end": 2906,
+      "pin": {
+        "git_blob": "dc3f3099fc9d9c55132df933a4b15b62920b493f",
+        "bytes": 234,
+        "sha256": "38c674fba267573f43d40deb63a35b4fc5826ba55136c4bea6ca6cedf770c651"
+      },
+      "header": "private theorem step_sum_even (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    (compactStep t p C).sum % 2 = 0"
+    },
+    {
+      "name": "compact_step_mass_mod_nine",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 2977,
+      "char_end": 4386,
+      "pin": {
+        "git_blob": "e9157b6c07697d646f17018210232d73cc680bff",
+        "bytes": 1417,
+        "sha256": "e8fb744563b89803ca84abd89ad983f4bd84c62b91dfa13f9e4145b5139d0b8f"
+      },
+      "header": "theorem compact_step_mass_mod_nine\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat)\n    (hok : compactOK t p C = true) :\n    (halfMass (compactStep t p C) + p.hi + removedLag t p) % 9 =\n      (C.sum + p.lo + appendedLag t p) % 9"
+    },
+    {
+      "name": "compact_step_half_residue",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 4386,
+      "char_end": 4799,
+      "pin": {
+        "git_blob": "38bebe66fdca35820e54ad77924b888df08424a7",
+        "bytes": 413,
+        "sha256": "e5cc8ffc291207eb799be5608a76807ee00245a713caa3863ee09ca1a97f8678"
+      },
+      "header": "theorem compact_step_half_residue\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat)\n    (hok : compactOK t p C = true) (heven : C.sum % 2 = 0) :\n    ((halfMass (compactStep t p C) : Int) -\n      2 * (halfMass C : Int) - portError t p) % 9 = 0"
+    },
+    {
+      "name": "run_sum_even",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 4799,
+      "char_end": 5079,
+      "pin": {
+        "git_blob": "ea2f2b11920882a93505d0566a2520644d7eb8e6",
+        "bytes": 280,
+        "sha256": "cd6577c69a9bbb6199553b751a0e53ac13f2413e1f8f0abe943501d9b030a2a5"
+      },
+      "header": "private theorem run_sum_even (u : Nat) (C : List Nat) (t : Nat)\n    (ht : 0 < t) :\n    (compactRun u C t).1.sum % 2 = 0"
+    },
+    {
+      "name": "compact_run_mass_residue",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 5141,
+      "char_end": 6477,
+      "pin": {
+        "git_blob": "99d184d4b6afba7157f278f3ad5cb9dc3bb91894",
+        "bytes": 1340,
+        "sha256": "efdc9e315dca032686390d265211d5740d4245f65f12e50d6d09f105ab8aea87"
+      },
+      "header": "theorem compact_run_mass_residue (u : Nat) (C : List Nat) (t : Nat)\n    (heven : C.sum % 2 = 0) (hok : (compactRun u C t).2 = true) :\n    ((halfMass (compactRun u C t).1 : Int) -\n      ((2 ^ t : Nat) : Int) * (halfMass C : Int) - affineOffset u t) % 9 = 0"
+    },
+    {
+      "name": "zero_trace_offset",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 6551,
+      "char_end": 6637,
+      "pin": {
+        "git_blob": "bd67ede6fdca233ab8d5188fc7255a2e3ef4b3d0",
+        "bytes": 86,
+        "sha256": "7d06d8ca008f5aeb71f279df6398574f51940282fa2996c989373b1da9768392"
+      },
+      "header": "private theorem zero_trace_offset : affineOffset 0 80 % 9 = 6"
+    },
+    {
+      "name": "compact_zero_fixed_mass",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 6637,
+      "char_end": 7103,
+      "pin": {
+        "git_blob": "1f39991c703a4f81943bcca96be134d1ca99b65c",
+        "bytes": 466,
+        "sha256": "b1d0493b9383dd38a4e49471da8d38a05b5bc0c67299e3a204738aa090c52dca"
+      },
+      "header": "theorem compact_zero_fixed_mass (C : List Nat)\n    (h : compactCheck 0 C = true) :\n    halfMass C % 3 = 1"
+    },
+    {
+      "name": "normalize_eq_original_norm",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 7181,
+      "char_end": 7405,
+      "pin": {
+        "git_blob": "c178c50f98a27e71acf506644768c6732749025d",
+        "bytes": 224,
+        "sha256": "2ed54c5068baf4f419eacac7c3bba7d409d6e9252f577f3a324435824e4d5bad"
+      },
+      "header": "theorem normalize_eq_original_norm (C : List Nat) (lo : Nat) :\n    Charge.normalize C lo = norm 10 C lo"
+    },
+    {
+      "name": "norm_alternating_mod_eleven",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 7405,
+      "char_end": 7676,
+      "pin": {
+        "git_blob": "cc8490e048f8a5e0dbdcee4bf7df773013f1c793",
+        "bytes": 271,
+        "sha256": "a8705eb7fa8963422baf2d067a58b996cbcc0d9c0d35f1c0ff64d92785906598"
+      },
+      "header": "theorem norm_alternating_mod_eleven (C : List Nat) (lo : Nat) :\n    (Charge.alt (norm 10 C lo).1 +\n      Charge.sign C * ((norm 10 C lo).2 : Int) -\n      Charge.alt C - (lo : Int)) % 11 = 0"
+    },
+    {
+      "name": "norm_sign",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 7676,
+      "char_end": 7861,
+      "pin": {
+        "git_blob": "3711de6ffee6a3ce187f8a3149e1f83fc145e67b",
+        "bytes": 185,
+        "sha256": "2ab3deb51be41c0d7517a3645831a1e595ad3f6e416605a9a8ce7652b8236e89"
+      },
+      "header": "private theorem norm_sign (C : List Nat) (lo : Nat) :\n    Charge.sign (norm 10 C lo).1 = Charge.sign C"
+    },
+    {
+      "name": "pairs_alt",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 7861,
+      "char_end": 8104,
+      "pin": {
+        "git_blob": "ff091f0516300ee630e1b18721952d5145949565",
+        "bytes": 243,
+        "sha256": "a73ca5772f7d60cdc70b926ace235b7b44a8eaa92ae603995ee5241793b0ebff"
+      },
+      "header": "private theorem pairs_alt (D : List Nat) :\n    Charge.alt (pairs D) = (1 - Charge.sign D) * Charge.alt D"
+    },
+    {
+      "name": "sign_even",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 8104,
+      "char_end": 8422,
+      "pin": {
+        "git_blob": "d6cdee07e3256cd8dbe8bc3e75e83003db66efcc",
+        "bytes": 322,
+        "sha256": "c08b0dcebe3bdc3ab3a2d9a87a2f3a7309415d6f365049c5603f0707065ef52c"
+      },
+      "header": "private theorem sign_even :\n    ∀ C : List Nat, C.length % 2 = 0 → Charge.sign C = 1\n  | [], _ => rfl\n  | [_], h => by simp at h\n  | _ :: _ :: xs, h => by\n      have hx : xs.length % 2 = 0"
+    },
+    {
+      "name": "pairs_even_alt",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 8422,
+      "char_end": 8647,
+      "pin": {
+        "git_blob": "c8b0bd9ab881e87fd2384339934e3f3f9762e20e",
+        "bytes": 225,
+        "sha256": "f747d3452e87b05d913a8640590b539a62a3ff4a10047206583f10d96a874c1f"
+      },
+      "header": "private theorem pairs_even_alt (D : List Nat)\n    (he : (pairs D).length % 2 = 0) : Charge.alt (pairs D) = 0"
+    },
+    {
+      "name": "run_even_alt",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 8647,
+      "char_end": 9307,
+      "pin": {
+        "git_blob": "02bb5689fa796a9872560464468784a515b6189c",
+        "bytes": 660,
+        "sha256": "1316b6635c8e748ce6aee3e5c50e2a097bb6813e135d8394e9fe67eb196d5644"
+      },
+      "header": "private theorem run_even_alt (u : Nat) (C : List Nat) (t : Nat)\n    (ht : 0 < t) (he : (compactRun u C t).1.length % 2 = 0) :\n    Charge.alt (compactRun u C t).1 = 0"
+    },
+    {
+      "name": "shortWidth",
+      "kind": "def",
+      "private": false,
+      "char_start": 9307,
+      "char_end": 9383,
+      "pin": {
+        "git_blob": "e9fbd3427d8361537870cd8c485b49e35873d47a",
+        "bytes": 78,
+        "sha256": "7df6aa3eb5b663f6fdd5300c2991ef6b49e9fad7a48da2c5bdb4e80bec92fa1d"
+      },
+      "header": null
+    },
+    {
+      "name": "compact_length",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 9383,
+      "char_end": 9943,
+      "pin": {
+        "git_blob": "08ad754fe40670b610d3eda164d329ecadeec55c",
+        "bytes": 564,
+        "sha256": "5698cb9aa5712e7221ae5e922c0721db0de18f9f29286f639c23fdb6ad517079"
+      },
+      "header": "private theorem compact_length (t : Nat) (p : W20Spatial.Port) (C : List Nat) :\n    (compactStep t p C).length =\n      if t % 4 = 0 then C.length - 1\n      else if t % 2 = 0 then C.length + 1 else C.length"
+    },
+    {
+      "name": "compact_remove_positive",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 9943,
+      "char_end": 10388,
+      "pin": {
+        "git_blob": "ab29666ffc30327d89a5af0683b3ed547cec34fa",
+        "bytes": 445,
+        "sha256": "d78b5efb0b4074e4480a469966c6c31a984e3712fdf1cee6e04e1ef21cecac2c"
+      },
+      "header": "private theorem compact_remove_positive\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat)\n    (h0 : t % 4 = 0) (hok : compactOK t p C = true) : 0 < C.length"
+    },
+    {
+      "name": "compact_width_balance",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 10388,
+      "char_end": 11374,
+      "pin": {
+        "git_blob": "f3db255fc9bf42c1cfe0db6f79b9267f0a01fcb4",
+        "bytes": 996,
+        "sha256": "03d5d2bc314711e3db78757bd3afdf70b2dee36c714917da37ca9ec4259bc522"
+      },
+      "header": "private theorem compact_width_balance\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat)\n    (hok : compactOK t p C = true) :\n    (compactStep t p C).length + shortWidth (t + 1) =\n      C.length + shortWidth t"
+    },
+    {
+      "name": "compact_run_width_balance",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 11374,
+      "char_end": 11969,
+      "pin": {
+        "git_blob": "b80f5d9b2193357ec74f6d0e766bd90baa519134",
+        "bytes": 597,
+        "sha256": "dcf2a6789041b0b75b87ac4f47fcf5cf9576cc5c947dbde5f41a5f8efc886543"
+      },
+      "header": "theorem compact_run_width_balance (u : Nat) (C : List Nat) (t : Nat)\n    (hok : (compactRun u C t).2 = true) :\n    (compactRun u C t).1.length + shortWidth t = C.length"
+    },
+    {
+      "name": "last_two_alternating",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 12044,
+      "char_end": 14612,
+      "pin": {
+        "git_blob": "caa36b9ac997ce888832a99fd85dc41d6c5b8106",
+        "bytes": 2574,
+        "sha256": "5908787dbebcababfed380298e8a3c5bf8733d5db75aad81912986379e0ac856"
+      },
+      "header": "theorem last_two_alternating\n    (C : List Nat) (p r : W20Spatial.Port)\n    (heven : C.length % 2 = 0) (hzero : Charge.alt C = 0)\n    (pl : p.lo = 0) (ph : p.hi = 0) (pd : p.delay = 1)\n    (rl : r.lo = 0) (rh : r.hi = 0)\n    (h78 : compactOK 78 p C = true)\n    (h79 : compactOK 79 r (compactStep 78 p C) = true) :\n    Charge.alt (compactStep 79 r (compactStep 78 p C)) % 11 = 4"
+    },
+    {
+      "name": "zero_last_ports",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 14612,
+      "char_end": 14813,
+      "pin": {
+        "git_blob": "7ccd0adf6236a9c5d2ec55c0452f7965fca51237",
+        "bytes": 209,
+        "sha256": "dc5ff1a7ec9d0d652712f1477646dd94160151cf8b11c2de33457b436defd748"
+      },
+      "header": "private theorem zero_last_ports :\n    (donorPort 0 78).lo = 0 ∧ (donorPort 0 78).hi = 0 ∧\n    (donorPort 0 78).delay = 1 ∧\n    (donorPort 0 79).lo = 0 ∧ (donorPort 0 79).hi = 0"
+    },
+    {
+      "name": "compact_zero_fixed_alternating",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 14813,
+      "char_end": 15950,
+      "pin": {
+        "git_blob": "15eb7be0ce4fc7759b076d0dbe95eae11fd1068c",
+        "bytes": 1141,
+        "sha256": "eb7444f1546caa55fbb2d567d0c30490f85563ff8e2a9c908b357d22cbad0f69"
+      },
+      "header": "theorem compact_zero_fixed_alternating (C : List Nat)\n    (hodd : C.length % 2 = 1) (h : compactCheck 0 C = true) :\n    Charge.alt C % 11 = 4"
+    },
+    {
+      "name": "symmetricCore",
+      "kind": "def",
+      "private": false,
+      "char_start": 15950,
+      "char_end": 16054,
+      "pin": {
+        "git_blob": "4eaf4baaa504fa6a23904b3afa3ad1f28c9cb1cd",
+        "bytes": 104,
+        "sha256": "6cafebfcdea573c25da115bdb314b270b0e000002afea3c7374e216085cd4e50"
+      },
+      "header": null
+    },
+    {
+      "name": "half_symmetric",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 16054,
+      "char_end": 16292,
+      "pin": {
+        "git_blob": "8a41f962272e9f9efbea088fd5606f16b4d8addf",
+        "bytes": 238,
+        "sha256": "d6029ab1c0f6220e99546dd5adf02278bdd47d0054ccc2cfcf2c033d394c9542"
+      },
+      "header": "private theorem half_symmetric (H : List Nat) (m : Nat) :\n    halfMass (symmetricCore H m) = H.sum + m"
+    },
+    {
+      "name": "alt_symmetric",
+      "kind": "theorem",
+      "private": true,
+      "char_start": 16292,
+      "char_end": 16735,
+      "pin": {
+        "git_blob": "880159234ba3dd1c5607316c70037d8aadedbd51",
+        "bytes": 443,
+        "sha256": "93b304409e754c8565dc3dbb9a5bb02ff08aa5cefec4b8233043a9190fb88593"
+      },
+      "header": "private theorem alt_symmetric (H : List Nat) (m : Nat) :\n    Charge.alt (symmetricCore H m) =\n      2 * (Charge.alt H + Charge.sign H * (m : Int))"
+    },
+    {
+      "name": "compact_zero_weighted_half_restrictions",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 16810,
+      "char_end": 17413,
+      "pin": {
+        "git_blob": "1a4f604fc7b99863632ae9957567b65b31834a7e",
+        "bytes": 609,
+        "sha256": "d7f4f09748b9ccfcd050020da0bc0c9fed2d3a09dc70cdac16cb68ca36f7d146"
+      },
+      "header": "theorem compact_zero_weighted_half_restrictions\n    (H : List Nat) (m : Nat)\n    (h : compactCheck 0 (symmetricCore H m) = true) :\n    (H.sum + m) % 3 = 1 ∧\n      (Charge.alt H + Charge.sign H * (m : Int)) % 11 = 2"
+    },
+    {
+      "name": "residueLap",
+      "kind": "def",
+      "private": false,
+      "char_start": 17413,
+      "char_end": 17500,
+      "pin": {
+        "git_blob": "36f6a7e83ea367d2111c2c303b0625e643353a21",
+        "bytes": 91,
+        "sha256": "239b1f4c70f6ddb91fb8b6b8bf315596606aac242157b4e50e24c34e28895944"
+      },
+      "header": null
+    },
+    {
+      "name": "residue_fixed_iff",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 17560,
+      "char_end": 17653,
+      "pin": {
+        "git_blob": "cb678efe1c9ad980410ad2de262a8fa6d0306e25",
+        "bytes": 95,
+        "sha256": "e01430546a6cb5b8191de1412fce8cb5771706e5d176f19c9258732c32aada84"
+      },
+      "header": "theorem residue_fixed_iff (P : Int) :\n    (4 * P + 6) % 9 = P % 9 ↔ P % 3 = 1"
+    },
+    {
+      "name": "residue_three_laps",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 17653,
+      "char_end": 17763,
+      "pin": {
+        "git_blob": "4bec8212ca964cb1167973a91b1b2ec364f45025",
+        "bytes": 110,
+        "sha256": "8095681e99a5fc645e11483f75f46cdde90897ea2ad333d18c49f0bc19fbf548"
+      },
+      "header": "theorem residue_three_laps (P : Int) :\n    residueLap 3 P % 9 = P % 9"
+    },
+    {
+      "name": "residue_multiple_three_laps",
+      "kind": "theorem",
+      "private": false,
+      "char_start": 17904,
+      "char_end": 18208,
+      "pin": {
+        "git_blob": "a9a905505d2fda464ac8d62a289d73e52555ada1",
+        "bytes": 304,
+        "sha256": "fae0db7603b268f91be5ccb1fe72a563884c52e6a68030438cda843ed7b506b9"
+      },
+      "header": "theorem residue_multiple_three_laps (P : Int) (k : Nat) :\n    residueLap (3 * k) P % 9 = P % 9"
+    }
+  ],
+  "full_public_theorem_types": [
+    {
+      "name": "Rec0Rotation.CompactResidues.norm_mass_mod_nine",
+      "header": "theorem norm_mass_mod_nine (C : List Nat) (lo : Nat) :\n    ((norm 10 C lo).1.sum + (norm 10 C lo).2) % 9 =\n      (C.sum + lo) % 9",
+      "pin": {
+        "git_blob": "e5fbed297856952fdfe847ad5b83367390dabf5d",
+        "bytes": 301,
+        "sha256": "546a10fdac4bf0d6c84567ab1a40606674cca12238d60e36701c48f0892cda5a"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.compact_step_mass_mod_nine",
+      "header": "theorem compact_step_mass_mod_nine\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat)\n    (hok : compactOK t p C = true) :\n    (halfMass (compactStep t p C) + p.hi + removedLag t p) % 9 =\n      (C.sum + p.lo + appendedLag t p) % 9",
+      "pin": {
+        "git_blob": "e9157b6c07697d646f17018210232d73cc680bff",
+        "bytes": 1417,
+        "sha256": "e8fb744563b89803ca84abd89ad983f4bd84c62b91dfa13f9e4145b5139d0b8f"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.compact_step_half_residue",
+      "header": "theorem compact_step_half_residue\n    (t : Nat) (p : W20Spatial.Port) (C : List Nat)\n    (hok : compactOK t p C = true) (heven : C.sum % 2 = 0) :\n    ((halfMass (compactStep t p C) : Int) -\n      2 * (halfMass C : Int) - portError t p) % 9 = 0",
+      "pin": {
+        "git_blob": "38bebe66fdca35820e54ad77924b888df08424a7",
+        "bytes": 413,
+        "sha256": "e5cc8ffc291207eb799be5608a76807ee00245a713caa3863ee09ca1a97f8678"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.compact_run_mass_residue",
+      "header": "theorem compact_run_mass_residue (u : Nat) (C : List Nat) (t : Nat)\n    (heven : C.sum % 2 = 0) (hok : (compactRun u C t).2 = true) :\n    ((halfMass (compactRun u C t).1 : Int) -\n      ((2 ^ t : Nat) : Int) * (halfMass C : Int) - affineOffset u t) % 9 = 0",
+      "pin": {
+        "git_blob": "99d184d4b6afba7157f278f3ad5cb9dc3bb91894",
+        "bytes": 1340,
+        "sha256": "efdc9e315dca032686390d265211d5740d4245f65f12e50d6d09f105ab8aea87"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.compact_zero_fixed_mass",
+      "header": "theorem compact_zero_fixed_mass (C : List Nat)\n    (h : compactCheck 0 C = true) :\n    halfMass C % 3 = 1",
+      "pin": {
+        "git_blob": "1f39991c703a4f81943bcca96be134d1ca99b65c",
+        "bytes": 466,
+        "sha256": "b1d0493b9383dd38a4e49471da8d38a05b5bc0c67299e3a204738aa090c52dca"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.normalize_eq_original_norm",
+      "header": "theorem normalize_eq_original_norm (C : List Nat) (lo : Nat) :\n    Charge.normalize C lo = norm 10 C lo",
+      "pin": {
+        "git_blob": "c178c50f98a27e71acf506644768c6732749025d",
+        "bytes": 224,
+        "sha256": "2ed54c5068baf4f419eacac7c3bba7d409d6e9252f577f3a324435824e4d5bad"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.norm_alternating_mod_eleven",
+      "header": "theorem norm_alternating_mod_eleven (C : List Nat) (lo : Nat) :\n    (Charge.alt (norm 10 C lo).1 +\n      Charge.sign C * ((norm 10 C lo).2 : Int) -\n      Charge.alt C - (lo : Int)) % 11 = 0",
+      "pin": {
+        "git_blob": "cc8490e048f8a5e0dbdcee4bf7df773013f1c793",
+        "bytes": 271,
+        "sha256": "a8705eb7fa8963422baf2d067a58b996cbcc0d9c0d35f1c0ff64d92785906598"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.compact_run_width_balance",
+      "header": "theorem compact_run_width_balance (u : Nat) (C : List Nat) (t : Nat)\n    (hok : (compactRun u C t).2 = true) :\n    (compactRun u C t).1.length + shortWidth t = C.length",
+      "pin": {
+        "git_blob": "b80f5d9b2193357ec74f6d0e766bd90baa519134",
+        "bytes": 597,
+        "sha256": "dcf2a6789041b0b75b87ac4f47fcf5cf9576cc5c947dbde5f41a5f8efc886543"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.last_two_alternating",
+      "header": "theorem last_two_alternating\n    (C : List Nat) (p r : W20Spatial.Port)\n    (heven : C.length % 2 = 0) (hzero : Charge.alt C = 0)\n    (pl : p.lo = 0) (ph : p.hi = 0) (pd : p.delay = 1)\n    (rl : r.lo = 0) (rh : r.hi = 0)\n    (h78 : compactOK 78 p C = true)\n    (h79 : compactOK 79 r (compactStep 78 p C) = true) :\n    Charge.alt (compactStep 79 r (compactStep 78 p C)) % 11 = 4",
+      "pin": {
+        "git_blob": "caa36b9ac997ce888832a99fd85dc41d6c5b8106",
+        "bytes": 2574,
+        "sha256": "5908787dbebcababfed380298e8a3c5bf8733d5db75aad81912986379e0ac856"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.compact_zero_fixed_alternating",
+      "header": "theorem compact_zero_fixed_alternating (C : List Nat)\n    (hodd : C.length % 2 = 1) (h : compactCheck 0 C = true) :\n    Charge.alt C % 11 = 4",
+      "pin": {
+        "git_blob": "15eb7be0ce4fc7759b076d0dbe95eae11fd1068c",
+        "bytes": 1141,
+        "sha256": "eb7444f1546caa55fbb2d567d0c30490f85563ff8e2a9c908b357d22cbad0f69"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.compact_zero_weighted_half_restrictions",
+      "header": "theorem compact_zero_weighted_half_restrictions\n    (H : List Nat) (m : Nat)\n    (h : compactCheck 0 (symmetricCore H m) = true) :\n    (H.sum + m) % 3 = 1 ∧\n      (Charge.alt H + Charge.sign H * (m : Int)) % 11 = 2",
+      "pin": {
+        "git_blob": "1a4f604fc7b99863632ae9957567b65b31834a7e",
+        "bytes": 609,
+        "sha256": "d7f4f09748b9ccfcd050020da0bc0c9fed2d3a09dc70cdac16cb68ca36f7d146"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.residue_fixed_iff",
+      "header": "theorem residue_fixed_iff (P : Int) :\n    (4 * P + 6) % 9 = P % 9 ↔ P % 3 = 1",
+      "pin": {
+        "git_blob": "cb678efe1c9ad980410ad2de262a8fa6d0306e25",
+        "bytes": 95,
+        "sha256": "e01430546a6cb5b8191de1412fce8cb5771706e5d176f19c9258732c32aada84"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.residue_three_laps",
+      "header": "theorem residue_three_laps (P : Int) :\n    residueLap 3 P % 9 = P % 9",
+      "pin": {
+        "git_blob": "4bec8212ca964cb1167973a91b1b2ec364f45025",
+        "bytes": 110,
+        "sha256": "8095681e99a5fc645e11483f75f46cdde90897ea2ad333d18c49f0bc19fbf548"
+      }
+    },
+    {
+      "name": "Rec0Rotation.CompactResidues.residue_multiple_three_laps",
+      "header": "theorem residue_multiple_three_laps (P : Int) (k : Nat) :\n    residueLap (3 * k) P % 9 = P % 9",
+      "pin": {
+        "git_blob": "a9a905505d2fda464ac8d62a289d73e52555ada1",
+        "bytes": 304,
+        "sha256": "fae0db7603b268f91be5ccb1fe72a563884c52e6a68030438cda843ed7b506b9"
+      }
+    }
+  ],
+  "original_operator_recovery": {
+    "original_commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+    "historical_source": {
+      "key": "A120Base",
+      "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+      "namespace": "Agent120.Neutral",
+      "path": "lean/P196/Drafts/Agent120NeutralBandCalibration/A120Base.lean",
+      "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+      "pin": {
+        "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+        "bytes": 10974,
+        "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+      },
+      "body": "import Std\n\n/-!\n# Agent #120: base-generic reverse-and-add on digit lists\n\nEverything is self-contained and stated for an arbitrary base `b`.\nDigit lists are least significant first. No decimal-specific fact is used,\nand nothing here concerns 196.\n\n* `val b w` evaluates any coefficient list (entries may exceed `b - 1`).\n* `norm b w c` is the carry normalization of `w` with incoming carry `c`.\n* `digits b N` is the canonical base-`b` digit list of `N` (fuel-based, so the\n  kernel can evaluate it on small literals).\n* `step b N = N + rev N`, `orbit`, `IsPal`, `Lychrel` are the ordinary\n  base-`b` reverse-and-add notions on natural numbers.\n-/\n\nnamespace Agent120.Neutral\n\n/-- Value of a least-significant-first coefficient list. -/\ndef val (b : Nat) : List Nat → Nat\n  | [] => 0\n  | d :: ds => d + b * val b ds\n\n/-- Carry normalization: digits and the final outgoing carry. -/\ndef norm (b : Nat) : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | v :: w, c =>\n      let r := norm b w ((v + c) / b)\n      ((v + c) % b :: r.1, r.2)\n\n/-- Fuel-based canonical digits. -/\ndef digitsAux (b : Nat) : Nat → Nat → List Nat\n  | 0, _ => []\n  | fuel + 1, N => if N = 0 then [] else N % b :: digitsAux b fuel (N / b)\n\n/-- Canonical base-`b` digits of `N`, least significant first; `digits b 0 = []`. -/\ndef digits (b N : Nat) : List Nat := digitsAux b N N\n\n/-- Mirrored digit sums of a digit list. -/\ndef pairs (D : List Nat) : List Nat := List.zipWith (· + ·) D D.reverse\n\n/-- Ordinary base-`b` reversal of a natural number. -/\ndef revNat (b N : Nat) : Nat := val b (digits b N).reverse\n\n/-- Ordinary base-`b` reverse-and-add. -/\ndef step (b N : Nat) : Nat := N + revNat b N\n\ndef orbit (b N : Nat) : Nat → Nat\n  | 0 => N\n  | t + 1 => step b (orbit b N t)\n\n/-- Base-`b` palindrome: the canonical digit list equals its reversal. -/\ndef IsPal (b N : Nat) : Prop := digits b N = (digits b N).reverse\n\ninstance (b N : Nat) : Decidable (IsPal b N) := by\n  unfold IsPal; infer_instance\n\n/-- Base-`b` Lychrel property: no orbit element, including the seed, is a palindrome. -/\ndef Lychrel (b N : Nat) : Prop := ∀ t, ¬ IsPal b (orbit b N t)\n\n/-! ## `val` -/\n\n@[simp] theorem val_nil (b : Nat) : val b [] = 0 := rfl\n\n@[simp] theorem val_cons (b d : Nat) (ds : List Nat) :\n    val b (d :: ds) = d + b * val b ds := rfl\n\ntheorem val_append (b : Nat) (u w : List Nat) :\n    val b (u ++ w) = val b u + b ^ u.length * val b w := by\n  induction u with\n  | nil => simp\n  | cons d ds ih =>\n      simp only [List.cons_append, val_cons, ih, List.length_cons, Nat.pow_succ]\n      rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm b (b ^ ds.length)]\n      omega\n\ntheorem val_zipWith_add (b : Nat) :\n    ∀ (u w : List Nat), u.length = w.length →\n      val b (List.zipWith (· + ·) u w) = val b u + val b w\n  | [], [], _ => by simp [List.zipWith]\n  | [], _ :: _, h => by simp at h\n  | _ :: _, [], h => by simp at h\n  | x :: xs, y :: ys, h => by\n      simp only [List.zipWith_cons_cons, val_cons]\n      have hl : xs.length = ys.length := by simpa using h\n      rw [val_zipWith_add b xs ys hl, Nat.mul_add]\n      omega\n\ntheorem val_pairs (b : Nat) (D : List Nat) :\n    val b (pairs D) = val b D + val b D.reverse := by\n  unfold pairs\n  exact val_zipWith_add b D D.reverse (by simp)\n\n/-! ## Normalization -/\n\n@[simp] theorem norm_nil (b c : Nat) : norm b [] c = ([], c) := rfl\n\ntheorem norm_cons (b v c : Nat) (w : List Nat) :\n    norm b (v :: w) c =\n      ((v + c) % b :: (norm b w ((v + c) / b)).1, (norm b w ((v + c) / b)).2) := rfl\n\ntheorem norm_length (b : Nat) : ∀ (w : List Nat) (c : Nat), (norm b w c).1.length = w.length\n  | [], _ => rfl\n  | v :: w, c => by\n      rw [norm_cons]\n      simp [norm_length b w]\n\ntheorem norm_append (b : Nat) : ∀ (u w : List Nat) (c : Nat),\n    norm b (u ++ w) c =\n      ((norm b u c).1 ++ (norm b w (norm b u c).2).1, (norm b w (norm b u c).2).2)\n  | [], w, c => by simp\n  | v :: u, w, c => by\n      rw [List.cons_append, norm_cons, norm_cons, norm_append b u w]\n      simp\n\n/-- The normalized digits are digits. -/\ntheorem norm_digit_lt (b : Nat) (hb : 0 < b) :\n    ∀ (w : List Nat) (c : Nat), ∀ d ∈ (norm b w c).1, d < b\n  | [], _ => by simp\n  | v :: w, c => by\n      rw [norm_cons]\n      intro d hd\n      simp only [List.mem_cons] at hd\n      rcases hd with rfl | hd\n      · exact Nat.mod_lt _ hb\n      · exact norm_digit_lt b hb w _ d hd\n\n/-- Value conservation of the normalization. -/\ntheorem norm_val (b : Nat) :\n    ∀ (w : List Nat) (c : Nat),\n      val b (norm b w c).1 + b ^ w.length * (norm b w c).2 = val b w + c\n  | [], c => by simp\n  | v :: w, c => by\n      rw [norm_cons]\n      have ih := norm_val b w ((v + c) / b)\n      simp only [val_cons, List.length_cons, Nat.pow_succ]\n      have hdm := Nat.mod_add_div (v + c) b\n      have e1 : b * val b (norm b w ((v + c) / b)).1 + b ^ w.length * b * (norm b w ((v + c) / b)).2\n          = b * (val b (norm b w ((v + c) / b)).1 + b ^ w.length * (norm b w ((v + c) / b)).2) := by\n        rw [Nat.mul_add, Nat.mul_comm (b ^ w.length) b, Nat.mul_assoc]\n      rw [ih] at e1\n      rw [Nat.mul_add] at e1\n      omega\n\n/-- Carries stay at most one for coefficients at most `2(b-1)`. -/\ntheorem norm_carry_le_one (b : Nat) (hb : 0 < b) :\n    ∀ (w : List Nat) (c : Nat), (∀ v ∈ w, v ≤ 2 * (b - 1)) → c ≤ 1 → (norm b w c).2 ≤ 1\n  | [], c, _, hc => by simpa using hc\n  | v :: w, c, hw, hc => by\n      rw [norm_cons]\n      apply norm_carry_le_one b hb w\n      · intro u hu\n        exact hw u (List.mem_cons_of_mem v hu)\n      · have hv := hw v List.mem_cons_self\n        have hlt : v + c < 2 * b := by omega\n        have : (v + c) / b < 2 := (Nat.div_lt_iff_lt_mul hb).mpr (by omega)\n        omega\n\n/-- A neutral run transmits its incoming carry and emits a uniform digit. -/\ntheorem norm_replicate_neutral (b : Nat) (hb : 2 ≤ b) :\n    ∀ (g e : Nat), e ≤ 1 →\n      norm b (List.replicate g (b - 1)) e = (List.replicate g ((b - 1) * (1 - e)), e)\n  | 0, e, _ => by simp\n  | g + 1, e, he => by\n      rw [List.replicate_succ, norm_cons]\n      have hq : (b - 1 + e) / b = e := by\n        rcases (by omega : e = 0 ∨ e = 1) with rfl | rfl\n        · exact Nat.div_eq_of_lt (by omega)\n        · have : b - 1 + 1 = b := by omega\n          rw [this, Nat.div_self (by omega)]\n      have hr : (b - 1 + e) % b = (b - 1) * (1 - e) := by\n        rcases (by omega : e = 0 ∨ e = 1) with rfl | rfl\n        · simp only [Nat.add_zero, Nat.sub_zero, Nat.mul_one]\n          exact Nat.mod_eq_of_lt (by omega)\n        · have : b - 1 + 1 = b := by omega\n          rw [this, Nat.mod_self]\n          simp\n      rw [hq, hr, norm_replicate_neutral b hb g e he, List.replicate_succ]\n\n/-! ## Canonical digits -/\n\ntheorem val_digitsAux (b : Nat) (hb : 2 ≤ b) :\n    ∀ (fuel N : Nat), N ≤ fuel → val b (digitsAux b fuel N) = N\n  | 0, N, h => by\n      have : N = 0 := by omega\n      simp [digitsAux, this]\n  | fuel + 1, N, h => by\n      unfold digitsAux\n      by_cases hN : N = 0\n      · simp [hN]\n      · simp only [hN, if_false, val_cons]\n        have hdiv : N / b ≤ fuel := by\n          have : N / b < N := Nat.div_lt_self (by omega) (by omega)\n          omega\n        rw [val_digitsAux b hb fuel (N / b) hdiv]\n        exact Nat.mod_add_div N b\n\ntheorem val_digits (b : Nat) (hb : 2 ≤ b) (N : Nat) : val b (digits b N) = N :=\n  val_digitsAux b hb N N (Nat.le_refl N)\n\n/-- Canonical digit lists: digits below `b` and a nonzero most significant digit. -/\ndef Canonical (b : Nat) (D : List Nat) : Prop :=\n  (∀ d ∈ D, d < b) ∧ D.getLast? ≠ some 0\n\ntheorem getLast?_cons_of_ne_nil {a : Nat} {l : List Nat} (h : l ≠ []) :\n    (a :: l).getLast? = l.getLast? := by\n  cases l with\n  | nil => exact absurd rfl h\n  | cons x xs => simp [List.getLast?_cons]\n\ntheorem canonical_tail {b d : Nat} {ds : List Nat} (hds : ds ≠ [])\n    (hc : Canonical b (d :: ds)) : Canonical b ds :=\n  ⟨fun x hx => hc.1 x (List.mem_cons_of_mem d hx), by\n    have := hc.2\n    rwa [getLast?_cons_of_ne_nil hds] at this⟩\n\ntheorem val_pos_of_canonical (b : Nat) (hb : 2 ≤ b) :\n    ∀ (D : List Nat), D ≠ [] → Canonical b D → 0 < val b D\n  | [], h, _ => absurd rfl h\n  | [d], _, hc => by\n      have h2 := hc.2\n      simp only [List.getLast?_singleton, ne_eq, Option.some.injEq] at h2\n      simp only [val_cons, val_nil, Nat.mul_zero, Nat.add_zero]\n      omega\n  | d :: e :: ds, _, hc => by\n      have hc' : Canonical b (e :: ds) := canonical_tail (by simp) hc\n      have := val_pos_of_canonical b hb (e :: ds) (by simp) hc'\n      simp only [val_cons] at this ⊢\n      have : 0 < b * (e + b * val b ds) := Nat.mul_pos (by omega) this\n      omega\n\ntheorem digitsAux_val (b : Nat) (hb : 2 ≤ b) :\n    ∀ (D : List Nat) (fuel : Nat), Canonical b D → val b D ≤ fuel →\n      digitsAux b fuel (val b D) = D\n  | [], fuel, _, _ => by\n      cases fuel <;> simp [digitsAux]\n  | d :: ds, fuel, hc, hle => by\n      have hpos := val_pos_of_canonical b hb (d :: ds) (by simp) hc\n      have hd : d < b := hc.1 d List.mem_cons_self\n      have hle' : d + b * val b ds ≤ fuel := by simpa only [val_cons] using hle\n      cases fuel with\n      | zero => omega\n      | succ fuel =>\n          unfold digitsAux\n          have hne : val b (d :: ds) ≠ 0 := by omega\n          simp only [hne, if_false]\n          have hmod : val b (d :: ds) % b = d := by\n            simp only [val_cons]\n            rw [Nat.add_mul_mod_self_left]\n            exact Nat.mod_eq_of_lt hd\n          have hdiv : val b (d :: ds) / b = val b ds := by\n            simp only [val_cons]\n            rw [Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hd]\n            simp\n          rw [hmod, hdiv]\n          congr 1\n          by_cases hds : ds = []\n          · subst hds\n            cases fuel <;> simp [digitsAux]\n          · have hc' : Canonical b ds := canonical_tail hds hc\n            apply digitsAux_val b hb ds fuel hc'\n            have hpos' := val_pos_of_canonical b hb ds hds hc'\n            have h2 : 2 * val b ds ≤ b * val b ds := Nat.mul_le_mul_right _ hb\n            omega\n\n/-- Canonical lists are recovered from their values. -/\ntheorem digits_val (b : Nat) (hb : 2 ≤ b) (D : List Nat) (hc : Canonical b D) :\n    digits b (val b D) = D :=\n  digitsAux_val b hb D (val b D) hc (Nat.le_refl _)\n\n/-- Reverse-and-add is evaluation of the mirrored digit sums. -/\ntheorem step_eq_val_pairs (b : Nat) (hb : 2 ≤ b) (N : Nat) :\n    step b N = val b (pairs (digits b N)) := by\n  rw [val_pairs, val_digits b hb]\n  rfl\n\ntheorem orbit_succ (b N t : Nat) : orbit b N (t + 1) = step b (orbit b N t) := rfl\n\ntheorem orbit_add (b N s t : Nat) : orbit b N (s + t) = orbit b (orbit b N s) t := by\n  induction t with\n  | zero => rfl\n  | succ t ih => rw [← Nat.add_assoc, orbit_succ, ih, orbit_succ]\n\nend Agent120.Neutral\n\n#print axioms Agent120.Neutral.norm_val\n#print axioms Agent120.Neutral.norm_replicate_neutral\n#print axioms Agent120.Neutral.digits_val\n#print axioms Agent120.Neutral.step_eq_val_pairs\n"
+    },
+    "later_canonical_path": "lean/P196/Drafts/NeutralBandCalibration/Base.lean",
+    "later_source_pin": {
+      "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+      "bytes": 10974,
+      "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+    },
+    "exact_source_equality": true,
+    "original_import_routes": [
+      {
+        "module": "P196.P8UniversalPump.Actual",
+        "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "pin": {
+          "git_blob": "fb69bd7849e4a8848d8ffb8394746e9f1a946953",
+          "bytes": 5361,
+          "sha256": "f1494c6b349845bc7ab8b3cae8fb2d7d5c6487f8c5f96a618c757770c845dbe0"
+        },
+        "imports": [
+          "P196.P8UniversalPump.Algebra",
+          "P196.P8UniversalPump.Data"
+        ]
+      },
+      {
+        "module": "P196.P8UniversalPump.Data",
+        "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "pin": {
+          "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+          "bytes": 4679,
+          "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63"
+        },
+        "imports": [
+          "P196.N76AssemblyMod11.Data",
+          "P196.LatticeBand.Digits"
+        ]
+      },
+      {
+        "module": "P196.LatticeBand.Digits",
+        "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "pin": {
+          "git_blob": "4f016196da18ecee145b61b86bb2a6f0c980026a",
+          "bytes": 7301,
+          "sha256": "58ba266c07832249cad7b2c06862b6beb2d556cbecb03aa7d4748a3849d3071a"
+        },
+        "imports": [
+          "P196.LatticeBand.Band"
+        ]
+      },
+      {
+        "module": "P196.LatticeBand.Band",
+        "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "pin": {
+          "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+          "bytes": 4317,
+          "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730"
+        },
+        "imports": [
+          "P196.Drafts.Agent120NeutralBandCalibration.A120Template"
+        ]
+      },
+      {
+        "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Template",
+        "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "pin": {
+          "git_blob": "695c687d8ce46ef30845a4cc73ace37943a3c470",
+          "bytes": 15956,
+          "sha256": "806638be0de005bd350ba61fafef03e12a8718721762c2f55feeed2ffccc7e01"
+        },
+        "imports": [
+          "P196.Drafts.Agent120NeutralBandCalibration.A120Base"
+        ]
+      },
+      {
+        "module": "P196.Drafts.Agent120NeutralBandCalibration.A120Base",
+        "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "pin": {
+          "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+          "bytes": 10974,
+          "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a"
+        },
+        "imports": [
+          "Std"
+        ]
+      },
+      {
+        "module": "P196.P8UniversalPump.Algebra",
+        "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "pin": {
+          "git_blob": "84c83f2cf894892d9fee006a1cb3f3516ea67f1f",
+          "bytes": 3199,
+          "sha256": "65b31ca5fbb7bedb2f65071983eb1b634bd6359a728c82f4ed973e05e18e9fcd"
+        },
+        "imports": [
+          "P196.MovingWall.Step"
+        ]
+      },
+      {
+        "module": "P196.MovingWall.Step",
+        "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "pin": {
+          "git_blob": "570adbd8fc9d6188969e05e2712585b56034bcdc",
+          "bytes": 13930,
+          "sha256": "5042776188debee5d73d15b29ca1b4b8b69f8bdf6ed59cc792502f0e5ac75097"
+        },
+        "imports": [
+          "P196.MovingWall.Norm"
+        ]
+      },
+      {
+        "module": "P196.MovingWall.Norm",
+        "commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+        "pin": {
+          "git_blob": "203c63f589de6ea67c56d32361c3022cf8e2a3cb",
+          "bytes": 11749,
+          "sha256": "68071da55e0fff1b5fa0faaee25a66f40afac3415daa3c9d227f5d01a37bf9b9"
+        },
+        "imports": [
+          "P196.LatticeBand.Band",
+          "P196.LatticeBand.Digits"
+        ]
+      }
+    ],
+    "qualification": "Identical source bytes do not identify compiled module names or authorize substitution of their .olean objects. The historical A120Base module name remains the relevant original dependency."
+  },
+  "reuse": {
+    "mass": "Original Agent120.Neutral.norm_val and val_pairs are consumed. The new val10-to-sum mod9 adapter does not reprove the generic seeded normalization identity.",
+    "alternating": "Original P196.Agent3.Charge.normalize_alt, normalize_sign, append/reverse/zip/sign identities are consumed. Only the exact identical-recursion bridge to Agent120.Neutral.norm 10 is new.",
+    "width": "Original norm_length plus pairs length and the original compatibility head condition give the four-phase width balance.",
+    "prior_review": {
+      "pin": {
+        "git_blob": "b1fc09b29b08f5b5ce0520c8eb884a33c480bd2d",
+        "bytes": 16023,
+        "sha256": "dc2e9ee0d11a643b9ea82b00a2d004a5b1243c8abffdea0253f46e36c013acde"
+      },
+      "status": "SOURCE_AND_RECORDED_TRACE_ARITHMETIC_ONLY"
+    }
+  },
+  "trace": {
+    "source_pin": {
+      "git_blob": "d5f2af8f8536062f131e1210cb8565e9da170d60",
+      "bytes": 9600,
+      "sha256": "35b9ed25f28d8d7b7390ad67503dba7d0faf0d392d4496d93d76ba4d36817e89"
+    },
+    "original_path": "research/checkpoints/rec0-rotation/native-split-synthesis/trace-lean.txt",
+    "original_commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+    "original_text": "1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0\n1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0\n0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0\n0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0\n1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0\n1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0\n1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0\n1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0\n0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0\n1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0\n0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0\n0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0\n0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0\n0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0\n0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0\n1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0\n1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0\n1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0\n1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0 0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0\n0,1,3 1,1,0 0,0,4 1,1,0 0,0,2 0,0,0 0,0,7 0,1,0 1,0,4 1,0,0 0,1,4 1,1,0 0,0,7 0,1,0 1,0,5 1,0,0 0,1,3 0,1,0 1,0,1 0,0,0 0,1,4 0,0,0 1,1,8 0,1,0 1,1,2 1,0,0 0,1,2 0,0,0 1,1,6 0,0,0 1,1,9 1,1,0 1,0,4 0,1,0 1,0,7 1,1,0 1,0,8 1,1,0 1,0,5 0,1,0 1,0,2 1,0,0 0,0,1 0,0,0 1,1,8 1,1,0 0,0,6 1,1,0 0,0,0 0,0,0 0,1,5 1,1,0 0,0,1 0,0,0 0,1,0 1,0,0 0,0,3 1,0,0 0,1,1 0,0,0 1,1,8 1,1,0 0,0,5 0,0,0 1,1,3 0,0,0 1,1,7 1,1,0 1,1,5 0,0,0 1,1,6 0,1,0 1,0,0 0,1,0 1,1,2 1,0,0 0,1,8 1,1,0 0,0,5 1,0,0\n",
+    "recorded_arithmetic": {
+      "trace_pin": {
+        "git_blob_sha": "d5f2af8f8536062f131e1210cb8565e9da170d60",
+        "bytes": 9600,
+        "sha256": "35b9ed25f28d8d7b7390ad67503dba7d0faf0d392d4496d93d76ba4d36817e89"
+      },
+      "u": 0,
+      "definition": "E_0=0; E_(t+1)=(2*E_t+lo_t-hi_t+signedDelay_t) mod9",
+      "signedDelay": "-delay at t mod4=0; +delay at t mod4=2;0 otherwise",
+      "E80_mod9": 6,
+      "pow2_80_mod9": 4,
+      "last_two_ports": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "eight_step_residues": [
+        {
+          "t": 7,
+          "lo": 1,
+          "hi": 1,
+          "lag": 0,
+          "signedDelay": 0,
+          "e": 0,
+          "E_mod9": 4
+        },
+        {
+          "t": 15,
+          "lo": 0,
+          "hi": 0,
+          "lag": 0,
+          "signedDelay": 0,
+          "e": 0,
+          "E_mod9": 5
+        },
+        {
+          "t": 23,
+          "lo": 1,
+          "hi": 1,
+          "lag": 0,
+          "signedDelay": 0,
+          "e": 0,
+          "E_mod9": 1
+        },
+        {
+          "t": 31,
+          "lo": 1,
+          "hi": 0,
+          "lag": 0,
+          "signedDelay": 0,
+          "e": 1,
+          "E_mod9": 8
+        },
+        {
+          "t": 39,
+          "lo": 1,
+          "hi": 1,
+          "lag": 0,
+          "signedDelay": 0,
+          "e": 0,
+          "E_mod9": 4
+        },
+        {
+          "t": 47,
+          "lo": 1,
+          "hi": 1,
+          "lag": 0,
+          "signedDelay": 0,
+          "e": 0,
+          "E_mod9": 8
+        },
+        {
+          "t": 55,
+          "lo": 0,
+          "hi": 0,
+          "lag": 0,
+          "signedDelay": 0,
+          "e": 0,
+          "E_mod9": 4
+        },
+        {
+          "t": 63,
+          "lo": 0,
+          "hi": 0,
+          "lag": 0,
+          "signedDelay": 0,
+          "e": 0,
+          "E_mod9": 2
+        },
+        {
+          "t": 71,
+          "lo": 1,
+          "hi": 1,
+          "lag": 0,
+          "signedDelay": 0,
+          "e": 0,
+          "E_mod9": 2
+        },
+        {
+          "t": 79,
+          "lo": 0,
+          "hi": 0,
+          "lag": 0,
+          "signedDelay": 0,
+          "e": 0,
+          "E_mod9": 6
+        }
+      ],
+      "scope": "Arithmetic on the already-published80 donor triples only; no normalization/core map/candidate/census evaluation."
+    },
+    "recorded_weighted_crosscheck": {
+      "weighted_affine_offset_decimal": "-3894318355420770670997202",
+      "weighted_affine_offset_mod9": 6,
+      "iterated_affine_offset_mod9": 6,
+      "same": true,
+      "formula": "sum_(t=0)^79 2^(79-t)*(lo_t-hi_t+signedDelay_t)"
+    },
+    "status": "Previously recorded scalar arithmetic over the published donor triples; no normalization or candidate-core evaluation. New Lean decisions zero_trace_offset and zero_last_ports remain unexecuted.",
+    "exact_integer_offset": "-3894318355420770670997202"
+  },
+  "mathematical_scope": {
+    "original_operators": "All compact statements refer to the unchanged original compactStep/compactOK/compactRun/compactCheck and the original seeded norm 10.",
+    "mass_signs": "Output half-mass + hi + removedLag equals source mass + lo + appendedLag modulo9. The corresponding integer error is lo-hi-removedLag+appendedLag.",
+    "general_time": "compact_run_mass_residue retains the actual u-dependent donorPort and affineOffset, with exact time t and compatibility through the same compactRun.",
+    "fixed_point": "At u0 the original compactCheck includes 80-step return equality. The pending exact donor offset is6 modulo9, giving halfMass mod3=1.",
+    "odd_core": "At times78/79, the exact ports are (0,0,1)/(0,0,0). Original width balance makes the time78 core even, and pairs gives zero alternating sum. The two actual compact steps yield alternating sum4 modulo11.",
+    "weighted_half": "For C=H++[2*m]++reverse H, the restrictions are (H.sum+m)%3=1 and (alt H+sign H*m)%11=2.",
+    "period_qualification": "The 80-step residue map is F(P)=4P+6 mod9. Its third iterate is identity modulo9. Thus a compatible core return after a period divisible by3 is not subject to the fixed-point mod3=1 filter merely from mass; fixed mass residue also does not imply a fixed core state.",
+    "three_lap_search_qualification": "Selecting P0 residues0/2 with exact affine links P80 residues6/5 and P160 residues3/8 restricts the positive search to two nontrivial mass3-cycles. Genuine state3-cycles with fixed mass residue remain outside that restricted search. No exclusion of those omitted states is claimed.",
+    "no_candidate": "No positive compact core, p-cycle, physical numeral, actual196 entry, or all-width exclusion is supplied."
+  },
+  "pending_compile_dependencies": [
+    {
+      "item": "Original flat CompactCheck import closure",
+      "status": "SOURCE_IDENTITIES_BOUND_OBJECT_RESTORATION_NOT_SUPPLIED",
+      "detail": "Original module-name-matching compiled imports are required. This packet does not construct their accepted-object restore."
+    },
+    {
+      "item": "Historical A120Base object",
+      "status": "EXACT_DEFINING_SOURCE_RECOVERED_OBJECT_NOT_SUPPLIED",
+      "detail": "Use its original P196.Drafts.Agent120NeutralBandCalibration.A120Base module identity, not a renamed later-canonical Base object."
+    },
+    {
+      "item": "P196.Core.OuterCharge object",
+      "status": "EXACT_SOURCE_BOUND_OBJECT_NOT_SUPPLIED_IN_THIS_PACKET",
+      "detail": "Parent/native964 custody may progress separately; this packet neither acquires nor rebuilds the provider."
+    },
+    {
+      "item": "Lean4.19/Std and new source",
+      "status": "NATIVE_UNENTERED",
+      "detail": "The new source requires original strict compilation, same-object checker, and imported full-type/axiom audit before native acceptance. No original accepted proof is selected for replay."
+    }
+  ],
+  "existing_original_verification_metadata": [
+    {
+      "role": "Core original verification log",
+      "pin": {
+        "git_blob": "b296b3f919ada9ed449fc274b01a1183d1f98e2a",
+        "bytes": 2016,
+        "sha256": "ed6330376beea04b34c1a27d82c69f089f78dc6b5082891af9a972a51864788b"
+      }
+    },
+    {
+      "role": "Compact original verification log",
+      "pin": {
+        "git_blob": "7f64a774d2326e84641b270b360d8968a8d3b51a",
+        "bytes": 1136,
+        "sha256": "5b76c96b9e7577d865ef2a03a3f7dfd96f920e54ae6063fb2c1d9650be4d5f93"
+      }
+    }
+  ],
+  "source_only_validation": {
+    "checks": [
+      {
+        "name": "Full original identity: A120Base",
+        "pass": true
+      },
+      {
+        "name": "Full original identity: CompactCheck",
+        "pass": true
+      },
+      {
+        "name": "Full original identity: OuterCharge",
+        "pass": true
+      },
+      {
+        "name": "Selected source full identity",
+        "pass": true
+      },
+      {
+        "name": "Selected ordinary readback",
+        "pass": true
+      },
+      {
+        "name": "Historical and later canonical Base bytes coincide",
+        "pass": true
+      },
+      {
+        "name": "Direct source imports remain exact",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Agent120.Neutral.val",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Agent120.Neutral.norm",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Agent120.Neutral.pairs",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Agent120.Neutral.norm_val",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Agent120.Neutral.val_pairs",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Agent120.Neutral.norm_length",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Rec0Rotation.donorPort",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Rec0Rotation.compactStep",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Rec0Rotation.compactOK",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Rec0Rotation.compactOK_iff",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Rec0Rotation.compactRun",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Rec0Rotation.compactRun_fst",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Rec0Rotation.compactRun_snd",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: Rec0Rotation.compactCheck",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: P196.Agent3.Charge.alt",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: P196.Agent3.Charge.sign",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: P196.Agent3.Charge.normalize",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: P196.Agent3.Charge.normalize_alt",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: P196.Agent3.Charge.normalize_sign",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: P196.Agent3.Charge.alt_append",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: P196.Agent3.Charge.sign_append",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: P196.Agent3.Charge.alt_reverse",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: P196.Agent3.Charge.alt_zip",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: P196.Agent3.Charge.sign_cases",
+        "pass": true
+      },
+      {
+        "name": "Exact supplier region: P196.Agent3.Charge.sign_of_length",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: halfMass",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: removedLag",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: appendedLag",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: portError",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: affineOffset",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: val_one_sum",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: val_ten_mod_nine",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: pow_ten_mod_nine",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: norm_mass_mod_nine",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: sum_pairs",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: half_pairs",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: length_pairs",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: step_sum_even",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: compact_step_mass_mod_nine",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: compact_step_half_residue",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: run_sum_even",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: compact_run_mass_residue",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: zero_trace_offset",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: compact_zero_fixed_mass",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: normalize_eq_original_norm",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: norm_alternating_mod_eleven",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: norm_sign",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: pairs_alt",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: sign_even",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: pairs_even_alt",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: run_even_alt",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: shortWidth",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: compact_length",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: compact_remove_positive",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: compact_width_balance",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: compact_run_width_balance",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: last_two_alternating",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: zero_last_ports",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: compact_zero_fixed_alternating",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: symmetricCore",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: half_symmetric",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: alt_symmetric",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: compact_zero_weighted_half_restrictions",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: residueLap",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: residue_fixed_iff",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: residue_three_laps",
+        "pass": true
+      },
+      {
+        "name": "Exact own declaration: residue_multiple_three_laps",
+        "pass": true
+      },
+      {
+        "name": "Own declarations 42",
+        "pass": true
+      },
+      {
+        "name": "Full public theorem types 14",
+        "pass": true
+      },
+      {
+        "name": "No sorry or new axiom declaration",
+        "pass": true
+      },
+      {
+        "name": "No native_decide or eval directive",
+        "pass": true
+      },
+      {
+        "name": "Exactly two pending donor trace kernel decisions",
+        "pass": true
+      },
+      {
+        "name": "No imported later canonical Base substitution",
+        "pass": true
+      },
+      {
+        "name": "Multiple-three qualification retained",
+        "pass": true
+      }
+    ],
+    "passed": 81,
+    "failed": 0,
+    "scope": "Text identities, exact source-region bindings, selected imports, and declaration inventory only. These are not Lean elaboration or theorem-verification results."
+  },
+  "execution_counters": {
+    "new_native_invocations": 0,
+    "new_solver_invocations": 0,
+    "candidate_core_evaluations": 0,
+    "old_proof_replays": 0,
+    "accepted_object_rebuilds": 0,
+    "provider_binary_fetches": 0,
+    "new_trace_evaluations": 0
+  },
+  "custody": {
+    "selection": "Only source03 is selected.",
+    "earlier_local_drafts": [
+      {
+        "git_blob": "9c832dfc1c280a46f331b98332cc5b7003be4b2b",
+        "bytes": 17356,
+        "sha256": "9e6494ba36b08cb0a0df761bbb7af5d7c572e376b1fd6b88762778871a30418a"
+      },
+      {
+        "git_blob": "738a71f721dd8efec8aa2f03ff4d32a8b58dabb8",
+        "bytes": 17727,
+        "sha256": "6830ccf76156d957980e911c99c320f099a1a8195206899e297b43219deb1c9f"
+      }
+    ],
+    "earlier_status": "Local preventive drafts; no native invocation or observed native failure.",
+    "ref_changes": 0,
+    "original_AB_status": "UNKNOWN_DO_NOT_REINVOKE"
+  }
+}

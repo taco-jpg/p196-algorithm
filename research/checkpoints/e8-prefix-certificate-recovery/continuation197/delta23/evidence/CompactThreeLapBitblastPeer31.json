@@ -1,0 +1,863 @@
+{
+  "schema": "p196.rec0.three-lap-encoder-independent-derivative-peer.v1",
+  "status": "CLOSED31_METADATA_18_FINDINGS_NO_SOURCE_CORRECTION",
+  "encoder": {
+    "pin": {
+      "git_blob": "160e85f769f30c8954c3d3188a896826f02e3d6d",
+      "bytes": 4091,
+      "sha256": "90daf9d1306a25d650b6b7b0498b4506fc5cc32ad374a138662c8f806a6ea9f5"
+    },
+    "body": "function compactCycleCNF(n,u,ports,laps=3,selectMassThreeCycle=true) {\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");\nlet variables=1;const clauses=[[1]],memo=new Map(),nodes=[];const fresh=()=>++variables;\nconst add=c=>{const xs=[...new Set(c)];if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;clauses.push(xs.filter(x=>x!==-1));};\nconst and=(a,b)=>{if(a===-1||b===-1||a===-b)return -1;if(a===1)return b;if(b===1||a===b)return a;if(a>b)[a,b]=[b,a];const k=\"a:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-z,a]);add([-z,b]);add([z,-a,-b]);nodes.push({z,op:\"and\",a,b});return z;};\nconst or=(a,b)=>-and(-a,-b);\nconst xor=(a,b)=>{if(a===-1)return b;if(b===-1)return a;if(a===1)return -b;if(b===1)return -a;if(a===b)return -1;if(a===-b)return 1;if(a>b)[a,b]=[b,a];const k=\"x:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-a,-b,-z]);add([a,b,-z]);add([a,-b,z]);add([-a,b,z]);nodes.push({z,op:\"xor\",a,b});return z;};\nconst bits=(x,k)=>Array.from({length:k},(_,i)=>(x&(1<<i))?1:-1);const equal=(a,b)=>{add([-a,b]);add([a,-b]);};const pin=(a,b)=>add([b?a:-a]);\nconst normDigit=(q,cin)=>{let c=cin;const z=q.map(v=>{const x=xor(v,c);c=and(v,c);return x;});const cout=or(z[4],and(z[3],or(z[2],z[1])));return {d:[z[0],xor(z[1],cout),xor(z[2],and(cout,-z[1])),xor(z[3],and(cout,or(z[1],z[2])))],c:cout};};\nconst sumDigits=(a,b)=>{if(a.every((v,i)=>v===b[i]))return [-1,...a];let c=-1;const q=[];for(let i=0;i<4;i++){const x=xor(a[i],b[i]);q.push(xor(x,c));c=or(and(a[i],b[i]),and(x,c));}q.push(c);return q;};\nconst half=Array.from({length:Math.ceil(n/2)},()=>Array.from({length:5},fresh));for(const q of half){add([-q[4],-q[3]]);add([-q[4],-q[2]]);add([-q[4],-q[1],-q[0]]);}\nconst mirror=(h,L)=>h.concat(h.slice(0,Math.floor(L/2)).reverse());let q=mirror(half,n);const stageMeta=[],lapHalves=[half];\nfor(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];let c=lo?1:-1;const ds=[];for(const v of q){const z=normDigit(v,c);ds.push(z.d);c=z.c;}pin(c,hi);\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j],!!(delay&(1<<j)));ds.shift();}else if(t%2===0)ds.push(bits(delay,4));\nconst h=[];for(let i=0;i<Math.ceil(ds.length/2);i++)h.push(sumDigits(ds[i],ds[ds.length-1-i]));q=mirror(h,ds.length);stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}\nif(q.length!==n)throw Error(\"Core width changed after selected laps\");for(let i=0;i<half.length;i++)for(let j=0;j<5;j++)equal(half[i][j],q[i][j]);\nconst selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==1)throw Error(\"Selected mass cycle requires three laps, u0, odd width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];pin(h[h.length-1][0],false);\n  const choices=h.map((q,i)=>Array.from({length:i===h.length-1?10:19},(_,v)=>{\n   const raw=i===h.length-1?2*v:v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n  pin(residueFold(11,true)[2],true);\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"weighted half mass0,6,3 or2,5,8 modulo9\",\"weighted half alternating sum2 modulo11 at each lap\");\n}\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters};\n}\n"
+  },
+  "preparation": {
+    "pin": {
+      "git_blob": "f713ece1433b0c4dea3c1f87e49518f4ce21f3ac",
+      "bytes": 3730,
+      "sha256": "bf3e79f3e24988ababbcf057dcec49256932975098c767b0238a2fbba94ca468"
+    },
+    "body": {
+      "n": 13,
+      "u": 0,
+      "laps": 3,
+      "steps": 240,
+      "variables": 76495,
+      "clauses": 269564,
+      "gate_nodes": 76039,
+      "bytes": 5133307,
+      "source_pin": {
+        "git_blob": "160e85f769f30c8954c3d3188a896826f02e3d6d",
+        "bytes": 4091,
+        "sha256": "90daf9d1306a25d650b6b7b0498b4506fc5cc32ad374a138662c8f806a6ea9f5"
+      },
+      "dimacs_pin": {
+        "git_blob": "e56377755100852c9f47aa7859044eaee49b624c",
+        "bytes": 5133307,
+        "sha256": "d109a852c91eaa43b48021416e3a39670412b19b55734edbe20fd418bb452b05"
+      },
+      "trace_pin": {
+        "git_blob_sha": "d5f2af8f8536062f131e1210cb8565e9da170d60",
+        "bytes": 9600,
+        "sha256": "35b9ed25f28d8d7b7390ad67503dba7d0faf0d392d4496d93d76ba4d36817e89"
+      },
+      "original_encoder_pin": {
+        "git_blob_sha": "3255028e7a2ce2f5976cbf0726d5bedef3e1800f",
+        "bytes": 2416,
+        "sha256": "74300c7c6d6a67154e771fec9631c05426c594075c0d72f47c60deb25613ebd9"
+      },
+      "selected_filters": [
+        "weighted half mass0,6,3 or2,5,8 modulo9",
+        "weighted half alternating sum2 modulo11 at each lap"
+      ],
+      "zero_solver_calls": true,
+      "scope": "Positive search with explicit restrictions only; no completeness or exclusion claim.",
+      "edits": [
+        {
+          "from": "function compactCNF(n,u,ports) {",
+          "to": "function compactCycleCNF(n,u,ports,laps=3,selectMassThreeCycle=true) {\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");"
+        },
+        {
+          "from": "const stageMeta=[];",
+          "to": "const stageMeta=[],lapHalves=[half];"
+        },
+        {
+          "from": "for(let t=0;t<80;t++){const [lo,hi,delay]=ports[t];",
+          "to": "for(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];"
+        },
+        {
+          "from": "stageMeta.push({t,width:q.length,variables,clauses:clauses.length});}",
+          "to": "stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}"
+        },
+        {
+          "from": "throw Error(\"Core width changed after80steps\")",
+          "to": "throw Error(\"Core width changed after selected laps\")"
+        },
+        {
+          "from": "return {n,u,variables,clauses,initialHalf:half,nodes,stageMeta};",
+          "to": "const selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==1)throw Error(\"Selected mass cycle requires three laps, u0, odd width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];pin(h[h.length-1][0],false);\n  const choices=h.map((q,i)=>Array.from({length:i===h.length-1?10:19},(_,v)=>{\n   const raw=i===h.length-1?2*v:v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n  pin(residueFold(11,true)[2],true);\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"weighted half mass0,6,3 or2,5,8 modulo9\",\"weighted half alternating sum2 modulo11 at each lap\");\n}\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters};"
+        }
+      ]
+    }
+  },
+  "unchanged_base": {
+    "pin": {
+      "git_blob": "3255028e7a2ce2f5976cbf0726d5bedef3e1800f",
+      "bytes": 2416,
+      "sha256": "74300c7c6d6a67154e771fec9631c05426c594075c0d72f47c60deb25613ebd9"
+    },
+    "body": "function compactCNF(n,u,ports) {\nlet variables=1;const clauses=[[1]],memo=new Map(),nodes=[];const fresh=()=>++variables;\nconst add=c=>{const xs=[...new Set(c)];if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;clauses.push(xs.filter(x=>x!==-1));};\nconst and=(a,b)=>{if(a===-1||b===-1||a===-b)return -1;if(a===1)return b;if(b===1||a===b)return a;if(a>b)[a,b]=[b,a];const k=\"a:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-z,a]);add([-z,b]);add([z,-a,-b]);nodes.push({z,op:\"and\",a,b});return z;};\nconst or=(a,b)=>-and(-a,-b);\nconst xor=(a,b)=>{if(a===-1)return b;if(b===-1)return a;if(a===1)return -b;if(b===1)return -a;if(a===b)return -1;if(a===-b)return 1;if(a>b)[a,b]=[b,a];const k=\"x:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-a,-b,-z]);add([a,b,-z]);add([a,-b,z]);add([-a,b,z]);nodes.push({z,op:\"xor\",a,b});return z;};\nconst bits=(x,k)=>Array.from({length:k},(_,i)=>(x&(1<<i))?1:-1);const equal=(a,b)=>{add([-a,b]);add([a,-b]);};const pin=(a,b)=>add([b?a:-a]);\nconst normDigit=(q,cin)=>{let c=cin;const z=q.map(v=>{const x=xor(v,c);c=and(v,c);return x;});const cout=or(z[4],and(z[3],or(z[2],z[1])));return {d:[z[0],xor(z[1],cout),xor(z[2],and(cout,-z[1])),xor(z[3],and(cout,or(z[1],z[2])))],c:cout};};\nconst sumDigits=(a,b)=>{if(a.every((v,i)=>v===b[i]))return [-1,...a];let c=-1;const q=[];for(let i=0;i<4;i++){const x=xor(a[i],b[i]);q.push(xor(x,c));c=or(and(a[i],b[i]),and(x,c));}q.push(c);return q;};\nconst half=Array.from({length:Math.ceil(n/2)},()=>Array.from({length:5},fresh));for(const q of half){add([-q[4],-q[3]]);add([-q[4],-q[2]]);add([-q[4],-q[1],-q[0]]);}\nconst mirror=(h,L)=>h.concat(h.slice(0,Math.floor(L/2)).reverse());let q=mirror(half,n);const stageMeta=[];\nfor(let t=0;t<80;t++){const [lo,hi,delay]=ports[t];let c=lo?1:-1;const ds=[];for(const v of q){const z=normDigit(v,c);ds.push(z.d);c=z.c;}pin(c,hi);\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j],!!(delay&(1<<j)));ds.shift();}else if(t%2===0)ds.push(bits(delay,4));\nconst h=[];for(let i=0;i<Math.ceil(ds.length/2);i++)h.push(sumDigits(ds[i],ds[ds.length-1-i]));q=mirror(h,ds.length);stageMeta.push({t,width:q.length,variables,clauses:clauses.length});}\nif(q.length!==n)throw Error(\"Core width changed after80steps\");for(let i=0;i<half.length;i++)for(let j=0;j<5;j++)equal(half[i][j],q[i][j]);\nreturn {n,u,variables,clauses,initialHalf:half,nodes,stageMeta};\n}\n",
+    "review_pin": {
+      "git_blob": "e6d8131bdb56afc143dad032a974d541db4ccf55",
+      "bytes": 29227,
+      "sha256": "9199da1a9aa77f5ce1179be64c1b19e4b7be4d03d70bc8fb360d6fe7522aa4e2"
+    },
+    "review_status": "SOURCE_ENCODING_REVIEW_CLOSED_NO_CORRECTION_UNSAT_UNCERTIFIED",
+    "reuse": "Exact gate/range/normalization/pair/symmetry findings; prior component tests and encoder reproduction not repeated."
+  },
+  "whole_inverse": {
+    "edits": [
+      {
+        "from": "function compactCNF(n,u,ports) {",
+        "to": "function compactCycleCNF(n,u,ports,laps=3,selectMassThreeCycle=true) {\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");"
+      },
+      {
+        "from": "const stageMeta=[];",
+        "to": "const stageMeta=[],lapHalves=[half];"
+      },
+      {
+        "from": "for(let t=0;t<80;t++){const [lo,hi,delay]=ports[t];",
+        "to": "for(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];"
+      },
+      {
+        "from": "stageMeta.push({t,width:q.length,variables,clauses:clauses.length});}",
+        "to": "stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}"
+      },
+      {
+        "from": "throw Error(\"Core width changed after80steps\")",
+        "to": "throw Error(\"Core width changed after selected laps\")"
+      },
+      {
+        "from": "return {n,u,variables,clauses,initialHalf:half,nodes,stageMeta};",
+        "to": "const selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==1)throw Error(\"Selected mass cycle requires three laps, u0, odd width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];pin(h[h.length-1][0],false);\n  const choices=h.map((q,i)=>Array.from({length:i===h.length-1?10:19},(_,v)=>{\n   const raw=i===h.length-1?2*v:v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n  pin(residueFold(11,true)[2],true);\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"weighted half mass0,6,3 or2,5,8 modulo9\",\"weighted half alternating sum2 modulo11 at each lap\");\n}\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters};"
+      }
+    ],
+    "forward_pin": {
+      "git_blob": "160e85f769f30c8954c3d3188a896826f02e3d6d",
+      "bytes": 4091,
+      "sha256": "90daf9d1306a25d650b6b7b0498b4506fc5cc32ad374a138662c8f806a6ea9f5"
+    },
+    "inverse_pin": {
+      "git_blob": "3255028e7a2ce2f5976cbf0726d5bedef3e1800f",
+      "bytes": 2416,
+      "sha256": "74300c7c6d6a67154e771fec9631c05426c594075c0d72f47c60deb25613ebd9"
+    },
+    "unchanged_base": true
+  },
+  "checks": [
+    {
+      "name": "Unique forward edit 0",
+      "pass": true
+    },
+    {
+      "name": "Unique forward edit 1",
+      "pass": true
+    },
+    {
+      "name": "Unique forward edit 2",
+      "pass": true
+    },
+    {
+      "name": "Unique forward edit 3",
+      "pass": true
+    },
+    {
+      "name": "Unique forward edit 4",
+      "pass": true
+    },
+    {
+      "name": "Unique forward edit 5",
+      "pass": true
+    },
+    {
+      "name": "Whole forward derivative equals selected source",
+      "pass": true
+    },
+    {
+      "name": "Unique reverse edit 5",
+      "pass": true
+    },
+    {
+      "name": "Unique reverse edit 4",
+      "pass": true
+    },
+    {
+      "name": "Unique reverse edit 3",
+      "pass": true
+    },
+    {
+      "name": "Unique reverse edit 2",
+      "pass": true
+    },
+    {
+      "name": "Unique reverse edit 1",
+      "pass": true
+    },
+    {
+      "name": "Unique reverse edit 0",
+      "pass": true
+    },
+    {
+      "name": "Whole reverse derivative equals original base",
+      "pass": true
+    },
+    {
+      "name": "Full identity selected encoder",
+      "pass": true
+    },
+    {
+      "name": "Full identity original base encoder",
+      "pass": true
+    },
+    {
+      "name": "Full identity preparation",
+      "pass": true
+    },
+    {
+      "name": "Full identity recorded original trace",
+      "pass": true
+    },
+    {
+      "name": "Three laps selected",
+      "pass": true
+    },
+    {
+      "name": "Prepared counts match recorded preflight",
+      "pass": true
+    },
+    {
+      "name": "Input descriptor unchanged",
+      "pass": true
+    },
+    {
+      "name": "Receipt encoder descriptor equals selected source",
+      "pass": true
+    },
+    {
+      "name": "Receipt retains restricted oracle-only interpretation",
+      "pass": true
+    },
+    {
+      "name": "Receipt records one solve without model or original map",
+      "pass": true
+    },
+    {
+      "name": "No fixed-point mod3 filter in declared selection",
+      "pass": true
+    },
+    {
+      "name": "Recorded mass cycles match selected branches",
+      "pass": true
+    },
+    {
+      "name": "Selected ports equal original u0 trace row",
+      "pass": true
+    },
+    {
+      "name": "Selected port-row serialized identity",
+      "pass": true
+    },
+    {
+      "name": "Prior base review names exact unchanged encoder",
+      "pass": true
+    },
+    {
+      "name": "Prior base review retains no-correction source-only status",
+      "pass": true
+    },
+    {
+      "name": "Base review selected trace line is the same original row",
+      "pass": true
+    }
+  ],
+  "counts": {
+    "metadata_pass": 31,
+    "metadata_fail": 0,
+    "findings": 18
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "subject": "Base reuse",
+      "conclusion": "Six exact forward/reverse edits leave gate primitives, normalizer, pairing, domain clauses and mirror construction unchanged; e6d813 is reused without its358 component checks."
+    },
+    {
+      "id": "F2",
+      "subject": "Frozen call",
+      "conclusion": "The selected call is n13,u0,laps3,240 steps. New guards require safe positive dimensions,80 valid port triples,and odd n/u0/three laps for these filters."
+    },
+    {
+      "id": "F3",
+      "subject": "Port reset",
+      "conclusion": "ports[t%80] restarts at80 and160. Since80 is divisible by4 and2, global t gives the same removal/append shape as each restarted original lap."
+    },
+    {
+      "id": "F4",
+      "subject": "Lap captures",
+      "conclusion": "The initial half plus post-transition79,159,239 captures denote states0,80,160,240. Filters use precisely states0,80,160."
+    },
+    {
+      "id": "F5",
+      "subject": "Capture stability",
+      "conclusion": "Each iteration allocates h; subsequent arithmetic reads existing bit arrays without mutation. Captured half-state references remain stable."
+    },
+    {
+      "id": "F6",
+      "subject": "Full closure",
+      "conclusion": "Only final240-step q is equated bitwise to the initial half. Mirroring and equal width make this full-core equality. No intermediate fixed-point equality is added."
+    },
+    {
+      "id": "F7",
+      "subject": "Weighted coordinates",
+      "conclusion": "Noncentral choices are0..18; the center uses raw2*v with v0..9 and an even-bit pin. Thus folds use the center coefficient divided by2."
+    },
+    {
+      "id": "F8",
+      "subject": "Choice completeness",
+      "conclusion": "Five-bit equality literals give exactly one choice on the inherited coefficient domains and even center. No completeness for unrestricted five-bit words is asserted."
+    },
+    {
+      "id": "F9",
+      "subject": "One-hot fold",
+      "conclusion": "Every next vector has at least one and pairwise at most one residue. The unique current residue/value implication forces its exact successor; reverse implications are unnecessary."
+    },
+    {
+      "id": "F10",
+      "subject": "Signed fold",
+      "conclusion": "Index parity includes the center sign. The double remainder expression returns the canonical residue also for negative contributions."
+    },
+    {
+      "id": "F11",
+      "subject": "Branch constraints",
+      "conclusion": "Unsigned modulo9 folds and alternating modulo11 folds are distinct. The latter are pinned to2; initial mass is exactly one of0 or2."
+    },
+    {
+      "id": "F12",
+      "subject": "Lap links",
+      "conclusion": "F(r)=(4*r+6)%9 links0→80→160→0. Initial0/2 gives exactly0→6→3→0 or2→5→8→2."
+    },
+    {
+      "id": "F13",
+      "subject": "Period limit",
+      "conclusion": "Selected mass cycles are nonconstant, so any satisfying core is period3 under the80-step reset map. Genuine state3-cycles with fixed mass1,4,7 remain unsearched; mod3=1 is not imposed."
+    },
+    {
+      "id": "F14",
+      "subject": "Trace identity",
+      "conclusion": "The receipt's selected triples equal the exact original u0 trace row. This frozen binding is needed because ports is an independent function argument."
+    },
+    {
+      "id": "F15",
+      "subject": "Alternating filter",
+      "conclusion": "Original final ports78/79 and width balance give full alternating mass4mod11 at each compatible odd-width block output; closure supplies the initial row too. Weighted-half target2 agrees. The Lean adapter remains uncompiled."
+    },
+    {
+      "id": "F16",
+      "subject": "Input limit",
+      "conclusion": "Preparation and original preflight agree on76495 variables,269564 clauses,and the5133307-byte DIMACS descriptor. This peer neither reacquired nor regenerated the input; its serialization remains original-preflight evidence."
+    },
+    {
+      "id": "F17",
+      "subject": "Oracle limit",
+      "conclusion": "The original receipt reports one103886ms solve,UNSAT,no model read,no original-map validation. No proof certificate or independent Lean/kernel UNSAT acceptance is supplied."
+    },
+    {
+      "id": "F18",
+      "subject": "Conclusion",
+      "conclusion": "No derivative source correction was found. No encoder,solver,normalizer,candidate map,old census,native or provider replay occurred."
+    }
+  ],
+  "original_trace": {
+    "pin": {
+      "git_blob": "d5f2af8f8536062f131e1210cb8565e9da170d60",
+      "bytes": 9600,
+      "sha256": "35b9ed25f28d8d7b7390ad67503dba7d0faf0d392d4496d93d76ba4d36817e89"
+    },
+    "u": 0,
+    "selected_row": [
+      [
+        1,
+        1,
+        8
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        5
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        3
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        8
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        5
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        3
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        7
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        5
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        6
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        8
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        5
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        3
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        4
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        7
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        4
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        4
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        7
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        5
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        3
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        4
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        8
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        6
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        9
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        4
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        7
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        8
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        5
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        2
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "selected_row_pin": {
+      "git_blob": "f11a3e71e70cce35020e5bf55aada6f1f578d31a",
+      "bytes": 642,
+      "sha256": "e13558b33243d7a64eed2a4f145e4d471aceb2d70da85d3598e3626e1450d6b4"
+    }
+  },
+  "original_solver_evidence": {
+    "pin": {
+      "git_blob": "ccabab82acdb4884b7e13ba07e14f2ea4c7fb387",
+      "bytes": 12908,
+      "sha256": "88d194533967f99953329600db5d1fd3ad0ffd3627a384cf7387a8d070b16836"
+    },
+    "status": "COMPLETED_ORACLE_UNSAT_RESTRICTED_INSTANCE_NO_FORMAL_PROOF",
+    "input_pin": {
+      "git_blob": "e56377755100852c9f47aa7859044eaee49b624c",
+      "bytes": 5133307,
+      "sha256": "d109a852c91eaa43b48021416e3a39670412b19b55734edbe20fd418bb452b05"
+    },
+    "recorded_preflight": {
+      "variables": 76495,
+      "clauses": 269564,
+      "literal_count": 718755,
+      "max_variable": 76495
+    },
+    "original_result": {
+      "oracle": "UNSAT",
+      "solve_elapsed_ms": 103886,
+      "solve_calls": 1,
+      "model_reads": 0,
+      "original_map_calls": 0
+    },
+    "interpretation": {
+      "oracle_result": "UNSAT",
+      "scope": "Only the prepared n13/u0 CNF for three reset eighty-step blocks with the selected mass cycles and alternating half-mass residue.",
+      "selected_mass_residues_mod9": [
+        [
+          0,
+          6,
+          3,
+          0
+        ],
+        [
+          2,
+          5,
+          8,
+          2
+        ]
+      ],
+      "alternating_weighted_half_mod11_each_lap": 2,
+      "fixed_point_mod3_one_filter": false,
+      "proof_certificate": "NOT_PROVIDED",
+      "independent_Lean_or_kernel": "NOT_RUN",
+      "unrestricted_exclusion": "NOT_CLAIMED",
+      "encoder_completeness_credit": false,
+      "positive_witness": "NONE",
+      "p196_result": "NONE"
+    }
+  },
+  "arithmetic_authority": {
+    "prior_review": {
+      "git_blob": "b1fc09b29b08f5b5ce0520c8eb884a33c480bd2d",
+      "bytes": 16023,
+      "sha256": "dc2e9ee0d11a643b9ea82b00a2d004a5b1243c8abffdea0253f46e36c013acde"
+    },
+    "pending_Lean_source06": {
+      "git_blob": "77d74a4b5db1dc5cb67ab5678bedc960e01717ad",
+      "bytes": 18406,
+      "sha256": "f9171f8a79f80b2e08187d174c88bd2b02c49e8fc27725ee137646067bdd27de"
+    },
+    "status": "SOURCE_ONLY_UNCOMPILED_UNENTERED"
+  },
+  "reviewer_schema_correction": {
+    "field": "preparation.original_encoder_pin.git_blob_sha",
+    "correction": "Use the original descriptor's git_blob_sha key rather than assuming git_blob. Both the full original base and the prior review's embedded source independently hash to the same3255028e identity.",
+    "subject_changed": false
+  },
+  "actions": {
+    "ordinary_text_reads": 5,
+    "DIMACS_reads": 0,
+    "encoder_calls": 0,
+    "solver_calls": 0,
+    "original_map_calls": 0,
+    "normalizer_evaluations": 0,
+    "trace_evaluations": 0,
+    "old_component_replays": 0,
+    "Lean_calls": 0,
+    "provider_rebuilds": 0,
+    "branch_mutations": 0
+  },
+  "exclusions": [
+    "Unrestricted n13/u0 three-lap exclusion",
+    "Genuine state3-cycles with fixed mass residue",
+    "Other widths or donor cuts",
+    "Actual196 entry or a P196 result",
+    "Native theorem or formal UNSAT acceptance"
+  ]
+}
