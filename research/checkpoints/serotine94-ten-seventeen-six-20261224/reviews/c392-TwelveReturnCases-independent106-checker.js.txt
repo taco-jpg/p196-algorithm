@@ -1,0 +1,101 @@
+(function review(I,U){
+"use strict";
+const checks=[],check=(id,pass)=>{checks.push({id,pass:!!pass});if(!pass)throw Error(id);},eq=(id,a,b)=>check(id,U.eq(a,b));
+function identity(k,v){eq(k+".Git",U.git(v.raw),v.pin.blob);eq(k+".bytes",U.bytes(v.raw),v.pin.bytes);eq(k+".SHA256",U.sha256(v.raw),v.pin.sha256);}
+function decl(raw,name){const m=new RegExp("^(?:private )?(?:theorem|def) "+name+"\\b","m").exec(raw);if(!m)return null;const z=raw.slice(m.index),n=/\n(?:private )?(?:theorem|def|macro) |\n#print |\nend /.exec(z);return z.slice(0,n?n.index:z.length).trimEnd()+"\n";}
+function fields(raw){const b=raw.slice(raw.indexOf(":=")+2).trim(),out=[];let d=0,s=0;for(let i=0;i<b.length;i++){if("([{".includes(b[i]))d++;else if(")]}".includes(b[i]))d--;else if(b[i]==="∧"&&d===0){out.push(b.slice(s,i).trim());s=i+1;}}out.push(b.slice(s).trim());return out;}
+function arity(h){return [...h.matchAll(/\(([^():]+?)\s*:/g)].reduce((n,m)=>n+m[1].trim().split(/\s+/).length,0);}
+for(const[k,v]of Object.entries(I))identity("input."+k,v);
+const source=I.source.raw,audit=I.audit.raw,API=JSON.parse(I.parent_API.raw),peer=JSON.parse(I.parent_peer.raw),delta=JSON.parse(I.current_Common_import_delta.raw);
+const commonOwner=API.complete_inputs.oldCommonSource,pairOwner=API.complete_inputs.oldTwelveSource,bitsOwner=API.complete_inputs.oldTwelveCommonSource;
+for(const[k,v]of [["Common",commonOwner],["TwelvePair",pairOwner],["TwelveBits",bitsOwner]])identity("owner."+k,v);
+eq("parent.BP359_source",peer.selected_sources.twelve,I.parent_source.pin);eq("parent.BP359_audit",peer.selected_audits.twelve,I.parent_audit.pin);
+check("parent.BP359_positive",peer.result.check_count===359&&peer.result.all_checks_pass&&peer.result.blocking_findings.length===0&&peer.result.subject_corrections.length===0);
+eq("parent.API_source_literal",API.complete_inputs.twelveSource.raw,I.parent_source.raw);
+eq("current.Common_R2_delta_source",delta.selected_source,I.current_Common_source.pin);check("current.Common_R2_delta_positive",delta.check_count===19&&delta.all_checks_pass&&delta.blocking_findings.length===0);
+eq("current.Common_full9_literal",decl(I.current_Common_source.raw,"actual_common_one_one_return"),decl(API.complete_inputs.commonSource.raw,"actual_common_one_one_return"));
+
+eq("source.imports",source.match(/^import .+$/gm),["import P196.Direct196Nongrowth.COneNineTwelveReturn"]);
+eq("audit.imports",audit.match(/^import .+$/gm),["import P196.Direct196Nongrowth.COneNineTwelveReturnCases"]);
+eq("source.options",source.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false"]);eq("audit.options",audit.match(/^set_option .+$/gm),source.match(/^set_option .+$/gm));
+const names=["bit_cases","TwelveReturnCasesPairData","actual_twelve_return_cases","COneActualNineTwelveReturnCasesData","actual_c_one_nine_twelve_return_cases_same_history"];
+eq("source.declarations",[...source.matchAll(/^(?:private )?(?:theorem|def) (\S+)/gm)].map(x=>x[1]),names);
+check("source.no_shortcuts",!/\b(?:sorry|admit|axiom|native_decide|by_contra|mkPrivateNameCore|previous_columns|Classical\.choose)\b/.test(source));
+eq("source.only_private_omega",(source.match(/\bomega\b/g)||[]).length,1);
+eq("private.bit_cases_exact",decl(source,"bit_cases"),"private theorem bit_cases (x : Nat) (bound : x ≤ 1) :\n    x = 0 ∨ x = 1 := by omega\n");
+const pd=decl(source,names[1]),pt=decl(source,names[2]),ad=decl(source,names[3]),at=decl(source,names[4]);
+const originalPair=decl(pairOwner.raw,"TwelveActualOlderPairData"),originalBits=decl(bitsOwner.raw,"TwelveCommonBits"),oldCommon=decl(commonOwner.raw,"CommonOlderData"),priorPair=decl(I.parent_source.raw,"TwelveCommonReturnPairData"),priorActual=decl(I.parent_source.raw,"COneActualNineTwelveReturnData");
+eq("pair.whole_parent_first",fields(pd)[0],"TwelveCommonReturnPairData t LZ z e LE f LF a b h");
+check("pair.three_zero_sixth_residuals",fields(pd)[1]==="((a = 0 ∧ b = 0 ∧ h = 0 ∧\n      carry (columnSum f LF) (LF-4) = 0 ∧ columnSum f LF 5 = 0) ∨\n   (a = 0 ∧ b = 1 ∧ h = 0 ∧\n      carry (columnSum f LF) (LF-4) = 1 ∧ columnSum f LF 5 = 0) ∨\n   (a = 1 ∧ b = 0 ∧ h = 0 ∧\n      carry (columnSum f LF) (LF-4) = 1 ∧ columnSum f LF 5 = 0) ∨\n   CommonOneOneReturnData (((t-2)-1)-1) LF a b h f)");
+eq("owner.pair_48_fields",fields(originalPair).length,48);
+const pattern=pt.slice(pt.indexOf("  rcases data.1.1 with")+("  rcases data.1.1 with").length,pt.indexOf("  have sixth")).trim().slice(1,-1).split(",").map(x=>x.trim());
+eq("pair.destructuring_48",pattern.length,48);eq("pair.casesF_at46",pattern[45],"casesF");eq("pair.Common_at48",pattern[47],"common");check("pair.other_fields_retained_in_whole",pattern.every((x,i)=>i===45?x==="casesF":i===47?x==="common":x==="_"));
+
+check("owner.casesF_zero_nine",(fields(originalPair)[45].match(/columnSum f LF 5 = (?:0|9)/g)||[]).join("|")==="columnSum f LF 5 = 0|columnSum f LF 5 = 9|columnSum f LF 5 = 9");
+eq("owner.Common_same_f_clock",fields(originalPair)[47],"CommonOlderData (((t - 2) - 1) - 1) LF a b c f");
+eq("owner.bits_h_bound",fields(originalBits)[1],"h ≤ a*b");eq("owner.bits_zero",fields(originalBits)[2],"(columnSum f LF 5 = 0 → a*b = h)");
+eq("owner.bits_far4",fields(originalBits)[0],"carry (columnSum f LF) (LF-4) = a+b-a*b");
+eq("owner.bitA",fields(oldCommon)[1],"a ≤ 1");eq("owner.bitB",fields(oldCommon)[2],"b ≤ 1");
+eq("owner.prior_return_trigger",fields(priorPair)[1],"(columnSum f LF 5 = 9 ∨ h = 1 →\n    CommonOneOneReturnData (((t-2)-1)-1) LF a b h f)");
+check("proof.same_bits_and_return",pt.includes("have bits := data.1.2\n  have returned := data.2\n  refine ⟨data,?_⟩"));
+check("proof.zero_or_nine_from_same_field",pt.includes("rcases casesF with zeroCase | nineLeft | nineRight\n    · exact Or.inl zeroCase.1\n    · exact Or.inr nineLeft.1\n    · exact Or.inr nineRight.1"));
+eq("proof.exact_a_split",(pt.match(/rcases bit_cases a common\.2\.1 with rfl \| rfl/g)||[]).length,1);
+eq("proof.exact_b_splits",(pt.match(/rcases bit_cases b common\.2\.2\.1 with rfl \| rfl/g)||[]).length,2);
+eq("proof.zeroH_from_h_le_product",(pt.match(/Nat\.le_antisymm \(by simpa only \[Nat\.(?:zero_mul|mul_zero)\] using bits\.2\.1\)\n            \(Nat\.zero_le h\)/g)||[]).length,3);
+check("proof.residual0000",pt.includes("exact Or.inl ⟨rfl,rfl,zeroH,zeroJ,zeroF⟩"));
+check("proof.residual0101",pt.includes("exact Or.inr (Or.inl ⟨rfl,rfl,zeroH,oneJ,zeroF⟩)"));
+check("proof.residual1001",pt.includes("exact Or.inr (Or.inr (Or.inl ⟨rfl,rfl,zeroH,oneJ,zeroF⟩))"));
+check("proof.11_zero_implies_h1",pt.includes("simpa only [Nat.one_mul] using (bits.2.2.1 zeroF).symm"));
+check("proof.11_same_return",pt.includes("returned (Or.inr oneH)"));check("proof.nine_same_return",pt.includes("returned (Or.inl nineF)"));
+check("proof.no_reclassification_or_newchoice",!/\b(?:actual_common_older_history|actual_twelve_eighteen_odd_return|actual_common_one_one_return)\b/.test(pt));
+eq("actual.whole_parent_first",fields(ad)[0],"COneActualNineTwelveReturnData\n    t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH");
+eq("actual.six_original_guards",fields(ad)[1],fields(priorActual)[1].replace("TwelveCommonReturnPairData","TwelveReturnCasesPairData"));
+const oldActual=decl(I.parent_source.raw,"actual_c_one_nine_twelve_return_same_history");
+eq("actual.full28_original_entrance",at.split(" := by")[0],oldActual.split(" := by")[0].replace("actual_c_one_nine_twelve_return_same_history",names[4]).replace("COneActualNineTwelveReturnData","COneActualNineTwelveReturnCasesData"));
+check("actual.retain_whole_parent",at.includes("refine ⟨whole,?_⟩"));check("actual.same_guarded_pair",at.includes("obtain ⟨e,LE,f,LF,a,b,c,pair⟩ :=\n    whole.2 modeV oneE oneSecond frontZ nineZ twelveS"));
+check("actual.same_pair_call",at.includes("exact ⟨e,LE,f,LF,a,b,c,\n    actual_twelve_return_cases t LZ z e LE f LF a b c pair⟩"));
+
+const fulls=[
+ [names[2],11,"t LZ z e LE f LF a b h data"],
+ [names[4],28,"t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH data"]
+],ns="Direct196Nongrowth.COneNineTwelveReturnCases",interfaces=[];
+for(const[name,n,args]of fulls){
+ const header=decl(source,name).split(" := by")[0],example=header.replace("theorem "+name,"example")+" :=\n  "+ns+"."+name+"\n    "+args;
+ eq("full.input_count."+name,arity(header),n);check("full.exact_audit_example."+name,audit.includes(example));check("full.exact_axiom_query."+name,audit.includes("#print axioms "+ns+"."+name));
+ interfaces.push({name,header,full_inputs:n,ordered_arguments:args.split(" "),audit_example:example});
+}
+eq("audit.exact_two_queries",audit.match(/^#print axioms .+$/gm),fulls.map(([name])=>"#print axioms "+ns+"."+name));
+eq("predicate.pair_arity",arity(pd.split(" : Prop :=")[0]),10);eq("predicate.actual_arity",arity(ad.split(" : Prop :=")[0]),27);
+check("audit.predicate10",audit.includes("example\n    (t LZ : Nat) (z e : Nat → Nat) (LE : Nat)\n    (f : Nat → Nat) (LF a b h : Nat) : Prop :=\n  TwelveReturnCasesPairData t LZ z e LE f LF a b h"));
+check("audit.predicate27",audit.includes("example\n    (t LZ LW LV LU LS D E : Nat) (z w v u s : Nat → Nat)\n    (r q p n m k h : Nat → Nat) (LR LQ LP LN LM LK LH : Nat) : Prop :=\n  COneActualNineTwelveReturnCasesData t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH"));
+
+const H=JSON.parse(I.handoff.raw);
+eq("handoff.source",H.artifacts.source,I.source.pin);eq("handoff.audit",H.artifacts.audit,I.audit.pin);
+eq("handoff.full_interfaces",H.full_interfaces,interfaces);
+eq("handoff.full_inputs",H.scope.full_inputs,[11,28]);eq("handoff.total_full_inputs",H.scope.total_full_inputs,39);eq("handoff.predicate_arities",H.scope.predicate_arities,[10,27]);
+eq("handoff.retained48",H.scope.retained_pair_fields,48);eq("handoff.retained6",H.scope.retained_actual_guards,6);
+eq("handoff.parent_peer",H.external_authorities.parent_BP359,I.parent_peer.pin);eq("handoff.Common_import_delta",H.external_authorities.Common_import_delta_BP19,I.current_Common_import_delta.pin);
+check("handoff.native_boundary",H.limits.native_status==="NOT_RUN"&&H.limits.transitive_runtime_union_assembled===false&&H.limits.G1.includes("UNKNOWN"));
+
+const assessments=[
+ {id:"bit_helper",pass:true,assessment:"The sole new private lemma is the closed natural-bit split x<=1. Its omega context consists only of x and that bound."},
+ {id:"same_pair",pass:true,assessment:"The whole supplied TwelveCommonReturnPairData is retained first. The 48-field owner places casesF at46 and Common at48 exactly, so the sixth alternatives and bit bounds belong to the same f and nested clock."},
+ {id:"residual_zero_bits",pass:true,assessment:"For sixth0, cases a,b=(0,0),(0,1),(1,0) use h<=a*b to give h=0, and the inherited far4=a+b-a*b gives0,1,1. The three explicit result tuples retain sixth0."},
+ {id:"remaining_zero_case",pass:true,assessment:"For a=b=1 and sixth0, the inherited zero implication gives h=1. The existing conditional return is applied on that same pair; no new Common selection or return proof is constructed."},
+ {id:"nine_case",pass:true,assessment:"Every inherited sixth9 alternative directly satisfies the original return trigger. Its independent reflected ports remain in the first whole pair and are not identified with new values."},
+ {id:"actual_full28",pass:true,assessment:"The actual adapter has the original27 parameters and NineFifthData entrance. It keeps the whole prior actual return result and all six guards, then refines the one e/f pair already supplied by that result."},
+ {id:"public_audits",pass:true,assessment:"The full11/full28 applications, predicate10/27 examples and two qualified axiom queries match their owning statements exactly. No new caller width, age, mode or prefix is introduced."},
+ {id:"independence_and_status",pass:true,assessment:"BP authored the upstream ElevenReturn/OddReturn supplier, while PI authored this new cases module. BP359 and the existing supplier peers are reused without execution. This review gives new source/API credit only; new native acceptance and whole runtime closure are not claimed."}
+];
+return {
+ schema:"R94_C392_TWELVE_RETURN_CASES_INDEPENDENT_SOURCE_API_DATA_V1",reviewer:"boundary_physical",subject_author:"proof_inventory",status:"GENUINE_WHOLE_NEW_SOURCE_API_PASS_NATIVE_NOT_RUN",
+ selected_author_handoff:I.handoff.pin,selected_source:I.source.pin,selected_audit:I.audit.pin,complete_existing_API:I.parent_API.pin,prior_genuine_parent_peer:I.parent_peer.pin,current_Common_import_delta:I.current_Common_import_delta.pin,
+ check_count:checks.length,semantic_assessment_count:assessments.length,all_checks_pass:true,blocking_findings:[],subject_corrections:[],checks,semantic_assessments:assessments,
+ complete_inputs:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),full_interfaces:interfaces,public_definitions:{TwelveReturnCasesPairData:pd,COneActualNineTwelveReturnCasesData:ad},
+ retained_owning_declarations:{TwelveActualOlderPairData:originalPair,TwelveCommonBits:originalBits,TwelveCommonReturnPairData:priorPair,COneActualNineTwelveReturnData:priorActual},
+ scope:{whole_new_source_bytes:I.source.pin.bytes,new_private_proofs:1,new_public_proofs:2,full_inputs:[11,28],total_full_inputs:39,predicate_arities:[10,27],same_pair_fields:48,same_actual_guards:6},
+ independence_disclosure:{upstream_Return_author:"boundary_physical",new_source_author:"proof_inventory",old_proof_review_reexecuted:false,old_supplier_programs_executed:0},
+ limits:{Lean_execution:false,native_acceptance:false,whole_runtime_provider_reviewed:false,accepted_proof_rebuilds:0,accepted_proof_replays:0,opaque_payload_reads:0,original_endpoint_calls:0,ref_mutations:0}
+};
+})
+

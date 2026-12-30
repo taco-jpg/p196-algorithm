@@ -1,0 +1,174 @@
+function buildCommonTwelveReturn(B,U){
+  const rows=[];
+  function check(id,ok,detail){rows.push({id,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error(id);}
+  function decl(raw,name){
+    const m=new RegExp("^(?:private )?(?:theorem|def) "+name+"(?:\\s|\\()","m").exec(raw);
+    if(!m)throw Error("Missing declaration "+name);
+    const s=raw.slice(m.index),e=/\n(?:private )?(?:theorem|def) |\nend /.exec(s);
+    return (e?s.slice(0,e.index):s).trimEnd()+"\n";
+  }
+  function header(raw,name){return decl(raw,name).split(" := by")[0];}
+  function compact(s){return s.replace(/\s+/g," ").trim();}
+  function imports(raw){return [...raw.matchAll(/^import ([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));}
+  function inputNames(h){return [...h.matchAll(/\(([^:()]*)\s*:/g)].flatMap(m=>m[1].trim().split(/\s+/));}
+  function topConj(s){let d=0,start=0,out=[];for(let i=0;i<s.length;i++){const c=s[i];if("([{".includes(c))d++;else if(")]}".includes(c))d--;else if(c==="∧"&&d===0){out.push(s.slice(start,i).trim());start=i+1;}}out.push(s.slice(start).trim());return out;}
+  function inverse(key,oldKey,newKey){
+    const x=JSON.parse(B[key].raw);let f=B[oldKey].raw;
+    for(const e of x.edits){check(key+".unique.forward."+rows.length,f.split(e.old).length===2);f=f.replace(e.old,e.new);}
+    check(key+".whole.forward",f===B[newKey].raw);
+    let r=f;for(const e of x.edits.slice().reverse()){check(key+".unique.reverse."+rows.length,r.split(e.new).length===2);r=r.replace(e.new,e.old);}
+    check(key+".whole.inverse",r===B[oldKey].raw);
+    check(key+".source.pins",U.eq(x.old_source,B[oldKey].pin)&&U.eq(x.selected_source,B[newKey].pin));
+    return x;
+  }
+  for(const [k,b] of Object.entries(B))check("input."+k+".complete.identity",
+    typeof b.raw==="string"&&U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+  const modules={common:"P196.Direct196Nongrowth.COneNineCommonReturn",twelve:"P196.Direct196Nongrowth.COneNineTwelveReturn"};
+  const namespaces={common:"Direct196Nongrowth.COneNineCommonReturn",twelve:"Direct196Nongrowth.COneNineTwelveReturn"};
+  const commonInv=inverse("commonInverse","commonR0","commonSource");
+  const twelveInv=inverse("twelveInverse","twelveR0","twelveSource");
+  const extraction=JSON.parse(B.commonExtraction.raw);
+  check("generic.extraction.old.definition",extraction.old_definition===decl(B.returnSource.raw,"CommonTwelveNineReturnData"));
+  check("generic.extraction.old.full7",extraction.old_full7===decl(B.returnSource.raw,"actual_common_twelve_nine_return"));
+  check("generic.extraction.R0.definition",extraction.new_definition===decl(B.commonR0.raw,"CommonOneOneReturnData"));
+  check("generic.extraction.R0.full9",extraction.new_full9===decl(B.commonR0.raw,"actual_common_one_one_return"));
+  const oldReturnDef=decl(B.returnSource.raw,"CommonTwelveNineReturnData");
+  const newCommonDef=decl(B.commonSource.raw,"CommonOneOneReturnData");
+  const oldExist=oldReturnDef.slice(oldReturnDef.indexOf("  ∃ "));
+  const newExist=newCommonDef.slice(newCommonDef.indexOf("  ∃ "));
+  check("generic.whole.stored.existential.literal",oldExist===newExist&&oldExist===extraction.whole_existential);
+  let oldBody=extraction.old_full7.slice(extraction.old_full7.indexOf(" := by")+7);
+  oldBody=oldBody.replace(extraction.original_prologue,extraction.selected_prologue).replace(/\baOne\b/g,"oneA").replace(/\bbOne\b/g,"oneB");
+  const newBody=extraction.new_full9.slice(extraction.new_full9.indexOf(" := by")+7);
+  check("generic.R0.full7.core.extraction",oldBody===newBody);
+  check("generic.R1.definition.literal",newCommonDef===extraction.new_definition);
+  check("generic.R1.header.literal",header(B.commonSource.raw,"actual_common_one_one_return")===header(B.commonR0.raw,"actual_common_one_one_return"));
+  check("generic.direct.A.bound",B.commonSource.raw.includes("Nat.le_antisymm aPortBit (by simpa only [oneA] using aPort)"));
+  check("generic.direct.B.bound",B.commonSource.raw.includes("Nat.le_antisymm bPortBit (by simpa only [oneA,oneB,Nat.one_mul] using bPort)"));
+  check("generic.direct.fit",B.commonSource.raw.includes("(t-3) LQ h q (Nat.le_trans (by decide : 5 ≤ 7) fitQ) hBit canQ selectedFront"));
+  check("generic.same.q.return.clock",newCommonDef.endsWith("    TwelveEighteenOddReturnData (t-3) LQ h q\n"));
+  check("generic.whole.Common.parent",newCommonDef.includes("CommonOlderData t LF a b h f ∧ a = 1 ∧ b = 1 ∧"));
+  const pairs=[
+    {kind:"common",key:"commonSource",audit:"commonAudit",name:"actual_common_one_one_return",arity:9,args:"t LF a b h f data oneA oneB"},
+    {kind:"twelve",key:"twelveSource",audit:"twelveAudit",name:"actual_twelve_common_return",arity:11,args:"t LZ z e LE f LF a b h data"},
+    {kind:"twelve",key:"twelveSource",audit:"twelveAudit",name:"actual_c_one_nine_twelve_return_same_history",arity:28,args:"t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH data"}
+  ];
+  const interfaces=[];
+  for(const p of pairs){
+    const h=header(B[p.key].raw,p.name),args=inputNames(h);
+    check("interface."+p.name+".full.input.order",args.join(" ")===p.args&&args.length===p.arity);
+    const examples=B[p.audit].raw.match(/example[\s\S]*?(?=\n\nexample|\n\n#print|$)/g)||[];
+    const expected="example"+h.slice(("theorem "+p.name).length)+" :=\n  "+namespaces[p.kind]+"."+p.name+"\n    "+p.args;
+    const found=examples.filter(x=>compact(x)===compact(expected));
+    check("interface."+p.name+".complete.imported.example",found.length===1);
+    check("interface."+p.name+".one.exact.axiom.query",(B[p.audit].raw.match(new RegExp("^#print axioms "+namespaces[p.kind].replace(/\./g,"\\.")+"\\."+p.name+"$","gm"))||[]).length===1);
+    interfaces.push({module:modules[p.kind],namespace:namespaces[p.kind],name:p.name,source:B[p.key].pin,audit:B[p.audit].pin,full_input_count:p.arity,ordered_arguments:args,full_header:h,audit_example:found[0].trimEnd()});
+  }
+  check("scope.three.endpoints.full48",interfaces.reduce((n,x)=>n+x.full_input_count,0)===48);
+  for(const [k,a,imps] of [
+    ["commonSource","commonAudit",["P196.Direct196Nongrowth.COneNineElevenReturn"]],
+    ["twelveSource","twelveAudit",["P196.Direct196Nongrowth.COneNineTwelveCommon",modules.common]]
+  ]){
+    check(k+".exact.imports",U.eq(imports(B[k].raw),imps));
+    check(k+".strict.options",B[k].raw.includes("set_option autoImplicit false")&&B[k].raw.includes("set_option Elab.async false"));
+    const stripped=B[k].raw.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+    check(k+".no.admission.native.or.resource.override",!/\b(?:sorry|admit|axiom|native_decide)\b|maxHeartbeats|set_option\s+(?:maxRecDepth|linter)/.test(stripped));
+    check(k+".no.scalar.census.or.new.previous.choice",!/\b(?:decide_all|native_decide|previous_columns|prefixPredecessors|Classical\.choose)\b/.test(stripped));
+    check(k+".audit.module",imports(B[a].raw).length===1&&imports(B[a].raw)[0]===modules[k==="commonSource"?"common":"twelve"]);
+  }
+  const definitions=[
+    {key:"commonSource",audit:"commonAudit",name:"CommonOneOneReturnData",arity:6,args:"t LF a b h f"},
+    {key:"twelveSource",audit:"twelveAudit",name:"TwelveCommonReturnPairData",arity:10,args:"t LZ z e LE f LF a b h"},
+    {key:"twelveSource",audit:"twelveAudit",name:"COneActualNineTwelveReturnData",arity:27,args:"t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH"}
+  ];
+  const publicDefinitions={};
+  for(const p of definitions){
+    const d=decl(B[p.key].raw,p.name),h=d.split(" :=")[0];
+    check("predicate."+p.name+".arity",inputNames(h).length===p.arity);
+    const expected="example"+h.slice(("def "+p.name).length)+" :=\n  "+p.name+"\n    "+p.args;
+    const examples=B[p.audit].raw.match(/example[\s\S]*?(?=\n\nexample|\n\n#print|$)/g)||[];
+    check("predicate."+p.name+".full.audit",examples.some(x=>compact(x)===compact(expected)||compact(x)===compact(expected.replace(p.name+"\n    "+p.args,p.name+" "+p.args))));
+    publicDefinitions[p.name]={source:B[p.key].pin,arity:p.arity,declaration:d};
+  }
+  check("new.audits.exact.query.count",(B.commonAudit.raw.match(/^#print axioms /gm)||[]).length===1&&(B.twelveAudit.raw.match(/^#print axioms /gm)||[]).length===2);
+  check("new.audits.exact.example.count",(B.commonAudit.raw.match(/^example/gm)||[]).length===2&&(B.twelveAudit.raw.match(/^example/gm)||[]).length===4);
+  const oldPair=decl(B.oldTwelveSource.raw,"TwelveActualOlderPairData");
+  const pairFields=topConj(oldPair.slice(oldPair.indexOf(":=")+2));
+  check("Twelve.actual.pair.48.fields",pairFields.length===48);
+  check("Twelve.actual.pair.last.same.Common.clock",compact(pairFields[47])==="CommonOlderData (((t - 2) - 1) - 1) LF a b c f");
+  const pairThm=decl(B.twelveSource.raw,"actual_twelve_common_return");
+  const pattern=/rcases data\.1 with\s*⟨([\s\S]*?)⟩/.exec(pairThm);
+  const names=pattern[1].split(",").map(x=>x.trim());
+  check("Twelve.extraction.complete48.last.Common",names.length===48&&names.slice(0,47).every(x=>x==="_")&&names[47]==="common");
+  const bits=decl(B.oldTwelveCommonSource.raw,"TwelveCommonBits");
+  const bitFields=topConj(bits.slice(bits.indexOf(":=")+2));
+  check("Twelve.bits.four.conjuncts",bitFields.length===4);
+  check("Twelve.bits.h.product",compact(bitFields[1])==="h ≤ a*b");
+  check("Twelve.bits.nine.implication",compact(bitFields[3])==="(columnSum f LF 5 = 9 → a = 1 ∧ b = 1 ∧ carry (columnSum f LF) (LF-4) = 1)");
+  check("Twelve.nine.branch.exact.projection",pairThm.includes("have one := bits.2.2.2 nine")&&pairThm.includes("exact ⟨one.1,one.2.1⟩"));
+  check("Twelve.h.branch.product.and.direct.bounds",[
+    "simpa only [oneH] using bits.2.1",
+    "Nat.mul_le_mul_left a bitB",
+    "Nat.le_trans positive productBound",
+    "Nat.le_antisymm bitA lowerA",
+    "simpa only [oneA,Nat.one_mul] using positive",
+    "Nat.le_antisymm bitB lowerB"
+  ].every(x=>pairThm.includes(x)));
+  const pairDef=decl(B.twelveSource.raw,"TwelveCommonReturnPairData");
+  check("Twelve.whole.pair.first",pairDef.includes("TwelveCommonPairData t LZ z e LE f LF a b h ∧"));
+  check("Twelve.condition.inside.result",pairDef.includes("(columnSum f LF 5 = 9 ∨ h = 1 →")&&!header(B.twelveSource.raw,"actual_twelve_common_return").includes("oneA"));
+  check("Twelve.same.clock.and.f.call",pairThm.includes("(((t-2)-1)-1) LF a b h f common oneBoth.1 oneBoth.2"));
+  check("Twelve.generic.q.extract.not.duplicated",!pairThm.includes("canQ")&&!pairThm.includes("frontQ")&&!pairThm.includes("actual_twelve_eighteen_odd_return"));
+  const actual=decl(B.twelveSource.raw,"actual_c_one_nine_twelve_return_same_history");
+  const oldActual=header(B.oldTwelveSource.raw,"actual_c_one_nine_twelve_same_history");
+  const newActual=header(B.twelveSource.raw,"actual_c_one_nine_twelve_return_same_history");
+  check("Twelve.full28.caller.literal",newActual.replace("actual_c_one_nine_twelve_return_same_history","actual_c_one_nine_twelve_same_history").replace("COneActualNineTwelveReturnData","COneActualNineTwelveSixthData")===oldActual);
+  const oldActualDef=decl(B.oldTwelveSource.raw,"COneActualNineTwelveSixthData");
+  const actualDef=decl(B.twelveSource.raw,"COneActualNineTwelveReturnData");
+  const guardStart="  (carry (columnSum v LV) LV = 0";
+  const oldGuard=oldActualDef.slice(oldActualDef.indexOf(guardStart),oldActualDef.indexOf("    COneNineTwelveStructuralData"));
+  const newGuard=actualDef.slice(actualDef.indexOf(guardStart),actualDef.indexOf("    ∃ e LE"));
+  check("Twelve.six.guards.literal",oldGuard===newGuard);
+  check("Twelve.entire.old.result.first",actualDef.includes("COneActualNineTwelveSixthData\n    t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH ∧"));
+  check("Twelve.old.supplier.called.once",(actual.match(/\bactual_c_one_nine_twelve_same_history\b/g)||[]).length===1);
+  check("Twelve.same.existential.pair.returned",actual.includes("e,LE,f,LF,a,b,c,pair⟩")&&actual.includes("exact ⟨e,LE,f,LF,a,b,c,returned⟩"));
+  check("Twelve.exact.same.pair.to.bits",actual.includes("actual_twelve_pair_common_bits t LZ z e LE f LF a b c pair"));
+  check("Twelve.exact.same.bits.to.return",actual.includes("actual_twelve_common_return t LZ z e LE f LF a b c common"));
+  for(const p of definitions.filter(x=>x.key==="twelveSource"))check(p.name+".R1.definition.literal",decl(B.twelveSource.raw,p.name)===decl(B.twelveR0.raw,p.name));
+  for(const p of pairs.filter(x=>x.kind==="twelve"))check(p.name+".R1.header.literal",header(B.twelveSource.raw,p.name)===header(B.twelveR0.raw,p.name));
+  const oldCtx=JSON.parse(B.returnContext.raw),oldH=JSON.parse(B.returnH.raw),native=JSON.parse(B.returnNativeBoundary.raw);
+  const oldPeer=JSON.parse(B.oldTwelveCommonPeer.raw);
+  check("authority.TwelveCommon.selected.source",oldPeer.source.blob===B.oldTwelveCommonSource.pin.blob&&oldPeer.audit.blob===B.oldTwelveCommonAudit.pin.blob);
+  check("authority.TwelveCommon.positive.source.scope",oldPeer.status==="INDEPENDENT_SOURCE_API_REVIEW_PASS_NATIVE_NOT_RUN"&&oldPeer.checks.every(x=>x.pass));
+  const retPeer=JSON.parse(B.returnPeer.raw);
+  check("authority.Return.peer.selected.binding",JSON.stringify(retPeer).includes(B.returnSource.pin.blob)&&JSON.stringify(retPeer).includes(B.returnAudit.pin.blob));
+  check("existing.Return.selected6c103",oldH.existing_return_authority.selected_source.blob==="6c1032c0e691c2d3192a95e7e85767ab700068b5");
+  check("existing.Return.pending55c84.excluded",oldH.existing_return_authority.historical_excluded_source.blob==="55c84f3e6bae617b5e957d18e7bb886be007a471");
+  check("existing.Return109.literal.scope",oldCtx.whole_existing_return_closure.project_modules===109&&oldCtx.whole_existing_return_closure.project_edges===173);
+  const owningPlan={
+    oldCommonSource:["CommonOlderData","TwoColumnPorts"],
+    returnSource:["TwelveEighteenOddReturnData","actual_twelve_eighteen_odd_return","CommonTwelveNineReturnData","actual_common_twelve_nine_return"],
+    oldTwelveCommonSource:["TwelveCommonBits","TwelveCommonPairData","actual_twelve_pair_common_bits"],
+    oldTwelveSource:["TwelveActualOlderPairData","COneNineTwelveStructuralData","COneActualNineTwelveSixthData","actual_c_one_nine_twelve_same_history"],
+    nineFifthSource:["COneActualNineFifthData"]
+  };
+  const owning={};for(const [k,ns]of Object.entries(owningPlan))for(const n of ns)owning[n]={source:B[k].pin,declaration:decl(B[k].raw,n)};
+  const sourceBoxes=Object.fromEntries(Object.entries(B).filter(([k])=>!["returnContext","returnNativeBoundary"].includes(k)));
+  const limits={source_only:true,native_status:"NOT_RUN",genuine_independent_review:"PENDING_BOUNDARY_PHYSICAL",whole_transitive_runtime_union_assembled:false,old_authority_programs_executed:0,accepted_proof_rebuilds:0,accepted_proof_replays:0,opaque_payload_reads:0,original_endpoints_acquired:0,ref_actions:0};
+  const scope={new_modules:2,public_endpoints:3,full_inputs:[9,11,28],total_full_inputs:48,predicate_arities:[6,10,27],no_new_actual_caller_assumptions:true,conditional_trigger:"columnSum f LF 5 = 9 ∨ h = 1",same_stored_witnesses:true,common_q_clock:"t-3",Twelve_f_clock:"(((t-2)-1)-1)",return_endpoint_clock:"Preserves TwelveEighteenOddReturnData at the SAME q clock; no composite Nat-subtraction rewrite is added."};
+  const api={schema:"R94_C391_COMMON_TWELVE_RETURN_COMPLETE_SOURCE_API_V1",author:"proof_inventory",scope,complete_inputs:sourceBoxes,external_complete_context_inputs:{returnContext:B.returnContext.pin,returnNativeBoundary:B.returnNativeBoundary.pin},public_definitions:publicDefinitions,full_interfaces:interfaces,owning_declarations:owning,full_called_headers:{return_full8:header(B.returnSource.raw,"actual_twelve_eighteen_odd_return"),common_full9:header(B.commonSource.raw,"actual_common_one_one_return"),bits_full11:header(B.oldTwelveCommonSource.raw,"actual_twelve_pair_common_bits"),actual_full28:header(B.oldTwelveSource.raw,"actual_c_one_nine_twelve_same_history")},limits};
+  const contract={schema:"R94_C391_COMMON_TWELVE_RETURN_FULL9_11_28_CONTRACT_V1",scope,modules,selected_sources:{common:B.commonSource.pin,twelve:B.twelveSource.pin},audits:{common:B.commonAudit.pin,twelve:B.twelveAudit.pin},full_interfaces:interfaces,public_definitions:publicDefinitions,limits};
+  const conservation={schema:"R94_C391_COMMON_TWELVE_RETURN_CARRIER_CONSERVATION_V1",generic:{extraction_input:B.commonExtraction.pin,complete_extraction:extraction,selected_direct_bounds_inverse:commonInv,whole_existential_literal:oldExist,whole_common_parent:"CommonOlderData t LF a b h f"},twelve:{selected_direct_bounds_inverse:twelveInv,original_pair_definition:oldPair,original_pair_48_fields:pairFields,extraction_pattern:pattern[0],common_bits_definition:bits,new_conditional_pair_definition:pairDef,original_actual_definition:oldActualDef,new_actual_definition:actualDef,whole_original_six_guards:oldGuard,old_actual_full28_header:oldActual,new_actual_full28_header:newActual,same_pairs:"The old full28 supplier is called once; its e,LE,f,LF,a,b,c are passed unchanged through both new applications."},limits};
+  const context={schema:"R94_C391_COMMON_TWELVE_RETURN_DIRECT_CONTEXT_OVERLAY_V1",scope,roots:[
+    {module:modules.common,source:B.commonSource.pin,audit:B.commonAudit.pin,imports:imports(B.commonSource.raw),status:"NEW_SOURCE_ONLY"},
+    {module:modules.twelve,source:B.twelveSource.pin,audit:B.twelveAudit.pin,imports:imports(B.twelveSource.raw),status:"NEW_SOURCE_ONLY"}
+  ],direct_parent_bindings:[
+    {module:"P196.Direct196Nongrowth.COneNineElevenReturn",source:B.returnSource.pin,audit:B.returnAudit.pin,handoff:B.returnH.pin,source_peer:B.returnPeer.pin},
+    {module:"P196.Direct196Nongrowth.COneNineTwelveCommon",source:B.oldTwelveCommonSource.pin,audit:B.oldTwelveCommonAudit.pin,handoff:B.oldTwelveCommonH.pin,source_peer:B.oldTwelveCommonPeer.pin}
+  ],whole_existing_return_context:{pin:B.returnContext.pin,raw:B.returnContext.raw},whole_existing_native_boundary:{pin:B.returnNativeBoundary.pin,raw:B.returnNativeBoundary.raw},whole_twelve_parent_handoff:{pin:B.oldTwelveCommonH.pin,raw:B.oldTwelveCommonH.raw},current_external_source_authorities:{Return:B.returnPeer.pin,TwelveCommon:B.oldTwelveCommonPeer.pin,CommonOlder:B.oldCommonPeer.pin,TwelveSixth:B.oldTwelvePeer.pin},existing_Return_authority:oldH.existing_return_authority,qualification:"The existing109 closure, original tuples and historical1210s/full_type_gate_claimed:false qualifications remain literal in the embedded parent context. This is a direct source overlay, not a newly reviewed full runtime union or native provider. Historical pending labels are not upgraded. UNKNOWN G1 remains an external unchanged boundary.",limits};
+  check("context.whole.parent.inverse",U.git(context.whole_existing_return_context.raw)===B.returnContext.pin.blob);
+  check("context.whole.native.boundary.inverse",U.git(context.whole_existing_native_boundary.raw)===B.returnNativeBoundary.pin.blob);
+  check("context.whole.Twelve.handoff.inverse",U.git(context.whole_twelve_parent_handoff.raw)===B.oldTwelveCommonH.pin.blob);
+  const report={schema:"R94_C391_COMMON_TWELVE_RETURN_AUTHOR_METADATA_V1",author:"proof_inventory",scope,selected_sources:contract.selected_sources,audits:contract.audits,all_checks_pass:rows.every(x=>x.pass),check_count:rows.length,checks:rows,independent_review:false,meaning:"Exact source/API/conservation metadata checks only. These checks do not compile Lean or establish new native acceptance.",authorship_disclosure:"proof_inventory authored the new two modules and earlier CommonOlder/Twelve sources, and performed the distinct BP ElevenReturn peer. Root's existing Common/Twelve peers and the completed PI116 Return authority are consumed externally without rerunning their programs.",limits};
+  return {api,contract,conservation,context,report};
+}

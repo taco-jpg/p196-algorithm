@@ -1,0 +1,102 @@
+function reviewEightReturn(B,U,S) {
+ const checks=[];
+ function c(id,ok){checks.push({id,pass:!!ok});if(!ok)throw Error(id);}
+ function cmp(s){return s.replace(/\s+/g," ").trim();}
+ function decl(r,n){const m=new RegExp("^(?:private )?(?:theorem|def) "+n+"(?:\\s|\\()","m").exec(r);if(!m)throw Error("missing "+n);const s=r.slice(m.index),e=/\n(?:private )?(?:theorem|def) |\nend /.exec(s);return(e?s.slice(0,e.index):s).trimEnd()+"\n";}
+ function head(r,n){return decl(r,n).split(" := by")[0];}
+ function groups(h,n){const s=h.slice(("theorem "+n).length);let d=0,p=-1,j=-1,a=[];for(let i=0;i<s.length;i++){if(s[i]==="("){if(!d)p=i;d++;}else if(s[i]===")"){d--;if(!d){const g=s.slice(p+1,i),k=g.indexOf(":");a.push({names:g.slice(0,k).trim().split(/\s+/),type:g.slice(k+1).trim()});}}else if(s[i]===":"&&!d){j=i;break;}}if(j<0)throw Error("missing result");return {groups:a,binders:s.slice(0,j).trim(),result:s.slice(j+1).trim()};}
+ function query(r){const out=[];for(const m of r.matchAll(/^#check \(@/gm)){let d=0,e=-1;const p=m.index+r.slice(m.index).indexOf("(");for(let i=p;i<r.length;i++){if(r[i]==="(")d++;else if(r[i]===")"){d--;if(!d){e=i;break;}}}if(e<0)throw Error("unbalanced query");const s=r.slice(p+2,e),j=s.indexOf(":");out.push({name:s.slice(0,j).trim(),type:s.slice(j+1).trim(),raw:r.slice(m.index,e+1)});}return out;}
+ function top(s){let d=0,p=0,a=[];for(let i=0;i<s.length;i++){if("([{".includes(s[i]))d++;else if(")]}".includes(s[i]))d--;else if(s[i]==="∧"&&!d){a.push(s.slice(p,i).trim());p=i+1;}}a.push(s.slice(p).trim());return a;}
+ function imps(s){return [...s.matchAll(/^import (\S+)$/gm)].map(m=>m[1]);}
+ for(const[k,b]of Object.entries(B))c("complete input identity "+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ const l=B.lowerSource.raw,u=B.upperSource.raw,API=JSON.parse(B.authorAPI.raw),H=JSON.parse(B.authorH.raw);
+ const ns={lower:"Direct196Nongrowth.COneNineEightCommonReturn",upper:"Direct196Nongrowth.COneNineEightReturn"};
+ const specs=[
+ ["lower","actual_eight_common_return_cases",8,"t LF a b h j f data"],
+ ["upper","actual_eight_pair_return_cases",12,"t LZ z e LE f LF a b c j data"],
+ ["upper","actual_c_one_nine_eight_return_same_history",28,"t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH data"]];
+ const interfaces=[];
+ for(const[k,n,count,args]of specs){const h=head(B[k+"Source"].raw,n),g=groups(h,n),an=g.groups.flatMap(x=>x.names),qq=query(B[k+"Audit"].raw).filter(x=>x.name===ns[k]+"."+n);
+ c(n+" exact caller order",an.length===count&&an.join(" ")===args);
+ c(n+" complete imported full type",qq.length===1&&cmp(qq[0].type)===cmp("∀ "+g.binders+", "+g.result));
+ c(n+" exact axiom query",(B[k+"Audit"].raw.match(new RegExp("^#print axioms "+(ns[k]+"."+n).replace(/\./g,"\\.")+"$","gm"))||[]).length===1);
+ const a=API.modules.flatMap(x=>x.full_interfaces).find(x=>x.name===n);c(n+" complete author interface",a.header.trimEnd()===h&&a.full_input_count===count&&U.eq(a.ordered_arguments,an));
+ interfaces.push({name:n,namespace:ns[k],source:B[k+"Source"].pin,audit:B[k+"Audit"].pin,full_input_count:count,ordered_arguments:an,header:h,complete_imported_query:qq[0].raw});}
+ const defs={};
+ for(const[k,n,count]of [["lower","EightCommonReturnData",7],["upper","EightOlderReturnPairData",11],["upper","COneActualNineEightReturnData",27]]){
+ const d=decl(B[k+"Source"].raw,n),g=groups(d.split(" :=")[0].replace("def "+n,"theorem "+n),n),types=g.groups.flatMap(x=>x.names.map(()=>x.type.includes("→")?"("+x.type+")":x.type)),qq=query(B[k+"Audit"].raw).filter(x=>x.name===ns[k]+"."+n);
+ c(n+" complete predicate audit",types.length===count&&qq.length===1&&cmp(qq[0].type)===cmp(types.join(" → ")+" → Prop"));defs[n]={source:B[k+"Source"].pin,arity:count,declaration:d,complete_imported_query:qq[0].raw};}
+ c("exact lower audit queries",query(B.lowerAudit.raw).length===2&&(B.lowerAudit.raw.match(/^#print axioms /gm)||[]).length===1);
+ c("exact upper audit queries",query(B.upperAudit.raw).length===4&&(B.upperAudit.raw.match(/^#print axioms /gm)||[]).length===2);
+
+ c("lower exact imports",U.eq(imps(l),["P196.Direct196Nongrowth.COneNineEightOlderActual","P196.Direct196Nongrowth.COneNineCommonReturn"]));
+ c("upper exact imports",U.eq(imps(u),["P196.Direct196Nongrowth.COneNineEightOlderSameHistory","P196.Direct196Nongrowth.COneNineEightCommonReturn"]));
+ for(const k of ["lower","upper"]){const r=B[k+"Source"].raw.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ c(k+" strict options",r.includes("set_option autoImplicit false")&&r.includes("set_option Elab.async false"));
+ c(k+" no admission native resource override or inverse choice",!/\b(?:sorry|admit|axiom|native_decide|previous_columns|prefixPredecessors)\b|maxHeartbeats|maxRecDepth|linter\./.test(r));
+ c(k+" audit import",U.eq(imps(B[k+"Audit"].raw),["P196."+ns[k]]));
+ const a=API.modules.find(x=>x.module==="P196."+ns[k]);c(k+" complete author source and audit",a.source_raw===B[k+"Source"].raw&&a.audit_raw===B[k+"Audit"].raw&&a.source.blob===B[k+"Source"].pin.blob&&a.audit.blob===B[k+"Audit"].pin.blob);
+ c(k+" complete handoff pins",H.artifacts[k+"_source"].blob===B[k+"Source"].pin.blob&&H.artifacts[k+"_audit"].blob===B[k+"Audit"].pin.blob);}
+ const restriction=decl(B.actualEightSource.raw,"EightOlderRestrictedData"),rf=top(restriction.slice(restriction.indexOf(":=")+2));
+ c("restriction exact eight fields",rf.length===8&&U.eq(rf.slice(4).map(cmp),["h ≤ a","h ≤ b","j ≤ a","j ≤ b"]));
+ c("restriction same Common first",cmp(rf[0])==="CommonOlderData t LF a b h f");
+ const oldCommon=decl(B.oldCommonSource.raw,"CommonOlderData"),cp=oldCommon.slice(oldCommon.indexOf(":=")+2,oldCommon.indexOf("  ∃ "));
+ c("Common exact a and b bound projections",cmp(cp).startsWith("7 ≤ LF ∧ a ≤ 1 ∧ b ≤ 1 ∧ h ≤ 1 ∧"));
+ c("lower whole parent retained",defs.EightCommonReturnData.declaration.includes("EightOlderRestrictedData t LF a b h j f ∧"));
+ c("lower exact eight field extraction",l.includes("rcases data with ⟨common,_bitJ,_front,_selector,hA,hB,jA,jB⟩"));
+ c("lower only complete private proof",decl(l,"bit_cases")==="private theorem bit_cases (x : Nat) (bound : x ≤ 1) :\n    x = 0 ∨ x = 1 := by omega\n"&&(l.match(/^private theorem /gm)||[]).length===1);
+ c("lower exact bit case calls",l.includes("rcases bit_cases a common.2.1 with rfl | rfl")&&(l.match(/rcases bit_cases b common\.2\.2\.1 with rfl \| rfl/g)||[]).length===2);
+ c("lower exact zero conclusions",["Nat.le_antisymm hA (Nat.zero_le h)","Nat.le_antisymm jA (Nat.zero_le j)","Nat.le_antisymm hB (Nat.zero_le h)","Nat.le_antisymm jB (Nat.zero_le j)"].every(x=>l.includes(x)));
+ c("lower exact first three disjunction arms",["exact Or.inl ⟨rfl,rfl,zeroH,zeroJ⟩","exact Or.inr (Or.inl ⟨rfl,rfl,zeroH,zeroJ⟩)","exact Or.inr (Or.inr (Or.inl ⟨rfl,rfl,zeroH,zeroJ⟩))"].every(x=>l.includes(x)));
+ c("lower exact same Common full9 application",l.includes("(actual_common_one_one_return t LF 1 1 h f common rfl rfl)")&&defs.EightCommonReturnData.declaration.includes("CommonOneOneReturnData t LF a b h f)"));
+ c("lower no duplicate q extraction",!l.includes("canQ")&&!l.includes("frontQ"));
+ const oldPair=decl(B.actualHistorySource.raw,"EightActualOlderPairData"),pf=top(oldPair.slice(oldPair.indexOf(":=")+2)),pairThm=decl(u,"actual_eight_pair_return_cases"),pat=/rcases data with ⟨([\s\S]*?)⟩/.exec(pairThm),names=pat[1].split(",").map(x=>x.trim());
+ c("pair complete30 field owner",pf.length===30&&cmp(pf[29])==="EightOlderRestrictedData (((t-2)-1)-1) LF a b c j f");
+ c("pair exact thirty field extraction",names.length===30&&names.slice(0,29).every(x=>x==="_")&&names[29]==="restricted");
+ c("pair whole original first",defs.EightOlderReturnPairData.declaration.includes("EightActualOlderPairData t LZ z e LE f LF a b c j ∧"));
+ c("pair exact retained nested clock",defs.EightOlderReturnPairData.declaration.includes("EightCommonReturnData (((t-2)-1)-1) LF a b c j f")&&pairThm.includes("actual_eight_common_return_cases (((t-2)-1)-1) LF a b c j f restricted"));
+ const actual=decl(u,"actual_c_one_nine_eight_return_same_history"),oldActual=head(B.actualHistorySource.raw,"actual_c_one_nine_eight_older_same_history"),newActual=head(u,"actual_c_one_nine_eight_return_same_history");
+ c("actual full28 caller literal",newActual.replace("actual_c_one_nine_eight_return_same_history","actual_c_one_nine_eight_older_same_history").replace("COneActualNineEightReturnData","COneActualNineEightOlderData")===oldActual);
+ const oldDef=decl(B.actualHistorySource.raw,"COneActualNineEightOlderData"),newDef=defs.COneActualNineEightReturnData.declaration,start="  (carry (columnSum v LV) LV = 0",og=oldDef.slice(oldDef.indexOf(start),oldDef.indexOf("    ∃ e LE")),ng=newDef.slice(newDef.indexOf(start),newDef.indexOf("    ∃ e LE"));
+ c("actual five guards literal",og===ng);
+ c("actual complete parent result first",newDef.includes("COneActualNineEightOlderData\n    t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH ∧"));
+ c("actual parent called once",(actual.match(/\bactual_c_one_nine_eight_older_same_history\b/g)||[]).length===1);
+ c("actual same guarded witness application",actual.includes("older.2 modeV oneE oneSecond frontZ eightZ")&&actual.includes("⟨e,LE,f,LF,a,b,c,j,pair⟩")&&actual.includes("exact ⟨e,LE,f,LF,a,b,c,j,")&&actual.includes("actual_eight_pair_return_cases t LZ z e LE f LF a b c j pair"));
+ const parentAPI=JSON.parse(B.parentAPI.raw),parentH=JSON.parse(B.parentH.raw);
+ c("parent API complete source audit",parentAPI.selected_source.blob===B.actualHistorySource.pin.blob&&parentAPI.selected_audit.blob===B.actualHistoryAudit.pin.blob&&parentAPI.selected_complete_source===B.actualHistorySource.raw&&parentAPI.selected_complete_audit===B.actualHistoryAudit.raw);
+ for(const[k,b]of [["common","oldCommonSource"],["restricted","actualEightSource"],["generic_return","commonSource"],["actual_parent","actualHistorySource"],["third_actual","thirdSource"]])c("new API exact owning source "+k,API.complete_owning_modules[k].raw===B[b].raw&&API.complete_owning_modules[k].pin.blob===B[b].pin.blob);
+ c("new API whole original pair",API.original_pair_definition===oldPair&&API.pair_top_level_field_count===30);
+ c("new API whole original guards and caller",API.original_guarded_predicate===oldDef&&API.original_full28_header.trimEnd()===oldActual);
+ const p45=JSON.parse(B.actualEightPeer.raw),p85=JSON.parse(B.actualHistoryPeer.raw),p359=JSON.parse(B.commonPeer.raw);
+ c("BP45 existing positive source authority",p45.genuine_independent_source_review===true&&p45.all_checks_pass===true&&p45.reviewed_source.blob===B.actualEightSource.pin.blob&&p45.reviewed_audit.blob===B.actualEightAudit.pin.blob);
+ c("BP85 existing positive source authority",p85.validation.genuine_independent_source_review===true&&p85.validation.all_checks_pass===true&&p85.reviewed_source.blob===B.actualHistorySource.pin.blob&&p85.reviewed_audit.blob===B.actualHistoryAudit.pin.blob);
+ c("parent H exact external bindings",parentH.independent_peer.blob===B.actualHistoryPeer.pin.blob&&parentH.api.blob===B.parentAPI.pin.blob);
+ c("shared Common external BP359 authority",p359.result.all_checks_pass===true&&p359.selected_sources.common.blob===B.commonSource.pin.blob&&p359.selected_author_handoff.blob===B.commonH.pin.blob);
+ c("author H current shared snapshot",H.shared_supplier.source_at_API_snapshot===B.commonSource.pin.blob&&H.artifacts.complete_API.blob===B.authorAPI.pin.blob);
+ c("current native boundary explicit",API.dependency_boundary.native_executed===false&&API.dependency_boundary.runtime_union==="NOT_ASSEMBLED"&&API.dependency_boundary.upper_G1.includes("UNKNOWN"));
+
+ const owning={
+  CommonOlderData:{source:B.oldCommonSource.pin,declaration:oldCommon},
+  CommonOneOneReturnData:{source:B.commonSource.pin,declaration:decl(B.commonSource.raw,"CommonOneOneReturnData")},
+  actual_common_one_one_return:{source:B.commonSource.pin,header:head(B.commonSource.raw,"actual_common_one_one_return")},
+  EightOlderRestrictedData:{source:B.actualEightSource.pin,declaration:restriction},
+  EightActualOlderPairData:{source:B.actualHistorySource.pin,declaration:oldPair},
+  COneActualNineEightOlderData:{source:B.actualHistorySource.pin,declaration:oldDef},
+  actual_c_one_nine_eight_older_same_history:{source:B.actualHistorySource.pin,header:oldActual},
+  COneActualNineEightThreeData:{source:B.thirdSource.pin,declaration:decl(B.thirdSource.raw,"COneActualNineEightThreeData")}
+ };
+ return {schema:"R94_C392_EIGHT_RETURN_GENUINE_SOURCE_API_REVIEW_V1",reviewer:"proof_inventory",status:"GENUINE_WHOLE_NEW_SOURCE_API_PASS_NATIVE_PENDING",genuine_independent_source_review:true,
+ scope:{new_modules:2,whole_sources_read:true,whole_audits_read:true,full_inputs:[8,12,28],total_full_inputs:48,predicate_arities:[7,11,27],new_private_proofs:1,whole_transitive_context_review:false,provider_review:false},
+ reviewed_handoff:B.authorH.pin,reviewed_API:B.authorAPI.pin,reviewed_sources:{lower:B.lowerSource.pin,upper:B.upperSource.pin},reviewed_audits:{lower:B.lowerAudit.pin,upper:B.upperAudit.pin},
+ input_pins:Object.fromEntries(Object.entries(B).map(([k,v])=>[k,v.pin])),
+ complete_selected_sources:{lower:l,upper:u},complete_selected_audits:{lower:B.lowerAudit.raw,upper:B.upperAudit.raw},
+ full_interfaces:interfaces,public_definitions:defs,owning_declarations:owning,
+ conservation:{complete_pair_fields:pf,exact_pair_extraction:pat[0],old_actual_header:oldActual,new_actual_header:newActual,whole_old_guard_prefix:og,entire_old_parent_retained:true},
+ check_count:checks.length,checks,mathematical_assessments:S,assessment_count:S.length,all_checks_pass:checks.every(x=>x.pass),blocking_findings:[],subject_corrections:[],
+ metadata_format_qualification:"The author API retains the space preceding := in one original header. Comparison trims only terminal header whitespace; whole source/audit bytes stay exact.",
+ authorship_disclosure:"PI authored CommonOlder/CommonOneOneReturn and the distinct Twelve consumer, but neither selected Root Eight source or audit. BP359/BP45/BP85 are external authorities; no supplier proof is re-reviewed for independent credit.",
+ external_authorities:{Common_BP359:B.commonPeer.pin,Restricted_BP45:B.actualEightPeer.pin,Actual_BP85:B.actualHistoryPeer.pin,CommonOlder_Root:B.oldCommonPeer.pin},
+ native_dependency_boundary:API.dependency_boundary,
+ limits:{native_status:"NOT_RUN",old_authority_programs_executed:0,accepted_proof_rebuilds:0,accepted_proof_replays:0,original_endpoints_acquired:0,opaque_payload_reads:0,ref_actions:0,G1:"UNKNOWN boundary unchanged."}
+ };
+}

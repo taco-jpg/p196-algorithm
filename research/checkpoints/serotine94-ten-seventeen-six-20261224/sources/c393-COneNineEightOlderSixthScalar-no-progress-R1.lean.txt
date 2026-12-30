@@ -1,0 +1,103 @@
+import Lean
+/-!
+SOURCE_ONLY_NOT_RUN.
+The earlier sixth column needed by the SAME Z8/S3 older bit cut.
+All local emission and carry hypotheses are explicit; this scalar result
+does not claim actual orbit occurrence or complete P196 exclusion.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+namespace Direct196Nongrowth.COneNineEightOlderSixthScalar
+
+private theorem bit_cases (x : Nat) (bound : x ≤ 1) : x = 0 ∨ x = 1 := by
+  omega
+
+private theorem growing_output_upper
+    (F E j A : Nat) (jBit : j ≤ 1) (aBit : A ≤ 1)
+    (out : E = (F+j)%10 + (2+9*j+A)%10) : E ≤ 12 := by
+  rcases bit_cases j jBit with rfl | rfl <;>
+    rcases bit_cases A aBit with rfl | rfl <;>
+    simp only [Nat.reduceMul,Nat.reduceAdd,Nat.reduceMod,
+      Nat.add_zero,Nat.zero_add] at out <;> omega
+
+private theorem nine_impossible
+    (Z W V EBit ZBit WBit VBit : Nat)
+    (eBound : EBit ≤ 1) (zBound : ZBit ≤ 1) (wBound : WBit ≤ 1)
+    (highE : 1 = (9+EBit)/10)
+    (outZ : Z = 9%10 + (9+EBit)%10)
+    (outW : W = Z%10 + (8+ZBit)%10)
+    (outV : V = (W+1)%10 + (W+WBit)%10)
+    (highV : 0 = (V+VBit)/10) : False := by
+  have oneE : EBit = 1 := by clear outZ outW outV highV; omega
+  have nineZ : Z = 9 := by
+    simpa only [oneE,Nat.reduceAdd,Nat.reduceMod] using outZ
+  subst Z
+  rcases bit_cases ZBit zBound with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at outW <;>
+    subst W <;>
+    rcases bit_cases WBit wBound with rfl | rfl <;>
+    (try simp only [Nat.reduceAdd,Nat.reduceMod] at outV) <;>
+    subst V <;> omega
+
+private theorem ten_impossible
+    (Z W V U EBit ZHigh ZBit WBit VBit UBit : Nat)
+    (eBound : EBit ≤ 1) (zBound : ZBit ≤ 1)
+    (wBound : WBit ≤ 1) (vBound : VBit ≤ 1) (uBound : UBit ≤ 1)
+    (outZ : Z = 10%10 + (10+EBit)%10)
+    (highZ : ZHigh = (Z+ZBit)/10)
+    (outW : W = Z%10 + (8+ZHigh)%10)
+    (highW : 1 = (W+WBit)/10)
+    (outV : V = (W+1)%10 + (W+WBit)%10)
+    (outU : U = (V+1)%10 + (V+VBit)%10)
+    (highU : 1 = (U+UBit)/10) : False := by
+  have zValue : Z = EBit := by
+    rcases bit_cases EBit eBound with rfl | rfl <;>
+      simpa only [Nat.reduceAdd,Nat.reduceMod] using outZ
+  have smallZ : Z ≤ 1 := by clear highZ outW highW outV outU highU outZ; omega
+  have zeroHigh : ZHigh = 0 := by clear outW highW outV outU highU outZ; omega
+  have remZ : Z%10 = Z := Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt smallZ (by decide))
+  have wValue : W = Z+8 := by
+    simpa only [zeroHigh,remZ,Nat.reduceAdd,Nat.reduceMod] using outW
+  have nineW : W = 9 := by clear outV outU highU outZ outW highZ; omega
+  have oneW : WBit = 1 := by clear outV outU highU outZ outW highZ; omega
+  have zeroV : V = 0 := by
+    simpa only [nineW,oneW,Nat.reduceAdd,Nat.reduceMod] using outV
+  have remV : VBit%10 = VBit := Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt vBound (by decide))
+  have uValue : U = 1+VBit := by
+    simpa only [zeroV,Nat.zero_add,Nat.reduceAdd,Nat.reduceMod,remV] using outU
+  clear outV outW outZ highZ highW
+  omega
+
+theorem earlier_sixth_eleven_or_twelve
+    (F E Z W V U j FHigh ENext ZHigh ZNext WNext VNext UNext : Nat)
+    (jBit : j ≤ 1) (fBit : FHigh ≤ 1) (eBit : ENext ≤ 1)
+    (zhBit : ZHigh ≤ 1) (zBit : ZNext ≤ 1)
+    (wBit : WNext ≤ 1) (vBit : VNext ≤ 1) (uBit : UNext ≤ 1)
+    (outE : E = (F+j)%10 + (2+9*j+FHigh)%10)
+    (highE : 1 = (E+ENext)/10)
+    (outZ : Z = E%10 + (E+ENext)%10)
+    (highZ : ZHigh = (Z+ZNext)/10)
+    (outW : W = Z%10 + (8+ZHigh)%10)
+    (highW : 1 = (W+WNext)/10)
+    (outV : V = (W+1)%10 + (W+WNext)%10)
+    (highV : 0 = (V+VNext)/10)
+    (outU : U = (V+1)%10 + (V+VNext)%10)
+    (highU : 1 = (U+UNext)/10) : E = 11 ∨ E = 12 := by
+  have upper := growing_output_upper F E j FHigh jBit fBit outE
+  have lower : 9 ≤ E := by
+    clear outE outZ highZ outW highW outV highV outU highU
+    omega
+  have notNine : E ≠ 9 := by
+    intro nine
+    exact nine_impossible Z W V ENext ZHigh WNext VNext
+      eBit zhBit wBit (by simpa only [nine] using highE)
+      (by simpa only [nine] using outZ) outW outV highV
+  have notTen : E ≠ 10 := by
+    intro ten
+    exact ten_impossible Z W V U ENext ZHigh ZNext WNext VNext UNext
+      eBit zBit wBit vBit uBit (by simpa only [ten] using outZ)
+      highZ outW highW outV outU highU
+  clear outE highE outZ highZ outW highW outV highV outU highU
+  omega
+
+end Direct196Nongrowth.COneNineEightOlderSixthScalar
