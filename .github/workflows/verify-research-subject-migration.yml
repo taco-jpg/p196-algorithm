@@ -1,0 +1,153 @@
+name: Verify research subject migration
+on:
+  push:
+    branches: [maintenance/verify-research-subject-migration]
+permissions:
+  contents: read
+concurrency:
+  group: research-subject-migration
+  cancel-in-progress: false
+env:
+  BASE: 'e5cf080527138839260d082b26ee328f296a674e'
+  CANDIDATE: 'd14857cbd0b46786f88789e7c33a1cd00e45b19d'
+  STAGING_REF: 'refs/heads/maintenance/verify-research-subject-migration'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  verify:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/maintenance/verify-research-subject-migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    outputs:
+      checked_tree: ${{ steps.pack.outputs.checked_tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Bind the current base and stage exact moves
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          git merge-base --is-ancestor "$CANDIDATE" HEAD
+          test "$(git rev-parse "$CANDIDATE^")" = "$BASE"
+          work="$RUNNER_TEMP/research-migration-moves"
+          mkdir -p "$work"
+          for file in archive_source_progress.py retire_duplicate_controls.py native-runtime-controls.json native-runtime-controls.md; do
+            git show "HEAD:.github/maintenance/$file" > "$work/$file"
+          done
+          git switch --detach "$BASE"
+          git switch --detach "$CANDIDATE"
+          git reset --soft "$BASE"
+          python3 "$work/archive_source_progress.py" "$BASE"
+          python3 "$work/retire_duplicate_controls.py" "$work" "$BASE"
+      - name: Fetch pinned checkpoint source snapshots
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27',
+                     'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476',
+                     '39e7ef50f24e0034472ea72c41fae81991c9eba7',
+                     '3f9c7b11fd03445bef34094afc33fdd6512778e1',
+                     '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
+                     '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
+                     'c479ac69d22ef7313c70b64769ce94ab1021c59f',
+                     'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
+                     'ea713112f7766907e748751b1c599da42edd0c15',
+                     'f53d96cfc8711d27bf2c3088667bcd0af26a66ed'}
+          for path in Path('.').rglob('source_manifest.json'):
+              manifest = json.loads(path.read_text())
+              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
+              if source is not None:
+                  if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+                      raise SystemExit(f'Invalid pinned source commit in {path}')
+                  commits.add(source)
+          for source in sorted(commits):
+              if subprocess.run(['git','cat-file','-e',source+'^{commit}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+                  subprocess.run(['git','fetch','--no-tags','--depth=1','origin',source], check=True)
+          PY
+      - name: Run repository tooling regressions
+        run: python3 -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Regenerate and verify every maintained index
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/research_catalog.py --write
+          python3 tools/check_references.py --write
+          python3 tools/audit_checkpoints.py --write --check
+          python3 tools/research_catalog.py --write
+          python3 tools/check_references.py --check
+          python3 tools/audit_checkpoints.py --check
+          python3 tools/audit_preservation.py --check
+          python3 tools/research_catalog.py --check
+          git add -A
+          python3 tools/check_documentation_language.py --check
+      - name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          printf '%s\n' "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify the changed Lean input closure
+        timeout-minutes: 55
+        shell: bash
+        run: python3 tools/verify.py --changed "$BASE"
+      - name: Bind the exact checked tree and pack the verified change
+        id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -A
+          git diff --cached --quiet -- .github
+          checked_tree="$(git write-tree)"
+          out="$RUNNER_TEMP/research-migration-verified"
+          mkdir -p "$out"
+          git diff --cached --binary > "$out/change.patch"
+          printf '%s\n' "$checked_tree" > "$out/tree"
+          printf 'checked_tree=%s\n' "$checked_tree" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-subject-verified-tree
+          path: ${{ runner.temp }}/research-migration-verified
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      CHECKED_TREE: ${{ needs.verify.outputs.checked_tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+      - uses: actions/download-artifact@v4
+        with:
+          name: research-subject-verified-tree
+          path: ${{ runner.temp }}/research-migration-verified
+      - name: Publish the verified tree with a fast-forward push
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          out="$RUNNER_TEMP/research-migration-verified"
+          git switch --detach "$BASE"
+          git apply --index --binary --whitespace=nowarn "$out/change.patch"
+          test "$(cat "$out/tree")" = "$CHECKED_TREE"
+          test "$(git write-tree)" = "$CHECKED_TREE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          published="$(git commit-tree "$CHECKED_TREE" -p "$BASE" -p "$GITHUB_SHA" -m 'Organize reports by mathematical subject and consolidate exact snapshots' -m "Exact verification run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")"
+          git push origin "$published:refs/heads/main"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$published"
+          git merge-base --is-ancestor "$GITHUB_SHA" "$published"
+          git push --force-with-lease="$STAGING_REF:$GITHUB_SHA" origin ":$STAGING_REF"
+          printf 'Published %s\n' "$published"
+
+
+
