@@ -1,0 +1,61 @@
+function extendCOneSixth(jointRows){
+ const grow=new Set([0,2,6,10]), states=new Map(), samples=[], ranges=Array.from({length:14},()=>new Set());
+ let profiles=0, visits=0;const seeds=[];
+ for(let j=0;j<jointRows.length;j++){
+   const u=jointRows[j].up,f=jointRows[j].future;
+   for(const hfar of [0,1]){
+     const previous=[u.X,u.Y,u.Z,u.W,u.V,u.U,u.S,f.R,f.Q,f.P,f.N,f.M,f.K,f.H];
+     const low=[u.low5f,u.low5e,u.low5z,u.low5w,u.low5v,u.low5u,u.low5s,...f.low5.slice(1),0];
+     const high=[u.k,u.n,u.p,u.q,u.rV,u.rU,...f.far5,hfar];
+     if(previous.length!==14||low.length!==14||high.length!==14)throw Error("seed dimensions");
+     const seed={joinIndex:j,hfar,previous,low,high};seeds.push(seed);
+     const sums=[],nextLow=[],nextHigh=[];
+     function step(i,x){
+       visits++;if(profiles>200000)throw Error("diagnostic profile budget");
+       if(x<0||x>18)return;
+       for(let bit=0;bit<=1;bit++){
+         if(Math.floor((x+bit)/10)!==high[i])continue;
+         sums[i]=x;nextLow[i]=Math.floor((x+low[i])/10);nextHigh[i]=bit;
+         if(i===13){profiles++;const row={seed:seeds.length-1,sums:[...sums],nextLow:[...nextLow],nextHigh:[...nextHigh]};
+           const key=JSON.stringify([row.sums,row.nextLow,row.nextHigh]);states.set(key,row);
+           if(samples.length<8)samples.push(row);row.sums.forEach((v,k)=>ranges[k].add(v));continue;}
+         const y=grow.has(i)?(x+low[i])%10+(previous[i]+high[i])%10:(x+low[i])%10+(x+bit)%10;
+         step(i+1,y);
+       }
+     }
+     for(let x=0;x<=18;x++)step(0,x);
+   }
+ }
+ return {schema:"new-c1-joint-sixth-extension-v1",status:"COMPLETE_LOCAL_COLUMN_DIAGNOSTIC_ONLY",seed_count:seeds.length,profiles,unique_states:states.size,visits,ranges:ranges.map(s=>[...s].sort((a,b)=>a-b)),seeds,samples,states:[...states.values()],growing_edges:[...grow]};
+}
+
+function advanceColumnStates(seeds, cap=50000) {
+ const grow=new Set([0,2,6,10]),next=new Map();let visits=0,profiles=0;
+ for(let si=0;si<seeds.length;si++){
+  const seed=seeds[si], previous=seed.sums,low=seed.nextLow,high=seed.nextHigh;
+  const sums=[],nextLow=[],nextHigh=[];
+  function step(i,x){
+   if(++visits>5000000)throw Error("visit cap");
+   if(x<0||x>18)return;
+   for(let bit=0;bit<=1;bit++){
+    if(Math.floor((x+bit)/10)!==high[i])continue;
+    sums[i]=x;nextLow[i]=Math.floor((x+low[i])/10);nextHigh[i]=bit;
+    if(i===13){profiles++;const row={parent:si,sums:[...sums],nextLow:[...nextLow],nextHigh:[...nextHigh]};
+     const key=JSON.stringify([row.sums,row.nextLow,row.nextHigh]);next.set(key,row);
+     if(next.size>cap)throw Error("state cap");continue;}
+    step(i+1,grow.has(i)?(x+low[i])%10+(previous[i]+high[i])%10:(x+low[i])%10+(x+bit)%10);
+   }
+  }
+  for(let x=0;x<=18;x++)step(0,x);
+ }
+ return {seed_count:seeds.length,profiles,unique_states:next.size,visits,states:[...next.values()]};
+}
+function diagnoseFirstTwo(past,future) {
+ const joined=[];
+ for(const up of past.recorded_results.upstream.rows)if(up.c===0)
+   for(const f of future.rows)if(up.D===f.D&&up.S===f.S)joined.push({up,future:f});
+ const firstSixth=extendCOneSixth(joined.filter(j=>j.up.Z===5));
+ const firstSeventh=advanceColumnStates(firstSixth.states);
+ const secondSixth=extendCOneSixth(joined.filter(j=>j.up.Z===7));
+ return {firstSixth,firstSeventh,secondSixth};
+}
