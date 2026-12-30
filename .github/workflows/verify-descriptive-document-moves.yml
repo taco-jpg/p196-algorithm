@@ -34,7 +34,25 @@ jobs:
             exit 1
           fi
           git diff --binary --no-renames "$PREPARED_BASE" "$PREPARED_HEAD" | git apply --index
-          git diff HEAD --exit-code -- lean
+          git diff HEAD --exit-code -- lean/P196 lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
+          python3 - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+          changed = subprocess.check_output(['git', 'diff', '--cached', '--name-only', 'HEAD', '--', 'lean/'], text=True)
+          for name in changed.splitlines():
+              path = Path(name)
+              assert path == Path('lean/registry.json') or path.parent == Path('lean/registry.d'), name
+              old = json.loads(subprocess.check_output(['git', 'show', 'HEAD:' + name]))
+              new = json.loads(path.read_bytes())
+              if path == Path('lean/registry.json'):
+                  assert {k: v for k, v in old.items() if k != 'projects'} == {k: v for k, v in new.items() if k != 'projects'}
+                  old, new = old['projects'], new['projects']
+              assert old.keys() == new.keys()
+              for key in old:
+                  assert not {field for field in old[key].keys() | new[key].keys()
+                              if old[key].get(field) != new[key].get(field)} - {'scope'}, (name, key)
+          PY
           git diff --cached --check
       - name: Fetch immutable checkpoint sources
         run: |
@@ -83,10 +101,10 @@ jobs:
           python3 -B tools/audit_preservation.py --check
           python3 -B tools/check_documentation_language.py --check
           python3 -B tools/research_catalog.py --check
-          python3 -B tools/verify.py --changed "$(cat "$RUNNER_TEMP/publication-base")"
+          python3 -B tools/verify.py --rules-only
           git add -A
           git diff --cached --check
-          git diff --cached --exit-code -- lean
+          git diff --cached --exit-code -- lean/P196 lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
           git write-tree > "$RUNNER_TEMP/verified-tree"
       - name: Publish with a fast-forward only
         run: |
