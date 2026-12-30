@@ -1,0 +1,139 @@
+import P196.Actual196NongrowthAdjacency.TwoOneFourteenSmallFourth
+import P196.Actual196TwoFourteenOuterOneZeroTwelveFiveExclusion
+import P196.Actual196NongrowthAdjacency.OneEightTwelveFifthObstruction
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Use the accepted original2114 and CP155 ElevenNine/TwelveFive histories.
+On actual[2,1,14,6,9], the SAME growing source's fourth coefficient is2,
+not11. The rejected arm uses the new actual fifth obstruction on its
+SAME second predecessor; all accepted history fields are retained. -/
+namespace P196.Actual196NongrowthAdjacency.TwoOneFourteenSixNineZeroBit
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn Agent124.FastPred
+open Actual196FourteenSourceEighteenZeroReturn
+open Actual196TwoFourteenOuterOneZero
+open P196.Actual196NongrowthAdjacency.TwoOneFourteenSmallFourth
+open P196.Actual196NongrowthAdjacency.OneEightTwelveFifthObstruction
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+def SixNineZeroBitHistory (k W : Nat) (d : Nat → Nat) : Prop :=
+  ∃ (e : Nat → Nat) (K z : Nat),
+    Canonical (orbit 196 (k-1)) e K ∧ Admissible K (columnSum e K) ∧
+    K+1=W ∧ 4≤K ∧ nextWidth (columnSum e K) K=W ∧
+    (∀ i, i<W → nextColumns (columnSum e K) K i=columnSum d W i) ∧
+    DecimalDigits.carry (columnSum e K) K=1 ∧
+    wordPrefix (columnSum e K) 4=[11,9,4,z] ∧ (z=2 ∨ z=11) ∧
+    DecimalDigits.carry (columnSum e K) 0=0 ∧
+    DecimalDigits.carry (columnSum e K) 1=1 ∧
+    DecimalDigits.carry (columnSum e K) 2=1 ∧
+    DecimalDigits.carry (columnSum e K) 3=0 ∧
+    DecimalDigits.carry (columnSum e K) 4=z/10 ∧
+    OverflowTail [1,14,6] (segment (columnSum e K) 1 3) 11 1 1 ∧
+    z=2 ∧ (columnSum e K 4=7 ∨ columnSum e K 4=16) ∧
+    ElevenNineFurtherHistory (k-1) K 1 1 6 (z/9) e
+
+theorem actual_two_one_fourteen_six_nine_zero_bit_history
+    (k W : Nat) (d : Nat → Nat) (hW : 9≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 5=[2,1,14,6,9]) :
+    SixNineZeroBitHistory k W d := by
+  have currentFour := congrArg (fun xs : List Nat => xs.take 4) word
+  change wordPrefix (columnSum d W) 4=[2,1,14,6] at currentFour
+  have currentFifth := congrArg (fun xs : List Nat => xs.getD 4 0) word
+  change columnSum d W 4=9 at currentFifth
+  obtain ⟨e,K,z,he,ad,width,room,next,join,one,source,branches,
+      low0,low1,low2,low3,low4,tail⟩ :=
+    actual_two_one_fourteen_small_fourth_growing_history
+      k W 6 d (by omega) (Or.inr (Or.inr rfl)) can currentFour
+  have choices : z=2 ∨ z=11 := by
+    rcases branches with ⟨bad,_⟩ | ⟨bad,_⟩ | ⟨_,good⟩
+    · omega
+    · omega
+    · exact good
+  let q := columnSum e K
+  have q3 := congrArg (fun xs : List Nat => xs.getD 3 0) source
+  change q 3=z at q3
+  have delay := folded_delay_update q K 3 (by omega) ad.2.2.2.1
+  rw [show K-1-3=K-4 by omega,q3] at delay
+  have emission := folded_emission_overflow q K 4 (by omega) one
+  rw [join 4 (by omega),currentFifth,low4,delay] at emission
+  have reverse := (folded_carry_transition q K 4 (by omega) ad.2.2.2.1).2
+  have firstBit := DecimalDigits.carry_bounded q K ad.2.2.1 (K-4) (by omega)
+  have secondBit := DecimalDigits.carry_bounded q K ad.2.2.1 (K-1-4) (by omega)
+  have fifthBound := ad.2.2.1 4 (by omega)
+  have fifth : q 4=7 ∨ q 4=16 := by
+    rcases choices with hz | hz
+    · rw [hz] at emission
+      omega
+    · rw [hz] at emission
+      omega
+  have bit : z/9<2 := by rcases choices with hz | hz <;> omega
+  have normalized : z=2+9*(z/9) := by rcases choices with hz | hz <;> omega
+  have oldWord : wordPrefix (columnSum e K) 4=
+      [11,9,3+1,6-(3+1)+9*(z/9)] := by
+    change wordPrefix (columnSum e K) 4=[11,9,4,2+9*(z/9)]
+    rw [← normalized]
+    exact source
+  have further := actual_eleven_nine_further_history
+    (k-1) K 1 1 6 (z/9) e (by omega) (by decide) bit
+      (by intro bad; omega) he oldWord
+  have chosen : z=2 := by
+    rcases choices with hz | hz
+    · exact hz
+    · have badFurther : ElevenNineFurtherHistory (k-1) K 1 1 6 1 e := by
+        simpa [hz] using further
+      obtain ⟨_oldWord,_oldCases,_oldBit,_oldZero,_oldWidth,
+        s,J,sCan,sameJ,_sNext,sJoin,sZero,m,v,r,l,hm,_hr,_hl,
+        caseData,sWord,ports⟩ := badFurther
+      have mzeroForces : m=0 → (1:Nat)=0 :=
+        actual_eleven_nine_bone_mzero_forces_kzero
+          ((k-1)-1) J 1 1 6 1 m v r l s (by omega) (by decide)
+            caseData sCan sWord rfl
+      have mone : m=1 := by
+        by_cases zero : m=0
+        · have impossible := mzeroForces zero
+          omega
+        · omega
+      have fixed : v=15 ∧ r=0 ∧ l=1 := by
+        simpa [ElevenNineFourthCases,mone] using caseData
+      have fixedWord : wordPrefix (columnSum s J) 4=[5,14,11,15] := by
+        simpa [mone,fixed.1] using sWord
+      rcases ports with ⟨_hi1,_hi2,_hi3,high4,_lo1,_lo2,_lo3,
+        lower4,_terminal2,_terminal3⟩
+      rw [fixed.2.1] at high4
+      rw [fixed.2.2] at lower4
+      have sAd : Admissible J (columnSum s J) := canonical_admissible _ _ _ sCan
+      have sReverse := (folded_carry_transition (columnSum s J) J 4
+        (by omega) sAd.2.2.2.1).2
+      rw [high4] at sReverse
+      have sBit := DecimalDigits.carry_bounded (columnSum s J) J
+        sAd.2.2.1 (J-1-4) (by omega)
+      have sBound := sAd.2.2.1 4 (by omega)
+      have sEmission := folded_emission_no_overflow (columnSum s J) J 4
+        (by omega) sAd.2.2.2.1 sZero
+      rw [sJoin 4 (by omega),lower4] at sEmission
+      have selectedFifth : columnSum s J 4=3 ∨ columnSum s J 4=7 := by
+        rcases fifth with h7 | h16
+        · change columnSum e K 4=7 at h7
+          rw [h7] at sEmission
+          omega
+        · change columnSum e K 4=16 at h16
+          rw [h16] at sEmission
+          omega
+      have fiveWord : wordPrefix (columnSum s J) 5=
+          [5,14,11,15,columnSum s J 4] := by
+        calc
+          wordPrefix (columnSum s J) 5=
+              wordPrefix (columnSum s J) 4++[columnSum s J 4] := by rfl
+          _=[5,14,11,15,columnSum s J 4] := by rw [fixedWord]
+      exact (actual_five_fourteen_eleven_fifteen_selected_fifth_impossible
+        ((k-1)-1) J (columnSum s J 4) s (by omega) selectedFifth sCan fiveWord).elim
+  exact ⟨e,K,z,he,ad,width,room,next,join,one,source,choices,
+    low0,low1,low2,low3,low4,tail,chosen,fifth,further⟩
+
+#print axioms actual_two_one_fourteen_six_nine_zero_bit_history
+end P196.Actual196NongrowthAdjacency.TwoOneFourteenSixNineZeroBit
