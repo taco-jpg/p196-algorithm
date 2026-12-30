@@ -1,0 +1,35 @@
+function check(input,U){
+ const records=[];const ok=(name,value)=>records.push({name,pass:!!value});
+ const old=JSON.parse(input.old_context.raw),current=JSON.parse(input.current_context.raw);
+ const inverse=JSON.parse(input.parent_inverse.raw);
+ for(const [key,b] of Object.entries(input)){
+   if(!b||typeof b.raw!=="string"||!b.pin)continue;
+   ok(key+" exact blob",U.git(b.raw)===b.pin.blob);
+   ok(key+" exact bytes",U.bytes(b.raw)===b.pin.bytes);
+   ok(key+" exact SHA256",U.sha256(b.raw)===b.pin.sha256);
+ }
+ const targets=[
+   {index:134,module:"P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion",audit:input.generic_audit},
+   {index:140,module:"P196.Direct196Nongrowth.COneNineThirteenSeventeenNineHistory",audit:input.history_audit}
+ ];
+ const reconstructed=JSON.parse(input.current_context.raw),forward=JSON.parse(input.old_context.raw),changes=[];
+ for(const t of targets){
+   ok("same selected module "+t.index,old.nodes[t.index].module===t.module&&current.nodes[t.index].module===t.module);
+   ok("selected audit pin literal "+t.index,U.canonical(old.nodes[t.index].audit)===U.canonical(current.nodes[t.index].audit)&&old.nodes[t.index].audit.blob===t.audit.pin.blob);
+   ok("old stale body recorded "+t.index,U.git(old.nodes[t.index].complete_audit_raw)!==t.audit.pin.blob);
+   ok("complete selected audit body "+t.index,current.nodes[t.index].complete_audit_raw===t.audit.raw);
+   reconstructed.nodes[t.index].complete_audit_raw=old.nodes[t.index].complete_audit_raw;
+   forward.nodes[t.index].complete_audit_raw=t.audit.raw;
+   changes.push({pointer:"/nodes/"+t.index+"/complete_audit_raw",module:t.module,old_raw:old.nodes[t.index].complete_audit_raw,new_raw:t.audit.raw,old_body_blob:U.git(old.nodes[t.index].complete_audit_raw),selected_audit_pin:t.audit.pin});
+ }
+ ok("whole current-to-historical raw inverse",U.canonical(reconstructed)===input.old_context.raw);
+ ok("whole historical-to-current exact forward",U.canonical(forward)===input.current_context.raw);
+ const parent=JSON.parse(input.current_context.raw);
+ for(const row of inverse.restore_node_rows)parent.nodes[row.index]=row.old;
+ parent.nodes=parent.nodes.filter(x=>!inverse.remove_nodes.includes(x.module));
+ for(const [key,value] of Object.entries(inverse.restore_top_fields))parent[key]=value;
+ for(const key of inverse.remove_top_fields)delete parent[key];
+ ok("existing whole144 parent inverse still exact",U.canonical(parent)===input.parent_context.raw);
+ ok("full graph and original rows unchanged",U.canonical(old.counts)===U.canonical(current.counts)&&U.canonical(old.project_edges)===U.canonical(current.project_edges)&&U.canonical(old.external_imports)===U.canonical(current.external_imports)&&U.canonical(old.topological_order)===U.canonical(current.topological_order));
+ return {schema:"PI_C416_S14_CONTEXT_AUDIT_BODIES_DELTA_V1",status:records.every(r=>r.pass)?"PASS":"FAIL",checks:records.length,failures:records.filter(r=>!r.pass),records,changes,scope:"Exactly two embedded raw audit fields; all sources, selected audit pins, graph, original records and historical packets are literal. No proof, old-program, native or provider replay."};
+}
