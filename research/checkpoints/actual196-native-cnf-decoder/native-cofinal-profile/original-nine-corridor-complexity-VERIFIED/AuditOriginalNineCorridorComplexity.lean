@@ -1,0 +1,10 @@
+import OriginalNineCorridorComplexity
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check ActualNineCorridor
+#print axioms ActualNineCorridor
+#check actual_nine_corridor_or_local_complexity
+#print axioms actual_nine_corridor_or_local_complexity
+#check actual_nine_corridor_oldest_contained
+#print axioms actual_nine_corridor_oldest_contained
+#check actual_nine_window_forces_local_complexity
+#print axioms actual_nine_window_forces_local_complexity
