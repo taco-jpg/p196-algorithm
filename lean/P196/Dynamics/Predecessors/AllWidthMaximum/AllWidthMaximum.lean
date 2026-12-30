@@ -1,7 +1,7 @@
 import P196.Agent105InverseBoundaries.Agent105CrossWidth9df76b
 import P196.Agent101NonpalindromicFibers.Agent101NonpalindromicFibers
-import P196.Agent101AllWidthMaximum.Agent101WidthFiberBounds
-import P196.Agent101AllWidthMaximum.Agent101MaximumWitnesses
+import P196.Dynamics.Predecessors.AllWidthMaximum.WidthFiberBounds
+import P196.Dynamics.Predecessors.AllWidthMaximum.MaximumWitnesses
 
 /-!
 Agent #101: sharp all-width ordinary-integer inverse cardinality.
