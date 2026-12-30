@@ -1,0 +1,16 @@
+import OriginalGrowthNineWindow
+open Agent104.DFASafety.NativeCNF.Reverse.Renewal.Preimage.Head12Data
+#check original_growth_nine_neighbor_exact
+#print axioms original_growth_nine_neighbor_exact
+#check original_growth_nine_neighbor_residue
+#print axioms original_growth_nine_neighbor_residue
+#check GrowthNineNeighbors
+#print axioms GrowthNineNeighbors
+#check original_growth_nine_segment
+#print axioms original_growth_nine_segment
+#check literalCarryPrefix_bits
+#print axioms literalCarryPrefix_bits
+#check original_nine_window_extract
+#print axioms original_nine_window_extract
+#check original_nine_window_source_control
+#print axioms original_nine_window_source_control
