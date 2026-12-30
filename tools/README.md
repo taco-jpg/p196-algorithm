@@ -21,7 +21,7 @@ The current file inventory and the immutable preservation baseline serve differe
 | Tool | Exact boundary |
 | --- | --- |
 | [alert_check.py](alert_check.py) | Two independent ordinary-number engines compare the supported fixed T* `B34/W9/U3` template schema at exactly `t=120` and `t=240`. The implementation rejects other shapes and epoch lengths. A pass is finite differential replay, not an all-width lemma or all-time witness. |
-| [parametric_verify_r30.py](parametric_verify_r30.py) | Entry point for the R30 two-parameter decimal-return checker in its existing source package. Its mathematical scope remains that package's documented model. |
+| [verify_two_band_return.py](verify_two_band_return.py) | Entry point for the R30 two-parameter decimal-return checker in its existing source package. Its mathematical scope remains that package's documented model. |
 | [universal_edge_verifier.py](universal_edge_verifier.py) | Q50's exact one-parameter folded-pairword edge checker with affine normalization and physical guard conditions. Python execution and the underlying paper argument must not be relabeled as a registered Lean theorem. |
 
 See also the [research table exporters](research/README.md), grouped by mathematical subject and kept separate from the verification and maintenance tools.
