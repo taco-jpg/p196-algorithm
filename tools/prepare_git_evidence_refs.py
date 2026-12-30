@@ -14,6 +14,7 @@ import subprocess
 import git_evidence_reuse as files
 import git_snapshot_reuse as snapshots
 from prepare_relocated_lean_refs import prepare as prepare_relocated_lean_refs
+import audit_root797_original254 as original254
 
 ORIGINS = {"https://github.com/taco-jpg/p196-algorithm",
            "https://github.com/taco-jpg/p196-algorithm.git"}
@@ -115,6 +116,18 @@ def prepare(root, docs, fetch_missing=False):
             "per_file_blob_count": len(needed), "requested_tag_fetches": len(missing_tags),
             "requested_blob_fetches": len(missing_blobs)}
     result.update(prepare_relocated_lean_refs(root, fetch_missing, fetch, check_object))
+    if (root / original254.NAME).is_file():
+        closure = original254.read_manifest(root)
+        commits = {row["commit"] for row in original254.declarations(closure)
+                   if not original254.has_local(root, row["path"])}
+        missing = [c for c in sorted(commits) if not check_object(root, c + "^{commit}")]
+        if missing:
+            files.require(fetch_missing, "exact original254 historical metadata commits must be fetched")
+            fetch(root, "--depth=1", "--filter=blob:none", "origin", *missing)
+        for c in commits:
+            files.require(check_object(root, c + "^{commit}"), "original254 historical metadata commit unavailable")
+        result["original254_metadata_commits"] = len(commits)
+        result["original254_metadata_fetches"] = len(missing)
     return result
 
 

@@ -2631,7 +2631,9 @@ def run(verify_generated=False):
         from git_evidence_reuse import inspect as inspect_git_evidence_reuse
         from git_snapshot_reuse import inspect as inspect_git_snapshot_reuse
         from audit_frozen_subtree_custody import inspect as inspect_frozen_subtree_custody
-        extra = (inspect_frozen_subtree_custody(name, value, rows, root=ROOT)
+        from audit_root797_original254 import inspect as inspect_root797_original254
+        extra = (inspect_root797_original254(name, value, rows, root=ROOT)
+                 or inspect_frozen_subtree_custody(name, value, rows, root=ROOT)
                  or inspect_git_snapshot_reuse(name, value, rows, root=ROOT)
                  or inspect_git_evidence_reuse(name, value, rows, root=ROOT)
                  or inspect_r627_checkpoint(name, value, rows, root=ROOT)
