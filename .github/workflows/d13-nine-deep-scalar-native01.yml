@@ -1,0 +1,71 @@
+name: D13 NineDeep normalized scalar native01
+run-name: NineDeep normalized scalar original gate attempt ${{ github.run_attempt }}
+on:
+  push:
+    branches:
+      - ci/d13-nine-deep-scalar-native01
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-d13-nine-deep-scalar-native01
+  cancel-in-progress: false
+jobs:
+  verify-nine-deep-scalar:
+    name: verify-nine-deep-scalar
+    if: >-
+      github.repository == 'taco-jpg/p196-algorithm' &&
+      github.ref == 'refs/heads/ci/d13-nine-deep-scalar-native01' &&
+      github.event_name == 'push' && github.event.created == true &&
+      github.event.deleted == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    steps:
+      - name: Restore exact controls and verify the normalized scalar with stock Lean only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUNBUFFERED: '1'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64, hashlib, json, os, sys, urllib.request
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-d13-nine-deep-controls03"
+          root.mkdir()
+          bindings = json.loads(r'''{"controller.py":{"blob":"5a190967d4534e8a2f900527fc8216bacd6ebffe","sha256":"bdfbe891a25515a740b8c6138652f1e71c0fa6a26c26bd4194979b1ac18d830a","bytes":47241},"PLAN.json":{"blob":"2ce6a24be86458aef8e2ec08aaacc37f321f9e56","sha256":"fc971819ffcd803472b55ab54f217d42e19fd2e71ea6be48cf9e0a19b147f8f7","bytes":8642}}''')
+          token = os.environ["GH_TOKEN"]
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          for name, pin in bindings.items():
+              assert len(pin["blob"]) == 40 and all(c in "0123456789abcdef" for c in pin["blob"])
+              req = urllib.request.Request(
+                  "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/" + pin["blob"],
+                  headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+                           "X-GitHub-Api-Version": "2022-11-28"})
+              with opener.open(req, timeout=90) as response:
+                  encoded = response.read(1048577)
+              assert len(encoded) <= 1048576
+              result = json.loads(encoded)
+              assert result["sha"] == pin["blob"] and result["encoding"] == "base64"
+              raw = base64.b64decode("".join(result["content"].split()), validate=True)
+              assert len(raw) == pin["bytes"] and hashlib.sha256(raw).hexdigest() == pin["sha256"]
+              assert hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == pin["blob"]
+              with (root / name).open("xb") as stream:
+                  stream.write(raw)
+              (root / name).chmod(0o444)
+          os.environ["P196_PLAN_SHA256"] = bindings["PLAN.json"]["sha256"]
+          os.execv(sys.executable, [sys.executable, str(root / "controller.py"), str(root / "PLAN.json")])
+          PY
+      - name: Preserve complete original evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: d13-nine-deep-scalar-native01-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-d13-nine-deep-scalar-native01/evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 1

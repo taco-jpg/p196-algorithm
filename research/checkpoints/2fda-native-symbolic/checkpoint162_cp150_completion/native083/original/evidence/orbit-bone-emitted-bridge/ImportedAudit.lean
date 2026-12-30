@@ -1,3 +1,0 @@
-import P196.Actual196C2BOneEmittedBridge
-#check @Actual196C2BOneEmittedBridge.emitted_nine_from_same_fifth_maps
-#print axioms Actual196C2BOneEmittedBridge.emitted_nine_from_same_fifth_maps
