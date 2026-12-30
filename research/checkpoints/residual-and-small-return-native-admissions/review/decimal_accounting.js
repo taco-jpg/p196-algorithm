@@ -1,0 +1,1 @@
+function addDecimal(a,b){const A=a.split("."),B=b.split("."),n=Math.max(A[1]?.length||0,B[1]?.length||0),z=BigInt(A[0]+(A[1]||"").padEnd(n,"0"))+BigInt(B[0]+(B[1]||"").padEnd(n,"0")),s=z.toString().padStart(n+1,"0");return n?s.slice(0,-n)+"."+s.slice(-n):s;}
