@@ -2,7 +2,7 @@
 
 Status: LEAN-VERIFIED at source `f129c1594f83a21ca1305f9746be2cfb8e7ef2db` in [run51533038522](https://github.com/taco-jpg/p196-algorithm/actions/runs/51533038522). The [canonical receipt](../../research/W20ScalarT240PairedDomains/verification.json) records the exact accepted scope. P196 remains unresolved.
 
-Canonical sources: [ThirdFinite.lean](../../../lean/P196/W20ScalarT240/ThirdFinite.lean), [ThirdGraph.lean](../../../lean/P196/W20ScalarT240/ThirdGraph.lean), and [endpoint registry](../../../lean/registry.d/W20ScalarT240PairedDomains.json). The [source provenance](../../research/W20ScalarT240PairedDomains/source-provenance.json) binds their unchanged historical Git blobs.
+Canonical sources: [ThirdFinite.lean](../../../lean/P196/ScalarCapChecks240/ThirdFinite.lean), [ThirdGraph.lean](../../../lean/P196/ScalarCapChecks240/ThirdGraph.lean), and [endpoint registry](../../../lean/registry.d/W20ScalarT240PairedDomains.json). The [source provenance](../../research/W20ScalarT240PairedDomains/source-provenance.json) binds their unchanged historical Git blobs.
 
 ## Mathematical statement
 

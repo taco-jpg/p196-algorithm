@@ -10,4 +10,4 @@ Five Lean modules;18 audited endpoints; unchanged repository gate passed all fiv
 
 Core endpoints: `N152LocalDomains.actual_windows_coefficient_domains`, `actual_windows_coefficient_bounds`, `first152_coefficient_domains`, and `first152_coefficient_bounds`.
 
-Sources: `lean/P196/N152LocalDomains/`; registry: `lean/registry.d/N152LocalDomains.json`; full report: `reports/boundaries/seam-period-152/nonclosing-local-domains.md`.
+Sources: `lean/P196/SeamPeriod152/LocalDomains/`; registry: `lean/registry.d/N152LocalDomains.json`; full report: `reports/boundaries/seam-period-152/nonclosing-local-domains.md`.

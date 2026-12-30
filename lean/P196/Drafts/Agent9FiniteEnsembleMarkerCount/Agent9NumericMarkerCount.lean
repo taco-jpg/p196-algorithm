@@ -1,5 +1,5 @@
 import P196.Drafts.Agent9FiniteEnsembleMarkerCount.Agent9MarkerEnumeration
-import P196.Agent101DigitSplit.Agent101NumericFibers
+import P196.DigitSplitFibers.Enumeration.NumericFibers
 
 /-!
 Exact ordinary-integer form of equation (3) in the original finite-horizon

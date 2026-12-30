@@ -1,5 +1,5 @@
-import P196.Agent6CertificateCoordinateAudit.ExteriorNormalization
-import P196.Agent6CertificateCoordinateAudit.CertificateRealization
+import P196.CertificateCoordinates.CertificateCoordinateAudit.ExteriorNormalization
+import P196.CertificateCoordinates.CertificateCoordinateAudit.CertificateRealization
 
 /-!
 Agent #121: review-only interface compositions for Agent #116 checkpoint 01.

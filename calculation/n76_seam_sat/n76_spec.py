@@ -1,6 +1,6 @@
 """Literal Python port of the Lean N76 fixture and seam checker (read-only spec).
-Sources: lean/P196/N76AssemblyMod11/{Core,Data}.lean, N76CycleLift/{PhaseFacts,BorderData,
-Normalization,Junction}.lean, N76DeterministicSuccessor/NextSeam.lean, MovingWall/Norm.lean.
+Sources: lean/P196/SeamPeriod76/AssemblyModEleven/{Core,Data}.lean, SeamPeriod76/CycleLift/{PhaseFacts,BorderData,
+Normalization,Junction}.lean, SeamPeriod76/DeterministicSuccessor/NextSeam.lean, MovingWall/Norm.lean.
 """
 import json, os
 _fx = json.load(open(os.path.join(os.path.dirname(__file__), 'fixture.json')))

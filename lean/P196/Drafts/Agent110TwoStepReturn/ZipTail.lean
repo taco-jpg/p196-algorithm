@@ -1,4 +1,4 @@
-import P196.Agent5OrdinaryStreamPrefix.ExteriorCore
+import P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore
 
 /-! Generic last-column preservation for original exterior raw zipWith Nat.add.
 This is a bridge lemma, not an all-length cycle theorem. -/

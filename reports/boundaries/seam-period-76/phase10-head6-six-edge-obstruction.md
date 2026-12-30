@@ -36,7 +36,7 @@ The last two requirements are incompatible. Even-step prefix extraction first re
 
 ## Scope and reuse
 
-The new statement covers every phase10 remainder after the literal head6. It reuses `phase12_small_prefix` from `P196.N76TenEdgeLimit.LeadingTenTransport`, the original frame table, normalization digit/carry bounds, accepted-source bounds, and the phase15 head11 restriction from `P196.N76MovingCutPorts.PhysicalLeft`. The short list/window extraction helpers follow the existing transport method; they are not a new encoding or solver algorithm.
+The new statement covers every phase10 remainder after the literal head6. It reuses `phase12_small_prefix` from `P196.SeamPeriod76.TenEdgeLimit.LeadingTenTransport`, the original frame table, normalization digit/carry bounds, accepted-source bounds, and the phase15 head11 restriction from `P196.SeamPeriod76.MovingCutPorts.PhysicalLeft`. The short list/window extraction helpers follow the existing transport method; they are not a new encoding or solver algorithm.
 
 This is a conjunction obstruction. It does not assert that one selected earlier edge always fails, nor that phase15 fails without the preceding original checks. There is no head13 specialization, accepted-cycle exclusion, ordinary196 conclusion, or decision of P196.
 

@@ -1,5 +1,5 @@
-import P196.N76LiteralBridge.PeriodicAdapter
-import P196.N228CycleLift.ClosedAssembly
+import P196.SeamPeriod76.LiteralCheckerBridge.PeriodicAdapter
+import P196.ThreeLapSeamCycles.CycleLift.ClosedAssembly
 
 /-! Open 456-step fixture blocks and arbitrary compatible temporal returns.
 The original fixture ledger, chain soundness and literal-frame adapter are

@@ -1,6 +1,6 @@
 import P196.Drafts.Agent116Cap3Kernel.Cap3Bounds
-import P196.Agent6CertificateCoordinateAudit.OuterBridge
-import P196.Agent101ProtectedFamily.Compat
+import P196.CertificateCoordinates.CertificateCoordinateAudit.OuterBridge
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-!
 The cap-three finite certificate interpreted on the repository's genuine

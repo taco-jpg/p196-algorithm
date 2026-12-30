@@ -1,5 +1,5 @@
 import P196.Drafts.Agent103ResidualFiveFibers.ResidualFiveFibers
-import P196.Agent101NonpalindromicFibers.Agent101PalindromeFibers
+import P196.DigitSplitFibers.PalindromePartition.PalindromeFibers
 
 /-!
 # Initial palindromes in the residual-five fiber

@@ -1,7 +1,7 @@
 import P196.CarryPrefixThresholds.ExteriorReconstruction
 import P196.CarryPrefixThresholds.SevenCarryWitness
 import P196.EightCarryThreePairSharp.Sharpness
-import P196.Agent10CarryObservability.Agent10SixCarryCounterexample
+import P196.CarryObservability.PrefixObstructions.SixCarryCounterexample
 
 /-!
 Agent #10: the exact observation count for every uniform active pair prefix.

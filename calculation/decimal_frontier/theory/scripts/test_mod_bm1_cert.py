@@ -3,7 +3,7 @@
 import sys, math; sys.path.insert(0,'/home/claude/research/w2_theory')
 import lib, mirror as m
 certs=list(m._lean_certs())
-certs.append((20,lib.parse_lean_certs('/home/claude/r/lean/P196/Agent116Base20Certificate/Certificate.lean')))
+certs.append((20,lib.parse_lean_certs('/home/claude/r/lean/P196/Base20NeutralBandCertificate/Certificate.lean')))
 for b,es in certs:
     p=len(es); M=b-1; ok1=ok2=ok3=True
     for t in range(p):

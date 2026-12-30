@@ -1,7 +1,7 @@
 import P196.CarryPrefixThresholds.OuterCertificate
 import P196.CarryPrefixThresholds.SecondCertificate
 import P196.CarryPrefixThresholds.ThirdCertificate
-import P196.Agent10CarryObservability.Agent10PrefixExclusion
+import P196.CarryObservability.PrefixObstructions.PrefixExclusion
 
 /-!
 Seven complete actual carry observations exclude a positive exterior

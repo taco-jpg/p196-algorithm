@@ -3,7 +3,7 @@
 import sys; sys.path.insert(0,'/home/claude/research/w2_theory')
 import lib, mirror as m
 certs=list(m._lean_certs())
-certs.append((20,lib.parse_lean_certs('/home/claude/r/lean/P196/Agent116Base20Certificate/Certificate.lean')))
+certs.append((20,lib.parse_lean_certs('/home/claude/r/lean/P196/Base20NeutralBandCertificate/Certificate.lean')))
 for b,es in certs:
     p=len(es); Bs=[tuple(e[0]) for e in es]; Cs=[tuple(e[1]) for e in es]
     G=''.join(str(m.gam(b,e[0],e[1])) for e in es); E=''.join(str(m.e1(b,e[0])) for e in es)

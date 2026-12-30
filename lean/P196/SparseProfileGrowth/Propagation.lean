@@ -1,4 +1,4 @@
-import P196.Agent9DigitSumWindows.ProfileIsolation
+import P196.DigitSumWindows.ProfileIsolation
 import P196.Drafts.Agent106RunBirths.OverflowBirths
 
 /-!

@@ -50,7 +50,7 @@ DecimalUnboundedMass.digitSum_196_unbounded_after : ∀ (B start : Nat),
 
 No iterate of 196 is divisible by 3 (hence not by 9) (`not_dvd3_orbit196`, `not_dvd9_orbit196`). Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent315Orbit196Residues.Orbit196Mod3`, `P196.Agent315Orbit196Residues.Orbit196Mod9`
+- Root module(s): `P196.Orbit196ModularResidues.Orbit196Mod3`, `P196.Orbit196ModularResidues.Orbit196Mod9`
 - 3 modules, 4 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -67,7 +67,7 @@ not_dvd9_orbit196 (k : Nat) : ¬ 9 ∣ orbit 196 k
 
 Quantitative digit-sum escape for 196: for every bound B and start s there is a time t in [s, s + W(B)] with digit sum of the t-th iterate greater than B, for explicit window sizes W (including a factorial bound 20^(2B-1)·(2B)! and a sharper one), and a lower bound on how many times in any interval exceed B. Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent9DigitSumWindows.UniformDecimal`, `P196.Agent9DigitSumWindows.SharpUniformDecimal`, `P196.Agent9DigitSumWindows.Agent9DecimalFactorialEscape`, `P196.Agent9DigitSumWindows.Agent9DigitSumIntervalCounts`
+- Root module(s): `P196.DigitSumWindows.UniformDecimal`, `P196.DigitSumWindows.SharpUniformDecimal`, `P196.DigitSumWindows.DecimalFactorialEscape`, `P196.DigitSumWindows.DigitSumIntervalCounts`
 - 13 modules, 12 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -85,7 +85,7 @@ digitSum_interval_count_196 (B s N : Nat) : N / (DecimalUniformEscape.sharpDigit
 
 Previously accepted thirteen-prefix closure together with four independently reviewed branch-only packages; disjoint abstract-model and actual-arithmetic conclusions remain distinct.
 
-- Root module(s): `P196.Core.OuterOrbit`, `P196.Core.AlternatingScalarBoundary`, `P196.Core.HighBaseFirstHit`, `P196.Agent10EightCarry.DifferenceObservability`, `P196.Core.TwoDigitMain`
+- Root module(s): `P196.Core.OuterOrbit`, `P196.Core.AlternatingScalarBoundary`, `P196.Core.HighBaseFirstHit`, `P196.CarryObservability.EightStepRecovery.DifferenceObservability`, `P196.Core.TwoDigitMain`
 - 37 modules, 25 checked endpoints
 - Claim `agent113-thirteen-prefix`: Thirteen restricted palindrome-prefix ancestry bounds and exact sharpness; no unrestricted Lychrel theorem.
 - Claim `agent3-five-step-charge`: From step five on, the charge of the explicit outer list map is divisible by 11 (`charge ... % 11 = 0`); it is not shown to be zero, and no ordinary-integer correspondence is claimed.
@@ -281,7 +281,7 @@ no_196_excluded : ∀ T, ∀ w ∈ excluded, ¬ PalStartsL w (orbit 196 T)
 
 For d in {1,2,3,4,6,7,8,9} and every r, the palindrome dd 0^(2r) dd (= 11·d·(10^(2r+2)+1)) is never an iterate of 196 (`orbit196_ne_fam`; d = 5 is open). Also: the orbit of 196 is never divisible by 3 or by 99, is divisible by 11 from time 3 on, and its residues mod 99 from time 6 are 2^k·88 mod 99 — yet every such residue has a palindrome representative, so residues mod 99 alone cannot exclude palindromes. Unregistered before 2026-10-17; compiled and axiom-audited during consolidation, not independently reviewed.
 
-- Root module(s): `P196.Agent119EightFamilies.EightFamilies`, `P196.Agent119EightFamilies.TemporalResidues`
+- Root module(s): `P196.EightPalindromeFamilyExclusions.EightFamilies`, `P196.EightPalindromeFamilyExclusions.TemporalResidues`
 - 6 modules, 85 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -412,7 +412,7 @@ Agent112.Admissibility.no_bounded_width_orbit : ∀ (w : Agent109.Word),
 
 **LEAN-VERIFIED:** for fixed cyclic states and trimming counts, the original checker's lower-bound clauses are feasible exactly when each total band gain is nonnegative. Common-padding identities permit exact transitions that move band letters into finite blocks; a concrete local example cannot satisfy the old one-sided trim equation with the same representatives. A period-three local strip counterexample refutes direct extension of scalar predecessor erasure to six-phase bulk. **THEOREM (paper proof in `reports/REPORT_218.md`):** every accepted certificate in phase class `{6,12}` satisfies `2 * totalGam < P`; the common-cut argument excludes saturation for arbitrary finite block widths. The new combined obstruction endpoint is outside the compiled endpoint list. The report supplies complete carry bookkeeping, code and 1000-step checks. Global checker satisfiability remains unresolved; no accepted certificate or decimal Lychrel witness is supplied.
 
-- Root modules: `P196.Agent218CertificateAudit.ThresholdFeasibility`, `P196.Agent218CertificateAudit.TemplateReframe`, `P196.Agent218CertificateAudit.SixPhaseCounterexample`
+- Root modules: `P196.ReturnCertificateAudit.ThresholdFeasibility`, `P196.ReturnCertificateAudit.TemplateReframe`, `P196.ReturnCertificateAudit.SixPhaseCounterexample`
 - 3 modules, 11 checked endpoints
 - Report: [reports/REPORT_218.md](../../../reports/certificates/return-guards/saturated-six-twelve-and-signed-cycles-paper.md)
 
@@ -444,7 +444,7 @@ The unchanged original checker rejects every certificate whose interface blocks 
 
 **LEAN-VERIFIED:** Explicit neutral-band certificates yield Lychrel template values for every gap at least four in bases 11, 17, 26, plus concrete seeds and existence theorems. Each cycle has two overflows and trimming gain three. Separate integer equations extracted from a specified four-phase center itinerary force base 26; their decimal specialization is contradictory. The complete carry reconstruction, exact itinerary hypotheses, source audit, Python checks, and base-20 source gap appear in [reports/REPORT_213.md](../../../reports/nondecimal/seal-families/known-base-constructions-and-centre-rigidity-paper.md). The itinerary-to-equations derivation is a paper proof; no decimal existence or universal decimal obstruction is asserted.
 
-- Root modules: `P196.Agent213KnownBaseMechanisms.CenterRigidity`, `P196.Agent213KnownBaseMechanisms.KnownBases`.
+- Root modules: `P196.KnownNondecimalBaseMechanisms.CenterRigidity`, `P196.KnownNondecimalBaseMechanisms.KnownBases`.
 - 2 new modules, 20 checked endpoints; imports the existing `A120Certificate` soundness theorem.
 - Principal endpoints: `Agent213.center_rigidity`, `Agent213.center_base10_impossible`, `Agent213.KnownBases.lychrel11_template`, `Agent213.KnownBases.lychrel17_template`, `Agent213.KnownBases.lychrel26_template`, and the corresponding `exists_lychrel11`, `exists_lychrel17`, `exists_lychrel26`.
 
@@ -487,7 +487,7 @@ Exact structure of a single ordinary decimal step: who can map to a given number
 
 Sharp maximum cardinality of complete positive ordinary-integer reverse-add predecessor fibers across all decimal input widths: 9 * 10 ^ (D / 2 - 1) for every target width D >= 2, and one for target width one; arbitrary duplicate-free predecessor-list upper bounds and explicit complete attaining fibers.
 
-- Root module(s): `P196.Agent101AllWidthMaximum.Agent101AllWidthMaximum`
+- Root module(s): `P196.DigitSplitFibers.AllWidthMaximum.SharpCardinality`
 - 17 modules, 41 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -505,7 +505,7 @@ Agent101.coefficientWord_half_length : ∀ (h : List Nat) (c : Option Nat),
 
 Complete canonical finite digit splitting and ordinary integer inverse fibers at a prescribed input width; exact multiplicity; complete all-width 887 example. No infinite-time claim.
 
-- Root module(s): `P196.Agent101DigitSplit.Agent101NumericFibers`
+- Root module(s): `P196.DigitSplitFibers.Enumeration.NumericFibers`
 - 5 modules, 11 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -526,7 +526,7 @@ Agent101.canonicalWords_nodup : ∀ (h : List Nat) (c : Option Nat), (Agent101.c
 
 Complete initially palindromic and nonpalindromic sublists of every prescribed ordinary-integer profile fiber, including all invalid and zero boundaries. Initial time only.
 
-- Root module(s): `P196.Agent101NonpalindromicFibers.Agent101NonpalindromicFibers`
+- Root module(s): `P196.DigitSplitFibers.PalindromePartition.NonpalindromicFibers`
 - 7 modules, 28 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -545,7 +545,7 @@ Agent101.even_digitPairSums_of_reverse_eq : ∀ (ds : List Nat),
 
 Exact complete integer digit-split family for the specified Agent3 profiles:5*11^m members, exactly one initial palindrome,5*11^m-1 remaining positive fixed-width seeds, common explicit second ordinary iterate, and nonpalindromicity at every finite time0..k+1 for0<k. Does not exhaust every second preimage and does not assert an infinite orbit.
 
-- Root module(s): `P196.Agent101ProtectedFamily.Agent101ProtectedFamily`
+- Root module(s): `P196.ProtectedCoefficientFamilies.FiniteHorizonFamily`
 - 25 modules, 10 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -620,7 +620,7 @@ Complete executable two-ended numerical target decoder at every prescribed sourc
 
 For every input width L>=2, the complete canonical coefficient-word fiber of the literal Agent8.stepWord with actual final carry1 has size at most2^(L/2-1); the explicit 5/10 target attains the bound and its immediate normalization is nonpalindromic. Coefficient words only; no digit-splitting count or all-time claim.
 
-- Root module(s): `P196.Agent2OverflowFibers.Agent2OverflowFibers`
+- Root module(s): `P196.OverflowFibers.OverflowFibers`
 - 7 modules, 6 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -645,7 +645,7 @@ P196.Agent2.OverflowFibers.actualOverflowPreimages_sharp : ∀ (L : Nat),
 
 For every odd L>=5 all99classes and every even L>=2 all9classes, exact canonical nonpalindromic ordinary input, all actual carries zero, canonical palindromic next value at the same width, and literal finite Q(1)/2 mod9 and Q(-1)/2 mod11. Preserve L=5 central collision, negative Int half, and no even input divisibility claim. No overflow family, ideal, quotient classification, U/S or orbit theorem.
 
-- Root module(s): `P196.Agent14CarryfreeSaturation.Agent14CarryfreeSaturation`
+- Root module(s): `P196.CarryfreeSaturation.CarryfreeSaturation`
 - 5 modules, 22 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -663,7 +663,7 @@ Agent14.Carryfree.odd_three_digit_mod99 : ∀ (L a b c : Nat),
 
 Exact T/R recurrence domination and fixed-width injectivity on arbitrary symmetric Nat coefficient words bounded by 18; original canonical-decimal column-sum corollary. No real-root, input-integer injectivity, evolution, ideal, or 196-orbit claim.
 
-- Root module(s): `P196.Agent14SpectralInjectivity.Agent14SpectralDecimal`
+- Root module(s): `P196.CarryfreeSpectralInjectivity.SpectralDecimal`
 - 4 modules, 15 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -682,7 +682,7 @@ Agent14.Spectral.oddWeight_dominates : ∀ (n : Nat),
 
 Exact source Theorem 3 overflow saturation, all L>=18 and all s<9, with actual positive canonical nonpalindromic integer input, carry=1, palindrome next step, exact widths, and literal Q(1)/2 mod9 and Q(-1)/2 mod11 coordinates.
 
-- Root module(s): `P196.Agent51OverflowSaturation.Saturation`
+- Root module(s): `P196.OverflowSaturation.Saturation`
 - 5 modules, 52 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -705,7 +705,7 @@ P196.Agent51.witness_value_neg_one : ∀ (L k : Nat),
 
 Exact reciprocal first moment and derivative redundancy modulo9, all fixed natural widths and arbitrary signed symmetric coefficients, with literal formal coefficient differentiation and unchanged natural polynomialValue bridge.
 
-- Root module(s): `P196.Agent51ReciprocalMoment.ReciprocalMoment`
+- Root module(s): `P196.ReciprocalMoment.ReciprocalMoment`
 - 3 modules, 50 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1283,7 +1283,7 @@ Carry observability, carry accounting and exterior coordinates over finitely man
 
 Scoped carry-observability results for unchanged ordinary decimal dynamics: at least three nonoverflows among seven actual transitions at every admissible width; eight complete carry words reconstruct all pair sums under a difference bound of five or initial nonoverflow and hence determine the next integer at shared canonical width; eight words always reconstruct the exterior pair sum; explicit canonical integers show that six words do not determine pair sums or the next integer. No arbitrary-width full eight-word reconstruction or P196 conclusion.
 
-- Root module(s): `P196.Agent10CarryObservability.Agent10PrefixExclusion`, `P196.Agent10CarryObservability.Agent10SixCarryCounterexample`
+- Root module(s): `P196.CarryObservability.PrefixObstructions.PrefixExclusion`, `P196.CarryObservability.PrefixObstructions.SixCarryCounterexample`
 - 11 modules, 49 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1314,7 +1314,7 @@ Agent10SmoothingBoundary.witness_zero_after : ∀ (i : Nat), 11 ≤ i → Agent1
 
 Every admissible width has at least three nonoverflows in seven actual transitions. Eight complete carry observations determine pair sums when the initial difference is bounded by five; initial nonoverflow implies this bound. Numeric consequence: equality of the next ordinary reverse-and-add integer at shared canonical initial width. Inherited sharp four-smoothing boundary is retained. No universal eight-word reconstruction, initial-integer injectivity, or palindrome-avoidance conclusion.
 
-- Root module(s): `P196.Agent10EightCarry.Agent10EightCarry`
+- Root module(s): `P196.CarryObservability.EightStepRecovery.EightCarry`
 - 8 modules, 26 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1345,7 +1345,7 @@ Agent10SmoothingBoundary.witness_zero_after : ∀ (i : Nat), 11 ≤ i → Agent1
 
 Exact uniform complete-carry observation threshold nine for all active initial pair coefficients of admissible words and for the next integer of canonical ordinary decimal inputs at a common initial width. Reuses the unchanged nine-word upper bound and a direct kernel-certified width17 eight-word collision. Includes all prior13 modules and the preserved seven-word example. Every terminal carry is observed; ordinary iteration continues after a palindrome. No initial-integer injectivity or palindrome-avoidance claim.
 
-- Root module(s): `P196.Agent10TwoPairReconstruction.Agent10ThreeColumnCarry`, `P196.Agent10CarryObservability.Agent10SixCarryCounterexample`, `P196.Agent10NineCarrySharp.Agent10SevenCarryCounterexample`, `P196.Agent10NineCarrySharp.Agent10NineCarrySharp`
+- Root module(s): `P196.CarryObservability.TwoPairReconstruction.ThreeColumnCarry`, `P196.CarryObservability.PrefixObstructions.SixCarryCounterexample`, `P196.CarryObservability.NineStepSharpness.SevenCarryCounterexample`, `P196.CarryObservability.NineStepSharpness.NineCarrySharp`
 - 16 modules, 122 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1376,7 +1376,7 @@ Agent10SmoothingBoundary.witness_zero_after : ∀ (i : Nat), 11 ≤ i → Agent1
 
 Complete earlier Agent10 carry-observability closure, plus universal reconstruction of both first pair coefficients at every active index from eight complete carry words, without initial nonoverflow. An exact encoded three-column graph excludes all 5,184 starts of difference(0,1,-3); actual carry and width transport includes overlapping widths3/4 and the active width-one/two boundary. No full arbitrary-width eight-word reconstruction or P196 theorem.
 
-- Root module(s): `P196.Agent10TwoPairReconstruction.Agent10ThreeColumnCarry`, `P196.Agent10CarryObservability.Agent10SixCarryCounterexample`
+- Root module(s): `P196.CarryObservability.TwoPairReconstruction.ThreeColumnCarry`, `P196.CarryObservability.PrefixObstructions.SixCarryCounterexample`
 - 13 modules, 83 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1507,7 +1507,7 @@ The new positive case is seven-observation reconstruction at width ten. Removing
 
 Original full checker acceptance implies normalized-row signed-beta cancellation and both signs. An executable necessary filter preserves the original Boolean checker when used as a precheck. Exact rejected controls demonstrate insufficiency. Weighted normalized-row balance is separate from legacy totalGam. No accepted certificate instance, integer realization, new global cycle exclusion, or 196 conclusion.
 
-- Root module(s): `P196.Agent6CertificateCoordinateAudit.CertificateControls`
+- Root module(s): `P196.CertificateCoordinates.CertificateCoordinateAudit.CertificateControls`
 - 20 modules, 29 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1535,7 +1535,7 @@ Agent6.CertificateCoordinates.rowOuter_closed : ∀ (cert : Agent109.Cert.Certif
 
 Exact finite exterior overflow/rho quotient; signed beta update; nonzero and sign controls; finite telescoping, closed-orbit zero sum, both-sign witnesses and weighted balance. No ordinary integer-orbit correspondence, cycle existence, or global acyclicity claim.
 
-- Root module(s): `P196.Agent6CoordinateDynamics.CoordinateCycle`
+- Root module(s): `P196.CertificateCoordinates.CoordinateDynamics.CoordinateCycle`
 - 9 modules, 58 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1553,7 +1553,7 @@ Agent6.ExteriorCoordinates.phaseDigit_identity : ∀ (c : Nat),
 
 Exact finite exterior overflow/rho quotient, sharp phase domain, and bounded zero/one threshold. No all-time orbit claim.
 
-- Root module(s): `P196.Agent6CoordinateThreshold.CoordinateThreshold`
+- Root module(s): `P196.CertificateCoordinates.CoordinateThreshold.CoordinateThreshold`
 - 4 modules, 16 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1571,7 +1571,7 @@ Agent6.ExteriorCoordinates.phaseDigit_identity : ∀ (c : Nat),
 
 Numeric carry survives suffix stripping under c<=18 or bounded raw B. Under bounded raw B only, the original normalized stateOuter overflowBit equals gam. Listed-row indicator sums equal original totalGam. Original check=true supplies the weighted balance with 9*totalGam or18*(totalG+totalH), consuming existing coordinate and gain identities. Exact kernel controls delimit missing hypotheses. No accepted certificate, new recurrence, overflow necessity, ordinary realizability or 196 conclusion.
 
-- Root module(s): `P196.Agent6NormalizedCarryAccounting.CarryControls`
+- Root module(s): `P196.CertificateCoordinates.NormalizedCarryAccounting.CarryControls`
 - 21 modules, 16 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1594,7 +1594,7 @@ Agent6.NormalizedCarry.overflow_stripSuffix_of_bounded : ∀ (c : Nat) (B : List
 
 Exact common-carry antisymmetric normalized-digit transport, ordinary-decimal two-step consequences, and finite actual witness.
 
-- Root module(s): `P196.Agent8CommonOverflowDefect.Agent8DefectWitness`
+- Root module(s): `P196.CommonOverflowDefect.DefectWitness`
 - 8 modules, 7 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1641,7 +1641,7 @@ P196.Agent8.CommonOverflowDefect.numeric_common_carry_transport : ∀ (n m : Nat
 
 Exact executable low10-adic and high fractional decimal streams, coherent digit prefixes and bounds, and unchanged outerNext reconstructed at every cutoff>=B.length+1 using only phase/length/zValue/rhoNum. Includes empty, zerohead and untrimmed bounded words. Reuses Agent6 published exact overflow thresholds.
 
-- Root module(s): `P196.Agent5ExactDigitStreams.CoordinateOnlyStreams`
+- Root module(s): `P196.DigitStreams.ExactDigitStreams.CoordinateOnlyStreams`
 - 9 modules, 30 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1660,7 +1660,7 @@ Agent5.ExactDigitStreams.adicNumeratorDigits_bounded : ∀ (n : Nat) (a : Int) (
 
 The exact first B.length+1 paired coefficients after one actual reverseAddDigits step, expressed as literal coordinate streams with actual-carry, threshold and quotient selectors; the ordinary numeral wrapper retains original DecimalDigits, PositiveLast and surrounded-shape hypotheses.
 
-- Root module(s): `P196.Agent5OrdinaryStreamPrefix.OrdinaryStreamStep`
+- Root module(s): `P196.DigitStreams.OrdinaryStreamPrefix.OrdinaryStreamStep`
 - 15 modules, 6 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1688,7 +1688,7 @@ Agent5.OrdinaryStreamPrefix.ordinary_raw_prefix_from_normalized_streams : ∀ (D
 
 Exact finite one-step literal-stream agreement through q <= gap + outgoing carry, with canonical all-gap witnesses proving uniform sharpness in both carry branches. Original surrounded shape, eight phases, coefficient bounds18 and canonical numeral hypotheses remain explicit.
 
-- Root module(s): `P196.Agent5StreamAgreementWindow.StreamAgreementWindow`, `P196.Agent5StreamAgreementWindow.StreamWindowSharpness`
+- Root module(s): `P196.DigitStreams.StreamAgreementWindow.StreamAgreementWindow`, `P196.DigitStreams.StreamAgreementWindow.StreamWindowSharpness`
 - 17 modules, 26 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1874,7 +1874,7 @@ At each boundary phase zero or eighteen, a valid original exterior word B other 
 
 Initial-validity propagation for odd m>=1, positive-head overflow within a power bound and every such window, eventual moment absorption modulo 2*(m+2), decimal sharpness and essential-assumption counterexamples; no ordinary-integer orbit bridge or all-time palindrome claim.
 
-- Root module(s): `P196.Agent5EvenBaseAbsorption.FiniteOverflow`
+- Root module(s): `P196.EvenBaseAbsorption.FiniteOverflow`
 - 5 modules, 47 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1930,7 +1930,7 @@ Numbers built from repeated digit blocks: guards, quotient paths, returns and ca
 
 Seven-core GroupIII actual two-step delayed repair for all r>=1 and all canonical realizations; genuine first departure, both positive outputs safe, exact second pair word and positive witness.
 
-- Root module(s): `P196.Agent1GroupIII.Agent1GroupIIINumeric`
+- Root module(s): `P196.PeriodicGroupIII.Core.GroupIIINumeric`
 - 8 modules, 5 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1967,7 +1967,7 @@ P196.Agent1.GroupIII.actual_intermediate_overlap_fails : ∀ (r p u v : Nat),
 
 Fixed original GroupIII(1,10,6): sharp second repair iff r>=2, genuine first/third departures, ordinary outputs1..4 safe for every canonical realization and nonvacuous positive witness. No time6/recurrence claim.
 
-- Root module(s): `P196.Agent1GroupIIIHandoff.Agent1GroupIIIHandoffNumeric`
+- Root module(s): `P196.PeriodicGroupIII.Handoff.GroupIIIHandoffNumeric`
 - 10 modules, 7 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -1996,7 +1996,7 @@ P196.Agent1.GroupIIIHandoff.r1_time4_signed_defect : ∀ (i : Nat),
 
 Conditional realization of repeated copies of one supplied positive-length exact period-four full quotient cycle from original-valid initial data. Literal natural copy guards retain a fixed initial exponent and one ordinary seed for all times. Explicit safePeriodic=true at every finite cycle state supplies all-time nonpalindromicity of the successor seed through existing numeric safety. This formalizes the original METHOD section4 positive-cycle criterion. No qualifying cycle is constructed; no unconditional decimal existence, 196 result, arbitrary graph-cycle realization, safety-preservation theorem, or finite-witness quantifier swap is asserted.
 
-- Root module(s): `P196.Agent1PeriodicCycleAdapter.Agent1PeriodicCycleNumeric`
+- Root module(s): `P196.PeriodicReturnFamilies.CycleAdapter.PeriodicCycleNumeric`
 - 30 modules, 12 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2013,7 +2013,7 @@ Agent1.Periodic.repeatWordState_succ : ∀ (x : Nat → Agent8.Word) (N : Nat),
 
 An exact positive-length period-four quotient path from original-valid initial data with initial period [18,18,18,18] cannot return the complete tuple B,H,w. The specialized periodic-band geometry and one selected maximal-run tracking reuse unchanged RunAncestry.descendant_step, original arithmetic representation, the actual carry/clock bridge, and the positive full-return gain. There is no safety premise. No generic maximal-interval enumeration, run population renewal, whole-population extinction, nonconstant-period exclusion, safe-cycle construction, or conclusion about 196 is asserted.
 
-- Root module(s): `P196.Agent1PeriodicEighteenReturn.Agent1PeriodicEighteenReturn`
+- Root module(s): `P196.PeriodicReturnFamilies.EighteenReturn.PeriodicEighteenReturn`
 - 31 modules, 8 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2041,7 +2041,7 @@ Agent1.Periodic.quotientEighteenTrack : (Nat → Agent8.Word) →
 
 Exact all-exponent raw period-four guard extraction from literal k=3 output slices, actual digit decomposition and canonical successor-width corollary. No stripping, cycle or infinite-orbit assertion.
 
-- Root module(s): `P196.Foundations.Agent1PeriodicGuardFacts`, `P196.Agent1PeriodicGuard.Agent1PeriodicNumeric`
+- Root module(s): `P196.Foundations.Agent1PeriodicGuardFacts`, `P196.PeriodicReturnFamilies.Guard.PeriodicNumeric`
 - 12 modules, 10 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2089,7 +2089,7 @@ Agent1.Periodic.periodic_actual_step_canonical_width : ∀ (B H w : Agent8.Word)
 
 A supplied exact finite period-four quotient path with a natural copy schedule, literal exponent recurrence, and source guards k_i>=3 lifts an initial Canonical/full-column realization to the same ordinary seed through every endpoint. For any supplied initially original-valid finite path of length N, the literal recursive schedule starting at 2*N+3 supplies the guards and one positive canonical seed realizes all N steps. This formalizes the existing METHOD section4 finite-copy guard principle and reuses the original generic numeric representation theorem. The seed can depend on the path and N; no uniform infinite seed, safety, return existence, arbitrary abstract graph realization, affirmative interface search, or 196 conclusion.
 
-- Root module(s): `P196.Agent1PeriodicGuardedPath.Agent1PeriodicGuardedPath`
+- Root module(s): `P196.PeriodicReturnFamilies.GuardedPath.PeriodicGuardedPath`
 - 22 modules, 6 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2117,7 +2117,7 @@ Agent1.Periodic.quotient_path_guarded_step : ∀ (B H w : Nat → Agent8.Word) (
 
 For any nonempty period w and arbitrary center K, the original maximal center-strip function removes an added w/K/reverse-w wrapper, retains the same residual as stripping K, and increases the count by one. For bounded B,H and the actual mixed nine entry condition, the raw center is a nine wrapper around pair(fixedDigits H (leftEntry B) appended with rawGamma copies of 9*leftEntry B). The quotient center is that residual stripped center and its period count is the residual strip count plus one. Computed entries, clock and original executable fuel semantics are retained. No center descent, no-return obstruction, free carry assignment, qualifying cycle construction, unconditional decimal existence, or conclusion about196 is asserted.
 
-- Root module(s): `P196.Agent1PeriodicNineCenter.Agent1PeriodicNinesCenter`
+- Root module(s): `P196.PeriodicReturnFamilies.NineCenter.PeriodicNinesCenter`
 - 17 modules, 4 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2153,7 +2153,7 @@ Agent1.Periodic.quotientCenter_nines_mixed : ∀ (B H : Agent8.Word),
 
 The original maximal center-strip algorithm retracts every center with no whole mirrored period wrapper. On a positive original QuotientPath with returned center and period, every center through the endpoint is literally normalized, without initial normalization, original validity or exterior-return assumptions. For original ValidPeriodic nine input with literal initial center normalization, actual mixed entries and actual rawGamma=1, centerPeriods=1; ClockStrip retains its prior-claim authorship and evidence. Combined with the existing exact ledger, a supplied positive original-valid full B/H/w nine return has nonempty centers and a used transition dropping center length by at least eight, excluding a source-center cap of eight. No free carry/clock model, hidden initial-normalization premise on the full-return theorem, actual cycle construction, unrestricted nonreturn, infinite ordinary orbit or 196 conclusion.
 
-- Root module(s): `P196.Agent1PeriodicNineClockStrip.Agent1PeriodicNinesSharpExcursion`
+- Root module(s): `P196.PeriodicReturnFamilies.NineClockStrip.PeriodicNinesSharpExcursion`
 - 32 modules, 5 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2176,7 +2176,7 @@ Agent1.Periodic.centerPeriods_nines_clock_one : ∀ (B H : Agent8.Word),
 
 One explicit finite control B=[1], H=[9,9,9,14,18,18,14,9,9,9], w=[9,9,9,9]: original ValidPeriodic; initial literal strip=(H,0); actual entry sum1; actual raw period unchanged; exactly two mirrored period pairs stripped; residual [18,18]; quotient outer [3]; next actual raw period also nine. Refutes only a blanket one-step centerPeriods<=1 bound on this original-valid initially normalized input domain with nonempty residual. No safe successor, cycle, infinite continuation, temporal descent or 196 conclusion.
 
-- Root module(s): `P196.Agent1PeriodicNineControl.Agent1PeriodicNinesExtraStrip`
+- Root module(s): `P196.PeriodicReturnFamilies.NineControl.PeriodicNinesExtraStrip`
 - 15 modules, 1 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2202,7 +2202,7 @@ Agent1.Periodic.ValidPeriodic B H w ∧
 
 An exact finite quotient path whose initial and final periods both equal [9,9,9,9] retains that period at every intermediate state, including the zero-length case. For an original-valid positive-length full-tuple return starting with that period, finite per-state safety follows without a supplied safety premise; the existing fixed-cycle soundness adapter then supplies one positive ordinary Lychrel seed conditionally on that return. The local canonical nine-band nonpalindrome statement requires positive exponent and full finite column representation. No concrete cycle is constructed, no unconditional Lychrel seed or 196 conclusion is asserted, and no constant-nine no-return theorem or generic run ancestry is claimed.
 
-- Root module(s): `P196.Agent1PeriodicNineCycle.Agent1PeriodicNinesCycle`
+- Root module(s): `P196.PeriodicReturnFamilies.NineCycle.PeriodicNinesCycle`
 - 34 modules, 5 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2231,7 +2231,7 @@ Agent1.Periodic.periodic_nines_input_nonpalindrome : ∀ (B H : Agent8.Word) (k 
 
 Exact actual additional-strip/clock ledger for the all-nine four-entry phase, retaining original carry scans, whole-word clock and maximal center stripping. For a supplied positive-length original QuotientPath with original initial ValidPeriodic, initial all-nine period and exact B/H/w endpoint return, all centers through the endpoint are nonempty and some used transition decreases center length by at least seven; hence the maximum center length is at least eight and an everywhere-at-most-seven center cap excludes such a return. No initial maximal center-normalization premise, free carry/clock model, cycle construction, unrestricted nonreturn theorem, infinite ordinary orbit or 196 conclusion. Optional separate local sharpness controls are not included unless imported by the actual root.
 
-- Root module(s): `P196.Agent1PeriodicNineExcursion.Agent1PeriodicNinesExcursion`
+- Root module(s): `P196.PeriodicReturnFamilies.NineExcursion.PeriodicNinesExcursion`
 - 29 modules, 6 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2252,7 +2252,7 @@ Agent1.Periodic.quotientCenter_nines_length_balance : ∀ (B H : Agent8.Word),
 
 Actual original-valid period-four maximal quotient transitions project into the retained 878-state/1458-labelled-edge physical-outside/phase product, preserving the actual clock, exceptional all-nine labels, original validity and catalog membership. Complete outer-image deduplication is retained. One-way coverage only; no arbitrary abstract path realizability, all-vertex reachability, interface return, safety closure or 196 conclusion.
 
-- Root module(s): `P196.Agent1PeriodicOuterCatalog.Agent1PeriodicOuterCatalog`
+- Root module(s): `P196.PeriodicReturnFamilies.OuterCatalog.PeriodicOuterCatalog`
 - 25 modules, 18 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2276,7 +2276,7 @@ Agent1.Periodic.mem_outerImages_of_actual : ∀ (q e : Nat),
 
 Actual bounded period-four raw transitions project into the exact retained59-phase124-labelled-edge catalog, retaining actual clock and exceptional all-nine boundary carries; original quotient validity and catalog membership are preserved. One-way coverage only; no arbitrary abstract path realizability, all-vertex reachability, safety closure or 196 conclusion.
 
-- Root module(s): `P196.Agent1PeriodicPhaseCatalog.Agent1PeriodicPhaseCatalog`
+- Root module(s): `P196.PeriodicReturnFamilies.PhaseCatalog.PeriodicPhaseCatalog`
 - 20 modules, 9 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2303,7 +2303,7 @@ Agent1.Periodic.phaseEdges_spec : Agent1.Periodic.phaseEdges =
 
 Necessary actual three-column projection of the original maximal period-four quotient, followed by reuse of the existing checked saturated eight-state prefix profile. For positive complete-tuple returns from period [14,14,4,4], derive strict unsaturation and positive gain G with clock=8G, signed shift=G, and 16G<N<=32G, hence N>=17. No generic saturation/profile reproof, odd-control balance, arbitrary graph realization, safety closure, saved outside-17/8 witness rejection, cycle existence or 196 conclusion.
 
-- Root module(s): `P196.Agent1PeriodicPrefixSaturation.Agent1PeriodicInitialUnsaturated`
+- Root module(s): `P196.PeriodicReturnFamilies.PrefixSaturation.PeriodicInitialUnsaturated`
 - 58 modules, 9 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2347,7 +2347,7 @@ Agent1.Periodic.stripPeriodCenter_decomposition : ∀ (w H : Agent8.Word),
 
 An exact positive-length full quotient return from original-valid initial data with explicit initial outerCatalog membership has one constant outerComponent label in [8,129], at every state through the endpoint. Existing quotient_return_core supplies catalog membership and component constancy. The structural label-130 converse and unchanged constant-eighteen no-return theorem remove that label. No concrete return or safe cycle is constructed; neither remaining component is excluded; catalog membership is not inferred for an arbitrary original-valid input; no 196 conclusion is asserted.
 
-- Root module(s): `P196.Agent1PeriodicReducedCore.Agent1PeriodicReturnReducedCore`
+- Root module(s): `P196.PeriodicReturnFamilies.ReducedCore.PeriodicReturnReducedCore`
 - 48 modules, 2 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2374,7 +2374,7 @@ Agent1.Periodic.quotient_return_reduced_core : ∀ (B H w : Nat → Agent8.Word)
 
 Necessary clock and signed exponent-gain bounds for finite exact period-four quotient paths, using the original ValidPeriodic predicate and actual outside coefficient/carry. Reuse Agent8 exterior potential bounds and the existing exact width identity. No catalog premise, cycle existence, arbitrary graph realization, safety preservation, unguarded natural exponent trajectory, temporal-period divisibility, or 196 conclusion.
 
-- Root module(s): `P196.Agent1PeriodicReturnClock.Agent1PeriodicReturnClock`
+- Root module(s): `P196.PeriodicReturnFamilies.ReturnClock.PeriodicReturnClock`
 - 21 modules, 4 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2405,7 +2405,7 @@ Agent1.Periodic.quotient_return_clock_gain : ∀ (B H w : Nat → Agent8.Word) (
 
 Positive complete tuple returns of exact finite original-valid catalog-supported period-four quotient paths remain in one of the retained nonzero component classes 8,129,130. Initial phase [14,14,4,4] therefore requires physical outside 9 or 10. The certificate checks local rank and internal-edge restrictions, not SCC maximality or reachability. Zero-period paths are identified with the existing zeroStateOrbit and its no-return theorem. No cycle existence, arbitrary graph realization, safety, all-time ordinary orbit, constant-eighteen acyclicity or 196 conclusion.
 
-- Root module(s): `P196.Agent1PeriodicReturnCore.Agent1PeriodicReturnCore`
+- Root module(s): `P196.PeriodicReturnFamilies.ReturnCore.PeriodicReturnCore`
 - 38 modules, 14 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2428,7 +2428,7 @@ Agent1.Periodic.outerEdge_rank_drop : ∀ (e : Agent1.Periodic.OuterEdge),
 
 Unchanged phase-catalog incoming initial-phase clock1, transported to the last literal quotient step; existing initial outside9/10 and original scalar lower-potential slack give N+2<=4C for positive complete initial-phase returns. The open actual quotient potential adapter reuses original local exterior bounds. No generic lower3/equality classifier, arbitrary-walk realization, safety, return existence or 196 conclusion.
 
-- Root module(s): `P196.Agent1PeriodicReturnUpperGap.Agent1PeriodicReturnUpper`
+- Root module(s): `P196.PeriodicReturnFamilies.ReturnUpperGap.PeriodicReturnUpper`
 - 41 modules, 5 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2454,7 +2454,7 @@ Agent1.Periodic.quotient_path_lower_potential : ∀ (B H w : Nat → Agent8.Word
 
 Exact original periodic safe Boolean vs BadWord and every canonical next output for k>0; maximalstrip invariance and concrete valid safe-input/unsafe-successor plus k0 counterexamples. No forward safe closure/infiniteorbit.
 
-- Root module(s): `P196.Agent1PeriodicSafety.Agent1PeriodicSafetyNumeric`, `P196.Agent1PeriodicSafety.Agent1PeriodicSafetyBoundary`
+- Root module(s): `P196.PeriodicReturnFamilies.Safety.PeriodicSafetyNumeric`, `P196.PeriodicReturnFamilies.Safety.PeriodicSafetyBoundary`
 - 21 modules, 6 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2512,7 +2512,7 @@ Agent1.Periodic.raw_center_even : ∀ (B H w : Agent8.Word),
 
 The compositional eight-residue lift of the original 878-node/1458-labelled-edge outside/phase catalog has 7024 distinct nodes and 11664 labelled edge-list entries. Every actual valid catalog-supported maximal period-four quotient projects to an edge preserving actual terminal carry and exceptional all-nine labels, with width residue advanced by that carry. Separately, finite literal quotient paths telescope signed interface width; equal endpoint interface widths force overflow count divisible by eight and total signed increment equal to overflow count divided by eight. No temporal-period divisibility, positive clock count, saved traversal order, reachability/SCC equality, arbitrary abstract path realization, guarded all-time exponent trajectory, safety closure, finite-interface return existence or 196 conclusion. Original Canonical input digits identify decimal-length residue for every copy count; with positive copy count and the complete original column-sum realization, the actual ordinary successor decimal-length residue equals that of the quotient interface. This does not assert the small-copy-count whole-word quotient formula.
 
-- Root module(s): `P196.Agent1PeriodicWidthProjection.Agent1PeriodicWidthLift`, `P196.Foundations.Agent1PeriodicWidthPath`, `P196.Agent1PeriodicWidthProjection.Agent1PeriodicWidthNumeric`
+- Root module(s): `P196.PeriodicReturnFamilies.WidthProjection.PeriodicWidthLift`, `P196.Foundations.Agent1PeriodicWidthPath`, `P196.PeriodicReturnFamilies.WidthProjection.PeriodicWidthNumeric`
 - 30 modules, 16 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2536,7 +2536,7 @@ Agent1.Periodic.quotient_width_mod_eight : ∀ (B H w : Agent8.Word),
 
 Exact literal maximal zero-period quotient has no positive return from any original ValidPeriodic state, without a safety premise. Every positive-exponent valid periodic word is ordinarily realizable. Does not prove palindrome termination, nonzero-period acyclicity, or the 196 conjecture.
 
-- Root module(s): `P196.Agent1PeriodicZeroCycle.Agent1PeriodicZeroCycle`
+- Root module(s): `P196.PeriodicReturnFamilies.ZeroCycle.PeriodicZeroCycle`
 - 24 modules, 7 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2566,7 +2566,7 @@ Agent1.Periodic.rawPeriod_zero : ∀ (B H : Agent8.Word),
 
 For every original valid zero-period exact quotient state and every natural cap M, some interface width exceeds M by the original explicit escapeBound(initial width at exponent M+3,9*M). No safety, initial-cap, or positive-cap hypothesis. No palindrome or 196 conclusion.
 
-- Root module(s): `P196.Agent1PeriodicZeroEscape.Agent1PeriodicZeroEscape`
+- Root module(s): `P196.PeriodicReturnFamilies.ZeroEscape.PeriodicZeroEscape`
 - 26 modules, 6 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2638,7 +2638,7 @@ Agent1.Periodic.rawPeriod_zero : ∀ (B H : Agent8.Word),
 
 An explicit sixteen-edge labelled closed walk with eight clocks in the necessary width projection starts at the projection of an original-valid canonically realizable zero-period template. Every positive exact full quotient path from that initial tuple fails to return. No claim that an actual orbit follows the selected abstract walk, no nonpalindromicity or all-time safety, and no196 conclusion.
 
-- Root module(s): `P196.Agent1PeriodicZeroWidthLoop.Agent1PeriodicZeroWidthLoop`
+- Root module(s): `P196.PeriodicReturnFamilies.ZeroWidthLoop.PeriodicZeroWidthLoop`
 - 37 modules, 11 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2658,7 +2658,7 @@ Agent1.Periodic.zeroWidthNode_mem : ∀ (t : Nat), Agent1.Periodic.zeroWidthNode
 
 Original Agent114 six short-r firsteleven theorems with isolated timezero proofrepair, no statementchange.
 
-- Root module(s): `P196.Agent1Pr104Repair.Agent114ShortRFirst11`
+- Root module(s): `P196.DelayedOverlapSafety.ShortRFirst11`
 - 7 modules, 6 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2684,7 +2684,7 @@ Agent114.ShortR.r1_first_eleven : ∀ (n : Nat) (d : Nat → Nat),
 
 Exact repeated-block normalization, fixed contexts, independent two-band carry invariance and symmetric normalized-list length. No canonical integer-width, quotient-cycle or all-time orbit claim.
 
-- Root module(s): `P196.Agent1RepeatedBlock.Agent1RepeatedBlockBoundary`
+- Root module(s): `P196.RepeatedBlockBoundary.RepeatedBlockBoundary`
 - 8 modules, 14 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2725,7 +2725,7 @@ Digit words made of runs whose lengths are affine in a parameter: equality/palin
 
 Explicit affine run-word boundary examples, including failure of a template-independent uniform cutoff.
 
-- Root module(s): `P196.Agent102AffineBoundary.Agent102AffineBoundary`
+- Root module(s): `P196.AffineBoundary.AffineBoundary`
 - 4 modules, 12 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2744,7 +2744,7 @@ Agent102.AffineBoundary.moving_fixed_eq_iff : ∀ (k N : Nat),
 
 Exact finite interval unions for equality and palindrome parameters of actual Int.toNat-clipped affine run words; no cutoff prefix enumeration; complete quantified decisions and extensional interval certificates.
 
-- Root module(s): `P196.Agent102AffineParameterIntervals.Agent102ParameterSetControls`
+- Root module(s): `P196.AffineParameterIntervals.ParameterSetControls`
 - 13 modules, 138 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2761,7 +2761,7 @@ Agent102.Affine.intercept_bounds_of_cutoff : ∀ (f : Agent102.Affine) (k : Nat)
 
 Literal affine run words: exact coverage, clipped-length endpoints, computable eventual equality and palindrome dichotomies.
 
-- Root module(s): `P196.Agent102AffineBoundary.Agent102AffineBoundary`, `P196.Agent102AffineRuns.Agent102AffineDecision`
+- Root module(s): `P196.AffineBoundary.AffineBoundary`, `P196.AffineRuns.AffineDecision`
 - 7 modules, 96 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2778,7 +2778,7 @@ Agent102.Affine.intercept_bounds_of_cutoff : ∀ (f : Agent102.Affine) (k : Nat)
 
 Explicit eventual positive-part identity and lexicographic comparison stability for arbitrary integer-affine functions on Nat parameters. This checkpoint alone proves no run-word equality stabilization or decimal 196 orbit claim.
 
-- Root module(s): `P196.Agent102AffineScalar.Agent102AffineArithmetic`
+- Root module(s): `P196.AffineScalar.AffineArithmetic`
 - 2 modules, 17 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2795,7 +2795,7 @@ Agent102.Affine.intercept_bounds_of_cutoff : ∀ (f : Agent102.Affine) (k : Nat)
 
 Exact compressed literal-run equality at arbitrary parameters; sound and complete universal/existential equality and palindrome decisions from finite prefix and proven tail; concrete kernel controls.
 
-- Root module(s): `P196.Agent102AllParameterDecisions.Agent102AllParameterControls`
+- Root module(s): `P196.AllParameterDecisions.AllParameterControls`
 - 10 modules, 144 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>
@@ -2916,7 +2916,7 @@ Agent105.AffineDynamics.wordAt_append : ∀ (rs ss : List Agent102.RunSpec) (k :
 
 ### Agent205InterfaceGrowth
 
-**LEAN-VERIFIED — exact cyclic run-length guards.** For a positive finite cycle of signed increments with arbitrary phase thresholds, cyclic lower bounds exist exactly when the total increment is nonnegative. The maximum prefix deficit gives the least initial reserve and protects every phase of every later traversal. The result includes natural lower bounds and independent pairs of coordinates. This is generic arithmetic; an exact decimal state cycle and its nonpalindrome tests remain separate obligations. Root: `P196.Agent205InterfaceGrowth.CyclicGuards`; 1 module, 7 checked endpoints. [reports/REPORT_205.md](../../../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md) supplies the written multi-band charge obstruction, complement-reflection obstruction, proofs, and reproducible identity checks; those additional results are labeled THEOREM rather than LEAN-VERIFIED.
+**LEAN-VERIFIED — exact cyclic run-length guards.** For a positive finite cycle of signed increments with arbitrary phase thresholds, cyclic lower bounds exist exactly when the total increment is nonnegative. The maximum prefix deficit gives the least initial reserve and protects every phase of every later traversal. The result includes natural lower bounds and independent pairs of coordinates. This is generic arithmetic; an exact decimal state cycle and its nonpalindrome tests remain separate obligations. Root: `P196.CyclicInterfaceGuard.CyclicGuards`; 1 module, 7 checked endpoints. [reports/REPORT_205.md](../../../reports/boundaries/multiband/interfaces-finite-states-and-run-growth-paper.md) supplies the written multi-band charge obstruction, complement-reflection obstruction, proofs, and reproducible identity checks; those additional results are labeled THEOREM rather than LEAN-VERIFIED.
 
 ## Finite abstractions and transducers
 
@@ -2975,7 +2975,7 @@ Agent113.TripleMaximality.cycle23 : Agent113.TwoDigit.nextTriple 2 11 1 0 = (5, 
 
 Exact conditional saturated eight-cycle targets from Agent #215, actual whole-word specialization, numeric canonical-prefix corollary, derived local tightness and overflow profile. No existence or all-time persistence claim.
 
-- Root module(s): `P196.Agent2SaturatedProfile.Agent2SaturatedProfile`
+- Root module(s): `P196.SaturatedProfile.SaturatedProfile`
 - 17 modules, 5 checked endpoints
 
 <details><summary>Main statements (Lean)</summary>

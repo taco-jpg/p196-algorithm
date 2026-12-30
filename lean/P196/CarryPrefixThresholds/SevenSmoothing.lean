@@ -1,4 +1,4 @@
-import P196.Agent10EightCarry.Agent10SevenStepCount
+import P196.CarryObservability.EightStepRecovery.SevenStepCount
 
 /-!
 Seven complete carry observations constrain the fourth smoothing of the

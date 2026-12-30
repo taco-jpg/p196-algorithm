@@ -1,4 +1,4 @@
-import P196.Agent2SaturatedProfile.SaturationTheorem
+import P196.SaturatedProfile.SaturationTheorem
 
 /-! Sharpness of the period-42 bound for its stated prefix/count premises.
 This is an abstract prefix walk, NOT a full complementary quotient cycle,

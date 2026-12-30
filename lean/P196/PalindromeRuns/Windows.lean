@@ -1,5 +1,5 @@
 import P196.PalindromeRuns.Basic
-import P196.Agent9DigitSumWindows.Agent9WindowIntervalCounts
+import P196.DigitSumWindows.WindowIntervalCounts
 
 /-!
 Sharp finite windows of nonpalindromes in ordinary positive decimal orbits.

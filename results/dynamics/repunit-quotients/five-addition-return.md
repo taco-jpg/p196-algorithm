@@ -4,6 +4,6 @@
 - **PAPER PROOF:** no earlier state of this family is guarded at any larger exponent.
 - This publishes the completed December 21 checkpoint; it does not repeat the discovery search.
 - Endpoint: the previously known three-addition landing family. No infinite decimal orbit or conjecture resolution is claimed.
-- Proof: `lean/P196/X07FiveReturn/Basic.lean`; registry: `lean/registry.d/X07FiveReturn.json`.
+- Proof: `lean/P196/RepunitQuotients/FiveAdditionReturn.lean`; registry: `lean/registry.d/X07FiveReturn.json`.
 - Report: `reports/dynamics/repunit-quotients/five-addition-return.md`.
 - Independent symbolic check: `python3 calculation/x07_five_return/five_bridge_symbolic.py`.

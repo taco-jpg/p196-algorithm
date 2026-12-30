@@ -1,4 +1,4 @@
-import P196.Agent5OrdinaryStreamPrefix.ExteriorCore
+import P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore
 
 namespace P196.Agent6
 set_option maxRecDepth 100000

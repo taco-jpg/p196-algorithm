@@ -1,4 +1,4 @@
-import P196.Agent6CertificateCoordinateAudit.ExteriorNormalization
+import P196.CertificateCoordinates.CertificateCoordinateAudit.ExteriorNormalization
 
 /-! REPORT_208 §6.1's two exact normalizer identities. All carries come
 from the original norm function, with zero-length padding included. -/

@@ -1,5 +1,5 @@
 import P196.MaximalDigitSplitFibers.Numeric
-import P196.Dynamics.Predecessors.AllWidthMaximum.WidthFiberBounds
+import P196.DigitSplitFibers.AllWidthMaximum.WidthFiberBounds
 
 /-!
 Agent #7: the sharp gap for a complete ordinary-integer predecessor fiber

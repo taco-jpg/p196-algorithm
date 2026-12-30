@@ -1,4 +1,4 @@
-import P196.Agent5OrdinaryStreamPrefix.ExteriorCore
+import P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore
 
 /-! Agent #110: exact carry interface for original P196.Agent6.norm.
 Proposed source-bridge layer; no all-width nonreturn theorem claimed. -/

@@ -270,7 +270,7 @@ The opened primary-source reproductions of David Seal's January 1996 post give t
 
 ## 5. IDEA — relation to the repository and the sharp remaining question
 
-At the inspected commit, `lean/P196/Agent2SaturatedProfile/TemplateStep.lean` defines
+At the inspected commit, `lean/P196/SaturatedProfile/TemplateStep.lean` defines
 \[
 B\,c^g\,A\,(18-c)^h\,C\,(18-c)^h\,
 A^{\mathrm{rev}}\,c^g\,B^{\mathrm{rev}},

@@ -1,4 +1,4 @@
-import P196.Agent2SaturatedProfile.ReturnCertificate
+import P196.SaturatedProfile.ReturnCertificate
 
 /-!
 Agent #109: the actual successor of an integer realizing a complementary

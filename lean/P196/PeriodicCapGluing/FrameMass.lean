@@ -1,5 +1,5 @@
 import P196.PeriodicCapGluing.Core
-import P196.N76LiteralBridge.CarryCountCuts
+import P196.SeamPeriod76.LiteralCheckerBridge.CarryCountCuts
 import P196.UniformCapAccounting.Phase
 
 /-! Exact right-frame mass accounting before any fixed collar is removed.

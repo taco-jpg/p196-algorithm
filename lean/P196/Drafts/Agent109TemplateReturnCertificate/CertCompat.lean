@@ -1,5 +1,5 @@
-import P196.Agent2SaturatedProfile.ReturnCertificate
-import P196.Agent101ProtectedFamily.Compat
+import P196.SaturatedProfile.ReturnCertificate
+import P196.ProtectedCoefficientFamilies.Compat
 
 /-!
 Agent #109: return-certificate soundness restated for the accepted

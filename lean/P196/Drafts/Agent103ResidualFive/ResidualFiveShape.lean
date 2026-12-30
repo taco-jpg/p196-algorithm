@@ -1,4 +1,4 @@
-import P196.Agent119EightFamilies.EightFamilies
+import P196.EightPalindromeFamilyExclusions.EightFamilies
 
 /-!
 The forced no-overflow source shape of the residual `55 0^(2r) 55` pair word.

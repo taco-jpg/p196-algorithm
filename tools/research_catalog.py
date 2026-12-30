@@ -963,6 +963,8 @@ def inventory():
         except FileNotFoundError: return None  # A tracked deletion is not a current file.
     with ThreadPoolExecutor(max_workers=16) as pool:
         present_paths = {p for p in pool.map(present, sorted(listed)) if p}
+    from checkpoint_snapshot_guard import require_no_nested_snapshot
+    require_no_nested_snapshot(present_paths)
     paths = sorted((present_paths - OBSOLETE_OUTPUTS) | GENERATED)
     print(f'[files] {len(paths)} paths', flush=True)
     aliases = consolidation_aliases(set(paths))

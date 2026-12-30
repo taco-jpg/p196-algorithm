@@ -1,6 +1,6 @@
 import P196.PeriodicCapReturn.Width
-import P196.N228SpatialThreeBulk.Caps
-import P196.N152CarrySeparation.RenewalPrefixBarrier
+import P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.Caps
+import P196.SeamPeriod152.CarrySeparation.RenewalPrefixBarrier
 
 /-! Necessary boundaries of complete 684-edge spatial-three RIGHT caps.
 The closing predecessor is row683, and all rows stay independently indexed.

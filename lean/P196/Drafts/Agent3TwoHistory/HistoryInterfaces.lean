@@ -1,5 +1,5 @@
 import P196.Drafts.Agent3TwoHistory.ActualWords
-import P196.Agent101ProtectedFamily.FiniteHorizonOverflow
+import P196.ProtectedCoefficientFamilies.FiniteHorizonOverflow
 
 /-!
 Compatibility between Agent #9's existing complete inverse-path semantics

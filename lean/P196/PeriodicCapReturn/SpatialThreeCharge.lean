@@ -1,4 +1,4 @@
-import P196.N228SpatialThreeBulk.Mass
+import P196.ThreeLapSeamCycles.SpatialCollars.ThreeCellBulk.Mass
 import P196.PeriodicCapReturn.Width
 
 /-! Alternating charge of the actual spatial-three RIGHT caps.

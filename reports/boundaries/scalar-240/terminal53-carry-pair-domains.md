@@ -2,7 +2,7 @@
 
 Status: LEAN-VERIFIED for the registered endpoints and their stated hypotheses.
 
-The module `P196.W20ScalarT240.Terminal53CarryDomain` contains three registered endpoints. It uses the original `capsB width rows = true` predicate and independently indexed offsets `b = 0 ∨ b = 80 ∨ b = 160`. It introduces no periodic identification of rows or suffix carries.
+The module `P196.ScalarCapChecks240.Terminal53CarryDomain` contains three registered endpoints. It uses the original `capsB width rows = true` predicate and independently indexed offsets `b = 0 ∨ b = 80 ∨ b = 160`. It introduces no periodic identification of rows or suffix carries.
 
 `caps_phase53_third_ne_one` combines the same actual row's zero high-port law from owner4363's `OuterThird53Ports` with the source-reviewed moving-nine obstruction. `caps_phase53_third_ne_sixteen` uses the corresponding one high-port law and the dual obstruction. These exclude the actual coefficient values1 and16. They do not exclude all coefficients congruent to those values modulo10; values6 and11 remain in the final domain.
 

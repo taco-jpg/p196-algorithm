@@ -1,4 +1,4 @@
-import P196.Agent5EvenBaseAbsorption.GeneralCarryMass
+import P196.EvenBaseAbsorption.GeneralCarryMass
 
 namespace P196.Agent5.General.Outer
 

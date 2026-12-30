@@ -127,7 +127,7 @@ def _lean_certs():
         es = [(L(e[1]), L(e[2]), L(e[3]), L(e[4]), int(e[5]), int(e[6])) for e in
               re.finditer(r"⟨\[([^\]]*)\], \[([^\]]*)\], \[([^\]]*)\], \[([^\]]*)\], (\d+), (\d+)⟩", m[2])]
         out.append((int(m[1]), es))
-    src = open(os.path.join(root, "Agent213KnownBaseMechanisms", "KnownBases.lean")).read()
+    src = open(os.path.join(root, "KnownNondecimalBaseMechanisms", "KnownBases.lean")).read()
     defs = {m[1]: L(m[2]) for m in re.finditer(r"def (\w+)\s*:\s*List Nat\s*:=\s*\[([^\]]*)\]", src)}
     for m in re.finditer(r"def cert(\d+)\s*:\s*List Edge\s*:=\s*(\[.*?\])\n\n", src, re.S):
         es = [(defs[e[1]], defs[e[2]], defs[e[3]], defs[e[4]], int(e[5]), int(e[6])) for e in

@@ -7,7 +7,7 @@ no statement about 196.
 ## Question and reduction
 
 Same question as `calculation/n76_seam_chain_depth/README.md` and `calculation/n76_seam_sat/README.md`: for the original
-N76 fixture (`lean/P196/N76AssemblyMod11`: rec0/U20/V3, displacement 10, original moving trims) and a seam width W, does
+N76 fixture (`lean/P196/SeamPeriod76/AssemblyModEleven`: rec0/U20/V3, displacement 10, original moving trims) and a seam width W, does
 some seam Q_0 in {0..18}^W have accepted original edges at phases 0..75? `N76CycleLift.lychrel_from_first76_variable`
 turns 76 accepted edges that close up (Q_76 = Q_0) into a decimal Lychrel family.
 LEAN-VERIFIED `N76Construction.accepted_iff_nextSeam`: for t < 456, `mwedgeOK 10 (localEdge t Q Z) = true` iff

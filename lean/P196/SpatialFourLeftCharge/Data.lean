@@ -1,5 +1,5 @@
 import P196.PeriodicCapGluing.First228
-import P196.N76LiteralBridge.AlternatingTransport
+import P196.SeamPeriod76.LiteralCheckerBridge.AlternatingTransport
 
 /-! Finite data for the actual spatial-four LEFT cap at free width twenty.
 The generic normalization charge theorem is reused from d64b's published

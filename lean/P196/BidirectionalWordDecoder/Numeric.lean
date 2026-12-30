@@ -1,4 +1,4 @@
-import P196.Agent6CoordinateDynamics.ExteriorObservationInjective
+import P196.CertificateCoordinates.CoordinateDynamics.ExteriorObservationInjective
 
 /-!
 # Constructive reconstruction from both positional values

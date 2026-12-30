@@ -1,4 +1,4 @@
-import P196.Agent10EightCarry.DifferenceObservability
+import P196.CarryObservability.EightStepRecovery.DifferenceObservability
 
 /-!
 Agent #10: short symmetric rigidity for fourfold binomial smoothing.
