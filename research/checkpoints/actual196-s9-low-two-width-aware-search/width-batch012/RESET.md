@@ -1,0 +1,1 @@
+Reset only the search state to an empty queue before appending this delta. Retain the entire prior inverse-row pool. The prior pending queue remains immutable at base.commit. New pending uniform7410/1491/5411 sources are d2b248b2683c343fc6fc06ec0db5013f4b81b740, b095685b30f7bd2289c0e39267055e7d9ee192e3; ownW>=4. No accepted target or native result is claimed.
