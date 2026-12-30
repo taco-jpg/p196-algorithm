@@ -1,0 +1,119 @@
+function reviewU11(inputs,H) {
+  const checks=[];
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const pin=(a,b)=>a&&b&&a.blob===b.blob&&a.sha256===b.sha256&&a.bytes===b.bytes;
+  const check=(id,ok,evidence)=>checks.push({id,pass:!!ok,evidence});
+  const occ=(s,t)=>t?s.split(t).length-1:0;
+  function header(text){
+    const ends=[text.indexOf(":="),text.search(/\swhere(?:\s|$)/),text.search(/\n[ \t]*\|/)].filter(n=>n>=0);
+    return text.slice(0,ends.length?Math.min(...ends):text.length).trimEnd();
+  }
+  function context(raw,pos){
+    const stack=[];
+    for(const m of raw.slice(0,pos).matchAll(/^(namespace|section|end)(?:\s+([A-Za-z0-9_.]+))?\s*$/gm)){
+      if(m[1]==="namespace"||m[1]==="section") stack.push({type:m[1],name:m[2]||""});
+      else if(m[2]){const i=stack.map(x=>x.name).lastIndexOf(m[2]);if(i>=0)stack.splice(i);else stack.pop();}
+      else stack.pop();
+    }
+    return stack.filter(x=>x.type==="namespace").map(x=>x.name).join(".");
+  }
+  function imports(raw){return [...raw.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1]);}
+  function declarations(raw){
+    return [...raw.matchAll(/^(?:(private|protected|noncomputable)\s+)?(theorem|def|abbrev|structure|inductive|axiom|opaque)\s+([A-Za-z0-9_'.]+)/gm)]
+      .map(m=>({name:m[3],kind:m[2],visibility:m[1]||"public",start:m.index,namespace:context(raw,m.index)}));
+  }
+  for(const key of ["intake","contract","targets","upper_repair","upper_repair_contract"])
+    check(key+".whole_text_pin",pin(H(inputs[key].raw),inputs[key].pin),inputs[key].pin);
+  const c=JSON.parse(inputs.contract.raw),i=JSON.parse(inputs.intake.raw),t=JSON.parse(inputs.targets.raw);
+  check("intake.contract_reference",pin(i.complete_contract,inputs.contract.pin));
+  check("intake.target_reference",pin(i.ordered_target_plan,inputs.targets.pin));
+  check("scope.exact_source_count",c.current_sources.length===2);
+  check("scope.exact_declaration_count",c.current_sources.reduce((n,s)=>n+s.declarations.length,0)===10);
+  check("scope.exact_document_count",c.defining_documents.length===11);
+  check("scope.exact_selected_count",c.defining_documents.reduce((n,d)=>n+d.selected.length,0)===48);
+  check("scope.exact_public_count",c.current_sources.reduce((n,s)=>n+s.ordered_public_endpoints.length,0)===4);
+  check("scope.exact_copy_kinds",c.attributed_copies.filter(x=>x.kind==="EXACT_PRIVATE_DECLARATION_COPY").length===5&&c.attributed_copies.filter(x=>x.edits).length===1);
+  const current=[],selected=[];
+  for(const s of c.current_sources){
+    const base=s.module;
+    const physical=inputs.physical_sources.find(x=>x.module===s.module);
+    const target=t.targets.find(x=>x.module===s.module);
+    const intake=i.sources.find(x=>x.module===s.module);
+    const actual=declarations(s.complete_source);
+    const publicNames=actual.filter(x=>x.visibility==="public"&&x.kind==="theorem").map(x=>x.namespace+"."+x.name);
+    const prints=[...s.complete_source.matchAll(/^#print axioms ([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1].includes(".")?m[1]:s.namespace+"."+m[1]);
+    check(base+".whole_source_pin",pin(H(s.complete_source),s.source),s.source);
+    check(base+".physical_whole_text",physical&&physical.raw===s.complete_source&&pin(H(physical.raw),physical.pin)&&pin(physical.pin,s.source));
+    check(base+".imports",same(imports(s.complete_source),s.imports));
+    check(base+".declaration_inventory",same(actual.map(x=>x.name),s.declarations.map(x=>x.name)));
+    check(base+".namespaces",actual.every(x=>x.namespace===s.namespace));
+    check(base+".public_order",same(publicNames,s.ordered_public_endpoints));
+    check(base+".print_order",same(prints,publicNames));
+    check(base+".no_axiom_opaque_declarations",actual.every(x=>x.kind!=="axiom"&&x.kind!=="opaque"));
+    check(base+".intake_source",intake&&pin(intake.source,s.source));
+    check(base+".intake_imports_and_endpoints",intake&&same(intake.imports,s.imports)&&same(intake.ordered_public_endpoints,publicNames));
+    check(base+".target_source",target&&pin(target.source,s.source));
+    check(base+".target_imports_and_namespace",target&&same(target.imports,s.imports)&&target.namespace===s.namespace);
+    check(base+".target_three_endpoint_lists",target&&same(target.ordered_public_endpoints,publicNames)&&same(target.ordered_audit_endpoints,publicNames)&&same(target.endpoints,publicNames));
+    check(base+".target_contract",target&&pin(target.current_source_authority.pin,inputs.contract.pin));
+    check(base+".target_current_native_zero",target&&target.native_status==="NEVER_STARTED"&&target.current_source_invocations===0&&target.prior_source_invocation_count===0&&Object.values(target.prior_native_calls).every(n=>n===0)&&target.expected_object===null);
+    for(const d of s.declarations){
+      const id=base+"."+d.name;
+      check(id+".literal_region",s.complete_source.slice(d.start,d.end)===d.complete_span);
+      check(id+".region_pin",pin(H(d.complete_span),d.span_pin));
+      check(id+".independent_header",header(d.complete_span)===d.header);
+      check(id+".header_pin",pin(H(d.header),d.header_pin));
+      current.push({module:base,source:s.source,name:d.name,qualified_name:s.namespace+"."+d.name,header:d.header,header_pin:d.header_pin,region_pin:d.span_pin,start:d.start,end:d.end});
+    }
+  }
+  for(const d of c.defining_documents){
+    check(d.module+".whole_defining_text",pin(H(d.complete_source),d.source),d.source);
+    if(d.accepted_basis_row){
+      check(d.module+".accepted_tuple_source",d.accepted_basis_row.module===d.module&&pin(d.accepted_basis_row.source,d.source));
+      check(d.module+".accepted_tuple_imports",same(imports(d.complete_source),d.accepted_basis_row.imports));
+    }
+    for(const s of d.selected){
+      const id=d.module+"."+s.name;
+      check(id+".literal_region",d.complete_source.slice(s.start,s.end)===s.complete_span);
+      check(id+".region_pin",pin(H(s.complete_span),s.span_pin));
+      check(id+".independent_header",header(s.complete_span)===s.header);
+      check(id+".header_pin",pin(H(s.header),s.header_pin));
+      selected.push({module:d.module,source:d.source,status:d.status,name:s.name,qualified_name:context(d.complete_source,s.start)+"."+s.name,header:s.header,header_pin:s.header_pin,region_pin:s.span_pin,start:s.start,end:s.end});
+    }
+  }
+  for(const copy of c.attributed_copies){
+    const donor=c.defining_documents.find(x=>pin(x.source,copy.source));
+    const owner=c.current_sources.find(x=>x.complete_source.includes(copy.current_complete_declaration));
+    check("copy."+copy.name+".donor_exact_occurrence",donor&&occ(donor.complete_source,copy.donor_complete_declaration)===1);
+    check("copy."+copy.name+".current_exact_occurrence",owner&&occ(owner.complete_source,copy.current_complete_declaration)===1);
+    check("copy."+copy.name+".donor_pin",pin(H(copy.donor_complete_declaration),copy.donor_pin));
+    check("copy."+copy.name+".current_pin",pin(H(copy.current_complete_declaration),copy.current_pin));
+    if(!copy.edits) check("copy."+copy.name+".literal_equality",copy.donor_complete_declaration===copy.current_complete_declaration);
+    else {
+      let forward=copy.donor_complete_declaration,reverse=copy.current_complete_declaration;
+      for(const [n,e] of copy.edits.entries()){
+        check("copy."+copy.name+".edit"+n+".pins",pin(H(e.before),e.before_pin)&&pin(H(e.after),e.after_pin));
+        check("copy."+copy.name+".edit"+n+".unique_forward",occ(forward,e.before)===1);
+        forward=forward.replace(e.before,e.after);
+      }
+      for(const e of [...copy.edits].reverse()) reverse=reverse.replace(e.after,e.before);
+      check("copy."+copy.name+".whole_forward_exact",forward===copy.current_complete_declaration);
+      check("copy."+copy.name+".whole_reverse_exact",reverse===copy.donor_complete_declaration);
+    }
+  }
+  const oldDoc=c.defining_documents.find(x=>x.module==="P196.Actual196FinalFZeroQUpperSourceActual");
+  const oldDef=oldDoc.selected.find(x=>x.name==="UpperRSourceHistory");
+  check("parent_repair.old_definition_literal_in_current",occ(inputs.upper_repair.raw,oldDef.complete_span)===1,inputs.upper_repair.pin);
+  const repair=JSON.parse(inputs.upper_repair_contract.raw);
+  check("parent_repair.contract_contains_exact_old_new",inputs.upper_repair_contract.raw.includes(oldDoc.source.blob)&&inputs.upper_repair_contract.raw.includes(inputs.upper_repair.pin.blob));
+  check("parent_repair.definition_header_unchanged",header(oldDef.complete_span)===oldDef.header);
+  const pending=c.defining_documents.find(x=>x.module==="P196.Actual196FinalFZeroQUpperOneFifths");
+  check("attachment.complete_parent_reference",pin(c.complete_original_input.definition_source,pending.source));
+  check("attachment.original_type",c.complete_original_input.type==="UpperOneFifthHistory t K c w Y R");
+  check("attachment.original_first_conjunct",c.complete_original_input.unchanged_first_conjunct==="UpperOneFifthHistory t K c w Y R");
+  check("attachment.parent_native_pending",/PENDING/.test(pending.status)&&/PENDING/.test(c.complete_original_input.current_independent_peer.status));
+  check("execution.author_zero_native_codec",Object.values(c.execution).every(n=>n===0)&&Object.values(i.native_calls).every(n=>n===0)&&i.codec_calls===0);
+  check("execution.target_order",same(t.execution_order,t.targets.map(x=>x.key)));
+  check("execution.in_batch_dependency_order",t.targets[1].imports.includes(t.targets[0].module)&&!t.targets[0].imports.includes(t.targets[1].module));
+  return {schema:"p196.construction.u11.independent-bindings.v1",checks,counts:{data:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,current_declarations:current.length,selected_regions:selected.length,defining_documents:c.defining_documents.length},current_declarations:current,selected_interfaces:selected,parent_definition_additive_binding:{original_source:oldDoc.source,current_source:inputs.upper_repair.pin,repair_contract:inputs.upper_repair_contract.pin,unchanged_definition:oldDef.name,header:oldDef.header,region_pin:oldDef.span_pin,status:"EXACT_DEFINITION_PRESERVED; CURRENT_PARENT_NATIVE_PENDING"},counters:{native:0,codecs:0,author_checker_invocations:0,inherited_semantic_reviews_repeated:0}};
+}
