@@ -1,0 +1,232 @@
+{
+  "schema": "p196-source294-complete-types-v1",
+  "reader": {
+    "pin": {
+      "bytes": 4722,
+      "sha256": "c231c14957629586e6ba10b3563987bd8f991b7b5e34a0531065981653d53d71",
+      "git_blob_sha1": "4e2bf96be8d4f8c3e11bfc23b455e269a67594fb",
+      "mode": "100644"
+    },
+    "text": "function makeTypeReader(){\n const prec={\"↔\":20,\"→\":25,\"∨\":30,\"∧\":35,\"=\":50,\"≠\":50,\"≤\":50,\"<\":50,\"≥\":50,\">\":50,\"+\":65,\"-\":65,\"*\":70,\"/\":70,\"%\":70};\n const right=new Set([\"↔\",\"→\",\"∨\",\"∧\"]);\n function strip(s){let o=\"\",i=0,d=0;while(i<s.length){if(s.slice(i,i+2)===\"/-\"){d++;i+=2;continue;}if(d&&s.slice(i,i+2)===\"-/\"){d--;i+=2;continue;}if(d){o+=s[i]===\"\\n\"?\"\\n\":\" \";i++;continue;}if(s.slice(i,i+2)===\"--\"){while(i<s.length&&s[i]!==\"\\n\"){o+=\" \";i++;}continue;}o+=s[i++];}if(d)throw Error(\"comment\");return o;}\n function tokenize(s){let out=[],pos=0;const r=/\\s+|:=|[A-Za-z_][A-Za-z0-9_'.]*|\\d+|[(){}[\\],;:∀∃↔→∨∧=≠≤<≥>+\\-*\\/%]/gy;while(pos<s.length){r.lastIndex=pos;let m=r.exec(s);if(!m)throw Error(\"token \"+s.slice(pos,pos+40));pos=r.lastIndex;if(!/^\\s+$/.test(m[0]))out.push(m[0]);}return out;}\n function parse(text){\n  let s=strip(text).trim(),lets=[];while(s.startsWith(\"let \")){let m=s.match(/^let\\s+([A-Za-z_][A-Za-z0-9_']*)\\s*:=\\s*([^\\n]+)\\n/);if(!m)throw Error(\"let\");lets.push([m[1],parse(m[2])]);s=s.slice(m[0].length).trimStart();}\n  let ts=tokenize(s),p=0;const peek=()=>ts[p],take=x=>{if(ts[p++]!==x)throw Error(\"expected \"+x+\" \"+p);};\n  function starts(t){return t===\"(\"||t===\"∀\"||t===\"∃\"||/^[A-Za-z_0-9]/.test(t||\"\");}\n  function atom(){let t=ts[p++];if(t===\"(\"){let a=expr(0);take(\")\");return a;}if(t===\"∀\"||t===\"∃\"){let ns=[];while(peek()!==\",\"&&peek()!==\":\"){if(!/^[A-Za-z_]/.test(peek()||\"\"))throw Error(\"binder\");ns.push(ts[p++]);}let ty=null;if(peek()===\":\"){p++;ty=expr(0);}take(\",\");let b=expr(0);for(let k=ns.length-1;k>=0;k--)b=[\"bind\",t,ns[k],ty,b];return b;}if(/^\\d+$/.test(t||\"\"))return[\"num\",t];if(/^[A-Za-z_][A-Za-z0-9_'.]*$/.test(t||\"\"))return[\"id\",t];throw Error(\"atom \"+t);}\n  function expr(min){let a=atom();while(p<ts.length){let op=peek();if(starts(op)&&90>=min){a=[\"app\",a,expr(91)];continue;}let bp=prec[op];if(bp===undefined||bp<min)break;p++;a=[\"op\",op,a,expr(bp+(right.has(op)?0:1))];}return a;}\n  let a=expr(0);if(p!==ts.length)throw Error(\"unconsumed \"+ts.slice(p,p+8));for(let k=lets.length-1;k>=0;k--)a=[\"let\",lets[k][0],lets[k][1],a];return a;\n }\n function declaration(text,name){\n  let c=strip(text),m=new RegExp(\"^(?:private )?(theorem|def)\\\\s+\"+name+\"\\\\b\",\"m\").exec(c);if(!m)throw Error(\"missing \"+name);\n  let p=m.index+m[0].length,groups=[];const ws=()=>{while(/\\s/.test(c[p]||\"\"))p++;};ws();\n  while(c[p]===\"(\"){let begin=++p,d=1;while(d&&p<c.length){if(c[p]===\"(\")d++;if(c[p]===\")\")d--;p++;}if(d)throw Error(\"group\");let g=c.slice(begin,p-1),q=0,depth=0;for(;q<g.length;q++){if(g[q]===\"(\")depth++;if(g[q]===\")\")depth--;if(g[q]===\":\"&&!depth)break;}if(q===g.length)throw Error(\"type\");let ty=g.slice(q+1).trim();for(let n of g.slice(0,q).trim().split(/\\s+/))groups.push({name:n,type:ty,ast:parse(ty)});ws();}\n  if(c[p++]!==\":\")throw Error(\"result\");let begin=p,d=0;while(p<c.length){if(c[p]===\"(\")d++;if(c[p]===\")\")d--;if(!d&&c.slice(p,p+2)===\":=\"&&!/\\blet\\s+\\w+\\s*$/.test(c.slice(begin,p)))break;p++;}if(p===c.length)throw Error(\"body\");let result=c.slice(begin,p).trim(),rest=c.slice(p+2),next=/\\n(?=(?:private )?(?:theorem|def)\\s|#check |#print |end )/m.exec(rest);\n  return{name,kind:m[1],groups,result,resultAst:parse(result),body:rest.slice(0,next?next.index:rest.length).trim(),header:c.slice(m.index,p)};\n }\n function normalizer(defs){\n  let fresh=0;\n  function norm(a,env=new Map()){let k=a[0];if(k===\"id\")return env.has(a[1])?env.get(a[1]):[\"free\",a[1]];if(k===\"num\")return a;if(k===\"let\"){let e=new Map(env);e.set(a[1],norm(a[2],env));return norm(a[3],e);}if(k===\"bind\"){let id=fresh++,ty=a[3]===null?null:norm(a[3],env),e=new Map(env);e.set(a[2],[\"bound\",id]);return[\"bind\",a[1],id,ty,norm(a[4],e)];}if(k===\"op\")return[\"op\",a[1],norm(a[2],env),norm(a[3],env)];if(k===\"app\"){let args=[],h=a;while(h[0]===\"app\"){args.unshift(h[2]);h=h[1];}let f=norm(h,env);args=args.map(x=>norm(x,env));if(f[0]===\"free\"&&defs[f[1]]){let d=defs[f[1]],e=new Map();if(args.length<d.params.length)throw Error(\"partial \"+f[1]);d.params.forEach((n,i)=>e.set(n,args[i]));f=norm(d.ast,e);args=args.slice(d.params.length);}return args.reduce((x,y)=>[\"app\",x,y],f);}throw Error(\"AST \"+k);}\n  function canon(a,stack=[]){if(a[0]===\"bound\"){let p=stack.lastIndexOf(a[1]);if(p<0)throw Error(\"escaped bound\");return[\"bound\",stack.length-1-p];}if(a[0]===\"bind\")return[\"bind\",a[1],a[3]===null?null:canon(a[3],stack),canon(a[4],[...stack,a[2]])];return a.map(x=>Array.isArray(x)?canon(x,stack):x);}\n  return a=>canon(norm(a));\n }\n function defFrom(text,name){let d=declaration(text,name);if(d.kind!==\"def\")throw Error(\"not def\");return{params:d.groups.map(g=>g.name),ast:parse(d.body),raw:d};}\n return{strip,parse,declaration,normalizer,defFrom};\n}"
+  },
+  "renderer": {
+    "body": "function render(ast,stack=[]){\n const k=ast[0];\n if(k===\"free\"||k===\"num\")return ast[1];\n if(k===\"bound\"){const name=stack[stack.length-1-ast[1]];if(name===undefined)throw Error(\"Escaped bound\");return name;}\n if(k===\"app\")return \"(\"+render(ast[1],stack)+\" \"+render(ast[2],stack)+\")\";\n if(k===\"op\")return \"(\"+render(ast[2],stack)+\" \"+ast[1]+\" \"+render(ast[3],stack)+\")\";\n if(k===\"bind\"){\n  const name=\"_literal\"+counter.next++;\n  const binder=ast[2]===null?name:name+\" : \"+render(ast[2],stack);\n  return \"(\"+ast[1]+\" \"+binder+\", \"+render(ast[3],[...stack,name])+\")\";\n }\n throw Error(\"Unsupported AST \"+k);\n}",
+    "pin": {
+      "bytes": 607,
+      "sha256": "e95ac70db57009c94472e29f8ac6970d2ce09365ef295b60f2ebaba5fb49f4f6",
+      "git_blob_sha1": "1c681cfd3c85b1b7f153b8ebed5f69a9a466f0ce",
+      "mode": "100644"
+    },
+    "origin": {
+      "kind": "embedded_exact_text",
+      "container": "a5d866cb7bdeff71ad93355aa2b1f28988fd511d",
+      "member": "renderer.text"
+    },
+    "whole_container_readback": true
+  },
+  "list_literal_adapter": {
+    "pin": {
+      "bytes": 848,
+      "sha256": "190f0bd0cf3cce0c89fb64a6d5e34522658295bd851d211eaee15bd9de9d1fc9",
+      "git_blob_sha1": "b246e2d193d82baf8e1f5c10bb2ae2ae9b55338b",
+      "mode": "100644"
+    },
+    "text": "function expandListLiterals(text) {\n function scan(s) {\n  let out=\"\";\n  for(let i=0;i<s.length;i++){\n   if(s[i]!==\"[\"){out+=s[i];continue;}\n   let depth=1,j=i+1;\n   for(;j<s.length&&depth;j++){if(s[j]===\"[\")depth++;if(s[j]===\"]\")depth--;}\n   if(depth)throw Error(\"Unclosed list literal\");\n   const inner=s.slice(i+1,j-1),parts=[];let level=0,start=0;\n   for(let k=0;k<inner.length;k++){\n    if(\"([\".includes(inner[k]))level++;\n    if(\")]\".includes(inner[k]))level--;\n    if(inner[k]===\",\"&&level===0){parts.push(inner.slice(start,k).trim());start=k+1;}\n   }\n   if(inner.trim())parts.push(inner.slice(start).trim());\n   if(parts.some(p=>!p))throw Error(\"Empty list element\");\n   let term=\"List.nil\";\n   for(let k=parts.length-1;k>=0;k--)term=\"(List.cons (\"+scan(parts[k])+\") \"+term+\")\";\n   out+=term;i=j-1;\n  }\n  return out;\n }\n return scan(text);\n}",
+    "scope": "Only the ordinary Nat list literal notation in the two current public types"
+  },
+  "definitions": {
+    "Canonical": {
+      "params": [
+        "n",
+        "d",
+        "L"
+      ],
+      "ast": [
+        "op",
+        "∧",
+        [
+          "op",
+          "<",
+          [
+            "num",
+            "0"
+          ],
+          [
+            "id",
+            "L"
+          ]
+        ],
+        [
+          "op",
+          "∧",
+          [
+            "bind",
+            "∀",
+            "i",
+            null,
+            [
+              "op",
+              "→",
+              [
+                "op",
+                "<",
+                [
+                  "id",
+                  "i"
+                ],
+                [
+                  "id",
+                  "L"
+                ]
+              ],
+              [
+                "op",
+                "≤",
+                [
+                  "app",
+                  [
+                    "id",
+                    "d"
+                  ],
+                  [
+                    "id",
+                    "i"
+                  ]
+                ],
+                [
+                  "num",
+                  "9"
+                ]
+              ]
+            ]
+          ],
+          [
+            "op",
+            "∧",
+            [
+              "op",
+              "<",
+              [
+                "num",
+                "0"
+              ],
+              [
+                "app",
+                [
+                  "id",
+                  "d"
+                ],
+                [
+                  "op",
+                  "-",
+                  [
+                    "id",
+                    "L"
+                  ],
+                  [
+                    "num",
+                    "1"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "op",
+              "=",
+              [
+                "app",
+                [
+                  "app",
+                  [
+                    "id",
+                    "value"
+                  ],
+                  [
+                    "id",
+                    "d"
+                  ]
+                ],
+                [
+                  "id",
+                  "L"
+                ]
+              ],
+              [
+                "id",
+                "n"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "raw": {
+        "name": "Canonical",
+        "kind": "def",
+        "groups": [
+          {
+            "name": "n",
+            "type": "Nat",
+            "ast": [
+              "id",
+              "Nat"
+            ]
+          },
+          {
+            "name": "d",
+            "type": "Nat → Nat",
+            "ast": [
+              "op",
+              "→",
+              [
+                "id",
+                "Nat"
+              ],
+              [
+                "id",
+                "Nat"
+              ]
+            ]
+          },
+          {
+            "name": "L",
+            "type": "Nat",
+            "ast": [
+              "id",
+              "Nat"
+            ]
+          }
+        ],
+        "result": "Prop",
+        "resultAst": [
+          "id",
+          "Prop"
+        ],
+        "body": "0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n",
+        "header": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop "
+      }
+    }
+  },
+  "source_publics": [
+    {
+      "name": "actual_fourteen_five_ten_entry_outside_598",
+      "groups": [],
+      "result": "orbit 196 108 = N108 ∧ orbit 196 109 = N109 ∧\n    orbit 196 110 = N110 ∧\n    step N108 = N109 ∧ step N109 = N110 ∧\n    Canonical (orbit 196 108) D108 50 ∧\n    Canonical (orbit 196 109) D109 51 ∧\n    Canonical (orbit 196 110) D110 51 ∧\n    carry (columnSum D108 50) 50 = 1 ∧\n    carry (columnSum D109 51) 51 = 0 ∧\n    carry (columnSum D110 51) 51 = 1 ∧\n    wordPrefix (columnSum D108 50) 6 = (List.cons (14) (List.cons (3) (List.cons (5) (List.cons (6) (List.cons (1) (List.cons (4) List.nil)))))) ∧\n    wordPrefix (columnSum D109 51) 6 = (List.cons (5) (List.cons (8) (List.cons (8) (List.cons (11) (List.cons (7) (List.cons (5) List.nil)))))) ∧\n    wordPrefix (columnSum D110 51) 6 = (List.cons (10) (List.cons (16) (List.cons (17) (List.cons (2) (List.cons (15) (List.cons (10) List.nil)))))) ∧\n    (∀ a z : Nat, wordPrefix (columnSum D109 51) 6 ≠\n      (List.cons (5) (List.cons (9) (List.cons (8) (List.cons (9+5*a) (List.cons (14-a) (List.cons (10*a+5*z) List.nil)))))))"
+    },
+    {
+      "name": "actual_five_to_ten_does_not_imply_598_prefix",
+      "groups": [
+        {
+          "name": "bridge",
+          "type": "∀ t L : Nat, ∀ d e : Nat → Nat,\n      0 < t →\n      7 ≤ L →\n      Canonical (orbit 196 t) d L →\n      Canonical (orbit 196 (t+1)) e L →\n      columnSum d L 0 = 5 →\n      carry (columnSum d L) L = 0 →\n      columnSum e L 0 = 10 →\n      ∃ a z : Nat, a ≤ 1 ∧ z ≤ 1 ∧\n        wordPrefix (columnSum d L) 6 =\n          (List.cons (5) (List.cons (9) (List.cons (8) (List.cons (9+5*a) (List.cons (14-a) (List.cons (10*a+5*z) List.nil))))))"
+        }
+      ],
+      "result": "False"
+    }
+  ],
+  "foundation": {
+    "bytes": 218799,
+    "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+    "git_blob_sha1": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "mode": "100644"
+  }
+}
