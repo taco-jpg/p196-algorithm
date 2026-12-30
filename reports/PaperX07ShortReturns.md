@@ -10,7 +10,7 @@ There exists `q` with `0<q<10^h` and `q%9=2` such that the actual canonical inte
 
 Every term at indices zero through three is nonpalindromic. The final quotient is positive, below `10^(h+1)`, and congruent to 2 modulo nine. The theorem assumes only `h >= 3`; source realization, intermediate digit identities and numeric steps are all proved.
 
-This package proves existence after three additions. The separate [PaperX07Rigidity](PaperX07Rigidity.md) package now proves that three additions are minimal and that every possible three-addition guarded return has this endpoint form.
+This package proves existence after three additions. The separate [PaperX07Rigidity](dynamics/repunit-quotients/universal-three-addition-rigidity.md) package now proves that three additions are minimal and that every possible three-addition guarded return has this endpoint form.
 
 ## Construction and numeric bridge
 
@@ -48,11 +48,11 @@ For existence at each width, an odd interior length uses a central 3 with equal 
 
 ## Universal classification now separately formalized
 
-[PaperX07Rigidity](PaperX07Rigidity.md) proves the stronger statement from [AgentY13X07Renewal](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), Sections 4–5: every actual three-addition guarded return from any nonpalindromic last guarded input has `h>=3`, new exponent `h+1`, and quotient `11*10^(h-1)`. It also proves that the actual exit difference ends in five and determines an ordinary palindromic inner word with exact length `h-1`.
+[PaperX07Rigidity](dynamics/repunit-quotients/universal-three-addition-rigidity.md) proves the stronger statement from [AgentY13X07Renewal](dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md), Sections 4–5: every actual three-addition guarded return from any nonpalindromic last guarded input has `h>=3`, new exponent `h+1`, and quotient `11*10^(h-1)`. It also proves that the actual exit difference ends in five and determines an ordinary palindromic inner word with exact length `h-1`.
 
 The universal source bridge comes from `X07GuardBridge`; the new package proves the matching-outer-digit valuation bound `h>=2*z+2`, complete predecessor borrows, actual second and third integer formulas, canonical block widths, both trailing-zero eliminations, and all quotient bounds. None of those identities is assumed in its public theorem.
 
-Its `Minimality.no_guard_return_before_three` proves the required no-return statement for one or two additions at every width, using the target's charge-two guard directly. The repaired first-exit report's stronger unrestricted larger-repunit-divisor census is now independently proved in [PaperX07SecondDivisors](PaperX07SecondDivisors.md), including the exceptional second-step quotient 555 and all five source inputs. The final next-exit recurrence and no-three-addition restart are now formalized in [PaperX07NextExit](PaperX07NextExit.md). [PaperX07Predecessors](PaperX07Predecessors.md) separately proves the literal predecessor exclusions and both next-exit nonrestart results. [PaperX07PalindromicSources](PaperX07PalindromicSources.md) completes the arbitrary palindromic-count doubling construction and connects every guarded realization to those obstructions. Indefinite repetition remains open.
+Its `Minimality.no_guard_return_before_three` proves the required no-return statement for one or two additions at every width, using the target's charge-two guard directly. The repaired first-exit report's stronger unrestricted larger-repunit-divisor census is now independently proved in [PaperX07SecondDivisors](dynamics/repunit-quotients/first-two-exit-repunit-divisors.md), including the exceptional second-step quotient 555 and all five source inputs. The final next-exit recurrence and no-three-addition restart are now formalized in [PaperX07NextExit](dynamics/repunit-quotients/next-exit-after-shortest-return.md). [PaperX07Predecessors](dynamics/repunit-quotients/actual-predecessor-restrictions.md) separately proves the literal predecessor exclusions and both next-exit nonrestart results. [PaperX07PalindromicSources](dynamics/repunit-quotients/palindromic-count-source-construction.md) completes the arbitrary palindromic-count doubling construction and connects every guarded realization to those obstructions. Indefinite repetition remains open.
 
 ## Validation
 

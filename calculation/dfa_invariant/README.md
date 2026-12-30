@@ -1,6 +1,6 @@
 # SAT synthesis of regular (DFA) invariants for reverse-and-add
 
-Format (soundness: PAPER PROOF, as in `results/AgentN04FoldedRegularInvariant.md`, `results/N09FoldedRationalInvariant.md`):
+Format (soundness: PAPER PROOF, as in `results/AgentN04FoldedRegularInvariant.md`, `results/automata/regular-invariants/folded-rational-transducer.md`):
 a DFA A over folded pair words (outer pair first; end letter `E` for even length, `C_v` for an odd centre 2v) is a
 certificate if (closure) every valid w in L(A) has F(w) = fold(T(n)) in L(A), (safety) T(n) is never a palindrome for
 valid w in L(A), (nonempty) L(A) has a valid word.  Then T(n0) is a base-b Lychrel number for any n0 with fold(n0) in L(A).
