@@ -1,0 +1,43 @@
+<!-- ROOT95_LATEST_170_BEGIN -->
+## Latest Root95: width-aware low-prefix search and SAME high-branch refinement
+
+**P196 remains OPEN. All new mathematical target sources below remain SOURCE_ONLY_UNCOMPILED. Source/static review counts are not Lean compilation receipts.**
+
+### Physical boundary gap fixed in the search model
+
+The plain original4 frontier is preserved in [9d4cbd8b](https://github.com/taco-jpg/p196-algorithm/tree/9d4cbd8b7553828b8a2cfe90ef7f6202a4295315/research/checkpoints/actual196-s9-low-two-four-prefix-return-search/batch002):41776 complete rows, all new row equalities in Lean, exact queue/cursor/parents, reversible base19 data. A27-edge graph path reaches [6,13,13,6], but its final edge is [13,7,7,14]←NG[6,13,13,6]. NG preserves width; the preceding13/14 word violates width4 reflection. This is not an actual-orbit counterexample. The graph path and explicit reflection contradiction are preserved in `lean/BoundaryObstruction.lean.txt`.
+
+Root now tracks exact widths4..8 plus width>=9. Small source widths determine the entire symmetric column list, so exact original weighted value and successor digits filter each edge. A growth edge from class>=9 retains both predecessor8 and>=9. All original4 rows are reused before any inverse call. Latest remotely returned [width-batch005 59d52172](https://github.com/taco-jpg/p196-algorithm/tree/59d52172a6c47df21ec6fdefc5506c8bd99a8b79/research/checkpoints/actual196-s9-low-two-width-aware-search/width-batch005) contains47776 rows and queue129032/cursor106757, with no actual-width4 boundary or R4 return. This is conditional research, not a complete certificate or root exclusion.
+
+Two shared runtime resets are explicit: first16000 unpublished rows were recovered before56bdc676; later28000 unpublished width-search rows plus a pure in-flight continuation were lost. Compact numeric working state and small remote deltas now preserve each batch. **Zero previously saved inverse rows were recomputed.** No new original9/10 inverses are part of this lane.
+
+### Exact all-clock and small-width source interfaces
+
+[Actual width4 5b297cbd](https://github.com/taco-jpg/p196-algorithm/commit/5b297cbd3dcfc43b16fcb99ffb5fd7bf3206537d), source4242/6a6ab72378771eb8fe0233bd53c5911c2a51691c, audit526/d4cd0afaa517c20a651ab6e1f7aeaa0c8bca69b3, has full270-byte/three-caller `actual196_width_four_prefix_cases`. For the SAME supplied actual Canonical map at width4, the complete four-column list is [6,13,13,6] or [13,7,7,13]. Accepted numeric196_width_bounds gives k≤5; the accepted early orbit and canonical_unique supply the exact cases. Two accepted providers, zero pending imports. Author60/0; distinct [1c7f9b56](https://github.com/taco-jpg/p196-algorithm/commit/1c7f9b561f990a1ef6b12deef803c6cbb48b9016) is95/0 fresh/returned,21 whole files.
+
+[Physical guards8dda6b58](https://github.com/taco-jpg/p196-algorithm/commit/8dda6b584732b55565287989420d20ef46af0274), source4178/75fd9092df0e8937ab88e0b91736302196601f32, audit2516/a4b9ead63729dd2e505037e3eb5fa009af809daa, directly reuse accepted columnSum_symmetric and odd_center_input. At width4, p0=p3 and p1=p2; width5 gives p1=p3 and even p2; width6 gives p2=p3; width7 gives even p3. Thus [10,1,17,0] and [10,10,8,0] require ownW≥7, and [10,1,17,9] requires ownW≥8. No Canonical/orbit/digit-bound premise is added to the generic identity. Three accepted providers/zero pending; author73/0,21 whole files; distinct review pending.
+
+[Full-column bridge3acce778](https://github.com/taco-jpg/p196-algorithm/commit/3acce778df80c4ceb6adf4da4c92b36402200d18), source2624/283d87950304c88f1cb670540562fbf7f1ef1ed0, audit1279/ce9e30cb1d890fb113afad52ef7efb5ef5685efd, gives the full314-byte/seven-caller `actual_four_prefix_small_width_step_value`. For Canonical n d L with4≤L≤8 and supplied prefix p, it retains all pointwise columns and proves original step n=fourPrefixStepValue p L. Reflection reconstructs remaining indices; accepted FoldedDecimal.step_eq_word_value is applied directly. One accepted Foundation provider/zero pending; author74/0,16 whole files. Receiver is continuing a finite digit-witness checker and successor uniqueness bridge; no new decimal dynamics or native acceptance is assumed.
+
+### Preserved SAME R4 and high-history progress
+
+The three low cuts remain [fd0c0e4a](https://github.com/taco-jpg/p196-algorithm/commit/fd0c0e4ab1610eac94992df4a1fe01ea4fd6e3d8), source8590/053f4651e818bd782dfbe3e7f85797088eea9c84, audit3231/5d47359165026c1736d3e59e6f3f58a952a04a61: actual ownW≥4 prefix4 in {[10,1,8,0],[10,10,17,0],[10,10,17,9]} implies False. Pure73-node/rank8 original4 certificate; five accepted providers/zero pending. Author26/0; genuine12-node delta review50df6b77 is58/0, reusing M191's old61 reviewb8431c62/262 without replay.
+
+[SAME R4 six→three7a8c96d8](https://github.com/taco-jpg/p196-algorithm/commit/7a8c96d8397016d82b47711d0d5536545daccb3b), source6110/0af67850fc86541b114dcdaeddce557d005921e9, audit7840/073288eff4b9fceb0ecddc27d0231403f8f14cd0, retains all42 original tuple fields, the full2168-byte parent declaration, SAME z/L/k−4, explicit forgetting theorem and all8 high pairs. Survivors are exactly **[10,1,17,0], [10,1,17,9], [10,10,8,0]**. The last word remains open; no six→two claim. Author88/0; independent [e40a6718](https://github.com/taco-jpg/p196-algorithm/commit/e40a67189873ce3fe7aaa4295a5148e95fca32a5) is127/0,13 whole files, reusing prior52/58 reviews.
+
+M193 [eight-step high parent41042e9f](https://github.com/taco-jpg/p196-algorithm/commit/41042e9fe9d12c2b0f49e3b50d1c9565593358fb), source13163/9fd2c0fd020b9f4af1f26c91d52370e2e1e95799, audit2077/dc205283d1b32440b3685acee43600cd3078af7a, keeps the supplied ownW≥7 [5,12,11,3], all8 SAME maps, final t−8/J and W=J+3, with [10,9,2+b], b<2. Author243/0;128 accepted+4 pending; M191 is reviewing this exact parent.
+
+The SAME refinement [a78fc1b5](https://github.com/taco-jpg/p196-algorithm/commit/a78fc1b533c8a605299df732c4b0805bc498ed0b), source8930/e364a4c2ef2e54f4ab71e47792aaee6844fabc93, audit3666/1710cd809b5f7da953156b7fa3b2a444e5929c7f, retains the entire762-byte parent and identical eight witnesses, forces b=1, and keeps correlated final fourths4/13 from previous fourth7, or5/14 from previous fourth8. Author111/0,22 whole files;128 accepted+5 pending. Accepted OriginalEZero's1093 fourth6/7/15/16 guard is correctly recorded as inapplicable. No whole high-family exclusion or recurrence is claimed. M193 retains this four-word family; Root retains only its distinct low10,1 family.
+
+Earlier SAME1183d18c42e/cd6d08d4-93, profile7 tenth0/1 source6931a44c/f0cd45a8-858, original10 batch0058e66c8f3 (30364 rows,95 closed/118 open) and common-width885146b4/6a10bf88-2086 remain unchanged. Short sources generic12,8 (2d5b057a/peer4c6d86c9-99), high-chain (d1e34683/peerd4d9e309-128), and zero-second (4a9b748a/author293) retain their precise own-width scope and pending native status.
+
+### Concrete compiler blockers and repairs
+
+Current owner [8231838594](https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8231838594) reviewed exact59 successor6c9eecb8 and identified two deployment blockers: the old project-native311 route is occupied by Native60, and six source-import metadata locations omit literal `Lean`. M191's [0c6f2a06](https://github.com/taco-jpg/p196-algorithm/commit/0c6f2a0698ad65e4ab89123bcf8542893b09d2b9) fixes those exact six imports and dependent pins (51 JSON edits, one entry constant),65/0 fresh/returned,33 whole files. Source76d, five accepted pairs, eight core identities, limits and two reports remain literal. Owner Runtime prepares a separate Stock5 adapter from accepted Stock4bf33. No76d selection, invocation or provider recertification is claimed.
+
+Root's [f3eb57b6](https://github.com/taco-jpg/p196-algorithm/commit/f3eb57b6988b51865d052c4cd4c5a3d4f3d5d30a) remains a qualified108/0 exact-delta review, not a deployment-readiness or Python-execution claim. Its19 current small files reconstruct the prior bodies; the owner findings remain explicit. SAME [8227345271](https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8227345271) contains the repaired delivery.
+
+Fresh CP498[b8b07d79](https://github.com/taco-jpg/p196-algorithm/commit/b8b07d7948b00162d942ca2191c939da6bbce16c) records Native60 terminal failure and pending copy-only custody for its72 original dispositions. No new acceptance or reentry is inferred. Accepted Original59 baseline1038/global710 remains unchanged. Root does not touch the paused live-ref/path-retirement scope.
+
+The preceding checkpoint record is retained below.
+<!-- ROOT95_LATEST_170_END -->
