@@ -1,0 +1,165 @@
+import Lean
+import P196.Actual196NongrowthAdjacency.EighteenNineSixFourthSelection
+
+/-! SOURCE_ONLY_UNCOMPILED.
+The surviving actual [18,9,6,4] row has fifth at most15.
+If its SAME growing output has fifth at least10, the source fifth is
+6,7,8,9,or15; the output fifth is at most14. No surviving arm is
+claimed to occur, and this is not an exclusion of the entire a=0 branch.
+-/
+namespace P196.Actual196NongrowthAdjacency.EighteenNineSixFourFifthSelection
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection SevenColumn Direct196Overflow
+open Actual196FourteenSourceEighteenZeroReturn
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+macro "c0Selected[" n:ident "]" : term => do
+  let supplier := `P196.Actual196NongrowthAdjacency.EighteenNineSixFourthSelection
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (supplier ++ n.getId))).raw⟩
+
+macro "c0Gap[" n:ident "]" : term => do
+  let supplier := `P196.Direct196Overflow.ZeroGapASecondActual
+  let declNamespace := `Direct196Overflow.ZeroGapASecondActual
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier (declNamespace ++ n.getId))).raw⟩
+
+private theorem previous_five
+    (k W : Nat) (d : Nat → Nat) (hW : 6≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (p : List Nat) (word : wordPrefix (columnSum d W) 5=p) :
+    ∃ e K, Canonical (orbit 196 (k-1)) e K ∧
+      Admissible K (columnSum e K) ∧ 5≤K ∧
+      nextWidth (columnSum e K) K=W ∧
+      (∀ i, i<W → nextColumns (columnSum e K) K i=columnSum d W i) ∧
+      wordPrefix (columnSum e K) 5 ∈ prefixPredecessors p := by
+  have clock := actual_width_four_positive k W d (by omega) can
+  obtain ⟨e,K,he,width,join⟩ := ZeroGapASecondActual.previous_columns k W d clock can
+  let q := columnSum e K
+  have ad : Admissible K q := canonical_admissible _ _ _ he
+  change nextWidth q K=W at width
+  have maximum : nextWidth q K≤K+1 := by
+    unfold nextWidth
+    split <;> omega
+  have room : 5≤K := by omega
+  have image := (c0Gap[prefix_congr] (nextColumns q K) (columnSum d W)
+    W 5 (by omega) join).trans word
+  have member := actual_mem_prefixPredecessors q K 5 ad (by decide) room
+  rw [image] at member
+  exact ⟨e,K,he,ad,room,width,join,member⟩
+
+private theorem nine_four_thirteen_one_eighteen_impossible
+    (k W : Nat) (d : Nat → Nat) (hW : 6≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 5=[9,4,13,1,18]) : False := by
+  obtain ⟨_e,_K,_he,_ad,_room,_width,_join,member⟩ :=
+    previous_five k W d hW can [9,4,13,1,18] word
+  have computed : prefixPredecessors [9,4,13,1,18]=[] := by decide
+  rw [computed] at member
+  cases member
+
+theorem actual196_eighteen_nine_six_four_fifth_le_fifteen
+    (k W : Nat) (d : Nat → Nat) (hW : 4≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[18,9,6,4]) :
+    columnSum d W 4≤15 := by
+  let q := columnSum d W
+  obtain ⟨q0,q1,q2,q3⟩ := c0Selected[entries] q 18 9 6 4 word
+  have ad : Admissible W q := canonical_admissible _ _ _ can
+  have room7 : 7≤W := c0Selected[separated_fourth_width] q W ad hW
+    (by omega) (by omega) (by omega)
+  have bound : q 4≤18 := ad.2.2.1 4 (by omega)
+  by_cases small : q 4≤15
+  · exact small
+  have extendedWord : wordPrefix q 5=[18,9,6,4,q 4] := by
+    change [q 0,q 1,q 2,q 3,q 4]=[18,9,6,4,q 4]
+    rw [q0,q1,q2,q3]
+  obtain ⟨e,K,he,_sourceAd,_room,width,_join,member⟩ :=
+    previous_five k W d (by omega) can [18,9,6,4,q 4] extendedWord
+  by_cases h18 : q 4=18
+  · have computed : prefixPredecessors [18,9,6,4,18]=[] := by decide
+    rw [h18,computed] at member
+    cases member
+  · have options : q 4=16 ∨ q 4=17 := by omega
+    have computed : prefixPredecessors [18,9,6,4,q 4]=[[9,4,13,1,18]] := by
+      rcases options with h16 | h17
+      · rw [h16]
+        decide
+      · rw [h17]
+        decide
+    have selected : wordPrefix (columnSum e K) 5=[9,4,13,1,18] := by
+      simpa only [computed,List.mem_singleton] using member
+    have maximum : nextWidth (columnSum e K) K≤K+1 := by
+      unfold nextWidth
+      split <;> omega
+    exact False.elim (nine_four_thirteen_one_eighteen_impossible
+      (k-1) K e (by omega) he selected)
+
+private theorem fifth_scalar
+    (v b h s : Nat) (hv : v≤15) (hb : b≤1)
+    (hh : h=(v+b)/10) (he : s=v%10+(4+h)%10) (hs : 10≤s) :
+    (v=6 ∨ v=7 ∨ v=8 ∨ v=9 ∨ v=15) ∧
+      s≤14 ∧ (v=15 → s=10) := by
+  have computed : ∀ i : Fin 16, ∀ j : Fin 2,
+      10≤i.val%10+(4+(i.val+j.val)/10)%10 →
+      (i.val=6 ∨ i.val=7 ∨ i.val=8 ∨ i.val=9 ∨ i.val=15) ∧
+        i.val%10+(4+(i.val+j.val)/10)%10≤14 ∧
+        (i.val=15 → i.val%10+(4+(i.val+j.val)/10)%10=10) := by decide
+  have exactCase := computed ⟨v,by omega⟩ ⟨b,by omega⟩
+  change 10≤v%10+(4+(v+b)/10)%10 →
+    (v=6 ∨ v=7 ∨ v=8 ∨ v=9 ∨ v=15) ∧
+      v%10+(4+(v+b)/10)%10≤14 ∧
+      (v=15 → v%10+(4+(v+b)/10)%10=10) at exactCase
+  rw [← hh,← he] at exactCase
+  exact exactCase hs
+
+theorem actual196_eighteen_nine_six_four_growing_fifth_selection
+    (k W : Nat) (d : Nat → Nat) (hW : 4≤W)
+    (can : Canonical (orbit 196 k) d W)
+    (word : wordPrefix (columnSum d W) 4=[18,9,6,4])
+    (grow : carry (columnSum d W) W=1)
+    (lower : 10≤nextColumns (columnSum d W) W 4) :
+    (columnSum d W 4=6 ∨ columnSum d W 4=7 ∨ columnSum d W 4=8 ∨
+      columnSum d W 4=9 ∨ columnSum d W 4=15) ∧
+      nextColumns (columnSum d W) W 4≤14 ∧
+      (columnSum d W 4=15 → nextColumns (columnSum d W) W 4=10) := by
+  let q := columnSum d W
+  obtain ⟨q0,q1,q2,q3⟩ := c0Selected[entries] q 18 9 6 4 word
+  have ad : Admissible W q := canonical_admissible _ _ _ can
+  have room7 : 7≤W := c0Selected[separated_fourth_width] q W ad hW
+    (by omega) (by omega) (by omega)
+  have bound : q 4≤15 :=
+    actual196_eighteen_nine_six_four_fifth_le_fifteen k W d hW can word
+  have low1 : carry q 1=1 := by
+    change (q 0+0)/10=1
+    rw [q0]
+  have low2 : carry q 2=1 := by
+    change (q 1+carry q 1)/10=1
+    rw [q1,low1]
+  have low3 : carry q 3=0 := by
+    change (q 2+carry q 2)/10=0
+    rw [q2,low2]
+  have low4 : carry q 4=0 := by
+    change (q 3+carry q 3)/10=0
+    rw [q3,low3]
+  have reflected : q (W-4)=4 := by
+    have symm := ad.2.2.2.1 3 (by omega)
+    have index : W-1-3=W-4 := by omega
+    rw [index] at symm
+    exact symm.symm.trans q3
+  have emission : nextColumns q W 4=q 4%10+(4+carry q (W-4))%10 := by
+    have h := folded_emission_overflow q W 4 (by omega) grow
+    have inner : W-4<W := by omega
+    simpa only [extended,if_pos inner,output,reflected,low4,Nat.add_zero] using h
+  have high : carry q (W-4)=(q 4+carry q (W-5))/10 :=
+    c0Upper[high_transition] q W 4 ad (by omega)
+  have bit := carry_bounded q W ad.2.2.1 (W-5) (Nat.sub_le W 5)
+  exact fifth_scalar (q 4) (carry q (W-5)) (carry q (W-4))
+    (nextColumns q W 4) bound bit high emission lower
+
+end P196.Actual196NongrowthAdjacency.EighteenNineSixFourFifthSelection
+
+#print axioms P196.Actual196NongrowthAdjacency.EighteenNineSixFourFifthSelection.actual196_eighteen_nine_six_four_fifth_le_fifteen
+#print axioms P196.Actual196NongrowthAdjacency.EighteenNineSixFourFifthSelection.actual196_eighteen_nine_six_four_growing_fifth_selection
