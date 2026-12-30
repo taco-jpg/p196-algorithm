@@ -27,8 +27,35 @@ jobs:
           base=$(git rev-parse FETCH_HEAD)
           git checkout --detach "$base"
           git sparse-checkout disable
-          if ! git apply --index --3way "$RUNNER_TEMP/cleanup.patch"; then
+          if ! git apply --index --3way --exclude=sprint/README.md "$RUNNER_TEMP/cleanup.patch"; then
             python3 -B "$RUNNER_TEMP/merge-cleanup-preservation.py"
+          fi
+          if [ -f sprint/README.md ]; then
+            previous=$(git rev-parse HEAD:sprint/README.md)
+            case "$previous" in
+              721753a92eb25f150929e074356bf8cbb11277e3|73482ee8d73f3134005bf96a491496dea59fa878) ;;
+              *) printf 'Unexpected sprint navigation update %s\\n' "$previous"; exit 1;;
+            esac
+            git rm -- sprint/README.md
+            python3 - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          previous = subprocess.check_output(['git', 'rev-parse', 'HEAD:sprint/README.md']).decode().strip()
+          nav = Path('calculation/earlier-computations.md')
+          if previous == '73482ee8d73f3134005bf96a491496dea59fa878':
+              raw = nav.read_text()
+              receipt = "\nThe [previous topic index](https://github.com/taco-jpg/p196-algorithm/blob/b1f642e50d8bb5348633f5dab31619fb0d76a546/sprint/README.md) records the same packages under their historical paths.\n"
+              assert receipt not in raw
+              nav.write_text(raw.rstrip() + '\n' + receipt)
+              manifest = Path('docs/audit/preservation_changes.json')
+              ledger = json.loads(manifest.read_text())
+              rows = [entry for entry in ledger['changes'] if entry['path'] == 'sprint/README.md']
+              assert len(rows) == 1 and rows[0]['current_path'] == str(nav)
+              rows[0]['current_sha256'] = hashlib.sha256(nav.read_bytes()).hexdigest()
+              rows[0]['reason'] += ' The last pre-move navigation is archived by exact Git blob.'
+              manifest.write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + '\n')
+              subprocess.run(['git','add','--',str(nav),str(manifest)], check=True)
+          PY
           fi
           test -z "$(git ls-files -- sprint)"
           python3 - <<'PY'
