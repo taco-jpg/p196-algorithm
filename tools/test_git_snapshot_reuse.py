@@ -27,6 +27,9 @@ class SnapshotTests(unittest.TestCase):
         (folder / "one").write_bytes(b"a\x00b")
         (folder / "two").write_bytes(b"a\x00b")
         (folder / "empty").write_bytes(b"")
+        # Git records executable status, not the caller's umask-specific mode.
+        for name in ("one", "two", "empty"):
+            (folder / name).chmod(0o644)
         (folder / "executable").write_text("#!/bin/sh\n")
         (folder / "executable").chmod(0o755)
         self.git("add", ".")
@@ -51,6 +54,18 @@ class SnapshotTests(unittest.TestCase):
             self.assertEqual(f.stat().st_mode & 0o777, restored.stat().st_mode & 0o777)
         with self.assertRaises(ValueError):
             tool.restore(self.repo, self.doc, target)
+
+    def test_restore_uses_committed_mode_not_worktree_permissions(self):
+        source = self.repo / "snapshot" / "one"
+        source.chmod(0o600)
+        target = self.base / "committed-mode"
+        tool.restore(self.repo, self.doc, target)
+        self.assertEqual(source.stat().st_mode & 0o777, 0o600)
+        restored = target / "snapshot" / "one"
+        self.assertEqual(restored.stat().st_mode & 0o777, 0o644)
+        self.assertEqual(source.read_bytes(), restored.read_bytes())
+        self.assertEqual((target / "snapshot" / "executable").stat().st_mode & 0o777,
+                         0o755)
 
     def test_corrupt_inventory_pin_fails(self):
         for key, value in [("inventory_sha256", "0"*64), ("source_tree", "0"*40),

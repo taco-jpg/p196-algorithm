@@ -73,6 +73,26 @@ class EvidencePackTests(unittest.TestCase):
             self.cli("pack", self.base / "again", *self.args)
             self.assertEqual(self.manifest.read_bytes(), (self.base / "again/manifest.json").read_bytes())
 
+    def test_pack_accepts_payloads_before_or_after_options(self):
+        options = self.args[:-1]
+        for index, arguments in enumerate([
+                ["data/sample.bin", *options],
+                [*options, "data/sample.bin"]]):
+            with self.subTest(order=index):
+                destination = self.base / ("ordered-" + str(index))
+                result = self.cli("pack", destination, *arguments)
+                self.assertTrue(result["payload_verified"])
+                manifest = json.loads((destination / "manifest.json").read_text())
+                self.assertEqual([row["path"] for row in manifest["files"]],
+                                 ["data/sample.bin"])
+
+    def test_pack_unknown_option_fails_before_source_lookup(self):
+        with patch.object(ep.subprocess, "check_output") as source_lookup:
+            self.cli("pack", self.package, *self.args,
+                     "--unrecognized-option", "value", fail=True)
+        source_lookup.assert_not_called()
+        self.assertFalse(self.package.exists())
+
     def test_explicit_empty_markers_restore_without_asset(self):
         (self.root / "native.started.json").touch()
         (self.root / "stderr.log").touch()

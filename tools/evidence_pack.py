@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import urllib.request
 from contextlib import contextmanager, nullcontext
@@ -284,7 +285,14 @@ def main(argv=None):
             source.add_argument("--objects", type=Path, help="offline package objects directory")
             source.add_argument("--github", action="store_true", help=f"read {REPO} release assets")
 
-    args = parser.parse_args(argv)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "pack":
+        # The flat pack parser supports payloads before or after its options.
+        # argparse cannot use intermixed parsing on the parent subparser tree.
+        args = create.parse_intermixed_args(argv[1:])
+        args.action = "pack"
+    else:
+        args = parser.parse_args(argv)
     try:
         if args.action == "pack":
             with fresh_directory(args.destination) as stage:
