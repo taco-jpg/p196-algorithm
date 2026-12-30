@@ -1,0 +1,110 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Every actual [2,1,14,12+C] row, C<2 and width at least6, has fifth
+coefficient at least7+C. The existing mode history supplies one SAME
+predecessor. Its growing branch uses the accepted output bound directly.
+No fifth, suffix, clock, or extra occurrence premise is introduced.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196FourteenSourceEighteenOneGrowingModes
+
+namespace Direct196Nongrowth.COneNineTwoOneFourteenFifthLower
+
+macro "twoOneFourteenBase[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem source_fourth_low
+    (C R : Nat) (cBit : C < 2) (rBit : R < 2) :
+    (8+C+9*R)/10 = R := by
+  omega
+
+theorem actual_two_one_fourteen_fifth_lower
+    (t L C : Nat) (d : Nat → Nat)
+    (fit : 6 ≤ L) (cBit : C < 2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 4 = [2,1,14,12+C]) :
+    7+C ≤ columnSum d L 4 := by
+  let s := columnSum d L
+  have s0 : s 0 = 2 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have s1 : s 1 = 1 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have s2 : s 2 = 14 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have s3 : s 3 = 12+C := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have firstFour : wordPrefix s 4 = [2,1,14,12+C] := by
+    change [s 0,s 1,s 2,s 3] = _
+    rw [s0,s1,s2,s3]
+  have terminal : TwoOneTerminalCases 1 C s := Or.inr ⟨rfl,Or.inr firstFour⟩
+  obtain ⟨e,K,canE,nextE,mapE,mode⟩ :=
+    actual_two_one_mode_history t L 1 C d (Nat.le_trans (by decide) fit) cBit can terminal
+  let q := columnSum e K
+  have adQ : Admissible K q := canonical_admissible _ _ _ canE
+  have edge : PhysicalStep q s K L := ⟨nextE.symm,fun i hi => (mapE i hi).symm⟩
+  have qBits := carry_bounded q K adQ.2.2.1
+  rcases mode with ng | growing
+  · obtain ⟨_width,_mode,_,oldCases⟩ := ng
+    rcases oldCases with wrong | matched
+    · exact Nat.noConfusion wrong.1
+    · have wrongThird : s 2 = 9 :=
+        congrArg (fun xs : List Nat => xs.getD 2 0) matched.2.1
+      exact False.elim ((by decide : (14 : Nat) ≠ 9) (s2.symm.trans wrongThird))
+  · obtain ⟨width,modeQ,casesQ⟩ := growing
+    have fitQ : 5 ≤ K := Nat.le_of_succ_le_succ
+      (show 6 ≤ K+1 from by rw [width]; exact fit)
+    have indexQ (i : Nat) (hi : i ≤ 4) : i < K :=
+      Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 4 < 5) fitQ)
+    rcases casesQ with wrong | matched
+    · exact Nat.noConfusion wrong.1
+    · rcases matched.2 with nine | four
+      · have q0 : q 0 = 11 := congrArg (fun xs : List Nat => xs.getD 0 0) nine
+        have q1 : q 1 = 9 := congrArg (fun xs : List Nat => xs.getD 1 0) nine
+        have q2 : q 2 = 9 := congrArg (fun xs : List Nat => xs.getD 2 0) nine
+        have lowOne : carry q 1 = 1 := by change (q 0+0)/10=1; rw [q0]
+        have lowTwo : carry q 2 = 1 := by change (q 1+carry q 1)/10=1; rw [q1,lowOne]
+        have third : s 2 = (q 2+carry q 2)%10+(q 1+carry q (K-2))%10 :=
+          twoOneFourteenBase[g_cell] q s K L 2 adQ edge (by decide) (indexQ 2 (by decide)) modeQ
+        rw [s2,q2,lowTwo,q1] at third
+        exact False.elim (twoOneFourteenBase[terminal_nine_source_third_impossible]
+          (carry q (K-2))
+          (Nat.lt_succ_of_le (qBits (K-2) (Nat.sub_le K 2))) third)
+      · obtain ⟨R,_n,rBit,_nBit,four,_port⟩ := four
+        have q0 : q 0 = 11 := congrArg (fun xs : List Nat => xs.getD 0 0) four
+        have q1 : q 1 = 9 := congrArg (fun xs : List Nat => xs.getD 1 0) four
+        have q2 : q 2 = 4 := congrArg (fun xs : List Nat => xs.getD 2 0) four
+        have q3 : q 3 = 8+C+9*R := congrArg (fun xs : List Nat => xs.getD 3 0) four
+        have lowOne : carry q 1 = 1 := by change (q 0+0)/10=1; rw [q0]
+        have lowTwo : carry q 2 = 1 := by change (q 1+carry q 1)/10=1; rw [q1,lowOne]
+        have lowThree : carry q 3 = 0 := by change (q 2+carry q 2)/10=0; rw [q2,lowTwo]
+        have fourth : s 3 = (q 3+carry q 3)%10+(q 2+carry q (K-3))%10 :=
+          twoOneFourteenBase[g_cell] q s K L 3 adQ edge (by decide) (indexQ 3 (by decide)) modeQ
+        rw [s3,q3,lowThree,q2,Nat.add_zero] at fourth
+        have farThree : carry q (K-3) = R :=
+          twoOneFourteenBase[terminal_fourteen_far_three] C R (carry q (K-3)) cBit rBit
+            (Nat.lt_succ_of_le (qBits (K-3) (Nat.sub_le K 3))) fourth
+        have reflected : carry q (K-3) = (q 3+carry q (K-4))/10 :=
+          twoOneFourteenBase[reflected_cell] q K 3 adQ (indexQ 3 (by decide))
+        rw [farThree,q3] at reflected
+        have fifth : s 4 = (q 4+carry q 4)%10+(q 3+carry q (K-4))%10 :=
+          twoOneFourteenBase[g_cell] q s K L 4 adQ edge (by decide) (indexQ 4 (by decide)) modeQ
+        have lowFour : carry q 4 = R := by
+          change (q 3+carry q 3)/10 = R
+          rw [q3,lowThree,Nat.add_zero]
+          exact source_fourth_low C R cBit rBit
+        rw [q3,lowFour] at fifth
+        have bounds :=
+          Actual196BSecondNongrowingRootOneGrowingRestriction.growing_output_bounds
+            (8+C) R (s 4) (q 4) (carry q (K-4)) rBit
+            (Nat.lt_succ_of_le (qBits (K-4) (Nat.sub_le K 4)))
+            reflected.symm fifth
+        have successorBound : (7+C)+1 ≤ s 4+1 :=
+          (Nat.succ_add 7 C) ▸ bounds.1
+        exact Nat.le_of_succ_le_succ successorBound
+
+end Direct196Nongrowth.COneNineTwoOneFourteenFifthLower

@@ -1,0 +1,48 @@
+(function check(I,U){
+ const checks=[],ck=(id,pass,evidence)=>checks.push({id,pass:!!pass,evidence});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const identity=(k,b)=>{ck(k+".git",U.git(b.raw)===b.pin.blob,b.pin.blob);ck(k+".bytes",U.bytes(b.raw)===b.pin.bytes,b.pin.bytes);ck(k+".sha256",U.sha256(b.raw)===b.pin.sha256,b.pin.sha256);};
+ for(const[k,b]of Object.entries(I))identity("input."+k,b);
+ const old=I.old.raw,cur=I.selected.raw,audit=I.audit.raw,A=JSON.parse(I.api.raw),H=JSON.parse(I.author_handoff.raw),R=JSON.parse(I.receipt.raw);
+ const before="    simpa only [Nat.reduceAdd,lowFour] using emitted\n";
+ const after="    have lowFourW : carry W 4 = 1 := lowFour\n    change D 4 = (W 4+carry W 4)%10+(W 4+carry W (K-5))%10 at emitted\n    rw [lowFourW] at emitted\n    exact emitted\n";
+ const offset=old.indexOf(before);
+ ck("one_exact_private_span",old.split(before).length===2&&cur.split(after).length===2,{offset,before,after});
+ ck("whole_forward",old.slice(0,offset)+after+old.slice(offset+before.length)===cur,{selected:I.selected.pin});
+ ck("whole_inverse",cur.slice(0,offset)+before+cur.slice(offset+after.length)===old,{historical:I.old.pin});
+ ck("unmodified_prefix",cur.slice(0,offset)===old.slice(0,offset),{bytes:U.bytes(old.slice(0,offset))});
+ ck("unmodified_suffix",cur.slice(offset+after.length)===old.slice(offset+before.length),{bytes:U.bytes(old.slice(offset+before.length))});
+ function decls(raw){const m=[...raw.matchAll(/^(private )?(def|theorem) (\w+)/gm)];return Object.fromEntries(m.map((x,i)=>{let e=i+1<m.length?m[i+1].index:raw.indexOf("\nend ",x.index);if(e<0)e=raw.length;const text=raw.slice(x.index,e).trimEnd(),k=text.indexOf(":=");return[x[3],{text,header:text.slice(0,k).trimEnd(),private:!!x[1],kind:x[2]}];}));}
+ const O=decls(old),N=decls(cur);
+ ck("declaration_inventory_literal",eq(Object.keys(O),Object.keys(N)),Object.keys(N));
+ for(const[n,d]of Object.entries(O)){ck("header."+n,N[n].header===d.header,{private:d.private,kind:d.kind});if(n!=="h_one_nongrowing_impossible")ck("whole_declaration."+n,N[n].text===d.text,{literal:true});}
+ ck("only_private_body_changed",O.h_one_nongrowing_impossible.private&&N.h_one_nongrowing_impossible.private&&Object.keys(O).filter(n=>O[n].text!==N[n].text).join()==="h_one_nongrowing_impossible",{changed:["h_one_nongrowing_impossible"]});
+ ck("source_imports_options_literal",old.slice(0,old.indexOf("private theorem"))===cur.slice(0,cur.indexOf("private theorem")),{same_imports_macro_options:true});
+ ck("no_new_assumption_or_bypass",!/\b(sorry|admit|axiom|native_decide|maxHeartbeats|maxRecDepth)\b/.test(cur),{caps_or_axioms_added:false});
+ ck("audit_exact_old_API",A.complete_inputs.audit.raw===audit&&H.audit.blob===I.audit.pin.blob,{audit:I.audit.pin});
+ ck("public_count",H.interfaces.length===2&&eq(H.interfaces.map(x=>x.full_explicit_inputs),[6,7]),{full:[6,7]});
+ const squeeze=s=>s.replace(/\s+/g," ").trim();
+ const starts=[...audit.matchAll(/^example\b/gm)].map(x=>x.index),examples=starts.map((s,i)=>audit.slice(s,i+1<starts.length?starts[i+1]:audit.indexOf("\n#check",s)).trim());
+ for(let i=0;i<H.interfaces.length;i++){const p=H.interfaces[i],e=examples[i],j=e.indexOf(":=");
+  ck("public."+p.name+".header",N[p.name].header===p.complete_header,{full:p.full_explicit_inputs});
+  ck("public."+p.name+".body_literal",N[p.name].text===O[p.name].text,{literal:true});
+  ck("public."+p.name+".audit",squeeze(e.slice(0,j))===squeeze(p.complete_header.replace("theorem "+p.name,"example"))&&e.slice(j+2).trim()===p.ordered_application,{example:e});
+ }
+ ck("predicate_whole_literal",N.HighIncomingProfileData.text===O.HighIncomingProfileData.text,{inputs:5,retains:"whole incoming data, whole scalar profile, SAME stored w/K, h=0 nongrowing and every growing alternative"});
+ ck("audit_predicate5",audit.includes("#check (HighIncomingProfileData :\n  Nat → Nat → Nat → Nat → (Nat → Nat) → Prop)"),{arity:5});
+ ck("audit_axioms_literal",eq([...audit.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),H.interfaces.map(x=>x.name)),{queries:2});
+ const owner=A.owning_declarations.find(x=>x.name==="HighNongrowingPredecessor"),CO=decls(I.current_owner.raw);
+ ck("owner_literal_prior_API",A.complete_inputs.high_source.raw.includes(owner.raw),{pin:owner.owner});
+ ck("owner_literal_current_API",CO.HighNongrowingPredecessor.text===owner.raw.trimEnd(),{pin:I.current_owner.pin});
+ ck("selected_current_owner",I.current_owner.pin.blob==="5f61c75136bee526cd17b44ec7d347fd4c834df2",{whole_public_predicate_unchanged:true});
+ ck("supplied_low_four_direction",owner.raw.includes("DecimalDigits.carry (columnSum w K) 4 = 1")&&N.h_one_nongrowing_impossible.text.includes("⟨mode,_width,front,_lowOne,_lowTwo,_lowThree,lowFour,"),{direction:"carry (columnSum w K) 4 = 1"});
+ ck("local_word_identity",N.h_one_nongrowing_impossible.text.includes("let W := columnSum w K")&&N.h_one_nongrowing_impossible.text.includes("let D := columnSum d L"),{aliases:["W","D"]});
+ ck("emission_helper_literal",N.ng_cell.text===O.ng_cell.text&&N.ng_cell.header.includes("r i = (q i + carry q i) % 10 +\n      (q i + carry q (L-(i+1))) % 10"),{instantiation:"q=W, r=D, L=K, M=L, i=4"});
+ ck("change_only_definitional_index",after.includes("change D 4 = (W 4+carry W 4)%10+(W 4+carry W (K-5))%10 at emitted"),{index:"K-(4+1) definitionally K-5"});
+ ck("directed_alias_rewrite",after.includes("have lowFourW : carry W 4 = 1 := lowFour")&&after.includes("rw [lowFourW] at emitted\n    exact emitted"),{no_substitution_of_word_or_witness:true});
+ ck("actual_compile_receipt",R.status==="failed"&&R.returncode===1&&R.log_bytes===I.log.pin.bytes&&R.log_sha256===I.log.pin.sha256&&R.wall_seconds_limit===1200,{elapsed_seconds:R.elapsed_seconds,returncode:R.returncode,wall_seconds_limit:R.wall_seconds_limit});
+ ck("actual_diagnostic_single_join",I.log.raw.includes(".lean:262:4: error: type mismatch")&&I.log.raw.includes("D 4 = (W 4 + carry W 4) % 10")&&I.log.raw.includes("D 4 = (W 4 + 1) % 10")&&I.log.raw.split("error:").length===2,{log:I.log.pin});
+ ck("strict_command_unchanged",R.command.includes("-DwarningAsError=true")&&R.command.includes("-DautoImplicit=false")&&R.command.includes("-DElab.async=false")&&R.command.includes("-j1"),{command:R.command});
+ const inverse={offset,before,after,forward_exact:true,inverse_exact:true};
+ return{schema:"R94_C413_HIGH_NONGROWING_PROFILE_CUT_REPAIR_AUTHOR_V1",author:"boundary_physical",status:checks.every(x=>x.pass)?"AUTHOR_STATIC_DELTA_PASS_NATIVE_NOT_RUN":"AUTHOR_FINDING",independent:false,source:I.selected.pin,historical_source:I.old.pin,audit:I.audit.pin,original_log:I.log.pin,original_compile_receipt:I.receipt.pin,inverse,checks,check_count:checks.length,all_checks_pass:checks.every(x=>x.pass),findings:checks.filter(x=>!x.pass),diagnosis:"The actual line262 simplification did not rewrite the columnSum-shaped supplied low-four equality through the local W alias. The replacement states that same equality at the exact W type, normalizes only the literal 4+1 carry index by change, and rewrites the emission hypothesis directly.",limits:{Lean_or_native:false,old_proof_reexecution:false,accepted_proof_reexecution:false,old_authority_program_reexecution:false,original_job_endpoint:false,payload:false,ref_changes:false,whole_prior_source_peer:"historical Root517, reused without rerun; actual compiler diagnostic remains authoritative",native_adequacy:"not established by this author check"}};
+})

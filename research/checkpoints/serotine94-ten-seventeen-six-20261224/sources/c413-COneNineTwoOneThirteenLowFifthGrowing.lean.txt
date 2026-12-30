@@ -1,0 +1,161 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineOneZeroSixteenFourteenFifthLower
+import P196.Actual196FourteenSourceEighteenOneGrowingModes
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+For actual [2,1,13,9,12+D], the SAME incoming nongrowing branch
+contradicts the fifth-column lower bound for [1,0,16,14].
+The surviving growing predecessor retains the full original map and
+mode-source data, with its actual fifth coefficient and separate ports.
+No whole low-branch exclusion or occurrence theorem is claimed.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196FourteenSourceEighteenOneGrowingModes
+  Direct196Nongrowth.COneNineOneZeroSixteenFourteenFifthLower
+
+namespace Direct196Nongrowth.COneNineTwoOneThirteenLowFifthGrowing
+
+macro "lowThirteenParent[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineHighEightCZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineHighEightCZeroExclusion
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+macro "lowThirteenCells[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineHighGrowingThreeFourteen
+  let scope := `Direct196Nongrowth.COneNineHighGrowingThreeFourteen
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem nongrowing_small_fifth
+    (X F D : Nat) (_fBit : F ≤ 1) (_dBit : D < 2)
+    (_high : (X+F)/10=0)
+    (_out : 12+D=(X+1)%10+(X+F)%10) : X ≤ 6 := by
+  omega
+
+private theorem growing_fourth_port
+    (R F : Nat) (_rBit : R < 2) (_fBit : F ≤ 1)
+    (_out : 9=(6+9*R)%10+(3+F)%10) : F=R := by
+  omega
+
+def TwoOneThirteenLowFifthGrowingData
+    (t L D : Nat) (d : Nat → Nat) : Prop :=
+  ∃ (e : Nat → Nat) (K : Nat),
+    Canonical (orbit 196 (t-1)) e K ∧
+    nextWidth (columnSum e K) K=L ∧
+    (∀ i, i<L → nextColumns (columnSum e K) K i=columnSum d L i) ∧
+    K+1=L ∧ carry (columnSum e K) K=1 ∧
+    GrowingTwoOneSources 0 0 (columnSum e K) ∧
+    ∃ (R G : Nat), R<2 ∧ G≤1 ∧
+      wordPrefix (columnSum e K) 5=[11,9,3,6+9*R,6+D+9*G] ∧
+      carry (columnSum e K) 4=R ∧
+      carry (columnSum e K) 5=G ∧
+      carry (columnSum e K) (K-3)=R ∧
+      carry (columnSum e K) (K-4)=G
+
+theorem actual_two_one_thirteen_low_fifth_growing
+    (t L D : Nat) (d : Nat → Nat) (fit : 7 ≤ L)
+    (dBit : D < 2) (canD : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5=[2,1,13,9,12+D]) :
+    TwoOneThirteenLowFifthGrowingData t L D d := by
+  let s := columnSum d L
+  have s0 : s 0=2 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have s1 : s 1=1 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have s2 : s 2=13 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have s3 : s 3=9 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have s4 : s 4=12+D := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  have firstFour : wordPrefix s 4=[2,1,13,9] := by
+    change [s 0,s 1,s 2,s 3]=_
+    rw [s0,s1,s2,s3]
+  have terminal : TwoOneTerminalCases 0 0 s := Or.inl ⟨rfl,firstFour⟩
+  obtain ⟨e,K,canE,nextE,mapE,modes⟩ :=
+    actual_two_one_mode_history t L 0 0 d
+      (Nat.le_trans (by decide : 5 ≤ 7) fit) (by decide) canD terminal
+  let q := columnSum e K
+  have adQ : Admissible K q := canonical_admissible _ _ _ canE
+  have edge : PhysicalStep q s K L := ⟨nextE.symm,fun i hi => (mapE i hi).symm⟩
+  have bits := carry_bounded q K adQ.2.2.1
+  rcases modes with ng | growing
+  · obtain ⟨width,modeQ,_noOverflow,oldCases⟩ := ng
+    rcases oldCases with matched | wrong
+    · have qFront : wordPrefix q 4=[1,0,16,14] := matched.2.1
+      have fitQ : 7 ≤ K := by rw [width]; exact fit
+      have indexQ (i : Nat) (hi : i≤4) : i<K :=
+        Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 4<7) fitQ)
+      have edgeQ : PhysicalStep q s K K := by
+        refine ⟨width.trans nextE.symm,?_⟩
+        intro i hi
+        have hiL : i<L := by omega
+        exact (mapE i hiL).symm
+      have q0 : q 0=1 := congrArg (fun xs : List Nat => xs.getD 0 0) qFront
+      have q1 : q 1=0 := congrArg (fun xs : List Nat => xs.getD 1 0) qFront
+      have q2 : q 2=16 := congrArg (fun xs : List Nat => xs.getD 2 0) qFront
+      have q3 : q 3=14 := congrArg (fun xs : List Nat => xs.getD 3 0) qFront
+      have lowOne : carry q 1=0 := by change (q 0+0)/10=0; rw [q0]
+      have lowTwo : carry q 2=0 := by change (q 1+carry q 1)/10=0; rw [q1,lowOne]
+      have lowThree : carry q 3=1 := by change (q 2+carry q 2)/10=1; rw [q2,lowTwo]
+      have lowFour : carry q 4=1 := by change (q 3+carry q 3)/10=1; rw [q3,lowThree]
+      have fourth : s 3=(q 3+1)%10+(q 3+carry q (K-4))%10 :=
+        (lowThirteenParent[ng_pair] q s K 3 1 (carry q (K-3))
+          adQ (indexQ 3 (by decide)) edgeQ modeQ lowThree rfl).2
+      rw [s3,q3] at fourth
+      have farFour : carry q (K-4)=0 := by
+        have farBit := bits (K-4) (Nat.sub_le K 4)
+        omega
+      have fifth := lowThirteenParent[ng_pair] q s K 4 1 0
+        adQ (indexQ 4 (by decide)) edgeQ modeQ lowFour farFour
+      have outFifth : 12+D=(q 4+1)%10+(q 4+carry q (K-5))%10 := by
+        exact s4.symm.trans fifth.2
+      have upper : q 4≤6 :=
+        nongrowing_small_fifth (q 4) (carry q (K-5)) D
+          (bits (K-5) (Nat.sub_le K 5)) dBit fifth.1.symm outFifth
+      have lower : 7≤q 4 :=
+        actual_one_zero_sixteen_fourteen_fifth_lower (t-1) K e fitQ canE qFront
+      exact False.elim ((by decide : ¬ (7≤6)) (Nat.le_trans lower upper))
+    · exact False.elim ((by decide : (0 : Nat)≠1) wrong.1)
+  · obtain ⟨width,modeQ,casesQ⟩ := growing
+    have retained := casesQ
+    have fitQ : 6≤K := Nat.le_of_succ_le_succ
+      (show 7≤K+1 from by rw [width]; exact fit)
+    have indexQ (i : Nat) (hi : i≤4) : i<K :=
+      Nat.lt_of_le_of_lt hi (Nat.lt_of_lt_of_le (by decide : 4<6) fitQ)
+    rcases casesQ with matched | wrong
+    · obtain ⟨_sameB,R,_n,rBit,_nBit,qFront,_scalarPort⟩ := matched
+      have q0 : q 0=11 := congrArg (fun xs : List Nat => xs.getD 0 0) qFront
+      have q1 : q 1=9 := congrArg (fun xs : List Nat => xs.getD 1 0) qFront
+      have q2 : q 2=3 := congrArg (fun xs : List Nat => xs.getD 2 0) qFront
+      have q3 : q 3=6+9*R := congrArg (fun xs : List Nat => xs.getD 3 0) qFront
+      have lowOne : carry q 1=1 := by change (q 0+0)/10=1; rw [q0]
+      have lowTwo : carry q 2=1 := by change (q 1+carry q 1)/10=1; rw [q1,lowOne]
+      have lowThree : carry q 3=0 := by change (q 2+carry q 2)/10=0; rw [q2,lowTwo]
+      have fourth : s 3=(q 3+carry q 3)%10+(q 2+carry q (K-3))%10 :=
+        lowThirteenCells[g_cell] q s K L 3 adQ edge
+          (by decide) (indexQ 3 (by decide)) modeQ
+      rw [s3,q3,lowThree,q2,Nat.add_zero] at fourth
+      have farThree : carry q (K-3)=R :=
+        growing_fourth_port R (carry q (K-3)) rBit
+          (bits (K-3) (Nat.sub_le K 3)) fourth
+      have lowFour : carry q 4=R := by
+        change (q 3+carry q 3)/10=R
+        rw [q3,lowThree,Nat.add_zero]
+        omega
+      have outFifth : s 4=6+(6+D) := by omega
+      have fifth := lowThirteenParent[growing_balance_at]
+        q s K L 4 6 (6+D) R adQ edge modeQ (by decide)
+        (indexQ 4 (by decide)) (by omega) (by omega)
+        (Nat.le_of_lt_succ rBit) q3 lowFour farThree outFifth
+      let G := carry q (K-4)
+      have gBit : G≤1 := bits (K-4) (Nat.sub_le K 4)
+      have q4 : q 4=6+D+9*G := fifth.1
+      have lowFive : carry q 5=G := fifth.2
+      have fullFront : wordPrefix q 5=[11,9,3,6+9*R,6+D+9*G] := by
+        change [q 0,q 1,q 2,q 3,q 4]=_
+        rw [q0,q1,q2,q3,q4]
+      exact ⟨e,K,canE,nextE,mapE,width,modeQ,retained,R,G,rBit,gBit,
+        fullFront,lowFour,lowFive,farThree,rfl⟩
+    · exact False.elim ((by decide : (0 : Nat)≠1) wrong.1)
+
+end Direct196Nongrowth.COneNineTwoOneThirteenLowFifthGrowing

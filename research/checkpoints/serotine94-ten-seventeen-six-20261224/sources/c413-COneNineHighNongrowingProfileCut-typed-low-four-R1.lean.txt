@@ -1,0 +1,300 @@
+import Lean
+import P196.Actual196FourteenSourceNineReturnSlice02
+import P196.Actual196FourteenSourceEighteenRestriction
+import P196.Direct196Nongrowth.COneNineSixNineNineHighIncoming
+import P196.Direct196Nongrowth.COneNineResidualSixthScalar
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The exact eight-profile condition removes only the h=1 nongrowing
+predecessor of the SAME actual [6,9,9,7+h] row.
+The whole incoming carrier and its existing w witness are retained.
+The h=0 nongrowing return and every growing alternative remain.
+The accepted three-four growing predecessor and output-bound suppliers
+are reused with their exact actual-clock and width premises.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196FourteenSourceNineReturnSlice
+  Actual196BSecondNongrowingRootOneGrowingRestriction
+  Actual196BSecondNongrowingRootOneNongrowingUniqueness
+  Direct196Nongrowth.COneNineSixNineNineHighIncoming
+  Direct196Nongrowth.COneNineResidualSixthScalar
+
+namespace Direct196Nongrowth.COneNineHighNongrowingProfileCut
+
+macro "highNGRestriction[" n:ident "]" : term => do
+  let owner := `P196.Actual196FourteenSourceEighteenRestriction
+  let scope := `Actual196FourteenSourceEighteenRestriction
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem small_index (K i : Nat) (fit : 5 ≤ K) (small : i ≤ 4) :
+    i < K := by
+  omega
+
+private theorem small_le (K i : Nat) (fit : 5 ≤ K) (small : i ≤ 5) :
+    i ≤ K := by
+  omega
+
+private theorem step_back (K i : Nat) (positive : 0 < i) (fit : i ≤ K) :
+    K-i+1 = K-(i-1) := by
+  omega
+
+private theorem bit_cases (x : Nat) (bit : x ≤ 1) : x = 0 ∨ x = 1 := by
+  omega
+
+private theorem reflected_cell
+    (q : Nat → Nat) (L i : Nat) (ad : Admissible L q) (fit : i < L) :
+    carry q (L-i) = (q i + carry q (L-(i+1))) / 10 := by
+  have index : L-1-i = L-(i+1) := by omega
+  simpa only [index] using
+    (folded_carry_transition q L i fit ad.2.2.2.1).2
+
+private theorem ng_cell
+    (q r : Nat → Nat) (L M i : Nat) (ad : Admissible L q)
+    (edge : PhysicalStep q r L M) (fit : i < L) (mode : carry q L = 0) :
+    r i = (q i + carry q i) % 10 +
+      (q i + carry q (L-(i+1))) % 10 := by
+  have width : M = L := by
+    simpa only [nextWidth, mode, if_true] using edge.1
+  have index : L-1-i = L-(i+1) := by omega
+  rw [edge.2 i (by omega)]
+  simpa only [index] using
+    folded_emission_no_overflow q L i fit ad.2.2.2.1 mode
+
+private theorem g_cell
+    (q r : Nat → Nat) (L M i : Nat) (ad : Admissible L q)
+    (edge : PhysicalStep q r L M) (positive : 0 < i)
+    (fit : i < L) (mode : carry q L = 1) :
+    r i = (q i + carry q i) % 10 +
+      (q (i-1) + carry q (L-i)) % 10 := by
+  have width : M = L+1 := by
+    simpa only [nextWidth, mode, Nat.one_ne_zero, if_false] using edge.1
+  have index : L-1-(i-1) = L-i := by omega
+  have delayed := folded_delay_update q L (i-1) (by omega) ad.2.2.2.1
+  have indexTwo : i-1+1 = i := by omega
+  rw [indexTwo, index] at delayed
+  rw [edge.2 i (by omega)]
+  rw [folded_emission_overflow q L i fit mode, delayed]
+
+private theorem growing_fourteen_fifth_lower
+    (e w : Nat → Nat) (K L : Nat)
+    (ad : Admissible K e) (fit : 5 ≤ K)
+    (edge : PhysicalStep e w K L) (one : carry e K = 1)
+    (front : wordPrefix w 4 = [3,4,9,14]) :
+    5 ≤ w 4 := by
+  let A := carry e (K-1)
+  let B := carry e (K-2)
+  let C := carry e (K-3)
+  let D := carry e (K-4)
+  have bits := carry_bounded e K ad.2.2.1
+  have aBit : A < 2 :=
+    Nat.lt_succ_of_le (bits (K-1) (Nat.sub_le K 1))
+  have bBit : B < 2 :=
+    Nat.lt_succ_of_le (bits (K-2) (Nat.sub_le K 2))
+  have cBit : C < 2 :=
+    Nat.lt_succ_of_le (bits (K-3) (Nat.sub_le K 3))
+  have dBit : D < 2 :=
+    Nat.lt_succ_of_le (bits (K-4) (Nat.sub_le K 4))
+  have nonzero : carry e K ≠ 0 :=
+    fun zero => Nat.zero_ne_one (zero.symm.trans one)
+  have width : K+1 = L :=
+    (show nextWidth e K = K+1 from if_neg nonzero).symm.trans edge.1.symm
+  have fitL : 5 ≤ L := by
+    have kLe : K ≤ L := by
+      rw [←width]
+      exact Nat.le_succ K
+    exact Nat.le_trans fit kLe
+  have frontNext : wordPrefix (nextColumns e K) 4 = [3,4,9,14] := by
+    have same : wordPrefix (nextColumns e K) 4 = wordPrefix w 4 := by
+      change [nextColumns e K 0,nextColumns e K 1,
+        nextColumns e K 2,nextColumns e K 3] = [w 0,w 1,w 2,w 3]
+      rw [←edge.2 0 (small_index L 0 fitL (by decide)),
+        ←edge.2 1 (small_index L 1 fitL (by decide)),
+        ←edge.2 2 (small_index L 2 fitL (by decide)),
+        ←edge.2 3 (small_index L 3 fitL (by decide))]
+    exact same.trans front
+  obtain ⟨head,_tail⟩ := growing_four_frame 3 4 9 14
+    (by decide) (by decide) e K ad (small_le K 4 fit (by decide)) one frontNext
+  change e 0 = 12 at head
+  have lowOne : carry e 1 = 1 := by
+    change (e 0+0)/10 = 1
+    rw [head]
+  have w1 : w 1 = 4 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have w2 : w 2 = 9 := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have w3 : w 3 = 14 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have upperOne : carry e (K-1+1) = 1 :=
+    (congrArg (carry e) (Nat.sub_add_cancel (small_le K 1 fit (by decide)))).trans one
+  have outOne : nextColumns e K 1 = 3+1 :=
+    (edge.2 1 (small_index L 1 fitL (by decide))).symm.trans w1
+  obtain ⟨e1,lowTwo⟩ :=
+    highNGRestriction[growing_actual_interior_balance]
+      e K 1 3 1 1 ad (by decide) (small_index K 1 fit (by decide))
+      one (by decide) (by decide) (by decide) head lowOne upperOne outOne
+  change e 1 = 1+9*A at e1
+  change carry e 2 = A at lowTwo
+  have upperTwo : carry e (K-2+1) = A :=
+    congrArg (carry e) (step_back K 2 (by decide) (small_le K 2 fit (by decide)))
+  have outTwo : nextColumns e K 2 = 1+8 :=
+    (edge.2 2 (small_index L 2 fitL (by decide))).symm.trans w2
+  obtain ⟨e2,lowThree⟩ :=
+    highNGRestriction[growing_actual_interior_balance]
+      e K 2 1 8 A ad (by decide) (small_index K 2 fit (by decide))
+      one (by decide) (by decide) aBit e1 lowTwo upperTwo outTwo
+  change e 2 = 8+9*B at e2
+  change carry e 3 = B at lowThree
+  have upperThree : carry e (K-3+1) = B :=
+    congrArg (carry e) (step_back K 3 (by decide) (small_le K 3 fit (by decide)))
+  have outThree : nextColumns e K 3 = 8+6 :=
+    (edge.2 3 (small_index L 3 fitL (by decide))).symm.trans w3
+  obtain ⟨e3,lowFour⟩ :=
+    highNGRestriction[growing_actual_interior_balance]
+      e K 3 8 6 B ad (by decide) (small_index K 3 fit (by decide))
+      one (by decide) (by decide) bBit e2 lowThree upperThree outThree
+  change e 3 = 6+9*C at e3
+  change carry e 4 = C at lowFour
+  have reflected := reflected_cell e K 3 ad (small_index K 3 fit (by decide))
+  have carryC : SevenColumn.carry (6+9*C) D = C := by
+    simpa only [Nat.reduceAdd,e3] using reflected.symm
+  have emit := g_cell e w K L 4 ad edge (by decide)
+    (small_index K 4 fit (by decide)) one
+  have emitted : w 4 =
+      SevenColumn.lowDigit (e 4) C + SevenColumn.lowDigit (6+9*C) D := by
+    simpa only [Nat.reduceSub,lowFour,e3] using emit
+  have bound := growing_output_bounds 6 C (w 4) (e 4) D cBit dBit carryC emitted
+  exact Nat.le_of_succ_le_succ bound.1
+
+theorem actual_three_four_nine_fourteen_fifth_lower
+    (t L : Nat) (d : Nat → Nat) (fit : 6 ≤ L)
+    (canD : Canonical (orbit 196 t) d L)
+    (frontD : wordPrefix (columnSum d L) 4 = [3,4,9,14]) :
+    5 ≤ columnSum d L 4 := by
+  have fiveL : 5 ≤ L := Nat.le_trans (by decide : 5 ≤ 6) fit
+  have age := actual_width_five_three t L d fiveL canD
+  have head : columnSum d L 0 = 3 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) frontD
+  have second : columnSum d L 1 = 4 :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) frontD
+  have firstTwo : wordPrefix (columnSum d L) 2 = [3,4] := by
+    rw [prefix_two,head,second]
+  obtain ⟨e,K,canE,nextE,colsE,oneE⟩ :=
+    highNGRestriction[actual_three_four_growing_predecessor]
+      t L d (Nat.le_trans (by decide : 2 ≤ 3) age)
+      (Nat.le_trans (by decide : 3 ≤ 6) fit) canD firstTwo
+  let E := columnSum e K
+  let D := columnSum d L
+  have adE : Admissible K E := canonical_admissible _ _ _ canE
+  have nonzero : carry E K ≠ 0 :=
+    fun zero => Nat.zero_ne_one (zero.symm.trans oneE)
+  have width : K+1 = L :=
+    (show nextWidth E K = K+1 from if_neg nonzero).symm.trans nextE
+  have sixK : 6 ≤ K+1 := by
+    rw [width]
+    exact fit
+  have fitE : 5 ≤ K := Nat.le_of_succ_le_succ sixK
+  have edge : PhysicalStep E D K L :=
+    ⟨nextE.symm,fun i hi => (colsE i hi).symm⟩
+  exact growing_fourteen_fifth_lower E D K L adE fitE edge oneE frontD
+
+private theorem profile_h_one_fifth
+    (h j R S : Nat) (profile : ResidualSixthProfile h j R S)
+    (oneH : h = 1) : R = 3 ∨ R = 8 := by
+  rcases profile with
+    profile | profile | profile | profile | profile | profile | profile | profile <;>
+    rcases profile with ⟨hValue,_jValue,rValue,_sValue⟩ <;> omega
+
+private theorem nongrowing_small_fifth
+    (R X H : Nat) (bound : X ≤ 18) (bit : H ≤ 1)
+    (high : (X+H)/10 = 0)
+    (out : R = (X+1)%10+(X+H)%10)
+    (selected : R = 3 ∨ R = 8) : X ≤ 3 := by
+  rcases selected with three | eight
+  · have outThree : 3 = SevenColumn.lowDigit X 1 + SevenColumn.lowDigit X H :=
+      three.symm.trans out
+    obtain ⟨value,_far,_low⟩ :=
+      nongrowing_inverse_unique 3 X 1 0 H
+        (by decide) (by decide) (by decide)
+        (Nat.lt_succ_of_le bound) (by decide) (Nat.lt_succ_of_le bit)
+        high outThree
+    have exactX : X = 1 := by
+      simpa only [Nat.reduceMul,Nat.reduceSub,Nat.reduceDiv,Nat.zero_add] using value
+    exact Nat.le_trans (Nat.le_of_eq exactX) (by decide : 1 ≤ 3)
+  · have outEight : 8 = SevenColumn.lowDigit X 1 + SevenColumn.lowDigit X H :=
+      eight.symm.trans out
+    obtain ⟨value,_far,_low⟩ :=
+      nongrowing_inverse_unique 8 X 1 0 H
+        (by decide) (by decide) (by decide)
+        (Nat.lt_succ_of_le bound) (by decide) (Nat.lt_succ_of_le bit)
+        high outEight
+    have exactX : X = 3 := by
+      simpa only [Nat.reduceMul,Nat.reduceSub,Nat.reduceDiv,Nat.zero_add] using value
+    exact Nat.le_of_eq exactX
+
+private theorem h_one_nongrowing_impossible
+    (t L K h j : Nat) (d w : Nat → Nat)
+    (canW : Canonical (orbit 196 (t-1)) w K) (fitW : 6 ≤ K)
+    (adW : Admissible K (columnSum w K))
+    (edge : PhysicalStep (columnSum w K) (columnSum d L) K L)
+    (old : HighNongrowingPredecessor t L K h w)
+    (profile : ResidualSixthProfile h j (columnSum d L 4) (columnSum d L 5))
+    (oneH : h = 1) : False := by
+  rcases old with
+    ⟨mode,_width,front,_lowOne,_lowTwo,_lowThree,lowFour,
+      _farOne,_farTwo,_farThree,farFour,_returnZero⟩
+  let W := columnSum w K
+  let D := columnSum d L
+  have fiveK : 5 ≤ K := Nat.le_trans (by decide : 5 ≤ 6) fitW
+  have frontFourteen : wordPrefix W 4 = [3,4,9,14] := by
+    simpa only [oneH,Nat.reduceAdd] using front
+  have lower := actual_three_four_nine_fourteen_fifth_lower
+    (t-1) K w fitW canW frontFourteen
+  have zeroFar : carry W (K-4) = 0 := by
+    simpa only [oneH,Nat.sub_self] using farFour
+  have reflected := reflected_cell W K 4 adW (small_index K 4 fiveK (by decide))
+  have high : (W 4+carry W (K-5))/10 = 0 := by
+    simpa only [Nat.reduceAdd,zeroFar] using reflected.symm
+  have emitted := ng_cell W D K L 4 adW edge
+    (small_index K 4 fiveK (by decide)) mode
+  have out : D 4 = (W 4+1)%10+(W 4+carry W (K-5))%10 := by
+    have lowFourW : carry W 4 = 1 := lowFour
+    change D 4 = (W 4+carry W 4)%10+(W 4+carry W (K-5))%10 at emitted
+    rw [lowFourW] at emitted
+    exact emitted
+  have selected := profile_h_one_fifth h j (D 4) (D 5) profile oneH
+  have upper := nongrowing_small_fifth (D 4) (W 4) (carry W (K-5))
+    (adW.2.2.1 4 (small_index K 4 fiveK (by decide)))
+    (carry_bounded W K adW.2.2.1 (K-5) (Nat.sub_le K 5))
+    high out selected
+  exact (by decide : ¬ (5 ≤ 3)) (Nat.le_trans lower upper)
+
+def HighIncomingProfileData
+    (t L h j : Nat) (d : Nat → Nat) : Prop :=
+  SixNineNineHighIncomingData t L h d ∧
+  ResidualSixthProfile h j (columnSum d L 4) (columnSum d L 5) ∧
+  ∃ (w : Nat → Nat) (K : Nat),
+    Canonical (orbit 196 (t-1)) w K ∧ 6 ≤ K ∧
+    Admissible K (columnSum w K) ∧
+    PhysicalStep (columnSum w K) (columnSum d L) K L ∧
+    ((h = 0 ∧ HighNongrowingPredecessor t L K h w) ∨
+      HighGrowingPredecessor t L K h w)
+
+theorem supplied_high_incoming_profile
+    (t L h j : Nat) (d : Nat → Nat)
+    (data : SixNineNineHighIncomingData t L h d)
+    (profile : ResidualSixthProfile h j (columnSum d L 4) (columnSum d L 5)) :
+    HighIncomingProfileData t L h j d := by
+  refine ⟨data,profile,?_⟩
+  rcases data with
+    ⟨_canD,_fitD,hBit,_frontD,_age,w,K,canW,fitW,adW,edge,modes⟩
+  refine ⟨w,K,canW,fitW,adW,edge,?_⟩
+  rcases modes with nongrowing | growing
+  · rcases bit_cases h hBit with zeroH | oneH
+    · exact Or.inl ⟨zeroH,nongrowing⟩
+    · exact False.elim (h_one_nongrowing_impossible
+        t L K h j d w canW fitW adW edge nongrowing profile oneH)
+  · exact Or.inr growing
+
+end Direct196Nongrowth.COneNineHighNongrowingProfileCut

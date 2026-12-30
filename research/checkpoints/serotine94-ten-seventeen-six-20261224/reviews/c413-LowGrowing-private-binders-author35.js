@@ -1,0 +1,31 @@
+function (I,U){
+  const checks=[];const ck=(name,ok,detail)=>{checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});};
+  const auth=(name,pin,raw)=>{ck(name+":bytes",U.bytes(raw)===pin.bytes);ck(name+":git",U.git(raw)===pin.blob);ck(name+":sha256",U.sha256(raw)===pin.sha256);};
+  const V=I.inverse,old=V.old_source.raw,cur=V.new_source.raw,E=V.edit;
+  auth("old source",V.old_source.pin,old);auth("new source",V.new_source.pin,cur);auth("unchanged audit",V.audit.pin,V.audit.raw);
+  auth("original log",V.original_execution.log,I.log);auth("original receipt",V.original_execution.receipt,I.receipt);
+  ck("before span unique",old.split(E.before).length===2);ck("after span unique",cur.split(E.after).length===2);
+  ck("offset bound",old.indexOf(E.before)===E.offset);
+  ck("whole forward",old.slice(0,E.offset)+E.after+old.slice(E.offset+E.before.length)===cur);
+  ck("whole inverse",cur.slice(0,E.offset)+E.before+cur.slice(E.offset+E.after.length)===old);
+  ck("two underscores only",E.after.replace("_zBit","zBit").replace("_hBit","hBit")===E.before&&U.bytes(cur)===U.bytes(old)+2);
+  const decls=s=>[...s.matchAll(/^(?:(private)\s+)?(def|theorem)\s+([A-Za-z0-9_]+)/gm)].map(m=>({private:!!m[1],kind:m[2],name:m[3],at:m.index}));
+  const od=decls(old),nd=decls(cur);ck("declaration inventory",U.eq(od.map(({at,...x})=>x),nd.map(({at,...x})=>x)));
+  const headers=s=>decls(s).filter(d=>!d.private).map(d=>({name:d.name,kind:d.kind,header:s.slice(d.at,s.indexOf(":=",d.at))}));
+  ck("all five public headers literal",headers(old).length===5&&U.eq(headers(old),headers(cur)));
+  const helperOld=old.slice(old.indexOf("private theorem eleven_of_growing_front"),old.indexOf("\ndef LowZeroTwoFourGrowingData"));
+  const helperNew=cur.slice(cur.indexOf("private theorem eleven_of_growing_front"),cur.indexOf("\ndef LowZeroTwoFourGrowingData"));
+  ck("private proof body literal",helperOld.slice(helperOld.indexOf(":= by"))===helperNew.slice(helperNew.indexOf(":= by")));
+  ck("no underscore use in proof",!/\b_(?:zBit|hBit)\b/.test(helperNew.slice(helperNew.indexOf(":= by"))));
+  ck("imports literal",U.eq(old.match(/^import .*$/gm),cur.match(/^import .*$/gm)));
+  ck("options literal",U.eq(old.match(/^set_option .*$/gm),cur.match(/^set_option .*$/gm)));
+  ck("no linter disable",!cur.includes("linter.unusedVariables false"));
+  ck("no proof bypass",!/\b(?:sorry|admit|native_decide|axiom)\b/.test(cur));
+  ck("actual original unused parameters",I.log.includes("24:5: error: unused variable `zBit`")&&I.log.includes("24:20: error: unused variable `hBit`"));
+  const R=JSON.parse(I.receipt);ck("actual original failed",R.status==="failed"&&R.returncode===1);
+  ck("exact log receipt",R.log_bytes===U.bytes(I.log)&&R.log_sha256===U.sha256(I.log));
+  ck("strict original command",R.command.includes("-DwarningAsError=true")&&R.command.includes("-DElab.async=false")&&R.command.includes("-DautoImplicit=false"));
+  ck("full eleven six six unchanged",V.audit.raw.includes("supplied_low_zero_two_four_growing t L K d w fitW adW edge older fifthD sixthD")&&V.audit.raw.includes("actual_six_nine_nine_seven_two_four_complete t L d fit canD front"));
+  ck("source not promoted",V.status==="SOURCE_ONLY_NOT_RUN"&&V.native==="NOT_RUN");
+  return{schema:"P196_C413_LOW_GROWING_PRIVATE_BINDER_AUTHOR_CHECK_V1",author:"Root94 retained Serotine414",status:checks.every(x=>x.pass)?"PASS_SOURCE_ONLY":"FAIL",checks,totals:{checks:checks.length,passed:checks.filter(x=>x.pass).length},native:"NOT_RUN",qualification:"This checks source preservation and the exact measured warning repair. It does not execute Lean, replay an accepted proof, or establish native acceptance."};
+}
