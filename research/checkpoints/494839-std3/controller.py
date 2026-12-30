@@ -4,7 +4,7 @@ import base64, hashlib, json, os, pathlib, re, resource, shutil, signal
 import subprocess, sys, tarfile, time, urllib.error, urllib.request
 
 CONFIG_PIN = {"git_blob":"2562779f881338a9ba3ab95363df752711a9bf14","bytes":3890,"sha256":"9468aac1256c25a90d9a45aed4c48434bba7de53f0bd63c09dd5292f274f0f67"}
-PLAN_STATUS = "AUTHOR_DISABLED_STD3_STOCK_SOURCE_AND_AXIOM_ORIGINAL"
+PLAN_STATUS = "ROOT_FROZEN_STD3_STOCK_SOURCE_AND_AXIOM_ORIGINAL"
 REPOSITORY = "taco-jpg/p196-algorithm"
 RESULT_CLASS = "STOCK_LEAN_SOURCE_AND_AXIOM_VERIFICATION_ONLY"
 TASK = "root494839-std3-35ab02b-original1"
