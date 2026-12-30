@@ -36,14 +36,14 @@ equals this construction; its length and phase/value bounds are also checked.
 ## Actual phase151 and phase152
 
 The imported
-[`N76MovingCutPorts`](N76MovingCutPorts.md) theorem `accepted_odd_cut`
+[`N76MovingCutPorts`](../../N76MovingCutPorts.md) theorem `accepted_odd_cut`
 uses two consecutive original local edges. Its low exits and successor
 terminal are consequences of actual whole-source normalization. The current
 package applies that existing theorem without repeating its scalar
 arithmetic, window analysis, or moving-cut classification.
 
 The first152 acceptances are lifted to all456 original absolute-phase edges
-by the published [`N152CycleLift`](N152CycleLift.md) theorem. Seam lookup
+by the published [`N152CycleLift`](two-lap-cycle-lift.md) theorem. Seam lookup
 remains modulo152 throughout. The local transport lemma then moves an edge
 from phase `t+76` to phase `t` on exactly the same source and target lists;
 the source coefficient bound comes from the original accepted family.
@@ -97,7 +97,7 @@ completed **ALL CHECKS PASSED**: one build, one fresh official independent
 kernel replay, and six permitted-axiom endpoint audits. It used63.009 seconds,
 44.691 CPU seconds, and 469452KiB peak child RSS on one CPU with an8GiB limit.
 The module is
-[`N152OddTails.lean`](../lean/P196/N152OddTails/N152OddTails.lean).
+[`N152OddTails.lean`](../../../lean/P196/N152OddTails/N152OddTails.lean).
 
 No solver was run for this result. The equalities leave the remaining
 coefficients, complete physical compatibility, and return construction

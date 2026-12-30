@@ -9,4 +9,4 @@ Three modules /10 endpoints compiled and passed official kernel replay with stan
 This excludes the specific N152 route to196; decimal Lychrel existence and the196 conjecture remain unresolved.
 No accepted seam, new numerical invocation, or unchanged input rerun is supplied.
 Sources: `lean/P196/N152SeedReachability/`; registry: `lean/registry.d/N152SeedReachability.json`.
-Full argument and attribution: `reports/N152SeedReachability.md`.
+Full argument and attribution: `reports/boundaries/seam-period-152/seed-disjointness-from-orbit196.md`.

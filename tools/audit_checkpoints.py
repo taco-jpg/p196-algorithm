@@ -2571,7 +2571,9 @@ def run(verify_generated=False):
                 continue
             for target, row in mapping.items():
                 check(name, target, row["sha256"], row["bytes"], role="additive-compatibility-map")
-        extra = (inspect_serotine4_uncompiled_sources(name, value, check)
+        from audit_r627_checkpoint import inspect as inspect_r627_checkpoint
+        extra = (inspect_r627_checkpoint(name, value, rows, root=ROOT)
+                 or inspect_serotine4_uncompiled_sources(name, value, check)
                  or inspect_serotine4_object_archive(name, value, check, rows)
                  or inspect_serotine5_and10_archival_manifests(name, value, check)
                  or inspect_serotine13_minimum_width_archive(name, value, check, rows)

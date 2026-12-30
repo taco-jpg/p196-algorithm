@@ -39,7 +39,7 @@ These proofs reuse `MovingWall.mwchain_run`, `MovingWall.lychrel_of_mwcycle`, th
 
 ## Scalar compatibility and actual necessary mass relations
 
-The established mass recurrence from [`N152LapCharge`](N152LapCharge.md) has the 76-step map `s ↦ 7*s mod 9`. [`ScalarCompatibility.lean`](../lean/P196/N228CycleLift/ScalarCompatibility.lean) reuses that formula with the periodic offset to prove
+The established mass recurrence from [`N152LapCharge`](boundaries/seam-period-152/mass-charge-from-edge-acceptance.md) has the 76-step map `s ↦ 7*s mod 9`. [`ScalarCompatibility.lean`](../lean/P196/N228CycleLift/ScalarCompatibility.lean) reuses that formula with the periodic offset to prove
 
 \[
 \operatorname{advance}(228,s)=s\bmod 9.

@@ -15,7 +15,7 @@
 
 The old E1 key-free exterior task has later period-at-most-32 coverage; do not repeat it unchanged. Several original E2 clocks have been decided; the December audit lists the precise remaining dense streams. The former fixed-q T12 target is excluded in the scoped [T12 no-return result](results/T12NoTemplateReturn.md). Known neutral p11/p12 wires have later [formal no-go certificates](results/MovingWallFormatAndWireNoGo.md). Different formats and explicit exceptions remain separate problems.
 
-The [base-6 Hughes certificate](results/Base6HughesNeutralCycle.md) supplements the historical list of nondecimal controls below. A positive control in another base does not give a decimal instance. Likewise, [N152 accepted seed orbits are disjoint from 196's orbit](results/N152SeedReachability.md), so that route addresses decimal existence separately from P196.
+The [base-6 Hughes certificate](results/Base6HughesNeutralCycle.md) supplements the historical list of nondecimal controls below. A positive control in another base does not give a decimal instance. Likewise, [N152 accepted seed orbits are disjoint from 196's orbit](results/boundaries/seam-period-152/seed-disjointness-from-orbit196.md), so that route addresses decimal existence separately from P196.
 
 ## Historical task list — 2026-10-28
 
