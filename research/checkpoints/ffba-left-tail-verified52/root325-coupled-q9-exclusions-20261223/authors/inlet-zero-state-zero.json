@@ -1,0 +1,54 @@
+{
+  "schema": "p196.ffba.b581.phase10-inlet-zero-state-zero.author.v1",
+  "status": "SOURCE_ONLY_NATIVE_PENDING",
+  "owner": {
+    "logical_agent": "/root/b581_residual",
+    "serotine_agent": 959,
+    "parent": 944
+  },
+  "source": {
+    "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTenInletZeroStateZeroPrefix",
+    "bytes": 5650,
+    "sha256": "a103652a8ecb5dd8f6a0478a7c4b1afe0d105d571c90ddf2e6f4398659065d5c",
+    "bodies": 1,
+    "audits": 1,
+    "full_text": "import P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates\nimport P196.UniformCapLeftTailDynamics.RootEightBackwardResidualCarryCompatibility\n\n/-! Complete phase10 map with inlet zero, terminal state zero, and actual\nopposite source/target reverse ports. The complete suffix [16,16] is retained.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseTwentyTwentyFourSixTenSourcePeeling\nopen PhaseSixteenTwentyPaddedTerminalStates\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace PhaseTenInletZeroStateZeroPrefix\n\ntheorem complete_state_zero_inlet_zero_prefix\n    (X Y : List Nat) (p : Nat) (hp : 1≤p)\n    (hX : bounded X)\n    (hImage : bounded (N152CarrySeparation.NeutralRunInverse.aligned X 0 1))\n    (hTerminal : Terminal16State (X++[16,16]) 0)\n    (hSourceReverse : exitCarry X.reverse 1=1)\n    (hTargetReverse : exitCarry Y.reverse 1=0)\n    (hMap : paddedScan\n      (N152CarrySeparation.NeutralRunInverse.aligned X 0 1) 0 1\n      (p+exitCarry\n        (N152CarrySeparation.NeutralRunInverse.aligned X 0 1).reverse 1) 4=\n      Y++[10]) :\n    ∃ A D, X=10::A ∧ Y=p::D ∧ exitCarry A.reverse 1=0 ∧\n      paddedScan (N152CarrySeparation.NeutralRunInverse.aligned A 1 1)\n        0 1 (exitCarry\n          (N152CarrySeparation.NeutralRunInverse.aligned A 1 1).reverse 1) 4=\n        D++[10] := by\n  have hYne : Y≠[] := by\n    intro hy\n    have hc : (1:Nat)=0 := by\n      simpa only [hy,List.reverse_nil,exitCarry] using hTargetReverse\n    omega\n  obtain ⟨y,D,hY⟩ : ∃ y D, Y=y::D := by\n    cases Y with\n    | nil => exact False.elim (hYne rfl)\n    | cons y D => exact ⟨y,D,rfl⟩\n  have hYReverse :\n      (y+exitCarry D.reverse 1)/10=0 := by\n    simpa only [hY,List.reverse_cons,exit_append,exitCarry] using hTargetReverse\n  have hyNine : y≤9 := by omega\n  cases X with\n  | nil =>\n    have hh := (terminal16_head_bounds ([]++[16,16]) 0 hTerminal).2\n    simp only [List.nil_append,List.cons_append,List.headD_cons,Nat.reduceAdd] at hh\n    omega\n  | cons x A =>\n    have hA : bounded A := fun z hz => hX z (List.mem_cons_of_mem x hz)\n    let s := exitCarry A.reverse 1\n    have hs : s≤1 := exit_bound A.reverse 1 (by decide)\n      (fun z hz => hA z (List.mem_reverse.mp hz))\n    have hxTen : x≤10 := by\n      have hh := (terminal16_head_bounds ((x::A)++[16,16]) 0 hTerminal).2\n      simpa only [List.cons_append,List.headD_cons,Nat.reduceAdd] using hh\n    have hCarry : (x+s)/10=1 := by\n      simpa only [List.reverse_cons,exit_append,exitCarry,s] using hSourceReverse\n    have hCases : (x=9 ∧ s=1) ∨ x=10 := by omega\n    rcases hCases with ⟨hxNine,hsOne⟩ | hxTenEq\n    · have hSOne : exitCarry A.reverse 1=1 := hsOne\n      let G := N152CarrySeparation.NeutralRunInverse.aligned A 0 1\n      have hAlign :\n          N152CarrySeparation.NeutralRunInverse.aligned (x::A) 0 1=9::G := by\n        simp only [aligned_cons,hxNine,hSOne,G,\n          Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero]\n      have hHead := congrArg (fun L : List Nat => L.headD 0) hMap\n      simp only [hAlign,padded_scan_cons,hY,List.cons_append,List.headD_cons,\n        Nat.reduceAdd,Nat.reduceMod] at hHead\n      omega\n    · have hsZero : s=0 := by\n        by_contra hn\n        have hsOne : s=1 := by omega\n        have hTail : bounded (A++[16,16]) := by\n          intro z hz\n          rcases List.mem_append.mp hz with hz|hz\n          · exact hA z hz\n          · have hzSixteen : z=16 := by\n              simpa only [List.mem_cons,List.mem_singleton,or_self] using hz\n            rw [hzSixteen]\n            decide\n        have hTerminalTen : Terminal16State ((0+10)::(A++[16,16])) 0 := by\n          simpa only [hxTenEq,List.cons_append,Nat.reduceAdd] using hTerminal\n        have hTailReverse : exitCarry (A++[16,16]).reverse 1=1 := by\n          rw [BackwardResidualCarryCompatibility.terminal_sixteen_sixteen_reverse_one]\n          exact hsOne\n        exact terminal16_excess_reverse_impossible\n          (A++[16,16]) 0 hTerminalTen hTail hTailReverse\n      have hSZero : exitCarry A.reverse 1=0 := hsZero\n      let G := N152CarrySeparation.NeutralRunInverse.aligned A 1 1\n      have hAlign :\n          N152CarrySeparation.NeutralRunInverse.aligned (x::A) 0 1=0::G := by\n        simp only [aligned_cons,hxTenEq,hSZero,G,\n          Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero]\n      have hG : bounded G := fun z hz => hImage z\n        (by rw [hAlign]; exact List.mem_cons_of_mem 0 hz)\n      have hu : exitCarry G.reverse 1≤1 := exit_bound G.reverse 1 (by decide)\n        (fun z hz => hG z (List.mem_reverse.mp hz))\n      have hDiv : exitCarry G.reverse 1/10=0 := by omega\n      have hMod : exitCarry G.reverse 1%10=exitCarry G.reverse 1 := by omega\n      have hScan :\n          p::paddedScan G 0 1 (exitCarry G.reverse 1) 4=y::(D++[10]) := by\n        simpa only [hAlign,padded_scan_cons,List.reverse_cons,exit_append,\n          exitCarry,Nat.zero_add,Nat.add_zero,hDiv,hMod,Nat.reduceDiv,\n          Nat.reduceMod,hY,List.cons_append] using hMap\n      have hHead : p=y := (List.cons.inj hScan).1\n      refine ⟨A,D,?_,?_,hsZero,?_⟩\n      · simp only [hxTenEq]\n      · simpa only [←hHead] using hY\n      · exact (List.cons.inj hScan).2\n\nend PhaseTenInletZeroStateZeroPrefix\nend UniformCapLeftTailDynamics\n\n#print axioms UniformCapLeftTailDynamics.PhaseTenInletZeroStateZeroPrefix.complete_state_zero_inlet_zero_prefix\n"
+  },
+  "statement": "For bounded X and aligned X 0 1, Terminal16State(X++[16,16])0, source reverse1=1, target Y reverse1=0, p>=1, and the complete phase10 map with inlet0/pad(p+actual image reverse1)/terminal4 to Y++[10], the source is 10::A with A reverse1=0, target is p::D, and the complete residual map is retained at source low1, inlet0 and pad actual image reverse1.",
+  "proof_obligations": {
+    "bodies": 1,
+    "axiom_audits": 1,
+    "kernel_status": "not_run",
+    "reason": "Managed host offline; parent owns all native execution."
+  },
+  "dependencies": [
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+      "accepted": 778,
+      "source_sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+      "theorems": [
+        "terminal16_head_bounds",
+        "terminal16_excess_reverse_impossible"
+      ],
+      "full_source_custody": "frozen row107 API Git34591cd0891f36cba7fcfce2769d5ff1aa2918fc"
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightBackwardResidualCarryCompatibility",
+      "theorem": "terminal_sixteen_sixteen_reverse_one",
+      "qualification": "Exact accepted caller contract captured; full owner body not newly fetched. Accepted caller Git2d870ecf64868c184a89e6a8eb3379db0a89fc4c / SHA2561feabd9906156b23a9a5ae2904080606ac83d3e0ef20039aa02e69e9a72dbd30."
+    }
+  ],
+  "coordination": {
+    "issue": 505,
+    "comment": 8207111005,
+    "task": "p196-ffba-b581-inlet0-state0-sameword-prefix",
+    "fence": 1,
+    "announcement_event": 20848,
+    "no_overlap": "B537 confirms no inlet0 branch authored; root/Env own separate Q9 [...,6,11].",
+    "intended_use": "Remaining Q9 [11,4,7,13,14,9,6,5,2,1] / Q11 second survivor.",
+    "no_inverse_or_filter_evaluation": true
+  }
+}
