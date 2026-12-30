@@ -1,0 +1,31 @@
+(function(input,U){
+ const rows=[]; const ok=(name,p,detail)=>{rows.push({name,pass:!!p,detail});if(!p)throw Error(name);};
+ const old=input.old_source,neo=input.new_source,audit=input.audit,log=input.log,inv=JSON.parse(input.inverse.raw);
+ const ident=(b)=>({blob:U.git(b.raw),bytes:U.bytes(b.raw),sha256:U.sha256(b.raw)});
+ for(const [k,b] of Object.entries({old,neo,audit,log,inverse:input.inverse})){
+   const p=ident(b);ok(k+" identity",p.blob===b.pin.blob&&p.bytes===b.pin.bytes&&p.sha256===b.pin.sha256,p);
+ }
+ ok("one declared edit",inv.edits.length===1);
+ const e=inv.edits[0];
+ ok("old unique leaf",old.raw.split(e.before).length===2);
+ ok("new unique leaf",neo.raw.split(e.after).length===2);
+ ok("whole forward",old.raw.replace(e.before,e.after)===neo.raw);
+ ok("whole inverse",neo.raw.replace(e.after,e.before)===old.raw);
+ const header=(raw,n)=>{const s=raw.indexOf("theorem "+n+"\n");const t=raw.indexOf(" := by",s);if(s<0||t<0)throw Error(n);return raw.slice(s,t);};
+ const names=["growing_one_residue_two_four","first_profile_seventh_impossible"];
+ const interfaces=names.map((n,i)=>({name:n,explicit_inputs:[12,25][i],complete_header:header(neo.raw,n)}));
+ for(const n of names)ok("literal public header "+n,header(old.raw,n)===header(neo.raw,n));
+ ok("first complete proof literal",old.raw.slice(old.raw.indexOf("theorem "+names[0]),old.raw.indexOf("theorem "+names[1]))===neo.raw.slice(neo.raw.indexOf("theorem "+names[0]),neo.raw.indexOf("theorem "+names[1])));
+ ok("audit whole literal",audit.raw===inv.unchanged_audit.raw&&U.eq(audit.pin,inv.unchanged_audit.pin));
+ ok("audit check arity",audit.raw.match(/^#check /gm)?.length===2);
+ ok("audit query order",U.eq(Array.from(audit.raw.matchAll(/^#print axioms (.+)$/gm),m=>m[1]),names));
+ ok("measured leaf attribution",old.raw.split("\n")[42].trim()==="have smallZ : Z ≤ 7 := by omega"&&log.raw.includes(":43:32: error: omega could not prove"));
+ ok("imports literal",U.eq(old.raw.match(/^import .+$/gm),neo.raw.match(/^import .+$/gm)));
+ ok("options literal",U.eq(old.raw.match(/^set_option .+$/gm),neo.raw.match(/^set_option .+$/gm)));
+ ok("quotient explicit",e.after.includes("have firstQuotient : E / 10 = 1 := by omega"));
+ ok("two exact remainder identities",e.after.includes("Nat.mod_add_div E 10")&&e.after.includes("Nat.mod_add_div (E + A) 10"));
+ ok("quotient rewrites exact",e.after.includes("rw [firstQuotient, Nat.mul_one] at firstRemainder")&&e.after.includes("rw [← highE, Nat.mul_one] at secondRemainder"));
+ ok("no new proof admissions",!/(?:\bsorry\b|\badmit\b|\baxiom\b|\bnative_decide\b)/.test(e.after));
+ ok("no current invocation",inv.native_executed===false&&inv.accepted_scalar_reexecutions===0);
+ return {schema:"R94_C386_FIRST_SEVENTH_REPAIR_AUTHOR_CHECK_V1",author:"proof_inventory",status:"PASS",genuine_independent_review:false,scope:"Exact one-leaf source repair and full12/25/audit conservation only",check_count:rows.length,checks:rows,complete_interfaces:interfaces,source:neo.pin,unchanged_audit:audit.pin,original_compile_log:log.pin,whole_inverse:input.inverse.pin,mathematical_reason:"For10<=E<=13, E/10=1. highE fixes (E+A)/10=1. The two Euclidean identities and outZ imply Z=2*E+A-20<=7. All later original contradiction steps remain literal.",native_status:"NOT_RUN",accepted_scalar_reexecutions:0};
+})

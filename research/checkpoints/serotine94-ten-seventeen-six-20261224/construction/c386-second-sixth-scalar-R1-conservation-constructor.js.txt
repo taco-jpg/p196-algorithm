@@ -1,0 +1,76 @@
+(function(inputs,U){
+const rows=[];
+const check=(name,condition,evidence)=>{rows.push({name,pass:condition===true,evidence});if(condition!==true)throw Error(name);};
+for(const key of ["historical_source","selected_source","audit","original_log"]){
+ const box=inputs[key];check(key+": Git",U.git(box.raw)===box.pin.blob,box.pin.blob);
+ check(key+": bytes",U.bytes(box.raw)===box.pin.bytes,box.pin.bytes);
+ check(key+": SHA256",U.sha256(box.raw)===box.pin.sha256,box.pin.sha256);
+}
+const old=inputs.historical_source.raw,selected=inputs.selected_source.raw,audit=inputs.audit.raw,log=inputs.original_log.raw;
+check("exact failed source",inputs.historical_source.pin.blob==="4ed8088fe275c611fb97119229113a5abf0760cc");
+check("exact selected source",inputs.selected_source.pin.blob==="58249fb5fd28000666007e178faf01d7a201293b");
+check("literal audit",inputs.audit.pin.blob==="e71a1c6de7407e53e5b72784e3ebb1b5b4a5a2f4");
+check("actual compiler diagnostic",inputs.original_log.pin.blob==="dd2dc9a444dfed86005576810f9910c97807d050");
+const publicMarker="theorem second_profile_sixth_impossible";
+const proofMarker=" : False := by\n";
+function spans(raw){
+ const start=raw.indexOf(publicMarker);if(start<0)throw Error("missing public");
+ const proof=raw.indexOf(proofMarker,start)+proofMarker.length;
+ const end=raw.indexOf("\n\nend ",proof);if(proof<proofMarker.length||end<0)throw Error("bad ranges");
+ return{start,proof,end,header:raw.slice(start,proof),body:raw.slice(proof,end)};
+}
+const a=spans(old),b=spans(selected);
+const helperStart=selected.indexOf("private theorem zero_carry_nine_cell");
+const helperBody=selected.slice(helperStart,b.start);
+check("all imports/options/comment/namespace literal",old.slice(0,a.start)===selected.slice(0,helperStart));
+check("complete public full35 header literal",a.header===b.header,a.header);
+check("complete end suffix literal",old.slice(a.end)===selected.slice(b.end));
+const binders=[...a.header.matchAll(/\(([A-Za-z][A-Za-z0-9_ ]*)\s*:/g)].flatMap(m=>m[1].trim().split(/\s+/));
+check("full35 binder count",binders.length===35,binders);
+check("only one public theorem",([...selected.matchAll(/^theorem /gm)]).length===1);
+const helperNames=[...helperBody.matchAll(/^private theorem (\w+)/gm)].map(m=>m[1]);
+check("seven private cells",U.eq(helperNames,["zero_carry_nine_cell","nine_successor_cell","nine_plain_cell","eighteen_growing_cell","ten_plain_cell","small_plain_cell","small_high_impossible"]),helperNames);
+check("public proof contains no omega",!b.body.includes("omega"));
+check("public proof calls every private cell",helperNames.every(n=>b.body.includes(n)));
+check("explicit first-cell split",helperBody.includes("by_cases smallX : X ≤ 8"));
+check("explicit bounded remainder reductions",helperBody.includes("rw [Nat.mod_eq_of_lt smallNext, Nat.mod_eq_of_lt smallSum] at outY")&&helperBody.includes("rw [Nat.mod_eq_of_lt smallLeft, Nat.mod_eq_of_lt smallSum] at outP"));
+check("last quotient bounded before contradiction",helperBody.includes("have zero : (P + J) / 10 = 0 := Nat.div_eq_of_lt smallSum"));
+check("fixed options exactly preserved",U.eq(selected.split("\n").filter(x=>x.startsWith("set_option ")),old.split("\n").filter(x=>x.startsWith("set_option "))));
+check("no trust/cap bypass",!(/\b(sorry|admit|axiom|native_decide|maxHeartbeats|maxRecDepth)\b/.test(selected)));
+check("actual omega location",log.includes(".lean:30:27: error: omega could not prove the goal:"));
+check("actual two fixed-budget failures",log.includes(".lean:31:27: error: (deterministic) timeout")&&log.includes(".lean:33:2: error: (deterministic) timeout")&&log.includes("(200000)"));
+const edits=[
+ {kind:"insert_private_lemmas",start:a.start,before:"",after:helperBody},
+ {kind:"replace_public_proof_only",start:a.proof,before:a.body,after:b.body}
+];
+function forward(raw){for(const e of [...edits].sort((x,y)=>y.start-x.start)){if(raw.slice(e.start,e.start+e.before.length)!==e.before)throw Error("forward span");raw=raw.slice(0,e.start)+e.after+raw.slice(e.start+e.before.length);}return raw;}
+check("whole forward exact",forward(old)===selected);
+const inverseEdits=edits.map((e,i)=>({...e,new_start:e.start+edits.filter((q,j)=>j!==i&&q.start<e.start).reduce((s,q)=>s+q.after.length-q.before.length,0)}));
+function inverse(raw){for(const e of [...inverseEdits].sort((x,y)=>y.new_start-x.new_start)){if(raw.slice(e.new_start,e.new_start+e.after.length)!==e.after)throw Error("inverse span");raw=raw.slice(0,e.new_start)+e.before+raw.slice(e.new_start+e.after.length);}return raw;}
+check("whole inverse exact",inverse(selected)===old);
+check("original source bytes retained",U.git(inverse(selected))===inputs.historical_source.pin.blob);
+const diagnosis={
+ actual_attempt:{run:"52702585175",original_endpoint:"CLOSED_NOT_ACQUIRED",original_log:inputs.original_log.pin},
+ measured:["omega at line30:27 could not derive W=9 from its aggregate relaxation","200000-heartbeat timeout at31:27 whnf","200000-heartbeat timeout at33:2 tactic execution"],
+ proof_cause:"The original first omega receives all seven cells and many independent quotient/remainder pairs. Its reported relaxed counterexample leaves W between7 and8 because the local W+1 quotient boundary was not split. The following proofs then exhaust the unchanged fixed budget.",
+ repair:"Split the first cell at X≤8, reduce both bounded remainders, and derive the contradiction with Y≤9. Complete each later cell in a separate private declaration; the public theorem only composes these results.",
+ mathematical_argument:["The first two zero high carries give X+A<10 and Y≤9. X≤8 would give Y=2X+1+A≥15; hence X9/A0/Y9.","The next zero high carry at source9 forces its reflected input0 and preserves output9.","The plain source9 cell gives18.","At source18 the bit G forces quotient F1 and growing output10.","Source10 with bit H emits0 or1.","A source at most1 with bit I emits at most3.","P≤3 and J≤1 force final quotient0, contradicting highP1."],
+ changes:{private_lemmas:7,source_spans:2,public_full_inputs:35,public_header_changed:false,audit_changed:false,options_changed:false},
+ source_semantic_status:"AUTHOR_SOURCE_ARGUMENT_ONLY",
+ native_status:"NOT_RUN_SELECTED_R1",
+ independent_source_peer:"PENDING",
+ accepted_subjects_reexecuted:[],
+ original_job_log_calls:0,
+ opaque_body_calls:0,
+ no_performance_claim:true
+};
+const conservation={
+ schema:"R94_C386_SECOND_SIXTH_SCALAR_PROOF_DECOMPOSITION_WHOLE_INVERSE_V1",
+ author:"boundary_physical",historical_source:inputs.historical_source,selected_source:inputs.selected_source,
+ unchanged_audit:inputs.audit,complete_original_diagnostic:inputs.original_log,
+ public_interface:{module:"P196.Direct196Nongrowth.COneNineSecondSixthScalar",namespace:"Direct196Nongrowth.COneNineSecondSixthScalar",endpoint:"second_profile_sixth_impossible",full_inputs:35,binders,complete_header:a.header,complete_audit:audit},
+ edits,inverse_edits:inverseEdits,diagnosis
+};
+const report={schema:"R94_C386_SECOND_SIXTH_SCALAR_AUTHOR_CONSERVATION_V1",author:"boundary_physical",independent_review:false,all_checks_pass:rows.every(x=>x.pass),check_count:rows.length,checks:rows,blocking_findings:[],subject_corrections:[],scope:diagnosis.changes,native_status:diagnosis.native_status,diagnosis};
+return{conservation:U.canonical(conservation),author_report:U.canonical(report)};
+})

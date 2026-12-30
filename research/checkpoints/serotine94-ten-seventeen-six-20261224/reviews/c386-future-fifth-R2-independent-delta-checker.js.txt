@@ -1,0 +1,68 @@
+(function(inputs,U,semanticAssessments){
+const checks=[];const ck=(name,pass,evidence)=>{checks.push({name,pass:pass===true,evidence});if(pass!==true)throw Error(name);};
+for(const key of ["historical","source","audit","inverse","log"]){
+ const x=inputs[key];ck(key+" Git",U.git(x.raw)===x.pin.blob,x.pin.blob);ck(key+" bytes",U.bytes(x.raw)===x.pin.bytes,x.pin.bytes);ck(key+" SHA256",U.sha256(x.raw)===x.pin.sha256,x.pin.sha256);
+}
+const old=inputs.historical.raw,src=inputs.source.raw,audit=inputs.audit.raw,inv=JSON.parse(inputs.inverse.raw),log=inputs.log.raw;
+ck("selected subject identity",inputs.source.pin.blob==="65e4e1d77da90a028b3402a8457fe0f5b7fa0446");
+ck("whole measured inverse identity",inputs.inverse.pin.blob==="5086f57d3bb74b915d7b14659dbece31c35d3687");
+ck("recorded old pin joins",U.eq(inv.original,inputs.historical.pin));
+ck("recorded selected content identity",inv.selected.blob===inputs.source.pin.blob&&inv.selected.bytes===inputs.source.pin.bytes&&inv.selected.sha256===inputs.source.pin.sha256);
+ck("recorded audit identity",U.eq(inv.unchanged_audit,inputs.audit.pin));
+ck("recorded actual log identity",U.eq(inv.actual_original.log,inputs.log.pin));
+ck("five exact recorded edits",inv.edits.length===5);
+let f=old;
+for(let i=0;i<inv.edits.length;i++){const e=inv.edits[i];ck("forward span "+i+" unique",f.split(e.old).length===2);f=f.replace(e.old,e.new);}
+ck("whole forward bytes exact",f===src);
+let r=src;
+for(let i=inv.edits.length-1;i>=0;i--){const e=inv.edits[i];ck("inverse span "+i+" unique",r.split(e.new).length===2);r=r.replace(e.new,e.old);}
+ck("whole inverse bytes exact",r===old);
+function declaration(raw,name){
+ const re=new RegExp("^(?:private )?(?:theorem|def) "+name+"\\b","m");
+ const m=re.exec(raw);if(!m)throw Error("declaration "+name);
+ const tail=raw.slice(m.index);const rest=tail.slice(m[0].length);const n=/\n(?=(?:private )?(?:theorem|def) |#check |end )/.exec(rest);
+ return n?tail.slice(0,m[0].length+n.index).trimEnd():tail.trimEnd();
+}
+function header(raw,name){const d=declaration(raw,name),i=d.indexOf(":= by");return i<0?d:d.slice(0,i);}
+const oldNames=[...old.matchAll(/^(?:private )?theorem (\w+)/gm)].map(m=>m[1]),newNames=[...src.matchAll(/^(?:private )?theorem (\w+)/gm)].map(m=>m[1]);
+const added=newNames.filter(n=>!oldNames.includes(n));
+ck("seven new private lemmas",U.eq(added,["bit_cases","zero_carry_small","zero_cell_linear","selected_output_not_nine","following_cell_linear","final_zero_linear","final_one_linear"]),added);
+for(const name of added)ck(name+" private",src.includes("private theorem "+name+" "));
+for(const name of ["growing_nine_scalar","middle_scalar","first_scalar"])ck(name+" header literal",header(old,name)===header(src,name));
+for(const name of ["terminal_scalar","growing_upper_scalar"])ck(name+" entire old proof literal",declaration(old,name)===declaration(src,name));
+const pred=declaration(src,"COneFutureFifthEquations"),pub=declaration(src,"c_one_future_fifth_scalar");
+ck("complete predicate18 literal",pred===declaration(old,"COneFutureFifthEquations"));
+ck("complete public19 statement/body literal",pub===declaration(old,"c_one_future_fifth_scalar"));
+const names=pub.match(/\(([^:]+): Nat\)/)[1].trim().split(/\s+/);
+ck("eighteen ordered Nat arguments",names.length===18,names);
+const normalize=x=>x.replace(/\s+/g,"");
+const typeStart=audit.indexOf("#check (c_one_future_fifth_scalar :");
+const typeEnd=audit.indexOf(")\n#print",typeStart);
+const actualType=audit.slice(typeStart+"#check (c_one_future_fifth_scalar :".length,typeEnd);
+const returnStart=pub.indexOf(") :")+3,returnEnd=pub.indexOf(":= by",returnStart);
+const expectedType="∀ ("+names.join(" ")+" : Nat), COneFutureFifthEquations "+names.join(" ")+" → "+pub.slice(returnStart,returnEnd);
+ck("complete imported full19 audit type",normalize(actualType)===normalize(expectedType));
+const pstart=audit.indexOf("#check (COneFutureFifthEquations :"),pend=audit.indexOf(")\n#check",pstart);
+const ptype=audit.slice(pstart+"#check (COneFutureFifthEquations :".length,pend);
+ck("complete predicate18 audit type",normalize(ptype)===normalize(Array(18).fill("Nat").join(" → ")+" → Prop"));
+ck("one exact axiom query",U.eq(audit.split("\n").filter(x=>x.startsWith("#print axioms ")),["#print axioms c_one_future_fifth_scalar"]));
+ck("same import",U.eq(src.split("\n").filter(x=>x.startsWith("import ")),old.split("\n").filter(x=>x.startsWith("import "))));
+ck("same all options",U.eq(src.split("\n").filter(x=>x.startsWith("set_option ")),old.split("\n").filter(x=>x.startsWith("set_option "))));
+ck("no new proof/cap escape",!(/\b(sorry|admit|axiom|native_decide|maxHeartbeats|maxRecDepth)\b/.test(src)));
+ck("measured growing location",log.includes(".lean:70:35: error: omega"));
+ck("measured middle fixed-budget failures",log.includes(".lean:87:31: error: (deterministic) timeout")&&log.includes(".lean:89:28: error: (deterministic) timeout")&&log.includes("(200000)"));
+ck("measured first-cell locations",log.includes(".lean:127:48: error: omega")&&log.includes(".lean:129:48: error: omega"));
+ck("explicit growing bit cases",declaration(src,"growing_nine_scalar").includes("rcases bit_cases D bitD with rfl | rfl")&&declaration(src,"growing_nine_scalar").includes("rcases bit_cases n4 bitFour with rfl | rfl"));
+ck("middle preserves linear equations and clears nonlinear hypotheses",declaration(src,"middle_scalar").includes("clear outQ outP outN highR highQ highP highZero following")&&declaration(src,"middle_scalar").includes("clear outQ outP outN highR highQ highP highOne following"));
+ck("first explicit source identity",declaration(src,"first_scalar").includes("have identity := Nat.mod_add_div S 10"));
+ck("ten semantic source/API assessments",semanticAssessments.length===10&&semanticAssessments.every(x=>x.pass));
+return U.canonical({
+ schema:"R94_C386_FUTURE_FIFTH_R2_INDEPENDENT_DELTA_SOURCE_REVIEW_V1",reviewer:"boundary_physical",subject_author:"root",genuine_independent_source_delta_review:true,
+ all_checks_pass:true,check_count:checks.length,checks,semantic_assessment_count:semanticAssessments.length,semantic_assessments:semanticAssessments,
+ reviewed_source:inv.selected,reviewed_audit:inv.unchanged_audit,historical_source:inv.original,whole_inverse:inputs.inverse.pin,original_compiler_log:inputs.log.pin,
+ scope:{changed_existing_private_proofs:3,added_private_lemmas:7,recorded_edits:5,complete_public_statement_and_body_literal:true,predicate_arguments:18,public_full_inputs:19,audit_literal:true,options_caps_literal:true},
+ authorship_disclosure:"BP supplied earlier bounded symbolic support for the terminal scalar; BP authored neither the historical nor selected FutureFifth source or inverse. That earlier support is not rerun or counted here.",
+ excluded_credit:{old_donor_proof_review:false,old_authority_program_reexecution:false,native_execution:false,fixed_cap_performance:false,accepted80d7_or_ac642_reexecution:false,original_endpoint_acquisition:false,opaque_body_acquisition:false},
+ blocking_findings:[],subject_corrections:[],native_status:"SELECTED_R2_NOT_RUN",fixed_cap_performance:"PENDING_ACTUAL_GATE"
+});
+})
