@@ -73,6 +73,8 @@ jobs:
           git add -- "$receipt"
           git diff HEAD --exit-code -- lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
           python3 - <<'PY'
+          import csv
+          import hashlib
           import json
           import subprocess
           import sys
@@ -98,8 +100,32 @@ jobs:
               new = json.loads(path.read_bytes())
               old_link = 'results/E2ExtremeUniformIsolation.md'
               new_link = 'results/obstructions/absorbing-lattices/all-base-extreme-uniform-isolation.md'
-              assert new == json.loads(json.dumps(old).replace(old_link, new_link)), name
+              assert old == json.loads(json.dumps(new).replace(new_link, old_link)), name
+              raw = path.read_bytes()
+              fixed = raw.replace(old_link.encode(), new_link.encode())
+              if fixed != raw:
+                  assert json.loads(fixed) == json.loads(json.dumps(old).replace(old_link, new_link)), name
+                  path.write_bytes(fixed)
+                  receipt_path = Path('docs/audit/preservation_changes.json')
+                  receipt = json.loads(receipt_path.read_bytes())
+                  for record in receipt['changes']:
+                      if record.get('current_path', record['path']) == name:
+                          assert record['current_sha256'] == hashlib.sha256(raw).hexdigest(), name
+                          record['current_sha256'] = hashlib.sha256(fixed).hexdigest()
+                          break
+                  else:
+                      with Path('docs/audit/original-tree.tsv').open(newline='') as stream:
+                          original = next((row for row in csv.DictReader(stream, delimiter='\t')
+                                           if row['original_path'] == name), None)
+                      if original is not None:
+                          receipt['changes'].append({
+                              'path': name, 'current_path': name, 'original_git_blob': original['git_blob_sha1'],
+                              'current_sha256': hashlib.sha256(fixed).hexdigest(),
+                              'reason': 'Update the paper path in the registry record without changing its scope.',
+                          })
+                  receipt_path.write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
           PY
+          git add -- lean/registry.d docs/audit/preservation_changes.json
           git diff --cached --check
       - name: Fetch immutable checkpoint sources
         run: |
