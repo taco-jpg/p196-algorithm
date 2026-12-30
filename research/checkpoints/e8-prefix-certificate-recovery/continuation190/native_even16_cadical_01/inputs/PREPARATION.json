@@ -1,0 +1,2636 @@
+{
+  "schema": "p196.rec0_even16_u0_original_three_lap_cnf_preparation.v1",
+  "status": "EXACT_SOURCE_AND_DIMACS_PUBLISHED_READBACK_VERIFIED_UNSOLVED",
+  "task": "Restricted positive-construction preparation only: even n16, original u0 donor, three laps, all 240 original transitions, final closure only at 240.",
+  "selected_call": {
+    "n": 16,
+    "u": 0,
+    "laps": 3,
+    "selectMassThreeCycle": true,
+    "source_pin": {
+      "git_blob": "142f72f5136450cf9b83c9b158374949b106e5fa",
+      "bytes": 3928,
+      "sha256": "77f6ee9917887d0b68711f5cea2e77354350b68ebe2dbbc466a4ba9e32879bfe"
+    },
+    "trace_pin": {
+      "git_blob": "d5f2af8f8536062f131e1210cb8565e9da170d60",
+      "bytes": 9600,
+      "sha256": "35b9ed25f28d8d7b7390ad67503dba7d0faf0d392d4496d93d76ba4d36817e89"
+    },
+    "selected_row_pin": {
+      "git_blob": "f11a3e71e70cce35020e5bf55aada6f1f578d31a",
+      "bytes": 642,
+      "sha256": "e13558b33243d7a64eed2a4f145e4d471aceb2d70da85d3598e3626e1450d6b4"
+    }
+  },
+  "encoder": {
+    "name": "CompactCycleEvenCNF.js",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/rec0_compact_cycle_even16_01/CompactCycleEvenCNF.js",
+    "pin": {
+      "git_blob": "142f72f5136450cf9b83c9b158374949b106e5fa",
+      "bytes": 3928,
+      "sha256": "77f6ee9917887d0b68711f5cea2e77354350b68ebe2dbbc466a4ba9e32879bfe"
+    },
+    "full_readback_verified": true,
+    "complete_text": "function compactCycleCNF(n,u,ports,laps=3,selectMassThreeCycle=true) {\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");\nlet variables=1;const clauses=[[1]],memo=new Map(),nodes=[];const fresh=()=>++variables;\nconst add=c=>{const xs=[...new Set(c)];if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;clauses.push(xs.filter(x=>x!==-1));};\nconst and=(a,b)=>{if(a===-1||b===-1||a===-b)return -1;if(a===1)return b;if(b===1||a===b)return a;if(a>b)[a,b]=[b,a];const k=\"a:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-z,a]);add([-z,b]);add([z,-a,-b]);nodes.push({z,op:\"and\",a,b});return z;};\nconst or=(a,b)=>-and(-a,-b);\nconst xor=(a,b)=>{if(a===-1)return b;if(b===-1)return a;if(a===1)return -b;if(b===1)return -a;if(a===b)return -1;if(a===-b)return 1;if(a>b)[a,b]=[b,a];const k=\"x:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-a,-b,-z]);add([a,b,-z]);add([a,-b,z]);add([-a,b,z]);nodes.push({z,op:\"xor\",a,b});return z;};\nconst bits=(x,k)=>Array.from({length:k},(_,i)=>(x&(1<<i))?1:-1);const equal=(a,b)=>{add([-a,b]);add([a,-b]);};const pin=(a,b)=>add([b?a:-a]);\nconst normDigit=(q,cin)=>{let c=cin;const z=q.map(v=>{const x=xor(v,c);c=and(v,c);return x;});const cout=or(z[4],and(z[3],or(z[2],z[1])));return {d:[z[0],xor(z[1],cout),xor(z[2],and(cout,-z[1])),xor(z[3],and(cout,or(z[1],z[2])))],c:cout};};\nconst sumDigits=(a,b)=>{if(a.every((v,i)=>v===b[i]))return [-1,...a];let c=-1;const q=[];for(let i=0;i<4;i++){const x=xor(a[i],b[i]);q.push(xor(x,c));c=or(and(a[i],b[i]),and(x,c));}q.push(c);return q;};\nconst half=Array.from({length:Math.ceil(n/2)},()=>Array.from({length:5},fresh));for(const q of half){add([-q[4],-q[3]]);add([-q[4],-q[2]]);add([-q[4],-q[1],-q[0]]);}\nconst mirror=(h,L)=>h.concat(h.slice(0,Math.floor(L/2)).reverse());let q=mirror(half,n);const stageMeta=[],lapHalves=[half];\nfor(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];let c=lo?1:-1;const ds=[];for(const v of q){const z=normDigit(v,c);ds.push(z.d);c=z.c;}pin(c,hi);\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j],!!(delay&(1<<j)));ds.shift();}else if(t%2===0)ds.push(bits(delay,4));\nconst h=[];for(let i=0;i<Math.ceil(ds.length/2);i++)h.push(sumDigits(ds[i],ds[ds.length-1-i]));q=mirror(h,ds.length);stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}\nif(q.length!==n)throw Error(\"Core width changed after selected laps\");for(let i=0;i<half.length;i++)for(let j=0;j<5;j++)equal(half[i][j],q[i][j]);\nconst selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==0)throw Error(\"Selected mass cycle requires three laps, u0, even width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];\n  const choices=h.map(q=>Array.from({length:19},(_,v)=>{\n   const raw=v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"full half mass0,6,3 or2,5,8 modulo9\");\n}\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters};\n}\n",
+    "baseline_source": {
+      "git_blob": "160e85f769f30c8954c3d3188a896826f02e3d6d",
+      "bytes": 4091,
+      "sha256": "90daf9d1306a25d650b6b7b0498b4506fc5cc32ad374a138662c8f806a6ea9f5"
+    },
+    "derivative_inverse": {
+      "name": "Rec0Even16ThreeLapCNF_EncoderInverse01.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/rec0_compact_cycle_even16_01/Rec0Even16ThreeLapCNF_EncoderInverse01.json",
+      "pin": {
+        "git_blob": "24462135457b61b32aa2117a718adffdaffec0ce",
+        "bytes": 14664,
+        "sha256": "8b24196cf64ad411cb9f4f83347ed18a19283388b3920067b784df3410a4afeb"
+      },
+      "full_readback_verified": true
+    },
+    "unique_edits": 5,
+    "whole_forward_exact": true,
+    "whole_inverse_exact": true
+  },
+  "original_donor_binding": {
+    "source_trace_pin": {
+      "git_blob": "d5f2af8f8536062f131e1210cb8565e9da170d60",
+      "bytes": 9600,
+      "sha256": "35b9ed25f28d8d7b7390ad67503dba7d0faf0d392d4496d93d76ba4d36817e89"
+    },
+    "exporter": {
+      "git_blob": "dea4998980808511406dce709c408f270af9e363",
+      "bytes": 228,
+      "sha256": "a9a02b820f92670c40275bbacce2a273d33496c3d0585b592393ea4367cb2684"
+    },
+    "source_trace_role": "Previously retained exact original exported trace; twenty u-major lines, each with eighty chronological lo/hi/delay triples.",
+    "selection": "Parse the existing first u-major line (u=0); no donor or trace function is evaluated.",
+    "selected_u": 0,
+    "selected_ports": [
+      [
+        1,
+        1,
+        8
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        6
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        5
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        3
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        8
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        5
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        3
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        7
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        5
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        6
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        8
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        5
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        3
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        4
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        7
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        4
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        4
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        7
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        5
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        3
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        4
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        8
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        2
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        6
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        9
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        4
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        7
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        8
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        5
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        2
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "selected_row_pin": {
+      "git_blob": "f11a3e71e70cce35020e5bf55aada6f1f578d31a",
+      "bytes": 642,
+      "sha256": "e13558b33243d7a64eed2a4f145e4d471aceb2d70da85d3598e3626e1450d6b4"
+    },
+    "row_pin_serialization": "JSON.stringify(selected_ports) + \"\\n\"",
+    "equality_with_closed_original_cycle_peer_row": true,
+    "original_cycle_peer": {
+      "git_blob": "96166b0247a330e1ca335e3e62ea98ef1c98b99f",
+      "bytes": 29319,
+      "sha256": "cfca95afd04973622029374c3d31e5debe648edc1f2df456e6a6ed7e9332dd09"
+    },
+    "current_source_reviewer_qualification": "The source peer qualifies array shape and use; this preparation binds the exact actual original u0 array."
+  },
+  "dimension_and_schedule": {
+    "initial_width": 16,
+    "initial_half_coefficient_count": 8,
+    "coefficient_bits": 5,
+    "coefficient_domain": [
+      0,
+      18
+    ],
+    "initial_symmetry": "H ++ reverse H; eight full coefficients in H.",
+    "laps": 3,
+    "steps_per_lap": 80,
+    "total_steps": 240,
+    "port_index": "t % 80",
+    "compatibility": "Every original normalized final carry is pinned; each t % 4 = 0 deleted leading digit is pinned to the original donor delay.",
+    "output_width_cycle": [
+      15,
+      15,
+      16,
+      16
+    ],
+    "lap_checkpoint_times": [
+      0,
+      80,
+      160,
+      240
+    ],
+    "final_closure_time": 240,
+    "closure_at_80": false,
+    "closure_at_160": false,
+    "artificial_lap_singleton": false,
+    "artificial_lap_center_parity": false,
+    "note": "Odd intermediate widths retain the natural doubled middle digit from the unchanged sumDigits primitive."
+  },
+  "selected_mass_filters": {
+    "quantity": "The sum of all eight half coefficients, equal to halfMass of the full even symmetric core.",
+    "modulus": 9,
+    "initial_residues": [
+      0,
+      2
+    ],
+    "linked_trajectories": [
+      [
+        0,
+        6,
+        3,
+        0
+      ],
+      [
+        2,
+        5,
+        8,
+        2
+      ]
+    ],
+    "linking_function": "(4 * residue + 6) % 9",
+    "filtered_checkpoint_times": [
+      0,
+      80,
+      160
+    ],
+    "time_240_binding": "Exact core closure to time 0 supplies the final residue equality.",
+    "alternating_sum_filter": false,
+    "explanation": "Even symmetric cores already have alternating sum zero; no modulo-11 residue-fold call is made.",
+    "excluded_fixed_mass_classes": [
+      1,
+      4,
+      7
+    ],
+    "other_initial_residues_not_selected": [
+      3,
+      5,
+      6,
+      8
+    ],
+    "completeness_claim": false
+  },
+  "generated_instance": {
+    "dimacs": {
+      "name": "compact_cycle_even_n16_u0_mass02_laps3.cnf",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/rec0_compact_cycle_even16_01/compact_cycle_even_n16_u0_mass02_laps3.cnf",
+      "pin": {
+        "git_blob": "8db06b3fae979410495051a19cfff203098ef1e4",
+        "bytes": 6338682,
+        "sha256": "cf18b1d746e56b26480376822c2350276de1fd455aef1b389433cc9e524f7128"
+      },
+      "full_readback_verified": true
+    },
+    "variables": 95582,
+    "clauses": 331876,
+    "literal_count": 884619,
+    "max_variable": 95582,
+    "empty_clauses": 0,
+    "invalid_literals": 0,
+    "clause_length_histogram": {
+      "1": 481,
+      "2": 110191,
+      "3": 221180,
+      "9": 24
+    },
+    "gate_nodes": 95325,
+    "gate_operation_counts": {
+      "and": 54573,
+      "xor": 40752
+    },
+    "variable_accounting": {
+      "constant_true": 1,
+      "initial_bits": 40,
+      "gate_outputs": 95325,
+      "residue_selectors": 216,
+      "total": 95582
+    },
+    "initialHalf": [
+      [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      [
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      [
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      [
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      [
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      [
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      [
+        37,
+        38,
+        39,
+        40,
+        41
+      ]
+    ],
+    "lapHalves": [
+      [
+        [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        [
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        [
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        [
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        [
+          22,
+          23,
+          24,
+          25,
+          26
+        ],
+        [
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        [
+          32,
+          33,
+          34,
+          35,
+          36
+        ],
+        [
+          37,
+          38,
+          39,
+          40,
+          41
+        ]
+      ],
+      [
+        [
+          31308,
+          31311,
+          31316,
+          31321,
+          -31324
+        ],
+        [
+          31325,
+          31328,
+          31333,
+          31338,
+          -31341
+        ],
+        [
+          31342,
+          31345,
+          31350,
+          31355,
+          -31358
+        ],
+        [
+          31359,
+          31362,
+          31367,
+          31372,
+          -31375
+        ],
+        [
+          31376,
+          31379,
+          31384,
+          31389,
+          -31392
+        ],
+        [
+          31393,
+          31396,
+          31401,
+          31406,
+          -31409
+        ],
+        [
+          31410,
+          31413,
+          31418,
+          31423,
+          -31426
+        ],
+        [
+          31427,
+          31430,
+          31435,
+          31440,
+          -31443
+        ]
+      ],
+      [
+        [
+          62710,
+          62713,
+          62718,
+          62723,
+          -62726
+        ],
+        [
+          62727,
+          62730,
+          62735,
+          62740,
+          -62743
+        ],
+        [
+          62744,
+          62747,
+          62752,
+          62757,
+          -62760
+        ],
+        [
+          62761,
+          62764,
+          62769,
+          62774,
+          -62777
+        ],
+        [
+          62778,
+          62781,
+          62786,
+          62791,
+          -62794
+        ],
+        [
+          62795,
+          62798,
+          62803,
+          62808,
+          -62811
+        ],
+        [
+          62812,
+          62815,
+          62820,
+          62825,
+          -62828
+        ],
+        [
+          62829,
+          62832,
+          62837,
+          62842,
+          -62845
+        ]
+      ],
+      [
+        [
+          94112,
+          94115,
+          94120,
+          94125,
+          -94128
+        ],
+        [
+          94129,
+          94132,
+          94137,
+          94142,
+          -94145
+        ],
+        [
+          94146,
+          94149,
+          94154,
+          94159,
+          -94162
+        ],
+        [
+          94163,
+          94166,
+          94171,
+          94176,
+          -94179
+        ],
+        [
+          94180,
+          94183,
+          94188,
+          94193,
+          -94196
+        ],
+        [
+          94197,
+          94200,
+          94205,
+          94210,
+          -94213
+        ],
+        [
+          94214,
+          94217,
+          94222,
+          94227,
+          -94230
+        ],
+        [
+          94231,
+          94234,
+          94239,
+          94244,
+          -94247
+        ]
+      ]
+    ],
+    "stageMeta": [
+      {
+        "t": 0,
+        "width": 15,
+        "variables": 446,
+        "clauses": 1421
+      },
+      {
+        "t": 1,
+        "width": 15,
+        "variables": 823,
+        "clauses": 2716
+      },
+      {
+        "t": 2,
+        "width": 16,
+        "variables": 1197,
+        "clauses": 4000
+      },
+      {
+        "t": 3,
+        "width": 16,
+        "variables": 1619,
+        "clauses": 5450
+      },
+      {
+        "t": 4,
+        "width": 15,
+        "variables": 2016,
+        "clauses": 6818
+      },
+      {
+        "t": 5,
+        "width": 15,
+        "variables": 2385,
+        "clauses": 8085
+      },
+      {
+        "t": 6,
+        "width": 16,
+        "variables": 2761,
+        "clauses": 9376
+      },
+      {
+        "t": 7,
+        "width": 16,
+        "variables": 3183,
+        "clauses": 10826
+      },
+      {
+        "t": 8,
+        "width": 15,
+        "variables": 3580,
+        "clauses": 12194
+      },
+      {
+        "t": 9,
+        "width": 15,
+        "variables": 3949,
+        "clauses": 13461
+      },
+      {
+        "t": 10,
+        "width": 16,
+        "variables": 4318,
+        "clauses": 14728
+      },
+      {
+        "t": 11,
+        "width": 16,
+        "variables": 4736,
+        "clauses": 16164
+      },
+      {
+        "t": 12,
+        "width": 15,
+        "variables": 5133,
+        "clauses": 17532
+      },
+      {
+        "t": 13,
+        "width": 15,
+        "variables": 5510,
+        "clauses": 18827
+      },
+      {
+        "t": 14,
+        "width": 16,
+        "variables": 5885,
+        "clauses": 20115
+      },
+      {
+        "t": 15,
+        "width": 16,
+        "variables": 6299,
+        "clauses": 21537
+      },
+      {
+        "t": 16,
+        "width": 15,
+        "variables": 6704,
+        "clauses": 22933
+      },
+      {
+        "t": 17,
+        "width": 15,
+        "variables": 7081,
+        "clauses": 24228
+      },
+      {
+        "t": 18,
+        "width": 16,
+        "variables": 7457,
+        "clauses": 25519
+      },
+      {
+        "t": 19,
+        "width": 16,
+        "variables": 7871,
+        "clauses": 26941
+      },
+      {
+        "t": 20,
+        "width": 15,
+        "variables": 8276,
+        "clauses": 28337
+      },
+      {
+        "t": 21,
+        "width": 15,
+        "variables": 8645,
+        "clauses": 29604
+      },
+      {
+        "t": 22,
+        "width": 16,
+        "variables": 9030,
+        "clauses": 30926
+      },
+      {
+        "t": 23,
+        "width": 16,
+        "variables": 9452,
+        "clauses": 32376
+      },
+      {
+        "t": 24,
+        "width": 15,
+        "variables": 9857,
+        "clauses": 33772
+      },
+      {
+        "t": 25,
+        "width": 15,
+        "variables": 10226,
+        "clauses": 35039
+      },
+      {
+        "t": 26,
+        "width": 16,
+        "variables": 10608,
+        "clauses": 36351
+      },
+      {
+        "t": 27,
+        "width": 16,
+        "variables": 11022,
+        "clauses": 37773
+      },
+      {
+        "t": 28,
+        "width": 15,
+        "variables": 11427,
+        "clauses": 39169
+      },
+      {
+        "t": 29,
+        "width": 15,
+        "variables": 11796,
+        "clauses": 40436
+      },
+      {
+        "t": 30,
+        "width": 16,
+        "variables": 12177,
+        "clauses": 41745
+      },
+      {
+        "t": 31,
+        "width": 16,
+        "variables": 12599,
+        "clauses": 43195
+      },
+      {
+        "t": 32,
+        "width": 15,
+        "variables": 12996,
+        "clauses": 44563
+      },
+      {
+        "t": 33,
+        "width": 15,
+        "variables": 13373,
+        "clauses": 45858
+      },
+      {
+        "t": 34,
+        "width": 16,
+        "variables": 13749,
+        "clauses": 47149
+      },
+      {
+        "t": 35,
+        "width": 16,
+        "variables": 14171,
+        "clauses": 48599
+      },
+      {
+        "t": 36,
+        "width": 15,
+        "variables": 14568,
+        "clauses": 49967
+      },
+      {
+        "t": 37,
+        "width": 15,
+        "variables": 14945,
+        "clauses": 51262
+      },
+      {
+        "t": 38,
+        "width": 16,
+        "variables": 15316,
+        "clauses": 52536
+      },
+      {
+        "t": 39,
+        "width": 16,
+        "variables": 15738,
+        "clauses": 53986
+      },
+      {
+        "t": 40,
+        "width": 15,
+        "variables": 16135,
+        "clauses": 55354
+      },
+      {
+        "t": 41,
+        "width": 15,
+        "variables": 16504,
+        "clauses": 56621
+      },
+      {
+        "t": 42,
+        "width": 16,
+        "variables": 16881,
+        "clauses": 57915
+      },
+      {
+        "t": 43,
+        "width": 16,
+        "variables": 17295,
+        "clauses": 59337
+      },
+      {
+        "t": 44,
+        "width": 15,
+        "variables": 17700,
+        "clauses": 60733
+      },
+      {
+        "t": 45,
+        "width": 15,
+        "variables": 18077,
+        "clauses": 62028
+      },
+      {
+        "t": 46,
+        "width": 16,
+        "variables": 18448,
+        "clauses": 63302
+      },
+      {
+        "t": 47,
+        "width": 16,
+        "variables": 18870,
+        "clauses": 64752
+      },
+      {
+        "t": 48,
+        "width": 15,
+        "variables": 19267,
+        "clauses": 66120
+      },
+      {
+        "t": 49,
+        "width": 15,
+        "variables": 19636,
+        "clauses": 67387
+      },
+      {
+        "t": 50,
+        "width": 16,
+        "variables": 20020,
+        "clauses": 68706
+      },
+      {
+        "t": 51,
+        "width": 16,
+        "variables": 20442,
+        "clauses": 70156
+      },
+      {
+        "t": 52,
+        "width": 15,
+        "variables": 20839,
+        "clauses": 71524
+      },
+      {
+        "t": 53,
+        "width": 15,
+        "variables": 21208,
+        "clauses": 72791
+      },
+      {
+        "t": 54,
+        "width": 16,
+        "variables": 21591,
+        "clauses": 74107
+      },
+      {
+        "t": 55,
+        "width": 16,
+        "variables": 22005,
+        "clauses": 75529
+      },
+      {
+        "t": 56,
+        "width": 15,
+        "variables": 22402,
+        "clauses": 76897
+      },
+      {
+        "t": 57,
+        "width": 15,
+        "variables": 22771,
+        "clauses": 78164
+      },
+      {
+        "t": 58,
+        "width": 16,
+        "variables": 23148,
+        "clauses": 79459
+      },
+      {
+        "t": 59,
+        "width": 16,
+        "variables": 23562,
+        "clauses": 80881
+      },
+      {
+        "t": 60,
+        "width": 15,
+        "variables": 23967,
+        "clauses": 82277
+      },
+      {
+        "t": 61,
+        "width": 15,
+        "variables": 24344,
+        "clauses": 83572
+      },
+      {
+        "t": 62,
+        "width": 16,
+        "variables": 24717,
+        "clauses": 84853
+      },
+      {
+        "t": 63,
+        "width": 16,
+        "variables": 25131,
+        "clauses": 86275
+      },
+      {
+        "t": 64,
+        "width": 15,
+        "variables": 25536,
+        "clauses": 87671
+      },
+      {
+        "t": 65,
+        "width": 15,
+        "variables": 25905,
+        "clauses": 88938
+      },
+      {
+        "t": 66,
+        "width": 16,
+        "variables": 26289,
+        "clauses": 90257
+      },
+      {
+        "t": 67,
+        "width": 16,
+        "variables": 26711,
+        "clauses": 91707
+      },
+      {
+        "t": 68,
+        "width": 15,
+        "variables": 27116,
+        "clauses": 93103
+      },
+      {
+        "t": 69,
+        "width": 15,
+        "variables": 27485,
+        "clauses": 94370
+      },
+      {
+        "t": 70,
+        "width": 16,
+        "variables": 27870,
+        "clauses": 95692
+      },
+      {
+        "t": 71,
+        "width": 16,
+        "variables": 28292,
+        "clauses": 97142
+      },
+      {
+        "t": 72,
+        "width": 15,
+        "variables": 28697,
+        "clauses": 98538
+      },
+      {
+        "t": 73,
+        "width": 15,
+        "variables": 29074,
+        "clauses": 99833
+      },
+      {
+        "t": 74,
+        "width": 16,
+        "variables": 29458,
+        "clauses": 101152
+      },
+      {
+        "t": 75,
+        "width": 16,
+        "variables": 29872,
+        "clauses": 102574
+      },
+      {
+        "t": 76,
+        "width": 15,
+        "variables": 30277,
+        "clauses": 103970
+      },
+      {
+        "t": 77,
+        "width": 15,
+        "variables": 30654,
+        "clauses": 105265
+      },
+      {
+        "t": 78,
+        "width": 16,
+        "variables": 31029,
+        "clauses": 106553
+      },
+      {
+        "t": 79,
+        "width": 16,
+        "variables": 31443,
+        "clauses": 107975
+      },
+      {
+        "t": 80,
+        "width": 15,
+        "variables": 31848,
+        "clauses": 109371
+      },
+      {
+        "t": 81,
+        "width": 15,
+        "variables": 32225,
+        "clauses": 110666
+      },
+      {
+        "t": 82,
+        "width": 16,
+        "variables": 32599,
+        "clauses": 111950
+      },
+      {
+        "t": 83,
+        "width": 16,
+        "variables": 33021,
+        "clauses": 113400
+      },
+      {
+        "t": 84,
+        "width": 15,
+        "variables": 33418,
+        "clauses": 114768
+      },
+      {
+        "t": 85,
+        "width": 15,
+        "variables": 33787,
+        "clauses": 116035
+      },
+      {
+        "t": 86,
+        "width": 16,
+        "variables": 34163,
+        "clauses": 117326
+      },
+      {
+        "t": 87,
+        "width": 16,
+        "variables": 34585,
+        "clauses": 118776
+      },
+      {
+        "t": 88,
+        "width": 15,
+        "variables": 34982,
+        "clauses": 120144
+      },
+      {
+        "t": 89,
+        "width": 15,
+        "variables": 35351,
+        "clauses": 121411
+      },
+      {
+        "t": 90,
+        "width": 16,
+        "variables": 35720,
+        "clauses": 122678
+      },
+      {
+        "t": 91,
+        "width": 16,
+        "variables": 36138,
+        "clauses": 124114
+      },
+      {
+        "t": 92,
+        "width": 15,
+        "variables": 36535,
+        "clauses": 125482
+      },
+      {
+        "t": 93,
+        "width": 15,
+        "variables": 36912,
+        "clauses": 126777
+      },
+      {
+        "t": 94,
+        "width": 16,
+        "variables": 37287,
+        "clauses": 128065
+      },
+      {
+        "t": 95,
+        "width": 16,
+        "variables": 37701,
+        "clauses": 129487
+      },
+      {
+        "t": 96,
+        "width": 15,
+        "variables": 38106,
+        "clauses": 130883
+      },
+      {
+        "t": 97,
+        "width": 15,
+        "variables": 38483,
+        "clauses": 132178
+      },
+      {
+        "t": 98,
+        "width": 16,
+        "variables": 38859,
+        "clauses": 133469
+      },
+      {
+        "t": 99,
+        "width": 16,
+        "variables": 39273,
+        "clauses": 134891
+      },
+      {
+        "t": 100,
+        "width": 15,
+        "variables": 39678,
+        "clauses": 136287
+      },
+      {
+        "t": 101,
+        "width": 15,
+        "variables": 40047,
+        "clauses": 137554
+      },
+      {
+        "t": 102,
+        "width": 16,
+        "variables": 40432,
+        "clauses": 138876
+      },
+      {
+        "t": 103,
+        "width": 16,
+        "variables": 40854,
+        "clauses": 140326
+      },
+      {
+        "t": 104,
+        "width": 15,
+        "variables": 41259,
+        "clauses": 141722
+      },
+      {
+        "t": 105,
+        "width": 15,
+        "variables": 41628,
+        "clauses": 142989
+      },
+      {
+        "t": 106,
+        "width": 16,
+        "variables": 42010,
+        "clauses": 144301
+      },
+      {
+        "t": 107,
+        "width": 16,
+        "variables": 42424,
+        "clauses": 145723
+      },
+      {
+        "t": 108,
+        "width": 15,
+        "variables": 42829,
+        "clauses": 147119
+      },
+      {
+        "t": 109,
+        "width": 15,
+        "variables": 43198,
+        "clauses": 148386
+      },
+      {
+        "t": 110,
+        "width": 16,
+        "variables": 43579,
+        "clauses": 149695
+      },
+      {
+        "t": 111,
+        "width": 16,
+        "variables": 44001,
+        "clauses": 151145
+      },
+      {
+        "t": 112,
+        "width": 15,
+        "variables": 44398,
+        "clauses": 152513
+      },
+      {
+        "t": 113,
+        "width": 15,
+        "variables": 44775,
+        "clauses": 153808
+      },
+      {
+        "t": 114,
+        "width": 16,
+        "variables": 45151,
+        "clauses": 155099
+      },
+      {
+        "t": 115,
+        "width": 16,
+        "variables": 45573,
+        "clauses": 156549
+      },
+      {
+        "t": 116,
+        "width": 15,
+        "variables": 45970,
+        "clauses": 157917
+      },
+      {
+        "t": 117,
+        "width": 15,
+        "variables": 46347,
+        "clauses": 159212
+      },
+      {
+        "t": 118,
+        "width": 16,
+        "variables": 46718,
+        "clauses": 160486
+      },
+      {
+        "t": 119,
+        "width": 16,
+        "variables": 47140,
+        "clauses": 161936
+      },
+      {
+        "t": 120,
+        "width": 15,
+        "variables": 47537,
+        "clauses": 163304
+      },
+      {
+        "t": 121,
+        "width": 15,
+        "variables": 47906,
+        "clauses": 164571
+      },
+      {
+        "t": 122,
+        "width": 16,
+        "variables": 48283,
+        "clauses": 165865
+      },
+      {
+        "t": 123,
+        "width": 16,
+        "variables": 48697,
+        "clauses": 167287
+      },
+      {
+        "t": 124,
+        "width": 15,
+        "variables": 49102,
+        "clauses": 168683
+      },
+      {
+        "t": 125,
+        "width": 15,
+        "variables": 49479,
+        "clauses": 169978
+      },
+      {
+        "t": 126,
+        "width": 16,
+        "variables": 49850,
+        "clauses": 171252
+      },
+      {
+        "t": 127,
+        "width": 16,
+        "variables": 50272,
+        "clauses": 172702
+      },
+      {
+        "t": 128,
+        "width": 15,
+        "variables": 50669,
+        "clauses": 174070
+      },
+      {
+        "t": 129,
+        "width": 15,
+        "variables": 51038,
+        "clauses": 175337
+      },
+      {
+        "t": 130,
+        "width": 16,
+        "variables": 51422,
+        "clauses": 176656
+      },
+      {
+        "t": 131,
+        "width": 16,
+        "variables": 51844,
+        "clauses": 178106
+      },
+      {
+        "t": 132,
+        "width": 15,
+        "variables": 52241,
+        "clauses": 179474
+      },
+      {
+        "t": 133,
+        "width": 15,
+        "variables": 52610,
+        "clauses": 180741
+      },
+      {
+        "t": 134,
+        "width": 16,
+        "variables": 52993,
+        "clauses": 182057
+      },
+      {
+        "t": 135,
+        "width": 16,
+        "variables": 53407,
+        "clauses": 183479
+      },
+      {
+        "t": 136,
+        "width": 15,
+        "variables": 53804,
+        "clauses": 184847
+      },
+      {
+        "t": 137,
+        "width": 15,
+        "variables": 54173,
+        "clauses": 186114
+      },
+      {
+        "t": 138,
+        "width": 16,
+        "variables": 54550,
+        "clauses": 187409
+      },
+      {
+        "t": 139,
+        "width": 16,
+        "variables": 54964,
+        "clauses": 188831
+      },
+      {
+        "t": 140,
+        "width": 15,
+        "variables": 55369,
+        "clauses": 190227
+      },
+      {
+        "t": 141,
+        "width": 15,
+        "variables": 55746,
+        "clauses": 191522
+      },
+      {
+        "t": 142,
+        "width": 16,
+        "variables": 56119,
+        "clauses": 192803
+      },
+      {
+        "t": 143,
+        "width": 16,
+        "variables": 56533,
+        "clauses": 194225
+      },
+      {
+        "t": 144,
+        "width": 15,
+        "variables": 56938,
+        "clauses": 195621
+      },
+      {
+        "t": 145,
+        "width": 15,
+        "variables": 57307,
+        "clauses": 196888
+      },
+      {
+        "t": 146,
+        "width": 16,
+        "variables": 57691,
+        "clauses": 198207
+      },
+      {
+        "t": 147,
+        "width": 16,
+        "variables": 58113,
+        "clauses": 199657
+      },
+      {
+        "t": 148,
+        "width": 15,
+        "variables": 58518,
+        "clauses": 201053
+      },
+      {
+        "t": 149,
+        "width": 15,
+        "variables": 58887,
+        "clauses": 202320
+      },
+      {
+        "t": 150,
+        "width": 16,
+        "variables": 59272,
+        "clauses": 203642
+      },
+      {
+        "t": 151,
+        "width": 16,
+        "variables": 59694,
+        "clauses": 205092
+      },
+      {
+        "t": 152,
+        "width": 15,
+        "variables": 60099,
+        "clauses": 206488
+      },
+      {
+        "t": 153,
+        "width": 15,
+        "variables": 60476,
+        "clauses": 207783
+      },
+      {
+        "t": 154,
+        "width": 16,
+        "variables": 60860,
+        "clauses": 209102
+      },
+      {
+        "t": 155,
+        "width": 16,
+        "variables": 61274,
+        "clauses": 210524
+      },
+      {
+        "t": 156,
+        "width": 15,
+        "variables": 61679,
+        "clauses": 211920
+      },
+      {
+        "t": 157,
+        "width": 15,
+        "variables": 62056,
+        "clauses": 213215
+      },
+      {
+        "t": 158,
+        "width": 16,
+        "variables": 62431,
+        "clauses": 214503
+      },
+      {
+        "t": 159,
+        "width": 16,
+        "variables": 62845,
+        "clauses": 215925
+      },
+      {
+        "t": 160,
+        "width": 15,
+        "variables": 63250,
+        "clauses": 217321
+      },
+      {
+        "t": 161,
+        "width": 15,
+        "variables": 63627,
+        "clauses": 218616
+      },
+      {
+        "t": 162,
+        "width": 16,
+        "variables": 64001,
+        "clauses": 219900
+      },
+      {
+        "t": 163,
+        "width": 16,
+        "variables": 64423,
+        "clauses": 221350
+      },
+      {
+        "t": 164,
+        "width": 15,
+        "variables": 64820,
+        "clauses": 222718
+      },
+      {
+        "t": 165,
+        "width": 15,
+        "variables": 65189,
+        "clauses": 223985
+      },
+      {
+        "t": 166,
+        "width": 16,
+        "variables": 65565,
+        "clauses": 225276
+      },
+      {
+        "t": 167,
+        "width": 16,
+        "variables": 65987,
+        "clauses": 226726
+      },
+      {
+        "t": 168,
+        "width": 15,
+        "variables": 66384,
+        "clauses": 228094
+      },
+      {
+        "t": 169,
+        "width": 15,
+        "variables": 66753,
+        "clauses": 229361
+      },
+      {
+        "t": 170,
+        "width": 16,
+        "variables": 67122,
+        "clauses": 230628
+      },
+      {
+        "t": 171,
+        "width": 16,
+        "variables": 67540,
+        "clauses": 232064
+      },
+      {
+        "t": 172,
+        "width": 15,
+        "variables": 67937,
+        "clauses": 233432
+      },
+      {
+        "t": 173,
+        "width": 15,
+        "variables": 68314,
+        "clauses": 234727
+      },
+      {
+        "t": 174,
+        "width": 16,
+        "variables": 68689,
+        "clauses": 236015
+      },
+      {
+        "t": 175,
+        "width": 16,
+        "variables": 69103,
+        "clauses": 237437
+      },
+      {
+        "t": 176,
+        "width": 15,
+        "variables": 69508,
+        "clauses": 238833
+      },
+      {
+        "t": 177,
+        "width": 15,
+        "variables": 69885,
+        "clauses": 240128
+      },
+      {
+        "t": 178,
+        "width": 16,
+        "variables": 70261,
+        "clauses": 241419
+      },
+      {
+        "t": 179,
+        "width": 16,
+        "variables": 70675,
+        "clauses": 242841
+      },
+      {
+        "t": 180,
+        "width": 15,
+        "variables": 71080,
+        "clauses": 244237
+      },
+      {
+        "t": 181,
+        "width": 15,
+        "variables": 71449,
+        "clauses": 245504
+      },
+      {
+        "t": 182,
+        "width": 16,
+        "variables": 71834,
+        "clauses": 246826
+      },
+      {
+        "t": 183,
+        "width": 16,
+        "variables": 72256,
+        "clauses": 248276
+      },
+      {
+        "t": 184,
+        "width": 15,
+        "variables": 72661,
+        "clauses": 249672
+      },
+      {
+        "t": 185,
+        "width": 15,
+        "variables": 73030,
+        "clauses": 250939
+      },
+      {
+        "t": 186,
+        "width": 16,
+        "variables": 73412,
+        "clauses": 252251
+      },
+      {
+        "t": 187,
+        "width": 16,
+        "variables": 73826,
+        "clauses": 253673
+      },
+      {
+        "t": 188,
+        "width": 15,
+        "variables": 74231,
+        "clauses": 255069
+      },
+      {
+        "t": 189,
+        "width": 15,
+        "variables": 74600,
+        "clauses": 256336
+      },
+      {
+        "t": 190,
+        "width": 16,
+        "variables": 74981,
+        "clauses": 257645
+      },
+      {
+        "t": 191,
+        "width": 16,
+        "variables": 75403,
+        "clauses": 259095
+      },
+      {
+        "t": 192,
+        "width": 15,
+        "variables": 75800,
+        "clauses": 260463
+      },
+      {
+        "t": 193,
+        "width": 15,
+        "variables": 76177,
+        "clauses": 261758
+      },
+      {
+        "t": 194,
+        "width": 16,
+        "variables": 76553,
+        "clauses": 263049
+      },
+      {
+        "t": 195,
+        "width": 16,
+        "variables": 76975,
+        "clauses": 264499
+      },
+      {
+        "t": 196,
+        "width": 15,
+        "variables": 77372,
+        "clauses": 265867
+      },
+      {
+        "t": 197,
+        "width": 15,
+        "variables": 77749,
+        "clauses": 267162
+      },
+      {
+        "t": 198,
+        "width": 16,
+        "variables": 78120,
+        "clauses": 268436
+      },
+      {
+        "t": 199,
+        "width": 16,
+        "variables": 78542,
+        "clauses": 269886
+      },
+      {
+        "t": 200,
+        "width": 15,
+        "variables": 78939,
+        "clauses": 271254
+      },
+      {
+        "t": 201,
+        "width": 15,
+        "variables": 79308,
+        "clauses": 272521
+      },
+      {
+        "t": 202,
+        "width": 16,
+        "variables": 79685,
+        "clauses": 273815
+      },
+      {
+        "t": 203,
+        "width": 16,
+        "variables": 80099,
+        "clauses": 275237
+      },
+      {
+        "t": 204,
+        "width": 15,
+        "variables": 80504,
+        "clauses": 276633
+      },
+      {
+        "t": 205,
+        "width": 15,
+        "variables": 80881,
+        "clauses": 277928
+      },
+      {
+        "t": 206,
+        "width": 16,
+        "variables": 81252,
+        "clauses": 279202
+      },
+      {
+        "t": 207,
+        "width": 16,
+        "variables": 81674,
+        "clauses": 280652
+      },
+      {
+        "t": 208,
+        "width": 15,
+        "variables": 82071,
+        "clauses": 282020
+      },
+      {
+        "t": 209,
+        "width": 15,
+        "variables": 82440,
+        "clauses": 283287
+      },
+      {
+        "t": 210,
+        "width": 16,
+        "variables": 82824,
+        "clauses": 284606
+      },
+      {
+        "t": 211,
+        "width": 16,
+        "variables": 83246,
+        "clauses": 286056
+      },
+      {
+        "t": 212,
+        "width": 15,
+        "variables": 83643,
+        "clauses": 287424
+      },
+      {
+        "t": 213,
+        "width": 15,
+        "variables": 84012,
+        "clauses": 288691
+      },
+      {
+        "t": 214,
+        "width": 16,
+        "variables": 84395,
+        "clauses": 290007
+      },
+      {
+        "t": 215,
+        "width": 16,
+        "variables": 84809,
+        "clauses": 291429
+      },
+      {
+        "t": 216,
+        "width": 15,
+        "variables": 85206,
+        "clauses": 292797
+      },
+      {
+        "t": 217,
+        "width": 15,
+        "variables": 85575,
+        "clauses": 294064
+      },
+      {
+        "t": 218,
+        "width": 16,
+        "variables": 85952,
+        "clauses": 295359
+      },
+      {
+        "t": 219,
+        "width": 16,
+        "variables": 86366,
+        "clauses": 296781
+      },
+      {
+        "t": 220,
+        "width": 15,
+        "variables": 86771,
+        "clauses": 298177
+      },
+      {
+        "t": 221,
+        "width": 15,
+        "variables": 87148,
+        "clauses": 299472
+      },
+      {
+        "t": 222,
+        "width": 16,
+        "variables": 87521,
+        "clauses": 300753
+      },
+      {
+        "t": 223,
+        "width": 16,
+        "variables": 87935,
+        "clauses": 302175
+      },
+      {
+        "t": 224,
+        "width": 15,
+        "variables": 88340,
+        "clauses": 303571
+      },
+      {
+        "t": 225,
+        "width": 15,
+        "variables": 88709,
+        "clauses": 304838
+      },
+      {
+        "t": 226,
+        "width": 16,
+        "variables": 89093,
+        "clauses": 306157
+      },
+      {
+        "t": 227,
+        "width": 16,
+        "variables": 89515,
+        "clauses": 307607
+      },
+      {
+        "t": 228,
+        "width": 15,
+        "variables": 89920,
+        "clauses": 309003
+      },
+      {
+        "t": 229,
+        "width": 15,
+        "variables": 90289,
+        "clauses": 310270
+      },
+      {
+        "t": 230,
+        "width": 16,
+        "variables": 90674,
+        "clauses": 311592
+      },
+      {
+        "t": 231,
+        "width": 16,
+        "variables": 91096,
+        "clauses": 313042
+      },
+      {
+        "t": 232,
+        "width": 15,
+        "variables": 91501,
+        "clauses": 314438
+      },
+      {
+        "t": 233,
+        "width": 15,
+        "variables": 91878,
+        "clauses": 315733
+      },
+      {
+        "t": 234,
+        "width": 16,
+        "variables": 92262,
+        "clauses": 317052
+      },
+      {
+        "t": 235,
+        "width": 16,
+        "variables": 92676,
+        "clauses": 318474
+      },
+      {
+        "t": 236,
+        "width": 15,
+        "variables": 93081,
+        "clauses": 319870
+      },
+      {
+        "t": 237,
+        "width": 15,
+        "variables": 93458,
+        "clauses": 321165
+      },
+      {
+        "t": 238,
+        "width": 16,
+        "variables": 93833,
+        "clauses": 322453
+      },
+      {
+        "t": 239,
+        "width": 16,
+        "variables": 94247,
+        "clauses": 323875
+      }
+    ],
+    "serialization": "\"p cnf \" + variables + \" \" + clauses.length + \"\\n\" + clauses.map(c => c.join(\" \") + \" 0\").join(\"\\n\") + \"\\n\"",
+    "generation_latch": {
+      "status": "GENERATED_AND_STORED_ONCE",
+      "calls": 1,
+      "call": {
+        "n": 16,
+        "u": 0,
+        "laps": 3,
+        "selectMassThreeCycle": true,
+        "source_pin": {
+          "git_blob": "142f72f5136450cf9b83c9b158374949b106e5fa",
+          "bytes": 3928,
+          "sha256": "77f6ee9917887d0b68711f5cea2e77354350b68ebe2dbbc466a4ba9e32879bfe"
+        },
+        "trace_pin": {
+          "git_blob": "d5f2af8f8536062f131e1210cb8565e9da170d60",
+          "bytes": 9600,
+          "sha256": "35b9ed25f28d8d7b7390ad67503dba7d0faf0d392d4496d93d76ba4d36817e89"
+        },
+        "selected_row_pin": {
+          "git_blob": "f11a3e71e70cce35020e5bf55aada6f1f578d31a",
+          "bytes": 642,
+          "sha256": "e13558b33243d7a64eed2a4f145e4d471aceb2d70da85d3598e3626e1450d6b4"
+        }
+      },
+      "dimacs_pin": {
+        "git_blob": "8db06b3fae979410495051a19cfff203098ef1e4",
+        "bytes": 6338682,
+        "sha256": "cf18b1d746e56b26480376822c2350276de1fd455aef1b389433cc9e524f7128"
+      },
+      "solver_calls": 0
+    },
+    "output_collection": "The first generation call stored its completed latch, exact DIMACS and summary before a tool-output context truncation. Only these stored bytes were inspected and published; the encoder was not reinvoked."
+  },
+  "independent_review": {
+    "exact_even_source_peer": {
+      "pin": {
+        "git_blob": "536fffb5f18afb1e2d074f1ee2028c67baf2a66c",
+        "bytes": 32606,
+        "sha256": "9c667bd79d7f6dfa9acae93cc7605a8668fe8af83df128573ac00afb9f3a1063"
+      },
+      "full_readback_verified": true,
+      "status": "CLOSED39_PLUS13_NO_SOURCE_CORRECTION_STATIC_REVIEW_ONLY",
+      "counters": {
+        "static_checks": 39,
+        "passed_checks": 39,
+        "source_findings": 13,
+        "source_corrections": 0,
+        "encoder_calls": 0,
+        "solver_calls": 0,
+        "Lean_calls": 0,
+        "graph_calls": 0,
+        "component_test_replays": 0,
+        "DIMACS_reads": 0,
+        "DIMACS_regenerations": 0,
+        "ref_mutations": 0
+      }
+    },
+    "reused_original_cycle_peer": {
+      "git_blob": "96166b0247a330e1ca335e3e62ea98ef1c98b99f",
+      "bytes": 29319,
+      "sha256": "cfca95afd04973622029374c3d31e5debe648edc1f2df456e6a6ed7e9332dd09"
+    },
+    "reused_base_component_peer": {
+      "git_blob": "e6d8131bdb56afc143dad032a974d541db4ccf55",
+      "bytes": 29227,
+      "sha256": "9199da1a9aa77f5ce1179be64c1b19e4b7be4d03d70bc8fb360d6fe7522aa4e2"
+    },
+    "stored_bytes_integrity": {
+      "schema": "p196.rec0_even16_three_lap_stored_dimacs_integrity.v1",
+      "status": "CLOSED12_STORED_BYTES_ONLY_NO_REGENERATION",
+      "checks": [
+        {
+          "name": "one authorized encoder call remains the only generation",
+          "pass": true,
+          "detail": {
+            "encoder_calls": 1,
+            "solver_calls": 0,
+            "Lean_calls": 0
+          }
+        },
+        {
+          "name": "exact DIMACS header and final LF",
+          "pass": true,
+          "detail": {
+            "header": "p cnf 95582 331876",
+            "terminal_newline": true
+          }
+        },
+        {
+          "name": "all serialized clauses and literals bind generated counts",
+          "pass": true,
+          "detail": {
+            "clauses": 331876,
+            "literals": 884619,
+            "max_variable": 95582,
+            "empty_clauses": 0,
+            "invalid_lines_or_literals": 0
+          }
+        },
+        {
+          "name": "clause histogram agrees with generation",
+          "pass": true,
+          "detail": {
+            "1": 481,
+            "2": 110191,
+            "3": 221180,
+            "9": 24
+          }
+        },
+        {
+          "name": "complete stored DIMACS identity",
+          "pass": true,
+          "detail": {
+            "git_blob": "8db06b3fae979410495051a19cfff203098ef1e4",
+            "bytes": 6338682,
+            "sha256": "cf18b1d746e56b26480376822c2350276de1fd455aef1b389433cc9e524f7128"
+          }
+        },
+        {
+          "name": "240 exact sequential output stages",
+          "pass": true,
+          "detail": {
+            "stages": 240,
+            "width_cycle": [
+              15,
+              15,
+              16,
+              16
+            ]
+          }
+        },
+        {
+          "name": "recorded stage counters increase without final-filter substitution",
+          "pass": true,
+          "detail": {
+            "last_stage": {
+              "t": 239,
+              "width": 16,
+              "variables": 94247,
+              "clauses": 323875
+            },
+            "final_variables": 95582,
+            "final_clauses": 331876
+          }
+        },
+        {
+          "name": "four complete eight-coefficient half checkpoints",
+          "pass": true,
+          "detail": {
+            "times": [
+              0,
+              80,
+              160,
+              240
+            ],
+            "coefficients_per_half": 8,
+            "bits_per_coefficient": 5
+          }
+        },
+        {
+          "name": "40 unrestricted initial bits occupy variables 2 through 41",
+          "pass": true,
+          "detail": {
+            "initial_variables": [
+              2,
+              41
+            ],
+            "initial_coefficient_domain": "0..18"
+          }
+        },
+        {
+          "name": "all recorded gates are distinct and topological",
+          "pass": true,
+          "detail": {
+            "gate_nodes": 95325,
+            "operation_counts": {
+              "and": 54573,
+              "xor": 40752
+            }
+          }
+        },
+        {
+          "name": "216 residue selectors and no alternating-residue selector family",
+          "pass": true,
+          "detail": {
+            "arithmetic": "3 lap checkpoints × 8 full coefficients × 9 residues",
+            "fresh_selectors": 216
+          }
+        },
+        {
+          "name": "selected filter text is the full-half three-cycle filter",
+          "pass": true,
+          "detail": [
+            "full half mass0,6,3 or2,5,8 modulo9"
+          ]
+        }
+      ],
+      "counts": {
+        "checks": 12,
+        "passed": 12,
+        "failed": 0
+      },
+      "source_pin": {
+        "git_blob": "142f72f5136450cf9b83c9b158374949b106e5fa",
+        "bytes": 3928,
+        "sha256": "77f6ee9917887d0b68711f5cea2e77354350b68ebe2dbbc466a4ba9e32879bfe"
+      },
+      "dimacs_pin": {
+        "git_blob": "8db06b3fae979410495051a19cfff203098ef1e4",
+        "bytes": 6338682,
+        "sha256": "cf18b1d746e56b26480376822c2350276de1fd455aef1b389433cc9e524f7128"
+      },
+      "actions": {
+        "new_encoder_calls": 0,
+        "solver_calls": 0,
+        "Lean_calls": 0,
+        "existing_trace_execution": 0
+      },
+      "scope": "Stored byte/metadata integrity only; original primitive and derivative source reviews are reused.",
+      "reviewer_preparation_history": [
+        {
+          "status": "SYNTAX_REJECTED_BEFORE_EXECUTION",
+          "detail": "An extra closing parenthesis in the local integrity-check script was removed; generation and subject bytes were untouched."
+        }
+      ]
+    },
+    "scope": "39 independent derivative source checks and 12 stored-byte integrity checks are separate scopes; no old component test is repeated."
+  },
+  "Lean_status": {
+    "original_three_lap_consumer": {
+      "source": {
+        "git_blob": "df47faf337fea028afe77518b01d27af507e6cca",
+        "bytes": 2530,
+        "sha256": "d4c47046e6d5272f8e1c8145f6fa3dcc15a2492eeba90bb7beeae04f2e87b49f"
+      },
+      "author": {
+        "git_blob": "1aa02739eccf0efb1f6d74807318deb70fa34705",
+        "bytes": 43719,
+        "sha256": "1f6a7c61b8ad2e3507a249300944962f47c6e06c71bb8c1f3719da711d007e57"
+      },
+      "root_review": {
+        "git_blob": "cd3e4af42ff41b997319456896c92c240443ae91",
+        "bytes": 24076,
+        "sha256": "698dfb5297cbd015479cdcaef969feff32e68a4bddf1751748f41cff90f80cd7",
+        "reported_checks": {
+          "whole_sources": 6,
+          "source_checks": 15,
+          "findings": 12
+        },
+        "status": "ROOT_REPORTED_CLOSED_NO_CORRECTION_NATIVE_UNENTERED"
+      },
+      "status": "SOURCE_ONLY_UNCOMPILED"
+    },
+    "primitive_arithmetic": {
+      "git_blob": "dedd6b2e2343dac098c93c896f38059e5c4046a8",
+      "bytes": 2750,
+      "sha256": "723cf1fed2017526c70249dee3cc3c95bff59d42617effce410744779c328d70",
+      "status": "UNCOMPILED"
+    },
+    "residue_source": {
+      "git_blob": "77d74a4b5db1dc5cb67ab5678bedc960e01717ad",
+      "bytes": 18406,
+      "sha256": "f9171f8a79f80b2e08187d174c88bd2b02c49e8fc27725ee137646067bdd27de"
+    },
+    "residue_peer": {
+      "name": "CompactResidues_IndependentPeer113_Selected06.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/rec0_compact_residues01/CompactResidues_IndependentPeer113_Selected06.json",
+      "pin": {
+        "git_blob": "a6932724d1dcbfc82df246424525c056b11438ef",
+        "bytes": 273941,
+        "sha256": "8c54f21e8a72aa3535f91032fef0c74bec8f5d0c3a1e0d89f03cb566da6bac92"
+      },
+      "full_readback_verified": true
+    },
+    "all_selected_pending_Lean_status": "UNCOMPILED_NO_NATIVE_ENTRY",
+    "acceptance_condition": "Any future positive model must be decoded to its exact core and discharged through original compactThreeCheck and the original consumer's kernel-checked acceptance. The CNF or an external SAT result alone gives no theorem credit.",
+    "original_consumer_scope": "u <= 19 and compactThreeCheck u C = true imply the original Trial; the original seed/240-step consequence then applies for every q >= 1."
+  },
+  "actions_this_preparation": {
+    "encoder_calls": 1,
+    "solver_calls": 0,
+    "Lean_calls": 0,
+    "original_trace_execution": 0,
+    "old_component_test_replays": 0,
+    "accepted_proof_replays": 0,
+    "provider_rebuilds": 0,
+    "ref_mutations": 0,
+    "workflow_mutations": 0,
+    "symbolic_generation_only": true,
+    "publication": "Ordinary immutable Git blobs with complete readbacks; no branch mutation."
+  },
+  "ownership": {
+    "prepared_by": "recovered_periodic",
+    "even_filter_peer": "recovered_spatial",
+    "solve_owner": "Root",
+    "solve_status": "NOT_ENTERED_ROOT_RESERVATION_REQUIRED",
+    "no_solver_entry_grant_consumed": true
+  },
+  "limitations": [
+    "This restricted positive search is not a complete search over all even cores or all genuine three-lap cycles.",
+    "No result from the previous odd n13 instance is transferred to this n16 instance.",
+    "No SAT/UNSAT result, candidate witness, formal encoding theorem, or mathematical exclusion is claimed.",
+    "The original Lean consumer and primitive finite lemmas remain pending compilation.",
+    "P196 remains undecided."
+  ]
+}
