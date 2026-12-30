@@ -9,4 +9,4 @@ It gives a rigorous pruning lemma for the still-**UNDECIDED** diagonal all-`r` g
 There is no claim about other local configurations, a complete Lychrel certificate, or decimal 196.
 Proof and sharpness: [zero partner reset and no carry barrier](../../../reports/automata/exterior-position/zero-partner-reset-and-no-carry-barrier.md).
 Exact primary and independent controls, separate b9/b13 full reachable positive SCC controls, and commands:
-`bash calculation/decimal_frontier/lattice_formats/code/agent16_reset_run.sh /tmp/a16-reset`.
+`bash calculation/decimal_frontier/lattice_formats/code/reproduce_zero_partner_reset.sh /tmp/a16-reset`.

@@ -16,5 +16,5 @@ The published base-4 reachable cyclic SCC lifts by temporal repetition.
 Complete exact equations, checked tables, and proof:
 [repeated overflow 101100 spatial cycle classification](../../../reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-spatial-cycle-classification.md).
 Reproduce including independent checkers and base9/base13 controls:
-`bash calculation/decimal_frontier/lattice_formats/code/agent16_second_run.sh /tmp/a16`.
+`bash calculation/decimal_frontier/lattice_formats/code/reproduce_second_column_transfer.sh /tmp/a16`.
 No other overflow word, centre, decimal Lychrel number or 196 claim.

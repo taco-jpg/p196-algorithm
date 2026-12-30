@@ -16,4 +16,4 @@ finite width, not ordinary centres, other exteriors or any decimal Lychrel
 certificate.
 
 Proof: reports/Agent14ComplementTwist.md.
-Reproduce: python3 calculation/decimal_frontier/lattice_kinks/code/agent14_complement_twist.py.
+Reproduce: python3 calculation/decimal_frontier/lattice_kinks/code/complement_twist.py.

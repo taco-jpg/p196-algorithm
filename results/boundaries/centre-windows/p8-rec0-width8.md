@@ -9,6 +9,6 @@ The exact finite window map is UNSAT at horizons `(o,H) = (0,33), (1,35),
 excludes every period for these widths.  This is a finite-width exclusion only;
 it does not rule out wider centres, the shifted `rec1`, `rec2`, or p=12.
 
-Reproduce: `python3 calculation/decimal_frontier/lattice_kinks/code/agent303_w8_exclusion.py`
+Reproduce: `python3 calculation/decimal_frontier/lattice_kinks/code/width8_exclusion.py`
 (requires `python-sat`/CaDiCaL).  Code uses the existing independently tested
 window encoding in `calculation/decimal_frontier/lattice_kinks/code/sat_kink.py`.

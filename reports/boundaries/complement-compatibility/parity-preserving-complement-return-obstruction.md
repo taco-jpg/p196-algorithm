@@ -51,7 +51,7 @@ worth testing, but none is aligned to the moving decimal centre here.
 
 Reproduce from the repository root:
 
-    python3 calculation/decimal_frontier/lattice_kinks/code/agent14_complement_twist.py
+    python3 calculation/decimal_frontier/lattice_kinks/code/complement_twist.py
 
 Input: `calculation/decimal_frontier/lattice_formats/p8_scc.txt` and
 `calculation/decimal_frontier/lattice_kinks/data/lat_p12m9.txt`. The

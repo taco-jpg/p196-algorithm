@@ -137,9 +137,9 @@ for every `m>=2`, not merely a finite computation.
 
 From the repository root:
 
-    python3 calculation/decimal_frontier/lattice_formats/code/agent10_g01_sharp_width.py --prove 512
-    python3 calculation/decimal_frontier/lattice_formats/code/agent10_g01_sharp_width_independent.py
-    python3 calculation/decimal_frontier/lattice_formats/code/agent10_g01_sharp_width.py --controls
+    python3 calculation/decimal_frontier/lattice_formats/code/period2_overflow01_sharp_width.py --prove 512
+    python3 calculation/decimal_frontier/lattice_formats/code/period2_overflow01_sharp_width_independent.py
+    python3 calculation/decimal_frontier/lattice_formats/code/period2_overflow01_sharp_width.py --controls
 
 The first executable evaluates every symbolic corridor/terminal column
 via exact integers at m=2..512, with large-base adjacent exclusions and

@@ -16,7 +16,7 @@ for m in 4 8; do
 done
 cmp reps8.txt "$CODE/p16_m8_charge_reps.txt"
 # Complete expected outputs. The GRAPH / CYCLE_LEN / PRIMITIVE_CYCLE_LEN lines are the published census of
-# agent11_p16_m8_alltime_reproduce.sh. Positive control: the m=4 k=3 line (24+24 phase starts with Q=3/Q=6,
+# period16_m8_alltime_reproduce.sh. Positive control: the m=4 k=3 line (24+24 phase starts with Q=3/Q=6,
 # times 4 columns) is the 96+96 cut-state split of Agent11E2P48M4Charge.
 diff charge4.txt - <<'EXPECT4'
 GRAPH M=4 nodes=14440 live=13868 dead=572 lost_symmetry=0 duplicate_axes=358 cycles=70 cycle_members=106 primitive_cycles=64 primitive_cycle_members=96

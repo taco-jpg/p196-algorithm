@@ -15,4 +15,4 @@ The bound is sharp at rec2 free half-width 5: all 11 multiples of 9
 modulo 99 occur among 2,476,099 exact physical four-step centre words
 in each even-length class (odd-length classes: 90 residues each).
 Proof: [four step source](../../../reports/boundaries/centre-flux/four-step-source.md).
-Reproduce: compile/run `calculation/decimal_frontier/lattice_kinks/code/agent3_fourstep_source.cpp` as in report.
+Reproduce: compile/run `calculation/decimal_frontier/lattice_kinks/code/fourstep_source.cpp` as in report.

@@ -15,5 +15,5 @@ same six-step block. No higher temporal multiplier yields a new base class.
 checks all rotations, bases 2..100, `k=1..8`; a separate constructive
 checker replays cases through `k=1000` and all rotations.
 Proof and reproducibility: [repeated overflow 101100 root histories](../../../reports/nondecimal/rooted-exterior-schedules/repeated-overflow-101100-root-histories.md) and
-`calculation/decimal_frontier/lattice_formats/code/agent16_repeat_run.sh`.
+`calculation/decimal_frontier/lattice_formats/code/reproduce_repeated_101100_transfer.sh`.
 This is not a full spatial SCC, a base-10 Lychrel certificate, or 196.

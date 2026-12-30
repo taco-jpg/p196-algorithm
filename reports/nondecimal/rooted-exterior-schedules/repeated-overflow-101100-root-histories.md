@@ -76,20 +76,20 @@ The same commit includes:
 - `calculation/decimal_frontier/lattice_formats/code/repeat101100_construct.py`:
   separate explicit coefficient/carry construction and digit-level
   recurrence checks, all six phase rotations.
-- `calculation/decimal_frontier/lattice_formats/code/agent16_repeat_run.sh`:
+- `calculation/decimal_frontier/lattice_formats/code/reproduce_repeated_101100_transfer.sh`:
   executes both algorithms and the mandatory complete SCC controls.
 
 From repository root:
 
 ```bash
-bash calculation/decimal_frontier/lattice_formats/code/agent16_repeat_run.sh /tmp/agent16-repeat
+bash calculation/decimal_frontier/lattice_formats/code/reproduce_repeated_101100_transfer.sh /tmp/agent16-repeat
 ```
 
 The transfer engine exhaustively checked every b=2..100, every six-phase
 rotation and every k=1..8, obtaining exactly `4^k` or 0. The separate
 explicit construction replayed all three bases for k up to 1000 with
 16 independent carry-bit sequences and every phase. The runner also
-uses the existing exact `agent16_root_graph.cpp` (already on `main`, not
+uses the existing exact `root_graph.cpp` (already on `main`, not
 duplicated here) for full graph control runs: b9 g=1100011000 gives
 956310 states and two depth-61 size-4 SCCs; b13 g=1010010000 gives
 250302 states and self-loops at depths 55 and 75. Tests complete within

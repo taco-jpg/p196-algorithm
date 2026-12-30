@@ -10,7 +10,7 @@ original baseline, `9959500fc224934d808725feff52f5175b6bdf1d`. The owner request
 publication of all concrete findings, including incomplete constructive attempts.
 Code, exact inputs, run records, and reproduction guides are in the `resume_*`
 directories of
-[`calculation/renewal_synthesis_20261221`](../../../calculation/renewal_synthesis_20261221).
+[`calculation/dynamics/renewal/model-synthesis-2026-12-21`](../../../calculation/dynamics/renewal/model-synthesis-2026-12-21).
 
 ## Independent-counter X07 pairword synthesis
 

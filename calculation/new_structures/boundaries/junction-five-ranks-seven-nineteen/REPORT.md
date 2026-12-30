@@ -42,7 +42,7 @@ Every first mismatch is within W9 itself, rather than the exterior B or the inte
 
 independent_bigint.py passed 40 controls: 2 U values × 5 representative length-5 J words × (q,k)=(20,100),(40,160),(80,320),(160,640). At every one of the 120 phases it cross-checked (1) Python arbitrary-precision n + reverse(n), (2) a fresh-buffer schoolbook decimal digit-array adder, and (3) the pairword recurrence. All 40 controls had the exact 30-overflow clock and failed W9-prefix restoration.
 
-The published R30 symbolic engine was also locally reproduced for 10 representatives at q,k>=256; all had the exact clock, complete odd-pair witnesses, and an all-width first mismatch of the form 9q+c. The exhaustive classification does not rely on these ten symbolic spot checks. Reproduce symbolic checks with the official tools/parametric_verify_r30.py commands in run.sh.
+The published R30 symbolic engine was also locally reproduced for 10 representatives at q,k>=256; all had the exact clock, complete odd-pair witnesses, and an all-width first mismatch of the form 9q+c. The exhaustive classification does not rely on these ten symbolic spot checks. Reproduce symbolic checks with the official tools/verify_two_band_return.py commands in run.sh.
 
 ## Reproduction
 

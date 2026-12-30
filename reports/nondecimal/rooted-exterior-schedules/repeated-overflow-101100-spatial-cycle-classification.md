@@ -91,11 +91,11 @@ This proves the stated all-base, all-k classification.
 Run from the repository root:
 
 ```
-bash calculation/decimal_frontier/lattice_formats/code/agent16_second_run.sh /tmp/agent16-second
+bash calculation/decimal_frontier/lattice_formats/code/reproduce_second_column_transfer.sh /tmp/agent16-second
 ```
 
 The script uses only Python 3 standard library, C++17 and the already
-committed `agent16_root_graph.cpp`. It executes both exact six-step
+committed `root_graph.cpp`. It executes both exact six-step
 transfer algorithms for b4/5/6 and all six phases, compares every
 mode-labelled weighted edge, checks directed cycles independently,
 checks the above exact edge-count and b5/b6 edge tables, runs an

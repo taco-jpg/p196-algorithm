@@ -11,7 +11,7 @@ All 704 coefficient edges of the base-10 cases (160+160+384) satisfy (1), with u
 
     W_t(b) = W_t(10) + (b-10)*alpha_t.                                (2)
 
-The complete initial alpha_0 vectors are stored as exact integer numerators with common positive denominators in agent14_p8_slopes.json. The denominators are 11547965 (rec0/rec1) and 383853808245439899739645498017 (rec2). The independently implemented checker verifies integer recurrences over all eight phases and exact return. The reduced first-coordinate slopes are
+The complete initial alpha_0 vectors are stored as exact integer numerators with common positive denominators in period8_fixed_carry_slopes.json. The denominators are 11547965 (rec0/rec1) and 383853808245439899739645498017 (rec2). The independently implemented checker verifies integer recurrences over all eight phases and exact return. The reduced first-coordinate slopes are
 
     rec0: 21544192/11547965
     rec1: 21490008/11547965
@@ -23,7 +23,7 @@ For b>10, an exact *tight carry-zero* constraint obstructs the unique rational s
 
 Reproduce from repository root (standard Python 3 only):
 
-    python3 calculation/decimal_frontier/lattice_formats/code/agent14_fixed_carry_lift.py
-    python3 calculation/decimal_frontier/lattice_formats/code/agent14_fixed_carry_independent.py
+    python3 calculation/decimal_frontier/lattice_formats/code/fixed_carry_lift.py
+    python3 calculation/decimal_frontier/lattice_formats/code/fixed_carry_independent.py
 
-Inputs: agent14_p8_rows.json (compact snapshot of all three cycles, checked against the existing p8_scc.txt), and agent14_p8_slopes.json (exact rational certificate), both in calculation/decimal_frontier/lattice_formats/. The primary code independently solves a 20x20 or 48x48 system over rational Fractions. The independent checker uses integer arithmetic to validate the supplied slope certificates; both replay every base-10 coefficient edge, not just the stated obstruction sites. The second program additionally reproduces independent existing **positive controls**: base 9 g=1100011000, m=4, |B|=61 and both base 13 g=1010010000 certificates, |B|=75 and 55, by direct 10-step pairword replay from stored certificate files. Those controls are not newly claimed. Neither a rooted base-10 B-cycle nor any periodic centre, actual Lychrel number, or 196 claim is asserted.
+Inputs: period8_fixed_carry_rows.json (compact snapshot of all three cycles, checked against the existing p8_scc.txt), and period8_fixed_carry_slopes.json (exact rational certificate), both in calculation/decimal_frontier/lattice_formats/. The primary code independently solves a 20x20 or 48x48 system over rational Fractions. The independent checker uses integer arithmetic to validate the supplied slope certificates; both replay every base-10 coefficient edge, not just the stated obstruction sites. The second program additionally reproduces independent existing **positive controls**: base 9 g=1100011000, m=4, |B|=61 and both base 13 g=1010010000 certificates, |B|=75 and 55, by direct 10-step pairword replay from stored certificate files. Those controls are not newly claimed. Neither a rooted base-10 B-cycle nor any periodic centre, actual Lychrel number, or 196 claim is asserted.

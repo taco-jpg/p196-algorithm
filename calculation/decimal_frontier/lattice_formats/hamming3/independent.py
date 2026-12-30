@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Independent integer-only proof checker, plus base9/base13 positive controls.
-Run from repository root: python3 calculation/decimal_frontier/lattice_formats/code/agent14_onebit_independent.py
+Run from repository root: python3 calculation/decimal_frontier/lattice_formats/code/onebit_independent.py
 No Fraction, Sympy, linear solver, or primary source import.
 """
 import math,json,re

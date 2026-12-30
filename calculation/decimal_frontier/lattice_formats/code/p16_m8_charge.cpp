@@ -1,7 +1,7 @@
 // Conserved cut-state charge of every primitive self-mirror cycle of the decimal g=(01)^8
 // 16-step row map on a cyclic ring of M=LAT_M columns (default 8; -DLAT_M=4 is the control).
 //
-// Stage 1 is the exact functional graph of agent11_p16_m8_alltime.cpp (it prints the same GRAPH line).
+// Stage 1 is the exact functional graph of period16_m8_alltime.cpp (it prints the same GRAPH line).
 // Stage 2 expands each primitive cycle over its full temporal period P=16k, derives the cut state
 // (L_t,H_t,Y_i) of every column from the exact upward/downward carries, checks the exact integer
 // column equations of the position automaton, and evaluates

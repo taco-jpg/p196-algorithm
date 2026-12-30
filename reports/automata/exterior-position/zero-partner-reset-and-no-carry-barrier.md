@@ -21,6 +21,6 @@ Indices in this theorem are consecutive indices in the periodic temporal clock. 
 
 **Independent reproduction and positive controls.** From repository root run:
 
-`bash calculation/decimal_frontier/lattice_formats/code/agent16_reset_run.sh /tmp/a16-reset`
+`bash calculation/decimal_frontier/lattice_formats/code/reproduce_zero_partner_reset.sh /tmp/a16-reset`
 
 It runs a primary explicit trajectory/carry enumerator over bases 2..200 and q=0..7 where the base-bound applies, plus sharp witnesses for q=1..12. The independent checker composes exact integer-valued transition relations instead of enumerating carry words, for bases 2..300 and q=0..7. These tests are finite controls, **not** the proof of the unbounded theorem. For positive controls, a standalone copy of the exact C++ position-automaton graph checker runs b=9, `g=1100011000` (956310 vertices, two depth-61 SCCs of size four) and b=13, `g=1010010000` (250302 vertices, depth-55 and depth-75 singleton cyclic SCCs). All source files, checker, commands, and exact expected output assertions are included in this commit. No Lean changes or decimal Lychrel number are claimed.

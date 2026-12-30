@@ -9,4 +9,4 @@ Their number is gcd(M,b²-1) for even m, gcd(M,b-1) for odd m. Their update mult
 For base 10, rec2 spatial period 48 and overflow 10101010, this class contains only mod-9 ordinary-sum and mod-11 alternating-sum information; every rec2 bulk row has zero charge modulo 99.
 Scope: *cyclic bulk and formally independent carry streams only*. Does not classify physical carry correlations, finite-centre boundary terms or nonlinear invariants, and does not exclude any centre width or establish a decimal certificate.
 Proof: reports/Agent3BulkLinearCharges.md.
-Executable checks: python3 calculation/decimal_frontier/lattice_kinks/code/agent3_charge_invariants.py.
+Executable checks: python3 calculation/decimal_frontier/lattice_kinks/code/charge_invariants.py.

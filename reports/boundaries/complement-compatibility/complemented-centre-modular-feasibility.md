@@ -27,8 +27,8 @@ The constructive Python checker exhausts all 297 right-hand sides. It also direc
 Reproduce from repository root:
 
 ```sh
-python3 calculation/decimal_frontier/lattice_kinks/code/agent14_charge_saturation.py
-g++ -O2 -std=c++17 calculation/decimal_frontier/lattice_kinks/code/agent14_charge_saturation_independent.cpp -o /tmp/p196_agent14_charge
+python3 calculation/decimal_frontier/lattice_kinks/code/charge_saturation.py
+g++ -O2 -std=c++17 calculation/decimal_frontier/lattice_kinks/code/charge_saturation_independent.cpp -o /tmp/p196_agent14_charge
 /tmp/p196_agent14_charge
 ```
 

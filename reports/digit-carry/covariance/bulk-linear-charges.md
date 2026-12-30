@@ -33,4 +33,4 @@ Direct checking of calculation/decimal_frontier/lattice_kinks/data/lat2.txt find
 **Not claimed:** The classification does not rule out nonlinear charges, spatially varying boundary terms, use of actual correlated carry bits, time-dependent weight families, wider centres, or a decimal certificate. In particular it is not an exclusion of any width. The PAPER PROOF is independent of the auxiliary COMPUTED tests, and is not Lean-verified.
 
 Reproduction (standard library only):
-    python3 calculation/decimal_frontier/lattice_kinks/code/agent3_charge_invariants.py
+    python3 calculation/decimal_frontier/lattice_kinks/code/charge_invariants.py

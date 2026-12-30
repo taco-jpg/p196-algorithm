@@ -1,7 +1,7 @@
 # Round 7 design: backdisk (backward cone, external memory)
 
 ## Inputs that were not available
-The task named `results/Agent10E2P24UniformCones.md`, `THEORY.md` section 7, `Agent11E2P16M8AllTime`, `agent11_p48_m4_charge.py`,
+The task named `results/Agent10E2P24UniformCones.md`, `THEORY.md` section 7, `Agent11E2P16M8AllTime`, `period48_m4_charge.py`,
 `calculation/neutral_band_search.py`, `Base9.lean`, `Agent6NineRailCentreRenewal`, `Agent120`. None of them is on this Mac (home, ~/Projects) or on studio.
 So this design is built from `reachdisk.cpp` alone. Consequences:
 - M1 (explicit port words) is fully specified and can be run. A hit could not be verified against `cycleOK`/`neutral_band_search.py` here.

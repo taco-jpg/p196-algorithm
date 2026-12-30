@@ -60,10 +60,10 @@ most `8b+1` states makes the entire decision finite and linear in b.
 
 ## Reproduction and safeguards
 
-`calculation/decimal_frontier/lattice_formats/code/agent10_g01_even_fast.cpp`
+`calculation/decimal_frontier/lattice_formats/code/period2_overflow01_even_fast.cpp`
 is the executable exact affine BFS, with an append-only base-by-base CSV
 checkpoint to resume a census without repeating completed bases.
-`c++ -O3 -std=c++17 agent10_g01_even_fast.cpp -o /tmp/a10g01`;
+`c++ -O3 -std=c++17 period2_overflow01_even_fast.cpp -o /tmp/a10g01`;
 `/tmp/a10g01 2 10000 /tmp/a10-g01.csv`.
 The independent generic position automaton agrees on all 299 bases
 `b=2..300`: visited-state counts and first accepting widths match exactly.

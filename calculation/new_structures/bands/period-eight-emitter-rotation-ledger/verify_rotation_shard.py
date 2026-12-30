@@ -9,7 +9,7 @@ if hasattr(sys, "set_int_max_str_digits"):
     sys.set_int_max_str_digits(0)
 ROOT = Path(__file__).resolve().parents[4]
 ROWS = ROOT / "calculation/new_structures/boundaries/binary-emitter-seam-repair/p8_rec0_rows.txt"
-REC1 = ROOT / "calculation/decimal_frontier/lattice_formats/agent14_p8_rows.json"
+REC1 = ROOT / "calculation/decimal_frontier/lattice_formats/period8_fixed_carry_rows.json"
 OUT = Path(__file__).resolve().parent / "daughters.json"
 
 def tables():

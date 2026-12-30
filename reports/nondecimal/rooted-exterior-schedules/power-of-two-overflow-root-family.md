@@ -57,7 +57,7 @@ rotation gives solutions for every time rotation, and any solution of a
 rotated word rotates back to the fixed word (the first bit is 1, so its
 coefficient is at least b-1). The same classification applies to all p rotations.
 
-**Independent controls.** `python3 calculation/decimal_frontier/lattice_formats/code/agent16_param_f1.py`
+**Independent controls.** `python3 calculation/decimal_frontier/lattice_formats/code/parameterized_f1_f2_census.py`
 uses bit-by-bit dynamic programming, not this congruence proof, to count
 all canonical-root paths for r=1..7, every base b=2..2^(r+2)+3,
 and every rotation. All tests passed with four or zero paths as stated.

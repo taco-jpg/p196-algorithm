@@ -23,8 +23,8 @@ Two complementary phase-changing returns must alternate even and odd lengths; th
 Reproduce from repository root:
 
 ```sh
-python3 calculation/decimal_frontier/lattice_kinks/code/agent14_parity_flip.py
-g++ -O2 -std=c++17 calculation/decimal_frontier/lattice_kinks/code/agent14_parity_flip_independent.cpp -o /tmp/p196_agent14_independent
+python3 calculation/decimal_frontier/lattice_kinks/code/parity_flip.py
+g++ -O2 -std=c++17 calculation/decimal_frontier/lattice_kinks/code/parity_flip_independent.cpp -o /tmp/p196_agent14_independent
 /tmp/p196_agent14_independent
 ```
 

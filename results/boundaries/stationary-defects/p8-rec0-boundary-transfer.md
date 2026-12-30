@@ -9,6 +9,6 @@ the 10-column scan visits 169,030,175 candidates, 292,306,336 edges,
 and leaves 29,717,052 indegree-core states; beyond width 10 **UNDECIDED**.
 A concrete 400-digit integer step disproves requiring the unperturbed
 lattice descending carry on every overflow: actual/nominal carries 0/1.
-Run `python3 calculation/decimal_frontier/lattice_kinks/code/agent2_boundary_check.py`;
-compile/run `agent2_boundary_transfer.cpp` with data from `agent2_boundary_data.py`.
+Run `python3 calculation/decimal_frontier/lattice_kinks/code/boundary_check.py`;
+compile/run `boundary_transfer.cpp` with data from `boundary_data.py`.
 No actual periodic centre, unrestricted wall bound, base-10 certificate, or claim about 196.

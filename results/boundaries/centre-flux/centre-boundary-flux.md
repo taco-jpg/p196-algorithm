@@ -8,4 +8,4 @@
 For decimal p8/m48 rec2, every returned bounded centre of any width and period T=192k must satisfy an explicit width-independent centre-source congruence modulo 9; the 48 possible exterior cut residues contribute zero to that congruence.
 This is a necessary condition only. It does not exclude any centre or certify a base-10 Lychrel number; no Lean verification is claimed.
 Proof and exact source formulas: reports/Agent3CentreBoundaryFlux.md.
-Reproduce 90,000 schoolbook steps in bases 2..31 and all 48 rec2 exterior cuts: python3 calculation/decimal_frontier/lattice_kinks/code/agent3_boundary_flux_check.py.
+Reproduce 90,000 schoolbook steps in bases 2..31 and all 48 rec2 exterior cuts: python3 calculation/decimal_frontier/lattice_kinks/code/boundary_flux_check.py.

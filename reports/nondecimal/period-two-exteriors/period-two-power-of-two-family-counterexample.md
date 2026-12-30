@@ -38,8 +38,8 @@ g=1010010000: 250,302 states, 5 SCCs, fixed SCCs at widths 55 and 75.
 
 Reproduce the counterexample and its controls:
 
-    python3 calculation/decimal_frontier/lattice_formats/code/agent10_g01_pow2_counterexample.py 13 15 17 19
-    c++ -O3 -std=c++17 calculation/decimal_frontier/lattice_formats/code/agent10_g01_even_fast.cpp -o /tmp/g01_fast
+    python3 calculation/decimal_frontier/lattice_formats/code/period2_overflow01_pow2_counterexample.py 13 15 17 19
+    c++ -O3 -std=c++17 calculation/decimal_frontier/lattice_formats/code/period2_overflow01_even_fast.cpp -o /tmp/g01_fast
     /tmp/g01_fast 131072 131072 /tmp/g01_b131072.csv
 
 This refutes only the **proposed all-odd-exponent** family of neutral

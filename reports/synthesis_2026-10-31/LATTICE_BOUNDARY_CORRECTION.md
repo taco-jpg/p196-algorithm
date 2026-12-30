@@ -31,7 +31,7 @@ At overflow, the mirror digit shifts by one position. A non-nine coefficient bel
 
 The lattice-wall claims in [HYBRID §7b](https://github.com/taco-jpg/p196-algorithm/blob/95edd48c10119b35ba9d4775d790f815596afde3/calculation/decimal_frontier/hybrid_centres/HYBRID.md) cannot obtain a universal physical exclusion solely from emptiness of the old under-approximating graph.
 
-The existing [corrected boundary implementation](https://github.com/taco-jpg/p196-algorithm/blob/95edd48c10119b35ba9d4775d790f815596afde3/calculation/decimal_frontier/lattice_kinks/code/agent2_boundary_check.py) requires nominal descending-carry agreement only when the overflow equals zero **or** the preceding lattice coefficient equals 9. Its separate 400-digit p8 example records the same mechanism.
+The existing [corrected boundary implementation](https://github.com/taco-jpg/p196-algorithm/blob/95edd48c10119b35ba9d4775d790f815596afde3/calculation/decimal_frontier/lattice_kinks/code/boundary_check.py) requires nominal descending-carry agreement only when the overflow equals zero **or** the preceding lattice coefficient equals 9. Its separate 400-digit p8 example records the same mechanism.
 
 - The 167-digit example establishes a missing physical edge, without establishing a stationary wall cycle.
 - The neutral-nine wire still requires complementary carries; a carry discrepancy propagates through nines.

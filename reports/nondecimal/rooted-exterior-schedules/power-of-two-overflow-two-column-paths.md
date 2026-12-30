@@ -42,7 +42,7 @@ The values of f give different second-edge H' words, and the values
 of m give different first-edge H' words, hence four distinct two-edge paths.
 
 **Independent check.** The standalone script
-`python3 calculation/decimal_frontier/lattice_formats/code/agent16_two_column_family.py`
+`python3 calculation/decimal_frontier/lattice_formats/code/two_column_f1_f2_family.py`
 constructs all four paths directly and checks *every* exact transition
 and coefficient bound for r=1..100 (all passed). This finite control
 supports, but is not substituted for, the all-parameter algebra above.
