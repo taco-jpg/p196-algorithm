@@ -1,4 +1,4 @@
-name: Validate uniform-cap report relocation
+name: Validate mathematical subject relocation
 on:
   push:
     branches: [maintenance/uniform-cap-report-check]
@@ -7,20 +7,20 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
         with:
           path: control
       - uses: actions/checkout@v4
         with:
-          ref: 9912a3dc4e38bb3706ef7113ece8943b7313c099
+          ref: a77e9d2e482fcb51f74408e4b924b7546300ab47
           path: source
-      - name: Prepare the exact report relocation
+      - name: Prepare the exact Lean subject relocation
         working-directory: source
         run: |
           git fetch --no-tags --depth=1 origin 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb
-          python3 ../control/prepare.py
+          python3 ../control/prepare-lean.py
       - name: Fetch the original checkpoint inputs
         working-directory: source
         run: |
@@ -61,14 +61,22 @@ jobs:
           python3 tools/audit_checkpoints.py --check
           python3 tools/audit_preservation.py --check
           python3 tools/check_documentation_language.py --check
-          git diff --quiet 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb -- lean
+          python3 tools/verify.py --rules-only
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify affected Lean modules and endpoints
+        working-directory: source
+        timeout-minutes: 280
+        run: python3 tools/verify.py --changed 9465c9f7bb63a5179c392737f5e1a66fe82ad4cb --report-json "$RUNNER_TEMP/lean-subject-verification.json"
       - name: Preserve the prepared patch
         if: always()
         working-directory: source
-        run: git diff --binary HEAD > "$RUNNER_TEMP/report-reference-and-catalog.patch"
+        run: git diff --binary HEAD > "$RUNNER_TEMP/lean-subject-relocation.patch"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: uniform-cap-report-relocation
-          path: ${{ runner.temp }}/report-reference-and-catalog.patch
+          name: lean-subject-relocation
+          path: ${{ runner.temp }}/lean-subject-relocation.patch
           if-no-files-found: error

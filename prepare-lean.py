@@ -20,10 +20,10 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 base = "9465c9f7bb63a5179c392737f5e1a66fe82ad4cb"
-stage = "9912a3dc4e38bb3706ef7113ece8943b7313c099"
+stage = "a77e9d2e482fcb51f74408e4b924b7546300ab47"
 if git("rev-parse", "HEAD").decode().strip() != stage:
-    raise SystemExit("The source checkout does not match the exact staged report tree")
-moves = json.loads((control / "moves.json").read_text())
+    raise SystemExit("The source checkout does not match the exact staged Lean tree")
+moves = json.loads((control / "lean-moves.json").read_text())
 known = frozenset(x.decode() for x in git("ls-tree", "-r", "--name-only", "-z", base).split(b"\0") if x)
 table = rewrite.MoveTable(moves)
 ledger_path = Path("docs/audit/preservation_changes.json")
@@ -43,7 +43,7 @@ for old, new in sorted(moves.items()):
     existing_mappings.append({
         "original_prefix": old,
         "current_prefix": new,
-        "reason": "Group the original modular uniform-cap report and reproduction evidence by the mathematical result."
+        "reason": "Group the original modular Lean module by the mathematical result."
     })
 
 def retain_edit(old_path, current_path, after, reason):
@@ -65,6 +65,44 @@ def retain_edit(old_path, current_path, after, reason):
                 "reason": reason if original not in reviewed else reviewed[original]["reason"] + " " + reason,
             }
 
+module_path = lambda path: path.removeprefix("lean/").removesuffix(".lean").replace("/", ".")
+modules = {module_path(old): module_path(new) for old, new in moves.items()}
+import re
+pattern = re.compile(rb"^(?P<prefix>[\t ]*(?:(?:public|private|meta)[\t ]+)?import[\t ]+)(?P<name>P196\.[A-Za-z0-9_.]+)", re.M)
+
+def update_import(match):
+    name = match["name"].decode("ascii")
+    return match["prefix"] + modules.get(name, name).encode("ascii")
+
+for old in sorted(path for path in known if path.startswith("lean/P196/") and path.endswith(".lean")):
+    path = Path(moves.get(old, old))
+    before = path.read_bytes()
+    expected = git("show", base + ":" + old) if old in moves else before
+    after = pattern.sub(update_import, expected)
+    if old in moves and before != after:
+        raise SystemExit("The staged module differs from its original outside the reviewed import rewrite: " + old)
+    if after != before:
+        path.write_bytes(after)
+    if after != expected:
+        retain_edit(old, str(path), after, "Update Lean module imports for the mathematical subject paths.")
+
+registry_paths = [Path("lean/registry.json"), *sorted(Path("lean/registry.d").rglob("*.json"))]
+for path in registry_paths:
+    text = path.read_text(encoding="utf-8")
+    data = json.loads(text)
+    projects = data["projects"] if path.name == "registry.json" else data
+    updated = False
+    for project in projects.values():
+        for field in ("roots", "modules"):
+            original = project.get(field, [])
+            mapped = [modules.get(name, name) for name in original]
+            if original != mapped:
+                project[field] = mapped
+                updated = True
+    if updated:
+        write_json(path, data)
+        retain_edit(str(path), str(path), path.read_bytes(), "Relocate the registered module paths with identical endpoint declarations.")
+
 for old in sorted(known):
     new = moves.get(old, old)
     current = Path(new)
@@ -81,7 +119,7 @@ for old in sorted(known):
         continue
     if hunks:
         current.write_bytes(after)
-        retain_edit(old, new, after, "Rebase active references to the relocated uniform-cap report evidence.")
+        retain_edit(old, new, after, "Rebase active references to the relocated Lean subjects.")
 
 def update_paths(value):
     if isinstance(value, str):
