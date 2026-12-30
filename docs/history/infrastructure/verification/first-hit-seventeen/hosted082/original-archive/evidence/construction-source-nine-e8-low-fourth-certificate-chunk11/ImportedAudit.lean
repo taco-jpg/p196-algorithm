@@ -1,5 +1,0 @@
-import P196.Actual196SourceNineE8LowFourthCertificateChunk11
-#check @Actual196SourceNineE8LowFourthCertificate.dead373
-#print axioms Actual196SourceNineE8LowFourthCertificate.dead373
-#check @Actual196SourceNineE8LowFourthCertificate.low_fourth_chunk11_graph_dead
-#print axioms Actual196SourceNineE8LowFourthCertificate.low_fourth_chunk11_graph_dead

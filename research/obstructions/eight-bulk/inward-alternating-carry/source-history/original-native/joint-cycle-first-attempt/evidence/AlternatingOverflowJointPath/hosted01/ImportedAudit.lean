@@ -1,5 +1,0 @@
-import P196.NeutralNineCap.AlternatingOverflowJointPath
-#check NeutralNineCap.AlternatingOverflowJointPath.joint_path_live
-#print axioms NeutralNineCap.AlternatingOverflowJointPath.joint_path_live
-#check NeutralNineCap.AlternatingOverflowJointPath.joint_path_eventual_four_cycle
-#print axioms NeutralNineCap.AlternatingOverflowJointPath.joint_path_eventual_four_cycle

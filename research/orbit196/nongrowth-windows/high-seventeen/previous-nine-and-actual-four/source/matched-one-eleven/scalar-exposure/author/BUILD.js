@@ -1,8 +1,0 @@
-function build(I){
- const H=new Function(I.hash_helper+";return{utf8,sha256,gitBlob};")();
- const pin=raw=>{const b=H.utf8(raw);return{git_blob:H.gitBlob(b),bytes:b.length,sha256:H.sha256(b)};};
- const source="import P196.Foundations.LychrelDigitSums\n\n/-! SOURCE_ONLY_UNCOMPILED. Literal public exposure of the existing one_eleven_scalar from exact donor7ce0. Only private visibility and namespace change; its complete Nat domain and proof remain unchanged. The normalized growing equation also covers offset ten after cancellation of a supplied base. No new classifier or native execution. -/\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\nnamespace "+I.namespace+"\n\n"+I.publicDeclaration+"\n#print axioms one_eleven_scalar\nend "+I.namespace+"\n";
- const audit="import "+I.module+"\n\nset_option autoImplicit false\n\n"+I.header.replace("theorem one_eleven_scalar","example")+" := by\n  exact "+I.namespace+".one_eleven_scalar "+I.arguments.join(" ")+"\n\n#print axioms "+I.namespace+".one_eleven_scalar\n";
- const metadata={schema:"one-eleven-scalar-public-extraction-metadata-v1",status:I.status,module:I.module,namespace:I.namespace,source:pin(source),audit:pin(audit),donor:I.donor.pin,donorAudit:I.donorAudit.pin,arguments:I.arguments,arity:I.arguments.length,proofReuse:"Exact donor private scalar and full Nat domain; only private visibility removed.",sourceBuilds:1,nativeInvocations:0,ownership:I.ownership};
- return Object.fromEntries(Object.entries({source,audit,metadata:JSON.stringify(metadata,null,2)+"\n"}).map(([k,raw])=>[k,{raw,pin:pin(raw)}]));
-}
