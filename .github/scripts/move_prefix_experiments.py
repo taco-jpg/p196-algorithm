@@ -9,6 +9,8 @@ import subprocess
 from pathlib import Path
 
 ROOT = 'calculation/actual196-prefix-abstractions'
+CENSUS_COPIES = 'research/prefixes/forward-invariant-census'
+CENSUS_GENERATOR = 'gen_fwd_agent124.py'
 TOPICS = {
     'agent-01': 'forward-reachability',
     'agent-02': 'invariant-census',
@@ -27,6 +29,8 @@ ARCHIVED = ('docs/audit/', 'docs/history/repository/', 'research/checkpoints/')
 PATHS = re.compile(r'(?:\.\.?/)+(?:[A-Za-z0-9_+.-]+/)*[A-Za-z0-9_+.-]+/?')
 SPRINT = re.compile(r'(?<![A-Za-z0-9_./-])sprint(?=/|[\x60\)\]\s])'
                     r'(?:/[A-Za-z0-9_.+-]+)*/?')
+CENSUS_REFERENCE = re.compile(r'(?<![A-Za-z0-9_./-])' + re.escape(CENSUS_COPIES)
+                             + r'(?:/[A-Za-z0-9_.+-]+)*/?')
 IMMUTABLE = re.compile(r'(?:(?:/blob/|/tree/)[0-9a-f]{7,40}/|'
                        r'\b[0-9a-f]{7,40}:|\b(?:snapshots|original)/)$')
 
@@ -36,13 +40,16 @@ def git(*args):
 
 
 def destination(path):
+    if path == CENSUS_COPIES or path.startswith(CENSUS_COPIES + '/'):
+        path = 'sprint/agent-02' + path[len(CENSUS_COPIES):]
     if path.rstrip('/') == 'sprint':
         return ROOT + ('/' if path.endswith('/') else '')
     if not path.startswith('sprint/'):
         return path
     parts = path.split('/')
     if parts[1] in TOPICS:
-        return '/'.join((ROOT, TOPICS[parts[1]], *parts[2:]))
+        return '/'.join((ROOT, TOPICS[parts[1]], *parts[2:])).replace(
+            '/' + CENSUS_GENERATOR, '/generate_forward_census.py')
     return ROOT + path[len('sprint'):]
 
 
@@ -59,7 +66,7 @@ def rewrite(text, source, target):
         if token.startswith('../sprint/') and source == 'sprint/agent-02/REPORT.md':
             return '../' + destination(token.removeprefix('../'))
         absolute = posixpath.normpath(posixpath.join(source_dir, token))
-        if not under('sprint', absolute) and source_dir == target_dir:
+        if not under('sprint', absolute) and not under(CENSUS_COPIES, absolute) and source_dir == target_dir:
             return token
         if absolute == '..' or absolute.startswith('../'):
             return token
@@ -89,6 +96,15 @@ def rewrite(text, source, target):
             for line in relocated_links.splitlines(keepends=True))
     else:
         changed = SPRINT.sub(resolve_root, relocated_links)
+    before_census = changed
+    changed = CENSUS_REFERENCE.sub(
+        lambda match: match.group() if IMMUTABLE.search(before_census[max(0, match.start() - 70):match.start()])
+        else destination(match.group()), before_census)
+    if source in ('sprint/agent-02/run.sh', 'sprint/agent-02/REPORT.md'):
+        changed = changed.replace(CENSUS_GENERATOR, 'generate_forward_census.py')
+    if source == 'sprint/agent-02/REPORT.md':
+        changed = changed.replace('# Sprint agent 02 — generalizing `Agent124ForwardInvariant`',
+                                  '# Forward-invariant census through width nine', 1)
     if target != source and source.endswith('.py'):
         old_depth = len(Path(source_dir).parts)
         new_depth = len(Path(target_dir).parts)
@@ -165,8 +181,10 @@ def update_preservation(moves, changed):
     for old in ('sprint/README.md', *(f'sprint/{key}/' for key in TOPICS)):
         if any(old.startswith(row['original_prefix']) or row['original_prefix'].startswith(old) for row in mappings):
             raise ValueError(f'Conflicting preservation mapping for {old}')
-        mappings.append({'original_prefix': old, 'current_prefix': destination(old),
-                         'reason': 'Group prefix-abstraction experiments by mathematical subject.'})
+        targets = sorted(name for name in moves if name.startswith(old)) if old == 'sprint/agent-02/' else [old]
+        for name in targets:
+            mappings.append({'original_prefix': name, 'current_prefix': destination(name),
+                             'reason': 'Group prefix-abstraction experiments by mathematical subject.'})
     ledger['changes'] = sorted(approved.values(), key=lambda row: row['path'])
     LEDGER.write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + '\n')
 
@@ -200,6 +218,44 @@ retains its original bytes.
 """)
 
 
+def consolidate_census_copies():
+    base = git('rev-parse', 'HEAD').decode().strip()
+    entries = {}
+    for record in git('ls-tree', '-r', '-z', base, '--', CENSUS_COPIES, 'sprint/agent-02').decode().split('\0'):
+        if record:
+            identity, name = record.split('\t', 1)
+            entries[name] = identity.split()
+    rows = []
+    for name, identity in sorted(entries.items()):
+        if not name.startswith(CENSUS_COPIES + '/'):
+            continue
+        old_canonical = 'sprint/agent-02' + name[len(CENSUS_COPIES):]
+        if identity != entries.get(old_canonical):
+            raise ValueError('The existing census copy differs: ' + name)
+        target = destination(old_canonical)
+        mode, kind, blob = identity
+        if kind != 'blob' or git('hash-object', target).decode().strip() != blob:
+            raise ValueError('The moved census source differs: ' + target)
+        rows.append({'original_path': name, 'canonical_path': target, 'git_mode': mode, 'git_blob': blob})
+    if not rows:
+        return
+    if len(rows) != 21:
+        raise ValueError('The exact census copy inventory changed')
+    manifest = Path('docs/history/repository/forward-invariant-census-restoration.json')
+    if manifest.exists():
+        raise ValueError('The census restoration receipt already exists')
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(json.dumps({
+        'schema': 1,
+        'source_commit': base,
+        'restoration': f'git worktree add --detach <recovery-directory> {base}',
+        'removed_copies': rows,
+    }, indent=2) + '\n')
+    for row in rows:
+        Path(row['original_path']).unlink()
+    print(f'Consolidated {len(rows)} byte-identical census paths.')
+
+
 def main():
     global ALL_PATHS, ALL_DIRS
     records = git('ls-files', '-z').decode().split('\0')
@@ -224,7 +280,7 @@ def main():
         if target == source and file.suffix == '.txt':
             continue
         raw = Path(target).read_bytes()
-        if source == target and b'sprint/' not in raw and b'/sprint' not in raw:
+        if source == target and b'sprint/' not in raw and b'/sprint' not in raw and CENSUS_COPIES.encode() not in raw:
             continue
         try:
             content = raw.decode('utf-8')
@@ -243,6 +299,7 @@ def main():
         if target.endswith('.sh'):
             subprocess.run(['bash', '-n', target], check=True)
     update_preservation(moves, changed)
+    consolidate_census_copies()
     git('add', '-A')
     indexed = set(git('ls-files', '-z').decode().split('\0'))
     if set(moves) & indexed or set(moves.values()) - indexed:
