@@ -1,0 +1,5 @@
+import CompactHalfShift
+#check Rec0Rotation.compactRun_zero_eighty_split
+#print axioms Rec0Rotation.compactRun_zero_eighty_split
+#check Rec0Rotation.compactRun_ten_eighty_split
+#print axioms Rec0Rotation.compactRun_ten_eighty_split
