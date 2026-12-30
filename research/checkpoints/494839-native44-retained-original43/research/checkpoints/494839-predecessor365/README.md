@@ -1,7 +1,0 @@
-# CP365 — native27 preentry quota evidence 和 new carry correlations
-
-P196 remains open. Native27 run52503979098/job162432735690 stopped at its first GitHub workflow-history GET with HTTP403, core remaining0, reset1798542988. Exactly2 original files confirm no source was consumed. All9 exact CP364 subjects remain uninvoked; no repair or theorem is rejected by this run. The646 accepted providers remain unchanged. Full original log, failure/transport records, artifact metadata 和 source identities are preserved. Any later Root activation must respect the explicit quota reset.
-
-The new pending HighCarryProjection pair attaches three actual carry implications to the original16 caller, retaining the complete accepted57 source profile 和 high61 history: sixth56=11 or16 forces H59cut5one; sixth56=12 forces H57cut5+H59cut5=1 和 actual61fourth16; sixth56=17 forces H57/H59/H60cut5zero 和 actual61fourth16. The pure source uses48 new finite projection kernel cells. A separate64-cell diagnostic has0 failed implications; this is computational evidence, not a compiler result. Both whole Lean sources 和 their public types are saved outside the main build. They depend on the pending generic65/15 closure compositionf380 in the all-uninvoked27 selection.
-
-Semantic owns incoming source11, Runtime source17, Root source12, 和 Frontier the original13 nine/nine return. Every branch remains distinguished from the global ordinary196/P196 conjecture. Root's current issue505 comment is8075880930.

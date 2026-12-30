@@ -1,3 +1,0 @@
-# High61 fifth16 next actual column
-
-PURE 52ad7553 and Actual 195a4508 are SOURCE_ONLY / UNINVOKED. Original caps/base, SAME61 prefix [7,6,8,16,16], and full High61 history imply the exact next-column rows61 [7,6,8,16,16,8],62 [15,12,17,13,13,18],63 [7,9,11,12,8,13],64 [15,9,3,5,18,7],65 [5,13,8,14,16]. Old61cut5zero comes from pending c348/26b2. New61/63cut6 are one; old62cut5 is one and64cut5 zero. Fresh62/64cut6 remain free. The full profile retains both High61 and65FourteenFifth histories. The public sixth endpoint exposes61sixth8/61cut6one for Root's independent original12 attachment. Nine helpers are exact copied declarations; the symbolic joint has a bounded hand check, with no numerical query or native evaluation. Root owns first native selection.
