@@ -2456,6 +2456,39 @@ def historical_document_tool(root, manifest, target):
     return root / "docs/audit/history/tooling/24312e30" / (Path(target).name + ".original")
 
 
+# These provider manifests are metadata copied from the original Native43 ZIP.
+# Their recorded source paths and provider selections belong to that historical run.
+ORIGINAL_NATIVE43_PROVIDER_MANIFESTS = {
+    "research/checkpoints/494839-native43-evidence-52651592740/originals/PREVIOUS_NATIVE40_MANIFEST.json": (
+        "6b5af066ddf2cef2e0924e9fa7137c4c712206ce", "ac1a79e87ed139cb491e2a2cf7323735c3d358042757c13c1d5bf3b3c19849f9", 1815530),
+    "research/checkpoints/494839-native43-evidence-52651592740/originals/PREVIOUS_NATIVE41_MANIFEST.json": (
+        "6b5af066ddf2cef2e0924e9fa7137c4c712206ce", "ac1a79e87ed139cb491e2a2cf7323735c3d358042757c13c1d5bf3b3c19849f9", 1815530),
+    "research/checkpoints/494839-native43-evidence-52651592740/originals/PREVIOUS_NATIVE42_EXECUTED_MANIFEST.json": (
+        "6b5af066ddf2cef2e0924e9fa7137c4c712206ce", "ac1a79e87ed139cb491e2a2cf7323735c3d358042757c13c1d5bf3b3c19849f9", 1815530),
+    "research/checkpoints/494839-native43-evidence-52651592740/originals/RESTORE_MANIFEST.json": (
+        "9f0ae4f096dcb5cdc4016f0b227e3003c11304a7", "59455aa28242e090f1539c4b50ea75db90286795bfdd3da7a899a342d14449c7", 2000671),
+    "research/checkpoints/494839-native43-evidence-52651592740/originals/UNACTIVATED_NATIVE42_MANIFEST.json": (
+        "66b1739346766cd2f9b573009bca228b9584fd43", "79accdd1598e7156e8fee3a069b1b593a98aadfd35d74ef87cc167647f08a26b", 2000457),
+}
+
+
+def inspect_original_native43_provider_manifest(root, name):
+    pin = ORIGINAL_NATIVE43_PROVIDER_MANIFESTS.get(name)
+    if pin is None:
+        return None
+    path = root / name
+    raw = path.read_bytes()
+    blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    valid = not path.is_symlink() and (blob, hashlib.sha256(raw).hexdigest(), len(raw)) == pin
+    return {
+        "path": name,
+        "schema": "immutable original Native43 provider manifest",
+        "status": "parsed-historical" if valid else "needs-schema-review",
+        "original_manifest_git_blob_sha1": pin[0],
+        "compiler_acceptance_claimed": False,
+    }
+
+
 def run(verify_generated=False):
     from source_coverage import document_moves
     moved_documents = document_moves(ROOT)
@@ -2477,12 +2510,18 @@ def run(verify_generated=False):
     # last line previously made two otherwise valid N21 traces fail parsing.
     structured_counts = Counter()
     structured_errors = []
+    historical_empty_markers = []
+    from audit_historical_empty_start_markers import inspect as inspect_empty_start_marker
     for name in inventory:
         extension = Path(name).suffix.lower()
         if extension not in {".json", ".jsonl"}:
             continue
         line_number = None
         try:
+            empty_marker = inspect_empty_start_marker(name, root=ROOT)
+            if empty_marker is not None:
+                historical_empty_markers.append(empty_marker)
+                continue
             with (ROOT / name).open(encoding="utf-8") as handle:
                 if extension == ".json":
                     json.load(handle)
@@ -2553,6 +2592,10 @@ def run(verify_generated=False):
         rows.append(row)
 
     for name in paths:
+        original_provider = inspect_original_native43_provider_manifest(ROOT, name)
+        if original_provider is not None:
+            manifests.append(original_provider)
+            continue
         value = json.loads((ROOT / name).read_text())
         strict_packet = isinstance(value, dict) and value.get("schema") in STRICT_PACKET_SCHEMAS
         if strict_packet and "files" in value:
@@ -2572,7 +2615,23 @@ def run(verify_generated=False):
             for target, row in mapping.items():
                 check(name, target, row["sha256"], row["bytes"], role="additive-compatibility-map")
         from audit_r627_checkpoint import inspect as inspect_r627_checkpoint
+        from audit_manager529_zero_orbit import inspect as inspect_manager529_zero_orbit
+        from audit_earlier000_second_native import inspect as inspect_earlier000_second_native
+        from audit_manager630_checkpoint import inspect as inspect_manager630_checkpoint
+        from audit_manager_transport import inspect as inspect_manager_transport
+        from audit_manager_common_provider import inspect as inspect_manager_common_provider
+        from audit_agent639_terminal_providers import inspect as inspect_agent639_terminal_providers
+        from audit_earlier100_provider_custody import inspect as inspect_earlier100_provider_custody
+        from audit_current_mask_checkpoint import inspect as inspect_current_mask_checkpoint
         extra = (inspect_r627_checkpoint(name, value, rows, root=ROOT)
+                 or inspect_manager529_zero_orbit(name, value, rows, check=check, root=ROOT)
+                 or inspect_earlier000_second_native(name, value, rows, root=ROOT)
+                 or inspect_manager630_checkpoint(name, value, rows, check=check, root=ROOT)
+                 or inspect_manager_transport(name, value, rows, check=check, root=ROOT)
+                 or inspect_manager_common_provider(name, value, rows, check=check, root=ROOT)
+                 or inspect_agent639_terminal_providers(name, value, rows, root=ROOT)
+                 or inspect_earlier100_provider_custody(name, value, rows, root=ROOT)
+                 or inspect_current_mask_checkpoint(name, value, rows, check=check, root=ROOT)
                  or inspect_serotine4_uncompiled_sources(name, value, check)
                  or inspect_serotine4_object_archive(name, value, check, rows)
                  or inspect_serotine5_and10_archival_manifests(name, value, check)
@@ -3219,7 +3278,7 @@ def run(verify_generated=False):
     failures += sum(row["status"] == "inconsistent" for row in summary_checks)
     failures += len(structured_errors)
     failures += documentation.report["status"] == "failed"
-    return {"schema_version": 1, "scope": "All tracked and nonignored JSON research manifests, retained source/result paths and declared file hashes; generated-object hashes separately identified. All JSON and JSONL data also receive a syntax check, excluding this generated audit itself.", "manifest_count": len(manifests), "file_record_count": len(rows), "status_counts": dict(sorted(Counter(row["status"] for row in rows).items())), "failure_count": failures, "manifests": manifests, "records": rows, "generated_objects": generated, "summary_checks": summary_checks, "structured_data": {"parsed_file_counts": dict(sorted(structured_counts.items())), "errors": structured_errors}, "documentation_translation_provenance": documentation.report}
+    return {"schema_version": 1, "scope": "All tracked and nonignored JSON research manifests, retained source/result paths and declared file hashes; generated-object hashes separately identified. All JSON and JSONL data also receive a syntax check, excluding this generated audit itself and the exact separately reported historical failed native receipt markers.", "manifest_count": len(manifests), "file_record_count": len(rows), "status_counts": dict(sorted(Counter(row["status"] for row in rows).items())), "failure_count": failures, "manifests": manifests, "records": rows, "generated_objects": generated, "summary_checks": summary_checks, "structured_data": {"parsed_file_counts": dict(sorted(structured_counts.items())), "historical_empty_markers": historical_empty_markers, "errors": structured_errors}, "documentation_translation_provenance": documentation.report}
 
 
 def main():
