@@ -1,0 +1,283 @@
+{
+  "exact_controller_utf8": "#!/usr/bin/env python3\n\"\"\"One original invocation per exact project source; accepted objects are copied inputs.\"\"\"\nimport argparse, base64, datetime, gzip, hashlib, json, os, re, signal, subprocess, sys, time, uuid\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom run_fresh_std import ident, jsonraw, exclusive, ordinary, stripped, need, limits, stop_owned, audits, now\nROOT=Path('/workspace/scratch/ffba608bf883')\nSRC=ROOT/'source/ProjectIntakes358'\nPROV=ROOT/'providers/accepted958'\nLEAN=ROOT/'runtime/lean-4.19.0-linux/bin/lean'\nVER=ROOT/'verification/Project358'\nCORE=ROOT/'verification/Root357_Recovery/accepted-core958.json'\nMANIFEST=ROOT/'coordination/Root358_project_manifest.json'\nRESERVE=ROOT/'coordination/Root358_project_reservation_readback.json'\nWALL=120.0\n\ndef closure(imports):\n    raw=ordinary(CORE)\n    need(ident(raw)['git_blob']=='0742e7f12651d788ca97602a7ed47d7edd6e622f','Accepted core identity changed')\n    core=json.loads(raw); pairs={p['module']:p for p in core['pairs']}\n    records={}; visiting=set(); external=set()\n    def visit(m):\n        if not m.startswith('P196.'):\n            need(m.split('.')[0] in ('Init','Std','Lean'), 'Unexpected external dependency '+m)\n            external.add(m);return\n        if m in records:return\n        need(m not in visiting, 'Dependency cycle '+m);visiting.add(m)\n        need(m in pairs, 'Unaccepted dependency '+m); p=pairs[m]\n        rel=Path(*m.split('.'))\n        s=ordinary(PROV/'src'/rel.with_suffix('.lean'))\n        o=ordinary(PROV/'lib/lean'/rel.with_suffix('.olean'))\n        si,oi=ident(s),ident(o)\n        need(si['sha256']==p['source_sha256'] and oi['sha256']==p['object_sha256'], 'Accepted source/object mismatch '+m)\n        imports0=[x.strip() for x in re.findall(r'(?m)^\\s*import\\s+([^\\r\\n]+)$',stripped(s.decode()))]\n        need(imports0==p['imports'], 'Literal accepted import mismatch '+m)\n        for d in p['imports']:visit(d)\n        visiting.remove(m)\n        records[m]={'module':m,'source_identity':si,'object_identity':oi,'imports':p['imports']}\n    for m in imports:visit(m)\n    return {'core_identity':ident(raw),'pairs':[records[k] for k in sorted(records)],'external_standard_modules':sorted(external),'provider_compilations':0,'historical_receipt_qualifications_unchanged':True}\n\ndef source(e):\n    rel=Path(*e['module'].split('.')).with_suffix('.lean')\n    raw=ordinary(SRC/rel);need(ident(raw)==e['identity'],'Source identity mismatch')\n    code=stripped(raw.decode())\n    need(re.findall(r'(?m)^\\s*import\\s+([^\\r\\n]+)$',code)==e['imports'],'Exact imports mismatch')\n    need(not re.search(r'\\b(sorry|admit|native_decide|axiom|unsafe|implemented_by|extern)\\b|skipKernelTC',code),'Forbidden source token')\n    need(re.findall(r'(?m)^\\s*theorem\\s+([A-Za-z_][A-Za-z_0-9]*)',code)==[e['theorem']],'Exact theorem mismatch')\n    need(re.findall(r'(?m)^\\s*(#[^\\r\\n]*)',code)==['#print axioms '+e['theorem']],'Exact audit mismatch')\n    return rel,raw\n\ndef main():\n    ap=argparse.ArgumentParser();ap.add_argument('--module',required=True);a=ap.parse_args()\n    manifest_raw=ordinary(MANIFEST);m=json.loads(manifest_raw)\n    e=next(x for x in m['sources'] if x['module']==a.module)\n    rel,raw=source(e);deps=closure(e['imports'])\n    reservation=ordinary(RESERVE);coord=json.loads(reservation)\n    need(str(coord['id'])=='8211901373' and e['identity']['git_blob'] in coord['body'],'Source reservation mismatch')\n    runtime=ident(ordinary(LEAN));need(runtime['sha256']=='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023','Official runtime mismatch')\n    for root in [SRC,PROV/'lib/lean']:\n        for name in ['Std','Std.olean','Init','Init.olean','Lean','Lean.olean']:\n            need(not(root/name).exists(),'Unexpected standard-library shadow '+str(root/name))\n    intents=VER/'intents';intents.mkdir(parents=True,exist_ok=True)\n    run=VER/('runs/'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+e['identity']['git_blob'][:8]+'-'+uuid.uuid4().hex[:8])\n    run.mkdir(parents=True,exist_ok=False)\n    obj=run/'objects'/rel.with_suffix('.olean');obj.parent.mkdir(parents=True)\n    argv=[str(LEAN),'-j1','-o',str(obj),str(rel)]\n    intent={'schema':'FFBA_ROOT358_PROJECT_ONCE_INTENT_V1','source':e,'time':now(),'argv':argv,'cwd':str(SRC),'attempt_dir':str(run),'manifest_identity':ident(manifest_raw),'reservation_identity':ident(reservation),'accepted_closure':deps,'runtime_identity':runtime,'controller_identity':ident(ordinary(Path(__file__).absolute())),'limits':{'address_bytes':2147483648,'cpu_seconds':120,'wall_seconds':WALL,'lean_jobs':1},'maximum_invocations_for_source':1,'accepted_provider_replay':False}\n    exclusive(intents/(e['identity']['git_blob']+'.json'),jsonraw(intent))\n    for name,data in [('intent.json',jsonraw(intent)),('source.lean',raw),('manifest.json',manifest_raw),('reservation.json',reservation),('controller.py',ordinary(Path(__file__).absolute()))]:exclusive(run/name,data)\n    env=os.environ.copy()\n    for k in ['LEAN_PATH','LEAN_SRC_PATH','LEAN_SYSROOT','LD_PRELOAD','LD_LIBRARY_PATH']:env.pop(k,None)\n    env['LEAN_PATH']=str(run/'objects')+':'+str(PROV/'lib/lean')\n    started=now();clock=time.monotonic();child=None;rc=None;timed=False;termination=None;exc=None\n    print(json.dumps({'status':'LAUNCHING','module':a.module,'source':e['identity']['git_blob'],'accepted_dependencies':len(deps['pairs']),'run':str(run)}),flush=True)\n    with (run/'stdout.log').open('xb') as out,(run/'stderr.log').open('xb') as err:\n        try:\n            child=subprocess.Popen(argv,cwd=SRC,env=env,stdin=subprocess.DEVNULL,stdout=out,stderr=err,shell=False,close_fds=True,start_new_session=True,preexec_fn=limits)\n            exclusive(run/'process.json',jsonraw({'pid':child.pid,'started_at':started,'LEAN_PATH':env['LEAN_PATH']}))\n            try:rc=child.wait(timeout=max(0,WALL-(time.monotonic()-clock)))\n            except subprocess.TimeoutExpired:timed=True;termination=stop_owned(child);rc=child.returncode\n        except BaseException as x:\n            exc={'type':type(x).__name__,'message':str(x)}\n            if child is not None:termination=stop_owned(child);rc=child.returncode\n        finally:\n            if child is not None and child.poll() is None:termination=stop_owned(child);rc=child.returncode\n            out.flush();err.flush();os.fsync(out.fileno());os.fsync(err.fileno())\n    elapsed=time.monotonic()-clock\n    stdout=ordinary(run/'stdout.log');stderr=ordinary(run/'stderr.log')\n    audit=audits(stdout,stderr,[e['audit']]);oid=ident(ordinary(obj)) if obj.exists() else None\n    after=ident(ordinary(SRC/rel));deps_after=closure(e['imports'])\n    passed=rc==0 and child is not None and not timed and exc is None and oid is not None and oid['bytes']>0 and audit['passed'] and after==e['identity'] and deps_after==deps\n    result={'schema':'FFBA_ROOT358_PROJECT_ONCE_RESULT_V1','status':'PASS_COMPILE_AND_NAMED_AXIOM_AUDIT' if passed else 'FAILED_ORIGINAL_SOURCE','module':a.module,'source_identity':e['identity'],'source_identity_after':after,'started_at':started,'finished_at':now(),'elapsed_seconds':elapsed,'exit_code':rc,'wall_timeout':timed,'termination':termination,'exception':exc,'process_created':child is not None,'pid':child.pid if child else None,'invocations':1,'stdout':stdout.decode(),'stderr':stderr.decode(),'stdout_identity':ident(stdout),'stderr_identity':ident(stderr),'axiom_audit':audit,'object_path':str(obj),'object_identity':oid,'dependencies_unchanged':deps_after==deps,'runtime_identity':runtime,'accepted_core_promotion':False,'accepted_provider_compilation_or_replay':False,'official_object_checker_invoked':False}\n    exclusive(run/'result.json',jsonraw(result));exclusive(intents/(e['identity']['git_blob']+'.result.json'),jsonraw(result))\n    receipt={'schema':'FFBA_ROOT358_RESTORABLE_PROJECT_ORIGINAL_V1','intent':intent,'result':result,'exact_source_utf8':raw.decode(),'exact_controller_utf8':ordinary(Path(__file__).absolute()).decode(),'exact_manifest_utf8':manifest_raw.decode(),'exact_reservation_utf8':reservation.decode()}\n    if oid:receipt['object_gzip_base64']=base64.b64encode(gzip.compress(ordinary(obj),mtime=0)).decode()\n    exclusive(run/'RESTORABLE_RECEIPT.json',jsonraw(receipt))\n    print(json.dumps({'status':result['status'],'module':a.module,'exit_code':rc,'elapsed_seconds':elapsed,'object':oid,'audit':audit,'receipt':str(run/'RESTORABLE_RECEIPT.json'),'receipt_identity':ident(ordinary(run/'RESTORABLE_RECEIPT.json'))}),flush=True)\n    if not passed:print(stdout.decode()+stderr.decode(),flush=True)\n    return 0 if passed else 1\n\ndef interrupted(signum,frame):raise RuntimeError('Owned controller interrupted '+str(signum))\nif __name__=='__main__':\n    signal.signal(signal.SIGTERM,interrupted);signal.signal(signal.SIGINT,interrupted)\n    raise SystemExit(main())\n",
+  "exact_manifest_utf8": "{\n  \"consumption_ledger\": \"fbd2357d748d752891b6c2da11bebdde2dee6888\",\n  \"parent_commit\": \"8cf739d738c0b67fd57bf82fccc649118dc5d7f8\",\n  \"schema\": \"FFBA_ROOT358_FIRST_PROJECT_ORIGINALS_V1\",\n  \"sources\": [\n    {\n      \"audit\": \"UniformCapLeftTailDynamics.B581U9SevenPhaseThirtyNineAlignedImage.phase39_five_prefix_aligned_image\",\n      \"identity\": {\n        \"bytes\": 3734,\n        \"git_blob\": \"ff35c7d2c857de1f0f5ddb3e38dab7a4e459763a\",\n        \"sha256\": \"2ee05b76915425c8081fb688f5b80bdb719bc9f240af7fc75c4c742ef7bb89ab\"\n      },\n      \"imports\": [\n        \"P196.N152CarrySeparation.NeutralRunInverse\",\n        \"P196.N152CarrySeparation.SevenFrameLiteralBridge\"\n      ],\n      \"module\": \"P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseThirtyNineAlignedImage\",\n      \"theorem\": \"phase39_five_prefix_aligned_image\"\n    },\n    {\n      \"audit\": \"UniformCapLeftTailDynamics.B581U9SevenPhaseFortyOneAlignedImage.phase41_five_prefix_aligned_image\",\n      \"identity\": {\n        \"bytes\": 3672,\n        \"git_blob\": \"ba2355fa9b4faeb254a96ab837fb876360507fe6\",\n        \"sha256\": \"89878d146e607eb90e1c213539e3597f70fe3a25fb824f79c7e6f269ac00f1d6\"\n      },\n      \"imports\": [\n        \"P196.N152CarrySeparation.NeutralRunInverse\",\n        \"P196.N152CarrySeparation.SevenFrameLiteralBridge\"\n      ],\n      \"module\": \"P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyOneAlignedImage\",\n      \"theorem\": \"phase41_five_prefix_aligned_image\"\n    },\n    {\n      \"audit\": \"UniformCapLeftTailDynamics.B581U9SevenPhaseFortyThreeAlignedImage.phase43_six_seven_nine_aligned_image\",\n      \"identity\": {\n        \"bytes\": 2528,\n        \"git_blob\": \"8826f081dc5f070636374d62a56e799cded8ceb6\",\n        \"sha256\": \"90a829e7c944840aa4f55904c008ec9231e8f87576ce470392d35ac51a786257\"\n      },\n      \"imports\": [\n        \"P196.N152CarrySeparation.NeutralRunInverse\",\n        \"P196.N152CarrySeparation.SevenFrameLiteralBridge\"\n      ],\n      \"module\": \"P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyThreeAlignedImage\",\n      \"theorem\": \"phase43_six_seven_nine_aligned_image\"\n    }\n  ]\n}\n",
+  "exact_reservation_utf8": "{\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments/8211901373\",\"html_url\":\"https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8211901373\",\"issue_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/506\",\"id\":8211901373,\"node_id\":\"IC_kwDOVHvrqM8AAAAB6XervQ\",\"user\":{\"login\":\"sodium-qed\",\"id\":128518157,\"node_id\":\"U_kgDOB6kIDQ\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/128518157?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/sodium-qed\",\"html_url\":\"https://github.com/sodium-qed\",\"followers_url\":\"https://api.github.com/users/sodium-qed/followers\",\"following_url\":\"https://api.github.com/users/sodium-qed/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/sodium-qed/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/sodium-qed/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/sodium-qed/subscriptions\",\"organizations_url\":\"https://api.github.com/users/sodium-qed/orgs\",\"repos_url\":\"https://api.github.com/users/sodium-qed/repos\",\"events_url\":\"https://api.github.com/users/sodium-qed/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/sodium-qed/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"created_at\":\"2026-12-30T06:08:34Z\",\"updated_at\":\"2026-12-30T23:36:43Z\",\"author_association\":\"COLLABORATOR\",\"body\":\"## FFBA continuation\\n\\nContinuation of [FFBA #505](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8067853561), following the existing #506 handoff. Prior assignments \u548c original-run holds remain.\\n\\n<!-- FFBA_CURRENT_ADMISSION_BEGIN -->\\n\\n### FFBA Root357 \u2014 four scalar proofs compiled; original B/C/D continuation\\n\\n[Root357](https://github.com/taco-jpg/p196-algorithm/commit/8cf739d738c0b67fd57bf82fccc649118dc5d7f8) preserves1072 exact files from sole parent Root356. STATE65c6ec67a45b77d3827db0b8e10c6703443cbde6; inventory9bb146dadaa7d6df45acddc997db4027e4341a1e. Full subtree path/mode/blob readback passed.\\n\\n**Actual Lean results:** four existing scalar dependencies now compile with clean named audits. Source repairs fcda0f/e58f710/c122ef preserve their complete original statements; dc831 passed unchanged. Full sources, original failures, repaired proofs \u548c restorable objects are in [8226070383](https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8226070383). Those four prior stock requests are consumed \u548c withdrawn. Prior97af/eight bodies remains accepted without replay.\\n\\n**Scope:** selected403 modules/595 audited bodies; five standalone modules/twelve bodies have actual Lean verification. The other398/583 remain source-only. Core958 unchanged. The six new modules below have independent source/API reviews, but are **not compiled**. Their original Q/B/n, B9/C10/Q9Ten/Q11Ten \u548c nested D7 guards remain.\\n\\n| New module / exact source | Audited theorem |\\n| --- | --- |\\n| [RootEightB581PhaseFortySixSixFortyEightEightCut.lean](https://github.com/taco-jpg/p196-algorithm/blob/8cf739d738c0b67fd57bf82fccc649118dc5d7f8/research/checkpoints/ffba-left-tail-verified52/root357-compiled-scalars-original-bcd-20261223/source/P196/UniformCapLeftTailDynamics/RootEightB581PhaseFortySixSixFortyEightEightCut.lean) | `phase46_six_phase48_eight_positive_cut` |\\n| [RootEightB581Row107U9SevenFourthElevenZeroOnePhysical.lean](https://github.com/taco-jpg/p196-algorithm/blob/8cf739d738c0b67fd57bf82fccc649118dc5d7f8/research/checkpoints/ffba-left-tail-verified52/root357-compiled-scalars-original-bcd-20261223/source/P196/UniformCapLeftTailDynamics/RootEightB581Row107U9SevenFourthElevenZeroOnePhysical.lean) | `closing_b581_row107_u9_seven_fourth_eleven_zero_one_physical` |\\n| [RootEightB581Row107U9SevenElevenZeroFifthFivePhysical.lean](https://github.com/taco-jpg/p196-algorithm/blob/8cf739d738c0b67fd57bf82fccc649118dc5d7f8/research/checkpoints/ffba-left-tail-verified52/root357-compiled-scalars-original-bcd-20261223/source/P196/UniformCapLeftTailDynamics/RootEightB581Row107U9SevenElevenZeroFifthFivePhysical.lean) | `closing_b581_row107_u9_seven_eleven_zero_fifth_five_physical` |\\n| [RootEightB581U9SevenTwelveFifteenSeventeenFollowing.lean](https://github.com/taco-jpg/p196-algorithm/blob/8cf739d738c0b67fd57bf82fccc649118dc5d7f8/research/checkpoints/ffba-left-tail-verified52/root357-compiled-scalars-original-bcd-20261223/source/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenTwelveFifteenSeventeenFollowing.lean) | `seven_eight_twelve_fifteen_seventeen_following` |\\n| [RootEightB581Row107U9SevenFourthTenFollowingPhysical.lean](https://github.com/taco-jpg/p196-algorithm/blob/8cf739d738c0b67fd57bf82fccc649118dc5d7f8/research/checkpoints/ffba-left-tail-verified52/root357-compiled-scalars-original-bcd-20261223/source/P196/UniformCapLeftTailDynamics/RootEightB581Row107U9SevenFourthTenFollowingPhysical.lean) | `closing_b581_row107_u9_seven_fourth_ten_following_physical` |\\n| [RootEightB581Row107U9SevenElevenZeroFifteenSourcePhysical.lean](https://github.com/taco-jpg/p196-algorithm/blob/8cf739d738c0b67fd57bf82fccc649118dc5d7f8/research/checkpoints/ffba-left-tail-verified52/root357-compiled-scalars-original-bcd-20261223/source/P196/UniformCapLeftTailDynamics/RootEightB581Row107U9SevenElevenZeroFifteenSourcePhysical.lean) | `closing_b581_row107_u9_seven_eleven_zero_fifteen_source_physical` |\\n\\nThe B composition retains complete fourth15\u201317 \u548c fourth18 producers, yielding Q53 third17/18 with exact earlier P/Z correlations. The C join retains literal state10\u21923 \u548c accepted fifth5, then derives source15/image11 for both target15/16 alternatives. D retains states8/3/6/9 on distinct full words \u548c its full phase42/44/46/48 maps. None excludes an entire remaining B/C/D branch.\\n\\n**Active collaboration:** B581 checks the C16 sixth-cell contraction against current accepted EarlierPreimages/TenSeventeen/ElevenFollowing; the third11 supplier cannot enter the actual third10 C lane. B537 investigates the SAME D maps, retaining h29/B9, \u548c is compiling five earlier standalone sources after fresh consumption checks. Env completed both B/C peers \u548c has physically installed95/209 exact accepted source/object pairs from saved caches;114 objects remain. This is actual copy-only installation, with zero provider compilation/replay. The165 original receipt qualifications remain.\\n\\nThe new host is usable with official Lean4.19.0. Runtime717 was inspected and has no P196 objects; other existing caches are being restored. Original88992/source7bdc85e remains UNKNOWN/no replacement, Native05 closed/0Lean, Native737 unentered/no whole third download. P196, actual196 entry, unrestricted First228 \u548c physical closure remain OPEN.\\n\\n### Root358 active original project checks\\n\\nThe saved caches now supply200 exact accepted source/object pairs; sealed copy-only custody39d909fe1e8eb9874abf6ddf41780bb6a6e7c097. Nine objects remain in the separate d0c209 closure; original receipt qualifications are unchanged. Root reserves the first local Lean4.19 invocations of three already-selected Root357 modules, each with one body/one audit: `RootEightB581U9SevenPhaseThirtyNineAlignedImage` / ff35c7d2c857de1f0f5ddb3e38dab7a4e459763a / `phase39_five_prefix_aligned_image`; `RootEightB581U9SevenPhaseFortyOneAlignedImage` / ba2355fa9b4faeb254a96ab837fb876360507fe6 / `phase41_five_prefix_aligned_image`; `RootEightB581U9SevenPhaseFortyThreeAlignedImage` / 8826f081dc5f070636374d62a56e799cded8ceb6 / `phase43_six_seven_nine_aligned_image`.\\n\\nThese exact alignment identities preserve the complete arbitrary suffix and its reflected carry at phases39/41/43; they supply the existing B/C/D physical maps. All three remain UNCOMPILED until actual exit/object/named-audit evidence exists. Their accepted transitive dependencies are already installed; no accepted-provider recompilation is selected. Fresh global732 fbd2357d748d752891b6c2da11bebdde2dee6888, current owner comment8219860240 \u548c recent506 comments contain no consumed/reserved match. This is separate from B537's five existing standalone invocations. Each original source receives one durable local intent; measured proof repairs retain its complete statement. Root357 itself stays immutable.\\n\\n**Targeted capacity question to existing owner Root494839:** Following the [Native50 original-result report](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8208330125) \u548c [Native51 owner/selection update](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8209004229), can the owner explicitly accept one narrow FFBA cohort: the c2 ten-v10 / residual[5,5,2] module `RootEightB581PhaseFourSixC2TenFiveFiveTwoExclusion`, exact source [e525af05](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/e525af05f10c0f31a6920a8ca5dee822742dd4db), 9,540 B/SHA256 `ea8b251fd17a2b70881fc467b87b354c49166963ea86665defab64bf4e6dc4ab`, three bodies/three audits, with sole direct import `P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExcessZero`? Required conditions are the current accepted958 exact source/object tuples for its import closure, Lean v4.19.0, official SAME-object checker, exact audits, \u548c no accepted-provider rebuild or replay. Please identify the accepting owner, existing authorized controller/route, applicable scope, \u548c durable original-result return path, or state the concrete blocker. No cohort addition, dispatch, workflow/ref change, donor download, or replacement of an UNKNOWN original is authorized by this question. The bounded read-only evidence report is preserved at [8e9ea106](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/8e9ea10665d9ad03a1d27c5a31aa2e1a86c4620a); all FFBA source-only statuses \u548c original-run holds remain unchanged.\\n\\nThe same single-owner request now includes a concrete [thin cohort08b35462](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/08b35462266e6e5926bd85f58fd5d39ce87c2ca5): exact e525 full source, three bodies/three audits,210 accepted transitive project source/object tuples, zero missing project modules, \u548c explicit external standard-library dependencies. Status UNASSIGNED_NOT_DISPATCHED; it is neither a controller nor a capacity grant.\\n\\n**Env's reserved c2 fifteen-w5 continuation:** Refine only the surviving fifteen-w5 arm of `C2PhaseFourSixResidual` at the original target5,5,d, d=2 or6. The SAME phase4 source V retains State V7 with no suffix, low1/high1/reflected1/source0, \u548c its exact outer0/base1+own-image/terminal4 map into K++[10]. The SAME phase6 source K retains State(K++[10,13])1, low0/high1/reflected0/source0, \u548c its exact outer1/base1+own-image/terminal2 map into5::5::d::(R++[4]). Initial K-head1/6 \u548c following5 calculations are preliminary until a complete source is sealed. Any use of deficit-step84c remains explicitly pending. Root retains c6/H0 actual data; child959 retains H0/U9; B537 retains raw26. This is source-only work, with no numerical, native, accepted-provider replay, or UNKNOWN-run replacement.\\n\\n<!-- FFBA_CURRENT_ADMISSION_END -->\\n\",\"reactions\":{\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments/8211901373/reactions\",\"total_count\":0,\"+1\":0,\"-1\":0,\"laugh\":0,\"hooray\":0,\"confused\":0,\"heart\":0,\"rocket\":0,\"eyes\":0},\"performed_via_github_app\":{\"id\":1144995,\"slug\":\"chatgpt-codex-connector\",\"node_id\":\"A_kwHOAOQ6Gs4AEXij\",\"owner\":{\"login\":\"openai\",\"id\":14957082,\"node_id\":\"MDEyOk9yZ2FuaXphdGlvbjE0OTU3MDgy\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/14957082?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/openai\",\"html_url\":\"https://github.com/openai\",\"followers_url\":\"https://api.github.com/users/openai/followers\",\"following_url\":\"https://api.github.com/users/openai/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/openai/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/openai/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/openai/subscriptions\",\"organizations_url\":\"https://api.github.com/users/openai/orgs\",\"repos_url\":\"https://api.github.com/users/openai/repos\",\"events_url\":\"https://api.github.com/users/openai/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/openai/received_events\",\"type\":\"Organization\",\"user_view_type\":\"public\",\"site_admin\":false},\"name\":\"ChatGPT Codex Connector\",\"description\":\"Bring ChatGPT and Codex to your GitHub repositories.\",\"external_url\":\"https://www.chatgpt.com\",\"html_url\":\"https://github.com/apps/chatgpt-codex-connector\",\"created_at\":\"2025-02-14T01:37:05Z\",\"updated_at\":\"2026-09-23T18:52:59Z\",\"permissions\":{\"actions\":\"write\",\"checks\":\"read\",\"contents\":\"write\",\"emails\":\"read\",\"issues\":\"write\",\"metadata\":\"read\",\"pull_requests\":\"write\",\"statuses\":\"read\",\"workflows\":\"write\"},\"events\":[\"check_run\",\"check_suite\",\"commit_comment\",\"issues\",\"issue_comment\",\"pull_request\",\"pull_request_review\",\"pull_request_review_comment\",\"pull_request_review_thread\",\"repository\",\"status\",\"sub_issues\"]},\"minimized\":null,\"pin\":null}\n",
+  "exact_source_utf8": "import P196.N152CarrySeparation.NeutralRunInverse\nimport P196.N152CarrySeparation.SevenFrameLiteralBridge\n\n/-! Exact raw phase39 five-cell alignment.\nThe arbitrary suffix S is preserved. Its reflected inlet1 carry mu and\nthe distinct forward/reflected quotients k,c remain explicit.\nNo lower bound on d or original-orbit premise is required.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace B581U9SevenPhaseThirtyNineAlignedImage\n\ntheorem phase39_five_prefix_aligned_image\n    (S : List Nat) (sigma d : Nat)\n    (hS : bounded S) (hSigma : sigma\u22641) (hd : d\u226418) :\n    let mu := exitCarry S.reverse 1\n    let c := (d+mu)/10\n    let k := (d+1)/10\n    let a := (d+1)%10+(d+mu)%10\n    mu\u22641 \u2227 c\u22641 \u2227 k\u22641 \u2227\n      aligned ([11,6,10,14+sigma,d]++S) 0 1=\n        [2,14,1,9+2*sigma+c,a]++aligned S k 1 := by\n  dsimp only\n  have hMu : exitCarry S.reverse 1\u22641 :=\n    exit_bound S.reverse 1 (by decide)\n      (fun x hx => hS x (List.mem_reverse.mp hx))\n  have hC : (d+exitCarry S.reverse 1)/10\u22641 := by omega\n  have hK : (d+1)/10\u22641 := by omega\n  refine \u27e8hMu,hC,hK,?_\u27e9\n\n  have hReverseD :\n      exitCarry (d::S).reverse 1=(d+exitCarry S.reverse 1)/10 := by\n    simp only [List.reverse_cons, exit_append, exitCarry]\n  have hReverseFourth :\n      exitCarry ((14+sigma)::d::S).reverse 1=1 := by\n    rw [List.reverse_cons, exit_append]\n    change (14+sigma+exitCarry (d::S).reverse 1)/10=1\n    rw [hReverseD]\n    omega\n  have hReverseThird :\n      exitCarry (10::(14+sigma)::d::S).reverse 1=1 := by\n    rw [List.reverse_cons, exit_append]\n    change (10+exitCarry ((14+sigma)::d::S).reverse 1)/10=1\n    simp only [hReverseFourth, Nat.reduceAdd, Nat.reduceDiv]\n  have hReverseSecond :\n      exitCarry (6::10::(14+sigma)::d::S).reverse 1=0 := by\n    rw [List.reverse_cons, exit_append]\n    change (6+exitCarry (10::(14+sigma)::d::S).reverse 1)/10=0\n    simp only [hReverseThird, Nat.reduceAdd, Nat.reduceDiv]\n\n  have hFourthLow : (14+sigma+1)/10=1 := by omega\n  have hFourthHead :\n      (14+sigma+1)%10+\n        (14+sigma+(d+exitCarry S.reverse 1)/10)%10=\n        9+2*sigma+(d+exitCarry S.reverse 1)/10 := by omega\n\n  have hCut1 :\n      aligned (11::6::10::(14+sigma)::d::S) 0 1=\n        2::aligned (6::10::(14+sigma)::d::S) 1 1 := by\n    simpa only [hReverseSecond, Nat.reduceAdd, Nat.reduceMod, Nat.reduceDiv] using\n      (aligned_cons 11 (6::10::(14+sigma)::d::S) 0 1)\n  have hCut2 :\n      aligned (6::10::(14+sigma)::d::S) 1 1=\n        14::aligned (10::(14+sigma)::d::S) 0 1 := by\n    simpa only [hReverseThird, Nat.reduceAdd, Nat.reduceMod, Nat.reduceDiv] using\n      (aligned_cons 6 (10::(14+sigma)::d::S) 1 1)\n  have hCut3 :\n      aligned (10::(14+sigma)::d::S) 0 1=\n        1::aligned ((14+sigma)::d::S) 1 1 := by\n    simpa only [hReverseFourth, Nat.reduceAdd, Nat.reduceMod, Nat.reduceDiv] using\n      (aligned_cons 10 ((14+sigma)::d::S) 0 1)\n  have hCut4 :\n      aligned ((14+sigma)::d::S) 1 1=\n        (9+2*sigma+(d+exitCarry S.reverse 1)/10)::\n          aligned (d::S) 1 1 := by\n    simpa only [hReverseD, hFourthHead, hFourthLow] using\n      (aligned_cons (14+sigma) (d::S) 1 1)\n\n  change aligned (11::6::10::(14+sigma)::d::S) 0 1=\n    2::14::1::(9+2*sigma+(d+exitCarry S.reverse 1)/10)::\n      ((d+1)%10+(d+exitCarry S.reverse 1)%10)::\n        aligned S ((d+1)/10) 1\n  simp only [hCut1, hCut2, hCut3, hCut4, aligned_cons]\n\n#print axioms phase39_five_prefix_aligned_image\nend B581U9SevenPhaseThirtyNineAlignedImage\nend UniformCapLeftTailDynamics\n",
+  "intent": {
+    "accepted_closure": {
+      "core_identity": {
+        "bytes": 431854,
+        "git_blob": "0742e7f12651d788ca97602a7ed47d7edd6e622f",
+        "sha256": "8a2d9139b99740c78142b9d248e0e79f412d2d3e01b847c8569614c061c71260"
+      },
+      "external_standard_modules": [
+        "Std"
+      ],
+      "historical_receipt_qualifications_unchanged": true,
+      "pairs": [
+        {
+          "imports": [
+            "Std"
+          ],
+          "module": "P196.N152CarrySeparation.CarrySeparation",
+          "object_identity": {
+            "bytes": 528496,
+            "git_blob": "200070586ce07f0a51c30dcb2d3170c0d6ce829f",
+            "sha256": "93f6897eed222392bd4f9b824ba452d835fd6fff8b21187c2407a3e7f766ab8c"
+          },
+          "source_identity": {
+            "bytes": 13552,
+            "git_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5",
+            "sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876"
+          }
+        },
+        {
+          "imports": [
+            "P196.N152CarrySeparation.NeutralRunInverse"
+          ],
+          "module": "P196.N152CarrySeparation.NeutralEvenBarrier",
+          "object_identity": {
+            "bytes": 457696,
+            "git_blob": "251a6a92a321f596a2144e61477d83684c953af0",
+            "sha256": "228c144dd9967f52e9550aee1d424597af6de84ad20078a5b112a7ad19e93bf3"
+          },
+          "source_identity": {
+            "bytes": 8415,
+            "git_blob": "f854b95af0e0a604f8eafd8a89afc89d9cf1bd11",
+            "sha256": "94081d4eaec3521de939657e30699a347543e46d937e54b2620a0053ce89e888"
+          }
+        },
+        {
+          "imports": [
+            "P196.N152CarrySeparation.TraceExit"
+          ],
+          "module": "P196.N152CarrySeparation.NeutralRunInverse",
+          "object_identity": {
+            "bytes": 943512,
+            "git_blob": "6a719ad558fe8cb27466ac0f6f663b9892054ebb",
+            "sha256": "2bbbc9fa30fbfc78b2aa08f50b8c638066d806619754ed18e5a5ef5f3bf255ce"
+          },
+          "source_identity": {
+            "bytes": 17784,
+            "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+            "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+          }
+        },
+        {
+          "imports": [
+            "P196.N152CarrySeparation.SevenFrameEntry"
+          ],
+          "module": "P196.N152CarrySeparation.SevenFrameConstruct",
+          "object_identity": {
+            "bytes": 385520,
+            "git_blob": "8bba55ad810f7fa12aaabd7cc6a9b285bddec2ba",
+            "sha256": "84a99319659a0beadcfb3bd9ff69a7f70d71cea27c48d83aedbbf868bc920a43"
+          },
+          "source_identity": {
+            "bytes": 6572,
+            "git_blob": "5010907545533134a90926a5528c8cd4f9178fbe",
+            "sha256": "939987a13d37a58d29a3d5b4c017453e98278c15301b01abcc11de2ea5ca888b"
+          }
+        },
+        {
+          "imports": [
+            "P196.N152CarrySeparation.TerminalPrefixConstruct"
+          ],
+          "module": "P196.N152CarrySeparation.SevenFrameEntry",
+          "object_identity": {
+            "bytes": 153296,
+            "git_blob": "b8b82ec7ac49083dd98dcbe8c842e7f657b198ad",
+            "sha256": "afa7ff321d78ea24ae701aeb9662cad1ea8fcf4e12414806478921a650b4eecf"
+          },
+          "source_identity": {
+            "bytes": 717,
+            "git_blob": "aeb4f6745f41e5760ddd0e2f1879cf6722dc3973",
+            "sha256": "93c89932a7795f1e9f287a37621cbb15289de0e3ffc9d29e7729e9ec55852cd2"
+          }
+        },
+        {
+          "imports": [
+            "P196.N152CarrySeparation.SevenFrameConstruct"
+          ],
+          "module": "P196.N152CarrySeparation.SevenFrameLiteralBridge",
+          "object_identity": {
+            "bytes": 930016,
+            "git_blob": "d02f58f8b6b64a54a315fe42464a24d7ec51c403",
+            "sha256": "6562cfb02b799d2005ce10a2498f4e5748f28e96881a27d3d1a3f28e9caeca6e"
+          },
+          "source_identity": {
+            "bytes": 8184,
+            "git_blob": "bd32404beed25976500a4b4fcd7bed7db8927071",
+            "sha256": "29cf012f33293eeb02c8d2daab434c06f0626d4899158d44b391636c8efce869"
+          }
+        },
+        {
+          "imports": [
+            "P196.N152CarrySeparation.TerminalPrefixProduct"
+          ],
+          "module": "P196.N152CarrySeparation.TerminalPrefixConstruct",
+          "object_identity": {
+            "bytes": 659304,
+            "git_blob": "4b5028d77ca99fb97fff8b3e95ff92bd8db09507",
+            "sha256": "a8d49f10276e3aa1e19ce9a7b9602e40b3df725442aeb49f2ef9e9c7f5f38999"
+          },
+          "source_identity": {
+            "bytes": 12715,
+            "git_blob": "23fe5c98b0b0063ae8a4a4f3a067d1db3c481c0b",
+            "sha256": "047e85679834bd6a9d6e1a81249e9260e1fa3dce7396f8cc8b579ed79e638fdd"
+          }
+        },
+        {
+          "imports": [
+            "P196.N152CarrySeparation.NeutralEvenBarrier"
+          ],
+          "module": "P196.N152CarrySeparation.TerminalPrefixProduct",
+          "object_identity": {
+            "bytes": 645752,
+            "git_blob": "e7d9c8e0b1f6b93b4515e8fd8613b9b0e7ebf01c",
+            "sha256": "09ec2695815ee9485d2551c7c52ff65ab0b61fbf3b5d383b2b45ff6888e60b77"
+          },
+          "source_identity": {
+            "bytes": 9753,
+            "git_blob": "689366c453c47d9f4c63870b240bd5bbac33474c",
+            "sha256": "13218b1bccda22fea82d00620b678ab626959dac9993721be4ac5daee81d121e"
+          }
+        },
+        {
+          "imports": [
+            "P196.N152CarrySeparation.CarrySeparation"
+          ],
+          "module": "P196.N152CarrySeparation.TraceExit",
+          "object_identity": {
+            "bytes": 56504,
+            "git_blob": "0be06b7b8876f96cdffcc290a2d953b06f5cf972",
+            "sha256": "a51aaaff19533a32368450de6f3bd8c824ef6a038abed5c6dcbd8dad2ea48749"
+          },
+          "source_identity": {
+            "bytes": 568,
+            "git_blob": "59bff92fbd41545875811495f210beed7c947815",
+            "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+          }
+        }
+      ],
+      "provider_compilations": 0
+    },
+    "accepted_provider_replay": false,
+    "argv": [
+      "/workspace/scratch/ffba608bf883/runtime/lean-4.19.0-linux/bin/lean",
+      "-j1",
+      "-o",
+      "/workspace/scratch/ffba608bf883/verification/Project358/runs/20261230T233734Z-ff35c7d2-cad410d6/objects/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenPhaseThirtyNineAlignedImage.olean",
+      "P196/UniformCapLeftTailDynamics/RootEightB581U9SevenPhaseThirtyNineAlignedImage.lean"
+    ],
+    "attempt_dir": "/workspace/scratch/ffba608bf883/verification/Project358/runs/20261230T233734Z-ff35c7d2-cad410d6",
+    "controller_identity": {
+      "bytes": 8861,
+      "git_blob": "862a755905958e2e9b32fffd9ed404a7935a558c",
+      "sha256": "ef29ff92ed7435cab97e1494435be3a545fe2f237480631a5773ee35f7791d25"
+    },
+    "cwd": "/workspace/scratch/ffba608bf883/source/ProjectIntakes358",
+    "limits": {
+      "address_bytes": 2147483648,
+      "cpu_seconds": 120,
+      "lean_jobs": 1,
+      "wall_seconds": 120.0
+    },
+    "manifest_identity": {
+      "bytes": 2085,
+      "git_blob": "1a35a14e70b38425594ffc46859e846b65e83a5d",
+      "sha256": "de26099513388a5744c04f857f7b7bde96cb0282d237705ae8f514687fccb4cc"
+    },
+    "maximum_invocations_for_source": 1,
+    "reservation_identity": {
+      "bytes": 13006,
+      "git_blob": "df9059168a5dd14e6500a99ceaeb9cd8c51c1012",
+      "sha256": "758ea1427cdbd022eb1da4e9bb3a045b93682e5007d56bb6e8fecadf99aa494a"
+    },
+    "runtime_identity": {
+      "bytes": 8880,
+      "git_blob": "1d71eb1937c09bbb698499dfa83dc5cdd5900c7d",
+      "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+    },
+    "schema": "FFBA_ROOT358_PROJECT_ONCE_INTENT_V1",
+    "source": {
+      "audit": "UniformCapLeftTailDynamics.B581U9SevenPhaseThirtyNineAlignedImage.phase39_five_prefix_aligned_image",
+      "identity": {
+        "bytes": 3734,
+        "git_blob": "ff35c7d2c857de1f0f5ddb3e38dab7a4e459763a",
+        "sha256": "2ee05b76915425c8081fb688f5b80bdb719bc9f240af7fc75c4c742ef7bb89ab"
+      },
+      "imports": [
+        "P196.N152CarrySeparation.NeutralRunInverse",
+        "P196.N152CarrySeparation.SevenFrameLiteralBridge"
+      ],
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseThirtyNineAlignedImage",
+      "theorem": "phase39_five_prefix_aligned_image"
+    },
+    "time": "2026-12-30T23:37:34.853949+00:00"
+  },
+  "result": {
+    "accepted_core_promotion": false,
+    "accepted_provider_compilation_or_replay": false,
+    "axiom_audit": {
+      "actual_ordered_reports": [],
+      "allowed_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "errors": [
+        "Actual ordered qualified audit names mismatch"
+      ],
+      "expected_ordered_names": [
+        "UniformCapLeftTailDynamics.B581U9SevenPhaseThirtyNineAlignedImage.phase39_five_prefix_aligned_image"
+      ],
+      "passed": false
+    },
+    "dependencies_unchanged": true,
+    "elapsed_seconds": 0.06943097900011708,
+    "exception": null,
+    "exit_code": 1,
+    "finished_at": "2026-12-30T23:37:34.955668+00:00",
+    "invocations": 1,
+    "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseThirtyNineAlignedImage",
+    "object_identity": null,
+    "object_path": "/workspace/scratch/ffba608bf883/verification/Project358/runs/20261230T233734Z-ff35c7d2-cad410d6/objects/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenPhaseThirtyNineAlignedImage.olean",
+    "official_object_checker_invoked": false,
+    "pid": 3,
+    "process_created": true,
+    "runtime_identity": {
+      "bytes": 8880,
+      "git_blob": "1d71eb1937c09bbb698499dfa83dc5cdd5900c7d",
+      "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+    },
+    "schema": "FFBA_ROOT358_PROJECT_ONCE_RESULT_V1",
+    "source_identity": {
+      "bytes": 3734,
+      "git_blob": "ff35c7d2c857de1f0f5ddb3e38dab7a4e459763a",
+      "sha256": "2ee05b76915425c8081fb688f5b80bdb719bc9f240af7fc75c4c742ef7bb89ab"
+    },
+    "source_identity_after": {
+      "bytes": 3734,
+      "git_blob": "ff35c7d2c857de1f0f5ddb3e38dab7a4e459763a",
+      "sha256": "2ee05b76915425c8081fb688f5b80bdb719bc9f240af7fc75c4c742ef7bb89ab"
+    },
+    "started_at": "2026-12-30T23:37:34.859931+00:00",
+    "status": "FAILED_ORIGINAL_SOURCE",
+    "stderr": "",
+    "stderr_identity": {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": "P196/UniformCapLeftTailDynamics/RootEightB581U9SevenPhaseThirtyNineAlignedImage.lean:1:0: error: object file '/workspace/scratch/ffba608bf883/verification/Project358/runs/20261230T233734Z-ff35c7d2-cad410d6/objects/P196/N152CarrySeparation/NeutralRunInverse.olean' of module P196.N152CarrySeparation.NeutralRunInverse does not exist\n",
+    "stdout_identity": {
+      "bytes": 332,
+      "git_blob": "dbb97945cb29c43403f82fcf65fa28d2e62235d9",
+      "sha256": "e53921917556823a179ef2bb5bf69b34a8d76870a7b3497ce6984d1e5683b39b"
+    },
+    "termination": null,
+    "wall_timeout": false
+  },
+  "schema": "FFBA_ROOT358_RESTORABLE_PROJECT_ORIGINAL_V1"
+}
