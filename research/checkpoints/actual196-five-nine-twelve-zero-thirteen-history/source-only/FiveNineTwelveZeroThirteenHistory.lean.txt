@@ -1,0 +1,200 @@
+import P196.Actual196TwoFourteenOuterOneZeroTwelveZeroHistory
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Retain the accepted SAME TwelveZero history. A current fifth13 fixes its
+earlier fifths16,18 and selects r=0,n=1,fifth9 on the SAME growing source.
+The two actual interior carries disagree, forcing its width at least11. -/
+namespace P196.Actual196NongrowthAdjacency.FiveNineTwelveZeroThirteenHistory
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection
+open Actual196TwoFourteenOuterOneZero
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem four_values (q : Nat → Nat) (a b c s : Nat)
+    (word : wordPrefix q 4=[a,b,c,s]) :
+    q 0=a ∧ q 1=b ∧ q 2=c ∧ q 3=s := by
+  have h0 := congrArg (fun xs : List Nat => xs.getD 0 0) word
+  have h1 := congrArg (fun xs : List Nat => xs.getD 1 0) word
+  have h2 := congrArg (fun xs : List Nat => xs.getD 2 0) word
+  have h3 := congrArg (fun xs : List Nat => xs.getD 3 0) word
+  exact ⟨h0,h1,h2,h3⟩
+
+def ThirteenFifthHistory (t L : Nat) (d : Nat → Nat) : Prop :=
+  wordPrefix (columnSum d L) 4 = [5,9,12,0] ∧ 8 ≤ L ∧
+    ∃ e f g K J H p a r n,
+      Canonical (orbit 196 (t-1)) e K ∧ K = L ∧
+      nextWidth (columnSum e K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i) ∧
+      DecimalDigits.carry (columnSum e K) K = 0 ∧
+      wordPrefix (columnSum e K) 4 = [2,14,15,9] ∧
+      Canonical (orbit 196 (t-2)) f J ∧ J = K ∧
+      nextWidth (columnSum f J) J = K ∧
+      (∀ i, i < K → nextColumns (columnSum f J) J i = columnSum e K i) ∧
+      DecimalDigits.carry (columnSum f J) J = 0 ∧
+      wordPrefix (columnSum f J) 4 = [1,7,7,9] ∧
+      Canonical (orbit 196 (t-3)) g H ∧ H+1 = J ∧ 7 ≤ H ∧
+      nextWidth (columnSum g H) H = J ∧
+      (∀ i, i < J → nextColumns (columnSum g H) H i = columnSum f J i) ∧
+      DecimalDigits.carry (columnSum g H) H = 1 ∧
+      wordPrefix (columnSum g H) 4 = [10,6+9*p,1+9*a,8+9*r] ∧
+      OneSevenSevenGrowingPorts (columnSum g H) H p a r n ∧
+      (H = 7 → r = 0) ∧
+      columnSum e K 4=16 ∧ columnSum f J 4=18 ∧
+      DecimalDigits.carry (columnSum e K) 5=1 ∧
+      DecimalDigits.carry (columnSum e K) (K-5)=0 ∧
+      DecimalDigits.carry (columnSum f J) 5=1 ∧
+      DecimalDigits.carry (columnSum f J) (J-5)=0 ∧ r=0 ∧ n=1 ∧
+      columnSum g H 4=9 ∧ DecimalDigits.carry (columnSum g H) 5=0 ∧
+      DecimalDigits.carry (columnSum g H) (H-5)=1 ∧ 11≤H ∧ 12≤L
+
+theorem refine_five_nine_twelve_zero_thirteen_history
+    (t L : Nat) (d : Nat → Nat)
+    (history : TwelveZeroHistory t L d)
+    (fifth : columnSum d L 4=13) :
+    ThirteenFifthHistory t L d := by
+  obtain ⟨target,width,e,f,g,K,J,H,p,a,r,n,
+    eCan,sameK,eNext,eJoin,eZero,eWord,
+    fCan,sameJ,fNext,fJoin,fZero,fWord,
+    gCan,widthH,room,gNext,gJoin,gOne,gWord,ports,center⟩ := history
+  have eAd : Admissible K (columnSum e K) := canonical_admissible _ _ _ eCan
+  have fAd : Admissible J (columnSum f J) := canonical_admissible _ _ _ fCan
+  have gAd : Admissible H (columnSum g H) := canonical_admissible _ _ _ gCan
+  obtain ⟨e0,e1,e2,e3⟩ := four_values (columnSum e K) 2 14 15 9 eWord
+  obtain ⟨f0,f1,f2,f3⟩ := four_values (columnSum f J) 1 7 7 9 fWord
+  have currentThree := congrArg (fun xs : List Nat => xs.getD 3 0) target
+  change columnSum d L 3=0 at currentThree
+  have lowE3 : DecimalDigits.carry (columnSum e K) 3=1 := by
+    change (columnSum e K 2+
+      (columnSum e K 1+(columnSum e K 0+0)/10)/10)/10=1
+    rw [e2,e1,e0]
+  have lowE4 : DecimalDigits.carry (columnSum e K) 4=1 := by
+    change (columnSum e K 3+DecimalDigits.carry (columnSum e K) 3)/10=1
+    rw [e3,lowE3]
+  have eEmission3 := folded_emission_no_overflow (columnSum e K) K 3
+    (by omega) eAd.2.2.2.1 eZero
+  rw [eJoin 3 (by omega),currentThree,e3,lowE3,
+    show K-1-3=K-4 by omega] at eEmission3
+  have bitE4 := DecimalDigits.carry_bounded (columnSum e K) K
+    eAd.2.2.1 (K-4) (by omega)
+  have highE4 : DecimalDigits.carry (columnSum e K) (K-4)=1 := by omega
+  have eReverse := (folded_carry_transition (columnSum e K) K 4
+    (by omega) eAd.2.2.2.1).2
+  rw [highE4] at eReverse
+  have bitE5 := DecimalDigits.carry_bounded (columnSum e K) K
+    eAd.2.2.1 (K-1-4) (by omega)
+  have eBound := eAd.2.2.1 4 (by omega)
+  have eEmission4 := folded_emission_no_overflow (columnSum e K) K 4
+    (by omega) eAd.2.2.2.1 eZero
+  rw [eJoin 4 (by omega),fifth,lowE4] at eEmission4
+  have eSixteen : columnSum e K 4=16 := by omega
+  have lowE5 : DecimalDigits.carry (columnSum e K) 5=1 := by
+    change (columnSum e K 4+DecimalDigits.carry (columnSum e K) 4)/10=1
+    rw [eSixteen,lowE4]
+  have highE5 : DecimalDigits.carry (columnSum e K) (K-5)=0 := by
+    have raw : DecimalDigits.carry (columnSum e K) (K-1-4)=0 := by
+      rw [eSixteen] at eEmission4
+      omega
+    simpa only [Nat.sub_sub] using raw
+  have lowF3 : DecimalDigits.carry (columnSum f J) 3=0 := by
+    change (columnSum f J 2+
+      (columnSum f J 1+(columnSum f J 0+0)/10)/10)/10=0
+    rw [f2,f1,f0]
+  have lowF4 : DecimalDigits.carry (columnSum f J) 4=0 := by
+    change (columnSum f J 3+DecimalDigits.carry (columnSum f J) 3)/10=0
+    rw [f3,lowF3]
+  have fEmission3 := folded_emission_no_overflow (columnSum f J) J 3
+    (by omega) fAd.2.2.2.1 fZero
+  rw [fJoin 3 (by omega),e3,f3,lowF3,
+    show J-1-3=J-4 by omega] at fEmission3
+  have bitF4 := DecimalDigits.carry_bounded (columnSum f J) J
+    fAd.2.2.1 (J-4) (by omega)
+  have highF4 : DecimalDigits.carry (columnSum f J) (J-4)=1 := by omega
+  have fReverse := (folded_carry_transition (columnSum f J) J 4
+    (by omega) fAd.2.2.2.1).2
+  rw [highF4] at fReverse
+  have bitF5 := DecimalDigits.carry_bounded (columnSum f J) J
+    fAd.2.2.1 (J-1-4) (by omega)
+  have fBound := fAd.2.2.1 4 (by omega)
+  have fEmission4 := folded_emission_no_overflow (columnSum f J) J 4
+    (by omega) fAd.2.2.2.1 fZero
+  rw [fJoin 4 (by omega),eSixteen,lowF4] at fEmission4
+  have fEighteen : columnSum f J 4=18 := by omega
+  have lowF5 : DecimalDigits.carry (columnSum f J) 5=1 := by
+    change (columnSum f J 4+DecimalDigits.carry (columnSum f J) 4)/10=1
+    rw [fEighteen,lowF4]
+  have highF5 : DecimalDigits.carry (columnSum f J) (J-5)=0 := by
+    have raw : DecimalDigits.carry (columnSum f J) (J-1-4)=0 := by
+      rw [fEighteen] at fEmission4
+      omega
+    simpa only [Nat.sub_sub] using raw
+  have gTwo := congrArg (fun xs : List Nat => xs.getD 2 0) gWord
+  have gThree := congrArg (fun xs : List Nat => xs.getD 3 0) gWord
+  change columnSum g H 2=1+9*a at gTwo
+  change columnSum g H 3=8+9*r at gThree
+  have portsFields := ports
+  rcases portsFields with ⟨_pBit,_aBit,rBit,nBit,_hi1,_hi2,_hi3,
+    high4,_lo1,_lo2,_lo3,low4,_lastColumn⟩
+  have gDelay := folded_delay_update (columnSum g H) H 3
+    (by omega) gAd.2.2.2.1
+  rw [show H-1-3=H-4 by omega,gThree,high4] at gDelay
+  have gEmission := folded_emission_overflow (columnSum g H) H 4
+    (by omega) gOne
+  rw [gJoin 4 (by omega),fEighteen,low4,gDelay] at gEmission
+  have gBound := gAd.2.2.1 4 (by omega)
+  have selected : r=0 ∧ n=1 ∧ columnSum g H 4=9 := by omega
+  have lowG4 : DecimalDigits.carry (columnSum g H) 4=0 := low4.trans selected.1
+  have highG4 : DecimalDigits.carry (columnSum g H) (H-4)=1 :=
+    high4.trans selected.2.1
+  have lowG5 : DecimalDigits.carry (columnSum g H) 5=0 := by
+    change (columnSum g H 4+DecimalDigits.carry (columnSum g H) 4)/10=0
+    rw [selected.2.2,lowG4]
+  have gReverse := (folded_carry_transition (columnSum g H) H 4
+    (by omega) gAd.2.2.2.1).2
+  rw [highG4,selected.2.2] at gReverse
+  have bitG5 := DecimalDigits.carry_bounded (columnSum g H) H
+    gAd.2.2.1 (H-1-4) (by omega)
+  have highG5 : DecimalDigits.carry (columnSum g H) (H-5)=1 := by
+    have raw : DecimalDigits.carry (columnSum g H) (H-1-4)=1 := by omega
+    simpa only [Nat.sub_sub] using raw
+  have wide : 11≤H := by
+    by_cases enough : 11≤H
+    · exact enough
+    · have small : H=7 ∨ H=8 ∨ H=9 ∨ H=10 := by omega
+      rcases small with seven | eight | nine | ten
+      · have reflect := gAd.2.2.2.1 4 (by omega)
+        rw [selected.2.2,show H-1-4=2 by omega,gTwo] at reflect
+        omega
+      · have reflect := gAd.2.2.2.1 4 (by omega)
+        rw [selected.2.2,show H-1-4=3 by omega,gThree,selected.1] at reflect
+        omega
+      · have even := gAd.2.2.2.2 4 (by omega) (by omega)
+        rw [selected.2.2] at even
+        omega
+      · have bad := highG5
+        rw [show H-5=5 by omega,lowG5] at bad
+        omega
+  exact ⟨target,width,e,f,g,K,J,H,p,a,r,n,
+    eCan,sameK,eNext,eJoin,eZero,eWord,
+    fCan,sameJ,fNext,fJoin,fZero,fWord,
+    gCan,widthH,room,gNext,gJoin,gOne,gWord,ports,center,
+    eSixteen,fEighteen,lowE5,highE5,lowF5,highF5,
+    selected.1,selected.2.1,selected.2.2,lowG5,highG5,wide,by omega⟩
+
+theorem actual_five_nine_twelve_zero_thirteen_history
+    (t L : Nat) (d : Nat → Nat) (hL : 7≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (word : wordPrefix (columnSum d L) 5=[5,9,12,0,13]) :
+    ThirteenFifthHistory t L d := by
+  have firstFour := congrArg (fun xs : List Nat => xs.take 4) word
+  change wordPrefix (columnSum d L) 4=[5,9,12,0] at firstFour
+  have fifth := congrArg (fun xs : List Nat => xs.getD 4 0) word
+  change columnSum d L 4=13 at fifth
+  exact refine_five_nine_twelve_zero_thirteen_history t L d
+    (actual_five_nine_twelve_zero_history t L d hL can firstFour) fifth
+
+#print axioms refine_five_nine_twelve_zero_thirteen_history
+#print axioms actual_five_nine_twelve_zero_thirteen_history
+end P196.Actual196NongrowthAdjacency.FiveNineTwelveZeroThirteenHistory
