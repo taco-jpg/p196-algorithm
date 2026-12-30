@@ -39,11 +39,22 @@ def audit(baseline, receipt):
     approved = {row["path"]: row for row in receipt["changes"]}
     if len(approved) != len(receipt["changes"]):
         errors.append("Duplicate reviewed-change paths")
-    mappings = receipt.get("path_mappings", [])
+    # Match complete path components, not lexical character prefixes.
+    # Both a slash-terminated directory receipt and an exact-file receipt
+    # may match descendants only at a component boundary. Indexing also
+    # retains every duplicate/overlapping mapping for ambiguity detection.
+    mapping_index = {}
+    for mapping in receipt.get("path_mappings", []):
+        mapping_index.setdefault(mapping["original_prefix"], []).append(mapping)
     for row in baseline:
         original = row["original_path"]
         current = original
-        matches = [m for m in mappings if original.startswith(m["original_prefix"])]
+        components = original.split("/")
+        prefixes = [original]
+        for i in range(1, len(components)):
+            parent = "/".join(components[:i])
+            prefixes.extend((parent, parent + "/"))
+        matches = [m for prefix in prefixes for m in mapping_index.get(prefix, [])]
         if len(matches) > 1:
             errors.append("Ambiguous path mapping: " + original)
             continue
