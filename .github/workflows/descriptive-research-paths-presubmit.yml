@@ -36,6 +36,38 @@ jobs:
           git diff --binary --no-renames "$CANDIDATE_BASE" "$CANDIDATE" | git apply --index
           git diff --cached --check
           git write-tree > "$out/input-tree.txt"
+      - name: Bind newly preserved checkpoint sources to their original Git blobs
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+          paths = {"research/checkpoints/494839-source-progress-cp433/frontier17_sixth_nine/source/P196/W20ScalarT240/Terminal57FiveSeventeenSixthNineActual.lean":"235d4e0a4ba0c17b700619b03709bcb8dce0e622","research/checkpoints/494839-source-progress-cp433/frontier17_sixth_nine/source/P196/W20ScalarT240/Terminal57FiveSeventeenSixthNineAlgebra.lean":"f917616b523b1df05edd4b7af46141451d9b304e","research/checkpoints/494839-source-progress-cp433/legacy39_zero_repair/source/P196/W20ScalarT240/Terminal56SixSixteenSixteenSevenEighthAlgebra.lean":"b277edcc9c3fef3bdbac0e5f27d076ab1f5872fb","research/checkpoints/494839-source-progress-cp433/semantic13_seven_late/source/P196/W20ScalarT240/Terminal61EightElevenFifteenSevenLateActual.lean":"4820f8012a89029840ae5db6ec89555d29d2c044","research/checkpoints/494839-source-progress-cp433/semantic13_seven_late/source/P196/W20ScalarT240/Terminal65ThirteenSevenLateActual.lean":"40e8d848ece86526f4667eef03eb6b2aa2548394"}
+          history = '04d9b2376cec924175eb4010865af3065fe06eef'
+          for path, expected in paths.items():
+              actual = subprocess.check_output(['git','rev-parse','HEAD:'+path], text=True).strip()
+              if actual != expected:
+                  raise SystemExit(f'Checkpoint source changed at {path}')
+          manifest_path = Path('docs/audit/archived_lean_paths.json')
+          manifest = json.loads(manifest_path.read_bytes())
+          prefix = 'research/checkpoints/494839-source-progress-cp433'
+          if any(entry['root'] == prefix for entry in manifest['checkpoints']):
+              raise SystemExit('The new checkpoint already has a custody entry; reconcile the reviewed schema')
+          manifest['checkpoints'].append({'root': prefix, 'layout': 'exact-inert-sources',
+                                          'original_head': history, 'git_blobs': paths})
+          manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False)+'\n')
+          tool = Path('tools/catalog_archived_lean.py')
+          text = tool.read_text()
+          function_point = 'def load(root, paths):'
+          dispatch_point = "        if layout == CP432_LAYOUT:"
+          loader = "def load_exact_inert_sources(root, paths, entry, archived):\n    \"\"\"Bind loose checkpoint sources to their original bytes without admitting them to Lean.\"\"\"\n    from lean_source import imports\n\n    prefix = entry['root'] + '/'\n    require(re.fullmatch(r'[0-9a-f]{40}', entry['original_head']), 'invalid historical commit')\n    records = entry['git_blobs']\n    actual = {name for name in paths if name.startswith(prefix) and name.endswith('.lean')}\n    require(records and actual == set(records), 'inert checkpoint source inventory differs: ' + prefix)\n    for name, expected in records.items():\n        raw = regular(root, paths, name)\n        require(name not in archived and git_blob(raw) == expected, 'inert checkpoint bytes differ: ' + name)\n        archived[name] = ('archived-inert-source-only', frozenset(imports(raw.decode('utf-8'))))\n\n\n"
+          dispatch = "        if layout == 'exact-inert-sources':\n            load_exact_inert_sources(root, paths, entry, archived)\n            continue\n"
+          assert text.count(function_point) == text.count(dispatch_point) == 1
+          tool.write_text(text.replace(function_point, loader + function_point)
+                              .replace(dispatch_point, dispatch + dispatch_point))
+          PY
+          git add docs/audit/archived_lean_paths.json tools/catalog_archived_lean.py
       - name: Fetch historical inputs for the maintained audit
         run: |
           set -euo pipefail
