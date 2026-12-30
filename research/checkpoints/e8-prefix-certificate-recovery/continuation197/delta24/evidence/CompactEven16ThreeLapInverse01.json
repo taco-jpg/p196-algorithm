@@ -1,0 +1,199 @@
+{
+  "schema": "p196.rec0_even16_three_lap_encoder_inverse.v1",
+  "status": "FROZEN_PREPARATION_ONLY_NO_SOLVER",
+  "baseline": {
+    "pin": {
+      "git_blob": "160e85f769f30c8954c3d3188a896826f02e3d6d",
+      "bytes": 4091,
+      "sha256": "90daf9d1306a25d650b6b7b0498b4506fc5cc32ad374a138662c8f806a6ea9f5"
+    },
+    "body": "function compactCycleCNF(n,u,ports,laps=3,selectMassThreeCycle=true) {\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");\nlet variables=1;const clauses=[[1]],memo=new Map(),nodes=[];const fresh=()=>++variables;\nconst add=c=>{const xs=[...new Set(c)];if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;clauses.push(xs.filter(x=>x!==-1));};\nconst and=(a,b)=>{if(a===-1||b===-1||a===-b)return -1;if(a===1)return b;if(b===1||a===b)return a;if(a>b)[a,b]=[b,a];const k=\"a:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-z,a]);add([-z,b]);add([z,-a,-b]);nodes.push({z,op:\"and\",a,b});return z;};\nconst or=(a,b)=>-and(-a,-b);\nconst xor=(a,b)=>{if(a===-1)return b;if(b===-1)return a;if(a===1)return -b;if(b===1)return -a;if(a===b)return -1;if(a===-b)return 1;if(a>b)[a,b]=[b,a];const k=\"x:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-a,-b,-z]);add([a,b,-z]);add([a,-b,z]);add([-a,b,z]);nodes.push({z,op:\"xor\",a,b});return z;};\nconst bits=(x,k)=>Array.from({length:k},(_,i)=>(x&(1<<i))?1:-1);const equal=(a,b)=>{add([-a,b]);add([a,-b]);};const pin=(a,b)=>add([b?a:-a]);\nconst normDigit=(q,cin)=>{let c=cin;const z=q.map(v=>{const x=xor(v,c);c=and(v,c);return x;});const cout=or(z[4],and(z[3],or(z[2],z[1])));return {d:[z[0],xor(z[1],cout),xor(z[2],and(cout,-z[1])),xor(z[3],and(cout,or(z[1],z[2])))],c:cout};};\nconst sumDigits=(a,b)=>{if(a.every((v,i)=>v===b[i]))return [-1,...a];let c=-1;const q=[];for(let i=0;i<4;i++){const x=xor(a[i],b[i]);q.push(xor(x,c));c=or(and(a[i],b[i]),and(x,c));}q.push(c);return q;};\nconst half=Array.from({length:Math.ceil(n/2)},()=>Array.from({length:5},fresh));for(const q of half){add([-q[4],-q[3]]);add([-q[4],-q[2]]);add([-q[4],-q[1],-q[0]]);}\nconst mirror=(h,L)=>h.concat(h.slice(0,Math.floor(L/2)).reverse());let q=mirror(half,n);const stageMeta=[],lapHalves=[half];\nfor(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];let c=lo?1:-1;const ds=[];for(const v of q){const z=normDigit(v,c);ds.push(z.d);c=z.c;}pin(c,hi);\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j],!!(delay&(1<<j)));ds.shift();}else if(t%2===0)ds.push(bits(delay,4));\nconst h=[];for(let i=0;i<Math.ceil(ds.length/2);i++)h.push(sumDigits(ds[i],ds[ds.length-1-i]));q=mirror(h,ds.length);stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}\nif(q.length!==n)throw Error(\"Core width changed after selected laps\");for(let i=0;i<half.length;i++)for(let j=0;j<5;j++)equal(half[i][j],q[i][j]);\nconst selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==1)throw Error(\"Selected mass cycle requires three laps, u0, odd width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];pin(h[h.length-1][0],false);\n  const choices=h.map((q,i)=>Array.from({length:i===h.length-1?10:19},(_,v)=>{\n   const raw=i===h.length-1?2*v:v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n  pin(residueFold(11,true)[2],true);\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"weighted half mass0,6,3 or2,5,8 modulo9\",\"weighted half alternating sum2 modulo11 at each lap\");\n}\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters};\n}\n"
+  },
+  "current": {
+    "pin": {
+      "git_blob": "142f72f5136450cf9b83c9b158374949b106e5fa",
+      "bytes": 3928,
+      "sha256": "77f6ee9917887d0b68711f5cea2e77354350b68ebe2dbbc466a4ba9e32879bfe"
+    },
+    "body": "function compactCycleCNF(n,u,ports,laps=3,selectMassThreeCycle=true) {\nif(!Number.isSafeInteger(n)||n<2||!Number.isSafeInteger(laps)||laps<1)throw Error(\"Invalid positive width/laps\");\nif(!Array.isArray(ports)||ports.length!==80||ports.some(p=>p.length!==3||![0,1].includes(p[0])||![0,1].includes(p[1])||!Number.isInteger(p[2])||p[2]<0||p[2]>9))throw Error(\"Invalid exact port row\");\nlet variables=1;const clauses=[[1]],memo=new Map(),nodes=[];const fresh=()=>++variables;\nconst add=c=>{const xs=[...new Set(c)];if(xs.includes(1)||xs.some(x=>xs.includes(-x)))return;clauses.push(xs.filter(x=>x!==-1));};\nconst and=(a,b)=>{if(a===-1||b===-1||a===-b)return -1;if(a===1)return b;if(b===1||a===b)return a;if(a>b)[a,b]=[b,a];const k=\"a:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-z,a]);add([-z,b]);add([z,-a,-b]);nodes.push({z,op:\"and\",a,b});return z;};\nconst or=(a,b)=>-and(-a,-b);\nconst xor=(a,b)=>{if(a===-1)return b;if(b===-1)return a;if(a===1)return -b;if(b===1)return -a;if(a===b)return -1;if(a===-b)return 1;if(a>b)[a,b]=[b,a];const k=\"x:\"+a+\":\"+b;if(memo.has(k))return memo.get(k);const z=fresh();memo.set(k,z);add([-a,-b,-z]);add([a,b,-z]);add([a,-b,z]);add([-a,b,z]);nodes.push({z,op:\"xor\",a,b});return z;};\nconst bits=(x,k)=>Array.from({length:k},(_,i)=>(x&(1<<i))?1:-1);const equal=(a,b)=>{add([-a,b]);add([a,-b]);};const pin=(a,b)=>add([b?a:-a]);\nconst normDigit=(q,cin)=>{let c=cin;const z=q.map(v=>{const x=xor(v,c);c=and(v,c);return x;});const cout=or(z[4],and(z[3],or(z[2],z[1])));return {d:[z[0],xor(z[1],cout),xor(z[2],and(cout,-z[1])),xor(z[3],and(cout,or(z[1],z[2])))],c:cout};};\nconst sumDigits=(a,b)=>{if(a.every((v,i)=>v===b[i]))return [-1,...a];let c=-1;const q=[];for(let i=0;i<4;i++){const x=xor(a[i],b[i]);q.push(xor(x,c));c=or(and(a[i],b[i]),and(x,c));}q.push(c);return q;};\nconst half=Array.from({length:Math.ceil(n/2)},()=>Array.from({length:5},fresh));for(const q of half){add([-q[4],-q[3]]);add([-q[4],-q[2]]);add([-q[4],-q[1],-q[0]]);}\nconst mirror=(h,L)=>h.concat(h.slice(0,Math.floor(L/2)).reverse());let q=mirror(half,n);const stageMeta=[],lapHalves=[half];\nfor(let t=0;t<80*laps;t++){const [lo,hi,delay]=ports[t%80];let c=lo?1:-1;const ds=[];for(const v of q){const z=normDigit(v,c);ds.push(z.d);c=z.c;}pin(c,hi);\nif(t%4===0){for(let j=0;j<4;j++)pin(ds[0][j],!!(delay&(1<<j)));ds.shift();}else if(t%2===0)ds.push(bits(delay,4));\nconst h=[];for(let i=0;i<Math.ceil(ds.length/2);i++)h.push(sumDigits(ds[i],ds[ds.length-1-i]));q=mirror(h,ds.length);stageMeta.push({t,width:q.length,variables,clauses:clauses.length});if(t%80===79)lapHalves.push(h);}\nif(q.length!==n)throw Error(\"Core width changed after selected laps\");for(let i=0;i<half.length;i++)for(let j=0;j<5;j++)equal(half[i][j],q[i][j]);\nconst selectedFilters=[];\nif(selectMassThreeCycle){\n if(laps!==3||u!==0||n%2!==0)throw Error(\"Selected mass cycle requires three laps, u0, even width\");\n const states=[];\n for(let k=0;k<3;k++){\n  const h=lapHalves[k];\n  const choices=h.map(q=>Array.from({length:19},(_,v)=>{\n   const raw=v;let eq=1;\n   for(let j=0;j<5;j++)eq=and(eq,(raw&(1<<j))?q[j]:-q[j]);\n   return {v,eq};\n  }));\n  const residueFold=(m,alternating)=>{\n   let state=Array.from({length:m},(_,r)=>r===0?1:-1);\n   for(let i=0;i<h.length;i++){\n    const next=Array.from({length:m},fresh);add(next);\n    for(let a=0;a<m;a++)for(let b=a+1;b<m;b++)add([-next[a],-next[b]]);\n    for(let r=0;r<m;r++)for(const {v,eq} of choices[i]){\n     const target=((r+(alternating&&i%2?-v:v))%m+m)%m;\n     add([-state[r],-eq,next[target]]);\n    }\n    state=next;\n   }\n   return state;\n  };\n  states.push(residueFold(9,false));\n }\n add([states[0][0],states[0][2]]);\n for(let k=0;k<3;k++)for(let r=0;r<9;r++)add([-states[k][r],states[(k+1)%3][(4*r+6)%9]]);\n selectedFilters.push(\"full half mass0,6,3 or2,5,8 modulo9\");\n}\nreturn {n,u,laps,variables,clauses,initialHalf:half,lapHalves,nodes,stageMeta,selectedFilters};\n}\n"
+  },
+  "exact_edits": [
+    {
+      "name": "even_selected_width_guard",
+      "from": "if(laps!==3||u!==0||n%2!==1)throw Error(\"Selected mass cycle requires three laps, u0, odd width\");",
+      "to": "if(laps!==3||u!==0||n%2!==0)throw Error(\"Selected mass cycle requires three laps, u0, even width\");",
+      "from_pin": {
+        "git_blob": "80dd2b4e5a72d9b505c3bcaf5b399cbee77d1012",
+        "bytes": 98,
+        "sha256": "a526ff4bb582a5a91467ac1f76b32ae531c6acb2b96fd78883fb2eb0bc56b7ba"
+      },
+      "to_pin": {
+        "git_blob": "90e781b4868b93f014ac2d027bf5d1195189bbb6",
+        "bytes": 99,
+        "sha256": "a3a64485485b09bb3b23f2dfb303ea1b04515b80685ca0e0d1655dd2070b453b"
+      }
+    },
+    {
+      "name": "remove_nonexistent_singleton_parity",
+      "from": "const h=lapHalves[k];pin(h[h.length-1][0],false);",
+      "to": "const h=lapHalves[k];",
+      "from_pin": {
+        "git_blob": "0032c2b801092d07448f83c8be75d4d79959f3a7",
+        "bytes": 49,
+        "sha256": "d0ab64eaf69fd2bf939f57105079d22b2edccf8dbf2f96780fd9ef0089b64b8c"
+      },
+      "to_pin": {
+        "git_blob": "063350200f4df3ea27d6d36af507b659e06f941c",
+        "bytes": 21,
+        "sha256": "da2a72d84d72a7e9e66da4fb86b8d286f2c2c37020246ae59113696a3db99acb"
+      }
+    },
+    {
+      "name": "eight_unweighted_full_coefficient_choices",
+      "from": "const choices=h.map((q,i)=>Array.from({length:i===h.length-1?10:19},(_,v)=>{\n   const raw=i===h.length-1?2*v:v;let eq=1;",
+      "to": "const choices=h.map(q=>Array.from({length:19},(_,v)=>{\n   const raw=v;let eq=1;",
+      "from_pin": {
+        "git_blob": "eb64dc44cced6ab79d57da9259647051f232c4a2",
+        "bytes": 120,
+        "sha256": "bf9cb6d680c10844253647917fab0bb38f0c79c805c766811ba572b4297ba883"
+      },
+      "to_pin": {
+        "git_blob": "88af6b0d2ed86a213bb2da0451365992336a16f3",
+        "bytes": 79,
+        "sha256": "d82e25315afd2e7f3a5017790e2d0341cd07960eeffa44d1fbe5f490e7e09c8a"
+      }
+    },
+    {
+      "name": "remove_odd_only_alternating_filter",
+      "from": "  states.push(residueFold(9,false));\n  pin(residueFold(11,true)[2],true);\n",
+      "to": "  states.push(residueFold(9,false));\n",
+      "from_pin": {
+        "git_blob": "f5a723463253a8046d909c0246f32f4c0fa38e66",
+        "bytes": 74,
+        "sha256": "47e27c17c6f8e9198eae982b883799509d3943348c12fe95db5ee1a8608963aa"
+      },
+      "to_pin": {
+        "git_blob": "d14cc4aabd18a4069d666164f72b2360e0a67ce4",
+        "bytes": 37,
+        "sha256": "9e1236aff6c915df633148f66dc6d066246537545b4faee7e56cd6dd99b7f165"
+      }
+    },
+    {
+      "name": "exact_even_filter_description",
+      "from": "selectedFilters.push(\"weighted half mass0,6,3 or2,5,8 modulo9\",\"weighted half alternating sum2 modulo11 at each lap\");",
+      "to": "selectedFilters.push(\"full half mass0,6,3 or2,5,8 modulo9\");",
+      "from_pin": {
+        "git_blob": "4b49ca5658f033dfa0ab8155630be985b9d98637",
+        "bytes": 118,
+        "sha256": "ae44afd0eb1675cdaeec2c9eb09ccfe095f1e7f9cf4fbb07fa7da02163e170b3"
+      },
+      "to_pin": {
+        "git_blob": "04f0602ae5e73563f1901afc78b96b887cb82db0",
+        "bytes": 60,
+        "sha256": "ca8e4db653c37844eae32af6458ece21ad9666fb3d8a126b4427cabc85cc331b"
+      }
+    }
+  ],
+  "whole_forward_exact": true,
+  "whole_inverse_exact": true,
+  "original_cycle_peer": {
+    "git_blob": "96166b0247a330e1ca335e3e62ea98ef1c98b99f",
+    "bytes": 29319,
+    "sha256": "cfca95afd04973622029374c3d31e5debe648edc1f2df456e6a6ed7e9332dd09"
+  },
+  "base_component_peer": {
+    "git_blob": "e6d8131bdb56afc143dad032a974d541db4ccf55",
+    "bytes": 29227,
+    "sha256": "9199da1a9aa77f5ce1179be64c1b19e4b7be4d03d70bc8fb360d6fe7522aa4e2"
+  },
+  "unchanged_sections": [
+    "AND/OR/XOR constructors",
+    "normDigit",
+    "sumDigits",
+    "initial coefficient domain0..18",
+    "mirror construction",
+    "240-step loop using ports[t%80]",
+    "all original carry/head compatibility units",
+    "closure only at final240",
+    "one-hot residueFold implementation",
+    "mass transition links F(r)=(4*r+6)%9"
+  ],
+  "selected_call": {
+    "n": 16,
+    "u": 0,
+    "laps": 3,
+    "selectMassThreeCycle": true,
+    "initial_full_half_coefficients": 8
+  },
+  "filter_scope": {
+    "initial_mass_residues": [
+      0,
+      2
+    ],
+    "linked_trajectories": [
+      [
+        0,
+        6,
+        3,
+        0
+      ],
+      [
+        2,
+        5,
+        8,
+        2
+      ]
+    ],
+    "alternating_filter": false,
+    "lap_boundary_singleton": false,
+    "lap_boundary_center_parity_filter": false,
+    "unsearched_fixed_mass_residues": [
+      1,
+      4,
+      7
+    ],
+    "other_initial_residues_not_selected": [
+      3,
+      5,
+      6,
+      8
+    ],
+    "completeness_claim": false
+  },
+  "Lean_companion": {
+    "source": {
+      "git_blob": "df47faf337fea028afe77518b01d27af507e6cca",
+      "bytes": 2530,
+      "sha256": "d4c47046e6d5272f8e1c8145f6fa3dcc15a2492eeba90bb7beeae04f2e87b49f"
+    },
+    "author": {
+      "git_blob": "1aa02739eccf0efb1f6d74807318deb70fa34705",
+      "bytes": 43719,
+      "sha256": "1f6a7c61b8ad2e3507a249300944962f47c6e06c71bb8c1f3719da711d007e57"
+    },
+    "root_review": {
+      "git_blob": "cd3e4af42ff41b997319456896c92c240443ae91",
+      "bytes": 24076,
+      "sha256": "698dfb5297cbd015479cdcaef969feff32e68a4bddf1751748f41cff90f80cd7",
+      "reported_checks": {
+        "whole_sources": 6,
+        "source_checks": 15,
+        "findings": 12
+      },
+      "status": "ROOT_REPORTED_CLOSED_NO_CORRECTION_NATIVE_UNENTERED"
+    },
+    "status": "SOURCE_ONLY_UNCOMPILED"
+  },
+  "pending_primitive_Lean": {
+    "git_blob": "dedd6b2e2343dac098c93c896f38059e5c4046a8",
+    "bytes": 2750,
+    "sha256": "723cf1fed2017526c70249dee3cc3c95bff59d42617effce410744779c328d70",
+    "status": "UNCOMPILED"
+  },
+  "execution_at_source_freeze": {
+    "encoder_calls": 0,
+    "solver_calls": 0,
+    "Lean_calls": 0,
+    "branch_mutations": 0
+  }
+}

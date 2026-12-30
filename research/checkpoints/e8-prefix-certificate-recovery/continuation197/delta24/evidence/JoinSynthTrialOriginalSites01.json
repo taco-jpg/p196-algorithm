@@ -1,0 +1,144 @@
+{
+  "schema": "p196.rec0.narrow-import-source-binding.v1",
+  "status": "RECOVERED_EXACT_ORIGINAL_BINDINGS_NO_SOURCE_CHANGE_NO_NATIVE",
+  "conclusion": "JoinSynth and CoreClosing each use trial_split once, solely to convert a self-Lap into trial. trial_split is already defined in the original LapOrbit module. Retaining LapOrbit preserves both proof bodies literally; a trial_laps replacement is optional and gives no additional dependency reduction.",
+  "original_commit": "809a0b941f2b90d438fa3d5f702112ae24ca01cc",
+  "full_originals": [
+    {
+      "module": "JoinSynth",
+      "path": "research/checkpoints/rec0-rotation/native-split-synthesis/JoinSynth.lean",
+      "pin": {
+        "git_blob": "70d281d4b3ae8d423e99ca2c38fe511e8f26c658",
+        "bytes": 5388,
+        "sha256": "69e73ad278bc08e860720fd867dc8cf27955d636125d091f1aac2571e3f48541"
+      },
+      "body": "import Separate\n\n/-! Exact split synthesis for T80. Neither donor need complete a physical lap:\nthe first supplies exterior strips, the second supplies the central strips.\nOnly their interface traces, partial seam equalities and final splice must\nmatch. The actual merged word is checked by the original Lap semantics. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 4000\nset_option maxHeartbeats 600000\n\ndef joinRow (A B : Nat → List Nat) (u v k : Nat) : List Nat :=\n  splice (offset (k+1)+u) (offset (k+1)+v) (A k) (B k)\n\ndef OuterMatch (a : Nat) (X Y : List Nat) : Prop :=\n  X.take a = Y.take a ∧ X.drop (X.length-a) = Y.drop (Y.length-a)\n\ntheorem join_steps (A B : Nat → List Nat) (u v k : Nat)\n    (ha : offset (k+1)+u ≤ (A k).length)\n    (hb : 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (hp : ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (i : Nat) (hi : i ≤ 8) :\n    run (joinRow A B u v k) i =\n      splice (place (k+1) i+u) (place (k+1) i+v) (run (A k) i) (run (B k) i) := by\n  induction i with\n  | zero =>\n    rw [run,run,run]\n    have h1 : place (k+1) 0+u = 20*1+(offset (k+1)+u) := by unfold place; omega\n    have h2 : place (k+1) 0+v = 20*1+(offset (k+1)+v) := by unfold place; omega\n    rw [h1,h2,splice_frame 1 ha (by omega)]\n    rfl\n  | succ i ih =>\n    have hh := hp i (by omega)\n    have h1 : place (k+1) i+u < (run (A k) i).length := by\n      rw [run_length]\n      unfold place\n      omega\n    have h2 : 2*(place (k+1) i+v) < (run (B k) i).length := by\n      rw [run_length]\n      unfold place\n      omega\n    rw [run,ih (by omega),run,run,place_step,\n      show place (k+1) i+moveAt i+u = place (k+1) i+u+moveAt i by omega,\n      show place (k+1) i+moveAt i+v = place (k+1) i+v+moveAt i by omega]\n    exact inside_splice i (by unfold place; omega) h1 (by unfold place; omega) h2 hh\n\ntheorem join_edge (A B : Nat → List Nat) (u v k : Nat)\n    (ha : offset (k+1)+u ≤ (A k).length)\n    (hb : 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (ha' : offset (k+2)+u ≤ (A (k+1)).length)\n    (hb' : 2*(offset (k+2)+v) ≤ (B (k+1)).length)\n    (hp : ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (ho : OuterMatch (place (k+1) 8+u) (run (A k) 8)\n      (frame (1+gain (k+1)) (A (k+1))))\n    (hc : coreAt (place (k+1) 8+v) (run (B k) 8) =\n      coreAt (place (k+1) 8+v) (frame (1+gain (k+1)) (B (k+1)))) :\n    run (joinRow A B u v k) 8 = frame (1+gain (k+1)) (joinRow A B u v (k+1)) := by\n  rw [join_steps A B u v k ha hb hp 8 (by decide)]\n  have he : splice (place (k+1) 8+u) (place (k+1) 8+v) (run (A k) 8) (run (B k) 8) =\n      splice (place (k+1) 8+u) (place (k+1) 8+v) (frame (1+gain (k+1)) (A (k+1)))\n        (frame (1+gain (k+1)) (B (k+1))) := by\n    unfold OuterMatch at ho\n    unfold splice\n    rw [ho.1,ho.2,hc]\n  rw [he,place_end,\n    show 20*(1+gain (k+1))+offset (k+1+1)+u =\n      20*(1+gain (k+1))+(offset (k+2)+u) by rw [Nat.add_assoc],\n    show 20*(1+gain (k+1))+offset (k+1+1)+v =\n      20*(1+gain (k+1))+(offset (k+2)+v) by rw [Nat.add_assoc],\n    splice_frame _ ha' hb']\n  rfl\n\ntheorem join_lap (A B : Nat → List Nat) (u v : Nat)\n    (ha : ∀ k, k ≤ 10 → offset (k+1)+u ≤ (A k).length)\n    (hb : ∀ k, k ≤ 10 → 2*(offset (k+1)+v)+2 ≤ (B k).length)\n    (hp : ∀ k, k < 10 → ∀ i, i < 8 →\n      record i (place (k+1) i+u) (run (A k) i) =\n        record i (place (k+1) i+v) (run (B k) i))\n    (ho : ∀ k, k < 10 → OuterMatch (place (k+1) 8+u) (run (A k) 8)\n      (frame (1+gain (k+1)) (A (k+1))))\n    (hc : ∀ k, k < 10 → coreAt (place (k+1) 8+v) (run (B k) 8) =\n      coreAt (place (k+1) 8+v) (frame (1+gain (k+1)) (B (k+1))))\n    (hclose : joinRow A B u v 10 = joinRow A B u v 0) :\n    Lap (joinRow A B u v 0) (joinRow A B u v 0) := by\n  have h (k : Nat) (hk : k ≤ 10) : sweep (joinRow A B u v 0) k = (joinRow A B u v k,true) := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      rw [sweep,ih (by omega),join_edge A B u v k (ha k (by omega))\n        (hb k (by omega)) (ha (k+1) hk) (by have := hb (k+1) hk; change 2*(offset (k+2)+v)+2 ≤ (B (k+1)).length at this; omega)\n        (hp k (by omega)) (ho k (by omega)) (hc k (by omega)),\n        strip_frame]\n      simp\n  exact (h 10 (by decide)).trans (congrArg (fun x => (x,true)) hclose)\n\ntheorem join_parity (A B : Nat → List Nat) (u v : Nat)\n    (ha : u ≤ (A 0).length) (hb : 2*v ≤ (B 0).length) :\n    (joinRow A B u v 0).length % 2 = (B 0).length % 2 := by\n  have h : (joinRow A B u v 0).length + 2*v = (B 0).length + 2*u := by\n    unfold joinRow\n    rw [show offset (0+1) = 0 by decide, Nat.zero_add, Nat.zero_add]\n    exact splice_length ha hb\n  omega\n\ntheorem joined_seed {A B : Nat → List Nat} {u v : Nat}\n    (hl : Lap (joinRow A B u v 0) (joinRow A B u v 0))\n    (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (joinRow A B u v 0)) ∧\n      Lychrel 10 (val 10 (template 0 q (joinRow A B u v 0))) ∧\n      wordIter 80 (template 0 q (joinRow A B u v 0)) =\n        template 0 (q+1) (joinRow A B u v 0) := by\n  have ht := (trial_split _).mpr (Or.inl hl)\n  exact ⟨(trial_seed ht q hq).1,(trial_seed ht q hq).2,\n    lap_actual hl (lap_target hl).1 q hq⟩\n\nend Rec0Rotation\n"
+    },
+    {
+      "module": "CoreClosing",
+      "path": "research/checkpoints/rec0-rotation/native-split-synthesis/CoreClosing.lean",
+      "pin": {
+        "git_blob": "f9a961c76fc6a9e721e06f41fcb8a0c6b31ed816",
+        "bytes": 5323,
+        "sha256": "2cfdc6bbf06996856d1fa8b4853db742a24ad9b80b8cf37d11fabc3afd170d68"
+      },
+      "body": "import CoreMotion\n\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\ndef coreTimeStep (u t : Nat) (C : List Nat) : List Nat :=\n  coreNext (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8)) C\n\ndef coreTimeOK (u t : Nat) (C : List Nat) : Prop :=\n  coreCompatible (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8)) C\n\ndef coreOrbit (u : Nat) (C : List Nat) : Nat → List Nat\n  | 0 => C\n  | t+1 => coreTimeStep u t (coreOrbit u C t)\n\ndef coreCheck (u : Nat) (C : List Nat) : Prop :=\n  (∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) ∧ coreOrbit u C 80 = C\n\ntheorem replace_frame (k a : Nat) {X C : List Nat} (ha : a ≤ X.length) :\n    replaceCore (20*k+a) (frame k X) C = frame k (replaceCore a X C) := by\n  rw [replaceCore_splice,replaceCore_splice]\n  -- A zero cut of the donor core itself requires a frame on the second input.\n  have he : coreAt (20*k) (frame k C) = C := by\n    have hl : (rp (tile 0) k).length = 20*k := by\n      rw [length_rp,(phase_bounds (0 : Fin 8)).2.1]\n    unfold coreAt\n    rw [frame_length,show C.length+40*k-20*k-20*k=C.length by omega,\n      frame,List.append_assoc,← hl,List.drop_left,List.take_left]\n  have h := splice_frame k (X:=X) (Y:=C) (a:=a) (b:=0) ha (by omega)\n  rw [Nat.add_zero] at h\n  unfold splice at h ⊢\n  rw [he] at h\n  simpa [coreAt] using h\n\ntheorem run_core_orbit {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : coreCheck u C) (i : Nat) (hi : i ≤ 8) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) i =\n      replaceCore (place (k+1) i+u) (run periodicDonor i) (coreOrbit u C (8*k+i)) := by\n  induction i with\n  | zero =>\n    simp only [run,Nat.add_zero]\n    have ha : offset (k+1)+u ≤ periodicDonor.length := by\n      rw [periodicDonor,frame_length]\n      unfold offset\n      simp only [List.length_nil]\n      omega\n    rw [show place (k+1) 0+u=20*1+(offset (k+1)+u) by unfold place; omega,\n      replace_frame 1 _ ha]\n  | succ i ih =>\n    have ht : 8*k+i<80 := by omega\n    have he := h.1 ⟨8*k+i,ht⟩\n    change coreCompatible ((8*k+i)%8) (place ((8*k+i)/8+1) ((8*k+i)%8)+u)\n      (run periodicDonor ((8*k+i)%8)) (coreOrbit u C (8*k+i)) at he\n    rw [show (8*k+i)%8 = i by omega,show (8*k+i)/8=k by omega] at he\n    have hp : place (k+1) i+u < (run periodicDonor i).length := by\n      rw [run_length,periodicDonor,frame_length]\n      unfold place offset\n      simp only [List.length_nil]\n      omega\n    rw [run,ih (by omega),run,place_step,\n      show place (k+1) i+moveAt i+u=place (k+1) i+u+moveAt i by omega,\n      show 8*k+(i+1)=(8*k+i)+1 by omega,coreOrbit,coreTimeStep,\n      show (8*k+i)%8=i by omega,show (8*k+i)/8=k by omega]\n    exact replace_inside (by unfold place; omega) hp he\n\ntheorem periodic_core_edge {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : coreCheck u C) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) 8 =\n      frame (1+gain (k+1))\n        (replaceCore (offset (k+2)+u) periodicDonor (coreOrbit u C (8*(k+1)))) := by\n  rw [run_core_orbit hu hk h 8 (by decide)]\n  have ho := periodic_outer_all hk hu\n  unfold OuterMatch at ho\n  have he : replaceCore (place (k+1) 8+u) (run periodicDonor 8) (coreOrbit u C (8*k+8)) =\n      replaceCore (place (k+1) 8+u) (frame (1+gain (k+1)) periodicDonor) (coreOrbit u C (8*k+8)) := by\n    unfold replaceCore\n    rw [ho.1,ho.2]\n  rw [he,place_end,\n    show 20*(1+gain (k+1))+offset (k+1+1)+u = 20*(1+gain (k+1))+(offset (k+2)+u) by\n      rw [Nat.add_assoc],\n    show 8*k+8=8*(k+1) by omega,replace_frame]\n  rw [periodicDonor,frame_length]\n  unfold offset\n  simp only [List.length_nil]\n  omega\n\ntheorem periodic_core_lap {u : Nat} {C : List Nat} (hu : u ≤ 19) (h : coreCheck u C) :\n    Lap (replaceCore u periodicDonor C) (replaceCore u periodicDonor C) := by\n  let R (k : Nat) := replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))\n  have h0 : R 0 = replaceCore u periodicDonor C := by\n    simp only [R,show offset (0+1)=0 by decide,Nat.zero_add,Nat.mul_zero,coreOrbit]\n  have h10 : R 10 = R 0 := by\n    change replaceCore (offset (10+1)+u) periodicDonor (coreOrbit u C (8*10)) = R 0\n    rw [show offset (10+1)=0 by decide,Nat.zero_add,show (8:Nat)*10=80 by decide,h.2,h0]\n  have hs (k : Nat) (hk : k ≤ 10) : sweep (R 0) k = (R k,true) := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      rw [sweep,ih (by omega)]\n      have he := periodic_core_edge (k:=k) hu (by omega) h\n      change run (R k) 8 = frame (1+gain (k+1)) (R (k+1)) at he\n      rw [he,strip_frame]\n      simp\n  unfold Lap\n  rw [← h0,hs 10 (by decide),h10]\n\ntheorem periodic_core_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : coreCheck u C) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor C) := by\n  have hl := periodic_core_lap hu h\n  have ht := (trial_split _).mpr (Or.inl hl)\n  exact ⟨(trial_seed ht q hq).1,(trial_seed ht q hq).2,lap_actual hl (lap_target hl).1 q hq⟩\n\nend Rec0Rotation\n"
+    }
+  ],
+  "exact_self_lap_use_sites": [
+    {
+      "name": "joined_seed",
+      "body": "theorem joined_seed {A B : Nat → List Nat} {u v : Nat}\n    (hl : Lap (joinRow A B u v 0) (joinRow A B u v 0))\n    (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (joinRow A B u v 0)) ∧\n      Lychrel 10 (val 10 (template 0 q (joinRow A B u v 0))) ∧\n      wordIter 80 (template 0 q (joinRow A B u v 0)) =\n        template 0 (q+1) (joinRow A B u v 0) := by\n  have ht := (trial_split _).mpr (Or.inl hl)\n  exact ⟨(trial_seed ht q hq).1,(trial_seed ht q hq).2,\n    lap_actual hl (lap_target hl).1 q hq⟩\n",
+      "pin": {
+        "git_blob": "fa5ba8cdd48e2be153ec22fa17d20bc1ca35f97c",
+        "bytes": 515,
+        "sha256": "99298e9e2e77ccf7ab0d32cb8f3c47315b03de07ce7e98df14995efa93acb0bb"
+      },
+      "header": "theorem joined_seed {A B : Nat → List Nat} {u v : Nat}\n    (hl : Lap (joinRow A B u v 0) (joinRow A B u v 0))\n    (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (joinRow A B u v 0)) ∧\n      Lychrel 10 (val 10 (template 0 q (joinRow A B u v 0))) ∧\n      wordIter 80 (template 0 q (joinRow A B u v 0)) =\n        template 0 (q+1) (joinRow A B u v 0)"
+    },
+    {
+      "name": "periodic_core_seed",
+      "body": "theorem periodic_core_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : coreCheck u C) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor C) := by\n  have hl := periodic_core_lap hu h\n  have ht := (trial_split _).mpr (Or.inl hl)\n  exact ⟨(trial_seed ht q hq).1,(trial_seed ht q hq).2,lap_actual hl (lap_target hl).1 q hq⟩\n",
+      "pin": {
+        "git_blob": "4d268111858818a651febc7b1dffc739889f0ff2",
+        "bytes": 564,
+        "sha256": "09ddf55b1503b1bf57db0f83013fb60786e234e266b57cd5fe0dc802aa2df5ca"
+      },
+      "header": "theorem periodic_core_seed {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : coreCheck u C) (q : Nat) (hq : 1 ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor C)) ∧\n    Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor C))) ∧\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor C)"
+    }
+  ],
+  "reused_existing_api_report": {
+    "pin": {
+      "git_blob": "a7d8ce6189ebf24e765def913370f933c6829b28",
+      "bytes": 22858,
+      "sha256": "42a96f124733fd48e7d5442882e3d6cd21adccb66f33e0b990d4fe648c75f388"
+    },
+    "scope": "Read-only exact API review at 809a0b941f2b90d438fa3d5f702112ae24ca01cc; no candidate, map evaluation, solver, new Lean proof, native invocation, provider replay or ref mutation."
+  },
+  "existing_supplier_bindings": {
+    "Lap": {
+      "pin": {
+        "git_blob_sha": "2630870384666d5f49f3170c896b67741031a779",
+        "bytes": 3387,
+        "sha256": "91ff9cae8b12c5e9cab560e35b4669a6c1aa964a2bff8852758d3933993a3f9e"
+      },
+      "imports": [
+        "FiniteTrial"
+      ],
+      "trial_laps_header": "theorem trial_laps (C : List Nat) :\n    trial C = true ↔ ∃ D E, Lap C D ∧ Lap D E ∧ Lap E C := by\n",
+      "custody": "Full source identity is retained in the original a7d8 report. Exact header and import are supplied from Frontier's current complete source read."
+    },
+    "LapOrbit": {
+      "pin": {
+        "git_blob_sha": "392bffd9e2683f4da9127a154fca01eaba685874",
+        "bytes": 2897,
+        "sha256": "770733569a571c8e5cb9a2bf225f87a6822e6849815e0f99e1beb087c02b2075"
+      },
+      "imports": [
+        "Lap"
+      ],
+      "trial_split_region": "def Three (C D E : List Nat) : Prop :=\n  Lap C D ∧ Lap D E ∧ Lap E C ∧ C ≠ D ∧ D ≠ E ∧ E ≠ C\n\ntheorem trial_split (C : List Nat) :\n    trial C = true ↔ Lap C C ∨ ∃ D E, Three C D E := by\n  rw [trial_laps]\n  constructor\n  · rintro ⟨D,E,hd,he,hc⟩\n    by_cases hcd : C = D\n    · subst D\n      exact Or.inl hd\n    have hde : D ≠ E := by\n      intro h\n      subst E\n      exact hcd (lap_unique hc he)\n    have hec : E ≠ C := by\n      intro h\n      subst E\n      exact hcd (lap_unique hc hd)\n    exact Or.inr ⟨D,E,hd,he,hc,hcd,hde,hec⟩\n  · rintro (h | ⟨D,E,hd,he,hc,_⟩)\n    · exact ⟨C,C,h,h,h⟩\n    · exact ⟨D,E,hd,he,hc⟩\n",
+      "trial_split_region_pin": {
+        "git_blob": "bfbce330aa88b860afedc2017287a83b6c36553d",
+        "bytes": 666,
+        "sha256": "7c49972ac2a0aad6f4a425f726d93456bde1c2c91137b9b4fd4686815c185678"
+      },
+      "custody": "Region received directly from Frontier's already-read source; its full public trial_split header matches the original retained a7d8 API record. No new LapOrbit body request was made in this lane."
+    },
+    "Crossing": {
+      "git_blob": "68777c08cf9ba7219357ac4571bcac2ee6796cab",
+      "imports": [
+        "Splice"
+      ],
+      "supplies": "inside_splice",
+      "custody": "Exact defining-module/import binding supplied by Frontier; Frontier owns complete DAG and remaining splice-name validation."
+    }
+  },
+  "minimal_import_proposal": {
+    "JoinSynth": {
+      "original": "import Separate",
+      "candidate": "import Crossing\nimport LapOrbit",
+      "status": "Frontier's exact import-only proposal; no derivative source authored or compiled here."
+    },
+    "CoreClosing": {
+      "original": "import CoreMotion",
+      "candidate": "Unchanged if the narrower upstream closure retains LapOrbit.",
+      "proof_body": "The complete periodic_core_seed body remains unchanged."
+    },
+    "optional_unselected_direct_term": "For C : List Nat and hl : Lap C C, (trial_laps C).mpr ⟨C,C,hl,hl,hl⟩ proves trial C = true. It is not needed when the public trial_split remains imported.",
+    "limitation": "This packet binds the exact self-Lap uses and existing theorem location. It is not a fresh native check or a claim that every remaining imported identifier has been resolved; Frontier owns that DAG closure."
+  },
+  "recovered_helper": {
+    "pin": {
+      "git_blob": "7710ed090bb6050b07d20201da06ddf662257db4",
+      "bytes": 2669,
+      "sha256": "a8765a003080691edeff2b6cda42499a0688b1594edbd788e9138a640258c492"
+    },
+    "status": "New hash-only recovery helper, ordinary readback complete; not identified with historical319479 or017a source bytes.",
+    "validation": "It reproduces the exact Git blob IDs and known UTF-8 byte/SHA256 pins for the existing a7d8 report and both original source bodies.",
+    "exports": [
+      "utf8",
+      "sha1",
+      "sha256",
+      "textPin"
+    ]
+  },
+  "reset_custody": {
+    "event": "The first cache-only read reported executor replacement. No pending mutation existed. All previous report/source/peer publications remain durable.",
+    "reads_after_reset": "Only the existing a7d8 report and exact original JoinSynth/CoreClosing blobs were fetched once each. Supplier excerpts were received from Frontier.",
+    "aborted_before_dispatch": "Cache-only helper restoration calls explicitly aborted before dispatch had no effects and were retried.",
+    "no_previous_publication_regenerated": true
+  },
+  "counters": {
+    "old_source_blob_reads": 2,
+    "existing_report_blob_reads": 1,
+    "new_Lean_sources": 0,
+    "source_mutations": 0,
+    "native_calls": 0,
+    "solver_calls": 0,
+    "operator_evaluations": 0,
+    "provider_builds": 0,
+    "object_fetches": 0,
+    "ref_mutations": 0
+  }
+}
