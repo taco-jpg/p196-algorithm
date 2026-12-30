@@ -9,7 +9,7 @@ from pathlib import Path
 import json
 import re
 
-ROOT = Path(__file__).resolve().parents[4]  # src/ or py/ under calculation/decimal_frontier/exterior_census
+ROOT = Path(__file__).resolve().parents[4]  # repository root
 FORMATS = ROOT / 'calculation' / 'decimal_frontier' / 'lattice_formats'
 
 
