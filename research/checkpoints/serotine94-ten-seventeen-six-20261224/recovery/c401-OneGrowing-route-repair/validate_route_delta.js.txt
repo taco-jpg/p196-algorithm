@@ -1,0 +1,72 @@
+function validateOneGrowingRoute(input,U){
+ const results=[];function check(name,value){results.push({name,pass:!!value});if(!value)throw Error(name);}
+ const objects={};
+ for(const [name,item]of Object.entries(input.inputs)){
+   check(name+" raw text",typeof item.raw==="string");
+   check(name+" bytes",U.bytes(item.raw)===item.pin.bytes);
+   check(name+" SHA256",U.sha256(item.raw)===item.pin.sha256);
+   check(name+" Git identity",U.git(item.raw)===item.pin.blob);
+   if(name!=="oldHelper"&&name!=="newHelper")objects[name]=JSON.parse(item.raw);
+ }
+ const old=objects.oldRoutes,next=objects.newRoutes,row=next.rows[121],before=old.rows[121];
+ const context=objects.context,node=context.nodes[122],owner=objects.recordOwner,gate=objects.gate,descriptor=objects.descriptor;
+ const eq=U.eq,I=p=>({blob:p.blob||p.git_blob,bytes:p.bytes,sha256:p.sha256});
+ check("exact OneGrowing slot",row.module===node.module&&row.module==="P196.Actual196FourteenSourceEighteenOneGrowing");
+ check("same complete selected row",eq(row,objects.selectedRow));
+ check("125 literal original records",old.rows.length===125&&next.rows.length===125);
+ for(let i=0;i<125;i++){
+   const a={...old.rows[i]},b={...next.rows[i]};delete a.route;delete b.route;
+   check("original row "+i+" all nonroute fields literal",eq(a,b));
+   if(i!==121)check("original row "+i+" whole route literal",eq(old.rows[i].route,next.rows[i].route));
+ }
+ check("same context pointer",eq(old.context,next.context));
+ check("same original order",eq(old.original_order,next.original_order));
+ check("same original source/object byte totals",old.source_bytes===next.source_bytes&&old.object_bytes===next.object_bytes);
+ check("same archives",eq(old.archives,next.archives));
+ check("exact source and object preserved",eq(row.source,node.source)&&eq(row.object,node.object));
+ check("whole old gate remains authority",eq(gate,node.original_record)&&eq(gate,owner.complete_growing_gate));
+ check("original gate qualification",gate.status==="PASS_STRICT_SAME_OBJECT_REPLAY_IMPORTED_AUDIT"&&gate.attempt===5);
+ check("descriptor module",descriptor.module===row.module);
+ check("descriptor source",eq(descriptor.source,row.source));
+ check("descriptor original object",eq(descriptor.raw_object,row.object));
+ check("descriptor wire",eq(I(descriptor.physical_transport),I(row.route.wire)));
+ check("descriptor original gate",eq(I(descriptor.gate),I(row.route.historical_gate)));
+ check("failed route literal",eq(row.route.failed_raw_route,before.route));
+ check("raw route excluded",row.route.current_raw_api_route_selected===false);
+ check("encoded route selected",row.route.kind==="existing_cp152_gzip_base64_file"&&row.route.encoding==="gzip+base64");
+ const counts={};for(const r of next.rows)counts[r.route.kind]=(counts[r.route.kind]||0)+1;
+ check("whole selected route histogram",eq(counts,next.route_counts));
+ check("exact five kinds",eq(counts,{existing_archive_member:121,existing_cp152_gzip_base64_file:1,existing_gzip_base64_file:1,existing_json_base64_zlib_packet:1,existing_base64_literal_parts:1}));
+ const bytes=next.archives.reduce((n,a)=>n+a.bytes,0)+next.rows.filter(r=>r.route.kind!=="existing_archive_member").reduce((n,r)=>n+(r.route.wire?.bytes||r.route.packet?.bytes||r.route.logical_encoded_text?.bytes||0),0);
+ check("all encoded route byte count",bytes===next.object_wire_bytes&&bytes===39824721);
+ const bindings=objects.newBindings,priorBindings=objects.oldBindings;
+ check("metadata old entries preserved",Object.keys(priorBindings.metadata).every(k=>eq(priorBindings.metadata[k],bindings.metadata[k])));
+ check("only two metadata entries added",Object.keys(bindings.metadata).length===Object.keys(priorBindings.metadata).length+2);
+ check("literal descriptor binding",bindings.metadata[row.route.metadata.blob].raw===input.inputs.descriptor.raw);
+ check("literal historical gate binding",bindings.metadata[row.route.historical_gate.blob].raw===input.inputs.gate.raw);
+ for(const item of Object.values(bindings.metadata)){
+   check("bound metadata "+item.pin.blob,U.git(item.raw)===item.pin.blob&&U.bytes(item.raw)===item.pin.bytes&&U.sha256(item.raw)===item.pin.sha256);
+ }
+ const inverse=objects.inverse;
+ let forward=input.inputs.oldHelper.raw;
+ check("exact two source edits",inverse.sequential_edits.length===2);
+ for(const e of inverse.sequential_edits){check("forward exact old "+e.label,forward.slice(e.offset,e.offset+e.old.length)===e.old);forward=forward.slice(0,e.offset)+e.new+forward.slice(e.offset+e.old.length);}
+ check("whole selected helper reproduction",forward===input.inputs.newHelper.raw&&forward===inverse.complete_selected_raw);
+ let reverse=forward;
+ for(const e of [...inverse.sequential_edits].reverse()){check("reverse exact new "+e.label,reverse.slice(e.offset,e.offset+e.new.length)===e.new);reverse=reverse.slice(0,e.offset)+e.old+reverse.slice(e.offset+e.new.length);}
+ check("whole old helper recovery",reverse===input.inputs.oldHelper.raw&&reverse===inverse.complete_original_raw);
+ check("no raw original acquisition remains",!forward.includes('acquire_original_carrier(transport_identity(row["object"]))'));
+ check("gate equals literal original in adapter",forward.includes('gate==node["original_record"]'));
+ check("bounded existing gzip primitive retained",forward.includes('payload=transport_inflate(compressed,row["object"],True)'));
+ check("compressed original identity enforced",forward.includes('match(compressed,route["validated_compressed"],module+" recovered compressed original")'));
+ const report=objects.decodeReport;
+ check("actual recovered raw identity",report.status==="FULL_RAW_IDENTITY_EXACT"&&eq(report.original_expected,row.object)&&eq(report.observed_raw,row.object));
+ check("actual compressed identity",eq(report.observed_compressed,row.route.validated_compressed));
+ check("actual original size and no trailing bytes",report.format.raw_bytes===row.object.bytes&&report.format.isize===row.object.bytes&&report.format.trailing_bytes===0&&report.format.bounded_output===true);
+ check("binary helper functional tests",report.binary_helper_checks.length===4&&report.binary_helper_checks.every(c=>c.sha256&&c.git));
+ check("no proof execution in recovery",report.proof_execution===false&&next.accepted_proof_processes===0&&next.recovery_boundary.original_proof_processes===0);
+ check("no raw404 retry",next.recovery_boundary.raw_404_retries===0);
+ check("current archive-only10 unchanged",next.recovery_boundary.current_archive_only10_changed===false);
+ check("other special payloads unacquired",next.recovery_boundary.other_special_payloads_acquired===0);
+ return{schema:"R94_C401_ONEGROWING_ROUTE_STATIC_REVIEW_V1",status:"PASS",checks:results.length,passed:results.filter(r=>r.pass).length,findings:[],results,scope:"New route/delta/data review only. The saved raw decode is an actual separate observation. No old checker, proof, Python, native or activation invocation."};
+}

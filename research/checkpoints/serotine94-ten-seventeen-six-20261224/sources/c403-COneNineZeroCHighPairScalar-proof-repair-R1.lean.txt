@@ -1,0 +1,197 @@
+import Lean
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Complementary Common arm a=b=h=j=1,C=0.
+R,S are fifth/sixth coefficients of the candidate SAME incoming6993 row.
+The low fifth carry R/10 is retained; its reflected fourth carry is1.
+r,q,p,g,f are independent reflected sixth carry bits.
+This scalar model alone does not assert any actual orbit occurrence.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.COneNineZeroCHighPairScalar
+
+def ZeroCHighPairCells (R S r q p g f : Nat) : Prop :=
+  let r5 := (S+r)/10
+  let Q5 := R%10+(R+r5)%10
+  let Q6 := (S+R/10)%10+(S+r)%10
+  let q5 := (Q6+q)/10
+  let q4 := (Q5+q5)/10
+  let P5 := Q5%10+(7+q4)%10
+  let P6 := (Q6+Q5/10)%10+(Q5+q5)%10
+  let p5 := (P6+p)/10
+  let G5 := (P5+1)%10+(P5+p5)%10
+  let G6 := (P6+(P5+1)/10)%10+(P6+p)%10
+  let g5 := (G6+g)/10
+  let F5 := (G5+1)%10+(G5+g5)%10
+  let F6 := (G6+(G5+1)/10)%10+(G6+g)%10
+  let f5 := (F6+f)/10
+  let E6 := (F6+1)%10+(11+f5)%10
+  R ≤ 18 ∧ S ≤ 18 ∧
+  r ≤ 1 ∧ q ≤ 1 ∧ p ≤ 1 ∧ g ≤ 1 ∧ f ≤ 1 ∧
+  (R+r5)/10 = 1 ∧ (P5+p5)/10 = 1 ∧
+  (G5+g5)/10 = 1 ∧ F5 = 11 ∧ (E6 = 11 ∨ E6 = 12)
+
+
+/-- The joint local alternatives retain source and carry correlations. -/
+def ZeroCHighPairProfile (R S r p g : Nat) : Prop :=
+  (R = 9 ∧ S = 16 ∧ r = 1 ∧ p = 1 ∧ g = 1) ∨
+  (R = 14 ∧ S = 16 ∧ r = 0 ∧ p = 1 ∧ g = 1)
+
+private theorem bit_cases (x : Nat) (bound : x ≤ 1) :
+    x = 0 ∨ x = 1 := by omega
+
+private theorem pair_bound (x y : Nat) :
+    x%10+y%10 ≤ 18 := by
+  have hx := Nat.mod_lt x (by decide : 0 < 10)
+  have hy := Nat.mod_lt y (by decide : 0 < 10)
+  omega
+
+private theorem quotient_bit (x b : Nat) (bound : x ≤ 18) (bit : b ≤ 1) :
+    (x+b)/10 ≤ 1 := by omega
+
+private theorem fifth_fixed
+    (P G p g : Nat) (pBound : P ≤ 18) (gBound : G ≤ 18)
+    (pBit : p ≤ 1) (gBit : g ≤ 1)
+    (highP : (P+p)/10 = 1)
+    (outG : G = (P+1)%10+(P+p)%10)
+    (highG : (G+g)/10 = 1)
+    (outF : (G+1)%10+(G+g)%10 = 11) :
+    P = 17 ∧ G = 15 ∧ p = 0 ∧ g = 0 := by
+  rcases bit_cases p pBit with rfl | rfl <;>
+    rcases bit_cases g gBit with rfl | rfl <;> omega
+
+private theorem final_fixed
+    (F f : Nat) (bound : F ≤ 18) (bit : f ≤ 1)
+    (selected :
+      (F+1)%10+(11+(F+f)/10)%10 = 11 ∨
+      (F+1)%10+(11+(F+f)/10)%10 = 12) :
+    F = 18 := by
+  have carryBit : (F+f)/10 ≤ 1 := quotient_bit F f bound bit
+  rcases bit_cases ((F+f)/10) carryBit with zeroCarry | oneCarry
+  · simp only [zeroCarry,Nat.add_zero,Nat.reduceMod] at selected
+    rcases selected with selectedCase | selectedCase <;> omega
+  · simp only [oneCarry,Nat.reduceAdd,Nat.reduceMod] at selected
+    have lowNine : (F+1)%10 = 9 := by
+      rcases selected with selectedCase | selectedCase <;> omega
+    have large : 9 ≤ F := by omega
+    omega
+
+private theorem sixth_g_fixed
+    (G g : Nat) (_bound : G ≤ 18) (bit : g ≤ 1)
+    (high : (G+g)/10 = 0)
+    (outF : (G+1)%10+(G+g)%10 = 18) :
+    G = 8 ∧ g = 1 := by
+  rcases bit_cases g bit with rfl | rfl <;> omega
+
+private theorem sixth_p_fixed
+    (P p : Nat) (_bound : P ≤ 18) (bit : p ≤ 1)
+    (high : (P+p)/10 = 0)
+    (outG : (P+1)%10+(P+p)%10 = 8) :
+    P = 3 ∧ p = 1 := by
+  rcases bit_cases p bit with rfl | rfl <;> omega
+
+private theorem fifth_q_fixed
+    (Q q5 : Nat) (bound : Q ≤ 18) (bit : q5 ≤ 1)
+    (outP : Q%10+(7+(Q+q5)/10)%10 = 17) :
+    Q = 9 ∧ q5 = 1 := by
+  have carryBit : (Q+q5)/10 ≤ 1 := quotient_bit Q q5 bound bit
+  rcases bit_cases ((Q+q5)/10) carryBit with zeroCarry | oneCarry
+  · simp only [zeroCarry,Nat.add_zero,Nat.reduceMod] at outP
+    omega
+  · have emitted : Q%10+8 = 17 := by
+      simpa only [oneCarry,Nat.reduceAdd,Nat.reduceMod] using outP
+    have value : Q = 9 := by omega
+    have selectedCarry : (9+q5)/10 = 1 := by
+      simpa only [value] using oneCarry
+    have one : q5 = 1 := by omega
+    exact ⟨value,one⟩
+
+private theorem sixth_q_fixed
+    (Q q : Nat) (bound : Q ≤ 18) (bit : q ≤ 1)
+    (high : (Q+q)/10 = 1) (residue : Q%10 = 3) :
+    Q = 13 := by omega
+
+private theorem source_fifth_fixed
+    (R r5 : Nat) (_bound : R ≤ 18) (bit : r5 ≤ 1)
+    (high : (R+r5)/10 = 1)
+    (outQ : R%10+(R+r5)%10 = 9) :
+    (R = 9 ∨ R = 14) ∧ r5 = 1 := by
+  rcases bit_cases r5 bit with rfl | rfl <;> omega
+
+private theorem source_sixth_fixed
+    (R S r : Nat) (choice : R = 9 ∨ R = 14)
+    (_bound : S ≤ 18) (bit : r ≤ 1)
+    (high : (S+r)/10 = 1)
+    (outQ : (S+R/10)%10+(S+r)%10 = 13) :
+    S = 16 ∧ ((R = 9 ∧ r = 1) ∨ (R = 14 ∧ r = 0)) := by
+  rcases choice with rfl | rfl <;>
+    rcases bit_cases r bit with rfl | rfl <;> omega
+
+theorem zero_c_high_pair_two_profiles
+    (R S r q p g f : Nat)
+    (cells : ZeroCHighPairCells R S r q p g f) :
+    ZeroCHighPairProfile R S r p g := by
+  let r5 := (S+r)/10
+  let Q5 := R%10+(R+r5)%10
+  let Q6 := (S+R/10)%10+(S+r)%10
+  let q5 := (Q6+q)/10
+  let q4 := (Q5+q5)/10
+  let P5 := Q5%10+(7+q4)%10
+  let P6 := (Q6+Q5/10)%10+(Q5+q5)%10
+  let p5 := (P6+p)/10
+  let G5 := (P5+1)%10+(P5+p5)%10
+  let G6 := (P6+(P5+1)/10)%10+(P6+p)%10
+  let g5 := (G6+g)/10
+  let F5 := (G5+1)%10+(G5+g5)%10
+  let F6 := (G6+(G5+1)/10)%10+(G6+g)%10
+  let f5 := (F6+f)/10
+  let E6 := (F6+1)%10+(11+f5)%10
+  change R ≤ 18 ∧ S ≤ 18 ∧
+    r ≤ 1 ∧ q ≤ 1 ∧ p ≤ 1 ∧ g ≤ 1 ∧ f ≤ 1 ∧
+    (R+r5)/10 = 1 ∧ (P5+p5)/10 = 1 ∧
+    (G5+g5)/10 = 1 ∧ F5 = 11 ∧ (E6 = 11 ∨ E6 = 12) at cells
+  rcases cells with
+    ⟨rBound,sBound,rBit,qBit,pBit,gBit,fBit,highR,highP,highG,outF,selected⟩
+  have r5Bit : r5 ≤ 1 := quotient_bit S r sBound rBit
+  have q5Bound : Q5 ≤ 18 := pair_bound R (R+r5)
+  have q6Bound : Q6 ≤ 18 := pair_bound (S+R/10) (S+r)
+  have q5Bit : q5 ≤ 1 := quotient_bit Q6 q q6Bound qBit
+  have p5Bound : P5 ≤ 18 := pair_bound Q5 (7+q4)
+  have p6Bound : P6 ≤ 18 := pair_bound (Q6+Q5/10) (Q5+q5)
+  have p5Bit : p5 ≤ 1 := quotient_bit P6 p p6Bound pBit
+  have g5Bound : G5 ≤ 18 := pair_bound (P5+1) (P5+p5)
+  have g6Bound : G6 ≤ 18 := pair_bound (P6+(P5+1)/10) (P6+p)
+  have g5Bit : g5 ≤ 1 := quotient_bit G6 g g6Bound gBit
+  have f6Bound : F6 ≤ 18 := pair_bound (G6+(G5+1)/10) (G6+g)
+  obtain ⟨pShape,gShape,pCarry,gCarry⟩ :=
+    fifth_fixed P5 G5 p5 g5 p5Bound g5Bound p5Bit g5Bit highP rfl highG outF
+  have lowP : (P5+1)/10 = 1 := by rw [pShape]
+  have lowG : (G5+1)/10 = 1 := by rw [gShape]
+  have terminal : F6 = 18 := final_fixed F6 f f6Bound fBit selected
+  have emitF : F6 = (G6+1)%10+(G6+g)%10 := by
+    change (G6+(G5+1)/10)%10+(G6+g)%10 = _
+    rw [lowG]
+  obtain ⟨gSix,gOne⟩ :=
+    sixth_g_fixed G6 g g6Bound gBit gCarry (emitF.symm.trans terminal)
+  have emitG : G6 = (P6+1)%10+(P6+p)%10 := by
+    change (P6+(P5+1)/10)%10+(P6+p)%10 = _
+    rw [lowP]
+  obtain ⟨pSix,pOne⟩ :=
+    sixth_p_fixed P6 p p6Bound pBit pCarry (emitG.symm.trans gSix)
+  obtain ⟨qFifth,qCarry⟩ := fifth_q_fixed Q5 q5 q5Bound q5Bit pShape
+  have emitP : P6 = (Q6+Q5/10)%10+(Q5+q5)%10 := rfl
+  have qResidue : Q6%10 = 3 := by
+    simpa only [qFifth,qCarry,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero]
+      using emitP.symm.trans pSix
+  have qSix : Q6 = 13 := sixth_q_fixed Q6 q q6Bound qBit qCarry qResidue
+  obtain ⟨rChoice,rCarry⟩ := source_fifth_fixed R r5 rBound r5Bit highR qFifth
+  obtain ⟨sSix,sourceChoice⟩ :=
+    source_sixth_fixed R S r rChoice sBound rBit rCarry qSix
+  rcases sourceChoice with ⟨nine,rOne⟩ | ⟨fourteen,rZero⟩
+  · exact Or.inl ⟨nine,sSix,rOne,pOne,gOne⟩
+  · exact Or.inr ⟨fourteen,sSix,rZero,pOne,gOne⟩
+
+end Direct196Nongrowth.COneNineZeroCHighPairScalar

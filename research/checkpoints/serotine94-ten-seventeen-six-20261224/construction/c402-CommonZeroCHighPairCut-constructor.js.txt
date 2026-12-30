@@ -1,0 +1,102 @@
+function buildZeroCCut(input,U){
+ const base="research/checkpoints/serotine94-ten-seventeen-six-20261224/",checks=[];
+ function ck(name,pass,detail=null){checks.push({name,pass:!!pass,detail});if(!pass)throw Error(name);}
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),id=p=>({blob:p.blob,bytes:p.bytes,sha256:p.sha256}),norm=s=>s.replace(/\s+/g," ").trim();
+ const pack=(path,v)=>{const raw=JSON.stringify(v,null,2)+"\n";return{pin:{path,blob:U.git(raw),bytes:U.bytes(raw),sha256:U.sha256(raw)},raw};};
+ function decl(s,k,n){const t=k+" "+n,start=s.startsWith(t)?0:s.indexOf("\n"+t)+1;if(!s.slice(start).startsWith(t))throw Error(t);const e=[...s.slice(start+1).matchAll(/\n(?:private theorem|def |theorem |end |\/--)/g)].map(m=>start+1+m.index);return s.slice(start,e.length?Math.min(...e):s.length).trimEnd();}
+ const head=(s,k,n)=>decl(s,k,n).split(":=")[0].trim();
+ const imports=s=>s.split("\n").filter(l=>l.startsWith("import ")).map(l=>l.slice(7).trim());
+ for(const[k,b]of Object.entries(input))ck("exact_complete_input_"+k,U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256);
+ const S=input.source.raw,T=input.audit.raw,parent=JSON.parse(input.parent_context.raw),H=JSON.parse(input.parent_handoff.raw),BH=JSON.parse(input.bound_handoff.raw),BP=JSON.parse(input.bound_peer.raw);
+ const target="P196.Direct196Nongrowth.COneNineCommonZeroCHighPairCut",bound="P196.Direct196Nongrowth.COneNineOddOneFifthBound";
+ const names=["supplied_zero_c_odd_pair_impossible","supplied_common_zero_c_high_pair_cut","supplied_common_high_pair_nonzero_history"],counts=[9,8,11];
+ ck("three_public_endpoints",same([...S.matchAll(/^theorem (\w+)/gm)].map(m=>m[1]),names));
+ ck("two_exact_direct_imports",same(imports(S),["P196.Direct196Nongrowth.COneNineCommonZeroCHighPair",bound]));
+ ck("no_new_inverse_choice_omega_or_bypass",!/\b(previous_columns|omega|sorry|admit|axiom|native_decide|unsafe|maxHeartbeats|maxRecDepth|actual_common_older_history)\b/.test(S));
+ ck("exact_source_options",same(S.split("\n").filter(l=>l.startsWith("set_option ")),["set_option autoImplicit false","set_option Elab.async false"]));
+ const starts=[...T.matchAll(/^example\b/gm)].map(m=>m.index);
+ ck("three_full_audit_examples",starts.length===3);
+ const applications=[
+ "supplied_zero_c_odd_pair_impossible t L h LP LG d p g data",
+ "supplied_common_zero_c_high_pair_cut t LF a b h j f data",
+ "supplied_common_high_pair_nonzero_history t LF a b h j f data jBit fifthF selected"];
+ const interfaces=names.map((n,i)=>({name:n,full_explicit_inputs:counts[i],complete_header:head(S,"theorem",n),ordered_application:applications[i]}));
+ for(let i=0;i<3;i++){
+  ck("full_audit_header_"+names[i],norm(interfaces[i].complete_header.replace("theorem "+names[i],"example"))===norm(T.slice(starts[i]).split(":=")[0]));
+  ck("ordered_audit_application_"+names[i],T.includes(applications[i]));
+ }
+ ck("ordered_qualified_axiom_queries",same(T.split("\n").filter(l=>l.startsWith("#print axioms ")),names.map(n=>"#print axioms Direct196Nongrowth.COneNineCommonZeroCHighPairCut."+n)));
+ const oldDef=decl(input.parent_source.raw,"def","CommonZeroCHighPairData"),oldExist=oldDef.slice(oldDef.indexOf("  ∃ (g p q")),newDef=decl(S,"def","CommonZeroCHighPairCutData");
+ ck("whole_parent_and_stored_existential_retained",newDef.includes("  CommonZeroCHighPairData t LF a b h j f ∧\n"+oldExist));
+ ck("only_internal_C0_removed",newDef.endsWith("∧ (a = 1 → b = 1 → h = 1 → j = 1 → C ≠ 0)"));
+ ck("SAME_original_incoming_witness_only",S.includes("obtain ⟨e,K,w,H,stored,profile⟩ := data.2.2")&&S.includes("⟨stepE,_portsE,stepW,portsW,_farW,historyW,_returned⟩"));
+ ck("widths_derived_without_new_assumption",S.includes("have fitL : 5 ≤ L := data.1.1")&&S.includes("have fitK : 5 ≤ K := stepE.2.1.symm ▸ fitL")&&S.includes("have fitH : 5 ≤ H := stepW.2.1.symm ▸ fitK"));
+ ck("exact_original_time_in_bound_call",S.includes("(t-1) K H e w fitH normalizedStep normalizedPorts historyW"));
+ ck("exact9_or14_conflicts_with8",S.includes("(by decide : ¬ (9 : Nat) ≤ 8) (nine.1 ▸ upper)")&&S.includes("(by decide : ¬ (14 : Nat) ≤ 8) (fourteen.1 ▸ upper)"));
+ ck("SAME_Common_rows_retained",S.includes("data.2.2.2.2")&&S.includes("⟨data,g,p,q,LG,LP,LQ,A,B,C,stored,incomingFor,zeroFor,?_⟩"));
+ ck("single_existing_adapter_application",(S.match(/\bsupplied_common_zero_c_high_pair\b/g)||[]).length===1);
+ ck("parent_H_and_context_source_exact",same(id(H.source),id(input.parent_source.pin))&&parent.nodes.some(n=>same(id(n.source),id(input.parent_source.pin))));
+ ck("bound_H_and_peer_source_audit_exact",same(id(BH.artifacts.source),id(input.bound_source.pin))&&same(id(BH.artifacts.audit),id(input.bound_audit.pin))&&same(id(BP.source),id(input.bound_source.pin))&&same(id(BP.audit),id(input.bound_audit.pin))&&BP.findings.length===0);
+ const owners=[
+ ["parent_source","def","ZeroCOddPairData"],["parent_source","def","CommonZeroCHighPairData"],["parent_source","theorem","supplied_common_zero_c_high_pair"],
+ ["bound_source","theorem","supplied_same_odd_one_incoming_fifth_upper"],
+ ["odd_source","def","TwelveEighteenOddReturnData"],["odd_source","def","ThreeFourNineElevenReturnData"],
+ ["same_step_owner","def","SameNongrowingFourStep"],["scalar_source","def","ZeroCHighPairProfile"],
+ ["history_source","def","CommonOneOneIncomingData"],["common_source","def","CommonOlderResidualData"],["common_source","def","TwoColumnPorts"]
+ ].map(([k,kind,name])=>({owner:input[k].pin,kind,name,complete_declaration:decl(input[k].raw,kind,name),complete_header:head(input[k].raw,kind,name)}));
+ const inputPins=Object.fromEntries(Object.entries(input).map(([k,b])=>[k,b.pin]));
+ const execution={native:"NOT_RUN",new_independent_source_peer:"PENDING",accepted_proof_processes:0,old_authority_programs:0,new_census:false,opaque_payloads:0,original_endpoint_calls:0,controller:false,ref_action:false,frozen_cohorts_changed:false};
+ const api=pack(base+"contracts/c402-CommonZeroCHighPairCut-complete-source-api.json",{
+  schema:"R94_C402_COMMON_ZERO_C_CUT_COMPLETE_SOURCE_API_V1",author:"proof_inventory",status:"AUTHOR_SOURCE_ONLY_NOT_RUN",module:target,source:input.source.pin,audit:input.audit.pin,
+  interfaces,predicate:{name:"CommonZeroCHighPairCutData",full_explicit_inputs:7,complete_declaration:newDef},
+  complete_sources:Object.fromEntries(Object.entries(input).filter(([k])=>!["parent_context","parent_handoff","bound_handoff","bound_peer"].includes(k))),
+  all_input_pins:inputPins,owning_declarations:owners,
+  same_witness_contract:"Only the original e/K/w/H from ZeroCOddPairData is used. The same w history supplies the bound at exactly t-1. Old Common data, stored g/p/q, both old conditionals and every port/clock/width field are retained literally.",
+  exact_new_conclusion:"Inside a=b=h=j=1, the SAME stored C cannot be0. This packet does not itself eliminate C=1 or claim a global high-pair exclusion.",
+  external_bound_authority:input.bound_peer.pin,parent_adapter_peer:null,execution
+ });
+ const boundNode={module:bound,source:input.bound_source.pin,audit:input.bound_audit.pin,complete_source_raw:input.bound_source.raw,complete_audit_raw:input.bound_audit.raw,imports:imports(input.bound_source.raw),origin:"NEW_ROOT_BOUND_SOURCE",status:"SOURCE_ONLY_NOT_RUN",object:null,native_acceptance:null,source_peer:input.bound_peer.pin,explicit_inputs:[4,9],theorem_endpoints:BH.interfaces.map(x=>x.name)};
+ const cutNode={module:target,source:input.source.pin,audit:input.audit.pin,complete_source_raw:S,complete_audit_raw:T,imports:imports(S),origin:"NEW_PI_SAME_ROW_C0_CUT",status:"SOURCE_ONLY_NOT_RUN",object:null,native_acceptance:null,source_peer:null,explicit_inputs:counts,theorem_endpoints:names};
+ const nodes=parent.nodes.concat([boundNode,cutNode]),order=parent.topological_order.concat([bound,target]),extraEdges=[boundNode,cutNode].flatMap(n=>n.imports.filter(i=>i.startsWith("P196.")).map(i=>[n.module,i])),edges=parent.project_edges.concat(extraEdges),stdEdges=parent.standard_import_edges.concat([boundNode,cutNode].flatMap(n=>n.imports.filter(i=>!i.startsWith("P196.")).map(i=>[n.module,i])));
+ ck("two_append_only_new_nodes",!parent.nodes.some(n=>[bound,target].includes(n.module))&&nodes.slice(0,parent.nodes.length).every((n,i)=>same(n,parent.nodes[i])));
+ ck("exact118_190_110plus8_graph",nodes.length===118&&edges.length===190&&nodes.filter(n=>n.object).length===110&&nodes.filter(n=>!n.object).length===8);
+ ck("topological_project_imports",edges.every(([m,i])=>order.includes(i)&&order.indexOf(i)<order.indexOf(m)));
+ ck("all110_originals_and_routes_literal",same(nodes.filter(n=>n.object),parent.nodes.filter(n=>n.object))&&parent.original_restoration_rows.length===110&&parent.archives.length===1&&parent.archives[0].parts.length===8);
+ const changed={
+  schema:"R94_C402_COMMON_ZERO_C_CUT_MINIMAL118_CONTEXT_V1",root_module:target,nodes,topological_order:order,project_edges:edges,standard_import_edges:stdEdges,
+  counts:{nodes:118,project_edges:190,originals:110,pending:8,standard_import_edges:stdEdges.length},
+  literal_parent_projection:{parent_module_count:116,selected_parent_rows:116,unselected_parent_rows:0,new_nodes:2,rows_are_complete_original_parent_objects:true},
+  complete_API:api.pin,external_current_source_authorities:{...parent.external_current_source_authorities,OddOneFifthBound:input.bound_peer.pin,new_C0_cut:null},
+  native_boundary:"All eight pending sources have no accepted object here. This append-only source context does not mutate a native queue. Current admissions must be applied externally without replay.",execution
+ };
+ const next={...parent,...changed,immediate_parent_context:input.parent_context.pin,execution};
+ const context=pack(base+"construction/c402-CommonZeroCHighPairCut-complete118-context.json",next);
+ const before=Object.fromEntries(Object.keys(changed).map(k=>[k,parent[k]])),back={};
+ for(const k of Object.keys(parent))back[k]=Object.prototype.hasOwnProperty.call(before,k)?before[k]:next[k];
+ ck("whole116_parent_inverse_exact",JSON.stringify(back,null,2)+"\n"===input.parent_context.raw);
+ const plan=pack(base+"inputs/c402-CommonZeroCHighPairCut-original110-source-dependency-plan.json",{
+  schema:"R94_C402_COMMON_ZERO_C_CUT_SOURCE_PLAN_V1",author:"proof_inventory",status:"SOURCE_DEPENDENCY_ONLY_NOT_NATIVE_SELECTION",
+  context:context.pin,complete_API:api.pin,counts:next.counts,
+  new_source_order:[boundNode,cutNode].map(n=>({module:n.module,source:n.source,audit:n.audit,imports:n.imports,full_explicit_inputs:n.explicit_inputs,theorem_endpoints:n.theorem_endpoints,object:null,status:n.status})),
+  prior_six_pending_sources:parent.nodes.filter(n=>!n.object).map(n=>({module:n.module,source:n.source,audit:n.audit,object:null})),
+  total_pending_endpoints:H.dependency_scope.pending_endpoints+BH.interfaces.length+names.length,total_pending_explicit_inputs:H.dependency_scope.full_pending_explicit_inputs+BH.interfaces.reduce((s,i)=>s+i.full_explicit_inputs,0)+counts.reduce((s,n)=>s+n,0),
+  original_restoration:{owner:context.pin,selectors:["/nodes","/original_restoration_rows","/archives"],original_count:110,archives:1,parts:8,all_parent_rows_literal:true},
+  complete_original_provider_authority:parent.external_current_source_authorities.parent_restoration_metadata,
+  no_new_runtime_materializer:true,execution
+ });
+ const inverse=pack(base+"construction/c402-CommonZeroCHighPairCut-parent-and-carrier-inverse.json",{
+  schema:"R94_C402_COMMON_ZERO_C_CUT_CONSERVATION_V1",parent:input.parent_context.pin,selected_context:context.pin,
+  original_parent_key_order:Object.keys(parent),changed_field_preimages:before,
+  appended_nodes:[boundNode,cutNode],new_top_level_fields:["immediate_parent_context"],
+  reconstruction:"Restore recorded changed fields and the original key order; all remaining top-level fields, including all110 original rows/routes/archive metadata, are literal. The result is every original116-context byte.",
+  original_parent_bytes_exact:true,
+  source:input.source.pin,audit:input.audit.pin,old_carrier_owner:input.parent_source.pin,old_definition:oldDef,old_stored_existential:oldExist,new_definition:newDef,
+  whole_old_existential_literal:true,whole_old_data_retained:true,
+  new_guard:"a=1 -> b=1 -> h=1 -> j=1 -> C!=0",
+  no_new_witness_selection:true,execution
+ });
+ const report=pack(base+"reviews/c402-CommonZeroCHighPairCut-author-consistency.json",{
+  schema:"R94_C402_COMMON_ZERO_C_CUT_AUTHOR_CONSISTENCY_V1",author:"proof_inventory",status:"AUTHOR_METADATA_PASS_NOT_INDEPENDENT",check_count:checks.length,checks,all_checks_pass:true,findings:[],input_pins:inputPins,outputs:{api:api.pin,context:context.pin,plan:plan.pin,inverse:inverse.pin},execution
+ });
+ return{api,context,plan,inverse,report};
+}
