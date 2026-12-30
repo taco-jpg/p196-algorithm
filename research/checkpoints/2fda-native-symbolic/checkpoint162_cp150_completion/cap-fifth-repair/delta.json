@@ -1,0 +1,203 @@
+{
+  "schema": "p196.cap.bone-fifth083.exact-measured-repair.v1",
+  "status": "SOURCE_ONLY_NATIVE_PENDING",
+  "module": "P196.Actual196C2BOneFifthCoupling",
+  "old_source": {
+    "blob": "2f63e9ad0e0ae9bb0ad66d64892de8ce31e34806",
+    "sha256": "b2788486521dd06e4d314e15c9320b48626c58962a777feb3aac6cc10daae980",
+    "bytes": 9732
+  },
+  "current_source": {
+    "blob": "d58ce5cb953904a3ebd52cee9b12c6689ad12202",
+    "sha256": "7a5b61cb787e3083b63d7cba96a9876caf543889cb95fb6f1e341c2a2ab7c6c3",
+    "bytes": 10451
+  },
+  "old_complete_source": "import P196.Actual196C2BOneGrowingRestriction\n\n/-!\nFifth-column coupling for the SAME original C2 b-one predecessor.\nThe original j,c,n are retained. The growing mode forces the original n=1;\nthe nongrowing mode retains all original bits and fixes its fifth coefficient\nand the adjacent lower/reverse carries. Both old incoming modes remain.\nThe four private frame utilities are exact zero-credit copies from accepted\nb3e6cdb7999add576a7e9cc2e5cdb2c88e19bc73.\nThis source has not entered native verification.\n-/\nnamespace Actual196C2BOneFifthCoupling\n\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge\nopen CarryHistory SevenColumnProjection Direct196Overflow SevenColumn\nopen Actual196C2BOneGrowingRestriction\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 4000000\n\nprivate theorem prefix_four_frame\n    (q : Nat → Nat) (a b c d : Nat)\n    (hp : wordPrefix q 4 = [a,b,c,d]) :\n    q 2 = c ∧ q 3 = d ∧\n    DecimalDigits.carry q 3 =\n      SevenColumn.carry c (SevenColumn.carry b (SevenColumn.carry a 0)) ∧\n    DecimalDigits.carry q 4 =\n      SevenColumn.carry d\n        (SevenColumn.carry c (SevenColumn.carry b (SevenColumn.carry a 0))) := by\n  have h0 := congrArg (fun s : List Nat => s.getD 0 0) hp\n  have h1 := congrArg (fun s : List Nat => s.getD 1 0) hp\n  have h2 := congrArg (fun s : List Nat => s.getD 2 0) hp\n  have h3 := congrArg (fun s : List Nat => s.getD 3 0) hp\n  change q 0 = a at h0\n  change q 1 = b at h1\n  change q 2 = c at h2\n  change q 3 = d at h3\n  have hc3 : DecimalDigits.carry q 3 =\n      SevenColumn.carry c (SevenColumn.carry b (SevenColumn.carry a 0)) := by\n    change (q 2+(q 1+(q 0+0)/10)/10)/10 = _\n    rw [h0,h1,h2]\n    rfl\n  have hc4 : DecimalDigits.carry q 4 =\n      SevenColumn.carry d\n        (SevenColumn.carry c (SevenColumn.carry b (SevenColumn.carry a 0))) := by\n    change SevenColumn.carry (q 3) (DecimalDigits.carry q 3) = _\n    rw [h3,hc3]\n  exact ⟨h2,h3,hc3,hc4⟩\n\nprivate theorem reverse_frame (q : Nat → Nat) (K i : Nat)\n    (ha : Admissible K q) (hi : i < K) :\n    SevenColumn.carry (q i) (DecimalDigits.carry q (K-(i+1))) =\n      DecimalDigits.carry q (K-i) := by\n  have h := (folded_carry_transition q K i hi ha.2.2.2.1).2\n  rw [show K-1-i=K-(i+1) by omega] at h\n  exact h.symm\n\nprivate theorem growing_emission (q : Nat → Nat) (K i : Nat)\n    (ha : Admissible K q) (hi : i < K) (hpos : 0 < i)\n    (hg : DecimalDigits.carry q K = 1) :\n    nextColumns q K i =\n      SevenColumn.lowDigit (q i) (DecimalDigits.carry q i) +\n      SevenColumn.lowDigit (q (i-1)) (DecimalDigits.carry q (K-i)) := by\n  have he := folded_emission_overflow q K i hi hg\n  have hd := folded_delay_update q K (i-1) (by omega) ha.2.2.2.1\n  rw [show i-1+1=i by omega,show K-1-(i-1)=K-i by omega] at hd\n  rw [hd] at he\n  exact he\n\nprivate theorem nongrowing_emission (q : Nat → Nat) (K i : Nat)\n    (ha : Admissible K q) (hi : i < K)\n    (hn : DecimalDigits.carry q K = 0) :\n    nextColumns q K i =\n      SevenColumn.lowDigit (q i) (DecimalDigits.carry q i) +\n      SevenColumn.lowDigit (q i) (DecimalDigits.carry q (K-(i+1))) := by\n  have he := folded_emission_no_overflow q K i hi ha.2.2.2.1 hn\n  rw [show K-1-i=K-(i+1) by omega] at he\n  exact he\n\nprivate theorem lower_four_nongrowing (c : Nat) (hc : c<2) :\n    SevenColumn.carry (3+5*c) 0=0 := by\n  rcases (show c=0 ∨ c=1 by omega) with rfl | rfl <;> rfl\n\nprivate theorem nongrowing_fourth_reverse (c r : Nat)\n    (hc : c<2) (hr : r<2)\n    (he : 7+9*c=lowDigit (3+5*c) 0+lowDigit (3+5*c) r) :\n    r+c=1 := by\n  rcases (show c=0 ∨ c=1 by omega) with rfl | rfl\n  <;> simp only [SevenColumn.lowDigit] at he\n  <;> omega\n\nprivate theorem nongrowing_fifth_coupling (j c n r v A : Nat)\n    (hj : j<2) (hc : c<2) (hn : n<2) (hv : v<2) (hA : A<19)\n    (hrc : r+c=1) (hreverse : SevenColumn.carry A v=r)\n    (he : 2+j+9*n=lowDigit A 0+lowDigit A v) :\n    A+10*c=11+4*n+j*n ∧ SevenColumn.carry A 0+c=1 ∧\n      v+2*j*n=j+n := by\n  rcases (show j=0 ∨ j=1 by omega) with rfl | rfl\n  <;> rcases (show c=0 ∨ c=1 by omega) with rfl | rfl\n  <;> rcases (show n=0 ∨ n=1 by omega) with rfl | rfl\n  <;> simp only [SevenColumn.carry,SevenColumn.lowDigit] at hreverse he ⊢\n  <;> omega\n\nprivate theorem growing_fifth_coupling (j n r v A : Nat)\n    (hj : j<2) (hn : n<2) (hr : r<2) (hv : v<2) (hA : A<19)\n    (hreverse : SevenColumn.carry A v=r)\n    (he : 2+j+9*n=lowDigit A 1+lowDigit 16 r) :\n    n=1 ∧ A=4+j+9*r ∧ SevenColumn.carry A 1=r := by\n  rcases (show j=0 ∨ j=1 by omega) with rfl | rfl\n  <;> rcases (show n=0 ∨ n=1 by omega) with rfl | rfl\n  <;> rcases (show r=0 ∨ r=1 by omega) with rfl | rfl\n  <;> simp only [SevenColumn.carry,SevenColumn.lowDigit] at hreverse he ⊢\n  <;> omega\n\ndef BOneNongrowingFifthFrame (j c n K : Nat) (q : Nat → Nat) : Prop :=\n  DecimalDigits.carry q (K-4)+c=1 ∧\n    q 4+10*c=11+4*n+j*n ∧\n    DecimalDigits.carry q 5+c=1 ∧\n    DecimalDigits.carry q (K-5)+2*j*n=j+n\n\ndef BOneGrowingFifthFrame (j n K : Nat) (q : Nat → Nat) : Prop :=\n  n=1 ∧ ∃ u v, u<2 ∧ v<2 ∧\n    q 4=4+j+9*u ∧ DecimalDigits.carry q 5=u ∧\n    DecimalDigits.carry q (K-4)=u ∧ DecimalDigits.carry q (K-5)=v ∧\n    SevenColumn.carry (q 4) v=u\n\ndef BOneFifthHistory (t L j c n : Nat) (d : Nat → Nat) : Prop :=\n  ∃ e K, Canonical (orbit 196 (t-1)) e K ∧\n    6≤K ∧ t-1<t ∧\n    nextWidth (columnSum e K) K=L ∧\n    (∀ i, i<L → nextColumns (columnSum e K) K i=columnSum d L i) ∧\n    ((DecimalDigits.carry (columnSum e K) K=0 ∧ K=L ∧\n      wordPrefix (columnSum e K) 4=[5,2,7,3+5*c] ∧\n      BOneNongrowingFifthFrame j c n K (columnSum e K)) ∨\n     (c=1 ∧ DecimalDigits.carry (columnSum e K) K=1 ∧ K+1=L ∧\n      wordPrefix (columnSum e K) 4=[9,14,18,16] ∧\n      BOneGrowingFifthFrame j n K (columnSum e K)))\n\ntheorem refine_c2_bone_fifth_history\n    (t L j c n : Nat) (d : Nat → Nat)\n    (hj : j<2) (hc : c<2) (hn : n<2)\n    (hp : wordPrefix (columnSum d L) 5=[10,4,14,7+9*c,2+j+9*n])\n    (old : BOneIncomingHistory t L c d) :\n    BOneFifthHistory t L j c n d := by\n  obtain ⟨e,K,he,hK6,ht,hwidth,hcols,hmode⟩ := old\n  let q := columnSum e K\n  have ha : Admissible K q := canonical_admissible _ _ _ he\n  have hcolumns : ∀ i, i<L → nextColumns q K i=columnSum d L i := hcols\n  have hW3 : columnSum d L 3=7+9*c :=\n    congrArg (fun s : List Nat => s.getD 3 0) hp\n  have hW4 : columnSum d L 4=2+j+9*n :=\n    congrArg (fun s : List Nat => s.getD 4 0) hp\n  have hr4bit := DecimalDigits.carry_bounded q K ha.2.2.1 (K-4) (by omega)\n  have hr5bit := DecimalDigits.carry_bounded q K ha.2.2.1 (K-5) (by omega)\n  have hq4bound : q 4<19 := by\n    have h := ha.2.2.1 4 (by omega)\n    omega\n  have hreverse := reverse_frame q K 4 ha (by omega)\n  change SevenColumn.carry (q 4) (DecimalDigits.carry q (K-5))=\n    DecimalDigits.carry q (K-4) at hreverse\n  refine ⟨e,K,he,hK6,ht,hwidth,hcols,?_⟩\n  rcases hmode with ⟨hm0,hKL,hprefix⟩ | ⟨hc1,hm1,hKL,hprefix⟩\n  · have hf := prefix_four_frame q 5 2 7 (3+5*c) hprefix\n    have hq3 : q 3=3+5*c := hf.2.1\n    have hql3 : DecimalDigits.carry q 3=0 := hf.2.2.1\n    have hql4 : DecimalDigits.carry q 4=0 :=\n      hf.2.2.2.trans (lower_four_nongrowing c hc)\n    have he3 := nongrowing_emission q K 3 ha (by omega) hm0\n    change nextColumns q K 3=\n      lowDigit (q 3) (DecimalDigits.carry q 3)+\n        lowDigit (q 3) (DecimalDigits.carry q (K-4)) at he3\n    rw [hcolumns 3 (by omega),hW3,hq3,hql3] at he3\n    have hrc := nongrowing_fourth_reverse c\n      (DecimalDigits.carry q (K-4)) hc (by omega) he3\n    have he4 := nongrowing_emission q K 4 ha (by omega) hm0\n    change nextColumns q K 4=\n      lowDigit (q 4) (DecimalDigits.carry q 4)+\n        lowDigit (q 4) (DecimalDigits.carry q (K-5)) at he4\n    rw [hcolumns 4 (by omega),hW4,hql4] at he4\n    have hcoupled := nongrowing_fifth_coupling j c n\n      (DecimalDigits.carry q (K-4)) (DecimalDigits.carry q (K-5)) (q 4)\n      hj hc hn (by omega) hq4bound hrc hreverse he4\n    have hlower5 : DecimalDigits.carry q 5+c=1 := by\n      change SevenColumn.carry (q 4) (DecimalDigits.carry q 4)+c=1\n      rw [hql4]\n      exact hcoupled.2.1\n    exact Or.inl ⟨hm0,hKL,hprefix,hrc,hcoupled.1,hlower5,hcoupled.2.2⟩\n  · have hf := prefix_four_frame q 9 14 18 16 hprefix\n    have hq3 : q 3=16 := hf.2.1\n    have hql4 : DecimalDigits.carry q 4=1 := hf.2.2.2\n    have he4 := growing_emission q K 4 ha (by omega) (by decide) hm1\n    change nextColumns q K 4=\n      lowDigit (q 4) (DecimalDigits.carry q 4)+\n        lowDigit (q 3) (DecimalDigits.carry q (K-4)) at he4\n    rw [hcolumns 4 (by omega),hW4,hq3,hql4] at he4\n    have hcoupled := growing_fifth_coupling j n\n      (DecimalDigits.carry q (K-4)) (DecimalDigits.carry q (K-5)) (q 4)\n      hj hn (by omega) (by omega) hq4bound hreverse he4\n    have hlower5 : DecimalDigits.carry q 5=DecimalDigits.carry q (K-4) := by\n      change SevenColumn.carry (q 4) (DecimalDigits.carry q 4)=_\n      rw [hql4]\n      exact hcoupled.2.2\n    exact Or.inr ⟨hc1,hm1,hKL,hprefix,hcoupled.1,\n      DecimalDigits.carry q (K-4),DecimalDigits.carry q (K-5),\n      by omega,by omega,hcoupled.2.1,hlower5,rfl,rfl,hreverse⟩\n\ntheorem bone_fifth_history_preserves_incoming\n    (t L j c n : Nat) (d : Nat → Nat)\n    (h : BOneFifthHistory t L j c n d) :\n    BOneIncomingHistory t L c d := by\n  obtain ⟨e,K,he,hK6,ht,hwidth,hcols,hmode⟩ := h\n  refine ⟨e,K,he,hK6,ht,hwidth,hcols,?_⟩\n  rcases hmode with ⟨hm0,hKL,hprefix,_hfifth⟩ | ⟨hc1,hm1,hKL,hprefix,_hfifth⟩\n  · exact Or.inl ⟨hm0,hKL,hprefix⟩\n  · exact Or.inr ⟨hc1,hm1,hKL,hprefix⟩\n\n#print axioms refine_c2_bone_fifth_history\n#print axioms bone_fifth_history_preserves_incoming\n\nend Actual196C2BOneFifthCoupling\n",
+  "current_complete_source": "import P196.Actual196C2BOneGrowingRestriction\n\n/-!\nFifth-column coupling for the SAME original C2 b-one predecessor.\nThe original j,c,n are retained. The growing mode forces the original n=1;\nthe nongrowing mode retains all original bits and fixes its fifth coefficient\nand the adjacent lower/reverse carries. Both old incoming modes remain.\nThe four private frame utilities are exact zero-credit copies from accepted\nb3e6cdb7999add576a7e9cc2e5cdb2c88e19bc73.\nThis source has not entered native verification.\n-/\nnamespace Actual196C2BOneFifthCoupling\n\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge\nopen CarryHistory SevenColumnProjection Direct196Overflow SevenColumn\nopen Actual196C2BOneGrowingRestriction\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 4000000\n\nprivate theorem prefix_four_frame\n    (q : Nat → Nat) (a b c d : Nat)\n    (hp : wordPrefix q 4 = [a,b,c,d]) :\n    q 2 = c ∧ q 3 = d ∧\n    DecimalDigits.carry q 3 =\n      SevenColumn.carry c (SevenColumn.carry b (SevenColumn.carry a 0)) ∧\n    DecimalDigits.carry q 4 =\n      SevenColumn.carry d\n        (SevenColumn.carry c (SevenColumn.carry b (SevenColumn.carry a 0))) := by\n  have h0 := congrArg (fun s : List Nat => s.getD 0 0) hp\n  have h1 := congrArg (fun s : List Nat => s.getD 1 0) hp\n  have h2 := congrArg (fun s : List Nat => s.getD 2 0) hp\n  have h3 := congrArg (fun s : List Nat => s.getD 3 0) hp\n  change q 0 = a at h0\n  change q 1 = b at h1\n  change q 2 = c at h2\n  change q 3 = d at h3\n  have hc3 : DecimalDigits.carry q 3 =\n      SevenColumn.carry c (SevenColumn.carry b (SevenColumn.carry a 0)) := by\n    change (q 2+(q 1+(q 0+0)/10)/10)/10 = _\n    rw [h0,h1,h2]\n    rfl\n  have hc4 : DecimalDigits.carry q 4 =\n      SevenColumn.carry d\n        (SevenColumn.carry c (SevenColumn.carry b (SevenColumn.carry a 0))) := by\n    change SevenColumn.carry (q 3) (DecimalDigits.carry q 3) = _\n    rw [h3,hc3]\n  exact ⟨h2,h3,hc3,hc4⟩\n\nprivate theorem reverse_frame (q : Nat → Nat) (K i : Nat)\n    (ha : Admissible K q) (hi : i < K) :\n    SevenColumn.carry (q i) (DecimalDigits.carry q (K-(i+1))) =\n      DecimalDigits.carry q (K-i) := by\n  have h := (folded_carry_transition q K i hi ha.2.2.2.1).2\n  rw [show K-1-i=K-(i+1) by omega] at h\n  exact h.symm\n\nprivate theorem growing_emission (q : Nat → Nat) (K i : Nat)\n    (ha : Admissible K q) (hi : i < K) (hpos : 0 < i)\n    (hg : DecimalDigits.carry q K = 1) :\n    nextColumns q K i =\n      SevenColumn.lowDigit (q i) (DecimalDigits.carry q i) +\n      SevenColumn.lowDigit (q (i-1)) (DecimalDigits.carry q (K-i)) := by\n  have he := folded_emission_overflow q K i hi hg\n  have hd := folded_delay_update q K (i-1) (by omega) ha.2.2.2.1\n  rw [show i-1+1=i by omega,show K-1-(i-1)=K-i by omega] at hd\n  rw [hd] at he\n  exact he\n\nprivate theorem nongrowing_emission (q : Nat → Nat) (K i : Nat)\n    (ha : Admissible K q) (hi : i < K)\n    (hn : DecimalDigits.carry q K = 0) :\n    nextColumns q K i =\n      SevenColumn.lowDigit (q i) (DecimalDigits.carry q i) +\n      SevenColumn.lowDigit (q i) (DecimalDigits.carry q (K-(i+1))) := by\n  have he := folded_emission_no_overflow q K i hi ha.2.2.2.1 hn\n  rw [show K-1-i=K-(i+1) by omega] at he\n  exact he\n\nprivate theorem lower_four_nongrowing (c : Nat) (hc : c<2) :\n    SevenColumn.carry (3+5*c) 0=0 := by\n  rcases (show c=0 ∨ c=1 by omega) with rfl | rfl <;> rfl\n\nprivate theorem nongrowing_fourth_reverse (c r : Nat)\n    (hc : c<2) (hr : r<2)\n    (he : 7+9*c=lowDigit (3+5*c) 0+lowDigit (3+5*c) r) :\n    r+c=1 := by\n  rcases (show c=0 ∨ c=1 by omega) with rfl | rfl\n  <;> simp only [SevenColumn.lowDigit] at he\n  <;> omega\n\nprivate theorem nongrowing_fifth_coupling (j c n r v A : Nat)\n    (hj : j<2) (hc : c<2) (hn : n<2) (hv : v<2) (hA : A<19)\n    (hrc : r+c=1) (hreverse : SevenColumn.carry A v=r)\n    (he : 2+j+9*n=lowDigit A 0+lowDigit A v) :\n    A+10*c=11+4*n+j*n ∧ SevenColumn.carry A 0+c=1 ∧\n      v+2*j*n=j+n := by\n  have _retained_hA := hA\n  rcases (show j=0 ∨ j=1 by omega) with rfl | rfl\n  <;> rcases (show c=0 ∨ c=1 by omega) with rfl | rfl\n  <;> rcases (show n=0 ∨ n=1 by omega) with rfl | rfl\n  <;> simp only [SevenColumn.carry,SevenColumn.lowDigit] at hreverse he ⊢\n  <;> omega\n\nprivate theorem growing_fifth_coupling (j n r v A : Nat)\n    (hj : j<2) (hn : n<2) (hr : r<2) (hv : v<2) (hA : A<19)\n    (hreverse : SevenColumn.carry A v=r)\n    (he : 2+j+9*n=lowDigit A 1+lowDigit 16 r) :\n    n=1 ∧ A=4+j+9*r ∧ SevenColumn.carry A 1=r := by\n  change (A+v)/10=r at hreverse\n  change 2+j+9*n=(A+1)%10+(16+r)%10 at he\n  have htail : (16+r)%10=6+r := by omega\n  rw [htail] at he\n  have hnOne : n=1 := by omega\n  have hAnine : A≠9 := by\n    intro h\n    rw [h,hnOne] at he\n    simp only [Nat.reduceAdd,Nat.reduceMul,Nat.reduceMod,Nat.zero_add] at he\n    omega\n  have hAvalue : A=4+j+9*r := by\n    rcases (show r=0 ∨ r=1 by omega) with hrZero | hrOne\n    · rw [hrZero] at hreverse\n      have hAsmall : A<10 := by omega\n      have hsumSmall : A+1<10 := by omega\n      have hmod : (A+1)%10=A+1 := Nat.mod_eq_of_lt hsumSmall\n      rw [hmod] at he\n      omega\n    · rw [hrOne] at hreverse\n      have hAlarge : 10≤A := by omega\n      have hmod : (A+1)%10=A-9 := by omega\n      rw [hmod] at he\n      omega\n  refine ⟨hnOne,hAvalue,?_⟩\n  change (A+1)/10=r\n  rw [hAvalue]\n  rcases (show j=0 ∨ j=1 by omega) with rfl | rfl\n  <;> rcases (show r=0 ∨ r=1 by omega) with rfl | rfl\n  <;> rfl\n\ndef BOneNongrowingFifthFrame (j c n K : Nat) (q : Nat → Nat) : Prop :=\n  DecimalDigits.carry q (K-4)+c=1 ∧\n    q 4+10*c=11+4*n+j*n ∧\n    DecimalDigits.carry q 5+c=1 ∧\n    DecimalDigits.carry q (K-5)+2*j*n=j+n\n\ndef BOneGrowingFifthFrame (j n K : Nat) (q : Nat → Nat) : Prop :=\n  n=1 ∧ ∃ u v, u<2 ∧ v<2 ∧\n    q 4=4+j+9*u ∧ DecimalDigits.carry q 5=u ∧\n    DecimalDigits.carry q (K-4)=u ∧ DecimalDigits.carry q (K-5)=v ∧\n    SevenColumn.carry (q 4) v=u\n\ndef BOneFifthHistory (t L j c n : Nat) (d : Nat → Nat) : Prop :=\n  ∃ e K, Canonical (orbit 196 (t-1)) e K ∧\n    6≤K ∧ t-1<t ∧\n    nextWidth (columnSum e K) K=L ∧\n    (∀ i, i<L → nextColumns (columnSum e K) K i=columnSum d L i) ∧\n    ((DecimalDigits.carry (columnSum e K) K=0 ∧ K=L ∧\n      wordPrefix (columnSum e K) 4=[5,2,7,3+5*c] ∧\n      BOneNongrowingFifthFrame j c n K (columnSum e K)) ∨\n     (c=1 ∧ DecimalDigits.carry (columnSum e K) K=1 ∧ K+1=L ∧\n      wordPrefix (columnSum e K) 4=[9,14,18,16] ∧\n      BOneGrowingFifthFrame j n K (columnSum e K)))\n\ntheorem refine_c2_bone_fifth_history\n    (t L j c n : Nat) (d : Nat → Nat)\n    (hj : j<2) (hc : c<2) (hn : n<2)\n    (hp : wordPrefix (columnSum d L) 5=[10,4,14,7+9*c,2+j+9*n])\n    (old : BOneIncomingHistory t L c d) :\n    BOneFifthHistory t L j c n d := by\n  obtain ⟨e,K,he,hK6,ht,hwidth,hcols,hmode⟩ := old\n  let q := columnSum e K\n  have ha : Admissible K q := canonical_admissible _ _ _ he\n  have hcolumns : ∀ i, i<L → nextColumns q K i=columnSum d L i := hcols\n  have hW3 : columnSum d L 3=7+9*c :=\n    congrArg (fun s : List Nat => s.getD 3 0) hp\n  have hW4 : columnSum d L 4=2+j+9*n :=\n    congrArg (fun s : List Nat => s.getD 4 0) hp\n  have hr4bit := DecimalDigits.carry_bounded q K ha.2.2.1 (K-4) (by omega)\n  have hr5bit := DecimalDigits.carry_bounded q K ha.2.2.1 (K-5) (by omega)\n  have hq4bound : q 4<19 := by\n    have h := ha.2.2.1 4 (by omega)\n    omega\n  have hreverse := reverse_frame q K 4 ha (by omega)\n  change SevenColumn.carry (q 4) (DecimalDigits.carry q (K-5))=\n    DecimalDigits.carry q (K-4) at hreverse\n  refine ⟨e,K,he,hK6,ht,hwidth,hcols,?_⟩\n  rcases hmode with ⟨hm0,hKL,hprefix⟩ | ⟨hc1,hm1,hKL,hprefix⟩\n  · have hf := prefix_four_frame q 5 2 7 (3+5*c) hprefix\n    have hq3 : q 3=3+5*c := hf.2.1\n    have hql3 : DecimalDigits.carry q 3=0 := hf.2.2.1\n    have hql4 : DecimalDigits.carry q 4=0 :=\n      hf.2.2.2.trans (lower_four_nongrowing c hc)\n    have he3 := nongrowing_emission q K 3 ha (by omega) hm0\n    change nextColumns q K 3=\n      lowDigit (q 3) (DecimalDigits.carry q 3)+\n        lowDigit (q 3) (DecimalDigits.carry q (K-4)) at he3\n    rw [hcolumns 3 (by omega),hW3,hq3,hql3] at he3\n    have hrc := nongrowing_fourth_reverse c\n      (DecimalDigits.carry q (K-4)) hc (by omega) he3\n    have he4 := nongrowing_emission q K 4 ha (by omega) hm0\n    change nextColumns q K 4=\n      lowDigit (q 4) (DecimalDigits.carry q 4)+\n        lowDigit (q 4) (DecimalDigits.carry q (K-5)) at he4\n    rw [hcolumns 4 (by omega),hW4,hql4] at he4\n    have hcoupled := nongrowing_fifth_coupling j c n\n      (DecimalDigits.carry q (K-4)) (DecimalDigits.carry q (K-5)) (q 4)\n      hj hc hn (by omega) hq4bound hrc hreverse he4\n    have hlower5 : DecimalDigits.carry q 5+c=1 := by\n      change SevenColumn.carry (q 4) (DecimalDigits.carry q 4)+c=1\n      rw [hql4]\n      exact hcoupled.2.1\n    exact Or.inl ⟨hm0,hKL,hprefix,hrc,hcoupled.1,hlower5,hcoupled.2.2⟩\n  · have hf := prefix_four_frame q 9 14 18 16 hprefix\n    have hq3 : q 3=16 := hf.2.1\n    have hql4 : DecimalDigits.carry q 4=1 := hf.2.2.2\n    have he4 := growing_emission q K 4 ha (by omega) (by decide) hm1\n    change nextColumns q K 4=\n      lowDigit (q 4) (DecimalDigits.carry q 4)+\n        lowDigit (q 3) (DecimalDigits.carry q (K-4)) at he4\n    rw [hcolumns 4 (by omega),hW4,hq3,hql4] at he4\n    have hcoupled := growing_fifth_coupling j n\n      (DecimalDigits.carry q (K-4)) (DecimalDigits.carry q (K-5)) (q 4)\n      hj hn (by omega) (by omega) hq4bound hreverse he4\n    have hlower5 : DecimalDigits.carry q 5=DecimalDigits.carry q (K-4) := by\n      change SevenColumn.carry (q 4) (DecimalDigits.carry q 4)=_\n      rw [hql4]\n      exact hcoupled.2.2\n    exact Or.inr ⟨hc1,hm1,hKL,hprefix,hcoupled.1,\n      DecimalDigits.carry q (K-4),DecimalDigits.carry q (K-5),\n      by omega,by omega,hcoupled.2.1,hlower5,rfl,rfl,hreverse⟩\n\ntheorem bone_fifth_history_preserves_incoming\n    (t L j c n : Nat) (d : Nat → Nat)\n    (h : BOneFifthHistory t L j c n d) :\n    BOneIncomingHistory t L c d := by\n  obtain ⟨e,K,he,hK6,ht,hwidth,hcols,hmode⟩ := h\n  refine ⟨e,K,he,hK6,ht,hwidth,hcols,?_⟩\n  rcases hmode with ⟨hm0,hKL,hprefix,_hfifth⟩ | ⟨hc1,hm1,hKL,hprefix,_hfifth⟩\n  · exact Or.inl ⟨hm0,hKL,hprefix⟩\n  · exact Or.inr ⟨hc1,hm1,hKL,hprefix⟩\n\n#print axioms refine_c2_bone_fifth_history\n#print axioms bone_fifth_history_preserves_incoming\n\nend Actual196C2BOneFifthCoupling\n",
+  "hunks": [
+    {
+      "label": "retain_existing_ng_bound_for_strict_linter",
+      "before": "      v+2*j*n=j+n := by\n  rcases (show j=0 ∨ j=1 by omega) with rfl | rfl",
+      "after": "      v+2*j*n=j+n := by\n  have _retained_hA := hA\n  rcases (show j=0 ∨ j=1 by omega) with rfl | rfl",
+      "old_start_utf16": 3942,
+      "current_start_utf16": 3942
+    },
+    {
+      "label": "explicit_growing_remainder_then_literal_carry",
+      "before": "    n=1 ∧ A=4+j+9*r ∧ SevenColumn.carry A 1=r := by\n  rcases (show j=0 ∨ j=1 by omega) with rfl | rfl\n  <;> rcases (show n=0 ∨ n=1 by omega) with rfl | rfl\n  <;> rcases (show r=0 ∨ r=1 by omega) with rfl | rfl\n  <;> simp only [SevenColumn.carry,SevenColumn.lowDigit] at hreverse he ⊢\n  <;> omega",
+      "after": "    n=1 ∧ A=4+j+9*r ∧ SevenColumn.carry A 1=r := by\n  change (A+v)/10=r at hreverse\n  change 2+j+9*n=(A+1)%10+(16+r)%10 at he\n  have htail : (16+r)%10=6+r := by omega\n  rw [htail] at he\n  have hnOne : n=1 := by omega\n  have hAnine : A≠9 := by\n    intro h\n    rw [h,hnOne] at he\n    simp only [Nat.reduceAdd,Nat.reduceMul,Nat.reduceMod,Nat.zero_add] at he\n    omega\n  have hAvalue : A=4+j+9*r := by\n    rcases (show r=0 ∨ r=1 by omega) with hrZero | hrOne\n    · rw [hrZero] at hreverse\n      have hAsmall : A<10 := by omega\n      have hsumSmall : A+1<10 := by omega\n      have hmod : (A+1)%10=A+1 := Nat.mod_eq_of_lt hsumSmall\n      rw [hmod] at he\n      omega\n    · rw [hrOne] at hreverse\n      have hAlarge : 10≤A := by omega\n      have hmod : (A+1)%10=A-9 := by omega\n      rw [hmod] at he\n      omega\n  refine ⟨hnOne,hAvalue,?_⟩\n  change (A+1)/10=r\n  rw [hAvalue]\n  rcases (show j=0 ∨ j=1 by omega) with rfl | rfl\n  <;> rcases (show r=0 ∨ r=1 by omega) with rfl | rfl\n  <;> rfl",
+      "old_start_utf16": 4417,
+      "current_start_utf16": 4443
+    }
+  ],
+  "unchanged_header_count": 13,
+  "unchanged_other_complete_declarations": 11,
+  "unchanged_public_theorem_bodies": 2,
+  "original_failure": {
+    "original_source": {
+      "blob": "2f63e9ad0e0ae9bb0ad66d64892de8ce31e34806",
+      "sha256": "b2788486521dd06e4d314e15c9320b48626c58962a777feb3aac6cc10daae980",
+      "bytes": 9732
+    },
+    "original_configuration": {
+      "blob": "59ff7c31778868be50501ce096ab7bfc46ffeae6",
+      "sha256": "7a3d2f5479a64bc39747a760fdbf70f4403d75dbcbeff3835083c36e0df3b1ae",
+      "bytes": 1224720
+    },
+    "run_id": 52741626222,
+    "commit": "c03e7e12e5ac7b624d07b5322a7eef7693a22490",
+    "status": "FAILED_STRICT",
+    "strict_builds": 1,
+    "official_replays": 0,
+    "imported_audits": 0,
+    "strict_log": {
+      "blob": "b1d9711c7747d1ee056d06b03f83b607ae0b00ac",
+      "sha256": "c5e077960abef3e1bf97c1ae6a64c92c2cc350cdcdacf67cd016e0a9e183e2eb",
+      "bytes": 2099
+    },
+    "complete_strict_log": "/home/runner/work/_temp/p196-2fda-native162/candidates/cap-c2-bone-fifth-coupling/P196/Actual196C2BOneFifthCoupling.lean:95:49: error: unused variable `hA`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`\n/home/runner/work/_temp/p196-2fda-native162/candidates/cap-c2-bone-fifth-coupling/P196/Actual196C2BOneFifthCoupling.lean:115:6: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  0 ≤ a ≤ 1\n  -4 ≤ a + 10*b ≤ 5\nwhere\n a := ↑v\n b := ↑(A + 1) / 10\n/home/runner/work/_temp/p196-2fda-native162/candidates/cap-c2-bone-fifth-coupling/P196/Actual196C2BOneFifthCoupling.lean:115:6: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  0 ≤ a ≤ 1\n  7 ≤ a + 10*b ≤ 16\nwhere\n a := ↑v\n b := ↑(A + 1) / 10\n/home/runner/work/_temp/p196-2fda-native162/candidates/cap-c2-bone-fifth-coupling/P196/Actual196C2BOneFifthCoupling.lean:115:6: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  0 ≤ a ≤ 1\n  -5 ≤ a + 10*b ≤ 4\nwhere\n a := ↑v\n b := ↑(A + 1) / 10\n/home/runner/work/_temp/p196-2fda-native162/candidates/cap-c2-bone-fifth-coupling/P196/Actual196C2BOneFifthCoupling.lean:115:6: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  0 ≤ a ≤ 1\n  6 ≤ a + 10*b ≤ 15\nwhere\n a := ↑v\n b := ↑(A + 1) / 10\n'Actual196C2BOneFifthCoupling.refine_c2_bone_fifth_history' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n'Actual196C2BOneFifthCoupling.bone_fifth_history_preserves_incoming' does not depend on any axioms\ncumulative profiling times:\n\tattribute application 0.0817ms\n\telaboration 137ms\n\tfix level params 1.02ms\n\timport 139ms\n\tinitialization 40.8ms\n\tinstantiate metavars 24.6ms\n\tinterpretation 3.28ms\n\tlinting 11.9ms\n\tparsing 21.3ms\n\tprocess pre-definitions 4.26ms\n\tshare common exprs 4.8ms\n\tsimp 78.6ms\n\ttactic execution 1.04s\n\ttype checking 1.36s\n\ttypeclass inference 377ms\n",
+    "original_result_pin": null,
+    "result_custody": "Root reported the measured083 failure and is publishing its original result; no result identity is invented.",
+    "old_frozen_target": {
+      "key": "cap-c2-bone-fifth-coupling",
+      "module": "P196.Actual196C2BOneFifthCoupling",
+      "namespace": "Actual196C2BOneFifthCoupling",
+      "source": {
+        "blob": "2f63e9ad0e0ae9bb0ad66d64892de8ce31e34806",
+        "sha256": "b2788486521dd06e4d314e15c9320b48626c58962a777feb3aac6cc10daae980",
+        "bytes": 9732
+      },
+      "imports": [
+        "P196.Actual196C2BOneGrowingRestriction"
+      ],
+      "endpoints": [
+        "Actual196C2BOneFifthCoupling.refine_c2_bone_fifth_history",
+        "Actual196C2BOneFifthCoupling.bone_fifth_history_preserves_incoming"
+      ],
+      "ordered_public_endpoints": [
+        "Actual196C2BOneFifthCoupling.refine_c2_bone_fifth_history",
+        "Actual196C2BOneFifthCoupling.bone_fifth_history_preserves_incoming"
+      ],
+      "ordered_audit_endpoints": [
+        "Actual196C2BOneFifthCoupling.refine_c2_bone_fifth_history",
+        "Actual196C2BOneFifthCoupling.bone_fifth_history_preserves_incoming"
+      ],
+      "native_status": "NEVER_STARTED",
+      "current_source_invocations": 0,
+      "prior_source_invocation_count": 0,
+      "prior_native_calls": 0,
+      "expected_object": null,
+      "technical_target": false,
+      "source_peer_status": "CLOSED_CURRENT_SOURCE_API_NATIVE_PENDING",
+      "independent_source_peer": {
+        "blob": "15498c7b532d93fe2c2f9f449837a00c6886c1e7",
+        "sha256": "45c0cb95797824b04416abdc21e3aa87819f095fcd60d5054f3f658498bc935a",
+        "bytes": 74947
+      },
+      "historical_target_metadata": {
+        "key": "cap-c2-bone-fifth-coupling",
+        "module": "P196.Actual196C2BOneFifthCoupling",
+        "namespace": "Actual196C2BOneFifthCoupling",
+        "source": {
+          "blob": "2f63e9ad0e0ae9bb0ad66d64892de8ce31e34806",
+          "sha256": "b2788486521dd06e4d314e15c9320b48626c58962a777feb3aac6cc10daae980",
+          "bytes": 9732
+        },
+        "imports": [
+          "P196.Actual196C2BOneGrowingRestriction"
+        ],
+        "endpoints": [
+          "Actual196C2BOneFifthCoupling.refine_c2_bone_fifth_history",
+          "Actual196C2BOneFifthCoupling.bone_fifth_history_preserves_incoming"
+        ],
+        "ordered_public_endpoints": [
+          "Actual196C2BOneFifthCoupling.refine_c2_bone_fifth_history",
+          "Actual196C2BOneFifthCoupling.bone_fifth_history_preserves_incoming"
+        ],
+        "ordered_audit_endpoints": [
+          "Actual196C2BOneFifthCoupling.refine_c2_bone_fifth_history",
+          "Actual196C2BOneFifthCoupling.bone_fifth_history_preserves_incoming"
+        ],
+        "native_status": "NEVER_STARTED",
+        "current_source_invocations": 0,
+        "prior_source_invocation_count": 0,
+        "prior_native_calls": 0,
+        "expected_object": null,
+        "technical_target": false,
+        "source_peer_status": "CLOSED_CURRENT_SOURCE_API_NATIVE_PENDING",
+        "independent_source_peer": {
+          "blob": "15498c7b532d93fe2c2f9f449837a00c6886c1e7",
+          "sha256": "45c0cb95797824b04416abdc21e3aa87819f095fcd60d5054f3f658498bc935a",
+          "bytes": 74947
+        },
+        "historical_target_metadata": {
+          "module": "P196.Actual196C2BOneFifthCoupling",
+          "source": {
+            "blob": "2f63e9ad0e0ae9bb0ad66d64892de8ce31e34806",
+            "sha256": "b2788486521dd06e4d314e15c9320b48626c58962a777feb3aac6cc10daae980",
+            "bytes": 9732
+          },
+          "imports": [
+            "P196.Actual196C2BOneGrowingRestriction"
+          ],
+          "ordered_public_endpoints": [
+            "Actual196C2BOneFifthCoupling.refine_c2_bone_fifth_history",
+            "Actual196C2BOneFifthCoupling.bone_fifth_history_preserves_incoming"
+          ],
+          "complete_endpoint_headers": [
+            {
+              "name": "Actual196C2BOneFifthCoupling.refine_c2_bone_fifth_history",
+              "header": "theorem refine_c2_bone_fifth_history\n    (t L j c n : Nat) (d : Nat → Nat)\n    (hj : j<2) (hc : c<2) (hn : n<2)\n    (hp : wordPrefix (columnSum d L) 5=[10,4,14,7+9*c,2+j+9*n])\n    (old : BOneIncomingHistory t L c d) :\n    BOneFifthHistory t L j c n d",
+              "header_pin": {
+                "blob": "3a84e1034046a0e59c3cc8595388e3416f50aa43",
+                "sha256": "dd52966998fe26e387726dbca427d5291f412c96b33a832e6b909cacb92b549c",
+                "bytes": 252
+              }
+            },
+            {
+              "name": "Actual196C2BOneFifthCoupling.bone_fifth_history_preserves_incoming",
+              "header": "theorem bone_fifth_history_preserves_incoming\n    (t L j c n : Nat) (d : Nat → Nat)\n    (h : BOneFifthHistory t L j c n d) :\n    BOneIncomingHistory t L c d",
+              "header_pin": {
+                "blob": "9132c9680298fc488dc89d22d929f936c36330ae",
+                "sha256": "2fa1a43218203244d07e64ccc87ea1775d647a7a61d6691c5e17dec9eaa55940",
+                "bytes": 158
+              }
+            }
+          ],
+          "status": "EXISTING_SOURCE_ONLY_PENDING; NOT_ACCEPTED_IN_ROOT454",
+          "source_api_peer": {
+            "review": "15498c7b532d93fe2c2f9f449837a00c6886c1e7",
+            "index": "8fc76878ac2f11012beb37264e59f7b5d4b227cb",
+            "status": "PREVIOUS_CLOSED_SOURCE_API"
+          }
+        }
+      },
+      "current_operation_native_entries": 0,
+      "current_import_bindings": [
+        {
+          "module": "P196.Actual196C2BOneGrowingRestriction",
+          "source": {
+            "blob": "b3e6cdb7999add576a7e9cc2e5cdb2c88e19bc73",
+            "sha256": "1ba967134656f7de8cb274854c18eed762fc38eda20419e001fccabe02c62be4",
+            "bytes": 15963
+          },
+          "object": {
+            "blob": "cd3c2a2e3785a26107527fc585c575d0e487a4f3",
+            "sha256": "7386ca1c2191e984799ea556eb1141030087b9c1e83aa65c65f166685ca0fe28",
+            "bytes": 827464
+          },
+          "kind": "ACCEPTED_PARENT_REUSE"
+        }
+      ]
+    },
+    "current_source_native_entries": 0
+  },
+  "qualification": "Exactly two private proof-body changes. The nongrowing proof explicitly retains its existing unused bound. The growing proof derives the existing fifth coefficient from the exact remainder, excludes A=9 using its existing equation, then rewrites A before the four literal final carry cases. Every original declaration header and exported hypothesis remains unchanged.",
+  "operations": {
+    "native": 0,
+    "arithmetic_census": 0,
+    "provider_replay": 0,
+    "codec": 0,
+    "refs": 0
+  }
+}
