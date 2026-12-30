@@ -1,0 +1,22 @@
+(function(A,U){
+const checks=[];function check(id,pass,detail){checks.push({id,pass:!!pass,detail});if(!pass)throw Error(id);}
+const C=A.complete_inputs,S=C.incoming_source.raw,H=C.history_source.raw;
+for(const [name,v]of Object.entries(C))check("pin-"+name,U.git(v.raw)===v.pin.blob&&U.bytes(v.raw)===v.pin.bytes&&U.sha256(v.raw)===v.pin.sha256,{blob:v.pin.blob,bytes:v.pin.bytes});
+check("corrected-common",C.common_source.pin.blob==="8409f295c21c9647e619c0d5c20eb04d8fbec5c8",null);
+const norm=s=>s.replace(/\s+/g," ").trim();
+for(const [i,p]of A.public_contracts.entries()){const src=i===0?S:H,aud=i===0?C.incoming_audit.raw:C.history_audit.raw;check("public-full-"+p.declaration,src.includes(p.whole_public_proof_raw)&&src.includes(p.full_type+" := by"),p.explicit_inputs);check("predicate-"+p.predicate_name,src.includes(p.predicate_raw),null);check("audit-whole-"+p.declaration,aud===p.whole_audit_raw,null);check("audit-type-"+p.declaration,norm(aud).includes(norm(p.full_type.replace("theorem "+p.declaration,"example"))+" :="),null);check("audit-axioms-"+p.declaration,aud.includes("#print axioms "+p.declaration),null);}
+for(const x of A.owning_declarations)check("owner-"+x.name,C[x.owner].raw.includes(x.header),C[x.owner].pin.blob);
+for(const x of A.private_adapter_conservation)check("adapter-"+x.name,S.includes(x.raw)&&Object.values(C).some(v=>v.pin.blob===x.donor.blob&&v.raw.includes(x.raw))&&U.git(x.raw)===x.pin.blob&&U.bytes(x.raw)===x.pin.bytes&&U.sha256(x.raw)===x.pin.sha256,x.pin);
+check("common-whole-residual",C.common_source.raw.includes(A.whole_corrected_residual_predicate),null);
+check("whole-same-stored-body",C.common_source.raw.includes(A.whole_stored_body)&&H.includes(A.whole_stored_body),null);
+check("exact-full-counts",U.eq(A.public_contracts.map(x=>x.explicit_inputs),[8,7]),null);
+check("age-before-selection",S.indexOf("have age :=")<S.indexOf("previous_columns t L d age canD"),null);
+check("one-new-predecessor",S.split("previous_columns t L d age canD").length===2,null);
+check("incoming-prefix",S.includes("wordPrefix (columnSum e K) 4 = [6,9,9,7+h]"),null);
+check("width-zero-arm-only",S.includes("(h = 0 → 8 ≤ L)")&&S.includes("K = L ∧ 7 ≤ K"),null);
+check("same-g-p-q",H.includes("⟨data,g,p,q,LG,LP,LQ,A,B,C,complete,?_⟩"),null);
+check("guard-not-unproved-premise",H.includes("(a*b*C ≠ 0 → HighEvenIncomingData (t-3) LQ h q)")&&A.public_contracts[1].explicit_inputs===7,null);
+check("both-later-cells",S.includes("(i = 4 ∨ i = 5)")&&S.includes("(K-(i+1))"),null);
+for(const [name,raw]of [["incoming",S],["history",H]]){const clean=raw.replace(/\/\*[\s\S]*?\*\//g,"").replace(/--[^\n]*/g,"");check("no-proof-escape-"+name,!/\b(sorry|admit|axiom|native_decide)\b/.test(clean),null);check("no-retired-producer-"+name,!clean.includes("actual_common_older_history"),null);}
+return {schema:"p196.root94.common111-independent-source-checks.v1",status:"PASS",check_count:checks.length,checks,source:[C.incoming_source.pin,C.history_source.pin],audit:[C.incoming_audit.pin,C.history_audit.pin],native_status:"SOURCE_ONLY_NOT_RUN"};
+})

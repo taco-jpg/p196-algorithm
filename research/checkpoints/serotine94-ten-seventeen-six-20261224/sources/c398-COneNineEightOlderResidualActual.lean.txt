@@ -1,0 +1,214 @@
+import P196.Direct196Nongrowth.COneNineCommonResidualBridge
+import P196.Direct196Nongrowth.COneNineEightOlderBitCut
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Actual-row consumer of the corrected common residual history.
+When a=b=1, the four bit restrictions follow directly from the input bits.
+Otherwise a*b=0 restores the strong carrier for the existing scalar cut.
+The whole residual carrier, SAME canonical f, and selected sixth are retained.
+The unresolved actual111 family is not excluded or turned into a premise.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+  NormalizationBridge P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineCommonOlderHistory
+  Direct196Nongrowth.COneNineCommonResidualBridge
+  Direct196Nongrowth.COneNineEightOlderBitCut
+
+namespace Direct196Nongrowth.COneNineEightOlderResidualActual
+
+private theorem bit_cases (x : Nat) (bound : x ≤ 1) : x = 0 ∨ x = 1 := by
+  omega
+
+private theorem family_low_four
+    (F : Nat → Nat) (a b h : Nat)
+    (aBit : a ≤ 1) (bBit : b ≤ 1) (hBit : h ≤ 1)
+    (f0 : F 0 = 14) (f1 : F 1 = 2+9*a)
+    (f2 : F 2 = 8+9*b) (f3 : F 3 = 1+9*h) :
+    carry F 4 = h := by
+  rcases bit_cases a aBit with rfl | rfl <;>
+    rcases bit_cases b bBit with rfl | rfl <;>
+    rcases bit_cases h hBit with rfl | rfl <;>
+    simp [carry,f0,f1,f2,f3]
+
+private theorem family_low_five
+    (F : Nat → Nat) (h j : Nat) (hBit : h ≤ 1) (jBit : j ≤ 1)
+    (lowFour : carry F 4 = h) (f4 : F 4 = 2+9*j) :
+    carry F 5 = j := by
+  have step : carry F 5 = (F 4 + carry F 4)/10 := rfl
+  rw [lowFour,f4] at step
+  rcases bit_cases h hBit with rfl | rfl <;>
+    rcases bit_cases j jBit with rfl | rfl <;>
+    simpa only [Nat.reduceMul,Nat.reduceAdd,Nat.reduceDiv] using step
+
+private theorem fourteen_grows
+    (F : Nat → Nat) (L : Nat) (ad : Admissible L F)
+    (f0 : F 0 = 14) : carry F L = 1 := by
+  have high := (folded_carry_transition F L 0 ad.1 ad.2.2.2.1).2
+  have bit := carry_bounded F L ad.2.2.1 (L-1) (Nat.sub_le _ _)
+  simp only [Nat.sub_zero,f0] at high
+  omega
+
+private theorem next_sixth
+    (F : Nat → Nat) (L j : Nat) (ad : Admissible L F)
+    (fit : 7 ≤ L) (mode : carry F L = 1)
+    (f4 : F 4 = 2+9*j) (lowFive : carry F 5 = j) :
+    nextColumns F L 5 =
+      (F 5+j)%10 + (2+9*j+carry F (L-5))%10 := by
+  have fitFive : 5 < L := Nat.lt_of_lt_of_le (by decide) fit
+  have fitFour : 4 < L := Nat.lt_of_lt_of_le (by decide) fit
+  have delayed := folded_delay_update F L 4 fitFour ad.2.2.2.1
+  have index : L-1-4 = L-5 := by omega
+  simp only [Nat.reduceAdd,index,f4] at delayed
+  rw [folded_emission_overflow F L 5 fitFive mode,lowFive,delayed]
+
+def EightOlderResidualRestrictedData
+    (t LF a b h j : Nat) (f : Nat → Nat) : Prop :=
+  CommonOlderResidualData t LF a b h f ∧ j ≤ 1 ∧
+  wordPrefix (columnSum f LF) 5 = [14,2+9*a,8+9*b,1+9*h,2+9*j] ∧
+  (nextColumns (columnSum f LF) LF 5 = 11 ∨
+    nextColumns (columnSum f LF) LF 5 = 12) ∧
+  h ≤ a ∧ h ≤ b ∧ j ≤ a ∧ j ≤ b
+
+theorem actual_common_eight_older_residual_bits
+    (t LF a b h j : Nat) (f : Nat → Nat) (fitF : 7 ≤ LF)
+    (aBit : a ≤ 1) (bBit : b ≤ 1) (hBit : h ≤ 1) (jBit : j ≤ 1)
+    (canF : Canonical (orbit 196 t) f LF)
+    (frontF : wordPrefix (columnSum f LF) 5 =
+      [14,2+9*a,8+9*b,1+9*h,2+9*j])
+    (selected : nextColumns (columnSum f LF) LF 5 = 11 ∨
+      nextColumns (columnSum f LF) LF 5 = 12) :
+    EightOlderResidualRestrictedData t LF a b h j f := by
+  let F := columnSum f LF
+  have adF : Admissible LF F := canonical_admissible _ _ _ canF
+  have f0 : F 0 = 14 := congrArg (fun xs : List Nat => xs.getD 0 0) frontF
+  have f1 : F 1 = 2+9*a := congrArg (fun xs : List Nat => xs.getD 1 0) frontF
+  have f2 : F 2 = 8+9*b := congrArg (fun xs : List Nat => xs.getD 2 0) frontF
+  have f3 : F 3 = 1+9*h := congrArg (fun xs : List Nat => xs.getD 3 0) frontF
+  have f4 : F 4 = 2+9*j := congrArg (fun xs : List Nat => xs.getD 4 0) frontF
+  have frontFour : wordPrefix F 4 = [14,2+9*a,8+9*b,1+9*h] := by
+    change [F 0,F 1,F 2,F 3] = _
+    rw [f0,f1,f2,f3]
+  have residual := actual_common_older_residual_history
+    t LF a b h f fitF aBit bBit hBit canF frontFour
+  have retained := residual
+  by_cases both : a = 1 ∧ b = 1
+  · have onea : a = 1 := both.1
+    have oneb : b = 1 := both.2
+    exact ⟨retained,jBit,frontF,selected,
+      by omega, by omega, by omega, by omega⟩
+  · have zeroAB : a*b = 0 := by
+      rcases bit_cases a aBit with zeroA | oneA
+      · simp only [zeroA,Nat.zero_mul]
+      · have notOneB : b ≠ 1 := fun oneB => both ⟨oneA,oneB⟩
+        have zeroB : b = 0 := by omega
+        simp only [zeroB,Nat.mul_zero]
+    have older := common_residual_of_zero_product t LF a b h f residual zeroAB
+    rcases older with
+      ⟨_fitF,_a,_b,_h,_canF,_frontF,_age,cutBH,
+        g,p,q,LG,LP,LQ,A,B,C,canG,canP,canQ,widthG,widthP,widthQ,fitQ,
+        adG,adP,adQ,edgeGF,edgePG,edgeQP,zeroG,zeroP,oneQ,
+        frontG,frontP,frontQ,aCarry,bCarry,cCarry,aLe,abLe,abcZero,
+        lowOneG,lowTwoG,lowThreeG,lowFourG,
+        farOneG,farTwoG,farThreeG,farFourG,
+        lowOneP,lowTwoP,lowThreeP,lowFourP,
+        farOneP,farTwoP,farThreeP,farFourP,
+        lowOneQ,lowTwoQ,lowThreeQ,lowFourQ,farOneQ,farTwoQ,farThreeQ,
+        portsF,portsG,portsP,portsQ,columns⟩
+    let G := columnSum g LG
+    let P := columnSum p LP
+    let Q := columnSum q LQ
+    have fitG : 7 ≤ LG := by simpa only [widthG] using fitF
+    have fitP : 7 ≤ LP := by simpa only [widthP] using fitF
+    rcases portsF with
+      ⟨_fLow4Bit,_fLow5Bit,_fLow6Bit,_fFar4Bit,fFar5Bit,fFar6Bit,
+        _fLow5,_fLow6,_fHigh5,fHigh6⟩
+    rcases portsG with
+      ⟨_gLow4Bit,_gLow5Bit,_gLow6Bit,_gFar4Bit,gFar5Bit,gFar6Bit,
+        gLow5,_gLow6,gHigh5,gHigh6⟩
+    rcases portsP with
+      ⟨_pLow4Bit,_pLow5Bit,_pLow6Bit,_pFar4Bit,pFar5Bit,pFar6Bit,
+        pLow5,_pLow6,pHigh5,pHigh6⟩
+    rcases portsQ with
+      ⟨_qLow4Bit,_qLow5Bit,_qLow6Bit,qFar4Bit,qFar5Bit,qFar6Bit,
+        qLow5,_qLow6,qHigh5,qHigh6⟩
+
+    have q3 : Q 3 = 5-3*a+3*b+(3-a)*h+9*C :=
+      congrArg (fun xs : List Nat => xs.getD 3 0) frontQ
+    have lowFourF : carry F 4 = h :=
+      family_low_four F a b h aBit bBit hBit f0 f1 f2 f3
+    have lowFiveF : carry F 5 = j :=
+      family_low_five F h j hBit jBit lowFourF f4
+    have modeF : carry F LF = 1 := fourteen_grows F LF adF f0
+    have nextOutput := next_sixth F LF j adF fitF modeF f4 lowFiveF
+    have farG : carry G (LG-4) = (if h = 0 then 1-a else a) := by
+      rw [farFourG]
+      rcases bit_cases h hBit with rfl | rfl <;> simp
+    have fifth := columns 4 (Or.inl rfl)
+    have sixth := columns 5 (Or.inr rfl)
+    have highG :
+        (if h = 0 then 1-a else a) = (G 4+carry G (LG-5))/10 := by
+      simpa only [farG] using gHigh5
+    have emitF :
+        2+9*j = (G 4+b)%10 + (G 4+carry G (LG-5))%10 := by
+      simpa only [Nat.reduceAdd,f4,lowFourG] using fifth.1
+    have highP : 1-h+a*h = (P 4+carry P (LP-5))/10 := by
+      simpa only [farFourP] using pHigh5
+    have emitG : G 4 = (P 4+1)%10 + (P 4+carry P (LP-5))%10 := by
+      simpa only [Nat.reduceAdd,lowFourP] using fifth.2.1
+    have emitP :
+        P 4 = (Q 4+C)%10 +
+          (5-3*a+3*b+(3-a)*h+9*C+carry Q (LQ-4))%10 := by
+      simpa only [Nat.reduceAdd,Nat.reduceSub,lowFourQ,q3] using fifth.2.2
+    have lowFiveG : carry G 5 = (G 4+b)/10 := by
+      simpa only [lowFourG] using gLow5
+    have lowFiveP : carry P 5 = (P 4+1)/10 := by
+      simpa only [lowFourP] using pLow5
+    have lowFiveQ : carry Q 5 = (Q 4+C)/10 := by
+      simpa only [lowFourQ] using qLow5
+    have emitSixG :
+        G 5 = (P 5+(P 4+1)/10)%10 + (P 5+carry P (LP-6))%10 := by
+      simpa only [Nat.reduceAdd,lowFiveP] using sixth.2.1
+    have emitSixF :
+        F 5 = (G 5+(G 4+b)/10)%10 + (G 5+carry G (LG-6))%10 := by
+      simpa only [Nat.reduceAdd,lowFiveG] using sixth.1
+    have emitSixP :
+        P 5 = (Q 5+(Q 4+C)/10)%10 + (Q 4+carry Q (LQ-5))%10 := by
+      simpa only [Nat.reduceAdd,Nat.reduceSub,lowFiveQ] using sixth.2.2
+    have boundNext : nextColumns F LF 5 ≤ 18 := by
+      rcases selected with eleven | twelve
+      · rw [eleven]
+        decide
+      · rw [twelve]
+        decide
+
+    have cells : OlderCells a b h j C (Q 4) (Q 5) (P 4) (P 5)
+        (G 4) (G 5) (F 5) (nextColumns F LF 5)
+        (carry Q (LQ-4)) (carry Q (LQ-5)) (carry Q (LQ-6))
+        (carry P (LP-5)) (carry P (LP-6))
+        (carry G (LG-5)) (carry G (LG-6))
+        (carry F (LF-5)) (carry F (LF-6)) := by
+      exact ⟨aBit,bBit,hBit,jBit,cCarry,
+        qFar4Bit,qFar5Bit,qFar6Bit,pFar5Bit,pFar6Bit,
+        gFar5Bit,gFar6Bit,fFar5Bit,fFar6Bit,
+        adQ.2.2.1 4 (Nat.lt_of_lt_of_le (by decide) fitQ),
+        adQ.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitQ),
+        adP.2.2.1 4 (Nat.lt_of_lt_of_le (by decide) fitP),
+        adP.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitP),
+        adG.2.2.1 4 (Nat.lt_of_lt_of_le (by decide) fitG),
+        adG.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitG),
+        adF.2.2.1 5 (Nat.lt_of_lt_of_le (by decide) fitF),boundNext,
+        cutBH,abcZero,highG,emitF,highP,emitG,qHigh5,emitP,
+        pHigh6,emitSixG,gHigh6,emitSixF,fHigh6,nextOutput,qHigh6,emitSixP,
+        selected⟩
+    refine ⟨retained,jBit,frontF,selected,?_⟩
+    exact older_cells_bit_cut a b h j C (Q 4) (Q 5) (P 4) (P 5)
+      (G 4) (G 5) (F 5) (nextColumns F LF 5)
+      (carry Q (LQ-4)) (carry Q (LQ-5)) (carry Q (LQ-6))
+      (carry P (LP-5)) (carry P (LP-6))
+      (carry G (LG-5)) (carry G (LG-6))
+      (carry F (LF-5)) (carry F (LF-6)) cells
+
+end Direct196Nongrowth.COneNineEightOlderResidualActual
