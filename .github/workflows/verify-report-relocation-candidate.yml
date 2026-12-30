@@ -6,14 +6,14 @@ permissions:
   contents: write
 concurrency:
   group: report-relocation-verification
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       BASE: e5cf080527138839260d082b26ee328f296a674e
-      CANDIDATE: 81337d5776d23daf6bd9aed91bcd40dc85279107
+      CANDIDATE: 14619a4914863ac02ee258c091915f3483653f53
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
@@ -82,6 +82,14 @@ jobs:
           python3 "$root/base20_replay.py" --selftest --certificate "$root/cert20.json" --orbit-steps 1000
           python3 "$root/base20_search.py" --reconstruct --output "$RUNNER_TEMP/base20-reconstructed.json"
           python3 "$root/base20_transfer.py" --full-system
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          current = json.loads(Path('calculation/nondecimal/base-20/neutral-band/cert20.json').read_text())
+          replay = json.loads((Path(os.environ['RUNNER_TEMP'])/'base20-reconstructed.json').read_text())
+          assert replay['base'] == current['base'] == 20
+          assert replay['edges'] == current['edges']
+          PY
       - name: Verify exact duplicate log restoration
         run: |
           set -euo pipefail
