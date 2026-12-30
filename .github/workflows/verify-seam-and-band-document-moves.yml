@@ -23,24 +23,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Bind the current base and stage exact moves
         shell: bash
         run: |
           set -euo pipefail
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
-          test "$(git rev-parse HEAD^)" = "$CANDIDATE"
+          git merge-base --is-ancestor "$CANDIDATE" HEAD
+          test "$(git rev-parse "$CANDIDATE^")" = "$BASE"
           work="$RUNNER_TEMP/seam-band-moves"
           mkdir -p "$work"
-          for file in apply.py moves.json migration_reference_rewrite.py physical_migration.py; do
+          for file in apply.py moves.json migration_reference_rewrite.py physical_migration.py archive_source_progress.py retire_duplicate_controls.py native-runtime-controls.json native-runtime-controls.md; do
             git show "HEAD:.github/maintenance/$file" > "$work/$file"
           done
           git switch --detach "$BASE"
-          python3 tools/check_documentation_language.py --check > "$work/language-before.log" 2>&1 || test "$?" = 1
           git switch --detach "$CANDIDATE"
           git reset --soft "$BASE"
           python3 "$work/apply.py" "$BASE" "$work/moves.json"
+          python3 "$work/archive_source_progress.py" "$BASE"
+          python3 "$work/retire_duplicate_controls.py" "$work" "$BASE"
       - name: Fetch pinned checkpoint source snapshots
         shell: bash
         run: |
@@ -82,17 +84,8 @@ jobs:
           python3 tools/audit_checkpoints.py --check
           python3 tools/audit_preservation.py --check
           python3 tools/research_catalog.py --check
-          work="$RUNNER_TEMP/seam-band-moves"
-          python3 tools/check_documentation_language.py --check > "$work/language-after.log" 2>&1 || test "$?" = 1
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          work = Path(os.environ['RUNNER_TEMP']) / 'seam-band-moves'
-          def findings(name):
-              return [line for line in (work / name).read_text().splitlines() if not line.startswith(('FAIL:', 'PASS:'))]
-          assert findings('language-before.log') == findings('language-after.log'), 'Documentation language findings changed'
-          print('Pre-existing documentation-language findings:', len(findings('language-before.log')))
-          PY
+          git add -A
+          python3 tools/check_documentation_language.py --check
       - name: Bind the exact checked tree and pack the verified change
         id: pack
         shell: bash
@@ -125,7 +118,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 3
+          fetch-depth: 4
       - uses: actions/download-artifact@v4
         with:
           name: seam-and-band-verified-tree
@@ -142,10 +135,11 @@ jobs:
           test "$(git write-tree)" = "$CHECKED_TREE"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          published="$(git commit-tree "$CHECKED_TREE" -p "$BASE" -p "$GITHUB_SHA" -m 'Organize seam and three-cell junction reports and results by subject' -m "Exact verification run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")"
+          published="$(git commit-tree "$CHECKED_TREE" -p "$BASE" -p "$GITHUB_SHA" -m 'Organize boundary reports and consolidate exact research snapshots' -m "Exact verification run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")"
           git push origin "$published:refs/heads/main"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$published"
           git merge-base --is-ancestor "$GITHUB_SHA" "$published"
           git push --force-with-lease="$STAGING_REF:$GITHUB_SHA" origin ":$STAGING_REF"
           printf 'Published %s\n' "$published"
+
 
