@@ -1,0 +1,3 @@
+import P196.Actual196C2BOneJZeroFirstZeroCertificate
+#check @Actual196C2BOneJZeroFirstZeroCertificate.first_zero_root_certificate
+#print axioms Actual196C2BOneJZeroFirstZeroCertificate.first_zero_root_certificate

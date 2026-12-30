@@ -1,0 +1,675 @@
+import OneEightLow111BaseOneFiveNonzeroNextPortsCore
+
+namespace P196.Research.OneEightLow111FiveFifteenSmallReturn
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Research.NineMatchedAncestorPorts
+open P196.Research.ActualAncestorPhaseClosure
+open P196.Research.OneEightLow111FourLowerFiniteExit
+open P196.Research.OneEightLow111BaseOneElevenNineContinuation
+open P196.Research.OneEightLow111BaseOneMatchedOneNextPorts
+open P196.Research.OneEightLow111BaseOneFifteenNextPorts
+open P196.Research.OneEightLow111BaseOneFiveNonzeroNextPorts
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 8000000
+
+/- SOURCE_ONLY_UNCOMPILED.
+   Original22 and the complete admitted273 result are preserved.
+   In the remaining Qn5/Qj15 branch, actual coupled rows force a
+   Matched0/U9/T9/R18 port followed by a SAME small matched return U<=3.
+   D-smallness excludes the competing U4/U9 row and the apparent terminal
+   Matched1 boundary, so further room and a strict U drop are derived.
+   No extra caller width, carry, future, HeadTen, or full196 premise.
+   Seven exact273 row/room helpers and one exact228 head helper receive
+   zero new mathematical credit. Necessary local screens are not histories. -/
+
+private theorem row_bit (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i ≤ N) : carry X i ≤ 1 := carry_bounded X N hX.2.2.1 i hi
+
+private theorem row_high (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) :
+    carry X (N - i) = (X i + carry X (N - (i + 1))) / 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using (folded_carry_transition X N i hi hX.2.2.2.1).2
+
+private theorem row_low (X : Nat → Nat) (i : Nat) :
+    carry X (i + 1) = (X i + carry X i) / 10 := rfl
+
+private theorem row_ng (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i < N) (hc : carry X N = 0) :
+    nextColumns X N i = (X i + carry X i) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  simpa only [hind] using folded_emission_no_overflow X N i hi hX.2.2.2.1 hc
+
+private theorem row_grow (X : Nat → Nat) (N i : Nat)
+    (hX : Admissible N X) (hi : i + 1 < N) (hc : carry X N = 1) :
+    nextColumns X N (i + 1) = (X (i + 1) + carry X (i + 1)) % 10 +
+      (X i + carry X (N - (i + 1))) % 10 := by
+  have hi0 : i < N := by omega
+  have hind : N - 1 - i = N - (i + 1) := by omega
+  have hd : extended X N (N - (i + 1)) =
+      (X i + carry X (N - (i + 1))) % 10 := by
+    simpa only [hind] using folded_delay_update X N i hi0 hX.2.2.2.1
+  have h := folded_emission_overflow X N (i + 1) hi hc
+  rw [hd] at h
+  exact h
+
+private theorem room_after_nonhead (P : Nat → Nat) (W i : Nat)
+    (hP : Admissible W P) (inside : i<W) (head : P 0=10) (other : P i≠10) :
+    i+1<W := by
+  by_cases room : i+1<W
+  · exact room
+  · have terminal : W=i+1 := by omega
+    have reflection := hP.2.2.2.1 i inside
+    have index : W-1-i=0 := by omega
+    rw [index,head] at reflection
+    exact False.elim (other reflection)
+
+private theorem inside_extended (W L k : Nat) (width : L=W+1)
+    (inside : k<W) : k<L := by omega
+
+private theorem head_ten_next_three_low_zero
+    (P U : Nat → Nat) (W L : Nat)
+    (hP : Admissible W P) (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hLW : L=W+1) (hGrowP : carry P W=1)
+    (hPU : ∀ s,s<W+1 → nextColumns P W s=U s) (hP0 : P 0=10)
+    (hcU : carry U L=0) (hcT : carry (nextColumns U L) L=0) :
+    carry U 1=0 ∧ carry (nextColumns U L) 1=0 ∧
+      carry (nextColumns (nextColumns U L) L) 1=0 := by
+  let T := nextColumns U L
+  let R := nextColumns T L
+  change Admissible L T at hT
+  change carry T L=0 at hcT
+  have pOne : carry P 1=1 := by
+    change (P 0+0)/10=1
+    simp only [hP0,Nat.reduceAdd,Nat.reduceDiv]
+  have emitted := next_column_overflow_outer P W hP.1 hGrowP
+  have actual := hPU 0 (by omega)
+  rw [actual,pOne,hP0] at emitted
+  have uOne : U 0=1 := by omega
+  have tHead := row_ng U L 0 hU (by omega) hcU
+  change T 0=(U 0+0)%10+(U 0+carry U (L-1))%10 at tHead
+  have aBit := row_bit U L (L-1) hU (Nat.sub_le _ _)
+  have tSmall : T 0≤3 := by omega
+  have rHead := row_ng T L 0 hT (by omega) hcT
+  change R 0=(T 0+0)%10+(T 0+carry T (L-1))%10 at rHead
+  have bBit := row_bit T L (L-1) hT (Nat.sub_le _ _)
+  have rSmall : R 0≤7 := by omega
+  change (U 0+0)/10=0 ∧ (T 0+0)/10=0 ∧ (R 0+0)/10=0
+  omega
+
+private theorem bit_cases (a : Nat) (_bound : a≤1) : a=0 ∨ a=1 := by
+  omega
+
+private theorem five_fifteen_current (u t r a b c : Nat)
+    (_aBit : a≤1) (_bBit : b≤1) (_cBit : c≤1)
+    (ports : FiveNonzeroScalarPorts 5 u t r 15 a b c) :
+    u=14 ∧ t=8 ∧ r=17 ∧ a=0 ∧ b=0 ∧ c=1 := by
+  rcases ports with three | four | five
+  · obtain ⟨_impossible,_rest⟩ := three
+    omega
+  · obtain ⟨_impossible,_rest⟩ := four
+    omega
+  · obtain ⟨_old,_uLower,_uUpper,_tRow,_tLower,_tUpper,
+      _rRow,_rLower,_rUpper,_qRow,_ud,_td,_rd,_qs⟩ := five
+    omega
+
+private theorem nine_matched_lower (u next : Nat)
+    (_row : u=9+next) : 8≤u := by omega
+
+private theorem nine_lower_lower (u : Nat)
+    (_row : u+1=9) : 8≤u := by omega
+
+private theorem nine_from_two_high_zero (u t r a b : Nat)
+    (_lower : 8≤u) (aBit : a≤1) (bBit : b≤1)
+    (_uHigh : (u+a)/10=0) (_tHigh : (t+b)/10=0)
+    (tRow : t=(u+1)%10+(u+a)%10)
+    (rRow : r=t%10+(t+b)%10) :
+    u=9 ∧ t=9 ∧ r=18 ∧ a=0 ∧ b=0 := by
+  have uCases : u=8 ∨ u=9 := by omega
+  rcases uCases with rfl | rfl <;>
+    rcases bit_cases a aBit with rfl | rfl <;>
+    rcases bit_cases b bBit with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at tRow <;>
+    cases tRow <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at rRow <;>
+    cases rRow <;> omega
+
+private theorem zero_matched_not_head (p d : Nat)
+    (_row : p=0+9*d) : p≠10 := by omega
+
+private theorem seventeen_row (q c : Nat) (cBit : c≤1)
+    (row : q=(18+1)%10+(18+c)%10) :
+    q=17+c ∧ (q=17 ∨ q=18) := by
+  rcases bit_cases c cBit with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at row <;> omega
+
+private theorem fifteen_b_eleven (z d : Nat) (_bit : d≤1)
+    (_row : z=15%10+5+(15+d)/10) : z=11 := by omega
+
+private theorem large_q_low (q : Nat) (casesQ : q=17 ∨ q=18) :
+    (q+1)/10=1 := by
+  rcases casesQ with rfl | rfl <;> decide
+
+private theorem large_q_high (q a : Nat) (casesQ : q=17 ∨ q=18)
+    (_bit : a≤1) : (q+a)/10=1 := by
+  rcases casesQ with rfl | rfl <;> omega
+
+private theorem fourteen_fifteen_b (q z : Nat) (casesQ : q=17 ∨ q=18)
+    (row : z=(q+1)%10+(15+1)%10) : z=14 ∨ z=15 := by
+  rcases casesQ with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at row <;> omega
+
+private theorem fourteen_fifteen_low (z : Nat) (casesZ : z=14 ∨ z=15) :
+    (z+1)/10=1 := by
+  rcases casesZ with rfl | rfl <;> decide
+
+private theorem return_candidates (u t r a b : Nat)
+    (aBit : a≤1) (bBit : b≤1)
+    (_uHigh : (u+a)/10=0) (_tHigh : (t+b)/10=0)
+    (tRow : t=(u+1)%10+(u+a)%10)
+    (rRow : r=t%10+(t+b)%10) :
+    u≤3 ∨ ((u=4 ∨ u=9) ∧ t=9 ∧ r=18 ∧ a=0 ∧ b=0) := by
+  have uCases : u=0 ∨ u=1 ∨ u=2 ∨ u=3 ∨ u=4 ∨
+      u=5 ∨ u=6 ∨ u=7 ∨ u=8 ∨ u=9 := by omega
+  rcases uCases with rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl | rfl <;>
+    rcases bit_cases a aBit with rfl | rfl <;>
+    rcases bit_cases b bBit with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at tRow <;>
+    cases tRow <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at rRow <;>
+    cases rRow <;> omega
+
+private theorem eighteen_high_one (c : Nat) (_bit : c≤1) :
+    (18+c)/10=1 := by omega
+
+private theorem large_return_not_small (q z v d e f g : Nat)
+    (casesQ : q=17 ∨ q=18)
+    (dBit : d≤1) (eBit : e≤1) (fBit : f≤1) (gBit : g≤1)
+    (bRow : z=(q+1)%10+(18+(q+d)/10)%10)
+    (cRow : v=(z+1)%10+(z+e)%10)
+    (small : (v+g)%10+(v+f)%10≤9) : False := by
+  rcases casesQ with rfl | rfl <;>
+    rcases bit_cases d dBit with rfl | rfl <;>
+    rcases bit_cases e eBit with rfl | rfl <;>
+    rcases bit_cases f fBit with rfl | rfl <;>
+    rcases bit_cases g gBit with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at bRow <;>
+    cases bRow <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at cRow <;>
+    cases cRow <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at small <;> omega
+
+private theorem zero_lower_false (u : Nat) (_row : u+1=0) : False := by
+  omega
+
+private theorem ten_not_small (u : Nat) (_small : u≤3) (_row : u=0+10) :
+    False := by omega
+
+private theorem small_return_rows (u t r a b : Nat)
+    (_small : u≤3) (_aBit : a≤1) (_bBit : b≤1)
+    (tRow : t=(u+1)%10+(u+a)%10)
+    (rRow : r=t%10+(t+b)%10) :
+    t=2*u+1+a ∧ r=2*t+b ∧ t≤8 := by
+  have us : u+1<10 := by omega
+  have uas : u+a<10 := by omega
+  rw [Nat.mod_eq_of_lt us,Nat.mod_eq_of_lt uas] at tRow
+  have ts : t<10 := by omega
+  have tbs : t+b<10 := by omega
+  rw [Nat.mod_eq_of_lt ts,Nat.mod_eq_of_lt tbs] at rRow
+  omega
+
+private theorem small_return_correlations (u t r a b c high q : Nat)
+    (_small : u≤3) (_aBit : a≤1) (_bBit : b≤1) (_cBit : c≤1)
+    (_tRow : t=2*u+1+a) (_rRow : r=2*t+b)
+    (_rHigh : (r+c)/10=high) (_qRow : q=17+high) :
+    (q=17 → u≤1) ∧ (q=18 → 1≤u) := by omega
+
+private theorem small_return_drop (u old : Nat) (_small : u≤3)
+    (_old : old=5) : u<old := by omega
+
+private theorem small_plus_one_div_zero (u : Nat) (_small : u≤3) :
+    (u+1)/10=0 := by omega
+
+private theorem at_most_eight_div_zero (t : Nat) (_small : t≤8) :
+    t/10=0 := by omega
+
+private theorem terminal_width (W l : Nat) (_inside : l<W)
+    (_notRoom : ¬l+1<W) : W=l+1 := by omega
+
+private theorem terminal_reflection_index (W l : Nat) (_terminal : W=l+1) :
+    W-1-l=0 := by omega
+
+private theorem terminal_high_index (W L l : Nat) (_width : L=W+1)
+    (_terminal : W=l+1) : L-(l+1)=1 := by omega
+
+private theorem small_matched_head (u d : Nat) (_small : u≤3)
+    (_row : 10=u+9*d) : u=1 := by omega
+
+private theorem terminal_one_q (u t r q a b c : Nat)
+    (uOne : u=1) (aZero : a=0) (bZero : b=0) (cZero : c=0)
+    (tRow : t=(u+1)%10+(u+a)%10)
+    (rRow : r=t%10+(t+b)%10)
+    (qRow : q=(r+1)%10+(r+c)%10) : q=13 := by
+  rcases uOne with rfl
+  rcases aZero with rfl
+  rcases bZero with rfl
+  rcases cZero with rfl
+  simp only [Nat.reduceAdd,Nat.reduceMod] at tRow
+  cases tRow
+  simp only [Nat.reduceAdd,Nat.reduceMod] at rRow
+  cases rRow
+  simpa only [Nat.reduceAdd,Nat.reduceMod] using qRow
+
+private theorem terminal_return_not_small (previous z v d e f g : Nat)
+    (previousQ : previous=17 ∨ previous=18)
+    (dBit : d≤1) (eBit : e≤1) (fBit : f≤1) (gBit : g≤1)
+    (bRow : z=(13+1)%10+(previous+(13+d)/10)%10)
+    (cRow : v=(z+1)%10+(z+e)%10)
+    (small : (v+g)%10+(v+f)%10≤9) : False := by
+  rcases previousQ with rfl | rfl <;>
+    rcases bit_cases d dBit with rfl | rfl <;>
+    rcases bit_cases e eBit with rfl | rfl <;>
+    rcases bit_cases f fBit with rfl | rfl <;>
+    rcases bit_cases g gBit with rfl | rfl <;>
+    simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at bRow <;>
+    cases bRow <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at cRow <;>
+    cases cRow <;>
+    simp only [Nat.reduceAdd,Nat.reduceMod] at small <;> omega
+
+private theorem nine_upper_lower (u : Nat) (_row : u=9+10) :
+    8≤u := by omega
+
+def FiveFifteenSmallReturn (P U : Nat → Nat) (W L finish : Nat) : Prop :=
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let n := (((((finish+1)+1)+1)+1)+1)
+  let j := n+1
+  let k := j+1
+  let l := k+1
+  let a := carry U (L-(l+1))
+  let b := carry T (L-(l+1))
+  let c := carry R (L-(l+1))
+  l+1<W ∧
+    (Matched P W j 9 ∧ U j=14 ∧ T j=8 ∧ R j=17 ∧ Q j=15) ∧
+    (Matched P W k 0 ∧ U k=9 ∧ T k=9 ∧ R k=18 ∧ (Q k=17 ∨ Q k=18)) ∧
+    (Matched P W l (U l) ∧ U l≤3 ∧ U l<U n) ∧
+    (a≤1 ∧ b≤1 ∧ c≤1 ∧ T l=2*U l+1+a ∧ R l=2*T l+b ∧
+      Q l=(R l+1)%10+(R l+c)%10) ∧
+    (carry U k=1 ∧ carry T k=0 ∧ carry R k=1 ∧
+      carry U (L-l)=0 ∧ carry T (L-l)=0 ∧
+      Q k=17+carry R (L-l)) ∧
+    (carry U l=1 ∧ carry T l=0 ∧ carry R l=1 ∧
+      carry U (l+1)=0 ∧ carry T (l+1)=0 ∧
+      carry R (l+1)=(R l+1)/10) ∧
+    (Q k=17 → U l≤1) ∧ (Q k=18 → 1≤U l)
+
+theorem same_selected_five_fifteen_small_return
+    (P : Nat → Nat)
+    (U : Nat → Nat)
+    (W : Nat)
+    (L : Nat)
+    (finish : Nat)
+    (hP : Admissible W P)
+    (hU : Admissible L U)
+    (hT : Admissible L (nextColumns U L))
+    (hR : Admissible L (nextColumns (nextColumns U L) L))
+    (hQ : Admissible L (nextColumns (nextColumns (nextColumns U L) L) L))
+    (hLW : L=W+1)
+    (hGrowP : carry P W=1)
+    (hPU : ∀ s,s<W+1 → nextColumns P W s=U s)
+    (hP0 : P 0=10)
+    (hcU : carry U L=0)
+    (hcT : carry (nextColumns U L) L=0)
+    (hcR : carry (nextColumns (nextColumns U L) L) L=0)
+    (hcQ : carry (nextColumns (nextColumns (nextColumns U L) L) L) L=1)
+    (hcB : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L) (L+1)=0)
+    (hcC : carry
+      (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L)
+        (L+1)) (L+1)=0)
+    (hsmall : ∀ s,s<L+1 →
+      nextColumns
+        (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L)
+          (L+1)) (L+1) s≤9)
+    (atExit : LowerFourMatchedExit P U W L finish) :
+    ((((LowerFourMatchedExit P U W L finish ∧
+      (P (finish+1)=1 →
+        nextColumns (nextColumns (nextColumns U L) L) L (finish+1)=11 →
+        U ((finish+1)+1)=9 →
+        BaseOneElevenNineContinuation P U W L finish)) ∧
+      (P (finish+1)=1 →
+        nextColumns (nextColumns (nextColumns U L) L) L (finish+1)=11 →
+        U ((finish+1)+1)=9 →
+        BaseOneMatchedOneNextPorts P U W L finish)) ∧
+      (P (finish+1)=1 →
+        nextColumns (nextColumns (nextColumns U L) L) L (finish+1)=11 →
+        U ((finish+1)+1)=9 →
+        nextColumns (nextColumns (nextColumns U L) L) L
+          ((((finish+1)+1)+1)+1)=15 →
+        BaseOneFifteenNextPorts P U W L finish)) ∧
+      (P (finish+1)=1 →
+        nextColumns (nextColumns (nextColumns U L) L) L (finish+1)=11 →
+        U ((finish+1)+1)=9 →
+        nextColumns (nextColumns (nextColumns U L) L) L
+          ((((finish+1)+1)+1)+1)=15 →
+        U (((((finish+1)+1)+1)+1)+1)=5 →
+        nextColumns (nextColumns (nextColumns U L) L) L
+          (((((finish+1)+1)+1)+1)+1)≠0 →
+        BaseOneFiveNonzeroNextPorts P U W L finish)) ∧
+    (P (finish+1)=1 →
+      nextColumns (nextColumns (nextColumns U L) L) L (finish+1)=11 →
+      U ((finish+1)+1)=9 →
+      nextColumns (nextColumns (nextColumns U L) L) L
+        ((((finish+1)+1)+1)+1)=15 →
+      U (((((finish+1)+1)+1)+1)+1)=5 →
+      nextColumns (nextColumns (nextColumns U L) L) L
+        (((((finish+1)+1)+1)+1)+1)=5 →
+      nextColumns (nextColumns (nextColumns U L) L) L
+        ((((((finish+1)+1)+1)+1)+1)+1)=15 →
+      FiveFifteenSmallReturn P U W L finish) := by
+  have parent := same_selected_base_one_five_nonzero_next_ports
+    P U W L finish hP hU hT hR hQ hLW hGrowP hPU hP0
+    hcU hcT hcR hcQ hcB hcC hsmall atExit
+  refine ⟨parent,?_⟩
+  intro pOne qEleven uNineBefore qFifteenBefore uFive qFive qFifteen
+  let T := nextColumns U L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let N := L+1
+  let B := nextColumns Q L
+  let C := nextColumns B N
+  let n := (((((finish+1)+1)+1)+1)+1)
+  let j := n+1
+  let k := j+1
+  let l := k+1
+  let a := carry U (L-k)
+  let b := carry T (L-k)
+  let c := carry R (L-k)
+  let d := carry Q (L-k)
+  let ka := carry U (L-l)
+  let kb := carry T (L-l)
+  let kc := carry R (L-l)
+  let kd := carry Q (L-l)
+  let la := carry U (L-(l+1))
+  let lb := carry T (L-(l+1))
+  let lc := carry R (L-(l+1))
+  let ld := carry Q (L-(l+1))
+  let le := carry B (N-(l+1))
+  let lf := carry C (N-(l+1))
+  let lg := carry C l
+  change Admissible L T at hT
+  change Admissible L R at hR
+  change Admissible L Q at hQ
+  change carry T L=0 at hcT
+  change carry R L=0 at hcR
+  change carry Q L=1 at hcQ
+  change carry B N=0 at hcB
+  change carry C N=0 at hcC
+  change ∀ s,s<N → nextColumns C N s≤9 at hsmall
+  change U n=5 at uFive
+  change Q n=5 at qFive
+  change Q j=15 at qFifteen
+  have nonzero : Q n≠0 := by
+    rw [qFive]
+    decide
+  have state := parent.2 pOne qEleven uNineBefore qFifteenBefore uFive nonzero
+  obtain ⟨kRoom,normalJ,_incoming,outgoing,bits,future,_coupled,ports⟩ := state
+  change k<W at kRoom
+  obtain ⟨aBit,bBit,cBit,dBit,_eBit,_fBit⟩ := bits
+  change a≤1 at aBit
+  change b≤1 at bBit
+  change c≤1 at cBit
+  change d≤1 at dBit
+  change FiveNonzeroScalarPorts (Q n) (U j) (T j) (R j) (Q j) a b c at ports
+  obtain ⟨uFourteen,tEight,rSeventeen,aZero,bZero,_cOne⟩ :=
+    five_fifteen_current (U j) (T j) (R j) a b c aBit bBit cBit
+      (by simpa only [qFive,qFifteen] using ports)
+  obtain ⟨baseJ,_baseJLower,_baseJUpper,matchedJ,emissionJ⟩ := normalJ
+  change U j=5+baseJ at emissionJ
+  have baseNine : baseJ=9 :=
+    Nat.add_left_cancel (emissionJ.symm.trans (show U j=5+9 from uFourteen))
+  have matchedNine : Matched P W j 9 := by
+    simpa only [baseNine] using matchedJ
+  obtain ⟨outU,outT,outR⟩ := outgoing
+  change carry U k=U j/10 at outU
+  change carry T k=(T j+1)/10 at outT
+  change carry R k=R j/10 at outR
+  have kULow : carry U k=1 := by
+    simpa only [uFourteen,Nat.reduceDiv] using outU
+  have kTLow : carry T k=0 := by
+    simpa only [tEight,Nat.reduceAdd,Nat.reduceDiv] using outT
+  have kRLow : carry R k=1 := by
+    simpa only [rSeventeen,Nat.reduceDiv] using outR
+  have kL : k<L := inside_extended W L k hLW kRoom
+  have kaBit : ka≤1 := row_bit U L (L-l) hU (Nat.sub_le _ _)
+  have kbBit : kb≤1 := row_bit T L (L-l) hT (Nat.sub_le _ _)
+  have kcBit : kc≤1 := row_bit R L (L-l) hR (Nat.sub_le _ _)
+  have kdBit : kd≤1 := row_bit Q L (L-l) hQ (Nat.sub_le _ _)
+  have kUHigh : (U k+ka)/10=0 := by
+    have row := row_high U L k hU kL
+    change a=(U k+ka)/10 at row
+    exact row.symm.trans aZero
+  have kTHigh : (T k+kb)/10=0 := by
+    have row := row_high T L k hT kL
+    change b=(T k+kb)/10 at row
+    exact row.symm.trans bZero
+  have kTRow : T k=(U k+1)%10+(U k+ka)%10 := by
+    have row := row_ng U L k hU kL hcU
+    change T k=(U k+carry U k)%10+(U k+ka)%10 at row
+    simpa only [kULow] using row
+  have kRRow : R k=T k%10+(T k+kb)%10 := by
+    have row := row_ng T L k hT kL hcT
+    change R k=(T k+carry T k)%10+(T k+kb)%10 at row
+    simpa only [kTLow,Nat.add_zero] using row
+  have phaseK := (same_matched_ancestor_phase_step P U W j 9
+    hP kRoom hGrowP hPU (by decide) matchedNine).2
+  change ((∃ next,next≤9 ∧ Matched P W k next ∧ U k=9+next) ∨
+    (LowerMismatch P W k ∧ U k+1=9) ∨
+    (UpperMismatch P W k ∧ U k=9+10)) at phaseK
+  have kLower : 8≤U k := by
+    rcases phaseK with ⟨next,_bound,_matched,emission⟩ |
+      ⟨_lower,emission⟩ | ⟨_upper,emission⟩
+    · exact nine_matched_lower (U k) next emission
+    · exact nine_lower_lower (U k) emission
+    · exact nine_upper_lower (U k) emission
+  obtain ⟨kNine,kTNine,kREighteen,kaZero,kbZero⟩ :=
+    nine_from_two_high_zero (U k) (T k) (R k) ka kb
+      kLower kaBit kbBit kUHigh kTHigh kTRow kRRow
+  have matchedZero : Matched P W k 0 := by
+    rcases phaseK with ⟨next,_bound,matched,emission⟩ |
+      ⟨_lower,emission⟩ | ⟨_upper,emission⟩
+    · have zero : next=0 :=
+        Nat.add_left_cancel (emission.symm.trans (show U k=9+0 from kNine))
+      simpa only [zero] using matched
+    · have wrong : (10:Nat)=9 := by
+        simpa only [kNine,Nat.reduceAdd] using emission
+      exact False.elim ((by decide : (10:Nat)≠9) wrong)
+    · have wrong : (9:Nat)=19 := by
+        simpa only [kNine,Nat.reduceAdd] using emission
+      exact False.elim ((by decide : (9:Nat)≠19) wrong)
+  have kQRaw : Q k=(18+1)%10+(18+kc)%10 := by
+    have row := row_ng R L k hR kL hcR
+    change Q k=(R k+carry R k)%10+(R k+kc)%10 at row
+    simpa only [kREighteen,kRLow] using row
+  obtain ⟨kQForm,kQCases⟩ := seventeen_row (Q k) kc kcBit kQRaw
+  have kNotHead : P k≠10 :=
+    zero_matched_not_head (P k) (carry P (W-k)) matchedZero.1
+  have lRoom : l<W := room_after_nonhead P W k hP kRoom hP0 kNotHead
+  have lL : l<L := inside_extended W L l hLW lRoom
+  have lULow : carry U l=1 := by
+    simpa only [kNine,kULow,Nat.reduceAdd,Nat.reduceDiv] using row_low U k
+  have lTLow : carry T l=0 := by
+    simpa only [kTNine,kTLow,Nat.reduceAdd,Nat.reduceDiv] using row_low T k
+  have lRLow : carry R l=1 := by
+    simpa only [kREighteen,kRLow,Nat.reduceAdd,Nat.reduceDiv] using row_low R k
+  have laBit : la≤1 := row_bit U L (L-(l+1)) hU (Nat.sub_le _ _)
+  have lbBit : lb≤1 := row_bit T L (L-(l+1)) hT (Nat.sub_le _ _)
+  have lcBit : lc≤1 := row_bit R L (L-(l+1)) hR (Nat.sub_le _ _)
+  have ldBit : ld≤1 := row_bit Q L (L-(l+1)) hQ (Nat.sub_le _ _)
+  have lUHigh : (U l+la)/10=0 := by
+    have row := row_high U L l hU lL
+    change ka=(U l+la)/10 at row
+    exact row.symm.trans kaZero
+  have lTHigh : (T l+lb)/10=0 := by
+    have row := row_high T L l hT lL
+    change kb=(T l+lb)/10 at row
+    exact row.symm.trans kbZero
+  have lRHigh : (R l+lc)/10=kc := (row_high R L l hR lL).symm
+  have lTRow : T l=(U l+1)%10+(U l+la)%10 := by
+    have row := row_ng U L l hU lL hcU
+    change T l=(U l+carry U l)%10+(U l+la)%10 at row
+    simpa only [lULow] using row
+  have lRRow : R l=T l%10+(T l+lb)%10 := by
+    have row := row_ng T L l hT lL hcT
+    change R l=(T l+carry T l)%10+(T l+lb)%10 at row
+    simpa only [lTLow,Nat.add_zero] using row
+  have lQRow : Q l=(R l+1)%10+(R l+lc)%10 := by
+    have row := row_ng R L l hR lL hcR
+    change Q l=(R l+carry R l)%10+(R l+lc)%10 at row
+    simpa only [lRLow] using row
+  have hB : Admissible N B := by
+    have next := NormalizationBridge.admissible_next Q L hQ
+    simpa only [nextWidth,hcQ,Nat.one_ne_zero,if_false] using next
+  have hC : Admissible N C := by
+    have next := NormalizationBridge.admissible_next B N hB
+    simpa only [nextWidth,hcB,if_pos rfl] using next
+  have lN : l<N := Nat.lt_trans lL (Nat.lt_succ_self L)
+  have leBit : le≤1 := row_bit B N (N-(l+1)) hB (Nat.sub_le _ _)
+  have lfBit : lf≤1 := row_bit C N (N-(l+1)) hC (Nat.sub_le _ _)
+  have lgBit : lg≤1 := row_bit C N l hC (Nat.le_of_lt lN)
+  obtain ⟨_oldB,qLowJ,bLowJ,bRowJ,_residue⟩ := future
+  change carry Q j=0 at qLowJ
+  change carry B j=1 at bLowJ
+  change B j=Q j%10+Q n+(Q j+d)/10 at bRowJ
+  have bJEleven : B j=11 := fifteen_b_eleven (B j) d dBit
+    (by simpa only [qFive,qFifteen] using bRowJ)
+  have kQLow : carry Q k=1 := by
+    simpa only [qFifteen,qLowJ,Nat.reduceAdd,Nat.reduceDiv] using row_low Q j
+  have kBLow : carry B k=1 := by
+    simpa only [bJEleven,bLowJ,Nat.reduceAdd,Nat.reduceDiv] using row_low B j
+  have dOne : d=1 := by
+    have row := row_high Q L k hQ kL
+    change d=(Q k+kd)/10 at row
+    exact row.trans (large_q_high (Q k) kd kQCases kdBit)
+  have bKCases : B k=14 ∨ B k=15 := by
+    have row := row_grow Q L j hQ kL hcQ
+    change B k=(Q k+carry Q k)%10+(Q j+d)%10 at row
+    exact fourteen_fifteen_b (Q k) (B k) kQCases
+      (by simpa only [kQLow,qFifteen,dOne] using row)
+  have lQLow : carry Q l=1 := by
+    have row := row_low Q k
+    rw [kQLow] at row
+    exact row.trans (large_q_low (Q k) kQCases)
+  have lBLow : carry B l=1 := by
+    have row := row_low B k
+    rw [kBLow] at row
+    exact row.trans (fourteen_fifteen_low (B k) bKCases)
+  have lQHigh : kd=(Q l+ld)/10 := row_high Q L l hQ lL
+  have lBRow : B l=(Q l+1)%10+(Q k+(Q l+ld)/10)%10 := by
+    have row := row_grow Q L k hQ lL hcQ
+    change B l=(Q l+carry Q l)%10+(Q k+kd)%10 at row
+    rw [lQLow,lQHigh] at row
+    exact row
+  have lCRow : C l=(B l+1)%10+(B l+le)%10 := by
+    have row := row_ng B N l hB lN hcB
+    change C l=(B l+carry B l)%10+(B l+le)%10 at row
+    simpa only [lBLow] using row
+  have smallL : (C l+lg)%10+(C l+lf)%10≤9 := by
+    have small := hsmall l lN
+    rw [row_ng C N l hC lN hcC] at small
+    exact small
+  have uSmall : U l≤3 := by
+    rcases return_candidates (U l) (T l) (R l) la lb
+      laBit lbBit lUHigh lTHigh lTRow lRRow with small |
+      ⟨_exception,_tNine,rEighteen,_aZero,_bZero⟩
+    · exact small
+    · have kcOne : kc=1 := by
+        have row : (18+lc)/10=kc := by
+          simpa only [rEighteen] using lRHigh
+        exact row.symm.trans (eighteen_high_one lc lcBit)
+      have previousEighteen : Q k=18 := by
+        simpa only [kcOne,Nat.reduceAdd] using kQForm
+      have qCases : Q l=17 ∨ Q l=18 :=
+        (seventeen_row (Q l) lc lcBit
+          (by simpa only [rEighteen] using lQRow)).2
+      exact False.elim (large_return_not_small (Q l) (B l) (C l)
+        ld le lf lg qCases ldBit leBit lfBit lgBit
+        (by simpa only [previousEighteen] using lBRow) lCRow smallL)
+  have phaseL := (same_matched_ancestor_phase_step P U W k 0
+    hP lRoom hGrowP hPU (by decide) matchedZero).2
+  change ((∃ next,next≤9 ∧ Matched P W l next ∧ U l=0+next) ∨
+    (LowerMismatch P W l ∧ U l+1=0) ∨
+    (UpperMismatch P W l ∧ U l=0+10)) at phaseL
+  have matchedSmall : Matched P W l (U l) := by
+    rcases phaseL with ⟨next,_bound,matched,emission⟩ |
+      ⟨_lower,emission⟩ | ⟨_upper,emission⟩
+    · have same : next=U l := by
+        simpa only [Nat.zero_add] using emission.symm
+      exact same ▸ matched
+    · exact False.elim (zero_lower_false (U l) emission)
+    · exact False.elim (ten_not_small (U l) uSmall emission)
+  obtain ⟨lTForm,lRForm,lTSmall⟩ := small_return_rows (U l) (T l) (R l)
+    la lb uSmall laBit lbBit lTRow lRRow
+  have correlations := small_return_correlations (U l) (T l) (R l)
+    la lb lc kc (Q k) uSmall laBit lbBit lcBit lTForm lRForm lRHigh kQForm
+  have drop : U l<U n := small_return_drop (U l) (U n) uSmall uFive
+  have nextULow : carry U (l+1)=0 := by
+    have row := row_low U l
+    rw [lULow] at row
+    exact row.trans (small_plus_one_div_zero (U l) uSmall)
+  have nextTLow : carry T (l+1)=0 := by
+    have row := row_low T l
+    rw [lTLow,Nat.add_zero] at row
+    exact row.trans (at_most_eight_div_zero (T l) lTSmall)
+  have nextRLow : carry R (l+1)=(R l+1)/10 := by
+    simpa only [lRLow] using row_low R l
+  have furtherRoom : l+1<W := by
+    by_cases room : l+1<W
+    · exact room
+    · have terminal : W=l+1 := terminal_width W l lRoom room
+      have reflected := hP.2.2.2.1 l lRoom
+      have index := terminal_reflection_index W l terminal
+      rw [index,hP0] at reflected
+      have uOne : U l=1 := small_matched_head (U l) (carry P (W-l))
+        uSmall (reflected.symm.trans matchedSmall.1)
+      have headZeros := head_ten_next_three_low_zero P U W L
+        hP hU hT hLW hGrowP hPU hP0 hcU hcT
+      have highIndex := terminal_high_index W L l hLW terminal
+      have laZero : la=0 := by
+        change carry U (L-(l+1))=0
+        rw [highIndex]
+        exact headZeros.1
+      have lbZero : lb=0 := by
+        change carry T (L-(l+1))=0
+        rw [highIndex]
+        exact headZeros.2.1
+      have lcZero : lc=0 := by
+        change carry R (L-(l+1))=0
+        rw [highIndex]
+        exact headZeros.2.2
+      have qThirteen : Q l=13 := terminal_one_q
+        (U l) (T l) (R l) (Q l) la lb lc
+        uOne laZero lbZero lcZero lTRow lRRow lQRow
+      exact False.elim (terminal_return_not_small (Q k) (B l) (C l)
+        ld le lf lg kQCases ldBit leBit lfBit lgBit
+        (by simpa only [qThirteen] using lBRow) lCRow smallL)
+  exact ⟨furtherRoom,
+    ⟨matchedNine,uFourteen,tEight,rSeventeen,qFifteen⟩,
+    ⟨matchedZero,kNine,kTNine,kREighteen,kQCases⟩,
+    ⟨matchedSmall,uSmall,drop⟩,
+    ⟨laBit,lbBit,lcBit,lTForm,lRForm,lQRow⟩,
+    ⟨kULow,kTLow,kRLow,kaZero,kbZero,kQForm⟩,
+    ⟨lULow,lTLow,lRLow,nextULow,nextTLow,nextRLow⟩,
+    correlations.1,correlations.2⟩
+
+#check same_selected_five_fifteen_small_return
+#print axioms same_selected_five_fifteen_small_return
+
+end P196.Research.OneEightLow111FiveFifteenSmallReturn

@@ -1,0 +1,42 @@
+function verifyLaterEighthPacket(p,H) {
+  const checks=[];
+  const add=(id,ok,details)=>checks.push({id,pass:!!ok,details});
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  for(let i=0;i<p.sources.length;i++){
+    const s=p.sources[i],m=p.inventory.modules[i],t=p.targets.targets[i];
+    add("source."+i+".whole_identity",eq(H(s.raw),s.pin),s.pin);
+    add("source."+i+".module_namespace",m.module===s.module&&m.namespace===s.namespace,{module:s.module,namespace:s.namespace});
+    add("source."+i+".imports",eq([...s.raw.matchAll(/^import (.+)$/gm)].map(x=>x[1]),t.imports),t.imports);
+    add("source."+i+".prints",eq([...s.raw.matchAll(/^#print axioms (.+)$/gm)].map(x=>s.namespace+"."+x[1]),t.endpoints),t.endpoints);
+    add("source."+i+".public_theorem_order",eq(m.declarations.filter(x=>x.kind==="theorem"&&x.visibility==="public").map(x=>x.qualified_name),t.endpoints),t.endpoints);
+    add("source."+i+".native_zero",t.current_source_invocations===0&&t.prior_source_invocation_count===0&&t.expected_object===null&&Object.values(t.prior_native_calls).every(x=>x===0),t.prior_native_calls);
+    add("source."+i+".no_proof_bypass",!/(?:\bsorry\b|\badmit\b|\bnative_decide\b|^axiom\s|^unsafe\s)/m.test(s.raw),"Raw current source guard");
+    for(const d of m.declarations){
+      add("decl."+i+"."+d.name+".whole",s.raw.slice(d.start_utf16,d.end_utf16)===d.complete_declaration&&eq(H(d.complete_declaration),d.span_identity),d.span_identity);
+      add("decl."+i+"."+d.name+".header",d.complete_declaration.startsWith(d.header)&&eq(H(d.header),d.header_identity),d.header_identity);
+    }
+    for(const e of t.complete_endpoint_headers){
+      const d=m.declarations.find(x=>x.qualified_name===e.name);
+      add("target."+i+"."+e.name,!!d&&d.header===e.header&&eq(d.span_identity,e.complete_declaration_identity),e.header_identity);
+    }
+  }
+  for(const d of p.api.documents){
+    add("api."+d.module+".whole",eq(H(d.raw),d.pin),d.pin);
+    for(const s of d.selected){
+      add("api."+d.module+"."+s.name+".span",d.raw.slice(s.start_utf16,s.end_utf16).trimEnd()===s.complete_declaration&&eq(H(s.complete_declaration),s.span_identity),s.span_identity);
+      add("api."+d.module+"."+s.name+".header",s.complete_declaration.startsWith(s.header)&&eq(H(s.header),s.header_identity),s.header_identity);
+    }
+  }
+  for(const c of p.copy_relations.copies)
+    add("copy."+c.name,c.complete_text_exact&&eq(c.source_span,c.donor_span),{donor:c.donor_source,span:c.donor_span,novelty:c.novelty});
+  const r=p.copy_relations.setupRelation;
+  add("setup.whole_prefix",r.prefix_retained_exact&&eq(H(r.complete_old_body_prefix),r.body_prefix_identity),r.body_prefix_identity);
+  add("counts.sources",p.sources.length===3,p.sources.length);
+  add("counts.declarations",p.inventory.modules.reduce((n,x)=>n+x.declarations.length,0)===17,17);
+  add("counts.exports",p.targets.targets.reduce((n,x)=>n+x.endpoints.length,0)===4,4);
+  add("counts.api",p.api.documents.length===9&&p.api.documents.reduce((n,x)=>n+x.selected.length,0)===39,{documents:9,spans:39});
+  add("later_original.retains_old_history",p.sources[2].raw.includes("SourceNineEighthAncestry t L F d kCols kWidth ∧")&&p.sources[2].raw.includes("SourceNineEighthContinuation t L a b d ∧"),"Old entire records are first fields");
+  add("later_original.same_extra_map",p.sources[2].raw.includes("h.qMap h.wMap h.vMap h.uMap hTRfour hancestry"),"Uses original h.uMap and h.tMap fourth projection");
+  add("later_original.no_added_public_guard",p.inventory.modules[2].declarations.find(x=>x.name==="five_family_fixed_s_q_source_nine_later_eighth_history").header.includes("(h : FiveFamilyFixedSSixPredecessors t L d R T U V W Q K H a b z) :"),"Sole original history input");
+  return {schema:"p196.source-nine-later-eighth.author-binding.v1",qualification:"Metadata/source binding only; no scalar census, Lean, provider, inverse, or old review repetition",checks,total:checks.length,passed:checks.filter(x=>x.pass).length,failures:checks.filter(x=>!x.pass)};
+}
