@@ -1,6 +1,6 @@
 # B3410 disabled native candidate
 
-SOURCE_AND_CONTROL_REVIEW_PENDING. No Python execution, Lean action, provider replay, activation, or main/ref update occurred. Full runnera0230becf86c9a92aac53e3724c9c8a734aeb204; inactive workflowb018f89df2bff046ea3e186deba596fc274a7cb9; disabled config924d298bdba2b40c8975ebcf58c69eac0a034a08. Independent control review is active; CURRENT_CONTROL_REVIEW.json and actual activation authority are absent.
+PASS_DISABLED_CONTROLLER_SOURCE_METADATA_ONLY. No Python execution, Lean action, provider replay, activation, or main/ref update occurred. Full runnera0230becf86c9a92aac53e3724c9c8a734aeb204; inactive workflowb018f89df2bff046ea3e186deba596fc274a7cb9; disabled config9136054184e04447221f65b86e05747c67acba39. Distinct complete control review6e1de9c69a966d35a036a8c3269d69484fe82ffe passed1470/0+22 assessments. The exact report is present as CURRENT_CONTROL_REVIEW.json. Actual activation authority remains absent.
 
 Exact sourcea2c2e667cbc7f03915fe482694ceb6036cebd7ac and unchanged full5audit89d723ed818acb749f5918f31e11b6935b0881ea. Separate imported all5auditda6b58d6714aaf9c56acdfeaae3487d5879e157c. Existing source peer e72b1d6454bf63e1a68f2a65c7b97e9357fabafe is50/0+5 source/API review, not a compiler result.
 
@@ -13,3 +13,5 @@ Original6697:FAILED_PRESERVED,1200.193038010s,exit-9,emptylog. Original30107:UNK
 Owner797 supplies the genuine fresh task/fence/lease after independent review. No role or approval is impersonated. Failed runs preserve complete actual evidence. Canonical pool admission remains false until separate owner intake. All new mathematical sources remain SOURCE_ONLY_UNCOMPILED.
 
 Selected source repair B3410-RESTORE-01:28ffab8dcc32a8e826b8cc716c6611d84189edd5. Resolve preserved route-or-observed intermediate pins before embedded JSON comparisons, retaining identical final identity checks. Original version1 and all three selected successors are preserved. This was a source-review finding; no compiler or decoder failure was observed.
+
+Post-review binding75bbcf23181bee9cc1033f9ca85377f0e4839f0d changes only current_control_review_pin and the disabled status description. enabled=false,task=null,activation_id=null,scope and resource limits unchanged. Current review is static/source/metadata; no Python syntax execution or native verdict. Complete review packet61e6df0f6cb92661b82267cfe75a5883d8a63536 is preserved alongside all actual inputs/checker/results and original diagnostics.
