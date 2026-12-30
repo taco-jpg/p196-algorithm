@@ -1,4 +1,4 @@
-import P196.U5Interface.ThirdColumn
+import P196.PeriodicBulkInterfaces.FiveCut124.ThirdColumn
 
 /-!
 Exact width-six obstruction for the fixed 124-phase U5 clock and its five cuts.

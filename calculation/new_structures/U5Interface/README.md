@@ -1,7 +1,7 @@
 # Reflected U5 interface certificates and candidate extraction
 
 The certified theorem scope is in `reports/U5Interface.md`; the seven Lean
-modules are under `lean/P196/U5Interface/`, with 42 registered endpoints.
+modules are under `lean/P196/PeriodicBulkInterfaces/FiveCut124/`, with 42 registered endpoints.
 This package reuses the selected Run425 cycle without enumerating its old
 state graph again. It proves the physical interfaces, unique first column,
 necessary second/third-column constraints, width-32 residue conditions, and

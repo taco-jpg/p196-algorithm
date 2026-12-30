@@ -124,7 +124,7 @@ theorem first_column_ok : firstColumnOK = true := by decide +kernel
 #print axioms first_column_ok
 '''
 footer = footer.replace('#print axioms interface_ok',extra+'\n#print axioms interface_ok')
-output = HERE.parents[2] / 'lean/P196/U5Interface/Basic.lean'
+output = HERE.parents[2] / 'lean/P196/PeriodicBulkInterfaces/FiveCut124/Basic.lean'
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text(header + ',\n'.join(rows) + footer)
 print('Wrote', output)

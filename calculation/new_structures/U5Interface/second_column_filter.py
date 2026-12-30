@@ -5,7 +5,7 @@ from pathlib import Path
 
 DATA_FILE=Path(__file__).with_name('u5_f2_dp.json')
 EXPECTED_DATA_SHA256='81301d9cfd3d927d3bd5db6b16eb3d36fc42900087924300d9278dcd4c905fdd'
-PROOF_MODULE='P196.U5Interface.SecondColumn'
+PROOF_MODULE='P196.PeriodicBulkInterfaces.FiveCut124.SecondColumn'
 PROOF_ENDPOINT='U5SecondColumn.second_column_domains'
 
 def validated_data(X,target):

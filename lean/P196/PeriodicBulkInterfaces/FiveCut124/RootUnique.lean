@@ -1,4 +1,4 @@
-import P196.U5Interface.Cuts
+import P196.PeriodicBulkInterfaces.FiveCut124.Cuts
 
 /-!
 The existing U5 clock forces the raw coefficient stream at its first exterior

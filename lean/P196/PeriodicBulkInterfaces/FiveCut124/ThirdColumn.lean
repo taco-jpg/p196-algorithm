@@ -1,4 +1,4 @@
-import P196.U5Interface.SecondColumn
+import P196.PeriodicBulkInterfaces.FiveCut124.SecondColumn
 
 /-!
 A necessary three-column core for the existing 124-phase U5 clock.  The first

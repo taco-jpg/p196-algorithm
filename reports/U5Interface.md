@@ -20,7 +20,7 @@ The initial periodic raw-coefficient band is `[17, 8, 17, 12, 12]`, with
 reflection axis 2 modulo 5, odd parity, half-cap `[17]`, and midpoint pair
 coefficient 8. The selected clock has 124 phases and 50 growth steps.
 
-`P196.U5Interface.Basic` uses the existing ordinary normalization function
+`P196.PeriodicBulkInterfaces.FiveCut124.Basic` uses the existing ordinary normalization function
 `Agent120.Neutral.norm`. For each phase it checks:
 
 - five coefficients in `0..18`, with at least one coefficient different from 9;
@@ -97,7 +97,7 @@ subsequent formal extensions are described below.
 
 ## Five-cut search reduction
 
-`P196.U5Interface.Cuts` reuses the certified table and the exact ordinary-column
+`P196.PeriodicBulkInterfaces.FiveCut124.Cuts` reuses the certified table and the exact ordinary-column
 relation. It kernel-checks the 620 transitions between five spatial cut positions
 over 124 temporal phases. The cut at position `j` uses lower carry `c[j]`, upper
 carry `c[(M+1-j) mod5]`, and growth lag `a[(M+1-j) mod5]`. A single chosen `j`
@@ -116,7 +116,7 @@ in `reports/DecimalColumnEncoding.md`.
 
 ## Unique raw first column
 
-`P196.U5Interface.RootUnique` proves that every actual root `ColumnStep` under
+`P196.PeriodicBulkInterfaces.FiveCut124.RootUnique` proves that every actual root `ColumnStep` under
 the existing 124-phase clock has exactly `U5Interface.firstColumn`. In particular,
 its phase-zero coefficient is 14. This strengthens the original witness check
 to a necessary condition, without repeating the coefficient-domain search.
@@ -136,7 +136,7 @@ The new endpoints are `root_phase_zero`, `root_column_unique`, and
 
 ## Width-32 residue filter from existing charge machinery
 
-`P196.U5Interface.Mod11` reuses the existing `Agent2Exterior` alternating-sum
+`P196.PeriodicBulkInterfaces.FiveCut124.Mod11` reuses the existing `Agent2Exterior` alternating-sum
 normalization congruence. The generic charge idea is established repository
 work, including the earlier alternating-charge development and the Run426
 U5-compatible family discussion. This extension formalizes its application to
@@ -175,7 +175,7 @@ U5 endpoints passed the axiom audit. The exact receipt and log are preserved as
 
 ## Exact second-column domains and constructive prefix witnesses
 
-`P196.U5Interface.SecondColumn` reuses the unique first-column theorem to prove
+`P196.PeriodicBulkInterfaces.FiveCut124.SecondColumn` reuses the unique first-column theorem to prove
 an exact finite restriction on the second raw coefficient column. Its hypotheses
 are two actual `DecimalColumnReachability.ColumnStep`s, beginning at the physical
 root for the fixed 124-phase clock. The first-column carry equation is retained
@@ -210,7 +210,7 @@ receipt and full log are in `search_records/second_column_verification.*`.
 
 ## Necessary third-column core and an exact width-three obstruction
 
-`P196.U5Interface.ThirdColumn` derives its local pair-state transition from
+`P196.PeriodicBulkInterfaces.FiveCut124.ThirdColumn` derives its local pair-state transition from
 three actual ordinary-decimal `ColumnStep`s beginning at the root. It imports
 the unique first coefficient stream and the proved second-column domains.
 The saved finite graph has 6,916 phase/pair states and 10,963 legal incoming-carry
@@ -288,7 +288,7 @@ copy; the named evidence logs retain the exact original local command paths.
 
 ## Guard-free exclusion of positive exterior widths one through six
 
-`P196.U5Interface.WidthSix` proves that none of the five cut interfaces can
+`P196.PeriodicBulkInterfaces.FiveCut124.WidthSix` proves that none of the five cut interfaces can
 be reached by a positive rooted exterior of width at most six under the exact
 124-phase U5 clock. It imports the existing three-column result and the
 existing bulk-padding theorem. It does not exclude wider exteriors, lifted

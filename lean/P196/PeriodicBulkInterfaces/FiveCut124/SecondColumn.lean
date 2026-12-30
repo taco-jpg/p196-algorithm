@@ -1,4 +1,4 @@
-import P196.U5Interface.RootUnique
+import P196.PeriodicBulkInterfaces.FiveCut124.RootUnique
 
 /-!
 Necessary coefficient domains for the second physical exterior column under the

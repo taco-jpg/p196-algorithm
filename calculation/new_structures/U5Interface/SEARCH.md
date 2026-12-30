@@ -9,8 +9,8 @@ explicitly classified as rejected evidence in `search_records/index.json`.
 
 ## Mathematical interface already checked in Lean
 
-These scripts use the published `P196.U5Interface.Basic` table and
-`P196.U5Interface.Cuts` finite cut/padding theorems. The exact decimal column
+These scripts use the published `P196.PeriodicBulkInterfaces.FiveCut124.Basic` table and
+`P196.PeriodicBulkInterfaces.FiveCut124.Cuts` finite cut/padding theorems. The exact decimal column
 semantics are in `P196.DecimalColumnEncoding.Basic` and
 `P196.DecimalColumnEncoding.Reachability`; the known root control and rejected
 model clause have separate checked modules in the same namespace.
@@ -200,7 +200,7 @@ The suffix-only first budget ended UNKNOWN at 604.915987891 seconds, with
 immutable snapshot is `search_records/u5_multicut_suffix_w32.epoch0.json`.
 The process remained paused with its solver state while the F2 proof passed.
 
-The second-column result is now formalized in `P196.U5Interface.SecondColumn`.
+The second-column result is now formalized in `P196.PeriodicBulkInterfaces.FiveCut124.SecondColumn`.
 The exact initial coefficient set is `{1,2,3}`, with all 124 phase domains proved
 necessary from two actual ColumnSteps. Three concrete width-2 witnesses prove
 that all three initial values occur at this limited prefix level. They do not
@@ -224,7 +224,7 @@ not silently injected through that already-consumed name. Any later modification
 must preserve an explicit, reviewable relation between the live query and its records.
 # Certified bounded-width result and retained search status
 
-`P196.U5Interface.WidthSix` now proves that no positive rooted exterior of
+`P196.PeriodicBulkInterfaces.FiveCut124.WidthSix` now proves that no positive rooted exterior of
 width 1 through 6 reaches any of the five cuts under the supplied 124-phase
 clock. Its seven-step physical check uses no exterior safety guard. The
 width-six SAT verdict remains an original solver record; the independent
@@ -243,7 +243,7 @@ Exact epoch-2 result, control, events, and archive records are under
 The separate `u5_f3_graph.py` calculation consumes the existing first stream
 and second-column domains without repeating either computation. Its unchanged
 output is `u5_f3_graph.json`; the command and independent audit records are
-under `search_records/`. `P196.U5Interface.ThirdColumn` certifies the necessary
+under `search_records/`. `P196.PeriodicBulkInterfaces.FiveCut124.ThirdColumn` certifies the necessary
 three-column core and the exact width-three incompatibility with all five cuts.
 The Lean proof uses a common phase-80 port obstruction, with no safety-guard
 premise. This supplies no exclusion at any greater width.

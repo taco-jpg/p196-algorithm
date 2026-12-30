@@ -42,7 +42,7 @@ def add_filter(E, X, L, H, target, selector):
         'variables_added': E.nv - old_variables,
         'clauses_added': E.nc - old_clauses,
         'target_interfaces_sha256': digest,
-        'proof_module': 'P196.U5Interface.Mod11',
+        'proof_module': 'P196.PeriodicBulkInterfaces.FiveCut124.Mod11',
         'proof_gate': 'Install only after official Lean verification of the physical-prefix endpoint.',
         'scope': 'Necessary residue condition only; no existence or exclusion conclusion.'
     }

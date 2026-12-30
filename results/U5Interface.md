@@ -12,4 +12,4 @@
 - Forty-two endpoints are registered in `lean/registry.d/U5Interface.json`.
 - The concrete model extractor uses the existing `MultiCounterJunction` checker for any future full candidate.
 - No complete exterior, arbitrary-stock integer return, unbounded-width exclusion, or decimal Lychrel witness is asserted.
-- Proof modules: `lean/P196/U5Interface/`; details: `reports/U5Interface.md`; the conjecture remains unresolved.
+- Proof modules: `lean/P196/PeriodicBulkInterfaces/FiveCut124/`; details: `reports/U5Interface.md`; the conjecture remains unresolved.
