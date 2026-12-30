@@ -1,0 +1,1265 @@
+{
+  "schema": "p196.canonical-cap-pair-growth.independent-source-peer.v1",
+  "status": "CLOSED_SOURCE_INTERFACE_NO_CORRECTION",
+  "module": "P196.NeutralNineCap.CanonicalCapPairGrowth",
+  "selected_source": {
+    "git_blob": "669fff2817cdc682af17699a4ef1315c4ab7772d",
+    "bytes": 14561,
+    "sha256": "616f4be11fb5d7b6ca29aaf3cd2b475c8353b9bdda39c44e69f8ae740be0193e"
+  },
+  "complete_selected_source": "import P196.Core.OuterCharge\nimport P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge\nimport P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge\n\n/-! Clock-specific canonical cap pair growth. The source terminal guards\nare explicit. No growing-image or persistent physical-stock premise is\ninferred here. Old norm/zip/trim contracts are reused, without evaluating\nthe old finite boundary predicate. -/\nnamespace NeutralNineCap.CanonicalCapPairGrowth\nopen P196.Agent3 P196.Agent6 Agent19.TwoStep\nopen Agent110.TwoStepNorm Agent110.TwoStepZip\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate theorem normalize_eq_norm (w : List Nat) (e : Nat) :\n    Charge.normalize w e=norm w e := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp only [Charge.normalize,norm,ih]\n\nprivate theorem core_step_raw (c : Nat) (B : List Nat)\n    (hc : c=6 ∨ c=12) (hB : Bounded B) :\n    (Charge.step c B).2=trim (if c=6 then 12 else 6) (rawWord c B) := by\n  rcases hc with rfl | rfl\n  · have hb := norm_carry_bound B.reverse 0\n      (by intro x hx; exact hB x (List.mem_reverse.mp hx)) (by omega)\n    by_cases hz : (norm B.reverse 0).2=0\n    · simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,hz]\n    · have ho : (norm B.reverse 0).2=1 := by omega\n      simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,ho]\n  · have hb := norm_carry_bound B.reverse 1\n      (by intro x hx; exact hB x (List.mem_reverse.mp hx)) (by omega)\n    by_cases hz : (norm B.reverse 1).2=0\n    · simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,hz]\n    · have ho : (norm B.reverse 1).2=1 := by omega\n      simp [Charge.step,rawWord,normalize_eq_norm,Charge.trim,P196.Agent6.trim,ho]\n\nprivate theorem core_step_bounded (c : Nat) (B : List Nat)\n    (hc : c=6 ∨ c=12) (hB : Bounded B) :\n    Bounded (Charge.step c B).2 := by\n  change ∀ x ∈ (Charge.step c B).2, x≤18\n  rw [core_step_raw c B hc hB]\n  exact trim_bounded 18 (if c=6 then 12 else 6) (rawWord c B)\n    (raw_bounded c B hc hB)\n\nprivate theorem trim_snoc_phase (c : Nat) (xs : List Nat) :\n    trim c (xs ++ [c])=trim c xs := by\n  simp [P196.Agent6.trim,List.reverse_append,List.dropWhile_cons]\n\nprivate theorem trim_keep_terminal (c b : Nat) (xs : List Nat) (hb : b≠c) :\n    trim c (xs ++ [b])=xs ++ [b] := by\n  simp [P196.Agent6.trim,List.reverse_append,List.dropWhile_cons,hb]\n\n/-- The clock is the exact original reverse-normalizer output0, not an\nexistentially selected boundary label. -/\nprivate theorem raw_flat_suffix (c k t : Nat) (xs : List Nat) (b : Nat)\n    (hk : (if 10≤c then 1 else 0)=k) (ht : c-9*k=t)\n    (hg : (norm (xs ++ [b]).reverse k).2=0) :\n    ∃ p, rawWord c (xs ++ [b])=p ++\n      [(b+(norm xs 0).2)%10+(b+k)%10,\n       c+(b+(norm xs 0).2)/10-10*k+t] := by\n  have hrev : (xs ++ [b]).reverse=b::xs.reverse := by simp\n  have hnorm : norm (xs ++ [b]).reverse k=\n      ((b+k)%10::(norm xs.reverse ((b+k)/10)).1,\n        (norm xs.reverse ((b+k)/10)).2) := by\n    rw [hrev]\n    rfl\n  have hz : (norm xs.reverse ((b+k)/10)).2=0 := by\n    simpa only [hnorm] using hg\n  have hlen : (norm xs 0).1.length=\n      (norm xs.reverse ((b+k)/10)).1.reverse.length := by\n    simp [norm_digits_length]\n  refine ⟨List.zipWith Nat.add (norm xs 0).1\n    (norm xs.reverse ((b+k)/10)).1.reverse,?_⟩\n  simp only [rawWord,hk,ht,norm_snoc,hnorm,hz,beq_self_eq_true,\n    List.reverse_cons,ite_true]\n  rw [zipWith_add_snoc _ _ _ _ (by simp [hlen])]\n  rw [zipWith_add_snoc _ _ _ _ hlen]\n  simp [List.append_assoc]\n\n/-- The growing clock is the exact original reverse-normalizer output1. -/\nprivate theorem raw_growing_suffix (c k : Nat) (xs : List Nat) (b : Nat)\n    (hk : (if 10≤c then 1 else 0)=k)\n    (hg : (norm (xs ++ [b]).reverse k).2=1) :\n    ∃ p, rawWord c (xs ++ [b])=p ++\n      [c+(b+(norm xs 0).2)/10-10*k+(b+k)%10] := by\n  have hrev : (xs ++ [b]).reverse=b::xs.reverse := by simp\n  have hnorm : norm (xs ++ [b]).reverse k=\n      ((b+k)%10::(norm xs.reverse ((b+k)/10)).1,\n        (norm xs.reverse ((b+k)/10)).2) := by\n    rw [hrev]\n    rfl\n  have ho : (norm xs.reverse ((b+k)/10)).2=1 := by\n    simpa only [hnorm] using hg\n  have hlen : ((norm xs 0).1 ++ [(b+(norm xs 0).2)%10]).length=\n      (1::(norm xs.reverse ((b+k)/10)).1.reverse).length := by\n    simp [norm_digits_length]\n  refine ⟨List.zipWith Nat.add\n    ((norm xs 0).1 ++ [(b+(norm xs 0).2)%10])\n    (1::(norm xs.reverse ((b+k)/10)).1.reverse),?_⟩\n  simp only [rawWord,hk,norm_snoc,hnorm,ho,\n    show ((1 : Nat)==0)=false from rfl,\n    Bool.false_eq_true,ite_false,List.reverse_cons]\n  rw [← List.cons_append]\n  exact zipWith_add_snoc _ _ _ _ hlen\n\nprivate theorem flat_six_terminal (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 6 (xs ++ [b])=xs ++ [b]) (hb2 : 2≤b)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 0).2=0) :\n    ∃ p w, (Charge.step 6 (xs ++ [b])).2=p ++ [w] ∧\n      4≤w ∧ w≠12 ∧\n      (xs ++ [b]).length≤(Charge.step 6 (xs ++ [b])).2.length := by\n  let E:=(Charge.step 6 (xs ++ [b])).2\n  let a:=(norm xs 0).2\n  let P:=(b+a)%10+b%10\n  have hxs : Bounded xs := by\n    intro x hx\n    exact hB x (by simp [hx])\n  have ha : a≤1 := norm_carry_bound xs 0 hxs (by omega)\n  have hb : b≤18 := hB b (by simp)\n  have hb6 : b≠6 := by\n    have hh:=trim_last 6 (xs ++ [b])\n    change trim 6 (xs ++ [b])=xs ++ [b] at hcanonical\n    rw [hcanonical] at hh\n    simpa using hh\n  have hf : (norm (xs ++ [b]).reverse 0).2=0 := by\n    simpa only [normalize_eq_norm] using hflat\n  obtain ⟨p,hraw⟩:=raw_flat_suffix 6 0 6 xs b rfl rfl hf\n  change rawWord 6 (xs ++ [b])=p ++ [P,6+(b+a)/10+6] at hraw\n  have ht : 6+(b+a)/10+6=12+(b+a)/10 := by omega\n  rw [ht] at hraw\n  have hl:=congrArg List.length hraw\n  rw [raw_length] at hl\n  simp only [List.length_append,List.length_cons,List.length_nil] at hl\n  have hE : E=trim 12 (rawWord 6 (xs ++ [b])) :=\n    core_step_raw 6 (xs ++ [b]) (Or.inl rfl) hB\n  by_cases hz : (b+a)/10=0\n  · have hP : P=2*b+a := by dsimp [P]; omega\n    have hP12 : P≠12 := by omega\n    have hEP : E=p ++ [P] := by\n      rw [hE,hraw,hz]\n      simpa [List.append_assoc] using\n        (trim_snoc_phase 12 (p ++ [P])).trans\n          (trim_keep_terminal 12 P p hP12)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p,P,hEP,by omega,hP12,hlen⟩\n  · have ho : (b+a)/10=1 := by omega\n    have hEP : E=(p ++ [P]) ++ [13] := by\n      rw [hE,hraw,ho]\n      simpa [List.append_assoc] using\n        trim_keep_terminal 12 13 (p ++ [P]) (by omega)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p ++ [P],13,hEP,by omega,by omega,hlen⟩\n\nprivate theorem flat_twelve_terminal (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 12 (xs ++ [b])=xs ++ [b]) (hb16 : b≤16)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 1).2=0) :\n    ∃ p w, (Charge.step 12 (xs ++ [b])).2=p ++ [w] ∧\n      w≠6 ∧ w≠15 ∧\n      (xs ++ [b]).length≤(Charge.step 12 (xs ++ [b])).2.length := by\n  let E:=(Charge.step 12 (xs ++ [b])).2\n  let a:=(norm xs 0).2\n  let P:=(b+a)%10+(b+1)%10\n  have hxs : Bounded xs := by\n    intro x hx\n    exact hB x (by simp [hx])\n  have ha : a≤1 := norm_carry_bound xs 0 hxs (by omega)\n  have hb : b≤18 := hB b (by simp)\n  have hb12 : b≠12 := by\n    have hh:=trim_last 12 (xs ++ [b])\n    change trim 12 (xs ++ [b])=xs ++ [b] at hcanonical\n    rw [hcanonical] at hh\n    simpa using hh\n  have hf : (norm (xs ++ [b]).reverse 1).2=0 := by\n    simpa only [normalize_eq_norm] using hflat\n  obtain ⟨p,hraw⟩:=raw_flat_suffix 12 1 3 xs b rfl rfl hf\n  change rawWord 12 (xs ++ [b])=p ++ [P,12+(b+a)/10-10+3] at hraw\n  have ht : 12+(b+a)/10-10+3=5+(b+a)/10 := by omega\n  rw [ht] at hraw\n  have hl:=congrArg List.length hraw\n  rw [raw_length] at hl\n  simp only [List.length_append,List.length_cons,List.length_nil] at hl\n  have hE : E=trim 6 (rawWord 12 (xs ++ [b])) :=\n    core_step_raw 12 (xs ++ [b]) (Or.inr rfl) hB\n  by_cases hz : (b+a)/10=0\n  · have hEP : E=(p ++ [P]) ++ [5] := by\n      rw [hE,hraw,hz]\n      simpa [List.append_assoc] using\n        trim_keep_terminal 6 5 (p ++ [P]) (by omega)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p ++ [P],5,hEP,by omega,by omega,hlen⟩\n  · have ho : (b+a)/10=1 := by omega\n    have hP : P=2*b+a-19 := by dsimp [P]; omega\n    have hP6 : P≠6 := by omega\n    have hP15 : P≠15 := by omega\n    have hEP : E=p ++ [P] := by\n      rw [hE,hraw,ho]\n      simpa [List.append_assoc] using\n        (trim_snoc_phase 6 (p ++ [P])).trans\n          (trim_keep_terminal 6 P p hP6)\n    have hlen : (xs ++ [b]).length≤E.length := by\n      rw [hEP]\n      simp only [List.length_append,List.length_cons,List.length_nil]\n      omega\n    exact ⟨p,P,hEP,hP6,hP15,hlen⟩\n\nprivate theorem growing_length_of_terminal\n    (c k target : Nat) (hc : c=6 ∨ c=12)\n    (hk : (if 10≤c then 1 else 0)=k)\n    (ht : (if c=6 then 12 else 6)=target)\n    (xs : List Nat) (b : Nat) (hB : Bounded (xs ++ [b]))\n    (hg : (Charge.normalize (xs ++ [b]).reverse k).2=1)\n    (hterminal : c+(b+(norm xs 0).2)/10-10*k+(b+k)%10≠target) :\n    (Charge.step c (xs ++ [b])).2.length=(xs ++ [b]).length+1 := by\n  have hg' : (norm (xs ++ [b]).reverse k).2=1 := by\n    simpa only [normalize_eq_norm] using hg\n  obtain ⟨p,hraw⟩:=raw_growing_suffix c k xs b hk hg'\n  have hkeep : trim target (rawWord c (xs ++ [b]))=\n      rawWord c (xs ++ [b]) := by\n    rw [hraw]\n    exact trim_keep_terminal target _ p hterminal\n  have hstep : (Charge.step c (xs ++ [b])).2=\n      trim target (rawWord c (xs ++ [b])) := by\n    simpa only [ht] using core_step_raw c (xs ++ [b]) hc hB\n  calc\n    (Charge.step c (xs ++ [b])).2.length =\n        (trim target (rawWord c (xs ++ [b]))).length :=\n      congrArg List.length hstep\n    _ = (rawWord c (xs ++ [b])).length := congrArg List.length hkeep\n    _ = (xs ++ [b]).length+1 := raw_length c (xs ++ [b])\n\nprivate theorem six_flat_twelve_grow_length (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 6 (xs ++ [b])=xs ++ [b])\n    (hb2 : 2≤b)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 0).2=0)\n    (hgrow : (Charge.normalize (Charge.step 6 (xs ++ [b])).2.reverse 1).2=1) :\n    (xs ++ [b]).length+1≤\n      (Charge.step 12 (Charge.step 6 (xs ++ [b])).2).2.length := by\n  let E:=(Charge.step 6 (xs ++ [b])).2\n  obtain ⟨p,w,hEp,hw4,hw12,hlen⟩:=\n    flat_six_terminal xs b hB hcanonical hb2 hflat\n  have hEp' : E=p ++ [w] := hEp\n  have hBE : Bounded E := core_step_bounded 6 (xs ++ [b]) (Or.inl rfl) hB\n  have hBW : Bounded (p ++ [w]) := by simpa only [hEp'] using hBE\n  have hp : Bounded p := by\n    intro x hx\n    exact hBW x (by simp [hx])\n  have ha : (norm p 0).2≤1 := norm_carry_bound p 0 hp (by omega)\n  have hw : w≤18 := hBW w (by simp)\n  have ht : 12+(w+(norm p 0).2)/10-10*1+(w+1)%10≠6 := by omega\n  have hg : (Charge.normalize (p ++ [w]).reverse 1).2=1 := by\n    change (Charge.normalize E.reverse 1).2=1 at hgrow\n    simpa only [hEp'] using hgrow\n  have hD : (Charge.step 12 E).2.length=E.length+1 := by\n    rw [hEp']\n    exact growing_length_of_terminal 12 1 6 (Or.inr rfl) rfl rfl p w hBW hg ht\n  have hlen' : (xs ++ [b]).length≤E.length := hlen\n  change (xs ++ [b]).length+1≤(Charge.step 12 E).2.length\n  omega\n\nprivate theorem twelve_flat_six_grow_length (xs : List Nat) (b : Nat)\n    (hB : Bounded (xs ++ [b]))\n    (hcanonical : Charge.trim 12 (xs ++ [b])=xs ++ [b])\n    (hb16 : b≤16)\n    (hflat : (Charge.normalize (xs ++ [b]).reverse 1).2=0)\n    (hgrow : (Charge.normalize (Charge.step 12 (xs ++ [b])).2.reverse 0).2=1) :\n    (xs ++ [b]).length+1≤\n      (Charge.step 6 (Charge.step 12 (xs ++ [b])).2).2.length := by\n  let E:=(Charge.step 12 (xs ++ [b])).2\n  obtain ⟨p,w,hEp,hw6,hw15,hlen⟩:=\n    flat_twelve_terminal xs b hB hcanonical hb16 hflat\n  have hEp' : E=p ++ [w] := hEp\n  have hBE : Bounded E := core_step_bounded 12 (xs ++ [b]) (Or.inr rfl) hB\n  have hBW : Bounded (p ++ [w]) := by simpa only [hEp'] using hBE\n  have hp : Bounded p := by\n    intro x hx\n    exact hBW x (by simp [hx])\n  have ha : (norm p 0).2≤1 := norm_carry_bound p 0 hp (by omega)\n  have hw : w≤18 := hBW w (by simp)\n  have ht : 6+(w+(norm p 0).2)/10-10*0+(w+0)%10≠12 := by omega\n  have hg : (Charge.normalize (p ++ [w]).reverse 0).2=1 := by\n    change (Charge.normalize E.reverse 0).2=1 at hgrow\n    simpa only [hEp'] using hgrow\n  have hD : (Charge.step 6 E).2.length=E.length+1 := by\n    rw [hEp']\n    exact growing_length_of_terminal 6 0 12 (Or.inl rfl) rfl rfl p w hBW hg ht\n  have hlen' : (xs ++ [b]).length≤E.length := hlen\n  change (xs ++ [b]).length+1≤(Charge.step 6 E).2.length\n  omega\n\n/-- Canonical bulk6, actual flat clock0 then growing clock1.\nThe terminal lower guard is explicit; it is not inferred from boundedness\nor zero charge. A protected preceding growing image may supply it. -/\ntheorem canonical_six_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 6 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ 2≤b)\n    (hflat : (Charge.normalize B.reverse 0).2=0)\n    (hgrow : (Charge.normalize (Charge.step 6 B).2.reverse 1).2=1) :\n    B.length+1≤(Charge.step 12 (Charge.step 6 B).2).2.length := by\n  obtain ⟨xs,b,rfl,hb⟩:=hterminal\n  exact six_flat_twelve_grow_length xs b hB hcanonical hb hflat hgrow\n\n/-- Canonical bulk12, actual flat clock0 then growing clock1.\nThis opposite alignment requires the terminal upper guard<=16. -/\ntheorem canonical_twelve_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 12 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ b≤16)\n    (hflat : (Charge.normalize B.reverse 1).2=0)\n    (hgrow : (Charge.normalize (Charge.step 12 B).2.reverse 0).2=1) :\n    B.length+1≤(Charge.step 6 (Charge.step 12 B).2).2.length := by\n  obtain ⟨xs,b,rfl,hb⟩:=hterminal\n  exact twelve_flat_six_grow_length xs b hB hcanonical hb hflat hgrow\n\n#print axioms canonical_six_flat_growing_pair_length\n#print axioms canonical_twelve_flat_growing_pair_length\nend NeutralNineCap.CanonicalCapPairGrowth\n",
+  "source_full_readback_verified": true,
+  "author": {
+    "git_blob": "856cad385a4d20123c93e4906fbc8b0932d8187c",
+    "bytes": 98528,
+    "sha256": "69818def37e9bf859357dd3dcf118b2e6e06bc5ab4ef08ffcaa3ad780d8791b9"
+  },
+  "author_full_readback_verified": true,
+  "exact_public_headers": [
+    {
+      "name": "canonical_six_flat_growing_pair_length",
+      "header": "theorem canonical_six_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 6 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ 2≤b)\n    (hflat : (Charge.normalize B.reverse 0).2=0)\n    (hgrow : (Charge.normalize (Charge.step 6 B).2.reverse 1).2=1) :\n    B.length+1≤(Charge.step 12 (Charge.step 6 B).2).2.length",
+      "pin": {
+        "git_blob": "f11a95cbfcd2dfbbf9cb7a006209430c9f9356ad",
+        "bytes": 382,
+        "sha256": "ced06590ef34cb58bd2815df8aa4b54d4200f12ac7f8f992aab1fdb3acc35539"
+      }
+    },
+    {
+      "name": "canonical_twelve_flat_growing_pair_length",
+      "header": "theorem canonical_twelve_flat_growing_pair_length\n    (B : List Nat) (hB : ∀ x ∈ B, x≤18)\n    (hcanonical : Charge.trim 12 B=B)\n    (hterminal : ∃ xs : List Nat, ∃ b : Nat, B=xs ++ [b] ∧ b≤16)\n    (hflat : (Charge.normalize B.reverse 1).2=0)\n    (hgrow : (Charge.normalize (Charge.step 12 B).2.reverse 0).2=1) :\n    B.length+1≤(Charge.step 6 (Charge.step 12 B).2).2.length",
+      "pin": {
+        "git_blob": "efcba4651380905d4934e4d43dadfbf691a0d4c2",
+        "bytes": 388,
+        "sha256": "5c1f3e7ea33a69ce059aa78bda8700941308bb40d93c85172f234bcf9d6af70b"
+      }
+    }
+  ],
+  "own_declaration_bindings": [
+    {
+      "name": "normalize_eq_norm",
+      "start_utf8": 677,
+      "end_utf8": 884,
+      "pin": {
+        "git_blob": "f95a208dd8a91acd5f4cb8184a59d9b263d90a34",
+        "bytes": 207,
+        "sha256": "3419ad9d88dc6d484bb733d78de4ffffe51c1280657144ef321e8a2e515d2c2c"
+      }
+    },
+    {
+      "name": "core_step_raw",
+      "start_utf8": 885,
+      "end_utf8": 1833,
+      "pin": {
+        "git_blob": "6dac40542d4167f17820306317754f2e9f3828d9",
+        "bytes": 948,
+        "sha256": "eb06cdf1b0d0daefac0666903d49cc8574ab5996ff847bf98a7eebf485197113"
+      }
+    },
+    {
+      "name": "core_step_bounded",
+      "start_utf8": 1834,
+      "end_utf8": 2142,
+      "pin": {
+        "git_blob": "792b513785b6728f3853fb456fa3b2a77cc9a3af",
+        "bytes": 308,
+        "sha256": "512d0c20b4c27f4a8bfd5ec75364d77e1fd15356fb25d5a4618a4f4757bde401"
+      }
+    },
+    {
+      "name": "trim_snoc_phase",
+      "start_utf8": 2143,
+      "end_utf8": 2308,
+      "pin": {
+        "git_blob": "b8e2be07b120918851334827e008b3d522da062d",
+        "bytes": 165,
+        "sha256": "e5c7bec10c4fdd704210c6b2fa3149c519847fbd6f95b688c8d118f020dfafc4"
+      }
+    },
+    {
+      "name": "trim_keep_terminal",
+      "start_utf8": 2309,
+      "end_utf8": 2495,
+      "pin": {
+        "git_blob": "3bd22858c5645c219ee3baa7080e66018e0bda2d",
+        "bytes": 186,
+        "sha256": "bd025bc4a0718a79f80a1791bd6a2696bc4e64bb826c8fb24cdcc069534bb16a"
+      }
+    },
+    {
+      "name": "raw_flat_suffix",
+      "start_utf8": 2609,
+      "end_utf8": 3632,
+      "pin": {
+        "git_blob": "784bee9cb62679d370611a48b22f44aad6a27548",
+        "bytes": 1023,
+        "sha256": "d809bf3b75dfe894600f4712ab5e0845a0676b56fd2f42d5fe42929767a11f45"
+      }
+    },
+    {
+      "name": "raw_growing_suffix",
+      "start_utf8": 3708,
+      "end_utf8": 4749,
+      "pin": {
+        "git_blob": "a7f32c57bf39ad8e7d9fb583bf908fe5928ec2a8",
+        "bytes": 1041,
+        "sha256": "2e823b918819080a2f25804fafb26b024185cd10198bec0d893d5307f898865f"
+      }
+    },
+    {
+      "name": "flat_six_terminal",
+      "start_utf8": 4750,
+      "end_utf8": 6937,
+      "pin": {
+        "git_blob": "12c7044311758fb757a93936f3fa53b644fd2069",
+        "bytes": 2187,
+        "sha256": "bdc58ea4f28a163b2b494cb0a438b778865204a8d8c59dca4c7fce8497163a7f"
+      }
+    },
+    {
+      "name": "flat_twelve_terminal",
+      "start_utf8": 6938,
+      "end_utf8": 9176,
+      "pin": {
+        "git_blob": "1c4d35b16571776c7713ffdc2e538926162bb273",
+        "bytes": 2238,
+        "sha256": "40a3175f36050884492a0e98ce492da7f330b626c70747502e884fc4ba0595cc"
+      }
+    },
+    {
+      "name": "growing_length_of_terminal",
+      "start_utf8": 9177,
+      "end_utf8": 10314,
+      "pin": {
+        "git_blob": "34cabb0eaf588f922a7e699da7d705c55aa534bd",
+        "bytes": 1137,
+        "sha256": "8ebd903e3b179f20f4d2c33cd3c89c90dbddc6db8785fa398bca34a8b8d4e5b2"
+      }
+    },
+    {
+      "name": "six_flat_twelve_grow_length",
+      "start_utf8": 10315,
+      "end_utf8": 11690,
+      "pin": {
+        "git_blob": "89d2f2960fd7717c606221bc92a8c5fe859efeae",
+        "bytes": 1375,
+        "sha256": "bc8d5a5681a3c55c838c7b06d19e837b6575b14e754ed11499d769c2caa0bed1"
+      }
+    },
+    {
+      "name": "twelve_flat_six_grow_length",
+      "start_utf8": 11691,
+      "end_utf8": 13074,
+      "pin": {
+        "git_blob": "9069db54ac108c4b81dac2d8468c2969aae6f222",
+        "bytes": 1383,
+        "sha256": "7b5fbe625f55ebc7e92646598146580fd74503581c15ad77a2be7f7bb4b70fc4"
+      }
+    },
+    {
+      "name": "canonical_six_flat_growing_pair_length",
+      "start_utf8": 13280,
+      "end_utf8": 13777,
+      "pin": {
+        "git_blob": "646dcdc5a9ffce374fc677c98cb2aa664d96521b",
+        "bytes": 497,
+        "sha256": "0057ebe4abd897e9301b527d7d3f4aaafb4760c17856c1af4da1144974df0e3a"
+      }
+    },
+    {
+      "name": "canonical_twelve_flat_growing_pair_length",
+      "start_utf8": 13906,
+      "end_utf8": 14409,
+      "pin": {
+        "git_blob": "b2a952e08c10316098f2f4462ade70db1df686f1",
+        "bytes": 503,
+        "sha256": "e055693b7447bdee3f950674103323179d7d86bd05488f4faa9541aa062e0ff3"
+      }
+    }
+  ],
+  "original_source_identities": [
+    {
+      "module": "P196.Core.OuterCharge",
+      "pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      }
+    },
+    {
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge",
+      "pin": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      }
+    },
+    {
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge",
+      "pin": {
+        "git_blob": "0206e5a64bbe13007400d8d3a0289c32bd240efc",
+        "bytes": 4075,
+        "sha256": "e365287af4e31f3a7daf90e5012b3b76d8f00c9fb9de112a81566da3772e4f0a"
+      }
+    },
+    {
+      "module": "P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail",
+      "pin": {
+        "git_blob": "7b32fc66c15e2ec8fc82a4d24c5ba2271ecd764d",
+        "bytes": 1136,
+        "sha256": "37996885f7738d544894c5481dc384e8fbfe11647f5135ea6181dc336dea4180"
+      }
+    },
+    {
+      "module": "P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail",
+      "pin": {
+        "git_blob": "a913f575e711990683758722c975ba3449c2c9f9",
+        "bytes": 1077,
+        "sha256": "02a1a780cc7579343795d3b77369b1772fdd93db948e607b0929b7aeeb2e8c42"
+      }
+    },
+    {
+      "module": "P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore",
+      "pin": {
+        "git_blob": "aab842a9da5e052115cac89b5229f2aa68f8e4e7",
+        "bytes": 3238,
+        "sha256": "4f4f31795a5198bffccf86ba1b7beed33da43e93063dfd0253266e8d1626d8e2"
+      }
+    }
+  ],
+  "complete_consumed_supplier_regions": [
+    {
+      "name": "normalize",
+      "start_utf8": 616,
+      "end_utf8": 790,
+      "body": "def normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\n",
+      "pin": {
+        "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+        "bytes": 174,
+        "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+      },
+      "source": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "module": "P196.Core.OuterCharge"
+    },
+    {
+      "name": "trim",
+      "start_utf8": 790,
+      "end_utf8": 889,
+      "body": "def trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+      "pin": {
+        "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+        "bytes": 99,
+        "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+      },
+      "source": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "module": "P196.Core.OuterCharge"
+    },
+    {
+      "name": "step",
+      "start_utf8": 889,
+      "end_utf8": 1267,
+      "body": "def step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\n",
+      "pin": {
+        "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+        "bytes": 378,
+        "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+      },
+      "source": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "module": "P196.Core.OuterCharge"
+    },
+    {
+      "name": "Bounded",
+      "start_utf8": 453,
+      "end_utf8": 509,
+      "body": "def Bounded (w : Word) : Prop := ∀ x ∈ w, x ≤ 18\n\n",
+      "pin": {
+        "git_blob": "fbc146938b494ff97dd1f0c220cda8479a02a51e",
+        "bytes": 56,
+        "sha256": "e2bb77bf19a85024bf42ebc122760c38eaeb3b26c1ac9e8d259d7c5733f03b9d"
+      },
+      "source": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge"
+    },
+    {
+      "name": "norm_carry_bound",
+      "start_utf8": 1033,
+      "end_utf8": 1386,
+      "body": "theorem norm_carry_bound (w : Word) (e : Nat) (hw : Bounded w)\n    (he : e ≤ 1) : (norm w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => exact he\n  | cons x xs ih =>\n      have hx : x ≤ 18 := hw x (by simp)\n      have ht : Bounded xs := by\n        intro y hy\n        exact hw y (by simp [hy])\n      exact ih ((x+e)/10) ht (by omega)\n\n",
+      "pin": {
+        "git_blob": "566dcc4cc5ee152a7d49cd1a3a8fdedfea35acce",
+        "bytes": 353,
+        "sha256": "0c21f964ac9b7e59e47cb2d16cd72db153165cc73421981a6fdf21dbdbe377f5"
+      },
+      "source": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge"
+    },
+    {
+      "name": "rawWord",
+      "start_utf8": 509,
+      "end_utf8": 836,
+      "body": "def rawWord (c : Nat) (w : Word) : Word :=\n  let k := if 10 ≤ c then 1 else 0\n  let t := c - 9 * k\n  let left := norm w 0\n  let right := norm w.reverse k\n  let u := c + left.2 - 10 * k\n  let rhs := if right.2 == 0 then right.1.reverse ++ [t]\n             else 1 :: right.1.reverse\n  List.zipWith Nat.add (left.1 ++ [u]) rhs\n\n",
+      "pin": {
+        "git_blob": "ccc7e3463ddf1e048c13dd70c9a6cd42ad6f7178",
+        "bytes": 327,
+        "sha256": "6356de7816c4a694719157a4d30cbaecf3f1a87c0ae85ce92ee970bb16a76801"
+      },
+      "source": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge"
+    },
+    {
+      "name": "raw_length",
+      "start_utf8": 1978,
+      "end_utf8": 2147,
+      "body": "theorem raw_length (c : Nat) (w : Word) :\n    (rawWord c w).length = w.length + 1 := by\n  unfold rawWord\n  split <;> dsimp only <;> split <;> simp [norm_digits_length]\n\n",
+      "pin": {
+        "git_blob": "3d3cca35f3ecac22df00b8db73690ea3a8bf305b",
+        "bytes": 169,
+        "sha256": "52a5a4763aa939ad8d431622739ec0fed81cb2a6a0c2917ac890e69e3b55c3c6"
+      },
+      "source": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge"
+    },
+    {
+      "name": "raw_bounded",
+      "start_utf8": 2791,
+      "end_utf8": 3917,
+      "body": "theorem raw_bounded (c : Nat) (w : Word) (hc : c = 6 ∨ c = 12)\n    (hw : Bounded w) : Bounded (rawWord c w) := by\n  have he := norm_carry_bound w 0 hw (by omega)\n  have hd := norm_digit_bound w 0\n  have hr := norm_digit_bound w.reverse (if 10 ≤ c then 1 else 0)\n  unfold rawWord\n  apply zip_bounded\n  · intro x hx\n    simp only [List.mem_append, List.mem_singleton] at hx\n    rcases hx with hx | rfl\n    · exact hd x hx\n    · rcases hc with rfl | rfl <;> simp <;> omega\n  · intro x hx\n    by_cases hr0 : (norm w.reverse (if 10 ≤ c then 1 else 0)).2 = 0\n    · simp only [show ((norm w.reverse (if 10 ≤ c then 1 else 0)).2 == 0) = true by simpa using hr0, ite_true] at hx\n      simp only [List.mem_append, List.mem_reverse, List.mem_singleton] at hx\n      rcases hx with hx | rfl\n      · exact hr x hx\n      · rcases hc with rfl | rfl <;> decide\n    · simp only [show ((norm w.reverse (if 10 ≤ c then 1 else 0)).2 == 0) = false by simpa using hr0, Bool.false_eq_true, ite_false] at hx\n      simp only [List.mem_cons, List.mem_reverse] at hx\n      rcases hx with rfl | hx\n      · omega\n      · exact hr x hx\n\n",
+      "pin": {
+        "git_blob": "8e678b7aa8ede05802e3f15b0cbfbc622866027c",
+        "bytes": 1126,
+        "sha256": "81ff5bf56d1f8e9bf6b5135f4ec4243f0e4f9d095c58a0d09ab5b77a26745983"
+      },
+      "source": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge"
+    },
+    {
+      "name": "trim_last",
+      "start_utf8": 1893,
+      "end_utf8": 2035,
+      "body": "theorem trim_last (c : Nat) (raw : List Nat) :\n    (trim c raw).getLast? ≠ some c := by\n  simpa [trim] using drop_phase_head c raw.reverse\n\n",
+      "pin": {
+        "git_blob": "4e7199cc35f1a8d8d61e6c4d9b594a440c711113",
+        "bytes": 142,
+        "sha256": "e3587f94b2f43d085787cb6f94c8426205402b2ed4177e335631eb6a6c041b57"
+      },
+      "source": {
+        "git_blob": "0206e5a64bbe13007400d8d3a0289c32bd240efc",
+        "bytes": 4075,
+        "sha256": "e365287af4e31f3a7daf90e5012b3b76d8f00c9fb9de112a81566da3772e4f0a"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge"
+    },
+    {
+      "name": "trim_bounded",
+      "start_utf8": 2841,
+      "end_utf8": 3021,
+      "body": "theorem trim_bounded (bound c : Nat) (raw : List Nat)\n    (h : ∀ x ∈ raw, x ≤ bound) : ∀ x ∈ trim c raw, x ≤ bound := by\n  intro x hx\n  exact h x (mem_of_mem_trim hx)\n\n",
+      "pin": {
+        "git_blob": "757144c76e4cf6e53a9922cf784720a63bfd50a0",
+        "bytes": 180,
+        "sha256": "d8495766e887cea888713dd6a0d99b7209c10d1b620fec3531b915acbc4b0060"
+      },
+      "source": {
+        "git_blob": "0206e5a64bbe13007400d8d3a0289c32bd240efc",
+        "bytes": 4075,
+        "sha256": "e365287af4e31f3a7daf90e5012b3b76d8f00c9fb9de112a81566da3772e4f0a"
+      },
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge"
+    },
+    {
+      "name": "norm_snoc",
+      "start_utf8": 251,
+      "end_utf8": 506,
+      "body": "theorem norm_snoc (xs : Word) (x e : Nat) :\n    norm (xs ++ [x]) e =\n      ((norm xs e).1 ++ [(x + (norm xs e).2) % 10],\n       (x + (norm xs e).2) / 10) := by\n  induction xs generalizing e with\n  | nil => simp [norm]\n  | cons y ys ih => simp [norm, ih]\n\n",
+      "pin": {
+        "git_blob": "70236da800f4e3e35f09a808541fff69a3c3c57f",
+        "bytes": 255,
+        "sha256": "4cc170546af95f1ac1a00366686575d99de6d6fd68ccd239e49c71d1d3aee29b"
+      },
+      "source": {
+        "git_blob": "7b32fc66c15e2ec8fc82a4d24c5ba2271ecd764d",
+        "bytes": 1136,
+        "sha256": "37996885f7738d544894c5481dc384e8fbfe11647f5135ea6181dc336dea4180"
+      },
+      "module": "P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail"
+    },
+    {
+      "name": "norm_digits_length",
+      "start_utf8": 506,
+      "end_utf8": 687,
+      "body": "theorem norm_digits_length (xs : Word) (e : Nat) :\n    (norm xs e).1.length = xs.length := by\n  induction xs generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [norm, ih]\n\n",
+      "pin": {
+        "git_blob": "de09691b659ffd0ecbe44d59c24665059cb845f5",
+        "bytes": 181,
+        "sha256": "78ad7f9d49c61ab701ad909e00093c60f1e012ed969be73257e881830e8a2480"
+      },
+      "source": {
+        "git_blob": "7b32fc66c15e2ec8fc82a4d24c5ba2271ecd764d",
+        "bytes": 1136,
+        "sha256": "37996885f7738d544894c5481dc384e8fbfe11647f5135ea6181dc336dea4180"
+      },
+      "module": "P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail"
+    },
+    {
+      "name": "zipWith_add_snoc",
+      "start_utf8": 248,
+      "end_utf8": 760,
+      "body": "theorem zipWith_add_snoc (xs ys : Word) (x y : Nat)\n    (hlen : xs.length = ys.length) :\n    List.zipWith Nat.add (xs ++ [x]) (ys ++ [y]) =\n      List.zipWith Nat.add xs ys ++ [x + y] := by\n  induction xs generalizing ys with\n  | nil =>\n      cases ys with\n      | nil => simp\n      | cons y ys => simp at hlen\n  | cons a as ih =>\n      cases ys with\n      | nil => simp at hlen\n      | cons b bs =>\n          have htail : as.length = bs.length := by simpa using hlen\n          simp [List.zipWith, ih bs htail]\n\n",
+      "pin": {
+        "git_blob": "66d434e7336e6979ffb5be9ca3c4c8d80753c249",
+        "bytes": 512,
+        "sha256": "3601fa366a2814727ec9d626d869c96594fd463ebe93e32438f5322984c95b18"
+      },
+      "source": {
+        "git_blob": "a913f575e711990683758722c975ba3449c2c9f9",
+        "bytes": 1077,
+        "sha256": "02a1a780cc7579343795d3b77369b1772fdd93db948e607b0929b7aeeb2e8c42"
+      },
+      "module": "P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail"
+    },
+    {
+      "name": "Word",
+      "start_utf8": 182,
+      "end_utf8": 207,
+      "body": "abbrev Word := List Nat\n\n",
+      "pin": {
+        "git_blob": "eb5721c1d890acf1efee7f7abe1476c686395424",
+        "bytes": 25,
+        "sha256": "78ddfc2dfe332c77b9a0708a25ed89109b96d1c792e8199661535ff0568666a0"
+      },
+      "source": {
+        "git_blob": "aab842a9da5e052115cac89b5229f2aa68f8e4e7",
+        "bytes": 3238,
+        "sha256": "4f4f31795a5198bffccf86ba1b7beed33da43e93063dfd0253266e8d1626d8e2"
+      },
+      "module": "P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore"
+    },
+    {
+      "name": "norm",
+      "start_utf8": 283,
+      "end_utf8": 443,
+      "body": "def norm : Word → Nat → Word × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n      let rest := norm xs ((x + e) / 10)\n      ((x + e) % 10 :: rest.1, rest.2)\n\n",
+      "pin": {
+        "git_blob": "e2ec06c68ab75c0246a6aba092501d82d547fa20",
+        "bytes": 160,
+        "sha256": "59961724cd0572570f4d5ecc20e4672f2340fce9d249dc82c3420df8c6cb35d5"
+      },
+      "source": {
+        "git_blob": "aab842a9da5e052115cac89b5229f2aa68f8e4e7",
+        "bytes": 3238,
+        "sha256": "4f4f31795a5198bffccf86ba1b7beed33da43e93063dfd0253266e8d1626d8e2"
+      },
+      "module": "P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore"
+    },
+    {
+      "name": "trim",
+      "start_utf8": 603,
+      "end_utf8": 694,
+      "body": "def trim (c : Nat) (w : Word) : Word :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+      "pin": {
+        "git_blob": "952211fd31fe157501aca647850a8e3ba4f3615e",
+        "bytes": 91,
+        "sha256": "71b1d89b01af5938b3b9b1e19bdb840f449f19f518a79a21e2a838234eb29ca8"
+      },
+      "source": {
+        "git_blob": "aab842a9da5e052115cac89b5229f2aa68f8e4e7",
+        "bytes": 3238,
+        "sha256": "4f4f31795a5198bffccf86ba1b7beed33da43e93063dfd0253266e8d1626d8e2"
+      },
+      "module": "P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore"
+    }
+  ],
+  "checks": [
+    {
+      "id": "selected_source_identity",
+      "pass": true,
+      "evidence": {
+        "git_blob": "669fff2817cdc682af17699a4ef1315c4ab7772d",
+        "bytes": 14561,
+        "sha256": "616f4be11fb5d7b6ca29aaf3cd2b475c8353b9bdda39c44e69f8ae740be0193e"
+      }
+    },
+    {
+      "id": "author_identity",
+      "pass": true,
+      "evidence": {
+        "git_blob": "856cad385a4d20123c93e4906fbc8b0932d8187c",
+        "bytes": 98528,
+        "sha256": "69818def37e9bf859357dd3dcf118b2e6e06bc5ab4ef08ffcaa3ad780d8791b9"
+      }
+    },
+    {
+      "id": "embedded_source_equality",
+      "pass": true,
+      "evidence": {
+        "git_blob": "669fff2817cdc682af17699a4ef1315c4ab7772d",
+        "bytes": 14561,
+        "sha256": "616f4be11fb5d7b6ca29aaf3cd2b475c8353b9bdda39c44e69f8ae740be0193e"
+      }
+    },
+    {
+      "id": "author_source_readback_flag",
+      "pass": true,
+      "evidence": true
+    },
+    {
+      "id": "original_P196.Core.OuterCharge",
+      "pass": true,
+      "evidence": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      }
+    },
+    {
+      "id": "original_P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge",
+      "pass": true,
+      "evidence": {
+        "git_blob": "505a0627b0aa649e7f48cd21d32c322f8c303a7b",
+        "bytes": 9034,
+        "sha256": "f1d97921cdcf016be5344b1dcf7d076050d59d82c3fc5d1ebd07a3e5dc097cdc"
+      }
+    },
+    {
+      "id": "original_P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge",
+      "pass": true,
+      "evidence": {
+        "git_blob": "0206e5a64bbe13007400d8d3a0289c32bd240efc",
+        "bytes": 4075,
+        "sha256": "e365287af4e31f3a7daf90e5012b3b76d8f00c9fb9de112a81566da3772e4f0a"
+      }
+    },
+    {
+      "id": "original_P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail",
+      "pass": true,
+      "evidence": {
+        "git_blob": "7b32fc66c15e2ec8fc82a4d24c5ba2271ecd764d",
+        "bytes": 1136,
+        "sha256": "37996885f7738d544894c5481dc384e8fbfe11647f5135ea6181dc336dea4180"
+      }
+    },
+    {
+      "id": "original_P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail",
+      "pass": true,
+      "evidence": {
+        "git_blob": "a913f575e711990683758722c975ba3449c2c9f9",
+        "bytes": 1077,
+        "sha256": "02a1a780cc7579343795d3b77369b1772fdd93db948e607b0929b7aeeb2e8c42"
+      }
+    },
+    {
+      "id": "original_P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore",
+      "pass": true,
+      "evidence": {
+        "git_blob": "aab842a9da5e052115cac89b5229f2aa68f8e4e7",
+        "bytes": 3238,
+        "sha256": "4f4f31795a5198bffccf86ba1b7beed33da43e93063dfd0253266e8d1626d8e2"
+      }
+    },
+    {
+      "id": "fourteen_own_declarations",
+      "pass": true,
+      "evidence": [
+        "normalize_eq_norm",
+        "core_step_raw",
+        "core_step_bounded",
+        "trim_snoc_phase",
+        "trim_keep_terminal",
+        "raw_flat_suffix",
+        "raw_growing_suffix",
+        "flat_six_terminal",
+        "flat_twelve_terminal",
+        "growing_length_of_terminal",
+        "six_flat_twelve_grow_length",
+        "twelve_flat_six_grow_length",
+        "canonical_six_flat_growing_pair_length",
+        "canonical_twelve_flat_growing_pair_length"
+      ]
+    },
+    {
+      "id": "own_normalize_eq_norm",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "7e409d1be0d514fef76d7e11c55dfd226fd19e62",
+          "bytes": 208,
+          "sha256": "c9250ea9fbd2ed01e6d3fe64730126768332a5b95132d574bebe84dd58f8cf80"
+        },
+        "start_utf8": 677,
+        "end_utf8": 885,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_core_step_raw",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "3c827640d519bf8bbe032162901cc2f723ebf7ab",
+          "bytes": 949,
+          "sha256": "6718303105f8c048f92824a0f422b2413ed676fcc645ac269a6ddca942f9aca2"
+        },
+        "start_utf8": 885,
+        "end_utf8": 1834,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_core_step_bounded",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "df3b97cb8bd7a783d380381bcabfd39eefceaa28",
+          "bytes": 309,
+          "sha256": "5d2a738f62a04862d47eaa753dcbf23ac3513e96d3ce6d62699e756d53c1b233"
+        },
+        "start_utf8": 1834,
+        "end_utf8": 2143,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_trim_snoc_phase",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "ef6c268f75640e66a3e91499788b216280868957",
+          "bytes": 166,
+          "sha256": "2114724f7886c8c18604a276232292b1d49e56cb56361b1b7b0253eadbd0e16a"
+        },
+        "start_utf8": 2143,
+        "end_utf8": 2309,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_trim_keep_terminal",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "33b3c84e59b4d661130b752580a8113ed7da6207",
+          "bytes": 187,
+          "sha256": "96146dad8fea1d7661f440d7bfd08fa48551fc9372bf987cca562d45569ff2b3"
+        },
+        "start_utf8": 2309,
+        "end_utf8": 2496,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_raw_flat_suffix",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "aee5db2d1602d0248713208cc496f469d7386aaa",
+          "bytes": 1024,
+          "sha256": "6cd6bfb90d927e8fb948431021e0589aa780cc5c3bad6dca4b699c44e9d2bb48"
+        },
+        "start_utf8": 2609,
+        "end_utf8": 3633,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_raw_growing_suffix",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "05be9280c985fa9cc0f9674c354794bea27b84f7",
+          "bytes": 1042,
+          "sha256": "6586f7cb370c26364f5df049b2d51934ad9799923924d4e5962818c124360880"
+        },
+        "start_utf8": 3708,
+        "end_utf8": 4750,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_flat_six_terminal",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "25f28228a52806cc1b1c400a317e6d3067e2c0de",
+          "bytes": 2188,
+          "sha256": "6cce533cdc6d8cd07f61f41963aace00d649ec748bffd824ada53d68be37aad1"
+        },
+        "start_utf8": 4750,
+        "end_utf8": 6938,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_flat_twelve_terminal",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "0af0e4b7e8f8128b1c674130422c89d3281cae78",
+          "bytes": 2239,
+          "sha256": "3f9de3031b5cd8bc30cae97cefae6b2a24323cc587975223f8950c68b53db518"
+        },
+        "start_utf8": 6938,
+        "end_utf8": 9177,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_growing_length_of_terminal",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "166b75e335ea1da4b47b85423807e18fffd692eb",
+          "bytes": 1138,
+          "sha256": "135612ea23ac3a617824b99c1bb62b947d68e14450d7b1b5759ddae1167b5b4b"
+        },
+        "start_utf8": 9177,
+        "end_utf8": 10315,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_six_flat_twelve_grow_length",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "2c245883bdec91a6f36c9369db29062e421f2355",
+          "bytes": 1376,
+          "sha256": "ee36d943cf44f3bd4fa8b8a1e775197af6fcf82a0ee3f4f19809d7f074d7e760"
+        },
+        "start_utf8": 10315,
+        "end_utf8": 11691,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_twelve_flat_six_grow_length",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "c81c0bb2f33be5ebeb3f592b8acb67c4206dc506",
+          "bytes": 1384,
+          "sha256": "173fd189a0097827f3b965ddebb6950ad20dfe649070b0a6ad9edaaa35f02fd4"
+        },
+        "start_utf8": 11691,
+        "end_utf8": 13075,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_canonical_six_flat_growing_pair_length",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "23e5cea59be0d9936ad1d02df7e7cfa224fb6b1a",
+          "bytes": 498,
+          "sha256": "9645d3501f2cf3e4980c6ebcf204e69d5b5300927ca270f7b9a8dd2071556c74"
+        },
+        "start_utf8": 13280,
+        "end_utf8": 13778,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "own_canonical_twelve_flat_growing_pair_length",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "893e61cd376ab71fa6a53d20999fafd4624edf77",
+          "bytes": 504,
+          "sha256": "609dd09d916b80ad38e3748c1e024bc360dc68a90abc6f514abc1afbbf83adf6"
+        },
+        "start_utf8": 13906,
+        "end_utf8": 14410,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "two_exact_endpoints",
+      "pass": true,
+      "evidence": [
+        "canonical_six_flat_growing_pair_length",
+        "canonical_twelve_flat_growing_pair_length"
+      ]
+    },
+    {
+      "id": "public_header_canonical_six_flat_growing_pair_length",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "f11a95cbfcd2dfbbf9cb7a006209430c9f9356ad",
+          "bytes": 382,
+          "sha256": "ced06590ef34cb58bd2815df8aa4b54d4200f12ac7f8f992aab1fdb3acc35539"
+        }
+      }
+    },
+    {
+      "id": "public_header_canonical_twelve_flat_growing_pair_length",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "efcba4651380905d4934e4d43dadfbf691a0d4c2",
+          "bytes": 388,
+          "sha256": "5c1f3e7ea33a69ce059aa78bda8700941308bb40d93c85172f234bcf9d6af70b"
+        }
+      }
+    },
+    {
+      "id": "supplier_P196.Core.OuterCharge.normalize",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "0568589b015e074b4c0770a80dad723f56e3122e",
+          "bytes": 174,
+          "sha256": "74b9438d1b3af249cb7ba4e9dc81f9f0113d062734b17d3d4acb88d199e58346"
+        },
+        "start_utf8": 616,
+        "end_utf8": 790,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Core.OuterCharge.trim",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+          "bytes": 99,
+          "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+        },
+        "start_utf8": 790,
+        "end_utf8": 889,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Core.OuterCharge.step",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+          "bytes": 378,
+          "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+        },
+        "start_utf8": 889,
+        "end_utf8": 1267,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge.Bounded",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "fbc146938b494ff97dd1f0c220cda8479a02a51e",
+          "bytes": 56,
+          "sha256": "e2bb77bf19a85024bf42ebc122760c38eaeb3b26c1ac9e8d259d7c5733f03b9d"
+        },
+        "start_utf8": 453,
+        "end_utf8": 509,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge.norm_carry_bound",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "566dcc4cc5ee152a7d49cd1a3a8fdedfea35acce",
+          "bytes": 353,
+          "sha256": "0c21f964ac9b7e59e47cb2d16cd72db153165cc73421981a6fdf21dbdbe377f5"
+        },
+        "start_utf8": 1033,
+        "end_utf8": 1386,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge.rawWord",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "ccc7e3463ddf1e048c13dd70c9a6cd42ad6f7178",
+          "bytes": 327,
+          "sha256": "6356de7816c4a694719157a4d30cbaecf3f1a87c0ae85ce92ee970bb16a76801"
+        },
+        "start_utf8": 509,
+        "end_utf8": 836,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge.raw_length",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "3d3cca35f3ecac22df00b8db73690ea3a8bf305b",
+          "bytes": 169,
+          "sha256": "52a5a4763aa939ad8d431622739ec0fed81cb2a6a0c2917ac890e69e3b55c3c6"
+        },
+        "start_utf8": 1978,
+        "end_utf8": 2147,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge.raw_bounded",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "8e678b7aa8ede05802e3f15b0cbfbc622866027c",
+          "bytes": 1126,
+          "sha256": "81ff5bf56d1f8e9bf6b5135f4ec4243f0e4f9d095c58a0d09ab5b77a26745983"
+        },
+        "start_utf8": 2791,
+        "end_utf8": 3917,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge.trim_last",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "4e7199cc35f1a8d8d61e6c4d9b594a440c711113",
+          "bytes": 142,
+          "sha256": "e3587f94b2f43d085787cb6f94c8426205402b2ed4177e335631eb6a6c041b57"
+        },
+        "start_utf8": 1893,
+        "end_utf8": 2035,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge.trim_bounded",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "757144c76e4cf6e53a9922cf784720a63bfd50a0",
+          "bytes": 180,
+          "sha256": "d8495766e887cea888713dd6a0d99b7209c10d1b620fec3531b915acbc4b0060"
+        },
+        "start_utf8": 2841,
+        "end_utf8": 3021,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail.norm_snoc",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "70236da800f4e3e35f09a808541fff69a3c3c57f",
+          "bytes": 255,
+          "sha256": "4cc170546af95f1ac1a00366686575d99de6d6fd68ccd239e49c71d1d3aee29b"
+        },
+        "start_utf8": 251,
+        "end_utf8": 506,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail.norm_digits_length",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "de09691b659ffd0ecbe44d59c24665059cb845f5",
+          "bytes": 181,
+          "sha256": "78ad7f9d49c61ab701ad909e00093c60f1e012ed969be73257e881830e8a2480"
+        },
+        "start_utf8": 506,
+        "end_utf8": 687,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail.zipWith_add_snoc",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "66d434e7336e6979ffb5be9ca3c4c8d80753c249",
+          "bytes": 512,
+          "sha256": "3601fa366a2814727ec9d626d869c96594fd463ebe93e32438f5322984c95b18"
+        },
+        "start_utf8": 248,
+        "end_utf8": 760,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore.Word",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "eb5721c1d890acf1efee7f7abe1476c686395424",
+          "bytes": 25,
+          "sha256": "78ddfc2dfe332c77b9a0708a25ed89109b96d1c792e8199661535ff0568666a0"
+        },
+        "start_utf8": 182,
+        "end_utf8": 207,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore.norm",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "e2ec06c68ab75c0246a6aba092501d82d547fa20",
+          "bytes": 160,
+          "sha256": "59961724cd0572570f4d5ecc20e4672f2340fce9d249dc82c3420df8c6cb35d5"
+        },
+        "start_utf8": 283,
+        "end_utf8": 443,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "supplier_P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore.trim",
+      "pass": true,
+      "evidence": {
+        "pin": {
+          "git_blob": "952211fd31fe157501aca647850a8e3ba4f3615e",
+          "bytes": 91,
+          "sha256": "71b1d89b01af5938b3b9b1e19bdb840f449f19f518a79a21e2a838234eb29ca8"
+        },
+        "start_utf8": 603,
+        "end_utf8": 694,
+        "occurrences": 1
+      }
+    },
+    {
+      "id": "three_declared_imports",
+      "pass": true,
+      "evidence": [
+        "P196.Core.OuterCharge",
+        "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge",
+        "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge"
+      ]
+    },
+    {
+      "id": "no_new_decision_token",
+      "pass": true,
+      "evidence": "No old finite predicate is invoked in this selected source."
+    },
+    {
+      "id": "normalizers_bridge_complete",
+      "pass": true,
+      "evidence": "Original structural recursion is retained."
+    },
+    {
+      "id": "actual_flat_growing_clocks",
+      "pass": true,
+      "evidence": "No existential boundary bit substitutes for either branch."
+    },
+    {
+      "id": "clock_split_binary_justification",
+      "pass": true,
+      "evidence": "Core if=1 versus original Bool==0 is bridged under exact binary bounds."
+    },
+    {
+      "id": "source_six_guard_exact",
+      "pass": true,
+      "evidence": "Canonical trim and nonempty lower terminal guard retained."
+    },
+    {
+      "id": "source_twelve_guard_exact",
+      "pass": true,
+      "evidence": "Canonical trim and nonempty upper terminal guard retained."
+    },
+    {
+      "id": "two_flat_then_growing_orders",
+      "pass": true,
+      "evidence": "Both bulk alignments use the same prescribed cap and its exact successor."
+    },
+    {
+      "id": "growth_no_trim_condition_explicit",
+      "pass": true,
+      "evidence": "The entire growing raw successor is retained only after proving its terminal differs from the trim target."
+    },
+    {
+      "id": "scope_no_image_or_stock_supplied",
+      "pass": true,
+      "evidence": {
+        "suffix_source": {
+          "git_blob": "d1c99b400945145b692b39298fee8c1d12c53715",
+          "bytes": 7056,
+          "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+        },
+        "suffix_peer_root_report": {
+          "git_blob": "ac6e0cb1c5b0a372f51a03aa29f3c7c4b3a44fb1",
+          "checks": 36,
+          "findings": 12,
+          "status": "ROOT_REPORTED_CLOSED_SOURCE_REVIEW"
+        },
+        "actual_cap_bridge_owner": "/root/recovered_frontier",
+        "final_deficit_owner": "/root",
+        "supplied_image_membership": false,
+        "supplied_all_time_stock": false
+      }
+    },
+    {
+      "id": "old_boundary_custody_qualification",
+      "pass": true,
+      "evidence": "RawBridge also imports P196.Drafts.ReturnCertificates.TwoStepReturn.BoundaryArithmetic. Its defining body/object was not acquired or evaluated in this task."
+    },
+    {
+      "id": "author53_preserved",
+      "pass": true,
+      "evidence": {
+        "author_checks": 53,
+        "failed": 0
+      }
+    }
+  ],
+  "check_count": 56,
+  "failed": [],
+  "findings": [
+    {
+      "id": 1,
+      "text": "The public hypotheses distinguish the two stable bulk labels. Bulk6 uses a lower terminal guard2≤b; bulk12 uses an upper terminal guardb≤16."
+    },
+    {
+      "id": 2,
+      "text": "Canonical means exactly Charge.trim c B=B in this module, together with bounded coefficients and an explicit nonempty snoc witness. It is not silently replaced by a full numeral or physical-row predicate."
+    },
+    {
+      "id": 3,
+      "text": "Both clocks are the exact reverse-normalizer outputs of the current cap and its computed successor. The raw suffix lemmas do not select an arbitrary existential port label."
+    },
+    {
+      "id": 4,
+      "text": "Structural recursion identifies Core Charge.normalize with original Agent6.norm. Binary carry bounds then align Core's if carry=1 with rawWord's Bool carry==0 branch for both stable labels."
+    },
+    {
+      "id": 5,
+      "text": "For the flat branch, two original normalization/zip suffix contracts give the exact last two raw cells P and T. Their lengths are aligned by norm_digits_length, not by a substituted word."
+    },
+    {
+      "id": 6,
+      "text": "For the growing branch, the reversed scan includes its leading1 and the same final normalized source digit. The suffix is c+floor((b+a)/10)−10*k+(b+k)%10, with the actual a=(norm xs0).2."
+    },
+    {
+      "id": 7,
+      "text": "In the bulk6 flat case, terminal12 is trimmed exactly once when the low carry is0; the surviving P=2*b+a is at least4 and cannot be12 because the source is trimmed at6. If the low carry is1, terminal13 is retained."
+    },
+    {
+      "id": 8,
+      "text": "In the bulk12 flat case, low carry0 retains terminal5. Low carry1 trims terminal6 once and leaves P=2*b+a−19; source canonicality excludes6 and b≤16 excludes15."
+    },
+    {
+      "id": 9,
+      "text": "The resulting flat cap is nonempty in both alignments and its length is at least the source length. The proof does not claim arbitrary unguarded flat caps are noncontracting."
+    },
+    {
+      "id": 10,
+      "text": "The bulk12 growing successor cannot end at target6 when its source terminal is at least4 and different from12. The bulk6 growing successor cannot end at target12 when its source terminal differs from6 and15."
+    },
+    {
+      "id": 11,
+      "text": "After that non-target terminal is established, trim retains the entire growing raw successor. Original raw_length yields an exact gain of one; combined with the flat lower bound this proves both pair inequalities."
+    },
+    {
+      "id": 12,
+      "text": "The endpoint snoc witness excludes empty source caps. Boundedness or zero charge alone supplies neither of the required terminal guards."
+    },
+    {
+      "id": 13,
+      "text": "A preceding physical growing image can supply the guards only through a separate exact cap representation and terminal theorem. This source does not infer image membership or all-time protected stock."
+    },
+    {
+      "id": 14,
+      "text": "Applying the pair inequality at every block still requires the same cap orbit, actual flat/growing clocks and guarded canonical input at every such block. Root's PairDeficit theorem retains this temporal premise explicitly."
+    },
+    {
+      "id": 15,
+      "text": "The old finite BoundaryArithmetic predicate is never referenced or evaluated by this selected proof. Its import remains part of future object custody, explicitly unqualified in the current author packet."
+    },
+    {
+      "id": 16,
+      "text": "Core and other supplier object identities are not acquired or rebuilt here. The selected source remains native-unentered; this source/API closure gives no new theorem acceptance or196 result."
+    }
+  ],
+  "finding_count": 16,
+  "prior_author_checks_preserved": 53,
+  "native_readiness_qualification": {
+    "status": "HELD_IMPORTED_OBJECT_CUSTODY_AND_NEW_SOURCE_REVIEW",
+    "direct_imports": [
+      "P196.Core.OuterCharge",
+      "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.RawBridge",
+      "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge"
+    ],
+    "read_transitive_sources": [
+      "P196.Drafts.ReturnCertificates.TwoStepReturn.NormTail",
+      "P196.Drafts.ReturnCertificates.TwoStepReturn.ZipTail",
+      "P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore"
+    ],
+    "old_transitive_unqualified": "RawBridge also imports P196.Drafts.ReturnCertificates.TwoStepReturn.BoundaryArithmetic. Its defining body/object was not acquired or evaluated in this task.",
+    "qualification": "Whole source identities and exact used interfaces are bound. Imported native object identities are not claimed here; preserve original accepted-provider custody and do not rebuild suppliers."
+  },
+  "separated_physical_integration": {
+    "suffix_source": {
+      "git_blob": "d1c99b400945145b692b39298fee8c1d12c53715",
+      "bytes": 7056,
+      "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+    },
+    "suffix_peer_root_report": {
+      "git_blob": "ac6e0cb1c5b0a372f51a03aa29f3c7c4b3a44fb1",
+      "checks": 36,
+      "findings": 12,
+      "status": "ROOT_REPORTED_CLOSED_SOURCE_REVIEW"
+    },
+    "actual_cap_bridge_owner": "/root/recovered_frontier",
+    "final_deficit_owner": "/root",
+    "supplied_image_membership": false,
+    "supplied_all_time_stock": false
+  },
+  "source_corrections": [],
+  "operations": {
+    "new_source_generation": false,
+    "source_interface_review": true,
+    "byte_identity_checks": true,
+    "native_invocations": 0,
+    "normalizer_or_predicate_evaluation": false,
+    "old_census_replay": false,
+    "accepted_proof_replay": false,
+    "provider_acquisition": false,
+    "ref_mutation": false
+  },
+  "acceptance_credit": {
+    "new_modules": 0,
+    "new_endpoints": 0,
+    "finite_indices": 0
+  },
+  "P196": "UNDECIDED"
+}

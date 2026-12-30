@@ -1,0 +1,1246 @@
+{
+  "schema": "p196.actual-growing-cap-terminal.independent-source-peer.v1",
+  "status": "CLOSED_SOURCE_INTERFACE_NO_CORRECTION",
+  "reviewer": "/root/recovered_periodic",
+  "module": "P196.NeutralNineCap.ActualGrowingCapTerminal",
+  "selected_source": {
+    "git_blob": "3467cb11aeb8ab1b093e47331026d2c40ce1e760",
+    "bytes": 7816,
+    "sha256": "69dd1647b27bff51301a871c52c1a111906c3854c508b1fbc607b9af4a68502f"
+  },
+  "complete_selected_source": "import P196.NeutralNineCap.UnboundedTrimActualRows\nimport P196.NeutralNineCap.GrowingBulkSuffixTerminal\nimport Lean.PrivateName\n\n/-! A terminal bound for the cap cut from one SAME actual growing row.\nTwo adjacent original resetting cells identify the Charge.step output\nwith a trimmed actual prefix. The original charge identity excludes an\nempty output; the existing backward-residual theorem bounds its last cell.\nNo mirror realization, persistent stock, or entry from196 is assumed. -/\nnamespace NeutralNineCap.ActualGrowingCapTerminal\nopen DecimalDigits FoldedDecimal\nopen P196.Agent3\nopen NeutralNineCap.ActualLocalResetCap\nopen NeutralNineCap.UnboundedTrimActualRows\nopen NeutralNineCap.GrowingBulkSuffixTerminal\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nmacro \"originalCapPrefixOfTrim\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.prefix_of_trim))\nmacro \"originalCapSliceLength\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.slice_length))\nmacro \"originalCapSliceGetD\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.slice_getD))\nmacro \"originalCapAppendLeft\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_append_left))\nmacro \"originalCapAppendRight\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_append_right))\nmacro \"originalCapReplicate\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_replicate))\n\nprivate theorem trim_idempotent (c : Nat) (w : List Nat) :\n    Charge.trim c (Charge.trim c w)=Charge.trim c w := by\n  have hd (v : List Nat) :\n      (v.dropWhile (fun x=>x==c)).dropWhile (fun x=>x==c)=\n        v.dropWhile (fun x=>x==c) := by\n    induction v with\n    | nil => rfl\n    | cons x xs ih =>\n      by_cases hx : x=c\n      · subst x\n        simpa [List.dropWhile_cons] using ih\n      · simp [List.dropWhile_cons,hx]\n  simpa only [Charge.trim,List.reverse_reverse] using\n    congrArg List.reverse (hd w.reverse)\n\nprivate theorem growing_cap_nonempty\n    (c : Nat) (B : List Nat) (hc : c=6 ∨ c=12)\n    (hg : (Charge.normalize B.reverse (if c<9 then 0 else 1)).2=1) :\n    (Charge.step c B).2≠[] := by\n  have hc0 : 1≤c := by rcases hc with h|h <;> omega\n  have hc1 : c≤17 := by rcases hc with h|h <;> omega\n  have hc9 : c≠9 := by rcases hc with h|h <;> omega\n  have hz:=Charge.step_charge_overflow c B hc0 hc1 hc9 hg\n  intro he\n  rcases hc with rfl|rfl\n  · have hfirst : (Charge.step 6 B).1=12 := rfl\n    rw [hfirst,he] at hz\n    change (1 : Int)=0 at hz\n    omega\n  · have hfirst : (Charge.step 12 B).1=6 := rfl\n    rw [hfirst,he] at hz\n    change (6 : Int)=0 at hz\n    omega\n\n/-- The cap and every removed cell are identified in the SAME actual\nsuccessor. The last-cell bounds cover both bulk/clock alignments.\nThe getD index is proved in range by nonemptiness, so its default is\nirrelevant. No free reverse inlet or future-history premise is used. -/\ntheorem actual_growing_cap_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (k c : Nat) (hk : k+1<L) (hc : c=6 ∨ c=12)\n    (hfirst : q k=c) (hsecond : q (k+1)=c) (hg : carry q L=1) :\n    let B:=rowSlice q 0 k\n    let Q:=nextColumns q L\n    let c':=(Charge.step c B).1\n    let C:=(Charge.step c B).2\n    nextWidth q L=L+1 ∧ Admissible (L+1) Q ∧\n    0<C.length ∧ C.length≤k+1 ∧ Charge.trim c' C=C ∧\n    (∀ i,i<C.length→C.getD i 0=Q i) ∧\n    (∀ i,C.length≤i→i≤k→Q i=c') ∧\n    ((c=12 ∧ c'=6 ∧ 2≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤13) ∨\n     (c=6 ∧ c'=12 ∧ 5≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤16)) := by\n  let B:=rowSlice q 0 k\n  let Q:=nextColumns q L\n  let c':=(Charge.step c B).1\n  let C:=(Charge.step c B).2\n  change nextWidth q L=L+1 ∧ Admissible (L+1) Q ∧\n    0<C.length ∧ C.length≤k+1 ∧ Charge.trim c' C=C ∧\n    (∀ i,i<C.length→C.getD i 0=Q i) ∧\n    (∀ i,C.length≤i→i≤k→Q i=c') ∧\n    ((c=12 ∧ c'=6 ∧ 2≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤13) ∨\n     (c=6 ∧ c'=12 ∧ 5≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤16))\n  have hclock : (Charge.normalize B.reverse (if c<9 then 0 else 1)).2=1 :=\n    (actual_local_reset_clock L q hAd k c (by omega) hc hfirst).trans hg\n  have hne : C≠[] := growing_cap_nonempty c B hc hclock\n  have hpos : 0<C.length := List.length_pos_iff.mpr hne\n  have hlocal : Charge.step c B=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice Q 0 (k+1))) :=\n    actual_local_reset_cap_step L q hAd k c hk hc hfirst hsecond\n  have htrim : Charge.trim c' (rowSlice Q 0 (k+1))=C := by\n    change Charge.trim (Charge.step c B).1 (rowSlice Q 0 (k+1))=\n      (Charge.step c B).2\n    rw [hlocal]\n  have hpre : rowSlice Q 0 (k+1)=\n      C++List.replicate (k+1-C.length) c' :=\n    originalCapPrefixOfTrim Q (k+1) c' C htrim\n  have hlen : C.length≤k+1 := by\n    have h:=congrArg List.length hpre\n    rw [originalCapSliceLength Q 0 (k+1),\n      List.length_append,List.length_replicate] at h\n    omega\n  have hcanonical : Charge.trim c' C=C := by\n    rw [←htrim]\n    exact trim_idempotent c' (rowSlice Q 0 (k+1))\n  have hread : ∀ i,i<C.length→C.getD i 0=Q i := by\n    intro i hi\n    have he:=congrArg (fun w : List Nat=>w.getD i 0) hpre\n    rw [originalCapSliceGetD Q 0 (k+1) i (by omega),\n      originalCapAppendLeft C _ i hi] at he\n    simpa only [Nat.zero_add] using he.symm\n  have hsuffix : ∀ i,C.length≤i→i≤k→Q i=c' := by\n    intro i hi hik\n    have he:=congrArg (fun w : List Nat=>w.getD i 0) hpre\n    rw [originalCapSliceGetD Q 0 (k+1) i (by omega),\n      originalCapAppendRight C _ i hi,\n      originalCapReplicate (k+1-C.length) c' (i-C.length) (by omega)] at he\n    simpa only [Nat.zero_add] using he\n  have hjk : C.length-1≤k := by omega\n  have hlast : C.getD (C.length-1) 0=nextColumns q L (C.length-1) :=\n    hread (C.length-1) (by omega)\n  have hcases :\n      (c=12 ∧ c'=6 ∧ 2≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤13) ∨\n      (c=6 ∧ c'=12 ∧ 5≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤16) := by\n    rcases hc with rfl|rfl\n    · have hbulk : c'=12 := rfl\n      have hs : ∀ i,C.length-1<i→i≤k→nextColumns q L i=12 := by\n        intro i hi hik\n        exact (hsuffix i (by omega) hik).trans hbulk\n      have hb:=growing_six_twelve_suffix_bounds L q hAd hg\n        (C.length-1) k hjk (by omega) hfirst hs\n      exact Or.inr ⟨rfl,hbulk,by rw [hlast]; exact hb.1,\n        by rw [hlast]; exact hb.2⟩\n    · have hbulk : c'=6 := rfl\n      have hs : ∀ i,C.length-1<i→i≤k→nextColumns q L i=6 := by\n        intro i hi hik\n        exact (hsuffix i (by omega) hik).trans hbulk\n      have hb:=growing_twelve_six_suffix_bounds L q hAd hg\n        (C.length-1) k hjk (by omega) hfirst hs\n      exact Or.inl ⟨rfl,hbulk,by rw [hlast]; exact hb.1,\n        by rw [hlast]; exact hb.2⟩\n  have hwidth : nextWidth q L=L+1 := by simp [nextWidth,hg]\n  have hAQ : Admissible (L+1) Q := by\n    simpa only [hwidth] using NormalizationBridge.admissible_next q L hAd\n  exact ⟨hwidth,hAQ,hpos,hlen,hcanonical,hread,hsuffix,hcases⟩\n\n#print axioms actual_growing_cap_terminal_bounds\nend NeutralNineCap.ActualGrowingCapTerminal\n",
+  "selected_source_full_readback_verified": true,
+  "author": {
+    "git_blob": "c3403bd6df88ff95d24179313554415f0a9a5042",
+    "bytes": 135885,
+    "sha256": "6ea415461b1165b36c390c7065362974b574eab4bc72447829099822fb09f932"
+  },
+  "author_full_readback_verified": true,
+  "exact_public_headers": [
+    {
+      "name": "actual_growing_cap_terminal_bounds",
+      "body": "theorem actual_growing_cap_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (k c : Nat) (hk : k+1<L) (hc : c=6 ∨ c=12)\n    (hfirst : q k=c) (hsecond : q (k+1)=c) (hg : carry q L=1) :\n    let B:=rowSlice q 0 k\n    let Q:=nextColumns q L\n    let c':=(Charge.step c B).1\n    let C:=(Charge.step c B).2\n    nextWidth q L=L+1 ∧ Admissible (L+1) Q ∧\n    0<C.length ∧ C.length≤k+1 ∧ Charge.trim c' C=C ∧\n    (∀ i,i<C.length→C.getD i 0=Q i) ∧\n    (∀ i,C.length≤i→i≤k→Q i=c') ∧\n    ((c=12 ∧ c'=6 ∧ 2≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤13) ∨\n     (c=6 ∧ c'=12 ∧ 5≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤16))\n",
+      "pin": {
+        "git_blob": "8f7a3067df254585cf5c9e198e604fec44442ee4",
+        "bytes": 710,
+        "sha256": "f36d6497534885dcea8d6b3ce40bfa63dcf18eb0cf8286964b1af46eb4c14a61"
+      }
+    }
+  ],
+  "own_declaration_bindings": [
+    {
+      "name": "originalCapPrefixOfTrim",
+      "start_utf8": 840,
+      "end_utf8": 1037,
+      "body": "macro \"originalCapPrefixOfTrim\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.prefix_of_trim))\n",
+      "pin": {
+        "git_blob": "1f8ddba6d1381b9f9dafcaa2c3246b6a38a52bdd",
+        "bytes": 197,
+        "sha256": "f1266d5685ac3f4243481a8df01cbd5f4d0aeac8c19c3d1713b8c34a0864a92b"
+      }
+    },
+    {
+      "name": "originalCapSliceLength",
+      "start_utf8": 1037,
+      "end_utf8": 1231,
+      "body": "macro \"originalCapSliceLength\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.slice_length))\n",
+      "pin": {
+        "git_blob": "7a381a00875654e26001c38f9c5d0bbd1cb1e4e5",
+        "bytes": 194,
+        "sha256": "928987655e421888b78bf8a04df06a97271228858e060729271a47e0493f5d5f"
+      }
+    },
+    {
+      "name": "originalCapSliceGetD",
+      "start_utf8": 1231,
+      "end_utf8": 1421,
+      "body": "macro \"originalCapSliceGetD\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.slice_getD))\n",
+      "pin": {
+        "git_blob": "e0c94e4734b6cb3e5d93b865c73a08f45ef17aa2",
+        "bytes": 190,
+        "sha256": "ad2d191ae76be00ab868019fd0f014822a8bd074cf53f9a9e325f3d37b07de89"
+      }
+    },
+    {
+      "name": "originalCapAppendLeft",
+      "start_utf8": 1421,
+      "end_utf8": 1618,
+      "body": "macro \"originalCapAppendLeft\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_append_left))\n",
+      "pin": {
+        "git_blob": "01afcad880e4f207a0fe0a2e913f7c9ca1079607",
+        "bytes": 197,
+        "sha256": "9fc6cc69dc2bd837d3fc54d587dc71e3b1891743a2e9f6ed41a895ef6100859e"
+      }
+    },
+    {
+      "name": "originalCapAppendRight",
+      "start_utf8": 1618,
+      "end_utf8": 1817,
+      "body": "macro \"originalCapAppendRight\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_append_right))\n",
+      "pin": {
+        "git_blob": "81df416309146bedea4ebb86be6a2151d03afef8",
+        "bytes": 199,
+        "sha256": "1c526610f01e13f87279f2b2f2abdb627bb5629c1a02c5b6ca932f55f77661d6"
+      }
+    },
+    {
+      "name": "originalCapReplicate",
+      "start_utf8": 1817,
+      "end_utf8": 2012,
+      "body": "macro \"originalCapReplicate\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.getD_replicate))\n\n",
+      "pin": {
+        "git_blob": "130c4a61ca1a2947c7cbc7f79534526c2dfb8cf2",
+        "bytes": 195,
+        "sha256": "92c6278dc21bd581be1ad3f89fb4cc6a67dfdd3b338047956d9f57df01cba78b"
+      }
+    },
+    {
+      "name": "trim_idempotent",
+      "start_utf8": 2012,
+      "end_utf8": 2536,
+      "body": "private theorem trim_idempotent (c : Nat) (w : List Nat) :\n    Charge.trim c (Charge.trim c w)=Charge.trim c w := by\n  have hd (v : List Nat) :\n      (v.dropWhile (fun x=>x==c)).dropWhile (fun x=>x==c)=\n        v.dropWhile (fun x=>x==c) := by\n    induction v with\n    | nil => rfl\n    | cons x xs ih =>\n      by_cases hx : x=c\n      · subst x\n        simpa [List.dropWhile_cons] using ih\n      · simp [List.dropWhile_cons,hx]\n  simpa only [Charge.trim,List.reverse_reverse] using\n    congrArg List.reverse (hd w.reverse)\n\n",
+      "pin": {
+        "git_blob": "e6c4fd33bdc4eed793f117ec4ec0251c32bc2732",
+        "bytes": 524,
+        "sha256": "a693c9675adc8b9256545749ffc80a6ab542cf4fd322d885bfb6b15c482aa398"
+      }
+    },
+    {
+      "name": "growing_cap_nonempty",
+      "start_utf8": 2536,
+      "end_utf8": 3210,
+      "body": "private theorem growing_cap_nonempty\n    (c : Nat) (B : List Nat) (hc : c=6 ∨ c=12)\n    (hg : (Charge.normalize B.reverse (if c<9 then 0 else 1)).2=1) :\n    (Charge.step c B).2≠[] := by\n  have hc0 : 1≤c := by rcases hc with h|h <;> omega\n  have hc1 : c≤17 := by rcases hc with h|h <;> omega\n  have hc9 : c≠9 := by rcases hc with h|h <;> omega\n  have hz:=Charge.step_charge_overflow c B hc0 hc1 hc9 hg\n  intro he\n  rcases hc with rfl|rfl\n  · have hfirst : (Charge.step 6 B).1=12 := rfl\n    rw [hfirst,he] at hz\n    change (1 : Int)=0 at hz\n    omega\n  · have hfirst : (Charge.step 12 B).1=6 := rfl\n    rw [hfirst,he] at hz\n    change (6 : Int)=0 at hz\n    omega\n\n",
+      "pin": {
+        "git_blob": "838e99c4a8f5c44df4c5f32fff93d5594579e273",
+        "bytes": 674,
+        "sha256": "4c0e753b91a89a87fe8b933e0a86fc489e626eb3803651716a6edb9d32e1530a"
+      }
+    },
+    {
+      "name": "actual_growing_cap_terminal_bounds",
+      "start_utf8": 3486,
+      "end_utf8": 7723,
+      "body": "theorem actual_growing_cap_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (k c : Nat) (hk : k+1<L) (hc : c=6 ∨ c=12)\n    (hfirst : q k=c) (hsecond : q (k+1)=c) (hg : carry q L=1) :\n    let B:=rowSlice q 0 k\n    let Q:=nextColumns q L\n    let c':=(Charge.step c B).1\n    let C:=(Charge.step c B).2\n    nextWidth q L=L+1 ∧ Admissible (L+1) Q ∧\n    0<C.length ∧ C.length≤k+1 ∧ Charge.trim c' C=C ∧\n    (∀ i,i<C.length→C.getD i 0=Q i) ∧\n    (∀ i,C.length≤i→i≤k→Q i=c') ∧\n    ((c=12 ∧ c'=6 ∧ 2≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤13) ∨\n     (c=6 ∧ c'=12 ∧ 5≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤16)) := by\n  let B:=rowSlice q 0 k\n  let Q:=nextColumns q L\n  let c':=(Charge.step c B).1\n  let C:=(Charge.step c B).2\n  change nextWidth q L=L+1 ∧ Admissible (L+1) Q ∧\n    0<C.length ∧ C.length≤k+1 ∧ Charge.trim c' C=C ∧\n    (∀ i,i<C.length→C.getD i 0=Q i) ∧\n    (∀ i,C.length≤i→i≤k→Q i=c') ∧\n    ((c=12 ∧ c'=6 ∧ 2≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤13) ∨\n     (c=6 ∧ c'=12 ∧ 5≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤16))\n  have hclock : (Charge.normalize B.reverse (if c<9 then 0 else 1)).2=1 :=\n    (actual_local_reset_clock L q hAd k c (by omega) hc hfirst).trans hg\n  have hne : C≠[] := growing_cap_nonempty c B hc hclock\n  have hpos : 0<C.length := List.length_pos_iff.mpr hne\n  have hlocal : Charge.step c B=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice Q 0 (k+1))) :=\n    actual_local_reset_cap_step L q hAd k c hk hc hfirst hsecond\n  have htrim : Charge.trim c' (rowSlice Q 0 (k+1))=C := by\n    change Charge.trim (Charge.step c B).1 (rowSlice Q 0 (k+1))=\n      (Charge.step c B).2\n    rw [hlocal]\n  have hpre : rowSlice Q 0 (k+1)=\n      C++List.replicate (k+1-C.length) c' :=\n    originalCapPrefixOfTrim Q (k+1) c' C htrim\n  have hlen : C.length≤k+1 := by\n    have h:=congrArg List.length hpre\n    rw [originalCapSliceLength Q 0 (k+1),\n      List.length_append,List.length_replicate] at h\n    omega\n  have hcanonical : Charge.trim c' C=C := by\n    rw [←htrim]\n    exact trim_idempotent c' (rowSlice Q 0 (k+1))\n  have hread : ∀ i,i<C.length→C.getD i 0=Q i := by\n    intro i hi\n    have he:=congrArg (fun w : List Nat=>w.getD i 0) hpre\n    rw [originalCapSliceGetD Q 0 (k+1) i (by omega),\n      originalCapAppendLeft C _ i hi] at he\n    simpa only [Nat.zero_add] using he.symm\n  have hsuffix : ∀ i,C.length≤i→i≤k→Q i=c' := by\n    intro i hi hik\n    have he:=congrArg (fun w : List Nat=>w.getD i 0) hpre\n    rw [originalCapSliceGetD Q 0 (k+1) i (by omega),\n      originalCapAppendRight C _ i hi,\n      originalCapReplicate (k+1-C.length) c' (i-C.length) (by omega)] at he\n    simpa only [Nat.zero_add] using he\n  have hjk : C.length-1≤k := by omega\n  have hlast : C.getD (C.length-1) 0=nextColumns q L (C.length-1) :=\n    hread (C.length-1) (by omega)\n  have hcases :\n      (c=12 ∧ c'=6 ∧ 2≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤13) ∨\n      (c=6 ∧ c'=12 ∧ 5≤C.getD (C.length-1) 0 ∧\n        C.getD (C.length-1) 0≤16) := by\n    rcases hc with rfl|rfl\n    · have hbulk : c'=12 := rfl\n      have hs : ∀ i,C.length-1<i→i≤k→nextColumns q L i=12 := by\n        intro i hi hik\n        exact (hsuffix i (by omega) hik).trans hbulk\n      have hb:=growing_six_twelve_suffix_bounds L q hAd hg\n        (C.length-1) k hjk (by omega) hfirst hs\n      exact Or.inr ⟨rfl,hbulk,by rw [hlast]; exact hb.1,\n        by rw [hlast]; exact hb.2⟩\n    · have hbulk : c'=6 := rfl\n      have hs : ∀ i,C.length-1<i→i≤k→nextColumns q L i=6 := by\n        intro i hi hik\n        exact (hsuffix i (by omega) hik).trans hbulk\n      have hb:=growing_twelve_six_suffix_bounds L q hAd hg\n        (C.length-1) k hjk (by omega) hfirst hs\n      exact Or.inl ⟨rfl,hbulk,by rw [hlast]; exact hb.1,\n        by rw [hlast]; exact hb.2⟩\n  have hwidth : nextWidth q L=L+1 := by simp [nextWidth,hg]\n  have hAQ : Admissible (L+1) Q := by\n    simpa only [hwidth] using NormalizationBridge.admissible_next q L hAd\n  exact ⟨hwidth,hAQ,hpos,hlen,hcanonical,hread,hsuffix,hcases⟩\n\n",
+      "pin": {
+        "git_blob": "a39fc0f2b5ca9b873d940e8af31aa2dc5a9ac506",
+        "bytes": 4237,
+        "sha256": "c1d57709bb90f74da9b9b01bb6aaf72d9da37975e3161e4f2fc336efc8f0ec11"
+      }
+    }
+  ],
+  "original_source_identities": [
+    {
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "status": "SOURCE_ONLY_PEER59_REUSED"
+    },
+    {
+      "module": "P196.NeutralNineCap.ActualLocalResetCap",
+      "pin": {
+        "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+        "bytes": 8798,
+        "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+      },
+      "status": "SOURCE_ONLY_PEER50_REUSED"
+    },
+    {
+      "module": "P196.Agent3.Charge",
+      "canonical_module": "P196.Core.OuterCharge",
+      "label_kind": "namespace alias in author",
+      "pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "status": "ORIGINAL_CORE_SOURCE_OBJECT_CUSTODY_UNRESOLVED"
+    },
+    {
+      "module": "P196.NeutralNineCap.GrowingBulkSuffixTerminal",
+      "pin": {
+        "git_blob": "d1c99b400945145b692b39298fee8c1d12c53715",
+        "bytes": 7056,
+        "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+      },
+      "status": "SOURCE_ONLY_ROOT_PEER36_REUSED"
+    },
+    {
+      "module": "Lean.PrivateName",
+      "pin": {
+        "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+        "bytes": 2027,
+        "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+      },
+      "status": "Previously verified whole source reused"
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "status": "Previously verified whole source reused"
+    }
+  ],
+  "complete_consumed_supplier_regions": [
+    {
+      "source": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "regions": [
+        {
+          "name": "prefix_of_trim",
+          "start_utf8": 6514,
+          "end_utf8": 6932,
+          "body": "private theorem prefix_of_trim (q : Nat→Nat) (n c : Nat) (B : List Nat)\n    (h : Charge.trim c (rowSlice q 0 n)=B) :\n    rowSlice q 0 n=B++List.replicate (n-B.length) c := by\n  obtain ⟨m,hm⟩:=trim_suffix c (rowSlice q 0 n)\n  rw [h] at hm\n  have hl:=congrArg List.length hm\n  simp only [slice_length,List.length_append,List.length_replicate] at hl\n  have he : m=n-B.length := by omega\n  simpa only [he] using hm\n\n",
+          "pin": {
+            "git_blob": "6a144daf4de93c1222f35d3e39e1bc2f39733433",
+            "bytes": 418,
+            "sha256": "b7a9fb7dd5aa6c4a1df91a4e4ee7ab6b5c9e3755c665be23dd3c447da1e4a47a"
+          }
+        },
+        {
+          "name": "slice_length",
+          "start_utf8": 4091,
+          "end_utf8": 4295,
+          "body": "private theorem slice_length (q : Nat→Nat) (a n : Nat) :\n    (rowSlice q a n).length=n := by\n  induction n generalizing a with\n  | zero => rfl\n  | succ n ih => simp only [rowSlice,List.length_cons,ih]\n\n",
+          "pin": {
+            "git_blob": "271608f03614024dca4898cfcd03b6ff94b84243",
+            "bytes": 204,
+            "sha256": "c148501a3e4498d02bc831f2585cba283596fdfd4c1927bcded4ef4335fadb54"
+          }
+        },
+        {
+          "name": "slice_getD",
+          "start_utf8": 4295,
+          "end_utf8": 4670,
+          "body": "private theorem slice_getD (q : Nat→Nat) (a n i : Nat) (hi : i<n) :\n    (rowSlice q a n).getD i 0=q (a+i) := by\n  induction n generalizing a i with\n  | zero => omega\n  | succ n ih =>\n    cases i with\n    | zero => simp only [rowSlice,List.getD_cons_zero,Nat.add_zero]\n    | succ i =>\n      rw [rowSlice,List.getD_cons_succ,ih (a+1) i (by omega)]\n      congr 1\n      omega\n\n",
+          "pin": {
+            "git_blob": "eacb3305eae1de2edb3722731336fcd0c6831336",
+            "bytes": 375,
+            "sha256": "b08b6225d66e96b6c5a9c4145be9dc43f7324366494b6463325eb49537f37795"
+          }
+        },
+        {
+          "name": "getD_append_left",
+          "start_utf8": 1067,
+          "end_utf8": 1336,
+          "body": "private theorem getD_append_left (A B : List Nat) (i : Nat)\n    (hi : i<A.length) : (A++B).getD i 0=A.getD i 0 := by\n  simpa only [List.getD_eq_getElem?_getD] using\n    congrArg (fun x : Option Nat => x.getD 0)\n      (List.getElem?_append_left (l₁:=A) (l₂:=B) hi)\n\n",
+          "pin": {
+            "git_blob": "f0db1fca693fbbcb55c0c678ed25b923f0c3e530",
+            "bytes": 269,
+            "sha256": "092f7a8a65dd1857318fb2f35d2efecbe5ba061f4b06fb324fe4ee7e6bf715dc"
+          }
+        },
+        {
+          "name": "getD_append_right",
+          "start_utf8": 1336,
+          "end_utf8": 1620,
+          "body": "private theorem getD_append_right (A B : List Nat) (i : Nat)\n    (hi : A.length≤i) : (A++B).getD i 0=B.getD (i-A.length) 0 := by\n  simpa only [List.getD_eq_getElem?_getD] using\n    congrArg (fun x : Option Nat => x.getD 0)\n      (List.getElem?_append_right (l₁:=A) (l₂:=B) hi)\n\n",
+          "pin": {
+            "git_blob": "bd9607718c42bf1bf0db4c8b5c37dd009e74f4a1",
+            "bytes": 284,
+            "sha256": "d0dd1fbaf7b052bebb0b9173f44bba02145671bf008aa568c6201b1e67ff7b32"
+          }
+        },
+        {
+          "name": "getD_replicate",
+          "start_utf8": 1620,
+          "end_utf8": 1796,
+          "body": "private theorem getD_replicate (m c i : Nat) (hi : i<m) :\n    (List.replicate m c).getD i 0=c := by\n  simpa only [List.getD_eq_getElem?_getD,List.getElem?_replicate_of_lt hi]\n\n",
+          "pin": {
+            "git_blob": "db045f0ecf3242a3c25d0f13ed23893574b55dda",
+            "bytes": 176,
+            "sha256": "41bb5ee11d737c9d1b475f9c4b1656024a4fe67c94d42a35486202bf86cb45a5"
+          }
+        }
+      ]
+    },
+    {
+      "source": {
+        "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+        "bytes": 8798,
+        "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+      },
+      "module": "P196.NeutralNineCap.ActualLocalResetCap",
+      "regions": [
+        {
+          "name": "actual_local_reset_clock",
+          "start_utf8": 4497,
+          "end_utf8": 5002,
+          "body": "theorem actual_local_reset_clock (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k<L)\n    (hc : c=6 ∨ c=12) (hq : q k=c) :\n    (Charge.normalize (rowSlice q 0 k).reverse (if c<9 then 0 else 1)).2=\n      carry q L := by\n  have hbit : (if c<9 then 0 else 1)=c/10 := by\n    rcases hc with rfl | rfl <;> rfl\n  have hreset:=reverse_reset L q hAd k c hk hc hq\n  have hr:=normalize_reverse q L k (by omega) hAd.2.2.2.1\n  rw [hreset] at hr\n  simpa only [hbit] using congrArg Prod.snd hr\n\n",
+          "pin": {
+            "git_blob": "fc869b5f387d57d9647662660d460341fdc5d83c",
+            "bytes": 505,
+            "sha256": "39f66f893f351f33081640f91decbee8f78e333584421d0cd944b0f0cc92563d"
+          }
+        },
+        {
+          "name": "actual_local_reset_cap_step",
+          "start_utf8": 5905,
+          "end_utf8": 8678,
+          "body": "theorem actual_local_reset_cap_step (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k+1<L)\n    (hc : c=6 ∨ c=12) (hfirst : q k=c) (hsecond : q (k+1)=c) :\n    Charge.step c (rowSlice q 0 k)=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice (nextColumns q L) 0 (k+1))) := by\n  have hbit : (if c<9 then 0 else 1)=c/10 := by\n    rcases hc with rfl | rfl <;> rfl\n  have hreset:=reverse_reset L q hAd k c (by omega) hc hfirst\n  have hresetNext:=reverse_reset L q hAd (k+1) c hk hc hsecond\n  have hback : carry q (L-1-k)=c/10 := by\n    simpa only [show L-(k+1)=L-1-k by omega] using hresetNext\n  have hlowBound:=carry_bounded q L hAd.2.2.1 k (by omega)\n  have hglobalBound:=carry_bounded q L hAd.2.2.1 L (by omega)\n  have hlow : output q k=c+carry q k-10*(c/10) := by\n    simp only [output,hfirst]\n    rcases hc with rfl | rfl <;> omega\n  have hhigh : backDigit q L k=c-9*(c/10) := by\n    simp only [backDigit,hfirst,hback]\n    rcases hc with rfl | rfl <;> rfl\n  have hl : Charge.normalize (rowSlice q 0 k) 0=\n      (rowSlice (output q) 0 k,carry q k) := by\n    simpa only [carry,Nat.zero_add] using normalize_forward q 0 k\n  have hr : Charge.normalize (rowSlice q 0 k).reverse (c/10)=\n      ((rowSlice (backDigit q L) 0 k).reverse,carry q L) := by\n    simpa only [hreset] using normalize_reverse q L k (by omega) hAd.2.2.2.1\n  have hlowList :\n      rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)]=\n        rowSlice (output q) 0 (k+1) := by\n    rw [rowSlice_snoc]\n    simp only [Nat.zero_add,hlow]\n  have hhighList :\n      rowSlice (backDigit q L) 0 k ++ [c-9*(c/10)]=\n        rowSlice (backDigit q L) 0 (k+1) := by\n    rw [rowSlice_snoc]\n    simp only [Nat.zero_add,hhigh]\n  have hrawFlat (hg : carry q L=0) :\n      List.zipWith (fun x y=>x+y)\n        (rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)])\n        (rowSlice (backDigit q L) 0 k ++ [c-9*(c/10)])=\n        rowSlice (nextColumns q L) 0 (k+1) := by\n    rw [hlowList,hhighList,rowSlice_zip]\n    symm\n    apply rowSlice_congr\n    intro i hi hj\n    exact folded_emission_no_overflow q L i (by omega) hAd.2.2.2.1 hg\n  have hrawGrow (hg : carry q L=1) :\n      List.zipWith (fun x y=>x+y)\n        (rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)])\n        (1 :: rowSlice (backDigit q L) 0 k)=\n        rowSlice (nextColumns q L) 0 (k+1) := by\n    rw [hlowList,← delayed_reverse_prefix q L k (by omega) hAd.2.2.2.1 hg,\n      rowSlice_zip]\n    symm\n    apply rowSlice_congr\n    intro i hi hj\n    exact folded_emission_overflow q L i (by omega) hg\n  unfold Charge.step\n  simp only [hbit,hl,hr,List.reverse_reverse]\n  by_cases hg : carry q L=0\n  · rw [if_neg (show carry q L≠1 by omega),hrawFlat hg]\n  · have hg1 : carry q L=1 := by omega\n    rw [if_pos hg1,hrawGrow hg1]\n\n",
+          "pin": {
+            "git_blob": "cf7f986c87bb102813085ea37f11049e96473deb",
+            "bytes": 2773,
+            "sha256": "22054fe7bb09992c3611887093688b16e68fc15037954286244dc4e6323bbf56"
+          }
+        },
+        {
+          "name": "rowSlice",
+          "start_utf8": 721,
+          "end_utf8": 827,
+          "body": "def rowSlice (q : Nat→Nat) : Nat→Nat→List Nat\n  | _,0 => []\n  | a,n+1 => q a :: rowSlice q (a+1) n\n\n",
+          "pin": {
+            "git_blob": "8cdd314813fb317d9cede812379999f1f49196f0",
+            "bytes": 106,
+            "sha256": "65adaaea9bc928ea3613d1674bb6de2e961ec155944cb0d01fb41a9592fe68d9"
+          }
+        }
+      ]
+    },
+    {
+      "source": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "module": "P196.Agent3.Charge",
+      "regions": [
+        {
+          "name": "charge",
+          "start_utf8": 539,
+          "end_utf8": 616,
+          "body": "def charge (c : Nat) (w : List Nat) : Int := 2 * alt w + sign w * (c : Int)\n\n",
+          "pin": {
+            "git_blob": "c67d8154530fd480a795ca88dbb11eaf5bdbba4d",
+            "bytes": 77,
+            "sha256": "4d6067a63d0edb904b43b0f7825ff7e3a8fbf7cee0db17c671395752864c726d"
+          }
+        },
+        {
+          "name": "alt",
+          "start_utf8": 400,
+          "end_utf8": 474,
+          "body": "def alt : List Nat → Int\n  | [] => 0\n  | x :: xs => (x : Int) - alt xs\n\n",
+          "pin": {
+            "git_blob": "c12c192fb660f028b36f922266c31ad4e7741faf",
+            "bytes": 74,
+            "sha256": "46c541f961dee0175417db62b3727c75e5c94a22b05ddb29f9ac67752f5e2b23"
+          }
+        },
+        {
+          "name": "sign",
+          "start_utf8": 474,
+          "end_utf8": 539,
+          "body": "def sign : List Nat → Int\n  | [] => 1\n  | _ :: xs => -sign xs\n\n",
+          "pin": {
+            "git_blob": "d5feb984b8c529bcf88749f7b6f6a16b81613347",
+            "bytes": 65,
+            "sha256": "c76f402c04caaab7896e6c16227e0be0354133f9abe1e7f2585a38def47d6eb9"
+          }
+        },
+        {
+          "name": "trim",
+          "start_utf8": 790,
+          "end_utf8": 889,
+          "body": "def trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+          "pin": {
+            "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+            "bytes": 99,
+            "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+          }
+        },
+        {
+          "name": "step",
+          "start_utf8": 889,
+          "end_utf8": 1267,
+          "body": "def step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\n",
+          "pin": {
+            "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+            "bytes": 378,
+            "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+          }
+        },
+        {
+          "name": "step_charge_overflow",
+          "start_utf8": 8675,
+          "end_utf8": 9085,
+          "body": "theorem step_charge_overflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_one_charge c k B hck hg\n  simpa [step, hg, rawOne, charge_trim, k] using h\n\n",
+          "pin": {
+            "git_blob": "d55802b4a53939db0ad16d8428922099a42a207c",
+            "bytes": 410,
+            "sha256": "cbeeac1ec6f792c34f4a475ca5e316d3b8a1d681554aee93b8cebf81a3fbc77c"
+          }
+        }
+      ]
+    },
+    {
+      "source": {
+        "git_blob": "d1c99b400945145b692b39298fee8c1d12c53715",
+        "bytes": 7056,
+        "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+      },
+      "module": "P196.NeutralNineCap.GrowingBulkSuffixTerminal",
+      "regions": [
+        {
+          "name": "growing_bulk_suffix_terminal_bounds",
+          "start_utf8": 4586,
+          "end_utf8": 5748,
+          "body": "theorem growing_bulk_suffix_terminal_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (c r : Nat)\n    (hbulk : (c=12 ∧ r=3) ∨ (c=6 ∧ r=6))\n    (j k : Nat) (hjk : j≤k) (hk : k<L) (hstock : q k=c)\n    (hsuffix : ∀ i, j<i → i≤k → nextColumns q L i=2*r) :\n    r-1≤nextColumns q L j ∧ nextColumns q L j≤r+10 := by\n  have hr0 : 1≤r := by rcases hbulk with h | h <;> omega\n  have hr9 : r≤9 := by rcases hbulk with h | h <;> omega\n  have hsum : j+(k-j)=k := by omega\n  have hr:=suffix_residual L q hAd hg c r hbulk hr0 hr9 j (k-j) (by omega)\n    (by simpa only [hsum] using hstock)\n    (by intro i hi hik; exact hsuffix i hi (by omega))\n  have hj : j<L := by omega\n  have hl:=actual_reverse_residual L q hAd j hj r hr0 hr9 hr\n  have he:=carry_bounded q L hAd.2.2.1 j (by omega)\n  have hE:=carry_bounded q L hAd.2.2.1 (j+1) (by omega)\n  have hx : extended q L (L-j)≤9 := by\n    unfold extended\n    split\n    · exact output_bounded q (L-j)\n    · rw [hg]\n      omega\n  have hc : nextColumns q L j=output q j+extended q L (L-j) := by\n    simpa only [output] using folded_emission_overflow q L j hj hg\n  omega\n\n",
+          "pin": {
+            "git_blob": "e50b4aac7950bdbc9e67c1780ecd5e6d81bc6a48",
+            "bytes": 1162,
+            "sha256": "fa673527d8b043061890373c9741fd94bf574a02a64dc286fdb9b6dc7970a22d"
+          }
+        },
+        {
+          "name": "growing_twelve_six_suffix_bounds",
+          "start_utf8": 5857,
+          "end_utf8": 6263,
+          "body": "theorem growing_twelve_six_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=12)\n    (hsix : ∀ i, j<i → i≤k → nextColumns q L i=6) :\n    2≤nextColumns q L j ∧ nextColumns q L j≤13 := by\n  exact growing_bulk_suffix_terminal_bounds L q hAd hg 12 3\n    (Or.inl ⟨rfl,rfl⟩) j k hjk hk hstock hsix\n\n",
+          "pin": {
+            "git_blob": "76e82f8d0dca4e129b9b55d75feae8e4c9077223",
+            "bytes": 406,
+            "sha256": "3338ffbc6e55b2e9055db67f147ba851299302cb13c8875b29bb94b183357a2d"
+          }
+        },
+        {
+          "name": "growing_six_twelve_suffix_bounds",
+          "start_utf8": 6372,
+          "end_utf8": 6783,
+          "body": "theorem growing_six_twelve_suffix_bounds\n    (L : Nat) (q : Nat→Nat) (hAd : Admissible L q)\n    (hg : carry q L=1) (j k : Nat) (hjk : j≤k) (hk : k<L)\n    (hstock : q k=6)\n    (htwelve : ∀ i, j<i → i≤k → nextColumns q L i=12) :\n    5≤nextColumns q L j ∧ nextColumns q L j≤16 := by\n  exact growing_bulk_suffix_terminal_bounds L q hAd hg 6 6\n    (Or.inr ⟨rfl,rfl⟩) j k hjk hk hstock htwelve\n\n",
+          "pin": {
+            "git_blob": "2080765bd7e439aecde0b90ac6b331d8cb8a0fd7",
+            "bytes": 411,
+            "sha256": "6c5d2399f3db4e3ba85c42c886a8b0e3c05fb0a5200df54c561c7a037b534df3"
+          }
+        }
+      ]
+    },
+    {
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "module": "P196.Foundations.LychrelDigitSums",
+      "regions": [
+        {
+          "name": "nextWidth",
+          "start_utf8": 58932,
+          "end_utf8": 59021,
+          "body": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1\n\n",
+          "pin": {
+            "git_blob": "e8f5e9df944437a2bfe759acb326969bcf2c9a76",
+            "bytes": 89,
+            "sha256": "6c6f949a02434874041ace25bcbc982811b733472bf5f9060776cd69eeddc08f"
+          }
+        },
+        {
+          "name": "admissible_next",
+          "start_utf8": 99195,
+          "end_utf8": 99554,
+          "body": "theorem admissible_next (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    Admissible (nextWidth q L) (nextColumns q L) := by\n  obtain ⟨n,d,_,hc,hr⟩ := valid_word_realizable q L ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  obtain ⟨e,he,hr'⟩ := representation_next n d q L hc hr\n  exact admissible_congr _ _ _ (canonical_admissible _ _ _ he) hr'\n\n",
+          "pin": {
+            "git_blob": "d4e2dff1118410da0455cff958f1e6626624df5d",
+            "bytes": 359,
+            "sha256": "4a858a25156afa02b499a06a31ea7fd411985e43c8061a8cfc41881ecbbd6342"
+          }
+        },
+        {
+          "name": "Admissible",
+          "start_utf8": 59153,
+          "end_utf8": 59361,
+          "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n",
+          "pin": {
+            "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+            "bytes": 208,
+            "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+          }
+        }
+      ]
+    },
+    {
+      "source": {
+        "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+        "bytes": 2027,
+        "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+      },
+      "module": "Lean.PrivateName",
+      "regions": [
+        {
+          "name": "mkPrivateNameCore",
+          "start_utf8": 637,
+          "end_utf8": 751,
+          "body": "def mkPrivateNameCore (mainModule : Name) (n : Name) : Name :=\n  Name.mkNum (privateHeader ++ mainModule) 0 ++ n\n\n",
+          "pin": {
+            "git_blob": "916d58ed58d854f35f4cc249446c9bb795a8d61a",
+            "bytes": 114,
+            "sha256": "3400831930688e1a0b083ad4bb2c7147fd3ad360906937ba4512ffdc0a3b959b"
+          }
+        }
+      ]
+    }
+  ],
+  "official_runtime_excerpt": {
+    "source": {
+      "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+      "bytes": 148264,
+      "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+    },
+    "region": {
+      "name": "length_pos_iff",
+      "start_utf8": 6137,
+      "end_utf8": 6265,
+      "body": "theorem length_pos_iff {l : List α} : 0 < length l ↔ l ≠ [] :=\n  Nat.pos_iff_ne_zero.trans (not_congr length_eq_zero_iff)\n\n",
+      "pin": {
+        "git_blob": "d44cb0da4c86e79409e34c0894516d9be50ad686",
+        "bytes": 128,
+        "sha256": "5c7354f152ce721befb085c8033d2f3293d8896af7cbef0940f68b8abb1020b6"
+      }
+    }
+  },
+  "pre_entry_derivative": {
+    "original_pin": {
+      "git_blob": "fe9d8a54b6e36e7b6d6d2fe7c4f60c06c7bc7db6",
+      "bytes": 7857,
+      "sha256": "46e3653668a75f297231200158b7a93c5a971e83fe1e1b1e8ec6144f7b547e82"
+    },
+    "selected_pin": {
+      "git_blob": "3467cb11aeb8ab1b093e47331026d2c40ce1e760",
+      "bytes": 7816,
+      "sha256": "69dd1647b27bff51301a871c52c1a111906c3854c508b1fbc607b9af4a68502f"
+    },
+    "edits": [
+      {
+        "before": "simpa only [List.dropWhile_cons,beq_self_eq_true,ite_true] using ih",
+        "after": "simpa [List.dropWhile_cons] using ih"
+      },
+      {
+        "before": "have hwidth : nextWidth q L=L+1 := by simp only [nextWidth,hg]; rfl",
+        "after": "have hwidth : nextWidth q L=L+1 := by simp [nextWidth,hg]"
+      }
+    ],
+    "whole_forward_exact": true,
+    "whole_inverse_exact": true,
+    "native_entered": false
+  },
+  "reused_source_peers": {
+    "one_stock": {
+      "pin": {
+        "git_blob": "a3468869a5c2c4b8fe281245d232b69b530748bf",
+        "bytes": 84653,
+        "sha256": "2074497578173d2a357a7bd3a3a24924df0a1e288a19f554e6f735e21b773efe"
+      },
+      "checks": 59
+    },
+    "terminal": {
+      "pin": {
+        "git_blob": "ac6e0cb1c5b0a372f51a03aa29f3c7c4b3a44fb1",
+        "bytes": 20387,
+        "sha256": "e8aa4be883459dcb2f3ffd5a4fb2a4b7ec68a2236e6a47bf74aa2ecef870d3e5"
+      },
+      "checks": 36
+    },
+    "local_reset": {
+      "git_blob": "6d9651dc6c2c58702a725f6210b06fbfa5fca043",
+      "bytes": 48302,
+      "sha256": "90e6d2b1934400c7b5d66416f7b3b85022b98d3606340993fa42fe73768c0a61",
+      "checks": 50
+    }
+  },
+  "checks": [
+    {
+      "id": "actual_selected_source_pin",
+      "pass": true
+    },
+    {
+      "id": "actual_author_pin",
+      "pass": true
+    },
+    {
+      "id": "author_embedded_selected_source",
+      "pass": true
+    },
+    {
+      "id": "canonical_module_and_path",
+      "pass": true
+    },
+    {
+      "id": "exact_direct_imports",
+      "pass": true
+    },
+    {
+      "id": "nine_own_declarations",
+      "pass": true
+    },
+    {
+      "id": "own_originalCapPrefixOfTrim",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "1f8ddba6d1381b9f9dafcaa2c3246b6a38a52bdd",
+          "bytes": 197,
+          "sha256": "f1266d5685ac3f4243481a8df01cbd5f4d0aeac8c19c3d1713b8c34a0864a92b"
+        },
+        "start_utf8": 840,
+        "end_utf8": 1037,
+        "separator_policy": "Author literal span retained; independent parser trims trailing separators only."
+      }
+    },
+    {
+      "id": "own_originalCapSliceLength",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "7a381a00875654e26001c38f9c5d0bbd1cb1e4e5",
+          "bytes": 194,
+          "sha256": "928987655e421888b78bf8a04df06a97271228858e060729271a47e0493f5d5f"
+        },
+        "start_utf8": 1037,
+        "end_utf8": 1231,
+        "separator_policy": "Author literal span retained; independent parser trims trailing separators only."
+      }
+    },
+    {
+      "id": "own_originalCapSliceGetD",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "e0c94e4734b6cb3e5d93b865c73a08f45ef17aa2",
+          "bytes": 190,
+          "sha256": "ad2d191ae76be00ab868019fd0f014822a8bd074cf53f9a9e325f3d37b07de89"
+        },
+        "start_utf8": 1231,
+        "end_utf8": 1421,
+        "separator_policy": "Author literal span retained; independent parser trims trailing separators only."
+      }
+    },
+    {
+      "id": "own_originalCapAppendLeft",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "01afcad880e4f207a0fe0a2e913f7c9ca1079607",
+          "bytes": 197,
+          "sha256": "9fc6cc69dc2bd837d3fc54d587dc71e3b1891743a2e9f6ed41a895ef6100859e"
+        },
+        "start_utf8": 1421,
+        "end_utf8": 1618,
+        "separator_policy": "Author literal span retained; independent parser trims trailing separators only."
+      }
+    },
+    {
+      "id": "own_originalCapAppendRight",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "81df416309146bedea4ebb86be6a2151d03afef8",
+          "bytes": 199,
+          "sha256": "1c526610f01e13f87279f2b2f2abdb627bb5629c1a02c5b6ca932f55f77661d6"
+        },
+        "start_utf8": 1618,
+        "end_utf8": 1817,
+        "separator_policy": "Author literal span retained; independent parser trims trailing separators only."
+      }
+    },
+    {
+      "id": "own_originalCapReplicate",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "130c4a61ca1a2947c7cbc7f79534526c2dfb8cf2",
+          "bytes": 195,
+          "sha256": "92c6278dc21bd581be1ad3f89fb4cc6a67dfdd3b338047956d9f57df01cba78b"
+        },
+        "start_utf8": 1817,
+        "end_utf8": 2012,
+        "separator_policy": "Author literal span retained; independent parser trims trailing separators only."
+      }
+    },
+    {
+      "id": "own_trim_idempotent",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "e6c4fd33bdc4eed793f117ec4ec0251c32bc2732",
+          "bytes": 524,
+          "sha256": "a693c9675adc8b9256545749ffc80a6ab542cf4fd322d885bfb6b15c482aa398"
+        },
+        "start_utf8": 2012,
+        "end_utf8": 2536,
+        "separator_policy": "Author literal span retained; independent parser trims trailing separators only."
+      }
+    },
+    {
+      "id": "own_growing_cap_nonempty",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "838e99c4a8f5c44df4c5f32fff93d5594579e273",
+          "bytes": 674,
+          "sha256": "4c0e753b91a89a87fe8b933e0a86fc489e626eb3803651716a6edb9d32e1530a"
+        },
+        "start_utf8": 2536,
+        "end_utf8": 3210,
+        "separator_policy": "Author literal span retained; independent parser trims trailing separators only."
+      }
+    },
+    {
+      "id": "own_actual_growing_cap_terminal_bounds",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "a39fc0f2b5ca9b873d940e8af31aa2dc5a9ac506",
+          "bytes": 4237,
+          "sha256": "c1d57709bb90f74da9b9b01bb6aaf72d9da37975e3161e4f2fc336efc8f0ec11"
+        },
+        "start_utf8": 3486,
+        "end_utf8": 7723,
+        "separator_policy": "Author literal span retained; independent parser trims trailing separators only."
+      }
+    },
+    {
+      "id": "sole_exact_public_header",
+      "pass": true
+    },
+    {
+      "id": "sole_axiom_print",
+      "pass": true
+    },
+    {
+      "id": "whole_P196.NeutralNineCap.UnboundedTrimActualRows",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+          "bytes": 27449,
+          "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+        },
+        "status": "SOURCE_ONLY_PEER59_REUSED"
+      }
+    },
+    {
+      "id": "whole_P196.NeutralNineCap.ActualLocalResetCap",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+          "bytes": 8798,
+          "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+        },
+        "status": "SOURCE_ONLY_PEER50_REUSED"
+      }
+    },
+    {
+      "id": "whole_P196.Agent3.Charge",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+          "bytes": 10321,
+          "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+        },
+        "status": "ORIGINAL_CORE_SOURCE_OBJECT_CUSTODY_UNRESOLVED"
+      }
+    },
+    {
+      "id": "whole_P196.NeutralNineCap.GrowingBulkSuffixTerminal",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "d1c99b400945145b692b39298fee8c1d12c53715",
+          "bytes": 7056,
+          "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+        },
+        "status": "SOURCE_ONLY_ROOT_PEER36_REUSED"
+      }
+    },
+    {
+      "id": "whole_Lean.PrivateName",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "230eb015df2537745d73957b4458b7b0f2cef61c",
+          "bytes": 2027,
+          "sha256": "12188e46415551282c7dfe3bb397d304a5bce5802bb542c95818de7e6438f7ce"
+        }
+      }
+    },
+    {
+      "id": "cached_full_foundation",
+      "pass": true
+    },
+    {
+      "id": "region_P196.NeutralNineCap.UnboundedTrimActualRows.prefix_of_trim",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "6a144daf4de93c1222f35d3e39e1bc2f39733433",
+          "bytes": 418,
+          "sha256": "b7a9fb7dd5aa6c4a1df91a4e4ee7ab6b5c9e3755c665be23dd3c447da1e4a47a"
+        },
+        "start_utf8": 6514,
+        "end_utf8": 6932
+      }
+    },
+    {
+      "id": "region_P196.NeutralNineCap.UnboundedTrimActualRows.slice_length",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "271608f03614024dca4898cfcd03b6ff94b84243",
+          "bytes": 204,
+          "sha256": "c148501a3e4498d02bc831f2585cba283596fdfd4c1927bcded4ef4335fadb54"
+        },
+        "start_utf8": 4091,
+        "end_utf8": 4295
+      }
+    },
+    {
+      "id": "region_P196.NeutralNineCap.UnboundedTrimActualRows.slice_getD",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "eacb3305eae1de2edb3722731336fcd0c6831336",
+          "bytes": 375,
+          "sha256": "b08b6225d66e96b6c5a9c4145be9dc43f7324366494b6463325eb49537f37795"
+        },
+        "start_utf8": 4295,
+        "end_utf8": 4670
+      }
+    },
+    {
+      "id": "region_P196.NeutralNineCap.UnboundedTrimActualRows.getD_append_left",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "f0db1fca693fbbcb55c0c678ed25b923f0c3e530",
+          "bytes": 269,
+          "sha256": "092f7a8a65dd1857318fb2f35d2efecbe5ba061f4b06fb324fe4ee7e6bf715dc"
+        },
+        "start_utf8": 1067,
+        "end_utf8": 1336
+      }
+    },
+    {
+      "id": "region_P196.NeutralNineCap.UnboundedTrimActualRows.getD_append_right",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "bd9607718c42bf1bf0db4c8b5c37dd009e74f4a1",
+          "bytes": 284,
+          "sha256": "d0dd1fbaf7b052bebb0b9173f44bba02145671bf008aa568c6201b1e67ff7b32"
+        },
+        "start_utf8": 1336,
+        "end_utf8": 1620
+      }
+    },
+    {
+      "id": "region_P196.NeutralNineCap.UnboundedTrimActualRows.getD_replicate",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "db045f0ecf3242a3c25d0f13ed23893574b55dda",
+          "bytes": 176,
+          "sha256": "41bb5ee11d737c9d1b475f9c4b1656024a4fe67c94d42a35486202bf86cb45a5"
+        },
+        "start_utf8": 1620,
+        "end_utf8": 1796
+      }
+    },
+    {
+      "id": "region_P196.NeutralNineCap.ActualLocalResetCap.actual_local_reset_clock",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "fc869b5f387d57d9647662660d460341fdc5d83c",
+          "bytes": 505,
+          "sha256": "39f66f893f351f33081640f91decbee8f78e333584421d0cd944b0f0cc92563d"
+        },
+        "start_utf8": 4497,
+        "end_utf8": 5002
+      }
+    },
+    {
+      "id": "region_P196.NeutralNineCap.ActualLocalResetCap.actual_local_reset_cap_step",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "cf7f986c87bb102813085ea37f11049e96473deb",
+          "bytes": 2773,
+          "sha256": "22054fe7bb09992c3611887093688b16e68fc15037954286244dc4e6323bbf56"
+        },
+        "start_utf8": 5905,
+        "end_utf8": 8678
+      }
+    },
+    {
+      "id": "region_P196.NeutralNineCap.ActualLocalResetCap.rowSlice",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "8cdd314813fb317d9cede812379999f1f49196f0",
+          "bytes": 106,
+          "sha256": "65adaaea9bc928ea3613d1674bb6de2e961ec155944cb0d01fb41a9592fe68d9"
+        },
+        "start_utf8": 721,
+        "end_utf8": 827
+      }
+    },
+    {
+      "id": "region_P196.Agent3.Charge.charge",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "c67d8154530fd480a795ca88dbb11eaf5bdbba4d",
+          "bytes": 77,
+          "sha256": "4d6067a63d0edb904b43b0f7825ff7e3a8fbf7cee0db17c671395752864c726d"
+        },
+        "start_utf8": 539,
+        "end_utf8": 616
+      }
+    },
+    {
+      "id": "region_P196.Agent3.Charge.alt",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "c12c192fb660f028b36f922266c31ad4e7741faf",
+          "bytes": 74,
+          "sha256": "46c541f961dee0175417db62b3727c75e5c94a22b05ddb29f9ac67752f5e2b23"
+        },
+        "start_utf8": 400,
+        "end_utf8": 474
+      }
+    },
+    {
+      "id": "region_P196.Agent3.Charge.sign",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "d5feb984b8c529bcf88749f7b6f6a16b81613347",
+          "bytes": 65,
+          "sha256": "c76f402c04caaab7896e6c16227e0be0354133f9abe1e7f2585a38def47d6eb9"
+        },
+        "start_utf8": 474,
+        "end_utf8": 539
+      }
+    },
+    {
+      "id": "region_P196.Agent3.Charge.trim",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+          "bytes": 99,
+          "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+        },
+        "start_utf8": 790,
+        "end_utf8": 889
+      }
+    },
+    {
+      "id": "region_P196.Agent3.Charge.step",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+          "bytes": 378,
+          "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+        },
+        "start_utf8": 889,
+        "end_utf8": 1267
+      }
+    },
+    {
+      "id": "region_P196.Agent3.Charge.step_charge_overflow",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "d55802b4a53939db0ad16d8428922099a42a207c",
+          "bytes": 410,
+          "sha256": "cbeeac1ec6f792c34f4a475ca5e316d3b8a1d681554aee93b8cebf81a3fbc77c"
+        },
+        "start_utf8": 8675,
+        "end_utf8": 9085
+      }
+    },
+    {
+      "id": "region_P196.NeutralNineCap.GrowingBulkSuffixTerminal.growing_bulk_suffix_terminal_bounds",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "e50b4aac7950bdbc9e67c1780ecd5e6d81bc6a48",
+          "bytes": 1162,
+          "sha256": "fa673527d8b043061890373c9741fd94bf574a02a64dc286fdb9b6dc7970a22d"
+        },
+        "start_utf8": 4586,
+        "end_utf8": 5748
+      }
+    },
+    {
+      "id": "region_P196.NeutralNineCap.GrowingBulkSuffixTerminal.growing_twelve_six_suffix_bounds",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "76e82f8d0dca4e129b9b55d75feae8e4c9077223",
+          "bytes": 406,
+          "sha256": "3338ffbc6e55b2e9055db67f147ba851299302cb13c8875b29bb94b183357a2d"
+        },
+        "start_utf8": 5857,
+        "end_utf8": 6263
+      }
+    },
+    {
+      "id": "region_P196.NeutralNineCap.GrowingBulkSuffixTerminal.growing_six_twelve_suffix_bounds",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "2080765bd7e439aecde0b90ac6b331d8cb8a0fd7",
+          "bytes": 411,
+          "sha256": "6c5d2399f3db4e3ba85c42c886a8b0e3c05fb0a5200df54c561c7a037b534df3"
+        },
+        "start_utf8": 6372,
+        "end_utf8": 6783
+      }
+    },
+    {
+      "id": "region_P196.Foundations.LychrelDigitSums.nextWidth",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "e8f5e9df944437a2bfe759acb326969bcf2c9a76",
+          "bytes": 89,
+          "sha256": "6c6f949a02434874041ace25bcbc982811b733472bf5f9060776cd69eeddc08f"
+        },
+        "start_utf8": 58932,
+        "end_utf8": 59021
+      }
+    },
+    {
+      "id": "region_P196.Foundations.LychrelDigitSums.admissible_next",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "d4e2dff1118410da0455cff958f1e6626624df5d",
+          "bytes": 359,
+          "sha256": "4a858a25156afa02b499a06a31ea7fd411985e43c8061a8cfc41881ecbbd6342"
+        },
+        "start_utf8": 99195,
+        "end_utf8": 99554
+      }
+    },
+    {
+      "id": "region_P196.Foundations.LychrelDigitSums.Admissible",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+          "bytes": 208,
+          "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+        },
+        "start_utf8": 59153,
+        "end_utf8": 59361
+      }
+    },
+    {
+      "id": "region_Lean.PrivateName.mkPrivateNameCore",
+      "pass": true,
+      "detail": {
+        "pin": {
+          "git_blob": "916d58ed58d854f35f4cc249446c9bb795a8d61a",
+          "bytes": 114,
+          "sha256": "3400831930688e1a0b083ad4bb2c7147fd3ad360906937ba4512ffdc0a3b959b"
+        },
+        "start_utf8": 637,
+        "end_utf8": 751
+      }
+    },
+    {
+      "id": "canonical_private_originalCapPrefixOfTrim",
+      "pass": true
+    },
+    {
+      "id": "canonical_private_originalCapSliceLength",
+      "pass": true
+    },
+    {
+      "id": "canonical_private_originalCapSliceGetD",
+      "pass": true
+    },
+    {
+      "id": "canonical_private_originalCapAppendLeft",
+      "pass": true
+    },
+    {
+      "id": "canonical_private_originalCapAppendRight",
+      "pass": true
+    },
+    {
+      "id": "canonical_private_originalCapReplicate",
+      "pass": true
+    },
+    {
+      "id": "historical_draft_pin",
+      "pass": true
+    },
+    {
+      "id": "two_exact_preentry_inverse_regions",
+      "pass": true
+    },
+    {
+      "id": "source_no_new_axiom_or_evaluation",
+      "pass": true
+    },
+    {
+      "id": "same_actual_premises",
+      "pass": true
+    },
+    {
+      "id": "both_terminal_intervals_and_inwidth_last",
+      "pass": true
+    },
+    {
+      "id": "official_length_positive_excerpt",
+      "pass": true,
+      "detail": {
+        "qualification": "Exact author-retained official runtime excerpt, not a newly fetched whole runtime file."
+      }
+    },
+    {
+      "id": "prior_source_peers_retained",
+      "pass": true
+    },
+    {
+      "id": "author_source_only_status",
+      "pass": true
+    }
+  ],
+  "check_count": 59,
+  "failed": [],
+  "findings": [
+    {
+      "id": 1,
+      "topic": "Same actual input",
+      "text": "The sole endpoint starts with the same Admissible L q, original global carry equal to one, and q k = q (k+1) = c with k+1 < L. It does not construct or assume a mirrored one-stock row."
+    },
+    {
+      "id": 2,
+      "topic": "Actual cap clock",
+      "text": "B is the exact original rowSlice q 0 k. The reused one-reset theorem identifies its reverse-normalizer exit with carry q L; the equality is composed with the actual growing hypothesis."
+    },
+    {
+      "id": 3,
+      "topic": "Nonempty cap",
+      "text": "Core step_charge_overflow gives zero charge modulo eleven for the successor. An empty successor at output bulk twelve or six would instead have residue one or six. Thus C is nonempty without a chosen terminal index or an extra bound premise."
+    },
+    {
+      "id": 4,
+      "topic": "Two-reset representation",
+      "text": "The unchanged local-reset cap-step theorem identifies the full successor cap with the trim of rowSlice (nextColumns q L) 0 (k+1). The same q, L, k and two resetting cells are retained."
+    },
+    {
+      "id": 5,
+      "topic": "Canonical trim",
+      "text": "The new trim_idempotent proof is structural over the original reverse/dropWhile/reverse definition. It proves the stated trim-fixed property of C; it does not assert decimal-digit Canonical or any extra physical representation."
+    },
+    {
+      "id": 6,
+      "topic": "Exact removed suffix",
+      "text": "The reused prefix_of_trim equality retains every cell: the actual prefix is C followed by exactly k+1-|C| copies of the output bulk. Its length equality proves |C| <= k+1."
+    },
+    {
+      "id": 7,
+      "topic": "Actual prefix coordinates",
+      "text": "For every i < |C|, the original slice/read and append-left interfaces identify C.getD i 0 with the actual successor coefficient Q i. No out-of-width equality is used."
+    },
+    {
+      "id": 8,
+      "topic": "Removed-cell coordinates",
+      "text": "For every |C| <= i <= k, append-right and replicate reads identify Q i with the output bulk. The arithmetic proves all slice and replicate indices in range."
+    },
+    {
+      "id": 9,
+      "topic": "Last cell and zero endpoint",
+      "text": "Nonemptiness makes j=|C|-1 a valid C index; the cap-length bound gives j <= k < L. The getD default is irrelevant. The valid case j=0 is retained."
+    },
+    {
+      "id": 10,
+      "topic": "Both original residual alignments",
+      "text": "The same-q backward terminal supplier is applied at exactly j and k with the complete actual removed suffix. Source bulk twelve gives output bulk six and last cell in [2,13]; source bulk six gives output bulk twelve and last cell in [5,16]. No mirror reconstruction or free reflected inlet is introduced."
+    },
+    {
+      "id": 11,
+      "topic": "Actual successor width",
+      "text": "The growing hypothesis gives nextWidth q L = L+1. Original admissible_next supplies Admissible (L+1) Q. The current source exposes that equality before the final conjunction."
+    },
+    {
+      "id": 12,
+      "topic": "Private interfaces",
+      "text": "All six helper references use the canonical UnboundedTrimActualRows module and its exact private declaration names through the official two-argument mkPrivateNameCore. The explicit Lean.PrivateName import is retained."
+    },
+    {
+      "id": 13,
+      "topic": "Preparation history",
+      "text": "The unpublished source and two pre-entry simplifier edits are retained with exact whole forward and reverse identities. Both public statement and mathematical premises are unchanged. No observed compiler failure is claimed."
+    },
+    {
+      "id": 14,
+      "topic": "Pair-growth use",
+      "text": "These actual image bounds provide the two distinct terminal guards used by CanonicalCapPairGrowth for a following flat/growing pair, after binding the same cap, its coefficient bounds and its computed clocks. The endpoint itself does not assume or conclude that next pair."
+    },
+    {
+      "id": 15,
+      "topic": "Temporal qualification",
+      "text": "The theorem does not supply two reset cells at the newly trimmed cut or persistent stock for every later step. Those hypotheses must come from the same actual history, for example a separately established protected one-stock reserve; they cannot be inferred merely from this terminal bound."
+    },
+    {
+      "id": 16,
+      "topic": "Supplier status",
+      "text": "Prior source peers 59, 50 and Root's 36 are reused without repeating their proofs. The author's P196.Agent3.Charge source-group label denotes the namespace of canonical P196.Core.OuterCharge, whose original object custody remains unresolved. This review acquires no provider object and grants no native acceptance."
+    }
+  ],
+  "finding_count": 16,
+  "source_corrections": [],
+  "native_readiness": {
+    "subject": "UNENTERED",
+    "canonical_core_module": "P196.Core.OuterCharge",
+    "canonical_core_source": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+    "canonical_core_original_object": "UNSUPPLIED",
+    "unbounded_trim_actual_rows": "SOURCE_ONLY",
+    "actual_local_reset_cap": "SOURCE_ONLY",
+    "growing_bulk_suffix_terminal": "SOURCE_ONLY_ROOT_PEER36",
+    "whole_foundation": "Previously verified cached source; no new whole-source request.",
+    "official_length_pos_iff": "Exact author-retained runtime excerpt; no fresh whole runtime read."
+  },
+  "operations": {
+    "ordinary_selected_source_gets": 1,
+    "ordinary_author_gets": 1,
+    "independent_metadata_checks": 59,
+    "source_generation": false,
+    "source_edit": false,
+    "supplier_reproof": false,
+    "old_predicate_evaluation": false,
+    "new_predicate_evaluation": false,
+    "cap_scan": false,
+    "native": false,
+    "provider_acquisition": false,
+    "accepted_replay": false,
+    "ref_change": false
+  },
+  "acceptance_credit": {
+    "theorems": 0,
+    "finite_indices": 0,
+    "native_stages": 0
+  },
+  "P196": "UNDECIDED"
+}
