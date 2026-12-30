@@ -1,0 +1,48 @@
+function authorChecks(I,H,R){
+ const out=I.retained_type_checks.map(x=>({name:"literal_"+x.name,pass:x.pass,retained_current:true}));
+ const add=(name,pass,detail)=>out.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const S=I.source.raw,A=I.audit.raw,sd=R.declaration(S,"same_selected_six_twelve_eleven_small_return"),pd=R.declaration(I.parent_source.raw,"same_selected_base_one_six_twelve_thirteen_next_ports"),norm=R.normalizer(I.definitions),eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ for(const [key,x] of Object.entries(I.inputs))add("whole_input_"+key,H.fingerprint(x.raw).git_blob_sha1===x.pin.git_blob_sha1);
+ sd.groups.forEach((g,i)=>add("original_caller_"+g.name,g.name===pd.groups[i].name&&eq(norm(g.ast),norm(pd.groups[i].ast))));
+ add("whole_parent_result_left",sd.resultAst[0]==="op"&&sd.resultAst[1]==="∧"&&eq(norm(sd.resultAst[2]),norm(pd.resultAst)));
+ const head=["import OneEightLow111BaseOneSixTwelveThirteenNextPortsCore","import HeadTenTransientReflectedCarries","import OneEightLow111GlobalSmallFourImmediateExitCore"];
+ add("exact_three_imports",eq(S.split("\n").filter(x=>x.startsWith("import ")),head));
+ add("audit_import_exact","import OneEightLow111BaseOneSixTwelveElevenSmallReturnCore"===A.split("\n")[0]);
+ add("public_theorem_count_one",[...S.matchAll(/^theorem\s+(\S+)/gm)].length===1);
+ add("no_new_caller_input",sd.groups.length===22&&pd.groups.length===22);
+ add("source_queries_two",eq(S.split("\n").filter(x=>/^#(?:check|print)/.test(x)),["#check same_selected_six_twelve_eleven_small_return","#print axioms same_selected_six_twelve_eleven_small_return"]));
+ add("audit_queries_two",eq(A.split("\n").filter(x=>/^#(?:check|print)/.test(x)),["#check same_selected_six_twelve_eleven_small_return_literal","#print axioms same_selected_six_twelve_eleven_small_return_literal"]));
+ add("no_admit_sorry_custom_axiom",!/(?:^|\n)\s*(?:axiom|opaque)\s|\b(?:sorry|admit|native_decide|unsafe)\b/.test(R.strip(S)+"\n"+R.strip(A)));
+ add("strict_source_options",S.includes("set_option autoImplicit false")&&S.includes("set_option Elab.async false")&&S.includes("set_option maxHeartbeats 8000000"));
+ add("no_public_omega",!/\bomega\b/.test(sd.body));
+ add("no_new_witness_choice",!/Nat\.find|Classical\.choose|Exists\.choose|choose\s+finish|let\s+finish\s*:=/.test(sd.body));
+ add("same_parent_once",(sd.body.match(/same_selected_base_one_six_twelve_thirteen_next_ports/g)||[]).length===1);
+ add("actual_parent_Q12_guard",sd.body.includes("parent.2 pOne qEleven uNineEarlier qFifteen uSix (Or.inl qTwelve)"));
+ add("actual_next_Q11_guard",sd.body.includes("change Q j=11 at qNextEleven"));
+ add("existing_HeadTen13_used",I.api_arities.headTen===13&&(sd.body.match(/same_head_ten_lower_reflected_one/g)||[]).length===2);
+ add("existing_global_no_adjacent9_used",I.api_arities.noAdjacent===9&&sd.body.includes("same_growing_future_no_adjacent_eighteen Q L l\n      hQ mL hcQ hcB hcC hsmall qEighteenL"));
+ add("phase_public11_bound",I.api_arities.phase===11);
+ add("parent_public22_bound",I.api_arities.parent272===22);
+ add("actual_zero_tail_rows",sd.body.includes("(row_high U L v hU vL).symm.trans aZero")&&sd.body.includes("(row_high T L v hT vL).symm.trans bZero")&&sd.body.includes("(row_high R L v hR vL).symm.trans cZero"));
+ add("zero_tail_definitional_Q",sd.body.includes("(R v%10+(R v+c)%10) a b c\n      positive uHigh tHigh rHigh tRow rRow rfl"));
+ add("phase_range_all_three_cases",sd.body.includes("phase_normal_range base next")&&sd.body.includes("phase_lower_range base")&&sd.body.includes("phase_upper_range base"));
+ add("actual_low_carries_at_l",sd.body.includes("have uLowL : carry U l=1")&&sd.body.includes("have tLowL : carry T l=0")&&sd.body.includes("have rLowL : carry R l=1"));
+ add("initial_Q17_exact",sd.body.includes("have qSeventeenK : Q k=17"));
+ add("later_Q18_pair_exact",sd.body.includes("have qEighteenL : Q l=18")&&sd.body.includes("have qEighteenM : Q m=18"));
+ add("room_for_both_U9_steps",sd.body.includes("middleRoom l 5 lRoom")&&sd.body.includes("middleRoom m 4 mRoom"));
+ add("small_lower_room_derived",sd.body.includes("(lower_not_head (P l) lowerL.1)"));
+ add("small_matched_zero_room_derived",sd.body.includes("(zero_matched_not_head (P l) (carry P (W-l)) matchedZero.1)"));
+ add("strict_return_both_branches",sd.body.includes("small_return_decrease (U l) (U n) (Or.inl uThree) uSix")&&sd.body.includes("small_return_decrease (U l) (U n) (Or.inr uFour) uSix"));
+ add("actual_reflected_bits_retained",I.new_definition.includes("R l=16+b")&&I.new_definition.includes("Q l=13+2*b+c")&&I.new_definition.includes("Q l=17+c")&&I.new_definition.includes("carry U (L-(l+1))=1"));
+ add("actual_outgoing_low001",I.new_definition.includes("carry U (l+1)=0 ∧ carry T (l+1)=0 ∧ carry R (l+1)=1"));
+ add("definition_map_count",Object.keys(I.definitions).length===10&&I.reached.reached.length===9&&eq(I.reached.unused,["UpperMismatch"]));
+ for(const [name,x] of Object.entries(I.copies)){add("exact_zero_credit_copy_"+name,S.includes(x.raw));}
+ add("nine_copies_only",Object.keys(I.copies).length===9);
+ add("new_closed_scalar_proof_isolated",R.declaration(S,"low100_high001_ports").groups.every(g=>!g.type.includes("Admissible"))&&R.declaration(S,"low100_high001_ports").body.includes("all_goals first | omega | decide"));
+ add("retained_new_scalar_rows_pass",I.scalar.unique_current_helper_rows.length===12&&I.scalar.unique_current_helper_rows.every(r=>r.current_conclusion));
+ add("parent272_admission_exact_source",I.admission272.raw.includes(I.parent_source.pin.git_blob_sha1));
+ add("core256_admission_exact_source",I.admission256.raw.includes(I.core256_source.pin.git_blob_sha1));
+ add("source277_scope_not_Q12_consumer",I.source277.raw.includes("same_selected_base_one_six_excludes_two_endpoints")&&!/Q n=12/.test(R.declaration(I.source277.raw,"same_selected_base_one_six_excludes_two_endpoints").body));
+ return {comparisons:out,total:out.length,passed:out.filter(x=>x.pass).length,failed:out.filter(x=>!x.pass),candidate_corrections:0,execution:"Current pure-JavaScript author contract/source inspection only; no Lean/native/provider/old-suite/ref execution."};
+}
+return authorChecks;
