@@ -22,7 +22,7 @@ async function publishFailureRepair(U,H,p,repairPrefix,root,repairScope){
  {path:"research/checkpoints/owner-native-verification/review/publish_failure_repair.js",content:load("PUBLISH_FAILURE_REPAIR_CODE")+"\n"},
  {path:"research/checkpoints/zero-nine-low100-six-exit-exclusion-owner-verification/CURRENT_ROOT_CONTINUATION.json",content:J(cp)}];
  store(p+"_failure_pending_ledger",ledger);store(p+"_failure_pending_ledger_pin",lp);
- const pub=await eval("("+load("PUBLISH_ENTRIES_CODE")+")")(U,rows.map(x=>({mode:"100644",type:"blob",...x})),"Preserve exact failed temporal induction attempt and publish core Lean API repair",p+"_failure_repair_publication");
+ const pub=await eval("("+load("PUBLISH_ENTRIES_CODE")+")")(U,rows.map(x=>({mode:"100644",type:"blob",...x})),"Preserve exact failed native attempt and publish measured Lean source repair",p+"_failure_repair_publication");
  if(pub.status==="PUBLISHED"){const loc={commit:pub.commit,...lp};store("current_ledger",ledger);store("current_ledger_location",loc);store("root516_current_prior_accounting",ledger);store("root_latest_ledger_locator",loc);store("current_checkpoint",cp);store(repairPrefix+"_publication",pub);store(p+"_failure_root",root);}
  return{publication:pub,ledger:lp,known_lower:known,source:status.source,repair_root:repairRoot};
 }
