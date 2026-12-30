@@ -1,0 +1,202 @@
+{
+  "schema": "p196.root197.compact-depth24.private-application-repair.v1",
+  "status": "PREENTRY_PROOF_ONLY_DERIVATIVE_NO_OBSERVED_DEPTH_FAILURE",
+  "original_source": {
+    "git_blob": "468aefce899cd38b5992df1ca7136a5daa23ffd1",
+    "bytes": 8862,
+    "sha256": "e3b50319f377a43ebba778bc25432e69795b25eaabfc7726454aace40e6b5ce6",
+    "full_text": "import CompactDonorGeometry\n\n/-! An exact first mismatch in the original Compact word, measured against\nthe original donor word at the same phase. The time25 specialization retains\nthe original 80 flags and head6 premise. No exclusion or existence is asserted. -/\nnamespace Rec0Rotation.CompactDepth24\nopen Agent120.Neutral LatticeBand P8UniversalPump\nopen Rec0Rotation.CompactDonorGeometry\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nopen Lean in\nmacro \"depthOriginalEpoch\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactDonorGeometry\n    `Rec0Rotation.CompactDonorGeometry.epoch_actual)\n\nopen Lean in\nmacro \"depthOriginalBoundedEpoch\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactDonorGeometry\n    `Rec0Rotation.CompactDonorGeometry.epoch_bounded)\n\nprivate theorem take_append_offset (A B : List Nat) (i : Nat) :\n    (A++B).take (A.length+i) = A++B.take i := by\n  induction A with\n  | nil =>\n    change B.take (0+i) = B.take i\n    rw [Nat.zero_add]\n  | cons a A ih =>\n    change (a::(A++B)).take ((A.length+1)+i) = a::(A++B.take i)\n    rw [Nat.succ_add]\n    exact congrArg (List.cons a) ih\n\nprivate theorem getD_append_offset (A B : List Nat) (i : Nat) :\n    (A++B).getD (A.length+i) 0 = B.getD i 0 := by\n  induction A with\n  | nil =>\n    change B.getD (0+i) 0 = B.getD i 0\n    rw [Nat.zero_add]\n  | cons a A ih =>\n    change (a::(A++B)).getD ((A.length+1)+i) 0 = B.getD i 0\n    rw [Nat.succ_add]\n    exact ih\n\nprivate theorem getD_append_in_left (A B : List Nat) (i : Nat)\n    (hi : i<A.length) :\n    (A++B).getD i 0 = A.getD i 0 := by\n  induction A generalizing i with\n  | nil => simp at hi\n  | cons a A ih =>\n    cases i with\n    | zero => rfl\n    | succ i =>\n      change (A++B).getD i 0 = A.getD i 0\n      exact ih i (by simp only [List.length_cons] at hi; omega)\n\nprivate theorem getD_zero_of_head {A : List Nat} {x : Nat}\n    (h : A.head? = some x) : A.getD 0 0 = x := by\n  cases A with\n  | nil => cases h\n  | cons a A => exact Option.some.inj h\n\nprivate theorem actual_epoch_lift {C : List Nat}\n    (hB : Bounded C) (hflag : (compactRun 0 C 80).2 = true)\n    (k i q : Nat) (hk : k<10) (hi : i≤8) :\n    wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C)) =\n      liftedCompactRow i q (place (k+1) i) (compactRun 0 C (8*k+i)).1 := by\n  have h0 : Bounded (replaceCore 0 periodicDonor C) := by\n    simpa [replaceCore] using hB\n  have hc : ∀ t : Fin 80, coreTimeOK 0 t.val (coreOrbit 0 C t.val) :=\n    fun t => ((compactRun_snd 0 C 80).mp hflag) t.val t.isLt\n  have he := depthOriginalEpoch (u:=0) (C:=C) (by omega) hflag h0 q k hk\n  have hb := depthOriginalBoundedEpoch (u:=0) (C:=C)\n    (by omega) hflag h0 k (by omega)\n  have hw := (run_aligned hb i hi).2.2 q\n  have hr := compactGeometryOriginalRun (u:=0) (k:=k) (C:=C)\n    (by omega) hk hc i hi\n  rw [wordIter_add,he,hw,hr]\n  simp only [liftedCompactRow,Nat.add_zero,compactRun_fst]\n\n/-- At a deleting-width phase, an actual compact head differing from the\nliteral phase tile makes the copied-prefix boundary the first mismatch.\nBoth rows and the reference phase are original operators. -/\ntheorem indexed_head_mismatch_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (k i q x y : Nat) (hk : k<10) (hi : i≤8)\n    (hphase : (8*k+i)%4=1 ∨ (8*k+i)%4=2)\n    (hhead : (compactRun 0 C (8*k+i)).1.head?=some x)\n    (hdonor : (rp (tile (phaseIter 0 i)) 4).getD (place (k+1) i) 0=y)\n    (hxy : x≠y) :\n    let p := place (k+1) i\n    let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter i (template 0 (q+1) periodicDonor)\n    let a := (phasePrefix i q p).length\n    a=39+20*q+p ∧\n      R=template (phaseIter 0 i) q (run periodicDonor i) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=x ∧ R.getD a 0=y ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24 := by\n  let p := place (k+1) i\n  let D := (compactRun 0 C (8*k+i)).1\n  let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C))\n  let R := wordIter i (template 0 (q+1) periodicDonor)\n  let A := phasePrefix i q p\n  let B := cap (phaseIter 0 i) ++ rp (tile (phaseIter 0 i)) q\n  let T := rp (tile (phaseIter 0 i)) 4\n  let S := (run periodicDonor i).drop ((run periodicDonor i).length-p) ++\n    rp (tile (phaseIter 0 i)).reverse q ++ (cap (phaseIter 0 i)).reverse\n  let V := run [] i ++ rp (tile (phaseIter 0 i)).reverse 4 ++\n    rp (tile (phaseIter 0 i)).reverse q ++ (cap (phaseIter 0 i)).reverse\n  change A.length=39+20*q+p ∧\n    R=template (phaseIter 0 i) q (run periodicDonor i) ∧\n    P.take A.length=R.take A.length ∧ A.length<P.length ∧ A.length<R.length ∧\n    P.getD A.length 0=x ∧ R.getD A.length 0=y ∧\n    P.getD A.length 0≠R.getD A.length 0 ∧ (P.length+1)/2-A.length=24\n  have hp : p<80 := by\n    dsimp only [p]\n    unfold place offset\n    omega\n  have hTlen : T.length=80 := by\n    simp only [T,length_rp,(phase_bounds (phaseIter 0 i)).2.1]\n  have hTp : p≤T.length := by omega\n  have hAlen : A.length=B.length+p := by\n    change (B++T.take p).length=B.length+p\n    rw [List.length_append,List.length_take,Nat.min_eq_left hTp]\n  have hBlen : B.length=39+20*q := by\n    simp only [B,List.length_append,length_rp,\n      (phase_bounds (phaseIter 0 i)).1,(phase_bounds (phaseIter 0 i)).2.1]\n  have h0 : Bounded (replaceCore 0 periodicDonor C) := by\n    simpa [replaceCore] using hB\n  have hg : P.take A.length=A ∧ P.length=2*A.length+D.length ∧\n      (P.length+1)/2-A.length=(D.length+1)/2 := by\n    simpa only [P,A,p,D,Nat.add_zero,compactRun_fst] using\n      (compatible_epoch_geometry (u:=0) (C:=C)\n        (by omega) hflag h0 k i q hk hi)\n  have hcpos : 0<C.length := by omega\n  have hDlen : D.length=47 := by\n    change (compactRun 0 C (8*k+i)).1.length=47\n    rw [compactRun_length_schedule 0 C hcpos,if_pos hphase,hC]\n  have hf := periodicDonor_phase_factorization i hi\n  have htake : (run periodicDonor i).take p=T.take p := by\n    rw [hf]\n    simp only [List.append_assoc]\n    rw [List.take_append_of_le_length hTp]\n  have hPsplit : P=A++(D++S) := by\n    change wordIter (8*k+i)\n      (template 0 (q+1) (replaceCore 0 periodicDonor C))=_\n    rw [actual_epoch_lift hB hflag k i q hk hi]\n    simp only [A,p,D,S,liftedCompactRow,phasePrefix,template,replaceCore,\n      htake,List.append_assoc]\n  have hbempty : Bounded ([] : List Nat) := by simp [Bounded]\n  have hbdonor : Bounded periodicDonor := frame_bounded 4 hbempty\n  have hRphase : R=template (phaseIter 0 i) q (run periodicDonor i) :=\n    (run_aligned hbdonor i hi).2.2 q\n  have hRsplit : R=B++(T++V) := by\n    rw [hRphase,hf]\n    simp only [template,B,T,V,List.append_assoc]\n  have hRtake : R.take A.length=A := by\n    rw [hRsplit,hAlen,take_append_offset]\n    rw [List.take_append_of_le_length hTp]\n  have hPv : P.getD A.length 0=x := by\n    rw [hPsplit]\n    calc\n      (A++(D++S)).getD A.length 0=(D++S).getD 0 0 := by\n        simpa only [Nat.add_zero] using (getD_append_offset A (D++S) 0)\n      _=D.getD 0 0 := getD_append_in_left D S 0 (by omega)\n      _=x := getD_zero_of_head hhead\n  have hRv : R.getD A.length 0=y := by\n    rw [hRsplit,hAlen,getD_append_offset,\n      getD_append_in_left T V p (by omega)]\n    exact hdonor\n  have hRlen : R.length=B.length+(80+V.length) := by\n    rw [hRsplit]\n    simp only [List.length_append,hTlen]\n  refine ⟨by omega,hRphase,hg.1.trans hRtake.symm,\n    by omega,by omega,hPv,hRv,?_,?_⟩\n  · rw [hPv,hRv]\n    exact hxy\n  · simpa only [hDlen] using hg.2.2\n\nprivate theorem phase_one_cut_twenty_seven :\n    (rp (tile (phaseIter 0 1)) 4).getD 27 0=8 := by\n  decide +kernel\n\n/-- The exact requested n48 time25 case. No additional clock, reference,\nperiodicity, symmetry, or future-row hypothesis is introduced. -/\ntheorem time25_head_six_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (hhead : (compactRun 0 C 25).1.head?=some 6) (q : Nat) :\n    let P := wordIter 25 (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter 1 (template 0 (q+1) periodicDonor)\n    let a := 66+20*q\n    R=template (phaseIter 0 1) q (run periodicDonor 1) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=6 ∧ R.getD a 0=8 ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24 := by\n  have hg := indexed_head_mismatch_depth24 hB hC hflag\n    3 1 q 6 8 (by omega) (by omega) (by omega) hhead\n    phase_one_cut_twenty_seven (by omega)\n  dsimp only at hg ⊢\n  have hp : place (3+1) 1=27 := by rfl\n  simp only [hp] at hg\n  have ha : (phasePrefix 1 q 27).length=66+20*q := by\n    have hx := hg.1\n    omega\n  simpa only [ha] using hg.2\n\n#print axioms indexed_head_mismatch_depth24\n#print axioms time25_head_six_depth24\nend Rec0Rotation.CompactDepth24\n"
+  },
+  "selected_source": {
+    "git_blob": "bd8b8c21c604066633c5a2c0f8d9f299309199d0",
+    "bytes": 8879,
+    "sha256": "94bae9d20cea7f7c7364adce78f928c3fb03d999c6286ee823add56fb515edd9",
+    "full_text": "import CompactDonorGeometry\n\n/-! An exact first mismatch in the original Compact word, measured against\nthe original donor word at the same phase. The time25 specialization retains\nthe original 80 flags and head6 premise. No exclusion or existence is asserted. -/\nnamespace Rec0Rotation.CompactDepth24\nopen Agent120.Neutral LatticeBand P8UniversalPump\nopen Rec0Rotation.CompactDonorGeometry\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nopen Lean in\nmacro \"depthOriginalEpoch\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactDonorGeometry\n    `Rec0Rotation.CompactDonorGeometry.epoch_actual)\n\nopen Lean in\nmacro \"depthOriginalBoundedEpoch\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactDonorGeometry\n    `Rec0Rotation.CompactDonorGeometry.epoch_bounded)\n\nprivate theorem take_append_offset (A B : List Nat) (i : Nat) :\n    (A++B).take (A.length+i) = A++B.take i := by\n  induction A with\n  | nil =>\n    change B.take (0+i) = B.take i\n    rw [Nat.zero_add]\n  | cons a A ih =>\n    change (a::(A++B)).take ((A.length+1)+i) = a::(A++B.take i)\n    rw [Nat.succ_add]\n    exact congrArg (List.cons a) ih\n\nprivate theorem getD_append_offset (A B : List Nat) (i : Nat) :\n    (A++B).getD (A.length+i) 0 = B.getD i 0 := by\n  induction A with\n  | nil =>\n    change B.getD (0+i) 0 = B.getD i 0\n    rw [Nat.zero_add]\n  | cons a A ih =>\n    change (a::(A++B)).getD ((A.length+1)+i) 0 = B.getD i 0\n    rw [Nat.succ_add]\n    exact ih\n\nprivate theorem getD_append_in_left (A B : List Nat) (i : Nat)\n    (hi : i<A.length) :\n    (A++B).getD i 0 = A.getD i 0 := by\n  induction A generalizing i with\n  | nil => simp at hi\n  | cons a A ih =>\n    cases i with\n    | zero => rfl\n    | succ i =>\n      change (A++B).getD i 0 = A.getD i 0\n      exact ih i (by simp only [List.length_cons] at hi; omega)\n\nprivate theorem getD_zero_of_head {A : List Nat} {x : Nat}\n    (h : A.head? = some x) : A.getD 0 0 = x := by\n  cases A with\n  | nil => cases h\n  | cons a A => exact Option.some.inj h\n\nprivate theorem actual_epoch_lift {C : List Nat}\n    (hB : Bounded C) (hflag : (compactRun 0 C 80).2 = true)\n    (k i q : Nat) (hk : k<10) (hi : i≤8) :\n    wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C)) =\n      liftedCompactRow i q (place (k+1) i) (compactRun 0 C (8*k+i)).1 := by\n  have h0 : Bounded (replaceCore 0 periodicDonor C) := by\n    simpa [replaceCore] using hB\n  have hc : ∀ t : Fin 80, coreTimeOK 0 t.val (coreOrbit 0 C t.val) :=\n    fun t => ((compactRun_snd 0 C 80).mp hflag) t.val t.isLt\n  have he := depthOriginalEpoch (show (0 : Nat) ≤ 19 by omega) hflag h0 q k hk\n  have hb := depthOriginalBoundedEpoch (show (0 : Nat) ≤ 19 by omega)\n    hflag h0 k (by omega)\n  have hw := (run_aligned hb i hi).2.2 q\n  have hr := compactGeometryOriginalRun (show (0 : Nat) ≤ 19 by omega)\n    hk hc i hi\n  rw [wordIter_add,he,hw,hr]\n  simp only [liftedCompactRow,Nat.add_zero,compactRun_fst]\n\n/-- At a deleting-width phase, an actual compact head differing from the\nliteral phase tile makes the copied-prefix boundary the first mismatch.\nBoth rows and the reference phase are original operators. -/\ntheorem indexed_head_mismatch_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (k i q x y : Nat) (hk : k<10) (hi : i≤8)\n    (hphase : (8*k+i)%4=1 ∨ (8*k+i)%4=2)\n    (hhead : (compactRun 0 C (8*k+i)).1.head?=some x)\n    (hdonor : (rp (tile (phaseIter 0 i)) 4).getD (place (k+1) i) 0=y)\n    (hxy : x≠y) :\n    let p := place (k+1) i\n    let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter i (template 0 (q+1) periodicDonor)\n    let a := (phasePrefix i q p).length\n    a=39+20*q+p ∧\n      R=template (phaseIter 0 i) q (run periodicDonor i) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=x ∧ R.getD a 0=y ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24 := by\n  let p := place (k+1) i\n  let D := (compactRun 0 C (8*k+i)).1\n  let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C))\n  let R := wordIter i (template 0 (q+1) periodicDonor)\n  let A := phasePrefix i q p\n  let B := cap (phaseIter 0 i) ++ rp (tile (phaseIter 0 i)) q\n  let T := rp (tile (phaseIter 0 i)) 4\n  let S := (run periodicDonor i).drop ((run periodicDonor i).length-p) ++\n    rp (tile (phaseIter 0 i)).reverse q ++ (cap (phaseIter 0 i)).reverse\n  let V := run [] i ++ rp (tile (phaseIter 0 i)).reverse 4 ++\n    rp (tile (phaseIter 0 i)).reverse q ++ (cap (phaseIter 0 i)).reverse\n  change A.length=39+20*q+p ∧\n    R=template (phaseIter 0 i) q (run periodicDonor i) ∧\n    P.take A.length=R.take A.length ∧ A.length<P.length ∧ A.length<R.length ∧\n    P.getD A.length 0=x ∧ R.getD A.length 0=y ∧\n    P.getD A.length 0≠R.getD A.length 0 ∧ (P.length+1)/2-A.length=24\n  have hp : p<80 := by\n    dsimp only [p]\n    unfold place offset\n    omega\n  have hTlen : T.length=80 := by\n    simp only [T,length_rp,(phase_bounds (phaseIter 0 i)).2.1]\n  have hTp : p≤T.length := by omega\n  have hAlen : A.length=B.length+p := by\n    change (B++T.take p).length=B.length+p\n    rw [List.length_append,List.length_take,Nat.min_eq_left hTp]\n  have hBlen : B.length=39+20*q := by\n    simp only [B,List.length_append,length_rp,\n      (phase_bounds (phaseIter 0 i)).1,(phase_bounds (phaseIter 0 i)).2.1]\n  have h0 : Bounded (replaceCore 0 periodicDonor C) := by\n    simpa [replaceCore] using hB\n  have hg : P.take A.length=A ∧ P.length=2*A.length+D.length ∧\n      (P.length+1)/2-A.length=(D.length+1)/2 := by\n    simpa only [P,A,p,D,Nat.add_zero,compactRun_fst] using\n      (compatible_epoch_geometry (u:=0) (C:=C)\n        (by omega) hflag h0 k i q hk hi)\n  have hcpos : 0<C.length := by omega\n  have hDlen : D.length=47 := by\n    change (compactRun 0 C (8*k+i)).1.length=47\n    rw [compactRun_length_schedule 0 C hcpos,if_pos hphase,hC]\n  have hf := periodicDonor_phase_factorization i hi\n  have htake : (run periodicDonor i).take p=T.take p := by\n    rw [hf]\n    simp only [List.append_assoc]\n    rw [List.take_append_of_le_length hTp]\n  have hPsplit : P=A++(D++S) := by\n    change wordIter (8*k+i)\n      (template 0 (q+1) (replaceCore 0 periodicDonor C))=_\n    rw [actual_epoch_lift hB hflag k i q hk hi]\n    simp only [A,p,D,S,liftedCompactRow,phasePrefix,template,replaceCore,\n      htake,List.append_assoc]\n  have hbempty : Bounded ([] : List Nat) := by simp [Bounded]\n  have hbdonor : Bounded periodicDonor := frame_bounded 4 hbempty\n  have hRphase : R=template (phaseIter 0 i) q (run periodicDonor i) :=\n    (run_aligned hbdonor i hi).2.2 q\n  have hRsplit : R=B++(T++V) := by\n    rw [hRphase,hf]\n    simp only [template,B,T,V,List.append_assoc]\n  have hRtake : R.take A.length=A := by\n    rw [hRsplit,hAlen,take_append_offset]\n    rw [List.take_append_of_le_length hTp]\n  have hPv : P.getD A.length 0=x := by\n    rw [hPsplit]\n    calc\n      (A++(D++S)).getD A.length 0=(D++S).getD 0 0 := by\n        simpa only [Nat.add_zero] using (getD_append_offset A (D++S) 0)\n      _=D.getD 0 0 := getD_append_in_left D S 0 (by omega)\n      _=x := getD_zero_of_head hhead\n  have hRv : R.getD A.length 0=y := by\n    rw [hRsplit,hAlen,getD_append_offset,\n      getD_append_in_left T V p (by omega)]\n    exact hdonor\n  have hRlen : R.length=B.length+(80+V.length) := by\n    rw [hRsplit]\n    simp only [List.length_append,hTlen]\n  refine ⟨by omega,hRphase,hg.1.trans hRtake.symm,\n    by omega,by omega,hPv,hRv,?_,?_⟩\n  · rw [hPv,hRv]\n    exact hxy\n  · simpa only [hDlen] using hg.2.2\n\nprivate theorem phase_one_cut_twenty_seven :\n    (rp (tile (phaseIter 0 1)) 4).getD 27 0=8 := by\n  decide +kernel\n\n/-- The exact requested n48 time25 case. No additional clock, reference,\nperiodicity, symmetry, or future-row hypothesis is introduced. -/\ntheorem time25_head_six_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (hhead : (compactRun 0 C 25).1.head?=some 6) (q : Nat) :\n    let P := wordIter 25 (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter 1 (template 0 (q+1) periodicDonor)\n    let a := 66+20*q\n    R=template (phaseIter 0 1) q (run periodicDonor 1) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=6 ∧ R.getD a 0=8 ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24 := by\n  have hg := indexed_head_mismatch_depth24 hB hC hflag\n    3 1 q 6 8 (by omega) (by omega) (by omega) hhead\n    phase_one_cut_twenty_seven (by omega)\n  dsimp only at hg ⊢\n  have hp : place (3+1) 1=27 := by rfl\n  simp only [hp] at hg\n  have ha : (phasePrefix 1 q 27).length=66+20*q := by\n    have hx := hg.1\n    omega\n  simpa only [ha] using hg.2\n\n#print axioms indexed_head_mismatch_depth24\n#print axioms time25_head_six_depth24\nend Rec0Rotation.CompactDepth24\n"
+  },
+  "unchanged_audit": {
+    "git_blob": "f133ec4664ca53f6b70b67b08ce604726f64b49d",
+    "bytes": 1822,
+    "sha256": "4d0390e6eaa52dd06c2fd0decc1d416229cdfcd1cb3eca594fcdc26cde6f83db",
+    "full_text": "import CompactDepth24\nopen Agent120.Neutral LatticeBand P8UniversalPump Rec0Rotation\nopen Rec0Rotation.CompactDonorGeometry\nset_option autoImplicit false\nset_option Elab.async false\n\nexample {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (k i q x y : Nat) (hk : k<10) (hi : i≤8)\n    (hphase : (8*k+i)%4=1 ∨ (8*k+i)%4=2)\n    (hhead : (compactRun 0 C (8*k+i)).1.head?=some x)\n    (hdonor : (rp (tile (phaseIter 0 i)) 4).getD (place (k+1) i) 0=y)\n    (hxy : x≠y) :\n    let p := place (k+1) i\n    let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter i (template 0 (q+1) periodicDonor)\n    let a := (phasePrefix i q p).length\n    a=39+20*q+p ∧\n      R=template (phaseIter 0 i) q (run periodicDonor i) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=x ∧ R.getD a 0=y ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24 :=\n  Rec0Rotation.CompactDepth24.indexed_head_mismatch_depth24 hB hC hflag k i q x y hk hi hphase hhead hdonor hxy\n\n#print axioms Rec0Rotation.CompactDepth24.indexed_head_mismatch_depth24\n\nexample {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (hhead : (compactRun 0 C 25).1.head?=some 6) (q : Nat) :\n    let P := wordIter 25 (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter 1 (template 0 (q+1) periodicDonor)\n    let a := 66+20*q\n    R=template (phaseIter 0 1) q (run periodicDonor 1) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=6 ∧ R.getD a 0=8 ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24 :=\n  Rec0Rotation.CompactDepth24.time25_head_six_depth24 hB hC hflag hhead q\n\n#print axioms Rec0Rotation.CompactDepth24.time25_head_six_depth24\n"
+  },
+  "original_author": {
+    "git_blob": "167bcc6f107a4058742d84bf5250b8e670768d72",
+    "bytes": 55994,
+    "sha256": "85c2bde438a8b67a6d04472ab73a49cc4299f3f7da58f6c9ad39fc70992123c1"
+  },
+  "original_source_peer": {
+    "git_blob": "989ed108757c12b5a996a91e21536688c7266cf7",
+    "bytes": 10627,
+    "sha256": "425b86f91b93545cd77f0c73ce440f00a57093a192df5f8515ffd32eeadda7e2"
+  },
+  "actual_trigger": {
+    "module": "CompactDonorGeometry",
+    "source": {
+      "git_blob": "537ec84354634a472f027fff227c759a7c8267e4",
+      "bytes": 10569,
+      "sha256": "57bd284aed6ef2e34d4d8d31acdc7700b9466c2d10c6eb00819cd2b327922e7c"
+    },
+    "run_id": 52788884801,
+    "result": {
+      "bytes": 40494,
+      "sha256": "4d7d9e38e68b1a25220e39606e3a85f4b2a407375e78fc865baba42df57a22fe",
+      "git_blob": "38894e5caf5ce457a7e593ee31af8bd9ea99c545"
+    },
+    "log": {
+      "pin": {
+        "bytes": 2634,
+        "sha256": "96ef3dbfb057131ed6232660e4ffbc4e3c357558dfece5e7802c7df91777c131",
+        "git_blob": "f1b340a137484ddd6b146531b1beba54516e40f6"
+      },
+      "full_text": "import took 141ms\nCompactDonorGeometry.lean:81:4: error: no goals to be solved\ntype checking took 119ms\nCompactDonorGeometry.lean:143:43: error: invalid argument name 'k' for function '_private.CompactCompatibility.0.Rec0Rotation.periodic_core_edge_compatible'\nCompactDonorGeometry.lean:143:57: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 10\n  0 ≤ b ≤ 9\n  0 ≤ a ≤ 19\nwhere\n a := ↑u\n b := ↑k\n c := ↑?m.16603\nCompactDonorGeometry.lean:162:43: error: invalid argument name 'k' for function '_private.CompactCompatibility.0.Rec0Rotation.periodic_core_edge_compatible'\nCompactDonorGeometry.lean:162:57: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 10\n  0 ≤ b ≤ 8\n  0 ≤ a ≤ 19\nwhere\n a := ↑u\n b := ↑k\n c := ↑?m.17481\nCompactDonorGeometry.lean:198:40: error: invalid argument name 'k' for function '_private.CompactCompatibility.0.Rec0Rotation.run_core_orbit_compatible'\nCompactDonorGeometry.lean:195:68: error: unsolved goals\nu : Nat\nC : List Nat\nhu : u ≤ 19\nhflag : (compactRun u C 80).snd = true\nh0 : Bounded (replaceCore u periodicDonor C)\nk i q : Nat\nhk : k < 10\nhi : i ≤ 8\nhc : ∀ (t : Fin 80), coreTimeOK u (↑t) (coreOrbit u C ↑t)\n⊢ let p := place (k + 1) i + u;\n  let D := coreOrbit u C (8 * k + i);\n  let P := wordIter (8 * k + i) (template 0 (q + 1) (replaceCore u periodicDonor C));\n  List.take (phasePrefix i q p).length P = phasePrefix i q p ∧\n    P.length = 2 * (phasePrefix i q p).length + D.length ∧\n      (P.length + 1) / 2 - (phasePrefix i q p).length = (D.length + 1) / 2\n'Rec0Rotation.CompactDonorGeometry.periodicDonor_phase_factorization' depends on axioms: [propext, Quot.sound]\n'Rec0Rotation.CompactDonorGeometry.copied_prefix_geometry' depends on axioms: [propext, sorryAx, Quot.sound]\n'Rec0Rotation.CompactDonorGeometry.compactRun_length_schedule' depends on axioms: [propext, Quot.sound]\n'Rec0Rotation.CompactDonorGeometry.compatible_epoch_geometry' depends on axioms: [propext, sorryAx, Quot.sound]\n'Rec0Rotation.CompactDonorGeometry.compatible_epoch_depth_of_incoming_lap' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\ncumulative profiling times:\n\tattribute application 0.263ms\n\tblocked (unaccounted) 1.98ms\n\tcompilation 12.2ms\n\tdsimp 2.4ms\n\telaboration 235ms\n\tfix level params 0.705ms\n\timport 141ms\n\tinitialization 46.4ms\n\tinstantiate metavars 4.41ms\n\tinterpretation 3.94ms\n\tlinting 6.62ms\n\tparsing 24.8ms\n\tprocess pre-definitions 3.75ms\n\tshare common exprs 3.92ms\n\tsimp 115ms\n\ttactic execution 299ms\n\ttype checking 653ms\n\ttypeclass inference 279ms\n"
+    },
+    "interpretation": "The same imported compactGeometryOriginalRun rejected its named k argument in Geometry. The two Depth epoch helper calls use the same mkPrivateNameCore access pattern; this pre-entry derivative removes all named implicit arguments at exactly those three calls."
+  },
+  "suppliers": {
+    "selected_Geometry_source": {
+      "git_blob": "dd9a5825eff07cd948e62217ec340e4b0de8f7d0",
+      "bytes": 10562,
+      "sha256": "f6b1375a1cf9032268a937380befa5bca27f561e3f24bbc1aab4da27da2b2593"
+    },
+    "Geometry_repair_author": {
+      "git_blob": "eafb10373292ba90bafa097bdedbbd1531cf567a",
+      "bytes": 48530,
+      "sha256": "491be3da032a0fed374b2f9aa897037a948aba2f87898e7ba307bdc18c911a7c"
+    },
+    "Geometry_native_status": "UNENTERED_REPAIR",
+    "unchanged_epoch_headers": [
+      {
+        "name": "epoch_actual",
+        "text": "private theorem epoch_actual {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (hflag : (compactRun u C 80).2 = true)\n    (h0 : Bounded (replaceCore u periodicDonor C))\n    (q k : Nat) (hk : k < 10) :\n    wordIter (8*k) (template 0 (q+1) (replaceCore u periodicDonor C)) =\n      template 0 (q+1)\n        (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k)))",
+        "pin": {
+          "git_blob": "45dc5d41e693355f25e669f4ddf701bb1521fd58",
+          "bytes": 365,
+          "sha256": "7e211fdfe18a648a490a75167714962e1d15bc00fff07d4445962714f86be4e2"
+        }
+      },
+      {
+        "name": "epoch_bounded",
+        "text": "private theorem epoch_bounded {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (hflag : (compactRun u C 80).2 = true)\n    (h0 : Bounded (replaceCore u periodicDonor C))\n    (k : Nat) (hk : k ≤ 10) :\n    Bounded (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k)))",
+        "pin": {
+          "git_blob": "46db1c81e87cdac714d56e31e9218d15dcd673df",
+          "bytes": 275,
+          "sha256": "b8147f9db8988e27a305bd79b627e3dd7b36d12c8c1928e9ababeba51a7d6620"
+        }
+      }
+    ],
+    "original_CompactCompatibility": {
+      "git_blob": "e47d141e040107ff1ae5e25ba75f746d5bb1d2fb",
+      "bytes": 4926,
+      "sha256": "430bfd19c7c6d0e7228cf96d8a39ca93053e53857c131ba87cb5526262848bdc"
+    },
+    "original_CompactCompatibility_full_text": "import CompactCheck\n\n/-! Compatibility-only transport for the original Rec0 compact computation.\nThe existing donor induction is retained, with the returned core as target.\nNo equality between the initial and final compact cores is assumed. -/\nnamespace Rec0Rotation\nopen Agent120.Neutral LatticeBand P8UniversalPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 1000000\n\nprivate theorem run_core_orbit_compatible {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) (i : Nat) (hi : i ≤ 8) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) i =\n      replaceCore (place (k+1) i+u) (run periodicDonor i) (coreOrbit u C (8*k+i)) := by\n  induction i with\n  | zero =>\n    simp only [run,Nat.add_zero]\n    have ha : offset (k+1)+u ≤ periodicDonor.length := by\n      rw [periodicDonor,frame_length]\n      unfold offset\n      simp only [List.length_nil]\n      omega\n    rw [show place (k+1) 0+u=20*1+(offset (k+1)+u) by unfold place; omega,\n      replace_frame 1 _ ha]\n  | succ i ih =>\n    have ht : 8*k+i<80 := by omega\n    have he := h ⟨8*k+i,ht⟩\n    change coreCompatible ((8*k+i)%8) (place ((8*k+i)/8+1) ((8*k+i)%8)+u)\n      (run periodicDonor ((8*k+i)%8)) (coreOrbit u C (8*k+i)) at he\n    rw [show (8*k+i)%8 = i by omega,show (8*k+i)/8=k by omega] at he\n    have hp : place (k+1) i+u < (run periodicDonor i).length := by\n      rw [run_length,periodicDonor,frame_length]\n      unfold place offset\n      simp only [List.length_nil]\n      omega\n    rw [run,ih (by omega),run,place_step,\n      show place (k+1) i+moveAt i+u=place (k+1) i+u+moveAt i by omega,\n      show 8*k+(i+1)=(8*k+i)+1 by omega,coreOrbit,coreTimeStep,\n      show (8*k+i)%8=i by omega,show (8*k+i)/8=k by omega]\n    exact replace_inside (by unfold place; omega) hp he\n\nprivate theorem periodic_core_edge_compatible {u k : Nat} {C : List Nat} (hu : u ≤ 19) (hk : k < 10)\n    (h : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val)) :\n    run (replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))) 8 =\n      frame (1+gain (k+1))\n        (replaceCore (offset (k+2)+u) periodicDonor (coreOrbit u C (8*(k+1)))) := by\n  rw [run_core_orbit_compatible hu hk h 8 (by decide)]\n  have ho := periodic_outer_all hk hu\n  unfold OuterMatch at ho\n  have he : replaceCore (place (k+1) 8+u) (run periodicDonor 8) (coreOrbit u C (8*k+8)) =\n      replaceCore (place (k+1) 8+u) (frame (1+gain (k+1)) periodicDonor) (coreOrbit u C (8*k+8)) := by\n    unfold replaceCore\n    rw [ho.1,ho.2]\n  rw [he,place_end,\n    show 20*(1+gain (k+1))+offset (k+1+1)+u = 20*(1+gain (k+1))+(offset (k+2)+u) by\n      rw [Nat.add_assoc],\n    show 8*k+8=8*(k+1) by omega,replace_frame]\n  rw [periodicDonor,frame_length]\n  unfold offset\n  simp only [List.length_nil]\n  omega\n\n/-- Eighty compatible original compact steps give an original lap to the\nactual returned core, without requiring that core to equal the input. -/\ntheorem compactRun_compatible_lap {u : Nat} {C : List Nat} (hu : u ≤ 19)\n    (h : (compactRun u C 80).2 = true) :\n    Lap (replaceCore u periodicDonor C)\n      (replaceCore u periodicDonor (compactRun u C 80).1) := by\n  have hc : ∀ t : Fin 80, coreTimeOK u t.val (coreOrbit u C t.val) :=\n    fun t => ((compactRun_snd u C 80).mp h) t.val t.isLt\n  rw [compactRun_fst]\n  let R (k : Nat) := replaceCore (offset (k+1)+u) periodicDonor (coreOrbit u C (8*k))\n  have h0 : R 0 = replaceCore u periodicDonor C := by\n    simp only [R,show offset (0+1)=0 by decide,Nat.zero_add,Nat.mul_zero,coreOrbit]\n  have h10 : R 10 = replaceCore u periodicDonor (coreOrbit u C 80) := by\n    change replaceCore (offset (10+1)+u) periodicDonor (coreOrbit u C (8*10)) = _\n    rw [show offset (10+1)=0 by decide,Nat.zero_add,show (8:Nat)*10=80 by decide]\n  have hs (k : Nat) (hk : k ≤ 10) : sweep (R 0) k = (R k,true) := by\n    induction k with\n    | zero => rfl\n    | succ k ih =>\n      rw [sweep,ih (by omega)]\n      have he := periodic_core_edge_compatible (k:=k) hu (by omega) hc\n      change run (R k) 8 = frame (1+gain (k+1)) (R (k+1)) at he\n      rw [he,strip_frame]\n      simp\n  unfold Lap\n  rw [← h0,hs 10 (by decide),h10]\n\n/-- An incoming lap supplies the bounded source required by the existing\nphysical transport theorem. The returned compact core is kept unchanged. -/\ntheorem compactRun_actual_of_incoming_lap\n    {u : Nat} {C D : List Nat} (hu : u ≤ 19)\n    (h : (compactRun u C 80).2 = true)\n    (hin : Lap D (replaceCore u periodicDonor C))\n    (q : Nat) (hq : 1 ≤ q) :\n    wordIter 80 (template 0 q (replaceCore u periodicDonor C)) =\n      template 0 (q+1) (replaceCore u periodicDonor (compactRun u C 80).1) :=\n  lap_actual (compactRun_compatible_lap hu h) (lap_target hin).1 q hq\n\n#print axioms compactRun_compatible_lap\n#print axioms compactRun_actual_of_incoming_lap\nend Rec0Rotation\n"
+  },
+  "whole_inverse": {
+    "offset_unit": "JavaScript UTF-16 code units",
+    "regions": [
+      {
+        "old_character_offset": 2573,
+        "new_character_offset": 2573,
+        "before": "  have he := depthOriginalEpoch (u:=0) (C:=C) (by omega) hflag h0 q k hk\n",
+        "after": "  have he := depthOriginalEpoch (show (0 : Nat) ≤ 19 by omega) hflag h0 q k hk\n"
+      },
+      {
+        "old_character_offset": 2646,
+        "new_character_offset": 2652,
+        "before": "  have hb := depthOriginalBoundedEpoch (u:=0) (C:=C)\n    (by omega) hflag h0 k (by omega)\n",
+        "after": "  have hb := depthOriginalBoundedEpoch (show (0 : Nat) ≤ 19 by omega)\n    hflag h0 k (by omega)\n"
+      },
+      {
+        "old_character_offset": 2777,
+        "new_character_offset": 2789,
+        "before": "  have hr := compactGeometryOriginalRun (u:=0) (k:=k) (C:=C)\n    (by omega) hk hc i hi\n",
+        "after": "  have hr := compactGeometryOriginalRun (show (0 : Nat) ≤ 19 by omega)\n    hk hc i hi\n"
+      }
+    ],
+    "whole_forward_exact": true,
+    "whole_inverse_exact": true
+  },
+  "all_mathematical_headers": [
+    {
+      "name": "take_append_offset",
+      "text": "private theorem take_append_offset (A B : List Nat) (i : Nat) :\n    (A++B).take (A.length+i) = A++B.take i"
+    },
+    {
+      "name": "getD_append_offset",
+      "text": "private theorem getD_append_offset (A B : List Nat) (i : Nat) :\n    (A++B).getD (A.length+i) 0 = B.getD i 0"
+    },
+    {
+      "name": "getD_append_in_left",
+      "text": "private theorem getD_append_in_left (A B : List Nat) (i : Nat)\n    (hi : i<A.length) :\n    (A++B).getD i 0 = A.getD i 0"
+    },
+    {
+      "name": "getD_zero_of_head",
+      "text": "private theorem getD_zero_of_head {A : List Nat} {x : Nat}\n    (h : A.head? = some x) : A.getD 0 0 = x"
+    },
+    {
+      "name": "actual_epoch_lift",
+      "text": "private theorem actual_epoch_lift {C : List Nat}\n    (hB : Bounded C) (hflag : (compactRun 0 C 80).2 = true)\n    (k i q : Nat) (hk : k<10) (hi : i≤8) :\n    wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C)) =\n      liftedCompactRow i q (place (k+1) i) (compactRun 0 C (8*k+i)).1"
+    },
+    {
+      "name": "indexed_head_mismatch_depth24",
+      "text": "theorem indexed_head_mismatch_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (k i q x y : Nat) (hk : k<10) (hi : i≤8)\n    (hphase : (8*k+i)%4=1 ∨ (8*k+i)%4=2)\n    (hhead : (compactRun 0 C (8*k+i)).1.head?=some x)\n    (hdonor : (rp (tile (phaseIter 0 i)) 4).getD (place (k+1) i) 0=y)\n    (hxy : x≠y) :\n    let p"
+    },
+    {
+      "name": "phase_one_cut_twenty_seven",
+      "text": "private theorem phase_one_cut_twenty_seven :\n    (rp (tile (phaseIter 0 1)) 4).getD 27 0=8"
+    },
+    {
+      "name": "time25_head_six_depth24",
+      "text": "theorem time25_head_six_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (hhead : (compactRun 0 C 25).1.head?=some 6) (q : Nat) :\n    let P"
+    }
+  ],
+  "public_headers": [
+    {
+      "name": "indexed_head_mismatch_depth24",
+      "fully_qualified": "Rec0Rotation.CompactDepth24.indexed_head_mismatch_depth24",
+      "text": "theorem indexed_head_mismatch_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (k i q x y : Nat) (hk : k<10) (hi : i≤8)\n    (hphase : (8*k+i)%4=1 ∨ (8*k+i)%4=2)\n    (hhead : (compactRun 0 C (8*k+i)).1.head?=some x)\n    (hdonor : (rp (tile (phaseIter 0 i)) 4).getD (place (k+1) i) 0=y)\n    (hxy : x≠y) :\n    let p := place (k+1) i\n    let P := wordIter (8*k+i) (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter i (template 0 (q+1) periodicDonor)\n    let a := (phasePrefix i q p).length\n    a=39+20*q+p ∧\n      R=template (phaseIter 0 i) q (run periodicDonor i) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=x ∧ R.getD a 0=y ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24\n",
+      "pin": {
+        "git_blob": "70b380117b6d447ea4f6b392d7ac36ba6c4e2909",
+        "bytes": 806,
+        "sha256": "121c7cc105273d6030d37e4803bfbf6247e01fe80074ef5b0d2c2991448b36c6"
+      }
+    },
+    {
+      "name": "time25_head_six_depth24",
+      "fully_qualified": "Rec0Rotation.CompactDepth24.time25_head_six_depth24",
+      "text": "theorem time25_head_six_depth24 {C : List Nat}\n    (hB : Bounded C) (hC : C.length=48)\n    (hflag : (compactRun 0 C 80).2=true)\n    (hhead : (compactRun 0 C 25).1.head?=some 6) (q : Nat) :\n    let P := wordIter 25 (template 0 (q+1) (replaceCore 0 periodicDonor C))\n    let R := wordIter 1 (template 0 (q+1) periodicDonor)\n    let a := 66+20*q\n    R=template (phaseIter 0 1) q (run periodicDonor 1) ∧\n      P.take a=R.take a ∧ a<P.length ∧ a<R.length ∧\n      P.getD a 0=6 ∧ R.getD a 0=8 ∧ P.getD a 0≠R.getD a 0 ∧\n      (P.length+1)/2-a=24\n",
+      "pin": {
+        "git_blob": "0f5192de41ae91a885cd47adab9f4cf390eee41c",
+        "bytes": 554,
+        "sha256": "248aec7177c5f7347c18975e8ed638db5f869fac44db01b172465d3e5dc13d3b"
+      }
+    }
+  ],
+  "checks": {
+    "three_exact_regions": 3,
+    "whole_forward_exact": true,
+    "whole_inverse_exact": true,
+    "all_headers_unchanged": true,
+    "mathematical_header_count": 8,
+    "public_type_count": 2,
+    "unchanged_imports_options": true,
+    "unchanged_audit": true,
+    "named_arguments_removed_only_at_three_applications": true,
+    "author_header_delimiter_LF_preserved": true
+  },
+  "findings": [
+    "Both epoch applications now infer u=0 from an explicitly typed existing proof of0<=19 and infer C from the unchanged hflag/h0 arguments.",
+    "The original run application infers u=0 from the same typed proof, k from unchanged hk:k<10, and C from unchanged hc. No new hypothesis is introduced.",
+    "The epoch_bounded final k<=10 proof remains unchanged; k is already explicit in that helper signature.",
+    "All public/private mathematical headers, imports/options, the complete audit and every byte outside three application regions are unchanged.",
+    "This is a source-level preventive derivative. No Depth24 native attempt or new success is asserted."
+  ],
+  "actions": {
+    "native_calls": 0,
+    "provider_rebuilds": 0,
+    "provider_replays": 0,
+    "ref_actions": 0,
+    "source_signature_changes": 0,
+    "audit_changes": 0
+  }
+}
