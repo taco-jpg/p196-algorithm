@@ -56,3 +56,16 @@ python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/2fd
 ```
 
 The per-file manifest verifies every original payload byte; the completeness index additionally rejects omitted original subtree paths and changed status receipts.
+
+## Sixth frozen-duplicate batch: archived source and custody copies
+
+The [sixth exact custody manifest](frozen-duplicate-custody-batch6-manifest.json) consolidates 304 redundant frozen historical copies (5,208,141 original payload bytes). Of those, 237 are original inactive `.lean.txt` source copies with a physically retained exact counterpart; their only prior Markdown links were in the generated formalization catalog. The regenerated catalog records the remaining physical sources. All maintained historical links, active `.lean` sources and live runtime inputs remain unchanged. The manifest restores every original path and exact byte without any new proof claim.
+
+The [complete custody subtree index](closed-custody-subtree-completeness-manifest.json) independently verifies 5 entire older closed custody directories (50 original paths) against original Git tree identity, recursive inventory and unchanged terminal status/archive receipts. Other custody roots are partial duplicate-only compactions: all unique or last physical copies remain. The latest local050/051 inputs and any actual linked or active consumer paths are excluded.
+
+Restore all sixth-batch originals separately in a fresh external directory:
+
+```sh
+python3 -B tools/prepare_git_evidence_refs.py --repo . --fetch-missing
+python3 -B tools/git_evidence_reuse.py --repo . restore research/checkpoints/2fda-native-symbolic/frozen-duplicate-custody-batch6-manifest.json /tmp/cp162-frozen-originals-batch6
+```
