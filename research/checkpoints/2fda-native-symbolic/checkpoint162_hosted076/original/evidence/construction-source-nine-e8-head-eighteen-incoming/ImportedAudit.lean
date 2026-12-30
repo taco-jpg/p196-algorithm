@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineE8HeadEighteenIncoming
-#check @Actual196SourceNineE8HeadEighteenIncoming.source_nine_eight_growing_head_pair
-#print axioms Actual196SourceNineE8HeadEighteenIncoming.source_nine_eight_growing_head_pair

@@ -1,5 +1,0 @@
-import P196.Actual196C2BZeroZeroOneScalar
-#check @Actual196C2BZeroZeroOneScalar.zero_one_seventh_cases
-#print axioms Actual196C2BZeroZeroOneScalar.zero_one_seventh_cases
-#check @Actual196C2BZeroZeroOneScalar.zero_one_first_seventh_eighth_impossible
-#print axioms Actual196C2BZeroZeroOneScalar.zero_one_first_seventh_eighth_impossible

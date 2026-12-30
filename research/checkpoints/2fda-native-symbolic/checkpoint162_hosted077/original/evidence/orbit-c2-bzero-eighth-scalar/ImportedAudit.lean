@@ -1,3 +1,0 @@
-import P196.Actual196C2BZeroEighthScalar
-#check @Actual196C2BZeroEighthScalar.eighth_upstream_cases
-#print axioms Actual196C2BZeroEighthScalar.eighth_upstream_cases

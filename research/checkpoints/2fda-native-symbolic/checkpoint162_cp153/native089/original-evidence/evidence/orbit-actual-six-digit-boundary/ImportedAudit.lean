@@ -1,7 +1,0 @@
-import P196.Actual196SixDigitBoundary
-#check @Actual196SixDigitBoundary.actual_width_six_time_exact
-#print axioms Actual196SixDigitBoundary.actual_width_six_time_exact
-#check @Actual196SixDigitBoundary.actual_width_six_prefix
-#print axioms Actual196SixDigitBoundary.actual_width_six_prefix
-#check @Actual196SixDigitBoundary.actual_six_noninitial_prefix_width
-#print axioms Actual196SixDigitBoundary.actual_six_noninitial_prefix_width
