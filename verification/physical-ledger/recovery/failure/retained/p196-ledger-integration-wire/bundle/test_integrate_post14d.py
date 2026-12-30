@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Twelve owned, source-only tests; no repository, native, network or authority use."""
+from pathlib import Path
+import copy
+import json
+import os
+import tempfile
+import unittest
+import integrate_post14d as I
+
+ROOT = Path(__file__).resolve().parent
+E = I.literal_module(ROOT / "repair_physical_ledger.py", I.EXPORTER_PIN, "owned_fixed_exporter")
+L = I.literal_module(ROOT / "physical_migration.py", I.LOADER_PIN, "owned_physical_loader")
+
+def fixture():
+    originals = {"old/moved.txt": b"root\n", "tools/direct.py": b"base\n", "docs/keep.txt": b"unchanged\n"}
+    priors = {"new/moved.txt": b"stage14d\n", "tools/direct.py": b"prior\n", "tools/post.py": b"post14d\n"}
+    nexts = {"new/moved.txt": b"later moved\n", "tools/direct.py": b"later direct\n", "tools/post.py": b"later post\n"}
+    baseline = {p: {"mode": "100644", "git_blob": I.identity(b)["git_blob"]} for p, b in originals.items()}
+    current = {"new/moved.txt": {"mode": "100644", "git_blob": I.identity(priors["new/moved.txt"])["git_blob"]},
+               "tools/direct.py": {"mode": "100644", "git_blob": I.identity(priors["tools/direct.py"])["git_blob"]},
+               "tools/post.py": {"mode": "100644", "git_blob": I.identity(priors["tools/post.py"])["git_blob"]},
+               "docs/keep.txt": baseline["docs/keep.txt"]}
+    move = {"old_path": "old/moved.txt", "new_path": "new/moved.txt", "old_blob": baseline["old/moved.txt"]["git_blob"],
+            "new_blob": current["new/moved.txt"]["git_blob"], "old_mode": "100644", "new_mode": "100644",
+            "reason": "Owned prior move.", "accepted_continuation": {"literal_old_receipt": True}}
+    edits = []
+    for old, path in (("old/moved.txt", "new/moved.txt"), ("tools/direct.py", "tools/direct.py")):
+        edits.append({"path": path, "old_blob": baseline[old]["git_blob"], "new_blob": current[path]["git_blob"],
+                      "reason": "Owned prior exact edit.", "content_edits": E.exact_hunk(originals[old], priors[path]),
+                      "accepted_continuation": {"literal_old_status": "historical"}})
+    doc = {"schema_version": 1, "base_commit": I.BASELINE, "legacy": {"status": "failed", "claims": ["literal"]},
+           "moves": [move], "edits": edits,
+           "new_files": [{"path": "tools/post.py", "blob": current["tools/post.py"]["git_blob"],
+                          "mode": "100644", "bytes": len(priors["tools/post.py"]),
+                          "sha256": I.identity(priors["tools/post.py"])["sha256"], "reason": "Owned prior addition."}],
+           "accepted_generation_n_continuation": {"current_source": I.BASE, "selected_paths": 425}}
+    original = (json.dumps(doc, ensure_ascii=False, indent=3) + "\n \t").encode()
+    pairs, operations = [], []
+    for path in nexts:
+        before, after = priors[path], nexts[path]
+        operations.append({"path": path, "stage": "owned", "action": "M", "mode": "100644",
+                           "before": I.identity(before), "after": I.identity(after)})
+        pairs.append({"path": path, "mode": "100644", "before": {"identity": I.identity(before), "complete_utf8": before.decode()},
+                      "after": {"identity": I.identity(after), "complete_utf8": after.decode()}})
+    new = b"literal archive addition\n"
+    operations.append({"path": "docs/tail.txt", "stage": "owned", "action": "A", "mode": "100644",
+                       "before": None, "after": I.identity(new), "original_path": "research/checkpoints/owned.txt",
+                       "original_commit": "1" * 40})
+    target = dict(current)
+    for r in operations:
+        target[r["path"]] = I.tuple_of(r["after"], r["mode"])
+    payloads = {I.identity(b)["git_blob"]: b for b in originals.values()}
+    return {"raw": original, "baseline": baseline, "current": current, "target": target,
+            "operations": operations, "pairs": pairs, "payloads": payloads}
+
+def compose(f):
+    with tempfile.TemporaryDirectory() as d:
+        return I.compose(E, L, Path(d), f["raw"], f["baseline"], f["current"], f["target"],
+                         f["operations"], f["pairs"], lambda sha: f["payloads"][sha], {"owned_fixture": True})
+
+class Post14dIntegrationCases(unittest.TestCase):
+    def test_01_all_three_ownership_classes_and_whole_inverses(self):
+        f = fixture()
+        r = compose(f)
+        self.assertEqual(r["delta"], {"added": 1, "modified": 3, "deleted": 0})
+        self.assertEqual(L.restore_edits(r["raw"], r["patches"]), f["raw"])
+        self.assertEqual(E.forward(f["raw"], r["patches"]), r["raw"])
+        doc = I.parsed(r["raw"])
+        self.assertEqual(doc["moves"][0]["accepted_continuation"], {"literal_old_receipt": True})
+        self.assertEqual(doc["edits"][0]["accepted_continuation"], {"literal_old_status": "historical"})
+        self.assertEqual(len(doc["new_files"]), 2)
+        for pair in r["pairs"]:
+            before, after = pair["before"]["complete_utf8"].encode(), pair["after"]["complete_utf8"].encode()
+            self.assertEqual(E.forward(before, pair["forward"]), after)
+            self.assertEqual(L.restore_edits(after, pair["forward"]), before)
+
+    def test_02_all_unselected_bytes_and_statuses_are_literal(self):
+        f = fixture()
+        r = compose(f)
+        before, after = f["raw"], r["raw"]
+        cursor, position = 0, 0
+        for h in r["patches"]:
+            old, new = h["old"].encode(), h["new"].encode()
+            gap = before[cursor:h["offset"]]
+            self.assertEqual(after[position:position+len(gap)], gap)
+            position += len(gap)
+            self.assertEqual(after[position:position+len(new)], new)
+            position += len(new)
+            cursor = h["offset"] + len(old)
+        self.assertEqual(after[position:], before[cursor:])
+        self.assertEqual(I.parsed(after)["legacy"], I.parsed(before)["legacy"])
+
+    def test_03_mutated_complete_source_pair_refuses(self):
+        f = fixture()
+        f["pairs"][0]["after"]["complete_utf8"] += "x"
+        with self.assertRaises(I.Refusal):
+            compose(f)
+
+    def test_04_unlisted_tree_change_refuses(self):
+        f = fixture()
+        f["target"]["docs/hidden.txt"] = {"mode": "100644", "git_blob": "f" * 40}
+        with self.assertRaises(I.Refusal):
+            compose(f)
+
+    def test_05_addition_collision_and_duplicate_domain_refuse(self):
+        f = fixture()
+        f["operations"][-1]["path"] = "new/moved.txt"
+        with self.assertRaises(I.Refusal):
+            compose(f)
+        f = fixture()
+        f["operations"].append(copy.deepcopy(f["operations"][-1]))
+        with self.assertRaises(I.Refusal):
+            compose(f)
+
+    def test_06_stale_historical_inverse_refuses(self):
+        f = fixture()
+        doc = I.parsed(f["raw"])
+        doc["edits"][0]["content_edits"][0]["old"] += "corrupt"
+        f["raw"] = I.encoded(doc)
+        with self.assertRaises((I.Refusal, E.Refusal, ValueError)):
+            compose(f)
+
+    def test_07_immutable_and_unowned_changes_refuse(self):
+        f = fixture()
+        doc = I.parsed(f["raw"])
+        doc["moves"][0]["immutable"] = True
+        f["raw"] = I.encoded(doc)
+        with self.assertRaises(I.Refusal):
+            compose(f)
+        f = fixture()
+        doc = I.parsed(f["raw"])
+        doc["new_files"] = []
+        f["raw"] = I.encoded(doc)
+        with self.assertRaises(I.Refusal):
+            compose(f)
+
+    def test_08_mode_and_baseline_identity_changes_refuse(self):
+        f = fixture()
+        f["target"]["tools/direct.py"]["mode"] = "100755"
+        with self.assertRaises(I.Refusal):
+            compose(f)
+        f = fixture()
+        f["payloads"][f["baseline"]["old/moved.txt"]["git_blob"]] = b"wrong"
+        with self.assertRaises(I.Refusal):
+            compose(f)
+
+    def test_09_historical_approval_bytes_cannot_be_refreshed(self):
+        original = I.encoded({"changes": [{"path": str(i), "current_sha256": "a" * 64} for i in range(227)]})
+        I.authenticate(original, I.identity(original), "owned receipt")
+        modified = original.replace(b"a" * 64, b"b" * 64, 1)
+        with self.assertRaises(I.Refusal):
+            I.authenticate(modified, I.identity(original), "owned receipt")
+        f = fixture()
+        r = compose(f)
+        self.assertNotIn("docs/audit/preservation_changes.json", [x["path"] for x in r["accounting"]])
+
+    def test_10_duplicate_json_and_invalid_patch_refuse(self):
+        with self.assertRaises(I.Refusal):
+            I.parsed(b'{"moves":[],"moves":[]}')
+        f = fixture()
+        r = compose(f)
+        bad = copy.deepcopy(r["patches"])
+        bad[0]["offset"] += 1
+        with self.assertRaises((E.Refusal, ValueError)):
+            E.forward(f["raw"], bad)
+
+    def test_11_complete_stage_root_and_parent_directory_hashes(self):
+        f = fixture()
+        spec = {"source_base": {"tree": I.hierarchy_hash(f["current"])},
+                "target": {"tree": I.hierarchy_hash(f["target"])},
+                "stages": [{"stage": "owned", "operations": 4, "after_tree": I.hierarchy_hash(f["target"])}]}
+        got = I.stage_roots(spec, f["current"], f["target"], f["operations"])
+        self.assertEqual(got[-1]["after_tree"], spec["target"]["tree"])
+        spec["stages"][0]["after_tree"] = "0" * 40
+        with self.assertRaises(I.Refusal):
+            I.stage_roots(spec, f["current"], f["target"], f["operations"])
+        with self.assertRaises(I.Refusal):
+            I.hierarchy_hash({"a": {"mode": "100644", "git_blob": "a" * 40},
+                              "a/b": {"mode": "100644", "git_blob": "b" * 40}})
+
+    def test_12_missing_actual_binding_and_unsafe_input_refuse(self):
+        with self.assertRaises(I.Refusal):
+            I.check_binding({"schema": "p196.post14d.actual-export-binding.v1", "status": "UNBOUND"}, {})
+
+        # Complete current specification admission; the former null digest refuses.
+        spec_raw = (ROOT / "post14d-spec.json").read_bytes()
+        I.authenticate(spec_raw, I.SPEC_PIN, "owned current specification")
+        actual_spec = I.parsed(spec_raw)
+        actual_before = actual_spec["fixed_export"]["manifest_before"]
+        self.assertEqual(I.complete_pin(actual_before), {
+            "git_blob": "4d6ef631240fa14c08d230d0050d172d1078f41c",
+            "bytes": 55123794,
+            "sha256": "582515b8654816193598f11d3854243f49d81ce924ae9e4c5f3e4c8c684c9186"})
+        former = dict(actual_before, sha256=None)
+        with self.assertRaisesRegex(I.Refusal, "COMPLETE_PIN_DIGEST"):
+            I.complete_pin(former)
+
+        # Owned small bodies traverse the same binding then authenticate calls.
+        owned_before = b"owned complete before ledger\\n"
+        owned_after = b"owned complete after ledger\\n"
+        owned_spec = copy.deepcopy(actual_spec)
+        owned_spec["fixed_export"]["manifest_before"] = I.identity(owned_before)
+        owned_spec["fixed_export"]["executed_after_identity"] = I.identity(owned_after)
+        owned_pin = I.identity(b"owned fixture only; no actual DATA adoption\\n")
+        outputs = {name: dict(owned_pin) for name in I.EXPORT_FILES}
+        outputs["manifest.before.json"] = I.identity(owned_before)
+        outputs["manifest.after.json"] = I.identity(owned_after)
+        binding = {
+            "schema": "p196.post14d.actual-export-binding.v1",
+            "status": "ACCEPTED_COMPLETE_FIXED_14D_EXPORT_DATA",
+            "specification": I.SPEC_PIN,
+            "accepted_export_source": owned_spec["fixed_export"]["source"],
+            "accepted_fixed_specification": owned_spec["fixed_export"]["specification"],
+            "Root_export_DATA_adoption": owned_pin,
+            "actual_export_candidate": None,
+            "executed_candidate_plan": owned_spec["fixed_export"]["executed_plan"],
+            "executed_source_receipt": owned_spec["fixed_export"]["executed_source_receipt"],
+            "export_outputs": outputs,
+            "execution_authority": None}
+        self.assertIsNone(I.check_binding(binding, owned_spec))
+        I.authenticate(owned_before, owned_spec["fixed_export"]["manifest_before"], "owned operative before admission")
+        self.assertEqual(actual_spec, I.parsed(spec_raw))
+        broken_spec = copy.deepcopy(owned_spec)
+        broken_spec["fixed_export"]["manifest_before"]["sha256"] = None
+        self.assertIsNone(I.check_binding(binding, broken_spec))
+        with self.assertRaisesRegex(I.Refusal, "COMPLETE_PIN_DIGEST"):
+            I.authenticate(owned_before, broken_spec["fixed_export"]["manifest_before"], "retained predecessor refusal")
+        for field, value in (("sha256", None), ("sha256", "0" * 64),
+                             ("git_blob", "0" * 40), ("bytes", len(owned_before) + 1)):
+            broken = copy.deepcopy(binding)
+            broken["export_outputs"]["manifest.before.json"][field] = value
+            with self.assertRaises(I.Refusal):
+                I.check_binding(broken, owned_spec)
+                I.authenticate(owned_before, broken["export_outputs"]["manifest.before.json"], "owned corrupt before output")
+        missing = copy.deepcopy(binding)
+        del missing["export_outputs"]["manifest.before.json"]["sha256"]
+        with self.assertRaisesRegex(I.Refusal, "COMPLETE_PIN_SHAPE"):
+            I.check_binding(missing, owned_spec)
+        missing = copy.deepcopy(binding)
+        missing["Root_export_DATA_adoption"] = None
+        with self.assertRaisesRegex(I.Refusal, "COMPLETE_PIN_SHAPE"):
+            I.check_binding(missing, owned_spec)
+        with tempfile.TemporaryDirectory() as d:
+            fifo = Path(d) / "fifo"
+            os.mkfifo(fifo)
+            with self.assertRaises(I.Refusal):
+                I.read_regular(fifo, 100)
+            regular = Path(d) / "regular"
+            regular.write_bytes(b"x")
+            link = Path(d) / "link"
+            link.symlink_to(regular)
+            with self.assertRaises(I.Refusal):
+                I.read_regular(link)
+            with self.assertRaises(I.Refusal):
+                I.authenticate(b"x", {"bytes": 1, "git_blob": I.identity(b"x")["git_blob"]}, "incomplete")
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

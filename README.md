@@ -1,13 +1,9 @@
-# P196 physical reorganization — checkpoint 20
+# Physical repository migration checkpoint 21
 
-Work continues. Final verification and publication to main remain incomplete.
+The canonical migration branch is `organization/physical-reorganization-validation` at `b283d2db20630113f53ca5f8ceff7d8212218480`. Its mathematical subject structure contains the accepted 1,755-file incremental intake. All original paths, opaque aliases and earlier versions are accounted for. This checkpoint is recoverable work, not final main acceptance.
 
-The validation branch contains the organized candidate `fb358be77ead3224995701f4fcbcdf7648c70c56`, with a derived 66,695 files. Since checkpoint 19, the 2,620-path main intake and 663-origin zero-third ancestry archive were physically published and independently reviewed. Their complete source, actual trees, reconstruction records and decisions are retained here.
+`STATE.json` records the current ownership, immutable inputs and exact remaining verification. `CUSTODY.json` identifies the complete source and recovered original evidence. `MATERIALIZATION.json` records exact preservation against checkpoint20. Prior root metadata remains under `previous/checkpoint-20/`.
 
-The fixed ledger integration failed inside phase 22 before candidate publication. Its original job log was acquired once and preserved. Its complete artifact remains pending one DATA-only recovery. Six actual upload-guard cases passed; this is not a ledger or native result.
+The original failed integration archive was consumed exactly once and all394 original files are preserved in379 acknowledged gzip carrier records. The diagnostic rerun again failed at the integration phase; its new original ZIP remains unrequested at this checkpoint observation. Never reacquire an original LOG or ZIP whose receipt records consumption.
 
-The FULL capacity correction and current Generation binder have independent SOURCE approvals. Actual current input, Python, generation, native and final acceptance are pending. The next fixed main interval is being consolidated through exact opaque-content aliases without merging original statuses.
-
-STATE.json identifies exact ownership and remaining obligations. CUSTODY.json maps all new retained bodies and complete SOURCE closures. All previous checkpoint files remain; the previous five root metadata files are archived under previous/checkpoint-19/.
-
-P196 remains unresolved.
+The remaining execution is the actual fixed ledger repair, current incremental ledger installation, complete generation checks, fresh7492 Lean compiles and official same-object replays, fresh axiom/registry/reference/reproduction checks, independent final review, normal main publication and inspection of the published physical tree. P196 remains unresolved.
