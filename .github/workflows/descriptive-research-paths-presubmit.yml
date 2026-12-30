@@ -1,0 +1,117 @@
+name: Verify descriptive research paths
+on:
+  push:
+    branches: [verify/descriptive-research-paths]
+    paths: [.github/workflows/descriptive-research-paths-presubmit.yml]
+permissions:
+  contents: write
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      CANDIDATE: 4646e7aa26cff414917ac8e932ae29cc7b9a28c5
+      CANDIDATE_BASE: 8bfe3d18ea6e4b904b8ed27e52d30a9f13fd7a6a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Apply the reviewed candidate to main
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/description-verification"
+          mkdir -p "$out"
+          git fetch --no-tags --depth=1 origin refs/heads/main:refs/remotes/origin/main "$CANDIDATE_BASE" "$CANDIDATE"
+          base=$(git rev-parse refs/remotes/origin/main)
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          git switch --detach "$base"
+          git diff --no-renames --name-only "$CANDIDATE_BASE" "$CANDIDATE" | sort > "$out/candidate-paths"
+          git diff --no-renames --name-only "$CANDIDATE_BASE" "$base" | sort > "$out/concurrent-paths"
+          comm -12 "$out/candidate-paths" "$out/concurrent-paths" > "$out/overlap"
+          if test -s "$out/overlap"; then
+            cat "$out/overlap"
+            exit 1
+          fi
+          git diff --binary --no-renames "$CANDIDATE_BASE" "$CANDIDATE" | git apply --index
+          git diff --cached --check
+          git write-tree > "$out/input-tree.txt"
+      - name: Fetch historical inputs for the maintained audit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+          workflow = Path('.github/workflows/verify.yml').read_text()
+          history_script = workflow.split('Fetch pinned checkpoint source snapshots', 1)[1].split('PY', 2)[1]
+          pins = set(re.findall(r"'([a-f0-9]{40})'", history_script))
+          if not pins:
+              raise SystemExit('No checkpoint pins were found in the maintained workflow')
+          for path in Path('.').rglob('source_manifest.json'):
+              data = json.loads(path.read_bytes())
+              sha = data.get('verified_source_commit') or data.get('source_commit')
+              if sha is not None:
+                  if not re.fullmatch(r'[a-f0-9]{40}', sha):
+                      raise SystemExit(f'Invalid checkpoint source in {path}')
+                  pins.add(sha)
+          for sha in sorted(pins):
+              if subprocess.run(['git', 'cat-file', '-e', sha + '^{commit}']).returncode:
+                  subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', sha], check=True)
+          PY
+      - name: Regenerate and check repository indexes
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/description-verification"
+          python3 -B -m unittest discover -s tools -p 'test_*.py' 2>&1 | tee "$out/tests.log"
+          python3 -B tools/research_catalog.py --write 2>&1 | tee "$out/catalog-initial.log"
+          python3 -B tools/check_references.py --write 2>&1 | tee "$out/references-write.log"
+          python3 -B tools/audit_checkpoints.py --write --check 2>&1 | tee "$out/checkpoints-write.log"
+          python3 -B tools/research_catalog.py --write 2>&1 | tee "$out/catalog-final.log"
+          python3 -B tools/check_references.py --check 2>&1 | tee "$out/references-check.log"
+          python3 -B tools/audit_checkpoints.py --check 2>&1 | tee "$out/checkpoints-check.log"
+          python3 -B tools/audit_preservation.py --check 2>&1 | tee "$out/preservation-check.log"
+          python3 -B tools/check_documentation_language.py --check 2>&1 | tee "$out/documentation-language.log"
+          python3 -B tools/research_catalog.py --check 2>&1 | tee "$out/catalog-check.log"
+          git add -A
+          git diff --cached --check
+          git write-tree > "$out/checked-tree.txt"
+      - name: Install Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: descriptive-paths-lean-4.19
+          restore-keys: lake-
+      - name: Verify affected Lean modules and endpoints
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/description-verification"
+          python3 -B tools/verify.py --changed "$BASE" --report-json "$out/lean.json" 2>&1 | tee "$out/lean.log"
+          test "$(git write-tree)" = "$(cat "$out/checked-tree.txt")"
+          git diff --quiet
+      - name: Retain the exact verified commit and publish if main still matches
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/description-verification"
+          tree=$(cat "$out/checked-tree.txt")
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_COMMITTER_NAME='github-actions[bot]'
+          export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          commit=$(git commit-tree "$tree" -p "$BASE" -m 'Organize 191 research documents by mathematical subject' -m "Source candidate: $CANDIDATE. Verification: GitHub Actions run $GITHUB_RUN_ID.")
+          echo "$commit" > "$out/verified-commit.txt"
+          git push origin "$commit:refs/heads/verify/descriptive-research-paths-result"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          git push origin "$commit:refs/heads/main"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$commit"
+          echo "$commit" > "$out/published-commit.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: descriptive-research-paths-verification
+          path: ${{ runner.temp }}/description-verification
+          retention-days: 7
