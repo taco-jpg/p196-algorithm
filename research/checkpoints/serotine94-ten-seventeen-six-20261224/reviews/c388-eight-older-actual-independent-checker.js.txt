@@ -1,0 +1,61 @@
+(function review(I,U,semantic){
+const checks=[];function ck(id,pass,detail){checks.push({id,pass:!!pass,detail});if(!pass)throw new Error(id);}
+function n(s){return s.replace(/\s+/g,"");}
+function decl(raw,name){const m=new RegExp("^(?:private )?(?:theorem|def) "+name+"\\b","m").exec(raw);if(!m)throw new Error("missing "+name);const z=raw.slice(m.index),q=/\n(?:private )?(?:theorem|def|macro) |\n#print |\nend /.exec(z);return z.slice(0,q?q.index:z.length).trimEnd()+"\n";}
+function signature(raw,name){const d=decl(raw,name),h=d.slice(0,d.indexOf(":=")).trim();let rest=h.slice(h.indexOf(name)+name.length).trim(),groups=[];while(rest.startsWith("(")){let depth=0,i=0;for(;i<rest.length;i++){if(rest[i]==="(")depth++;if(rest[i]===")")depth--;if(!depth)break;}groups.push(rest.slice(0,i+1));rest=rest.slice(i+1).trim();}return{header:h,groups,result:rest.slice(1).trim(),names:groups.flatMap(g=>g.slice(1,g.indexOf(":")).trim().split(/\s+/))};}
+for(const[k,b]of Object.entries(I))ck(k+".identity",U.git(b.raw)===b.pin.blob&&U.bytes(b.raw)===b.pin.bytes&&U.sha256(b.raw)===b.pin.sha256,b.pin);
+const s=I.source.raw,a=I.audit.raw,old=I.historicalAudit.raw,fix=JSON.parse(I.correction.raw);
+ck("subject.source",I.source.pin.blob==="6b22437a624f09854bee465feca55fdeaa5c0db9","Root selected source");
+ck("subject.auditR1",I.audit.pin.blob==="e820d8629092257d6f837c14d833c7f7cca90b4a","selected corrected audit");
+ck("correction.bindings",fix.original.blob===I.historicalAudit.pin.blob&&fix.selected.blob===I.audit.pin.blob&&fix.source_unchanged.blob===I.source.pin.blob,"full old/new/source pins");
+ck("correction.two_spans",fix.edits.length===2,"two punctuation spans");
+let forward=old;for(const e of fix.edits){ck("correction.forward_unique."+checks.length,forward.split(e.old).length===2,e.old);forward=forward.replace(e.old,e.new);}
+ck("correction.forward_whole",forward===a,"complete selected audit reproduced");
+let inverse=a;for(const e of [...fix.edits].reverse()){ck("correction.inverse_unique."+checks.length,inverse.split(e.new).length===2,e.new);inverse=inverse.replace(e.new,e.old);}
+ck("correction.inverse_whole",inverse===old,"complete historical audit preserved");
+const sig=signature(s,"actual_common_eight_older_bits"),pred=signature(s,"EightOlderRestrictedData");
+ck("public.full15",sig.names.length===15,sig.names);
+ck("predicate.full7",pred.names.length===7,pred.names);
+ck("audit.full15",n(a).includes(n("#check (actual_common_eight_older_bits : ∀ "+sig.groups.join(" ")+", "+sig.result+")")),"complete ordered type");
+ck("audit.predicate7",n(a).includes(n("#check (EightOlderRestrictedData : Nat → Nat → Nat → Nat → Nat → Nat → (Nat → Nat) → Prop)")),"owning predicate");
+ck("audit.import",a.startsWith("import P196.Direct196Nongrowth.COneNineEightOlderActual\n"),"owning module");
+ck("audit.query",U.eq([...a.matchAll(/^#print axioms (\S+)/gm)].map(x=>x[1]),["actual_common_eight_older_bits"]),"one endpoint");
+ck("public.names",U.eq([...s.matchAll(/^theorem (\w+)/gm)].map(x=>x[1]),["actual_common_eight_older_bits"]),"one theorem");
+ck("private.names",U.eq([...s.matchAll(/^private theorem (\w+)/gm)].map(x=>x[1]),["bit_cases","family_low_four","family_low_five","fourteen_grows","next_sixth"]),"five helpers including bit_cases");
+ck("imports",U.eq([...s.matchAll(/^import (.+)$/gm)].map(x=>x[1]),["P196.Direct196Nongrowth.COneNineCommonOlderHistory","P196.Direct196Nongrowth.COneNineEightOlderBitCut"]),"two selected suppliers");
+ck("options",U.eq([...s.matchAll(/^set_option (.+)$/gm)].map(x=>x[1]),["autoImplicit false","Elab.async false"]),"no budget changes");
+ck("trust",!/(?:\bsorry\b|\badmit\b|^axiom\b|\bnative_decide\b|\bunsafe\b|\bmaxHeartbeats\b|\bmaxRecDepth\b)/m.test(s),"no trust escape");
+ck("one_common_call",(s.match(/actual_common_older_history/g)||[]).length===1,"one SAME-f common call");
+ck("no_direct_predecessor_reselection",!/(?:previous_columns|Classical\.choose|Classical\.choice)/.test(s),"no independent predecessor/E witness");
+ck("retained_before_destructuring",s.indexOf("have retained := older")<s.indexOf("rcases older with"),"whole parent saved");
+ck("whole_return_prefix",s.includes("refine ⟨retained,jBit,frontF,selected,?_⟩"),"entire old carrier and original current assumptions");
+const cellsStart=s.indexOf("have cells : OlderCells "),cellsEnd=s.indexOf(" := by",cellsStart);
+const args=s.slice(cellsStart+"have cells : OlderCells ".length,cellsEnd);
+const expectedArgs="a b h j C (Q 4) (Q 5) (P 4) (P 5) (G 4) (G 5) (F 5) (nextColumns F LF 5) (carry Q (LQ-4)) (carry Q (LQ-5)) (carry Q (LQ-6)) (carry P (LP-5)) (carry P (LP-6)) (carry G (LG-5)) (carry G (LG-6)) (carry F (LF-5)) (carry F (LF-6))";
+ck("cells.full22_arguments",n(args)===n(expectedArgs),"exact low/reflected row joins");
+const construction=/have cells : OlderCells[\s\S]*?exact ⟨([\s\S]*?)⟩/.exec(s)?.[1];
+const items=construction?construction.split(",").map(x=>x.trim()):[];
+ck("cells.39_leaves",items.length===39,items.length);
+const expectedStart="aBit,bBit,hBit,jBit,cCarry,qFar4Bit,qFar5Bit,qFar6Bit,pFar5Bit,pFar6Bit,gFar5Bit,gFar6Bit,fFar5Bit,fFar6Bit".split(",");
+ck("cells.independent14bits",U.eq(items.slice(0,14).map(n),expectedStart),"independent reflected ports");
+const endNames="boundNext,cutBH,abcZero,highG,emitF,highP,emitG,qHigh5,emitP,pHigh6,emitSixG,gHigh6,emitSixF,fHigh6,nextOutput,qHigh6,emitSixP,selected".split(",");
+ck("cells.final18",U.eq(items.slice(21).map(n),endNames),"all14 equations plus bounds/cuts/selection");
+const last=s.slice(s.lastIndexOf("  exact older_cells_bit_cut"),s.lastIndexOf("\nend ")).trim();
+ck("bitcut.exact_application",n(last)===n("exact older_cells_bit_cut "+args+" cells"),"identical22 plus carrier");
+const cp=JSON.parse(I.commonPeer.raw),bp=JSON.parse(I.bitcutPeer.raw);
+ck("external.Common.source",cp.source.blob===I.commonSource.pin.blob&&cp.status==="PASS_SOURCE_API_NATIVE_PENDING"&&cp.blocking_findings.length===0,"Root25+10 reused");
+ck("external.BitCut.source",bp.reviewed_source.blob===I.bitcutSource.pin.blob&&bp.all_checks_pass&&bp.blocking_findings.length===0,"BP38+16 reused");
+const owning={
+CommonOlderData:decl(I.commonSource.raw,"CommonOlderData"),
+TwoColumnPorts:decl(I.commonSource.raw,"TwoColumnPorts"),
+actual_common_older_history:signature(I.commonSource.raw,"actual_common_older_history").header,
+OlderCells:decl(I.bitcutSource.raw,"OlderCells"),
+older_cells_bit_cut:signature(I.bitcutSource.raw,"older_cells_bit_cut").header,
+foundation:Object.fromEntries(["Admissible","carry","carry_bounded","canonical_admissible","folded_carry_transition","folded_delay_update","folded_emission_overflow"].map(k=>[k,decl(I.foundation.raw,k)]))
+};
+ck("owner.Common.full12",signature(I.commonSource.raw,"actual_common_older_history").names.length===12,"same actual generic caller");
+ck("owner.BitCut.full23",signature(I.bitcutSource.raw,"older_cells_bit_cut").names.length===23,"22 numbers plus OlderCells");
+ck("owner.Foundation.complete",Object.values(owning.foundation).every(x=>typeof x==="string"&&x.length>20),"seven complete owning declarations, no donor reproof");
+ck("semantic12",semantic.length===12&&semantic.every(x=>x.pass),"whole source observations");
+return{schema:"R94_C388_EIGHT_OLDER_ACTUAL_GENUINE_SOURCE_API_REVIEW_V1",reviewer:"boundary_physical",genuine_independent_source_review:true,all_checks_pass:true,check_count:checks.length,checks,semantic_assessments:semantic,reviewed_source:I.source.pin,reviewed_audit:I.audit.pin,scope:{whole_source:true,full_audit:true,public_inputs:15,predicate_inputs:7,cell_arguments:22,cell_leaves:39,native:false,whole_transitive_context:false},blocking_findings:[],resolved_findings:[{scope:"audit R0",finding:"Malformed selected binder and forall result punctuation",selected:I.audit.pin,correction:I.correction.pin,resolved:true}],subject_source_edits:[],subject_audit_corrections:[I.correction.pin],input_pins:Object.fromEntries(Object.entries(I).map(([k,b])=>[k,b.pin])),whole_subject_bodies:{source:s,selected_audit:a,historical_audit:old},owning_API:owning,external_authorities:{CommonOlder:I.commonPeer.pin,BitCut:I.bitcutPeer.pin},authorship_disclosure:"Root authored this actual bridge. The reviewer authored neither selected source nor corrected audit; prior BitCut scalar review is reused without replay. A separate Eleven f4=12/f5=9 specialization is being authored by this reviewer.",native_status:"SOURCE_ONLY_NOT_RUN; no native/elaboration/performance claim, no accepted proof or prior authority-program replay."};
+})

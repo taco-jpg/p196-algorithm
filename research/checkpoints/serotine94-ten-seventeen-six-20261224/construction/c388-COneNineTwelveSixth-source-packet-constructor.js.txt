@@ -1,0 +1,52 @@
+function buildTwelvePacket(I,U){
+  const checks=[],ck=(id,pass)=>checks.push({id,pass:!!pass}),norm=s=>s.replace(/\s+/g," ").trim();
+  const auth=(k,b)=>{ck(k+":bytes",U.bytes(b.raw)===b.pin.bytes);ck(k+":sha256",U.sha256(b.raw)===b.pin.sha256);ck(k+":blob",U.git(b.raw)===b.pin.blob);};
+  for(const[k,b]of Object.entries(I))auth("input:"+k,b);
+  const A=JSON.parse(I.parentAPI.raw),O=JSON.parse(A.complete_inputs.ownerAPI.raw),F=JSON.parse(I.futureAPI.raw),S=I.source.raw,T=I.audit.raw;
+  const ds=raw=>Array.from(raw.matchAll(/^(private theorem|theorem|def)\s+([A-Za-z0-9_]+)\b/gm),m=>({kind:m[1],name:m[2],start:m.index}));
+  const take=(raw,name)=>{const a=ds(raw),d=a.find(x=>x.name===name);if(!d)throw Error(name);const n=a.find(x=>x.start>d.start);let e=n?n.start:raw.indexOf("\nend ",d.start);if(e<0)e=raw.length;return raw.slice(d.start,e).trim();};
+  const bs=text=>{let p=0,out=[];for(;;){while(p<text.length&&/\s/.test(text[p]))p++;if(text[p]!=="(")break;const st=++p;let d=1;while(d&&p<text.length){if(text[p]==="(")d++;else if(text[p]===")")d--;p++;}const b=text.slice(st,p-1),j=b.indexOf(":");for(const n of b.slice(0,j).trim().split(/\s+/))out.push({name:n,type:b.slice(j+1).trim()});}return out;};
+  const declarations=ds(S),pubs=declarations.filter(x=>x.kind==="theorem"),defs=declarations.filter(x=>x.kind==="def"),priv=declarations.filter(x=>x.kind==="private theorem");
+  ck("public2",pubs.length===2);ck("predicates4",defs.length===4);ck("private12",priv.length===12);
+  const modules=["Lean","P196.Direct196Nongrowth.COneNineSecondSixth","P196.Direct196Nongrowth.FiveSevenTenSelectedIncoming","P196.Direct196Nongrowth.COneNineCommonOlderHistory"];
+  ck("imports",U.eq(Array.from(S.matchAll(/^import (\S+)$/gm),m=>m[1]),modules));
+  ck("no_bypass",!/\b(?:sorry|admit|axiom|native_decide|maxHeartbeats|unsafe)\b/.test(S.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"")));
+  ck("options",U.eq(S.match(/^set_option .+$/gm),["set_option autoImplicit false","set_option Elab.async false"]));
+  const examples=Array.from(T.matchAll(/example[\s\S]*?(?=\n#print axioms|\n\nexample|$)/g),m=>m[0].trim());
+  const interfaces=pubs.map((d,i)=>{const full=take(S,d.name),n=full.indexOf(":="),type=full.slice(("theorem "+d.name).length,n).trim(),args=bs(type).map(x=>x.name),e=examples[i]||"",sep=e.indexOf(":=");
+    ck("arity:"+d.name,args.length===[34,28][i]);ck("audit_type:"+d.name,norm(e.slice(7,sep))===norm(type));ck("application:"+d.name,norm(e.slice(sep+2))===norm(d.name+" "+args.join(" ")));return{name:d.name,type,args,full};});
+  const predicates=Object.fromEntries(defs.map(d=>[d.name,take(S,d.name)]));
+  const arities={TwelveSixthPastProfile:8,TwelveActualOlderPairData:10,COneNineTwelveStructuralData:18,COneActualNineTwelveSixthData:27};
+  for(const[name,raw]of Object.entries(predicates)){const args=bs(raw.slice(("def "+name).length)),expected=args.map(x=>x.type.includes("→")?"("+norm(x.type)+")":norm(x.type)).concat(["Prop"]).join(" → "),line=T.split("\n").find(x=>x.startsWith("#check ("+name+" : "));ck("predicate_arity:"+name,args.length===arities[name]);ck("predicate_audit:"+name,!!line&&norm(line.slice(("#check ("+name+" : ").length,-1))===norm(expected));}
+  const queries=interfaces.map(x=>"#print axioms Direct196Nongrowth.COneNineTwelveSixth."+x.name);
+  ck("ordered_queries",U.eq(T.match(/^#print axioms .+$/gm),queries));
+  ck("audit_import",T.startsWith("import P196.Direct196Nongrowth.COneNineTwelveSixth\n"));
+  ck("old_data_first",predicates.COneActualNineTwelveSixthData.includes("COneActualNineFifthData\n    t LZ LW LV LU LS D E z w v u s r q p n m k h LR LQ LP LN LM LK LH ∧"));
+  ck("same27",U.eq(interfaces[1].args.slice(0,27),A.public_interfaces[1].args.slice(0,27)));
+  ck("literal_data_return",interfaces[1].full.includes("refine ⟨data, ?_⟩"));
+  ck("internal_guards",interfaces[1].full.includes("intro modeV oneE oneSecond frontZ nineZ twelveS"));
+  ck("same_f_common_call",S.includes("actual_common_older_history (((t - 2) - 1) - 1) LF a b c f"));
+  ck("whole_common_result",predicates.TwelveActualOlderPairData.endsWith("CommonOlderData (((t - 2) - 1) - 1) LF a b c f"));
+  ck("derived_fit",S.includes("have fitZ : 9 ≤ LZ := (data.1.1.2 modeV oneE oneSecond).1"));
+  ck("source_only",S.includes("SOURCE_ONLY_NOT_RUN"));
+  ck("G1_unknown",A.context_boundary.inherited_unknown_boundary_literal.status==="UNKNOWN_UNACCEPTED_DO_NOT_RESTART");
+
+  const owners={Z7:A.complete_inputs.Z7Source,nineFifth:A.complete_inputs.nineFifth,profileScalar:A.complete_inputs.profileScalar,tenFifteen:A.complete_inputs.tenFifteen,fiveSeven:A.complete_inputs.fiveSeven,common:I.commonSource};
+  for(const[k,b]of Object.entries(owners))auth("owner:"+k,b);
+  for(const[name,x]of Object.entries(A.private_macro_owners)){ck("macro_owner:"+name,x.owner==="P196.Direct196Nongrowth.COneNineSecondSixth");ck("macro_body:"+name,owners.Z7.raw.includes(x.complete_declaration));}
+  ck("macro_calls",U.eq(Array.from(new Set(Array.from(S.matchAll(/twelveCell\[(\w+)\]/g),m=>m[1]))).sort(),Object.keys(A.private_macro_owners).sort()));
+  const cf=take(I.commonSource.raw,"actual_common_older_history"),ch=cf.slice(0,cf.indexOf(":=")).trim();
+  ck("common12",bs(ch.slice("theorem actual_common_older_history".length)).length===12);
+  const suppliers=A.complete_supplier_headers.filter(x=>["actual_ten_fifteen_zero_nine_eighteen_incoming","actual_five_seven_ten_nine_eight_incoming","physical_c_one_future_fifth"].includes(x.name)).concat([{name:"actual_common_older_history",module:"P196.Direct196Nongrowth.COneNineCommonOlderHistory",source:I.commonSource.pin,complete_header:ch,complete_result_definition:take(I.commonSource.raw,"CommonOlderData"),reused_review:I.commonSourceReview.pin}]);
+  ck("old_carrier_raw",owners.nineFifth.raw.includes(A.complete_old_NineFifthData));
+  ck("future_definitions_exact",U.eq(O.preserved_owning_APIs.future.definitions,F.definitions));
+  const inputPins=Object.fromEntries(Object.entries(I).map(([k,b])=>[k,b.pin]));
+  const boundary={historical_parent_context:A.context_boundary.inherited_context,historical_unknown_boundary:A.context_boundary.inherited_unknown_boundary_literal,whole_current_context_reconstructed:false,whole_current_provider_assembled:false,common95_handoff:I.commonHandoff.pin,qualification:"The CommonOlder95 packet is reused exactly. It is not the complete runtime union for this child. New source and imported pending modules remain unaccepted."};
+  const api={schema:"R94_C388_S12_COMPLETE_SOURCE_AND_OWNING_API_V1",author:"proof_inventory",status:"SOURCE_ONLY_NOT_RUN",input_pins:inputPins,selected:{module:"P196.Direct196Nongrowth.COneNineTwelveSixth",source:I.source,audit:I.audit,imports:modules},public_interfaces:interfaces,new_predicates:predicates,new_private_declarations:Object.fromEntries(priv.map(d=>[d.name,take(S,d.name)])),complete_owning_modules:owners,private_macro_owners:A.private_macro_owners,whole_old_NineFifthData:A.complete_old_NineFifthData,whole_upstream_owning_definitions:O.preserved_owning_APIs.upstream,whole_future_owning_definitions:O.preserved_owning_APIs.future,supplier_headers:suppliers,common_source_peer:I.commonSourceReview.pin,context_boundary:boundary,independent_review_of_this_new_source:null,native:"NOT_RUN"};
+  const contract={schema:"R94_C388_S12_FULL34_28_CONTRACT_V1",author:"proof_inventory",source:I.source.pin,audit:I.audit.pin,module:api.selected.module,public_interfaces:interfaces,complete_predicates:predicates,ordered_queries:queries,scope:{public_endpoints:2,full_inputs:[34,28],new_predicates:4,private_lemmas:12,old_parameters:27,new_unconditional_premises:0},context_boundary:boundary,native:"NOT_RUN"};
+  const conservation={schema:"R94_C388_S12_SAME_HISTORY_CONSERVATION_V1",author:"proof_inventory",whole_old_carrier:A.complete_old_NineFifthData,whole_new_carrier:predicates.COneActualNineTwelveSixthData,whole_wrapper:interfaces[1].full,same27:interfaces[1].args.slice(0,27),same_older_e_f_result:predicates.TwelveActualOlderPairData,same_common_f_result:take(I.commonSource.raw,"CommonOlderData"),unchanged_owning_inputs:Object.fromEntries(Object.entries(owners).map(([k,b])=>[k,b.pin])),prior_template:{source:A.selected.source,qualification:"The reviewed Eleven source supplied physical carrier/projection and cell-call layout. This child has a distinct S12 classification and no Eleven theorem import; no parent proof program was replayed."},context_boundary:boundary};
+  const failures=checks.filter(x=>!x.pass);
+  const receipt={schema:"R94_C388_S12_AUTHOR_SOURCE_API_VALIDATION_V1",author:"proof_inventory",status:failures.length?"FAIL":"PASS",check_count:checks.length,checks,blocking_findings:failures,source_review_independence:false,source_authored_here:true,full_proof_compiled:false,native:false,old_proof_or_review_program_executions:0,saved_diagnostic_reexecutions:0,new_public_interfaces:[34,28],input_pins:inputPins};
+  return {api,contract,conservation,receipt};
+}
+

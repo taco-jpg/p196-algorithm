@@ -1,0 +1,62 @@
+function reviewFutureR3(I,U){
+ const checks=[];const ck=(name,ok,detail=null)=>{checks.push({name,pass:!!ok,...(detail===null?{}:{detail})});if(!ok)throw Error(name)};
+ const ids={old:["65e4e1d77da90a028b3402a8457fe0f5b7fa0446",9169,"1ae0b22145273bd34cec2f7762138066368096ab6bf661cb86827abe075bcef0"],source:["7a873a2fb8400e7c596766c0cabbfbeba8627e6e",9173,"11eb15e7fc8c99caaa3c6c112edcedd4437e3766bac7a773440d9c4de8756d8b"],inverse:["2f53910ab251adffd10d6b39fd1029c02fb17e49",6894,"bab9b818dba497d018a3a9ac200b6503419556dde522a24df54ec338548eebe5"],audit:["6fb7c729415cde802e9d268601bf8ba4233b6f51",775,"3ef11f3741b2bb75d1b755138f3e0023959d9a7eb6d2e941f41bdabbd8c67395"],log:["a28ed93b1dc1998f1de402eb5ca26626ea754aee",2847,"e3e376a857e1b1eadf4ee5f19d0621f96794a91a0bb5fcf2b65397fca39fce3c"]};
+ for(const[k,v]of Object.entries(ids)){ck(k+" complete bytes",U.bytes(I[k].raw)===v[1]);ck(k+" SHA256",U.sha256(I[k].raw)===v[2]);ck(k+" Git blob",U.git(I[k].raw)===v[0]);}
+ const J=JSON.parse(I.inverse.raw),s=I.source.raw,o=I.old.raw,a=I.audit.raw,l=I.log.raw;
+ ck("inverse old pin",U.eq(J.original,I.old.pin));ck("inverse selected pin",U.eq(J.selected,I.source.pin));ck("inverse audit pin",U.eq(J.unchanged_audit,I.audit.pin));
+ ck("exact original log",J.original_attempt.exact_log===l);
+ ck("original run and job",J.original_attempt.run===52709726603&&J.original_attempt.job===163128710981);
+ ck("original source commit",J.original_attempt.source_commit==="60516e2d04e857d6184617fb1d7c15467c02013a");
+ const errors=l.split("\n").filter(x=>x.includes(": error:"));
+ ck("four and only four errors",errors.length===4);
+ ck("exact measured names",U.eq(errors.map(x=>x.match(/unused variable \x60([^\x60]+)\x60/)[1]),["bitD","boundR","boundQ","bitD"]));
+ ck("exact measured positions",U.eq(errors.map(x=>x.match(/\.lean:(\d+):(\d+):/).slice(1)),[["148","5"],["148","20"],["148","38"],["181","5"]]));
+ const expected=[
+ ["middle_scalar","    (bitD : D ≤ 1) (boundR : R ≤ 18) (boundQ : Q ≤ 18)","    (_bitD : D ≤ 1) (_boundR : R ≤ 18) (_boundQ : Q ≤ 18)"],
+ ["first_scalar","    (bitD : D ≤ 1) (boundS : S ≤ 18)","    (_bitD : D ≤ 1) (boundS : S ≤ 18)"]
+ ];
+ const names=[...s.matchAll(/^private theorem ([A-Za-z_0-9]+)/gm)].map(x=>x[1]);
+ const oldNames=[...o.matchAll(/^private theorem ([A-Za-z_0-9]+)/gm)].map(x=>x[1]);
+ ck("all private declaration names/order literal",U.eq(names,oldNames));
+ const section=(raw,n)=>{const start=raw.indexOf("private theorem "+n+"\n");if(start<0)throw Error(n);const body=raw.indexOf(" := by",start);const stop=raw.indexOf("\n#check "+n,body);if(body<0||stop<0)throw Error("declaration range "+n);return{start,body,stop,header:raw.slice(start,body),proof:raw.slice(body,stop)}};
+ let forward=o,backward=s;const outside=[];
+ ck("two exact declared edit blocks",J.edits.length===2);
+ for(const[n,before,after]of expected){
+  const x=section(o,n),y=section(s,n),e=J.edits.find(e=>e.name===n);
+  ck(n+" original binder fragment once",x.header.split(before).length===2);
+  ck(n+" selected binder fragment once",y.header.split(after).length===2);
+  ck(n+" only underscore names in header",x.header.replace(before,after)===y.header);
+  ck(n+" complete proof body literal",x.proof===y.proof);
+  ck(n+" alpha equivalent private type",y.header.replaceAll("_bitD","bitD").replaceAll("_boundR","boundR").replaceAll("_boundQ","boundQ")===x.header);
+  ck(n+" inverse complete header bodies",e.old===x.header&&e.new===y.header);
+  forward=forward.replace(x.header,y.header);backward=backward.replace(y.header,x.header);
+  outside.push({name:n,old_header:x.header,new_header:y.header,proof_bytes:U.bytes(x.proof),proof_sha256:U.sha256(x.proof)});
+ }
+ ck("whole forward source exact",forward===s);ck("whole inverse source exact",backward===o);
+ ck("only four bytes added",U.bytes(s)-U.bytes(o)===4);
+ const pub="theorem c_one_future_fifth_scalar\n";
+ ck("entire public theorem and suffix literal",o.slice(o.indexOf(pub))===s.slice(s.indexOf(pub)));
+ const pred="def COneFutureFifthEquations\n";const cut="\nprivate theorem terminal_scalar";
+ ck("whole public predicate and source prelude literal",o.slice(0,o.indexOf(cut))===s.slice(0,s.indexOf(cut)));
+ const options=x=>x.split("\n").filter(v=>v.startsWith("set_option "));
+ ck("all options literal",U.eq(options(o),options(s)));
+ ck("no disabled unused-variable linter",!s.includes("set_option linter.unusedVariables"));
+ ck("no added bypass tokens",!/\b(?:sorry|admit|axiom|unsafe|native_decide)\b/.test(s.replace(/\/-[\s\S]*?-\//g,"")));
+ ck("public theorem positional calls literal",s.includes("middle_scalar D R Q P N r5 q5 p5 bitD boundR boundQ\n")&&s.includes("first_scalar D S R s4 s5 bitD boundS bitS4 bitS5"));
+ ck("five existing private check landmarks unchanged",U.eq(o.split("\n").filter(x=>x.startsWith("#check ")),s.split("\n").filter(x=>x.startsWith("#check ")))&&s.split("\n").filter(x=>x.startsWith("#check ")).length===5);
+ ck("audit exact imported module",a.startsWith("import P196.Direct196Nongrowth.FourteenEighteenNineSeventeenCOneFutureFifthScalar\n"));
+ ck("audit predicate eighteen Nat inputs",(a.slice(a.indexOf("#check (COneFutureFifthEquations"),a.indexOf("#check (c_one_future_fifth_scalar")).match(/\bNat\b/g)||[]).length===18);
+ const args="D S R Q P N M K H s4 s5 r5 q5 p5 n4 n5 m5 k5";
+ ck("public eighteen Nat plus one data input",s.includes("("+args+" : Nat)\n    (data : COneFutureFifthEquations")&&args.split(" ").length===18);
+ ck("audit whole public theorem type/order",a.includes("∀ ("+args+" : Nat),\n    COneFutureFifthEquations "+args+" →"));
+ ck("one exact expected axiom query",U.eq(a.split("\n").filter(x=>x.startsWith("#print axioms ")),["#print axioms c_one_future_fifth_scalar"]));
+ const assessments=[
+ {name:"Exact measured scope",pass:true,statement:"The saved original compile log identifies only four unused private binder names at the two selected declarations. This review authenticates that diagnostic; it does not infer replay, audit, or acceptance."},
+ {name:"Private binder semantics",pass:true,statement:"Each added underscore changes only an unused binder name. Binder type, order, dependency, and proof body are literal; positional internal calls remain unchanged."},
+ {name:"Public API conservation",pass:true,statement:"The full public predicate18 and theorem19, their proof, imported audit, options, five diagnostic landmarks, and source outside the two headers are byte-identical."},
+ {name:"Strict linter repair",pass:true,statement:"The repair uses ignored-name spelling and adds no linter option, axiom, admission, heartbeat increase, or resource change."},
+ {name:"Attribution",pass:true,statement:"proof_inventory previously reviewed earlier FutureFifth revisions. This is a distinct genuine review of the new four-name delta only; no prior arithmetic or reviewer program was rerun."},
+ {name:"Native boundary",pass:true,statement:"R3 remains native-pending. Historical source comments about R2 are retained literally and do not establish present acceptance."}
+ ];
+ return {schema:"R94_C388_FUTURE_FIFTH_R3_INDEPENDENT_PRIVATE_BINDER_DELTA_V1",reviewer:"proof_inventory",status:"PASS",genuine_independent_source_delta_review:true,whole_arithmetic_re_review:false,input_pins:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),check_count:checks.length,checks,assessment_count:assessments.length,assessments,complete_edit_review:outside,blocking_findings:[],subject_corrections:[],source_edits_by_reviewer:0,old_proof_review_programs_reexecuted:0,native_executions:0,selected_native_status:"NOT_RUN",p196:"UNRESOLVED"};
+}
