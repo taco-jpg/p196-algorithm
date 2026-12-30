@@ -20,10 +20,10 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 base = "e5cf080527138839260d082b26ee328f296a674e"
-stage = "95cc4e752ccc378f1f9679aeed5167ad037fb238"
+stage = "8f7b488b7416a7934e6959213c143c259266231a"
 if git("rev-parse", "HEAD").decode().strip() != stage:
-    raise SystemExit("The source checkout does not match the exact staged calculation tree")
-moves = json.loads((control / "calculation-moves.json").read_text())
+    raise SystemExit("The source checkout does not match the exact staged report tree")
+moves = json.loads((control / "report-moves.json").read_text())
 known = frozenset(x.decode() for x in git("ls-tree", "-r", "--name-only", "-z", base).split(b"\0") if x)
 table = rewrite.MoveTable(moves)
 ledger_path = Path("docs/audit/preservation_changes.json")
@@ -43,7 +43,7 @@ for old, new in sorted(moves.items()):
     existing_mappings.append({
         "original_prefix": old,
         "current_prefix": new,
-        "reason": "Group the original modular base-20 reproduction inputs by the mathematical result."
+        "reason": "Group the original modular uniform-cap report and reproduction evidence by the mathematical result."
     })
 
 def retain_edit(old_path, current_path, after, reason):
@@ -81,13 +81,7 @@ for old in sorted(known):
         continue
     if hunks:
         current.write_bytes(after)
-        retain_edit(old, new, after, "Rebase active references to the relocated base-20 reproduction package.")
-
-for old, new in moves.items():
-    original = git("show", base + ":" + old)
-    current = Path(new).read_bytes()
-    if current != original:
-        retain_edit(old, new, current, "Find the same repository root from the deeper base-20 subject directory.")
+        retain_edit(old, new, after, "Rebase active references to the relocated uniform-cap report evidence.")
 
 def update_paths(value):
     if isinstance(value, str):
@@ -141,5 +135,11 @@ for name in frozen_paths:
 write_json(exceptions_path, exceptions)
 retain_edit(str(exceptions_path), str(exceptions_path), exceptions_path.read_bytes(),
             "Register exact original digests for English checkpoint reading copies.")
+ledger["changes"] = sorted(reviewed.values(), key=lambda row: row["path"])
+write_json(ledger_path, ledger)
+
+for name in ("tools/catalog_archived_lean.py", "docs/audit/archived_lean_paths.json"):
+    retain_edit(name, name, Path(name).read_bytes(),
+                "Classify the 59 exact source-only W20 drafts as historical evidence.")
 ledger["changes"] = sorted(reviewed.values(), key=lambda row: row["path"])
 write_json(ledger_path, ledger)
