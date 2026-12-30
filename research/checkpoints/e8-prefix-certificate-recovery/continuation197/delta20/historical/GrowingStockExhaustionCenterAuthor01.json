@@ -1,0 +1,1022 @@
+{
+  "schema": "p196.root197.growing-exhaustion-source-author.v1",
+  "status": "SOURCE_ONLY_NATIVE_UNENTERED",
+  "module": "P196.NeutralNineCap.GrowingStockExhaustionCenter",
+  "source": {
+    "git_blob_sha": "6b953d8f6bff39de753c8617843ff7dab81ecf1e",
+    "bytes": 6178,
+    "sha256": "c9f488c64da7eff2d5a0ba92306ba8cc57410aefc4320aafbf7f93b1b8f6fd74"
+  },
+  "complete_source": "import P196.Foundations.LychrelDigitSums\n\n/-! The one-cell residue after a growing stock exhaustion.\nAn actual flat/growing continuation cannot preserve the nominal6/12\ncenter twice when the initial canonical neighbor satisfies the actual\ngrowing-image terminal guard. The next clocks remain actual hypotheses;\nno cap-clock or later regeneration assumption is inserted. -/\nnamespace NeutralNineCap.GrowingStockExhaustionCenter\nopen DecimalDigits FoldedDecimal\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate theorem flat_neighbor_equations\n    (k : Nat) (q : Nat→Nat) (c : Nat) (hk : 0<k)\n    (hAd : Admissible (2*k+1) q) (hc : c=6 ∨ c=12)\n    (hcenter : q k=c) (hflat : carry q (2*k+1)=0) :\n    carry q (k-1)≤1 ∧ carry q k≤1 ∧\n    carry q k=(q (k-1)+carry q (k-1))/10 ∧\n    nextColumns q (2*k+1) k=2*((c+carry q k)%10) ∧\n    nextColumns q (2*k+1) (k-1)=\n      (q (k-1)+carry q (k-1))%10+(q (k-1)+c/10)%10 := by\n  have ha:=carry_bounded q (2*k+1) hAd.2.2.1 (k-1) (by omega)\n  have he:=carry_bounded q (2*k+1) hAd.2.2.1 k (by omega)\n  have heq : carry q k=(q (k-1)+carry q (k-1))/10 := by\n    calc\n      carry q k=carry q ((k-1)+1) := by\n        congr 1\n        omega\n      _=(q (k-1)+carry q (k-1))/10 := rfl\n  have hreset : carry q (k+1)=c/10 := by\n    change (q k+carry q k)/10=c/10\n    rw [hcenter]\n    rcases hc with rfl|rfl <;> omega\n  have hmid : nextColumns q (2*k+1) k=2*((c+carry q k)%10) := by\n    simpa only [hcenter] using odd_center_no_overflow q k hflat\n  have hnear : nextColumns q (2*k+1) (k-1)=\n      (q (k-1)+carry q (k-1))%10+(q (k-1)+c/10)%10 := by\n    have h:=folded_emission_no_overflow q (2*k+1) (k-1)\n      (by omega) hAd.2.2.2.1 hflat\n    simpa only [show 2*k+1-1-(k-1)=k+1 by omega,hreset] using h\n  exact ⟨ha,he,heq,hmid,hnear⟩\n\n/-- If the flat step preserves the nominal flipped center, the actual\nneighbor remains nonbulk and cannot be the next growing repair alias.\nThe initial intervals are the exact6/12 growing-image terminal guards. -/\ntheorem flat_preserved_center_terminal_guard\n    (k : Nat) (q : Nat→Nat) (c : Nat) (hk : 0<k)\n    (hAd : Admissible (2*k+1) q) (hcenter : q k=c)\n    (hboundary :\n      (c=6 ∧ 2≤q (k-1) ∧ q (k-1)≤13) ∨\n      (c=12 ∧ 5≤q (k-1) ∧ q (k-1)≤16))\n    (hcanonical : q (k-1)≠c)\n    (hflat : carry q (2*k+1)=0)\n    (hpreserved : nextColumns q (2*k+1) k=2*(c-9*(c/10))) :\n    (c=6 ∧ 4≤nextColumns q (2*k+1) (k-1) ∧\n      nextColumns q (2*k+1) (k-1)≠12) ∨\n    (c=12 ∧ nextColumns q (2*k+1) (k-1)≤14 ∧\n      nextColumns q (2*k+1) (k-1)≠6) := by\n  have hc : c=6 ∨ c=12 := hboundary.elim\n    (fun h=>Or.inl h.1) (fun h=>Or.inr h.1)\n  obtain ⟨ha,he,heq,hmid,hnear⟩:=\n    flat_neighbor_equations k q c hk hAd hc hcenter hflat\n  have hp : 2*((c+carry q k)%10)=2*(c-9*(c/10)) :=\n    hmid.symm.trans hpreserved\n  rcases hboundary with ⟨rfl,hlo,hhi⟩|⟨rfl,hlo,hhi⟩\n  · exact Or.inl ⟨rfl,by omega,by omega⟩\n  · exact Or.inr ⟨rfl,by omega,by omega⟩\n\n/-- Under SAME actual clocks0,1, the one-cell center with a canonical\ngrowing-image neighbor must depart from the nominal6/12 alternation\nby the second edge. The claim covers arbitrary width and exterior.\nIt does not derive those clocks from an exhausted cap representation. -/\ntheorem grown_terminal_single_center_exits_by_second_step\n    (k : Nat) (q : Nat→Nat) (c : Nat) (hk : 0<k)\n    (hAd : Admissible (2*k+1) q) (hcenter : q k=c)\n    (hboundary :\n      (c=6 ∧ 2≤q (k-1) ∧ q (k-1)≤13) ∨\n      (c=12 ∧ 5≤q (k-1) ∧ q (k-1)≤16))\n    (hcanonical : q (k-1)≠c)\n    (hflat : carry q (2*k+1)=0)\n    (hgrow : carry (nextColumns q (2*k+1)) (2*k+1)=1) :\n    let Q:=nextColumns q (2*k+1)\n    let R:=nextColumns Q (2*k+1)\n    Q k≠2*(c-9*(c/10)) ∨\n      (Q k=2*(c-9*(c/10)) ∧ R k≠c ∧ R (k+1)≠c) := by\n  let Q:=nextColumns q (2*k+1)\n  let R:=nextColumns Q (2*k+1)\n  let d:=2*(c-9*(c/10))\n  change Q k≠d ∨ (Q k=d ∧ R k≠c ∧ R (k+1)≠c)\n  by_cases hp : Q k=d\n  · have hc : c=6 ∨ c=12 := hboundary.elim\n      (fun h=>Or.inl h.1) (fun h=>Or.inr h.1)\n    have hguard:=flat_preserved_center_terminal_guard k q c hk hAd\n      hcenter hboundary hcanonical hflat hp\n    have hwidth : nextWidth q (2*k+1)=2*k+1 := by\n      simp [nextWidth,hflat]\n    have hAQ : Admissible (2*k+1) Q := by\n      simpa only [hwidth] using\n        NormalizationBridge.admissible_next q (2*k+1) hAd\n    have ha:=carry_bounded Q (2*k+1) hAQ.2.2.1 (k-1) (by omega)\n    have he:=carry_bounded Q (2*k+1) hAQ.2.2.1 k (by omega)\n    have hb:=hAQ.2.2.1 (k-1) (by omega)\n    have heq : carry Q k=(Q (k-1)+carry Q (k-1))/10 := by\n      calc\n        carry Q k=carry Q ((k-1)+1) := by\n          congr 1\n          omega\n        _=(Q (k-1)+carry Q (k-1))/10 := rfl\n    have hright : Q (k+1)=Q (k-1) := by\n      have h:=hAQ.2.2.2.1 (k-1) (by omega)\n      rw [show 2*k+1-1-(k-1)=k+1 by omega] at h\n      exact h.symm\n    have hreset : carry Q (k+1)=d/10 := by\n      change (Q k+carry Q k)/10=d/10\n      rw [hp]\n      rcases hc with rfl|rfl <;> dsimp only [d] <;> omega\n    have hR : R k=(d+carry Q k)%10+(Q (k-1)+d/10)%10 := by\n      have h:=odd_center_overflow Q k hgrow\n      simpa only [extended,if_pos (show k+1<2*k+1 by omega),\n        output,hright,hreset,hp] using h\n    have hne : R k≠c := by\n      rcases hguard with ⟨rfl,hlo,hnot⟩|⟨rfl,hhi,hnot⟩\n      · dsimp only [d] at hR\n        omega\n      · dsimp only [d] at hR\n        omega\n    have hwidthR : nextWidth Q (2*k+1)=2*k+2 := by\n      change nextWidth (nextColumns q (2*k+1)) (2*k+1)=2*k+2\n      simp [nextWidth,hgrow,Nat.add_assoc]\n    have hAR : Admissible (2*k+2) R := by\n      simpa only [hwidthR] using\n        NormalizationBridge.admissible_next Q (2*k+1) hAQ\n    have hpair : R (k+1)=R k := by\n      have h:=hAR.2.2.2.1 k (by omega)\n      rw [show 2*k+2-1-k=k+1 by omega] at h\n      exact h.symm\n    exact Or.inr ⟨hp,hne,fun h=>hne (hpair.symm.trans h)⟩\n  · exact Or.inl hp\n\n#print axioms flat_preserved_center_terminal_guard\n#print axioms grown_terminal_single_center_exits_by_second_step\nend NeutralNineCap.GrowingStockExhaustionCenter\n",
+  "source_checkpoint": "7bf35701b1fef13718e5016ebc8f0cd48ef376b8",
+  "public_types": [
+    {
+      "name": "flat_preserved_center_terminal_guard",
+      "header": "theorem flat_preserved_center_terminal_guard\n    (k : Nat) (q : Nat→Nat) (c : Nat) (hk : 0<k)\n    (hAd : Admissible (2*k+1) q) (hcenter : q k=c)\n    (hboundary :\n      (c=6 ∧ 2≤q (k-1) ∧ q (k-1)≤13) ∨\n      (c=12 ∧ 5≤q (k-1) ∧ q (k-1)≤16))\n    (hcanonical : q (k-1)≠c)\n    (hflat : carry q (2*k+1)=0)\n    (hpreserved : nextColumns q (2*k+1) k=2*(c-9*(c/10))) :\n    (c=6 ∧ 4≤nextColumns q (2*k+1) (k-1) ∧\n      nextColumns q (2*k+1) (k-1)≠12) ∨\n    (c=12 ∧ nextColumns q (2*k+1) (k-1)≤14 ∧\n      nextColumns q (2*k+1) (k-1)≠6)"
+    },
+    {
+      "name": "grown_terminal_single_center_exits_by_second_step",
+      "header": "theorem grown_terminal_single_center_exits_by_second_step\n    (k : Nat) (q : Nat→Nat) (c : Nat) (hk : 0<k)\n    (hAd : Admissible (2*k+1) q) (hcenter : q k=c)\n    (hboundary :\n      (c=6 ∧ 2≤q (k-1) ∧ q (k-1)≤13) ∨\n      (c=12 ∧ 5≤q (k-1) ∧ q (k-1)≤16))\n    (hcanonical : q (k-1)≠c)\n    (hflat : carry q (2*k+1)=0)\n    (hgrow : carry (nextColumns q (2*k+1)) (2*k+1)=1) :\n    let Q:=nextColumns q (2*k+1)\n    let R:=nextColumns Q (2*k+1)\n    Q k≠2*(c-9*(c/10)) ∨\n      (Q k=2*(c-9*(c/10)) ∧ R k≠c ∧ R (k+1)≠c)"
+    }
+  ],
+  "own_declarations": [
+    {
+      "name": "flat_neighbor_equations",
+      "private": true
+    },
+    {
+      "name": "flat_preserved_center_terminal_guard",
+      "private": false
+    },
+    {
+      "name": "grown_terminal_single_center_exits_by_second_step",
+      "private": false
+    }
+  ],
+  "original_foundation": {
+    "module": "P196.Foundations.LychrelDigitSums",
+    "source": {
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "bytes": 218799,
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+    },
+    "object": {
+      "git_blob": "63f80c5d3211e3835241337b7622593246519fb3",
+      "bytes": 13922984,
+      "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4"
+    },
+    "authority": {
+      "git_blob_sha": "951342597e9094ca00f109831c720f7929cf6fe4",
+      "bytes": 21344,
+      "sha256": "c4913e4ce04c8a5ef2f26f201fa81decdd7fbeecf57a24293b307ba602828e0e"
+    }
+  },
+  "complete_consumed_original_regions": [
+    {
+      "name": "carry",
+      "authority": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "utf8_start": 19237,
+      "utf8_end": 19374,
+      "body": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n/-- The actual result digit in each column. -/\n",
+      "pin": {
+        "git_blob": "4bb96fc28386028cbf712c2cca7cc317a2274df2",
+        "bytes": 137,
+        "sha256": "781eb9fb79cba4c39708651ef7248fd7639d67f77ce26e9715aa31b915ffaefa"
+      }
+    },
+    {
+      "name": "output",
+      "authority": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "utf8_start": 19374,
+      "utf8_end": 19448,
+      "body": "def output (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10\n\n",
+      "pin": {
+        "git_blob": "cc79a491c5de4967959b37e73b009071600305bb",
+        "bytes": 74,
+        "sha256": "72791b833110f91f191847e7e9b966ce8caa24fc7e23c2b5f1f4580ca8d53e21"
+      }
+    },
+    {
+      "name": "extended",
+      "authority": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "utf8_start": 30550,
+      "utf8_end": 30645,
+      "body": "def extended (q : Nat → Nat) (L i : Nat) : Nat :=\n  if i < L then output q i else carry q L\n\n",
+      "pin": {
+        "git_blob": "d18672467830aaf56a5e79b7212319e210b4f6e1",
+        "bytes": 95,
+        "sha256": "92d453aa9c32e03b116bc2a55b7a578db426780335aa9a2057009126434f80a4"
+      }
+    },
+    {
+      "name": "nextColumns",
+      "authority": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "utf8_start": 43686,
+      "utf8_end": 43970,
+      "body": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i\n\n/-- In the no-overflow case the computed digits form the canonical\nrepresentation of the actual numeric reverse-and-add step. -/\n",
+      "pin": {
+        "git_blob": "edbc54535dc4df9f91fff347fd6cee2710a248b6",
+        "bytes": 284,
+        "sha256": "a101a1c2a2a6ceddc05752bf97e6c1b08a91f2329729a7678b0acd0e71a1ead7"
+      }
+    },
+    {
+      "name": "nextWidth",
+      "authority": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "utf8_start": 58932,
+      "utf8_end": 59153,
+      "body": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1\n\n/-- The exact finite-word admissibility conditions. Values outside the\nfirst L positions are irrelevant to digit representation. -/\n",
+      "pin": {
+        "git_blob": "a92c7caf91cc4964b1619a9b4edebd2bf487d5c0",
+        "bytes": 221,
+        "sha256": "9e62725ff43d099cd0e776621afc8f850599dbdefca2fbb07d408ad5033c659b"
+      }
+    },
+    {
+      "name": "Admissible",
+      "authority": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "utf8_start": 59153,
+      "utf8_end": 59432,
+      "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n/-- The two exact predecessor patterns producing a palindrome next. -/\n",
+      "pin": {
+        "git_blob": "4859fb24d26b358d21963adaf83d5491fafd7d56",
+        "bytes": 279,
+        "sha256": "726d057dda2bbfff3608df55b288ffa53d7dcb5d01d406d50cfe1d60c495653b"
+      }
+    },
+    {
+      "name": "carry_bounded",
+      "authority": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "utf8_start": 20103,
+      "utf8_end": 20426,
+      "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+      "pin": {
+        "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+        "bytes": 323,
+        "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+      }
+    },
+    {
+      "name": "folded_emission_no_overflow",
+      "authority": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "utf8_start": 48115,
+      "utf8_end": 48570,
+      "body": "theorem folded_emission_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10 := by\n  simp only [nextColumns, hc, ite_true, columnSum, reflected, output]\n  rw [← hs i hi]\n\n/-- Overflow emission uses the previous high digit. At the first pair\nthat delayed digit is the appended carry 1. -/\n",
+      "pin": {
+        "git_blob": "0cdafed0a13c388bad458f0687665e2e03e970cc",
+        "bytes": 455,
+        "sha256": "0fcb5a7a6b4a6be70d235e9e3fddadfd984fca9c7083fa76fa4b21841b7278f1"
+      }
+    },
+    {
+      "name": "odd_center_no_overflow",
+      "authority": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "utf8_start": 50300,
+      "utf8_end": 50710,
+      "body": "theorem odd_center_no_overflow (q : Nat → Nat) (k : Nat)\n    (hc : carry q (2 * k + 1) = 0) :\n    nextColumns q (2 * k + 1) k = 2 * ((q k + carry q k) % 10) := by\n  have hind : 2 * k + 1 - 1 - k = k := by omega\n  simp only [nextColumns, hc, ite_true, columnSum, reflected, hind, output]\n  omega\n\n/-- Overflow turns even width into odd width; the middle output symbol\nis twice the last delayed high digit. -/\n",
+      "pin": {
+        "git_blob": "d3fc65f260010e7f7c60de96ca5ae4be025717fa",
+        "bytes": 410,
+        "sha256": "dff327263fc0c3abae262c07c82ed1db80919659b8fc6c1defce96163bf9f557"
+      }
+    },
+    {
+      "name": "odd_center_overflow",
+      "authority": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "utf8_start": 51139,
+      "utf8_end": 51565,
+      "body": "theorem odd_center_overflow (q : Nat → Nat) (k : Nat)\n    (hc : carry q (2 * k + 1) = 1) :\n    nextColumns q (2 * k + 1) k =\n      (q k + carry q k) % 10 + extended q (2 * k + 1) (k + 1) := by\n  have hi : k < 2 * k + 1 := by omega\n  have hind : 2 * k + 1 - k = k + 1 := by omega\n  simpa only [hind] using folded_emission_overflow q (2 * k + 1) k hi hc\n\n/-- A forward carry trace beginning at zero is forced by the input. -/\n",
+      "pin": {
+        "git_blob": "1f0a87ddff354d6a47536b8e3be81af049ae61e0",
+        "bytes": 426,
+        "sha256": "42ad6cbb20d5bb974f04ac51a3a3c3a17246e4b1c7250b540dd5b4edc1c6a996"
+      }
+    },
+    {
+      "name": "admissible_next",
+      "authority": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "utf8_start": 99195,
+      "utf8_end": 99554,
+      "body": "theorem admissible_next (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    Admissible (nextWidth q L) (nextColumns q L) := by\n  obtain ⟨n,d,_,hc,hr⟩ := valid_word_realizable q L ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  obtain ⟨e,he,hr'⟩ := representation_next n d q L hc hr\n  exact admissible_congr _ _ _ (canonical_admissible _ _ _ he) hr'\n\n",
+      "pin": {
+        "git_blob": "d4e2dff1118410da0455cff958f1e6626624df5d",
+        "bytes": 359,
+        "sha256": "4a858a25156afa02b499a06a31ea7fd411985e43c8061a8cfc41881ecbbd6342"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "source_full_readback",
+      "pass": true
+    },
+    {
+      "name": "source_identity",
+      "pass": true
+    },
+    {
+      "name": "original_foundation_identity",
+      "pass": true
+    },
+    {
+      "name": "single_original_import",
+      "pass": true
+    },
+    {
+      "name": "no_forbidden_proof_tokens",
+      "pass": true
+    },
+    {
+      "name": "two_public_endpoints",
+      "pass": true
+    },
+    {
+      "name": "one_private_equation_helper",
+      "pass": true
+    },
+    {
+      "name": "two_explicit_axiom_audits",
+      "pass": true
+    },
+    {
+      "name": "no_async_elaboration",
+      "pass": true
+    },
+    {
+      "name": "positive_cut_guard",
+      "pass": true
+    },
+    {
+      "name": "first_clock_is_actual",
+      "pass": true
+    },
+    {
+      "name": "second_clock_is_same_actual_successor",
+      "pass": true
+    },
+    {
+      "name": "canonical_neighbor_is_explicit",
+      "pass": true
+    },
+    {
+      "name": "original_regions_exact",
+      "pass": true
+    },
+    {
+      "name": "fresh_scalar_diagnostic_has_no_counterexample",
+      "pass": true
+    }
+  ],
+  "check_count": 15,
+  "failed": [],
+  "mathematical_scope": [
+    "The odd width is2*k+1 with k>0; the center is6/12 and the immediate canonical neighbor has the original growing-image interval.",
+    "Original carries and folded emission supply the flat center and neighbor equations; no freely chosen center ports are introduced.",
+    "If the nominal flat center survives, the new neighbor is>=4 and not12, or<=14 and not6.",
+    "The same actual next growing row then has both central coefficients different from the nominal returned bulk. Alternatively the center already differs after the flat edge.",
+    "The original actual next clocks0,1 remain explicit hypotheses. No cap-clock equality, whole-history transfer, persistent collar, later nonrecovery or actual196 claim is supplied."
+  ],
+  "reuse_policy": "Existing original center/carry/admissibility theorems are invoked directly. No standalone generalized alias theorem or old width census is reproved. The new statement is an actual two-edge consequence at the growing-exhaustion boundary.",
+  "diagnostic": {
+    "status": "FINITE_SCALAR_DIAGNOSTIC_ONLY",
+    "script": "const rows=[],failures=[];\nfor(const c of [6,12]){\n const lower=c===6?2:5,upper=c===6?13:16,d=c===6?12:6;\n for(let b=lower;b<=upper;b++)for(let a=0;a<=1;a++){\n  if(b===c)continue;\n  const e=Math.floor((b+a)/10),center=2*((c+e)%10);\n  const near=(b+a)%10+(b+Math.floor(c/10))%10;\n  if(center!==d){rows.push({c,b,a,e,center,near,preserved:false});continue;}\n  const guard=c===6?near>=4&&near!==12:near<=14&&near!==6,after=[];\n  for(let a2=0;a2<=1;a2++){\n   const e2=Math.floor((near+a2)/10),r=(d+e2)%10+(near+Math.floor(d/10))%10;\n   after.push({a2,e2,r});if(!guard||r===c)failures.push({c,b,a,e,center,near,a2,e2,r});\n  }\n  rows.push({c,b,a,e,center,near,preserved:true,guard,after});\n }\n}\nreturn {sourceCases:rows.length,preservedCases:rows.filter(r=>r.preserved).length,secondEdgeAssignments:rows.filter(r=>r.preserved).length*2,failures,rows};",
+    "script_pin": {
+      "git_blob": "d036f18a2250274181c132f2c6f4cac5d4ab3ee5",
+      "bytes": 845,
+      "sha256": "d3809d0c173cb1f95d0ef959b57f56a801550b17e9222cba93f31fb4865a96c2"
+    },
+    "result": {
+      "sourceCases": 44,
+      "preservedCases": 26,
+      "secondEdgeAssignments": 52,
+      "failures": [],
+      "rows": [
+        {
+          "c": 6,
+          "b": 2,
+          "a": 0,
+          "e": 0,
+          "center": 12,
+          "near": 4,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 7
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 7
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 2,
+          "a": 1,
+          "e": 0,
+          "center": 12,
+          "near": 5,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 8
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 8
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 3,
+          "a": 0,
+          "e": 0,
+          "center": 12,
+          "near": 6,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 9
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 9
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 3,
+          "a": 1,
+          "e": 0,
+          "center": 12,
+          "near": 7,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 10
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 10
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 4,
+          "a": 0,
+          "e": 0,
+          "center": 12,
+          "near": 8,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 11
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 11
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 4,
+          "a": 1,
+          "e": 0,
+          "center": 12,
+          "near": 9,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 2
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 3
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 5,
+          "a": 0,
+          "e": 0,
+          "center": 12,
+          "near": 10,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 4
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 4
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 5,
+          "a": 1,
+          "e": 0,
+          "center": 12,
+          "near": 11,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 5
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 5
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 7,
+          "a": 0,
+          "e": 0,
+          "center": 12,
+          "near": 14,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 8
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 8
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 7,
+          "a": 1,
+          "e": 0,
+          "center": 12,
+          "near": 15,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 9
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 9
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 8,
+          "a": 0,
+          "e": 0,
+          "center": 12,
+          "near": 16,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 10
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 10
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 8,
+          "a": 1,
+          "e": 0,
+          "center": 12,
+          "near": 17,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 11
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 11
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 9,
+          "a": 0,
+          "e": 0,
+          "center": 12,
+          "near": 18,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 12
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 12
+            }
+          ]
+        },
+        {
+          "c": 6,
+          "b": 9,
+          "a": 1,
+          "e": 1,
+          "center": 14,
+          "near": 9,
+          "preserved": false
+        },
+        {
+          "c": 6,
+          "b": 10,
+          "a": 0,
+          "e": 1,
+          "center": 14,
+          "near": 0,
+          "preserved": false
+        },
+        {
+          "c": 6,
+          "b": 10,
+          "a": 1,
+          "e": 1,
+          "center": 14,
+          "near": 1,
+          "preserved": false
+        },
+        {
+          "c": 6,
+          "b": 11,
+          "a": 0,
+          "e": 1,
+          "center": 14,
+          "near": 2,
+          "preserved": false
+        },
+        {
+          "c": 6,
+          "b": 11,
+          "a": 1,
+          "e": 1,
+          "center": 14,
+          "near": 3,
+          "preserved": false
+        },
+        {
+          "c": 6,
+          "b": 12,
+          "a": 0,
+          "e": 1,
+          "center": 14,
+          "near": 4,
+          "preserved": false
+        },
+        {
+          "c": 6,
+          "b": 12,
+          "a": 1,
+          "e": 1,
+          "center": 14,
+          "near": 5,
+          "preserved": false
+        },
+        {
+          "c": 6,
+          "b": 13,
+          "a": 0,
+          "e": 1,
+          "center": 14,
+          "near": 6,
+          "preserved": false
+        },
+        {
+          "c": 6,
+          "b": 13,
+          "a": 1,
+          "e": 1,
+          "center": 14,
+          "near": 7,
+          "preserved": false
+        },
+        {
+          "c": 12,
+          "b": 5,
+          "a": 0,
+          "e": 0,
+          "center": 4,
+          "near": 11,
+          "preserved": false
+        },
+        {
+          "c": 12,
+          "b": 5,
+          "a": 1,
+          "e": 0,
+          "center": 4,
+          "near": 12,
+          "preserved": false
+        },
+        {
+          "c": 12,
+          "b": 6,
+          "a": 0,
+          "e": 0,
+          "center": 4,
+          "near": 13,
+          "preserved": false
+        },
+        {
+          "c": 12,
+          "b": 6,
+          "a": 1,
+          "e": 0,
+          "center": 4,
+          "near": 14,
+          "preserved": false
+        },
+        {
+          "c": 12,
+          "b": 7,
+          "a": 0,
+          "e": 0,
+          "center": 4,
+          "near": 15,
+          "preserved": false
+        },
+        {
+          "c": 12,
+          "b": 7,
+          "a": 1,
+          "e": 0,
+          "center": 4,
+          "near": 16,
+          "preserved": false
+        },
+        {
+          "c": 12,
+          "b": 8,
+          "a": 0,
+          "e": 0,
+          "center": 4,
+          "near": 17,
+          "preserved": false
+        },
+        {
+          "c": 12,
+          "b": 8,
+          "a": 1,
+          "e": 0,
+          "center": 4,
+          "near": 18,
+          "preserved": false
+        },
+        {
+          "c": 12,
+          "b": 9,
+          "a": 0,
+          "e": 0,
+          "center": 4,
+          "near": 9,
+          "preserved": false
+        },
+        {
+          "c": 12,
+          "b": 9,
+          "a": 1,
+          "e": 1,
+          "center": 6,
+          "near": 0,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 6
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 6
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 10,
+          "a": 0,
+          "e": 1,
+          "center": 6,
+          "near": 1,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 7
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 7
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 10,
+          "a": 1,
+          "e": 1,
+          "center": 6,
+          "near": 2,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 8
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 8
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 11,
+          "a": 0,
+          "e": 1,
+          "center": 6,
+          "near": 3,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 9
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 9
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 11,
+          "a": 1,
+          "e": 1,
+          "center": 6,
+          "near": 4,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 10
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 10
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 13,
+          "a": 0,
+          "e": 1,
+          "center": 6,
+          "near": 7,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 13
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 13
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 13,
+          "a": 1,
+          "e": 1,
+          "center": 6,
+          "near": 8,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 14
+            },
+            {
+              "a2": 1,
+              "e2": 0,
+              "r": 14
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 14,
+          "a": 0,
+          "e": 1,
+          "center": 6,
+          "near": 9,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 0,
+              "r": 15
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 16
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 14,
+          "a": 1,
+          "e": 1,
+          "center": 6,
+          "near": 10,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 7
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 7
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 15,
+          "a": 0,
+          "e": 1,
+          "center": 6,
+          "near": 11,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 8
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 8
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 15,
+          "a": 1,
+          "e": 1,
+          "center": 6,
+          "near": 12,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 9
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 9
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 16,
+          "a": 0,
+          "e": 1,
+          "center": 6,
+          "near": 13,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 10
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 10
+            }
+          ]
+        },
+        {
+          "c": 12,
+          "b": 16,
+          "a": 1,
+          "e": 1,
+          "center": 6,
+          "near": 14,
+          "preserved": true,
+          "guard": true,
+          "after": [
+            {
+              "a2": 0,
+              "e2": 1,
+              "r": 11
+            },
+            {
+              "a2": 1,
+              "e2": 1,
+              "r": 11
+            }
+          ]
+        }
+      ]
+    },
+    "qualification": "44 source scalar cases,26 preserved centers,52 second-edge inlet assignments; this is a fresh consistency control, not Lean compilation, a complete physical realization census or an infinite proof."
+  },
+  "native_verification": {
+    "status": "UNENTERED",
+    "compiler_runs": 0,
+    "checker_runs": 0,
+    "imported_type_or_axiom_audits": 0,
+    "resource_or_provider_changes": 0,
+    "reason": "Root execution service fails before process creation; external grants cover only other explicitly identified sources."
+  },
+  "axiom_policy": "Every imported endpoint must have its exact type and an axiom record contained in {propext,Classical.choice,Quot.sound}; empty sets are valid. No unverified dependency is promoted.",
+  "P196": "OPEN_UNDECIDED"
+}

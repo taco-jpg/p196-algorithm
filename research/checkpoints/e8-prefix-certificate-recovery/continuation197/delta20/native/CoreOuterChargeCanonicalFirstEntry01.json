@@ -1,0 +1,1187 @@
+{
+  "schema": "p196.frontier.core-outercharge-canonical-first-entry-entrance.v1",
+  "status": "SOURCE_CONTROL_READY_HELD_NO_NATIVE_OWNER_GRANT",
+  "repository": "taco-jpg/p196-algorithm",
+  "selected": {
+    "module": "P196.Core.OuterCharge",
+    "relative": "P196/Core/OuterCharge.lean",
+    "original_namespace": "P196.Agent3.Charge",
+    "source_pin": {
+      "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+      "bytes": 10321,
+      "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+    },
+    "complete_source": "import Lean\n\n/-! All-width alternating-charge algebra for the exact outer list map.\nThe actual whole-word semiconjugacy is a written dependency, not assumed\nas an axiom. This standalone module uses the same explicit list operation\nas OuterEscape.lean. No theorem here asserts decimal Lychrel existence. -/\nnamespace P196.Agent3.Charge\n\nset_option maxRecDepth 100000\nset_option maxHeartbeats 2000000\n\ndef alt : List Nat → Int\n  | [] => 0\n  | x :: xs => (x : Int) - alt xs\n\ndef sign : List Nat → Int\n  | [] => 1\n  | _ :: xs => -sign xs\n\ndef charge (c : Nat) (w : List Nat) : Int := 2 * alt w + sign w * (c : Int)\n\ndef normalize : List Nat → Nat → List Nat × Nat\n  | [], e => ([], e)\n  | x :: xs, e =>\n    let next := normalize xs ((x + e) / 10)\n    ((x + e) % 10 :: next.1, next.2)\n\ndef trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\ndef step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\ntheorem sign_cases (w : List Nat) : sign w = 1 ∨ sign w = -1 := by\n  induction w with\n  | nil => simp [sign]\n  | cons x xs ih =>\n    simp only [sign]\n    rcases ih with h | h <;> simp [h]\n\ntheorem sign_append (a b : List Nat) : sign (a ++ b) = sign a * sign b := by\n  induction a with\n  | nil => simp [sign]\n  | cons x xs ih => simp [sign, ih, Int.neg_mul]\n\ntheorem alt_append (a b : List Nat) : alt (a ++ b) = alt a + sign a * alt b := by\n  induction a with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    simp only [List.cons_append, alt, sign, ih, Int.neg_mul]\n    omega\n\ntheorem sign_reverse (w : List Nat) : sign w.reverse = sign w := by\n  induction w with\n  | nil => simp [sign]\n  | cons x xs ih => simp [List.reverse_cons, sign_append, sign, ih]\n\ntheorem alt_reverse (w : List Nat) : alt w.reverse = -sign w * alt w := by\n  induction w with\n  | nil => simp [alt, sign]\n  | cons x xs ih =>\n    rw [List.reverse_cons, alt_append, ih, sign_reverse]\n    rcases sign_cases xs with h | h <;> simp [alt, sign, h] <;> omega\n\ntheorem sign_of_length (a b : List Nat) (h : a.length = b.length) : sign a = sign b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => rfl\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      simp only [List.length_cons, Nat.add_right_cancel_iff] at h\n      simp only [sign, ih ys h]\n\ntheorem normalize_length (w : List Nat) (e : Nat) : (normalize w e).1.length = w.length := by\n  induction w generalizing e with\n  | nil => rfl\n  | cons x xs ih => simp [normalize, ih]\n\ntheorem normalize_sign (w : List Nat) (e : Nat) : sign (normalize w e).1 = sign w :=\n  sign_of_length _ _ (normalize_length w e)\n\ntheorem normalize_carry (w : List Nat) (e : Nat)\n    (he : e ≤ 1) (hw : ∀ x ∈ w, x ≤ 18) : (normalize w e).2 ≤ 1 := by\n  induction w generalizing e with\n  | nil => exact he\n  | cons x xs ih =>\n    have hx : x ≤ 18 := hw x (by simp)\n    exact ih ((x + e) / 10) (by omega) (by intro y hy; exact hw y (by simp [hy]))\n\ntheorem normalize_alt (w : List Nat) (e : Nat) :\n    (alt (normalize w e).1 + sign w * ((normalize w e).2 : Int) - alt w - (e : Int)) % 11 = 0 := by\n  induction w generalizing e with\n  | nil => simp [normalize, alt, sign]\n  | cons x xs ih =>\n    have h := ih ((x + e) / 10)\n    rcases sign_cases xs with hs | hs\n    all_goals\n      simp only [normalize, alt, sign, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg] at *\n      omega\n\ntheorem alt_zip (a b : List Nat) (h : a.length = b.length) :\n    alt (List.zipWith (fun x y => x + y) a b) = alt a + alt b := by\n  induction a generalizing b with\n  | nil =>\n    cases b with\n    | nil => simp [alt]\n    | cons x xs => simp at h\n  | cons x xs ih =>\n    cases b with\n    | nil => simp at h\n    | cons y ys =>\n      have hh : xs.length = ys.length := by simpa using h\n      simp only [List.zipWith_cons_cons, alt, Int.ofNat_add, ih ys hh]\n      omega\n\ntheorem charge_append_bulk (c : Nat) (w : List Nat) : charge c (w ++ [c]) = charge c w := by\n  rw [charge, alt_append, sign_append]\n  rcases sign_cases w with h | h <;> simp [charge, alt, sign, h] <;> omega\n\ntheorem charge_trim (c : Nat) (w : List Nat) : charge c (trim c w) = charge c w := by\n  have h (v : List Nat) :\n      charge c (v.dropWhile (fun x => x == c)).reverse = charge c v.reverse := by\n    induction v with\n    | nil => simp [charge, alt, sign]\n    | cons x xs ih =>\n      by_cases hc : x = c\n      · subst x\n        simpa [List.dropWhile_cons, List.reverse_cons, charge_append_bulk] using ih\n      · simp [List.dropWhile_cons_of_neg, hc]\n  simpa [trim] using h w.reverse\n\ndef rawZero (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (R.1.reverse ++ [c - 9 * k])\n\ndef rawOne (c k : Nat) (B : List Nat) : List Nat :=\n  let D := normalize B 0\n  let R := normalize B.reverse k\n  List.zipWith (fun x y => x + y)\n    (D.1 ++ [c + D.2 - 10 * k]) (1 :: R.1.reverse)\n\ntheorem raw_zero_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\n    (hg : (normalize B.reverse k).2 = 0) :\n    (charge (2 * (c - 9 * k)) (rawZero c k B) - 2 * charge c B) % 11 = 0 := by\n  let D := (normalize B 0).1\n  let e := (normalize B 0).2\n  let R := (normalize B.reverse k).1\n  have hD := normalize_alt B 0\n  have hR := normalize_alt B.reverse k\n  have hDL : D.length = B.length := normalize_length B 0\n  have hRL : R.length = B.length := by simpa [R] using normalize_length B.reverse k\n  have hDS : sign D = sign B := normalize_sign B 0\n  have hRS : sign R = sign B := by simpa [R, sign_reverse] using normalize_sign B.reverse k\n  have hsraw : sign (rawZero c k B) = -sign B := by\n    have hh : (rawZero c k B).length = (B ++ [0]).length := by\n      simp [rawZero, normalize_length]\n    simpa [sign_append, sign] using sign_of_length _ _ hh\n  have ha : alt (rawZero c k B) =\n      alt D + sign B * ((c + e - 10 * k : Nat) : Int) - sign B * alt R +\n      sign B * ((c - 9 * k : Nat) : Int) := by\n    unfold rawZero\n    rw [alt_zip _ _ (by simp [normalize_length])]\n    simp only [alt_append, alt_reverse, normalize_sign, sign_reverse, alt, Int.sub_zero]\n    rcases sign_cases B with hs | hs <;> simp [D, R, e, hs] <;> omega\n  simp only [hg, sign_reverse, alt_reverse] at hR\n  change (alt D + sign B * (e : Int) - alt B - 0) % 11 = 0 at hD\n  change (alt R + sign B * (0 : Int) - (-sign B * alt B) - (k : Int)) % 11 = 0 at hR\n  rw [charge, ha, hsraw]\n  rcases sign_cases B with hs | hs\n  all_goals\n    simp only [charge, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg, Int.zero_mul,\n      Int.mul_zero, Int.ofNat_mul] at *\n    omega\n\ntheorem raw_one_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\n    (hg : (normalize B.reverse k).2 = 1) :\n    charge (2 * (c - 9 * k)) (rawOne c k B) % 11 = 0 := by\n  let D := (normalize B 0).1\n  let e := (normalize B 0).2\n  let R := (normalize B.reverse k).1\n  have hD := normalize_alt B 0\n  have hR := normalize_alt B.reverse k\n  have hsraw : sign (rawOne c k B) = -sign B := by\n    have hh : (rawOne c k B).length = (B ++ [0]).length := by\n      simp [rawOne, normalize_length]\n    simpa [sign_append, sign] using sign_of_length _ _ hh\n  have ha : alt (rawOne c k B) =\n      alt D + sign B * ((c + e - 10 * k : Nat) : Int) + 1 + sign B * alt R := by\n    unfold rawOne\n    rw [alt_zip _ _ (by simp [normalize_length])]\n    simp only [alt_append, alt, alt_reverse, normalize_sign, sign_reverse, Int.sub_zero]\n    rcases sign_cases B with hs | hs <;> simp [D, R, e, hs] <;> omega\n  simp only [hg, sign_reverse, alt_reverse] at hR\n  change (alt D + sign B * (e : Int) - alt B - 0) % 11 = 0 at hD\n  change (alt R + sign B * (1 : Int) - (-sign B * alt B) - (k : Int)) % 11 = 0 at hR\n  rw [charge, ha, hsraw]\n  rcases sign_cases B with hs | hs\n  all_goals\n    simp only [charge, hs, Int.one_mul, Int.neg_one_mul, Int.neg_neg, Int.zero_mul,\n      Int.mul_zero, Int.ofNat_mul] at *\n    omega\n\ntheorem step_charge_nonoverflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0) :\n    (charge (step c B).1 (step c B).2 - 2 * charge c B) % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_zero_charge c k B hck hg\n  simpa [step, hg, rawZero, charge_trim, k] using h\n\ntheorem step_charge_overflow (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  let k := if c < 9 then 0 else 1\n  have hck : 10 * k ≤ c := by dsimp [k]; split <;> omega\n  have h := raw_one_charge c k B hck hg\n  simpa [step, hg, rawOne, charge_trim, k] using h\n\ntheorem step_charge_preserves_zero (c : Nat) (B : List Nat)\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\n    (hB : ∀ x ∈ B, x ≤ 18) (hz : charge c B % 11 = 0) :\n    charge (step c B).1 (step c B).2 % 11 = 0 := by\n  have hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 ≤ 1 := by\n    apply normalize_carry\n    · split <;> omega\n    · intro x hx\n      exact hB x (by simpa using hx)\n  by_cases hzero : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0\n  · have h := step_charge_nonoverflow c B hc0 hc1 hc9 hzero\n    omega\n  · have hone : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1 := by omega\n    exact step_charge_overflow c B hc0 hc1 hc9 hone\n\n#print axioms sign_cases\n#print axioms sign_append\n#print axioms alt_append\n#print axioms sign_reverse\n#print axioms alt_reverse\n#print axioms sign_of_length\n#print axioms normalize_length\n#print axioms normalize_sign\n#print axioms normalize_carry\n#print axioms normalize_alt\n#print axioms alt_zip\n#print axioms charge_append_bulk\n#print axioms charge_trim\n#print axioms raw_zero_charge\n#print axioms raw_one_charge\n#print axioms step_charge_nonoverflow\n#print axioms step_charge_overflow\n#print axioms step_charge_preserves_zero\n\nend P196.Agent3.Charge\n",
+    "source_ordinary_full_readback_verified": true,
+    "source_changes": 0,
+    "public_endpoint_count": 18,
+    "endpoints": [
+      "P196.Agent3.Charge.sign_cases",
+      "P196.Agent3.Charge.sign_append",
+      "P196.Agent3.Charge.alt_append",
+      "P196.Agent3.Charge.sign_reverse",
+      "P196.Agent3.Charge.alt_reverse",
+      "P196.Agent3.Charge.sign_of_length",
+      "P196.Agent3.Charge.normalize_length",
+      "P196.Agent3.Charge.normalize_sign",
+      "P196.Agent3.Charge.normalize_carry",
+      "P196.Agent3.Charge.normalize_alt",
+      "P196.Agent3.Charge.alt_zip",
+      "P196.Agent3.Charge.charge_append_bulk",
+      "P196.Agent3.Charge.charge_trim",
+      "P196.Agent3.Charge.raw_zero_charge",
+      "P196.Agent3.Charge.raw_one_charge",
+      "P196.Agent3.Charge.step_charge_nonoverflow",
+      "P196.Agent3.Charge.step_charge_overflow",
+      "P196.Agent3.Charge.step_charge_preserves_zero"
+    ]
+  },
+  "source_checkpoint": {
+    "commit": "8e2448591c466e4015e442d9c4e45d15b24d19bf",
+    "qualification": "Root exact CP18 preservation authority; source f9c50 has independent ordinary full readback. No new tree read is claimed. Canonical staging relative path is specified for future first entry, not asserted as an independently observed CP18 tree path."
+  },
+  "artifacts": {
+    "gate.py": {
+      "pin": {
+        "git_blob": "3bdff07b64b33662da2bb5067215b6c1129c69ce",
+        "bytes": 8772,
+        "sha256": "56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b"
+      },
+      "body": "#!/usr/bin/env python3\n\"\"\"Compile, replay the same object, and audit imported endpoints for new E8 sources.\"\"\"\nfrom pathlib import Path\nimport argparse,hashlib,json,os,re,resource,signal,subprocess,time\n\nROOT=Path(os.environ[\"P196_ROOT\"])\ndef sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()\ndef save(path,data):\n    path.parent.mkdir(parents=True,exist_ok=True)\n    temp=path.with_suffix(path.suffix+\".tmp\")\n    temp.write_text(json.dumps(data,indent=2,sort_keys=True)+\"\\n\")\n    temp.replace(path)\ndef before_exec():\n    os.setsid()\n    os.sched_setaffinity(0,{sorted(os.sched_getaffinity(0))[args.cpu_index]})\n    resource.setrlimit(resource.RLIMIT_CORE,(0,0))\n    resource.setrlimit(resource.RLIMIT_AS,(8589934592,8589934592))\n    resource.setrlimit(resource.RLIMIT_CPU,(1200,1200))\ndef run_stage(folder,name,args,cwd,env):\n    log=folder/(name+\".log\")\n    record={\"stage\":name,\"argv\":args,\"cwd\":str(cwd),\"status\":\"STARTED\",\n            \"limits\":{\"cpus\":1,\"as_bytes\":8589934592,\"cpu_seconds\":1200,\"wall_seconds\":1260}}\n    save(folder/(name+\".json\"),record)\n    start=time.monotonic()\n    usage0=resource.getrusage(resource.RUSAGE_CHILDREN)\n    with log.open(\"xb\") as out:\n        proc=subprocess.Popen(args,cwd=cwd,env=env,stdout=out,stderr=subprocess.STDOUT,preexec_fn=before_exec)\n        try:\n            record[\"pid\"]=proc.pid\n            try:\n                record[\"proc_start_ticks\"]=int(Path(\"/proc/\"+str(proc.pid)+\"/stat\").read_text().rsplit(\")\",1)[1].split()[19])\n            except FileNotFoundError:\n                record[\"proc_start_ticks\"]=None\n            save(folder/(name+\".json\"),record)\n            while True:\n                elapsed=time.monotonic()-start\n                if elapsed>=1260: raise subprocess.TimeoutExpired(args,1260)\n                try:\n                    code=proc.wait(timeout=min(10,1260-elapsed))\n                    timed=False\n                    break\n                except subprocess.TimeoutExpired:\n                    heartbeat={\"pid\":proc.pid,\"elapsed_seconds\":time.monotonic()-start,\"terminal\":False}\n                    try:\n                        status=Path(\"/proc/\"+str(proc.pid)+\"/status\").read_text()\n                        heartbeat[\"memory_status\"]=[line for line in status.splitlines() if line.startswith((\"VmRSS:\",\"VmHWM:\",\"VmSize:\"))]\n                    except (FileNotFoundError,ProcessLookupError): pass\n                    save(folder/(name+\".heartbeat.json\"),heartbeat)\n        except subprocess.TimeoutExpired:\n            os.killpg(proc.pid,signal.SIGKILL)\n            code=proc.wait()\n            timed=True\n        except BaseException:\n            try: os.killpg(proc.pid,signal.SIGKILL)\n            except ProcessLookupError: pass\n            proc.wait()\n            raise\n    usage1=resource.getrusage(resource.RUSAGE_CHILDREN)\n    record.update(status=\"PASS\" if code==0 and not timed else \"FAILED\",exit_code=code,wall_timeout=timed,\n                  seconds=time.monotonic()-start,cpu_user_seconds=usage1.ru_utime-usage0.ru_utime,\n                  cpu_system_seconds=usage1.ru_stime-usage0.ru_stime,\n                  maxrss_kib=usage1.ru_maxrss,log_sha256=sha(log),log_bytes=log.stat().st_size)\n    save(folder/(name+\".json\"),record)\n    print(json.dumps({\"stage\":name,\"module\":folder.parent.name,**{k:record[k] for k in [\"status\",\"exit_code\",\"seconds\"]}}),flush=True)\n    return record,log\nparser=argparse.ArgumentParser()\nparser.add_argument(\"--plan\",default=str(ROOT/\"FIVE_PLAN.json\"))\nparser.add_argument(\"--start\",type=int,default=0)\nparser.add_argument(\"--attempt\",default=\"v01\")\nparser.add_argument(\"--resume-build-from\")\nparser.add_argument(\"--cpu-index\",type=int,default=0)\nparser.add_argument(\"--count\",type=int,default=1)\nargs=parser.parse_args()\nplan_path=Path(args.plan)\nplan=json.loads(plan_path.read_text())\nrestored=json.loads((ROOT/\"RESTORE_RECEIPT.json\").read_text())\nassert restored[\"status\"]==\"EXACT_ACCEPTED_SOURCE_OBJECT_PAIRS_RESTORED_NO_OLD_PROOF_REPEAT\"\nassert restored[\"module_count\"]==plan[\"accepted_module_count\"] and len(restored[\"files\"])==2*plan[\"accepted_module_count\"]\nfor f in restored[\"files\"]:\n    assert sha(f[\"local\"])==f[\"sha256\"]\nlean=Path(plan[\"runtime\"][\"lean\"])\nchecker=Path(plan[\"runtime\"][\"checker\"])\nassert sha(lean)==plan[\"runtime\"][\"lean_sha256\"] and sha(checker)==plan[\"runtime\"][\"checker_sha256\"]\nobjects=ROOT/\"objects\"\nobjects.mkdir(exist_ok=True)\nenv=os.environ.copy()\nenv[\"LEAN_PATH\"]=str(objects)+\":\"+str(lean.parent.parent/\"lib/lean\")\nenv[\"LEAN_NUM_THREADS\"]=\"1\"\nenv[\"LEAN_ABORT_ON_PANIC\"]=\"1\"\nenv[\"PATH\"]=str(lean.parent)+os.pathsep+env.get(\"PATH\",\"\")\nfor index,row in enumerate(plan[\"modules\"][args.start:args.start+args.count],start=args.start):\n    src=ROOT/\"sources\"/row[\"relative\"]\n    assert sha(src)==row[\"source_pin\"][\"sha256\"] and src.stat().st_size==row[\"source_pin\"][\"bytes\"]\n    text=src.read_text()\n    assert not re.search(r\"\\b(sorry|admit|native_decide)\\b\",text)\n    assert not re.search(r\"^\\s*(axiom|opaque)\\s\",text,re.M)\n    folder=ROOT/\"evidence\"/row[\"short\"]/args.attempt\n    folder.mkdir(parents=True,exist_ok=False)\n    obj=objects/(row[\"module\"].replace(\".\",\"/\")+\".olean\")\n    obj.parent.mkdir(parents=True,exist_ok=True)\n    resume=bool(args.resume_build_from) and index==args.start\n    assert resume or not obj.exists()\n    result={\"schema\":\"p196.root190.new-module-native.v1\",\"module\":row[\"module\"],\"source\":row[\"source_pin\"],\n            \"plan_sha256\":sha(plan_path),\"restoration_sha256\":sha(ROOT/\"RESTORE_RECEIPT.json\"),\n            \"status\":\"STARTED\",\"stages\":[],\"old_proof_repeat\":0}\n    save(folder/\"RESULT.json\",result)\n    if resume:\n        prior_path=Path(args.resume_build_from)\n        prior=json.loads(prior_path.read_text())\n        assert prior[\"module\"]==row[\"module\"] and prior[\"source\"]==row[\"source_pin\"]\n        assert prior[\"stages\"][0][\"stage\"]==\"strict-build\" and prior[\"stages\"][0][\"status\"]==\"PASS\"\n        assert sha(obj)==prior[\"object\"][\"sha256\"]\n        assert sha(prior_path.parent/\"strict-build.log\")==prior[\"stages\"][0][\"log_sha256\"]\n        result[\"stages\"].append({**prior[\"stages\"][0],\"reused_exact_build_receipt\":str(prior_path),\"receipt_sha256\":sha(prior_path),\"new_compile\":False})\n    else:\n        stage,log=run_stage(folder,\"strict-build\",[str(lean),\"-j1\",\"-s131072\",\"-Dprofiler=true\",\"-Dprofiler.threshold=100\",\"-o\",str(obj),row[\"relative\"]],ROOT/\"sources\",env)\n        result[\"stages\"].append(stage)\n        save(folder/\"RESULT.json\",result)\n        if stage[\"status\"]!=\"PASS\":\n            result[\"status\"]=\"STRICT_BUILD_FAILED_NO_ACCEPTANCE\";save(folder/\"RESULT.json\",result)\n            print(log.read_text()[-20000:],flush=True)\n            raise SystemExit(1)\n    before=sha(obj)\n    result[\"object\"]={\"path\":str(obj),\"sha256\":before,\"bytes\":obj.stat().st_size}\n    result[\"status\"]=\"STRICT_PASS_REPLAY_PENDING\"\n    save(folder/\"RESULT.json\",result)\n    stage,log=run_stage(folder,\"official-same-object-replay\",[str(checker),\"-v\",row[\"module\"]],ROOT/\"sources\",env)\n    result[\"stages\"].append(stage)\n    save(folder/\"RESULT.json\",result)\n    assert sha(obj)==before\n    if stage[\"status\"]!=\"PASS\":\n        result[\"status\"]=\"REPLAY_FAILED_NO_ACCEPTANCE\";save(folder/\"RESULT.json\",result)\n        print(log.read_text()[-20000:],flush=True)\n        raise SystemExit(1)\n    result[\"status\"]=\"REPLAY_PASS_IMPORT_PENDING\"\n    save(folder/\"RESULT.json\",result)\n    audit=folder/\"ImportedAudit.lean\"\n    audit.write_text(\"import \"+row[\"module\"]+\"\\n\"+\"\\n\".join(\"#check \"+e+\"\\n#print axioms \"+e for e in row[\"endpoints\"])+\"\\n\")\n    stage,log=run_stage(folder,\"imported-endpoint-audit\",[str(lean),\"-j1\",\"-s131072\",str(audit)],ROOT/\"sources\",env)\n    result[\"stages\"].append(stage)\n    save(folder/\"RESULT.json\",result)\n    assert sha(obj)==before\n    out=log.read_text()\n    found={}\n    for match in re.finditer(r\"'([^']+)' depends on axioms:\\s*\\[([^\\]]*)\\]\",out):\n        found[match.group(1)]={x.strip() for x in match.group(2).split(\",\") if x.strip()}\n    for match in re.finditer(r\"'([^']+)' does not depend on any axioms\",out):\n        found[match.group(1)]=set()\n    ax_ok=all(e in found and found[e]<={\"propext\",\"Classical.choice\",\"Quot.sound\"} for e in row[\"endpoints\"])\n    result[\"endpoint_axioms\"]={k:sorted(v) for k,v in found.items()}\n    result[\"object_unchanged_after_replay_and_import\"]=sha(obj)==before\n    result[\"status\"]=\"PASS_STRICT_REPLAY_IMPORTED_AXIOMS\" if stage[\"status\"]==\"PASS\" and ax_ok else \"AUDIT_FAILED_NO_ACCEPTANCE\"\n    save(folder/\"RESULT.json\",result)\n    print(json.dumps({\"module\":row[\"module\"],\"status\":result[\"status\"],\"object\":result[\"object\"],\"endpoints\":len(row[\"endpoints\"])}),flush=True)\n    if result[\"status\"]!=\"PASS_STRICT_REPLAY_IMPORTED_AXIOMS\":\n        print(out[-20000:],flush=True);raise SystemExit(1)\n",
+      "status": "ORIGINAL_BYTE_IDENTICAL"
+    },
+    "EMPTY_RESEARCH_PROVIDER_PROJECTION.json": {
+      "pin": {
+        "git_blob": "3536d3c0f9df0432a0a77c71e0865d2517c8ded8",
+        "bytes": 987,
+        "sha256": "1945e15ed84912a4160425e90539bbeb44610553751f03740c40ff7802bd4410"
+      },
+      "body": "{\n  \"schema\": \"p196.core.outercharge.empty-research-provider-projection.v1\",\n  \"status\": \"METADATA_ONLY_EMPTY_PROJECTION_NOT_AN_ACTUAL_RESTORE_RECEIPT\",\n  \"selected_source\": {\n    \"git_blob\": \"f9c50f5b4add965e884f81ff992f3be928352fbd\",\n    \"bytes\": 10321,\n    \"sha256\": \"5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3\"\n  },\n  \"selected_module\": \"P196.Core.OuterCharge\",\n  \"module_count\": 0,\n  \"file_count\": 0,\n  \"total_bytes\": 0,\n  \"files\": [],\n  \"basis\": \"Exact source imports only Lean. Official Lean libraries/tool identities remain runtime dependencies. No research source/object provider is imported; Foundation is excluded.\",\n  \"canonical_object\": \"A fresh P196/Core/OuterCharge.olean must be produced only after a future explicit owner grant. No historical flat object is relabeled or restored.\",\n  \"historical_flat_acceptance\": {\n    \"root_reported_prefix\": \"90221ac\",\n    \"full_pin\": \"NOT_SUPPLIED_FOR_THIS_TASK\",\n    \"used_as_canonical_provider\": false\n  }\n}\n"
+    },
+    "ExpectedImportedAudit.lean": {
+      "pin": {
+        "git_blob": "fab17270812ea4b43dd511542d6328f19793c98b",
+        "bytes": 1647,
+        "sha256": "a9a983403c7333875aa64f2dfad85aa3408c1817777c72125143cc76f79fac4d"
+      },
+      "body": "import P196.Core.OuterCharge\n#check P196.Agent3.Charge.sign_cases\n#print axioms P196.Agent3.Charge.sign_cases\n#check P196.Agent3.Charge.sign_append\n#print axioms P196.Agent3.Charge.sign_append\n#check P196.Agent3.Charge.alt_append\n#print axioms P196.Agent3.Charge.alt_append\n#check P196.Agent3.Charge.sign_reverse\n#print axioms P196.Agent3.Charge.sign_reverse\n#check P196.Agent3.Charge.alt_reverse\n#print axioms P196.Agent3.Charge.alt_reverse\n#check P196.Agent3.Charge.sign_of_length\n#print axioms P196.Agent3.Charge.sign_of_length\n#check P196.Agent3.Charge.normalize_length\n#print axioms P196.Agent3.Charge.normalize_length\n#check P196.Agent3.Charge.normalize_sign\n#print axioms P196.Agent3.Charge.normalize_sign\n#check P196.Agent3.Charge.normalize_carry\n#print axioms P196.Agent3.Charge.normalize_carry\n#check P196.Agent3.Charge.normalize_alt\n#print axioms P196.Agent3.Charge.normalize_alt\n#check P196.Agent3.Charge.alt_zip\n#print axioms P196.Agent3.Charge.alt_zip\n#check P196.Agent3.Charge.charge_append_bulk\n#print axioms P196.Agent3.Charge.charge_append_bulk\n#check P196.Agent3.Charge.charge_trim\n#print axioms P196.Agent3.Charge.charge_trim\n#check P196.Agent3.Charge.raw_zero_charge\n#print axioms P196.Agent3.Charge.raw_zero_charge\n#check P196.Agent3.Charge.raw_one_charge\n#print axioms P196.Agent3.Charge.raw_one_charge\n#check P196.Agent3.Charge.step_charge_nonoverflow\n#print axioms P196.Agent3.Charge.step_charge_nonoverflow\n#check P196.Agent3.Charge.step_charge_overflow\n#print axioms P196.Agent3.Charge.step_charge_overflow\n#check P196.Agent3.Charge.step_charge_preserves_zero\n#print axioms P196.Agent3.Charge.step_charge_preserves_zero\n"
+    },
+    "ExpectedImportedTypes.json": {
+      "pin": {
+        "git_blob": "46d13e479df579cd9de4477c56e4d96c4455ee6d",
+        "bytes": 18830,
+        "sha256": "7b3bc21b04ab4d59b38dbd0c053e17cc62c6bdb96c9251cb94fa0da3742e241d"
+      },
+      "body": "{\n  \"schema\": \"p196.core.outercharge.expected-imported-types.v1\",\n  \"status\": \"EXPECTED_SOURCE_TYPES_ONLY_NO_ORIGINAL_IMPORTED_LOG\",\n  \"canonical_module\": \"P196.Core.OuterCharge\",\n  \"original_namespace\": \"P196.Agent3.Charge\",\n  \"source\": {\n    \"git_blob\": \"f9c50f5b4add965e884f81ff992f3be928352fbd\",\n    \"bytes\": 10321,\n    \"sha256\": \"5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3\"\n  },\n  \"source_imports\": [\n    \"Lean\"\n  ],\n  \"public_theorem_count\": 18,\n  \"definitions\": [\n    \"alt\",\n    \"sign\",\n    \"charge\",\n    \"normalize\",\n    \"trim\",\n    \"step\",\n    \"rawZero\",\n    \"rawOne\"\n  ],\n  \"namespace_resolution\": {\n    \"alt\": \"P196.Agent3.Charge.alt\",\n    \"sign\": \"P196.Agent3.Charge.sign\",\n    \"charge\": \"P196.Agent3.Charge.charge\",\n    \"normalize\": \"P196.Agent3.Charge.normalize\",\n    \"trim\": \"P196.Agent3.Charge.trim\",\n    \"step\": \"P196.Agent3.Charge.step\",\n    \"rawZero\": \"P196.Agent3.Charge.rawZero\",\n    \"rawOne\": \"P196.Agent3.Charge.rawOne\"\n  },\n  \"endpoints\": [\n    {\n      \"short\": \"sign_cases\",\n      \"endpoint\": \"P196.Agent3.Charge.sign_cases\",\n      \"source_header\": \"theorem sign_cases (w : List Nat) : sign w = 1 ∨ sign w = -1\",\n      \"source_header_pin\": {\n        \"git_blob\": \"44fb6910ab62cb7299013b1f9d407db0e9f9c2e3\",\n        \"bytes\": 62,\n        \"sha256\": \"927c0efd9639f0fc9ed344ea405a6597fed8a68d785a9d3ab5aa550ce63779a4\"\n      },\n      \"start_utf8\": 1267,\n      \"end_utf8\": 1329,\n      \"expected_full_type_in_original_namespace\": \"∀ (w : List Nat),\\nsign w = 1 ∨ sign w = -1\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"96e55e4cf69aca6d147707c05616891f3033551d\",\n        \"bytes\": 46,\n        \"sha256\": \"2677e8e4b8f442419addbf0ee27b42a462b991e6fa64074b424fcf322ba05b73\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"sign_append\",\n      \"endpoint\": \"P196.Agent3.Charge.sign_append\",\n      \"source_header\": \"theorem sign_append (a b : List Nat) : sign (a ++ b) = sign a * sign b\",\n      \"source_header_pin\": {\n        \"git_blob\": \"99ddc7485c9e6098eec153abdc621d502232eb49\",\n        \"bytes\": 70,\n        \"sha256\": \"33891ee7360d0b1852b0f40d2c0f55b238c160e5acf81973aefda82262a47753\"\n      },\n      \"start_utf8\": 1458,\n      \"end_utf8\": 1528,\n      \"expected_full_type_in_original_namespace\": \"∀ (a b : List Nat),\\nsign (a ++ b) = sign a * sign b\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"eb92dff7a874535228100ab83546a69d93c670e9\",\n        \"bytes\": 53,\n        \"sha256\": \"304183f055906b47b21cf41637cd2d27d59899bc6eab9fbf2a7867fb371b599e\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"alt_append\",\n      \"endpoint\": \"P196.Agent3.Charge.alt_append\",\n      \"source_header\": \"theorem alt_append (a b : List Nat) : alt (a ++ b) = alt a + sign a * alt b\",\n      \"source_header_pin\": {\n        \"git_blob\": \"def96acd271bd7d38d60ff2cead947f276e90b68\",\n        \"bytes\": 75,\n        \"sha256\": \"e31f497d3f813d9619c00e38450d3aa0e88a9e71a5ff6ef3dd60662cc15bec98\"\n      },\n      \"start_utf8\": 1627,\n      \"end_utf8\": 1702,\n      \"expected_full_type_in_original_namespace\": \"∀ (a b : List Nat),\\nalt (a ++ b) = alt a + sign a * alt b\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"5895f22a144d80f1e96ca88671fd15ae3d4e5528\",\n        \"bytes\": 59,\n        \"sha256\": \"bf43c8ac5a7babb86b7a8df4e91e3fdb36686da4d5669c5ae8bc62664439850e\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"sign_reverse\",\n      \"endpoint\": \"P196.Agent3.Charge.sign_reverse\",\n      \"source_header\": \"theorem sign_reverse (w : List Nat) : sign w.reverse = sign w\",\n      \"source_header_pin\": {\n        \"git_blob\": \"3f5a7f96ed66107448fcc619ff05b61c0b3acde2\",\n        \"bytes\": 61,\n        \"sha256\": \"91fb598c1e5d06b5abe26d1405a1d64449c3b64c76be5275e10e45e9977003b3\"\n      },\n      \"start_utf8\": 1848,\n      \"end_utf8\": 1909,\n      \"expected_full_type_in_original_namespace\": \"∀ (w : List Nat),\\nsign w.reverse = sign w\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"304e0e4b6f9c510d993cc234616d8cd0ca17e4a8\",\n        \"bytes\": 43,\n        \"sha256\": \"164c9ec27846d1845f2df81dfcf00168dd675d2bd619dbf38f086b2477de1da5\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"alt_reverse\",\n      \"endpoint\": \"P196.Agent3.Charge.alt_reverse\",\n      \"source_header\": \"theorem alt_reverse (w : List Nat) : alt w.reverse = -sign w * alt w\",\n      \"source_header_pin\": {\n        \"git_blob\": \"4098bd6080bc8240b874eee03754cd7fdf474b31\",\n        \"bytes\": 68,\n        \"sha256\": \"a6c7a0d2b144ecf59a0a4bc92e36981ed9b5b4ea03a12131652ddfeeae419c3c\"\n      },\n      \"start_utf8\": 2027,\n      \"end_utf8\": 2095,\n      \"expected_full_type_in_original_namespace\": \"∀ (w : List Nat),\\nalt w.reverse = -sign w * alt w\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"518e7f42a15cee2252d6be59d7082ea2d24da76b\",\n        \"bytes\": 51,\n        \"sha256\": \"5fd486953c900f3877ba32d877bf457478f05beccaa1cb055ee5e39cdc67501c\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"sign_of_length\",\n      \"endpoint\": \"P196.Agent3.Charge.sign_of_length\",\n      \"source_header\": \"theorem sign_of_length (a b : List Nat) (h : a.length = b.length) : sign a = sign b\",\n      \"source_header_pin\": {\n        \"git_blob\": \"0a79bdab94c7cda7392ea62d02774650f4d8771b\",\n        \"bytes\": 83,\n        \"sha256\": \"faea753de705555c0ce0c1536c7eab1b642bf9d74d7912fb583974427aaf89da\"\n      },\n      \"start_utf8\": 2297,\n      \"end_utf8\": 2380,\n      \"expected_full_type_in_original_namespace\": \"∀ (a b : List Nat) (h : a.length = b.length),\\nsign a = sign b\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"ba132c894410eddec8ac9867024ce74fe75b67d8\",\n        \"bytes\": 63,\n        \"sha256\": \"fa7d2d9a015737faab85757bd7da43775a1e2bc108544bd8f8a9be4578f20e54\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"normalize_length\",\n      \"endpoint\": \"P196.Agent3.Charge.normalize_length\",\n      \"source_header\": \"theorem normalize_length (w : List Nat) (e : Nat) : (normalize w e).1.length = w.length\",\n      \"source_header_pin\": {\n        \"git_blob\": \"203252dac1cd2a1adab2a7081db9f39b7b03e4b8\",\n        \"bytes\": 87,\n        \"sha256\": \"6f07528095a90dfd50d81cb77b1747709eac973d32e5de151a646ae8af4cd2f7\"\n      },\n      \"start_utf8\": 2673,\n      \"end_utf8\": 2760,\n      \"expected_full_type_in_original_namespace\": \"∀ (w : List Nat) (e : Nat),\\n(normalize w e).1.length = w.length\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"6741a5ffe373c5db2973a91bcb59540720dabafe\",\n        \"bytes\": 65,\n        \"sha256\": \"2ad0bb8eecf36b641aa3772c5fcef519a2fff207188ca645d4258d50db2df40d\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"normalize_sign\",\n      \"endpoint\": \"P196.Agent3.Charge.normalize_sign\",\n      \"source_header\": \"theorem normalize_sign (w : List Nat) (e : Nat) : sign (normalize w e).1 = sign w\",\n      \"source_header_pin\": {\n        \"git_blob\": \"7ff3ad058652a69f817fd4b71dd16854f67c5541\",\n        \"bytes\": 81,\n        \"sha256\": \"f45631e01d4b675727325433480fc254bfd0364ee3d05f2426fa871f71ebdaeb\"\n      },\n      \"start_utf8\": 2858,\n      \"end_utf8\": 2939,\n      \"expected_full_type_in_original_namespace\": \"∀ (w : List Nat) (e : Nat),\\nsign (normalize w e).1 = sign w\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"40bac9bf2bfdd16fda69499ad687b94e7b00a934\",\n        \"bytes\": 61,\n        \"sha256\": \"a46be784403c814d4539fd9e50541fa9fac6a2639c08f66a1e542a4c78055c8a\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"normalize_carry\",\n      \"endpoint\": \"P196.Agent3.Charge.normalize_carry\",\n      \"source_header\": \"theorem normalize_carry (w : List Nat) (e : Nat)\\n    (he : e ≤ 1) (hw : ∀ x ∈ w, x ≤ 18) : (normalize w e).2 ≤ 1\",\n      \"source_header_pin\": {\n        \"git_blob\": \"56d0d72d149d3b27ba2d1653625bfa6e0e0501ad\",\n        \"bytes\": 122,\n        \"sha256\": \"76109fc68b5f789be0256cbf7227916e3ff09f44f719d8684717b4fde6827931\"\n      },\n      \"start_utf8\": 2988,\n      \"end_utf8\": 3110,\n      \"expected_full_type_in_original_namespace\": \"∀ (w : List Nat) (e : Nat)\\n    (he : e ≤ 1) (hw : ∀ x ∈ w, x ≤ 18),\\n(normalize w e).2 ≤ 1\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"a4da2ca48ab3635dda7cfccf0a97c3171b6cd246\",\n        \"bytes\": 101,\n        \"sha256\": \"390520ceecb026d53bc13b60edc0cbd58eb052aa198e29084d0c54c106b05e6f\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"normalize_alt\",\n      \"endpoint\": \"P196.Agent3.Charge.normalize_alt\",\n      \"source_header\": \"theorem normalize_alt (w : List Nat) (e : Nat) :\\n    (alt (normalize w e).1 + sign w * ((normalize w e).2 : Int) - alt w - (e : Int)) % 11 = 0\",\n      \"source_header_pin\": {\n        \"git_blob\": \"9e6dec494e6420a905879757b0bcc49496abd45c\",\n        \"bytes\": 142,\n        \"sha256\": \"22edbc63d29ceaa97b698bc2a1e6e4a96d2bffb193f38c2b8cc990aea9cc8492\"\n      },\n      \"start_utf8\": 3315,\n      \"end_utf8\": 3457,\n      \"expected_full_type_in_original_namespace\": \"∀ (w : List Nat) (e : Nat),\\n(alt (normalize w e).1 + sign w * ((normalize w e).2 : Int) - alt w - (e : Int)) % 11 = 0\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"330d7dfc379164a740c1be379f2bca1858ffb787\",\n        \"bytes\": 119,\n        \"sha256\": \"e0294dc9e17a04653fbfc0499b08695da80796f095f6e77e0f2fc4c5d73450e0\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"alt_zip\",\n      \"endpoint\": \"P196.Agent3.Charge.alt_zip\",\n      \"source_header\": \"theorem alt_zip (a b : List Nat) (h : a.length = b.length) :\\n    alt (List.zipWith (fun x y => x + y) a b) = alt a + alt b\",\n      \"source_header_pin\": {\n        \"git_blob\": \"d38c4b254b1a7a9905698c0cabe535a44515a09d\",\n        \"bytes\": 122,\n        \"sha256\": \"d82581331b6cd60c8750b2b68f0963b81ad46d6470497c826ae4442e6e18e3ae\"\n      },\n      \"start_utf8\": 3745,\n      \"end_utf8\": 3867,\n      \"expected_full_type_in_original_namespace\": \"∀ (a b : List Nat) (h : a.length = b.length),\\nalt (List.zipWith (fun x y => x + y) a b) = alt a + alt b\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"d4571c4e231222f5851015f3e5efe2d1f57b3081\",\n        \"bytes\": 105,\n        \"sha256\": \"9aae7c2c29cafe30b5aed39336e74fcf50dc48100654f2bbdaee1729c283ff51\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"charge_append_bulk\",\n      \"endpoint\": \"P196.Agent3.Charge.charge_append_bulk\",\n      \"source_header\": \"theorem charge_append_bulk (c : Nat) (w : List Nat) : charge c (w ++ [c]) = charge c w\",\n      \"source_header_pin\": {\n        \"git_blob\": \"01aaecfa1211fef78c624bca75957e1982427257\",\n        \"bytes\": 86,\n        \"sha256\": \"18e65b4cfeb721240f905a72c3a08cfc3fe14c8bab4722c6a489ca4e7b6b2c5e\"\n      },\n      \"start_utf8\": 4210,\n      \"end_utf8\": 4296,\n      \"expected_full_type_in_original_namespace\": \"∀ (c : Nat) (w : List Nat),\\ncharge c (w ++ [c]) = charge c w\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"f166752ab809c5affc1ea2365874cb424ac7123d\",\n        \"bytes\": 62,\n        \"sha256\": \"d79466fdd7db5820f3a9aeb4af436e6aeaae9e01d91e3735823fed00f3398b76\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"charge_trim\",\n      \"endpoint\": \"P196.Agent3.Charge.charge_trim\",\n      \"source_header\": \"theorem charge_trim (c : Nat) (w : List Nat) : charge c (trim c w) = charge c w\",\n      \"source_header_pin\": {\n        \"git_blob\": \"4d79d0ac8dbb217f5bce13f052193d39f7261dd4\",\n        \"bytes\": 79,\n        \"sha256\": \"eb3a7ec16834448c2f0a0af7713fe1a5caf2661b06e8f3e59e0680fedccbd1d9\"\n      },\n      \"start_utf8\": 4418,\n      \"end_utf8\": 4497,\n      \"expected_full_type_in_original_namespace\": \"∀ (c : Nat) (w : List Nat),\\ncharge c (trim c w) = charge c w\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"1182627fc302c3af45133bb4ece73510ea461db6\",\n        \"bytes\": 62,\n        \"sha256\": \"5c4b6aa2e15218ac07bcfc3125304c2ce1c10e7cb5616adf038e65f3e17c540e\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"raw_zero_charge\",\n      \"endpoint\": \"P196.Agent3.Charge.raw_zero_charge\",\n      \"source_header\": \"theorem raw_zero_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\\n    (hg : (normalize B.reverse k).2 = 0) :\\n    (charge (2 * (c - 9 * k)) (rawZero c k B) - 2 * charge c B) % 11 = 0\",\n      \"source_header_pin\": {\n        \"git_blob\": \"9e38f356d61ec7e436f10b554e18916a0ec4f208\",\n        \"bytes\": 186,\n        \"sha256\": \"70c7502a170c8938cd204a31c5fcbb8cac673347d89d9e6bbd501471adb6c46c\"\n      },\n      \"start_utf8\": 5304,\n      \"end_utf8\": 5490,\n      \"expected_full_type_in_original_namespace\": \"∀ (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\\n    (hg : (normalize B.reverse k).2 = 0),\\n(charge (2 * (c - 9 * k)) (rawZero c k B) - 2 * charge c B) % 11 = 0\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"1fbd3d3bc64c5caf411956b7436d9cf125a86775\",\n        \"bytes\": 161,\n        \"sha256\": \"736fd36463b77a9ad3c1373b2e332bcbef7736c48d2179d6a5413882640d76bc\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"raw_one_charge\",\n      \"endpoint\": \"P196.Agent3.Charge.raw_one_charge\",\n      \"source_header\": \"theorem raw_one_charge (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\\n    (hg : (normalize B.reverse k).2 = 1) :\\n    charge (2 * (c - 9 * k)) (rawOne c k B) % 11 = 0\",\n      \"source_header_pin\": {\n        \"git_blob\": \"4c4f9852af0848301a1a4559e78c37efb134bc11\",\n        \"bytes\": 165,\n        \"sha256\": \"effad23825d7c5f20dae84576745dedbdbc2d0f16d7912a9fd84a67dbf2d8726\"\n      },\n      \"start_utf8\": 6947,\n      \"end_utf8\": 7112,\n      \"expected_full_type_in_original_namespace\": \"∀ (c k : Nat) (B : List Nat) (hc : 10 * k ≤ c)\\n    (hg : (normalize B.reverse k).2 = 1),\\ncharge (2 * (c - 9 * k)) (rawOne c k B) % 11 = 0\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"475d32f9444017605636b4ed32dd75474426221e\",\n        \"bytes\": 141,\n        \"sha256\": \"ed83354e8c321567710b79d0d096b83a704a2a98f26f0dfb14d9a61a84fe1cae\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"step_charge_nonoverflow\",\n      \"endpoint\": \"P196.Agent3.Charge.step_charge_nonoverflow\",\n      \"source_header\": \"theorem step_charge_nonoverflow (c : Nat) (B : List Nat)\\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0) :\\n    (charge (step c B).1 (step c B).2 - 2 * charge c B) % 11 = 0\",\n      \"source_header_pin\": {\n        \"git_blob\": \"b3ef5192b99fa89abb74861d53c2ebf9964e31fa\",\n        \"bytes\": 240,\n        \"sha256\": \"fa99d434cc72762246a96b6c8de384d569bfa421f41faa37533e3556af7a8b4d\"\n      },\n      \"start_utf8\": 8241,\n      \"end_utf8\": 8481,\n      \"expected_full_type_in_original_namespace\": \"∀ (c : Nat) (B : List Nat)\\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 0),\\n(charge (step c B).1 (step c B).2 - 2 * charge c B) % 11 = 0\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"406497070db8539b09af4a4eebbbd5cd6c05d495\",\n        \"bytes\": 207,\n        \"sha256\": \"9d25702f093ad0d024d3fca02e301e0ef1c71876fd84d40672790395193fc6c1\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"step_charge_overflow\",\n      \"endpoint\": \"P196.Agent3.Charge.step_charge_overflow\",\n      \"source_header\": \"theorem step_charge_overflow (c : Nat) (B : List Nat)\\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1) :\\n    charge (step c B).1 (step c B).2 % 11 = 0\",\n      \"source_header_pin\": {\n        \"git_blob\": \"ac35f7277138146d3e50e983a9f2584fb6ceeaeb\",\n        \"bytes\": 218,\n        \"sha256\": \"c2fec6e1ac442e85bcfbb9081cc965c83724e1034b4756b40605b4a3984af47a\"\n      },\n      \"start_utf8\": 8675,\n      \"end_utf8\": 8893,\n      \"expected_full_type_in_original_namespace\": \"∀ (c : Nat) (B : List Nat)\\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\\n    (hg : (normalize B.reverse (if c < 9 then 0 else 1)).2 = 1),\\ncharge (step c B).1 (step c B).2 % 11 = 0\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"5da8486fc238d5332a11bf27aefa1732c09d8ad0\",\n        \"bytes\": 188,\n        \"sha256\": \"cbe1f1a8b110d29a555c2bb06d450df48773e97e7824262e925ffd576e47ddc0\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    },\n    {\n      \"short\": \"step_charge_preserves_zero\",\n      \"endpoint\": \"P196.Agent3.Charge.step_charge_preserves_zero\",\n      \"source_header\": \"theorem step_charge_preserves_zero (c : Nat) (B : List Nat)\\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\\n    (hB : ∀ x ∈ B, x ≤ 18) (hz : charge c B % 11 = 0) :\\n    charge (step c B).1 (step c B).2 % 11 = 0\",\n      \"source_header_pin\": {\n        \"git_blob\": \"a090fa39f5d0ae87f13eb5aded5e4cd379585ddb\",\n        \"bytes\": 220,\n        \"sha256\": \"a222d2becb6f6fc334d775044d50cb0abf7c46ae0d26802278b90e2a76e97072\"\n      },\n      \"start_utf8\": 9085,\n      \"end_utf8\": 9305,\n      \"expected_full_type_in_original_namespace\": \"∀ (c : Nat) (B : List Nat)\\n    (hc0 : 1 ≤ c) (hc1 : c ≤ 17) (hc9 : c ≠ 9)\\n    (hB : ∀ x ∈ B, x ≤ 18) (hz : charge c B % 11 = 0),\\ncharge (step c B).1 (step c B).2 % 11 = 0\",\n      \"expected_full_type_pin\": {\n        \"git_blob\": \"1daf75ef458262abc479bab75c2423a82689b5d0\",\n        \"bytes\": 184,\n        \"sha256\": \"8e65d70842973f42edbd44dfc01d7d7e0026308ee848b3e79158dddb742c7d6f\"\n      },\n      \"printed_type_status\": \"UNOBSERVED_PENDING_ORIGINAL_IMPORTED_AUDIT\"\n    }\n  ],\n  \"expected_audit\": {\n    \"git_blob\": \"fab17270812ea4b43dd511542d6328f19793c98b\",\n    \"bytes\": 1647,\n    \"sha256\": \"a9a983403c7333875aa64f2dfad85aa3408c1817777c72125143cc76f79fac4d\"\n  },\n  \"axiom_policy\": {\n    \"every_endpoint_record_required\": true,\n    \"permitted_upper_bound\": [\n      \"propext\",\n      \"Classical.choice\",\n      \"Quot.sound\"\n    ],\n    \"empty_set_permitted\": true,\n    \"all_three_axiom_names_required\": false,\n    \"actual_axiom_sets\": \"UNOBSERVED\"\n  },\n  \"comparison\": \"Root compares all original imported full types to these complete source contracts, resolving only declared namespace/notation/binder spelling. Gate itself prints types but does not structurally compare them. No inferred imported type is prefilled.\"\n}\n"
+    },
+    "PLAN.json": {
+      "pin": {
+        "git_blob": "b06b4c33474ba60610e70e3d224cec146c2e8870",
+        "bytes": 5844,
+        "sha256": "f1fb28dc8eb14979878e4533ba95683a56d1b526e6d37632a88e42326056f514"
+      },
+      "body": "{\n  \"schema\": \"p196.frontier.core-outercharge-canonical-first-entry.v1\",\n  \"status\": \"HELD_SOURCE_CONTROL_ONLY_NO_NATIVE_OWNER_GRANT\",\n  \"source_checkpoint\": \"8e2448591c466e4015e442d9c4e45d15b24d19bf\",\n  \"source_checkpoint_qualification\": \"Root exact CP18 preservation authority; source f9c50 has independent ordinary full readback. No new tree read is claimed. Canonical staging relative path is specified for future first entry, not asserted as an independently observed CP18 tree path.\",\n  \"accepted_module_count\": 0,\n  \"runtime\": {\n    \"lean\": \"/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux/bin/lean\",\n    \"checker\": \"/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/checker_recovery/checker_git/.lake/build/bin/lean4checker\",\n    \"lean_sha256\": \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\n    \"checker_sha256\": \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"\n  },\n  \"modules\": [\n    {\n      \"module\": \"P196.Core.OuterCharge\",\n      \"short\": \"OuterCharge\",\n      \"relative\": \"P196/Core/OuterCharge.lean\",\n      \"source_pin\": {\n        \"git_blob\": \"f9c50f5b4add965e884f81ff992f3be928352fbd\",\n        \"bytes\": 10321,\n        \"sha256\": \"5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3\"\n      },\n      \"endpoints\": [\n        \"P196.Agent3.Charge.sign_cases\",\n        \"P196.Agent3.Charge.sign_append\",\n        \"P196.Agent3.Charge.alt_append\",\n        \"P196.Agent3.Charge.sign_reverse\",\n        \"P196.Agent3.Charge.alt_reverse\",\n        \"P196.Agent3.Charge.sign_of_length\",\n        \"P196.Agent3.Charge.normalize_length\",\n        \"P196.Agent3.Charge.normalize_sign\",\n        \"P196.Agent3.Charge.normalize_carry\",\n        \"P196.Agent3.Charge.normalize_alt\",\n        \"P196.Agent3.Charge.alt_zip\",\n        \"P196.Agent3.Charge.charge_append_bulk\",\n        \"P196.Agent3.Charge.charge_trim\",\n        \"P196.Agent3.Charge.raw_zero_charge\",\n        \"P196.Agent3.Charge.raw_one_charge\",\n        \"P196.Agent3.Charge.step_charge_nonoverflow\",\n        \"P196.Agent3.Charge.step_charge_overflow\",\n        \"P196.Agent3.Charge.step_charge_preserves_zero\"\n      ]\n    }\n  ],\n  \"gate\": {\n    \"git_blob_sha\": \"3bdff07b64b33662da2bb5067215b6c1129c69ce\",\n    \"bytes\": 8772,\n    \"sha256\": \"56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b\"\n  },\n  \"runtime_qualification\": {\n    \"git_blob_sha\": \"a888daa629e348038114a0d4c62285bba1e6682f\",\n    \"bytes\": 1512,\n    \"sha256\": \"3bdf61b9da82a012217be6fd7b01b5224ce2712eefee197ad3de157a54d0f798\"\n  },\n  \"runtime_symlink_closure\": {\n    \"git_blob_sha\": \"122bcf765eebd0d48a150e479709a5e25260aa95\",\n    \"bytes\": 1988,\n    \"sha256\": \"1500503160726b1eb207172b961a977ef0e028acf33457a42446bd7aac259c29\"\n  },\n  \"accepted_restore_projection\": {\n    \"git_blob\": \"3536d3c0f9df0432a0a77c71e0865d2517c8ded8\",\n    \"bytes\": 987,\n    \"sha256\": \"1945e15ed84912a4160425e90539bbeb44610553751f03740c40ff7802bd4410\"\n  },\n  \"source_reviews\": [],\n  \"expected_imported_audit\": {\n    \"git_blob\": \"fab17270812ea4b43dd511542d6328f19793c98b\",\n    \"bytes\": 1647,\n    \"sha256\": \"a9a983403c7333875aa64f2dfad85aa3408c1817777c72125143cc76f79fac4d\"\n  },\n  \"limits\": {\n    \"proof_threads\": 1,\n    \"proof_cpus\": 1,\n    \"address_space_bytes\": 8589934592,\n    \"cpu_seconds\": 1200,\n    \"wall_seconds\": 1260\n  },\n  \"allowed_axioms\": [\n    \"propext\",\n    \"Classical.choice\",\n    \"Quot.sound\"\n  ],\n  \"entry\": {\n    \"owner\": \"Root\",\n    \"candidate_native_owner\": \"UNSELECTED; Root may coordinate Native964\",\n    \"owner_grant\": false,\n    \"canonical_source_native_status\": \"FIRST_CANONICAL_ENTRY_PENDING_NO_ENTRY_BY_THIS_PACKET\",\n    \"route_status\": \"HELD_PENDING_ROOT_OWNER_RUNTIME_AND_LAUNCH_BINDING\",\n    \"existing_host_status\": \"NOT_PROBED\",\n    \"runtime_paths\": \"Historical qualified paths retained as references only; current owner paths and exact official runtime closure remain to be bound. Any approved relocation receives a new plan hash.\",\n    \"root_path\": \"TO_BE_BOUND_BY_ROOT_AFTER_EXPLICIT_GRANT\",\n    \"attempt\": \"v01\",\n    \"resume_build_from\": null,\n    \"cpu_index\": 0,\n    \"original_A_B_status\": \"UNKNOWN_DO_NOT_REINVOKE\",\n    \"d1_coordination\": \"Separate unchanged d1 has Root conditional grant21296 to Native970 after frozen075; external entry UNOBSERVED. It is excluded from this plan.\",\n    \"gate_status_note\": \"The unchanged gate does not enforce this descriptive hold. Root must settle ownership/current runtime identity and create the real empty-provider receipt before calling it.\"\n  },\n  \"accepted_proof_compile\": 0,\n  \"accepted_proof_replay\": 0,\n  \"new_native_invocations\": 0,\n  \"original_archive_requests\": 0,\n  \"scope\": \"Only canonical P196.Core.OuterCharge from unchanged f9c50 source,18 public theorem endpoints. Zero research providers; no Foundation. Historical flat OuterCharge source/proof acceptance stays separate and its object is not relabeled. No d1/cf3/075/A/B target selected.\",\n  \"source_authority\": {\n    \"kind\": \"UNCHANGED_ORIGINAL_SOURCE_IDENTITY_AND_ROOT_CANONICAL_PLACEMENT_TASK\",\n    \"source\": {\n      \"git_blob\": \"f9c50f5b4add965e884f81ff992f3be928352fbd\",\n      \"bytes\": 10321,\n      \"sha256\": \"5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3\"\n    },\n    \"complete_text_authority\": {\n      \"git_blob\": \"2c7791b6948a653bc38bea1c571dd0db139e61ff\",\n      \"bytes\": 364036,\n      \"sha256\": \"16ad7fc75ec7de9db0eff68b1a6a1b765f6a2e2cda1ff46a4c1fd1ee40caa538\"\n    },\n    \"ordinary_source_full_readback_verified\": true,\n    \"historical_flat_acceptance_root_prefix\": \"90221ac\",\n    \"historical_flat_is_not_canonical_admission\": true,\n    \"mathematical_source_changes\": 0\n  },\n  \"expected_imported_types\": {\n    \"git_blob\": \"46d13e479df579cd9de4477c56e4d96c4455ee6d\",\n    \"bytes\": 18830,\n    \"sha256\": \"7b3bc21b04ab4d59b38dbd0c053e17cc62c6bdb96c9251cb94fa0da3742e241d\"\n  }\n}\n"
+    },
+    "CUSTODY.json": {
+      "pin": {
+        "git_blob": "8f206836f022eefa2c697674e0266ded511dd132",
+        "bytes": 6835,
+        "sha256": "16a12762b0014b7531af7c7b8bb1c82741e32698dcfaad0c037d57e97c186b34"
+      },
+      "body": "{\n  \"schema\": \"p196.core.outercharge.first-entry-custody.v1\",\n  \"status\": \"SOURCE_ONLY_HELD_NO_LAUNCH\",\n  \"source\": {\n    \"git_blob\": \"f9c50f5b4add965e884f81ff992f3be928352fbd\",\n    \"bytes\": 10321,\n    \"sha256\": \"5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3\"\n  },\n  \"canonical_module\": \"P196.Core.OuterCharge\",\n  \"canonical_source_relative\": \"sources/P196/Core/OuterCharge.lean\",\n  \"canonical_object_relative\": \"objects/P196/Core/OuterCharge.olean\",\n  \"gate\": {\n    \"git_blob\": \"3bdff07b64b33662da2bb5067215b6c1129c69ce\",\n    \"bytes\": 8772,\n    \"sha256\": \"56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b\"\n  },\n  \"plan\": {\n    \"git_blob\": \"b06b4c33474ba60610e70e3d224cec146c2e8870\",\n    \"bytes\": 5844,\n    \"sha256\": \"f1fb28dc8eb14979878e4533ba95683a56d1b526e6d37632a88e42326056f514\"\n  },\n  \"source_checkpoint\": \"8e2448591c466e4015e442d9c4e45d15b24d19bf\",\n  \"source_checkpoint_basis\": \"Root exact CP18 preservation authority; source f9c50 has independent ordinary full readback. No new tree read is claimed. Canonical staging relative path is specified for future first entry, not asserted as an independently observed CP18 tree path.\",\n  \"research_projection\": {\n    \"git_blob\": \"3536d3c0f9df0432a0a77c71e0865d2517c8ded8\",\n    \"bytes\": 987,\n    \"sha256\": \"1945e15ed84912a4160425e90539bbeb44610553751f03740c40ff7802bd4410\"\n  },\n  \"research_modules\": 0,\n  \"research_files\": 0,\n  \"research_bytes\": 0,\n  \"exact_gate_regions\": [\n    {\n      \"name\": \"complete_research_restore_preflight\",\n      \"body\": \"restored=json.loads((ROOT/\\\"RESTORE_RECEIPT.json\\\").read_text())\\nassert restored[\\\"status\\\"]==\\\"EXACT_ACCEPTED_SOURCE_OBJECT_PAIRS_RESTORED_NO_OLD_PROOF_REPEAT\\\"\\nassert restored[\\\"module_count\\\"]==plan[\\\"accepted_module_count\\\"] and len(restored[\\\"files\\\"])==2*plan[\\\"accepted_module_count\\\"]\\nfor f in restored[\\\"files\\\"]:\\n    assert sha(f[\\\"local\\\"])==f[\\\"sha256\\\"]\\n\",\n      \"pin\": {\n        \"git_blob\": \"4f0a89a8dc7f3678034b01d9cc76f56529a6e740\",\n        \"bytes\": 347,\n        \"sha256\": \"4206692469e375e37bab5274a8831486cb997cfc0f3480059d9916bf922fa93e\"\n      },\n      \"gate\": {\n        \"git_blob\": \"3bdff07b64b33662da2bb5067215b6c1129c69ce\",\n        \"bytes\": 8772,\n        \"sha256\": \"56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b\"\n      }\n    },\n    {\n      \"name\": \"complete_imported_axiom_parser_and_predicate\",\n      \"body\": \"    found={}\\n    for match in re.finditer(r\\\"'([^']+)' depends on axioms:\\\\s*\\\\[([^\\\\]]*)\\\\]\\\",out):\\n        found[match.group(1)]={x.strip() for x in match.group(2).split(\\\",\\\") if x.strip()}\\n    for match in re.finditer(r\\\"'([^']+)' does not depend on any axioms\\\",out):\\n        found[match.group(1)]=set()\\n    ax_ok=all(e in found and found[e]<={\\\"propext\\\",\\\"Classical.choice\\\",\\\"Quot.sound\\\"} for e in row[\\\"endpoints\\\"])\\n\",\n      \"pin\": {\n        \"git_blob\": \"56f0eacf501b3a9e16187b75bb5cf13b7dd0d0ed\",\n        \"bytes\": 409,\n        \"sha256\": \"dd17af7a336273aeb9969edefa4e47b25441a6a1dfbaa672a9847cf55428b3ff\"\n      },\n      \"gate\": {\n        \"git_blob\": \"3bdff07b64b33662da2bb5067215b6c1129c69ce\",\n        \"bytes\": 8772,\n        \"sha256\": \"56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b\"\n      }\n    }\n  ],\n  \"empty_projection_support\": {\n    \"supported_by_unchanged_gate\": true,\n    \"reason\": \"Required status plus module_count=plan.accepted_module_count=0 and len(files)=2*0=0 pass; the file loop has no iterations. Runtime hashes, source checks and all three proof stages remain mandatory.\",\n    \"gate_modified\": false\n  },\n  \"actual_receipt_contract\": {\n    \"path\": \"{P196_ROOT}/RESTORE_RECEIPT.json\",\n    \"created_by_this_packet\": false,\n    \"required_fields_after_owner_checks\": {\n      \"status\": \"EXACT_ACCEPTED_SOURCE_OBJECT_PAIRS_RESTORED_NO_OLD_PROOF_REPEAT\",\n      \"module_count\": 0,\n      \"files\": []\n    },\n    \"preconditions\": [\n      \"Root explicit owner/route grant\",\n      \"Fresh distinct ROOT and empty research objects tree\",\n      \"Exact staged canonical source identity\",\n      \"Current exact Lean/checker and official Lean-library runtime binding\"\n    ],\n    \"note\": \"This is an empty-set research-provider receipt, not a claim that runtime dependencies are absent or already restored.\"\n  },\n  \"canonical_vs_historical\": {\n    \"unchanged_namespace\": \"P196.Agent3.Charge\",\n    \"checker_module\": \"P196.Core.OuterCharge\",\n    \"historical_flat_acceptance_root_prefix\": \"90221ac\",\n    \"old_object_relabel\": false,\n    \"old_object_used\": false,\n    \"old_native_replayed\": false\n  },\n  \"original_outputs\": [\n    \"PLAN.json\",\n    \"RESTORE_RECEIPT.json\",\n    \"sources/P196/Core/OuterCharge.lean\",\n    \"objects/P196/Core/OuterCharge.olean\",\n    \"evidence/OuterCharge/v01/RESULT.json\",\n    \"evidence/OuterCharge/v01/strict-build.json\",\n    \"evidence/OuterCharge/v01/strict-build.log\",\n    \"evidence/OuterCharge/v01/official-same-object-replay.json\",\n    \"evidence/OuterCharge/v01/official-same-object-replay.log\",\n    \"evidence/OuterCharge/v01/ImportedAudit.lean\",\n    \"evidence/OuterCharge/v01/imported-endpoint-audit.json\",\n    \"evidence/OuterCharge/v01/imported-endpoint-audit.log\"\n  ],\n  \"evidence_policy\": \"Preserve every original STARTED/FAILED/PASS record, exact stage logs and optional heartbeat files. Preserve original paths/argv/cwd and hashes; separate export manifest if copying. No fabricated skipped stages. Same object SHA must survive replay/import. Root independently checks all18 full imported types and endpoint axiom records.\",\n  \"launch\": {\n    \"owner\": \"Root\",\n    \"candidate_native_owner\": \"UNSELECTED; Root may coordinate Native964\",\n    \"owner_grant\": false,\n    \"canonical_source_native_status\": \"FIRST_CANONICAL_ENTRY_PENDING_NO_ENTRY_BY_THIS_PACKET\",\n    \"route_status\": \"HELD_PENDING_ROOT_OWNER_RUNTIME_AND_LAUNCH_BINDING\",\n    \"existing_host_status\": \"NOT_PROBED\",\n    \"runtime_paths\": \"Historical qualified paths retained as references only; current owner paths and exact official runtime closure remain to be bound. Any approved relocation receives a new plan hash.\",\n    \"root_path\": \"TO_BE_BOUND_BY_ROOT_AFTER_EXPLICIT_GRANT\",\n    \"attempt\": \"v01\",\n    \"resume_build_from\": null,\n    \"cpu_index\": 0,\n    \"original_A_B_status\": \"UNKNOWN_DO_NOT_REINVOKE\",\n    \"d1_coordination\": \"Separate unchanged d1 has Root conditional grant21296 to Native970 after frozen075; external entry UNOBSERVED. It is excluded from this plan.\",\n    \"gate_status_note\": \"The unchanged gate does not enforce this descriptive hold. Root must settle ownership/current runtime identity and create the real empty-provider receipt before calling it.\"\n  },\n  \"operations\": {\n    \"host_calls\": 0,\n    \"binary_reads\": 0,\n    \"native_invocations\": 0,\n    \"research_provider_restorations\": 0,\n    \"accepted_provider_rebuilds\": 0,\n    \"original_requests\": 0,\n    \"branch_ref_workflow_mutations\": 0\n  }\n}\n"
+    }
+  },
+  "artifact_publications": {
+    "EMPTY_RESEARCH_PROVIDER_PROJECTION.json": {
+      "name": "CoreOuterChargeEmptyResearchProjection01.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/core_outercharge_entrance/CoreOuterChargeEmptyResearchProjection01.json",
+      "pin": {
+        "git_blob": "3536d3c0f9df0432a0a77c71e0865d2517c8ded8",
+        "bytes": 987,
+        "sha256": "1945e15ed84912a4160425e90539bbeb44610553751f03740c40ff7802bd4410"
+      },
+      "full_readback_verified": true
+    },
+    "ExpectedImportedAudit.lean": {
+      "name": "CoreOuterChargeExpectedImportedAudit01.lean",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/core_outercharge_entrance/CoreOuterChargeExpectedImportedAudit01.lean",
+      "pin": {
+        "git_blob": "fab17270812ea4b43dd511542d6328f19793c98b",
+        "bytes": 1647,
+        "sha256": "a9a983403c7333875aa64f2dfad85aa3408c1817777c72125143cc76f79fac4d"
+      },
+      "full_readback_verified": true
+    },
+    "ExpectedImportedTypes.json": {
+      "name": "CoreOuterChargeExpectedImportedTypes01.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/core_outercharge_entrance/CoreOuterChargeExpectedImportedTypes01.json",
+      "pin": {
+        "git_blob": "46d13e479df579cd9de4477c56e4d96c4455ee6d",
+        "bytes": 18830,
+        "sha256": "7b3bc21b04ab4d59b38dbd0c053e17cc62c6bdb96c9251cb94fa0da3742e241d"
+      },
+      "full_readback_verified": true
+    },
+    "PLAN.json": {
+      "name": "CoreOuterChargeCanonicalPlan01.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/core_outercharge_entrance/CoreOuterChargeCanonicalPlan01.json",
+      "pin": {
+        "git_blob": "b06b4c33474ba60610e70e3d224cec146c2e8870",
+        "bytes": 5844,
+        "sha256": "f1fb28dc8eb14979878e4533ba95683a56d1b526e6d37632a88e42326056f514"
+      },
+      "full_readback_verified": true
+    },
+    "CUSTODY.json": {
+      "name": "CoreOuterChargeCanonicalCustody01.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/core_outercharge_entrance/CoreOuterChargeCanonicalCustody01.json",
+      "pin": {
+        "git_blob": "8f206836f022eefa2c697674e0266ded511dd132",
+        "bytes": 6835,
+        "sha256": "16a12762b0014b7531af7c7b8bb1c82741e32698dcfaad0c037d57e97c186b34"
+      },
+      "full_readback_verified": true
+    }
+  },
+  "research_dependency_projection": {
+    "schema": "p196.core.outercharge.empty-research-provider-projection.v1",
+    "status": "METADATA_ONLY_EMPTY_PROJECTION_NOT_AN_ACTUAL_RESTORE_RECEIPT",
+    "selected_source": {
+      "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+      "bytes": 10321,
+      "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+    },
+    "selected_module": "P196.Core.OuterCharge",
+    "module_count": 0,
+    "file_count": 0,
+    "total_bytes": 0,
+    "files": [],
+    "basis": "Exact source imports only Lean. Official Lean libraries/tool identities remain runtime dependencies. No research source/object provider is imported; Foundation is excluded.",
+    "canonical_object": "A fresh P196/Core/OuterCharge.olean must be produced only after a future explicit owner grant. No historical flat object is relabeled or restored.",
+    "historical_flat_acceptance": {
+      "root_reported_prefix": "90221ac",
+      "full_pin": "NOT_SUPPLIED_FOR_THIS_TASK",
+      "used_as_canonical_provider": false
+    }
+  },
+  "zero_provider_gate_assessment": {
+    "supported_by_unchanged_gate": true,
+    "reason": "Required status plus module_count=plan.accepted_module_count=0 and len(files)=2*0=0 pass; the file loop has no iterations. Runtime hashes, source checks and all three proof stages remain mandatory.",
+    "gate_modified": false
+  },
+  "unchanged_gate_semantics": {
+    "entry_argv": [
+      "python3",
+      "{P196_ROOT}/gate.py",
+      "--plan",
+      "{P196_ROOT}/PLAN.json",
+      "--start",
+      "0",
+      "--count",
+      "1",
+      "--attempt",
+      "v01",
+      "--cpu-index",
+      "0"
+    ],
+    "environment": {
+      "P196_ROOT": "ROOT_SELECTED_FRESH_DIRECTORY",
+      "LEAN_PATH": "{P196_ROOT}/objects:{lean.parent.parent}/lib/lean",
+      "LEAN_NUM_THREADS": "1",
+      "LEAN_ABORT_ON_PANIC": "1",
+      "PATH": "{lean.parent} plus inherited PATH"
+    },
+    "stage_argv": [
+      {
+        "stage": "strict-build",
+        "argv": [
+          "{LEAN}",
+          "-j1",
+          "-s131072",
+          "-Dprofiler=true",
+          "-Dprofiler.threshold=100",
+          "-o",
+          "{P196_ROOT}/objects/P196/Core/OuterCharge.olean",
+          "P196/Core/OuterCharge.lean"
+        ]
+      },
+      {
+        "stage": "official-same-object-replay",
+        "argv": [
+          "{CHECKER}",
+          "-v",
+          "P196.Core.OuterCharge"
+        ]
+      },
+      {
+        "stage": "imported-endpoint-audit",
+        "argv": [
+          "{LEAN}",
+          "-j1",
+          "-s131072",
+          "{P196_ROOT}/evidence/OuterCharge/v01/ImportedAudit.lean"
+        ]
+      }
+    ],
+    "cwd": "{P196_ROOT}/sources",
+    "per_stage_limits": {
+      "affinity_cpu_count": 1,
+      "affinity_selection": "sorted inherited allowed CPU set at --cpu-index0",
+      "RLIMIT_AS_bytes": 8589934592,
+      "RLIMIT_CPU_seconds": 1200,
+      "wall_seconds": 1260,
+      "RLIMIT_CORE": 0,
+      "RLIMIT_STACK": "NOT_SET_BY_ORIGINAL_GATE",
+      "warningAsError": "NOT_SET_BY_ORIGINAL_GATE",
+      "lean_stack_flag": "-s131072"
+    },
+    "source_options": [
+      "set_option maxRecDepth 100000",
+      "set_option maxHeartbeats 2000000"
+    ],
+    "same_object": "Hash new object after strict; assert identical SHA after official replay and again after imported audit.",
+    "axioms": {
+      "every_endpoint_record_required": true,
+      "permitted_upper_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "empty_set_permitted": true,
+      "all_three_axiom_names_required": false,
+      "actual_axiom_sets": "UNOBSERVED"
+    },
+    "full_types": "Exact expected contracts are supplied separately. The unchanged gate prints types but its Python acceptance condition checks axioms, not structural type equality; complete original-log type comparison remains mandatory in Root intake.",
+    "exclusive_original_evidence": "Fresh evidence/OuterCharge/v01 and canonical object must be absent. No --resume-build-from. Historical flat object cannot be renamed. No launch without Root grant.",
+    "completion_status": "PASS_STRICT_REPLAY_IMPORTED_AXIOMS only after all three original stages pass and every endpoint axiom set is allowed; Root still reviews full types."
+  },
+  "actual_restore_receipt_contract": {
+    "path": "{P196_ROOT}/RESTORE_RECEIPT.json",
+    "created_by_this_packet": false,
+    "required_fields_after_owner_checks": {
+      "status": "EXACT_ACCEPTED_SOURCE_OBJECT_PAIRS_RESTORED_NO_OLD_PROOF_REPEAT",
+      "module_count": 0,
+      "files": []
+    },
+    "preconditions": [
+      "Root explicit owner/route grant",
+      "Fresh distinct ROOT and empty research objects tree",
+      "Exact staged canonical source identity",
+      "Current exact Lean/checker and official Lean-library runtime binding"
+    ],
+    "note": "This is an empty-set research-provider receipt, not a claim that runtime dependencies are absent or already restored."
+  },
+  "historical_runtime": {
+    "binaries": {
+      "lean": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux/bin/lean",
+      "checker": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/checker_recovery/checker_git/.lake/build/bin/lean4checker",
+      "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+      "checker_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+    },
+    "qualification": {
+      "git_blob_sha": "a888daa629e348038114a0d4c62285bba1e6682f",
+      "bytes": 1512,
+      "sha256": "3bdf61b9da82a012217be6fd7b01b5224ce2712eefee197ad3de157a54d0f798"
+    },
+    "symlink_closure": {
+      "git_blob_sha": "122bcf765eebd0d48a150e479709a5e25260aa95",
+      "bytes": 1988,
+      "sha256": "1500503160726b1eb207172b961a977ef0e028acf33457a42446bd7aac259c29"
+    },
+    "full_historical_authority": {
+      "git_blob": "b8d756dad26068c38927dae57d8ba3c3a4245fe9",
+      "bytes": 47350,
+      "sha256": "4a0f11be6727cad760fd8de9d0974bb01dd8dbbbc5666ef29f74765485c4bf1e"
+    },
+    "current_owner_paths_bound": false,
+    "current_official_library_availability_checked": false
+  },
+  "execution_boundary": {
+    "owner": "Root",
+    "candidate_native_owner": "UNSELECTED; Root may coordinate Native964",
+    "owner_grant": false,
+    "canonical_source_native_status": "FIRST_CANONICAL_ENTRY_PENDING_NO_ENTRY_BY_THIS_PACKET",
+    "route_status": "HELD_PENDING_ROOT_OWNER_RUNTIME_AND_LAUNCH_BINDING",
+    "existing_host_status": "NOT_PROBED",
+    "runtime_paths": "Historical qualified paths retained as references only; current owner paths and exact official runtime closure remain to be bound. Any approved relocation receives a new plan hash.",
+    "root_path": "TO_BE_BOUND_BY_ROOT_AFTER_EXPLICIT_GRANT",
+    "attempt": "v01",
+    "resume_build_from": null,
+    "cpu_index": 0,
+    "original_A_B_status": "UNKNOWN_DO_NOT_REINVOKE",
+    "d1_coordination": "Separate unchanged d1 has Root conditional grant21296 to Native970 after frozen075; external entry UNOBSERVED. It is excluded from this plan.",
+    "gate_status_note": "The unchanged gate does not enforce this descriptive hold. Root must settle ownership/current runtime identity and create the real empty-provider receipt before calling it."
+  },
+  "exact_plan_derivative": {
+    "baseline_plan": {
+      "git_blob": "49d1d3150ef0ba21a0bfe7ad961f7ce731a09be7",
+      "bytes": 5178,
+      "sha256": "676008f6c2b86dace705930de421adab6eb9ef137f5bb19004e9f43f03b8724c"
+    },
+    "selected_plan": {
+      "git_blob": "b06b4c33474ba60610e70e3d224cec146c2e8870",
+      "bytes": 5844,
+      "sha256": "f1fb28dc8eb14979878e4533ba95683a56d1b526e6d37632a88e42326056f514"
+    },
+    "changed_fields": [
+      {
+        "field": "schema",
+        "before": "p196.frontier.growing-bulk-suffix-first-native.v1",
+        "after": "p196.frontier.core-outercharge-canonical-first-entry.v1"
+      },
+      {
+        "field": "status",
+        "before": "UNENTERED_HELD_FOR_NATIVE970_REPLY_AND_ROOT_GRANT",
+        "after": "HELD_SOURCE_CONTROL_ONLY_NO_NATIVE_OWNER_GRANT"
+      },
+      {
+        "field": "source_checkpoint_qualification",
+        "before": "Exact CP18 preservation commit supplied by Root. Selected ordinary source blob d1c99 has full readback; this source-only adaptation does not repeat a commit-tree or source/API audit.",
+        "after": "Root exact CP18 preservation authority; source f9c50 has independent ordinary full readback. No new tree read is claimed. Canonical staging relative path is specified for future first entry, not asserted as an independently observed CP18 tree path."
+      },
+      {
+        "field": "accepted_module_count",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "field": "modules",
+        "before": [
+          {
+            "module": "P196.NeutralNineCap.GrowingBulkSuffixTerminal",
+            "short": "GrowingBulkSuffixTerminal",
+            "relative": "P196/NeutralNineCap/GrowingBulkSuffixTerminal.lean",
+            "source_pin": {
+              "git_blob": "d1c99b400945145b692b39298fee8c1d12c53715",
+              "bytes": 7056,
+              "sha256": "d26e1aaef459ef0924d10d7327ee76c091ebe38b4ca18e4b7b9da41d4ccb7802"
+            },
+            "endpoints": [
+              "NeutralNineCap.GrowingBulkSuffixTerminal.actual_reverse_residual",
+              "NeutralNineCap.GrowingBulkSuffixTerminal.growing_double_reverse_residual",
+              "NeutralNineCap.GrowingBulkSuffixTerminal.growing_bulk_suffix_terminal_bounds",
+              "NeutralNineCap.GrowingBulkSuffixTerminal.growing_twelve_six_suffix_bounds",
+              "NeutralNineCap.GrowingBulkSuffixTerminal.growing_six_twelve_suffix_bounds"
+            ]
+          }
+        ],
+        "after": [
+          {
+            "module": "P196.Core.OuterCharge",
+            "short": "OuterCharge",
+            "relative": "P196/Core/OuterCharge.lean",
+            "source_pin": {
+              "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+              "bytes": 10321,
+              "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+            },
+            "endpoints": [
+              "P196.Agent3.Charge.sign_cases",
+              "P196.Agent3.Charge.sign_append",
+              "P196.Agent3.Charge.alt_append",
+              "P196.Agent3.Charge.sign_reverse",
+              "P196.Agent3.Charge.alt_reverse",
+              "P196.Agent3.Charge.sign_of_length",
+              "P196.Agent3.Charge.normalize_length",
+              "P196.Agent3.Charge.normalize_sign",
+              "P196.Agent3.Charge.normalize_carry",
+              "P196.Agent3.Charge.normalize_alt",
+              "P196.Agent3.Charge.alt_zip",
+              "P196.Agent3.Charge.charge_append_bulk",
+              "P196.Agent3.Charge.charge_trim",
+              "P196.Agent3.Charge.raw_zero_charge",
+              "P196.Agent3.Charge.raw_one_charge",
+              "P196.Agent3.Charge.step_charge_nonoverflow",
+              "P196.Agent3.Charge.step_charge_overflow",
+              "P196.Agent3.Charge.step_charge_preserves_zero"
+            ]
+          }
+        ]
+      },
+      {
+        "field": "accepted_restore_projection",
+        "before": {
+          "git_blob": "30b759666470c08f3c0676c11b5ef02c2e9a0302",
+          "bytes": 1460,
+          "sha256": "07e685130c4fe11c4eadf5038fd3675e70f58b64edbea8a4bc602c036ccaf65d"
+        },
+        "after": {
+          "git_blob": "3536d3c0f9df0432a0a77c71e0865d2517c8ded8",
+          "bytes": 987,
+          "sha256": "1945e15ed84912a4160425e90539bbeb44610553751f03740c40ff7802bd4410"
+        }
+      },
+      {
+        "field": "source_reviews",
+        "before": [
+          {
+            "git_blob": "ac6e0cb1c5b0a372f51a03aa29f3c7c4b3a44fb1",
+            "bytes": 20387,
+            "sha256": "e8aa4be883459dcb2f3ffd5a4fb2a4b7ec68a2236e6a47bf74aa2ecef870d3e5"
+          }
+        ],
+        "after": []
+      },
+      {
+        "field": "expected_imported_audit",
+        "before": {
+          "git_blob": "5c6fe9879c282b1c5a76f9123be73d4affcda522",
+          "bytes": 884,
+          "sha256": "d7e80b0bf438000470b68dc05cebbf020069136411a98053b5ad7b64f968d213"
+        },
+        "after": {
+          "git_blob": "fab17270812ea4b43dd511542d6328f19793c98b",
+          "bytes": 1647,
+          "sha256": "a9a983403c7333875aa64f2dfad85aa3408c1817777c72125143cc76f79fac4d"
+        }
+      },
+      {
+        "field": "entry",
+        "before": {
+          "owner": "Root",
+          "source_native_status": "UNENTERED",
+          "route_status": "HELD_PENDING_NATIVE970_REPLY_AND_ROOT_EXPLICIT_GRANT",
+          "external_inquiry": "Native970 capacity21275 covers ONLY d1 GrowingBulkSuffixTerminal, after its owned075. Inquiry only; no grant or launch.",
+          "existing_host_status": "NOT_PROBED_FOR_THIS_PACKET; prior runtime/paths are historical identity records",
+          "original_A_B_status": "UNKNOWN_DO_NOT_REINVOKE",
+          "attempt": "v01",
+          "resume_build_from": null,
+          "cpu_index": 0,
+          "root_path": "TO_BE_BOUND_BY_ROOT_AFTER_OWNER_GRANT",
+          "runtime_paths": "Historical exact paths retained as references only. Native970 paths and actual restore receipt remain unbound; any approved relocation receives a new plan hash with identical runtime/gate/source/resource identities.",
+          "gate_status_note": "The unchanged gate does not enforce this metadata status. Root must settle execution ownership and current restoration/runtime identity before calling it.",
+          "candidate_native_owner": "Native970",
+          "owner_grant": false
+        },
+        "after": {
+          "owner": "Root",
+          "candidate_native_owner": "UNSELECTED; Root may coordinate Native964",
+          "owner_grant": false,
+          "canonical_source_native_status": "FIRST_CANONICAL_ENTRY_PENDING_NO_ENTRY_BY_THIS_PACKET",
+          "route_status": "HELD_PENDING_ROOT_OWNER_RUNTIME_AND_LAUNCH_BINDING",
+          "existing_host_status": "NOT_PROBED",
+          "runtime_paths": "Historical qualified paths retained as references only; current owner paths and exact official runtime closure remain to be bound. Any approved relocation receives a new plan hash.",
+          "root_path": "TO_BE_BOUND_BY_ROOT_AFTER_EXPLICIT_GRANT",
+          "attempt": "v01",
+          "resume_build_from": null,
+          "cpu_index": 0,
+          "original_A_B_status": "UNKNOWN_DO_NOT_REINVOKE",
+          "d1_coordination": "Separate unchanged d1 has Root conditional grant21296 to Native970 after frozen075; external entry UNOBSERVED. It is excluded from this plan.",
+          "gate_status_note": "The unchanged gate does not enforce this descriptive hold. Root must settle ownership/current runtime identity and create the real empty-provider receipt before calling it."
+        }
+      },
+      {
+        "field": "scope",
+        "before": "Only unchanged d1c99 GrowingBulkSuffixTerminal and its five public endpoints. Exact accepted Foundation pair is copy-only. Neither cf3,075 nor UNKNOWN A/B targets are selected.",
+        "after": "Only canonical P196.Core.OuterCharge from unchanged f9c50 source,18 public theorem endpoints. Zero research providers; no Foundation. Historical flat OuterCharge source/proof acceptance stays separate and its object is not relabeled. No d1/cf3/075/A/B target selected."
+      },
+      {
+        "field": "source_authority",
+        "before": {
+          "git_blob": "beef4cb773cc75d81c57a056f596734fae8f45b3",
+          "bytes": 100727,
+          "sha256": "6f670cd58976e4b01cfa612ac4ae6a8894ab6c08b541df0fd91108773a90c5ac"
+        },
+        "after": {
+          "kind": "UNCHANGED_ORIGINAL_SOURCE_IDENTITY_AND_ROOT_CANONICAL_PLACEMENT_TASK",
+          "source": {
+            "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+            "bytes": 10321,
+            "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+          },
+          "complete_text_authority": {
+            "git_blob": "2c7791b6948a653bc38bea1c571dd0db139e61ff",
+            "bytes": 364036,
+            "sha256": "16ad7fc75ec7de9db0eff68b1a6a1b765f6a2e2cda1ff46a4c1fd1ee40caa538"
+          },
+          "ordinary_source_full_readback_verified": true,
+          "historical_flat_acceptance_root_prefix": "90221ac",
+          "historical_flat_is_not_canonical_admission": true,
+          "mathematical_source_changes": 0
+        }
+      },
+      {
+        "field": "expected_imported_types",
+        "before": {
+          "git_blob": "cb4fcc9682ec79efd7f66ff8035d19b5f07d5acc",
+          "bytes": 7624,
+          "sha256": "2ec586b6eb6aa429a874577331233fda956309b01e33e056aa94b4340d952fa9"
+        },
+        "after": {
+          "git_blob": "46d13e479df579cd9de4477c56e4d96c4455ee6d",
+          "bytes": 18830,
+          "sha256": "7b3bc21b04ab4d59b38dbd0c053e17cc62c6bdb96c9251cb94fa0da3742e241d"
+        }
+      }
+    ],
+    "added_fields": [],
+    "removed_fields": [
+      {
+        "field": "accepted_restore_parent",
+        "before": {
+          "git_blob": "951342597e9094ca00f109831c720f7929cf6fe4",
+          "bytes": 21344,
+          "sha256": "c4913e4ce04c8a5ef2f26f201fa81decdd7fbeecf57a24293b307ba602828e0e"
+        }
+      }
+    ],
+    "whole_inverse_exact": true,
+    "gate_bytes_changed": 0,
+    "source_bytes_changed": 0,
+    "resource_limit_changes": 0,
+    "runtime_binary_identity_changes": 0
+  },
+  "historical_acceptance_qualification": {
+    "unchanged_namespace": "P196.Agent3.Charge",
+    "checker_module": "P196.Core.OuterCharge",
+    "historical_flat_acceptance_root_prefix": "90221ac",
+    "old_object_relabel": false,
+    "old_object_used": false,
+    "old_native_replayed": false
+  },
+  "separate_d1_coordination_and_inherited_axiom_metadata_correction": {
+    "name": "GrowingBulkSuffixTerminalCoordinationPolicyAddendum01.json",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/d1_native970_entrance/GrowingBulkSuffixTerminalCoordinationPolicyAddendum01.json",
+    "pin": {
+      "git_blob": "928ac63f6c8092c04c6257ec0dd22de84279bbeb",
+      "bytes": 3665,
+      "sha256": "9516da1cee531350af1f50bc4e91c2b9410154cf863c8c114c680f93b5972ecc"
+    },
+    "full_readback_verified": true
+  },
+  "checks": [
+    {
+      "id": "source_exact_root_pin",
+      "pass": true,
+      "evidence": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      }
+    },
+    {
+      "id": "source_full_ordinary_readback",
+      "pass": true,
+      "evidence": true
+    },
+    {
+      "id": "sole_standard_Lean_import",
+      "pass": true,
+      "evidence": [
+        "Lean"
+      ]
+    },
+    {
+      "id": "canonical_module_and_relative",
+      "pass": true,
+      "evidence": "P196.Core.OuterCharge"
+    },
+    {
+      "id": "original_namespace_unchanged",
+      "pass": true,
+      "evidence": "P196.Agent3.Charge"
+    },
+    {
+      "id": "all18_public_theorems_selected",
+      "pass": true,
+      "evidence": [
+        "sign_cases",
+        "sign_append",
+        "alt_append",
+        "sign_reverse",
+        "alt_reverse",
+        "sign_of_length",
+        "normalize_length",
+        "normalize_sign",
+        "normalize_carry",
+        "normalize_alt",
+        "alt_zip",
+        "charge_append_bulk",
+        "charge_trim",
+        "raw_zero_charge",
+        "raw_one_charge",
+        "step_charge_nonoverflow",
+        "step_charge_overflow",
+        "step_charge_preserves_zero"
+      ]
+    },
+    {
+      "id": "full_type_sign_cases",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "44fb6910ab62cb7299013b1f9d407db0e9f9c2e3",
+          "bytes": 62,
+          "sha256": "927c0efd9639f0fc9ed344ea405a6597fed8a68d785a9d3ab5aa550ce63779a4"
+        },
+        "type": {
+          "git_blob": "96e55e4cf69aca6d147707c05616891f3033551d",
+          "bytes": 46,
+          "sha256": "2677e8e4b8f442419addbf0ee27b42a462b991e6fa64074b424fcf322ba05b73"
+        }
+      }
+    },
+    {
+      "id": "full_type_sign_append",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "99ddc7485c9e6098eec153abdc621d502232eb49",
+          "bytes": 70,
+          "sha256": "33891ee7360d0b1852b0f40d2c0f55b238c160e5acf81973aefda82262a47753"
+        },
+        "type": {
+          "git_blob": "eb92dff7a874535228100ab83546a69d93c670e9",
+          "bytes": 53,
+          "sha256": "304183f055906b47b21cf41637cd2d27d59899bc6eab9fbf2a7867fb371b599e"
+        }
+      }
+    },
+    {
+      "id": "full_type_alt_append",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "def96acd271bd7d38d60ff2cead947f276e90b68",
+          "bytes": 75,
+          "sha256": "e31f497d3f813d9619c00e38450d3aa0e88a9e71a5ff6ef3dd60662cc15bec98"
+        },
+        "type": {
+          "git_blob": "5895f22a144d80f1e96ca88671fd15ae3d4e5528",
+          "bytes": 59,
+          "sha256": "bf43c8ac5a7babb86b7a8df4e91e3fdb36686da4d5669c5ae8bc62664439850e"
+        }
+      }
+    },
+    {
+      "id": "full_type_sign_reverse",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "3f5a7f96ed66107448fcc619ff05b61c0b3acde2",
+          "bytes": 61,
+          "sha256": "91fb598c1e5d06b5abe26d1405a1d64449c3b64c76be5275e10e45e9977003b3"
+        },
+        "type": {
+          "git_blob": "304e0e4b6f9c510d993cc234616d8cd0ca17e4a8",
+          "bytes": 43,
+          "sha256": "164c9ec27846d1845f2df81dfcf00168dd675d2bd619dbf38f086b2477de1da5"
+        }
+      }
+    },
+    {
+      "id": "full_type_alt_reverse",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "4098bd6080bc8240b874eee03754cd7fdf474b31",
+          "bytes": 68,
+          "sha256": "a6c7a0d2b144ecf59a0a4bc92e36981ed9b5b4ea03a12131652ddfeeae419c3c"
+        },
+        "type": {
+          "git_blob": "518e7f42a15cee2252d6be59d7082ea2d24da76b",
+          "bytes": 51,
+          "sha256": "5fd486953c900f3877ba32d877bf457478f05beccaa1cb055ee5e39cdc67501c"
+        }
+      }
+    },
+    {
+      "id": "full_type_sign_of_length",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "0a79bdab94c7cda7392ea62d02774650f4d8771b",
+          "bytes": 83,
+          "sha256": "faea753de705555c0ce0c1536c7eab1b642bf9d74d7912fb583974427aaf89da"
+        },
+        "type": {
+          "git_blob": "ba132c894410eddec8ac9867024ce74fe75b67d8",
+          "bytes": 63,
+          "sha256": "fa7d2d9a015737faab85757bd7da43775a1e2bc108544bd8f8a9be4578f20e54"
+        }
+      }
+    },
+    {
+      "id": "full_type_normalize_length",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "203252dac1cd2a1adab2a7081db9f39b7b03e4b8",
+          "bytes": 87,
+          "sha256": "6f07528095a90dfd50d81cb77b1747709eac973d32e5de151a646ae8af4cd2f7"
+        },
+        "type": {
+          "git_blob": "6741a5ffe373c5db2973a91bcb59540720dabafe",
+          "bytes": 65,
+          "sha256": "2ad0bb8eecf36b641aa3772c5fcef519a2fff207188ca645d4258d50db2df40d"
+        }
+      }
+    },
+    {
+      "id": "full_type_normalize_sign",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "7ff3ad058652a69f817fd4b71dd16854f67c5541",
+          "bytes": 81,
+          "sha256": "f45631e01d4b675727325433480fc254bfd0364ee3d05f2426fa871f71ebdaeb"
+        },
+        "type": {
+          "git_blob": "40bac9bf2bfdd16fda69499ad687b94e7b00a934",
+          "bytes": 61,
+          "sha256": "a46be784403c814d4539fd9e50541fa9fac6a2639c08f66a1e542a4c78055c8a"
+        }
+      }
+    },
+    {
+      "id": "full_type_normalize_carry",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "56d0d72d149d3b27ba2d1653625bfa6e0e0501ad",
+          "bytes": 122,
+          "sha256": "76109fc68b5f789be0256cbf7227916e3ff09f44f719d8684717b4fde6827931"
+        },
+        "type": {
+          "git_blob": "a4da2ca48ab3635dda7cfccf0a97c3171b6cd246",
+          "bytes": 101,
+          "sha256": "390520ceecb026d53bc13b60edc0cbd58eb052aa198e29084d0c54c106b05e6f"
+        }
+      }
+    },
+    {
+      "id": "full_type_normalize_alt",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "9e6dec494e6420a905879757b0bcc49496abd45c",
+          "bytes": 142,
+          "sha256": "22edbc63d29ceaa97b698bc2a1e6e4a96d2bffb193f38c2b8cc990aea9cc8492"
+        },
+        "type": {
+          "git_blob": "330d7dfc379164a740c1be379f2bca1858ffb787",
+          "bytes": 119,
+          "sha256": "e0294dc9e17a04653fbfc0499b08695da80796f095f6e77e0f2fc4c5d73450e0"
+        }
+      }
+    },
+    {
+      "id": "full_type_alt_zip",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "d38c4b254b1a7a9905698c0cabe535a44515a09d",
+          "bytes": 122,
+          "sha256": "d82581331b6cd60c8750b2b68f0963b81ad46d6470497c826ae4442e6e18e3ae"
+        },
+        "type": {
+          "git_blob": "d4571c4e231222f5851015f3e5efe2d1f57b3081",
+          "bytes": 105,
+          "sha256": "9aae7c2c29cafe30b5aed39336e74fcf50dc48100654f2bbdaee1729c283ff51"
+        }
+      }
+    },
+    {
+      "id": "full_type_charge_append_bulk",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "01aaecfa1211fef78c624bca75957e1982427257",
+          "bytes": 86,
+          "sha256": "18e65b4cfeb721240f905a72c3a08cfc3fe14c8bab4722c6a489ca4e7b6b2c5e"
+        },
+        "type": {
+          "git_blob": "f166752ab809c5affc1ea2365874cb424ac7123d",
+          "bytes": 62,
+          "sha256": "d79466fdd7db5820f3a9aeb4af436e6aeaae9e01d91e3735823fed00f3398b76"
+        }
+      }
+    },
+    {
+      "id": "full_type_charge_trim",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "4d79d0ac8dbb217f5bce13f052193d39f7261dd4",
+          "bytes": 79,
+          "sha256": "eb3a7ec16834448c2f0a0af7713fe1a5caf2661b06e8f3e59e0680fedccbd1d9"
+        },
+        "type": {
+          "git_blob": "1182627fc302c3af45133bb4ece73510ea461db6",
+          "bytes": 62,
+          "sha256": "5c4b6aa2e15218ac07bcfc3125304c2ce1c10e7cb5616adf038e65f3e17c540e"
+        }
+      }
+    },
+    {
+      "id": "full_type_raw_zero_charge",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "9e38f356d61ec7e436f10b554e18916a0ec4f208",
+          "bytes": 186,
+          "sha256": "70c7502a170c8938cd204a31c5fcbb8cac673347d89d9e6bbd501471adb6c46c"
+        },
+        "type": {
+          "git_blob": "1fbd3d3bc64c5caf411956b7436d9cf125a86775",
+          "bytes": 161,
+          "sha256": "736fd36463b77a9ad3c1373b2e332bcbef7736c48d2179d6a5413882640d76bc"
+        }
+      }
+    },
+    {
+      "id": "full_type_raw_one_charge",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "4c4f9852af0848301a1a4559e78c37efb134bc11",
+          "bytes": 165,
+          "sha256": "effad23825d7c5f20dae84576745dedbdbc2d0f16d7912a9fd84a67dbf2d8726"
+        },
+        "type": {
+          "git_blob": "475d32f9444017605636b4ed32dd75474426221e",
+          "bytes": 141,
+          "sha256": "ed83354e8c321567710b79d0d096b83a704a2a98f26f0dfb14d9a61a84fe1cae"
+        }
+      }
+    },
+    {
+      "id": "full_type_step_charge_nonoverflow",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "b3ef5192b99fa89abb74861d53c2ebf9964e31fa",
+          "bytes": 240,
+          "sha256": "fa99d434cc72762246a96b6c8de384d569bfa421f41faa37533e3556af7a8b4d"
+        },
+        "type": {
+          "git_blob": "406497070db8539b09af4a4eebbbd5cd6c05d495",
+          "bytes": 207,
+          "sha256": "9d25702f093ad0d024d3fca02e301e0ef1c71876fd84d40672790395193fc6c1"
+        }
+      }
+    },
+    {
+      "id": "full_type_step_charge_overflow",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "ac35f7277138146d3e50e983a9f2584fb6ceeaeb",
+          "bytes": 218,
+          "sha256": "c2fec6e1ac442e85bcfbb9081cc965c83724e1034b4756b40605b4a3984af47a"
+        },
+        "type": {
+          "git_blob": "5da8486fc238d5332a11bf27aefa1732c09d8ad0",
+          "bytes": 188,
+          "sha256": "cbe1f1a8b110d29a555c2bb06d450df48773e97e7824262e925ffd576e47ddc0"
+        }
+      }
+    },
+    {
+      "id": "full_type_step_charge_preserves_zero",
+      "pass": true,
+      "evidence": {
+        "header": {
+          "git_blob": "a090fa39f5d0ae87f13eb5aded5e4cd379585ddb",
+          "bytes": 220,
+          "sha256": "a222d2becb6f6fc334d775044d50cb0abf7c46ae0d26802278b90e2a76e97072"
+        },
+        "type": {
+          "git_blob": "1daf75ef458262abc479bab75c2423a82689b5d0",
+          "bytes": 184,
+          "sha256": "8e65d70842973f42edbd44dfc01d7d7e0026308ee848b3e79158dddb742c7d6f"
+        }
+      }
+    },
+    {
+      "id": "gate_byte_identical",
+      "pass": true,
+      "evidence": {
+        "git_blob": "3bdff07b64b33662da2bb5067215b6c1129c69ce",
+        "bytes": 8772,
+        "sha256": "56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b"
+      }
+    },
+    {
+      "id": "artifact_identity_gate.py",
+      "pass": true,
+      "evidence": {
+        "git_blob": "3bdff07b64b33662da2bb5067215b6c1129c69ce",
+        "bytes": 8772,
+        "sha256": "56844ec578f64476e6f5b92a9bd61f8b5a1581b7dde06f610d614df577722d8b"
+      }
+    },
+    {
+      "id": "artifact_identity_EMPTY_RESEARCH_PROVIDER_PROJECTION.json",
+      "pass": true,
+      "evidence": {
+        "git_blob": "3536d3c0f9df0432a0a77c71e0865d2517c8ded8",
+        "bytes": 987,
+        "sha256": "1945e15ed84912a4160425e90539bbeb44610553751f03740c40ff7802bd4410"
+      }
+    },
+    {
+      "id": "artifact_identity_ExpectedImportedAudit.lean",
+      "pass": true,
+      "evidence": {
+        "git_blob": "fab17270812ea4b43dd511542d6328f19793c98b",
+        "bytes": 1647,
+        "sha256": "a9a983403c7333875aa64f2dfad85aa3408c1817777c72125143cc76f79fac4d"
+      }
+    },
+    {
+      "id": "artifact_identity_ExpectedImportedTypes.json",
+      "pass": true,
+      "evidence": {
+        "git_blob": "46d13e479df579cd9de4477c56e4d96c4455ee6d",
+        "bytes": 18830,
+        "sha256": "7b3bc21b04ab4d59b38dbd0c053e17cc62c6bdb96c9251cb94fa0da3742e241d"
+      }
+    },
+    {
+      "id": "artifact_identity_PLAN.json",
+      "pass": true,
+      "evidence": {
+        "git_blob": "b06b4c33474ba60610e70e3d224cec146c2e8870",
+        "bytes": 5844,
+        "sha256": "f1fb28dc8eb14979878e4533ba95683a56d1b526e6d37632a88e42326056f514"
+      }
+    },
+    {
+      "id": "artifact_identity_CUSTODY.json",
+      "pass": true,
+      "evidence": {
+        "git_blob": "8f206836f022eefa2c697674e0266ded511dd132",
+        "bytes": 6835,
+        "sha256": "16a12762b0014b7531af7c7b8bb1c82741e32698dcfaad0c037d57e97c186b34"
+      }
+    },
+    {
+      "id": "empty_projection_counts",
+      "pass": true,
+      "evidence": {
+        "git_blob": "3536d3c0f9df0432a0a77c71e0865d2517c8ded8",
+        "bytes": 987,
+        "sha256": "1945e15ed84912a4160425e90539bbeb44610553751f03740c40ff7802bd4410"
+      }
+    },
+    {
+      "id": "exact_gate_empty_preflight",
+      "pass": true,
+      "evidence": {
+        "git_blob": "4f0a89a8dc7f3678034b01d9cc76f56529a6e740",
+        "bytes": 347,
+        "sha256": "4206692469e375e37bab5274a8831486cb997cfc0f3480059d9916bf922fa93e"
+      }
+    },
+    {
+      "id": "empty_receipt_not_created",
+      "pass": true,
+      "evidence": true
+    },
+    {
+      "id": "no_Foundation_or_research_provider",
+      "pass": true,
+      "evidence": true
+    },
+    {
+      "id": "all18_audit_exact_gate_emission",
+      "pass": true,
+      "evidence": {
+        "git_blob": "fab17270812ea4b43dd511542d6328f19793c98b",
+        "bytes": 1647,
+        "sha256": "a9a983403c7333875aa64f2dfad85aa3408c1817777c72125143cc76f79fac4d"
+      }
+    },
+    {
+      "id": "empty_axiom_set_supported",
+      "pass": true,
+      "evidence": {
+        "git_blob": "56f0eacf501b3a9e16187b75bb5cf13b7dd0d0ed",
+        "bytes": 409,
+        "sha256": "dd17af7a336273aeb9969edefa4e47b25441a6a1dfbaa672a9847cf55428b3ff"
+      }
+    },
+    {
+      "id": "types_and_axioms_not_prefilled_as_observed",
+      "pass": true,
+      "evidence": true
+    },
+    {
+      "id": "runtime_identity_unchanged_historical",
+      "pass": true,
+      "evidence": {
+        "lean": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/official/lean-4.19.0-linux/bin/lean",
+        "checker": "/workspace/library-files/p196-root94-runtime-recovery-5c8c105226cc/checker_recovery/checker_git/.lake/build/bin/lean4checker",
+        "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+      }
+    },
+    {
+      "id": "unchanged_resource_and_axiom_limits",
+      "pass": true,
+      "evidence": {
+        "proof_threads": 1,
+        "proof_cpus": 1,
+        "address_space_bytes": 8589934592,
+        "cpu_seconds": 1200,
+        "wall_seconds": 1260
+      }
+    },
+    {
+      "id": "original_three_stage_order",
+      "pass": true,
+      "evidence": true
+    },
+    {
+      "id": "canonical_checker_and_object_paths",
+      "pass": true,
+      "evidence": [
+        {
+          "stage": "strict-build",
+          "argv": [
+            "{LEAN}",
+            "-j1",
+            "-s131072",
+            "-Dprofiler=true",
+            "-Dprofiler.threshold=100",
+            "-o",
+            "{P196_ROOT}/objects/P196/Core/OuterCharge.olean",
+            "P196/Core/OuterCharge.lean"
+          ]
+        },
+        {
+          "stage": "official-same-object-replay",
+          "argv": [
+            "{CHECKER}",
+            "-v",
+            "P196.Core.OuterCharge"
+          ]
+        },
+        {
+          "stage": "imported-endpoint-audit",
+          "argv": [
+            "{LEAN}",
+            "-j1",
+            "-s131072",
+            "{P196_ROOT}/evidence/OuterCharge/v01/ImportedAudit.lean"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unchanged_lean_flags",
+      "pass": true,
+      "evidence": true
+    },
+    {
+      "id": "unchanged_source_options",
+      "pass": true,
+      "evidence": [
+        "set_option maxRecDepth 100000",
+        "set_option maxHeartbeats 2000000"
+      ]
+    },
+    {
+      "id": "gate_source_denial_checks_pass_statically",
+      "pass": true,
+      "evidence": true
+    },
+    {
+      "id": "whole_plan_inverse_exact",
+      "pass": true,
+      "evidence": {
+        "changed": [
+          "schema",
+          "status",
+          "source_checkpoint_qualification",
+          "accepted_module_count",
+          "modules",
+          "accepted_restore_projection",
+          "source_reviews",
+          "expected_imported_audit",
+          "entry",
+          "scope",
+          "source_authority",
+          "expected_imported_types"
+        ],
+        "removed": [
+          "accepted_restore_parent"
+        ]
+      }
+    },
+    {
+      "id": "CP18_Root_source_binding",
+      "pass": true,
+      "evidence": "Root exact CP18 preservation authority; source f9c50 has independent ordinary full readback. No new tree read is claimed. Canonical staging relative path is specified for future first entry, not asserted as an independently observed CP18 tree path."
+    },
+    {
+      "id": "historical_flat_object_separate",
+      "pass": true,
+      "evidence": true
+    },
+    {
+      "id": "owner_runtime_launch_held",
+      "pass": true,
+      "evidence": {
+        "owner": "Root",
+        "candidate_native_owner": "UNSELECTED; Root may coordinate Native964",
+        "owner_grant": false,
+        "canonical_source_native_status": "FIRST_CANONICAL_ENTRY_PENDING_NO_ENTRY_BY_THIS_PACKET",
+        "route_status": "HELD_PENDING_ROOT_OWNER_RUNTIME_AND_LAUNCH_BINDING",
+        "existing_host_status": "NOT_PROBED",
+        "runtime_paths": "Historical qualified paths retained as references only; current owner paths and exact official runtime closure remain to be bound. Any approved relocation receives a new plan hash.",
+        "root_path": "TO_BE_BOUND_BY_ROOT_AFTER_EXPLICIT_GRANT",
+        "attempt": "v01",
+        "resume_build_from": null,
+        "cpu_index": 0,
+        "original_A_B_status": "UNKNOWN_DO_NOT_REINVOKE",
+        "d1_coordination": "Separate unchanged d1 has Root conditional grant21296 to Native970 after frozen075; external entry UNOBSERVED. It is excluded from this plan.",
+        "gate_status_note": "The unchanged gate does not enforce this descriptive hold. Root must settle ownership/current runtime identity and create the real empty-provider receipt before calling it."
+      }
+    },
+    {
+      "id": "no_resume_no_overlap",
+      "pass": true,
+      "evidence": true
+    },
+    {
+      "id": "unknown_A_B_and_conditional_d1_separate",
+      "pass": true,
+      "evidence": true
+    },
+    {
+      "id": "no_actual_native_or_binary_operations",
+      "pass": true,
+      "evidence": {
+        "host_calls": 0,
+        "binary_reads": 0,
+        "native_invocations": 0,
+        "research_provider_restorations": 0,
+        "accepted_provider_rebuilds": 0,
+        "original_requests": 0,
+        "branch_ref_workflow_mutations": 0
+      }
+    }
+  ],
+  "check_count": 52,
+  "failed": [],
+  "operations": {
+    "ordinary_text_only": true,
+    "native_invocations": 0,
+    "accepted_provider_compile": 0,
+    "accepted_provider_replay": 0,
+    "canonical_object_created": 0,
+    "research_provider_reads": 0,
+    "binary_acquisition": 0,
+    "host_calls": 0,
+    "original_artifact_requests": 0,
+    "branch_ref_workflow_mutations": 0
+  },
+  "readiness": "The unchanged Gate02 supports zero research providers. Exact original source imports only Lean. All18 public theorem types and their original imported-audit commands are fixed. This is a canonical dependency-placement entrance; historical flat OuterCharge acceptance is not relabeled as a canonical provider. Runtime, owner, real empty-provider receipt and launch remain held for Root.",
+  "source_interface_review_scope": "No new mathematics or supplier proof review was performed. The complete original theorem declarations were bound to exact source regions and expected future imported types; no actual compiled type or axiom result is asserted.",
+  "P196": {
+    "actual196_claim": false,
+    "new_native_acceptance_credit": 0
+  }
+}

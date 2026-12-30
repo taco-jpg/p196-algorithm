@@ -1,0 +1,507 @@
+{
+  "schema": "p196.flat-stock-exhaustion-center.independent-peer.v1",
+  "status": "CLOSED_SOURCE_API_REVIEW_NO_NATIVE_ACCEPTANCE",
+  "subject": {
+    "module": "P196.NeutralNineCap.FlatStockExhaustionCenter",
+    "source": {
+      "git_blob": "f0d69ccc8fc9abe8a690a5dfcc67f359b840d197",
+      "bytes": 7791,
+      "sha256": "1f9f0ae112906dfa55e0d9669d248036ee40051ef1be137db291ab826c930db0"
+    },
+    "author": {
+      "git_blob": "e508f113e37ab4900c8501284983e9b93f6b6d91",
+      "bytes": 29889,
+      "sha256": "4325e1e5e97a36b826825bfaf6fbfe186b21faeb54dbb723b8f2ee4f5d0bb48a"
+    },
+    "canonical_import": "P196.NeutralNineCap.Foundation",
+    "native_status": "UNENTERED"
+  },
+  "complete_source": "import P196.NeutralNineCap.Foundation\n\n/-! Exact original two-step center values at a flat boundary mismatch.\nThe hypotheses describe the two- or three-cell source window and the\nSAME actual clocks 0,1. Connecting a cap-length exhaustion event to this\nboundary mismatch is a separate interface. No later regeneration or\nactual196 conclusion is asserted. -/\nnamespace NeutralNineCap.FlatStockExhaustionCenter\nopen DecimalDigits FoldedDecimal\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\n/-- A flat mismatch at a two-cell source stock produces the equal\n13/13 or 5/5 middle pair. The following original growing step has odd\ncenter8 or10, irrespective of the other inward carries. -/\ntheorem two_cell_flat_mismatch_then_growth\n    (k : Nat) (q : Nat→Nat) (c : Nat)\n    (hAd : Admissible (2*k+2) q) (hc : c=6 ∨ c=12)\n    (hcell : q k=c)\n    (hflat : carry q (2*k+2)=0)\n    (hbad : carry q k≠c/10)\n    (hgrow : carry (nextColumns q (2*k+2)) (2*k+2)=1) :\n    let Q:=nextColumns q (2*k+2)\n    let R:=nextColumns Q (2*k+2)\n    nextWidth q (2*k+2)=2*k+2 ∧\n    nextWidth Q (2*k+2)=2*k+3 ∧\n    ((c=6 ∧ Q k=13 ∧ Q (k+1)=13 ∧ R (k+1)=8) ∨\n     (c=12 ∧ Q k=5 ∧ Q (k+1)=5 ∧ R (k+1)=10)) := by\n  let Q:=nextColumns q (2*k+2)\n  let R:=nextColumns Q (2*k+2)\n  change nextWidth q (2*k+2)=2*k+2 ∧\n    nextWidth Q (2*k+2)=2*k+3 ∧\n    ((c=6 ∧ Q k=13 ∧ Q (k+1)=13 ∧ R (k+1)=8) ∨\n     (c=12 ∧ Q k=5 ∧ Q (k+1)=5 ∧ R (k+1)=10))\n  have he:=carry_bounded q (2*k+2) hAd.2.2.1 k (by omega)\n  have hm:=(odd_center_carry q k)\n  rw [show 2*k+1-k=k+1 by omega,hcell] at hm\n  have hreset : carry q (k+1)=c/10 := by\n    rcases hc with rfl|rfl <;> omega\n  have hwidth : nextWidth q (2*k+2)=2*k+2 := by\n    simp [nextWidth,hflat]\n  have hwidthQ : nextWidth Q (2*k+2)=2*k+3 := by\n    change nextWidth (nextColumns q (2*k+2)) (2*k+2)=2*k+3\n    simp [nextWidth,hgrow]\n  have hAQ : Admissible (2*k+2) Q := by\n    simpa only [hwidth] using NormalizationBridge.admissible_next q (2*k+2) hAd\n  have hpair : Q (k+1)=Q k := by\n    have h:=hAQ.2.2.2.1 k (by omega)\n    rw [show 2*k+2-1-k=k+1 by omega] at h\n    exact h.symm\n  have hQ : Q k=(c+carry q k)%10+(c+c/10)%10 := by\n    have h:=folded_emission_no_overflow q (2*k+2) k (by omega)\n      hAd.2.2.2.1 hflat\n    simpa only [show 2*k+2-1-k=k+1 by omega,hcell,hreset] using h\n  have hQcarry:=carry_bounded Q (2*k+2) hAQ.2.2.1 k (by omega)\n  have hg : carry Q (2*(k+1))=1 := by\n    simpa only [show 2*(k+1)=2*k+2 by omega] using hgrow\n  have hR:=even_center_overflow Q (k+1) hg\n  rw [show 2*(k+1)=2*k+2 by omega] at hR\n  have hRformula : R (k+1)=2*((Q (k+1)+carry Q (k+1))%10) := by\n    simpa only [extended,if_pos (show k+1<2*k+2 by omega),output] using hR\n  refine ⟨hwidth,hwidthQ,?_⟩\n  rcases hc with rfl|rfl\n  · have hQk : Q k=13 := by omega\n    have hQk1 : Q (k+1)=13 := hpair.trans hQk\n    have hcarry : carry Q (k+1)=1 := by\n      change (Q k+carry Q k)/10=1\n      rw [hQk]\n      omega\n    have hr : R (k+1)=8 := by\n      simpa only [hQk1,hcarry] using hRformula\n    exact Or.inl ⟨rfl,hQk,hQk1,hr⟩\n  · have hQk : Q k=5 := by omega\n    have hQk1 : Q (k+1)=5 := hpair.trans hQk\n    have hcarry : carry Q (k+1)=0 := by\n      change (Q k+carry Q k)/10=0\n      rw [hQk]\n      omega\n    have hr : R (k+1)=10 := by\n      simpa only [hQk1,hcarry] using hRformula\n    exact Or.inr ⟨rfl,hQk,hQk1,hr⟩\n\n/-- A flat mismatch at a three-cell source stock leaves one central\n12 or6, between equal13 or5. The following original growing step has\nequal central pair7 or11. The actual center carries are derived. -/\ntheorem three_cell_flat_mismatch_then_growth\n    (k : Nat) (q : Nat→Nat) (c : Nat)\n    (hAd : Admissible (2*k+3) q) (hc : c=6 ∨ c=12)\n    (hcell : q k=c) (hcenter : q (k+1)=c)\n    (hflat : carry q (2*k+3)=0)\n    (hbad : carry q k≠c/10)\n    (hgrow : carry (nextColumns q (2*k+3)) (2*k+3)=1) :\n    let Q:=nextColumns q (2*k+3)\n    let R:=nextColumns Q (2*k+3)\n    nextWidth q (2*k+3)=2*k+3 ∧\n    nextWidth Q (2*k+3)=2*k+4 ∧\n    ((c=6 ∧ Q k=13 ∧ Q (k+1)=12 ∧ Q (k+2)=13 ∧\n       R (k+1)=7 ∧ R (k+2)=7) ∨\n     (c=12 ∧ Q k=5 ∧ Q (k+1)=6 ∧ Q (k+2)=5 ∧\n       R (k+1)=11 ∧ R (k+2)=11)) := by\n  let Q:=nextColumns q (2*k+3)\n  let R:=nextColumns Q (2*k+3)\n  change nextWidth q (2*k+3)=2*k+3 ∧\n    nextWidth Q (2*k+3)=2*k+4 ∧\n    ((c=6 ∧ Q k=13 ∧ Q (k+1)=12 ∧ Q (k+2)=13 ∧\n       R (k+1)=7 ∧ R (k+2)=7) ∨\n     (c=12 ∧ Q k=5 ∧ Q (k+1)=6 ∧ Q (k+2)=5 ∧\n       R (k+1)=11 ∧ R (k+2)=11))\n  have he:=carry_bounded q (2*k+3) hAd.2.2.1 k (by omega)\n  have hm:=odd_center_carry q k\n  rw [show 2*k+1-k=k+1 by omega,hcell] at hm\n  have hreset : carry q (k+1)=c/10 := by\n    rcases hc with rfl|rfl <;> omega\n  have hm2:=odd_center_carry q (k+1)\n  rw [show 2*(k+1)+1-(k+1)=k+2 by omega,hcenter,hreset] at hm2\n  have hreset2 : carry q (k+2)=c/10 := by\n    rcases hc with rfl|rfl <;> exact hm2\n  have hwidth : nextWidth q (2*k+3)=2*k+3 := by\n    simp [nextWidth,hflat]\n  have hwidthQ : nextWidth Q (2*k+3)=2*k+4 := by\n    change nextWidth (nextColumns q (2*k+3)) (2*k+3)=2*k+4\n    simp [nextWidth,hgrow]\n  have hAQ : Admissible (2*k+3) Q := by\n    simpa only [hwidth] using NormalizationBridge.admissible_next q (2*k+3) hAd\n  have hpairQ : Q (k+2)=Q k := by\n    have h:=hAQ.2.2.2.1 k (by omega)\n    rw [show 2*k+3-1-k=k+2 by omega] at h\n    exact h.symm\n  have hQ : Q k=(c+carry q k)%10+(c+c/10)%10 := by\n    have h:=folded_emission_no_overflow q (2*k+3) k (by omega)\n      hAd.2.2.2.1 hflat\n    simpa only [show 2*k+3-1-k=k+2 by omega,hcell,hreset2] using h\n  have hf : carry q (2*(k+1)+1)=0 := by\n    simpa only [show 2*(k+1)+1=2*k+3 by omega] using hflat\n  have hQmid : Q (k+1)=2*((c+c/10)%10) := by\n    have h:=odd_center_no_overflow q (k+1) hf\n    simpa only [show 2*(k+1)+1=2*k+3 by omega,hcenter,hreset] using h\n  have hQcarry:=carry_bounded Q (2*k+3) hAQ.2.2.1 k (by omega)\n  have hg : carry Q (2*(k+1)+1)=1 := by\n    simpa only [show 2*(k+1)+1=2*k+3 by omega] using hgrow\n  have hR:=odd_center_overflow Q (k+1) hg\n  rw [show 2*(k+1)+1=2*k+3 by omega,\n    show k+1+1=k+2 by omega] at hR\n  have hRformula : R (k+1)=\n      (Q (k+1)+carry Q (k+1))%10+\n      (Q (k+2)+carry Q (k+2))%10 := by\n    simpa only [extended,if_pos (show k+2<2*k+3 by omega),output] using hR\n  have hAR : Admissible (2*k+4) R := by\n    simpa only [hwidthQ] using NormalizationBridge.admissible_next Q (2*k+3) hAQ\n  have hpairR : R (k+2)=R (k+1) := by\n    have h:=hAR.2.2.2.1 (k+1) (by omega)\n    rw [show 2*k+4-1-(k+1)=k+2 by omega] at h\n    exact h.symm\n  refine ⟨hwidth,hwidthQ,?_⟩\n  rcases hc with rfl|rfl\n  · have hQk : Q k=13 := by omega\n    have hQmid' : Q (k+1)=12 := hQmid\n    have hQright : Q (k+2)=13 := hpairQ.trans hQk\n    have hcarry : carry Q (k+1)=1 := by\n      change (Q k+carry Q k)/10=1\n      rw [hQk]\n      omega\n    have hcarry2 : carry Q (k+2)=1 := by\n      change (Q (k+1)+carry Q (k+1))/10=1\n      rw [hQmid',hcarry]\n    have hr : R (k+1)=7 := by\n      simpa only [hQmid',hcarry,hQright,hcarry2] using hRformula\n    exact Or.inl ⟨rfl,hQk,hQmid',hQright,hr,hpairR.trans hr⟩\n  · have hQk : Q k=5 := by omega\n    have hQmid' : Q (k+1)=6 := hQmid\n    have hQright : Q (k+2)=5 := hpairQ.trans hQk\n    have hcarry : carry Q (k+1)=0 := by\n      change (Q k+carry Q k)/10=0\n      rw [hQk]\n      omega\n    have hcarry2 : carry Q (k+2)=0 := by\n      change (Q (k+1)+carry Q (k+1))/10=0\n      rw [hQmid',hcarry]\n    have hr : R (k+1)=11 := by\n      simpa only [hQmid',hcarry,hQright,hcarry2] using hRformula\n    exact Or.inr ⟨rfl,hQk,hQmid',hQright,hr,hpairR.trans hr⟩\n\n#print axioms two_cell_flat_mismatch_then_growth\n#print axioms three_cell_flat_mismatch_then_growth\nend NeutralNineCap.FlatStockExhaustionCenter\n",
+  "exact_public_headers": [
+    {
+      "name": "two_cell_flat_mismatch_then_growth",
+      "header": "theorem two_cell_flat_mismatch_then_growth\n    (k : Nat) (q : Nat→Nat) (c : Nat)\n    (hAd : Admissible (2*k+2) q) (hc : c=6 ∨ c=12)\n    (hcell : q k=c)\n    (hflat : carry q (2*k+2)=0)\n    (hbad : carry q k≠c/10)\n    (hgrow : carry (nextColumns q (2*k+2)) (2*k+2)=1) :\n    let Q:=nextColumns q (2*k+2)\n    let R:=nextColumns Q (2*k+2)\n    nextWidth q (2*k+2)=2*k+2 ∧\n    nextWidth Q (2*k+2)=2*k+3 ∧\n    ((c=6 ∧ Q k=13 ∧ Q (k+1)=13 ∧ R (k+1)=8) ∨\n     (c=12 ∧ Q k=5 ∧ Q (k+1)=5 ∧ R (k+1)=10)) := by"
+    },
+    {
+      "name": "three_cell_flat_mismatch_then_growth",
+      "header": "theorem three_cell_flat_mismatch_then_growth\n    (k : Nat) (q : Nat→Nat) (c : Nat)\n    (hAd : Admissible (2*k+3) q) (hc : c=6 ∨ c=12)\n    (hcell : q k=c) (hcenter : q (k+1)=c)\n    (hflat : carry q (2*k+3)=0)\n    (hbad : carry q k≠c/10)\n    (hgrow : carry (nextColumns q (2*k+3)) (2*k+3)=1) :\n    let Q:=nextColumns q (2*k+3)\n    let R:=nextColumns Q (2*k+3)\n    nextWidth q (2*k+3)=2*k+3 ∧\n    nextWidth Q (2*k+3)=2*k+4 ∧\n    ((c=6 ∧ Q k=13 ∧ Q (k+1)=12 ∧ Q (k+2)=13 ∧\n       R (k+1)=7 ∧ R (k+2)=7) ∨\n     (c=12 ∧ Q k=5 ∧ Q (k+1)=6 ∧ Q (k+2)=5 ∧\n       R (k+1)=11 ∧ R (k+2)=11)) := by"
+    }
+  ],
+  "own_declaration_boundaries": [
+    {
+      "name": "two_cell_flat_mismatch_then_growth",
+      "start_utf8": 757,
+      "end_utf8": 3433,
+      "pin": {
+        "git_blob": "ddccdb9ca6dda22c27e3dc0cbbb2aa264dfebabe",
+        "bytes": 2676,
+        "sha256": "8689dd96d1c5048b832d7eba904571a919e1a053e65e5e0b9461ddf56ad563eb"
+      }
+    },
+    {
+      "name": "three_cell_flat_mismatch_then_growth",
+      "start_utf8": 3638,
+      "end_utf8": 7646,
+      "pin": {
+        "git_blob": "5e5d6133c09236a777550f376ea82f9ed987a5f6",
+        "bytes": 4008,
+        "sha256": "7614c3d5fbe51dc8d714548c0308b3f12c71761463b5a9ce56b37391c3c9c8c2"
+      }
+    }
+  ],
+  "foundation": {
+    "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "bytes": 218799,
+    "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+  },
+  "complete_consumed_regions": [
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "carry_bounded",
+      "start_utf8": 20103,
+      "end_utf8": 20426,
+      "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+      "pin": {
+        "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+        "bytes": 323,
+        "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+      }
+    },
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "odd_center_carry",
+      "start_utf8": 49721,
+      "end_utf8": 49903,
+      "body": "theorem odd_center_carry (q : Nat → Nat) (k : Nat) :\n    carry q (2 * k + 1 - k) = (q k + carry q k) / 10 := by\n  have hind : 2 * k + 1 - k = k + 1 := by omega\n  rw [hind, carry]\n\n",
+      "pin": {
+        "git_blob": "1803bea3f67fb10d8abad2401516432b8b697095",
+        "bytes": 182,
+        "sha256": "2786149537a4bd9c349f7633e51d5a5fe6c89d9882cb3863085aa91a307fc54a"
+      }
+    },
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "folded_emission_no_overflow",
+      "start_utf8": 48115,
+      "end_utf8": 48453,
+      "body": "theorem folded_emission_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10 := by\n  simp only [nextColumns, hc, ite_true, columnSum, reflected, output]\n  rw [← hs i hi]\n\n",
+      "pin": {
+        "git_blob": "7258ad28af3f47c8a1985b623f7c4c8595f5003f",
+        "bytes": 338,
+        "sha256": "d33afc64ad72cdc0bd4c7d5b5d305b729ed63ec0f9e0637bd3a5ffc0ae7a705f"
+      }
+    },
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "odd_center_no_overflow",
+      "start_utf8": 50300,
+      "end_utf8": 50598,
+      "body": "theorem odd_center_no_overflow (q : Nat → Nat) (k : Nat)\n    (hc : carry q (2 * k + 1) = 0) :\n    nextColumns q (2 * k + 1) k = 2 * ((q k + carry q k) % 10) := by\n  have hind : 2 * k + 1 - 1 - k = k := by omega\n  simp only [nextColumns, hc, ite_true, columnSum, reflected, hind, output]\n  omega\n\n",
+      "pin": {
+        "git_blob": "e21f14fae29d26f8f7a2bfb678070126a1f2d6bb",
+        "bytes": 298,
+        "sha256": "e83b9cf9c2f281159a947bc337559306dc3ffb740dce796216fb08fba49e6af7"
+      }
+    },
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "odd_center_overflow",
+      "start_utf8": 51139,
+      "end_utf8": 51494,
+      "body": "theorem odd_center_overflow (q : Nat → Nat) (k : Nat)\n    (hc : carry q (2 * k + 1) = 1) :\n    nextColumns q (2 * k + 1) k =\n      (q k + carry q k) % 10 + extended q (2 * k + 1) (k + 1) := by\n  have hi : k < 2 * k + 1 := by omega\n  have hind : 2 * k + 1 - k = k + 1 := by omega\n  simpa only [hind] using folded_emission_overflow q (2 * k + 1) k hi hc\n\n",
+      "pin": {
+        "git_blob": "19cdc18bddde257f0734545c3655a9c82474941f",
+        "bytes": 355,
+        "sha256": "cc70fa4505bab0a49c255043ce0d8d784f112898cf6aee0dfd4d027227756def"
+      }
+    },
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "even_center_overflow",
+      "start_utf8": 50710,
+      "end_utf8": 51003,
+      "body": "theorem even_center_overflow (q : Nat → Nat) (k : Nat)\n    (hc : carry q (2 * k) = 1) :\n    nextColumns q (2 * k) k = 2 * extended q (2 * k) k := by\n  have hind : 2 * k + 1 - 1 - k = k := by omega\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum, reflected, hind]\n  omega\n\n",
+      "pin": {
+        "git_blob": "f41d86e5ca8631bfaeb1be5c85b5c509f3bec472",
+        "bytes": 293,
+        "sha256": "39bbf4eb355c66c1e75c2cc5976f3547023b480ae20358ed2027616e817724e2"
+      }
+    },
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "admissible_next",
+      "start_utf8": 99195,
+      "end_utf8": 99554,
+      "body": "theorem admissible_next (q : Nat → Nat) (L : Nat) (ha : Admissible L q) :\n    Admissible (nextWidth q L) (nextColumns q L) := by\n  obtain ⟨n,d,_,hc,hr⟩ := valid_word_realizable q L ha.1 ha.2.1 ha.2.2.1 ha.2.2.2.1 ha.2.2.2.2\n  obtain ⟨e,he,hr'⟩ := representation_next n d q L hc hr\n  exact admissible_congr _ _ _ (canonical_admissible _ _ _ he) hr'\n\n",
+      "pin": {
+        "git_blob": "d4e2dff1118410da0455cff958f1e6626624df5d",
+        "bytes": 359,
+        "sha256": "4a858a25156afa02b499a06a31ea7fd411985e43c8061a8cfc41881ecbbd6342"
+      }
+    },
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "Admissible",
+      "start_utf8": 59153,
+      "end_utf8": 59361,
+      "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n",
+      "pin": {
+        "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+        "bytes": 208,
+        "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+      }
+    },
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "nextWidth",
+      "start_utf8": 58932,
+      "end_utf8": 59021,
+      "body": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1\n\n",
+      "pin": {
+        "git_blob": "e8f5e9df944437a2bfe759acb326969bcf2c9a76",
+        "bytes": 89,
+        "sha256": "6c6f949a02434874041ace25bcbc982811b733472bf5f9060776cd69eeddc08f"
+      }
+    },
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "nextColumns",
+      "start_utf8": 43686,
+      "end_utf8": 43841,
+      "body": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i\n\n",
+      "pin": {
+        "git_blob": "ed6bf5c648cc8bb9ff85228341a2b19e13c87a6e",
+        "bytes": 155,
+        "sha256": "f36ba5290dd3acdc2ae36a4bba953d24a4ab80fd84f2472c5caf93721d99e29f"
+      }
+    },
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "extended",
+      "start_utf8": 30550,
+      "end_utf8": 30645,
+      "body": "def extended (q : Nat → Nat) (L i : Nat) : Nat :=\n  if i < L then output q i else carry q L\n\n",
+      "pin": {
+        "git_blob": "d18672467830aaf56a5e79b7212319e210b4f6e1",
+        "bytes": 95,
+        "sha256": "92d453aa9c32e03b116bc2a55b7a578db426780335aa9a2057009126434f80a4"
+      }
+    },
+    {
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "output",
+      "start_utf8": 19374,
+      "end_utf8": 19448,
+      "body": "def output (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10\n\n",
+      "pin": {
+        "git_blob": "cc79a491c5de4967959b37e73b009071600305bb",
+        "bytes": 74,
+        "sha256": "72791b833110f91f191847e7e9b966ce8caa24fc7e23c2b5f1f4580ca8d53e21"
+      }
+    }
+  ],
+  "supplier_scope": "Whole retained Foundation is identity-checked only; accepted proof evaluation is not repeated.",
+  "checks": [
+    {
+      "name": "ordinary source identity",
+      "pass": true
+    },
+    {
+      "name": "ordinary author identity",
+      "pass": true
+    },
+    {
+      "name": "embedded complete source equality",
+      "pass": true
+    },
+    {
+      "name": "retained whole Foundation identity",
+      "pass": true
+    },
+    {
+      "name": "exact Foundation authority",
+      "pass": true
+    },
+    {
+      "name": "sole canonical Foundation import",
+      "pass": true
+    },
+    {
+      "name": "canonical namespace",
+      "pass": true
+    },
+    {
+      "name": "two complete public declarations",
+      "pass": true
+    },
+    {
+      "name": "exact endpoint audit requests",
+      "pass": true
+    },
+    {
+      "name": "no proof escape or evaluation commands",
+      "pass": true
+    },
+    {
+      "name": "own body pin two_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "own unique UTF8 span two_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "complete header two_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "independent declaration boundary two_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "own body pin three_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "own unique UTF8 span three_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "complete header three_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "independent declaration boundary three_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin carry_bounded",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region carry_bounded",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin odd_center_carry",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region odd_center_carry",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin folded_emission_no_overflow",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region folded_emission_no_overflow",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin odd_center_no_overflow",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region odd_center_no_overflow",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin odd_center_overflow",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region odd_center_overflow",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin even_center_overflow",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region even_center_overflow",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin admissible_next",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region admissible_next",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin Admissible",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region Admissible",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin nextWidth",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region nextWidth",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin nextColumns",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region nextColumns",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin extended",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region extended",
+      "pass": true
+    },
+    {
+      "name": "supplier source/body pin output",
+      "pass": true
+    },
+    {
+      "name": "supplier full unique UTF8 region output",
+      "pass": true
+    }
+  ],
+  "check_count": 42,
+  "failed": [],
+  "findings": [
+    {
+      "id": "same_history",
+      "finding": "Q is nextColumns q at the original width. The actual flat premise retains that width, so R uses Q at that SAME actual width. No independent row, cap clock or freely chosen inlet replaces either step."
+    },
+    {
+      "id": "actual_carry_reset",
+      "finding": "carry_bounded supplies the original source bit. odd_center_carry is an unrestricted recurrence identity at the selected index; with q k=6 or12 it gives carry q(k+1)=c/10, without assuming a fictitious smaller physical width."
+    },
+    {
+      "id": "mismatch",
+      "finding": "The explicit hbad forces the original entering bit to be1 for c6 or0 for c12. It is a hypothesis here; cap exhaustion has not been used to derive it."
+    },
+    {
+      "id": "flat_reflected_indices",
+      "finding": "At W=2*k+2, the reflected inlet for output k is k+1. At W=2*k+3 it is k+2, supplied by the second exact reset. Both are the original L-1-k index."
+    },
+    {
+      "id": "flat_middle",
+      "finding": "Successor admissibility supplies actual symmetry. The first endpoint derives13/13 or5/5. The second derives13,12,13 or5,6,5; its central value uses the original odd flat-center identity."
+    },
+    {
+      "id": "even_growing_center",
+      "finding": "The stock2 source has even width2*(k+1) after the flat step. The original even_center_overflow identity gives twice the actual digit at k+1, and the entering carry is forced by13 or5. The resulting odd center is8 or10."
+    },
+    {
+      "id": "odd_growing_center",
+      "finding": "The stock3 source has odd width2*(k+1)+1 after the flat step. Its original growing center sums actual digits at k+1 and k+2. Both incoming carries are derived, giving7 or11; target admissibility supplies equality of the two central positions."
+    },
+    {
+      "id": "actual_widths",
+      "finding": "The exact original width progressions are2*k+2 →2*k+2 →2*k+3 and2*k+3 →2*k+3 →2*k+4. No coefficient equality outside the physical width is required."
+    },
+    {
+      "id": "boundary_k_zero",
+      "finding": "The statements do not add k>0. Every selected index is physically in range even at k=0; inconsistent combinations of the explicit clock/mismatch premises are not promoted to witnesses."
+    },
+    {
+      "id": "qualified_suppliers",
+      "finding": "The defining Foundation places the center identities and folded_emission_no_overflow in FoldedDecimal, which is opened. admissible_next is explicitly qualified by NormalizationBridge. There are no private-name macros or additional project imports."
+    },
+    {
+      "id": "scalar_steps",
+      "finding": "After each c=6/12 split, the stated arithmetic follows from the bit bound and the exact recurrence equations. The source uses omega for these symbolic goals and concrete reductions for derived carries. This review does not execute the tactics or certify elaboration."
+    },
+    {
+      "id": "scope",
+      "finding": "Both endpoints are finite actual clock01 consequences under the source mismatch. They establish no later collar, alias recovery, persistent isolation, complete original196 orbit, or eventual replenishment. The separate exhaustion-to-mismatch composition is still required."
+    }
+  ],
+  "finding_count": 12,
+  "preparation": {
+    "reviewer_only_error": "Initial cached declaration parser invocation omitted its required U hash closure and stopped before parsing. Binding the existing U helper corrected only the reviewer invocation.",
+    "source_changed": false,
+    "native_action": false
+  },
+  "charge_interface": {
+    "name": "Native964ExhaustionInterfaceAddendum02.json",
+    "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/native964_one_stock_integration01/Native964ExhaustionInterfaceAddendum02.json",
+    "pin": {
+      "git_blob": "1696a1306d4de88277c86fa8304f22dd68bf20ec",
+      "bytes": 20939,
+      "sha256": "37fb09bd0eff5bbd49d608d208509d4208c171f039d3e97b8e3b98f6a2cdc2ba"
+    },
+    "full_readback_verified": true
+  },
+  "operations": {
+    "new_source_text_gets": 1,
+    "new_author_text_gets": 1,
+    "new_foundation_gets": 0,
+    "source_edits": 0,
+    "predicate_evaluations": 0,
+    "native_invocations": 0,
+    "accepted_replays": 0,
+    "provider_rebuilds": 0,
+    "branch_or_ref_changes": 0
+  },
+  "acceptance_credit": {
+    "theorems": 0,
+    "native_stages": 0,
+    "finite_indices": 0
+  },
+  "P196": "UNDECIDED"
+}

@@ -1,0 +1,1017 @@
+{
+  "schema": "p196.first-flat-stock-exhaustion.independent-peer.v1",
+  "status": "CLOSED_SOURCE_INTERFACE_REVIEW_NO_NATIVE_ACCEPTANCE",
+  "subject": {
+    "module": "P196.NeutralNineCap.FirstFlatStockExhaustion",
+    "source": {
+      "git_blob": "d30e70b7c808efbd713423f9451f85f5400e10e6",
+      "bytes": 9890,
+      "sha256": "a00aae61610fca281758f3060c761bade0766473e60e034b1df226309941735a"
+    },
+    "author": {
+      "git_blob": "fccceeceb192ba65718984d02d1ee0ae615604a2",
+      "bytes": 124479,
+      "sha256": "63d39584644473e9091d14f16b26006a01f6d03df65c41a9742e8b8213f17a50"
+    },
+    "imports": [
+      "P196.NeutralNineCap.FlatStockExhaustionCenter",
+      "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge",
+      "Lean.PrivateName"
+    ],
+    "native_status": "UNENTERED"
+  },
+  "complete_source": "import P196.NeutralNineCap.FlatStockExhaustionCenter\nimport P196.NeutralNineCap.UnboundedTrimActualRows\nimport P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge\nimport Lean.PrivateName\n\n/-! A flat loss of the original two-reset-cell stock cannot recover\nthe6/12 center at the immediately following growing step. The boundary\nmismatch is derived from the exact original cap trim and reserve loss.\nNo claim is made about a later regenerated stock or actual196 entry. -/\nnamespace NeutralNineCap.FirstFlatStockExhaustion\nopen DecimalDigits FoldedDecimal\nopen P196.Agent3\nopen NeutralNineCap.ActualLocalResetCap\nopen NeutralNineCap.UnboundedTrimActualRows\nopen NeutralNineCap.FlatStockExhaustionCenter\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nmacro \"originalLossMirrorMiddle\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.mirror_middle))\nmacro \"originalLossMirrorPrefix\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.mirror_prefix))\nmacro \"originalLossPrefixTrim\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.prefix_of_trim))\nmacro \"originalLossSliceGetD\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.slice_getD))\nmacro \"originalLossResetCarry\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.UnboundedTrimActualRows\n    `NeutralNineCap.UnboundedTrimActualRows.one_stock_reset_carry))\n\nmacro \"originalLossNormalizeReverse\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore\n    `P196.NeutralNineCap.ActualLocalResetCap\n    `NeutralNineCap.ActualLocalResetCap.normalize_reverse))\n\n/-- At a flat loss of two reset cells, the computed successor cap clock\nstill equals the actual original successor carry, including stock0. -/\ntheorem first_flat_stock_exhaustion_clock\n    (B : List Nat) (c m : Nat) (hc : c=6 ∨ c=12) (hm : 2≤m)\n    (hAd : Admissible (2*B.length+m) (mirrorRow B c m))\n    (hflat : carry (mirrorRow B c m) (2*B.length+m)=0)\n    (hlose : 2*B.length+m-2*(Charge.step c B).2.length<2) :\n    let W:=2*B.length+m\n    let q:=mirrorRow B c m\n    let Q:=nextColumns q W\n    let C:=(Charge.step c B).2\n    let d:=(Charge.step c B).1\n    C.length=B.length+1 ∧ (m=2 ∨ m=3) ∧\n    carry q B.length≠c/10 ∧\n    (Charge.normalize C.reverse (if d<9 then 0 else 1)).2=carry Q W := by\n  let W:=2*B.length+m\n  let q:=mirrorRow B c m\n  let Q:=nextColumns q W\n  let C:=(Charge.step c B).2\n  let d:=(Charge.step c B).1\n  change C.length=B.length+1 ∧ (m=2 ∨ m=3) ∧\n    carry q B.length≠c/10 ∧\n    (Charge.normalize C.reverse (if d<9 then 0 else 1)).2=carry Q W\n  change W-2*C.length<2 at hlose\n  have ht:=one_stock_transfer B c m hc hm hAd\n  simp only [hflat,Nat.add_zero] at ht\n  obtain ⟨_,hphase,_,hlen,hbalance,_,hAQ0,_,hread0⟩:=ht\n  have hlen' : C.length≤B.length+1:=hlen\n  have hbalance' : W-2*C.length=m-2+2*(B.length+1-C.length):=hbalance\n  have hC : C.length=B.length+1 := by omega\n  have hm23 : m=2 ∨ m=3 := by omega\n  have hAQ : Admissible W Q:=hAQ0\n  have hphase' : d=6 ∨ d=12:=hphase\n  have hread : ∀ i,i<W→Q i=mirrorRow C d (W-2*C.length) i:=hread0\n  have hk : B.length+1<W := by dsimp only [W]; omega\n  have hfirst : q B.length=c :=\n    originalLossMirrorMiddle B c m B.length (by omega) (by omega)\n  have hsecond : q (B.length+1)=c :=\n    originalLossMirrorMiddle B c m (B.length+1) (by omega) (by omega)\n  have hpB : rowSlice q 0 B.length=B:=originalLossMirrorPrefix B c m\n  have hlocal:=actual_local_reset_cap_step W q hAd B.length c hk hc hfirst hsecond\n  rw [hpB] at hlocal\n  have hd : d=2*(c-9*(c/10)):=congrArg Prod.fst hlocal\n  have htrim : Charge.trim d (rowSlice Q 0 (B.length+1))=C := by\n    change Charge.trim (Charge.step c B).1 (rowSlice Q 0 (B.length+1))=\n      (Charge.step c B).2\n    rw [hlocal]\n  have hp:=originalLossPrefixTrim Q (B.length+1) d C htrim\n  have hp' : rowSlice Q 0 (B.length+1)=C := by\n    simpa only [hC,Nat.sub_self,List.replicate_zero,List.append_nil] using hp\n  have hpC : rowSlice Q 0 C.length=C := by simpa only [hC] using hp'\n  have hget : C.getD B.length 0=Q B.length := by\n    have h:=congrArg (fun w : List Nat=>w.getD B.length 0) hp'\n    rw [originalLossSliceGetD Q 0 (B.length+1) B.length (by omega)] at h\n    simpa only [Nat.zero_add] using h.symm\n  have hterm : C.getLast?≠some d := by\n    have h:=Agent19.TwoStep.trim_last d (rowSlice Q 0 (B.length+1))\n    change (Charge.trim d (rowSlice Q 0 (B.length+1))).getLast?≠some d at h\n    rw [htrim] at h\n    exact h\n  have hik : B.length<C.length := by omega\n  have hElem : C[B.length]'hik=Q B.length := by\n    simpa only [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hik] using hget\n  have hlast : C.getLast?=some (Q B.length) := by\n    rw [List.getLast?_eq_getElem?,hC,\n      show B.length+1-1=B.length by omega,\n      List.getElem?_eq_getElem hik,hElem]\n  have hother : q (W-2-B.length)=c := by\n    exact originalLossMirrorMiddle B c m (W-2-B.length)\n      (by dsimp only [W]; omega) (by dsimp only [W]; omega)\n  have hcr : carry q (W-1-B.length)=c/10 := by\n    have h:=originalLossResetCarry W q hAd c (W-2-B.length)\n      (by dsimp only [W]; omega) hc hother\n    simpa only [show W-2-B.length+1=W-1-B.length by omega] using h\n  have hQ : Q B.length=(c+carry q B.length)%10+(c+c/10)%10 := by\n    have h:=folded_emission_no_overflow q W B.length (by omega)\n      hAd.2.2.2.1 hflat\n    simpa only [hfirst,hcr] using h\n  have hbad : carry q B.length≠c/10 := by\n    intro hgood\n    apply hterm\n    rw [hlast]\n    apply congrArg some\n    rcases hc with rfl|rfl <;> simpa only [hgood,hd] using hQ\n  have hclock :\n      (Charge.normalize C.reverse (if d<9 then 0 else 1)).2=carry Q W := by\n    rcases hm23 with hm2|hm3\n    · have he:=carry_bounded q W hAd.2.2.1 B.length (by omega)\n      have hqe:=carry_bounded Q W hAQ.2.2.1 B.length (by omega)\n      have hseed : carry Q (W-C.length)=(if d<9 then 0 else 1) := by\n        rw [show W-C.length=B.length+1 by dsimp only [W]; omega]\n        change (Q B.length+carry Q B.length)/10=(if d<9 then 0 else 1)\n        rcases hc with rfl|rfl\n        · have hv : Q B.length=13 := by omega\n          have hd12 : d=12:=hd\n          rw [hv,hd12]\n          change (13+carry Q B.length)/10=1\n          omega\n        · have hv : Q B.length=5 := by omega\n          have hd6 : d=6:=hd\n          rw [hv,hd6]\n          change (5+carry Q B.length)/10=0\n          omega\n      have hnorm:=originalLossNormalizeReverse Q W C.length\n        (by dsimp only [W]; omega) hAQ.2.2.2.1\n      rw [hpC,hseed] at hnorm\n      exact congrArg Prod.snd hnorm\n    · have hstock : W-2*C.length=1 := by dsimp only [W]; omega\n      have hkC : C.length<W := by dsimp only [W]; omega\n      have hcellQ : Q C.length=d := by\n        exact (hread C.length hkC).trans\n          (originalLossMirrorMiddle C d (W-2*C.length) C.length\n            (Nat.le_refl _) (by omega))\n      have h:=actual_local_reset_clock W Q hAQ C.length d hkC hphase' hcellQ\n      simpa only [hpC] using h\n  exact ⟨hC,hm23,hbad,hclock⟩\n\n/-- Computed next growth is transported to the SAME actual row by the\nprevious theorem. The resulting defect is immediate only. -/\ntheorem first_flat_stock_exhaustion_then_growth\n    (B : List Nat) (c m : Nat) (hc : c=6 ∨ c=12) (hm : 2≤m)\n    (hAd : Admissible (2*B.length+m) (mirrorRow B c m))\n    (hflat : carry (mirrorRow B c m) (2*B.length+m)=0)\n    (hlose : 2*B.length+m-2*(Charge.step c B).2.length<2)\n    (hgrow : (Charge.normalize (Charge.step c B).2.reverse\n      (if (Charge.step c B).1<9 then 0 else 1)).2=1) :\n    let W:=2*B.length+m\n    let q:=mirrorRow B c m\n    let Q:=nextColumns q W\n    let R:=nextColumns Q W\n    carry Q W=1 ∧ (Charge.step c B).2.length=B.length+1 ∧\n    ((m=2 ∧ ((c=6 ∧ R (B.length+1)=8) ∨\n             (c=12 ∧ R (B.length+1)=10))) ∨\n     (m=3 ∧ ((c=6 ∧ R (B.length+1)=7 ∧ R (B.length+2)=7) ∨\n             (c=12 ∧ R (B.length+1)=11 ∧ R (B.length+2)=11)))) := by\n  let W:=2*B.length+m\n  let q:=mirrorRow B c m\n  let Q:=nextColumns q W\n  let R:=nextColumns Q W\n  change carry Q W=1 ∧ (Charge.step c B).2.length=B.length+1 ∧\n    ((m=2 ∧ ((c=6 ∧ R (B.length+1)=8) ∨\n             (c=12 ∧ R (B.length+1)=10))) ∨\n     (m=3 ∧ ((c=6 ∧ R (B.length+1)=7 ∧ R (B.length+2)=7) ∨\n             (c=12 ∧ R (B.length+1)=11 ∧ R (B.length+2)=11))))\n  obtain ⟨hC,hm23,hbad,hclock⟩:=\n    first_flat_stock_exhaustion_clock B c m hc hm hAd hflat hlose\n  have hg : carry Q W=1:=hclock.symm.trans hgrow\n  have hfirst : q B.length=c :=\n    originalLossMirrorMiddle B c m B.length (by omega) (by omega)\n  have hsecond : q (B.length+1)=c :=\n    originalLossMirrorMiddle B c m (B.length+1) (by omega) (by omega)\n  refine ⟨hg,hC,?_⟩\n  rcases hm23 with hm2|hm3\n  · subst m\n    have h:=two_cell_flat_mismatch_then_growth B.length q c\n      hAd hc hfirst hflat hbad hg\n    obtain ⟨_,_,hcases⟩:=h\n    refine Or.inl ⟨rfl,?_⟩\n    rcases hcases with ⟨hc6,_,_,hr⟩ | ⟨hc12,_,_,hr⟩\n    · exact Or.inl ⟨hc6,hr⟩\n    · exact Or.inr ⟨hc12,hr⟩\n  · subst m\n    have h:=three_cell_flat_mismatch_then_growth B.length q c\n      hAd hc hfirst hsecond hflat hbad hg\n    obtain ⟨_,_,hcases⟩:=h\n    refine Or.inr ⟨rfl,?_⟩\n    rcases hcases with ⟨hc6,_,_,_,hr,hr'⟩ | ⟨hc12,_,_,_,hr,hr'⟩\n    · exact Or.inl ⟨hc6,hr,hr'⟩\n    · exact Or.inr ⟨hc12,hr,hr'⟩\n\n#print axioms first_flat_stock_exhaustion_clock\n#print axioms first_flat_stock_exhaustion_then_growth\nend NeutralNineCap.FirstFlatStockExhaustion\n",
+  "complete_public_headers": [
+    {
+      "name": "first_flat_stock_exhaustion_clock",
+      "header": "theorem first_flat_stock_exhaustion_clock\n    (B : List Nat) (c m : Nat) (hc : c=6 ∨ c=12) (hm : 2≤m)\n    (hAd : Admissible (2*B.length+m) (mirrorRow B c m))\n    (hflat : carry (mirrorRow B c m) (2*B.length+m)=0)\n    (hlose : 2*B.length+m-2*(Charge.step c B).2.length<2) :\n    let W:=2*B.length+m\n    let q:=mirrorRow B c m\n    let Q:=nextColumns q W\n    let C:=(Charge.step c B).2\n    let d:=(Charge.step c B).1\n    C.length=B.length+1 ∧ (m=2 ∨ m=3) ∧\n    carry q B.length≠c/10 ∧\n    (Charge.normalize C.reverse (if d<9 then 0 else 1)).2=carry Q W := by"
+    },
+    {
+      "name": "first_flat_stock_exhaustion_then_growth",
+      "header": "theorem first_flat_stock_exhaustion_then_growth\n    (B : List Nat) (c m : Nat) (hc : c=6 ∨ c=12) (hm : 2≤m)\n    (hAd : Admissible (2*B.length+m) (mirrorRow B c m))\n    (hflat : carry (mirrorRow B c m) (2*B.length+m)=0)\n    (hlose : 2*B.length+m-2*(Charge.step c B).2.length<2)\n    (hgrow : (Charge.normalize (Charge.step c B).2.reverse\n      (if (Charge.step c B).1<9 then 0 else 1)).2=1) :\n    let W:=2*B.length+m\n    let q:=mirrorRow B c m\n    let Q:=nextColumns q W\n    let R:=nextColumns Q W\n    carry Q W=1 ∧ (Charge.step c B).2.length=B.length+1 ∧\n    ((m=2 ∧ ((c=6 ∧ R (B.length+1)=8) ∨\n             (c=12 ∧ R (B.length+1)=10))) ∨\n     (m=3 ∧ ((c=6 ∧ R (B.length+1)=7 ∧ R (B.length+2)=7) ∨\n             (c=12 ∧ R (B.length+1)=11 ∧ R (B.length+2)=11)))) := by"
+    }
+  ],
+  "own_declarations": [
+    {
+      "name": "originalLossMirrorMiddle",
+      "start_utf8": 828,
+      "end_utf8": 1024,
+      "pin": {
+        "git_blob": "eccfad96a67e1ee8072cabef2c465859a7b08768",
+        "bytes": 196,
+        "sha256": "382ce947dad983a90e18e52606e51421903886160d3df944301240c88ca0cfe1"
+      },
+      "span_provenance": "INDEPENDENTLY_DERIVED_FROM_UNIQUE_COMPLETE_MACRO_BODY"
+    },
+    {
+      "name": "originalLossMirrorPrefix",
+      "start_utf8": 1025,
+      "end_utf8": 1221,
+      "pin": {
+        "git_blob": "af4f2c2b8e6751254ce7be70b4dc32522f245cbf",
+        "bytes": 196,
+        "sha256": "e25700536674c9e1f0f554a2878aee5ed19e2a2362619967fe0608fa15edf27b"
+      },
+      "span_provenance": "INDEPENDENTLY_DERIVED_FROM_UNIQUE_COMPLETE_MACRO_BODY"
+    },
+    {
+      "name": "originalLossPrefixTrim",
+      "start_utf8": 1222,
+      "end_utf8": 1417,
+      "pin": {
+        "git_blob": "6427a0da7afdcaad90ff2cfea5c44ccf90920d8f",
+        "bytes": 195,
+        "sha256": "7b5bde472f18ad875f2b02047528ea249ec43b36feec8572928d098d3d98f75d"
+      },
+      "span_provenance": "INDEPENDENTLY_DERIVED_FROM_UNIQUE_COMPLETE_MACRO_BODY"
+    },
+    {
+      "name": "originalLossSliceGetD",
+      "start_utf8": 1418,
+      "end_utf8": 1608,
+      "pin": {
+        "git_blob": "ae284603d78c0a1fa0ce54f38c702015306cb9d3",
+        "bytes": 190,
+        "sha256": "c2bbc288b216d7134db986dd7cb293b9b7800118f6b4023fcbf5ecec2173c64b"
+      },
+      "span_provenance": "INDEPENDENTLY_DERIVED_FROM_UNIQUE_COMPLETE_MACRO_BODY"
+    },
+    {
+      "name": "originalLossResetCarry",
+      "start_utf8": 1609,
+      "end_utf8": 1812,
+      "pin": {
+        "git_blob": "4dc67b928e127f60c6f1250b1f161b2737db4c7a",
+        "bytes": 203,
+        "sha256": "b2a8389411ee3c457f244ab492447ad234519d5214c3ca92cff5761304045b05"
+      },
+      "span_provenance": "INDEPENDENTLY_DERIVED_FROM_UNIQUE_COMPLETE_MACRO_BODY"
+    },
+    {
+      "name": "originalLossNormalizeReverse",
+      "start_utf8": 1813,
+      "end_utf8": 2010,
+      "pin": {
+        "git_blob": "17b7066a40c62a5fda3aa7f28ecf3554f420172a",
+        "bytes": 197,
+        "sha256": "2f630fa5b83f9f588bdb0f65e754d23f8b8d15a3287fd8a4b451419122d40d8d"
+      },
+      "span_provenance": "INDEPENDENTLY_DERIVED_FROM_UNIQUE_COMPLETE_MACRO_BODY"
+    },
+    {
+      "name": "first_flat_stock_exhaustion_clock",
+      "start_utf8": 2154,
+      "end_utf8": 7394,
+      "pin": {
+        "git_blob": "357648fe541871e108d80c1795a7604daf3e9412",
+        "bytes": 5240,
+        "sha256": "4ae00676665eebc8fa6fdf68700e27c49851e7b3fd124092c69667a96a3cb1d0"
+      },
+      "span_provenance": "AUTHOR_SPAN_INDEPENDENTLY_MATCHED"
+    },
+    {
+      "name": "first_flat_stock_exhaustion_then_growth",
+      "start_utf8": 7525,
+      "end_utf8": 9744,
+      "pin": {
+        "git_blob": "ae4ae3436d01f4c9ae8ef8901d065327d39a238b",
+        "bytes": 2219,
+        "sha256": "e22f57df692b7e34f9c49e696513f608a0fc0e273f8866b416d971fcf58e798a"
+      },
+      "span_provenance": "AUTHOR_SPAN_INDEPENDENTLY_MATCHED"
+    }
+  ],
+  "consumed_regions": [
+    {
+      "source_id": "center",
+      "source_pin": {
+        "git_blob": "f0d69ccc8fc9abe8a690a5dfcc67f359b840d197",
+        "bytes": 7791,
+        "sha256": "1f9f0ae112906dfa55e0d9669d248036ee40051ef1be137db291ab826c930db0"
+      },
+      "name": "two_cell_flat_mismatch_then_growth",
+      "start_utf8": 757,
+      "end_utf8": 3433,
+      "body": "theorem two_cell_flat_mismatch_then_growth\n    (k : Nat) (q : Nat→Nat) (c : Nat)\n    (hAd : Admissible (2*k+2) q) (hc : c=6 ∨ c=12)\n    (hcell : q k=c)\n    (hflat : carry q (2*k+2)=0)\n    (hbad : carry q k≠c/10)\n    (hgrow : carry (nextColumns q (2*k+2)) (2*k+2)=1) :\n    let Q:=nextColumns q (2*k+2)\n    let R:=nextColumns Q (2*k+2)\n    nextWidth q (2*k+2)=2*k+2 ∧\n    nextWidth Q (2*k+2)=2*k+3 ∧\n    ((c=6 ∧ Q k=13 ∧ Q (k+1)=13 ∧ R (k+1)=8) ∨\n     (c=12 ∧ Q k=5 ∧ Q (k+1)=5 ∧ R (k+1)=10)) := by\n  let Q:=nextColumns q (2*k+2)\n  let R:=nextColumns Q (2*k+2)\n  change nextWidth q (2*k+2)=2*k+2 ∧\n    nextWidth Q (2*k+2)=2*k+3 ∧\n    ((c=6 ∧ Q k=13 ∧ Q (k+1)=13 ∧ R (k+1)=8) ∨\n     (c=12 ∧ Q k=5 ∧ Q (k+1)=5 ∧ R (k+1)=10))\n  have he:=carry_bounded q (2*k+2) hAd.2.2.1 k (by omega)\n  have hm:=(odd_center_carry q k)\n  rw [show 2*k+1-k=k+1 by omega,hcell] at hm\n  have hreset : carry q (k+1)=c/10 := by\n    rcases hc with rfl|rfl <;> omega\n  have hwidth : nextWidth q (2*k+2)=2*k+2 := by\n    simp [nextWidth,hflat]\n  have hwidthQ : nextWidth Q (2*k+2)=2*k+3 := by\n    change nextWidth (nextColumns q (2*k+2)) (2*k+2)=2*k+3\n    simp [nextWidth,hgrow]\n  have hAQ : Admissible (2*k+2) Q := by\n    simpa only [hwidth] using NormalizationBridge.admissible_next q (2*k+2) hAd\n  have hpair : Q (k+1)=Q k := by\n    have h:=hAQ.2.2.2.1 k (by omega)\n    rw [show 2*k+2-1-k=k+1 by omega] at h\n    exact h.symm\n  have hQ : Q k=(c+carry q k)%10+(c+c/10)%10 := by\n    have h:=folded_emission_no_overflow q (2*k+2) k (by omega)\n      hAd.2.2.2.1 hflat\n    simpa only [show 2*k+2-1-k=k+1 by omega,hcell,hreset] using h\n  have hQcarry:=carry_bounded Q (2*k+2) hAQ.2.2.1 k (by omega)\n  have hg : carry Q (2*(k+1))=1 := by\n    simpa only [show 2*(k+1)=2*k+2 by omega] using hgrow\n  have hR:=even_center_overflow Q (k+1) hg\n  rw [show 2*(k+1)=2*k+2 by omega] at hR\n  have hRformula : R (k+1)=2*((Q (k+1)+carry Q (k+1))%10) := by\n    simpa only [extended,if_pos (show k+1<2*k+2 by omega),output] using hR\n  refine ⟨hwidth,hwidthQ,?_⟩\n  rcases hc with rfl|rfl\n  · have hQk : Q k=13 := by omega\n    have hQk1 : Q (k+1)=13 := hpair.trans hQk\n    have hcarry : carry Q (k+1)=1 := by\n      change (Q k+carry Q k)/10=1\n      rw [hQk]\n      omega\n    have hr : R (k+1)=8 := by\n      simpa only [hQk1,hcarry] using hRformula\n    exact Or.inl ⟨rfl,hQk,hQk1,hr⟩\n  · have hQk : Q k=5 := by omega\n    have hQk1 : Q (k+1)=5 := hpair.trans hQk\n    have hcarry : carry Q (k+1)=0 := by\n      change (Q k+carry Q k)/10=0\n      rw [hQk]\n      omega\n    have hr : R (k+1)=10 := by\n      simpa only [hQk1,hcarry] using hRformula\n    exact Or.inr ⟨rfl,hQk,hQk1,hr⟩\n\n",
+      "pin": {
+        "git_blob": "ddccdb9ca6dda22c27e3dc0cbbb2aa264dfebabe",
+        "bytes": 2676,
+        "sha256": "8689dd96d1c5048b832d7eba904571a919e1a053e65e5e0b9461ddf56ad563eb"
+      }
+    },
+    {
+      "source_id": "center",
+      "source_pin": {
+        "git_blob": "f0d69ccc8fc9abe8a690a5dfcc67f359b840d197",
+        "bytes": 7791,
+        "sha256": "1f9f0ae112906dfa55e0d9669d248036ee40051ef1be137db291ab826c930db0"
+      },
+      "name": "three_cell_flat_mismatch_then_growth",
+      "start_utf8": 3638,
+      "end_utf8": 7646,
+      "body": "theorem three_cell_flat_mismatch_then_growth\n    (k : Nat) (q : Nat→Nat) (c : Nat)\n    (hAd : Admissible (2*k+3) q) (hc : c=6 ∨ c=12)\n    (hcell : q k=c) (hcenter : q (k+1)=c)\n    (hflat : carry q (2*k+3)=0)\n    (hbad : carry q k≠c/10)\n    (hgrow : carry (nextColumns q (2*k+3)) (2*k+3)=1) :\n    let Q:=nextColumns q (2*k+3)\n    let R:=nextColumns Q (2*k+3)\n    nextWidth q (2*k+3)=2*k+3 ∧\n    nextWidth Q (2*k+3)=2*k+4 ∧\n    ((c=6 ∧ Q k=13 ∧ Q (k+1)=12 ∧ Q (k+2)=13 ∧\n       R (k+1)=7 ∧ R (k+2)=7) ∨\n     (c=12 ∧ Q k=5 ∧ Q (k+1)=6 ∧ Q (k+2)=5 ∧\n       R (k+1)=11 ∧ R (k+2)=11)) := by\n  let Q:=nextColumns q (2*k+3)\n  let R:=nextColumns Q (2*k+3)\n  change nextWidth q (2*k+3)=2*k+3 ∧\n    nextWidth Q (2*k+3)=2*k+4 ∧\n    ((c=6 ∧ Q k=13 ∧ Q (k+1)=12 ∧ Q (k+2)=13 ∧\n       R (k+1)=7 ∧ R (k+2)=7) ∨\n     (c=12 ∧ Q k=5 ∧ Q (k+1)=6 ∧ Q (k+2)=5 ∧\n       R (k+1)=11 ∧ R (k+2)=11))\n  have he:=carry_bounded q (2*k+3) hAd.2.2.1 k (by omega)\n  have hm:=odd_center_carry q k\n  rw [show 2*k+1-k=k+1 by omega,hcell] at hm\n  have hreset : carry q (k+1)=c/10 := by\n    rcases hc with rfl|rfl <;> omega\n  have hm2:=odd_center_carry q (k+1)\n  rw [show 2*(k+1)+1-(k+1)=k+2 by omega,hcenter,hreset] at hm2\n  have hreset2 : carry q (k+2)=c/10 := by\n    rcases hc with rfl|rfl <;> exact hm2\n  have hwidth : nextWidth q (2*k+3)=2*k+3 := by\n    simp [nextWidth,hflat]\n  have hwidthQ : nextWidth Q (2*k+3)=2*k+4 := by\n    change nextWidth (nextColumns q (2*k+3)) (2*k+3)=2*k+4\n    simp [nextWidth,hgrow]\n  have hAQ : Admissible (2*k+3) Q := by\n    simpa only [hwidth] using NormalizationBridge.admissible_next q (2*k+3) hAd\n  have hpairQ : Q (k+2)=Q k := by\n    have h:=hAQ.2.2.2.1 k (by omega)\n    rw [show 2*k+3-1-k=k+2 by omega] at h\n    exact h.symm\n  have hQ : Q k=(c+carry q k)%10+(c+c/10)%10 := by\n    have h:=folded_emission_no_overflow q (2*k+3) k (by omega)\n      hAd.2.2.2.1 hflat\n    simpa only [show 2*k+3-1-k=k+2 by omega,hcell,hreset2] using h\n  have hf : carry q (2*(k+1)+1)=0 := by\n    simpa only [show 2*(k+1)+1=2*k+3 by omega] using hflat\n  have hQmid : Q (k+1)=2*((c+c/10)%10) := by\n    have h:=odd_center_no_overflow q (k+1) hf\n    simpa only [show 2*(k+1)+1=2*k+3 by omega,hcenter,hreset] using h\n  have hQcarry:=carry_bounded Q (2*k+3) hAQ.2.2.1 k (by omega)\n  have hg : carry Q (2*(k+1)+1)=1 := by\n    simpa only [show 2*(k+1)+1=2*k+3 by omega] using hgrow\n  have hR:=odd_center_overflow Q (k+1) hg\n  rw [show 2*(k+1)+1=2*k+3 by omega,\n    show k+1+1=k+2 by omega] at hR\n  have hRformula : R (k+1)=\n      (Q (k+1)+carry Q (k+1))%10+\n      (Q (k+2)+carry Q (k+2))%10 := by\n    simpa only [extended,if_pos (show k+2<2*k+3 by omega),output] using hR\n  have hAR : Admissible (2*k+4) R := by\n    simpa only [hwidthQ] using NormalizationBridge.admissible_next Q (2*k+3) hAQ\n  have hpairR : R (k+2)=R (k+1) := by\n    have h:=hAR.2.2.2.1 (k+1) (by omega)\n    rw [show 2*k+4-1-(k+1)=k+2 by omega] at h\n    exact h.symm\n  refine ⟨hwidth,hwidthQ,?_⟩\n  rcases hc with rfl|rfl\n  · have hQk : Q k=13 := by omega\n    have hQmid' : Q (k+1)=12 := hQmid\n    have hQright : Q (k+2)=13 := hpairQ.trans hQk\n    have hcarry : carry Q (k+1)=1 := by\n      change (Q k+carry Q k)/10=1\n      rw [hQk]\n      omega\n    have hcarry2 : carry Q (k+2)=1 := by\n      change (Q (k+1)+carry Q (k+1))/10=1\n      rw [hQmid',hcarry]\n    have hr : R (k+1)=7 := by\n      simpa only [hQmid',hcarry,hQright,hcarry2] using hRformula\n    exact Or.inl ⟨rfl,hQk,hQmid',hQright,hr,hpairR.trans hr⟩\n  · have hQk : Q k=5 := by omega\n    have hQmid' : Q (k+1)=6 := hQmid\n    have hQright : Q (k+2)=5 := hpairQ.trans hQk\n    have hcarry : carry Q (k+1)=0 := by\n      change (Q k+carry Q k)/10=0\n      rw [hQk]\n      omega\n    have hcarry2 : carry Q (k+2)=0 := by\n      change (Q (k+1)+carry Q (k+1))/10=0\n      rw [hQmid',hcarry]\n    have hr : R (k+1)=11 := by\n      simpa only [hQmid',hcarry,hQright,hcarry2] using hRformula\n    exact Or.inr ⟨rfl,hQk,hQmid',hQright,hr,hpairR.trans hr⟩\n\n",
+      "pin": {
+        "git_blob": "5e5d6133c09236a777550f376ea82f9ed987a5f6",
+        "bytes": 4008,
+        "sha256": "7614c3d5fbe51dc8d714548c0308b3f12c71761463b5a9ce56b37391c3c9c8c2"
+      }
+    },
+    {
+      "source_id": "mirror",
+      "source_pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "mirror_middle",
+      "start_utf8": 2180,
+      "end_utf8": 2576,
+      "body": "private theorem mirror_middle (B : List Nat) (c m i : Nat)\n    (hlo : B.length≤i) (hhi : i<B.length+m) :\n    mirrorRow B c m i=c := by\n  change (B++(List.replicate m c++B.reverse)).getD i 0=c\n  rw [getD_append_right B _ i hlo,\n    getD_append_left (List.replicate m c) B.reverse (i-B.length)\n      (by simp only [List.length_replicate]; omega),\n    getD_replicate m c (i-B.length) (by omega)]\n\n",
+      "pin": {
+        "git_blob": "c41355a795e506f54dfa1fecce2f4257f4fecebb",
+        "bytes": 396,
+        "sha256": "4279a29012ad8c544c4c641ab5229c7263cb90d13bb54d02a688f8c81db7237b"
+      }
+    },
+    {
+      "source_id": "mirror",
+      "source_pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "mirror_prefix",
+      "start_utf8": 5240,
+      "end_utf8": 5445,
+      "body": "private theorem mirror_prefix (B : List Nat) (c m : Nat) :\n    rowSlice (mirrorRow B c m) 0 B.length=B := by\n  apply slice_eq_of_getD\n  intro i hi\n  simpa only [Nat.zero_add] using mirror_left B c m i hi\n\n",
+      "pin": {
+        "git_blob": "d682ce11218c00f112ef933d36c2d3150671b1cf",
+        "bytes": 205,
+        "sha256": "b1aa169659b63b3e210fb177a84201f97878c64deeb4a0545579cca8a630a4cd"
+      }
+    },
+    {
+      "source_id": "mirror",
+      "source_pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "prefix_of_trim",
+      "start_utf8": 6514,
+      "end_utf8": 6932,
+      "body": "private theorem prefix_of_trim (q : Nat→Nat) (n c : Nat) (B : List Nat)\n    (h : Charge.trim c (rowSlice q 0 n)=B) :\n    rowSlice q 0 n=B++List.replicate (n-B.length) c := by\n  obtain ⟨m,hm⟩:=trim_suffix c (rowSlice q 0 n)\n  rw [h] at hm\n  have hl:=congrArg List.length hm\n  simp only [slice_length,List.length_append,List.length_replicate] at hl\n  have he : m=n-B.length := by omega\n  simpa only [he] using hm\n\n",
+      "pin": {
+        "git_blob": "6a144daf4de93c1222f35d3e39e1bc2f39733433",
+        "bytes": 418,
+        "sha256": "b7a9fb7dd5aa6c4a1df91a4e4ee7ab6b5c9e3755c665be23dd3c447da1e4a47a"
+      }
+    },
+    {
+      "source_id": "mirror",
+      "source_pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "slice_getD",
+      "start_utf8": 4295,
+      "end_utf8": 4670,
+      "body": "private theorem slice_getD (q : Nat→Nat) (a n i : Nat) (hi : i<n) :\n    (rowSlice q a n).getD i 0=q (a+i) := by\n  induction n generalizing a i with\n  | zero => omega\n  | succ n ih =>\n    cases i with\n    | zero => simp only [rowSlice,List.getD_cons_zero,Nat.add_zero]\n    | succ i =>\n      rw [rowSlice,List.getD_cons_succ,ih (a+1) i (by omega)]\n      congr 1\n      omega\n\n",
+      "pin": {
+        "git_blob": "eacb3305eae1de2edb3722731336fcd0c6831336",
+        "bytes": 375,
+        "sha256": "b08b6225d66e96b6c5a9c4145be9dc43f7324366494b6463325eb49537f37795"
+      }
+    },
+    {
+      "source_id": "mirror",
+      "source_pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "one_stock_reset_carry",
+      "start_utf8": 19486,
+      "end_utf8": 19805,
+      "body": "private theorem one_stock_reset_carry\n    (W : Nat) (q : Nat→Nat) (hAd : Admissible W q)\n    (c j : Nat) (hj : j<W) (hc : c=6 ∨ c=12) (hcell : q j=c) :\n    carry q (j+1)=c/10 := by\n  have hb:=carry_bounded q W hAd.2.2.1 j (by omega)\n  change (q j+carry q j)/10=c/10\n  rw [hcell]\n  rcases hc with rfl|rfl <;> omega\n\n",
+      "pin": {
+        "git_blob": "270485d624fcb62ded92c5dfd1881fe844d59192",
+        "bytes": 319,
+        "sha256": "99e48915edd96371bc30ad0dffc00bec823af337b455279e613d30470d9dc939"
+      }
+    },
+    {
+      "source_id": "mirror",
+      "source_pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "name": "one_stock_transfer",
+      "start_utf8": 23902,
+      "end_utf8": 27373,
+      "body": "theorem one_stock_transfer\n    (B : List Nat) (c m : Nat) (hc : c=6 ∨ c=12) (hm : 2≤m)\n    (hAd : Admissible (2*B.length+m) (mirrorRow B c m)) :\n    let W:=2*B.length+m\n    let q:=mirrorRow B c m\n    let g:=carry q W\n    let c':=(Charge.step c B).1\n    let B':=(Charge.step c B).2\n    let N:=W+g\n    let m':=N-2*B'.length\n    (g=0 ∨ g=1) ∧ (c'=6 ∨ c'=12) ∧\n    nextWidth q W=N ∧ B'.length≤B.length+1 ∧\n    m'=m-2+g+2*(B.length+1-B'.length) ∧ m-2+g≤m' ∧\n    Admissible N (nextColumns q W) ∧\n    rowSlice (nextColumns q W) 0 N=mirrorWord B' c' m' ∧\n    (∀ i,i<N→nextColumns q W i=mirrorRow B' c' m' i) := by\n  let k:=B.length\n  let W:=2*B.length+m\n  let q:=mirrorRow B c m\n  let Q:=nextColumns q W\n  let g:=carry q W\n  let c':=(Charge.step c B).1\n  let B':=(Charge.step c B).2\n  let N:=W+g\n  let m':=N-2*B'.length\n  let a:=k+1\n  let d:=2*(c-9*(c/10))\n  change (g=0 ∨ g=1) ∧ (c'=6 ∨ c'=12) ∧\n    nextWidth q W=N ∧ B'.length≤B.length+1 ∧\n    m'=m-2+g+2*(B.length+1-B'.length) ∧ m-2+g≤m' ∧\n    Admissible N Q ∧ rowSlice Q 0 N=mirrorWord B' c' m' ∧\n    (∀ i,i<N→Q i=mirrorRow B' c' m' i)\n  have hk : k=B.length := rfl\n  have hW : W=2*k+m := rfl\n  have ha : a=k+1 := rfl\n  have hN : N=W+g := rfl\n  have hgBound : g≤1:=carry_bounded q W hAd.2.2.1 W (Nat.le_refl W)\n  have hgCases : g=0 ∨ g=1 := by omega\n  have hwidth : nextWidth q W=N := by\n    rcases hgCases with hz|ho\n    · have hz' : carry q W=0:=hz\n      simp only [nextWidth,hz',ite_true,N,hz,Nat.add_zero]\n    · have ho' : carry q W=1:=ho\n      simp only [nextWidth,ho',Nat.one_ne_zero,ite_false,N,ho]\n  have hAQ : Admissible N Q := by\n    simpa only [hwidth] using NormalizationBridge.admissible_next q W hAd\n  have hqk : q k=c:=mirror_middle B c m k (by omega) (by omega)\n  have hqk1 : q (k+1)=c:=\n    mirror_middle B c m (k+1) (by omega) (by omega)\n  have hpB : rowSlice q 0 k=B:=mirror_prefix B c m\n  have hcap:=actual_local_reset_cap_step W q hAd k c (by omega) hc hqk hqk1\n  rw [hpB] at hcap\n  have hc' : c'=d:=congrArg Prod.fst hcap\n  have hB' : B'=Charge.trim d (rowSlice Q 0 a):=congrArg Prod.snd hcap\n  have htrim : Charge.trim c' (rowSlice Q 0 a)=B' := by\n    rw [hc']\n    exact hB'.symm\n  have hp : rowSlice Q 0 a=B'++List.replicate (a-B'.length) c':=\n    prefix_of_trim Q a c' B' htrim\n  have hlen:=congrArg List.length hp\n  simp only [slice_length,List.length_append,List.length_replicate] at hlen\n  have hcaplen : B'.length≤a := by omega\n  have hfit : 2*a≤N := by omega\n  have htotal : 2*B'.length+m'=N := by\n    dsimp only [m']\n    omega\n  have hbalance : m'=m-2+g+2*(B.length+1-B'.length) := by\n    dsimp only [m']\n    omega\n  have hstocklen : m-2+g≤m' := by omega\n  have hbulk : c'=6 ∨ c'=12 := by\n    rw [hc']\n    dsimp only [d]\n    rcases hc with rfl|rfl\n    · exact Or.inr rfl\n    · exact Or.inl rfl\n  have hstock : ∀ i,a≤i→i<N-a→Q i=c' := by\n    intro i hlo hhi\n    rw [hc']\n    rcases hgCases with hz|ho\n    · exact one_stock_flat_middle B c m hc hm hAd hz i (by omega) (by omega)\n    · exact one_stock_growing_middle B c m hc hm hAd ho i (by omega) (by omega)\n  have heq : ∀ i,i<N→Q i=mirrorRow B' c' m' i:=\n    one_stock_reconstruct N a Q B' c' hcaplen hfit hAQ.2.2.2.1 hp hstock\n  have hfull : rowSlice Q 0 N=mirrorWord B' c' m' := by\n    simpa only [htotal] using\n      slice_eq_mirror Q B' c' m' (fun i hi=>heq i (by omega))\n  exact ⟨hgCases,hbulk,hwidth,by omega,hbalance,hstocklen,hAQ,hfull,heq⟩\n\n",
+      "pin": {
+        "git_blob": "0f2f79e4c41ea5c84efa83146242dc7400198c35",
+        "bytes": 3471,
+        "sha256": "1f49829324a175e9e8f9a59937ff6670b56477a343cf6d69383e78b7f2e345fa"
+      }
+    },
+    {
+      "source_id": "local",
+      "source_pin": {
+        "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+        "bytes": 8798,
+        "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+      },
+      "name": "normalize_reverse",
+      "start_utf8": 2938,
+      "end_utf8": 4013,
+      "body": "private theorem normalize_reverse (q : Nat→Nat) (L n : Nat)\n    (hn : n≤L) (hs : ∀ i,i<L→q i=q (L-1-i)) :\n    Charge.normalize (rowSlice q 0 n).reverse (carry q (L-n))=\n      ((rowSlice (backDigit q L) 0 n).reverse,carry q L) := by\n  revert hn\n  induction n with\n  | zero =>\n    intro _\n    simp [rowSlice,Charge.normalize]\n  | succ n ih =>\n    intro hn\n    have hi : n<L := by omega\n    have hsub : L-(n+1)=L-1-n := by omega\n    have hsuc : (q n+carry q (L-(n+1)))/10=carry q (L-n) := by\n      rw [hsub]\n      exact (folded_carry_transition q L n hi hs).2.symm\n    have hrec:=ih (by omega)\n    rw [rowSlice_snoc q 0 n,rowSlice_snoc (backDigit q L) 0 n]\n    simp only [Nat.zero_add,List.reverse_append]\n    change\n      ((q n+carry q (L-(n+1)))%10 ::\n        (Charge.normalize (rowSlice q 0 n).reverse\n          ((q n+carry q (L-(n+1)))/10)).1,\n        (Charge.normalize (rowSlice q 0 n).reverse\n          ((q n+carry q (L-(n+1)))/10)).2)=\n      (backDigit q L n :: (rowSlice (backDigit q L) 0 n).reverse,carry q L)\n    rw [hsuc,hrec]\n    simp only [backDigit,hsub]\n\n",
+      "pin": {
+        "git_blob": "09d1cec128782cef22eccf3f02c3d0c4ed9afe55",
+        "bytes": 1075,
+        "sha256": "845cbf1f290d52acc8845ac6efcf5cfb82cb50bf703592151e9af5fe658bc8e9"
+      }
+    },
+    {
+      "source_id": "local",
+      "source_pin": {
+        "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+        "bytes": 8798,
+        "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+      },
+      "name": "actual_local_reset_clock",
+      "start_utf8": 4497,
+      "end_utf8": 5002,
+      "body": "theorem actual_local_reset_clock (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k<L)\n    (hc : c=6 ∨ c=12) (hq : q k=c) :\n    (Charge.normalize (rowSlice q 0 k).reverse (if c<9 then 0 else 1)).2=\n      carry q L := by\n  have hbit : (if c<9 then 0 else 1)=c/10 := by\n    rcases hc with rfl | rfl <;> rfl\n  have hreset:=reverse_reset L q hAd k c hk hc hq\n  have hr:=normalize_reverse q L k (by omega) hAd.2.2.2.1\n  rw [hreset] at hr\n  simpa only [hbit] using congrArg Prod.snd hr\n\n",
+      "pin": {
+        "git_blob": "fc869b5f387d57d9647662660d460341fdc5d83c",
+        "bytes": 505,
+        "sha256": "39f66f893f351f33081640f91decbee8f78e333584421d0cd944b0f0cc92563d"
+      }
+    },
+    {
+      "source_id": "local",
+      "source_pin": {
+        "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+        "bytes": 8798,
+        "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+      },
+      "name": "actual_local_reset_cap_step",
+      "start_utf8": 5905,
+      "end_utf8": 8678,
+      "body": "theorem actual_local_reset_cap_step (L : Nat) (q : Nat→Nat)\n    (hAd : Admissible L q) (k c : Nat) (hk : k+1<L)\n    (hc : c=6 ∨ c=12) (hfirst : q k=c) (hsecond : q (k+1)=c) :\n    Charge.step c (rowSlice q 0 k)=\n      (2*(c-9*(c/10)),\n       Charge.trim (2*(c-9*(c/10))) (rowSlice (nextColumns q L) 0 (k+1))) := by\n  have hbit : (if c<9 then 0 else 1)=c/10 := by\n    rcases hc with rfl | rfl <;> rfl\n  have hreset:=reverse_reset L q hAd k c (by omega) hc hfirst\n  have hresetNext:=reverse_reset L q hAd (k+1) c hk hc hsecond\n  have hback : carry q (L-1-k)=c/10 := by\n    simpa only [show L-(k+1)=L-1-k by omega] using hresetNext\n  have hlowBound:=carry_bounded q L hAd.2.2.1 k (by omega)\n  have hglobalBound:=carry_bounded q L hAd.2.2.1 L (by omega)\n  have hlow : output q k=c+carry q k-10*(c/10) := by\n    simp only [output,hfirst]\n    rcases hc with rfl | rfl <;> omega\n  have hhigh : backDigit q L k=c-9*(c/10) := by\n    simp only [backDigit,hfirst,hback]\n    rcases hc with rfl | rfl <;> rfl\n  have hl : Charge.normalize (rowSlice q 0 k) 0=\n      (rowSlice (output q) 0 k,carry q k) := by\n    simpa only [carry,Nat.zero_add] using normalize_forward q 0 k\n  have hr : Charge.normalize (rowSlice q 0 k).reverse (c/10)=\n      ((rowSlice (backDigit q L) 0 k).reverse,carry q L) := by\n    simpa only [hreset] using normalize_reverse q L k (by omega) hAd.2.2.2.1\n  have hlowList :\n      rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)]=\n        rowSlice (output q) 0 (k+1) := by\n    rw [rowSlice_snoc]\n    simp only [Nat.zero_add,hlow]\n  have hhighList :\n      rowSlice (backDigit q L) 0 k ++ [c-9*(c/10)]=\n        rowSlice (backDigit q L) 0 (k+1) := by\n    rw [rowSlice_snoc]\n    simp only [Nat.zero_add,hhigh]\n  have hrawFlat (hg : carry q L=0) :\n      List.zipWith (fun x y=>x+y)\n        (rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)])\n        (rowSlice (backDigit q L) 0 k ++ [c-9*(c/10)])=\n        rowSlice (nextColumns q L) 0 (k+1) := by\n    rw [hlowList,hhighList,rowSlice_zip]\n    symm\n    apply rowSlice_congr\n    intro i hi hj\n    exact folded_emission_no_overflow q L i (by omega) hAd.2.2.2.1 hg\n  have hrawGrow (hg : carry q L=1) :\n      List.zipWith (fun x y=>x+y)\n        (rowSlice (output q) 0 k ++ [c+carry q k-10*(c/10)])\n        (1 :: rowSlice (backDigit q L) 0 k)=\n        rowSlice (nextColumns q L) 0 (k+1) := by\n    rw [hlowList,← delayed_reverse_prefix q L k (by omega) hAd.2.2.2.1 hg,\n      rowSlice_zip]\n    symm\n    apply rowSlice_congr\n    intro i hi hj\n    exact folded_emission_overflow q L i (by omega) hg\n  unfold Charge.step\n  simp only [hbit,hl,hr,List.reverse_reverse]\n  by_cases hg : carry q L=0\n  · rw [if_neg (show carry q L≠1 by omega),hrawFlat hg]\n  · have hg1 : carry q L=1 := by omega\n    rw [if_pos hg1,hrawGrow hg1]\n\n",
+      "pin": {
+        "git_blob": "cf7f986c87bb102813085ea37f11049e96473deb",
+        "bytes": 2773,
+        "sha256": "22054fe7bb09992c3611887093688b16e68fc15037954286244dc4e6323bbf56"
+      }
+    },
+    {
+      "source_id": "trim",
+      "source_pin": {
+        "git_blob": "0206e5a64bbe13007400d8d3a0289c32bd240efc",
+        "bytes": 4075,
+        "sha256": "e365287af4e31f3a7daf90e5012b3b76d8f00c9fb9de112a81566da3772e4f0a"
+      },
+      "name": "trim_last",
+      "start_utf8": 1893,
+      "end_utf8": 2035,
+      "body": "theorem trim_last (c : Nat) (raw : List Nat) :\n    (trim c raw).getLast? ≠ some c := by\n  simpa [trim] using drop_phase_head c raw.reverse\n\n",
+      "pin": {
+        "git_blob": "4e7199cc35f1a8d8d61e6c4d9b594a440c711113",
+        "bytes": 142,
+        "sha256": "e3587f94b2f43d085787cb6f94c8426205402b2ed4177e335631eb6a6c041b57"
+      }
+    },
+    {
+      "source_id": "exterior",
+      "source_pin": {
+        "git_blob": "aab842a9da5e052115cac89b5229f2aa68f8e4e7",
+        "bytes": 3238,
+        "sha256": "4f4f31795a5198bffccf86ba1b7beed33da43e93063dfd0253266e8d1626d8e2"
+      },
+      "name": "trim",
+      "start_utf8": 603,
+      "end_utf8": 694,
+      "body": "def trim (c : Nat) (w : Word) : Word :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+      "pin": {
+        "git_blob": "952211fd31fe157501aca647850a8e3ba4f3615e",
+        "bytes": 91,
+        "sha256": "71b1d89b01af5938b3b9b1e19bdb840f449f19f518a79a21e2a838234eb29ca8"
+      }
+    },
+    {
+      "source_id": "core",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "name": "trim",
+      "start_utf8": 790,
+      "end_utf8": 889,
+      "body": "def trim (c : Nat) (w : List Nat) : List Nat :=\n  (w.reverse.dropWhile (fun x => x == c)).reverse\n\n",
+      "pin": {
+        "git_blob": "3a85c70a545f9ca08379dbe6b77882a3bde33e1c",
+        "bytes": 99,
+        "sha256": "6b41b7d54a5288a45d423e9c7068369d67e45fd4367ca03ccd5d7739c03746d4"
+      }
+    },
+    {
+      "source_id": "core",
+      "source_pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "name": "step",
+      "start_utf8": 889,
+      "end_utf8": 1267,
+      "body": "def step (c : Nat) (B : List Nat) : Nat × List Nat :=\n  let k := if c < 9 then 0 else 1\n  let t := c - 9 * k\n  let left := normalize B 0\n  let right := normalize B.reverse k\n  let u := c + left.2 - 10 * k\n  let R := if right.2 = 1 then 1 :: right.1.reverse else right.1.reverse ++ [t]\n  let raw := List.zipWith (fun x y => x + y) (left.1 ++ [u]) R\n  (2 * t, trim (2 * t) raw)\n\n",
+      "pin": {
+        "git_blob": "13acaa3d28ab2fb7d4ef40b2f9e9b289553390c2",
+        "bytes": 378,
+        "sha256": "95616ea41b08e4b64fe71727bfd54487264d41ec4316bb1cf2e2da9e4ae1976b"
+      }
+    },
+    {
+      "source_id": "foundation",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "carry_bounded",
+      "start_utf8": 20103,
+      "end_utf8": 20426,
+      "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n",
+      "pin": {
+        "git_blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+        "bytes": 323,
+        "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb"
+      }
+    },
+    {
+      "source_id": "foundation",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "folded_emission_no_overflow",
+      "start_utf8": 48115,
+      "end_utf8": 48453,
+      "body": "theorem folded_emission_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i =\n      (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10 := by\n  simp only [nextColumns, hc, ite_true, columnSum, reflected, output]\n  rw [← hs i hi]\n\n",
+      "pin": {
+        "git_blob": "7258ad28af3f47c8a1985b623f7c4c8595f5003f",
+        "bytes": 338,
+        "sha256": "d33afc64ad72cdc0bd4c7d5b5d305b729ed63ec0f9e0637bd3a5ffc0ae7a705f"
+      }
+    },
+    {
+      "source_id": "foundation",
+      "source_pin": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "name": "Admissible",
+      "start_utf8": 59153,
+      "end_utf8": 59361,
+      "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n",
+      "pin": {
+        "git_blob": "9919755f47388db1dafe3f81f5c35dae6ed76dad",
+        "bytes": 208,
+        "sha256": "6450a11486df3333e2d94a0958b0a987dacddfcec0a6dc192f17b9bf58edf803"
+      }
+    }
+  ],
+  "supplier_sources": [
+    {
+      "id": "center",
+      "module": "P196.NeutralNineCap.FlatStockExhaustionCenter",
+      "pin": {
+        "git_blob": "f0d69ccc8fc9abe8a690a5dfcc67f359b840d197",
+        "bytes": 7791,
+        "sha256": "1f9f0ae112906dfa55e0d9669d248036ee40051ef1be137db291ab826c930db0"
+      },
+      "body_reused_from_author": true
+    },
+    {
+      "id": "mirror",
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "pin": {
+        "git_blob": "981738cf79ead91ed3afc9042026076db5daeb27",
+        "bytes": 27449,
+        "sha256": "555a9f34455e01cb6c9adc517f634eb774d15686db947b85b5d5b75144aac7a4"
+      },
+      "body_reused_from_author": true
+    },
+    {
+      "id": "local",
+      "module": "P196.NeutralNineCap.ActualLocalResetCap",
+      "pin": {
+        "git_blob": "28f6f39b52b50a9ff508e4cb4d4837d787464c47",
+        "bytes": 8798,
+        "sha256": "a8bd65036553ac01b9f8ec322412a0038addd3740105a7497ce13a0d04259717"
+      },
+      "body_reused_from_author": true
+    },
+    {
+      "id": "trim",
+      "module": "P196.Drafts.ResidualFive.BoundaryRawTrimBridges.TrimBridge",
+      "pin": {
+        "git_blob": "0206e5a64bbe13007400d8d3a0289c32bd240efc",
+        "bytes": 4075,
+        "sha256": "e365287af4e31f3a7daf90e5012b3b76d8f00c9fb9de112a81566da3772e4f0a"
+      },
+      "body_reused_from_author": true
+    },
+    {
+      "id": "exterior",
+      "module": "P196.DigitStreams.OrdinaryStreamPrefix.ExteriorCore",
+      "pin": {
+        "git_blob": "aab842a9da5e052115cac89b5229f2aa68f8e4e7",
+        "bytes": 3238,
+        "sha256": "4f4f31795a5198bffccf86ba1b7beed33da43e93063dfd0253266e8d1626d8e2"
+      },
+      "body_reused_from_author": true
+    },
+    {
+      "id": "core",
+      "module": "P196.Core.OuterCharge",
+      "pin": {
+        "git_blob": "f9c50f5b4add965e884f81ff992f3be928352fbd",
+        "bytes": 10321,
+        "sha256": "5c907fdc44da905f690f3d70ed4762881f2bafa465025f2bed8ab022fb0b7ca3"
+      },
+      "body_reused_from_author": true
+    }
+  ],
+  "foundation": {
+    "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "bytes": 218799,
+    "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+  },
+  "runtime_api": {
+    "repository": "leanprover/lean4",
+    "ref": "v4.19.0",
+    "path": "src/Init/Data/List/Lemmas.lean",
+    "region": {
+      "source_pin": {
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "bytes": 148264,
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "name": "getLast?_eq_getElem?",
+      "start_utf8": 33613,
+      "end_utf8": 33813,
+      "body": "theorem getLast?_eq_getElem? : ∀ {l : List α}, l.getLast? = l[l.length - 1]?\n  | [] => rfl\n  | a::l => by\n    rw [getLast?_eq_getLast (l := a :: l) nofun, getLast_eq_getElem, getElem?_eq_getElem]\n\n",
+      "pin": {
+        "git_blob": "1e61c952b084c3939009e7ece7939ed5dc400985",
+        "bytes": 200,
+        "sha256": "024900972758375b1cfb95af18114370a0438dc51a327fd2c030221ce33d2a45"
+      }
+    },
+    "getD_and_getElem": "Exact API usage already bound in source981 and the all-time author; no provider body or native proof repeated.",
+    "qualification": "Complete supplied defining region and prior List API usage retained; no new runtime file acquisition or Lean execution."
+  },
+  "canonical_private_bindings": [
+    {
+      "macro": "originalLossMirrorMiddle",
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "user_name": "NeutralNineCap.UnboundedTrimActualRows.mirror_middle"
+    },
+    {
+      "macro": "originalLossMirrorPrefix",
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "user_name": "NeutralNineCap.UnboundedTrimActualRows.mirror_prefix"
+    },
+    {
+      "macro": "originalLossPrefixTrim",
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "user_name": "NeutralNineCap.UnboundedTrimActualRows.prefix_of_trim"
+    },
+    {
+      "macro": "originalLossSliceGetD",
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "user_name": "NeutralNineCap.UnboundedTrimActualRows.slice_getD"
+    },
+    {
+      "macro": "originalLossResetCarry",
+      "module": "P196.NeutralNineCap.UnboundedTrimActualRows",
+      "user_name": "NeutralNineCap.UnboundedTrimActualRows.one_stock_reset_carry"
+    },
+    {
+      "macro": "originalLossNormalizeReverse",
+      "module": "P196.NeutralNineCap.ActualLocalResetCap",
+      "user_name": "NeutralNineCap.ActualLocalResetCap.normalize_reverse"
+    }
+  ],
+  "reused_reviews": {
+    "one_stock59": "a3468869a5c2c4b8fe281245d232b69b530748bf",
+    "center42": {
+      "name": "FlatStockExhaustionCenter_IndependentPeer42.json",
+      "path": "research/checkpoints/e8-prefix-certificate-recovery/continuation190/flat_stock_exhaustion_center_peer01/FlatStockExhaustionCenter_IndependentPeer42.json",
+      "pin": {
+        "git_blob": "946b9f069410dc02e843121cd1fb9442a7e7519d",
+        "bytes": 28462,
+        "sha256": "a828b83ef7629cf9e6521c4bc328e140ef842eb62ab4dc9ea33789407cd94608"
+      },
+      "full_readback_verified": true
+    },
+    "local_reset50": "Previously closed exact28f6 source review; no supplier proof repeated."
+  },
+  "checks": [
+    {
+      "name": "ordinary current source identity",
+      "pass": true
+    },
+    {
+      "name": "ordinary complete author identity",
+      "pass": true
+    },
+    {
+      "name": "embedded source exact equality",
+      "pass": true
+    },
+    {
+      "name": "exact canonical module namespace",
+      "pass": true
+    },
+    {
+      "name": "exact four imports",
+      "pass": true
+    },
+    {
+      "name": "exact public endpoints",
+      "pass": true
+    },
+    {
+      "name": "both endpoint axiom commands",
+      "pass": true
+    },
+    {
+      "name": "no proof escape or predicate evaluator",
+      "pass": true
+    },
+    {
+      "name": "own full body pin originalLossMirrorMiddle",
+      "pass": true
+    },
+    {
+      "name": "own independently derived unique UTF8 span originalLossMirrorMiddle",
+      "pass": true
+    },
+    {
+      "name": "own independent declaration boundary originalLossMirrorMiddle",
+      "pass": true
+    },
+    {
+      "name": "own full body pin originalLossMirrorPrefix",
+      "pass": true
+    },
+    {
+      "name": "own independently derived unique UTF8 span originalLossMirrorPrefix",
+      "pass": true
+    },
+    {
+      "name": "own independent declaration boundary originalLossMirrorPrefix",
+      "pass": true
+    },
+    {
+      "name": "own full body pin originalLossPrefixTrim",
+      "pass": true
+    },
+    {
+      "name": "own independently derived unique UTF8 span originalLossPrefixTrim",
+      "pass": true
+    },
+    {
+      "name": "own independent declaration boundary originalLossPrefixTrim",
+      "pass": true
+    },
+    {
+      "name": "own full body pin originalLossSliceGetD",
+      "pass": true
+    },
+    {
+      "name": "own independently derived unique UTF8 span originalLossSliceGetD",
+      "pass": true
+    },
+    {
+      "name": "own independent declaration boundary originalLossSliceGetD",
+      "pass": true
+    },
+    {
+      "name": "own full body pin originalLossResetCarry",
+      "pass": true
+    },
+    {
+      "name": "own independently derived unique UTF8 span originalLossResetCarry",
+      "pass": true
+    },
+    {
+      "name": "own independent declaration boundary originalLossResetCarry",
+      "pass": true
+    },
+    {
+      "name": "own full body pin originalLossNormalizeReverse",
+      "pass": true
+    },
+    {
+      "name": "own independently derived unique UTF8 span originalLossNormalizeReverse",
+      "pass": true
+    },
+    {
+      "name": "own independent declaration boundary originalLossNormalizeReverse",
+      "pass": true
+    },
+    {
+      "name": "own full body pin first_flat_stock_exhaustion_clock",
+      "pass": true
+    },
+    {
+      "name": "own exact UTF8 span first_flat_stock_exhaustion_clock",
+      "pass": true
+    },
+    {
+      "name": "own independent declaration boundary first_flat_stock_exhaustion_clock",
+      "pass": true
+    },
+    {
+      "name": "own complete header first_flat_stock_exhaustion_clock",
+      "pass": true
+    },
+    {
+      "name": "own full body pin first_flat_stock_exhaustion_then_growth",
+      "pass": true
+    },
+    {
+      "name": "own exact UTF8 span first_flat_stock_exhaustion_then_growth",
+      "pass": true
+    },
+    {
+      "name": "own independent declaration boundary first_flat_stock_exhaustion_then_growth",
+      "pass": true
+    },
+    {
+      "name": "own complete header first_flat_stock_exhaustion_then_growth",
+      "pass": true
+    },
+    {
+      "name": "whole retained supplier identity center",
+      "pass": true
+    },
+    {
+      "name": "whole retained supplier identity mirror",
+      "pass": true
+    },
+    {
+      "name": "whole retained supplier identity local",
+      "pass": true
+    },
+    {
+      "name": "whole retained supplier identity trim",
+      "pass": true
+    },
+    {
+      "name": "whole retained supplier identity exterior",
+      "pass": true
+    },
+    {
+      "name": "whole retained supplier identity core",
+      "pass": true
+    },
+    {
+      "name": "Foundation unchanged full identity",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin center.two_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region center.two_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin center.three_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region center.three_cell_flat_mismatch_then_growth",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin mirror.mirror_middle",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region mirror.mirror_middle",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin mirror.mirror_prefix",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region mirror.mirror_prefix",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin mirror.prefix_of_trim",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region mirror.prefix_of_trim",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin mirror.slice_getD",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region mirror.slice_getD",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin mirror.one_stock_reset_carry",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region mirror.one_stock_reset_carry",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin mirror.one_stock_transfer",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region mirror.one_stock_transfer",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin local.normalize_reverse",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region local.normalize_reverse",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin local.actual_local_reset_clock",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region local.actual_local_reset_clock",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin local.actual_local_reset_cap_step",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region local.actual_local_reset_cap_step",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin trim.trim_last",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region trim.trim_last",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin exterior.trim",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region exterior.trim",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin core.trim",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region core.trim",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin core.step",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region core.step",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin foundation.carry_bounded",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region foundation.carry_bounded",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin foundation.folded_emission_no_overflow",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region foundation.folded_emission_no_overflow",
+      "pass": true
+    },
+    {
+      "name": "supplier body/source pin foundation.Admissible",
+      "pass": true
+    },
+    {
+      "name": "supplier complete UTF8 region foundation.Admissible",
+      "pass": true
+    },
+    {
+      "name": "canonical private binding originalLossMirrorMiddle",
+      "pass": true
+    },
+    {
+      "name": "canonical private binding originalLossMirrorPrefix",
+      "pass": true
+    },
+    {
+      "name": "canonical private binding originalLossPrefixTrim",
+      "pass": true
+    },
+    {
+      "name": "canonical private binding originalLossSliceGetD",
+      "pass": true
+    },
+    {
+      "name": "canonical private binding originalLossResetCarry",
+      "pass": true
+    },
+    {
+      "name": "canonical private binding originalLossNormalizeReverse",
+      "pass": true
+    },
+    {
+      "name": "reported runtime List API region identity",
+      "pass": true
+    }
+  ],
+  "check_count": 84,
+  "failed": [],
+  "findings": [
+    {
+      "id": "protected_flat_step",
+      "finding": "Actual Admissible mirrorRow, m>=2 and actual flat clock0 are retained. The existing one_stock_transfer supplies SAME-width Q, admissibility and complete in-width reconstruction."
+    },
+    {
+      "id": "physical_remainder",
+      "finding": "|C|<=|B|+1 and m>=2 imply2*|C|<=W, so target-stock Nat subtraction is exact. The balance W-2*|C|=m-2+2*(|B|+1-|C|), with loss<2, forces |C|=|B|+1 and m=2 or3."
+    },
+    {
+      "id": "exact_prefix",
+      "finding": "The actual reset-cap identity and prefix-of-trim theorem give the complete Q prefix of length|B|+1 equal to C because the removed suffix has length0."
+    },
+    {
+      "id": "last_element",
+      "finding": "The selected last index|B| is strictly inside C. The proof converts getD to an actual getElem and then getLast? without using an out-of-range default."
+    },
+    {
+      "id": "trim_definitional_identity",
+      "finding": "Agent19.TwoStep.trim_last uses P196.Agent6.trim. ExteriorCore and Core define the same reverse/dropWhile/reverse operation, with Word:=List Nat, so the change to Charge.trim is definitional."
+    },
+    {
+      "id": "actual_reflected_reset",
+      "finding": "The flat output at|B| uses reflected carry W-1-|B|. It is reset at the preceding real bulk position W-2-|B|, whose bounds follow from m>=2."
+    },
+    {
+      "id": "derived_mismatch",
+      "finding": "A matching entering carry c/10 would make Q|B| equal the nominal next bulk d, contradicting the exact trimmed cap's terminal condition. The mismatch is derived rather than assumed."
+    },
+    {
+      "id": "zero_stock_seed",
+      "finding": "For m=2, the next stock is0. Actual boundary output13 or5 plus the original carry bit bound forces the reverse seed1 or0 at W-|C|=|B|+1. No nonexistent next-bulk cell is used."
+    },
+    {
+      "id": "zero_stock_clock",
+      "finding": "The original normalize_reverse is applied to the SAME Q prefix C with that derived actual seed. Its second projection equates computed successor cap clock and actual carry Q W."
+    },
+    {
+      "id": "one_stock_clock",
+      "finding": "For m=3, the exact full transfer places a real d-cell at|C| inside W. The existing one-cell actual_local_reset_clock supplies the same clock equality."
+    },
+    {
+      "id": "computed_growth_transport",
+      "finding": "The second endpoint assumes computed successor cap-normalizer result1 only. The first endpoint derives actual carry Q W=1 before either center theorem is applied."
+    },
+    {
+      "id": "same_center_calls",
+      "finding": "The m=2/3 substitutions preserve q,Q,R and actual widths. The reused f0d69 endpoints give odd8/10 or equal7/11 at the exact central coordinates."
+    },
+    {
+      "id": "private_interface",
+      "finding": "All six helper macros use the exact defining canonical modules and private user names. Lean.PrivateName is explicitly imported. FoldedDecimal is opened and Foundation interfaces retain their original namespaces."
+    },
+    {
+      "id": "scope",
+      "finding": "This is a finite local loss implication; global firstness is not an extra premise or conclusion. No later regeneration, persistent collar, actual196 seed or all-time contradiction is established. All pending source/object prerequisites remain explicit."
+    }
+  ],
+  "finding_count": 14,
+  "preparation": {
+    "reviewer_only_issue": "The first metadata comparator assumed every own declaration carried author-supplied UTF8 offsets. The six macro records deliberately supply body/pin only. Their unique spans were independently derived; all78 unaffected checks were retained without repetition.",
+    "initial_failed_checks": [
+      {
+        "name": "own exact UTF8 span originalLossMirrorMiddle",
+        "pass": false
+      },
+      {
+        "name": "own exact UTF8 span originalLossMirrorPrefix",
+        "pass": false
+      },
+      {
+        "name": "own exact UTF8 span originalLossPrefixTrim",
+        "pass": false
+      },
+      {
+        "name": "own exact UTF8 span originalLossSliceGetD",
+        "pass": false
+      },
+      {
+        "name": "own exact UTF8 span originalLossResetCarry",
+        "pass": false
+      },
+      {
+        "name": "own exact UTF8 span originalLossNormalizeReverse",
+        "pass": false
+      }
+    ],
+    "source_changed": false
+  },
+  "source_correction_required": false,
+  "import_custody": "Exact source bindings only. New981/local/center sources and this composition remain native-unentered here; Core/Agent6/TrimBridge object custody is not newly asserted.",
+  "operations": {
+    "new_source_text_gets": 1,
+    "new_author_text_gets": 1,
+    "source_edits": 0,
+    "old_source_gets": 0,
+    "native_invocations": 0,
+    "predicate_evaluations": 0,
+    "width_scans": 0,
+    "provider_rebuilds": 0,
+    "branch_or_ref_changes": 0
+  },
+  "acceptance_credit": {
+    "theorems": 0,
+    "native_stages": 0,
+    "finite_indices": 0
+  },
+  "P196": "UNDECIDED"
+}
