@@ -56,6 +56,7 @@ theorem head_nine_pair_second_coefficients
   rw [hwidth] at hgrow hflatNext hp ⊢
   let Q : Nat→Nat := nextColumns q L
   let R : Nat→Nat := nextColumns Q L
+  have hgrowQ : carry Q L=1 := hgrow
   change R 0=9 ∧ (q 1=0 ∨ q 1=4) ∧ (R 1=8 ∨ R 1=9)
   have hL := head_nine_width L q hAd hhead
   obtain ⟨hlast,hsecond⟩ := flat_nine_reverse_and_second L q hAd hhead hflat
@@ -78,7 +79,6 @@ theorem head_nine_pair_second_coefficients
   have hc1 : carry q 1=0 := by
     change (q 0+0)/10=0
     rw [hhead]
-    rfl
   have hc2 : carry q 2=0 := by
     change (q 1+carry q 1)/10=0
     rw [hc1]
@@ -91,7 +91,6 @@ theorem head_nine_pair_second_coefficients
   have hcQ1 : carry Q 1=1 := by
     change (Q 0+0)/10=1
     rw [hQhead]
-    rfl
   have hcQ2 := (folded_carry_transition Q L 1 (by omega) hQ.2.2.2.1).1
   simp only [Nat.reduceAdd,hcQ1] at hcQ2
   have hrevQ := (folded_carry_transition Q L 1 (by omega) hQ.2.2.2.1).2
@@ -101,7 +100,7 @@ theorem head_nine_pair_second_coefficients
   have htwo := carry_bounded Q L hQ.2.2.1 2 (by omega)
   have hgrowth1 := next_column_overflow_interior Q L 1
     (by decide) (by omega) hQ.2.2.2.1 hgrow
-  simp only [Nat.reduceAdd,Nat.sub_self,hback,hQhead,hcQ1,hgrow] at hgrowth1
+  simp only [Nat.reduceAdd,Nat.sub_self,hback,hQhead,hcQ1,hgrowQ] at hgrowth1
   have htwoCases : carry Q 2=0 ∨ carry Q 2=1 := by omega
   have heCases : carry Q (L-1)=0 ∨ carry Q (L-1)=1 := by omega
   have hsmall : (q 1=0 ∨ q 1=4) ∧ (R 1=8 ∨ R 1=9) := by
