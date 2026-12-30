@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sole240repair01 four-middle successor;36 exact accepted providers; full native3 gates; no provider replay or ref writes."""
+"""Disabled Q01 WordCore adapter; one exact accepted Foundation provider; original three native gates."""
 import argparse
 import base64
 import gzip
@@ -24,11 +24,11 @@ from pathlib import Path, PurePosixPath
 
 REPOSITORY = "taco-jpg/p196-algorithm"
 BRANCH = "p196-custody/f86-v163-recovery"
-PACKET = "research/checkpoints/four-middle-successor-core-hosted240-repair01"
+PACKET = "research/checkpoints/q01-reflected-escape-word-core-hosted"
 PHYSICAL_CUSTODY = (53860, "c2ed72a5a5f35ed0f20cea72efc669e1c43b01fbfb3e459f51757f9043d67a95")
 PHYSICAL_CUSTODY_GIT = "22d8cad491b35ace1f6bb29c0957dc94b5fc93aa"
-SELECTED_PROVIDERS = ["P196.Foundations.LychrelDigitSums", "SeventeenOneNineNineFuture25", "SeventeenOneNineNineFuture26", "FutureNineFrame", "SeventeenOneColumn24Scalar", "SeventeenOneFuture24", "SeventeenOneHistory24", "SeventeenOneNineNineColumn26", "FutureNineSevenTransition", "NineMatchedAncestorPorts", "FutureNineTwoObstruction", "SeventeenOneColumn25", "SeventeenOneHistory25", "SeventeenOneNineNineAncestor26", "SeventeenOneNineNinePorts26", "SeventeenOneU26OneForward27", "SeventeenU26NineForward27", "UniformNineEntry", "FutureNineTwoTransition", "FutureNineFourTransition", "FourReentryNoExit", "ElevenUpperMismatchTransition", "UpperMismatchOneSuccessor", "NinePhaseElevenPorts", "NormalMatchedOneSuccessor", "UniformOneBoundary", "TwelveStateExitRestriction", "TwelveSixPortExclusion", "TwelveThreeRowSupport", "LowNineSevenTransition", "SixNineZeroReturn", "LowNineSixteenTransition", "ActualAncestorPhaseClosure", "OneEightLow111ZeroNineFiniteRun", "OneEightLow111FifteenSixReduction", "OneEightLow111SmallSurvivorSuccessor"]
-TARGETS = [{"module":"OneEightLow111FourMiddleSuccessor","source_origin_handoff":"cd604b3d79e8420f1280a5a8e8ee693cdba6bb23","source_review_blob":"bb8a6b30048c5a333e92b2edf8656323091d0a00","source_peer_descriptor":None,"source_peer_readback":None,"source_peer_carrier":None,"source_review_scope":"Genuine Root59 focused comparisons/16 assessments of Cap's measured scalar-helper repair; prior Cap69/9 and Audit205/18 retained without rerun. Full18/17 public/literal interfaces and4+4 ordered outputs unchanged; current source uncompiled/unadmitted.","source_pin":[27274,"edc4ae81c23f42044989e976213863e7c8ebeb57933ad9d5fe276d7a1852e059"],"source_git_sha1":"cf4a3a98d520cb357f31ffef2784287d8bb98839","source_imports":["OneEightLow111SmallSurvivorSuccessor"],"source_commands":["#check same_four_middle_low011_support","#print axioms same_four_middle_low011_support","#check same_small_low110_four_middle_reduction","#print axioms same_small_low110_four_middle_reduction"],"source_queries":[["check","P196.Research.OneEightLow111FourMiddleSuccessor.same_four_middle_low011_support"],["axioms","P196.Research.OneEightLow111FourMiddleSuccessor.same_four_middle_low011_support"],["check","P196.Research.OneEightLow111FourMiddleSuccessor.same_small_low110_four_middle_reduction"],["axioms","P196.Research.OneEightLow111FourMiddleSuccessor.same_small_low110_four_middle_reduction"]],"audit_pin":[21624,"1bf15ef703cacdfb0ef136e63a259d2e54b1cea85e0b46b32dab80380fddcf2e"],"audit_git_sha1":"fc750bfe4e75a970124aa9688e42231a51908825","audit_imports":["OneEightLow111FourMiddleSuccessor"],"audit_commands":["#check literal_same_four_middle_low011_support","#print axioms literal_same_four_middle_low011_support","#check literal_same_small_low110_four_middle_reduction","#print axioms literal_same_small_low110_four_middle_reduction"],"audit_queries":[["check","P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_four_middle_low011_support"],["axioms","P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_four_middle_low011_support"],["check","P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_small_low110_four_middle_reduction"],["axioms","P196.Research.OneEightLow111FourMiddleSuccessorAudit.literal_same_small_low110_four_middle_reduction"]],"literal_declarations":2,"source_review_publication_status":"GENUINE_ROOT59_16_CURRENT_PLUS_CAP69_9_AND_AUDIT205_18_PRIOR_SOURCE_ONLY","source_origin_publication":None,"source_review_publication":"18ce358c567c7937fc6cfa7ca3941f265968e7ad","source_origin_handoff_kind":"Cap complete29-body scalar-helper repair packet with exact source delta and independent Root59/16 review","prior_source_review_blob":"223b4ca84ff0630f10cc5031952c532fe0f76d2e","prior_source_review_publication":"a387c04dc6701bd358304748fd6d324dedb8f6bf","prior_refinement_source_review_blob":"6eb4e6c46dbf84e751d435c76a669febc3b8774e","prior_refinement_source_review_publication":"670472c0534d1acc66d73303c8906b24af65a6eb","prior_refinement_peer_metadata":{"descriptor":"89e0cf22e86526ce064f69b3308a3cea162e6354","readback":"a943b42fa5570e2ae5a43e3d6a96783068ccf388","carrier":"4f65ebbd84dab09dbe1558489ed0d03031d78a72","origin_handoff":"c9571bd7ecb35984ddc23f6466858fcb0405e431","origin_publication":"7432f3b45a9fda12e365e3b91af988f2204732ee"},"source_origin_status":"Exact current Cap29-body immutable source packet; Root genuine source review published; native performance and acceptance remain pending.","source_review_path":None,"source_review_local_path":"source_peer/CURRENT_SOURCE_REVIEW.json","source_review_origin":{"kind":"immutable_git_blob","repository":"taco-jpg/p196-algorithm","blob_sha":"bb8a6b30048c5a333e92b2edf8656323091d0a00"},"source_author_carrier":"6cc6f86e1835511cc9fecfdb8a2430ab0bf6551c","source_author_index":"9140630dc394536321786f120e2eef94b44492bb","source_author_readback":"c453e0b89d2669fec0b522790098634ec394899e"}]
+SELECTED_PROVIDERS = ["P196.Foundations.LychrelDigitSums"]
+TARGETS = [{"module":"P196.Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore","source_origin_handoff":"87c1f60b40447f8532d4959c21d6938129dbb249","source_review_blob":"c4f57debd703af466be0f17ee89a82935b1f8b15","source_peer_descriptor":None,"source_peer_readback":"abe27d0eaf54e16fc68d6e11dd3437ab191b79eb","source_peer_carrier":"91a84eda0594a04d693917ff88e7acbb66b49926","source_review_scope":"Independent390 minimal source/API25/25 only. Frozen5 definitions/12 publics/full17 examples27 arguments; no native acceptance.","source_pin":[12500,"88f32cb05fd2089e2681cc76c06dd081eb5bc8c1e19fe575b846a55f7564c72a"],"source_git_sha1":"57eede372df1181739f22e49759ca0c2cd77b289","source_imports":["P196.Foundations.LychrelDigitSums"],"source_commands":["#print axioms wordWidth","#print axioms wordDigits","#print axioms wordNumber","#print axioms wordColumns","#print axioms wordMode","#print axioms word_canonical","#print axioms word_admissible","#print axioms word_step","#print axioms word_map","#print axioms word_modes","#print axioms word_nonpalindrome","#print axioms word_terminal_palindrome","#print axioms word_orbit","#print axioms word_first_palindrome","#print axioms word_final_low","#print axioms word_phase","#print axioms word_high_and_escape"],"source_queries":[["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordWidth"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordDigits"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordNumber"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordColumns"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordMode"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_canonical"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_admissible"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_step"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_map"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_modes"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_nonpalindrome"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_terminal_palindrome"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_orbit"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_first_palindrome"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_final_low"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_phase"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_high_and_escape"]],"audit_pin":[7674,"c544c4ff21583156194a4b873d687c89faa6579c428747a35ffe167db5a485df"],"audit_git_sha1":"26ec9a9209f16c67e17bb09a76dc7262a988d1aa","audit_imports":["P196.Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore"],"audit_commands":["#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordWidth","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordDigits","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordNumber","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordColumns","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordMode","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_canonical","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_admissible","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_step","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_map","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_modes","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_nonpalindrome","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_terminal_palindrome","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_orbit","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_first_palindrome","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_final_low","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_phase","#print axioms Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_high_and_escape"],"audit_queries":[["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordWidth"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordDigits"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordNumber"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordColumns"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.wordMode"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_canonical"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_admissible"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_step"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_map"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_modes"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_nonpalindrome"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_terminal_palindrome"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_orbit"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_first_palindrome"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_final_low"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_phase"],["axioms","Direct196Nongrowth.KFourUnitFourReflectedEscapeWordCore.word_high_and_escape"]],"literal_declarations":17,"source_review_publication_status":"PASS_SOURCE_API_ONLY_UNCOMPILED","source_origin_publication":"87c1f60b40447f8532d4959c21d6938129dbb249","source_review_publication":"c4f57debd703af466be0f17ee89a82935b1f8b15","source_origin_handoff_kind":"Frozen fixed symmetric WordCore and full imported audit; original196 occurrence absent.","source_origin_status":"NEW_PENDING; exact source and audit preserved. Fresh native/control/task authority required.","source_review_local_path":"source_peer/CURRENT_SOURCE_REVIEW.json","source_review_origin":{"kind":"immutable_git_blob","repository":"taco-jpg/p196-algorithm","blob_sha":"c4f57debd703af466be0f17ee89a82935b1f8b15"},"source_author_carrier":"87c1f60b40447f8532d4959c21d6938129dbb249","source_author_readback":"cdb9cf5496bb410ac0e90dbd6b546aea9aa0ee50","full_public_count":12,"full_definition_count":5,"full_audit_arguments":27,"source_or_audit_edits_by_adapter":0,"actual196_scope":"None; no orbit196 membership or original29 branch closure."}]
 STANDARD_PINS = (298950, "3ed3dbdaa60c313d25c44331f1cb4bb492d0053ae7ec79406fa106b2e7bae124")
 LEAN_SHA = "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
 CHECKER_REF = "e11f65c651edd58d68ba260015d2bfde5102cd7f"
@@ -131,12 +131,12 @@ def validate_closed_manifest(closure, custody):
     require(len(recorded) == 52 and len({row["module"] for row in recorded}) == 52,
             "Wrong exact accepted-provider count")
     original = {row["module"]: row for row in recorded}
-    require(len(SELECTED_PROVIDERS) == 36 and len(set(SELECTED_PROVIDERS)) == 36 and
+    require(len(SELECTED_PROVIDERS) == 1 and len(set(SELECTED_PROVIDERS)) == 1 and
             set(SELECTED_PROVIDERS) <= set(original), "Invalid fixed provider selection")
     expected = {name: original[name] for name in SELECTED_PROVIDERS}
     require(not set(names) & set(expected), "A selected new target was supplied as an accepted provider")
     carriers = closure["objects"]
-    require(len(carriers) == 36 and len({row["module"] for row in carriers}) == 36 and
+    require(len(carriers) == 1 and len({row["module"] for row in carriers}) == 1 and
             {row["module"] for row in carriers} == set(expected), "Carrier provider union changed")
     for row in carriers:
         name = row["module"]
@@ -255,7 +255,7 @@ class Run:
         require(self.allowed_cpus, "No allowed CPU")
         self.cpu = self.allowed_cpus[0]
         self.report = {
-            "schema": "p196-four-middle-successor-native240repair01-result-v1", "status": "RUNNING",
+            "schema": "p196-q01-reflected-escape-word-core-result-v1", "status": "RUNNING",
             "target_order": [row["module"] for row in TARGETS],
             "modules": [{"module": row["module"], "status": "UNRUN", "accepted": False,
                          "source_query_count": len(row["source_queries"]),
@@ -620,7 +620,7 @@ class Run:
                 "encoding": record["encoding"], "parts": record["parts"],
                 "admission": record["admission"], "provider_compile_or_replay": False})
             self.save()
-        require(len(self.provider_paths) == 36, "Selected accepted providers did not all restore")
+        require(len(self.provider_paths) == 1, "Selected accepted providers did not all restore")
         atomic_json(self.evidence / "RESTORED_ACCEPTED_OBJECTS.json",
                     self.report["restored_accepted_objects"])
 
@@ -810,7 +810,7 @@ class Run:
         self.report["final_input_integrity_errors"] = integrity_errors
         prefix = self.report["component_verified_prefix"]
         final_ok = (not integrity_errors and self.report["runtime_inputs_unchanged"] is True and
-                    len(self.report["restored_accepted_objects"]) == 36)
+                    len(self.report["restored_accepted_objects"]) == 1)
         self.report["accepted_modules"] = list(prefix) if final_ok else []
         admitted = set(self.report["accepted_modules"])
         for component in self.report["modules"]:
@@ -821,7 +821,7 @@ class Run:
                 component["status"] = "THREEPASS_REJECTED_FINAL_INPUT_BINDINGS"
         for record in self.report.get("generated_objects_preserved", []):
             record["component_accepted"] = record["module"] in admitted
-        self.report["status"] = ("PASS_FOUR_MIDDLE_SUCCESSOR_REPAIR01_CORE" if len(admitted) == 1 else
+        self.report["status"] = ("PASS_Q01_REFLECTED_ESCAPE_WORD_CORE" if len(admitted) == 1 else
                                  "FAILED_PARTIAL_" + str(len(admitted)) + "_ADMITTED")
         self.report["canonical_pool_admission"] = False
         self.report["terminal_observed_unix_ns"] = time.time_ns()
@@ -830,7 +830,7 @@ class Run:
 
 def validate_activation(activation, script_path):
     require(activation["enabled"] is True and activation["status"] ==
-            "ROOT_APPROVED_FOUR_MIDDLE_SUCCESSOR_CORE_ACCEPTED_OBJECTS_ONLY", "Activation is disabled")
+            "ROOT_APPROVED_Q01_REFLECTED_ESCAPE_WORD_CORE_ACCEPTED_OBJECTS_ONLY", "Activation is disabled")
     require(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY, "Wrong repository")
     require(os.environ.get("GITHUB_REF_NAME") == BRANCH == activation["expected_branch"],
             "Wrong existing custody branch")
@@ -851,7 +851,7 @@ def validate_activation(activation, script_path):
     require(activation["limits"] == LIMITS and activation["runner_budget_seconds"] == 750,
             "Resource envelope differs from approved proposal")
     require(activation["provider_restoration"] == {
-        "mode": "EXACT_ACCEPTED_OBJECT_BYTES_ONLY", "accepted_modules": 36,
+        "mode": "EXACT_ACCEPTED_OBJECT_BYTES_ONLY", "accepted_modules": 1,
         "provider_compile_count": 0, "provider_replay_count": 0,
         "new_provider_mathematical_credit": 0}, "Provider rebuilding or replay was requested")
     for key in ("closed_manifest_pin", "current_control_review_pin"):
