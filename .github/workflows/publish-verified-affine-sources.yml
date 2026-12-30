@@ -1,0 +1,59 @@
+name: Publish checked affine source organization
+on:
+  push:
+    branches: [maintenance/publish-verified-affine-sources]
+permissions:
+  contents: write
+concurrency:
+  group: publish-verified-affine-sources
+  cancel-in-progress: true
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/maintenance/affine-model.py
+            /.github/maintenance/affine-model.json
+            /tools/
+            /lean/
+            /docs/audit/original-tree.tsv
+            /docs/audit/preservation_changes.json
+      - name: Verify the scoped physical migration against current main
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/affine-source-receipt"
+          mkdir -p "$work"
+          cp .github/maintenance/affine-model.py .github/maintenance/affine-model.json "$work/"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch --filter=blob:none --no-tags --depth=1 origin refs/heads/main
+            base="$(git rev-parse FETCH_HEAD)"
+            git switch --detach --discard-changes "$base"
+            python3 -B "$work/affine-model.py" "$work/affine-model.json" "$base"
+            git add -A
+            git diff --cached --check
+            python3 -B tools/verify.py --rules-only --report-json "$work/source-rules.json"
+            tree="$(git write-tree)"
+            published="$(git commit-tree "$tree" -p "$base" -m 'Group the affine run model under affine returns' -m 'Verified reversible import-only source and registry edits and the full Lean source rules. Repository-wide index refresh and native replay are tracked separately.')"
+            if git push origin "$published:refs/heads/main"; then
+              git ls-remote origin refs/heads/main
+              printf '%s\n' "$published" > "$work/published.commit"
+              exit 0
+            fi
+            current="$(git ls-remote origin refs/heads/main | cut -f1)"
+            test "$current" != "$base"
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: affine-source-publication-receipt
+          path: ${{ runner.temp }}/affine-source-receipt
+          if-no-files-found: warn
