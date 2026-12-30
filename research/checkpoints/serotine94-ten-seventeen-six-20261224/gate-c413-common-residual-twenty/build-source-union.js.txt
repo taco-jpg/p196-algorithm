@@ -1,0 +1,92 @@
+function(I,U){
+ const cp=x=>JSON.parse(JSON.stringify(x)),must=(v,s)=>{if(!v)throw Error(s);};
+ const original128=I.parent_context.nodes.slice(0,128);
+ must(U.eq(original128,I.projection.historical_original128_nodes),"historical128 literal");
+ must(I.projection.module_members.length===130&&I.projection.accepted_members.length===2,"actual130/2");
+ const accepted=I.projection.accepted_members.map(r=>({module:r.module,source:cp(r.source),object:cp(r.object),imports:cp(r.imports),trace:null,original_record:cp(r),origin:"C412_COMPLETE_ORIGINAL_ACCEPTANCE_RESTORE_ONLY"}));
+ const originals=[...cp(original128),...accepted];
+ must(U.eq(originals.map(n=>n.module),I.projection.selected_original_order),"original130 order");
+ const parentMap=new Map(I.parent_context.nodes.map(n=>[n.module,n]));
+ const failed=I.scheduler.failed_modules,skipped=I.scheduler.skipped_modules;
+ must(failed.length===3&&skipped.length===15&&I.new_nodes.length===2,"three actual failures fifteen untouched and two additions");
+ must(U.eq(Object.keys(I.repairs).sort(),[...failed].sort()),"exact three current distinct repairs");
+ const repairs=Object.fromEntries(failed.map(m=>{
+   const prior=parentMap.get(m),replacement=I.repairs[m],node=cp(prior);
+   must(prior.source.blob!==replacement.pin.blob,"distinct consumed-source repair "+m);
+   node.source=cp(replacement.pin);node.complete_source_raw=replacement.raw;
+   node.status="NOT_RUN_DISTINCT_MEASURED_COMPILE_REPAIR";node.object=null;
+   node.origin={prior_context:I.parent_context_pin,prior_source:prior.source,selected_repair:replacement.author,original_run:I.original_run};
+   return[m,node];
+ }));
+ must(U.eq(Object.keys(I.preventive_repairs),["P196.Direct196Nongrowth.COneNineThirteenSeventeenHighExclusion"]),"one authorized unentered preventive repair");
+ const preventive=Object.fromEntries(Object.entries(I.preventive_repairs).map(([m,replacement])=>{
+   must(skipped.includes(m),"preventive original zero invocation "+m);
+   const prior=parentMap.get(m),node=cp(prior);
+   must(prior.source.blob!==replacement.pin.blob,"distinct unentered preventive correction "+m);
+   node.source=cp(replacement.pin);node.complete_source_raw=replacement.raw;node.object=null;
+   node.status="NOT_RUN_PREVENTIVE_SOURCE_CORRECTION_FROM_ORIGINAL_ZERO_INVOCATION";
+   node.origin={prior_context:I.parent_context_pin,prior_source:prior.source,selected_preventive:replacement.author,original_run:I.original_run,original_target_invocations:0};
+   return[m,node];
+ }));
+ const remaining=I.parent_context.target_order.filter(m=>failed.includes(m)||skipped.includes(m));
+ must(remaining.length===18,"exact remaining eighteen");
+ const pending=[...remaining.map(m=>repairs[m]||preventive[m]||cp(parentMap.get(m))),...cp(I.new_nodes)];
+ const targetOrder=pending.map(n=>n.module),originalOrder=originals.map(n=>n.module),nodes=[...originals,...pending];
+ must(new Set(nodes.map(n=>n.module)).size===150,"unique150");
+ for(const n of pending){
+   must(n.object===null,"pending object absent "+n.module);
+   must(U.git(n.complete_source_raw)===n.source.blob&&U.bytes(n.complete_source_raw)===n.source.bytes&&U.sha256(n.complete_source_raw)===n.source.sha256,"source identity "+n.module);
+   must(U.git(n.complete_audit_raw)===n.audit.blob&&U.bytes(n.complete_audit_raw)===n.audit.bytes&&U.sha256(n.complete_audit_raw)===n.audit.sha256,"audit identity "+n.module);
+   const actual=[...n.complete_source_raw.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);must(U.eq(actual,n.imports),"imports "+n.module);
+ }
+ const count=s=>{let depth=0,start=0,n=0;for(let i=0;i<s.length;i++){if(s[i]==="("){if(depth++===0)start=i+1;}else if(s[i]===")"){if(--depth===0){const b=s.slice(start,i),k=b.indexOf(":");if(k>=0)n+=b.slice(0,k).trim().split(/\s+/).length;}}else if(s[i]===":"&&depth===0)break;}return n;};
+ const oldTargets=new Map(I.parent_source_plan.selected_targets.map(t=>[t.module,t]));
+ const sourceTargets=pending.map(n=>{
+   const sr=n.complete_source_raw,ar=n.complete_audit_raw,qs=[...ar.matchAll(/^#print axioms ([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1]);
+   const candidates=oldTargets.has(n.module)?oldTargets.get(n.module).endpoints.map(e=>e.qualified_name):(n.endpoints||[]).map(e=>typeof e==="string"?e:e.qualified_name);
+   const ep=qs.map(q=>{
+     const name=q.split(".").at(-1),fq=q.includes(".")?q:candidates.find(c=>c.split(".").at(-1)===q);
+     must(fq,"qualified endpoint "+q);
+     const starts=[...sr.matchAll(new RegExp("^theorem "+name+"\\b","gm"))];must(starts.length===1,"unique endpoint "+name);
+     const start=starts[0].index,end=sr.indexOf(" := by",start);must(end>start,"complete endpoint header "+name);
+     const header=sr.slice(start,end).trim(),full=count(header.slice(("theorem "+name).length));
+     return{qualified_name:fq,name,full_inputs:full,header,header_origin:"DIRECT_SELECTED_SOURCE_EXTRACTION"};
+   });
+   const ex=[...ar.matchAll(/^example\b([\s\S]*?)\s*:=/gm)],ck=[...ar.matchAll(/^#check\b/gm)].length;
+   must(ex.length===ep.length,"full theorem examples "+n.module);
+   ep.forEach((e,i)=>must(count(ex[i][1])===e.full_inputs,"full audit binder count "+e.name));
+   if(oldTargets.has(n.module))must(U.eq(ep,oldTargets.get(n.module).endpoints),"public endpoints unchanged "+n.module);
+   return{module:n.module,source:cp(n.source),audit:cp(n.audit),imports:cp(n.imports),
+     pending_dependencies:n.imports.filter(d=>targetOrder.includes(d)),original_dependencies:n.imports.filter(d=>originalOrder.includes(d)),
+     endpoints:ep,endpoint_count:ep.length,full_explicit_inputs:ep.reduce((s,e)=>s+e.full_inputs,0),
+     theorem_examples:ep.length,audit_examples:ex.length,audit_check_directives:ck,audit_queries:ex.length+ck,
+     complete_audit_raw:ar,native_status:Object.hasOwn(repairs,n.module)?"NOT_RUN_MEASURED_COMPILE_REPAIR_SELECTED":
+       Object.hasOwn(preventive,n.module)?"NOT_RUN_PREVENTIVE_SOURCE_CORRECTION_FROM_ORIGINAL_ZERO_INVOCATION":
+       I.scheduler.skipped_modules.includes(n.module)?"ORIGINAL_ZERO_INVOCATION_SOURCE_CARRIED":"NEW_SOURCE_NOT_RUN",
+     object:null};
+ });
+ const manifestTargets=sourceTargets.map(t=>({module:t.module,name:t.module.split(".").at(-1),source:t.source,audit:t.audit,imports:t.imports,endpoints:t.endpoints.map(e=>e.qualified_name),
+   full_explicit_inputs:t.full_explicit_inputs,audit_queries:t.audit_queries,audit_examples:t.audit_examples,audit_check_directives:t.audit_check_directives,theorem_examples:t.theorem_examples,predicate_examples:0}));
+ const map=new Map(nodes.map(n=>[n.module,n])),seen=new Set(),active=new Set(),order=[];
+ function visit(m){if(seen.has(m))return;must(map.has(m)&&!active.has(m),"missing or cyclic "+m);active.add(m);for(const d of map.get(m).imports)if(d.startsWith("P196."))visit(d);else must(["Init","Lean","Std"].includes(d.split(".")[0]),"external "+d);active.delete(m);seen.add(m);order.push(m);}
+ targetOrder.forEach(visit);must(seen.size===nodes.length,"exact minimal closure");
+ const edges=nodes.flatMap(n=>n.imports.filter(d=>d.startsWith("P196.")).map(d=>[n.module,d]));
+ const std=nodes.flatMap(n=>n.imports.filter(d=>!d.startsWith("P196.")).map(d=>[n.module,d]));
+ const totals={endpoints:sourceTargets.reduce((s,t)=>s+t.endpoint_count,0),full_inputs:sourceTargets.reduce((s,t)=>s+t.full_explicit_inputs,0),
+ examples:sourceTargets.reduce((s,t)=>s+t.audit_examples,0),checks:sourceTargets.reduce((s,t)=>s+t.audit_check_directives,0),queries:sourceTargets.reduce((s,t)=>s+t.audit_queries,0)};
+ const counts={nodes:nodes.length,project_edges:edges.length,originals:130,pending:20,standard_imports:new Set(std.map(x=>x[1])).size,standard_import_edges:std.length,public_endpoints:totals.endpoints,full_explicit_inputs:totals.full_inputs};
+ const context={schema:"P196_C413_FIXED20_SOURCE_CONTEXT_V1",author:"NativeExecution94",status:"SOURCE_ONLY_EXACT_UNION_ORIGINAL130_RESTORE_ONLY",
+ original_source_context:I.parent_context_pin,original_projection:I.projection_pin,original_complete_recovery:I.recovery_pin,
+ nodes,topological_order:order,validated_depth_first_order:order,
+ project_edges:edges,standard_import_edges:std,external_imports:[...new Set(std.map(x=>x[1]))].sort(),counts,roots:targetOrder,target_order:targetOrder,
+ original_order:originalOrder,original_source_selectors:Object.fromEntries(originalOrder.map((m,i)=>[m,"/nodes/"+i])),
+ source_conservation:{historical_original128_nodes_literal:true,current2_original_acceptance_records_literal:true,modes_original_node_literal:true,
+ prior14_zero_invocation_source_nodes_literal:true,prior15_zero_invocation_status_records_preserved:true,new2_selected_source_nodes_literal:true,measured_repairs:Object.fromEntries(Object.entries(I.repairs).map(([m,r])=>[m,r.author])),preventive_source_correction:Object.fromEntries(Object.entries(I.preventive_repairs).map(([m,r])=>[m,r.author])),
+ current_run:I.original_run,accepted_source_rebuilds:0,accepted_object_replays:0,unknown_restarts:0},
+ restoration_authorities:[I.projection_pin],
+ historical_qualification:{prior:I.parent_context.historical_qualification,current130:I.projection.qualification,modes:I.parent_context.historical_qualification.modes},
+ native:"NOT_RUN_PREPARATION_ONLY",p196:"UNRESOLVED"};
+ const scope={target_modules:20,theorem_endpoints:totals.endpoints,full_explicit_inputs:totals.full_inputs,import_only_originals:130};
+ const auditForm={theorem_examples:totals.endpoints,predicate_examples:0,predicate_check_directives:totals.checks,total_predicate_checks:totals.checks,example_declarations:totals.examples,check_directives:totals.checks,total_type_elaborations:totals.queries,axiom_queries:totals.endpoints};
+ return{context,sourceTargets,manifestTargets,scope,auditCounts:totals,auditForm,originalOrder,targetOrder};
+}
