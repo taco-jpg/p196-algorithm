@@ -1,0 +1,39 @@
+function build(I,U){
+"use strict";
+const checks=[],O={};
+const check=(name,pass,detail)=>{checks.push({name,pass:!!pass,detail});if(!pass)throw Error(name);};
+const id=s=>({blob:U.git(s),bytes:U.bytes(s),sha256:U.sha256(s)});
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+for(const[k,b]of Object.entries(I)){const p=id(b.raw);check("input "+k,p.blob===b.pin.blob&&p.bytes===b.pin.bytes&&p.sha256===b.pin.sha256,b.pin);}
+const specs=JSON.parse(I.spec.raw).branches;
+for(const k of ["C1","C0"]){
+const old=I[k+"old"],audit=I[k+"audit"],log=I[k+"log"],spec=specs[k];
+let raw=old.raw;const edits=[];
+for(let n=0;n<spec.edits.length;n++){
+ const e=spec.edits[n],at=raw.indexOf(e.old),base=old.raw.indexOf(e.old);
+ check(k+" unique "+e.label,at>=0&&raw.indexOf(e.old,at+1)<0,e.label);
+ const first=old.raw.slice(0,base).split("\n").length,last=first+e.old.split("\n").length-1;
+ check(k+" actual diagnostic "+e.label,first<=spec.reported_lines[n]&&spec.reported_lines[n]<=last&&log.raw.includes(spec.log_terms[n]),{line:spec.reported_lines[n],range:[first,last]});
+ edits.push({...e,offset:at,byte_offset:U.bytes(raw.slice(0,at))});
+ raw=raw.slice(0,at)+e.new+raw.slice(at+e.old.length);
+}
+const p=id(raw);check(k+" exact selected source",p.blob===spec.selected_pin.blob&&p.bytes===spec.selected_pin.bytes&&p.sha256===spec.selected_pin.sha256,spec.selected_pin);
+let back=raw;for(const e of [...edits].reverse()){if(back.slice(e.offset,e.offset+e.new.length)!==e.new)throw Error("inverse "+e.label);back=back.slice(0,e.offset)+e.old+back.slice(e.offset+e.new.length);}
+check(k+" whole inverse",back===old.raw,id(back));
+let outsideOld=old.raw,outsideNew=raw;
+for(const e of edits){const marker="EXACT_PROOF_SPAN_"+e.label;outsideOld=outsideOld.replace(e.old,marker);outsideNew=outsideNew.replace(e.new,marker);}
+check(k+" complete outside bytes",outsideOld===outsideNew,id(outsideOld));
+check(k+" all three original errors",(log.raw.match(/error: type mismatch/g)||[]).length===3,log.pin);
+const imports=s=>s.split("\n").filter(l=>l.startsWith("import ")||l.startsWith("set_option "));
+check(k+" imports and options",same(imports(old.raw),imports(raw)),imports(raw));
+const main=s=>s.match(/^theorem [\s\S]*?:= by/m)?.[0];
+const defs=s=>{const a=s.indexOf("\ndef ");const b=s.indexOf("\ntheorem ",a);return s.slice(a,b);};
+check(k+" full11 header",main(old.raw)===main(raw),main(raw));
+check(k+" complete public predicate",defs(old.raw)===defs(raw),id(defs(raw)));
+O[k+"source"]=raw;
+O[k+"inverse"]={schema:"R94_C405_"+k+"_REMAINING_TYPED_JOINS_R2_WHOLE_INVERSE_V1",author:"PI",status:"AUTHOR_CONSERVATION_ONLY_NATIVE_PENDING",old_source:old,selected_source:{pin:spec.selected_pin,raw},unchanged_audit:audit,actual_original_log:log,edits,offset_convention:"Sequential UTF-16 offsets; byte offsets authenticate UTF-8 prefixes. Forward in listed order, inverse in reverse order.",outside_spans:{identity:id(outsideOld),raw:outsideOld},whole_inverse_exact:true,full_inputs:11,public_api_changed:false,complete_predicate:defs(raw),public_header:main(raw),prior_author:I.prior_author.pin,prior_peer:I.prior_peer.pin,original_run:"52774678688",evidence_commit:"055daae6affbfe7df57675d083055aed3399e094",diagnosis:"The exact compiler failures retain unnormalized ordinary carries after simpa. The selected leaf first assigns the supplied equality its local column-function type, then rewrites the already-proved carry value.",native:{original:"COMPILE_FAILED",selected:"NOT_RUN",replayed:false}};
+}
+O.api={schema:"R94_C405_PAIRED_ADAPTERS_REMAINING_TYPED_JOINS_COMPLETE_API_V1",author:"PI",complete_inputs:I,selected_sources:{C1:{pin:specs.C1.selected_pin,raw:O.C1source},C0:{pin:specs.C0.selected_pin,raw:O.C0source}},edits:{C1:O.C1inverse.edits,C0:O.C0inverse.edits},scope:"Exactly three measured proof leaves per source. All public predicates, full11 headers, audits, previous typed joins, imports and options remain literal.",proof_argument:"The typed cells are definitionally the existing supplier equalities. Directed rw consumes only retained carry equalities. No new premise, scalar, inverse, clock, width or witness is introduced.",prior_peer_replayed:false,current_independent_peer:"PENDING_BP",native:"NOT_RUN"};
+O.report={schema:"R94_C405_PAIRED_ADAPTERS_AUTHOR_CONSERVATION_V1",author:"PI",check_count:checks.length,checks,all_checks_pass:checks.every(c=>c.pass),source_peer:false,native:false,accepted_replay:false};
+return O;
+}

@@ -1,0 +1,90 @@
+(function review(input,U) {
+  const I=JSON.parse(input.inverse.raw),A=JSON.parse(input.api.raw),S=input.source.raw;
+  const checks=[];
+  function check(name,ok){checks.push({name,pass:!!ok});}
+  function identity(name,raw,p){check(name+":git",U.git(raw)===p.blob);check(name+":bytes",U.bytes(raw)===p.bytes);check(name+":sha256",U.sha256(raw)===p.sha256);}
+  for(const [k,v] of Object.entries(input))identity("input:"+k,v.raw,v.pin);
+  identity("original source",I.complete_original_source,I.old_source);
+  identity("selected source",I.complete_selected_source,I.selected_source);
+  identity("audit",I.complete_audit,I.unchanged_audit);
+  identity("original log",I.complete_compile_log,I.original_run.compile_log);
+  identity("original receipt",I.complete_compile_receipt,I.original_run.compile_receipt);
+  check("standalone source equals whole selected source",S===I.complete_selected_source);
+  check("exact selected identity",I.selected_source.blob==="c53cc78bf196bba6ab26ec67227c670adb6e2fb5");
+  check("exact original identity",I.old_source.blob==="798a7ffc82713164160e8caa525f43c1eecdc793");
+  check("exact three edits",I.sequential_edits.length===3);
+  let f=I.complete_original_source;
+  for(const [i,e] of I.sequential_edits.entries()){
+    check("edit "+i+": old positional bytes",f.slice(e.offset,e.offset+e.old.length)===e.old);
+    check("edit "+i+": unique old span",f.split(e.old).length===2);
+    f=f.slice(0,e.offset)+e.selected+f.slice(e.offset+e.old.length);
+  }
+  check("whole forward source",f===S);
+  let b=S;
+  for(const [i,e] of [...I.sequential_edits.entries()].reverse()){
+    check("edit "+i+": selected positional bytes",b.slice(e.offset,e.offset+e.selected.length)===e.selected);
+    b=b.slice(0,e.offset)+e.old+b.slice(e.offset+e.selected.length);
+  }
+  check("whole inverse source",b===I.complete_original_source);
+  for(const [k,v] of Object.entries(A.complete_sources))identity("API:"+k,v.raw,v.pin);
+  check("API original whole source",A.complete_sources.source.raw===I.complete_original_source);
+  check("API whole audit",A.complete_sources.audit.raw===I.complete_audit);
+  check("API original pin",U.git(input.api.raw)===I.original_API.blob);
+  const decl=raw=>[...raw.matchAll(/^(?:private )?(?:theorem|def) ([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
+  check("all declaration names/order unchanged",U.eq(decl(S),decl(I.complete_original_source)));
+  check("all private helpers unchanged",S.slice(0,S.indexOf("\ntheorem "))===I.complete_original_source.slice(0,I.complete_original_source.indexOf("\ntheorem ")));
+  check("imports unchanged",U.eq(S.match(/^import .+$/gm),I.complete_original_source.match(/^import .+$/gm)));
+  check("options unchanged",U.eq(S.match(/^set_option .+$/gm),I.complete_original_source.match(/^set_option .+$/gm)));
+  check("no cap override",!/^set_option\s+(?:maxHeartbeats|maxRecDepth)/m.test(S));
+  check("no new axiom or bypass",!/^axiom\b|\b(?:sorry|admit|native_decide)\b/m.test(S));
+  check("two public interfaces",I.interfaces.length===2);
+  const norm=x=>x.replace(/\s+/g,"");
+  for(const [j,it] of I.interfaces.entries()){
+    check("public header "+j+" literal",S.includes(it.complete_header+" := by")&&I.complete_original_source.includes(it.complete_header+" := by"));
+    check("public arity "+j,it.full_explicit_inputs===[4,9][j]);
+    check("audit application "+j,I.complete_audit.includes(it.ordered_application));
+    check("audit axiom query "+j,I.complete_audit.includes("#print axioms "+it.name));
+    check("audit whole type "+j,norm(I.complete_audit).includes("example"+norm(it.complete_header.replace(/^theorem [A-Za-z0-9_]+/,""))+":="));
+  }
+  for(const d of A.owning_declarations){
+    const owners=Object.values(A.complete_sources).filter(v=>v.pin.blob===d.owner.blob);
+    check("owner "+d.name+": source unique",owners.length===1);
+    check("owner "+d.name+": complete declaration literal",owners.length===1&&owners[0].raw.includes(d.complete_declaration));
+  }
+
+  const R=JSON.parse(I.complete_compile_receipt);
+  check("original compile failed",R.status==="failed"&&R.returncode===1);
+  check("original log joins receipt",R.log_bytes===U.bytes(I.complete_compile_log)&&R.log_sha256===U.sha256(I.complete_compile_log));
+  check("original strict command",R.command.includes("-DwarningAsError=true")&&R.command.includes("-DautoImplicit=false")&&R.command.includes("-DElab.async=false"));
+  check("original module path",R.command.at(-1).endsWith("/P196/Direct196Nongrowth/COneNineOddOneFifthBound.lean"));
+  check("three measured mismatches",I.complete_compile_log.split("error: type mismatch").length===4);
+  for(const line of [89,93,122])check("original failing line "+line,I.complete_compile_log.includes(".lean:"+line+":4: error: type mismatch"));
+  const e=I.sequential_edits;
+  check("carryZ typed aliases",e[0].selected.includes("have upperThree : carry E (M-3) = z := farThree")&&e[0].selected.includes("have upperFour : carry E (M-4) = n := farFour"));
+  check("carryZ goal",e[0].selected.includes("change (3+9*z+n)/10 = z"));
+  check("carryZ directed rewrite",e[0].selected.includes("rw [fourth,upperThree,upperFour] at relation")&&e[0].selected.endsWith("exact relation"));
+  check("growing typed aliases",e[1].selected.includes("have lower : carry E 4 = z := lowFour")&&e[1].selected.includes("have upper : carry E (M-4) = n := farFour"));
+  check("growing normalized goal",e[1].selected.includes("change D 4 = (E 4+z)%10+(3+9*z+n)%10"));
+  check("growing directed rewrite",e[1].selected.includes("rw [lower,fourth,upper] at relation")&&e[1].selected.endsWith("exact relation"));
+  check("nongrowing low port",e[2].selected.includes("have lower : carry W 4 = 1 := lowFour"));
+  check("nongrowing literal fifth index",e[2].selected.includes("(W 4+carry W (K-5))%10 := cell"));
+  check("nongrowing directed rewrite",e[2].selected.includes("rw [lower] at relation")&&e[2].selected.endsWith("exact relation"));
+  return {schema:"P196_C405_ODDBOUND_R1_BP_GENUINE_DELTA_DATA_V1",reviewer:"boundary_physical",
+    status:checks.every(c=>c.pass)?"PASS":"FAIL",check_count:checks.length,checks,
+    reviewed_source:I.selected_source,reviewed_audit:I.unchanged_audit,
+    historical_source:I.old_source,whole_inverse:input.inverse.pin,owning_API:input.api.pin,
+    actual_original_log:I.original_run.compile_log,actual_original_receipt:I.original_run.compile_receipt,
+    subject_findings:[],subject_corrections:[],native_execution:false,
+    scope:"Whole new three-leaf proof delta; complete selected source and unchanged full4/full9 audit/API joins read. No inherited proof execution or acceptance claim.",
+    role_disclosure:"Reviewer authored inherited OddReturn and high nongrowing helper sources. Root authored this three-leaf repair. Prior mathematical source authorities remain external; actual compiler errors are authoritative.",
+    semantic_assessments:[
+      {id:"same growing witness",pass:true,assessment:"The existing history supplies the same k/M and growing edge. No existential extraction, width, canonical value, mode or port changed."},
+      {id:"reflected carry direction",pass:true,assessment:"The reflected quotient equals far-third carry; typed aliases preserve z/n direction."},
+      {id:"scalar carry goal",pass:true,assessment:"The changed goal is definitionally the SevenColumn quotient required by growing_output_bounds."},
+      {id:"growing emission",pass:true,assessment:"Typed low-fourth=z and far-fourth=n facts rewrite the complete delayed growing cell for the same E/D aliases."},
+      {id:"nongrowing emission",pass:true,assessment:"The supplied ports force low-fourth=1. Index 4+1 is definitionally 5; independent reflected fifth carry stays unchanged."},
+      {id:"public bounds",pass:true,assessment:"The first result remains fifth<=13. The second uses the same actual predecessor and edge to obtain successor fifth<=8."},
+      {id:"measured failures",pass:true,assessment:"All three logged mismatch sites receive typed identities and directed rewrites. Native success and runtime cost remain unverified."},
+      {id:"contract conservation",pass:true,assessment:"Both full types, ordered audit applications, imported owners and options remain literal. No new premise, choice, clock or cap."}
+    ]};
+})

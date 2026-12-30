@@ -1,0 +1,108 @@
+(function review(input,U) {
+  const H=JSON.parse(input.H.raw),A=JSON.parse(input.api.raw),checks=[];
+  function ck(name,ok){checks.push({name,pass:!!ok});}
+  function id(name,box){ck(name+":git",U.git(box.raw)===box.pin.blob);ck(name+":bytes",U.bytes(box.raw)===box.pin.bytes);ck(name+":sha",U.sha256(box.raw)===box.pin.sha256);}
+  for(const [k,v]of Object.entries(input))id("input:"+k,v);
+  for(const[k,v]of Object.entries(A.complete_inputs))id("API:"+k,v);
+  const norm=x=>x.replace(/\s+/g,"");
+  const names=x=>[...x.matchAll(/^(?:private )?(?:def|theorem) ([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
+  const decl=(raw,name)=>{
+    const m=new RegExp("^(?:private )?(?:def|theorem) "+name+"\\b","m").exec(raw);
+    if(!m)throw Error("declaration "+name);
+    const tail=raw.slice(m.index),n=/\n(?=(?:private )?(?:def|theorem) |end )/.exec(tail);
+    return n?tail.slice(0,n.index):tail;
+  };
+  const modules={};
+  for(const k of ["C1","C0"]){
+    const I=JSON.parse(input[k+"inverse"].raw),S=input[k+"source"].raw,old=I.old_source.raw;
+    for(const n of ["old_source","selected_source","unchanged_audit","actual_original_log"])id(k+":"+n,I[n]);
+    ck(k+": standalone selected source",S===I.selected_source.raw);
+    ck(k+": H selected pin",U.eq(H.selected[k].source,I.selected_source.pin));
+    ck(k+": H audit pin",U.eq(H.selected[k].audit,I.unchanged_audit.pin));
+    ck(k+": H original source",U.eq(H.original[k].source,I.old_source.pin));
+    ck(k+": H original log",U.eq(H.original[k].log,I.actual_original_log.pin));
+    ck(k+": API old source",A.complete_inputs[k+"old"].raw===old);
+    ck(k+": API audit",A.complete_inputs[k+"audit"].raw===I.unchanged_audit.raw);
+    ck(k+": API original log",A.complete_inputs[k+"log"].raw===I.actual_original_log.raw);
+    ck(k+": API selected source",A.selected_sources[k].raw===S);
+    ck(k+": three leaves",I.edits.length===3);
+    let f=old;
+    for(const [j,e]of I.edits.entries()){
+      ck(k+": edit "+j+" positional preimage",f.slice(e.offset,e.offset+e.old.length)===e.old);
+      ck(k+": edit "+j+" byte offset",U.bytes(f.slice(0,e.offset))===e.byte_offset);
+      ck(k+": edit "+j+" unique preimage",f.split(e.old).length===2);
+      f=f.slice(0,e.offset)+e.new+f.slice(e.offset+e.old.length);
+    }
+    ck(k+": whole forward",f===S);
+    let b=S;
+    for(const [j,e]of [...I.edits.entries()].reverse()){
+      ck(k+": edit "+j+" positional selected",b.slice(e.offset,e.offset+e.new.length)===e.new);
+      b=b.slice(0,e.offset)+e.old+b.slice(e.offset+e.new.length);
+    }
+    ck(k+": whole inverse",b===old);
+    ck(k+": all declaration names/order",U.eq(names(S),names(old)));
+    ck(k+": all imports",U.eq(S.match(/^import .*$/gm),old.match(/^import .*$/gm)));
+    ck(k+": all options",U.eq(S.match(/^set_option .*$/gm),old.match(/^set_option .*$/gm)));
+    ck(k+": all prefix/private/predicate bytes",S.slice(0,S.indexOf("\ntheorem "))===old.slice(0,old.indexOf("\ntheorem ")));
+    ck(k+": complete public header",S.includes(I.public_header)&&old.includes(I.public_header));
+    ck(k+": full11",I.full_inputs===11&&H.selected[k].full_inputs===11);
+    const theorem=/^theorem ([A-Za-z0-9_]+)/.exec(I.public_header)[1];
+    const header=I.public_header.replace(/^theorem [A-Za-z0-9_]+/,"").replace(/ := by$/,"");
+    ck(k+": full audit example type",norm(I.unchanged_audit.raw).includes("example"+norm(header)+":="));
+    ck(k+": ordered audit application",I.unchanged_audit.raw.includes(theorem+" t LF a b h j f data jBit fifthF selected"));
+    ck(k+": axiom query",I.unchanged_audit.raw.includes("#print axioms "+H.selected[k].module.replace(/^P196\./,"")+"."+theorem));
+    for(const name of k==="C1"?["HighEvenResidualSixthData","CommonResidualSixthData"]:["ZeroCOddPairData","CommonZeroCHighPairData"])
+      ck(k+": whole predicate "+name,decl(S,name)===decl(old,name));
+    ck(k+": no cap/axiom/bypass",!/^set_option\s+(?:maxHeartbeats|maxRecDepth)|^axiom\b|\b(?:sorry|admit|native_decide)\b/m.test(S));
+    ck(k+": three original mismatches",I.actual_original_log.raw.split("error: type mismatch").length===4);
+    for(const line of H.original[k].reported_lines)ck(k+": actual reported line "+line,I.actual_original_log.raw.includes(".lean:"+line+":"));
+    ck(k+": unchanged original same-witness extraction",S.includes("obtain ⟨g,p,q,LG,LP,LQ,A,B,C,stored,incomingFor⟩ := data.2"));
+    ck(k+": whole original history returned",S.includes("have complete := stored")&&S.includes("complete,"));
+    modules[k]={source:I.selected_source.pin,audit:I.unchanged_audit.pin,old_source:I.old_source.pin,original_log:I.actual_original_log.pin,whole_inverse:input[k+"inverse"].pin,full_inputs:11,leaves:I.edits.map(e=>e.label)};
+  }
+
+  const one=JSON.parse(input.C1inverse.raw),zero=JSON.parse(input.C0inverse.raw);
+  const expectations={
+    C1:{emitSixthQ:["have cell : Q 5","rColumns 5 (Or.inr rfl)","rw [lowFiveR,Nat.add_zero] at cell"],
+      lowFiveG:["have cell : carry G 5 = (G 4+carry G 4)/10 := gLow5","rw [lowFourGOne] at cell"],
+      lowFiveQ:["have cell : carry Q 5 = (Q 4+carry Q 4)/10 := qLow5","rw [lowFourQOne] at cell"]},
+    C0:{emitFifthQ:["have cell : Q 4","ng_cell R Q K LQ 4 adR edgeRQ","rw [lowFourR,Nat.add_zero] at cell"],
+      lowFiveG:["have cell : carry G 5 = (G 4+carry G 4)/10 := gLow5","rw [lowFourGOne] at cell"],
+      lowFiveQ:["have cell : carry Q 5 = (Q 4+carry Q 4)/10 := qLow5","rw [lowFourQZero,Nat.add_zero] at cell"]}
+  };
+  for(const[k,I]of [["C1",one],["C0",zero]]){
+    ck(k+": exact leaf order",U.eq(I.edits.map(e=>e.label),Object.keys(expectations[k])));
+    for(const e of I.edits){
+      for(const [j,text]of expectations[k][e.label].entries())ck(k+":"+e.label+": typed join "+j,e.new.includes(text));
+      ck(k+":"+e.label+": exact final identity",e.new.endsWith("exact cell"));
+      const automation=["omega","simp","simpa","decide","by_contra","subst"]; ck(k+":"+e.label+": no new automation",automation.every(t=>(e.new.match(new RegExp("\\b"+t+"\\b","g"))||[]).length<=(e.old.match(new RegExp("\\b"+t+"\\b","g"))||[]).length));
+    }
+  }
+  const S1=input.C1source.raw,S0=input.C0source.raw;
+  ck("C1 low fifth R zero premise literal",S1.includes("have lowFiveR : carry R 5 = 0 :="));
+  ck("C0 low fifth R quotient retained",S0.includes("have lowFiveR : carry R 5 = R 4/10 := by"));
+  ck("C1 Q low fourth one retained",S1.includes("have lowFourQOne : carry Q 4 = 1 := lowFourQ.trans oneC"));
+  ck("C0 Q low fourth zero retained",S0.includes("have lowFourQZero : carry Q 4 = 0 := lowFourQ.trans zeroC"));
+  ck("both G low fourth one retained",[S1,S0].every(s=>s.includes("have lowFourGOne : carry G 4 = 1 := lowFourG.trans oneb")));
+  ck("prior source authority is historical",H.prior_authorities.qualification.includes("historical")&&H.prior_authorities.replayed===false);
+  return {schema:"P196_C405_PAIRED_TYPED_JOINS_R2_BP_GENUINE_DELTA_DATA_V1",reviewer:"boundary_physical",
+    all_checks_pass:checks.every(x=>x.pass),status:checks.every(x=>x.pass)?"PASS":"FAIL",check_count:checks.length,checks,modules,
+    selected_author_handoff:input.H.pin,complete_API:input.api.pin,prior_source_authority:H.prior_authorities.root_source_peer,
+    subject_findings:[],subject_corrections:[],reviewer_only_correction:"The initial new-automation check flagged an existing by decide term copied literally from the original C0 cell application. The corrected check compares token counts against each original span. No subject correction.",
+    scope:"Complete selected sources read; six new typed-cell proof joins, whole source inverses, complete public predicates/full11 audits and exact original diagnostics checked. No old proof or author-program replay.",
+    role_disclosure:"BP authored inherited Common111/incoming history and related high-branch suppliers, and reviewed earlier C1/scalar sources. PI authored both current six-leaf repairs. This review is distinct from those upstream roles and does not assert native adequacy.",
+    semantic_assessments:[
+      {id:"C1 sixth Q",pass:true,assessment:"The typed rColumns sixth equation is definitionally for the same R/Q aliases. Existing lowFiveR=0 removes only the incoming low carry; reflected sixth remains independent."},
+      {id:"C1 fifth G",pass:true,assessment:"The supplied TwoColumnPorts low transition is typed to G before rewriting its retained low-fourth value one."},
+      {id:"C1 fifth Q",pass:true,assessment:"The same typed low transition uses Q low-fourth=one from the nonzero residual branch; no C substitution or lost witness."},
+      {id:"C0 fifth Q",pass:true,assessment:"The nongrowing source cell at index4 keeps the same R/Q edge and fifth reflected carry; only low-fourth zero is rewritten."},
+      {id:"C0 fifth G",pass:true,assessment:"The retained b=1 equality supplies the same G low-fourth one and hence the correct fifth quotient."},
+      {id:"C0 fifth Q",pass:true,assessment:"The retained C=0 equality yields Q4/10. It is not conflated with C1's (Q4+1)/10."},
+      {id:"literal surrounding proofs",pass:true,assessment:"All previous typed joins, snapshots, copied helpers, carrier definitions and public applications remain byte-literal outside the six spans."},
+      {id:"complete histories",pass:true,assessment:"Both complete Common histories and the same stored g/p/q are retained. C1 keeps the same incoming r; C0 keeps the complete OddReturn carrier and its same incoming rows."},
+      {id:"independent carries",pass:true,assessment:"R/Q/P/G/F reflected-sixth ports remain separate model parameters. The repair introduces no equality between distinct rows or port sides."},
+      {id:"public scope",pass:true,assessment:"Each endpoint still takes exactly eleven explicit inputs; complete audits, predicate types, imports and runtime options remain unchanged."},
+      {id:"diagnostic correspondence",pass:true,assessment:"The six changed leaves match all six saved original mismatch sites. Source-only prior reviews are not promoted over those native diagnostics."},
+      {id:"native boundary",pass:true,assessment:"No Lean compilation, official replay, audit execution, source acceptance or runtime improvement was established by this delta review."}
+    ],native_execution:false,opaque_payload_access:false,old_authority_reexecution:false,ref_action:false};
+})

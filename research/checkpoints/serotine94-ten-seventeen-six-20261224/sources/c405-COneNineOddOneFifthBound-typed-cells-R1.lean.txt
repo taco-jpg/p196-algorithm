@@ -1,0 +1,143 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineOddReturn
+import P196.Prefix10171.Branch1279.PhysicalTransport
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The supplied actual [3,4,9,11] history bounds its fifth coefficient by13.
+On the SAME nongrowing edge into [6,9,9,3], the retained fourth ports
+then bound the successor fifth by8.
+This excludes neither an arbitrary prefix nor P196 by itself.
+No predecessor is reselected; existing history and edge arguments are consumed.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196BSecondNongrowingRootOneGrowingRestriction
+  Actual196FourteenSourceEighteenRestriction
+  Actual196FourteenSourceEighteenModes
+  Actual196FourteenSourceEighteenZeroReturn
+  Direct196Nongrowth.COneNineElevenReturn
+
+namespace Direct196Nongrowth.COneNineOddOneFifthBound
+
+private theorem reflected_cell
+    (q : Nat → Nat) (L i : Nat) (ad : Admissible L q) (fit : i < L) :
+    carry q (L-i) = (q i + carry q (L-(i+1))) / 10 := by
+  have index : L-1-i = L-(i+1) := by omega
+  simpa only [index] using
+    (folded_carry_transition q L i fit ad.2.2.2.1).2
+
+private theorem ng_cell
+    (q r : Nat → Nat) (L M i : Nat) (ad : Admissible L q)
+    (edge : PhysicalStep q r L M) (fit : i < L) (mode : carry q L = 0) :
+    r i = (q i + carry q i) % 10 +
+      (q i + carry q (L-(i+1))) % 10 := by
+  have width : M = L := by
+    simpa only [nextWidth, mode, if_true] using edge.1
+  have index : L-1-i = L-(i+1) := by omega
+  rw [edge.2 i (by omega)]
+  simpa only [index] using
+    folded_emission_no_overflow q L i fit ad.2.2.2.1 mode
+
+private theorem g_cell
+    (q r : Nat → Nat) (L M i : Nat) (ad : Admissible L q)
+    (edge : PhysicalStep q r L M) (positive : 0 < i)
+    (fit : i < L) (mode : carry q L = 1) :
+    r i = (q i + carry q i) % 10 +
+      (q (i-1) + carry q (L-i)) % 10 := by
+  have width : M = L+1 := by
+    simpa only [nextWidth, mode, Nat.one_ne_zero, if_false] using edge.1
+  have index : L-1-(i-1) = L-i := by omega
+  have delayed := folded_delay_update q L (i-1) (by omega) ad.2.2.2.1
+  have indexTwo : i-1+1 = i := by omega
+  rw [indexTwo, index] at delayed
+  rw [edge.2 i (by omega)]
+  rw [folded_emission_overflow q L i fit mode, delayed]
+
+private theorem nongrowing_thirteen_high_bound
+    (X Z R : Nat) (bound : X ≤ 13) (bit : Z ≤ 1)
+    (high : (X+Z)/10 = 1)
+    (out : R = (X+1)%10+(X+Z)%10) : R ≤ 8 := by
+  have casesZ : Z = 0 ∨ Z = 1 := by omega
+  rcases casesZ with rfl | rfl <;> omega
+
+theorem supplied_three_four_nine_eleven_fifth_upper
+    (t L : Nat) (d : Nat → Nat)
+    (history : ThreeFourNineElevenReturnData t L d) :
+    columnSum d L 4 ≤ 13 := by
+  rcases history.2.2 with
+    ⟨k,M,a,b,z,n,canK,_widthK,nextK,mapK,ports,_aZero,_bOne,fitK,
+      _middleK,_returned,_endpoint⟩
+  let E := columnSum k M
+  let D := columnSum d L
+  have adE : Admissible M E := canonical_admissible _ _ _ canK
+  have fitFour : 4 < M := Nat.lt_of_lt_of_le (by decide : 4 < 7) fitK
+  have fitThree : 3 < M := Nat.lt_trans (by decide : 3 < 4) fitFour
+  have edge : PhysicalStep E D M L :=
+    ⟨nextK.symm,fun i hi => (mapK i hi).symm⟩
+  rcases ports with
+    ⟨_aBit,_bBit,zBit,nBit,mode,_lowOne,_lowTwo,_lowThree,lowFour,
+      _farOne,_farTwo,farThree,farFour,front⟩
+  have fourth : E 3 = 3+9*z := by
+    have value := congrArg (fun xs : List Nat => xs.getD 3 0) front
+    simpa only [Nat.mul_zero,Nat.add_zero,Nat.reduceAdd] using value
+  have reflected := reflected_cell E M 3 adE fitThree
+  have carryZ : SevenColumn.carry (3+9*z) n = z := by
+    have relation : (E 3+carry E (M-4))/10 = carry E (M-3) :=
+      reflected.symm
+    have upperThree : carry E (M-3) = z := farThree
+    have upperFour : carry E (M-4) = n := farFour
+    change (3+9*z+n)/10 = z
+    rw [fourth,upperThree,upperFour] at relation
+    exact relation
+  have cell := g_cell E D M L 4 adE edge (by decide) fitFour mode
+  have emitted : D 4 =
+      SevenColumn.lowDigit (E 4) z + SevenColumn.lowDigit (3+9*z) n := by
+    have lower : carry E 4 = z := lowFour
+    have upper : carry E (M-4) = n := farFour
+    have relation : D 4 =
+        (E 4+carry E 4)%10+(E 3+carry E (M-4))%10 := cell
+    change D 4 = (E 4+z)%10+(3+9*z+n)%10
+    rw [lower,fourth,upper] at relation
+    exact relation
+  have bound := growing_output_bounds 3 z (D 4) (E 4) n
+    zBit nBit carryZ emitted
+  exact bound.2
+
+theorem supplied_same_odd_one_incoming_fifth_upper
+    (t L K : Nat) (d w : Nat → Nat) (fit : 5 ≤ K)
+    (step : SameNongrowingFourStep t L d w K [6,9,9,3] [3,4,9,11])
+    (ports : SixNineNineNongrowingPorts (columnSum w K) K 3 0)
+    (history : ThreeFourNineElevenReturnData (t-1) K w) :
+    columnSum d L 4 ≤ 8 := by
+  have upper := supplied_three_four_nine_eleven_fifth_upper (t-1) K w history
+  rcases step with ⟨canW,_widthW,nextW,mapW,modeW,_frontD,_frontW,_noW⟩
+  let W := columnSum w K
+  let D := columnSum d L
+  have adW : Admissible K W := canonical_admissible _ _ _ canW
+  have fitFour : 4 < K := Nat.lt_of_lt_of_le (by decide : 4 < 5) fit
+  have edge : PhysicalStep W D K L :=
+    ⟨nextW.symm,fun i hi => (mapW i hi).symm⟩
+  rcases ports with
+    ⟨_bBit,_mode,_lowOne,_lowTwo,_lowThree,lowFour,
+      _farOne,_farTwo,_farThree,farFour,_front⟩
+  have highFour : carry W (K-4) = 1 := by
+    simpa only [Nat.sub_zero,Nat.reduceMod] using farFour
+  have reflected := reflected_cell W K 4 adW fitFour
+  have high : (W 4+carry W (K-5))/10 = 1 := by
+    simpa only [Nat.reduceAdd,highFour] using reflected.symm
+  have cell := ng_cell W D K L 4 adW edge fitFour modeW
+  have emitted : D 4 = (W 4+1)%10+(W 4+carry W (K-5))%10 := by
+    have lower : carry W 4 = 1 := lowFour
+    have relation : D 4 =
+        (W 4+carry W 4)%10+(W 4+carry W (K-5))%10 := cell
+    rw [lower] at relation
+    exact relation
+  exact nongrowing_thirteen_high_bound (W 4) (carry W (K-5)) (D 4)
+    upper (carry_bounded W K adW.2.2.1 (K-5) (Nat.sub_le K 5))
+    high emitted
+
+end Direct196Nongrowth.COneNineOddOneFifthBound

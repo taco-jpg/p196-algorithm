@@ -1,0 +1,185 @@
+(function(I,U){
+"use strict";const checks=[],ck=(id,p,detail)=>{checks.push({id,pass:!!p,...(detail===undefined?{}:{detail})});if(!p)throw Error(id);},eq=U.eq,norm=s=>s.replace(/\s+/g," ").trim(),J=k=>JSON.parse(I[k].raw);
+const ident=s=>({blob:U.git(s),bytes:U.bytes(s),sha256:U.sha256(s)}),samePin=(s,p)=>{const x=ident(s);return x.blob===p.blob&&x.bytes===p.bytes&&x.sha256===p.sha256;};
+for(const [k,b]of Object.entries(I))ck("input:"+k,samePin(b.raw,b.pin));
+const A=J("api"),C=J("context"),V=J("inverse"),P=J("parent"),H=J("handoff"),src=I.source.raw,aud=I.audit.raw;
+const dec=(r,n)=>{const m=new RegExp("^(?:private )?(?:def|theorem|lemma) "+n+"\\b","m").exec(r);ck("declaration:"+n,!!m);const t=r.slice(m.index),q=/\n(?:\/-[!-]|(?:private )?(?:def|theorem|lemma) |end )/.exec(t.slice(1));return(q?t.slice(0,q.index+1):t).trim();};
+const hd=d=>d.split(":=")[0].trim(),params=h=>{let d=0,s=0,o=[];for(let k=0;k<h.length;k++){if(h[k]==="("){if(!d)s=k+1;d++;}else if(h[k]===")"&&--d===0){const t=h.slice(s,k),j=t.indexOf(":");if(j>=0)o.push(...t.slice(0,j).trim().split(/\s+/));}}return o;};
+ck("17-complete-API-inputs",Object.keys(A.complete_source_inputs).length===17);
+for(const [k,b]of Object.entries(A.complete_source_inputs))ck("API-input:"+k,samePin(b.raw,b.pin));
+ck("API-source",A.complete_source_inputs.new_source.raw===src);ck("API-audit",A.complete_source_inputs.new_audit.raw===aud);
+ck("selected-source",eq(H.source,I.source.pin));ck("selected-audit",eq(H.audit,I.audit.pin));
+const names=["actual_seven_eleven_twelve_ten_ten_sixth_lower","supplied_high_one_three_nine_history","supplied_high_one_three_nine_profile"],ar=[6,11,6];
+const examples=[...aud.matchAll(/^example[\s\S]*?(?=\n\n(?:example|#print))/gm)].map(x=>x[0].trim());ck("three-examples",examples.length===3);
+for(let k=0;k<3;k++){const x=A.interfaces[k],d=dec(src,names[k]);ck("endpoint-name:"+k,x.name===names[k]);ck("full-count:"+k,params(hd(d)).length===ar[k]&&x.full_explicit_inputs===ar[k]);ck("full-header:"+k,hd(d)===x.complete_header);ck("full-body:"+k,d===x.complete_body.trim());ck("audit-type:"+k,norm(hd(examples[k]))===norm(x.complete_header.replace("theorem "+names[k],"example")));ck("audit-example:"+k,examples[k]===x.complete_audit_example);ck("ordered-application:"+k,norm(examples[k].split(":=")[1])===norm(x.ordered_application));ck("axiom-query:"+k,aud.includes("#print axioms "+names[k]));}
+ck("full-total23",ar.reduce((a,b)=>a+b,0)===23);
+for(const x of A.predicates){ck("predicate-body:"+x.name,dec(src,x.name)===x.complete_body.trim());ck("predicate-arity:"+x.name,params(hd(x.complete_body)).length===5&&x.full_explicit_inputs===5);}
+ck("two-predicate-checks",(aud.match(/^#check \(/gm)||[]).length===2);
+ck("three-axiom-queries",(aud.match(/^#print axioms /gm)||[]).length===3);
+ck("fixed-options",eq([...src.matchAll(/^set_option .+$/gm)].map(x=>x[0]),["set_option autoImplicit false","set_option Elab.async false"]));
+ck("no-forbidden-proof",!/^\s*(axiom|constant)\b|\b(sorry|admit|native_decide)\b/m.test(src));
+
+
+ck("22-owning-declarations",A.owning_declarations.length===22);
+for(const x of A.owning_declarations){const b=A.complete_source_inputs[x.owner];ck("owning-body:"+x.name,!!b&&b.raw.includes(x.complete_declaration));ck("owning-pin:"+x.name,x.source.blob===b.pin.blob);}
+ck("12-literal-private-copies",A.literal_private_helpers.length===12&&V.copied_helpers.length===12);
+let assembled=V.source_skeleton;
+for(let k=0;k<12;k++){const x=A.literal_private_helpers[k],v=V.copied_helpers[k];ck("copy-record:"+k,eq(x,v));ck("copy-selected:"+x.name,src.includes(x.raw));ck("copy-donor:"+x.name,A.complete_source_inputs.donor_source.raw.includes(x.raw));ck("copy-owner:"+x.name,x.owner.blob===A.complete_source_inputs.donor_source.pin.blob);ck("copy-marker:"+k,assembled.split("@@PRIVATE_COPY_"+k+"@@").length===2);assembled=assembled.replace("@@PRIVATE_COPY_"+k+"@@",x.raw);}
+ck("whole-source-reassembly",assembled===src);
+for(const [name,raw]of Object.entries(A.complete_prior_carriers)){const owner=A.owning_declarations.find(x=>x.name===name);ck("whole-prior-carrier:"+name,owner&&raw===owner.complete_declaration);}
+ck("growing-old-declaration",A.complete_source_inputs.donor_source.raw.includes(V.adapted_growing_prefix.old_complete_declaration));
+ck("growing-new-declaration",src.includes(V.adapted_growing_prefix.new_complete_declaration));
+ck("witness-old-prefix",A.complete_source_inputs.donor_source.raw.includes(V.adapted_witness_prefix.old));
+ck("witness-selected-prefix",src.includes(V.adapted_witness_prefix.selected));
+let renamed=V.adapted_witness_prefix.old;
+for(const [a,b]of [["_widthW","widthW"],["_zeroT","zeroT"],["_tenM","tenM"],["_zeroV","zeroV"]])renamed=renamed.replaceAll(a,b);
+ck("four-witness-prefix-renames",renamed===V.adapted_witness_prefix.selected);
+ck("declared-private-macro",src.includes('macro "threeNineRestriction[" n:ident "]" : term => do')&&src.includes("Lean.mkPrivateNameCore owner (scope ++ n.getId)"));
+ck("private-module-owner",src.includes("let owner := `"+A.macro_owner.owning_module)&&src.includes("let scope := `"+A.macro_owner.owning_namespace));
+ck("private-owner-source",A.macro_owner.source.blob===A.complete_source_inputs.donor_restriction.pin.blob);
+const get=n=>A.owning_declarations.find(x=>x.name===n).complete_declaration;
+ck("growing-bound-exact-type",norm(get("growing_output_bounds")).includes("A ≤ v+1 ∧ v ≤ A+10"));
+ck("growing-bound-application",src.includes("growing_output_bounds 8 D (e 5) (v 5) H dBit hBit carryD emitted"));
+ck("actual-seven-owner-full-header",norm(get("actual_seven_high_growing_predecessor")).includes("(hL : 5 ≤ L)")&&norm(get("actual_seven_high_growing_predecessor")).includes("K+1 = L"));
+ck("actual-seven-entry-scope",src.includes("actual_seven_high_growing_predecessor t K 11 e fiveK canE e0 e1 (Or.inl rfl)"));
+ck("width-before-sixth",src.includes("have sevenE : 7 ≤ N := third_fourth_width_seven")&&src.indexOf("have sevenE")<src.indexOf("have lowerSixE"));
+ck("same-parent-W-preserved",src.includes("have preservedOld := old")&&src.includes("exact ⟨preservedOld,adW,edgeWD,r4,r5"));
+ck("same-parent-E-clock",A.predicates[0].complete_body.includes("Canonical (orbit 196 ((t-1)-1)) e N ∧ N = K ∧ 12 ≤ N"));
+ck("whole-parent-profile-first",A.predicates[1].complete_body.includes("HighIncomingSixthCutData t L h j d ∧"));
+ck("guarded-three-only",A.predicates[1].complete_body.includes("(h = 1 → columnSum d L 4 = 3 →"));
+ck("selected-prefixes",A.predicates[0].complete_body.includes("[15,3,6,2,1,17]")&&A.predicates[0].complete_body.includes("[7,11,12,10,10,8]"));
+ck("W-far-six-independent",!A.predicates[0].complete_body.includes("carry (columnSum w K) (K-6)"));
+ck("widths-in-output",A.predicates[0].complete_body.includes("12 ≤ K ∧ 13 ≤ L"));
+ck("no-new-history-choice",!src.includes("previous_columns")&&!src.includes("Classical.choose"));
+ck("source-assessed-private-count",[...src.matchAll(/^private theorem /gm)].length===19);
+
+
+const M=new Map(C.nodes.map(x=>[x.module,x])),PM=new Map(P.nodes.map(x=>[x.module,x]));
+ck("128-unique-nodes",M.size===128&&C.nodes.length===128);
+ck("122-originals6-pending",C.nodes.filter(x=>x.object).length===122&&C.nodes.filter(x=>!x.object).length===6);
+for(const x of C.nodes.filter(x=>x.object))ck("literal-original:"+x.module,eq(x,PM.get(x.module)));
+ck("original-restoration-literal",eq(C.original_restoration_literal,P.original_restoration));
+const scalarModule="P196.Direct196Nongrowth.COneNineResidualSixthScalar",root=C.root;
+ck("root-module",root==="P196.Direct196Nongrowth.COneNineHighOneThreeNine");
+const RN=M.get(root);ck("root-source",eq(RN.source,I.source.pin)&&RN.complete_source_raw===src);ck("root-audit",eq(RN.audit,I.audit.pin)&&RN.complete_audit_raw===aud);
+ck("root-pending",RN.object===null&&RN.source_peer===null&&RN.status==="SOURCE_ONLY_NOT_RUN");
+for(const x of C.nodes)if(x.complete_source_raw!==undefined){ck("embedded-source:"+x.module,samePin(x.complete_source_raw,x.source));if(x.complete_audit_raw!==undefined)ck("embedded-audit:"+x.module,samePin(x.complete_audit_raw,x.audit));}
+for(const x of C.nodes)if(x.module!==root&&x.module!==scalarModule)ck("other126-nodes-literal:"+x.module,eq(x,PM.get(x.module)));
+ck("one-scalar-overlay",C.source_overlays.length===1&&C.source_overlays[0].module===scalarModule);
+const overlay=V.scalar_overlay_inverse,sc=M.get(scalarModule);
+ck("scalar-before-literal",eq(overlay.before,PM.get(scalarModule)));
+ck("scalar-after-literal",eq(overlay.after,sc)&&sc.complete_source_raw===I.scalar_R1.raw);
+ck("scalar-R1-identity",sc.source.blob===I.scalar_R1.pin.blob&&samePin(sc.complete_source_raw,I.scalar_R1.pin));
+ck("scalar-full-audit-retained",sc.complete_audit_raw===overlay.before.complete_audit_raw&&eq(sc.audit,overlay.before.audit));
+ck("scalar-genuine-external",sc.source_peer.blob===I.scalar_R1_peer.pin.blob);
+ck("scalar-profile-literal",dec(overlay.before.complete_source_raw,"ResidualSixthProfile")===dec(sc.complete_source_raw,"ResidualSixthProfile"));
+const edges=C.nodes.flatMap(x=>x.imports.filter(n=>M.has(n)).map(n=>[x.module,n])),sort=x=>x.map(y=>JSON.stringify(y)).sort();
+ck("201-project-edges",edges.length===201&&eq(sort(edges),sort(C.project_edges)));
+const ext=C.nodes.flatMap(x=>x.imports.filter(n=>!M.has(n)).map(n=>[x.module,n]));
+ck("7-external-edges",ext.length===7&&eq(sort(ext),sort(C.external_imports)));
+ck("only-Std-Lean",ext.every(x=>x[1]==="Std"||x[1]==="Lean"));
+const pos=new Map(C.topological_order.map((x,n)=>[x,n]));
+ck("complete-topological-order",pos.size===128&&C.topological_order.length===128&&C.topological_order.every(n=>M.has(n)));
+for(const [n,d]of edges)ck("topological:"+n+"->"+d,pos.get(d)<pos.get(n));
+const reach=new Set();function visit(n){if(reach.has(n))return;reach.add(n);for(const d of M.get(n).imports)if(M.has(d))visit(d);}visit(root);
+ck("complete-root-closure",reach.size===128);
+ck("private-owning-module-retained",M.get(A.macro_owner.owning_module).source.blob===A.macro_owner.source.blob);
+ck("new-project-edge",eq(C.project_edges.filter(e=>e[0]===root),[[root,"P196.Direct196Nongrowth.COneNineHighGrowingThreeFourteen"]]));
+const parentNodes=C.nodes.filter(x=>x.module!==root);parentNodes[overlay.index]=overlay.before;
+const back={};for(const k of V.parent_top_level_key_order)back[k]=k==="nodes"?parentNodes:k==="topological_order"?C.topological_order.filter(x=>x!==root):k==="project_edges"?C.project_edges.filter(x=>x[0]!==root&&x[1]!==root):V.parent_metadata_literal[k];
+ck("whole127-parent-exact",U.canonical(back)===I.parent.raw&&V.complete_parent.raw===I.parent.raw);
+ck("whole-parent-pin",samePin(V.complete_parent.raw,V.complete_parent.pin)&&V.complete_parent.pin.blob===I.parent.pin.blob);
+ck("source-parent-external-qualification",eq(ext.filter(x=>x[0]!==root),J("parent_external").effective_external_imports));
+const pending=C.nodes.filter(x=>!x.object);
+ck("pending10-endpoints",pending.reduce((s,x)=>s+(x.theorem_endpoints||x.endpoints).length,0)===10);
+ck("pending78-inputs",pending.reduce((s,x)=>s+(x.explicit_inputs??x.full_explicit_inputs),0)===78);
+ck("counts128201",C.counts.nodes===128&&C.counts.project_edges===201&&C.counts.originals===122&&C.counts.pending===6&&C.counts.new_explicit_inputs===23);
+ck("runtime-not-assembled",C.runtime.assembled===false&&C.runtime.native==="NOT_RUN"&&C.runtime.accepted_proof_replays===0);
+ck("parent-PI86-external",J("parent_peer").reviewer==="proof_inventory"&&J("parent_peer").result.all_checks_pass===true&&J("parent_peer").reviewed_source.blob===A.complete_source_inputs.donor_source.pin.blob);
+ck("scalar-external162",J("scalar_R1_peer").all_checks_pass===true&&J("scalar_R1_peer").source_findings.length===0);
+
+
+const semantics=[
+  {
+    "id": "new-bound-entry",
+    "result": "PASS",
+    "assessment": "The full6 bound uses the accepted actual_seven_high_growing_predecessor only on the supplied E with its exact head7/second11 and width>=7. Its width equation gives predecessor width>=6; all next-map orientations match PhysicalStep."
+  },
+  {
+    "id": "growing-prefix",
+    "result": "PASS",
+    "assessment": "The old four-frame gives source head16. Existing interior balances at1/2/3/4 give bases4/8/2/8 with independent reflected bits A/B/C/D. Every B premise lies between1 and8; no fourth-restricted supplier is widened."
+  },
+  {
+    "id": "sixth-lower-bound",
+    "result": "PASS",
+    "assessment": "At source base8, the high quotient and emitted sixth instantiate growing_output_bounds exactly. Its8<=output+1 conclusion gives7<=E5. Reflected H remains independent of low D."
+  },
+  {
+    "id": "macro-owner",
+    "result": "PASS",
+    "assessment": "The private-name macro declares the exact original module and namespace for growing_actual_interior_balance. The full owning signature is authenticated and the original module is retained in the context."
+  },
+  {
+    "id": "small-width6",
+    "result": "PASS",
+    "assessment": "At N=6, admissible reflection identifies E2 and E3, contradicting12 and10. This derives N>=7 from the retained width>=6 before the new actual bound is invoked."
+  },
+  {
+    "id": "W-sixth-scalar",
+    "result": "PASS",
+    "assessment": "U=(Y+J)/10 with bit U/J and output9 forces Y8 when U0 and Y17 when U1. The proof preserves J as an independent reflected sixth carry."
+  },
+  {
+    "id": "E-sixth-scalar",
+    "result": "PASS",
+    "assessment": "The zero reflected quotient gives Y+H<=9. The output8+9U then gives Y=3+5U and H=1-U; the Y9 neutral case does not satisfy either emitted value."
+  },
+  {
+    "id": "positive-U",
+    "result": "PASS",
+    "assessment": "The actual lower bound7<=E5 and E5=3+5U with U<=1 force U1. Therefore W5=17, E5=8 and E far6=0."
+  },
+  {
+    "id": "reflection-width11",
+    "result": "PASS",
+    "assessment": "Widths6..10 produce the exact reflected clashes E2=E3,E2=E4,E2=E5,E3=E5,E4=E5. The retained values12/10/10/8 exclude all five widths."
+  },
+  {
+    "id": "odd-center-width12",
+    "result": "PASS",
+    "assessment": "At width11 the W fifth-index5 coefficient is the center. Admissibility makes it even, contrary to17. Thus K=N>=12 and K+1=L gives L>=13."
+  },
+  {
+    "id": "same-E-W",
+    "result": "PASS",
+    "assessment": "The full11 theorem unpacks the supplied growing W and its existing FifteenSmallThirdData E once, preserving canonical E at((t-1)-1),N=K and its original physical edge. It selects no replacement W/E."
+  },
+  {
+    "id": "fifth-join",
+    "result": "PASS",
+    "assessment": "The earlier fifth-three lemma is reused literally with all its supplied port equations and the actual E fifth bounds. It gives Z0,W4=1,E4=10,Wfar4=0,Efar5=0 before the new sixth argument."
+  },
+  {
+    "id": "ports",
+    "result": "PASS",
+    "assessment": "The final W prefix[15,3,6,2,1,17] and E prefix[7,11,12,10,10,8], low4/5/6 and reflected3..6 ports follow in their exact directions. W far6 remains unfixed."
+  },
+  {
+    "id": "whole-parent-and-other-arms",
+    "result": "PASS",
+    "assessment": "Both result predicates retain the entire supplied older carrier. The profile wrapper strengthens only h1/fifth3; the existing h0 and fifth8 branches remain unchanged."
+  },
+  {
+    "id": "full-audits",
+    "result": "PASS",
+    "assessment": "All full6/11/6 binder types, order, conclusions and ordered applications match the audit; both predicate arities are5 and all three axiom queries are present."
+  },
+  {
+    "id": "authority-boundary",
+    "result": "PASS",
+    "assessment": "Twelve private helpers are literal inherited copies, authenticated without repeating their proofs. Scalar R1 is an explicit source overlay with its separate genuine peer. The new module and complete pending chain remain native-pending."
+  }
+];
+return {schema:"R94_C403_HIGH_ONE_THREE_NINE_INDEPENDENT_SOURCE_API_CONTEXT_DATA_V1",reviewer:"boundary_physical",subject_author:"proof_inventory",status:"GENUINE_NEW_SOURCE_API_CONTEXT_PASS_NATIVE_PENDING",reviewed_source:I.source.pin,reviewed_audit:I.audit.pin,reviewed_handoff:I.handoff.pin,reviewed_API:I.api.pin,reviewed_context:I.context.pin,reviewed_conservation:I.inverse.pin,inputs:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,v.pin])),check_count:checks.length,checks,all_checks_pass:checks.every(x=>x.pass),source_assessment_count:semantics.length,source_assessments:semantics,blocking_findings:[],subject_corrections:[],reviewer_only_events:[{"event":"Reviewer reconstruction initially treated parent topological_order/project_edges as metadata fields. The conservation records them through selected arrays with the new root removed; reconstructing those arrays restores the whole original parent exactly.","subject_changed":false}],scope:{new_module:true,new_private_proofs:7,inherited_private_helpers_literal:12,full_interfaces:[6,11,6],predicate_arities:[5,5],complete_source_bytes:24111,owning_API_declarations:22,whole_parent_inverse_nodes:127,context_nodes:128,project_edges:201,external_edges:7,original_records_literal:122,selected_scalar_R1_overlay:true},mathematical_result:{same_W_prefix:[15,3,6,2,1,17],same_E_prefix:[7,11,12,10,10,8],W_E_widths:"K=N>=12",output_width:"L>=13",W_far6:"independent; not fixed",whole_parent_retained:true,other_h0_and_fifth8_arms_retained:true,exclusion_claim:false},role_disclosure:"boundary_physical authored inherited HighGrowingThreeFourteen, HighNongrowingProfileCut, HighIncoming and FifteenSmallThird sources and their copied helper bodies. Their existing independent source authorities are consumed separately without proof/program replay. This peer evaluates proof_inventory's new seven private proofs, three public proofs, exact audit and complete source/context delta; it does not count inherited authorship as independent review.",reused_authorities:{parent_PI86:I.parent_peer.pin,parent_Root517:I.root_ng_peer.pin,scalar_R1_native162:I.scalar_R1_peer.pin,scalar_R1_helper_qualification:I.scalar_helper_qualification.pin,OneGrowing_route_BP510:I.original_route_peer.pin},native:{status:"NOT_RUN",Lean:false,Python_AST:false,opaque_payload_acquisition:false,accepted_proof_reexecution:false,old_authority_program_replay:false,original_job_endpoint_calls:false,branch_or_ref_mutation:false,runtime_union_not_assembled:true,historical_original_routes_not_upgraded:true},p196:"UNRESOLVED"};
+})
