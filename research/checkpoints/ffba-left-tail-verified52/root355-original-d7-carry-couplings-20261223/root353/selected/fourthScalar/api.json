@@ -1,0 +1,721 @@
+{
+  "schema": "P196.B537_independent_fourth_cell_scalar_API.v1",
+  "reviewer": "/root/b537_residual",
+  "status": "PASS_SOURCE_API_ONLY_NOT_COMPILED",
+  "subject": {
+    "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenFourthCellCarryScalar",
+    "namespace": "UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar",
+    "theorem": "fourth_cell_positive_reverse_cases",
+    "qualified_audit": "UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases",
+    "identity": {
+      "git_blob": "9b9094429c4df338c5078f1bc81606de2078c0f6",
+      "bytes": 1570,
+      "sha256": "ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218",
+      "full_readback_exact": true
+    },
+    "full_text": "import Std\n\n/-! Exact fourth-cell carry narrowing for the original D7 continuation.\nThe two suffix carries u and z remain independent. This scalar theorem\nuses only the displayed natural-number equations and binary bounds;\nit asserts no original-orbit or global row conclusion.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem fourth_cell_positive_reverse_cases\n    (sigma c e u z r b nu g : Nat)\n    (hSigma : sigma≤1) (hC : c≤1) (hE : e≤1)\n    (hU : u≤1) (hZ : z≤1)\n    (hR : r=1+2*sigma+c)\n    (hB : b=2*r+e)\n    (hNu : nu=(b+u)/10)\n    (hG : g=(b+1)%10+2+nu)\n    (hTarget : (g+z)/10=1) :\n    sigma=1 ∧ nu=0 ∧\n      ((c=0 ∧ e=0 ∧ g=9 ∧ z=1) ∨\n       (c=0 ∧ e=1 ∧ g=10) ∨\n       (c=1 ∧ e=0 ∧ g=11)) := by\n  have hSigmaCases : sigma=0 ∨ sigma=1 := by omega\n  have hCCases : c=0 ∨ c=1 := by omega\n  have hECases : e=0 ∨ e=1 := by omega\n  have hUCases : u=0 ∨ u=1 := by omega\n  rcases hSigmaCases with rfl | rfl\n  all_goals rcases hCCases with rfl | rfl\n  all_goals rcases hECases with rfl | rfl\n  all_goals rcases hUCases with rfl | rfl\n  all_goals subst r\n  all_goals subst b\n  all_goals subst nu\n  all_goals subst g\n  all_goals\n    simp only [Nat.reduceAdd,Nat.reduceMul,Nat.reduceDiv,Nat.reduceMod] at hTarget ⊢\n  all_goals omega\n\n#print axioms fourth_cell_positive_reverse_cases\nend UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar\n",
+    "full_readback": {
+      "full_readback_exact": true,
+      "identity": {
+        "bytes": 1570,
+        "sha256": "ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218",
+        "git_blob": "9b9094429c4df338c5078f1bc81606de2078c0f6"
+      }
+    }
+  },
+  "author_identity": {
+    "git_blob": "076fa15f056f41cb62fb0b5906b9dcadb069e2e2",
+    "bytes": 66821,
+    "sha256": "f5634d86226ff0fbea183afd05f1423ee4bf2f873967c6086f7a2a20b9956d0d",
+    "full_readback_exact": true
+  },
+  "complete_public_contract": "theorem fourth_cell_positive_reverse_cases\n    (sigma c e u z r b nu g : Nat)\n    (hSigma : sigma≤1) (hC : c≤1) (hE : e≤1)\n    (hU : u≤1) (hZ : z≤1)\n    (hR : r=1+2*sigma+c)\n    (hB : b=2*r+e)\n    (hNu : nu=(b+u)/10)\n    (hG : g=(b+1)%10+2+nu)\n    (hTarget : (g+z)/10=1) :\n    sigma=1 ∧ nu=0 ∧\n      ((c=0 ∧ e=0 ∧ g=9 ∧ z=1) ∨\n       (c=0 ∧ e=1 ∧ g=10) ∨\n       (c=1 ∧ e=0 ∧ g=11))",
+  "complete_standard_reducer_owner": {
+    "identity": {
+      "bytes": 15869,
+      "sha256": "3f5242bbc37015bd2b92e8ca6a1688b543950cb41c21e53d76d035ed637b8fe5",
+      "git_blob": "0e3ee007562cd49fafd07cd99beb33ccd24f9845"
+    },
+    "full_text": "/-\nCopyright (c) 2023 Amazon.com, Inc. or its affiliates. All Rights Reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthors: Leonardo de Moura\n-/\nprelude\nimport Init.Simproc\nimport Init.Data.Nat.Simproc\nimport Lean.Util.SafeExponentiation\nimport Lean.Meta.LitValues\nimport Lean.Meta.Offset\nimport Lean.Meta.Tactic.Simp.Simproc\nimport Lean.Meta.Tactic.Simp.BuiltinSimprocs.Util\n\nnamespace Nat\nopen Lean Meta Simp\n\ndef fromExpr? (e : Expr) : SimpM (Option Nat) :=\n  getNatValue? e\n\n@[inline] def reduceUnary (declName : Name) (arity : Nat) (op : Nat → Nat) (e : Expr) : SimpM DStep := do\n  unless e.isAppOfArity declName arity do return .continue\n  let some n ← fromExpr? e.appArg! | return .continue\n  return .done <| toExpr (op n)\n\n@[inline] def reduceBin (declName : Name) (arity : Nat) (op : Nat → Nat → Nat) (e : Expr) : SimpM DStep := do\n  unless e.isAppOfArity declName arity do return .continue\n  let some n ← fromExpr? e.appFn!.appArg! | return .continue\n  let some m ← fromExpr? e.appArg! | return .continue\n  return .done <| toExpr (op n m)\n\n@[inline] def reduceBinPred (declName : Name) (arity : Nat) (op : Nat → Nat → Bool) (e : Expr) : SimpM Step := do\n  unless e.isAppOfArity declName arity do return .continue\n  let some n ← fromExpr? e.appFn!.appArg! | return .continue\n  let some m ← fromExpr? e.appArg! | return .continue\n  evalPropStep e (op n m)\n\n@[inline] def reduceBoolPred (declName : Name) (arity : Nat) (op : Nat → Nat → Bool) (e : Expr) : SimpM DStep := do\n  unless e.isAppOfArity declName arity do return .continue\n  let some n ← fromExpr? e.appFn!.appArg! | return .continue\n  let some m ← fromExpr? e.appArg! | return .continue\n  return .done <| toExpr (op n m)\n\nbuiltin_dsimproc [simp, seval] reduceSucc (Nat.succ _) := reduceUnary ``Nat.succ 1 (· + 1)\n\n/-\nThe following code assumes users did not override the `Nat` instances for the arithmetic operators.\nIf they do, they must disable the following `simprocs`.\n-/\n\nbuiltin_dsimproc [simp, seval] reduceAdd ((_ + _ : Nat)) := reduceBin ``HAdd.hAdd 6 (· + ·)\nbuiltin_dsimproc [simp, seval] reduceMul ((_ * _ : Nat)) := reduceBin ``HMul.hMul 6 (· * ·)\nbuiltin_dsimproc [simp, seval] reduceSub ((_ - _ : Nat)) := reduceBin ``HSub.hSub 6 (· - ·)\nbuiltin_dsimproc [simp, seval] reduceDiv ((_ / _ : Nat)) := reduceBin ``HDiv.hDiv 6 (· / ·)\nbuiltin_dsimproc [simp, seval] reduceMod ((_ % _ : Nat)) := reduceBin ``HMod.hMod 6 (· % ·)\n\nbuiltin_dsimproc [simp, seval] reducePow ((_ ^ _ : Nat)) := fun e => do\n  let_expr HPow.hPow _ _ _ _ n m := e | return .continue\n  let some n ← fromExpr? n | return .continue\n  let some m ← fromExpr? m | return .continue\n  unless (← checkExponent m) do return .continue\n  return .done <| toExpr (n ^ m)\n\nbuiltin_dsimproc [simp, seval] reduceAnd ((_ &&& _ : Nat)) := reduceBin ``HAnd.hAnd 6 (· &&& ·)\nbuiltin_dsimproc [simp, seval] reduceXor ((_ ^^^ _ : Nat)) := reduceBin ``HXor.hXor 6 (· ^^^ ·)\nbuiltin_dsimproc [simp, seval] reduceOr ((_ ||| _ : Nat)) := reduceBin ``HOr.hOr 6 (· ||| ·)\n\nbuiltin_dsimproc [simp, seval] reduceShiftLeft ((_ <<< _ : Nat)) :=\n  reduceBin ``HShiftLeft.hShiftLeft 6 (· <<< ·)\n\nbuiltin_dsimproc [simp, seval] reduceShiftRight ((_ >>> _ : Nat)) :=\n  reduceBin ``HShiftRight.hShiftRight 6 (· >>> ·)\n\nbuiltin_dsimproc [simp, seval] reduceGcd (gcd _ _)       := reduceBin ``gcd 2 gcd\n\nbuiltin_simproc [simp, seval] reduceLT  (( _ : Nat) < _)  := reduceBinPred ``LT.lt 4 (. < .)\nbuiltin_simproc [simp, seval] reduceGT  (( _ : Nat) > _)  := reduceBinPred ``GT.gt 4 (. > .)\nbuiltin_dsimproc [simp, seval] reduceBEq  (( _ : Nat) == _)  := reduceBoolPred ``BEq.beq 4 (. == .)\nbuiltin_dsimproc [simp, seval] reduceBNe  (( _ : Nat) != _)  := reduceBoolPred ``bne 4 (. != .)\n\n/-- Return `.done` for Nat values. We don't want to unfold in the symbolic evaluator. -/\nbuiltin_dsimproc [seval] isValue ((OfNat.ofNat _ : Nat)) := fun e => do\n  let_expr OfNat.ofNat _ _ _ ← e | return .continue\n  return .done e\n\n/-- A literal natural number or a base + offset expression. -/\nprivate inductive NatOffset where\n  /- denotes expression definition equal to `n` -/\n  | const (n : Nat)\n  /-- denotes `e + o` where `o` is expression definitionally equal to `n` -/\n  | offset (e o : Expr) (n : Nat)\n\n/- Attempt to parse a `NatOffset` from an expression-/\nprivate partial def NatOffset.asOffset (e : Expr) : Meta.SimpM (Option (Expr × Nat)) := do\n  if e.isAppOfArity ``HAdd.hAdd 6 then\n    let inst := e.appFn!.appFn!.appArg!\n    unless ← matchesInstance inst Nat.mkInstHAdd do return none\n    let b := e.appFn!.appArg!\n    let o := e.appArg!\n    let some n ← Nat.fromExpr? o | return none\n    pure (some (b, n))\n  else if e.isAppOfArity ``Add.add 4 then\n    let inst := e.appFn!.appFn!.appArg!\n    unless ← matchesInstance inst Nat.mkInstAdd do return none\n    let b := e.appFn!.appArg!\n    let some n ← Nat.fromExpr? e.appArg! | return none\n    pure (some (b, n))\n  else if e.isAppOfArity ``Nat.add 2 then\n    let b := e.appFn!.appArg!\n    let some n ← Nat.fromExpr? e.appArg! | return none\n    pure (some (b, n))\n  else if e.isAppOfArity ``Nat.succ 1 then\n    let b := e.appArg!\n    pure (some (b, 1))\n  else\n    pure none\n\n/- Attempt to parse a `NatOffset` from an expression-/\nprivate partial def NatOffset.fromExprAux (e : Expr) (inc : Nat) : Meta.SimpM (Option (Expr × Nat)) := do\n  let e := e.consumeMData\n  match ← asOffset e with\n  | some (b, o) =>\n    fromExprAux b (inc + o)\n  | none =>\n    return if inc != 0 then some (e, inc) else none\n\n/- Attempt to parse a `NatOffset` from an expression-/\nprivate def NatOffset.fromExpr? (e : Expr) (inc : Nat := 0) : Meta.SimpM (Option NatOffset) := do\n  match ← Nat.fromExpr? e with\n  | some n => pure (some (const (n + inc)))\n  | none =>\n    match ← fromExprAux e inc with\n    | none => pure none\n    | some (b, o) => pure (some (offset b (toExpr o) o))\n\nprivate def mkAddNat (x y : Expr) : Expr :=\n  let lz := levelZero\n  let nat := mkConst ``Nat\n  let instHAdd := mkAppN (mkConst ``instHAdd [lz]) #[nat, mkConst ``instAddNat]\n  mkAppN (mkConst ``HAdd.hAdd [lz, lz, lz]) #[nat, nat, nat, instHAdd, x, y]\n\nprivate def mkSubNat (x y : Expr) : Expr :=\n  let lz := levelZero\n  let nat := mkConst ``Nat\n  let instSub := mkConst ``instSubNat\n  let instHSub := mkAppN (mkConst ``instHSub [lz]) #[nat, instSub]\n  mkAppN (mkConst ``HSub.hSub [lz, lz, lz]) #[nat, nat, nat, instHSub, x, y]\n\nprivate def mkEqNat (x y : Expr) : Expr :=\n  mkAppN (mkConst ``Eq [levelOne]) #[mkConst ``Nat, x, y]\n\nprivate def mkBEqNatInstance : Expr :=\n  mkAppN (mkConst ``instBEqOfDecidableEq [levelZero]) #[mkConst ``Nat, mkConst ``instDecidableEqNat []]\n\nprivate def mkBEqNat (x y : Expr) : Expr :=\n  mkAppN (mkConst ``BEq.beq [levelZero]) #[mkConst ``Nat, mkBEqNatInstance, x, y]\n\nprivate def mkBneNat (x y : Expr) : Expr :=\n  mkAppN (mkConst ``bne [levelZero]) #[mkConst ``Nat, mkBEqNatInstance, x, y]\n\nprivate def mkLENat (x y : Expr) : Expr :=\n  mkAppN (.const ``LE.le [levelZero]) #[mkConst ``Nat, mkConst ``instLENat, x, y]\n\nprivate def mkGENat (x y : Expr) : Expr := mkLENat y x\n\nprivate def mkLTNat (x y : Expr) : Expr :=\n  mkAppN (.const ``LT.lt [levelZero]) #[mkConst ``Nat, mkConst ``instLTNat, x, y]\n\nprivate def mkGTNat (x y : Expr) : Expr := mkLTNat y x\n\nprivate def mkOfDecideEqTrue (p : Expr) : MetaM Expr := do\n  let d ← Meta.mkDecide p\n  pure <| mkAppN (mkConst ``of_decide_eq_true) #[p, d.appArg!, (← Meta.mkEqRefl (mkConst ``true))]\n\ndef applySimprocConst (expr : Expr) (nm : Name) (args : Array Expr) : SimpM Step := do\n  unless (← getEnv).contains nm do return .continue\n  let finProof := mkAppN (mkConst nm) args\n  return .visit { expr, proof? := finProof, cache := true }\n\ninductive EqResult where\n| decide (b : Bool) : EqResult\n| false (p : Expr) : EqResult\n| eq (x y : Expr) (p : Expr) : EqResult\n\ndef applyEqLemma (e : Expr → EqResult) (lemmaName : Name) (args : Array Expr) : SimpM (Option EqResult) := do\n  unless (← getEnv).contains lemmaName do\n    return none\n  return .some (e (mkAppN (mkConst lemmaName) args))\n\ndef reduceNatEqExpr (x y : Expr) : SimpM (Option EqResult):= do\n  let some xno ← NatOffset.fromExpr? x | return none\n  let some yno ← NatOffset.fromExpr? y | return none\n  match xno, yno with\n  | .const xn, .const yn =>\n    return some (.decide (xn = yn))\n  | .offset xb xo xn, .const yn => do\n    if xn ≤ yn then\n      let leProof ← mkOfDecideEqTrue (mkLENat xo y)\n      applyEqLemma (.eq xb (toExpr (yn - xn))) ``Nat.Simproc.add_eq_le #[xb, xo, y, leProof]\n    else\n      let gtProof ← mkOfDecideEqTrue (mkGTNat xo y)\n      applyEqLemma .false ``Nat.Simproc.add_eq_gt  #[xb, xo, y, gtProof]\n  | .const xn, .offset yb yo yn => do\n    if yn ≤ xn then\n      let leProof ← mkOfDecideEqTrue (mkLENat yo x)\n      applyEqLemma (.eq yb (toExpr (xn - yn))) ``Nat.Simproc.eq_add_le  #[x, yb, yo, leProof]\n    else\n      let gtProof ← mkOfDecideEqTrue (mkGTNat yo x)\n      applyEqLemma .false ``Nat.Simproc.eq_add_gt #[x, yb, yo, gtProof]\n  | .offset xb xo xn, .offset yb yo yn => do\n    if xn ≤ yn then\n      let zb := (if xn = yn then yb else mkAddNat yb (toExpr (yn - xn)))\n      let leProof ← mkOfDecideEqTrue (mkLENat xo yo)\n      applyEqLemma (.eq xb zb) ``Nat.Simproc.add_eq_add_le #[xb, yb, xo, yo, leProof]\n    else\n      let zb := mkAddNat xb (toExpr (xn - yn))\n      let geProof ← mkOfDecideEqTrue (mkGENat xo yo)\n      applyEqLemma (.eq zb yb) ``Nat.Simproc.add_eq_add_ge #[xb, yb, xo, yo, geProof]\n\nbuiltin_simproc [simp, seval] reduceEqDiff ((_ : Nat) = _) := fun e => do\n  unless e.isAppOfArity ``Eq 3 do\n    return .continue\n  let x := e.appFn!.appArg!\n  let y := e.appArg!\n  match ← reduceNatEqExpr x y with\n  | none =>\n    return .continue\n  | some (.decide true) =>\n    let d ← mkDecide e\n    let p := mkAppN (mkConst ``eq_true_of_decide)  #[e, d.appArg!, (← mkEqRefl (mkConst ``true))]\n    return .done  { expr := mkConst ``True,  proof? := some p, cache := true }\n  | some (.decide false) =>\n    let d ← mkDecide e\n    let p := mkAppN (mkConst ``eq_false_of_decide) #[e, d.appArg!, (← mkEqRefl (mkConst ``false))]\n    return .done  { expr := mkConst ``False, proof? := some p, cache := true }\n  | some (.false p)  =>\n    return .done  { expr := mkConst ``False, proof? := some p, cache := true }\n  | some (.eq x y p) =>\n    return .visit { expr := mkEqNat x y,     proof? := some p, cache := true }\n\nbuiltin_simproc [simp, seval] reduceBeqDiff ((_ : Nat) == _) := fun e => do\n  unless e.isAppOfArity ``BEq.beq 4 do\n    return .continue\n  let x := e.appFn!.appArg!\n  let y := e.appArg!\n  match ← reduceNatEqExpr x y with\n  | none =>\n    return .continue\n  | some (.decide b) =>\n    return .done { expr := toExpr b }\n  | some (.false p) =>\n    let q := mkAppN (mkConst ``Nat.Simproc.beqFalseOfEqFalse) #[x, y, p]\n    return .done  { expr := mkConst ``false, proof? := some q, cache := true }\n  | some (.eq u v p) =>\n    let q := mkAppN (mkConst ``Nat.Simproc.beqEqOfEqEq) #[x, y, u, v, p]\n    return .visit { expr := mkBEqNat u v, proof? := some q, cache := true }\n\nbuiltin_simproc [simp, seval] reduceBneDiff ((_ : Nat) != _) := fun e => do\n  unless e.isAppOfArity ``bne 4 do\n    return .continue\n  let x := e.appFn!.appArg!\n  let y := e.appArg!\n  match ← reduceNatEqExpr x y with\n  | none =>\n    return .continue\n  | some (.decide b) =>\n    return .done { expr := toExpr (!b) }\n  | some (.false p) =>\n    let q := mkAppN (mkConst ``Nat.Simproc.bneTrueOfEqFalse) #[x, y, p]\n    return .done  { expr := mkConst ``true, proof? := some q, cache := true }\n  | some (.eq u v p) =>\n    let q := mkAppN (mkConst ``Nat.Simproc.bneEqOfEqEq) #[x, y, u, v, p]\n    return .visit { expr := mkBneNat u v, proof? := some q, cache := true }\n\ndef reduceLTLE (nm : Name) (arity : Nat) (isLT : Bool) (e : Expr) : SimpM Step := do\n  unless e.isAppOfArity nm arity do\n    return .continue\n  let x := e.appFn!.appArg!\n  let y := e.appArg!\n  let some xno ← NatOffset.fromExpr? x (inc := cond isLT 1 0) | return .continue\n  let some yno ← NatOffset.fromExpr? y | return .continue\n  match xno, yno with\n  | .const xn, .const yn =>\n    Meta.Simp.evalPropStep e (xn ≤ yn)\n  | .offset xb xo xn, .const yn => do\n    if xn ≤ yn then\n      let finExpr := mkLENat xb (toExpr (yn - xn))\n      let leProof ← mkOfDecideEqTrue (mkLENat xo y)\n      applySimprocConst finExpr ``Nat.Simproc.add_le_le #[xb, xo, y, leProof]\n    else\n      let gtProof ← mkOfDecideEqTrue (mkGTNat xo y)\n      applySimprocConst (mkConst ``False) ``Nat.Simproc.add_le_gt #[xb, xo, y, gtProof]\n  | .const xn, .offset yb yo yn => do\n    if xn ≤ yn then\n      let leProof ← mkOfDecideEqTrue (mkLENat x yo)\n      applySimprocConst (mkConst ``True) ``Nat.Simproc.le_add_le #[x, yb, yo, leProof]\n    else\n      let finExpr := mkLENat (toExpr (xn - yn)) yb\n      let geProof ← mkOfDecideEqTrue (mkGENat x yo)\n      applySimprocConst finExpr ``Nat.Simproc.le_add_ge #[x, yb, yo, geProof]\n  | .offset xb xo xn, .offset yb yo yn => do\n    if xn ≤ yn then\n      let finExpr := mkLENat xb (if xn = yn then yb else mkAddNat yb (toExpr (yn - xn)))\n      let leProof ← mkOfDecideEqTrue (mkLENat xo yo)\n      applySimprocConst finExpr ``Nat.Simproc.add_le_add_le  #[xb, yb, xo, yo, leProof]\n    else\n      let finExpr := mkLENat (mkAddNat xb (toExpr (xn - yn))) yb\n      let geProof ← mkOfDecideEqTrue (mkGENat xo yo)\n      applySimprocConst finExpr ``Nat.Simproc.add_le_add_ge  #[xb, yb, xo, yo, geProof]\n\nbuiltin_simproc [simp, seval] reduceLeDiff ((_ : Nat) ≤ _) := reduceLTLE ``LE.le 4 false\n\nbuiltin_simproc [simp, seval] reduceSubDiff ((_ - _ : Nat)) := fun e => do\n  unless e.isAppOfArity ``HSub.hSub 6 do\n    return .continue\n  let p := e.appFn!.appArg!\n  let some pno ← NatOffset.fromExpr? p | return .continue\n  let q := e.appArg!\n  let some qno ← NatOffset.fromExpr? q | return .continue\n  match pno, qno with\n  | .const pn, .const qn =>\n    -- Generate rfl proof  showing (p - q) = pn - qn\n    let finExpr := toExpr (pn - qn)\n    let finProof ← Meta.mkEqRefl finExpr\n    return .done  { expr := finExpr, proof? := finProof, cache := true }\n  | .offset pb po pn, .const n => do\n    if pn ≤ n then\n      let finExpr := if pn = n then pb else mkSubNat pb (toExpr (n - pn))\n      let leProof ← mkOfDecideEqTrue (mkLENat po q)\n      applySimprocConst finExpr ``Nat.Simproc.add_sub_le  #[pb, po, q, leProof]\n    else\n      let finExpr := mkAddNat pb (toExpr (pn - n))\n      let geProof ← mkOfDecideEqTrue (mkGENat po q)\n      applySimprocConst finExpr ``Nat.add_sub_assoc #[po, q, geProof, pb]\n  | .const po, .offset nb no nn => do\n      let finExpr := mkSubNat (toExpr (po - nn)) nb\n      applySimprocConst finExpr ``Nat.Simproc.sub_add_eq_comm #[p, nb, no]\n  | .offset pb po pn, .offset nb no nn => do\n    if pn ≤ nn then\n      let finExpr := mkSubNat pb (if pn = nn then nb else mkAddNat nb (toExpr (nn - pn)))\n      let leProof ← mkOfDecideEqTrue (mkLENat po no)\n      applySimprocConst finExpr ``Nat.Simproc.add_sub_add_le #[pb, nb, po, no, leProof]\n    else\n      let finExpr := mkSubNat (mkAddNat pb (toExpr (pn - nn))) nb\n      let geProof ← mkOfDecideEqTrue (mkGENat po no)\n      applySimprocConst finExpr ``Nat.Simproc.add_sub_add_ge #[pb, nb, po, no, geProof]\n\nbuiltin_simproc [simp, seval] reduceDvd ((_ : Nat) ∣ _) := fun e => do\n  let_expr Dvd.dvd _ i a b ← e | return .continue\n  unless ← matchesInstance i (mkConst ``instDvd) do return .continue\n  let some va ← fromExpr? a | return .continue\n  let some vb ← fromExpr? b | return .continue\n  if vb % va == 0 then\n    return .done { expr := mkConst ``True, proof? := mkApp3 (mkConst ``Nat.dvd_eq_true_of_mod_eq_zero) a b reflBoolTrue}\n  else\n    return .done { expr := mkConst ``False, proof? := mkApp3 (mkConst ``Nat.dvd_eq_false_of_mod_ne_zero) a b reflBoolTrue}\n\nend Nat\n",
+    "custody": {
+      "carrier_git": "9e5df1d388170f63918b13b76ebc5912a40f6738",
+      "mode": "Exact full carrier member; computed member Git identity does not assert standalone existence",
+      "version": "Lean v4.19.0"
+    }
+  },
+  "exact_standard_reducer_contracts": [
+    {
+      "name": "Nat.reduceAdd",
+      "declaration": "builtin_dsimproc [simp, seval] reduceAdd ((_ + _ : Nat)) := reduceBin ``HAdd.hAdd 6 (· + ·)"
+    },
+    {
+      "name": "Nat.reduceMul",
+      "declaration": "builtin_dsimproc [simp, seval] reduceMul ((_ * _ : Nat)) := reduceBin ``HMul.hMul 6 (· * ·)"
+    },
+    {
+      "name": "Nat.reduceDiv",
+      "declaration": "builtin_dsimproc [simp, seval] reduceDiv ((_ / _ : Nat)) := reduceBin ``HDiv.hDiv 6 (· / ·)"
+    },
+    {
+      "name": "Nat.reduceMod",
+      "declaration": "builtin_dsimproc [simp, seval] reduceMod ((_ % _ : Nat)) := reduceBin ``HMod.hMod 6 (· % ·)"
+    }
+  ],
+  "standard_version": {
+    "version": "Lean v4.19.0",
+    "commit": "6caaee842e9495688c1567e78c0e68dbb96942aa",
+    "qualification": "Required source version, not a new runtime observation or invocation."
+  },
+  "standard_api_scope": "Complete pinned Nat reducer owner 和 four exact declarations. Ordinary Std tactic syntax/source pattern is reviewed; exhaustive Std import-source closure is not claimed.",
+  "context_only_project_owners": [
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseFortyTwoPhysical",
+      "identity": {
+        "bytes": 10803,
+        "git_blob": "d0958dc2b0dc12d25320a670dce28165ae9b0e5c",
+        "sha256": "7508b5f25d8953f885c3918b6128d8689d3b560d4e870f941d83757d83b09149"
+      },
+      "status": "SOURCE_ONLY_NOT_COMPILED",
+      "full_text": "import P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseFortyPrefixPhysical\nimport P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyFullCut\nimport P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyOneAlignedImage\nimport P196.UniformCapLeftTailDynamics.RootEightPhaseFortyOneFortyFiveComplete\n\n/-! Original D7 phase40--42 attachment with complete canonical tails.\nThe earlier original40 record and all four accepted physical traces remain.\nThe actual d0/c correlation removes the raw t=9 crossing only in this\noriginal carrier. The raw suppliers and their premises are unchanged.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen ClosingOpeningSameWordPredecessor PhaseThirteenCommonSixTerminalCut\nopen PhaseSixteenEighteenB581ForwardSources B581Row107Q11SurvivorNext\nopen B581Row107PhaseEightFourThirteen B581Row107ZeroPhaseSixSameWord\nopen PhaseFortyHeadExclusion PhaseFortyOneFortyFiveComplete\nopen PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseTwentyTwentyFourSixTenSourcePeeling\nopen B581Row107U9SevenPhaseFortyPrefixPhysical\nopen B581U9SevenPhaseFortyFullCut B581U9SevenPhaseFortyOneAlignedImage\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace B581Row107U9SevenPhaseFortyTwoPhysical\n\nabbrev U9SevenPhaseFortyTwoCutData (Q : Nat → List Nat) : Prop :=\n  let sigma := exitCarry ((Q 31).drop 6).reverse 0\n  let tau := exitCarry ((Q 33).drop 6).reverse 1\n  let rho := exitCarry ((Q 35).drop 6).reverse 1\n  let zeta := exitCarry ((Q 37).drop 6).reverse 0\n  let d0 := 10-2*sigma+4*tau+2*rho+zeta\n  let S := (Q 39).drop 5\n  let mu := exitCarry S.reverse 1\n  let c := (d0+mu)/10\n  let k0 := (d0+1)/10\n  let a := (d0+1)%10+(d0+mu)%10\n  let H := aligned S k0 1\n  let t := 9+2*sigma+c\n  let u0 := exitCarry H.reverse 1\n  let v0 := (a+u0)/10\n  let w0 := (t+v0)/10\n  let ell0 := t/10\n  let f0 := (a+ell0)/10\n  let p0 := (a+u0)%10\n  let r := t%10+1+w0\n  let s := (a+ell0)%10+(t+v0)%10\n  let T := (Q 41).drop 5\n  let u1 := exitCarry T.reverse 1\n  let e1 := (s+u1)/10\n  let f1 := (r+e1)/10\n  let l1 := r/10\n  let k1 := (s+l1)/10\n  let r2 := r%10+(r+e1)%10\n  let s2 := (s+l1)%10+(s+u1)%10\n  let Y := (Q 42).drop 3\n  sigma≤1 ∧ c≤1 ∧ a≤18 ∧\n    Q 40=[2,14,1,t,a]++H ∧ (Q 40).drop 5=H ∧\n    Q 41=[10,7,6,r,s]++T ∧ T=(Q 41).drop 5 ∧\n    (Q 41).take 5=[10,7,6,r,s] ∧\n    bounded H ∧ bounded T ∧ T.length=H.length ∧\n    u0≤1 ∧ v0≤1 ∧ w0≤1 ∧ ell0≤1 ∧ f0≤1 ∧ p0≤9 ∧\n    exitCarry (Q 40).reverse 1=0 ∧\n    p0+10*v0=a+u0 ∧ (a+ell0)%10+10*f0=a+ell0 ∧\n    paddedScan (t::a::H) 0 1 (1+w0) 4=(r::s::T)++[10] ∧\n    paddedScan H f0 1 p0 4=T++[10] ∧\n    Terminal16State (Q 41++[10,13]) 8 ∧\n    Terminal16State ((r::s::T)++[10,13]) 1 ∧\n    (H=[] → T=[] ∧ p0+f0=6) ∧\n    (sigma=0 → c=1) ∧ 10≤t ∧ t≤12 ∧ ell0=1 ∧ w0=1 ∧\n    r=1+2*sigma+c ∧ 2≤r ∧ r≤4 ∧ (r=2 ∨ r=3 ∨ r=4) ∧\n    r≤18 ∧ s≤18 ∧\n    u1≤1 ∧ e1≤1 ∧ f1≤1 ∧ l1≤1 ∧ k1≤1 ∧\n    f1=0 ∧ l1=0 ∧ r2=2*r+e1 ∧ 4≤r2 ∧ r2≤9 ∧\n    Q 42=[1,15,12+f1,r2,s2]++aligned T k1 1 ∧\n    (Q 42).drop 5=aligned T k1 1 ∧\n    (Q 42).take 5=[1,15,12+f1,r2,s2] ∧\n    Y=[r2,s2]++aligned T k1 1 ∧ bounded Y ∧\n    Q 42=[1,15,12+f1]++Y ∧ Q 42=[1,15,12]++Y\n\nstructure U9SevenPhaseFortyTwoOriginalData\n    (Q : Nat → List Nat) (B : List Nat) : Prop where\n  earlier : U9SevenPhaseFortyPrefixOriginalData Q B\n  physical_trace : PhaseThirtyOneThirtyEightTrace Q ∧\n    PhaseThirtySevenFortyTerminalTrace Q ∧ FortyHeadTrace Q ∧\n      FortyOneFortyFiveTrace Q\n  late : ∀ X : List Nat,\n    Q 3=[12,12,10,6,4,10,8,11,13,14,0,9,9,7]++X →\n      U9SevenPhaseFortyTwoCutData Q\n  phase42_three : ∀ X : List Nat,\n    Q 3=[12,12,10,6,4,10,8,11,13,14,0,9,9,7]++X →\n      Q 42=[1,15,12]++(Q 42).drop 3 ∧ bounded ((Q 42).drop 3)\n\ntheorem closing_b581_row107_u9_seven_phase42_physical\n    (Q : Nat → List Nat) (B : List Nat) (n : Nat)\n    (h : N76UniformCapAccounting.ReturningLeftCap 0 Q)\n    (hWhole : ClosingOpeningWholeState Q B n)\n    (hB9 : B.take 9=b581Prefix)\n    (hC10 : (Q 13).take 10=q13B581Row107)\n    (hQ9Ten : (Q 9).take 10=q9FourThirteenPrefix)\n    (hQ11Ten : (Q 11).take 10=q11SurvivorFive) :\n    ClosingOpeningWholeState Q B n ∧ ZeroPhaseSixData Q B ∧\n      U9SevenPhaseFortyTwoOriginalData Q B := by\n  have hOld := closing_b581_row107_u9_seven_phase40_prefix_physical\n    Q B n h hWhole hB9 hC10 hQ9Ten hQ11Ten\n  have hComplete := returning_phase41_fortyfive_complete Q h\n  have hForty : FortyHeadTrace Q := hComplete.2.2.1\n  have hFollowing : FortyOneFortyFiveTrace Q := hComplete.2.2.2\n  have hBoth : ∀ X : List Nat,\n      Q 3=[12,12,10,6,4,10,8,11,13,14,0,9,9,7]++X →\n        U9SevenPhaseFortyTwoCutData Q ∧\n          (Q 42=[1,15,12]++(Q 42).drop 3 ∧ bounded ((Q 42).drop 3)) := by\n    intro X hThree\n    let sigma := exitCarry ((Q 31).drop 6).reverse 0\n    let tau := exitCarry ((Q 33).drop 6).reverse 1\n    let rho := exitCarry ((Q 35).drop 6).reverse 1\n    let zeta := exitCarry ((Q 37).drop 6).reverse 0\n    let d0 := 10-2*sigma+4*tau+2*rho+zeta\n    let S := (Q 39).drop 5\n    let mu := exitCarry S.reverse 1\n    let c := (d0+mu)/10\n    let k0 := (d0+1)/10\n    let a := (d0+1)%10+(d0+mu)%10\n    let H := aligned S k0 1\n    let t := 9+2*sigma+c\n    let u0 := exitCarry H.reverse 1\n    let v0 := (a+u0)/10\n    let w0 := (t+v0)/10\n    let ell0 := t/10\n    let f0 := (a+ell0)/10\n    let p0 := (a+u0)%10\n    let r := t%10+1+w0\n    let s := (a+ell0)%10+(t+v0)%10\n    let T := (Q 41).drop 5\n    let u1 := exitCarry T.reverse 1\n    let e1 := (s+u1)/10\n    let f1 := (r+e1)/10\n    let l1 := r/10\n    let k1 := (s+l1)/10\n    let r2 := r%10+(r+e1)%10\n    let s2 := (s+l1)%10+(s+u1)%10\n    let Y := (Q 42).drop 3\n    obtain ⟨hSigma,hTau,hRho,hZeta,hWord39,hTake39,hS,hSLength,hSNe,\n      hNu,hG,hGForward,hGReflected,hGPad,hGHead,hGBalance,hScan38,hd0,\n      hMu,hC,hK0,hWord40,hDrop40,hTake40,hHead40⟩ :=\n      hOld.2.2.late X hThree\n    have hQ40Bound : bounded (Q 40) := hForty.1\n    have hQ41Bound : bounded (Q 41) := hForty.2.1\n    have hPhase40Map : phase40Prefix (Q 40)=Q 41++[10] := hForty.2.2.1\n    have hOriginal40Word : Q 40=[2,14,1,t,a]++H := hWord40\n    have hSource : bounded ([2,14,1,t,a]++H) :=\n      Eq.mp (congrArg (fun A : List Nat => bounded A) hOriginal40Word) hQ40Bound\n    have hMapSource : phase40Prefix ([2,14,1,t,a]++H)=Q 41++[10] :=\n      Eq.mp (congrArg (fun A : List Nat =>\n        phase40Prefix A=Q 41++[10]) hOriginal40Word) hPhase40Map\n    have ha : a≤18 := hSource a\n      (List.mem_append.mpr (Or.inl\n        (List.mem_cons_of_mem 2 (List.mem_cons_of_mem 14\n          (List.mem_cons_of_mem 1 (List.mem_cons_of_mem t List.mem_cons_self))))))\n    obtain ⟨T0,hWord41,hDrop41,hTake41,hH,hT,hLengthT,\n      hU0,hV0,hW0,hEll0,hF0,hP0,hReverseSource,hReflectedCell,\n      hForwardCell,hThreeMap,hTailMap,hWholeState,hAfterState,hNil⟩ :=\n      phase40_u9_seven_five_cell_complete_cut H (Q 41) sigma c a\n        hSigma hC hSource hQ41Bound hMapSource\n    have hTCanonical : T0=T := hDrop41\n    subst T0\n    have hDropT : T=(Q 41).drop 5 := rfl\n    have hQ40Reverse : exitCarry (Q 40).reverse 1=0 :=\n      Eq.mp (congrArg (fun A : List Nat =>\n        exitCarry A.reverse 1=0) hOriginal40Word.symm) hReverseSource\n\n    have hD0Def : d0=10-2*sigma+4*tau+2*rho+zeta := rfl\n    have hCDef : c=(d0+mu)/10 := rfl\n    have hTDef : t=9+2*sigma+c := rfl\n    have hCZero : sigma=0 → c=1 := by\n      intro hZero\n      omega\n    have hTLower : 10≤t := by\n      by_cases hZero : sigma=0\n      · have hc1 := hCZero hZero\n        omega\n      · omega\n    have hTUpper : t≤12 := by omega\n    have hEllOne : ell0=1 := by dsimp [ell0]; omega\n    have hWOne : w0=1 := by dsimp [w0]; omega\n    have hRDef : r=t%10+1+w0 := rfl\n    have hRFormula : r=1+2*sigma+c := by omega\n    have hRLower : 2≤r := by omega\n    have hRUpper : r≤4 := by omega\n    have hRCases : r=2 ∨ r=3 ∨ r=4 := by omega\n    have hr : r≤18 := by omega\n    have hs : s≤18 := hQ41Bound s (by\n      rw [hWord41]\n      exact List.mem_append.mpr (Or.inl\n        (List.mem_cons_of_mem 10 (List.mem_cons_of_mem 7\n          (List.mem_cons_of_mem 6 (List.mem_cons_of_mem r List.mem_cons_self))))))\n    obtain ⟨hU1,hE1,hF1,hL1,hK1,hAligned41⟩ :=\n      phase41_five_prefix_aligned_image T r s hT hr hs\n    have hE1Bound : e1≤1 := hE1\n    have hF1Zero : f1=0 := by dsimp [f1]; omega\n    have hL1Zero : l1=0 := by dsimp [l1]; omega\n    have hR2Def : r2=r%10+(r+e1)%10 := rfl\n    have hR2Formula : r2=2*r+e1 := by omega\n    have hR2Lower : 4≤r2 := by omega\n    have hR2Upper : r2≤9 := by omega\n    obtain ⟨U,hQ42Bound,hQ43Bound,hQ44Bound,hQ45Bound,hQ41Forward,\n      hPhase41Map,hFollowingRest⟩ := hFollowing.2\n    have hMap42Source :\n        Q 42=aligned ([10,7,6,r,s]++T) 1 1 :=\n      hPhase41Map.trans (congrArg (fun A : List Nat => aligned A 1 1) hWord41)\n    have hWord42 :\n        Q 42=[1,15,12+f1,r2,s2]++aligned T k1 1 :=\n      hMap42Source.trans hAligned41\n    have hDrop42 : (Q 42).drop 5=aligned T k1 1 :=\n      congrArg (fun A : List Nat => A.drop 5) hWord42\n    have hTake42 : (Q 42).take 5=[1,15,12+f1,r2,s2] :=\n      congrArg (fun A : List Nat => A.take 5) hWord42\n    have hYWord : Y=[r2,s2]++aligned T k1 1 :=\n      congrArg (fun A : List Nat => A.drop 3) hWord42\n    have hJoin42 :\n        [1,15,12+f1,r2,s2]++aligned T k1 1=[1,15,12+f1]++Y :=\n      congrArg (fun A : List Nat => [1,15,12+f1]++A) hYWord.symm\n    have hWord42Three : Q 42=[1,15,12+f1]++Y := hWord42.trans hJoin42\n    have hYBound : bounded Y := fun x hx => hQ42Bound x\n      (by rw [hWord42Three]; exact List.mem_append.mpr (Or.inr hx))\n    have hWord42Fixed : Q 42=[1,15,12]++Y := by\n      simpa only [hF1Zero,Nat.add_zero] using hWord42Three\n    exact ⟨⟨hSigma,hC,ha,hOriginal40Word,hDrop40,hWord41,hDropT,\n      hTake41,hH,hT,hLengthT,hU0,hV0,hW0,\n      hEll0,hF0,hP0,hQ40Reverse,hReflectedCell,hForwardCell,hThreeMap,\n      hTailMap,hWholeState,hAfterState,hNil,hCZero,hTLower,hTUpper,\n      hEllOne,hWOne,hRFormula,hRLower,hRUpper,hRCases,hr,\n      hs,hU1,hE1,hF1,hL1,hK1,hF1Zero,\n      hL1Zero,hR2Formula,hR2Lower,hR2Upper,hWord42,hDrop42,hTake42,\n      hYWord,hYBound,hWord42Three,hWord42Fixed⟩,hWord42Fixed,hYBound⟩\n  exact ⟨hOld.1,hOld.2.1,\n    { earlier := hOld.2.2\n      physical_trace := hComplete\n      late := fun X hThree => (hBoth X hThree).1\n      phase42_three := fun X hThree => (hBoth X hThree).2 }⟩\n\n#print axioms closing_b581_row107_u9_seven_phase42_physical\nend B581Row107U9SevenPhaseFortyTwoPhysical\nend UniformCapLeftTailDynamics\n",
+      "consumed_for_context_only": "abbrev U9SevenPhaseFortyTwoCutData (Q : Nat → List Nat) : Prop :=\n  let sigma := exitCarry ((Q 31).drop 6).reverse 0\n  let tau := exitCarry ((Q 33).drop 6).reverse 1\n  let rho := exitCarry ((Q 35).drop 6).reverse 1\n  let zeta := exitCarry ((Q 37).drop 6).reverse 0\n  let d0 := 10-2*sigma+4*tau+2*rho+zeta\n  let S := (Q 39).drop 5\n  let mu := exitCarry S.reverse 1\n  let c := (d0+mu)/10\n  let k0 := (d0+1)/10\n  let a := (d0+1)%10+(d0+mu)%10\n  let H := aligned S k0 1\n  let t := 9+2*sigma+c\n  let u0 := exitCarry H.reverse 1\n  let v0 := (a+u0)/10\n  let w0 := (t+v0)/10\n  let ell0 := t/10\n  let f0 := (a+ell0)/10\n  let p0 := (a+u0)%10\n  let r := t%10+1+w0\n  let s := (a+ell0)%10+(t+v0)%10\n  let T := (Q 41).drop 5\n  let u1 := exitCarry T.reverse 1\n  let e1 := (s+u1)/10\n  let f1 := (r+e1)/10\n  let l1 := r/10\n  let k1 := (s+l1)/10\n  let r2 := r%10+(r+e1)%10\n  let s2 := (s+l1)%10+(s+u1)%10\n  let Y := (Q 42).drop 3\n  sigma≤1 ∧ c≤1 ∧ a≤18 ∧\n    Q 40=[2,14,1,t,a]++H ∧ (Q 40).drop 5=H ∧\n    Q 41=[10,7,6,r,s]++T ∧ T=(Q 41).drop 5 ∧\n    (Q 41).take 5=[10,7,6,r,s] ∧\n    bounded H ∧ bounded T ∧ T.length=H.length ∧\n    u0≤1 ∧ v0≤1 ∧ w0≤1 ∧ ell0≤1 ∧ f0≤1 ∧ p0≤9 ∧\n    exitCarry (Q 40).reverse 1=0 ∧\n    p0+10*v0=a+u0 ∧ (a+ell0)%10+10*f0=a+ell0 ∧\n    paddedScan (t::a::H) 0 1 (1+w0) 4=(r::s::T)++[10] ∧\n    paddedScan H f0 1 p0 4=T++[10] ∧\n    Terminal16State (Q 41++[10,13]) 8 ∧\n    Terminal16State ((r::s::T)++[10,13]) 1 ∧\n    (H=[] → T=[] ∧ p0+f0=6) ∧\n    (sigma=0 → c=1) ∧ 10≤t ∧ t≤12 ∧ ell0=1 ∧ w0=1 ∧\n    r=1+2*sigma+c ∧ 2≤r ∧ r≤4 ∧ (r=2 ∨ r=3 ∨ r=4) ∧\n    r≤18 ∧ s≤18 ∧\n    u1≤1 ∧ e1≤1 ∧ f1≤1 ∧ l1≤1 ∧ k1≤1 ∧\n    f1=0 ∧ l1=0 ∧ r2=2*r+e1 ∧ 4≤r2 ∧ r2≤9 ∧\n    Q 42=[1,15,12+f1,r2,s2]++aligned T k1 1 ∧\n    (Q 42).drop 5=aligned T k1 1 ∧\n    (Q 42).take 5=[1,15,12+f1,r2,s2] ∧\n    Y=[r2,s2]++aligned T k1 1 ∧ bounded Y ∧\n    Q 42=[1,15,12+f1]++Y ∧ Q 42=[1,15,12]++Y",
+      "proof_import": false
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyTwoFullCut",
+      "identity": {
+        "bytes": 6093,
+        "sha256": "a41dbefbccd92d36115b277d93de8f6e474bbe32ff08ddc87e2aed4fa82ed1f6",
+        "git_blob": "77e6ce4024cafb17275d0615691906c3571da93c"
+      },
+      "full_text": "import P196.UniformCapLeftTailDynamics.RootEightPhaseFortyOneFortyFiveComplete\nimport P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates\n\n/-! The complete phase42 three-cell cut for the original D7 continuation.\nThe arbitrary complete suffix Y and the literal output4 remain unchanged.\nNo nonempty suffix or original-orbit hypothesis is required.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFortyOneFortyFiveComplete PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseTwentyTwentyFourSixTenSourcePeeling PhaseSixteenTwentyPaddedTerminalStates\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace B581U9SevenPhaseFortyTwoFullCut\n\ntheorem phase42_u9_seven_three_cell_complete_cut\n    (Y J : List Nat) (f : Nat) (hY : bounded Y) (hJ : bounded J)\n    (hF : f≤1)\n    (hMap : phase42Prefix ([1,15,12+f]++Y)=J++[4]) :\n    let nu := exitCarry Y.reverse 0\n    let p := 2+f+nu\n    ∃ Z, J=[6,7,9+f]++Z ∧ Z=J.drop 3 ∧\n      J.take 3=[6,7,9+f] ∧ bounded Z ∧ Z.length=Y.length ∧\n      nu≤1 ∧ exitCarry ([1,15,12+f]++Y).reverse 0=0 ∧\n      paddedScan Y 1 0 p 2=Z++[4] ∧\n      Terminal16State (J++[4,10]) 5 ∧\n      Terminal16State (Z++[4,10]) (3+f) := by\n  let nu := exitCarry Y.reverse 0\n  let p := 2+f+nu\n  have hNu : nu≤1 := exit_bound Y.reverse 0 (by decide)\n    (fun x hx => hY x (List.mem_reverse.mp hx))\n  have hSource : bounded ([1,15,12+f]++Y) := by\n    intro x hx\n    rcases List.mem_append.mp hx with hx|hx\n    · simp only [List.mem_cons,List.not_mem_nil,or_false] at hx\n      rcases hx with rfl|rfl|rfl <;> omega\n    · exact hY x hx\n  have hThirdReverse : exitCarry ((12+f)::Y).reverse 0=1 := by\n    rw [List.reverse_cons,exit_append]\n    change (12+f+exitCarry Y.reverse 0)/10=1\n    change (12+f+nu)/10=1\n    omega\n  have hSecondReverse : exitCarry (15::(12+f)::Y).reverse 0=1 := by\n    rw [List.reverse_cons,exit_append]\n    change (15+exitCarry ((12+f)::Y).reverse 0)/10=1\n    simp only [hThirdReverse,Nat.reduceAdd,Nat.reduceDiv]\n  have hFirstReverse : exitCarry (1::15::(12+f)::Y).reverse 0=0 := by\n    rw [List.reverse_cons,exit_append]\n    change (1+exitCarry (15::(12+f)::Y).reverse 0)/10=0\n    simp only [hSecondReverse,Nat.reduceAdd,Nat.reduceDiv]\n  have hReverse : exitCarry ([1,15,12+f]++Y).reverse 0=0 := hFirstReverse\n  have hThirdForward : (12+f+1)/10=1 := by omega\n  have hThirdHead : (12+f+1)%10+6=9+f := by omega\n  have hThirdPad : (12+f+exitCarry Y.reverse 0)%10=p := by\n    change (12+f+nu)%10=2+f+nu\n    omega\n  have hCut1 :\n      paddedScan (1::15::(12+f)::Y) 0 0 5 2=\n        6::paddedScan (15::(12+f)::Y) 0 0 2 2 := by\n    simpa only [hSecondReverse,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] using\n      (padded_scan_cons 1 (15::(12+f)::Y) 0 0 5 2)\n  have hCut2 :\n      paddedScan (15::(12+f)::Y) 0 0 2 2=\n        7::paddedScan ((12+f)::Y) 1 0 6 2 := by\n    simpa only [hThirdReverse,Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] using\n      (padded_scan_cons 15 ((12+f)::Y) 0 0 2 2)\n  have hCut3 :\n      paddedScan ((12+f)::Y) 1 0 6 2=\n        (9+f)::paddedScan Y 1 0 p 2 := by\n    simpa only [hThirdHead,hThirdForward,hThirdPad] using\n      (padded_scan_cons (12+f) Y 1 0 6 2)\n  have hMap0 :\n      paddedScan ([1,15,12+f]++Y) 0 0\n        (5+exitCarry ([1,15,12+f]++Y).reverse 0) 2=J++[4] := hMap\n  have hExpanded :\n      paddedScan ([1,15,12+f]++Y) 0 0\n        (5+exitCarry ([1,15,12+f]++Y).reverse 0) 2=\n        [6,7,9+f]++paddedScan Y 1 0 p 2 := by\n    rw [hReverse]\n    change paddedScan (1::15::(12+f)::Y) 0 0 5 2=\n      [6,7,9+f]++paddedScan Y 1 0 p 2\n    simp only [hCut1,hCut2,hCut3,List.cons_append,List.nil_append]\n  have hFull : [6,7,9+f]++paddedScan Y 1 0 p 2=J++[4] :=\n    hExpanded.symm.trans hMap0\n  have hLengthFull := congrArg List.length hFull\n  simp only [List.length_append,List.length_cons,List.length_nil,\n    padded_scan_length,Nat.reduceAdd] at hLengthFull\n  have hJThree : 3≤J.length := by omega\n  have hTake : J.take 3=[6,7,9+f] := by\n    have hh := congrArg (fun A : List Nat => A.take 3) hFull\n    rw [List.take_append_of_le_length hJThree] at hh\n    change [6,7,9+f]=J.take 3 at hh\n    exact hh.symm\n  let Z := J.drop 3\n  have hWord : J=[6,7,9+f]++Z := by\n    calc\n      J=J.take 3++Z := (List.take_append_drop 3 J).symm\n      _=[6,7,9+f]++Z := congrArg (fun A : List Nat => A++Z) hTake\n  have hZ : bounded Z := fun x hx => hJ x\n    (by rw [hWord]; exact List.mem_append.mpr (Or.inr hx))\n  have hFullTail :\n      [6,7,9+f]++paddedScan Y 1 0 p 2=[6,7,9+f]++(Z++[4]) := by\n    calc\n      [6,7,9+f]++paddedScan Y 1 0 p 2=J++[4] := hFull\n      _=([6,7,9+f]++Z)++[4] := congrArg (fun A : List Nat => A++[4]) hWord\n      _=[6,7,9+f]++(Z++[4]) := List.append_assoc _ _ _\n  have hTail : paddedScan Y 1 0 p 2=Z++[4] :=\n    congrArg (fun A : List Nat => A.drop 3) hFullTail\n  have hLength : Z.length=Y.length := by\n    have hh := congrArg List.length hTail\n    simp only [padded_scan_length,List.length_append,List.length_cons,\n      List.length_nil] at hh\n    omega\n  have hWholeState : Terminal16State (J++[4,10]) 5 := by\n    have hs := padded_terminal16_state ([1,15,12+f]++Y) (J++[4])\n      0 0 (5+exitCarry ([1,15,12+f]++Y).reverse 0) 2 5\n      hSource (by decide) (by decide) (by decide)\n      (by simp only [Nat.add_zero]) hMap0.symm\n    simpa only [List.append_assoc,List.cons_append,List.nil_append,\n      Nat.reduceAdd] using hs\n  have hTailState : Terminal16State (Z++[4,10]) (3+f) := by\n    have hs := padded_terminal16_state Y (Z++[4]) 1 0 p 2 (3+f)\n      hY (by decide) (by decide) (by decide)\n      (by dsimp only [p,nu]; omega) hTail.symm\n    simpa only [List.append_assoc,List.cons_append,List.nil_append,\n      Nat.reduceAdd] using hs\n  exact ⟨Z,hWord,rfl,hTake,hZ,hLength,hNu,hReverse,hTail,hWholeState,hTailState⟩\n\n#print axioms phase42_u9_seven_three_cell_complete_cut\nend B581U9SevenPhaseFortyTwoFullCut\nend UniformCapLeftTailDynamics\n",
+      "status": "SOURCE_API_PEER_COMPLETE_NATIVE_PENDING",
+      "proof_import": false
+    }
+  ],
+  "context_only_std_source": {
+    "identity": {
+      "bytes": 5844,
+      "sha256": "94a5e902c3fa32d12226d488ca6616769b592ab2efeea2691b32b95319fd4a0b",
+      "git_blob": "97af87b772b78410a0cd1ca659eb70d946dffd1e"
+    },
+    "scope": "Existing observed Std2 source uses import Std, explicit bounded rcases and the same literal reducers before final omega. The new source does not import or replay it.",
+    "full_text": "import Std\n\n/-! Scalar head constraints for the SAME head7 source-port1 chain.\nThe excess13/source-following1 case is an explicit excluded premise,\nto be discharged by the original literal terminal state.\nNo original-orbit conclusion is asserted by this scalar module.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nprivate theorem phase12_thirteen_upper\n    (a s u b : Nat) (ha : a≤13) (hs : s≤1) (hu : u≤1)\n    (hSource : (a+s)/10=1) (hExcess : ¬(a=13 ∧ s=1))\n    (hMap : b=((a%10+(a+s)%10)+1)%10+\n      (6+((a%10+(a+s)%10)+u)/10)) : b≤13 := by\n  by_cases hThirteen : a=13\n  · have hsZero : s=0 := by omega\n    have huZero : (6+u)/10=0 := by omega\n    have hb : b=13 := by\n      simpa only [hThirteen,hsZero,Nat.reduceAdd,Nat.reduceMod,\n        huZero,Nat.reduceDiv] using hMap\n    omega\n  · omega\n\nprivate theorem phase14_thirteen_upper\n    (b s u c : Nat) (hb : b≤13) (hs : s≤1) (hu : u≤1)\n    (hSource : (b+s)/10=1)\n    (hMap : c=((b%10+(b+s)%10)+1)%10+\n      (4+((b%10+(b+s)%10)+u)/10)) : c≤12 := by\n  omega\n\nprivate theorem phase16_twelve_upper\n    (c s u d : Nat) (hc : c≤12) (hs : s≤1) (hu : u≤1)\n    (hSource : (c+s)/10=1)\n    (hMap : d=((c%10+(c+s)%10)+1)%10+\n      ((c%10+(c+s)%10)+u)/10) : d≤6 := by\n  omega\n\nprivate theorem phase18_six_positive_range\n    (d s u e r : Nat) (hd : d≤6)\n    (hs : s≤1) (hu : u≤1) (hr : r≤1)\n    (hSource : (d+s)/10=0) (hTarget : (e+r)/10=1)\n    (hMap : e=((d%10+(d+s)%10)+1)%10+\n      (2+((d%10+(d+s)%10)+u)/10)) : 3≤d ∧ d≤4 := by\n  have hCases : d=0 ∨ d=1 ∨ d=2 ∨ d=3 ∨ d=4 ∨ d=5 ∨ d=6 := by omega\n  have hsCases : s=0 ∨ s=1 := by omega\n  rcases hCases with rfl | rfl | rfl | rfl | rfl | rfl | rfl\n  all_goals rcases hsCases with rfl | rfl\n  all_goals simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hMap hSource\n  all_goals constructor <;> omega\n\nprivate theorem phase16_three_four_preimage\n    (c s u d : Nat) (hc : c≤12) (hs : s≤1) (hu : u≤1)\n    (hSource : (c+s)/10=1) (hdLo : 3≤d) (hdHi : d≤4)\n    (hMap : d=((c%10+(c+s)%10)+1)%10+\n      ((c%10+(c+s)%10)+u)/10) : c=11 ∧ d=3+s := by\n  have hCases : c=9 ∨ c=10 ∨ c=11 ∨ c=12 := by omega\n  have hsCases : s=0 ∨ s=1 := by omega\n  rcases hCases with rfl | rfl | rfl | rfl\n  all_goals rcases hsCases with rfl | rfl\n  all_goals simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hMap hSource\n  all_goals constructor <;> omega\n\nprivate theorem phase14_eleven_preimage\n    (b s u : Nat) (hb : b≤13) (hs : s≤1) (hu : u≤1)\n    (hSource : (b+s)/10=1)\n    (hMap : 11=((b%10+(b+s)%10)+1)%10+\n      (4+((b%10+(b+s)%10)+u)/10)) : b=13 ∧ s=0 := by\n  have hCases : b=9 ∨ b=10 ∨ b=11 ∨ b=12 ∨ b=13 := by omega\n  have hsCases : s=0 ∨ s=1 := by omega\n  rcases hCases with rfl | rfl | rfl | rfl | rfl\n  all_goals rcases hsCases with rfl | rfl\n  all_goals simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hMap hSource\n  all_goals constructor <;> omega\n\nprivate theorem phase12_thirteen_preimage\n    (a s u : Nat) (ha : a≤13) (hs : s≤1) (hu : u≤1)\n    (hSource : (a+s)/10=1)\n    (hMap : 13=((a%10+(a+s)%10)+1)%10+\n      (6+((a%10+(a+s)%10)+u)/10)) : a=13 ∧ s=0 := by\n  have hCases : a=9 ∨ a=10 ∨ a=11 ∨ a=12 ∨ a=13 := by omega\n  have hsCases : s=0 ∨ s=1 := by omega\n  rcases hCases with rfl | rfl | rfl | rfl | rfl\n  all_goals rcases hsCases with rfl | rfl\n  all_goals simp only [Nat.reduceAdd,Nat.reduceMod,Nat.reduceDiv] at hMap hSource\n  all_goals constructor <;> omega\n\ntheorem seven_positive_heads_before_phase18_image\n    (a b c d e sa sb sc sd se ua ub uc ud : Nat)\n    (ha : a≤13)\n    (hsa : sa≤1) (hsb : sb≤1) (hsc : sc≤1) (hsd : sd≤1) (hse : se≤1)\n    (hua : ua≤1) (hub : ub≤1) (huc : uc≤1) (hud : ud≤1)\n    (hASource : (a+sa)/10=1)\n    (hBSource : (b+sb)/10=1)\n    (hCSource : (c+sc)/10=1)\n    (hDSource : (d+sd)/10=0)\n    (hESource : (e+se)/10=1)\n    (hExcess : ¬(a=13 ∧ sa=1))\n    (h12 : b=((a%10+(a+sa)%10)+1)%10+\n      (6+((a%10+(a+sa)%10)+ua)/10))\n    (h14 : c=((b%10+(b+sb)%10)+1)%10+\n      (4+((b%10+(b+sb)%10)+ub)/10))\n    (h16 : d=((c%10+(c+sc)%10)+1)%10+\n      ((c%10+(c+sc)%10)+uc)/10)\n    (h18 : e=((d%10+(d+sd)%10)+1)%10+\n      (2+((d%10+(d+sd)%10)+ud)/10)) :\n    a=13 ∧ sa=0 ∧ b=13 ∧ sb=0 ∧ c=11 ∧ d=3+sc ∧ 3≤d ∧ d≤4 := by\n  have hb := phase12_thirteen_upper a sa ua b ha hsa hua hASource hExcess h12\n  have hc := phase14_thirteen_upper b sb ub c hb hsb hub hBSource h14\n  have hd := phase16_twelve_upper c sc uc d hc hsc huc hCSource h16\n  have hRange := phase18_six_positive_range d sd ud e se\n    hd hsd hud hse hDSource hESource h18\n  obtain ⟨hcEleven,hDValue⟩ := phase16_three_four_preimage\n    c sc uc d hc hsc huc hCSource hRange.1 hRange.2 h16\n  have hElevenMap : 11=((b%10+(b+sb)%10)+1)%10+\n      (4+((b%10+(b+sb)%10)+ub)/10) := by\n    simpa only [hcEleven] using h14\n  obtain ⟨hbThirteen,hsbZero⟩ :=\n    phase14_eleven_preimage b sb ub hb hsb hub hBSource hElevenMap\n  have hThirteenMap : 13=((a%10+(a+sa)%10)+1)%10+\n      (6+((a%10+(a+sa)%10)+ua)/10) := by\n    simpa only [hbThirteen] using h12\n  obtain ⟨haThirteen,hsaZero⟩ :=\n    phase12_thirteen_preimage a sa ua ha hsa hua hASource hThirteenMap\n  exact ⟨haThirteen,hsaZero,hbThirteen,hsbZero,hcEleven,hDValue,hRange.1,hRange.2⟩\n\n#print axioms phase12_thirteen_upper\n#print axioms phase14_thirteen_upper\n#print axioms phase16_twelve_upper\n#print axioms phase18_six_positive_range\n#print axioms phase16_three_four_preimage\n#print axioms phase14_eleven_preimage\n#print axioms phase12_thirteen_preimage\n#print axioms seven_positive_heads_before_phase18_image\nend UniformCapLeftTailDynamics.B537SevenPositiveHeadScalar\n"
+  },
+  "prior_tactic_precedent_qualification": "Full source identity is checked. Parent's existing Std2 execution report is contextual; this review performs no runtime observation or replay and transfers no acceptance to the new source.",
+  "independent_integrity_checks": {
+    "subject_and_header_exact": true,
+    "nat_owner_exact": true,
+    "reducer_declarations_exact": 4,
+    "context": [
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseFortyTwoPhysical",
+        "identity": {
+          "bytes": 10803,
+          "git_blob": "d0958dc2b0dc12d25320a670dce28165ae9b0e5c",
+          "sha256": "7508b5f25d8953f885c3918b6128d8689d3b560d4e870f941d83757d83b09149"
+        },
+        "exact_prior_match": true,
+        "proof_import": false
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyTwoFullCut",
+        "identity": {
+          "bytes": 6093,
+          "sha256": "a41dbefbccd92d36115b277d93de8f6e474bbe32ff08ddc87e2aed4fa82ed1f6",
+          "git_blob": "77e6ce4024cafb17275d0615691906c3571da93c"
+        },
+        "exact_prior_match": true,
+        "proof_import": false
+      }
+    ],
+    "precedent_source_exact": true,
+    "precedent_execution_rechecked": false
+  },
+  "complete_body_checks": [
+    {
+      "id": "S01",
+      "statement": "The complete immutable source matches the supplied 1,570-byte SHA256 identity.",
+      "status": "PASS"
+    },
+    {
+      "id": "S02",
+      "statement": "The sole import is Std; there is one theorem body 和 one matching #print axioms command.",
+      "status": "PASS"
+    },
+    {
+      "id": "S03",
+      "statement": "All nine variables are Nat; sigma,c,e,u,z have precisely the five displayed upper bounds≤1.",
+      "status": "PASS"
+    },
+    {
+      "id": "S04",
+      "statement": "The equations for r,b,nu,g 和 the positive target quotient occur literally, with no added orbit, length, physical bound or suffix equality.",
+      "status": "PASS"
+    },
+    {
+      "id": "S05",
+      "statement": "The source independently splits sigma,c,e,u into 0/1; z remains an independent bounded variable.",
+      "status": "PASS"
+    },
+    {
+      "id": "S06",
+      "statement": "With sigma=0, the original equations give 2≤b≤5, nu=0 和 5≤g≤8, incompatible with the positive target quotient.",
+      "status": "PASS"
+    },
+    {
+      "id": "S07",
+      "statement": "With sigma=1,c=0,e=0, the original equations give r=3,b=6,nu=0,g=9; the target equation forces z=1.",
+      "status": "PASS"
+    },
+    {
+      "id": "S08",
+      "statement": "With sigma=1,c=0,e=1, the original equations give r=3,b=7,nu=0,g=10; no additional z restriction is claimed.",
+      "status": "PASS"
+    },
+    {
+      "id": "S09",
+      "statement": "With sigma=1,c=1,e=0, the original equations give r=4,b=8,nu=0,g=11; no additional z restriction is claimed.",
+      "status": "PASS"
+    },
+    {
+      "id": "S10",
+      "statement": "With sigma=1,c=1,e=1, b=9 crosses at u=1, but g=2+u still contradicts the positive target quotient.",
+      "status": "PASS"
+    },
+    {
+      "id": "S11",
+      "statement": "All surviving arms have sigma=1 和 nu=0, exactly matching the two outer conjunctions.",
+      "status": "PASS"
+    },
+    {
+      "id": "S12",
+      "statement": "The three conclusion disjuncts keep the c/e/g correlation; only the g=9 arm adds z=1.",
+      "status": "PASS"
+    },
+    {
+      "id": "S13",
+      "statement": "The proof never identifies u 和 z or assigns either from an original phase.",
+      "status": "PASS"
+    },
+    {
+      "id": "S14",
+      "statement": "After each case split, subst eliminates r,b,nu,g using the original defining equations in dependency order.",
+      "status": "PASS"
+    },
+    {
+      "id": "S15",
+      "statement": "The explicit simp set contains only the four Nat numeral reducers for addition, multiplication, division 和 modulo.",
+      "status": "PASS"
+    },
+    {
+      "id": "S16",
+      "statement": "After the case splits/substitutions, each final arithmetic goal retains only independent bounded z in its target quotient; the displayed alternatives match the fixed branch constants.",
+      "status": "PASS"
+    },
+    {
+      "id": "S17",
+      "statement": "The file contains no sorry, admit, new axiom, native_decide, unsafe body or project-provider import.",
+      "status": "PASS"
+    },
+    {
+      "id": "S18",
+      "statement": "Resource options are fixed at 4,000,000 heartbeats/10,000 recursion depth with autoImplicit=false 和 asynchronous elaboration disabled.",
+      "status": "PASS"
+    },
+    {
+      "id": "S19",
+      "statement": "The theorem asserts only the scalar implication; actual D7 attachment remains Root-owned.",
+      "status": "PASS"
+    },
+    {
+      "id": "S20",
+      "statement": "No compilation, axiom execution, mathematical evaluator or imported-proof replay is credited to this review.",
+      "status": "PASS"
+    },
+    {
+      "id": "S21",
+      "statement": "The complete public contract in author 076fa matches the exact theorem header in the standalone source.",
+      "status": "PASS"
+    },
+    {
+      "id": "S22",
+      "statement": "The complete Nat simproc owner matches the already-held pinned Lean 4.19 source 0e3ee; all four named reducer declarations occur literally under namespace Nat.",
+      "status": "PASS"
+    },
+    {
+      "id": "S23",
+      "statement": "The author retains original42/raw42 as context only; neither is imported or needed to state this scalar theorem.",
+      "status": "PASS"
+    },
+    {
+      "id": "S24",
+      "statement": "The observed 97af Std proof pattern is preserved as context only; no conclusion or execution status is inherited by the new source.",
+      "status": "PASS"
+    },
+    {
+      "id": "S25",
+      "statement": "The bounded prior-material survey is reused as an existing coordination record, with no global absence claim or repeated numerical census.",
+      "status": "PASS"
+    },
+    {
+      "id": "S26",
+      "statement": "The ordinary Std tactic forms and exact numeral reducers are reviewed within the stated API scope; this review does not claim an exhaustive Std import-source closure.",
+      "status": "PASS"
+    }
+  ],
+  "independent_manual_case_review": [
+    {
+      "branch": "sigma=0",
+      "r": "1+c",
+      "b": "2+2*c+e, hence 2≤b≤5",
+      "nu": "0",
+      "g": "b+3, hence 5≤g≤8",
+      "target": "g+z≤9 contradicts (g+z)/10=1",
+      "outcome": "impossible"
+    },
+    {
+      "branch": "sigma=1,c=0,e=0",
+      "r": "3",
+      "b": "6",
+      "nu": "0",
+      "g": "9",
+      "target": "(9+z)/10=1 with z≤1 forces z=1",
+      "outcome": "first conclusion arm"
+    },
+    {
+      "branch": "sigma=1,c=0,e=1",
+      "r": "3",
+      "b": "7",
+      "nu": "0",
+      "g": "10",
+      "target": "both allowed z values satisfy the target equation",
+      "outcome": "second conclusion arm; no extra z condition"
+    },
+    {
+      "branch": "sigma=1,c=1,e=0",
+      "r": "4",
+      "b": "8",
+      "nu": "0",
+      "g": "11",
+      "target": "both allowed z values satisfy the target equation",
+      "outcome": "third conclusion arm; no extra z condition"
+    },
+    {
+      "branch": "sigma=1,c=1,e=1",
+      "r": "4",
+      "b": "9",
+      "nu": "u",
+      "g": "2+u≤3",
+      "target": "g+z≤4 contradicts (g+z)/10=1",
+      "outcome": "impossible, including the b+u=10 crossing"
+    }
+  ],
+  "manual_review_qualification": "These five groups are a written arithmetic/source check, not output from a numerical evaluator or a new formal theorem.",
+  "findings": [
+    {
+      "topic": "Exact scalar scope",
+      "result": "Five independent binary bounds 和 four defining equations plus the target quotient are explicit. No original-orbit or physical-source premise is silently supplied."
+    },
+    {
+      "topic": "Complete case distinction",
+      "result": "The sigma=0 group 和 the sigma=1,c=1,e=1 group contradict the displayed target quotient. The other three c/e groups give exactly the result disjuncts."
+    },
+    {
+      "topic": "Quotient crossing",
+      "result": "The only b+u=10 boundary occurs at b=9,u=1. It changes nu to 1 but leaves g=3, still incompatible with the target equation."
+    },
+    {
+      "topic": "Independent suffixes",
+      "result": "u controls the first quotient; z controls the target quotient. They are never equated. Only the g=9 result arm requires z=1."
+    },
+    {
+      "topic": "Proof structure",
+      "result": "Explicit binary splits precede substitution of r,b,nu,g. Literal reducers simplify the arithmetic before the last omega calls."
+    },
+    {
+      "topic": "Pinned reducer API",
+      "result": "The four requested Nat reducer names occur literally under namespace Nat in the complete exact Lean 4.19 source 0e3ee. The owner matches this lane's earlier pinned capture."
+    },
+    {
+      "topic": "Standard tactic scope",
+      "result": "Ordinary Std tactic syntax is checked against the complete proof 和 the existing source pattern 97af. No exhaustive Std import-source closure or fresh standard-library execution is claimed."
+    },
+    {
+      "topic": "Context-only material",
+      "result": "Original42/raw42 和 the prior Std scalar are preserved as context only. The new theorem imports none of these project sources."
+    },
+    {
+      "topic": "Verification status",
+      "result": "The selected fresh scalar remains SOURCE_ONLY_NOT_COMPILED, with one audit command but no audit output or object from this review. Root owns its physical adapter 和 sole-owner compilation request."
+    }
+  ],
+  "totals": {
+    "new_subject_modules": 1,
+    "reviewed_theorem_bodies": 1,
+    "named_axiom_audit_commands": 1,
+    "private_helpers": 0,
+    "new_definitions": 0,
+    "project_imports": 0,
+    "substantive_body_checks": 26,
+    "manual_case_groups": 5,
+    "full_pinned_reducer_owners": 1,
+    "exact_reducer_contracts": 4,
+    "context_only_project_owners": 2,
+    "context_only_prior_std_sources": 1,
+    "source_corrections": 0
+  },
+  "actions": {
+    "host_calls": 0,
+    "compiler_calls": 0,
+    "kernel_checker_calls": 0,
+    "executed_axiom_audits": 0,
+    "mathematical_evaluator_calls": 0,
+    "inverse_or_census_calls": 0,
+    "accepted_provider_replay": 0,
+    "imported_body_review_credit": 0,
+    "new_lean_bodies_authored": 0,
+    "owner_dispatch_or_requests": 0,
+    "branch_ref_workflow_mutations": 0
+  },
+  "prior_material_check": {
+    "scope": "34 exact full original43/provider owners, including original42 d0958dc; no broad source census",
+    "patterns": [
+      "(g+z)/10",
+      "nu=(b+u)/10",
+      "sigma=1 ∧",
+      "sigma = 1 ∧",
+      "c=0 ∧ e=0",
+      "fourth_cell",
+      "FourthCell"
+    ],
+    "owners": [
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseThirtyEightAlignedCarryPhysical",
+        "identity": {
+          "bytes": 6247,
+          "git_blob": "99700b1c9c630555624dc4394a03fbd38acda7ec",
+          "sha256": "598b5691873c5a8596892b17ee5e55295562601586e4cc8d2fa2e81e30101477"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseThirtySevenCarryAlignment",
+        "identity": {
+          "bytes": 7265,
+          "git_blob": "007d82861436e4632327937675f81d14f274fc22",
+          "sha256": "8fe1dc0878c333ab4bb562482b78ee127ec946a936254d8a8884644fa5a4ab1a"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseThirtyEightSourcePhysical",
+        "identity": {
+          "bytes": 6526,
+          "git_blob": "64132700a34abaa828dabfe85205d0147e0e098b",
+          "sha256": "bce4e5b6fdf0d7c523c959a7e731b906289d056e9183ec95279fae64ba6120f2"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenLateThirtySixPhysical",
+        "identity": {
+          "bytes": 9467,
+          "git_blob": "280befad554cc25c97e677d23202d93fb4e42c8c",
+          "sha256": "f9778ea0aea367a5675d7c4439322073f58d498d30bc41fba4c58d8b445427f4"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyEightPhysical",
+        "identity": {
+          "bytes": 5244,
+          "git_blob": "b3057289dee50c9b0fd74d1ca1d9b1882ebe0ad8",
+          "sha256": "94117a175084b2836e133cf95bd396b263dac7fcef6babc99fceab44be8dca8a"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyNinePrefixFilters",
+        "identity": {
+          "bytes": 13695,
+          "git_blob": "519cb538b43a9785e2ff156369625a1d6316619f",
+          "sha256": "291650ad13ca9b568af39c5d19ef9c2cfc744db9ef2e2320325f8d03f2c52ea5"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseThirteenCommonSixTerminalCut",
+        "identity": {
+          "bytes": 4560,
+          "git_blob": "2d61f6612646f2e76faf3f59efc6ceb839c08990",
+          "sha256": "4b1a5212e94d42f0d063c0223106c943cbd98b6e20ac90552bad4f52a9926b0b"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenEighteenB581ForwardSources",
+        "identity": {
+          "bytes": 14722,
+          "git_blob": "9d779ac0a9f98f0818f8a017960e566b4116575b",
+          "sha256": "4e2ccb7d104cfa765004390e8937b15b45aa1d7098160cf63d3be157020c0dab"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightClosingOpeningSameWordPredecessor",
+        "identity": {
+          "bytes": 13648,
+          "git_blob": "bf90082fbe899f8aa6d886610d05165394b30ac4",
+          "sha256": "44553025c4aeba0ac44f445f30251a98c541879c3814f40be36c5fb41f697afa"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107PhaseEightFourThirteen",
+        "identity": {
+          "bytes": 8899,
+          "git_blob": "6b551fc030289427a1be1e7a3418185692306450",
+          "sha256": "097dd2f49956201eb22133520811e9061b3c178b95997e12be786392185b2c9b"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107Q11SurvivorNext",
+        "identity": {
+          "bytes": 7763,
+          "git_blob": "76d4d8ead1756167a9a1a1b79b8812e19d36f4c8",
+          "sha256": "e0361e18cb774a570dc970aba8ad4f80c8772931f3fb91033fbfd1eef02c1d82"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFortyTerminal",
+        "identity": {
+          "bytes": 6923,
+          "git_blob": "553617249e75da116115eb3c3df5ed3f8bf853be",
+          "sha256": "778551cd06b86855505a36ef1edb21b241f41c0f918e6be19fe9940d8b4bf5b2"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyEightFortyPrefix",
+        "identity": {
+          "bytes": 7778,
+          "git_blob": "f1c899911b97787c1acb2385a4a0a7f3bd7f7884",
+          "sha256": "1f2bee730c38b051e8991d4960cf7a51766d7e8b6d37e1ff480ab842ac49409a"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseEightSixteenPrefix",
+        "identity": {
+          "bytes": 6173,
+          "git_blob": "428e5f3b179fd81d92e926c3d0456aa9292a442e",
+          "sha256": "6375ac8ce77538139e4dfaf3c1e533ceb4f954d1c08c111907518a84f96fa727"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107ZeroPhaseSixSameWord",
+        "identity": {
+          "bytes": 6711,
+          "git_blob": "3fdab50b7a4eb0ef41a15fc3c641a7ab7c447722",
+          "sha256": "6e6ccfc8933616c593a0a6c5b4cb2a732d4207568a475cc1c7680e95e5b9028f"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.N152CarrySeparation.NeutralRunInverse",
+        "identity": {
+          "bytes": 17784,
+          "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+          "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.N152CarrySeparation.TraceExit",
+        "identity": {
+          "bytes": 568,
+          "git_blob": "59bff92fbd41545875811495f210beed7c947815",
+          "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.N152CarrySeparation.SevenFrameLiteralBridge",
+        "identity": {
+          "bytes": 8184,
+          "git_blob": "bd32404beed25976500a4b4fcd7bed7db8927071",
+          "sha256": "29cf012f33293eeb02c8d2daab434c06f0626d4899158d44b391636c8efce869"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenThirtySmallOnePrefixInverse",
+        "identity": {
+          "bytes": 8719,
+          "git_blob": "e21a883e29fad3d746f0567e4e3931c61507d5d6",
+          "sha256": "d1b42cb7bb96d1378bf71e4d132f6971dc57bf1cf1ec815af226eb0b23c4aed6"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.N152CarrySeparation.CarrySeparation",
+        "identity": {
+          "bytes": 13552,
+          "git_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5",
+          "sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseThirtyEightFactoredPhysical",
+        "identity": {
+          "bytes": 5276,
+          "git_blob": "f084f6374fcad7468ed018289dde567a2efacf31",
+          "sha256": "f057ac2476470cfba1bc7a78ed8076e7aadd5c4dddecc66c7e216537350d044d"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseThirtyEightFullCut",
+        "identity": {
+          "bytes": 7056,
+          "git_blob": "09cfc0155362cea473a3b9ff59f5820943ab8ae3",
+          "sha256": "832d0960de15090eacb71ad0b740168a1a2f00b34ee2fd68a46c838f64876e30"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseThirtyNineAlignedImage",
+        "identity": {
+          "bytes": 3734,
+          "git_blob": "ff35c7d2c857de1f0f5ddb3e38dab7a4e459763a",
+          "sha256": "2ee05b76915425c8081fb688f5b80bdb719bc9f240af7fc75c4c742ef7bb89ab"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenTwentyPaddedTerminalStates",
+        "identity": {
+          "bytes": 11324,
+          "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+          "sha256": "a31a09638845d8ee61479376a13e8acc5114789399ef56e2b3cdd2199f4c6794"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseTwentyTwentyFourSixTenSourcePeeling",
+        "identity": {
+          "bytes": 5861,
+          "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+          "sha256": "cf900bb5c6d28361aebfc5926938ef32a223aeead89a665ff04cc179c780acc1"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFortyHeadExclusion",
+        "identity": {
+          "bytes": 9817,
+          "git_blob": "ba9c72a95feac64e95c7ea95afbf0386977add37",
+          "sha256": "55c350912c783269ed9e63c01f4543adffdbfaab8a59d3873408a85559159bf7"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFortyOneFortyFiveComplete",
+        "identity": {
+          "bytes": 19710,
+          "git_blob": "47aab33c5e4074bb28b63e38958d396aba97a84d",
+          "sha256": "2b73fead3e2ad3df0fc840aaea400f5d75317b6705c981d39a4d4cbcd048ddda"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseFortyPrefixPhysical",
+        "identity": {
+          "bytes": 6990,
+          "git_blob": "4b100710b6a9a274bd595b4fc13cbe4ba52f4207",
+          "sha256": "cf51e5a8b4fd300b59715f228b657dfc8b87a3bebe121ba0792f5da63c2a439d"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseFortyTwoPhysical",
+        "identity": {
+          "bytes": 10803,
+          "git_blob": "d0958dc2b0dc12d25320a670dce28165ae9b0e5c",
+          "sha256": "7508b5f25d8953f885c3918b6128d8689d3b560d4e870f941d83757d83b09149"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyFullCut",
+        "identity": {
+          "bytes": 9187,
+          "git_blob": "53fc7f8a9a7781fb59e0dea73c52a5eee9af0a95",
+          "sha256": "4405bfd7f8c6d56eedfc2ac45fde727c18b2d113baada7768ccc6dedb1f36750"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyOneAlignedImage",
+        "identity": {
+          "bytes": 3672,
+          "git_blob": "ba2355fa9b4faeb254a96ab837fb876360507fe6",
+          "sha256": "89878d146e607eb90e1c213539e3597f70fe3a25fb824f79c7e6f269ac00f1d6"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyTwoFullCut",
+        "identity": {
+          "bytes": 6093,
+          "git_blob": "77e6ce4024cafb17275d0615691906c3571da93c",
+          "sha256": "a41dbefbccd92d36115b277d93de8f6e474bbe32ff08ddc87e2aed4fa82ed1f6"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseThirtyThreeSourcesPhysical",
+        "identity": {
+          "bytes": 6195,
+          "git_blob": "8b0d7d7475ecdf31ee71d0c9255c97c589761dd6",
+          "sha256": "d1925f2be654225fbaacf551464c13dfc96d83e601f41f5e6deee9711d8a21a6"
+        },
+        "matching_patterns": []
+      },
+      {
+        "module": "P196.UniformCapLeftTailDynamics.RootEightPhaseFortyThreeSixSources",
+        "identity": {
+          "bytes": 8266,
+          "git_blob": "20fc835d96954cf36e77d090d48dd2d21eb131f9",
+          "sha256": "a19bf8373e5be203585ebc4bd9427478f39b05211a3530596c1c4900eb009b3f"
+        },
+        "matching_patterns": []
+      }
+    ],
+    "qualification": "Text/body applicability check only. No matching complete carry-narrowing theorem is present in this bounded bank; no global absence claim."
+  },
+  "prior_context_authority": {
+    "original43_full_author": {
+      "bytes": 326809,
+      "sha256": "6960eac7e70a5f632d2000c46fd49dde63e15ada6c352f91081432310acaa234",
+      "git_blob": "f86de74382044bb0efe64023cc15f3b7f43a815c"
+    },
+    "original43_peer_api": {
+      "bytes": 839151,
+      "sha256": "d96cedbc61e9e1b2dd5381ee8416173212760b2872279a89963d6029ef168c56",
+      "git_blob": "d2c65d7df60b3ba8fe9905e2db516b66186d5879"
+    },
+    "scope": "Existing 34 complete defining/context owners; no matching complete narrowing theorem found in this bounded material. No global absence or new physical theorem is claimed."
+  },
+  "original_run_holds": "Unchanged. The new scalar is not substituted into an earlier run or reservation.",
+  "qualifications": [
+    "The full new theorem body is reviewed once; no imported proof is rederived.",
+    "Only the exact displayed scalar implication is checked. Root must establish its hypotheses for the actual original D7 carrier.",
+    "No source correction was identified; actual Lean acceptance remains pending.",
+    "Compilation requests, receipts 和 physical attachment remain exclusively Root-owned."
+  ]
+}

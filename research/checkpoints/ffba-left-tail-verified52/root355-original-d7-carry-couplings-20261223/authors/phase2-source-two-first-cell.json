@@ -1,0 +1,52 @@
+{
+  "schema": "p196.source-only.author.v1",
+  "status": "SOURCE_ONLY_NATIVE_PENDING",
+  "owner": "/root/b581_residual",
+  "module": "P196.UniformCapLeftTailDynamics.RootEightB581PhaseTwoSourceTwoHeadCut",
+  "identity": {
+    "git_blob": "49a03f50086a081c012948e1c721296ea0bac653",
+    "bytes": 3743,
+    "sha256": "1e0b066f239021079f8d61d445516fbdb3647fff6320c246176a7fddcae75460",
+    "exact": true
+  },
+  "full_text": "import P196.UniformCapLeftTailDynamics.RootEightB581PhaseTwoZeroArmFourCut\n\n/-! The surviving phase2 source-two arm is cut at either actual phase4 head.\nThe four source alternatives retain their terminal states, carries and full map.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen PhaseFourteenThirtySmallOnePrefixInverse\nopen PhaseTwentyTwentyFourSixTenSourcePeeling\nopen PhaseSixteenTwentyPaddedTerminalStates\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nnamespace B581PhaseTwoSourceTwoHeadCut\n\ndef PhaseTwoSourceTwoHeadCases (E J : List Nat) (y : Nat) : Prop :=\n  ∃ a F s k, E=a::F ∧\n    ((y=10 ∧ a=3 ∧ s=0 ∧ k=0) ∨\n     (y=10 ∧ a=7 ∧ s=1 ∧ k=1) ∨\n     (y=12 ∧ a=4 ∧ s=0 ∧ k=0) ∨\n     (y=12 ∧ a=8 ∧ s=1 ∧ k=1)) ∧\n    exitCarry F 0=0 ∧ Terminal16State (F++[10]) (a-2) ∧\n    AlignedPaddedState F (J++[16]) 0 0 0 (y-4) 8 s ∧\n    paddedScan (aligned F 0 0) k 0\n      (y-4-k+exitCarry (aligned F 0 0).reverse 0) 8=J++[16]\n\ntheorem phase2_source_two_ten_twelve_complete_cut\n    (E J : List Nat) (y : Nat) (hy : y=10 ∨ y=12)\n    (hForward : exitCarry E 0=0)\n    (hState : Terminal16State (E++[10]) 2)\n    (hMap : AlignedPaddedState E (y::(J++[16])) 0 0 0 4 8 0)\n    (hExact : paddedScan (aligned E 0 0) 0 0\n      (4+exitCarry (aligned E 0 0).reverse 0) 8=y::(J++[16])) :\n    PhaseTwoSourceTwoHeadCases E J y := by\n  have hTarget : 4+(y-4)=y := by omega\n  have hNormal :\n      AlignedPaddedState E ((4+(y-4))::(J++[16])) 0 0 0 4 8 0 := by\n    simpa only [hTarget] using hMap\n  obtain ⟨a,F,s,k,hWord,ha,hs,hk,hCell,hTail⟩ :=\n    aligned_padded_normal_step E (J++[16]) 0 0 0 4 8 0 (y-4)\n      hNormal (by simp) (by omega) (by omega)\n  have hValues :\n      (y=10 ∧ a=3 ∧ s=0 ∧ k=0) ∨\n      (y=10 ∧ a=7 ∧ s=1 ∧ k=1) ∨\n      (y=12 ∧ a=4 ∧ s=0 ∧ k=0) ∨\n      (y=12 ∧ a=8 ∧ s=1 ∧ k=1) := by omega\n  have haLower : 2≤a := by omega\n  have haUpper : a≤8 := by omega\n  have haDiv : a/10=0 := by omega\n  have hFForward : exitCarry F 0=0 := by\n    simpa only [hWord,exitCarry,Nat.add_zero,haDiv] using hForward\n  have hFState : Terminal16State (F++[10]) (a-2) :=\n    terminal16_normal_step (F++[10]) 2 a\n      (by simpa only [hWord,List.cons_append] using hState)\n      haLower (by omega)\n  let g := a%10+(a+s)%10\n  have hGDef : g=a%10+(a+s)%10 := rfl\n  have hForm : aligned E 0 0=g::aligned F 0 0 := by\n    simp only [hWord,aligned_cons,hTail.source_reverse,Nat.add_zero,haDiv,g]\n  let u := exitCarry (aligned F 0 0).reverse 0\n  have hu : u≤1 := exit_bound (aligned F 0 0).reverse 0 (by decide)\n    (fun x hx => hTail.image_bounded x (List.mem_reverse.mp hx))\n  have hImageReverse : exitCarry (aligned E 0 0).reverse 0=k := by\n    calc\n      exitCarry (aligned E 0 0).reverse 0=(g+u)/10 := by\n        simp only [hForm,List.reverse_cons,exit_append,exitCarry,u]\n      _=k := by omega\n  have hGForward : g/10=k := by omega\n  have hPad : (g+u)%10=y-4-k+u := by omega\n  have hCut :\n      (g%10+(4+k))::paddedScan (aligned F 0 0) (g/10) 0\n        ((g+u)%10) 8=y::(J++[16]) := by\n    have hh := hExact\n    rw [hImageReverse,hForm,padded_scan_cons] at hh\n    simpa only [Nat.add_zero] using hh\n  have hFExact : paddedScan (aligned F 0 0) k 0\n      (y-4-k+exitCarry (aligned F 0 0).reverse 0) 8=J++[16] := by\n    simpa only [hGForward,hPad] using (List.cons.inj hCut).2\n  exact ⟨a,F,s,k,hWord,hValues,hFForward,hFState,hTail,hFExact⟩\n\n#print axioms phase2_source_two_ten_twelve_complete_cut\nend B581PhaseTwoSourceTwoHeadCut\nend UniformCapLeftTailDynamics\n",
+  "theorems": [
+    "B581PhaseTwoSourceTwoHeadCut.phase2_source_two_ten_twelve_complete_cut"
+  ],
+  "body_count": 1,
+  "audit_count": 1,
+  "mathematics": "The actual phase2 source-two arm at target10 has source3/7 and following terminal1/5; at target12 it has source4/8 and following terminal2/6. All four carries, outer inlets, exact pad y-4-k+actual image, full forward exit and literal source10/target16 are retained.",
+  "accepted_apis": [
+    {
+      "git_blob": "2a9ae3fd32e09d5df33cfbad98826ac42ad925bd",
+      "name": "aligned_padded_normal_step"
+    },
+    {
+      "git_blob": "27716a76fa21e690bb90d35ca5be2197db6e7e89",
+      "name": "terminal16_normal_step"
+    }
+  ],
+  "pending_import": "10d8d11869c5645f060694d06eff2d72ffcfa20b",
+  "actual_consumer_owned_by_root": "40262142237972191cb5df57186f935b4bf05b0c",
+  "correction": "No Rhead11 conditional exclusion was authored or attached to Q9D. The actual four-thirteen Q7.drop8 prefix is[10,11,9], and the two-five prefix is[10,10,6]. Both retain the leading10.",
+  "coordination": {
+    "issue": 506,
+    "comment": 8212104209,
+    "root": "Actual SAME-parent composition and Q9 attachment.",
+    "env": "Separate c6/fifteen phase4-phase6 obstruction."
+  },
+  "verification": {
+    "complete_source": true,
+    "exact_source_readback": true,
+    "compiled": false,
+    "kernel_checked": false,
+    "accepted_core_unchanged": 958
+  },
+  "actions": {
+    "host": 0,
+    "native": 0,
+    "evaluator": 0,
+    "accepted_replay": 0,
+    "ref_mutation": 0
+  }
+}
