@@ -27,6 +27,8 @@ set_option maxHeartbeats 8000000
    carries force its first matched return into bases4..8. Q15 forces an
    immediate Matched7/8 return. Existing exact helpers receive zero credit. -/
 
+#eval IO.println "P196_LOWER8_PERF01 01 RETAINED_PREFIX_BEGIN"
+
 private theorem row_bit (X : Nat → Nat) (N i : Nat)
     (hX : Admissible N X) (hi : i ≤ N) : carry X i ≤ 1 := carry_bounded X N hX.2.2.1 i hi
 
@@ -767,6 +769,8 @@ theorem same_selected_five_four_nine_lower_eight_high_return
 
 
 
+#eval IO.println "P196_LOWER8_PERF01 02 RETAINED_PREFIX_END"
+
 /- New immediate Q=15 endpoint law. Retained lower-return proofs receive
    no fresh novelty credit. -/
 def ImmediateEndpointPattern (base q b : Nat) : Prop :=
@@ -791,6 +795,26 @@ private theorem immediate_endpoint_closed :
         (bb=7 → cc=14 ∧ dd=9) ∧
         ((bb=9 ∨ bb=14) → cc=9) := by decide
 
+#eval IO.println "P196_LOWER8_PERF01 03 CLOSED_CERTIFICATE_END"
+
+private theorem immediate_base_tag (base : Nat)
+    (lower : 7≤base) (upper : base≤8) :
+    base-7<2 ∧ 7+(base-7)=base := by omega
+
+private theorem immediate_index_bounds (W L j : Nat)
+    (width : L=W+1) (room : j+1+1<W) :
+    j+1<L ∧ j<L ∧ j+1<L+1 ∧ j<L+1 ∧
+      j<j+1 ∧ j+2<W := by omega
+
+private theorem immediate_large_column_carry (value low next : Nat)
+    (lower : 10≤value) (upper : value≤18) (bit : low≤1)
+    (step : next=(value+low)/10) : next=1 := by omega
+
+private theorem immediate_carry_after_b_five (high low value next : Nat)
+    (highBit : high≤1) (lowBit : low≤1)
+    (emit : value=(5+1)%10+(5+high)%10)
+    (step : next=(value+low)/10) : next=1 := by omega
+
 private theorem immediate_endpoint_scalar
     (base t r q bb cc dd a b c e beta gamma : Nat)
     (baseLo : 7≤base) (baseHi : base≤8)
@@ -805,19 +829,23 @@ private theorem immediate_endpoint_scalar
     (rHigh : (r+c)/10=1) (small : dd≤9) :
     ImmediateEndpointPattern base q bb ∧
       (bb=7 → cc=14 ∧ dd=9) ∧ ((bb=9 ∨ bb=14) → cc=9) := by
+  obtain ⟨tagBound,baseEq⟩ := immediate_base_tag base baseLo baseHi
+  have table := immediate_endpoint_closed
+    ⟨base-7,tagBound⟩ ⟨a,Nat.lt_succ_of_le aBit⟩
+    ⟨b,Nat.lt_succ_of_le bBit⟩ ⟨c,Nat.lt_succ_of_le cBit⟩
+    ⟨e,Nat.lt_succ_of_le eBit⟩ ⟨beta,Nat.lt_succ_of_le betaBit⟩
+    ⟨gamma,Nat.lt_succ_of_le gammaBit⟩
+  dsimp only at table
+  rw [baseEq] at table
   subst t
   subst r
   subst q
   subst bb
   subst cc
   subst dd
-  have baseEq : 7+(base-7)=base := by omega
-  have table := immediate_endpoint_closed
-    ⟨base-7,by omega⟩ ⟨a,by omega⟩ ⟨b,by omega⟩ ⟨c,by omega⟩
-    ⟨e,by omega⟩ ⟨beta,by omega⟩ ⟨gamma,by omega⟩
-  dsimp only at table
-  rw [baseEq] at table
   exact table rHigh small
+
+#eval IO.println "P196_LOWER8_PERF01 04 SCALAR_WRAPPER_END"
 
 def LowerEightImmediateEndpoint
     (P U : Nat → Nat) (W L j : Nat) : Prop :=
@@ -892,13 +920,13 @@ private theorem same_lower_eight_immediate_endpoint
   subst returnFinish
   change Matched P W k base at matched
   change U k=base+10 at uValue
-  have jW : j<W := by omega
-  have kW : k<W := by dsimp only [k]; omega
-  have kL : k<L := by omega
-  have jL : j<L := by omega
-  have kN : k<N := by dsimp only [N]; omega
-  have jN : j<N := by dsimp only [N]; omega
-  have inc := incoming k (by dsimp only [k]; omega) (Nat.le_refl _)
+  obtain ⟨kL,jL,kN,jN,after,roomTwo⟩ :=
+    immediate_index_bounds W L j hLW room
+  change k<L at kL
+  change k<N at kN
+  change j<N at jN
+  change j<k at after
+  have inc := incoming k after (Nat.le_refl _)
   obtain ⟨uIn,tIn,_uBefore,_tBefore⟩ := inc
   change carry U k=0 at uIn
   change carry T k=1 at tIn
@@ -919,13 +947,15 @@ private theorem same_lower_eight_immediate_endpoint
     have row := row_low R j
     change carry R k=(R j+carry R j)/10 at row
     rw [rSeventeen] at row
-    omega
+    exact immediate_large_column_carry 17 (carry R j) (carry R k)
+      (by decide) (by decide) bitR row
   have qIn : carry Q k=1 := by
     have bitQ := row_bit Q L j hQ (Nat.le_of_lt jL)
     have row := row_low Q j
     change carry Q k=(Q j+carry Q j)/10 at row
     rw [qFifteen] at row
-    omega
+    exact immediate_large_column_carry 15 (carry Q j) (carry Q k)
+      (by decide) (by decide) bitQ row
   have cIn : carry C k=1 := by
     have bitB := row_bit B N (N-(j+1)) hB (Nat.sub_le _ _)
     have bitC := row_bit C N j hC (Nat.le_of_lt jN)
@@ -934,7 +964,9 @@ private theorem same_lower_eight_immediate_endpoint
     rw [bFive,bCarry] at emit
     have step := row_low C j
     change carry C k=(C j+carry C j)/10 at step
-    omega
+    exact immediate_carry_after_b_five
+      (carry B (N-(j+1))) (carry C j) (C j) (carry C k)
+      bitB bitC emit step
   let a := carry U (L-(k+1))
   let b := carry T (L-(k+1))
   let c := carry R (L-(k+1))
@@ -964,7 +996,7 @@ private theorem same_lower_eight_immediate_endpoint
     change carry R (L-k)=(R k+c)/10 at row
     have before : carry R (L-k)=1 := by
       change Q j=14+carry R (L-k) at qCarry
-      omega
+      exact lower_eight_q_reflected (Q j) (carry R (L-k)) qCarry qFifteen
     rw [before] at row
     exact row.symm
   have qHigh : carry Q (L-k)=(Q k+e)/10 := row_high Q L k hQ kL
@@ -984,7 +1016,9 @@ private theorem same_lower_eight_immediate_endpoint
     base (T k) (R k) (Q k) (B k) (C k) (D k)
     a b c e beta gamma sevenLe baseHi aBit bBit cBit eBit betaBit gammaBit
     tRow rRow qRow bRow cRow dRow rHigh (hsmall k kN)
-  exact ⟨base,by omega,matched,uValue,bIn,cIn,shape,sevenProfile,nineProfile⟩
+  exact ⟨base,roomTwo,matched,uValue,bIn,cIn,shape,sevenProfile,nineProfile⟩
+
+#eval IO.println "P196_LOWER8_PERF01 05 SAME_INDEX_END"
 
 def ZeroNineLow100ExitWithImmediateEndpoint
     (P U : Nat → Nat) (W L i : Nat) : Prop :=
