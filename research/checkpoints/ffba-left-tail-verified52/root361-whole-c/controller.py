@@ -649,7 +649,7 @@ def preflight():
     checked(Path(__file__).read_bytes(), M["controller_identity"], "Reviewed controller")
     checked(Path(__file__).with_name("entry.js").read_bytes(), M["launcher_identity"], "Reviewed Node launcher")
     checked(Path(__file__).with_name("action.yml").read_bytes(), M["action_identity"], "Reviewed local action")
-    if M["parent_commit"] != "865a12fa2f154ee60e415e1017fc101004e4052d":
+    if M["parent_commit"] != "d8d92a7a2dc04e43b8927f3af767a4fb9408b8d8":
         raise RuntimeError("Wrong sole original checkpoint parent")
     head_info = api("/git/commits/" + HEAD)
     if [p["sha"] for p in head_info["parents"]] != [M["parent_commit"]]:
@@ -954,8 +954,9 @@ def git_environment(remote=False):
         env["GITHUB_TOKEN"] = TOKEN
     return env
 
-def local_git(args, data=None, index=None):
+def local_git(args, data=None, index=None, binary=False):
     env = git_environment()
+    env["GIT_NO_LAZY_FETCH"] = "1"
     if index is not None:
         env["GIT_INDEX_FILE"] = str(index)
     argv = ["git", "--git-dir", str(ROOT / "evidence.git")] + list(args)
@@ -967,7 +968,7 @@ def local_git(args, data=None, index=None):
     if result.returncode:
         message, _ = redact_transport(result.stderr.decode(errors="replace"))
         raise RuntimeError("Local Git plumbing failed: " + message)
-    return result.stdout.decode().strip()
+    return result.stdout if binary else result.stdout.decode().strip()
 
 def remote_git(label, args):
     global NETWORK_BLOCKED
@@ -1027,16 +1028,53 @@ def metadata_commit(parent, changes, message):
     previous_deadline = GIT_METADATA_DEADLINE
     GIT_METADATA_DEADLINE = time.monotonic() + 120
     index = ROOT / ("git-index-" + str(time.time_ns()))
+    def tree_map(tree):
+        raw = local_git(["ls-tree", "-r", "-t", "-z", "--full-tree", tree], binary=True)
+        entries = {}
+        for row in raw.split(b"\0"):
+            if not row:
+                continue
+            metadata, path = row.split(b"\t", 1)
+            mode, kind, oid = metadata.split(b" ")
+            if not path or path in entries:
+                raise RuntimeError("Duplicate or empty Git tree path")
+            entries[path] = (mode, kind, oid)
+        return entries
     try:
+        before = tree_map(parent)
+        expected_leaves = {path: entry for path, entry in before.items() if entry[1] != b"tree"}
+        touched_ancestors, changed_paths = set(), set()
         local_git(["read-tree", parent + "^{tree}"], index=index)
         for path, data in changes:
             if not path.startswith(PREFIX + "/") or ".." in path.split("/"):
                 raise RuntimeError("Metadata write escaped the owned checkpoint prefix")
+            encoded_path = path.encode()
+            if encoded_path in changed_paths:
+                raise RuntimeError("Duplicate owned metadata change")
+            changed_paths.add(encoded_path)
+            parts = encoded_path.split(b"/")
+            touched_ancestors.update(b"/".join(parts[:i]) for i in range(1, len(parts)))
             sha = local_git(["hash-object", "-w", "--stdin"], data=data)
             if sha != ident(data)["git_blob"]:
                 raise RuntimeError("Native Git metadata blob hash mismatch")
+            if local_git(["cat-file", "blob", sha], binary=True) != data:
+                raise RuntimeError("New metadata blob exact readback mismatch")
+            expected_leaves[encoded_path] = (b"100644", b"blob", sha.encode())
             local_git(["update-index", "--add", "--cacheinfo", "100644", sha, path], index=index)
-        tree = local_git(["write-tree"], index=index)
+        tree = local_git(["write-tree", "--missing-ok"], index=index)
+        after = tree_map(tree)
+        actual_leaves = {path: entry for path, entry in after.items() if entry[1] != b"tree"}
+        if actual_leaves != expected_leaves:
+            raise RuntimeError("Result tree differs from exact inherited leaves and owned changes")
+        for path, entry in before.items():
+            if entry[1] == b"tree" and path not in touched_ancestors and after.get(path) != entry:
+                raise RuntimeError("Untouched inherited directory identity changed")
+        for path, entry in after.items():
+            if entry[1] == b"tree" and path in touched_ancestors:
+                if entry[:2] != (b"040000", b"tree"):
+                    raise RuntimeError("Owned ancestor directory type changed")
+            elif entry[1] == b"tree" and before.get(path) != entry:
+                raise RuntimeError("Unexpected directory outside owned change ancestors")
         commit = local_git(["commit-tree", tree, "-p", parent], data=(message + "\n").encode())
         if not re.fullmatch(r"[0-9a-f]{40}", commit):
             raise RuntimeError("Native Git commit id malformed")
@@ -1529,6 +1567,7 @@ def main():
                 immutable_checkpoint("retirement", extra_paths=[EVIDENCE / "retirement.json"])
             except Exception as retirement_error:
                 SUMMARY["retirement_error"] = public_exception(retirement_error)
+                print(json.dumps({"retirement_error": SUMMARY["retirement_error"]}), flush=True)
                 write_json("retirement_error.json", SUMMARY["retirement_error"])
         askpass = ROOT / "git_askpass.py"
         askpass.unlink(missing_ok=True)

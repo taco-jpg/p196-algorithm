@@ -1,0 +1,405 @@
+{
+  "delta": {
+    "after": {
+      "bytes": 80078,
+      "git_blob": "0de99fa6ae9c5d8bceb3470e862d151aadf1754d",
+      "sha256": "efbe755ee3a0b2b66db9138d961657ad6514808f43d6e4d0852bbf8cd9a9070e"
+    },
+    "before": {
+      "bytes": 77731,
+      "git_blob": "1ee68cb84ac33e063a4f67e6e2ceec7eb75f9c5b",
+      "sha256": "22d8e1e9c27d9b7ce85f4281e23634faefb4f44d3104c5963f0ae26b7c7c1187"
+    },
+    "changed": [
+      "preflight",
+      "local_git",
+      "metadata_commit",
+      "main"
+    ],
+    "classes": 2,
+    "controller_executed": false,
+    "forward_exact": true,
+    "functions": 65,
+    "hunks": [
+      {
+        "new": "    if M[\"parent_commit\"] != \"d8d92a7a2dc04e43b8927f3af767a4fb9408b8d8\":\n",
+        "new_end": 652,
+        "new_start": 651,
+        "old": "    if M[\"parent_commit\"] != \"865a12fa2f154ee60e415e1017fc101004e4052d\":\n",
+        "old_end": 652,
+        "old_start": 651
+      },
+      {
+        "new": "def local_git(args, data=None, index=None, binary=False):\n",
+        "new_end": 957,
+        "new_start": 956,
+        "old": "def local_git(args, data=None, index=None):\n",
+        "old_end": 957,
+        "old_start": 956
+      },
+      {
+        "new": "    env[\"GIT_NO_LAZY_FETCH\"] = \"1\"\n",
+        "new_end": 959,
+        "new_start": 958,
+        "old": "",
+        "old_end": 958,
+        "old_start": 958
+      },
+      {
+        "new": "    return result.stdout if binary else result.stdout.decode().strip()\n",
+        "new_end": 971,
+        "new_start": 970,
+        "old": "    return result.stdout.decode().strip()\n",
+        "old_end": 970,
+        "old_start": 969
+      },
+      {
+        "new": "    def tree_map(tree):\n        raw = local_git([\"ls-tree\", \"-r\", \"-t\", \"-z\", \"--full-tree\", tree], binary=True)\n        entries = {}\n        for row in raw.split(b\"\\0\"):\n            if not row:\n                continue\n            metadata, path = row.split(b\"\\t\", 1)\n            mode, kind, oid = metadata.split(b\" \")\n            if not path or path in entries:\n                raise RuntimeError(\"Duplicate or empty Git tree path\")\n            entries[path] = (mode, kind, oid)\n        return entries\n",
+        "new_end": 1042,
+        "new_start": 1030,
+        "old": "",
+        "old_end": 1029,
+        "old_start": 1029
+      },
+      {
+        "new": "        before = tree_map(parent)\n        expected_leaves = {path: entry for path, entry in before.items() if entry[1] != b\"tree\"}\n        touched_ancestors, changed_paths = set(), set()\n",
+        "new_end": 1046,
+        "new_start": 1043,
+        "old": "",
+        "old_end": 1030,
+        "old_start": 1030
+      },
+      {
+        "new": "            encoded_path = path.encode()\n            if encoded_path in changed_paths:\n                raise RuntimeError(\"Duplicate owned metadata change\")\n            changed_paths.add(encoded_path)\n            parts = encoded_path.split(b\"/\")\n            touched_ancestors.update(b\"/\".join(parts[:i]) for i in range(1, len(parts)))\n",
+        "new_end": 1056,
+        "new_start": 1050,
+        "old": "",
+        "old_end": 1034,
+        "old_start": 1034
+      },
+      {
+        "new": "            if local_git([\"cat-file\", \"blob\", sha], binary=True) != data:\n                raise RuntimeError(\"New metadata blob exact readback mismatch\")\n            expected_leaves[encoded_path] = (b\"100644\", b\"blob\", sha.encode())\n",
+        "new_end": 1062,
+        "new_start": 1059,
+        "old": "",
+        "old_end": 1037,
+        "old_start": 1037
+      },
+      {
+        "new": "        tree = local_git([\"write-tree\", \"--missing-ok\"], index=index)\n        after = tree_map(tree)\n        actual_leaves = {path: entry for path, entry in after.items() if entry[1] != b\"tree\"}\n        if actual_leaves != expected_leaves:\n            raise RuntimeError(\"Result tree differs from exact inherited leaves and owned changes\")\n        for path, entry in before.items():\n            if entry[1] == b\"tree\" and path not in touched_ancestors and after.get(path) != entry:\n                raise RuntimeError(\"Untouched inherited directory identity changed\")\n        for path, entry in after.items():\n            if entry[1] == b\"tree\" and path in touched_ancestors:\n                if entry[:2] != (b\"040000\", b\"tree\"):\n                    raise RuntimeError(\"Owned ancestor directory type changed\")\n            elif entry[1] == b\"tree\" and before.get(path) != entry:\n                raise RuntimeError(\"Unexpected directory outside owned change ancestors\")\n",
+        "new_end": 1077,
+        "new_start": 1063,
+        "old": "        tree = local_git([\"write-tree\"], index=index)\n",
+        "old_end": 1039,
+        "old_start": 1038
+      },
+      {
+        "new": "                print(json.dumps({\"retirement_error\": SUMMARY[\"retirement_error\"]}), flush=True)\n",
+        "new_end": 1570,
+        "new_start": 1569,
+        "old": "",
+        "old_end": 1531,
+        "old_start": 1531
+      }
+    ],
+    "inverse_exact": true,
+    "new_local_git": "def local_git(args, data=None, index=None, binary=False):\n    env = git_environment()\n    env[\"GIT_NO_LAZY_FETCH\"] = \"1\"\n    if index is not None:\n        env[\"GIT_INDEX_FILE\"] = str(index)\n    argv = [\"git\", \"--git-dir\", str(ROOT / \"evidence.git\")] + list(args)\n    remaining = 120 if GIT_METADATA_DEADLINE is None else min(120, GIT_METADATA_DEADLINE - time.monotonic())\n    if remaining <= 0:\n        raise RuntimeError(\"Bounded metadata transaction timed out\")\n    result = subprocess.run(argv, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE,\n                            cwd=ROOT, env=env, timeout=remaining)\n    if result.returncode:\n        message, _ = redact_transport(result.stderr.decode(errors=\"replace\"))\n        raise RuntimeError(\"Local Git plumbing failed: \" + message)\n    return result.stdout if binary else result.stdout.decode().strip()",
+    "new_metadata_commit": "def metadata_commit(parent, changes, message):\n    global GIT_METADATA_DEADLINE\n    previous_deadline = GIT_METADATA_DEADLINE\n    GIT_METADATA_DEADLINE = time.monotonic() + 120\n    index = ROOT / (\"git-index-\" + str(time.time_ns()))\n    def tree_map(tree):\n        raw = local_git([\"ls-tree\", \"-r\", \"-t\", \"-z\", \"--full-tree\", tree], binary=True)\n        entries = {}\n        for row in raw.split(b\"\\0\"):\n            if not row:\n                continue\n            metadata, path = row.split(b\"\\t\", 1)\n            mode, kind, oid = metadata.split(b\" \")\n            if not path or path in entries:\n                raise RuntimeError(\"Duplicate or empty Git tree path\")\n            entries[path] = (mode, kind, oid)\n        return entries\n    try:\n        before = tree_map(parent)\n        expected_leaves = {path: entry for path, entry in before.items() if entry[1] != b\"tree\"}\n        touched_ancestors, changed_paths = set(), set()\n        local_git([\"read-tree\", parent + \"^{tree}\"], index=index)\n        for path, data in changes:\n            if not path.startswith(PREFIX + \"/\") or \"..\" in path.split(\"/\"):\n                raise RuntimeError(\"Metadata write escaped the owned checkpoint prefix\")\n            encoded_path = path.encode()\n            if encoded_path in changed_paths:\n                raise RuntimeError(\"Duplicate owned metadata change\")\n            changed_paths.add(encoded_path)\n            parts = encoded_path.split(b\"/\")\n            touched_ancestors.update(b\"/\".join(parts[:i]) for i in range(1, len(parts)))\n            sha = local_git([\"hash-object\", \"-w\", \"--stdin\"], data=data)\n            if sha != ident(data)[\"git_blob\"]:\n                raise RuntimeError(\"Native Git metadata blob hash mismatch\")\n            if local_git([\"cat-file\", \"blob\", sha], binary=True) != data:\n                raise RuntimeError(\"New metadata blob exact readback mismatch\")\n            expected_leaves[encoded_path] = (b\"100644\", b\"blob\", sha.encode())\n            local_git([\"update-index\", \"--add\", \"--cacheinfo\", \"100644\", sha, path], index=index)\n        tree = local_git([\"write-tree\", \"--missing-ok\"], index=index)\n        after = tree_map(tree)\n        actual_leaves = {path: entry for path, entry in after.items() if entry[1] != b\"tree\"}\n        if actual_leaves != expected_leaves:\n            raise RuntimeError(\"Result tree differs from exact inherited leaves and owned changes\")\n        for path, entry in before.items():\n            if entry[1] == b\"tree\" and path not in touched_ancestors and after.get(path) != entry:\n                raise RuntimeError(\"Untouched inherited directory identity changed\")\n        for path, entry in after.items():\n            if entry[1] == b\"tree\" and path in touched_ancestors:\n                if entry[:2] != (b\"040000\", b\"tree\"):\n                    raise RuntimeError(\"Owned ancestor directory type changed\")\n            elif entry[1] == b\"tree\" and before.get(path) != entry:\n                raise RuntimeError(\"Unexpected directory outside owned change ancestors\")\n        commit = local_git([\"commit-tree\", tree, \"-p\", parent], data=(message + \"\\n\").encode())\n        if not re.fullmatch(r\"[0-9a-f]{40}\", commit):\n            raise RuntimeError(\"Native Git commit id malformed\")\n        return commit, tree\n    finally:\n        index.unlink(missing_ok=True)\n        GIT_METADATA_DEADLINE = previous_deadline",
+    "unchanged_names": [
+      "ident",
+      "checked",
+      "write_json",
+      "blob",
+      "module_path",
+      "limit_child",
+      "required_run",
+      "literal_strings",
+      "audit_output",
+      "NoRedirect",
+      "download_public",
+      "run_process",
+      "setup_runtime",
+      "observe_http_failure",
+      "api",
+      "request_stop",
+      "live_claim",
+      "json_at",
+      "pinned_json",
+      "file_identity",
+      "check_file",
+      "clean_environment",
+      "install_provider",
+      "assert_provider_integrity",
+      "download_exact_donor",
+      "unique_zip_member",
+      "receipt_payload",
+      "identity_fields_match",
+      "validate_old_audit",
+      "validate_owned_receipt",
+      "hydrate_providers",
+      "build_imported_audit",
+      "EntryBudgetReached",
+      "configure_deadline",
+      "require_entry_budget",
+      "redact_transport",
+      "public_exception",
+      "transport_environment",
+      "parse_action_outputs",
+      "setup_uploader",
+      "package_files",
+      "upload_package",
+      "network_allowed",
+      "git_environment",
+      "remote_git",
+      "prepare_git_publication",
+      "push_new_tag",
+      "compact_receipt",
+      "current_summary",
+      "immutable_checkpoint",
+      "reserve_original",
+      "preserve_compile_stage",
+      "preserve_final_stage",
+      "audit_bridge_probe",
+      "preserve_initial_context",
+      "capture_emitted_object",
+      "check_target",
+      "record_unentered",
+      "finish_unentered",
+      "run_cohort",
+      "collect_incomplete_target",
+      "final_evidence_artifact",
+      "retire_exact_branch"
+    ]
+  },
+  "diagnosis": "a5dad2e1b75de8856e2442ce95990a32feb8bf9c",
+  "existing_reviewer_fixture": {
+    "remote_readbacks": true,
+    "report": "c316172a4fd5ad37b596974089eb057e7ec15d8c",
+    "rerun_for_this_peer": false,
+    "source": "058a3b47f23bc75b5cd9fef5c6fbd7889c6de571"
+  },
+  "findings": [
+    {
+      "n": 1,
+      "result": "PASS",
+      "text": "Local Source05 bytes and exact remote0de99 match; Source04 matches prior1ee68."
+    },
+    {
+      "n": 2,
+      "result": "PASS",
+      "text": "Ten exact line spans reconstruct Source05 forward and Source04 backward. Only preflight,local_git,metadata_commit,main change;61 other functions and2 classes remain byte-identical."
+    },
+    {
+      "n": 3,
+      "result": "PASS",
+      "text": "Sole-parent constant becomes the durable original final checkpointd8d92; the exact live one-parent comparison is unchanged."
+    },
+    {
+      "n": 4,
+      "result": "PASS",
+      "text": "Only local_git gets GIT_NO_LAZY_FETCH=1. Pinned same-version promisor code rejects lazy fetching under that exact environment variable; explicit remote_git transport remains unchanged."
+    },
+    {
+      "n": 5,
+      "result": "PASS",
+      "text": "The binary=True path returns raw stdout without decode/strip. Existing textual callers keep their old return behavior."
+    },
+    {
+      "n": 6,
+      "result": "PASS",
+      "text": "Each new blob is hash-written, matched against its independent Git identity, and read back as exact bytes before entering the index."
+    },
+    {
+      "n": 7,
+      "result": "PASS",
+      "text": "write-tree --missing-ok avoids inherited-blob existence/prefetch checks only after the new-blob checks. Complete tree validation follows before commit-tree."
+    },
+    {
+      "n": 8,
+      "result": "PASS",
+      "text": "Tree parsing uses raw NUL-delimited ls-tree -r -t -z --full-tree entries, preserving path bytes, modes,types andOIDs; duplicate/empty paths fail closed."
+    },
+    {
+      "n": 9,
+      "result": "PASS",
+      "text": "The complete actual leaf map must equal the inherited map overridden by exactly the owned changes. Duplicate requested changes and out-of-prefix changes are rejected."
+    },
+    {
+      "n": 10,
+      "result": "PASS",
+      "text": "All untouched inherited directory identities must remain exact. Newly changed directories are restricted to proper ancestors of the owned changes and retain tree mode/type."
+    },
+    {
+      "n": 11,
+      "result": "PASS",
+      "text": "The directory guard detects silent loss of an inherited empty directory, which a leaf-only comparison would miss."
+    },
+    {
+      "n": 12,
+      "result": "PASS",
+      "text": "The same120s transaction cap applies to all added checks. The prior deadline is restored and the private index is removed through the unchanged finally boundary."
+    },
+    {
+      "n": 13,
+      "result": "PASS",
+      "text": "The new retirement diagnostic prints only the existing public_exception object. It adds no raw error, credential or unsigned environment output."
+    },
+    {
+      "n": 14,
+      "result": "PASS",
+      "text": "Root's complete actual-function test source is read. It AST-extracts the selected functions, uses a copy of the existing local fixture, and permits only file protocol; it invokes no P196 source."
+    },
+    {
+      "n": 15,
+      "result": "PASS",
+      "text": "Root's measured positive case is0.018073503999858076s with two exact blob readbacks, unchanged inherited subtree, inherited blobs still absent, a literal newline path, exact parent and restored deadline."
+    },
+    {
+      "n": 16,
+      "result": "PASS",
+      "text": "Root's negative empty-directory case raises the precise untouched-directory error before returning a commit, with deadline restored; no reviewer rerun was performed."
+    },
+    {
+      "n": 17,
+      "result": "PASS",
+      "text": "All202 proof inputs,612 audits, runtime/checker/provider/source-claim/dependency/publication gates outside the four exact changes are adopted unchanged from prior reviews."
+    },
+    {
+      "n": 18,
+      "result": "QUALIFIED_PASS",
+      "text": "This closes the focused source repair. It is not a new hosted result, P196 theorem, or revalidation of an imported proof. Root retains final manifest/fresh-authority freeze and activation."
+    }
+  ],
+  "original_evidence": {
+    "causal_qualification": "The original did not preserve a lazy-fetch trace. Same-version pinned source and an isolated fixture establish the matching mechanism; this is not an invented original trace.",
+    "final_checkpoint": "d8d92a7a2dc04e43b8927f3af767a4fb9408b8d8",
+    "head": "7c0b7ddbb134cece165cdd245b766a60b4e3b8d6",
+    "log": {
+      "bytes": 11631,
+      "git_blob": "de57210d04f71f361c388b7f55d510afa61102e8",
+      "sha256": "409c91d6401835ef2f8fde8249fd75ff5c4be8fbaa51ab14287ad6d0712e71b1"
+    },
+    "measured_failure": "Ordinary write-tree timeout119.69478986s; successful blob:none fetch; private audit probe PASS_NO_P196_CREDIT; all202 target invocations0.",
+    "observed_git_version": "2.56.1",
+    "probe": "071cde7d02d949fa318b0e362e5d78b28a62d450",
+    "reconciliation": "dddf29c77b328a5c6851a14db2535ea1e7c32044",
+    "run": 52889375463
+  },
+  "primary_sources": [
+    {
+      "file": "cache-tree.c",
+      "identity": {
+        "bytes": 28278,
+        "git_blob": "b8cbb5da2210200fe5cf16e34a0637d213ebf18f",
+        "sha256": "42017d14c441b647b1b9af383249e0df4c6d3384a27f8f6900c2d245ba839fd1"
+      },
+      "official_blob_readback": true,
+      "ref": "v2.56.1",
+      "repository": "git/git",
+      "url": "https://raw.githubusercontent.com/git/git/v2.56.1/cache-tree.c"
+    },
+    {
+      "file": "read-cache.c",
+      "identity": {
+        "bytes": 114808,
+        "git_blob": "9c29f28ec33fe74e6150325e77825510d81f2f17",
+        "sha256": "e9f62bdd69ee6612460152028eb8b5e0b1b3cfceb99037ac2aba430924b8ad9c"
+      },
+      "official_blob_readback": true,
+      "ref": "v2.56.1",
+      "repository": "git/git",
+      "url": "https://raw.githubusercontent.com/git/git/v2.56.1/read-cache.c"
+    },
+    {
+      "file": "Documentation/git-write-tree.adoc",
+      "identity": {
+        "bytes": 1031,
+        "git_blob": "4c7100ea1e3aba908dcf960197db6358e08fa184",
+        "sha256": "49699babb41d4adb7ff718ba350d1d954a658e7f0c8caf8dbf2c67728bb2b1f6"
+      },
+      "official_blob_readback": true,
+      "ref": "v2.56.1",
+      "repository": "git/git",
+      "url": "https://raw.githubusercontent.com/git/git/v2.56.1/Documentation/git-write-tree.adoc"
+    },
+    {
+      "file": "git.c",
+      "identity": {
+        "bytes": 30923,
+        "git_blob": "d7b5f88e52ae87b2eb76818eaa65aadc0d1b66ed",
+        "sha256": "0e1bbafb1fa791d07a91e9e714adb1274e1247ce5d7b9bde46562f0d55494432"
+      },
+      "official_blob_readback": true,
+      "ref": "v2.56.1",
+      "repository": "git/git",
+      "url": "https://raw.githubusercontent.com/git/git/v2.56.1/git.c"
+    },
+    {
+      "file": "promisor-remote.c",
+      "identity": {
+        "bytes": 36203,
+        "git_blob": "43505d1e1ac8fd48cf185169ea76d92dc277ef01",
+        "sha256": "175e67e1b2cc62db1ead26007ba1e5502f9b585fd33dbc45b59f9876b34f9bca"
+      },
+      "official_blob_readback": true,
+      "ref": "v2.56.1",
+      "repository": "git/git",
+      "url": "https://raw.githubusercontent.com/git/git/v2.56.1/promisor-remote.c"
+    },
+    {
+      "file": "environment.h",
+      "identity": {
+        "bytes": 8768,
+        "git_blob": "786dce4e53cc3f1bf6b58d94acd17486e73b61d6",
+        "sha256": "07ff68e8c3226e7a0053ab6eeaa14bddd228ad499cf73434edaa1d7d7d9c22db"
+      },
+      "official_blob_readback": true,
+      "ref": "v2.56.1",
+      "repository": "git/git",
+      "url": "https://raw.githubusercontent.com/git/git/v2.56.1/environment.h"
+    }
+  ],
+  "prior_review": "91376f27a153aec015794d728a39edc416bc685e",
+  "reviewer": "/root/b537_residual",
+  "reviewer_actions": {
+    "accepted_provider_replays": 0,
+    "additional_fixture_runs": 0,
+    "lean_invocations": 0,
+    "project_ref_actions": 0,
+    "source05_executions": 0,
+    "source202_edits": 0,
+    "workflow_actions": 0
+  },
+  "root_actual_function_fixture": {
+    "report": {
+      "body": "{\n  \"schema\": \"FFBA_ROOT361_SOURCE05_ACTUAL_FUNCTION_GIT_TEST_V1\",\n  \"status\": \"PASS\",\n  \"source\": {\n    \"bytes\": 80078,\n    \"sha256\": \"efbe755ee3a0b2b66db9138d961657ad6514808f43d6e4d0852bbf8cd9a9070e\",\n    \"git_blob\": \"0de99fa6ae9c5d8bceb3470e862d151aadf1754d\"\n  },\n  \"executed_functions\": [\n    \"clean_environment\",\n    \"git_environment\",\n    \"ident\",\n    \"local_git\",\n    \"metadata_commit\",\n    \"redact_transport\"\n  ],\n  \"git_version\": \"git version 2.56.1\",\n  \"positive\": {\n    \"elapsed_seconds\": 0.018073503999858076,\n    \"commit\": \"e952dd3c5b868012bf00dbf151062739eded0d94\",\n    \"tree\": \"1045852f5b0c3d60fa8c7dd4da837a27665e3bef\",\n    \"new_blob_byte_readbacks\": 2,\n    \"unchanged_inherited_subtree_exact\": true,\n    \"inherited_blobs_still_absent\": true,\n    \"literal_newline_path_retained\": true,\n    \"parent_exact\": true,\n    \"deadline_restored\": true\n  },\n  \"negative_empty_tree\": {\n    \"error\": \"Untouched inherited directory identity changed\",\n    \"commit_not_returned\": true,\n    \"deadline_restored\": true\n  },\n  \"network_protocols_allowed\": [\n    \"file\"\n  ],\n  \"external_network_calls\": 0,\n  \"P196_source_invocations\": 0,\n  \"project_repository_ref_actions\": 0,\n  \"original_peer_fixture_reused\": \"/workspace/scratch/ffba608bf883/verification/Root361GitMetadataReview/partial_clone_fixture_result.json\",\n  \"fixture_directory\": \"/workspace/scratch/ffba608bf883/verification/Root361GitRepair/actual_source05_igrzfsc8\"\n}\n",
+      "identity": {
+        "bytes": 1427,
+        "git_blob": "a67fead025d147f070e6d8d4d572c0b73b042828",
+        "sha256": "8f3b6aa62111970e5e0cedec020440b2065a2e641e7f27f7bdd86fba9e3c15fb"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/Root361GitRepair/source05_actual_git_test.json"
+    },
+    "reviewer_read_complete": true,
+    "reviewer_rerun": false,
+    "source": {
+      "body": "import ast\nimport base64\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport shutil\nimport subprocess\nimport tempfile\nimport time\n\nROOT_DIR = Path('/workspace/scratch/ffba608bf883/verification/Root361GitRepair')\nSOURCE = ROOT_DIR / 'controller_source05.py'\nPEER = Path('/workspace/scratch/ffba608bf883/verification/Root361GitMetadataReview/partial_clone_fixture_result.json')\n\ndef identity(data):\n    return {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),\n            'git_blob': hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\\0' + data).hexdigest()}\n\npeer = json.loads(PEER.read_text())\ncase = Path(tempfile.mkdtemp(prefix='actual_source05_', dir=ROOT_DIR))\nshutil.copytree(Path(peer['local_fixture_root']) / 'checked_missing_ok.git', case / 'evidence.git')\nos.environ['GIT_ALLOW_PROTOCOL'] = 'file'\nselected = {'ident', 'clean_environment', 'redact_transport', 'git_environment', 'local_git', 'metadata_commit'}\nparsed = ast.parse(SOURCE.read_text())\nnodes = [n for n in parsed.body if isinstance(n, ast.FunctionDef) and n.name in selected]\nassert len(nodes) == len(selected)\nscope = {'os': os, 'Path': Path, 're': re, 'hashlib': hashlib, 'base64': base64,\n         'subprocess': subprocess, 'time': time, 'ROOT': case, 'PREFIX': 'owned',\n         'TOKEN': 'invalid-local-fixture-token', 'GIT_METADATA_DEADLINE': None}\nexec(compile(ast.Module(body=nodes, type_ignores=[]), str(SOURCE), 'exec'), scope)\ngit = scope['local_git']\nparent = git(['rev-parse', 'FETCH_HEAD'])\ninherited = [peer['cases'][1]['parent_map'][p]['oid'] for p in ['outside/link', 'outside/stable']]\n\ndef local_objects():\n    return {line.split()[0] for line in git(['cat-file', '--batch-all-objects', '--batch-check=%(objectname) %(objecttype)']).splitlines()}\n\nbefore = local_objects()\nassert all(oid not in before for oid in inherited)\nchanges = [('owned/state.json', b'source05 updated state\\n'),\n           ('owned/nested/receipt\\nline.json', b'exact bytes\\nsecond line\\n')]\nstarted = time.monotonic()\ncommit, tree = scope['metadata_commit'](parent, changes, 'Exercise selected Source05 functions')\nelapsed = time.monotonic() - started\nafter = local_objects()\nassert all(oid not in after for oid in inherited)\nfor path, data in changes:\n    oid = identity(data)['git_blob']\n    assert git(['cat-file', 'blob', oid], binary=True) == data\nassert git(['rev-parse', commit + '^']) == parent\nassert git(['rev-parse', parent + ':outside']) == git(['rev-parse', commit + ':outside'])\nassert scope['GIT_METADATA_DEADLINE'] is None\n\nempty = git(['mktree', '-z'], data=b'')\nroot_entries = git(['ls-tree', '-z', parent], binary=True)\nempty_tree = git(['mktree', '-z', '--missing'],\n                 data=root_entries + b'040000 tree ' + empty.encode() + b'\\tuntouched-empty\\0')\nempty_parent = git(['commit-tree', empty_tree, '-p', parent], data=b'Local empty-directory fixture\\n')\nguard_error = None\ntry:\n    scope['metadata_commit'](empty_parent, [('owned/second.json', b'guard test\\n')], 'Must reject dropped inherited empty tree')\nexcept RuntimeError as exc:\n    guard_error = str(exc)\nassert guard_error == 'Untouched inherited directory identity changed', guard_error\nassert scope['GIT_METADATA_DEADLINE'] is None\nassert all(oid not in local_objects() for oid in inherited)\nrecord = {'schema': 'FFBA_ROOT361_SOURCE05_ACTUAL_FUNCTION_GIT_TEST_V1',\n          'status': 'PASS', 'source': identity(SOURCE.read_bytes()),\n          'executed_functions': sorted(selected), 'git_version': git(['--version']),\n          'positive': {'elapsed_seconds': elapsed, 'commit': commit, 'tree': tree,\n                       'new_blob_byte_readbacks': 2, 'unchanged_inherited_subtree_exact': True,\n                       'inherited_blobs_still_absent': True, 'literal_newline_path_retained': True,\n                       'parent_exact': True, 'deadline_restored': True},\n          'negative_empty_tree': {'error': guard_error, 'commit_not_returned': True,\n                                  'deadline_restored': True},\n          'network_protocols_allowed': ['file'], 'external_network_calls': 0,\n          'P196_source_invocations': 0, 'project_repository_ref_actions': 0,\n          'original_peer_fixture_reused': str(PEER), 'fixture_directory': str(case)}\noutput = ROOT_DIR / 'source05_actual_git_test.json'\noutput.write_text(json.dumps(record, indent=2) + '\\n')\nprint(json.dumps(record, indent=2))\n",
+      "identity": {
+        "bytes": 4402,
+        "git_blob": "c3dd7ea7e7a71583d1c40ed6165f087b88ec587c",
+        "sha256": "244e881ff973bd890d929e56ff70c9dd4117fa03a4a101251c1457c25cfb8cc5"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/Root361GitRepair/source05_actual_git_test.py"
+    },
+    "standalone_remote_publication_not_asserted": true
+  },
+  "schema": "FFBA_ROOT361_GIT_PUBLICATION_REPAIR05_INDEPENDENT_COMPACT_PEER_V1",
+  "status": "PASS_EXACT_SOURCE05_DELTA_REVIEW_NO_NEW_HOSTED_EXECUTION",
+  "subject": {
+    "bytes": 80078,
+    "git_blob": "0de99fa6ae9c5d8bceb3470e862d151aadf1754d",
+    "sha256": "efbe755ee3a0b2b66db9138d961657ad6514808f43d6e4d0852bbf8cd9a9070e"
+  },
+  "subject_full_remote_readback": true,
+  "unresolved_findings": 0
+}
