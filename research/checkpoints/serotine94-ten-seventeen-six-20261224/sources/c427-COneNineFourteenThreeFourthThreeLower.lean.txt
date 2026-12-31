@@ -1,0 +1,198 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFourteenThreeIncoming
+import P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+An actual [14,3,4,3] row has fifth coefficient at least six.
+The proof keeps the original three-row incoming history and uses its
+nongrowing low/high ports before the SAME growing predecessor.
+No fifth-value or additional age premise is imposed.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineFourteenThreeIncoming
+
+namespace Direct196Nongrowth.COneNineFourteenThreeFourthThreeLower
+
+macro "fourteenThreeLowerCells[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+macro "fourteenThreeLowerCommon[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  let scope := `Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem ten_after_eight_delayed_positive
+    (X C H J : Nat) (_xBound : X≤18)
+    (cBit : C<2) (hBit : H<2) (_jBit : J<2)
+    (_high : H=(X+J)/10)
+    (_emission : 10=(X+C)%10+(8+9*C+H)%10) :
+    1≤(X+J)%10 := by
+  rcases fourteenThreeLowerCells[bit_cases_lt] C cBit with c0 | c1 <;>
+    rcases fourteenThreeLowerCells[bit_cases_lt] H hBit with h0 | h1 <;>
+    omega
+
+private theorem low_one_zero_output_lower
+    (X H Y : Nat) (_positive : 1≤X)
+    (_high : 0=(X+H)/10)
+    (_emission : Y=(X+1)%10+(X+H)%10) : 3≤Y := by
+  by_cases small : X<9
+  · omega
+  · omega
+
+private theorem low_zero_zero_output_lower
+    (X H Y : Nat) (_lower : 3≤X)
+    (_high : 0=(X+H)/10)
+    (_emission : Y=X%10+(X+H)%10) : 6≤Y := by
+  omega
+
+theorem supplied_fourteen_three_fourth_three_lower
+    (t L K : Nat) (d e : Nat → Nat)
+    (data : FourteenThreeIncomingSource t L 0 K d e)
+    (fourth : columnSum d L 3=3) :
+    FourteenThreeIncomingSource t L 0 K d e ∧ 6≤columnSum d L 4 := by
+  refine ⟨data,?_⟩
+  rcases data with
+    ⟨_,fitK,_,adE,edgeE,modeE,portsE,
+      f,N,_,fitN,_,adF,edgeF,modeF,portsF,
+      g,W,_,fitW,_,adG,edgeG,modeG,portsG⟩
+  rcases portsE with ⟨_,_,_,lowThreeE,_,_,farThreeE⟩
+  rcases portsF with ⟨_,_,_,lowThreeF,_,_,farThreeF⟩
+  have eFourth : columnSum e K 3=1 ∧
+      carry (columnSum e K) (K-4)=0 ∧ carry (columnSum e K) 4=0 :=
+    fourteenThreeLowerCommon[ng_at]
+      (columnSum e K) (columnSum d L) K L 3 3 1 0
+      adE edgeE (Nat.lt_of_lt_of_le (by decide : 3<7) fitK)
+      modeE fourth lowThreeE farThreeE
+      (by decide) (by decide) (by decide)
+  have fFourth : columnSum f N 3=10 ∧
+      carry (columnSum f N) (N-4)=0 ∧ carry (columnSum f N) 4=1 :=
+    fourteenThreeLowerCommon[ng_at]
+      (columnSum f N) (columnSum e K) N K 3 1 1 1
+      adF edgeF (Nat.lt_of_lt_of_le (by decide : 3<7) fitN)
+      modeF eFourth.1 lowThreeF farThreeF
+      (by decide) (by decide) (by decide)
+  have positiveFifthF : 1≤columnSum f N 4 := by
+    rcases portsG with zero | one
+    · rcases zero with
+        ⟨_,A,C,H,_aBit,cBit,hBit,frontG,_,_,lowThreeG,_,_,farThreeG⟩
+      have thirdG : columnSum g W 2=8+9*C :=
+        congrArg (fun xs : List Nat => xs.getD 2 0) frontG
+      have farFourBit : carry (columnSum g W) (W-4)<2 :=
+        Nat.lt_succ_of_le
+          (carry_bounded (columnSum g W) W adG.2.2.1 (W-4)
+            (Nat.sub_le W 4))
+      have highThird :
+          H=(columnSum g W 3+carry (columnSum g W) (W-4))/10 := by
+        have cell :
+            carry (columnSum g W) (W-3)=
+              (columnSum g W 3+carry (columnSum g W) (W-4))/10 :=
+          fourteenThreeLowerCells[reflected_cell] (columnSum g W) W 3 adG
+            (Nat.lt_of_lt_of_le (by decide : 3<6) fitW)
+        rw [farThreeG] at cell
+        exact cell
+      have emittedFourth :
+          10=(columnSum g W 3+C)%10+(8+9*C+H)%10 := by
+        have cell :
+            columnSum f N 3=(columnSum g W 3+carry (columnSum g W) 3)%10+
+              (columnSum g W 2+carry (columnSum g W) (W-3))%10 :=
+          fourteenThreeLowerCells[g_cell]
+            (columnSum g W) (columnSum f N) W N 3 adG edgeG (by decide)
+            (Nat.lt_of_lt_of_le (by decide : 3<6) fitW) modeG
+        rw [fFourth.1,lowThreeG,thirdG,farThreeG] at cell
+        exact cell
+      have delayedPositive :=
+        ten_after_eight_delayed_positive
+          (columnSum g W 3) C H (carry (columnSum g W) (W-4))
+          (adG.2.2.1 3 (Nat.lt_of_lt_of_le (by decide : 3<6) fitW))
+          cBit hBit farFourBit highThird emittedFourth
+      have emittedFifth :
+          columnSum f N 4=
+            (columnSum g W 4+carry (columnSum g W) 4)%10+
+              (columnSum g W 3+carry (columnSum g W) (W-4))%10 :=
+        fourteenThreeLowerCells[g_cell]
+          (columnSum g W) (columnSum f N) W N 4 adG edgeG (by decide)
+          (Nat.lt_of_lt_of_le (by decide : 4<6) fitW) modeG
+      calc
+        1≤(columnSum g W 3+carry (columnSum g W) (W-4))%10 :=
+          delayedPositive
+        _≤(columnSum g W 4+carry (columnSum g W) 4)%10+
+            (columnSum g W 3+carry (columnSum g W) (W-4))%10 :=
+          Nat.le_add_left _ _
+        _=columnSum f N 4 := emittedFifth.symm
+    · exact False.elim (Nat.zero_ne_one one.1)
+  have highFifthF :
+      0=(columnSum f N 4+carry (columnSum f N) (N-5))/10 := by
+    have cell :
+        carry (columnSum f N) (N-4)=
+          (columnSum f N 4+carry (columnSum f N) (N-5))/10 :=
+      fourteenThreeLowerCells[reflected_cell] (columnSum f N) N 4 adF
+        (Nat.lt_of_lt_of_le (by decide : 4<7) fitN)
+    rw [fFourth.2.1] at cell
+    exact cell
+  have emittedFifthF :
+      columnSum e K 4=(columnSum f N 4+1)%10+
+        (columnSum f N 4+carry (columnSum f N) (N-5))%10 := by
+    have cell :
+        columnSum e K 4=(columnSum f N 4+carry (columnSum f N) 4)%10+
+          (columnSum f N 4+carry (columnSum f N) (N-5))%10 :=
+      fourteenThreeLowerCells[ng_cell]
+        (columnSum f N) (columnSum e K) N K 4 adF edgeF
+        (Nat.lt_of_lt_of_le (by decide : 4<7) fitN) modeF
+    rw [fFourth.2.2] at cell
+    exact cell
+  have lowerFifthE : 3≤columnSum e K 4 :=
+    low_one_zero_output_lower
+      (columnSum f N 4) (carry (columnSum f N) (N-5)) (columnSum e K 4)
+      positiveFifthF highFifthF emittedFifthF
+  have highFifthE :
+      0=(columnSum e K 4+carry (columnSum e K) (K-5))/10 := by
+    have cell :
+        carry (columnSum e K) (K-4)=
+          (columnSum e K 4+carry (columnSum e K) (K-5))/10 :=
+      fourteenThreeLowerCells[reflected_cell] (columnSum e K) K 4 adE
+        (Nat.lt_of_lt_of_le (by decide : 4<7) fitK)
+    rw [eFourth.2.1] at cell
+    exact cell
+  have emittedFifthE :
+      columnSum d L 4=columnSum e K 4%10+
+        (columnSum e K 4+carry (columnSum e K) (K-5))%10 := by
+    have cell :
+        columnSum d L 4=(columnSum e K 4+carry (columnSum e K) 4)%10+
+          (columnSum e K 4+carry (columnSum e K) (K-5))%10 :=
+      fourteenThreeLowerCells[ng_cell]
+        (columnSum e K) (columnSum d L) K L 4 adE edgeE
+        (Nat.lt_of_lt_of_le (by decide : 4<7) fitK) modeE
+    rw [eFourth.2.2,Nat.add_zero] at cell
+    exact cell
+  exact low_zero_zero_output_lower
+    (columnSum e K 4) (carry (columnSum e K) (K-5)) (columnSum d L 4)
+    lowerFifthE highFifthE emittedFifthE
+
+theorem actual_fourteen_three_four_three_fifth_lower
+    (t L : Nat) (d : Nat → Nat)
+    (fit : 7≤L) (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 4=[14,3,4,3]) :
+    6≤columnSum d L 4 := by
+  have d0 : columnSum d L 0=14 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have d1 : columnSum d L 1=3 :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have d2 : columnSum d L 2=4 :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have d3 : columnSum d L 3=3 :=
+    congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have firstThree : wordPrefix (columnSum d L) 3=[14,3,4+9*0] := by
+    change [columnSum d L 0,columnSum d L 1,columnSum d L 2]=_
+    rw [d0,d1,d2]
+  obtain ⟨e,K,data⟩ :=
+    actual_fourteen_three_incoming_history t L 0 d fit (by decide) can firstThree
+  exact (supplied_fourteen_three_fourth_three_lower t L K d e data d3).2
+
+end Direct196Nongrowth.COneNineFourteenThreeFourthThreeLower

@@ -1,0 +1,113 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineTenSixteenFourteenFifthHistory
+import P196.Direct196Nongrowth.COneNineFourteenThreeThirteenExclusion
+import P196.Direct196Nongrowth.COneNineFourteenThreeFourthThreeLower
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Refine the SAME stored older row in the M1 A=1 fifth-column history.
+The whole parent source and its two M clauses remain external and unchanged.
+The third coefficient is4, and fourth3 forces the fifth to12 in the F=1 arm.
+The existing actual14/3 incoming history is retained on the identical row.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection
+  Direct196Nongrowth.COneNineFiveEightSevenGrowing
+  Direct196Nongrowth.COneNineTenSixteenFourteenFifthHistory
+  Direct196Nongrowth.COneNineFourteenThreeIncoming
+  Direct196Nongrowth.COneNineFourteenThreeThirteenExclusion
+  Direct196Nongrowth.COneNineFourteenThreeFourthThreeLower
+
+namespace Direct196Nongrowth.COneNineTenSixteenFourteenFifthRestriction
+
+def RefinedEarlierFifthProfile (F : Nat) (q : Nat → Nat) : Prop :=
+  (F=0 ∧ wordPrefix q 5=[14,3,4,12,9]) ∨
+  (F=1 ∧ ∃ C D : Nat, C<2 ∧ D<2 ∧ 1≤C+D ∧
+    wordPrefix q 5=[14,3,4,3+9*C,3+9*D])
+
+def RefinedFifthSource
+    (t L F K : Nat) (d e : Nat → Nat) : Prop :=
+  TenSixteenFourteenFifthSource t L F K d e ∧
+  ∃ (v : Nat → Nat) (J : Nat),
+    FiveEightSevenGrowingSource (t-1) K J e v ∧ 9≤J ∧
+    EarlierFifthProfile F (columnSum v J) ∧
+    FourteenThreeIncomingHistory (t-1-1) J 0 v ∧
+    RefinedEarlierFifthProfile F (columnSum v J)
+
+def RefinedFifthHistory (t L F : Nat) (d : Nat → Nat) : Prop :=
+  ∃ (e : Nat → Nat) (K : Nat), RefinedFifthSource t L F K d e
+
+theorem actual_earlier_fifth_restriction
+    (t L F : Nat) (d : Nat → Nat)
+    (fit : 7≤L) (can : Canonical (orbit 196 t) d L)
+    (profile : EarlierFifthProfile F (columnSum d L)) :
+    FourteenThreeIncomingHistory t L 0 d ∧
+    RefinedEarlierFifthProfile F (columnSum d L) := by
+  rcases profile with ⟨zeroF,B,bBit,front⟩ |
+    ⟨oneF,B,C,D,bBit,cBit,dBit,front⟩
+  · have firstThree : wordPrefix (columnSum d L) 3=[14,3,4+9*B] :=
+      congrArg (fun xs : List Nat => xs.take 3) front
+    have selected := actual_fourteen_three_zero_bit t L B d fit bBit can firstThree
+    have zeroB : B=0 := selected.2
+    have incoming : FourteenThreeIncomingHistory t L 0 d := by
+      simpa only [zeroB] using selected.1
+    have chosen : wordPrefix (columnSum d L) 5=[14,3,4,12,9] := by
+      simpa only [zeroB] using front
+    exact ⟨incoming,Or.inl ⟨zeroF,chosen⟩⟩
+  · have firstThree : wordPrefix (columnSum d L) 3=[14,3,4+9*B] :=
+      congrArg (fun xs : List Nat => xs.take 3) front
+    have selected := actual_fourteen_three_zero_bit t L B d fit bBit can firstThree
+    have zeroB : B=0 := selected.2
+    have incoming : FourteenThreeIncomingHistory t L 0 d := by
+      simpa only [zeroB] using selected.1
+    have chosen : wordPrefix (columnSum d L) 5=[14,3,4,3+9*C,3+9*D] := by
+      simpa only [zeroB] using front
+    have nonzero : 1≤C+D := by
+      by_cases zeroC : C=0
+      · have fourth : columnSum d L 3=3 := by
+          have cell : columnSum d L 3=3+9*C :=
+            congrArg (fun xs : List Nat => xs.getD 3 0) chosen
+          simpa only [zeroC] using cell
+        obtain ⟨p,N,data⟩ := incoming
+        have lower :=
+          (supplied_fourteen_three_fourth_three_lower t L N d p data fourth).2
+        have positiveD : 1≤D := by
+          by_cases zeroD : D=0
+          · have fifth : columnSum d L 4=3 := by
+              have cell : columnSum d L 4=3+9*D :=
+                congrArg (fun xs : List Nat => xs.getD 4 0) chosen
+              simpa only [zeroD] using cell
+            have impossible : 6≤3 := by
+              simpa only [fifth] using lower
+            exact False.elim ((by decide : ¬ 6≤3) impossible)
+          · exact Nat.pos_of_ne_zero zeroD
+        exact Nat.le_trans positiveD (Nat.le_add_left D C)
+      · exact Nat.le_trans (Nat.pos_of_ne_zero zeroC) (Nat.le_add_right C D)
+    exact ⟨incoming,Or.inr ⟨oneF,C,D,cBit,dBit,nonzero,chosen⟩⟩
+
+theorem supplied_ten_sixteen_fourteen_refined_fifth
+    (t L F K : Nat) (d e : Nat → Nat)
+    (data : TenSixteenFourteenFifthSource t L F K d e) :
+    RefinedFifthSource t L F K d e := by
+  have retained := data
+  rcases data with
+    ⟨_canE,_wideE,_widthE,_adE,_edgeE,_modeE,_frontE,
+      v,J,older,wideV,profile⟩
+  have refined := actual_earlier_fifth_restriction (t-1-1) J F v
+    (Nat.le_trans (by decide : 7≤9) wideV) older.1 profile
+  exact ⟨retained,v,J,older,wideV,profile,refined.1,refined.2⟩
+
+theorem actual_ten_sixteen_fourteen_refined_fifth_history
+    (t L F : Nat) (d : Nat → Nat)
+    (fit : 10≤L) (fBit : F<2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5=[10,16,14,14,4+9*F]) :
+    RefinedFifthHistory t L F d := by
+  obtain ⟨e,K,data⟩ :=
+    actual_ten_sixteen_fourteen_fifth_history t L F d fit fBit can front
+  exact ⟨e,K,supplied_ten_sixteen_fourteen_refined_fifth t L F K d e data⟩
+
+end Direct196Nongrowth.COneNineTenSixteenFourteenFifthRestriction
