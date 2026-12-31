@@ -1,0 +1,3 @@
+# SAME R129 to51215149 return
+
+SOURCE_ONLY_UNCOMPILED. Accepted COne supplies the same e/f/g, original maps, widths and ports. One actual nongrowing h is attached. Six saved forward traces and the existing fifth>=5 bound force fifth9 and reflected fifth carries(0,0,1,1). Terminal: time t-4, width L-1>=9, prefix[5,12,15,14,9]. The entire original history has an explicit forgetting theorem. Accepted proofs were not reexecuted; historical source comments remain unchanged. The exact source is bound to its original three-PASS receipt. M193 retains the separate terminal99-word forest. Compilation, kernel checking and independent peer are pending. No new inverse, forward search, host/native or live-ref action.
