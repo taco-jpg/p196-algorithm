@@ -82,7 +82,8 @@ theorem supplied_lower_third_sixth
           (t-1) K e history.1 head)
     · exact good
   have small : Y≤3 := by
-    by_contra hn
+    apply Classical.byContradiction
+    intro hn
     have hy : Y=4 := by omega
     simp [lowerThirdGrowingRows,hy] at growing
   have heads : ∀ s∈lowerThirdGrowingRows Y, s.getD 0 0=9 := by
@@ -99,7 +100,8 @@ theorem supplied_lower_third_sixth
   have inner := DecimalDigits.carry_bounded (columnSum e K) K
     ad.2.2.1 (K-1) (by omega)
   have overflow : DecimalDigits.carry (columnSum e K) K=1 := by
-    by_contra hn
+    apply Classical.byContradiction
+    intro hn
     have zero : DecimalDigits.carry (columnSum e K) K=0 := by omega
     have emission := folded_emission_no_overflow (columnSum e K) K 0
       (by omega) ad.2.2.2.1 zero
