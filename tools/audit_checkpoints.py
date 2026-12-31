@@ -3014,7 +3014,8 @@ def _run_snapshot(verify_generated=False, *, inventory=None, selected_manifests=
         from audit_earlier100_provider_custody import inspect as inspect_earlier100_provider_custody
         from audit_current_mask_checkpoint import inspect as inspect_current_mask_checkpoint
         from audit_original_native_manifests import inspect as inspect_original_native_manifests
-        from audit_fixed_original_manifests import inspect as inspect_fixed_original_manifests
+        from audit_fixed_interval_manifests import inspect as inspect_fixed_interval_manifests
+from audit_fixed_original_manifests import inspect as inspect_fixed_original_manifests
         from git_evidence_reuse import inspect as inspect_git_evidence_reuse
         from git_snapshot_reuse import inspect as inspect_git_snapshot_reuse
         extra = (inspect_git_snapshot_reuse(name, value, rows, root=ROOT)
@@ -3028,7 +3029,8 @@ def _run_snapshot(verify_generated=False, *, inventory=None, selected_manifests=
                  or inspect_earlier100_provider_custody(name, value, rows, root=ROOT)
                  or inspect_current_mask_checkpoint(name, value, rows, check=check, root=ROOT)
                  or inspect_original_native_manifests(name, value, rows, check=check, root=ROOT)
-                 or inspect_fixed_original_manifests(name, value, rows, root=ROOT, validator_role=validator_role)
+                 or inspect_fixed_interval_manifests(name, value, rows, root=ROOT, validator_role=validator_role)
+        or inspect_fixed_original_manifests(name, value, rows, root=ROOT, validator_role=validator_role)
                  or inspect_r627_checkpoint(name, value, rows, root=ROOT, validator_role=validator_role)
                  or inspect_a85_checkpoint(name, value, rows, root=ROOT, validator_role=validator_role)
                  or inspect_legacy_named_checkpoint(name, value, check, rows, validator_role=validator_role)
