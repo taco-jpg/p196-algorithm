@@ -1,0 +1,472 @@
+import Lean
+import P196.Actual196NongrowthAdjacency.H59994LowerPZeroAOneThreeNongrowingHistory
+import P196.Actual196BSecondNongrowingRootOneLowFourStepMode
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Only the SAME n=j=1 terminal of the supplied three-NG profile100 history is
+extended. The offset-nine physical contract is reused twice from the exact
+accepted FixedSourceNext source. Both neutral-nine and eighteen cases remain.
+No inverse or forward table is evaluated. -/
+namespace P196.Actual196NongrowthAdjacency.H59994LowerPZeroAOneGrowingNeutralHistory
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumn SevenColumnProjection OverflowCarryNormalization
+open Actual196TwoFourteenOuterDescent Actual196TwoFourteenOuterOneZero
+open Actual196BSecondNongrowingRootOneGrowingRestriction
+open Actual196BSecondNongrowingRootOneLowFourStepMode
+open P196.Actual196NongrowthAdjacency.H59994LowerFiveFamilyFifthHistory
+open P196.Actual196NongrowthAdjacency.H59994LowerPZeroTerminalRestriction
+open P196.Actual196NongrowthAdjacency.H59994LowerPZeroAOneIncomingHistory
+open P196.Actual196NongrowthAdjacency.H59994LowerPZeroAOneThreeNongrowingHistory
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+macro "aoneNeutralFixedPrivate[" n:ident "]" : term => do
+  let supplier := `P196.Actual196TwoFourteenOuterOneZeroFixedSourceNext
+  let declaration := `Actual196TwoFourteenOuterOneZero ++ n.getId
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier declaration)).raw⟩
+
+macro "aoneNeutralGapPrivate[" n:ident "]" : term => do
+  let supplier := `P196.Direct196Overflow.ZeroGapASecondActual
+  let declaration := `Direct196Overflow.ZeroGapASecondActual ++ n.getId
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore supplier declaration)).raw⟩
+
+private theorem bit_cases (n : Nat) (bound : n<2) : n=0 ∨ n=1 := by
+  omega
+
+private theorem initial_two_physical_balances
+    (q : Nat → Nat) (K : Nat) (ad : Admissible K q) (room : 4≤K)
+    (mode : DecimalDigits.carry q K=1) (zero : q 0=10)
+    (out1 : nextColumns q K 1=6) (out2 : nextColumns q K 2=12) :
+    ∃ a b, a<2 ∧ b<2 ∧ q 1=5+9*a ∧ q 2=7+9*b ∧
+      DecimalDigits.carry q 1=1 ∧ DecimalDigits.carry q 2=a ∧
+      DecimalDigits.carry q 3=b ∧ DecimalDigits.carry q (K-1)=a ∧
+      DecimalDigits.carry q (K-2)=b := by
+  let a := DecimalDigits.carry q (K-1)
+  let b := DecimalDigits.carry q (K-2)
+  have abit : a<2 := by
+    have bounded := DecimalDigits.carry_bounded q K ad.2.2.1 (K-1) (by omega)
+    change a≤1 at bounded
+    omega
+  have bbit : b<2 := by
+    have bounded := DecimalDigits.carry_bounded q K ad.2.2.1 (K-2) (by omega)
+    change b≤1 at bounded
+    omega
+  have low1 : DecimalDigits.carry q 1=1 := by
+    change (q 0+0)/10=1
+    rw [zero] <;> decide
+  have highBefore1 : DecimalDigits.carry q (K-1+1)=1 := by
+    rw [show K-1+1=K by omega]
+    exact mode
+  have first :=
+    Actual196FourteenSourceNineReturnSlice.growing_actual_interior_balance
+      q K 1 1 5 1 ad (by decide) (by omega) mode
+      (by decide) (by decide) (by decide) zero low1 highBefore1 out1
+  change q 1=5+9*a ∧ DecimalDigits.carry q 2=a at first
+  have highBefore2 : DecimalDigits.carry q (K-2+1)=a := by
+    rw [show K-2+1=K-1 by omega]
+  have second :=
+    Actual196FourteenSourceNineReturnSlice.growing_actual_interior_balance
+      q K 2 5 7 a ad (by decide) (by omega) mode
+      (by decide) (by decide) abit first.1 first.2 highBefore2 out2
+  change q 2=7+9*b ∧ DecimalDigits.carry q 3=b at second
+  exact ⟨a,b,abit,bbit,first.1,second.1,low1,first.2,second.2,rfl,rfl⟩
+
+def SixthCases (c u m F X : Nat) : Prop :=
+  (c=0 ∧ u=0 ∧ 7≤F ∧ F≤9 ∧ X=F+9 ∧ (F=9 → m=0)) ∨
+  (c=1 ∧ u=0 ∧ 7≤F ∧ F≤8 ∧ X=F+9) ∨
+  (c=1 ∧ u=1 ∧ 16≤F ∧ F≤18 ∧ X=F)
+
+private theorem large_sixth_cases
+    (c u m F X : Nat) (cbit : c<2) (ubit : u<2) (mbit : m<2)
+    (order : u≤c) (sourceBound : F<19) (reverse : (F+m)/10=u)
+    (image : X=(F+c)%10+(9+9*c+u)%10) (large : 16≤X) :
+    SixthCases c u m F X ∧ (F+c)/10=u := by
+  rcases bit_cases c cbit with rfl | rfl
+  · have uZero : u=0 := by omega
+    rcases uZero with rfl
+    have small : F<10 := by omega
+    change X=F%10+9 at image
+    rw [Nat.mod_eq_of_lt small] at image
+    refine ⟨Or.inl ⟨rfl,rfl,by omega,by omega,image,?_⟩,?_⟩
+    · intro nine
+      omega
+    · omega
+  · rcases bit_cases u ubit with rfl | rfl
+    · have small : F<10 := by omega
+      change X=(F+1)%10+8 at image
+      have plusSmall : F+1<10 := by omega
+      rw [Nat.mod_eq_of_lt plusSmall] at image
+      refine ⟨Or.inr (Or.inl ⟨rfl,rfl,by omega,by omega,by omega⟩),?_⟩
+      omega
+    · change X=(F+1)%10+9 at image
+      have big : 10≤F := by omega
+      have flat : (F+1)%10+9=F := by omega
+      have same : X=F := image.trans flat
+      refine ⟨Or.inr (Or.inr ⟨rfl,rfl,by omega,by omega,same⟩),?_⟩
+      omega
+
+private theorem ng_high_one_bounds
+    (V X m : Nat) (mbit : m<2)
+    (reverse : (V+m)/10=1)
+    (image : X=(V+1)%10+(V+m)%10) :
+    (9≤X → 14≤V) ∧ (14≤X → 16≤V) := by
+  constructor <;> intro lower <;> omega
+
+def GrowingHistory (t W : Nat) (d : Nat → Nat) : Prop :=
+  Canonical (orbit 196 t) d W ∧
+  wordPrefix (columnSum d W) 5=[1,6,12,16,18] ∧ 7≤W ∧
+  ∃ e K a b c u m,
+    PreviousColumnRow t W d e K 1 ∧ K+1=W ∧ 6≤K ∧
+    a<2 ∧ b<2 ∧ c<2 ∧ u<2 ∧ m<2 ∧ b≤c ∧ u≤c ∧
+    wordPrefix (columnSum e K) 5=[10,5+9*a,7+9*b,9+9*c,9+9*c] ∧
+    DecimalDigits.carry (columnSum e K) 1=1 ∧
+    DecimalDigits.carry (columnSum e K) 2=a ∧
+    DecimalDigits.carry (columnSum e K) 3=b ∧
+    DecimalDigits.carry (columnSum e K) 4=c ∧
+    DecimalDigits.carry (columnSum e K) 5=c ∧
+    DecimalDigits.carry (columnSum e K) (K-1)=a ∧
+    DecimalDigits.carry (columnSum e K) (K-2)=b ∧
+    DecimalDigits.carry (columnSum e K) (K-3)=c ∧
+    DecimalDigits.carry (columnSum e K) (K-4)=c ∧
+    DecimalDigits.carry (columnSum e K) (K-5)=u ∧
+    DecimalDigits.carry (columnSum e K) (K-6)=m ∧
+    (columnSum e K 5+m)/10=u ∧
+    columnSum d W 5=(columnSum e K 5+c)%10+(9+9*c+u)%10 ∧
+    (c=0 → b=0 ∧ u=0 ∧ columnSum d W 5=columnSum e K 5+9 ∧
+      columnSum e K 5≤9) ∧
+    (16≤columnSum d W 5 →
+      SixthCases c u m (columnSum e K 5) (columnSum d W 5) ∧
+      DecimalDigits.carry (columnSum e K) 6=u)
+
+theorem actual_one_six_twelve_sixteen_eighteen_growing
+    (t W : Nat) (d : Nat → Nat) (room : 5≤W)
+    (can : Canonical (orbit 196 t) d W)
+    (word : wordPrefix (columnSum d W) 5=[1,6,12,16,18]) :
+    GrowingHistory t W d := by
+  have ad := canonical_admissible _ _ _ can
+  have d0 := congrArg (fun xs : List Nat => xs.getD 0 0) word
+  have d1 := congrArg (fun xs : List Nat => xs.getD 1 0) word
+  have d2 := congrArg (fun xs : List Nat => xs.getD 2 0) word
+  have d3 := congrArg (fun xs : List Nat => xs.getD 3 0) word
+  have d4 := congrArg (fun xs : List Nat => xs.getD 4 0) word
+  change columnSum d W 0=1 at d0
+  change columnSum d W 1=6 at d1
+  change columnSum d W 2=12 at d2
+  change columnSum d W 3=16 at d3
+  change columnSum d W 4=18 at d4
+  have room7 : 7≤W := by
+    apply Nat.le_of_not_lt
+    intro small
+    have widths : W=5 ∨ W=6 := by omega
+    rcases widths with five | six
+    · have reflected := ad.2.2.2.1 0 (by omega)
+      rw [show W-1-0=4 by omega,d0,d4] at reflected
+      omega
+    · have reflected := ad.2.2.2.1 1 (by omega)
+      rw [show W-1-1=4 by omega,d1,d4] at reflected
+      omega
+  have positive := Actual196FourteenSourceEighteenZeroReturn.actual_width_four_positive
+    t W d (by omega) can
+  obtain ⟨e,K,canE,width,maps,mode⟩ :=
+    actual_head_one_growing_predecessor t W d positive (by omega) can d0
+  let q := columnSum e K
+  have adE : Admissible K q := canonical_admissible _ _ _ canE
+  change nextWidth q K=W at width
+  change DecimalDigits.carry q K=1 at mode
+  have same : K+1=W := by
+    simpa only [nextWidth,mode,Nat.one_ne_zero,if_false] using width
+  have roomK : 6≤K := by omega
+  have four := congrArg (fun xs : List Nat => xs.take 4) word
+  change wordPrefix (columnSum d W) 4=[1,6,12,16] at four
+  have image4 := (aoneNeutralGapPrivate[prefix_congr]
+    (nextColumns q K) (columnSum d W) W 4 (by omega) maps).trans four
+  obtain ⟨head,_tail⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.growing_four_frame
+      1 6 12 16 (by decide) (by decide) q K adE (by omega) mode image4
+  have q0 : q 0=10 := head
+  have out1 : nextColumns q K 1=6 := (maps 1 (by omega)).trans d1
+  have out2 : nextColumns q K 2=12 := (maps 2 (by omega)).trans d2
+  obtain ⟨a,b,abit,bbit,q1,q2,low1,low2,low3,high1,high2⟩ :=
+    initial_two_physical_balances q K adE (by omega) mode q0 out1 out2
+  let c := DecimalDigits.carry q (K-3)
+  let v := DecimalDigits.carry q (K-4)
+  have cbit : c<2 := by
+    have bound := DecimalDigits.carry_bounded q K adE.2.2.1 (K-3) (by omega)
+    change c≤1 at bound
+    omega
+  have vbit : v<2 := by
+    have bound := DecimalDigits.carry_bounded q K adE.2.2.1 (K-4) (by omega)
+    change v≤1 at bound
+    omega
+  have out3 : nextColumns q K 3=7+9 := (maps 3 (by omega)).trans d3
+  have highBefore3 : DecimalDigits.carry q (K-3+1)=b := by
+    rw [show K-3+1=K-2 by omega]
+    exact high2
+  obtain ⟨q3,low4,neutral3⟩ := aoneNeutralFixedPrivate[growing_actual_plus_nine_balance]
+    q K 3 7 b adE (by decide) (by omega) mode bbit q2 low3 highBefore3 out3
+  change q 3=9+9*c at q3
+  change DecimalDigits.carry q 4=c at low4
+  rw [show K-1-3=K-4 by omega] at neutral3
+  change c=0 → b=0 ∧ v=0 at neutral3
+  have out4 : nextColumns q K 4=9+9 := (maps 4 (by omega)).trans d4
+  have highBefore4 : DecimalDigits.carry q (K-4+1)=c := by
+    rw [show K-4+1=K-3 by omega]
+  obtain ⟨q4,low5,neutral4⟩ := aoneNeutralFixedPrivate[growing_actual_plus_nine_balance]
+    q K 4 9 c adE (by decide) (by omega) mode cbit q3 low4 highBefore4 out4
+  change q 4=9+9*v at q4
+  change DecimalDigits.carry q 5=v at low5
+  rw [show K-1-4=K-5 by omega] at neutral4
+  change v=0 → c=0 ∧ DecimalDigits.carry q (K-5)=0 at neutral4
+  have sameFourth : v=c := by
+    by_cases cz : c=0
+    · have vz := (neutral3 cz).2
+      omega
+    · by_cases vz : v=0
+      · have cz := (neutral4 vz).1
+        omega
+      · omega
+  rw [sameFourth] at q4 low5
+  have high4 : DecimalDigits.carry q (K-4)=c := sameFourth
+  have bc : b≤c := by
+    by_cases cz : c=0
+    · have bz := (neutral3 cz).1
+      omega
+    · omega
+  let u := DecimalDigits.carry q (K-5)
+  let m := DecimalDigits.carry q (K-6)
+  have ubit : u<2 := by
+    have bound := DecimalDigits.carry_bounded q K adE.2.2.1 (K-5) (by omega)
+    change u≤1 at bound
+    omega
+  have mbit : m<2 := by
+    have bound := DecimalDigits.carry_bounded q K adE.2.2.1 (K-6) (by omega)
+    change m≤1 at bound
+    omega
+  have uc : u≤c := by
+    by_cases cz : c=0
+    · have vz : v=0 := sameFourth.trans cz
+      have uz := (neutral4 vz).2
+      change u=0 at uz
+      omega
+    · omega
+  have reverse := (folded_carry_transition q K 5 (by omega) adE.2.2.2.1).2
+  rw [show K-1-5=K-6 by omega] at reverse
+  change u=(q 5+m)/10 at reverse
+  have delay4 := folded_delay_update q K 4 (by omega) adE.2.2.2.1
+  rw [show K-1-4=K-5 by omega,q4] at delay4
+  change extended q K (K-5)=(9+9*c+u)%10 at delay4
+  have emit5 := folded_emission_overflow q K 5 (by omega) mode
+  rw [maps 5 (by omega),low5,delay4] at emit5
+  change columnSum d W 5=(q 5+c)%10+(9+9*c+u)%10 at emit5
+  have neutral : c=0 →
+      b=0 ∧ u=0 ∧ columnSum d W 5=q 5+9 ∧ q 5≤9 := by
+    intro cz
+    have bz := (neutral3 cz).1
+    have uz : u=0 := by omega
+    have small : q 5<10 := by omega
+    have image := emit5
+    rw [cz,uz] at image
+    change columnSum d W 5=q 5%10+9 at image
+    rw [Nat.mod_eq_of_lt small] at image
+    exact ⟨bz,uz,image,by omega⟩
+  have large : 16≤columnSum d W 5 →
+      SixthCases c u m (q 5) (columnSum d W 5) ∧
+      DecimalDigits.carry q 6=u := by
+    intro lower
+    obtain ⟨choices,lower6⟩ := large_sixth_cases c u m (q 5) (columnSum d W 5)
+      cbit ubit mbit uc (by have bound := adE.2.2.1 5 (by omega); omega)
+      reverse.symm emit5 lower
+    refine ⟨choices,?_⟩
+    change (q 5+DecimalDigits.carry q 5)/10=u
+    rw [low5]
+    exact lower6
+  have sourceWord : wordPrefix q 5=[10,5+9*a,7+9*b,9+9*c,9+9*c] := by
+    change [q 0,q 1,q 2,q 3,q 4]=_
+    rw [q0,q1,q2,q3,q4]
+  exact ⟨can,word,room7,e,K,a,b,c,u,m,⟨canE,width,maps,mode⟩,same,roomK,
+    abit,bbit,cbit,ubit,mbit,bc,uc,sourceWord,low1,low2,low3,low4,low5,
+    high1,high2,rfl,high4,rfl,rfl,reverse.symm,emit5,neutral,large⟩
+
+#print axioms actual_one_six_twelve_sixteen_eighteen_growing
+
+private theorem quotient_one_lower
+    (V m : Nat) (mbit : m≤1) (reverse : (V+m)/10=1) :
+    9≤V := by
+  omega
+
+private theorem supplied_ng_sixth_bounds
+    (t W : Nat) (d e : Nat → Nat) (K : Nat) (room : 6≤W)
+    (step : PreviousColumnRow t W d e K 0) (same : K=W)
+    (low5 : DecimalDigits.carry (columnSum e K) 5=1)
+    (high5 : DecimalDigits.carry (columnSum e K) (K-5)=1) :
+    (9≤columnSum d W 5 → 14≤columnSum e K 5) ∧
+    (14≤columnSum d W 5 → 16≤columnSum e K 5) := by
+  obtain ⟨can,_width,maps,mode⟩ := step
+  have ad := canonical_admissible _ _ _ can
+  have reverse := (folded_carry_transition (columnSum e K) K 5 (by omega)
+    ad.2.2.2.1).2
+  rw [show K-1-5=K-6 by omega,high5] at reverse
+  have image := folded_emission_no_overflow (columnSum e K) K 5 (by omega)
+    ad.2.2.2.1 mode
+  rw [maps 5 (by omega),show K-1-5=K-6 by omega,low5] at image
+  have bounded := DecimalDigits.carry_bounded (columnSum e K) K ad.2.2.1
+    (K-6) (by omega)
+  exact ng_high_one_bounds (columnSum e K 5) (columnSum d W 5)
+    (DecimalDigits.carry (columnSum e K) (K-6)) (by omega) reverse.symm image
+
+def NOneThreeHistory (t W n : Nat) (d : Nat → Nat) : Prop :=
+  ThreeNongrowingHistory t W n d ∧
+  AOneIncomingHistory t W n d ∧
+  Canonical (orbit 196 t) d W ∧
+  wordPrefix (columnSum d W) 5=[10,13,5,0,9+9*n] ∧ n<2 ∧ 6≤W ∧
+  ∃ e K, PreviousColumnRow t W d e K 0 ∧ K=W ∧
+    NoOverflow [10,13,5,0,9+9*n] (wordPrefix (columnSum e K) 5) 0 0 ∧
+    wordPrefix (columnSum e K) 5=[5,6,12,9,14+4*n] ∧
+    DecimalDigits.carry (columnSum e K) 5=1 ∧
+    DecimalDigits.carry (columnSum e K) (K-5)=n ∧
+    (columnSum e K 5+DecimalDigits.carry (columnSum e K) (K-6))/10=n ∧
+    columnSum d W 5=(columnSum e K 5+1)%10+
+      (columnSum e K 5+DecimalDigits.carry (columnSum e K) (K-6))%10 ∧
+    DecimalDigits.carry (columnSum e K) (K-6)≤1 ∧
+    (n=0 → 0<columnSum d W 5) ∧
+    TwoEarlierHistory (t-1) K n e ∧
+  Canonical (orbit 196 (t-1)) e K ∧
+  wordPrefix (columnSum e K) 5=[5,6,12,9,14+4*n] ∧ n<2 ∧
+  ∃ f J g M j, j<2 ∧ n≤j ∧
+    PreviousColumnRow (t-1) K e f J 0 ∧ J=K ∧
+    NoOverflow [5,6,12,9,14+4*n] (wordPrefix (columnSum f J) 5) 0 0 ∧
+    wordPrefix (columnSum f J) 5=[2,13,5,9+5*j,17-j+2*n] ∧
+    PreviousColumnRow ((t-1)-1) J f g M 0 ∧ M=J ∧
+    NoOverflow [2,13,5,9+5*j,17-j+2*n] (wordPrefix (columnSum g M) 5) 0 0 ∧
+    wordPrefix (columnSum g M) 5=[1,6,12,14+2*j,8+9*j+n] ∧
+    DecimalDigits.carry (columnSum f J) 5=1 ∧
+    DecimalDigits.carry (columnSum f J) (J-5)=j ∧
+    DecimalDigits.carry (columnSum g M) 5=j ∧
+    DecimalDigits.carry (columnSum g M) (M-5)=j ∧
+    (n=1 → 16≤columnSum g M 5 ∧ GrowingHistory (((t-1)-1)-1) M g)
+
+theorem none_three_forget
+    (t W n : Nat) (d : Nat → Nat)
+    (history : NOneThreeHistory t W n d) :
+    ThreeNongrowingHistory t W n d := by
+  exact history.1
+
+#print axioms none_three_forget
+
+theorem refine_supplied_none_three
+    (t W n : Nat) (d : Nat → Nat)
+    (history : ThreeNongrowingHistory t W n d) :
+    NOneThreeHistory t W n d := by
+  have original := history
+  obtain ⟨incoming,can,word,nbit,room,e,K,stepA,sameA,inverseA,wordA,
+    lowA,highA,backA,emitA,bitA,positiveA,earlier⟩ := history
+  have oldEarlier := earlier
+  obtain ⟨canA,wordA2,nbit2,f,J,g,M,j,jbit,order,
+    stepB,sameB,inverseB,wordB,stepC,sameC,inverseC,wordC,
+    lowB,highB,lowC,highC⟩ := earlier
+  have growing : n=1 →
+      16≤columnSum g M 5 ∧ GrowingHistory (((t-1)-1)-1) M g := by
+    intro nOne
+    have jOne : j=1 := by omega
+    have firstLarge : 9≤columnSum e K 5 := quotient_one_lower (columnSum e K 5)
+      (DecimalDigits.carry (columnSum e K) (K-6)) bitA (backA.trans nOne)
+    have highBOne : DecimalDigits.carry (columnSum f J) (J-5)=1 := by
+      rw [highB,jOne]
+    have secondLarge : 14≤columnSum f J 5 :=
+      (supplied_ng_sixth_bounds (t-1) K e f J (by omega)
+        stepB sameB lowB highBOne).1 firstLarge
+    have lowCOne : DecimalDigits.carry (columnSum g M) 5=1 := by
+      rw [lowC,jOne]
+    have highCOne : DecimalDigits.carry (columnSum g M) (M-5)=1 := by
+      rw [highC,jOne]
+    have lastLarge : 16≤columnSum g M 5 :=
+      (supplied_ng_sixth_bounds ((t-1)-1) J f g M (by omega)
+        stepC sameC lowCOne highCOne).2 secondLarge
+    have lastWord : wordPrefix (columnSum g M) 5=[1,6,12,16,18] := by
+      simpa only [nOne,jOne] using wordC
+    exact ⟨lastLarge,actual_one_six_twelve_sixteen_eighteen_growing
+      (((t-1)-1)-1) M g (by omega) stepC.1 lastWord⟩
+  exact ⟨original,incoming,can,word,nbit,room,e,K,stepA,sameA,inverseA,wordA,
+    lowA,highA,backA,emitA,bitA,positiveA,oldEarlier,
+    canA,wordA2,nbit2,f,J,g,M,j,jbit,order,
+    stepB,sameB,inverseB,wordB,stepC,sameC,inverseC,wordC,
+    lowB,highB,lowC,highC,growing⟩
+
+#print axioms refine_supplied_none_three
+
+def PZeroNOneHistory (t L p e : Nat) (d : Nat → Nat) : Prop :=
+  PZeroThreeNongrowingHistory t L p e d ∧
+  PZeroAOneIncomingHistory t L p e d ∧
+  PZeroRestrictedHistory t L p e d ∧
+  SmallFifthHistory t L p e d ∧
+  FiveFamilyActualHistory t L p e d ∧
+  wordPrefix (columnSum d L) 5=[5,1+5*p,18-10*p,4+5*e,10*p] ∧ e=0 ∧
+  p < 2 ∧ e < 2 ∧ (p = 1 → e = 0) ∧
+    wordPrefix (columnSum d L) 4 = [5,1+5*p,18-10*p,4+5*e] ∧ 5 ≤ L ∧
+    ∃ f g h K J M a b c n,
+      Canonical (orbit 196 (t-1)) f K ∧ K = L ∧
+      nextWidth (columnSum f K) K = L ∧
+      (∀ i, i < L → nextColumns (columnSum f K) K i = columnSum d L i) ∧
+      DecimalDigits.carry (columnSum f K) K = 0 ∧
+      NoOverflow [5,1+5*p,18-10*p,4+5*e] (wordPrefix (columnSum f K) 4) 0 0 ∧
+      wordPrefix (columnSum f K) 4 = [2,10+3*p,18-15*p,11+3*e+p] ∧
+      NineSixteenContinuationPorts (columnSum f K) K 0 1 (1-p) 1 1 (1-p) 1 (1-e-p) ∧
+      Canonical (orbit 196 (t-2)) g J ∧ J = K ∧
+      nextWidth (columnSum g J) J = K ∧
+      (∀ i, i < K → nextColumns (columnSum g J) J i = columnSum f K i) ∧
+      DecimalDigits.carry (columnSum g J) J = 0 ∧
+      NoOverflow [2,10+3*p,18-15*p,11+3*e+p] (wordPrefix (columnSum g J) 4) 0 0 ∧
+      wordPrefix (columnSum g J) 4 = [1,5+p,9+2*p,5+2*e+10*p] ∧
+      NineSixteenContinuationPorts (columnSum g J) J 0 0 p p 0 p p (1-e) ∧
+      Canonical (orbit 196 (t-3)) h M ∧ M+1 = J ∧ 4 ≤ M ∧
+      nextWidth (columnSum h M) M = J ∧
+      (∀ i, i < J → nextColumns (columnSum h M) M i = columnSum g J i) ∧
+      DecimalDigits.carry (columnSum h M) M = 1 ∧
+      a < 2 ∧ b < 2 ∧ c < 2 ∧ n < 2 ∧
+      (p = 1 → b ≤ c) ∧ (p = 0 → e = 0 → c = 1 → b = 1) ∧
+      wordPrefix (columnSum h M) 4 = [10,4+p+9*a,5+p+9*b,2*e+9*p+9*c] ∧
+      NineSixteenContinuationPorts (columnSum h M) M 1 a b c a b c n ∧
+      wordPrefix (columnSum f K) 5=[2,10+3*p,18-15*p,11+p,9-5*p] ∧
+      DecimalDigits.carry (columnSum f K) (K-5)=1 ∧
+      wordPrefix (columnSum g J) 5=[1,5+p,9+2*p,5+10*p,9+2*p] ∧
+      DecimalDigits.carry (columnSum g J) (J-5)=1 ∧
+      wordPrefix (columnSum h M) 5=[10,4+p+9*a,5+p+9*b,9*p+9*c,9-7*p+9*n] ∧
+      DecimalDigits.carry (columnSum h M) 5=n ∧
+      M≠8 ∧ (9≤L → 10≤L) ∧ (L=10 → n=1-p) ∧
+      (p=0 → c=0 ∧ a+b≤1) ∧
+      (p=0 → a=1 → AOneIncomingHistory (t-3) M n h) ∧
+      (p=0 → a=1 → ThreeNongrowingHistory (t-3) M n h) ∧
+      (p=0 → a=1 → NOneThreeHistory (t-3) M n h)
+
+theorem pzero_none_forget
+    (t L p e : Nat) (d : Nat → Nat)
+    (history : PZeroNOneHistory t L p e d) :
+    PZeroThreeNongrowingHistory t L p e d := by
+  exact history.1
+
+#print axioms pzero_none_forget
+
+theorem refine_supplied_pzero_none
+    (t L p e : Nat) (d : Nat → Nat)
+    (history : PZeroThreeNongrowingHistory t L p e d) :
+    PZeroNOneHistory t L p e d := by
+  have original := history
+  obtain ⟨incoming,restricted,small,old,word,ezero,pbit,ebit,relation,currentWord,room5,
+    f,g,h,K,J,M,a,b,c,n,canF,KL,widthF,mapF,modeF,inverseF,wordF,portsF,
+    canG,JK,widthG,mapG,modeG,inverseG,wordG,portsG,
+    canH,MJ,roomH,widthH,mapH,modeH,abit,bbit,cbit,nbit,bc,cb,wordH,portsH,
+    fiveF,highF,fiveG,highG,fiveH,lowH,notEight,improve,centerTen,selected,incomingA,earlier⟩ := history
+  have growing : p=0 → a=1 → NOneThreeHistory (t-3) M n h := by
+    intro pZero aOne
+    exact refine_supplied_none_three (t-3) M n h (earlier pZero aOne)
+  exact ⟨original,incoming,restricted,small,old,word,ezero,pbit,ebit,relation,currentWord,room5,
+    f,g,h,K,J,M,a,b,c,n,canF,KL,widthF,mapF,modeF,inverseF,wordF,portsF,
+    canG,JK,widthG,mapG,modeG,inverseG,wordG,portsG,
+    canH,MJ,roomH,widthH,mapH,modeH,abit,bbit,cbit,nbit,bc,cb,wordH,portsH,
+    fiveF,highF,fiveG,highG,fiveH,lowH,notEight,improve,centerTen,selected,incomingA,earlier,growing⟩
+
+#print axioms refine_supplied_pzero_none
+
+end P196.Actual196NongrowthAdjacency.H59994LowerPZeroAOneGrowingNeutralHistory
