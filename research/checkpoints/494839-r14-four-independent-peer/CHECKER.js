@@ -1,0 +1,30 @@
+function checkR14FourBounded(input,P,parse){
+ const checks=[],ck=(id,ok)=>checks.push({id,ok:!!ok}),eq=P.equal,pin=(raw,p)=>{const q=P.textPin(raw);return q.git_blob===p.git_blob&&q.bytes===p.bytes&&q.sha256===p.sha256;};
+ const whole=new Map(input.whole_sources.map(s=>[s.module,s])),contracts=new Map(input.contracts.map(d=>[d.module+"|"+d.qualified_name,d]));
+ for(const s of input.subjects){ck("new.pin."+s.module,pin(s.full_source,s.source));ck("new.imports."+s.module,eq(s.imports,Array.from(s.full_source.matchAll(/^import\s+(\S+)$/gm),m=>m[1])));ck("new.options."+s.module,eq(s.options,Array.from(s.full_source.matchAll(/^set_option\s+.*$/gm),m=>m[0])));ck("new.no_unsafe."+s.module,!/\b(sorry|admit|native_decide|unsafe)\b|^\s*(axiom|constant)\s/m.test(s.full_source));ck("new.audit_order."+s.module,eq(s.audits.map(a=>a.command),Array.from(s.full_source.matchAll(/^#print axioms\s+\S+$/gm),m=>m[0])));for(const d of s.own_declarations){ck("new.body."+d.qualified_name,s.full_source.slice(d.source_start_utf16,d.source_start_utf16+d.full_declaration.length)===d.full_declaration);ck("new.declaration_pin."+d.qualified_name,pin(d.full_declaration,d.declaration_identity));ck("new.source_binding."+d.qualified_name,eq(d.source,s.source));if(d.kind==="theorem"){const m=/\s*:=\s*by\b/.exec(d.full_declaration);ck("new.full_type."+d.qualified_name,!!m&&d.full_declaration.slice(0,m.index).trimEnd()===d.full_type);}}for(const a of s.audits){const d=s.own_declarations.find(d=>d.name===a.name);ck("audit.public."+a.qualified_name,!!d&&d.kind==="theorem"&&d.visibility==="public"&&d.qualified_name===a.qualified_name);}}
+ for(const s of input.whole_sources){ck("parent.source."+s.module,pin(s.full_source,s.source));ck("parent.imports."+s.module,eq(s.imports,Array.from(s.full_source.matchAll(/^import\s+(\S+)$/gm),m=>m[1])));}
+ for(const d of input.contracts){const s=whole.get(d.module);ck("contract.body."+d.qualified_name,!!s&&s.full_source.includes(d.full_declaration));ck("contract.pin."+d.qualified_name,pin(d.full_declaration,d.declaration_identity));ck("contract.source."+d.qualified_name,!!s&&eq(d.source,s.source));ck("contract.type."+d.qualified_name,d.full_declaration.startsWith(d.full_type));}
+ for(const b of input.aliases){const s=whole.get(b.binding_module),t=whole.get(b.target_module);ck("alias.binding."+b.alias,!!s&&s.full_source.includes(b.full_binding)&&eq(s.source,b.binding_source));ck("alias.target."+b.alias,!!t&&t.full_source.includes(b.target_declaration.full_declaration)&&eq(t.source,b.target_source));ck("alias.private."+b.alias,b.target_declaration.visibility==="private"&&b.full_binding.includes("`"+b.target_module)&&b.full_binding.includes("`"+b.target_qualified_name));ck("alias.local."+b.alias,input.subjects[1].full_source.includes(b.local_declaration.full_declaration));}
+ let changed=input.pure_before.raw;for(const [a,b]of input.draft_inverse.parsed.replacements){ck("inverse.forward.single."+a,changed.split(a).length===2);changed=changed.replace(a,b);}ck("inverse.forward",changed===input.subjects[0].full_source);for(const [a,b]of input.draft_inverse.parsed.replacements.slice().reverse())changed=changed.replace(b,a);ck("inverse.reverse",changed===input.pure_before.raw);ck("inverse.before_identity",pin(input.pure_before.raw,input.draft_inverse.parsed.before));ck("inverse.after_identity",eq(input.subjects[0].source,input.draft_inverse.parsed.after));
+ const old=parse(input.pure_before.raw,input.subjects[0].module,input.pure_before.identity,P);
+ for(const d of old.declarations){const n=input.subjects[0].own_declarations.find(x=>x.name===d.name);ck("pure.header."+d.name,!!n&&d.full_type===n.full_type);if(d.name!=="low76_seventh")ck("pure.other_body."+d.name,d.full_declaration===n?.full_declaration);}
+ ck("pure.audits_unchanged",eq(old.audits,input.subjects[0].audits));ck("pure.imports_unchanged",eq(old.imports,input.subjects[0].imports));ck("pure.options_unchanged",eq(old.options,input.subjects[0].options));
+ const g=parse(input.generic_actual.raw,input.subjects[1].module,input.generic_actual.identity,P);
+ for(const d of g.declarations){const n=input.subjects[1].own_declarations.find(x=>x.name===d.name);ck("generic.header."+d.name,!!n&&n.full_type===d.full_type);ck("generic.body."+d.name,!!n&&n.full_declaration===d.full_declaration);}
+ const s=input.subjects[1].full_source,p=input.subjects[0].full_source;
+ ck("trap.accepted1073",input.accepted_trap.status==="ACCEPTED1073_RESTORE_ONLY"&&input.accepted_trap.source.git_blob==="082efd58680a06e5cf43e670dde75d8b01879c20"&&input.accepted_trap.authority.git_blob===input.canonical.registry.git_blob);
+ ck("trap.i7",s.includes("7 (by decide) hw low76 high76 (by simpa only [next76] using high77) previous"));
+ ck("trap.old_high77_c6",s.includes("(high77 : H rows base 77 6=1)"));
+ ck("trap.prev_index6",s.includes("change highDigitAt (Q rows base 76) (scalarCarry (base+76)) 6=0"));
+ ck("trap.prev_value",s.includes("rw [value,high76]"));
+ ck("same.tail_cuts",s.includes("(old.P76cut.symm.trans h1) (old.P77cut.symm.trans i1)"));
+ ck("same.n0_join",s.includes("have join : n0=tail.x0 := seed.nvalue.trans late.x0value.symm"));
+ ck("same.old105_route",s.includes("have original := full.prior.prior.prior.prior.fourteen"));
+ ck("same.return36_route",s.includes("have seed := col.prior.prior.prior.seed")&&s.includes("have fwd := col.prior.prior.prior.forward"));
+ ck("same.gate1",s.includes("seed.link1.symm.trans a1one"));
+ ck("public.no_width_premise",!input.subjects[1].own_declarations.find(d=>d.name.startsWith("caps_phase")).full_type.includes("hw"));
+ ck("public.survivors13_14",s.includes("(Q rows (nextBase base) 0).getD 5 0=13 ∨")&&s.includes("(Q rows (nextBase base) 0).getD 5 0=14"));
+ ck("selected.no13_exclusion",p.includes("n=13 ∨ n=14"));
+ ck("selected.linear",p.includes("n=10+4*h+2*i+k"));
+ const findings=checks.filter(c=>!c.ok);return{schema:"P196_R14_FOUR_BOUNDED_INDEPENDENT_CHECKS_V1",checks,summary:{text_checks:checks.length,findings:findings.length},findings,execution:input.execution,qualification:input.scope};
+}
