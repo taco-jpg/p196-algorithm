@@ -10,7 +10,7 @@ set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 1000000
 
-theorem eight_phase_heads_present
+theorem eight_phase_heads_present :
     lookupC Agent124.FwdW3.fset (wordCode [17,5,0])=some 0 ∧
     lookupC Agent124.FwdW3.fset (wordCode [8,13,5])=some 0 ∧
     lookupC Agent124.FwdW3.fset (wordCode [17,6,11])=some 0 ∧

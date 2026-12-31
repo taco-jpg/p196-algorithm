@@ -4,7 +4,7 @@ set_option autoImplicit false
 set_option Elab.async false
 
 #print axioms P196.Actual196NongrowthAdjacency.N76HeadInvariantLookup.eight_phase_heads_present
-example
+example :
     lookupC Agent124.FwdW3.fset (wordCode [17,5,0])=some 0 ∧
     lookupC Agent124.FwdW3.fset (wordCode [8,13,5])=some 0 ∧
     lookupC Agent124.FwdW3.fset (wordCode [17,6,11])=some 0 ∧
