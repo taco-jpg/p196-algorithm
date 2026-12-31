@@ -1,0 +1,251 @@
+class HttpWallDeadline:
+    """A real wall timer spans opening, reading and JSON decoding, not only open()."""
+    def __init__(self, seconds):
+        self.seconds = seconds
+    def __enter__(self):
+        if self.seconds <= 0:
+            raise RuntimeError("No HTTP wall-time budget remains")
+        self.prior_handler = signal.getsignal(signal.SIGALRM)
+        self.prior_timer = signal.getitimer(signal.ITIMER_REAL)
+        if self.prior_timer[0] != 0:
+            raise RuntimeError("Unexpected nested HTTP wall timer")
+        def expire(signum, frame):
+            raise TimeoutError("Read-only HTTP aggregate wall deadline reached")
+        signal.signal(signal.SIGALRM, expire)
+        signal.setitimer(signal.ITIMER_REAL, self.seconds)
+        return self
+    def __exit__(self, exc_type, exc, tb):
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, self.prior_handler)
+        return False
+
+
+def public_frame(label, data):
+    """Bounded exact public bytes, or explicitly qualified redacted/omitted bytes."""
+    global FRAME_BYTES
+    if not re.fullmatch(r"[A-Za-z0-9_./-]+", label):
+        raise RuntimeError("Invalid public evidence frame label")
+    cleaned, redactions = redact_transport(data.decode("utf-8", errors="replace"))
+    emitted = cleaned.encode()
+    descriptor = {"label": label, "original": ident(data), "published": ident(emitted),
+                  "redactions": redactions, "exact": emitted == data}
+    if len(emitted) > 4 * 1024 * 1024 or FRAME_BYTES + len(emitted) > 16 * 1024 * 1024:
+        descriptor.update(status="BOUNDED_FRAME_OMITTED_ARTIFACT_REQUIRED")
+        print("FFBA_EVIDENCE_FRAME " + json.dumps(descriptor, sort_keys=True), flush=True)
+        return descriptor
+    FRAME_BYTES += len(emitted)
+    descriptor.update(status="BEGIN", encoding="base64", chunk_bytes=12288)
+    print("FFBA_EVIDENCE_FRAME " + json.dumps(descriptor, sort_keys=True), flush=True)
+    for offset in range(0, len(emitted), 12288):
+        print("FFBA_EVIDENCE_CHUNK " + json.dumps({
+            "label": label, "offset": offset,
+            "base64": base64.b64encode(emitted[offset:offset + 12288]).decode("ascii")}), flush=True)
+    print("FFBA_EVIDENCE_END " + json.dumps({"label": label, "published": ident(emitted)}), flush=True)
+    return descriptor
+
+
+def emit_target_evidence(label, record):
+    public_frame(label + "/receipt.json", (json.dumps(record, ensure_ascii=False, indent=2) + "\n").encode())
+    for stage in record.get("stages", {}).values():
+        for stream in ("stdout", "stderr"):
+            path = EVIDENCE / (stage["label"] + "." + stream + ".txt")
+            if path.is_file():
+                public_frame(label + "/" + path.name, path.read_bytes())
+
+
+def observe_http_failure(exc, context=None):
+    global NETWORK_BLOCKED
+    headers = exc.headers or {}
+    context = context or {}
+    safe_headers = {key: headers.get(key) for key in (
+        "Retry-After", "X-RateLimit-Reset", "X-RateLimit-Remaining",
+        "X-RateLimit-Limit", "X-RateLimit-Resource", "X-GitHub-Request-Id")
+        if headers.get(key) is not None}
+    record = {"transport": "read_only_http", "http_status": exc.code,
+              "observed_at": time.time(), "request": context, "headers": safe_headers,
+              "response_body_captured": False,
+              "response_body_qualification": "Not read: retain bounded original request failure without another network operation.",
+              "current_module": CURRENT_RECORD.get("module") if CURRENT_RECORD else None,
+              "current_invocations": CURRENT_RECORD.get("invocations") if CURRENT_RECORD else 0,
+              "source_binding_ids": sorted(ROOT_BINDINGS),
+              "active_process": ACTIVE_PROCESS.pid if ACTIVE_PROCESS is not None else None}
+    if exc.code in (401, 403, 429) or headers.get("Retry-After"):
+        record["action"] = "STOP_ALL_NETWORK_AND_NEW_SOURCE_ENTRIES_NO_RETRY"
+        NETWORK_BLOCKED = record
+        write_json("network_backoff.json", record)
+    else:
+        record["action"] = "PROPAGATE_FAILURE_NO_RETRY_EXCEPT_EXPLICIT_SAME_ID_404_WAIT"
+    write_json("http_failures/" + str(API_REQUESTS).zfill(4) + ".json", record)
+    print("FFBA_HTTP_FAILURE " + json.dumps(record, sort_keys=True), flush=True)
+
+
+def api(path, method="GET", payload=None, timeout=120):
+    global API_REQUESTS
+    network_allowed()
+    if method != "GET" or payload is not None:
+        raise RuntimeError("Repository API mutations are absent from this controller")
+    allowed = (
+        re.fullmatch(r"/git/blobs/[0-9a-f]{40}", path)
+        or re.fullmatch(r"/commits/[0-9a-f]{40}", path)
+        or re.fullmatch(r"/commits/evidence%2Fffba-original-entry-[0-9a-f]{40}", path)
+        or path == "/issues/comments/" + str(OWNER_ANCHOR)
+        or path == "/actions/runs/" + RUN
+        or path == "/actions/runs/" + RUN + "/attempts/1/jobs?per_page=100"
+        or re.fullmatch(r"/actions/artifacts/[0-9]+", path))
+    if not allowed:
+        raise RuntimeError("Endpoint outside the finite read-only route")
+    if API_REQUESTS >= 750:
+        raise RuntimeError("Finite read-only REST budget exhausted")
+    if HTTP_METADATA_DEADLINE is not None:
+        timeout = min(timeout, HTTP_METADATA_DEADLINE - time.monotonic())
+    API_REQUESTS += 1
+    context = {"sequence": API_REQUESTS, "method": "GET", "host": "api.github.com",
+               "path": path.split("?", 1)[0], "stage": CONTROL_STAGE}
+    req = urllib.request.Request(API + path, method="GET", headers={
+        "Authorization": "Bearer " + TOKEN, "Accept": "application/vnd.github+json",
+        "User-Agent": "FFBA-Root361-artifact-only-original-check",
+        "X-GitHub-Api-Version": "2022-11-28"})
+    try:
+        with HttpWallDeadline(timeout):
+            with urllib.request.build_opener(NoRedirect).open(req, timeout=timeout) as response:
+                status = response.status
+                raw = response.read(8 * 1024 * 1024 + 1)
+            if status != 200 or len(raw) > 8 * 1024 * 1024:
+                raise RuntimeError("Read-only JSON response status or size is invalid")
+            return json.loads(raw)
+    except urllib.error.HTTPError as exc:
+        observe_http_failure(exc, context)
+        raise
+
+
+def read_only_diagnostic_preflight():
+    global RUN_METADATA
+    run = api("/actions/runs/" + RUN)
+    if (str(run["id"]) != RUN or run["run_attempt"] != 1 or run["head_sha"] != HEAD
+            or run["event"] != "push" or run["head_branch"] != BRANCH
+            or run["repository"]["full_name"] != REPO
+            or run["path"] != M["workflow_path"]):
+        raise RuntimeError("Actual original workflow/run binding differs")
+    RUN_METADATA = run
+    write_json("read_only_diagnostic.json", {
+        "observed_run": {k: run[k] for k in ("id", "run_attempt", "head_sha", "workflow_id", "path", "event", "head_branch")},
+        "repository_api_mutations": 0, "failed_git_data_checkpoint_endpoints_called": 0,
+        "qualification": "A successful bounded run metadata read does not resolve or retry the earlier HTTP403."})
+    print("FFBA_READ_ONLY_PREFLIGHT " + json.dumps({
+        "run_id": RUN, "head": HEAD, "workflow_id": run["workflow_id"],
+        "attempt": 1, "repository_api_mutations": 0}), flush=True)
+
+
+def root_binding_expected(target):
+    return {
+        "schema": "FFBA_ROOT_CONNECTOR_ORIGINAL_SOURCE_BINDING_V1",
+        "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+        "repository": REPO, "branch": BRANCH, "run_id": RUN, "run_attempt": 1,
+        "head": HEAD, "workflow_id": RUN_METADATA["workflow_id"],
+        "workflow_path": M["workflow_path"], "job_id": ACTUAL_JOB["id"],
+        "job_name": M["workflow_job_name"], "owner_anchor": OWNER_ANCHOR,
+        "claim_marker": CLAIM_MARKER, "manifest": ident(MANIFEST_PATH.read_bytes()),
+        "controller": M["controller_identity"], "source_catalog": M["source_catalog"],
+        "provider_catalog": M["provider_catalog"], "module": target["module"],
+        "source": target["source"], "ordered_audits": target["audits"],
+        "verification_scope": target["verification_scope"],
+        "proof_claim": target["proof_claim"], "max_original_compiler_entries": 1,
+        "probe_artifact": SUMMARY["audit_probe"]["carrier"]["artifact_id"],
+        "initial_context_artifact": SUMMARY["initial_context_carrier"]["artifact_id"],
+        "direct_project_providers": [
+            {"module": module, "source": PROVIDER_PINS[module]["source"],
+             "object": PROVIDER_PINS[module]["object"]}
+            for module in target["imports"] if module.startswith("P196.")],
+        "unresolved_prior_sources": list(HELD_PRIOR_SOURCES),
+        "prior_http403_not_resolved_or_retried": True,
+        "root_create_only_tag_required": True,
+    }
+
+
+def read_root_binding(target, allow_absent=False):
+    source = target["source"]["git_blob"]
+    tag = "evidence/ffba-original-entry-" + source
+    try:
+        commit = api("/commits/" + urllib.parse.quote(tag, safe=""), timeout=15)
+    except urllib.error.HTTPError as exc:
+        if allow_absent and exc.code == 404 and NETWORK_BLOCKED is None:
+            return None
+        raise
+    path = PREFIX + "/original_entries/" + source + ".json"
+    files = commit.get("files", [])
+    if (not re.fullmatch(r"[0-9a-f]{40}", commit.get("sha", ""))
+            or [p["sha"] for p in commit.get("parents", [])] != [HEAD]
+            or len(files) != 1 or files[0].get("filename") != path
+            or files[0].get("status") != "added"
+            or not re.fullmatch(r"[0-9a-f]{40}", files[0].get("sha", ""))):
+        raise RuntimeError("Root source tag does not bind the exact one-file child of this activation")
+    raw = blob(files[0]["sha"])
+    binding = json.loads(raw)
+    expected = root_binding_expected(target)
+    if binding != expected:
+        raise RuntimeError("Root source binding differs from the complete exact expected original-run record")
+    result = {"tag": tag, "commit": commit["sha"], "binding_path": path,
+              "binding_identity": ident(raw), "binding": binding,
+              "created_by_this_controller": False, "readback_complete": True}
+    prior = ROOT_BINDINGS.get(source)
+    if prior is not None and (prior["commit"] != result["commit"]
+                              or prior["binding_identity"] != result["binding_identity"]):
+        raise RuntimeError("Original source binding moved; no process entry is authorized")
+    write_json("root_bindings/" + source + ".json", result)
+    return result
+
+
+def await_root_bindings():
+    global HTTP_METADATA_DEADLINE
+    if SUMMARY.get("audit_probe", {}).get("status") != "PROBE_PASS_NO_P196_CREDIT":
+        raise RuntimeError("Root source-binding wait requires a validated nonproject probe")
+    if len(INITIAL_PROVIDER_MODULES) != 209:
+        raise RuntimeError("Root source-binding wait requires the exact copied context")
+    deadline = min(time.monotonic() + 600,
+                   time.monotonic() + max(0, ENTRY_CUTOFF - time.time()))
+    requests = {t["source"]["git_blob"]: root_binding_expected(t) for t in TARGETS}
+    write_json("root_reservation_requests.json", requests)
+    print("FFBA_ROOT_RESERVATION_REQUESTS " + json.dumps(requests, sort_keys=True), flush=True)
+    HTTP_METADATA_DEADLINE = deadline
+    try:
+        for poll in range(20):
+            require_entry_budget()
+            live_claim()
+            for target in TARGETS:
+                source = target["source"]["git_blob"]
+                if source in ROOT_BINDINGS:
+                    continue
+                result = read_root_binding(target, allow_absent=True)
+                if result is not None:
+                    ROOT_BINDINGS[source] = result
+            if len(ROOT_BINDINGS) == len(TARGETS):
+                print("FFBA_ROOT_BINDINGS_VALIDATED " + json.dumps({
+                    "run_id": RUN, "attempt": 1, "head": HEAD,
+                    "source_commits": {key: value["commit"] for key, value in ROOT_BINDINGS.items()}}), flush=True)
+                return
+            remaining = deadline - time.monotonic()
+            if poll == 19 or remaining <= 15:
+                break
+            time.sleep(min(15, remaining))
+    finally:
+        HTTP_METADATA_DEADLINE = None
+    raise EntryBudgetReached("No project process: exact Root original-run source bindings were not available within the finite wait")
+
+
+def reserve_original(target):
+    require_entry_budget()
+    source = target["source"]["git_blob"]
+    if source not in ROOT_BINDINGS or source in HELD_PRIOR_SOURCES:
+        raise RuntimeError("No exact fresh Root source binding exists")
+    binding = read_root_binding(target)
+    require_entry_budget()
+    path = EVIDENCE / "local_source_entries" / (source + ".json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    entry = {**binding, "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+             "source_invocations": 0, "repository_write_by_runner": False,
+             "once_only_claim_remains_held_on_any_failure": True}
+    with path.open("xb") as stream:
+        stream.write((json.dumps(entry, ensure_ascii=False, indent=2) + "\n").encode())
+    public_frame("source-entry/" + source + ".json", path.read_bytes())
+    return entry
+
