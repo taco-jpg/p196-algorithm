@@ -184,7 +184,7 @@ class PhysicalMigration:
                     raise ValueError("Cyclic or repeated relocation history: " + destination)
                 if previous is not None and old != previous:
                     raise ValueError("Disconnected relocation history: " + destination)
-                if (not all(_BLOB.fullmatch(str(step[field])) for field in
+                if (not all(isinstance(step[field], str) and _BLOB.fullmatch(step[field]) for field in
                             ("source_commit", "target_commit", "git_blob"))
                         or step["source_commit"] == step["target_commit"]
                         or step["mode"] != mode or mode not in _MODES

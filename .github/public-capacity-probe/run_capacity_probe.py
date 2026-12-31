@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute only the exact112 synthetic capacity, order and publication controls."""
+"""Execute only the exact113 synthetic capacity, order and publication controls."""
 import hashlib
 import importlib.util
 import json
@@ -10,7 +10,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parent
-MAP_PIN = {"bytes":6221,"sha256":"731c4df6c053f88838ecdf445d39a442591afbb66843a8a0af418c3b09af67e7","git_blob":"49be733284174519286a753be788ed680a4317c0"}
+MAP_PIN = {"bytes":6221,"sha256":"4aee1a54ebee035764a7ec6176e67847e4a5ceffe4decd0f1e936e0d2c0f7206","git_blob":"3a47bee3577d0ee343b5713d2ef62bce118700e7"}
 
 def pin(raw):
     return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
@@ -21,7 +21,7 @@ if pin(raw) != MAP_PIN:
     raise ValueError("Exact complete fixture map")
 mapping = json.loads(raw)
 if (mapping["schema"] != "p196.public-capacity.offline-fixture-map.v1"
-        or mapping["expected_cases"] != 112 or len(mapping["files"]) != 15):
+        or mapping["expected_cases"] != 113 or len(mapping["files"]) != 15):
     raise ValueError("Exact selected fixture domain")
 names = set()
 for row in mapping["files"]:
@@ -52,17 +52,17 @@ entry = r'''
 import json, os, sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd()))
-groups = [("test_public_manifest_rebinding",73),("test_public_outputs",30),("test_public_capacity",9)]
+groups = [("test_public_manifest_rebinding",74),("test_public_outputs",30),("test_public_capacity",9)]
 suite = unittest.TestSuite()
 for name, count in groups:
     selected = unittest.defaultTestLoader.loadTestsFromName(name)
     if selected.countTestCases() != count:
         raise ValueError("Exact selected case group: "+name)
     suite.addTests(selected)
-if suite.countTestCases() != 112:
-    raise ValueError("Exact112 cases")
+if suite.countTestCases() != 113:
+    raise ValueError("Exact113 cases")
 result = unittest.TextTestRunner(stream=sys.stdout, verbosity=2).run(suite)
-accepted = (result.wasSuccessful() and result.testsRun == 112 and not result.skipped
+accepted = (result.wasSuccessful() and result.testsRun == 113 and not result.skipped
             and not result.expectedFailures and not result.unexpectedSuccesses)
 record = {"schema":"p196.public-capacity.offline-cases.v1",
           "groups":[{"module":name,"expected":count} for name,count in groups],
@@ -84,7 +84,7 @@ env.pop("GITHUB_TOKEN", None)
 env["PYTHONDONTWRITEBYTECODE"] = "1"
 env["P196_CAPACITY_CASE_OUTPUT"] = str(output)
 cpu = min(os.sched_getaffinity(0))
-phase = runtime.run_process("all112", [str(Path(sys.executable).resolve()), "-I", "-B", "-c", entry],
+phase = runtime.run_process("all113", [str(Path(sys.executable).resolve()), "-I", "-B", "-c", entry],
                             ROOT, env, output, limits, cpu, time.monotonic()+1800)
 for name in ("stdout", "stderr"):
     path = Path(phase["streams"][name]["path"])

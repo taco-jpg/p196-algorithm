@@ -379,6 +379,8 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
         need(isinstance(op, dict) and op.get("operation") == "R",
              "Reviewed baseline relocation requires one literal R operation")
         source, destination = safe_name(op.get("path")), safe_name(op.get("destination"))
+        typed_tree({source: op.get("before")})
+        typed_tree({destination: op.get("after")})
         for field in ("source_commit", "target_commit"):
             value = request[field]
             need(isinstance(value, str) and len(value) == 40

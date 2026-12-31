@@ -989,5 +989,18 @@ class ReviewedBaselineRelocationTests(unittest.TestCase):
         self.validate_originals(f, result)
 
 
+    def test74_reviewed_tuple_byte_sizes_require_integers_without_boolean_or_float_coercion(self):
+        for side in ("before", "after"):
+            for value in (5.0, True):
+                with self.subTest(side=side, value=value):
+                    f = fixture()
+                    op = LiteralRelocationTests.select(f, "same.txt", "research/foundations/same.txt")
+                    request = self.approve(f, "same.txt", op)
+                    self.assertEqual(op[side]["bytes"], 5)
+                    request["relocation"][side]["bytes"] = value
+                    with self.assertRaisesRegex(ValueError, "Unsupported tree tuple"):
+                        run(f)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
