@@ -1,0 +1,517 @@
+import OneEightLow111FirstHitOddHighNineCorridorCore
+
+namespace P196.Research.OneEightLow111FirstHitEvenHighSwitch
+open DecimalDigits FoldedDecimal Lychrel196 NormalizationBridge
+open P196.Research.OneEightLow111Complete31FirstHitJoin
+open P196.Research.OneEightLow111FirstHitOddHighNineCorridor
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 8000000
+
+/- The SAME separately minimal B-high and C-high positions are retained.
+   This module treats only c<b with an even first C-high. A reflected B
+   carry switch is selected internally. It separates a complete even-C
+   strip from one odd transition and a possibly empty nine-valued tail.
+   No upper bound on the strip length or first-hit contradiction is claimed.
+   Exact original row/carry helpers are copied with zero novelty credit. -/
+
+def EvenHighStripRow (B : Nat → Nat) (N k : Nat) : Prop :=
+  let C := nextColumns B N
+  let D := nextColumns C N
+  carry B (N-1-k)=0 ∧ C k=2*B k ∧
+  (B k=0 ∨ B k=1 ∨ B k=2 ∨ B k=5 ∨ B k=6 ∨ B k=7) ∧
+  carry C (k+1)=C k/10 ∧ carry C (N-k)=C k/10 ∧
+  D k=2*(C k%10)+carry C k+carry C (N-1-k) ∧
+  ((B k=2 ∨ B k=7) → carry C k+carry C (N-1-k)≤1)
+
+def EvenHighSwitchFrame (B : Nat → Nat) (N b c p : Nat) : Prop :=
+  let C := nextColumns B N
+  let D := nextColumns C N
+  let sigma := carry C (p+1)
+  let rho := carry C (N-1-p)
+  c<p ∧ p<b ∧
+  (∀ k,c≤k → k≤p → carry B k=0 ∧ carry B (N-k)=0) ∧
+  (∀ k,c≤k → k<p → EvenHighStripRow B N k) ∧
+  carry B (N-1-p)=1 ∧ C p=2*B p+1 ∧
+  (B p=0 ∨ B p=1 ∨ B p=4 ∨ B p=5 ∨ B p=6) ∧
+  sigma≤1 ∧ rho≤1 ∧
+  (p+1=b ∨ 1≤sigma+rho) ∧
+  (∀ k,p<k → k≤b →
+    carry B k=0 ∧ carry B (N-k)=1 ∧
+    carry C k=sigma ∧ carry C (N-k)=rho) ∧
+  (∀ k,p<k → k<b →
+    B k=9 ∧ C k=9 ∧ carry B (N-1-k)=1 ∧
+    carry C (N-1-k)=rho ∧
+    D k=(9+sigma)%10+(9+rho)%10 ∧
+    1≤sigma+rho ∧ (D k=0 ∨ D k=9)) ∧
+  C b=B b%10+(B b+carry B (N-1-b))%10 ∧
+  (C b+carry C (N-1-b))/10=rho ∧
+  D b=(C b+sigma)%10+(C b+carry C (N-1-b))%10
+
+def EvenFirstHighSwitch (B : Nat → Nat) (N b c : Nat) : Prop :=
+  let C := nextColumns B N
+  c<b → C c%2=0 →
+  b+1<N ∧ c+2≤b ∧
+  (B c=5 ∨ B c=6 ∨ B c=7) ∧
+  (C c=10 ∨ C c=12 ∨ C c=14) ∧
+  carry B c=0 ∧ carry C c=0 ∧
+  carry B (N-c)=0 ∧ carry B (N-1-c)=0 ∧
+  ∃ p : Nat, EvenHighSwitchFrame B N b c p
+
+private theorem bounded_bit (x : Nat) (h : x≤1) : x=0 ∨ x=1 := by
+  omega
+
+private theorem carry_zero_of_low_prefix (q : Nat → Nat) (b : Nat)
+    (low : ∀ j, j<b → q j≤9) :
+    ∀ k, k≤b → carry q k=0 := by
+  intro k
+  induction k with
+  | zero =>
+    intro _
+    rfl
+  | succ k ih =>
+    intro hk
+    have previous : carry q k=0 := ih (by omega)
+    have small : q k<10 := Nat.lt_succ_of_le (low k (by omega))
+    change (q k+carry q k)/10=0
+    rw [previous,Nat.add_zero,Nat.div_eq_of_lt small]
+
+private theorem flat_row (q : Nat → Nat) (N j : Nat)
+    (hj : j<N) (symmetric : ∀ k, k<N → q k=q (N-1-k))
+    (flat : carry q N=0) :
+    nextColumns q N j =
+      (q j+carry q j)%10+(q j+carry q (N-1-j))%10 := by
+  exact folded_emission_no_overflow q N j hj symmetric flat
+
+private theorem reflected_row (q : Nat → Nat) (N j : Nat)
+    (hj : j<N) (symmetric : ∀ k, k<N → q k=q (N-1-k)) :
+    carry q (N-j)=(q j+carry q (N-1-j))/10 := by
+  have index : (N-1-j)+1=N-j := by omega
+  rw [←index]
+  change (q (N-1-j)+carry q (N-1-j))/10 =
+    (q j+carry q (N-1-j))/10
+  rw [←symmetric j hj]
+
+private theorem admissible_flat_next (q : Nat → Nat) (N : Nat)
+    (admissible : Admissible N q) (flat : carry q N=0) :
+    Admissible N (nextColumns q N) := by
+  have nextAdmissible := admissible_next q N admissible
+  simpa only [nextWidth,flat,ite_true] using nextAdmissible
+
+private theorem low_reflected_one (q h : Nat)
+    (qBound : q≤9) (hBound : h≤1) (outgoing : (q+h)/10=1) :
+    q=9 ∧ h=1 := by
+  omega
+
+private theorem nine_carry (h : Nat) (hBound : h≤1) :
+    (9+h)/10=h := by
+  rcases bounded_bit h hBound with hz | ho
+  · subst h
+    rfl
+  · subst h
+    rfl
+
+private theorem first_high_le_reflection (q : Nat → Nat) (N b : Nat)
+    (symmetric : ∀ k, k<N → q k=q (N-1-k))
+    (first : FirstHigh q N b) :
+    b≤N-1-b := by
+  by_cases le : b≤N-1-b
+  · exact le
+  · have before : N-1-b<b := by omega
+    have low := first.2.2 (N-1-b) before
+    have high := first.2.1
+    rw [symmetric b first.1] at high
+    omega
+
+private theorem even_high_low_source (q a r : Nat)
+    (qBound : q≤9) (aBound : a≤1) (rBound : r≤1)
+    (high : 10≤q%10+(q+a)%10)
+    (even : (q%10+(q+a)%10)%2=0)
+    (small : (q%10+(q+a)%10)%10+
+      (q%10+(q+a)%10+r)%10≤9) :
+    (q=5 ∨ q=6 ∨ q=7) ∧
+    (q%10+(q+a)%10=10 ∨ q%10+(q+a)%10=12 ∨
+      q%10+(q+a)%10=14) ∧ a=0 := by
+  have closed : ∀ q : Fin 10, ∀ a : Fin 2, ∀ r : Fin 2,
+      10≤q.val%10+(q.val+a.val)%10 →
+      (q.val%10+(q.val+a.val)%10)%2=0 →
+      (q.val%10+(q.val+a.val)%10)%10+
+        (q.val%10+(q.val+a.val)%10+r.val)%10≤9 →
+      (q.val=5 ∨ q.val=6 ∨ q.val=7) ∧
+      (q.val%10+(q.val+a.val)%10=10 ∨
+        q.val%10+(q.val+a.val)%10=12 ∨
+        q.val%10+(q.val+a.val)%10=14) ∧ a.val=0 := by
+    decide
+  exact closed ⟨q,by omega⟩ ⟨a,by omega⟩ ⟨r,by omega⟩ high even small
+
+private theorem even_strip_support (q x y : Nat)
+    (qBound : q≤9) (xBound : x≤1) (yBound : y≤1)
+    (small : (2*q+x)%10+(2*q+y)%10≤9) :
+    (q=0 ∨ q=1 ∨ q=2 ∨ q=5 ∨ q=6 ∨ q=7) ∧
+    (2*q+x)/10=(2*q)/10 ∧ (2*q+y)/10=(2*q)/10 ∧
+    (2*q+x)%10+(2*q+y)%10=2*((2*q)%10)+x+y ∧
+    ((q=2 ∨ q=7) → x+y≤1) := by
+  have closed : ∀ q : Fin 10, ∀ x : Fin 2, ∀ y : Fin 2,
+      (2*q.val+x.val)%10+(2*q.val+y.val)%10≤9 →
+      (q.val=0 ∨ q.val=1 ∨ q.val=2 ∨
+        q.val=5 ∨ q.val=6 ∨ q.val=7) ∧
+      (2*q.val+x.val)/10=(2*q.val)/10 ∧
+      (2*q.val+y.val)/10=(2*q.val)/10 ∧
+      (2*q.val+x.val)%10+(2*q.val+y.val)%10=
+        2*((2*q.val)%10)+x.val+y.val ∧
+      ((q.val=2 ∨ q.val=7) → x.val+y.val≤1) := by
+    decide
+  exact closed ⟨q,by omega⟩ ⟨x,by omega⟩ ⟨y,by omega⟩ small
+
+private theorem odd_switch_support (q x y : Nat)
+    (qBound : q≤8) (xBound : x≤1) (yBound : y≤1)
+    (small : (2*q+1+x)%10+(2*q+1+y)%10≤9) :
+    q=0 ∨ q=1 ∨ q=4 ∨ q=5 ∨ q=6 := by
+  have closed : ∀ q : Fin 9, ∀ x : Fin 2, ∀ y : Fin 2,
+      (2*q.val+1+x.val)%10+(2*q.val+1+y.val)%10≤9 →
+      q.val=0 ∨ q.val=1 ∨ q.val=4 ∨ q.val=5 ∨ q.val=6 := by
+    decide
+  exact closed ⟨q,by omega⟩ ⟨x,by omega⟩ ⟨y,by omega⟩ small
+
+private theorem nine_small_bits (x y : Nat)
+    (xBound : x≤1) (yBound : y≤1)
+    (small : (9+x)%10+(9+y)%10≤9) :
+    1≤x+y ∧
+      ((9+x)%10+(9+y)%10=0 ∨ (9+x)%10+(9+y)%10=9) := by
+  rcases bounded_bit x xBound with rfl | rfl <;>
+    rcases bounded_bit y yBound with rfl | rfl <;> simp_all
+
+private theorem high_reflected_carry (q h : Nat)
+    (qLow : 10≤q) (qBound : q≤18) (hBound : h≤1) :
+    (q+h)/10=1 := by
+  omega
+
+private theorem first_zero_one_switch (f : Nat → Nat) (a b : Nat)
+    (before : a≤b) (zero : f a=0) (one : f b=1)
+    (bits : ∀ k,k≤b → f k≤1) :
+    ∃ p : Nat, a≤p ∧ p<b ∧ f (p+1)=1 ∧
+      ∀ k,a≤k → k≤p → f k=0 := by
+  classical
+  have descend : ∀ r,a≤r → r≤b → f r=1 →
+      ∃ p : Nat, a≤p ∧ p<r ∧ f (p+1)=1 ∧
+        ∀ k,a≤k → k≤p → f k=0 := by
+    intro r
+    induction r using Nat.strongRecOn with
+    | ind r ih =>
+      intro ar rb atOne
+      have strict : a<r := by
+        by_cases same : a=r
+        · have conflict : f r=0 := same ▸ zero
+          omega
+        · omega
+      by_cases allZero : ∀ k,a≤k → k<r → f k=0
+      · refine ⟨r-1,by omega,by omega,?_,?_⟩
+        · have index : r-1+1=r := by omega
+          rw [index]
+          exact atOne
+        · intro k ak kp
+          exact allZero k ak (by omega)
+      · have earlier : ∃ k,a≤k ∧ k<r ∧ f k=1 := by
+          apply Classical.byContradiction
+          intro none
+          apply allZero
+          intro k ak kr
+          by_cases atZero : f k=0
+          · exact atZero
+          · have bit := bits k (by omega)
+            exact False.elim (none ⟨k,ak,kr,by omega⟩)
+        obtain ⟨k,ak,kr,atK⟩ := earlier
+        obtain ⟨p,ap,pk,nextOne,zeros⟩ :=
+          ih k kr ak (by omega) atK
+        exact ⟨p,ap,by omega,nextOne,zeros⟩
+  exact descend b before (Nat.le_refl b) one
+
+private theorem physical_even_switch (B : Nat → Nat) (N b c : Nat)
+    (admissibleB : Admissible N B)
+    (flatB : carry B N=0) (flatC : carry (nextColumns B N) N=0)
+    (smallD : ∀ k,k<N → nextColumns (nextColumns B N) N k≤9)
+    (firstB : FirstHigh B N b)
+    (firstC : FirstHigh (nextColumns B N) N c) :
+    EvenFirstHighSwitch B N b c := by
+  intro before even
+  let C := nextColumns B N
+  have admissibleC : Admissible N C :=
+    admissible_flat_next B N admissibleB flatB
+  have boundB := carry_bounded B N admissibleB.2.2.1
+  have boundC := carry_bounded C N admissibleC.2.2.1
+  have lowB := carry_zero_of_low_prefix B b firstB.2.2
+  have lowC := carry_zero_of_low_prefix C c firstC.2.2
+  have bLeft : b≤N-1-b :=
+    first_high_le_reflection B N b admissibleB.2.2.2.1 firstB
+  have room : b+1<N := by omega
+  have bcZero : carry B c=0 := lowB c (by omega)
+  have ccZero : carry C c=0 := lowC c (Nat.le_refl c)
+  have cForm : C c=B c%10+(B c+carry B (N-1-c))%10 := by
+    have row : C c=(B c+carry B c)%10+
+        (B c+carry B (N-1-c))%10 :=
+      flat_row B N c firstC.1 admissibleB.2.2.2.1 flatB
+    simpa only [bcZero,Nat.add_zero] using row
+  have cHigh : 10≤C c := firstC.2.1
+  change C c%2=0 at even
+  have dSmall : C c%10+(C c+carry C (N-1-c))%10≤9 := by
+    have row := flat_row C N c firstC.1 admissibleC.2.2.2.1 flatC
+    have small := smallD c firstC.1
+    change nextColumns C N c≤9 at small
+    rw [row,ccZero,Nat.add_zero] at small
+    exact small
+  have entry := even_high_low_source (B c) (carry B (N-1-c))
+    (carry C (N-1-c)) (firstB.2.2 c before)
+    (boundB (N-1-c) (by omega)) (boundC (N-1-c) (by omega))
+    (by simpa only [cForm] using cHigh)
+    (by simpa only [cForm] using even)
+    (by simpa only [cForm] using dSmall)
+  have cCases : C c=10 ∨ C c=12 ∨ C c=14 := by
+    rw [cForm]
+    exact entry.2.1
+  have cOutside : carry B (N-c)=0 := by
+    have row := reflected_row B N c firstC.1 admissibleB.2.2.2.1
+    have digit : B c<10 := Nat.lt_succ_of_le (firstB.2.2 c before)
+    rw [entry.2.2,Nat.add_zero,Nat.div_eq_of_lt digit] at row
+    exact row
+  have nextCOutside : carry B (N-(c+1))=0 := by
+    have index : N-(c+1)=N-1-c := by omega
+    rw [index]
+    exact entry.2.2
+  have bOutside : carry B (N-b)=1 := by
+    have row := reflected_row B N b firstB.1 admissibleB.2.2.2.1
+    exact row.trans (high_reflected_carry (B b) (carry B (N-1-b))
+      firstB.2.1 (admissibleB.2.2.1 b firstB.1)
+      (boundB (N-1-b) (by omega)))
+  obtain ⟨p,cp,pb,turnOne,zeros⟩ :=
+    first_zero_one_switch (fun k => carry B (N-k)) c b
+      (Nat.le_of_lt before) cOutside bOutside
+      (by intro k _; exact boundB (N-k) (by omega))
+  change carry B (N-(p+1))=1 at turnOne
+  change ∀ k,c≤k → k≤p → carry B (N-k)=0 at zeros
+  have cpStrict : c<p := by
+    by_cases same : p=c
+    · have conflict : carry B (N-(c+1))=1 := by
+        simpa only [same] using turnOne
+      omega
+    · omega
+  have pN : p<N := Nat.lt_trans pb firstB.1
+  have prefixB : ∀ k,c≤k → k≤p →
+      carry B k=0 ∧ carry B (N-k)=0 := by
+    intro k ck kp
+    exact ⟨lowB k (by omega),zeros k ck kp⟩
+  have strip : ∀ k,c≤k → k<p → EvenHighStripRow B N k := by
+    intro k ck kp
+    have kb : k<b := Nat.lt_trans kp pb
+    have kN : k<N := Nat.lt_trans kb firstB.1
+    have lowZero : carry B k=0 := lowB k (by omega)
+    have innerZero : carry B (N-1-k)=0 := by
+      have index : N-(k+1)=N-1-k := by omega
+      have following := zeros (k+1) (by omega) (by omega)
+      simpa only [index] using following
+    have digit : B k<10 := Nat.lt_succ_of_le (firstB.2.2 k kb)
+    have cEven : C k=2*B k := by
+      have row : C k=(B k+carry B k)%10+
+          (B k+carry B (N-1-k))%10 :=
+        flat_row B N k kN admissibleB.2.2.2.1 flatB
+      rw [lowZero,innerZero,Nat.add_zero,Nat.mod_eq_of_lt digit] at row
+      omega
+    have small :
+        (2*B k+carry C k)%10+(2*B k+carry C (N-1-k))%10≤9 := by
+      have row := flat_row C N k kN admissibleC.2.2.2.1 flatC
+      have small := smallD k kN
+      change nextColumns C N k≤9 at small
+      rw [row,cEven] at small
+      exact small
+    have support := even_strip_support (B k) (carry C k)
+      (carry C (N-1-k)) (firstB.2.2 k kb)
+      (boundC k (by omega)) (boundC (N-1-k) (by omega)) small
+    have lowQuotient : carry C (k+1)=C k/10 := by
+      change (C k+carry C k)/10=C k/10
+      rw [cEven]
+      exact support.2.1
+    have highQuotient : carry C (N-k)=C k/10 := by
+      rw [reflected_row C N k kN admissibleC.2.2.2.1,cEven]
+      exact support.2.2.1
+    have dForm : nextColumns C N k=
+        2*(C k%10)+carry C k+carry C (N-1-k) := by
+      rw [flat_row C N k kN admissibleC.2.2.2.1 flatC,cEven]
+      exact support.2.2.2.1
+    exact ⟨innerZero,cEven,support.1,lowQuotient,highQuotient,
+      dForm,support.2.2.2.2⟩
+  have pInside : carry B (N-1-p)=1 := by
+    have index : N-(p+1)=N-1-p := by omega
+    simpa only [index] using turnOne
+  have pOutside : carry B (N-p)=0 := zeros p cp (Nat.le_refl p)
+  have pLow : carry B p=0 := lowB p (by omega)
+  have pBound : B p≤8 := by
+    have row := reflected_row B N p pN admissibleB.2.2.2.1
+    rw [pOutside,pInside] at row
+    omega
+  have pForm : C p=2*B p+1 := by
+    have row : C p=(B p+carry B p)%10+
+        (B p+carry B (N-1-p))%10 :=
+      flat_row B N p pN admissibleB.2.2.2.1 flatB
+    rw [pLow,pInside,Nat.add_zero,
+      Nat.mod_eq_of_lt (show B p<10 by omega),
+      Nat.mod_eq_of_lt (show B p+1<10 by omega)] at row
+    omega
+  have pSmall : (2*B p+1+carry C p)%10+
+      (2*B p+1+carry C (N-1-p))%10≤9 := by
+    have row := flat_row C N p pN admissibleC.2.2.2.1 flatC
+    have small := smallD p pN
+    change nextColumns C N p≤9 at small
+    rw [row,pForm] at small
+    exact small
+  have pSupport := odd_switch_support (B p) (carry C p)
+    (carry C (N-1-p)) pBound
+    (boundC p (by omega)) (boundC (N-1-p) (by omega)) pSmall
+  let sigma := carry C (p+1)
+  let rho := carry C (N-1-p)
+  have sigmaBound : sigma≤1 := boundC (p+1) (by omega)
+  have rhoBound : rho≤1 := boundC (N-1-p) (by omega)
+  let State := fun k : Nat =>
+    carry B k=0 ∧ carry B (N-k)=1 ∧
+    carry C k=sigma ∧ carry C (N-k)=rho
+  have initial : State (p+1) := by
+    have index : N-(p+1)=N-1-p := by omega
+    exact ⟨lowB (p+1) (by omega),turnOne,rfl,
+      by change carry C (N-(p+1))=rho; rw [index]⟩
+  have interior : ∀ k,p<k → k<b → State k →
+      (B k=9 ∧ C k=9 ∧ carry B (N-1-k)=1 ∧
+        carry C (N-1-k)=rho ∧
+        nextColumns C N k=(9+sigma)%10+(9+rho)%10 ∧
+        1≤sigma+rho ∧ (nextColumns C N k=0 ∨ nextColumns C N k=9)) ∧
+      State (k+1) := by
+    intro k _pk kb state
+    have kN : k<N := Nat.lt_trans kb firstB.1
+    have reflectedB := reflected_row B N k kN admissibleB.2.2.2.1
+    have outgoing : (B k+carry B (N-1-k))/10=1 :=
+      reflectedB.symm.trans state.2.1
+    have nine := low_reflected_one (B k) (carry B (N-1-k))
+      (firstB.2.2 k kb) (boundB (N-1-k) (by omega)) outgoing
+    have cNine : C k=9 := by
+      have row : C k=(B k+carry B k)%10+
+          (B k+carry B (N-1-k))%10 :=
+        flat_row B N k kN admissibleB.2.2.2.1 flatB
+      simpa only [nine.1,state.1,nine.2] using row
+    have cReflection := reflected_row C N k kN admissibleC.2.2.2.1
+    rw [cNine,nine_carry (carry C (N-1-k))
+      (boundC (N-1-k) (by omega))] at cReflection
+    have sameReflection : carry C (N-1-k)=rho :=
+      cReflection.symm.trans state.2.2.2
+    have dPattern : nextColumns C N k=(9+sigma)%10+(9+rho)%10 := by
+      rw [flat_row C N k kN admissibleC.2.2.2.1 flatC,
+        cNine,state.2.2.1,sameReflection]
+    have small : (9+sigma)%10+(9+rho)%10≤9 := by
+      have value := smallD k kN
+      change nextColumns C N k≤9 at value
+      rw [dPattern] at value
+      exact value
+    have tailBits := nine_small_bits sigma rho sigmaBound rhoBound small
+    have dCases : nextColumns C N k=0 ∨ nextColumns C N k=9 := by
+      rw [dPattern]
+      exact tailBits.2
+    have nextLowC : carry C (k+1)=sigma := by
+      change (C k+carry C k)/10=sigma
+      rw [cNine,state.2.2.1]
+      exact nine_carry sigma sigmaBound
+    have index : N-(k+1)=N-1-k := by omega
+    refine ⟨⟨nine.1,cNine,nine.2,sameReflection,dPattern,tailBits.1,dCases⟩,?_⟩
+    exact ⟨lowB (k+1) (by omega),index.symm ▸ nine.2,
+      nextLowC,index.symm ▸ sameReflection⟩
+  have byDistance : ∀ d,p+1+d≤b → State (p+1+d) := by
+    intro d
+    induction d with
+    | zero =>
+      intro _
+      exact initial
+    | succ d ih =>
+      intro roomD
+      have current : State (p+1+d) := ih (by omega)
+      have following := (interior (p+1+d) (by omega) (by omega) current).2
+      exact following
+  have states : ∀ k,p<k → k≤b → State k := by
+    intro k pk kb
+    have index : p+1+(k-(p+1))=k := by omega
+    have current := byDistance (k-(p+1)) (by omega)
+    exact index ▸ current
+  have tailRows : ∀ k,p<k → k<b →
+      B k=9 ∧ C k=9 ∧ carry B (N-1-k)=1 ∧
+      carry C (N-1-k)=rho ∧
+      nextColumns C N k=(9+sigma)%10+(9+rho)%10 ∧
+      1≤sigma+rho ∧ (nextColumns C N k=0 ∨ nextColumns C N k=9) := by
+    intro k pk kb
+    exact (interior k pk kb (states k pk (Nat.le_of_lt kb))).1
+  have terminalOrBits : p+1=b ∨ 1≤sigma+rho := by
+    by_cases terminal : p+1=b
+    · exact Or.inl terminal
+    · have inside : p+1<b := by omega
+      have row := tailRows (p+1) (by omega) inside
+      exact Or.inr row.2.2.2.2.2.1
+  have endpointState := states b pb (Nat.le_refl b)
+  have endpointC : C b=B b%10+(B b+carry B (N-1-b))%10 := by
+    have row : C b=(B b+carry B b)%10+
+        (B b+carry B (N-1-b))%10 :=
+      flat_row B N b firstB.1 admissibleB.2.2.2.1 flatB
+    simpa only [endpointState.1,Nat.add_zero] using row
+  have endpointReflection : (C b+carry C (N-1-b))/10=rho :=
+    (reflected_row C N b firstB.1 admissibleC.2.2.2.1).symm.trans
+      endpointState.2.2.2
+  have endpointD : nextColumns C N b=
+      (C b+sigma)%10+(C b+carry C (N-1-b))%10 := by
+    rw [flat_row C N b firstB.1 admissibleC.2.2.2.1 flatC,endpointState.2.2.1]
+  refine ⟨room,by omega,entry.1,cCases,bcZero,ccZero,cOutside,entry.2.2,p,?_⟩
+  exact ⟨cpStrict,pb,prefixB,strip,pInside,pForm,pSupport,
+    sigmaBound,rhoBound,terminalOrBits,states,tailRows,
+    endpointC,endpointReflection,endpointD⟩
+
+theorem same_even_first_high_switch (B : Nat → Nat) (N b c : Nat)
+    (admissibleB : Admissible N B)
+    (flatB : carry B N=0) (flatC : carry (nextColumns B N) N=0)
+    (smallD : ∀ k,k<N → nextColumns (nextColumns B N) N k≤9)
+    (firstB : FirstHigh B N b)
+    (firstC : FirstHigh (nextColumns B N) N c) :
+    EvenFirstHighSwitch B N b c := by
+  exact physical_even_switch B N b c admissibleB flatB flatC smallD firstB firstC
+
+def FullEvenFirstHighJoin (N : Nat) (d U : Nat → Nat) (L : Nat) : Prop :=
+  let B := nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L
+  let C := nextColumns B (L+1)
+  CorrelatedFirstHighJoin N d U L ∧
+  ∀ b : Nat, ∀ c : Nat,
+    FirstHigh B (L+1) b → FirstHigh C (L+1) c →
+    EvenFirstHighSwitch B (L+1) b c
+
+theorem original_first_hit_complete31_even_high_switch_join
+    (hnot : Decimal196Conjecture → False) :
+    ∃ t : Nat, ∃ N : Nat, ∃ d : Nat → Nat,
+      110≤t ∧ Canonical (orbit 196 t) d N ∧
+      (∀ s,s≤t → Palindrome (orbit 196 s) → False) ∧
+      Palindrome (orbit 196 (t+1)) ∧
+      ∀ origin : Nat, ∀ A : Nat → Nat, ∀ P : Nat → Nat, ∀ U : Nat → Nat,
+      ∀ V : Nat, ∀ W : Nat, ∀ L : Nat, ∀ i : Nat, ∀ dP : Nat → Nat,
+        origin+7=t →
+        Original31Data A P U V W L i →
+        Canonical (orbit 196 origin) dP W →
+        (∀ j,j<W → columnSum dP W j=P j) →
+        FullEvenFirstHighJoin N d U L := by
+  obtain ⟨t,N,d,ht,hcan,hfirst,hpal,attach⟩ :=
+    original_first_hit_complete31_correlated_high_join hnot
+  refine ⟨t,N,d,ht,hcan,hfirst,hpal,?_⟩
+  intro origin A P U V W L i dP sameTime data canonical row
+  have joined := attach origin A P U V W L i dP sameTime data canonical row
+  refine ⟨joined,?_⟩
+  intro b c firstB firstC
+  rcases data with ⟨_hA,_hP,_hU,_hT,_hR,_hQ,hB,_hWV,_hLW,
+    _hGrowA,_hGrowP,_hAP,_hPU,_hP0,_hcU,_hcT,_hcR,_hcQ,
+    hcB,hcC,smallD,_hPhase,_hBoundary,_hFuture⟩
+  exact same_even_first_high_switch
+    (nextColumns (nextColumns (nextColumns (nextColumns U L) L) L) L)
+    (L+1) b c hB hcB hcC smallD firstB firstC
+
+#check same_even_first_high_switch
+#print axioms same_even_first_high_switch
+#check original_first_hit_complete31_even_high_switch_join
+#print axioms original_first_hit_complete31_even_high_switch_join
+end P196.Research.OneEightLow111FirstHitEvenHighSwitch
