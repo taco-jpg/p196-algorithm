@@ -1,0 +1,21 @@
+{
+  "schema": "p196.public-output-publisher.integration-source-finding.v1",
+  "status": "CONCRETE_SOURCE_BLOCKER_NOT_EXECUTED",
+  "publisher": {
+    "bytes": 45412,
+    "sha256": "3ac370cfd64d40618e4942230f632875e53c8443579d60acea73c185226e3cfe",
+    "git_blob": "515800f22b1d00ecbe350313c8b8aff6f78c5d38"
+  },
+  "runtime": {
+    "bytes": 23330,
+    "sha256": "e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517",
+    "git_blob": "0b77d79c464f2f2cbd13db85ceb8bf11071d03a6"
+  },
+  "fresh_checkout_complete": "def fresh_checkout(repo, config, plan, output):\n    git = shutil.which(\"git\"); need(git is not None, \"GIT_AVAILABLE\")\n    R.enable_subreaper()\n    folder = output/\"fresh-checkout\"\n    folder.mkdir(mode=0o700)\n    temporary = output/\"temporary\"\n    temporary.mkdir(mode=0o700)\n    env = {\"PATH\":os.environ.get(\"PATH\",\"/usr/bin:/bin\"),\"LANG\":\"C.UTF-8\",\"LC_ALL\":\"C.UTF-8\",\n           \"TMPDIR\":str(temporary),\"PYTHONDONTWRITEBYTECODE\":\"1\",\"PYTHONNOUSERSITE\":\"1\",\n           \"GIT_TERMINAL_PROMPT\":\"0\",\"GIT_CONFIG_NOSYSTEM\":\"1\",\"GIT_CONFIG_GLOBAL\":\"/dev/null\",\n           \"GIT_NO_REPLACE_OBJECTS\":\"1\",\"GIT_OPTIONAL_LOCKS\":\"0\",\"GIT_NO_LAZY_FETCH\":\"1\",\n           \"GIT_INDEX_FILE\":str(output/\"private-after.index\")}\n    limits = {\"cpu_seconds\":120,\"wall_seconds\":180,\"address_space_bytes\":2147483648,\n              \"stack_bytes\":67108864,\"affinity_count\":1,\"stream_bytes_combined\":STREAM_CAP,\n              \"cleanup_seconds\":5,\"max_descendants\":128,\"max_tracked_processes\":1024,\"max_proc_entries\":65536}\n    deadline = time.monotonic()+600\n    commands = [[\"rev-parse\",\"HEAD\"],[\"read-tree\",config[\"target\"][\"commit\"]],[\"add\",\"-A\",\"--\",\".\"],[\"write-tree\"]]\n    results = []\n    for i,argv in enumerate(commands):\n        phase = R.run_process(\"fresh-%d\"%i,[git]+argv,repo,env,folder,limits,min(os.sched_getaffinity(0)),deadline)\n        need(phase[\"status\"] == \"PASS\" and phase[\"cleanup\"][\"complete\"], \"FRESH_CHECKOUT_PROCESS\")\n        raw = R.read_path(phase[\"streams\"][\"stdout\"][\"path\"], STREAM_CAP, True)\n        if i == 0:\n            need(raw.decode(\"ascii\").strip() == config[\"target\"][\"commit\"], \"STILL_SELECTED_PUBLIC_HEAD\")\n        if i == 3:\n            need(raw.decode(\"ascii\").strip() == plan[\"after_tree\"], \"STILL_EXACT_VALIDATED_WORKING_TREE\")\n        results.append(phase)\n    return results\n",
+  "child_limits_complete": "def child_limits(limits, cpu):\n    os.sched_setaffinity(0, {cpu})\n    need(os.sched_getaffinity(0) == {cpu}, \"CHILD_AFFINITY\")\n    for limit, value in ((resource.RLIMIT_CPU, 1200), (resource.RLIMIT_AS, 8589934592),\n                         (resource.RLIMIT_STACK, 67108864), (resource.RLIMIT_CORE, 0),\n                         (resource.RLIMIT_FSIZE, limits[\"object_bytes\"])):\n        resource.setrlimit(limit, (value, value))\n        need(resource.getrlimit(limit) == (value, value), \"CHILD_RLIMIT\")\n\n",
+  "finding": "fresh_checkout constructs limits without object_bytes; literal process_runtime.child_limits unconditionally indexes limits['object_bytes'] while forming the RLIMIT tuple. Fresh checkout therefore has an unsupported input shape before publication. Its stated120 CPU seconds/2GiB AS also differ from the literal runtime's fixed1200 CPU seconds/8GiB AS.",
+  "actual_failure_observed": false,
+  "Python_executed": false,
+  "original_endpoint_requests": 0,
+  "publisher_modified": false
+}
