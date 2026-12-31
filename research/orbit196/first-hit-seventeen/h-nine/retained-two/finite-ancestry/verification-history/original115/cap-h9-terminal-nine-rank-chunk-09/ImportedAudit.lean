@@ -1,0 +1,5 @@
+import P196.Actual196C2BOneHNineTerminalRankChunk09
+#check @Actual196C2BOneHNineTerminalRankChunk09.checked_rows
+#print axioms Actual196C2BOneHNineTerminalRankChunk09.checked_rows
+#check @Actual196C2BOneHNineTerminalRankChunk09.reflected_rows
+#print axioms Actual196C2BOneHNineTerminalRankChunk09.reflected_rows

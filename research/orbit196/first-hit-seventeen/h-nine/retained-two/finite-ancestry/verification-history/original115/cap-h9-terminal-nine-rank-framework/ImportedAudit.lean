@@ -1,0 +1,3 @@
+import P196.C2NineAncestorCertificate
+#check @C2NineAncestorCertificate.checked_ranks_dead
+#print axioms C2NineAncestorCertificate.checked_ranks_dead
