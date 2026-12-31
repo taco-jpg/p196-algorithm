@@ -22,7 +22,7 @@ structure Trace where
   cuts : List Nat
   deriving DecidableEq, Repr
 
-def cases : List Case := [
+def allCases : List Case := [
   ⟨0,0,0,0,0,0,[12,7,4,2],[[3,10,11,6],[7,1,3,13],[14,2,7,7],[5,7,9,14],[10,15,9,8],[1,7,5,18],[2,14,11,17]]⟩,
   ⟨0,0,0,0,0,1,[12,7,4,11],[[3,10,11,6],[7,1,3,13],[14,2,7,7],[5,7,9,14],[10,15,9,8],[1,7,5,18],[2,14,11,17]]⟩,
   ⟨0,0,0,0,1,0,[12,7,13,2],[[3,10,11,6],[7,1,3,13],[14,2,7,7],[5,7,9,14],[10,15,9,8],[1,7,5,18],[2,14,11,17]]⟩,
@@ -83,7 +83,7 @@ def surviving (cs : Case) (X : Nat) : List Trace :=
     tr.current.getD 4 0 == 11 || tr.current.getD 4 0 == 14
 
 def allSurvivors : List (Case × Nat × Trace) :=
-  cases.flatMap fun cs =>
+  allCases.flatMap fun cs =>
     (List.range 19).flatMap fun X =>
       (surviving cs X).map fun tr => (cs,X,tr)
 

@@ -39,8 +39,8 @@ private theorem interior_width_room
   change columnSum d L 4=3 at fifth
   by_cases wide : 8≤L
   · exact wide
-  · have cases : L=5 ∨ L=6 ∨ L=7 := by omega
-    rcases cases with rfl | rfl | rfl
+  · have choices : L=5 ∨ L=6 ∨ L=7 := by omega
+    rcases choices with rfl | rfl | rfl
     · have reflection := columnSum_symmetric d 5 1 (by decide)
       change columnSum d 5 1=columnSum d 5 3 at reflection
       omega
@@ -187,8 +187,8 @@ private theorem entrance_width_room
   change columnSum d L 4=16 at fifth
   by_cases wide : 8≤L
   · exact wide
-  · have cases : L=5 ∨ L=6 ∨ L=7 := by omega
-    rcases cases with rfl | rfl | rfl
+  · have choices : L=5 ∨ L=6 ∨ L=7 := by omega
+    rcases choices with rfl | rfl | rfl
     · have reflection := columnSum_symmetric d 5 0 (by decide)
       change columnSum d 5 0=columnSum d 5 4 at reflection
       omega
