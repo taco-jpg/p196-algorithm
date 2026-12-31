@@ -1,0 +1,46 @@
+return function(I,H,R){
+const Q=[],ck=(name,pass)=>Q.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),norm=s=>s.replace(/\s/g,""),J=k=>JSON.parse(I[k]);
+for(const[k,pin]of Object.entries(R.files))ck("input "+k,eq(H.pin(I[k]),pin));
+const s=I.source,f=I.full,m=I.imported,c=J("contracts"),p=J("plan"),parent=J("basis"),t=p.targets[0],raw=J("raw"),row=raw.row;
+ck("two public theorems",[...s.matchAll(/^theorem /gm)].length===2&&[...s.matchAll(/^def /gm)].length===0);
+ck("ordinary proof only",!/\b(sorry|admit|sorryAx|native_decide|axiom|by_contra)\b/.test(s.replace(/^#print axioms.*$/gm,"")));
+ck("single ordinary finite certificate",(s.match(/decide \+kernel/g)||[]).length===1);
+ck("query counts2/0/4/2",[...s.matchAll(/^#print axioms /gm)].length===2&&[...f.matchAll(/^example\b/gm)].length===2&&[...f.matchAll(/^#print axioms /gm)].length===2&&[...m.matchAll(/^#check /gm)].length===2&&[...m.matchAll(/^#print axioms /gm)].length===2);
+for(const x of c.contracts){const short=x.name.split(".").pop(),start=s.indexOf("theorem "+short)+("theorem "+short).length;ck("source type "+short,norm(s.slice(start,s.indexOf(":=",start)))===norm(x.header));ck("full type "+short,norm(f).includes(norm("example "+x.header+" :=")));ck("full call "+short,norm(f).includes(norm(x.name+" "+x.arguments)));ck("imported call "+short,m.includes("#check "+x.name));}
+ck("guard-free actual endpoint",norm(c.contracts[1].header)===norm("(t n : Nat) (d : Nat → Nat) (can : Canonical (orbit 196 t) d n) (head : wordPrefix (columnSum d n) 7 = [1,7,7,8,14,14,9]) : columnSum d n 7 ≠ 0"));
+ck("contracts source",eq(c.source,H.pin(s)));ck("contract list",eq(c.contracts,t.contracts));ck("source import list",eq([...s.matchAll(/^import (.+)$/gm)].map(x=>x[1]),t.imports));
+for(const[k,n]of [["source","source"],["audit","full"],["imported_audit","imported"]])ck("target "+k,eq(t[k],H.pin(I[n])));
+ck("uncompiled status",p.status==="SOURCE_ONLY_UNCOMPILED"&&t.object===null);ck("events2/0/4/2",eq(p.ordered_native_events,[2,0,4,2])&&eq(t.source_stage_query_contract,[2,0,4,2]));
+ck("83 originals",Object.keys(p.providers).length===83);for(const[module,r]of Object.entries(parent.providers))ck("literal original "+module,eq(r,p.providers[module]));
+ck("single accepted-lift record",Object.keys(p.pending_providers).length===1);const lift=p.pending_providers["P196.Direct196Overflow.EighthBoundaryLift"];ck("literal lift row",eq(lift,parent.pending_providers[lift.module]));
+const all={...p.providers,...p.pending_providers,[t.module]:t};ck("85 nodes",Object.keys(all).length===85);ck("graph exact",eq(p.graph,Object.fromEntries(Object.entries(all).map(([k,r])=>[k,r.imports]))));
+const seen=new Set(),active=new Set();function visit(k){if(!k.startsWith("P196.")||seen.has(k))return;if(active.has(k)||!all[k])throw Error("bad graph");active.add(k);all[k].imports.forEach(visit);active.delete(k);seen.add(k);}visit(t.module);ck("85 reachable",seen.size===85);
+const order=p.topological_order;ck("valid topology",order.length===85&&new Set(order).size===85&&Object.entries(all).every(([k,r])=>order.includes(k)&&r.imports.filter(x=>x.startsWith("P196.")).every(x=>order.indexOf(x)<order.indexOf(k))));
+ck("148 edges",Object.values(p.graph).reduce((n,x)=>n+x.filter(k=>k.startsWith("P196.")).length,0)===148);
+
+const custody=J("liftCustody").sources.find(x=>x.source==="24c2d96d2f94ab7010a120ce8f84b99c00ba695d"),overlay=p.actual_status_overlay[lift.module];
+ck("accepted lift exact source",overlay.source===lift.source.git_blob&&H.pin(I.liftSource).git_blob===lift.source.git_blob);
+ck("accepted lift report",eq(overlay.report,custody.report));ck("accepted lift object",overlay.object.git_blob===custody.object.git_blob&&overlay.object.bytes===custody.object.bytes&&overlay.object.sha256===custody.object.sha256);
+ck("copy-only custody pin",eq(overlay.custody,H.pin(I.liftCustody))&&overlay.provider_reentry_permitted===false);
+ck("raw slice parent pin",eq(raw.original,H.pin(I.rawParent)));ck("raw slice exact",eq(J("rawParent")[raw.original_array][raw.original_index],row));
+ck("raw64/48/16",row.all.length===64&&row.edges.length===48&&row.blocked.length===16);
+ck("all64 unique",new Set(row.all.map(JSON.stringify)).size===64);ck("raw blocked retained",eq(row.all,[...row.edges,...row.blocked]));
+ck("raw target",eq(row.word,[1,7,7,8,14,14,9]));ck("raw first10/seventh2or11",row.all.every(w=>w.length===7&&w[0]===10&&(w[6]===2||w[6]===11)));
+ck("raw full binary family",row.all.every(w=>[6,15].includes(w[1])&&[1,10].includes(w[2])&&w.slice(3,6).every(x=>[7,16].includes(x))));
+ck("proof uses all raw predecessors",s.includes("(fastPrefixPredecessors [1,7,7,8,14,14,9]).all")&&s.includes("liftCandidates w [1,7,7,8,14,14,9] [0] = []"));
+ck("no filter or pending cap calls",!/\b(Mem|ActualPrefixFromTwo|BActualFourEighteenFiveHighBlock|EighthBoundaryTrace)\b/.test(s));
+ck("original predecessor exact module",p.providers["P196.Direct196Overflow.ZeroGapASecondActual"].source.git_blob===H.pin(I.originalPrevious).git_blob);
+ck("original private prefix API",I.originalPrevious.includes("private theorem prefix_congr (q r : Nat → Nat) (L k : Nat)")&&I.originalPrevious.includes("(hk : k ≤ L) (h : ∀ i, i < L → q i = r i)"));
+ck("original predecessor API",I.originalPrevious.includes("theorem previous_columns (t L : Nat) (d : Nat → Nat)")&&I.originalPrevious.includes("Canonical (orbit 196 (t - 1)) e K")&&I.originalPrevious.includes("∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i"));
+ck("original inverse API",I.originalActual.includes("(ha : Admissible L q) (hk0 : 0 < k) (hk : k ≤ L)")&&I.originalFast.includes("s ∈ fastPrefixPredecessors p ↔ s ∈ prefixPredecessors p"));
+ck("private accessor exact",s.includes("Lean.mkPrivateNameCore supplier (space ++ n.getId)")&&s.includes("reuseC1a1Zero[prefix_congr]"));
+const D=[1,7,7,8,14,14,9];for(const[n,i,j]of [[3,0,2],[4,0,3],[5,0,4],[6,0,5],[7,0,6],[8,1,6]])ck("in-width symmetry "+n,i<n&&j<n&&n-1-i===j&&D[i]!==D[j]);
+ck("same numeric width and uniqueness",s.includes("DecimalWidthGrowth.numeric196_width_bounds t")&&s.includes("SevenColumnKernel.PalindromeBridge.canonical_unique can canE"));
+ck("same predecessor map",s.includes("let q := columnSum a K")&&s.includes("actual_eighth_lift K n q (columnSum d n) [0]")&&s.includes("roomK ad next maps (List.mem_singleton.mpr zero)"));
+ck("actual width room",s.includes("have room : 9 ≤ n")&&s.includes("have roomK : 8 ≤ K := by omega"));
+ck("same actual inverse membership",s.includes("actual_mem_prefixPredecessors q K 7 ad")&&s.includes("fastPrefixPredecessors_mem_iff.mpr ordinary"));
+ck("actual lift final contradiction",s.includes("rw [head, impossible] at lifted")&&s.includes("exact List.not_mem_nil lifted"));
+ck("lift API same actual pair",I.liftSource.includes("(q 7,carry q (n-7)) ∈")&&I.liftSource.includes("(permitted : r 7 ∈ allowed)"));
+ck("no native action",p.native_actions===0&&p.provider_replays===0&&p.object_acquisitions===0);
+return {schema:"P196_C1A1_NONZERO_DISTINCT_PEER_RESULT_V1",status:Q.every(x=>x.pass)?"PASS_SOURCE_API_ONLY":"FAIL",checks:Q.length,failed:Q.filter(x=>!x.pass),details:Q,qualification:"Source/API, authority and saved-row comparisons only. The new finite lift certificate has not been executed by this reviewer. No inverse or native/provider replay."};
+};

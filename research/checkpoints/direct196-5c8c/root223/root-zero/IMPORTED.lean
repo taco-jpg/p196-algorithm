@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.COneAOneEighthNonzero
+#check Direct196Overflow.COneAOneEighthNonzero.raw_zero_boundary_empty
+#print axioms Direct196Overflow.COneAOneEighthNonzero.raw_zero_boundary_empty
+#check Direct196Overflow.COneAOneEighthNonzero.actual_c1a1_eighth_ne_zero
+#print axioms Direct196Overflow.COneAOneEighthNonzero.actual_c1a1_eighth_ne_zero
