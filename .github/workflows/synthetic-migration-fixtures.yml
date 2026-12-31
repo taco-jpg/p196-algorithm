@@ -1,4 +1,4 @@
-name: Current migration fixture suites
+name: Preserve original current176 fixture evidence
 on:
   push:
     branches:
@@ -10,40 +10,37 @@ concurrency:
   group: p196-synthetic-migration-fixtures-01
   cancel-in-progress: false
 jobs:
-  owned-fixtures:
+  recover-original:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 8
     steps:
-      - name: Check out immutable fixture source
+      - name: Check out immutable recovery source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
-      - name: Authenticate exact current runner and selection
+      - name: Authenticate exact recovery source
         run: |
           python3 -I -B - <<'PY'
           import ast
           import hashlib
           from pathlib import Path
-          expected = {
-              "run_current_fixtures.py": "99fc8a496294fb772f5955cf6a4034db919489e0e0417d342f149dad910d2d28",
-              "current_fixture_manifest.json": "87c522211bb8b554701bbda594ffe57ef1e7313c919eb534fe6d07fe47933d0b",
-          }
-          for name, sha256 in expected.items():
-              path = Path(name)
-              if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != sha256:
-                  raise SystemExit("Exact current fixture controls required")
-          ast.parse(Path("run_current_fixtures.py").read_bytes(), filename="run_current_fixtures.py")
+          p = Path("recover_current176.py")
+          if not p.is_file() or p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest() != "a704cc5633cc7601750a355ae3b5f220ed209beca6ce2fafa0a9ffb673281525":
+              raise SystemExit("Exact recovery source required")
+          ast.parse(p.read_bytes(), filename=str(p))
           PY
-      - name: Execute the exact current 116 and 60 synthetic cases
-        run: python3 -I -B run_current_fixtures.py "${{ runner.temp }}/p196-current176-fixtures"
-      - name: Preserve complete original fixture evidence
+      - name: Recover only the original current176 fixture evidence
+        env:
+          P196_GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I -B recover_current176.py
+      - name: Retain complete original and receipt
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: p196-current176-fixtures-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/p196-current176-fixtures
+          name: p196-current176-original-data-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-current176-original-data-recovery
           if-no-files-found: error
           retention-days: 30
           compression-level: 6
