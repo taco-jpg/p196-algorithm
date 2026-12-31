@@ -1,0 +1,66 @@
+{
+  "schema": "root197-canonical-low-carry-author-v2",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "owner": "/root",
+  "module": "CompactCanonicalLowCarry",
+  "source": {
+    "git_blob": "b19213cb489caa7e7b76e1fdcce29adce61ab816",
+    "bytes": 5464,
+    "sha256": "57e6e9333234f593496c5c5b275889fc2cd31933da890384cffcf911a7a9dc79"
+  },
+  "audit": {
+    "git_blob": "742a2d44c42a6663b9a52681e2c4f920fcfa06a4",
+    "bytes": 1208,
+    "sha256": "616cbd51ac6e6eec73acb9551978d3c22464e162cf758e02cb11305a27c76ff2"
+  },
+  "source_text": "import CompactSpatialIncomingTransfer\nimport Lean.PrivateName\n\n/-! Exact one-layer normalization of even low carries.\nThis preserves the target and incoming coefficient column. It does not\npreserve every predecessor profile and is not a greedy spatial-path rule. -/\nnamespace Rec0Rotation.CompactCanonicalLowCarry\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nmacro \"canonicalLowOriginalQuotient\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.quotient_away_nine))\n\nmacro \"canonicalLowOriginalLink\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.link_of_compatible))\n\ndef canonicalBit (g : Bool) (x y a : Nat) : Fin 2 :=\n  if x=9 then (if a=1 then 1 else 0)\n  else if g=true ∧ y=x%10+10 then 1 else 0\n\nprivate theorem scalar_choice (g : Bool) (x y a l : Nat)\n    (hx : x≤18) (hl : l≤1) (hc : (x+l)/10=a)\n    (hg : g=true → (x+l)%10≤y ∧ y≤(x+l)%10+9) :\n    (x+(canonicalBit g x y a).val)/10=a ∧\n    (g=true → (x+(canonicalBit g x y a).val)%10≤y ∧\n      y≤(x+(canonicalBit g x y a).val)%10+9) := by\n  by_cases h9 : x=9\n  · by_cases ha : a=1\n    · have hl1 : l=1 := by omega\n      refine ⟨?_,?_⟩\n      · simp [canonicalBit,h9,ha]\n      · intro ht\n        simpa [canonicalBit,h9,ha,hl1] using hg ht\n    · have ha0 : a=0 := by omega\n      have hl0 : l=0 := by omega\n      refine ⟨?_,?_⟩\n      · simp [canonicalBit,h9,ha,ha0]\n      · intro ht\n        simpa [canonicalBit,h9,ha,hl0] using hg ht\n  · have hq0 : (x+0)/10=a :=\n      (canonicalLowOriginalQuotient x l 0 hx hl (by omega) h9).symm.trans hc\n    have hq1 : (x+1)/10=a :=\n      (canonicalLowOriginalQuotient x l 1 hx hl (by omega) h9).symm.trans hc\n    have hr : (x+l)%10=x%10+l := by omega\n    by_cases hp : g=true ∧ y=x%10+10\n    · refine ⟨?_,?_⟩\n      · simpa [canonicalBit,h9,hp] using hq1\n      · intro ht\n        have hb : (x+1)%10≤y ∧ y≤(x+1)%10+9 := by omega\n        simpa [canonicalBit,h9,hp] using hb\n    · refine ⟨?_,?_⟩\n      · simpa [canonicalBit,h9,hp] using hq0\n      · intro ht\n        have hy:=hg ht\n        have hn : y≠x%10+10 := by\n          intro he\n          exact hp ⟨ht,he⟩\n        have hb : x%10≤y ∧ y≤x%10+9 := by omega\n        simpa [canonicalBit,h9,hp] using hb\n\ndef canonicalBits (q : Profile) (O : Time → Fin 2) : Time → Fin 2 :=\n  fun i =>\n    if i.val%2=0 then\n      canonicalBit (decide (i.val%4≠0))\n        (predecessorColumn q O i) (predecessorColumn q O (tick i)) (q i).lo\n    else 0\n\n/-- The SAME target and odd choices retain their exact arithmetic certificate. -/\ntheorem canonical_carry_compatible (q : Profile) (O M : Time → Fin 2)\n    (h : CarryCompatible q O M) :\n    CarryCompatible q O (canonicalBits q O) := by\n  intro i\n  have hi:=h i\n  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  by_cases he : i.val%2=0\n  · have hl : (M i).val≤1 := by\n      have ht:=(M i).isLt\n      omega\n    by_cases hz : i.val%4=0\n    · have hs : x≤18 ∧ (x+(M i).val)/10=(q i).lo ∧\n          (q i).delay≤y ∧ y≤(q i).delay+9 := by\n        simpa only [predecessorLow,he,ite_true,hz] using hi\n      have hc:=scalar_choice false x y (q i).lo (M i).val\n        hs.1 hl hs.2.1 (by intro hf; cases hf)\n      have hn : x≤18 ∧ (x+(canonicalBit false x y (q i).lo).val)/10=(q i).lo ∧\n          (q i).delay≤y ∧ y≤(q i).delay+9 :=\n        ⟨hs.1,hc.1,hs.2.2⟩\n      simpa [predecessorLow,canonicalBits,he,hz,x,y] using hn\n    · have hs : x≤18 ∧ (x+(M i).val)/10=(q i).lo ∧\n          (q i).delay≤9 ∧ (x+(M i).val)%10≤y ∧ y≤(x+(M i).val)%10+9 := by\n        simpa only [predecessorLow,he,ite_true,hz,ite_false] using hi\n      have hc:=scalar_choice true x y (q i).lo (M i).val\n        hs.1 hl hs.2.1 (fun _ => hs.2.2.2)\n      have hn : x≤18 ∧ (x+(canonicalBit true x y (q i).lo).val)/10=(q i).lo ∧\n          (q i).delay≤9 ∧\n          (x+(canonicalBit true x y (q i).lo).val)%10≤y ∧\n          y≤(x+(canonicalBit true x y (q i).lo).val)%10+9 :=\n        ⟨hs.1,hc.1,hs.2.2.1,hc.2 rfl⟩\n      simpa [predecessorLow,canonicalBits,he,hz,x,y] using hn\n  · simpa only [predecessorLow,he,ite_false] using hi\n\n/-- Eliminates the low-carry existential for one layer only. -/\ntheorem canonical_carry_iff (q : Profile) (O : Time → Fin 2) :\n    (∃ M : Time → Fin 2, CarryCompatible q O M) ↔\n      CarryCompatible q O (canonicalBits q O) := by\n  constructor\n  · rintro ⟨M,h⟩\n    exact canonical_carry_compatible q O M h\n  · intro h\n    exact ⟨canonicalBits q O,h⟩\n\n/-- Produces an actual original Link, with the SAME incoming column and target.\nThe new source profile is explicit; equality to a prescribed donor is not claimed. -/\ntheorem canonical_incoming_link (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) :\n    Link (predecessorProfile q O (canonicalBits q O))\n      (predecessorColumn q O) q := by\n  exact canonicalLowOriginalLink q O (canonicalBits q O) hhi\n    (canonical_carry_compatible q O M h)\n\n#print axioms canonical_carry_compatible\n#print axioms canonical_carry_iff\n#print axioms canonical_incoming_link\nend Rec0Rotation.CompactCanonicalLowCarry\n",
+  "audit_text": "import CompactCanonicalLowCarry\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactCanonicalLowCarry\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (q : Profile) (O M : Time → Fin 2)\n    (h : CarryCompatible q O M) :\n    CarryCompatible q O (canonicalBits q O) :=\n  canonical_carry_compatible q O M h\n\nexample (q : Profile) (O : Time → Fin 2) :\n    (∃ M : Time → Fin 2, CarryCompatible q O M) ↔\n      CarryCompatible q O (canonicalBits q O) :=\n  canonical_carry_iff q O\n\nexample (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) :\n    Link (predecessorProfile q O (canonicalBits q O))\n      (predecessorColumn q O) q :=\n  canonical_incoming_link q O M hhi h\n\n#print Rec0Rotation.CompactCanonicalLowCarry.canonical_carry_compatible\n#print axioms Rec0Rotation.CompactCanonicalLowCarry.canonical_carry_compatible\n#print Rec0Rotation.CompactCanonicalLowCarry.canonical_carry_iff\n#print axioms Rec0Rotation.CompactCanonicalLowCarry.canonical_incoming_link\n#print Rec0Rotation.CompactCanonicalLowCarry.canonical_incoming_link\n#print axioms Rec0Rotation.CompactCanonicalLowCarry.canonical_carry_iff\n",
+  "imports": [
+    {
+      "module": "CompactSpatialIncomingTransfer",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "status": "SOURCE_ONLY_NATIVE_UNENTERED"
+    }
+  ],
+  "private_supplier_regions": [
+    {
+      "name": "quotient_away_nine",
+      "text": "private theorem quotient_away_nine (x a b : Nat)\n    (hx : x≤18) (ha : a≤1) (hb : b≤1) (hn : x≠9) :\n    (x+a)/10=(x+b)/10 := by\n  omega\n"
+    },
+    {
+      "name": "link_of_compatible",
+      "text": "private theorem link_of_compatible (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) :\n    Link (predecessorProfile q O M) (predecessorColumn q O) q := by\n  intro i\n  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  let l:=predecessorLow q O M i\n  have hc:=h i\n  have hx : x≤18 := hc.1\n  have hy : y≤18 := (h (tick i)).1\n  have hl : l≤1 := low_bound q O M i\n  have hcarry : (x+l)/10=(q i).lo := hc.2.1\n  by_cases he : i.val%2=0\n  · by_cases hm : i.val%4=0\n    · have hw : (q i).delay≤y ∧ y≤(q i).delay+9 := by\n        simpa only [he,hm,ite_true] using hc.2.2\n      have hv : x=movingValue (q i) y := column_moving q O i hm\n      have hb:=build_moving (q i) x y l (hhi i) hl hx hy hcarry hw hv\n      simpa [x,y,l,predecessorProfile,Step,Valid,Legal,Emit,W20Spatial.Bind,\n        W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n    · have hg : i.val%4=2 := by omega\n      have hw : (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9 := by\n        simpa only [he,hm,ite_true,ite_false] using hc.2.2\n      have hv : x=growingValue (q i) := column_growing q O i hg\n      have hb:=build_growing (q i) x y l (hhi i) hl hx hy hcarry hw hv\n      simpa [x,y,l,predecessorProfile,Step,Valid,Legal,Emit,W20Spatial.Bind,\n        W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n  · have hm : i.val%4≠0 := by omega\n    have hw : (q i).delay=0 ∧\n        (if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n         else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo) := by\n      simpa only [he,ite_false] using hc.2.2\n    have hv : x=oddValue (q i) y (O i) := column_odd q O i he\n    have hcarry' : (x+(y+(q i).hi)%2)/10=(q i).lo := by\n      simpa only [l,predecessorLow,he,ite_false] using hcarry\n    have hb:=build_odd (q i) x y (O i) (hhi i) hx hy hcarry' hw.1 hw.2 hv\n    simpa [x,y,l,predecessorProfile,predecessorLow,Step,Valid,Legal,Emit,\n      W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n"
+    }
+  ],
+  "full_public_headers": [
+    {
+      "name": "canonical_carry_compatible",
+      "header": "theorem canonical_carry_compatible (q : Profile) (O M : Time → Fin 2)\n    (h : CarryCompatible q O M) :\n    CarryCompatible q O (canonicalBits q O)"
+    },
+    {
+      "name": "canonical_carry_iff",
+      "header": "theorem canonical_carry_iff (q : Profile) (O : Time → Fin 2) :\n    (∃ M : Time → Fin 2, CarryCompatible q O M) ↔\n      CarryCompatible q O (canonicalBits q O)"
+    },
+    {
+      "name": "canonical_incoming_link",
+      "header": "theorem canonical_incoming_link (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) :\n    Link (predecessorProfile q O (canonicalBits q O))\n      (predecessorColumn q O) q"
+    }
+  ],
+  "mathematical_argument": "For x≠9 and x≤18, changing a low carry between0 and1 preserves the quotient; the original transfer quotient lemma is reused. The growing residual interval is the union [x%10,x%10+10], with carry1 needed only at the final endpoint; moving residual bounds are independent of the selected low carry. At x=9, quotient a forces the unique low carry a∈{0,1}. Odd phases ignore M. Thus fixed q/O retain CarryCompatible after explicit normalization, and the original private link constructor produces the same incoming coefficient column and target with a new explicit source profile.",
+  "limitations": "This does not preserve all predecessor source profiles, does not assert equality to the donor, and must not prune M choices across successive spatial layers. It supplies no actual finite donor chain or Lychrel witness.",
+  "native_calls": 0,
+  "solver_calls": 0,
+  "encoder_calls": 0,
+  "map_calls": 0,
+  "P196": "OPEN",
+  "supersedes": {
+    "git_blob": "2c8cae4541a200792b77052fa49c8c65a4534052",
+    "bytes": 11079,
+    "sha256": "90d23b4228fbb6e84c8d5acf191f21c84055a1faeecbcd336f85198bd77114c4"
+  },
+  "correction": "Complete public headers restored after detecting an overescaped extraction expression; Lean source and audit are byte-identical."
+}

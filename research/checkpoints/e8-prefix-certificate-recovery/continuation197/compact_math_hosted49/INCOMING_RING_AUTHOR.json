@@ -1,0 +1,329 @@
+{
+  "schema": "root197-spatial-twelve-incoming-author-v1",
+  "status": "SOURCE_ONLY_UNENTERED",
+  "source": {
+    "git_blob": "041dc4f7238e3e20d09156559d93f35ee5d7c928",
+    "bytes": 7105,
+    "sha256": "1ee833d8936ebd60d2c2a677a234be3c01471d369b471d0431c20213f880a548"
+  },
+  "audit": {
+    "git_blob": "75960b43fac894c81115993e3c8ee1c94b373530",
+    "bytes": 798,
+    "sha256": "77211d1d768192424f682639be6eb835694ffc2d9b53bf9be5c32e4a598a0e3b"
+  },
+  "complete_source": "import CompactSpatialTwelveRing\nimport Lean.PrivateName\n\n/-! Exact incoming Links for the accepted twelve-phase cut0 profile.\nOriginal Time240 and tick are retained. The incoming column is fixed;\nsix even-phase carry choices remain. No exterior cap is asserted. -/\nnamespace Rec0Rotation.CompactSpatialTwelveIncoming\nopen W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactSpatialTwelveRing\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nmacro \"incomingRingStepPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.step_phase))\n\ndef phase (i : Time) : Phase12 := ⟨i.val%12,by omega⟩\ndef HeadFields (t : Phase12) (a x y : Nat) : Prop :=\n  (x+a)/10=(ringPort t 0).lo ∧\n    if t.val%4=0 then (x+(ringPort t 0).hi)%10+(ringPort t 0).delay=y\n    else if t.val%2=1 then (x+a)%10+(x+(ringPort t 0).hi)%10=y\n    else (x+(ringPort t 0).hi)%10=(ringPort t 0).delay\n\nprivate theorem fields_of_step (t : Phase12) (p : Port) (x y : Nat)\n    (h : Step t.val p x y (ringPort t 0)) : HeadFields t p.lo x y := by\n  have ht : t.val=0 ∨ t.val=1 ∨ t.val=2 ∨ t.val=3 ∨ t.val=4 ∨\n      t.val=5 ∨ t.val=6 ∨ t.val=7 ∨ t.val=8 ∨ t.val=9 ∨\n      t.val=10 ∨ t.val=11 := by\n    have := t.isLt\n    omega\n  rcases ht with ht|ht|ht|ht|ht|ht|ht|ht|ht|ht|ht|ht\n  all_goals\n    simp [HeadFields,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,ht] at h ⊢\n    omega\n\nprivate theorem finite_stationary :\n    ∀ t : Phase12, ∀ a : Fin 2, ∀ x : Fin 19,\n      t.val%4=2 →\n      (x.val+a.val)/10=(ringPort t 0).lo →\n      (x.val+(ringPort t 0).hi)%10=(ringPort t 0).delay →\n      x.val=ringRow t 3 := by\n  decide +kernel\n\nprivate theorem finite_backward :\n    ∀ t : Phase12, ∀ a : Fin 2, ∀ x : Fin 19,\n      HeadFields t a.val x.val (ringRow (nextPhase t) 3) →\n      x.val=ringRow t 3 := by\n  unfold HeadFields\n  decide +kernel\n\nprivate theorem stationary_forced (t : Phase12) (p : Port) (x y : Nat)\n    (ht : t.val%4=2) (h : Step t.val p x y (ringPort t 0)) :\n    x=ringRow t 3 := by\n  have ha := h.1.1\n  have hx := h.2.1\n  have ht2 : t.val%2=0 := by omega\n  have hf := fields_of_step t p x y h\n  have hh : (x+p.lo)/10=(ringPort t 0).lo ∧\n      (x+(ringPort t 0).hi)%10=(ringPort t 0).delay := by\n    simpa [HeadFields,ht,ht2] using hf\n  exact finite_stationary t ⟨p.lo,by omega⟩ ⟨x,by omega⟩ ht hh.1 hh.2\n\nprivate theorem backward_forced (t : Phase12) (p : Port) (x : Nat)\n    (h : Step t.val p x (ringRow (nextPhase t) 3) (ringPort t 0)) :\n    x=ringRow t 3 := by\n  have ha := h.1.1\n  have hx := h.2.1\n  exact finite_backward t ⟨p.lo,by omega⟩ ⟨x,by omega⟩\n    (fields_of_step t p x (ringRow (nextPhase t) 3) h)\n\nprivate theorem phased_step (p : Profile) (x : Column)\n    (h : Link p x (ringProfile 0)) (i : Time) :\n    Step (phase i).val (p i) (x i) (x (tick i)) (ringPort (phase i) 0) := by\n  have hs := h i\n  change Step i.val (p i) (x i) (x (tick i)) (ringPort (phase i) 0) at hs\n  have hm : (i.val%12)%4=i.val%4 := by omega\n  apply (incomingRingStepPhase (phase i).val (p i)\n    (ringPort (phase i) 0) (x i) (x (tick i))).mpr\n  simpa only [phase,hm] using\n    (incomingRingStepPhase i.val (p i)\n      (ringPort (phase i) 0) (x i) (x (tick i))).mp hs\n\nprivate theorem successor_row (i : Time) :\n    ringColumn 3 (tick i)=ringRow (nextPhase (phase i)) 3 := by\n  have hm : ((i.val+1)%240)%12=(i.val%12+1)%12 := by omega\n  simp only [ringColumn,tick,nextPhase,phase,hm]\n\n/-- Every original incoming Link has the same complete column3 trace. -/\ntheorem incoming_column (p : Profile) (x : Column)\n    (h : Link p x (ringProfile 0)) : x=ringColumn 3 := by\n  have anchor : ∀ i : Time, i.val%4=2 → x i=ringColumn 3 i := by\n    intro i hi\n    change x i=ringRow (phase i) 3\n    exact stationary_forced (phase i) (p i) (x i) (x (tick i))\n      (by dsimp only [phase]; omega) (phased_step p x h i)\n  have back : ∀ i : Time, x (tick i)=ringColumn 3 (tick i) →\n      x i=ringColumn 3 i := by\n    intro i hi\n    have hs := phased_step p x h i\n    rw [hi,successor_row i] at hs\n    exact backward_forced (phase i) (p i) (x i) hs\n  funext i\n  have hi : i.val%4=0 ∨ i.val%4=1 ∨ i.val%4=2 ∨ i.val%4=3 := by omega\n  rcases hi with h0|h1|h2|h3\n  · apply back i\n    apply back (tick i)\n    apply anchor\n    dsimp only [tick]\n    omega\n  · apply back i\n    apply anchor\n    dsimp only [tick]\n    omega\n  · exact anchor i h2\n  · apply back i\n    apply back (tick i)\n    apply back (tick (tick i))\n    apply anchor\n    dsimp only [tick]\n    omega\n\ndef incomingPort (t : Phase12) (e : Fin 2) : Port :=\n  match t.val with\n  | 0 => ⟨e.val,1,2+e.val⟩\n  | 1 => ⟨0,0,0⟩\n  | 2 => ⟨e.val,1,4-e.val⟩\n  | 3 => ⟨0,0,0⟩\n  | 4 => ⟨e.val,1,7+e.val⟩\n  | 5 => ⟨1,1,0⟩\n  | 6 => ⟨e.val,0,5-e.val⟩\n  | 7 => ⟨1,1,0⟩\n  | 8 => ⟨e.val,0,8+e.val⟩\n  | 9 => ⟨1,1,0⟩\n  | 10 => ⟨e.val,0,5-e.val⟩\n  | _ => ⟨0,0,0⟩\ndef incomingProfile (e : Time → Fin 2) : Profile :=\n  fun i => incomingPort (phase i) (e i)\n\nprivate theorem finite_incoming :\n    ∀ t : Phase12, ∀ e : Fin 2,\n      Step t.val (incomingPort t e) (ringRow t 3)\n        (ringRow (nextPhase t) 3) (ringPort t 0) := by\n  unfold Step Valid Legal Emit W20Spatial.Bind\n  decide +kernel\n\nprivate theorem finite_port :\n    ∀ t : Phase12, ∀ a b : Fin 2, ∀ d : Fin 10,\n      Step t.val ⟨a.val,b.val,d.val⟩ (ringRow t 3)\n        (ringRow (nextPhase t) 3) (ringPort t 0) →\n      (⟨a.val,b.val,d.val⟩ : Port)=incomingPort t a := by\n  unfold Step Valid Legal Emit W20Spatial.Bind\n  decide +kernel\n\n/-- The even-phase carry choices are genuine original incoming Links. -/\ntheorem incoming_links (e : Time → Fin 2) :\n    Link (incomingProfile e) (ringColumn 3) (ringProfile 0) := by\n  intro i\n  have hs := finite_incoming (phase i) (e i)\n  have hm : (i.val%12)%4=i.val%4 := by omega\n  have hn : ((i.val+1)%240)%12=(i.val%12+1)%12 := by omega\n  apply (incomingRingStepPhase i.val _ _ _ _).mpr\n  have hh := (incomingRingStepPhase (phase i).val _ _ _ _).mp hs\n  simpa only [incomingProfile,ringColumn,ringProfile,phase,tick,nextPhase,hm,hn] using hh\n\n/-- Complete characterization, with no predecessor-profile assumption. -/\ntheorem incoming_iff (p : Profile) (x : Column) :\n    Link p x (ringProfile 0) ↔\n      x=ringColumn 3 ∧ ∃ e : Time → Fin 2, p=incomingProfile e := by\n  constructor\n  · intro h\n    have hx := incoming_column p x h\n    refine ⟨hx,?_⟩\n    let e : Time → Fin 2 := fun i =>\n      ⟨(p i).lo,by have hb := (h i).1.1; omega⟩\n    refine ⟨e,?_⟩\n    funext i\n    have hv := (h i).1\n    have hlo := hv.1\n    have hhi := hv.2.1\n    have hd := hv.2.2.1\n    have hs := phased_step p x h i\n    rw [hx,successor_row i] at hs\n    exact finite_port (phase i) (e i) ⟨(p i).hi,by omega⟩\n      ⟨(p i).delay,by omega⟩ hs\n  · rintro ⟨rfl,e,rfl⟩\n    exact incoming_links e\n\n#print axioms incoming_column\n#print axioms incoming_links\n#print axioms incoming_iff\nend Rec0Rotation.CompactSpatialTwelveIncoming\n",
+  "complete_audit": "import CompactSpatialTwelveIncoming\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialTwelveRing\nopen Rec0Rotation.CompactSpatialTwelveIncoming\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (p : Profile) (x : Column) (h : Link p x (ringProfile 0)) :\n    x=ringColumn 3 := incoming_column p x h\n\nexample (e : Time → Fin 2) :\n    Link (incomingProfile e) (ringColumn 3) (ringProfile 0) := incoming_links e\n\nexample (p : Profile) (x : Column) :\n    Link p x (ringProfile 0) ↔\n      x=ringColumn 3 ∧ ∃ e : Time → Fin 2, p=incomingProfile e := incoming_iff p x\n\n#print axioms Rec0Rotation.CompactSpatialTwelveIncoming.incoming_column\n#print axioms Rec0Rotation.CompactSpatialTwelveIncoming.incoming_links\n#print axioms Rec0Rotation.CompactSpatialTwelveIncoming.incoming_iff\n",
+  "full_public_types": [
+    "theorem incoming_column (p : Profile) (x : Column)\n    (h : Link p x (ringProfile 0)) : x=ringColumn 3",
+    "theorem incoming_links (e : Time → Fin 2) :\n    Link (incomingProfile e) (ringColumn 3) (ringProfile 0)",
+    "theorem incoming_iff (p : Profile) (x : Column) :\n    Link p x (ringProfile 0) ↔\n      x=ringColumn 3 ∧ ∃ e : Time → Fin 2, p=incomingProfile e"
+  ],
+  "accepted_ring_registry": {
+    "git_blob": "bbe21bf82a30186ec9abe04932ffe7661467e0a1",
+    "bytes": 10122,
+    "sha256": "2209e34b75362a8731a2d88b49ced24c33ad9fcfd50d1c905875302d9169c778"
+  },
+  "accepted_root_predecessor_source": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+  "scalar_evidence": {
+    "git_blob": "b06e259a29b30065faa2ed0918537073143c4106",
+    "bytes": 29865,
+    "sha256": "1d0806ba94079f76d5df697e5201efff65f8c00aa89f1df186c8db1e140fe892"
+  },
+  "scalar_source": {
+    "git_blob": "28540c152deea92cdfa56c4056a78d2c5a4eb8c7",
+    "bytes": 1999,
+    "sha256": "1ea4bfcadbdd0a68fd099be0a01cb43ae8c0c35a8ccf2fb57bdea6ffda7184a7"
+  },
+  "scalar_specification_correction": {
+    "git_blob": "01c9f6510721076dc2e4cdb52dad1c984f948e96",
+    "bytes": 31509,
+    "sha256": "de4c174965fb2e6d06bc0f28ce4bb0fa971966f874af80f8071d0d6da7a0c460"
+  },
+  "later_layer_overapproximation": {
+    "git_blob": "dab9cf8cd7cbe85edd821e91d857050bdd5b6da3",
+    "bytes": 823302,
+    "sha256": "a99b31b4b4f93ac5898885569e4eb834107e0e4cd2113d0d144e4ea42e2f1a4b"
+  },
+  "status_of_computation": "Computational evidence only; all three named public endpoints remain uncompiled.",
+  "scope": "Complete characterization of one incoming original Link into ringProfile0. No donor connection, finite cap exclusion, or complete compact witness.",
+  "native_calls": 0,
+  "provider_native_calls": 0,
+  "P196": "OPEN",
+  "binary_choice_scope": "e : Time240 -> Fin2. Its120 even-time bits are independent, six in each12-step block; no period12 condition is imposed on e.",
+  "independent_peer": {
+    "git_blob": "07682b79fbf02c3ee99c506380f2ec652a70189a",
+    "bytes": 7521,
+    "sha256": "4a7fb87ce3f0df87188d8591d14c3c10a878e654a292bb2ab48bb87956da3b1f"
+  },
+  "complete_independent_peer": {
+    "schema": "p196.root197.CompactSpatialTwelveIncoming.peer.v1",
+    "status": "CLOSED_SOURCE_API_NO_CORRECTION",
+    "source": {
+      "git_blob": "041dc4f7238e3e20d09156559d93f35ee5d7c928",
+      "bytes": 7105,
+      "sha256": "1ee833d8936ebd60d2c2a677a234be3c01471d369b471d0431c20213f880a548"
+    },
+    "audit": {
+      "git_blob": "75960b43fac894c81115993e3c8ee1c94b373530",
+      "bytes": 798,
+      "sha256": "77211d1d768192424f682639be6eb835694ffc2d9b53bf9be5c32e4a598a0e3b"
+    },
+    "declarations": [
+      {
+        "name": "phase",
+        "kind": "def",
+        "visibility": "public"
+      },
+      {
+        "name": "HeadFields",
+        "kind": "def",
+        "visibility": "public"
+      },
+      {
+        "name": "fields_of_step",
+        "kind": "theorem",
+        "visibility": "private"
+      },
+      {
+        "name": "finite_stationary",
+        "kind": "theorem",
+        "visibility": "private"
+      },
+      {
+        "name": "finite_backward",
+        "kind": "theorem",
+        "visibility": "private"
+      },
+      {
+        "name": "stationary_forced",
+        "kind": "theorem",
+        "visibility": "private"
+      },
+      {
+        "name": "backward_forced",
+        "kind": "theorem",
+        "visibility": "private"
+      },
+      {
+        "name": "phased_step",
+        "kind": "theorem",
+        "visibility": "private"
+      },
+      {
+        "name": "successor_row",
+        "kind": "theorem",
+        "visibility": "private"
+      },
+      {
+        "name": "incoming_column",
+        "kind": "theorem",
+        "visibility": "public"
+      },
+      {
+        "name": "incomingPort",
+        "kind": "def",
+        "visibility": "public"
+      },
+      {
+        "name": "incomingProfile",
+        "kind": "def",
+        "visibility": "public"
+      },
+      {
+        "name": "finite_incoming",
+        "kind": "theorem",
+        "visibility": "private"
+      },
+      {
+        "name": "finite_port",
+        "kind": "theorem",
+        "visibility": "private"
+      },
+      {
+        "name": "incoming_links",
+        "kind": "theorem",
+        "visibility": "public"
+      },
+      {
+        "name": "incoming_iff",
+        "kind": "theorem",
+        "visibility": "public"
+      }
+    ],
+    "full_public_types": [
+      "theorem incoming_column (p : Profile) (x : Column)\n    (h : Link p x (ringProfile 0)) : x=ringColumn 3",
+      "theorem incoming_links (e : Time → Fin 2) :\n    Link (incomingProfile e) (ringColumn 3) (ringProfile 0)",
+      "theorem incoming_iff (p : Profile) (x : Column) :\n    Link p x (ringProfile 0) ↔\n      x=ringColumn 3 ∧ ∃ e : Time → Fin 2, p=incomingProfile e"
+    ],
+    "checks": [
+      {
+        "name": "16 declarations",
+        "pass": true
+      },
+      {
+        "name": "three public theorem names",
+        "pass": true
+      },
+      {
+        "name": "three full imported examples",
+        "pass": true
+      },
+      {
+        "name": "three axiom reports",
+        "pass": true
+      },
+      {
+        "name": "only original Ring and private-name import",
+        "pass": true
+      },
+      {
+        "name": "private canonical phase supplier",
+        "pass": true
+      },
+      {
+        "name": "same incoming Link target",
+        "pass": true
+      },
+      {
+        "name": "whole original Time240 profile",
+        "pass": true
+      },
+      {
+        "name": "no forced twelve-periodic carry word",
+        "pass": true
+      },
+      {
+        "name": "original239 to0 residue equality",
+        "pass": true
+      },
+      {
+        "name": "stationary phase2 anchors",
+        "pass": true
+      },
+      {
+        "name": "same successor column for backwards step",
+        "pass": true
+      },
+      {
+        "name": "at most three same-tick backwards links",
+        "pass": true
+      },
+      {
+        "name": "four finite kernel decisions",
+        "pass": true
+      },
+      {
+        "name": "Step decisions unfolded twice",
+        "pass": true
+      },
+      {
+        "name": "head projection decision unfolded",
+        "pass": true
+      },
+      {
+        "name": "actual source low carry defines existential",
+        "pass": true
+      },
+      {
+        "name": "same Link used for port classification",
+        "pass": true
+      },
+      {
+        "name": "original delay bound retained",
+        "pass": true
+      },
+      {
+        "name": "both carry fields bounded",
+        "pass": true
+      },
+      {
+        "name": "Port has original decidable equality",
+        "pass": true
+      },
+      {
+        "name": "no unchecked proof tokens",
+        "pass": true
+      }
+    ],
+    "suppliers": [
+      {
+        "module": "CompactSpatialTwelveRing",
+        "pin": {
+          "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+          "bytes": 3702,
+          "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+        },
+        "authority": "Root reports original Native30 PASS; exact definitions reused without replay"
+      },
+      {
+        "module": "CompactRootPredecessor",
+        "pin": {
+          "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+          "bytes": 18739,
+          "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+        },
+        "private": "Rec0Rotation.CompactRootPredecessor.step_phase"
+      },
+      {
+        "module": "W20Spatial.Port",
+        "pin": {
+          "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+          "bytes": 3565,
+          "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+        }
+      },
+      {
+        "module": "W20Spatial.Trace",
+        "pin": {
+          "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+          "bytes": 5107,
+          "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+        }
+      }
+    ],
+    "finite_obligations": [
+      {
+        "name": "finite_stationary",
+        "cells": 456
+      },
+      {
+        "name": "finite_backward",
+        "cells": 456
+      },
+      {
+        "name": "finite_incoming",
+        "cells": 24
+      },
+      {
+        "name": "finite_port",
+        "cells": 480
+      }
+    ],
+    "findings": [
+      "HeadFields retains the original low-carry quotient and the correct moving/odd/stationary digit equation; it is only a necessary projection used to force the column.",
+      "Stationary phases2/6/10 anchor the column independently of the next coefficient. Original tick backwards propagation then covers all four phase classes, including239->0.",
+      "The four finite obligations contain only bounded original natural arithmetic after the specified unfoldings. None was evaluated by this peer.",
+      "step_phase uses its original argument order(t,p,q,x,y). Modulo12 reduction preserves modulo4, and240 is divisible by12; no phase offset or site reversal is inserted.",
+      "The incoming column is the complete original ringColumn3, under the SAME Link p x ringProfile0.",
+      "Even-phase source low carries remain arbitrary per original Time240 position. Six even positions per12-step block does not mean only six global bits; no twelve-periodicity of e is assumed.",
+      "Odd source ports are fixed. Both carry fields and the delay bound are retained, and forward port classification takes the existential e directly from the actual source low carry.",
+      "The iff reverse direction invokes the proved construction for that same e, with no extra profile assumption.",
+      "Scalar report b06e259a29b30065faa2ed0918537073143c4106 is computational guidance only. It is not imported, an axiom, or acceptance evidence.",
+      "No original exterior donor/cap or finite symmetric closure is inferred."
+    ],
+    "execution": {
+      "source_evaluation": 0,
+      "finite_decisions": 0,
+      "Step_or_map_evaluation": 0,
+      "Lean": 0,
+      "solver": 0,
+      "provider_replay": 0
+    },
+    "native_status": "Subject source remains unentered; no elaboration or kernel acceptance is claimed."
+  },
+  "closed_local_formula_checks": {
+    "git_blob": "b21b9402072151c48deed05d4a46ce7e7570bd70",
+    "bytes": 490,
+    "sha256": "6bffad65dd45bf4c322f2bb1debf0ed8fff9a6687a0bb8f77a87903aa8c4975b"
+  }
+}
