@@ -1,0 +1,60 @@
+name: Inspect exact subject ownership and English source correspondence
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - '.github/subject-language-preflight/**'
+      - '.github/workflows/inspect-subject-language-preflight.yml'
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  subject-language-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact preflight controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: controls
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/subject-language-preflight/
+      - name: Check out the exact adopted subject repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: faed87bd9ca3b92b8d993b97b568d7485f57a18d
+          path: public-source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Obtain and bind the exact preservation baseline
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          subject_source="$GITHUB_WORKSPACE/public-source"
+          git -C "$subject_source" fetch --no-tags --depth=1 origin 517b895d18591aaa1fb7730d1e016de89cc23153
+          test "$(git -C "$subject_source" rev-parse '517b895d18591aaa1fb7730d1e016de89cc23153^{tree}')" = 'b193c5ab4e7b8ac1a74d177cb43a082746c9b80c'
+      - name: Inspect every selected owner and all bound English source pairs
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          subject_probe="$GITHUB_WORKSPACE/controls/.github/subject-language-preflight"
+          printf '%s  %s\n' 'f44a1157d6c50bb7460537a9386ec23d195c4692a6a9947b98d9d2e8d9089e9e' "$subject_probe/config.json" | sha256sum --check --strict
+          printf '%s  %s\n' '3671b21f097d1dfddb1b04be0f5af818b123c60180d16d039cd59390b16ddf5f' "$subject_probe/run_preflight.py" | sha256sum --check --strict
+          python3 -I -B -c 'import ast,pathlib,sys; ast.parse(pathlib.Path(sys.argv[1]).read_text(), filename=sys.argv[1])' "$subject_probe/run_preflight.py"
+          python3 -I -B "$subject_probe/run_preflight.py" "$GITHUB_WORKSPACE/public-source" "$RUNNER_TEMP/p196-subject-language-evidence"
+      - name: Preserve complete ownership and correspondence evidence
+        if: always()
+        timeout-minutes: 4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-subject-language-preflight-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-subject-language-evidence
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
