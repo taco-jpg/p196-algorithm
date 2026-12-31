@@ -1,0 +1,174 @@
+{
+  "schema": "p196.390.native4.frozen-policy-spans.v1",
+  "owner": {
+    "bytes": 91616,
+    "sha256": "4d4ee197e502b20b529ddfddf80e02283d4b2b042c38f6d5fc5a3fd84e03d316",
+    "git_blob": "7307c388533c5718c19945408d6e744f8ee0bd41"
+  },
+  "sections": [
+    {
+      "name": "static_check",
+      "owner": {
+        "bytes": 91616,
+        "sha256": "4d4ee197e502b20b529ddfddf80e02283d4b2b042c38f6d5fc5a3fd84e03d316",
+        "git_blob": "7307c388533c5718c19945408d6e744f8ee0bd41"
+      },
+      "body": "def static_check(bundle):\n    require(bundle.get(\"schema\") == \"P196_ORIGINAL7_FIFTEEN_TARGET_INPUT_V1\",\n            \"INPUT_SCHEMA\")\n    policy = bundle[\"policy\"]\n    require(policy[\"task\"] == TASK and policy[\"status\"] == \"PREPARED_DISABLED_SAME_TASK_CONTINUATION\"\n            and policy[\"cumulative_seconds\"] == TOTAL\n            and policy[\"prior_debit_seconds\"] == PRIOR_DEBIT\n            and policy[\"entry_cap_seconds\"] == ENTRY_SECONDS\n            and policy[\"recovery_reserve_seconds\"] == RECOVERY_RESERVE\n            and PRIOR_DEBIT + ENTRY_SECONDS + RECOVERY_RESERVE == TOTAL\n            and policy[\"work_cutoff_seconds\"] == WORK_SECONDS\n            and policy[\"outer_hard_exit_seconds\"] == HARD_SECONDS\n            and policy[\"strict_flags\"] == FLAGS\n            and policy[\"owner_comment\"] == OWNER_REFERENCE\n            and policy[\"provider_compile\"] == 0 and policy[\"provider_replay\"] == 0\n            and policy[\"automatic_retry\"] == 0 and policy[\"source_mutation\"] == 0\n            and policy[\"expected_target_count\"] == 15\n            and policy[\"expected_gate_count\"] == 45\n            and policy[\"expected_full_examples\"] == 80\n            and policy[\"expected_explicit_arguments\"] == 394\n            and policy[\"expected_new_target_count\"] == 13 and policy[\"expected_new_gate_count\"] == 39\n            and policy[\"inherited_target_count\"] == 2 and policy[\"inherited_gate_count\"] == 6\n            and policy[\"new_full_examples\"] == 67 and policy[\"new_explicit_arguments\"] == 346,\n            \"FIXED_SCOPE_POLICY\")\n    require(bundle[\"original_source_bundle\"] == SOURCE_BUNDLE\n            and bundle[\"provider_transport_artifact\"] == PROVIDER_TRANSPORT,\n            \"ORIGINAL_SOURCE_PROVIDER_SELECTION\")\n    require(len(bundle[\"files\"]) == 30 and len(bundle[\"targets\"]) == 15\n            and len(bundle[\"providers\"]) == 250, \"EXACT_INPUT_COUNTS\")\n    projection = [{k: target[k] for k in TARGET_BINDINGS[index]}\n                  for index, target in enumerate(bundle[\"targets\"])]\n    require(projection == TARGET_BINDINGS, \"EXACT_FIFTEEN_TARGET_BINDINGS\")\n    provider_keys = (\"module\", \"source\", \"object\", \"source_path\", \"object_path\",\n                     \"imports\", \"new_compilation\", \"new_replay\")\n    provider_projection = [{key: p[key] for key in provider_keys} for p in bundle[\"providers\"]]\n    encoded_providers = json.dumps(provider_projection, ensure_ascii=False,\n                                  separators=(\",\", \":\")).encode()\n    require(hashlib.sha256(encoded_providers).hexdigest() == PROVIDER_BINDINGS_SHA256,\n            \"EXACT_250_PROVIDER_BINDINGS\")\n    files = {}\n    for item in bundle[\"files\"]:\n        path = str(rel(item[\"path\"]))\n        require(path == item[\"path\"] and path not in files, \"DUPLICATE_INPUT_PATH\")\n        pin_shape(item[\"identity\"], path)\n        exact(item[\"body\"].encode(), item[\"identity\"], path)\n        files[path] = item\n    graph = bundle[\"graph\"]\n    require(graph[\"node_count\"] == 265 and graph[\"project_edges\"] == 428\n            and graph[\"external_edges\"] == 8 and len(graph[\"nodes\"]) == 265\n            and len(graph[\"edges\"]) == 428 and len(graph[\"external\"]) == 8,\n            \"EXACT_CLOSED_GRAPH_COUNTS\")\n    nodes = {row[\"module\"]: row for row in graph[\"nodes\"]}\n    require(len(nodes) == 265, \"DUPLICATE_GRAPH_NODE\")\n    provider_names = {p[\"module\"] for p in bundle[\"providers\"]}\n    target_names = {t[\"module\"] for t in bundle[\"targets\"]}\n    require(len(provider_names) == 250 and len(target_names) == 15\n            and not provider_names.intersection(target_names)\n            and provider_names.union(target_names) == set(nodes), \"EXACT_GRAPH_PARTITION\")\n    available = set(provider_names)\n    for p in bundle[\"providers\"]:\n        node = nodes[p[\"module\"]]\n        require(node[\"role\"] == \"EXISTING_PROVIDER\" and node[\"source\"] == p[\"source\"]\n                and node[\"object\"] == p[\"object\"] and node[\"imports\"] == p[\"imports\"]\n                and p[\"new_compilation\"] == 0 and p[\"new_replay\"] == 0,\n                \"PROVIDER_GRAPH_IDENTITY\")\n        require(p[\"source_path\"] == \"sources/\" + p[\"module\"].replace(\".\", \"/\") + \".lean\"\n                and p[\"object_path\"] == \"lib/\" + p[\"module\"].replace(\".\", \"/\") + \".olean\",\n                \"PROVIDER_EXACT_PATH\")\n        require(all(dep in provider_names or dep in (\"Std\", \"Lean\")\n                    for dep in p[\"imports\"]), \"PROVIDER_DEPENDS_ON_PENDING_TARGET\")\n    selected_paths = set()\n    for index, target in enumerate(bundle[\"targets\"], 1):\n        node = nodes[target[\"module\"]]\n        require(target[\"order\"] == index and node[\"source\"] == target[\"source\"]\n                and node[\"imports\"] == target[\"source_imports\"], \"TARGET_GRAPH_IDENTITY\")\n        require(target[\"source_path\"] == \"sources/\" + target[\"module\"].replace(\".\", \"/\") + \".lean\",\n                \"TARGET_EXACT_PATH\")\n        source, audit = files[target[\"source_path\"]], files[target[\"audit_path\"]]\n        require(source[\"identity\"] == target[\"source\"] and audit[\"identity\"] == target[\"audit\"],\n                \"SOURCE_AUDIT_IDENTITY\")\n        require(imports(source[\"body\"]) == target[\"source_imports\"]\n                and imports(audit[\"body\"]) == target[\"audit_imports\"], \"LITERAL_IMPORTS\")\n        require(all(dep in available or dep in (\"Std\", \"Lean\")\n                    for dep in target[\"source_imports\"]), \"TARGET_NOT_TOPOLOGICAL\")\n        require(all(dep == target[\"module\"] or dep in available or dep in (\"Std\", \"Lean\")\n                    for dep in target[\"audit_imports\"]), \"AUDIT_NOT_TOPOLOGICAL\")\n        require(query_names(audit[\"body\"]) == [q[\"name\"] for q in target[\"queries\"]],\n                \"EXACT_FULL_AUDIT_QUERY_SEQUENCE\")\n        require(len(re.findall(r\"^example\\b\", audit[\"body\"], re.M)) == target[\"full_examples\"],\n                \"FULL_AUDIT_EXAMPLE_COUNT\")\n        require(all(q[\"expected_axioms\"] in (\"EMPTY\", \"SUBSET_STANDARD_THREE\")\n                    and q[\"kind\"] in (\"def\", \"theorem\") for q in target[\"queries\"]),\n                \"FULL_AUDIT_AXIOM_POLICY\")\n        selected_paths.update((target[\"source_path\"], target[\"audit_path\"]))\n        available.add(target[\"module\"])\n    require(selected_paths == set(files), \"NO_EXTRA_INPUT_FILES\")\n    require(sum(t[\"full_examples\"] for t in bundle[\"targets\"]) == 80\n            and sum(t[\"explicit_arguments\"] for t in bundle[\"targets\"]) == 394\n            and sum(len(t[\"queries\"]) for t in bundle[\"targets\"]) == 80\n            and sum(q[\"expected_axioms\"] == \"EMPTY\" for t in bundle[\"targets\"]\n                    for q in t[\"queries\"]) == 37, \"FULL_80_394_QUERY_COUNTS\")\n    next_guard = bundle[\"targets\"][7]\n    require(next_guard[\"entry_classification\"] == \"NEW_VERIFICATION_ORIGINAL_OBJECT_CUSTODY_MISSING\"\n            and next_guard[\"historical_custody_gap\"][\"new_verification_is_not_original_recovery\"] is True,\n            \"NEXT_GUARD_NEW_VERIFICATION_CLASSIFICATION\")\n    reachable, edges, external = set(), set(), set()\n    pending = [bundle[\"targets\"][-1][\"module\"]]\n    while pending:\n        name = pending.pop()\n        if name in reachable:\n            continue\n        require(name in nodes, \"MISSING_SOURCE_NODE\")\n        reachable.add(name)\n        for dep in nodes[name][\"imports\"]:\n            if dep in nodes:\n                edges.add((name, dep))\n                pending.append(dep)\n            else:\n                require(dep in (\"Std\", \"Lean\"), \"UNBOUND_EXTERNAL_IMPORT\")\n                external.add((name, dep))\n    require(reachable == set(nodes)\n            and edges == {(e[\"from\"], e[\"to\"]) for e in graph[\"edges\"]}\n            and external == {(e[\"from\"], e[\"to\"]) for e in graph[\"external\"]},\n            \"CLOSED_ENDPOINT_IMPORT_GRAPH\")\n    require(bundle[\"runtime\"] == RUNTIME_POLICY\n            and bundle[\"materialization\"] == MATERIALIZATION_POLICY,\n            \"EXACT_RUNTIME_MATERIALIZATION_POLICY\")\n    standard = bundle[\"stdlib_manifest_body\"].encode()\n    exact(standard, RUNTIME_POLICY[\"stdlib_manifest_identity\"], \"standard manifest\")\n    require(unique_json(standard) == bundle[\"stdlib\"]\n            and bundle[\"stdlib_manifest_identity\"] == RUNTIME_POLICY[\"stdlib_manifest_identity\"]\n            and len(bundle[\"stdlib\"][\"files\"]) == 1471, \"EXACT_1471_STANDARD_MANIFEST\")\n    return files"
+    },
+    {
+      "name": "verify_runtime",
+      "owner": {
+        "bytes": 91616,
+        "sha256": "4d4ee197e502b20b529ddfddf80e02283d4b2b042c38f6d5fc5a3fd84e03d316",
+        "git_blob": "7307c388533c5718c19945408d6e744f8ee0bd41"
+      },
+      "body": "def verify_runtime(bundle, args, owner):\n    raw, record = load_bounded_record(Path(args.runtime_record),\n                                     owner[\"runtime_record_identity\"], \"runtime record\")\n    require(record.get(\"schema\") == \"P196_ORIGINAL7_FRESH_RUNTIME_BUILD_V1\"\n            and record.get(\"task\") == TASK and record.get(\"attempt\") == NATIVE_ATTEMPT\n            and record.get(\"task_start_monotonic\") == START\n            and record.get(\"lean_version\") == \"4.19.0\"\n            and record.get(\"toolchain\") == \"leanprover/lean4:v4.19.0\",\n            \"FRESH_RUNTIME_RECORD_SCOPE\")\n    release = record[\"official_release\"]\n    expected_release = RUNTIME_POLICY[\"official_release\"]\n    observed_release = pin_shape(release[\"observed_identity\"], \"official release\")\n    require(release[\"bytes\"] == expected_release[\"bytes\"]\n            and release[\"sha256\"] == expected_release[\"sha256\"]\n            and observed_release[\"bytes\"] == expected_release[\"bytes\"]\n            and observed_release[\"sha256\"] == expected_release[\"sha256\"]\n            and release.get(\"url\", expected_release[\"url\"]) == expected_release[\"url\"],\n            \"OFFICIAL_RELEASE_IDENTITY\")\n    require(record[\"checker_source_commit\"] == RUNTIME_POLICY[\"checker_source_commit\"]\n            and record[\"checker_source_archive\"] == RUNTIME_POLICY[\"checker_source_archive\"]\n            and record[\"checker_build_count\"] == 1 and record[\"checker_build_exit_code\"] == 0\n            and record.get(\"historical_checker_output_is_operative_pin\") is True\n            and record.get(\"checker_binary_custody\") == RUNTIME_POLICY[\"checker_binary_custody\"],\n            \"ONE_FRESH_OFFICIAL_CHECKER_BUILD\")\n    command = record[\"checker_build_command\"]\n    require(isinstance(command, list) and command and\n            all(isinstance(arg, str) and arg and \"\\0\" not in arg for arg in command),\n            \"CHECKER_BUILD_COMMAND_RECORD\")\n    started, finished = (record[\"checker_build_started_monotonic\"],\n                         record[\"checker_build_finished_monotonic\"])\n    require(isinstance(started, (int, float)) and isinstance(finished, (int, float))\n            and math.isfinite(started) and math.isfinite(finished)\n            and START <= started <= finished <= PROGRAM_START\n            and finished < DEADLINE, \"CHECKER_BUILD_SAME_SETUP_CLOCK\")\n    require(record[\"runtime_files\"] == RUNTIME_POLICY[\"files\"]\n            and record[\"stdlib_manifest_identity\"] == bundle[\"stdlib_manifest_identity\"]\n            and record[\"stdlib_file_count\"] == 1471, \"RUNTIME_STANDARD_PINS\")\n    lean_root = Path(args.lean_root).resolve(strict=True)\n    checker = absolute_regular(args.checker).resolve(strict=True)\n    require(lean_root.is_dir(), \"LEAN_ROOT_REQUIRED\")\n    for item in record[\"runtime_files\"]:\n        path = strict_regular(lean_root / rel(item[\"path\"]))\n        require(stat.S_IMODE(path.stat().st_mode) == item[\"permissions\"], \"RUNTIME_PERMISSION\")\n        TRACKED[str(path)] = file_id(path, item[\"identity\"])\n        if item[\"path\"] == \"bin/lean\":\n            require(os.access(path, os.X_OK), \"LEAN_NOT_EXECUTABLE\")\n    output = record[\"checker_output\"]\n    require(set(output) == {\"path\", \"identity\"}\n            and absolute_regular(output[\"path\"]).resolve(strict=True) == checker,\n            \"FRESH_CHECKER_OUTPUT_PATH\")\n    pin_shape(output[\"identity\"], \"fresh checker output\")\n    require(output[\"identity\"] == RUNTIME_POLICY[\"checker_output_identity\"],\n            \"FRESH_CHECKER_MUST_EQUAL_CUSTODIED_NATIVE2_BINARY\")\n    TRACKED[str(checker)] = file_id(checker, output[\"identity\"])\n    require(os.access(checker, os.X_OK), \"FRESH_CHECKER_NOT_EXECUTABLE\")\n    for key in (\"checker_build_stdout\", \"checker_build_stderr\"):\n        entry = record[key]\n        require(set(entry) == {\"path\", \"identity\"}, \"CHECKER_BUILD_LOG_SCHEMA\")\n        path = absolute_regular(entry[\"path\"])\n        pin_shape(entry[\"identity\"], key)\n        require(entry[\"identity\"][\"bytes\"] <= LOG_CAP, \"CHECKER_BUILD_LOG_BOUND\")\n        TRACKED[str(path)] = file_id(path, entry[\"identity\"])\n        install(ROOT / \"runtime_evidence\" / (key + \".log\"),\n                path.read_bytes(), entry[\"identity\"])\n    install(ROOT / \"RUNTIME_RECORD.json\", raw, owner[\"runtime_record_identity\"])\n    TRACKED[str(Path(args.runtime_record).resolve(strict=True))] = owner[\"runtime_record_identity\"]\n    R[\"runtime\"] = {\"record\": owner[\"runtime_record_identity\"],\n                    \"record_path\": str(ROOT / \"RUNTIME_RECORD.json\"),\n                    \"official_release\": release,\n                    \"official_checker_source_commit\": record[\"checker_source_commit\"],\n                    \"checker_output\": output, \"fresh_build\": True,\n                    \"historical_checker_output_is_operative_pin\": True,\n                    \"checker_binary_custody\": RUNTIME_POLICY[\"checker_binary_custody\"],\n                    \"checker_build_by_driver\": 0}\n    event(\"FRESH_RUNTIME_VERIFIED\", runtime_record=owner[\"runtime_record_identity\"],\n          checker_output=output[\"identity\"], runtime_files=4, standard_files=1471)\n    return lean_root, checker"
+    },
+    {
+      "name": "verify_materialized_providers",
+      "owner": {
+        "bytes": 91616,
+        "sha256": "4d4ee197e502b20b529ddfddf80e02283d4b2b042c38f6d5fc5a3fd84e03d316",
+        "git_blob": "7307c388533c5718c19945408d6e744f8ee0bd41"
+      },
+      "body": "def verify_materialized_providers(bundle, args, owner):\n    raw, result = load_bounded_record(Path(args.materializer_result),\n                                     owner[\"materializer_result_identity\"], \"materializer result\")\n    require(result.get(\"schema\") == \"p196.original7.exact250-provider-materialization.v1\"\n            and result.get(\"status\") == MATERIALIZATION_POLICY[\"required_status\"]\n            and result.get(\"task_reference\") == OWNER_REFERENCE\n            and result.get(\"source_script_identity\") == MATERIALIZATION_POLICY[\"source\"]\n            and result.get(\"plan_inputs\") == MATERIALIZATION_POLICY[\"plan_inputs\"]\n            and result.get(\"source_transport\") == PROVIDER_TRANSPORT\n            and result.get(\"caller_started_monotonic\") == START\n            and result.get(\"caller_deadline_monotonic\") == DEADLINE,\n            \"MATERIALIZER_SAME_PLAN_CLOCK_SCOPE\")\n    require(START <= result[\"materializer_started_monotonic\"] <= PROGRAM_START\n            and len(result[\"resources\"]) == 200 and len(result[\"containers\"]) == 16\n            and len(result[\"outputs\"]) == 500\n            and result[\"provider_compile\"] == 0 and result[\"provider_replay\"] == 0\n            and result[\"native_calls\"] == 0 and result[\"ref_updates\"] == 0\n            and result[\"pending_original7_targets_executed\"] == 0\n            and result[\"authority_granted\"] is False and result[\"admission_granted\"] is False,\n            \"MATERIALIZER_TERMINAL_DATA_ONLY\")\n    provider_root = Path(args.provider_root).resolve(strict=True)\n    require(provider_root.is_dir() and not Path(args.provider_root).is_symlink(),\n            \"PROVIDER_DIRECTORY_REQUIRED\")\n    require(ROOT != provider_root and provider_root not in ROOT.parents\n            and ROOT not in provider_root.parents, \"SEPARATE_PROVIDER_DRIVER_ROOTS\")\n    rows = {}\n    for item in result[\"outputs\"]:\n        key = (item[\"module\"], item[\"side\"])\n        require(key not in rows, \"DUPLICATE_MATERIALIZED_PROVIDER\")\n        rows[key] = item\n    expected_paths = set()\n    files = []\n    for provider in bundle[\"providers\"]:\n        for side, path_field, pin_field in ((\"source\", \"source_path\", \"source\"),\n                                           (\"object\", \"object_path\", \"object\")):\n            key = (provider[\"module\"], side)\n            require(key in rows, \"MISSING_PROVIDER_RESULT\")\n            row = rows[key]\n            relative = provider[path_field]\n            pin = provider[pin_field]\n            require(row[\"path\"] == relative and row[\"identity\"] == pin,\n                    \"PROVIDER_MATERIALIZER_BINDING\")\n            path = strict_regular(provider_root / rel(relative))\n            observed = file_id(path, pin)\n            if side == \"source\":\n                require(imports(path.read_text(\"utf-8\")) == provider[\"imports\"],\n                        \"PROVIDER_LITERAL_IMPORTS\")\n            TRACKED[str(path)] = observed\n            expected_paths.add(relative)\n            files.append({\"module\": provider[\"module\"], \"side\": side,\n                          \"path\": str(path), \"identity\": observed,\n                          \"materializer_recipe_kind\": row[\"recipe_kind\"]})\n    require(len(expected_paths) == 500 and len(rows) == 500, \"EXACT_500_PROVIDER_RESULTS\")\n    observed_paths = set()\n    for top in (\"sources\", \"lib\"):\n        directory = provider_root / top\n        require(directory.is_dir() and not directory.is_symlink(), \"PROVIDER_ROOT_LAYOUT\")\n        for path in directory.rglob(\"*\"):\n            budget()\n            require(not path.is_symlink(), \"PROVIDER_TREE_SYMLINK\")\n            if path.is_file():\n                strict_regular(path)\n                observed_paths.add(path.relative_to(provider_root).as_posix())\n            else:\n                require(path.is_dir(), \"PROVIDER_TREE_SPECIAL_FILE\")\n    require(observed_paths == expected_paths, \"EXACT_500_PROVIDER_PATHS\")\n    install(ROOT / \"MATERIALIZER_RESULT.json\", raw, owner[\"materializer_result_identity\"])\n    TRACKED[str(Path(args.materializer_result).resolve(strict=True))] = owner[\"materializer_result_identity\"]\n    record = {\"task\": TASK, \"provider_modules\": 250, \"provider_files\": 500,\n              \"files\": files, \"materializer_result\": owner[\"materializer_result_identity\"],\n              \"provider_compile\": 0, \"provider_replay\": 0, \"provider_acquisition\": 0,\n              \"original_trace_presence\": \"NOT_INFERRED_FROM_CURRENT_SOURCE_OBJECT_ROOT\"}\n    result_pin = write_json(ROOT / \"PROVIDERS_VERIFIED.json\", record)\n    event(\"ALL_250_PROVIDERS_VERIFIED\", record=result_pin, files=500,\n          provider_compile=0, provider_replay=0, provider_acquisition=0)\n    return provider_root"
+    },
+    {
+      "name": "stage_combined_object_root",
+      "owner": {
+        "bytes": 91616,
+        "sha256": "4d4ee197e502b20b529ddfddf80e02283d4b2b042c38f6d5fc5a3fd84e03d316",
+        "git_blob": "7307c388533c5718c19945408d6e744f8ee0bd41"
+      },
+      "body": "def stage_combined_object_root(bundle, provider_root):\n    \"\"\"Exact DATA copies; all P196 objects share one Lean package root.\"\"\"\n    expected = set()\n    target_paths = {str(ROOT / \"lib\" / rel(t[\"module\"].replace(\".\", \"/\") + \".olean\"))\n                    for t in bundle[\"targets\"]}\n    records = []\n    for provider in bundle[\"providers\"]:\n        budget(10.0)\n        source = strict_regular(provider_root / rel(provider[\"object_path\"]))\n        destination = ROOT / rel(provider[\"object_path\"])\n        require(str(destination) not in target_paths and str(destination) not in expected,\n                \"COMBINED_PROVIDER_TARGET_COLLISION\")\n        raw = source.read_bytes()\n        COPIED_PROVIDER_PATHS.add(str(destination))\n        install(destination, raw, provider[\"object\"])\n        expected.add(str(destination))\n        records.append({\"module\": provider[\"module\"], \"original\": str(source),\n                        \"resolved_object\": str(destination),\n                        \"identity\": provider[\"object\"], \"operation\": \"EXACT_DATA_COPY\"})\n    require(len(records) == 250, \"EXACT_250_COMBINED_PROVIDER_OBJECTS\")\n    observed = set()\n    for path in (ROOT / \"lib\").rglob(\"*\"):\n        budget(5.0)\n        require(not path.is_symlink(), \"COMBINED_TREE_SYMLINK\")\n        if path.is_file():\n            strict_regular(path)\n            observed.add(str(path))\n        else:\n            require(path.is_dir(), \"COMBINED_TREE_SPECIAL_FILE\")\n    require(observed == expected, \"EXACT_COMBINED_PROVIDER_OBJECT_PATHS\")\n    record = {\"schema\": \"p196.original7.combined-package.v1\", \"task\": TASK,\n              \"attempt\": NATIVE_ATTEMPT, \"provider_objects\": 250,\n              \"native_calls\": 0, \"provider_compile\": 0, \"provider_replay\": 0,\n              \"original_provider_root\": str(provider_root), \"package_root\": str(ROOT / \"lib\"),\n              \"reason\": \"Lean4.19 resolves the first package root, not per-module fallthrough\",\n              \"objects\": records}\n    pin = write_json(ROOT / \"COMBINED_PACKAGE.json\", record)\n    event(\"COMBINED_PACKAGE_OBJECTS_VERIFIED\", objects=250, record=pin,\n          native_calls=0, provider_compile=0, provider_replay=0)"
+    }
+  ],
+  "input_fields": {
+    "owner": {
+      "bytes": 1883410,
+      "sha256": "21b6f2f30541ddc5eb533c8a70a88164effd6fa54eae80e9ebfdab940665ce3d",
+      "git_blob": "45f0f40bcb3b16bc8bcdc9ecec9a398237b0459d"
+    },
+    "materialization": {
+      "source": {
+        "bytes": 42979,
+        "sha256": "323814cb09e3f877a0f263eeef4c57d8676670aa982124d581334f1d60912ceb",
+        "git_blob": "78de1e0667b380f44bad99de1d8c727d6add5cad"
+      },
+      "required_status": "ALL_500_ORIGINAL_FILES_MATERIALIZED_DATA_ONLY",
+      "plan_inputs": {
+        "O7_ACQ_RESOURCES.json": {
+          "bytes": 449517,
+          "sha256": "350848fe85b2b9185ebfd9ae968559152956dd071cd7cca6681a014be83b8d7c",
+          "git_blob": "39b44ccb3d3a0ab92146b93bc117786abf4a7a76"
+        },
+        "O7_ACQ_CONTAINERS.json": {
+          "bytes": 162046,
+          "sha256": "52b6fff247cb99f33c2371252cb6ab2cb9116edd8c74400d98c2cc4dfdd1975c",
+          "git_blob": "e006d424f628ca5816c721e62db00d43a4dc020b"
+        },
+        "O7_ACQ_RECIPES.json": {
+          "bytes": 792873,
+          "sha256": "5a5577bf6f46846690da0400bad10fbb33883cd9834f410a16405a75ee13e88a",
+          "git_blob": "7199502c55d6c563821269706305835d1c963fe2"
+        },
+        "O7_ACQ_INLINE_SOURCES.json": {
+          "bytes": 560125,
+          "sha256": "40f0c94fbc9ad64b52d2f356ecf8f6576005db3f229db749b6982d5df7b20f3e",
+          "git_blob": "cdda45f55136890a60105e605b2401f396a4b0b0"
+        },
+        "O7_ACQ_REFERENCE_RESOLUTION.json": {
+          "bytes": 99208,
+          "sha256": "040adacdcbc96ee43ac86d5265e1d8c683438f5620c3778c68466db25ba6f6f7",
+          "git_blob": "d4f01a9fb0d89fb8dd5400f39088971e349ac0ba"
+        }
+      },
+      "expected_provider_files": 500
+    },
+    "runtime": {
+      "schema": "P196_ORIGINAL7_FRESH_RUNTIME_POLICY_V1",
+      "lean_version": "4.19.0",
+      "toolchain": "leanprover/lean4:v4.19.0",
+      "official_release": {
+        "url": "https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst",
+        "bytes": 343842845,
+        "sha256": "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe"
+      },
+      "checker_source_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+      "checker_source_archive": {
+        "url": "https://codeload.github.com/leanprover/lean4checker/tar.gz/e11f65c651edd58d68ba260015d2bfde5102cd7f",
+        "identity": {
+          "bytes": 13846,
+          "sha256": "232175865b9e207480425051373d50d68328aa21eeaf2c1b438f2bd686a1aa85",
+          "git_blob": "4be953fad4e97b82885dedcea98ff72d7a9c1d88"
+        }
+      },
+      "files": [
+        {
+          "role": "lean_runtime",
+          "path": "bin/lean",
+          "identity": {
+            "bytes": 8880,
+            "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+            "git_blob": "1d71eb1937c09bbb698499dfa83dc5cdd5900c7d"
+          },
+          "permissions": 493
+        },
+        {
+          "role": "lean_runtime",
+          "path": "lib/lean/libleanshared.so",
+          "identity": {
+            "bytes": 153918616,
+            "sha256": "2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d",
+            "git_blob": "87db9c4cfbbb0066ea995b6143156d6e6254ad23"
+          },
+          "permissions": 420
+        },
+        {
+          "role": "lean_runtime",
+          "path": "lib/lean/libleanshared_1.so",
+          "identity": {
+            "bytes": 6120,
+            "sha256": "44bc5837306f8e24a5db0db56d56ca3114415bd65e3b107426d3c93e21d20098",
+            "git_blob": "0cfdce3a78003e57b671ecef7c7b8a86b32021bf"
+          },
+          "permissions": 420
+        },
+        {
+          "role": "lean_runtime",
+          "path": "lib/lean/libInit_shared.so",
+          "identity": {
+            "bytes": 6120,
+            "sha256": "44bc5837306f8e24a5db0db56d56ca3114415bd65e3b107426d3c93e21d20098",
+            "git_blob": "0cfdce3a78003e57b671ecef7c7b8a86b32021bf"
+          },
+          "permissions": 420
+        }
+      ],
+      "checker_output": "FRESH_BUILD_MUST_MATCH_EXACT_ALREADY_CUSTODIED_NATIVE2_BINARY_BEFORE_PROOF",
+      "stdlib_manifest_identity": {
+        "bytes": 298950,
+        "sha256": "3ed3dbdaa60c313d25c44331f1cb4bb492d0053ae7ec79406fa106b2e7bae124",
+        "git_blob": "126f9d68aa9f8272cb7c16646e0fdd74ff7ca6e6"
+      },
+      "stdlib_files": 1471,
+      "checker_output_identity": {
+        "bytes": 154840392,
+        "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+        "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+      },
+      "checker_binary_custody": {
+        "original_run": 52920935511,
+        "archive_id": 18311462481,
+        "archive_bytes": 173255331,
+        "archive_sha256": "a3e0befb5c068799327de29bec9df424861ad4a9300082d5d5b35e445fb03a03",
+        "member": "checker/.lake/build/bin/lean4checker",
+        "runtime_record": "456ccd1f8677cf530cb18593e7cd0515417bd371",
+        "recovery_index": "5973eba4702449b11ac02125afd8a665797596de",
+        "classification": "ORIGINAL_ARCHIVE_ONLY_EXACT_BINARY_EQUALITY_REQUIRED",
+        "new_duplicate_binary_upload": false
+      }
+    }
+  },
+  "qualification": "Literal existing controls only. No Native4 executable controller, workflow, binding or changed policy is supplied."
+}

@@ -1,0 +1,2814 @@
+{
+  "schema": "p196.390.shared-room.reviewer-history.v1",
+  "candidate_changed": false,
+  "initial_checker": {
+    "identity": {
+      "bytes": 15240,
+      "sha256": "7c5dbc24c6935e67cc73b38df946be1b46e79834030c800216d23d0788163016",
+      "git_blob": "45c5951b8b46df89e5cbb2e702387f9eab3a16a1"
+    },
+    "body": "function reviewSharedRoom(I,H,P,readAudit,readFields){\n  const results=[];\n  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n  const norm=s=>P.mask(s).replace(/\\s+/g,\" \").trim();\n  const check=(id,ok,detail)=>results.push({id,pass:!!ok,...(detail===undefined?{}:{detail})});\n  const identity=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;\n  const clean=d=>{const declaration=d.declaration.slice(0,P.mask(d.declaration).trimEnd().length).trimEnd();return {...d,declaration,body:declaration.slice(P.top(declaration,\":=\")+2).trim()};};\n  for(const [name,r] of Object.entries(I))check(\"input.identity.\"+name,identity(H.ident(r.body),r.identity));\n  const packet=JSON.parse(I.author_complete.body),receipt=JSON.parse(I.author_receipt.body);\n  const members=Object.fromEntries(packet.members.map(m=>[m.path,m]));\n  check(\"author.member_count\",packet.members.length===15&&packet.member_count===15);\n  check(\"author.unique_member_paths\",new Set(packet.members.map(m=>m.path)).size===15);\n  for(const m of packet.members)check(\"author.member.\"+m.path,identity(H.ident(m.body),m.identity)&&receipt.members.some(r=>r.path===m.path&&identity(r.identity,m.identity)));\n  check(\"author.receipt_complete\",identity(receipt.complete,I.author_complete.identity)&&receipt.whole_readback===true);\n  const source=members[\"P196/Direct196Nongrowth/TwoEntryActualSharedLateRoom.lean\"],publicAudit=members[\"PUBLIC_FULL_3_21.lean\"],\n    foundationAudit=members[\"FOUNDATION_FULL_2_5.lean\"],full=members[\"FULL_240_1839_129.lean\"],\n    api=JSON.parse(members[\"FULL_API.json\"].body),inverse=JSON.parse(members[\"EXACT_INVERSE.json\"].body),\n    supply=JSON.parse(members[\"SAME_ORIGINAL9_SUPPLY.json\"].body),reuse=JSON.parse(members[\"references/FOUNDATION_ACCEPTED_REUSE.json\"].body);\n  const declarations=P.scan(source.body).map(clean),parentDeclarations=P.scan(I.parent_source.body).map(clean);\n  const ownNamespace=\"Direct196Nongrowth.TwoEntryActualSharedLateRoom\";\n  check(\"source.exact_three_public_theorems\",declarations.length===3&&declarations.every(d=>d.kind===\"theorem\"&&!d.private));\n  check(\"source.public_counts\",api.public_count===3&&api.public_arguments===21&&declarations.reduce((n,d)=>n+d.args.length,0)===21);\n  check(\"source.only_direct_import\",eq([...source.body.matchAll(/^import\\s+(\\S+)\\s*$/gm)].map(m=>m[1]),[api.direct_import.module])&&identity(api.direct_import.source,I.parent_source.identity));\n  check(\"source.strict_options\",source.body.includes(\"set_option autoImplicit false\")&&source.body.includes(\"set_option Elab.async false\"));\n  check(\"source.no_new_axioms_or_unsafe_proof_markers\",!/\\b(?:sorry|admit|axiom|native_decide|unsafe)\\b/.test(P.mask(source.body))&&!/set_option\\s+(?:linter|warningAsError)/.test(P.mask(source.body)));\n  check(\"source.no_reserved_prefix_identifier\",!/\\b(?:have|let|def|theorem)\\s+prefix\\b|\\(prefix\\s*:/.test(P.mask(source.body)));\n  check(\"source.queries_exact\",eq([...source.body.matchAll(/^#print axioms\\s+(\\S+)\\s*$/gm)].map(m=>m[1]),declarations.map(d=>d.name)));\n  for(let i=0;i<declarations.length;i++){\n    const d=declarations[i],a=api.public[i];\n    check(\"api.public.\"+d.name,[\"name\",\"kind\",\"header\",\"binders\",\"type\",\"body\",\"declaration\"].every(k=>d[k]===a[k])&&eq(d.args,a.args)&&a.arity===d.args.length&&a.namespace===ownNamespace&&a.qualified===ownNamespace+\".\"+d.name);\n    check(\"api.public_owner.\"+d.name,a.owner===source.identity.git_blob&&source.body.slice(a.offset,a.offset+a.declaration.length)===a.declaration);\n  }\n  const phase=parentDeclarations.find(d=>d.name===\"TenEightAllLowReturnPhaseAt\"),\n    actual=parentDeclarations.find(d=>d.name===\"ActualTenEightAllLowReturnHistory\"),\n    original=parentDeclarations.find(d=>d.name===\"retain_same_ten_eight_all_low_return\");\n  for(const [label,d,a] of [[\"phase\",phase,api.retained_phase],[\"actual\",actual,api.retained_actual],[\"original_nine\",original,api.unchanged_original_nine]]){\n    check(\"api.parent.\"+label,[\"header\",\"binders\",\"type\",\"body\",\"declaration\"].every(k=>d[k]===a[k])&&eq(d.args,a.args)&&a.owner===I.parent_source.identity.git_blob);\n  }\n  const fs=readFields(P.mask(phase.body));\n  check(\"parent.phase_91_fields\",fs.length===91&&api.ordered_phase_fields.length===91);\n  for(let i=0;i<fs.length;i++){\n    const f=fs[i],a=api.ordered_phase_fields[i];\n    check(\"parent.ordered_field.\"+String(i+1).padStart(2,\"0\"),a.index===i+1&&(f.kind===\"witness\"?(a.kind===\"exists\"&&f.text===a.name):(a.kind===\"field\"&&norm(f.text)===norm(a.text))));\n  }\n  const destruct=/rcases supplied with\\s*⟨([\\s\\S]*?)⟩/.exec(declarations[1].body)[1].split(\",\").map(s=>s.trim());\n  check(\"source.destructure_all_91\",destruct.length===91&&eq(destruct,api.destructure_names));\n  const used={61:\"a\",62:\"L\",63:\"hA\",68:\"age\",78:\"entryAt\"};\n  check(\"source.destructure_only_existing_fields\",destruct.every((n,i)=>n===(used[i+1]||\"_\")));\n  check(\"source.canonical_field63\",norm(fs[62].text)===\"Canonical (orbit 196 (t - 9)) a L\");\n  check(\"source.actual_age_field68\",norm(fs[67].text)===\"101 ≤ t - 9\");\n  check(\"source.q4_eight_field78\",norm(fs[77].text).startsWith(\"(columnSum w W 4 = 8 → EightEntrySystem L W P (columnSum a L) (columnSum r M) (columnSum u U) (columnSum v V) (columnSum w W) (columnSum d P) p g ∧\"));\n  check(\"source.whole_phase_first\",declarations[1].type.startsWith(\"TenEightAllLowReturnPhaseAt t W P w d p g ∧\")&&declarations[1].body.includes(\"refine ⟨old, ?_, ?_⟩\"));\n  check(\"source.original_nine_binders_literal\",declarations[2].binders===original.binders&&eq(declarations[2].args,original.args)&&declarations[2].args.length===9);\n  check(\"source.whole_actual_first\",declarations[2].type.startsWith(original.type+\" ∧\"));\n  check(\"source.parent_call_once_same_arguments\",(declarations[2].body.match(/\\bretain_same_ten_eight_all_low_return\\b/g)||[]).length===1&&norm(declarations[2].body).includes(\"retain_same_ten_eight_all_low_return t P d p g ht old fourth start\"));\n  check(\"source.enrichment_same_w_W\",norm(declarations[2].body).endsWith(\"intro w W phase exact retain_same_phase_late_room t W P w d p g phase\"));\n  check(\"source.no_new_original_witness_selection\",!/obtain|choose|rcases/.test(P.mask(declarations[2].body)));\n  const foundationNames=[[\"DecimalWidthGrowth\",\"numeric196_width_bounds\"],[\"DecimalQuantitativeMass\",\"decimalLength_of_canonical\"]];\n  const foundationDecls=[];\n  for(let j=0;j<foundationNames.length;j++){\n    const [ns,name]=foundationNames[j],s=I.foundation_source.body;\n    const begins=[...s.matchAll(new RegExp(\"^namespace \"+ns+\"\\\\s*$\",\"gm\"))],ends=[...s.matchAll(new RegExp(\"^end \"+ns+\"\\\\s*$\",\"gm\"))];\n    check(\"foundation.namespace_pair.\"+ns,begins.length===1&&ends.length===1&&begins[0].index<ends[0].index);\n    const body=s.slice(begins[0].index,ends[0].index+(\"end \"+ns).length),d=P.scan(body).map(clean).find(d=>d.name===name),a=api.foundation_owners[j];\n    foundationDecls.push(d);\n    check(\"foundation.complete_declaration.\"+name,[\"header\",\"binders\",\"type\",\"body\",\"declaration\"].every(k=>d[k]===a[k])&&eq(d.args,a.args)&&a.namespace===ns&&a.qualified===ns+\".\"+name);\n    check(\"foundation.owner_offset.\"+name,a.owner===I.foundation_source.identity.git_blob&&s.slice(a.offset,a.offset+a.declaration.length)===a.declaration);\n  }\n  check(\"foundation.numeric_full_contract\",norm(foundationDecls[0].type)===\"∃ e W, Canonical (Lychrel196.orbit 196 K) e W ∧ K+11 ≤ 4*W ∧ 2*W ≤ K+7\"&&eq(foundationDecls[0].args,[\"K\"]));\n  check(\"foundation.decimal_length_full_contract\",norm(foundationDecls[1].binders)===\"(n : Nat) (d : Nat → Nat) (L : Nat) (hc : Canonical n d L)\"&&foundationDecls[1].type===\"decimalLength n = L\");\n  check(\"source.exact_width_transport\",norm(declarations[0].body)===\"by obtain ⟨e, K, hE, lower, upper⟩ := DecimalWidthGrowth.numeric196_width_bounds n have sameWidth : K = L := (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 n) e K hE).symm.trans (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 n) a L hA) rw [sameWidth] at lower upper exact ⟨lower, upper⟩\");\n  check(\"source.both_bounds_retained\",norm(declarations[0].type)===\"n + 11 ≤ 4 * L ∧ 2 * L ≤ n + 7\"&&norm(declarations[1].type).includes(\"(t - 9) + 11 ≤ 4 * K ∧ 2 * K ≤ (t - 9) + 7 ∧ 28 ≤ K ∧ 9 < K\"));\n  check(\"source.existing_canonical_and_clock_only\",norm(declarations[1].body).includes(\"same_canonical_width_bounds (t - 9) K e hE\")&&norm(declarations[1].body).includes(\"same_canonical_width_bounds (t - 9) L a hA\"));\n  const system=P.scan(I.system_source.body).map(clean).find(d=>d.name===\"EightEntrySystem\"),\n    growing=P.scan(I.growing_source.body).map(clean).find(d=>d.name===\"SameGrowingCoupledContext\");\n  for(const [name,d,a,r] of [[\"system\",system,api.system_owner,I.system_source],[\"growing\",growing,api.growing_context_owner,I.growing_source]]){\n    check(\"api.width_context.\"+name,[\"header\",\"binders\",\"type\",\"body\",\"declaration\"].every(k=>d[k]===a[k])&&eq(d.args,a.args)&&a.owner===r.identity.git_blob);\n  }\n  check(\"source.true_W_projection\",norm(system.body).startsWith(\"8 < L ∧ W = L + 1 ∧ SameGrowingCoupledContext W P q h p g ∧\")&&declarations[1].body.includes(\"system.2.1\"));\n  check(\"source.true_P_projection\",norm(growing.body).startsWith(\"P = W + 1 ∧\")&&declarations[1].body.includes(\"system.2.2.1.1\"));\n  const pub=readAudit(publicAudit.body,P),found=readAudit(foundationAudit.body,P),\n    old=readAudit(I.parent_full.body,P),all=readAudit(full.body,P);\n  const counts=a=>({assertions:a.length,args:a.reduce((n,x)=>n+x.args.length,0),bodies:a.filter(x=>/^(?:exact\\s+)?Iff\\.rfl\\b/.test(x.proof)).length,queries:a.filter(x=>x.query).length});\n  check(\"audit.public_3_21\",eq(counts(pub),{assertions:3,args:21,bodies:0,queries:3}));\n  check(\"audit.foundation_2_5\",eq(counts(found),{assertions:2,args:5,bodies:0,queries:2}));\n  check(\"audit.parent_235_1813_129\",eq(counts(old),{assertions:235,args:1813,bodies:129,queries:235}));\n  check(\"audit.combined_240_1839_129\",eq(counts(all),{assertions:240,args:1839,bodies:129,queries:240})&&eq(counts(all),api.full_audit.counts));\n  check(\"audit.pins\",identity(api.full_audit.identity,full.identity)&&identity(api.public_audit,publicAudit.identity)&&identity(api.foundation_audit,foundationAudit.identity));\n  for(const [set,decls,label] of [[pub,declarations,\"public\"],[found,foundationDecls,\"foundation\"]]){\n    for(let i=0;i<set.length;i++){\n      const a=set[i],d=decls[i];\n      check(\"audit.full_type.\"+label+\".\"+d.name,a.binders===d.binders&&a.type===d.type&&eq(a.args,d.args)&&a.query===d.qualified&&a.proof===\"exact \"+d.qualified+\" \"+d.args.join(\" \"));\n      check(\"audit.namespace_before_example.\"+label+\".\"+d.name,a.opens.includes(ownNamespace)&&a.opens.includes(\"DecimalDigits\")&&a.opens.includes(\"FoldedDecimal\"));\n    }\n  }\n  const shape=a=>({block:a.block,binders:a.binders,args:a.args,type:a.type,proof:a.proof,query:a.query});\n  for(let i=0;i<old.length;i++)check(\"audit.inherited_literal.\"+String(i+1).padStart(3,\"0\"),eq(shape(all[i]),shape(old[i])));\n  for(let i=0;i<5;i++)check(\"audit.new_suffix_literal.\"+i,eq(shape(all[235+i]),shape([...found,...pub][i])));\n  check(\"audit.api_inventory_length\",api.full_audit.assertions.length===240);\n  for(let i=0;i<all.length;i++){\n    const a=all[i],m=api.full_audit.assertions[i];\n    check(\"audit.api_full_assertion.\"+String(i+1).padStart(3,\"0\"),m.index_1===i+1&&m.binders===a.binders&&m.type===a.type&&eq(m.args,a.args)&&m.query===a.query&&m.proof.replace(/^by\\s*/,\"\")===a.proof&&m.full_assertion.slice(7).trim()===a.block);\n  }\n  function patch(before,ops){\n    const sorted=[...ops].sort((a,b)=>a.offset-b.offset);let shift=0,out=before;\n    for(const o of sorted){\n      const at=o.offset+shift;\n      if(out.slice(at,at+o.before.length)!==o.before)throw Error(\"forward span mismatch\");\n      out=out.slice(0,at)+o.after+out.slice(at+o.before.length);shift+=o.after.length-o.before.length;\n    }return out;\n  }\n  function undo(after,ops){\n    const sorted=[...ops].sort((a,b)=>a.offset-b.offset);let shift=0;\n    const placed=sorted.map(o=>{const at=o.offset+shift;shift+=o.after.length-o.before.length;return{...o,at};});\n    let out=after;\n    for(const o of placed.reverse()){\n      if(out.slice(o.at,o.at+o.after.length)!==o.after)throw Error(\"inverse span mismatch\");\n      out=out.slice(0,o.at)+o.before+out.slice(o.at+o.after.length);\n    }return out;\n  }\n  for(const a of inverse.additions){\n    const actual=members[a.path];\n    check(\"inverse.addition.\"+a.path,identity(H.ident(\"\"),a.before)&&identity(actual.identity,a.after)&&patch(\"\",a.operations)===actual.body&&undo(actual.body,a.operations)===\"\");\n  }\n  check(\"inverse.full_audit_two_spans\",inverse.full_audit.operations.length===2&&identity(inverse.full_audit.before,I.parent_full.identity)&&identity(inverse.full_audit.after,full.identity)&&patch(I.parent_full.body,inverse.full_audit.operations)===full.body&&undo(full.body,inverse.full_audit.operations)===I.parent_full.body);\n  const layout=inverse.prepublication_layout;\n  check(\"inverse.prepublication_layout\",identity(H.ident(layout.initial_body),layout.initial_identity)&&identity(source.identity,layout.selected_identity)&&patch(layout.initial_body,[layout.operation])===source.body&&undo(source.body,[layout.operation])===layout.initial_body);\n  check(\"inverse.original_files_unchanged\",inverse.old_files_edited===0&&identity(inverse.unchanged.parent_source,I.parent_source.identity)&&identity(inverse.unchanged.parent_full_audit,I.parent_full.identity)&&identity(inverse.unchanged.foundation,I.foundation_source.identity));\n  const plan=JSON.parse(I.provider_plan.body),row=plan.providers[\"P196.Foundations.LychrelDigitSums\"],binding=row.evidence.historical_binding;\n  check(\"custody.Foundation_source_join\",identity(row.source,I.foundation_source.identity)&&identity(row.local_source,I.foundation_source.identity)&&reuse.source_sha256===I.foundation_source.identity.sha256);\n  check(\"custody.Foundation_original_object_join\",row.object.git_blob===\"63f80c5d3211e3835241337b7622593246519fb3\"&&row.object.bytes===13922984&&identity(row.object,row.local_object)&&row.object.sha256===reuse.object_sha256&&binding.object_sha256===reuse.object_sha256);\n  check(\"custody.Foundation_original_key_join\",binding.original_stored_kernel_key===reuse.replay_key&&binding.source_sha256===reuse.source_sha256&&binding.new_compilation===false&&binding.new_replay===false);\n  check(\"custody.Foundation_no_recovery_inference\",supply.remote_history.some(x=>x.kind===\"ORIGINAL_REPORT_PATH_LOOKUP_404\")&&receipt.execution.native===0&&receipt.execution.provider===0&&packet.execution.native===0);\n  check(\"custody.author_counts_not_elaboration\",JSON.parse(members[\"checks/RESULTS.json\"].body).failed===0&&packet.status===\"SOURCE_ONLY_UNCOMPILED\");\n  return {schema:\"p196.390.shared-room.independent-source-data-checks.v1\",scope:\"Text, UTF-8 identity, full API, exact inverse and existing custody joins only; not Lean parsing or elaboration.\",total:results.length,passed:results.filter(x=>x.pass).length,failed:results.filter(x=>!x.pass).length,results,observed:{public:counts(pub),foundation:counts(found),combined:counts(all),old_fields:fs.length,source_identity:source.identity},execution:{lean_parser:0,lean_compiler:0,native:0,host:0,provider:0,ref:0}};\n}"
+  },
+  "revisions": [
+    {
+      "index": 1,
+      "before": {
+        "bytes": 15240,
+        "sha256": "7c5dbc24c6935e67cc73b38df946be1b46e79834030c800216d23d0788163016",
+        "git_blob": "45c5951b8b46df89e5cbb2e702387f9eab3a16a1"
+      },
+      "after": {
+        "bytes": 15535,
+        "sha256": "de133ca0cc352535ddbbe26fc7a22d7cb62b2a79c3331cec93725bec9b3e733a",
+        "git_blob": "e550f5dfb341f4962a4475047221f48c8b387ca3"
+      },
+      "operation": {
+        "offset": 6693,
+        "before": "body=s.slice(begins[0].index,ends[0].index+(\"end \"+ns).length),d=P.scan(body",
+        "after": "start=s.indexOf(\"theorem \"+name,begins[0].index),tail=s.slice(start+(\"theorem \"+name).length,ends[0].index),next=/^(?:private\\s+)?(?:theorem|def|abbrev|lemma|structure|instance|inductive|#print|end)\\b/m.exec(tail);\n    const fragment=s.slice(start,next?start+(\"theorem \"+name).length+next.index:ends[0].index);\n    const d=P.scan(\"namespace \"+ns+\"\\n\"+fragment+\"\\nend \"+ns"
+      }
+    },
+    {
+      "index": 2,
+      "before": {
+        "bytes": 15535,
+        "sha256": "de133ca0cc352535ddbbe26fc7a22d7cb62b2a79c3331cec93725bec9b3e733a",
+        "git_blob": "e550f5dfb341f4962a4475047221f48c8b387ca3"
+      },
+      "after": {
+        "bytes": 15260,
+        "sha256": "80d3168ebc6e95e93133e75aa9813ec37147809ba726d7b7d4394ee51fd932cc",
+        "git_blob": "fe439071c5cd0171414eb572af1f95e8d9cb0a90"
+      },
+      "operation": {
+        "offset": 11767,
+        "before": "const sorted=[...ops].sort((a,b)=>a.offset-b.offset);let shift=0,out=before;\n    for(const o of sorted){\n      const at=o.offset+shift;\n      if(out.slice(at,at+o.before.length)!==o.before)throw Error(\"forward span mismatch\");\n      out=out.slice(0,at)+o.after+out.slice(at+o.before.length);shift+=o.after.length-o.before.length;\n    }return out;\n  }\n  function undo(after,ops){\n    const sorted=[...ops].sort((a,b)=>a.offset-b.offset);let shift=0;\n    const placed=sorted.map(o=>{const at=o.offset+shift;shift+=o.after.length-o.before.length;return{...o,at};});\n    let out=after;\n    for(const o of placed.reverse()){\n      if(out.slice(o.at,o.at+o.after.length)!==o.after)throw Error(\"inverse span mismatch\");\n      out=out.slice(0,o.at)+o.before+out.slice(o.a",
+        "after": "let out=before;\n    for(const o of ops){\n      if(out.slice(o.offset,o.offset+o.before.length)!==o.before)throw Error(\"forward span mismatch\");\n      out=out.slice(0,o.offset)+o.after+out.slice(o.offset+o.before.length);\n    }return out;\n  }\n  function undo(after,ops){\n    let out=after;\n    for(const o of [...ops].reverse()){\n      if(out.slice(o.offset,o.offset+o.after.length)!==o.after)throw Error(\"inverse span mismatch\");\n      out=out.slice(0,o.offset)+o.before+out.slice(o.offse"
+      }
+    },
+    {
+      "index": 3,
+      "before": {
+        "bytes": 15260,
+        "sha256": "80d3168ebc6e95e93133e75aa9813ec37147809ba726d7b7d4394ee51fd932cc",
+        "git_blob": "fe439071c5cd0171414eb572af1f95e8d9cb0a90"
+      },
+      "after": {
+        "bytes": 15272,
+        "sha256": "7cda9ab43740aa20d1df30adf8504f96e60bd7109aa70f4c13578490fea1282c",
+        "git_blob": "29808b099d0312151d9729cff0b73dc570fc6a36"
+      },
+      "operation": {
+        "offset": 4359,
+        "before": "a.index===i+1&&(f.kind===\"witness\"?(a.kind===\"exists\"&&f.text===a.name):(a.kind===\"field\"&&norm(f.text)===norm(a.text))));\n  }\n  const destruct=/rcases supplied with\\s*⟨([\\s\\S]*?)⟩/.exec(declarations[1].body)[1].split(\",\").map(s=>s.trim());\n  check(\"source.destructure_all_91\",destruct.length===91&&eq(destruct,api.destructure_names));\n  const used={61:\"a\",62:\"L\",63:\"hA\",68:\"age\",78:\"entryAt\"};\n  check(\"source.destructure_only_existing_fields\",destruct.every((n,i)=>n===(used[i+1]||\"_\")));\n  check(\"source.canonical_field63\",norm(fs[62].text)===\"Canonical (orbit 196 (t - 9)) a L\");\n  check(\"source.actual_age_field68\",norm(fs[67].text)===\"101 ≤ t - 9\");\n  check(\"source.q4_eight_field78\",norm(fs[77].text).startsWith(\"(columnSum w W 4 = 8 → EightEntrySystem L W P (columnSum a L) (columnSum r M) (columnSum u U) (columnSum v V) (columnSum w W) (columnSum d P) p g ∧\"));\n  check(\"source.whole_phase_first\",declarations[1].type.startsWith(\"TenEightAllLowReturnPhaseAt t W P w d p g ∧\")&&declarations[1].body.includes(\"refine ⟨old, ?_, ?_⟩\"));\n  check(\"source.original_nine_binders_literal\",declarations[2].binders===original.binders&&eq(declarations[2].args,original.args)&&declarations[2].args.length===9);\n  check(\"source.whole_actual_first\",declarations[2].type.startsWith(original.type+\" ∧\"));\n  check(\"source.parent_call_once_same_arguments\",(declarations[2].body.match(/\\bretain_same_ten_eight_all_low_return\\b/g)||[]).length===1&&norm(declarations[2].body).includes(\"retain_same_ten_eight_all_low_return t P d p g ht old fourth start\"));\n  check(\"source.enrichment_same_w_W\",norm(declarations[2].body).endsWith(\"intro w W phase exact retain_same_phase_late_room t W P w d p g phase\"));\n  check(\"source.no_new_original_witness_selection\",!/obtain|choose|rcases/.test(P.mask(declarations[2].body)));\n  const foundationNames=[[\"DecimalWidthGrowth\",\"numeric196_width_bounds\"],[\"DecimalQuantitativeMass\",\"decimalLength_of_canonical\"]];\n  const foundationDecls=[];\n  for(let j=0;j<foundationNames.length;j++){\n    const [ns,name]=foundationNames[j],s=I.foundation_source.body;\n    const begins=[...s.matchAll(new RegExp(\"^namespace \"+ns+\"\\\\s*$\",\"gm\"))],ends=[...s.matchAll(new RegExp(\"^end \"+ns+\"\\\\s*$\",\"gm\"))];\n    check(\"foundation.namespace_pair.\"+ns,begins.length===1&&ends.length===1&&begins[0].index<ends[0].index);\n    const start=s.indexOf(\"theorem \"+name,begins[0].index),tail=s.slice(start+(\"theorem \"+name).length,ends[0].index),next=/^(?:private\\s+)?(?:theorem|def|abbrev|lemma|structure|instance|inductive|#print|end)\\b/m.exec(tail);\n    const fragment=s.slice(start,next?start+(\"theorem \"+name).length+next.index:ends[0].index);\n    const d=P.scan(\"namespace \"+ns+\"\\n\"+fragment+\"\\nend \"+ns).map(clean).find(d=>d.name===name),a=api.foundation_owners[j];\n    foundationDecls.push(d);\n    check(\"foundation.complete_declaration.\"+name,[\"header\",\"binders\",\"type\",\"body\",\"declaration\"].every(k=>d[k]===a[k])&&eq(d.args,a.args)&&a.namespace===ns&&a.qualified===ns+\".\"+name);\n    check(\"foundation.owner_offset.\"+name,a.owner===I.foundation_source.identity.git_blob&&s.slice(a.offset,a.offset+a.declaration.length)===a.declaration);\n  }\n  check(\"foundation.numeric_full_contract\",norm(foundationDecls[0].type)===\"∃ e W, Canonical (Lychrel196.orbit 196 K) e W ∧ K+11 ≤ 4*W ∧ 2*W ≤ K+7\"&&eq(foundationDecls[0].args,[\"K\"]));\n  check(\"foundation.decimal_length_full_contract\",norm(foundationDecls[1].binders)===\"(n : Nat) (d : Nat → Nat) (L : Nat) (hc : Canonical n d L)\"&&foundationDecls[1].type===\"decimalLength n = L\");\n  check(\"source.exact_width_transport\",norm(declarations[0].body)===\"by obtain ⟨e, K, hE, lower, upper⟩ := DecimalWidthGrowth.numeric196_width_bounds n have sameWidth : K = L := (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 n) e K hE).symm.trans (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 n) a L hA) rw [sameWidth] at lower upper exact ⟨lower, upper⟩\");\n  check(\"source.both_bounds_retained\",norm(declarations[0].type)===\"n + 11 ≤ 4 * L ∧ 2 * L ≤ n + 7\"&&norm(declarations[1].type).includes(\"(t - 9) + 11 ≤ 4 * K ∧ 2 * K ≤ (t - 9) + 7 ∧ 28 ≤ K ∧ 9 < K\"));\n  check(\"source.existing_canonical_and_clock_only\",norm(declarations[1].body).includes(\"same_canonical_width_bounds (t - 9) K e hE\")&&norm(declarations[1].body).includes(\"same_canonical_width_bounds (t - 9) L a hA\"));\n  const system=P.scan(I.system_source.body).map(clean).find(d=>d.name===\"EightEntrySystem\"),\n    growing=P.scan(I.growing_source.body).map(clean).find(d=>d.name===\"SameGrowingCoupledContext\");\n  for(const [name,d,a,r] of [[\"system\",system,api.system_owner,I.system_source],[\"growing\",growing,api.growing_context_owner,I.growing_source]]){\n    check(\"api.width_context.\"+name,[\"header\",\"binders\",\"type\",\"body\",\"declaration\"].every(k=>d[k]===a[k])&&eq(d.args,a.args)&&a.owner===r.identity.git_blob);\n  }\n  check(\"source.true_W_projection\",norm(system.body).startsWith(\"8 < L ∧ W = L + 1 ∧ SameGrowingCoupledContext W P q h p g ∧\")&&declarations[1].body.includes(\"system.2.1\"));\n  check(\"source.true_P_projection\",norm(growing.body).startsWith(\"P = W + 1 ∧\")&&declarations[1].body.includes(\"system.2.2.1.1\"));\n  const pub=readAudit(publicAudit.body,P),found=readAudit(foundationAudit.body,P),\n    old=readAudit(I.parent_full.body,P),all=readAudit(full.body,P);\n  const counts=a=>({assertions:a.length,args:a.reduce((n,x)=>n+x.args.length,0),bodies:a.filter(x=>/^(?:exact\\s+)?Iff\\.rfl\\b",
+        "after": "(f.kind===\"witness\"?(a.kind===\"exists\"&&f.text===a.name):(a.kind===\"field\"&&norm(f.text)===norm(a.text))));\n  }\n  const destruct=/rcases supplied with\\s*⟨([\\s\\S]*?)⟩/.exec(declarations[1].body)[1].split(\",\").map(s=>s.trim());\n  check(\"source.destructure_all_91\",destruct.length===91&&eq(destruct,api.destructure_names));\n  const used={61:\"a\",62:\"L\",63:\"hA\",68:\"age\",78:\"entryAt\"};\n  check(\"source.destructure_only_existing_fields\",destruct.every((n,i)=>n===(used[i+1]||\"_\")));\n  check(\"source.canonical_field63\",norm(fs[62].text)===\"Canonical (orbit 196 (t - 9)) a L\");\n  check(\"source.actual_age_field68\",norm(fs[67].text)===\"101 ≤ t - 9\");\n  check(\"source.q4_eight_field78\",norm(fs[77].text).startsWith(\"(columnSum w W 4 = 8 → EightEntrySystem L W P (columnSum a L) (columnSum r M) (columnSum u U) (columnSum v V) (columnSum w W) (columnSum d P) p g ∧\"));\n  check(\"source.whole_phase_first\",declarations[1].type.startsWith(\"TenEightAllLowReturnPhaseAt t W P w d p g ∧\")&&declarations[1].body.includes(\"refine ⟨old, ?_, ?_⟩\"));\n  check(\"source.original_nine_binders_literal\",declarations[2].binders===original.binders&&eq(declarations[2].args,original.args)&&declarations[2].args.length===9);\n  check(\"source.whole_actual_first\",declarations[2].type.startsWith(original.type+\" ∧\"));\n  check(\"source.parent_call_once_same_arguments\",(declarations[2].body.match(/\\bretain_same_ten_eight_all_low_return\\b/g)||[]).length===1&&norm(declarations[2].body).includes(\"retain_same_ten_eight_all_low_return t P d p g ht old fourth start\"));\n  check(\"source.enrichment_same_w_W\",norm(declarations[2].body).endsWith(\"intro w W phase exact retain_same_phase_late_room t W P w d p g phase\"));\n  check(\"source.no_new_original_witness_selection\",!/obtain|choose|rcases/.test(P.mask(declarations[2].body)));\n  const foundationNames=[[\"DecimalWidthGrowth\",\"numeric196_width_bounds\"],[\"DecimalQuantitativeMass\",\"decimalLength_of_canonical\"]];\n  const foundationDecls=[];\n  for(let j=0;j<foundationNames.length;j++){\n    const [ns,name]=foundationNames[j],s=I.foundation_source.body;\n    const begins=[...s.matchAll(new RegExp(\"^namespace \"+ns+\"\\\\s*$\",\"gm\"))],ends=[...s.matchAll(new RegExp(\"^end \"+ns+\"\\\\s*$\",\"gm\"))];\n    check(\"foundation.namespace_pair.\"+ns,begins.length===1&&ends.length===1&&begins[0].index<ends[0].index);\n    const start=s.indexOf(\"theorem \"+name,begins[0].index),tail=s.slice(start+(\"theorem \"+name).length,ends[0].index),next=/^(?:private\\s+)?(?:theorem|def|abbrev|lemma|structure|instance|inductive|#print|end)\\b/m.exec(tail);\n    const fragment=s.slice(start,next?start+(\"theorem \"+name).length+next.index:ends[0].index);\n    const d=P.scan(\"namespace \"+ns+\"\\n\"+fragment+\"\\nend \"+ns).map(clean).find(d=>d.name===name),a=api.foundation_owners[j];\n    foundationDecls.push(d);\n    check(\"foundation.complete_declaration.\"+name,[\"header\",\"binders\",\"type\",\"body\",\"declaration\"].every(k=>d[k]===a[k])&&eq(d.args,a.args)&&a.namespace===ns&&a.qualified===ns+\".\"+name);\n    check(\"foundation.owner_offset.\"+name,a.owner===I.foundation_source.identity.git_blob&&s.slice(a.offset,a.offset+a.declaration.length)===a.declaration);\n  }\n  check(\"foundation.numeric_full_contract\",norm(foundationDecls[0].type)===\"∃ e W, Canonical (Lychrel196.orbit 196 K) e W ∧ K+11 ≤ 4*W ∧ 2*W ≤ K+7\"&&eq(foundationDecls[0].args,[\"K\"]));\n  check(\"foundation.decimal_length_full_contract\",norm(foundationDecls[1].binders)===\"(n : Nat) (d : Nat → Nat) (L : Nat) (hc : Canonical n d L)\"&&foundationDecls[1].type===\"decimalLength n = L\");\n  check(\"source.exact_width_transport\",norm(declarations[0].body)===\"by obtain ⟨e, K, hE, lower, upper⟩ := DecimalWidthGrowth.numeric196_width_bounds n have sameWidth : K = L := (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 n) e K hE).symm.trans (DecimalQuantitativeMass.decimalLength_of_canonical (orbit 196 n) a L hA) rw [sameWidth] at lower upper exact ⟨lower, upper⟩\");\n  check(\"source.both_bounds_retained\",norm(declarations[0].type)===\"n + 11 ≤ 4 * L ∧ 2 * L ≤ n + 7\"&&norm(declarations[1].type).includes(\"(t - 9) + 11 ≤ 4 * K ∧ 2 * K ≤ (t - 9) + 7 ∧ 28 ≤ K ∧ 9 < K\"));\n  check(\"source.existing_canonical_and_clock_only\",norm(declarations[1].body).includes(\"same_canonical_width_bounds (t - 9) K e hE\")&&norm(declarations[1].body).includes(\"same_canonical_width_bounds (t - 9) L a hA\"));\n  const system=P.scan(I.system_source.body).map(clean).find(d=>d.name===\"EightEntrySystem\"),\n    growing=P.scan(I.growing_source.body).map(clean).find(d=>d.name===\"SameGrowingCoupledContext\");\n  for(const [name,d,a,r] of [[\"system\",system,api.system_owner,I.system_source],[\"growing\",growing,api.growing_context_owner,I.growing_source]]){\n    check(\"api.width_context.\"+name,[\"header\",\"binders\",\"type\",\"body\",\"declaration\"].every(k=>d[k]===a[k])&&eq(d.args,a.args)&&a.owner===r.identity.git_blob);\n  }\n  check(\"source.true_W_projection\",norm(system.body).startsWith(\"8 < L ∧ W = L + 1 ∧ SameGrowingCoupledContext W P q h p g ∧\")&&declarations[1].body.includes(\"system.2.1\"));\n  check(\"source.true_P_projection\",norm(growing.body).startsWith(\"P = W + 1 ∧\")&&declarations[1].body.includes(\"system.2.2.1.1\"));\n  const pub=readAudit(publicAudit.body,P),found=readAudit(foundationAudit.body,P),\n    old=readAudit(I.parent_full.body,P),all=readAudit(full.body,P);\n  const counts=a=>({assertions:a.length,args:a.reduce((n,x)=>n+x.args.length,0),bodies:a.filter(x=>/^(?:exact (?:Iff\\.rfl|rfl)$|funext\\b|constructor\\b)"
+      }
+    }
+  ],
+  "events": [
+    {
+      "event": "FIRST_CHECKER_ABORTED",
+      "error": "Missing declaration assignment lowerPotential",
+      "scope": "Reviewer lexical scanner attempted every declaration inside the Foundation namespace, including a pattern-defined def outside this delta. No candidate failure or Lean execution.",
+      "candidate_changed": false
+    },
+    {
+      "event": "SECOND_CHECKER_ABORTED",
+      "error": "inverse span mismatch",
+      "scope": "Reviewer investigating the author inverse offset convention; candidate unchanged, no Lean execution."
+    },
+    {
+      "event": "REVIEWER_OFFSET_CONVENTION_CORRECTED",
+      "source": "EXACT_INVERSE.json and the author's literal apply routine",
+      "old_assumption": "All patch offsets referred to the original string.",
+      "selected_convention": "Ordered, staged JavaScript UTF-16 offsets; reverse operations in reverse order at the same offsets.",
+      "evidence": {
+        "parent_length": 309908,
+        "prefix_length": 60,
+        "suffix_offset": 309968
+      },
+      "candidate_changed": false
+    },
+    {
+      "event": "FIRST_COMPLETED_OBSERVER_RESULT",
+      "checks": {
+        "schema": "p196.390.shared-room.independent-source-data-checks.v1",
+        "scope": "Text, UTF-8 identity, full API, exact inverse and existing custody joins only; not Lean parsing or elaboration.",
+        "total": 667,
+        "passed": 574,
+        "failed": 93,
+        "results": [
+          {
+            "id": "input.identity.author_complete",
+            "pass": true
+          },
+          {
+            "id": "input.identity.author_receipt",
+            "pass": true
+          },
+          {
+            "id": "input.identity.parent_source",
+            "pass": true
+          },
+          {
+            "id": "input.identity.parent_full",
+            "pass": true
+          },
+          {
+            "id": "input.identity.foundation_source",
+            "pass": true
+          },
+          {
+            "id": "input.identity.system_source",
+            "pass": true
+          },
+          {
+            "id": "input.identity.growing_source",
+            "pass": true
+          },
+          {
+            "id": "input.identity.provider_plan",
+            "pass": true
+          },
+          {
+            "id": "author.member_count",
+            "pass": true
+          },
+          {
+            "id": "author.unique_member_paths",
+            "pass": true
+          },
+          {
+            "id": "author.member.P196/Direct196Nongrowth/TwoEntryActualSharedLateRoom.lean",
+            "pass": true
+          },
+          {
+            "id": "author.member.PUBLIC_FULL_3_21.lean",
+            "pass": true
+          },
+          {
+            "id": "author.member.FOUNDATION_FULL_2_5.lean",
+            "pass": true
+          },
+          {
+            "id": "author.member.FULL_240_1839_129.lean",
+            "pass": true
+          },
+          {
+            "id": "author.member.FULL_API.json",
+            "pass": true
+          },
+          {
+            "id": "author.member.EXACT_INVERSE.json",
+            "pass": true
+          },
+          {
+            "id": "author.member.SAME_ORIGINAL9_SUPPLY.json",
+            "pass": true
+          },
+          {
+            "id": "author.member.MATHEMATICAL_ARGUMENT.md",
+            "pass": true
+          },
+          {
+            "id": "author.member.SOURCE_TOPICS.json",
+            "pass": true
+          },
+          {
+            "id": "author.member.checks/CHECK_SOURCE.js",
+            "pass": true
+          },
+          {
+            "id": "author.member.checks/RESULTS.json",
+            "pass": true
+          },
+          {
+            "id": "author.member.checks/INPUTS.json",
+            "pass": true
+          },
+          {
+            "id": "author.member.HISTORY.json",
+            "pass": true
+          },
+          {
+            "id": "author.member.AUTHOR_DECISION.json",
+            "pass": true
+          },
+          {
+            "id": "author.member.references/FOUNDATION_ACCEPTED_REUSE.json",
+            "pass": true
+          },
+          {
+            "id": "author.receipt_complete",
+            "pass": true
+          },
+          {
+            "id": "source.exact_three_public_theorems",
+            "pass": true
+          },
+          {
+            "id": "source.public_counts",
+            "pass": true
+          },
+          {
+            "id": "source.only_direct_import",
+            "pass": true
+          },
+          {
+            "id": "source.strict_options",
+            "pass": true
+          },
+          {
+            "id": "source.no_new_axioms_or_unsafe_proof_markers",
+            "pass": true
+          },
+          {
+            "id": "source.no_reserved_prefix_identifier",
+            "pass": true
+          },
+          {
+            "id": "source.queries_exact",
+            "pass": true
+          },
+          {
+            "id": "api.public.same_canonical_width_bounds",
+            "pass": true
+          },
+          {
+            "id": "api.public_owner.same_canonical_width_bounds",
+            "pass": true
+          },
+          {
+            "id": "api.public.retain_same_phase_late_room",
+            "pass": true
+          },
+          {
+            "id": "api.public_owner.retain_same_phase_late_room",
+            "pass": true
+          },
+          {
+            "id": "api.public.retain_original_nine_late_room",
+            "pass": true
+          },
+          {
+            "id": "api.public_owner.retain_original_nine_late_room",
+            "pass": true
+          },
+          {
+            "id": "api.parent.phase",
+            "pass": true
+          },
+          {
+            "id": "api.parent.actual",
+            "pass": true
+          },
+          {
+            "id": "api.parent.original_nine",
+            "pass": true
+          },
+          {
+            "id": "parent.phase_91_fields",
+            "pass": true
+          },
+          {
+            "id": "parent.ordered_field.01",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.02",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.03",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.04",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.05",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.06",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.07",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.08",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.09",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.10",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.11",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.12",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.13",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.14",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.15",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.16",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.17",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.18",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.19",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.20",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.21",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.22",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.23",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.24",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.25",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.26",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.27",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.28",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.29",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.30",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.31",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.32",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.33",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.34",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.35",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.36",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.37",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.38",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.39",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.40",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.41",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.42",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.43",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.44",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.45",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.46",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.47",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.48",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.49",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.50",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.51",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.52",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.53",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.54",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.55",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.56",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.57",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.58",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.59",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.60",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.61",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.62",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.63",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.64",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.65",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.66",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.67",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.68",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.69",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.70",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.71",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.72",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.73",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.74",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.75",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.76",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.77",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.78",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.79",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.80",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.81",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.82",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.83",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.84",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.85",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.86",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.87",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.88",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.89",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.90",
+            "pass": false
+          },
+          {
+            "id": "parent.ordered_field.91",
+            "pass": false
+          },
+          {
+            "id": "source.destructure_all_91",
+            "pass": true
+          },
+          {
+            "id": "source.destructure_only_existing_fields",
+            "pass": true
+          },
+          {
+            "id": "source.canonical_field63",
+            "pass": true
+          },
+          {
+            "id": "source.actual_age_field68",
+            "pass": true
+          },
+          {
+            "id": "source.q4_eight_field78",
+            "pass": true
+          },
+          {
+            "id": "source.whole_phase_first",
+            "pass": true
+          },
+          {
+            "id": "source.original_nine_binders_literal",
+            "pass": true
+          },
+          {
+            "id": "source.whole_actual_first",
+            "pass": true
+          },
+          {
+            "id": "source.parent_call_once_same_arguments",
+            "pass": true
+          },
+          {
+            "id": "source.enrichment_same_w_W",
+            "pass": true
+          },
+          {
+            "id": "source.no_new_original_witness_selection",
+            "pass": true
+          },
+          {
+            "id": "foundation.namespace_pair.DecimalWidthGrowth",
+            "pass": true
+          },
+          {
+            "id": "foundation.complete_declaration.numeric196_width_bounds",
+            "pass": true
+          },
+          {
+            "id": "foundation.owner_offset.numeric196_width_bounds",
+            "pass": true
+          },
+          {
+            "id": "foundation.namespace_pair.DecimalQuantitativeMass",
+            "pass": true
+          },
+          {
+            "id": "foundation.complete_declaration.decimalLength_of_canonical",
+            "pass": true
+          },
+          {
+            "id": "foundation.owner_offset.decimalLength_of_canonical",
+            "pass": true
+          },
+          {
+            "id": "foundation.numeric_full_contract",
+            "pass": true
+          },
+          {
+            "id": "foundation.decimal_length_full_contract",
+            "pass": true
+          },
+          {
+            "id": "source.exact_width_transport",
+            "pass": true
+          },
+          {
+            "id": "source.both_bounds_retained",
+            "pass": true
+          },
+          {
+            "id": "source.existing_canonical_and_clock_only",
+            "pass": true
+          },
+          {
+            "id": "api.width_context.system",
+            "pass": true
+          },
+          {
+            "id": "api.width_context.growing",
+            "pass": true
+          },
+          {
+            "id": "source.true_W_projection",
+            "pass": true
+          },
+          {
+            "id": "source.true_P_projection",
+            "pass": true
+          },
+          {
+            "id": "audit.public_3_21",
+            "pass": true
+          },
+          {
+            "id": "audit.foundation_2_5",
+            "pass": true
+          },
+          {
+            "id": "audit.parent_235_1813_129",
+            "pass": false
+          },
+          {
+            "id": "audit.combined_240_1839_129",
+            "pass": false
+          },
+          {
+            "id": "audit.pins",
+            "pass": true
+          },
+          {
+            "id": "audit.full_type.public.same_canonical_width_bounds",
+            "pass": true
+          },
+          {
+            "id": "audit.namespace_before_example.public.same_canonical_width_bounds",
+            "pass": true
+          },
+          {
+            "id": "audit.full_type.public.retain_same_phase_late_room",
+            "pass": true
+          },
+          {
+            "id": "audit.namespace_before_example.public.retain_same_phase_late_room",
+            "pass": true
+          },
+          {
+            "id": "audit.full_type.public.retain_original_nine_late_room",
+            "pass": true
+          },
+          {
+            "id": "audit.namespace_before_example.public.retain_original_nine_late_room",
+            "pass": true
+          },
+          {
+            "id": "audit.full_type.foundation.numeric196_width_bounds",
+            "pass": true
+          },
+          {
+            "id": "audit.namespace_before_example.foundation.numeric196_width_bounds",
+            "pass": true
+          },
+          {
+            "id": "audit.full_type.foundation.decimalLength_of_canonical",
+            "pass": true
+          },
+          {
+            "id": "audit.namespace_before_example.foundation.decimalLength_of_canonical",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.001",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.002",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.003",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.004",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.005",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.006",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.007",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.008",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.009",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.010",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.011",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.012",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.013",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.014",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.015",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.016",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.017",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.018",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.019",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.020",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.021",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.022",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.023",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.024",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.025",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.026",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.027",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.028",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.029",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.030",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.031",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.032",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.033",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.034",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.035",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.036",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.037",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.038",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.039",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.040",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.041",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.042",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.043",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.044",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.045",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.046",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.047",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.048",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.049",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.050",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.051",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.052",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.053",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.054",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.055",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.056",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.057",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.058",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.059",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.060",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.061",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.062",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.063",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.064",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.065",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.066",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.067",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.068",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.069",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.070",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.071",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.072",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.073",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.074",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.075",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.076",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.077",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.078",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.079",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.080",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.081",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.082",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.083",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.084",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.085",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.086",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.087",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.088",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.089",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.090",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.091",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.092",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.093",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.094",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.095",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.096",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.097",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.098",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.099",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.100",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.101",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.102",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.103",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.104",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.105",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.106",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.107",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.108",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.109",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.110",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.111",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.112",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.113",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.114",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.115",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.116",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.117",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.118",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.119",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.120",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.121",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.122",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.123",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.124",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.125",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.126",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.127",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.128",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.129",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.130",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.131",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.132",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.133",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.134",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.135",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.136",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.137",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.138",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.139",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.140",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.141",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.142",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.143",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.144",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.145",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.146",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.147",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.148",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.149",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.150",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.151",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.152",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.153",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.154",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.155",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.156",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.157",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.158",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.159",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.160",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.161",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.162",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.163",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.164",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.165",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.166",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.167",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.168",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.169",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.170",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.171",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.172",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.173",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.174",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.175",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.176",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.177",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.178",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.179",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.180",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.181",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.182",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.183",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.184",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.185",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.186",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.187",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.188",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.189",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.190",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.191",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.192",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.193",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.194",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.195",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.196",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.197",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.198",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.199",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.200",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.201",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.202",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.203",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.204",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.205",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.206",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.207",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.208",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.209",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.210",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.211",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.212",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.213",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.214",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.215",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.216",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.217",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.218",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.219",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.220",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.221",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.222",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.223",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.224",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.225",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.226",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.227",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.228",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.229",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.230",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.231",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.232",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.233",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.234",
+            "pass": true
+          },
+          {
+            "id": "audit.inherited_literal.235",
+            "pass": true
+          },
+          {
+            "id": "audit.new_suffix_literal.0",
+            "pass": true
+          },
+          {
+            "id": "audit.new_suffix_literal.1",
+            "pass": true
+          },
+          {
+            "id": "audit.new_suffix_literal.2",
+            "pass": true
+          },
+          {
+            "id": "audit.new_suffix_literal.3",
+            "pass": true
+          },
+          {
+            "id": "audit.new_suffix_literal.4",
+            "pass": true
+          },
+          {
+            "id": "audit.api_inventory_length",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.001",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.002",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.003",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.004",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.005",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.006",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.007",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.008",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.009",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.010",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.011",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.012",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.013",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.014",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.015",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.016",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.017",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.018",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.019",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.020",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.021",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.022",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.023",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.024",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.025",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.026",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.027",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.028",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.029",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.030",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.031",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.032",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.033",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.034",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.035",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.036",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.037",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.038",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.039",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.040",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.041",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.042",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.043",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.044",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.045",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.046",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.047",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.048",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.049",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.050",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.051",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.052",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.053",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.054",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.055",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.056",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.057",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.058",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.059",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.060",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.061",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.062",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.063",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.064",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.065",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.066",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.067",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.068",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.069",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.070",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.071",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.072",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.073",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.074",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.075",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.076",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.077",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.078",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.079",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.080",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.081",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.082",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.083",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.084",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.085",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.086",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.087",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.088",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.089",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.090",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.091",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.092",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.093",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.094",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.095",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.096",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.097",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.098",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.099",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.100",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.101",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.102",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.103",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.104",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.105",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.106",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.107",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.108",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.109",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.110",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.111",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.112",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.113",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.114",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.115",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.116",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.117",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.118",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.119",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.120",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.121",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.122",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.123",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.124",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.125",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.126",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.127",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.128",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.129",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.130",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.131",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.132",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.133",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.134",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.135",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.136",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.137",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.138",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.139",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.140",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.141",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.142",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.143",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.144",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.145",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.146",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.147",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.148",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.149",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.150",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.151",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.152",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.153",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.154",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.155",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.156",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.157",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.158",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.159",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.160",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.161",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.162",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.163",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.164",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.165",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.166",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.167",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.168",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.169",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.170",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.171",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.172",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.173",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.174",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.175",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.176",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.177",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.178",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.179",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.180",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.181",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.182",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.183",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.184",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.185",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.186",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.187",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.188",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.189",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.190",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.191",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.192",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.193",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.194",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.195",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.196",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.197",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.198",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.199",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.200",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.201",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.202",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.203",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.204",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.205",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.206",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.207",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.208",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.209",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.210",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.211",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.212",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.213",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.214",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.215",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.216",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.217",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.218",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.219",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.220",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.221",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.222",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.223",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.224",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.225",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.226",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.227",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.228",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.229",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.230",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.231",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.232",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.233",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.234",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.235",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.236",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.237",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.238",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.239",
+            "pass": true
+          },
+          {
+            "id": "audit.api_full_assertion.240",
+            "pass": true
+          },
+          {
+            "id": "inverse.addition.P196/Direct196Nongrowth/TwoEntryActualSharedLateRoom.lean",
+            "pass": true
+          },
+          {
+            "id": "inverse.addition.PUBLIC_FULL_3_21.lean",
+            "pass": true
+          },
+          {
+            "id": "inverse.addition.FOUNDATION_FULL_2_5.lean",
+            "pass": true
+          },
+          {
+            "id": "inverse.full_audit_two_spans",
+            "pass": true
+          },
+          {
+            "id": "inverse.prepublication_layout",
+            "pass": true
+          },
+          {
+            "id": "inverse.original_files_unchanged",
+            "pass": true
+          },
+          {
+            "id": "custody.Foundation_source_join",
+            "pass": true
+          },
+          {
+            "id": "custody.Foundation_original_object_join",
+            "pass": true
+          },
+          {
+            "id": "custody.Foundation_original_key_join",
+            "pass": true
+          },
+          {
+            "id": "custody.Foundation_no_recovery_inference",
+            "pass": true
+          },
+          {
+            "id": "custody.author_counts_not_elaboration",
+            "pass": true
+          }
+        ],
+        "observed": {
+          "public": {
+            "assertions": 3,
+            "args": 21,
+            "bodies": 0,
+            "queries": 3
+          },
+          "foundation": {
+            "assertions": 2,
+            "args": 5,
+            "bodies": 0,
+            "queries": 2
+          },
+          "combined": {
+            "assertions": 240,
+            "args": 1839,
+            "bodies": 103,
+            "queries": 240
+          },
+          "old_fields": 91,
+          "source_identity": {
+            "bytes": 3678,
+            "sha256": "a9d7d8f3eb96eb80753d1dc9ded7d21368093dd60fd00a63be8b853fb9ad28cf",
+            "git_blob": "1377af462b509ed732dfaee6a75fba9f9fe0ecf5"
+          }
+        },
+        "execution": {
+          "lean_parser": 0,
+          "lean_compiler": 0,
+          "native": 0,
+          "host": 0,
+          "provider": 0,
+          "ref": 0
+        }
+      },
+      "qualification": "574/667. The 91 ordered API fields have no redundant index property; order is their array position. The body inventory contains 103 proposition Iff.rfl examples plus 20 exact rfl, five funext recursion bodies, and one structure constructor body. These were reviewer schema/classifier mistakes. Candidate source/audits unchanged."
+    }
+  ],
+  "final_checks": {
+    "total": 667,
+    "passed": 667,
+    "failed": 0
+  },
+  "qualification": "All corrections concern the reviewer extraction/schema/offset conventions. No candidate source or audit defect was found; no native observation is inferred."
+}
