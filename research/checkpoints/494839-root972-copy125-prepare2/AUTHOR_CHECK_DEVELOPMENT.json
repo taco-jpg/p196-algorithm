@@ -1,0 +1,1151 @@
+{
+  "schema": "P196_COPY125_PREPARE2_CHECKER_DEVELOPMENT_V1",
+  "initial_checker": "function verifyCopy125Prepare2(C,H){\nconst checks=[];function sort(x){if(Array.isArray(x))return x.map(sort);if(x&&typeof x===\"object\")return Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])]));return x;}\nconst eq=(a,b)=>JSON.stringify(sort(a))===JSON.stringify(sort(b)),check=(label,ok)=>checks.push({label,pass:!!ok});\nconst core=p=>({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256});\nfunction block(s,n){const p=s.indexOf(\"def \"+n+\"(\");if(p<0)throw Error(\"missing \"+n);const r=/\\n(?=def |class |if __name__)/g;r.lastIndex=p+1;return s.slice(p,r.exec(s)?.index??s.length).trimEnd();}\nfunction inverse(x,label){let f=x.before;for(const[i,o]of x.operations.entries()){check(label+\" forward \"+i,f.slice(o.offset_utf16,o.offset_utf16+o.before.length)===o.before);f=f.slice(0,o.offset_utf16)+o.after+f.slice(o.offset_utf16+o.before.length);}check(label+\" whole forward\",f===x.after);let r=x.after;for(const[i,o]of [...x.operations].reverse().entries()){check(label+\" reverse \"+i,r.slice(o.offset_utf16,o.offset_utf16+o.after.length)===o.after);r=r.slice(0,o.offset_utf16)+o.before+r.slice(o.offset_utf16+o.after.length);}check(label+\" whole reverse\",r===x.before);}\nconst F=C.files;for(const[k,v]of Object.entries(F))check(\"raw identity \"+k,eq(H.textPin(v.raw),v.pin));\nconst c=F.controller.raw,p=F.parent_controller.raw,A=JSON.parse(F.authority.raw),P=JSON.parse(F.copy_plan.raw),T=JSON.parse(F.input_plan.raw),E=JSON.parse(F.original33_reuse.raw),R=JSON.parse(F.raw_routes.raw),oldP=JSON.parse(F.parent_copy_plan.raw),oldA=JSON.parse(F.parent_authority.raw);\ninverse(C.controller_inverse,\"controller\");inverse(C.workflow_inverse,\"workflow\");inverse({before:C.restorer_inverse.old_source,after:C.restorer_inverse.new_source,operations:C.restorer_inverse.operations},\"restorer\");\ncheck(\"controller exact inverse binding\",C.controller_inverse.before===p&&C.controller_inverse.after===c);\ncheck(\"workflow exact inverse binding\",C.workflow_inverse.before===F.parent_workflow.raw&&C.workflow_inverse.after===F.workflow.raw);\nfor(const n of C.controller_inverse.unchanged_top_level_functions)check(\"literal old body \"+n,block(c,n)===block(p,n));\ncheck(\"literal final handler\",c.slice(c.lastIndexOf('if __name__'))===p.slice(p.lastIndexOf('if __name__')));\nfor(const n of [\"reuse_original33\",\"prepare2_raw_routes\"])check(\"whole helper \"+n,block(c,n)===block(F.helpers.raw,n));\ncheck(\"whole current restorer\",block(c,\"restore_copy125\")===F.restorer.raw.trimEnd()&&C.restorer_inverse.new_source===F.restorer.raw);\ncheck(\"whole old restorer\",block(p,\"restore_copy125\")===C.restorer_inverse.old_source);\ncheck(\"disabled authority\",A.status===\"DISABLED_PENDING_COMPLETE_CONTROL_PEER\"&&A.execution_authorized===false);\ncheck(\"disabled controller\",c.includes('PLAN_STATUS=\"DISABLED_PENDING_COMPLETE_CONTROL_PEER\"'));\ncheck(\"new task\",A.task===P.task&&A.task===\"root494839-root972-copy125-prepare2\");\ncheck(\"separate workflow\",A.workflow_path===\".github/workflows/research-root972-copy125-prepare2-once.yml\");\ncheck(\"separate activation\",A.activation_path===\"research/checkpoints/494839-root972-copy125-prepare2/ACTIVATE.json\");\ncheck(\"no native authority\",A.target_execution_authorized===false&&A.checker_execution_authorized===false&&P.native_entry_authorized===false);\nconst constants={PLAN_PIN:\"input_plan\",WORKER_PIN:\"fixture_worker\",COPY_PLAN_PIN:\"copy_plan\",PREPARE_WORKER_PIN:\"prepare_worker\",AUTHORITY_PIN:\"authority\",RESTORATION_HELPER_PIN:\"restorer\",MEASURED_HELPERS_PIN:\"helpers\",RAW_ROUTES_PIN:\"raw_routes\",ORIGINAL33_REUSE_PIN:\"original33_reuse\"};\nfor(const[k,v]of Object.entries(constants)){const m=c.match(new RegExp(\"^\"+k+\"=(.*)$\",\"m\"));check(\"constant \"+k,!!m&&eq(JSON.parse(m[1]),F[v].pin));}\nfor(const[k,v]of Object.entries({fixture_plan:\"input_plan\",fixture_worker:\"fixture_worker\",copy_plan:\"copy_plan\",prepare_worker:\"prepare_worker\",restoration_helper:\"restorer\",measured_helpers:\"helpers\",raw_routes:\"raw_routes\",original33_reuse:\"original33_reuse\"}))check(\"authority \"+k,eq(A[k],F[v].pin));\nfor(const[k,v]of Object.entries({fixture_plan:\"input_plan\",fixture_worker:\"fixture_worker\",measured_helpers:\"helpers\",raw_route_override:\"raw_routes\",original33_reuse:\"original33_reuse\"}))check(\"copyplan \"+k,eq(P[k],F[v].pin));\nconst policy=JSON.parse(c.match(/^POLICY=(.*)$/m)[1].replace(/\\bTrue\\b/g,\"true\").replace(/\\bFalse\\b/g,\"false\"));\ncheck(\"policy exact\",eq(policy,A.policy));check(\"one worker zero fixtures\",policy.python_workers===1&&policy.fixture_workers===0&&policy.reused_original_fixture_tests===33);\nfor(const k of [\"memory_bytes\",\"output_file_bytes\",\"concurrent_workers\",\"automatic_retry\"])check(\"unchanged limit \"+k,eq(policy[k],oldA.policy[k]));\nfor(const k of [\"source_compiler_calls\",\"provider_compiler_calls\",\"checker_calls\"])check(\"zero native \"+k,policy[k]===0&&A[k]===0&&P.execution_policy[k]===0);\nfor(const k of [\"pure_preparation_recipe\",\"carrier_scope\",\"historical_config\",\"metadata_materialization\",\"intake_map\",\"adapter\",\"donor_restorer\",\"transport\",\"runtime_readiness\",\"checker_source_index\",\"checker_runtime_record\",\"checker_archive\",\"original334_metadata\",\"original334_archive\",\"local_f894_carrier\",\"local_f894_object\",\"official_sdk\",\"roots\",\"transport_policy\",\"historical_authority_qualification\"])check(\"literal plan dependency \"+k,eq(P[k],oldP[k]));\ncheck(\"unchanged prepare worker\",eq(F.prepare_worker.pin,oldA.prepare_worker));\ncheck(\"unchanged test worker\",eq(F.fixture_worker.pin,oldA.fixture_worker));\nconst main=block(c,\"main\");check(\"no suite rerun\",!/\\brun_suite\\s*\\(/.test(main));\ncheck(\"ordered reuse hydrate restore\",main.indexOf(\"results=reuse_original33\")<main.indexOf(\"inputs=hydrate\")&&main.indexOf(\"inputs=hydrate\")<main.indexOf(\"restoration=restore_copy125\"));\ncheck(\"new helper no native call\",!/(subprocess\\.|os\\.system|\\.exec\\(|\\.run\\(|exec\\(|eval\\()/.test(F.helpers.raw));\nconst transport=JSON.parse(F.transport.raw),matrix=JSON.parse(F.schema_matrix.raw),decoded=JSON.parse(F.raw_receipt.raw);\ncheck(\"original donor\",eq(R.original_donor,F.donor.pin)&&eq(P.donor_restorer,F.donor.pin));\ncheck(\"original transport\",eq(R.original_transport,F.transport.pin)&&eq(P.transport,F.transport.pin));\ncheck(\"124 original rows\",transport.rows.length===124&&transport.provider_count===124);\nconst modules=[\"P196.Actual196BSecondNongrowingRootOneGrowingRestriction\",\"P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness\"];\ncheck(\"two exact modules\",eq(R.rows.map(x=>x.module),modules)&&decoded.length===2&&matrix.length===10);\nfor(const r of R.rows){const row=transport.rows.find(x=>x.module===r.module),d=decoded.find(x=>x.module===r.module),m=matrix.find(x=>x.module===r.module);\ncheck(\"whole original row \"+r.module,eq(row,r.original_row));\ncheck(\"raw object \"+r.module,eq(core(row.raw_object),r.raw_object)&&eq(core(d.object),r.raw_object)&&eq(core(m.raw),r.raw_object));\ncheck(\"original carrier \"+r.module,eq(core(d.carrier),core(m.carrier))&&eq(core(d.carrier),core(row.object_transport.physical[0])));\ncheck(\"original schema \"+r.module,d.schema===m.schema&&m.schema===r.original_schema&&m.schema!==\"p196.hosted-registry-recovery.complete-prefix-capture.v1\");\ncheck(\"whole decoded receipt \"+r.module,eq(d,r.decoded_record));check(\"original member \"+r.module,d.member===m.member&&m.member===row.object_transport.member);}\ncheck(\"eight supported rows\",matrix.filter(x=>!modules.includes(x.module)).length===8&&matrix.filter(x=>!modules.includes(x.module)).every(x=>x.schema===\"p196.hosted-registry-recovery.complete-prefix-capture.v1\"));\nconst rest=block(c,\"restore_copy125\");for(const s of ['self.original_restore_one=types.MethodType(O.Run.restore_one,self)','need(row==selected[\"original_row\"]','if kind==\"object\":','raw=blob(selected[\"raw_object\"])','checked(raw,core_pin(row[\"raw_object\"]))','return self.original_restore_one(row,kind)','set(adapter.raw_restored)==set(raw_routes)'])check(\"raw-route guard \"+s,rest.includes(s));\ncheck(\"old schema rejection preserved\",F.donor.raw.includes('document[\"schema\"] == \"p196.hosted-registry-recovery.complete-prefix-capture.v1\"'));\nconst inv=JSON.parse(F.inventory.raw),review=JSON.parse(F.root_review.raw);\ncheck(\"original20\",inv.raw_files===20&&inv.files.length===20&&inv.raw_bytes===163201&&inv.all_raw_blobs_published===true);\ncheck(\"original failure retained\",review.status===\"THIRTY_THREE_TESTS_PASS_RESTORATION_REJECTED\"&&review.ready===false);\ncheck(\"original ids\",E.run===inv.run&&E.run===review.run&&E.run===52952967906&&E.job===163946887642&&E.head===inv.head&&E.head===review.head);\ncheck(\"original fixtures bound\",eq(E.input_plan,F.input_plan.pin)&&eq(E.fixture_worker,F.fixture_worker.pin));\ncheck(\"17 exact members\",E.members.length===17&&new Set(E.members.map(x=>x.path)).size===17);\nfor(const r of E.members){const original=inv.files.find(x=>x.path===r.path);check(\"inventory member \"+r.path,!!original&&eq(core(original),r.pin));check(\"raw member \"+r.path,eq(H.textPin(C.original_members[r.path]),r.pin));}\nconst act=JSON.parse(C.original_members[\"ACTIVATE.json\"]),cu=JSON.parse(C.original_members[\"ACTIVATION_CUSTODY.json\"]);\ncheck(\"original activation\",eq(act.controller,F.parent_controller.pin)&&eq(act.authority,F.parent_authority.pin)&&eq(act.workflow,F.parent_workflow.pin)&&act.stage_commit===E.stage);\ncheck(\"original activation custody\",cu.run.id===E.run&&cu.run.head_sha===E.head&&cu.commit.sha===E.head&&eq(cu.commit.parents.map(x=>x.sha),[E.stage]));\nconst failure=JSON.parse(C.original_members[\"CONTROLLER_FAILURE.json\"]);\ncheck(\"actual schema error\",failure.error===\"Original JSON file-carrier schema differs\"&&failure.error_type===\"VerificationError\"&&failure.ready===false&&eq(failure.targets_entered,[]));\nfor(const[i,s]of E.suites.entries()){const prefix=s.id+\"/\",r=JSON.parse(C.original_members[prefix+\"RECEIPT.json\"]),v=JSON.parse(C.original_members[prefix+\"RESULT.json\"]),p=JSON.parse(C.original_members[prefix+\"PYTHON_FIXTURE_PROCESS_STARTED.json\"]);\ncheck(\"suite source \"+s.id,eq(s.test_source,T.tests[i].pin)&&eq(r.test_source,s.test_source)&&eq(v.test_source,s.test_source)&&eq(p.test_source,s.test_source));\ncheck(\"suite PASS \"+s.id,r.status===\"PASS_FIXTURES_ONLY\"&&v.status===\"PASS_FIXTURES_ONLY\"&&r.python_exit_code===0&&r.timed_out===false&&v.tests_run===s.expected_tests&&v.expected_tests===s.expected_tests);\ncheck(\"all test names \"+s.id,eq(v.tests,s.expected_test_names)&&v.tests.length===s.expected_tests);\nfor(const k of [\"boundary_rejections\",\"errors\",\"failures\",\"input_integrity_errors\",\"skipped\"])check(\"empty \"+k+\" \"+s.id,eq(v[k],[]));\nfor(const[k,n]of Object.entries({result:\"RESULT.json\",stdout:\"STDOUT.txt\",stderr:\"STDERR.txt\"}))check(\"stream \"+s.id+\" \"+k,eq(H.textPin(C.original_members[prefix+n]),r[k]));\ncheck(\"process marker \"+s.id,eq(p.argv.slice(5,7),[\"--suite\",s.id])&&p.argv[2].endsWith(\"/p196-root972-copy125-prepare1-52952967906/FIXTURE_WORKER.py\"));\nconst q=review.fixture_receipts.find(x=>x.suite===s.id);check(\"Root qualification \"+s.id,eq(q.receipt,H.textPin(C.original_members[prefix+\"RECEIPT.json\"]))&&eq(q.result,H.textPin(C.original_members[prefix+\"RESULT.json\"])));}\ncheck(\"historical synthetic probes qualified\",E.original_synthetic_probes.includes(\"three synthetic A.run probes\"));\ncheck(\"original33 reused only\",E.counts.tests_previously_passed===33&&E.counts.fixture_processes_in_prepare2===0&&P.counts.original_fixture_tests_reused===33&&P.counts.python_fixture_tests===0&&P.counts.python_regression_tests===0);\nconst w=F.workflow.raw;check(\"new workflow route only\",w.includes(\"research/checkpoints/494839-root972-copy125-prepare2/ACTIVATE.json\")&&!w.includes(\"root972-copy125-prepare1\"));\ncheck(\"workflow controller\",w.includes(\"CONTROLLER_PIN=\"+JSON.stringify(F.controller.pin)));\ncheck(\"no checkout\",!w.includes(\"actions/checkout\"));check(\"first attempt only\",w.includes('GITHUB_RUN_ATTEMPT\"]==\"1\"')&&w.includes('GITHUB_RUN_NUMBER\"]==\"1\"'));\ncheck(\"unchanged workflow budget\",w.includes(\"timeout-minutes: 60\"));\nfor(const s of ['need(a==expected','[p[\"sha\"] for p in commit[\"parents\"]]==[stage]','len(commit[\"files\"])==1','commit[\"files\"][0][\"status\"]==\"added\"','run[\"run_attempt\"]==run[\"run_number\"]==1'])check(\"activation gate \"+s,block(c,\"activation_guard\").includes(s));\nconst failures=checks.filter(x=>!x.pass);return{schema:\"P196_COPY125_PREPARE2_AUTHOR_STATIC_CHECKS_V1\",status:failures.length?\"FINDINGS\":\"PASS_STATIC_ONLY\",checks,counts:{comparisons:checks.length,findings:failures.length},failures,control_execution:false,source_compiler_calls:0,provider_compiler_calls:0,checker_calls:0,qualification:\"JavaScript text/data comparisons only; no reviewed Python/controller/archive/fixture or target execution.\"};\n}",
+  "initial_result": {
+    "schema": "P196_COPY125_PREPARE2_AUTHOR_STATIC_CHECKS_V1",
+    "status": "FINDINGS",
+    "checks": [
+      {
+        "label": "raw identity controller",
+        "pass": true
+      },
+      {
+        "label": "raw identity workflow",
+        "pass": true
+      },
+      {
+        "label": "raw identity authority",
+        "pass": true
+      },
+      {
+        "label": "raw identity copy_plan",
+        "pass": true
+      },
+      {
+        "label": "raw identity restorer",
+        "pass": true
+      },
+      {
+        "label": "raw identity helpers",
+        "pass": true
+      },
+      {
+        "label": "raw identity raw_routes",
+        "pass": true
+      },
+      {
+        "label": "raw identity original33_reuse",
+        "pass": true
+      },
+      {
+        "label": "raw identity parent_controller",
+        "pass": true
+      },
+      {
+        "label": "raw identity parent_workflow",
+        "pass": true
+      },
+      {
+        "label": "raw identity parent_authority",
+        "pass": true
+      },
+      {
+        "label": "raw identity parent_copy_plan",
+        "pass": true
+      },
+      {
+        "label": "raw identity prepare_worker",
+        "pass": true
+      },
+      {
+        "label": "raw identity input_plan",
+        "pass": true
+      },
+      {
+        "label": "raw identity donor",
+        "pass": true
+      },
+      {
+        "label": "raw identity transport",
+        "pass": true
+      },
+      {
+        "label": "raw identity fixture_worker",
+        "pass": true
+      },
+      {
+        "label": "raw identity schema_matrix",
+        "pass": true
+      },
+      {
+        "label": "raw identity raw_receipt",
+        "pass": true
+      },
+      {
+        "label": "raw identity inventory",
+        "pass": true
+      },
+      {
+        "label": "raw identity root_review",
+        "pass": true
+      },
+      {
+        "label": "controller forward 0",
+        "pass": true
+      },
+      {
+        "label": "controller forward 1",
+        "pass": true
+      },
+      {
+        "label": "controller forward 2",
+        "pass": true
+      },
+      {
+        "label": "controller forward 3",
+        "pass": true
+      },
+      {
+        "label": "controller forward 4",
+        "pass": true
+      },
+      {
+        "label": "controller forward 5",
+        "pass": true
+      },
+      {
+        "label": "controller forward 6",
+        "pass": true
+      },
+      {
+        "label": "controller forward 7",
+        "pass": true
+      },
+      {
+        "label": "controller forward 8",
+        "pass": true
+      },
+      {
+        "label": "controller forward 9",
+        "pass": true
+      },
+      {
+        "label": "controller forward 10",
+        "pass": true
+      },
+      {
+        "label": "controller forward 11",
+        "pass": true
+      },
+      {
+        "label": "controller forward 12",
+        "pass": true
+      },
+      {
+        "label": "controller whole forward",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 0",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 1",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 2",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 3",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 4",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 5",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 6",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 7",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 8",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 9",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 10",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 11",
+        "pass": true
+      },
+      {
+        "label": "controller reverse 12",
+        "pass": true
+      },
+      {
+        "label": "controller whole reverse",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 0",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 1",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 2",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 3",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 4",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 5",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 6",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 7",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 8",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 9",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 10",
+        "pass": true
+      },
+      {
+        "label": "workflow forward 11",
+        "pass": true
+      },
+      {
+        "label": "workflow whole forward",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 0",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 1",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 2",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 3",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 4",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 5",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 6",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 7",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 8",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 9",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 10",
+        "pass": true
+      },
+      {
+        "label": "workflow reverse 11",
+        "pass": true
+      },
+      {
+        "label": "workflow whole reverse",
+        "pass": true
+      },
+      {
+        "label": "restorer forward 0",
+        "pass": true
+      },
+      {
+        "label": "restorer forward 1",
+        "pass": true
+      },
+      {
+        "label": "restorer forward 2",
+        "pass": true
+      },
+      {
+        "label": "restorer forward 3",
+        "pass": true
+      },
+      {
+        "label": "restorer whole forward",
+        "pass": true
+      },
+      {
+        "label": "restorer reverse 0",
+        "pass": true
+      },
+      {
+        "label": "restorer reverse 1",
+        "pass": true
+      },
+      {
+        "label": "restorer reverse 2",
+        "pass": true
+      },
+      {
+        "label": "restorer reverse 3",
+        "pass": true
+      },
+      {
+        "label": "restorer whole reverse",
+        "pass": true
+      },
+      {
+        "label": "controller exact inverse binding",
+        "pass": true
+      },
+      {
+        "label": "workflow exact inverse binding",
+        "pass": true
+      },
+      {
+        "label": "literal old body need",
+        "pass": true
+      },
+      {
+        "label": "literal old body identity",
+        "pass": true
+      },
+      {
+        "label": "literal old body checked",
+        "pass": true
+      },
+      {
+        "label": "literal old body saved",
+        "pass": true
+      },
+      {
+        "label": "literal old body api",
+        "pass": true
+      },
+      {
+        "label": "literal old body blob",
+        "pass": true
+      },
+      {
+        "label": "literal old body content",
+        "pass": true
+      },
+      {
+        "label": "literal old body safe",
+        "pass": true
+      },
+      {
+        "label": "literal old body hydrate",
+        "pass": true
+      },
+      {
+        "label": "literal old body child_limits",
+        "pass": true
+      },
+      {
+        "label": "literal old body run_suite",
+        "pass": true
+      },
+      {
+        "label": "literal old body emit",
+        "pass": true
+      },
+      {
+        "label": "literal old body core_pin",
+        "pass": true
+      },
+      {
+        "label": "literal old body exact_path",
+        "pass": true
+      },
+      {
+        "label": "literal old body restore_destination",
+        "pass": true
+      },
+      {
+        "label": "literal old body copy_raw",
+        "pass": true
+      },
+      {
+        "label": "literal old body download_exact",
+        "pass": true
+      },
+      {
+        "label": "literal old body original_artifact",
+        "pass": true
+      },
+      {
+        "label": "literal old body stream_zip_member",
+        "pass": true
+      },
+      {
+        "label": "literal old body prepare_limits",
+        "pass": true
+      },
+      {
+        "label": "literal old body run_prepare_worker",
+        "pass": true
+      },
+      {
+        "label": "literal final handler",
+        "pass": true
+      },
+      {
+        "label": "whole helper reuse_original33",
+        "pass": true
+      },
+      {
+        "label": "whole helper prepare2_raw_routes",
+        "pass": true
+      },
+      {
+        "label": "whole current restorer",
+        "pass": true
+      },
+      {
+        "label": "whole old restorer",
+        "pass": false
+      },
+      {
+        "label": "disabled authority",
+        "pass": true
+      },
+      {
+        "label": "disabled controller",
+        "pass": true
+      },
+      {
+        "label": "new task",
+        "pass": true
+      },
+      {
+        "label": "separate workflow",
+        "pass": true
+      },
+      {
+        "label": "separate activation",
+        "pass": true
+      },
+      {
+        "label": "no native authority",
+        "pass": true
+      },
+      {
+        "label": "constant PLAN_PIN",
+        "pass": true
+      },
+      {
+        "label": "constant WORKER_PIN",
+        "pass": true
+      },
+      {
+        "label": "constant COPY_PLAN_PIN",
+        "pass": true
+      },
+      {
+        "label": "constant PREPARE_WORKER_PIN",
+        "pass": true
+      },
+      {
+        "label": "constant AUTHORITY_PIN",
+        "pass": true
+      },
+      {
+        "label": "constant RESTORATION_HELPER_PIN",
+        "pass": true
+      },
+      {
+        "label": "constant MEASURED_HELPERS_PIN",
+        "pass": true
+      },
+      {
+        "label": "constant RAW_ROUTES_PIN",
+        "pass": true
+      },
+      {
+        "label": "constant ORIGINAL33_REUSE_PIN",
+        "pass": true
+      },
+      {
+        "label": "authority fixture_plan",
+        "pass": true
+      },
+      {
+        "label": "authority fixture_worker",
+        "pass": true
+      },
+      {
+        "label": "authority copy_plan",
+        "pass": true
+      },
+      {
+        "label": "authority prepare_worker",
+        "pass": true
+      },
+      {
+        "label": "authority restoration_helper",
+        "pass": true
+      },
+      {
+        "label": "authority measured_helpers",
+        "pass": true
+      },
+      {
+        "label": "authority raw_routes",
+        "pass": true
+      },
+      {
+        "label": "authority original33_reuse",
+        "pass": true
+      },
+      {
+        "label": "copyplan fixture_plan",
+        "pass": true
+      },
+      {
+        "label": "copyplan fixture_worker",
+        "pass": true
+      },
+      {
+        "label": "copyplan measured_helpers",
+        "pass": true
+      },
+      {
+        "label": "copyplan raw_route_override",
+        "pass": true
+      },
+      {
+        "label": "copyplan original33_reuse",
+        "pass": true
+      },
+      {
+        "label": "policy exact",
+        "pass": true
+      },
+      {
+        "label": "one worker zero fixtures",
+        "pass": true
+      },
+      {
+        "label": "unchanged limit memory_bytes",
+        "pass": true
+      },
+      {
+        "label": "unchanged limit output_file_bytes",
+        "pass": true
+      },
+      {
+        "label": "unchanged limit concurrent_workers",
+        "pass": true
+      },
+      {
+        "label": "unchanged limit automatic_retry",
+        "pass": true
+      },
+      {
+        "label": "zero native source_compiler_calls",
+        "pass": true
+      },
+      {
+        "label": "zero native provider_compiler_calls",
+        "pass": true
+      },
+      {
+        "label": "zero native checker_calls",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency pure_preparation_recipe",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency carrier_scope",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency historical_config",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency metadata_materialization",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency intake_map",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency adapter",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency donor_restorer",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency transport",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency runtime_readiness",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency checker_source_index",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency checker_runtime_record",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency checker_archive",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency original334_metadata",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency original334_archive",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency local_f894_carrier",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency local_f894_object",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency official_sdk",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency roots",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency transport_policy",
+        "pass": true
+      },
+      {
+        "label": "literal plan dependency historical_authority_qualification",
+        "pass": true
+      },
+      {
+        "label": "unchanged prepare worker",
+        "pass": true
+      },
+      {
+        "label": "unchanged test worker",
+        "pass": true
+      },
+      {
+        "label": "no suite rerun",
+        "pass": true
+      },
+      {
+        "label": "ordered reuse hydrate restore",
+        "pass": true
+      },
+      {
+        "label": "new helper no native call",
+        "pass": true
+      },
+      {
+        "label": "original donor",
+        "pass": true
+      },
+      {
+        "label": "original transport",
+        "pass": true
+      },
+      {
+        "label": "124 original rows",
+        "pass": true
+      },
+      {
+        "label": "two exact modules",
+        "pass": true
+      },
+      {
+        "label": "whole original row P196.Actual196BSecondNongrowingRootOneGrowingRestriction",
+        "pass": true
+      },
+      {
+        "label": "raw object P196.Actual196BSecondNongrowingRootOneGrowingRestriction",
+        "pass": true
+      },
+      {
+        "label": "original carrier P196.Actual196BSecondNongrowingRootOneGrowingRestriction",
+        "pass": true
+      },
+      {
+        "label": "original schema P196.Actual196BSecondNongrowingRootOneGrowingRestriction",
+        "pass": true
+      },
+      {
+        "label": "whole decoded receipt P196.Actual196BSecondNongrowingRootOneGrowingRestriction",
+        "pass": true
+      },
+      {
+        "label": "original member P196.Actual196BSecondNongrowingRootOneGrowingRestriction",
+        "pass": true
+      },
+      {
+        "label": "whole original row P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+        "pass": true
+      },
+      {
+        "label": "raw object P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+        "pass": true
+      },
+      {
+        "label": "original carrier P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+        "pass": true
+      },
+      {
+        "label": "original schema P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+        "pass": true
+      },
+      {
+        "label": "whole decoded receipt P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+        "pass": true
+      },
+      {
+        "label": "original member P196.Actual196BSecondNongrowingRootOneNongrowingUniqueness",
+        "pass": true
+      },
+      {
+        "label": "eight supported rows",
+        "pass": true
+      },
+      {
+        "label": "raw-route guard self.original_restore_one=types.MethodType(O.Run.restore_one,self)",
+        "pass": true
+      },
+      {
+        "label": "raw-route guard need(row==selected[\"original_row\"]",
+        "pass": true
+      },
+      {
+        "label": "raw-route guard if kind==\"object\":",
+        "pass": true
+      },
+      {
+        "label": "raw-route guard raw=blob(selected[\"raw_object\"])",
+        "pass": true
+      },
+      {
+        "label": "raw-route guard checked(raw,core_pin(row[\"raw_object\"]))",
+        "pass": true
+      },
+      {
+        "label": "raw-route guard return self.original_restore_one(row,kind)",
+        "pass": true
+      },
+      {
+        "label": "raw-route guard set(adapter.raw_restored)==set(raw_routes)",
+        "pass": true
+      },
+      {
+        "label": "old schema rejection preserved",
+        "pass": true
+      },
+      {
+        "label": "original20",
+        "pass": true
+      },
+      {
+        "label": "original failure retained",
+        "pass": true
+      },
+      {
+        "label": "original ids",
+        "pass": true
+      },
+      {
+        "label": "original fixtures bound",
+        "pass": true
+      },
+      {
+        "label": "17 exact members",
+        "pass": true
+      },
+      {
+        "label": "inventory member ACTIVATE.json",
+        "pass": true
+      },
+      {
+        "label": "raw member ACTIVATE.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member ACTIVATION_CUSTODY.json",
+        "pass": true
+      },
+      {
+        "label": "raw member ACTIVATION_CUSTODY.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member AUTHORITY.json",
+        "pass": true
+      },
+      {
+        "label": "raw member AUTHORITY.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member CONTROLLER_FAILURE.json",
+        "pass": true
+      },
+      {
+        "label": "raw member CONTROLLER_FAILURE.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member COPY_PLAN.json",
+        "pass": true
+      },
+      {
+        "label": "raw member COPY_PLAN.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member FIXTURE_WORKER.py",
+        "pass": true
+      },
+      {
+        "label": "raw member FIXTURE_WORKER.py",
+        "pass": true
+      },
+      {
+        "label": "inventory member INPUT_PLAN.json",
+        "pass": true
+      },
+      {
+        "label": "raw member INPUT_PLAN.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member fixtures16/PYTHON_FIXTURE_PROCESS_STARTED.json",
+        "pass": true
+      },
+      {
+        "label": "raw member fixtures16/PYTHON_FIXTURE_PROCESS_STARTED.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member fixtures16/RECEIPT.json",
+        "pass": true
+      },
+      {
+        "label": "raw member fixtures16/RECEIPT.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member fixtures16/RESULT.json",
+        "pass": true
+      },
+      {
+        "label": "raw member fixtures16/RESULT.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member fixtures16/STDERR.txt",
+        "pass": true
+      },
+      {
+        "label": "raw member fixtures16/STDERR.txt",
+        "pass": true
+      },
+      {
+        "label": "inventory member fixtures16/STDOUT.txt",
+        "pass": true
+      },
+      {
+        "label": "raw member fixtures16/STDOUT.txt",
+        "pass": true
+      },
+      {
+        "label": "inventory member regressions17/PYTHON_FIXTURE_PROCESS_STARTED.json",
+        "pass": true
+      },
+      {
+        "label": "raw member regressions17/PYTHON_FIXTURE_PROCESS_STARTED.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member regressions17/RECEIPT.json",
+        "pass": true
+      },
+      {
+        "label": "raw member regressions17/RECEIPT.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member regressions17/RESULT.json",
+        "pass": true
+      },
+      {
+        "label": "raw member regressions17/RESULT.json",
+        "pass": true
+      },
+      {
+        "label": "inventory member regressions17/STDERR.txt",
+        "pass": true
+      },
+      {
+        "label": "raw member regressions17/STDERR.txt",
+        "pass": true
+      },
+      {
+        "label": "inventory member regressions17/STDOUT.txt",
+        "pass": true
+      },
+      {
+        "label": "raw member regressions17/STDOUT.txt",
+        "pass": true
+      },
+      {
+        "label": "original activation",
+        "pass": true
+      },
+      {
+        "label": "original activation custody",
+        "pass": true
+      },
+      {
+        "label": "actual schema error",
+        "pass": true
+      },
+      {
+        "label": "suite source fixtures16",
+        "pass": true
+      },
+      {
+        "label": "suite PASS fixtures16",
+        "pass": true
+      },
+      {
+        "label": "all test names fixtures16",
+        "pass": true
+      },
+      {
+        "label": "empty boundary_rejections fixtures16",
+        "pass": true
+      },
+      {
+        "label": "empty errors fixtures16",
+        "pass": true
+      },
+      {
+        "label": "empty failures fixtures16",
+        "pass": true
+      },
+      {
+        "label": "empty input_integrity_errors fixtures16",
+        "pass": true
+      },
+      {
+        "label": "empty skipped fixtures16",
+        "pass": true
+      },
+      {
+        "label": "stream fixtures16 result",
+        "pass": true
+      },
+      {
+        "label": "stream fixtures16 stdout",
+        "pass": true
+      },
+      {
+        "label": "stream fixtures16 stderr",
+        "pass": true
+      },
+      {
+        "label": "process marker fixtures16",
+        "pass": true
+      },
+      {
+        "label": "Root qualification fixtures16",
+        "pass": true
+      },
+      {
+        "label": "suite source regressions17",
+        "pass": true
+      },
+      {
+        "label": "suite PASS regressions17",
+        "pass": true
+      },
+      {
+        "label": "all test names regressions17",
+        "pass": true
+      },
+      {
+        "label": "empty boundary_rejections regressions17",
+        "pass": true
+      },
+      {
+        "label": "empty errors regressions17",
+        "pass": true
+      },
+      {
+        "label": "empty failures regressions17",
+        "pass": true
+      },
+      {
+        "label": "empty input_integrity_errors regressions17",
+        "pass": true
+      },
+      {
+        "label": "empty skipped regressions17",
+        "pass": true
+      },
+      {
+        "label": "stream regressions17 result",
+        "pass": true
+      },
+      {
+        "label": "stream regressions17 stdout",
+        "pass": true
+      },
+      {
+        "label": "stream regressions17 stderr",
+        "pass": true
+      },
+      {
+        "label": "process marker regressions17",
+        "pass": true
+      },
+      {
+        "label": "Root qualification regressions17",
+        "pass": true
+      },
+      {
+        "label": "historical synthetic probes qualified",
+        "pass": true
+      },
+      {
+        "label": "original33 reused only",
+        "pass": true
+      },
+      {
+        "label": "new workflow route only",
+        "pass": true
+      },
+      {
+        "label": "workflow controller",
+        "pass": true
+      },
+      {
+        "label": "no checkout",
+        "pass": true
+      },
+      {
+        "label": "first attempt only",
+        "pass": true
+      },
+      {
+        "label": "unchanged workflow budget",
+        "pass": true
+      },
+      {
+        "label": "activation gate need(a==expected",
+        "pass": true
+      },
+      {
+        "label": "activation gate [p[\"sha\"] for p in commit[\"parents\"]]==[stage]",
+        "pass": true
+      },
+      {
+        "label": "activation gate len(commit[\"files\"])==1",
+        "pass": true
+      },
+      {
+        "label": "activation gate commit[\"files\"][0][\"status\"]==\"added\"",
+        "pass": true
+      },
+      {
+        "label": "activation gate run[\"run_attempt\"]==run[\"run_number\"]==1",
+        "pass": true
+      }
+    ],
+    "counts": {
+      "comparisons": 280,
+      "findings": 1
+    },
+    "failures": [
+      {
+        "label": "whole old restorer",
+        "pass": false
+      }
+    ],
+    "control_execution": false,
+    "source_compiler_calls": 0,
+    "provider_compiler_calls": 0,
+    "checker_calls": 0,
+    "qualification": "JavaScript text/data comparisons only; no reviewed Python/controller/archive/fixture or target execution."
+  },
+  "only_observer_correction": {
+    "before": "block(p,\"restore_copy125\")===C.restorer_inverse.old_source",
+    "after": "block(p,\"restore_copy125\")===C.restorer_inverse.old_source.trimEnd()",
+    "reason": "The bounded checker block extractor trims final newlines; the exact whole-restorer inverse correctly retains one final newline. This corrects the observer only, with full inverse comparisons unchanged."
+  },
+  "source_or_control_changes": false
+}
