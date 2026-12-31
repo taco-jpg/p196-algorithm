@@ -1,0 +1,107 @@
+function checkGuard20Bootstrap(I,H){
+const C=[],ok=(n,p)=>C.push({name:n,pass:!!p}),eq=(n,a,b)=>ok(n,H.equal(a,b));
+const W=I.workflow,P=I.controller,M=I.manifest,A=I.authority,S=I.selection,D=I.omissionDelta;
+const once=(s,t)=>s.split(t).length===2;
+function roundtrip(v,label,expected){
+ eq(label+" before identity",H.textPin(v.before.text),v.before.pin);eq(label+" after identity",H.textPin(v.after.text),v.after.pin);eq(label+" after",v.after.text,expected);
+ let f=v.before.text;
+ for(const[i,e]of v.operations.entries()){ok(label+" forward span"+i,f.slice(e.offset_utf16,e.offset_utf16+e.old.length)===e.old);f=f.slice(0,e.offset_utf16)+e.new+f.slice(e.offset_utf16+e.old.length);}
+ eq(label+" whole forward",f,v.after.text);
+ let b=v.after.text;
+ for(const[i,e]of [...v.operations].reverse().entries()){ok(label+" reverse span"+i,b.slice(e.offset_utf16,e.offset_utf16+e.new.length)===e.new);b=b.slice(0,e.offset_utf16)+e.old+b.slice(e.offset_utf16+e.new.length);}
+ eq(label+" whole reverse",b,v.before.text);
+}
+roundtrip(I.workflowInverse,"Workflow",W);roundtrip(I.controllerInverse,"Controller",P);
+eq("Executed19 workflow",I.workflowInverse.before.pin.git_blob,"2f4f57390c2458f018a55f1570fbd61151678610");eq("Executed19 controller",I.controllerInverse.before.text,I.parent);
+eq("Workflow controller pin",JSON.parse(W.match(/^\s*CONTROLLER_PIN=(\{[^\n]+\})$/m)[1]),H.textPin(P));
+eq("Controller manifest pin",JSON.parse(P.match(/^MANIFEST_PIN=(\{[^\n]+\})$/m)[1]),H.textPin(I.manifestRaw));
+eq("Controller authority pin",JSON.parse(P.match(/^AUTHORITY_PIN=(\{[^\n]+\})$/m)[1]),H.textPin(I.authorityRaw));
+eq("Authority selection",A.selection,H.textPin(I.selectionRaw));eq("Authority manifest",A.manifest,H.textPin(I.manifestRaw));eq("Manifest selection",M.selection,H.textPin(I.selectionRaw));
+eq("Build order preserved",M.build_order,S.build_order);eq("Authority counts",A.counts,M.counts);eq("Selection counts",S.counts,M.counts);
+eq("Limits",M.limits,{timeout_seconds:1200,address_space_bytes:6442450944,jobs:1});eq("Authority limits",A.limits,M.limits);
+ok("Disabled authority",A.status==="DISABLED_PREPARATION"&&A.execution_authorized===false);ok("Disabled controller",P.includes('PLAN_STATUS="DISABLED_PREPARATION"'));
+const wf=[
+['Sole push/main/path','on:\n  push:\n    branches: [main]\n    paths:\n      - research/checkpoints/494839-original-guard20/ACTIVATE.json\n'],
+['Read-only permissions','permissions:\n  contents: read\n  actions: read\n'],
+['No cancellation','group: p196-root494839-original-guard20-original1\n  cancel-in-progress: false'],
+['Attempt1 job','if: github.run_attempt == 1'],
+['Runner','runs-on: ubuntu-24.04'],['Timeout','timeout-minutes: 360'],
+['Repo assertion','assert os.environ["GITHUB_REPOSITORY"]==REPO'],
+['Push assertion','assert os.environ["GITHUB_EVENT_NAME"]=="push"'],
+['Main assertion','assert os.environ["GITHUB_REF"]=="refs/heads/main"'],
+['Attempt assertion','assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"'],
+['HTTPS redirect','if not newurl.startswith("https://"): raise RuntimeError("HTTPS redirect required")'],
+['Strip redirect token','if nxt is not None: nxt.remove_header("Authorization")'],
+['Read bound','raw=response.read(maximum+1)'],['Enforce read bound','assert len(raw)<=maximum'],
+['Strict activation base64','activation_raw=base64.b64decode("".join(act["content"].split()),validate=True)'],
+['Activation Git pin','assert identity(activation_raw)["git_blob"]==act["sha"]'],
+['Activation controller pin','assert activation["controller"]==CONTROLLER_PIN'],
+['Strict controller base64','raw=base64.b64decode("".join(doc["content"].split()),validate=True)'],
+['Controller exact triple','assert identity(raw)==CONTROLLER_PIN'],
+['Activation local filename','(root/"original-guard20-ACTIVATE.json").write_bytes(activation_raw)'],
+['Controller local filename','(root/"original-guard20-controller.py").write_bytes(raw)'],
+['One controller command','run: python3 "$RUNNER_TEMP/original-guard20-controller.py"'],
+['Always upload','if: always()\n        uses: actions/upload-artifact@v4'],
+['All OUT artifact','path: ${{ runner.temp }}/p196-original-guard20-${{ github.run_id }}/'],
+['Missing artifact error','if-no-files-found: error'],['Retention','retention-days: 30']];
+for(const[n,s]of wf)ok(n,W.includes(s));
+ok("No checkout/manual trigger",!W.includes("actions/checkout")&&!W.includes("workflow_dispatch"));ok("Single controller command",(W.match(/run: python3 /g)||[]).length===1);
+const def=(s,n)=>{const at=s.indexOf("def "+n+"(");if(at<0)return null;const end=s.indexOf("\ndef ",at+4);return s.slice(at,end<0?s.length:end+1);};
+for(const n of ["require","sha","blobsha","check","save","strings","transport_event","request","download","imports_of","install_runtime","audits","api_json","get_blob","content_at","select_path","invoke_original_guard","import_type_audit","install_fresh_object"])eq("Literal retained helper "+n,def(P,n),def(I.parent,n));
+eq("Generation-only activation guard",def(P,"activation_guard"),def(I.parent,"activation_guard").replaceAll("original-guard19","original-guard20"));
+for(const[n,s]of [["emitter",I.emitter],["finalizer",I.finalizer],["restorer",I.restorer],["main",I.main]])ok("Exact complete "+n+" integration",once(P,s));
+ok("Initialized omission globals",once(P,D.additive_globals));ok("Finalizer after complete directory emission",I.main.includes(D.final_tail_addition.after+D.final_tail_addition.append));
+const tail=I.main.slice(I.main.indexOf('if __name__=="__main__":')),oldTail=I.parent.slice(I.parent.indexOf('if __name__=="__main__":'));
+eq("Whole failure tail only adds finalizer",tail.replace(D.final_tail_addition.append,""),oldTail);
+ok("Omission globals precede emitter",P.indexOf(D.additive_globals)<P.indexOf("def emit_cloud_files("));
+ok("Required imports present",P.includes("import base64, gzip, hashlib, json, os, re, resource, shutil, signal"));
+ok("First-run activation controls retained",P.includes('require(PLAN_STATUS=="ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"')&&P.includes('files[0]["status"]=="added"')&&P.includes('run["run_number"]==a["workflow_run_number"]==1'));
+eq("Closed omission catalogue",M.prior_carrier_catalog,I.cataloguePin);eq("Closed omission restorer",M.restoration_helper,I.restorerPin);eq("Closed omission descriptor",M.guard19_snapshot,I.descriptorPin);
+ok("Six/48types/38audits",M.build_order.length===6&&M.build_order.reduce((s,t)=>s+t.public_type_count,0)===48&&M.build_order.reduce((s,t)=>s+t.audits.length,0)===38);
+ok("68,110 source bytes",M.build_order.reduce((s,t)=>s+t.source.bytes,0)===68110);
+ok("No prior sources selected",M.build_order.every(t=>t.role==="new_guard_source")&&A.dependency_cache_rebuild_authorized===false);
+ok("41 exact copies",M.counts.restored_qualified_objects===41&&M.counts.native_qualified_objects===20&&M.counts.external_original_objects===21&&M.counts.restored_object_bytes===37121016);
+ok("No replay/held/computational scope",M.counts.old_source_or_type_replays===0&&M.counts.quarantined_objects===0&&M.counts.quarantined_type_audits===0&&M.counts.bounded_computational_sources===0&&M.counts.external_new_full_public_type_credit===0);
+const expected=["5517601da334a7003684cad522b376161355afa3","eb8371bf62d466c2fe87ce9e34d22ae184d82300","47fc40f4583221285b16323a96bb438d5bda28a6","a7f4b79505d2f1e890231da441592c3abbc48319","bb89f4a54487d837dc231e0c95331ec7520792f7","6805bda4070ed8f77c6a62b1c15354e26d2ecf03"];
+eq("Exact six source IDs",M.build_order.map(t=>t.source.git_blob),expected);
+ok("Consumed markers never relabelled uninvoked",tail.includes('if not (folder/"SOURCE_CONSUMED.json").exists() and not (folder/"UNINVOKED.json").exists():'));
+for(const[k,raw]of Object.entries({controller:P,workflow:W,manifest:I.manifestRaw,selection:I.selectionRaw,authority:I.authorityRaw}))eq("Interface "+k,I.interface[k],H.textPin(raw));
+eq("Interface omission components",I.interface.components.emit_cloud_files,H.textPin(I.emitter));eq("Interface finalizer",I.interface.components.finalize_prior_cloud_inventory,H.textPin(I.finalizer));
+eq("Interface current main",I.interface.components.main,H.textPin(I.main));eq("Interface counts",I.interface.counts,M.counts);eq("Interface limits",I.interface.limits,M.limits);
+for(const k of ["controller","workflow","manifest","selection","authority"])eq("Inert template "+k,I.template[k],I.interface[k]);
+ok("Template inactive",I.template.status==="DISABLED_TEMPLATE_NOT_AN_ACTIVATION"&&I.template.stage_commit===null&&I.template.automatic_retry_allowed===false);
+eq("Exactly5 permitted freeze edits",I.interface.root_freeze.operations.map(x=>[x.file,x.field||x.assignment]),[["AUTHORITY.json","status"],["AUTHORITY.json","execution_authorized"],["CONTROLLER.py","PLAN_STATUS"],["CONTROLLER.py","AUTHORITY_PIN"],["WORKFLOW.yml","CONTROLLER_PIN"]]);
+
+if(I.labelCorrection){
+ const V=I.labelCorrection,physical=p=>({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256});
+ eq("Narrow correction old controller",H.textPin(I.oldController),physical(V.before.controller));
+ eq("Narrow correction new controller",H.textPin(P),physical(V.after.controller));
+ eq("Old validator exact hash",H.textPin(V.validator.before_text),physical(V.before.validation));
+ eq("New validator exact hash",H.textPin(V.validator.after_text),physical(V.after.validation));
+ eq("Old validator whole source extent",def(I.oldController,"validate_inputs"),V.validator.before_text);
+ eq("New validator whole source extent",def(P,"validate_inputs"),V.validator.after_text);
+ ok("Exactly four narrow label edits",V.controller_operations.length===4&&V.validator.operations.length===4);
+ for(const [label,before,after,ops]of [["Controller",I.oldController,P,V.controller_operations],["Validator",V.validator.before_text,V.validator.after_text,V.validator.operations]]){
+  let f=before;
+  for(const [i,e]of ops.entries()){ok(label+" label forward"+i,f.slice(e.offset_utf16,e.offset_utf16+e.old.length)===e.old);f=f.slice(0,e.offset_utf16)+e.new+f.slice(e.offset_utf16+e.old.length);}
+  eq(label+" exact four-edit result",f,after);
+  let b=after;
+  for(const [i,e]of [...ops].reverse().entries()){ok(label+" label reverse"+i,b.slice(e.offset_utf16,e.offset_utf16+e.new.length)===e.new);b=b.slice(0,e.offset_utf16)+e.old+b.slice(e.offset_utf16+e.new.length);}
+  eq(label+" exact four-edit inverse",b,before);
+ }
+ eq("No missing source bundle rows",I.sourceBundle.rows.length,6);
+ for(let i=0;i<6;i++){
+  const r=I.sourceBundle.rows[i],t=M.build_order[i],d=t.public_type_audit;
+  eq("Selected source exact hash "+t.module,H.textPin(r.full_source),t.source);
+  eq("Selected driver exact hash "+t.module,H.textPin(r.full_driver),d.source);
+  const src=(r.full_source.match(/^#print axioms .+$/gm)||[]).map(x=>x.slice(14));
+  const drv=(r.full_driver.match(/^#print axioms .+$/gm)||[]).map(x=>x.slice(14));
+  eq("Actual source NAME-only labels "+t.module,src,t.literal_ordered_audits);
+  eq("Actual driver NAME-only labels "+t.module,drv,d.literal_ordered_audits);
+  const local=n=>n.startsWith(t.audit_namespace+".")?n.slice(t.audit_namespace.length+1):n;
+  ok("Source namespace/order exact "+t.module,src.length===t.audits.length&&src.every((n,j)=>n===t.audits[j]||n===local(t.audits[j])));
+  ok("Driver namespace/order exact "+t.module,drv.length===d.audits.length&&drv.every((n,j)=>n===d.audits[j]||n===local(d.audits[j])));
+ }
+}
+return{schema:"P196_GUARD20_BOOTSTRAP_OMISSION_INTEGRATION_CHECKS_V1",scope:"DISABLED_AUTHOR_BOOTSTRAP_FAILURE_TAIL_AND_OMISSION_INTEGRATION",comparisons:C.length,checks:C,findings:C.filter(x=>!x.pass),source_controller_workflow_execution:false};
+}

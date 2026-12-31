@@ -1,0 +1,126 @@
+def main():
+    OUT.mkdir(exist_ok=False);INPUTS.mkdir(exist_ok=False)
+    a=activation_guard();m=validate_inputs(a)
+    imports=OUT.parent/("original-guard20-restored-cache-"+os.environ["GITHUB_RUN_ID"])
+    imports.mkdir(exist_ok=False)
+    ready,restored=restore_guard19_subset(m,imports)
+    native_restored=[r for r in restored if r["kind"]!="ROOT361_ORIGINAL_NAMED_AUDITS"]
+    external_restored=[r for r in restored if r["kind"]=="ROOT361_ORIGINAL_NAMED_AUDITS"]
+    require(len(ready)==len(restored)==41 and len(native_restored)==20 and
+            len(external_restored)==21 and
+            sum(r["object"]["bytes"] for r in restored)==37121016,
+            "Exact required41 originals with their original scopes")
+    lean=install_runtime(m)
+    results=[];uninvoked=[];type_results=[]
+    for index,target in enumerate(m["build_order"]):
+        blockers=[x for x in target["imports"] if x not in OFFICIAL_SDK_MODULES and x not in ready]
+        if blockers:
+            folder=OUT/("source_"+str(index));folder.mkdir(exist_ok=False)
+            row={"index":index,"module":target["module"],"source":target["source"],"role":target["role"],
+                 "status":"EXPLICIT_UNINVOKED","blocked_imports":blockers,"compiler_invocations":0}
+            save(folder/"UNINVOKED.json",row);emit_cloud_files(folder);uninvoked.append(row);continue
+        for name in target["imports"]:
+            if name in ready:
+                check((imports/(name.replace(".","/")+".olean")).read_bytes(),
+                      ready[name]["object"],"Unchanged exact dependency "+name)
+        receipt=invoke_original_guard(target,m["limits"],lean,imports,index)
+        final={"index":index,"module":target["module"],"source":target["source"],"role":target["role"],
+            "original":receipt,"status":receipt["status"],"usable_fresh_object":False,
+            "historical_object_reused":False,"historical_registry_or_ledger_writes":0,
+            "evidence_kind":target["evidence_kind"]}
+        if receipt["status"]=="PASS":
+            dest=install_fresh_object(target,receipt,imports,index)
+            descriptor=m["public_type_audits_by_module"].get(target["module"])
+            if descriptor is not None:
+                audit=import_type_audit(descriptor,m["limits"],lean,imports,
+                                        "source_"+str(index)+"_public_types")
+                final["imported_type_audit"]=audit;type_results.append(audit)
+                check(dest.read_bytes(),receipt["candidate_object"],"Object unchanged by imported-type audit")
+                if audit["status"]!="PASS":
+                    final["status"]="IMPORT_TYPE_AUDIT_REJECTED";dest.unlink()
+            if final["status"]=="PASS":
+                final["usable_fresh_object"]=True
+                ready[target["module"]]={"object":receipt["candidate_object"],"source":target["source"],
+                                         "index":index,"origin":"ORIGINAL_GUARD20_SOURCE_BUILD"}
+            if target["role"]=="dependency_cache_rebuild":
+                old=target["historical_reference"]["object"]
+                final["historical_object_reference"]=old
+                final["fresh_object_matches_historical_identity"]=(receipt["candidate_object"]==old)
+                final["fresh_receipt_scope"]="NEW_ISOLATED_DEPENDENCY_BUILD_NOT_HISTORICAL_OBJECT_REPLAY"
+        save(OUT/("source_"+str(index))/"QUALIFIED_RECEIPT.json",final)
+        emit_cloud_files(OUT/("source_"+str(index)));results.append(final)
+    dependency_calls=sum(r["original"]["dependency_cache_compiler_invocations"] for r in results)
+    new_calls=sum(r["original"]["new_guard_source_compiler_invocations"] for r in results)
+    require(dependency_calls==0 and len(results)+len(uninvoked)==6 and
+            new_calls==len(results) and
+            len(type_results)==sum(r["original"]["status"]=="PASS" for r in results),
+            "No prior provider or type entry; one current source and driver gate")
+    save(OUT/"FRESH_CACHE_MANIFEST.json",{
+        "schema":"P196_ORIGINAL_GUARD20_FRESH_CACHE_V1",
+        "guard19_snapshot":m["guard19_snapshot"],
+        "native_restored_rows":native_restored,"root361_restored_rows":external_restored,
+        "restored_rows":restored,"prior_ready_object_count":41,
+        "copied_dependency_count":41,"native_objects_copied":20,
+        "root361_objects_copied":21,"root361_new_full_public_type_audits":0,
+        "required_prior_object_bytes":37121016,
+        "dependency_compiler_invocations":0,"restored_provider_compiler_invocations":0,
+        "prior_passed_type_audit_reexecutions":0,
+        "rows":[],"verified_new_guard_objects":[{"module":t["module"],"fresh":ready[t["module"]]}
+            for t in m["build_order"] if t["module"] in ready],
+        "global_prior_qualification_scope_unchanged":True,
+        "omitted_qualified_objects":48,"available_current_provider_count":61,
+        "omitted_available_current":20,"historical_qualified_omissions_retained":28,"historical_registry_or_ledger_writes":0,
+        "old_original_endpoint_requests":0,"old_archive_downloads":0,
+        "quarantined_original_objects_copied":0,"quarantined_original_proof_recompilations":0})
+    save(OUT/"BATCH_RECEIPT.json",{
+        "schema":"P196_ORIGINAL_GUARD20_COMPLETE_BATCH_V1","task":TASK,
+        "selection":m["selection"],"manifest":MANIFEST_PIN,
+        "run_id":int(os.environ["GITHUB_RUN_ID"]),"head":os.environ["GITHUB_SHA"],"attempt":1,
+        "results":results,"uninvoked":uninvoked,"restored_original_cache":restored,
+        "guard19_snapshot":m["guard19_snapshot"],"restored_provider_compiler_invocations":0,
+        "dependency_cache_compiler_invocations":dependency_calls,
+        "new_guard_source_compiler_invocations":new_calls,
+        "source_compiler_invocations":dependency_calls+new_calls,
+        "imported_type_audit_compiler_invocations":len(type_results),
+        "imported_type_audit_results":type_results,
+        "prior_fresh_objects_copied":len(native_restored),
+        "root361_objects_copied":len(external_restored),
+        "root361_restored_original_cache":external_restored,
+        "root361_new_full_public_type_audits":0,"prior_passed_type_audit_reexecutions":0,
+        "quarantined_original_objects_copied":0,"quarantined_original_proof_recompilations":0,
+        "quarantined_imported_type_audit_compiler_invocations":0,
+        "global_prior_qualification_scope_unchanged":True,
+        "old_original_endpoint_requests":0,"old_archive_downloads":0,
+        "historical_registry_or_ledger_writes":0,"automatic_retry_allowed":False,
+        "separate_official_object_checker":False})
+    return 0 if len(results)==6 and all(r["usable_fresh_object"] for r in results) else 1
+
+if __name__=="__main__":
+    try: exit_code=main()
+    except Exception as exc:
+        exit_code=1
+        if OUT.exists():
+            consumed=sorted(str(p.relative_to(OUT)) for p in OUT.glob("source_*/SOURCE_CONSUMED.json"))
+            starts=[json.loads(p.read_bytes()) for p in sorted(OUT.glob("source_*/PROCESS_STARTED.json"))]
+            save(OUT/"CONTROLLER_FAILURE.json",{"schema":"P196_ORIGINAL_GUARD_CONTROLLER_FAILURE_V1",
+                "error_type":type(exc).__name__,"message":str(exc),"traceback":traceback.format_exc(),
+                "consumed_markers":consumed,"confirmed_process_starts":starts,
+                "automatic_retry_allowed":False,"historical_registry_or_ledger_writes":0})
+            if CURRENT_MANIFEST is not None:
+                for i,target in enumerate(CURRENT_MANIFEST["build_order"]):
+                    folder=OUT/("source_"+str(i))
+                    if not (folder/"SOURCE_CONSUMED.json").exists() and not (folder/"UNINVOKED.json").exists():
+                        folder.mkdir(exist_ok=True)
+                        save(folder/"UNINVOKED.json",{"status":"EXPLICIT_UNINVOKED",
+                            "source":target["source"],"module":target["module"],"role":target["role"],
+                            "reason":"Controller stopped before this scope-entry consumption marker"})
+        print("P196_ORIGINAL_GUARD_CONTROLLER_ERROR "+str(exc),flush=True)
+    finally:
+        if OUT.exists():
+            evidence=OUT/"control_evidence";evidence.mkdir(exist_ok=True)
+            for path in sorted(OUT.glob("*")):
+                if path.is_file(): shutil.copyfile(path,evidence/path.name)
+            for folder in sorted(OUT.iterdir()):
+                if folder.is_dir(): emit_cloud_files(folder)
+            finalize_prior_cloud_inventory()
+    sys.exit(exit_code)
