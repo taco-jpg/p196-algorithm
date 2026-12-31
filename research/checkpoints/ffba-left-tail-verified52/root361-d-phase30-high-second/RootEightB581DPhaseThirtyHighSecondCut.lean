@@ -51,8 +51,9 @@ theorem phase30_eight_tail_complete
   have hFull : W=(15+2*s+v)::paddedScan G 1 0 (6+2*s+v+u) 2 := by
     have hx := hMap
     rw [hWholeReverse,hWord] at hx
-    simpa only [Nat.reduceAdd,padded_scan_cons,Nat.add_zero,hForward,hHead,hPad,u]
-      using hx.symm
+    rw [padded_scan_cons] at hx
+    change (g%10+9)::paddedScan G (g/10) 0 ((g+u)%10) 2=W at hx
+    simpa only [hForward,hHead,hPad] using hx.symm
   have hTail : paddedScan G 1 0 (6+2*s+v+u) 2=W.tail := by
     simpa only [List.tail_cons] using (congrArg List.tail hFull).symm
   have hCanonical : W=(15+2*s+v)::W.tail :=

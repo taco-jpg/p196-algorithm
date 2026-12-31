@@ -1,9 +1,22 @@
 # Earlier D high-second refinement
 
-Status: SOURCE_ONLY_NOT_COMPILED; source/API review pending. These two files are not selected in the separately frozen3-source/5-audit run.
+Status: **SOURCE_ONLY_NOT_COMPILED**. Complete independent source/API review is closed; no native verification is claimed for these files.
 
-Source2571801f60935149abd7f356feb8755c0910a479 (7572B/SHA2569f513b89e1ca69cf154d788dc1edfbca2bb107699ee126434be2f5ae1e24013d) retains complete phase30/32/34 maps. Its three audited statements derive the exact phase30 target head15+2s+v with s+v≤1 and residual map, then the phase32 target head5..10, then a zero phase34 output reverse port when that preceding tail port is one.
+## Selected sources
 
-Sourcecf1657eee2465bc8df99388d48513d04929c10af (3499B/SHA256193b84a1bf6aa83b41818661c7444ec485f5ae8f6bdb2672b1298eb411aae6c0) composes257 with the unchanged35-field raw45d record. Its sole audited statement derives phase37 head≤11 and(phase35 head12 implies phase37 head11). Tail nonemptiness is derived from complete maps, not added as an assumption.
+| File | Selected Git blob | Scope |
+| --- | --- | --- |
+| RootEightB581DPhaseThirtyHighSecondCut.lean | `4dc82d0edfa4bb777c34e5da7a509218dcaeb51c` | Three complete phase30/32/34 statements, with arbitrary source tail |
+| RootEightB581DPhaseThirtySevenNoTwelve.lean | `cf1657eee2465bc8df99388d48513d04929c10af` | Same35-field earlier-map composition: phase37 residual head at most11; phase35 head12 implies phase37 head11 |
 
-The actual adapter must obtain the15..17 premise from the same original phase30 map. Source review and these conditional statements supply no original196 reachability, unrestricted First228 exclusion or wholeD closure. Root owns refinements; B537 peers sources; B581 joins unchanged original guards. P196 remains OPEN.
+The selected high-second source changes one proof span from historical `2571801f60935149abd7f356feb8755c0910a479`: an explicit local-carry expression precedes the existing rewrite. All three public statements, imports, options 和 audits are unchanged. Both versions remain UNENTERED. The historical source 和 original README are retained under `history/`; `NORMALIZATION_HISTORY.json` records the exact forward/inverse span.
+
+The complete independent peer `fd4452ffcf3383eb8c28c46a9995ed8d4daad470` 和 API `d64c4bc06fcbd06d0435b044fdb515776632c177` cover five bodies/four audits, with no unresolved source/API finding. They supply no compiler, kernel or imported-audit credit.
+
+The original adapters, scoped late witnesses 和 their full author/review packets are in the sibling `root361-d-source-eleven-twelve`. Their phase37 restriction does not exclude phase43 source12.
+
+## Separate native cohort
+
+The separate original3-source/5-audit run `52918038149` reported a native Git transport stop before source entry: three UNENTERED sources, zero PASS, zero source rejections. Full original log `369c646b217f4087d5d2c07bd7c41a566ec44875` preserves that report. Recovery of its fallback evidence is separate. In particular, no raw45d compiled object is inferred.
+
+This source publication changes no ACTIVATE marker, workflow, controller, frozen source selection or provider entry. The original decimal196 problem 和 the whole-D branch remain open.
