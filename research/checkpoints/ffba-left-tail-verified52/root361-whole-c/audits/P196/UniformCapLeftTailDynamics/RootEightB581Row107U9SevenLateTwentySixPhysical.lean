@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenLateTwentySixPhysical
+
+#print axioms UniformCapLeftTailDynamics.B581Row107U9SevenLateTwentySixPhysical.closing_b581_row107_u9_seven_late_twenty_six_physical

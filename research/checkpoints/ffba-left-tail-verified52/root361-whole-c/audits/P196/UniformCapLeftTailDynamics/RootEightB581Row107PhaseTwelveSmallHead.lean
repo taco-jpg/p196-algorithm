@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107PhaseTwelveSmallHead
+
+#print axioms UniformCapLeftTailDynamics.B581Row107PhaseTwelveSmallHead.complete_phase12_state_one_head_cases

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581PhaseFourTargetThreeCut
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseFourTargetThreeCut.phase4_terminal_zero_target_three_cut

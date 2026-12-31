@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581PhaseTwentySixPrependTerminalFive
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseTwentySixPrependTerminalFive.phase26_prepend_terminal_five

@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581PhaseFourSevenTwelveSevenCut
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseFourSevenTwelveSevenCut.three_five_seven_twelve_seven_complete_cut
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseFourSevenTwelveSevenCut.three_five_seven_twelve_seven_zero_impossible

@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107ZeroSixExclusionSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581Row107ZeroSixExclusionSameWord.zero_six_data_impossible
+
+#print axioms UniformCapLeftTailDynamics.B581Row107ZeroSixExclusionSameWord.closing_b581_row107_zero_four_nine_cases

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581PhaseTwoFourArmZeroTransport
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseTwoFourArmZeroTransport.phase2_terminal_four_positive_zero_transport

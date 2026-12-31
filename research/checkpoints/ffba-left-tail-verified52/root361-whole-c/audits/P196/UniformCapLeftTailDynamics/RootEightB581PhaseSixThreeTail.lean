@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581PhaseSixThreeTail
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseSixThreeTail.phase6_terminal_two_eleven_ten_seven

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581CommonC6FirstTenSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581CommonC6FirstTenSameWord.closing_q7_c6_first_ten_single_arm

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107PhaseTwelveSixHeadTransport
+
+#print axioms UniformCapLeftTailDynamics.B581Row107PhaseTwelveSixHeadTransport.phase12_source_six_row107_transport

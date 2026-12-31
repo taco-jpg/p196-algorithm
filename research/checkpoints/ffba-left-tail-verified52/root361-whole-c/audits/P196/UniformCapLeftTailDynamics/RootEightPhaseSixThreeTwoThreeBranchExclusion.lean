@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseSixThreeTwoThreeBranchExclusion
+
+#print axioms UniformCapLeftTailDynamics.PhaseSixThreeTwoThreeBranchExclusion.phase6_three_two_three_branch_impossible

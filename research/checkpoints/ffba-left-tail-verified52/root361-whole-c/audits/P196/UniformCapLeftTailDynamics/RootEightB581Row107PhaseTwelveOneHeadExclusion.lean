@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107PhaseTwelveOneHeadExclusion
+
+#print axioms UniformCapLeftTailDynamics.B581Row107PhaseTwelveOneHeadExclusion.phase12_source_one_row107_impossible

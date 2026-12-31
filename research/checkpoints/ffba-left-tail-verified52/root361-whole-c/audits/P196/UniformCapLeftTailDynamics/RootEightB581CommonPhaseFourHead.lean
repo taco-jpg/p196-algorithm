@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581CommonPhaseFourHead
+
+#print axioms UniformCapLeftTailDynamics.B581CommonPhaseFourHead.common_phase4_head_from_six_cases

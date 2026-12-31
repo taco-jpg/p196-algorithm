@@ -1,0 +1,16 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenB581ResidualOppositeCarries
+import Lean.Elab.Print
+import Lean.PrivateName
+
+#print axioms UniformCapLeftTailDynamics.PhaseSixteenB581ResidualOppositeCarries.aligned_one_one_reverse_zero_positive_head
+
+#print axioms UniformCapLeftTailDynamics.PhaseSixteenB581ResidualOppositeCarries.aligned_reverse_zero_scan_nine_reverse_one
+
+macro "ffbaWholeCPrivateAudit367_2" : command => do
+  let id := Lean.mkIdent (Lean.mkPrivateNameCore `P196.UniformCapLeftTailDynamics.RootEightPhaseSixteenB581ResidualOppositeCarries `UniformCapLeftTailDynamics.PhaseSixteenB581ResidualOppositeCarries.b581_fixed_phase16_complete_residual)
+  `(#print axioms $id:ident)
+ffbaWholeCPrivateAudit367_2
+
+#print axioms UniformCapLeftTailDynamics.PhaseSixteenB581ResidualOppositeCarries.b581_phase16_complete_residual
+
+#print axioms UniformCapLeftTailDynamics.PhaseSixteenB581ResidualOppositeCarries.b581_complete_phase16_opposite_carries

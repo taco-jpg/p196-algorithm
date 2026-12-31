@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107FourFourResidual
+
+#print axioms UniformCapLeftTailDynamics.B581Row107FourFourResidual.phase8_phase10_phase12_four_four_residual

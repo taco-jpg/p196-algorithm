@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581C6ThirteenSmallExclusion
+
+#print axioms UniformCapLeftTailDynamics.B581C6ThirteenSmallExclusion.c6_twelve_double_ten_thirteen_small_impossible

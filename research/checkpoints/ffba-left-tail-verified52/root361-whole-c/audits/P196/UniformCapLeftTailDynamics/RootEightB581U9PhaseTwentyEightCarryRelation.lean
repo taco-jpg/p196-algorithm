@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseTwentyEightCarryRelation
+
+#print axioms UniformCapLeftTailDynamics.B581U9PhaseTwentyEightCarryRelation.phase28_terminal_five_phase26_carry_relation

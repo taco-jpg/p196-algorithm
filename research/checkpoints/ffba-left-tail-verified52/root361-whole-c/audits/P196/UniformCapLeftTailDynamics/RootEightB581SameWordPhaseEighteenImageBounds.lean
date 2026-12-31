@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581SameWordPhaseEighteenImageBounds
+
+#print axioms UniformCapLeftTailDynamics.B581SameWordPhaseEighteenImageBounds.closing_b581_whole_phase18_image_bounds

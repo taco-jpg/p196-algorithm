@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightZeroStatePositiveReverseScan
+
+#print axioms UniformCapLeftTailDynamics.ZeroStatePositiveReverseScan.bounded_head_positive_reverse_padded_impossible
+
+#print axioms UniformCapLeftTailDynamics.ZeroStatePositiveReverseScan.terminal_zero_positive_reverse_padded_impossible

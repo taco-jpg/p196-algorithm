@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581PhaseSixCommonSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseSixCommonSameWord.closing_q7_eight_eleven_ten_phase6_cases

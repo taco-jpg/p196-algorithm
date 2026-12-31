@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseEighteenOppositeDataCut
+
+#print axioms UniformCapLeftTailDynamics.B581U9PhaseEighteenOppositeDataCut.b581_zero_one_phase18_complete_residual
+
+#print axioms UniformCapLeftTailDynamics.B581U9PhaseEighteenOppositeDataCut.b581_u9_phase18_opposite_complete_cut

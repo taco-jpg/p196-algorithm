@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9SevenFiveExclusion
+
+#print axioms UniformCapLeftTailDynamics.B581U9SevenFiveExclusion.phase2_u9_eight_fifteen_seven_five_impossible

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581CommonCoupledSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581CommonCoupledSameWord.closing_q7_eight_eleven_ten_coupled_residual

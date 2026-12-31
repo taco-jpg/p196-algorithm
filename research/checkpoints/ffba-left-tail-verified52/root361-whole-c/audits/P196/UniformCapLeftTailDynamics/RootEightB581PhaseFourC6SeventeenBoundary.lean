@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581PhaseFourC6SeventeenBoundary
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseFourC6SeventeenBoundary.phase4_terminal_four_seventeen_boundary
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseFourC6SeventeenBoundary.phase4_terminal_nine_seventeen_boundary

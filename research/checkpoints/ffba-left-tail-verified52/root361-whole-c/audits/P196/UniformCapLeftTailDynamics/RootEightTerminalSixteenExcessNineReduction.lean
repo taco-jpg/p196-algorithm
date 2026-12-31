@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExcessNineReduction
+
+#print axioms UniformCapLeftTailDynamics.TerminalSixteenExcessNineReduction.terminal16_excess_nine_reduce

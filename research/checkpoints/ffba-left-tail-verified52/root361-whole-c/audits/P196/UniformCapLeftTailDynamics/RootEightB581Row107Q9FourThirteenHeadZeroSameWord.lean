@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107Q9FourThirteenHeadZeroSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q9FourThirteenHeadZeroSameWord.closing_b581_row107_q9_four_thirteen_head_zero

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107ZeroNinePhaseTwoSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581Row107ZeroNinePhaseTwoSameWord.closing_b581_row107_zero_nine_phase_two_data

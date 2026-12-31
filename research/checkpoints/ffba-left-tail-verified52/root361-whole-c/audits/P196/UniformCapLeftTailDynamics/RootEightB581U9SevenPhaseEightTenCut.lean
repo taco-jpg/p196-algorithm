@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseEightTenCut
+
+#print axioms UniformCapLeftTailDynamics.B581U9SevenPhaseEightTenCut.phase8_ten_nine_phase10_complete_cut

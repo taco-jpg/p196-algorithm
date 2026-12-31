@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyFullCut
+
+#print axioms UniformCapLeftTailDynamics.B581U9SevenPhaseFortyFullCut.phase40_u9_seven_five_cell_complete_cut

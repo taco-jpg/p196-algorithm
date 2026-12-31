@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107ZeroSixPhaseFourTarget
+
+#print axioms UniformCapLeftTailDynamics.B581Row107ZeroSixPhaseFourTarget.zero_six_same_word_phase4_target

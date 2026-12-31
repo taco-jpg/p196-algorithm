@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581CommonPhaseTwoSourceTwoSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581CommonPhaseTwoSourceTwoSameWord.closing_q7_common_phase2_source_two

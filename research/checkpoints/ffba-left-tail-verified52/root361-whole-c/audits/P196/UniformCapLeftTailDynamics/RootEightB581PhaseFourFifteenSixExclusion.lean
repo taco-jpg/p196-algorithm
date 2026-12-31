@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581PhaseFourFifteenSixExclusion
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseFourFifteenSixExclusion.phase4_terminal_eight_target_reverse_zero_impossible
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseFourFifteenSixExclusion.phase4_eight_phase6_three_impossible

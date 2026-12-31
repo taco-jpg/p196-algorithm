@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPositivePortsPhysical
+
+#print axioms UniformCapLeftTailDynamics.B581Row107U9SevenPositivePortsPhysical.closing_b581_row107_u9_seven_positive_ports_physical

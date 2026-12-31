@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107PhaseEightNineZeroCut
+
+#print axioms UniformCapLeftTailDynamics.B581Row107PhaseEightNineZeroCut.phase8_state_nine_zero_fifteen_or_sixteen

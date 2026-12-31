@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107OriginalQ11Coverage
+
+#print axioms UniformCapLeftTailDynamics.B581Row107OriginalQ11Coverage.closing_row107_original_q11_coverage
+
+#print axioms UniformCapLeftTailDynamics.B581Row107OriginalQ11Coverage.closing_b581_row107_original_six_q11_rows

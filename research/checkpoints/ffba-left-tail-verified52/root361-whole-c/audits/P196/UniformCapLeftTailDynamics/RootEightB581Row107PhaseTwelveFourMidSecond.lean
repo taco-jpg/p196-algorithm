@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107PhaseTwelveFourMidSecond
+
+#print axioms UniformCapLeftTailDynamics.B581Row107PhaseTwelveFourMidSecond.phase12_four_mid_second_prefix

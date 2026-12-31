@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107Q11SecondBranchSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11SecondBranchSameWord.closing_q11_second_branch_terminal_restrictions

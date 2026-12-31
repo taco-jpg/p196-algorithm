@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581PhaseFourTenTenEighteenExclusion
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseFourTenTenEighteenExclusion.phase4_terminal_ten_ten_ten_eighteen_impossible

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9SevenElevenZeroSourcePhase48Coupling
+
+#print axioms UniformCapLeftTailDynamics.B581U9SevenElevenZeroSourcePhase48Coupling.seven_eight_eleven_zero_source_positive_image

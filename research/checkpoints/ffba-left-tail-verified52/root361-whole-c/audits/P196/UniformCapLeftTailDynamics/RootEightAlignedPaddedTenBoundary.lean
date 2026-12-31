@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightAlignedPaddedTenBoundary
+
+#print axioms UniformCapLeftTailDynamics.AlignedPaddedTenBoundary.aligned_padded_ten_step

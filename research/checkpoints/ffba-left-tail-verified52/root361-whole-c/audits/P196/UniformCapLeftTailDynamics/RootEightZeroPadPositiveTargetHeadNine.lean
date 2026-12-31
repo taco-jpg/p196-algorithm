@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightZeroPadPositiveTargetHeadNine
+
+#print axioms UniformCapLeftTailDynamics.ZeroPadPositiveTargetHeadNine.phase6_zero_pad_positive_target_head_nine

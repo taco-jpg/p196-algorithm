@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581PhaseFourTenStemSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseFourTenStemSameWord.closing_phase4_ten_stem_word
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseFourTenStemSameWord.closing_phase4_ten_stem_prefix

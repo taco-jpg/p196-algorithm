@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightAlignedLowZeroPositiveScanHead
+
+#print axioms UniformCapLeftTailDynamics.AlignedLowZeroPositiveScanHead.aligned_low_zero_double_positive_scan_head_le_eight

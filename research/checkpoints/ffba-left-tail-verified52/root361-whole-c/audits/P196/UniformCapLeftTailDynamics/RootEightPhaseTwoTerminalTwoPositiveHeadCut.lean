@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseTwoTerminalTwoPositiveHeadCut
+
+#print axioms UniformCapLeftTailDynamics.PhaseTwoTerminalTwoPositiveHeadCut.phase2_terminal_two_positive_head_cut

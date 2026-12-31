@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseFifteenB581Row107SameWordResidual
+
+#print axioms UniformCapLeftTailDynamics.PhaseFifteenB581Row107SameWordResidual.closing_b581_row107_same_word_residual

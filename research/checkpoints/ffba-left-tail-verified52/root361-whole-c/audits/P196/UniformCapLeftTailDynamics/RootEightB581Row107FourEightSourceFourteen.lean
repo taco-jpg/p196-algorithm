@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107FourEightSourceFourteen
+
+#print axioms UniformCapLeftTailDynamics.B581Row107FourEightSourceFourteen.phase8_phase10_four_eight_source_fourteen

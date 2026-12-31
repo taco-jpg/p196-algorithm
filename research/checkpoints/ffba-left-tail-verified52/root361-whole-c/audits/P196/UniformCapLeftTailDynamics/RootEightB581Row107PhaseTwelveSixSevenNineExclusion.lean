@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107PhaseTwelveSixSevenNineExclusion
+
+#print axioms UniformCapLeftTailDynamics.B581Row107PhaseTwelveSixSevenNineExclusion.phase12_six_seven_nine_positive_target_impossible

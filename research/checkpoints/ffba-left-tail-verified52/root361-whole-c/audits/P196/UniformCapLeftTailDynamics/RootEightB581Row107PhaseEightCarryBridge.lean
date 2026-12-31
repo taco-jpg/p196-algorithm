@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107PhaseEightCarryBridge
+
+#print axioms UniformCapLeftTailDynamics.B581Row107PhaseEightCarryBridge.phase8_exit_mono
+
+#print axioms UniformCapLeftTailDynamics.B581Row107PhaseEightCarryBridge.phase8_excess_four_positive_zero_impossible

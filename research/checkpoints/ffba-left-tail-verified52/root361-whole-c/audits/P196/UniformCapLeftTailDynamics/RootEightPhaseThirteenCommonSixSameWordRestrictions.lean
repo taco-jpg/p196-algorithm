@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseThirteenCommonSixSameWordRestrictions
+
+#print axioms UniformCapLeftTailDynamics.PhaseThirteenCommonSixSameWordRestrictions.closing_q13_common_six_terminal_restrictions

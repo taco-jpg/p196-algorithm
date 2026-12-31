@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseFifteenB581SameWordEntrance
+
+#print axioms UniformCapLeftTailDynamics.PhaseFifteenB581SameWordEntrance.closing_b581_phase16_phase18_sources

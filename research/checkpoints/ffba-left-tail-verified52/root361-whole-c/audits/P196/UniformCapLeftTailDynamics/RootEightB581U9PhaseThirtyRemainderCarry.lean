@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseThirtyRemainderCarry
+
+#print axioms UniformCapLeftTailDynamics.B581U9PhaseThirtyRemainderCarry.phase30_remainder_carry_complement
+
+#print axioms UniformCapLeftTailDynamics.B581U9PhaseThirtyRemainderCarry.phase30_phase28_carry_correlation

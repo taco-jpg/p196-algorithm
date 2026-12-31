@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581PhaseTwoSourceTwoHeadCut
+
+#print axioms UniformCapLeftTailDynamics.B581PhaseTwoSourceTwoHeadCut.phase2_source_two_ten_twelve_complete_cut

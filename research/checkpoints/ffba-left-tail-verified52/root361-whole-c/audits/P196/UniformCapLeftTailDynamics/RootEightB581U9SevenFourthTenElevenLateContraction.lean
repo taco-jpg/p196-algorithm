@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9SevenFourthTenElevenLateContraction
+
+#print axioms UniformCapLeftTailDynamics.B581U9SevenFourthTenElevenLateContraction.seven_eight_fourth_ten_eleven_late_cases

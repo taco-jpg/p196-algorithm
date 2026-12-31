@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581C6CoupledQ9SameWord
+
+#print axioms UniformCapLeftTailDynamics.B581C6CoupledQ9SameWord.closing_q7_c6_first_ten_data
+
+#print axioms UniformCapLeftTailDynamics.B581C6CoupledQ9SameWord.closing_q9_four_thirteen_c6_eleven_nine_data

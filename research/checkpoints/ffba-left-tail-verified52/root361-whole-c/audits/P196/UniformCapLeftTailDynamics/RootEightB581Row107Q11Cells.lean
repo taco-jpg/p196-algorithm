@@ -1,0 +1,65 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107Q11Cells
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_000
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_001
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_002
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_003
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_004
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_005
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_006
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_007
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_008
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_009
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_010
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_011
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_012
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_013
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_014
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_015
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_016
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_017
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_018
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_019
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_020
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_021
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_022
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_023
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_024
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_025
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_026
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_027
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_028
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_029
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_030
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Cells.cell_031

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightLowOneZeroSourceEqualHeadExclusion
+
+#print axioms UniformCapLeftTailDynamics.LowOneZeroSourceEqualHeadExclusion.low_one_zero_source_equal_head_impossible

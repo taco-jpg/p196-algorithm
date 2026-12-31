@@ -1,0 +1,191 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107Q11Coverage
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5029
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5030
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5039
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5040
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5042
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5043
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5053
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5054
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5460
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5461
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5465
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5466
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5471
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5472
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5476
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5477
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5462
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5463
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5467
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5468
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5473
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5474
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5478
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5479
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5483
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5484
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5486
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5487
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5490
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5491
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5493
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5494
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5906
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5907
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5916
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5917
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5919
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5920
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5930
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5931
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5908
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5918
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5921
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5932
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5903
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5904
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5909
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5910
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5913
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5914
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5922
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5923
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5927
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5928
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5933
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5934
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5937
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5938
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5940
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5941
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5905
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5911
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5915
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5924
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5929
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5935
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5939
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5942
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5946
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5947
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5949
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5950
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5953
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5954
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5956
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5957
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5912
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5925
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5936
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5943
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5948
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5951
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5955
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5958
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5926
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5944
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5952
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5959
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5945
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5960
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5961
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_node_5962
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_raw_coverage
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_terminal_filter
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11Coverage.saved_query642_coverage

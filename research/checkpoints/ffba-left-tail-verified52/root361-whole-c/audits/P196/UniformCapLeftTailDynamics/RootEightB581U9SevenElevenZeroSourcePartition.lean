@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9SevenElevenZeroSourcePartition
+
+#print axioms UniformCapLeftTailDynamics.B581U9SevenElevenZeroSourcePartition.eleven_zero_source_middle_or_sixteen

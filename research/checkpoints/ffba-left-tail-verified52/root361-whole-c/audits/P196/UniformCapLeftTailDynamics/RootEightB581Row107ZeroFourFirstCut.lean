@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107ZeroFourFirstCut
+
+#print axioms UniformCapLeftTailDynamics.B581Row107ZeroFourFirstCut.phase8_phase10_zero_four_first_cut

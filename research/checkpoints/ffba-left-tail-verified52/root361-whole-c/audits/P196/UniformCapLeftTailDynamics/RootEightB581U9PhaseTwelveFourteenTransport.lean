@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseTwelveFourteenTransport
+
+#print axioms UniformCapLeftTailDynamics.B581U9PhaseTwelveFourteenTransport.phase12_double_nine_complete_cut
+
+#print axioms UniformCapLeftTailDynamics.B581U9PhaseTwelveFourteenTransport.phase14_fifteen_eighteen_complete_cut

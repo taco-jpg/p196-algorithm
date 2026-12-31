@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581SameWordSourceImageBounds
+
+#print axioms UniformCapLeftTailDynamics.B581SameWordSourceImageBounds.closing_b581_whole_source_image_bounds

@@ -1,0 +1,9 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107Q9FourThirteenCut
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q9FourThirteenCut.q9_four_thirteen_fixed_aligned
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q9FourThirteenCut.q9_four_thirteen_fixed_phase10
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q9FourThirteenCut.q9_four_thirteen_terminal_cut
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q9FourThirteenCut.q9_four_thirteen_complete_cut

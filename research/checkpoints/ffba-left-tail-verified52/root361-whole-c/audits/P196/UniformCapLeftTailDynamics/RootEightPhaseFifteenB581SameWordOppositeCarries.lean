@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseFifteenB581SameWordOppositeCarries
+
+#print axioms UniformCapLeftTailDynamics.PhaseFifteenB581SameWordOppositeCarries.closing_b581_phase16_opposite_carries

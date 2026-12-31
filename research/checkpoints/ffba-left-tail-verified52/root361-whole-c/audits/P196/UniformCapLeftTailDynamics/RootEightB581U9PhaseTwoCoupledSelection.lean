@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseTwoCoupledSelection
+
+#print axioms UniformCapLeftTailDynamics.B581U9PhaseTwoCoupledSelection.phase2_u9_complete_case_selection

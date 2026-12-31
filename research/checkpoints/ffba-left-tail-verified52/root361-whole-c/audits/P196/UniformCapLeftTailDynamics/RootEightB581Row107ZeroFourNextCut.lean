@@ -1,0 +1,7 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107ZeroFourNextCut
+
+#print axioms UniformCapLeftTailDynamics.B581Row107ZeroFourNextCut.phase8_phase10_zero_four_first_heads
+
+#print axioms UniformCapLeftTailDynamics.B581Row107ZeroFourNextCut.phase6_zero_four_target_heads_complete_cut
+
+#print axioms UniformCapLeftTailDynamics.B581Row107ZeroFourNextCut.phase8_phase10_phase6_zero_four_complete_cut

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581SameWordPhaseTwentySources
+
+#print axioms UniformCapLeftTailDynamics.B581SameWordPhaseTwentySources.closing_b581_whole_phase20_sources

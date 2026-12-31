@@ -1,0 +1,11 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107Q11SurvivorNext
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11SurvivorNext.survivor_fixed_phase12
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11SurvivorNext.survivor_complete_cut
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11SurvivorNext.survivor_terminal_cuts
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11SurvivorNext.survivor_five_next
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11SurvivorNext.survivor_six_next

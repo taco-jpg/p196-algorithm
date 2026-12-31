@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107FourThirteenCoupled
+
+#print axioms UniformCapLeftTailDynamics.B581Row107FourThirteenCoupled.phase8_phase10_four_thirteen_coupled

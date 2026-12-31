@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExcessNine
+
+#print axioms UniformCapLeftTailDynamics.TerminalSixteenExcessNine.terminal16_excess_nine_contract
+
+#print axioms UniformCapLeftTailDynamics.TerminalSixteenExcessNine.terminal16_excess_nine_low_step

@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107ZeroNineBothCoupledSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581Row107ZeroNineBothCoupledSameWord.closing_b581_row107_zero_nine_both_coupled_data

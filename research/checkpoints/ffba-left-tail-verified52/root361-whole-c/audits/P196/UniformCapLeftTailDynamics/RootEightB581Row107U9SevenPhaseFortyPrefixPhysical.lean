@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107U9SevenPhaseFortyPrefixPhysical
+
+#print axioms UniformCapLeftTailDynamics.B581Row107U9SevenPhaseFortyPrefixPhysical.closing_b581_row107_u9_seven_phase40_prefix_physical

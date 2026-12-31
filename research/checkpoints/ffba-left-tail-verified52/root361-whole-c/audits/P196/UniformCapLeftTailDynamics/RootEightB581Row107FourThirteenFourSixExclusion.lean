@@ -1,0 +1,5 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107FourThirteenFourSixExclusion
+
+#print axioms UniformCapLeftTailDynamics.B581Row107FourThirteenFourSixExclusion.phase10_phase12_state_five_six_impossible
+
+#print axioms UniformCapLeftTailDynamics.B581Row107FourThirteenFourSixExclusion.four_thirteen_coupled_four_not_six

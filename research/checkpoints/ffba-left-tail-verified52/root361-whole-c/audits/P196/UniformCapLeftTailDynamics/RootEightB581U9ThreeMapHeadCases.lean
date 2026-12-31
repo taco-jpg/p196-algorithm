@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581U9ThreeMapHeadCases
+
+#print axioms UniformCapLeftTailDynamics.B581U9ThreeMapHeadCases.phase4_phase6_phase8_u9_head_cases

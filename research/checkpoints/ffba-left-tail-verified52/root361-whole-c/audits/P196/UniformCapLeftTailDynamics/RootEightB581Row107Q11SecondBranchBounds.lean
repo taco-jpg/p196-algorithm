@@ -1,0 +1,7 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107Q11SecondBranchBounds
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11SecondBranchBounds.second_branch_terminal_cut
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11SecondBranchBounds.second_branch_eighth_zero_impossible
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11SecondBranchBounds.second_branch_five_five_one_impossible

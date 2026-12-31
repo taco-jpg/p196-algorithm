@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107Q11SurvivorSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11SurvivorSameWord.closing_b581_row107_survivor_next

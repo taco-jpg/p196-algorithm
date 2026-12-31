@@ -1,0 +1,3 @@
+import P196.UniformCapLeftTailDynamics.RootEightB581Row107Q11TwoTerminalOneSameWord
+
+#print axioms UniformCapLeftTailDynamics.B581Row107Q11TwoTerminalOneSameWord.closing_b581_row107_excludes_q11_two_terminal_one_prefixes
