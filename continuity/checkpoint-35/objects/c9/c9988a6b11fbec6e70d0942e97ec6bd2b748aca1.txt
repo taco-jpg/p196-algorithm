@@ -1,0 +1,50 @@
+return function actualCheck(H,T,hierarchy,rawPacket){
+ const P=JSON.parse(rawPacket),checks=[];
+ const stable=x=>JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+ const same=(a,b)=>stable(a)===stable(b),need=(v,label)=>{checks.push({label,pass:!!v});if(!v)throw Error(label);};
+ need(P.schema==="p196.public-unittest-custody.ACTUAL.v1","ACTUAL_SCHEMA");const raw={};
+ for(const r of P.records){need(typeof r.body==="string"&&!(r.role in raw),"UNIQUE_WHOLE_"+r.role);need(same(H.pin(r.body),r.identity),"WHOLE_IDENTITY_"+r.role);raw[r.role]=r.body;}
+ const required=["Root-SOURCE","Root-INPUT","current-ref","current-base-commit","current-base-tree","actual-commit","actual-tree","after-ref","actual-plan","tree-creation","commit-creation","config","helper","tests","map","bootstrap","prior-workflow","bound-workflow","renderer","hash-helper","tree-helper","hierarchy-helper"];
+ need(same(Object.keys(raw).sort(),required.sort()),"COMPLETE_22_ROLE_DOMAIN");
+ const j=k=>JSON.parse(raw[k]),pin=k=>H.pin(raw[k]),plan=j("actual-plan"),approval=j("Root-SOURCE"),input=j("Root-INPUT"),config=j("config"),map=j("map");
+ need(approval.status==="ROOT_SELECTED_FINITE_DATA_CUSTODY_SOURCE"&&approval.SOURCE.git_blob==="9fc5e1d8cf309dc9d531c58b24e3be63bdc23744"&&approval.reproduced.identity.git_blob==="ec9f7f07647843399384cb136876d2b579678b32"&&approval.reproduced.conditions===287&&approval.reproduced.renderer_models===12,"GENUINE_CURRENT_ROOT_SOURCE_ADOPTION");
+ need(same(approval.Root_INPUT,pin("Root-INPUT"))&&same(approval.bound_workflow,pin("bound-workflow"))&&approval.actual_python_cases===null&&approval.actual_artifact_custody===null,"GENUINE_INPUT_AND_NULL_RUNTIME_JOIN");
+ need(input.status==="ROOT_AUTHORIZED_SINGLE_DATA_ONLY_ACQUISITION"&&same(input.original,config.original)&&same(input.activation.parent,plan.base)&&input.current_owner===null&&input.production_INPUT===null&&input.native_acceptance===false,"ROOT_INPUT_EXACT_DATA_SCOPE");
+ need(input.acquisition.original_prior_requests===0&&input.acquisition.original_ZIP_gets===1&&input.acquisition.artifact_metadata_gets===1&&input.acquisition.signed_storage_gets===1&&input.acquisition.automatic_retry===false,"SINGLE_ORIGINAL_ACQUISITION_GRANT");
+ need(Date.parse(input.acquisition.expires)-Date.parse(input.acquisition.not_before)===14400000,"EXACT_FOUR_HOUR_FINITE_GRANT");
+ need(input.publication.ref_writes===0&&input.publication.mode==="CREATE_DETACHED_CUSTODY_COMMIT_ONLY"&&same(input.publication.ordered_parents,[plan.base]),"NO_REF_PUBLICATION_GRANT");
+ const render=new Function(raw.renderer)()(H,raw["prior-workflow"],raw.bootstrap,raw.map,raw.config,raw["Root-INPUT"],pin("Root-INPUT"));
+ need(render.workflow===raw["bound-workflow"]&&render.activation_ready===true&&same(render.run_block_characters,[9005,4229,190,487]),"EXACT_BOUND_WORKFLOW_REPRODUCTION");
+ let inverse=render.workflow;for(const s of render.spans.slice().reverse()){need(inverse.slice(s.start,s.start+s.after.length)===s.after,"EXACT_WORKFLOW_INVERSE_SPAN_"+s.label);inverse=inverse.slice(0,s.start)+s.before+inverse.slice(s.start+s.after.length);}need(inverse===raw["prior-workflow"],"WHOLE_WORKFLOW_TEMPLATE_INVERSE");
+ need(pin("bound-workflow").git_blob==="5e007a179299a45fe40d8399763f5860a24e51de"&&render.run_block_characters.every(x=>x<=21000),"EXACT_REVIEWED_WORKFLOW_AND_RUN_BOUNDS");
+ need(same(plan.base,{commit:"05f6d75108cd14d8a427dfa31420def4cd76f86c",tree:"0368f7dfd2d0d40967754c16ce801b8305de9ebc"})&&plan.target_tree==="77ad4d7a2ad875d6f46a839e0b8fc4d778d6debd"&&same(plan.delta,{A:6,M:0,D:0}),"FIXED_SIX_ADDITION_PLAN");
+ function tree(role,sha,count){
+  const q=j(role);need(q.sha===sha&&q.truncated===false&&Array.isArray(q.tree),"COMPLETE_PROVIDER_"+role);
+  const files={},dirs={};for(const r of q.tree){need(typeof r.path==="string"&&!r.path.startsWith("/")&&!r.path.split("/").some(x=>!x||x==="."||x==="..")&&!(r.path in files)&&!(r.path in dirs),"SAFE_UNIQUE_PATH_"+role+":"+r.path);if(r.type==="tree"){need(r.mode==="040000","TREE_MODE_"+role+":"+r.path);dirs[r.path]=r;}else{need(r.type==="blob"&&/^(100644|100755|120000)$/.test(r.mode)&&Number.isSafeInteger(r.size)&&r.size>=0,"EXACT_TYPED_LEAF_"+role+":"+r.path);files[r.path]={mode:r.mode,type:r.type,sha:r.sha,size:r.size};}}
+  need(Object.keys(files).length===count,"EXACT_FILE_COUNT_"+role);const h=hierarchy(H,T,files);need(h.root===sha,"RAW_ROOT_"+role);
+  need(Object.keys(dirs).length+1===Object.keys(h.directories).length,"COMPLETE_DIRECTORY_COUNT_"+role);
+  for(const[path,row]of Object.entries(dirs))need(h.directories[path]?.sha===row.sha,"EVERY_RAW_DIRECTORY_"+role+":"+path);
+  return files;
+ }
+ const before=tree("current-base-tree",plan.base.tree,411),after=tree("actual-tree",plan.target_tree,417);
+ const parent=j("current-base-commit"),child=j("actual-commit");
+ need(parent.sha===plan.base.commit&&parent.tree.sha===plan.base.tree,"FRESH_BASE_COMMIT");
+ need(child.sha==="cc2431152fc30975f2a3b0d64932ed4de5ba5d79"&&child.tree.sha===plan.target_tree&&same(child.parents.map(x=>x.sha),[plan.base.commit]),"FRESH_CANDIDATE_SOLE_PARENT");
+ for(const[path,row]of Object.entries(before))need(same(row,after[path]),"ALL_PRIOR_411_LEAVES_LITERAL_"+path);
+ const newPaths=Object.keys(after).filter(x=>!(x in before)).sort();
+ need(same(newPaths,plan.additions.map(x=>x.path).sort())&&newPaths.length===6,"EXACT_SIX_NEW_PATHS_NO_OTHER_DELTA");
+ const newRoles={"bootstrap.py":"bootstrap","configuration.json":"config","file-map.json":"map","recover_public_inspection.py":"helper","test_public_inspection.py":"tests"};
+ for(const[name,role]of Object.entries(newRoles)){const path=".github/public-p196-unittest-custody/"+name,p=pin(role);need(same(after[path],{mode:"100644",type:"blob",sha:p.git_blob,size:p.bytes}),"ACTUAL_COMPLETE_CONTROL_"+name);}
+ const wfpath=".github/workflows/verify-public-p196-unittest-custody.yml",w=pin("bound-workflow");need(same(after[wfpath],{mode:"100644",type:"blob",sha:w.git_blob,size:w.bytes}),"ACTUAL_BOUND_WORKFLOW");
+ const undo={...after};for(const path of newPaths)delete undo[path];need(same(undo,before)&&hierarchy(H,T,undo).root===plan.base.tree,"COMPLETE_411_LEAF_BYTE_IDENTITY_INVERSE");
+ for(const role of ["current-ref","after-ref"]){const r=j(role);need(r.ref==="refs/heads/organization/synthetic-migration-fixtures-01"&&r.object.type==="commit"&&r.object.sha===plan.base.commit,"REF_UNMOVED_"+role);}
+ const roleNames={"configuration.json":"config","recover_public_inspection.py":"helper","test_public_inspection.py":"tests"};
+ for(const r of map.files)need(roleNames[r.path]&&same(r.identity,pin(roleNames[r.path]))&&same(input.files[r.path],r.identity),"MAP_INPUT_ACTUAL_SOURCE_"+r.path);
+ need(map.files.length===3&&map.owned_cases===40&&map.source_GETs===3&&map.authority===null&&config.requirements.owned_cases_before_original===40,"EXACT_OWNED_CASE_GATE_AND_SOURCE_DELIVERY");
+ const workflow=raw["bound-workflow"];
+ need(workflow.indexOf("Run all forty owned offline custody cases")<workflow.indexOf("Preserve the single exact original artifact as detached Git custody")&&workflow.includes("if: always()")&&workflow.includes("compression-level: 0"),"ACTUAL_CASE_GATE_AND_COMPLETE_FAILURE_UPLOAD");
+ need(workflow.includes("github.event.before == '"+plan.base.commit+"'")&&workflow.includes("github.run_attempt == 1")&&workflow.includes("github.actor == '"+input.activation.actor+"'")&&workflow.includes("github.actor_id == '"+input.activation.actor_id+"'"),"ACTUAL_FIRST_ATTEMPT_OWNER_EVENT_SCOPE");
+ need(workflow.includes(".github/public-p196-unittest-custody/**")&&!workflow.includes("restore_private")&&!workflow.includes("git push")&&!workflow.includes("refs/heads/main"),"NARROW_DATA_ONLY_WORKFLOW_SCOPE");
+ need(j("tree-creation").expected_tree===plan.target_tree&&j("tree-creation").ref_updates===0&&j("commit-creation").ref_updates===0&&P.original_endpoint_requests===0&&P.ref_updates===0&&P.actual_Python_cases===null&&P.native_acceptance===null,"DETACHED_ONLY_NO_ACTUAL_OR_NATIVE_CREDIT");
+ return {schema:"p196.public-unittest-custody.ACTUAL-result.v1",status:"PASS_DETACHED_ACTUAL_ONLY",packet:H.pin(rawPacket),conditions:checks.length,checks,candidate:{commit:child.sha,tree:child.tree.sha,ordered_parents:[plan.base.commit],files:417,added:6,modified:0,deleted:0,prior_leaves_literal:411},Root_SOURCE:pin("Root-SOURCE"),Root_INPUT:pin("Root-INPUT"),exact_workflow:pin("bound-workflow"),workflow_run_blocks:render.run_block_characters,complete_actual_root_and_directory_reconstruction:true,complete_forward_inverse:true,actual_Python_cases:null,original_endpoint_requests:0,ref_updates:0,native_acceptance:null};
+};

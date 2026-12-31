@@ -1,43 +1,39 @@
-# P196 physical reorganization — checkpoint 34
+# P196 physical reorganization — checkpoint 35
 
-**The reorganization remains in progress. The completed research tree has not been published to main. P196 remains unresolved.**
+**INCOMPLETE_CONTINUE_EXECUTION. The completed reorganization has not been published to main. P196 remains unresolved.**
 
-This branch is a recoverable continuity checkpoint. Its source records, execution evidence and actual-tree reviews have distinct scopes; none should be promoted to a stronger claim because it appears here.
+This checkpoint preserves the fixed observation cut `2026-12-31 14:28:29 UTC`. Source review, physical preservation, execution, DATA custody and mathematical acceptance retain their separate scopes. Later events belong to subsequent continuation records.
 
-## Current physical repository
+## Adopted physical repository
 
-The inspected validation ref `organization/physical-reorganization-validation` points to commit `869a38e8edb46b7d79802296fa0acb639d7a11a6`, tree `7a5286994f311e3814fc05087e3167774b389800`. It contains **90,348 files** after the exact adopted transitions. The root is organized into research, reports, results, calculations, reproductions, documentation, Lean and verification tools. The twelve canonical Lean subjects remain Foundations, Dynamics, DigitCarry, Orbit196, Prefixes, Automata, Periodic, Bands, Boundaries, Certificates, Obstructions and Nondecimal.
+The [validation tree](https://github.com/taco-jpg/p196-algorithm/tree/6b84d350a48c9f1033880399b1db9ce3482b889c) is commit `6b84d350a48c9f1033880399b1db9ce3482b889c`, tree `4be1debe73b63782df03184cdd5295adff5b3e17`, with **93,114 files**. The new 2,766 subject-routed additions preserve every prior leaf and all4,433 original versions, including seven beforeimages. Separate reviewed changes add the language273 record and the authoritative backlog appendix.
 
-Since checkpoint33, the seven-path shortening repair was adopted; a further **2,123 subject-routed files** were physically added while all 88,225 prior leaves remained literal; and the separately reviewed metadata/navigation changes were adopted. The intake preserves 3,079 original versions across 3,033 original paths, including 46 beforeimages. Preserved failed, conditional or unverified material is not declared to be an established Lean theorem.
+The twelve canonical Lean subjects remain Foundations, Dynamics, DigitCarry, Orbit196, Prefixes, Automata, Periodic, Bands, Boundaries, Certificates, Obstructions and Nondecimal. `docs/OPEN_PROBLEMS.md` is the mathematical backlog; `docs/FORMALIZATION_BACKLOG.md` is generated coverage. The new appendix identifies44 exact original admitted identities,125 exports and two blocked active originals. Original receipts do not verify newly named canonical modules.
 
-[Inspect the physical validation tree](https://github.com/taco-jpg/p196-algorithm/tree/869a38e8edb46b7d79802296fa0acb639d7a11a6).
+## Authentic failures and complete custody
 
-## Active verification
+The unfiltered suite ran **1,200 tests and failed with two failures and nine errors**. Eight errors concern unavailable baseline objects; the remaining reported causes concern a byte-preserving fixture relocation and an archived-context prefix. Exact repairs and a full rerun remain pending at this cut.
 
-The public full Lean workflow was normally published on the existing isolated CI ref at `ba46a7f507f30b4472eb8932b507e36b4950dbe9`. It uses four complete dependency-closure compilation jobs, then invokes the unchanged public verifier with all **7,492 fresh official same-object kernel replays**, every registered endpoint axiom audit and five literal full-type audits. It inherits no accepted replay keys and uses no protected restoration cache or private authority. Each job must first execute the 25 owned runner fixtures.
+Both DATA custody runs completed after40 owned cases and one original ZIP acquisition each. The inspection parent retains its complete archive,741-member inventory and717 diagnostics. The unittest parent retains its complete archive,43-member inventory and42 textual diagnostics. Its original failure remains failed. Consult [CUSTODY.json](CUSTODY.json) and the current owner before any original request; frozen counts never authorize reacquisition.
 
-[Public native run52965816538](https://github.com/taco-jpg/p196-algorithm/actions/runs/52965816538) was **in progress** at the retained observation. Its owner is `/root/intake_actual_review`; consult that owner’s terminal LOG ledger before acquiring any original job log.
+Inspection found689 stale map rows and71,662 undeclared current files relative to the tracked map. That count alone is neither loss nor a gate verdict. Exact ownership and full inverse accounting remain mandatory.
 
-The public read-only manifest inspection was normally published as its five-addition successor `c7bb3859ecd358d38eb3bdca4e578b9e624dcf28`, tree `880b495c9878cade5e8a05a597cab5ba66ad252f`. All 398 prior CI leaves remained literal. Its path trigger does not repeat the native workflow; the unchanged branch-wide 144-case fixture workflow also runs.
+## Verification at this cut
 
-[Public manifest inspection52966554774](https://github.com/taco-jpg/p196-algorithm/actions/runs/52966554774) was **in progress** at the retained observation. Root owns its original log and artifact acquisition. The inspection permits no tracked edits and is not a map-repair or validator pass.
+[Native run52965816538](https://github.com/taco-jpg/p196-algorithm/actions/runs/52965816538) had four active compilation jobs. The unchanged gate requires7,492 fresh official kernel replays, registered endpoint axiom audits and five full-type audits. Intake owns its original terminal logs; no native acceptance is claimed.
 
-## The remaining acceptance boundary
+[Public reconciliation52980984962](https://github.com/taco-jpg/p196-algorithm/actions/runs/52980984962), at exact CI7dae0fa, was checking out the adopted target. Its reviewed39-command sequence requires44 owned cases, exact map derivation, complete generator bindings, final consistency and seven unchanged final checks. Root owns its LOG/ZIP ledger. No terminal result is included in this frozen cut.
 
-The actual tracked `docs/history/physical_migration.json` is still the exact 55,123,794-byte `4d6ef631240fa14c08d230d0050d172d1078f41c` map. Actual stale rows and undeclared current additions must be recovered from the inspection, repaired with explicit correspondences, and followed by original generated-output composition and all original maintenance checks. The retained private current95 pipeline is not silently treated as this tracked map.
+The96MiB map cap and100,000-path cap remain unchanged. Private restoration controls and the sealed private wrapper remain uninvoked.
 
-The fixed later-main interval `36ad96cdd34f3d90d91addd3f8f824b14a72a7da` through `946e096f2e17b0bd056232f5f57b880b63f51fa6` is still owned by `/root/union_lean_inputs`. Its38 commits contain4,425 endpoint additions and one endpoint modification, with seven modification events in the complete history. Both new original active Lean bodies have absent imported suppliers and unentered/failed-supplier status; their exact source and obligations must be preserved without inventing a compilable delta or native admission.
+## Concurrent research and recovery
 
-Final acceptance still requires complete preservation and link/import/registry/reproduction consistency, actual compilation and official replay, original axiom audits, original generated-output checks, independent examination of the final physical research tree, normal publication to `main`, and inspection of that published tree.
+Union owns the separate fixed32-commit interval `946e096f2e17b0bd056232f5f57b880b63f51fa6` through `d249659025bd20d8603d711c29f89e9d632aafc0`. Its endpoint reports24,049 additions and one modification; unique physical additions are not yet established. Earlier accepted intakes are not restarted.
 
-## Recover this work
+Root owns integration and normal publication. Intake owns native terminal evidence and the exact unittest fixture repair. Recovery owns this detached checkpoint. Serotine remains blocked by AGENT_LIMIT409; no session, fence or credential is fabricated or borrowed. Current coordination is [issue506](https://github.com/taco-jpg/p196-algorithm/issues/506).
 
-[STATE.json](STATE.json) contains the exact physical heads, evidence identities, ownership and remaining obligations. [PROGRESS.json](PROGRESS.json) provides the compact status. [CUSTODY.json](CUSTODY.json) distinguishes original endpoint acquisitions from recovery outputs and preserves the earlier ledger recursively. Do not repeat a consumed original LOG or ZIP acquisition.
+[STATE.json](STATE.json), [PROGRESS.json](PROGRESS.json) and [MATERIALIZATION.json](MATERIALIZATION.json) retain exact heads, ownership, pending gates and the physical inverse. [The complete index](continuity/checkpoint-35/INDEX.json) preserves **3453 selectors over 2601 distinct objects**,153 inline SOURCE records and19 parts of one computed whole. That whole is not invented as a standalone blob.
 
-[continuity/checkpoint-34/INDEX.json](continuity/checkpoint-34/INDEX.json) retains **2,720 logical selectors over 2,235 unique immutable objects**, including complete source/review inputs and multipart evidence. [MATERIALIZATION.json](MATERIALIZATION.json) records the exact additions and five root replacements. All five prior root documents are copied unchanged under [continuity/checkpoint-34/prior/checkpoint33](continuity/checkpoint-34/prior/checkpoint33); every other prior checkpoint leaf remains literal.
+All **6,934 prior files remain preserved**:6,929 non-root leaves stay literal; the five replaced root bodies have [exact archived copies](continuity/checkpoint-35/prior/checkpoint34). The new checkpoint contains7300 files after366 additions, five root replacements and no deletion. Ordered parents preserve checkpoint34, the adopted physical tree, CI controls, both DATA custody commits and the original fixed research cut.
 
-The strong-snapshot DATA commit `d20fe14ad91f996a165086de6845eb06b6f86c70` and current95 DATA commit `0c6d666ed81e4d846fbfbdee3c4b617ba6ef4d70` remain explicit parents. They preserve original archives and reports; they do not grant private restoration or fresh native verification credit.
-
-The local executor remains unavailable before process start. Authorized public Git/Actions transport remains available. Serotine registration is still blocked by the agent limit; no session or fence is fabricated or borrowed. The existing private guards remain intact, and their source-only wrapper remains uninvoked.
-
-Maintained research navigation identifies `docs/OPEN_PROBLEMS.md` as the mathematical backlog and `docs/FORMALIZATION_BACKLOG.md` as generated coverage. Current collaboration is [issue506](https://github.com/taco-jpg/p196-algorithm/issues/506); previous room links remain historical references.
+Final acceptance still requires actual public/native gates, the complete incremental intake, independent final-tree review, normal publication to main and inspection of its published contents.

@@ -1,0 +1,62 @@
+return function checkPublicCustodyActual(H,T,packetRaw,sourceRaw){
+"use strict";const checks=[];function need(v,k){if(v!==true)throw Error(k);checks.push({check:k,pass:true});}
+const same=(a,b)=>a&&b&&a.bytes===b.bytes&&a.git_blob===b.git_blob&&a.sha256===b.sha256;
+const P=JSON.parse(packetRaw),R={};
+need(P.schema==="p196.public-inspection-artifact-custody.ACTUAL.v1"&&P.original_endpoint_requests===0&&P.ref_updates===0,"ACTUAL_PACKET_SCOPE");
+need(same(H.pin(sourceRaw),P.SOURCE),"WHOLE_ADOPTED_SOURCE");
+for(const r of P.records){need(!(r.role in R)&&same(H.pin(r.complete_utf8),r.identity),"COMPLETE_ACTUAL_ROLE_"+r.role);R[r.role]=r.complete_utf8;}
+need(Object.keys(R).length===P.records.length&&P.records.length===P.complete_records,"COMPLETE_ACTUAL_DOMAIN");
+const adoption=JSON.parse(R["Root-source-adoption.json"]);
+need(adoption.status==="PASS_CURRENT_SOURCE_FOR_FINITE_DATA_ONLY_ACTIVATION"&&same(adoption.SOURCE,P.SOURCE)
+ &&adoption.actual_Python_cases_executed===0&&adoption.original_ZIP_requests===0&&adoption.actual_candidate_review_required===true
+ &&adoption.native_acceptance===false&&adoption.private_restore===false,"GENUINE_ROOT_SOURCE_REVIEW_ONLY");
+const plan=new Function(R["candidate-planner.js"])()(H,T,R["base-recursive.json"],sourceRaw,R["Root-INPUT.json"]);
+need(plan.target_tree===P.candidate.tree&&plan.base.commit===P.base.commit&&plan.base.tree===P.base.tree,"EXACT_REPRODUCED_FOUR_DIRECTORY_PLAN");
+need(plan.workflow===R["workflow.yml"]&&JSON.stringify(plan.rendered)===JSON.stringify(JSON.parse(R["Root-rendered.json"])),"ROOT_RENDERER_WHOLE_WORKFLOW_IDENTITY");
+const BC=JSON.parse(R["base-commit.json"]),AC=JSON.parse(R["actual-commit.json"]);
+need(BC.sha===P.base.commit&&BC.tree.sha===P.base.tree,"FRESH_BASE_COMMIT_TREE");
+need(AC.sha===P.candidate.commit&&AC.tree.sha===P.candidate.tree&&JSON.stringify(AC.parents.map(r=>r.sha))===JSON.stringify([P.base.commit]),"ACTUAL_COMMIT_EXACT_SOLE_PARENT");
+const B=JSON.parse(R["base-recursive.json"]),A=JSON.parse(R["actual-recursive.json"]);
+function tree(provider,root,label){
+ need(provider.sha===root&&provider.truncated===false,"COMPLETE_RECURSIVE_"+label);
+ const rows={},groups={"":[]},leaves={};
+ for(const row of provider.tree){
+  need(typeof row.path==="string"&&row.path.length>0&&!row.path.startsWith("/")&&!row.path.includes("\\")&&row.path.split("/").every(p=>p&&p!=="."&&p!==".."),"SAFE_TREE_PATH_"+label+"_"+row.path);
+  need(!(row.path in rows)&&["tree","blob"].includes(row.type),"UNIQUE_TREE_ENTRY_"+label+"_"+row.path);rows[row.path]=row;
+  if(row.type==="blob"){need(["100644","100755"].includes(row.mode)&&Number.isInteger(row.size)&&row.size>=0,"TYPED_FILE_"+label+"_"+row.path);leaves[row.path]={mode:row.mode,type:row.type,sha:row.sha,size:row.size};}
+  const a=row.path.lastIndexOf("/"),parent=a<0?"":row.path.slice(0,a),name=row.path.slice(a+1);
+  (groups[parent]??=[]).push({path:name,mode:row.mode,type:row.type,sha:row.sha});if(row.type==="tree")groups[row.path]??=[];
+ }
+ for(const [path,items]of Object.entries(groups))need(T(H,items).sha===(path?rows[path].sha:root),"WHOLE_RAW_TREE_"+label+"_"+path);
+ return {rows,groups,leaves};
+}
+const b=tree(B,P.base.tree,"before"),a=tree(A,P.candidate.tree,"after");
+need(Object.keys(b.leaves).length===403&&Object.keys(a.leaves).length===409,"EXACT_COMPLETE_FILE_COUNTS");
+for(const [path,row]of Object.entries(b.leaves))need(JSON.stringify(a.leaves[path])===JSON.stringify(row),"LITERAL_PRIOR_LEAF_"+path);
+const delta=Object.keys(a.leaves).filter(path=>!(path in b.leaves)).sort();
+need(JSON.stringify(delta)===JSON.stringify(plan.added.map(r=>r.path).sort()),"EXACT_SIX_ADDITIONS_NO_MODIFICATION_OR_DELETION");
+for(const row of plan.added)need(JSON.stringify(a.leaves[row.path])===JSON.stringify({mode:row.mode,type:row.type,sha:row.sha,size:row.size}),"EXACT_CURRENT_CONTROL_LEAF_"+row.path);
+for(let i=0;i<plan.directories.length;i++){
+ const d=plan.directories[i],provider=JSON.parse(R["actual-directory-"+i+".json"]);
+ need(provider.sha===d.sha&&provider.truncated===false&&T(H,provider.tree).sha===d.sha,"FRESH_CHANGED_DIRECTORY_"+d.path);
+ const normalize=rows=>rows.map(r=>[r.path,r.mode,r.type,r.sha]).sort((x,y)=>x[0].localeCompare(y[0]));
+ need(JSON.stringify(normalize(provider.tree))===JSON.stringify(normalize(d.rows)),"WHOLE_CHANGED_DIRECTORY_ENTRIES_"+d.path);
+}
+const controls=JSON.parse(sourceRaw).records;
+for(const row of plan.added){
+ const body=row.role==="bound-workflow"?R["workflow.yml"]:controls.find(r=>r.role===row.role).complete_utf8;
+ const pin=H.pin(body);need(pin.git_blob===row.sha&&pin.bytes===row.size,"WHOLE_SIX_NEW_SOURCE_BYTES_"+row.path);
+}
+const inverse={...a.leaves};for(const path of delta)delete inverse[path];
+need(JSON.stringify(Object.entries(inverse).sort())===JSON.stringify(Object.entries(b.leaves).sort()),"COMPLETE_403_LEAF_INVERSE");
+need(plan.whole_tree_inverse===true&&plan.all_prior_leaves_literal===true&&plan.changes.A===6&&plan.changes.M===0&&plan.changes.D===0,"COMPLETE_PLANNED_RAW_TREE_INVERSE");
+need(R["workflow.yml"].includes(".github/public-p196-inspection-custody/**")&&R["workflow.yml"].includes(".github/workflows/verify-public-p196-inspection-custody.yml"),"DEDICATED_TRIGGER_DOMAIN");
+return {schema:"p196.public-inspection-artifact-custody.actual-replay.v1",status:"PASS_DETACHED_ACTUAL_SOURCE_TREE_ONLY",
+ base:P.base,candidate:P.candidate,conditions:checks.length,checks,plan_conditions:plan.conditions,
+ changes:{A:6,M:0,D:0},before_files:403,after_files:409,unchanged_prior_leaves:403,
+ complete_directory_providers:Object.keys(b.groups).length+Object.keys(a.groups).length,fresh_changed_directory_providers:4,
+ Root_INPUT:H.pin(R["Root-INPUT.json"]),Root_source_adoption:H.pin(R["Root-source-adoption.json"]),SOURCE:P.SOURCE,
+ workflow:H.pin(R["workflow.yml"]),complete_forward_inverse:true,actual_current_Python_cases:null,actual_original_custody:null,
+ original_endpoint_requests:0,ref_updates:0,private_restore:false,native_acceptance:false,
+ qualification:"Every complete tree/file tuple, six whole added source bodies, exact renderer/event input, source adoption and tree/leaf inverse is checked. The candidate remains detached and unactivated. Existing branch-wide fixture runs may also trigger; native and prior maintenance path filters are unchanged and disjoint."};
+};

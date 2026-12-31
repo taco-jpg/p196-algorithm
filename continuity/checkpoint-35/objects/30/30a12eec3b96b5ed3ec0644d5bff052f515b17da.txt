@@ -1,0 +1,117 @@
+return function(H,T,inputIndexRaw,R){
+"use strict";const I=JSON.parse(inputIndexRaw),groups={};let n=0;
+const canon=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";
+const eq=(a,b)=>canon(a)===canon(b);function c(ok,g,l){n++;groups[g]=(groups[g]||0)+1;if(!ok)throw Error(g+":"+l);}
+c(eq(Object.keys(R).sort(),I.records.map(x=>x.role).sort()),"input","exact-domain");for(const r of I.records)c(eq(H.pin(R[r.role]),r.identity),"input","whole:"+r.role);
+const C=JSON.parse(R.config),P=JSON.parse(R["selected-plan"]),B=JSON.parse(R["original-plan"]),A=JSON.parse(R["Root-adoption"]),PUB=JSON.parse(R["Root-publication"]),AT=JSON.parse(R["A-table"]),X=["extension-A","extension-language","extension-backlog"].map(k=>JSON.parse(R[k])),W=R.workflow,DR=R.driver,ACT=JSON.parse(R.actual);
+c(C.mode==="final-maintenance"&&C.remote_writes===false&&C.reviewed_manifest_transformation===true,"config","public-only");
+c(eq(C.target,P.target)&&eq(P.target,{commit:A.target.commit,tree:A.target.tree})&&A.status==="ADOPTED_FOR_PHYSICAL_VALIDATION_BRANCH","target","adopted-target");
+c(PUB.current===P.target.commit&&PUB.tree===P.target.tree&&PUB.status==="PUBLISHED_AND_ACTUAL_TREE_INSPECTED"&&!PUB.final_gates_complete&&!PUB.main_published,"target","qualified-publication");
+c(eq(P.physical_adoption,H.pin(R["Root-adoption"]))&&eq(C.physical_adoption,P.physical_adoption)&&eq(P.physical_publication,H.pin(R["Root-publication"])),"target","exact-authority");
+const mutable=new Set(["target","context","extensions","scope","physical_adoption","physical_publication"]);for(const k of new Set([...Object.keys(B),...Object.keys(P)]))if(!mutable.has(k))c(eq(B[k],P[k]),"plan","literal:"+k);
+const bc={...B.context},pc={...P.context};delete bc.target_commit;delete pc.target_commit;c(eq(bc,pc)&&P.context.target_commit===P.target.commit,"plan","exact-context");
+c(P.limits.manifest_bytes===100663296&&P.limits.tracked_paths===100000&&P.limits.evidence_bytes===2147483648,"plan","unchanged-caps");
+c(P.extensions.length===3&&eq(X[0].source,P.inspected)&&eq(X.at(-1).target,P.target),"extensions","finite-endpoints");
+let adds=0,mods=0;for(let i=0;i<X.length;i++){const x=X[i],tr=A.transitions[i],pin=H.pin(R[["extension-A","extension-language","extension-backlog"][i]]);c(eq(P.extensions[i].identity,pin)&&eq(C.control_pins[P.extensions[i].file],pin),"extensions","literal-selected");
+c(x.schema==="p196.public-manifest-binding-cli.v1.extension"&&x.selection_status==="ROOT_SELECTED_PUBLIC_PHYSICAL_TRANSITION"&&eq(x.physical_adoption,P.physical_adoption)&&eq(x.physical_publication,P.physical_publication),"extensions","genuine-selection");
+c(eq(x.source,tr.source)&&eq(x.target,tr.target)&&x.operations.length===tr.operations,"extensions","adopted-transition");if(i)c(eq(x.source,X[i-1].target),"extensions","chain");
+const seen=new Set();for(const o of x.operations){c(!seen.has(o.path)&&o.path!=="docs/history/physical_migration.json","extensions","unique-nonself");seen.add(o.path);c(["A","M"].includes(o.operation),"extensions","no-delete");if(o.operation==="A"){adds++;c(o.before===null&&i===0,"extensions","A");}else{mods++;c(o.before!==null&&i>0,"extensions","M");}}}
+c(adds===2766&&mods===2,"extensions","complete-counts");const byPath=new Map(AT.new_files.map(x=>[x.path,x]));
+for(const o of X[0].operations){const r=byPath.get(o.path);c(r&&o.operation==="A"&&eq(o.after,{mode:r.mode,type:"blob",git_blob:r.blob,bytes:r.bytes}),"A-table","exact:"+o.path);}c(byPath.size===2766,"A-table","complete");
+const lm=X[1].operations[0],bm=X[2].operations[0];
+c(lm.path==="docs/audit/documentation_language_exceptions.json"&&lm.before.git_blob==="706bfd6b073eca91147d37dffaa06d204090b673"&&lm.before.bytes===148003&&lm.after.git_blob==="c6185cc120abe7f4477ba49e64a2b54a88dae765"&&lm.after.bytes===148699,"metadata","language");
+c(bm.path==="docs/OPEN_PROBLEMS.md"&&bm.before.git_blob==="d31463bf1fe571841b619feecd8675f870a47e4f"&&bm.before.bytes===71123&&bm.after.git_blob==="1ebe709af1fcbbf1bd5c4b282980ef1ff6e51a70"&&bm.after.bytes===100523,"metadata","backlog");
+
+
+const commands=[],ctl="<public-controls>",ev="<external-evidence>",cli=["python3","-I","-B",ctl+"/public_manifest_binding_cli.py"],common=["--repo",".","--plan",ctl+"/public_binding_plan.json"];
+const put=(stage,argv,critical=true)=>commands.push({stage,argv,critical});
+put("owned-manifest-binding-cases",["python3","-I","-B","-c","import sys,unittest; sys.path[:0]=['<public-controls>','tools']; import test_public_manifest_rebinding as t; suite=unittest.defaultTestLoader.loadTestsFromModule(t); assert suite.countTestCases()==44; result=unittest.TextTestRunner(verbosity=2).run(suite); raise SystemExit(0 if result.wasSuccessful() else 1)"]);
+put("derive-complete-public-preservation-map",cli.concat(["derive"],common,["--output",ev+"/derive"]));
+put("check-initial-physical-preservation",["python3","-B","tools/physical_migration.py","--check"]);
+put("check-initial-baseline-accounting",["python3","-B","tools/audit_preservation.py","--check"]);
+let previous=ev+"/derive/result.json";const generators={references:["tools/check_references.py","--write"],checkpoints:["tools/audit_checkpoints.py","--write","--verify-generated"],catalog:["tools/research_catalog.py","--write"]};
+for(let s=1;s<=3;s++)for(const f of ["references","checkpoints","catalog"]){const stem="sweep-"+s+"-"+f;
+put("capture-"+stem,cli.concat(["capture"],common,["--output",ev+"/"+stem+"-capture","--family",f,"--previous",previous]));
+put("generate-"+stem,["python3","-B"].concat(generators[f]));
+put("bind-"+stem,cli.concat(["bind"],common,["--output",ev+"/"+stem+"-bind","--capture",ev+"/"+stem+"-capture/capture.json"]));previous=ev+"/"+stem+"-bind/result.json";}
+put("require-stable-complete-generated-sweep",cli.concat(["consistent"],common,["--output",ev+"/final-consistency","--bindings"],["references","checkpoints","catalog"].map(f=>ev+"/sweep-3-"+f+"-bind/result.json")));
+for(const [stage,args] of [
+["physical-preservation",["tools/physical_migration.py","--check"]],
+["baseline-accounting",["tools/audit_preservation.py","--check"]],
+["references",["tools/check_references.py","--check"]],
+["checkpoints",["tools/audit_checkpoints.py","--check","--verify-generated"]],
+["catalog",["tools/research_catalog.py","--check"]],
+["physical-layout",["tools/check_repository_layout.py","--check"]],
+["documentation-language",["tools/check_documentation_language.py","--check"]]])put("final-check-"+stage,["python3","-B"].concat(args),false);
+c(C.commands.length===39&&commands.length===39,"commands","complete-domain");
+for(let i=0;i<commands.length;i++)c(eq(C.commands[i],commands[i]),"commands","exact-argv-order:"+i);
+c(new Set(C.commands.map(x=>x.stage)).size===39,"commands","unique-stages");
+c(eq(C.declared_obsolete_generated_paths,[]),"commands","no-obsolete-deletion");
+const roleControl={core:"public_manifest_rebind_core.py",binder:"public_generated_manifest_binding.py",cli:"public_manifest_binding_cli.py",cases:"test_public_manifest_rebinding.py",driver:"public_maintenance.py",runtime:"process_runtime.py","selected-plan":"public_binding_plan.json"};
+for(const [role,path] of Object.entries(roleControl))c(eq(H.pin(R[role]),C.control_pins[path]),"controls","whole:"+path);
+for(const [path,pin] of Object.entries(C.source_pins))c(eq(H.pin(R["source:"+path]),pin),"public-sources","whole:"+path);
+c(C.source_review.owned_cases===44&&C.source_review.actual_python_cases==="NOT_RUN"&&C.source_review.conditions===126,"qualification","source-only");
+c((R.cases.match(/^    def test[0-9]+_/gm)||[]).length===44,"cases","44-direct-methods");
+
+
+const once=(s,x)=>s.split(x).length===2;
+for(const text of [
+'if result["status"] != "PASS":',
+'state["failures"].append({"phase":label',
+'R.need(not critical or result["status"] == "PASS", "REQUIRED_PHASE_" + label)',
+'state["status"] = "PASS_SELECTED_PUBLIC_COMMANDS" if not state["failures"] else "FAILED"',
+'return 0 if state["status"] == "PASS_SELECTED_PUBLIC_COMMANDS" else 1',
+'catalog = list(research_catalog.OUTPUTS)',
+'references = sorted(migration.resolve(p) for p in reference_audit_support.OUTPUTS)',
+'checkpoints = ["docs/audit/checkpoint_audit.json","docs/audit/frozen_source_map.tsv"]',
+'allowed = set(generated) if config["mode"] == "final-maintenance" else set()',
+'allowed.add(MANIFEST)',
+'state["failures"].append({"phase":"preservation","error":"Unexpected change","change":change})',
+'MAX_BLOB = 100663296','MAX_EVIDENCE = 2147483648','"object_bytes":MAX_BLOB',
+'R.need(copied <= MAX_EVIDENCE, "BODY_EVIDENCE_CAP")',
+'R.need(R.file_pin(str(destination), MAX_BLOB) == pin, "WHOLE_BODY_COPY")',
+'R.need(result["cleanup"]["complete"], "OWNED_PROCESS_CLEANUP")',
+'index_env = {"GIT_INDEX_FILE":str(out / "after.index")}'
+])c(DR.includes(text),"driver","literal-semantic-anchor:"+text);
+c(!DR.includes('"push"')&&!DR.includes('"update-ref"')&&!DR.includes("requests.")&&!DR.includes("urlopen"),"driver","no-remote-writer");
+c(once(W,"on:\n  push:\n    branches: [organization/synthetic-migration-fixtures-01]\n    paths:\n      - '.github/public-p196-reconcile/**'\n      - '.github/workflows/verify-public-p196-reconcile.yml'\npermissions:\n  contents: read\n"),"workflow","narrow-push-read-only");
+c((W.match(/uses: actions\/checkout@11d5960a326750d5838078e36cf38b85af677262/g)||[]).length===2&&(W.match(/persist-credentials: false/g)||[]).length===2,"workflow","exact-two-checkouts");
+c(W.includes("ref: "+P.target.commit+"\n")&&W.includes("ref: "+String.fromCharCode(36)+"{{ github.sha }}"),"workflow","exact-target-and-current-controls");
+c((W.match(/uses:/g)||[]).length===3&&once(W,"uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"),"workflow","complete-actions-domain");
+for(const pin of [H.pin(R.config),H.pin(R.driver),H.pin(R.runtime)])c(W.includes(pin.sha256),"workflow","bootstrap-pin:"+pin.git_blob);
+for(const obj of [P.baseline,P.inspected,X[0].target,X[1].target])c(once(W,"fetch --no-tags --depth=1 origin "+obj.commit)&&W.includes(obj.commit+"^{tree}")&&W.includes(" = "+obj.tree+"\n"),"workflow","finite-source-fetch:"+obj.commit);
+c((W.match(/fetch --no-tags --depth=1 origin /g)||[]).length===4,"workflow","only-four-ordinary-fetches");
+c(W.includes('python3 -I -B "$reconcile_controls/public_maintenance.py" --config "$reconcile_controls/config.json" --repo "$GITHUB_WORKSPACE/public-source" --out "$RUNNER_TEMP/p196-public-reconcile-evidence"'),"workflow","exact-controller-invocation");
+c(W.includes("timeout-minutes: 350")&&W.includes("timeout-minutes: 310")&&W.includes("if: always()")&&W.includes("overwrite: false")&&W.includes("include-hidden-files: true"),"workflow","bounded-failure-custody");
+c(!/workflow_dispatch:|pull_request:|actions\/cache@|secrets\.|contents: write|id-token:|git push|update-ref|\/actions\/artifacts|download-artifact/.test(W),"workflow","no-other-permission-or-acquisition");
+
+
+const F0=ACT.complete_base_files,F1=ACT.complete_after_files,D=ACT.plan,CA=ACT.candidate;
+c(CA.commit==="7dae0fa72edfe8875568c6f387b8b78c4a740306"&&CA.tree==="4095b665598cae8210cba87263db468015b6c3e5"&&CA.parent==="cc2431152fc30975f2a3b0d64932ed4de5ba5d79","actual","fixed-candidate");
+c(D.base.commit===CA.parent&&D.base.tree==="77ad4d7a2ad875d6f46a839e0b8fc4d778d6debd"&&D.target_tree===CA.tree&&eq(D.physical_target,P.target),"actual","exact-parent-target");
+c(Object.keys(F0).length===417&&Object.keys(F1).length===433&&CA.files===433&&eq(D.delta,{A:16,M:0,D:0}),"actual","counts");
+const wanted={};for(const [p,pin] of Object.entries(C.control_pins))wanted[".github/public-p196-reconcile/"+p]={mode:"100644",type:"blob",sha:pin.git_blob,size:pin.bytes};
+wanted[".github/public-p196-reconcile/config.json"]={mode:"100644",type:"blob",sha:H.pin(R.config).git_blob,size:H.pin(R.config).bytes};
+wanted[".github/workflows/verify-public-p196-reconcile.yml"]={mode:"100644",type:"blob",sha:H.pin(W).git_blob,size:H.pin(W).bytes};
+const added=Object.keys(F1).filter(p=>!Object.hasOwn(F0,p));c(eq(added.sort(),Object.keys(wanted).sort())&&added.length===16,"actual","exact-addition-domain");
+for(const [p,f] of Object.entries(F0))c(eq(F1[p],f),"actual-prior","literal:"+p);
+for(const [p,f] of Object.entries(wanted))c(eq(F1[p],f),"actual-addition","exact:"+p);
+c(eq(D.additions.map(({path,...tuple})=>[path,tuple]).sort((a,b)=>a[0].localeCompare(b[0])),Object.entries(wanted).sort((a,b)=>a[0].localeCompare(b[0]))),"actual","declared-additions");
+function trees(files,label){const dirs=new Map([["",[]]]);for(const [path,f] of Object.entries(files)){c(!path.startsWith("/")&&!path.split("/").some(x=>!x||x==="."||x==="..")&&f.type==="blob"&&/^(100644|100755|120000)$/.test(f.mode)&&/^[0-9a-f]{40}$/.test(f.sha)&&Number.isSafeInteger(f.size)&&f.size>=0,label,"leaf:"+path);const bits=path.split("/"),name=bits.pop(),parent=bits.join("/");let prefix="";for(const b of bits){prefix=prefix?prefix+"/"+b:b;if(!dirs.has(prefix))dirs.set(prefix,[]);}dirs.get(parent).push({path:name,mode:f.mode,type:f.type,sha:f.sha});}
+const hashes=new Map(),ordered=[...dirs.keys()].sort((a,b)=>b.split("/").length-a.split("/").length||b.length-a.length);
+for(const path of ordered){const entries=dirs.get(path),pin=T(H,entries);hashes.set(path,pin.sha);if(path){const bits=path.split("/"),name=bits.pop(),parent=bits.join("/");dirs.get(parent).push({path:name,mode:"040000",type:"tree",sha:pin.sha});}}
+return{hashes,dirs};}
+const before=trees(F0,"base-leaves"),after=trees(F1,"target-leaves");c(before.hashes.get("")===D.base.tree&&after.hashes.get("")===CA.tree,"actual","complete-root-hashes");
+const rec=JSON.parse(ACT.complete_base_recursive);c(rec.sha===D.base.tree&&rec.truncated===false&&rec.tree.length===Object.keys(F0).length+before.hashes.size-1,"providers","complete-base-recursive");
+for(const e of rec.tree){if(e.type==="tree")c(e.mode==="040000"&&before.hashes.get(e.path)===e.sha,"base-provider","tree:"+e.path);else c(eq(F0[e.path],{mode:e.mode,type:e.type,sha:e.sha,size:e.size}),"base-provider","leaf:"+e.path);}
+const changed=[...after.hashes.keys()].filter(p=>before.hashes.get(p)!==after.hashes.get(p));c(changed.length===6&&eq(changed.sort(),ACT.actual_changed_directories.map(x=>x.path).sort()),"actual","complete-changed-directory-domain");
+for(const d of ACT.actual_changed_directories){const q=d.provider;c(eq(H.pin(q.complete_provider_utf8),q.identity)&&eq(JSON.parse(q.complete_provider_utf8),q.parsed),"providers","whole:"+d.path);c(q.parsed.truncated===false&&q.parsed.sha===d.sha&&d.sha===after.hashes.get(d.path),"providers","hash:"+d.path);const entries=q.parsed.tree.map(({path,mode,type,sha})=>({path,mode,type,sha}));c(T(H,entries).sha===d.sha&&eq(entries.slice().sort((a,b)=>a.path.localeCompare(b.path)),after.dirs.get(d.path).slice().sort((a,b)=>a.path.localeCompare(b.path))),"providers","complete-tree:"+d.path);}
+const cp=ACT.actual_commit;c(eq(H.pin(cp.complete_provider_utf8),cp.identity)&&eq(JSON.parse(cp.complete_provider_utf8),cp.parsed),"providers","whole-commit");
+c(cp.parsed.sha===CA.commit&&cp.parsed.tree.sha===CA.tree&&eq(cp.parsed.parents.map(x=>x.sha),[CA.parent]),"providers","sole-parent-commit");
+const inverse={...F1};for(const p of added)delete inverse[p];c(eq(inverse,F0)&&trees(inverse,"inverse-leaves").hashes.get("")===D.base.tree,"inverse","whole-base-recovered");
+c(ACT.original_endpoint_requests===0&&ACT.ref_updates===0&&ACT.actual_Python_cases===null&&ACT.whole_public_reconciliation===null,"qualification","unexecuted-detached");
+const fc=JSON.parse(R["fresh-commit"]),fr=JSON.parse(R["fresh-root"]);c(fc.sha===CA.commit&&fc.tree.sha===CA.tree&&eq(fc.parents.map(x=>x.sha),[CA.parent]),"fresh-providers","actual-commit");
+c(fr.sha===CA.tree&&fr.truncated===false&&T(H,fr.tree.map(({path,mode,type,sha})=>({path,mode,type,sha}))).sha===CA.tree,"fresh-providers","actual-root");
+c(eq(fr.tree.map(({path,mode,type,sha})=>({path,mode,type,sha})).sort((a,b)=>a.path.localeCompare(b.path)),after.dirs.get("").slice().sort((a,b)=>a.path.localeCompare(b.path))),"fresh-providers","complete-current-root");
+return {schema:"p196.independent-public-reconciliation-wiring-review.v1.result",status:"PASS_SOURCE_WIRING_AND_ACTUAL_TREE_ONLY",conditions:n,groups,input_index:H.pin(inputIndexRaw),inputs:I.records,candidate:CA,physical_target:P.target,command_count:39,owned_python_cases:44,actual_python_execution:"NOT_RUN_BY_REVIEWER",delta:{A:16,M:0,D:0},base_files:417,target_files:433,complete_inverse:true,current_public_reconciliation:null,current_native_acceptance:null,ref_updates:0,original_endpoint_requests:0,qualifications:["All seven final commands remain required for overall PASS; their critical=false setting permits continued diagnostics only.","The selected three generator sweeps must pass exact final consistency; source review predicts neither convergence nor execution success.","Actual provider bytes were supplied whole by Root and independently reconstructed here; no binary/native/private authority transfers."]};
+};

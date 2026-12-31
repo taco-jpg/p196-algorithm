@@ -1,0 +1,72 @@
+return function reviewInspectionDATA(H,T,X){
+"use strict";
+const checks=[],need=(v,k)=>{if(v!==true)throw Error(k);checks.push({check:k,pass:true});};
+const stable=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(stable).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}";
+const eq=(a,b)=>stable(a)===stable(b);
+const p=raw=>JSON.parse(raw);
+const C=p(X.catalog),commit=p(X.commit),tree=p(X.tree),config=p(X.configuration),control=p(X.control);
+const index=p(X.diagnostic_index),inventory=p(X.inventory),archive=p(X.archive_index);
+const cases=p(X.cases),sources=p(X.source_identities),meta=p(X.metadata),joins=p(X.joins);
+const whole=(raw,pin,label)=>need(eq(H.pin(raw),pin),"WHOLE_"+label);
+whole(X.catalog,X.catalog_pin,"CATALOG");
+whole(X.control,C.records["Root-INPUT.json"],"ROOT_INPUT");
+whole(X.cases,C.records["owned-cases.json"],"CASES");
+whole(X.source_identities,C.records["source-identities.json"],"SOURCE_IDENTITIES");
+whole(X.metadata,C.records["original-artifact-metadata.json"],"ORIGINAL_METADATA");
+whole(X.joins,C.records["public-report-joins.json"],"REPORT_JOINS");
+whole(X.archive_index,C.archive_index,"ARCHIVE_INDEX");
+whole(X.diagnostic_index,C.diagnostic_index,"DIAGNOSTIC_INDEX");
+whole(X.inventory,C.inventory.whole,"INVENTORY");
+need(commit.sha==="5ff0ebaed67e8ea6aec89a10de4022d81fd711e8"&&commit.tree.sha==="96d2702fe570c5ce764ba56881b4fea2d2ff2ca3","EXACT_DATA_COMMIT_TREE");
+need(eq(commit.parents.map(r=>r.sha),["c7bb3859ecd358d38eb3bdca4e578b9e624dcf28"])&&eq(commit.author,control.publication.author)&&eq(commit.committer,control.publication.author)&&commit.message===control.publication.message,"EXACT_DATA_ATTRIBUTION_AND_PARENT");
+need(tree.sha===commit.tree.sha&&tree.truncated===false&&T(H,tree.tree).sha===tree.sha,"WHOLE_NATIVE_GIT_TREE");
+need(eq(C.original,config.original)&&eq(control.original,config.original)&&C.current_owner===null&&C.production_INPUT===null&&C.ref_updates===0&&C.payload_execution===false&&C.private_restore===false&&C.native_acceptance===false&&C.map_updated===false&&C.public_validator_executed===false,"EXACT_PUBLIC_DATA_SCOPE");
+const context={attempt:"1",head:"196c0c5947306d45e1ea3629fd255314e7a43cbe",job:"custody",run_id:"52970829768"};
+need(eq(C.current_job,context)&&eq(cases.producer,context),"CURRENT_JOB_BINDING");
+need(cases.status==="PASS"&&cases.expected===40&&cases.run===40&&cases.failed===0&&cases.skipped===0&&cases.source_files_unchanged===true,"FORTY_ACTUAL_OFFLINE_CASE_OUTCOME");
+const names=[...X.tests.matchAll(/^    def (test[0-9]{2}_[a-z0-9_]+)\(/gm)].map(m=>m[1]);
+need(names.length===40&&eq(cases.cases.map(r=>r.name),names)&&cases.cases.every(r=>r.status==="PASS"),"EXACT_OWNED_CASE_DOMAIN");
+need(eq(cases.source_files,control.files)&&eq(sources.before,control.files)&&eq(sources.after,control.files),"ALL_RUNTIME_SOURCES_LITERAL");
+need(eq(C.current_owned_cases,H.pin(X.cases)),"WHOLE_CASE_RECEIPT_JOIN");
+need(meta.id===config.original.artifact_id&&meta.name===config.original.artifact_name&&meta.size_in_bytes===config.original.bytes&&meta.digest==="sha256:"+config.original.sha256&&meta.expired===false&&meta.workflow_run.id===config.original.run_id&&meta.workflow_run.head_sha===config.original.head,"EXACT_ORIGINAL_ARTIFACT_METADATA");
+need(eq(C.original_report_scope,joins)&&joins.phase_count===10&&joins.stale_rows===689&&joins.undeclared_current_files===71662&&joins.complete_stale_rows===true&&joins.map_updated===false&&joins.public_validator_executed===false&&joins.native_acceptance===false&&joins.current95_bridge_asserted===false,"EXACT_SCOPED_INSPECTION_COUNTS");
+need(eq(C.original_archive,archive.whole)&&archive.whole.bytes===config.original.bytes&&archive.whole.sha256===config.original.sha256&&eq(archive.original,config.original)&&eq(C.archive_parts,archive.parts)&&archive.complete_inverse===true,"ORIGINAL_ARCHIVE_DESCRIPTOR");
+need(eq(index.body,C.diagnostic_bundle)&&index.member_count===717&&index.members.length===717&&index.all_original_stale_rows===689&&index.complete_byte_inverse===true&&index.payload_execution===false,"COMPLETE_DIAGNOSTIC_DESCRIPTOR");
+const expected={};
+function file(path,pin){need(!Object.hasOwn(expected,path)&&/^[A-Za-z0-9._-]+$/.test(path),"UNIQUE_FLAT_PATH_"+path);expected[path]=pin;}
+function parts(d,label,count,cap){need(d.complete_inverse===true&&d.parts.length===count,"PART_DOMAIN_"+label);let offset=0;for(const [i,r]of d.parts.entries()){need(r.offset===offset&&r.identity.bytes>=0&&r.identity.bytes<=cap,"PART_OFFSET_"+label+"_"+i);file(r.path,r.identity);offset+=r.identity.bytes;}need(offset===d.whole.bytes,"PART_COMPLETE_LENGTH_"+label);}
+parts(archive,"ARCHIVE",8,4194304);parts(C.inventory,"INVENTORY",1,700000);parts(C.diagnostic_bundle,"DIAGNOSTICS",85,700000);
+file("archive-parts.json",C.archive_index);file("diagnostic-index.json",C.diagnostic_index);
+for(const [path,pin]of Object.entries(C.records))file(path,pin);
+file("catalog.json",H.pin(X.catalog));
+need(Object.keys(expected).length===102&&tree.tree.length===102,"EXACT_102_FILE_DOMAIN");
+for(const r of tree.tree){const pin=expected[r.path];need(!!pin&&r.mode==="100644"&&r.type==="blob"&&r.sha===pin.git_blob&&r.size===pin.bytes,"ACTUAL_FILE_"+r.path);}
+need(inventory.regular_members===741&&inventory.directory_members===0&&inventory.members.length===741&&inventory.all_member_CRC_checked===true&&inventory.stale_row_members===689&&inventory.payload_execution===false,"COMPLETE_ORIGINAL_MEMBER_DOMAIN");
+const im=new Map();let clear=0;
+for(const r of inventory.members){need(!im.has(r.path)&&r.directory===false&&r.identity&&r.identity.bytes>=0,"ORIGINAL_MEMBER_"+r.path);im.set(r.path,r);clear+=r.identity.bytes;}
+need(clear===inventory.total_clear_bytes&&clear===81963199,"COMPLETE_ORIGINAL_CLEAR_SIZE");
+let end=0;const seen=new Set(),decoded=[];
+for(const [i,r]of index.members.entries()){
+ need(!seen.has(r.original_path)&&r.complete_inverse===true&&r.byte_span[0]===end&&r.byte_span[1]-end===r.identity.bytes,"MEMBER_RANGE_"+i);seen.add(r.original_path);end=r.byte_span[1];
+ if(r.kind==="original_member")need(im.has(r.original_path)&&eq(im.get(r.original_path).identity,r.identity),"ORIGINAL_SELECTED_IDENTITY_"+i);
+ else {need(r.kind==="decoded_single_gzip"&&im.has(r.original_path),"DECODED_MEMBER_SOURCE_"+i);decoded.push(r);}
+}
+need(end===C.diagnostic_bundle.whole.bytes&&end===59157612,"COMPLETE_BUNDLE_MEMBER_RANGE_DOMAIN");
+need(eq(decoded.map(r=>r.decoded_name),["map-row-census.json","undeclared-current-files.json"]),"EXACT_TWO_DECODED_CENSUSES");
+need(decoded[0].identity.bytes===26382966&&decoded[1].identity.bytes===21000594,"EXACT_DECODED_CENSUS_SIZES");
+const lines=X.log.split("\n"),footers=[];
+for(const l of lines){const i=l.indexOf('{"');if(i<0)continue;try{const v=JSON.parse(l.slice(i));if(v.publication&&v.terminal)footers.push(v);}catch{}}
+need(footers.length===1,"ONE_ORIGINAL_CURRENT_LOG_FOOTER");
+const f=footers[0];
+need(f.status==="PASS_PUBLIC_INSPECTION_DATA_CUSTODY_ONLY"&&f.stage==="complete"&&f.original_requests===1&&f.ref_updates===0&&f.native_acceptance===false,"ACTUAL_ONCE_ONLY_CUSTODY_OUTCOME");
+need(f.publication.commit===commit.sha&&f.publication.tree===tree.sha&&eq(f.publication.catalog,H.pin(X.catalog))&&eq(f.publication.archive,C.original_archive)&&f.publication.files===102&&f.publication.whole_blob_readbacks===102&&f.publication.regular_members===741&&f.publication.stale_rows===689&&f.publication.undeclared_current_files===71662,"EXACT_LOG_CATALOG_TREE_AND_COUNTS");
+need(X.log.includes("Ran 40 tests in 0.189s")&&X.log.includes("Artifact ID 18332756612")&&X.log.includes("Uploaded bytes 156293113")&&X.log.includes("211bce050bdbb40dea6caa8cfdb63f13a66c89b8ad1043215e5ed22bfa01c28a"),"CURRENT_CASE_AND_FALLBACK_UPLOAD_LOG");
+return {schema:"p196.public-inspection-custody.Root-DATA-review.v1",status:"PASS_ACTUAL_CUSTODY_TREE_AND_COMPLETE_SMALL_RECORDS",conditions:checks.length,checks,
+ DATA:{commit:commit.sha,tree:tree.sha,files:102},catalog:H.pin(X.catalog),LOG:H.pin(X.log),
+ original_archive_requests:1,custody_LOG_requests:1,custody_output_ZIP_requests:0,stale_rows:689,undeclared_current_files:71662,
+ original_members:741,diagnostic_members:717,diagnostic_bytes:59157612,
+ complete_original_bytes_and_CRCS_checked_by_current_reviewed_runtime:true,
+ Root_recomputed_original_archive_or_diagnostic_part_bytes:false,
+ map_repair:false,public_validator_success:false,native_acceptance:false,
+ qualification:"Root independently read and authenticated the actual commit/tree and every complete small record, case/source/control binding, catalog member/part tuple and full range domain. The current reviewed runtime supplied all original-byte, CRC, chunk/bundle inverse and created-blob readbacks after its forty same-job cases. Root did not repeat the original acquisition or independently reconstruct all large binary/diagnostic parts here; subsequent repair consumes the exact authenticated diagnostic bodies."};
+};

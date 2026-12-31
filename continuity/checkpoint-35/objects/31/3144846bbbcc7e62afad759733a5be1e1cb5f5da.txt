@@ -1,0 +1,68 @@
+return function check(H,F){
+const EXPECTED={"proposal":{"bytes":2947,"sha256":"bf09364175b99bc9012cc1462d1b16fc55c10fdc03f8c455383cc4b307fc2f26","git_blob":"d979d9e68f68d7f6259d41c2917e8452ecd7931b"},"before":{"bytes":148003,"sha256":"59e2730fad86f4c72553c9b0097035774282e216b15ffaab4bf9640620cf08c0","git_blob":"706bfd6b073eca91147d37dffaa06d204090b673"},"after":{"bytes":148699,"sha256":"96df3f9c7daefd21733dcee7195e2e11bee25f86b9e9f990b553b3301b1c279b","git_blob":"c6185cc120abe7f4477ba49e64a2b54a88dae765"},"original":{"bytes":20042,"sha256":"dde1ccce2872cbc7537231da992523522d7ecd5792ca58715f789b0ab63013e0","git_blob":"ec7522f63009a4a92189063cea8c507259baabe8"},"companion":{"bytes":20042,"sha256":"14506e277bbba712f1fd79355aea5105b52e0d9ff6283343dd5c8153ed8fb3cb","git_blob":"9456423376002fd145386830dfbba749c73949ea"},"pair":{"bytes":47125,"sha256":"a4c7ea999c10a1d4483880e1584826595411d7e1347a8bcf13738c9c162479ab","git_blob":"8e5fd27dc03e32651a9032b45ce4551ba434db05"},"prior-adoption":{"bytes":4622,"sha256":"2607ef15881a0e6927ba9a6a79974cb005b1fced8e57169b3b70c44938894c43","git_blob":"a2d9414826cd12e6676c85c8ff1a8cf805032564"},"actual":{"bytes":49989,"sha256":"09108648d87e49ac0fbb7a51e191de4f1e1fec2b8802bbac4a5e7e2b14995d52","git_blob":"0176b583c97323d2b8eeb7f366c10a982146a684"},"candidate-receipt":{"bytes":3268,"sha256":"7087e4ea1fed36c1874b07125026594ad905af4da99180a35022e1676770883f","git_blob":"36489d78732ca86a7b698e526a50dfa15c9c813c"},"candidate-commit":{"bytes":1795,"sha256":"d45e448a3d7c4444d23d149fb255180bffecc7996e1fc1897e3554884b8b0657","git_blob":"cf8777044b48f924f7983b227145db54121de9b8"},"provider:original-fixed-snapshot":{"bytes":21024,"sha256":"cb724ae848d226272d8d841724cabba9bd96e3db1f7f06b2028d0167afcfab13","git_blob":"1b2763feefb6482e82b6cd26916df38ffaad62ad"},"provider:prior-adopted-language":{"bytes":155587,"sha256":"ae441412bcba03ec64b64f6ee3d5e5752ef801aaf8ed700b3bc1b968fa81d480","git_blob":"59691d2550928e3981a257ca28fb9966f0ffc170"},"provider:candidate-language":{"bytes":155587,"sha256":"0650ad9185b94faeabe09c969ad5501039112fde9e91b84740152def3f9c4c13","git_blob":"6a5b0777f2ab2ee8a5c0878ad63fb9dbc8db34fc"},"provider:candidate-original":{"bytes":21120,"sha256":"b2a741c9f1a0daceb3a29ecda747a44b33ab594deb958243753725f50cb79d5f","git_blob":"e1ba46c405a19fc4e644396ec04d6fde411a8ec5"},"provider:candidate-companion":{"bytes":21129,"sha256":"323b7cdafda2315cacec74e7184448e64b67f3e4ac472fbc8e67e37ce9627327","git_blob":"ef9ccd6e0afddf99aa0adbb023e5194b3f588597"}};
+
+ const checks=[],equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function ck(id,p){if(!p)throw Error("LANGUAGE_PROPOSAL_CHECK:"+id);checks.push(id);}
+ ck("exact-input-domain",equal(Object.keys(F).sort(),Object.keys(EXPECTED).sort()));
+ for(const role of Object.keys(EXPECTED).sort())ck("whole-input:"+role,typeof F[role]==="string"&&equal(H.pin(F[role]),EXPECTED[role]));
+ const proposal=JSON.parse(F.proposal),old=JSON.parse(F.before),next=JSON.parse(F.after),pairPacket=JSON.parse(F.pair),pair=pairPacket.pairs[0],adopt=JSON.parse(F["prior-adoption"]),actual=JSON.parse(F.actual),receipt=JSON.parse(F["candidate-receipt"]),commit=JSON.parse(F["candidate-commit"]);
+ const originalSnapshot="946e096f2e17b0bd056232f5f57b880b63f51fa6",prior="869a38e8edb46b7d79802296fa0acb639d7a11a6",candidate="0c056ffb427b5e455e8a03db315694fc68e565f7",tree="e3ddde4fb243ddd815100a1f711a7f479b5a471c";
+ ck("one-inert-language-proposal",proposal.schema==="p196.fixed946.proposed-exact-language-transition.v1"&&proposal.status==="INERT_PROPOSAL_SEPARATE_OWNER_ADMISSION_REQUIRED");
+ ck("literal-path-mode",proposal.path==="docs/audit/documentation_language_exceptions.json"&&proposal.mode==="100644");
+ ck("whole-before-after",equal(proposal.before,H.pin(F.before))&&equal(proposal.after,H.pin(F.after)));
+ ck("exact-size-growth",proposal.before.bytes===148003&&proposal.after.bytes===148699&&proposal.after.bytes-proposal.before.bytes===696);
+ ck("no-current-owner-admission",proposal.current_ledger_owner===null&&proposal.Root_metadata_adoption===null&&proposal.current_runtime_composition===null);
+ ck("same-top-level-domain",equal(Object.keys(old),["schema","exceptions","embedded_evidence"])&&equal(Object.keys(old),Object.keys(next)));
+ ck("same-schema",old.schema===next.schema);
+ ck("same-embedded-evidence",equal(old.embedded_evidence,next.embedded_evidence)&&old.embedded_evidence.length===1);
+ ck("272-to273",old.exceptions.length===272&&next.exceptions.length===273&&proposal.old_rows===272&&proposal.new_rows===273);
+ for(let i=0;i<272;i++)ck("literal-prior-row:"+i,equal(old.exceptions[i],next.exceptions[i]));
+ ck("single-exact-row",proposal.appended_rows.length===1&&equal(proposal.appended_rows,next.exceptions.slice(272)));
+ const row=proposal.appended_rows[0];
+ ck("no-broad-exemption",equal(Object.keys(row),["path","sha256","english_companion","reason"])&&!/[\*\?\[\]]/.test(row.path)&&!row.path.split("/").some(x=>x==="."||x===".."||!x)&&row.path.endsWith("/reservation.md"));
+ ck("no-collision",new Set(next.exceptions.map(r=>r.path)).size===273&&!old.exceptions.some(r=>r.path===row.path));
+ const insertion=proposal.whole_insert,at=insertion.utf16_offset;
+ ck("exact-offset",at===138404&&insertion.utf8_offset===138404&&H.utf8(F.before.slice(0,at)).length===138404);
+ ck("complete-insert",equal(H.pin(insertion.complete_utf8),insertion.identity)&&insertion.identity.bytes===696&&insertion.complete_utf8.length===696);
+ ck("whole-forward",F.before.slice(0,at)+insertion.complete_utf8+F.before.slice(at)===F.after);
+ ck("whole-inverse",F.after.slice(0,at)+F.after.slice(at+insertion.complete_utf8.length)===F.before);
+ ck("literal-prefix-suffix",F.before.slice(0,at)===F.after.slice(0,at)&&F.before.slice(at)===F.after.slice(at+696));
+ ck("complete-pair-domain",pairPacket.schema==="p196.fixed946.complete-English-companions.v1"&&pairPacket.pairs.length===1&&pair.spans.length===41);
+ ck("whole-pair-before",pair.before.complete_utf8===F.original&&equal(pair.before.identity,H.pin(F.original)));
+ ck("whole-pair-after",pair.companion.complete_utf8===F.companion&&equal(pair.companion.identity,H.pin(F.companion)));
+ ck("exact-source-scope",row.path===pair.path&&row.sha256===H.pin(F.original).sha256&&row.english_companion===pair.companion.path&&proposal.physical_companion.path===pair.companion.path&&equal(proposal.physical_companion.identity,H.pin(F.companion)));
+ ck("precise-original-path",pair.original_path==="research/checkpoints/494839-root972-copy125-prepare1/fixture_inputs/local/inputs/current/reservation.md");
+ let pos=0,forward="",coordinates=[];
+ for(let i=0;i<pair.spans.length;i++){
+  const span=pair.spans[i];ck("conjunction-span:"+i,span.utf16_start>=pos&&span.utf16_end===span.utf16_start+1&&span.before==="和"&&span.after==="and"&&F.original.slice(span.utf16_start,span.utf16_end)==="和");
+  forward+=F.original.slice(pos,span.utf16_start)+span.after;
+  coordinates.push({start:forward.length-span.after.length,end:forward.length,before:span.before,after:span.after});
+  pos=span.utf16_end;
+ }
+ forward+=F.original.slice(pos);
+ ck("whole-english-forward",forward===F.companion);
+ ck("only-41-conjunctions",F.original.split("和").length-1===41&&F.original.replaceAll("和","and")===F.companion);
+ let inverse=F.companion;
+ for(let i=coordinates.length-1;i>=0;i--){const span=coordinates[i];ck("english-inverse-span:"+i,inverse.slice(span.start,span.end)===span.after);inverse=inverse.slice(0,span.start)+span.before+inverse.slice(span.end);}
+ ck("whole-english-inverse",inverse===F.original);
+ ck("equal-original-companion-byte-count",H.pin(F.original).bytes===20042&&H.pin(F.companion).bytes===20042);
+ const terms=["COMPILED_PENDING_REPLAY_AND_AUDITS","NOT_RUN","consumed/rejected","No canonical1073 promotion","UNCOMPILED","P196 remains unresolved.","No consumed-source reentry","full-verification admission remains false"];
+ for(const term of terms)ck("historical-qualification:"+term,F.original.includes(term)&&F.companion.includes(term));
+ ck("historical-not-live-authority",pair.qualification.includes("not current instructions or authority"));
+ ck("genuine-prior-adoption",adopt.schema==="p196.Root-reviewed-metadata-chain-adoption.v1"&&adopt.status==="ADOPTED_FOR_PHYSICAL_VALIDATION_BRANCH"&&adopt.target.commit===prior&&equal(adopt.whole_bytes.language_after,H.pin(F.before))&&adopt.current_native_acceptance===null&&adopt.main_publication===false);
+ ck("prior-owner-no-runtime-transfer",adopt.limits.metadata_runtime_owner_admission===false&&adopt.private_session===null&&adopt.private_runtime_DATA===null);
+ ck("fresh-candidate-identity",commit.sha===candidate&&commit.tree.sha===tree&&equal(commit.parents.map(p=>p.sha),[prior,originalSnapshot]));
+ ck("candidate-receipt-exact-provider",receipt.commit===candidate&&receipt.tree===tree&&equal(receipt.ordered_parents,[prior,originalSnapshot])&&receipt.provider.complete_provider_utf8===F["candidate-commit"]&&equal(receipt.provider.identity,H.pin(F["candidate-commit"])));
+ ck("candidate-receipt-limits",receipt.ref_updates===0&&receipt.current_native_acceptance===false);
+ function provider(role,ref,path,body){
+  const x=JSON.parse(F["provider:"+role]);
+  ck("provider-request:"+role,x.request.repository_full_name==="taco-jpg/p196-algorithm"&&x.request.ref===ref&&x.request.path===path&&x.request.encoding==="utf-8");
+  ck("provider-whole:"+role,x.response.encoding==="utf-8"&&x.response.content===body&&x.response.sha===H.pin(body).git_blob&&equal(x.whole_pin,H.pin(body)));
+ }
+ provider("original-fixed-snapshot",originalSnapshot,pair.original_path,F.original);
+ provider("prior-adopted-language",prior,proposal.path,F.before);
+ provider("candidate-language",candidate,proposal.path,F.before);
+ provider("candidate-original",candidate,pair.path,F.original);
+ provider("candidate-companion",candidate,pair.companion.path,F.companion);
+ return {schema:"p196.language273.independent-proposal-result.v1",decision:"PASS_NARROW_LANGUAGE_PROPOSAL_ONLY",proposal:H.pin(F.proposal),prior_ledger:H.pin(F.before),proposed_ledger:H.pin(F.after),old_rows:272,new_rows:273,inserted_bytes:696,insertion_offset_utf8:138404,all_prior_rows_and_embedded_evidence_literal:true,whole_ledger_inverse:true,source:H.pin(F.original),companion:H.pin(F.companion),conjunction_spans:41,whole_English_inverse:true,prior_physical_adoption:H.pin(F["prior-adoption"]),fresh_membership_snapshot:{commit:candidate,tree,ordered_parents:[prior,originalSnapshot]},conditions:checks.length,checks,limits:{proposal_not_materialized_as_new_M:true,current_ledger_owner:null,Root_metadata_adoption:null,current_runtime_composition:null,full_language_gate_claimed:false,current_native_acceptance:null,mathematical_truth_of_historical_reports_not_reaudited:true,ref_updates:0,original_Actions_requests:0}};
+};

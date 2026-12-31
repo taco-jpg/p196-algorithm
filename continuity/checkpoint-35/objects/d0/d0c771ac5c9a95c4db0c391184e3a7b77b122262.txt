@@ -1,0 +1,132 @@
+return function review(H,T,hierarchy,sourceRaw,externalByRole){
+ const source=JSON.parse(sourceRaw),checks=[];
+ const stable=x=>JSON.stringify(x,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(q=>[q,v[q]])):v);
+ const same=(a,b)=>stable(a)===stable(b);
+ function need(value,label,details=null){checks.push({label,pass:!!value,...(details===null?{}:{details})});if(!value)throw Error(label);}
+ const roles=["driver","runtime","prior-config","prior-workflow","config","workflow","correspondence","plan","prior-plan","prior-source-decision","prior-adoption","current-ref","pre-materialization-ref","final-ref","ci-commit","ci-tree","target-commit","target-root","tools-tree","candidate-commit","candidate-tree","tree-creation","commit-creation","existing-native-workflow","existing-custody-workflow","existing-synthetic-workflow","hash-helper","tree-helper","hierarchy-helper","source-assessment"];
+ need(source.schema==="p196.public-unittest.config-and-actual.SOURCE.v1","SOURCE_SCHEMA");
+ need(Array.isArray(source.records)&&source.records.length===roles.length,"EXACT_INLINE_RECORD_COUNT");
+ const raw={};
+ for(const r of source.records){need(roles.includes(r.role)&&!(r.role in raw),"EXACT_UNIQUE_RECORD_"+r.role);need(typeof r.body==="string"&&same(H.pin(r.body),r.identity),"WHOLE_RECORD_"+r.role);raw[r.role]=r.body;}
+ need(same(Object.keys(raw).sort(),roles.slice().sort()),"COMPLETE_ROLE_DOMAIN");
+ need(source.external_records.length===1&&source.external_records[0].role==="test-corpus","ONE_EXTERNAL_CORPUS");
+ need(same(source.external_records[0].identity,{bytes:1183920,sha256:"f1fc6c3fe01d0f6d1bbed31c8086d895f4a613358c2a35e8fcdce9f357502104",git_blob:"b2885ef914c5e8ffc070e7de108ac2d2204802b2"}),"FIXED_CORPUS_IDENTITY");
+ need(same(Object.keys(externalByRole),["test-corpus"]),"EXACT_EXTERNAL_ROLE");
+ need(same(H.pin(externalByRole["test-corpus"]),source.external_records[0].identity),"WHOLE_EXTERNAL_CORPUS");
+ raw["test-corpus"]=externalByRole["test-corpus"];
+ const j=r=>JSON.parse(raw[r]),p=r=>H.pin(raw[r]);
+ const constants={
+  driver:{bytes:13286,sha256:"3a4620e05961ac4d16f2056eebeb14fcc05ca7f16996e33f3c93b74dc96eb97b",git_blob:"23c99d53bdc4fbd90c038a2b0ab6bfd387933e91"},
+  runtime:{bytes:23330,sha256:"e7a102b55584d757827d0fbc6dce49d3340a94f6d8f456fa61e9c1e59ce15517",git_blob:"0b77d79c464f2f2cbd13db85ceb8bf11071d03a6"},
+  config:{bytes:21661,sha256:"a2d2a8de9b6008ebd41ce51ab361f8c7b323cacdd5d95b5742488058a820c9d2",git_blob:"00ceec17acbc42205a515d1415531aecbc002e62"},
+  workflow:{bytes:3236,sha256:"ec210216cea9a5b69fe22382274fa8aadf50dbb347551955c70006aa6fad76fd",git_blob:"57d29e19f21209b15c12e1edfb1ce368cbcc1024"}
+ };
+ for(const[r,pin]of Object.entries(constants))need(same(p(r),pin),"EXACT_SELECTED_"+r);
+ const target={commit:"0c056ffb427b5e455e8a03db315694fc68e565f7",tree:"e3ddde4fb243ddd815100a1f711a7f479b5a471c"};
+ const base={commit:"196c0c5947306d45e1ea3629fd255314e7a43cbe",tree:"2c32b250a390cccef7d666320c1d465007e06303"};
+ const candidate={commit:"05f6d75108cd14d8a427dfa31420def4cd76f86c",tree:"0368f7dfd2d0d40967754c16ce801b8305de9ebc"};
+ const cfg=j("config"),old=j("prior-config"),corpus=j("test-corpus"),pairs=j("correspondence"),plan=j("plan");
+ need(cfg.schema==="p196.public.repository-maintenance.v1.config"&&cfg.repository==="taco-jpg/p196-algorithm","CONFIG_DOMAIN");
+ need(cfg.mode==="inspect"&&cfg.remote_writes===false&&cfg.reviewed_manifest_transformation===false&&same(cfg.declared_obsolete_generated_paths,[]),"INSPECT_ONLY_CONFIG");
+ need(same(cfg.target,target),"FIXED_PUBLIC_TEST_TARGET");
+ need(same(cfg.commands,[{stage:"repository-unittest-discovery",argv:["python3","-B","-m","unittest","discover","-s","tools","-p","test_*.py","-v"],critical:true}]),"EXACT_UNFILTERED_UNITTEST_DISCOVERY");
+ const testPaths=Object.keys(cfg.source_pins).filter(x=>!(x in old.source_pins)).sort();
+ need(testPaths.length===86&&Object.keys(cfg.source_pins).length===92,"EXACT_TEST_AND_INHERITED_SOURCE_PIN_COUNTS");
+ need(same(cfg.control_pins,old.control_pins),"ALL_PRIOR_CONTROL_PINS_LITERAL");
+ for(const path of Object.keys(old.source_pins))need(same(cfg.source_pins[path],old.source_pins[path]),"INHERITED_PUBLIC_SOURCE_"+path);
+ const inverse=JSON.parse(raw.config);inverse.target=old.target;inverse.commands=old.commands;
+ for(const path of testPaths)delete inverse.source_pins[path];
+ need(JSON.stringify(inverse,null,2)+"\n"===raw["prior-config"],"COMPLETE_CONFIG_BYTE_INVERSE");
+ need(corpus.schema==="p196.public-tools.unittest-source-corpus.v1"&&corpus.pattern==="tools/test_*.py","CORPUS_SCHEMA_AND_PATTERN");
+ need(same(corpus.target,{...target,tools_tree:"9d7fec4f307e59ec3d995bee90d18b9cdbb97402"}),"CORPUS_EXACT_TARGET");
+ need(corpus.records.length===86,"ALL_86_COMPLETE_TEST_SOURCE_RECORDS");
+ const seen=new Set();let testBytes=0,textual=0;
+ for(const r of corpus.records){
+  need(!seen.has(r.path)&&/^tools\/test_[^/]+\.py$/.test(r.path),"UNIQUE_DISCOVERABLE_TEST_"+r.path);seen.add(r.path);
+  need(same(H.pin(r.body),r.identity)&&same(r.identity,cfg.source_pins[r.path]),"COMPLETE_TEST_SOURCE_IDENTITY_"+r.path);
+  testBytes+=r.identity.bytes;textual+=(r.body.match(/\bdef test_/g)||[]).length;
+ }
+ need(same([...seen].sort(),testPaths),"CORPUS_EQUALS_DISCOVERY_PIN_DOMAIN");
+ need(testBytes===1108315&&textual===1204,"MEASURED_SOURCE_BYTES_AND_TEXTUAL_MATCHES",{bytes:testBytes,textual_matches:textual,runtime_cases:null});
+ need(plan.actual_case_results===null&&plan.textual_test_method_matches===1204&&typeof plan.count_qualification==="string"&&!Object.hasOwn(plan,"source_case_count_static"),"STATIC_COUNT_QUALIFICATION");
+ const priorPlan=j("prior-plan"),qualifiedPlan=JSON.parse(raw["prior-plan"]);delete qualifiedPlan.source_case_count_static;qualifiedPlan.textual_test_method_matches=1204;qualifiedPlan.count_qualification=plan.count_qualification;
+ need(same(qualifiedPlan,plan)&&priorPlan.source_case_count_static===1204,"PRIOR_COUNT_LABEL_CORRECTION_ONLY");
+ need(pairs.pairs.length===2&&pairs.actual_tests===null&&pairs.ref_updates===0&&pairs.original_Actions_requests===0,"TWO_COMPLETE_INERT_CORRESPONDENCE_PAIRS");
+ for(let i=0;i<pairs.pairs.length;i++){
+  const pair=pairs.pairs[i],before=i===0?raw["prior-config"]:raw["prior-workflow"],after=i===0?raw.config:raw.workflow;
+  need(pair.before.complete_utf8===before&&pair.after.complete_utf8===after,"PAIR_COMPLETE_BEFORE_AFTER_"+i);
+  need(same(pair.before.identity,H.pin(before))&&same(pair.after.identity,H.pin(after)),"PAIR_WHOLE_IDENTITIES_"+i);
+  let forward=before,last=before.length+1;
+  for(const s of pair.spans.slice().reverse()){need(s.utf16_start>=0&&s.utf16_end>=s.utf16_start&&s.utf16_end<last&&before.slice(s.utf16_start,s.utf16_end)===s.before,"PAIR_EXACT_SPAN_"+i);forward=forward.slice(0,s.utf16_start)+s.after+forward.slice(s.utf16_end);last=s.utf16_start;}
+  need(forward===after,"WHOLE_FORWARD_"+i);
+  let reversed=after,shift=0;const mapped=[];
+  for(const s of pair.spans){mapped.push({at:s.utf16_start+shift,before:s.before,after:s.after});shift+=s.after.length-s.before.length;}
+  for(const s of mapped.reverse()){need(reversed.slice(s.at,s.at+s.after.length)===s.after,"INVERSE_EXACT_SPAN_"+i);reversed=reversed.slice(0,s.at)+s.before+reversed.slice(s.at+s.after.length);}
+  need(reversed===before,"WHOLE_INVERSE_"+i);
+ }
+ const priorDecision=j("prior-source-decision"),priorAdoption=j("prior-adoption");
+ need(priorDecision.decision==="PASS_EXACT_INSPECT_ONLY_SOURCE"&&same(priorDecision.source.driver,p("driver"))&&same(priorDecision.source.runtime,p("runtime")),"EXACT_PREVIOUS_LITERAL_RUNTIME_REVIEW");
+ need(priorAdoption.status==="ADOPTED_FOR_READ_ONLY_INSPECTION"&&same(priorAdoption.independent_source_review,p("prior-source-decision")),"PRIOR_GENUINE_ADOPTION_JOIN");
+ need(source.qualification.prior_review_reused_for_literal_runtime_only===true&&source.qualification.current_root_adoption===null,"NO_TRANSFER_TO_NEW_CONFIGURATION");
+ const driver=raw.driver,workflow=raw.workflow;
+ for(const s of ['MAX_BLOB = 100663296','MAX_EVIDENCE = 2147483648','"cpu_seconds":1200','"wall_seconds":1800','"address_space_bytes":8589934592','"stack_bytes":67108864','"affinity_count":1','"stream_bytes_combined":67108864','"cleanup_seconds":5','"max_descendants":128','"max_tracked_processes":1024','"max_proc_entries":65536','deadline = started + 18000','deadline + (600 if final else 0)','"PYTHONDONTWRITEBYTECODE":"1"','"PYTHONNOUSERSITE":"1"','"GIT_CONFIG_GLOBAL":"/dev/null"','"GIT_NO_REPLACE_OBJECTS":"1"','"EXACT_PUBLIC_COMMIT"','"EXACT_PUBLIC_TREE"','"CLEAN_CHECKOUT"','"SOURCE_" + path','"CONTROL_" + path','"OWNED_PROCESS_CLEANUP"','"REQUIRED_PHASE_" + label','allowed = set(generated) if config["mode"] == "final-maintenance" else set()','"Unexpected change"','"after-tree-inventory"','"before-tree-inventory"','traceback.format_exc().encode("utf-8")','"PASS_SELECTED_PUBLIC_COMMANDS" if not state["failures"] else "FAILED"'])need(driver.includes(s),"LITERAL_REVIEWED_GUARD_"+s);
+ need(workflow.includes("permissions:\n  contents: read\n")&&!workflow.includes("contents: write")&&!workflow.includes("actions: read"),"READ_ONLY_WORKFLOW_PERMISSION");
+ need((workflow.match(/persist-credentials: false/g)||[]).length===2,"TWO_CREDENTIAL_FREE_CHECKOUTS");
+ need(workflow.includes("ref: "+target.commit)&&workflow.includes("ref: \${{ github.sha }}"),"FIXED_TARGET_AND_CURRENT_CONTROLS_CHECKOUT");
+ need(workflow.includes("/.github/public-p196-maintenance/")&&workflow.includes("/.github/public-p196-unittests/"),"BOTH_EXACT_SPARSE_CONTROL_DIRECTORIES");
+ need(workflow.includes("PYTHONDONTWRITEBYTECODE: '1'")&&workflow.includes("python3 -I -B"),"BYTECODE_DISABLED_CONTROL_AND_CHILD");
+ need(workflow.includes(constants.config.sha256)&&workflow.includes(constants.driver.sha256)&&workflow.includes(constants.runtime.sha256)&&workflow.includes(cfg.control_pins["public_manifest_inspect.py"].sha256),"ALL_FOUR_PREEXECUTION_SHA256_GUARDS");
+ for(const s of ['test ! -e "$unittest_controls/unittest_config.json"','cp -- "$unittest_source" "$unittest_controls/unittest_config.json"','cmp -- "$unittest_source" "$unittest_controls/unittest_config.json"','--config "$unittest_controls/unittest_config.json"','--repo "$GITHUB_WORKSPACE/public-source"','--out "$RUNNER_TEMP/p196-public-unittest-evidence"','timeout-minutes: 70','timeout-minutes: 55','timeout-minutes: 3','if: always()','include-hidden-files: true','if-no-files-found: error','overwrite: false','retention-days: 30','actions/checkout@11d5960a326750d5838078e36cf38b85af677262','actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'])need(workflow.includes(s),"WORKFLOW_RETAINED_INTERFACE_"+s);
+ need(!/\b(?:elan|lake|lean4checker|curl|wget)\b/.test(workflow)&&!workflow.includes(" fetch ")&&!workflow.includes("git push"),"NO_NATIVE_INSTALL_BASELINE_FETCH_OR_PUBLICATION_COMMAND");
+ const trigger=workflow.slice(0,workflow.indexOf("\npermissions:"));
+ need(trigger.includes("branches: [organization/synthetic-migration-fixtures-01]")&&same([...trigger.matchAll(/^      - '([^']+)'$/gm)].map(x=>x[1]),[".github/public-p196-unittests/**",".github/workflows/verify-public-p196-unittests.yml"]),"ONLY_TWO_NARROW_ACTIVATION_PATHS");
+ const runBlocks=[...workflow.matchAll(/^        run: \|\n((?:          .*(?:\n|$))*)/gm)].map(m=>m[1].split("\n").map(l=>l.slice(10)).join("\n"));
+ need(runBlocks.length===1&&runBlocks.every(x=>x.length<=21000),"BOUNDED_SINGLE_EXISTING_DRIVER_RUN_BLOCK",{characters:runBlocks.map(x=>x.length)});
+ function tree(role,expected,leaves){
+  const x=j(role);need(x.sha===expected&&x.truncated===false&&Array.isArray(x.tree),"COMPLETE_TREE_PROVIDER_"+role);
+  const files={},dirs={};for(const e of x.tree){need(typeof e.path==="string"&&!e.path.startsWith("/")&&!e.path.split("/").some(v=>!v||v==="."||v==="..")&&!(e.path in files)&&!(e.path in dirs),"SAFE_UNIQUE_TREE_PATH_"+role+":"+e.path);if(e.type==="tree"){need(e.mode==="040000","DIRECTORY_MODE_"+role+":"+e.path);dirs[e.path]=e;}else{need(e.type==="blob"&&/^(100644|100755|120000)$/.test(e.mode)&&Number.isSafeInteger(e.size)&&e.size>=0,"TYPED_BLOB_"+role+":"+e.path);files[e.path]={mode:e.mode,type:e.type,sha:e.sha,size:e.size};}}
+  need(Object.keys(files).length===leaves,"EXACT_LEAF_COUNT_"+role);
+  const constructed=hierarchy(H,T,files);need(constructed.root===expected,"RAW_ROOT_RECONSTRUCTION_"+role);
+  need(Object.keys(dirs).length+1===Object.keys(constructed.directories).length,"ALL_RECURSIVE_DIRECTORIES_"+role);
+  for(const[path,d]of Object.entries(dirs))need(constructed.directories[path]?.sha===d.sha,"RAW_DIRECTORY_RECONSTRUCTION_"+role+":"+path);
+  return files;
+ }
+ const oldFiles=tree("ci-tree",base.tree,409),newFiles=tree("candidate-tree",candidate.tree,411);
+ const oldCommit=j("ci-commit"),newCommit=j("candidate-commit"),targetCommit=j("target-commit");
+ need(oldCommit.sha===base.commit&&oldCommit.tree.sha===base.tree,"EXACT_BASE_COMMIT_PROVIDER");
+ need(newCommit.sha===candidate.commit&&newCommit.tree.sha===candidate.tree&&same(newCommit.parents.map(x=>x.sha),[base.commit]),"EXACT_CANDIDATE_SOLE_PARENT_PROVIDER");
+ need(targetCommit.sha===target.commit&&targetCommit.tree.sha===target.tree,"EXACT_TEST_TARGET_COMMIT_PROVIDER");
+ const additions={".github/public-p196-unittests/config.json":p("config"),".github/workflows/verify-public-p196-unittests.yml":p("workflow")};
+ for(const[path,row]of Object.entries(oldFiles))need(same(newFiles[path],row),"PRIOR_LEAF_LITERAL_"+path);
+ need(same(Object.keys(newFiles).filter(p=>!(p in oldFiles)).sort(),Object.keys(additions).sort()),"EXACT_TWO_ADDITIONS_NO_MODIFICATIONS_DELETIONS");
+ for(const[path,pin]of Object.entries(additions))need(same(newFiles[path],{mode:"100644",type:"blob",sha:pin.git_blob,size:pin.bytes}),"ACTUAL_ADDED_BODY_"+path);
+ const inverseFiles={...newFiles};for(const path of Object.keys(additions))delete inverseFiles[path];
+ need(same(inverseFiles,oldFiles)&&hierarchy(H,T,inverseFiles).root===base.tree,"WHOLE_409_LEAF_PHYSICAL_INVERSE");
+ need(same(plan.base,base)&&plan.target_root===candidate.tree&&same(plan.delta,{A:2,M:0,D:0})&&plan.base_files===409&&plan.candidate_files===411,"PLAN_MATCHES_ACTUAL_TREE");
+ need(same(plan.additions.map(x=>x.path).sort(),Object.keys(additions).sort())&&same(plan.correspondence,p("correspondence")),"EXACT_DECLARED_ADDITION_AND_PAIR_JOINS");
+ for(const role of ["current-ref","pre-materialization-ref","final-ref"]){const r=j(role);need(r.ref==="refs/heads/organization/synthetic-migration-fixtures-01"&&r.object.type==="commit"&&r.object.sha===base.commit,"EXPECTED_UNMOVED_REF_"+role);}
+ const root=j("target-root"),tools=j("tools-tree");
+ need(root.sha===target.tree&&root.truncated===false&&T(H,root.tree).sha===target.tree,"RAW_FIXED_TEST_ROOT");
+ const toolsEntry=root.tree.filter(x=>x.path==="tools");
+ need(toolsEntry.length===1&&toolsEntry[0].sha==="9d7fec4f307e59ec3d995bee90d18b9cdbb97402"&&toolsEntry[0].type==="tree","FIXED_TOOLS_SUBTREE_MEMBERSHIP");
+ const verifiedTools=tree("tools-tree",toolsEntry[0].sha,169);
+ const toolRows=Object.fromEntries(Object.entries(verifiedTools).map(([path,row])=>["tools/"+path,row]));
+ need(tools.tree.length===173&&tools.tree.filter(x=>x.type==="tree").length===4,"EXACT_RECURSIVE_TOOLS_DOMAIN");
+ need(!Object.keys(toolRows).some(x=>/^tools\/.+\/test_[^/]+\.py$/.test(x)),"NO_NESTED_TEST_MODULE_OMITTED");
+ for(const[path,pin]of Object.entries(cfg.source_pins)){const row=toolRows[path];need(row&&row.type==="blob"&&row.sha===pin.git_blob&&row.size===pin.bytes,"ALL_SELECTED_SOURCE_TYPED_MEMBERSHIP_"+path);}
+ need(same(Object.keys(toolRows).filter(x=>/^tools\/test_[^/]+\.py$/.test(x)).sort(),testPaths),"COMPLETE_DISCOVERABLE_TEST_DOMAIN");
+ for(const[name,pin]of Object.entries(cfg.control_pins)){const row=oldFiles[".github/public-p196-maintenance/"+name];need(row&&row.sha===pin.git_blob&&row.size===pin.bytes,"EXISTING_CONTROL_TYPED_MEMBERSHIP_"+name);}
+ const workflowRoles={"existing-native-workflow":".github/workflows/verify-public-p196-full.yml","existing-custody-workflow":".github/workflows/verify-public-p196-inspection-custody.yml","existing-synthetic-workflow":".github/workflows/synthetic-migration-fixtures.yml","prior-workflow":".github/workflows/verify-public-p196-maintenance.yml"};
+ for(const[role,path]of Object.entries(workflowRoles))need(oldFiles[path]?.sha===p(role).git_blob&&oldFiles[path].size===p(role).bytes,"WHOLE_EXISTING_WORKFLOW_"+role);
+ for(const role of ["existing-native-workflow","existing-custody-workflow","prior-workflow"]){const prefix=raw[role].slice(0,raw[role].indexOf("\npermissions:"));need(prefix.includes("paths:")&&!prefix.includes(".github/public-p196-unittests")&&!prefix.includes("verify-public-p196-unittests.yml"),"UNRELATED_RESTRICTED_WORKFLOW_NOT_RETRIGGERED_"+role);}
+ need(!raw["existing-synthetic-workflow"].slice(0,raw["existing-synthetic-workflow"].indexOf("\npermissions:")).includes("paths:"),"UNCHANGED_BRANCH_WIDE_SYNTHETIC_TRIGGER_DISCLOSED");
+ const creation=j("tree-creation"),commitCreation=j("commit-creation");
+ need(creation.expected_tree===candidate.tree&&creation.ref_updates===0&&commitCreation.ref_updates===0,"DETACHED_CREATION_RECEIPTS");
+ need(source.scope.original_actions_requests===0&&source.scope.ref_updates===0&&source.scope.production_execution===null&&source.scope.actual_tests===null&&source.scope.native_acceptance===null&&source.scope.main_publication===false,"NO_EXECUTION_AUTHORITY_OR_FINAL_ACCEPTANCE_IN_SOURCE");
+ return {schema:"p196.public-unittest.config-and-actual.reproduction.v1",status:"PASS_SOURCE_AND_DETACHED_ACTUAL_ONLY",source:H.pin(sourceRaw),conditions:checks.length,checks,
+  candidate:{...candidate,parent:base.commit,base_files:409,files:411,added:2,modified:0,deleted:0},test_target:target,
+  test_source_modules:86,test_source_bytes:testBytes,textual_method_matches:textual,actual_tests:null,
+  full_forward_inverse:true,all_existing_workflows_literal:true,existing_branch_wide_synthetic_may_run:true,
+  literal_public_driver:p("driver"),literal_public_runtime:p("runtime"),current_root_adoption:null,
+  original_actions_requests:0,ref_updates:0,private_operations:0,native_acceptance:null,final_tree_acceptance:null};
+};

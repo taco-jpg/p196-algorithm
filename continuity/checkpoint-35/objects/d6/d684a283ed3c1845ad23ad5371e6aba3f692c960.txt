@@ -1,0 +1,71 @@
+return function(H,INDEXraw,R){
+"use strict";const I=JSON.parse(INDEXraw),groups={};let n=0;
+function c(ok,g,l){n++;groups[g]=(groups[g]||0)+1;if(!ok)throw Error(g+":"+l);}
+function canon(x){return x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";}
+const eq=(a,b)=>canon(a)===canon(b),pid=x=>({git_blob:x.git_blob||x.blob,bytes:x.bytes,sha256:x.sha256});
+function auth(s,p,g,l){c(typeof s==="string",g,"whole:"+l);const q=H.pin(s);c(eq(q,pid(p)),g,"identity:"+l);return q;}
+c(eq(Object.keys(R).sort(),I.records.map(x=>x.role).sort()),"input","exact-role-domain");
+for(const r of I.records)auth(R[r.role],r.identity,"input",r.role);
+const AS=JSON.parse(R["append-SOURCE"]),S=JSON.parse(R["A-SOURCE"]),P=JSON.parse(R.projection),D=JSON.parse(R.dispositions),V=JSON.parse(R.routing),T=JSON.parse(R.table),SI=JSON.parse(R["source-index"]),O=JSON.parse(R.obligations),inline={};
+for(const r of AS.records){const name={"projection.json":"projection","routing.json":"routing","dispositions.json":"dispositions","A-table.json":"table"}[r.role],s=typeof r.complete_utf8==="string"?r.complete_utf8:R[name];auth(s,r.identity,"append-input",r.role);if(typeof r.complete_utf8==="string")inline[r.role]=s;}
+const M=JSON.parse(inline["plan.json"]),before=inline["before.md"],after=inline["after.md"],suffix=inline["append.md"];
+c(M.path==="docs/OPEN_PROBLEMS.md"&&M.operation.status==="M","append","one-authoritative-path");
+c(before+suffix===after&&after.slice(0,before.length)===before&&after.slice(before.length)===suffix,"append","whole-forward-inverse");
+auth(before,M.before,"append","before");auth(after,M.after,"append","after");auth(suffix,M.whole_append.identity,"append","suffix");
+c(M.before.bytes===71123&&M.after.bytes===100523&&M.whole_append.identity.bytes===29400,"append","exact-growth");
+c(M.whole_append.complete_utf8===suffix&&M.whole_append.utf8_offset===71123,"append","single-append");
+c(M.current_native_acceptance===false&&M.Root_adoption===null&&M.ref_updates===0&&M.generated_catalog_writes===0&&M.generated_backlog_writes===0,"append","no-invented-execution-authority");
+const leaves=new Map();
+function add(path,mode,blob,bytes){const x={mode,blob,bytes};if(leaves.has(path))c(eq(leaves.get(path),x),"table","literal-collision:"+path);else leaves.set(path,x);}
+for(const x of T.new_files){add(x.path,x.mode,x.blob,x.bytes);c(!/^(lean\/|tools\/|calculation\/|reproduction\/|\.github\/workflows\/)/.test(x.path),"scope","no-active-native-addition");}
+for(const k of ["opaque_content_aliases","within_attachment_aliases","retained_predecessor_aliases"])for(const x of T[k])add(x.canonical_path,x.mode||x.identity.mode,x.identity.git_blob,x.identity.bytes);
+c(eq(Object.keys(T).filter(k=>Array.isArray(T[k])).sort(),["inline_originals","new_files","opaque_content_aliases","retained_predecessor_aliases","stages","within_attachment_aliases"].sort()),"table","literal-array-contract");
+c(T.new_files.length===2766&&T.counts.base_files===90348&&T.counts.target_files===93114&&T.counts.modified===0&&T.counts.deleted===0,"table","A-only");
+c(S.candidate.commit==="0c056ffb427b5e455e8a03db315694fc68e565f7"&&S.candidate.tree==="e3ddde4fb243ddd815100a1f711a7f479b5a471c","scope","candidate");
+c(S.canonical_limits.active_Lean_edits===0&&S.canonical_limits.registry_writes===0&&S.current_native===false&&S.original_Actions_requests===0&&S.ref_updates===0,"scope","no-active-native-transfer");
+c(V.versions.length===4433&&V.counts.beforeimage_versions===7,"routing","all-original-versions");
+let beforeVersions=0,workflowVersions=0;for(const v of V.versions){const z=leaves.get(v.canonical_path);c(v.tuple[1]==="blob"&&z&&eq(z,{mode:v.tuple[0],blob:v.tuple[2],bytes:v.tuple[3]}),"routing","complete-version-tuple:"+v.index);c(v.current_native_acceptance===false,"routing","no-native:"+v.index);if(v.occurrences.some(x=>x.side==="before"))beforeVersions++;if(v.path.startsWith(".github/workflows/")){workflowVersions++;c(v.source_policy==="inert_original_workflow"&&!v.canonical_path.startsWith(".github/"),"routing","inert-workflow:"+v.index);}}
+c(beforeVersions===7,"routing","seven-before-images");
+const bodies=new Map(),di=new Map(D.records.map(x=>[x.identity.git_blob,x]));
+for(const p of SI.packs){auth(R[p.role],p.identity,"body","complete-pack");const a=JSON.parse(R[p.role]);c(a.records.length===p.records,"body","pack-count");for(const x of a.records){auth(x.complete_utf8,x.identity,"body","whole-source");c(!bodies.has(x.identity.git_blob),"body","unique");bodies.set(x.identity.git_blob,x);}}
+c(bodies.size===289&&SI.records.length===289&&D.records.length===289,"body","complete-domain");
+let paths=0,privateDecl=0,privateName=0,jsonBodies=0;
+for(const x of SI.records){const b=bodies.get(x.identity.git_blob),d=di.get(x.identity.git_blob);c(b&&d&&eq(pid(b.identity),pid(x.identity))&&eq(pid(d.identity),pid(x.identity)),"body","index-disposition-identity");c(eq(x.paths,b.paths)&&eq(x.paths,d.original_paths),"body","all-original-paths");paths+=x.paths.length;for(const p of x.paths)c(V.versions.some(v=>v.path===p&&v.tuple[2]===x.identity.git_blob),"body","source-route");c(d.current_native_acceptance===false&&d.installed_into_canonical_Lean_by_this_intake===false&&d.literal_existing_canonical_leaves.length===0,"body","no-promotion");if(x.contains_textual_private_declaration)privateDecl++;if(x.literal_private_name_reference)privateName++;if(d.classification==="FROZEN_JSON_EVIDENCE_NOT_A_LEAN_MODULE"){JSON.parse(b.complete_utf8);jsonBodies++;}}
+c(paths===544&&privateDecl===85&&privateName===5&&jsonBodies===1,"body","complete-source-feature-domain");
+const originals=new Map();for(const a of ["122","123","124"]){const rows=JSON.parse(R["Native"+a]);c(rows.length===({"122":17,"123":15,"124":12}[a]),"original","cohort");for(const x of rows)originals.set(a+"\n"+x.module+"\n"+x.source.blob,x);}
+c(M.original_admission_mapping.length===44&&P.original_admissions.length===44,"original","44-domain");
+const admitted=new Set(),out=[];let exports=0;
+for(const m of M.original_admission_mapping){
+const b=m.source.blob,key=m.attempt+"\n"+m.module+"\n"+b,p=P.original_admissions.find(x=>x.attempt===m.attempt&&x.module===m.module&&x.exact_original_source.blob===b),o=originals.get(key),s=bodies.get(b),d=di.get(b);
+c(p&&o&&s&&d,"original","all-four-bindings:"+b);c(!admitted.has(b),"original","unique44");admitted.add(b);
+c(eq(pid(m.source),pid(p.exact_original_source))&&eq(pid(m.source),pid(o.source))&&eq(pid(m.source),pid(s.identity)),"original","exact-source:"+b);
+for(const [mk,pk,ok] of [["recorded_stages","recorded_stages","stages"],["raw_olean_identity","raw_olean_identity","raw_olean_identity"],["original_result","original_result","original_result"],["public_exports","public_exports","public_exports"],["complete_type_disposition","complete_type_disposition","complete_type_disposition"]])c(eq(m[mk],p[pk])&&eq(m[mk],o[ok]),"original","literal-complete:"+mk+":"+b);
+c(eq(m.execution_configuration,o.execution.configuration)&&m.original_execution_source_commit===o.execution.source_commit&&eq(m.record,p.admission_record),"original","configuration-and-record:"+b);
+c(eq(m.recorded_stages.map(x=>x.name),["strict-build","official-replay","imported-audit"]),"original","ordered-three-stages:"+b);
+for(const t of m.recorded_stages){c(t.status==="passed"&&t.exit_code===0&&t.wall_timeout===false,"original","recorded-stage-result");c(t.command.length>0&&t.cwd&&t.LEAN_PATH&&t.cpu_affinity.length>0&&t.limits.address_space_bytes>0&&t.limits.cpu_seconds>0&&t.limits.wall_seconds>0,"original","exact-reproduction-fields");}
+c(m.current_canonical_compilation===false&&p.current_module_identity_acceptance===false&&p.independent_new_native_replay===false&&d.classification==="EXACT_ORIGINAL_ADMITTED_IDENTITY_ONLY","original","no-current-identity-credit:"+b);
+const sl=leaves.get(m.selected_source_path),rl=leaves.get(m.selected_record_path);
+c(sl&&sl.blob===b&&sl.bytes===m.source.bytes&&rl&&rl.blob===m.record.git_blob&&rl.bytes===m.record.bytes,"append-links","actual-source-and-record-tuples:"+b);
+c(!m.selected_source_path.startsWith("lean/")&&m.all_canonical_paths.every(p=>!p.startsWith("lean/")),"append-links","frozen-source-only");
+c(m.all_canonical_paths.includes(m.selected_source_path)&&m.all_original_paths.every(path=>V.versions.some(v=>v.path===path&&v.tuple[2]===b)),"append-links","source-locators");
+for(const path of m.all_canonical_paths)c(V.versions.some(x=>x.canonical_path===path&&x.tuple[2]===b),"append-links","route");
+c(suffix.includes(m.module)&&suffix.includes(b)&&suffix.includes(m.source.sha256)&&suffix.includes("../"+m.selected_source_path)&&suffix.includes("../"+m.selected_record_path),"append-links","authoritative-row");
+exports+=m.public_exports.length;out.push({attempt:m.attempt,module:m.module,source:pid(m.source),exports:m.public_exports.length,source_path:m.selected_source_path,admission_path:m.selected_record_path,original_admission:m.record,canonical_compilation:false});
+}
+c(admitted.size===44&&exports===125,"original","44-exact-identities125-exports");
+const blocked=[];c(M.blocked_active_originals.length===2&&O.records.length===2,"blocked","two-domain");
+for(const m of M.blocked_active_originals){const b=m.source.git_blob,s=bodies.get(b),p=P.active_new_sources.find(x=>x.module===m.module),o=O.records.find(x=>x.module===m.module),z=leaves.get(m.selected_source_path);
+c(s&&p&&o&&!admitted.has(b)&&eq(pid(s.identity),pid(m.source))&&eq(pid(p.source),pid(m.source)),"blocked","exact-unadmitted-body");
+c(s.complete_utf8.split(/\r?\n/).includes("import "+m.missing_supplier),"blocked","literal-missing-import");
+c(o.original_import_obligations.some(x=>x.module===m.missing_supplier&&x.obligation==="UNRESOLVED_CURRENT_CANONICAL_IMPORT"&&x.current_exact_name===null&&x.mapped_current_leaf===null),"blocked","exact-fixed-cut-obligation");
+c(m.private_theorems.every(x=>new RegExp("private\\s+theorem\\s+"+x+"\\b").test(s.complete_utf8)),"blocked","private-identity");
+c(m.original_admission_for_this_identity===null&&m.current_canonical_compilation===false&&o.current_native_acceptance===false&&o.current_canonical_module_installed===false,"blocked","no-new-credit");
+c(z&&z.blob===b&&z.bytes===m.source.bytes,"blocked","physical-source");
+c(suffix.includes(m.module)&&suffix.includes(m.missing_supplier)&&suffix.includes(b)&&suffix.includes("../"+m.selected_source_path),"blocked","authoritative-row");
+blocked.push({module:m.module,source:pid(m.source),source_path:m.selected_source_path,missing_supplier:m.missing_supplier,private_theorems:m.private_theorems,current_compilation:false});
+}
+for(const phrase of ["complete executable supplier closure has already been assembled","Fresh compilation, same-object official replay","380 unresolved import observations over 150 module names","this page remains the authoritative obligation entry point","P196 and decimal Lychrel existence remain unresolved","source-level \`#print\` commands are not execution results"])c(suffix.includes(phrase),"scope","explicit-obligation:"+phrase);
+for(const b of D.named_failed_original_predecessors)c(!admitted.has(b)&&suffix.includes(b),"scope","prior-failure-not-promoted");
+c(suffix.includes("NEVER_STARTED")&&suffix.includes("neither erases")&&suffix.includes("nor transfers"),"scope","pre-execution-status-distinction");
+return {schema:"independent-A2766-44-source-appendix-review-result-v1",status:"PASS",conditions:n,condition_groups:groups,inputs:I.records,counts:{source_bodies:289,source_paths:paths,original_admitted:44,exports,blocked_active:2,original_versions:4433,before_images:7,workflow_versions:workflowVersions,private_declaration_bodies:privateDecl,private_name_reference_bodies:privateName},admitted_originals:out,blocked_originals:blocked,append:{before:M.before,after:M.after,suffix:M.whole_append.identity,complete_inverse:true},qualification:"Complete source bytes, recorded original statuses, declared source/record paths and the authoritative appendix are checked. Actual table membership relies on Root's separately complete 36,613-condition physical replay. No new Lean execution, canonical/native acceptance, original endpoint acquisition, metadata child application or ref mutation is claimed. Original fixed-cut missing-supplier status is not a claim about later publication intervals."};
+};

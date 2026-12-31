@@ -1,0 +1,18 @@
+return function(H,T,inputRaw,R){
+"use strict";const I=JSON.parse(inputRaw),checks={};let conditions=0;const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);function c(ok,g){conditions++;checks[g]=(checks[g]||0)+1;if(!ok)throw Error(g);}
+for(const r of I.records)c(eq(H.pin(R[r.role]),r.identity),"whole-input");
+const C=JSON.parse(R.commit),root=JSON.parse(R.root),rec=JSON.parse(R.recursive),idx=JSON.parse(R.index),pub=JSON.parse(R.publication);
+c(C.sha==="a5dd3e95ab78582297edb9fa76f914ea57bd46ca"&&C.tree.sha==="fa465fa0ad71bb8b754b7325d7b0e231a3eba92e","base-commit");
+c(root.sha===C.tree.sha&&root.truncated===false&&T(H,root.tree).sha===root.sha,"base-root");
+c(rec.sha===root.sha&&rec.truncated===false,"recursive-complete");
+const entries=new Map(),dirs=new Map([["",[]]]),files={};for(const e of rec.tree){c(!entries.has(e.path)&&!e.path.startsWith("/")&&!e.path.split("/").some(x=>!x||x==="."||x===".."),"safe-unique-path");entries.set(e.path,e);if(e.type==="tree"){c(e.mode==="040000"&&/^[0-9a-f]{40}$/.test(e.sha),"directory-tuple");dirs.set(e.path,[]);}else{c(e.type==="blob"&&e.mode==="100644"&&/^[0-9a-f]{40}$/.test(e.sha)&&Number.isSafeInteger(e.size)&&e.size>=0,"leaf-tuple");files[e.path]={mode:e.mode,type:e.type,sha:e.sha,size:e.size};}}
+for(const e of rec.tree){const bits=e.path.split("/"),name=bits.pop(),parent=bits.join("/");c(dirs.has(parent),"complete-parent");dirs.get(parent).push({path:name,mode:e.mode,type:e.type,sha:e.sha});}
+for(const [path,list] of dirs)c(T(H,list).sha===(path?entries.get(path).sha:rec.sha),"complete-directory-hash");
+c(Object.keys(files).length===6934&&dirs.size===947,"exact-census");c(!Object.keys(files).some(p=>p.startsWith(".github/workflows/")),"no-active-workflow");
+c(idx.checkpoint===34&&idx.selectors.length===2720&&idx.unique_objects===2235,"prior-index-count");
+const objects=new Map(),roles=new Set();for(const s of idx.selectors){c(!roles.has(s.role),"prior-selector-unique");roles.add(s.role);const f=files[s.path],p=s.identity;c(f&&f.sha===p.git_blob&&f.size===p.bytes&&f.mode==="100644","prior-selector-membership");c(/^[0-9a-f]{64}$/.test(p.sha256),"prior-whole-pin");if(objects.has(p.git_blob))c(eq(objects.get(p.git_blob),p),"prior-object-consistency");else objects.set(p.git_blob,p);}
+c(objects.size===2235&&[...objects.values()].reduce((n,p)=>n+p.bytes,0)===idx.unique_object_bytes,"prior-distinct-count-and-bytes");
+c(files["continuity/checkpoint-34/INDEX.json"].sha===H.pin(R.index).git_blob,"actual-index-leaf");
+const rootDocs=["CUSTODY.json","MATERIALIZATION.json","PROGRESS.json","README.md","STATE.json"],copies=[];for(const path of rootDocs){const pin=H.pin(R["prior:"+path]),f=files[path];c(pin.git_blob===f.sha&&pin.bytes===f.size,"five-whole-root-bodies");copies.push({path,preserved_path:"continuity/checkpoint-35/prior/checkpoint34/"+path,...f,identity:pin});}
+return{schema:"p196.checkpoint35.complete-prior-inventory.v1",status:"PASS_COMPLETE_PRIOR_TREE_AND_INDEX",conditions,groups:checks,base:{commit:C.sha,tree:root.sha,files:6934,directories:947},index:{identity:H.pin(R.index),selectors:2720,unique_objects:2235,unique_object_bytes:idx.unique_object_bytes},all_prior_root_documents_to_preserve:copies,complete_root_and_directory_hashes:true,original_endpoints:0,ref_updates:0,qualification:"Whole original provider/index/root-document bytes authenticated. Every prior leaf tuple and every directory hash closes; no repeated whole read of all 6,934 leaf contents or mathematical verification is claimed."};
+};
