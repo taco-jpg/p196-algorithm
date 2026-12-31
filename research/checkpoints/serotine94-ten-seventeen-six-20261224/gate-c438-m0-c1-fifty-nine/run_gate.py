@@ -173,7 +173,7 @@ def check_dispatch():
       "standard_import_edges":79,"theorem_endpoints":152,"full_explicit_inputs":1049,"predicate_checks":81}
     assert {k:context["counts"][k] for k in ("nodes","original_providers","pending_sources","project_edges","standard_import_edges","holes")}=={
       "nodes":250,"original_providers":191,"pending_sources":59,"project_edges":423,"standard_import_edges":79,"holes":0}
-    assert context["holes"]==[] and len(context["pending_modules"])==len(set(context["pending_modules"]))==len(TARGETS)==59 and set(context["pending_modules"])==set(TARGETS)
+    assert context["holes"]=={} and len(context["pending_modules"])==len(set(context["pending_modules"]))==len(TARGETS)==59 and set(context["pending_modules"])==set(TARGETS)
     nodes={n["module"]:n for n in context["nodes"]}
     assert len(nodes)==250 and len(source_plan["selected_targets"])==len(catalog["targets"])==59
     assert [r["module"] for r in catalog["targets"]]==TARGETS
