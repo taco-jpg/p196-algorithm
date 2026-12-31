@@ -1,0 +1,40 @@
+{
+  "schema": "root197-factor32-generation-evidence-before-report-v1",
+  "status": "HELD_SOURCE_ORDER_CORRECTION_NO_EXECUTION",
+  "prior_workflow": {
+    "git_blob": "1d6136f3efc8881ae8f0e86add7b1fcc05a24c6a",
+    "bytes": 22533,
+    "sha256": "8cd2cc1c57ce0f318d31e45e6c4f779d126dadec636a10b5daa3f49f1ade8aed"
+  },
+  "selected_workflow": {
+    "git_blob": "dcbe39614fb634e1e994ce3fbfabe8085a7dc47b",
+    "bytes": 22533,
+    "sha256": "dddf1bb8b602f9e5253335c2034535501d4e8e48f1cad8029b8eb1a3eb16a480"
+  },
+  "prior_wrapper_peer": {
+    "git_blob": "bd48c44b2d2244a31c1d3a54b2650719fcfda5a8",
+    "bytes": 53690,
+    "sha256": "ec52fb3ddd9fc543b6f3c41fd29318f986a277df9ce3ee3b11bd198b916ee51a"
+  },
+  "change": "Swap only the adjacent unchanged final artifact-upload and whole-text-export steps so the complete original generated files are uploaded before potentially large log export.",
+  "regions": {
+    "unchanged_prefix_bytes": 13482,
+    "report_block": "      - name: Export whole original UTF8 records including encoding and empty streams\n        if: always()\n        timeout-minutes: 3\n        run: |\n          python3 -I -B - <<'PY'\n          from pathlib import Path\n          import base64,hashlib,json,os,stat\n          base=Path(os.environ[\"RUNNER_TEMP\"])\n          control=base/\"p196-factor32-prepare-control01\"\n          root=base/\"p196-factor32-generated01\"\n          required_control=[\"WORKFLOW_PREENTRY.json\",\"ENTRY_AUTHORIZATION.json\",\"ACTIVATION.json\",\"ACTIVATION_COMMIT.txt\",\n                            \"PREPARATION_COMMIT.txt\",\"WORKFLOW.yml\",\"RUNNER_PROCESS_RESERVED.json\",\"RUNNER_PROCESS_TERMINAL.json\",\n                            \"RUNNER.stdout\",\"RUNNER.stderr\"]\n          required_root=[\"PREENTRY.json\",\"GENERATION_GUARD.json\",\"CONTROL.json\",\"QUALIFIED_CONTRACT.json\",\"BUDGET_BEFORE.json\",\"SOURCE_PEER.json\",\"RUNTIME.json\",\n                         \"outputs/RESULT.json\",\"outputs/PREPARATION.json\",\"outputs/READBACK.json\",\"outputs/DATA_CUSTODY.json\",\"outputs/OUTPUT_MANIFEST.json\",\n                         \"outputs/data/ENCODING.json\",\"outputs/data/CONFIG.json\",\"outputs/data/RESULT.json\"]\n          for stage in [\"NODE_VERSION\",\"ENCODER\",\"READBACK\"]:\n              required_root += [\"outputs/\"+stage+\"_PROCESS_RESERVED.json\",\"outputs/\"+stage+\"_PROCESS_ENTERED.json\",\"outputs/\"+stage+\"_PROCESS_TERMINAL.json\",\n                                \"outputs/logs/\"+stage+\".stdout\",\"outputs/logs/\"+stage+\".stderr\"]\n          files={p.relative_to(base).as_posix():p for p in control.rglob(\"*\") if p.is_file()} if control.exists() else {}\n          for name in required_control:files[(control/name).relative_to(base).as_posix()]=control/name\n          for name in required_root:files[(root/name).relative_to(base).as_posix()]=root/name\n          missing=[];errors=[];exported=[]\n          for name,p in sorted(files.items()):\n              if not p.exists():missing.append(name);continue\n              try:\n                  if p.is_symlink() or not stat.S_ISREG(p.stat().st_mode):raise ValueError(\"nonregular original text\")\n                  raw=p.read_bytes()\n                  if len(raw)>134217728:raise ValueError(\"original text exceeds source-bound byte ceiling\")\n                  raw.decode(\"utf-8\")\n                  pin={\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\n                  data=base64.b64encode(raw).decode(\"ascii\");chunks=[data[i:i+6000] for i in range(0,len(data),6000)]\n                  print(\"ROOT197_FACTOR32_PREP_TEXT_META \"+json.dumps({\"path\":name,\"pin\":pin,\"chunks\":len(chunks),\"empty\":len(raw)==0}),flush=True)\n                  for i,chunk in enumerate(chunks):print(\"ROOT197_FACTOR32_PREP_TEXT_CHUNK \"+name+\" \"+str(i)+\" \"+chunk,flush=True)\n                  exported.append({\"path\":name,\"pin\":pin})\n              except BaseException as exc:errors.append({\"path\":name,\"error\":repr(exc)})\n          report={\"schema\":\"p196.local-factor.text-export.v1\",\"missing\":missing,\"errors\":errors,\"exported\":exported,\n                  \"CNF_printed\":False,\"runtime_binaries_printed\":False,\"CNF_and_runtime_custody\":\"complete artifact members\",\n                  \"full_ENCODING_exported\":any(x[\"path\"].endswith(\"/outputs/data/ENCODING.json\") for x in exported),\n                  \"empty_streams_preserved_by_exact_zero_byte_pin\":True,\"no_text_truncation\":True}\n          if control.exists():(control/\"TEXT_EXPORT_INDEX.json\").write_text(json.dumps(report,indent=2)+\"\\n\")\n          print(\"ROOT197_FACTOR32_PREP_TEXT_DONE \"+json.dumps(report),flush=True)\n          if errors:raise SystemExit(1)\n          PY\n",
+    "upload_block": "      - name: Preserve all original preparation files and complete CNF\n        id: evidence\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        timeout-minutes: 10\n        with:\n          name: root197-factor32-inputs-${{ github.run_id }}-attempt-1\n          path: |\n            ${{ runner.temp }}/p196-factor32-prepare-control01/\n            ${{ runner.temp }}/p196-factor32-generated01/\n          if-no-files-found: error\n          compression-level: 0\n          retention-days: 90\n          include-hidden-files: true\n",
+    "unchanged_suffix_bytes": 4797
+  },
+  "exact_inverse": true,
+  "whole_source_bytes_same_length": true,
+  "reason": "The source permits128MiB ENCODING and has no aggregate text-log limit. Complete log retrievability is not established. The artifact should be preserved before the bounded3-minute export step. This ordering does not assert a generated size or guarantee upload success.",
+  "unchanged": [
+    "Every source/control/config pin",
+    "One encoder and one independent reader, limits and original streams",
+    "Whole UTF8 export bytes and no truncation claim",
+    "Final artifact name/path/digest, all original members",
+    "Cleanup artifact/run/head/digest checks and exact-head lease",
+    "Original1500+600+1 explicit ceilings and whole-remaining reservation rule"
+  ],
+  "entry": false,
+  "counts": null,
+  "artifact": null
+}
