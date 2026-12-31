@@ -1,0 +1,717 @@
+{
+  "schema": "p196.root197.native57.data-only-transporter.independent-peer.v1",
+  "status": "CLOSED_SOURCE_ONLY_HELD_ROOT_BINDING",
+  "reviewer": "/root/recovered_frontier",
+  "author": "/root/two_lap_runner_audit",
+  "selected": {
+    "source": {
+      "git_blob": "0096a1215304679e44345def043d0145c646baa0",
+      "bytes": 20626,
+      "sha256": "868a8c712785658a15172ceb7b0dcd4e58cb341cc7c3231de1dee27b7d917848"
+    },
+    "contract": {
+      "git_blob": "103953ea7dad17955421958352d9791d877385cc",
+      "bytes": 4686,
+      "sha256": "54cf1649ac3e86c66c39844306d9c18d142a670ac9135f39311266192365bb6d"
+    },
+    "author": {
+      "git_blob": "b43aef3e8b9db6b3a5111657a6667e0e68910b56",
+      "bytes": 62286,
+      "sha256": "8322289d7528f93ba82281e51bcb531cce106d8647cb042587bd59d3b66d264c"
+    }
+  },
+  "counts": {
+    "checks": 44,
+    "findings": 12,
+    "whole_inverse_regions": 7,
+    "source_functions": 23,
+    "ordinary_source_readbacks": 5
+  },
+  "full_source": "#!/usr/bin/env python3\n\"\"\"DATA_ONLY custody of the exact original Native57 artifact; no artifact execution.\"\"\"\nimport argparse, base64, datetime, hashlib, json, os, re, ssl, stat, sys, time\nimport urllib.error, urllib.parse, urllib.request, zipfile\nfrom pathlib import Path\n\nREPO = \"taco-jpg/p196-algorithm\"\nAPI = \"https://api.github.com/repos/\" + REPO + \"/\"\nORIGINAL = {\n \"artifact_id\":18336471567,\n \"artifact_name\":\"root197-compact-math-original57-52980327039-attempt-1\",\n \"artifact_bytes\":77253237,\n \"artifact_sha256\":\"9d094209be0a1f0b9b2e92ad0131508b9a6b866eeaf7506d1a5293a6d9c431bc\",\n \"run_id\":52980327039,\n \"head\":\"d68e259709aeecbb7a403d12a00f3fc10eb1a22d\",\n \"run_attempt\":1,\n \"conclusion\":\"failure\"\n}\nCONTROL_PIN = {\"git_blob\":\"09ea7dfd9ff7377c3539e465e2537e47ace34dc9\",\"bytes\":348055,\n \"sha256\":\"f75631ee2d10f13d9c2ffa7477b5af7605f527b31b515256a86dfeb3bdd2ec1d\"}\nREPORT_PIN = {\"git_blob\":\"fd1d5d37a03f785cecd2d60e38dcd26e0db23099\",\"bytes\":2787,\n \"sha256\":\"309bfb1be9a020dc1a2f65a5d8649a553a291f771a008ac152e83a9c09f8f72b\"}\nINNER_NAME = \"Root197_Native57_Original_NewCases.zip\"\nCHUNK_BYTES = 750000\nCHUNK_CHARS = 1000000\nMAX_JSON = 16*1024*1024\nMAX_API = 192*1024*1024\nMAX_INNER = 100000000\nMAX_EXPANDED = 4*1024*1024*1024\nMAX_TEXT_TOTAL = 128*1024*1024\nMAX_ENTRIES = 100000\n\nclass CustodyError(Exception):\n pass\ndef need(value, code):\n if not value: raise CustodyError(code)\ndef pin(data):\n return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(data)).encode()+b\"\\0\"+data).hexdigest(),\n         \"bytes\":len(data),\"sha256\":hashlib.sha256(data).hexdigest()}\ndef file_pin(path):\n size=path.stat().st_size\n h1=hashlib.sha1(b\"blob \"+str(size).encode()+b\"\\0\");h2=hashlib.sha256();count=0\n with path.open(\"rb\") as f:\n  while True:\n   b=f.read(1024*1024)\n   if not b: break\n   count+=len(b);h1.update(b);h2.update(b)\n need(count==size,\"FILE_SIZE_CHANGED\")\n return {\"git_blob\":h1.hexdigest(),\"bytes\":size,\"sha256\":h2.hexdigest()}\ndef valid_pin(p):\n return (isinstance(p,dict) and set(p)=={\"git_blob\",\"bytes\",\"sha256\"}\n   and type(p[\"bytes\"]) is int and 0<=p[\"bytes\"]<=MAX_EXPANDED\n   and isinstance(p[\"git_blob\"],str) and re.fullmatch(r\"[0-9a-f]{40}\",p[\"git_blob\"]) is not None\n   and isinstance(p[\"sha256\"],str) and re.fullmatch(r\"[0-9a-f]{64}\",p[\"sha256\"]) is not None)\ndef unique_pairs(pairs):\n out={}\n for k,v in pairs:\n  need(k not in out,\"DUPLICATE_JSON_KEY\");out[k]=v\n return out\ndef parse(data):\n return json.loads(data.decode(\"utf-8\"),object_pairs_hook=unique_pairs)\ndef encoded_json(obj):\n return (json.dumps(obj,sort_keys=True,ensure_ascii=False,separators=(\",\",\":\"))+\"\\n\").encode(\"utf-8\")\ndef write_new(path,data):\n with path.open(\"xb\") as f: f.write(data)\ndef bounded(response,limit):\n out=bytearray()\n while True:\n  b=response.read(min(1024*1024,limit+1-len(out)))\n  if not b: break\n  out.extend(b);need(len(out)<=limit,\"HTTP_RESPONSE_TOO_LARGE\")\n return bytes(out)\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n def redirect_request(self,req,fp,code,msg,headers,newurl): return None\n\nclass Transport:\n def __init__(self,token,output):\n  self.token=token;self.output=output;self.last_post=0.0\n  self.opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),\n    urllib.request.HTTPSHandler(context=ssl.create_default_context()))\n def api(self,path,method=\"GET\",body=None):\n  need(not path.startswith(\"/\") and \"://\" not in path and \"?\" not in path,\"API_PATH\")\n  allowed_get = (path in (\"actions/artifacts/\"+str(ORIGINAL[\"artifact_id\"]),\n                         \"actions/runs/\"+str(ORIGINAL[\"run_id\"]))\n                 or re.fullmatch(r\"git/blobs/[0-9a-f]{40}\",path) is not None)\n  need((method==\"GET\" and allowed_get) or (method==\"POST\" and path==\"git/blobs\"),\"API_METHOD_SCOPE\")\n  headers={\"Accept\":\"application/vnd.github+json\",\"Authorization\":\"Bearer \"+self.token,\n    \"X-GitHub-Api-Version\":\"2022-11-28\",\"User-Agent\":\"p196-native57-data-only-custody\"}\n  if body is not None: headers[\"Content-Type\"]=\"application/json\"\n  req=urllib.request.Request(API+path,data=body,headers=headers,method=method)\n  with self.opener.open(req,timeout=60) as response:\n   need(response.status in ((201,) if method==\"POST\" else (200,)),\"API_STATUS\")\n   raw=bounded(response,MAX_API)\n  return raw,parse(raw)\n def download(self,destination):\n  path=\"actions/artifacts/\"+str(ORIGINAL[\"artifact_id\"])+\"/zip\"\n  req=urllib.request.Request(API+path,headers={\"Accept\":\"application/vnd.github+json\",\n    \"Authorization\":\"Bearer \"+self.token,\"X-GitHub-Api-Version\":\"2022-11-28\",\n    \"User-Agent\":\"p196-native57-data-only-custody\"},method=\"GET\")\n  try:\n   response=self.opener.open(req,timeout=60)\n  except urllib.error.HTTPError as e:\n   need(e.code==302,\"ARTIFACT_REDIRECT_STATUS\")\n   location=e.headers.get(\"Location\",\"\");e.close()\n  else:\n   response.close();raise CustodyError(\"EXPECTED_SIGNED_REDIRECT\")\n  u=urllib.parse.urlsplit(location);host=(u.hostname or \"\").lower()\n  allowed=any(host.endswith(suffix) for suffix in\n    (\".blob.core.windows.net\",\".actions.githubusercontent.com\",\".s3.amazonaws.com\"))\n  need(u.scheme==\"https\" and not u.username and not u.password and\n       u.port in (None,443) and not u.fragment and bool(u.query) and allowed,\"SIGNED_LOCATION_HOST\")\n  # A distinct request carries no Authorization, Cookie, API headers, or proxies.\n  request=urllib.request.Request(location,headers={\"User-Agent\":\"p196-native57-data-only-download\"},method=\"GET\")\n  del location,u\n  count=0;digest=hashlib.sha256()\n  with self.opener.open(request,timeout=60) as response, destination.open(\"xb\") as f:\n   need(response.status==200,\"SIGNED_DOWNLOAD_STATUS\")\n   length=response.headers.get(\"Content-Length\")\n   if length is not None: need(int(length)==ORIGINAL[\"artifact_bytes\"],\"DOWNLOAD_HEADER_SIZE\")\n   while True:\n    b=response.read(1024*1024)\n    if not b: break\n    count+=len(b);need(count<=ORIGINAL[\"artifact_bytes\"],\"DOWNLOAD_SIZE_LIMIT\")\n    digest.update(b);f.write(b)\n  need(count==ORIGINAL[\"artifact_bytes\"] and digest.hexdigest()==ORIGINAL[\"artifact_sha256\"],\n       \"ORIGINAL_ARTIFACT_BYTES_DIGEST\")\n def journal(self,item):\n  with (self.output/\"PUBLISH_JOURNAL.jsonl\").open(\"ab\") as f: f.write(encoded_json(item))\n def publish(self,data,role,return_readback=False):\n  p=pin(data);self.journal({\"status\":\"INTENT\",\"role\":role,\"pin\":p})\n  wait=0.5-(time.monotonic()-self.last_post)\n  if wait>0: time.sleep(wait)\n  self.last_post=time.monotonic()\n  body=json.dumps({\"encoding\":\"base64\",\"content\":base64.b64encode(data).decode(\"ascii\")},\n                  separators=(\",\",\":\")).encode(\"utf-8\")\n  _,created=self.api(\"git/blobs\",\"POST\",body)\n  need(created.get(\"sha\")==p[\"git_blob\"],\"BLOB_CREATE_IDENTITY\")\n  _,got=self.api(\"git/blobs/\"+p[\"git_blob\"])\n  need(got.get(\"sha\")==p[\"git_blob\"] and got.get(\"size\")==len(data)\n       and got.get(\"encoding\")==\"base64\",\"BLOB_READBACK_HEADER\")\n  recovered=base64.b64decode(\"\".join(got[\"content\"].split()),validate=True)\n  need(recovered==data and pin(recovered)==p,\"BLOB_FULL_READBACK\")\n  self.journal({\"status\":\"FULL_READBACK\",\"role\":role,\"pin\":p})\n  return (p,recovered) if return_readback else p\n\ndef zip_inventory(z):\n infos=z.infolist();need(len(infos)<=MAX_ENTRIES,\"ZIP_ENTRY_COUNT\")\n out={};total=0\n for item in infos:\n  n=item.filename\n  need(n==item.orig_filename and \"\\0\" not in n and \"\\\\\" not in n and \":\" not in n,\"ZIP_NAME_ENCODING\")\n  core=n[:-1] if item.is_dir() else n\n  need(bool(core) and not core.startswith(\"/\") and\n       all(p not in (\"\",\".\",\"..\") for p in core.split(\"/\")),\"ZIP_UNSAFE_PATH\")\n  need(n not in out and not (item.flag_bits&1),\"ZIP_DUPLICATE_OR_ENCRYPTED\")\n  mode=(item.external_attr>>16)&0xffff;kind=stat.S_IFMT(mode)\n  need(kind in (0,stat.S_IFREG,stat.S_IFDIR),\"ZIP_NONREGULAR_ENTRY\")\n  need((not item.is_dir() or kind in (0,stat.S_IFDIR)) and\n       (item.is_dir() or kind in (0,stat.S_IFREG)),\"ZIP_ENTRY_KIND\")\n  need(0<=item.file_size<=MAX_EXPANDED and item.compress_size>=0,\"ZIP_MEMBER_SIZE\")\n  total+=item.file_size;need(total<=MAX_EXPANDED,\"ZIP_EXPANSION_LIMIT\")\n  out[n]=item\n return out\ndef read_member(z,item,limit):\n need(not item.is_dir() and item.file_size<=limit,\"ZIP_SELECTED_SIZE\")\n with z.open(item,\"r\") as f:\n  raw=bounded(f,limit)\n need(len(raw)==item.file_size,\"ZIP_SELECTED_LENGTH\")\n return raw\ndef copy_member(z,item,path,limit):\n need(not item.is_dir() and item.file_size<=limit,\"ZIP_INNER_SIZE\")\n count=0\n with z.open(item,\"r\") as f,path.open(\"xb\") as out:\n  while True:\n   b=f.read(1024*1024)\n   if not b: break\n   count+=len(b);need(count<=limit,\"ZIP_INNER_LIMIT\");out.write(b)\n need(count==item.file_size,\"ZIP_INNER_LENGTH\")\ndef member_pin(z,item,capture=False):\n h1=hashlib.sha1(b\"blob \"+str(item.file_size).encode()+b\"\\0\");h2=hashlib.sha256()\n parts=[];count=0\n with z.open(item,\"r\") as f:\n  while True:\n   b=f.read(1024*1024)\n   if not b: break\n   count+=len(b);need(count<=item.file_size,\"INNER_MEMBER_LIMIT\")\n   h1.update(b);h2.update(b)\n   if capture: parts.append(b)\n need(count==item.file_size,\"INNER_MEMBER_LENGTH\")\n return {\"git_blob\":h1.hexdigest(),\"bytes\":count,\"sha256\":h2.hexdigest()},b\"\".join(parts) if capture else None\ndef text_selected(name):\n return (name.startswith(\"cases/\") and not name.endswith(\".olean\")) or name in (\n   \"evidence/RESULT.json\",\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\")\ndef validate_original(inner_path,export):\n need(set(export)=={\"schema\",\"archive\",\"filename\",\"members\"} and\n      export[\"schema\"]==\"root197-native57-complete-export-v1\" and\n      export[\"filename\"]==INNER_NAME and valid_pin(export[\"archive\"]),\"ORIGINAL_EXPORT_SCHEMA\")\n need(file_pin(inner_path)==export[\"archive\"],\"ORIGINAL_INNER_ARCHIVE_PIN\")\n expected={}\n need(isinstance(export[\"members\"],list) and len(export[\"members\"])<=MAX_ENTRIES,\"EXPORT_MEMBER_COUNT\")\n for row in export[\"members\"]:\n  need(isinstance(row,dict) and set(row)=={\"path\",\"pin\"} and\n       isinstance(row[\"path\"],str) and valid_pin(row[\"pin\"]),\"EXPORT_MEMBER_RECORD\")\n  need(row[\"path\"] not in expected,\"EXPORT_DUPLICATE_MEMBER\")\n  expected[row[\"path\"]]=row[\"pin\"]\n need(list(expected)==sorted(expected),\"EXPORT_ORIGINAL_SORT_ORDER\")\n must=(\"controls/CONTROL.json\",\"controls/report.py\",\"evidence/RESULT.json\",\n       \"evidence/DEPENDENCY_GRAPH_VALIDATED.json\")\n need(all(p in expected for p in must),\"MISSING_ORIGINAL_KEY_MEMBER\")\n records=[];key_bytes={};text_total=0\n with zipfile.ZipFile(inner_path,\"r\") as z:\n  infos=zip_inventory(z)\n  need(list(infos)==list(expected) and all(not i.is_dir() for i in infos.values()),\"COMPLETE_INNER_MEMBER_JOIN\")\n  for name,item in infos.items():\n   chosen=text_selected(name)\n   if chosen:\n    text_total+=item.file_size;need(text_total<=MAX_TEXT_TOTAL,\"TEXT_BUNDLE_LIMIT\")\n   actual,data=member_pin(z,item,chosen or name in must)\n   need(actual==expected[name],\"ORIGINAL_MEMBER_PIN\")\n   if name in must: key_bytes[name]=data\n   if chosen:\n    text=data.decode(\"utf-8\")\n    need(text.encode(\"utf-8\")==data,\"ORIGINAL_TEXT_ROUNDTRIP\")\n    records.append({\"path\":name,\"pin\":actual,\"text\":text})\n need(pin(key_bytes[\"controls/CONTROL.json\"])==CONTROL_PIN,\"ORIGINAL_CONTROL_PIN\")\n need(pin(key_bytes[\"controls/report.py\"])==REPORT_PIN,\"ORIGINAL_REPORTER_PIN\")\n result=parse(key_bytes[\"evidence/RESULT.json\"])\n graph=parse(key_bytes[\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\"])\n need(result.get(\"head\")==ORIGINAL[\"head\"] and result.get(\"run_id\")==ORIGINAL[\"run_id\"]\n      and result.get(\"run_attempt\")==1 and result.get(\"control\")==CONTROL_PIN,\"ORIGINAL_RESULT_IDENTITY\")\n need(result.get(\"dependency_graph\")==pin(key_bytes[\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\"])\n      and graph.get(\"control\")==CONTROL_PIN\n      and graph.get(\"schema\")==\"root197-native57-dependency-graph-v1\"\n      and graph.get(\"status\")==\"EXACT_DIRECT_IMPORTS_TOPOLOGICAL_NO_CASE_ENTRY\",\"ORIGINAL_GRAPH_IDENTITY\")\n return records,text_total,{n:pin(b) for n,b in key_bytes.items()}\ndef publish_chunks(transport,path,label):\n chunks=[];total_chars=0;decoded=0\n with path.open(\"rb\") as f:\n  while True:\n   block=f.read(CHUNK_BYTES)\n   if not block: break\n   encoded=base64.b64encode(block)\n   need(len(encoded)<=CHUNK_CHARS and len(encoded)%4==0,\"BASE64_CHUNK_SIZE\")\n   need(base64.b64decode(encoded,validate=True)==block,\"BASE64_CHUNK_ROUNDTRIP\")\n   p=transport.publish(encoded,label+\"-\"+str(len(chunks)))\n   chunks.append({\"index\":len(chunks),\"pin\":p,\"base64_characters\":len(encoded),\n                  \"decoded_bytes\":len(block),\"decoded_sha256\":hashlib.sha256(block).hexdigest()})\n   total_chars+=len(encoded);decoded+=len(block)\n original=file_pin(path)\n need(decoded==original[\"bytes\"],\"CHUNK_WHOLE_LENGTH\")\n return {\"encoding\":\"concatenated-standard-base64-ASCII-no-newlines\",\n         \"original\":original,\"chunk_characters_max\":CHUNK_CHARS,\n         \"base64_characters\":total_chars,\"decoded_bytes\":decoded,\"chunks\":chunks}\n\ndef main():\n ap=argparse.ArgumentParser()\n ap.add_argument(\"--output-dir\",required=True)\n args=ap.parse_args()\n need(os.environ.get(\"GITHUB_REPOSITORY\")==REPO,\"RECOVERY_REPOSITORY\")\n need(os.environ.get(\"GITHUB_RUN_ATTEMPT\")==\"1\",\"RECOVERY_ATTEMPT\")\n head=os.environ.get(\"GITHUB_SHA\",\"\");run=os.environ.get(\"GITHUB_RUN_ID\",\"\")\n need(re.fullmatch(r\"[0-9a-f]{40}\",head) is not None and run.isdigit() and int(run)>0,\"RECOVERY_IDENTITY\")\n need(head!=ORIGINAL[\"head\"] and int(run)!=ORIGINAL[\"run_id\"],\"DISTINCT_RECOVERY_RUN\")\n token=os.environ.get(\"P196_RECOVERY_TOKEN\",\"\")\n need(bool(token) and \"\\r\" not in token and \"\\n\" not in token,\"RECOVERY_TOKEN\")\n output=Path(args.output_dir).absolute()\n need(not output.exists() and not output.is_symlink(),\"FRESH_OUTPUT_DIRECTORY\")\n output.mkdir(parents=True,exist_ok=False)\n provenance={\"repository\":REPO,\"head\":head,\"run_id\":int(run),\"run_attempt\":1,\n             \"source\":file_pin(Path(__file__).resolve()),\"mode\":\"DATA_ONLY_ORIGINAL_BYTES\"}\n write_new(output/\"RECOVERY_CONTEXT.json\",encoded_json(provenance))\n t=Transport(token,output)\n artifact_raw,artifact=t.api(\"actions/artifacts/\"+str(ORIGINAL[\"artifact_id\"]))\n run_raw,original_run=t.api(\"actions/runs/\"+str(ORIGINAL[\"run_id\"]))\n need(artifact.get(\"id\")==ORIGINAL[\"artifact_id\"] and artifact.get(\"name\")==ORIGINAL[\"artifact_name\"]\n      and artifact.get(\"size_in_bytes\")==ORIGINAL[\"artifact_bytes\"] and artifact.get(\"expired\") is False,\n      \"ARTIFACT_METADATA_IDENTITY\")\n need(artifact.get(\"digest\")==\"sha256:\"+ORIGINAL[\"artifact_sha256\"],\"ARTIFACT_METADATA_DIGEST\")\n wr=artifact.get(\"workflow_run\",{})\n need(wr.get(\"id\")==ORIGINAL[\"run_id\"] and wr.get(\"head_sha\")==ORIGINAL[\"head\"],\"ARTIFACT_RUN_HEAD\")\n expiry=artifact.get(\"expires_at\")\n need(isinstance(expiry,str),\"ARTIFACT_EXPIRY\")\n dt=datetime.datetime.fromisoformat(expiry.replace(\"Z\",\"+00:00\"))\n need(dt.tzinfo is not None and dt>datetime.datetime.now(datetime.timezone.utc),\"ARTIFACT_EXPIRED\")\n need(original_run.get(\"id\")==ORIGINAL[\"run_id\"] and original_run.get(\"head_sha\")==ORIGINAL[\"head\"]\n      and original_run.get(\"run_attempt\")==1 and original_run.get(\"status\")==\"completed\"\n      and original_run.get(\"conclusion\")==ORIGINAL[\"conclusion\"]\n      and original_run.get(\"repository\",{}).get(\"full_name\")==REPO,\"ORIGINAL_COMPLETED_RUN\")\n write_new(output/\"ORIGINAL_ARTIFACT_API.json\",artifact_raw)\n write_new(output/\"ORIGINAL_RUN_API.json\",run_raw)\n outer=output/\"ORIGINAL_OUTER_ARTIFACT.zip\"\n t.download(outer)\n outer_pin=file_pin(outer)\n need(outer_pin[\"bytes\"]==ORIGINAL[\"artifact_bytes\"] and\n      outer_pin[\"sha256\"]==ORIGINAL[\"artifact_sha256\"],\"OUTER_PIN\")\n inner=output/INNER_NAME\n with zipfile.ZipFile(outer,\"r\") as z:\n  infos=zip_inventory(z)\n  suffix=\"exports/\"+INNER_NAME\n  candidates=[n for n,i in infos.items() if not i.is_dir() and (n==suffix or n.endswith(\"/\"+suffix))]\n  need(len(candidates)==1,\"UNIQUE_ORIGINAL_INNER_ZIP\")\n  inner_member=candidates[0];prefix=inner_member[:-len(suffix)]\n  export_member=prefix+\"exports/EXPORT.json\"\n  all_exports=[n for n,i in infos.items() if not i.is_dir() and\n               (n==\"exports/EXPORT.json\" or n.endswith(\"/exports/EXPORT.json\"))]\n  need(all_exports==[export_member],\"UNIQUE_MATCHING_ORIGINAL_EXPORT\")\n  export_raw=read_member(z,infos[export_member],MAX_JSON)\n  export=parse(export_raw)\n  copy_member(z,infos[inner_member],inner,MAX_INNER)\n  outer_inventory=[{\"path\":n,\"bytes\":i.file_size,\"compressed_bytes\":i.compress_size,\n                    \"crc32\":i.CRC,\"directory\":i.is_dir()} for n,i in infos.items()]\n write_new(output/\"EXPORT.json\",export_raw)\n records,text_total,key_pins=validate_original(inner,export)\n bundle=output/\"ORIGINAL_TEXT_BUNDLE.json\"\n bundle_header={\"schema\":\"root197-native57-original-text-bundle-v1\",\"original\":ORIGINAL,\n                \"original_inner_archive\":export[\"archive\"],\"original_export\":pin(export_raw),\n                \"records\":records}\n with bundle.open(\"x\",encoding=\"utf-8\",newline=\"\\n\") as f:\n  json.dump(bundle_header,f,sort_keys=True,ensure_ascii=False,separators=(\",\",\":\"));f.write(\"\\n\")\n # Publish the whole original binary ZIP, then chunk its fresh Git readback.\n original_inner=inner.read_bytes()\n need(pin(original_inner)==export[\"archive\"],\"WHOLE_ARCHIVE_PREPUBLICATION_PIN\")\n whole_pin,fresh_inner=t.publish(original_inner,\"whole-original-inner-zip\",True)\n need(whole_pin==export[\"archive\"] and pin(fresh_inner)==export[\"archive\"]\n      and fresh_inner==original_inner,\"WHOLE_ARCHIVE_FRESH_READBACK\")\n fresh_path=output/\"GIT_READBACK_Original_NewCases.zip\"\n write_new(fresh_path,fresh_inner)\n whole_receipt={\"published\":whole_pin,\"fresh_readback\":pin(fresh_inner),\n                \"identical_original_bytes\":True,\"chunks_from_fresh_git_readback\":True}\n write_new(output/\"WHOLE_ARCHIVE_READBACK.json\",encoded_json(whole_receipt))\n del original_inner,fresh_inner\n zip_chunks=publish_chunks(t,fresh_path,\"original-inner-zip-base64\")\n export_published=t.publish(export_raw,\"original-EXPORT-json\")\n text_chunks=publish_chunks(t,bundle,\"original-text-bundle-base64\")\n index={\n  \"schema\":\"root197-native57-data-only-publication-index-v1\",\n  \"status\":\"EXACT_ORIGINAL_ARCHIVE_AND_TEXT_BYTES_PUBLISHED\",\n  \"original\":ORIGINAL,\"recovery\":provenance,\"outer_artifact_pin\":outer_pin,\n  \"api_receipts\":[{\"role\":\"original_artifact\",\"pin\":pin(artifact_raw),\"text\":artifact_raw.decode(\"utf-8\")},\n                  {\"role\":\"original_run\",\"pin\":pin(run_raw),\"text\":run_raw.decode(\"utf-8\")}],\n  \"outer_members\":outer_inventory,\n  \"original_inner_member\":inner_member,\"original_export_member\":export_member,\n  \"original_export_pin\":export_published,\"original_inner_archive\":export[\"archive\"],\n  \"whole_archive_git_publication_readback\":whole_receipt,\n  \"verified_original_members\":export[\"members\"],\n  \"key_original_members\":key_pins,\n  \"original_control\":CONTROL_PIN,\"original_reporter\":REPORT_PIN,\n  \"text_selection\":\"All original cases/* non-.olean members plus original evidence/RESULT.json and evidence/DEPENDENCY_GRAPH_VALIDATED.json\",\n  \"text_records\":len(records),\"original_text_bytes\":text_total,\n  \"inner_zip_base64\":zip_chunks,\"text_bundle_base64\":text_chunks,\n  \"all_members_verified\":True,\"all_published_blobs_full_readback\":True,\n  \"proof_acceptance_qualified\":False,\"provider_admissions\":[],\n  \"artifact_bytes_executed\":False,\"artifact_paths_extracted\":False,\n  \"git_ref_or_commit_mutations\":0,\"budget_mutations\":0\n }\n index_raw=encoded_json(index)\n need(len(index_raw)<=MAX_JSON,\"INDEX_SIZE_LIMIT\")\n write_new(output/\"INDEX.json\",index_raw)\n index_pin=t.publish(index_raw,\"INDEX-json\")\n publication={\n  \"schema\":\"root197-native57-data-only-publication-v1\",\"status\":index[\"status\"],\n  \"original_artifact_id\":ORIGINAL[\"artifact_id\"],\"original_run_id\":ORIGINAL[\"run_id\"],\n  \"original_head\":ORIGINAL[\"head\"],\"outer_artifact_pin\":outer_pin,\n  \"original_inner_archive\":export[\"archive\"],\"original_export_pin\":export_published,\n  \"whole_archive_git_publication_readback\":whole_receipt,\n  \"index_pin\":index_pin,\"zip_chunks\":len(zip_chunks[\"chunks\"]),\n  \"text_chunks\":len(text_chunks[\"chunks\"]),\"text_records\":len(records),\n  \"inner_members\":len(export[\"members\"]),\"recovery\":provenance,\n  \"proof_acceptance_qualified\":False,\"budget_mutations\":0\n }\n small=encoded_json(publication);need(len(small)<10000,\"PUBLICATION_SIZE_LIMIT\")\n write_new(output/\"PUBLICATION.json\",small)\n print(\"ROOT197_NATIVE57_DATA_ONLY_PUBLICATION \"+small.decode(\"utf-8\").strip(),flush=True)\n\nif __name__==\"__main__\":\n try:\n  main()\n except Exception as error:\n  code=str(error) if isinstance(error,CustodyError) else \"UNEXPECTED_\"+type(error).__name__\n  # Never print exception messages, signed URLs, request headers, or credentials.\n  print(\"ROOT197_NATIVE57_DATA_ONLY_ERROR \"+json.dumps({\"status\":\"FAILED_DATA_ONLY\",\n        \"code\":code,\"proof_acceptance_qualified\":False},separators=(\",\",\":\")),flush=True)\n  raise SystemExit(1)\n",
+  "full_contract": "{\n  \"schema\": \"p196.root197.native57.data_only_transporter.contract.v1\",\n  \"status\": \"HELD_ROOT_WORKFLOW_BINDING_REQUIRED\",\n  \"source\": {\n    \"git_blob\": \"0096a1215304679e44345def043d0145c646baa0\",\n    \"bytes\": 20626,\n    \"sha256\": \"868a8c712785658a15172ceb7b0dcd4e58cb341cc7c3231de1dee27b7d917848\"\n  },\n  \"command\": [\n    \"python3\",\n    \"-I\",\n    \"-B\",\n    \"recover.py\",\n    \"--output-dir\",\n    \"FRESH_EVIDENCE_DIRECTORY\"\n  ],\n  \"environment\": {\n    \"credential\": \"P196_RECOVERY_TOKEN\",\n    \"required_provenance\": [\n      \"GITHUB_REPOSITORY\",\n      \"GITHUB_SHA\",\n      \"GITHUB_RUN_ID\",\n      \"GITHUB_RUN_ATTEMPT\"\n    ],\n    \"attempt\": 1,\n    \"repository\": \"taco-jpg/p196-algorithm\",\n    \"token_never_logged\": true\n  },\n  \"original\": {\n    \"artifact_id\": 18336471567,\n    \"artifact_name\": \"root197-compact-math-original57-52980327039-attempt-1\",\n    \"artifact_bytes\": 77253237,\n    \"artifact_sha256\": \"9d094209be0a1f0b9b2e92ad0131508b9a6b866eeaf7506d1a5293a6d9c431bc\",\n    \"run_id\": 52980327039,\n    \"run_attempt\": 1,\n    \"head\": \"d68e259709aeecbb7a403d12a00f3fc10eb1a22d\",\n    \"run_status\": \"completed\",\n    \"conclusion\": \"failure\",\n    \"control\": {\n      \"git_blob\": \"09ea7dfd9ff7377c3539e465e2537e47ace34dc9\",\n      \"bytes\": 348055,\n      \"sha256\": \"f75631ee2d10f13d9c2ffa7477b5af7605f527b31b515256a86dfeb3bdd2ec1d\"\n    },\n    \"reporter\": {\n      \"git_blob\": \"fd1d5d37a03f785cecd2d60e38dcd26e0db23099\",\n      \"bytes\": 2787,\n      \"sha256\": \"309bfb1be9a020dc1a2f65a5d8649a553a291f771a008ac152e83a9c09f8f72b\"\n    }\n  },\n  \"outputs\": {\n    \"small_receipt\": \"PUBLICATION.json\",\n    \"index\": \"INDEX.json\",\n    \"original_export\": \"EXPORT.json\",\n    \"original_inner_zip\": \"Root197_Native57_Original_NewCases.zip\",\n    \"original_outer_zip\": \"ORIGINAL_OUTER_ARTIFACT.zip\",\n    \"text_bundle\": \"ORIGINAL_TEXT_BUNDLE.json\",\n    \"journal\": \"PUBLISH_JOURNAL.jsonl\",\n    \"api_receipts\": [\n      \"ORIGINAL_ARTIFACT_API.json\",\n      \"ORIGINAL_RUN_API.json\"\n    ],\n    \"context\": \"RECOVERY_CONTEXT.json\",\n    \"stdout_prefix\": \"ROOT197_NATIVE57_DATA_ONLY_PUBLICATION \",\n    \"stdout_max_bytes\": 10000,\n    \"fresh_git_readback_zip\": \"GIT_READBACK_Original_NewCases.zip\",\n    \"whole_archive_readback\": \"WHOLE_ARCHIVE_READBACK.json\"\n  },\n  \"publication\": {\n    \"only\": [\n      \"Whole exact original inner ZIP as one binary Git blob, with fresh full-byte Git readback\",\n      \"ASCII base64 chunk blobs for exact original inner ZIP\",\n      \"ASCII base64 chunk blobs for deterministic original-text bundle\",\n      \"Exact original EXPORT.json blob\",\n      \"INDEX.json blob\"\n    ],\n    \"maximum_chunk_characters\": 1000000,\n    \"raw_bytes_per_full_chunk\": 750000,\n    \"full_readback_every_blob\": true,\n    \"individual_original_records_published_by\": \"Root after exact bundle reconstruction\",\n    \"automatic_workflow_retry\": false,\n    \"zip_chunk_source\": \"Fresh Git readback bytes after exact equality to original inner ZIP\"\n  },\n  \"root_owned_held\": {\n    \"activation\": false,\n    \"parent\": null,\n    \"workflow\": null,\n    \"control\": null,\n    \"reservation\": null,\n    \"actual_recovery_run\": null,\n    \"job_limits\": null,\n    \"cleanup\": null,\n    \"original_inner_pin\": null,\n    \"original_export_pin\": null,\n    \"actual_text_count\": null,\n    \"actual_chunk_counts\": null,\n    \"index_pin\": null\n  },\n  \"entry_requirements\": [\n    \"Root exact ACTIVATE-only parent/control/workflow gate before script\",\n    \"Root existing exclusive accounting; no new allowance\",\n    \"Root owned-head cleanup after evidence upload\",\n    \"Output directory must not exist before this script\",\n    \"contents:write is used only for ordinary git/blobs; actions:read for the exact artifact/run\"\n  ],\n  \"reconstruction\": [\n    \"Read INDEX using its published pin; verify raw bytes.\",\n    \"The whole original inner ZIP is already an ordinary Git blob; INDEX carries its fresh full-readback receipt. ZIP text chunks originate from those fresh returned bytes.\",\n    \"Fetch every indexed chunk, verify each text blob pin, index order, character bound, decoded length/hash.\",\n    \"Concatenate standard-base64 ASCII chunks in order; decode to the exact original ZIP or deterministic text-bundle bytes; verify the indexed whole pin.\",\n    \"Verify every UTF8 text record by re-encoding its text exactly and matching its original member pin. Compare complete selected paths to original EXPORT.\",\n    \"The ZIP bytes recover all original members including objects. No object is admitted or executed by this transporter.\"\n  ],\n  \"nonclaims\": [\n    \"No native acceptance\",\n    \"No provider admission\",\n    \"No compiler/solver/encoder/map/renderer call\",\n    \"No artifact import/execution\",\n    \"No ref/commit mutation\",\n    \"No budget mutation\"\n  ]\n}\n",
+  "baseline": {
+    "git_blob": "b45791039f7e2555761634767e9e743a4d3b2131",
+    "bytes": 19745,
+    "sha256": "8650b5630e95b2ac1b7c77147f963546b264995f93e8dfb8deaa245472e77181"
+  },
+  "original_reporter": {
+    "text": "from pathlib import Path\nimport argparse, base64, hashlib, json, zipfile\ndef pin(b):\n return {\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest(),\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"--root\",required=True);a=ap.parse_args();root=Path(a.root).resolve()\n c=json.loads((root/\"controls/CONTROL.json\").read_bytes());chosen={}\n def add(p):\n  if p.is_file() and not p.is_symlink():chosen[p.relative_to(root).as_posix()]=p.read_bytes()\n for p in (root/\"controls\").rglob(\"*\"):add(p)\n for p in (root/\"accepted-provider-imports\").rglob(\"*\"):add(p)\n for p in (root/\"evidence\").rglob(\"*\"):\n  if p.suffix in (\".json\",\".commit\") and \"heartbeat\" not in p.name:add(p)\n for x in c[\"cases\"]:\n  case=root/\"cases\"/x[\"id\"]\n  for sub in (\"sources\",\"audits\",\"evidence\"):\n   for p in (case/sub).rglob(\"*\"):\n    if \"heartbeat\" not in p.name:add(p)\n  add(case/\"CASE.json\");add(case/\"objects\"/(x[\"module\"]+\".olean\"))\n out=root/\"exports\";out.mkdir(exist_ok=True);archive=out/\"Root197_Native57_Original_NewCases.zip\"\n assert not archive.exists()\n with zipfile.ZipFile(archive,\"w\",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:\n  for name,b in sorted(chosen.items()):\n   i=zipfile.ZipInfo(name,(1980,1,1,0,0,0));i.create_system=3;i.external_attr=0o100644<<16;i.compress_type=zipfile.ZIP_DEFLATED\n   z.writestr(i,b,compresslevel=9)\n raw=archive.read_bytes();meta={\"schema\":\"root197-native57-complete-export-v1\",\"archive\":pin(raw),\"filename\":archive.name,\"members\":[{\"path\":n,\"pin\":pin(b)} for n,b in sorted(chosen.items())]}\n (out/\"EXPORT.json\").write_text(json.dumps(meta,indent=2,sort_keys=True)+\"\\n\")\n text_files=[(n,b) for n,b in sorted(chosen.items()) if (n.startswith(\"cases/\") and not n.endswith(\".olean\")) or n in (\"evidence/RESULT.json\",\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\")]\n for name,b in text_files:\n  if len(b)>4000000:raise RuntimeError(\"Complete text export too large; original artifact retained\")\n  encoded=base64.b64encode(b).decode();parts=[encoded[i:i+30000] for i in range(0,len(encoded),30000)] or [\"\"]\n  print(\"ROOT197_NATIVE57_TEXT_META \"+json.dumps({\"path\":name,\"pin\":pin(b),\"chunks\":len(parts)},separators=(\",\",\":\")),flush=True)\n  for i,s in enumerate(parts):print(\"ROOT197_NATIVE57_TEXT_CHUNK \"+name+\" \"+str(i)+\" \"+s,flush=True)\n encoded=base64.b64encode(raw).decode();parts=[encoded[i:i+30000] for i in range(0,len(encoded),30000)]\n print(\"ROOT197_NATIVE57_EXPORT_METADATA \"+json.dumps({**meta,\"chunks\":len(parts)},separators=(\",\",\":\")),flush=True)\n for i,s in enumerate(parts):print(\"ROOT197_NATIVE57_EXPORT_CHUNK \"+str(i)+\" \"+s,flush=True)\n print(\"ROOT197_NATIVE57_EXPORT_COMPLETE \"+json.dumps(meta[\"archive\"],separators=(\",\",\":\")),flush=True)\nif __name__==\"__main__\":main()\n",
+    "pin": {
+      "git_blob": "fd1d5d37a03f785cecd2d60e38dcd26e0db23099",
+      "bytes": 2787,
+      "sha256": "309bfb1be9a020dc1a2f65a5d8649a553a291f771a008ac152e83a9c09f8f72b"
+    }
+  },
+  "original_control": {
+    "git_blob": "09ea7dfd9ff7377c3539e465e2537e47ace34dc9",
+    "bytes": 348055,
+    "sha256": "f75631ee2d10f13d9c2ffa7477b5af7605f527b31b515256a86dfeb3bdd2ec1d"
+  },
+  "original_artifact": {
+    "artifact_id": 18336471567,
+    "artifact_name": "root197-compact-math-original57-52980327039-attempt-1",
+    "artifact_bytes": 77253237,
+    "artifact_sha256": "9d094209be0a1f0b9b2e92ad0131508b9a6b866eeaf7506d1a5293a6d9c431bc",
+    "run_id": 52980327039,
+    "run_attempt": 1,
+    "head": "d68e259709aeecbb7a403d12a00f3fc10eb1a22d",
+    "run_status": "completed",
+    "conclusion": "failure",
+    "control": {
+      "git_blob": "09ea7dfd9ff7377c3539e465e2537e47ace34dc9",
+      "bytes": 348055,
+      "sha256": "f75631ee2d10f13d9c2ffa7477b5af7605f527b31b515256a86dfeb3bdd2ec1d"
+    },
+    "reporter": {
+      "git_blob": "fd1d5d37a03f785cecd2d60e38dcd26e0db23099",
+      "bytes": 2787,
+      "sha256": "309bfb1be9a020dc1a2f65a5d8649a553a291f771a008ac152e83a9c09f8f72b"
+    }
+  },
+  "exact_inverse": [
+    {
+      "region": 1,
+      "forward_occurrences": 1,
+      "before_pin": {
+        "git_blob": "8c1ec440435cfc75a872ff33781fca89280684e1",
+        "bytes": 22,
+        "sha256": "028552e93fe95d04fe08f22e335ae68f08e8a5654e2cd1db16ca29c1e5a51a89"
+      },
+      "after_pin": {
+        "git_blob": "affdda7a36fb6252975889f26e63d213e5fd8f0d",
+        "bytes": 23,
+        "sha256": "fa145560c9d3fa0aaaa54177b27a27ac1fb534357d2ecae02af8a3d6a9b8d75a"
+      },
+      "before": "MAX_API = 64*1024*1024",
+      "after": "MAX_API = 192*1024*1024",
+      "reverse_occurrences": 1
+    },
+    {
+      "region": 2,
+      "forward_occurrences": 1,
+      "before_pin": {
+        "git_blob": "fc45322f76e48c62efd215b2d1b5608a26cc1133",
+        "bytes": 26,
+        "sha256": "608f6227eee272d9b56dc1fe0874d8a93f3813335408a7e52af12e8d08fc4385"
+      },
+      "after_pin": {
+        "git_blob": "627cac27a9f4b39d55ce834300e63ccc42c4c695",
+        "bytes": 21,
+        "sha256": "4fabd0fb6e267df4347c98e3e1ac745e2344f2ae6e3b67577f1c6565facd7cc9"
+      },
+      "before": "MAX_INNER = 1024*1024*1024",
+      "after": "MAX_INNER = 100000000",
+      "reverse_occurrences": 1
+    },
+    {
+      "region": 3,
+      "forward_occurrences": 1,
+      "before_pin": {
+        "git_blob": "ed5e52f00e007acd85122e6117b6bbbb4e599b14",
+        "bytes": 29,
+        "sha256": "913cfedf56e95135922afb342d030919703e409a32ead178059d7b68e567b416"
+      },
+      "after_pin": {
+        "git_blob": "de2fe0e200815ab66273d7613fd83e7f0c0e3360",
+        "bytes": 51,
+        "sha256": "a721140303c8505f7bcab98e1852c229c8f34cd22cecba1c0e7563f82e527088"
+      },
+      "before": " def publish(self,data,role):",
+      "after": " def publish(self,data,role,return_readback=False):",
+      "reverse_occurrences": 1
+    },
+    {
+      "region": 4,
+      "forward_occurrences": 1,
+      "before_pin": {
+        "git_blob": "f8a40f4b58ace61fa9323855b29dff435127f613",
+        "bytes": 29,
+        "sha256": "7d8f6afe320d58d28d172bdad215da42eacc75930fc13ae3cc120a8f4ab5b44d"
+      },
+      "after_pin": {
+        "git_blob": "8ab2326c40a96f177ca5d3a5d74da9a3ee039f94",
+        "bytes": 67,
+        "sha256": "799f31677d626cd85b342422f39aed586aef9339029bd9793214c7b2af0196af"
+      },
+      "before": "  return p\n\ndef zip_inventory",
+      "after": "  return (p,recovered) if return_readback else p\n\ndef zip_inventory",
+      "reverse_occurrences": 1
+    },
+    {
+      "region": 5,
+      "forward_occurrences": 1,
+      "before_pin": {
+        "git_blob": "11a37b92888378432998e1106851aed0941a96ee",
+        "bytes": 138,
+        "sha256": "8195e392e9b91eac705e249d4ca810e28794b8017f85ee660dd4ce21e7947978"
+      },
+      "after_pin": {
+        "git_blob": "4d018ca001d1babbdc9f2e13f32af350908b2891",
+        "bytes": 847,
+        "sha256": "345abf3d35b5cb7c0119a4f6c46e9f4424697ef08848ebf8ce4b721b23f696b2"
+      },
+      "before": " # Preserve the complete original archive before publishing the text copy.\n zip_chunks=publish_chunks(t,inner,\"original-inner-zip-base64\")",
+      "after": " # Publish the whole original binary ZIP, then chunk its fresh Git readback.\n original_inner=inner.read_bytes()\n need(pin(original_inner)==export[\"archive\"],\"WHOLE_ARCHIVE_PREPUBLICATION_PIN\")\n whole_pin,fresh_inner=t.publish(original_inner,\"whole-original-inner-zip\",True)\n need(whole_pin==export[\"archive\"] and pin(fresh_inner)==export[\"archive\"]\n      and fresh_inner==original_inner,\"WHOLE_ARCHIVE_FRESH_READBACK\")\n fresh_path=output/\"GIT_READBACK_Original_NewCases.zip\"\n write_new(fresh_path,fresh_inner)\n whole_receipt={\"published\":whole_pin,\"fresh_readback\":pin(fresh_inner),\n                \"identical_original_bytes\":True,\"chunks_from_fresh_git_readback\":True}\n write_new(output/\"WHOLE_ARCHIVE_READBACK.json\",encoded_json(whole_receipt))\n del original_inner,fresh_inner\n zip_chunks=publish_chunks(t,fresh_path,\"original-inner-zip-base64\")",
+      "reverse_occurrences": 1
+    },
+    {
+      "region": 6,
+      "forward_occurrences": 1,
+      "before_pin": {
+        "git_blob": "c3b6c709e3eb12d98c5eb7d31b49d01b7a414f5b",
+        "bytes": 84,
+        "sha256": "7eff80935f14b88a0b57bd5f20ee46dd5be8bda95808ede561219844c458d5c4"
+      },
+      "after_pin": {
+        "git_blob": "ff25764cf60dbaa74add5c373f41f7afc87b3a73",
+        "bytes": 142,
+        "sha256": "bc92d254f94f26b3e76b31928db6ce6571d40dbf90ae52c1e08836176da3148b"
+      },
+      "before": "  \"original_export_pin\":export_published,\"original_inner_archive\":export[\"archive\"],",
+      "after": "  \"original_export_pin\":export_published,\"original_inner_archive\":export[\"archive\"],\n  \"whole_archive_git_publication_readback\":whole_receipt,",
+      "reverse_occurrences": 1
+    },
+    {
+      "region": 7,
+      "forward_occurrences": 1,
+      "before_pin": {
+        "git_blob": "16f42ee246120e128f96968c3a5f4d304c8c4b98",
+        "bytes": 109,
+        "sha256": "4da08d33e550f64c668abeb186bd4f17b2dd44743f56bcda82310ea6046f4aab"
+      },
+      "after_pin": {
+        "git_blob": "dd9b956522b477d2ae6f2e2e382f9ba7a86958be",
+        "bytes": 167,
+        "sha256": "c70966c08bc3d735aa26b7c412b2ef84173f01598d5d4b318d878bafe54fafcf"
+      },
+      "before": "  \"original_inner_archive\":export[\"archive\"],\"original_export_pin\":export_published,\n  \"index_pin\":index_pin,",
+      "after": "  \"original_inner_archive\":export[\"archive\"],\"original_export_pin\":export_published,\n  \"whole_archive_git_publication_readback\":whole_receipt,\n  \"index_pin\":index_pin,",
+      "reverse_occurrences": 1
+    }
+  ],
+  "static_identity_checks": [
+    {
+      "role": "exact API origin",
+      "text": "API = \"https://api.github.com/repos/\" + REPO + \"/\"",
+      "pin": {
+        "git_blob": "77a30ebc54a153f781cd7dbad3b432dc57053bcd",
+        "bytes": 50,
+        "sha256": "05060baaf110667772a983c336f424c36ddddb849a64d661351a1c17b3772370"
+      },
+      "present": true
+    },
+    {
+      "role": "proxy disabled",
+      "text": "urllib.request.ProxyHandler({})",
+      "pin": {
+        "git_blob": "a9293b2b97ba22af9753a78180b58584a86ea94d",
+        "bytes": 31,
+        "sha256": "ea4d3df99415b3cc34e59e24e685b0fa525c46ac4337f609be0750bdc6abb319"
+      },
+      "present": true
+    },
+    {
+      "role": "redirect disabled",
+      "text": "def redirect_request(self,req,fp,code,msg,headers,newurl): return None",
+      "pin": {
+        "git_blob": "065367e101802d4f8df2a9eac3f1af7b81a289f9",
+        "bytes": 70,
+        "sha256": "c9626005bac351fed608b7af381fad9a402438912ca3a1d52dc88268701af510"
+      },
+      "present": true
+    },
+    {
+      "role": "only POST path",
+      "text": "method==\"POST\" and path==\"git/blobs\"",
+      "pin": {
+        "git_blob": "10f4776296a87a718f7e700de53234406cc858f5",
+        "bytes": 36,
+        "sha256": "a57bd039928651f83161145e4f2199e37d6e625f59773f804b529e8206b23ef4"
+      },
+      "present": true
+    },
+    {
+      "role": "signed credential-free request",
+      "text": "request=urllib.request.Request(location,headers={\"User-Agent\":\"p196-native57-data-only-download\"},method=\"GET\")",
+      "pin": {
+        "git_blob": "65a034e190183c20c555b5d251d806f26561d739",
+        "bytes": 111,
+        "sha256": "7bc6f0b0f36c576bc4d834b404c4e3c0a29df7ec9944646562c010b24ca49bfb"
+      },
+      "present": true
+    },
+    {
+      "role": "all-member order",
+      "text": "list(infos)==list(expected) and all(not i.is_dir() for i in infos.values())",
+      "pin": {
+        "git_blob": "4a500598389b539e93703c0a2e096e4f8162454e",
+        "bytes": 75,
+        "sha256": "a462ff58757a364bd488a0cff0b7d5d058589e5ed5ffdf23b5fdb0fd70774d38"
+      },
+      "present": true
+    },
+    {
+      "role": "whole Git readback",
+      "text": "whole_pin,fresh_inner=t.publish(original_inner,\"whole-original-inner-zip\",True)",
+      "pin": {
+        "git_blob": "7d757da09c4283d34346f3086e69c1a3dc129fd0",
+        "bytes": 79,
+        "sha256": "6729a8ecef8fd782d22c4cb93cde1bea70790f9fa94022ca6f7910ef96529308"
+      },
+      "present": true
+    },
+    {
+      "role": "ZIP chunks fresh source",
+      "text": "zip_chunks=publish_chunks(t,fresh_path,\"original-inner-zip-base64\")",
+      "pin": {
+        "git_blob": "5384e852514da470dd63f0bb03f7d92e14e85b76",
+        "bytes": 67,
+        "sha256": "11a6e21513fcb3b1e41adca5a04c1d54cfbdcf39676de3aa2c5133663f84301b"
+      },
+      "present": true
+    },
+    {
+      "role": "no acceptance",
+      "text": "\"proof_acceptance_qualified\":False,\"provider_admissions\":[]",
+      "pin": {
+        "git_blob": "cfad5253d996caf10fa74e5e4e47d13c09901e79",
+        "bytes": 59,
+        "sha256": "564905de59d4981d7c46771848d629d5d879548c238d9effa359302ddb7163f6"
+      },
+      "present": true
+    },
+    {
+      "role": "error fixed messages",
+      "text": "code=str(error) if isinstance(error,CustodyError) else \"UNEXPECTED_\"+type(error).__name__",
+      "pin": {
+        "git_blob": "26adbef7961cd031e3e3764dc8b16d91b4f5294e",
+        "bytes": 89,
+        "sha256": "fbab3535f2ee1080f8586b4b82731c98afb8ebabb3c8e530bbef526ce95a3b95"
+      },
+      "present": true
+    }
+  ],
+  "source_functions": [
+    {
+      "indent": 0,
+      "name": "need",
+      "header": "def need(value, code):"
+    },
+    {
+      "indent": 0,
+      "name": "pin",
+      "header": "def pin(data):"
+    },
+    {
+      "indent": 0,
+      "name": "file_pin",
+      "header": "def file_pin(path):"
+    },
+    {
+      "indent": 0,
+      "name": "valid_pin",
+      "header": "def valid_pin(p):"
+    },
+    {
+      "indent": 0,
+      "name": "unique_pairs",
+      "header": "def unique_pairs(pairs):"
+    },
+    {
+      "indent": 0,
+      "name": "parse",
+      "header": "def parse(data):"
+    },
+    {
+      "indent": 0,
+      "name": "encoded_json",
+      "header": "def encoded_json(obj):"
+    },
+    {
+      "indent": 0,
+      "name": "write_new",
+      "header": "def write_new(path,data):"
+    },
+    {
+      "indent": 0,
+      "name": "bounded",
+      "header": "def bounded(response,limit):"
+    },
+    {
+      "indent": 1,
+      "name": "redirect_request",
+      "header": "def redirect_request(self,req,fp,code,msg,headers,newurl): return None"
+    },
+    {
+      "indent": 1,
+      "name": "__init__",
+      "header": "def __init__(self,token,output):"
+    },
+    {
+      "indent": 1,
+      "name": "api",
+      "header": "def api(self,path,method=\"GET\",body=None):"
+    },
+    {
+      "indent": 1,
+      "name": "download",
+      "header": "def download(self,destination):"
+    },
+    {
+      "indent": 1,
+      "name": "journal",
+      "header": "def journal(self,item):"
+    },
+    {
+      "indent": 1,
+      "name": "publish",
+      "header": "def publish(self,data,role,return_readback=False):"
+    },
+    {
+      "indent": 0,
+      "name": "zip_inventory",
+      "header": "def zip_inventory(z):"
+    },
+    {
+      "indent": 0,
+      "name": "read_member",
+      "header": "def read_member(z,item,limit):"
+    },
+    {
+      "indent": 0,
+      "name": "copy_member",
+      "header": "def copy_member(z,item,path,limit):"
+    },
+    {
+      "indent": 0,
+      "name": "member_pin",
+      "header": "def member_pin(z,item,capture=False):"
+    },
+    {
+      "indent": 0,
+      "name": "text_selected",
+      "header": "def text_selected(name):"
+    },
+    {
+      "indent": 0,
+      "name": "validate_original",
+      "header": "def validate_original(inner_path,export):"
+    },
+    {
+      "indent": 0,
+      "name": "publish_chunks",
+      "header": "def publish_chunks(transport,path,label):"
+    },
+    {
+      "indent": 0,
+      "name": "main",
+      "header": "def main():"
+    }
+  ],
+  "custody_order": {
+    "metadata": 13838,
+    "download": 15216,
+    "original_validation": 16340,
+    "whole_publication": 17012,
+    "fresh_bytes_check": 17173,
+    "zip_chunks": 17598,
+    "export_publication": 17667,
+    "text_chunks": 17730,
+    "index_publication": 19272,
+    "success_print": 20096
+  },
+  "execution_scan": {
+    "no_execution_or_extract_api": true,
+    "imports": [
+      "import argparse, base64, datetime, hashlib, json, os, re, ssl, stat, sys, time",
+      "import urllib.error, urllib.parse, urllib.request, zipfile",
+      "from pathlib import Path"
+    ]
+  },
+  "reporter_protocol_join": {
+    "schema": "root197-native57-complete-export-v1",
+    "inner_filename": "Root197_Native57_Original_NewCases.zip",
+    "exact_export_fields": [
+      "schema",
+      "archive",
+      "filename",
+      "members"
+    ],
+    "complete_member_set": "All original sorted uncompressed member pins",
+    "text_selection": "(name.startswith(\"cases/\") and not name.endswith(\".olean\")) or name in (\"evidence/RESULT.json\",\"evidence/DEPENDENCY_GRAPH_VALIDATED.json\")",
+    "original_bytes_changed": false
+  },
+  "original_gate": {
+    "source": {
+      "git_blob": "1c4745233edddf85a27d5daf4f6a3a3e0f4ca8f9",
+      "bytes": 15074,
+      "sha256": "842f488366f68994d6a88ec5e799b353d531b918d2f98e4b044010ee5b9b5509"
+    },
+    "closed_peer": "84431566b8ed4981d0a55f947a1169d7ea275107",
+    "verified_output_fields": [
+      "head",
+      "run_id",
+      "run_attempt",
+      "control",
+      "dependency_graph"
+    ],
+    "graph_status": "EXACT_DIRECT_IMPORTS_TOPOLOGICAL_NO_CASE_ENTRY"
+  },
+  "checks": [
+    {
+      "id": "01",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Selected source, contract, and complete author match the ordinary-readback Git blob, byte count, and SHA256 pins."
+    },
+    {
+      "id": "02",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The author's full source and full contract are byte-identical to the separately fetched selected blobs."
+    },
+    {
+      "id": "03",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The historical b457 source was independently fetched and matches the full baseline retained in the author."
+    },
+    {
+      "id": "04",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The original fd1 reporter was independently fetched and matches the retained complete protocol supplier."
+    },
+    {
+      "id": "05",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "All seven whole-ZIP additions apply uniquely and reconstruct0096 exactly; reversing them reconstructs b457 exactly."
+    },
+    {
+      "id": "06",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The repository and API origin are fixed to taco-jpg/p196-algorithm on api.github.com."
+    },
+    {
+      "id": "07",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The original artifact ID, name, byte size, digest, run, head, attempt, and failed completed conclusion are explicit constants."
+    },
+    {
+      "id": "08",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Artifact metadata must match every selected identity field, workflow_run ID/head, and unexpired timestamp."
+    },
+    {
+      "id": "09",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The exact original run endpoint must report the selected repository, head, run, attempt1, completed status, and failure conclusion."
+    },
+    {
+      "id": "10",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The signed download is requested only from the selected original artifact's zip endpoint."
+    },
+    {
+      "id": "11",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The authenticated opener disables automatic redirects and environment proxy use."
+    },
+    {
+      "id": "12",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The signed redirect requires HTTPS, an allowed dotted hostname suffix, no URL credentials, port443 or default, no fragment, and a query."
+    },
+    {
+      "id": "13",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The signed request is newly constructed with User-Agent only; Authorization, Cookie, and API headers are not forwarded."
+    },
+    {
+      "id": "14",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "A further signed-host redirect cannot be followed automatically by the NoRedirect opener."
+    },
+    {
+      "id": "15",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The downloaded outer bytes are streamed with an exact size ceiling and final SHA256 match to the pinned original artifact."
+    },
+    {
+      "id": "16",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The outer artifact is pinned again from the complete saved file before inventory use."
+    },
+    {
+      "id": "17",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "ZIP member names reject absolute/traversal/empty path segments, NUL, backslash, colon, duplicate names, and encrypted members."
+    },
+    {
+      "id": "18",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "ZIP member types reject symlinks and other nonregular entries and check file/directory consistency."
+    },
+    {
+      "id": "19",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Entry count, individual sizes, total expanded sizes, selected text total, API responses, and inner ZIP size all have explicit fail-closed bounds."
+    },
+    {
+      "id": "20",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Archive members are never extracted by their paths; only fixed local custody filenames receive selected raw bytes."
+    },
+    {
+      "id": "21",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Exactly one inner ZIP and one matching original EXPORT are selected under a common artifact prefix."
+    },
+    {
+      "id": "22",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Original EXPORT bytes are retained unchanged, with exact schema, filename, four fields, pin record keys, and sorted member order."
+    },
+    {
+      "id": "23",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The complete inner ZIP is pinned against the original EXPORT before any publication."
+    },
+    {
+      "id": "24",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The entire inner member directory and order must equal the original EXPORT, and every member is a regular file."
+    },
+    {
+      "id": "25",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Every original member is read to EOF and checked against its complete Git/SHA256/byte pin; ZipFile also checks its CRC while reading."
+    },
+    {
+      "id": "26",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Original CONTROL.json and report.py bytes must match the exact selected original supplier pins."
+    },
+    {
+      "id": "27",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Original RESULT head/run/attempt/control and its dependency-graph pin are joined to the original graph's control/schema/status."
+    },
+    {
+      "id": "28",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The RESULT and graph field names match the already reviewed original Native57 gate source; no case acceptance is inferred."
+    },
+    {
+      "id": "29",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Text selection is literal to the original reporter: all cases non-.olean members plus original RESULT and dependency graph."
+    },
+    {
+      "id": "30",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Selected text uses strict UTF8 decoding and exact roundtrip; no lossy decode or invented record is permitted."
+    },
+    {
+      "id": "31",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The deterministic text bundle retains every selected original path, pin, and complete text."
+    },
+    {
+      "id": "32",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "The whole exact inner ZIP is POSTed as one ordinary binary Git blob before ZIP chunk publication."
+    },
+    {
+      "id": "33",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "That whole ZIP receives a fresh GET, exact header checks, full-byte equality, and all three pin checks."
+    },
+    {
+      "id": "34",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "ZIP chunks originate from the fresh returned bytes saved under a fixed local filename."
+    },
+    {
+      "id": "35",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Every full raw chunk is750000 bytes, divisible by3; base64 chunks are at most1000000 ASCII characters with no newlines."
+    },
+    {
+      "id": "36",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Every chunk has ordered index, encoded pin, decoded byte count, and decoded SHA256; the total decoded length equals the complete input file length."
+    },
+    {
+      "id": "37",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Every published blob is freshly read back and checked before FULL_READBACK is journaled."
+    },
+    {
+      "id": "38",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Remote mutations are limited to POST git/blobs; authenticated GET scope is limited to original artifact/run metadata and content-addressed blobs."
+    },
+    {
+      "id": "39",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "No subprocess, eval, exec, compiler, solver, renderer, import of artifact code, or ZIP extract API occurs in the selected source."
+    },
+    {
+      "id": "40",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Output creation requires a fresh directory, and local custody writes use exclusive creation where appropriate."
+    },
+    {
+      "id": "41",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Publication INTENT and completed full-readback records remain in a local journal if a later step fails."
+    },
+    {
+      "id": "42",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "No successful small PUBLICATION is printed until whole ZIP, ZIP chunks, original EXPORT, text chunks, and INDEX have all passed publication/readback."
+    },
+    {
+      "id": "43",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "Failure output contains only fixed custody codes or exception class names, excluding exception messages, headers, tokens, and signed URLs."
+    },
+    {
+      "id": "44",
+      "result": "CLOSED_SOURCE_ONLY",
+      "evidence": "CLI/environment contract is unchanged; Root retains exact source/workflow/authority/current-ledger/cleanup binding and sole execution ownership."
+    }
+  ],
+  "findings": [
+    "No blocking source/API defect was identified in the selected0096 transporter or103953 contract.",
+    "This receipt covers static source and custody logic only; it does not establish that the original artifact has been retrieved by this lane.",
+    "The exact original artifact is bound at77,253,237 bytes and SHA2569d094209be0a1f0b9b2e92ad0131508b9a6b866eeaf7506d1a5293a6d9c431bc.",
+    "Authenticated API and credential-free signed-download requests remain separate; no redirect receives the repository token.",
+    "All original inner members, including objects, are preserved by the whole ZIP and its exact member manifest; no object is admitted or executed.",
+    "The full original binary ZIP publication and fresh readback precede ZIP chunk publication; chunks are derived from the returned bytes.",
+    "The complete original text bundle has deterministic encoding and preserves raw text through each original member pin.",
+    "The only remote writes are ordinary Git blob creations. Ref, commit, workflow, approval, and budget mutations are absent.",
+    "The original reporter is a read-only protocol supplier and is never invoked by the transporter.",
+    "Capacity ceilings and per-request timeouts are source guards, not measured original inner sizes, network performance, or guaranteed completion.",
+    "If any custody or publication check fails, no successful PUBLICATION is produced; Root's workflow must retain local originals, API receipts, and partial journal through its evidence path.",
+    "Native57 admissions, Root's current allowance, and final DATA_ONLY activation remain outside this source peer and require original evidence and Root-owned binding."
+  ],
+  "authority": {
+    "source_execution": false,
+    "artifact_retrieval_by_reviewer": false,
+    "root_workflow_binding_required": true,
+    "activation": null,
+    "parent": null,
+    "current_budget": null,
+    "cleanup": null
+  },
+  "no_execution": {
+    "archive": 0,
+    "cache": 0,
+    "original_reporter": 0,
+    "downloaded_artifact_code": 0,
+    "compiler": 0,
+    "proof_replay": 0,
+    "solver": 0,
+    "map": 0,
+    "ref_or_workflow": 0
+  },
+  "publication_note": "Only this completed source-peer JSON is authorized for ordinary git/blobs publication by this review lane."
+}
