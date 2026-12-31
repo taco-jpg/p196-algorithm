@@ -1,0 +1,464 @@
+{
+  "P196_resolved": false,
+  "builder_full_source": "from pathlib import Path\nimport copy,hashlib,json,re,sys\nR=Path('/workspace/scratch/ffba608bf883');sys.path.insert(0,str(R/'verification'))\nfrom run_fresh_std import ident,jsonraw,stripped,ALLOWED\nOUT=R/'publication/root358';OUT.mkdir(parents=True,exist_ok=True)\nPARENT_COMMIT='8cf739d738c0b67fd57bf82fccc649118dc5d7f8'\nPARENT_TREE='50a7dacb02dfddd7a99f162ac3e47d658bfe60cc'\nPREFIX='research/checkpoints/ffba-left-tail-verified52/root358-eight-compiled-dependencies-20261223'\nparent=json.loads((R/'publication/root357/STATE.json').read_text())\noldinv=json.loads((R/'publication/root357/metadata/source-inventory.json').read_text())\ncohort=json.loads((R/'verification/standalone358_COMPLETE.json').read_text())\nfiles={x['path']:copy.deepcopy(x) for x in parent['files']};uploads=[]\nfor f in files.values():f['inherited_from_commit']=PARENT_COMMIT\ndef add(local,path,published=False):\n p=Path(local);v={'path':path,**ident(p.read_bytes())};files[path]=v\n if not published:uploads.append({'local_path':str(p),**v})\n return v\ndef addjson(path,obj):\n p=OUT/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(jsonraw(obj));return add(p,path)\nselected={x['module']:copy.deepcopy(x) for x in oldinv['sources']}\nsuccess=[];revisions=[]\nfor s in cohort['selected_modules']:\n m=s['module'];old=copy.deepcopy(selected[m]);raw=Path(s['source_snapshot_path']).read_bytes()\n assert ident(raw)==s['source'] and ident(Path(s['object_path']).read_bytes())==s['object']\n attempt=next(x for x in cohort['all_attempts'] if x['receipt']==s['receipt'])\n result=attempt['result'];assert result['exit_code']==0 and result['axiom_audit']['passed']\n assert result['source_identity_before']==result['source_identity_after']==s['source']\n assert all(set(a['axioms_in_reported_order'])<=set(ALLOWED) for a in s['audit'])\n if old['identity']!=s['source']:\n  original=next(x for x in cohort['all_attempts'] if x['result']['source_identity_before']==old['identity'])\n  original_raw=(Path(original['run_dir'])/'source.lean').read_bytes()\n  assert ident(original_raw)==old['identity']\n  def header(t):\n   code=stripped(t);start=re.search(r'(?m)^theorem\\s+',code).start();end=code.index(':= by',start);return t[start:end]\n  assert header(original_raw.decode())==header(raw.decode())\n  assert re.findall(r'(?m)^#print axioms .*$',original_raw.decode())==re.findall(r'(?m)^#print axioms .*$',raw.decode())\n  add(Path(original['run_dir'])/'source.lean','history/root358/rejected-sources/'+old['identity']['git_blob']+'.lean',True)\n  revisions.append({'module':m,'original':old['identity'],'selected':s['source'],'public_statement_and_audit_byte_identical':True})\n selected[m].update({'identity':s['source'],'status':'LEAN_VERIFIED_STANDALONE_LOCAL_SCOPE','original_execution_receipt':s['receipt']})\n add(s['source_snapshot_path'],'source/'+m.replace('.','/')+'.lean',True)\n success.append({'module':m,'source':s['source'],'object':s['object'],'receipt':s['receipt'],'axiom_reports':s['audit'],'scope':'STANDALONE','seconds':s['elapsed_seconds']})\nfor a in cohort['all_attempts']:\n path=Path(a['run_dir'])/'RESTORABLE_RECEIPT.json';assert ident(path.read_bytes())==a['receipt']\n add(path,'verification/root358/scalar-attempts/'+a['result']['source_identity_before']['git_blob']+'.json',True)\nadd(R/'verification/standalone358_COMPLETE.json','verification/root358/five-scalar-cohort.json',True)\nproject=[]\nfor p in sorted((R/'verification/Project358/runs').glob('*/RESTORABLE_RECEIPT.json')):\n packet=json.loads(p.read_text());result=packet['result'];receipt=ident(p.read_bytes())\n add(p,'verification/root358/project-attempts/'+p.parent.name+'.json',True)\n if not result['status'].startswith('PASS'):continue\n m=result['module'];src=result['source_identity'];assert src==selected[m]['identity']\n assert result['source_identity_after']==src and result['exit_code']==0 and result['axiom_audit']['passed']\n assert ident(Path(result['object_path']).read_bytes())==result['object_identity']\n selected[m].update({'status':'LEAN_VERIFIED_PROJECT_LOCAL_SCOPE','original_execution_receipt':receipt})\n item={'module':m,'source':src,'object':result['object_identity'],'receipt':receipt,'axiom_reports':result['axiom_audit']['actual_ordered_reports'],'scope':'PROJECT','seconds':result['elapsed_seconds'],'invocation_number_for_exact_source':result['invocation_number_for_exact_source']}\n success.append(item);project.append(item)\nassert len(project)==3 and len(success)==8 and len(revisions)==4\nfor s in selected.values():\n for imp in s['imports']:\n  m=imp['module']\n  if m not in selected:continue\n  target=selected[m]\n  if imp.get('sha256')!=target['identity']['sha256']:\n   imp['prior_binding_before_root358']={k:imp[k] for k in ['bytes','sha256','git_blob','status'] if k in imp}\n  imp.update(target['identity']);imp['status']='SELECTED_LEAN_VERIFIED_SOURCE' if target['status'].startswith('LEAN_VERIFIED') else 'SELECTED_SOURCE_ONLY_NOT_COMPILED'\nsources=list(selected.values());verified=[s for s in sources if s['status'].startswith('LEAN_VERIFIED')]\nassert len(sources)==403 and sum(s['body_count'] for s in sources)==595\nassert len(verified)==13 and sum(s['body_count'] for s in verified)==20\ndelta=sum(s['selected']['bytes']-s['original']['bytes'] for s in revisions)\ninventory=copy.deepcopy(oldinv)\ninventory.update({'schema':'FFBA_ROOT358_SELECTED_SOURCE_INVENTORY_V1','parent_commit':PARENT_COMMIT,'status':'MIXED_STANDALONE_AND_PROJECT_LEAN_VERIFIED_WITH_SOURCE_ONLY_REMAINDER','sources':sources,'source_bytes':sum(s['identity']['bytes'] for s in sources),'new_modules':0,'new_bodies':0,'new_source_bytes':0,'revised_modules':4,'revised_bodies':4,'revised_source_byte_delta':delta,'verified_modules':13,'verified_bodies':20,'standalone_verified_modules':10,'standalone_verified_bodies':17,'project_verified_modules':3,'project_verified_bodies':3,'pending_modules':390,'pending_bodies':575,'new_actual_verified_modules':8,'new_actual_verified_bodies':8})\nassert inventory['source_bytes']==oldinv['source_bytes']+delta\nold=files['metadata/source-inventory.json'];files['history/root357/source-inventory.json']={**old,'path':'history/root357/source-inventory.json'}\ninvref=addjson('metadata/source-inventory.json',inventory)\nversions=addjson('metadata/root358-source-versions.json',{'schema':'FFBA_ROOT358_SOURCE_VERSIONS_V1','parent_commit':PARENT_COMMIT,'replacements':revisions,'all_public_statements_and_audits_byte_identical':True,'all_attempts':'verification/root358/five-scalar-cohort.json'})\nindex=addjson('verification/root358/RESULTS.json',{'schema':'FFBA_ROOT358_COMPILED_SOURCE_RESULTS_V1','selected_passes':success,'new_selected_verified_modules':8,'new_selected_verified_bodies':8,'scalar_unique_source_invocations':15,'scalar_rejected_versions':10,'project_process_invocations':4,'project_pre_elaboration_import_context_failures':1,'project_source_changes':0,'accepted_provider_builds_in_these_eight_results':0,'core958_unchanged':True,'P196_resolved':False})\nfor local,path,published in [\n ('publication/root357/FINAL_VERIFICATION.json','coordination/root357-final-publication-verification.json',True),\n ('coordination/Root358_global732.json','coordination/global-consumed732.json',True),\n ('coordination/Root358_project_reservation_readback.json','coordination/project-reservation.json',False),\n ('coordination/Root358_first_project_pass_readback.json','coordination/three-project-pass-comment.json',False),\n ('coordination/Root358_dependency_build_scope_readback.json','coordination/separate-dependency-build-scope.json',False),\n ('verification/ProviderHydration/HYDRATION_CUSTODY_ROOT357_266.json','verification/root358/copied-original-provider-custody266.json',True),\n ('verification/ProviderHydration/FINAL_NINE_OBJECTS_REQUIRED.json','verification/root358/nine-missing-original-objects.json',True),\n ('verification/ProviderHydration/NATIVE700_CONNECTOR_ACQUISITION_FAILURE.json','verification/root358/native700-connector-transfer-failure.json',False)]:add(R/local,path,published)\nadd(R/'publication/root357/STATE.json','history/root357/STATE.json',True)\nsummary={'selected_modules':403,'selected_bodies':595,'verified_modules':13,'verified_bodies':20,'new_verified_modules':8,'new_verified_bodies':8,'pending_modules':390,'pending_bodies':575,'new_modules':0,'proof_revisions':4,'source_byte_delta':delta,'accepted958_original_pairs_copied':266,'fixed209_original_pairs_copied':200}\nreview=addjson('reviews/root358/root-integration.json',{'schema':'FFBA_ROOT358_ROOT_INTEGRATION_V1','parent_commit':PARENT_COMMIT,'summary':summary,'results':index,'source_revisions':versions,'public_headers_and_audits_exact':True,'all_selected_objects_read_back':True,'all_success_audits_clean':True,'accepted958_unchanged':True,'ordinary_proof_checking_scope':'Actual Lean4.19 compilation and named axiom audits. No new official same-object checker replay is claimed.','separate_dependency_build_scope':'Only missing exact accepted sources may be rebuilt in the distinct recorded local context. These are restoration, not new theorem credit or replacement historical artifacts.','P196_resolved':False})\nreadme='''# Root358 \u2014 eight additional selected proofs compiled\n\nFive standalone arithmetic dependencies \u548c three project alignment lemmas now compile in official Lean4.19.0. Four arithmetic proof repairs preserve their complete original statements \u548c audit directives. The phase39/41/43 alignment sources are unchanged; they preserve the arbitrary complete suffix \u548c the correct reflected carry.\n\nSelected scope:403 modules /595 audited bodies. Actual verified scope:13 modules /20 bodies, comprising10 standalone modules /17 bodies \u548c3 project modules /3 bodies. The remaining390 modules /575 bodies are source-only. These counts do not include accepted dependency restoration as new mathematical results.\n\nAll15 standalone source invocations, including10 failed versions, are preserved. The first phase39 process failed before elaboration because an empty P196 namespace shadowed the copied provider path. A separately recorded context correction copied the same nine exact accepted objects into one namespace root; the unchanged source then compiled. The other two project sources passed their first invocations.\n\nEach success retains complete source text, original stdout/stderr, the actual named axiom report, source/object hashes \u548c a restorable compiled object. Accepted core958 remains unchanged. Existing caches supplied266 original source/object pairs; the fixed209 dependency closure still lacks9 original objects. Failed archive transport led to a separately announced LOCAL_DEPENDENCY_BUILD for those missing exact accepted sources, with zero new theorem credit \u548c explicit provenance.\n\nP196, actual196 entry, unrestricted First228 \u548c physical closure remain open. The original88992 UNKNOWN/no-reentry hold is unchanged. Native05 remains closed before Lean; Native737 remains unentered. B537 retains h29/B9. The C16 source continuation is reserved separately for independent review.\n'''\np=OUT/'README.md';p.write_text(readme);add(p,'README.md')\nstate=copy.deepcopy(parent)\nstate.update({'schema':'p196-ffba-root358-state-v1','checkpoint':358,'prefix':PREFIX,'parent_commit':PARENT_COMMIT,'parent_tree':PARENT_TREE,'parent_state':ident((R/'publication/root357/STATE.json').read_bytes()),'root_author':review,'source_versions':versions})\nstate['source_scope']={'modules':403,'bodies':595,'audit_directives':595,'bytes':inventory['source_bytes'],'compiled':13,'compiled_modules':13,'compiled_bodies':20,'pending_modules':390,'pending_bodies':575,'inherited_modules':403,'new_modules':0,'new_bodies_net':0,'revised_modules':4,'modified_proof_bodies':4,'inventory':'metadata/source-inventory.json','status':inventory['status']}\nstate['host_recovery']={'status':'OFFICIAL_LEAN_4_19_FUNCTIONAL','runtime_commit':'6caaee842e94','new_selected_passes':8,'result_index':index,'accepted_original_pairs_installed':266,'fixed209_original_pairs_installed':200,'separate_missing_dependency_build':'ANNOUNCED_ROOT_OWNED_NOT_INCLUDED_AS_NEW_MATHEMATICS'}\nstate['qualifications']=['Eight more selected proof modules have actual Lean compilation and clean named audits.','Four repaired proof bodies retain byte-identical public statements and audit directives.','403/595 selected;13/20 verified;390/575 remain pending.','Accepted core958 and all historical original outcomes remain immutable.','Distinct dependency reconstruction is not new theorem credit or original artifact recovery.','P196/entry/First228/physical closure remain open; original88992 remains UNKNOWN/no replacement.']\nstate['active_continuation']={'next_project_layer':{'owner':'root','status':'RESTORING_MISSING_ACCEPTED_DEPENDENCIES_THEN_COMPILE_SELECTED_BCD_CHAIN'},'C16':{'owner':'b581_residual','peer':'b537_residual','status':'TWO_SOURCE_PACKETS_SEALED_INDEPENDENT_PEER_ACTIVE_UNCOMPILED'},'D':{'owner':'b537_residual','status':'SAME_MAP_RESTRICTION_RESERVED_AFTER_C16_PEER'},'nine_exact_dependency_sources':{'owner':'environment_recovery','compiler_owner':'root','status':'EXACT_SOURCE_AND_ORIGINAL_AUDIT_RECOVERY_FOR_SEPARATE_LOCAL_BUILD'}}\nstate['parent_scope_review']={'commit':PARENT_COMMIT,'modules':403,'bodies':595,'files':1072,'verified_modules':5,'verified_bodies':12}\nstate['mathematical_content']['root358_actual_Lean_results']=success\nstate['coordination']['root358_project_comment_readback']='coordination/three-project-pass-comment.json'\nstate['coordination']['dependency_build_scope_readback']='coordination/separate-dependency-build-scope.json'\nstate['files']=list(files.values());state['publication_file_count']=len(files)+1\np=OUT/'STATE.json';p.write_bytes(jsonraw(state));state_ref=add(p,'STATE.json')\nmanifest={'schema':'FFBA_ROOT358_PUBLICATION_MANIFEST_V1','parent_commit':PARENT_COMMIT,'parent_tree':PARENT_TREE,'prefix':PREFIX,'state':state_ref,'summary':summary,'files':list(files.values()),'uploads':uploads}\n(OUT/'PUBLICATION_MANIFEST.json').write_bytes(jsonraw(manifest))\n(OUT/'TREE_ELEMENTS.json').write_bytes(jsonraw([{'path':f['path'],'mode':'100644','type':'blob','sha':f['git_blob']} for f in files.values()]))\nassert len(files)==len({f['path'] for f in files.values()})\nprint(json.dumps({'summary':summary,'state':state_ref,'files':len(files),'uploads':len(uploads)},indent=2))\n",
+  "builder_identity": {
+    "bytes": 14271,
+    "git_blob": "136040735ee1c7b5c1e1499d79fa89b0bc2578d9",
+    "sha256": "b327e12fd006d9ffdced1f7fadcf5f739b4c8c44568604c75922668373211254"
+  },
+  "commit": "ae073e59e75546a8fc0da7c40c4195106ac5e7a3",
+  "continuity_readback": {
+    "controls_checked": [
+      "id",
+      "team_id",
+      "title",
+      "schedule",
+      "timing_mode",
+      "display_schedule",
+      "is_enabled",
+      "schedule_status",
+      "thread_mode",
+      "conversation_id",
+      "is_self_owned_automation",
+      "default_timezone",
+      "environment_selection",
+      "environments"
+    ],
+    "controls_unchanged": true,
+    "foreign_prompt_chars": 149091,
+    "foreign_prompt_unchanged": true,
+    "id": "Automation_41c41b3c17908191be4bb7f3dd13b451",
+    "is_enabled": false,
+    "owned_line_after": "FFBA LEFT: Root358ae073e59e75546a8fc0da7c40c4195106ac5e7a3;STATEf7af2c9211bff1869dc8f6314e01d1165ce3c667.1109files;403modules/595bodies;13/20VERIFIED;390/575PENDING.8newPASS:5Std+3phase39/41/43project;all clean/restorable,4same-statement repairs;indexc480aa49.266exactoriginalpairs copied;fixed209=200,9missing.Original700 transfer failed.Separate LOCAL_DEPENDENCY_BUILD of missing exact accepted sources Root-owned;no new theorem credit/core958 change.88992UNKNOWN/NOreplacement;Native05CLOSED/0Lean;Native737UNENTERED.B537h29/B9,C16peer;B581C16contradiction;Envsource recovery.P196OPEN;506anchor8211901373.",
+    "owned_line_before": "FFBA LEFT: Root3578cf739d738c0b67fd57bf82fccc649118dc5d7f8;STATE65c6ec67a45b77d3827db0b8e10c6703443cbde6.1072files;403modules/595bodies;5/12StdVERIFIED;398/583PENDING.4new fcda/dc831/e58f/c122 PASS clean/restorable8226070383.6B/C/D source reviews CLOSED/UNCOMPILED;core958 unchanged.OfficialLean4.19 host works;95/209provider objects copied,114missing;no provider replay.5earlier Std originals assignedB537 forRoot358.88992UNKNOWN/NOreplacement;Native05CLOSED/0Lean;Native737UNENTERED/no3rd.B537h29/B9.C16sixth B581;DcouplingB537;cacheEnv.P196OPEN;506anchor8211901373.",
+    "owned_line_chars": 608
+  },
+  "directory_edge_readback": {
+    "edges": [
+      {
+        "component": "research",
+        "new_child": "d6a63b6311fbcf645ae73c0348e8a6b83d70b0a4",
+        "new_directory": "b6675af199b49ad7407e1845236e543122e5e3aa",
+        "old_child": "35aabcdedad8e755ce82c8079e5f2e956949a6c1",
+        "old_directory": "50a7dacb02dfddd7a99f162ac3e47d658bfe60cc",
+        "unrelated_entries_unchanged": true
+      },
+      {
+        "component": "checkpoints",
+        "new_child": "f0d8ddf583d70a8847b1e2cd937927baff97654d",
+        "new_directory": "d6a63b6311fbcf645ae73c0348e8a6b83d70b0a4",
+        "old_child": "d87c67d656f35ae1637040562afd8ba29af0e3cd",
+        "old_directory": "35aabcdedad8e755ce82c8079e5f2e956949a6c1",
+        "unrelated_entries_unchanged": true
+      },
+      {
+        "component": "ffba-left-tail-verified52",
+        "new_child": "85abae93f3278a2e07da384b377e52252565c4f7",
+        "new_directory": "f0d8ddf583d70a8847b1e2cd937927baff97654d",
+        "old_child": "c33c4e1fb6a18707b00d5bd14bf51e4b35926270",
+        "old_directory": "d87c67d656f35ae1637040562afd8ba29af0e3cd",
+        "unrelated_entries_unchanged": true
+      },
+      {
+        "component": "root358-eight-compiled-dependencies-20261223",
+        "new_child": "fc206325455bff0a38b13d1df7a4582fe0168d83",
+        "new_directory": "85abae93f3278a2e07da384b377e52252565c4f7",
+        "old_child": null,
+        "old_directory": "c33c4e1fb6a18707b00d5bd14bf51e4b35926270",
+        "unrelated_entries_unchanged": true
+      }
+    ],
+    "only_requested_subtree_added": true
+  },
+  "eight_complete_restorable_object_checks": [
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightZeroStatePositiveReverseScanScalar",
+      "object": {
+        "bytes": 272840,
+        "git_blob": "8666f20ce5f4ecdc6b56e0011c73ec873d328423",
+        "sha256": "0f3562918ee92a1010e261ef7a79c117177a10f2642e3a3c3f781c4e37549321"
+      },
+      "receipt": {
+        "bytes": 247170,
+        "git_blob": "0617ea4c5542dd1ab85af76c77e660c2825248b7",
+        "sha256": "b5994c54df08d98e933683c8a6231a4fcea3e88a64f97ed07ad63c486a1f5678"
+      },
+      "restored_object_byte_identical": true,
+      "source": {
+        "bytes": 1383,
+        "git_blob": "3d22f28a1a02ea3a90693a2451580b4931ec16a8",
+        "sha256": "dbc5783526da30febd3f6ff80119d417ca5a360b9914c24f3070ef7f56bdad49"
+      }
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB537ThirdSevenSevenHeadScalar",
+      "object": {
+        "bytes": 1497568,
+        "git_blob": "9500ef290f4d3755dd662bcfa3cbd0b1ed116230",
+        "sha256": "738e1be49891f4882dbe3a9a823d5c1d0f3a6c78ebc063109f811f841a4026ab"
+      },
+      "receipt": {
+        "bytes": 808728,
+        "git_blob": "d0c2bd0f5a0b19b3412513fd7181e4a5ff2fd885",
+        "sha256": "4005f892860502c949c4f0f46a0534d630771550f724ce6b3f084b255a24bdf6"
+      },
+      "restored_object_byte_identical": true,
+      "source": {
+        "bytes": 5686,
+        "git_blob": "7541a6a5ea476b04636bef55228ae1b13900907a",
+        "sha256": "b58bb299077abe7a24e344da92a56a6897c6a77c963fccfe480f79d2806ea91b"
+      }
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9PhaseTwentyEightCarryScalar",
+      "object": {
+        "bytes": 1327888,
+        "git_blob": "46db07abc3f58d087883fd3a9f6427720de94c83",
+        "sha256": "704d49af2509a3b7135d97929430af3924374f1f2a0b45aa76614b5556feebc0"
+      },
+      "receipt": {
+        "bytes": 723414,
+        "git_blob": "379441a8b8981736b11d2fcb240b38384e172579",
+        "sha256": "f33b51cfcaa2df7d176bcac47271a648b9870f1ce42d025c95602f9b3a183ddf"
+      },
+      "restored_object_byte_identical": true,
+      "source": {
+        "bytes": 3519,
+        "git_blob": "923073e51ed4e448a23fd2713b6e72892704688a",
+        "sha256": "77f76b8fbf7a3b3e9badc26590fc619feff3d40b82b0fb9c6ce2f85236a06336"
+      }
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB537ThirdEightSixHeadScalar",
+      "object": {
+        "bytes": 1548528,
+        "git_blob": "fc34b6bb1a0e8092ceffad11909d71d25812468b",
+        "sha256": "223326ea8330199022c89ec888f10ae56d8fa5cb57b36c876890abd5a47d3e46"
+      },
+      "receipt": {
+        "bytes": 834196,
+        "git_blob": "3586e70bba0e2e71d5b9f7294a61847850110dc1",
+        "sha256": "ce7ae2253d1a9e60cdd6585aafd3e4af800034a2209540245e55f5e42a117744"
+      },
+      "restored_object_byte_identical": true,
+      "source": {
+        "bytes": 5822,
+        "git_blob": "f5cb74df9dcd8a8ea87974a29608615e2624670b",
+        "sha256": "7278f4a2fa7f13ba446e1f11f5d461c58783321fdd6c0775beb0cf639fe20f12"
+      }
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SourceOnePositiveTailScalar",
+      "object": {
+        "bytes": 1462760,
+        "git_blob": "27a28985f77c3b380d9755a80d4fb01510b208f7",
+        "sha256": "13a38aee97366871a9c62e6a2dda1b1aeff27d561886b8f836359c011f725208"
+      },
+      "receipt": {
+        "bytes": 772623,
+        "git_blob": "b94c4106dcdda6f243830a737c50cab8aef70adf",
+        "sha256": "57ff9ec001a94febd68b733206db0880fcf70f9114b8df016ffdbdb6743e8fa1"
+      },
+      "restored_object_byte_identical": true,
+      "source": {
+        "bytes": 3966,
+        "git_blob": "6b78f902111fe70f7b93c616b9c643ad06042e37",
+        "sha256": "60dbb1df1556d8f76daec40c56db940748ab17355987f174c5a6d7abb50209b2"
+      }
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseThirtyNineAlignedImage",
+      "object": {
+        "bytes": 223320,
+        "git_blob": "c6b272d2c1e56fbf2535581b0bb77f568be6561e",
+        "sha256": "29628e47e21d5856aa566e31713dc9993771fb30e1e4580969a126b39972ab4c"
+      },
+      "receipt": {
+        "bytes": 145457,
+        "git_blob": "1144414ffdd3ee8157040f0b8520c322bb4a6de5",
+        "sha256": "672111f54921913381ed10c6f641f24e10f7a20a8f4e17d656d497df6198c9d4"
+      },
+      "restored_object_byte_identical": true,
+      "source": {
+        "bytes": 3734,
+        "git_blob": "ff35c7d2c857de1f0f5ddb3e38dab7a4e459763a",
+        "sha256": "2ee05b76915425c8081fb688f5b80bdb719bc9f240af7fc75c4c742ef7bb89ab"
+      }
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyOneAlignedImage",
+      "object": {
+        "bytes": 239624,
+        "git_blob": "3abe57d3d7b09af9ce17df02e207ba665833d376",
+        "sha256": "a7fb55328373dee4a4b879cafb78687331f4db29e7f55992a3babcef18c9ce5f"
+      },
+      "receipt": {
+        "bytes": 150820,
+        "git_blob": "8fdf5c3b168c9aba1cde055205e26b1c8a624876",
+        "sha256": "23559eb6889c66b75d2924f818ab5ca33d8b29b31f2e0e7751bb923ee68b29f1"
+      },
+      "restored_object_byte_identical": true,
+      "source": {
+        "bytes": 3672,
+        "git_blob": "ba2355fa9b4faeb254a96ab837fb876360507fe6",
+        "sha256": "89878d146e607eb90e1c213539e3597f70fe3a25fb824f79c7e6f269ac00f1d6"
+      }
+    },
+    {
+      "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenPhaseFortyThreeAlignedImage",
+      "object": {
+        "bytes": 196520,
+        "git_blob": "b7566293be98acf47c35ce59eb9cb85ee95ec902",
+        "sha256": "538a6c03b35c009cc2ecc01eb7565ee850370c2a6fce6cf5e2d5d92e58f51260"
+      },
+      "receipt": {
+        "bytes": 130606,
+        "git_blob": "10e3b54c4da4c3413dc6f848d7caba7e08de5887",
+        "sha256": "ec3bada4e720818071b577e001cc3b2633718b08c1cfb61c252b711574368afe"
+      },
+      "restored_object_byte_identical": true,
+      "source": {
+        "bytes": 2528,
+        "git_blob": "8826f081dc5f070636374d62a56e799cded8ceb6",
+        "sha256": "90a829e7c944840aa4f55904c008ec9231e8f87576ce470392d35ac51a786257"
+      }
+    }
+  ],
+  "parent_commit": "8cf739d738c0b67fd57bf82fccc649118dc5d7f8",
+  "refs_changed": false,
+  "root_anchor_readback": {
+    "all_eight_named_audit_leaves_exact": true,
+    "comment": {
+      "author_association": "COLLABORATOR",
+      "body": "## FFBA continuation\n\nContinuation of [FFBA #505](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8067853561), following the existing #506 handoff. Prior assignments \u548c original-run holds remain.\n\n<!-- FFBA_CURRENT_ADMISSION_BEGIN -->\n\n### FFBA Root358 \u2014 eight more selected proofs compiled\n\n[Root358 ae073e59](https://github.com/taco-jpg/p196-algorithm/commit/ae073e59e75546a8fc0da7c40c4195106ac5e7a3) preserves1109 exact files from sole parent Root357. STATEf7af2c9211bff1869dc8f6314e01d1165ce3c667; inventory670c308ead3ec6b266bd3d6ddb36764b026a526d; compiled-results indexc480aa49fd0b8d3989b4ac7fa15ed353e2b70d21. All subtree path/mode/blob pairs \u548c four directory-edge changes were read back; unrelated files \u548c refs are unchanged. Prior owned anchor is archived as29a781d7fe18960245d2332d074039803f82f886.\n\n**Actual new Lean results:** five existing arithmetic dependencies \u548c three exact project alignment lemmas now compile. All eight retain complete source, original logs, named axiom audit \u548c restorable object bytes. Four arithmetic proof repairs preserve byte-identical public statements/audit directives; all three project sources are unchanged.\n\n| Module suffix | Named theorem | Selected source / full receipt |\n| --- | --- | --- |\n| B537ThirdSevenSevenHeadScalar | `third_seven_seven_head_scalar` | 7541a6a5 / d0c2bd0f5a0b19b3412513fd7181e4a5ff2fd885 |\n| B537ThirdEightSixHeadScalar | `third_eight_six_head_scalar` | f5cb74df / 3586e70bba0e2e71d5b9f7294a61847850110dc1 |\n| ZeroStatePositiveReverseScanScalar | `positive_reverse_scan_head_le` | 3d22f28a / 0617ea4c5542dd1ab85af76c77e660c2825248b7 |\n| B581U9SourceOnePositiveTailScalar | `four_map_positive_tail_first_cells` | 6b78f902 / b94c4106dcdda6f243830a737c50cab8aef70adf |\n| B581U9PhaseTwentyEightCarryScalar | `phase28_four_port_carry_scalar` | 923073e5 / 379441a8b8981736b11d2fcb240b38384e172579 |\n| B581U9SevenPhaseThirtyNineAlignedImage | `phase39_five_prefix_aligned_image` | ff35c7d2 / 1144414ffdd3ee8157040f0b8520c322bb4a6de5 |\n| B581U9SevenPhaseFortyOneAlignedImage | `phase41_five_prefix_aligned_image` | ba2355fa / 8fdf5c3b168c9aba1cde055205e26b1c8a624876 |\n| B581U9SevenPhaseFortyThreeAlignedImage | `phase43_six_seven_nine_aligned_image` | 8826f081 / 10e3b54c4da4c3413dc6f848d7caba7e08de5887 |\n\nAll module names carry prefix `P196.UniformCapLeftTailDynamics.RootEight`. Scalar cohort58c6c2acaf495123a309ed425cadb156465ffced preserves15 unique source invocations, five PASS objects \u548c ten failed versions. The two B537 scalar audits use propext/Classical.choice/Quot.sound; the other six report only propext/Quot.sound. The initial phase39 process had a known import-loader context failure, preserved d6acc11356ff65db10954f709c28c218563f5d29; one corrected same-namespace context succeeded without editing its source. No UNKNOWN outcome was replaced.\n\n**Scope:** selected403 modules/595 audited bodies;13 modules/20 bodies are Lean-verified,390/575 remain source-only. This includes10 standalone modules/17 bodies \u548c3 project modules/3 bodies. Accepted958 is unchanged. The six Root357 B/C/D source modules retain their complete original guards/maps \u548c remain uncompiled; none is relabeled accepted by these dependencies.\n\n**Current mathematical work:** B581 sealed the C16 sixth-cell raw/original packets fc832db4/25be5350, preserving SAME R/P/J/S maps \u548c original conditional16. B537 independently peers them, then resumes the distinct D restriction with h29/B9 retained. A further C16 predecessor contradiction is preliminary until its exact source chain compiles.\n\n**Concrete build recovery:** existing saved caches supplied266 exact accepted958 source/object pairs, including200/209 of the fixed d0c closure. Full custodyb092baaf7eb6b309e30d340b2cb81e4b3dd7038e; final-nine manifestd148c8750a7e72c903013e137c4b25b16751ea3f. The original Native700 archive was located but transfer failed. Root now owns the separately documented LOCAL_DEPENDENCY_BUILD in [8237299835](https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8237299835): reuse unchanged accepted proof sources only where the binary is missing, preserve historical/core958/UNKNOWN evidence, record rebuilt provenance, \u548c give zero new theorem credit. Env prepares exact source/order/audit metadata; no duplicate invocation by other agents.\n\nOriginal88992/source7bdc85e remains UNKNOWN/no replacement; Native05 CLOSED/0Lean; Native737 UNENTERED. P196, actual196 entry, unrestricted First228 \u548c physical closure remain OPEN. Root continues the selected B/C/D project checks after restoring the missing import layer.\n\n**Targeted capacity question to existing owner Root494839:** Following the [Native50 original-result report](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8208330125) \u548c [Native51 owner/selection update](https://github.com/taco-jpg/p196-algorithm/issues/505#issuecomment-8209004229), can the owner explicitly accept one narrow FFBA cohort: the c2 ten-v10 / residual[5,5,2] module `RootEightB581PhaseFourSixC2TenFiveFiveTwoExclusion`, exact source [e525af05](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/e525af05f10c0f31a6920a8ca5dee822742dd4db), 9,540 B/SHA256 `ea8b251fd17a2b70881fc467b87b354c49166963ea86665defab64bf4e6dc4ab`, three bodies/three audits, with sole direct import `P196.UniformCapLeftTailDynamics.RootEightTerminalSixteenExcessZero`? Required conditions are the current accepted958 exact source/object tuples for its import closure, Lean v4.19.0, official SAME-object checker, exact audits, \u548c no accepted-provider rebuild or replay. Please identify the accepting owner, existing authorized controller/route, applicable scope, \u548c durable original-result return path, or state the concrete blocker. No cohort addition, dispatch, workflow/ref change, donor download, or replacement of an UNKNOWN original is authorized by this question. The bounded read-only evidence report is preserved at [8e9ea106](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/8e9ea10665d9ad03a1d27c5a31aa2e1a86c4620a); all FFBA source-only statuses \u548c original-run holds remain unchanged.\n\nThe same single-owner request now includes a concrete [thin cohort08b35462](https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/08b35462266e6e5926bd85f58fd5d39ce87c2ca5): exact e525 full source, three bodies/three audits,210 accepted transitive project source/object tuples, zero missing project modules, \u548c explicit external standard-library dependencies. Status UNASSIGNED_NOT_DISPATCHED; it is neither a controller nor a capacity grant.\n\n**Env's reserved c2 fifteen-w5 continuation:** Refine only the surviving fifteen-w5 arm of `C2PhaseFourSixResidual` at the original target5,5,d, d=2 or6. The SAME phase4 source V retains State V7 with no suffix, low1/high1/reflected1/source0, \u548c its exact outer0/base1+own-image/terminal4 map into K++[10]. The SAME phase6 source K retains State(K++[10,13])1, low0/high1/reflected0/source0, \u548c its exact outer1/base1+own-image/terminal2 map into5::5::d::(R++[4]). Initial K-head1/6 \u548c following5 calculations are preliminary until a complete source is sealed. Any use of deficit-step84c remains explicitly pending. Root retains c6/H0 actual data; child959 retains H0/U9; B537 retains raw26. This is source-only work, with no numerical, native, accepted-provider replay, or UNKNOWN-run replacement.\n\n<!-- FFBA_CURRENT_ADMISSION_END -->\n",
+      "created_at": "2026-12-30T06:08:34Z",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/issues/506#issuecomment-8211901373",
+      "id": 8211901373,
+      "issue_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/issues/506",
+      "minimized": null,
+      "node_id": "IC_kwDOVHvrqM8AAAAB6XervQ",
+      "performed_via_github_app": {
+        "created_at": "2025-02-14T01:37:05Z",
+        "description": "Bring ChatGPT and Codex to your GitHub repositories.",
+        "events": [
+          "check_run",
+          "check_suite",
+          "commit_comment",
+          "issues",
+          "issue_comment",
+          "pull_request",
+          "pull_request_review",
+          "pull_request_review_comment",
+          "pull_request_review_thread",
+          "repository",
+          "status",
+          "sub_issues"
+        ],
+        "external_url": "https://www.chatgpt.com",
+        "html_url": "https://github.com/apps/chatgpt-codex-connector",
+        "id": 1144995,
+        "name": "ChatGPT Codex Connector",
+        "node_id": "A_kwHOAOQ6Gs4AEXij",
+        "owner": {
+          "avatar_url": "https://avatars.githubusercontent.com/u/14957082?v=4",
+          "events_url": "https://api.github.com/users/openai/events{/privacy}",
+          "followers_url": "https://api.github.com/users/openai/followers",
+          "following_url": "https://api.github.com/users/openai/following{/other_user}",
+          "gists_url": "https://api.github.com/users/openai/gists{/gist_id}",
+          "gravatar_id": "",
+          "html_url": "https://github.com/openai",
+          "id": 14957082,
+          "login": "openai",
+          "node_id": "MDEyOk9yZ2FuaXphdGlvbjE0OTU3MDgy",
+          "organizations_url": "https://api.github.com/users/openai/orgs",
+          "received_events_url": "https://api.github.com/users/openai/received_events",
+          "repos_url": "https://api.github.com/users/openai/repos",
+          "site_admin": false,
+          "starred_url": "https://api.github.com/users/openai/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/openai/subscriptions",
+          "type": "Organization",
+          "url": "https://api.github.com/users/openai",
+          "user_view_type": "public"
+        },
+        "permissions": {
+          "actions": "write",
+          "checks": "read",
+          "contents": "write",
+          "emails": "read",
+          "issues": "write",
+          "metadata": "read",
+          "pull_requests": "write",
+          "statuses": "read",
+          "workflows": "write"
+        },
+        "slug": "chatgpt-codex-connector",
+        "updated_at": "2026-09-23T18:52:59Z"
+      },
+      "pin": null,
+      "reactions": {
+        "+1": 0,
+        "-1": 0,
+        "confused": 0,
+        "eyes": 0,
+        "heart": 0,
+        "hooray": 0,
+        "laugh": 0,
+        "rocket": 0,
+        "total_count": 0,
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments/8211901373/reactions"
+      },
+      "updated_at": "2026-12-30T23:54:49Z",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments/8211901373",
+      "user": {
+        "avatar_url": "https://avatars.githubusercontent.com/u/128518157?v=4",
+        "events_url": "https://api.github.com/users/sodium-qed/events{/privacy}",
+        "followers_url": "https://api.github.com/users/sodium-qed/followers",
+        "following_url": "https://api.github.com/users/sodium-qed/following{/other_user}",
+        "gists_url": "https://api.github.com/users/sodium-qed/gists{/gist_id}",
+        "gravatar_id": "",
+        "html_url": "https://github.com/sodium-qed",
+        "id": 128518157,
+        "login": "sodium-qed",
+        "node_id": "U_kgDOB6kIDQ",
+        "organizations_url": "https://api.github.com/users/sodium-qed/orgs",
+        "received_events_url": "https://api.github.com/users/sodium-qed/received_events",
+        "repos_url": "https://api.github.com/users/sodium-qed/repos",
+        "site_admin": false,
+        "starred_url": "https://api.github.com/users/sodium-qed/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/sodium-qed/subscriptions",
+        "type": "User",
+        "url": "https://api.github.com/users/sodium-qed",
+        "user_view_type": "public"
+      }
+    },
+    "prior_body_archive": "29a781d7fe18960245d2332d074039803f82f886",
+    "shared_prefix_unchanged": true,
+    "shared_suffix_unchanged": true
+  },
+  "schema": "FFBA_ROOT358_FINAL_PUBLICATION_VERIFICATION_V1",
+  "state": {
+    "bytes": 428948,
+    "git_blob": "f7af2c9211bff1869dc8f6314e01d1165ce3c667",
+    "path": "STATE.json",
+    "sha256": "b95742fac10fb6bd60f047bea094b000c63ec67a97cbfde108809038a6829ccb"
+  },
+  "subtree_readback": {
+    "all_path_mode_blob_pairs_exact": true,
+    "parent_tree": "50a7dacb02dfddd7a99f162ac3e47d658bfe60cc",
+    "prefix": "research/checkpoints/ffba-left-tail-verified52/root358-eight-compiled-dependencies-20261223",
+    "root_tree": "b6675af199b49ad7407e1845236e543122e5e3aa",
+    "subtree": "fc206325455bff0a38b13d1df7a4582fe0168d83",
+    "truncated": false,
+    "verified_blob_count": 1109
+  },
+  "summary": {
+    "accepted958_original_pairs_copied": 266,
+    "fixed209_original_pairs_copied": 200,
+    "new_modules": 0,
+    "new_verified_bodies": 8,
+    "new_verified_modules": 8,
+    "pending_bodies": 575,
+    "pending_modules": 390,
+    "proof_revisions": 4,
+    "selected_bodies": 595,
+    "selected_modules": 403,
+    "source_byte_delta": 11614,
+    "verified_bodies": 20,
+    "verified_modules": 13
+  },
+  "upload_readbacks": {
+    "files": [
+      {
+        "full_readback": true,
+        "identity": {
+          "bytes": 573977,
+          "git_blob": "670c308ead3ec6b266bd3d6ddb36764b026a526d",
+          "sha256": "5e1898ed768f5ce451a68881ee11ee2955221884bf5ebd29e5b08922c315b739"
+        },
+        "path": "metadata/source-inventory.json"
+      },
+      {
+        "full_readback": true,
+        "identity": {
+          "bytes": 2512,
+          "git_blob": "0c59e36ad978d7db5c2899ea100033354b627f9c",
+          "sha256": "3da8e98500fa76f98d27d8cf5dd1641412ff49c9caccaed50a8ae64900b2e5e8"
+        },
+        "path": "metadata/root358-source-versions.json"
+      },
+      {
+        "full_readback": true,
+        "identity": {
+          "bytes": 10919,
+          "git_blob": "c480aa49fd0b8d3989b4ac7fa15ed353e2b70d21",
+          "sha256": "75e8de11dd8e1613c9378256448443457a7351cd5f411393ccf411750491d222"
+        },
+        "path": "verification/root358/RESULTS.json"
+      },
+      {
+        "full_readback": true,
+        "identity": {
+          "bytes": 13006,
+          "git_blob": "df9059168a5dd14e6500a99ceaeb9cd8c51c1012",
+          "sha256": "758ea1427cdbd022eb1da4e9bb3a045b93682e5007d56bb6e8fecadf99aa494a"
+        },
+        "path": "coordination/project-reservation.json"
+      },
+      {
+        "full_readback": true,
+        "identity": {
+          "bytes": 14449,
+          "git_blob": "500d1a2ac41f4cf837243eea8d3903f285431902",
+          "sha256": "a8fb832be8cbef7ca76fd16ee94d91204e3c2336438f7ba0834d0b0889e73561"
+        },
+        "path": "coordination/three-project-pass-comment.json"
+      },
+      {
+        "full_readback": true,
+        "identity": {
+          "bytes": 8942,
+          "git_blob": "e76482e8decb99c1c81ca580885d1fb67e60d42c",
+          "sha256": "2e3e265aadfb8d908125d6c09b5e722c5b5b32f2dbbe141a6fd037287f63931c"
+        },
+        "path": "coordination/separate-dependency-build-scope.json"
+      },
+      {
+        "full_readback": true,
+        "identity": {
+          "bytes": 425,
+          "git_blob": "1aefb3aa3eb789e71bfcb19cea59ed2d26cde768",
+          "sha256": "f336d1348dd1dee1a29d8b195a3e03028ac47901cb348959b6b78511dc6b9288"
+        },
+        "path": "verification/root358/native700-connector-transfer-failure.json"
+      },
+      {
+        "full_readback": true,
+        "identity": {
+          "bytes": 1541,
+          "git_blob": "a0599c907c0b3c230b9ab17faad3e3dcbcfc75e7",
+          "sha256": "15a44190bd1914cdc3880da3fe0bb59a668884aceec9000b32fd7080d700e017"
+        },
+        "path": "reviews/root358/root-integration.json"
+      },
+      {
+        "full_readback": true,
+        "identity": {
+          "bytes": 1896,
+          "git_blob": "ffe0e58fcafb89731b481de3c5e61d878b0a8a6c",
+          "sha256": "246229f9afabbdda1edeef8a0e984f5d144d82520207f6aba9e2d41392c368bb"
+        },
+        "path": "README.md"
+      },
+      {
+        "full_readback": true,
+        "identity": {
+          "bytes": 428948,
+          "git_blob": "f7af2c9211bff1869dc8f6314e01d1165ce3c667",
+          "sha256": "b95742fac10fb6bd60f047bea094b000c63ec67a97cbfde108809038a6829ccb"
+        },
+        "path": "STATE.json"
+      }
+    ]
+  },
+  "verification_scope": "Publication integrity, exact unchanged mathematical statements for four scalar repairs, actual saved Lean reports, and full object restoration. No repeated proof execution."
+}

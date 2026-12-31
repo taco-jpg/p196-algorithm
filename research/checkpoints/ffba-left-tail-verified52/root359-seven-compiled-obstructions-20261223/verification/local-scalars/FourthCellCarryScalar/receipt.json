@@ -1,0 +1,276 @@
+{
+  "comment_status_note": "The source bytes retain their original SOURCE_ONLY_NATIVE_PENDING comment for a minimal proof-only delta; this exact-successor receipt is the subsequent actual compiler evidence. No source bytes were changed after the successful run.",
+  "exact_delta": "--- original9b909.lean\n+++ successor01.lean\n@@ -28,17 +28,18 @@\n   have hCCases : c=0 ∨ c=1 := by omega\n   have hECases : e=0 ∨ e=1 := by omega\n   have hUCases : u=0 ∨ u=1 := by omega\n+  have hZCases : z=0 ∨ z=1 := by omega\n   rcases hSigmaCases with rfl | rfl\n   all_goals rcases hCCases with rfl | rfl\n   all_goals rcases hECases with rfl | rfl\n   all_goals rcases hUCases with rfl | rfl\n+  all_goals rcases hZCases with rfl | rfl\n   all_goals subst r\n   all_goals subst b\n   all_goals subst nu\n   all_goals subst g\n   all_goals\n-    simp only [Nat.reduceAdd,Nat.reduceMul,Nat.reduceDiv,Nat.reduceMod] at hTarget ⊢\n-  all_goals omega\n+    simp_all [Nat.reduceAdd,Nat.reduceMul,Nat.reduceDiv,Nat.reduceMod]\n \n #print axioms fourth_cell_positive_reverse_cases\n end UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar\n",
+  "full_artifacts": {
+    "controller": {
+      "full_text": "#!/usr/bin/env python3\n\"\"\"One exact edited-source9b909 compile; importing this file runs no Lean.\"\"\"\nfrom __future__ import annotations\nimport argparse, datetime, importlib.util, json, os, re, subprocess, time, uuid\nfrom pathlib import Path\n\nROOT = Path('/workspace/scratch/ffba608bf883')\nBASE = ROOT / 'verification/b581_9b909_repair'\nSOURCE_ROOT = ROOT / 'source/StdRepairs'\nLEAN = ROOT / 'runtime/lean-4.19.0-linux/bin/lean'\nCOMMON_PATH = ROOT / 'verification/run_fresh_std.py'\nORIGINAL = ROOT / 'source/StdIntakes/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean'\nORIGINAL_SHA = 'ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218'\nMODULE = 'P196.UniformCapLeftTailDynamics.RootEightB581U9SevenFourthCellCarryScalar'\nAUDIT = 'UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases'\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--manifest', type=Path, required=True)\n    args = parser.parse_args()\n    spec = importlib.util.spec_from_file_location('ffba_std_common_for_edited_9b909', COMMON_PATH)\n    common = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(common)\n    manifest_path = args.manifest.absolute()\n    common.need(manifest_path.resolve().is_relative_to(BASE.resolve()), 'Manifest outside repair directory')\n    manifest_raw = common.ordinary(manifest_path)\n    m = json.loads(manifest_raw)\n    source = Path(m['successor_path'])\n    relative = Path(*MODULE.split('.')).with_suffix('.lean')\n    common.need(source == SOURCE_ROOT / relative, 'Wrong source path')\n    original_raw = common.ordinary(ORIGINAL)\n    common.need(common.ident(original_raw)['sha256'] == ORIGINAL_SHA, 'Original source changed')\n    raw = common.ordinary(source)\n    identity = common.ident(raw)\n    common.need(identity == m['successor_identity'], 'Edited source does not match manifest')\n    common.need(identity['sha256'] != ORIGINAL_SHA, 'No original-source retry')\n    code = common.stripped(raw.decode('utf-8'))\n    original_code = original_raw.decode('utf-8')\n    start = code.index('theorem fourth_cell_positive_reverse_cases')\n    stop = code.index(':= by', start)\n    os0 = original_code.index('theorem fourth_cell_positive_reverse_cases')\n    oe0 = original_code.index(':= by', os0)\n    common.need(code[start:stop] == original_code[os0:oe0], 'Mathematical statement changed')\n    common.need(re.findall(r'(?m)^\\s*import\\s+([^\\r\\n]+)$', code) == ['Std'], 'Only Std import allowed')\n    common.need(not re.search(r'\\b(sorry|admit|native_decide|axiom)\\b', code), 'Forbidden proof token')\n    common.need(re.findall(r'(?m)^\\s*(#[^\\r\\n]*)', code) == ['#print axioms fourth_cell_positive_reverse_cases'], 'Wrong audit')\n    common.need(re.findall(r'(?m)^\\s*theorem\\s+(\\w+)', code) == ['fourth_cell_positive_reverse_cases'], 'Wrong body count')\n    for name in ('Std', 'Std.lean', 'Std.olean', 'Init', 'Init.lean', 'Init.olean'):\n        common.need(not (SOURCE_ROOT / name).exists(), 'Standard library shadow: '+name)\n    runtime = common.ident(common.ordinary(LEAN))\n    common.need(runtime['sha256'] == '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023', 'Runtime differs from Root verified original')\n    std = common.ident(common.ordinary(LEAN.parent.parent/'lib/lean/Std.olean'))\n    controller = common.ident(common.ordinary(Path(__file__).absolute()))\n    helper = common.ident(common.ordinary(COMMON_PATH))\n    intents = BASE / 'intents'\n    results = BASE / 'results'\n    intents.mkdir(parents=True, exist_ok=True)\n    results.mkdir(parents=True, exist_ok=True)\n    tag = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+identity['git_blob'][:8]\n    run = results / tag\n    run.mkdir(exist_ok=False)\n    obj = run / 'objects' / relative.with_suffix('.olean')\n    obj.parent.mkdir(parents=True)\n    command = [str(LEAN), '-j1', '-o', str(obj), str(relative)]\n    intent = {\n        'schema':'FFBA_EDITED_9B909_INTENT_V1','reserved_at':common.now(),\n        'source_identity':identity,'source_path':str(source),'original_identity':common.ident(original_raw),\n        'original_result_path':str(ROOT/'verification/fresh_std_original_results/20261230T230027Z-e0876ad1/01-9b909/result.json'),\n        'manifest_identity':common.ident(manifest_raw),'module':MODULE,'audit':AUDIT,\n        'argv':command,'cwd':str(SOURCE_ROOT),'runtime_identity':runtime,'stdlib_identity':std,\n        'controller_identity':controller,'audit_helper_identity':helper,\n        'limits':{'address_bytes':2*1024**3,'cpu_seconds':120,'wall_seconds':120.0,'lean_jobs':1},\n        'authorization':'Root delegated exclusive edited-source repair of9b909. Identical mathematical statement; one launch for this exact successor hash.',\n        'original_replayed':False,'accepted_provider_replayed':False,'same_source_retry_permitted':False\n    }\n    intent_path = intents / (identity['git_blob']+'.json')\n    common.exclusive(intent_path, common.jsonraw(intent))\n    for path, data in ((run/'intent.json',common.jsonraw(intent)), (run/'source.lean',raw), (run/'original_source.lean',original_raw), (run/'source_manifest.json',manifest_raw), (run/'controller.py',common.ordinary(Path(__file__).absolute()))):\n        common.exclusive(path,data)\n    env = os.environ.copy()\n    removed=[]\n    for key in ('LEAN_PATH','LEAN_SRC_PATH','LEAN_SYSROOT','LD_PRELOAD','LD_LIBRARY_PATH'):\n        if key in env: removed.append(key); env.pop(key)\n    child=None; rc=None; timed_out=False; error=None; termination=None\n    start_at=common.now(); start_clock=time.monotonic()\n    print(json.dumps({'status':'EDITED_SOURCE_INTENT_PRESERVED','run_dir':str(run),'source':identity}),flush=True)\n    with (run/'stdout.log').open('xb') as out,(run/'stderr.log').open('xb') as err:\n        try:\n            child=subprocess.Popen(command,cwd=str(SOURCE_ROOT),env=env,stdin=subprocess.DEVNULL,stdout=out,stderr=err,shell=False,close_fds=True,start_new_session=True,preexec_fn=common.limits)\n            common.exclusive(run/'process.json',common.jsonraw({'pid':child.pid,'started_at':start_at,'removed_environment_keys':removed}))\n            try: rc=child.wait(timeout=max(0,120.0-(time.monotonic()-start_clock)))\n            except subprocess.TimeoutExpired:\n                timed_out=True; termination=common.stop_owned(child); rc=child.returncode\n        except BaseException as exc:\n            error={'type':type(exc).__name__,'message':str(exc)}\n            if child is not None: termination=common.stop_owned(child); rc=child.returncode\n        finally:\n            if child is not None and child.poll() is None: termination=common.stop_owned(child); rc=child.returncode\n            out.flush(); err.flush(); os.fsync(out.fileno()); os.fsync(err.fileno())\n    elapsed=time.monotonic()-start_clock\n    stdout=(run/'stdout.log').read_bytes(); stderr=(run/'stderr.log').read_bytes()\n    audit=common.audits(stdout,stderr,[AUDIT])\n    after=common.ident(common.ordinary(source)); original_after=common.ident(common.ordinary(ORIGINAL))\n    object_identity=common.ident(common.ordinary(obj)) if obj.exists() else None\n    post=[]\n    if after!=identity: post.append('Edited source changed')\n    if original_after!=common.ident(original_raw): post.append('Original source changed')\n    if not object_identity or object_identity['bytes']==0: post.append('No nonempty object')\n    passed=child is not None and rc==0 and not timed_out and error is None and not post and audit['passed']\n    result={\n        'schema':'FFBA_EDITED_9B909_RESULT_V1','status':'PASS_EDITED_COMPILE_AND_AXIOM_AUDIT' if passed else 'FAIL_EDITED_SOURCE',\n        'module':MODULE,'run_dir':str(run),'source_path':str(source),'source_identity_before':identity,'source_identity_after':after,\n        'original_identity_before':common.ident(original_raw),'original_identity_after':original_after,'identical_mathematical_statement':True,\n        'started_at':start_at,'finished_at':common.now(),'elapsed_seconds':elapsed,'launch_attempts':1,\n        'process_creation_observed':child is not None,'pid':child.pid if child else None,'exit_code':rc,'wall_timeout':timed_out,\n        'exception':error,'owned_child_termination':termination,'postcondition_errors':post,'intent_path':str(intent_path),\n        'intent_identity':common.ident(common.ordinary(intent_path)),'runtime_identity':runtime,'stdlib_identity':std,\n        'limits':intent['limits'],'argv':command,'cwd':str(SOURCE_ROOT),\n        'stdout_path':str(run/'stdout.log'),'stdout_identity':common.ident(stdout),'stderr_path':str(run/'stderr.log'),'stderr_identity':common.ident(stderr),\n        'object_path':str(obj),'object_identity':object_identity,'axiom_audit':audit,\n        'qualification':{'official_same_object_check_invoked':False,'accepted_core_changed':False,'accepted_provider_replayed':False,'original_source_replayed':False,'no_other_lean_process_launched':True}\n    }\n    common.exclusive(run/'result.json',common.jsonraw(result))\n    common.exclusive(intents/(identity['git_blob']+'.result.json'),common.jsonraw(result))\n    print(json.dumps(result),flush=True)\n    return 0 if passed else 1\n\nif __name__=='__main__':\n    raise SystemExit(main())\n",
+      "identity": {
+        "bytes": 9237,
+        "git_blob": "0c23b8a30212b6e6134e1ec7b3b99e0ca839a21f",
+        "sha256": "abe91d61ce2b74b36f9ec3226ab36a1a45b3664608e808c0c1a7ad2511f50bcc"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/controller.py"
+    },
+    "edited_source": {
+      "full_text": "import Std\n\n/-! Exact fourth-cell carry narrowing for the original D7 continuation.\nThe two suffix carries u and z remain independent. This scalar theorem\nuses only the displayed natural-number equations and binary bounds;\nit asserts no original-orbit or global row conclusion.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem fourth_cell_positive_reverse_cases\n    (sigma c e u z r b nu g : Nat)\n    (hSigma : sigma≤1) (hC : c≤1) (hE : e≤1)\n    (hU : u≤1) (hZ : z≤1)\n    (hR : r=1+2*sigma+c)\n    (hB : b=2*r+e)\n    (hNu : nu=(b+u)/10)\n    (hG : g=(b+1)%10+2+nu)\n    (hTarget : (g+z)/10=1) :\n    sigma=1 ∧ nu=0 ∧\n      ((c=0 ∧ e=0 ∧ g=9 ∧ z=1) ∨\n       (c=0 ∧ e=1 ∧ g=10) ∨\n       (c=1 ∧ e=0 ∧ g=11)) := by\n  have hSigmaCases : sigma=0 ∨ sigma=1 := by omega\n  have hCCases : c=0 ∨ c=1 := by omega\n  have hECases : e=0 ∨ e=1 := by omega\n  have hUCases : u=0 ∨ u=1 := by omega\n  have hZCases : z=0 ∨ z=1 := by omega\n  rcases hSigmaCases with rfl | rfl\n  all_goals rcases hCCases with rfl | rfl\n  all_goals rcases hECases with rfl | rfl\n  all_goals rcases hUCases with rfl | rfl\n  all_goals rcases hZCases with rfl | rfl\n  all_goals subst r\n  all_goals subst b\n  all_goals subst nu\n  all_goals subst g\n  all_goals\n    simp_all [Nat.reduceAdd,Nat.reduceMul,Nat.reduceDiv,Nat.reduceMod]\n\n#print axioms fourth_cell_positive_reverse_cases\nend UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar\n",
+      "identity": {
+        "bytes": 1619,
+        "git_blob": "fcda0f621ba9c049aa23ac2a02477cf433363312",
+        "sha256": "549b5fcafd4db4e45c373449e61b9610decbaab15b54690fc9f1d33e71441aec"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/source.lean"
+    },
+    "intent": {
+      "full_text": "{\n  \"accepted_provider_replayed\": false,\n  \"argv\": [\n    \"/workspace/scratch/ffba608bf883/runtime/lean-4.19.0-linux/bin/lean\",\n    \"-j1\",\n    \"-o\",\n    \"/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/objects/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.olean\",\n    \"P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean\"\n  ],\n  \"audit\": \"UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases\",\n  \"audit_helper_identity\": {\n    \"bytes\": 17663,\n    \"git_blob\": \"2ce31392c8e8e31b018ed23f5398ca351f600773\",\n    \"sha256\": \"77f2d276b85045a2421ce89fca788568a1bd353411f0cd469d5467e74b76e60e\"\n  },\n  \"authorization\": \"Root delegated exclusive edited-source repair of9b909. Identical mathematical statement; one launch for this exact successor hash.\",\n  \"controller_identity\": {\n    \"bytes\": 9237,\n    \"git_blob\": \"0c23b8a30212b6e6134e1ec7b3b99e0ca839a21f\",\n    \"sha256\": \"abe91d61ce2b74b36f9ec3226ab36a1a45b3664608e808c0c1a7ad2511f50bcc\"\n  },\n  \"cwd\": \"/workspace/scratch/ffba608bf883/source/StdRepairs\",\n  \"limits\": {\n    \"address_bytes\": 2147483648,\n    \"cpu_seconds\": 120,\n    \"lean_jobs\": 1,\n    \"wall_seconds\": 120.0\n  },\n  \"manifest_identity\": {\n    \"bytes\": 1948,\n    \"git_blob\": \"d8fe9a4ff7269c1a3b5de5989a1860c8398fce7f\",\n    \"sha256\": \"e273afac248997320385fdca946b42152549e9bcf6ff0d46f7e85b9b55433457\"\n  },\n  \"module\": \"P196.UniformCapLeftTailDynamics.RootEightB581U9SevenFourthCellCarryScalar\",\n  \"original_identity\": {\n    \"bytes\": 1570,\n    \"git_blob\": \"9b9094429c4df338c5078f1bc81606de2078c0f6\",\n    \"sha256\": \"ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218\"\n  },\n  \"original_replayed\": false,\n  \"original_result_path\": \"/workspace/scratch/ffba608bf883/verification/fresh_std_original_results/20261230T230027Z-e0876ad1/01-9b909/result.json\",\n  \"reserved_at\": \"2026-12-30T23:03:39.993663+00:00\",\n  \"runtime_identity\": {\n    \"bytes\": 8880,\n    \"git_blob\": \"1d71eb1937c09bbb698499dfa83dc5cdd5900c7d\",\n    \"sha256\": \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\"\n  },\n  \"same_source_retry_permitted\": false,\n  \"schema\": \"FFBA_EDITED_9B909_INTENT_V1\",\n  \"source_identity\": {\n    \"bytes\": 1619,\n    \"git_blob\": \"fcda0f621ba9c049aa23ac2a02477cf433363312\",\n    \"sha256\": \"549b5fcafd4db4e45c373449e61b9610decbaab15b54690fc9f1d33e71441aec\"\n  },\n  \"source_path\": \"/workspace/scratch/ffba608bf883/source/StdRepairs/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean\",\n  \"stdlib_identity\": {\n    \"bytes\": 17800,\n    \"git_blob\": \"f501714cd82660426dc0e0cbc8304923ffe4835f\",\n    \"sha256\": \"7d3771da25b893da62564bf8198487ff28f01af5cbd410be88d493a4921b2bb1\"\n  }\n}\n",
+      "identity": {
+        "bytes": 2762,
+        "git_blob": "ecaff98b19956ad9d31ad530e648401699b599df",
+        "sha256": "42b3b4eb5a9fa606daace19e746959210cc99ceba2d3834ab623ec87b4c54d9c"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/intent.json"
+    },
+    "manifest": {
+      "full_text": "{\n  \"original_path\": \"/workspace/scratch/ffba608bf883/source/StdIntakes/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean\",\n  \"original_identity\": {\n    \"bytes\": 1570,\n    \"sha256\": \"ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218\",\n    \"git_blob\": \"9b9094429c4df338c5078f1bc81606de2078c0f6\"\n  },\n  \"successor_path\": \"/workspace/scratch/ffba608bf883/source/StdRepairs/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean\",\n  \"successor_identity\": {\n    \"bytes\": 1619,\n    \"sha256\": \"549b5fcafd4db4e45c373449e61b9610decbaab15b54690fc9f1d33e71441aec\",\n    \"git_blob\": \"fcda0f621ba9c049aa23ac2a02477cf433363312\"\n  },\n  \"identical_public_statement\": true,\n  \"attempt\": \"edited-source01\",\n  \"root_authorization\": \"EXCLUSIVE edited-source repair of failed9b909; new edited attempts authorized, no original/provider replay\",\n  \"change\": \"Split the already-bounded target carry z as well, and simplify all resulting closed arithmetic/propositional branches. No mathematical hypothesis or conclusion changes.\",\n  \"delta\": \"--- original9b909.lean\\n+++ successor01.lean\\n@@ -28,17 +28,18 @@\\n   have hCCases : c=0 ∨ c=1 := by omega\\n   have hECases : e=0 ∨ e=1 := by omega\\n   have hUCases : u=0 ∨ u=1 := by omega\\n+  have hZCases : z=0 ∨ z=1 := by omega\\n   rcases hSigmaCases with rfl | rfl\\n   all_goals rcases hCCases with rfl | rfl\\n   all_goals rcases hECases with rfl | rfl\\n   all_goals rcases hUCases with rfl | rfl\\n+  all_goals rcases hZCases with rfl | rfl\\n   all_goals subst r\\n   all_goals subst b\\n   all_goals subst nu\\n   all_goals subst g\\n   all_goals\\n-    simp only [Nat.reduceAdd,Nat.reduceMul,Nat.reduceDiv,Nat.reduceMod] at hTarget ⊢\\n-  all_goals omega\\n+    simp_all [Nat.reduceAdd,Nat.reduceMul,Nat.reduceDiv,Nat.reduceMod]\\n \\n #print axioms fourth_cell_positive_reverse_cases\\n end UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar\\n\"\n}\n",
+      "identity": {
+        "bytes": 1948,
+        "git_blob": "d8fe9a4ff7269c1a3b5de5989a1860c8398fce7f",
+        "sha256": "e273afac248997320385fdca946b42152549e9bcf6ff0d46f7e85b9b55433457"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/source01_manifest.json"
+    },
+    "original_failed_result": {
+      "full_text": "{\n  \"actual_object_identity\": null,\n  \"axiom_audit\": {\n    \"actual_ordered_reports\": [\n      {\n        \"axioms_in_reported_order\": [\n          \"propext\",\n          \"sorryAx\",\n          \"Quot.sound\"\n        ],\n        \"character_offset\": 1312,\n        \"literal_report\": \"'UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases' depends on axioms: [propext,\\n sorryAx,\\n Quot.sound]\",\n        \"name\": \"UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases\",\n        \"stream\": \"stdout\"\n      }\n    ],\n    \"allowed_axioms\": [\n      \"propext\",\n      \"Classical.choice\",\n      \"Quot.sound\"\n    ],\n    \"errors\": [\n      \"Unpermitted axiom: UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases\",\n      \"stdout: sorryAx present\"\n    ],\n    \"expected_ordered_names\": [\n      \"UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases\"\n    ],\n    \"passed\": false\n  },\n  \"elapsed_seconds\": 1.070938993000027,\n  \"exception\": null,\n  \"exit_code\": 1,\n  \"finished_at\": \"2026-12-30T23:00:28.472803+00:00\",\n  \"index\": 1,\n  \"intent_identity\": {\n    \"bytes\": 3895,\n    \"git_blob\": \"e502f655ca3f373dd8d2684465c44b06d68e691e\",\n    \"sha256\": \"d1189a01dc0c82a8a72239af46adce2e25ba87a63cbf843829f795e0c812498a\"\n  },\n  \"intent_path\": \"/workspace/scratch/ffba608bf883/verification/fresh_std_original_intents/9b9094429c4df338c5078f1bc81606de2078c0f6.json\",\n  \"label\": \"9b909\",\n  \"launch_attempts\": 1,\n  \"limits\": {\n    \"address_bytes\": 2147483648,\n    \"cpu_seconds\": 120,\n    \"lean_jobs\": 1,\n    \"wall_seconds\": 120.0\n  },\n  \"module\": \"P196.UniformCapLeftTailDynamics.RootEightB581U9SevenFourthCellCarryScalar\",\n  \"object_path\": \"/workspace/scratch/ffba608bf883/verification/fresh_std_original_results/20261230T230027Z-e0876ad1/01-9b909/objects/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.olean\",\n  \"owned_child_termination\": null,\n  \"pid\": 3,\n  \"postcondition_errors\": [\n    \"No nonempty output object\"\n  ],\n  \"process_creation_observed\": true,\n  \"qualifications\": {\n    \"accepted_provider_replayed\": false,\n    \"core958_promoted\": false,\n    \"object_checker_invoked\": false,\n    \"retry_permitted\": false,\n    \"version_origin\": \"Root verified official Lean4.19.0/6caaee842e94; this controller does not run --version.\"\n  },\n  \"runtime_identity\": {\n    \"bytes\": 8880,\n    \"git_blob\": \"1d71eb1937c09bbb698499dfa83dc5cdd5900c7d\",\n    \"sha256\": \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\"\n  },\n  \"schema\": \"FFBA_FRESH_STD_ORIGINAL_RESULT_V1\",\n  \"signal\": null,\n  \"source_identity_after\": {\n    \"bytes\": 1570,\n    \"git_blob\": \"9b9094429c4df338c5078f1bc81606de2078c0f6\",\n    \"sha256\": \"ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218\"\n  },\n  \"source_identity_before\": {\n    \"bytes\": 1570,\n    \"git_blob\": \"9b9094429c4df338c5078f1bc81606de2078c0f6\",\n    \"sha256\": \"ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218\"\n  },\n  \"started_at\": \"2026-12-30T23:00:27.401070+00:00\",\n  \"status\": \"FAIL_STOP_NO_SUCCESSOR\",\n  \"stderr_identity\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stderr_path\": \"/workspace/scratch/ffba608bf883/verification/fresh_std_original_results/20261230T230027Z-e0876ad1/01-9b909/stderr.log\",\n  \"stdout_identity\": {\n    \"bytes\": 1521,\n    \"git_blob\": \"b950d35c5c1949455a445383f43299217ddda774\",\n    \"sha256\": \"cdeddad4665fc1c1bb93fa3c554dc2443189896737733fa43164d2412de2c71f\"\n  },\n  \"stdout_path\": \"/workspace/scratch/ffba608bf883/verification/fresh_std_original_results/20261230T230027Z-e0876ad1/01-9b909/stdout.log\",\n  \"wall_timeout\": false\n}\n",
+      "identity": {
+        "bytes": 3796,
+        "git_blob": "6a7850fe6ce8b0cc31cb6665367fc31aedfbaccc",
+        "sha256": "f1b688c7321b77b81cc2e46588868765b84e3d94a5c02385f601764acd9079f4"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/fresh_std_original_results/20261230T230027Z-e0876ad1/01-9b909/result.json"
+    },
+    "original_failed_stderr": {
+      "full_text": "",
+      "identity": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/fresh_std_original_results/20261230T230027Z-e0876ad1/01-9b909/stderr.log"
+    },
+    "original_failed_stdout": {
+      "full_text": "P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean:41:12: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ a ≤ 1\n  1 ≤ a ≤ 10\nwhere\n a := ↑z\nP196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean:41:12: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ a ≤ 1\n  1 ≤ a ≤ 10\nwhere\n a := ↑z\nP196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean:41:12: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ a ≤ 1\n  0 ≤ a ≤ 9\nwhere\n a := ↑z\nP196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean:41:12: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ a ≤ 1\n  0 ≤ a ≤ 9\nwhere\n a := ↑z\nP196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean:41:12: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ a ≤ 1\n  -1 ≤ a ≤ 8\nwhere\n a := ↑z\nP196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean:41:12: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ a ≤ 1\n  -1 ≤ a ≤ 8\nwhere\n a := ↑z\n'UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\n",
+      "identity": {
+        "bytes": 1521,
+        "git_blob": "b950d35c5c1949455a445383f43299217ddda774",
+        "sha256": "cdeddad4665fc1c1bb93fa3c554dc2443189896737733fa43164d2412de2c71f"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/fresh_std_original_results/20261230T230027Z-e0876ad1/01-9b909/stdout.log"
+    },
+    "original_source": {
+      "full_text": "import Std\n\n/-! Exact fourth-cell carry narrowing for the original D7 continuation.\nThe two suffix carries u and z remain independent. This scalar theorem\nuses only the displayed natural-number equations and binary bounds;\nit asserts no original-orbit or global row conclusion.\nSOURCE_ONLY_NATIVE_PENDING. -/\nnamespace UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem fourth_cell_positive_reverse_cases\n    (sigma c e u z r b nu g : Nat)\n    (hSigma : sigma≤1) (hC : c≤1) (hE : e≤1)\n    (hU : u≤1) (hZ : z≤1)\n    (hR : r=1+2*sigma+c)\n    (hB : b=2*r+e)\n    (hNu : nu=(b+u)/10)\n    (hG : g=(b+1)%10+2+nu)\n    (hTarget : (g+z)/10=1) :\n    sigma=1 ∧ nu=0 ∧\n      ((c=0 ∧ e=0 ∧ g=9 ∧ z=1) ∨\n       (c=0 ∧ e=1 ∧ g=10) ∨\n       (c=1 ∧ e=0 ∧ g=11)) := by\n  have hSigmaCases : sigma=0 ∨ sigma=1 := by omega\n  have hCCases : c=0 ∨ c=1 := by omega\n  have hECases : e=0 ∨ e=1 := by omega\n  have hUCases : u=0 ∨ u=1 := by omega\n  rcases hSigmaCases with rfl | rfl\n  all_goals rcases hCCases with rfl | rfl\n  all_goals rcases hECases with rfl | rfl\n  all_goals rcases hUCases with rfl | rfl\n  all_goals subst r\n  all_goals subst b\n  all_goals subst nu\n  all_goals subst g\n  all_goals\n    simp only [Nat.reduceAdd,Nat.reduceMul,Nat.reduceDiv,Nat.reduceMod] at hTarget ⊢\n  all_goals omega\n\n#print axioms fourth_cell_positive_reverse_cases\nend UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar\n",
+      "identity": {
+        "bytes": 1570,
+        "git_blob": "9b9094429c4df338c5078f1bc81606de2078c0f6",
+        "sha256": "ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/original_source.lean"
+    },
+    "result": {
+      "full_text": "{\n  \"argv\": [\n    \"/workspace/scratch/ffba608bf883/runtime/lean-4.19.0-linux/bin/lean\",\n    \"-j1\",\n    \"-o\",\n    \"/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/objects/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.olean\",\n    \"P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean\"\n  ],\n  \"axiom_audit\": {\n    \"actual_ordered_reports\": [\n      {\n        \"axioms_in_reported_order\": [\n          \"propext\",\n          \"Quot.sound\"\n        ],\n        \"character_offset\": 0,\n        \"literal_report\": \"'UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases' depends on axioms: [propext,\\n Quot.sound]\",\n        \"name\": \"UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases\",\n        \"stream\": \"stdout\"\n      }\n    ],\n    \"allowed_axioms\": [\n      \"propext\",\n      \"Classical.choice\",\n      \"Quot.sound\"\n    ],\n    \"errors\": [],\n    \"expected_ordered_names\": [\n      \"UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases\"\n    ],\n    \"passed\": true\n  },\n  \"cwd\": \"/workspace/scratch/ffba608bf883/source/StdRepairs\",\n  \"elapsed_seconds\": 0.9735247920000347,\n  \"exception\": null,\n  \"exit_code\": 0,\n  \"finished_at\": \"2026-12-30T23:03:40.982475+00:00\",\n  \"identical_mathematical_statement\": true,\n  \"intent_identity\": {\n    \"bytes\": 2762,\n    \"git_blob\": \"ecaff98b19956ad9d31ad530e648401699b599df\",\n    \"sha256\": \"42b3b4eb5a9fa606daace19e746959210cc99ceba2d3834ab623ec87b4c54d9c\"\n  },\n  \"intent_path\": \"/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/intents/fcda0f621ba9c049aa23ac2a02477cf433363312.json\",\n  \"launch_attempts\": 1,\n  \"limits\": {\n    \"address_bytes\": 2147483648,\n    \"cpu_seconds\": 120,\n    \"lean_jobs\": 1,\n    \"wall_seconds\": 120.0\n  },\n  \"module\": \"P196.UniformCapLeftTailDynamics.RootEightB581U9SevenFourthCellCarryScalar\",\n  \"object_identity\": {\n    \"bytes\": 450104,\n    \"git_blob\": \"b736ffbbc4a50e267808c7f8aef326119b2647b6\",\n    \"sha256\": \"a493e979d2d96ef5c7d48b96e8d409ba39ddd052959b21747e30f6057728a2ff\"\n  },\n  \"object_path\": \"/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/objects/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.olean\",\n  \"original_identity_after\": {\n    \"bytes\": 1570,\n    \"git_blob\": \"9b9094429c4df338c5078f1bc81606de2078c0f6\",\n    \"sha256\": \"ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218\"\n  },\n  \"original_identity_before\": {\n    \"bytes\": 1570,\n    \"git_blob\": \"9b9094429c4df338c5078f1bc81606de2078c0f6\",\n    \"sha256\": \"ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218\"\n  },\n  \"owned_child_termination\": null,\n  \"pid\": 3,\n  \"postcondition_errors\": [],\n  \"process_creation_observed\": true,\n  \"qualification\": {\n    \"accepted_core_changed\": false,\n    \"accepted_provider_replayed\": false,\n    \"no_other_lean_process_launched\": true,\n    \"official_same_object_check_invoked\": false,\n    \"original_source_replayed\": false\n  },\n  \"run_dir\": \"/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62\",\n  \"runtime_identity\": {\n    \"bytes\": 8880,\n    \"git_blob\": \"1d71eb1937c09bbb698499dfa83dc5cdd5900c7d\",\n    \"sha256\": \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\"\n  },\n  \"schema\": \"FFBA_EDITED_9B909_RESULT_V1\",\n  \"source_identity_after\": {\n    \"bytes\": 1619,\n    \"git_blob\": \"fcda0f621ba9c049aa23ac2a02477cf433363312\",\n    \"sha256\": \"549b5fcafd4db4e45c373449e61b9610decbaab15b54690fc9f1d33e71441aec\"\n  },\n  \"source_identity_before\": {\n    \"bytes\": 1619,\n    \"git_blob\": \"fcda0f621ba9c049aa23ac2a02477cf433363312\",\n    \"sha256\": \"549b5fcafd4db4e45c373449e61b9610decbaab15b54690fc9f1d33e71441aec\"\n  },\n  \"source_path\": \"/workspace/scratch/ffba608bf883/source/StdRepairs/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean\",\n  \"started_at\": \"2026-12-30T23:03:40.004911+00:00\",\n  \"status\": \"PASS_EDITED_COMPILE_AND_AXIOM_AUDIT\",\n  \"stderr_identity\": {\n    \"bytes\": 0,\n    \"git_blob\": \"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\n    \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"\n  },\n  \"stderr_path\": \"/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/stderr.log\",\n  \"stdlib_identity\": {\n    \"bytes\": 17800,\n    \"git_blob\": \"f501714cd82660426dc0e0cbc8304923ffe4835f\",\n    \"sha256\": \"7d3771da25b893da62564bf8198487ff28f01af5cbd410be88d493a4921b2bb1\"\n  },\n  \"stdout_identity\": {\n    \"bytes\": 139,\n    \"git_blob\": \"6c139fa2dd6c20c2e91faf37083a31d2529317cc\",\n    \"sha256\": \"fc9ee89dc3fe2a2cf66b1c8dcc2b8a3839c358059fa5a9f4f4ccd8a6642ab70f\"\n  },\n  \"stdout_path\": \"/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/stdout.log\",\n  \"wall_timeout\": false\n}\n",
+      "identity": {
+        "bytes": 4940,
+        "git_blob": "198862bd570d1fba7a9206796040f896050286f8",
+        "sha256": "d67251c6cf13ec94439195c375fde9f54af2ebf16066f894e6eef44d3def3349"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/result.json"
+    },
+    "stderr": {
+      "full_text": "",
+      "identity": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/stderr.log"
+    },
+    "stdout": {
+      "full_text": "'UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases' depends on axioms: [propext,\n Quot.sound]\n",
+      "identity": {
+        "bytes": 139,
+        "git_blob": "6c139fa2dd6c20c2e91faf37083a31d2529317cc",
+        "sha256": "fc9ee89dc3fe2a2cf66b1c8dcc2b8a3839c358059fa5a9f4f4ccd8a6642ab70f"
+      },
+      "path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/stdout.log"
+    }
+  },
+  "identical_mathematical_statement": true,
+  "independent_verification": {
+    "independent_peer": false,
+    "named_axiom_audit": true,
+    "official_same_object_replay": false,
+    "source_compilation": true
+  },
+  "limits": {
+    "address_bytes": 2147483648,
+    "cpu_seconds": 120,
+    "lean_jobs": 1,
+    "wall_seconds": 120.0
+  },
+  "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenFourthCellCarryScalar",
+  "new_source": {
+    "bytes": 1619,
+    "git_blob": "fcda0f621ba9c049aa23ac2a02477cf433363312",
+    "sha256": "549b5fcafd4db4e45c373449e61b9610decbaab15b54690fc9f1d33e71441aec"
+  },
+  "object": {
+    "externally_uploaded": false,
+    "identity": {
+      "bytes": 450104,
+      "git_blob": "b736ffbbc4a50e267808c7f8aef326119b2647b6",
+      "sha256": "a493e979d2d96ef5c7d48b96e8d409ba39ddd052959b21747e30f6057728a2ff"
+    },
+    "path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/objects/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.olean",
+    "retained_locally": true
+  },
+  "original_failure": "The original9b909 invocation exited1 with six omega errors and a sorryAx audit; no output object was present. It was not rerun.",
+  "original_source": {
+    "bytes": 1570,
+    "git_blob": "9b9094429c4df338c5078f1bc81606de2078c0f6",
+    "sha256": "ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218"
+  },
+  "owner": "/root/b581_residual",
+  "preservation": {
+    "all_logs_and_object_retained": true,
+    "edited_source_unchanged_during_compile": true,
+    "original_intake_unchanged": true
+  },
+  "repair": "The bounded carry z is split into its two permitted values. After the original substitutions, simp_all closes the resulting arithmetic and propositional cases. No premise, conclusion, definition, theorem name, import or audit changed.",
+  "result": {
+    "argv": [
+      "/workspace/scratch/ffba608bf883/runtime/lean-4.19.0-linux/bin/lean",
+      "-j1",
+      "-o",
+      "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/objects/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.olean",
+      "P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean"
+    ],
+    "axiom_audit": {
+      "actual_ordered_reports": [
+        {
+          "axioms_in_reported_order": [
+            "propext",
+            "Quot.sound"
+          ],
+          "character_offset": 0,
+          "literal_report": "'UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases' depends on axioms: [propext,\n Quot.sound]",
+          "name": "UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases",
+          "stream": "stdout"
+        }
+      ],
+      "allowed_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "errors": [],
+      "expected_ordered_names": [
+        "UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases"
+      ],
+      "passed": true
+    },
+    "cwd": "/workspace/scratch/ffba608bf883/source/StdRepairs",
+    "elapsed_seconds": 0.9735247920000347,
+    "exception": null,
+    "exit_code": 0,
+    "finished_at": "2026-12-30T23:03:40.982475+00:00",
+    "identical_mathematical_statement": true,
+    "intent_identity": {
+      "bytes": 2762,
+      "git_blob": "ecaff98b19956ad9d31ad530e648401699b599df",
+      "sha256": "42b3b4eb5a9fa606daace19e746959210cc99ceba2d3834ab623ec87b4c54d9c"
+    },
+    "intent_path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/intents/fcda0f621ba9c049aa23ac2a02477cf433363312.json",
+    "launch_attempts": 1,
+    "limits": {
+      "address_bytes": 2147483648,
+      "cpu_seconds": 120,
+      "lean_jobs": 1,
+      "wall_seconds": 120.0
+    },
+    "module": "P196.UniformCapLeftTailDynamics.RootEightB581U9SevenFourthCellCarryScalar",
+    "object_identity": {
+      "bytes": 450104,
+      "git_blob": "b736ffbbc4a50e267808c7f8aef326119b2647b6",
+      "sha256": "a493e979d2d96ef5c7d48b96e8d409ba39ddd052959b21747e30f6057728a2ff"
+    },
+    "object_path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/objects/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.olean",
+    "original_identity_after": {
+      "bytes": 1570,
+      "git_blob": "9b9094429c4df338c5078f1bc81606de2078c0f6",
+      "sha256": "ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218"
+    },
+    "original_identity_before": {
+      "bytes": 1570,
+      "git_blob": "9b9094429c4df338c5078f1bc81606de2078c0f6",
+      "sha256": "ecd6c77e3bca76d5965eed1ad8825e02e04c391066d2b6b39dcad7ee0a9de218"
+    },
+    "owned_child_termination": null,
+    "pid": 3,
+    "postcondition_errors": [],
+    "process_creation_observed": true,
+    "qualification": {
+      "accepted_core_changed": false,
+      "accepted_provider_replayed": false,
+      "no_other_lean_process_launched": true,
+      "official_same_object_check_invoked": false,
+      "original_source_replayed": false
+    },
+    "run_dir": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62",
+    "runtime_identity": {
+      "bytes": 8880,
+      "git_blob": "1d71eb1937c09bbb698499dfa83dc5cdd5900c7d",
+      "sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
+    },
+    "schema": "FFBA_EDITED_9B909_RESULT_V1",
+    "source_identity_after": {
+      "bytes": 1619,
+      "git_blob": "fcda0f621ba9c049aa23ac2a02477cf433363312",
+      "sha256": "549b5fcafd4db4e45c373449e61b9610decbaab15b54690fc9f1d33e71441aec"
+    },
+    "source_identity_before": {
+      "bytes": 1619,
+      "git_blob": "fcda0f621ba9c049aa23ac2a02477cf433363312",
+      "sha256": "549b5fcafd4db4e45c373449e61b9610decbaab15b54690fc9f1d33e71441aec"
+    },
+    "source_path": "/workspace/scratch/ffba608bf883/source/StdRepairs/P196/UniformCapLeftTailDynamics/RootEightB581U9SevenFourthCellCarryScalar.lean",
+    "started_at": "2026-12-30T23:03:40.004911+00:00",
+    "status": "PASS_EDITED_COMPILE_AND_AXIOM_AUDIT",
+    "stderr_identity": {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr_path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/stderr.log",
+    "stdlib_identity": {
+      "bytes": 17800,
+      "git_blob": "f501714cd82660426dc0e0cbc8304923ffe4835f",
+      "sha256": "7d3771da25b893da62564bf8198487ff28f01af5cbd410be88d493a4921b2bb1"
+    },
+    "stdout_identity": {
+      "bytes": 139,
+      "git_blob": "6c139fa2dd6c20c2e91faf37083a31d2529317cc",
+      "sha256": "fc9ee89dc3fe2a2cf66b1c8dcc2b8a3839c358059fa5a9f4f4ccd8a6642ab70f"
+    },
+    "stdout_path": "/workspace/scratch/ffba608bf883/verification/b581_9b909_repair/results/20261230T230339Z-fcda0f62/stdout.log",
+    "wall_timeout": false
+  },
+  "schema": "FFBA_B581_EDITED_9B909_REPAIR_AUTHOR_V1",
+  "scope": {
+    "accepted_provider_replays": 0,
+    "core958_changed": false,
+    "edited_source_launches": 1,
+    "original_source_replays": 0,
+    "other_lean_launches": 0,
+    "project_consumers_compiled": false
+  },
+  "status": "PASS_EDITED_COMPILE_AND_AXIOM_AUDIT_OFFICIAL_REPLAY_PENDING",
+  "theorem": "UniformCapLeftTailDynamics.B581U9SevenFourthCellCarryScalar.fourth_cell_positive_reverse_cases"
+}
