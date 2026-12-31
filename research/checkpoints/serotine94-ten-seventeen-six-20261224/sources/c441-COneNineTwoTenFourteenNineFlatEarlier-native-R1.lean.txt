@@ -1,0 +1,148 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineTwoTenFourteenNineFirstZero
+import P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+
+/-! SOURCE_ONLY_NOT_RUN.
+The SAME first-zero N0 witness has a forced nongrowing actual predecessor.
+Its first three coefficients are [5,14,2+5*B] with all six inlet/outlet ports.
+The complete old source, all later binary choices and actual callers remain.
+No whole N0 exclusion or infinite-history conclusion is claimed. -/
+set_option autoImplicit false
+set_option Elab.async false
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineTwoTenFourteenNineIncoming
+  Direct196Nongrowth.COneNineTwoTenFourteenNineFirstZero
+namespace Direct196Nongrowth.COneNineTwoTenFourteenNineFlatEarlier
+
+macro "nineFlatCommon[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  let scope := `Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+def NineFlatPrefix (q : Nat → Nat) (K B : Nat) : Prop :=
+  wordPrefix q 3=[5,14,2+5*B] ∧
+  carry q 1=0 ∧ carry q 2=1 ∧ carry q 3=0 ∧
+  carry q (K-1)=1 ∧ carry q (K-2)=0 ∧ carry q (K-3)=1-B
+
+theorem supplied_eleven_eight_flat_prefix
+    (q r : Nat → Nat) (K L B : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 3≤K) (mode : carry q K=0) (bBit : B<2)
+    (front : wordPrefix r 3=[11,8,6+9*B]) :
+    NineFlatPrefix q K B := by
+  have r0 : r 0=11 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=8 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : r 2=6+9*B := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have lowZero : carry q 0=0 := rfl
+  have farZero : carry q (K-0)=0 := by simpa only [Nat.sub_zero] using mode
+  have first := nineFlatCommon[ng_at] q r K L 0 11 0 0 ad edge
+    (Nat.lt_of_lt_of_le (by decide : 0<3) fit) mode
+    r0 lowZero farZero (by decide) (by decide) (by decide)
+  have q0 : q 0=5 := first.1
+  have lowOne : carry q 1=0 := first.2.2
+  have farOne : carry q (K-1)=1 := first.2.1
+  have second := nineFlatCommon[ng_at] q r K L 1 8 0 1 ad edge
+    (Nat.lt_of_lt_of_le (by decide : 1<3) fit) mode
+    r1 lowOne farOne (by decide) (by decide) (by decide)
+  have q1 : q 1=14 := second.1
+  have lowTwo : carry q 2=1 := second.2.2
+  have farTwo : carry q (K-2)=0 := second.2.1
+  have third := nineFlatCommon[ng_at] q r K L 2 (6+9*B) 1 0 ad edge
+    (Nat.lt_of_lt_of_le (by decide : 2<3) fit) mode
+    r2 lowTwo farTwo (by omega) (by omega) (by omega)
+  have q2 : q 2=2+5*B := by
+    have selected := third.1
+    omega
+  have farThree : carry q (K-3)=1-B := by
+    have selected : carry q (K-3)=(6+9*B-1)%2 := third.2.1
+    have casesB : B=0 ∨ B=1 := by omega
+    rcases casesB with zero | one
+    · simpa only [zero] using selected
+    · simpa only [one] using selected
+  have lowThree : carry q 3=0 := third.2.2
+  refine ⟨?_,lowOne,lowTwo,lowThree,farOne,farTwo,farThree⟩
+  change [q 0,q 1,q 2]=_
+  rw [q0,q1,q2]
+
+def ElevenEightFlatSource (t L K B : Nat) (d e : Nat → Nat) : Prop :=
+  Canonical (orbit 196 (t-1)) e K ∧ K=L ∧ 6≤K ∧
+  Admissible K (columnSum e K) ∧
+  PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+  carry (columnSum e K) K=0 ∧ NineFlatPrefix (columnSum e K) K B
+
+theorem actual_eleven_eight_flat_source
+    (t L B : Nat) (d : Nat → Nat) (bBit : B<2)
+    (fit : 6≤L) (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3=[11,8,6+9*B]) :
+    ∃ (e : Nat → Nat) (K : Nat), ElevenEightFlatSource t L K B d e := by
+  have age := Actual196FourteenSourceNineReturnSlice.actual_width_four_positive
+    t L d (Nat.le_trans (by decide : 4≤6) fit) can
+  obtain ⟨e,K,canE,width,mapE⟩ :=
+    Direct196Overflow.ZeroGapASecondActual.previous_columns t L d age can
+  let Q := columnSum e K
+  have adQ : Admissible K Q := canonical_admissible _ _ _ canE
+  have d0 : columnSum d L 0=11 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have out0 : nextColumns Q K 0=11 :=
+    (mapE 0 (Nat.lt_of_lt_of_le (by decide : 0<6) fit)).trans d0
+  have headBound : 10<nextColumns Q K 0 := by rw [out0]; decide
+  have mode := Actual196FourteenSourceNineReturnSlice.forward_head_gt_ten_nongrowing
+    Q K adQ headBound
+  have sameWidth : K=L := by
+    change nextWidth Q K=L at width
+    simpa only [nextWidth,mode,ite_true] using width
+  have fitK : 6≤K := by rw [sameWidth]; exact fit
+  have edge : PhysicalStep Q (columnSum d L) K L :=
+    ⟨width.symm,fun i hi => (mapE i hi).symm⟩
+  have ports := supplied_eleven_eight_flat_prefix Q (columnSum d L) K L B
+    adQ edge (Nat.le_trans (by decide : 3≤6) fitK) mode bBit front
+  exact ⟨e,K,canE,sameWidth,fitK,adQ,edge,mode,ports⟩
+
+def NineFirstZeroFlatData (t L : Nat) (d : Nat → Nat) : Prop :=
+  NineFirstZeroProfile (columnSum d L) L ∧
+  ∃ B, B<2 ∧ wordPrefix (columnSum d L) 3=[11,8,6+9*B] ∧
+    carry (columnSum d L) 3=B ∧
+    ∃ (e : Nat → Nat) (K : Nat), ElevenEightFlatSource t L K B d e
+
+theorem supplied_nine_first_zero_flat_data
+    (t L : Nat) (d : Nat → Nat) (fit : 6≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (data : NineFirstZeroProfile (columnSum d L) L) :
+    NineFirstZeroFlatData t L d := by
+  have keep := data
+  obtain ⟨A,B,C,F,H,_aBit,bBit,_cBit,_fBit,_hBit,front,
+    _lowOne,lowTwo,lowThree,_rest⟩ := data.1
+  have zeroA : A=0 := lowTwo.symm.trans data.2.1
+  have d0 : columnSum d L 0=11 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have d1 : columnSum d L 1=8+9*A :=
+    congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have d2 : columnSum d L 2=6+9*B :=
+    congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have selected : wordPrefix (columnSum d L) 3=[11,8,6+9*B] := by
+    change [columnSum d L 0,columnSum d L 1,columnSum d L 2]=_
+    rw [d0,d1,d2,zeroA]
+  exact ⟨keep,B,bBit,selected,lowThree,
+    actual_eleven_eight_flat_source t L B d bBit fit can selected⟩
+
+def NineFlatEarlierSource (t L K : Nat) (d e : Nat → Nat) : Prop :=
+  NineFirstZeroSource t L K d e ∧ NineFirstZeroFlatData (t-1) K e
+
+theorem supplied_two_ten_fourteen_nine_flat_earlier
+    (t L K : Nat) (d e : Nat → Nat)
+    (data : NineFirstZeroSource t L K d e) :
+    NineFlatEarlierSource t L K d e := by
+  exact ⟨data,supplied_nine_first_zero_flat_data (t-1) K e
+    data.1.2.2.1 data.1.1 data.2⟩
+
+theorem actual_two_ten_fourteen_nine_flat_earlier_history
+    (t L : Nat) (d : Nat → Nat) (fit : 7≤L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5=[2,10,14,9,7]) :
+    ∃ (e : Nat → Nat) (K : Nat), NineFlatEarlierSource t L K d e := by
+  obtain ⟨e,K,data⟩ :=
+    actual_two_ten_fourteen_nine_first_zero_history t L d fit can front
+  exact ⟨e,K,supplied_two_ten_fourteen_nine_flat_earlier t L K d e data⟩
+
+end Direct196Nongrowth.COneNineTwoTenFourteenNineFlatEarlier
