@@ -1,0 +1,179 @@
+import P196.Direct196Nongrowth.TwoEntryTenSeventeenIncomingSix
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Supplied-record cell7 refinement only.
+All old System, guarded q6=17 ports and SAME B/C/E1/E2 maps stay first.
+Two correlated column7 alternatives survive; the E2 reflected cut8 is
+bounded by the true map but is not fixed. No q8 classification or
+complete-word/actual196 occurrence claim is made.
+-/
+namespace Direct196Nongrowth.TwoEntryTenSeventeenIncomingSeven
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenGrowingJoinCore
+open Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts
+open Direct196Nongrowth.TwoEntryTenEightFifteenSeventeenPorts
+open Direct196Nongrowth.TwoEntryTenEightSevenSecondAncestor
+open Direct196Nongrowth.TwoEntryTenEightSevenOuterAncestor
+open Direct196Nongrowth.TwoEntryTenSeventeenIncomingSix
+set_option autoImplicit false
+set_option Elab.async false
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+private theorem mapped_flat_cell
+    (L : Nat) (s d : Nat → Nat) (i : Nat)
+    (admissible : Admissible L s) (terminal : carry s L = 0)
+    (mapped : ∀ j, j < L → nextColumns s L j = d j) (room : i < L) :
+    Cell (s i) (d i) (carry s i) (carry s (L - i))
+      (carry s (i + 1)) (carry s (L - (i + 1))) := by
+  have cell := actual_ng_cell L s i admissible terminal room
+  rw [mapped i room] at cell
+  exact cell
+
+private theorem mapped_growing_cell
+    (J L : Nat) (s d : Nat → Nat) (i : Nat) (width : J + 1 = L)
+    (admissible : Admissible J s) (terminal : carry s J = 1)
+    (mapped : ∀ j, j < L → nextColumns s J j = d j)
+    (positive : 0 < i) (room : i < J) :
+    GCell (s i) (s (i - 1)) (d i)
+      (carry s i) (carry s (J - (i - 1))) (carry s (i + 1))
+      (carry s (J - i)) (carry s (J - (i + 1))) := by
+  have cell := actual_growing_cell J s i admissible terminal positive room
+  rw [mapped i (by omega)] at cell
+  exact cell
+
+private theorem seventh_cells
+    (b c e f lb bb lc bc le be lf bf : Nat)
+    (cellB : Cell b 9 1 0 lb bb)
+    (cellC : Cell c b 0 0 lc bc)
+    (cellE : Cell e c 0 1 le be)
+    (cellF : GCell f 9 e 1 0 lf 0 bf) :
+    bb = 0 ∧ lc = 0 ∧ le = 1 ∧ be = 0 ∧ lf = 0 ∧ bf ≤ 1 ∧
+    ((b = 4 ∧ lb = 0 ∧ c = 2 ∧ bc = 0 ∧ e = 11 ∧ f = 1) ∨
+     (b = 9 ∧ lb = 1 ∧ c = 4 ∧ bc = 1 ∧ e = 12 ∧ f = 2)) := by
+  rcases cellB with ⟨_b, _bl, _bh, _blo, _bbi, _blow, _bback, _beq⟩
+  rcases cellC with ⟨_c, _cl, _ch, _clo, _cbi, _clow, _cback, _ceq⟩
+  rcases cellE with ⟨_e, _el, _eh, _elo, _ebi, _elow, _eback, _eeq⟩
+  rcases cellF with ⟨_f, _fl, _fo, _flo, _fb, _fbi, _flow, _fback, _feq⟩
+  by_cases low : lb = 0
+  · have values : b = 4 ∧ bb = 0 ∧ c = 2 ∧ lc = 0 ∧ bc = 0 ∧
+        e = 11 ∧ le = 1 ∧ be = 0 ∧ f = 1 ∧ lf = 0 := by omega
+    exact ⟨by omega, by omega, by omega, by omega, by omega, by omega,
+      Or.inl ⟨by omega, low, by omega, by omega, by omega, by omega⟩⟩
+  · have values : b = 9 ∧ lb = 1 ∧ bb = 0 ∧ c = 4 ∧ lc = 0 ∧ bc = 1 ∧
+        e = 12 ∧ le = 1 ∧ be = 0 ∧ f = 2 ∧ lf = 0 := by omega
+    exact ⟨by omega, by omega, by omega, by omega, by omega, by omega,
+      Or.inr ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩⟩
+
+def SeventeenOuterSevenData
+    (L J : Nat) (b c e f : Nat → Nat) : Prop :=
+  carry b (L - 8) = 0 ∧ carry c 8 = 0 ∧
+  carry e 8 = 1 ∧ carry e (L - 8) = 0 ∧ carry f 8 = 0 ∧
+  carry f (J - 8) ≤ 1 ∧
+  ((b 7 = 4 ∧ carry b 8 = 0 ∧ c 7 = 2 ∧ carry c (L - 8) = 0 ∧
+      e 7 = 11 ∧ f 7 = 1) ∨
+   (b 7 = 9 ∧ carry b 8 = 1 ∧ c 7 = 4 ∧ carry c (L - 8) = 1 ∧
+      e 7 = 12 ∧ f 7 = 2))
+
+theorem same_seventeen_outer_seven
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : (EightEntrySystem L W P a r u v q h p g ∧
+      GrowingTenJoin L 0 a r u ∧ EightAcceptedIncoming L a b ∧
+      EightFifteenSeventeenPorts L W P a r u v q h p g) ∧
+    EightSevenSecondIncoming L b c ∧ EightSevenOuterIncoming L J c e f ∧
+    SeventeenOuterSixData L J a b c e f) :
+    ((EightEntrySystem L W P a r u v q h p g ∧
+      GrowingTenJoin L 0 a r u ∧ EightAcceptedIncoming L a b ∧
+      EightFifteenSeventeenPorts L W P a r u v q h p g) ∧
+    EightSevenSecondIncoming L b c ∧ EightSevenOuterIncoming L J c e f ∧
+    SeventeenOuterSixData L J a b c e f) ∧
+    SeventeenOuterSevenData L J b c e f := by
+  have kept := old
+  have room : 8 < L := old.1.1.1
+  have ports := old.1.2.2.2
+  have a79 : a 7 = 9 := ports.2.2.1
+  have incomingB := old.1.2.2.1
+  have incomingC := old.2.1
+  have outer := old.2.2.1
+  have previous := old.2.2.2
+  rcases incomingB with ⟨ab, endB, mapB, _b0, _b1, _b2, _b3, _a3⟩
+  rcases incomingC with ⟨ac, endC, mapC, _c0, _c1, _c2, _c3⟩
+  rcases outer with ⟨width, ae, endE, mapE, _e0, _e1, _e2, _e3,
+    af, endF, mapF, _f0, _f1, _f2, _f3⟩
+  rcases previous with ⟨_phase, _b4, _b5, _b6, bl7, bb7,
+    _c4, _c5, _c6, _cl4, _cb4, _cl5, _cb5, _cl6, _cb6, cl7, cb7,
+    _e4, _e5, _e6, _el4, _eb4, _el5, _eb5, _el6, _eb6, el7, eb7,
+    _fl4, _fb3, _f4cases, _f5, _fl6, _fb5, f6, fl7, fb6, fb7⟩
+  have cellB := mapped_flat_cell L b a 7 ab endB mapB (by omega)
+  change Cell (b 7) (a 7) (carry b 7) (carry b (L - 7))
+    (carry b 8) (carry b (L - 8)) at cellB
+  rw [a79, bl7, bb7] at cellB
+  have cellC := mapped_flat_cell L c b 7 ac endC mapC (by omega)
+  change Cell (c 7) (b 7) (carry c 7) (carry c (L - 7))
+    (carry c 8) (carry c (L - 8)) at cellC
+  rw [cl7, cb7] at cellC
+  have cellE := mapped_flat_cell L e c 7 ae endE mapE (by omega)
+  change Cell (e 7) (c 7) (carry e 7) (carry e (L - 7))
+    (carry e 8) (carry e (L - 8)) at cellE
+  rw [el7, eb7] at cellE
+  have cellF := mapped_growing_cell J L f e 7 width af endF mapF
+    (by omega) (by omega)
+  change GCell (f 7) (f 6) (e 7) (carry f 7) (carry f (J - 6))
+    (carry f 8) (carry f (J - 7)) (carry f (J - 8)) at cellF
+  rw [f6, fl7, fb6, fb7] at cellF
+  exact ⟨kept, seventh_cells (b 7) (c 7) (e 7) (f 7)
+    (carry b 8) (carry b (L - 8)) (carry c 8) (carry c (L - 8))
+    (carry e 8) (carry e (L - 8)) (carry f 8) (carry f (J - 8))
+    cellB cellC cellE cellF⟩
+
+#print axioms SeventeenOuterSevenData
+#print axioms same_seventeen_outer_seven
+end Direct196Nongrowth.TwoEntryTenSeventeenIncomingSeven
