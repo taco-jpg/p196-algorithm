@@ -346,6 +346,16 @@ def _transport_decode(recipe, expected):
         compressed = _transport_base64(encoded)
         checked(compressed, _transport_pin(packet["compressed"]))
         return _transport_inflate(compressed, expected, "zlib")
+    if kind == "root95_native_zlib":
+        packet = _transport_json(_transport_packet(recipe))
+        assert set(packet) == {"codec", "kind", "raw", "data", "module", "source"}
+        assert packet["codec"] == "zlib-base64" and packet["kind"] == "lean-olean"
+        assert packet["module"] == recipe["module"]
+        assert _transport_pin(packet["source"]) == recipe["source"]
+        assert _transport_pin(packet["raw"]) == expected
+        encoded = packet["data"].encode("ascii")
+        checked(encoded, recipe["encoded"])
+        return _transport_inflate(_transport_base64(encoded), expected, "zlib")
     if kind == "record_zlib":
         packet_raw = _transport_packet(recipe)
         packet = _transport_json(packet_raw)
@@ -692,7 +702,7 @@ def restore_providers():
             records.append({"module": module, "role": role, "path": str(path), **current,
                             "staging": "PINNED_ACCEPTED_SYMLINK", "resolved_input": str(target_path)})
         for name in imports((CONTEXT / (module.replace(".", "/") + ".lean")).read_text()):
-            assert name in modules or name in ["Std", "Lean", "Init"], (module, name)
+            assert name in modules or name in ["Std", "Lean", "Init", "Lean.PrivateName"], (module, name)
     write_json(OUT / "PROVIDER_RESTORATION.json", {"providers": MANIFEST["providers"], "received": records,
                "accepted_provider_builds": 0, "accepted_provider_replays": 0,
                "accepted_provider_staging": "PINNED_ACCEPTED_SYMLINK", "physical_provider_copies": 0})
@@ -719,7 +729,7 @@ def run_target(target, sysroot, checker, known):
     available = {pathlib.Path(p).relative_to(CONTEXT).with_suffix("").as_posix().replace("/", ".")
                  for p in known if p.endswith(".olean")}
     for imported in imports(source_data.decode()):
-        assert imported in available or imported in ["Std", "Lean", "Init"], (module, imported)
+        assert imported in available or imported in ["Std", "Lean", "Init", "Lean.PrivateName"], (module, imported)
     types = {match.group(1): match.group(2)
              for match in re.finditer(r"^theorem\s+(\w+)(.*?) := by", source_data.decode(), re.M | re.S)}
     expected_names = {entry["name"] for entry in target["endpoints"]}
@@ -797,7 +807,7 @@ def run_target(target, sysroot, checker, known):
 def main():
     assert MANIFEST["schema"] == "p196-root95-ci-native-input-v1"
     assert MANIFEST["execution_kind"] == "GITHUB_ACTIONS_EXACT_RUNTIME"
-    assert MANIFEST["branch"] == "research/serotine95-affine-nine-consumers-r1-native-20261224"
+    assert MANIFEST["branch"] == "research/serotine95-host-recovery-r173"
     assert os.environ.get("GITHUB_REF") == "refs/heads/" + MANIFEST["branch"]
     assert 1 <= len(MANIFEST["targets"]) <= 2
     put(OUT / "MANIFEST.json", MANIFEST_FILE.read_bytes())
