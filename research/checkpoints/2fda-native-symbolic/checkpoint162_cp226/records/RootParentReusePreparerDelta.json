@@ -1,0 +1,43 @@
+{
+  "schema": "p196.exact-parent-reuse.preparer-delta.v1",
+  "status": "SOURCE_ONLY_REVIEW_WITH_NEXT_NATIVE_CONTROLS",
+  "old_function": {
+    "blob": "22c0b6c9aaa312795c34a9186090a94c4619db18",
+    "sha256": "2b046dc66e4f3c5fd80594bc323a04d744a1d2dea3eced14f4c69532f2b000a6",
+    "bytes": 8704
+  },
+  "new_function": {
+    "blob": "d2fd35e07794e57ee804b969ea2bd2e3480a572f",
+    "sha256": "782a1521a3efa0aaf2091eb79564c50c0735124cbe62e23b5870c90897feccb7",
+    "bytes": 10769
+  },
+  "exact_replacements": [
+    {
+      "before": "const cfg={...load(prior+\"Configuration\"),literal_type_audit_allowlist:",
+      "after": "const priorConfiguration={...load(prior+\"Configuration\")};delete priorConfiguration.parent_reuse;\n const cfg={...priorConfiguration,...(settings.parent_reuse?{parent_reuse:settings.parent_reuse}:{}),literal_type_audit_allowlist:"
+    },
+    {
+      "before": "const w=load(prior+\"WorkflowBody\"),a=w.indexOf(\"      - name: Check \"),b=w.indexOf(\"      - name: Report all original target results\");",
+      "after": "const w=load(prior+\"WorkflowBody\").replace(/      # BEGIN EXACT ACCEPTED PARENT REUSE\\n[\\s\\S]*?      # END EXACT ACCEPTED PARENT REUSE\\n/g,\"\").replace(/^          P196_PARENT_REUSE:.*\\n/gm,\"\"),a=w.indexOf(\"      - name: Check \"),b=w.indexOf(\"      - name: Report all original target results\");"
+    },
+    {
+      "before": "await pub(tag+\"Workflow\",relabel(w.slice(0,a)+steps+w.slice(b)));",
+      "after": "let workflow=relabel(w.slice(0,a)+steps+w.slice(b));\n if(settings.parent_reuse){\n  const reuse=settings.parent_reuse,artifact=reuse.artifact;\n  if(reuse.original_materialization_status!==\"PASSED\"||!reuse.materialization?.blob||!reuse.configuration?.blob||!Number.isSafeInteger(reuse.accepted_parent_pairs)||reuse.accepted_parent_pairs<1||!Number.isSafeInteger(artifact?.run_id)||!Number.isSafeInteger(artifact?.id)||!/^[A-Za-z0-9._-]+$/.test(artifact?.name||\"\"))throw Error(\"Invalid exact parent donor\");\n  const marker=\"      - name: Restore the exact accepted project providers\\n\";\n  if(workflow.split(marker).length!==2)throw Error(\"Parent restore marker\");\n  const block=[\n   \"      # BEGIN EXACT ACCEPTED PARENT REUSE\",\n   \"      - name: Download the exact original accepted parent files\",\n   \"        if: ${{ steps.dedup.outputs.execute == 'true' && steps.runtime.outcome == 'success' }}\",\n   \"        uses: actions/download-artifact@v4\",\n   \"        with:\",\n   \"          name: \"+artifact.name,\n   \"          repository: taco-jpg/p196-algorithm\",\n   \"          run-id: \"+artifact.run_id,\n   \"          github-token: ${{ github.token }}\",\n   \"          path: ${{ runner.temp }}/p196-2fda-parent-reuse\",\n   \"      # END EXACT ACCEPTED PARENT REUSE\",\n   \"\"\n  ].join(\"\\n\");\n  workflow=workflow.replace(marker,block+marker);\n  const envNeedle='          GH_TOKEN: ${{ github.token }}\\n        run: python3 \"$P196_PACKET/native162_driver.py\" materialize\\n';\n  if(workflow.split(envNeedle).length!==2)throw Error(\"Parent restore environment marker\");\n  workflow=workflow.replace(envNeedle,'          GH_TOKEN: ${{ github.token }}\\n          P196_PARENT_REUSE: ${{ runner.temp }}/p196-2fda-parent-reuse\\n        run: python3 \"$P196_PACKET/native162_driver.py\" materialize\\n');\n }\n await pub(tag+\"Workflow\",workflow);"
+    }
+  ],
+  "existing_unchanged_driver": {
+    "blob": "914da06346d34b6659f6dabe7f60300fe315a139",
+    "sha256": "7126f40543157c190814070cece7ce8608a4dbb300aa9043411ea65e8f03c6e3",
+    "bytes": 18576
+  },
+  "prior_control_peer": {
+    "blob": "767b16a8603a2c0ddc00f81c23383252fcf7c885",
+    "sha256": "0eba754ce5488222b3a3de66926ebebf63ffee10c8f4042bf3d3f81ec5101fbb",
+    "bytes": 265177
+  },
+  "existing_branch": "materialize(cfg) already validates cfg.parent_reuse materialization identity, configuration, complete descriptor count, each exact source/object/import triple and every source/object file byte identity.",
+  "donor": "Use original130 only after its materialization record is recovered and verified. No donor or new native run is currently selected by this preparer publication.",
+  "scope": "Adds one ordinary artifact download and one materialization environment value; config binds the original donor evidence and artifact. On subsequent preparations any prior donor block is removed before the next exact donor is inserted. Runtime, driver, checker, stage flags and resource limits are unchanged.",
+  "native_runs": 0,
+  "provider_proof_replays": 0
+}
