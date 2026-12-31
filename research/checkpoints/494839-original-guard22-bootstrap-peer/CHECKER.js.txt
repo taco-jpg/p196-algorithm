@@ -1,0 +1,37 @@
+function checkBootstrap(I,H){
+const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass});
+const eq=(a,b)=>H.equal(a,b);
+const {previous,workflow,controller,oldController,inverse,api,template,authority}=I;
+for(const [k,s] of Object.entries({previous,workflow,controller,oldController}))ck(k+" identity",eq(H.textPin(s),I.pins[k]));
+ck("Inverse before",inverse.before_source===previous);ck("Inverse after",inverse.after_source===workflow);
+ck("Inverse parent",eq(inverse.parent,I.pins.previous));ck("Inverse current",eq(inverse.current,I.pins.workflow));
+ck("Thirteen operations",inverse.operations.length===13);
+let text=previous;for(let i=0;i<inverse.operations.length;i++){const o=inverse.operations[i];ck("Forward "+i,text.slice(o.offset,o.offset+o.before.length)===o.before);text=text.slice(0,o.offset)+o.after+text.slice(o.offset+o.before.length);}
+ck("Whole forward",text===workflow);
+for(let i=inverse.operations.length-1;i>=0;i--){const o=inverse.operations[i];ck("Reverse "+i,text.slice(o.offset,o.offset+o.after.length)===o.after);text=text.slice(0,o.offset)+o.before+text.slice(o.offset+o.after.length);}
+ck("Whole reverse",text===previous);
+for(let i=0;i<10;i++)ck("Only generation "+i,inverse.operations[i].before==="guard21"&&inverse.operations[i].after==="guard22");
+ck("Only title counts",inverse.operations[10].before==="with24 copied providers and four sources"&&inverse.operations[10].after==="with48 copied providers and five sources");
+ck("Only step counts",inverse.operations[11].before==="Copy24 qualified providers, compile four sources and audit26 new types"&&inverse.operations[11].after==="Copy45 saved providers, first-copy3 carriers, compile five sources and audit36 types");
+ck("Only exact controller pin",inverse.operations[12].before==="CONTROLLER_PIN="+JSON.stringify(I.pins.oldController)&&inverse.operations[12].after==="CONTROLLER_PIN="+JSON.stringify(I.pins.controller));
+for(const [k,p] of [["controller",I.pins.controller],["workflow",I.pins.workflow],["authority",I.pins.authority],["activation_template",I.pins.template]])ck("Interface "+k,eq(api[k],p));
+for(const k of ["controller","workflow","authority","manifest","selection"])ck("Template "+k,eq(template[k],api[k]));
+ck("Template disabled",template.status==="DISABLED_TEMPLATE_NOT_AN_ACTIVATION"&&template.stage_commit===null&&template.automatic_retry_allowed===false);
+ck("Authority disabled",authority.status==="DISABLED_PREPARATION"&&authority.execution_authorized===false);
+ck("Controller disabled",controller.includes('PLAN_STATUS="DISABLED_PREPARATION"'));
+ck("Authority controller pin",controller.includes("AUTHORITY_PIN="+JSON.stringify(I.pins.authority)));
+ck("Manifest controller pin",controller.includes("MANIFEST_PIN="+JSON.stringify(api.manifest)));
+
+const expected={restored_qualified_objects:48,saved_git_objects:45,first_carrier_objects:3,new_external_archive_acquisitions:3,new_guard_sources:5,new_public_types:36,total_source_ordered_axioms:22,external_new_full_public_type_credit:0,old_source_or_type_replays:0};
+for(const [k,v] of Object.entries(expected))ck("Fixed count "+k,api.counts[k]===v&&authority.counts[k]===v);
+ck("Five/36/22 display",api.source_order.length===5&&api.source_order.reduce((n,x)=>n+x.imported_type_audit.public_type_count,0)===36&&api.source_order.reduce((n,x)=>n+x.imported_type_audit.audits.length,0)===22);
+ck("Separate first acquisitions",authority.saved_git_qualified_objects_copied===45&&authority.new_external_carrier_objects_copied===3&&authority.new_external_archive_acquisitions===3&&authority.old_archive_downloads===0&&authority.old_original_endpoint_requests===0);
+ck("No new full-type credit",authority.root361_new_full_public_type_credit===0&&api.copy_only_carrier_import.new_full_public_type_credit===0);
+for(const n of ['paths:\n      - research/checkpoints/494839-original-guard22/ACTIVATE.json','permissions:\n  contents: read\n  actions: read','cancel-in-progress: false','if: github.run_attempt == 1','runs-on: ubuntu-24.04','timeout-minutes: 360','if not newurl.startswith("https://"): raise RuntimeError("HTTPS redirect required")','nxt.remove_header("Authorization")','raw=response.read(maximum+1)','assert len(raw)<=maximum','assert identity(activation_raw)["git_blob"]==act["sha"]','assert activation["controller"]==CONTROLLER_PIN','assert identity(raw)==CONTROLLER_PIN','run: python3 "$RUNNER_TEMP/original-guard22-controller.py"','if: always()','uses: actions/upload-artifact@v4','path: ${{ runner.temp }}/p196-original-guard22-${{ github.run_id }}/','if-no-files-found: error','retention-days: 30'])ck("Bootstrap "+n,workflow.includes(n));
+const body=(s,name)=>{const a=s.indexOf("def "+name+"("),b=s.slice(a+1).search(/\ndef /);return b<0?s.slice(a):s.slice(a,a+1+b)};
+ck("Literal inherited activation guard",body(controller,"activation_guard").replaceAll("guard22","guard21")===body(oldController,"activation_guard"));
+for(const n of ['[p["sha"] for p in commit["parents"]]==[stage]','len(files)==1 and files[0]["filename"]==ACTIVATION_PATH','files[0]["status"]=="added"','run["run_number"]==a["workflow_run_number"]==1','PLAN_STATUS=="ROOT_FROZEN_ORIGINAL_GUARD_FRESH_CACHE"'])ck("Activation "+n,body(controller,"activation_guard").includes(n));
+ck("OUT artifact root",controller.includes('OUT=Path(os.environ["RUNNER_TEMP"])/("p196-original-guard22-"+os.environ["GITHUB_RUN_ID"])'));
+ck("No checkout/write permission",!workflow.includes("actions/checkout")&&!/contents:\s*write/.test(workflow));
+ck("Prescribed five freeze fields",api.root_freeze.operations.length===5);
+return {comparisons:checks.length,checks,findings:checks.filter(x=>!x.pass)};}
