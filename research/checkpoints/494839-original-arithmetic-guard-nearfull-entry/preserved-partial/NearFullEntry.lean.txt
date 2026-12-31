@@ -1,0 +1,111 @@
+import P196.OriginalArithmeticGuard.UniformStock
+
+/-!
+Original physical-entry consequences, using the actual carries and widths.
+This partial source proves the local flat-column bridge and the forbidden
+uniform18/center14 successor. No universal orbit-entry theorem is asserted.
+-/
+namespace P196.OriginalArithmeticGuard.NearFullEntry
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalArithmeticGuard
+open P196.OriginalArithmeticGuard.UniformStock
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 1600000
+
+theorem flat_outer_le_nine (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hF : carry q L = 0) : q 0 ≤ 9 := by
+  have he := column_equation q (L - 1)
+  have ho := output_bounded q (L - 1)
+  have hs := ha.2.2.2.1 0 ha.1
+  simp only [Nat.sub_zero] at hs
+  rw [show L - 1 + 1 = L by omega, hF] at he
+  omega
+
+theorem flat_eighteen_column (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hF : carry q L = 0)
+    (hLow : carry q i = 0) (hOut : nextColumns q L i = 18) :
+    q i = 9 ∧ carry q (i + 1) = 0 ∧ carry q (L - 1 - i) = 0 := by
+  have he := folded_emission_no_overflow q L i hi ha.2.2.2.1 hF
+  have hq := ha.2.2.1 i hi
+  have hh := carry_bounded q L ha.2.2.1 (L - 1 - i) (by omega)
+  rw [hOut, hLow] at he
+  simp only [Nat.add_zero] at he
+  have hq9 : q i = 9 := by omega
+  refine ⟨hq9, ?_, ?_⟩
+  · change (q i + carry q i) / 10 = 0
+    rw [hq9, hLow]
+    rfl
+  · rw [hq9] at he
+    omega
+
+theorem flat_run_nine (q : Nat → Nat) (L a n : Nat)
+    (ha : Admissible L q) (hF : carry q L = 0)
+    (hFit : a + n ≤ L) (hLow : carry q a = 0)
+    (hRun : ∀ j, j < n → nextColumns q L (a + j) = 18) :
+    (∀ j, j ≤ n → carry q (a + j) = 0) ∧
+      ∀ j, j < n → q (a + j) = 9 ∧ carry q (L - 1 - (a + j)) = 0 := by
+  have hCuts : ∀ j, j ≤ n → carry q (a + j) = 0 := by
+    intro j
+    induction j with
+    | zero =>
+        intro _
+        simpa only [Nat.add_zero] using hLow
+    | succ j ih =>
+        intro hj
+        have hc := flat_eighteen_column q L (a + j) ha (by omega) hF
+          (ih (by omega)) (hRun j (by omega))
+        simpa only [Nat.add_assoc] using hc.2.1
+  refine ⟨hCuts, ?_⟩
+  intro j hj
+  have hc := flat_eighteen_column q L (a + j) ha (by omega) hF
+    (hCuts j (by omega)) (hRun j hj)
+  exact ⟨hc.1, hc.2.2⟩
+
+theorem growing_head_le_ten (q : Nat → Nat) (L : Nat)
+    (ha : Admissible L q) (hG : carry q L = 1) :
+    nextColumns q L 0 ≤ 10 := by
+  have he := folded_emission_overflow q L 0 ha.1 hG
+  simp only [carry, Nat.add_zero, Nat.sub_zero, extended,
+    Nat.lt_irrefl, if_false, hG] at he
+  omega
+
+theorem uniform_eighteen_fourteen_not_next (q : Nat → Nat) (L n : Nat)
+    (ha : Admissible L q) (hn : 1 ≤ n)
+    (hWidth : nextWidth q L = 2 * n + 1)
+    (hPairs : ∀ i, i < n → nextColumns q L i = 18)
+    (hCenter : nextColumns q L n = 14) : False := by
+  have hF : carry q L = 0 := by
+    by_cases hF : carry q L = 0
+    · exact hF
+    · have hb := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)
+      have hG : carry q L = 1 := by omega
+      have hh := growing_head_le_ten q L ha hG
+      have he := hPairs 0 (by omega)
+      omega
+  have hL : L = 2 * n + 1 := by
+    simpa only [nextWidth, if_pos hF] using hWidth
+  subst L
+  have hRun := flat_run_nine q (2 * n + 1) 0 n ha hF (by omega) rfl
+    (by intro i hi; simpa only [Nat.zero_add] using hPairs i hi)
+  have hCut : carry q n = 0 := by
+    simpa only [Nat.zero_add] using hRun.1 n (Nat.le_refl n)
+  have he := odd_center_no_overflow q n hF
+  have hb := ha.2.2.1 n (by omega)
+  have hp := ha.2.2.2.2 n (by omega) (by omega)
+  rw [hCenter, hCut] at he
+  simp only [Nat.add_zero] at he
+  omega
+
+#print axioms flat_outer_le_nine
+#print axioms flat_eighteen_column
+#print axioms flat_run_nine
+#print axioms growing_head_le_ten
+#print axioms uniform_eighteen_fourteen_not_next
+
+end P196.OriginalArithmeticGuard.NearFullEntry
