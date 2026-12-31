@@ -1,0 +1,420 @@
+import P196.Direct196Nongrowth.TwoEntryActualTenEightResidualReturns
+
+/-!
+SOURCE_ONLY_UNCOMPILED. SAME upstream compatibility at the retained index7 low exit.
+All system maps, true reflected carries, center conditions and original history
+remain supplied by the unchanged parent. This module chooses no new word or inlet.
+-/
+namespace Direct196Nongrowth.TwoEntryTenEightSevenAncestorPorts
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+open Direct196Nongrowth.TwoEntryActualTenContinuation
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenEightFifteenEightPorts
+open Direct196Nongrowth.TwoEntryActualTenEightResidualReturns
+open Direct196Nongrowth.TwoEntryTenOneMixedReturnCore
+open Direct196Nongrowth.TwoEntryTenOneThreeReturnCore
+set_option autoImplicit false
+set_option Elab.async false
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+def SevenAncestorPorts (W : Nat) (r u v : Nat → Nat) : Prop :=
+  r 7 = 12 ∧ u 7 = 6 ∧ v 7 = 13 ∧
+  carry r 8 = 1 ∧ carry u 8 = 0 ∧ carry v 8 = 1 ∧
+  carry r (W - 8) = 1 ∧ carry u (W - 8) = 1 ∧
+  carry v (W - 8) = 1
+
+theorem seven_ancestor_ports
+    (L W P : Nat) (a r u v q h p g : Nat → Nat)
+    (system : EightEntrySystem L W P a r u v q h p g)
+    (ports : EightFifteenEightPorts L W P a r u v q h p g)
+    (seven : q 7 = 7) :
+    SevenAncestorPorts W r u v := by
+  rcases system with ⟨room, width, ctx, aa, ar, au, av,
+    endA, endR, endU, endV, mapA, mapR, mapU, mapV, oldPorts⟩
+  rcases ports with
+    ⟨u15, q68, a16, al6, ab5, a6cases, r6, u6, v6,
+      rl7, rb7, rl8, ul7, ub7, ul8, vl7, vb7, ql7, qb6,
+      hl7, hb7, pl7, pb7, r7lo, r7hi, u7lo, u7hi, v7lo, v7hi,
+      q7hi, eqRU, eqUV, eqVQ, r13, modes, offsets⟩
+  have cr := carry_bounded r W ar.2.2.1
+  have cu := carry_bounded u W au.2.2.1
+  have cv := carry_bounded v W av.2.2.1
+  have rb8 := cr (W - 8) (by omega)
+  have ub8 := cu (W - 8) (by omega)
+  have vb8 := cv (W - 8) (by omega)
+  have vl8 := cv 8 (by omega)
+  have vlo : carry v 8 = 1 := by omega
+  have vexact : v 7 = 13 := by omega
+  have vback : carry v (W - 8) = 1 := by omega
+  have uexact : u 7 = 6 := by omega
+  have uback : carry u (W - 8) = 1 := by omega
+  have rexact : r 7 = 12 := by omega
+  have rback : carry r (W - 8) = 1 := by omega
+  exact ⟨rexact, uexact, vexact, rl8, ul8, vlo, rback, uback, vback⟩
+
+def SevenGrowingPhase (L : Nat) (a : Nat → Nat) : Prop :=
+  (a 6 = 3 ∧ a 7 = 9 ∧ carry a 7 = 0 ∧ carry a (L - 6) = 0 ∧
+    carry a 8 = 0 ∧ carry a (L - 7) = 0 ∧ carry a (L - 8) = 0) ∨
+  ((a 6 = 3 ∨ a 6 = 12) ∧ a 7 = 18 ∧
+    carry a 8 = 1 ∧ carry a (L - 7) = 1)
+
+private theorem growing_twelve_phase
+    (a6 a7 l7 b6 l8 b7 b8 : Nat)
+    (six : (a6 = 3 ∧ l7 = 0 ∧ b6 = 0) ∨
+      (a6 = 12 ∧ l7 = 1 ∧ b6 = 1))
+    (seven : GCell a7 a6 12 l7 b6 l8 b7 b8) :
+    (a6 = 3 ∧ a7 = 9 ∧ l7 = 0 ∧ b6 = 0 ∧ l8 = 0 ∧ b7 = 0 ∧ b8 = 0) ∨
+    ((a6 = 3 ∨ a6 = 12) ∧ a7 = 18 ∧ l8 = 1 ∧ b7 = 1) := by
+  rcases seven with ⟨bound, lbit, outerbit, lobit, bbit, bibit, low, back, eq⟩
+  rcases six with ⟨a63, l70, b60⟩ | ⟨a612, l71, b61⟩ <;> omega
+
+def ImmediateAncestorTable (W : Nat) (r u v q : Nat → Nat) : Prop :=
+  carry r 9 = 1 ∧ carry v 9 = 1 ∧ 14 ≤ r 8 ∧ r 8 ≤ 18 ∧ q 8 ≤ 16 ∧
+  ((q 8 = 0 ∧ r 8 = 14 ∧ u 8 = 9 ∧ v 8 = 9 ∧ carry u 9 = 0 ∧ carry r (W - 9) = 0 ∧ carry u (W - 9) = 1 ∧ carry v (W - 9) = 1) ∨
+    (q 8 = 0 ∧ r 8 = 16 ∧ u 8 = 14 ∧ v 8 = 9 ∧ carry u 9 = 1 ∧ carry r (W - 9) = 1 ∧ carry u (W - 9) = 1 ∧ carry v (W - 9) = 1) ∨
+    (q 8 = 1 ∧ r 8 = 17 ∧ u 8 = 15 ∧ v 8 = 10 ∧ carry u 9 = 1 ∧ carry r (W - 9) = 0 ∧ carry u (W - 9) = 0 ∧ carry v (W - 9) = 0) ∨
+    (q 8 = 4 ∧ r 8 = 17 ∧ u 8 = 15 ∧ v 8 = 11 ∧ carry u 9 = 1 ∧ carry r (W - 9) = 0 ∧ carry u (W - 9) = 1 ∧ carry v (W - 9) = 1) ∨
+    (q 8 = 5 ∧ r 8 = 17 ∧ u 8 = 16 ∧ v 8 = 12 ∧ carry u 9 = 1 ∧ carry r (W - 9) = 1 ∧ carry u (W - 9) = 0 ∧ carry v (W - 9) = 0) ∨
+    (q 8 = 6 ∧ r 8 = 17 ∧ u 8 = 16 ∧ v 8 = 12 ∧ carry u 9 = 1 ∧ carry r (W - 9) = 1 ∧ carry u (W - 9) = 0 ∧ carry v (W - 9) = 1) ∨
+    (q 8 = 9 ∧ r 8 = 18 ∧ u 8 = 17 ∧ v 8 = 14 ∧ carry u 9 = 1 ∧ carry r (W - 9) = 0 ∧ carry u (W - 9) = 0 ∧ carry v (W - 9) = 0) ∨
+    (q 8 = 10 ∧ r 8 = 18 ∧ u 8 = 17 ∧ v 8 = 14 ∧ carry u 9 = 1 ∧ carry r (W - 9) = 0 ∧ carry u (W - 9) = 0 ∧ carry v (W - 9) = 1) ∨
+    (q 8 = 13 ∧ r 8 = 18 ∧ u 8 = 18 ∧ v 8 = 16 ∧ carry u 9 = 1 ∧ carry r (W - 9) = 1 ∧ carry u (W - 9) = 0 ∧ carry v (W - 9) = 0) ∨
+    (q 8 = 14 ∧ r 8 = 18 ∧ u 8 = 18 ∧ v 8 = 16 ∧ carry u 9 = 1 ∧ carry r (W - 9) = 1 ∧ carry u (W - 9) = 0 ∧ carry v (W - 9) = 1) ∨
+    (q 8 = 15 ∧ r 8 = 18 ∧ u 8 = 18 ∧ v 8 = 17 ∧ carry u 9 = 1 ∧ carry r (W - 9) = 1 ∧ carry u (W - 9) = 1 ∧ carry v (W - 9) = 0))
+
+private theorem three_cells_immediate_table
+    (R U V Q rl rb ul ub vl vb : Nat)
+    (rc : Cell R U 1 1 rl rb)
+    (uc : Cell U V 0 1 ul ub)
+    (vc : Cell V Q 1 1 vl vb)
+    (choices : Q = 0 ∨ Q = 1 ∨ Q = 4 ∨ Q = 5 ∨ Q = 6 ∨ Q = 9 ∨
+      Q = 10 ∨ Q = 13 ∨ Q = 14 ∨ Q = 15 ∨ Q = 18) :
+    rl = 1 ∧ vl = 1 ∧ 14 ≤ R ∧ R ≤ 18 ∧ Q ≤ 16 ∧
+  ((Q = 0 ∧ R = 14 ∧ U = 9 ∧ V = 9 ∧ ul = 0 ∧ rb = 0 ∧ ub = 1 ∧ vb = 1) ∨
+    (Q = 0 ∧ R = 16 ∧ U = 14 ∧ V = 9 ∧ ul = 1 ∧ rb = 1 ∧ ub = 1 ∧ vb = 1) ∨
+    (Q = 1 ∧ R = 17 ∧ U = 15 ∧ V = 10 ∧ ul = 1 ∧ rb = 0 ∧ ub = 0 ∧ vb = 0) ∨
+    (Q = 4 ∧ R = 17 ∧ U = 15 ∧ V = 11 ∧ ul = 1 ∧ rb = 0 ∧ ub = 1 ∧ vb = 1) ∨
+    (Q = 5 ∧ R = 17 ∧ U = 16 ∧ V = 12 ∧ ul = 1 ∧ rb = 1 ∧ ub = 0 ∧ vb = 0) ∨
+    (Q = 6 ∧ R = 17 ∧ U = 16 ∧ V = 12 ∧ ul = 1 ∧ rb = 1 ∧ ub = 0 ∧ vb = 1) ∨
+    (Q = 9 ∧ R = 18 ∧ U = 17 ∧ V = 14 ∧ ul = 1 ∧ rb = 0 ∧ ub = 0 ∧ vb = 0) ∨
+    (Q = 10 ∧ R = 18 ∧ U = 17 ∧ V = 14 ∧ ul = 1 ∧ rb = 0 ∧ ub = 0 ∧ vb = 1) ∨
+    (Q = 13 ∧ R = 18 ∧ U = 18 ∧ V = 16 ∧ ul = 1 ∧ rb = 1 ∧ ub = 0 ∧ vb = 0) ∨
+    (Q = 14 ∧ R = 18 ∧ U = 18 ∧ V = 16 ∧ ul = 1 ∧ rb = 1 ∧ ub = 0 ∧ vb = 1) ∨
+    (Q = 15 ∧ R = 18 ∧ U = 18 ∧ V = 17 ∧ ul = 1 ∧ rb = 1 ∧ ub = 1 ∧ vb = 0)) := by
+  rcases rc with ⟨rx, _rl, _rb, rlbit, rbbit, rlow, rback, req⟩
+  rcases uc with ⟨ux, _ul, _ub, ulbit, ubbit, ulow, uback, ueq⟩
+  rcases vc with ⟨vx, _vl, _vb, vlbit, vbbit, vlow, vback, veq⟩
+  have rlo : rl = 1 := by omega
+  have vlo : vl = 1 := by omega
+  have Umin : 9 ≤ U := by omega
+  have Vmin : 9 ≤ V := by omega
+  have zeroU : ul = 0 → U = 9 ∧ V = 9 ∧ ub = 1 := by
+    intro zero
+    omega
+  have Vmax : V ≤ 17 := by
+    by_cases zero : ul = 0
+    · have exactZero := zeroU zero
+      omega
+    · have one : ul = 1 := by omega
+      omega
+  have Rmin : 14 ≤ R := by omega
+  have Qmax : Q ≤ 16 := by omega
+  have eqR : U + 20 = 2 * R + 1 + rb := by omega
+  have eqU : V + 10 * (ul + 1) = 2 * U + ub := by omega
+  have eqV : Q + 20 = 2 * V + 1 + vb := by omega
+  refine ⟨rlo, vlo, Rmin, rx, Qmax, ?_⟩
+  clear rlow rback ulow uback vlow vback
+  by_cases zero : ul = 0
+  · have exactZero := zeroU zero
+    omega
+  · have one : ul = 1 := by omega
+    rcases choices with c0 | c1 | c4 | c5 | c6 | c9 | c10 | c13 | c14 | c15 | c18 <;>
+      omega
+
+def ImmediateGrowingPhase (L : Nat) (a r : Nat → Nat) : Prop :=
+  (a 7 = 9 ∧ a 8 + 9 = r 8 ∧
+    carry a 8 = 0 ∧ carry a (L - 7) = 0 ∧
+    carry a 9 = 0 ∧ carry a (L - 8) = 0 ∧
+    (r 8 = 18 → carry a (L - 9) = 0)) ∨
+  (a 7 = 18 ∧ carry a 8 = 1 ∧ carry a (L - 7) = 1 ∧
+    ((r 8 ≤ 17 ∧ a 8 + 9 = r 8 ∧
+        carry a 9 = 0 ∧ carry a (L - 8) = 0) ∨
+      (a 8 = r 8 ∧ carry a 9 = 1 ∧ carry a (L - 8) = 1)))
+
+private theorem growing_eight_high_image
+    (a7 a8 R l8 b7 b8 l9 b9 : Nat)
+    (phase : (a7 = 9 ∧ l8 = 0 ∧ b7 = 0 ∧ b8 = 0) ∨
+      (a7 = 18 ∧ l8 = 1 ∧ b7 = 1))
+    (cell : GCell a8 a7 R l8 b7 l9 b8 b9)
+    (lower : 14 ≤ R) :
+    (a7 = 9 ∧ a8 + 9 = R ∧ l8 = 0 ∧ b7 = 0 ∧ l9 = 0 ∧ b8 = 0 ∧
+      (R = 18 → b9 = 0)) ∨
+    (a7 = 18 ∧ l8 = 1 ∧ b7 = 1 ∧
+      ((R ≤ 17 ∧ a8 + 9 = R ∧ l9 = 0 ∧ b8 = 0) ∨
+        (a8 = R ∧ l9 = 1 ∧ b8 = 1))) := by
+  rcases cell with ⟨bound, lbit, outerbit, lobit, bbit, bibit, low, back, eq⟩
+  rcases phase with ⟨a79, l80, b70, b80⟩ | ⟨a718, l81, b71⟩
+  · left
+    refine ⟨a79, by omega, l80, b70, by omega, b80, ?_⟩
+    intro eighteen
+    omega
+  · right
+    refine ⟨a718, l81, b71, ?_⟩
+    by_cases zero : l9 = 0
+    · left
+      exact ⟨by omega, by omega, zero, by omega⟩
+    · right
+      exact ⟨by omega, by omega, by omega⟩
+
+private theorem three_immediate_choice
+    (W P : Nat) (q h p g : Nat → Nat)
+    (data : EightAllLowReturnData W P q h p g)
+    (seven : q 7 = 7) (three : g 7 = 3)
+    (first : FirstGReturn P g 7 8) :
+    (q 8 = 9 ∧ carry q 9 = 0 ∧ carry q (W - 8) = 0 ∧
+      carry q (W - 9) = 0) ∨
+    (q 8 = 18 ∧ carry q 9 = 1 ∧ carry q (W - 8) = 1) := by
+  have following := (data.1.2.1 ⟨seven, three⟩).2
+  have ten : g 8 = 10 := ((following.2.2.2 8 first).1).mp rfl
+  rcases following.2.2.1 ten with
+    ⟨h16, p14, hl9, hb9, pl9, pb9, gl9, gb8, R4, Rl8, Rl9, Rb8, choices⟩
+  exact choices
+
+private theorem immediate_q_values
+    (W P : Nat) (q h p g : Nat → Nat)
+    (data : EightAllLowReturnData W P q h p g)
+    (seven : q 7 = 7) (cap : g 7 ≤ 3)
+    (first : FirstGReturn P g 7 8) :
+    (g 7 = 1 ∧ (q 8 = 0 ∨ q 8 = 1 ∨ q 8 = 10)) ∨
+    (g 7 = 2 ∧ (q 8 = 4 ∨ q 8 = 5 ∨ q 8 = 6 ∨
+      q 8 = 13 ∨ q 8 = 14 ∨ q 8 = 15)) ∨
+    (g 7 = 3 ∧ (q 8 = 9 ∨ q 8 = 18)) := by
+  have nonzero : g 7 ≠ 0 := by
+    intro zero
+    have later := (data.1.2.2.1 8 first).2.1 (Or.inr ⟨seven, zero⟩)
+    omega
+  have gCases : g 7 = 1 ∨ g 7 = 2 ∨ g 7 = 3 := by omega
+  rcases gCases with one | two | three
+  · have following := (data.2.1 ⟨seven, Or.inl one⟩).2
+    have high : 10 ≤ g 8 := ((following.2.2.2.2.2 8 first).1).mp rfl
+    rcases following.2.2.2.2.1 high with
+      ⟨gl9, gb8, Rformula, Rl8, oneData, twoData⟩
+    have choices : q 8 = 0 ∨ q 8 = 1 ∨ q 8 = 10 := by
+      rcases (oneData one).2.2 with firstCase | secondCase
+      · rcases firstCase with ⟨gcase, h7, p15, hb0, pb, q0, ql0, qb0⟩
+        omega
+      · rcases secondCase with ⟨gcase, h8, p18, hb1, pb, qcase⟩
+        rcases qcase with ⟨qlow, _ql0, _qb0⟩ | ⟨qhigh, _ql1, _qb1⟩ <;> omega
+    exact Or.inl ⟨one, choices⟩
+  · have following := (data.2.1 ⟨seven, Or.inr two⟩).2
+    have high : 10 ≤ g 8 := ((following.2.2.2.2.2 8 first).1).mp rfl
+    rcases following.2.2.2.2.1 high with
+      ⟨gl9, gb8, Rformula, Rl8, oneData, twoData⟩
+    have choices : q 8 = 4 ∨ q 8 = 5 ∨ q 8 = 6 ∨
+        q 8 = 13 ∨ q 8 = 14 ∨ q 8 = 15 := by
+      rcases (twoData two).2.2 with firstCase | secondCase | thirdCase | fourthCase
+      · rcases firstCase with ⟨g10, h11, p4, hb1, pb1, qcase⟩
+        rcases qcase with ⟨qlow, _ql0, _qb0⟩ | ⟨qhigh, _ql1, _qb1⟩ <;> omega
+      · rcases secondCase with ⟨g11, h12, p5, hb0, pb0, qcase⟩
+        rcases qcase with ⟨qlow, _ql0, _qb0⟩ | ⟨qhigh, _ql1, _qb1⟩ <;> omega
+      · rcases thirdCase with ⟨g16, h13, p7, hb0, pb1, qcase⟩
+        rcases qcase with ⟨qlow, _ql0, _qb0⟩ | ⟨qhigh, _ql1, _qb1⟩ <;> omega
+      · rcases fourthCase with ⟨gcase, h13, p8, hb1, pb, qcase⟩
+        rcases qcase with ⟨qlow, _ql0, _qb0⟩ | ⟨qhigh, _ql1, _qb1⟩ <;> omega
+    exact Or.inr (Or.inl ⟨two, choices⟩)
+  · have choices := three_immediate_choice W P q h p g data seven three first
+    have qcase : q 8 = 9 ∨ q 8 = 18 := by
+      rcases choices with low | high
+      · exact Or.inl low.1
+      · exact Or.inr high.1
+    exact Or.inr (Or.inr ⟨three, qcase⟩)
+
+def EightSevenAncestorData
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) : Prop :=
+  SevenAncestorPorts W r u v ∧ SevenGrowingPhase L a ∧
+  ∀ returnIndex, FirstGReturn P g 7 returnIndex →
+    RetainedPostReturn W P q h p g 7 returnIndex ∧
+    (returnIndex = 8 →
+      ImmediateAncestorTable W r u v q ∧ ImmediateGrowingPhase L a r ∧
+      ((g 7 = 1 ∧ (q 8 = 0 ∨ q 8 = 1 ∨ q 8 = 10)) ∨
+        (g 7 = 2 ∧ (q 8 = 4 ∨ q 8 = 5 ∨ q 8 = 6 ∨
+          q 8 = 13 ∨ q 8 = 14 ∨ q 8 = 15)) ∨
+        (g 7 = 3 ∧ q 8 = 9)) ∧
+      (g 7 = 3 →
+        q 8 = 9 ∧ carry q 9 = 0 ∧ carry q (W - 8) = 0 ∧
+          carry q (W - 9) = 0))
+
+theorem eight_seven_ancestor_from_ports
+    (L W P : Nat) (a r u v q h p g : Nat → Nat)
+    (system : EightEntrySystem L W P a r u v q h p g)
+    (ports : EightFifteenEightPorts L W P a r u v q h p g) :
+    EightEntrySystem L W P a r u v q h p g ∧
+    EightFifteenEightPorts L W P a r u v q h p g ∧
+    EightAllLowReturnData W P q h p g ∧
+    (q 7 = 7 → EightSevenAncestorData L W P a r u v q h p g) := by
+  have retained := eight_all_low_return_from_ports L W P a r u v q h p g system ports
+  refine ⟨retained.1, retained.2.1, retained.2.2, ?_⟩
+  intro seven
+  have data := retained.2.2
+  have upstream := seven_ancestor_ports L W P a r u v q h p g system ports seven
+  have upstreamCopy := upstream
+  rcases upstreamCopy with ⟨r12, u76, v713, rl8, ul8, vl8, rb8, ub8, vb8⟩
+  have systemCopy := system
+  rcases systemCopy with ⟨room, width, ctx, aa, ar, au, av,
+    endA, endR, endU, endV, mapA, mapR, mapU, mapV, oldPorts⟩
+  have selectedPorts := ports
+  rcases selectedPorts with
+    ⟨u15, q68, a16, al6, ab5, a6cases, r6, u6, v6,
+      rl7, rb7, _rl8, ul7, ub7, _ul8, vl7, vb7, ql7, qb6,
+      hl7, hb7, pl7, pb7, r7lo, r7hi, u7lo, u7hi, v7lo, v7hi,
+      q7hi, eqRU, eqUV, eqVQ, r13, modes, offsets⟩
+  have cap : g 7 ≤ 3 := by
+    rcases modes with band | six | selected | eight | nine
+    · rcases band.1 with one | ten <;> omega
+    · have qSix := six.1
+      omega
+    · exact selected.2.2.2.2.1
+    · have qEight := eight.1
+      omega
+    · have qNine := nine.1
+      omega
+  have ac7 := actual_growing_cell L a 7 aa endA (by omega) (by omega)
+  rw [mapA 7 (by omega)] at ac7
+  change GCell (a 7) (a 6) (r 7) (carry a 7) (carry a (L - 6))
+    (carry a 8) (carry a (L - 7)) (carry a (L - 8)) at ac7
+  rw [r12] at ac7
+  have phase : SevenGrowingPhase L a :=
+    growing_twelve_phase (a 6) (a 7) (carry a 7) (carry a (L - 6))
+      (carry a 8) (carry a (L - 7)) (carry a (L - 8)) a6cases ac7
+  have ac8 := actual_growing_cell L a 8 aa endA (by omega) room
+  rw [mapA 8 (by omega)] at ac8
+  change GCell (a 8) (a 7) (r 8) (carry a 8) (carry a (L - 7))
+    (carry a 9) (carry a (L - 8)) (carry a (L - 9)) at ac8
+  have rc8 := actual_ng_cell W r 8 ar endR (by omega)
+  rw [mapR 8 (by omega)] at rc8
+  change Cell (r 8) (u 8) (carry r 8) (carry r (W - 8))
+    (carry r 9) (carry r (W - 9)) at rc8
+  rw [rl8, rb8] at rc8
+  have uc8 := actual_ng_cell W u 8 au endU (by omega)
+  rw [mapU 8 (by omega)] at uc8
+  change Cell (u 8) (v 8) (carry u 8) (carry u (W - 8))
+    (carry u 9) (carry u (W - 9)) at uc8
+  rw [ul8, ub8] at uc8
+  have vc8 := actual_ng_cell W v 8 av endV (by omega)
+  rw [mapV 8 (by omega)] at vc8
+  change Cell (v 8) (q 8) (carry v 8) (carry v (W - 8))
+    (carry v 9) (carry v (W - 9)) at vc8
+  rw [vl8, vb8] at vc8
+  refine ⟨upstream, phase, ?_⟩
+  intro returnIndex first
+  have post := (data.1.2.2.1 returnIndex first).1
+  refine ⟨post, ?_⟩
+  intro immediate
+  have first8 : FirstGReturn P g 7 8 := by
+    simpa only [immediate] using first
+  have qcases := immediate_q_values W P q h p g data seven cap first8
+  have choices : q 8 = 0 ∨ q 8 = 1 ∨ q 8 = 4 ∨ q 8 = 5 ∨ q 8 = 6 ∨
+      q 8 = 9 ∨ q 8 = 10 ∨ q 8 = 13 ∨ q 8 = 14 ∨ q 8 = 15 ∨ q 8 = 18 := by
+    rcases qcases with one | two | three
+    · rcases one with ⟨gone, values⟩
+      omega
+    · rcases two with ⟨gtwo, values⟩
+      omega
+    · rcases three with ⟨gthree, values⟩
+      omega
+  have table : ImmediateAncestorTable W r u v q :=
+    three_cells_immediate_table (r 8) (u 8) (v 8) (q 8)
+      (carry r 9) (carry r (W - 9)) (carry u 9) (carry u (W - 9))
+      (carry v 9) (carry v (W - 9)) rc8 uc8 vc8 choices
+  have reducedPhase :
+      (a 7 = 9 ∧ carry a 8 = 0 ∧ carry a (L - 7) = 0 ∧
+        carry a (L - 8) = 0) ∨
+      (a 7 = 18 ∧ carry a 8 = 1 ∧ carry a (L - 7) = 1) := by
+    rcases phase with ⟨a63, a79, l70, b60, l80, b70, b80⟩ |
+      ⟨a6choice, a718, l81, b71⟩
+    · exact Or.inl ⟨a79, l80, b70, b80⟩
+    · exact Or.inr ⟨a718, l81, b71⟩
+  have growing : ImmediateGrowingPhase L a r :=
+    growing_eight_high_image (a 7) (a 8) (r 8)
+      (carry a 8) (carry a (L - 7)) (carry a (L - 8))
+      (carry a 9) (carry a (L - 9)) reducedPhase ac8 table.2.2.1
+  have qcap : q 8 ≤ 16 := table.2.2.2.2.1
+  have correlated :
+      (g 7 = 1 ∧ (q 8 = 0 ∨ q 8 = 1 ∨ q 8 = 10)) ∨
+      (g 7 = 2 ∧ (q 8 = 4 ∨ q 8 = 5 ∨ q 8 = 6 ∨
+        q 8 = 13 ∨ q 8 = 14 ∨ q 8 = 15)) ∨
+      (g 7 = 3 ∧ q 8 = 9) := by
+    rcases qcases with one | two | three
+    · exact Or.inl one
+    · exact Or.inr (Or.inl two)
+    · exact Or.inr (Or.inr ⟨three.1, by omega⟩)
+  have threePorts : g 7 = 3 →
+      q 8 = 9 ∧ carry q 9 = 0 ∧ carry q (W - 8) = 0 ∧
+        carry q (W - 9) = 0 := by
+    intro three
+    rcases three_immediate_choice W P q h p g data seven three first8 with low | high
+    · exact low
+    · have tooHigh := high.1
+      omega
+  exact ⟨table, growing, correlated, threePorts⟩
+
+#print axioms SevenAncestorPorts
+#print axioms seven_ancestor_ports
+#print axioms SevenGrowingPhase
+#print axioms ImmediateAncestorTable
+#print axioms ImmediateGrowingPhase
+#print axioms EightSevenAncestorData
+#print axioms eight_seven_ancestor_from_ports
+end Direct196Nongrowth.TwoEntryTenEightSevenAncestorPorts

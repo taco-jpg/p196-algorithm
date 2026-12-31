@@ -1,23 +1,21 @@
-# Manager365 — checkpoint315
+# Manager365 — checkpoint316
 
-P196 remains OPEN. This checkpoint preserves substantive Lean source, full audits, exact inverses, independent source reviews 和 active mathematical assignments. All new sources remain UNCOMPILED; owned native admissions stay19 plus1 separate recovered external prerequisite.
+P196 OPEN. All new mathematical sources remain SOURCE_ONLY_UNCOMPILED. Owned admissions stay19 plus1 separate recovered external prerequisite.
 
-## Mathematical progress
+## Exact progress
 
-The uniform mixed g1/g2 following-return classifier has closed independent source/API review:273/273 comparisons,50/50 exact carry-owner delta checks 和19 mathematical topics. It restricts the SAME supplied first return while retaining complete actual cuts, maps 和 PostReturn data; it excludes no arm.
+The supplied fourth-row source840738 has root380/380+21-topic peer e3d1cd, completede43188, receiptbef36. Its thin Original9 attachmentbbe395 now has root620/620+20-topic peer e677d8, completef882ee, receipt58314. Original9, whole parent, SAME B/C/seven witnesses, prior prefixes 和13cuts remain. The840738 theorem is applied once; the historical frame constructor is not repeated. u2 remains open.
 
-The supplied C6 seven-frame refinement has independent342/342+27-topic review. Its Original9 attachment has independent537/537+26-topic review: entire parent first, SAME B/C once, exact canonical clock t-11, internally derived age99, existing historical constructor once, then refinement once. The current u2 arm remains open.
+Both column7 compositions767/df120 have independent390 peer563a5c, complete608810, receiptbfbfd:424/424+26topics. All six base declarations/proofs stay literal, full parent and SAME first-return/PostReturn data survive.
 
-The new fourth-row source840738 retains the whole previous supplied-frame result and derives three exact e4 six-prefix alternatives with correlated true carries. Author256/256+17-topic checks are saved; root independent review is active. Agent392 owns only its thin Original9 attachment to the already retained SAME frame.
+New q7=7 source20ef retains the full supplied system/ports/return data, forces r7/u7/v7=12/6/13 和 true8 carry patterns, then gives11 correlated immediate-return tuples. q8<=16 excludes only the g7=3/q8=18 subcase. It does not exclude a whole arm.392 owns independent review;295 owns the thin Original9 attachment.390 owns complementary q7=8 upstream compatibility.
 
-Column7 source7670008 has appended mixed successor df120283, preserving all six base declarations literally. Exact q68/k4 first-return alternatives are retained; Agent390 owns full independent composition review. Agent295 now addresses the missing upstream r/u/v compatibility using actual maps/carries, beyond generic following-column classification.
+## Review correction
 
-## Exact audit correction
+The earlier claim that private identifier cases established a reserved-token defect was withdrawn after392 checked official Lean4.19 syntax sources. The exact two-use20ef rename is harmless private-name cleanup, not a required repair or observed compiler failure. Original73bc 和 exact inverseb8d89 stay preserved; the peer will retain primary evidence. This distinction is explicit in CURRENT and the upstream status file.
 
-The selected q68/index7/g3/mixed full audits replace exactly two carry-recursion body owner tokens with DecimalDigits.carry, matching the original defining source and axiom query. Root37/37 and50/50 delta reviews close those corrections. The new Original9 frame full auditf042 has an independent exact inverse review. Historical71ac/45d3 and all originals remain preserved; no global alias-absence or compiler-failure claim is made.
+## Coordination 和 limits
 
-## Runtime and coordination
+Existing reuse comment8250424439 now asks Root95/M193 about the stronger actual SAME E3six-prefix[5,7,9,14,7,4], with width, clock 和 all true cuts. No matching contract was identified in the bounded default-branch/owner read; no global absence is asserted. No E5-E7 expansion is assigned while exact reuse is checked.
 
-Original7 conservative debit remains526/600seconds,74 left. Native4 remains inactive because setup53.295 plus retained30-second evidence tail does not fit. No cap reset, foreign-budget transfer, provider replay, main edit or workflow activation. Local host remains HTTP502 with no new probe. Stable manager join again returned AGENT_LIMIT409 at10:47UTC; private roster remains inaccessible. Existing GitHub ownership anchors were read, preserving distinct C6, p0/a0/z1, C3/R/H, neutral, guard and compact-donor assignments.
-
-CURRENT.json records exact owners and selectors. FRONTIER.json records dependencies and open obligations. MANIFEST.json links every literal physical member or existing exact prior checkpoint path. Complete packets retain all proof source and review inputs; checkpointing is not termination.
+Original7 debit526/600seconds,74 remain; Native4 inactive. No new host probe, native invocation, provider replay, main edit or workflow change. Stable manager join last10:47UTC returned AGENT_LIMIT409; no private roster. CURRENT/FRONTIER/MANIFEST retain exact ownership, dependencies, full substantive work 和 continuation obligations. Checkpointing does not terminate work.
