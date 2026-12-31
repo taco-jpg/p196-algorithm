@@ -1,0 +1,41 @@
+async function runGuard21SyntheticTests(materials,fixtureSource,onResult){
+ const build=Function(fixtureSource+";return buildGuard21SyntheticFixture;")(),observe=Function(materials.observerRaw+";return observeOriginalGuard21;")(),P=JSON.parse(materials.planRaw),results=[];
+ const passModes=["PASS","PASS","PASS","PASS"],failModes=["REJECTED","REJECTED","REJECTED","REJECTED"];
+ const mutateJSON=(f,p,fn)=>{const v=f.readJSON(p);fn(v);f.put(p,v);};
+ async function one(name,modes,mutate,expect){const f=build(materials,modes);if(mutate)mutate(f);f.refresh();let report,error=null;try{report=await observe(materials.planRaw,f.input,f.readMember);}catch(e){error=String(e);}const ok=!error&&expect(report);const row={name,pass:!!ok,status:report?.status||"OBSERVER_THROW",comparisons:report?.comparisons||0,findings:report?.findings||[],dispositions:report?.individual_dispositions.map(r=>({index:r.index,status:r.status}))||[],candidate_count:report?.adoptable_new_sources.length||0,error};results.push(row);if(onResult)onResult({name,pass:row.pass});}
+ const rejected=r=>r&&r.adoptable_new_sources.length===0&&!r.complete_batch_and_cache_verified&&r.findings.length>0;
+ await one("Synthetic complete four-source/full-type PASS partition",passModes,null,r=>r.findings.length===0&&r.complete_batch_and_cache_verified&&r.adoptable_new_sources.length===4&&r.omission_witnesses.length===24);
+ await one("Synthetic source rejection and exact dependent UNINVOKED partition",failModes,null,r=>r.findings.length===0&&r.complete_batch_and_cache_verified&&r.adoptable_new_sources.length===0&&r.consumed_source_identities.length===3&&r.individual_dispositions.filter(x=>x.status==="EXPLICIT_UNINVOKED").length===1);
+ await one("Synthetic source PASS/type rejection remains held; downstream blocked",["PASS","PASS","TYPE_REJECTED","PASS"],null,r=>r.findings.length===0&&r.complete_batch_and_cache_verified&&r.adoptable_new_sources.length===2&&r.individual_dispositions[2].status==="IMPORT_TYPE_AUDIT_REJECTED"&&r.individual_dispositions[3].status==="EXPLICIT_UNINVOKED");
+ await one("TwoAnchor source rejection genuinely blocks only RunOutput",["PASS","PASS","REJECTED","PASS"],null,r=>r.findings.length===0&&r.complete_batch_and_cache_verified&&r.adoptable_new_sources.length===2&&r.consumed_source_identities.length===3&&r.individual_dispositions[2].status==="REJECTED"&&r.individual_dispositions[3].status==="EXPLICIT_UNINVOKED");
+ await one("Independent Bounded type rejection does not block TwoAnchor or RunOutput",["TYPE_REJECTED","PASS","PASS","PASS"],null,r=>r.findings.length===0&&r.complete_batch_and_cache_verified&&r.adoptable_new_sources.length===3&&r.individual_dispositions[0].status==="IMPORT_TYPE_AUDIT_REJECTED"&&r.individual_dispositions[2].status==="PASS"&&r.individual_dispositions[3].status==="PASS");
+ await one("Fabricated complete UNINVOKED with empty blockers is rejected",passModes,f=>{
+   const t=P.targets[3],u={index:t.index,module:t.module,source:t.source,role:t.role,status:"EXPLICIT_UNINVOKED",blocked_imports:[],compiler_invocations:0};
+   for(const path of [...f.files.keys()])if(path.startsWith("source_3/")||path.startsWith(t.type_folder+"/"))f.files.delete(path);
+   f.put("source_3/UNINVOKED.json",u);
+   mutateJSON(f,"BATCH_RECEIPT.json",v=>{v.results=v.results.filter(x=>x.index!==3);v.uninvoked=[u];v.imported_type_audit_results=v.imported_type_audit_results.slice(0,3);v.new_guard_source_compiler_invocations=3;v.source_compiler_invocations=3;v.imported_type_audit_compiler_invocations=3;});
+   mutateJSON(f,"FRESH_CACHE_MANIFEST.json",v=>v.verified_new_guard_objects=v.verified_new_guard_objects.filter(x=>x.module!==t.module));
+ },r=>rejected(r)&&r.findings.length===1&&r.findings[0].name.startsWith("Uninvoked has genuine unavailable import "));
+ await one("Genuinely blocked RunOutput cannot also have a consumption marker",["PASS","PASS","REJECTED","PASS"],f=>f.put("source_3/SOURCE_CONSUMED.json",{status:"CONSUMED_BEFORE_PROCESS_ENTRY",target:JSON.parse(materials.manifestRaw).build_order[3]}),rejected);
+ await one("Missing new source bytes never substituted",passModes,f=>f.files.delete(P.targets[0].source_path),rejected);
+ await one("Missing new source object bytes never substituted",passModes,f=>f.files.delete(P.targets[0].source_object_path),rejected);
+ await one("Missing new imported audit object bytes never substituted",passModes,f=>f.files.delete(P.targets[0].type_folder+"/Audit.olean"),rejected);
+ await one("Missing imported driver bytes never substituted",passModes,f=>f.files.delete(P.targets[0].type_folder+"/AUDIT.lean.txt"),rejected);
+ await one("Catalogue cannot use an omission witness",failModes,f=>f.files.delete("prior_object_carriers/CARRIER_CATALOG.json"),rejected);
+ await one("Actual final inventory bytes are required",failModes,f=>f.files.delete(P.omission_inventory_path),rejected);
+ await one("Missing one original prior omission marker is rejected",failModes,f=>f.input.omission_markers.pop(),rejected);
+ await one("Duplicate original prior omission marker is rejected",failModes,f=>f.input.omission_markers[23]=f.input.omission_markers[0],rejected);
+ await one("A new source object cannot enter the prior omission allowlist",failModes,f=>{f.input.omission_markers[0]={...f.input.omission_markers[0],path:P.targets[0].source_object_path};},rejected);
+ await one("Final inventory must name the exact original run",failModes,f=>mutateJSON(f,P.omission_inventory_path,v=>v.run_id++),rejected);
+ await one("Final inventory must name the exact original head",failModes,f=>mutateJSON(f,P.omission_inventory_path,v=>v.head="eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"),rejected);
+ await one("Incomplete final retention inventory prevents adoption",failModes,f=>mutateJSON(f,P.omission_inventory_path,v=>{v.complete=false;v.missing=[v.expected[0].path];}),rejected);
+ await one("Exact prior payload pin cannot be altered",failModes,f=>mutateJSON(f,P.omission_inventory_path,v=>v.retained_and_omitted[0].pin.sha256="0".repeat(64)),rejected);
+ await one("New omission mode requires original decoded log custody",failModes,f=>f.input.origin.original_decoded_log_acquired=false,rejected);
+ await one("No original endpoint reacquisition accepted by this new contract",failModes,f=>f.input.origin.original_endpoint_reacquisitions=1,rejected);
+ await one("Missing complete BATCH is preservation-only",passModes,f=>f.files.delete("BATCH_RECEIPT.json"),r=>!r.complete_batch_and_cache_verified&&r.adoptable_new_sources.length===0&&r.status==="INCOMPLETE_ORIGINAL_EVIDENCE_PRESERVE_ONLY");
+ await one("Incorrect entered/uninvoked BATCH partition is rejected",failModes,f=>mutateJSON(f,"BATCH_RECEIPT.json",v=>v.uninvoked.pop()),rejected);
+ await one("Imported sorryAx prevents adoption despite forged PASS labels",passModes,f=>{const t=P.targets[0],raw="'"+t.driver.audits[0]+"' depends on axioms: [sorryAx]\n";const p=f.putText(t.type_folder+"/STDOUT.txt",raw);mutateJSON(f,t.type_folder+"/RECEIPT.json",v=>v.stdout=p);},rejected);
+ await one("Consumed marker without process outcome remains unknown under controller failure",failModes,f=>{for(const p of ["source_0/PROCESS_STARTED.json","source_0/RECEIPT.json","source_0/QUALIFIED_RECEIPT.json","BATCH_RECEIPT.json","FRESH_CACHE_MANIFEST.json"])f.files.delete(p);f.put("CONTROLLER_FAILURE.json",{schema:"P196_ORIGINAL_GUARD_CONTROLLER_FAILURE_V1",automatic_retry_allowed:false,historical_registry_or_ledger_writes:0});},r=>r.status==="INCOMPLETE_ORIGINAL_EVIDENCE_PRESERVE_ONLY"&&r.adoptable_new_sources.length===0&&r.consumed_source_identities.some(x=>x.index===0)&&r.individual_dispositions[0].status==="CONSUMED_OUTCOME_UNKNOWN");
+ await one("Complete-bytes mode does not silently reuse omission witnesses",failModes,f=>{f.input.custody_mode="COMPLETE_ORIGINAL_BYTES";},rejected);
+ return{schema:"P196_GUARD21_OBSERVER_SYNTHETIC_TEST_RESULTS_V1",qualification:"SYNTHETIC ONLY. All source/process/type receipts and object contents were fabricated locally to test observer branches. No Lean, compiler, provider, source, driver, controller, network endpoint, native outcome or actual adoption is represented.",tests:results.length,passed:results.filter(x=>x.pass).length,findings:results.filter(x=>!x.pass),results,source_provider_controller_audit_execution:0,original_endpoint_requests:0};
+}
