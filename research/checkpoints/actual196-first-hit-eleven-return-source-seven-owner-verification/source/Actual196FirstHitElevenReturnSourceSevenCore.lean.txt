@@ -1,0 +1,420 @@
+import Actual196FirstHitIncomingElevenTemporalCore
+
+namespace Direct196Nongrowth.FirstHitElevenReturnSourceSeven
+
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+open P196.Research.Actual196OuterTenTemporalEntry
+open Direct196Nongrowth.GlobalFrontier
+open Direct196Nongrowth.FirstHitIncomingHeadDispatch
+open Direct196Nongrowth.FirstHitIncomingElevenTemporal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 2048
+set_option maxHeartbeats 2000000
+
+/- The exact entry and return witnesses are retained. No new orbit table
+   or predecessor existence is assumed. The three representation helpers
+   below are exact copies and receive zero new mathematical credit. -/
+
+private theorem seed_canonical : Canonical 196 SeedDigits 3 := by
+  have hb : ∀ i : Fin 3, SeedDigits i.val ≤ 9 := by decide
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro i hi
+  exact hb ⟨i,hi⟩
+
+private theorem actual_admissible (t : Nat) :
+    Admissible (ActualWidth t) (ActualColumns t) := by
+  exact CarryHistory.iterPairs_admissible (columnSum SeedDigits 3) 3 t
+    (NormalizationBridge.canonical_admissible 196 SeedDigits 3 seed_canonical)
+
+private theorem actual_representation (t : Nat) :
+    ∃ e : Nat → Nat,
+      Canonical (orbit 196 t) e (ActualWidth t) ∧
+      (∀ i, i < ActualWidth t →
+        columnSum e (ActualWidth t) i = ActualColumns t i) := by
+  exact iterPairs_representation 196 SeedDigits (columnSum SeedDigits 3) 3 t
+    seed_canonical (fun _ _ => rfl)
+
+private theorem actual_second_room (t : Nat) : 1<ActualWidth t := by
+  have initial := NormalizationBridge.canonical_admissible
+    196 SeedDigits 3 seed_canonical
+  have bound := DecimalWidthGrowth.width_lower_bound
+    (columnSum SeedDigits 3) 3 t initial
+  change t+4*3≤4*ActualWidth t+4 at bound
+  omega
+
+private theorem actual_high_bit (t : Nat) : ActualHigh t≤1 := by
+  have admissible := actual_admissible t
+  exact carry_bounded (ActualColumns t) (ActualWidth t)
+    admissible.2.2.1 (ActualWidth t-1) (Nat.sub_le _ _)
+
+private theorem actual_inner_bit (t : Nat) :
+    carry (ActualColumns t) (ActualWidth t-1-1)≤1 := by
+  have admissible := actual_admissible t
+  exact carry_bounded (ActualColumns t) (ActualWidth t)
+    admissible.2.2.1 (ActualWidth t-1-1)
+    (Nat.le_trans (Nat.sub_le _ _) (Nat.sub_le _ _))
+
+private theorem actual_reflected_second (t : Nat) :
+    ActualHigh t=
+      (ActualColumns t 1+
+        carry (ActualColumns t) (ActualWidth t-1-1))/10 := by
+  have admissible := actual_admissible t
+  exact (folded_carry_transition (ActualColumns t) (ActualWidth t)
+    1 (actual_second_room t) admissible.2.2.2.1).2
+
+private theorem actual_growing_second (t : Nat)
+    (growing : ActualGrowth t=1) (large : 10≤ActualHead t) :
+    ActualColumns (t+1) 1=
+      (ActualColumns t 1+1)%10+(ActualHead t+ActualHigh t)%10 := by
+  let Q := ActualColumns t
+  let W := ActualWidth t
+  have admissible : Admissible W Q := actual_admissible t
+  have headBound : ActualHead t≤18 := admissible.2.2.1 0 admissible.1
+  have low : carry Q 1=1 := by
+    change (ActualHead t+0)/10=1
+    omega
+  have delayed : extended Q W (W-1)=
+      (ActualHead t+ActualHigh t)%10 := by
+    simpa only [Nat.zero_add,Nat.sub_zero] using
+      (folded_delay_update Q W 0 admissible.1 admissible.2.2.2.1)
+  change nextColumns Q W 1=_
+  rw [folded_emission_overflow Q W 1 (actual_second_room t) growing,
+    delayed,low]
+
+private theorem actual_flat_second (t : Nat)
+    (flat : ActualGrowth t=0) (small : ActualHead t≤9) :
+    ActualColumns (t+1) 1=
+      ActualColumns t 1%10+
+      (ActualColumns t 1+
+        carry (ActualColumns t) (ActualWidth t-1-1))%10 := by
+  have admissible := actual_admissible t
+  have low : carry (ActualColumns t) 1=0 := by
+    change ActualHead t/10=0
+    exact Nat.div_eq_of_lt (Nat.lt_succ_of_le small)
+  change nextColumns (ActualColumns t) (ActualWidth t) 1=_
+  simpa only [low,Nat.add_zero] using
+    (folded_emission_no_overflow (ActualColumns t) (ActualWidth t)
+      1 (actual_second_room t) admissible.2.2.2.1 flat)
+
+private theorem growth_fourteen_second_bound (x h y : Nat)
+    (_bit : h≤1) (_row : y=(x+1)%10+(14+h)%10) : y≤14 := by
+  omega
+
+private theorem flat_rising_bound (x b : Nat)
+    (xBound : x≤18) (bBit : b≤1) (rising : (x+b)/10=1) :
+    x%10+(x+b)%10≤17 := by
+  have finite : ∀ x : Fin 19, ∀ b : Fin 2,
+      (x.val+b.val)/10=1 →
+      x.val%10+(x.val+b.val)%10≤17 := by decide
+  exact finite ⟨x,Nat.lt_succ_of_le xBound⟩
+    ⟨b,Nat.lt_succ_of_le bBit⟩ rising
+
+private theorem flat_fourteen_rising_bound (x b : Nat)
+    (xBound : x≤14) (bBit : b≤1) (rising : (x+b)/10=1) :
+    x%10+(x+b)%10≤9 := by
+  have finite : ∀ x : Fin 15, ∀ b : Fin 2,
+      (x.val+b.val)/10=1 →
+      x.val%10+(x.val+b.val)%10≤9 := by decide
+  exact finite ⟨x,Nat.lt_succ_of_le xBound⟩
+    ⟨b,Nat.lt_succ_of_le bBit⟩ rising
+
+private theorem flat_seventeen_rising_bound (x b : Nat)
+    (xBound : x≤17) (bBit : b≤1) (rising : (x+b)/10=1) :
+    x%10+(x+b)%10≤15 := by
+  have finite : ∀ x : Fin 18, ∀ b : Fin 2,
+      (x.val+b.val)/10=1 →
+      x.val%10+(x.val+b.val)%10≤15 := by decide
+  exact finite ⟨x,Nat.lt_succ_of_le xBound⟩
+    ⟨b,Nat.lt_succ_of_le bBit⟩ rising
+
+private theorem fourteen_entry_second_bound (s r : Nat)
+    (time : r=s+2) (head : ActualHead s=14)
+    (middleHead : ActualHead (s+1)=5)
+    (growing : ActualGrowth s=1) (flat : ActualGrowth (s+1)=0)
+    (high : ActualHigh (s+1)=1) :
+    ActualColumns r 1≤9 := by
+  have growRow := actual_growing_second s growing (by omega)
+  rw [head] at growRow
+  have middleBound : ActualColumns (s+1) 1≤14 :=
+    growth_fourteen_second_bound (ActualColumns s 1) (ActualHigh s)
+      (ActualColumns (s+1) 1) (actual_high_bit s) growRow
+  have rise : (ActualColumns (s+1) 1+
+      carry (ActualColumns (s+1)) (ActualWidth (s+1)-1-1))/10=1 :=
+    (actual_reflected_second (s+1)).symm.trans high
+  have row := actual_flat_second (s+1) flat (by omega)
+  have bound := flat_fourteen_rising_bound (ActualColumns (s+1) 1)
+    (carry (ActualColumns (s+1)) (ActualWidth (s+1)-1-1))
+    middleBound (actual_inner_bit (s+1)) rise
+  have final : ActualColumns ((s+1)+1) 1≤9 := by
+    rw [row]
+    exact bound
+  have index : r=(s+1)+1 := by omega
+  rw [index]
+  exact final
+
+private theorem ten_entry_second_bound (s r : Nat)
+    (time : r=s+4)
+    (twoHead : ActualHead (s+2)=2)
+    (fiveHead : ActualHead (s+3)=5)
+    (twoFlat : ActualGrowth (s+2)=0)
+    (fiveFlat : ActualGrowth (s+3)=0)
+    (twoHigh : ActualHigh (s+2)=1)
+    (fiveHigh : ActualHigh (s+3)=1) :
+    ActualColumns r 1≤15 := by
+  have admTwo := actual_admissible (s+2)
+  have twoBound : ActualColumns (s+2) 1≤18 :=
+    admTwo.2.2.1 1 (actual_second_room (s+2))
+  have twoRise : (ActualColumns (s+2) 1+
+      carry (ActualColumns (s+2)) (ActualWidth (s+2)-1-1))/10=1 :=
+    (actual_reflected_second (s+2)).symm.trans twoHigh
+  have rowTwo := actual_flat_second (s+2) twoFlat (by omega)
+  have fiveBoundRaw := flat_rising_bound (ActualColumns (s+2) 1)
+    (carry (ActualColumns (s+2)) (ActualWidth (s+2)-1-1))
+    twoBound (actual_inner_bit (s+2)) twoRise
+  have fiveIndex : (s+2)+1=s+3 := by omega
+  rw [fiveIndex] at rowTwo
+  have fiveBound : ActualColumns (s+3) 1≤17 := by
+    rw [rowTwo]
+    exact fiveBoundRaw
+  have fiveRise : (ActualColumns (s+3) 1+
+      carry (ActualColumns (s+3)) (ActualWidth (s+3)-1-1))/10=1 :=
+    (actual_reflected_second (s+3)).symm.trans fiveHigh
+  have rowFive := actual_flat_second (s+3) fiveFlat (by omega)
+  have finalBound := flat_seventeen_rising_bound (ActualColumns (s+3) 1)
+    (carry (ActualColumns (s+3)) (ActualWidth (s+3)-1-1))
+    fiveBound (actual_inner_bit (s+3)) fiveRise
+  have final : ActualColumns ((s+3)+1) 1≤15 := by
+    rw [rowFive]
+    exact finalBound
+  have index : r=(s+3)+1 := by omega
+  rw [index]
+  exact final
+
+private theorem entry_second_bound (r : Nat) (entry : OuterElevenEntry r) :
+    ActualColumns r 1≤15 := by
+  rcases entry with fourteen | ten
+  · rcases fourteen with ⟨s,time,head,middleHead,_lastHead,growing,flat,high,_width⟩
+    exact Nat.le_trans
+      (fourteen_entry_second_bound s r time head middleHead growing flat high)
+      (by decide)
+  · rcases ten with
+      ⟨s,time,_head,_oneHead,twoHead,fiveHead,_lastHead,_growing,
+        _oneFlat,twoFlat,fiveFlat,_oneHigh,twoHigh,fiveHigh,_width⟩
+    exact ten_entry_second_bound s r time twoHead fiveHead
+      twoFlat fiveFlat twoHigh fiveHigh
+
+/-- This is an actual-time restriction, obtained from the retained entry
+routes and at-most-one return, not a finite-compatible-row existence claim. -/
+theorem actual_outer_eleven_second_le_fifteen
+    (t : Nat) (head : ActualHead t=11) : ActualColumns t 1≤15 := by
+  obtain ⟨d,canonical,columns⟩ := actual_representation t
+  have outer : columnSum d (ActualWidth t) 0=11 :=
+    (columns 0 canonical.1).trans head
+  have temporal := same_actual196_outer_eleven_temporal_descent
+    t d (ActualWidth t) canonical outer
+  obtain ⟨r,count,time,entry,_heads,edges,_width,atMostOne,_first⟩ :=
+    temporal.2.2.2.2
+  clear temporal
+  by_cases zero : count=0
+  · have same : t=r := by omega
+    rw [same]
+    exact entry_second_bound r entry
+  · have one : count=1 := by omega
+    have edge : ThreeStepElevenReturn r := by
+      simpa only [Nat.mul_zero,Nat.add_zero] using edges 0 (by omega)
+    have second := (same_actual_eleven_return_two_columns r edge).2.2.2
+    have same : t=r+3 := by omega
+    rw [same,second]
+    decide
+
+/-- Preserve all original two-column return conclusions and eliminate
+the actual source-second16 alternative. -/
+theorem same_actual_eleven_return_source_seven
+    (s : Nat) (edge : ThreeStepElevenReturn s) :
+    ((ActualColumns s 1=7 ∨ ActualColumns s 1=16) ∧
+      ActualColumns (s+1) 1=9 ∧ ActualColumns (s+2) 1=9 ∧
+      ActualColumns (s+3) 1=9) ∧ ActualColumns s 1=7 := by
+  have parent := same_actual_eleven_return_two_columns s edge
+  have bound := actual_outer_eleven_second_le_fifteen s edge.1
+  refine ⟨parent,?_⟩
+  rcases parent.1 with seven | sixteen
+  · exact seven
+  · omega
+
+private theorem eleven_head_room (S : Nat → Nat) (K : Nat)
+    (admissible : Admissible K S) (head : S 0=11) : 1<K := by
+  by_cases one : K=1
+  · have center : 0=K-1-0 := by omega
+    have even := admissible.2.2.2.2 0 admissible.1 center
+    rw [head] at even
+    exact False.elim ((by decide : 11%2≠0) even)
+  · have positive := admissible.1
+    omega
+
+private theorem flat_next_admissible (B : Nat → Nat) (L : Nat)
+    (admissible : Admissible L B) (flat : carry B L=0) :
+    Admissible L (nextColumns B L) := by
+  have next := NormalizationBridge.admissible_next B L admissible
+  simpa only [nextWidth,flat,if_pos rfl] using next
+
+private theorem nine_growth_bound (h y : Nat)
+    (_bit : h≤1) (_row : y=(9+1)%10+(11+h)%10) : y≤2 := by
+  omega
+
+private theorem small_flat_bound (x b y : Nat)
+    (_small : x≤2) (_bit : b≤1)
+    (_row : y=x%10+(x+b)%10) : y≤5 := by
+  omega
+
+private theorem same_eleven_nine_terminal_eight
+    (Q B : Nat → Nat) (W L : Nat)
+    (admissibleQ : Admissible W Q) (admissibleB : Admissible L B)
+    (growing : carry Q W=1) (width : W+1=L)
+    (same : ∀ i,i<L → nextColumns Q W i=B i)
+    (flatB : carry B L=0) (flatC : carry (nextColumns B L) L=0)
+    (head : Q 0=11) (second : Q 1=9) :
+    nextColumns (nextColumns B L) L 0=8 := by
+  let C := nextColumns B L
+  have admissibleC : Admissible L C :=
+    flat_next_admissible B L admissibleB flatB
+  have roomW : 1<W := eleven_head_room Q W admissibleQ head
+  have roomL : 1<L := by omega
+  have qHighBit : carry Q (W-1)≤1 :=
+    carry_bounded Q W admissibleQ.2.2.1 (W-1) (Nat.sub_le _ _)
+  have qLow : carry Q 1=1 := by
+    change (Q 0+0)/10=1
+    rw [head]
+  have delayed : extended Q W (W-1)=(11+carry Q (W-1))%10 := by
+    simpa only [Nat.zero_add,Nat.sub_zero,head] using
+      (folded_delay_update Q W 0 admissibleQ.1 admissibleQ.2.2.2.1)
+  have bRow : B 1=(9+1)%10+(11+carry Q (W-1))%10 := by
+    rw [←same 1 roomL]
+    rw [folded_emission_overflow Q W 1 roomW growing,delayed,qLow,second]
+  have bSecond : B 1≤2 :=
+    nine_growth_bound (carry Q (W-1)) (B 1) qHighBit bRow
+  have bHead : B 0=2 := by
+    have outer := next_column_overflow_outer Q W admissibleQ.1 growing
+    rw [same 0 admissibleB.1,qLow,head] at outer
+    omega
+  have bLow : carry B 1=0 := by
+    change (B 0+0)/10=0
+    rw [bHead]
+  have bInnerBit : carry B (L-1-1)≤1 :=
+    carry_bounded B L admissibleB.2.2.1 (L-1-1)
+      (Nat.le_trans (Nat.sub_le _ _) (Nat.sub_le _ _))
+  have bHigh : carry B (L-1)=0 := by
+    have reflection := (folded_carry_transition B L 1 roomL
+      admissibleB.2.2.2.1).2
+    have digit : B 1+carry B (L-1-1)<10 := by omega
+    exact reflection.trans (Nat.div_eq_of_lt digit)
+  have cRow : C 1=B 1%10+(B 1+carry B (L-1-1))%10 := by
+    simpa only [bLow,Nat.add_zero] using
+      (folded_emission_no_overflow B L 1 roomL admissibleB.2.2.2.1 flatB)
+  have cSecond : C 1≤5 :=
+    small_flat_bound (B 1) (carry B (L-1-1)) (C 1)
+      bSecond bInnerBit cRow
+  have bZero : carry B 0=0 := rfl
+  have cHead : C 0=4 := by
+    simpa only [Nat.sub_zero,bHead,bZero,bHigh,Nat.reduceAdd,
+      Nat.reduceMod] using
+      (folded_emission_no_overflow B L 0 admissibleB.1
+        admissibleB.2.2.2.1 flatB)
+  have cInnerBit : carry C (L-1-1)≤1 :=
+    carry_bounded C L admissibleC.2.2.1 (L-1-1)
+      (Nat.le_trans (Nat.sub_le _ _) (Nat.sub_le _ _))
+  have cHigh : carry C (L-1)=0 := by
+    have reflection := (folded_carry_transition C L 1 roomL
+      admissibleC.2.2.2.1).2
+    have digit : C 1+carry C (L-1-1)<10 := by omega
+    exact reflection.trans (Nat.div_eq_of_lt digit)
+  have cZero : carry C 0=0 := rfl
+  simpa only [Nat.sub_zero,cHead,cZero,cHigh,Nat.reduceAdd,
+    Nat.reduceMod] using
+    (folded_emission_no_overflow C L 0 admissibleC.1
+      admissibleC.2.2.2.1 flatC)
+
+def SevenReturnTerminalData
+    (t L k W : Nat) (d g : Nat → Nat) : Prop :=
+  ∃ r count : Nat,
+    t-k=r+3*count ∧ OuterElevenEntry r ∧
+    (∀ j,j≤count → ActualHead (r+3*j)=11) ∧
+    (∀ j,j<count → ThreeStepElevenReturn (r+3*j)) ∧
+    W=ActualWidth r+count ∧ count≤1 ∧
+    ((∀ u,u<t-k → ActualHead u≠11) → r=t-k ∧ count=0) ∧
+    (count=1 →
+      ActualColumns r 1=7 ∧ columnSum g W 1=9 ∧ columnSum d L 0=8) ∧
+    (columnSum d L 0=9 → count=0)
+
+/-- The complete original selected-run result is retained. The new
+count-one conclusion uses the SAME entry and return witnesses, and the
+terminal head is that of the supplied final canonical row d. -/
+theorem same_selected_eleven_return_terminal_eight
+    (t L k W : Nat) (d e g : Nat → Nat)
+    (run : NongrowthRun t L k d e)
+    (canonical : Canonical (orbit 196 (t-k)) g W)
+    (growing : carry (columnSum g W) W=1) :
+    (IncomingHeadData k L W e g ∧
+      (k=3 → columnSum g W 0=11 → ElevenTemporalData (t-k) W g)) ∧
+    (k=3 → columnSum g W 0=11 → SevenReturnTerminalData t L k W d g) := by
+  have parent := same_selected_run_eleven_temporal_descent
+    t L k W d e g run canonical growing
+  refine ⟨parent,?_⟩
+  intro three outer
+  have temporal := parent.2 three outer
+  have width := parent.1.1
+  have map := parent.1.2.1
+  clear parent
+  have columns := temporal.2.1
+  obtain ⟨r,count,time,entry,heads,edges,entryWidth,atMostOne,first⟩ :=
+    temporal.2.2.2.2
+  clear temporal
+  have oneResult : count=1 →
+      ActualColumns r 1=7 ∧ columnSum g W 1=9 ∧ columnSum d L 0=8 := by
+    intro one
+    have edge : ThreeStepElevenReturn r := by
+      simpa only [Nat.mul_zero,Nat.add_zero] using edges 0 (by omega)
+    have refined := same_actual_eleven_return_source_seven r edge
+    have actualNine : ActualColumns (t-k) 1=9 := by
+      have index : t-k=r+3 := by omega
+      rw [index]
+      exact refined.1.2.2.2
+    have admissibleQ := NormalizationBridge.canonical_admissible
+      (orbit 196 (t-k)) g W canonical
+    have roomW : 1<W := eleven_head_room (columnSum g W) W admissibleQ outer
+    have incomingNine : columnSum g W 1=9 :=
+      (columns 1 roomW).symm.trans actualNine
+    have admissibleB := NormalizationBridge.canonical_admissible
+      (orbit 196 (t-k+1)) e L run.start
+    obtain ⟨flatB,flatC,_flatD,_flatFourth⟩ :=
+      NongrowthRun.literal_carries t L k d e run
+    have flatCActual : carry (nextColumns (columnSum e L) L) L=0 :=
+      flatC (by omega)
+    have terminal := same_eleven_nine_terminal_eight
+      (columnSum g W) (columnSum e L) W L admissibleQ admissibleB
+      growing width map flatB flatCActual outer incomingNine
+    have last := run.final_columns 0 admissibleB.1
+    rw [three] at last
+    change nextColumns (nextColumns (columnSum e L) L)
+      (nextWidth (columnSum e L) L) 0=columnSum d L 0 at last
+    have finalRow : nextColumns (nextColumns (columnSum e L) L) L 0=
+        columnSum d L 0 := by
+      simpa only [nextWidth,flatB,if_pos rfl] using last
+    exact ⟨refined.2,incomingNine,finalRow.symm.trans terminal⟩
+  refine ⟨r,count,time,entry,heads,edges,entryWidth,atMostOne,first,oneResult,?_⟩
+  intro nine
+  by_cases zero : count=0
+  · exact zero
+  · have one : count=1 := by omega
+    have eight := (oneResult one).2.2
+    omega
+
+#check Direct196Nongrowth.FirstHitElevenReturnSourceSeven.actual_outer_eleven_second_le_fifteen
+#print axioms Direct196Nongrowth.FirstHitElevenReturnSourceSeven.actual_outer_eleven_second_le_fifteen
+#check Direct196Nongrowth.FirstHitElevenReturnSourceSeven.same_actual_eleven_return_source_seven
+#print axioms Direct196Nongrowth.FirstHitElevenReturnSourceSeven.same_actual_eleven_return_source_seven
+#check Direct196Nongrowth.FirstHitElevenReturnSourceSeven.same_selected_eleven_return_terminal_eight
+#print axioms Direct196Nongrowth.FirstHitElevenReturnSourceSeven.same_selected_eleven_return_terminal_eight
+
+end Direct196Nongrowth.FirstHitElevenReturnSourceSeven
