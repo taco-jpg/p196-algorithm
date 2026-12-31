@@ -1,0 +1,133 @@
+import P196.Actual196FiveFamilyFinalFBalances
+
+/-!
+The actual prefix [1,0,11,10] has fifth coefficient at least eight.
+The source uses the original OverflowTail relation and the accepted
+growing_output_bounds inequality. The actual-clock corollary keeps the
+supplied canonical digit map and the accepted predecessor's full join.
+No inverse enumeration or new dynamics is used.
+-/
+namespace P196.Actual196NongrowthAdjacency.OneZeroElevenTenFifthBound
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open CarryHistory SevenColumnProjection Direct196Overflow
+open OverflowCarryNormalization SevenColumn Agent124.FastPred
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 20000
+set_option maxHeartbeats 4000000
+
+private theorem first_source (A p : Nat) (hA : A < 19) (hp : p < 2)
+    (emit : 0 = lowDigit A 1 + lowDigit 10 p) :
+    A = 9 ∧ p = 0 := by
+  simp only [SevenColumn.lowDigit] at emit
+  constructor <;> omega
+
+private theorem second_source (B q r : Nat)
+    (_hB : B < 19) (_hq : q < 2) (_hr : r < 2)
+    (port1 : SevenColumn.carry 9 q = 0)
+    (emit : 11 = lowDigit B 1 + lowDigit 9 q)
+    (port2 : SevenColumn.carry B r = q) :
+    B = 1 ∧ q = 0 := by
+  simp only [SevenColumn.carry,SevenColumn.lowDigit] at port1 emit port2
+  constructor <;> omega
+
+private theorem third_source (C r n : Nat)
+    (hC : C < 19) (hr : r < 2) (hn : n < 2)
+    (emit : 10 = lowDigit C 0 + lowDigit 1 r)
+    (port : SevenColumn.carry C n = r) :
+    C = 9+9*r ∧ SevenColumn.carry C 0 = r := by
+  have rCases : r = 0 ∨ r = 1 := by omega
+  rcases rCases with rfl | rfl <;>
+    simp only [SevenColumn.carry,SevenColumn.lowDigit] at * <;>
+    constructor <;> omega
+
+/-- Original growing equations already force the fifth lower bound. -/
+theorem overflow_one_zero_eleven_ten_fifth_ge_eight
+    (Y : Nat) (s : List Nat)
+    (tail : OverflowTail [0,11,10,Y] s 10 1 1) :
+    8 ≤ Y := by
+  obtain ⟨A,p,s1,_hs0,hA,hp,_port0,emit0,tail0⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.overflow_uncons tail
+  obtain ⟨hA9,hp0⟩ := first_source A p hA hp emit0
+  rw [hA9,hp0] at tail0
+  change OverflowTail [11,10,Y] s1 9 1 0 at tail0
+  obtain ⟨B,q,s2,_hs1,hB,hq,port1,emit1,tail1⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.overflow_uncons tail0
+  obtain ⟨C,r,s3,_hs2,hC,hr,port2,emit2,tail2⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.overflow_uncons tail1
+  obtain ⟨hB1,_hq0⟩ := second_source B q r hB hq hr port1 emit1 port2
+  rw [hB1] at emit2 tail2
+  change 10 = lowDigit C 0 + lowDigit 1 r at emit2
+  change OverflowTail [Y] s3 C (SevenColumn.carry C 0) r at tail2
+  obtain ⟨D,n,_s4,_hs3,_hD,hn,port3,emit3,_tail3⟩ :=
+    Actual196FourteenSourceEighteenZeroReturn.overflow_uncons tail2
+  obtain ⟨hCeq,hLow⟩ := third_source C r n hC hr hn emit2 port3
+  rw [hLow,hCeq] at emit3
+  rw [hCeq] at port3
+  have bounds :=
+    Actual196BSecondNongrowingRootOneGrowingRestriction.growing_output_bounds
+      9 r Y D n hr hn port3 emit3
+  omega
+
+/-- The same supplied actual digit map has fifth coefficient at least eight. -/
+theorem actual_one_zero_eleven_ten_fifth_ge_eight
+    (t W : Nat) (d : Nat → Nat) (hW : 5 ≤ W)
+    (can : Canonical (orbit 196 t) d W)
+    (word : wordPrefix (columnSum d W) 4 = [1,0,11,10]) :
+    8 ≤ columnSum d W 4 := by
+  have h0 := congrArg (fun xs : List Nat => xs.getD 0 0) word
+  have h1 := congrArg (fun xs : List Nat => xs.getD 1 0) word
+  have h2 := congrArg (fun xs : List Nat => xs.getD 2 0) word
+  have h3 := congrArg (fun xs : List Nat => xs.getD 3 0) word
+  change columnSum d W 0 = 1 at h0
+  change columnSum d W 1 = 0 at h1
+  change columnSum d W 2 = 11 at h2
+  change columnSum d W 3 = 10 at h3
+  have hW6 : 6 ≤ W := by
+    by_cases same : W = 5
+    · subst W
+      have symmetry := DecimalDigits.columnSum_symmetric d 5 1 (by decide)
+      change columnSum d 5 1 = columnSum d 5 3 at symmetry
+      omega
+    · omega
+  have positive :=
+    Actual196FourteenSourceEighteenZeroReturn.actual_width_four_positive
+      t W d (by omega) can
+  obtain ⟨e,K,earlier,width,columns,mode⟩ :=
+    Actual196BSecondNongrowingRootOneLowFourStepMode.actual_head_one_growing_predecessor
+      t W d positive (by omega) can h0
+  have widthJoin : K+1 = W := by
+    simpa [nextWidth,mode] using width
+  have hK : 5 ≤ K := by omega
+  have ad := canonical_admissible _ _ _ earlier
+  have word5 : wordPrefix (columnSum d W) 5 =
+      [1,0,11,10,columnSum d W 4] := by
+    rw [Actual196FiveFamilyFinalF.prefix_five,h0,h1,h2,h3]
+  have image :=
+    (Actual196FiveFamilyFinalF.image_five (columnSum e K) K W d hW columns).trans word5
+  obtain ⟨_head,tail⟩ := Actual196FiveFamilyFinalF.growing_five_frame
+    1 0 11 10 (columnSum d W 4) (columnSum e K) K ad hK mode image
+  change OverflowTail [0,11,10,columnSum d W 4] (segment (columnSum e K) 1 4)
+    10 1 1 at tail
+  exact overflow_one_zero_eleven_ten_fifth_ge_eight _ _ tail
+
+/-- The zero-fifth arm of this actual prefix is impossible at every clock. -/
+theorem actual_one_zero_eleven_ten_zero_impossible
+    (t W : Nat) (d : Nat → Nat) (hW : 5 ≤ W)
+    (can : Canonical (orbit 196 t) d W)
+    (word : wordPrefix (columnSum d W) 5 = [1,0,11,10,0]) :
+    False := by
+  have firstFour := Actual196FiveFamilyFinalF.first_four_of_five
+    (columnSum d W) 1 0 11 10 0 word
+  have lower := actual_one_zero_eleven_ten_fifth_ge_eight t W d hW can firstFour
+  have fifth := congrArg (fun xs : List Nat => xs.getD 4 0) word
+  change columnSum d W 4 = 0 at fifth
+  omega
+
+#print axioms overflow_one_zero_eleven_ten_fifth_ge_eight
+#print axioms actual_one_zero_eleven_ten_fifth_ge_eight
+#print axioms actual_one_zero_eleven_ten_zero_impossible
+
+end P196.Actual196NongrowthAdjacency.OneZeroElevenTenFifthBound
