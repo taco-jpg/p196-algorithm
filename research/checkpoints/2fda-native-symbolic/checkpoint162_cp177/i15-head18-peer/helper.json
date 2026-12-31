@@ -1,0 +1,319 @@
+{
+  "schema": "cap-independent-i15-head18-peer-helper-v1",
+  "functions": {
+    "identity": "function identity(text) {\n const utf8=s=>{const t=unescape(encodeURIComponent(s)),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a;};\n const rotl=(x,n)=>(x<<n)|(x>>>(32-n));\n const rotr=(x,n)=>(x>>>n)|(x<<(32-n));\n const hex=a=>a.map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n function padded(bytes){const a=new Uint8Array(Math.ceil((bytes.length+9)/64)*64),bits=bytes.length*8;a.set(bytes);a[bytes.length]=128;for(let i=7;i>=0;i--)a[a.length-1-i]=Math.floor(bits/2**(i*8))&255;return a;} function joinBytes(a,b){const r=new Uint8Array(a.length+b.length);r.set(a);r.set(b,a.length);return r;}\n function sha1(bytes){const a=padded(bytes),h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0],w=new Array(80);\n for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+i*4]<<24)|(a[o+i*4+1]<<16)|(a[o+i*4+2]<<8)|a[o+i*4+3];for(let i=16;i<80;i++)w[i]=rotl(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [A,B,C,D,E]=h;for(let i=0;i<80;i++){const f=i<20?(B&C)|(~B&D):i<40?B^C^D:i<60?(B&C)|(B&D)|(C&D):B^C^D;const k=i<20?0x5a827999:i<40?0x6ed9eba1:i<60?0x8f1bbcdc:0xca62c1d6;const t=(rotl(A,5)+f+E+k+w[i])|0;E=D;D=C;C=rotl(B,30);B=A;A=t;}[A,B,C,D,E].forEach((x,i)=>h[i]=(h[i]+x)|0);}return hex(h);}\n function sha256(bytes){const a=padded(bytes),h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],k=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2],w=new Array(64);\n for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+i*4]<<24)|(a[o+i*4+1]<<16)|(a[o+i*4+2]<<8)|a[o+i*4+3];for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rotr(x,7)^rotr(x,18)^(x>>>3))+w[i-7]+(rotr(y,17)^rotr(y,19)^(y>>>10)))|0;}let [A,B,C,D,E,F,G,H]=h;for(let i=0;i<64;i++){const t1=(H+(rotr(E,6)^rotr(E,11)^rotr(E,25))+((E&F)^(~E&G))+k[i]+w[i])|0;const t2=((rotr(A,2)^rotr(A,13)^rotr(A,22))+((A&B)^(A&C)^(B&C)))|0;H=G;G=F;F=E;E=(D+t1)|0;D=C;C=B;B=A;A=(t1+t2)|0;}[A,B,C,D,E,F,G,H].forEach((x,i)=>h[i]=(h[i]+x)|0);}return hex(h);}\n const bytes=utf8(text);return {blob:sha1(joinBytes(utf8(\"blob \"+bytes.length+\"\\0\"),bytes)),sha256:sha256(bytes),bytes:bytes.length};\n}",
+    "declaration_parser": "function declarations(raw){\n const hits=[...raw.matchAll(/^(private )?(noncomputable )?(def|inductive|structure|theorem)\\s+([A-Za-z0-9_]+)/gm)];\n const boundary=[...raw.matchAll(/^(?:#print axioms|end )/gm)].map(m=>m.index);\n return hits.map((m,i)=>{const start=m.index;let end=hits[i+1]?.index??raw.length;for(const p of boundary)if(p>start&&p<end)end=p;const complete_text=raw.slice(start,end).trimEnd();end=start+complete_text.length;let cut;\n if(m[3]===\"structure\")cut=complete_text.indexOf(\" where\");\n else if(m[3]===\"inductive\")cut=complete_text.indexOf(\"\\n  |\");\n else cut=complete_text.indexOf(\":=\");\n const header=(cut<0?complete_text:complete_text.slice(0,cut)).trimEnd();\n return{name:m[4],kind:m[3],visibility:m[1]?\"private\":\"public\",start,end,line:raw.slice(0,start).split(\"\\n\").length,header,header_pin:H(header),complete_text,complete_pin:H(complete_text)};\n });\n}",
+    "initial_binding_check": "function checkI15Head18(inputs,H,E){\n const rows=[]; const check=(id,ok,evidence)=>rows.push({id,pass:!!ok,evidence});\n const samePin=(a,b)=>!!a&&!!b&&a.blob===b.blob&&a.sha256===b.sha256&&a.bytes===b.bytes;\n const imports=raw=>[...raw.matchAll(/^import\\s+(\\S+)\\s*$/gm)].map(m=>m[1]);\n const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const {contract:cc,intake:ii,index:xx,targets:tt,providers:pp,basis107:bb}=inputs;\n for(const [name,v] of Object.entries(inputs)) check(\"input.\"+name,samePin(H(v.raw),v.pin),v.pin);\n const c=cc.obj,p=pp.obj,t=tt.obj,basis=bb.obj, bm=new Map(basis.map(x=>[x.module,x]));\n check(\"roster\",c.sources.length===3&&t.targets.length===3&&c.sources.reduce((n,s)=>n+s.declarations.length,0)===18&&c.sources.reduce((n,s)=>n+s.ordered_public_endpoints.length,0)===7,{sources:3,declarations:18,exports:7});\n check(\"basis.current\",basis.length===627&&samePin(p.accepted_basis,c.accepted_basis),{current:bb.pin,original:c.accepted_basis,qualification:\"Exact 128-row reuse against Root-admitted Native107 basis; no native receipt replay.\"});\n check(\"targets.contract\",samePin(t.source_api_contract,cc.pin)&&samePin(t.accepted_provider_manifest,pp.pin),{contract:cc.pin,providers:pp.pin});\n check(\"intake.contract\",samePin(ii.obj.complete_contract,cc.pin)&&samePin(ii.obj.ordered_targets,tt.pin),{intake:ii.pin});\n const current=new Map(c.sources.map(x=>[x.module,x])), pending=new Map(c.complete_pending_sources.map(x=>[x.module,x]));\n for(const row of p.parents){\n  const r=bm.get(row.module);\n  check(\"accepted.\"+row.module,!!r&&samePin(row.source,r.source)&&samePin(row.object,r.object)&&eq(row.imports,r.imports),{source:row.source,object:row.object,imports:row.imports});\n }\n const pm=new Map(p.parents.map(x=>[x.module,x]));\n for(const d of c.complete_defining_documents){\n  const pr=pm.get(d.module)||pending.get(d.module);\n  check(\"document.\"+d.module,samePin(H(d.complete_source),d.source)&&eq(imports(d.complete_source),d.imports)&&!!pr&&samePin(pr.source,d.source),{source:d.source,status:pm.has(d.module)?\"ACCEPTED_107_EXACT_PAIR\":\"PENDING_NATIVE106\"});\n  for(const a of d.selected_interfaces){\n   check(\"interface.\"+a.qualified_name,samePin(H(a.complete_text),a.complete_pin)&&samePin(H(a.header),a.header_pin)&&d.complete_source.slice(a.start,a.end)===a.complete_text&&a.complete_text.startsWith(a.header),{complete:a.complete_pin,header:a.header_pin,start:a.start,end:a.end,visibility:a.visibility});\n  }\n }\n const std=c.standard_private_name_api;\n check(\"standard.full\",samePin(H(std.complete_source),std.source),{source:std.source,provided_primary_url:std.source_url});\n for(const a of std.selected_interfaces)check(\"standard.\"+a.qualified_name,samePin(H(a.complete_text),a.complete_pin)&&samePin(H(a.header),a.header_pin)&&std.complete_source.slice(a.start,a.end)===a.complete_text,{complete:a.complete_pin,header:a.header_pin});\n for(const s of c.complete_pending_sources){\n  const z=p.pending.find(x=>x.module===s.module), accepted=bm.get(s.module);\n  check(\"pending.\"+s.module,samePin(H(s.complete_source),s.source)&&eq(imports(s.complete_source),s.imports)&&!!z&&samePin(z.source,s.source)&&(!accepted||!samePin(accepted.source,s.source))&&s.expected_object===null,{source:s.source,status:s.status,accepted_current_exact_source:false});\n }\n const preciseHeaders=[];\n for(let i=0;i<c.sources.length;i++){\n  const s=c.sources[i],tr=t.targets[i],ds=E(s.complete_source);\n  check(\"source.\"+s.module,samePin(H(s.complete_source),s.source)&&eq(imports(s.complete_source),s.imports)&&tr.module===s.module&&samePin(tr.source,s.source)&&eq(tr.imports,s.imports),{source:s.source,imports:s.imports});\n  check(\"source.roster.\"+s.module,eq(ds.map(x=>x.name),s.declarations.map(x=>x.name)),ds.map(x=>x.name));\n  for(const d of s.declarations){\n   const q=ds.find(x=>x.name===d.name);\n   const headerOk=!!q&&(q.header===d.header||(d.kind===\"structure\"&&d.header===d.complete_text&&d.header_qualification===\"EXACT_COMPLETE_STRUCTURE_DECLARATION\"));\n   check(\"declaration.\"+s.namespace+\".\"+d.name,!!q&&q.complete_text===d.complete_text&&q.start===d.start&&q.end===d.end&&samePin(H(d.complete_text),d.complete_pin)&&samePin(H(d.header),d.header_pin)&&headerOk,{kind:d.kind,visibility:d.visibility,complete:d.complete_pin,provided_header:d.header_pin,header_qualification:d.header_qualification});\n   if(q)preciseHeaders.push({module:s.module,name:d.name,header:q.header,header_pin:H(q.header),provided_header:d.header_pin});\n  }\n  const eps=ds.filter(x=>x.kind===\"theorem\"&&x.visibility!==\"private\").map(x=>s.namespace+\".\"+x.name);\n  const printed=[...s.complete_source.matchAll(/^#print axioms (\\S+)\\s*$/gm)].map(x=>s.namespace+\".\"+x[1]);\n  check(\"endpoints.\"+s.module,eq(eps,s.ordered_public_endpoints)&&eq(eps,tr.endpoints)&&eq(eps,tr.ordered_public_endpoints)&&eq(eps,tr.ordered_audit_endpoints)&&eq(eps,printed),{ordered:eps});\n  check(\"native0.\"+s.module,s.native_status===\"NEVER_STARTED\"&&s.current_source_invocations===0&&s.expected_object===null&&tr.native_status===\"NEVER_STARTED\"&&tr.current_source_invocations===0&&tr.prior_source_invocation_count===0&&tr.current_operation_native_entries===0&&tr.expected_object===null,{source:s.source,current_calls:0,object:null});\n  const audit=s.audit.complete_text;\n  check(\"audit.\"+s.module,samePin(H(audit),s.audit.pin)&&audit.includes(\"set_option autoImplicit false\")&&audit.includes(\"set_option Elab.async false\")&&audit.includes(\"set_option pp.deepTerms true\")&&audit.includes(\"set_option pp.maxSteps 1000000\")&&eq([...audit.matchAll(/^#check\\s+(\\S+)\\s*$/gm)].map(x=>x[1]),eps)&&eq([...audit.matchAll(/^#print axioms\\s+(\\S+)\\s*$/gm)].map(x=>x[1]),eps),{pin:s.audit.pin,entries:eps});\n  const direct=tr.current_import_bindings;\n  check(\"direct_bindings.\"+s.module,eq(direct.map(x=>x.module),s.imports.filter(x=>x!==\"Lean\"&&x!==\"Std\"))&&direct.every(x=>{const q=current.get(x.module)||pending.get(x.module)||pm.get(x.module);return !!q&&samePin(x.source,q.source)}),direct.map(x=>({module:x.module,source:x.source,status:x.status})));\n }\n const old=c.original_tuple_retention;\n check(\"tuple.incoming\",samePin(H(old.complete_old_incoming_tuple),old.old_incoming_tuple_pin)&&c.complete_pending_sources.find(x=>x.module.endsWith(\"FifteenIncomingHistory\")).complete_source.includes(old.complete_old_incoming_tuple)&&c.sources[1].complete_source.includes(old.complete_old_incoming_tuple),old.old_incoming_tuple_pin);\n check(\"tuple.original\",samePin(H(old.complete_old_original_tuple),old.old_original_tuple_pin)&&c.complete_pending_sources.find(x=>x.module.endsWith(\"FifteenOriginalAttachment\")).complete_source.includes(old.complete_old_original_tuple)&&c.sources[2].complete_source.includes(old.complete_old_original_tuple),old.old_original_tuple_pin);\n check(\"macro.exact\",c.sources[0].complete_source.includes(c.private_constant_reuse.local_macro)&&c.private_constant_reuse.local_macro.includes(\"Lean.mkPrivateNameCore\"),{text:c.private_constant_reuse.local_macro,standard_source:std.source});\n for(const x of c.private_constant_reuse.selected_constants){\n  const doc=c.complete_defining_documents.find(d=>samePin(d.source,x.source)),decl=x.declaration;\n  const want=\"_private.P196.Actual196CommonSourceHeadEighteenGrowingFrame.0.Actual196CommonSourceHeadEighteenGrowingFrame.\"+x.name;\n  check(\"private_reference.\"+x.name,!!doc&&doc.complete_source.slice(decl.start,decl.end)===decl.complete_text&&samePin(H(decl.complete_text),decl.complete_pin)&&x.internal_name===want&&x.visibility===\"private\"&&x.independent_credit===0&&x.expected_object===null&&c.sources[0].complete_source.includes(\"(fifteenHeadFrame% \"+x.name+\")\"),{internal_name:x.internal_name,provider:x.source,declaration:decl.complete_pin,independent_credit:0});\n }\n const ph=c.prepublication_history;\n check(\"prepublication.exact\",samePin(H(ph.original_word_source.complete_source),ph.original_word_source.source)&&ph.original_word_source.complete_source.replace(ph.exact_single_insertion.anchor,ph.exact_single_insertion.anchor+ph.exact_single_insertion.inserted_text)===c.sources[0].complete_source&&ph.compiler_diagnostic_claim===false,{old:ph.original_word_source.source,current:c.sources[0].source,insertion:ph.exact_single_insertion,classification:ph.classification});\n const reached=new Set(),newSeen=new Set(),pendSeen=new Set(),busy=new Set(),closureErrors=[];\n function walk(m){\n  if(m===\"Lean\"||m===\"Std\")return;\n  if(busy.has(m)){closureErrors.push(\"cycle \"+m);return;}\n  if(reached.has(m)||newSeen.has(m)||pendSeen.has(m))return;\n  const r=current.get(m)||pending.get(m)||pm.get(m);\n  if(!r){closureErrors.push(\"missing \"+m);return;}\n  busy.add(m);for(const n of r.imports)walk(n);busy.delete(m);\n  if(current.has(m))newSeen.add(m);else if(pending.has(m))pendSeen.add(m);else reached.add(m);\n }\n for(const s of c.sources)walk(s.module);\n check(\"closure.full\",closureErrors.length===0&&reached.size===128&&pendSeen.size===5&&newSeen.size===3&&p.parents.every(x=>reached.has(x.module)),{accepted:reached.size,pending:pendSeen.size,current:newSeen.size,errors:closureErrors});\n check(\"current.order\",c.sources.every((s,i)=>s.imports.every(m=>!current.has(m)||c.sources.findIndex(x=>x.module===m)<i)),c.sources.map(s=>s.module));\n return {schema:\"cap-independent-i15-head18-nextports-metadata-v1\",rows,pass:rows.filter(x=>x.pass).length,fail:rows.filter(x=>!x.pass).length,precise_current_headers:preciseHeaders,qualification:\"Metadata/source bindings only. No Lean, provider replay, inverse evaluation, author census, or old peer reproduction.\"};\n}"
+  },
+  "exact_inputs": {
+    "contract": {
+      "blob": "9b2ce198f94debad133e14027224be8b42b79a44",
+      "sha256": "a620919ea420329b2aafd97dd21e93de00b00cfef29511c06674c34c9dfbef48",
+      "bytes": 683596
+    },
+    "intake": {
+      "blob": "9d2e975e61f6ae177a79147461b3fd1d3b535c2c",
+      "sha256": "8fb8ac1d13e3189d5e06c9eddb4ebb101e3fa3dfba7a9211e1426b35e2ec853b",
+      "bytes": 7578
+    },
+    "index": {
+      "blob": "2cdde1ff5f91f7291c371cfe52f0a3faae73907e",
+      "sha256": "bd50792a83a36407806f4f13002f31693c931d06c056eaf708fb1485e021e8a7",
+      "bytes": 3158
+    },
+    "targets": {
+      "blob": "7fe14bf06c684e28b57b2394f5f36f5b43863778",
+      "sha256": "5917d7a6825a73f8b6c9377df1c0c0b2e3b4005a14cabc44cd81129e52da00fb",
+      "bytes": 48310
+    },
+    "providers": {
+      "blob": "80c245dcaaf4a56fc2c70038beac0d6a2d5c4078",
+      "sha256": "a5a063ab1ed7f8083d7923ad1f317fe7f687efad2fe0131d71030e62b19d05c0",
+      "bytes": 853926
+    },
+    "basis107": {
+      "blob": "8e431c706c375f5f392e24d23daa63928387d658",
+      "sha256": "b76c4b538f2b684765b8a5c657652e310e984bba5b016e59775f7c7c0c183db2",
+      "bytes": 1908072
+    }
+  },
+  "initial_execution": {
+    "pass": 238,
+    "fail": 1,
+    "qualification": "One reviewer-only raw substring predicate expected the old existential line without its new structure field label."
+  },
+  "focused_correction": {
+    "id": "tuple.incoming",
+    "pass": true,
+    "evidence": {
+      "old_tuple": {
+        "blob": "02fcffcbca4904412deed34f9179b5b052b19aab",
+        "sha256": "23ba91f55d496b52bc56a537d1d2be5ceb4a5c3449b58c5dbb1daeb99b482b11",
+        "bytes": 611
+      },
+      "new_source": {
+        "blob": "8b8def920d6eccd76957d6b5ca3cbb877f3ec192",
+        "sha256": "f71a0d31b3acc4c975dcf842adb760a854ca53655e4a5f0d718adb6ff11b4a6e",
+        "bytes": 5014
+      },
+      "exact_field_prefix": "  earlier : ",
+      "qualification": "Reviewer-only lexical predicate correction. The old tuple starts with two-space existential; the new structure prefixes the same existential with its field name. Entire previous record is also retained. No candidate change."
+    }
+  },
+  "additional_literal_and_pattern_checks": [
+    {
+      "id": "private_reference.accepted_pattern",
+      "pass": true,
+      "evidence": {
+        "module": "P196.Actual196CommonHeadEighteenCertificate",
+        "source": {
+          "blob": "02f1d1d4e5986ac5efaad79a1e9972a262f71995",
+          "sha256": "0efee9118baaecf06c2f9c9ea6ee2466b0751a58224660d56752870d9bc24ecc",
+          "bytes": 7583
+        },
+        "object": {
+          "blob": "8d6e2a9b9c70570016f7822f3ce91ed5914a1e82",
+          "sha256": "7a4664b1af31b3a51990ad8fe5643322edef2f4b8c4108e1e9635504c214e3cc",
+          "bytes": 245720
+        },
+        "qualification": "Identifier construction pattern only; no parent proof reuse credit or new native qualification."
+      }
+    },
+    {
+      "id": "literal_type.Actual196FirstGrowingFifteenHeadEighteenNextPorts.refine_fifteen_head_eighteen_next_ports",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "blob": "b3bad4bb541c832798485435f3cff4db88c797e2",
+          "sha256": "0b9f60f8ba39f3f878b647fba765e175353e656716383618f7c6723f7fe873ca",
+          "bytes": 10292
+        },
+        "header": {
+          "blob": "f4aea36fc30f81503fbc0a4fc89d1a21ad962024",
+          "sha256": "3846ceebed8e0b6a5a9bde791a0c13ea653b3cfbf015d0b1e9b92dd1aff9ee9e",
+          "bytes": 338
+        },
+        "full_type": {
+          "blob": "51d159fed62aa2995bd1cb54a77de6a64398b22a",
+          "sha256": "0810e79b987cab6bc66986aaf65975d1b143caf005225a82327bf24a481b43fb",
+          "bytes": 287
+        },
+        "literal_type": {
+          "blob": "f20bf9ce05978e136ed3a059dab1e22a857e9c1d",
+          "sha256": "4293bcbad34fdcbb83d2260c47043da345ff37f5f500671eda7d1125577ecb5c",
+          "bytes": 289
+        },
+        "audit": {
+          "blob": "6240b8f073d75accd6cfb273f1050c188111bc2d",
+          "sha256": "e73094d156e6d3969c575866494da76ba4dce1925433c0de87b8319f29440e29",
+          "bytes": 1670
+        },
+        "qualification": "Only underscore prefixes on unused proof binders are alpha-normalized for the exact literal comparison."
+      }
+    },
+    {
+      "id": "literal_type.Actual196FirstGrowingFifteenHeadEighteenNextPorts.fifteen_head_eighteen_next_preserves",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "blob": "b3bad4bb541c832798485435f3cff4db88c797e2",
+          "sha256": "0b9f60f8ba39f3f878b647fba765e175353e656716383618f7c6723f7fe873ca",
+          "bytes": 10292
+        },
+        "header": {
+          "blob": "05875db6a1a12dc1542605e83497f30e2deddbc9",
+          "sha256": "1e1e25a7c963faabb4cd28dd0ac0232c21f37e2bfc84e62fe522ea6a9a156e24",
+          "bytes": 334
+        },
+        "full_type": {
+          "blob": "edff068ec9a5684a079af338ed43d3d82635e7bd",
+          "sha256": "3b62e5e1050f4215c754f7aa01629dd69cad7cf4944a3ba9669ca548a4512380",
+          "bytes": 286
+        },
+        "literal_type": {
+          "blob": "735ab13cf44c990beb829a17861b976c572d198f",
+          "sha256": "60165ff4ceb713a734be1e8b6201b684608b5118333c6b9d60bb08000f049582",
+          "bytes": 287
+        },
+        "audit": {
+          "blob": "6240b8f073d75accd6cfb273f1050c188111bc2d",
+          "sha256": "e73094d156e6d3969c575866494da76ba4dce1925433c0de87b8319f29440e29",
+          "bytes": 1670
+        },
+        "qualification": "Only underscore prefixes on unused proof binders are alpha-normalized for the exact literal comparison."
+      }
+    },
+    {
+      "id": "literal_type.Actual196FirstGrowingFifteenHeadEighteenIncoming.actual_fifteen_head_eighteen_extension",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "blob": "8b8def920d6eccd76957d6b5ca3cbb877f3ec192",
+          "sha256": "f71a0d31b3acc4c975dcf842adb760a854ca53655e4a5f0d718adb6ff11b4a6e",
+          "bytes": 5014
+        },
+        "header": {
+          "blob": "282a3056a2869ee9eeb732d132c5f6d04e98cc83",
+          "sha256": "3a1bd42b828346e8690d781ae7084e14a0bedd4dbb1ac82bc78001a812dddb64",
+          "bytes": 336
+        },
+        "full_type": {
+          "blob": "d7141530f52279411b581302a583215f4016cef0",
+          "sha256": "6b88d4b08793a227694aacf2cbab8c82e1cf72ef640bdcfb3d36a3c95c16dea7",
+          "bytes": 286
+        },
+        "literal_type": {
+          "blob": "c7eaddcf70c566c16482f61b465da9baab9df3d8",
+          "sha256": "70d181f2c5a219734e09d17febba08883dbba7e939777018d142ef5a86481310",
+          "bytes": 288
+        },
+        "audit": {
+          "blob": "d7a77e10c4a8e45d1c7d06d1797d5c4c5d39ac28",
+          "sha256": "43b2fec8409f6a50c282ac85edf6e11d0fef19b201f4fb0a22f299c9f492b16b",
+          "bytes": 1997
+        },
+        "qualification": "Only underscore prefixes on unused proof binders are alpha-normalized for the exact literal comparison."
+      }
+    },
+    {
+      "id": "literal_type.Actual196FirstGrowingFifteenHeadEighteenIncoming.refine_fifteen_head_eighteen_incoming_history",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "blob": "8b8def920d6eccd76957d6b5ca3cbb877f3ec192",
+          "sha256": "f71a0d31b3acc4c975dcf842adb760a854ca53655e4a5f0d718adb6ff11b4a6e",
+          "bytes": 5014
+        },
+        "header": {
+          "blob": "6058d21aa3788ebd67c6ea2e2edbf777f084c4aa",
+          "sha256": "0def95101e08754ca7f91fba95781af1ed186a7c1db8b5eb498cac5a0f39d648",
+          "bytes": 175
+        },
+        "full_type": {
+          "blob": "e9eaa580cd32e403b6e0e2fd149ba4490279e15d",
+          "sha256": "48a33e65b65dda685ed484c769447d0aebcba792b0423f132b2fe205fd651f70",
+          "bytes": 118
+        },
+        "literal_type": {
+          "blob": "d24cdd1cd9f314ed9deb44817356fc5e4a27571b",
+          "sha256": "84bb2281a2a495c81a5453d44083aba67f178ffbd5384ad28092da7d9f6e7fe7",
+          "bytes": 119
+        },
+        "audit": {
+          "blob": "d7a77e10c4a8e45d1c7d06d1797d5c4c5d39ac28",
+          "sha256": "43b2fec8409f6a50c282ac85edf6e11d0fef19b201f4fb0a22f299c9f492b16b",
+          "bytes": 1997
+        },
+        "qualification": "Only underscore prefixes on unused proof binders are alpha-normalized for the exact literal comparison."
+      }
+    },
+    {
+      "id": "literal_type.Actual196FirstGrowingFifteenHeadEighteenIncoming.fifteen_head_eighteen_incoming_preserves",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "blob": "8b8def920d6eccd76957d6b5ca3cbb877f3ec192",
+          "sha256": "f71a0d31b3acc4c975dcf842adb760a854ca53655e4a5f0d718adb6ff11b4a6e",
+          "bytes": 5014
+        },
+        "header": {
+          "blob": "12f96be4e15bb259d8dc092ffece97a9dcf28625",
+          "sha256": "53eee0ffa8dddf69b94a7b03de2fa8df1227ab9840f393f521fe89dd1d74ba5c",
+          "bytes": 174
+        },
+        "full_type": {
+          "blob": "4c75ce98e25f75a183723092516bfead36521308",
+          "sha256": "de498760958dd456f518a3a85512e8480b626b63d506edbd5ee3dd35c0c50b2e",
+          "bytes": 122
+        },
+        "literal_type": {
+          "blob": "05909fa5e517f29d899983f5c1279c51e4f98b97",
+          "sha256": "b6d9deb38c56a9f2077d39fbed84bb3a670e95f528e0333d8aa75c982c0d5b09",
+          "bytes": 123
+        },
+        "audit": {
+          "blob": "d7a77e10c4a8e45d1c7d06d1797d5c4c5d39ac28",
+          "sha256": "43b2fec8409f6a50c282ac85edf6e11d0fef19b201f4fb0a22f299c9f492b16b",
+          "bytes": 1997
+        },
+        "qualification": "Only underscore prefixes on unused proof binders are alpha-normalized for the exact literal comparison."
+      }
+    },
+    {
+      "id": "literal_type.Actual196FirstGrowingFifteenHeadEighteenOriginal.refine_first_growing_fifteen_head_eighteen_original",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "blob": "e8a1e97dc89a62f6e53652d3a3e66b2d222d0000",
+          "sha256": "99d775154ecab1e9810ceb9c3629357a596383250ae3bf5b779db1f40042932e",
+          "bytes": 3264
+        },
+        "header": {
+          "blob": "1967009a791a305892e86f8d855593189802fca1",
+          "sha256": "52f32253a5491cf28b219def6a4e6a5dfcdd067556077341b80888a91273fb3e",
+          "bytes": 243
+        },
+        "full_type": {
+          "blob": "84ece53619479b0fe13de255aee6a3dcbd4e21c2",
+          "sha256": "f2dc9e33580ab3851850d8a6e348e95ce29fc071793e5f8e7750db0503d40c4b",
+          "bytes": 180
+        },
+        "literal_type": {
+          "blob": "f220283a031e98c77ea08eb135f0ff72a2becfd8",
+          "sha256": "bc8df9e47d680deb033a82e8ffc2117137764ba62e5ca940614156edf9277017",
+          "bytes": 181
+        },
+        "audit": {
+          "blob": "a8fcb76d0c284c15c25db7f509c606ab5c48066d",
+          "sha256": "9f7180f2bc132019e9dd99f4746e7eeb6a1fa03edf944a9bc88cb6c35055b5f9",
+          "bytes": 1710
+        },
+        "qualification": "Only underscore prefixes on unused proof binders are alpha-normalized for the exact literal comparison."
+      }
+    },
+    {
+      "id": "literal_type.Actual196FirstGrowingFifteenHeadEighteenOriginal.first_growing_fifteen_head_eighteen_preserves",
+      "pass": true,
+      "evidence": {
+        "source": {
+          "blob": "e8a1e97dc89a62f6e53652d3a3e66b2d222d0000",
+          "sha256": "99d775154ecab1e9810ceb9c3629357a596383250ae3bf5b779db1f40042932e",
+          "bytes": 3264
+        },
+        "header": {
+          "blob": "e1f079b75c88edaf3dd71913a5f48fe0ca94f07e",
+          "sha256": "d763b6c871562a9252997d89d39726b5b08aa17cb450bd3b1eeddf9ad13390f1",
+          "bytes": 237
+        },
+        "full_type": {
+          "blob": "d6f93ed67fd9f8105795f956512f5a9ffebe8eea",
+          "sha256": "103afab5cbe5f32b86e1521a7a7284c691b4a30f63a9270b81ee18a0865ddabe",
+          "bytes": 180
+        },
+        "literal_type": {
+          "blob": "b11892c1736d0b9808416da39a4b5a86f42ff328",
+          "sha256": "5208d0549c8e9fb6abe5d89be44f564a7a2326bed4088b95fe29f3a7b858440d",
+          "bytes": 181
+        },
+        "audit": {
+          "blob": "a8fcb76d0c284c15c25db7f509c606ab5c48066d",
+          "sha256": "9f7180f2bc132019e9dd99f4746e7eeb6a1fa03edf944a9bc88cb6c35055b5f9",
+          "bytes": 1710
+        },
+        "qualification": "Only underscore prefixes on unused proof binders are alpha-normalized for the exact literal comparison."
+      }
+    }
+  ],
+  "execution_record": {
+    "initial_metadata_call": 1,
+    "focused_correction_call": 1,
+    "additional_current_literal_and_pattern_call": 1,
+    "effective_pass": 247,
+    "effective_fail": 0,
+    "author_census_calls": 0,
+    "inverse_calls": 0,
+    "native_calls": 0,
+    "provider_or_codec_calls": 0
+  },
+  "qualification": "The exact original checker and its observed output are retained. Successful rows were not rerun after the focused observer correction. This helper is metadata-only and does not invoke Lean."
+}
