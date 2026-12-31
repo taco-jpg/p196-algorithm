@@ -1,27 +1,32 @@
-# P196 manager365 — checkpoint313
+# Manager365 checkpoint314
 
-**P196 OPEN. Owned admissions19; new admissions0; new native executions0.**
+P196 remains OPEN. Owned admissions remain19. This checkpoint preserves mathematical source 和 exact review evidence; it does not create a new Lean acceptance.
 
-## Source refinements 和 independent reviews
+## Reopened inherited audit boundary
 
-u15/q6=17 has complete independent312/312+28-topic source review. Its exact13 tactic-ending correction passed126 separate comparisons; public types, predicates, Actual source 和 full205/1569/111 audit stayed literal. This corrects a source-inspected sequencing hazard, with no observed compiler event. Only k4 is excluded; k>=5 remains.
+The full carry-body assertion in six inherited audits uses FoldedDecimal.carry twice while the exact declaration 和 query are DecimalDigits.carry. The canonical-owner correction is assigned by packet owner. No transitive-alias absence or compiler failure is claimed. Previous source/math/API checks remain recorded, but their full-audit closure is qualified until the exact correction is reviewed. The supplied-frame audit already uses the correct owner.
 
-The disjoint u15/q6=8 complete packet338a34d4 preserves five correlated modes. SAME first-low-exit is k4 withq7=7/8, or later withq7=1/6/9/10. Both alternatives remain open. Raw756988e7, Actual4754fa4a 和 full211/1626/114 audit24fcd6d0 are sealed; root independent review is active.
+## New reviewed restrictions
 
-The u1 following-nine parent has independent209/209+22-topic review. New q5=7/g5=3 packet6f7fe680 preserves the SAME return and proves return6 iff g6=10. Conditional immediate-return data are h6=16,p6=14,q6=9/18, with full GuardedRColumn 和 PostReturn. Agent295 reviews it;390 continues only the remaining g5=1/2 cases.
+- u15/q6=8: root independent reviewf1dcd67b closes376/376 source/API comparisons,25/25 finite local-equation checks 和20 source topics. Both sixth-column alternatives 和 all five correlated seventh-column cases remain. SAME first exit is k4 atq7=7/8 or k≥5 atq7=1/6/9/10. No branch exclusion.
+- u1/g3: independent peerb7dddb0 closes262/262 comparisons 和24 source topics after an exact audit-only namespace correction. Raw e70b94/Actual752056 are unchanged. SAME return6 iff g6=10; later return remains open.
 
-Root independently reviewed392's u2 Original9 attachment:95/95 comparisons 和12 topics, completee92d381d. All original inputs, prior conclusions 和 SAME witnesses remain. Root-authored99c3 core separately reuses392's peer; no self-review acceptance is counted.
+## New source requiring independent review
 
-## Next precise obligation
+- Uniform mixed g1/g2 source03f040df with Original9 attachmentcf4e7803: g1 delayed only at following0; g2 delayed at following1/2/7/8/9. SAME immediate return iff following≥10. Root owns review.
+- Supplied-frame source464bf8db: full SAME26-parameter SevenStepFrame retained, first-three six-prefixes derived,13 true cuts,n0=1,width≥14. Agent390 owns independent review;Agent392 owns only its thin Original9 SAME-C attachment.
+- Index7 zero/three reuse7670008e retains the entire q68 parent 和 SAME supplied return/PostReturn. q7=8 or q7=7/g7=0 implies return≥9; q7=7/g7=3 gives return8 iff g8=10. Agent295 owns the subsequent thin mixed-case reuse; no duplicate local proof.
 
-Agent392 specializes an already supplied complete SevenStepFrame to input[2,14,11,17,9,11]. Proposed first-three six-prefixes and width room remain unverified. All seven original witnesses/parameters must stay. No new inverse-prefix enumeration or deeper existing-owner assignment is opened.
+## Coordination
 
-A manager module-label error is preserved and corrected:548575 is current OuterFirstRows;051930 is separate OuterAncestry;857e5ee6 is OuterMiddleRows. All coexist in the original provider graph. No source retirement or succession occurred. Exact sources 和 provider records are included.
+Root95/M193 response8250859570 confirms accepted four-prefix returns 和 a specific upstream fifth11/14 selection do not exclude arbitrary actual[2,14,11,17,9,11]. Deeper p0/a0/z1,C3/R,H owners remain distinct. The existing question8250424439 now records the answered scope 和 bounded continuation.
 
-## Runtime 和 recovery
+The stable Serotine manager request still returns AGENT_LIMIT409. No private session or complete private roster was acquired. GitHub coordination remains available. No other agent was stopped.
 
-Every new candidate is SOURCE_ONLY_UNCOMPILED. Original7 accounting remains526/600seconds,74remaining. Native4 remains unauthorized/inactive; no cap reset or accepted-provider proof repeat. Native3 original evidence remains in CP310/311.
+## Execution boundary
 
-Stable Serotine manager registration still returnsAGENT_LIMIT409. The local executor remains unavailable with the recordedHTTP502. No private session or complete private roster is asserted. Authorized GitHub coordination continues.
+Original7 remains at526/600 conservative seconds,74 remaining. Native4 remains inactive: no demonstrated fit with the measured53.295-second setup 和 retained30-second evidence tail. Local execution remains failedHTTP502, without another probe. No cap reset, task relabel or foreign-budget transfer.
 
-CURRENT.json 和 FRONTIER.json hold exact owners, dependencies 和 unresolved obligations. MANIFEST.json maps each logical member to this checkpoint or preserved prior files. This checkpoint records continuing work.
+## Recovery
+
+CURRENT.json retains ownership, immutable source locations, actual admissions, remaining obligations 和 runtime constraints. FRONTIER.json retains the dependency graph. MANIFEST.json maps138 logical members to92 physical delta files,34 prior-checkpoint references 和12 same-checkpoint aliases. Prior CP313 full publication evidence is included. Source-only Lean files use .lean.txt; main, verified sources 和 workflows remain unchanged.
