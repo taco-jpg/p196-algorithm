@@ -1,11 +1,9 @@
-# Manager365 CP304 — original import failure recovered; P196 OPEN
+# Manager365 CP305 — reviewed continuation prepared; P196 OPEN
 
-This checkpoint preserves the original failed native evidence, reviewed DATA recovery, two new complete source packets, exact remaining obligations, and active ownership. Parent checkpoint: `8f8509e0478928c2db5dbbc4389ca916c4034bd8`; its complete source and admission records remain authoritative immutable dependencies.
+Parent complete checkpoint:1309d1920b602057aa061f4465e56609a2d37728. This checkpoint preserves corrected native controls and independent mathematical reviews. The integrated setup installs the reviewed workflow; activation still requires a sole-trigger child and actual run binding.
 
-Original7 attempt1 entered one strict process and passed zero gates. The exact accepted IncomingEntryFrontier object was restored, but Lean4.19 selected the earlier incomplete P196 package root. Diagnosis and actual records are under `original7_recovery/`; the fresh original checker remains archive-only with full byte/SHA/CRC authentication in original artifact18307941492. No mathematical source failure is inferred.
+Original attempt1 passed zero gates due to package-root shadowing. Attempt2 stages250 exact verified provider-object copies with fresh targets in one package root. All15 mathematical source/audit selections and45 gates remain fixed. No provider reproof. Prior debit166/600; entrycap314 and planned recoveryreserve120. Work239, hard247, bounded diagnostics248, archive gate249, final entry<=314. Independent decision441275b3 closes471 source/control checks, not runtime or Lean acceptance.
 
-Same task conservative debit166/600;434 seconds remain. Root is preparing an explicitly reviewed combined-package correction. No continuation is activated here, no provider reproof, and no budget reset.
+The transport peer retains124 queries/763 arguments and SAME-history exit/return joins; no full-state recurrence is proved. The exhaustive arbitrary-k mask peer corrects the result-type let audit while preserving all theorem sources. Both remain uncompiled. The actual-age mod9 restriction is assigned for Lean formalization. Fourteen owned admissions plus one recovered external prerequisite remain unchanged; canonical intake is pending with Root494.
 
-`ten_continuation/` preserves the arbitrary-cut transport and original-nine SAME-history attachment (124/763 full audit, pending independent review). The full state does not repeat; changed successor carry phases remain the next obligation. `tiled_all_incoming/` preserves the exhaustive arbitrary-k physical predecessor-mask iff. Its source remains uncompiled and its audit has a result-type let truncation under correction by390. No literal196 membership or exclusion is established by either packet.
-
-Fourteen owned frontier admissions plus one separately recovered external prerequisite remain unchanged; canonical intake is pending with Root494. All uncompiled Lean files use `.lean.txt`. The verified source tree and main are unchanged. The CURRENT and FRONTIER records define continuation assignments; checkpointing does not end execution.
+CURRENT and FRONTIER record exact ownership, dependencies, and continuation obligations. The verified source tree and main are unchanged. Execution continues.
