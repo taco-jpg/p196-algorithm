@@ -1,1 +1,0 @@
-(x)=>{if(x?.isError)throw Error((x.content??[]).filter(c=>c.type==="text").map(c=>c.text).join("\n"));if(x?.structuredContent)return x.structuredContent;const t=x?.content?.filter?.(c=>c.type==="text").map(c=>c.text).join("\n");if(typeof t==="string"){try{return JSON.parse(t);}catch{return{content:t};}}return x;}

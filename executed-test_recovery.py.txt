@@ -1,0 +1,468 @@
+"""Owned offline tests. All HTTP is simulated; no recovered member is executed."""
+import argparse
+import base64
+import copy
+import importlib.util
+import io
+import json
+import os
+import socket
+import stat
+import struct
+import tempfile
+import unittest
+import warnings
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+R = None
+OUT = None
+
+class Response:
+    def __init__(self, body=b"", code=200, headers=None):
+        self.code, self.headers = code, headers or {}
+        self.stream, self.closed = io.BytesIO(body), False
+    def read(self, size=-1):
+        return self.stream.read(size)
+    def close(self):
+        self.closed = True
+
+class Opener:
+    def __init__(self, replies=()):
+        self.replies, self.requests = list(replies), []
+    def open(self, request, timeout):
+        self.requests.append(request)
+        if not self.replies:
+            raise AssertionError("UNEXPECTED_SIMULATED_REQUEST")
+        value = self.replies.pop(0)
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+def selected():
+    return {"schema": "p196-original-ledger-data-recovery-selection-v1", "fixed": copy.deepcopy(R.FIXED),
+            "programs": {"recovery.py": R.identity(b"program"), "test_recovery.py": R.identity(b"tests")},
+            "main_before": {"commit": "a" * 40, "tree": "b" * 40},
+            "source_review": R.identity(b"review fixture"), "execution": None,
+            "permissions": {"actions": "read", "contents": "write",
+                "writes": ["POST /git/blobs", "POST /git/trees", "POST /git/commits"],
+                "refs": False, "cache_restore": False, "payload_execution": False, "native_acceptance": False},
+            "historical_evidence": {}}
+
+def event_fixture():
+    env = {"GITHUB_REPOSITORY": R.REPOSITORY, "GITHUB_REPOSITORY_ID": str(R.FIXED["repository_id"]),
+           "GITHUB_REPOSITORY_OWNER_ID": str(R.FIXED["owner_id"]), "GITHUB_ACTOR": R.FIXED["actor"],
+           "GITHUB_ACTOR_ID": str(R.FIXED["actor_id"]), "GITHUB_RUN_ATTEMPT": "1",
+           "GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/main",
+           "GITHUB_WORKFLOW_REF": R.REPOSITORY + "/" + R.FIXED["workflow_path"] + "@refs/heads/main",
+           "GITHUB_WORKFLOW_SHA": "c" * 40, "GITHUB_SHA": "c" * 40, "GITHUB_RUN_ID": "1234567"}
+    event = {"created": False, "deleted": False, "forced": False, "before": "a" * 40,
+             "after": "c" * 40, "ref": "refs/heads/main",
+             "repository": {"id": R.FIXED["repository_id"], "full_name": R.REPOSITORY,
+                            "owner": {"id": R.FIXED["owner_id"]}},
+             "sender": {"id": R.FIXED["actor_id"]}}
+    return selected(), event, env
+
+def archive_fixture(rows=None):
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_STORED) as package:
+        for name, body in rows or [("x.json", b'{"fixture":true}\n')]:
+            package.writestr(name, body)
+    return stream.getvalue()
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(dir=OUT)
+        self.root = Path(self.temp.name)
+        self.opener = Opener()
+        self.r = R.Recovery("Q" * 37, {"run_id": 1234567, "attempt": 1}, selected(),
+                            self.root, opener=self.opener, sleeper=lambda _: None)
+    def tearDown(self):
+        self.temp.cleanup()
+    def rejects(self, function, *args):
+        with self.assertRaises(R.Stop):
+            function(*args)
+    def install_archive(self, raw):
+        R.fresh_file(self.root / "original.zip", raw)
+        self.r.archive_identity = R.identity(raw)
+
+    def test01_known_identity(self):
+        self.assertEqual(R.identity(b"")["git_blob"], "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
+        self.assertEqual(R.identity(b"")["sha256"], "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+        self.rejects(R.identity, "text")
+
+    def test02_strict_json(self):
+        self.assertEqual(R.parse(b'{"a":1}'), {"a": 1})
+        for body in (b'{"a":1,"a":2}', b'{"a":NaN}', b'{"a":Infinity}'):
+            self.rejects(R.parse, body)
+
+    def test03_exact_event(self):
+        value, event, env = event_fixture()
+        result = R.event_binding(value, event, env)
+        self.assertEqual(result["run_id"], 1234567)
+        self.assertEqual(result["before"], "a" * 40)
+
+    def test04_one_use_attempt_and_before(self):
+        value, event, env = event_fixture()
+        for key, wrong in (("GITHUB_RUN_ATTEMPT", "2"), ("GITHUB_EVENT_NAME", "workflow_dispatch"),
+                           ("GITHUB_REF", "refs/heads/other"), ("GITHUB_RUN_ID", str(R.TARGET["run_id"]))):
+            bad = dict(env); bad[key] = wrong
+            self.rejects(R.event_binding, value, event, bad)
+        for key in ("created", "deleted", "forced"):
+            bad = copy.deepcopy(event); bad[key] = True
+            self.rejects(R.event_binding, value, bad, env)
+        bad = dict(event); bad["before"] = "d" * 40
+        self.rejects(R.event_binding, value, bad, env)
+
+    def test05_actor_repository_and_workflow(self):
+        value, event, env = event_fixture()
+        for key in ("GITHUB_REPOSITORY", "GITHUB_REPOSITORY_ID", "GITHUB_REPOSITORY_OWNER_ID",
+                    "GITHUB_ACTOR", "GITHUB_ACTOR_ID", "GITHUB_WORKFLOW_REF", "GITHUB_WORKFLOW_SHA"):
+            bad = dict(env); bad[key] = "wrong"
+            self.rejects(R.event_binding, value, event, bad,)
+
+    def test06_original_metadata_exact_joins(self):
+        target, fixed = R.TARGET, R.FIXED
+        run = {"id": target["run_id"], "run_attempt": 1, "head_sha": target["head"],
+               "head_branch": "main", "event": "push", "status": "completed", "conclusion": "failure",
+               "path": target["workflow_path"], "repository": {"id": fixed["repository_id"]},
+               "head_repository": {"id": fixed["repository_id"]}}
+        job = {"id": target["job_id"], "run_id": target["run_id"], "run_attempt": 1,
+               "head_sha": target["head"], "status": "completed", "conclusion": "failure"}
+        artifact = {"id": target["artifact_id"], "name": target["artifact_name"],
+            "size_in_bytes": target["archive"]["bytes"], "expired": False,
+            "digest": "sha256:" + target["archive"]["sha256"], "url": R.ARTIFACT_URL,
+            "archive_download_url": R.ZIP_URL,
+            "workflow_run": {"id": target["run_id"], "head_sha": target["head"], "head_branch": "main",
+                             "repository_id": fixed["repository_id"], "head_repository_id": fixed["repository_id"]}}
+        for function, value, field in ((R.verify_run, run, "head_sha"), (R.verify_job, job, "id"),
+                                       (R.verify_artifact, artifact, "digest")):
+            function(value)
+            bad = copy.deepcopy(value); bad[field] = "wrong"
+            self.rejects(function, bad)
+        run["conclusion"] = "success"
+        self.rejects(R.verify_run, run)
+
+    def test07_signed_delivery_scope(self):
+        good = "https://fixture.blob.core.windows.net/container/file?signature=fixture"
+        self.assertEqual(R.delivery_url(good), good)
+        for bad in ("http://fixture.blob.core.windows.net/x", "https://example.com/x",
+                    "https://blob.core.windows.net.evil/x", "https://u:p@a.blob.core.windows.net/x",
+                    "https://a.blob.core.windows.net:444/x", "https://a.blob.core.windows.net/x#fragment"):
+            self.rejects(R.delivery_url, bad)
+
+    def test08_automatic_redirects_disabled(self):
+        self.assertIsNone(R.NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.com"))
+        self.assertIsNone(R.NoRedirect().redirect_request(None, None, 307, "", {}, "https://example.com"))
+
+    def test09_secret_scan_crosses_chunks(self):
+        scan = R.SecretScan("Z" * 31)
+        scan.update(b"x" + b"Z" * 15)
+        self.rejects(scan.update, b"Z" * 16 + b"x")
+        self.rejects(R.SecretScan("Z" * 31).update, base64.b64encode(b"Z" * 31))
+
+    def test10_bounded_response_and_length(self):
+        self.assertEqual(self.r.body(Response(b"abc", headers={"Content-Length": "3"}), {"sequence": 1}, 3), b"abc")
+        self.rejects(self.r.body, Response(b"abcd"), {"sequence": 2}, 3)
+        self.rejects(self.r.body, Response(b"ab", headers={"Content-Length": "3"}), {"sequence": 3}, 3)
+
+    def test11_one_archive_request_and_endpoint_scope(self):
+        self.opener.replies = [Response()]
+        self.r.once("GET", R.ZIP_URL, "archive_gets")
+        self.rejects(self.r.once, "GET", R.ZIP_URL, "archive_gets")
+        self.rejects(self.r.once, "GET", R.RUN_URL + "/logs", "metadata_gets")
+        self.rejects(self.r.once, "POST", R.API + "/git/refs", "blob_posts", b"{}")
+        self.assertEqual(len(self.opener.requests), 1)
+
+    def test12_signed_delivery_never_receives_token(self):
+        self.opener.replies = [Response()]
+        self.r.once("GET", "https://fixture.blob.core.windows.net/data", "signed_delivery_gets")
+        headers = {k.lower(): v for k, v in self.opener.requests[0].header_items()}
+        self.assertNotIn("authorization", headers)
+        self.assertNotIn("x-github-api-version", headers)
+
+    def test13_transport_failure_is_counted_once(self):
+        self.opener.replies = [TimeoutError("private details must not be printed")]
+        with self.assertRaises(TimeoutError):
+            self.r.once("GET", R.ZIP_URL, "archive_gets")
+        self.assertEqual(self.r.counts["archive_gets"], 1)
+        journal = (self.root / "request-journal.jsonl").read_text()
+        self.assertIn("REQUEST_SENT_RESPONSE_UNKNOWN", journal)
+        self.assertNotIn("private details", journal)
+        self.assertEqual(R.safe_error(TimeoutError("secret")), "TRANSPORT_FAILURE")
+
+    def test14_zip_directory_bounds(self):
+        raw = archive_fixture()
+        path = self.root / "fixture.zip"; path.write_bytes(raw)
+        self.assertEqual(R.zip_directory_scope(path)["member_count"], 1)
+        path.write_bytes(raw + b"trailing")
+        self.rejects(R.zip_directory_scope, path)
+
+    def test15_zip_names_cannot_escape(self):
+        for name in ("../x", "/x", "a/../x", "a//x", "a\\x", "a:/x", "./x"):
+            info = zipfile.ZipInfo(name); info.header_offset = 0
+            self.rejects(R.member_scope, info, 1000)
+        info = zipfile.ZipInfo("runtime/runtime-preparation.json"); info.header_offset = 0; info.CRC = 0
+        self.assertEqual(R.member_scope(info, 1000)["path"], info.filename)
+
+    def test16_zip_types_flags_and_zip64(self):
+        for mode in (stat.S_IFLNK, stat.S_IFCHR, stat.S_IFIFO):
+            info = zipfile.ZipInfo("x"); info.external_attr = mode << 16; info.header_offset = 0
+            self.rejects(R.member_scope, info, 1000)
+        info = zipfile.ZipInfo("x"); info.header_offset = 0; info.flag_bits = 1
+        self.rejects(R.member_scope, info, 1000)
+        info.flag_bits = 0; info.extra = struct.pack("<HHQ", 1, 8, 0)
+        self.rejects(R.member_scope, info, 1000)
+
+
+    def test17_duplicate_zip_paths_refuse(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            raw = archive_fixture([("same", b"a"), ("same", b"b")])
+        self.install_archive(raw)
+        with patch.dict(R.TARGET, {"archive": R.identity(raw), "file_count": 2}):
+            self.rejects(self.r.inspect_members)
+        self.assertFalse(self.r.inventory_complete)
+
+    def test18_crc_failure_preserves_original(self):
+        raw = archive_fixture([("x", b"unique-payload")])
+        corrupt = raw.replace(b"unique-payload", b"Unique-payload", 1)
+        self.install_archive(corrupt)
+        with patch.dict(R.TARGET, {"archive": R.identity(corrupt), "file_count": 1}):
+            with self.assertRaises(zipfile.BadZipFile):
+                self.r.inspect_members()
+        self.assertEqual((self.root / "original.zip").read_bytes(), corrupt)
+        self.assertFalse(self.r.inventory_complete)
+
+    def test19_all_234_members_and_absence_are_literal(self):
+        rows = [("f%02d.json" % n, R.encode({"n": n})) for n in range(234)]
+        raw = archive_fixture(rows)
+        self.install_archive(raw)
+        with patch.dict(R.TARGET, {"archive": R.identity(raw)}):
+            self.r.inspect_members()
+        self.assertEqual(len(self.r.members), 234)
+        self.assertTrue(self.r.inventory_complete)
+        manifest = R.parse((self.root / "member-inventory.json").read_bytes())
+        self.assertEqual(manifest["file_count"], 234)
+        self.assertTrue(all(not r["present"] and r["identity"] is None
+                            for r in manifest["expected_report_presence"]))
+        self.assertFalse(manifest["native_acceptance"])
+
+    def test20_member_and_aggregate_caps(self):
+        info = zipfile.ZipInfo("x"); info.header_offset = 0
+        info.file_size = R.LIMITS["member_bytes"] + 1
+        self.rejects(R.member_scope, info, 1000)
+        raw = archive_fixture([("x", b"12345")]); self.install_archive(raw)
+        with patch.dict(R.TARGET, {"archive": R.identity(raw), "file_count": 1}), \
+             patch.dict(R.LIMITS, {"total_member_bytes": 4}):
+            self.rejects(self.r.inspect_members)
+
+    def test21_utf8_part_boundaries_and_inverse(self):
+        raw = ("a" * 699998 + "\u4f60" + "\U0001f600" + "z").encode("utf-8")
+        parts = list(R.utf8_slices(raw, 700000))
+        self.assertEqual(b"".join(body for _, body in parts), raw)
+        self.assertTrue(all(len(body) <= 700000 and body.decode("utf-8") is not None for _, body in parts))
+        self.assertEqual(list(R.utf8_slices(b"", 700000)), [(0, b"")])
+
+    def test22_binary_and_empty_wire_inverse(self):
+        for raw, kind in ((b"\xff\x00\x81", "binary"), (b"", "empty")):
+            obj = self.r.make_parts(raw, kind, kind, "fixture")
+            restored = b""
+            for part in obj["parts"]:
+                wire = (self.root / "wire" / part["name"]).read_bytes()
+                restored += wire if part["encoding"] == "utf-8" else base64.b64decode(R.parse(wire)["base64"])
+            self.assertEqual(restored, raw)
+            self.assertEqual(obj["whole_identity"], R.identity(raw))
+
+    def test23_complete_diagnostic_selectors_preserve_identities(self):
+        names = [
+            ("state", "p196-ledger-integration-evidence/execution.json"),
+            ("case_reports", "p196-ledger-integration-evidence/metadata-cases.json"),
+            ("phase_results", "p196-ledger-integration-evidence/phases/09-readable-blobs-target.result.json"),
+            ("phase_stdout", "p196-ledger-integration-evidence/phases/09-readable-blobs-target.stdout"),
+            ("phase_stderr", "p196-ledger-integration-evidence/phases/09-readable-blobs-target.stderr"),
+            ("complete_trees", "p196-ledger-integration-evidence/target-tree.raw"),
+            ("commit_objects", "p196-ledger-integration-evidence/target-commit.raw"),
+            ("availability_receipts", "p196-ledger-integration-evidence/target-blob-custody.json"),
+            ("upload_records", "publication/admission.json")]
+        for number,(group,path) in enumerate(names):
+            raw = R.encode({"owned": number})
+            obj = self.r.make_parts(raw,"owned-%02d" % number,path,"original-actions-artifact-member")
+            self.r.members.append({"path":path,"identity":R.identity(raw),"directory":False,
+                                   "wire_parts":obj["parts"]})
+        selected = self.r.diagnostic_exports()
+        self.assertEqual(set(selected["groups"]), {g for g,_ in names})
+        for group,path in names:
+            original = next(r for r in self.r.members if r["path"]==path)
+            self.assertEqual(selected["groups"][group], [
+                {k:original[k] for k in ("path","identity","wire_parts")}])
+        self.assertFalse(selected["payloads_executed"])
+        self.assertFalse(selected["native_acceptance"])
+
+    def test24_diagnostic_names_do_not_infer_results_or_select_wrong_prefix(self):
+        for path in ("execution.json","p196-ledger-integration-wire/execution.json",
+                     "p196-ledger-integration-evidence/other-cases.json",
+                     "p196-ledger-integration-evidence/phases/not-a-phase.stdout"):
+            self.r.members.append({"path":path,"identity":R.identity(b"fixture"),"directory":False,
+                                   "wire_parts":[]})
+        self.r.members.append({"path":"p196-ledger-integration-evidence/execution.json",
+                               "identity":R.identity(b""),"directory":True,"wire_parts":[]})
+        selected = self.r.diagnostic_exports()
+        self.assertTrue(all(not rows for rows in selected["groups"].values()))
+        self.assertNotIn("case_count", selected)
+        self.assertNotIn("missing_objects", selected)
+        self.assertFalse(selected["native_acceptance"])
+        self.assertEqual(self.r.counts["requests"], 0)
+
+    def test25_blob_acknowledgement_requires_exact_identity(self):
+        raw = b"retained"
+        self.opener.replies = [Response(R.encode({"sha": R.identity(raw)["git_blob"]}), 201),
+                               Response(R.encode({"sha": "0" * 40}), 201)]
+        self.assertEqual(self.r.post_blob("one", raw), R.identity(raw))
+        self.rejects(self.r.post_blob, "two", b"other")
+        self.assertTrue(self.r.publications[0]["acknowledged"])
+        self.assertFalse(self.r.publications[1]["acknowledged"])
+
+    def test26_flat_tree_complete_identity(self):
+        self.assertEqual(R.git_tree_identity([]), "4b825dc642cb6eb9a060e54bf8d69288fbee4904")
+        rows = [{"path": "a", "mode": "100644", "type": "blob", "sha": R.identity(b"a")["git_blob"]},
+                {"path": "b", "mode": "100644", "type": "blob", "sha": R.identity(b"b")["git_blob"]}]
+        self.assertEqual(R.git_tree_identity(rows), R.git_tree_identity(list(reversed(rows))))
+        self.rejects(R.git_tree_identity, rows + [rows[0]])
+        bad = copy.deepcopy(rows); bad[0]["path"] = "nested/file"
+        self.rejects(R.git_tree_identity, bad)
+        bad = copy.deepcopy(rows); bad[0]["mode"] = "100755"
+        self.rejects(R.git_tree_identity, bad)
+
+    def test27_failure_receipt_retains_native_limits(self):
+        raw = archive_fixture(); self.install_archive(raw)
+        self.r.failure = "SIMULATED_CUSTODY_FAILURE"
+        result = self.r.receipt()
+        self.assertEqual(result["status"], "INCOMPLETE_DATA_CUSTODY")
+        self.assertFalse(result["native_acceptance"])
+        self.assertFalse(result["cache_restored"])
+        self.assertFalse(result["cache_census_authenticated"])
+        self.assertFalse(result["ref_writes"])
+        self.assertEqual((self.root / "original.zip").read_bytes(), raw)
+
+    def test28_selection_requires_current_review_and_exact_target(self):
+        R.selection_scope(selected())
+        for key, wrong in (("source_review", None), ("main_before", None), ("execution", {})):
+            value = selected(); value[key] = wrong
+            self.rejects(R.selection_scope, value)
+        value = selected(); value["fixed"]["original"]["artifact_id"] += 1
+        self.rejects(R.selection_scope, value)
+        value = selected(); value["permissions"]["refs"] = True
+        self.rejects(R.selection_scope, value)
+
+    def test29_disk_regular_files_and_budget(self):
+        (self.root / "one").write_bytes(b"abc")
+        self.assertEqual(R.disk_census(self.root)["total_bytes"], 3)
+        with patch.dict(R.LIMITS, {"disk_bytes": 2}):
+            self.rejects(R.disk_census, self.root)
+        os.symlink(self.root / "one", self.root / "link")
+        self.rejects(R.disk_census, self.root)
+        (self.root / "link").unlink()
+        os.link(self.root / "one", self.root / "hard")
+        self.rejects(R.regular_bytes, self.root / "one", 100)
+
+
+    def fixture_custody_opener(self, fail_tree=False):
+        class GitOpener:
+            def __init__(self):
+                self.paths = []; self.tree = None; self.commit = None
+            def open(inner, request, timeout):
+                inner.paths.append((request.method, request.full_url))
+                value = R.parse(request.data) if request.data else None
+                if request.method == "POST" and request.full_url == R.BLOB_URL:
+                    body = base64.b64decode(value["content"], validate=True)
+                    return Response(R.encode({"sha": R.identity(body)["git_blob"]}), 201)
+                if request.method == "POST" and request.full_url == R.TREE_URL:
+                    if fail_tree:
+                        return Response(b'{"message":"fixture refusal"}', 422)
+                    inner.tree = {"sha": R.git_tree_identity(value["tree"]), "tree": value["tree"], "truncated": False}
+                    return Response(R.encode(inner.tree), 201)
+                if request.method == "GET" and "/git/trees/" in request.full_url:
+                    return Response(R.encode(inner.tree))
+                if request.method == "POST" and request.full_url == R.COMMIT_URL:
+                    inner.commit = {"sha": "d" * 40, "tree": {"sha": value["tree"]},
+                                    "parents": [{"sha": p} for p in value["parents"]], "message": value["message"],
+                                    "author": value["author"], "committer": value["committer"]}
+                    return Response(R.encode(inner.commit), 201)
+                if request.method == "GET" and "/git/commits/" in request.full_url:
+                    return Response(R.encode(inner.commit))
+                raise AssertionError("UNEXPECTED_SIMULATED_REQUEST")
+        return GitOpener()
+
+    def test30_creation_only_custody_and_readback(self):
+        self.r.inventory_complete = True
+        self.r.archive_identity = R.identity(b"fixture zip")
+        self.r.manifest_pin = R.identity(b"fixture manifest")
+        self.r.add_wire("fixture.utf8", b"complete fixture data", "fixture", "fixture")
+        fake = self.fixture_custody_opener()
+        self.r.opener = fake
+        self.r.custody()
+        self.assertTrue(self.r.custody_complete)
+        self.assertEqual(self.r.created_commit, "d" * 40)
+        self.assertEqual(self.r.counts["tree_posts"], 1)
+        self.assertEqual(self.r.counts["commit_posts"], 1)
+        self.assertEqual(self.r.counts["object_gets"], 2)
+        self.assertTrue(all("/refs" not in url for _, url in fake.paths))
+
+    def test31_custody_failure_keeps_all_local_wire(self):
+        self.r.inventory_complete = True
+        self.r.archive_identity = R.identity(b"fixture zip")
+        self.r.add_wire("fixture.utf8", b"complete fixture data", "fixture", "fixture")
+        fake = self.fixture_custody_opener(fail_tree=True)
+        self.r.opener = fake
+        self.rejects(self.r.custody)
+        self.assertFalse(self.r.custody_complete)
+        self.assertIsNone(self.r.created_commit)
+        self.assertEqual((self.root / "wire" / "fixture.utf8").read_bytes(), b"complete fixture data")
+        self.assertTrue((self.root / "wire-index.json").exists())
+        self.assertEqual(self.r.counts["commit_posts"], 0)
+
+    def test32_exact_wire_roles_and_no_hidden_acceptance(self):
+        original = self.r.make_parts(b"artifact bytes", "arc", "original.zip", "original-actions-artifact", True)
+        member = self.r.make_parts(b"member bytes", "member", "execution.json", "original-actions-artifact-member")
+        self.assertNotEqual(original["provenance"], member["provenance"])
+        self.assertTrue(original["complete_forward_inverse"] and member["complete_forward_inverse"])
+        self.assertFalse(self.r.receipt()["native_acceptance"])
+        self.assertFalse(self.r.receipt()["kernel_replay_acceptance"])
+        self.assertEqual(self.r.receipt()["original_LOG_requests"], 0)
+
+def main():
+    global R, OUT
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--helper", required=True)
+    parser.add_argument("--selection", required=True)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+    OUT = Path(args.output)
+    OUT.mkdir(mode=0o700)
+    spec = importlib.util.spec_from_file_location("owned_ledger_recovery", args.helper)
+    R = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(R)
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Tests)
+    names = sorted(test.id().split(".")[-1] for test in suite)
+    assert len(names) == R.CASE_COUNT == 32
+    stream = io.StringIO()
+    with patch.object(socket, "socket", side_effect=AssertionError("REAL_NETWORK_FORBIDDEN")) as guard:
+        result = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
+    complete = stream.getvalue().encode("utf-8")
+    R.fresh_file(OUT / "complete-unittest-output.txt", complete)
+    program_pins = {"recovery.py": R.identity(Path(args.helper).read_bytes()),
+                    "test_recovery.py": R.identity(Path(__file__).read_bytes())}
+    value = {"schema": "p196-ledger-recovery-owned-cases-v1", "programs": program_pins,
+             "selection": R.identity(Path(args.selection).read_bytes()),
+             "case_names": names, "run": result.testsRun, "failures": len(result.failures),
+             "errors": len(result.errors), "skipped": len(result.skipped),
+             "successful": result.wasSuccessful(), "network_requests": guard.call_count,
+             "complete_output": R.identity(complete)}
+    R.fresh_file(OUT / "result.json", R.encode(value))
+    print(stream.getvalue(), end="")
+    print(json.dumps(value, sort_keys=True))
+    return 0 if result.wasSuccessful() and result.testsRun == 32 and guard.call_count == 0 else 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineE8SelectedNinthCoupling
-#check @Actual196SourceNineE8SelectedNinthCoupling.source_nine_selected_ninth_same_maps
-#print axioms Actual196SourceNineE8SelectedNinthCoupling.source_nine_selected_ninth_same_maps
