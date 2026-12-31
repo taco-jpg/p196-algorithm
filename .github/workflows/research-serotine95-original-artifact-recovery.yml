@@ -1,0 +1,76 @@
+name: Root95 original artifact evidence recovery
+on:
+  push:
+    branches: [research/serotine95-host-recovery-r173]
+    paths:
+      - 'research/checkpoints/actual196-host-recovery-r173/artifact-recovery-52968861670/RECOVER.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: serotine95-original-artifact-recovery-52968861670
+  cancel-in-progress: false
+jobs:
+  recover-original:
+    if: github.repository == 'taco-jpg/p196-algorithm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        partition: [0, 1, 2, 3]
+    steps:
+      - name: Authenticate original artifact 和 emit one bounded recovery partition
+        env:
+          P196_RECOVERY_TOKEN: ${{ github.token }}
+          P196_RECOVERY_PARTITION: ${{ matrix.partition }}
+        run: |
+          python3 -I - <<'PY'
+          import hashlib, json, os, pathlib, sys, urllib.request
+          try:
+              repo = "taco-jpg/p196-algorithm"
+              branch = "research/serotine95-host-recovery-r173"
+              assert os.environ["GITHUB_REPOSITORY"] == repo
+              assert os.environ["GITHUB_REF"] == "refs/heads/" + branch
+              head = os.environ["GITHUB_SHA"]
+              assert len(head) == 40 and all(c in "0123456789abcdef" for c in head)
+              prefix = "research/checkpoints/actual196-host-recovery-r173/artifact-recovery-52968861670"
+              workflow_path = ".github/workflows/research-serotine95-original-artifact-recovery.yml"
+              base = "https://raw.githubusercontent.com/" + repo + "/" + head + "/"
+              class NoRedirect(urllib.request.HTTPRedirectHandler):
+                  def redirect_request(self, req, fp, code, msg, headers, newurl):
+                      return None
+              opener = urllib.request.build_opener(NoRedirect())
+              def fetch(path, maximum):
+                  request = urllib.request.Request(base + path, headers={"Accept-Encoding": "identity"})
+                  with opener.open(request, timeout=120) as response:
+                      assert response.status == 200
+                      data = response.read(maximum + 1)
+                  assert len(data) <= maximum
+                  return data
+              def pin(data):
+                  return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                          "git_blob": hashlib.sha1(("blob " + str(len(data)) + "\0").encode() + data).hexdigest()}
+              spec = json.loads(fetch(prefix + "/RECOVER.json", 16384))
+              assert spec["execution_kind"] == "ORIGINAL_ARTIFACT_RECOVERY_ONLY"
+              assert spec["repository"] == repo and spec["branch"] == branch and spec["partitions"] == 4
+              assert spec["native_acceptance_interpreted"] is False
+              assert spec["original"] == {"run_id": "52968861670", "run_attempt": "1", "head": "818ac3758072176a40f5ae8cc9a27d9ea3670a94", "job_id": 163999638832}
+              assert spec["artifact"] == {"id": 18331342158, "name": "root95-durable-history-52968861670-1", "bytes": 2085702, "sha256": "3f6f1479e88deb3f0b42fcd8971434e7b6489b843042c6ba0e2663f869edd852"}
+              assert spec["script"]["path"] == prefix + "/recover_original_artifact.py"
+              assert spec["workflow"]["path"] == workflow_path
+              assert pin(fetch(workflow_path, 65536)) == spec["workflow"]["pin"]
+              script = fetch(spec["script"]["path"], 65536)
+              assert pin(script) == spec["script"]["pin"]
+              control = pathlib.Path(os.environ["RUNNER_TEMP"]) / "p196-original-artifact-recovery"
+              control.mkdir(mode=0o700, exist_ok=False)
+              path = control / "recover_original_artifact.py"
+              path.write_bytes(script)
+              partition = os.environ["P196_RECOVERY_PARTITION"]
+              assert partition in ("0", "1", "2", "3")
+              os.execve(sys.executable, [sys.executable, "-I", str(path), partition], os.environ.copy())
+          except Exception:
+              print("ORIGINAL_ARTIFACT_RECOVERY_BOOTSTRAP_FAILED", flush=True)
+              raise SystemExit(1)
+          PY
