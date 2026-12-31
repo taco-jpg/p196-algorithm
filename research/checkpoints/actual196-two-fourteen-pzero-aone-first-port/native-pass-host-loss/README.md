@@ -1,0 +1,7 @@
+# Actual original native pass; original object transport interrupted
+
+P196 remains OPEN. Source4b28ba91 and audit3f160575 actually passed original source compilation, complete imported audit and explicit new-module lean4checker replay,12.299s/1.471s/3.427s, permitted axioms only. This verifies the unguarded original fullp0,a1 first-port result; no terminal11/14 condition is introduced. The preceding source-only private-name fix adds only import Lean.PrivateName.
+
+The complete successful structured stdout was returned by the original command session before the environment went offline. OBSERVED_NATIVE_RESULT.json preserves its exact observed source/audit/object identities and stage measurements, clearly labeled as a derived observation. The original RESULT.json, complete logs and3,463,224-byte object could not be collected before disconnection; their raw custody remains pending, with no false claim that the object is already in this packet. The source and audit were recovered byte-exact from their existing Git blobs. No duplicate original native run or accepted-provider replay was attempted.
+
+The subsequent intended OneSevenFiveNineHighFifth invocation was rejected at exec process creation during reconnection, before a shell process or native START receipt was returned. It remains uncompiled; no theorem result is claimed from that rejected dispatch. Root's source-only continuations are at ea4db6fc8c27fb5f8dc0d95da2d7f2a895658030. Resource diagnostics and exact prior failures are fully published at4b2be3742cba137221bc5e1862192387a05330f4.
