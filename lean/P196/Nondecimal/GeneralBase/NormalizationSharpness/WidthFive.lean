@@ -250,6 +250,7 @@ theorem witness_positive (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2) :
 theorem witness_columns (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2)
     (heven : (b + z) % 2 = 0) :
     ∀ i, i < 5 → columnSum (witnessDigits b z) 5 i = pairWord b z i := by
+  have _ := witness_canonical b z hb hz
   have hm := Nat.mod_add_div (b + z) 2
   rw [heven] at hm
   intro i hi
