@@ -128,8 +128,6 @@ try:
             mode = entry.external_attr >> 16
             if stat.S_ISLNK(mode) or (stat.S_IFMT(mode) not in (0, stat.S_IFREG, stat.S_IFDIR)):
                 raise ValueError("archive special file")
-            if entry.is_dir():
-                continue
             total += entry.file_size
             if entry.file_size > 67108864 or total > 268435456:
                 raise ValueError("uncompressed original bound")
@@ -138,10 +136,10 @@ try:
                 raise ValueError("complete member length")
             row = {"path": entry.filename, "identity": pin(member), "crc32": entry.CRC,
                    "compressed_bytes": entry.compress_size, "compression": entry.compress_type,
-                   "header_offset": entry.header_offset, "mode": mode}
+                   "header_offset": entry.header_offset, "mode": mode, "directory": entry.is_dir()}
             rows.append(row)
             emit("MEMBER_DESCRIPTOR", row)
-            if path.name in SELECTED_NAMES:
+            if not entry.is_dir() and path.name in SELECTED_NAMES:
                 if len(member) <= SELECTED_MEMBER_LIMIT and selected_bytes + len(member) <= SELECTED_TOTAL_LIMIT:
                     emit_payload("member:" + entry.filename, member)
                     selected_payloads.append({"path": entry.filename, "identity": pin(member)})
@@ -155,7 +153,7 @@ try:
                  selected_members_only_in_archive=archive_only_selected,
                  native_acceptance=False, original_attempt_status="FAILED",
                  members=len(rows), uncompressed_bytes=total,
-                 member_identities=[{"path": row["path"], "identity": row["identity"], "crc32": row["crc32"]} for row in rows])
+                 member_identities=[{"path": row["path"], "identity": row["identity"], "crc32": row["crc32"], "directory": row["directory"]} for row in rows])
 except BaseException as exc:
     state["failure"] = {"type": type(exc).__name__, "message": str(exc)}
 finally:
