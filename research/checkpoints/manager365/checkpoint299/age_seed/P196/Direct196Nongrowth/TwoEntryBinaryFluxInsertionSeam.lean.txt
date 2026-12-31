@@ -1,0 +1,75 @@
+import P196.Direct196Nongrowth.TwoEntryPostReturnCarryCore
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+A stock insertion after an interior 18-to-9 return must preserve the
+actual reflected inlet through the following upper-nine cells.
+This is a corollary of the existing post-return theorem, not a new
+first-return construction or a universal impossibility of padding.
+-/
+namespace Direct196Nongrowth.TwoEntryBinaryFluxInsertionSeam
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196History100
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+open Direct196Nongrowth.TwoEntryPostReturnCarryCore
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem same_return_insertion_seam
+    (P : Nat) (g : Nat → Nat) (j r : Nat)
+    (hag : Admissible P g) (hout : carry g P = 1)
+    (guard : SourceGuard g P)
+    (first : FirstGReturn P g j r)
+    (room : r + 3 < P) (high : 15 ≤ g r)
+    (nine : g (r + 1) = 9) :
+    FirstGReturn P g j r ∧ NextReturnCell P g r ∧
+    g r = 18 ∧ UpperNineAt P g (r + 1) ∧
+    (g (r + 2) = 9 →
+      UpperNineAt P g (r + 2) ∧
+      (UpperNineAt P g (r + 3) ∨ UpperNineExit P g (r + 3)) ∧
+      (g (r + 3) = 9 ∨
+        (10 ≤ g (r + 3) ∧ g (r + 3) ≤ 13) ∨ g (r + 3) = 18) ∧
+      9 ≤ g (r + 3)) := by
+  have cell := next_return_cell P g j r hag hout guard first (by omega)
+  have forced := next_nine_after_high_return P g r cell high nine
+  refine ⟨first, cell, forced.1, forced.2.1, ?_⟩
+  intro nextNine
+  have nextStep := upper_nine_step P g (r + 1) hag hout guard
+    (by omega) forced.2.1
+  have index1 : r + 1 + 1 = r + 2 := by omega
+  rw [index1] at nextStep
+  have band : UpperNineAt P g (r + 2) := by
+    rcases nextStep with retained | exited
+    · exact retained
+    · rcases exited.1 with interval | eighteen
+      · omega
+      · omega
+  have later := upper_nine_step P g (r + 2) hag hout guard
+    (by omega) band
+  have index2 : r + 2 + 1 = r + 3 := by omega
+  rw [index2] at later
+  have values : g (r + 3) = 9 ∨
+      (10 ≤ g (r + 3) ∧ g (r + 3) ≤ 13) ∨ g (r + 3) = 18 := by
+    rcases later with retained | exited
+    · exact Or.inl retained.1
+    · exact Or.inr exited.1
+  refine ⟨band, later, values, ?_⟩
+  rcases values with eq | interval | eighteen <;> omega
+
+theorem zero_stock_return_prefix_rejected
+    (P : Nat) (g : Nat → Nat)
+    (hag : Admissible P g) (hout : carry g P = 1)
+    (guard : SourceGuard g P) (room : 9 < P)
+    (first : FirstGReturn P g 5 6)
+    (six : g 6 = 18) (seven : g 7 = 9)
+    (eight : g 8 = 9) (nine : g 9 = 8) :
+    False := by
+  have seam := same_return_insertion_seam P g 5 6 hag hout guard first
+    (by omega) (by omega) seven
+  have tail := seam.2.2.2.2 eight
+  have bound : 9 ≤ g 9 := tail.2.2.2
+  omega
+
+#print axioms same_return_insertion_seam
+#print axioms zero_stock_return_prefix_rejected
+end Direct196Nongrowth.TwoEntryBinaryFluxInsertionSeam
