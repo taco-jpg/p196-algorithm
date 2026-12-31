@@ -1,0 +1,597 @@
+{
+  "schema": "root197-compact-spatial-two-layer-meeting-source-author-v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "CompactSpatialTwoLayerMeeting",
+  "namespace": "Rec0Rotation.CompactSpatialTwoLayerMeeting",
+  "source": {
+    "git_blob": "8c32ca3cf9d80b4aa44778e65c4871c18055b771",
+    "bytes": 12048,
+    "sha256": "fd5cbc281fe0b92ea11a4fbdd340e2f7024dfeda7fda0b53e8f9698b51111462"
+  },
+  "audit": {
+    "git_blob": "10665597004aa1510376d90f032f4aea7b97ad4a",
+    "bytes": 3254,
+    "sha256": "d08a1f220c1ac1215bd9488b7ffb07e5c1f9390d55091425b78f17df544f2c59"
+  },
+  "complete_source": "import CompactSpatialIncomingGroups\nimport Lean.PrivateName\n\n/-! Exact recovery of the middle even-low word at a prescribed two-layer seam.\nThe full outer profile p, inner target q, and inner odd word O are fixed.\nThe two SAME Links determine every relevant middle-low bit. This is not\none-layer canonicalization: the actual middle profile and both actual\ncolumns are retained. No donor connection or satisfying odd word is supplied. -/\nnamespace Rec0Rotation.CompactSpatialTwoLayerMeeting\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactSpatialIncomingGroups\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 2000000\n\nmacro \"meetingOriginalPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.phase_step))\nmacro \"meetingOriginalResidue\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.residue_recover))\nmacro \"meetingOriginalConstruct\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.link_of_compatible))\nmacro \"meetingOriginalTick\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.tick_four))\n\ndef deletingValue (p : Profile) (i : Time) : Nat :=\n  residueValue (p i).hi (p i).lo (p i).delay\n\ndef middleHigh (q : Profile) (O : Time → Fin 2) (i : Time) : Nat :=\n  (predecessorColumn q O i+(q i).hi)/10\n\n/-- Used at phase3; the following deleting coefficient is fixed by p. -/\ndef beforeDeleting (p q : Profile) (O : Time → Fin 2) (i : Time) : Nat :=\n  (deletingValue p (tick i)+10*predecessorLow q O (fun _ => 0) i+\n    10*(p i).hi-(p i).lo-middleHigh q O i)/2\n\n/-- The subtraction is exact on an actual two-Link seam. -/\ndef growingNumerator (p q : Profile) (O : Time → Fin 2) (i : Time) : Nat :=\n  predecessorColumn q O (tick i)+10*(q i).lo+10*(p i).hi+\n    (p i).lo+(p i).delay-\n    (predecessorColumn q O i+beforeDeleting p q O (tick i)+middleHigh q O i)\n\ndef recoveredLowValue (p q : Profile) (O : Time → Fin 2) (i : Time) : Nat :=\n  if i.val%4=0 then (deletingValue p i+(p i).lo)/10\n  else if i.val%4=2 then growingNumerator p q O i/11\n  else 0\n\n/-- Total bit selection. Actual-seam necessity proves that the selected\nnatural value is already the exact original bit, rather than a truncation. -/\ndef recoveredLow (p q : Profile) (O : Time → Fin 2) (i : Time) : Fin 2 :=\n  if recoveredLowValue p q O i=0 then 0 else 1\n\nprivate theorem middle_high (q : Profile) (O M : Time → Fin 2) (i : Time) :\n    (predecessorProfile q O M i).hi=middleHigh q O i := rfl\n\nprivate theorem middle_low_even (q : Profile) (O M : Time → Fin 2)\n    (i : Time) (hi : i.val%2=0) :\n    (predecessorProfile q O M i).lo=(M i).val := by\n  simp only [predecessorProfile,predecessorLow,hi,ite_true]\n\nprivate theorem middle_low_odd (q : Profile) (O M : Time → Fin 2)\n    (i : Time) (hi : i.val%2≠0) :\n    (predecessorProfile q O M i).lo=\n      predecessorLow q O (fun _ => 0) i := by\n  simp only [predecessorProfile,predecessorLow,hi,ite_false]\n\nprivate theorem actual_deleting (p r : Profile) (x : Column)\n    (hr : ∀ i, (r i).hi≤1) (h : Link p x r)\n    (i : Time) (hi : i.val%4=0) :\n    x i=deletingValue p i := by\n  have hs : Step 0 (p i) (x i) (x (tick i)) (r i) := by\n    simpa only [hi] using meetingOriginalPhase h i\n  have hd : (x i+(p i).lo)%10=(p i).delay := by\n    simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance] using\n      hs.2.2.2.2.2.1\n  exact meetingOriginalResidue (x i) (r i).hi (p i).hi (p i).lo (p i).delay\n    hs.2.1 (hr i) hs.1.1 hs.2.2.2.2.1 hd\n\nprivate theorem actual_before_deleting (p q : Profile) (O M : Time → Fin 2)\n    (x : Column) (hq : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (hout : Link p x (predecessorProfile q O M))\n    (i : Time) (hi : i.val%4=3) :\n    x i=beforeDeleting p q O i := by\n  have hin := meetingOriginalConstruct q O M hq hM\n  have hr : ∀ j, (predecessorProfile q O M j).hi≤1 :=\n    fun j => (hin j).1.2.1\n  have ht : (tick i).val%4=0 := by\n    have hh:=meetingOriginalTick i\n    omega\n  have hd:=actual_deleting p (predecessorProfile q O M) x hr hout (tick i) ht\n  have hs : Step 3 (p i) (x i) (x (tick i))\n      (predecessorProfile q O M i) := by\n    simpa only [hi] using meetingOriginalPhase hout i\n  have he : (x i+(p i).lo)%10+\n      (x i+(predecessorProfile q O M i).hi)%10=x (tick i) := by\n    simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance] using\n      hs.2.2.2.2.2.1\n  have hl:=hs.2.2.2.1\n  have hh:=hs.2.2.2.2.1\n  have hlow:=middle_low_odd q O M i (by omega)\n  have hhigh:=middle_high q O M i\n  unfold beforeDeleting\n  rw [← hd,← hlow,← hhigh]\n  omega\n\n/-- The original two growing Steps give an exact coefficient11 middle-carry\nequation. Every quantity belongs to the SAME outer and inner columns. -/\ntheorem growing_two_layer_balance (p r q : Profile) (x y : Column)\n    (hout : Link p x r) (hin : Link r y q)\n    (i : Time) (hi : i.val%4=2) :\n    11*(r i).lo+y i+x (tick i)+(r i).hi=\n      y (tick i)+10*(q i).lo+10*(p i).hi+(p i).lo+(p i).delay := by\n  have ho : Step 2 (p i) (x i) (x (tick i)) (r i) := by\n    simpa only [hi] using meetingOriginalPhase hout i\n  have hn : Step 2 (r i) (y i) (y (tick i)) (q i) := by\n    simpa only [hi] using meetingOriginalPhase hin i\n  have hoL:=ho.2.2.2.1\n  have hoH:=ho.2.2.2.2.1\n  have hnL:=hn.2.2.2.1\n  have hoE : (x i+(p i).lo)%10+(p i).delay=x (tick i) := by\n    simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance] using\n      ho.2.2.2.2.2.1\n  have hoB : (r i).delay=(x i+(r i).hi)%10 := by\n    simpa [W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance] using\n      ho.2.2.2.2.2.2\n  have hnE : (y i+(r i).lo)%10+(r i).delay=y (tick i) := by\n    simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance] using\n      hn.2.2.2.2.2.1\n  omega\n\nprivate theorem actual_even_value (p q : Profile) (O M : Time → Fin 2)\n    (x : Column) (hq : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (hout : Link p x (predecessorProfile q O M))\n    (i : Time) (hi : i.val%2=0) :\n    recoveredLowValue p q O i=(M i).val := by\n  have hin := meetingOriginalConstruct q O M hq hM\n  have hr : ∀ j, (predecessorProfile q O M j).hi≤1 :=\n    fun j => (hin j).1.2.1\n  have hl:=middle_low_even q O M i hi\n  by_cases h0 : i.val%4=0\n  · have hd:=actual_deleting p (predecessorProfile q O M) x hr hout i h0\n    have hc : (x i+(p i).lo)/10=(predecessorProfile q O M i).lo :=\n      (hout i).2.2.2.1\n    rw [hd,hl] at hc\n    simpa only [recoveredLowValue,h0,ite_true] using hc\n  · have h2 : i.val%4=2 := by omega\n    have ht : (tick i).val%4=3 := by\n      have hh:=meetingOriginalTick i\n      omega\n    have hx:=actual_before_deleting p q O M x hq hM hout (tick i) ht\n    have hb:=growing_two_layer_balance p (predecessorProfile q O M) q\n      x (predecessorColumn q O) hout hin i h2\n    have hh:=middle_high q O M i\n    rw [hl,hh,hx] at hb\n    simp only [recoveredLowValue,h0,h2,ite_false,ite_true,growingNumerator]\n    omega\n\nprivate theorem actual_even_bit (p q : Profile) (O M : Time → Fin 2)\n    (x : Column) (hq : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (hout : Link p x (predecessorProfile q O M))\n    (i : Time) (hi : i.val%2=0) :\n    (recoveredLow p q O i).val=(M i).val := by\n  have hv:=actual_even_value p q O M x hq hM hout i hi\n  have hm:=(M i).isLt\n  have hc : (M i).val=0 ∨ (M i).val=1 := by omega\n  rcases hc with h0 | h1\n  · simp [recoveredLow,hv,h0]\n  · simp [recoveredLow,hv,h1]\n\nprivate theorem actual_low_agreement (p q : Profile) (O M : Time → Fin 2)\n    (x : Column) (hq : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (hout : Link p x (predecessorProfile q O M)) (i : Time) :\n    predecessorLow q O M i=predecessorLow q O (recoveredLow p q O) i := by\n  by_cases hi : i.val%2=0\n  · simpa only [predecessorLow,hi,ite_true] using\n      (actual_even_bit p q O M x hq hM hout i hi).symm\n  · simp only [predecessorLow,hi,ite_false]\n\n/-- Recovery retains the actual middle profile and both actual columns.\nIn particular no deeper-chain preservation is inferred from canonical lows. -/\ntheorem recover_same_middle (p q : Profile) (O M : Time → Fin 2)\n    (x : Column) (hq : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (hout : Link p x (predecessorProfile q O M)) :\n    (∀ i : Time, i.val%2=0 →\n      recoveredLowValue p q O i=(M i).val ∧\n      (recoveredLow p q O i).val=(M i).val) ∧\n    predecessorProfile q O M=predecessorProfile q O (recoveredLow p q O) ∧\n    CarryCompatible q O (recoveredLow p q O) ∧\n    Link p x (predecessorProfile q O (recoveredLow p q O)) ∧\n    Link (predecessorProfile q O (recoveredLow p q O)) (predecessorColumn q O) q := by\n  have hl:=actual_low_agreement p q O M x hq hM hout\n  have hp : predecessorProfile q O M=\n      predecessorProfile q O (recoveredLow p q O) := by\n    funext i\n    simp only [predecessorProfile,hl i]\n  have hc : CarryCompatible q O (recoveredLow p q O) := by\n    unfold CarryCompatible at hM ⊢\n    intro i\n    simpa only [hl i] using hM i\n  refine ⟨?_,hp,hc,?_,meetingOriginalConstruct q O (recoveredLow p q O) hq hc⟩\n  · intro i hi\n    exact ⟨actual_even_value p q O M x hq hM hout i hi,\n      actual_even_bit p q O M x hq hM hout i hi⟩\n  · simpa only [hp] using hout\n\n/-- A complete two-layer prescribed meeting test. The middle120 even bits\nare recovered rather than searched; the remaining group tests are the\naccepted four-choice tests of the SAME full prescribed outer profile. -/\ntheorem two_layer_meeting_iff (p q : Profile) (O : Time → Fin 2)\n    (hp : ∀ i, (p i).lo≤1) (hq : ∀ i, (q i).hi≤1) :\n    (∃ M : Time → Fin 2, ∃ x : Column,\n      CarryCompatible q O M ∧ Link p x (predecessorProfile q O M)) ↔\n    CarryCompatible q O (recoveredLow p q O) ∧\n      ∀ b : CompactSpatialIncomingGroups.Group,\n        ∃ e : CompactSpatialIncomingGroups.OddChoice,\n        GroupMatches p (predecessorProfile q O (recoveredLow p q O)) b\n          (prescribedChoice p hp b e) := by\n  constructor\n  · rintro ⟨M,x,hM,hx⟩\n    obtain ⟨_,_,hc,ho,hin⟩:=recover_same_middle p q O M x hq hM hx\n    have hh : ∀ i, (predecessorProfile q O (recoveredLow p q O) i).hi≤1 :=\n      fun i => (hin i).1.2.1\n    exact ⟨hc,(prescribed_source_iff_four p\n      (predecessorProfile q O (recoveredLow p q O)) hp hh).mp ⟨x,ho⟩⟩\n  · rintro ⟨hc,hg⟩\n    have hin:=meetingOriginalConstruct q O (recoveredLow p q O) hq hc\n    have hh : ∀ i, (predecessorProfile q O (recoveredLow p q O) i).hi≤1 :=\n      fun i => (hin i).1.2.1\n    obtain ⟨x,hx⟩:=(prescribed_source_iff_four p\n      (predecessorProfile q O (recoveredLow p q O)) hp hh).mpr hg\n    exact ⟨recoveredLow p q O,x,hc,hx⟩\n\n/-- The unchanged original donor is the actual outer endpoint at all240\ntimes. This reduces its two-layer meeting equation without selecting O. -/\ntheorem donor_two_layer_meeting_iff (u : Nat) (q : Profile) (O : Time → Fin 2)\n    (hp : ∀ i : Time, (donorPort u i.val).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) :\n    (∃ M : Time → Fin 2, ∃ x : Column,\n      CarryCompatible q O M ∧\n      Link (fun i => donorPort u i.val) x (predecessorProfile q O M)) ↔\n    CarryCompatible q O (recoveredLow (fun i => donorPort u i.val) q O) ∧\n      ∀ b : CompactSpatialIncomingGroups.Group,\n        ∃ e : CompactSpatialIncomingGroups.OddChoice,\n        GroupMatches (fun i => donorPort u i.val)\n          (predecessorProfile q O (recoveredLow (fun i => donorPort u i.val) q O)) b\n          (prescribedChoice (fun i => donorPort u i.val) hp b e) :=\n  two_layer_meeting_iff (fun i => donorPort u i.val) q O hp hq\n\n#print axioms growing_two_layer_balance\n#print axioms recover_same_middle\n#print axioms two_layer_meeting_iff\n#print axioms donor_two_layer_meeting_iff\nend Rec0Rotation.CompactSpatialTwoLayerMeeting\n",
+  "complete_audit": "import CompactSpatialTwoLayerMeeting\n\nnamespace Rec0Rotation.CompactSpatialTwoLayerMeetingAudit\nopen W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactSpatialIncomingGroups\nopen Rec0Rotation.CompactSpatialTwoLayerMeeting\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (p r q : Profile) (x y : Column)\n    (hout : Link p x r) (hin : Link r y q)\n    (i : Time) (hi : i.val%4=2),\n    11*(r i).lo+y i+x (tick i)+(r i).hi=\n      y (tick i)+10*(q i).lo+10*(p i).hi+(p i).lo+(p i).delay :=\n  @Rec0Rotation.CompactSpatialTwoLayerMeeting.growing_two_layer_balance\n\nexample : ∀ (p q : Profile) (O M : Time → Fin 2)\n    (x : Column) (hq : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (hout : Link p x (predecessorProfile q O M)),\n    (∀ i : Time, i.val%2=0 →\n      recoveredLowValue p q O i=(M i).val ∧\n      (recoveredLow p q O i).val=(M i).val) ∧\n    predecessorProfile q O M=predecessorProfile q O (recoveredLow p q O) ∧\n    CarryCompatible q O (recoveredLow p q O) ∧\n    Link p x (predecessorProfile q O (recoveredLow p q O)) ∧\n    Link (predecessorProfile q O (recoveredLow p q O)) (predecessorColumn q O) q :=\n  @Rec0Rotation.CompactSpatialTwoLayerMeeting.recover_same_middle\n\nexample : ∀ (p q : Profile) (O : Time → Fin 2)\n    (hp : ∀ i, (p i).lo≤1) (hq : ∀ i, (q i).hi≤1),\n    (∃ M : Time → Fin 2, ∃ x : Column,\n      CarryCompatible q O M ∧ Link p x (predecessorProfile q O M)) ↔\n    CarryCompatible q O (recoveredLow p q O) ∧\n      ∀ b : CompactSpatialIncomingGroups.Group,\n        ∃ e : CompactSpatialIncomingGroups.OddChoice,\n        GroupMatches p (predecessorProfile q O (recoveredLow p q O)) b\n          (prescribedChoice p hp b e) :=\n  @Rec0Rotation.CompactSpatialTwoLayerMeeting.two_layer_meeting_iff\n\nexample : ∀ (u : Nat) (q : Profile) (O : Time → Fin 2)\n    (hp : ∀ i : Time, (donorPort u i.val).lo≤1)\n    (hq : ∀ i, (q i).hi≤1),\n    (∃ M : Time → Fin 2, ∃ x : Column,\n      CarryCompatible q O M ∧\n      Link (fun i => donorPort u i.val) x (predecessorProfile q O M)) ↔\n    CarryCompatible q O (recoveredLow (fun i => donorPort u i.val) q O) ∧\n      ∀ b : CompactSpatialIncomingGroups.Group,\n        ∃ e : CompactSpatialIncomingGroups.OddChoice,\n        GroupMatches (fun i => donorPort u i.val)\n          (predecessorProfile q O (recoveredLow (fun i => donorPort u i.val) q O)) b\n          (prescribedChoice (fun i => donorPort u i.val) hp b e) :=\n  @Rec0Rotation.CompactSpatialTwoLayerMeeting.donor_two_layer_meeting_iff\n\n#check @Rec0Rotation.CompactSpatialTwoLayerMeeting.growing_two_layer_balance\n#print axioms Rec0Rotation.CompactSpatialTwoLayerMeeting.growing_two_layer_balance\n#check @Rec0Rotation.CompactSpatialTwoLayerMeeting.recover_same_middle\n#print axioms Rec0Rotation.CompactSpatialTwoLayerMeeting.recover_same_middle\n#check @Rec0Rotation.CompactSpatialTwoLayerMeeting.two_layer_meeting_iff\n#print axioms Rec0Rotation.CompactSpatialTwoLayerMeeting.two_layer_meeting_iff\n#check @Rec0Rotation.CompactSpatialTwoLayerMeeting.donor_two_layer_meeting_iff\n#print axioms Rec0Rotation.CompactSpatialTwoLayerMeeting.donor_two_layer_meeting_iff\nend Rec0Rotation.CompactSpatialTwoLayerMeetingAudit\n",
+  "public_headers": [
+    {
+      "name": "growing_two_layer_balance",
+      "header": "theorem growing_two_layer_balance (p r q : Profile) (x y : Column)\n    (hout : Link p x r) (hin : Link r y q)\n    (i : Time) (hi : i.val%4=2) :\n    11*(r i).lo+y i+x (tick i)+(r i).hi=\n      y (tick i)+10*(q i).lo+10*(p i).hi+(p i).lo+(p i).delay ",
+      "parameters": "(p r q : Profile) (x y : Column)\n    (hout : Link p x r) (hin : Link r y q)\n    (i : Time) (hi : i.val%4=2)",
+      "result": "11*(r i).lo+y i+x (tick i)+(r i).hi=\n      y (tick i)+10*(q i).lo+10*(p i).hi+(p i).lo+(p i).delay"
+    },
+    {
+      "name": "recover_same_middle",
+      "header": "theorem recover_same_middle (p q : Profile) (O M : Time → Fin 2)\n    (x : Column) (hq : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (hout : Link p x (predecessorProfile q O M)) :\n    (∀ i : Time, i.val%2=0 →\n      recoveredLowValue p q O i=(M i).val ∧\n      (recoveredLow p q O i).val=(M i).val) ∧\n    predecessorProfile q O M=predecessorProfile q O (recoveredLow p q O) ∧\n    CarryCompatible q O (recoveredLow p q O) ∧\n    Link p x (predecessorProfile q O (recoveredLow p q O)) ∧\n    Link (predecessorProfile q O (recoveredLow p q O)) (predecessorColumn q O) q ",
+      "parameters": "(p q : Profile) (O M : Time → Fin 2)\n    (x : Column) (hq : ∀ i, (q i).hi≤1) (hM : CarryCompatible q O M)\n    (hout : Link p x (predecessorProfile q O M))",
+      "result": "(∀ i : Time, i.val%2=0 →\n      recoveredLowValue p q O i=(M i).val ∧\n      (recoveredLow p q O i).val=(M i).val) ∧\n    predecessorProfile q O M=predecessorProfile q O (recoveredLow p q O) ∧\n    CarryCompatible q O (recoveredLow p q O) ∧\n    Link p x (predecessorProfile q O (recoveredLow p q O)) ∧\n    Link (predecessorProfile q O (recoveredLow p q O)) (predecessorColumn q O) q"
+    },
+    {
+      "name": "two_layer_meeting_iff",
+      "header": "theorem two_layer_meeting_iff (p q : Profile) (O : Time → Fin 2)\n    (hp : ∀ i, (p i).lo≤1) (hq : ∀ i, (q i).hi≤1) :\n    (∃ M : Time → Fin 2, ∃ x : Column,\n      CarryCompatible q O M ∧ Link p x (predecessorProfile q O M)) ↔\n    CarryCompatible q O (recoveredLow p q O) ∧\n      ∀ b : CompactSpatialIncomingGroups.Group,\n        ∃ e : CompactSpatialIncomingGroups.OddChoice,\n        GroupMatches p (predecessorProfile q O (recoveredLow p q O)) b\n          (prescribedChoice p hp b e) ",
+      "parameters": "(p q : Profile) (O : Time → Fin 2)\n    (hp : ∀ i, (p i).lo≤1) (hq : ∀ i, (q i).hi≤1)",
+      "result": "(∃ M : Time → Fin 2, ∃ x : Column,\n      CarryCompatible q O M ∧ Link p x (predecessorProfile q O M)) ↔\n    CarryCompatible q O (recoveredLow p q O) ∧\n      ∀ b : CompactSpatialIncomingGroups.Group,\n        ∃ e : CompactSpatialIncomingGroups.OddChoice,\n        GroupMatches p (predecessorProfile q O (recoveredLow p q O)) b\n          (prescribedChoice p hp b e)"
+    },
+    {
+      "name": "donor_two_layer_meeting_iff",
+      "header": "theorem donor_two_layer_meeting_iff (u : Nat) (q : Profile) (O : Time → Fin 2)\n    (hp : ∀ i : Time, (donorPort u i.val).lo≤1)\n    (hq : ∀ i, (q i).hi≤1) :\n    (∃ M : Time → Fin 2, ∃ x : Column,\n      CarryCompatible q O M ∧\n      Link (fun i => donorPort u i.val) x (predecessorProfile q O M)) ↔\n    CarryCompatible q O (recoveredLow (fun i => donorPort u i.val) q O) ∧\n      ∀ b : CompactSpatialIncomingGroups.Group,\n        ∃ e : CompactSpatialIncomingGroups.OddChoice,\n        GroupMatches (fun i => donorPort u i.val)\n          (predecessorProfile q O (recoveredLow (fun i => donorPort u i.val) q O)) b\n          (prescribedChoice (fun i => donorPort u i.val) hp b e) ",
+      "parameters": "(u : Nat) (q : Profile) (O : Time → Fin 2)\n    (hp : ∀ i : Time, (donorPort u i.val).lo≤1)\n    (hq : ∀ i, (q i).hi≤1)",
+      "result": "(∃ M : Time → Fin 2, ∃ x : Column,\n      CarryCompatible q O M ∧\n      Link (fun i => donorPort u i.val) x (predecessorProfile q O M)) ↔\n    CarryCompatible q O (recoveredLow (fun i => donorPort u i.val) q O) ∧\n      ∀ b : CompactSpatialIncomingGroups.Group,\n        ∃ e : CompactSpatialIncomingGroups.OddChoice,\n        GroupMatches (fun i => donorPort u i.val)\n          (predecessorProfile q O (recoveredLow (fun i => donorPort u i.val) q O)) b\n          (prescribedChoice (fun i => donorPort u i.val) hp b e)"
+    }
+  ],
+  "declarations": [
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "\"meetingOriginalPhase\""
+    },
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "\"meetingOriginalResidue\""
+    },
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "\"meetingOriginalConstruct\""
+    },
+    {
+      "kind": "macro",
+      "private": false,
+      "name": "\"meetingOriginalTick\""
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "deletingValue"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "middleHigh"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "beforeDeleting"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "growingNumerator"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "recoveredLowValue"
+    },
+    {
+      "kind": "def",
+      "private": false,
+      "name": "recoveredLow"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "middle_high"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "middle_low_even"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "middle_low_odd"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "actual_deleting"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "actual_before_deleting"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "growing_two_layer_balance"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "actual_even_value"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "actual_even_bit"
+    },
+    {
+      "kind": "theorem",
+      "private": true,
+      "name": "actual_low_agreement"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "recover_same_middle"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "two_layer_meeting_iff"
+    },
+    {
+      "kind": "theorem",
+      "private": false,
+      "name": "donor_two_layer_meeting_iff"
+    }
+  ],
+  "supplier_regions": [
+    {
+      "declaration": "private theorem residue_recover ",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "text": "private theorem residue_recover (x a lo hi r : Nat)\n    (hx : x≤18) (ha : a≤1) (hh : hi≤1)\n    (hl : (x+a)/10=lo) (hr : (x+hi)%10=r) :\n    x=residueValue lo hi r := by\n  by_cases he : (hi=0 ∧ r=9) ∨ (hi=1 ∧ r=0)\n  · simp only [residueValue,he,ite_true]\n    rcases he with ⟨hh0,hr9⟩ | ⟨hh1,hr0⟩ <;> omega\n  · have hn : x≠9 := by\n      intro h9\n      have hc : hi=0 ∨ hi=1 := by omega\n      rcases hc with h0 | h1\n      · have hres : r=9 := by omega\n        exact he (Or.inl ⟨h0,hres⟩)\n      · have hres : r=0 := by omega\n        exact he (Or.inr ⟨h1,hres⟩)\n    have hq := quotient_away_nine x a hi hx ha hh hn\n    simp only [residueValue,he,ite_false]\n    omega\n",
+      "pin": {
+        "git_blob": "bf53ac31a81db3c4d919ed63251ae4f549476068",
+        "bytes": 697,
+        "sha256": "16fb207252a8017a808292bf515372acc684bc6e76714ab0a8b3813e2340db79"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "private theorem phase_step ",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "text": "private theorem phase_step {p q : Profile} {x : Column}\n    (h : Link p x q) (i : Time) :\n    Step (i.val%4) (p i) (x i) (x (tick i)) (q i) :=\n  (incomingTransferOriginalPhase i.val (p i) (q i) (x i) (x (tick i))).mp (h i)\n",
+      "pin": {
+        "git_blob": "d50852c165e4de77bee1c42a6e071f8cf7ac1cf8",
+        "bytes": 223,
+        "sha256": "3abb22641b92a4884d4f93ed9fe0c3aaed3610813f7bd61eb1f16883abf3ae58"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "private theorem tick_four ",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "text": "private theorem tick_four (i : Time) : (tick i).val%4=(i.val+1)%4 := by\n  dsimp only [W20Spatial.tick]\n  omega\n",
+      "pin": {
+        "git_blob": "cd424dfd0df825e837492f8a81304c5b0b814d48",
+        "bytes": 111,
+        "sha256": "35cce1bade704ae03f75cc9b7e81f0e9667c6806b511310c104010a1af3b6aeb"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "private theorem link_of_compatible ",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "text": "private theorem link_of_compatible (q : Profile) (O M : Time → Fin 2)\n    (hhi : ∀ i, (q i).hi≤1) (h : CarryCompatible q O M) :\n    Link (predecessorProfile q O M) (predecessorColumn q O) q := by\n  intro i\n  let x:=predecessorColumn q O i\n  let y:=predecessorColumn q O (tick i)\n  let l:=predecessorLow q O M i\n  have hc:=h i\n  have hx : x≤18 := hc.1\n  have hy : y≤18 := (h (tick i)).1\n  have hl : l≤1 := low_bound q O M i\n  have hcarry : (x+l)/10=(q i).lo := hc.2.1\n  by_cases he : i.val%2=0\n  · by_cases hm : i.val%4=0\n    · have hw : (q i).delay≤y ∧ y≤(q i).delay+9 := by\n        simpa only [he,hm,ite_true] using hc.2.2\n      have hv : x=movingValue (q i) y := column_moving q O i hm\n      have hb:=build_moving (q i) x y l (hhi i) hl hx hy hcarry hw hv\n      simpa [x,y,l,predecessorProfile,Step,Valid,Legal,Emit,W20Spatial.Bind,\n        W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n    · have hg : i.val%4=2 := by omega\n      have hw : (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9 := by\n        simpa only [he,hm,ite_true,ite_false] using hc.2.2\n      have hv : x=growingValue (q i) := column_growing q O i hg\n      have hb:=build_growing (q i) x y l (hhi i) hl hx hy hcarry hw hv\n      simpa [x,y,l,predecessorProfile,Step,Valid,Legal,Emit,W20Spatial.Bind,\n        W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n  · have hm : i.val%4≠0 := by omega\n    have hw : (q i).delay=0 ∧\n        (if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n         else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo) := by\n      simpa only [he,ite_false] using hc.2.2\n    have hv : x=oddValue (q i) y (O i) := column_odd q O i he\n    have hcarry' : (x+(y+(q i).hi)%2)/10=(q i).lo := by\n      simpa only [l,predecessorLow,he,ite_false] using hcarry\n    have hb:=build_odd (q i) x y (O i) (hhi i) hx hy hcarry' hw.1 hw.2 hv\n    simpa [x,y,l,predecessorProfile,predecessorLow,Step,Valid,Legal,Emit,\n      W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance,he,hm] using hb\n",
+      "pin": {
+        "git_blob": "809bc2f82d6cd876c9daa61e27fe9262da28ddf5",
+        "bytes": 2027,
+        "sha256": "4f8a469fc1800c89f51501c1d41e2c1a1237ccc75da32e9bfa216ebfcb8761f9"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "def predecessorLow ",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "text": "def predecessorLow (q : Profile) (O M : Time → Fin 2) (i : Time) : Nat :=\n  if i.val%2=0 then (M i).val\n  else (predecessorColumn q O (tick i)+(q i).hi)%2\n",
+      "pin": {
+        "git_blob": "8c022b71e0b04121f15fdf087c77450d35c372f5",
+        "bytes": 157,
+        "sha256": "24a0f457b17759159dee2fc10cc5d28f7426528c11f73737c4fdcb4c46ec007d"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "def predecessorProfile ",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "text": "def predecessorProfile (q : Profile) (O M : Time → Fin 2) : Profile :=\n  fun i =>\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    ⟨l,(x+(q i).hi)/10,\n      if i.val%4=0 then (x+l)%10\n      else if i.val%2=0 then y-(x+l)%10 else 0⟩\n\n/-- Explicit arithmetic conditions; no Step, Link, or existential column is hidden here. -/\n",
+      "pin": {
+        "git_blob": "04d30054c7d577f5465ea922852835210c0cde01",
+        "bytes": 397,
+        "sha256": "ce09a2e8ecf5c6c82883e4d40f68a335713f6eb0aac993d1f0bc9560d4bd0dbd"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "def CarryCompatible ",
+      "supplier": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "text": "def CarryCompatible (q : Profile) (O M : Time → Fin 2) : Prop :=\n  ∀ i : Time,\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    x≤18 ∧ (x+l)/10=(q i).lo ∧\n    if i.val%2=0 then\n      if i.val%4=0 then (q i).delay≤y ∧ y≤(q i).delay+9\n      else (q i).delay≤9 ∧ (x+l)%10≤y ∧ y≤(x+l)%10+9\n    else\n      (q i).delay=0 ∧\n      if (O i).val=1 then y=9 ∧ (q i).lo≠(q i).hi\n      else (q i).hi≤y+20*(q i).lo ∧ (x+(q i).hi)/10=(q i).lo\n",
+      "pin": {
+        "git_blob": "b691bce3f81d579b3bf26905a853127bbacc15d5",
+        "bytes": 530,
+        "sha256": "303f492bce8e4c1fc2893141368eaab2b1027fdf9326af2f7882ba86dffee3c5"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "def GroupMatches ",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "text": "def GroupMatches (p q : Profile) (b : Group) (c : Choice) : Prop :=\n  GroupCompatible q b c ∧\n  ∀ r : Fin 4,\n    p (atTime b r)=\n      predecessorProfile q (localOdd c) (localLow c) (atTime b r)\n\n/-- With a prescribed source, only the two odd exception bits remain free. -/\n",
+      "pin": {
+        "git_blob": "0eb6bf55154d468b8056569cd42b3282018dadb9",
+        "bytes": 278,
+        "sha256": "a09a018f1b008f0efb9f49f09a2a9cf95681c80e43c1643bb9aaf227abe626f5"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "def prescribedChoice ",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "text": "def prescribedChoice (p : Profile) (hlo : ∀ i, (p i).lo≤1)\n    (b : Group) (e : OddChoice) : Choice :=\n  packChoice (prescribedLow p hlo (atTime b 0)) (pairOdd3 e)\n    (prescribedLow p hlo (atTime b 2)) (pairOdd1 e)\n",
+      "pin": {
+        "git_blob": "0e1a93096440292199d77d5e54db8ce135de1638",
+        "bytes": 220,
+        "sha256": "3626ef5cc586185d3aff55a52b07a2baa7370729d1077514c43c468c65ef906d"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "theorem prescribed_source_iff_four ",
+      "supplier": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "text": "theorem prescribed_source_iff_four (p q : Profile)\n    (hlo : ∀ i, (p i).lo≤1) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link p x q) ↔\n      ∀ b : Group, ∃ e : OddChoice,\n        GroupMatches p q b (prescribedChoice p hlo b e) := by\n  constructor\n  · intro h b\n    rcases (prescribed_source_iff p q hhi).mp h b with ⟨c,hc⟩\n    refine ⟨packOddPair (choiceOdd3 c) (choiceOdd1 c),?_⟩\n    simpa only [matched_choice p q hlo b c hc] using hc\n  · intro h\n    apply (prescribed_source_iff p q hhi).mpr\n    intro b\n    rcases h b with ⟨e,he⟩\n    exact ⟨prescribedChoice p hlo b e,he⟩\n\n/-- The four-case donor test retains its explicit original low-carry bound. -/\n",
+      "pin": {
+        "git_blob": "6df67f8f3a326f3c6ab3a8799a79d996ae104bcc",
+        "bytes": 693,
+        "sha256": "c5b8ecc674d48422b2edc8f80d7ce0d592c7fa359779830b619f3cc73893734b"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "def Step ",
+      "supplier": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "text": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay\n",
+      "pin": {
+        "git_blob": "a8d59e1ebfa5e1e258edb22a65c13fcf90738b0d",
+        "bytes": 235,
+        "sha256": "e8806b57c36e866e287855705d3cf0e05e8c48447be4fed48d06583e9ad9cb93"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "def Valid ",
+      "supplier": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "text": "def Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay\n",
+      "pin": {
+        "git_blob": "f10061f09afe1355f368143b1f716a1854af0049",
+        "bytes": 87,
+        "sha256": "1d4f21388ebd2d3cbc497b2d2189fc7e3a9802e3197cc20c6a26d57d82757b4c"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "def Emit ",
+      "supplier": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "text": "def Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y\n",
+      "pin": {
+        "git_blob": "fa098d3b9950fbda5adf6702fbf34c6641967cfb",
+        "bytes": 140,
+        "sha256": "b7658841087bcb22e44d646a8ffe76dd43a21907fb2c87542af35580ad863539"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "def Bind ",
+      "supplier": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "text": "def Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h\n",
+      "pin": {
+        "git_blob": "a8f278549f47c0b1bfe3ad90a07c07bc9237cc5c",
+        "bytes": 111,
+        "sha256": "84881540607f3244b71f26e25e5b66f2c3d31f3b8a77e4dc2d33cc6d6655312a"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "def tick ",
+      "supplier": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "text": "def tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩\n",
+      "pin": {
+        "git_blob": "617d22d12332fab2902e77cae93d985af1bc8ff6",
+        "bytes": 80,
+        "sha256": "5d4813afac6981877073581dad5ecb3acad7630953cb86042cf391870f64755d"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    },
+    {
+      "declaration": "def Link ",
+      "supplier": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "text": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)\n",
+      "pin": {
+        "git_blob": "224cfedc1a22217d45aff1aff605009d0948c0b2",
+        "bytes": 111,
+        "sha256": "77ca2120be87d34d9e084107b3d544a77b41ec3df68fbcdefc021ffab9b4fe1a"
+      },
+      "identity_kind": "computed exact source-region identity; not separately published"
+    }
+  ],
+  "source_dependency_status": {
+    "CompactSpatialIncomingTransfer": {
+      "source": {
+        "git_blob": "7fedbfc765179d34d5cfc79f588f02b4148b89b3",
+        "bytes": 20941,
+        "sha256": "7f18eba3f70d5c8db97215e96b71fdaa58ded36610990ed71702cd05befb2ed2"
+      },
+      "status": "Accepted Native42/registry112 reported by Root; reused unchanged, no re-admission performed here."
+    },
+    "CompactSpatialIncomingGroups": {
+      "source": {
+        "git_blob": "bb53672c1b07626091f6b36a367bc625e2d9e890",
+        "bytes": 18164,
+        "sha256": "4d2e9b8294504c09f9b7e24ab3174aa6d5a115f050ad05250cf243ac4fb399af"
+      },
+      "status": "Accepted Native43/registry113 reported by Root; reused unchanged, no re-admission performed here."
+    },
+    "pending_mathematical_suppliers": [],
+    "unchanged_imports": [
+      "CompactSpatialIncomingGroups",
+      "Lean.PrivateName"
+    ]
+  },
+  "mathematical_scope": {
+    "exact_outer": "An arbitrary prescribed full p:Time240→Port; original donor specialization is p(i)=donorPort u i.val without phase shift.",
+    "exact_inner": "An arbitrary full q with explicit high≤1; the odd word O and computed inner column predecessorColumn q O are kept fixed.",
+    "actual_chain": "Link p x (predecessorProfile q O M) and the original inner Link supplied by CarryCompatible q O M.",
+    "growing_identity": "11*r.lo + y(i) + x(tick i) + r.hi = y(tick i) + 10*q.lo + 10*p.hi + p.lo + p.delay, at i.val%4=2.",
+    "three_local_balances": [
+      "Outer low division and growing Emit: x(tick i)+10*r.lo = x(i)+p.lo+p.delay.",
+      "Outer high division and growing Bind: r.delay+10*p.hi = x(i)+r.hi.",
+      "Inner low division and growing Emit: y(tick i)+10*q.lo = y(i)+r.lo+r.delay."
+    ],
+    "moving_recovery": "At i.val%4=0, original residue_recover fixes x(i)=residueValue(p.hi)(p.lo)(p.delay); the original outer low quotient then fixes r.lo.",
+    "odd_before_moving": "At i.val%4=3, the following deleting coefficient is fixed. The original odd Emit plus both actual quotients gives 2*x(i)+p.lo+r.hi=x(tick i)+10*r.lo+10*p.hi. Inner odd r.lo and all r.hi are independent of M, so the displayed natural division recovers x(i).",
+    "growing_recovery": "Substitute that actual next odd coefficient into the coefficient11 identity. The displayed subtraction is nonnegative and divisible by11 on every actual seam, recovering the original bit exactly.",
+    "replacement_guarantee": "recover_same_middle proves the full intermediate profile equality, unchanged actual outer column x, unchanged computed inner column, both SAME Links and exact even-bit values. Odd values of the auxiliary M are not claimed equal because predecessorLow ignores them.",
+    "criterion": "two_layer_meeting_iff eliminates the existential middle-low word while retaining the accepted full prescribed-source four-choice tests. The donor endpoint uses exactly the original donor at all240 phases.",
+    "limitation": "No satisfying odd word, finite donor path, positive compact witness, arbitrary-depth obstruction, or literal196 consequence is supplied. Local group independence is only the existing fixed-target one-layer statement. No canonicalBits pruning is used."
+  },
+  "findings": [
+    "This is a new deterministic two-sided recovery, not the earlier one-layer canonical selection. It depends on the prescribed exterior profile and proves actual middle-profile equality.",
+    "Both original carry quotients are retained in the coefficient11 balance; dropping the high quotient would not yield the displayed identity.",
+    "The deleting coefficient uses the accepted residue-recovery theorem with swapped arithmetic arguments. Its required target-high bound comes from the SAME inner Link's Valid source, not from an unsupported property of an isolated outer Step.",
+    "The phase3 odd coefficient is fixed before growing-bit recovery. The accepted tick_four identity handles the complete239→0 boundary.",
+    "All120 relevant even middle-low values are recovered exactly. Total recoveredLow chooses a Fin2 value, but its equality to the original even bit is proved before it is used to replace the middle profile.",
+    "The compatibility predicate depends only on predecessorLow, so unchanged even lows and the literal odd-low formula preserve all original arithmetic residuals.",
+    "Sufficiency of the meeting criterion uses only the accepted group source test and original constructor. It does not infer feasibility from the recovery formula alone.",
+    "The donor test retains full p.lo/p.hi/p.delay at every original Time240 index, with explicit donor-low and target-high bounds.",
+    "There is no 80-period or12-period assumption, no fixed ringPort0 terminal choice, and no loss of odd exception choices.",
+    "All source proofs are symbolic. No encoder, original map, scalar trace, finite tuple evaluation, native process, checker or accepted-provider replay was invoked."
+  ],
+  "ownership": {
+    "issue": 506,
+    "read": {
+      "issue": 506,
+      "issueUpdated": "2026-12-31T07:23:48Z",
+      "recentUpdatedCount": 26,
+      "rootAnchors": [
+        8212905431,
+        8217617178
+      ],
+      "sourceOnly": true
+    },
+    "exact_root_anchors": [
+      8212905431,
+      8217617178
+    ],
+    "root_checkpoint": "e972f94f89fbfc3f211db4decfacd114c088926a",
+    "root_status": "Parent reported CP99 sealed, accepted DonorCarryRecurrence registry115; latest public anchors still displayed preceding CP98 during this bounded read.",
+    "spatial_scope": "Two-layer exact middle carry recovery and full-profile meeting criterion.",
+    "frontier_scope": "Prescribed-donor first-interface/full-field equations and joint25/26/27 plus45 head specialization.",
+    "runner_scope": "Distinct source-only all-depth local-factor executable encoding; no new execution.",
+    "coordination": "Frontier explicitly reported no retained coefficient11 recovery equivalent. Runner's separate encoding scope was read, and the exact physical depth32→width66/65/65/66 alignment was sent; no acknowledgment or executable result is inferred."
+  },
+  "checks": [
+    {
+      "name": "selected source ordinary readback complete",
+      "passed": true
+    },
+    {
+      "name": "full audit ordinary readback complete",
+      "passed": true
+    },
+    {
+      "name": "two explicit imports",
+      "passed": true
+    },
+    {
+      "name": "twenty-two declarations",
+      "passed": true
+    },
+    {
+      "name": "four public theorem headers",
+      "passed": true
+    },
+    {
+      "name": "six new computational definitions",
+      "passed": true
+    },
+    {
+      "name": "four exact canonical private bindings",
+      "passed": true
+    },
+    {
+      "name": "eight private proof helpers",
+      "passed": true
+    },
+    {
+      "name": "four complete audit examples",
+      "passed": true
+    },
+    {
+      "name": "four audit type prints",
+      "passed": true
+    },
+    {
+      "name": "four audit axiom prints",
+      "passed": true
+    },
+    {
+      "name": "same actual outer column in both retained Links",
+      "passed": true
+    },
+    {
+      "name": "same actual inner column retained",
+      "passed": true
+    },
+    {
+      "name": "coefficient11 is literal",
+      "passed": true
+    },
+    {
+      "name": "full middle equality retained",
+      "passed": true
+    },
+    {
+      "name": "recovery only asserts exact actual bits at even times",
+      "passed": true
+    },
+    {
+      "name": "exact original donor lambda retained",
+      "passed": true
+    },
+    {
+      "name": "current target high bound remains explicit",
+      "passed": true
+    },
+    {
+      "name": "no canonicalBits selection",
+      "passed": true
+    },
+    {
+      "name": "no executable evaluation command",
+      "passed": true
+    },
+    {
+      "name": "no sorry admit axiom declarations",
+      "passed": true
+    },
+    {
+      "name": "symbolic proof uses no finite decision call",
+      "passed": true
+    },
+    {
+      "name": "accepted source regions exact",
+      "passed": true
+    },
+    {
+      "name": "exact accepted Transfer source selected",
+      "passed": true
+    },
+    {
+      "name": "exact accepted Groups source selected",
+      "passed": true
+    }
+  ],
+  "counts": {
+    "declarations": 22,
+    "private_macros": 4,
+    "definitions": 6,
+    "private_theorems": 8,
+    "public_theorems": 4,
+    "full_audit_examples": 4,
+    "supplier_regions": 16,
+    "static_checks": 25
+  },
+  "execution": {
+    "native_calls": 0,
+    "checker_calls": 0,
+    "solver_calls": 0,
+    "encoder_calls": 0,
+    "map_calls": 0,
+    "finite_evaluation_calls": 0,
+    "accepted_provider_replays": 0,
+    "artifact_downloads": 0,
+    "ref_or_workflow_actions": 0
+  },
+  "acceptance": "None. Source/API review and Root's original strict/same-object replay/full-type-and-axiom audit remain required."
+}
