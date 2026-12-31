@@ -1,0 +1,9 @@
+# Verified SAME growing H5940 selection
+
+Receiver source11947/58f42d67544ba1e4865fe3f63fd0a5c485f2c851 and unchanged audit3420/824b59ce1482af607bb250dcb600dea3e850ccd8 passed source2.47562s, imported audit0.81906s and explicit new-module kernel replay1.16829s.150 accepted dependencies, including the newly verified141300 exclusion, were reused without compilation/replay. Object729504/16a994369d19de6fd8d21ae486b032b09269cbb2. Lean4.19.0; finite38-input scalar axiom-free; remaining endpoints only propext/Classical.choice/Quot.sound.
+
+The original OverflowTail[9,4,0] classification gives source tails[4,0,0],[13,0,0],[13,9,9]. Existing actual1440 and new actual141300 exclusions select SAME growing predecessor[14,13,9,9]. The full SameGrowingFour predicate retains both canonical rows, t-1, K+1=L, nextWidth, entire pointwise map and carry1. Fifth refinement retains actual reverse cuts and proves H fifth≤9; H fifth9 forces source fifth18. Therefore H fifth14 cannot have this growing predecessor. No whole H5940 exclusion is asserted.
+
+All six full types,31 caller arguments and original predicate remain identical to original269ff source at74f10186256a829b172ea1f1ad5b693c89986fa9. First two source attempts failed at three scalar omega sites; the initial exposure-only repair was insufficient. The successful proof uses three small ordinary-Nat helpers with explicit bit splits. Both failed source identities and exact native receipts remain preserved; failed-placeholder sorryAx appears only in failed logs, never in this PASS dependency closure.
+
+This checkpoint additionally preserves M191's diagnostic003 failures. Its context repair reduced a900s timeout to13.106s and exposed three remaining nested quotient/modulo scalar obligations. No unverified result from that module is counted as established.
