@@ -1,0 +1,188 @@
+import P196.OriginalForwardImage.Recognizer
+
+/-!
+Exact regular preimages under the unchanged original folded-word update.
+The existing finite transducer states, complete list-path semantics and
+determinization are reused. The input word is Ready by path semantics.
+This source does not infer backwards safety or acceptance by the old DFA.
+-/
+namespace P196.OriginalForwardImage.Preimage
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+def preimageStep {N : Nat} (A : DFA N) :
+    ImageState N → Nat → ImageState N → Prop
+  | .live a s, q, .live a' t =>
+      Transition s.decode q t.decode ∧
+        a' = A.step a (emit s.decode q t.decode.high)
+  | _, _, _ => False
+
+def preimageFinal {N : Nat} (A : DFA N) :
+    ImageState N → Option Nat → Prop
+  | .live a s, c =>
+      Terminal s.decode c ∧
+        A.final (A.run a (terminalExtra s.decode c).toList)
+          (terminalCenter s.decode c) = true
+  | .done, _ => False
+
+def preimageNFA {N : Nat} (A : DFA N) : NFA (ImageState N) where
+  states := imageStates N
+  complete := imageStates_complete N
+  start := imageStart A
+  step := preimageStep A
+  final := preimageFinal A
+
+def preimageMeaning {N : Nat} (A : DFA N) :
+    ImageState N → List Nat → Option Nat → Prop
+  | .live a s, xs, c =>
+      ∃ ys t, PairPath s.decode xs ys t ∧ Terminal t c ∧
+        A.final (A.run a (ys ++ (terminalExtra t c).toList))
+          (terminalCenter t c) = true
+  | .done, _, _ => False
+
+theorem preimage_path_sound {N : Nat} (A : DFA N)
+    {s t : ImageState N} {xs : List Nat}
+    (hp : NFA.Path (preimageNFA A) s xs t)
+    (c : Option Nat) (hf : preimageFinal A t c) :
+    preimageMeaning A s xs c := by
+  induction hp generalizing c with
+  | nil s =>
+    cases s with
+    | live a b =>
+      refine ⟨[], b.decode, PairPath.nil _, hf.1, ?_⟩
+      simpa only [List.nil_append] using hf.2
+    | done => exact False.elim hf
+  | @cons s t u q xs hedge hpath ih =>
+    have ht := ih c hf
+    cases s with
+    | done => exact False.elim hedge
+    | live a b =>
+      cases t with
+      | done => exact False.elim hedge
+      | live a' b' =>
+        obtain ⟨he, ha⟩ := hedge
+        obtain ⟨ys, v, hp, hv, hfinal⟩ := ht
+        refine ⟨emit b.decode q b'.decode.high :: ys, v,
+          PairPath.cons he hp, hv, ?_⟩
+        change A.final
+          (A.run (A.step a (emit b.decode q b'.decode.high))
+            (ys ++ (terminalExtra v c).toList))
+          (terminalCenter v c) = true
+        rw [← ha]
+        exact hfinal
+
+theorem preimage_pairPath_complete {N : Nat} (A : DFA N)
+    {s t : State} {xs ys : List Nat} (hp : PairPath s xs ys t)
+    (a : Fin N) (b : SmallState) (hb : b.decode = s) :
+    ∃ d : SmallState,
+      NFA.Path (preimageNFA A) (ImageState.live a b) xs
+        (ImageState.live (A.run a ys) d) ∧ d.decode = t := by
+  induction hp generalizing a b with
+  | nil s =>
+    exact ⟨b, NFA.Path.nil _, hb⟩
+  | @cons s t u q xs ys he hp ih =>
+    have hs : BoundedState s := by simpa only [hb] using b.bounded
+    obtain ⟨b', hb'⟩ := bounded_lift t (bounded_transition hs he)
+    obtain ⟨d, hd, hdecode⟩ :=
+      ih (A.step a (emit s q t.high)) b' hb'
+    refine ⟨d, NFA.Path.cons ?_ hd, hdecode⟩
+    change Transition b.decode q b'.decode ∧
+      A.step a (emit s q t.high) =
+        A.step a (emit b.decode q b'.decode.high)
+    constructor
+    · simpa only [hb, hb'] using he
+    · rw [hb, hb']
+
+theorem preimageNFA_accepts {N : Nat} (A : DFA N) (w : Word) :
+    (preimageNFA A).accepts w ↔ Ready w ∧ A.accepts (stepWord w) := by
+  constructor
+  · rintro ⟨s, t, hs, hp, hf⟩
+    have hm := preimage_path_sound A hp w.center hf
+    cases s with
+    | done => exact False.elim hs
+    | live a b =>
+      obtain ⟨ha, k, hk, hinit⟩ := hs
+      obtain ⟨ys, u, hpath, hu, hfinal⟩ := hm
+      have hsem := pairPath_semantics k hk w.pairs ys u w.center
+        (by simpa only [hinit] using hpath) hu
+      refine ⟨hsem.1, ?_⟩
+      rw [hsem.2]
+      change A.final (A.run A.start
+        (ys ++ (terminalExtra u w.center).toList))
+        (terminalCenter u w.center) = true
+      simpa only [ha] using hfinal
+  · rintro ⟨hr, hw⟩
+    let L := width w
+    let q := columns w
+    let p := actualState L q
+    have had : Admissible L q := ready_admissible hr
+    have hp : Accepts L q p := actual_accepts L q had
+    obtain ⟨k, hk, h0⟩ := hp.1
+    have hpath := PairPath.ofFn (L / 2) q p hp.2.1
+    rw [h0] at hpath
+    obtain ⟨b, hb⟩ := bounded_lift (initial k) (bounded_initial k hk)
+    obtain ⟨d, hd, hdecode⟩ := preimage_pairPath_complete A hpath A.start b hb
+    have hfold : foldPrefix L q = w := ready_fold hr
+    rw [← hfold]
+    refine ⟨ImageState.live A.start b,
+      ImageState.live
+        (A.run A.start (List.ofFn (fun i : Fin (L / 2) =>
+          emit (p i.val) (q i.val) (p (i.val + 1)).high))) d,
+      ⟨rfl, k, hk, hb⟩, hd, ?_⟩
+    change Terminal d.decode (inputCenter L q) ∧
+      A.final
+        (A.run
+          (A.run A.start (List.ofFn (fun i : Fin (L / 2) =>
+            emit (p i.val) (q i.val) (p (i.val + 1)).high)))
+          (terminalExtra d.decode (inputCenter L q)).toList)
+        (terminalCenter d.decode (inputCenter L q)) = true
+    rw [hdecode]
+    refine ⟨hp.2.2, ?_⟩
+    have hout : pathOutput L q p = stepWord w := actual_output L q had
+    have hfin : A.final
+        (A.run A.start
+          ((List.ofFn (fun i : Fin (L / 2) =>
+            emit (p i.val) (q i.val) (p (i.val + 1)).high)) ++
+            (terminalExtra (p (L / 2)) (inputCenter L q)).toList))
+        (terminalCenter (p (L / 2)) (inputCenter L q)) = true := by
+      change A.accepts (pathOutput L q p)
+      rw [hout]
+      exact hw
+    rw [A.run_append] at hfin
+    exact hfin
+
+/-- The preimage uses the actual step and includes precisely its Ready inputs. -/
+theorem exists_step_preimage (N : Nat) (A : DFA N) :
+    ∃ K : Nat, ∃ B : DFA K, ∀ w : Word,
+      B.accepts w ↔ Ready w ∧ A.accepts (stepWord w) := by
+  obtain ⟨K, B, hB⟩ := NFA.exists_dfa (preimageNFA A)
+  exact ⟨K, B, fun w => (hB w).trans (preimageNFA_accepts A w)⟩
+
+/-- Same-image sources have identical membership in this new DFA.
+No equivalence of their membership in the original A is asserted. -/
+theorem exists_same_image_recognizer (N : Nat) (A : DFA N) :
+    ∃ K : Nat, ∃ B : DFA K,
+      (∀ w : Word, B.accepts w ↔ Ready w ∧ A.accepts (stepWord w)) ∧
+      ∀ w z : Word, Ready w → Ready z →
+        stepWord z = stepWord w → (B.accepts z ↔ B.accepts w) := by
+  obtain ⟨K, B, hB⟩ := exists_step_preimage N A
+  refine ⟨K, B, hB, ?_⟩
+  intro w z hw hz he
+  rw [hB z, hB w, he]
+  exact ⟨fun h => ⟨hw, h.2⟩, fun h => ⟨hz, h.2⟩⟩
+
+#print axioms preimage_path_sound
+#print axioms preimage_pairPath_complete
+#print axioms preimageNFA_accepts
+#print axioms exists_step_preimage
+#print axioms exists_same_image_recognizer
+
+end P196.OriginalForwardImage.Preimage
