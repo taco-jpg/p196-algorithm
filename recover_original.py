@@ -14,12 +14,12 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-ARTIFACT = 18306548997
-RUN = 52909749273
-HEAD = "f344d82c5fd1af2d92c62a31133c7db412bcb365"
-NAME = "p196-synthetic-fixtures-52909749273-1"
-EXPECTED_BYTES = 13231
-EXPECTED_SHA256 = "0620aa2e55258df34cd0fba8bd9b8a600fa89d3e97c25cae95ca2f713fb7c7fa"
+ARTIFACT = 18311760341
+RUN = 52920217088
+HEAD = "2a4a397a5fdd6776d02431dfbffbee7cd94bc744"
+NAME = "p196-synthetic-fixtures-52920217088-1"
+EXPECTED_BYTES = 5915
+EXPECTED_SHA256 = "569cc9b43213bc5ddfa623fd78bed93cf0063659ee30a5c11e311cc8f5091892"
 API = "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/" + str(ARTIFACT)
 OUT = Path(os.environ["RUNNER_TEMP"]) / "p196-synthetic-original-recovery"
 OUT.mkdir(mode=0o700, exist_ok=False)
