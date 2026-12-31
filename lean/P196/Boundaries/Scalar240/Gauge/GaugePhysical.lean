@@ -79,12 +79,14 @@ theorem edgeR_of_raw_eq (r width t : Nat) (src dst : List Nat)
       simp [hr,List.take_append,hd,List.getElem?_append_right]
 
 theorem edge_transport_from_facts (shift delta : Nat) (hshift : shift%4=2)
-    (r : Fin 6) (width t : Nat) (src dst : List Nat) (ht : t<240)
-    (hf : FrameFacts shift t) (hsc : ScalarFacts shift delta r.val t)
-    (he : edgeR r.val width ((t+shift)%240) src dst=true) :
-    edgeR ((r.val+delta)%6) (width+1) t
+    (r : Fin 6) (width t : Nat) (src dst : List Nat) :
+    (ht : t<240) →
+    (hf : FrameFacts shift t) →
+    (hsc : ScalarFacts shift delta r.val t) →
+    (he : edgeR r.val width ((t+shift)%240) src dst=true) →
+    (edgeR ((r.val+delta)%6) (width+1) t
       (gaugeRow ((r.val+delta)%6) t src)
-      (gaugeRow ((r.val+delta)%6) ((t+1)%240) dst)=true := by
+      (gaugeRow ((r.val+delta)%6) ((t+1)%240) dst)=true) := fun _ht hf hsc he => by
   let u := (t+shift)%240
   let R := (r.val+delta)%6
   let nt := (t+1)%240

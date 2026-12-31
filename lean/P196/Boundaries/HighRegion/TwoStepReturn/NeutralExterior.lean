@@ -52,12 +52,13 @@ theorem first_non_neutral (q : Nat → Nat) (L : Nat)
 /-- Reflection uses the actual output width `L+1`. The witness pairs the
 first non-nine source column with a neutral column whose incoming carry is
 one. This holds even for symmetric words with an unrealizable odd center. -/
-theorem neutral_overflow_has_low_pair (q : Nat → Nat) (L : Nat)
-    (hL : 0 < L)
-    (hb : ∀ i, i < L → q i ≤ 18)
-    (hs : ∀ i, i < L → q i = q (L - 1 - i))
-    (hout : q 0 = 9) (hover : carry q L = 1) :
-    ∃ i, i < nextWidth q L ∧ nextColumns q L i ≤ 8 := by
+theorem neutral_overflow_has_low_pair (q : Nat → Nat) (L : Nat) :
+    (hL : 0 < L) →
+    (hb : ∀ i, i < L → q i ≤ 18) →
+    (hs : ∀ i, i < L → q i = q (L - 1 - i)) →
+    (hout : q 0 = 9) →
+    (hover : carry q L = 1) →
+    (∃ i, i < nextWidth q L ∧ nextColumns q L i ≤ 8) := fun _hL hb hs hout hover => by
   classical
   have hbits := carry_bounded q L hb
   have hex : ∃ i, i < L ∧ q i ≠ 9 := by

@@ -27,7 +27,9 @@ def advance (s : Prefix) (e : Nat) : Prefix × Nat :=
   if gamma = 0 then (⟨d0+h0, d1+h1, d2+h2⟩, gamma)
   else (⟨d0+1, d1+h0, d2+h1⟩, gamma)
 
-def potential1 (b c : Nat) : Nat :=
+def potential1 :
+    (b c : Nat) →
+    (Nat) := fun b _c =>
   match b with
   | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 => 0
   | _ => 0
@@ -143,7 +145,9 @@ def potential9 (b c : Nat) : Nat :=
   | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 => 84
   | _ => 0
 
-def potential10 (b c : Nat) : Nat :=
+def potential10 :
+    (b c : Nat) →
+    (Nat) := fun b _c =>
   match b with
   | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 => 42
   | _ => 0
@@ -253,7 +257,9 @@ def potential17 (b c : Nat) : Nat :=
   | 18 => if c ≤ 0 then 122 else (if c ≤ 1 then 120 else (if c ≤ 2 then 108 else (if c ≤ 4 then 98 else (if c ≤ 5 then 120 else (if c ≤ 6 then 110 else (if c ≤ 8 then 98 else (if c ≤ 9 then 122 else (if c ≤ 10 then 120 else (if c ≤ 11 then 108 else (if c ≤ 13 then 98 else (if c ≤ 14 then 120 else (if c ≤ 15 then 110 else (98)))))))))))))
   | _ => 0
 
-def potential18 (b c : Nat) : Nat :=
+def potential18 :
+    (b c : Nat) →
+    (Nat) := fun b _c =>
   match b with
   | 0 | 9 => 128
   | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 => 126

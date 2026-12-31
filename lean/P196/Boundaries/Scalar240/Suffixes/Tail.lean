@@ -55,12 +55,12 @@ private theorem scalar_facts (t : Nat) :
   all_goals simp [scalar, scalarCarry, scalarDigit, hm, hn, h]
 
 private theorem scalar_digit_inverse (s x a c : Nat)
-    (hs : s≤18) (hx : x≤18) (ha : a≤1) (hc : c≤1)
+    (hs : s≤18) (hx : x≤18) (ha : a≤1) (_hc : c≤1)
     (hsq : (s+c)/10=c) (hxq : (x+a)/10=c)
     (hd : (x+c)%10=(s+c)%10) : x=s := by omega
 
 private theorem scalar_pair_inverse (s x a c : Nat)
-    (hs : s≤18) (hx : x≤18) (ha : a≤1) (hc : c≤1)
+    (_hs : s≤18) (_hx : x≤18) (ha : a≤1) (hc : c≤1)
     (hsq : (s+c)/10=c) (hxq : (x+a)/10=c)
     (hd : (x+a)%10+(x+c)%10=2*((s+c)%10)) :
     x=s ∧ a=c := by

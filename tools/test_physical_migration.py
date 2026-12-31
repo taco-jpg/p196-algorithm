@@ -344,6 +344,148 @@ class MigrationTests(unittest.TestCase):
         self.assertTrue(any("Undocumented content edit" in e for e in errors))
 
 
+    @staticmethod
+    def relocation(old, new, data=b"old\n", source="a" * 40, target="b" * 40):
+        return {"old_path": old, "new_path": new, "source_commit": source,
+                "target_commit": target, "mode": "100644",
+                "bytes": len(data), "git_blob": git_blob(data)}
+
+    def test_baseline_historical_alias_recovers_the_original_owner(self):
+        self.fixture({"original.md": b"old\n"})
+        row = self.move("original.md", "research/dynamics/result.md")
+        row["path_relocations"] = [self.relocation("reports/intermediate.md", row["new_path"])]
+        migration = self.migration()
+        self.assertEqual(migration.validate(), [])
+        self.assertEqual(migration.resolve("reports/intermediate.md"), row["new_path"])
+        self.assertEqual(migration.original_path(row["new_path"]), "original.md")
+        self.assertEqual(migration.read_before("reports/intermediate.md"), b"old\n")
+        aliases = migration.path_aliases()
+        aliases["reports/intermediate.md"] = "elsewhere.md"
+        self.assertEqual(migration.resolve("reports/intermediate.md"), row["new_path"])
+
+    def test_new_file_alias_does_not_create_a_baseline_payload(self):
+        self.fixture({"baseline.md": b"old\n"})
+        row = self.addition("research/dynamics/new.md", b"new evidence\n")
+        row["path_relocations"] = [
+            self.relocation("reports/prior.md", row["path"], b"new evidence\n")]
+        migration = self.migration()
+        self.assertEqual(migration.validate(), [])
+        self.assertEqual(migration.resolve("reports/prior.md"), row["path"])
+        with self.assertRaisesRegex(ValueError, "No pre-migration payload"):
+            migration.read_before("reports/prior.md")
+
+    def test_chained_aliases_preserve_intermediate_locations(self):
+        self.fixture({"baseline.md": b"old\n"})
+        row = self.addition("research/dynamics/final.md", b"new evidence\n")
+        row["path_relocations"] = [
+            self.relocation("reports/first.md", "reports/middle.md", b"new evidence\n"),
+            self.relocation("reports/middle.md", row["path"], b"new evidence\n",
+                            source="c" * 40, target="d" * 40)]
+        migration = self.migration()
+        self.assertEqual(migration.validate(), [])
+        self.assertEqual(migration.path_aliases(), {
+            "reports/first.md": row["path"], "reports/middle.md": row["path"]})
+
+    def test_malformed_relocation_histories_are_rejected(self):
+        self.fixture({"baseline.md": b"old\n"})
+        row = self.addition("research/dynamics/final.md")
+        valid = [self.relocation("reports/old.md", row["path"], b"new evidence\n")]
+        for change in ("empty", "not-list", "missing-field", "unsafe", "self", "wrong-final",
+                       "bad-blob", "bad-commit", "same-commit", "negative-bytes", "bool-bytes", "mode",
+                       "numeric-blob", "numeric-source-commit", "numeric-target-commit"):
+            with self.subTest(change=change):
+                history = copy.deepcopy(valid)
+                step = history[0]
+                if change == "empty":
+                    history = []
+                elif change == "not-list":
+                    history = {"wrong": True}
+                elif change == "missing-field":
+                    del step["git_blob"]
+                elif change == "unsafe":
+                    step["old_path"] = "../escape"
+                elif change == "self":
+                    step["new_path"] = step["old_path"]
+                elif change == "wrong-final":
+                    step["new_path"] = "research/wrong.md"
+                elif change == "bad-blob":
+                    step["git_blob"] = "x" * 40
+                elif change == "bad-commit":
+                    step["target_commit"] = "short"
+                elif change.startswith("numeric-"):
+                    field = {"numeric-blob": "git_blob", "numeric-source-commit": "source_commit",
+                             "numeric-target-commit": "target_commit"}[change]
+                    step[field] = int("1" * 40)
+                elif change == "same-commit":
+                    step["target_commit"] = step["source_commit"]
+                elif change == "negative-bytes":
+                    step["bytes"] = -1
+                elif change == "bool-bytes":
+                    step["bytes"] = True
+                else:
+                    step["mode"] = "100755"
+                row["path_relocations"] = history
+                with self.assertRaises(ValueError):
+                    self.migration()
+
+    def test_disconnected_or_cyclic_history_is_not_a_path_alias(self):
+        self.fixture({"baseline.md": b"old\n"})
+        row = self.addition("research/final.md")
+        for old, new in (("reports/disconnected.md", row["path"]),
+                         ("reports/middle.md", "reports/first.md")):
+            with self.subTest(old=old, new=new):
+                row["path_relocations"] = [
+                    self.relocation("reports/first.md", "reports/middle.md", b"new evidence\n"),
+                    self.relocation(old, new, b"new evidence\n", "c" * 40, "d" * 40)]
+                with self.assertRaisesRegex(ValueError, "Disconnected|Cyclic"):
+                    self.migration()
+
+    def test_alias_cannot_steal_a_current_file_or_another_baseline_owner(self):
+        self.fixture({"untouched.md": b"old\n", "original.md": b"other\n"})
+        self.move("original.md", "research/existing.md")
+        row = self.addition("research/new.md")
+        for old in ("research/existing.md", "original.md"):
+            with self.subTest(old=old):
+                row["path_relocations"] = [self.relocation(old, row["path"], b"new evidence\n")]
+                with self.assertRaisesRegex(ValueError, "alias collides"):
+                    self.migration()
+        row["path_relocations"] = [self.relocation("untouched.md", row["path"], b"new evidence\n")]
+        migration = self.migration()
+        self.assertTrue(any("alias collides with a baseline owner" in e for e in migration.validate()))
+        with self.assertRaisesRegex(ValueError, "alias collides with a baseline owner"):
+            migration.read_before("untouched.md")
+
+    def test_one_historical_path_cannot_claim_two_destinations(self):
+        self.fixture({"baseline.md": b"old\n"})
+        for name in ("research/one.md", "research/two.md"):
+            row = self.addition(name)
+            row["path_relocations"] = [self.relocation("reports/one-old.md", name, b"new evidence\n")]
+        with self.assertRaisesRegex(ValueError, "Ambiguous historical path alias"):
+            self.migration()
+
+    def test_later_reviewed_content_edit_does_not_rewrite_relocation_history(self):
+        self.fixture({"old.md": b"old\n"})
+        row = self.move("old.md", "research/current.md", b"new\n",
+                        hunks=[{"offset": 0, "old": "old", "new": "new"}])
+        row["path_relocations"] = [self.relocation("reports/middle.md", row["new_path"])]
+        migration = self.migration()
+        self.assertEqual(migration.validate(), [])
+        self.assertEqual(migration.read_before("reports/middle.md"), b"old\n")
+        self.assertNotEqual(row["path_relocations"][0]["git_blob"], row["new_blob"])
+        (self.root / row["new_path"]).write_bytes(b"unreviewed\n")
+        self.assertTrue(migration.validate())
+
+    def test_a_retained_duplicate_at_a_historical_location_is_reported(self):
+        self.fixture({"baseline.md": b"old\n"})
+        row = self.addition("research/new.md")
+        row["path_relocations"] = [self.relocation("reports/old.md", row["path"], b"new evidence\n")]
+        path = self.root / "reports/old.md"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"new evidence\n")
+        self.assert_failure("Relocated source remains at its historical path")
+
+
+
 class EditAndPathTests(unittest.TestCase):
     def test_unicode_offsets_and_preexisting_destination_strings(self):
         before, after = "π old new old\n".encode(), "π new new subject/path\n".encode()

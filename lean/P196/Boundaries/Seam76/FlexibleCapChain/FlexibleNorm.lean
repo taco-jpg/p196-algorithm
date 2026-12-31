@@ -48,13 +48,16 @@ theorem low_norm (h b e v z l : Nat) (M : List Nat)
   simp only [Prod.fst, Prod.snd]
   rw [norm_append, htail]
 
-theorem high_norm (h b e v z r : Nat) (M : List Nat)
-    (hb : b ≤ 1) (he : e ≤ 8) (hv : v ≤ 8) (hzr : z + r < 10)
-    (hM : ∀ x ∈ M, x ≤ 18) :
-    norm 10 (word h b e v z M).reverse r =
+theorem high_norm (h b e v z r : Nat) (M : List Nat) :
+    (hb : b ≤ 1) →
+    (he : e ≤ 8) →
+    (hv : v ≤ 8) →
+    (hzr : z + r < 10) →
+    (hM : ∀ x ∈ M, x ≤ 18) →
+    (norm 10 (word h b e v z M).reverse r =
       ([z + r, v] ++ ((norm 10 M.reverse 0).1 ++
         [(10 * b + e + (norm 10 M.reverse 0).2) % 10, (h + b) % 10]),
-        (h + b) / 10) := by
+        (h + b) / 10)) := fun _hb he hv hzr hM => by
   have hzrdiv : (z + r) / 10 = 0 := by omega
   have hzrmod : (z + r) % 10 = z + r := by omega
   have hvdiv : v / 10 = 0 := by omega

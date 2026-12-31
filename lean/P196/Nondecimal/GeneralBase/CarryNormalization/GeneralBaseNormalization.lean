@@ -57,10 +57,13 @@ theorem normalSum_le_base (b low u v : Nat) (hlow : low ≤ b) :
   · omega
 
 /-- Normalization preserves an outgoing carry with the same incoming bit. -/
-theorem normalize_column (b low q c d : Nat)
-    (hb : 2 ≤ b) (hlow : low + 1 < b) (hc : c ≤ 1) (hd : d ≤ 1) :
-    carryStep b (normalSum b low (carryStep b q c) (carryStep b q d)) c =
-      carryStep b q c := by
+theorem normalize_column (b low q c d : Nat) :
+    (hb : 2 ≤ b) →
+    (hlow : low + 1 < b) →
+    (hc : c ≤ 1) →
+    (hd : d ≤ 1) →
+    (carryStep b (normalSum b low (carryStep b q c) (carryStep b q d)) c =
+      carryStep b q c) := fun _hb hlow hc hd => by
   unfold normalSum
   split
   · next heq =>

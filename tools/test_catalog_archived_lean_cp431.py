@@ -130,5 +130,22 @@ class CP431ArchiveTests(unittest.TestCase):
             self.load()
 
 
+
+    def test_specific_phase_routes_precede_the_general_source_progress_route(self):
+        root = "research/boundaries/terminal-carry/terminal-57-and-61/source-history/frozen-original/source-progress"
+        for old, new in (("root61_eleven_fifteen", "phase-sixty-one-eleven-fifteen"),
+                         ("root61_ten_peer", "phase-sixty-one-twelve-ten-review")):
+            with self.subTest(old=old):
+                original = archive.CP431_ROOT + "/" + old + "/REVIEW.json"
+                current = root + "/" + new + "/REVIEW.json"
+                self.assertEqual(archive.current_path(set(), original), current)
+                self.assertEqual(archive.current_path({original}, original), original)
+                self.assertEqual(archive.current_path({current}, original), current)
+                with self.assertRaisesRegex(ValueError, "ambiguous original/current archive path"):
+                    archive.current_path({original, current}, original)
+        self.assertEqual(archive.current_path(set(), archive.CP431_ROOT + "/CHECKPOINT.json"),
+                         root + "/CHECKPOINT.json")
+
+
 if __name__ == '__main__':
     unittest.main()

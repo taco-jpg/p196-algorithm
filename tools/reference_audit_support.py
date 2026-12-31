@@ -437,6 +437,7 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
         raise ValueError("Invalid physical migration: " + "; ".join(migration_errors))
     from source_coverage import document_moves
     moves = document_moves(ROOT, migration)
+    relocation_aliases = migration.path_aliases()
     former = {new: old for old, new in moves.items()}
     historical_sources = {
         row["new_path"]: old for old, row in migration.moves.items()
@@ -626,7 +627,8 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             # Clickable links and explicit archive contexts retain their existing rules.
             for candidate in normalized:
                 if candidate.is_relative_to(ROOT):
-                    current = moves.get(candidate.relative_to(ROOT).as_posix())
+                    prior_path = candidate.relative_to(ROOT).as_posix()
+                    current = moves.get(prior_path) or relocation_aliases.get(prior_path)
                     if current and ROOT / current in known_files:
                         existing = ROOT / current
                         row["historical_path"] = candidate.relative_to(ROOT).as_posix()

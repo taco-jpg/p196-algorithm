@@ -39,13 +39,13 @@ theorem leaf_162_10_1_0_0 (x : Nat → Int)
     (r3590 : Covered (0 + 1 * x 392 + 1 * x 3718 + (-10) * x 411 + 20 * x 393 + (-100) * x 412 + (-100) * x 3775 + 200 * x 394 + (-990) * x 3776 + (-1000) * x 413 + 2000 * x 395) [(0, 9)])
     (r3766 : Covered (0 + 1 * x 413 + (-10) * x 3887) [((-1), 8)])
     : False := by
-  have a503_mem : x 503 ∈ [5] := by simpa [a503]
-  have a4768_mem : x 4768 ∈ [1] := by simpa [a4768]
-  have a4769_mem : x 4769 ∈ [1] := by simpa [a4769]
-  have a485_mem : x 485 ∈ [10] := by simpa [a485]
-  have a4548_mem : x 4548 ∈ [1] := by simpa [a4548]
-  have a4218_mem : x 4218 ∈ [0] := by simpa [a4218]
-  have a3887_mem : x 3887 ∈ [0] := by simpa [a3887]
+  have a503_mem : x 503 ∈ [5] := by simp [a503]
+  have a4768_mem : x 4768 ∈ [1] := by simp [a4768]
+  have a4769_mem : x 4769 ∈ [1] := by simp [a4769]
+  have a485_mem : x 485 ∈ [10] := by simp [a485]
+  have a4548_mem : x 4548 ∈ [1] := by simp [a4548]
+  have a4218_mem : x 4218 ∈ [0] := by simp [a4218]
+  have a3887_mem : x 3887 ∈ [0] := by simp [a3887]
   have s12_v413_0 : Covered 0 [(0, 0)] := zero_covered
   have s12_v413_1 : Covered (0 + (-10) * x 3887) [(0, 0)] :=
     shift_sound (-10) (0) (x 3887) [(0, 0)] [0] [(0, 0)] (by decide +kernel) s12_v413_0 a3887_mem

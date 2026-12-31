@@ -36,9 +36,13 @@ theorem hull_valid (I J : Interval) (hI : I.Valid) (hJ : J.Valid) : (hull I J).V
   dsimp only [Interval.Valid, hull] at *
   omega
 
-theorem contains_hull (I J : Interval) (hI : I.Valid) (hJ : J.Valid)
-    (hIJ : ¬I.hi + 1 < J.lo) (hJI : ¬J.hi + 1 < I.lo) (x : Int) :
-    (hull I J).Contains x ↔ I.Contains x ∨ J.Contains x := by
+theorem contains_hull (I J : Interval) :
+    (hI : I.Valid) →
+    (hJ : J.Valid) →
+    (hIJ : ¬I.hi + 1 < J.lo) →
+    (hJI : ¬J.hi + 1 < I.lo) →
+    (x : Int) →
+    ((hull I J).Contains x ↔ I.Contains x ∨ J.Contains x) := fun _hI _hJ hIJ hJI x => by
   dsimp only [Interval.Contains, Interval.Valid, hull] at *
   omega
 

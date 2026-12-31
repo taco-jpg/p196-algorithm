@@ -105,10 +105,15 @@ theorem productive_length : productive.length = 11 := by
 
 /-- Every position in a closed walk from the initial state belongs to the
 productive catalogue. The index range includes both boundary positions. -/
-theorem closed_walk_mem_productive {L : Nat} (f : Nat → State)
-    (hL : 1 ≤ L) (hfirst : f 1 = initial) (hlast : f L = initial)
-    (hstep : ∀ i, 1 ≤ i → i < L → Edge (f i) (f (i + 1)))
-    {i : Nat} (hi : 1 ≤ i) (hiL : i ≤ L) : f i ∈ productive := by
+theorem closed_walk_mem_productive {L : Nat} (f : Nat → State) :
+    (hL : 1 ≤ L) →
+    (hfirst : f 1 = initial) →
+    (hlast : f L = initial) →
+    (hstep : ∀ i, 1 ≤ i → i < L → Edge (f i) (f (i + 1))) →
+    {i : Nat} →
+    (hi : 1 ≤ i) →
+    (hiL : i ≤ L) →
+    (f i ∈ productive) := fun _hL hfirst hlast hstep {i} hi hiL => by
   have hreach : ∀ j, 1 ≤ j → j ≤ L → f j ∈ reachable := by
     intro j
     induction j with

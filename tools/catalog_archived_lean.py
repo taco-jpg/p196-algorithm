@@ -20,6 +20,8 @@ ARCHIVE_ROOTS = {
     "research/checkpoints/earlier100-u18-f5-607": "research/orbit196/nongrowth-windows/history-100-upper-eighteen-five-edge/source-history/frozen-original",
     "research/checkpoints/manager529-k3-mandatory-fields": "research/orbit196/nongrowth-windows/earlier-history-profiles/source-history/frozen-original/k3-mandatory-fields",
     "research/checkpoints/manager529-terminal-tail-head": "research/orbit196/nongrowth-windows/earlier-history-profiles/source-history/frozen-original/terminal-tail-head",
+    "research/checkpoints/494839-source-progress-cp431/root61_eleven_fifteen": "research/boundaries/terminal-carry/terminal-57-and-61/source-history/frozen-original/source-progress/phase-sixty-one-eleven-fifteen",
+    "research/checkpoints/494839-source-progress-cp431/root61_ten_peer": "research/boundaries/terminal-carry/terminal-57-and-61/source-history/frozen-original/source-progress/phase-sixty-one-twelve-ten-review",
     "research/checkpoints/494839-source-progress-cp431": "research/boundaries/terminal-carry/terminal-57-and-61/source-history/frozen-original/source-progress",
     "research/checkpoints/494839-source-progress-cp432/frontier17_seventh": "research/boundaries/terminal-carry/terminal-57-and-61/fourth-column-seventeen/seventh-column-bounds",
     "research/checkpoints/494839-source-progress-cp432/frontier43_additional": "research/boundaries/terminal-carry/source-repairs/closed-frontier-followups",

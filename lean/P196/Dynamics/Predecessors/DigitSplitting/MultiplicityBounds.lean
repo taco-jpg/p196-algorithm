@@ -24,7 +24,7 @@ theorem pairCount_inner_le (s : Nat) : pairCount false s ≤ 10 := by
 
 theorem pairCount_outer_le (s : Nat) : pairCount true s ≤ 9 := by
   by_cases h9 : s ≤ 9
-  · simpa [pairCount, h9] using h9
+  · simp [pairCount, h9]
   · by_cases h18 : s ≤ 18
     · simp only [pairCount, if_neg h9, if_pos h18]
       omega

@@ -106,11 +106,15 @@ theorem periodic_eighteen_band_left_eq (B H H' : Word)
       (periodicWord B H [18,18,18,18] k).length 18 a b)
     (hr' : RunAncestry.MaximalRun
       (fun j => ((periodicWord B H' [18,18,18,18] k')[j]?).getD 0)
-      (periodicWord B H' [18,18,18,18] k').length 18 a' b')
-    (hBi : B.length ≤ i) (hik : i < B.length+4*k)
-    (hik' : i < B.length+4*k')
-    (hai : a ≤ i) (hib : i < b) (hai' : a' ≤ i) (hib' : i < b') :
-    a = a' := by
+      (periodicWord B H' [18,18,18,18] k').length 18 a' b') :
+    (hBi : B.length ≤ i) →
+    (hik : i < B.length+4*k) →
+    (hik' : i < B.length+4*k') →
+    (hai : a ≤ i) →
+    (hib : i < b) →
+    (hai' : a' ≤ i) →
+    (hib' : i < b') →
+    (a = a') := fun _hBi hik hik' hai hib hai' hib' => by
   have hprefix : ∀ j, j ≤ i →
       ((periodicWord B H [18,18,18,18] k)[j]?).getD 0 =
       ((periodicWord B H' [18,18,18,18] k')[j]?).getD 0 := by

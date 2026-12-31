@@ -555,6 +555,7 @@ theorem reverse_getLastD_eq_head (l tail : List Nat) (d0 : Nat)
       simp only [List.cons_append, List.getElem_cons_zero, List.reverse_cons]
       exact (getLastD_append_singleton xs.reverse x d0).symm
 
+set_option maxHeartbeats 800000 in
 /-- Exact fold-aligned one-step evolution when `pos + len = (digits b N).length / 2`. -/
 theorem local_fold_step (b N pos len : Nat) (hb : 2 ≤ b) (hN : 0 < N)
     (hpos : 1 ≤ pos) (hfold : pos + len = (digits b N).length / 2) :

@@ -1,4 +1,4 @@
-> **Maintained English reading copy.** The [preserved original](exception26.md) remains unchanged. Links and runnable locations below use the canonical subject layout. Verification and source-byte claims belong only to their recorded historical source/module identities; verification of the renamed modules remains pending.
+> **English reading copy.** The [preserved original](exception26.md) remains unchanged. Links and runnable locations below use the canonical subject layout. Verification and source-byte claims belong only to their recorded historical source/module identities; verification of the renamed modules remains pending.
 
 # Phase-26 defect: short physical contradiction
 

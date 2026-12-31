@@ -20,8 +20,9 @@ def DescendingCarry (w : List Int) (d : Nat → Int) : Prop :=
   (∀ j, j < 48 → d j = 0 ∨ d j = 1) ∧
   ∀ j, j < 48 → d ((j + 47) % 48) = if w.getD j 0 + d j ≥ 10 then 1 else 0
 
-theorem previous_index (j : Nat) (hj : j < 48) :
-    (((j : Int) - 1) % 48).toNat = (j + 47) % 48 := by
+theorem previous_index (j : Nat) :
+    (hj : j < 48) →
+    ((((j : Int) - 1) % 48).toNat = (j + 47) % 48) := fun _hj => by
   omega
 
 theorem rec2_descending (t : Nat) (ht : t < 8) :

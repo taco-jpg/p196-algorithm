@@ -252,6 +252,85 @@ class CatalogDocumentationLanguageTests(unittest.TestCase):
         self.assertEqual(observations[0], observations[1])
 
 
+    def test_trailing_blank_lines_preserve_catalog_evidence_coordinates(self):
+        base = ('# Scope \u548c limits\n\nLabel: UNDECIDED.\n\n'
+                'Theorem: finite scope \u548c remaining obligations.\n'
+                'Historical failure \u548c no proof claim.')
+        for ending in ('', '\n', '\n\n', '\n\n\n\n'):
+            with self.subTest(ending=repr(ending)):
+                original = base + ending
+                path, companion, raw = self.frozen_document(original)
+                files, sources = self.records(catalog.inventory())
+                record = sources[path]
+                self.assertEqual(record['source_sha256'], hashlib.sha256(raw).hexdigest())
+                self.assertEqual(record['text_source_sha256'], files[companion]['sha256'])
+                self.assertFalse(record['complete_document_formalization_asserted'])
+                self.assertEqual((self.root / path).read_bytes(), raw)
+                display = (self.root / companion).read_text().splitlines()
+                for key, line_key in (
+                    ('scope_and_open_passages', 'line'),
+                    ('failure_and_correction_passages', 'line'),
+                    ('label_evidence', 'line_in_original_body'),
+                    ('claim_headings', 'line_in_original_body'),
+                ):
+                    self.assertTrue(record[key], key)
+                    for row in record[key]:
+                        expected = original.splitlines()[row[line_key] - 1].strip().replace('\u548c', 'and')
+                        self.assertEqual(row['text'], expected)
+                        self.assertEqual(row['text_source_line'], row[line_key] + 2)
+                        self.assertEqual(display[row['text_source_line'] - 1].strip(), expected)
+
+    def test_trailing_blank_line_difference_is_still_rejected(self):
+        _, companion, _ = self.frozen_document('# Scope \u548c limits\n\n')
+        target = self.root / companion
+        target.write_text(target.read_text().rstrip('\n') + '\n')
+        with self.assertRaisesRegex(ValueError, 'preserve source body line correspondence'):
+            catalog.inventory()
+
+    def test_coverage_banner_and_final_blank_keep_both_numbering_contracts(self):
+        annotation = ('<!-- organization:coverage start -->\n'
+                      'Generated coverage annotation.\n'
+                      '<!-- organization:coverage end -->\n\n')
+        claim = 'Theorem: scope \u548c remaining obligation.'
+        original = annotation + '# Scope\n\n' + claim + '\n\n'
+        companion = ('> **English reading copy.** Historical source retained.\n\n'
+                     + original.replace('\u548c', 'and'))
+        record = {
+            'path': 'reports/Frozen.md', 'status': 'UNDECIDED',
+            'source_sha256': hashlib.sha256(original.encode()).hexdigest(),
+            'claim_headings': [{'line_in_original_body': 3, 'text': claim}],
+            'scope_and_open_passages': [{'line': 7, 'text': claim}],
+        }
+        old_identity = record['source_sha256']
+        catalog.readable_source_fields(
+            record, original, companion, 'reports/Frozen.en.md',
+            hashlib.sha256(companion.encode()).hexdigest())
+        self.assertEqual(record['status'], 'UNDECIDED')
+        self.assertEqual(record['source_sha256'], old_identity)
+        for key, line_key, original_line in (
+            ('claim_headings', 'line_in_original_body', 3),
+            ('scope_and_open_passages', 'line', 7),
+        ):
+            row = record[key][0]
+            self.assertEqual(row[line_key], original_line)
+            self.assertEqual(row['text_source_line'], 9)
+            self.assertEqual(companion.splitlines()[8], row['text'])
+            self.assertEqual(row['text'], claim.replace('\u548c', 'and'))
+
+    def test_empty_reading_body_retains_identity_and_status(self):
+        companion = '> **English reading copy.** Empty preserved source.\n\n'
+        record = {'path': 'reports/Empty.md', 'status': 'UNDECIDED',
+                  'source_sha256': hashlib.sha256(b'').hexdigest()}
+        identity = record.copy()
+        catalog.readable_source_fields(
+            record, '', companion, 'reports/Empty.en.md',
+            hashlib.sha256(companion.encode()).hexdigest())
+        for key, value in identity.items():
+            self.assertEqual(record[key], value)
+        self.assertEqual(record['title'], 'Empty')
+
+
+
 
 if __name__ == '__main__':
     unittest.main()

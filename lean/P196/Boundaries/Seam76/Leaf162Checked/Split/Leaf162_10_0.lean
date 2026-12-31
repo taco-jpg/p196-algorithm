@@ -73,11 +73,11 @@ theorem leaf_162_10_0 (x : Nat → Int)
     (r16998 : Covered (0 + 1 * x 520 + (-2) * x 502 + 10 * x 521 + 10 * x 4438 + (-20) * x 503) [(0, 1)])
     (r17219 : Covered (0 + 1 * x 557 + (-2) * x 539) [(0, 1)])
     : False := by
-  have a503_mem : x 503 ∈ [5] := by simpa [a503]
-  have a4768_mem : x 4768 ∈ [1] := by simpa [a4768]
-  have a4769_mem : x 4769 ∈ [1] := by simpa [a4769]
-  have a485_mem : x 485 ∈ [10] := by simpa [a485]
-  have a4548_mem : x 4548 ∈ [0] := by simpa [a4548]
+  have a503_mem : x 503 ∈ [5] := by simp [a503]
+  have a4768_mem : x 4768 ∈ [1] := by simp [a4768]
+  have a4769_mem : x 4769 ∈ [1] := by simp [a4769]
+  have a485_mem : x 485 ∈ [10] := by simp [a485]
+  have a4548_mem : x 4548 ∈ [0] := by simp [a4548]
   have s0_v466_0 : Covered 0 [(0, 0)] := zero_covered
   have s0_v466_1 : Covered (0 + 1 * x 464) [(0, 18)] :=
     shift_sound 1 (0) (x 464) [(0, 0)] [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] [(0, 18)] (by decide +kernel) s0_v466_0 d464

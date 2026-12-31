@@ -85,7 +85,7 @@ theorem quotient_path_nines_small_centers_no_return (B H w : Nat → Word) (N : 
   obtain ⟨hne, i, hi, hdrop⟩ :=
     quotient_return_nines_center_excursion B H w N hp hv hw0 hN hreturn
   have hpositive : 0 < (H (i+1)).length :=
-    List.length_pos.mpr (hne (i+1) (by omega))
+    List.length_pos_iff.mpr (hne (i+1) (by omega))
   have hbound := hsmall i hi
   omega
 

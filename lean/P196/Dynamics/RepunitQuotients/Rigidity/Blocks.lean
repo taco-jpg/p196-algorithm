@@ -39,8 +39,12 @@ theorem actual_second_balance (h δ z u P C : Nat)
     omega
   omega
 
-theorem modulus_complement (H Z c : Nat) (hH : 0 < H) (hc0 : 0 < c) (hcH : c < H)
-    (he : (Z + c) % H = 0) : Z % H = H - c := by
+theorem modulus_complement (H Z c : Nat) :
+    (hH : 0 < H) →
+    (hc0 : 0 < c) →
+    (hcH : c < H) →
+    (he : (Z + c) % H = 0) →
+    (Z % H = H - c) := fun _hH hc0 hcH he => by
   have hs := Nat.mod_add_mod_eq (a := Z) (b := c) (c := H)
   rw [he, Nat.mod_eq_of_lt hcH, Nat.zero_add] at hs
   split at hs <;> omega

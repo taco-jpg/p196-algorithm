@@ -9,8 +9,12 @@ selection theorem: a proper positive divisor is at most half the dividend.
 namespace Agent111.ExactLengthResidues
 
 /-- A positive proper divisor is at most half its positive dividend. -/
-theorem twice_le_of_proper_dvd (u N : Nat) (hu : 0 < u)
-    (hN : 0 < N) (hd : u ∣ N) (hne : u ≠ N) : 2 * u ≤ N := by
+theorem twice_le_of_proper_dvd (u N : Nat) :
+    (hu : 0 < u) →
+    (hN : 0 < N) →
+    (hd : u ∣ N) →
+    (hne : u ≠ N) →
+    (2 * u ≤ N) := fun _hu hN hd hne => by
   obtain ⟨v, hv⟩ := hd
   have hv0 : 0 < v := by
     by_cases h : v = 0

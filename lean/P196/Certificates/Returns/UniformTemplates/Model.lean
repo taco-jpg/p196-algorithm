@@ -8,7 +8,7 @@ namespace PaperUniformTemplates
 
 def sumN : {d : Nat} → (Fin d → Nat) → Nat
   | 0,_ => 0
-  | d+1,f => f 0+sumN (fun i=>f i.succ)
+  | _d+1,f => f 0+sumN (fun i=>f i.succ)
 
 theorem sumN_add {d : Nat} (f g : Fin d → Nat) :
     sumN (fun i=>f i+g i)=sumN f+sumN g := by

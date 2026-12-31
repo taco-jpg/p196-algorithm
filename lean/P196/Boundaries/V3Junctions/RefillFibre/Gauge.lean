@@ -134,7 +134,7 @@ private theorem small_head_quot (a : Nat) (ha : a≤7) : (a+1)/10=0 := by omega
 private theorem inverse_head (x c d e a : Nat) (hx : x≤18) (hc : c≤1)
     (hd : d≤1) (he : e=1-d) (hdx : d=(x+c)/10) (ha : a≤7)
     (hout : (x+e)%10+9*(1-d)=a+10) : x=a ∧ d=0 ∧ e=1 := by omega
-private theorem inverse_first (a x d : Nat) (ha : a≤7) (hx : x≤18) (hd : d≤1)
+private theorem inverse_first (a x d : Nat) (_ha : a≤7) (hx : x≤18) (hd : d≤1)
     (h : x%10+(a+(x+d)/10)%10=a+1) : x=1+9*((x+d)/10) := by omega
 private theorem inverse_next (s u k x d : Nat)
     (hs1 : 1≤s) (hs8 : s≤8) (hu1 : 1≤u) (hu8 : u≤8)

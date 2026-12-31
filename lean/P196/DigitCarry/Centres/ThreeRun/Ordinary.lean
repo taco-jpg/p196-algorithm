@@ -92,9 +92,12 @@ theorem orbit_width_from (n : Nat) (hn : 0<n) (t₀ t : Nat) (ht : t₀≤t) :
   rw [← LychrelCertificates.orbit_add,show t₀+(t-t₀)=t by omega] at hs
   exact hs
 
-theorem orbit_three_window (n : Nat) (hn : 0<n) (hp : IsLychrel n)
-    (t : Nat) (hwidth : 5≤decimalLength (orbit n t)) :
-    ∃ j, j<3 ∧ 5≤profileRuns (orbit n (t+j)) := by
+theorem orbit_three_window (n : Nat) :
+    (hn : 0<n) →
+    (hp : IsLychrel n) →
+    (t : Nat) →
+    (hwidth : 5≤decimalLength (orbit n t)) →
+    (∃ j, j<3 ∧ 5≤profileRuns (orbit n (t+j))) := fun _hn hp t hwidth => by
   have h1 : ¬ Palindrome (step (orbit n t)) := hp (t+1)
   have h2 : ¬ Palindrome (step (step (orbit n t))) := hp (t+2)
   rcases ordinary_three_window (orbit n t) hwidth h1 h2 with h | h | h

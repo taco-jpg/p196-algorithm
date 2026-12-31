@@ -211,8 +211,9 @@ theorem source_value_normalized (g : Nat) (hg : 2 ≤ g) :
   simp only [Nat.zero_mul, Nat.add_zero] at hv
   exact hv.symm.trans (value_congr _ _ _ (fun i _ => actual_output g i hg))
 
-theorem normalized_leading (g : Nat) (hg : 2 ≤ g) :
-    normalized g (width g - 1) = 2 := by
+theorem normalized_leading (g : Nat) :
+    (hg : 2 ≤ g) →
+    (normalized g (width g - 1) = 2) := fun _hg => by
   simp (disch := omega) [normalized, width]
 
 /-- Every ordinary decimal realization has these exact canonical next digits. -/

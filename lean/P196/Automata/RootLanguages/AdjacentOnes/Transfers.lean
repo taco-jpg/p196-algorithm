@@ -19,7 +19,7 @@ def fourthInputs (a b : Bool) : List Port :=
 def rootLoop (tr : Trace) : Prop :=
   ∃ u : Bool, tr.coefficients=[9,10,1,2,4] ∧
     tr.carries=[true,u,false,false,true] ∧ tr.ports=secondInputs u
-instance (tr : Trace) : Decidable (rootLoop tr) := inferInstanceAs (Decidable (∃ u : Bool, _))
+instance (tr : Trace) : Decidable (rootLoop tr) := inferInstanceAs (Decidable (∃ _u : Bool, _))
 
 private theorem root_table : (allPaths G rootInputs).all (fun tr =>
     decide (tr.start=9 ∧ (tr.stop=9 → rootLoop tr)))=true := by
@@ -34,7 +34,7 @@ def secondLoop (tr : Trace) : Prop :=
   ∃ a b : Bool, tr.coefficients=[13,3,4,8,16] ∧
     tr.carries=[a,b,false,false,true] ∧ tr.ports=thirdInputs a b
 instance (tr : Trace) : Decidable (secondLoop tr) :=
-  inferInstanceAs (Decidable (∃ a b : Bool, _))
+  inferInstanceAs (Decidable (∃ _a _b : Bool, _))
 
 private theorem second_table : ∀ u : Bool, (allPaths G (secondInputs u)).all (fun tr =>
     decide (u=false ∧ rankSecond tr.stop ≤ rankSecond tr.start ∧
@@ -51,7 +51,7 @@ def thirdLoop (tr : Trace) : Prop :=
   ∃ a b : Bool, tr.coefficients=[15,10,4,8,17] ∧
     tr.carries=[a,b,false,true,false] ∧ tr.ports=fourthInputs a b
 instance (tr : Trace) : Decidable (thirdLoop tr) :=
-  inferInstanceAs (Decidable (∃ a b : Bool, _))
+  inferInstanceAs (Decidable (∃ _a _b : Bool, _))
 
 private theorem third_table : ∀ a b : Bool, (allPaths G (thirdInputs a b)).all (fun tr =>
     decide (rankThird tr.stop ≤ rankThird tr.start ∧

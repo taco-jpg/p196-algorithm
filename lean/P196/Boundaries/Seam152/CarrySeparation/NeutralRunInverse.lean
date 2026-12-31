@@ -46,7 +46,10 @@ def tile (s : Nat) : Nat := if s=1 ∨ s=2 then 14 else 4
 
 def canHold (s : Nat) : Prop := s=1 ∨ s=3
 
-theorem state_bound (l h : Nat) (hl : l≤1) (hh : h≤1) : state l h < 4 := by
+theorem state_bound (l h : Nat) :
+    (hl : l≤1) →
+    (hh : h≤1) →
+    (state l h < 4) := fun _hl hh => by
   unfold state; split <;> omega
 
 theorem state_injective (l h l' h' : Nat) (hl : l≤1) (hh : h≤1)
@@ -70,11 +73,16 @@ theorem neutral_cell (x l h : Nat) (hx : x≤18) (hl : l≤1) (hh : h≤1) :
 
 -- For arbitrary outputs, non-neutral columns have only one predecessor
 -- coefficient and one next pair of carries when both left ports are fixed.
-theorem nonnine_cell_unique (x y l h j : Nat) (hx : x≤18) (hy : y≤18)
-    (hl : l≤1) (hh : h≤1) (hj : j≤1)
-    (hout : (x+h)/10 = (y+j)/10)
-    (hd : (x+l)%10+(x+h)%10 = (y+l)%10+(y+j)%10)
-    (hn : (x+l)%10+(x+h)%10 ≠ 9) : x=y ∧ h=j := by
+theorem nonnine_cell_unique (x y l h j : Nat) :
+    (hx : x≤18) →
+    (hy : y≤18) →
+    (hl : l≤1) →
+    (hh : h≤1) →
+    (hj : j≤1) →
+    (hout : (x+h)/10 = (y+j)/10) →
+    (hd : (x+l)%10+(x+h)%10 = (y+l)%10+(y+j)%10) →
+    (hn : (x+l)%10+(x+h)%10 ≠ 9) →
+    (x=y ∧ h=j) := fun _hx _hy hl hh hj hout hd hn => by
   omega
 
 -- A completely symbolic grammar: only actual neutral holds or a four-state

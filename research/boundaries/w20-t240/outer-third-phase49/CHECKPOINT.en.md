@@ -1,4 +1,4 @@
-> **Maintained English reading copy.** The [preserved original](CHECKPOINT.md) remains unchanged. Links and runnable locations below use the canonical subject layout. Verification and source-byte claims belong only to their recorded historical source/module identities; verification of the renamed modules remains pending.
+> **English reading copy.** The [preserved original](CHECKPOINT.md) remains unchanged. Links and runnable locations below use the canonical subject layout. Verification and source-byte claims belong only to their recorded historical source/module identities; verification of the renamed modules remains pending.
 
 # Eight-edge phase49 residual obstruction
 
@@ -23,19 +23,7 @@ The historical source[10,6,2,w,v],w/v in0..18, at actual start49/129/209 used th
 
 Its unique-prefix counts361,685,253,489,261,513,355,272,0, with6378 candidate transitions per offset, remain computational metadata. The original finite source and failed gate51570255011 log remain intact. This failed width>=5 certificate is superseded by the accepted three-cell source in three-cell/; no acceptance is retroactively assigned to the older file.
 
-Reproduce the saved historical pure diagnostic from the repository root with the following command. It loads only the retained script and input, compares the result with the saved diagnostic, and writes no repository file:
-
-```sh
-node - <<'JS'
-const assert = require('node:assert/strict');
-const base = './research/boundaries/w20-t240/outer-third-phase49/';
-const result = require(base + 'inspect-five-prefix.js')(require(base + 'source-leftRows.json'));
-assert.deepStrictEqual(result, require(base + 'diagnostic-result.json'));
-console.log(JSON.stringify(result, null, 2));
-JS
-```
-
-This repaired command has not been executed during the reference repair. The separate three-cell diagnostic found counts1,2,2,4,3,6,6,5,0 with58 transitions per offset. Neither diagnostic was rerun during publication.
+Reproduce the saved historical pure diagnostic from the repository root with [the retained reproduction script](reproduce-five-cell-diagnostic.sh), invoked as `sh research/boundaries/w20-t240/outer-third-phase49/reproduce-five-cell-diagnostic.sh`. It loads only the retained script and input, compares the result with the saved diagnostic, and writes no repository file: This repaired command has not been executed during the reference repair. The separate three-cell diagnostic found counts1,2,2,4,3,6,6,5,0 with58 transitions per offset. Neither diagnostic was rerun during publication.
 
 ## Scope and continuation
 

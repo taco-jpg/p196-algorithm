@@ -93,5 +93,57 @@ class MigratedReferenceTests(unittest.TestCase):
             self.assertEqual(result["errors"][0]["source"], "README.md")
 
 
+
+    def add_relocated_public_document(self, root, document):
+        current, prior = "reports/dynamics/new-result.md", "reports/Agent84Result.md"
+        body = b"# Scoped result\n\nConditional source only.\n"
+        path = root / current
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+        document["new_files"] = [{"path": current, "blob": git_blob(body), "mode": "100644",
+            "reason": "Exact public addition with a recorded literal relocation.",
+            "path_relocations": [{"old_path": prior, "new_path": current,
+                "source_commit": "a" * 40, "target_commit": "b" * 40,
+                "mode": "100644", "bytes": len(body), "git_blob": git_blob(body)}]}]
+        (root / "docs/history/physical_migration.json").write_text(json.dumps(document))
+        return prior, current
+
+    def test_literal_prior_public_path_resolves_with_explicit_historical_location(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, _, _, document = self.fixture(directory)
+            prior, current = self.add_relocated_public_document(root, document)
+            (root / "README.md").write_text(f"Prior source location: \u0060{prior}\u0060.\n")
+            result = check_references.check(root)
+            self.assertEqual(result["errors"], [])
+            rows = [r for r in result["references"] if r["source"] == "README.md"]
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["kind"], "source-path")
+            self.assertEqual(rows[0]["resolved"], current)
+            self.assertEqual(rows[0]["historical_path"], prior)
+
+    def test_relocation_alias_does_not_make_removed_clickable_links_work(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, _, _, document = self.fixture(directory)
+            prior, current = self.add_relocated_public_document(root, document)
+            for target in (prior, "https://github.com/taco-jpg/p196-algorithm/blob/main/" + prior):
+                with self.subTest(target=target):
+                    (root / "README.md").write_text(f"[Old location]({target})\n")
+                    result = check_references.check(root)
+                    errors = [r for r in result["errors"] if r["source"] == "README.md"]
+                    self.assertEqual(len(errors), 1)
+                    self.assertEqual(errors[0]["status"], "missing-path")
+            (root / "README.md").write_text(f"[Current location]({current})\n")
+            self.assertEqual(check_references.check(root)["errors"], [])
+
+    def test_tampered_public_addition_is_rejected_before_historical_aliasing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, _, _, document = self.fixture(directory)
+            prior, current = self.add_relocated_public_document(root, document)
+            (root / "README.md").write_text(f"Prior source location: \u0060{prior}\u0060.\n")
+            (root / current).write_text("Unreviewed stronger theorem\n")
+            with self.assertRaisesRegex(ValueError, "Invalid physical migration"):
+                check_references.check(root)
+
+
 if __name__ == "__main__":
     unittest.main()

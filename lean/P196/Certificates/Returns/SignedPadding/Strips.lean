@@ -5,7 +5,7 @@ interface letters give a unique simultaneous two-sided decomposition. -/
 
 namespace PaperSignedPadding
 
-variable {α : Type u} [DecidableEq α]
+variable {α : Type u} [instDecidableEq : DecidableEq α]
 
 def PrefixReduced (c : α) (W : List α) : Prop := W.head? ≠ some c
 
@@ -33,7 +33,7 @@ theorem prefix_reduced (c : α) (W : List α) :
   | cons a W ih =>
       by_cases h : a=c
       · simpa [prefixStrip,h] using ih
-      · simpa [prefixStrip,h,PrefixReduced] using h
+      · simp [prefixStrip,h,PrefixReduced]
 
 theorem prefix_of_reduced (c : α) (W : List α) (h : PrefixReduced c W) :
     prefixStrip c W=(0,W) := by
@@ -56,12 +56,14 @@ theorem prefix_unique (c : α) (n : Nat) (W : List α) (h : PrefixReduced c W) :
   rw [prefix_padding,prefix_of_reduced c W h]
   simp
 
+include instDecidableEq in
 theorem prefix_reduced_left (c : α) (U V : List α)
     (h : PrefixReduced c (U++V)) : PrefixReduced c U := by
   cases U with
   | nil => simp [PrefixReduced]
   | cons a U => simpa [PrefixReduced] using h
 
+include instDecidableEq in
 theorem prefix_reduced_right_padding (c d : α) (n : Nat) (W : List α)
     (hne : c≠d) (h : PrefixReduced c W) : PrefixReduced c (W++List.replicate n d) := by
   cases W with

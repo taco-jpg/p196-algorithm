@@ -22,8 +22,8 @@ theorem leaf_88 (x : Nat → Int)
     (r5254 : Covered (0 + 1 * x 573 + 1 * x 4822 + (-10) * x 592 + 20 * x 556 + 20 * x 4713 + (-100) * x 593 + (-100) * x 4879 + (-200) * x 4768 + 220 * x 557 + (-1980) * x 4769) [((-200), (-191))])
     (r5257 : Covered (0 + (-1) * x 556 + (-1) * x 557 + 1 * x 592 + (-1) * x 4713 + (-1) * x 4769 + 10 * x 4714 + 10 * x 4768 + 10 * x 4879) [(0, 9)])
     : False := by
-  have a556_mem : x 556 ∈ [5] := by simpa [a556]
-  have a4769_mem : x 4769 ∈ [0] := by simpa [a4769]
+  have a556_mem : x 556 ∈ [5] := by simp [a556]
+  have a4769_mem : x 4769 ∈ [0] := by simp [a4769]
   have s2_v4768_0 : Covered 0 [(0, 0)] := zero_covered
   have s2_v4768_1 : Covered (0 + 1 * x 556) [(5, 5)] :=
     shift_sound 1 (0) (x 556) [(0, 0)] [5] [(5, 5)] (by decide +kernel) s2_v4768_0 a556_mem

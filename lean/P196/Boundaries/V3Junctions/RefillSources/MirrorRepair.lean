@@ -59,7 +59,7 @@ theorem phase11_zero_trim_not_refill (J A : List Nat) (q a : Nat)
   rw [odd_raw 11 J (by decide) hJ, hp] at h
   have hz := congrArg (fun L : List Nat => L.reverse.take 1) h
   have hc : ([4] : List Nat) = [13] := by
-    simpa [word, nineRefillSource, nineEntrySource, List.reverse_append] using hz
+    simp [word, nineRefillSource, nineEntrySource, List.reverse_append] at hz
   have hn := (List.cons.inj hc).1
   omega
 

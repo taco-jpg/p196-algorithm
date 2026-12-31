@@ -1,20 +1,4 @@
-# Complete English reading of a frozen research document
-
-Original repository path: research/checkpoints/494839-q15-low13sixth-source/HANDOFF.md
-
-Canonical frozen document: research/boundaries/terminal-carry/phase-two/eleven-ports/nine/low-eight/fifteen/low-thirteen-sixth/source-history/conditional-profile/HANDOFF.md
-
-Exact original Git blob: 8282231f71243b2f6f272cc32093fd86db35f8f0
-
-Exact original bytes: 3398
-
-Exact original SHA-256: ec67e7bf4c996ddf646e9500ae255ac68df68399241f19c833307ff01e65b332
-
-Current status at original commit 9040bbe3926c830e75d3307cfe91745355eb9f17: Source-reviewed mathematical material; no new Lean execution or formal acceptance is inferred. Conditional profile hypotheses remain literal. P196 is unresolved. Outside frozen Original58. Conditional fibers force actual13 sixth in[9,10,11]; all60 old witnesses and five surviving branches remain.
-
-This is a complete reading copy, including every line of the original document. The 8 non-English conjunction occurrences are rendered as "and"; spacing is supplied where needed. The frozen original is unchanged. Embedded source identities, manifests, API framing and historical claims refer to the original artifacts, not this translated reading copy. This copy is explanatory documentation and is not an executable source, a reconstructed verification result, or an input accepted by the original producer.
-
-## Complete reading
+> **English reading copy.** Complete English reading of a frozen research document Original repository path: research/checkpoints/494839-q15-low13sixth-source/HANDOFF.md Canonical frozen document: research/boundaries/terminal-carry/phase-two/eleven-ports/nine/low-eight/fifteen/low-thirteen-sixth/source-history/conditional-profile/HANDOFF.md Exact original Git blob: 8282231f71243b2f6f272cc32093fd86db35f8f0 Exact original bytes: 3398 Exact original SHA-256: ec67e7bf4c996ddf646e9500ae255ac68df68399241f19c833307ff01e65b332 Current status at original commit 9040bbe3926c830e75d3307cfe91745355eb9f17: Source-reviewed mathematical material; no new Lean execution or formal acceptance is inferred. Conditional profile hypotheses remain literal. P196 is unresolved. Outside frozen Original58. Conditional fibers force actual13 sixth in[9,10,11]; all60 old witnesses and five surviving branches remain. This is a complete reading copy, including every line of the original document. The 8 non-English conjunction occurrences are rendered as "and"; spacing is supplied where needed. The frozen original is unchanged. Embedded source identities, manifests, API framing and historical claims refer to the original artifacts, not this translated reading copy. This copy is explanatory documentation and is not an executable source, a reconstructed verification result, or an input accepted by the original producer. Complete reading
 
 # P9 / q15 conditional phase13 sixth-column refinement
 

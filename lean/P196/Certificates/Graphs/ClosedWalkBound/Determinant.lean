@@ -35,7 +35,7 @@ theorem determinant_expansion_bound (A : Nat → Nat → Int) (is js : List Nat)
     (determinant A is js).natAbs ≤ factorial is.length * M^is.length := by
   induction is generalizing js with
   | nil =>
-    have hj : js=[] := List.length_eq_zero.mp hlen.symm
+    have hj : js=[] := List.length_eq_zero_iff.mp hlen.symm
     subst js
     simp [determinant,det,factorial]
   | cons i is ih =>

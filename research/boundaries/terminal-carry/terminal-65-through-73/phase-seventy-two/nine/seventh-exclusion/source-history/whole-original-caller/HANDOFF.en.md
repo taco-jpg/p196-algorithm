@@ -1,6 +1,4 @@
-# English companion: phase72 seventh-nine exclusion
-
-This is a complete English reading copy of [the preserved historical handoff](HANDOFF.md). Its exact original source remains unchanged. The original handoff records source-only, uncompiled work at its own cut. At the fixed original snapshot `1120232008ddb863b0d3d71ef9725ffcbda1b635`, the later Native60 selection remains unactivated; closed source-peer reviews do not supply native acceptance. P196 remains unresolved.
+> **English reading copy.** English companion: phase72 seventh-nine exclusion This is a complete English reading copy of [the preserved historical handoff](HANDOFF.md). Its exact original source remains unchanged. The original handoff records source-only, uncompiled work at its own cut. At the fixed original snapshot `1120232008ddb863b0d3d71ef9725ffcbda1b635`, the later Native60 selection remains unactivated; closed source-peer reviews do not supply native acceptance. P196 remains unresolved.
 
 ## Terminal72NineSeventhExcluded — source-only handoff
 

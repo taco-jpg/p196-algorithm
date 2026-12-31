@@ -24,8 +24,10 @@ theorem digit_bounds (d : Nat) (hd : d≤9) :
   simp only [digitNext,middleCarry]
   omega
 
-theorem central_reset (d c : Nat) (hd : d≤9) (hc : c≤1) :
-    (2*d+c)/10=middleCarry d := by
+theorem central_reset (d c : Nat) :
+    (hd : d≤9) →
+    (hc : c≤1) →
+    ((2*d+c)/10=middleCarry d) := fun _hd hc => by
   unfold middleCarry
   omega
 

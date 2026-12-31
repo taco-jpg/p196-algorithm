@@ -29,7 +29,7 @@ private theorem prefix_low_le (t : Nat) (P : List Nat)
   norm_carry_le_one 10 (by decide) P _ hP (background_hyp t P hP).cU_le
 
 private theorem prefix_finite (t : Nat) (P : List Nat) (v w : Nat)
-    (hP : ∀ x ∈ P, x ≤ 18) (hv : v ≤ 18) (hn : v ≠ 9) (hw : w ≤ 18) :
+    (_hP : ∀ x ∈ P, x ≤ 18) (hv : v ≤ 18) (hn : v ≠ 9) (hw : w ≤ 18) :
     leftPrefix t (P ++ [v]) w = leftPrefix t P v ++
       [(w + (v + lowCarry t P) / 10) % 10 + (v + w / 10) % 10] := by
   apply prefix_append_cell

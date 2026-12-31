@@ -847,7 +847,10 @@ def readable_source_fields(source, original, companion, companion_path, companio
     # Coverage enrichment removes its generated annotation banner before
     # numbering label/claim evidence. Preserve that existing numbering contract.
     original_body = source_coverage.BANNER.sub('', original).splitlines()
-    display_body = source_coverage.BANNER.sub('', '\n'.join(display_lines)).splitlines()
+    # Reinsert a line terminator so a final empty logical line survives.
+    # This also leaves empty documents and documents without an EOF newline valid.
+    display_text = '\n'.join(display_lines) + ('\n' if display_lines else '')
+    display_body = source_coverage.BANNER.sub('', display_text).splitlines()
     if len(original_body) != len(display_body):
         raise ValueError('English companion changes the annotated source body: ' + companion_path)
     body_line_map = []

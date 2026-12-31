@@ -102,6 +102,8 @@ class PhysicalMigration:
         self.edits = {}
         self.new_files = {}
         self._old_for_new = {}
+        self._path_aliases = {}
+        self._alias_owners = {}
         self._baseline = None
         if document is None:
             return
@@ -156,6 +158,55 @@ class PhysicalMigration:
             if not isinstance(row.get("reason"), str) or not row["reason"].strip():
                 raise ValueError("Missing new-file reason: " + name)
             self.new_files[name] = row
+        self._load_relocation_aliases()
+
+    def _load_relocation_aliases(self):
+        """Bind exact prior locations without creating new baseline owners."""
+        current_paths = set(self._old_for_new) | set(self.new_files)
+        records = [(row, row["new_path"], old, row["new_mode"])
+                   for old, row in self.moves.items()]
+        records += [(row, current, None, row["mode"])
+                    for current, row in self.new_files.items()]
+        fields = {"old_path", "new_path", "source_commit", "target_commit",
+                  "mode", "bytes", "git_blob"}
+        for row, destination, owner, mode in records:
+            if "path_relocations" not in row:
+                continue
+            history = row["path_relocations"]
+            if not isinstance(history, list) or not history:
+                raise ValueError("Relocation history must be a nonempty list: " + destination)
+            previous, visited = None, set()
+            for step in history:
+                if not isinstance(step, dict) or set(step) != fields:
+                    raise ValueError("Exact relocation history fields required: " + destination)
+                old, new = repository_path(step["old_path"]), repository_path(step["new_path"])
+                if old == new or old in visited or new in visited:
+                    raise ValueError("Cyclic or repeated relocation history: " + destination)
+                if previous is not None and old != previous:
+                    raise ValueError("Disconnected relocation history: " + destination)
+                if (not all(isinstance(step[field], str) and _BLOB.fullmatch(step[field]) for field in
+                            ("source_commit", "target_commit", "git_blob"))
+                        or step["source_commit"] == step["target_commit"]
+                        or step["mode"] != mode or mode not in _MODES
+                        or type(step["bytes"]) is not int or step["bytes"] < 0):
+                    raise ValueError("Invalid exact relocation history identity: " + destination)
+                if old in current_paths:
+                    raise ValueError("Historical alias collides with a current file: " + old)
+                if old in self.moves and old != owner:
+                    raise ValueError("Historical alias collides with a baseline owner: " + old)
+                if old in self._path_aliases and (
+                        self._path_aliases[old] != destination or self._alias_owners[old] != owner):
+                    raise ValueError("Ambiguous historical path alias: " + old)
+                self._path_aliases[old] = destination
+                self._alias_owners[old] = owner
+                visited.add(old)
+                previous = new
+            if previous != destination:
+                raise ValueError("Relocation history does not reach its current file: " + destination)
+
+    def path_aliases(self):
+        """Return a copy of exact historical locations and their current paths."""
+        return dict(self._path_aliases)
 
     @staticmethod
     def _check_record(row, name):
@@ -167,7 +218,7 @@ class PhysicalMigration:
 
     def resolve(self, name):
         name = repository_path(name)
-        return self.moves.get(name, {}).get("new_path", name)
+        return self.moves.get(name, {}).get("new_path", self._path_aliases.get(name, name))
 
     def original_path(self, current):
         """Return the exact pre-migration owner of a current destination."""
@@ -239,6 +290,9 @@ class PhysicalMigration:
         entry still has to exist physically; the map cannot supply missing data.
         """
         name = repository_path(name)
+        if (self.present and name in self._path_aliases and name in self._tree()
+                and name != self._alias_owners[name]):
+            raise ValueError("Historical alias collides with a baseline owner: " + name)
         current = self.resolve(name)
         old = self._old_for_new.get(current, name)
         move = self.moves.get(old)
@@ -295,6 +349,12 @@ class PhysicalMigration:
         except ValueError as error:
             return [str(error)]
         destinations = set(self._old_for_new)
+        for alias, destination in self._path_aliases.items():
+            if alias in baseline and alias != self._alias_owners[alias]:
+                errors.append("Historical alias collides with a baseline owner: " + alias)
+            path = self.root / alias
+            if path.exists() or path.is_symlink():
+                errors.append("Relocated source remains at its historical path: " + alias)
         for old, row in self.moves.items():
             if old != row["new_path"] and old not in destinations:
                 path = self.root / old

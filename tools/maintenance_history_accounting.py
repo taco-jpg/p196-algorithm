@@ -52,11 +52,11 @@ COMPRESSED = "docs/catalog/archives.csv.gz"
 MAX_CORRECTIONS = 3
 CONTROL_PINS = {
     "tools/research_catalog.py":
-        "f4c928233970e8d564f4798814e8bcbeb21de110af7164747d12b872f5697d6e",
+        "e16d6860012284dcc5c17f120071275c4196d227a1db0c9d831567d11ebd3195",
     "tools/source_coverage.py":
         "67bbfdb3d74835e671174083f1cda902ee070e52a0646b5c577f8f6b4539b715",
     "tools/physical_migration.py":
-        "a154415cb5a9f024c39d5958f7a5fc900eabafb36416daa16e8874cb49a68ece",
+        "1c3e318b15868bdd7f7413b7eda8eacb25d0219372fd335abafb66987d88814c",
     "tools/maintenance_preservation_edits.py":
         "86c5025f2c5e4fa09a2e8b6a3caa5987f70c7d4a695f55c589bff390001dbb6e",
     "tools/maintenance_preservation_map.py":
