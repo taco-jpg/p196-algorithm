@@ -1,0 +1,168 @@
+{
+  "schema": "root197-turn-pair-isolated-supplier02-v1",
+  "status": "SOURCE_ONLY_NATIVE_UNENTERED",
+  "module": "CompactRootTurnPair",
+  "source": {
+    "git_blob": "e49cdea53d6df0b976a784d1d3c812396ed3f2ac",
+    "bytes": 3912,
+    "sha256": "9d3fc969227e43817fb912144bb71e3d5602a5d7b8a35230df9d68a5b2393735"
+  },
+  "audit": {
+    "git_blob": "9449bf57409994bdf0d7a01b45c853c8fe83f300",
+    "bytes": 865,
+    "sha256": "79c4077ef148fa1002c85143f078404763d284f9f5420535dba7d15eaf39028e"
+  },
+  "source_text": "import CompactRootTurnStart\n\n/-! The original two-column Turn obligation, with its inner-port equations\nproved before the three outer Steps are expanded. No temporal seam is removed. -/\nnamespace Rec0Rotation.CompactRootTurnPair\nopen W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactRootPredecessor\nopen Rec0Rotation.CompactRootTurnStart\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\ndef Four (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 x4 : Nat)\n    (q0 q1 q2 q3 : Port) : Prop :=\n  Step 0 p0 x0 x1 q0 ∧ Step 1 p1 x1 x2 q1 ∧\n  Step 2 p2 x2 x3 q2 ∧ Step 3 p3 x3 x4 q3\n\nprivate theorem bit_cases (b : Bit) : b=0 ∨ b=1 := by\n  have h : b.val=0 ∨ b.val=1 := by have := b.isLt; omega\n  rcases h with h|h\n  · exact Or.inl (Fin.ext h)\n  · exact Or.inr (Fin.ext h)\n\nprivate theorem port_zero (f g e : Bit) (p : Port)\n    (he : p.lo=e.val)\n    (h : Step 0 p (5*g.val+9*f.val) (9+5*g.val) ⟨f.val,1,8+f.val⟩) :\n    p=⟨e.val,f.val,5*g.val+9*f.val+e.val-10*f.val⟩ ∧ f.val≤g.val+e.val := by\n  rcases p with ⟨lo,hi,delay⟩\n  change lo=e.val at he\n  subst lo\n  rcases bit_cases f with rfl|rfl <;> rcases bit_cases g with rfl|rfl <;>\n    rcases bit_cases e with rfl|rfl\n  all_goals\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at h\n  all_goals\n    refine ⟨?_,?_⟩\n    · congr 1 <;> omega\n    · omega\n\nprivate theorem port_one (g : Bit) (p : Port)\n    (hg : p.hi=g.val)\n    (h : Step 1 p (9+5*g.val) 9 ⟨1,0,0⟩) :\n    p=⟨1,g.val,0⟩ := by\n  rcases p with ⟨lo,hi,delay⟩\n  change hi=g.val at hg\n  subst hi\n  rcases bit_cases g with rfl|rfl\n  all_goals\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at h <;>\n      congr 1 <;> omega\n\nprivate theorem port_two (p : Port) (x3 : Nat)\n    (h : Step 2 p 9 x3 ⟨0,1,0⟩) :\n    p=⟨0,1,x3-9⟩ ∧ 9≤x3 := by\n  rcases p with ⟨lo,hi,delay⟩\n  simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at h\n  refine ⟨?_,?_⟩\n  · congr 1 <;> omega\n  · omega\n\nprivate theorem tail_values (F G : Bit) (p : Port) (x3 : Nat)\n    (hl : 9≤x3)\n    (h : Step 3 p x3 (5*G.val+9*F.val) ⟨1,0,0⟩) :\n    (G.val=0 ∧ F.val=0 ∧ x3=10) ∨\n    (G.val=1 ∧ F.val=0 ∧ x3=12) ∨\n    (G.val=1 ∧ F.val=1 ∧ x3=17) ∨\n    (G.val=0 ∧ F.val=1 ∧ (x3=9 ∨ x3=14)) := by\n  rcases p with ⟨lo,hi,delay⟩\n  rcases bit_cases F with rfl|rfl <;> rcases bit_cases G with rfl|rfl\n  all_goals\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at h ⊢ <;> omega\n\ntheorem turn_pair_constraints (f F g G e : Bit)\n    (p0 p1 p2 p3 q0 q1 q2 : Port) (x0 x1 x2 x3 y0 y1 y2 y3 : Nat)\n    (he : p0.lo=e.val) (hg : p1.hi=g.val)\n    (hp : Four p0 p1 p2 p3 x0 x1 x2 x3 (5*G.val+9*F.val)\n      ⟨f.val,1,8+f.val⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩)\n    (hq : Step 0 q0 y0 y1 p0 ∧ Step 1 q1 y1 y2 p1 ∧ Step 2 q2 y2 y3 p2) :\n    (g.val=0 → G.val=0) ∧\n    (g.val=0 → f.val=1 → F.val=1) ∧\n    (g.val=0 → f.val=F.val → e.val=1) ∧\n    (g.val=1 → G.val=1 →\n      y0=5+3*F.val+9*e.val ∧ y1=10+3*F.val ∧ y2=2+5*F.val) := by\n  have hstart := turn_start f g p0 p1 p2 x0 x1 x2 x3 hg\n    ⟨hp.1,hp.2.1,hp.2.2.1⟩\n  rcases hstart with ⟨rfl,rfl,rfl⟩\n  have hp0 := port_zero f g e p0 he hp.1\n  have hp1 := port_one g p1 hg hp.2.1\n  have hp2 := port_two p2 x3 hp.2.2.1\n  have ht := tail_values F G p3 x3 hp2.2 hp.2.2.2\n  have hfe := hp0.2\n  rw [hp0.1,hp1,hp2.1] at hq\n  clear hp hp0 hp1 hp2 he hg\n  rcases q0 with ⟨a0,b0,c0⟩\n  rcases q1 with ⟨a1,b1,c1⟩\n  rcases q2 with ⟨a2,b2,c2⟩\n  rcases bit_cases f with rfl|rfl <;> rcases bit_cases F with rfl|rfl <;>\n    rcases bit_cases g with rfl|rfl <;> rcases bit_cases G with rfl|rfl <;>\n    rcases bit_cases e with rfl|rfl\n  all_goals\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hq ht hfe ⊢ <;>\n      omega\n\nend Rec0Rotation.CompactRootTurnPair\n",
+  "audit_text": "import CompactRootTurnPair\nopen W20Spatial\nopen Rec0Rotation.CompactRootPredecessor\nopen Rec0Rotation.CompactRootTurnPair\nset_option autoImplicit false\n\nexample (f F g G e : Bit)\n    (p0 p1 p2 p3 q0 q1 q2 : Port) (x0 x1 x2 x3 y0 y1 y2 y3 : Nat)\n    (he : p0.lo=e.val) (hg : p1.hi=g.val)\n    (hp : Four p0 p1 p2 p3 x0 x1 x2 x3 (5*G.val+9*F.val)\n      ⟨f.val,1,8+f.val⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩)\n    (hq : Step 0 q0 y0 y1 p0 ∧ Step 1 q1 y1 y2 p1 ∧ Step 2 q2 y2 y3 p2) :\n    (g.val=0 → G.val=0) ∧\n    (g.val=0 → f.val=1 → F.val=1) ∧\n    (g.val=0 → f.val=F.val → e.val=1) ∧\n    (g.val=1 → G.val=1 →\n      y0=5+3*F.val+9*e.val ∧ y1=10+3*F.val ∧ y2=2+5*F.val) :=\n  turn_pair_constraints f F g G e p0 p1 p2 p3 q0 q1 q2\n    x0 x1 x2 x3 y0 y1 y2 y3 he hg hp hq\n\n#print axioms Rec0Rotation.CompactRootTurnPair.turn_pair_constraints\n",
+  "original_turn_source": {
+    "git_blob": "1a66b3f0223093c3e920c1ab279ef80c36a8c858",
+    "bytes": 34073,
+    "sha256": "9fb37552c9a61d1a5d636aeb082dd2302320d939a730689192ae9d03419708a2"
+  },
+  "original_pair_declaration": "private theorem turn_pair_constraints (f F g G e : Bit)\n    (p0 p1 p2 p3 q0 q1 q2 : Port) (x0 x1 x2 x3 y0 y1 y2 y3 : Nat)\n    (he : p0.lo=e.val) (hg : p1.hi=g.val)\n    (hp : Four p0 p1 p2 p3 x0 x1 x2 x3 (5*G.val+9*F.val)\n      ⟨f.val,1,8+f.val⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩)\n    (hq : Step 0 q0 y0 y1 p0 ∧ Step 1 q1 y1 y2 p1 ∧ Step 2 q2 y2 y3 p2) :\n    (g.val=0 → G.val=0) ∧\n    (g.val=0 → f.val=1 → F.val=1) ∧\n    (g.val=0 → f.val=F.val → e.val=1) ∧\n    (g.val=1 → G.val=1 →\n      y0=5+3*F.val+9*e.val ∧ y1=10+3*F.val ∧ y2=2+5*F.val) := by\n  have hstart := turn_start f g p0 p1 p2 x0 x1 x2 x3 hg\n    ⟨hp.1,hp.2.1,hp.2.2.1⟩\n  rcases hstart with ⟨rfl,rfl,rfl⟩\n  rcases p0 with ⟨l0,h0,d0⟩\n  rcases p1 with ⟨l1,h1,d1⟩\n  rcases p2 with ⟨l2,h2,d2⟩\n  rcases p3 with ⟨l3,h3,d3⟩\n  rcases q0 with ⟨a0,b0,c0⟩\n  rcases q1 with ⟨a1,b1,c1⟩\n  rcases q2 with ⟨a2,b2,c2⟩\n  change l0=e.val at he\n  change h1=g.val at hg\n  subst l0\n  subst h1\n  rcases bit_cases f with rfl|rfl <;> rcases bit_cases F with rfl|rfl <;>\n    rcases bit_cases g with rfl|rfl <;> rcases bit_cases G with rfl|rfl <;>\n    rcases bit_cases e with rfl|rfl\n  all_goals\n    simp [Four,Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at hp hq\n    refine ⟨?_,?_,?_,?_⟩\n    · omega\n    · omega\n    · omega\n    · intro hg' hG'\n      refine ⟨?_,?_,?_⟩ <;> omega\n",
+  "original_Four_declaration": "private def Four (p0 p1 p2 p3 : Port) (x0 x1 x2 x3 x4 : Nat)\n    (q0 q1 q2 q3 : Port) : Prop :=\n  Step 0 p0 x0 x1 q0 ∧ Step 1 p1 x1 x2 q1 ∧\n  Step 2 p2 x2 x3 q2 ∧ Step 3 p3 x3 x4 q3\n",
+  "start_supplier": {
+    "module": "CompactRootTurnStart",
+    "source": {
+      "git_blob": "fd59b330a42af2412437fdf1c224ce321cdf03e2",
+      "bytes": 1628,
+      "sha256": "d58f5505f3b0d080adb61fb4113f188052a3a25f7470292e3c9c182817831a9b"
+    },
+    "audit": {
+      "git_blob": "4b9158bb62fb0261e3b3f4cd961f475270f6795e",
+      "bytes": 513,
+      "sha256": "2f340534d00456f4305b70395a6f25228dbdb2bff9cefd018c2e6e30c45ef75e"
+    },
+    "author": {
+      "git_blob": "5836df60cade0bf9006974db2b6b076f3160ee75",
+      "bytes": 6453,
+      "sha256": "a1299026556c95b546dd6592468e08e04f4ae5e28257a7f6677833b985fca38c"
+    },
+    "status": "SOURCE_ONLY_NATIVE_PENDING"
+  },
+  "original_relation_bindings": [
+    {
+      "module": "W20Spatial.Port",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "regions": [
+        {
+          "name": "Valid",
+          "text": "def Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay\n"
+        },
+        {
+          "name": "Bind",
+          "text": "def Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h\n"
+        },
+        {
+          "name": "Emit",
+          "text": "def Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y\n"
+        }
+      ]
+    },
+    {
+      "module": "W20Spatial.Edge",
+      "source": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "regions": [
+        {
+          "name": "Step",
+          "text": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay\n"
+        }
+      ]
+    }
+  ],
+  "mathematical_contract": [
+    "The old full pair header is retained after public visibility and explicit public Four name; every original scalar argument, carry equality, fourth inner Step and three outer Steps remains.",
+    "First reuse the isolated original start to fix x0=5g+9f,x1=9+5g,x2=9.",
+    "Original inner Steps imply p0=(e,f,5g+9f+e-10f), p1=(1,g,0), p2=(0,1,x3-9), x3>=9, and f<=g+e. The last inequality is essential: port equality alone would lose impossibility of f=1,g=0,e=0.",
+    "The actual fourth Step yields x3=10 for G=0,F=0;12 for G=1,F=0;17 for G=1,F=1;9 or14 for G=0,F=1.",
+    "Only after those consequences are retained are the four inner Step hypotheses removed from the final tactic context. The final case proof unfolds only the three original outer Steps.",
+    "This isolates a substantive reusable original scalar supplier; resource improvement and acceptance remain unestablished."
+  ],
+  "downstream_reuse": {
+    "import": "CompactRootTurnPair",
+    "unchanged_private_header": "private theorem turn_pair_constraints (f F g G e : Bit)\n    (p0 p1 p2 p3 q0 q1 q2 : Port) (x0 x1 x2 x3 y0 y1 y2 y3 : Nat)\n    (he : p0.lo=e.val) (hg : p1.hi=g.val)\n    (hp : Four p0 p1 p2 p3 x0 x1 x2 x3 (5*G.val+9*F.val)\n      ⟨f.val,1,8+f.val⟩ ⟨1,0,0⟩ ⟨0,1,0⟩ ⟨1,0,0⟩)\n    (hq : Step 0 q0 y0 y1 p0 ∧ Step 1 q1 y1 y2 p1 ∧ Step 2 q2 y2 y3 p2) :\n    (g.val=0 → G.val=0) ∧\n    (g.val=0 → f.val=1 → F.val=1) ∧\n    (g.val=0 → f.val=F.val → e.val=1) ∧\n    (g.val=1 → G.val=1 →\n      y0=5+3*F.val+9*e.val ∧ y1=10+3*F.val ∧ y2=2+5*F.val)",
+    "replacement_body": "by\n  exact Rec0Rotation.CompactRootTurnPair.turn_pair_constraints f F g G e\n    p0 p1 p2 p3 q0 q1 q2 x0 x1 x2 x3 y0 y1 y2 y3 he hg hp hq\n",
+    "Four_conversion": "Both Four definitions are the literal identical ordered conjunction of original Step 0/1/2/3, hence definitionally equal.",
+    "no_full_module_gate": "No third full-module gate is performed or claimed here."
+  },
+  "actual_failure_context": {
+    "result": {
+      "git_blob": "082dabbb83a1276c9646acc1ef0b8c254bd77a2a",
+      "bytes": 4470,
+      "sha256": "f016d7a820dbf9a50ec6d110cd40a2ada20f8a7d47ffa59397b1d473f167d971"
+    },
+    "log": {
+      "git_blob": "ca8e3bc484511be5f40cbf6cbec8de65612d1d95",
+      "bytes": 18,
+      "sha256": "c62818d759d2339c65aa3f3221a217d2209e8ea6377356db719fa11a28d7174f"
+    },
+    "cause": "UNESTABLISHED",
+    "last_log": "import took 150ms\n"
+  },
+  "expected_audit": {
+    "types": 1,
+    "axiom_audits": 1,
+    "permitted_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "checks": [
+    {
+      "name": "exact original publicized pair header",
+      "passed": true
+    },
+    {
+      "name": "explicit Four is original four-Step body",
+      "passed": true
+    },
+    {
+      "name": "original bit case helper literal",
+      "passed": true
+    },
+    {
+      "name": "sole import isolated original start supplier",
+      "passed": true
+    },
+    {
+      "name": "port feasibility retained before clearing inner relations",
+      "passed": true
+    },
+    {
+      "name": "actual fourth inner step retained in tail proof",
+      "passed": true
+    },
+    {
+      "name": "outer three original Steps retained",
+      "passed": true
+    },
+    {
+      "name": "full exact type in independent audit",
+      "passed": true
+    },
+    {
+      "name": "no admission/custom axiom/native decision",
+      "passed": true
+    },
+    {
+      "name": "same global options",
+      "passed": true
+    }
+  ],
+  "execution": {
+    "lean": 0,
+    "native": 0,
+    "solver": 0,
+    "provider_replay": 0,
+    "ref": 0
+  }
+}
