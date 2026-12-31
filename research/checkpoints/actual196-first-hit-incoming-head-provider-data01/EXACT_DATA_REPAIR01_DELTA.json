@@ -1,0 +1,330 @@
+{
+  "schema": "p196-fixed-provider-data-repair01-exact-delta-v1",
+  "worker": {
+    "before": {
+      "bytes": 43362,
+      "sha256": "65e4e646a352d52f5872ff9652c8ad8feca0a770b6c5425957e12ee68252919d",
+      "git_blob_sha1": "31856d93accf1e529ce9cc198bd305332d175d46",
+      "mode": "100644"
+    },
+    "after": {
+      "bytes": 48467,
+      "sha256": "db625ec20b0b963fb940119f13ee823a194b9c4101aeebbb3ac6966025f8d480",
+      "git_blob_sha1": "b4d764e8675d807d18643d3763ec1af07b1c16f6",
+      "mode": "100644"
+    },
+    "operations": [
+      {
+        "label": "fixed_repair_activation_and_read_token",
+        "before": "SCOPE = CONFIG[\"scope\"]\n",
+        "after": "SCOPE = CONFIG[\"scope\"]\nACTIVATION_PATH = PACKET + \"/ACT_REPAIR01.json\"\nAPI = \"https://api.github.com/repos/\" + REPO\nTOKEN = os.environ.get(\"P196_DATA_TOKEN\", \"\")\n"
+      },
+      {
+        "label": "bounded_authenticated_fixed_api",
+        "before": "def archive_bytes(key):\n",
+        "after": "def authority_json(path, allow_absent=False):\n    head = os.environ[\"GITHUB_SHA\"]\n    prep = ACTIVATION[\"approved_preparation_commit\"]\n    commit_path = \"/commits/\" + head + \"?per_page=100&page=1\"\n    prior_path = \"/contents/\" + ACTIVATION_PATH + \"?ref=\" + prep\n    require(path in (commit_path, prior_path) and\n            (not allow_absent or path == prior_path), \"FIXED_AUTHORITY_API_PATH\")\n    phase = \"current_commit\" if path == commit_path else \"prepared_activation_path\"\n    for attempt in range(1, 4):\n        try:\n            request = urllib.request.Request(API + path, headers={\n                \"User-Agent\": \"p196-fixed-original-provider-metadata\",\n                \"Accept\": \"application/vnd.github+json\", \"Accept-Encoding\": \"identity\",\n                \"Authorization\": \"Bearer \" + TOKEN, \"X-GitHub-Api-Version\": \"2022-11-28\"})\n            with HTTP.open(request, timeout=min(30, remaining())) as response:\n                require(not response.headers.get(\"Link\"), \"UNPAGINATED_AUTHORITY_RESPONSE\")\n                raw = read_response(response, 1024 * 1024)\n            value = strict_json(raw)\n            require(isinstance(value, dict), \"AUTHORITY_JSON_OBJECT\")\n            HTTP_OBSERVATIONS.append({\"authority_phase\": phase, \"attempt\": attempt,\n                                      \"http_status\": 200, \"bytes\": len(raw),\n                                      \"sha256\": digest(raw)[\"sha256\"]})\n            return value\n        except urllib.error.HTTPError as error:\n            code = error.code\n            observation = {\"authority_phase\": phase, \"attempt\": attempt, \"http_status\": code}\n            retry_after = error.headers.get(\"Retry-After\") if error.headers else None\n            if isinstance(retry_after, str) and re.fullmatch(r\"[0-9]{1,6}\", retry_after):\n                observation[\"retry_after_seconds\"] = int(retry_after)\n            HTTP_OBSERVATIONS.append(observation)\n            error.close()\n            if code == 404 and allow_absent:\n                return None\n            if code not in (429, 502, 503, 504) or attempt == 3:\n                raise RecoveryError(\"FIXED_AUTHORITY_HTTP_FAILURE\") from None\n            delay = max(2**attempt, observation.get(\"retry_after_seconds\", 0))\n            require(delay < remaining(), \"BOUNDED_AUTHORITY_RETRY\")\n            time.sleep(delay)\n    raise RecoveryError(\"FIXED_AUTHORITY_NOT_RETURNED\")\n\ndef archive_bytes(key):\n"
+      },
+      {
+        "label": "required_read_only_token",
+        "before": "    require(ACTIVATION[\"schema\"] == \"p196-fixed-original-provider-data-activation-v1\" and",
+        "after": "    require(isinstance(TOKEN, str) and 16 <= len(TOKEN) <= 4096, \"MASKED_READ_ONLY_AUTHORITY_TOKEN\")\n    require(ACTIVATION[\"schema\"] == \"p196-fixed-original-provider-data-activation-v1\" and"
+      },
+      {
+        "label": "equivalent_rest_commit_activation_only_guard",
+        "before": "    commit = event[\"commits\"][0]\n    require(commit[\"removed\"] == [] and\n            commit[\"added\"] + commit[\"modified\"] == [PACKET + \"/ACTIVATION.json\"],\n            \"ONLY_REVIEWED_DATA_ACTIVATION_CHANGED\")",
+        "after": "    commit = authority_json(\"/commits/\" + head + \"?per_page=100&page=1\")\n    parents = commit.get(\"parents\")\n    require(commit.get(\"sha\") == head and isinstance(parents, list) and len(parents) == 1 and\n            parents[0].get(\"sha\") == ACTIVATION[\"approved_preparation_commit\"],\n            \"ACTUAL_SINGLE_PARENT_REVIEWED_PREPARATION\")\n    files = commit.get(\"files\")\n    require(isinstance(files, list) and len(files) == 1 and\n            files[0].get(\"filename\") == ACTIVATION_PATH and\n            files[0].get(\"status\") in (\"added\", \"modified\") and\n            \"previous_filename\" not in files[0] and\n            files[0].get(\"sha\") == digest(ACTIVATION_SOURCE)[\"git_blob_sha1\"],\n            \"ONLY_REVIEWED_DATA_ACTIVATION_CHANGED\")\n    prior = authority_json(\"/contents/\" + ACTIVATION_PATH + \"?ref=\" +\n                           ACTIVATION[\"approved_preparation_commit\"], allow_absent=True)\n    if files[0][\"status\"] == \"added\":\n        require(prior is None, \"ADDED_ACTIVATION_WAS_ABSENT\")\n    else:\n        require(isinstance(prior, dict) and prior.get(\"type\") == \"file\" and\n                prior.get(\"path\") == ACTIVATION_PATH and\n                re.fullmatch(r\"[0-9a-f]{40}\", prior.get(\"sha\", \"\")),\n                \"MODIFIED_ACTIVATION_EXISTED_AT_PREPARATION\")"
+      },
+      {
+        "label": "reserve_final_status_wire",
+        "before": "sum(len(line) for line in lines) <= MAX_WIRE, \"COMPLETE_STDOUT_WIRE_BOUND\")",
+        "after": "sum(len(line) for line in lines) + 16384 <= MAX_WIRE, \"COMPLETE_STDOUT_WIRE_BOUND\")"
+      },
+      {
+        "label": "bounded_final_status_helper",
+        "before": "def main():\n",
+        "after": "def emit_final_status(raw):\n    # Attempt the complete saved status without blocking or enlarging the wire budget.\n    if len(raw) > 8192:\n        return False\n    record = {\"kind\": \"STATUS\", \"scope\": SCOPE, \"path\": \"CAPTURE_STATUS.json\",\n              **digest(raw), \"base64\": base64.b64encode(raw).decode(\"ascii\")}\n    line = b\"P196_ORIGINAL_PROVIDER_STATUS_V1 \" + json.dumps(\n        record, ensure_ascii=True, allow_nan=False, sort_keys=True,\n        separators=(\",\", \":\")).encode(\"ascii\") + b\"\\n\"\n    if len(line) > 16384:\n        return False\n    old = None\n    try:\n        old = os.get_blocking(1)\n        os.set_blocking(1, False)\n        view = memoryview(line)\n        for _ in range(64):\n            if not view:\n                return True\n            _read, ready, _error = select.select([], [1], [], 0)\n            if not ready:\n                return False\n            try:\n                count = os.write(1, view)\n            except BlockingIOError:\n                return False\n            if count <= 0:\n                return False\n            view = view[count:]\n        return not view\n    except OSError:\n        return False\n    finally:\n        if old is not None:\n            try:\n                os.set_blocking(1, old)\n            except OSError:\n                pass\n\ndef main():\n"
+      },
+      {
+        "label": "preserve_and_export_exact_final_status",
+        "before": "        status[\"elapsed_scope\"] = \"bootstrap entry through capture and attempted stdout; excludes artifact upload\"\n        exact_write(\"CAPTURE_STATUS.json\", json_bytes(status))",
+        "after": "        status[\"elapsed_scope\"] = \"bootstrap entry through capture and attempted primary stdout; excludes final status serialization/export and artifact upload\"\n        status_raw = json_bytes(status)\n        exact_write(\"CAPTURE_STATUS.json\", status_raw)\n        emit_final_status(status_raw)"
+      }
+    ]
+  },
+  "workflow": {
+    "before": {
+      "bytes": 5237,
+      "sha256": "4dbf39ed1c3f8a61ee0dbd4ebb98f46c3013616cb551e733e80f406e6f140089",
+      "git_blob_sha1": "9a7cc0ea46dfc22c6eb7e9ef2ac33e24ec6c765b",
+      "mode": "100644"
+    },
+    "after": {
+      "bytes": 5388,
+      "sha256": "ef660c779b7da9a09de88a5c4cd831f36585ecc002b83e9d32ab1d7e00befb9e",
+      "git_blob_sha1": "a0f75c83bdccf1310c2f4670ab287902df5bed10",
+      "mode": "100644"
+    },
+    "operations": [
+      {
+        "label": "new_activation_trigger",
+        "before": "research/checkpoints/actual196-first-hit-incoming-head-provider-data01/ACTIVATION.json",
+        "after": "research/checkpoints/actual196-first-hit-incoming-head-provider-data01/ACT_REPAIR01.json"
+      },
+      {
+        "label": "masked_read_only_api_token",
+        "before": "        timeout-minutes: 4\n        shell: bash",
+        "after": "        timeout-minutes: 4\n        env:\n          P196_DATA_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n        shell: bash"
+      },
+      {
+        "label": "current_worker_pin",
+        "before": "{\"bytes\":43362,\"sha256\":\"65e4e646a352d52f5872ff9652c8ad8feca0a770b6c5425957e12ee68252919d\",\"git_blob_sha1\":\"31856d93accf1e529ce9cc198bd305332d175d46\"}",
+        "after": "{\"bytes\":48467,\"sha256\":\"db625ec20b0b963fb940119f13ee823a194b9c4101aeebbb3ac6966025f8d480\",\"git_blob_sha1\":\"b4d764e8675d807d18643d3763ec1af07b1c16f6\"}"
+      },
+      {
+        "label": "new_activation_raw_body",
+        "before": "              activation=json.loads(fetch(packet+\"/ACTIVATION.json\",262144),object_pairs_hook=unique)",
+        "after": "              activation_raw=fetch(packet+\"/ACT_REPAIR01.json\",262144)\n              activation=json.loads(activation_raw,object_pairs_hook=unique)"
+      },
+      {
+        "label": "activation_raw_exact_namespace",
+        "before": "\"__name__\":\"__main__\",\"ACTIVATION\":activation,\"WORKER_SOURCE\":source,",
+        "after": "\"__name__\":\"__main__\",\"ACTIVATION\":activation,\"ACTIVATION_SOURCE\":activation_raw,\"WORKER_SOURCE\":source,"
+      }
+    ]
+  },
+  "template": {
+    "before": {
+      "bytes": 28494,
+      "sha256": "7ef4106d73dd07df862cffef4a968d6a0178c268a27fb60adc5bc4fd8d691fd4",
+      "git_blob_sha1": "b9426d6de94273a1577a59cdc34ddf926bfea180",
+      "mode": "100644"
+    },
+    "after": {
+      "bytes": 31731,
+      "sha256": "a44c6d5ad8b2ccc04cdd9a382d75d7880bee156a66c7a9e3d69d95c21d038344",
+      "git_blob_sha1": "d1d4c56141f40c2ae4f981ea40a16b3c0922bfcf",
+      "mode": "100644"
+    },
+    "nonroot_operations": [
+      {
+        "path": [
+          "approved_controller"
+        ],
+        "kind": "replace",
+        "before": {
+          "bytes": 43362,
+          "sha256": "65e4e646a352d52f5872ff9652c8ad8feca0a770b6c5425957e12ee68252919d",
+          "git_blob_sha1": "31856d93accf1e529ce9cc198bd305332d175d46"
+        },
+        "after": {
+          "bytes": 48467,
+          "sha256": "db625ec20b0b963fb940119f13ee823a194b9c4101aeebbb3ac6966025f8d480",
+          "git_blob_sha1": "b4d764e8675d807d18643d3763ec1af07b1c16f6"
+        }
+      },
+      {
+        "path": [
+          "approved_workflow"
+        ],
+        "kind": "replace",
+        "before": {
+          "bytes": 5237,
+          "sha256": "4dbf39ed1c3f8a61ee0dbd4ebb98f46c3013616cb551e733e80f406e6f140089",
+          "git_blob_sha1": "9a7cc0ea46dfc22c6eb7e9ef2ac33e24ec6c765b"
+        },
+        "after": {
+          "bytes": 5388,
+          "sha256": "ef660c779b7da9a09de88a5c4cd831f36585ecc002b83e9d32ab1d7e00befb9e",
+          "git_blob_sha1": "a0f75c83bdccf1310c2f4670ab287902df5bed10"
+        }
+      },
+      {
+        "path": [
+          "prepared_limits"
+        ],
+        "kind": "replace",
+        "before": {
+          "job_minutes": 5,
+          "worker_step_minutes": 4,
+          "upload_minutes": 1,
+          "wall_seconds": 210,
+          "cpu_seconds": 60,
+          "address_space_bytes": 536870912,
+          "max_file_bytes": 16777216,
+          "max_archive_entries": 1024,
+          "max_member_bytes": 67108864,
+          "max_declared_uncompressed_bytes_per_archive": 268435456,
+          "max_document_bytes": 2097152,
+          "max_stdout_bytes": 4194304,
+          "max_line_bytes": 65536,
+          "raw_chunk_bytes": 32768
+        },
+        "after": {
+          "job_minutes": 5,
+          "worker_step_minutes": 4,
+          "upload_minutes": 1,
+          "wall_seconds": 210,
+          "cpu_seconds": 60,
+          "address_space_bytes": 536870912,
+          "max_file_bytes": 16777216,
+          "max_archive_entries": 1024,
+          "max_member_bytes": 67108864,
+          "max_declared_uncompressed_bytes_per_archive": 268435456,
+          "max_document_bytes": 2097152,
+          "max_stdout_bytes": 4194304,
+          "max_line_bytes": 65536,
+          "raw_chunk_bytes": 32768,
+          "final_status_document_bytes": 8192,
+          "final_status_wire_reservation_bytes": 16384
+        }
+      },
+      {
+        "path": [
+          "publication_paths"
+        ],
+        "kind": "replace",
+        "before": {
+          "packet": "research/checkpoints/actual196-first-hit-incoming-head-provider-data01",
+          "worker": "research/checkpoints/actual196-first-hit-incoming-head-provider-data01/DATA_CAPTURE.py",
+          "workflow": ".github/workflows/p196-first-hit-incoming-head-provider-data01.yml",
+          "review": "research/checkpoints/actual196-first-hit-incoming-head-provider-data01/CURRENT_DATA_REVIEW.json",
+          "activation": "research/checkpoints/actual196-first-hit-incoming-head-provider-data01/ACTIVATION.json"
+        },
+        "after": {
+          "packet": "research/checkpoints/actual196-first-hit-incoming-head-provider-data01",
+          "worker": "research/checkpoints/actual196-first-hit-incoming-head-provider-data01/DATA_CAPTURE.py",
+          "workflow": ".github/workflows/p196-first-hit-incoming-head-provider-data01.yml",
+          "review": "research/checkpoints/actual196-first-hit-incoming-head-provider-data01/CURRENT_DATA_REVIEW.json",
+          "activation": "research/checkpoints/actual196-first-hit-incoming-head-provider-data01/ACT_REPAIR01.json"
+        }
+      },
+      {
+        "path": [
+          "qualifications"
+        ],
+        "kind": "replace",
+        "before": [
+          "Fixed four immutable original archives and twenty already accepted object identities only.",
+          "All archive pins and selected object SHA256/byte counts are exact inputs from the whole-read closure packet.",
+          "Current chosen restoration0644 is explicit; ZIP mode observations do not establish original native filesystem modes.",
+          "Only selected object members are decompressed; no object is loaded, executed, recompiled, replayed, or newly admitted.",
+          "The five R1 module-relative paths require a unique exact suffix match; the capture reports the observed full member name.",
+          "No token is sent or read by this worker; all downloads use fixed raw.githubusercontent.com paths with redirects disabled.",
+          "Fresh authenticated publishing authority, exact activation-only push, reviewed preparation, controller/workflow and genuine review pins are required at execution.",
+          "The existing Serotine identity is neither substituted nor asserted; this DATA activation creates no native claim.",
+          "Three small shared helpers are exact DATA02 reuse. The new archive selection, ZIP-header checks and authority contract require genuine current review.",
+          "No current archive acquisition or executable validation was performed by the author."
+        ],
+        "after": [
+          "Fixed four immutable original archives and twenty already accepted object identities only.",
+          "All archive pins and selected object SHA256/byte counts are exact inputs from the whole-read closure packet.",
+          "Current chosen restoration0644 is explicit; ZIP mode observations do not establish original native filesystem modes.",
+          "Only selected object members are decompressed; no object is loaded, executed, recompiled, replayed, or newly admitted.",
+          "The five R1 module-relative paths require a unique exact suffix match; the capture reports the observed full member name.",
+          "The masked read-only token is used only for two fixed api.github.com repository metadata endpoints. Original archive/raw-source reads stay token-free; redirects remain disabled.",
+          "Fresh authenticated publishing authority, exact activation-only push, reviewed preparation, controller/workflow and genuine review pins are required at execution.",
+          "The existing Serotine identity is neither substituted nor asserted; this DATA activation creates no native claim.",
+          "Three small shared helpers are exact DATA02 reuse. The new archive selection, ZIP-header checks and authority contract require genuine current review.",
+          "No current archive acquisition or executable validation was performed by the author.",
+          "The actual original validation failed with KeyError before any archive or object was read. Its exact status is preserved; the missing key was not recorded.",
+          "Official GitHub Actions documentation omits added/removed/modified from push commit objects. The replacement checks one complete unpaginated REST commit file list, its sole exact parent, the new activation blob SHA, and prepared-path existence."
+        ]
+      },
+      {
+        "path": [
+          "repair_history"
+        ],
+        "kind": "add",
+        "after": {
+          "original_worker": {
+            "bytes": 43362,
+            "sha256": "65e4e646a352d52f5872ff9652c8ad8feca0a770b6c5425957e12ee68252919d",
+            "git_blob_sha1": "31856d93accf1e529ce9cc198bd305332d175d46",
+            "mode": "100644"
+          },
+          "original_workflow": {
+            "bytes": 5237,
+            "sha256": "4dbf39ed1c3f8a61ee0dbd4ebb98f46c3013616cb551e733e80f406e6f140089",
+            "git_blob_sha1": "9a7cc0ea46dfc22c6eb7e9ef2ac33e24ec6c765b",
+            "mode": "100644"
+          },
+          "original_disabled_template": {
+            "bytes": 28494,
+            "sha256": "7ef4106d73dd07df862cffef4a968d6a0178c268a27fb60adc5bc4fd8d691fd4",
+            "git_blob_sha1": "b9426d6de94273a1577a59cdc34ddf926bfea180",
+            "mode": "100644"
+          },
+          "original_genuine_peer": {
+            "bytes": 8337,
+            "sha256": "912518c88c12f5c9e2aa5df31309d69e27e471390745c15e54e7131d3350c3a1",
+            "git_blob_sha1": "ca800b2f0218b78f6cb2782fdff74379f85ebcde",
+            "mode": "100644"
+          },
+          "original_actual_attempt": {
+            "run": 52881852227,
+            "job": 163712248262,
+            "head": "874b08d3a9ee54c497a4a167576ee3ed218c9c6a",
+            "activation": "e7d97dc86048b01f1c6c3b417230a63a6723feb8",
+            "original_artifact": {
+              "id": 18295790400,
+              "bytes": 660,
+              "sha256": "3c4c51f3ff55aa296e102543f1d771c33640968c2f36ae5652c8b76782d68978"
+            },
+            "recovery": {
+              "run": 52882100870,
+              "job": 163713077705,
+              "head": "62687c5237901813e945e06afd2656d0bc8c606a"
+            },
+            "official_docs": "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push",
+            "qualification": "Original exact status reports KeyError before archives or objects. It does not record the missing key. Official GitHub documentation independently confirms absent added/removed/modified fields used by the original validator."
+          },
+          "original_complete_status": {
+            "bytes": 508,
+            "sha256": "501a7e6975afbf4d71cbd0dd601ddbbf8096ca9ce3088a7b9c503237f0c31a56",
+            "git_blob_sha1": "ca813d68f98d0281fa29675f314defacf458dda7",
+            "mode": "100644"
+          },
+          "original_ACT_preserved": true,
+          "current_actual_attempt": null,
+          "guard_relaxation": false,
+          "resource_envelope_increase": false
+        }
+      },
+      {
+        "path": [
+          "current_status_output"
+        ],
+        "kind": "add",
+        "after": {
+          "artifact": "CAPTURE_STATUS.json",
+          "stdout_prefix": "P196_ORIGINAL_PROVIDER_STATUS_V1",
+          "complete_base64_and_pin": true,
+          "final_write": "Always attempted after the exact artifact file is preserved; bounded nonblocking writes. A closed/full stdout cannot erase the preserved file.",
+          "prior_metadata_wire": "Original4MiB cap retained with16384B reserved for the final status."
+        }
+      }
+    ]
+  },
+  "whole_inverses": true,
+  "original_status": {
+    "bytes": 508,
+    "sha256": "501a7e6975afbf4d71cbd0dd601ddbbf8096ca9ce3088a7b9c503237f0c31a56",
+    "git_blob_sha1": "ca813d68f98d0281fa29675f314defacf458dda7",
+    "mode": "100644"
+  },
+  "official_references": [
+    {
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push",
+      "finding": "The Actions push payload excludes added/removed/modified fields in commit objects."
+    },
+    {
+      "url": "https://docs.github.com/en/rest/commits/commits#get-a-commit",
+      "finding": "The commit endpoint supplies a file list, supports pagination and requires read access. Current validation requests page1 and rejects any Link header."
+    }
+  ],
+  "original_archive_selection_and_hashes_unchanged": true,
+  "provider_execution": 0,
+  "native_execution": 0,
+  "executed_api_calls_by_author": 0,
+  "qualification": "The original exact status reports KeyError only. The absent file-field diagnosis is independently supported by official API documentation and the exact indexed code."
+}

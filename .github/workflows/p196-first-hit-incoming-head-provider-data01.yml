@@ -4,7 +4,7 @@ on:
     branches:
       - main
     paths:
-      - research/checkpoints/actual196-first-hit-incoming-head-provider-data01/ACTIVATION.json
+      - research/checkpoints/actual196-first-hit-incoming-head-provider-data01/ACT_REPAIR01.json
 permissions:
   contents: read
 concurrency:
@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Capture metadata from four fixed original archives
         timeout-minutes: 4
+        env:
+          P196_DATA_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -68,15 +70,16 @@ jobs:
                   assert len(raw)<=limit
                   return raw
               source=fetch(packet+"/DATA_CAPTURE.py",100000)
-              assert pin(source)=={"bytes":43362,"sha256":"65e4e646a352d52f5872ff9652c8ad8feca0a770b6c5425957e12ee68252919d","git_blob_sha1":"31856d93accf1e529ce9cc198bd305332d175d46"}
-              activation=json.loads(fetch(packet+"/ACTIVATION.json",262144),object_pairs_hook=unique)
+              assert pin(source)=={"bytes":48467,"sha256":"db625ec20b0b963fb940119f13ee823a194b9c4101aeebbb3ac6966025f8d480","git_blob_sha1":"b4d764e8675d807d18643d3763ec1af07b1c16f6"}
+              activation_raw=fetch(packet+"/ACT_REPAIR01.json",262144)
+              activation=json.loads(activation_raw,object_pairs_hook=unique)
               assert activation["enabled"] is True
               assert activation["approved_controller"]==pin(source)
               workflow=fetch(".github/workflows/p196-first-hit-incoming-head-provider-data01.yml",20000)
               assert activation["approved_workflow"]==pin(workflow)
               review=fetch(packet+"/CURRENT_DATA_REVIEW.json",262144)
               assert activation["current_data_review"]==pin(review)
-              namespace={"__name__":"__main__","ACTIVATION":activation,"WORKER_SOURCE":source,
+              namespace={"__name__":"__main__","ACTIVATION":activation,"ACTIVATION_SOURCE":activation_raw,"WORKER_SOURCE":source,
                          "WORKFLOW_SOURCE":workflow,"REVIEW_SOURCE":review,
                          "BOOTSTRAP_START_NS":started,"OUTPUT_ROOT":str(root)}
               exec(compile(source,"REVIEWED_FIXED_PROVIDER_METADATA_CAPTURE.py","exec"),namespace)

@@ -10,6 +10,9 @@ BRANCH = CONFIG["branch"]
 PACKET = CONFIG["packet"]
 WORKFLOW_PATH = CONFIG["workflow"]
 SCOPE = CONFIG["scope"]
+ACTIVATION_PATH = PACKET + "/ACT_REPAIR01.json"
+API = "https://api.github.com/repos/" + REPO
+TOKEN = os.environ.get("P196_DATA_TOKEN", "")
 ARCHIVES = CONFIG["archives"]
 REQUESTED = CONFIG["requested"]
 LIMITS = CONFIG["limits"]
@@ -96,6 +99,46 @@ def read_response(response, limit):
         require(len(raw) <= limit, "HTTP_BODY_BOUND")
     return bytes(raw)
 
+
+def authority_json(path, allow_absent=False):
+    head = os.environ["GITHUB_SHA"]
+    prep = ACTIVATION["approved_preparation_commit"]
+    commit_path = "/commits/" + head + "?per_page=100&page=1"
+    prior_path = "/contents/" + ACTIVATION_PATH + "?ref=" + prep
+    require(path in (commit_path, prior_path) and
+            (not allow_absent or path == prior_path), "FIXED_AUTHORITY_API_PATH")
+    phase = "current_commit" if path == commit_path else "prepared_activation_path"
+    for attempt in range(1, 4):
+        try:
+            request = urllib.request.Request(API + path, headers={
+                "User-Agent": "p196-fixed-original-provider-metadata",
+                "Accept": "application/vnd.github+json", "Accept-Encoding": "identity",
+                "Authorization": "Bearer " + TOKEN, "X-GitHub-Api-Version": "2022-11-28"})
+            with HTTP.open(request, timeout=min(30, remaining())) as response:
+                require(not response.headers.get("Link"), "UNPAGINATED_AUTHORITY_RESPONSE")
+                raw = read_response(response, 1024 * 1024)
+            value = strict_json(raw)
+            require(isinstance(value, dict), "AUTHORITY_JSON_OBJECT")
+            HTTP_OBSERVATIONS.append({"authority_phase": phase, "attempt": attempt,
+                                      "http_status": 200, "bytes": len(raw),
+                                      "sha256": digest(raw)["sha256"]})
+            return value
+        except urllib.error.HTTPError as error:
+            code = error.code
+            observation = {"authority_phase": phase, "attempt": attempt, "http_status": code}
+            retry_after = error.headers.get("Retry-After") if error.headers else None
+            if isinstance(retry_after, str) and re.fullmatch(r"[0-9]{1,6}", retry_after):
+                observation["retry_after_seconds"] = int(retry_after)
+            HTTP_OBSERVATIONS.append(observation)
+            error.close()
+            if code == 404 and allow_absent:
+                return None
+            if code not in (429, 502, 503, 504) or attempt == 3:
+                raise RecoveryError("FIXED_AUTHORITY_HTTP_FAILURE") from None
+            delay = max(2**attempt, observation.get("retry_after_seconds", 0))
+            require(delay < remaining(), "BOUNDED_AUTHORITY_RETRY")
+            time.sleep(delay)
+    raise RecoveryError("FIXED_AUTHORITY_NOT_RETURNED")
 
 def archive_bytes(key):
     require(key in ARCHIVES, "FIXED_ARCHIVE_KEY")
@@ -258,6 +301,7 @@ def validate_current():
     require(os.environ.get("GITHUB_ACTOR") == "sodium-qed" and
             os.environ.get("GITHUB_ACTOR_ID") == "128518157" and
             os.environ.get("GITHUB_TRIGGERING_ACTOR") == "sodium-qed", "AUTHENTICATED_DATA_PUBLISHER")
+    require(isinstance(TOKEN, str) and 16 <= len(TOKEN) <= 4096, "MASKED_READ_ONLY_AUTHORITY_TOKEN")
     require(ACTIVATION["schema"] == "p196-fixed-original-provider-data-activation-v1" and
             ACTIVATION["enabled"] is True and
             ACTIVATION["status"] == "ROOT_APPROVED_FIXED_ORIGINAL_PROVIDER_METADATA_DATA" and
@@ -292,10 +336,27 @@ def validate_current():
             "ACTUAL_REVIEWED_DATA_PUSH")
     require(len(event["commits"]) == 1 and event["commits"][0]["id"] == head and
             event["head_commit"]["id"] == head, "SINGLE_DATA_ACTIVATION_COMMIT")
-    commit = event["commits"][0]
-    require(commit["removed"] == [] and
-            commit["added"] + commit["modified"] == [PACKET + "/ACTIVATION.json"],
+    commit = authority_json("/commits/" + head + "?per_page=100&page=1")
+    parents = commit.get("parents")
+    require(commit.get("sha") == head and isinstance(parents, list) and len(parents) == 1 and
+            parents[0].get("sha") == ACTIVATION["approved_preparation_commit"],
+            "ACTUAL_SINGLE_PARENT_REVIEWED_PREPARATION")
+    files = commit.get("files")
+    require(isinstance(files, list) and len(files) == 1 and
+            files[0].get("filename") == ACTIVATION_PATH and
+            files[0].get("status") in ("added", "modified") and
+            "previous_filename" not in files[0] and
+            files[0].get("sha") == digest(ACTIVATION_SOURCE)["git_blob_sha1"],
             "ONLY_REVIEWED_DATA_ACTIVATION_CHANGED")
+    prior = authority_json("/contents/" + ACTIVATION_PATH + "?ref=" +
+                           ACTIVATION["approved_preparation_commit"], allow_absent=True)
+    if files[0]["status"] == "added":
+        require(prior is None, "ADDED_ACTIVATION_WAS_ABSENT")
+    else:
+        require(isinstance(prior, dict) and prior.get("type") == "file" and
+                prior.get("path") == ACTIVATION_PATH and
+                re.fullmatch(r"[0-9a-f]{40}", prior.get("sha", "")),
+                "MODIFIED_ACTIVATION_EXISTED_AT_PREPARATION")
     require(ACTIVATION["approved_controller"] == digest(WORKER_SOURCE) and
             ACTIVATION["approved_workflow"] == digest(WORKFLOW_SOURCE) and
             ACTIVATION["current_data_review"] == digest(REVIEW_SOURCE), "CURRENT_REVIEW_AND_CODE_BINDINGS")
@@ -323,7 +384,7 @@ def make_lines(documents, manifest):
     lines = [PREFIX + json.dumps(record, ensure_ascii=True, allow_nan=False, sort_keys=True,
                                   separators=(",", ":")).encode("ascii") + b"\n" for record in records]
     require(all(len(line) <= MAX_RECORD for line in lines) and
-            sum(len(line) for line in lines) <= MAX_WIRE, "COMPLETE_STDOUT_WIRE_BOUND")
+            sum(len(line) for line in lines) + 16384 <= MAX_WIRE, "COMPLETE_STDOUT_WIRE_BOUND")
     return lines, bundle_id
 
 def emit_lines(lines):
@@ -345,6 +406,45 @@ def emit_lines(lines):
     finally:
         os.set_blocking(1, old)
 
+
+def emit_final_status(raw):
+    # Attempt the complete saved status without blocking or enlarging the wire budget.
+    if len(raw) > 8192:
+        return False
+    record = {"kind": "STATUS", "scope": SCOPE, "path": "CAPTURE_STATUS.json",
+              **digest(raw), "base64": base64.b64encode(raw).decode("ascii")}
+    line = b"P196_ORIGINAL_PROVIDER_STATUS_V1 " + json.dumps(
+        record, ensure_ascii=True, allow_nan=False, sort_keys=True,
+        separators=(",", ":")).encode("ascii") + b"\n"
+    if len(line) > 16384:
+        return False
+    old = None
+    try:
+        old = os.get_blocking(1)
+        os.set_blocking(1, False)
+        view = memoryview(line)
+        for _ in range(64):
+            if not view:
+                return True
+            _read, ready, _error = select.select([], [1], [], 0)
+            if not ready:
+                return False
+            try:
+                count = os.write(1, view)
+            except BlockingIOError:
+                return False
+            if count <= 0:
+                return False
+            view = view[count:]
+        return not view
+    except OSError:
+        return False
+    finally:
+        if old is not None:
+            try:
+                os.set_blocking(1, old)
+            except OSError:
+                pass
 
 def main():
     signal.signal(signal.SIGALRM, interrupted)
@@ -418,8 +518,10 @@ def main():
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         status["worker_elapsed_ns"] = time.monotonic_ns() - START_NS
-        status["elapsed_scope"] = "bootstrap entry through capture and attempted stdout; excludes artifact upload"
-        exact_write("CAPTURE_STATUS.json", json_bytes(status))
+        status["elapsed_scope"] = "bootstrap entry through capture and attempted primary stdout; excludes final status serialization/export and artifact upload"
+        status_raw = json_bytes(status)
+        exact_write("CAPTURE_STATUS.json", status_raw)
+        emit_final_status(status_raw)
 
 if __name__ == "__main__":
     if main() != 0:
