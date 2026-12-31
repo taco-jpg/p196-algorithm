@@ -1,0 +1,17 @@
+import P196.Actual196CommonHeadEighteenThirdSavedRows12
+#check @Actual196CommonHeadEighteenThirdSavedRows12.rows_00
+#print axioms Actual196CommonHeadEighteenThirdSavedRows12.rows_00
+#check @Actual196CommonHeadEighteenThirdSavedRows12.rows_01
+#print axioms Actual196CommonHeadEighteenThirdSavedRows12.rows_01
+#check @Actual196CommonHeadEighteenThirdSavedRows12.rows_02
+#print axioms Actual196CommonHeadEighteenThirdSavedRows12.rows_02
+#check @Actual196CommonHeadEighteenThirdSavedRows12.rows_03
+#print axioms Actual196CommonHeadEighteenThirdSavedRows12.rows_03
+#check @Actual196CommonHeadEighteenThirdSavedRows12.rows_04
+#print axioms Actual196CommonHeadEighteenThirdSavedRows12.rows_04
+#check @Actual196CommonHeadEighteenThirdSavedRows12.rows_05
+#print axioms Actual196CommonHeadEighteenThirdSavedRows12.rows_05
+#check @Actual196CommonHeadEighteenThirdSavedRows12.rows_06
+#print axioms Actual196CommonHeadEighteenThirdSavedRows12.rows_06
+#check @Actual196CommonHeadEighteenThirdSavedRows12.rows_07
+#print axioms Actual196CommonHeadEighteenThirdSavedRows12.rows_07
