@@ -366,32 +366,77 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
     else:
         need(context["target_commit"] == context["inspected_commit"],
              "A different target requires explicit extension operations")
+    requests = context.get("baseline_extension_relocations", [])
+    need(isinstance(requests, list), "Explicit baseline relocation requests must be a list")
+    reviewed = {}
+    for request in requests:
+        need(isinstance(request, dict) and set(request) == {
+            "original_path", "source_commit", "target_commit", "relocation"},
+            "Exact reviewed baseline relocation request shape")
+        old = safe_name(request["original_path"])
+        need(old in baseline, "Reviewed relocation original owner absent")
+        op = request["relocation"]
+        need(isinstance(op, dict) and op.get("operation") == "R",
+             "Reviewed baseline relocation requires one literal R operation")
+        source, destination = safe_name(op.get("path")), safe_name(op.get("destination"))
+        for field in ("source_commit", "target_commit"):
+            value = request[field]
+            need(isinstance(value, str) and len(value) == 40
+                 and all(c in "0123456789abcdef" for c in value),
+                 "Reviewed relocation requires exact commit identities")
+        key = (request["source_commit"], request["target_commit"], source, destination)
+        need(key not in reviewed, "Duplicate reviewed baseline relocation")
+        reviewed[key] = request
     modified = {op["path"] for s in extension_stages for op in s["operations"]
                 if op["operation"] == "M"}
     extra = modified | {x["old_path"] for x in baseline_anomalies}
     extra |= {x["current_path"] for x in baseline_anomalies}
     extra |= {x["previous_path"] for x in relocations}
+    extra |= {r["relocation"][field] for r in requests
+              for field in ("path", "destination")}
     v = view(raw, B, L, baseline, diagnostic_rows, extra)
     need(v["counts"] == context["original_row_counts"], "Original complete row counts")
     owners, reverse = original_owners(v, baseline, relocations)
     extension_relocations = [op for stage in extension_stages for op in stage["operations"]
                              if op["operation"] == "R"]
-    need(all(op["path"] not in reverse and op["path"] not in v["additions"]
-             for op in extension_relocations),
-         "Declared owner relocation requires a separately reviewed ownership transformation")
-    relocation_history = {}
+    relocation_history, baseline_history, consumed = {}, {}, set()
     for stage in extension_stages:
         for op in stage["operations"]:
-            if op["operation"] == "R":
+            if op["operation"] != "R":
+                continue
+            key = (stage["source_commit"], stage["target_commit"],
+                   op["path"], op["destination"])
+            record = {"old_path": op["path"], "new_path": op["destination"],
+                      "source_commit": stage["source_commit"],
+                      "target_commit": stage["target_commit"],
+                      "mode": op["before"]["mode"], "bytes": op["before"]["bytes"],
+                      "git_blob": op["before"]["git_blob"]}
+            need(op["path"] not in v["additions"],
+                 "Declared owner relocation requires a separately reviewed ownership transformation")
+            old = reverse.get(op["path"])
+            if old is not None:
+                request = reviewed.get(key)
+                need(request is not None,
+                     "Declared owner relocation requires a separately reviewed ownership transformation")
+                need(request["original_path"] == old and request["relocation"] == op,
+                     "Reviewed baseline relocation owner or exact operation mismatch")
+                need(op["destination"] not in reverse
+                     and op["destination"] not in v["additions"],
+                     "Reviewed baseline relocation owner collision")
+                del reverse[op["path"]]
+                reverse[op["destination"]] = old
+                owners[old] = op["destination"]
+                baseline_history.setdefault(old, []).append(record)
+                consumed.add(key)
+            else:
+                need(key not in reviewed, "Reviewed relocation does not own a baseline source")
                 history = relocation_history.pop(op["path"], [])
-                history.append({"old_path": op["path"], "new_path": op["destination"],
-                                "source_commit": stage["source_commit"],
-                                "target_commit": stage["target_commit"],
-                                "mode": op["before"]["mode"], "bytes": op["before"]["bytes"],
-                                "git_blob": op["before"]["git_blob"]})
+                history.append(record)
                 need(op["destination"] not in relocation_history,
                      "Unambiguous current relocation history")
                 relocation_history[op["destination"]] = history
+    need(consumed == set(reviewed), "Unmatched reviewed baseline relocation request")
+    baseline_destinations = {owners[old] for old in baseline_history}
     relocation_map = {x["old_path"]: x for x in relocations}
     for old, r in relocation_map.items():
         need(r["previous_path"] not in inspected and r["new_path"] in inspected
@@ -417,6 +462,7 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
     allowed = {r["current_path"] for r in diagnostic_rows} | modified
     allowed |= {r["current_path"] for r in baseline_anomalies}
     allowed |= {r["new_path"] for r in relocations}
+    allowed |= baseline_destinations
     replacements, appends, payload_proofs = {}, {c: [] for c in COLLECTIONS}, []
     final_pins = {}
     for old, destination in sorted(owners.items()):
@@ -431,7 +477,7 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
         payload_changed = prior_blob != current[destination]["git_blob"]
         selected_owner = ((move is not None and move["key"] in diagnostic)
                           or (edit is not None and edit["key"] in diagnostic))
-        if not path_changed and not payload_changed and not selected_owner:
+        if not path_changed and not payload_changed and not selected_owner and old not in baseline_history:
             continue
         need(previous in allowed or destination in allowed, "Undeclared baseline update")
         original = read_original_blob(expected["git_blob"])
@@ -460,13 +506,21 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
         need(final != original or old_edit is None,
              "Return to baseline requires a separately reviewed edit-row removal")
         patch.update(path=destination, original_path=old, previous_path=previous)
+        if old in baseline_history:
+            patch["path_relocations"] = copy.deepcopy(baseline_history[old])
         proof = emit("baseline", old, original, prior, final, patch)
         payload_proofs.append(proof)
         if old_move is not None:
             after = updated_baseline_row(old_move, final, destination, previous, hunks, L)
+            if old in baseline_history:
+                prior_history = after.get("path_relocations", [])
+                need(isinstance(prior_history, list)
+                     and (not prior_history or prior_history[-1].get("new_path") == previous),
+                     "Existing baseline relocation history predecessor")
+                after["path_relocations"] = copy.deepcopy(prior_history) + copy.deepcopy(baseline_history[old])
             after = followup(after, context, prior, final, patch, L, kind="baseline-move")
             replacements[move["key"]] = after
-        elif path_changed:
+        elif path_changed or old in baseline_history:
             appends["moves"].append({
                 "old_path": old, "new_path": destination,
                 "old_blob": expected["git_blob"], "new_blob": L.ident(final)["git_blob"],
@@ -474,6 +528,8 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
                 "old_sha256": L.ident(original)["sha256"], "new_sha256": L.ident(final)["sha256"],
                 "old_bytes": len(original), "new_bytes": len(final),
                 "reason": "Record the existing subject relocation with exact original/current inverses.",
+                **({"path_relocations": copy.deepcopy(baseline_history[old])}
+                   if old in baseline_history else {}),
             })
         if final != original:
             after = copy.deepcopy(old_edit) if old_edit else {
@@ -564,7 +620,7 @@ def derive(raw, baseline, inspected, current, context, diagnostic_rows,
     counts = {c: v["counts"][c] + len(appends[c]) for c in COLLECTIONS}
     need(len(baseline) + counts["new_files"] + 1 == len(current),
          "Exact final original/addition/map path accounting")
-    need({r["new_path"] for r in appends["moves"]} <= set(inspected),
+    need({r["new_path"] for r in appends["moves"]} <= set(inspected) | baseline_destinations,
          "No invented relocation destination")
     return {
         "map": after, "map_evidence": inverse,

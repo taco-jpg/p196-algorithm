@@ -771,5 +771,223 @@ class LiteralRelocationTests(unittest.TestCase):
         self.assertEqual(inverse(result["map"], result["map_evidence"]), f["raw"])
 
 
+
+class ReviewedBaselineRelocationTests(unittest.TestCase):
+    @staticmethod
+    def approve(f, original, operation, source=INSPECTED, target=NEXT):
+        request = {"original_path": original, "source_commit": source,
+                   "target_commit": target, "relocation": copy.deepcopy(operation)}
+        f["context"].setdefault("baseline_extension_relocations", []).append(request)
+        return request
+
+    def validate_originals(self, f, result):
+        self.assertEqual(inverse(result["map"], result["map_evidence"]), f["raw"])
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name, body in {**f["bodies"], C.MAP_PATH: result["map"]}.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(body)
+                path.chmod(0o644)
+            migration = P.PhysicalMigration(root, json.loads(result["map"]))
+            migration._baseline = {p: (r["git_blob"], r["mode"], r["type"])
+                                   for p, r in f["baseline"].items()}
+            with patch.object(subprocess, "run", side_effect=AssertionError("No Git execution")):
+                self.assertEqual(migration.validate(), [])
+                for name, original in f["originals"].items():
+                    self.assertEqual(migration.read_before(name), original)
+
+    def test63_explicit_baseline_move_keeps_original_bytes_and_ownership(self):
+        f = fixture()
+        operation = LiteralRelocationTests.select(f, "same.txt", "research/foundations/same.txt")
+        self.approve(f, "same.txt", operation)
+        result = run(f)
+        document = json.loads(result["map"])
+        row = next(r for r in document["moves"] if r["old_path"] == "same.txt")
+        self.assertEqual(row["new_path"], operation["destination"])
+        self.assertEqual(row["old_blob"], row["new_blob"])
+        self.assertEqual(row["path_relocations"][0]["old_path"], "same.txt")
+        self.assertFalse(any(r["path"] == operation["destination"] for r in document["new_files"]))
+        self.validate_originals(f, result)
+
+    def test64_existing_move_edit_and_authorship_survive_a_reviewed_move(self):
+        f = fixture()
+        before = copy.deepcopy(f["document"]["moves"][0])
+        operation = LiteralRelocationTests.select(f, "subject/moved.txt", "research/foundations/moved.txt")
+        self.approve(f, "old/moved.txt", operation)
+        result = run(f)
+        document = json.loads(result["map"])
+        row = next(r for r in document["moves"] if r["old_path"] == "old/moved.txt")
+        self.assertEqual(row["historical_annotation"], before["historical_annotation"])
+        self.assertEqual(row["reason"], before["reason"])
+        self.assertEqual(row["old_blob"], before["old_blob"])
+        self.assertEqual(row["new_path"], operation["destination"])
+        edit = next(r for r in document["edits"] if r["path"] == operation["destination"])
+        self.assertEqual(P.restore_edits(f["bodies"][operation["destination"]],
+                                        edit["content_edits"]), f["originals"]["old/moved.txt"])
+        self.assertEqual(len(result["selected_discrepancy_closure"]), 3)
+        self.validate_originals(f, result)
+
+    def test65_chained_baseline_moves_require_both_exact_approvals(self):
+        f = fixture()
+        first = LiteralRelocationTests.select(f, "same.txt", "research/foundations/intermediate.txt")
+        self.approve(f, "same.txt", first)
+        middle, final, last = first["destination"], "research/foundations/final.txt", "b" * 40
+        entry = f["current"].pop(middle)
+        f["current"][final], f["bodies"][final] = copy.deepcopy(entry), f["bodies"].pop(middle)
+        second = {"operation": "R", "path": middle, "destination": final,
+                  "before": copy.deepcopy(entry), "after": copy.deepcopy(entry)}
+        f["extensions"].append({"source_commit": NEXT, "target_commit": last, "operations": [second]})
+        f["context"]["target_commit"] = last
+        with self.assertRaisesRegex(ValueError, "Declared owner relocation"):
+            run(f)
+        self.approve(f, "same.txt", second, NEXT, last)
+        result = run(f)
+        row = next(r for r in json.loads(result["map"])["moves"] if r["old_path"] == "same.txt")
+        self.assertEqual([(r["old_path"], r["new_path"]) for r in row["path_relocations"]],
+                         [("same.txt", middle), (middle, final)])
+        self.validate_originals(f, result)
+
+    def test66_three_baseline_and_eighty_one_new_paths_accounted_exactly(self):
+        f = fixture()
+        for index in range(80):
+            f["bodies"][f"research/later-{index}.json"] = ('{"ordinal":%d}\n' % index).encode()
+        refresh(f)
+        original_by_source = {"same.txt": "same.txt", "subject/moved.txt": "old/moved.txt",
+                              "archive/retired.txt": "retire.txt"}
+        sources = list(original_by_source) + ["research/new.json"] + [
+            f"research/later-{index}.json" for index in range(80)]
+        operations = []
+        for index, source in enumerate(sources):
+            destination = f"research/dynamics/retained-{index}.json"
+            entry = f["current"].pop(source)
+            f["current"][destination] = copy.deepcopy(entry)
+            f["bodies"][destination] = f["bodies"].pop(source)
+            operation = {"operation": "R", "path": source, "destination": destination,
+                         "before": copy.deepcopy(entry), "after": copy.deepcopy(entry)}
+            operations.append(operation)
+            if source in original_by_source:
+                self.approve(f, original_by_source[source], operation)
+        f["extensions"] = [{"source_commit": INSPECTED, "target_commit": NEXT, "operations": operations}]
+        f["context"]["target_commit"] = NEXT
+        result = run(f)
+        document = json.loads(result["map"])
+        moved = {r["new_path"] for r in document["moves"]}
+        added = {r["path"] for r in document["new_files"]}
+        self.assertTrue({op["destination"] for op in operations[:3]} <= moved)
+        self.assertTrue({op["destination"] for op in operations[3:]} <= added)
+        self.assertFalse(moved & added)
+        self.assertEqual(len(result["extension_relocations"]), 84)
+        self.assertEqual(sum("path_relocations" in r for r in document["new_files"]), 81)
+        self.assertEqual(result["current_file_count"], len(f["baseline"]) + len(added) + 1)
+        self.validate_originals(f, result)
+
+    def test67_changed_reviewed_selector_or_tuple_cannot_authorize_a_move(self):
+        for change in ("owner", "source-commit", "target-commit", "before-size", "after-blob", "extra-field"):
+            with self.subTest(change=change):
+                f = fixture()
+                op = LiteralRelocationTests.select(f, "same.txt", "research/foundations/same.txt")
+                request = self.approve(f, "same.txt", op)
+                if change == "owner":
+                    request["original_path"] = "new-edit.txt"
+                elif change == "source-commit":
+                    request["source_commit"] = "c" * 40
+                elif change == "target-commit":
+                    request["target_commit"] = "d" * 40
+                elif change == "before-size":
+                    request["relocation"]["before"]["bytes"] += 1
+                elif change == "after-blob":
+                    request["relocation"]["after"]["git_blob"] = "e" * 40
+                else:
+                    request["unexpected"] = True
+                with self.assertRaises(ValueError):
+                    run(f)
+
+    def test68_an_unowned_source_cannot_acquire_baseline_ownership(self):
+        f = fixture()
+        op = LiteralRelocationTests.select(f)
+        self.approve(f, "same.txt", op)
+        with self.assertRaisesRegex(ValueError, "does not own a baseline source"):
+            run(f)
+
+    def test69_existing_addition_still_cannot_use_baseline_authorization(self):
+        f = fixture()
+        op = LiteralRelocationTests.select(f, "reference.txt", "research/foundations/reference.txt")
+        self.approve(f, "same.txt", op)
+        with self.assertRaisesRegex(ValueError, "Declared owner relocation"):
+            run(f)
+
+    def test70_duplicate_and_unused_authorizations_are_rejected(self):
+        f = fixture()
+        op = LiteralRelocationTests.select(f, "same.txt", "research/foundations/same.txt")
+        request = self.approve(f, "same.txt", op)
+        f["context"]["baseline_extension_relocations"].append(copy.deepcopy(request))
+        with self.assertRaisesRegex(ValueError, "Duplicate reviewed baseline relocation"):
+            run(f)
+        f["context"]["baseline_extension_relocations"].pop()
+        unused = copy.deepcopy(request)
+        unused["source_commit"], unused["target_commit"] = NEXT, "b" * 40
+        f["context"]["baseline_extension_relocations"].append(unused)
+        with self.assertRaisesRegex(ValueError, "Unmatched reviewed baseline relocation"):
+            run(f)
+
+    def test71_reviewed_relocation_does_not_bypass_tuple_or_complete_tree_checks(self):
+        for change in ("content", "mode", "extra-file"):
+            with self.subTest(change=change):
+                f = fixture()
+                op = LiteralRelocationTests.select(f, "same.txt", "research/foundations/same.txt")
+                if change == "content":
+                    op["after"] = tuple_for(b"changed source\n")
+                    f["current"][op["destination"]] = copy.deepcopy(op["after"])
+                    f["bodies"][op["destination"]] = b"changed source\n"
+                elif change == "mode":
+                    op["after"]["mode"] = "100755"
+                    f["current"][op["destination"]]["mode"] = "100755"
+                else:
+                    f["current"]["research/unrecorded.txt"] = tuple_for(b"unrecorded\n")
+                self.approve(f, "same.txt", op)
+                with self.assertRaisesRegex(ValueError, "complete tuple|Complete public extension tree"):
+                    run(f)
+
+    def test72_existing_history_is_preserved_and_must_end_at_the_source(self):
+        for endpoint in ("subject/moved.txt", "research/wrong.txt"):
+            with self.subTest(endpoint=endpoint):
+                f = fixture()
+                history = [{"old_path": "research/prior-name.txt", "new_path": endpoint,
+                            "source_commit": "c" * 40, "target_commit": "d" * 40,
+                            "mode": "100644", "bytes": len(f["bodies"]["subject/moved.txt"]),
+                            "git_blob": L.ident(f["bodies"]["subject/moved.txt"])["git_blob"]}]
+                f["document"]["moves"][0]["path_relocations"] = copy.deepcopy(history)
+                refresh(f)
+                op = LiteralRelocationTests.select(f, "subject/moved.txt", "research/foundations/moved.txt")
+                self.approve(f, "old/moved.txt", op)
+                if endpoint != op["path"]:
+                    with self.assertRaisesRegex(ValueError, "history predecessor"):
+                        run(f)
+                else:
+                    result = run(f)
+                    row = next(r for r in json.loads(result["map"])["moves"] if r["old_path"] == "old/moved.txt")
+                    self.assertEqual(row["path_relocations"][:-1], history)
+                    self.validate_originals(f, result)
+
+    def test73_later_explicit_edit_preserves_original_baseline_and_move_tuple(self):
+        f = fixture()
+        op = LiteralRelocationTests.select(f, "same.txt", "research/foundations/same.txt")
+        self.approve(f, "same.txt", op)
+        destination, last = op["destination"], "b" * 40
+        before = copy.deepcopy(f["current"][destination])
+        f["bodies"][destination] = b"same\nreviewed annotation\n"
+        after = tuple_for(f["bodies"][destination])
+        f["current"][destination] = copy.deepcopy(after)
+        f["extensions"].append({"source_commit": NEXT, "target_commit": last, "operations": [
+            {"operation": "M", "path": destination, "before": before, "after": after}]})
+        f["context"]["target_commit"] = last
+        result = run(f)
+        row = next(r for r in json.loads(result["map"])["moves"] if r["old_path"] == "same.txt")
+        self.assertEqual(row["path_relocations"][0]["git_blob"], before["git_blob"])
+        self.assertEqual(row["new_blob"], after["git_blob"])
+        self.validate_originals(f, result)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
