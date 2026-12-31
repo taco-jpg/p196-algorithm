@@ -1,0 +1,791 @@
+{
+  "schema": "FFBA_TEMPLATE_ORIGINAL_EVIDENCE_INDEPENDENT_CONTROL_API_V1",
+  "status": "PASS_SOURCE_CONTROL_ONLY_NOT_EXECUTED",
+  "reviewer": "/root/b581_residual",
+  "subject": {
+    "bytes": 19519,
+    "sha256": "250ad5ea4cc77845b7904d9e61fc4d90bb6588332a67f4f11ae41b9281c6e2f2",
+    "git_blob": "05a4c2c92ca421302dbd1f61b587c043dedc638f"
+  },
+  "full_control_files": [
+    {
+      "identity": {
+        "bytes": 19519,
+        "sha256": "250ad5ea4cc77845b7904d9e61fc4d90bb6588332a67f4f11ae41b9281c6e2f2",
+        "git_blob": "05a4c2c92ca421302dbd1f61b587c043dedc638f"
+      },
+      "full_text": "#!/usr/bin/env python3\n\"\"\"Extract two existing original evidence archives. No Lean or project execution.\"\"\"\nimport base64\nimport gzip\nimport hashlib\nimport io\nimport json\nimport os\nfrom pathlib import Path\nimport resource\nimport signal\nimport sys\nimport tarfile\nimport time\nimport urllib.error\nimport urllib.parse\nimport urllib.request\nimport zipfile\n\nREPO = \"taco-jpg/p196-algorithm\"\nAPI = \"https://api.github.com/repos/\" + REPO\nPREFIX = \"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01\"\nWORKFLOW = \".github/workflows/ffba-original-template-evidence01.yml\"\nORIGINAL_RUN = 52952057812\nORIGINAL_JOB = 163943894537\nORIGINAL_HEAD = \"044c041cc1064a9834766319ee1a577fc4da761a\"\nORIGINAL_MANIFEST = \"63a6b86fb6fb2d0da3bd05b43d44416091917e81\"\nSOURCE = {\"bytes\": 31470, \"git_blob\": \"75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d\",\n          \"sha256\": \"76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed\"}\nMODULE = \"P196.SaturatedProfile.TemplateStep\"\nARTIFACTS = [\n    {\n        \"id\": 18323558401,\n        \"name\": \"ffba-carry-original-runs-fresh-52952057812-target003-result\",\n        \"bytes\": 12692,\n        \"sha256\": \"f675ea46e69b1cabf66a772cf8feffabedd9bf9221fa77bf4d679c0121adb3e8\",\n        \"member\": \"target003-result.tar.gz\",\n        \"role\": \"result\"\n    },\n    {\n        \"id\": 18324366945,\n        \"name\": \"ffba-carry-original-runs-fresh-52952057812-target003-compile\",\n        \"bytes\": 752928,\n        \"sha256\": \"8990dc0d8b12d52e1a09944a963da2445ce4e5c6d4e84d6186d6687f6d42f9da\",\n        \"member\": \"target003-compile.tar.gz\",\n        \"role\": \"compile\"\n    }\n]\nLIMITS = {\"deadline_seconds\": 180, \"request_seconds\": 45, \"network_requests\": 9,\n          \"api_requests\": 7, \"json_bytes\": 1048576, \"tar_bytes\": 16777216,\n          \"member_bytes\": 8388608, \"tar_members\": 32, \"output_bytes\": 16777216,\n          \"chunk_bytes\": 3072, \"address_space_bytes\": 2147483648, \"cpu_seconds\": 150}\nSTART = time.monotonic()\nNETWORK = 0\nAPI_READS = 0\nOUTPUT = 0\nBLOCKED = None\nCOLLECTED = []\nRESULT_RECEIPT = None\n\nclass EvidenceError(Exception):\n    pass\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, request, fp, code, msg, headers, newurl):\n        return None\n\nOPENER = urllib.request.build_opener(NoRedirect())\n\ndef identity(data):\n    return {\"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()}\n\ndef require(ok, label):\n    if not ok:\n        raise EvidenceError(label)\n\ndef emit(record, final=False):\n    global OUTPUT\n    line = json.dumps(record, sort_keys=True, ensure_ascii=True, separators=(\",\", \":\"))\n    size = len(line.encode()) + 1\n    ceiling = LIMITS[\"output_bytes\"] if final else LIMITS[\"output_bytes\"] - 16384\n    require(OUTPUT + size <= ceiling, \"Bounded evidence output limit\")\n    OUTPUT += size\n    print(line, flush=True)\n\ndef emit_file(label, data, artifact_id, member=None):\n    ident = identity(data)\n    chunk_size = LIMITS[\"chunk_bytes\"]\n    count = (len(data) + chunk_size - 1) // chunk_size\n    emit({\"record\": \"FFBA_ORIGINAL_FILE_BEGIN_V1\", \"label\": label,\n          \"artifact_id\": artifact_id, \"member\": member, \"identity\": ident,\n          \"encoding\": \"base64\", \"parts\": count})\n    for part in range(count):\n        raw = data[part * chunk_size:(part + 1) * chunk_size]\n        emit({\"record\": \"FFBA_ORIGINAL_FILE_PART_V1\", \"label\": label, \"part\": part,\n              \"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n              \"base64\": base64.b64encode(raw).decode(\"ascii\")})\n    emit({\"record\": \"FFBA_ORIGINAL_FILE_END_V1\", \"label\": label,\n          \"identity\": ident, \"parts\": count})\n\ndef remaining():\n    value = LIMITS[\"deadline_seconds\"] - (time.monotonic() - START)\n    require(value > 0, \"Aggregate evidence-read deadline\")\n    return min(float(LIMITS[\"request_seconds\"]), value)\n\ndef response(url, authenticated, label, limit, redirect=False):\n    global NETWORK, API_READS, BLOCKED\n    require(BLOCKED is None, \"Network stopped after original operation HTTP failure\")\n    require(NETWORK < LIMITS[\"network_requests\"], \"Network request budget\")\n    parts = urllib.parse.urlsplit(url)\n    require(parts.scheme == \"https\" and not parts.username and not parts.password, \"HTTPS target\")\n    headers = {\"User-Agent\": \"ffba-original-evidence-reader\", \"Accept\": \"application/vnd.github+json\"}\n    if authenticated:\n        require(url.startswith(API + \"/\"), \"Authenticated URL outside exact repository\")\n        require(API_READS < LIMITS[\"api_requests\"], \"API read budget\")\n        API_READS += 1\n        headers[\"Authorization\"] = \"Bearer \" + os.environ[\"GITHUB_TOKEN\"]\n        headers[\"X-GitHub-Api-Version\"] = \"2022-11-28\"\n    else:\n        host = (parts.hostname or \"\").lower()\n        allowed = (host.endswith(\".blob.core.windows.net\") or\n                   host.endswith(\".actions.githubusercontent.com\") or\n                   host.endswith(\".githubusercontent.com\") or\n                   host.endswith(\".s3.amazonaws.com\") or\n                   (\".s3.\" in host and host.endswith(\".amazonaws.com\")))\n        require(allowed, \"Unexpected anonymous artifact host\")\n        headers = {\"User-Agent\": \"ffba-original-evidence-reader\"}\n    NETWORK += 1\n    request = urllib.request.Request(url, headers=headers, method=\"GET\")\n    try:\n        with OPENER.open(request, timeout=remaining()) as opened:\n            require(opened.status == 200, label + \": unexpected response status\")\n            value = opened.read(limit + 1)\n            require(len(value) <= limit, label + \": response size limit\")\n            return value, None\n    except urllib.error.HTTPError as error:\n        code = error.code\n        if redirect and code in (302, 303, 307, 308):\n            location = error.headers.get(\"Location\")\n            error.close()\n            require(bool(location), label + \": missing artifact redirect\")\n            return None, location\n        BLOCKED = {\"label\": label, \"http_status\": code,\n                   \"retry_after\": error.headers.get(\"Retry-After\"),\n                   \"policy\": \"STOP_NO_RETRY_NO_ALTERNATE_CREDENTIAL\"}\n        error.close()\n        raise EvidenceError(label + \": actual HTTP failure \" + str(code)) from None\n    except (urllib.error.URLError, TimeoutError, OSError) as error:\n        raise EvidenceError(label + \": transport exception \" + type(error).__name__) from None\n\ndef api_json(path, label):\n    data, redirect = response(API + path, True, label, LIMITS[\"json_bytes\"])\n    require(redirect is None, label + \": JSON redirect forbidden\")\n    return json.loads(data)\n\ndef safe_name(name):\n    require(name and not name.startswith(\"/\") and \"\\\\\" not in name and \"\\0\" not in name,\n            \"Unsafe original archive name\")\n    parts = name.split(\"/\")\n    require(all(part not in (\"\", \".\", \"..\") for part in parts), \"Unsafe archive components\")\n    return name\n\ndef unpack(spec, outer):\n    with zipfile.ZipFile(io.BytesIO(outer)) as archive:\n        files = [info for info in archive.infolist() if not info.is_dir()]\n        require(len(files) == 1, \"Original outer ZIP must have one file\")\n        info = files[0]\n        safe_name(info.filename)\n        require(info.filename == spec[\"member\"] or info.filename.endswith(\"/\" + spec[\"member\"]),\n                \"Original inner archive name\")\n        mode = (info.external_attr >> 16) & 0o170000\n        require(mode in (0, 0o100000) and not info.flag_bits & 1, \"ZIP link or encryption forbidden\")\n        require(info.file_size <= LIMITS[\"tar_bytes\"], \"Inner archive size limit\")\n        inner = archive.read(info)\n    with gzip.GzipFile(fileobj=io.BytesIO(inner)) as compressed:\n        tar_bytes = compressed.read(LIMITS[\"tar_bytes\"] + 1)\n    require(len(tar_bytes) <= LIMITS[\"tar_bytes\"], \"Expanded tar limit\")\n    extracted = {}\n    with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode=\"r:\") as archive:\n        members = archive.getmembers()\n        require(len(members) <= LIMITS[\"tar_members\"], \"Tar member count limit\")\n        for item in members:\n            name = safe_name(item.name)\n            require(item.isfile() and not item.issym() and not item.islnk(), \"Nonregular tar member\")\n            require(name not in extracted, \"Duplicate original tar member\")\n            require(0 <= item.size <= LIMITS[\"member_bytes\"], \"Tar member size limit\")\n            stream = archive.extractfile(item)\n            require(stream is not None, \"Missing tar member bytes\")\n            data = stream.read(LIMITS[\"member_bytes\"] + 1)\n            require(len(data) == item.size, \"Tar member length mismatch\")\n            extracted[name] = data\n    return identity(inner), extracted\n\ndef receipt_binding(receipt):\n    require(receipt[\"module\"] == MODULE and receipt[\"source\"] == SOURCE, \"Original receipt source binding\")\n    require(receipt[\"input_manifest\"][\"git_blob\"] == ORIGINAL_MANIFEST, \"Original receipt manifest\")\n    require(receipt[\"source_commit\"] == ORIGINAL_HEAD, \"Original receipt head\")\n    entry = receipt[\"original_entry\"]\n    require(str(entry[\"run_id\"]) == str(ORIGINAL_RUN) and entry[\"attempt\"] == 1\n            and entry[\"head\"] == ORIGINAL_HEAD, \"Original entry binding\")\n\ndef inspect(spec, files):\n    global RESULT_RECEIPT\n    required = \"complete_receipt.json\" if spec[\"role\"] == \"result\" else \"compile_receipt.json\"\n    require(required in files, \"Original receipt missing\")\n    receipt = json.loads(files[required].decode(\"utf-8\"))\n    receipt_binding(receipt)\n    stage_labels = {\"compile\": \"target003-compile\",\n                    \"official_checker\": \"target003-official-checker\",\n                    \"imported_axiom_audit\": \"target003-imported-audit\"}\n    stages = receipt.get(\"stages\", {})\n    require(\"compile\" in stages and set(stages) <= set(stage_labels),\n            \"Unexpected original stage names\")\n    if spec[\"role\"] == \"result\":\n        for stage_name, stage in stages.items():\n            require(stage[\"label\"] == stage_labels[stage_name], \"Original stage label\")\n            for stream in (\"stdout\", \"stderr\"):\n                name = \"logs/\" + stage[\"label\"] + \".\" + stream + \".txt\"\n                require(name in files and identity(files[name]) == stage[stream + \"_identity\"],\n                        \"Original result stream identity\")\n        if receipt.get(\"imported_audit_source_utf8\") is not None:\n            require(\"imported_audit.lean\" in files\n                    and files[\"imported_audit.lean\"] == receipt[\"imported_audit_source_utf8\"].encode(\"utf-8\"),\n                    \"Original imported audit text\")\n        RESULT_RECEIPT = receipt\n    else:\n        source_name = \"source/P196/SaturatedProfile/TemplateStep.lean\"\n        object_name = \"object/P196/SaturatedProfile/TemplateStep.olean\"\n        require(source_name in files and identity(files[source_name]) == SOURCE,\n                \"Original compile source identity\")\n        require(RESULT_RECEIPT is not None, \"Result receipt must precede compile object\")\n        expected_object = RESULT_RECEIPT.get(\"object\")\n        require(receipt.get(\"object\") == expected_object, \"Original receipt object consistency\")\n        if expected_object is not None:\n            require(object_name in files and identity(files[object_name]) == expected_object,\n                    \"Same original object identity\")\n        else:\n            require(object_name not in files, \"Unexpected unrecorded original object\")\n        require(receipt[\"stages\"][\"compile\"][\"label\"] == stage_labels[\"compile\"],\n                \"Original compile label\")\n        require(receipt[\"stages\"][\"compile\"][\"stdout_identity\"] == identity(files[\"compile.stdout.txt\"])\n                and receipt[\"stages\"][\"compile\"][\"stderr_identity\"] == identity(files[\"compile.stderr.txt\"]),\n                \"Original compile stream identity\")\n    emit({\"record\": \"FFBA_ORIGINAL_RECEIPT_FIELDS_V1\", \"artifact_id\": spec[\"id\"],\n          \"receipt_member\": required, \"receipt_identity\": identity(files[required]),\n          \"literal_status\": receipt.get(\"status\"),\n          \"literal_verification_status\": receipt.get(\"verification_status\"),\n          \"object\": receipt.get(\"object\"),\n          \"stages\": {name: {\"exit_code\": stage.get(\"exit_code\"),\n                            \"process_created\": stage.get(\"process_created\"),\n                            \"elapsed_seconds\": stage.get(\"elapsed_seconds\")}\n                     for name, stage in stages.items()},\n          \"stage_presence\": {name: name in stages for name in stage_labels},\n          \"inline_axiom_audit\": receipt.get(\"inline_axiom_audit\"),\n          \"imported_axiom_audit\": receipt.get(\"imported_axiom_audit\"),\n          \"imported_api_type_checks\": receipt.get(\"imported_api_type_checks\"),\n          \"collector_verification_promotion\": False,\n          \"collector_compiler_invocations\": 0})\n\ndef preflight():\n    require(len(sys.argv) == 3, \"Manifest and ACTIVATE paths required\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPO, \"Wrong repository\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\"\n            and os.environ.get(\"GITHUB_REF\") == \"refs/heads/main\"\n            and os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"Original push attempt only\")\n    manifest_bytes = Path(sys.argv[1]).read_bytes()\n    manifest = json.loads(manifest_bytes)\n    activation_bytes = Path(sys.argv[2]).read_bytes()\n    activation = json.loads(activation_bytes)\n    event = json.loads(Path(os.environ[\"GITHUB_EVENT_PATH\"]).read_bytes())\n    require(manifest[\"status\"] == \"ROOT_FROZEN_EVIDENCE_ONLY\", \"Unfrozen evidence operation\")\n    require(manifest[\"limits\"] == LIMITS and manifest[\"artifacts\"] == ARTIFACTS, \"Changed finite evidence scope\")\n    require(manifest[\"original_run\"] == {\"id\": ORIGINAL_RUN, \"job_id\": ORIGINAL_JOB,\n                                       \"head\": ORIGINAL_HEAD, \"attempt\": 1}, \"Changed original run\")\n    require(manifest[\"source\"] == SOURCE and manifest[\"prefix\"] == PREFIX, \"Changed source or prefix\")\n    require(identity(Path(__file__).read_bytes()) == manifest[\"controller\"], \"Controller identity\")\n    require(identity(Path(WORKFLOW).read_bytes()) == manifest[\"workflow\"], \"Workflow identity\")\n    require(activation[\"status\"] == \"ACTIVATE_EVIDENCE_EXTRACTION_ONLY\"\n            and activation[\"manifest\"] == identity(manifest_bytes), \"Activation manifest binding\")\n    require(activation[\"project_source_entries\"] == 0\n            and activation[\"original_run_id\"] == ORIGINAL_RUN, \"No project entry permission\")\n    require(event[\"after\"] == os.environ[\"GITHUB_SHA\"]\n            and event[\"before\"] == activation[\"static_parent\"], \"ACTIVATE parent binding\")\n    current = api_json(\"/commits/\" + os.environ[\"GITHUB_SHA\"], \"activation-commit\")\n    require(current[\"sha\"] == os.environ[\"GITHUB_SHA\"]\n            and len(current[\"parents\"]) == 1\n            and current[\"parents\"][0][\"sha\"] == activation[\"static_parent\"],\n            \"Exact activation commit and sole parent required\")\n    files = current.get(\"files\", [])\n    require(len(files) == 1 and files[0][\"filename\"] == PREFIX + \"/ACTIVATE.json\"\n            and files[0][\"status\"] == \"added\"\n            and files[0][\"sha\"] == identity(activation_bytes)[\"git_blob\"],\n            \"One added exact ACTIVATE blob required\")\n    return identity(manifest_bytes)\n\ndef main():\n    resource.setrlimit(resource.RLIMIT_AS, (LIMITS[\"address_space_bytes\"], LIMITS[\"address_space_bytes\"]))\n    resource.setrlimit(resource.RLIMIT_CPU, (LIMITS[\"cpu_seconds\"], LIMITS[\"cpu_seconds\"]))\n    manifest_id = preflight()\n    emit({\"record\": \"FFBA_EVIDENCE_ONLY_START_V1\", \"collector_run\": os.environ[\"GITHUB_RUN_ID\"],\n          \"collector_head\": os.environ[\"GITHUB_SHA\"], \"manifest\": manifest_id,\n          \"original_run\": ORIGINAL_RUN, \"source\": SOURCE, \"project_source_entries\": 0,\n          \"original_uploader_message\": \"Uploader authorization/rate block; no further network publication\",\n          \"original_underlying_http_status\": \"UNOBSERVED\"})\n    original = api_json(\"/actions/runs/\" + str(ORIGINAL_RUN), \"original-run\")\n    require(original[\"head_sha\"] == ORIGINAL_HEAD and original[\"run_attempt\"] == 1\n            and original[\"status\"] == \"completed\" and original[\"conclusion\"] == \"failure\",\n            \"Original terminal run mismatch\")\n    job = api_json(\"/actions/jobs/\" + str(ORIGINAL_JOB), \"original-job\")\n    require(job[\"run_id\"] == ORIGINAL_RUN and job[\"head_sha\"] == ORIGINAL_HEAD\n            and job[\"status\"] == \"completed\", \"Original job mismatch\")\n    for spec in ARTIFACTS:\n        metadata = api_json(\"/actions/artifacts/\" + str(spec[\"id\"]), \"artifact-metadata-\" + str(spec[\"id\"]))\n        require(metadata[\"id\"] == spec[\"id\"] and metadata[\"name\"] == spec[\"name\"]\n                and metadata[\"size_in_bytes\"] == spec[\"bytes\"]\n                and metadata[\"digest\"] == \"sha256:\" + spec[\"sha256\"] and not metadata[\"expired\"],\n                \"Original artifact identity mismatch\")\n        require(metadata[\"workflow_run\"][\"id\"] == ORIGINAL_RUN\n                and metadata[\"workflow_run\"][\"head_sha\"] == ORIGINAL_HEAD, \"Original artifact run mismatch\")\n        outer, location = response(API + \"/actions/artifacts/\" + str(spec[\"id\"]) + \"/zip\",\n                                   True, \"artifact-download-\" + str(spec[\"id\"]), spec[\"bytes\"], True)\n        if location is not None:\n            outer, unexpected = response(location, False, \"artifact-bytes-\" + str(spec[\"id\"]), spec[\"bytes\"])\n            require(unexpected is None, \"Second artifact redirect forbidden\")\n        require(len(outer) == spec[\"bytes\"] and hashlib.sha256(outer).hexdigest() == spec[\"sha256\"],\n                \"Original outer archive hash mismatch\")\n        emit_file(\"archive-\" + str(spec[\"id\"]) + \".zip\", outer, spec[\"id\"])\n        inner_id, files = unpack(spec, outer)\n        emit({\"record\": \"FFBA_ORIGINAL_ARCHIVE_INDEX_V1\", \"artifact_id\": spec[\"id\"],\n              \"outer\": identity(outer), \"inner_member\": spec[\"member\"], \"inner\": inner_id,\n              \"members\": {name: identity(data) for name, data in files.items()}})\n        for name, data in files.items():\n            emit_file(str(spec[\"id\"]) + \":\" + name, data, spec[\"id\"], name)\n        inspect(spec, files)\n        COLLECTED.append({\"artifact_id\": spec[\"id\"], \"outer\": identity(outer), \"inner\": inner_id,\n                          \"members\": len(files), \"binding\": \"MATCHED_ORIGINAL\"})\n    return \"ORIGINAL_EVIDENCE_EXTRACTED_NO_PROOF_REEXECUTION\"\n\nif __name__ == \"__main__\":\n    status = \"EVIDENCE_OPERATION_FAILED\"\n    error = None\n    code = 1\n    signal.signal(signal.SIGALRM, signal.SIG_DFL)\n    signal.setitimer(signal.ITIMER_REAL,\n                     max(0.001, LIMITS[\"deadline_seconds\"] - (time.monotonic() - START)))\n    try:\n        status = main()\n        code = 0\n    except Exception as failure:\n        error = {\"type\": type(failure).__name__,\n                 \"message\": str(failure) if isinstance(failure, EvidenceError) else \"Non-network parsing exception\"}\n    finally:\n        emit({\"record\": \"FFBA_EVIDENCE_ONLY_FINAL_V1\", \"status\": status, \"error\": error,\n              \"collected\": COLLECTED, \"observed_new_operation_http_failure\": BLOCKED,\n              \"network_requests\": NETWORK, \"api_requests\": API_READS,\n              \"elapsed_seconds\": time.monotonic() - START, \"project_source_entries\": 0,\n              \"compiler_calls\": 0, \"checker_calls\": 0, \"provider_replays\": 0,\n              \"network_writes\": 0, \"artifact_uploads\": 0, \"ref_or_main_mutations\": 0}, final=True)\n    raise SystemExit(code)\n"
+    },
+    {
+      "identity": {
+        "bytes": 8560,
+        "sha256": "bd33734cc985e682dc9f4e99d968748d3535d82b3ae50d19a4e8458626bf5166",
+        "git_blob": "0cccd6432eeff109f876c4e58fc4bdf8876858ff"
+      },
+      "full_text": "{\n  \"schema\": \"FFBA_ORIGINAL_TEMPLATE_EVIDENCE_ONLY_MANIFEST_V1\",\n  \"status\": \"SOURCE_ONLY_REVIEW_REQUIRED_NOT_AUTHORIZED_FOR_EXECUTION\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"prefix\": \"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01\",\n  \"workflow_path\": \".github/workflows/ffba-original-template-evidence01.yml\",\n  \"workflow_job_name\": \"FFBA original template evidence only\",\n  \"controller\": {\n    \"bytes\": 19519,\n    \"sha256\": \"250ad5ea4cc77845b7904d9e61fc4d90bb6588332a67f4f11ae41b9281c6e2f2\",\n    \"git_blob\": \"05a4c2c92ca421302dbd1f61b587c043dedc638f\"\n  },\n  \"workflow\": {\n    \"bytes\": 1369,\n    \"sha256\": \"7a3c313f9f09c11ac4ae7c0d5110fa626a98abeec2ea8b26b8c8f660d6dcb654\",\n    \"git_blob\": \"bab0382fad40bc4afaa125d3542df46349e6c1de\"\n  },\n  \"original_run\": {\n    \"id\": 52952057812,\n    \"job_id\": 163943894537,\n    \"head\": \"044c041cc1064a9834766319ee1a577fc4da761a\",\n    \"attempt\": 1\n  },\n  \"original_manifest\": {\n    \"bytes\": 52021,\n    \"sha256\": \"0e55b4b21e41b0d4a0ca8123edef1d732c9b3c9b6c51ff8afd69c28100c77e97\",\n    \"git_blob\": \"63a6b86fb6fb2d0da3bd05b43d44416091917e81\"\n  },\n  \"source\": {\n    \"bytes\": 31470,\n    \"sha256\": \"76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed\",\n    \"git_blob\": \"75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d\"\n  },\n  \"module\": \"P196.SaturatedProfile.TemplateStep\",\n  \"artifacts\": [\n    {\n      \"id\": 18323558401,\n      \"name\": \"ffba-carry-original-runs-fresh-52952057812-target003-result\",\n      \"bytes\": 12692,\n      \"sha256\": \"f675ea46e69b1cabf66a772cf8feffabedd9bf9221fa77bf4d679c0121adb3e8\",\n      \"member\": \"target003-result.tar.gz\",\n      \"role\": \"result\"\n    },\n    {\n      \"id\": 18324366945,\n      \"name\": \"ffba-carry-original-runs-fresh-52952057812-target003-compile\",\n      \"bytes\": 752928,\n      \"sha256\": \"8990dc0d8b12d52e1a09944a963da2445ce4e5c6d4e84d6186d6687f6d42f9da\",\n      \"member\": \"target003-compile.tar.gz\",\n      \"role\": \"compile\"\n    }\n  ],\n  \"expected_source_inline_audit_directives\": 0,\n  \"expected_original_imported_api_type_checks\": [\n    \"Agent109.normalize\",\n    \"Agent109.norm\",\n    \"Agent109.carryWord\",\n    \"Agent109.normalize_eq_norm\",\n    \"Agent109.norm_append\",\n    \"Agent109.kOf\",\n    \"Agent109.tOf\",\n    \"Agent109.norm_band_tail\",\n    \"Agent109.norm_band\"\n  ],\n  \"expected_original_imported_axiom_audits\": [\n    \"Agent109.normalize\",\n    \"Agent109.norm\",\n    \"Agent109.carryWord\",\n    \"Agent109.normalize_eq_norm\",\n    \"Agent109.norm_append\",\n    \"Agent109.kOf\",\n    \"Agent109.tOf\",\n    \"Agent109.norm_band_tail\",\n    \"Agent109.norm_band\"\n  ],\n  \"original_status\": \"ENTERED_RESULT_UNKNOWN_PENDING_EXACT_ORIGINAL_RECEIPT_RECOVERY\",\n  \"original_evidence\": {\n    \"job_log\": {\n      \"bytes\": 13634,\n      \"sha256\": \"1cbe8c20e7a8232367baa7e107d37ebc4b05510e3664d3c6893bdde265d1a5df\",\n      \"git_blob\": \"c32f4bf3797336664549481ebac8e1ff67a88045\"\n    },\n    \"artifact_metadata\": {\n      \"bytes\": 4827,\n      \"sha256\": \"8058d181f636efd25c6edebc333e0138fa6a6c7bc7ad53c06459f1800a184737\",\n      \"git_blob\": \"f5bec77abfb5265a0fb4a60c3f8c34b78ebeadae\"\n    },\n    \"run_metadata\": {\n      \"bytes\": 12756,\n      \"sha256\": \"7b8ecb7757b9c473e4275dfbd811d1e494111cb6fca42b3cf8a1c00d5d37f035\",\n      \"git_blob\": \"1c44be17d0cf0783e757108acea5052192950d81\"\n    },\n    \"job_metadata\": {\n      \"bytes\": 931,\n      \"sha256\": \"b331d4c580b4850d11a4a2dc854886fc0f4c9c640c2747485207f69c0ad28193\",\n      \"git_blob\": \"ab49f8ffb51a3a67b09605de87facf3676203f80\"\n    },\n    \"last_durable_state\": {\n      \"bytes\": 48957,\n      \"sha256\": \"c701973866a709b8a360381da6bc174363a063efe37bb361724b1fbed56dafd3\",\n      \"git_blob\": \"c80688471138f80f640d01c564bad069304036a7\"\n    },\n    \"last_durable_checkpoint\": \"ea61eaed6b02ab89f15271589d55c3ed4697d19c\",\n    \"source_claim\": {\n      \"bytes\": 726,\n      \"sha256\": \"c148c3c36b02d100e9b5000b4231d985db221f1348e8d3f76aebea7f812369a3\",\n      \"git_blob\": \"4c6cf3d4d56ea7d85784a99dfb966d20268a1418\"\n    },\n    \"source_claim_commit\": \"94afc2401cae0a15169d98f4297a5bd8e157757a\"\n  },\n  \"operation_scope\": {\n    \"artifact_uploads\": 0,\n    \"checker_calls\": 0,\n    \"compiler_calls\": 0,\n    \"main_deletion\": false,\n    \"network_writes\": 0,\n    \"original_workflow_retry\": false,\n    \"project_source_entries\": 0,\n    \"provider_replays\": 0,\n    \"ref_mutations\": 0\n  },\n  \"credential_policy\": {\n    \"actual_HTTP_failure\": \"STOP_WITHOUT_RETRY_OR_ALTERNATE_CREDENTIAL\",\n    \"bearer_forwarded_to_blob_host\": false,\n    \"github_token\": \"ONLY_THE_NEW_NORMAL_ACTIONS_JOB_READ_ONLY_TOKEN\",\n    \"permissions\": {\n      \"actions\": \"read\",\n      \"contents\": \"read\"\n    }\n  },\n  \"activation_policy\": {\n    \"exact_commit_read\": \"GET /commits/$GITHUB_SHA; sole parent equals static_parent; only added ACTIVATE.json; its Git blob equals the bytes read.\",\n    \"normal_main_expected_parent\": true,\n    \"only_ACTIVATE_json_triggers\": true,\n    \"owner\": \"Root\",\n    \"required_status\": \"ROOT_FROZEN_EVIDENCE_ONLY\",\n    \"run_attempt\": 1,\n    \"source_reservations_created\": 0,\n    \"static_stage_inert\": true\n  },\n  \"limits\": {\n    \"address_space_bytes\": 2147483648,\n    \"api_requests\": 7,\n    \"chunk_bytes\": 3072,\n    \"cpu_seconds\": 150,\n    \"deadline_seconds\": 180,\n    \"json_bytes\": 1048576,\n    \"member_bytes\": 8388608,\n    \"network_requests\": 9,\n    \"output_bytes\": 16777216,\n    \"request_seconds\": 45,\n    \"tar_bytes\": 16777216,\n    \"tar_members\": 32\n  },\n  \"hard_wall_deadline\": {\n    \"mechanism\": \"Unix ITIMER_REAL with SIGALRM default process termination\",\n    \"on_expiry\": \"Process stops; already flushed complete frames survive; final summary may be absent.\",\n    \"proof_invocations\": 0,\n    \"scope\": \"All HTTP opening/body reads, parsing and output from controller START\",\n    \"seconds\": 180\n  },\n  \"outputs\": {\n    \"destination\": \"ORIGINAL_NEW_JOB_LOG_ONLY\",\n    \"outer_archives\": \"Hash-verified full base64 before parsing; complete original binary custody\",\n    \"members\": \"Bounded complete base64 plus bytes/SHA256/Git identities\",\n    \"result_stages\": \"Preserve each actually recorded stage and both corresponding streams; do not assume all three stages or PASS\",\n    \"source_object\": \"Exact compile source; exact recorded object if present, explicit absence otherwise\",\n    \"imported_audit_source\": \"Exact original script if recorded; no audit execution\",\n    \"new_proof_credit\": 0,\n    \"verification_promotion\": false\n  },\n  \"bounds_qualification\": {\n    \"actual_total_outer_bytes\": 765620,\n    \"member_byte_cap\": 8388608,\n    \"expanded_tar_cap\": 16777216,\n    \"output_cap\": 16777216,\n    \"unknown_original_object_size\": \"The original object size is not inferred from compressed bytes. These protective caps do not assert its actual size; exceeding any cap stops extraction while already emitted complete original archive frames remain preserved.\",\n    \"same_network_and_wall_limits_as_reviewed_base\": true\n  },\n  \"original_block\": {\n    \"literal\": \"Uploader authorization/rate block; no further network publication\",\n    \"underlying_http_status\": \"NOT_OBSERVED_IN_JOB_LOG\",\n    \"blocked_original_token_reused\": false,\n    \"private_result_uploader_streams\": \"Not included in preserve_final_stage's original package and not observed in the original public job log. No cause is asserted from absent streams.\",\n    \"static_regex_hypothesis\": \"The inherited regex can match HTTPS plus a trailing 401 inside the success artifact URL. Exact original private uploader text remains unobserved.\"\n  },\n  \"base\": {\n    \"controller\": {\n      \"bytes\": 18464,\n      \"sha256\": \"6acb17ba64c5301952495bed38d115efdbaa00ce817326d01ba96c6d471daa4f\",\n      \"git_blob\": \"865e98f2d1bfc7cfc5de888ecb77648362873acf\"\n    },\n    \"manifest\": {\n      \"bytes\": 7280,\n      \"sha256\": \"cc2d700a2a2c135edd20dc75b67892581c4cb715c6dd3926a94b710e6c058d3d\",\n      \"git_blob\": \"8a9e1ed350e3f5f1efb395cce7ce46c0b5674e92\"\n    },\n    \"closed_control_peer\": {\n      \"git_blob\": \"61f2c97adf4330bcced05f4630406775c36afa61\",\n      \"bytes\": 54835,\n      \"sha256\": \"836b5da5e0b15c91e7d55f08f46a7c68d0916f0fbe061df53c19e3111612cc8c\"\n    },\n    \"prior_scope\": \"Original cc0f evidence-only collector; its mathematical or current control credit is not reused.\"\n  },\n  \"exact_delta\": {\n    \"bytes\": 11513,\n    \"sha256\": \"0cc66d0bf0906caa594a1251a537ae305ff0873554f7d0cd822b345380b28857\",\n    \"git_blob\": \"9fc0b4704a32f5fa8dd084349d2416981d7039f1\"\n  },\n  \"static_checks\": {\n    \"bytes\": 4070,\n    \"sha256\": \"5210c8ecc6608e5229102fb7ce9d76c1bad78077eea57783263bcb40ba1584e0\",\n    \"git_blob\": \"76ca7417d0be9de3a959420d7b97b2f7d80ad025\"\n  },\n  \"independent_control_peer\": null,\n  \"root_review\": null\n}\n"
+    },
+    {
+      "identity": {
+        "bytes": 1369,
+        "sha256": "7a3c313f9f09c11ac4ae7c0d5110fa626a98abeec2ea8b26b8c8f660d6dcb654",
+        "git_blob": "bab0382fad40bc4afaa125d3542df46349e6c1de"
+      },
+      "full_text": "name: FFBA original template evidence only\n\non:\n  push:\n    branches: [main]\n    paths:\n      - 'research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/ACTIVATE.json'\n\npermissions:\n  contents: read\n  actions: read\n\nconcurrency:\n  group: ffba-original-template-evidence-only\n  cancel-in-progress: false\n\njobs:\n  collect:\n    name: FFBA original template evidence only\n    runs-on: ubuntu-24.04\n    timeout-minutes: 10\n    steps:\n      - name: Read only the frozen evidence collector\n        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        with:\n          fetch-depth: 1\n          persist-credentials: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/\n            /.github/workflows/ffba-original-template-evidence01.yml\n      - name: Preserve original archives and members in bounded logs\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: >-\n          python3 research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/collect.py\n          research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/MANIFEST.json\n          research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/ACTIVATE.json\n"
+    },
+    {
+      "identity": {
+        "bytes": 11513,
+        "sha256": "0cc66d0bf0906caa594a1251a537ae305ff0873554f7d0cd822b345380b28857",
+        "git_blob": "9fc0b4704a32f5fa8dd084349d2416981d7039f1"
+      },
+      "full_text": "{\n  \"schema\": \"FFBA_TEMPLATE_ORIGINAL_EVIDENCE_EXACT_DELTA_V1\",\n  \"status\": \"PREPARED_NOT_EXECUTED\",\n  \"base\": {\n    \"bytes\": 18464,\n    \"sha256\": \"6acb17ba64c5301952495bed38d115efdbaa00ce817326d01ba96c6d471daa4f\",\n    \"git_blob\": \"865e98f2d1bfc7cfc5de888ecb77648362873acf\"\n  },\n  \"base_prior_control_peer\": {\n    \"git_blob\": \"61f2c97adf4330bcced05f4630406775c36afa61\",\n    \"bytes\": 54835,\n    \"sha256\": \"836b5da5e0b15c91e7d55f08f46a7c68d0916f0fbe061df53c19e3111612cc8c\"\n  },\n  \"selected\": {\n    \"bytes\": 19519,\n    \"sha256\": \"250ad5ea4cc77845b7904d9e61fc4d90bb6588332a67f4f11ae41b9281c6e2f2\",\n    \"git_blob\": \"05a4c2c92ca421302dbd1f61b587c043dedc638f\"\n  },\n  \"spans\": [\n    {\n      \"sequence\": 1,\n      \"label\": \"fresh-prefix\",\n      \"before\": \"PREFIX = \\\"research/checkpoints/ffba-left-tail-verified52/root361-original-cc0f-evidence01\\\"\",\n      \"after\": \"PREFIX = \\\"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01\\\"\",\n      \"offset_before\": 430\n    },\n    {\n      \"sequence\": 2,\n      \"label\": \"fresh-workflow\",\n      \"before\": \"WORKFLOW = \\\".github/workflows/ffba-original-cc0f-evidence01.yml\\\"\",\n      \"after\": \"WORKFLOW = \\\".github/workflows/ffba-original-template-evidence01.yml\\\"\",\n      \"offset_before\": 525\n    },\n    {\n      \"sequence\": 3,\n      \"label\": \"original-run\",\n      \"before\": \"ORIGINAL_RUN = 52935988996\\nORIGINAL_JOB = 163890165453\\nORIGINAL_HEAD = \\\"15693c4a4d700c49c83166ceeb3618d973ef4a97\\\"\\nORIGINAL_MANIFEST = \\\"ffe251548147f74f786f03b9dd9ff86fb1922dd5\\\"\",\n      \"after\": \"ORIGINAL_RUN = 52952057812\\nORIGINAL_JOB = 163943894537\\nORIGINAL_HEAD = \\\"044c041cc1064a9834766319ee1a577fc4da761a\\\"\\nORIGINAL_MANIFEST = \\\"63a6b86fb6fb2d0da3bd05b43d44416091917e81\\\"\",\n      \"offset_before\": 594\n    },\n    {\n      \"sequence\": 4,\n      \"label\": \"source-binding\",\n      \"before\": \"SOURCE = {\\\"bytes\\\": 6251, \\\"git_blob\\\": \\\"cc0f170950e7ade70ebe64c1d1570c5697d83b7b\\\",\\n          \\\"sha256\\\": \\\"a8d16725b3e0889996d3565005ac74e1f92775b81e23f0c5175c3ebbb64f05f8\\\"}\\nMODULE = \\\"P196.CarrySwitchForwardCones\\\"\",\n      \"after\": \"SOURCE = {\\\"bytes\\\": 31470, \\\"git_blob\\\": \\\"75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d\\\",\\n          \\\"sha256\\\": \\\"76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed\\\"}\\nMODULE = \\\"P196.SaturatedProfile.TemplateStep\\\"\",\n      \"offset_before\": 771\n    },\n    {\n      \"sequence\": 5,\n      \"label\": \"two-exact-original-artifacts\",\n      \"before\": \"ARTIFACTS = [\\n    {\\\"id\\\": 18318245403, \\\"name\\\": \\\"ffba-d-earlier-prefix-repair-52935988996-target005-result\\\",\\n     \\\"bytes\\\": 5604, \\\"sha256\\\": \\\"228bac9f4480535537edea95fab8a794bf034ec940da188f37c60e8c41b523b1\\\",\\n     \\\"member\\\": \\\"target005-result.tar.gz\\\", \\\"role\\\": \\\"result\\\"},\\n    {\\\"id\\\": 18316933028, \\\"name\\\": \\\"ffba-d-earlier-prefix-repair-52935988996-target005-compile\\\",\\n     \\\"bytes\\\": 82761, \\\"sha256\\\": \\\"c7d19f4fc621bdda84cca8e7f7a756060a0d286ef24ad78f98146e7a6a8eb23a\\\",\\n     \\\"member\\\": \\\"target005-compile.tar.gz\\\", \\\"role\\\": \\\"compile\\\"}\\n]\",\n      \"after\": \"ARTIFACTS = [\\n    {\\n        \\\"id\\\": 18323558401,\\n        \\\"name\\\": \\\"ffba-carry-original-runs-fresh-52952057812-target003-result\\\",\\n        \\\"bytes\\\": 12692,\\n        \\\"sha256\\\": \\\"f675ea46e69b1cabf66a772cf8feffabedd9bf9221fa77bf4d679c0121adb3e8\\\",\\n        \\\"member\\\": \\\"target003-result.tar.gz\\\",\\n        \\\"role\\\": \\\"result\\\"\\n    },\\n    {\\n        \\\"id\\\": 18324366945,\\n        \\\"name\\\": \\\"ffba-carry-original-runs-fresh-52952057812-target003-compile\\\",\\n        \\\"bytes\\\": 752928,\\n        \\\"sha256\\\": \\\"8990dc0d8b12d52e1a09944a963da2445ce4e5c6d4e84d6186d6687f6d42f9da\\\",\\n        \\\"member\\\": \\\"target003-compile.tar.gz\\\",\\n        \\\"role\\\": \\\"compile\\\"\\n    }\\n]\",\n      \"offset_before\": 987\n    },\n    {\n      \"sequence\": 6,\n      \"label\": \"bounded-larger-original-object\",\n      \"before\": \"\\\"api_requests\\\": 7, \\\"json_bytes\\\": 1048576, \\\"tar_bytes\\\": 4194304,\\n          \\\"member_bytes\\\": 2097152, \\\"tar_members\\\": 32, \\\"output_bytes\\\": 4194304,\",\n      \"after\": \"\\\"api_requests\\\": 7, \\\"json_bytes\\\": 1048576, \\\"tar_bytes\\\": 16777216,\\n          \\\"member_bytes\\\": 8388608, \\\"tar_members\\\": 32, \\\"output_bytes\\\": 16777216,\",\n      \"offset_before\": 1695\n    },\n    {\n      \"sequence\": 7,\n      \"label\": \"status-neutral-original-receipt-inspection\",\n      \"before\": \"def inspect(spec, files):\\n    global RESULT_RECEIPT\\n    required = \\\"complete_receipt.json\\\" if spec[\\\"role\\\"] == \\\"result\\\" else \\\"compile_receipt.json\\\"\\n    require(required in files, \\\"Original receipt missing\\\")\\n    receipt = json.loads(files[required].decode(\\\"utf-8\\\"))\\n    receipt_binding(receipt)\\n    if spec[\\\"role\\\"] == \\\"result\\\":\\n        expected_logs = [\\\"logs/target005-\\\" + stage + \\\".\\\" + stream + \\\".txt\\\"\\n                         for stage in (\\\"compile\\\", \\\"official-checker\\\", \\\"imported-audit\\\")\\n                         for stream in (\\\"stdout\\\", \\\"stderr\\\")]\\n        require(all(name in files for name in expected_logs), \\\"Original six result streams missing\\\")\\n        stages = receipt[\\\"stages\\\"]\\n        for stage_name, stage in stages.items():\\n            for stream in (\\\"stdout\\\", \\\"stderr\\\"):\\n                name = \\\"logs/\\\" + stage[\\\"label\\\"] + \\\".\\\" + stream + \\\".txt\\\"\\n                require(name in files and identity(files[name]) == stage[stream + \\\"_identity\\\"],\\n                        \\\"Original result stream identity\\\")\\n        RESULT_RECEIPT = receipt\\n    else:\\n        source_name = \\\"source/P196/CarrySwitchForwardCones.lean\\\"\\n        object_name = \\\"object/P196/CarrySwitchForwardCones.olean\\\"\\n        require(source_name in files and identity(files[source_name]) == SOURCE,\\n                \\\"Original compile source identity\\\")\\n        require(object_name in files, \\\"Original compile object missing\\\")\\n        require(RESULT_RECEIPT is not None, \\\"Result receipt must precede compile object\\\")\\n        require(identity(files[object_name]) == RESULT_RECEIPT[\\\"object\\\"], \\\"Same original object identity\\\")\\n        require(receipt[\\\"stages\\\"][\\\"compile\\\"][\\\"stdout_identity\\\"] == identity(files[\\\"compile.stdout.txt\\\"])\\n                and receipt[\\\"stages\\\"][\\\"compile\\\"][\\\"stderr_identity\\\"] == identity(files[\\\"compile.stderr.txt\\\"]),\\n                \\\"Original compile stream identity\\\")\\n    emit({\\\"record\\\": \\\"FFBA_ORIGINAL_RECEIPT_FIELDS_V1\\\", \\\"artifact_id\\\": spec[\\\"id\\\"],\\n          \\\"receipt_member\\\": required, \\\"receipt_identity\\\": identity(files[required]),\\n          \\\"literal_status\\\": receipt.get(\\\"status\\\"),\\n          \\\"literal_verification_status\\\": receipt.get(\\\"verification_status\\\"),\\n          \\\"object\\\": receipt.get(\\\"object\\\"),\\n          \\\"stages\\\": {name: {\\\"exit_code\\\": stage.get(\\\"exit_code\\\"),\\n                            \\\"process_created\\\": stage.get(\\\"process_created\\\"),\\n                            \\\"elapsed_seconds\\\": stage.get(\\\"elapsed_seconds\\\")}\\n                     for name, stage in receipt.get(\\\"stages\\\", {}).items()},\\n          \\\"inline_axiom_audit\\\": receipt.get(\\\"inline_axiom_audit\\\"),\\n          \\\"imported_axiom_audit\\\": receipt.get(\\\"imported_axiom_audit\\\"),\\n          \\\"collector_compiler_invocations\\\": 0})\\n\",\n      \"after\": \"def inspect(spec, files):\\n    global RESULT_RECEIPT\\n    required = \\\"complete_receipt.json\\\" if spec[\\\"role\\\"] == \\\"result\\\" else \\\"compile_receipt.json\\\"\\n    require(required in files, \\\"Original receipt missing\\\")\\n    receipt = json.loads(files[required].decode(\\\"utf-8\\\"))\\n    receipt_binding(receipt)\\n    stage_labels = {\\\"compile\\\": \\\"target003-compile\\\",\\n                    \\\"official_checker\\\": \\\"target003-official-checker\\\",\\n                    \\\"imported_axiom_audit\\\": \\\"target003-imported-audit\\\"}\\n    stages = receipt.get(\\\"stages\\\", {})\\n    require(\\\"compile\\\" in stages and set(stages) <= set(stage_labels),\\n            \\\"Unexpected original stage names\\\")\\n    if spec[\\\"role\\\"] == \\\"result\\\":\\n        for stage_name, stage in stages.items():\\n            require(stage[\\\"label\\\"] == stage_labels[stage_name], \\\"Original stage label\\\")\\n            for stream in (\\\"stdout\\\", \\\"stderr\\\"):\\n                name = \\\"logs/\\\" + stage[\\\"label\\\"] + \\\".\\\" + stream + \\\".txt\\\"\\n                require(name in files and identity(files[name]) == stage[stream + \\\"_identity\\\"],\\n                        \\\"Original result stream identity\\\")\\n        if receipt.get(\\\"imported_audit_source_utf8\\\") is not None:\\n            require(\\\"imported_audit.lean\\\" in files\\n                    and files[\\\"imported_audit.lean\\\"] == receipt[\\\"imported_audit_source_utf8\\\"].encode(\\\"utf-8\\\"),\\n                    \\\"Original imported audit text\\\")\\n        RESULT_RECEIPT = receipt\\n    else:\\n        source_name = \\\"source/P196/SaturatedProfile/TemplateStep.lean\\\"\\n        object_name = \\\"object/P196/SaturatedProfile/TemplateStep.olean\\\"\\n        require(source_name in files and identity(files[source_name]) == SOURCE,\\n                \\\"Original compile source identity\\\")\\n        require(RESULT_RECEIPT is not None, \\\"Result receipt must precede compile object\\\")\\n        expected_object = RESULT_RECEIPT.get(\\\"object\\\")\\n        require(receipt.get(\\\"object\\\") == expected_object, \\\"Original receipt object consistency\\\")\\n        if expected_object is not None:\\n            require(object_name in files and identity(files[object_name]) == expected_object,\\n                    \\\"Same original object identity\\\")\\n        else:\\n            require(object_name not in files, \\\"Unexpected unrecorded original object\\\")\\n        require(receipt[\\\"stages\\\"][\\\"compile\\\"][\\\"label\\\"] == stage_labels[\\\"compile\\\"],\\n                \\\"Original compile label\\\")\\n        require(receipt[\\\"stages\\\"][\\\"compile\\\"][\\\"stdout_identity\\\"] == identity(files[\\\"compile.stdout.txt\\\"])\\n                and receipt[\\\"stages\\\"][\\\"compile\\\"][\\\"stderr_identity\\\"] == identity(files[\\\"compile.stderr.txt\\\"]),\\n                \\\"Original compile stream identity\\\")\\n    emit({\\\"record\\\": \\\"FFBA_ORIGINAL_RECEIPT_FIELDS_V1\\\", \\\"artifact_id\\\": spec[\\\"id\\\"],\\n          \\\"receipt_member\\\": required, \\\"receipt_identity\\\": identity(files[required]),\\n          \\\"literal_status\\\": receipt.get(\\\"status\\\"),\\n          \\\"literal_verification_status\\\": receipt.get(\\\"verification_status\\\"),\\n          \\\"object\\\": receipt.get(\\\"object\\\"),\\n          \\\"stages\\\": {name: {\\\"exit_code\\\": stage.get(\\\"exit_code\\\"),\\n                            \\\"process_created\\\": stage.get(\\\"process_created\\\"),\\n                            \\\"elapsed_seconds\\\": stage.get(\\\"elapsed_seconds\\\")}\\n                     for name, stage in stages.items()},\\n          \\\"stage_presence\\\": {name: name in stages for name in stage_labels},\\n          \\\"inline_axiom_audit\\\": receipt.get(\\\"inline_axiom_audit\\\"),\\n          \\\"imported_axiom_audit\\\": receipt.get(\\\"imported_axiom_audit\\\"),\\n          \\\"imported_api_type_checks\\\": receipt.get(\\\"imported_api_type_checks\\\"),\\n          \\\"collector_verification_promotion\\\": False,\\n          \\\"collector_compiler_invocations\\\": 0})\\n\",\n      \"offset_before\": 9221\n    }\n  ],\n  \"full_forward_equal\": true,\n  \"full_inverse_equal\": true,\n  \"changed_definitions\": [\n    \"inspect\"\n  ],\n  \"unchanged_definitions\": [\n    \"EvidenceError\",\n    \"NoRedirect\",\n    \"identity\",\n    \"require\",\n    \"emit\",\n    \"emit_file\",\n    \"remaining\",\n    \"response\",\n    \"api_json\",\n    \"safe_name\",\n    \"unpack\",\n    \"receipt_binding\",\n    \"preflight\",\n    \"main\"\n  ],\n  \"source_entries\": 0,\n  \"artifact_acquisitions\": 0,\n  \"host_calls\": 0,\n  \"activation\": false\n}\n"
+    },
+    {
+      "identity": {
+        "bytes": 4070,
+        "sha256": "5210c8ecc6608e5229102fb7ce9d76c1bad78077eea57783263bcb40ba1584e0",
+        "git_blob": "76ca7417d0be9de3a959420d7b97b2f7d80ad025"
+      },
+      "full_text": "{\n  \"schema\": \"FFBA_TEMPLATE_EVIDENCE_ONLY_STATIC_CHECKS_V1\",\n  \"controller\": {\n    \"bytes\": 19519,\n    \"sha256\": \"250ad5ea4cc77845b7904d9e61fc4d90bb6588332a67f4f11ae41b9281c6e2f2\",\n    \"git_blob\": \"05a4c2c92ca421302dbd1f61b587c043dedc638f\"\n  },\n  \"base\": {\n    \"bytes\": 18464,\n    \"sha256\": \"6acb17ba64c5301952495bed38d115efdbaa00ce817326d01ba96c6d471daa4f\",\n    \"git_blob\": \"865e98f2d1bfc7cfc5de888ecb77648362873acf\"\n  },\n  \"count\": 43,\n  \"all_passed\": true,\n  \"checks\": [\n    {\n      \"name\": \"Exact baseline identity\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Seven sequential exact spans\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Forward fresh-prefix\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Forward fresh-workflow\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Forward original-run\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Forward source-binding\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Forward two-exact-original-artifacts\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Forward bounded-larger-original-object\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Forward status-neutral-original-receipt-inspection\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Full forward\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Inverse status-neutral-original-receipt-inspection\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Inverse bounded-larger-original-object\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Inverse two-exact-original-artifacts\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Inverse source-binding\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Inverse original-run\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Inverse fresh-workflow\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Inverse fresh-prefix\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Full inverse\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Only receipt inspector function changes\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition EvidenceError\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition NoRedirect\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition identity\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition require\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition emit\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition emit_file\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition remaining\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition response\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition api_json\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition safe_name\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition unpack\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition receipt_binding\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition preflight\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Unchanged definition main\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"No subprocess launcher\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Only GET network method\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Real original-source file path\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Same original source pin\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Selected original run only\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Original entry and manifest binding\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"Status neutral extraction\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"New read-only workflow\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"ACTIVATE only path\",\n      \"passed\": true\n    },\n    {\n      \"name\": \"No workflow rerun or dispatch\",\n      \"passed\": true\n    }\n  ],\n  \"Python_AST_or_runtime_executed\": false,\n  \"scope\": \"Exact static text, identity, inverse and control checks; no runtime or archive interpretation claim\"\n}\n"
+    },
+    {
+      "identity": {
+        "bytes": 6959,
+        "sha256": "f9bbc92d8795d3839355588763a2695c6e036dbd567a36fac22ca866e0a2def6",
+        "git_blob": "b5ff3b814958f443e9794228ed316c2a7a73a6c5"
+      },
+      "full_text": "{\n  \"schema\": \"FFBA_TEMPLATE_ORIGINAL_EVIDENCE_COLLECTOR_INDEX_V1\",\n  \"status\": \"PREPARED_INACTIVE_CONTROL_REVIEW_REQUIRED\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"prefix\": \"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01\",\n  \"leaves\": [\n    {\n      \"path\": \"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/collect.py\",\n      \"mode\": \"100644\",\n      \"type\": \"blob\",\n      \"sha\": \"05a4c2c92ca421302dbd1f61b587c043dedc638f\",\n      \"identity\": {\n        \"bytes\": 19519,\n        \"sha256\": \"250ad5ea4cc77845b7904d9e61fc4d90bb6588332a67f4f11ae41b9281c6e2f2\",\n        \"git_blob\": \"05a4c2c92ca421302dbd1f61b587c043dedc638f\"\n      },\n      \"role\": \"controller\",\n      \"full_readback_exact\": true\n    },\n    {\n      \"path\": \".github/workflows/ffba-original-template-evidence01.yml\",\n      \"mode\": \"100644\",\n      \"type\": \"blob\",\n      \"sha\": \"bab0382fad40bc4afaa125d3542df46349e6c1de\",\n      \"identity\": {\n        \"bytes\": 1369,\n        \"sha256\": \"7a3c313f9f09c11ac4ae7c0d5110fa626a98abeec2ea8b26b8c8f660d6dcb654\",\n        \"git_blob\": \"bab0382fad40bc4afaa125d3542df46349e6c1de\"\n      },\n      \"role\": \"workflow\",\n      \"full_readback_exact\": true\n    },\n    {\n      \"path\": \"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/MANIFEST.json\",\n      \"mode\": \"100644\",\n      \"type\": \"blob\",\n      \"sha\": \"0cccd6432eeff109f876c4e58fc4bdf8876858ff\",\n      \"identity\": {\n        \"bytes\": 8560,\n        \"sha256\": \"bd33734cc985e682dc9f4e99d968748d3535d82b3ae50d19a4e8458626bf5166\",\n        \"git_blob\": \"0cccd6432eeff109f876c4e58fc4bdf8876858ff\"\n      },\n      \"role\": \"manifest\",\n      \"full_readback_exact\": true\n    },\n    {\n      \"path\": \"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/EXACT_DELTA.json\",\n      \"mode\": \"100644\",\n      \"type\": \"blob\",\n      \"sha\": \"9fc0b4704a32f5fa8dd084349d2416981d7039f1\",\n      \"identity\": {\n        \"bytes\": 11513,\n        \"sha256\": \"0cc66d0bf0906caa594a1251a537ae305ff0873554f7d0cd822b345380b28857\",\n        \"git_blob\": \"9fc0b4704a32f5fa8dd084349d2416981d7039f1\"\n      },\n      \"role\": \"delta\",\n      \"full_readback_exact\": true\n    },\n    {\n      \"path\": \"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/STATIC_CHECKS.json\",\n      \"mode\": \"100644\",\n      \"type\": \"blob\",\n      \"sha\": \"76ca7417d0be9de3a959420d7b97b2f7d80ad025\",\n      \"identity\": {\n        \"bytes\": 4070,\n        \"sha256\": \"5210c8ecc6608e5229102fb7ce9d76c1bad78077eea57783263bcb40ba1584e0\",\n        \"git_blob\": \"76ca7417d0be9de3a959420d7b97b2f7d80ad025\"\n      },\n      \"role\": \"checks\",\n      \"full_readback_exact\": true\n    },\n    {\n      \"path\": \"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/ACTIVATION_TEMPLATE.json\",\n      \"mode\": \"100644\",\n      \"type\": \"blob\",\n      \"sha\": \"420e82c1533708c2991fe2cb7fc260566236f71e\",\n      \"identity\": {\n        \"bytes\": 783,\n        \"sha256\": \"c1cc866f5422dd700411a37793e281d2c55019524a2d08af13fbbeab6b0a01d9\",\n        \"git_blob\": \"420e82c1533708c2991fe2cb7fc260566236f71e\"\n      },\n      \"role\": \"activationTemplate\",\n      \"full_readback_exact\": true\n    }\n  ],\n  \"static_leaf_count_including_this_index\": 7,\n  \"index_self_reference\": {\n    \"path\": \"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/INDEX.json\",\n    \"identity\": \"Use the enclosing Git blob identity; no self-hash\"\n  },\n  \"exact_delta\": {\n    \"bytes\": 11513,\n    \"sha256\": \"0cc66d0bf0906caa594a1251a537ae305ff0873554f7d0cd822b345380b28857\",\n    \"git_blob\": \"9fc0b4704a32f5fa8dd084349d2416981d7039f1\"\n  },\n  \"static_checks\": {\n    \"bytes\": 4070,\n    \"sha256\": \"5210c8ecc6608e5229102fb7ce9d76c1bad78077eea57783263bcb40ba1584e0\",\n    \"git_blob\": \"76ca7417d0be9de3a959420d7b97b2f7d80ad025\"\n  },\n  \"controller\": {\n    \"bytes\": 19519,\n    \"sha256\": \"250ad5ea4cc77845b7904d9e61fc4d90bb6588332a67f4f11ae41b9281c6e2f2\",\n    \"git_blob\": \"05a4c2c92ca421302dbd1f61b587c043dedc638f\"\n  },\n  \"manifest\": {\n    \"bytes\": 8560,\n    \"sha256\": \"bd33734cc985e682dc9f4e99d968748d3535d82b3ae50d19a4e8458626bf5166\",\n    \"git_blob\": \"0cccd6432eeff109f876c4e58fc4bdf8876858ff\"\n  },\n  \"selection\": {\n    \"original_run\": {\n      \"id\": 52952057812,\n      \"job_id\": 163943894537,\n      \"head\": \"044c041cc1064a9834766319ee1a577fc4da761a\",\n      \"attempt\": 1\n    },\n    \"source\": {\n      \"bytes\": 31470,\n      \"sha256\": \"76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed\",\n      \"git_blob\": \"75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d\"\n    },\n    \"artifact_ids\": [\n      18323558401,\n      18324366945\n    ]\n  },\n  \"bound\": {\n    \"api_GET_at_most\": 7,\n    \"anonymous_GET_at_most\": 2,\n    \"total_GET_at_most\": 9,\n    \"hard_wall_seconds\": 180,\n    \"output_bytes\": 16777216,\n    \"tar_bytes\": 16777216,\n    \"member_bytes\": 8388608\n  },\n  \"zero_actions\": {\n    \"artifact_uploads\": 0,\n    \"checker_calls\": 0,\n    \"compiler_calls\": 0,\n    \"main_deletion\": false,\n    \"network_writes\": 0,\n    \"original_workflow_retry\": false,\n    \"project_source_entries\": 0,\n    \"provider_replays\": 0,\n    \"ref_mutations\": 0\n  },\n  \"expected_activation\": {\n    \"schema\": \"FFBA_TEMPLATE_EVIDENCE_ACTIVATION_TEMPLATE_V1\",\n    \"activation_path\": \"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/ACTIVATE.json\",\n    \"activation_record\": {\n      \"status\": \"ACTIVATE_EVIDENCE_EXTRACTION_ONLY\",\n      \"manifest\": \"EXACT_FROZEN_MANIFEST_IDENTITY\",\n      \"original_run_id\": 52952057812,\n      \"project_source_entries\": 0,\n      \"static_parent\": \"EXACT_SOLE_PARENT_OF_ACTIVATION_COMMIT\"\n    },\n    \"activation_owner\": \"Root\",\n    \"stage_includes_activation\": false,\n    \"instructions\": \"Publish the reviewed static files first. Freeze only status and closed review bindings. Publish one added ACTIVATE.json in a normal sole-parent main commit. No original run rerun, source entry, provider replay, ref deletion or workflow dispatch.\"\n  },\n  \"qualification\": {\n    \"source003\": \"Consumed original source claim; result UNKNOWN until exact original receipt and bytes are recovered. No reentry.\",\n    \"source004_005_006\": \"Original terminal log reports3 unentered; matching exact original-entry refs are absent at readback. No new entry authority is created by this evidence operation.\",\n    \"private_result_uploader_stream\": \"Not in original result package; do not invent a recovered HTTP status or private log.\",\n    \"proof_credit\": \"No new proof/kernel/imported-audit execution or credit. Extract literal original evidence only.\",\n    \"frozen_base\": \"The closed cc0f collector is a code baseline, not current review credit.\"\n  },\n  \"independent_review\": {\n    \"owner\": \"/root/b581_residual\",\n    \"status\": \"REQUESTED_PENDING_EXACT_SOURCE_REVIEW\"\n  },\n  \"publication_owner\": \"Root\",\n  \"child_ref_mutations\": 0,\n  \"workflow_dispatches\": 0,\n  \"project_source_entries\": 0,\n  \"artifact_acquisitions_during_preparation\": 0\n}\n"
+    },
+    {
+      "identity": {
+        "bytes": 783,
+        "sha256": "c1cc866f5422dd700411a37793e281d2c55019524a2d08af13fbbeab6b0a01d9",
+        "git_blob": "420e82c1533708c2991fe2cb7fc260566236f71e"
+      },
+      "full_text": "{\n  \"schema\": \"FFBA_TEMPLATE_EVIDENCE_ACTIVATION_TEMPLATE_V1\",\n  \"activation_path\": \"research/checkpoints/ffba-left-tail-verified52/root361-original-template-evidence01/ACTIVATE.json\",\n  \"activation_record\": {\n    \"status\": \"ACTIVATE_EVIDENCE_EXTRACTION_ONLY\",\n    \"manifest\": \"EXACT_FROZEN_MANIFEST_IDENTITY\",\n    \"original_run_id\": 52952057812,\n    \"project_source_entries\": 0,\n    \"static_parent\": \"EXACT_SOLE_PARENT_OF_ACTIVATION_COMMIT\"\n  },\n  \"activation_owner\": \"Root\",\n  \"stage_includes_activation\": false,\n  \"instructions\": \"Publish the reviewed static files first. Freeze only status and closed review bindings. Publish one added ACTIVATE.json in a normal sole-parent main commit. No original run rerun, source entry, provider replay, ref deletion or workflow dispatch.\"\n}\n"
+    },
+    {
+      "identity": {
+        "bytes": 18464,
+        "sha256": "6acb17ba64c5301952495bed38d115efdbaa00ce817326d01ba96c6d471daa4f",
+        "git_blob": "865e98f2d1bfc7cfc5de888ecb77648362873acf"
+      },
+      "full_text": "#!/usr/bin/env python3\n\"\"\"Extract two existing original evidence archives. No Lean or project execution.\"\"\"\nimport base64\nimport gzip\nimport hashlib\nimport io\nimport json\nimport os\nfrom pathlib import Path\nimport resource\nimport signal\nimport sys\nimport tarfile\nimport time\nimport urllib.error\nimport urllib.parse\nimport urllib.request\nimport zipfile\n\nREPO = \"taco-jpg/p196-algorithm\"\nAPI = \"https://api.github.com/repos/\" + REPO\nPREFIX = \"research/checkpoints/ffba-left-tail-verified52/root361-original-cc0f-evidence01\"\nWORKFLOW = \".github/workflows/ffba-original-cc0f-evidence01.yml\"\nORIGINAL_RUN = 52935988996\nORIGINAL_JOB = 163890165453\nORIGINAL_HEAD = \"15693c4a4d700c49c83166ceeb3618d973ef4a97\"\nORIGINAL_MANIFEST = \"ffe251548147f74f786f03b9dd9ff86fb1922dd5\"\nSOURCE = {\"bytes\": 6251, \"git_blob\": \"cc0f170950e7ade70ebe64c1d1570c5697d83b7b\",\n          \"sha256\": \"a8d16725b3e0889996d3565005ac74e1f92775b81e23f0c5175c3ebbb64f05f8\"}\nMODULE = \"P196.CarrySwitchForwardCones\"\nARTIFACTS = [\n    {\"id\": 18318245403, \"name\": \"ffba-d-earlier-prefix-repair-52935988996-target005-result\",\n     \"bytes\": 5604, \"sha256\": \"228bac9f4480535537edea95fab8a794bf034ec940da188f37c60e8c41b523b1\",\n     \"member\": \"target005-result.tar.gz\", \"role\": \"result\"},\n    {\"id\": 18316933028, \"name\": \"ffba-d-earlier-prefix-repair-52935988996-target005-compile\",\n     \"bytes\": 82761, \"sha256\": \"c7d19f4fc621bdda84cca8e7f7a756060a0d286ef24ad78f98146e7a6a8eb23a\",\n     \"member\": \"target005-compile.tar.gz\", \"role\": \"compile\"}\n]\nLIMITS = {\"deadline_seconds\": 180, \"request_seconds\": 45, \"network_requests\": 9,\n          \"api_requests\": 7, \"json_bytes\": 1048576, \"tar_bytes\": 4194304,\n          \"member_bytes\": 2097152, \"tar_members\": 32, \"output_bytes\": 4194304,\n          \"chunk_bytes\": 3072, \"address_space_bytes\": 2147483648, \"cpu_seconds\": 150}\nSTART = time.monotonic()\nNETWORK = 0\nAPI_READS = 0\nOUTPUT = 0\nBLOCKED = None\nCOLLECTED = []\nRESULT_RECEIPT = None\n\nclass EvidenceError(Exception):\n    pass\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, request, fp, code, msg, headers, newurl):\n        return None\n\nOPENER = urllib.request.build_opener(NoRedirect())\n\ndef identity(data):\n    return {\"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()}\n\ndef require(ok, label):\n    if not ok:\n        raise EvidenceError(label)\n\ndef emit(record, final=False):\n    global OUTPUT\n    line = json.dumps(record, sort_keys=True, ensure_ascii=True, separators=(\",\", \":\"))\n    size = len(line.encode()) + 1\n    ceiling = LIMITS[\"output_bytes\"] if final else LIMITS[\"output_bytes\"] - 16384\n    require(OUTPUT + size <= ceiling, \"Bounded evidence output limit\")\n    OUTPUT += size\n    print(line, flush=True)\n\ndef emit_file(label, data, artifact_id, member=None):\n    ident = identity(data)\n    chunk_size = LIMITS[\"chunk_bytes\"]\n    count = (len(data) + chunk_size - 1) // chunk_size\n    emit({\"record\": \"FFBA_ORIGINAL_FILE_BEGIN_V1\", \"label\": label,\n          \"artifact_id\": artifact_id, \"member\": member, \"identity\": ident,\n          \"encoding\": \"base64\", \"parts\": count})\n    for part in range(count):\n        raw = data[part * chunk_size:(part + 1) * chunk_size]\n        emit({\"record\": \"FFBA_ORIGINAL_FILE_PART_V1\", \"label\": label, \"part\": part,\n              \"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n              \"base64\": base64.b64encode(raw).decode(\"ascii\")})\n    emit({\"record\": \"FFBA_ORIGINAL_FILE_END_V1\", \"label\": label,\n          \"identity\": ident, \"parts\": count})\n\ndef remaining():\n    value = LIMITS[\"deadline_seconds\"] - (time.monotonic() - START)\n    require(value > 0, \"Aggregate evidence-read deadline\")\n    return min(float(LIMITS[\"request_seconds\"]), value)\n\ndef response(url, authenticated, label, limit, redirect=False):\n    global NETWORK, API_READS, BLOCKED\n    require(BLOCKED is None, \"Network stopped after original operation HTTP failure\")\n    require(NETWORK < LIMITS[\"network_requests\"], \"Network request budget\")\n    parts = urllib.parse.urlsplit(url)\n    require(parts.scheme == \"https\" and not parts.username and not parts.password, \"HTTPS target\")\n    headers = {\"User-Agent\": \"ffba-original-evidence-reader\", \"Accept\": \"application/vnd.github+json\"}\n    if authenticated:\n        require(url.startswith(API + \"/\"), \"Authenticated URL outside exact repository\")\n        require(API_READS < LIMITS[\"api_requests\"], \"API read budget\")\n        API_READS += 1\n        headers[\"Authorization\"] = \"Bearer \" + os.environ[\"GITHUB_TOKEN\"]\n        headers[\"X-GitHub-Api-Version\"] = \"2022-11-28\"\n    else:\n        host = (parts.hostname or \"\").lower()\n        allowed = (host.endswith(\".blob.core.windows.net\") or\n                   host.endswith(\".actions.githubusercontent.com\") or\n                   host.endswith(\".githubusercontent.com\") or\n                   host.endswith(\".s3.amazonaws.com\") or\n                   (\".s3.\" in host and host.endswith(\".amazonaws.com\")))\n        require(allowed, \"Unexpected anonymous artifact host\")\n        headers = {\"User-Agent\": \"ffba-original-evidence-reader\"}\n    NETWORK += 1\n    request = urllib.request.Request(url, headers=headers, method=\"GET\")\n    try:\n        with OPENER.open(request, timeout=remaining()) as opened:\n            require(opened.status == 200, label + \": unexpected response status\")\n            value = opened.read(limit + 1)\n            require(len(value) <= limit, label + \": response size limit\")\n            return value, None\n    except urllib.error.HTTPError as error:\n        code = error.code\n        if redirect and code in (302, 303, 307, 308):\n            location = error.headers.get(\"Location\")\n            error.close()\n            require(bool(location), label + \": missing artifact redirect\")\n            return None, location\n        BLOCKED = {\"label\": label, \"http_status\": code,\n                   \"retry_after\": error.headers.get(\"Retry-After\"),\n                   \"policy\": \"STOP_NO_RETRY_NO_ALTERNATE_CREDENTIAL\"}\n        error.close()\n        raise EvidenceError(label + \": actual HTTP failure \" + str(code)) from None\n    except (urllib.error.URLError, TimeoutError, OSError) as error:\n        raise EvidenceError(label + \": transport exception \" + type(error).__name__) from None\n\ndef api_json(path, label):\n    data, redirect = response(API + path, True, label, LIMITS[\"json_bytes\"])\n    require(redirect is None, label + \": JSON redirect forbidden\")\n    return json.loads(data)\n\ndef safe_name(name):\n    require(name and not name.startswith(\"/\") and \"\\\\\" not in name and \"\\0\" not in name,\n            \"Unsafe original archive name\")\n    parts = name.split(\"/\")\n    require(all(part not in (\"\", \".\", \"..\") for part in parts), \"Unsafe archive components\")\n    return name\n\ndef unpack(spec, outer):\n    with zipfile.ZipFile(io.BytesIO(outer)) as archive:\n        files = [info for info in archive.infolist() if not info.is_dir()]\n        require(len(files) == 1, \"Original outer ZIP must have one file\")\n        info = files[0]\n        safe_name(info.filename)\n        require(info.filename == spec[\"member\"] or info.filename.endswith(\"/\" + spec[\"member\"]),\n                \"Original inner archive name\")\n        mode = (info.external_attr >> 16) & 0o170000\n        require(mode in (0, 0o100000) and not info.flag_bits & 1, \"ZIP link or encryption forbidden\")\n        require(info.file_size <= LIMITS[\"tar_bytes\"], \"Inner archive size limit\")\n        inner = archive.read(info)\n    with gzip.GzipFile(fileobj=io.BytesIO(inner)) as compressed:\n        tar_bytes = compressed.read(LIMITS[\"tar_bytes\"] + 1)\n    require(len(tar_bytes) <= LIMITS[\"tar_bytes\"], \"Expanded tar limit\")\n    extracted = {}\n    with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode=\"r:\") as archive:\n        members = archive.getmembers()\n        require(len(members) <= LIMITS[\"tar_members\"], \"Tar member count limit\")\n        for item in members:\n            name = safe_name(item.name)\n            require(item.isfile() and not item.issym() and not item.islnk(), \"Nonregular tar member\")\n            require(name not in extracted, \"Duplicate original tar member\")\n            require(0 <= item.size <= LIMITS[\"member_bytes\"], \"Tar member size limit\")\n            stream = archive.extractfile(item)\n            require(stream is not None, \"Missing tar member bytes\")\n            data = stream.read(LIMITS[\"member_bytes\"] + 1)\n            require(len(data) == item.size, \"Tar member length mismatch\")\n            extracted[name] = data\n    return identity(inner), extracted\n\ndef receipt_binding(receipt):\n    require(receipt[\"module\"] == MODULE and receipt[\"source\"] == SOURCE, \"Original receipt source binding\")\n    require(receipt[\"input_manifest\"][\"git_blob\"] == ORIGINAL_MANIFEST, \"Original receipt manifest\")\n    require(receipt[\"source_commit\"] == ORIGINAL_HEAD, \"Original receipt head\")\n    entry = receipt[\"original_entry\"]\n    require(str(entry[\"run_id\"]) == str(ORIGINAL_RUN) and entry[\"attempt\"] == 1\n            and entry[\"head\"] == ORIGINAL_HEAD, \"Original entry binding\")\n\ndef inspect(spec, files):\n    global RESULT_RECEIPT\n    required = \"complete_receipt.json\" if spec[\"role\"] == \"result\" else \"compile_receipt.json\"\n    require(required in files, \"Original receipt missing\")\n    receipt = json.loads(files[required].decode(\"utf-8\"))\n    receipt_binding(receipt)\n    if spec[\"role\"] == \"result\":\n        expected_logs = [\"logs/target005-\" + stage + \".\" + stream + \".txt\"\n                         for stage in (\"compile\", \"official-checker\", \"imported-audit\")\n                         for stream in (\"stdout\", \"stderr\")]\n        require(all(name in files for name in expected_logs), \"Original six result streams missing\")\n        stages = receipt[\"stages\"]\n        for stage_name, stage in stages.items():\n            for stream in (\"stdout\", \"stderr\"):\n                name = \"logs/\" + stage[\"label\"] + \".\" + stream + \".txt\"\n                require(name in files and identity(files[name]) == stage[stream + \"_identity\"],\n                        \"Original result stream identity\")\n        RESULT_RECEIPT = receipt\n    else:\n        source_name = \"source/P196/CarrySwitchForwardCones.lean\"\n        object_name = \"object/P196/CarrySwitchForwardCones.olean\"\n        require(source_name in files and identity(files[source_name]) == SOURCE,\n                \"Original compile source identity\")\n        require(object_name in files, \"Original compile object missing\")\n        require(RESULT_RECEIPT is not None, \"Result receipt must precede compile object\")\n        require(identity(files[object_name]) == RESULT_RECEIPT[\"object\"], \"Same original object identity\")\n        require(receipt[\"stages\"][\"compile\"][\"stdout_identity\"] == identity(files[\"compile.stdout.txt\"])\n                and receipt[\"stages\"][\"compile\"][\"stderr_identity\"] == identity(files[\"compile.stderr.txt\"]),\n                \"Original compile stream identity\")\n    emit({\"record\": \"FFBA_ORIGINAL_RECEIPT_FIELDS_V1\", \"artifact_id\": spec[\"id\"],\n          \"receipt_member\": required, \"receipt_identity\": identity(files[required]),\n          \"literal_status\": receipt.get(\"status\"),\n          \"literal_verification_status\": receipt.get(\"verification_status\"),\n          \"object\": receipt.get(\"object\"),\n          \"stages\": {name: {\"exit_code\": stage.get(\"exit_code\"),\n                            \"process_created\": stage.get(\"process_created\"),\n                            \"elapsed_seconds\": stage.get(\"elapsed_seconds\")}\n                     for name, stage in receipt.get(\"stages\", {}).items()},\n          \"inline_axiom_audit\": receipt.get(\"inline_axiom_audit\"),\n          \"imported_axiom_audit\": receipt.get(\"imported_axiom_audit\"),\n          \"collector_compiler_invocations\": 0})\n\ndef preflight():\n    require(len(sys.argv) == 3, \"Manifest and ACTIVATE paths required\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPO, \"Wrong repository\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\"\n            and os.environ.get(\"GITHUB_REF\") == \"refs/heads/main\"\n            and os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"Original push attempt only\")\n    manifest_bytes = Path(sys.argv[1]).read_bytes()\n    manifest = json.loads(manifest_bytes)\n    activation_bytes = Path(sys.argv[2]).read_bytes()\n    activation = json.loads(activation_bytes)\n    event = json.loads(Path(os.environ[\"GITHUB_EVENT_PATH\"]).read_bytes())\n    require(manifest[\"status\"] == \"ROOT_FROZEN_EVIDENCE_ONLY\", \"Unfrozen evidence operation\")\n    require(manifest[\"limits\"] == LIMITS and manifest[\"artifacts\"] == ARTIFACTS, \"Changed finite evidence scope\")\n    require(manifest[\"original_run\"] == {\"id\": ORIGINAL_RUN, \"job_id\": ORIGINAL_JOB,\n                                       \"head\": ORIGINAL_HEAD, \"attempt\": 1}, \"Changed original run\")\n    require(manifest[\"source\"] == SOURCE and manifest[\"prefix\"] == PREFIX, \"Changed source or prefix\")\n    require(identity(Path(__file__).read_bytes()) == manifest[\"controller\"], \"Controller identity\")\n    require(identity(Path(WORKFLOW).read_bytes()) == manifest[\"workflow\"], \"Workflow identity\")\n    require(activation[\"status\"] == \"ACTIVATE_EVIDENCE_EXTRACTION_ONLY\"\n            and activation[\"manifest\"] == identity(manifest_bytes), \"Activation manifest binding\")\n    require(activation[\"project_source_entries\"] == 0\n            and activation[\"original_run_id\"] == ORIGINAL_RUN, \"No project entry permission\")\n    require(event[\"after\"] == os.environ[\"GITHUB_SHA\"]\n            and event[\"before\"] == activation[\"static_parent\"], \"ACTIVATE parent binding\")\n    current = api_json(\"/commits/\" + os.environ[\"GITHUB_SHA\"], \"activation-commit\")\n    require(current[\"sha\"] == os.environ[\"GITHUB_SHA\"]\n            and len(current[\"parents\"]) == 1\n            and current[\"parents\"][0][\"sha\"] == activation[\"static_parent\"],\n            \"Exact activation commit and sole parent required\")\n    files = current.get(\"files\", [])\n    require(len(files) == 1 and files[0][\"filename\"] == PREFIX + \"/ACTIVATE.json\"\n            and files[0][\"status\"] == \"added\"\n            and files[0][\"sha\"] == identity(activation_bytes)[\"git_blob\"],\n            \"One added exact ACTIVATE blob required\")\n    return identity(manifest_bytes)\n\ndef main():\n    resource.setrlimit(resource.RLIMIT_AS, (LIMITS[\"address_space_bytes\"], LIMITS[\"address_space_bytes\"]))\n    resource.setrlimit(resource.RLIMIT_CPU, (LIMITS[\"cpu_seconds\"], LIMITS[\"cpu_seconds\"]))\n    manifest_id = preflight()\n    emit({\"record\": \"FFBA_EVIDENCE_ONLY_START_V1\", \"collector_run\": os.environ[\"GITHUB_RUN_ID\"],\n          \"collector_head\": os.environ[\"GITHUB_SHA\"], \"manifest\": manifest_id,\n          \"original_run\": ORIGINAL_RUN, \"source\": SOURCE, \"project_source_entries\": 0,\n          \"original_uploader_message\": \"Uploader authorization/rate block; no further network publication\",\n          \"original_underlying_http_status\": \"UNOBSERVED\"})\n    original = api_json(\"/actions/runs/\" + str(ORIGINAL_RUN), \"original-run\")\n    require(original[\"head_sha\"] == ORIGINAL_HEAD and original[\"run_attempt\"] == 1\n            and original[\"status\"] == \"completed\" and original[\"conclusion\"] == \"failure\",\n            \"Original terminal run mismatch\")\n    job = api_json(\"/actions/jobs/\" + str(ORIGINAL_JOB), \"original-job\")\n    require(job[\"run_id\"] == ORIGINAL_RUN and job[\"head_sha\"] == ORIGINAL_HEAD\n            and job[\"status\"] == \"completed\", \"Original job mismatch\")\n    for spec in ARTIFACTS:\n        metadata = api_json(\"/actions/artifacts/\" + str(spec[\"id\"]), \"artifact-metadata-\" + str(spec[\"id\"]))\n        require(metadata[\"id\"] == spec[\"id\"] and metadata[\"name\"] == spec[\"name\"]\n                and metadata[\"size_in_bytes\"] == spec[\"bytes\"]\n                and metadata[\"digest\"] == \"sha256:\" + spec[\"sha256\"] and not metadata[\"expired\"],\n                \"Original artifact identity mismatch\")\n        require(metadata[\"workflow_run\"][\"id\"] == ORIGINAL_RUN\n                and metadata[\"workflow_run\"][\"head_sha\"] == ORIGINAL_HEAD, \"Original artifact run mismatch\")\n        outer, location = response(API + \"/actions/artifacts/\" + str(spec[\"id\"]) + \"/zip\",\n                                   True, \"artifact-download-\" + str(spec[\"id\"]), spec[\"bytes\"], True)\n        if location is not None:\n            outer, unexpected = response(location, False, \"artifact-bytes-\" + str(spec[\"id\"]), spec[\"bytes\"])\n            require(unexpected is None, \"Second artifact redirect forbidden\")\n        require(len(outer) == spec[\"bytes\"] and hashlib.sha256(outer).hexdigest() == spec[\"sha256\"],\n                \"Original outer archive hash mismatch\")\n        emit_file(\"archive-\" + str(spec[\"id\"]) + \".zip\", outer, spec[\"id\"])\n        inner_id, files = unpack(spec, outer)\n        emit({\"record\": \"FFBA_ORIGINAL_ARCHIVE_INDEX_V1\", \"artifact_id\": spec[\"id\"],\n              \"outer\": identity(outer), \"inner_member\": spec[\"member\"], \"inner\": inner_id,\n              \"members\": {name: identity(data) for name, data in files.items()}})\n        for name, data in files.items():\n            emit_file(str(spec[\"id\"]) + \":\" + name, data, spec[\"id\"], name)\n        inspect(spec, files)\n        COLLECTED.append({\"artifact_id\": spec[\"id\"], \"outer\": identity(outer), \"inner\": inner_id,\n                          \"members\": len(files), \"binding\": \"MATCHED_ORIGINAL\"})\n    return \"ORIGINAL_EVIDENCE_EXTRACTED_NO_PROOF_REEXECUTION\"\n\nif __name__ == \"__main__\":\n    status = \"EVIDENCE_OPERATION_FAILED\"\n    error = None\n    code = 1\n    signal.signal(signal.SIGALRM, signal.SIG_DFL)\n    signal.setitimer(signal.ITIMER_REAL,\n                     max(0.001, LIMITS[\"deadline_seconds\"] - (time.monotonic() - START)))\n    try:\n        status = main()\n        code = 0\n    except Exception as failure:\n        error = {\"type\": type(failure).__name__,\n                 \"message\": str(failure) if isinstance(failure, EvidenceError) else \"Non-network parsing exception\"}\n    finally:\n        emit({\"record\": \"FFBA_EVIDENCE_ONLY_FINAL_V1\", \"status\": status, \"error\": error,\n              \"collected\": COLLECTED, \"observed_new_operation_http_failure\": BLOCKED,\n              \"network_requests\": NETWORK, \"api_requests\": API_READS,\n              \"elapsed_seconds\": time.monotonic() - START, \"project_source_entries\": 0,\n              \"compiler_calls\": 0, \"checker_calls\": 0, \"provider_replays\": 0,\n              \"network_writes\": 0, \"artifact_uploads\": 0, \"ref_or_main_mutations\": 0}, final=True)\n    raise SystemExit(code)\n"
+    }
+  ],
+  "original_metadata": [
+    {
+      "identity": {
+        "bytes": 4827,
+        "sha256": "8058d181f636efd25c6edebc333e0138fa6a6c7bc7ad53c06459f1800a184737",
+        "git_blob": "f5bec77abfb5265a0fb4a60c3f8c34b78ebeadae"
+      },
+      "full_text": "{\"artifacts\":[{\"id\":18324791865,\"name\":\"ffba-carry-original-runs-fresh-52952057812-audit-probe\",\"size_in_bytes\":7951,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18324791865\",\"archive_download_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18324791865/zip\",\"expired\":false,\"created_at\":\"2026-12-31T10:57:42Z\",\"expires_at\":\"2027-03-31T10:57:04Z\",\"updated_at\":\"2026-12-31T10:57:42Z\",\"digest\":\"sha256:5c6416ce7f3a6e6864e23b964a3d8616e3884788913c039200adeb8d17c46636\",\"workflow_run\":{\"id\":52952057812,\"repository_id\":1417407400,\"head_repository_id\":1417407400,\"head_branch\":\"main\",\"head_sha\":\"044c041cc1064a9834766319ee1a577fc4da761a\"}},{\"id\":18324366945,\"name\":\"ffba-carry-original-runs-fresh-52952057812-target003-compile\",\"size_in_bytes\":752928,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18324366945\",\"archive_download_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18324366945/zip\",\"expired\":false,\"created_at\":\"2026-12-31T10:58:59Z\",\"expires_at\":\"2027-03-31T10:57:04Z\",\"updated_at\":\"2026-12-31T10:58:59Z\",\"digest\":\"sha256:8990dc0d8b12d52e1a09944a963da2445ce4e5c6d4e84d6186d6687f6d42f9da\",\"workflow_run\":{\"id\":52952057812,\"repository_id\":1417407400,\"head_repository_id\":1417407400,\"head_branch\":\"main\",\"head_sha\":\"044c041cc1064a9834766319ee1a577fc4da761a\"}},{\"id\":18323763502,\"name\":\"ffba-carry-original-runs-fresh-52952057812-target001-result\",\"size_in_bytes\":8991,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18323763502\",\"archive_download_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18323763502/zip\",\"expired\":false,\"created_at\":\"2026-12-31T10:58:25Z\",\"expires_at\":\"2027-03-31T10:57:04Z\",\"updated_at\":\"2026-12-31T10:58:25Z\",\"digest\":\"sha256:e83b730f50fef282ab004123ac3ffc8ea614ebcbefd70dcac4af4c4ad0138bd3\",\"workflow_run\":{\"id\":52952057812,\"repository_id\":1417407400,\"head_repository_id\":1417407400,\"head_branch\":\"main\",\"head_sha\":\"044c041cc1064a9834766319ee1a577fc4da761a\"}},{\"id\":18323748461,\"name\":\"ffba-carry-original-runs-fresh-52952057812-target002-result\",\"size_in_bytes\":7165,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18323748461\",\"archive_download_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18323748461/zip\",\"expired\":false,\"created_at\":\"2026-12-31T10:58:41Z\",\"expires_at\":\"2027-03-31T10:57:04Z\",\"updated_at\":\"2026-12-31T10:58:41Z\",\"digest\":\"sha256:ed0c7939d568b2cd212a60ebfda23c4c525e7bc3c0a86a8e60b6a735532c7820\",\"workflow_run\":{\"id\":52952057812,\"repository_id\":1417407400,\"head_repository_id\":1417407400,\"head_branch\":\"main\",\"head_sha\":\"044c041cc1064a9834766319ee1a577fc4da761a\"}},{\"id\":18323558401,\"name\":\"ffba-carry-original-runs-fresh-52952057812-target003-result\",\"size_in_bytes\":12692,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18323558401\",\"archive_download_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18323558401/zip\",\"expired\":false,\"created_at\":\"2026-12-31T10:59:03Z\",\"expires_at\":\"2027-03-31T10:57:04Z\",\"updated_at\":\"2026-12-31T10:59:03Z\",\"digest\":\"sha256:f675ea46e69b1cabf66a772cf8feffabedd9bf9221fa77bf4d679c0121adb3e8\",\"workflow_run\":{\"id\":52952057812,\"repository_id\":1417407400,\"head_repository_id\":1417407400,\"head_branch\":\"main\",\"head_sha\":\"044c041cc1064a9834766319ee1a577fc4da761a\"}},{\"id\":18323324441,\"name\":\"ffba-carry-original-runs-fresh-52952057812-target001-compile\",\"size_in_bytes\":221562,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18323324441\",\"archive_download_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18323324441/zip\",\"expired\":false,\"created_at\":\"2026-12-31T10:58:21Z\",\"expires_at\":\"2027-03-31T10:57:04Z\",\"updated_at\":\"2026-12-31T10:58:21Z\",\"digest\":\"sha256:b59e7d0722fe0c4eda422e2b903a211d348cb085652548af844bd42690f1e660\",\"workflow_run\":{\"id\":52952057812,\"repository_id\":1417407400,\"head_repository_id\":1417407400,\"head_branch\":\"main\",\"head_sha\":\"044c041cc1064a9834766319ee1a577fc4da761a\"}},{\"id\":18323259533,\"name\":\"ffba-carry-original-runs-fresh-52952057812-target002-compile\",\"size_in_bytes\":7091,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18323259533\",\"archive_download_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/18323259533/zip\",\"expired\":false,\"created_at\":\"2026-12-31T10:58:38Z\",\"expires_at\":\"2027-03-31T10:57:04Z\",\"updated_at\":\"2026-12-31T10:58:38Z\",\"digest\":\"sha256:5442e2736257ac1ad82e41b26581276acefe76177d5271db48a7894e4772fdb8\",\"workflow_run\":{\"id\":52952057812,\"repository_id\":1417407400,\"head_repository_id\":1417407400,\"head_branch\":\"main\",\"head_sha\":\"044c041cc1064a9834766319ee1a577fc4da761a\"}}]}"
+    },
+    {
+      "identity": {
+        "bytes": 12756,
+        "sha256": "7b8ecb7757b9c473e4275dfbd811d1e494111cb6fca42b3cf8a1c00d5d37f035",
+        "git_blob": "1c44be17d0cf0783e757108acea5052192950d81"
+      },
+      "full_text": "{\"id\":52952057812,\"name\":\"FFBA original carry run-count validation\",\"node_id\":\"WFR_kwLOVHvrqM8AAAAMVDBH1A\",\"head_branch\":\"main\",\"head_sha\":\"044c041cc1064a9834766319ee1a577fc4da761a\",\"path\":\".github/workflows/ffba-carry-original-runs-fresh01.yml\",\"display_title\":\"P196: activate one original six-source run-count validation\",\"run_number\":1,\"event\":\"push\",\"status\":\"completed\",\"conclusion\":\"failure\",\"workflow_id\":475539200,\"check_suite_id\":143222837344,\"check_suite_node_id\":\"CS_kwDOVHvrqM8AAAAhWL8QYA\",\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52952057812\",\"html_url\":\"https://github.com/taco-jpg/p196-algorithm/actions/runs/52952057812\",\"pull_requests\":[],\"created_at\":\"2026-12-31T10:57:04Z\",\"updated_at\":\"2026-12-31T10:59:08Z\",\"actor\":{\"login\":\"sodium-qed\",\"id\":128518157,\"node_id\":\"U_kgDOB6kIDQ\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/128518157?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/sodium-qed\",\"html_url\":\"https://github.com/sodium-qed\",\"followers_url\":\"https://api.github.com/users/sodium-qed/followers\",\"following_url\":\"https://api.github.com/users/sodium-qed/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/sodium-qed/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/sodium-qed/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/sodium-qed/subscriptions\",\"organizations_url\":\"https://api.github.com/users/sodium-qed/orgs\",\"repos_url\":\"https://api.github.com/users/sodium-qed/repos\",\"events_url\":\"https://api.github.com/users/sodium-qed/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/sodium-qed/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"run_attempt\":1,\"referenced_workflows\":[],\"run_started_at\":\"2026-12-31T10:57:04Z\",\"triggering_actor\":{\"login\":\"sodium-qed\",\"id\":128518157,\"node_id\":\"U_kgDOB6kIDQ\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/128518157?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/sodium-qed\",\"html_url\":\"https://github.com/sodium-qed\",\"followers_url\":\"https://api.github.com/users/sodium-qed/followers\",\"following_url\":\"https://api.github.com/users/sodium-qed/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/sodium-qed/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/sodium-qed/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/sodium-qed/subscriptions\",\"organizations_url\":\"https://api.github.com/users/sodium-qed/orgs\",\"repos_url\":\"https://api.github.com/users/sodium-qed/repos\",\"events_url\":\"https://api.github.com/users/sodium-qed/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/sodium-qed/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"jobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52952057812/jobs\",\"logs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52952057812/logs\",\"check_suite_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/check-suites/143222837344\",\"artifacts_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52952057812/artifacts\",\"cancel_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52952057812/cancel\",\"rerun_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/52952057812/rerun\",\"previous_attempt_url\":null,\"workflow_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/workflows/475539200\",\"head_commit\":{\"id\":\"044c041cc1064a9834766319ee1a577fc4da761a\",\"tree_id\":\"822b7edc35da21e76e5f141dc8a6c0c1b70d8717\",\"message\":\"P196: activate one original six-source run-count validation\\n\\nACTIVATE-only child of checked static main428361e7. Frozen manifest63a6b86f retains the exact twelve-provider copied context, six targets, original-entry gates, SAME-object kernel checks and ordered imported audits. No provider replay or P196 conclusion.\",\"timestamp\":\"2026-12-31T10:57:00Z\",\"author\":{\"name\":\"sodium-qed\",\"email\":\"128518157+sodium-qed@users.noreply.github.com\"},\"committer\":{\"name\":\"sodium-qed\",\"email\":\"128518157+sodium-qed@users.noreply.github.com\"}},\"repository\":{\"id\":1417407400,\"node_id\":\"R_kgDOVHvrqA\",\"name\":\"p196-algorithm\",\"full_name\":\"taco-jpg/p196-algorithm\",\"private\":false,\"owner\":{\"login\":\"taco-jpg\",\"id\":173271134,\"node_id\":\"U_kgDOClPoXg\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/173271134?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/taco-jpg\",\"html_url\":\"https://github.com/taco-jpg\",\"followers_url\":\"https://api.github.com/users/taco-jpg/followers\",\"following_url\":\"https://api.github.com/users/taco-jpg/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/taco-jpg/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/taco-jpg/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/taco-jpg/subscriptions\",\"organizations_url\":\"https://api.github.com/users/taco-jpg/orgs\",\"repos_url\":\"https://api.github.com/users/taco-jpg/repos\",\"events_url\":\"https://api.github.com/users/taco-jpg/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/taco-jpg/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/taco-jpg/p196-algorithm\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm\",\"forks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/forks\",\"keys_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/teams\",\"hooks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/hooks\",\"issue_events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/events\",\"assignees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/tags\",\"blobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/languages\",\"stargazers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/stargazers\",\"contributors_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contributors\",\"subscribers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscribers\",\"subscription_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscription\",\"commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/merges\",\"archive_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/downloads\",\"issues_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/deployments\"},\"head_repository\":{\"id\":1417407400,\"node_id\":\"R_kgDOVHvrqA\",\"name\":\"p196-algorithm\",\"full_name\":\"taco-jpg/p196-algorithm\",\"private\":false,\"owner\":{\"login\":\"taco-jpg\",\"id\":173271134,\"node_id\":\"U_kgDOClPoXg\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/173271134?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/taco-jpg\",\"html_url\":\"https://github.com/taco-jpg\",\"followers_url\":\"https://api.github.com/users/taco-jpg/followers\",\"following_url\":\"https://api.github.com/users/taco-jpg/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/taco-jpg/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/taco-jpg/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/taco-jpg/subscriptions\",\"organizations_url\":\"https://api.github.com/users/taco-jpg/orgs\",\"repos_url\":\"https://api.github.com/users/taco-jpg/repos\",\"events_url\":\"https://api.github.com/users/taco-jpg/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/taco-jpg/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false},\"html_url\":\"https://github.com/taco-jpg/p196-algorithm\",\"description\":null,\"fork\":false,\"url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm\",\"forks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/forks\",\"keys_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/keys{/key_id}\",\"collaborators_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/collaborators{/collaborator}\",\"teams_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/teams\",\"hooks_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/hooks\",\"issue_events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/events{/number}\",\"events_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/events\",\"assignees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/assignees{/user}\",\"branches_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/branches{/branch}\",\"tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/tags\",\"blobs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs{/sha}\",\"git_tags_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/tags{/sha}\",\"git_refs_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/refs{/sha}\",\"trees_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees{/sha}\",\"statuses_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/statuses/{sha}\",\"languages_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/languages\",\"stargazers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/stargazers\",\"contributors_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contributors\",\"subscribers_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscribers\",\"subscription_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/subscription\",\"commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/commits{/sha}\",\"git_commits_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits{/sha}\",\"comments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/comments{/number}\",\"issue_comment_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues/comments{/number}\",\"contents_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/contents/{+path}\",\"compare_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/compare/{base}...{head}\",\"merges_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/merges\",\"archive_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/{archive_format}{/ref}\",\"downloads_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/downloads\",\"issues_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/issues{/number}\",\"pulls_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/pulls{/number}\",\"milestones_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/milestones{/number}\",\"notifications_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/notifications{?since,all,participating}\",\"labels_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/labels{/name}\",\"releases_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/releases{/id}\",\"deployments_url\":\"https://api.github.com/repos/taco-jpg/p196-algorithm/deployments\"}}"
+    },
+    {
+      "identity": {
+        "bytes": 931,
+        "sha256": "b331d4c580b4850d11a4a2dc854886fc0f4c9c640c2747485207f69c0ad28193",
+        "git_blob": "ab49f8ffb51a3a67b09605de87facf3676203f80"
+      },
+      "full_text": "{\"jobs\":[{\"id\":163943894537,\"name\":\"FFBA carry original runs fresh01\",\"status\":\"completed\",\"conclusion\":\"failure\",\"run_id\":52952057812,\"logs_url\":null,\"steps\":[{\"name\":\"Set up job\",\"status\":\"completed\",\"conclusion\":\"success\",\"number\":1},{\"name\":\"Read only the independently reviewed static bundle\",\"status\":\"completed\",\"conclusion\":\"success\",\"number\":2},{\"name\":\"Validate each selected source once with exact original providers\",\"status\":\"completed\",\"conclusion\":\"failure\",\"number\":3},{\"name\":\"Respect any observed authorization or rate block\",\"status\":\"completed\",\"conclusion\":\"success\",\"number\":4},{\"name\":\"Preserve original public evidence on normal or failed exit\",\"status\":\"completed\",\"conclusion\":\"skipped\",\"number\":5},{\"name\":\"Post Read only the independently reviewed static bundle\",\"status\":\"completed\",\"conclusion\":\"success\",\"number\":10},{\"name\":\"Complete job\",\"status\":\"completed\",\"conclusion\":\"success\",\"number\":11}]}]}"
+    },
+    {
+      "identity": {
+        "bytes": 726,
+        "sha256": "c148c3c36b02d100e9b5000b4231d985db221f1348e8d3f76aebea7f812369a3",
+        "git_blob": "4c6cf3d4d56ea7d85784a99dfb966d20268a1418"
+      },
+      "full_text": "{\n  \"attempt\": 1,\n  \"command_kind\": \"ONE_ORIGINAL_SOURCE_COMPILE_THEN_SAME_OBJECT_CHECK_AND_IMPORTED_AUDIT\",\n  \"direct_project_providers\": {},\n  \"head\": \"044c041cc1064a9834766319ee1a577fc4da761a\",\n  \"manifest\": {\n    \"bytes\": 52021,\n    \"git_blob\": \"63a6b86fb6fb2d0da3bd05b43d44416091917e81\",\n    \"sha256\": \"0e55b4b21e41b0d4a0ca8123edef1d732c9b3c9b6c51ff8afd69c28100c77e97\"\n  },\n  \"module\": \"P196.SaturatedProfile.TemplateStep\",\n  \"run_id\": \"52952057812\",\n  \"schema\": \"FFBA_ROOT361_ORIGINAL_ENTRY_V1\",\n  \"source\": {\n    \"bytes\": 31470,\n    \"git_blob\": \"75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d\",\n    \"sha256\": \"76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed\"\n  },\n  \"status\": \"RESERVED_RESULT_UNCOLLECTED\"\n}\n"
+    }
+  ],
+  "original_public_log": {
+    "identity": {
+      "bytes": 13634,
+      "sha256": "1cbe8c20e7a8232367baa7e107d37ebc4b05510e3664d3c6893bdde265d1a5df",
+      "git_blob": "c32f4bf3797336664549481ebac8e1ff67a88045"
+    },
+    "qualification": "Full log read; literal uploader block observed; underlying HTTP status and private uploader streams absent."
+  },
+  "original_archive_producer": {
+    "controller": {
+      "bytes": 125826,
+      "sha256": "1e5159e630c01b03411cc2f1cfc6de35f4b6403f7f0067a4d0c41b00847d25eb",
+      "git_blob": "6c130204e56a822c42a1b93179719a9dae45c4aa"
+    },
+    "captures": {
+      "preserve_compile_stage": "def preserve_compile_stage(index, record, source_path, object_path):\n    paths = [(\"source/\" + record[\"module\"].replace(\".\", \"/\") + \".lean\", source_path)]\n    label = \"target\" + str(index).zfill(3)\n    source_receipt = EVIDENCE / (label + \"-compile.json\")\n    write_json(source_receipt.relative_to(EVIDENCE).as_posix(), record)\n    paths.append((\"compile_receipt.json\", source_receipt))\n    for stream in (\"stdout\", \"stderr\"):\n        paths.append((\"compile.\" + stream + \".txt\", EVIDENCE / (label + \"-compile.\" + stream + \".txt\")))\n    if object_path.is_file():\n        paths.append((\"object/\" + record[\"module\"].replace(\".\", \"/\") + \".olean\", object_path))\n    return upload_package(label + \"-compile\", paths)",
+      "preserve_final_stage": "def preserve_final_stage(index, record):\n    label = \"target\" + str(index).zfill(3)\n    receipt_path = EVIDENCE / (label + \"-final.json\")\n    write_json(receipt_path.relative_to(EVIDENCE).as_posix(), record)\n    paths = [(\"complete_receipt.json\", receipt_path)]\n    for stage in record.get(\"stages\", {}).values():\n        for stream in (\"stdout\", \"stderr\"):\n            paths.append((\"logs/\" + stage[\"label\"] + \".\" + stream + \".txt\",\n                          EVIDENCE / (stage[\"label\"] + \".\" + stream + \".txt\")))\n    if record.get(\"imported_audit_path\"):\n        paths.append((\"imported_audit.lean\", Path(record[\"imported_audit_path\"])))\n    for item in record.get(\"object_versions\", []):\n        if item[\"stage\"] != \"compile\":\n            paths.append((\"additional_emitted_objects/\" + item[\"stage\"] + \".olean\", Path(item[\"path\"])))\n    return upload_package(label + \"-result\", paths)"
+    }
+  },
+  "exact_inverse": [
+    {
+      "kind": "forward",
+      "sequence": 1,
+      "label": "fresh-prefix",
+      "unique": true,
+      "offset": true
+    },
+    {
+      "kind": "forward",
+      "sequence": 2,
+      "label": "fresh-workflow",
+      "unique": true,
+      "offset": true
+    },
+    {
+      "kind": "forward",
+      "sequence": 3,
+      "label": "original-run",
+      "unique": true,
+      "offset": true
+    },
+    {
+      "kind": "forward",
+      "sequence": 4,
+      "label": "source-binding",
+      "unique": true,
+      "offset": true
+    },
+    {
+      "kind": "forward",
+      "sequence": 5,
+      "label": "two-exact-original-artifacts",
+      "unique": true,
+      "offset": true
+    },
+    {
+      "kind": "forward",
+      "sequence": 6,
+      "label": "bounded-larger-original-object",
+      "unique": true,
+      "offset": true
+    },
+    {
+      "kind": "forward",
+      "sequence": 7,
+      "label": "status-neutral-original-receipt-inspection",
+      "unique": true,
+      "offset": true
+    },
+    {
+      "kind": "forward_full",
+      "passed": true
+    },
+    {
+      "kind": "inverse",
+      "sequence": 7,
+      "label": "status-neutral-original-receipt-inspection",
+      "unique": true
+    },
+    {
+      "kind": "inverse",
+      "sequence": 6,
+      "label": "bounded-larger-original-object",
+      "unique": true
+    },
+    {
+      "kind": "inverse",
+      "sequence": 5,
+      "label": "two-exact-original-artifacts",
+      "unique": true
+    },
+    {
+      "kind": "inverse",
+      "sequence": 4,
+      "label": "source-binding",
+      "unique": true
+    },
+    {
+      "kind": "inverse",
+      "sequence": 3,
+      "label": "original-run",
+      "unique": true
+    },
+    {
+      "kind": "inverse",
+      "sequence": 2,
+      "label": "fresh-workflow",
+      "unique": true
+    },
+    {
+      "kind": "inverse",
+      "sequence": 1,
+      "label": "fresh-prefix",
+      "unique": true
+    },
+    {
+      "kind": "inverse_full",
+      "passed": true
+    }
+  ],
+  "definition_comparison": [
+    {
+      "name": "EvidenceError",
+      "unchanged": true
+    },
+    {
+      "name": "NoRedirect",
+      "unchanged": true
+    },
+    {
+      "name": "identity",
+      "unchanged": true
+    },
+    {
+      "name": "require",
+      "unchanged": true
+    },
+    {
+      "name": "emit",
+      "unchanged": true
+    },
+    {
+      "name": "emit_file",
+      "unchanged": true
+    },
+    {
+      "name": "remaining",
+      "unchanged": true
+    },
+    {
+      "name": "response",
+      "unchanged": true
+    },
+    {
+      "name": "api_json",
+      "unchanged": true
+    },
+    {
+      "name": "safe_name",
+      "unchanged": true
+    },
+    {
+      "name": "unpack",
+      "unchanged": true
+    },
+    {
+      "name": "receipt_binding",
+      "unchanged": true
+    },
+    {
+      "name": "inspect",
+      "unchanged": false
+    },
+    {
+      "name": "preflight",
+      "unchanged": true
+    },
+    {
+      "name": "main",
+      "unchanged": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "Exact inactive leaf controller",
+      "passed": true,
+      "evidence": "05a4c2c92ca421302dbd1f61b587c043dedc638f"
+    },
+    {
+      "name": "Exact inactive leaf workflow",
+      "passed": true,
+      "evidence": "bab0382fad40bc4afaa125d3542df46349e6c1de"
+    },
+    {
+      "name": "Exact inactive leaf manifest",
+      "passed": true,
+      "evidence": "0cccd6432eeff109f876c4e58fc4bdf8876858ff"
+    },
+    {
+      "name": "Exact inactive leaf delta",
+      "passed": true,
+      "evidence": "9fc0b4704a32f5fa8dd084349d2416981d7039f1"
+    },
+    {
+      "name": "Exact inactive leaf checks",
+      "passed": true,
+      "evidence": "76ca7417d0be9de3a959420d7b97b2f7d80ad025"
+    },
+    {
+      "name": "Exact inactive leaf activationTemplate",
+      "passed": true,
+      "evidence": "420e82c1533708c2991fe2cb7fc260566236f71e"
+    },
+    {
+      "name": "Seven full forward/inverse spans",
+      "passed": true,
+      "evidence": [
+        {
+          "kind": "forward",
+          "sequence": 1,
+          "label": "fresh-prefix",
+          "unique": true,
+          "offset": true
+        },
+        {
+          "kind": "forward",
+          "sequence": 2,
+          "label": "fresh-workflow",
+          "unique": true,
+          "offset": true
+        },
+        {
+          "kind": "forward",
+          "sequence": 3,
+          "label": "original-run",
+          "unique": true,
+          "offset": true
+        },
+        {
+          "kind": "forward",
+          "sequence": 4,
+          "label": "source-binding",
+          "unique": true,
+          "offset": true
+        },
+        {
+          "kind": "forward",
+          "sequence": 5,
+          "label": "two-exact-original-artifacts",
+          "unique": true,
+          "offset": true
+        },
+        {
+          "kind": "forward",
+          "sequence": 6,
+          "label": "bounded-larger-original-object",
+          "unique": true,
+          "offset": true
+        },
+        {
+          "kind": "forward",
+          "sequence": 7,
+          "label": "status-neutral-original-receipt-inspection",
+          "unique": true,
+          "offset": true
+        },
+        {
+          "kind": "forward_full",
+          "passed": true
+        },
+        {
+          "kind": "inverse",
+          "sequence": 7,
+          "label": "status-neutral-original-receipt-inspection",
+          "unique": true
+        },
+        {
+          "kind": "inverse",
+          "sequence": 6,
+          "label": "bounded-larger-original-object",
+          "unique": true
+        },
+        {
+          "kind": "inverse",
+          "sequence": 5,
+          "label": "two-exact-original-artifacts",
+          "unique": true
+        },
+        {
+          "kind": "inverse",
+          "sequence": 4,
+          "label": "source-binding",
+          "unique": true
+        },
+        {
+          "kind": "inverse",
+          "sequence": 3,
+          "label": "original-run",
+          "unique": true
+        },
+        {
+          "kind": "inverse",
+          "sequence": 2,
+          "label": "fresh-workflow",
+          "unique": true
+        },
+        {
+          "kind": "inverse",
+          "sequence": 1,
+          "label": "fresh-prefix",
+          "unique": true
+        },
+        {
+          "kind": "inverse_full",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "One changed / fourteen unchanged definitions",
+      "passed": true,
+      "evidence": [
+        {
+          "name": "EvidenceError",
+          "unchanged": true
+        },
+        {
+          "name": "NoRedirect",
+          "unchanged": true
+        },
+        {
+          "name": "identity",
+          "unchanged": true
+        },
+        {
+          "name": "require",
+          "unchanged": true
+        },
+        {
+          "name": "emit",
+          "unchanged": true
+        },
+        {
+          "name": "emit_file",
+          "unchanged": true
+        },
+        {
+          "name": "remaining",
+          "unchanged": true
+        },
+        {
+          "name": "response",
+          "unchanged": true
+        },
+        {
+          "name": "api_json",
+          "unchanged": true
+        },
+        {
+          "name": "safe_name",
+          "unchanged": true
+        },
+        {
+          "name": "unpack",
+          "unchanged": true
+        },
+        {
+          "name": "receipt_binding",
+          "unchanged": true
+        },
+        {
+          "name": "inspect",
+          "unchanged": false
+        },
+        {
+          "name": "preflight",
+          "unchanged": true
+        },
+        {
+          "name": "main",
+          "unchanged": true
+        }
+      ]
+    },
+    {
+      "name": "Controller and workflow bound",
+      "passed": true,
+      "evidence": {
+        "bytes": 19519,
+        "sha256": "250ad5ea4cc77845b7904d9e61fc4d90bb6588332a67f4f11ae41b9281c6e2f2",
+        "git_blob": "05a4c2c92ca421302dbd1f61b587c043dedc638f"
+      }
+    },
+    {
+      "name": "Inactive manifest cannot run",
+      "passed": true,
+      "evidence": "SOURCE_ONLY_REVIEW_REQUIRED_NOT_AUTHORIZED_FOR_EXECUTION"
+    },
+    {
+      "name": "No static activation leaf",
+      "passed": true,
+      "evidence": "Root-only separate activation"
+    },
+    {
+      "name": "Main push / attempt one",
+      "passed": true,
+      "evidence": "preflight"
+    },
+    {
+      "name": "Exact activation manifest and zero entries",
+      "passed": true,
+      "evidence": "preflight"
+    },
+    {
+      "name": "Actual commit sole parent / one added exact ACTIVATE",
+      "passed": true,
+      "evidence": "GET exact commit"
+    },
+    {
+      "name": "Read-only workflow and exact path trigger",
+      "passed": true,
+      "evidence": "workflow"
+    },
+    {
+      "name": "Pinned sparse checkout / no persisted credentials",
+      "passed": true,
+      "evidence": "workflow"
+    },
+    {
+      "name": "No subprocess / uploader / write method",
+      "passed": true,
+      "evidence": "Full controller"
+    },
+    {
+      "name": "Authenticated repository-only requests",
+      "passed": true,
+      "evidence": "response"
+    },
+    {
+      "name": "Anonymous redirect strips credentials",
+      "passed": true,
+      "evidence": "response"
+    },
+    {
+      "name": "Redirect and HTTPS gates",
+      "passed": true,
+      "evidence": "No automatic redirects"
+    },
+    {
+      "name": "HTTP failure stops; no retry",
+      "passed": true,
+      "evidence": "response"
+    },
+    {
+      "name": "7 API / 9 total bounded reads",
+      "passed": true,
+      "evidence": "1 commit+1 run+1 job+2 metadata+2 download+2 anonymous"
+    },
+    {
+      "name": "180-second hard deadline",
+      "passed": true,
+      "evidence": {
+        "mechanism": "Unix ITIMER_REAL with SIGALRM default process termination",
+        "on_expiry": "Process stops; already flushed complete frames survive; final summary may be absent.",
+        "proof_invocations": 0,
+        "scope": "All HTTP opening/body reads, parsing and output from controller START",
+        "seconds": 180
+      }
+    },
+    {
+      "name": "Per-request timeout bounded by remaining wall",
+      "passed": true,
+      "evidence": "response"
+    },
+    {
+      "name": "2 GiB / 150-second CPU",
+      "passed": true,
+      "evidence": "main"
+    },
+    {
+      "name": "No token/redirect printing",
+      "passed": true,
+      "evidence": "Failure output is labels/type/status"
+    },
+    {
+      "name": "Archive extraction stays in bounded memory",
+      "passed": true,
+      "evidence": "No filesystem extraction"
+    },
+    {
+      "name": "Fixed outer bytes and SHA",
+      "passed": true,
+      "evidence": "main"
+    },
+    {
+      "name": "One regular unencrypted ZIP member",
+      "passed": true,
+      "evidence": "unpack"
+    },
+    {
+      "name": "Exact inner archive name",
+      "passed": true,
+      "evidence": "unpack"
+    },
+    {
+      "name": "16 MiB inner and expanded tar cap",
+      "passed": true,
+      "evidence": "unpack"
+    },
+    {
+      "name": "32 members / 8 MiB per member",
+      "passed": true,
+      "evidence": "unpack"
+    },
+    {
+      "name": "Links / duplicates / traversal rejected",
+      "passed": true,
+      "evidence": "safe_name / unpack"
+    },
+    {
+      "name": "Bounded flushed output / final reserve",
+      "passed": true,
+      "evidence": "emit"
+    },
+    {
+      "name": "Per-file / per-part identities",
+      "passed": true,
+      "evidence": "emit_file"
+    },
+    {
+      "name": "Original metadata result",
+      "passed": true,
+      "evidence": {
+        "id": 18323558401,
+        "name": "ffba-carry-original-runs-fresh-52952057812-target003-result",
+        "bytes": 12692,
+        "sha256": "f675ea46e69b1cabf66a772cf8feffabedd9bf9221fa77bf4d679c0121adb3e8",
+        "member": "target003-result.tar.gz",
+        "role": "result"
+      }
+    },
+    {
+      "name": "Original metadata compile",
+      "passed": true,
+      "evidence": {
+        "id": 18324366945,
+        "name": "ffba-carry-original-runs-fresh-52952057812-target003-compile",
+        "bytes": 752928,
+        "sha256": "8990dc0d8b12d52e1a09944a963da2445ce4e5c6d4e84d6186d6687f6d42f9da",
+        "member": "target003-compile.tar.gz",
+        "role": "compile"
+      }
+    },
+    {
+      "name": "Original terminal run bound",
+      "passed": true,
+      "evidence": {
+        "id": 52952057812,
+        "job_id": 163943894537,
+        "head": "044c041cc1064a9834766319ee1a577fc4da761a",
+        "attempt": 1
+      }
+    },
+    {
+      "name": "Original job bound",
+      "passed": true,
+      "evidence": 163943894537
+    },
+    {
+      "name": "Consumed source / manifest / head claim bound",
+      "passed": true,
+      "evidence": {
+        "attempt": 1,
+        "command_kind": "ONE_ORIGINAL_SOURCE_COMPILE_THEN_SAME_OBJECT_CHECK_AND_IMPORTED_AUDIT",
+        "direct_project_providers": {},
+        "head": "044c041cc1064a9834766319ee1a577fc4da761a",
+        "manifest": {
+          "bytes": 52021,
+          "git_blob": "63a6b86fb6fb2d0da3bd05b43d44416091917e81",
+          "sha256": "0e55b4b21e41b0d4a0ca8123edef1d732c9b3c9b6c51ff8afd69c28100c77e97"
+        },
+        "module": "P196.SaturatedProfile.TemplateStep",
+        "run_id": "52952057812",
+        "schema": "FFBA_ROOT361_ORIGINAL_ENTRY_V1",
+        "source": {
+          "bytes": 31470,
+          "git_blob": "75326d41c3f3d568cc32e86bc9aa5cdeb5f3e49d",
+          "sha256": "76ad132fec23f9da8733f72a6baf22c3dbfe68d402a8165766bd8d163549d2ed"
+        },
+        "status": "RESERVED_RESULT_UNCOLLECTED"
+      }
+    },
+    {
+      "name": "Receipt source / manifest / entry validation",
+      "passed": true,
+      "evidence": "receipt_binding"
+    },
+    {
+      "name": "Status-neutral recorded stages",
+      "passed": true,
+      "evidence": "inspect"
+    },
+    {
+      "name": "All present stage labels and streams checked",
+      "passed": true,
+      "evidence": "inspect"
+    },
+    {
+      "name": "Imported audit script preserved if recorded",
+      "passed": true,
+      "evidence": "inspect"
+    },
+    {
+      "name": "Compile source identity checked",
+      "passed": true,
+      "evidence": "inspect"
+    },
+    {
+      "name": "Result-first same object / explicit absence",
+      "passed": true,
+      "evidence": "inspect"
+    },
+    {
+      "name": "Compile stream identities checked",
+      "passed": true,
+      "evidence": "inspect"
+    },
+    {
+      "name": "No verification promotion",
+      "passed": true,
+      "evidence": "Literal original reports only"
+    },
+    {
+      "name": "Zero inline / nine expected imported APIs",
+      "passed": true,
+      "evidence": "No API execution in this collector"
+    },
+    {
+      "name": "Original result uploader stream limitation explicit",
+      "passed": true,
+      "evidence": "Full original preserve_final_stage read"
+    },
+    {
+      "name": "Compile paths match exact original producer",
+      "passed": true,
+      "evidence": "Full original preserve_compile_stage read"
+    },
+    {
+      "name": "UNKNOWN preserved until recovery",
+      "passed": true,
+      "evidence": "ENTERED_RESULT_UNKNOWN_PENDING_EXACT_ORIGINAL_RECEIPT_RECOVERY"
+    },
+    {
+      "name": "Absent private stream does not imply HTTP code",
+      "passed": true,
+      "evidence": "No causal finding from regex hypothesis"
+    },
+    {
+      "name": "Hard deadline may omit summary",
+      "passed": true,
+      "evidence": "Complete flushed frames retained; incomplete frames not validated"
+    },
+    {
+      "name": "All zero-action qualifications retained",
+      "passed": true,
+      "evidence": "No compiler/checker/source/provider/ref/upload action"
+    }
+  ],
+  "execution": {
+    "host_calls": 0,
+    "Python_execution": 0,
+    "archive_acquisitions": 0,
+    "artifact_decoding": 0,
+    "Lean": 0,
+    "official_checker": 0,
+    "provider_replays": 0,
+    "source_entries": 0,
+    "ref_mutations": 0,
+    "activation": false
+  },
+  "qualification": "Static source, exact identity, complete seven-span inverse and Python-language semantics review. Original TemplateStep status remains UNKNOWN until original evidence extraction and separate reconciliation."
+}
