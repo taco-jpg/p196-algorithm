@@ -1,0 +1,42 @@
+name: P196 Native64 original evidence recovery
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/494839-native64-recovery/ACTIVATE.json
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-494839-native64-evidence-recovery
+  cancel-in-progress: false
+jobs:
+  preserve:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch exact recovery script without repository checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, urllib.request
+          blob = "e9025922f8b5209e7c01090c09f3d96efb0d88de"
+          request = urllib.request.Request(
+              'https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/' + blob,
+              headers={'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN'], 'Accept': 'application/vnd.github+json'})
+          with urllib.request.urlopen(request, timeout=120) as response:
+              value = json.load(response)
+          assert value['encoding'] == 'base64'
+          data = base64.b64decode(value['content'])
+          assert len(data) == 12901
+          assert hashlib.sha256(data).hexdigest() == "38ecfc429df25fc09e8ac823b56373a15a2ea49bc15c561e223d712dbf12efc6"
+          assert hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() == blob
+          with open('recover_original.py', 'xb') as output:
+              output.write(data)
+          PY
+      - name: Preserve exact original artifact and every member
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 recover_original.py e9025922f8b5209e7c01090c09f3d96efb0d88de
