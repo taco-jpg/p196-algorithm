@@ -1,0 +1,19 @@
+return function(I,H){const cs=[],ck=(name,ok)=>cs.push({name,ok:!!ok}),raw=k=>I.bodies[I.refs[k].git_blob],obj=k=>JSON.parse(raw(k)),p=obj("plan"),old=obj("donor_plan"),s=raw("script"),d=raw("donor_script");
+for(const[k,v]of Object.entries(I.refs)){const q=H.pin(raw(k));ck("whole:"+k,["bytes","sha256","git_blob"].every(f=>q[f]===v[f]));}
+for(const k of ["script","workflow"]){const es=obj(k+"_delta").edits;let a=raw("donor_"+k);for(const e of es){ck(k+" forward "+cs.length,a.split(e.before).length-1===e.count);a=a.split(e.before).join(e.after);}ck(k+" exact forward",a===raw(k));a=raw(k);for(const e of [...es].reverse()){ck(k+" inverse "+cs.length,a.split(e.after).length-1===e.count);a=a.split(e.after).join(e.before);}ck(k+" exact inverse",a===raw("donor_"+k));}
+for(const k of ["fixed_sources","source_expectations","native_controls","aggregate_expectations","observed_member_pins","write_policy","limits","expected_qualified_sources","expected_native_processes","original_artifact"])ck("unchanged original:"+k,JSON.stringify(p[k])===JSON.stringify(old[k]));
+const trace=x=>x.match(/S\["trace_scope"\]=="([^"]+)"/)[1],actual=obj("selection").trace_scope;ck("old measured predicate rejects actual",trace(d)!==actual);ck("exact repaired predicate matches actual",trace(s)===actual);ck("old Trace value still rejected",trace(s)!==trace(d));
+function fn(x,name){const at=x.indexOf("def "+name+"("),end=x.indexOf("\ndef ",at+1);return x.slice(at,end<0?x.length:end);}
+for(const name of ["validate_leaf","fixed_selectors","choose_and_bind","verified_original","publish_one","guard"])ck("unchanged full:"+name,fn(s,name)===fn(d,name));
+ck("original provider predicate sole repair",fn(s,"validate_native_controls")===fn(d,"validate_native_controls").replace('S["trace_scope"]=="CONSUMPTION_ONLY_NOT_A_PROVIDER"','S["trace_scope"]=="QUALIFIED_COPY_ONLY_PROVIDER_REQUIRED_BY_SELECTED_CAPS"').replace("Original88-provider","Original89-provider"));
+const f=obj("failure"),c=p.recovery_capture;ck("capture failed before posts",f.post_attempts===0&&f.verified_blob_count===0&&f.original_archive_preserved===true&&f.original_artifact_requests===1);
+ck("actual capture pinned",c.run===53048793945&&c.job===164265838633&&c.artifact===18364296483&&c.bytes===20028753&&c.file_count===118&&raw("log").includes("there will be 118 files uploaded")&&raw("log").includes(c.sha256));
+ck("no new original requests",p.io_policy.original_artifact_download_requests===0&&p.io_policy.wrapper_artifact_download_requests===1&&p.io_policy.job_log_requests===0);
+ck("download only capture ZIP",fn(s,"download").includes('str(capture["artifact"])+"/zip"')&&!fn(s,"download").includes('str(ARTIFACT)+"/zip"'));
+ck("whole wrapper and inner checks",s.includes('hashlib.sha256(data).hexdigest()==capture["sha256"]')&&s.includes("hashlib.sha256(original).hexdigest()==DIGEST"));
+ck("wrapper exact file-count and bounds",s.includes('len(files)==capture["file_count"]')&&s.includes('total<=LIMITS["archive_total_raw_bytes"]')&&s.includes('item.file_size<=LIMITS["member_raw_bytes"]'));
+ck("old five control copies",Object.keys(c.metadata).length===5&&s.includes('pin(member("metadata/"+name,want["bytes"]))==want'));
+ck("preserved failure exact",s.includes("failure==reference")&&s.includes('reference["post_attempts"]==0'));
+ck("capture persisted before parsing",s.indexOf('save_local("archive/CAPTURE_WRAPPER.zip",data)')<s.indexOf("with zipfile.ZipFile(io.BytesIO(data)) as reader:"));
+ck("no payload extraction or execution",!fn(s,"download").includes(".extract")&&!/\b(?:exec|eval)\(/.test(fn(s,"download")));
+return {checks:cs,passed:cs.filter(c=>c.ok).length,failed:cs.filter(c=>!c.ok).length,artifact_requests:0,native_calls:0};};
