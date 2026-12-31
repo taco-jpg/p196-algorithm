@@ -1,0 +1,46 @@
+name: P196 FFBA Root360 C and D changed-source repair01
+on:
+  push:
+    branches: [ci/ffba-root360-cd-repair01]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-ffba-root360-cd-repair01
+  cancel-in-progress: false
+jobs:
+  original:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            /research/checkpoints/ffba-left-tail-verified52/root360-hosted-cd-repair01/
+            /.github/workflows/ffba-root360-cd-repair01.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check only the reserved new sources
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 research/checkpoints/ffba-left-tail-verified52/root360-hosted-cd-repair01/controller.py
+      - name: Preserve original evidence on every outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffba-root360-cd-repair01-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ffba-root360-cd-repair01-${{ github.run_id }}/evidence/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Preserve optional copied provider cache
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffba-root360-cd-repair01-providers-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ffba-root360-cd-repair01-${{ github.run_id }}/provider-cache-artifact/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90
