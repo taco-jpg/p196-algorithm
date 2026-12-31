@@ -1,7 +1,7 @@
 import P196.Actual196NongrowthAdjacency.H59994LowerOneFourTenSixFifth
 open P196 Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
 open SevenColumn SevenColumnProjection OverflowCarryNormalization
-open P196.Actual196TwoFourteenOuterOneZero
+open Actual196TwoFourteenOuterOneZero
 open P196.Actual196NongrowthAdjacency.H59994LowerOneFourTenSixFifth
 set_option autoImplicit false
 set_option Elab.async false
@@ -31,7 +31,7 @@ example (t L z : Nat) (d : Nat → Nat)  : P196.Actual196NongrowthAdjacency.H599
        (p=1 ∧ columnSum f J 4=10 ∧ DecimalDigits.carry (columnSum f J) (J-5)=z))) := rfl
 
 example
-    (q : Nat → Nat) (K l1 l2 l3 l4 r1 r2 r3 r4 : Nat)  : P196.Actual196TwoFourteenOuterOneZero.NineSixteenContinuationPorts q K l1 l2 l3 l4 r1 r2 r3 r4 = (
+    (q : Nat → Nat) (K l1 l2 l3 l4 r1 r2 r3 r4 : Nat)  : Actual196TwoFourteenOuterOneZero.NineSixteenContinuationPorts q K l1 l2 l3 l4 r1 r2 r3 r4 = (
   DecimalDigits.carry q 1 = l1 ∧
     DecimalDigits.carry q 2 = l2 ∧
     DecimalDigits.carry q 3 = l3 ∧
@@ -42,7 +42,7 @@ example
     DecimalDigits.carry q (K-4) = r4 ∧
     SevenColumn.carry (q 3) r4 = r3) := rfl
 
-example (t L p : Nat) (d : Nat → Nat)  : P196.Actual196TwoFourteenOuterOneZero.TenThreeSixteenPreviousHistory t L p d = (
+example (t L p : Nat) (d : Nat → Nat)  : Actual196TwoFourteenOuterOneZero.TenThreeSixteenPreviousHistory t L p d = (
   wordPrefix (columnSum d L) 4 = [10,3+9*p,16,9] ∧ 8 ≤ L ∧
     ∃ e K b, Canonical (orbit 196 (t-1)) e K ∧ K = L ∧
       nextWidth (columnSum e K) K = L ∧
