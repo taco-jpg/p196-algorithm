@@ -27,7 +27,7 @@ OUTPUT_FILE_CAP=67108864
 OUTPUT_TOTAL_CAP=268435456
 OUTPUT_FILE_COUNT=256
 WHOLE_WALL_SECONDS=1500
-OWNED_CASE_COUNT=32
+OWNED_CASE_COUNT=38
 
 def byte_pin(raw):
     return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
@@ -293,6 +293,76 @@ def consolidation_baseline(selection,files,graph,weights,baseline,current):
              "complete_selected_input_inverse":True,"native_acceptance":False}
     return before_graph,before_weights,[CONSOLIDATION_MODULE],inverse
 
+WIDTH_FIVE_MODULE="P196.Nondecimal.GeneralBase.NormalizationSharpness.WidthFive"
+WIDTH_FIVE_PATH="lean/"+WIDTH_FIVE_MODULE.replace(".","/")+".lean"
+WIDTH_FIVE_IMPORTS=["P196.Nondecimal.GeneralBase.NumericSemantics.BaseDigits"]
+WIDTH_FIVE_ANCHOR="theorem witness_columns (b z : Nat) (hb : 1 < b) (hz : z ≤ b - 2)\n    (heven : (b + z) % 2 = 0) :\n    ∀ i, i < 5 → columnSum (witnessDigits b z) 5 i = pairWord b z i := by\n"
+WIDTH_FIVE_INSERTION="  have _ := witness_canonical b z hb hz\n"
+
+def strict_source_baseline(selection,files,graph,weights,baseline,current,current_body):
+    C.need(type(selection) is dict and set(selection)=={"schema","prior_consolidation","intermediate_snapshot","current_snapshot","patch"}
+           and selection["schema"]=="p196.public-native.WidthFive-source-use.selection.v1",
+           "Exact typed WidthFive continuation")
+    for snapshot in (baseline,current,selection["intermediate_snapshot"],selection["current_snapshot"]):
+        C.need(type(snapshot) is dict and set(snapshot)=={"commit","tree","lean_tree"}
+               and all(type(v) is str and re.fullmatch("[0-9a-f]{40}",v) for v in snapshot.values()),
+               "Exact typed WidthFive snapshot")
+    C.need(C.encoded(selection["current_snapshot"])==C.encoded(current),"Exact selected current WidthFive snapshot")
+    row=selection["patch"]
+    C.need(type(row) is dict and set(row)=={"operation","path","before","after","byte_offset","anchor_utf8","insertion_utf8"}
+           and row["operation"]=="M" and row["path"]==WIDTH_FIVE_PATH,
+           "Exact single WidthFive source modification")
+    for side in ("before","after"):
+        value=row[side]
+        C.need(type(value) is dict and set(value)=={"mode","bytes","sha256","git_blob"} and value["mode"]=="100644",
+               "Exact ordinary WidthFive source tuple")
+        strict_identity({key:value[key] for key in ("bytes","sha256","git_blob")})
+    old_pin={key:row["before"][key] for key in ("bytes","sha256","git_blob")}
+    new_pin={key:row["after"][key] for key in ("bytes","sha256","git_blob")}
+    C.need(type(current_body) is bytes and len(current_body)<=INPUT_FILE_CAP
+           and C.pin(current_body)==new_pin
+           and C.encoded(files.get(WIDTH_FIVE_PATH))==C.encoded({"mode":"100644","identity":new_pin}),
+           "Whole current WidthFive source bytes")
+    C.need(type(row["anchor_utf8"]) is str and row["anchor_utf8"]==WIDTH_FIVE_ANCHOR
+           and type(row["insertion_utf8"]) is str and row["insertion_utf8"]==WIDTH_FIVE_INSERTION,
+           "Only the exact anonymous proved-witness insertion")
+    anchor=WIDTH_FIVE_ANCHOR.encode("utf-8");insert=WIDTH_FIVE_INSERTION.encode("utf-8");offset=row["byte_offset"]
+    C.need(type(offset) is int and 0<=offset<=len(current_body)-len(insert)
+           and len(insert)==40 and row["after"]["bytes"]==row["before"]["bytes"]+40,
+           "Exact finite WidthFive byte splice")
+    C.need(current_body.count(anchor)==1 and offset==current_body.index(anchor)+len(anchor)
+           and current_body[offset:offset+len(insert)]==insert,
+           "Exact public statement and selected local proof line")
+    original=current_body[:offset]+current_body[offset+len(insert):]
+    C.need(C.pin(original)==old_pin and original[:offset]+insert+original[offset:]==current_body,
+           "Complete original WidthFive body inverse")
+    parsed_before=sorted(set(d for d in L.imports(original.decode("utf-8")) if d=="P196" or d.startswith("P196.")))
+    parsed_after=sorted(set(d for d in L.imports(current_body.decode("utf-8")) if d=="P196" or d.startswith("P196.")))
+    C.need(parsed_before==parsed_after==WIDTH_FIVE_IMPORTS
+           and graph.get(WIDTH_FIVE_MODULE)==WIDTH_FIVE_IMPORTS,
+           "Literal WidthFive import edge")
+    C.need(type(weights.get(WIDTH_FIVE_MODULE)) is int
+           and weights[WIDTH_FIVE_MODULE]==new_pin["bytes"],"Exact current WidthFive byte weight")
+    current_tree=native_lean_tree(files)
+    C.need(current_tree==current["lean_tree"],"Complete current WidthFive Lean tree")
+    previous=dict(files);previous[WIDTH_FIVE_PATH]={"mode":"100644","identity":old_pin}
+    intermediate=selection["intermediate_snapshot"]
+    C.need(native_lean_tree(previous)==intermediate["lean_tree"],"Whole one-source inverse to prior consolidation tree")
+    previous_weights=dict(weights);previous_weights[WIDTH_FIVE_MODULE]=old_pin["bytes"]
+    before_graph,before_weights,changed,prior_inverse=consolidation_baseline(
+        selection["prior_consolidation"],previous,graph,previous_weights,baseline,intermediate)
+    changed=sorted(changed+[WIDTH_FIVE_MODULE])
+    C.need(len(changed)==len(set(changed))==2,"Exact two changed module identities")
+    prior_details={key:value for key,value in prior_inverse.items() if key!="files"}
+    inverse={"schema":"p196.public-graph-probe.WidthFive-plus-consolidation-inverse.v1",
+             "baseline":baseline,"intermediate":intermediate,"current":current,
+             "files":prior_inverse["files"],"prior_consolidation_inverse":prior_details,
+             "source_patch":row,"baseline_lean_tree":prior_inverse["baseline_lean_tree"],
+             "intermediate_lean_tree":intermediate["lean_tree"],"current_lean_tree":current_tree,
+             "changed_modules":changed,"complete_selected_input_inverse":True,
+             "whole_source_byte_inverse":True,"inherited_replay_credit":0,"native_acceptance":False}
+    return before_graph,before_weights,changed,inverse
+
 def evidence_census(root):
     rows={};total=0
     for path in sorted(root.rglob("*")):
@@ -400,7 +470,7 @@ class Runtime:
         C.need(self.controls==self.manifest["files"],"All whole current controls")
         write_evidence(self.evidence,"controls-before.json",{"manifest":C.pin(raw),"files":self.controls},initial=True)
         self.config=C.strict((PACKAGE/"probe_input.json").read_bytes())
-        C.need(self.config["schema"]=="p196.public-graph-probe.consolidation-input.v1"
+        C.need(self.config["schema"]=="p196.public-graph-probe.WidthFive-input.v1"
                and self.config["partition_counts"]==list(PARTITION_COUNTS)
                and self.config["expected_modules"]==7492
                and self.config["expected_lean_files"]==8182
@@ -410,7 +480,7 @@ class Runtime:
                and self.config["remote_ref_writes"] is False,"Exact read-only graph scope")
         self.selection=C.strict((PACKAGE/"repair_selection.json").read_bytes())
         C.need(C.pin((PACKAGE/"repair_selection.json").read_bytes())==self.config["repair_selection"],
-               "Exact complete two-file consolidation selector")
+               "Exact complete WidthFive and prior-consolidation selector")
         self.record={"schema":"p196.public-graph-probe.execution.v1","status":"FAILED_OR_INCOMPLETE",
                      "provider":self.provider,"snapshot":self.config["snapshot"],"started_at":C.now(),"phases":[],
                      "native_executed":False,"private_restore":False,"remote_ref_writes":False,
@@ -447,7 +517,7 @@ class Runtime:
                and type(value["ran"]) is int and value["ran"]==value["expected"]==OWNED_CASE_COUNT
                and len(set(value["methods"]))==OWNED_CASE_COUNT
                and not value["failures"] and not value["errors"] and not value["skipped"],
-               "All32 current owned cases before current-source analysis")
+               "All38 current owned cases before current-source analysis")
 
     def inventory(self):
         files={}
@@ -493,8 +563,9 @@ class Runtime:
             graph[module]=sorted(set(d for d in L.imports(raw.decode("utf-8"))
                                      if d=="P196" or d.startswith("P196.")))
             weights[module]=len(raw)
-        before_graph,before_weights,changed,inverse=consolidation_baseline(
-            self.selection,self.before,graph,weights,self.config["baseline_snapshot"],self.config["snapshot"])
+        before_graph,before_weights,changed,inverse=strict_source_baseline(
+            self.selection,self.before,graph,weights,self.config["baseline_snapshot"],self.config["snapshot"],
+            (self.repo/WIDTH_FIVE_PATH).read_bytes())
         C.need(hashlib.sha256(C.encoded(before_graph)).hexdigest()==self.config["baseline_graph_sha256"],
                "Exact baseline graph after only the selected edge inverse")
         original=P.plan(modules,before_graph,before_weights)

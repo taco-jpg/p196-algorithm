@@ -51,6 +51,35 @@ def consolidation_model():
     weights={G.CANONICAL_MODULE:len(canonical),G.CONSOLIDATION_MODULE:len(compatibility),"P196.Other":len(other)}
     return selection,files,graph,weights,baseline,current
 
+def width_five_model():
+    prior,files,graph,weights,baseline,intermediate=consolidation_model()
+    supplier=G.WIDTH_FIVE_IMPORTS[0];supplier_path="lean/"+supplier.replace(".","/")+".lean"
+    supplier_body=b"import Std\n-- owned WidthFive supplier\n"
+    original=("import "+supplier+"\n\n"+G.WIDTH_FIVE_ANCHOR+"  trivial\n").encode("utf-8")
+    anchor=G.WIDTH_FIVE_ANCHOR.encode("utf-8");offset=original.index(anchor)+len(anchor)
+    after=original[:offset]+G.WIDTH_FIVE_INSERTION.encode("utf-8")+original[offset:]
+    files[G.WIDTH_FIVE_PATH]={"mode":"100644","identity":C.pin(original)}
+    files[supplier_path]={"mode":"100644","identity":C.pin(supplier_body)}
+    graph[G.WIDTH_FIVE_MODULE]=[supplier];graph[supplier]=[]
+    weights[G.WIDTH_FIVE_MODULE]=len(original);weights[supplier]=len(supplier_body)
+    intermediate["lean_tree"]=G.native_lean_tree(files)
+    previous=copy.deepcopy(files)
+    for row in prior["operations"]:
+        previous[row["path"]]={"mode":row["before"]["mode"],
+            "identity":{key:row["before"][key] for key in ("bytes","sha256","git_blob")}}
+    baseline["lean_tree"]=G.native_lean_tree(previous)
+    prior["original_source_snapshot"]=copy.deepcopy(baseline);prior["current_module_count"]=len(graph)
+    patch={"operation":"M","path":G.WIDTH_FIVE_PATH,"before":{"mode":"100644",**C.pin(original)},
+           "after":{"mode":"100644",**C.pin(after)},"byte_offset":offset,
+           "anchor_utf8":G.WIDTH_FIVE_ANCHOR,"insertion_utf8":G.WIDTH_FIVE_INSERTION}
+    files[G.WIDTH_FIVE_PATH]={"mode":"100644","identity":C.pin(after)}
+    weights[G.WIDTH_FIVE_MODULE]=len(after)
+    current={"commit":"5"*40,"tree":"6"*40,"lean_tree":G.native_lean_tree(files)}
+    selection={"schema":"p196.public-native.WidthFive-source-use.selection.v1",
+               "prior_consolidation":prior,"intermediate_snapshot":copy.deepcopy(intermediate),
+               "current_snapshot":copy.deepcopy(current),"patch":patch}
+    return selection,files,graph,weights,baseline,current,after
+
 class GraphProbeTests(unittest.TestCase):
     def test01_literal_four_way_output(self):
         modules,graph,weights=model()
@@ -324,21 +353,110 @@ class GraphProbeTests(unittest.TestCase):
         self.assertFalse(shared["native_acceptance"]);self.assertEqual(shared["inherited_replay_credit"],0)
 
 
+    def test33_complete_WidthFive_and_prior_consolidation_inverse(self):
+        args=width_five_model();unchanged=copy.deepcopy(args)
+        graph,weights,changed,inverse=G.strict_source_baseline(*args)
+        self.assertEqual(args,unchanged)
+        self.assertEqual(changed,sorted([G.CONSOLIDATION_MODULE,G.WIDTH_FIVE_MODULE]))
+        self.assertEqual(G.native_lean_tree(inverse["files"]),args[4]["lean_tree"])
+        self.assertEqual(inverse["current_lean_tree"],args[5]["lean_tree"])
+        self.assertEqual(inverse["intermediate_lean_tree"],args[0]["intermediate_snapshot"]["lean_tree"])
+        self.assertEqual(graph[G.WIDTH_FIVE_MODULE],args[2][G.WIDTH_FIVE_MODULE])
+        self.assertEqual(weights[G.WIDTH_FIVE_MODULE],args[3][G.WIDTH_FIVE_MODULE]-40)
+        self.assertEqual(inverse["files"][G.WIDTH_FIVE_PATH]["identity"],
+                         {key:args[0]["patch"]["before"][key] for key in ("bytes","sha256","git_blob")})
+        self.assertTrue(inverse["whole_source_byte_inverse"]);self.assertTrue(inverse["complete_selected_input_inverse"])
+        self.assertEqual(inverse["inherited_replay_credit"],0);self.assertFalse(inverse["native_acceptance"])
+        allowed={G.WIDTH_FIVE_PATH,G.CONSOLIDATION_PATH,G.CONSOLIDATION_REGISTRY}
+        self.assertEqual({k:v for k,v in inverse["files"].items() if k not in allowed},
+                         {k:v for k,v in args[1].items() if k not in allowed})
+
+    def test34_WidthFive_strict_tuple_offset_and_domain_refusals(self):
+        for field,value in (("byte_offset",True),("byte_offset",1.0),("byte_offset",-1),
+                            ("byte_offset",2**30),("operation","A"),("path",G.CANONICAL_PATH)):
+            args=width_five_model();args[0]["patch"][field]=value
+            with self.subTest(field=field,value=value):
+                with self.assertRaises(ValueError):G.strict_source_baseline(*args)
+        for side in ("before","after"):
+            for field,value in (("bytes",True),("bytes",1.0),("mode","100755"),("git_blob","F"*40),
+                                ("sha256","0"*63),("extra",0)):
+                args=width_five_model();args[0]["patch"][side][field]=value
+                with self.subTest(side=side,field=field,value=value):
+                    with self.assertRaises(ValueError):G.strict_source_baseline(*args)
+        for field in ("extra","schema"):
+            args=width_five_model();args[0][field]="unselected"
+            with self.subTest(field=field):
+                with self.assertRaises(ValueError):G.strict_source_baseline(*args)
+
+    def test35_WidthFive_exact_source_splice_not_arbitrary_repair(self):
+        for kind in ("body","anchor","insert","offset","before_identity","selected_leaf"):
+            args=list(width_five_model());patch=args[0]["patch"]
+            if kind=="body":args[6]+=b"\n"
+            elif kind=="anchor":patch["anchor_utf8"]+=" "
+            elif kind=="insert":patch["insertion_utf8"]="  trivial\n"
+            elif kind=="offset":patch["byte_offset"]+=1
+            elif kind=="before_identity":patch["before"]["git_blob"]="0"*40
+            else:args[1][G.WIDTH_FIVE_PATH]["identity"]["git_blob"]="0"*40
+            with self.subTest(kind=kind):
+                with self.assertRaises(ValueError):G.strict_source_baseline(*args)
+
+    def test36_WidthFive_literal_import_and_byte_weight_guards(self):
+        for kind in ("missing_import","unselected_import","cycle","bool_weight","float_weight","wrong_weight"):
+            args=width_five_model()
+            if kind=="missing_import":args[2][G.WIDTH_FIVE_MODULE]=[]
+            elif kind=="unselected_import":args[2][G.WIDTH_FIVE_MODULE]=[G.CONSOLIDATION_MODULE]
+            elif kind=="cycle":args[2][G.WIDTH_FIVE_IMPORTS[0]]=[G.WIDTH_FIVE_MODULE]
+            elif kind=="bool_weight":args[3][G.WIDTH_FIVE_MODULE]=True
+            elif kind=="float_weight":args[3][G.WIDTH_FIVE_MODULE]=float(args[3][G.WIDTH_FIVE_MODULE])
+            else:args[3][G.WIDTH_FIVE_MODULE]-=40
+            with self.subTest(kind=kind):
+                with self.assertRaises(ValueError):G.strict_source_baseline(*args)
+
+    def test37_WidthFive_whole_tree_inverse_and_prior_guards(self):
+        for kind in ("current","intermediate","baseline","unselected_leaf","prior_reordered","current_snapshot"):
+            args=width_five_model()
+            if kind=="current":
+                args[5]["lean_tree"]="0"*40;args[0]["current_snapshot"]["lean_tree"]="0"*40
+            elif kind=="intermediate":args[0]["intermediate_snapshot"]["lean_tree"]="0"*40
+            elif kind=="baseline":
+                args[4]["lean_tree"]="0"*40;args[0]["prior_consolidation"]["original_source_snapshot"]["lean_tree"]="0"*40
+            elif kind=="unselected_leaf":args[1]["lean/P196/Extra.lean"]={"mode":"100644","identity":C.pin(b"extra\n")}
+            elif kind=="prior_reordered":args[0]["prior_consolidation"]["operations"].reverse()
+            else:args[0]["current_snapshot"]["commit"]="0"*40
+            with self.subTest(kind=kind):
+                with self.assertRaises(ValueError):G.strict_source_baseline(*args)
+
+    def test38_WidthFive_fresh_plans_use_current_complete_weights(self):
+        args=width_five_model();G.strict_source_baseline(*args)
+        modules=set(args[2]);graph=args[2];weights=args[3]
+        current=G.P.plan(modules,graph,weights);prior_weights=dict(weights);prior_weights[G.WIDTH_FIVE_MODULE]-=40
+        prior=G.P.plan(modules,graph,prior_weights)
+        self.assertEqual(current["graph_sha256"],prior["graph_sha256"])
+        self.assertNotEqual(C.pin(C.encoded(current)),C.pin(C.encoded(prior)))
+        shared=G.S.plan(modules,graph,weights)
+        self.assertEqual(shared["literal_four_plan"],C.pin(C.encoded(current)))
+        self.assertEqual(shared["scheduled_compilation_memberships"],len(modules))
+        self.assertEqual(shared["duplicated_compilation_memberships"],0)
+        owned=[name for row in shared["parts"] for name in row["targets"]]
+        self.assertEqual(set(owned),modules);self.assertEqual(len(owned),len(set(owned)))
+        self.assertEqual(shared["inherited_replay_credit"],0);self.assertFalse(shared["native_acceptance"])
+
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--out",required=True);args=parser.parse_args()
     names=unittest.defaultTestLoader.getTestCaseNames(GraphProbeTests)
-    if len(names)!=32:raise ValueError("Exact32 graph fixture methods")
+    if len(names)!=38:raise ValueError("Exact38 graph fixture methods")
     suite=unittest.defaultTestLoader.loadTestsFromTestCase(GraphProbeTests)
     result=unittest.TextTestRunner(verbosity=2).run(suite)
     record={"schema":"p196.public-graph-probe.owned-fixtures.v1",
             "status":"PASSED" if result.wasSuccessful() else "FAILED",
-            "ran":result.testsRun,"expected":32,"methods":names,
+            "ran":result.testsRun,"expected":38,"methods":names,
             "failures":[{"case":str(case),"traceback":text} for case,text in result.failures],
             "errors":[{"case":str(case),"traceback":text} for case,text in result.errors],
             "skipped":[{"case":str(case),"reason":text} for case,text in result.skipped],
             "native_executed":False}
     C.atomic(Path(args.out),record,initial=True)
-    return 0 if result.wasSuccessful() and result.testsRun==32 and not result.skipped else 1
+    return 0 if result.wasSuccessful() and result.testsRun==38 and not result.skipped else 1
 
 if __name__=="__main__":
     raise SystemExit(main())
