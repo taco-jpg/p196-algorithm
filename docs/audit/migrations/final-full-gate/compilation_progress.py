@@ -252,9 +252,11 @@ def read_record(evidence, name, maximum=1024 * 1024):
 
 
 
-def validate_metadata(evidence):
+def validate_metadata(evidence, config=None):
     """Metadata is an availability prerequisite, never cache-content proof."""
+    config = DONOR if config is None else config
     import cache_metadata_preflight as metadata
+    target = metadata.selected_target(STRONG_MODE if config is not DONOR else MODE)
     value, pin = read_record(evidence, "cache-metadata-preflight.json")
     request, request_pin = read_record(evidence, "cache-metadata-request.json")
     phase, phase_pin = read_record(evidence, "cache-metadata-phase.json")
@@ -263,9 +265,9 @@ def validate_metadata(evidence):
     require(value.get("schema") == "p196.same-policy-full-progress.cache-metadata-preflight.v1"
             and value.get("status") == "EXACT_KEY_REF_PRESENT_METADATA_ONLY"
             and value.get("repository") == metadata.REPOSITORY
-            and value.get("ref") == DONOR["ref"] == metadata.REF
-            and value.get("key") == DONOR["cache_key"] == metadata.KEY
-            and value.get("endpoint") == request.get("endpoint") == metadata.URL
+            and value.get("ref") == config["ref"] == target["ref"]
+            and value.get("key") == config["cache_key"] == target["key"]
+            and value.get("endpoint") == request.get("endpoint") == target["url"]
             and value.get("request_initiations") == 1
             and value.get("response_complete") is True
             and value.get("response_retained") is True and value.get("http_status") == 200
@@ -290,7 +292,7 @@ def validate_metadata(evidence):
             and value.get("total_count") == parsed["total_count"],
             "The complete metadata page is not bounded")
     matches = [item for item in entries if type(item) is dict
-               and item.get("key") == DONOR["cache_key"] and item.get("ref") == DONOR["ref"]]
+               and item.get("key") == config["cache_key"] and item.get("ref") == config["ref"]]
     require(matches and value.get("matching_caches") == matches,
             "The exact donor key/ref is not present in the original metadata response")
     require(phase.get("phase") == "cache-metadata-phase"
@@ -319,19 +321,20 @@ def validate_metadata(evidence):
 
 
 
-def stage_progress(root, evidence, donor):
+def stage_progress(root, evidence, donor, config=None):
     """Preserve the complete authenticated census before removing only its metadata."""
+    config = DONOR if config is None else config
     cache, evidence = Path(root) / "lean/.lake", Path(evidence)
     marker_pin, marker_raw = read_file(cache / CACHE_MARKER, MAX_BINDING, True)
     retained = {CACHE_MARKER: retain(evidence, "progress-restored-cache-marker.json", marker_raw)}
-    require({key: marker_pin[key] for key in ("bytes", "sha256")} == DONOR["marker"],
+    require({key: marker_pin[key] for key in ("bytes", "sha256")} == config["marker"],
             "The exact saved donor marker was not restored")
     saved = parse(marker_raw)
     require(type(saved) is dict and set(saved) == {
                 "schema_version", "source", "runtime", "contents", "native_acceptance"}
             and saved.get("schema_version") == 1
             and saved.get("source") == donor["source-before.json"]["cache_source"]
-            and saved.get("runtime") == DONOR["runtime_key"]
+            and saved.get("runtime") == config["runtime_key"]
             and saved.get("native_acceptance") == "not-asserted; inspect original full report and final receipt",
             "Restored marker source/runtime/acceptance boundary differs")
     census = cache_census(cache)
@@ -382,16 +385,18 @@ def stage_progress(root, evidence, donor):
 
 
 def cache_check(root, evidence, binding, summary, binding_pin, authorization_pin, literal_pin):
+    config = selected_donor(binding)
     require(os.environ.get("P196_RESTORED_CACHE_HIT") == "true"
-            and os.environ.get("P196_RESTORED_CACHE_KEY") == DONOR["cache_key"],
+            and os.environ.get("P196_RESTORED_CACHE_KEY") == config["cache_key"],
             "Exact provider cache restore did not succeed; no fallback is admitted")
     evidence = Path(evidence).resolve()
     require(evidence.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve())
             and not evidence.is_relative_to(Path(root).resolve()),
             "Progress evidence must remain outside the candidate")
-    metadata = validate_metadata(evidence)
-    donor, donor_pins = load_donor(binding)
-    progress = stage_progress(root, evidence, donor)
+    metadata = validate_metadata(evidence, config)
+    donor, donor_pins = (load_strong_donor(binding) if
+                         binding["compiler_policy_execution"]["mode"] == STRONG_MODE else load_donor(binding))
+    progress = stage_progress(root, evidence, donor, config)
     value = {
         "schema_version": 1, "action": ACTION, "source": summary,
         "cache_source": {
@@ -406,7 +411,7 @@ def cache_check(root, evidence, binding, summary, binding_pin, authorization_pin
         "compiler_policy": binding["runtime_contract"]["compiler_policy"],
         "policy_binding": binding_pin, "root_policy_authorization": authorization_pin,
         "literal_audit_inputs": literal_pin,
-        "compilation_progress": {**progress, "donor": DONOR,
+        "compilation_progress": {**progress, "donor": config,
                                   "donor_record_pins": donor_pins, "metadata": metadata},
     }
     raw = (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
@@ -417,15 +422,16 @@ def cache_check(root, evidence, binding, summary, binding_pin, authorization_pin
 
 
 def retained_progress(evidence, receipt, binding):
+    config = selected_donor(binding)
     progress = receipt.get("compilation_progress", {})
     require(receipt.get("action") == ACTION
             and receipt.get("native_verification") == "not-run"
             and receipt.get("main_updated") is False
             and receipt.get("compiler_policy") == binding["runtime_contract"]["compiler_policy"]
             and progress.get("schema") == "p196.same-policy-full-progress.restored-build.v1"
-            and progress.get("donor") == DONOR
+            and progress.get("donor") == config
             and progress.get("donor_record_pins") == {
-                name: item["identity"] for name, item in DONOR["files"].items()}
+                name: item["identity"] for name, item in config["files"].items()}
             and progress.get("build_artifacts_preserved") is True
             and progress.get("inherited_replay_acceptance") is False
             and progress.get("native_acceptance") is False,
@@ -434,10 +440,10 @@ def retained_progress(evidence, receipt, binding):
     census, census_pin = read_record(evidence, "progress-restored-census.json", MAX_BINDING)
     preserved = progress.get("preserved_originals", {})
     require(marker_pin == receipt.get("previous_marker") == preserved.get(CACHE_MARKER)
-            and {key: marker_pin[key] for key in ("bytes", "sha256")} == DONOR["marker"]
+            and {key: marker_pin[key] for key in ("bytes", "sha256")} == config["marker"]
             and census_pin == progress.get("observed_census")
             and saved.get("contents") == census
-            and saved.get("runtime") == DONOR["runtime_key"],
+            and saved.get("runtime") == config["runtime_key"],
             "Complete preserved marker/census differs from the exact donor")
     expected_names = {CACHE_MARKER, RUNTIME_BINDING}
     if LEDGER in census["files"]:
@@ -459,8 +465,8 @@ def retained_progress(evidence, receipt, binding):
                     and previous.get("toolchain") == TOOLCHAIN
                     and previous.get("lean_commit") == LEAN_COMMIT
                     and previous.get("checker_commit") == CHECKER_COMMIT
-                    and previous.get("lean_native_sha256") == DONOR["runtime_key"]["lean_native"]["sha256"]
-                    and previous.get("checker_native_sha256") == DONOR["runtime_key"]["checker_native"]["sha256"]
+                    and previous.get("lean_native_sha256") == config["runtime_key"]["lean_native"]["sha256"]
+                    and previous.get("checker_native_sha256") == config["runtime_key"]["checker_native"]["sha256"]
                     and previous.get("verifier_sha256") == VERIFIER_SHA256,
                     "The preserved donor runtime policy differs")
     expected_build = build_only(census)
@@ -494,6 +500,9 @@ def runtime_preflight(root, evidence, binding, binding_pin, authorization_pin, p
 
 def validate_before(root, evidence, binding, runtime_key, runtime,
                     receipt, binding_pin, authorization_pin):
+    config = selected_donor(binding)
+    if binding.get("compiler_policy_execution", {}).get("mode") == STRONG_MODE:
+        require_strong_job_budget(evidence)
     original, receipt_pin = read_record(evidence, "cache-source-check.json")
     require(original == receipt
             and receipt.get("policy_binding") == binding_pin
@@ -509,7 +518,7 @@ def validate_before(root, evidence, binding, runtime_key, runtime,
             and setup.get("preserved_originals") == receipt["compilation_progress"]["preserved_originals"]
             and setup.get("inherited_replay_acceptance") is False
             and setup.get("native_acceptance") is False
-            and runtime_key == DONOR["runtime_key"],
+            and runtime_key == config["runtime_key"],
             "Prepared official runtime differs from the exact donor compiler/checker policy")
     cache = Path(root) / "lean/.lake"
     current = cache_census(cache)
@@ -520,3 +529,434 @@ def validate_before(root, evidence, binding, runtime_key, runtime,
             "Build artifacts changed during runtime setup or replay acceptance was inherited")
     # The caller next runs its unchanged require_fresh_replay_start predicate,
     # including previous_binding_matches=False and no prior/quarantine receipts.
+
+
+STRONG_MODE = "same-strong-policy-build-progress"
+STRONG_AUTHORIZATION_SCHEMA = "p196.full-strong-progress.main-execution-authorization.v1"
+STRONG_AUTHORIZATION_STATUS = "ROOT_AUTHORIZED_SINGLE_STRONG_POLICY_FULL_CONTINUATION"
+STRONG_TARGET = {
+    "run_id": "52808440909", "attempt": 1, "ref": "refs/heads/main",
+    "job_id": "163463671890",
+    "controller_commit": "53e3407bbf925d90e439a2aa7286cd5b9c75d9b6",
+    "candidate": {"commit": "b283d2db20630113f53ca5f8ceff7d8212218480",
+                  "tree": "4efae2793ddcbb93993fda3933a239dbdb728546"},
+    "cache_key": "p196-final-strong-fresh-810cb3bbcf5e648d385198ff349718b314ae88f20e577bfcb6f385da3c0cf07d-52808440909-1",
+    "binding": {"bytes": 12045248,
+                "sha256": "810cb3bbcf5e648d385198ff349718b314ae88f20e577bfcb6f385da3c0cf07d",
+                "git_blob": "3e55bc099ac800808c0fb438fa81212f2127fdba"},
+}
+STRONG_CHANGED_CONTROLS = {
+    "compilation_progress.py", "compiler_policy_transition.py",
+    "final_full_gate.py", "cache_metadata_preflight.py", "test_current_full.py",
+}
+STRONG_REPORT_PATHS = {
+    "source-before.json": "source-before.json",
+    "runtime-preparation.json": "runtime/runtime-preparation.json",
+    "final-verification.json": "final-verification.json",
+    "canonical-verification.json": "canonical-verification.json",
+    "cache-save-guard.json": "cache-save-guard.json",
+    "cache-save-phase.json": "cache-save-phase.json",
+    "cache-source-check.json": "cache-source-check.json",
+    "job-outcomes.json": "job-outcomes.json",
+}
+STRONG_AUXILIARY_PATHS = {
+    "member-inventory.json", "original-run.json", "original-job.json",
+    "original-artifact.json", "final-binding.json",
+}
+
+STRONG_ARTIFACT = {
+    "id": 18285218319, "name": "final-integrated-migration-52808440909-1",
+    "archive": {"bytes": 1735491,
+                "sha256": "698070bb1b8af5cc0a7e0d07745775e94c70a5771097701452befa72d4eb4da0"},
+}
+
+def strong_donor_contract(config):
+    """Validate only explicit current DATA; the historical j1 donor cannot match."""
+    import re
+    from compiler_policy_transition import valid_pin, CONTROL_NAMES, POLICY_ID
+    keys = {
+        "schema", "status", "run_id", "attempt", "job_id", "controller_commit",
+        "ref", "candidate", "cache_key", "binding", "cache_availability",
+        "completed_build_count", "marker", "runtime_key", "source_counts",
+        "original_DATA", "files", "original_member_count", "control_transition",
+        "inherited_replay_acceptance", "native_acceptance",
+    }
+    require(type(config) is dict and set(config) == keys
+            and config["schema"] == "p196.same-strong-policy-full-progress.donor.v1"
+            and config["status"] == "COMPLETE_DONOR_DATA_BOUND_NO_NATIVE_CREDIT",
+            "Current strong-policy donor DATA remains unbound")
+    require(all(config[name] == value for name, value in STRONG_TARGET.items())
+            and type(config["attempt"]) is int
+            and type(config["job_id"]) is str
+            and re.fullmatch(r"[1-9][0-9]{0,19}", config["job_id"])
+            and type(config["controller_commit"]) is str
+            and re.fullmatch(r"[0-9a-f]{40}", config["controller_commit"]),
+            "Only the exact current strong-policy timeout donor is admitted")
+    require(config["cache_availability"] is None
+            and config["completed_build_count"] is None
+            and config["inherited_replay_acceptance"] is False
+            and config["native_acceptance"] is False
+            and type(config["original_member_count"]) is int
+            and config["original_member_count"] == 53,
+            "Donor DATA cannot assert cache availability, build or replay acceptance")
+    valid_pin(config["original_DATA"])
+    marker = config["marker"]
+    require(type(marker) is dict and set(marker) == {"bytes", "sha256"}
+            and type(marker["bytes"]) is int and 0 < marker["bytes"] <= MAX_BINDING
+            and type(marker["sha256"]) is str
+            and re.fullmatch(r"[0-9a-f]{64}", marker["sha256"]),
+            "Complete original marker identity remains unbound")
+    files = config["files"]
+    require(type(files) is dict and set(files) ==
+            set(STRONG_REPORT_PATHS) | STRONG_AUXILIARY_PATHS,
+            "Every exact donor report and immutable provider record is required")
+    for name, item in files.items():
+        require(type(item) is dict and set(item) == {"identity", "original_member"}
+                and item["original_member"] == STRONG_REPORT_PATHS.get(name),
+                "Donor record provenance differs: " + name)
+        valid_pin(item["identity"])
+    require(files["final-binding.json"]["identity"] == STRONG_TARGET["binding"],
+            "The complete original codec wire differs")
+    counts, runtime = config["source_counts"], config["runtime_key"]
+    require(type(counts) is dict and counts.get("active_modules") == 7492
+            and counts.get("native_inputs") == 8185
+            and type(runtime) is dict and set(runtime) == {
+                "toolchain", "lean_commit", "checker_commit", "lean_version",
+                "lean_native", "checker_native", "lean_shared_library",
+                "historical_shared_library_equality", "compiler_policy"}
+            and runtime["toolchain"] == TOOLCHAIN
+            and runtime["lean_commit"] == LEAN_COMMIT
+            and runtime["checker_commit"] == CHECKER_COMMIT
+            and runtime["historical_shared_library_equality"] is None,
+            "Complete current official donor runtime/source remains unbound")
+    policy = runtime["compiler_policy"]
+    require(type(policy) is dict and policy.get("policy_id") == POLICY_ID
+            and policy.get("compiler_argv_prefix") ==
+                ["-j1", "-s65536", "-DElab.async=false", "-DwarningAsError=true"]
+            and policy.get("checker_argv_prefix") == []
+            and policy.get("competing_thread_options") == "rejected-before-native",
+            "A weaker or different compiler policy cannot donate progress")
+    for name in ("lean_native", "checker_native", "lean_shared_library"):
+        item = runtime[name]
+        require(type(item) is dict and set(item) == {"bytes", "sha256"}
+                and type(item["bytes"]) is int and item["bytes"] > 0
+                and type(item["sha256"]) is str
+                and re.fullmatch(r"[0-9a-f]{64}", item["sha256"]),
+                "Original official runtime binary identity remains unbound")
+    transition = config["control_transition"]
+    require(type(transition) is dict and set(transition) == STRONG_CHANGED_CONTROLS
+            and STRONG_CHANGED_CONTROLS < CONTROL_NAMES,
+            "Exact finite strong-continuation control transition differs")
+    for name, pair in transition.items():
+        require(type(pair) is dict and set(pair) == {"before", "after"},
+                "Whole control pair is required: " + name)
+        for item in pair.values():
+            require(type(item) is dict and set(item) == {"bytes", "sha256"}
+                    and type(item["bytes"]) is int and 0 < item["bytes"] <= 2 * 1024 * 1024
+                    and type(item["sha256"]) is str
+                    and re.fullmatch(r"[0-9a-f]{64}", item["sha256"]),
+                    "Complete control pair identity differs: " + name)
+    return config
+
+
+def strong_execution_contract(source, config):
+    config = strong_donor_contract(config)
+    require(source["counts"] == config["source_counts"],
+            "Strong continuation must retain the complete donor source population")
+    return {
+        "schema": "p196.compiler-policy.same-strong-policy-full-continuation.v1",
+        "mode": STRONG_MODE, "source_state_sha256": fingerprint(source),
+        "donor": config, "cache_restore_allowed": True,
+        "cache_fallback_allowed": False, "compilation_progress_only": True,
+        "inherited_replay_acceptance": False,
+        "fresh_official_replays_required": source["counts"]["active_modules"],
+        "accepted_unchanged_count_required": 0,
+        "prior_probe_success_required": False, "native_acceptance": False,
+    }
+
+
+def selected_donor(binding):
+    execution = binding.get("compiler_policy_execution", {})
+    if execution.get("mode") == STRONG_MODE:
+        return strong_donor_contract(execution.get("donor"))
+    # Retained historical owned tests only. The policy loader still refuses MODE.
+    return DONOR
+
+
+def require_strong_donor_relation(binding, original):
+    from compiler_policy_transition import CONTROL_NAMES, MODE as FRESH, execution_contract
+    config = selected_donor(binding)
+    require(binding.get("compiler_policy_execution") ==
+            strong_execution_contract(binding["source"], config),
+            "The current continuation contract is not exact")
+    old_source = source_contract(original)
+    require({"commit": binding["candidate_commit"], "tree": binding["candidate_tree"]} ==
+            config["candidate"] ==
+            {"commit": original["candidate_commit"], "tree": original["candidate_tree"]}
+            and binding["source"] == old_source
+            and old_source["counts"] == config["source_counts"],
+            "The whole current source/candidate must equal the actual strong donor")
+    require(binding["runtime_contract"] == original["runtime_contract"]
+            and binding["runtime_contract"]["compiler_policy"] ==
+                config["runtime_key"]["compiler_policy"]
+            and binding["native_command"] == original["native_command"]
+            and binding["cache_epoch"] == original["cache_epoch"],
+            "Strong compiler/runtime/native command or epoch differs")
+    require(original.get("compiler_policy_execution") ==
+            execution_contract(old_source, FRESH),
+            "Only the complete originally fresh strong-policy donor is admitted")
+    old_controls, current = original["control_files"], binding["control_files"]
+    require(set(old_controls) == set(current) == CONTROL_NAMES and len(current) == 15,
+            "All fifteen complete native controls are required")
+    for name in CONTROL_NAMES:
+        if name in STRONG_CHANGED_CONTROLS:
+            pair = config["control_transition"][name]
+            require(old_controls[name] == pair["before"] and current[name] == pair["after"],
+                    "A selected strong control pair differs: " + name)
+        else:
+            require(current[name] == old_controls[name],
+                    "An unchanged native/runtime/replay/audit control differs: " + name)
+
+
+def require_strong_authorized(binding, auth):
+    config = selected_donor(binding)
+    require(auth.get("schema") == STRONG_AUTHORIZATION_SCHEMA
+            and auth.get("status") == STRONG_AUTHORIZATION_STATUS
+            and auth.get("progress_donor") == config
+            and auth.get("donor_DATA") == config["original_DATA"]
+            and auth.get("compilation_progress_only") is True
+            and auth.get("fresh_official_replays_required") == 7492
+            and auth.get("accepted_unchanged_count_required") == 0
+            and auth.get("inherited_replay_acceptance") is False
+            and auth.get("branch") == config["ref"]
+            and os.environ.get("GITHUB_RUN_ID") != config["run_id"]
+            and os.environ.get("GITHUB_SHA") != config["controller_commit"],
+            "A distinct exact current strong-progress Root authority is required")
+    load_strong_donor(binding)
+
+def load_strong_donor(binding):
+    """Read only complete immutable donor DATA; no artifact or LOG endpoint."""
+    from binding_codec import decode
+    from compiler_policy_transition import valid_pin
+    import re
+    config = selected_donor(binding)
+    base = PACKAGE / "inputs/strong-compilation-progress"
+    data_pin, data_raw = read_file(base / "Root-DATA.json", MAX_BINDING, True)
+    require(data_pin == config["original_DATA"], "Genuine strong-donor Root DATA differs")
+    data = parse(data_raw)
+    require(data.get("schema") == "p196.Root-strong-full-progress-DATA.v1"
+            and data.get("status") == "ACCEPTED_COMPLETE_STRONG_POLICY_TIMEOUT_DONOR_DATA"
+            and data.get("donor") == {k: v for k, v in config.items() if k != "original_DATA"}
+            and data.get("complete_original_archive_and_members") is True
+            and data.get("native_acceptance") is False,
+            "Root DATA must select every exact original donor record without native credit")
+    values, pins = {}, {}
+    for name, item in config["files"].items():
+        observed, raw = read_file(base / name, MAX_BINDING, True)
+        require(observed == item["identity"], "Complete current donor record differs: " + name)
+        values[name] = decode(raw) if name == "final-binding.json" else parse(raw)
+        pins[name] = observed
+    require_strong_donor_relation(binding, values["final-binding.json"])
+    inventory = values["member-inventory.json"]
+    require(inventory.get("schema") == "p196-original-full-complete-member-inventory-v1"
+            and inventory.get("file_count") == config["original_member_count"] == 53
+            and type(inventory.get("members")) is list
+            and 53 <= len(inventory["members"]) <= 1024
+            and inventory.get("all_members_crc_checked") is True
+            and inventory.get("members_executed") is False
+            and inventory.get("cache_restored") is False
+            and inventory.get("native_acceptance") is False,
+            "Complete current original member inventory differs")
+    archive = inventory.get("archive")
+    valid_pin(archive)
+    require({key: archive[key] for key in ("bytes", "sha256")} == STRONG_ARTIFACT["archive"],
+            "The complete original donor archive identity differs")
+    require(inventory.get("target") == {
+        "run_id": int(config["run_id"]), "job_id": int(config["job_id"]),
+        "attempt": config["attempt"], "head": config["controller_commit"],
+        "workflow_path": ".github/workflows/verify-final-integrated-migration.yml",
+        "artifact_id": STRONG_ARTIFACT["id"], "artifact_name": STRONG_ARTIFACT["name"],
+        "archive": STRONG_ARTIFACT["archive"], "file_count": 53,
+        "expected_reports": list(STRONG_REPORT_PATHS.values())},
+        "Current donor inventory belongs to another original acquisition")
+    members = {}
+    for item in inventory["members"]:
+        require(type(item) is dict and type(item.get("path")) is str
+                and item["path"] not in members and type(item.get("directory")) is bool,
+                "Duplicate or untyped original donor member")
+        path = PurePosixPath(item["path"])
+        require(not path.is_absolute() and ".." not in path.parts and "\\" not in item["path"]
+                and "\0" not in item["path"], "Unsafe original donor member path")
+        if not item["directory"]:
+            member_pin = item.get("identity")
+            require(type(member_pin) is dict and set(member_pin) == {"bytes", "sha256", "git_blob"}
+                    and type(member_pin["bytes"]) is int and 0 <= member_pin["bytes"] <= 64 * 1024 * 1024
+                    and type(member_pin["sha256"]) is str
+                    and re.fullmatch(r"[0-9a-f]{64}", member_pin["sha256"])
+                    and type(member_pin["git_blob"]) is str
+                    and re.fullmatch(r"[0-9a-f]{40}", member_pin["git_blob"]),
+                    "Original member has no bounded complete byte identity")
+            require(item.get("complete_CRC_checked") is True
+                    and type(item.get("identity")) is dict
+                    and item["identity"].get("bytes") == item.get("declared_bytes"),
+                    "Original donor member lacks complete byte/CRC custody")
+        members[item["path"]] = item
+    require(sum(not item["directory"] for item in members.values()) == 53,
+            "Exact original53-file census differs")
+    for name, path in STRONG_REPORT_PATHS.items():
+        item = members.get(path)
+        require(item is not None and item["directory"] is False
+                and item["identity"] == pins[name] and item["complete_CRC_checked"] is True,
+                "Current donor report is not its whole original member: " + name)
+    run, job, artifact = (values[name] for name in
+                          ("original-run.json", "original-job.json", "original-artifact.json"))
+    require(str(run.get("id")) == config["run_id"] and run.get("run_attempt") == 1
+            and run.get("head_sha") == config["controller_commit"]
+            and run.get("status") == "completed"
+            and run.get("conclusion") in ("failure", "timed_out")
+            and str(job.get("id")) == config["job_id"]
+            and str(job.get("run_id")) == config["run_id"]
+            and job.get("head_sha") == config["controller_commit"]
+            and job.get("status") == "completed"
+            and job.get("conclusion") in ("failure", "timed_out")
+            and artifact.get("id") == STRONG_ARTIFACT["id"]
+            and artifact.get("name") == STRONG_ARTIFACT["name"],
+            "Original run/job/artifact provider relation differs")
+    before, runtime = values["source-before.json"], values["runtime-preparation.json"]
+    old = values["final-binding.json"]
+    expected_source = {key: value for key, value in old["source"].items()
+                       if key not in ("tracked_inventory", "native_inputs",
+                                      "mathematical_inputs", "source_modules_sha256")}
+    require(before.get("status") == "ready-for-full-verification"
+            and before.get("source") == expected_source
+            and before.get("runtime") == config["runtime_key"]
+            and before.get("runtime_receipt") ==
+                {key: pins["runtime-preparation.json"][key] for key in ("bytes", "sha256")},
+            "Original whole current source/runtime guard differs")
+    provider = before["provider_context"]
+    require(provider.get("GITHUB_SHA") == config["controller_commit"]
+            and provider.get("GITHUB_RUN_ID") == config["run_id"]
+            and provider.get("GITHUB_RUN_ATTEMPT") == str(config["attempt"])
+            and provider.get("GITHUB_REPOSITORY") == "taco-jpg/p196-algorithm"
+            and provider.get("GITHUB_JOB") == "native"
+            and provider.get("P196_CANDIDATE_COMMIT") == config["candidate"]["commit"]
+            and provider.get("P196_CANDIDATE_TREE") == config["candidate"]["tree"],
+            "Original strong-donor provider/source identity differs")
+    phase, saved = values["canonical-verification.json"], values["cache-save-phase.json"]
+    require(phase.get("run") == saved.get("run") == provider
+            and phase.get("status") == "timed-out" and phase.get("returncode") == -9
+            and phase.get("runner_exit_code") == 124 and phase.get("timeout_seconds") == 18480
+            and phase.get("interruption_signal") is None
+            and saved.get("status") == "passed" and saved.get("returncode") == 0
+            and saved.get("runner_exit_code") == 0 and saved.get("interruption_signal") is None,
+            "Original strong FULL timeout and successful cache preservation differ")
+    report = values["final-verification.json"]
+    require(report.get("status") == "incomplete" and report.get("mode") == "full"
+            and report.get("source_commit") == config["candidate"]["commit"]
+            and report.get("source_modules_sha256") == old["source"]["source_modules_sha256"]
+            and report.get("phases", {}).get("rules", {}).get("status") == "passed",
+            "The original timed-out FULL remains incomplete and source-exact")
+    require(values["cache-save-guard.json"].get("status") == "source-bound-progress-preserved"
+            and values["cache-save-guard.json"].get("marker") == config["marker"]
+            and values["cache-save-guard.json"].get("native_acceptance") == "not-asserted"
+            and values["job-outcomes.json"].get("steps", {}).get("cache_save", {}).get("outcome") == "success"
+            and values["job-outcomes.json"].get("steps", {}).get("canonical_gate", {}).get("outcome") == "failure",
+            "Exact successful donor cache-save outcome is required")
+    require(runtime.get("status") == "tools-prepared"
+            and runtime.get("compiler_policy") == binding["runtime_contract"]["compiler_policy"]
+            and runtime.get("replay_cache", {}).get("action") == "fresh-ledger-required"
+            and runtime["replay_cache"].get("previous_binding_matches") is False
+            and runtime.get("compiler_policy_transition", {}).get("status") ==
+                "AUTHORIZED_FRESH_COMPILER_POLICY_RUNTIME_SETUP"
+            and runtime["compiler_policy_transition"].get("inherited_replay_acceptance") is False,
+            "The donor must be the exact originally fresh strong-policy runtime")
+    cache = values["cache-source-check.json"]
+    require(cache.get("action") == "fresh-empty-project-cache" and cache.get("previous_marker") is None
+            and cache.get("policy_binding") == config["binding"]
+            and cache.get("compiler_policy") == runtime["compiler_policy"]
+            and cache.get("native_verification") == "not-run",
+            "Original donor cache preflight differs from fresh strong execution")
+    return values, pins
+
+
+def derive_strong_binding(original_raw, current_controls, config):
+    """Pure bounded constructor; Root DATA/authority and actual source checks stay separate."""
+    import copy
+    from binding_codec import decode, encode, identity
+    config = strong_donor_contract(config)
+    require(identity(original_raw) == config["binding"],
+            "Only the exact complete original strong-donor wire may be rebound")
+    original = decode(original_raw)
+    current = copy.deepcopy(original)
+    current["control_files"] = copy.deepcopy(current_controls)
+    current["compiler_policy_execution"] = strong_execution_contract(current["source"], config)
+    require_strong_donor_relation(current, original)
+    raw = encode(current)
+    require(decode(raw) == current, "Strong continuation whole codec inverse differs")
+    return raw
+
+
+STRONG_RESTORE_STEPS = "      - name: Inspect the exact strong-donor cache key and ref\n        id: cache_metadata\n        timeout-minutes: 1\n        env:\n          P196_CACHE_READ_TOKEN: ${{ github.token }}\n        run: |\n          \"$P196_PYTHON\" -B \"$P196_CONTROL/run_phase.py\" --evidence-dir \"$P196_EVIDENCE\" --timeout 45 cache-metadata-phase -- \\\n            \"$P196_PYTHON\" -I -B \"$P196_CONTROL/cache_metadata_preflight.py\"\n      - name: Restore only the exact source-bound strong compilation progress\n        id: cache_restore\n        uses: actions/cache/restore@v4\n        timeout-minutes: 2\n        with:\n          path: |\n            repository/lean/.lake/build\n            repository/lean/.lake/kernel-replay-ok.json\n            repository/lean/.lake/p196-runtime-binding.json\n            repository/lean/.lake/p196-final-source-cache.json\n          key: p196-final-strong-fresh-810cb3bbcf5e648d385198ff349718b314ae88f20e577bfcb6f385da3c0cf07d-52808440909-1\n          fail-on-cache-miss: true\n"
+STRONG_RESTORE_GUARD_ENV = "        timeout-minutes: 4\n        env:\n          P196_RESTORED_CACHE_HIT: ${{ steps.cache_restore.outputs.cache-hit }}\n          P196_RESTORED_CACHE_KEY: ${{ steps.cache_restore.outputs.cache-primary-key }}\n        run: |"
+
+def render_strong_workflow(template, binding, auth):
+    config = selected_donor(binding)
+    require(binding["compiler_policy_execution"]["mode"] == STRONG_MODE
+            and auth.get("schema") == STRONG_AUTHORIZATION_SCHEMA
+            and auth.get("status") == STRONG_AUTHORIZATION_STATUS
+            and auth.get("mode") == STRONG_MODE
+            and auth.get("progress_donor") == config
+            and auth.get("donor_DATA") == config["original_DATA"]
+            and auth.get("compilation_progress_only") is True
+            and auth.get("fresh_official_replays_required") == 7492
+            and auth.get("accepted_unchanged_count_required") == 0
+            and auth.get("inherited_replay_acceptance") is False,
+            "Rendered strong continuation needs its distinct exact Root admission")
+    anchor = "      - name: Authenticate complete source and an empty fresh project cache\n"
+    require(template.count(anchor) == 1
+            and template.count("P196_COMPILER_EXECUTION_MODE: fresh-project-cache") == 1
+            and "actions/cache/restore" not in template
+            and "restore-keys:" not in template,
+            "Only the exact inherited fresh workflow shape can be derived")
+    result = template.replace("P196_COMPILER_EXECUTION_MODE: fresh-project-cache",
+                              "P196_COMPILER_EXECUTION_MODE: " + STRONG_MODE)
+    result = result.replace(anchor, STRONG_RESTORE_STEPS +
+                            "      - name: Authenticate exact source and retire all inherited replay metadata\n")
+    before = ("        id: cache_guard\n        working-directory: repository\n"
+              "        timeout-minutes: 4\n        run: |")
+    after = ("        id: cache_guard\n        working-directory: repository\n" +
+             STRONG_RESTORE_GUARD_ENV)
+    require(result.count(before) == 1, "Exact cache guard workflow insertion is required")
+    result = result.replace(before, after)
+    old_key = "          key: p196-final-strong-fresh-$"
+    require(result.count(old_key) == 1, "The single current progress-save key differs")
+    result = result.replace(old_key, "          key: p196-final-strong-progress-$")
+    require(result.count("actions/cache/restore@v4") == 1
+            and result.count("fail-on-cache-miss: true") == 1
+            and "restore-keys:" not in result
+            and "    timeout-minutes: 360\n" in result
+            and "--timeout 18480 canonical-verification --" in result,
+            "Strong continuation changes no native phase or total job cap")
+    return result
+
+
+def require_strong_job_budget(evidence):
+    """Stop before native work if preparation has consumed the reserved tail budget."""
+    info, raw = read_file(Path(evidence) / "job-started.json", 1024 * 1024, True)
+    value = parse(raw)
+    require(value.get("schema_version") == 1
+            and value.get("status") == "initialized-before-checkout"
+            and value.get("native_verification") == "not-run"
+            and value.get("main_updated") is False,
+            "The original current-job initialization receipt is required")
+    for name in ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT",
+                 "GITHUB_JOB", "P196_CANDIDATE_COMMIT", "P196_CANDIDATE_TREE",
+                 "P196_FINAL_BINDING_SHA256"):
+        expected = os.environ.get(name)
+        require(type(expected) is str and expected and value.get(name) == expected,
+                "Strong progress timing receipt has a different provider: " + name)
+    started = datetime.datetime.fromisoformat(value["recorded_at"])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    require(started.tzinfo is not None and 0 <= (now - started).total_seconds() <= 25 * 60,
+            "Strong continuation cannot start native work after its bounded preparation window")
+    return info

@@ -250,9 +250,12 @@ def load_binding(path):
     require(binding.get("runtime_contract", {}).get("compiler_policy") == compiler_policy()
             and binding.get("cache_epoch") == policy_guard.CACHE_EPOCH
             and type(binding.get("compiler_policy_execution")) is dict
-            and binding["compiler_policy_execution"].get("mode") == policy_guard.MODE
+            and binding["compiler_policy_execution"].get("mode") in
+                (policy_guard.MODE, policy_guard.STRONG_PROGRESS_MODE)
             and binding["compiler_policy_execution"] == policy_guard.execution_contract(
-                source, binding["compiler_policy_execution"].get("mode")),
+                source, binding["compiler_policy_execution"].get("mode"),
+                binding["compiler_policy_execution"].get("donor") if
+                binding["compiler_policy_execution"].get("mode") == policy_guard.STRONG_PROGRESS_MODE else None),
             "Complete current source or explicit compiler policy differs")
     expected = os.environ.get("P196_FINAL_BINDING_SHA256")
     if expected is not None:
@@ -315,7 +318,7 @@ def cache_contents(cache):
 def cache_check(root, binding_path, evidence):
     binding = load_binding(binding_path)
     _bound, policy_binding, policy_authorization = policy_guard.authorize(binding_path)
-    if binding["compiler_policy_execution"]["mode"] == policy_guard.PROGRESS_MODE:
+    if binding["compiler_policy_execution"]["mode"] in (policy_guard.PROGRESS_MODE, policy_guard.STRONG_PROGRESS_MODE):
         from compilation_progress import cache_check as progress_cache_check
         evidence = evidence_directory(root, evidence)
         summary = assert_source(root, binding)
@@ -434,7 +437,7 @@ def before(root, binding_path, evidence):
     check_environment(binding, runtime)
     cache = strict_json(evidence / "cache-source-check.json")
     require(cache["cache_source"] == cache_source(binding, binding_path), "Cache preflight binding differs")
-    if binding["compiler_policy_execution"]["mode"] == policy_guard.PROGRESS_MODE:
+    if binding["compiler_policy_execution"]["mode"] in (policy_guard.PROGRESS_MODE, policy_guard.STRONG_PROGRESS_MODE):
         from compilation_progress import validate_before
         validate_before(root, evidence, binding, runtime_key, runtime, cache,
                         policy_binding, policy_authorization)
@@ -551,11 +554,17 @@ def cache_save(root, binding_path, evidence):
 
 def render(binding_path, output, branch, controller_commit, controller_tree):
     binding = load_binding(binding_path)
-    require(branch == "main", "This fresh FULL producer requires exact existing MAIN")
+    require(branch == "main", "This FULL producer requires exact existing MAIN")
+    mode = binding["compiler_policy_execution"]["mode"]
+    expected_schema = "p196.full-fresh.main-execution-authorization.v1"
+    expected_status = "ROOT_AUTHORIZED_SINGLE_FRESH_POLICY_FULL_ATTEMPT"
+    if mode == policy_guard.STRONG_PROGRESS_MODE:
+        from compilation_progress import STRONG_AUTHORIZATION_SCHEMA, STRONG_AUTHORIZATION_STATUS
+        expected_schema, expected_status = STRONG_AUTHORIZATION_SCHEMA, STRONG_AUTHORIZATION_STATUS
     _auth_pin, auth_raw = policy_guard.read_file(PACKAGE / "compiler-policy-authorization.json", 65536, True)
     auth = policy_guard.parse(auth_raw)
-    require(auth.get("schema") == "p196.full-fresh.main-execution-authorization.v1"
-            and auth.get("status") == "ROOT_AUTHORIZED_SINGLE_FRESH_POLICY_FULL_ATTEMPT"
+    require(auth.get("schema") == expected_schema
+            and auth.get("status") == expected_status
             and auth.get("executor") == policy_guard.EXECUTOR
             and auth.get("repository") == policy_guard.REPOSITORY
             and auth.get("branch") == "refs/heads/main"
@@ -594,6 +603,9 @@ def render(binding_path, output, branch, controller_commit, controller_tree):
                                                 for i, part in enumerate(fragments)),
               "@@AUTH_FRAGMENT_COUNT@@": str(len(fragments))}
     text = (PACKAGE / "workflow.yml.in").read_text()
+    if mode == policy_guard.STRONG_PROGRESS_MODE:
+        from compilation_progress import render_strong_workflow
+        text = render_strong_workflow(text, binding, auth)
     for key, value in values.items():
         require(key in text, "Missing workflow placeholder: " + key)
         text = text.replace(key, value)

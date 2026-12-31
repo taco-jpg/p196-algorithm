@@ -20,7 +20,7 @@ import binding_codec as codec
 import compiler_policy_transition as guard
 import prepare_runtime as runtime
 import final_full_gate as gate
-EXPECTED_TESTS = 12
+EXPECTED_TESTS = 20
 _OWNED_BASH_RUN = subprocess.run
 
 
@@ -130,6 +130,132 @@ def current_native_fixture():
                "main_updated": False}
     return binding
 
+
+def strong_owned_fixture(mutation=None):
+    """Source-shaped owned records only; no actual donor DATA or native command."""
+    import compilation_progress as progress
+    original = current_native_fixture()
+    controls = copy.deepcopy(original["control_files"])
+    for name in progress.STRONG_CHANGED_CONTROLS:
+        original["control_files"][name] = {"bytes": controls[name]["bytes"] + 1, "sha256": "a" * 64}
+    original_raw = codec.encode(original)
+    target = copy.deepcopy(progress.STRONG_TARGET)
+    target["candidate"] = {"commit": original["candidate_commit"], "tree": original["candidate_tree"]}
+    target["binding"] = owned_identity(original_raw)
+    target["job_id"] = "777"
+    target["controller_commit"] = "f" * 40
+    runtime_key = {
+        "toolchain": guard.TOOLCHAIN, "lean_commit": guard.LEAN_COMMIT,
+        "checker_commit": guard.CHECKER_COMMIT, "lean_version": "owned synthetic version",
+        "lean_native": {"bytes": 11, "sha256": "1" * 64},
+        "checker_native": {"bytes": 22, "sha256": "2" * 64},
+        "lean_shared_library": {"bytes": 33, "sha256": "3" * 64},
+        "historical_shared_library_equality": None, "compiler_policy": runtime.compiler_policy(),
+    }
+    config = {
+        "schema": "p196.same-strong-policy-full-progress.donor.v1",
+        "status": "COMPLETE_DONOR_DATA_BOUND_NO_NATIVE_CREDIT",
+        **target, "job_id": "777", "controller_commit": "f" * 40,
+        "cache_availability": None, "completed_build_count": None,
+        "marker": {"bytes": 1, "sha256": "4" * 64},
+        "runtime_key": runtime_key, "source_counts": copy.deepcopy(original["source"]["counts"]),
+        "original_DATA": None, "files": {}, "original_member_count": 53,
+        "control_transition": {name: {"before": original["control_files"][name],
+                                      "after": controls[name]}
+                               for name in progress.STRONG_CHANGED_CONTROLS},
+        "inherited_replay_acceptance": False, "native_acceptance": False,
+    }
+    provider = {
+        "GITHUB_SHA": config["controller_commit"], "GITHUB_RUN_ID": config["run_id"],
+        "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REPOSITORY": guard.REPOSITORY, "GITHUB_JOB": "native",
+        "P196_CANDIDATE_COMMIT": original["candidate_commit"],
+        "P196_CANDIDATE_TREE": original["candidate_tree"],
+    }
+    prepared = {"status": "tools-prepared", "compiler_policy": runtime_key["compiler_policy"],
+                "replay_cache": {"action": "fresh-ledger-required", "previous_binding_matches": False},
+                "compiler_policy_transition": {"status": "AUTHORIZED_FRESH_COMPILER_POLICY_RUNTIME_SETUP",
+                                                "inherited_replay_acceptance": False}}
+    values = {
+        "runtime-preparation.json": prepared,
+        "source-before.json": {
+            "status": "ready-for-full-verification",
+            "source": {k: v for k, v in original["source"].items()
+                       if k not in ("tracked_inventory", "native_inputs",
+                                    "mathematical_inputs", "source_modules_sha256")},
+            "runtime": runtime_key,
+            "runtime_receipt": {k: owned_identity(codec.encoded(prepared))[k] for k in ("bytes", "sha256")},
+            "provider_context": provider,
+        },
+        "canonical-verification.json": {"run": provider, "status": "timed-out", "returncode": -9,
+            "runner_exit_code": 124, "timeout_seconds": 18480, "interruption_signal": None},
+        "cache-save-phase.json": {"run": provider, "status": "passed", "returncode": 0,
+            "runner_exit_code": 0, "interruption_signal": None},
+        "final-verification.json": {"status": "incomplete", "mode": "full",
+            "source_commit": original["candidate_commit"],
+            "source_modules_sha256": original["source"]["source_modules_sha256"],
+            "phases": {"rules": {"status": "passed"}}},
+        "cache-save-guard.json": {"status": "source-bound-progress-preserved",
+            "marker": config["marker"], "native_acceptance": "not-asserted"},
+        "cache-source-check.json": {"action": "fresh-empty-project-cache", "previous_marker": None,
+            "policy_binding": target["binding"], "compiler_policy": runtime_key["compiler_policy"],
+            "native_verification": "not-run"},
+        "job-outcomes.json": {"steps": {"cache_save": {"outcome": "success"},
+                                        "canonical_gate": {"outcome": "failure"}}},
+        "original-run.json": {"id": int(target["run_id"]), "run_attempt": 1,
+            "head_sha": config["controller_commit"], "status": "completed", "conclusion": "failure"},
+        "original-job.json": {"id": 777, "run_id": int(target["run_id"]),
+            "head_sha": config["controller_commit"], "status": "completed", "conclusion": "failure"},
+        "original-artifact.json": {"id": 18285218319,
+            "name": "final-integrated-migration-52808440909-1"},
+    }
+    if mutation == "false-report-success":
+        values["final-verification.json"]["status"] = "passed"
+    elif mutation == "wrong-timeout":
+        values["canonical-verification.json"]["runner_exit_code"] = 0
+    elif mutation == "wrong-provider":
+        values["original-job.json"]["head_sha"] = "0" * 40
+    raw = {name: codec.encoded(value) for name, value in values.items()}
+    members = [{"path": path, "directory": False, "declared_bytes": len(raw[name]),
+                "identity": owned_identity(raw[name]), "complete_CRC_checked": True}
+               for name, path in progress.STRONG_REPORT_PATHS.items()]
+    members += [{"path": "owned-unused-%02d.txt" % i, "directory": False, "declared_bytes": 0,
+                 "identity": owned_identity(b""), "complete_CRC_checked": True}
+                for i in range(53 - len(members))]
+    if mutation == "bad-member-CRC":
+        members[0]["complete_CRC_checked"] = False
+    values["member-inventory.json"] = {
+        "schema": "p196-original-full-complete-member-inventory-v1",
+        "target": {"run_id": int(config["run_id"]), "job_id": int(config["job_id"]),
+            "attempt": 1, "head": config["controller_commit"],
+            "workflow_path": ".github/workflows/verify-final-integrated-migration.yml",
+            "artifact_id": progress.STRONG_ARTIFACT["id"],
+            "artifact_name": progress.STRONG_ARTIFACT["name"],
+            "archive": progress.STRONG_ARTIFACT["archive"], "file_count": 53,
+            "expected_reports": list(progress.STRONG_REPORT_PATHS.values())},
+        "archive": {**progress.STRONG_ARTIFACT["archive"], "git_blob": "b" * 40},
+        "file_count": 53, "members": members, "all_members_crc_checked": True,
+        "members_executed": False, "cache_restored": False, "native_acceptance": False,
+    }
+    raw["member-inventory.json"] = codec.encoded(values["member-inventory.json"])
+    raw["final-binding.json"] = original_raw
+    values["final-binding.json"] = original
+    config["files"] = {name: {"identity": owned_identity(body),
+                               "original_member": progress.STRONG_REPORT_PATHS.get(name)}
+                       for name, body in raw.items()}
+    data = {"schema": "p196.Root-strong-full-progress-DATA.v1",
+            "status": "ACCEPTED_COMPLETE_STRONG_POLICY_TIMEOUT_DONOR_DATA",
+            "donor": copy.deepcopy({k: v for k, v in config.items() if k != "original_DATA"}),
+            "complete_original_archive_and_members": True, "native_acceptance": False}
+    if mutation == "false-DATA-success":
+        data["native_acceptance"] = True
+    raw["Root-DATA.json"] = codec.encoded(data)
+    config["original_DATA"] = owned_identity(raw["Root-DATA.json"])
+    current = copy.deepcopy(original)
+    current["control_files"] = controls
+    with mock.patch.object(progress, "STRONG_TARGET", target):
+        current["compiler_policy_execution"] = progress.strong_execution_contract(current["source"], config)
+    return {"target": target, "config": config, "original": original, "current": current,
+            "original_raw": original_raw, "raw": raw, "values": values}
 
 class CurrentFullCases(unittest.TestCase):
     def test_01_complete_codec_roundtrip_owned_and_current_native_data(self):
@@ -387,6 +513,187 @@ class CurrentFullCases(unittest.TestCase):
                         with self.assertRaises(ValueError):
                             gate.render(path, output, "main", "4" * 40, "5" * 40)
 
+
+    def test_13_strong_contract_needs_exact_complete_current_donor_DATA(self):
+        import compilation_progress as progress
+        f = strong_owned_fixture()
+        with mock.patch.object(progress, "STRONG_TARGET", f["target"]):
+            contract = guard.execution_contract(f["current"]["source"], guard.STRONG_PROGRESS_MODE, f["config"])
+            self.assertEqual(contract["fresh_official_replays_required"], 7492)
+            self.assertEqual(contract["accepted_unchanged_count_required"], 0)
+            self.assertFalse(contract["inherited_replay_acceptance"])
+            self.assertFalse(contract["cache_fallback_allowed"])
+            for value in (None, {}, progress.DONOR):
+                with self.subTest(value=type(value).__name__), self.assertRaises(ValueError):
+                    guard.execution_contract(f["current"]["source"], guard.STRONG_PROGRESS_MODE, value)
+            for key in ("original_DATA", "marker", "runtime_key", "files"):
+                changed = copy.deepcopy(f["config"])
+                changed[key] = None
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    progress.strong_donor_contract(changed)
+
+    def test_14_strong_donor_rejects_weaker_policy_and_inherited_acceptance(self):
+        import compilation_progress as progress
+        f = strong_owned_fixture()
+        with mock.patch.object(progress, "STRONG_TARGET", f["target"]):
+            for kind in ("j1-only", "checker-option", "wrong-run", "wrong-candidate",
+                         "member-count", "availability-credit", "replay-credit", "native-credit"):
+                changed = copy.deepcopy(f["config"])
+                if kind == "j1-only":
+                    changed["runtime_key"]["compiler_policy"]["compiler_argv_prefix"] = ["-j1"]
+                elif kind == "checker-option":
+                    changed["runtime_key"]["compiler_policy"]["checker_argv_prefix"] = ["-j1"]
+                elif kind == "wrong-run": changed["run_id"] = "52508374659"
+                elif kind == "wrong-candidate": changed["candidate"]["tree"] = "0" * 40
+                elif kind == "member-count": changed["original_member_count"] = 58
+                elif kind == "availability-credit": changed["cache_availability"] = True
+                elif kind == "replay-credit": changed["inherited_replay_acceptance"] = True
+                else: changed["native_acceptance"] = True
+                with self.subTest(kind=kind), self.assertRaises(ValueError):
+                    progress.strong_donor_contract(changed)
+
+    def test_15_strong_relation_is_whole_source_runtime_and_fifteen_controls(self):
+        import compilation_progress as progress
+        f = strong_owned_fixture()
+        with mock.patch.object(progress, "STRONG_TARGET", f["target"]):
+            progress.require_strong_donor_relation(f["current"], f["original"])
+            for kind in ("outer-source", "runtime", "native-command", "unchanged-control",
+                         "missing-control", "old-mode"):
+                changed = copy.deepcopy(f["current"])
+                old = copy.deepcopy(f["original"])
+                if kind == "outer-source": changed["source"]["registry_sha256"] = "0" * 64
+                elif kind == "runtime": changed["runtime_contract"]["stack_kib"] = 32768
+                elif kind == "native-command": changed["native_command"].append("--skip")
+                elif kind == "unchanged-control": changed["control_files"]["prepare_runtime.py"]["sha256"] = "0" * 64
+                elif kind == "missing-control": changed["control_files"].pop("native_domain.json")
+                else: old["compiler_policy_execution"]["mode"] = progress.MODE
+                with self.subTest(kind=kind), self.assertRaises(ValueError):
+                    progress.require_strong_donor_relation(changed, old)
+
+    def test_16_strong_binding_constructor_has_exact_complete_codec_inverse(self):
+        import compilation_progress as progress
+        f = strong_owned_fixture()
+        with mock.patch.object(progress, "STRONG_TARGET", f["target"]):
+            raw = progress.derive_strong_binding(f["original_raw"], f["current"]["control_files"], f["config"])
+            self.assertEqual(codec.decode(raw), f["current"])
+            self.assertEqual(codec.decode(raw)["source"], f["original"]["source"])
+            for bad in (f["original_raw"][:-1], f["original_raw"] + b" "):
+                with self.subTest(size=len(bad)), self.assertRaises(ValueError):
+                    progress.derive_strong_binding(bad, f["current"]["control_files"], f["config"])
+
+    def test_17_strong_reader_joins_all53_members_original_phases_and_DATA(self):
+        import compilation_progress as progress
+        for mutation in (None, "false-report-success", "wrong-timeout", "wrong-provider",
+                         "bad-member-CRC", "false-DATA-success"):
+            f = strong_owned_fixture(mutation)
+            def owned_read(path, maximum, keep=False):
+                raw = f["raw"][Path(path).name]
+                self.assertLessEqual(len(raw), maximum)
+                return owned_identity(raw), raw if keep else None
+            with self.subTest(mutation=mutation), \
+                 mock.patch.object(progress, "STRONG_TARGET", f["target"]), \
+                 mock.patch.object(progress, "read_file", side_effect=owned_read):
+                if mutation is None:
+                    observed, pins = progress.load_strong_donor(f["current"])
+                    self.assertEqual(observed, f["values"])
+                    self.assertEqual(set(pins), set(f["config"]["files"]))
+                    self.assertEqual(len(observed["member-inventory.json"]["members"]), 53)
+                else:
+                    with self.assertRaises(ValueError):
+                        progress.load_strong_donor(f["current"])
+
+    def test_18_strong_cache_metadata_target_is_exact_with_no_fallback(self):
+        import compilation_progress as progress
+        import cache_metadata_preflight as metadata
+        target = metadata.selected_target(progress.STRONG_MODE)
+        query = metadata.urllib.parse.parse_qs(metadata.urllib.parse.urlparse(target["url"]).query)
+        self.assertEqual(target["ref"], "refs/heads/main")
+        self.assertEqual(target["key"], progress.STRONG_TARGET["cache_key"])
+        self.assertEqual(query, {"key": [target["key"]], "ref": [target["ref"]],
+                                 "per_page": ["100"], "page": ["1"]})
+        self.assertEqual(metadata.API_VERSION, "2022-11-28")
+        for mode in ("resume-any", guard.MODE, None):
+            with self.subTest(mode=mode), self.assertRaises(metadata.Stop):
+                metadata.selected_target(mode)
+        self.assertEqual(metadata.selected_target(progress.MODE),
+                         {"ref": metadata.REF, "key": metadata.KEY, "url": metadata.URL})
+
+    def test_19_strong_authority_remains_distinct_from_a_fresh_or_changed_grant(self):
+        import compilation_progress as progress
+        f = strong_owned_fixture()
+        _bound, binding_pin, auth, env, event = owned_authorization_fixture()
+        auth.update(schema=progress.STRONG_AUTHORIZATION_SCHEMA,
+                    status=progress.STRONG_AUTHORIZATION_STATUS, mode=guard.STRONG_PROGRESS_MODE,
+                    progress_donor=f["config"], donor_DATA=f["config"]["original_DATA"],
+                    compilation_progress_only=True, fresh_official_replays_required=7492,
+                    accepted_unchanged_count_required=0, inherited_replay_acceptance=False,
+                    cache_restore_allowed=True, cache_fallback_allowed=False,
+                    source_state_sha256=guard.fingerprint(f["current"]["source"]),
+                    expected_counts=f["current"]["source"]["counts"])
+        for mutation in (None, "fresh-schema", "changed-DATA", "replay-credit"):
+            selected = copy.deepcopy(auth)
+            if mutation == "fresh-schema": selected["schema"] = "p196.full-fresh.main-execution-authorization.v1"
+            elif mutation == "changed-DATA": selected["donor_DATA"] = None
+            elif mutation == "replay-credit": selected["inherited_replay_acceptance"] = True
+            raw = codec.encoded(selected)
+            auth_pin = owned_identity(raw)
+            current_env = dict(env, P196_COMPILER_EXECUTION_MODE=guard.STRONG_PROGRESS_MODE,
+                               P196_COMPILER_POLICY_AUTHORIZATION_SHA256=auth_pin["sha256"])
+            def owned_read(path, maximum, keep=False):
+                value = raw if Path(path).name == "compiler-policy-authorization.json" else codec.encoded(event)
+                self.assertLessEqual(len(value), maximum)
+                return owned_identity(value), value if keep else None
+            with self.subTest(mutation=mutation), mock.patch.dict(os.environ, current_env, clear=True), \
+                 mock.patch.object(progress, "STRONG_TARGET", f["target"]), \
+                 mock.patch.object(progress, "load_strong_donor", return_value=({}, {})), \
+                 mock.patch.object(guard, "load_bound_input", return_value=(f["current"], binding_pin)), \
+                 mock.patch.object(guard, "read_file", side_effect=owned_read):
+                if mutation is None:
+                    observed, actual_pin, actual_auth = guard.authorize(Path("/owned/binding.json"))
+                    self.assertEqual(observed, f["current"])
+                    self.assertEqual(actual_pin, binding_pin)
+                    self.assertEqual(actual_auth, auth_pin)
+                else:
+                    with self.assertRaises(ValueError):
+                        guard.authorize(Path("/owned/binding.json"))
+
+    def test_20_strong_workflow_preserves_native_limits_and_refuses_late_preparation(self):
+        import compilation_progress as progress
+        f = strong_owned_fixture()
+        template = (PACKAGE / "workflow.yml.in").read_text()
+        auth = {"schema": progress.STRONG_AUTHORIZATION_SCHEMA,
+                "status": progress.STRONG_AUTHORIZATION_STATUS, "mode": progress.STRONG_MODE,
+                "progress_donor": f["config"], "donor_DATA": f["config"]["original_DATA"],
+                "compilation_progress_only": True, "fresh_official_replays_required": 7492,
+                "accepted_unchanged_count_required": 0, "inherited_replay_acceptance": False}
+        with mock.patch.object(progress, "STRONG_TARGET", f["target"]):
+            rendered = progress.render_strong_workflow(template, f["current"], auth)
+            self.assertEqual(rendered.count("actions/cache/restore@v4"), 1)
+            self.assertIn("fail-on-cache-miss: true", rendered)
+            self.assertNotIn("restore-keys:", rendered)
+            self.assertIn("--timeout 18480 canonical-verification --", rendered)
+            self.assertIn("    timeout-minutes: 360\n", rendered)
+            self.assertIn("P196_COMPILER_EXECUTION_MODE: " + progress.STRONG_MODE, rendered)
+            self.assertNotIn("actions/cache/restore", template)
+            self.assertEqual(rendered.count("full-type-audit --"), template.count("full-type-audit --"))
+        names = ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT",
+                 "GITHUB_JOB", "P196_CANDIDATE_COMMIT", "P196_CANDIDATE_TREE",
+                 "P196_FINAL_BINDING_SHA256")
+        env = {name: "owned-" + name for name in names}
+        for minutes, wrong in ((24, False), (26, False), (-1, False), (24, True)):
+            receipt = dict(env, schema_version=1, status="initialized-before-checkout",
+                           native_verification="not-run", main_updated=False,
+                           recorded_at=(datetime.datetime.now(datetime.timezone.utc) -
+                                        datetime.timedelta(minutes=minutes)).isoformat())
+            if wrong: receipt["GITHUB_RUN_ID"] = "wrong"
+            raw = codec.encoded(receipt)
+            with self.subTest(minutes=minutes, wrong=wrong), mock.patch.dict(os.environ, env, clear=True), \
+                 mock.patch.object(progress, "read_file", return_value=(owned_identity(raw), raw)):
+                if minutes == 24 and not wrong:
+                    self.assertEqual(progress.require_strong_job_budget(Path("/owned")), owned_identity(raw))
+                else:
+                    with self.assertRaises(ValueError):
+                        progress.require_strong_job_budget(Path("/owned"))
 
 def main():
     import argparse

@@ -19,7 +19,7 @@ import urllib.request
 REPOSITORY = "taco-jpg/p196-algorithm"
 REF = "refs/heads/maintenance/subject-migration-final-full301-f23-f25-r1"
 KEY = "p196-final-j1-progress-3ad700f62bf18fb59012544f819422d0fd376d67c5d2542f801d0c21e110f99c-52508374659-1"
-API_VERSION = "2026-03-10"
+API_VERSION = "2022-11-28"
 URL = "https://api.github.com/repos/" + REPOSITORY + "/actions/caches?" + urllib.parse.urlencode(
     {"key": KEY, "ref": REF, "per_page": 100, "page": 1})
 MAX_RESPONSE = 1024 * 1024
@@ -85,7 +85,21 @@ def interrupted(signum, _frame):
     raise Stop("DEADLINE_OR_INTERRUPTION_" + str(signum))
 
 
+
+def selected_target(mode):
+    need(mode in ("same-policy-build-progress", "same-strong-policy-build-progress"),
+         "EXACT_CACHE_METADATA_MODE")
+    if mode == "same-strong-policy-build-progress":
+        ref = "refs/heads/main"
+        key = "p196-final-strong-fresh-810cb3bbcf5e648d385198ff349718b314ae88f20e577bfcb6f385da3c0cf07d-52808440909-1"
+        url = "https://api.github.com/repos/" + REPOSITORY + "/actions/caches?" + urllib.parse.urlencode(
+            {"key": key, "ref": ref, "per_page": 100, "page": 1})
+        return {"ref": ref, "key": key, "url": url}
+    return {"ref": REF, "key": KEY, "url": URL}
+
 def main():
+    selected = selected_target(os.environ.get("P196_COMPILER_EXECUTION_MODE", "same-policy-build-progress"))
+    ref, key, url = selected["ref"], selected["key"], selected["url"]
     token = os.environ.pop("P196_CACHE_READ_TOKEN", "")
     secret_forms = []
     if token:
@@ -94,7 +108,7 @@ def main():
     result = {
         "schema": "p196.same-policy-full-progress.cache-metadata-preflight.v1",
         "status": "FAILED", "started_at": stamp(), "finished_at": None,
-        "repository": REPOSITORY, "ref": REF, "key": KEY, "endpoint": URL,
+        "repository": REPOSITORY, "ref": ref, "key": key, "endpoint": url,
         "api_version": API_VERSION, "method": "GET", "maximum_requests": 1,
         "request_initiations": 0, "http_status": None, "response_complete": False,
         "response": None, "response_retained": False, "matching_caches": None,
@@ -115,7 +129,7 @@ def main():
         signal.setitimer(signal.ITIMER_REAL, WORK_SECONDS)
         need(os.environ.get("GITHUB_ACTIONS") == "true"
              and os.environ.get("GITHUB_REPOSITORY") == REPOSITORY
-             and os.environ.get("GITHUB_REF") == REF
+             and os.environ.get("GITHUB_REF") == ref
              and os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "EXACT_PROVIDER_CONTEXT")
         need(token and 16 <= len(token) <= 16384 and not any(c in token for c in "\r\n\0"),
              "STEP_LOCAL_TOKEN_REQUIRED")
@@ -134,11 +148,11 @@ def main():
                  "FRESH_FIXED_EVIDENCE_PATHS")
         write_new(root, "cache-metadata-request.json", encode({
             "schema": "p196.same-policy-full-progress.cache-metadata-request.v1",
-            "status": "ONE_READ_ONLY_REQUEST_INTENT", "method": "GET", "endpoint": URL,
-            "repository": REPOSITORY, "ref": REF, "key": KEY, "api_version": API_VERSION,
+            "status": "ONE_READ_ONLY_REQUEST_INTENT", "method": "GET", "endpoint": url,
+            "repository": REPOSITORY, "ref": ref, "key": key, "api_version": API_VERSION,
             "automatic_retry": False, "redirects_allowed": False, "headers_retained": False,
             "token_retained": False, "native_acceptance": False, "recorded_at": stamp()}))
-        request = urllib.request.Request(URL, method="GET", headers={
+        request = urllib.request.Request(url, method="GET", headers={
             "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token,
             "X-GitHub-Api-Version": API_VERSION, "Accept-Encoding": "identity",
             "User-Agent": "p196-exact-cache-metadata-preflight"})
@@ -183,7 +197,7 @@ def main():
             need(type(entry) is dict and type(entry.get("id")) is int and entry["id"] > 0,
                  "CACHE_ENTRY_ID")
             ids.append(entry["id"])
-            if entry.get("key") == KEY and entry.get("ref") == REF:
+            if entry.get("key") == key and entry.get("ref") == ref:
                 need(type(entry.get("size_in_bytes")) is int
                      and 0 < entry["size_in_bytes"] <= MAX_CACHE_BYTES
                      and isinstance(entry.get("version"), str)

@@ -20,6 +20,7 @@ POLICY_ID = "lean419-j1-stack65536-asyncfalse-warningerror-v1"
 CACHE_EPOCH = "compiler_j1_stack65536_asyncfalse_warningerror_fresh_v1"
 MODE = "fresh-project-cache"
 PROGRESS_MODE = "same-policy-build-progress"
+STRONG_PROGRESS_MODE = "same-strong-policy-build-progress"
 REPOSITORY = "taco-jpg/p196-algorithm"
 REF_PATTERN = r"refs/heads/main"
 WORKFLOW_PATH = ".github/workflows/verify-final-integrated-migration.yml"
@@ -203,8 +204,12 @@ def require_current_native(source):
     return source
 
 
-def execution_contract(source, mode=MODE):
+def execution_contract(source, mode=MODE, donor=None):
+    if mode == STRONG_PROGRESS_MODE:
+        from compilation_progress import strong_execution_contract
+        return strong_execution_contract(source, donor)
     require(mode == MODE, "Only fresh current full execution is admitted")
+    require(donor is None, "Fresh execution cannot carry an implicit progress donor")
     return {
         "schema": "p196.compiler-policy.fresh-full-execution.v2", "mode": MODE,
         "historical_source_binding": OLD_BINDING,
@@ -268,7 +273,8 @@ def load_bound_input(binding_path):
                        "stack_kib": 65536}, "Original compiler resource limits changed")
     execution = binding.get("compiler_policy_execution")
     require(type(execution) is dict
-            and execution == execution_contract(source, execution.get("mode"))
+            and execution == execution_contract(source, execution.get("mode"),
+                execution.get("donor") if execution.get("mode") == STRONG_PROGRESS_MODE else None)
             and execution["mode"] == os.environ.get("P196_COMPILER_EXECUTION_MODE", MODE),
             "Only the exact separately authorized workflow execution mode is admitted")
     require(binding["native_command"] == [
@@ -289,20 +295,43 @@ def authorize(binding_path, *, minimum_remaining_seconds=0):
     branch = auth.get("branch")
     require(branch == "refs/heads/main" and re.fullmatch(REF_PATTERN, branch),
             "The exact current MAIN route is required")
-    require(auth.get("schema") == "p196.full-fresh.main-execution-authorization.v1"
-            and auth.get("status") == "ROOT_AUTHORIZED_SINGLE_FRESH_POLICY_FULL_ATTEMPT"
-            and auth.get("executor") == EXECUTOR and auth.get("repository") == REPOSITORY
-            and auth.get("mode") == mode == MODE
-            and auth.get("binding") == binding_pin and auth.get("candidate") == candidate
-            and auth.get("source_state_sha256") == fingerprint(binding["source"])
-            and auth.get("expected_counts") == binding["source"]["counts"]
-            and auth.get("compiler_policy") == binding["runtime_contract"]["compiler_policy"]
-            and auth.get("single_run") is True and type(auth.get("attempt")) is int
-            and auth["attempt"] == 1 and auth.get("native_acceptance") is False
-            and auth.get("cache_restore_allowed") is False
-            and auth.get("prior_probe_success_required") is False
-            and auth.get("workflow_path") == WORKFLOW_PATH,
-            "Genuine Root authority does not bind this exact fresh FULL attempt")
+    if mode == MODE:
+        require(auth.get("schema") == "p196.full-fresh.main-execution-authorization.v1"
+                and auth.get("status") == "ROOT_AUTHORIZED_SINGLE_FRESH_POLICY_FULL_ATTEMPT"
+                and auth.get("executor") == EXECUTOR and auth.get("repository") == REPOSITORY
+                and auth.get("mode") == mode == MODE
+                and auth.get("binding") == binding_pin and auth.get("candidate") == candidate
+                and auth.get("source_state_sha256") == fingerprint(binding["source"])
+                and auth.get("expected_counts") == binding["source"]["counts"]
+                and auth.get("compiler_policy") == binding["runtime_contract"]["compiler_policy"]
+                and auth.get("single_run") is True and type(auth.get("attempt")) is int
+                and auth["attempt"] == 1 and auth.get("native_acceptance") is False
+                and auth.get("cache_restore_allowed") is False
+                and auth.get("prior_probe_success_required") is False
+                and auth.get("workflow_path") == WORKFLOW_PATH,
+                "Genuine Root authority does not bind this exact fresh FULL attempt")
+    else:
+        from compilation_progress import (
+            STRONG_AUTHORIZATION_SCHEMA, STRONG_AUTHORIZATION_STATUS,
+            require_strong_authorized,
+        )
+        require(mode == STRONG_PROGRESS_MODE
+                and auth.get("schema") == STRONG_AUTHORIZATION_SCHEMA
+                and auth.get("status") == STRONG_AUTHORIZATION_STATUS
+                and auth.get("executor") == EXECUTOR and auth.get("repository") == REPOSITORY
+                and auth.get("mode") == mode
+                and auth.get("binding") == binding_pin and auth.get("candidate") == candidate
+                and auth.get("source_state_sha256") == fingerprint(binding["source"])
+                and auth.get("expected_counts") == binding["source"]["counts"]
+                and auth.get("compiler_policy") == binding["runtime_contract"]["compiler_policy"]
+                and auth.get("single_run") is True and type(auth.get("attempt")) is int
+                and auth["attempt"] == 1 and auth.get("native_acceptance") is False
+                and auth.get("cache_restore_allowed") is True
+                and auth.get("cache_fallback_allowed") is False
+                and auth.get("prior_probe_success_required") is False
+                and auth.get("workflow_path") == WORKFLOW_PATH,
+                "Genuine Root authority does not bind this exact strong FULL continuation")
+        require_strong_authorized(binding, auth)
     for name in ("root_source_approval", "root_input_approval", "ownership_receipt"):
         valid_pin(auth.get(name))
     ownership = auth.get("ownership")
@@ -387,7 +416,7 @@ def runtime_preflight(root, binding_path, evidence, policy):
             "Runtime evidence must remain external in RUNNER_TEMP")
     require(binding["runtime_contract"]["compiler_policy"] == policy,
             "Prepared compiler policy differs from the sealed contract")
-    if binding["compiler_policy_execution"]["mode"] == PROGRESS_MODE:
+    if binding["compiler_policy_execution"]["mode"] in (PROGRESS_MODE, STRONG_PROGRESS_MODE):
         from compilation_progress import runtime_preflight as progress_preflight
         return progress_preflight(root, evidence, binding, binding_pin, auth_pin, policy)
     info, raw = read_file(evidence / "cache-source-check.json", 1024 * 1024, True)
@@ -462,7 +491,7 @@ def main():
     args = parser.parse_args()
     binding, binding_pin, auth_pin = authorize(args.binding, minimum_remaining_seconds=360 * 60)
     status = ("ROOT_AUTHORIZED_SAME_POLICY_FULL_CONTINUATION"
-              if binding["compiler_policy_execution"]["mode"] == PROGRESS_MODE
+              if binding["compiler_policy_execution"]["mode"] in (PROGRESS_MODE, STRONG_PROGRESS_MODE)
               else "ROOT_AUTHORIZED_FRESH_FULL_ATTEMPT")
     print(json.dumps({"status": status,
                       "binding": binding_pin, "authorization": auth_pin,
