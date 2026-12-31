@@ -1,0 +1,3 @@
+import P196.CarrySwitchOriginalLiteralCutoff
+
+#print axioms N152CarrySeparation.CarrySwitchOriginalLiteralCutoff.eventual_original_literal_collar_bound
