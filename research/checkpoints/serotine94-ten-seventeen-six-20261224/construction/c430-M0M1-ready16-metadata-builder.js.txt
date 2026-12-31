@@ -1,0 +1,111 @@
+function buildReady16(D) {
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const authorityNodes=[...D.original179.provider_nodes,...D.historical187.provider_nodes.slice(174)];
+  const graph=new Map([...authorityNodes,...D.pendingSourceNodes].map(n=>[n.module,n]));
+  const originalNames=new Set(authorityNodes.map(n=>n.module));
+  const seen=new Set(),active=new Set(),topological=[],project=[],standard=[];
+  function visit(m) {
+    if(seen.has(m))return;if(active.has(m))throw Error("cycle "+m);
+    const n=graph.get(m);if(!n)throw Error("missing source "+m);active.add(m);
+    for(const d of n.imports){if(/^(Lean|Std|Init)(\.|$)/.test(d))standard.push([m,d]);else{project.push([m,d]);visit(d);}}
+    active.delete(m);seen.add(m);topological.push(m);
+  }
+  D.targetRows.forEach(t=>visit(t.module));
+  D={...D,ready:{nodes:topological.map(m=>graph.get(m)),topological_order:topological,
+    selected_original_order:topological.filter(m=>originalNames.has(m)),project_edges:project,standard_import_edges:standard}};
+  const poolNodes=[...D.original179.provider_nodes,...D.historical187.provider_nodes.slice(174)];
+  const originalByModule=new Map(poolNodes.map(n=>[n.module,n]));
+  const selectedModules=new Set(D.ready.selected_original_order);
+  const nodeIndex=new Map(D.original179.provider_nodes.map((n,i)=>[n.module,i]));
+  const allCurrentRoutes=D.original179.module_members.map((m,i)=>({
+    module:m.module,
+    historical_node_selector:"/provider_nodes/"+nodeIndex.get(m.module),
+    operative_member_selector:"/module_members/"+i,
+    authority:D.authorities.original179,
+    operative_member_literal:clone(m),
+    source_route:{kind:"existing_original_archive_member",...clone(m.source)},
+    object_route:{kind:"existing_original_archive_member",...clone(m.object)},
+    current_acceptance:clone(D.original179.original_acceptances[m.module]??null),
+    qualification:"Original historical source/object/trace records remain literal. Current archive member identities and original admissions are separate; restoration only."
+  }));
+  const currentRoutes=allCurrentRoutes.filter(r=>selectedModules.has(r.module));
+  const historicalRoutes=D.historical187.historical_routes.filter(r=>selectedModules.has(r.module));
+  const targets=D.targetRows.map((r,i)=>{
+    const declared=(r.audit.path.match(/-full([0-9]+(?:-[0-9]+)*)[.]lean[.]txt$/)||[])[1];
+    if(!declared)throw Error("missing audit count label "+r.module);
+    const full=declared.split("-").map(Number);
+    if(full.length!==r.axiom_query_names.length)throw Error("audit query count "+r.module);
+    return {...clone(r),order:i+1,status:"SOURCE_API_REVIEWED_NATIVE_PENDING",
+      declared_full_input_counts:full,
+      endpoint_queries:r.axiom_query_names.map((name,j)=>({name,full_explicit_inputs:full[j]})),
+      source_change_in_this_packet:false,audit_change_in_this_packet:false};
+  });
+  const byTarget=new Map(targets.map(t=>[t.module,t]));
+  const nodes=D.ready.nodes.map(n=>originalByModule.has(n.module)?clone(originalByModule.get(n.module)):clone(n));
+  const originals=nodes.filter(n=>originalByModule.has(n.module));
+  const counts={nodes:nodes.length,originals:originals.length,pending:targets.length,
+    project_edges:D.ready.project_edges.length,standard_edges:D.ready.standard_import_edges.length,
+    endpoint_queries:targets.reduce((s,t)=>s+t.endpoint_queries.length,0),
+    full_explicit_inputs:targets.reduce((s,t)=>s+t.declared_full_input_counts.reduce((a,b)=>a+b,0),0)};
+  const sourceContext={
+    schema:"P196_C430_READY_M0_M1_SOURCE_CONTEXT_V1",
+    status:"SOURCE_IMPORT_CLOSURE_CLOSED_RESTORATION_METADATA_ONLY",
+    roots:clone(D.semanticRoots),current_original179_authority:D.authorities.original179,
+    historical13_original_authority:D.authorities.historical187,
+    previous_source182_context:D.authorities.previous182,
+    current5_original_recovery:D.authorities.current5_recovery,
+    nodes,topological_order:clone(D.ready.topological_order),selected_original_order:clone(D.ready.selected_original_order),
+    pending_modules:targets.map(t=>t.module),project_edges:clone(D.ready.project_edges),
+    standard_import_edges:clone(D.ready.standard_import_edges),holes:[],counts,
+    preserved_existing14_order:clone(D.existing14),
+    new_targets_after_existing14:targets.slice(14).map(t=>({module:t.module,source:t.source,audit:t.audit})),
+    original5_accepted_modules:Object.keys(D.original179.original_acceptances),
+    independent_source_authorities:clone(D.sourceAuthorities),
+    excluded_following_roots:clone(D.followingRoots),
+    boundary:{new_source_or_audit_edits:0,new_mathematical_review:false,native_invocations:0,accepted_source_or_checker_replays:0,opaque_payload_acquisitions:0,object_decodes:0,ref_or_workflow_changes:0,canonical_adoption_claimed:false}
+  };
+  const archiveCounts={};
+  for(const r of currentRoutes)archiveCounts[r.source_route.archive_id]=(archiveCounts[r.source_route.archive_id]||0)+1;
+  const restoration={
+    schema:"P196_C430_READY_M0_M1_ORIGINAL168_RESTORATION_MAP_V1",
+    status:"EXISTING_ORIGINAL_ROUTES_SELECTED_NO_MATERIALIZATION",
+    original179_authority:D.authorities.original179,original179_utf8_parts:D.authorities.original179_parts,
+    historical13_authority:D.authorities.historical187,
+    selected_original_order:clone(D.ready.selected_original_order),
+    original_current_routes:currentRoutes,historical_routes:clone(historicalRoutes),
+    current_archive_descriptors_literal:clone(D.original179.archives),
+    selected_archive_original_counts:archiveCounts,
+    current5_original_acceptances_literal:clone(D.original179.original_acceptances),
+    original179_qualification_literal:clone(D.original179.qualification),
+    original179_historical_qualification_literal:clone(D.original179.historical_qualification),
+    original179_parent_historical_qualification_literal:clone(D.original179.parent_historical_qualification),
+    historical13_qualifications_and_missing_fields:"Retained literally inside each historical route. No absent raw-object Git identity, compressed identity, encoded identity, canonical admission, or historical gate is inferred.",
+    counts:{originals:originals.length,current_archive_originals:currentRoutes.length,historical_originals:historicalRoutes.length,source_object_members:2*originals.length,current_archive_members:2*currentRoutes.length,archive_count:D.original179.archives.length},
+    boundary:clone(sourceContext.boundary)
+  };
+  const catalog={
+    schema:"P196_C430_READY_M0_M1_TARGET16_SOURCE_AUDIT_CATALOG_V1",
+    status:"COMPLETE_REVIEWED_SOURCE_AUDIT_BYTES_NATIVE_PENDING",
+    roots:clone(D.semanticRoots),targets,counts,
+    existing14_inventory:D.authorities.existing14_inventory,
+    source_authorities:clone(D.sourceAuthorities),
+    parent_apis:clone(D.apiAuthorities),
+    physical_source_audit_directory_authority:clone(D.directoryAuthority),
+    boundary:clone(sourceContext.boundary)
+  };
+  const pool={
+    schema:"P196_C430_ORIGINAL192_PROVIDER_POOL_V1",
+    status:"ORIGINAL179_PLUS13_HISTORICAL_ONLY_NO_NEW_ACCEPTANCE",
+    provider_nodes:clone(poolNodes),original179_authority:D.authorities.original179,
+    original179_prefix_count:179,historical13_authority:D.authorities.historical187,
+    original179_module_members_literal:clone(D.original179.module_members),
+    original179_archives_literal:clone(D.original179.archives),
+    historical13_routes_literal:clone(D.historical187.historical_routes),
+    original179_original_acceptances_literal:clone(D.original179.original_acceptances),
+    original179_qualification_literal:clone(D.original179.qualification),
+    original179_historical_qualification_literal:clone(D.original179.historical_qualification),
+    unchanged_old187_nodes:187,additional_original5:Object.keys(D.original179.original_acceptances),
+    boundary:clone(sourceContext.boundary)
+  };
+  return {pool,sourceContext,restoration,catalog};
+}

@@ -1,0 +1,73 @@
+function checkReady16(D,O,U) {
+ const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const ck=(label,pass,detail)=>checks.push({label,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const orig=new Map([...D.original179.provider_nodes,...D.historical187.provider_nodes.slice(174)].map(n=>[n.module,n]));
+ const nodes=new Map(O.sourceContext.nodes.map(n=>[n.module,n]));
+ const targets=new Map(O.catalog.targets.map(n=>[n.module,n]));
+ const five=Object.keys(D.original179.original_acceptances);
+ ck("all174 historical originals conserved",eq(D.original179.provider_nodes.slice(0,174),D.historical187.provider_nodes.slice(0,174)));
+ ck("pool192 unique",O.pool.provider_nodes.length===192&&new Set(O.pool.provider_nodes.map(n=>n.module)).size===192);
+ ck("pool179 literal prefix",eq(O.pool.provider_nodes.slice(0,179),D.original179.provider_nodes));
+ ck("historical13 literal suffix",eq(O.pool.provider_nodes.slice(179),D.historical187.provider_nodes.slice(174)));
+ ck("old187 node order reconstructs",eq([...O.pool.provider_nodes.slice(0,174),...O.pool.provider_nodes.slice(179)],D.historical187.provider_nodes));
+ ck("historic13 routes literal",eq(O.restoration.historical_routes,D.historical187.historical_routes));
+ ck("current three archives literal",eq(O.restoration.current_archive_descriptors_literal,D.original179.archives));
+ ck("five admissions literal",eq(O.restoration.current5_original_acceptances_literal,D.original179.original_acceptances));
+ ck("exact five removed from old19",eq(D.previous182.pending_modules.filter(m=>!five.includes(m)),D.existing14));
+ ck("old14 pending order literal",eq(O.sourceContext.pending_modules.slice(0,14),D.existing14));
+ ck("five accepted excluded from targets",five.every(m=>!targets.has(m)&&orig.has(m)&&nodes.has(m)));
+ ck("C1 roots excluded",D.followingRoots.every(r=>!targets.has(r.module)));
+ ck("184 unique nodes",nodes.size===184&&O.sourceContext.nodes.length===184);
+ ck("16 targets exact order",targets.size===16&&eq([...targets.keys()],O.sourceContext.pending_modules));
+ for(const n of O.sourceContext.nodes){
+  if(orig.has(n.module))ck("whole original node "+n.module,eq(n,orig.get(n.module)));
+  else {const t=targets.get(n.module);ck("pending complete source "+n.module,!!t&&t.source.blob===n.source.blob&&t.source.sha256===n.source.sha256&&t.source.bytes===n.source.bytes&&t.complete_source_raw===n.complete_source_raw);}
+ }
+ function explicitCount(raw,name){
+  const key="theorem "+name.split(".").pop(),start=raw.indexOf(key),end=raw.indexOf(":=",start);
+  if(start<0||end<0||raw.indexOf(key,start+1)>=0)return -1;
+  const head=raw.slice(start+key.length,end);let depth=0,g="",groups=[];
+  for(const ch of head){if(depth===0&&ch===":")break;if(ch==="("){if(depth)g+=ch;depth++;continue;}if(ch===")"){depth--;if(depth===0){groups.push(g);g="";}else g+=ch;continue;}if(depth)g+=ch;}
+  return groups.reduce((s,x)=>s+x.slice(0,x.indexOf(":")).trim().split(/\s+/).filter(Boolean).length,0);
+ }
+ for(const t of O.catalog.targets){
+  for(const kind of ["source","audit"]){
+   const p=t[kind],raw=t["complete_"+kind+"_raw"],tree=kind==="source"?D.sourceTree:D.auditTree,e=tree.find(e=>e.path===p.path.split("/").pop());
+   ck(kind+" complete identity "+t.module,U.git(raw)===p.blob&&U.bytes(raw)===p.bytes&&U.sha256(raw)===p.sha256);
+   ck(kind+" observed physical path "+t.module,!!e&&e.sha===p.blob&&e.size===p.bytes&&e.type==="blob");
+  }
+  ck("direct imports from source "+t.module,eq([...t.complete_source_raw.matchAll(/^import[ \t]+(\S+)[ \t]*$/gm)].map(x=>x[1]),t.imports));
+  const names=[...t.complete_audit_raw.matchAll(/^#print[ \t]+axioms[ \t]+(\S+)/gm)].map(x=>x[1]);
+  ck("literal endpoint queries "+t.module,eq(names,t.axiom_query_names)&&names.length===t.declared_full_input_counts.length);
+  for(const [i,name]of names.entries()){const actual=explicitCount(t.complete_source_raw,name);ck("exact explicit header count "+name,actual===t.declared_full_input_counts[i],{actual,declared:t.declared_full_input_counts[i]});}
+  const prev=D.previous182.nodes.find(n=>n.module===t.module);
+  if(prev)ck("old pending source byte literal "+t.module,prev.source.blob===t.source.blob&&prev.complete_source_raw===t.complete_source_raw);
+ }
+ const seen=new Set(),active=new Set(),order=[],edges=[],std=[];
+ function visit(m){if(seen.has(m))return;if(active.has(m))throw Error("cycle "+m);const n=nodes.get(m);if(!n)throw Error("hole "+m);active.add(m);for(const d of n.imports){if(/^(Lean|Std|Init)(\.|$)/.test(d))std.push([m,d]);else{edges.push([m,d]);visit(d);}}active.delete(m);seen.add(m);order.push(m);}
+ O.sourceContext.roots.forEach(visit);
+ ck("two-root whole reachability",seen.size===184);
+ ck("complete selected topological inventory",eq([...order].sort(),[...O.sourceContext.topological_order].sort())&&eq(O.sourceContext.nodes.map(n=>n.module),O.sourceContext.topological_order));
+ ck("300 project edges exact",edges.length===300&&eq(edges.map(JSON.stringify).sort(),O.sourceContext.project_edges.map(JSON.stringify).sort()));
+ ck("39 standard edges exact",std.length===39&&eq(std.map(JSON.stringify).sort(),O.sourceContext.standard_import_edges.map(JSON.stringify).sort()));
+ const ix=new Map(O.sourceContext.topological_order.map((m,i)=>[m,i]));for(const[a,b]of edges)ck("dependency order "+a+" -> "+b,ix.get(b)<ix.get(a));
+ const originals=O.sourceContext.topological_order.filter(m=>orig.has(m)),current=O.restoration.original_current_routes,historical=O.restoration.historical_routes;
+ ck("168 originals selected exact",originals.length===168&&eq(originals,O.restoration.selected_original_order));
+ ck("155 current plus13 historical",current.length===155&&historical.length===13);
+ const names=[...current,...historical].map(r=>r.module);
+ ck("restoration routes cover all originals once",names.length===168&&new Set(names).size===168&&originals.every(m=>names.includes(m)));
+ for(const r of current){
+  const j=D.original179.module_members.findIndex(m=>m.module===r.module),m=D.original179.module_members[j],n=nodes.get(r.module),oi=D.original179.provider_nodes.findIndex(n=>n.module===r.module);
+  ck("whole current route member "+r.module,eq(r.operative_member_literal,m));
+  ck("authority selectors "+r.module,r.operative_member_selector==="/module_members/"+j&&r.historical_node_selector==="/provider_nodes/"+oi);
+  for(const kind of ["source","object"]){const x=r[kind+"_route"],h=n[kind];ck("original "+kind+" identity "+r.module,x.bytes===h.bytes&&x.sha256===h.sha256&&(!Object.hasOwn(h,"blob")||x.blob===h.blob));ck("current "+kind+" route identity "+r.module,eq({...x,kind:undefined},{...m[kind],kind:undefined})&&D.original179.archives.some(a=>a.id===x.archive_id));}
+  ck("record trace field literal "+r.module,Object.hasOwn(n.original_record||{},"trace")===(Object.hasOwn(m,"trace_field_present")?m.trace_field_present:Object.hasOwn(m,"trace")));
+  ck("node trace field literal "+r.module,Object.hasOwn(n,"trace")===(Object.hasOwn(m,"source_node_trace_field_present")?m.source_node_trace_field_present:Object.hasOwn(m,"trace")));
+ }
+ for(const r of historical){const n=nodes.get(r.module);ck("historical complete source/object/record "+r.module,eq(r.source,n.source)&&eq(r.object,n.object)&&eq(r.original_record,n.original_record));}
+ for(const a of D.original179.archives){let offset=0;for(const[i,p]of a.parts.entries()){ck("original archive part "+a.id+"/"+i,p.index===i&&p.offset===offset&&!!p.path&&!!p.blob&&!!p.sha256);offset+=p.bytes;}ck("archive bytes sum "+a.id,offset===a.bytes);}
+ ck("all original current acceptance stages preserved",Object.values(D.original179.original_acceptances).every(x=>x.complete_record.status==="passed"&&x.complete_record.run_id==="52893362861"&&String(x.complete_record.attempt)==="1"));
+ ck("whole qualifications preserved",eq(O.restoration.original179_qualification_literal,D.original179.qualification)&&eq(O.restoration.original179_historical_qualification_literal,D.original179.historical_qualification)&&eq(O.restoration.original179_parent_historical_qualification_literal,D.original179.parent_historical_qualification));
+ ck("37 endpoints/full276",O.catalog.counts.endpoint_queries===37&&O.catalog.counts.full_explicit_inputs===276);
+ return {schema:"P196_C430_READY16_NEW_METADATA_AUTHOR_RESULT_V1",status:checks.every(x=>x.pass)?"PASS":"FAIL",counts:{checks:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length},checks,scope:"Fresh assembly and conservation checks only; no mathematical peer, old validator/checker/native replay, payload/codec action, or ref action.",boundary:O.sourceContext.boundary};
+}
