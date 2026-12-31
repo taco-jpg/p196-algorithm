@@ -1,0 +1,110 @@
+name: P196 Root972 hosted156b1b clock-two first entry
+on:
+  push:
+    branches: [main]
+    paths:
+      - research/checkpoints/root972-hosted156b1b-once/ACTIVATE.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-root972-hosted156b1b-once
+  cancel-in-progress: false
+jobs:
+  native156b1b:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Read exact reviewed envelope and original transport helpers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib, urllib.request
+          REPO="taco-jpg/p196-algorithm"
+          CONTROLLER_PIN={"bytes":29751,"sha256":"d551b449402533cfeff605fd78f3c9164599fbd8823d2b3ee3eba55498dab5a1","git_blob":"833d7b83f9d30b029ab21ebfb5d89c596191db82"}
+          ORIGINAL_ENVELOPE_PIN={"bytes":33110,"sha256":"b9683db3ce01da694f63f04a782f0ebcf608e8d0d5ae267fb071b31376512eec","git_blob":"c5f8dbace0ea9260184d7eb86d6690241c3a98d7"}
+          TRANSPORT_PIN={"bytes":50153,"sha256":"81fac4a9f79aea4315cf1677aa6284766f91739208b5d828012163a6ceaa1718","git_blob":"05ee6d1231171132d042c7c80af0aafbec7e3cdb"}
+          ACTIVATION_PATH="research/checkpoints/root972-hosted156b1b-once/ACTIVATE.json"
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          report={"status":"BOOTSTRAP_STARTED","native_dispatch":False}
+          destination=temp/"root972-hosted156b1b-BOOTSTRAP.json"
+          def save():
+              destination.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+          save()
+          def identity(raw):
+              return {"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                      "bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  if not newurl.startswith("https://"): raise RuntimeError("HTTPS redirect required")
+                  nxt=super().redirect_request(req,fp,code,msg,headers,newurl)
+                  if nxt is not None: nxt.remove_header("Authorization")
+                  return nxt
+          opener=urllib.request.build_opener(SafeRedirect())
+          def get(path,maximum):
+              req=urllib.request.Request("https://api.github.com/repos/"+REPO+"/"+path,
+                  headers={"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],
+                           "Accept":"application/vnd.github+json","User-Agent":"p196-root972-hosted156b1b-bootstrap"})
+              with opener.open(req,timeout=60) as response:
+                  raw=response.read(maximum+1)
+              assert len(raw)<=maximum
+              return json.loads(raw)
+          try:
+              assert os.environ["GITHUB_REPOSITORY"]==REPO
+              assert os.environ["GITHUB_EVENT_NAME"]=="push"
+              assert os.environ["GITHUB_REF"]=="refs/heads/main"
+              assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+              assert os.environ["GITHUB_RUN_NUMBER"]=="1"
+              act=get("contents/"+ACTIVATION_PATH+"?ref="+os.environ["GITHUB_SHA"],1024*1024)
+              assert act["type"]=="file" and act["encoding"]=="base64"
+              activation_raw=base64.b64decode("".join(act["content"].split()),validate=True)
+              assert identity(activation_raw)["git_blob"]==act["sha"]
+              activation=json.loads(activation_raw)
+              assert CONTROLLER_PIN is not None, "Disabled clock2 workflow has not been frozen"
+              assert activation["controller"]==CONTROLLER_PIN
+              for pin,name in ((CONTROLLER_PIN,"CONTROLLER.py"),(TRANSPORT_PIN,"TRANSPORT.py"),
+                               (ORIGINAL_ENVELOPE_PIN,"ORIGINAL_ENVELOPE.py")):
+                  doc=get("git/blobs/"+pin["git_blob"],1024*1024)
+                  assert doc["sha"]==pin["git_blob"] and doc["encoding"]=="base64" and doc["size"]==pin["bytes"]
+                  raw=base64.b64decode("".join(doc["content"].split()),validate=True)
+                  assert identity(raw)==pin
+                  compile(raw,name,"exec")
+                  path=temp/("root972-hosted156b1b-"+name)
+                  with path.open("xb") as stream: stream.write(raw)
+              with (temp/"root972-hosted156b1b-ACTIVATE.json").open("xb") as stream:
+                  stream.write(activation_raw)
+              report.update({"status":"PASS_EXACT_BOOTSTRAP_NO_NATIVE_ENTRY","activation":identity(activation_raw),
+                             "controller":CONTROLLER_PIN,"transport_helpers":TRANSPORT_PIN,
+                             "original_envelope":ORIGINAL_ENVELOPE_PIN})
+          except BaseException as error:
+              report.update({"status":"FAILED_BOOTSTRAP_NO_NATIVE_ENTRY","error_type":type(error).__name__})
+              raise
+          finally:
+              save()
+          PY
+      - name: Hydrate once and run exact clock-two preparation and singleton entry
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sudo install -d -m 755 -o "$(id -u)" -g "$(id -g)" /workspace/scratch/5c8c105226cc
+          python3 -B "$RUNNER_TEMP/root972-hosted156b1b-CONTROLLER.py"
+      - name: Preserve actual evidence and source consumption on every outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-root972-hosted156b1b-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-root972-hosted156b1b-${{ github.run_id }}/
+            ${{ runner.temp }}/root972-hosted156b1b-BOOTSTRAP.json
+            /workspace/scratch/5c8c105226cc/local_first_entry_consumption/
+            /workspace/scratch/5c8c105226cc/local_firstentry_646137_v2/contexts/156b1b/evidence/
+            /workspace/scratch/5c8c105226cc/local_firstentry_646137_v2/contexts/156b1b/READY.json
+            /workspace/scratch/5c8c105226cc/local_firstentry_646137_v2/contexts/156b1b/work/objects/P196/Direct196Overflow/ActualPrefixFromTwo.olean
+            /workspace/scratch/5c8c105226cc/clock_two_firstentry_156b1b_v1/CONFIG.local.json
+            /workspace/scratch/5c8c105226cc/clock_two_firstentry_156b1b_v1/controls/
+            /workspace/scratch/5c8c105226cc/clock_two_firstentry_156b1b_v1/inputs/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
