@@ -1,21 +1,13 @@
-# Physical reorganization — checkpoint 31
+# Synthetic migration fixture runner
 
-This branch preserves the complete migration evidence and executable source needed to resume the repository reorganization. It is a recovery checkpoint; publication of the completed structure to `main` remains pending.
+This temporary CI tree contains 104 exact fixture files and a bounded runner for 169 owned Python cases: 52 metadata append cases, 30 metadata wrapper cases, 12 upload-boundary cases, 43 remaining-ledger cases, and 32 final-wrapper cases.
 
-## Accepted physical tree
+The workflow has read-only repository contents permission and does not persist checkout credentials. It executes only fixture entry points. It does not run a production ledger append, native Lean verification, original artifact acquisition, or publication. All original production authority and same-job data requirements remain unchanged.
 
-The independently reviewed staging reference `organization/physical-reorganization-validation` points to `35dae5494f2e8b73eb60b138a85401870f9afd7a`, tree `90e1928dd8d1d2f6aa87b0ba0142c0fbc071ec43`. The accepted chain has 81,545 files by exact preservation arithmetic. The latest changes are a 1,220-file mathematical intake and one language-metadata replacement from 226 to 240 rows. Original versions and predecessors are retained; the fourteen original/English pairs have exact reversible mappings.
+The fixture manifest authenticates complete bytes, SHA-256, and Git blob identity before execution and after execution. The runner preserves every stage log, exact case-domain check, failure, and machine-readable outcome. A passing synthetic result does not prove that a production input was admitted or that the repository's final gates passed.
 
-`lean/P196/` and `lean/registry.d/` use twelve corresponding mathematical subjects. Reports, results, calculations and research artifacts are stored under mathematical topics. Theorem declarations and original verification qualifications remain preserved. P196 remains unresolved.
+This is a temporary CI tree. The canonical physical migration remains on organization/physical-reorganization-validation at 35dae5494f2e8b73eb60b138a85401870f9afd7a, preserved by checkpoint 31 at 3d279cff31d54ccb7b3188c1f0771a180f7a7a80. No replacement of the canonical repository tree is implied.
 
-## Recovery material
+The shared tool runtime reset during read-only fixture preparation. The previously published checkpoint and source packages were re-read by exact immutable identities. No failed read is treated as complete source evidence.
 
-[STATE.json](STATE.json) records ownership, accepted tree identities, outstanding execution, verification scope and the fixed later intake. The [artifact index](continuity/checkpoint-31/INDEX.json) maps logical evidence roles to complete content-addressed blobs in sixteen small object buckets. It includes the reviewed current95-to1281 wrapper, the latest physical intake and metadata transition, their independent reviews, the durable native-progress consumer, and salvaged failed-run evidence. The next fixed original delta is retained without implying acceptance of its future migration. All five checkpoint30 root documents remain exact under `previous/checkpoint-30/`.
-
-[CUSTODY.json](CUSTODY.json) records original endpoint acquisition limits and inherited custody. [MATERIALIZATION.json](MATERIALIZATION.json) accounts for checkpoint additions and predecessors. [PROGRESS.json](PROGRESS.json) gives a compact status view.
-
-## Execution boundaries
-
-Current native run52882675665/job163714995267 must complete all7,492 fresh official same-object replays and all five literal type/axiom audits. Old or partial runs supply no completion credit. Metadata continuation, subsequent batch execution, generated reference/registry/reproduction checks, final native context and publication remain outstanding.
-
-The private Serotine session was lost in a tool-runtime reset. Idempotent recovery still returns `AGENT_LIMIT`; no current lease or new execution authority is asserted. Reversible Git staging and review continue under the user's authorization. Private sessions and credentials are not stored here.
+Independent source review identified a parent-directory bootstrap dependency in wrapper case 23. The exact selected bootstrap.py is included and authenticated. The earlier 103-file tree was rejected before activation and remains preserved as source history.
