@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.COneAOneG42PairedHistory
+#check Direct196Overflow.COneAOneG42PairedHistory.actual_g42_paired_history
+#print axioms Direct196Overflow.COneAOneG42PairedHistory.actual_g42_paired_history

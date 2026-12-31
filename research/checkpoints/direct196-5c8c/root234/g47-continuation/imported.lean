@@ -1,0 +1,7 @@
+import P196.Direct196Overflow.COneAOneG47PairedHistory
+#check Direct196Overflow.COneAOneG47PairedHistory.G47PairedHistoryAt
+#print axioms Direct196Overflow.COneAOneG47PairedHistory.G47PairedHistoryAt
+#check Direct196Overflow.COneAOneG47PairedHistory.actual_g47_paired_history
+#print axioms Direct196Overflow.COneAOneG47PairedHistory.actual_g47_paired_history
+#check Direct196Overflow.COneAOneG47PairedHistory.actual_g47_paired_successor
+#print axioms Direct196Overflow.COneAOneG47PairedHistory.actual_g47_paired_successor

@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.COneAOneG17ParentActual
+#check Direct196Overflow.COneAOneG17ParentActual.SevenParentHeads
+#print axioms Direct196Overflow.COneAOneG17ParentActual.SevenParentHeads
+#check Direct196Overflow.COneAOneG17ParentActual.actual_g17_seven_parents
+#print axioms Direct196Overflow.COneAOneG17ParentActual.actual_g17_seven_parents

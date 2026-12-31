@@ -1,0 +1,7 @@
+import P196.Direct196Overflow.COneAOneG17ParentFinite
+#check Direct196Overflow.COneAOneG17ParentFinite.EightParentHeads
+#print axioms Direct196Overflow.COneAOneG17ParentFinite.EightParentHeads
+#check Direct196Overflow.COneAOneG17ParentFinite.filteredPredecessors
+#print axioms Direct196Overflow.COneAOneG17ParentFinite.filteredPredecessors
+#check Direct196Overflow.COneAOneG17ParentFinite.eight_of_four_back
+#print axioms Direct196Overflow.COneAOneG17ParentFinite.eight_of_four_back
