@@ -1,0 +1,339 @@
+import P196.Direct196Nongrowth.TwoEntryTenNineBIncomingGate
+import P196.Direct196Nongrowth.TwoEntryTenEightSevenOuterAncestor
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+One coupled two-cell elimination on the SAME B,C,E,F rows.
+The original B/A/R gate stays first. Actual B inverse records are consumed,
+not reproved. Decimal weighting cancels the shared ordinary cut at s+1
+in all four rows; binary weighting removes the intermediate coefficients.
+The true growing F outer cut J-(s-1) and every endpoint cut remain explicit.
+No surviving profile is excluded or asserted realizable.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryTenNineCoupledCefGate
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenSeventeenAncestorPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenOuterPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenSixShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenFifteenLongPhase
+open Direct196Nongrowth.TwoEntryTenSeventeenPhaseTransport
+open Direct196Nongrowth.TwoEntryTenNineDepartureExit
+open Direct196Nongrowth.TwoEntryTenNineZeroCarryGate
+open Direct196Nongrowth.TwoEntryTenNineRIncomingGate
+open Direct196Nongrowth.TwoEntryTenNineAIncomingGate
+open Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts
+open Direct196Nongrowth.TwoEntryTenNineBIncomingGate
+open Direct196Nongrowth.TwoEntryTenEightSevenSecondAncestor
+open Direct196Nongrowth.TwoEntryTenEightSevenOuterAncestor
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+private theorem nongrowing_pair_balance
+    (x0 x1 y0 y1 a0 a1 a2 b0 b1 b2 : Nat)
+    (first : y0 + 10 * (a1 + b0) = 2 * x0 + a0 + b1)
+    (second : y1 + 10 * (a2 + b1) = 2 * x1 + a1 + b2) :
+    y0 + 10 * y1 + 100 * a2 + 10 * b0 + 99 * b1 =
+      2 * (x0 + 10 * x1) + a0 + 10 * b2 := by
+  omega
+
+private theorem growing_pair_balance
+    (previous x0 x1 y0 y1 a0 a1 a2 outer b0 b1 : Nat)
+    (first : y0 + 10 * (a1 + outer) = x0 + previous + a0 + b0)
+    (second : y1 + 10 * (a2 + b0) = x1 + x0 + a1 + b1) :
+    y0 + 10 * y1 + 100 * a2 + 10 * outer + 99 * b0 =
+      previous + 11 * x0 + 10 * x1 + a0 + 10 * b1 := by
+  omega
+
+private theorem unique_binary_signature
+    (x u0 u2 v0 v1 v2 : Nat) (bounded : v1 ≤ 7)
+    (congruent : (x + 4 * u2 + 2 * v0 + 3 * v1) % 8 =
+      (u0 + 2 * v2) % 8) :
+    v1 = (3 * (8 + (u0 + 2 * v2) % 8 -
+      (x + 4 * u2 + 2 * v0) % 8)) % 8 := by
+  omega
+
+private theorem decode_three_bits
+    (b c e : Nat) (bb : b ≤ 1) (cb : c ≤ 1) (eb : e ≤ 1) :
+    b = (b + 2 * c + 4 * e) % 2 ∧
+    c = ((b + 2 * c + 4 * e) / 2) % 2 ∧
+    e = (b + 2 * c + 4 * e) / 4 := by
+  omega
+
+def CarryTriple (b c e : Nat → Nat) (i : Nat) : Nat :=
+  carry b i + 2 * carry c i + 4 * carry e i
+
+def CefBoundaryResidue
+    (L : Nat) (a b c e : Nat → Nat) (s : Nat) : Nat :=
+  (3 * (8 + (CarryTriple b c e s +
+      2 * CarryTriple b c e (L - (s + 2))) % 8 -
+    (a s + 10 * a (s + 1) + 4 * CarryTriple b c e (s + 2) +
+      2 * CarryTriple b c e (L - s)) % 8)) % 8
+
+def CefCoupledBalance
+    (L J : Nat) (a b c e f : Nat → Nat) (s : Nat) : Prop :=
+  2 < s ∧ s + 1 < J ∧
+  EightSevenSecondIncoming L b c ∧ EightSevenOuterIncoming L J c e f ∧
+  CarryTriple b c e s ≤ 7 ∧ CarryTriple b c e (s + 2) ≤ 7 ∧
+  CarryTriple b c e (L - s) ≤ 7 ∧
+  CarryTriple b c e (L - (s + 1)) ≤ 7 ∧
+  CarryTriple b c e (L - (s + 2)) ≤ 7 ∧
+  (a s + 10 * a (s + 1) + 4 * CarryTriple b c e (s + 2) +
+      2 * CarryTriple b c e (L - s) +
+      3 * CarryTriple b c e (L - (s + 1))) % 8 =
+    (CarryTriple b c e s + 2 * CarryTriple b c e (L - (s + 2))) % 8 ∧
+  CarryTriple b c e (L - (s + 1)) = CefBoundaryResidue L a b c e s ∧
+  carry b (L - (s + 1)) = CefBoundaryResidue L a b c e s % 2 ∧
+  carry c (L - (s + 1)) = (CefBoundaryResidue L a b c e s / 2) % 2 ∧
+  carry e (L - (s + 1)) = CefBoundaryResidue L a b c e s / 4 ∧
+  a s + 10 * a (s + 1) +
+      100 * CarryTriple b c e (s + 2) +
+      10 * CarryTriple b c e (L - s) +
+      99 * CefBoundaryResidue L a b c e s +
+      800 * carry f (s + 2) +
+      80 * carry f (J - (s - 1)) + 792 * carry f (J - s) =
+    8 * f (s - 1) + 88 * f s + 80 * f (s + 1) +
+      8 * carry f s + 80 * carry f (J - (s + 1)) +
+      CarryTriple b c e s + 10 * CarryTriple b c e (L - (s + 2))
+
+private theorem actual_coupled_balance
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) (s : Nat)
+    (old : NineZeroBIncomingData L W P a r u v q h p g b s)
+    (second : EightSevenSecondIncoming L b c)
+    (outer : EightSevenOuterIncoming L J c e f)
+    (large : 2 < s) (center : s + 1 ≤ W / 2) :
+    CefCoupledBalance L J a b c e f s := by
+  have keptSecond := second
+  have keptOuter := outer
+  have bWindow := old.2
+  have aWindow := old.1.2.1
+  have width : W = L + 1 := aWindow.2.2.1
+  rcases second with ⟨ac, endC, mapC, _c0, _c1, _c2, _c3⟩
+  rcases outer with
+    ⟨widthJ, ae, endE, mapE, _e0, _e1, _e2, _e3,
+      af, endF, mapF, _f0, _f1, _f2, _f3⟩
+  have room : s + 1 < J := by omega
+  have adjacent : s + 1 + 1 = s + 2 := by omega
+  have previous : s + 1 - 1 = s := by omega
+  have bCurrent := bWindow.2.2.2.2.1
+  have bFollowing := bWindow.2.2.2.2.2
+  rcases bCurrent with
+    ⟨_bx0, bl0, bb0, _bl1, bb1, _bLow0, _bBack0, bEmit0, _bParity0, _bCases0⟩
+  rcases bFollowing with
+    ⟨_bx1, _bl1, _bb1, bl2, bb2, _bLow1, _bBack1, bEmit1, _bParity1, _bCases1⟩
+  have cCurrent := actual_ng_cell L c s ac endC (by omega)
+  rw [mapC s (by omega)] at cCurrent
+  have cFollowing := actual_ng_cell L c (s + 1) ac endC (by omega)
+  rw [mapC (s + 1) (by omega), adjacent] at cFollowing
+  rcases cCurrent with
+    ⟨_cx0, cl0, cb0, _cl1, cb1, _cLow0, _cBack0, cEmit0⟩
+  rcases cFollowing with
+    ⟨_cx1, _cl1, _cb1, cl2, cb2, _cLow1, _cBack1, cEmit1⟩
+  have eCurrent := actual_ng_cell L e s ae endE (by omega)
+  rw [mapE s (by omega)] at eCurrent
+  have eFollowing := actual_ng_cell L e (s + 1) ae endE (by omega)
+  rw [mapE (s + 1) (by omega), adjacent] at eFollowing
+  rcases eCurrent with
+    ⟨_ex0, el0, eb0, _el1, eb1, _eLow0, _eBack0, eEmit0⟩
+  rcases eFollowing with
+    ⟨_ex1, _el1, _eb1, el2, eb2, _eLow1, _eBack1, eEmit1⟩
+  have fCurrent := actual_growing_cell J f s af endF (by omega) (by omega)
+  rw [mapF s (by omega)] at fCurrent
+  have fFollowing := actual_growing_cell J f (s + 1) af endF (by omega) room
+  rw [mapF (s + 1) (by omega), previous, adjacent] at fFollowing
+  rcases fCurrent with
+    ⟨_fx0, _fl0, _fOuter, _fl1, _fb0, _fb1, _fLow0, _fBack0, fEmit0⟩
+  rcases fFollowing with
+    ⟨_fx1, _fl1, _fb0, _fl2, _fb1, _fb2, _fLow1, _fBack1, fEmit1⟩
+  have pairB := nongrowing_pair_balance _ _ _ _ _ _ _ _ _ _ bEmit0 bEmit1
+  have pairC := nongrowing_pair_balance _ _ _ _ _ _ _ _ _ _ cEmit0 cEmit1
+  have pairE := nongrowing_pair_balance _ _ _ _ _ _ _ _ _ _ eEmit0 eEmit1
+  have pairF := growing_pair_balance _ _ _ _ _ _ _ _ _ _ _ fEmit0 fEmit1
+  have boundU0 : CarryTriple b c e s ≤ 7 := by
+    unfold CarryTriple
+    omega
+  have boundU2 : CarryTriple b c e (s + 2) ≤ 7 := by
+    unfold CarryTriple
+    omega
+  have boundV0 : CarryTriple b c e (L - s) ≤ 7 := by
+    unfold CarryTriple
+    omega
+  have boundV1 : CarryTriple b c e (L - (s + 1)) ≤ 7 := by
+    unfold CarryTriple
+    omega
+  have boundV2 : CarryTriple b c e (L - (s + 2)) ≤ 7 := by
+    unfold CarryTriple
+    omega
+  have balanced :
+      a s + 10 * a (s + 1) +
+          100 * CarryTriple b c e (s + 2) +
+          10 * CarryTriple b c e (L - s) +
+          99 * CarryTriple b c e (L - (s + 1)) +
+          800 * carry f (s + 2) +
+          80 * carry f (J - (s - 1)) + 792 * carry f (J - s) =
+        8 * f (s - 1) + 88 * f s + 80 * f (s + 1) +
+          8 * carry f s + 80 * carry f (J - (s + 1)) +
+          CarryTriple b c e s + 10 * CarryTriple b c e (L - (s + 2)) := by
+    unfold CarryTriple
+    omega
+  have congruent :
+      (a s + 10 * a (s + 1) + 4 * CarryTriple b c e (s + 2) +
+          2 * CarryTriple b c e (L - s) +
+          3 * CarryTriple b c e (L - (s + 1))) % 8 =
+        (CarryTriple b c e s + 2 * CarryTriple b c e (L - (s + 2))) % 8 := by
+    omega
+  have signature :
+      CarryTriple b c e (L - (s + 1)) = CefBoundaryResidue L a b c e s := by
+    unfold CefBoundaryResidue
+    exact unique_binary_signature _ _ _ _ _ _ boundV1 congruent
+  have decoded := decode_three_bits
+    (carry b (L - (s + 1))) (carry c (L - (s + 1)))
+    (carry e (L - (s + 1))) bb1 cb1 eb1
+  change carry b (L - (s + 1)) = CarryTriple b c e (L - (s + 1)) % 2 ∧
+    carry c (L - (s + 1)) = (CarryTriple b c e (L - (s + 1)) / 2) % 2 ∧
+    carry e (L - (s + 1)) = CarryTriple b c e (L - (s + 1)) / 4 at decoded
+  rw [signature] at decoded balanced
+  exact ⟨large, room, keptSecond, keptOuter,
+    boundU0, boundU2, boundV0, boundV1, boundV2, congruent, signature,
+    decoded.1, decoded.2.1, decoded.2.2, balanced⟩
+
+def NineZeroCefIncomingData
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) (s : Nat) : Prop :=
+  NineZeroBIncomingData L W P a r u v q h p g b s ∧
+    s + 1 ≤ W / 2 ∧ CefCoupledBalance L J a b c e f s
+
+def NineZeroCefRestriction
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) (i j : Nat) : Prop :=
+  ∀ count, 0 < count → i + 2 * count ≤ j →
+    TenPhaseWalk W P q h p g u v i count →
+    q (i + 2 * count) = 9 →
+    j = i + 2 * count + 1 ∧
+      NineZeroCefIncomingData L W P J a r u v q h p g b c e f (i + 2 * count)
+
+private theorem refine_supplied_nine_cef_gate
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) (i j : Nat)
+    (second : EightSevenSecondIncoming L b c)
+    (outer : EightSevenOuterIncoming L J c e f)
+    (large : 2 < i) (center : j ≤ W / 2)
+    (old : NineZeroBRestriction L W P a r u v q h p g b i j) :
+    NineZeroCefRestriction L W P J a r u v q h p g b c e f i j := by
+  intro count positive bounded walk nine
+  obtain ⟨sameExit, gate⟩ := old count positive bounded walk nine
+  have selectedLarge : 2 < i + 2 * count := by omega
+  have selectedCenter : i + 2 * count + 1 ≤ W / 2 := by omega
+  exact ⟨sameExit, gate, selectedCenter, actual_coupled_balance
+    L W P J a r u v q h p g b c e f (i + 2 * count)
+    gate second outer selectedLarge selectedCenter⟩
+
+def SeventeenFifteenNineCefData
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) : Prop :=
+  SeventeenFifteenNineBData L W P a r u v q h p g b ∧
+  ∀ k, 6 ≤ k →
+    GrowingCoupledLowExit W P q h p g (3 + k) →
+    (∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) →
+    q 7 = 10 →
+    NineZeroCefRestriction L W P J a r u v q h p g b c e f 7 (3 + k)
+
+theorem seventeen_fifteen_nine_cef_gate
+(L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : EightSeventeenOlderData L W P J a r u v q h p g b c e f) :
+    (((((((((EightSeventeenOlderData L W P J a r u v q h p g b c e f ∧
+      (q 6 = 8 → SeventeenEightExitData W P u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 6 →
+      SeventeenSixExitData L W P J a r u v q h p g b c e f)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenLongData L W P a r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenPhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNinePhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineZeroGateData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineRData W P r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineAData L W P a r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineBData L W P a r u v q h p g b)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineCefData L W P J a r u v q h p g b c e f) := by
+  have retained := seventeen_fifteen_nine_b_gate
+    L W P J a r u v q h p g b c e f old
+  refine ⟨retained, ?_⟩
+  intro seventeen fifteen
+  have allBGates := retained.2 seventeen fifteen
+  refine ⟨allBGates, ?_⟩
+  intro k hk exited before ten
+  have supplied := allBGates.2 k hk exited before ten
+  have center : 3 + k ≤ W / 2 :=
+    (allBGates.1.1 k hk exited before ten).1.1.1.1
+  have second : EightSevenSecondIncoming L b c := old.2.1
+  have outer : EightSevenOuterIncoming L J c e f := old.2.2.1
+  exact refine_supplied_nine_cef_gate L W P J a r u v q h p g b c e f
+    7 (3 + k) second outer (by omega) center supplied
+
+#print axioms CarryTriple
+#print axioms CefBoundaryResidue
+#print axioms CefCoupledBalance
+#print axioms NineZeroCefIncomingData
+#print axioms NineZeroCefRestriction
+#print axioms SeventeenFifteenNineCefData
+#print axioms seventeen_fifteen_nine_cef_gate
+
+end Direct196Nongrowth.TwoEntryTenNineCoupledCefGate

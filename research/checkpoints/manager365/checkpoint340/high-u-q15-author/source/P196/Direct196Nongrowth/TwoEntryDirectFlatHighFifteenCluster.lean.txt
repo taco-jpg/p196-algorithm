@@ -1,0 +1,423 @@
+import P196.Direct196Nongrowth.TwoEntryDirectFlatHighTransport
+import P196.Direct196Nongrowth.TwoEntryReversedClusterCertificate
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The high-U Q15 endpoint uses the SAME selected high walk and original exit.
+Only phase-independent H/P/Q helpers are copied from the older Q15 source.
+The actual U/V cells remain whole. A true reversed-H continuation enters
+exactly one existing cluster traversal; no older U/V phase is identified.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryDirectFlatHighFifteenCluster
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryReversedHNineTransport
+open Direct196Nongrowth.TwoEntryReversedHFourTransport
+open Direct196Nongrowth.TwoEntryTenSeventeenPhaseTransport
+open Direct196Nongrowth.TwoEntryTenOneTwoStepReturn
+open Direct196Nongrowth.TwoEntryDirectFlatUVInverse
+open Direct196Nongrowth.TwoEntryDirectFlatUVCompatibility
+open Direct196Nongrowth.TwoEntryDirectFlatHighTransport
+open Direct196Nongrowth.TwoEntryReversedClusterCertificate
+
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+private theorem physical_cells
+    (W P : Nat) (q h p g u v : Nat → Nat) (i : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (positive : 0 < i) (room : i < W) :
+    H4CellsAt W P q h p g u v i := by
+  have width := ctx.1
+  have aq := ctx.2.1
+  have qend := ctx.2.2.1
+  have qh := ctx.2.2.2.1
+  rcases ctx.2.2.2.2 with ⟨ah, ap, _ag, hend, pend, _gend, hp, pg, _guard⟩
+  have qc := actual_growing_cell W q i aq qend positive room
+  rw [qh i (by omega)] at qc
+  have hc := actual_ng_cell P h i ah hend (by omega)
+  rw [hp i (by omega)] at hc
+  have pc := actual_ng_cell P p i ap pend (by omega)
+  rw [pg i (by omega)] at pc
+  exact ⟨positive, room, true_uv_at W u v q i hu hv cu cv uv vq room, qc, hc, pc⟩
+
+private theorem fifteen_following_nine
+    (q h p ql qb qi hl hb pl pb : Nat)
+    (qc : GCell q 15 h 1 1 ql qb qi)
+    (hc : Cell h p 1 1 hl hb)
+    (pc : Cell p 9 0 1 pl pb) :
+    h = 14 ∧ p = 9 ∧ (q = 8 ∨ q = 17) := by
+  rcases qc with ⟨qBound, _, _, qlb, qbb, qib, qLow, qBack, qEq⟩
+  rcases hc with ⟨hBound, _, _, hlb, hbb, hLow, hBack, hEq⟩
+  rcases pc with ⟨pBound, _, _, plb, pbb, pLow, pBack, pEq⟩
+  have hUpper : h ≤ 15 := by
+    by_cases small : q ≤ 8
+    · have zero : ql = 0 := by omega
+      omega
+    · have one : ql = 1 := by omega
+      omega
+  have pCases : p = 9 ∨ p = 14 := by
+    by_cases small : p ≤ 9
+    · have zero : pl = 0 := by omega
+      exact Or.inl (by omega)
+    · have one : pl = 1 := by omega
+      exact Or.inr (by omega)
+  have pNine : p = 9 := by
+    rcases pCases with nine | fourteen
+    · exact nine
+    · have hLower : 9 ≤ h := by omega
+      have hlOne : hl = 1 := by omega
+      omega
+  have hLower : 9 ≤ h := by omega
+  have hlOne : hl = 1 := by omega
+  have hFourteen : h = 14 := by omega
+  refine ⟨hFourteen, pNine, ?_⟩
+  by_cases small : q ≤ 8
+  · have zero : ql = 0 := by omega
+    have backZero : qb = 0 := by omega
+    exact Or.inl (by omega)
+  · have one : ql = 1 := by omega
+    have ten : 10 ≤ q := by
+      apply Classical.byContradiction
+      intro h
+      have nine : q = 9 := by omega
+      omega
+    have backOne : qb = 1 := by omega
+    exact Or.inr (by omega)
+
+private theorem fifteen_departure_cells
+    (previous l outer h p g ql qb qi hl hb pl pb : Nat)
+    (phase : (previous = 8 ∧ l = 0 ∧ outer = 0) ∨
+      (previous = 17 ∧ l = 1 ∧ outer = 1))
+    (qc : GCell 15 previous h l outer ql qb qi)
+    (hc : Cell h p 0 1 hl hb) (pc : Cell p g 0 1 pl pb) :
+    h = 14 ∧ p = 9 ∧ g = 9 ∧ ql = 1 ∧ qb = 1 ∧
+      hl = 1 ∧ hb = 1 ∧ pl = 0 ∧ pb = 1 := by
+  rcases qc with ⟨_qcap, lb, _ob, qlb, qbb, qib, lowQ, backQ, eqQ⟩
+  have packed : previous + l = 8 + 10 * outer := by
+    rcases phase with ⟨p8, l0, b0⟩ | ⟨p17, l1, b1⟩ <;> omega
+  have ql1 : ql = 1 := by omega
+  have qb1 : qb = 1 := by omega
+  have h14 : h = 14 := by omega
+  rcases hc with ⟨_hcap, _hlow, _hback, hlb, hbb, lowH, backH, eqH⟩
+  rcases pc with ⟨_pcap, _plow, _pback, plb, pbb, lowP, backP, eqP⟩
+  have hl1 : hl = 1 := by omega
+  have pLower : 9 ≤ p := by omega
+  have p9 : p = 9 := by omega
+  have hb1 : hb = 1 := by omega
+  have pl0 : pl = 0 := by omega
+  have pb1 : pb = 1 := by omega
+  exact ⟨h14, p9, by omega, ql1, qb1, hl1, hb1, pl0, pb1⟩
+
+private theorem fifteen_nine_ports
+    (q h p ql qb qi hl hb pl pb : Nat)
+    (qc : GCell q 15 h 1 1 ql qb qi)
+    (hc : Cell h p 1 1 hl hb) (pc : Cell p 9 0 1 pl pb) :
+    h = 14 ∧ p = 9 ∧ hl = 1 ∧ hb = 0 ∧ pl = 0 ∧ pb = 1 ∧
+      ((q = 8 ∧ ql = 0 ∧ qb = 0) ∨
+        (q = 17 ∧ ql = 1 ∧ qb = 1)) := by
+  obtain ⟨h14, p9, alternatives⟩ :=
+    fifteen_following_nine q h p ql qb qi hl hb pl pb qc hc pc
+  rcases qc with ⟨_qbound, _, _, qlb, qbb, qib, lowQ, backQ, eqQ⟩
+  rcases hc with ⟨_hbound, _, _, hlb, hbb, lowH, backH, eqH⟩
+  rcases pc with ⟨_pbound, _, _, plb, pbb, lowP, backP, eqP⟩
+  have hl1 : hl = 1 := by omega
+  have hb0 : hb = 0 := by omega
+  have pl0 : pl = 0 := by omega
+  have pb1 : pb = 1 := by omega
+  refine ⟨h14, p9, hl1, hb0, pl0, pb1, ?_⟩
+  rcases alternatives with q8 | q17
+  · exact Or.inl ⟨q8, by omega, by omega⟩
+  · exact Or.inr ⟨q17, by omega, by omega⟩
+
+def HighFifteenCellsData
+    (W P : Nat) (q h p g u v : Nat → Nat) (s j : Nat) : Prop :=
+  HighDirectFlatUVMiddleAt W P q h p g u v (s - 1) ∧
+  H4CellsAt W P q h p g u v s ∧
+  H4CellsAt W P q h p g u v (s + 1) ∧
+  q s = 15 ∧ h s = 14 ∧ p s = 9 ∧ g s = 9 ∧
+  GrowingCoupledNineAt W P q h p g s ∧ s < j ∧
+  carry q (s + 1) = 1 ∧ carry q (W - s) = 1 ∧
+  carry h (s + 1) = 1 ∧ carry h (P - (s + 1)) = 1 ∧
+  carry p (s + 1) = 0 ∧ carry p (P - (s + 1)) = 1
+
+def HighFifteenClusterData
+    (W P : Nat) (q h p g u v : Nat → Nat) (s j : Nat) : Prop :=
+  HighFifteenCellsData W P q h p g u v s j ∧
+  ((j = s + 1 ∧ GrowingCoupledLowExit W P q h p g (s + 1)) ∨
+    (s + 1 < j ∧ ReversedHNineAt W P q h p g u v (s + 1) ∧
+      (q (s + 1) = 8 ∨ q (s + 1) = 17) ∧
+      ClusterResolutionData W P q h p g u v (s + 1) j))
+
+def HighFifteenDepartureRestriction
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  ∀ count, 0 < count → i + 2 * count ≤ j →
+    HighDirectFlatWalk W P q h p g u v i j count →
+    q (i + 2 * count) = 15 →
+    HighFifteenClusterData W P q h p g u v (i + 2 * count) j
+
+
+private theorem high_fifteen_local
+    (W P : Nat) (q h p g u v : Nat → Nat) (s j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (positive : 0 < s) (room : j < W) (bounded : s ≤ j)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ t, s ≤ t → t < j → GrowingCoupledNineAt W P q h p g t)
+    (middle : HighDirectFlatUVMiddleAt W P q h p g u v (s - 1))
+    (fifteen : q s = 15) :
+    HighFifteenCellsData W P q h p g u v s j ∧
+      ((j = s + 1 ∧ GrowingCoupledLowExit W P q h p g (s + 1)) ∨
+        (s + 1 < j ∧ ReversedHNineAt W P q h p g u v (s + 1) ∧
+          (q (s + 1) = 8 ∨ q (s + 1) = 17))) := by
+  have keptMiddle := middle
+  rcases middle with
+    ⟨_ab, _bb, flat, _oldGrowing, _uMirror, _vMirror, _uOut, _vOut, alternatives⟩
+  rcases flat with ⟨_h9, _p9, band, hl, hb, pl, pb⟩
+  have adjacent : s - 1 + 1 = s := by omega
+  have hereRoom : s < W := by omega
+  rw [adjacent] at hl hb pl pb alternatives
+  have width := ctx.1
+  have aq := ctx.2.1
+  have qend := ctx.2.2.1
+  have qh := ctx.2.2.2.1
+  rcases ctx.2.2.2.2 with ⟨ah, ap, ag, hend, pend, gend, hp, pg, guard⟩
+  have phase :
+      (q (s - 1) = 8 ∧ carry q s = 0 ∧ carry q (W - (s - 1)) = 0) ∨
+      (q (s - 1) = 17 ∧ carry q s = 1 ∧ carry q (W - (s - 1)) = 1) := by
+    rcases alternatives with ⟨q8, _v, _u, _families, _ub, _vb, ql, qb⟩ |
+      ⟨q17, _v, _u, _a1, _u18, _ub, _vb, ql, qb⟩
+    · exact Or.inl ⟨q8, ql, qb⟩
+    · exact Or.inr ⟨q17, ql, qb⟩
+  have qc := actual_growing_cell W q s aq qend positive hereRoom
+  rw [qh s (by omega), fifteen] at qc
+  have hc := actual_ng_cell P h s ah hend (by omega)
+  rw [hp s (by omega), hl, hb] at hc
+  have pc := actual_ng_cell P p s ap pend (by omega)
+  rw [pg s (by omega), pl, pb] at pc
+  obtain ⟨h14, p9, g9, ql1, qb1, hl1, hb1, pl0, pb1⟩ :=
+    fifteen_departure_cells (q (s - 1)) (carry q s) (carry q (W - (s - 1)))
+      (h s) (p s) (g s) (carry q (s + 1)) (carry q (W - s))
+      (carry q (W - (s + 1)))
+      (carry h (s + 1)) (carry h (P - (s + 1)))
+      (carry p (s + 1)) (carry p (P - (s + 1))) phase qc hc pc
+  have currentStep := nine_band_step P g (s - 1) ag gend guard (by omega) band
+  rw [adjacent] at currentStep
+  have currentBand : NineBandAt P g s := by
+    rcases currentStep with nine | low
+    · exact nine
+    · have small := low.1
+      omega
+  have currentCoupled :=
+    nine_coupled_at P h p g s ctx.2.2.2.2 (by omega) currentBand
+  have currentGrowing :=
+    growing_nine_at W P q h p g s ctx positive hereRoom currentCoupled
+  have lowExit : g j ≤ 4 := exited.1.1.1
+  have interior : s < j := by
+    by_cases same : s = j
+    · rw [same] at g9
+      omega
+    · omega
+  have nextRoom : s + 1 < W := by omega
+  have hereCells := physical_cells W P q h p g u v s
+    ctx hu hv cu cv uv vq positive hereRoom
+  have nextCells := physical_cells W P q h p g u v (s + 1)
+    ctx hu hv cu cv uv vq (by omega) nextRoom
+  refine ⟨⟨keptMiddle, hereCells, nextCells, fifteen, h14, p9, g9,
+    currentGrowing, interior, ql1, qb1, hl1, hb1, pl0, pb1⟩, ?_⟩
+  have nextStep := nine_band_step P g s ag gend guard (by omega) currentBand
+  rcases nextStep with nextBand | nextLow
+  · have nextNine : g (s + 1) = 9 := nextBand.1
+    have nextInterior : s + 1 < j := by
+      by_cases same : s + 1 = j
+      · rw [same] at nextNine
+        omega
+      · omega
+    have nextCoupled :=
+      nine_coupled_at P h p g (s + 1) ctx.2.2.2.2 (by omega) nextBand
+    have nextGrowing :=
+      growing_nine_at W P q h p g (s + 1) ctx (by omega) nextRoom nextCoupled
+    have previous : s + 1 - 1 = s := by omega
+    have qc2 := actual_growing_cell W q (s + 1) aq qend (by omega) nextRoom
+    rw [qh (s + 1) (by omega), previous, fifteen, ql1, qb1] at qc2
+    have hc2 := actual_ng_cell P h (s + 1) ah hend (by omega)
+    rw [hp (s + 1) (by omega), hl1, hb1] at hc2
+    have pc2 := actual_ng_cell P p (s + 1) ap pend (by omega)
+    rw [pg (s + 1) (by omega), pl0, pb1, nextNine] at pc2
+    obtain ⟨hNext14, pNext9, hlAfter, hbAfter, plAfter, pbAfter, qCases⟩ :=
+      fifteen_nine_ports (q (s + 1)) (h (s + 1)) (p (s + 1))
+        (carry q (s + 1 + 1)) (carry q (W - (s + 1)))
+        (carry q (W - (s + 1 + 1)))
+        (carry h (s + 1 + 1)) (carry h (P - (s + 1 + 1)))
+        (carry p (s + 1 + 1)) (carry p (P - (s + 1 + 1))) qc2 hc2 pc2
+    have qValues : q (s + 1) = 8 ∨ q (s + 1) = 17 := by
+      rcases qCases with eight | seventeen
+      · exact Or.inl eight.1
+      · exact Or.inr seventeen.1
+    have reversed : ReversedHNineAt W P q h p g u v (s + 1) :=
+      ⟨Or.inr hNext14, pNext9, nextGrowing, hlAfter, hbAfter,
+        plAfter, pbAfter, nextCells.2.2.1, Or.inr qCases⟩
+    exact Or.inr ⟨nextInterior, reversed, qValues⟩
+  · have same : j = s + 1 := by
+      by_cases equal : j = s + 1
+      · exact equal
+      · have earlier : s + 1 < j := by omega
+        have beforeBand := before (s + 1) (by omega) earlier
+        have nine : g (s + 1) = 9 := beforeBand.1.1.1
+        have small := nextLow.1
+        omega
+    exact Or.inl ⟨same, by simpa only [same] using exited⟩
+
+
+theorem refine_high_exit_with_fifteen_cluster
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (room : j < W)
+    (data : HighDirectFlatExitData W P q h p g u v i j) :
+    HighDirectFlatExitData W P q h p g u v i j ∧
+      HighFifteenDepartureRestriction W P q h p g u v i j := by
+  have retained := data
+  rcases data with ⟨_start, exited, before, _selected⟩
+  refine ⟨retained, ?_⟩
+  intro count positive bounded walk fifteen
+  let s := i + 2 * count
+  have bound : s ≤ j := bounded
+  have spositive : 0 < s := by dsimp [s]; omega
+  have last := walk (count - 1) (by omega)
+  rcases last with
+    ⟨_lastStart, _lastExit, _lastBefore, _lastGap, _lastRoom,
+      middle, _middleReturn, _secondCells, _conditional, _branches⟩
+  have index : i + 2 * (count - 1) + 1 = s - 1 := by dsimp [s]; omega
+  rw [index] at middle
+  have fifteenAt : q s = 15 := fifteen
+  have narrowed : ∀ t, s ≤ t → t < j →
+      GrowingCoupledNineAt W P q h p g t := by
+    intro t lo hi
+    exact before t (by dsimp [s] at lo; omega) hi
+  obtain ⟨cells, outcome⟩ := high_fifteen_local W P q h p g u v s j
+    ctx hu hv cu cv uv vq spositive room bound exited narrowed middle fifteenAt
+  refine ⟨cells, ?_⟩
+  rcases outcome with immediate | ⟨strict, reversed, qValues⟩
+  · exact Or.inl immediate
+  · have nextBefore : ∀ t, s + 1 ≤ t → t < j →
+        GrowingCoupledNineAt W P q h p g t := by
+      intro t lo hi
+      exact narrowed t (by omega) hi
+    have resolution := cluster_to_classified_terminal W P q h p g u v (s + 1) j
+      ctx hu hv cu cv uv vq (by omega) room (Or.inl reversed) exited nextBefore
+    exact Or.inr ⟨strict, reversed, qValues, resolution⟩
+
+
+theorem high_ten_with_fifteen_cluster
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (limit : i ≤ j) (room : j < W)
+    (start : HighDirectFlatUVTenAt W P q h p g u v i)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ t, i ≤ t → t < j → GrowingCoupledNineAt W P q h p g t) :
+    (HighDirectFlatTwoStepData W P q h p g u v i j ∧
+      HighDirectFlatExitData W P q h p g u v i j) ∧
+    HighFifteenDepartureRestriction W P q h p g u v i j := by
+  have retained := high_ten_to_existing_exit W P q h p g u v i j
+    ctx hu hv cu cv uv vq limit room start exited before
+  have refined := refine_high_exit_with_fifteen_cluster W P q h p g u v i j
+    ctx hu hv cu cv uv vq room retained.2
+  exact ⟨retained, refined.2⟩
+
+theorem direct_flat_high_with_fifteen_cluster
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (limit : i ≤ j) (room : j < W)
+    (supplied : H4NineAt W P q h p g u v i 8 9 9 0 1 0 1)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ t, i ≤ t → t < j → GrowingCoupledNineAt W P q h p g t) :
+    (DirectFlatUVReturnData W P q h p g u v i j ∧
+      ((carry u (W - i) = 1 ∧ carry v (W - i) = 1) →
+        q (i + 1) = 10 →
+        HighDirectFlatTwoStepData W P q h p g u v (i + 1) j ∧
+          HighDirectFlatExitData W P q h p g u v (i + 1) j)) ∧
+    ((carry u (W - i) = 1 ∧ carry v (W - i) = 1) →
+      q (i + 1) = 10 →
+      HighFifteenDepartureRestriction W P q h p g u v (i + 1) j) := by
+  have retained := direct_flat_high_to_existing_exit W P q h p g u v i j
+    ctx hu hv cu cv uv vq limit room supplied exited before
+  refine ⟨retained, ?_⟩
+  intro high ten
+  have suppliedExit := retained.2 high ten
+  exact (refine_high_exit_with_fifteen_cluster W P q h p g u v (i + 1) j
+    ctx hu hv cu cv uv vq room suppliedExit.2).2
+
+end Direct196Nongrowth.TwoEntryDirectFlatHighFifteenCluster

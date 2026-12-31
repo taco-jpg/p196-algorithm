@@ -1,0 +1,376 @@
+import P196.Direct196Nongrowth.TwoEntryTenNineCoupledCefGate
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+One conditional refinement of the SAME R=(1,0), A_s=0 profile.
+The complete coupled C/E/F parent stays first, including every other R/A arm.
+Shared zero-output cells synchronize actual carries; zero continuations use
+the existing C/E/F rows. No later inlet is copied from an initial prefix.
+The all-zero chain retains both true F families and their unresolved outer cuts.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryTenNineZeroProfileCoupling
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenSeventeenAncestorPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenOuterPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenSixShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenFifteenLongPhase
+open Direct196Nongrowth.TwoEntryTenSeventeenPhaseTransport
+open Direct196Nongrowth.TwoEntryTenNineDepartureExit
+open Direct196Nongrowth.TwoEntryTenNineZeroCarryGate
+open Direct196Nongrowth.TwoEntryTenNineRIncomingGate
+open Direct196Nongrowth.TwoEntryTenNineAIncomingGate
+open Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts
+open Direct196Nongrowth.TwoEntryTenNineBIncomingGate
+open Direct196Nongrowth.TwoEntryTenEightSevenSecondAncestor
+open Direct196Nongrowth.TwoEntryTenEightSevenOuterAncestor
+open Direct196Nongrowth.TwoEntryTenNineCoupledCefGate
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+private theorem zero_output_remainders
+    (x y a b c d : Nat)
+    (first : c = (x + a) / 10) (second : d = (y + b) / 10)
+    (emission : 10 * (c + d) = x + y + a + b) :
+    x + a = 10 * c ∧ y + b = 10 * d := by
+  have firstFloor : 10 * c ≤ x + a := by omega
+  have secondFloor : 10 * d ≤ y + b := by omega
+  omega
+
+private theorem actual_a_window
+    (L W : Nat) (a r : Nat → Nat) (s : Nat)
+    (width : W = L + 1) (ha : Admissible L a) (endA : carry a L = 1)
+    (mapA : ∀ i, i < W → nextColumns a L i = r i)
+    (positive : 0 < s) (room : s + 1 < L) :
+    ActualAGrowingWindow L W a r s := by
+  have cb := carry_bounded a L ha.2.2.1
+  have previous := folded_carry_transition a L (s - 1) (by omega) ha.2.2.2.1
+  have previousIndex : s - 1 + 1 = s := by omega
+  have reflectedIndex : L - 1 - (s - 1) = L - s := by omega
+  rw [previousIndex, reflectedIndex] at previous
+  have current := actual_growing_cell L a s ha endA positive (by omega)
+  rw [mapA s (by omega)] at current
+  have following := actual_growing_cell L a (s + 1) ha endA (by omega) room
+  have followingPrevious : s + 1 - 1 = s := by omega
+  have followingNext : s + 1 + 1 = s + 2 := by omega
+  rw [followingPrevious, followingNext, mapA (s + 1) (by omega)] at following
+  rcases current with ⟨yb, lb, ob, outb, bb, ib, currentLow, currentBack, currentEmit⟩
+  rcases following with ⟨zb, _outb, _bb, nob, _ib, nib,
+    followingLow, followingBack, followingEmit⟩
+  refine ⟨positive, room, width, ha, endA, mapA, ?_⟩
+  exact ⟨ha.2.2.1 (s - 1) (by omega), yb, zb, cb (s - 1) (by omega),
+    lb, ob, outb, bb, ib, nob, nib, previous.1, previous.2,
+    currentLow, currentBack, followingLow, followingBack, currentEmit, followingEmit⟩
+
+private theorem cell_of_inverse
+    (x y l h lo bi : Nat) (old : NongrowingBInverse x y l h lo bi) :
+    Cell x y l h lo bi := by
+  rcases old with ⟨xb, lb, hb, lob, bib, low, back, emit, _parity, _cases⟩
+  exact ⟨xb, lb, hb, lob, bib, low, back, emit⟩
+
+private theorem two_zero_cells
+    (x y a b c d e f : Nat)
+    (first : Cell x 0 a b c d) (second : Cell y 0 c d e f) :
+    a ≤ 1 ∧ x = 9 * a ∧ y = 9 * a ∧
+      c = a ∧ e = a ∧ b = a ∧ d = a ∧ f = a := by
+  rcases first with ⟨_xb, ab, bb, cb, db, lowX, backX, emitX⟩
+  rcases second with ⟨_yb, _cb, _db, eb, fb, lowY, backY, emitY⟩
+  obtain ⟨zeroXLeft, zeroXRight⟩ :=
+    zero_output_remainders x x a d c b lowX backX (by omega)
+  obtain ⟨zeroYLeft, zeroYRight⟩ :=
+    zero_output_remainders y y c f e d lowY backY (by omega)
+  omega
+
+def ZeroPairTile (L : Nat) (x : Nat → Nat) (s : Nat) : Prop :=
+  carry x s ≤ 1 ∧ x s = 9 * carry x s ∧ x (s + 1) = 9 * carry x s ∧
+  carry x (s + 1) = carry x s ∧ carry x (s + 2) = carry x s ∧
+  carry x (L - s) = carry x s ∧
+  carry x (L - (s + 1)) = carry x s ∧
+  carry x (L - (s + 2)) = carry x s
+
+private theorem actual_zero_pair
+    (L : Nat) (x y : Nat → Nat) (s : Nat)
+    (admissible : Admissible L x) (terminal : carry x L = 0)
+    (mapped : ∀ t, t < L → nextColumns x L t = y t)
+    (room : s + 1 < L) (zeroNow : y s = 0) (zeroNext : y (s + 1) = 0) :
+    ZeroPairTile L x s := by
+  have first := actual_ng_cell L x s admissible terminal (by omega)
+  rw [mapped s (by omega), zeroNow] at first
+  have second := actual_ng_cell L x (s + 1) admissible terminal room
+  have adjacent : s + 1 + 1 = s + 2 := by omega
+  rw [mapped (s + 1) room, zeroNext, adjacent] at second
+  exact two_zero_cells _ _ _ _ _ _ _ _ first second
+
+private theorem actual_b_zero_pair
+    (L : Nat) (a b : Nat → Nat) (s : Nat)
+    (old : ActualBInverseWindow L a b s)
+    (zeroNow : a s = 0) (zeroNext : a (s + 1) = 0) :
+    ZeroPairTile L b s := by
+  have first := old.2.2.2.2.1
+  have second := old.2.2.2.2.2
+  rw [zeroNow] at first
+  rw [zeroNext] at second
+  exact two_zero_cells _ _ _ _ _ _ _ _
+    (cell_of_inverse _ _ _ _ _ _ first)
+    (cell_of_inverse _ _ _ _ _ _ second)
+
+def CarryPair (c e : Nat → Nat) (i : Nat) : Nat :=
+  carry c i + 2 * carry e i
+
+def ZeroProfileCefBalance
+    (L J : Nat) (c e f : Nat → Nat) (s kappa : Nat) : Prop :=
+  99 * kappa + 100 * CarryPair c e (s + 2) +
+      10 * CarryPair c e (L - s) +
+      99 * CarryPair c e (L - (s + 1)) +
+      400 * carry f (s + 2) +
+      40 * carry f (J - (s - 1)) + 396 * carry f (J - s) =
+    4 * f (s - 1) + 44 * f s + 40 * f (s + 1) +
+      4 * carry f s + 40 * carry f (J - (s + 1)) +
+      CarryPair c e s + 10 * CarryPair c e (L - (s + 2))
+
+private theorem reduced_zero_balance
+    (L J : Nat) (a b c e f : Nat → Nat) (s : Nat)
+    (old : CefCoupledBalance L J a b c e f s)
+    (zeroNow : a s = 0) (zeroNext : a (s + 1) = 0)
+    (tile : ZeroPairTile L b s) :
+    ZeroProfileCefBalance L J c e f s (carry b s) := by
+  rcases old with
+    ⟨_large, _room, _second, _outer, _u0, _u2, _v0, _v1, _v2,
+      _congruent, signature, _decodeB, _decodeC, _decodeE, balanced⟩
+  rcases tile with ⟨_bit, _now, _next, _out1, out2, back0, back1, back2⟩
+  rw [← signature] at balanced
+  unfold CarryTriple at balanced
+  rw [zeroNow, zeroNext, out2, back0, back1, back2] at balanced
+  unfold ZeroProfileCefBalance CarryPair
+  omega
+
+def GrowingZeroProfile
+    (x y z d l outer out back inner nextOut nextInner : Nat) : Prop :=
+  (x = 0 ∧ y = 0 ∧ z = 0 ∧ l = 0 ∧ outer = 0 ∧
+    out = 0 ∧ back = 0 ∧ inner = 0 ∧ nextOut = 0) ∨
+  (x = 9 ∧ z = 9 ∧ y + l = 10 ∧ d = l ∧ outer = 1 ∧
+    out = 1 ∧ back = 1 ∧ inner = l ∧ nextOut = 1 ∧ nextInner = l)
+
+private theorem growing_zero_window
+    (x y z d l outer out back inner nextOut nextInner : Nat)
+    (old : GrowingAWindow x y z d l outer out back inner nextOut nextInner 0 0) :
+    GrowingZeroProfile x y z d l outer out back inner nextOut nextInner := by
+  rcases old with
+    ⟨_xb, _yb, _zb, db, lb, ob, outb, bb, ib, nob, nib,
+      previousLow, previousBack, currentLow, currentBack,
+      followingLow, followingBack, currentEmit, followingEmit⟩
+  obtain ⟨zeroCurrent, zeroPrevious⟩ :=
+    zero_output_remainders y x l back out outer currentLow previousBack (by omega)
+  obtain ⟨zeroFollowing, zeroCurrentBack⟩ :=
+    zero_output_remainders z y out inner nextOut back followingLow currentBack (by omega)
+  have sameLow : l = inner := by omega
+  have sameHigh : out = back := by omega
+  by_cases low : out = 0
+  · exact Or.inl ⟨by omega, by omega, by omega, by omega, by omega,
+      low, by omega, by omega, by omega⟩
+  · exact Or.inr ⟨by omega, by omega, by omega, by omega, by omega,
+      by omega, by omega, by omega, by omega, by omega⟩
+
+def ZeroOneCefConsequences
+    (L J : Nat) (a b c e f : Nat → Nat) (s : Nat) : Prop :=
+  a (s + 1) = 0 ∧ ZeroPairTile L b s ∧
+  ZeroProfileCefBalance L J c e f s (carry b s) ∧
+  (carry b s = 0 → ZeroPairTile L c s) ∧
+  (carry b s = 0 → carry c s = 0 → ZeroPairTile L e s) ∧
+  (carry b s = 0 → carry c s = 0 → carry e s = 0 →
+    ActualAGrowingWindow J L f e s ∧
+      GrowingZeroProfile (f (s - 1)) (f s) (f (s + 1))
+        (carry f (s - 1)) (carry f s) (carry f (J - (s - 1)))
+        (carry f (s + 1)) (carry f (J - s)) (carry f (J - (s + 1)))
+        (carry f (s + 2)) (carry f (J - (s + 2))))
+
+def NineZeroCefProfileData
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) (s : Nat) : Prop :=
+  NineZeroCefIncomingData L W P J a r u v q h p g b c e f s ∧
+  (r s = 1 → r (s + 1) = 0 → a s = 0 →
+    ZeroOneCefConsequences L J a b c e f s)
+
+theorem nine_zero_one_profile
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) (s : Nat)
+    (old : NineZeroCefIncomingData L W P J a r u v q h p g b c e f s) :
+    NineZeroCefProfileData L W P J a r u v q h p g b c e f s := by
+  refine ⟨old, ?_⟩
+  intro one zero aZero
+  have aNext : a (s + 1) = 0 := by
+    rcases old.1.1.2.2 with first | second | third
+    · rcases first.2.2 with low | nine | ten
+      · exact low.2.2.1
+      · have nonzero := nine.1
+        omega
+      · have nonzero := ten.1
+        omega
+    · have nextNine := second.2.1
+      omega
+    · have currentZero := third.1
+      omega
+  have bTile := actual_b_zero_pair L a b s old.1.2 aZero aNext
+  have reduced := reduced_zero_balance L J a b c e f s old.2.2 aZero aNext bTile
+  rcases old.2.2 with
+    ⟨large, room, second, outer, _u0, _u2, _v0, _v1, _v2,
+      _congruent, _signature, _decodeB, _decodeC, _decodeE, _balanced⟩
+  rcases second with ⟨ac, endC, mapC, _c0, _c1, _c2, _c3⟩
+  rcases outer with
+    ⟨widthJ, ae, endE, mapE, _e0, _e1, _e2, _e3,
+      af, endF, mapF, _f0, _f1, _f2, _f3⟩
+  have cTile : carry b s = 0 → ZeroPairTile L c s := by
+    intro bZero
+    have bNow : b s = 0 := by have value := bTile.2.1; omega
+    have bNext : b (s + 1) = 0 := by have value := bTile.2.2.1; omega
+    exact actual_zero_pair L c b s ac endC mapC (by omega) bNow bNext
+  have eTile : carry b s = 0 → carry c s = 0 → ZeroPairTile L e s := by
+    intro bZero cZero
+    have currentTile := cTile bZero
+    have cNow : c s = 0 := by have value := currentTile.2.1; omega
+    have cNext : c (s + 1) = 0 := by have value := currentTile.2.2.1; omega
+    exact actual_zero_pair L e c s ae endE mapE (by omega) cNow cNext
+  have fProfile : carry b s = 0 → carry c s = 0 → carry e s = 0 →
+      ActualAGrowingWindow J L f e s ∧
+        GrowingZeroProfile (f (s - 1)) (f s) (f (s + 1))
+          (carry f (s - 1)) (carry f s) (carry f (J - (s - 1)))
+          (carry f (s + 1)) (carry f (J - s)) (carry f (J - (s + 1)))
+          (carry f (s + 2)) (carry f (J - (s + 2))) := by
+    intro bZero cZero eZero
+    have currentTile := eTile bZero cZero
+    have eNow : e s = 0 := by have value := currentTile.2.1; omega
+    have eNext : e (s + 1) = 0 := by have value := currentTile.2.2.1; omega
+    have actual := actual_a_window J L f e s (by omega) af endF mapF (by omega) room
+    have window := actual.2.2.2.2.2.2
+    rw [eNow, eNext] at window
+    exact ⟨actual, growing_zero_window _ _ _ _ _ _ _ _ _ _ _ window⟩
+  exact ⟨aNext, bTile, reduced, cTile, eTile, fProfile⟩
+
+def NineZeroCefProfileRestriction
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) (i j : Nat) : Prop :=
+  ∀ count, 0 < count → i + 2 * count ≤ j →
+    TenPhaseWalk W P q h p g u v i count →
+    q (i + 2 * count) = 9 →
+    j = i + 2 * count + 1 ∧
+      NineZeroCefProfileData L W P J a r u v q h p g b c e f (i + 2 * count)
+
+private theorem refine_supplied_nine_zero_profile
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) (i j : Nat)
+    (old : NineZeroCefRestriction L W P J a r u v q h p g b c e f i j) :
+    NineZeroCefProfileRestriction L W P J a r u v q h p g b c e f i j := by
+  intro count positive bounded walk nine
+  obtain ⟨sameExit, gate⟩ := old count positive bounded walk nine
+  exact ⟨sameExit, nine_zero_one_profile
+    L W P J a r u v q h p g b c e f (i + 2 * count) gate⟩
+
+def SeventeenFifteenNineCefProfileData
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) : Prop :=
+  SeventeenFifteenNineCefData L W P J a r u v q h p g b c e f ∧
+  ∀ k, 6 ≤ k →
+    GrowingCoupledLowExit W P q h p g (3 + k) →
+    (∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) →
+    q 7 = 10 →
+    NineZeroCefProfileRestriction L W P J a r u v q h p g b c e f 7 (3 + k)
+
+theorem seventeen_fifteen_nine_cef_profile_gate
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : EightSeventeenOlderData L W P J a r u v q h p g b c e f) :
+    ((((((((((EightSeventeenOlderData L W P J a r u v q h p g b c e f ∧
+      (q 6 = 8 → SeventeenEightExitData W P u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 6 →
+      SeventeenSixExitData L W P J a r u v q h p g b c e f)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenLongData L W P a r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenPhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNinePhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineZeroGateData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineRData W P r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineAData L W P a r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineBData L W P a r u v q h p g b)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineCefData L W P J a r u v q h p g b c e f)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineCefProfileData L W P J a r u v q h p g b c e f) := by
+  have retained := seventeen_fifteen_nine_cef_gate
+    L W P J a r u v q h p g b c e f old
+  refine ⟨retained, ?_⟩
+  intro seventeen fifteen
+  have allCefGates := retained.2 seventeen fifteen
+  refine ⟨allCefGates, ?_⟩
+  intro k hk exited before ten
+  have supplied := allCefGates.2 k hk exited before ten
+  exact refine_supplied_nine_zero_profile L W P J a r u v q h p g b c e f
+    7 (3 + k) supplied
+
+#print axioms ZeroPairTile
+#print axioms CarryPair
+#print axioms ZeroProfileCefBalance
+#print axioms GrowingZeroProfile
+#print axioms ZeroOneCefConsequences
+#print axioms NineZeroCefProfileData
+#print axioms nine_zero_one_profile
+#print axioms NineZeroCefProfileRestriction
+#print axioms SeventeenFifteenNineCefProfileData
+#print axioms seventeen_fifteen_nine_cef_profile_gate
+
+end Direct196Nongrowth.TwoEntryTenNineZeroProfileCoupling
