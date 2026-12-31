@@ -1,0 +1,269 @@
+{
+  "schema": "c437-azero-seventh-source-fresh-author47-complete-v1",
+  "status": "AUTHOR_CONSISTENCY_PASS_SOURCE_ONLY",
+  "api": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c437-AZeroSeventhSource-two-modules-complete-source-api.json",
+    "blob": "aabeaadc39af6e419dd3e39bc1f49e3cef500a7f",
+    "bytes": 1622118,
+    "sha256": "d65162b5ee2afab84f119aa1b05f5b71f52994a7d2d50cf52fd20fc1f14917e5"
+  },
+  "parent_api": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c436-AZeroRepeatedSeventh-two-modules-complete-source-api.json",
+    "blob": "972756e57e7a112a8612932485bd04cd0b5b4d01",
+    "bytes": 1415775,
+    "sha256": "ceebf5f4af9b8863f6bfa705017e37f31ff0c8075ba86471a400db701ff75bfc"
+  },
+  "checker_code": "function (a,parent,U,D,S,P) {\n  const checks=[];\n  const check=(name,pass,details=null)=>checks.push({name,pass:!!pass,details});\n  check(\"selected source-only status\",a.status===\"SOURCE_ONLY_NOT_RUN\"&&a.limits.native===\"NOT_RUN\");\n  check(\"two modules and five explicit endpoints\",a.modules.length===2&&a.endpoints.length===5&&a.endpoints.reduce((n,e)=>n+e.full_explicit,0)===37);\n  check(\"four complete predicate audits\",a.predicates.length===4);\n  check(\"no new scalar proof declaration\",a.new_private.length===0&&a.modules.every(m=>!a.inputs[m.input].raw.includes(\"private theorem\")));\n  const oldKeys=Object.keys(parent.inputs);\n  check(\"complete parent input key prefix\",U.eq(Object.keys(a.inputs).slice(0,oldKeys.length),oldKeys));\n  check(\"all parent input records literal\",oldKeys.every(k=>U.eq(a.inputs[k],parent.inputs[k])));\n  check(\"all parent owner records literal\",U.eq(a.owners.slice(0,parent.owners.length),parent.owners));\n  check(\"whole parent owner conservation record\",U.eq(a.conservation.parent_owners,parent.owners));\n  for(const key of Object.keys(a.inputs).slice(oldKeys.length)){\n    const v=a.inputs[key];\n    check(\"new input identity \"+key,U.git(v.raw)===v.pin.blob&&U.bytes(v.raw)===v.pin.bytes&&U.sha256(v.raw)===v.pin.sha256);\n  }\n  for(const o of a.owners.slice(parent.owners.length)){\n    const raw=a.inputs[o.input].raw,d=D(raw,o.declaration);\n    check(\"new complete owner \"+o.qualified_name,d.offset===o.span.offset&&d.raw===o.complete_declaration&&d.raw.length===o.span.length&&U.bytes(d.raw)===o.span.bytes&&U.sha256(d.raw)===o.span.sha256&&S(raw,d.offset)===o.namespace&&U.eq(o.source,a.inputs[o.input].pin)&&U.eq(P(d.raw),o.argument_names));\n  }\n  for(const e of a.endpoints){\n    const raw=a.inputs[e.input].raw,d=D(raw,e.declaration),args=P(d.raw),head=d.raw.slice(0,d.raw.indexOf(\" :=\"));\n    const exact=\"example\"+head.slice((\"theorem \"+e.declaration).length)+\" :=\\n  \"+e.declaration+\" \"+args.join(\" \");\n    const audit=a.inputs[e.audit_input].raw;\n    check(\"full theorem and typed audit \"+e.qualified_name,d.raw===e.complete_declaration&&S(raw,d.offset)===e.namespace&&args.length===e.full_explicit&&U.eq(args,e.argument_names)&&audit.includes(exact)&&audit.includes(\"#print axioms \"+e.qualified_name));\n  }\n  for(const p of a.predicates){\n    const raw=a.inputs[p.input].raw,d=D(raw,p.declaration),args=P(d.raw),head=d.raw.slice(0,d.raw.indexOf(\" :=\"));\n    const exact=\"example\"+head.slice((\"def \"+p.declaration).length)+\" :=\\n  \"+p.declaration+\" \"+args.join(\" \");\n    check(\"whole Prop predicate audit \"+p.qualified_name,d.raw===p.complete_declaration&&head.trim().endsWith(\": Prop\")&&args.length===p.full_explicit&&U.eq(args,p.argument_names)&&a.inputs[p.audit_input].raw.includes(exact));\n  }\n  for(const i of a.conservation.carrier_inverses){\n    let forward=i.old_complete;for(const [x,y]of i.replacements)forward=forward.replace(x,y);\n    let backward=i.new_complete;for(const [x,y]of [...i.replacements].reverse())backward=backward.replace(y,x);\n    check(\"whole carrier inverse \"+i.new_declaration,forward===i.new_complete&&backward===i.old_complete&&D(a.inputs.seventh_upper.raw,i.new_declaration).raw===i.new_complete&&U.sha256(i.old_complete)===i.old_sha256&&U.sha256(i.new_complete)===i.new_sha256);\n  }\n  for(const m of a.modules){\n    check(\"exact imports \"+m.module,U.eq([...a.inputs[m.input].raw.matchAll(/^import (.+)$/gm)].map(x=>x[1]),m.imports)&&a.direct_dependency_graph.new_modules.some(g=>g.module===m.module&&U.eq(g.imports,m.imports)));\n    check(\"selected no-proof-bypass source \"+m.module,!/\\b(sorry|admit|native_decide)\\b|^axiom\\s|set_option\\s+(maxRecDepth|maxHeartbeats)/m.test(a.inputs[m.input].raw));\n  }\n  for(const m of a.macro_ownership){\n    const raw=a.inputs.seventh_source.raw;\n    check(\"private owner identity \"+m.macro,raw.includes('macro \"'+m.macro+'[')&&raw.includes(\"let owner := \"+String.fromCharCode(96)+m.module)&&raw.includes(\"let scope := \"+String.fromCharCode(96)+m.namespace)&&m.calls.every(n=>a.owners.some(o=>o.module===m.module&&o.namespace===m.namespace&&o.declaration===n)&&raw.includes(m.macro+\"[\"+n+\"]\")));\n  }\n  const upper=a.inputs.seventh_upper.raw,generic=a.inputs.seventh_source.raw;\n  check(\"SAME Q extracted from retained future\",generic.includes(\"obtain ⟨q,LQ,qGrowing,_outer,_hFar,hLow,pLow,_profile⟩ := eleven.1\")&&generic.includes(\"refine ⟨retained,q,LQ,qPorts,?_⟩\"));\n  check(\"Q sixth port restriction retained\",generic.includes(\"FiveNineElevenThirteenEightElevenPortsData (((((t-1)-1)-1)-1)-1) LP p q LQ\")&&generic.includes(\"have qChoice := qPorts.2 pFive\"));\n  check(\"no new predecessor call in the two sources\",!/\\bactual_[A-Za-z0-9_]+/.test(generic+upper));\n  check(\"exact incoming carrier projection\",upper.includes(\"earlier.1.1.1.1\")&&upper.includes(\"simpa only [zeroA,oneF] using oldIncoming\"));\n  check(\"unchanged original full6 arguments\",U.eq(a.endpoints.at(-1).argument_names,[\"t\",\"L\",\"K\",\"d\",\"w\",\"data\"])&&a.endpoints.at(-1).complete_declaration.includes(\"(data : HighOneThreeNineOlderSixthData t L K d w)\"));\n  check(\"no runtime selection or union claim\",a.direct_dependency_graph.native_target_selection.length===0&&a.direct_dependency_graph.complete_runtime_union===\"NOT_ASSEMBLED_OR_VALIDATED\");\n  return {status:checks.every(c=>c.pass)?\"PASS\":\"FAIL\",total:checks.length,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass).length,checks,scope:\"Fresh author source/API consistency only; no Lean, native, accepted proof, old author or reviewer execution.\"};\n}",
+  "utilities": {
+    "integrity_code": "(() => {\n  function bytes(s){let n=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);n+=c<128?1:c<2048?2:c<65536?3:4;i+=c>65535?2:1;}return n;}\n  function put(s,a){let j=0;for(let i=0;i<s.length;){const c=s.codePointAt(i);i+=c>65535?2:1;if(c<128)a[j++]=c;else if(c<2048){a[j++]=192|(c>>6);a[j++]=128|(c&63);}else if(c<65536){a[j++]=224|(c>>12);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}else{a[j++]=240|(c>>18);a[j++]=128|((c>>12)&63);a[j++]=128|((c>>6)&63);a[j++]=128|(c&63);}}return a;}\n  function utf8(s){return put(s,new Uint8Array(bytes(s)));}\n  function padded(s){const n=bytes(s),a=put(s,new Uint8Array(Math.ceil((n+9)/64)*64));a[n]=128;const hi=Math.floor(n/536870912),lo=(n*8)>>>0;let j=a.length-8;for(let k=24;k>=0;k-=8)a[j++]=(hi>>>k)&255;for(let k=24;k>=0;k-=8)a[j++]=(lo>>>k)&255;return a;}\n  const K=[],H0=[];for(let p=2;K.length<64;p++){let prime=true;for(let d=2;d*d<=p;d++)if(p%d===0){prime=false;break;}if(prime){if(H0.length<8)H0.push((Math.sqrt(p)%1*4294967296)|0);K.push((Math.cbrt(p)%1*4294967296)|0);}}\n  const hex=h=>Array.from(h,x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n  const rr=(x,n)=>(x>>>n)|(x<<(32-n));\n  function sha256(s){const a=padded(s),H=new Int32Array(H0),w=new Int32Array(64);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0;}let [b,c,d,e,f,g,h,j]=H;for(let i=0;i<64;i++){const t1=(j+(rr(f,6)^rr(f,11)^rr(f,25))+((f&g)^(~f&h))+K[i]+w[i])|0,t2=((rr(b,2)^rr(b,13)^rr(b,22))+((b&c)^(b&d)^(c&d)))|0;j=h;h=g;g=f;f=(e+t1)|0;e=d;d=c;c=b;b=(t1+t2)|0;}const v=[b,c,d,e,f,g,h,j];for(let i=0;i<8;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const rol=(x,n)=>(x<<n)|(x>>>(32-n));\n  function sha1(s){const a=padded(s),H=new Int32Array([0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]),w=new Int32Array(80);for(let o=0;o<a.length;o+=64){for(let i=0;i<16;i++)w[i]=(a[o+4*i]<<24)|(a[o+4*i+1]<<16)|(a[o+4*i+2]<<8)|a[o+4*i+3];for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let [b,c,d,e,f]=H;for(let i=0;i<80;i++){let F,K;if(i<20){F=(c&d)|(~c&e);K=0x5a827999;}else if(i<40){F=c^d^e;K=0x6ed9eba1;}else if(i<60){F=(c&d)|(c&e)|(d&e);K=0x8f1bbcdc;}else{F=c^d^e;K=0xca62c1d6;}const t=(rol(b,5)+F+f+K+w[i])|0;f=e;e=d;d=rol(c,30);c=b;b=t;}const v=[b,c,d,e,f];for(let i=0;i<5;i++)H[i]=(H[i]+v[i])|0;}return hex(H);}\n  const norm=x=>Array.isArray(x)?x.map(norm):(x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x);\n  return {utf8,bytes,sha256,sha1,git:s=>sha1(\"blob \"+bytes(s)+\"\\0\"+s),canonical:x=>JSON.stringify(x,null,2)+\"\\n\",eq:(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b))};\n})()",
+    "declaration_extractor": "function(raw,name){const esc=name.replace(/[.*+?^${}()|[\\]\\\\]/g,\"\\\\$&\");const re=new RegExp(\"^(?:(?:private|protected|noncomputable)\\\\s+)*(?:theorem|lemma|def|abbrev|inductive|structure)\\\\s+\"+esc+\"(?=\\\\s|\\\\(|\\\\{|:)\",\"m\");const m=re.exec(raw);if(!m)throw Error(\"declaration \"+name);const tail=raw.slice(m.index+m[0].length);const next=/^(?:(?:(?:private|protected|noncomputable)\\s+)*(?:theorem|lemma|def|abbrev|inductive|structure)\\s|namespace\\s|end(?:\\s|$)|macro\\s|syntax\\s|#(?:check|print)\\s)/m.exec(tail);let end=next?m.index+m[0].length+next.index:raw.length;let out=raw.slice(m.index,end);out=out.replace(/\\n\\s*\\/[-!][\\s\\S]*?\\*\\/\\s*$/,\"\\n\");return{offset:m.index,raw:out};}",
+    "namespace_extractor": "function(raw,pos){let out=\"\",mode=\"code\",depth=0;for(let i=0;i<Math.min(pos,raw.length);i++){let c=raw[i],n=raw[i+1];if(mode===\"line\"){if(c===\"\\n\"){mode=\"code\";out+=\"\\n\";}else out+=\" \";continue;}if(mode===\"block\"){if(c===\"/\"&&n===\"-\"){depth++;out+=\"  \";i++;}else if(c===\"-\"&&n===\"/\"){depth--;out+=\"  \";i++;if(!depth)mode=\"code\";}else out+=c===\"\\n\"?\"\\n\":\" \";continue;}if(mode===\"string\"){if(c===\"\\\\\"){out+=\"  \";i++;}else if(c==='\"'){mode=\"code\";out+=\" \";}else out+=c===\"\\n\"?\"\\n\":\" \";continue;}if(c===\"-\"&&n===\"-\"){mode=\"line\";out+=\"  \";i++;}else if(c===\"/\"&&n===\"-\"){mode=\"block\";depth=1;out+=\"  \";i++;}else if(c==='\"'){mode=\"string\";out+=\" \";}else out+=c;}const stack=[];for(const l of out.split(\"\\n\")){let m=/^(namespace|section)(?:\\s+([^\\s]+))?\\s*$/.exec(l.trim());if(m){stack.push({kind:m[1],name:m[2]||\"\"});continue;}if(/^end(?:\\s+[^\\s]+)?\\s*$/.test(l.trim()))stack.pop();}return stack.filter(x=>x.kind===\"namespace\").map(x=>x.name).join(\".\");}",
+    "explicit_argument_extractor": "function(raw){const first=raw.match(/^(?:(?:private|protected|noncomputable)\\s+)*(?:theorem|lemma|def|abbrev|inductive|structure)\\s+[^\\s(]+/);if(!first)throw Error(\"header\");let i=first[0].length,depth=0,start=-1;const names=[];for(;i<raw.length;i++){const c=raw[i];if(c===\":\"&&depth===0)break;if(c===\"(\"){if(depth===0)start=i+1;depth++;}else if(c===\")\"){depth--;if(depth===0){const body=raw.slice(start,i),colon=body.indexOf(\":\");if(colon>=0)names.push(...body.slice(0,colon).trim().split(/\\s+/).filter(Boolean));}}}return names;}"
+  },
+  "result": {
+    "status": "PASS",
+    "total": 47,
+    "passed": 47,
+    "failed": 0,
+    "checks": [
+      {
+        "name": "selected source-only status",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "two modules and five explicit endpoints",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "four complete predicate audits",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "no new scalar proof declaration",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "complete parent input key prefix",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "all parent input records literal",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "all parent owner records literal",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "whole parent owner conservation record",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new input identity seventh_source",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new input identity seventh_source_audit",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new input identity seventh_upper",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new input identity seventh_upper_audit",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new complete owner Direct196Nongrowth.COneNineAZeroEightElevenPorts.FiveNineElevenThirteenEightElevenPortsData",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new complete owner Direct196Nongrowth.COneNineAZeroEightElevenPorts.supplied_five_nine_eleven_thirteen_eight_eleven_ports",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new complete owner Direct196Nongrowth.COneNineAZeroEightElevenPorts.eleven_two_ports",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new complete owner Direct196Nongrowth.COneNineElevenSevenEightEarlier.eighteen_one_zero",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new complete owner Direct196Nongrowth.COneNineThirteenSeventeenNineHistory.nine_low_one_high_zero",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new complete owner Direct196Nongrowth.COneNineHighThreeNineAZeroRepeatedSeventh.RepeatedFutureSelection",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new complete owner Direct196Nongrowth.COneNineHighThreeNineAZeroRepeatedSeventh.SevenElevenTenTenEightAZeroRepeatedSeventhData",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new complete owner Direct196Nongrowth.COneNineHighThreeNineAZeroRepeatedSeventh.HighOneThreeNineAZeroRepeatedSeventhData",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "new complete owner Direct196Nongrowth.COneNineHighThreeNineAZeroRepeatedSeventh.supplied_high_one_three_nine_sixth_a_zero_repeated_seventh",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "full theorem and typed audit Direct196Nongrowth.COneNineAZeroSeventhSourcePorts.supplied_seventh_source_ports",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "full theorem and typed audit Direct196Nongrowth.COneNineHighThreeNineAZeroSeventhSource.supplied_zero_a_selection_seventh_source",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "full theorem and typed audit Direct196Nongrowth.COneNineHighThreeNineAZeroSeventhSource.supplied_seven_eleven_ten_ten_eight_a_zero_seventh_source",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "full theorem and typed audit Direct196Nongrowth.COneNineHighThreeNineAZeroSeventhSource.supplied_high_one_three_nine_a_zero_seventh_source",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "full theorem and typed audit Direct196Nongrowth.COneNineHighThreeNineAZeroSeventhSource.supplied_high_one_three_nine_sixth_a_zero_seventh_source",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "whole Prop predicate audit Direct196Nongrowth.COneNineAZeroSeventhSourcePorts.SeventhSourceWitness",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "whole Prop predicate audit Direct196Nongrowth.COneNineHighThreeNineAZeroSeventhSource.SeventhSourceFutureSelection",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "whole Prop predicate audit Direct196Nongrowth.COneNineHighThreeNineAZeroSeventhSource.SevenElevenTenTenEightAZeroSeventhSourceData",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "whole Prop predicate audit Direct196Nongrowth.COneNineHighThreeNineAZeroSeventhSource.HighOneThreeNineAZeroSeventhSourceData",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "whole carrier inverse SeventhSourceFutureSelection",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "whole carrier inverse SevenElevenTenTenEightAZeroSeventhSourceData",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "whole carrier inverse HighOneThreeNineAZeroSeventhSourceData",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "exact imports P196.Direct196Nongrowth.COneNineAZeroSeventhSourcePorts",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "selected no-proof-bypass source P196.Direct196Nongrowth.COneNineAZeroSeventhSourcePorts",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "exact imports P196.Direct196Nongrowth.COneNineHighThreeNineAZeroSeventhSource",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "selected no-proof-bypass source P196.Direct196Nongrowth.COneNineHighThreeNineAZeroSeventhSource",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "private owner identity seventhSourceCells",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "private owner identity seventhSourceEleven",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "private owner identity seventhSourceEarlier",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "private owner identity seventhSourceNine",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "SAME Q extracted from retained future",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "Q sixth port restriction retained",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "no new predecessor call in the two sources",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "exact incoming carrier projection",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "unchanged original full6 arguments",
+        "pass": true,
+        "details": null
+      },
+      {
+        "name": "no runtime selection or union claim",
+        "pass": true,
+        "details": null
+      }
+    ],
+    "scope": "Fresh author source/API consistency only; no Lean, native, accepted proof, old author or reviewer execution."
+  },
+  "scope": "All inputs are complete ordinary source/audit/API records. These new metadata checks are not an independent mathematical review or Lean acceptance. No prior program was rerun.",
+  "native": "NOT_RUN"
+}

@@ -1,0 +1,121 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+import P196.Actual196BSecondNongrowingRootOneLowFifthZeroBranch
+
+/-! SOURCE_ONLY_NOT_RUN.
+The retained first-zero N0 branch reaches [5,14,2+5*B]. Its incoming
+edge cannot grow: the existing five-fourteen scalar forces source second18,
+so the third growing output is at least8. Reuse that original proof unchanged.
+The nongrowing source prefix and all ordinary/reflected ports are retained.
+No whole N0 exclusion or infinite-history conclusion is claimed. -/
+set_option autoImplicit false
+set_option Elab.async false
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+namespace Direct196Nongrowth.COneNineFiveFourteenSmallThirdIncoming
+
+macro "smallThirdCell[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+macro "smallThirdCommon[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  let scope := `Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+macro "smallThirdOriginal[" n:ident "]" : term => do
+  let owner := `P196.Actual196BSecondNongrowingRootOneLowFifthZeroBranch
+  let scope := `Actual196BSecondNongrowingRootOneLowFifthZeroBranch
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+theorem supplied_five_fourteen_small_third_nongrowing
+    (q r : Nat → Nat) (K L B : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 4≤K) (bBit : B<2)
+    (front : wordPrefix r 3=[5,14,2+5*B]) :
+    carry q K=0 := by
+  have bits := carry_bounded q K ad.2.2.1
+  have r0 : r 0=5 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=14 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : r 2=2+5*B := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  by_contra nonzero
+  have mode : carry q K=1 := by
+    have lastBit := bits K (Nat.le_refl K)
+    omega
+  have head := smallThirdCommon[growing_head] q r K L 5 ad edge fit
+    mode r0 (by decide) (by decide)
+  have q0 : q 0=14 := head
+  have lowOne : carry q 1=1 := by
+    change (q 0+carry q 0)/10=1
+    rw [q0]
+    rfl
+  have farOneBit : carry q (K-1)<2 :=
+    Nat.lt_succ_of_le (bits (K-1) (Nat.sub_le K 1))
+  have farTwoBit : carry q (K-2)<2 :=
+    Nat.lt_succ_of_le (bits (K-2) (Nat.sub_le K 2))
+  have boundOne : q 1<19 :=
+    Nat.lt_succ_of_le (ad.2.2.1 1 (by omega))
+  have firstOut := smallThirdCell[g_cell] q r K L 1 ad edge
+    (by decide) (by omega) mode
+  rw [r1,q0,lowOne] at firstOut
+  have firstReverse : SevenColumn.carry (q 1) (carry q (K-2))=
+      carry q (K-1) := by
+    change (q 1+carry q (K-2))/10=carry q (K-1)
+    exact (smallThirdCell[reflected_cell] q K 1 ad (by omega)).symm
+  have first := smallThirdOriginal[five_fourteen_growing_first]
+    (q 1) (carry q (K-1)) (carry q (K-2))
+    boundOne farOneBit farTwoBit firstOut firstReverse
+  have q1 : q 1=18 := first.1
+  have lowTwo : carry q 2=1 := by
+    change (q 1+carry q 1)/10=1
+    rw [lowOne]
+    exact first.2.2
+  have secondOut := smallThirdCell[g_cell] q r K L 2 ad edge
+    (by decide) (by omega) mode
+  change r 2=(q 2+carry q 2)%10+(q 1+carry q (K-2))%10 at secondOut
+  rw [r2,q1,lowTwo] at secondOut
+  omega
+
+def SmallThirdFlatPrefix (q : Nat → Nat) (K B : Nat) : Prop :=
+  wordPrefix q 3=[2,17,3*B] ∧
+  carry q 1=0 ∧ carry q 2=1 ∧ carry q 3=0 ∧
+  carry q (K-1)=1 ∧ carry q (K-2)=0 ∧ carry q (K-3)=1-B
+
+theorem supplied_five_fourteen_small_third_flat_prefix
+    (q r : Nat → Nat) (K L B : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 4≤K) (bBit : B<2)
+    (front : wordPrefix r 3=[5,14,2+5*B]) :
+    carry q K=0 ∧ SmallThirdFlatPrefix q K B := by
+  have mode := supplied_five_fourteen_small_third_nongrowing
+    q r K L B ad edge fit bBit front
+  have r0 : r 0=5 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=14 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : r 2=2+5*B := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have lowZero : carry q 0=0 := rfl
+  have farZero : carry q (K-0)=0 := by simpa only [Nat.sub_zero] using mode
+  have first := smallThirdCommon[ng_at] q r K L 0 5 0 0 ad edge
+    (by omega) mode r0 lowZero farZero (by decide) (by decide) (by decide)
+  have q0 : q 0=2 := first.1
+  have lowOne : carry q 1=0 := first.2.2
+  have farOne : carry q (K-1)=1 := first.2.1
+  have second := smallThirdCommon[ng_at] q r K L 1 14 0 1 ad edge
+    (by omega) mode r1 lowOne farOne (by decide) (by decide) (by decide)
+  have q1 : q 1=17 := second.1
+  have lowTwo : carry q 2=1 := second.2.2
+  have farTwo : carry q (K-2)=0 := second.2.1
+  have third := smallThirdCommon[ng_at] q r K L 2 (2+5*B) 1 0 ad edge
+    (by omega) mode r2 lowTwo farTwo (by omega) (by omega) (by omega)
+  have q2 : q 2=3*B := by
+    have selected := third.1
+    omega
+  have lowThree : carry q 3=0 := third.2.2
+  have farThree : carry q (K-3)=1-B := by
+    have selected := third.2.1
+    omega
+  refine ⟨mode,?_,lowOne,lowTwo,lowThree,farOne,farTwo,farThree⟩
+  change [q 0,q 1,q 2]=_
+  rw [q0,q1,q2]
+
+end Direct196Nongrowth.COneNineFiveFourteenSmallThirdIncoming
