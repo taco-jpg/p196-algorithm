@@ -1,0 +1,273 @@
+import P196.Direct196Nongrowth.TwoEntryTenIncomingCore
+
+/-! SOURCE_ONLY_UNCOMPILED. The same growing a-to-r columns2--5
+are joined to the retained r-to-u cuts. Both original q4 arms survive.
+The b=1 arm gains r5<=11 and u5<=3; no actual occurrence is asserted. -/
+namespace Direct196Nongrowth.TwoEntryTenGrowingJoinCore
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryTenIncomingCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def GrowingTenJoin (L b : Nat) (a r u : Nat → Nat) : Prop :=
+  7 ≤ L ∧
+  ((a 2 = 0 ∧ carry a 3 = 0 ∧ carry a (L - 2) = 0 ∧
+      ((a 3 = 3 ∧ carry a 4 = 0 ∧ carry a (L - 3) = 0) ∨
+       (a 3 = 12 ∧ carry a 4 = 1 ∧ carry a (L - 3) = 1))) ∨
+    (a 2 = 9 ∧ carry a 3 = 1 ∧ carry a (L - 2) = 1 ∧
+      a 3 = 12 ∧ carry a 4 = 1 ∧ carry a (L - 3) = 1)) ∧
+  carry a 5 = carry a (L - 4) ∧
+  a 4 = b + 9 * carry a 5 ∧
+  r 5 + 10 * carry a 6 = a 5 + b + carry a (L - 5) ∧
+  carry a (L - 5) = (a 5 + carry a (L - 6)) / 10 ∧
+  ((b = 0 ∧
+      ((a 4 = 0 ∧ carry a 5 = 0 ∧ carry a (L - 4) = 0 ∧
+          a 5 = r 5 ∧ carry a 6 = 0 ∧ carry a (L - 5) = 0) ∨
+       (a 5 = r 5 + 9 ∧ carry a 6 = 1 ∧ carry a (L - 5) = 1))) ∨
+    (b = 1 ∧ r 5 ≤ 11 ∧ u 5 ≤ 3 ∧
+      ((a 4 = 1 ∧ carry a 5 = 0 ∧ carry a (L - 4) = 0 ∧
+          a 5 = 9 ∧ carry a 6 = 0 ∧
+          carry a (L - 5) = carry a (L - 6) ∧
+          r 5 = 10 + carry a (L - 5)) ∨
+       (a 5 = 18 ∧ carry a 6 = 1 ∧ carry a (L - 5) = 1 ∧ r 5 = 10))))
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private theorem actual_back (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hi : i < L) :
+    carry a (L - i) = (a i + carry a (L - (i + 1))) / 10 := by
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact tr.2
+
+private theorem second_nine (x l h z : Nat)
+    (hx : x ≤ 18) (hl : l ≤ 1) (hh : h ≤ 1) (hz : z ≤ 1)
+    (low : l = (x + 1) / 10) (back : h = (x + z) / 10)
+    (eq : 9 + 10 * (l + 1) = x + 19 + h) :
+    (x = 0 ∧ l = 0 ∧ h = 0) ∨
+      (x = 9 ∧ l = 1 ∧ h = 1 ∧ z = 1) := by
+  have lc : l = 0 ∨ l = 1 := by omega
+  have hc : h = 0 ∨ h = 1 := by omega
+  rcases lc with rfl | rfl <;> rcases hc with rfl | rfl <;> omega
+
+private theorem third_after_zero (x l h z : Nat)
+    (hx : x ≤ 18) (hl : l ≤ 1) (hh : h ≤ 1) (hz : z ≤ 1)
+    (low : l = x / 10) (back : h = (x + z) / 10)
+    (eq : 3 + 10 * l = x + h) :
+    (x = 3 ∧ l = 0 ∧ h = 0) ∨
+      (x = 12 ∧ l = 1 ∧ h = 1) := by
+  have lc : l = 0 ∨ l = 1 := by omega
+  have hc : h = 0 ∨ h = 1 := by omega
+  rcases lc with rfl | rfl <;> rcases hc with rfl | rfl <;> omega
+
+private theorem third_after_nine (x l z : Nat)
+    (hl : l ≤ 1) (hz : z ≤ 1)
+    (low : l = (x + 1) / 10) (back : 1 = (x + z) / 10)
+    (eq : 3 + 10 * (l + 1) = x + 11) :
+    x = 12 ∧ l = 1 := by
+  have lc : l = 0 ∨ l = 1 := by omega
+  rcases lc with rfl | rfl <;> omega
+
+private theorem fourth_joint (b x d l h z : Nat)
+    (hb : b ≤ 1) (hd : d ≤ 1) (hl : l ≤ 1) (hh : h ≤ 1) (hz : z ≤ 1)
+    (low : l = (x + d) / 10) (back : h = (x + z) / 10)
+    (eq : b + 10 * l = x + h) :
+    l = h ∧ x = b + 9 * l ∧ (b = 0 → l = 1 → z = 1) := by
+  have lc : l = 0 ∨ l = 1 := by omega
+  have hc : h = 0 ∨ h = 1 := by omega
+  rcases lc with rfl | rfl <;> rcases hc with rfl | rfl <;> omega
+
+private theorem fifth_zero (x y c l h z : Nat)
+    (hx : x ≤ 18) (hc : c ≤ 1) (hl : l ≤ 1) (hh : h ≤ 1) (hz : z ≤ 1)
+    (hy0 : 7 ≤ y) (hy1 : y ≤ 9)
+    (low : l = (x + c) / 10) (back : h = (x + z) / 10)
+    (eq : y + 10 * l = x + h) :
+    (x = y ∧ l = 0 ∧ h = 0) ∨
+      (x = y + 9 ∧ l = 1 ∧ h = 1) := by
+  have lc : l = 0 ∨ l = 1 := by omega
+  have hcases : h = 0 ∨ h = 1 := by omega
+  rcases lc with rfl | rfl <;> rcases hcases with rfl | rfl <;> omega
+
+private theorem fifth_one (x y c l h z : Nat)
+    (hx : x ≤ 18) (hc : c ≤ 1) (hl : l ≤ 1) (hh : h ≤ 1) (hz : z ≤ 1)
+    (hy0 : 10 ≤ y) (hy1 : y ≤ 12)
+    (low : l = (x + c) / 10) (back : h = (x + z) / 10)
+    (eq : y + 10 * l = x + 1 + h) :
+    y ≤ 11 ∧
+      ((x = 9 ∧ c = 0 ∧ l = 0 ∧ h = z ∧ y = 10 + h) ∨
+       (x = 18 ∧ l = 1 ∧ h = 1 ∧ y = 10)) := by
+  have lc : l = 0 ∨ l = 1 := by omega
+  have hcases : h = 0 ∨ h = 1 := by omega
+  rcases lc with rfl | rfl <;> rcases hcases with rfl | rfl <;> omega
+
+theorem same_3097_growing_joint
+    (L M U b : Nat) (a r u : Nat → Nat)
+    (ha : Admissible L a) (hr : Admissible M r)
+    (widthA : nextWidth a L = M)
+    (mapA : ∀ i, i < M → nextColumns a L i = r i)
+    (widthR : nextWidth r M = U)
+    (mapR : ∀ i, i < U → nextColumns r M i = u i)
+    (hU : 6 ≤ U)
+    (u0 : u 0 = 3) (u1 : u 1 = 0) (u2 : u 2 = 9) (u3 : u 3 = 7)
+    (branch :
+      (b = 0 ∧ u 4 = 6 ∧ 15 ≤ u 5 ∧ u 5 ≤ 18) ∨
+      (b = 1 ∧ u 4 = 9 ∧ u 5 ≤ 4)) :
+    GrowingTenJoin L b a r u := by
+  have old := same_3097_incoming_correlation L M U b a r u ha hr
+    widthA mapA widthR mapR hU u0 u1 u2 u3 branch
+  rcases old with
+    ⟨hMU, _rNG, aGrow, hLM, a0, a1, _al1, al2, ab1,
+      _r0, _r1, r2, r3, _rl1, _rl2, _rl3, _rl4,
+      _rb1, _rb2, _rb3, _rb4, _rl5, _rl6, _rb5, uBalance, arms⟩
+  have room5 : 5 ≤ L := by omega
+  have cb := carry_bounded a L ha.2.2.1
+  have c3b : carry a 3 ≤ 1 := cb 3 (by omega)
+  have c4b : carry a 4 ≤ 1 := cb 4 (by omega)
+  have b2b : carry a (L - 2) ≤ 1 := cb (L - 2) (by omega)
+  have b3b : carry a (L - 3) ≤ 1 := cb (L - 3) (by omega)
+  have b4b : carry a (L - 4) ≤ 1 := cb (L - 4) (by omega)
+  have low3 : carry a 3 = (a 2 + carry a 2) / 10 := rfl
+  have low4 : carry a 4 = (a 3 + carry a 3) / 10 := rfl
+  have back2 := actual_back L a 2 ha (by omega)
+  have back3 := actual_back L a 3 ha (by omega)
+  change carry a (L - 2) = (a 2 + carry a (L - 3)) / 10 at back2
+  change carry a (L - 3) = (a 3 + carry a (L - 4)) / 10 at back3
+  have eq2 := actual_growing_eq L a 2 ha aGrow (by omega) (by omega)
+  have eq3 := actual_growing_eq L a 3 ha aGrow (by omega) (by omega)
+  rw [mapA 2 (by omega), r2] at eq2
+  rw [mapA 3 (by omega), r3] at eq3
+  change 9 + 10 * (carry a 3 + carry a (L - 1)) =
+    a 2 + a 1 + carry a 2 + carry a (L - 2) at eq2
+  change 3 + 10 * (carry a 4 + carry a (L - 2)) =
+    a 3 + a 2 + carry a 3 + carry a (L - 3) at eq3
+  rw [a1, al2, ab1] at eq2
+  rw [al2] at low3
+  have prefixPorts : ((a 2 = 0 ∧ carry a 3 = 0 ∧ carry a (L - 2) = 0 ∧
+      ((a 3 = 3 ∧ carry a 4 = 0 ∧ carry a (L - 3) = 0) ∨
+       (a 3 = 12 ∧ carry a 4 = 1 ∧ carry a (L - 3) = 1))) ∨
+    (a 2 = 9 ∧ carry a 3 = 1 ∧ carry a (L - 2) = 1 ∧
+      a 3 = 12 ∧ carry a 4 = 1 ∧ carry a (L - 3) = 1)) := by
+    rcases second_nine (a 2) (carry a 3) (carry a (L - 2)) (carry a (L - 3))
+      (ha.2.2.1 2 (by omega)) c3b b2b b3b low3 back2 (by omega) with zero | nine
+    · rcases zero with ⟨a2, c3, b2⟩
+      have l4 : carry a 4 = a 3 / 10 := by
+        simpa only [c3, Nat.add_zero] using low4
+      have e3 : 3 + 10 * carry a 4 = a 3 + carry a (L - 3) := by omega
+      have tail := third_after_zero (a 3) (carry a 4)
+        (carry a (L - 3)) (carry a (L - 4))
+        (ha.2.2.1 3 (by omega)) c4b b3b b4b l4 back3 e3
+      exact Or.inl ⟨a2, c3, b2, tail⟩
+    · rcases nine with ⟨a2, c3, b2, b3⟩
+      have l4 : carry a 4 = (a 3 + 1) / 10 := by simpa only [c3] using low4
+      have h3 : 1 = (a 3 + carry a (L - 4)) / 10 := by
+        simpa only [b3] using back3
+      have e3 : 3 + 10 * (carry a 4 + 1) = a 3 + 11 := by omega
+      obtain ⟨a3, c4⟩ := third_after_nine (a 3) (carry a 4)
+        (carry a (L - 4)) c4b b4b l4 h3 e3
+      exact Or.inr ⟨a2, c3, b2, a3, c4, b3⟩
+  have a3cases : a 3 = 3 ∨ a 3 = 12 := by
+    rcases prefixPorts with ⟨_a2, _c3, _b2, small | large⟩ | nine
+    · exact Or.inl small.1
+    · exact Or.inr large.1
+    · exact Or.inr nine.2.2.2.1
+  have thirdJoin : a 3 + carry a 4 = 3 + 10 * carry a (L - 3) := by
+    rcases prefixPorts with ⟨_a2, _c3, _b2, small | large⟩ | nine <;> omega
+  have room6 : 6 ≤ L := by
+    by_contra short
+    have index : L - 1 - 1 = 3 := by omega
+    have sym := ha.2.2.2.1 1 (by omega)
+    rw [index, a1] at sym
+    rcases a3cases with small | large <;> omega
+  have c5b : carry a 5 ≤ 1 := cb 5 (by omega)
+  have c6b : carry a 6 ≤ 1 := cb 6 (by omega)
+  have b5b : carry a (L - 5) ≤ 1 := cb (L - 5) (by omega)
+  have b6b : carry a (L - 6) ≤ 1 := cb (L - 6) (by omega)
+  have low5 : carry a 5 = (a 4 + carry a 4) / 10 := rfl
+  have low6 : carry a 6 = (a 5 + carry a 5) / 10 := rfl
+  have back4 := actual_back L a 4 ha (by omega)
+  have back5 := actual_back L a 5 ha (by omega)
+  change carry a (L - 4) = (a 4 + carry a (L - 5)) / 10 at back4
+  change carry a (L - 5) = (a 5 + carry a (L - 6)) / 10 at back5
+  have eq4 := actual_growing_eq L a 4 ha aGrow (by omega) (by omega)
+  have eq5 := actual_growing_eq L a 5 ha aGrow (by omega) (by omega)
+  rw [mapA 4 (by omega)] at eq4
+  rw [mapA 5 (by omega)] at eq5
+  change r 4 + 10 * (carry a 5 + carry a (L - 3)) =
+    a 4 + a 3 + carry a 4 + carry a (L - 4) at eq4
+  change r 5 + 10 * (carry a 6 + carry a (L - 4)) =
+    a 5 + a 4 + carry a 5 + carry a (L - 5) at eq5
+  have bBound : b ≤ 1 := by rcases arms with zero | one <;> omega
+  have r4b : r 4 = 3 + b := by rcases arms with zero | one <;> omega
+  have e4 : b + 10 * carry a 5 = a 4 + carry a (L - 4) := by omega
+  obtain ⟨sameCut, fourth, highNext⟩ := fourth_joint b (a 4) (carry a 4)
+    (carry a 5) (carry a (L - 4)) (carry a (L - 5))
+    bBound c4b c5b b4b b5b low5 back4 e4
+  have fifth : r 5 + 10 * carry a 6 = a 5 + b + carry a (L - 5) := by omega
+  have result : ((b = 0 ∧
+      ((a 4 = 0 ∧ carry a 5 = 0 ∧ carry a (L - 4) = 0 ∧
+          a 5 = r 5 ∧ carry a 6 = 0 ∧ carry a (L - 5) = 0) ∨
+       (a 5 = r 5 + 9 ∧ carry a 6 = 1 ∧ carry a (L - 5) = 1))) ∨
+    (b = 1 ∧ r 5 ≤ 11 ∧ u 5 ≤ 3 ∧
+      ((a 4 = 1 ∧ carry a 5 = 0 ∧ carry a (L - 4) = 0 ∧
+          a 5 = 9 ∧ carry a 6 = 0 ∧
+          carry a (L - 5) = carry a (L - 6) ∧
+          r 5 = 10 + carry a (L - 5)) ∨
+       (a 5 = 18 ∧ carry a 6 = 1 ∧ carry a (L - 5) = 1 ∧ r 5 = 10)))) := by
+    rcases arms with ⟨b0, _u4, _r4, lower, upper⟩ |
+      ⟨b1, _u4, _r4, lower, upper⟩
+    · have e5 : r 5 + 10 * carry a 6 = a 5 + carry a (L - 5) := by omega
+      have rows := fifth_zero (a 5) (r 5) (carry a 5) (carry a 6)
+        (carry a (L - 5)) (carry a (L - 6))
+        (ha.2.2.1 5 (by omega)) c5b c6b b5b b6b lower upper low6 back5 e5
+      apply Or.inl
+      refine ⟨b0, ?_⟩
+      rcases rows with low | high
+      · rcases low with ⟨a5, c6, b5⟩
+        have c5 : carry a 5 = 0 := by
+          by_contra notZero
+          have c51 : carry a 5 = 1 := by omega
+          have b51 := highNext b0 c51
+          omega
+        exact Or.inl ⟨by omega, c5, by omega, a5, c6, b5⟩
+      · exact Or.inr high
+    · have e5 : r 5 + 10 * carry a 6 = a 5 + 1 + carry a (L - 5) := by omega
+      obtain ⟨r5upper, rows⟩ := fifth_one (a 5) (r 5) (carry a 5) (carry a 6)
+        (carry a (L - 5)) (carry a (L - 6))
+        (ha.2.2.1 5 (by omega)) c5b c6b b5b b6b lower upper low6 back5 e5
+      have rb6 : carry r (M - 6) ≤ 1 := carry_bounded r M hr.2.2.1 _ (by omega)
+      have u5upper : u 5 ≤ 3 := by omega
+      apply Or.inr
+      refine ⟨b1, r5upper, u5upper, ?_⟩
+      rcases rows with low | high
+      · rcases low with ⟨a5, c5, c6, bits, r5⟩
+        exact Or.inl ⟨by omega, c5, by omega, a5, c6, bits, r5⟩
+      · exact Or.inr high
+  have a5notTen : a 5 ≠ 10 := by
+    rcases result with ⟨_b0, low | high⟩ | ⟨_b1, _r5upper, _u5upper, low | high⟩
+    · have r5upper : r 5 ≤ 9 := by rcases arms with zero | one <;> omega
+      omega
+    · have r5lower : 7 ≤ r 5 := by rcases arms with zero | one <;> omega
+      omega
+    · omega
+    · omega
+  have room7 : 7 ≤ L := by
+    by_contra short
+    have index : L - 1 - 0 = 5 := by omega
+    have sym := ha.2.2.2.1 0 (by omega)
+    rw [index, a0] at sym
+    exact a5notTen sym.symm
+  exact ⟨room7, prefixPorts, sameCut, fourth, fifth, back5, result⟩
+
+#print axioms GrowingTenJoin
+#print axioms same_3097_growing_joint
+end Direct196Nongrowth.TwoEntryTenGrowingJoinCore

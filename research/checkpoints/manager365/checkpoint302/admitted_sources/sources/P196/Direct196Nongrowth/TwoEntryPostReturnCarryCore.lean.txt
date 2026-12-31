@@ -1,0 +1,487 @@
+import P196.Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+
+/-!
+SOURCE_ONLY_UNCOMPILED. The SAME first return is followed through its
+next complete guard column. The high-return/following-nine alternative
+forces a uniform upper-carry nine segment, with all incoming maps retained.
+No finite-width search, actual occurrence, or whole-branch exclusion.
+-/
+namespace Direct196Nongrowth.TwoEntryPostReturnCarryCore
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def NextReturnCell (P : Nat) (g : Nat → Nat) (r : Nat) : Prop :=
+  let i := r + 1
+  let R := nextColumns g P
+  FirstReturnColumn P g r ∧ g i ≤ 18 ∧
+  carry g i = 1 ∧ carry g (P - r) = 1 ∧
+  carry g (P - i) ≤ 1 ∧ carry g (P - 1 - i) ≤ 1 ∧
+  carry g (i + 1) = (g i + 1) / 10 ∧
+  carry g (P - i) = (g i + carry g (P - 1 - i)) / 10 ∧
+  R i + 10 * (carry g (i + 1) + 1) =
+    g i + g r + 1 + carry g (P - i) ∧
+  carry R i = (R r + carry R r) / 10 ∧
+  carry R (P - r) = (R i + carry R (P - i)) / 10 ∧
+  GuardedRColumn P g i
+
+def UpperNineAt (P : Nat) (g : Nat → Nat) (i : Nat) : Prop :=
+  g i = 9 ∧ carry g i = 1 ∧ carry g (P - 1 - i) = 1
+
+def UpperNineExit (P : Nat) (g : Nat → Nat) (i : Nat) : Prop :=
+  ((10 ≤ g i ∧ g i ≤ 13) ∨ g i = 18) ∧
+  carry g i = 1 ∧ carry g (i + 1) = 1 ∧
+  carry g (P - i) = 1 ∧ carry g (P - 1 - i) ≤ 1 ∧
+  nextColumns g P i = g i - 9 ∧ GuardedRColumn P g i
+
+def EighteenNinePFamily (P : Nat) (p : Nat → Nat) (r : Nat) : Prop :=
+  let i := r + 1
+  (p r = 8 ∧ carry p r = 1 ∧ carry p (P - 1 - r) = 1 ∧
+    carry p i = 0 ∧ carry p (P - 1 - i) = 1 ∧
+    (p i = 9 ∨ p i = 14)) ∨
+  (p r = 9 ∧ carry p r = 0 ∧ carry p (P - 1 - r) = 0 ∧
+    carry p i = 0 ∧ carry p (P - 1 - i) = 1 ∧ p i = 4) ∨
+  (p r = 18 ∧ carry p r = 1 ∧ carry p (P - 1 - r) = 1 ∧
+    carry p i = 1 ∧ carry p (P - 1 - i) = 0 ∧ p i = 14)
+
+def AdjacentQJoin
+    (W P : Nat) (q h p g : Nat → Nat) (r : Nat) : Prop :=
+  let _scope := (P, p, g)
+  GrowingAdjacentTransition W q h r ∧
+  GrowingAdjacentTransition W q h (r + 1) ∧
+  h r + 10 * (carry q (r + 1) + carry q (W - r + 1)) +
+      q (r + 1) + carry q (r + 1) + carry q (W - 1 - r) =
+    h (r + 1) + 10 * (carry q (r + 2) + carry q (W - r)) +
+      q (r - 1) + carry q r + carry q (W - r)
+
+def UpperCoupledAt
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat) : Prop :=
+  UpperNineAt P g i ∧ AllIncomingBalance W P q h p g i
+
+def UpperCoupledExit
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat) : Prop :=
+  UpperNineExit P g i ∧ AllIncomingBalance W P q h p g i
+
+theorem next_return_cell
+    (P : Nat) (g : Nat → Nat) (j r : Nat)
+    (hag : Admissible P g) (hout : carry g P = 1)
+    (guard : Direct196History100.SourceGuard g P)
+    (first : FirstGReturn P g j r) (hn : r + 1 < P) :
+    NextReturnCell P g r := by
+  have column := first_return_column P g j r hag hout guard first
+  have old := column
+  rcases old with ⟨_high, _bound, _previous, _low, out, reflected, _eq, priorR, _cases⟩
+  have tr := folded_carry_transition g P (r + 1) hn hag.2.2.2.1
+  have eq := next_column_overflow_interior g P (r + 1) (by omega)
+    hn hag.2.2.2.1 hout
+  have index0 : r + 1 - 1 = r := by omega
+  have index1 : P - (r + 1) + 1 = P - r := by omega
+  rw [index0, index1, out, reflected] at eq
+  have low : carry g (r + 1 + 1) = (g (r + 1) + 1) / 10 := by
+    simpa only [out] using tr.1
+  have nextR := guarded_r_column P g (r + 1) hag hout guard (by omega)
+  have sharedLow := priorR.2.2.2.2.2.1
+  have sharedBack := nextR.2.2.2.2.2.2.1
+  have index2 : P + 1 - (r + 1) = P - r := by omega
+  rw [index2] at sharedBack
+  exact ⟨column, hag.2.2.1 (r + 1) hn, out, reflected,
+    carry_bounded g P hag.2.2.1 (P - (r + 1)) (by omega),
+    carry_bounded g P hag.2.2.1 (P - 1 - (r + 1)) (by omega),
+    low, tr.2, eq, sharedLow, sharedBack, nextR⟩
+
+theorem next_return_alternatives
+    (P : Nat) (g : Nat → Nat) (r : Nat)
+    (cell : NextReturnCell P g r) :
+    NextReturnCell P g r ∧
+    ((g (r + 1) ≤ 8 ∧ carry g (r + 2) = 0 ∧
+        carry g (P - (r + 1)) = 0 ∧
+        nextColumns g P (r + 1) = g r + g (r + 1) - 9 ∧
+        ((10 ≤ g r + g (r + 1) ∧ g r + g (r + 1) ≤ 13) ∨
+          g r + g (r + 1) = 18 ∨
+          (19 ≤ g r + g (r + 1) ∧ g r + g (r + 1) ≤ 23))) ∨
+      (g (r + 1) = 9 ∧ carry g (r + 2) = 1 ∧
+        carry g (P - (r + 1)) = carry g (P - 1 - (r + 1)) ∧
+        nextColumns g P (r + 1) = g r - 10 + carry g (P - 1 - (r + 1)) ∧
+        (g r + carry g (P - 1 - (r + 1)) ≤ 14 ∨
+          (g r = 18 ∧ carry g (P - 1 - (r + 1)) = 1))) ∨
+      (10 ≤ g (r + 1) ∧ carry g (r + 2) = 1 ∧
+        carry g (P - (r + 1)) = 1 ∧
+        nextColumns g P (r + 1) = g r + g (r + 1) - 18 ∧
+        ((20 ≤ g r + g (r + 1) ∧ g r + g (r + 1) ≤ 22) ∨
+          g r + g (r + 1) = 27 ∨
+          (28 ≤ g r + g (r + 1) ∧ g r + g (r + 1) ≤ 32)))) := by
+  refine ⟨cell, ?_⟩
+  rcases cell with ⟨column, bound, _low, _outer, backBound, innerBound,
+    lowEq, backEq, balance, _rlow, _rback, rcolumn⟩
+  have nextIndex : r + 1 + 1 = r + 2 := by omega
+  rw [nextIndex] at lowEq balance
+  have currentHigh := column.1
+  have currentBound := column.2.1
+  have alphabet := rcolumn.2.2.2.2.2.2.2.2
+  have regions : g (r + 1) ≤ 8 ∨ g (r + 1) = 9 ∨ 10 ≤ g (r + 1) := by omega
+  rcases regions with small | nine | high
+  · have lowOut : carry g (r + 2) = 0 := by omega
+    have backOut : carry g (P - (r + 1)) = 0 := by omega
+    have value : nextColumns g P (r + 1) = g r + g (r + 1) - 9 := by omega
+    refine Or.inl ⟨small, lowOut, backOut, value, ?_⟩
+    rcases alphabet with ⟨cap, _ports⟩ | ⟨eq, _ports⟩ | ⟨lo, cap, _ports⟩
+    · exact Or.inl ⟨by omega, by omega⟩
+    · exact Or.inr (Or.inl (by omega))
+    · exact Or.inr (Or.inr ⟨by omega, by omega⟩)
+  · have lowOut : carry g (r + 2) = 1 := by omega
+    have backOut : carry g (P - (r + 1)) = carry g (P - 1 - (r + 1)) := by omega
+    have value : nextColumns g P (r + 1) =
+        g r - 10 + carry g (P - 1 - (r + 1)) := by omega
+    refine Or.inr (Or.inl ⟨nine, lowOut, backOut, value, ?_⟩)
+    rcases alphabet with ⟨cap, _ports⟩ | ⟨eq, _ports⟩ | ⟨lo, _cap, _ports⟩
+    · exact Or.inl (by omega)
+    · exact Or.inr ⟨by omega, by omega⟩
+    · omega
+  · have lowOut : carry g (r + 2) = 1 := by omega
+    have backOut : carry g (P - (r + 1)) = 1 := by omega
+    have value : nextColumns g P (r + 1) = g r + g (r + 1) - 18 := by omega
+    refine Or.inr (Or.inr ⟨high, lowOut, backOut, value, ?_⟩)
+    rcases alphabet with ⟨cap, _ports⟩ | ⟨eq, _ports⟩ | ⟨lo, cap, _ports⟩
+    · exact Or.inl ⟨by omega, by omega⟩
+    · exact Or.inr (Or.inl (by omega))
+    · exact Or.inr (Or.inr ⟨by omega, by omega⟩)
+
+theorem next_nine_after_high_return
+    (P : Nat) (g : Nat → Nat) (r : Nat)
+    (cell : NextReturnCell P g r)
+    (high : 15 ≤ g r) (nine : g (r + 1) = 9) :
+    g r = 18 ∧ UpperNineAt P g (r + 1) ∧ nextColumns g P (r + 1) = 9 := by
+  have result := (next_return_alternatives P g r cell).2
+  rcases result with low | middle | upper
+  · have bound := low.1
+    omega
+  · rcases middle with ⟨_nine, _out, _back, value, small | special⟩
+    · omega
+    · rcases special with ⟨eighteen, inner⟩
+      have low := cell.2.2.1
+      exact ⟨eighteen, ⟨nine, low, inner⟩, by omega⟩
+  · have bound := upper.1
+    omega
+
+theorem upper_nine_step
+    (P : Nat) (g : Nat → Nat) (i : Nat)
+    (hag : Admissible P g) (hout : carry g P = 1)
+    (guard : Direct196History100.SourceGuard g P)
+    (hi : i + 1 < P) (band : UpperNineAt P g i) :
+    UpperNineAt P g (i + 1) ∨ UpperNineExit P g (i + 1) := by
+  rcases band with ⟨nine, low, inner⟩
+  have prior := folded_carry_transition g P i (by omega) hag.2.2.2.1
+  have lowIn : carry g (i + 1) = 1 := by
+    have eq := prior.1
+    rw [nine, low] at eq
+    exact eq
+  have previousBack : carry g (P - i) = 1 := by
+    have eq := prior.2
+    rw [nine, inner] at eq
+    exact eq
+  have index0 : i + 1 - 1 = i := by omega
+  have index1 : P - (i + 1) = P - 1 - i := by omega
+  have index2 : P - (i + 1) + 1 = P - i := by omega
+  have backOut : carry g (P - (i + 1)) = 1 := by
+    simpa only [index1] using inner
+  have tr := folded_carry_transition g P (i + 1) hi hag.2.2.2.1
+  have innerBound := carry_bounded g P hag.2.2.1 (P - 1 - (i + 1)) (by omega)
+  have bound := hag.2.2.1 (i + 1) hi
+  have atLeastNine : 9 ≤ g (i + 1) := by
+    have eq := tr.2
+    rw [backOut] at eq
+    omega
+  have lowOut : carry g (i + 1 + 1) = 1 := by
+    have eq := tr.1
+    rw [lowIn] at eq
+    omega
+  have eq := next_column_overflow_interior g P (i + 1) (by omega)
+    hi hag.2.2.2.1 hout
+  rw [index0, index2, nine, lowIn, lowOut, backOut, previousBack] at eq
+  have value : nextColumns g P (i + 1) = g (i + 1) - 9 := by omega
+  have rcolumn := guarded_r_column P g (i + 1) hag hout guard (by omega)
+  have alphabet := rcolumn.2.2.2.2.2.2.2.2
+  by_cases nextNine : g (i + 1) = 9
+  · have nextInner : carry g (P - 1 - (i + 1)) = 1 := by
+      have eq := tr.2
+      rw [backOut, nextNine] at eq
+      omega
+    exact Or.inl ⟨nextNine, lowIn, nextInner⟩
+  · have nextHigh : 10 ≤ g (i + 1) := by omega
+    have family : (10 ≤ g (i + 1) ∧ g (i + 1) ≤ 13) ∨ g (i + 1) = 18 := by
+      rcases alphabet with ⟨cap, _ports⟩ | ⟨nine, _ports⟩ | ⟨lo, _cap, _ports⟩
+      · exact Or.inl ⟨nextHigh, by omega⟩
+      · exact Or.inr (by omega)
+      · omega
+    exact Or.inr ⟨family, lowIn, lowOut, backOut, innerBound, value, rcolumn⟩
+
+theorem upper_nine_run_or_first_high
+    (P : Nat) (g : Nat → Nat) (s n : Nat)
+    (hag : Admissible P g) (hout : carry g P = 1)
+    (guard : Direct196History100.SourceGuard g P)
+    (hbound : s + n < P) (start : UpperNineAt P g s) :
+    (∀ k, k ≤ n → UpperNineAt P g (s + k)) ∨
+      ∃ k, 1 ≤ k ∧ k ≤ n ∧ UpperNineExit P g (s + k) ∧
+        ∀ j, j < k → UpperNineAt P g (s + j) := by
+  revert hbound
+  induction n with
+  | zero =>
+      intro _hbound
+      refine Or.inl ?_
+      intro k hk
+      have hk0 : k = 0 := by omega
+      subst k
+      simpa only [Nat.add_zero] using start
+  | succ n ih =>
+      intro hbound
+      have prior := ih (by omega)
+      rcases prior with run | exited
+      · have step := upper_nine_step P g (s + n) hag hout guard
+          (by omega) (run n (Nat.le_refl n))
+        rcases step with continued | exited
+        · refine Or.inl ?_
+          intro k hk
+          by_cases hkn : k ≤ n
+          · exact run k hkn
+          · have hkeq : k = n + 1 := by omega
+            subst k
+            simpa only [Nat.add_assoc] using continued
+        · refine Or.inr ⟨n + 1, by omega, by omega, ?_, ?_⟩
+          · simpa only [Nat.add_assoc] using exited
+          · intro j hj
+            exact run j (by omega)
+      · obtain ⟨k, hk1, hkn, hexit, before⟩ := exited
+        exact Or.inr ⟨k, hk1, by omega, hexit, before⟩
+
+theorem upper_nine_not_self_reflected
+    (P : Nat) (g : Nat → Nat) (i : Nat)
+    (hag : Admissible P g) (hi : i < P)
+    (band : UpperNineAt P g i) (center : i = P - 1 - i) :
+    False := by
+  have even := hag.2.2.2.2 i hi center
+  rw [band.1] at even
+  omega
+
+theorem adjacent_q_join
+    (W P : Nat) (q h p g : Nat → Nat) (r : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hr0 : 0 < r) (hn : r + 1 < W) :
+    AdjacentQJoin W P q h p g r := by
+  have prior := same_growing_adjacent_transition W P q h p g r ctx hr0 (by omega)
+  have next := same_growing_adjacent_transition W P q h p g (r + 1) ctx (by omega) hn
+  have pe := prior.2.2
+  have ne := next.2.2
+  have index0 : r + 1 - 1 = r := by omega
+  have index1 : W - (r + 1) + 1 = W - r := by omega
+  have index2 : W - (r + 1) = W - 1 - r := by omega
+  have index3 : r + 1 + 1 = r + 2 := by omega
+  rw [index0, index1, index2, index3] at ne
+  exact ⟨prior, next, by omega⟩
+
+theorem same_upper_nine_run
+    (W P : Nat) (q h p g : Nat → Nat) (s n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hs : 0 < s) (hbound : s + n < W)
+    (start : UpperNineAt P g s) :
+    (∀ k, k ≤ n → UpperCoupledAt W P q h p g (s + k)) ∨
+      ∃ k, 1 ≤ k ∧ k ≤ n ∧ UpperCoupledExit W P q h p g (s + k) ∧
+        ∀ j, j < k → UpperCoupledAt W P q h p g (s + j) := by
+  have width := ctx.1
+  have old := ctx.2.2.2.2
+  rcases old with ⟨_hah, _hap, hag, _hh, _hp, hout, _hhp, _hpg, guard⟩
+  have result := upper_nine_run_or_first_high P g s n hag hout guard (by omega) start
+  rcases result with run | exited
+  · refine Or.inl ?_
+    intro k hk
+    exact ⟨run k hk,
+      all_incoming_balance W P q h p g (s + k) ctx (by omega) (by omega)⟩
+  · obtain ⟨k, hk1, hkn, hexit, before⟩ := exited
+    refine Or.inr ⟨k, hk1, hkn, ?_, ?_⟩
+    · exact ⟨hexit,
+        all_incoming_balance W P q h p g (s + k) ctx (by omega) (by omega)⟩
+    · intro j hj
+      exact ⟨before j hj,
+        all_incoming_balance W P q h p g (s + j) ctx (by omega) (by omega)⟩
+
+private theorem scalar_eighteen_preimage
+    (x l b : Nat) (hx : x ≤ 18) (hl : l ≤ 1) (hb : b ≤ 1)
+    (eq : 18 + 10 * ((x + l) / 10 + (x + b) / 10) = 2 * x + l + b) :
+    (x = 8 ∧ l = 1 ∧ b = 1) ∨
+      (x = 9 ∧ l = 0 ∧ b = 0) ∨
+      (x = 18 ∧ l = 1 ∧ b = 1) := by
+  have regions : x ≤ 8 ∨ x = 9 ∨ 10 ≤ x := by omega
+  rcases regions with low | nine | high
+  · have dl : (x + l) / 10 = 0 := by omega
+    have db : (x + b) / 10 = 0 := by omega
+    rw [dl, db] at eq
+    exact Or.inl ⟨by omega, by omega, by omega⟩
+  · subst x
+    have dl : (9 + l) / 10 = l := by omega
+    have db : (9 + b) / 10 = b := by omega
+    rw [dl, db] at eq
+    exact Or.inr (Or.inl ⟨rfl, by omega, by omega⟩)
+  · have dl : (x + l) / 10 = 1 := by omega
+    have db : (x + b) / 10 = 1 := by omega
+    rw [dl, db] at eq
+    exact Or.inr (Or.inr ⟨by omega, by omega, by omega⟩)
+
+/-- This is the same elementary private scalar specialization used in
+the existing coupled core; its public NineBandAt theorem fixes different
+g reflected ports and cannot be applied to the upper-nine state. -/
+private theorem scalar_nine_preimage
+    (x l b : Nat) (hx : x ≤ 18) (hl : l ≤ 1) (hb : b ≤ 1)
+    (eq : 9 + 10 * ((x + l) / 10 + (x + b) / 10) = 2 * x + l + b) :
+    l + b = 1 ∧ (x = 4 ∨ x = 9 ∨ x = 14) := by
+  have regions : x ≤ 8 ∨ x = 9 ∨ 10 ≤ x := by omega
+  rcases regions with low | nine | high
+  · have dl : (x + l) / 10 = 0 := by omega
+    have db : (x + b) / 10 = 0 := by omega
+    rw [dl, db] at eq
+    constructor <;> omega
+  · subst x
+    have dl : (9 + l) / 10 = l := by omega
+    have db : (9 + b) / 10 = b := by omega
+    rw [dl, db] at eq
+    exact ⟨by omega, Or.inr (Or.inl rfl)⟩
+  · have dl : (x + l) / 10 = 1 := by omega
+    have db : (x + b) / 10 = 1 := by omega
+    rw [dl, db] at eq
+    constructor <;> omega
+
+theorem same_eighteen_nine_p_family
+    (W P : Nat) (q h p g : Nat → Nat) (r : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hn : r + 1 < P) (eighteen : g r = 18) (nine : g (r + 1) = 9) :
+    EighteenNinePFamily P p r := by
+  have old := ctx.2.2.2.2
+  have hap := old.2.1
+  have prior := same_port_transition P h p g r old (by omega)
+  have next := same_port_transition P h p g (r + 1) old hn
+  rcases prior with ⟨_hl0, _hb0, pl0, pb0, _hL0, _hB0, pL0, pB0, _he0, pe0⟩
+  rcases next with ⟨_hl1, _hb1, pl1, pb1, _hL1, _hB1, pL1, pB1, _he1, pe1⟩
+  rw [eighteen, pL0, pB0] at pe0
+  rw [nine, pL1, pB1] at pe1
+  have current := scalar_eighteen_preimage (p r) (carry p r) (carry p (P - 1 - r))
+    (hap.2.2.1 r (by omega)) pl0 pb0 pe0
+  have following := scalar_nine_preimage (p (r + 1)) (carry p (r + 1))
+    (carry p (P - 1 - (r + 1))) (hap.2.2.1 (r + 1) hn) pl1 pb1 pe1
+  have inletSum := following.1
+  have followingValues := following.2
+  have shared : P - (r + 1) = P - 1 - r := by omega
+  rw [shared] at pB1
+  rcases current with ⟨eight, low, back⟩ | ⟨nine, low, back⟩ | ⟨eighteen, low, back⟩
+  · have nextLow : carry p (r + 1) = 0 := by
+      rw [eight, low] at pL0
+      exact pL0
+    have nextBack : carry p (P - 1 - (r + 1)) = 1 := by omega
+    have values : p (r + 1) = 9 ∨ p (r + 1) = 14 := by
+      rcases followingValues with four | nine | fourteen
+      · rw [back, four, nextBack] at pB1
+        omega
+      · exact Or.inl nine
+      · exact Or.inr fourteen
+    exact Or.inl ⟨eight, low, back, nextLow, nextBack, values⟩
+  · have nextLow : carry p (r + 1) = 0 := by
+      rw [nine, low] at pL0
+      exact pL0
+    have nextBack : carry p (P - 1 - (r + 1)) = 1 := by omega
+    have value : p (r + 1) = 4 := by
+      rcases followingValues with four | nine | fourteen
+      · exact four
+      · rw [back, nine, nextBack] at pB1
+        omega
+      · rw [back, fourteen, nextBack] at pB1
+        omega
+    exact Or.inr (Or.inl ⟨nine, low, back, nextLow, nextBack, value⟩)
+  · have nextLow : carry p (r + 1) = 1 := by
+      rw [eighteen, low] at pL0
+      exact pL0
+    have nextBack : carry p (P - 1 - (r + 1)) = 0 := by omega
+    have value : p (r + 1) = 14 := by
+      rcases followingValues with four | nine | fourteen
+      · rw [back, four, nextBack] at pB1
+        omega
+      · rw [back, nine, nextBack] at pB1
+        omega
+      · exact fourteen
+    exact Or.inr (Or.inr ⟨eighteen, low, back, nextLow, nextBack, value⟩)
+
+/-- Pointwise continuation of the SAME return supplied by the prior
+theorem. All ordinary/reflected maps remain actual functions. The two
+physical terminal cases are explicit, and no new Original7 premise is
+introduced: the high-return/nine test is inside the conclusion. -/
+theorem same_post_return
+    (W P : Nat) (q h p g : Nat → Nat) (j r : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (first : FirstGReturn P g j r) :
+    FirstGReturn P g j r ∧ FirstReturnColumn P g r ∧
+    (r = W ∨
+      (r + 1 < P ∧ NextReturnCell P g r ∧
+        (15 ≤ g r → g (r + 1) = 9 →
+          g r = 18 ∧ UpperNineAt P g (r + 1) ∧
+          nextColumns g P (r + 1) = 9 ∧ EighteenNinePFamily P p r) ∧
+        ((r + 1 < W ∧ AdjacentQJoin W P q h p g r ∧
+            AllIncomingBalance W P q h p g r ∧
+            AllIncomingBalance W P q h p g (r + 1)) ∨
+          (r + 1 = W ∧ h (r + 1) = h 0 ∧ p (r + 1) = p 0 ∧
+            g (r + 1) = g 0 ∧ h (r + 1) + 10 * carry q 1 = q 0 + 1)))) := by
+  have width := ctx.1
+  have old := ctx.2.2.2.2
+  rcases old with ⟨hah, hap, hag, _hh, _hp, hout, _hhp, _hpg, guard⟩
+  have hr : r < P := first.2.1
+  have hr0 : 0 < r := by have := first.1; omega
+  have column := first_return_column P g j r hag hout guard first
+  refine ⟨first, column, ?_⟩
+  by_cases terminal : r = W
+  · exact Or.inl terminal
+  · have nextBound : r + 1 < P := by omega
+    have cell := next_return_cell P g j r hag hout guard first nextBound
+    refine Or.inr ⟨nextBound, cell, ?_, ?_⟩
+    · intro high nine
+      have forced := next_nine_after_high_return P g r cell high nine
+      exact ⟨forced.1, forced.2.1, forced.2.2,
+        same_eighteen_nine_p_family W P q h p g r ctx nextBound forced.1 nine⟩
+    · by_cases interior : r + 1 < W
+      · exact Or.inl ⟨interior, adjacent_q_join W P q h p g r ctx hr0 interior,
+          all_incoming_balance W P q h p g r ctx hr0 (by omega),
+          all_incoming_balance W P q h p g (r + 1) ctx (by omega) interior⟩
+      · have last : r + 1 = W := by omega
+        have index : P - 1 - 0 = r + 1 := by omega
+        have hmirror : h (r + 1) = h 0 := by
+          have hs := hah.2.2.2.1 0 hah.1
+          simpa only [index] using hs.symm
+        have pmirror : p (r + 1) = p 0 := by
+          have hs := hap.2.2.2.1 0 hap.1
+          simpa only [index] using hs.symm
+        have gmirror : g (r + 1) = g 0 := by
+          have hs := hag.2.2.2.1 0 hag.1
+          simpa only [index] using hs.symm
+        have haq := ctx.2.1
+        have qout := ctx.2.2.1
+        have qmap := ctx.2.2.2.1
+        have outer := next_column_overflow_outer q W haq.1 qout
+        rw [qmap 0 hah.1] at outer
+        exact Or.inr ⟨last, hmirror, pmirror, gmirror, by omega⟩
+
+#print axioms NextReturnCell
+#print axioms UpperNineAt
+#print axioms UpperNineExit
+#print axioms EighteenNinePFamily
+#print axioms AdjacentQJoin
+#print axioms UpperCoupledAt
+#print axioms UpperCoupledExit
+#print axioms next_return_cell
+#print axioms next_return_alternatives
+#print axioms next_nine_after_high_return
+#print axioms upper_nine_step
+#print axioms upper_nine_run_or_first_high
+#print axioms upper_nine_not_self_reflected
+#print axioms adjacent_q_join
+#print axioms same_upper_nine_run
+#print axioms same_eighteen_nine_p_family
+#print axioms same_post_return
+end Direct196Nongrowth.TwoEntryPostReturnCarryCore

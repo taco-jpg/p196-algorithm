@@ -1,0 +1,261 @@
+import P196.Direct196Nongrowth.TwoEntryActualAncestralAlternating
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The seed datum is retained before the information-losing even-width
+step. The full oldest growing digit map, rather than only its paired
+successor coefficients, supplies the phase at the SAME return cut.
+All original witnesses, parity cases, centers and endpoints remain.
+No branch exclusion or compatible symbolic family is asserted.
+-/
+namespace Direct196Nongrowth.TwoEntryOldestSeedReturnPhase
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.KFourUnitFourPreviousImageCore
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineContext
+open Direct196Nongrowth.TwoEntryHeadThirteenFourthGuardColumn
+open Direct196Nongrowth.TwoEntryAncestralReturnBalanceCore
+open Direct196Nongrowth.TwoEntryActualAncestralReturnBalance
+open Direct196Nongrowth.TwoEntryAncestralReturnAgeGate
+open Direct196Nongrowth.TwoEntryAncestralReturnSeedGate
+open Direct196Nongrowth.TwoEntryAncestralAlternatingCore
+open Direct196Nongrowth.TwoEntryActualAncestralAlternating
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem checksum_congr
+    (f g : Nat → Nat) (n : Nat)
+    (eq : ∀ i, i < n → f i = g i) :
+    AlternatingEleven f n = AlternatingEleven g n := by
+  have equalValue := value_congr f g n eq
+  rw [alternatingEleven_value, alternatingEleven_value, equalValue]
+
+theorem normalized_prefix_checksum
+    (A : Nat → Nat) (n : Nat) :
+    AlternatingEleven (output A) n =
+      (AlternatingEleven A n + carry A n) % 11 := by
+  induction n with
+  | zero => simp [AlternatingEleven, carry]
+  | succ n ih =>
+    have column := column_equation A n
+    simp only [AlternatingEleven]
+    rw [ih]
+    omega
+
+theorem same_growing_digit_map
+    (L W : Nat) (a rho : Nat → Nat)
+    (map : SameIncomingDigits a rho L W)
+    (terminal : carry (columnSum a L) L = 1) :
+    W = L + 1 ∧
+    (∀ i, i < W → extended (columnSum a L) L i = rho i) ∧
+    rho L = 1 := by
+  rcases map.digits with nongrowing | growing
+  · have zero := nongrowing.1
+    omega
+  · have width := growing.2.1
+    have full := growing.2.2
+    refine ⟨width, ?_, ?_⟩
+    · intro i hi
+      exact full i (by omega)
+    · have last := full L (by omega)
+      simp only [extended, Nat.lt_irrefl, if_false, terminal] at last
+      omega
+
+theorem canonical_step_residue_phase
+    (n N L W : Nat) (a rho : Nat → Nat)
+    (oldest : Canonical n a L) (nextCanonical : Canonical N rho W)
+    (stepEq : step n = N) :
+    value rho W % 11 =
+      ((if L % 2 = 0 then 11 else 2) * value a L) % 11 ∧
+    (L % 2 = 0 → value rho W % 11 = 0) ∧
+    (L % 2 = 1 → (value rho W % 11 = 0 ↔ value a L % 11 = 0)) := by
+  have modular := AstraModular.step_mod_of_dvd99 11 n a L (by decide) oldest
+  rw [stepEq, ← nextCanonical.2.2.2, ← oldest.2.2.2] at modular
+  refine ⟨modular, ?_, ?_⟩
+  · intro even
+    rw [modular, if_pos even]
+    simp [Nat.mul_mod]
+  · intro odd
+    have notEven : L % 2 ≠ 0 := by omega
+    rw [if_neg notEven] at modular
+    constructor
+    · intro zero
+      rw [zero] at modular
+      omega
+    · intro zero
+      rw [modular]
+      simp only [Nat.mul_mod, zero, Nat.mul_zero, Nat.zero_mod]
+
+def GrowingPhaseCut
+    (L W : Nat) (A rho : Nat → Nat) (n : Nat) : Prop :=
+  n ≤ L ∧ carry A n ≤ 1 ∧
+  (∀ i, i < n → output A i = rho i) ∧
+  AlternatingEleven rho n = (AlternatingEleven A n + carry A n) % 11 ∧
+  (AlternatingEleven (fun i => rho (n + i)) (W - n) +
+    ParityEleven (W - n) *
+      ((AlternatingEleven A n + carry A n) % 11)) % 11 = 0
+
+theorem same_growing_phase_cut
+    (L W : Nat) (A rho : Nat → Nat) (n : Nat)
+    (admissible : Admissible L A) (width : W = L + 1)
+    (terminal : carry A L = 1)
+    (map : ∀ i, i < W → extended A L i = rho i)
+    (zero : value rho W % 11 = 0) (room : n ≤ L) :
+    GrowingPhaseCut L W A rho n := by
+  have bits := carry_bounded A L admissible.2.2.1 n room
+  have digits (i : Nat) (hi : i < n) : output A i = rho i := by
+    have eq := map i (by omega)
+    have oldRoom : i < L := by omega
+    simpa only [extended, if_pos oldRoom] using eq
+  have matched := checksum_congr (output A) rho n digits
+  have prefix := normalized_prefix_checksum A n
+  rw [matched] at prefix
+  have full := alternatingEleven_zero_of_value rho W zero
+  have split := alternatingEleven_split rho n (W - n)
+  have count : n + (W - n) = W := by omega
+  rw [count, full, prefix] at split
+  exact ⟨room, bits, digits, prefix, split.symm⟩
+
+def SameSeedReturnPhase
+    (tau W P : Nat) (w v u rho a d p g : Nat → Nat) (L j r : Nat) : Prop :=
+  SameActualAlternatingHistory tau W P w v u rho a d p g L j r ∧
+  AlternatingEleven a L = 0 ∧
+  (∀ i, i < W → extended (columnSum a L) L i = rho i) ∧
+  rho L = 1 ∧ value rho W % 11 = 0 ∧
+  (L % 2 = 0 → value rho W % 11 = 0) ∧
+  (L % 2 = 1 → (value rho W % 11 = 0 ↔ value a L % 11 = 0)) ∧
+  (∀ n, n ≤ L → GrowingPhaseCut L W (columnSum a L) rho n) ∧
+  AlternatingEleven rho L = 1 ∧
+  (AlternatingCutBalance W P
+      (columnSum rho W) (columnSum u W) (columnSum v W)
+      (columnSum w W) (columnSum d P) p g (min r L) ∧
+    AlternatingPortTail W P
+      (columnSum rho W) (columnSum u W) (columnSum v W)
+      (columnSum w W) (columnSum d P) p g (min r L) ∧
+    GrowingPhaseCut L W (columnSum a L) rho (min r L)) ∧
+  ((r < L ∧ min r L = r) ∨
+    (r = L ∧ min r L = L) ∨
+    (r = W ∧ min r L = L)) ∧
+  (∀ m, L = 2 * m + 1 →
+    14 ≤ m ∧ columnSum a L m = 2 * a m ∧
+    columnSum a L m % 11 =
+      (2 * AlternatingEleven (columnSum a L) m) % 11 ∧
+    AlternatingEleven (columnSum a L) m ≠ 10)
+
+theorem same_oldest_seed_return_phase
+    (tau W P : Nat) (w v u rho a d p g : Nat → Nat) (L j r : Nat)
+    (words : SameAncestralWords tau W w v u rho a L)
+    (ctx : SameGrowingCoupledContext W P (columnSum w W) (columnSum d P) p g)
+    (history : ThreeNongrowingHistory W
+      (columnSum rho W) (columnSum u W) (columnSum v W) (columnSum w W))
+    (old : AncestralReturnData W P
+      (columnSum rho W) (columnSum u W) (columnSum v W)
+      (columnSum w W) (columnSum d P) p g j r) :
+    SameSeedReturnPhase tau W P w v u rho a d p g L j r := by
+  have joined := same_retained_history_alternating tau W P w v u rho a d p g
+    L j r words ctx history old
+  have kept := joined
+  rcases kept with
+    ⟨_retained, _bounds, lowerL, _lowerW, _lowerP, seedZero,
+      coefficientZero, _rz, _uz, _vz, _qz, _hz, _pz, _gz,
+      returnData, _iter, _middle⟩
+  have seedChecksum := alternatingEleven_zero_of_value a L seedZero
+  rcases words with
+    ⟨_hW, _hL, age, oldWidth, _hw,
+      _hv, _stepV, _mapV, _vports, _vmem, _qdigits,
+      _hu, _stepU, _mapU, _uports, _umem, _vdigits,
+      _v3, _vl4, _vb4, _v4, _vl5, _vb5,
+      _u3, _ul4, _ub4, _u4, _ul5, _ub5,
+      hr, stepR, _mapR, _rmem,
+      ha, stepA, mapA, _amem, _rend, aend, _rports, _aports⟩
+  have oldestAdmissible :=
+    NormalizationBridge.canonical_admissible (orbit 196 (tau - 4)) a L ha
+  have actualDigits := same_growing_digit_map L W a rho mapA aend
+  have parity := canonical_step_residue_phase
+    (orbit 196 (tau - 4)) (orbit 196 (tau - 3)) L W a rho ha hr stepA
+  have rhoZero : value rho W % 11 = 0 := by
+    rw [parity.1]
+    simp only [Nat.mul_mod, seedZero, Nat.mul_zero, Nat.zero_mod]
+  have cuts (n : Nat) (hn : n ≤ L) :
+      GrowingPhaseCut L W (columnSum a L) rho n :=
+    same_growing_phase_cut L W (columnSum a L) rho n
+      oldestAdmissible actualDigits.1 aend actualDigits.2.1 rhoZero hn
+  have fullCut := cuts L (Nat.le_refl L)
+  have coefficientChecksum :=
+    alternatingEleven_zero_of_value (columnSum a L) L coefficientZero
+  have endPhase : AlternatingEleven rho L = 1 := by
+    have eq := fullCut.2.2.2.1
+    rw [coefficientChecksum, aend] at eq
+    exact eq
+  have cutRoom : min r L < W := by
+    have le := Nat.min_le_right r L
+    omega
+  have physicalCut := returnData.2.2.2.2.1 (min r L) cutRoom
+  have commonCut := cuts (min r L) (Nat.min_le_right r L)
+  refine ⟨joined, seedChecksum, actualDigits.2.1, actualDigits.2.2, rhoZero,
+    parity.2.1, parity.2.2, cuts, endPhase,
+    ⟨physicalCut.1, physicalCut.2, commonCut⟩, ?_, ?_⟩
+  · have returnRoom := old.1.2.1
+    have width := ctx.1
+    by_cases before : r < L
+    · exact Or.inl ⟨before, Nat.min_eq_left (by omega)⟩
+    · by_cases atEnd : r = L
+      · exact Or.inr (Or.inl ⟨atEnd, by rw [atEnd, Nat.min_self]⟩)
+      · have endpoint : r = W := by omega
+        exact Or.inr (Or.inr ⟨endpoint, Nat.min_eq_right (by omega)⟩)
+  · intro m oddWidth
+    have center := actual_residue_odd_center L m (columnSum a L)
+      oldestAdmissible oddWidth coefficientZero
+    have index : L - 1 - m = m := by omega
+    have actualCenter : columnSum a L m = 2 * a m := by
+      simp only [columnSum, reflected, index]
+      omega
+    exact ⟨by omega, actualCenter, center.2.1, center.2.2⟩
+
+theorem same_actual_seed_return_phase
+    (t P : Nat) (d p g : Nat → Nat)
+    (ht : 110 ≤ t)
+    (old : ActualGrowingCoupledPredecessor t P d p g)
+    (fourth : Next349FourthData P P (columnSum d P) p g)
+    (start : NineBandAt P g 3) :
+    (((ActualAncestralReturns t P d p g ∧
+      (∀ (W : Nat) (w v u rho a : Nat → Nat) (L : Nat),
+        SameAncestralWords (t - 5) W w v u rho a L →
+        (((t - 5) - 4) + 11 ≤ 4 * L ∧ 2 * L ≤ ((t - 5) - 4) + 7) ∧
+        28 ≤ L ∧ 29 ≤ W ∧ L ≠ 21 ∧ W ≠ 22)) ∧
+    (∀ (W : Nat) (w v u rho a : Nat → Nat) (L : Nat),
+      SameAncestralWords (t - 5) W w v u rho a L →
+      value a L % 11 = 0 ∧ orbit 196 ((t - 5) - 4) % 11 = 0)) ∧
+    (∀ (W : Nat) (w v u rho a : Nat → Nat) (L j r : Nat),
+      SameAncestralWords (t - 5) W w v u rho a L →
+      SameGrowingCoupledContext W P (columnSum w W) (columnSum d P) p g →
+      ThreeNongrowingHistory W
+        (columnSum rho W) (columnSum u W) (columnSum v W) (columnSum w W) →
+      AncestralReturnData W P
+        (columnSum rho W) (columnSum u W) (columnSum v W)
+        (columnSum w W) (columnSum d P) p g j r →
+      SameActualAlternatingHistory (t - 5) W P w v u rho a d p g L j r)) ∧
+    (∀ (W : Nat) (w v u rho a : Nat → Nat) (L j r : Nat),
+      SameAncestralWords (t - 5) W w v u rho a L →
+      SameGrowingCoupledContext W P (columnSum w W) (columnSum d P) p g →
+      ThreeNongrowingHistory W
+        (columnSum rho W) (columnSum u W) (columnSum v W) (columnSum w W) →
+      AncestralReturnData W P
+        (columnSum rho W) (columnSum u W) (columnSum v W)
+        (columnSum w W) (columnSum d P) p g j r →
+      SameSeedReturnPhase (t - 5) W P w v u rho a d p g L j r) := by
+  refine ⟨same_actual_return_alternating t P d p g ht old fourth start, ?_⟩
+  intro W w v u rho a L j r words ctx history returns
+  exact same_oldest_seed_return_phase (t - 5) W P w v u rho a d p g
+    L j r words ctx history returns
+
+#print axioms normalized_prefix_checksum
+#print axioms same_growing_digit_map
+#print axioms canonical_step_residue_phase
+#print axioms GrowingPhaseCut
+#print axioms same_growing_phase_cut
+#print axioms SameSeedReturnPhase
+#print axioms same_oldest_seed_return_phase
+#print axioms same_actual_seed_return_phase
+end Direct196Nongrowth.TwoEntryOldestSeedReturnPhase

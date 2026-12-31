@@ -1,0 +1,550 @@
+import P196.Direct196Nongrowth.TwoEntryAncestralReturnBalanceCore
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Uniform alternating transfer through the SAME full carry words.
+The weighted cuts retain their binary origins; no independent inlet is
+introduced. This is a necessary relation, not a branch exclusion.
+-/
+namespace Direct196Nongrowth.TwoEntryAncestralAlternatingCore
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryAncestralReturnBalanceCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def ParitySign (n : Nat) : Int := if n % 2 = 0 then 1 else -1
+
+def AlternatingInt (f : Nat → Int) : Nat → Int
+  | 0 => 0
+  | n + 1 => f n - AlternatingInt f n
+
+def AlternatingEleven (f : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | n + 1 => (f n + 10 * AlternatingEleven f n) % 11
+
+def ParityEleven (n : Nat) : Nat := if n % 2 = 0 then 1 else 10
+
+def ForwardAncestralCut
+    (a u v q h p : Nat → Nat) (i : Nat) : Nat :=
+  4 * (WeightedCut a u v i + WeightedCut a u v (i - 1)) +
+  4 * carry q i + 2 * carry h i + carry p i
+
+def ReflectedAncestralCut
+    (W P : Nat) (a u v q h p : Nat → Nat) (i : Nat) : Nat :=
+  4 * (WeightedCut a u v (W - 1 - i) + WeightedCut a u v (W - i)) +
+  4 * carry q (W - i) + 2 * carry h (P - 1 - i) +
+  carry p (P - 1 - i)
+
+private theorem paritySign_succ (n : Nat) :
+    ParitySign (n + 1) = -ParitySign n := by
+  unfold ParitySign
+  split <;> split <;> omega
+
+theorem ancestral_port_split
+    (W P : Nat) (a u v q h p : Nat → Nat) (i : Nat)
+    (width : P = W + 1) (positive : 0 < i) (room : i < W) :
+    AncestralIn W P a u v q h p i =
+      ForwardAncestralCut a u v q h p i +
+        ReflectedAncestralCut W P a u v q h p i ∧
+    AncestralOut W P a u v q h p i =
+      ForwardAncestralCut a u v q h p (i + 1) +
+        ReflectedAncestralCut W P a u v q h p (i - 1) := by
+  constructor
+  · dsimp only [AncestralIn, ForwardAncestralCut, ReflectedAncestralCut]
+    omega
+  · have index0 : i + 1 - 1 = i := by omega
+    have index1 : W - 1 - (i - 1) = W - i := by omega
+    have index2 : W - (i - 1) = W - i + 1 := by omega
+    have index3 : P - 1 - (i - 1) = P - i := by omega
+    dsimp only [AncestralOut, ForwardAncestralCut, ReflectedAncestralCut]
+    rw [index0, index1, index2, index3]
+    omega
+
+theorem alternating_cell_transfer
+    (a g forward reflected : Nat → Int) (n : Nat)
+    (cells : ∀ i, i < n →
+      g (i + 1) + 10 * (forward (i + 2) + reflected i) =
+        32 * (a (i + 1) + a i) + forward (i + 1) + reflected (i + 1)) :
+    AlternatingInt (fun i => g (i + 1)) n +
+      10 * (forward (n + 1) + reflected n -
+        ParitySign n * (forward 1 + reflected 0)) =
+      32 * (a n - ParitySign n * a 0) +
+        11 * AlternatingInt (fun i => forward (i + 1) + reflected (i + 1)) n := by
+  induction n with
+  | zero => simp [AlternatingInt, ParitySign]
+  | succ n ih =>
+    have previous := ih (fun i hi => cells i (by omega))
+    have current := cells n (by omega)
+    have index : n + 1 + 1 = n + 2 := by omega
+    simp only [AlternatingInt, paritySign_succ, Int.neg_mul, index]
+    omega
+
+theorem same_ancestral_alternating_prefix
+    (W P : Nat) (a u v q h p g : Nat → Nat) (n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : ThreeNongrowingHistory W a u v q)
+    (room : n < W) :
+    AlternatingInt (fun i => (g (i + 1) : Int)) n +
+      10 * ((ForwardAncestralCut a u v q h p (n + 1) : Int) +
+        ReflectedAncestralCut W P a u v q h p n -
+        ParitySign n * ((ForwardAncestralCut a u v q h p 1 : Int) +
+          ReflectedAncestralCut W P a u v q h p 0)) =
+      32 * ((a n : Int) - ParitySign n * (a 0 : Int)) +
+        11 * AlternatingInt (fun i =>
+          (ForwardAncestralCut a u v q h p (i + 1) : Int) +
+          ReflectedAncestralCut W P a u v q h p (i + 1)) n := by
+  apply alternating_cell_transfer
+  intro i hi
+  have column := ancestral_column_balance W P a u v q h p g (i + 1)
+    ctx history (by omega) (by omega)
+  have split := ancestral_port_split W P a u v q h p (i + 1)
+    ctx.1 (by omega) (by omega)
+  have equation := column.2.2.2.2.2
+  rw [split.1, split.2] at equation
+  have index0 : i + 1 - 1 = i := by omega
+  have index1 : i + 1 + 1 = i + 2 := by omega
+  rw [index0, index1] at equation
+  omega
+
+
+private theorem alternatingEleven_lt (f : Nat → Nat) (n : Nat) :
+    AlternatingEleven f n < 11 := by
+  cases n with
+  | zero => decide
+  | succ n => exact Nat.mod_lt _ (by decide)
+
+private theorem alternatingEleven_congr
+    (f g : Nat → Nat) (n : Nat)
+    (eq : ∀ i, i < n → f i = g i) :
+    AlternatingEleven f n = AlternatingEleven g n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have previous := ih (fun i hi => eq i (by omega))
+    simp only [AlternatingEleven, previous, eq n (by omega)]
+
+private theorem ten_pow_mod_eleven (n : Nat) :
+    10 ^ n % 11 = ParityEleven n := by
+  have known := congrArg (fun x : Nat => x % 11)
+    (AstraModular.ten_pow_mod99 n)
+  by_cases even : n % 2 = 0
+  · simpa [ParityEleven, even,
+      Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 99)] using known
+  · simpa [ParityEleven, even,
+      Nat.mod_mod_of_dvd _ (by decide : 11 ∣ 99)] using known
+
+theorem alternatingEleven_value
+    (f : Nat → Nat) (n : Nat) :
+    AlternatingEleven f n =
+      if n % 2 = 0 then (10 * value f n) % 11 else value f n % 11 := by
+  induction n with
+  | zero => simp [AlternatingEleven, value]
+  | succ n ih =>
+    have power := ten_pow_mod_eleven n
+    by_cases even : n % 2 = 0
+    · have odd : (n + 1) % 2 ≠ 0 := by omega
+      rw [if_neg odd, AlternatingEleven]
+      rw [if_pos even] at ih
+      rw [ih]
+      simp only [value, Nat.add_mod, Nat.mul_mod, power,
+        ParityEleven, even, if_true]
+      omega
+    · have nextEven : (n + 1) % 2 = 0 := by omega
+      rw [if_pos nextEven, AlternatingEleven]
+      rw [if_neg even] at ih
+      rw [ih]
+      simp only [value, Nat.add_mod, Nat.mul_mod, power,
+        ParityEleven, even, if_false]
+      omega
+
+theorem alternatingEleven_zero_of_value
+    (f : Nat → Nat) (n : Nat) (zero : value f n % 11 = 0) :
+    AlternatingEleven f n = 0 := by
+  rw [alternatingEleven_value]
+  split
+  · simp only [Nat.mul_mod, zero, Nat.mul_zero, Nat.zero_mod]
+  · exact zero
+
+theorem alternatingEleven_split
+    (f : Nat → Nat) (s n : Nat) :
+    AlternatingEleven f (s + n) =
+      (AlternatingEleven (fun i => f (s + i)) n +
+        ParityEleven n * AlternatingEleven f s) % 11 := by
+  induction n with
+  | zero =>
+    have bound := alternatingEleven_lt f s
+    simp [AlternatingEleven, ParityEleven, Nat.mod_eq_of_lt bound]
+  | succ n ih =>
+    have index : s + (n + 1) = (s + n) + 1 := by omega
+    rw [index]
+    change (f (s + n) + 10 * AlternatingEleven f (s + n)) % 11 =
+      ((f (s + n) + 10 * AlternatingEleven (fun i => f (s + i)) n) % 11 +
+        ParityEleven (n + 1) * AlternatingEleven f s) % 11
+    rw [ih]
+    by_cases even : n % 2 = 0
+    · have odd : (n + 1) % 2 ≠ 0 := by omega
+      simp only [ParityEleven, even, odd, if_true, if_false]
+      omega
+    · have nextEven : (n + 1) % 2 = 0 := by omega
+      simp only [ParityEleven, even, nextEven, if_true, if_false]
+      omega
+
+private theorem alternatingEleven_reverse
+    (f : Nat → Nat) (n : Nat) :
+    AlternatingEleven (fun i => f (n - 1 - i)) n =
+      (ParityEleven (n + 1) * AlternatingEleven f n) % 11 := by
+  induction n with
+  | zero => simp [AlternatingEleven]
+  | succ n ih =>
+    let rev : Nat → Nat := fun i => f (n - i)
+    have split := alternatingEleven_split rev 1 n
+    have tail :
+        AlternatingEleven (fun i => rev (1 + i)) n =
+          AlternatingEleven (fun i => f (n - 1 - i)) n := by
+      apply alternatingEleven_congr
+      intro i hi
+      dsimp only [rev]
+      have index : n - (1 + i) = n - 1 - i := by omega
+      rw [index]
+    have head : AlternatingEleven rev 1 = f n % 11 := by
+      simp [AlternatingEleven, rev]
+    rw [tail, head, ih] at split
+    have index : 1 + n = n + 1 := by omega
+    rw [index] at split
+    change AlternatingEleven rev (n + 1) =
+      (ParityEleven (n + 1 + 1) * AlternatingEleven f (n + 1)) % 11
+    rw [split, AlternatingEleven]
+    by_cases even : n % 2 = 0
+    · have odd : (n + 1) % 2 ≠ 0 := by omega
+      have later : (n + 1 + 1) % 2 = 0 := by omega
+      simp only [ParityEleven, even, odd, later, if_true, if_false]
+      omega
+    · have nextEven : (n + 1) % 2 = 0 := by omega
+      have later : (n + 1 + 1) % 2 ≠ 0 := by omega
+      simp only [ParityEleven, even, nextEven, later, if_true, if_false]
+      omega
+
+theorem odd_center_alternating_formula
+    (P m : Nat) (g : Nat → Nat)
+    (width : P = 2 * m + 1)
+    (symmetry : ∀ i, i < P → g i = g (P - 1 - i)) :
+    AlternatingEleven g P =
+      (ParityEleven m * (g m + 9 * AlternatingEleven g m)) % 11 := by
+  have outer := alternatingEleven_split g m (m + 1)
+  have size : m + (m + 1) = P := by omega
+  rw [size] at outer
+  have inner := alternatingEleven_split (fun i => g (m + i)) 1 m
+  have innerSize : 1 + m = m + 1 := by omega
+  rw [innerSize] at inner
+  have reflected :
+      AlternatingEleven (fun i => g (m + (1 + i))) m =
+        AlternatingEleven (fun i => g (m - 1 - i)) m := by
+    apply alternatingEleven_congr
+    intro i hi
+    have same := symmetry (m + (1 + i)) (by omega)
+    have index : P - 1 - (m + (1 + i)) = m - 1 - i := by omega
+    rw [index] at same
+    exact same
+  have center : AlternatingEleven (fun i => g (m + i)) 1 = g m % 11 := by
+    simp [AlternatingEleven]
+  rw [reflected, center, alternatingEleven_reverse] at inner
+  rw [inner] at outer
+  rw [outer]
+  by_cases even : m % 2 = 0
+  · have odd : (m + 1) % 2 ≠ 0 := by omega
+    simp only [ParityEleven, even, odd, if_true, if_false]
+    omega
+  · have nextEven : (m + 1) % 2 = 0 := by omega
+    simp only [ParityEleven, even, nextEven, if_true, if_false]
+    omega
+
+theorem actual_residue_odd_center
+    (P m : Nat) (g : Nat → Nat)
+    (admissible : Admissible P g)
+    (width : P = 2 * m + 1)
+    (zero : value g P % 11 = 0) :
+    g m % 2 = 0 ∧
+    g m % 11 = (2 * AlternatingEleven g m) % 11 ∧
+    AlternatingEleven g m ≠ 10 := by
+  have middle : m < P := by omega
+  have reflected : m = P - 1 - m := by omega
+  have parity := admissible.2.2.2.2 m middle reflected
+  have bound := admissible.2.2.1 m middle
+  have checksum := alternatingEleven_zero_of_value g P zero
+  have formula := odd_center_alternating_formula P m g width admissible.2.2.2.1
+  have halfBound := alternatingEleven_lt g m
+  have remainder : g m % 11 = (2 * AlternatingEleven g m) % 11 := by
+    rw [checksum] at formula
+    by_cases even : m % 2 = 0
+    · simp only [ParityEleven, even, if_true] at formula
+      omega
+    · simp only [ParityEleven, even, if_false] at formula
+      omega
+  refine ⟨parity, remainder, ?_⟩
+  intro forbidden
+  rw [forbidden] at remainder
+  omega
+
+theorem admissible_next_value_mod11
+    (L : Nat) (q : Nat → Nat) (admissible : Admissible L q) :
+    value (nextColumns q L) (nextWidth q L) % 11 =
+      ((if nextWidth q L % 2 = 0 then 11 else 2) * value q L) % 11 := by
+  obtain ⟨n, d, _positive, canonical, columns⟩ :=
+    valid_word_realizable q L admissible.1 admissible.2.1
+      admissible.2.2.1 admissible.2.2.2.1 admissible.2.2.2.2
+  have current := step_eq_word_value n d q L canonical columns
+  obtain ⟨e, nextCanonical, nextColumnsEq⟩ :=
+    representation_next n d q L canonical columns
+  have nextValue := step_eq_word_value (step n) e (nextColumns q L) (nextWidth q L)
+    nextCanonical nextColumnsEq
+  have modular := AstraModular.step_mod_of_dvd99 11 (step n) e (nextWidth q L)
+    (by decide) nextCanonical
+  rw [nextValue, current] at modular
+  exact modular
+
+theorem admissible_next_mod11_zero
+    (L : Nat) (q : Nat → Nat)
+    (admissible : Admissible L q) (zero : value q L % 11 = 0) :
+    value (nextColumns q L) (nextWidth q L) % 11 = 0 := by
+  rw [admissible_next_value_mod11 L q admissible]
+  simp only [Nat.mul_mod, zero, Nat.mul_zero, Nat.zero_mod]
+
+theorem iterPairs_all_mod11_zero
+    (L k : Nat) (q : Nat → Nat)
+    (admissible : Admissible L q) (zero : value q L % 11 = 0) :
+    Admissible (iterPairs q L k).1 (iterPairs q L k).2 ∧
+    value (iterPairs q L k).2 (iterPairs q L k).1 % 11 = 0 := by
+  induction k with
+  | zero => exact ⟨admissible, zero⟩
+  | succ k ih =>
+    have nextAdmissible := NormalizationBridge.admissible_next
+      (iterPairs q L k).2 (iterPairs q L k).1 ih.1
+    have nextZero := admissible_next_mod11_zero (iterPairs q L k).1
+      (iterPairs q L k).2 ih.1 ih.2
+    exact ⟨nextAdmissible, nextZero⟩
+
+theorem actual_columns_mod11_zero
+    (k L : Nat) (d : Nat → Nat)
+    (age : 6 ≤ k) (canonical : Canonical (orbit 196 k) d L) :
+    value (columnSum d L) L % 11 = 0 := by
+  have zero := AstraModular.orbit_mod11_eq_zero_of_six_le 196 k (by decide) age
+  have represented := step_eq_word_value (orbit 196 k) d (columnSum d L) L
+    canonical (fun _ _ => rfl)
+  have modular := AstraModular.step_mod_of_dvd99 11 (orbit 196 k) d L
+    (by decide) canonical
+  rw [represented] at modular
+  rw [modular]
+  simp only [Nat.mul_mod, zero, Nat.mul_zero, Nat.zero_mod]
+
+
+theorem exact_physical_map_mod11_zero
+    (L M : Nat) (q s : Nat → Nat)
+    (admissible : Admissible L q) (zero : value q L % 11 = 0)
+    (width : nextWidth q L = M)
+    (map : ∀ i, i < M → nextColumns q L i = s i) :
+    value s M % 11 = 0 := by
+  have nextZero := admissible_next_mod11_zero L q admissible zero
+  rw [width] at nextZero
+  have sameValue := value_congr (nextColumns q L) s M map
+  rw [sameValue] at nextZero
+  exact nextZero
+
+theorem same_coupled_mod11_zero
+    (W P : Nat) (q h p g : Nat → Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (zero : value q W % 11 = 0) :
+    SameGrowingCoupledContext W P q h p g ∧
+    value h P % 11 = 0 ∧ value p P % 11 = 0 ∧ value g P % 11 = 0 ∧
+    (∀ k, value (iterPairs g P k).2 (iterPairs g P k).1 % 11 = 0) := by
+  have retained := ctx
+  rcases ctx with
+    ⟨width, haq, cq, qh, hah, hap, hag, ch, cp, cg, hp, pg, guard⟩
+  have widthQ : nextWidth q W = P := by simp [nextWidth, cq, width]
+  have widthH : nextWidth h P = P := by simp [nextWidth, ch]
+  have widthP : nextWidth p P = P := by simp [nextWidth, cp]
+  have hz := exact_physical_map_mod11_zero W P q h haq zero widthQ qh
+  have pz := exact_physical_map_mod11_zero P P h p hah hz widthH hp
+  have gz := exact_physical_map_mod11_zero P P p g hap pz widthP pg
+  refine ⟨retained, hz, pz, gz, ?_⟩
+  intro k
+  exact (iterPairs_all_mod11_zero P k g hag gz).2
+
+def AlternatingCutBalance
+    (W P : Nat) (a u v q h p g : Nat → Nat) (n : Nat) : Prop :=
+  AlternatingInt (fun i => (g (i + 1) : Int)) n +
+    10 * ((ForwardAncestralCut a u v q h p (n + 1) : Int) +
+      ReflectedAncestralCut W P a u v q h p n -
+      ParitySign n * ((ForwardAncestralCut a u v q h p 1 : Int) +
+        ReflectedAncestralCut W P a u v q h p 0)) =
+    32 * ((a n : Int) - ParitySign n * (a 0 : Int)) +
+      11 * AlternatingInt (fun i =>
+        (ForwardAncestralCut a u v q h p (i + 1) : Int) +
+        ReflectedAncestralCut W P a u v q h p (i + 1)) n
+
+
+theorem alternatingInt_mod11
+    (f : Nat → Nat) (n : Nat) :
+    AlternatingInt (fun i => (f i : Int)) n % 11 =
+      (AlternatingEleven f n : Int) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [AlternatingInt, AlternatingEleven]
+    omega
+
+theorem alternatingInt_split
+    (f : Nat → Int) (s n : Nat) :
+    AlternatingInt f (s + n) =
+      AlternatingInt (fun i => f (s + i)) n +
+        ParitySign n * AlternatingInt f s := by
+  induction n with
+  | zero => simp [AlternatingInt, ParitySign]
+  | succ n ih =>
+    have index : s + (n + 1) = s + n + 1 := by omega
+    rw [index]
+    simp only [AlternatingInt, ih, paritySign_succ, Int.neg_mul]
+    omega
+
+def AlternatingPortTail
+    (W P : Nat) (a u v q h p g : Nat → Nat) (n : Nat) : Prop :=
+  (AlternatingInt (fun i => (g (n + 1 + i) : Int)) (P - (n + 1)) +
+    ParitySign (P - (n + 1)) *
+      (32 * ((a n : Int) - ParitySign n * (a 0 : Int)) -
+        10 * ((ForwardAncestralCut a u v q h p (n + 1) : Int) +
+          ReflectedAncestralCut W P a u v q h p n -
+          ParitySign n * ((ForwardAncestralCut a u v q h p 1 : Int) +
+            ReflectedAncestralCut W P a u v q h p 0)) +
+        ParitySign n * (g 0 : Int))) % 11 = 0
+
+theorem same_cut_port_tail
+    (W P : Nat) (a u v q h p g : Nat → Nat) (n : Nat)
+    (width : P = W + 1) (room : n < W)
+    (checksum : AlternatingEleven g P = 0)
+    (balance : AlternatingCutBalance W P a u v q h p g n) :
+    AlternatingPortTail W P a u v q h p g n := by
+  have total := alternatingInt_mod11 g P
+  rw [checksum] at total
+  have whole := alternatingInt_split (fun i => (g i : Int))
+    (n + 1) (P - (n + 1))
+  have length : n + 1 + (P - (n + 1)) = P := by omega
+  rw [length] at whole
+  have head := alternatingInt_split (fun i => (g i : Int)) 1 n
+  have firstLength : 1 + n = n + 1 := by omega
+  rw [firstLength] at head
+  have shifted :
+      AlternatingInt (fun i => (g (1 + i) : Int)) n =
+        AlternatingInt (fun i => (g (i + 1) : Int)) n := by
+    simp only [Nat.add_comm]
+  rw [shifted] at head
+  simp only [AlternatingInt, Int.sub_zero] at head
+  dsimp only [AlternatingCutBalance] at balance
+  dsimp only [AlternatingPortTail]
+  by_cases leftEven : n % 2 = 0 <;>
+    by_cases rightEven : (P - (n + 1)) % 2 = 0 <;>
+    simp only [ParitySign, leftEven, rightEven, if_true, if_false] at * <;>
+    omega
+
+def WholeReturnAlternatingData
+    (W P : Nat) (a u v q h p g : Nat → Nat) (j r : Nat) : Prop :=
+  SameGrowingCoupledContext W P q h p g ∧
+  AncestralReturnData W P a u v q h p g j r ∧
+  value g P % 11 = 0 ∧ AlternatingEleven g P = 0 ∧
+  (∀ n, n < W → AlternatingCutBalance W P a u v q h p g n ∧
+    AlternatingPortTail W P a u v q h p g n) ∧
+  (AlternatingEleven (fun i => g (r + 1 + i)) (P - (r + 1)) +
+    ParityEleven (P - (r + 1)) * AlternatingEleven g (r + 1)) % 11 = 0 ∧
+  ((r < W ∧ AlternatingCutBalance W P a u v q h p g r ∧
+      AlternatingPortTail W P a u v q h p g r) ∨
+    (r = W ∧ g r = g 0 ∧
+      AlternatingCutBalance W P a u v q h p g (W - 1) ∧
+      AlternatingPortTail W P a u v q h p g (W - 1) ∧
+      (g 0 + 10 * AlternatingEleven g W) % 11 = 0 ∧
+      (g 0 = 13 → AlternatingEleven g W = 2))) ∧
+  (∀ m, P = 2 * m + 1 →
+    g m % 2 = 0 ∧
+    g m % 11 = (2 * AlternatingEleven g m) % 11 ∧
+    AlternatingEleven g m ≠ 10 ∧
+    (r < m →
+      (AlternatingEleven (fun i => g (r + 1 + i)) (m - (r + 1)) +
+        ParityEleven (m - (r + 1)) * AlternatingEleven g (r + 1)) % 11 ≠ 10))
+
+theorem same_whole_return_alternating
+    (W P : Nat) (a u v q h p g : Nat → Nat) (j r : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : ThreeNongrowingHistory W a u v q)
+    (old : AncestralReturnData W P a u v q h p g j r)
+    (zero : value q W % 11 = 0) :
+    WholeReturnAlternatingData W P a u v q h p g j r := by
+  have modular := same_coupled_mod11_zero W P q h p g ctx zero
+  have gz := modular.2.2.2.1
+  have checksum := alternatingEleven_zero_of_value g P gz
+  have every (n : Nat) (hn : n < W) :
+      AlternatingCutBalance W P a u v q h p g n :=
+    same_ancestral_alternating_prefix W P a u v q h p g n ctx history hn
+  have tails (n : Nat) (hn : n < W) :
+      AlternatingPortTail W P a u v q h p g n :=
+    same_cut_port_tail W P a u v q h p g n ctx.1 hn checksum (every n hn)
+  have first := old.1
+  have endRoom : r + 1 ≤ P := by have := first.2.1; omega
+  have suffix := alternatingEleven_split g (r + 1) (P - (r + 1))
+  have suffixSize : r + 1 + (P - (r + 1)) = P := by omega
+  rw [suffixSize, checksum] at suffix
+  refine ⟨ctx, old, gz, checksum, (fun n hn => ⟨every n hn, tails n hn⟩),
+    suffix.symm, ?_, ?_⟩
+  · have boundary := old.2.2.2.1
+    rcases boundary with inside | endpoint
+    · exact Or.inl ⟨inside.1, every r inside.1, tails r inside.1⟩
+    · have same : r = W := endpoint.1
+      have head : g r = g 0 := endpoint.2.2.2.1
+      have positive : 0 < W := ctx.2.1.1
+      have width : P = W + 1 := ctx.1
+      have last : g W = g 0 := by simpa only [same] using head
+      have finalChecksum : (g 0 + 10 * AlternatingEleven g W) % 11 = 0 := by
+        rw [width, AlternatingEleven, last] at checksum
+        exact checksum
+      refine Or.inr ⟨same, head, every (W - 1) (by omega),
+        tails (W - 1) (by omega), finalChecksum, ?_⟩
+      intro thirteen
+      have bound := alternatingEleven_lt g W
+      rw [thirteen] at finalChecksum
+      omega
+  · intro m oddWidth
+    have hag : Admissible P g := ctx.2.2.2.2.2.2.1
+    have center := actual_residue_odd_center P m g hag oddWidth gz
+    refine ⟨center.1, center.2.1, center.2.2, ?_⟩
+    intro beforeCenter
+    have middleSplit := alternatingEleven_split g (r + 1) (m - (r + 1))
+    have index : r + 1 + (m - (r + 1)) = m := by omega
+    rw [index] at middleSplit
+    rw [← middleSplit]
+    exact center.2.2
+
+#print axioms ParitySign
+#print axioms AlternatingInt
+#print axioms AlternatingEleven
+#print axioms ParityEleven
+#print axioms ForwardAncestralCut
+#print axioms ReflectedAncestralCut
+#print axioms ancestral_port_split
+#print axioms alternating_cell_transfer
+#print axioms same_ancestral_alternating_prefix
+#print axioms alternatingEleven_value
+#print axioms alternatingEleven_zero_of_value
+#print axioms alternatingEleven_split
+#print axioms odd_center_alternating_formula
+#print axioms actual_residue_odd_center
+#print axioms admissible_next_value_mod11
+#print axioms admissible_next_mod11_zero
+#print axioms iterPairs_all_mod11_zero
+#print axioms actual_columns_mod11_zero
+#print axioms exact_physical_map_mod11_zero
+#print axioms same_coupled_mod11_zero
+#print axioms AlternatingCutBalance
+#print axioms alternatingInt_mod11
+#print axioms alternatingInt_split
+#print axioms AlternatingPortTail
+#print axioms same_cut_port_tail
+#print axioms WholeReturnAlternatingData
+#print axioms same_whole_return_alternating
+end Direct196Nongrowth.TwoEntryAncestralAlternatingCore

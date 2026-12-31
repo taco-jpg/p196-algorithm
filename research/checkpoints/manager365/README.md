@@ -1,19 +1,13 @@
-# P196 management checkpoint301
+# P196 checkpoint302
 
-P196 remains OPEN. Substantive source, full audit drafts, original native evidence, acquisition recipes, ownership, 和 unresolved obligations are preserved here.
+P196 remains OPEN. Local evidence comprises14 owned frontier admissions 和1 recovered external OneTen prerequisite. No new Lean admission is made here.
 
-## Existing prerequisite admitted
+Distinct task8245182641 prepares15 Original7 sources/45 gates, endpoint audit8/50 和 total80/394. Driver711f/input3faaa 和 DATA materializer78de are sealed source. Existing250 providers/500 files are restoration-only. Python execution/acquisition/native remain0. Corrected launcher437f is peer-reviewed for cleanup; CONFIG/workflow instantiation and actual run binding remain pending. The older five-target600 scope is CLOSED.
 
-`KFourUnitFourOneTenAncestryCore` is locally admitted from original run52759191126/job163295285662: strict Lean4.19 compilation, official same-object replay, full2/39 imported audit. Root matched the live GitHub job output to the original controller record, decoded the original object, verified its exact identity, 和 reviewed56 evidence/contract checks. Admission `fc5484e71e67c1d312b1d86298bae31444ee5f1a`. No proof gate was rerun. The14 owned frontier admissions remain separate; canonical integration is pending.
+The q3=10/q4=17 packet84fe preserves original9 inputs/full SAME history 和 excludes u5=3, leaving u5=0,1,2 with correlated r5/reflected-r6. Full audit93/518 is uncompiled. Inherited N100/d100 audit delimiter defects were corrected by audit/API-only f474; original sources remain preserved. Agent392 owns the three correlated survivors.
 
-## Mathematical frontier
+The q3=1 family packet030e supplies uniform complete9-edge histories from other seeds, true centers, whole SourceGuard, first exit5/return6, residue0, width264*k+261, first relative palindrome10. Full audit117/386 is uncompiled. Actual196 membership is not supplied. Agent295 owns the genuine whole predecessor of the same oldest tiled word.
 
-The q3=10 incoming packet retains SAME history, both q4=8/17 arms, 和 original caller inputs. The oldest-seed phase packet retains the actual digit-tail boundary. Both are SOURCE_ONLY_UNCOMPILED. Agent392 is formalizing q4=17⇒r5≤11,u5≤3. Agent295 is proving a uniform24-period physical family with oldest width264*k+261, residue0, all9 maps, whole SourceGuard, 和 first exit5/return6. Neither current assignment has an admitted result.
+CURRENT.json is authoritative. FRONTIER_DEPENDENCIES.json records imports, ownership 和 remaining obligations. Actual sources/audits, finite inverses, complete packets, recipes, driver 和 corrected launcher are retained. Uncompiled Lean drafts use .lean.txt; the verified source tree remains unchanged. ParentCP301 retains earlier admissions/evidence.
 
-## Next verification
-
-Original7 has15 selected source modules:14 first entries plus1 labelled NEW NextGuard verification. Its250 existing providers/500 files have exact routes:200 acquisitions,95,334,430 payload bytes,16 containers,343 selected members,185,594,888 final bytes. A bounded DATA materializer including3 TAR.GZ containers is assigned. Manifest key ordering was corrected by f75279356f8bb0ef641bf6c6f8db4bc591593a96; Root replayed both directions to exact bytes. No new native scope is active.
-
-## Continuation
-
-The original five-target600-second scope is CLOSED at233.25939441999992 seconds. Serotine manager registration remains blocked by AGENT_LIMIT409; no session exists. The local executor remains unavailable from the recorded502 failure; no new host probe occurred. GitHub coordination remains active. Assignments 和 exact dependencies are in CURRENT.json 和 FRONTIER_DEPENDENCIES.json. Work continues after this checkpoint.
+Serotine registration remains AGENT_LIMIT409 without a session. The host remains unavailable; no new probe was made. GitHub coordination 和 execution preparation continue. Checkpointing is not termination.

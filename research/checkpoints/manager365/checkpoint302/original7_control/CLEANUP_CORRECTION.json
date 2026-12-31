@@ -1,0 +1,33 @@
+{
+  "schema": "P196_ORIGINAL7_OUTER_CLEANUP_CORRECTION_V1",
+  "before": {
+    "bytes": 28151,
+    "sha256": "9efd601d819091fcfbef5d3cbdf9fd10df2cac16b380a70c574aa3e0598027ff",
+    "git_blob": "59335505887fe1411b25579146cc1b6b9cda3794"
+  },
+  "after": {
+    "bytes": 29516,
+    "sha256": "b223f53b00a3b5fe4a25418b30899fb8876a0abc4e08ec6a7f6626bbdd894505",
+    "git_blob": "437f365833dacf26a79ab423a1b7060fcf686d2f"
+  },
+  "status": "SOURCE_ONLY_PYTHON_PARSE_EXECUTION_PENDING",
+  "scope": "Bounded kill/reap/empty-descendant confirmation; original clock, deadlines, selected source scope and CLI unchanged.",
+  "forward": [
+    {
+      "before": "def hard_alarm(_signum,_frame):\n",
+      "after": "def bounded_cleanup():\n    started = time.monotonic()\n    stop = min(SEAL_STOP,started+2.0)\n    before = descendants()\n    reaped,killed = [],set()\n    while time.monotonic() < stop:\n        active = descendants()\n        for pid in reversed(active):\n            try:\n                os.kill(pid,signal.SIGKILL)\n                killed.add(pid)\n            except ProcessLookupError:\n                pass\n        while True:\n            try:\n                pid,status = os.waitpid(-1,os.WNOHANG)\n            except ChildProcessError:\n                break\n            if pid == 0:\n                break\n            reaped.append({\"pid\":pid,\"wait_status\":status})\n        remaining = descendants()\n        if not remaining:\n            break\n        time.sleep(min(0.01,max(0.0,stop-time.monotonic())))\n    remaining = descendants()\n    STATE[\"cleanup\"] = {\"started_monotonic\":started,\n                        \"finished_monotonic\":time.monotonic(),\n                        \"before\":before,\"killed\":sorted(killed),\n                        \"reaped\":reaped,\"remaining\":remaining,\n                        \"confirmed_empty\":not remaining}\n    return not remaining\n\ndef hard_alarm(_signum,_frame):\n"
+    },
+    {
+      "before": "finally:\n    kill_all()\n    if JOURNAL is not None:",
+      "after": "finally:\n    cleanup_complete = bounded_cleanup()\n    if JOURNAL is not None:"
+    },
+    {
+      "before": "    signal.setitimer(signal.ITIMER_REAL,0)\n",
+      "after": "    if cleanup_complete:\n        signal.setitimer(signal.ITIMER_REAL,0)\n    else:\n        while time.monotonic() < EXIT_STOP:\n            time.sleep(min(0.05,max(0.0,EXIT_STOP-time.monotonic())))\n        hard_alarm(0,None)\n"
+    }
+  ],
+  "inverse_exact": true,
+  "original_peer_review": "34dc3a9f7730aa90e4b97ce2ac6208c6c44dc6b5",
+  "remaining": "One configuration placeholder; final instantiation and workflow wrapper peer review required.",
+  "native_calls": 0
+}
