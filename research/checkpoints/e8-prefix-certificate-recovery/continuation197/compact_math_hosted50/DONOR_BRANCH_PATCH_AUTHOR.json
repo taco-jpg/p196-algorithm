@@ -1,0 +1,931 @@
+{
+  "schema": "p196.root197.donor_branch_patch.author.v1",
+  "status": "SOURCE_ONLY_NATIVE_UNENTERED",
+  "module": "CompactDonorBranchPatch",
+  "namespace": "Rec0Rotation.CompactDonorBranchPatch",
+  "source": {
+    "git_blob": "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+    "bytes": 15776,
+    "sha256": "dc31ae796e1a385d0815c8a8a7b219ca1ace9810c8d8a3b25ee0aac6413af1dc"
+  },
+  "audit": {
+    "git_blob": "19cbd6fa63cef0ba26fba9bbb4671c8352474b9b",
+    "bytes": 1827,
+    "sha256": "c11f78b9c6e0fe978086903088dd948ef017009c95cb0ec35bf30ac54ebb3f81"
+  },
+  "complete_source": "import CompactPeriodicHeadFootprint\nimport CompactExceptionalFlagWindows\nimport CompactRootPredecessor\nimport Lean.PrivateName\n\n/-! Exact source-facing branch changes at the original zero-cut donor.\nEach of the three eighty-step epochs has two independent branch parameters.\nThe operation preserves the same full Time240 source and every untouched\ncoefficient/port, including the time239-to0 edge. It changes both inward\ncarry fields where the original equations require that change. -/\nnamespace Rec0Rotation.CompactDonorBranchPatch\nopen W20Spatial W20ScalarT240\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nabbrev Epoch := Fin 3\nabbrev Bit := Fin 2\nabbrev Branches := Epoch → Bit\n\ndef phase (i : Time) : Nat := i.val%80\ndef epoch (i : Time) : Epoch := ⟨i.val/80,by omega⟩\ndef at80 (j : Epoch) (r : Fin 80) : Time := ⟨80*j.val+r.val,by omega⟩\ndef donor : Profile := fun i => donorPort 0 i.val\n\ndef Anchors (x : Column) : Prop :=\n  ∀ j : Epoch, x (at80 j 24)=14 ∧ x (at80 j 28)=9 ∧\n    x (at80 j 44)=3 ∧ x (at80 j 46)=9\n\ndef patchedColumn (A B : Branches) (x : Column) : Column := fun i =>\n  if phase i=25 then 6+2*(A (epoch i)).val\n  else if phase i=26 then 12+5*(A (epoch i)).val\n  else if phase i=27 then 9+5*(A (epoch i)).val\n  else if phase i=45 then 4+5*(B (epoch i)).val\n  else x i\n\ndef patchedProfile (A B : Branches) (q : Profile) : Profile := fun i =>\n  if phase i=24 then ⟨1,(q i).hi,2+2*(A (epoch i)).val-(q i).hi⟩\n  else if phase i=25 then ⟨0,(A (epoch i)).val,0⟩\n  else if phase i=26 then ⟨1,(q i).hi,2+5*(A (epoch i)).val+(q i).hi⟩\n  else if phase i=27 then ⟨(A (epoch i)).val,1,0⟩\n  else if phase i=44 then ⟨0,(q i).hi,1+5*(B (epoch i)).val-(q i).hi⟩\n  else if phase i=45 then ⟨(B (epoch i)).val,0,0⟩\n  else q i\n\nmacro \"branchOriginalPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.step_phase))\nmacro \"branchDonorPeriodic\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactPeriodicHeadFootprint\n    `Rec0Rotation.CompactPeriodicHeadFootprint.donor_port_periodic))\nmacro \"branchPort24\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_24))\nmacro \"branchPort25\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_25))\nmacro \"branchPort26\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_26))\nmacro \"branchPort27\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_27))\nmacro \"branchPort44\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_44))\nmacro \"branchPort45\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_45))\n\nprivate theorem bit_cases (b : Bit) : b.val=0 ∨ b.val=1 := by omega\n\nprivate theorem phase_at (j : Epoch) (r : Fin 80) :\n    phase (at80 j r)=r.val := by\n  dsimp only [phase,at80]\n  omega\n\nprivate theorem epoch_at (j : Epoch) (r : Fin 80) :\n    epoch (at80 j r)=j := by\n  apply Fin.ext\n  dsimp only [epoch,at80]\n  omega\n\nprivate theorem at_phase (i : Time) (r : Fin 80) (h : phase i=r.val) :\n    i=at80 (epoch i) r := by\n  apply Fin.ext\n  dsimp only [phase,epoch,at80] at *\n  omega\n\nprivate theorem phase_tick (i : Time) :\n    phase (tick i)=(phase i+1)%80 := by\n  dsimp only [phase,tick]\n  omega\n\nprivate theorem epoch_tick (i : Time) (h : phase i<79) :\n    epoch (tick i)=epoch i := by\n  apply Fin.ext\n  dsimp only [phase,epoch,tick] at *\n  omega\n\nprivate theorem tick_at_phase (i : Time) (r : Fin 80)\n    (h : phase i+1=r.val) :\n    tick i=at80 (epoch i) r := by\n  apply Fin.ext\n  dsimp only [phase,epoch,at80,tick] at *\n  omega\n\nprivate theorem donor_phase (i : Time) :\n    donor i=donorPort 0 (phase i) := by\n  have h := branchDonorPeriodic 0 (i.val/80) (phase i)\n  have he : 80*(i.val/80)+phase i=i.val := by\n    dsimp only [phase]\n    omega\n  rw [he] at h\n  exact h\n\nprivate theorem donor_at (j : Epoch) (r : Fin 80) :\n    donor (at80 j r)=donorPort 0 r.val := by\n  rw [donor_phase,phase_at]\n\nprivate theorem phase_four (i : Time) : i.val%4=(phase i)%4 := by\n  dsimp only [phase]\n  omega\n\nprivate theorem twenty_four_steps (a b c : Bit) :\n    Step 0 ⟨1,1,5⟩ 14 (6+2*a.val) ⟨1,b.val,2+2*a.val-b.val⟩ ∧\n    Step 1 ⟨0,0,0⟩ (6+2*a.val) (12+5*a.val) ⟨0,a.val,0⟩ ∧\n    Step 2 ⟨1,1,6⟩ (12+5*a.val) (9+5*a.val) ⟨1,c.val,2+5*a.val+c.val⟩ ∧\n    Step 3 ⟨0,1,0⟩ (9+5*a.val) 9 ⟨a.val,1,0⟩ := by\n  rcases bit_cases a with ha|ha <;>\n    rcases bit_cases b with hb|hb <;>\n    rcases bit_cases c with hc|hc <;>\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,ha,hb,hc]\n\nprivate theorem forty_four_steps (a b : Bit) :\n    Step 0 ⟨1,0,4⟩ 3 (4+5*a.val) ⟨0,b.val,1+5*a.val-b.val⟩ ∧\n    Step 1 ⟨1,0,0⟩ (4+5*a.val) 9 ⟨a.val,0,0⟩ := by\n  rcases bit_cases a with ha|ha <;>\n    rcases bit_cases b with hb|hb <;>\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,ha,hb]\n\nprivate theorem patched_valid (A B : Branches) (q : Profile)\n    (hq : ∀ i : Time, Valid i.val (q i)) :\n    ∀ i : Time, Valid i.val (patchedProfile A B q i) := by\n  intro i\n  have ha : (A (epoch i)).val≤1 := by omega\n  have hb : (B (epoch i)).val≤1 := by omega\n  have hc := (hq i).2.1\n  by_cases h24 : phase i=24\n  · have h2 : i.val%2=0 := by dsimp only [phase] at h24; omega\n    simp [patchedProfile,h24,Valid,Legal,clock,h2] <;> omega\n  by_cases h25 : phase i=25\n  · simp [patchedProfile,h25,Valid,Legal,clock] <;> omega\n  by_cases h26 : phase i=26\n  · have h2 : i.val%2=0 := by dsimp only [phase] at h26; omega\n    simp [patchedProfile,h26,Valid,Legal,clock,h2] <;> omega\n  by_cases h27 : phase i=27\n  · simp [patchedProfile,h27,Valid,Legal,clock] <;> omega\n  by_cases h44 : phase i=44\n  · have h2 : i.val%2=0 := by dsimp only [phase] at h44; omega\n    simp [patchedProfile,h44,Valid,Legal,clock,h2] <;> omega\n  by_cases h45 : phase i=45\n  · simp [patchedProfile,h45,Valid,Legal,clock] <;> omega\n  simpa [patchedProfile,h24,h25,h26,h27,h44,h45] using hq i\n\nprivate theorem patched_link (A B : Branches) (x : Column) (q : Profile)\n    (h : Link donor x q) (hq : ∀ i : Time, Valid i.val (q i))\n    (hx : Anchors x) :\n    Link donor (patchedColumn A B x) (patchedProfile A B q) := by\n  intro i\n  have ht := phase_tick i\n  have hp : phase i<80 := by dsimp only [phase]; omega\n  have hfour := phase_four i\n  have hd := donor_phase i\n  by_cases h24 : phase i=24\n  · have hn : phase (tick i)=25 := by omega\n    have he := epoch_tick i (by omega)\n    have ha : x i=14 := by\n      rw [at_phase i 24 h24]\n      exact (hx (epoch i)).1\n    have hs := (twenty_four_steps (A (epoch i))\n      ⟨(q i).hi,by have hh := (hq i).2.1; omega⟩ 0).1\n    apply (branchOriginalPhase i.val _ _ _ _).mpr\n    simpa [patchedColumn,patchedProfile,h24,hn,he,ha,hd,hfour,\n      branchPort24] using hs\n  by_cases h25 : phase i=25\n  · have hn : phase (tick i)=26 := by omega\n    have he := epoch_tick i (by omega)\n    have hs := (twenty_four_steps (A (epoch i)) 0 0).2.1\n    apply (branchOriginalPhase i.val _ _ _ _).mpr\n    simpa [patchedColumn,patchedProfile,h25,hn,he,hd,hfour,\n      branchPort25] using hs\n  by_cases h26 : phase i=26\n  · have hn : phase (tick i)=27 := by omega\n    have he := epoch_tick i (by omega)\n    have hs := (twenty_four_steps (A (epoch i)) 0\n      ⟨(q i).hi,by have hh := (hq i).2.1; omega⟩).2.2.1\n    apply (branchOriginalPhase i.val _ _ _ _).mpr\n    simpa [patchedColumn,patchedProfile,h26,hn,he,hd,hfour,\n      branchPort26] using hs\n  by_cases h27 : phase i=27\n  · have hn : phase (tick i)=28 := by omega\n    have ha : x (tick i)=9 := by\n      rw [tick_at_phase i 28 (by omega)]\n      exact (hx (epoch i)).2.1\n    have hs := (twenty_four_steps (A (epoch i)) 0 0).2.2.2\n    apply (branchOriginalPhase i.val _ _ _ _).mpr\n    simpa [patchedColumn,patchedProfile,h27,hn,ha,hd,hfour,\n      branchPort27] using hs\n  by_cases h44 : phase i=44\n  · have hn : phase (tick i)=45 := by omega\n    have he := epoch_tick i (by omega)\n    have ha : x i=3 := by\n      rw [at_phase i 44 h44]\n      exact (hx (epoch i)).2.2.1\n    have hs := (forty_four_steps (B (epoch i))\n      ⟨(q i).hi,by have hh := (hq i).2.1; omega⟩).1\n    apply (branchOriginalPhase i.val _ _ _ _).mpr\n    simpa [patchedColumn,patchedProfile,h44,hn,he,ha,hd,hfour,\n      branchPort44] using hs\n  by_cases h45 : phase i=45\n  · have hn : phase (tick i)=46 := by omega\n    have ha : x (tick i)=9 := by\n      rw [tick_at_phase i 46 (by omega)]\n      exact (hx (epoch i)).2.2.2\n    have hs := (forty_four_steps (B (epoch i)) 0).2\n    apply (branchOriginalPhase i.val _ _ _ _).mpr\n    simpa [patchedColumn,patchedProfile,h45,hn,ha,hd,hfour,\n      branchPort45] using hs\n  have hn25 : phase (tick i)≠25 := by omega\n  have hn26 : phase (tick i)≠26 := by omega\n  have hn27 : phase (tick i)≠27 := by omega\n  have hn45 : phase (tick i)≠45 := by omega\n  simpa [patchedColumn,patchedProfile,h24,h25,h26,h27,h44,h45,\n    hn25,hn26,hn27,hn45] using h i\n\n/-- Both branch choices in each epoch construct a SAME-source original Link.\nOnly four fixed actual head anchors are required from the supplied Link.\nThe target remains Valid; no canonical carry is selected. -/\ntheorem donor_branch_patch (A B : Branches) (x : Column) (q : Profile)\n    (h : Link donor x q) (hq : ∀ i : Time, Valid i.val (q i))\n    (hx : Anchors x) :\n    Link donor (patchedColumn A B x) (patchedProfile A B q) ∧\n      ∀ i : Time, Valid i.val (patchedProfile A B q i) :=\n  ⟨patched_link A B x q h hq hx,patched_valid A B q hq⟩\n\n/-- The operation leaves every coefficient and port outside the stated\noriginal-time windows unchanged, including the cyclic seam. -/\ntheorem patch_support (A B : Branches) (x : Column) (q : Profile) :\n    (∀ i : Time, phase i≠25 → phase i≠26 → phase i≠27 → phase i≠45 →\n      patchedColumn A B x i=x i) ∧\n    (∀ i : Time, phase i≠24 → phase i≠25 → phase i≠26 → phase i≠27 →\n      phase i≠44 → phase i≠45 → patchedProfile A B q i=q i) := by\n  constructor\n  · intro i h25 h26 h27 h45\n    simp [patchedColumn,h25,h26,h27,h45]\n  · intro i h24 h25 h26 h27 h44 h45\n    simp [patchedProfile,h24,h25,h26,h27,h44,h45]\n\n/-- Replacing the two branch words twice retains only the last choices.\nIn particular the free even inward high carries are not overwritten. -/\ntheorem patch_overwrite (A B A' B' : Branches) (x : Column) (q : Profile) :\n    patchedColumn A B (patchedColumn A' B' x)=patchedColumn A B x ∧\n    patchedProfile A B (patchedProfile A' B' q)=patchedProfile A B q := by\n  constructor\n  · funext i\n    by_cases h25 : phase i=25\n    · simp [patchedColumn,h25]\n    by_cases h26 : phase i=26\n    · simp [patchedColumn,h26]\n    by_cases h27 : phase i=27\n    · simp [patchedColumn,h27]\n    by_cases h45 : phase i=45\n    · simp [patchedColumn,h45]\n    simp [patchedColumn,h25,h26,h27,h45]\n  · funext i\n    by_cases h24 : phase i=24\n    · simp [patchedProfile,h24]\n    by_cases h25 : phase i=25\n    · simp [patchedProfile,h25]\n    by_cases h26 : phase i=26\n    · simp [patchedProfile,h26]\n    by_cases h27 : phase i=27\n    · simp [patchedProfile,h27]\n    by_cases h44 : phase i=44\n    · simp [patchedProfile,h44]\n    by_cases h45 : phase i=45\n    · simp [patchedProfile,h45]\n    simp [patchedProfile,h24,h25,h26,h27,h44,h45]\n\ndef SelectedHeads (A B : Branches) (x : Column) : Prop :=\n  ∀ j : Epoch, x (at80 j 25)=6+2*(A j).val ∧\n    x (at80 j 26)=12+5*(A j).val ∧\n    x (at80 j 27)=9+5*(A j).val ∧\n    x (at80 j 45)=4+5*(B j).val\n\nprivate theorem column_fixed (A B : Branches) (x : Column)\n    (h : SelectedHeads A B x) : patchedColumn A B x=x := by\n  funext i\n  by_cases h25 : phase i=25\n  · have hx : x i=6+2*(A (epoch i)).val := by\n      simpa only [← at_phase i 25 h25] using (h (epoch i)).1\n    simpa [patchedColumn,h25] using hx.symm\n  by_cases h26 : phase i=26\n  · have hx : x i=12+5*(A (epoch i)).val := by\n      simpa only [← at_phase i 26 h26] using (h (epoch i)).2.1\n    simpa [patchedColumn,h26] using hx.symm\n  by_cases h27 : phase i=27\n  · have hx : x i=9+5*(A (epoch i)).val := by\n      simpa only [← at_phase i 27 h27] using (h (epoch i)).2.2.1\n    simpa [patchedColumn,h27] using hx.symm\n  by_cases h45 : phase i=45\n  · have hx : x i=4+5*(B (epoch i)).val := by\n      simpa only [← at_phase i 45 h45] using (h (epoch i)).2.2.2\n    simpa [patchedColumn,h45] using hx.symm\n  simp [patchedColumn,h25,h26,h27,h45]\n\nprivate theorem target_unique (t : Nat) (p q r : Port) (x y : Nat)\n    (h : Step t p x y q) (h' : Step t p x y r) (hh : q.hi=r.hi) :\n    q=r := by\n  rcases h with ⟨hp,hx,hy,hl,hhi,he,hb⟩\n  rcases h' with ⟨hp',hx',hy',hl',hhi',he',hb'⟩\n  have hlo : q.lo=r.lo := hl.symm.trans hl'\n  have hd : q.delay=r.delay := by\n    rw [hh] at hb\n    by_cases ha : advance t=1\n    · simp only [W20Spatial.Bind,ha,↓reduceIte] at hb hb'\n      omega\n    by_cases hg : clock t=0\n    · simp only [W20Spatial.Bind,ha,hg,↓reduceIte] at hb hb'\n      omega\n    · simp only [W20Spatial.Bind,ha,hg,↓reduceIte] at hb hb'\n      omega\n  cases q\n  cases r\n  simp only [Port.mk.injEq]\n  exact ⟨hlo,hh,hd⟩\n\nprivate theorem odd_target_unique (t : Nat) (p q r : Port) (x y : Nat)\n    (ht : t%2≠0) (h : Step t p x y q) (h' : Step t p x y r) :\n    q=r := by\n  have hsave := h\n  have hsave' := h'\n  rcases h with ⟨hp,hx,hy,hl,hhi,he,hb⟩\n  rcases h' with ⟨hp',hx',hy',hl',hhi',he',hb'⟩\n  have h4 : t%4≠0 := by omega\n  simp only [Emit,clock,advance,ht,h4,↓reduceIte] at he he'\n  have hmq := Nat.mod_add_div (x+q.hi) 10\n  have hmr := Nat.mod_add_div (x+r.hi) 10\n  have hh : q.hi=r.hi := by omega\n  exact target_unique t p q r x y hsave hsave' hh\n\nprivate theorem even_high_preserved (A B : Branches) (q : Profile)\n    (i : Time) (hi : i.val%2=0) :\n    (patchedProfile A B q i).hi=(q i).hi := by\n  have h25 : phase i≠25 := by dsimp only [phase]; omega\n  have h27 : phase i≠27 := by dsimp only [phase]; omega\n  have h45 : phase i≠45 := by dsimp only [phase]; omega\n  by_cases h24 : phase i=24\n  · simp [patchedProfile,h24]\n  by_cases h26 : phase i=26\n  · simp [patchedProfile,h26]\n  by_cases h44 : phase i=44\n  · simp [patchedProfile,h44]\n  simp [patchedProfile,h24,h25,h26,h27,h44,h45]\n\n/-- For the SAME actual head choices, the displayed port formulas are\nnecessary as well as sufficient. Both actual high carries at even sites\nremain the supplied fields; no independent target is substituted. -/\ntheorem patch_complete (A B : Branches) (x : Column) (q : Profile)\n    (h : Link donor x q) (hq : ∀ i : Time, Valid i.val (q i))\n    (ha : Anchors x) (hs : SelectedHeads A B x) :\n    patchedColumn A B x=x ∧ patchedProfile A B q=q := by\n  have hx := column_fixed A B x hs\n  refine ⟨hx,?_⟩\n  have hp : Link donor x (patchedProfile A B q) := by\n    simpa only [hx] using patched_link A B x q h hq ha\n  funext i\n  by_cases hi : i.val%2=0\n  · exact target_unique i.val (donor i) (patchedProfile A B q i) (q i)\n      (x i) (x (tick i)) (hp i) (h i) (even_high_preserved A B q i hi)\n  · exact odd_target_unique i.val (donor i) (patchedProfile A B q i) (q i)\n      (x i) (x (tick i)) hi (hp i) (h i)\n\n#print axioms donor_branch_patch\n#print axioms patch_support\n#print axioms patch_overwrite\n#print axioms patch_complete\nend Rec0Rotation.CompactDonorBranchPatch\n",
+  "complete_audit": "import CompactDonorBranchPatch\n\nopen W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactDonorBranchPatch\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (A B : Branches) (x : Column) (q : Profile)\n    (h : Link donor x q) (hq : ∀ i : Time, Valid i.val (q i))\n    (hx : Anchors x) :\n    Link donor (patchedColumn A B x) (patchedProfile A B q) ∧\n      ∀ i : Time, Valid i.val (patchedProfile A B q i) :=\n  donor_branch_patch A B x q h hq hx\n\nexample (A B : Branches) (x : Column) (q : Profile) :\n    (∀ i : Time, phase i≠25 → phase i≠26 → phase i≠27 → phase i≠45 →\n      patchedColumn A B x i=x i) ∧\n    (∀ i : Time, phase i≠24 → phase i≠25 → phase i≠26 → phase i≠27 →\n      phase i≠44 → phase i≠45 → patchedProfile A B q i=q i) :=\n  patch_support A B x q\n\nexample (A B A' B' : Branches) (x : Column) (q : Profile) :\n    patchedColumn A B (patchedColumn A' B' x)=patchedColumn A B x ∧\n    patchedProfile A B (patchedProfile A' B' q)=patchedProfile A B q :=\n  patch_overwrite A B A' B' x q\n\nexample (A B : Branches) (x : Column) (q : Profile)\n    (h : Link donor x q) (hq : ∀ i : Time, Valid i.val (q i))\n    (ha : Anchors x) (hs : SelectedHeads A B x) :\n    patchedColumn A B x=x ∧ patchedProfile A B q=q :=\n  patch_complete A B x q h hq ha hs\n\n#check Rec0Rotation.CompactDonorBranchPatch.donor_branch_patch\n#print axioms Rec0Rotation.CompactDonorBranchPatch.donor_branch_patch\n#check Rec0Rotation.CompactDonorBranchPatch.patch_support\n#print axioms Rec0Rotation.CompactDonorBranchPatch.patch_support\n#check Rec0Rotation.CompactDonorBranchPatch.patch_overwrite\n#print axioms Rec0Rotation.CompactDonorBranchPatch.patch_overwrite\n#check Rec0Rotation.CompactDonorBranchPatch.patch_complete\n#print axioms Rec0Rotation.CompactDonorBranchPatch.patch_complete\n",
+  "public_headers": [
+    {
+      "name": "donor_branch_patch",
+      "header": "theorem donor_branch_patch (A B : Branches) (x : Column) (q : Profile)\n    (h : Link donor x q) (hq : ∀ i : Time, Valid i.val (q i))\n    (hx : Anchors x) :\n    Link donor (patchedColumn A B x) (patchedProfile A B q) ∧\n      ∀ i : Time, Valid i.val (patchedProfile A B q i)",
+      "exact_call": "donor_branch_patch A B x q h hq hx"
+    },
+    {
+      "name": "patch_support",
+      "header": "theorem patch_support (A B : Branches) (x : Column) (q : Profile) :\n    (∀ i : Time, phase i≠25 → phase i≠26 → phase i≠27 → phase i≠45 →\n      patchedColumn A B x i=x i) ∧\n    (∀ i : Time, phase i≠24 → phase i≠25 → phase i≠26 → phase i≠27 →\n      phase i≠44 → phase i≠45 → patchedProfile A B q i=q i)",
+      "exact_call": "patch_support A B x q"
+    },
+    {
+      "name": "patch_overwrite",
+      "header": "theorem patch_overwrite (A B A' B' : Branches) (x : Column) (q : Profile) :\n    patchedColumn A B (patchedColumn A' B' x)=patchedColumn A B x ∧\n    patchedProfile A B (patchedProfile A' B' q)=patchedProfile A B q",
+      "exact_call": "patch_overwrite A B A' B' x q"
+    },
+    {
+      "name": "patch_complete",
+      "header": "theorem patch_complete (A B : Branches) (x : Column) (q : Profile)\n    (h : Link donor x q) (hq : ∀ i : Time, Valid i.val (q i))\n    (ha : Anchors x) (hs : SelectedHeads A B x) :\n    patchedColumn A B x=x ∧ patchedProfile A B q=q",
+      "exact_call": "patch_complete A B x q h hq ha hs"
+    }
+  ],
+  "declarations": [
+    {
+      "name": "Epoch",
+      "kind": "abbrev",
+      "visibility": "public",
+      "header": "abbrev Epoch",
+      "line": 18
+    },
+    {
+      "name": "Bit",
+      "kind": "abbrev",
+      "visibility": "public",
+      "header": "abbrev Bit",
+      "line": 19
+    },
+    {
+      "name": "Branches",
+      "kind": "abbrev",
+      "visibility": "public",
+      "header": "abbrev Branches",
+      "line": 20
+    },
+    {
+      "name": "phase",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def phase (i : Time) : Nat",
+      "line": 22
+    },
+    {
+      "name": "epoch",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def epoch (i : Time) : Epoch",
+      "line": 23
+    },
+    {
+      "name": "at80",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def at80 (j : Epoch) (r : Fin 80) : Time",
+      "line": 24
+    },
+    {
+      "name": "donor",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def donor : Profile",
+      "line": 25
+    },
+    {
+      "name": "Anchors",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def Anchors (x : Column) : Prop",
+      "line": 27
+    },
+    {
+      "name": "patchedColumn",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def patchedColumn (A B : Branches) (x : Column) : Column",
+      "line": 31
+    },
+    {
+      "name": "patchedProfile",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def patchedProfile (A B : Branches) (q : Profile) : Profile",
+      "line": 38
+    },
+    {
+      "name": "branchOriginalPhase",
+      "kind": "macro",
+      "visibility": "public",
+      "header": "macro \"branchOriginalPhase\" : term",
+      "line": 47
+    },
+    {
+      "name": "branchDonorPeriodic",
+      "kind": "macro",
+      "visibility": "public",
+      "header": "macro \"branchDonorPeriodic\" : term",
+      "line": 50
+    },
+    {
+      "name": "branchPort24",
+      "kind": "macro",
+      "visibility": "public",
+      "header": "macro \"branchPort24\" : term",
+      "line": 53
+    },
+    {
+      "name": "branchPort25",
+      "kind": "macro",
+      "visibility": "public",
+      "header": "macro \"branchPort25\" : term",
+      "line": 56
+    },
+    {
+      "name": "branchPort26",
+      "kind": "macro",
+      "visibility": "public",
+      "header": "macro \"branchPort26\" : term",
+      "line": 59
+    },
+    {
+      "name": "branchPort27",
+      "kind": "macro",
+      "visibility": "public",
+      "header": "macro \"branchPort27\" : term",
+      "line": 62
+    },
+    {
+      "name": "branchPort44",
+      "kind": "macro",
+      "visibility": "public",
+      "header": "macro \"branchPort44\" : term",
+      "line": 65
+    },
+    {
+      "name": "branchPort45",
+      "kind": "macro",
+      "visibility": "public",
+      "header": "macro \"branchPort45\" : term",
+      "line": 68
+    },
+    {
+      "name": "bit_cases",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem bit_cases (b : Bit) : b.val=0 ∨ b.val=1",
+      "line": 72
+    },
+    {
+      "name": "phase_at",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem phase_at (j : Epoch) (r : Fin 80) :\n    phase (at80 j r)=r.val",
+      "line": 74
+    },
+    {
+      "name": "epoch_at",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem epoch_at (j : Epoch) (r : Fin 80) :\n    epoch (at80 j r)=j",
+      "line": 79
+    },
+    {
+      "name": "at_phase",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem at_phase (i : Time) (r : Fin 80) (h : phase i=r.val) :\n    i=at80 (epoch i) r",
+      "line": 85
+    },
+    {
+      "name": "phase_tick",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem phase_tick (i : Time) :\n    phase (tick i)=(phase i+1)%80",
+      "line": 91
+    },
+    {
+      "name": "epoch_tick",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem epoch_tick (i : Time) (h : phase i<79) :\n    epoch (tick i)=epoch i",
+      "line": 96
+    },
+    {
+      "name": "tick_at_phase",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem tick_at_phase (i : Time) (r : Fin 80)\n    (h : phase i+1=r.val) :\n    tick i=at80 (epoch i) r",
+      "line": 102
+    },
+    {
+      "name": "donor_phase",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem donor_phase (i : Time) :\n    donor i=donorPort 0 (phase i)",
+      "line": 109
+    },
+    {
+      "name": "donor_at",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem donor_at (j : Epoch) (r : Fin 80) :\n    donor (at80 j r)=donorPort 0 r.val",
+      "line": 118
+    },
+    {
+      "name": "phase_four",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem phase_four (i : Time) : i.val%4=(phase i)%4",
+      "line": 122
+    },
+    {
+      "name": "twenty_four_steps",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem twenty_four_steps (a b c : Bit) :\n    Step 0 ⟨1,1,5⟩ 14 (6+2*a.val) ⟨1,b.val,2+2*a.val-b.val⟩ ∧\n    Step 1 ⟨0,0,0⟩ (6+2*a.val) (12+5*a.val) ⟨0,a.val,0⟩ ∧\n    Step 2 ⟨1,1,6⟩ (12+5*a.val) (9+5*a.val) ⟨1,c.val,2+5*a.val+c.val⟩ ∧\n    Step 3 ⟨0,1,0⟩ (9+5*a.val) 9 ⟨a.val,1,0⟩",
+      "line": 126
+    },
+    {
+      "name": "forty_four_steps",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem forty_four_steps (a b : Bit) :\n    Step 0 ⟨1,0,4⟩ 3 (4+5*a.val) ⟨0,b.val,1+5*a.val-b.val⟩ ∧\n    Step 1 ⟨1,0,0⟩ (4+5*a.val) 9 ⟨a.val,0,0⟩",
+      "line": 136
+    },
+    {
+      "name": "patched_valid",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem patched_valid (A B : Branches) (q : Profile)\n    (hq : ∀ i : Time, Valid i.val (q i)) :\n    ∀ i : Time, Valid i.val (patchedProfile A B q i)",
+      "line": 143
+    },
+    {
+      "name": "patched_link",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem patched_link (A B : Branches) (x : Column) (q : Profile)\n    (h : Link donor x q) (hq : ∀ i : Time, Valid i.val (q i))\n    (hx : Anchors x) :\n    Link donor (patchedColumn A B x) (patchedProfile A B q)",
+      "line": 167
+    },
+    {
+      "name": "donor_branch_patch",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem donor_branch_patch (A B : Branches) (x : Column) (q : Profile)\n    (h : Link donor x q) (hq : ∀ i : Time, Valid i.val (q i))\n    (hx : Anchors x) :\n    Link donor (patchedColumn A B x) (patchedProfile A B q) ∧\n      ∀ i : Time, Valid i.val (patchedProfile A B q i)",
+      "line": 241
+    },
+    {
+      "name": "patch_support",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem patch_support (A B : Branches) (x : Column) (q : Profile) :\n    (∀ i : Time, phase i≠25 → phase i≠26 → phase i≠27 → phase i≠45 →\n      patchedColumn A B x i=x i) ∧\n    (∀ i : Time, phase i≠24 → phase i≠25 → phase i≠26 → phase i≠27 →\n      phase i≠44 → phase i≠45 → patchedProfile A B q i=q i)",
+      "line": 250
+    },
+    {
+      "name": "patch_overwrite",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem patch_overwrite (A B A' B' : Branches) (x : Column) (q : Profile) :\n    patchedColumn A B (patchedColumn A' B' x)=patchedColumn A B x ∧\n    patchedProfile A B (patchedProfile A' B' q)=patchedProfile A B q",
+      "line": 263
+    },
+    {
+      "name": "SelectedHeads",
+      "kind": "def",
+      "visibility": "public",
+      "header": "def SelectedHeads (A B : Branches) (x : Column) : Prop",
+      "line": 292
+    },
+    {
+      "name": "column_fixed",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem column_fixed (A B : Branches) (x : Column)\n    (h : SelectedHeads A B x) : patchedColumn A B x=x",
+      "line": 298
+    },
+    {
+      "name": "target_unique",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem target_unique (t : Nat) (p q r : Port) (x y : Nat)\n    (h : Step t p x y q) (h' : Step t p x y r) (hh : q.hi=r.hi) :\n    q=r",
+      "line": 319
+    },
+    {
+      "name": "odd_target_unique",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem odd_target_unique (t : Nat) (p q r : Port) (x y : Nat)\n    (ht : t%2≠0) (h : Step t p x y q) (h' : Step t p x y r) :\n    q=r",
+      "line": 340
+    },
+    {
+      "name": "even_high_preserved",
+      "kind": "theorem",
+      "visibility": "private",
+      "header": "private theorem even_high_preserved (A B : Branches) (q : Profile)\n    (i : Time) (hi : i.val%2=0) :\n    (patchedProfile A B q i).hi=(q i).hi",
+      "line": 354
+    },
+    {
+      "name": "patch_complete",
+      "kind": "theorem",
+      "visibility": "public",
+      "header": "theorem patch_complete (A B : Branches) (x : Column) (q : Profile)\n    (h : Link donor x q) (hq : ∀ i : Time, Valid i.val (q i))\n    (ha : Anchors x) (hs : SelectedHeads A B x) :\n    patchedColumn A B x=x ∧ patchedProfile A B q=q",
+      "line": 371
+    }
+  ],
+  "private_bindings": [
+    {
+      "macro": "branchOriginalPhase",
+      "module": "CompactRootPredecessor",
+      "declaration": "Rec0Rotation.CompactRootPredecessor.step_phase",
+      "source_region": "macro \"branchOriginalPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.step_phase))"
+    },
+    {
+      "macro": "branchDonorPeriodic",
+      "module": "CompactPeriodicHeadFootprint",
+      "declaration": "Rec0Rotation.CompactPeriodicHeadFootprint.donor_port_periodic",
+      "source_region": "macro \"branchDonorPeriodic\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactPeriodicHeadFootprint\n    `Rec0Rotation.CompactPeriodicHeadFootprint.donor_port_periodic))"
+    },
+    {
+      "macro": "branchPort24",
+      "module": "CompactExceptionalFlagWindows",
+      "declaration": "Rec0Rotation.CompactExceptionalFlagWindows.port_24",
+      "source_region": "macro \"branchPort24\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_24))"
+    },
+    {
+      "macro": "branchPort25",
+      "module": "CompactExceptionalFlagWindows",
+      "declaration": "Rec0Rotation.CompactExceptionalFlagWindows.port_25",
+      "source_region": "macro \"branchPort25\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_25))"
+    },
+    {
+      "macro": "branchPort26",
+      "module": "CompactExceptionalFlagWindows",
+      "declaration": "Rec0Rotation.CompactExceptionalFlagWindows.port_26",
+      "source_region": "macro \"branchPort26\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_26))"
+    },
+    {
+      "macro": "branchPort27",
+      "module": "CompactExceptionalFlagWindows",
+      "declaration": "Rec0Rotation.CompactExceptionalFlagWindows.port_27",
+      "source_region": "macro \"branchPort27\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_27))"
+    },
+    {
+      "macro": "branchPort44",
+      "module": "CompactExceptionalFlagWindows",
+      "declaration": "Rec0Rotation.CompactExceptionalFlagWindows.port_44",
+      "source_region": "macro \"branchPort44\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_44))"
+    },
+    {
+      "macro": "branchPort45",
+      "module": "CompactExceptionalFlagWindows",
+      "declaration": "Rec0Rotation.CompactExceptionalFlagWindows.port_45",
+      "source_region": "macro \"branchPort45\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactExceptionalFlagWindows\n    `Rec0Rotation.CompactExceptionalFlagWindows.port_45))"
+    }
+  ],
+  "supplier_regions": [
+    {
+      "role": "Predecessor",
+      "supplier": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "anchor": "private theorem step_phase",
+      "complete_region": "private theorem step_phase (t : Nat) (p q : Port) (x y : Nat) :\n    Step t p x y q ↔ Step (t%4) p x y q := by\n  have htwo : (t%4)%2 = t%2 := by omega\n  simp only [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,Nat.mod_mod,htwo]",
+      "region_pin": {
+        "git_blob": "ad71fd2f14034849195bb6acb55a938f1ccdde28",
+        "bytes": 234,
+        "sha256": "f40b4b6f5b9ece1dccb6b6a211725d72dd9979f22a0ad8e27bde31083bcf1d3a"
+      }
+    },
+    {
+      "role": "Periodic",
+      "supplier": {
+        "git_blob": "077e40264ce6612e6c5bdab996667fb7bca0ddc8",
+        "bytes": 5680,
+        "sha256": "eb3546aba35793f947425cbbbc0d76a821f57474455b08a99a6820dcf3c0f3d1"
+      },
+      "anchor": "private theorem donor_port_periodic",
+      "complete_region": "private theorem donor_port_periodic (u j t : Nat) :\n    donorPort u (80*j+t) = donorPort u t := by\n  obtain ⟨hm, ho⟩ := eighty_coordinates j t\n  simp only [donorPort, place, hm, ho]",
+      "region_pin": {
+        "git_blob": "e01b26a761a8da88ed773788ef094bff135ca136",
+        "bytes": 185,
+        "sha256": "94c9cb4d32f8aab68ee8708c71ac8ebe2aa730ff1ef615f5d2b40b4c6283b1f1"
+      }
+    },
+    {
+      "role": "Windows",
+      "supplier": {
+        "git_blob": "f048b179b556aa77570e978fab31f143f368d0ec",
+        "bytes": 25824,
+        "sha256": "630ed324538294b5704b4cbf3544ac37154fd107c0a79c908a111e80b194680a"
+      },
+      "anchor": "private theorem port_24 ",
+      "complete_region": "private theorem port_24 :\n    donorPort 0 24 = ({lo := 1, hi := 1, delay := 5} : W20Spatial.Port) := by\n  decide +kernel",
+      "region_pin": {
+        "git_blob": "b5fcf5ee32c7030328e3628ee8beabdb2d4ae736",
+        "bytes": 120,
+        "sha256": "9142a84a17f0112bdddaccc1fa36b9c958ac6620be52858bfe907fce8cdffaa3"
+      }
+    },
+    {
+      "role": "Windows",
+      "supplier": {
+        "git_blob": "f048b179b556aa77570e978fab31f143f368d0ec",
+        "bytes": 25824,
+        "sha256": "630ed324538294b5704b4cbf3544ac37154fd107c0a79c908a111e80b194680a"
+      },
+      "anchor": "private theorem port_25 ",
+      "complete_region": "private theorem port_25 :\n    donorPort 0 25 = ({lo := 0, hi := 0, delay := 0} : W20Spatial.Port) := by\n  decide +kernel",
+      "region_pin": {
+        "git_blob": "4ef3f42120e2601276e1a4032a8ef8bb7e109dd4",
+        "bytes": 120,
+        "sha256": "e63dfdd8eaa28b4854f8beaaba5fb9d2abaf58166c26c8b46cad7e9c866d6309"
+      }
+    },
+    {
+      "role": "Windows",
+      "supplier": {
+        "git_blob": "f048b179b556aa77570e978fab31f143f368d0ec",
+        "bytes": 25824,
+        "sha256": "630ed324538294b5704b4cbf3544ac37154fd107c0a79c908a111e80b194680a"
+      },
+      "anchor": "private theorem port_26 ",
+      "complete_region": "private theorem port_26 :\n    donorPort 0 26 = ({lo := 1, hi := 1, delay := 6} : W20Spatial.Port) := by\n  decide +kernel",
+      "region_pin": {
+        "git_blob": "69dc1b7eb5962170fe978f3f35f6a0396aa134cb",
+        "bytes": 120,
+        "sha256": "7ef5726f3dcb6f01dd3a247e88385430fcc3481acea798f4840fab35785e52b2"
+      }
+    },
+    {
+      "role": "Windows",
+      "supplier": {
+        "git_blob": "f048b179b556aa77570e978fab31f143f368d0ec",
+        "bytes": 25824,
+        "sha256": "630ed324538294b5704b4cbf3544ac37154fd107c0a79c908a111e80b194680a"
+      },
+      "anchor": "private theorem port_27 ",
+      "complete_region": "private theorem port_27 :\n    donorPort 0 27 = ({lo := 0, hi := 1, delay := 0} : W20Spatial.Port) := by\n  decide +kernel",
+      "region_pin": {
+        "git_blob": "3b8f0a15c4997cea3ea29ea7d82b91106cc25782",
+        "bytes": 120,
+        "sha256": "20638fdfef537093104101c2e6401ca327958f37a595d6fb727291b393f50dab"
+      }
+    },
+    {
+      "role": "Windows",
+      "supplier": {
+        "git_blob": "f048b179b556aa77570e978fab31f143f368d0ec",
+        "bytes": 25824,
+        "sha256": "630ed324538294b5704b4cbf3544ac37154fd107c0a79c908a111e80b194680a"
+      },
+      "anchor": "private theorem port_44 ",
+      "complete_region": "private theorem port_44 :\n    donorPort 0 44 = ({lo := 1, hi := 0, delay := 4} : W20Spatial.Port) := by\n  decide +kernel",
+      "region_pin": {
+        "git_blob": "54d65b9d3b73fa142347675883e2e5932221d83d",
+        "bytes": 120,
+        "sha256": "a19ad0f11b50c0a1ae1b2598224ba641bf00d111e93ce85ada3cb733c3c7e183"
+      }
+    },
+    {
+      "role": "Windows",
+      "supplier": {
+        "git_blob": "f048b179b556aa77570e978fab31f143f368d0ec",
+        "bytes": 25824,
+        "sha256": "630ed324538294b5704b4cbf3544ac37154fd107c0a79c908a111e80b194680a"
+      },
+      "anchor": "private theorem port_45 ",
+      "complete_region": "private theorem port_45 :\n    donorPort 0 45 = ({lo := 1, hi := 0, delay := 0} : W20Spatial.Port) := by\n  decide +kernel",
+      "region_pin": {
+        "git_blob": "e6144b7f98d69e3289e99fcf60e1a840ddebb5b9",
+        "bytes": 120,
+        "sha256": "b1b13e171fad16399afa7f4ef17d4021ab444f65782bae09db74a05853ecc670"
+      }
+    },
+    {
+      "role": "Port",
+      "supplier": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "anchor": "structure Port where",
+      "complete_region": "structure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq",
+      "region_pin": {
+        "git_blob": "a0dc848a31d5b1a64e2e1c61486c0c1caa78324b",
+        "bytes": 79,
+        "sha256": "ea685ba45a6734decd59e2c22a51eb512262107f4d09ad50d454dbae51cb09dd"
+      }
+    },
+    {
+      "role": "Port",
+      "supplier": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "anchor": "def Legal",
+      "complete_region": "def Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)",
+      "region_pin": {
+        "git_blob": "4d7f29219fc98972bc7fd4d726349ff6f5a50175",
+        "bytes": 67,
+        "sha256": "b54abfb8172407fd294f9214032972f48ddf7c03be1ee2f9184ad231e450c912"
+      }
+    },
+    {
+      "role": "Port",
+      "supplier": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "anchor": "def Valid",
+      "complete_region": "def Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay",
+      "region_pin": {
+        "git_blob": "4a9ebc1172ce9c12af56e3ddcd19db1284b04823",
+        "bytes": 86,
+        "sha256": "4cc5ce5a01c24942d9a6c1fbd2f1a0be42c3b991910c2f9031d1d656f7f9e7c5"
+      }
+    },
+    {
+      "role": "Port",
+      "supplier": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "anchor": "def Bind",
+      "complete_region": "def Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h",
+      "region_pin": {
+        "git_blob": "c9632daa5a85c608e5a870042be8928f4aede1c8",
+        "bytes": 110,
+        "sha256": "8e058e35bdcff9b0a21c5e6eb4cd5bbf176ba32ae2d94a1b7dd2bad4baedc190"
+      }
+    },
+    {
+      "role": "Port",
+      "supplier": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "anchor": "def Emit",
+      "complete_region": "def Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y",
+      "region_pin": {
+        "git_blob": "7e7e761fb3c4ad04a631aa6d0f4e08148792cc7a",
+        "bytes": 139,
+        "sha256": "11dde6aa0ca84d8d0f3f9ad047dadc5ffe0bc1a358a2d726304f84ae87a2540f"
+      }
+    },
+    {
+      "role": "Edge",
+      "supplier": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "anchor": "def Step",
+      "complete_region": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay",
+      "region_pin": {
+        "git_blob": "858a4acbe3379adba3ce705d71bf676c1c15176d",
+        "bytes": 234,
+        "sha256": "240b3be42add12d042df7ece3ccd1d91834ac901b20cc9919551d01e6f828d53"
+      }
+    },
+    {
+      "role": "Trace",
+      "supplier": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "anchor": "abbrev Time",
+      "complete_region": "abbrev Time := Fin 240",
+      "region_pin": {
+        "git_blob": "964a78b5a248614f8007e3ed9d2266095ebd3a1f",
+        "bytes": 22,
+        "sha256": "1f856a927038da90fcacea52d6e3974f90a362191d66eafc6eff76316cef5f67"
+      }
+    },
+    {
+      "role": "Trace",
+      "supplier": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "anchor": "abbrev Column",
+      "complete_region": "abbrev Column := Time → Nat",
+      "region_pin": {
+        "git_blob": "636e43ea5433d7d2df89b21c4b47068009ea8ee0",
+        "bytes": 29,
+        "sha256": "f6c957ee14e103695fea4b15e4323d61473a1950753ed962bca3b3d1b8830320"
+      }
+    },
+    {
+      "role": "Trace",
+      "supplier": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "anchor": "abbrev Profile",
+      "complete_region": "abbrev Profile := Time → Port",
+      "region_pin": {
+        "git_blob": "dd45b64f80c225b84b58172ccfd9037769f4604e",
+        "bytes": 31,
+        "sha256": "023ae9c7a1c05dafe0105ec0b4b6b39651b29946880acb3aa0f184df21629996"
+      }
+    },
+    {
+      "role": "Trace",
+      "supplier": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "anchor": "def tick",
+      "complete_region": "def tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩",
+      "region_pin": {
+        "git_blob": "647fd9db3ff11c82f9b7ecf91dc64ae7404dcbc5",
+        "bytes": 79,
+        "sha256": "5cf4e0dec25a155e7b9f744d3685ebfb5f619a5927e969c3b6371e2bb6fcc184"
+      }
+    },
+    {
+      "role": "Trace",
+      "supplier": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "anchor": "def Link",
+      "complete_region": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)",
+      "region_pin": {
+        "git_blob": "0f3f4d1f0655bc1c3d46a000a67756e28e6bc049",
+        "bytes": 110,
+        "sha256": "eb3a1cc6f3034e641e244d8dc715f75493c1427f373362035b45fdaa9d60313c"
+      }
+    },
+    {
+      "role": "Clock",
+      "supplier": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "anchor": "def clock",
+      "complete_region": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0",
+      "region_pin": {
+        "git_blob": "656b1a4a5632c71582c7f6efb14f1e7e0639eabd",
+        "bytes": 55,
+        "sha256": "0e9245ce159fb81edbe9d11c757dcefac52c2e2781a5ff2d04fd972e90b28bed"
+      }
+    },
+    {
+      "role": "Clock",
+      "supplier": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "anchor": "def advance",
+      "complete_region": "def advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0",
+      "region_pin": {
+        "git_blob": "a7865150d577376755830542fb8356b989588d09",
+        "bytes": 57,
+        "sha256": "6b8aea8d18ab177053c84208354394dc5de6657ccef807e0aa86966bfb7b39aa"
+      }
+    }
+  ],
+  "scope": {
+    "actual_source": "fun i : W20Spatial.Time => donorPort 0 i.val",
+    "time": "Fin240 with original tick; no period80 assumption on the actual target or branch words",
+    "branch_parameters": "A,B : Fin3 -> Fin2; six independent bits",
+    "anchors": {
+      "24": 14,
+      "28": 9,
+      "44": 3,
+      "46": 9
+    },
+    "column_formulas": {
+      "25": "6+2*A_j",
+      "26": "12+5*A_j",
+      "27": "9+5*A_j",
+      "45": "4+5*B_j"
+    },
+    "target_port_formulas": {
+      "24": [
+        "1",
+        "b",
+        "2+2*A_j-b"
+      ],
+      "25": [
+        "0",
+        "A_j",
+        "0"
+      ],
+      "26": [
+        "1",
+        "c",
+        "2+5*A_j+c"
+      ],
+      "27": [
+        "A_j",
+        "1",
+        "0"
+      ],
+      "44": [
+        "0",
+        "d",
+        "1+5*B_j-d"
+      ],
+      "45": [
+        "B_j",
+        "0",
+        "0"
+      ]
+    },
+    "retained_fields": "b=q[24].hi; c=q[26].hi; d=q[44].hi at the same epoch; every other untouched source/target field remains literal.",
+    "limitations": "The construction takes an existing actual donor Link and four fixed anchors. It supplies exact new local branches and their necessary target fields, not a finite inner-cap witness. patch_complete assumes the actual selected heads; it does not classify every possible donor Link."
+  },
+  "recovery": {
+    "preserved_draft_identity": {
+      "git_blob": "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+      "bytes": 15776,
+      "sha256": "dc31ae796e1a385d0815c8a8a7b219ca1ace9810c8d8a3b25ee0aac6413af1dc"
+    },
+    "ordinary_publication": "one create and complete readback",
+    "proof_edits_since_preserved_draft": 0
+  },
+  "ownership": {
+    "parent": "/root",
+    "author": "/root/recovered_frontier",
+    "complementary_lane": "/root/recovered_spatial: deterministic two-layer middle-low recovery and explicit meeting profile; this source is the prescribed-donor branch update.",
+    "issue506_scope": "The prior bounded latest13-comment read plus Root and owned anchors found no competing prescribed-donor first-interface claim in that read scope."
+  },
+  "checks": [
+    {
+      "id": 1,
+      "statement": "Exact recovered source identity matches the preserved 15,776-byte draft and ordinary publication.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 2,
+      "statement": "Four complete public theorem headers are copied literally into imported examples.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 3,
+      "statement": "All 41 declaration headers are retained in the author.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 4,
+      "statement": "Eight canonical private-name bindings match the original defining module and namespace.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 5,
+      "statement": "Original step_phase retains the exact source/target port and actual next coefficient.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 6,
+      "statement": "Original donor_port_periodic is applied only at u=0 and the same actual time.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 7,
+      "statement": "All six original donor port equalities are reused from accepted Windows source.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 8,
+      "statement": "Epoch is Fin3 and phase is the original time modulo80.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 9,
+      "statement": "at80 retains all three actual epochs and its in-range index.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 10,
+      "statement": "The239-to0 tick is retained; phase_tick and epoch_tick distinguish the seam.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 11,
+      "statement": "The two branch words are independent in every epoch.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 12,
+      "statement": "All four fixed head anchors remain explicit hypotheses of the construction.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 13,
+      "statement": "Column changes occur only at25/26/27/45 modulo80.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 14,
+      "statement": "Profile changes occur only at24/25/26/27/44/45 modulo80.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 15,
+      "statement": "Both actual even high carries at24/26 and the one at44 are retained.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 16,
+      "statement": "The target validity proof uses the supplied actual target-high bounds.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 17,
+      "statement": "Odd target-low/high changes are explicit and are not a head-only update.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 18,
+      "statement": "The24-window construction retains one coupled branch bit for25/26/27.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 19,
+      "statement": "The44-window construction has its own independent branch bit.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 20,
+      "statement": "Untouched coefficient and port equalities include time239 and time0.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 21,
+      "statement": "Overwrite preserves the actual even high carries.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 22,
+      "statement": "SelectedHeads uses the same actual column and epoch indexing.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 23,
+      "statement": "Fixed target-high plus SAME Step identifies every target Port field.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 24,
+      "statement": "Odd-target uniqueness derives high carry from both original quotient/remainder equations.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 25,
+      "statement": "patch_complete compares the same donor, same current coefficient and same actual next coefficient.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 26,
+      "statement": "No finite terminal, cap closure, compact witness or donor-to-terminal existence is asserted.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 27,
+      "statement": "No canonical low-carry restriction is introduced.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 28,
+      "statement": "No solver, encoder, map, native/compiler/checker, provider replay, archive or ref action occurred.",
+      "status": "SOURCE_CHECKED"
+    },
+    {
+      "id": 29,
+      "statement": "No forbidden proof shortcut appears in the selected source or audit.",
+      "status": "SOURCE_CHECKED"
+    }
+  ],
+  "counts": {
+    "declarations": 41,
+    "public_types": 4,
+    "private_bindings": 8,
+    "supplier_regions": 21,
+    "source_checks": 29
+  },
+  "execution": {
+    "encoder": 0,
+    "map": 0,
+    "solver": 0,
+    "native": 0,
+    "provider_replay": 0,
+    "archive": 0,
+    "ref": 0
+  },
+  "acceptance": {
+    "independent_peer": "PENDING",
+    "strict": "UNENTERED",
+    "same_object_replay": "UNENTERED",
+    "imported_type_axiom_audit": "UNENTERED"
+  }
+}

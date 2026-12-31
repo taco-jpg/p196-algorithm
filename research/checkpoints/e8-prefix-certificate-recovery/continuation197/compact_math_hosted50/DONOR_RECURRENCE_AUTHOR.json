@@ -1,0 +1,925 @@
+{
+  "schema": "p196.root197.compact-donor-carry-recurrence.author.v1",
+  "status": "SOURCE_ONLY_NATIVE_UNENTERED",
+  "repository": "taco-jpg/p196-algorithm",
+  "module": "CompactDonorCarryRecurrence",
+  "selected": {
+    "source": {
+      "git_blob": "86be1eab703c065825400a4e743263fec69409c1",
+      "bytes": 9344,
+      "sha256": "d7f96b1cfff967d9c3dff5680c43349aec1e77f2e8694c518f84856d529d1d3c"
+    },
+    "audit": {
+      "git_blob": "28f14b839a26aac43b416bd21cea6008ea0c5d31",
+      "bytes": 3140,
+      "sha256": "ed6748be7ed510d86a748aff00ea9595bc5a926d87cb8398c0ae33008b14ba14"
+    },
+    "complete_source": "import CompactSpatialIncomingGroups\nimport CompactFiniteColumnCycle\nimport W20Spatial.Inverse\n\n/-! Finite arithmetic certificates for the original Time240 donor cap.\nChoices are ordered exterior to interior. A tail first computes its actual\ntarget profile; its head then computes one complete predecessor column.\nEach layer retains all sixty Fin16 group codes. The residual predicate\ncontains only their explicit arithmetic checks, with no supplied Link or\nphysical row trace. The final donor comparison is full Time240 Port equality. -/\nnamespace Rec0Rotation.CompactDonorCarryRecurrence\nopen Agent120.Neutral LatticeBand P8UniversalPump W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactSpatialIncomingGroups\nopen Rec0Rotation.CompactFiniteColumnCycle\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nopen Lean in\nmacro \"donorRecurrenceObservedProfile\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.observed_profile)\nopen Lean in\nmacro \"donorRecurrenceObservedChosen\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.observed_chosen)\nopen Lean in\nmacro \"donorRecurrenceRecoverTime\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.at_recover)\n\n/-- One layer retains all sixteen choices in each of its sixty groups. -/\nabbrev CarryChoice := Group → Choice\n\n/-- Exterior-to-interior choices are evaluated from the terminal tail. -/\ndef computedProfile (q : Profile) : List CarryChoice → Profile\n  | [] => q\n  | c::cs => predecessorProfile (computedProfile q cs) (chosenOdd c) (chosenLow c)\n\ndef computedColumns (q : Profile) : List CarryChoice → List Column\n  | [] => []\n  | c::cs => predecessorColumn (computedProfile q cs) (chosenOdd c) :: computedColumns q cs\n\n/-- Every condition is an explicit arithmetic transfer residual. -/\ndef ArithmeticChain (q : Profile) : List CarryChoice → Prop\n  | [] => True\n  | c::cs => ArithmeticChain q cs ∧\n      ∀ b : Group, GroupCompatible (computedProfile q cs) b (c b)\n\ndef terminalProfile (E : Time → Fin 2) : Profile :=\n  fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i)\n\n/-- The boundary equation is the full original Port equality at every time. -/\ndef DonorCertificate (u : Nat) (E : Time → Fin 2) (cs : List CarryChoice) : Prop :=\n  ArithmeticChain (terminalProfile E) cs ∧\n  ∀ i : Time, computedProfile (terminalProfile E) cs i=donorPort u i.val\n\nprivate theorem terminal_valid (E : Time → Fin 2) :\n    ∀ i : Time, Valid i.val (terminalProfile E i) := by\n  have h := (Rec0Rotation.CompactSpatialTwelvePorts.terminal_profile_iff\n    (terminalProfile E)).mpr ⟨E,fun _ => rfl⟩\n  intro i\n  exact (h i).1\n\nprivate theorem columns_length (q : Profile) (cs : List CarryChoice) :\n    (computedColumns q cs).length=cs.length := by\n  induction cs with\n  | nil => rfl\n  | cons c cs ih => simp only [computedColumns,List.length_cons,ih]\n\nprivate theorem chain_build (q : Profile)\n    (hq : ∀ i : Time, Valid i.val (q i)) :\n    ∀ cs : List CarryChoice, ArithmeticChain q cs →\n      (∀ i : Time, Valid i.val (computedProfile q cs i)) ∧\n      Joined (computedColumns q cs) (computedProfile q cs) q := by\n  intro cs\n  induction cs with\n  | nil =>\n      intro _\n      exact ⟨hq,rfl⟩\n  | cons c cs ih =>\n      intro h\n      have ht := ih h.1\n      have hhi (i : Time) : (computedProfile q cs i).hi≤1 := (ht.1 i).2.1\n      have hl := group_assignment_link (computedProfile q cs) hhi c h.2\n      refine ⟨fun i => (hl i).1,?_⟩\n      exact ⟨computedProfile q cs,hl,ht.2⟩\n\nprivate theorem profile_matches (p q : Profile) (K : CarryChoice)\n    (h : ∀ b : Group, GroupMatches p q b (K b)) :\n    p=predecessorProfile q (chosenOdd K) (chosenLow K) := by\n  funext i\n  have ha := donorRecurrenceObservedProfile q (chosenOdd K) (chosenLow K)\n    (groupOf i) (positionOf i)\n  have hk := donorRecurrenceObservedChosen K (groupOf i)\n  rw [hk] at ha\n  have hb := ((h (groupOf i)).2 (positionOf i)).trans ha.symm\n  have hr := donorRecurrenceRecoverTime i\n  simpa only [hr] using hb\n\nprivate theorem joined_recover (q : Profile)\n    (hq : ∀ i : Time, Valid i.val (q i)) :\n    ∀ (xs : List Column) (p : Profile), Joined xs p q →\n      ∃ cs : List CarryChoice, ArithmeticChain q cs ∧\n        computedProfile q cs=p ∧ computedColumns q cs=xs := by\n  intro xs\n  induction xs with\n  | nil =>\n      intro p h\n      change p=q at h\n      exact ⟨[],True.intro,h.symm,rfl⟩\n  | cons x xs ih =>\n      intro p h\n      rcases h with ⟨m,hl,ht⟩\n      rcases ih m ht with ⟨cs,hcs,hm,hxs⟩\n      have hv := (chain_build q hq cs hcs).1\n      have hhi (i : Time) : (m i).hi≤1 := by\n        have hi : Valid i.val (m i) := by simpa only [hm] using hv i\n        exact hi.2.1\n      have hg := (prescribed_source_iff p m hhi).mp ⟨x,hl⟩\n      let K : CarryChoice := fun b => Classical.choose (hg b)\n      have hK (b : Group) : GroupMatches p m b (K b) :=\n        Classical.choose_spec (hg b)\n      have hc (b : Group) : GroupCompatible m b (K b) := (hK b).1\n      have hp := profile_matches p m K hK\n      have hl' : Link p (predecessorColumn m (chosenOdd K)) m := by\n        simpa only [← hp] using group_assignment_link m hhi K hc\n      have hx : predecessorColumn m (chosenOdd K)=x :=\n        W20Spatial.link_unique p m (predecessorColumn m (chosenOdd K)) x hl' hl\n      refine ⟨K::cs,⟨hcs,?_⟩,?_,?_⟩\n      · simpa only [hm] using hc\n      · simpa only [computedProfile,hm] using hp.symm\n      · simp only [computedColumns,hm,hx,hxs]\n\n/-- The finite parameters lose no actual SAME-profile column chain. -/\ntheorem recurrence_iff (q : Profile) (hq : ∀ i : Time, Valid i.val (q i))\n    (p : Profile) (xs : List Column) :\n    Joined xs p q ↔\n    ∃ cs : List CarryChoice, ArithmeticChain q cs ∧\n      computedProfile q cs=p ∧ computedColumns q cs=xs := by\n  constructor\n  · exact joined_recover q hq xs p\n  · rintro ⟨cs,hc,hp,hxs⟩\n    simpa only [hp,hxs] using (chain_build q hq cs hc).2\n\n/-- A successful arithmetic certificate constructs the exact original cap. -/\ntheorem certificate_chain (u : Nat) (E : Time → Fin 2) (cs : List CarryChoice)\n    (h : DonorCertificate u E cs) :\n    Joined (computedColumns (terminalProfile E) cs)\n      (fun i : Time => donorPort u i.val) (terminalProfile E) ∧\n    (computedColumns (terminalProfile E) cs).length=cs.length := by\n  have hp : computedProfile (terminalProfile E) cs=\n      (fun i : Time => donorPort u i.val) := funext h.2\n  have hc := (chain_build (terminalProfile E) (terminal_valid E) cs h.1).2\n  exact ⟨by simpa only [hp] using hc,columns_length (terminalProfile E) cs⟩\n\n/-- Exact depth-preserving equivalence, with the full Time240 donor boundary. -/\ntheorem donor_cap_iff (u r : Nat) (E : Time → Fin 2) :\n    (∃ xs : List Column, xs.length=r ∧\n      Joined xs (fun i : Time => donorPort u i.val) (terminalProfile E)) ↔\n    ∃ cs : List CarryChoice, cs.length=r ∧ DonorCertificate u E cs := by\n  constructor\n  · rintro ⟨xs,hlen,hchain⟩\n    rcases (recurrence_iff (terminalProfile E) (terminal_valid E)\n      (fun i : Time => donorPort u i.val) xs).mp hchain with ⟨cs,hc,hp,hxs⟩\n    refine ⟨cs,?_,hc,?_⟩\n    · have hlen' := columns_length (terminalProfile E) cs\n      rw [hxs] at hlen'\n      exact hlen'.symm.trans hlen\n    · intro i\n      exact congrArg (fun p : Profile => p i) hp\n  · rintro ⟨cs,hlen,hc⟩\n    have h := certificate_chain u E cs hc\n    exact ⟨computedColumns (terminalProfile E) cs,h.2.trans hlen,h.1⟩\n\n/-- The finite arithmetic certificate yields the original three-lap checker. -/\ntheorem certificate_cycle (u : Nat) (E : Time → Fin 2) (cs : List CarryChoice)\n    (h : DonorCertificate u E cs) :\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows (computedColumns (terminalProfile E) cs)))=true :=\n  finite_cap_cycle u E (computedColumns (terminalProfile E) cs)\n    (certificate_chain u E cs h).1\n\n/-- The SAME computed finite cap supplies the accepted positive-seed interface. -/\ntheorem certificate_seed (u : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (cs : List CarryChoice) (h : DonorCertificate u E cs)\n    (q : Nat) (hq : 240≤q) :\n    0<val 10 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time)))) ∧\n    Lychrel 10 (val 10 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor\n          (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time))) :=\n  finite_cap_seed u hu E (computedColumns (terminalProfile E) cs)\n    (certificate_chain u E cs h).1 q hq\n\n#print axioms recurrence_iff\n#print axioms certificate_chain\n#print axioms donor_cap_iff\n#print axioms certificate_cycle\n#print axioms certificate_seed\nend Rec0Rotation.CompactDonorCarryRecurrence\n",
+    "complete_audit": "import CompactDonorCarryRecurrence\nnamespace Rec0Rotation.CompactDonorCarryRecurrenceAudit\nopen Agent120.Neutral LatticeBand P8UniversalPump W20Spatial\nopen Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactFiniteColumnCycle\nopen Rec0Rotation.CompactDonorCarryRecurrence\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (q : Profile) (hq : ∀ i : Time, Valid i.val (q i))\n    (p : Profile) (xs : List Column),\n    Joined xs p q ↔\n    ∃ cs : List CarryChoice, ArithmeticChain q cs ∧\n      computedProfile q cs=p ∧ computedColumns q cs=xs :=\n  @Rec0Rotation.CompactDonorCarryRecurrence.recurrence_iff\n\nexample : ∀ (u : Nat) (E : Time → Fin 2) (cs : List CarryChoice)\n    (h : DonorCertificate u E cs),\n    Joined (computedColumns (terminalProfile E) cs)\n      (fun i : Time => donorPort u i.val) (terminalProfile E) ∧\n    (computedColumns (terminalProfile E) cs).length=cs.length :=\n  @Rec0Rotation.CompactDonorCarryRecurrence.certificate_chain\n\nexample : ∀ (u r : Nat) (E : Time → Fin 2),\n    (∃ xs : List Column, xs.length=r ∧\n      Joined xs (fun i : Time => donorPort u i.val) (terminalProfile E)) ↔\n    ∃ cs : List CarryChoice, cs.length=r ∧ DonorCertificate u E cs :=\n  @Rec0Rotation.CompactDonorCarryRecurrence.donor_cap_iff\n\nexample : ∀ (u : Nat) (E : Time → Fin 2) (cs : List CarryChoice)\n    (h : DonorCertificate u E cs),\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows (computedColumns (terminalProfile E) cs)))=true :=\n  @Rec0Rotation.CompactDonorCarryRecurrence.certificate_cycle\n\nexample : ∀ (u : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (cs : List CarryChoice) (h : DonorCertificate u E cs)\n    (q : Nat) (hq : 240≤q),\n    0<val 10 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time)))) ∧\n    Lychrel 10 (val 10 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor\n          (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time))) :=\n  @Rec0Rotation.CompactDonorCarryRecurrence.certificate_seed\n\n#print Rec0Rotation.CompactDonorCarryRecurrence.recurrence_iff\n#print axioms Rec0Rotation.CompactDonorCarryRecurrence.recurrence_iff\n#print Rec0Rotation.CompactDonorCarryRecurrence.certificate_chain\n#print axioms Rec0Rotation.CompactDonorCarryRecurrence.certificate_chain\n#print Rec0Rotation.CompactDonorCarryRecurrence.donor_cap_iff\n#print axioms Rec0Rotation.CompactDonorCarryRecurrence.donor_cap_iff\n#print Rec0Rotation.CompactDonorCarryRecurrence.certificate_cycle\n#print axioms Rec0Rotation.CompactDonorCarryRecurrence.certificate_cycle\n#print Rec0Rotation.CompactDonorCarryRecurrence.certificate_seed\n#print axioms Rec0Rotation.CompactDonorCarryRecurrence.certificate_seed\nend Rec0Rotation.CompactDonorCarryRecurrenceAudit\n"
+  },
+  "definitions": {
+    "layer": "CarryChoice = Fin60 -> Fin16. The four bits in every code are retained.",
+    "order": "The list is exterior-to-interior. Recursion evaluates the terminal tail first, then computes the actual outer predecessor.",
+    "residual": "ArithmeticChain contains only recursive arithmetic 和 GroupCompatible checks. No Link, Joined, Step, supplied row trace, or positive witness is an input to DonorCertificate.",
+    "boundary": "The computed outermost profile equals original donorPort u i.val as a full Port record at all Fin240 times.",
+    "terminal": "E : Fin240 -> Fin2 retains the original terminal family's full time dependence; only its defining odd-time irrelevance is present.",
+    "output": "The finite computed column list is framed around terminalRow by the unchanged selected physical consumer. The original compactCycleCheck u 3 和 seed q>=240 use this SAME list."
+  },
+  "public_types": [
+    {
+      "name": "recurrence_iff",
+      "header": "theorem recurrence_iff (q : Profile) (hq : ∀ i : Time, Valid i.val (q i))\n    (p : Profile) (xs : List Column) :\n    Joined xs p q ↔\n    ∃ cs : List CarryChoice, ArithmeticChain q cs ∧\n      computedProfile q cs=p ∧ computedColumns q cs=xs"
+    },
+    {
+      "name": "certificate_chain",
+      "header": "theorem certificate_chain (u : Nat) (E : Time → Fin 2) (cs : List CarryChoice)\n    (h : DonorCertificate u E cs) :\n    Joined (computedColumns (terminalProfile E) cs)\n      (fun i : Time => donorPort u i.val) (terminalProfile E) ∧\n    (computedColumns (terminalProfile E) cs).length=cs.length"
+    },
+    {
+      "name": "donor_cap_iff",
+      "header": "theorem donor_cap_iff (u r : Nat) (E : Time → Fin 2) :\n    (∃ xs : List Column, xs.length=r ∧\n      Joined xs (fun i : Time => donorPort u i.val) (terminalProfile E)) ↔\n    ∃ cs : List CarryChoice, cs.length=r ∧ DonorCertificate u E cs"
+    },
+    {
+      "name": "certificate_cycle",
+      "header": "theorem certificate_cycle (u : Nat) (E : Time → Fin 2) (cs : List CarryChoice)\n    (h : DonorCertificate u E cs) :\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows (computedColumns (terminalProfile E) cs)))=true"
+    },
+    {
+      "name": "certificate_seed",
+      "header": "theorem certificate_seed (u : Nat) (hu : u≤19) (E : Time → Fin 2)\n    (cs : List CarryChoice) (h : DonorCertificate u E cs)\n    (q : Nat) (hq : 240≤q) :\n    0<val 10 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time)))) ∧\n    Lychrel 10 (val 10 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor\n        (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor\n          (assembledRows (computedColumns (terminalProfile E) cs) (0 : Time)))"
+    }
+  ],
+  "declarations": [
+    {
+      "kind": "macro",
+      "name": "donorRecurrenceObservedProfile"
+    },
+    {
+      "kind": "macro",
+      "name": "donorRecurrenceObservedChosen"
+    },
+    {
+      "kind": "macro",
+      "name": "donorRecurrenceRecoverTime"
+    },
+    {
+      "kind": "abbrev",
+      "name": "CarryChoice"
+    },
+    {
+      "kind": "def",
+      "name": "computedProfile"
+    },
+    {
+      "kind": "def",
+      "name": "computedColumns"
+    },
+    {
+      "kind": "def",
+      "name": "ArithmeticChain"
+    },
+    {
+      "kind": "def",
+      "name": "terminalProfile"
+    },
+    {
+      "kind": "def",
+      "name": "DonorCertificate"
+    },
+    {
+      "kind": "private theorem",
+      "name": "terminal_valid"
+    },
+    {
+      "kind": "private theorem",
+      "name": "columns_length"
+    },
+    {
+      "kind": "private theorem",
+      "name": "chain_build"
+    },
+    {
+      "kind": "private theorem",
+      "name": "profile_matches"
+    },
+    {
+      "kind": "private theorem",
+      "name": "joined_recover"
+    },
+    {
+      "kind": "theorem",
+      "name": "recurrence_iff"
+    },
+    {
+      "kind": "theorem",
+      "name": "certificate_chain"
+    },
+    {
+      "kind": "theorem",
+      "name": "donor_cap_iff"
+    },
+    {
+      "kind": "theorem",
+      "name": "certificate_cycle"
+    },
+    {
+      "kind": "theorem",
+      "name": "certificate_seed"
+    }
+  ],
+  "supplier_pins": {
+    "Transfer": {
+      "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+      "bytes": 20932,
+      "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+    },
+    "Groups": {
+      "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+      "bytes": 18010,
+      "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+    },
+    "FiniteCycle": {
+      "git_blob": "21eeaf82cbfc9a852b5f4fcc0db28e7116d3f4d0",
+      "bytes": 7432,
+      "sha256": "e053d9d0ef9bb25cea169243840ec2745bf771d91d51c7b466ff6d9f5e22f320"
+    },
+    "Inverse": {
+      "git_blob": "73e6fee175869ee1bf2dd3bff5098470bd72c02b",
+      "bytes": 3171,
+      "sha256": "7ba50e61c82be36f02d6b2bcc6e4943aef572fb80cada59cfbeb0e772993d53b"
+    },
+    "Ports": {
+      "git_blob": "b8d72ecad630187dce7d0ad5412ad4e48847555d",
+      "bytes": 6612,
+      "sha256": "42baf14084585bf8af9764339f02afee19a8d6e80c6a3804db1f188674de1abb"
+    },
+    "CompactCheck": {
+      "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+      "bytes": 3095,
+      "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+    },
+    "Trace": {
+      "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+      "bytes": 5107,
+      "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+    },
+    "Port": {
+      "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+      "bytes": 3565,
+      "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+    }
+  },
+  "supplier_statuses": {
+    "Transfer": "SOURCE_ONLY_NATIVE_UNENTERED",
+    "Groups": "SOURCE_ONLY_NATIVE_UNENTERED",
+    "FiniteCycle": "SOURCE_ONLY_NATIVE_UNENTERED",
+    "Inverse": "ORIGINAL_ACCEPTED_PROVIDER",
+    "Ports": "ORIGINAL_ACCEPTED_PROVIDER",
+    "CompactCheck": "ORIGINAL_ACCEPTED_PROVIDER",
+    "Trace": "ORIGINAL_ACCEPTED_PROVIDER",
+    "Port": "ORIGINAL_ACCEPTED_PROVIDER"
+  },
+  "supplier_regions": [
+    {
+      "owner": "Transfer",
+      "name": "predecessorColumn",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "text": "def predecessorColumn (q : Profile) (O : Time → Fin 2) : Column :=\n  fun i =>\n    match i.val%4 with\n    | 0 => movingValue (q i)\n        (oddValue (q (tick i)) (growingValue (q (tick (tick i)))) (O (tick i)))\n    | 1 => oddValue (q i) (growingValue (q (tick i))) (O i)\n    | 2 => growingValue (q i)\n    | _ => oddValue (q i)\n        (movingValue (q (tick i))\n          (oddValue (q (tick (tick i))) (growingValue (q (tick (tick (tick i)))))\n            (O (tick (tick i))))) (O i)\n",
+      "pin": {
+        "git_blob": "4073fce318a39ef5e314b1a97b568908b39968ab",
+        "bytes": 484,
+        "sha256": "f2bdddf0abf47603180153ab0a2fe01b18e9a6ca540c03b111d5f8c776f1b800"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Transfer",
+      "name": "predecessorProfile",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "50740812e81ac256b203194414f69d8f17f55130",
+        "bytes": 20932,
+        "sha256": "73d60a33b49dd8ccdd27552691347a1d75814f7c091d65b43918b70c3a8f585a"
+      },
+      "text": "def predecessorProfile (q : Profile) (O M : Time → Fin 2) : Profile :=\n  fun i =>\n    let x:=predecessorColumn q O i\n    let y:=predecessorColumn q O (tick i)\n    let l:=predecessorLow q O M i\n    ⟨l,(x+(q i).hi)/10,\n      if i.val%4=0 then (x+l)%10\n      else if i.val%2=0 then y-(x+l)%10 else 0⟩\n",
+      "pin": {
+        "git_blob": "e6eb58943f792f36f0f068ddb7d152ad40c0a554",
+        "bytes": 304,
+        "sha256": "a68bb589ebdda10d4ea34db71427cb07387d06c196d07d88793b1cda03f1033f"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Groups",
+      "name": "Group",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+        "bytes": 18010,
+        "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+      },
+      "text": "abbrev Group := Fin 60\n",
+      "pin": {
+        "git_blob": "b929af58e6e600507e4ab8c90c3784ffb6647605",
+        "bytes": 23,
+        "sha256": "5573897376dccc2b99099df08a41055b8012a3708dd4e9253d6ed415bdbf4a59"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Groups",
+      "name": "Choice",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+        "bytes": 18010,
+        "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+      },
+      "text": "abbrev Choice := Fin 16\n",
+      "pin": {
+        "git_blob": "61d6038e3aef08820da1cce6a75aaf86fd9b4754",
+        "bytes": 24,
+        "sha256": "4340ce51f58e34e825fd3ba0c14e4e0747632b67f6a0142e0cafcb728368bc4b"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Groups",
+      "name": "chosenOdd",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+        "bytes": 18010,
+        "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+      },
+      "text": "def chosenOdd (K : Group → Choice) (i : Time) : Fin 2 :=\n  localOdd (K (groupOf i)) i\n",
+      "pin": {
+        "git_blob": "454739cc6bab1d55ac361504eaa624c9ff58dccc",
+        "bytes": 88,
+        "sha256": "d3829082b2b66ac751ab503c7c423cbd0a8ccbed3063baef3b5c7841b4539477"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Groups",
+      "name": "chosenLow",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+        "bytes": 18010,
+        "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+      },
+      "text": "def chosenLow (K : Group → Choice) (i : Time) : Fin 2 :=\n  localLow (K (groupOf i)) i\n",
+      "pin": {
+        "git_blob": "fbabb403b1be91605d1884966473856c778548cc",
+        "bytes": 88,
+        "sha256": "f5d1257f7473966eaf17848ac9e5c3ba4dc748cb363f74377ebdb464a3e2f2d2"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Groups",
+      "name": "GroupCompatible",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+        "bytes": 18010,
+        "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+      },
+      "text": "def GroupCompatible (q : Profile) (b : Group) (c : Choice) : Prop :=\n  ∀ r : Fin 4, ArithmeticAt q (localOdd c) (localLow c) (atTime b r)\n",
+      "pin": {
+        "git_blob": "b6011b161477d41cf652546faf33e1aff96f1310",
+        "bytes": 140,
+        "sha256": "42d2576bf78c4bede774b6bc47df8add8eba3a2684dbccdc14a3b303b5a426c3"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Groups",
+      "name": "GroupMatches",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+        "bytes": 18010,
+        "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+      },
+      "text": "def GroupMatches (p q : Profile) (b : Group) (c : Choice) : Prop :=\n  GroupCompatible q b c ∧\n  ∀ r : Fin 4,\n    p (atTime b r)=\n      predecessorProfile q (localOdd c) (localLow c) (atTime b r)\n",
+      "pin": {
+        "git_blob": "93144604c2de4a69235142cf334b07e13bebef6b",
+        "bytes": 199,
+        "sha256": "3fb550c8e6077efb5562e2d2bb56d6891d63e01de2de5bcc2050292127ee4be3"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Groups",
+      "name": "group_assignment_link",
+      "kind": "COMPLETE_HEADER",
+      "source": {
+        "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+        "bytes": 18010,
+        "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+      },
+      "text": "theorem group_assignment_link (q : Profile) (hhi : ∀ i, (q i).hi≤1)\n    (K : Group → Choice) (hK : ∀ b, GroupCompatible q b (K b)) :\n    Link (predecessorProfile q (chosenOdd K) (chosenLow K))\n      (predecessorColumn q (chosenOdd K)) q\n",
+      "pin": {
+        "git_blob": "62f4b6ef6a2f296ebfa45f5961b3e59b53277a30",
+        "bytes": 245,
+        "sha256": "70fec5381b581de4fe7beba0c17d4cce80770b6fbd7f6a74c5e34c68eed8eb39"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Groups",
+      "name": "prescribed_source_iff",
+      "kind": "COMPLETE_HEADER",
+      "source": {
+        "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+        "bytes": 18010,
+        "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+      },
+      "text": "theorem prescribed_source_iff (p q : Profile) (hhi : ∀ i, (q i).hi≤1) :\n    (∃ x : Column, Link p x q) ↔\n      ∀ b : Group, ∃ c : Choice, GroupMatches p q b c\n",
+      "pin": {
+        "git_blob": "16932f39efd2f81f3748c7fcc3fed7abcf3a320a",
+        "bytes": 171,
+        "sha256": "fba7004cd74eb914ccc631727b7937b00822c90cd2b250d178bc59cef369b0d9"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Groups",
+      "name": "observed_profile",
+      "kind": "COMPLETE_HEADER",
+      "source": {
+        "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+        "bytes": 18010,
+        "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+      },
+      "text": "private theorem observed_profile (q : Profile) (O M : Time → Fin 2)\n    (b : Group) (r : Fin 4) :\n    predecessorProfile q O M (atTime b r)=\n      predecessorProfile q (localOdd (observedChoice O M b))\n        (localLow (observedChoice O M b)) (atTime b r)\n",
+      "pin": {
+        "git_blob": "208ca1612fbb40dc86645435e84340afcb73a008",
+        "bytes": 259,
+        "sha256": "e4216b4f2e555fa34b54497e59337d61bba04b75c0118a9e355fe611d77eac29"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Groups",
+      "name": "observed_chosen",
+      "kind": "COMPLETE_HEADER",
+      "source": {
+        "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+        "bytes": 18010,
+        "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+      },
+      "text": "private theorem observed_chosen (K : Group → Choice) (b : Group) :\n    observedChoice (chosenOdd K) (chosenLow K) b=K b\n",
+      "pin": {
+        "git_blob": "e629d8aef9b20f02b07bbcc00e635826cc5061e2",
+        "bytes": 122,
+        "sha256": "8905b14fdb089509f61614b72697c350baee77ca52c03217f4b257099fd58b2e"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Groups",
+      "name": "at_recover",
+      "kind": "COMPLETE_HEADER",
+      "source": {
+        "git_blob": "78b7ba47ea920c3625e5d87a53c1496c2cc09ece",
+        "bytes": 18010,
+        "sha256": "c15deec314f6a6cc7532bccd079ab618f0cc58a50e00e8d03bac41a83680a938"
+      },
+      "text": "private theorem at_recover (i : Time) :\n    atTime (groupOf i) (positionOf i)=i\n",
+      "pin": {
+        "git_blob": "6e962269b623f79b19cb5463adca4855dded83d1",
+        "bytes": 80,
+        "sha256": "c7f045f40c0c2ca6c6c9a7d2b7bfd6cf735f4a4251f6c3e6a577f1465b0506b3"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "FiniteCycle",
+      "name": "Joined",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "21eeaf82cbfc9a852b5f4fcc0db28e7116d3f4d0",
+        "bytes": 7432,
+        "sha256": "e053d9d0ef9bb25cea169243840ec2745bf771d91d51c7b466ff6d9f5e22f320"
+      },
+      "text": "def Joined : List Column → Profile → Profile → Prop\n  | [],p,q => p=q\n  | x::xs,p,q => ∃ m : Profile, Link p x m ∧ Joined xs m q\n",
+      "pin": {
+        "git_blob": "a16dd163888a4213e97328f680827ddd17df7165",
+        "bytes": 139,
+        "sha256": "da129f134072d9a41c9e121c4629fa20f55ee492e8d2e0df42a0672abcbd04cb"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "FiniteCycle",
+      "name": "assembledRows",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "21eeaf82cbfc9a852b5f4fcc0db28e7116d3f4d0",
+        "bytes": 7432,
+        "sha256": "e053d9d0ef9bb25cea169243840ec2745bf771d91d51c7b466ff6d9f5e22f320"
+      },
+      "text": "def assembledRows : List Column → Time → List Nat\n  | [],i => terminalRow i.val\n  | x::xs,i => Rec0Rotation.CompactSpatialTwelveExtension.frame\n      (x i) (assembledRows xs i)\n",
+      "pin": {
+        "git_blob": "3c57fbbe39b8df4069360db34d49cc4b112ae39d",
+        "bytes": 181,
+        "sha256": "ae6846e146a9ecc0542cb66236bfbf4aae02f2ac8e4df2071d6fc55eb832ae49"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "FiniteCycle",
+      "name": "sampleLaps",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "21eeaf82cbfc9a852b5f4fcc0db28e7116d3f4d0",
+        "bytes": 7432,
+        "sha256": "e053d9d0ef9bb25cea169243840ec2745bf771d91d51c7b466ff6d9f5e22f320"
+      },
+      "text": "def sampleLaps (R : Time → List Nat) (j : Nat) : List Nat :=\n  R (time240 (80*j))\n\nmacro \"finiteCapOriginalPeriodicRun\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactPeriodicHeadFootprint\n    `Rec0Rotation.CompactPeriodicHeadFootprint.periodic_run))\n",
+      "pin": {
+        "git_blob": "0aca52ca90b1479387564ec18e1ed72cf46de04f",
+        "bytes": 269,
+        "sha256": "d54260927fa3d74c0a9c661042adc3e692f6d39fd9d0bc061b73df0b3b943445"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "FiniteCycle",
+      "name": "finite_cap_cycle",
+      "kind": "COMPLETE_HEADER",
+      "source": {
+        "git_blob": "21eeaf82cbfc9a852b5f4fcc0db28e7116d3f4d0",
+        "bytes": 7432,
+        "sha256": "e053d9d0ef9bb25cea169243840ec2745bf771d91d51c7b466ff6d9f5e22f320"
+      },
+      "text": "theorem finite_cap_cycle (u : Nat) (E : Time → Fin 2) (cs : List Column)\n    (h : Joined cs (fun i => donorPort u i.val)\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))) :\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows cs))=true\n",
+      "pin": {
+        "git_blob": "42ea7d2711cda04292f0601de5dceb280051ae84",
+        "bytes": 309,
+        "sha256": "5e0c27c1b32f3f4c5287bb2bfb1c71ce3728cdedb0889f5cb08f3364a03e533e"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "FiniteCycle",
+      "name": "finite_cap_seed",
+      "kind": "COMPLETE_HEADER",
+      "source": {
+        "git_blob": "21eeaf82cbfc9a852b5f4fcc0db28e7116d3f4d0",
+        "bytes": 7432,
+        "sha256": "e053d9d0ef9bb25cea169243840ec2745bf771d91d51c7b466ff6d9f5e22f320"
+      },
+      "text": "theorem finite_cap_seed (u : Nat) (hu : u≤19) (E : Time → Fin 2) (cs : List Column)\n    (h : Joined cs (fun i => donorPort u i.val)\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i)))\n    (q : Nat) (hq : 240≤q) :\n    0<val 10 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time)))) ∧\n    Lychrel 10 (val 10 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor (assembledRows cs (0 : Time)))\n",
+      "pin": {
+        "git_blob": "25ea77da4489591aff8e48c277afbcf25f227616",
+        "bytes": 645,
+        "sha256": "ed21220c8e4b31aa6cccb6f90fcfa41f34e183e234f8668f7658e6d87545fece"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Inverse",
+      "name": "link_unique",
+      "kind": "COMPLETE_HEADER",
+      "source": {
+        "git_blob": "73e6fee175869ee1bf2dd3bff5098470bd72c02b",
+        "bytes": 3171,
+        "sha256": "7ba50e61c82be36f02d6b2bcc6e4943aef572fb80cada59cfbeb0e772993d53b"
+      },
+      "text": "theorem link_unique (p q : Profile) (x y : Column) (hx : Link p x q) (hy : Link p y q) :\n    x = y\n",
+      "pin": {
+        "git_blob": "6f28103d62e18e82f11589be81266f8bc62440be",
+        "bytes": 99,
+        "sha256": "9ed3b27064ca04afedc563c0b728ce0905ca97cd7b67f491385accfa65929197"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Ports",
+      "name": "portFamily",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "b8d72ecad630187dce7d0ad5412ad4e48847555d",
+        "bytes": 6612,
+        "sha256": "42baf14084585bf8af9764339f02afee19a8d6e80c6a3804db1f188674de1abb"
+      },
+      "text": "def portFamily (t : Nat) (e : Fin 2) : Port :=\n  match t%12 with\n  | 0 => ⟨e.val,0,4+e.val⟩\n  | 1 => ⟨0,0,0⟩\n  | 2 => ⟨e.val,1,6-e.val⟩\n  | 3 => ⟨0,1,0⟩\n  | 4 => ⟨e.val,0,5+e.val⟩\n  | 5 => ⟨1,1,0⟩\n  | 6 => ⟨e.val,0,8-e.val⟩\n  | 7 => ⟨1,1,0⟩\n  | 8 => ⟨e.val,0,2+e.val⟩\n  | 9 => ⟨1,0,0⟩\n  | 10 => ⟨e.val,1,2-e.val⟩\n  | _ => ⟨0,0,0⟩\n",
+      "pin": {
+        "git_blob": "f47d06206f945f28efc16ddbf9b3525e486a043d",
+        "bytes": 378,
+        "sha256": "0ccbc15fe88f57cb63ef8ed92bbf71f8f5bb93c0816bba630cbc0fbb770e699b"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Ports",
+      "name": "terminal_profile_iff",
+      "kind": "COMPLETE_HEADER",
+      "source": {
+        "git_blob": "b8d72ecad630187dce7d0ad5412ad4e48847555d",
+        "bytes": 6612,
+        "sha256": "42baf14084585bf8af9764339f02afee19a8d6e80c6a3804db1f188674de1abb"
+      },
+      "text": "theorem terminal_profile_iff (p : Profile) :\n    (∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i) (terminalRow i.val)=true ∧\n      compactStep i.val (p i) (terminalRow i.val)=terminalRow (tick i).val) ↔\n    ∃ e : Time → Fin 2, ∀ i, p i=portFamily i.val (e i)\n",
+      "pin": {
+        "git_blob": "0b890db4aea3035a807ac64ed3110c68bddda234",
+        "bytes": 291,
+        "sha256": "7fafae9d2ca93c3c47d38d5c8d75c97a48a7d4ffda0c3499bcefbdf046d2307e"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "CompactCheck",
+      "name": "donorPort",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "text": "def donorPort (u t : Nat) : W20Spatial.Port :=\n  record (t%8) (place (t/8+1) (t%8)+u) (run periodicDonor (t%8))\n",
+      "pin": {
+        "git_blob": "9cf0dfcb955c08fc9cbf08a2d4e03c80d48346d5",
+        "bytes": 112,
+        "sha256": "96d5149dc42f84b72e6ec5457af743fb6bde4fdf2535717bfc6b7056f73da90e"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Trace",
+      "name": "Time",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "text": "abbrev Time := Fin 240\n",
+      "pin": {
+        "git_blob": "1002e5bb6c61292154a726eb3283803155b10faf",
+        "bytes": 23,
+        "sha256": "61160cfede5a35260c3ebbcc248e02baeae57034b90fbc5dc999ea3abe2f3f62"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Trace",
+      "name": "Column",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "text": "abbrev Column := Time → Nat\n",
+      "pin": {
+        "git_blob": "4c145af52e502901b91ee642df754e526649d1ef",
+        "bytes": 30,
+        "sha256": "89fcf56551d3c4d4e3ce6c58c7bdd913e8055f3642a64039dfc0a0ff6340d9b0"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Trace",
+      "name": "Profile",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "text": "abbrev Profile := Time → Port\n",
+      "pin": {
+        "git_blob": "e5e34a860d36028fe8b43c3b1212f07ece1e40a0",
+        "bytes": 32,
+        "sha256": "a5f69efb34f0a7ccb185bba159ec580382360d3ff90931a6e8297233909dbabf"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Trace",
+      "name": "tick",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "text": "def tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩\n",
+      "pin": {
+        "git_blob": "617d22d12332fab2902e77cae93d985af1bc8ff6",
+        "bytes": 80,
+        "sha256": "5d4813afac6981877073581dad5ecb3acad7630953cb86042cf391870f64755d"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Trace",
+      "name": "Link",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "text": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)\n",
+      "pin": {
+        "git_blob": "224cfedc1a22217d45aff1aff605009d0948c0b2",
+        "bytes": 111,
+        "sha256": "77ca2120be87d34d9e084107b3d544a77b41ec3df68fbcdefc021ffab9b4fe1a"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Port",
+      "name": "Port",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "text": "structure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq\n",
+      "pin": {
+        "git_blob": "ebe164fd7bbb11727e59abbcc99e9fdb91f3bd6f",
+        "bytes": 80,
+        "sha256": "15afed2a5e914497a98ba900a1192fc724dc0ae26ae61e6bacfab81afe5c0ee6"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    },
+    {
+      "owner": "Port",
+      "name": "Valid",
+      "kind": "COMPLETE_DEFINITION",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "text": "def Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay\n",
+      "pin": {
+        "git_blob": "f10061f09afe1355f368143b1f716a1854af0049",
+        "bytes": 87,
+        "sha256": "1d4f21388ebd2d3cbc497b2d2189fc7e3a9802e3197cc20c6a26d57d82757b4c"
+      },
+      "span_custody": "Exact logical source region; no separate ordinary publication claimed."
+    }
+  ],
+  "prerequisite_reviews": {
+    "transfer": {
+      "git_blob": "bb7c2e338319084c1ae6f91326ef4f6b1100f292",
+      "status": "CLOSED40_PLUS12_SOURCE_ONLY"
+    },
+    "groups_author": {
+      "git_blob": "741d94911c29ebec57843d17d0323fc66e7007db",
+      "bytes": 50470,
+      "sha256": "27e6312e1e14300fa1bb82db2e3f0c675af45d19d5fa2ee72a681ec652949693"
+    },
+    "physical_and_consumer": {
+      "git_blob": "6c24262bc74e6fb1c5593de003711bca6b1ced98",
+      "bytes": 29621,
+      "sha256": "79893156fcfaf32b25dd03d320866c853db62a94aa68d1738d0b95e6f7070fa0",
+      "status": "CLOSED26_PLUS10_SOURCE_ONLY"
+    },
+    "physical_selected": {
+      "git_blob": "8ccb79433bc3bbc449b63a3d9fbe80ba11562dd6",
+      "bytes": 6481,
+      "sha256": "5c3f7a4e51229ed3babf6f780ee79260b3d4bd3ce2b31fb9821a661e379c963c"
+    },
+    "qualification": "These source reviews do not confer native acceptance. The original consumer 和 factorization gates remain Root-owned."
+  },
+  "draft_history": {
+    "baseline": {
+      "git_blob": "b0fffec6967118476ee7e1eff6b47f47a68dd739",
+      "bytes": 7693,
+      "sha256": "3f355735b69f06e706067bb32d86eb112ca3be1210109d06fb7b65bccda29df0"
+    },
+    "custody": "Unpublished retained draft only. This pin is logical, not an ordinary blob or accepted source.",
+    "exact_forward_inverse_regions": [
+      {
+        "label": "grouped_imports",
+        "before": "import CompactSpatialIncomingTransfer\nimport CompactFiniteColumnCycle\n",
+        "after": "import CompactSpatialIncomingGroups\nimport CompactFiniteColumnCycle\nimport W20Spatial.Inverse\n"
+      },
+      {
+        "label": "grouped_namespace",
+        "before": "open Rec0Rotation.CompactSpatialIncomingTransfer\n",
+        "after": "open Rec0Rotation.CompactSpatialIncomingTransfer\nopen Rec0Rotation.CompactSpatialIncomingGroups\n"
+      },
+      {
+        "label": "finite_group_choices",
+        "before": "open Lean in\nmacro \"donorRecurrenceBuild\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactSpatialIncomingTransfer\n    `Rec0Rotation.CompactSpatialIncomingTransfer.link_of_compatible)\n\nstructure CarryChoice where\n  odd : Time → Fin 2\n  low : Time → Fin 2\n\n",
+        "after": "open Lean in\nmacro \"donorRecurrenceObservedProfile\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.observed_profile)\nopen Lean in\nmacro \"donorRecurrenceObservedChosen\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.observed_chosen)\nopen Lean in\nmacro \"donorRecurrenceRecoverTime\" : term =>\n  return mkIdent (mkPrivateNameCore `CompactSpatialIncomingGroups\n    `Rec0Rotation.CompactSpatialIncomingGroups.at_recover)\n\n/-- One layer retains all sixteen choices in each of its sixty groups. -/\nabbrev CarryChoice := Group → Choice\n\n"
+      },
+      {
+        "label": "computed_profile",
+        "before": "| c::cs => predecessorProfile (computedProfile q cs) c.odd c.low",
+        "after": "| c::cs => predecessorProfile (computedProfile q cs) (chosenOdd c) (chosenLow c)"
+      },
+      {
+        "label": "computed_columns",
+        "before": "| c::cs => predecessorColumn (computedProfile q cs) c.odd :: computedColumns q cs",
+        "after": "| c::cs => predecessorColumn (computedProfile q cs) (chosenOdd c) :: computedColumns q cs"
+      },
+      {
+        "label": "group_arithmetic",
+        "before": "      CarryCompatible (computedProfile q cs) c.odd c.low",
+        "after": "      ∀ b : Group, GroupCompatible (computedProfile q cs) b (c b)"
+      },
+      {
+        "label": "group_constructor",
+        "before": "      have hl := donorRecurrenceBuild (computedProfile q cs) c.odd c.low hhi h.2",
+        "after": "      have hl := group_assignment_link (computedProfile q cs) hhi c h.2"
+      },
+      {
+        "label": "exact_same_profile_join",
+        "before": "private theorem joined_recover",
+        "after": "private theorem profile_matches (p q : Profile) (K : CarryChoice)\n    (h : ∀ b : Group, GroupMatches p q b (K b)) :\n    p=predecessorProfile q (chosenOdd K) (chosenLow K) := by\n  funext i\n  have ha := donorRecurrenceObservedProfile q (chosenOdd K) (chosenLow K)\n    (groupOf i) (positionOf i)\n  have hk := donorRecurrenceObservedChosen K (groupOf i)\n  rw [hk] at ha\n  have hb := ((h (groupOf i)).2 (positionOf i)).trans ha.symm\n  have hr := donorRecurrenceRecoverTime i\n  simpa only [hr] using hb\n\nprivate theorem joined_recover"
+      },
+      {
+        "label": "recover_same_actual_column",
+        "before": "      rcases (incoming_transfer_iff p m x hhi).mp hl with\n        ⟨O,M,hp,hx,_,_,hcarry⟩\n      refine ⟨⟨O,M⟩::cs,⟨hcs,?_⟩,?_,?_⟩\n      · simpa only [hm] using hcarry\n      · simpa only [computedProfile,hm] using hp.symm\n      · simp only [computedColumns,hm,← hx,hxs]\n",
+        "after": "      have hg := (prescribed_source_iff p m hhi).mp ⟨x,hl⟩\n      let K : CarryChoice := fun b => Classical.choose (hg b)\n      have hK (b : Group) : GroupMatches p m b (K b) :=\n        Classical.choose_spec (hg b)\n      have hc (b : Group) : GroupCompatible m b (K b) := (hK b).1\n      have hp := profile_matches p m K hK\n      have hl' : Link p (predecessorColumn m (chosenOdd K)) m := by\n        simpa only [← hp] using group_assignment_link m hhi K hc\n      have hx : predecessorColumn m (chosenOdd K)=x :=\n        W20Spatial.link_unique p m (predecessorColumn m (chosenOdd K)) x hl' hl\n      refine ⟨K::cs,⟨hcs,?_⟩,?_,?_⟩\n      · simpa only [hm] using hc\n      · simpa only [computedProfile,hm] using hp.symm\n      · simp only [computedColumns,hm,hx,hxs]\n"
+      },
+      {
+        "label": "grouped_scope",
+        "before": "The residual predicate contains no supplied Link or physical row trace. -/",
+        "after": "Each layer retains all sixty Fin16 group codes. The residual predicate\ncontains only their explicit arithmetic checks, with no supplied Link or\nphysical row trace. The final donor comparison is full Time240 Port equality. -/"
+      }
+    ],
+    "qualification": "The initial ungrouped draft was never entered or published. The selected source retains the five type texts while CarryChoice is now the explicit sixty-code layer."
+  },
+  "checks": [
+    {
+      "id": "selected_group_source_exact",
+      "pass": true
+    },
+    {
+      "id": "selected_consumer_measured_successor",
+      "pass": true
+    },
+    {
+      "id": "all_sixteen_layer_choices",
+      "pass": true
+    },
+    {
+      "id": "same_target_tail",
+      "pass": true
+    },
+    {
+      "id": "same_computed_column",
+      "pass": true
+    },
+    {
+      "id": "arithmetic_group_checks_only",
+      "pass": true
+    },
+    {
+      "id": "full_terminal_E",
+      "pass": true
+    },
+    {
+      "id": "full_donor_boundary",
+      "pass": true
+    },
+    {
+      "id": "terminal_valid_reused",
+      "pass": true
+    },
+    {
+      "id": "all_layer_high_bounds_derived",
+      "pass": true
+    },
+    {
+      "id": "public_group_constructor_reused",
+      "pass": true
+    },
+    {
+      "id": "same_Joined_middle",
+      "pass": true
+    },
+    {
+      "id": "exact_source_record_recovery",
+      "pass": true
+    },
+    {
+      "id": "same_column_uniqueness_reused",
+      "pass": true
+    },
+    {
+      "id": "empty_chain_equality",
+      "pass": true
+    },
+    {
+      "id": "depth_preserved",
+      "pass": true
+    },
+    {
+      "id": "original_checker_k3",
+      "pass": true
+    },
+    {
+      "id": "original_seed_bound",
+      "pass": true
+    },
+    {
+      "id": "original_cut_bound",
+      "pass": true
+    },
+    {
+      "id": "original_return240",
+      "pass": true
+    },
+    {
+      "id": "original_exterior_growth3",
+      "pass": true
+    },
+    {
+      "id": "same_assembled_core",
+      "pass": true
+    },
+    {
+      "id": "five_public_headers",
+      "pass": true
+    },
+    {
+      "id": "five_full_imported_examples",
+      "pass": true
+    },
+    {
+      "id": "five_full_type_prints",
+      "pass": true
+    },
+    {
+      "id": "five_axiom_prints",
+      "pass": true
+    },
+    {
+      "id": "three_pure_group_private_bindings",
+      "pass": true
+    },
+    {
+      "id": "no_function_macro_delta_lists",
+      "pass": true
+    },
+    {
+      "id": "no_admission_evaluation",
+      "pass": true
+    },
+    {
+      "id": "no_new_scalar_casework",
+      "pass": true
+    },
+    {
+      "id": "no_spatial_width_bound",
+      "pass": true
+    },
+    {
+      "id": "no_canonical_carry_pruning",
+      "pass": true
+    },
+    {
+      "id": "all29_supplier_regions",
+      "pass": true
+    },
+    {
+      "id": "ten_exact_draft_regions",
+      "pass": true
+    }
+  ],
+  "findings": [
+    "A finite list of actual arithmetic codes now suffices as the cap certificate. The original normalized rows are outputs of the physical assembly, not supplied hypotheses.",
+    "Every source carry choice remains available. This certificate does not use Root's separate one-layer canonical-low normalization as a multi-layer pruning rule.",
+    "The actual target high-carry bound at each outer extension is obtained from the SAME already-constructed inner Link. The base target's full Valid condition is supplied by the original terminal-family theorem.",
+    "The forward construction recursively produces Valid profiles 和 a Joined chain with the SAME intermediate profile at each position.",
+    "The reverse construction recovers codes from each actual incoming Link, retains the full actual source profile, 和 invokes the original W20Spatial.link_unique to preserve the actual column rather than merely its existence.",
+    "The complete recurrence equivalence preserves the whole column list. The donor-cap equivalence also preserves its exact length, including zero.",
+    "The donor boundary is neither scalar/head-only nor a rotated surrogate: it is donorPort u i.val at all240 original times.",
+    "Both cycle 和 seed endpoints are direct applications of the selected consumer to the SAME computed column list. The seed retains u<=19, q>=240, the exact240-step return 和 q+3 exterior growth.",
+    "No scalar transfer classification, finite terminal table, provider theorem, or normalization is re-proved or evaluated.",
+    "No literal donor-reaching assignment is supplied. This is an exact finite-parameter certificate interface, pending original native qualification."
+  ],
+  "execution": {
+    "native": 0,
+    "lean_compile": 0,
+    "official_checker": 0,
+    "provider_replay": 0,
+    "compact_map": 0,
+    "encoder": 0,
+    "solver": 0,
+    "finite_predicate_evaluation": 0,
+    "ref_mutation": 0
+  },
+  "limitations": [
+    "Transfer, group factorization, repaired physical assembly, selected finite consumer 和 this source require their original dependency-ordered gates.",
+    "No new width, solver invocation, cap search or witness is selected.",
+    "The consumed fixed-center n50 case remains consumed; this parameterized theorem does not reopen it."
+  ]
+}
