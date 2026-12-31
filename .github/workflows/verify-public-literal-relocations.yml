@@ -1,0 +1,107 @@
+name: Verify literal public subject relocations
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - '.github/public-literal-relocation-probe/**'
+      - '.github/workflows/verify-public-literal-relocations.yml'
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  synthetic-relocations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the exact isolated synthetic source set
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/public-literal-relocation-probe/
+      - name: Authenticate all eight complete sources and run all sixty cases
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          import unittest
+          root = Path(".github/public-literal-relocation-probe").resolve()
+          raw = (root / "sources.json").read_bytes()
+          if hashlib.sha256(raw).hexdigest() != "83aec0ece1167c976cd5141f65c6673f5ff1a6374712cbcc80a6bb698294ca7f":
+              raise ValueError("Exact selected source manifest")
+          manifest = json.loads(raw)
+          if manifest["schema"] != "p196.literal-relocation.offline-probe.v1" or manifest["cases"] != 60:
+              raise ValueError("Exact isolated suite domain")
+          if len(manifest["sources"]) != 8:
+              raise ValueError("Complete eight-source domain")
+          for name, entry in manifest["sources"].items():
+              path = root / name
+              if Path(name).name != name or not name.endswith(".py") or path.is_symlink():
+                  raise ValueError("Unsafe source name")
+              info = path.lstat()
+              if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o111:
+                  raise ValueError("Exact non-executable regular source mode")
+              data = path.read_bytes()
+              actual = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                        "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()}
+              if actual != entry["identity"] or entry["mode"] != "100644":
+                  raise ValueError("Exact whole source mismatch: " + name)
+          sys.path.insert(0, str(root))
+          import test_public_manifest_rebinding as cases
+          suite = unittest.defaultTestLoader.loadTestsFromModule(cases)
+          if suite.countTestCases() != 60:
+              raise ValueError("Exact sixty-case suite")
+          result = unittest.TextTestRunner(stream=sys.stdout, verbosity=2).run(suite)
+          accepted = (result.wasSuccessful() and result.testsRun == 60
+                      and not result.skipped and not result.expectedFailures
+                      and not result.unexpectedSuccesses)
+          record = {"schema": "p196.literal-relocation.offline-probe.result.v1",
+                    "head": os.environ["GITHUB_SHA"], "run": os.environ["GITHUB_RUN_ID"],
+                    "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                    "source_manifest_sha256": hashlib.sha256(raw).hexdigest(),
+                    "tests_run": result.testsRun, "failures": len(result.failures),
+                    "errors": len(result.errors), "skipped": len(result.skipped),
+                    "expected_failures": len(result.expectedFailures),
+                    "unexpected_successes": len(result.unexpectedSuccesses),
+                    "status": "PASS" if accepted else "FAIL",
+                    "native_acceptance": False, "physical_migration_adopted": False}
+          output = Path(os.environ["RUNNER_TEMP"]) / "p196-literal-relocation-probe"
+          output.mkdir(exist_ok=False)
+          (output / "result.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+          print("P196_LITERAL_RELOCATION_RESULT=" + json.dumps(record, sort_keys=True), flush=True)
+          raise SystemExit(0 if accepted else 1)
+          PY
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+      - name: Check out the exact physical target for read-only reference analysis
+        timeout-minutes: 10
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: c7c0017671be47966f284e60765d077c8077a293
+          path: public-source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Inspect the complete current map owner and fixed-string reference census
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' '5b09c3f94129ed1bdb67938c6e7db3747b4cbc209e1a28aa29da4b74c4f9e177' '.github/public-literal-relocation-probe/inspect_subject_path.py' | sha256sum --check --strict
+          python3 -I -B .github/public-literal-relocation-probe/inspect_subject_path.py --repo "$GITHUB_WORKSPACE/public-source" --output "$RUNNER_TEMP/p196-literal-relocation-probe/census.json"
+      - name: Retain the exact runtime result and complete read-only census
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-literal-relocation-probe-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-literal-relocation-probe
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          overwrite: false
