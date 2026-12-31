@@ -1,0 +1,99 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFourteenThreeIncoming
+import P196.Direct196Nongrowth.COneNineOneFourThirteenIncoming
+import P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+The retained B=1 history has a growing neutral-third source followed by
+two SAME nongrowing edges. Its physical fourth bound contradicts the
+two retained reflected carry-three ports. No fourth-prefix hypothesis
+is added, and the complete original history is retained when B=0.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.COneNineFourteenThreeIncoming
+  Direct196Nongrowth.COneNineOneFourThirteenIncoming
+
+namespace Direct196Nongrowth.COneNineFourteenThreeThirteenExclusion
+
+macro "fourteenThreeZeroCells[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+private theorem two_nongrowing_high_ports_impossible
+    (q r : Nat → Nat) (K L : Nat)
+    (adQ : Admissible K q) (adR : Admissible L r)
+    (edge : PhysicalStep q r K L)
+    (fitQ : 4 ≤ K) (fitR : 4 ≤ L)
+    (mode : carry q K = 0)
+    (lowQ : carry q 3 = 1)
+    (farQ : carry q (K-3) = 1)
+    (farR : carry r (L-3) = 1)
+    (small : q 3 ≤ 9) : False := by
+  have qFarBound := carry_bounded q K adQ.2.2.1 (K-4) (by omega)
+  have highQ := fourteenThreeZeroCells[reflected_cell] q K 3 adQ (by omega)
+  change carry q (K-3) = (q 3+carry q (K-4))/10 at highQ
+  rw [farQ] at highQ
+  have valueQ : q 3 = 9 := by omega
+  have farFourQ : carry q (K-4) = 1 := by omega
+  have emission := fourteenThreeZeroCells[ng_cell] q r K L 3 adQ edge
+    (by omega) mode
+  change r 3 = (q 3+carry q 3)%10+(q 3+carry q (K-4))%10 at emission
+  rw [valueQ,lowQ,farFourQ] at emission
+  have valueR : r 3 = 0 := emission
+  have rFarBound := carry_bounded r L adR.2.2.1 (L-4) (by omega)
+  have highR := fourteenThreeZeroCells[reflected_cell] r L 3 adR (by omega)
+  change carry r (L-3) = (r 3+carry r (L-4))/10 at highR
+  rw [farR,valueR] at highR
+  omega
+
+theorem supplied_fourteen_three_zero_bit
+    (t L B K : Nat) (d e : Nat → Nat)
+    (data : FourteenThreeIncomingSource t L B K d e) :
+    FourteenThreeIncomingSource t L B K d e ∧ B=0 := by
+  refine ⟨data,?_⟩
+  rcases data with
+    ⟨_,fitK,_,adE,_,_,portsE,
+      f,N,_,fitN,_,adF,edgeF,modeF,portsF,
+      g,W,_,fitW,_,adG,edgeG,modeG,portsG⟩
+  rcases portsG with zero | one
+  · exact zero.1
+  · rcases one with ⟨oneB,frontG,_,_,lowThreeG,_,_,farThreeG⟩
+    have thirdG : columnSum g W 2 = 9 :=
+      congrArg (fun xs : List Nat => xs.getD 2 0) frontG
+    have physical := growing_neutral_third_next_bounds
+      (columnSum g W) (columnSum f N) W N adG edgeG
+      (by omega) modeG thirdG lowThreeG farThreeG
+    rcases portsF with ⟨_,_,_,lowThreeF,_,_,farThreeF⟩
+    rcases portsE with ⟨_,_,_,_,_,_,farThreeE⟩
+    have farThreeEOne : carry (columnSum e K) (K-3) = 1 :=
+      farThreeE.trans oneB
+    exact False.elim (two_nongrowing_high_ports_impossible
+      (columnSum f N) (columnSum e K) N K adF adE edgeF
+      (by omega) (by omega) modeF lowThreeF farThreeF farThreeEOne physical.1)
+
+theorem actual_fourteen_three_zero_bit
+    (t L B : Nat) (d : Nat → Nat)
+    (fit : 7 ≤ L) (bit : B<2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3 = [14,3,4+9*B]) :
+    FourteenThreeIncomingHistory t L B d ∧ B=0 := by
+  obtain ⟨e,K,data⟩ := actual_fourteen_three_incoming_history
+    t L B d fit bit can front
+  have retained := supplied_fourteen_three_zero_bit t L B K d e data
+  exact ⟨⟨e,K,retained.1⟩,retained.2⟩
+
+theorem actual_fourteen_three_thirteen_impossible
+    (t L : Nat) (d : Nat → Nat)
+    (fit : 7 ≤ L) (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3 = [14,3,13]) : False := by
+  have selected := actual_fourteen_three_zero_bit t L 1 d fit (by decide) can
+    (show wordPrefix (columnSum d L) 3 = [14,3,4+9*1] from front)
+  exact Nat.one_ne_zero selected.2
+
+end Direct196Nongrowth.COneNineFourteenThreeThirteenExclusion

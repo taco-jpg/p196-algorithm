@@ -1,0 +1,292 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFiveFourteenElevenTwoHigh
+
+/-! SOURCE_ONLY_NOT_RUN. Correct the neutral-nine inversion for actual
+[5,14,11,2,18]. Retain BOTH fifth4 and fifth9 alternatives through the SAME
+flat rows and growing source, with their actual clocks, widths and carries. -/
+set_option autoImplicit false
+set_option Elab.async false
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196BSecondNongrowingRootOneGrowingRestriction
+  Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  Direct196Nongrowth.COneNineFiveFourteenElevenTwoHigh
+namespace Direct196Nongrowth.COneNineFiveFourteenElevenTwoEighteenHistory
+macro "twoHighPrivate[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineFiveFourteenElevenTwoHigh
+  let scope := `Direct196Nongrowth.COneNineFiveFourteenElevenTwoHigh
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+
+private theorem ng_eighteen_zero
+    (q r : Nat → Nat) (K L i : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : i<K) (mode : carry q K=0)
+    (value : r i=18) (low : carry q i=0) (far : carry q (K-i)=0) :
+    q i=9 ∧ carry q (K-(i+1))=0 ∧ carry q (i+1)=0 := by
+  have high := lowCommonStep[reflected_cell] q K i ad fit
+  rw [far] at high
+  have out := lowCommonStep[ng_cell] q r K L i ad edge fit mode
+  rw [value,low] at out
+  have bound := ad.2.2.1 i fit
+  have hBit : carry q (K-(i+1))<2 :=
+    Nat.lt_succ_of_le (carry_bounded q K ad.2.2.1
+      (K-(i+1)) (Nat.sub_le K (i+1)))
+  have exactCell : q i=9 ∧ carry q (K-(i+1))=0 := by
+    rcases lowCommonStep[bit_cases_lt] (carry q (K-(i+1))) hBit with h0 | h1
+    · rw [h0] at high out
+      exact ⟨by omega,h0⟩
+    · rw [h1] at high out
+      omega
+  refine ⟨exactCell.1,exactCell.2,?_⟩
+  change (q i+carry q i)/10=0
+  rw [exactCell.1,low]
+
+private theorem ng_nine_one_zero
+    (q r : Nat → Nat) (K L i : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : i<K) (mode : carry q K=0)
+    (value : r i=9) (low : carry q i=1) (far : carry q (K-i)=0) :
+    ∃ M, M<2 ∧ q i=4+5*M ∧ carry q (K-(i+1))=0 ∧ carry q (i+1)=M := by
+  have high := lowCommonStep[reflected_cell] q K i ad fit
+  rw [far] at high
+  have out := lowCommonStep[ng_cell] q r K L i ad edge fit mode
+  rw [value,low] at out
+  have bound := ad.2.2.1 i fit
+  have hBit : carry q (K-(i+1))<2 :=
+    Nat.lt_succ_of_le (carry_bounded q K ad.2.2.1
+      (K-(i+1)) (Nat.sub_le K (i+1)))
+  have cases : (q i=4 ∧ carry q (K-(i+1))=0) ∨
+      (q i=9 ∧ carry q (K-(i+1))=0) := by
+    rcases lowCommonStep[bit_cases_lt] (carry q (K-(i+1))) hBit with h0 | h1
+    · rw [h0] at high out
+      by_cases small : q i<9
+      · exact Or.inl ⟨by omega,h0⟩
+      · exact Or.inr ⟨by omega,h0⟩
+    · rw [h1] at high out
+      omega
+  rcases cases with ⟨q4,h0⟩ | ⟨q9,h0⟩
+  · refine ⟨0,by decide,q4,h0,?_⟩
+    change (q i+carry q i)/10=0
+    rw [q4,low]
+  · refine ⟨1,by decide,q9,h0,?_⟩
+    change (q i+carry q i)/10=1
+    rw [q9,low]
+
+private theorem growing_ten_four_tail
+    (q r : Nat → Nat) (K L : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 5 ≤ K) (mode : carry q K = 1)
+    (profile : GrowingOneEightSource q K)
+    (fourth : r 3=10) (fifth : r 4=4) :
+    ∃ A B, A<2 ∧ B<2 ∧ wordPrefix q 5=[10,7+9*A,5+9*B,14,9] ∧
+      carry q 4=1 ∧ carry q 5=1 ∧ carry q (K-3)=1 ∧
+      carry q (K-4)=0 ∧ carry q (K-5)=0 := by
+  obtain ⟨A,B,aBit,bBit,sourceFront,_lowOne,_lowTwo,lowThree,_farOne,farTwo⟩ := profile
+  have q0 : q 0=10 := congrArg (fun xs : List Nat => xs.getD 0 0) sourceFront
+  have q1 : q 1=7+9*A := congrArg (fun xs : List Nat => xs.getD 1 0) sourceFront
+  have q2 : q 2 = 5+9*B := congrArg (fun xs : List Nat => xs.getD 2 0) sourceFront
+  have bits (i : Nat) : carry q (K-i) < 2 :=
+    Nat.lt_succ_of_le (carry_bounded q K ad.2.2.1 (K-i) (Nat.sub_le K i))
+  have highTwo := lowCommonStep[reflected_cell] q K 2 ad (by omega)
+  rw [farTwo,q2] at highTwo
+  have highThree := lowCommonStep[reflected_cell] q K 3 ad (by omega)
+  have outThree := lowCommonStep[g_cell] q r K L 3 ad edge (by decide) (by omega) mode
+  rw [fourth,lowThree,q2] at outThree
+  obtain ⟨q3,lowFourRaw⟩ :=
+    growing_source_balance 5 5 B (q 3) (carry q (K-3)) (carry q (K-4))
+      (by decide) (by decide) bBit
+      (Nat.lt_succ_of_le (ad.2.2.1 3 (by omega))) (bits 3) (bits 4)
+      highTwo.symm outThree highThree.symm
+  have lowFour : carry q 4 = carry q (K-3) := by
+    change (q 3+carry q 3)/10=carry q (K-3)
+    rw [lowThree]
+    exact lowFourRaw
+  rw [q3] at highThree
+  have outFour := lowCommonStep[g_cell] q r K L 4 ad edge (by decide) (by omega) mode
+  rw [fifth,lowFour,q3] at outFour
+  have q4Bound : q 4≤18 := ad.2.2.1 4 (by omega)
+  have selected : carry q (K-3)=1 ∧ carry q (K-4)=0 ∧ q 4=9 := by
+    have cBit := bits 3
+    have fBit := bits 4
+    have cases : carry q (K-3)=0 ∨ carry q (K-3)=1 := by omega
+    rcases cases with zero | one
+    · omega
+    · refine ⟨one,?_,?_⟩ <;> omega
+  have q3Fourteen : q 3=14 := by rw [q3,selected.1]
+  have lowFourOne : carry q 4=1 := lowFour.trans selected.1
+  have lowFiveOne : carry q 5=1 := by
+    change (q 4+carry q 4)/10=1
+    rw [selected.2.2,lowFourOne]
+  have highFour := lowCommonStep[reflected_cell] q K 4 ad (by omega)
+  rw [selected.2.1,selected.2.2] at highFour
+  change 0 = (9+carry q (K-5))/10 at highFour
+  have farFiveZero : carry q (K-5)=0 := by
+    have fBit := bits 5
+    omega
+  refine ⟨A,B,aBit,bBit,?_,lowFourOne,lowFiveOne,
+    selected.1,selected.2.1,farFiveZero⟩
+  change [q 0,q 1,q 2,q 3,q 4]=_
+  rw [q0,q1,q2,q3Fourteen,selected.2.2]
+
+private theorem growing_ten_nine_tail
+    (q r : Nat → Nat) (K L : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 5 ≤ K) (mode : carry q K = 1)
+    (profile : GrowingOneEightSource q K)
+    (fourth : r 3=10) (fifth : r 4=9) :
+    ∃ A B C F, A<2 ∧ B<2 ∧ C<2 ∧ F<2 ∧
+      wordPrefix q 5=[10,7+9*A,5+9*B,5+9*C,4+9*F] ∧
+      carry q 4=C ∧ carry q 5=F ∧
+      carry q (K-3)=C ∧ carry q (K-4)=F := by
+  obtain ⟨A,B,aBit,bBit,sourceFront,_lowOne,_lowTwo,lowThree,_farOne,farTwo⟩ := profile
+  have q0 : q 0=10 := congrArg (fun xs : List Nat => xs.getD 0 0) sourceFront
+  have q1 : q 1=7+9*A := congrArg (fun xs : List Nat => xs.getD 1 0) sourceFront
+  have q2 : q 2 = 5+9*B := congrArg (fun xs : List Nat => xs.getD 2 0) sourceFront
+  have bits (i : Nat) : carry q (K-i) < 2 :=
+    Nat.lt_succ_of_le (carry_bounded q K ad.2.2.1 (K-i) (Nat.sub_le K i))
+  have highTwo := lowCommonStep[reflected_cell] q K 2 ad (by omega)
+  rw [farTwo,q2] at highTwo
+  have highThree := lowCommonStep[reflected_cell] q K 3 ad (by omega)
+  have outThree := lowCommonStep[g_cell] q r K L 3 ad edge (by decide) (by omega) mode
+  rw [fourth,lowThree,q2] at outThree
+  obtain ⟨q3,lowFourRaw⟩ :=
+    growing_source_balance 5 5 B (q 3) (carry q (K-3)) (carry q (K-4))
+      (by decide) (by decide) bBit
+      (Nat.lt_succ_of_le (ad.2.2.1 3 (by omega))) (bits 3) (bits 4)
+      highTwo.symm outThree highThree.symm
+  have lowFour : carry q 4 = carry q (K-3) := by
+    change (q 3+carry q 3)/10=carry q (K-3)
+    rw [lowThree]
+    exact lowFourRaw
+  rw [q3] at highThree
+  have highFour := lowCommonStep[reflected_cell] q K 4 ad (by omega)
+  have outFour := lowCommonStep[g_cell] q r K L 4 ad edge (by decide) (by omega) mode
+  rw [fifth,lowFour,q3] at outFour
+  obtain ⟨q4,lowFiveRaw⟩ :=
+    growing_source_balance 5 4 (carry q (K-3)) (q 4)
+      (carry q (K-4)) (carry q (K-5))
+      (by decide) (by decide) (bits 3)
+      (Nat.lt_succ_of_le (ad.2.2.1 4 (by omega))) (bits 4) (bits 5)
+      highThree.symm outFour highFour.symm
+  have lowFive : carry q 5=carry q (K-4) := by
+    change (q 4+carry q 4)/10=carry q (K-4)
+    rw [lowFour]
+    exact lowFiveRaw
+  refine ⟨A,B,carry q (K-3),carry q (K-4),aBit,bBit,bits 3,bits 4,
+    ?_,lowFour,lowFive,rfl,rfl⟩
+  change [q 0,q 1,q 2,q 3,q 4]=_
+  rw [q0,q1,q2,q3,q4]
+
+def FiveFourteenTwoEighteenData (t L : Nat) (d : Nat → Nat) : Prop :=
+  FiveFourteenElevenHistoryData t L d ∧
+  ∃ (e : Nat → Nat) (K : Nat),
+    Canonical (orbit 196 (t-1)) e K ∧ 6≤K ∧
+    Admissible K (columnSum e K) ∧
+    PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+    FlatFiveFourteenHistory t L e K ∧
+    wordPrefix (columnSum e K) 5=[2,17,5,1,9] ∧
+    carry (columnSum e K) 4=0 ∧ carry (columnSum e K) 5=0 ∧
+    carry (columnSum e K) (K-4)=0 ∧ carry (columnSum e K) (K-5)=0 ∧
+    ∃ (f : Nat → Nat) (J M : Nat),
+      Canonical (orbit 196 (t-1-1)) f J ∧ J=K ∧ 7≤J ∧
+      Admissible J (columnSum f J) ∧
+      PhysicalStep (columnSum f J) (columnSum e K) J K ∧
+      carry (columnSum f J) J=0 ∧
+      OneEightTwelvePorts (columnSum f J) J ∧
+      OneEightActualHistory (t-1-1) J f ∧
+      M<2 ∧ wordPrefix (columnSum f J) 5=[1,8,12,10,4+5*M] ∧
+      carry (columnSum f J) 4=1 ∧ carry (columnSum f J) 5=M ∧
+      carry (columnSum f J) (J-4)=0 ∧ carry (columnSum f J) (J-5)=0 ∧
+      ∃ (g : Nat → Nat) (W : Nat),
+        Canonical (orbit 196 (t-1-1-1)) g W ∧ 6≤W ∧ W+1=J ∧
+        Admissible W (columnSum g W) ∧
+        PhysicalStep (columnSum g W) (columnSum f J) W J ∧
+        carry (columnSum g W) W=1 ∧
+        GrowingOneEightSource (columnSum g W) W ∧
+        (M=0 →
+          ∃ A B, A<2 ∧ B<2 ∧
+            wordPrefix (columnSum g W) 5=[10,7+9*A,5+9*B,14,9] ∧
+            carry (columnSum g W) 4=1 ∧ carry (columnSum g W) 5=1 ∧
+            carry (columnSum g W) (W-3)=1 ∧
+            carry (columnSum g W) (W-4)=0 ∧ carry (columnSum g W) (W-5)=0) ∧
+        (M=1 →
+          ∃ A B C F, A<2 ∧ B<2 ∧ C<2 ∧ F<2 ∧
+            wordPrefix (columnSum g W) 5=[10,7+9*A,5+9*B,5+9*C,4+9*F] ∧
+            carry (columnSum g W) 4=C ∧ carry (columnSum g W) 5=F ∧
+            carry (columnSum g W) (W-3)=C ∧ carry (columnSum g W) (W-4)=F)
+
+theorem actual_five_fourteen_eleven_two_eighteen_history
+    (t L : Nat) (d : Nat → Nat)
+    (fit : 7 ≤ L)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 5 = [5,14,11,2,18]) : FiveFourteenTwoEighteenData t L d := by
+  let p := columnSum d L
+  have firstThree : wordPrefix p 3 = [5,14,11] :=
+    congrArg (fun xs : List Nat => xs.take 3) front
+  have p3 : p 3 = 2 := congrArg (fun xs : List Nat => xs.getD 3 0) front
+  have p4 : p 4 = 18 := congrArg (fun xs : List Nat => xs.getD 4 0) front
+  have history := actual_five_fourteen_eleven_history t L d fit can firstThree
+  have preserved := history
+  obtain ⟨_can,_fit,_front,e,K,canE,fitE,adE,edgeE,arms⟩ := history
+  let q := columnSum e K
+  rcases arms with growing | flat
+  · obtain ⟨mode,_width,profile⟩ := growing
+    have bound := twoHighPrivate[growing_two_fourth_fifth_bound] q p K L adE edgeE
+      (Nat.le_trans (by decide : 5 ≤ 6) fitE) mode profile p3
+    rw [p4] at bound
+    omega
+  · have retainedFlat := flat
+    obtain ⟨modeE,_widthE,portsE,f,J,canF,widthF,wideF,adF,edgeF,
+      modeF,portsF,older⟩ := flat
+    have retainedPortsF := portsF
+    have retainedOlder := older
+    let r := columnSum f J
+    obtain ⟨qPrefix,_qLowOne,_qLowTwo,qLowThree,_qFarOne,_qFarTwo,qFarThree⟩ := portsE
+    obtain ⟨rPrefix,_rLowOne,_rLowTwo,rLowThree,_rFarOne,_rFarTwo,rFarThree⟩ := portsF
+    have fourthQ := lowCommonIncoming[ng_at] q p K L 3 2 0 0 adE edgeE
+      (by omega) modeE p3 qLowThree qFarThree (by decide) (by decide) (by decide)
+    have q3 : q 3 = 1 := fourthQ.1
+    have qFarFour : carry q (K-4) = 0 := fourthQ.2.1
+    have qLowFour : carry q 4 = 0 := fourthQ.2.2
+    have fifthQ := ng_eighteen_zero q p K L 4 adE edgeE
+      (by omega) modeE p4 qLowFour qFarFour
+    have q4 : q 4=9 := fifthQ.1
+    have qFarFive : carry q (K-5)=0 := fifthQ.2.1
+    have qLowFive : carry q 5=0 := fifthQ.2.2
+    have qFront : wordPrefix q 5=[2,17,5,1,9] := by
+      have h0 : q 0=2 := congrArg (fun xs : List Nat => xs.getD 0 0) qPrefix
+      have h1 : q 1=17 := congrArg (fun xs : List Nat => xs.getD 1 0) qPrefix
+      have h2 : q 2=5 := congrArg (fun xs : List Nat => xs.getD 2 0) qPrefix
+      change [q 0,q 1,q 2,q 3,q 4]=_
+      rw [h0,h1,h2,q3,q4]
+    have fourthR := lowCommonIncoming[ng_at] r q J K 3 1 1 1 adF edgeF
+      (by omega) modeF q3 rLowThree rFarThree (by decide) (by decide) (by decide)
+    have r3 : r 3 = 10 := fourthR.1
+    have rFarFour : carry r (J-4) = 0 := fourthR.2.1
+    have rLowFour : carry r 4 = 1 := fourthR.2.2
+    obtain ⟨M,mBit,r4,rFarFive,rLowFive⟩ :=
+      ng_nine_one_zero r q J K 4 adF edgeF
+        (by omega) modeF q4 rLowFour rFarFour
+    have rFront : wordPrefix r 5=[1,8,12,10,4+5*M] := by
+      have h0 : r 0=1 := congrArg (fun xs : List Nat => xs.getD 0 0) rPrefix
+      have h1 : r 1=8 := congrArg (fun xs : List Nat => xs.getD 1 0) rPrefix
+      have h2 : r 2=12 := congrArg (fun xs : List Nat => xs.getD 2 0) rPrefix
+      change [r 0,r 1,r 2,r 3,r 4]=_
+      rw [h0,h1,h2,r3,r4]
+    obtain ⟨g,W,canG,fitG,widthG,adG,edgeG,modeG,profileG⟩ := older
+    refine ⟨preserved,e,K,canE,fitE,adE,edgeE,retainedFlat,
+      qFront,qLowFour,qLowFive,qFarFour,qFarFive,
+      f,J,M,canF,widthF,wideF,adF,edgeF,modeF,retainedPortsF,retainedOlder,
+      mBit,rFront,rLowFour,rLowFive,rFarFour,rFarFive,
+      g,W,canG,fitG,widthG,adG,edgeG,modeG,profileG,?_,?_⟩
+    · intro mZero
+      have rFour : r 4=4 := by omega
+      exact growing_ten_four_tail (columnSum g W) r W J adG edgeG
+        (Nat.le_trans (by decide : 5≤6) fitG) modeG profileG r3 rFour
+    · intro mOne
+      have rNine : r 4=9 := by omega
+      exact growing_ten_nine_tail (columnSum g W) r W J adG edgeG
+        (Nat.le_trans (by decide : 5≤6) fitG) modeG profileG r3 rNine
+
+end Direct196Nongrowth.COneNineFiveFourteenElevenTwoEighteenHistory
