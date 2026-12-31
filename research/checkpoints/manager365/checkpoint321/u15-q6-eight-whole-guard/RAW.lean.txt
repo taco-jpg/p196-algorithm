@@ -1,0 +1,852 @@
+import P196.Direct196Nongrowth.TwoEntryTenEightOuterPrefixObstruction
+
+/-!
+SOURCE_ONLY_UNCOMPILED. The complete SAME C/E1/E2 history restricts the
+u15/q6=8 input before choosing a seventh-column case. No new actual caller
+or freely allocated carry input is introduced. Previous supplied data are retained.
+-/
+namespace Direct196Nongrowth.TwoEntryTenEightOuterNineContinuation
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenGrowingJoinCore
+open Direct196Nongrowth.TwoEntryTenEightAcceptedAncestorPorts
+open Direct196Nongrowth.TwoEntryTenEightFifteenEightPorts
+open Direct196Nongrowth.TwoEntryActualTenEightResidualReturns
+open Direct196Nongrowth.TwoEntryTenEightSevenAcceptedPredecessor
+open Direct196Nongrowth.TwoEntryTenEightSevenSecondAncestor
+open Direct196Nongrowth.TwoEntryTenEightSevenOuterAncestor
+open Direct196Nongrowth.TwoEntryTenEightOuterPrefixObstruction
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+set_option autoImplicit false
+set_option Elab.async false
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+private theorem mapped_flat_cell
+    (L : Nat) (s d : Nat → Nat) (i : Nat)
+    (admissible : Admissible L s) (terminal : carry s L = 0)
+    (mapped : ∀ j, j < L → nextColumns s L j = d j) (room : i < L) :
+    Cell (s i) (d i) (carry s i) (carry s (L - i))
+      (carry s (i + 1)) (carry s (L - (i + 1))) := by
+  have cell := actual_ng_cell L s i admissible terminal room
+  rw [mapped i room] at cell
+  exact cell
+
+private theorem mapped_growing_cell
+    (J L : Nat) (s d : Nat → Nat) (i : Nat) (width : J + 1 = L)
+    (admissible : Admissible J s) (terminal : carry s J = 1)
+    (mapped : ∀ j, j < L → nextColumns s J j = d j)
+    (positive : 0 < i) (room : i < J) :
+    GCell (s i) (s (i - 1)) (d i)
+      (carry s i) (carry s (J - (i - 1))) (carry s (i + 1))
+      (carry s (J - i)) (carry s (J - (i + 1))) := by
+  have cell := actual_growing_cell J s i admissible terminal positive room
+  rw [mapped i (by omega)] at cell
+  exact cell
+
+private theorem c_third
+    (back out inner : Nat) (cell : Cell 17 16 1 back out inner) :
+    out = 1 ∧ inner = 1 := by
+  rcases cell with ⟨_x, _l, hb, lob, bib, low, reflected, eq⟩
+  omega
+
+private theorem e_third (back lo bi : Nat)
+    (cell : Cell 18 17 0 back lo bi) : lo = 1 ∧ bi = 1 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_four_one_one (x lo bi : Nat)
+    (cell : Cell x 4 1 1 lo bi) :
+    x = 11 ∧ lo = 1 ∧ bi = 1 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_eight_one_one (x lo bi : Nat)
+    (cell : Cell x 8 1 1 lo bi) :
+    x = 13 ∧ lo = 1 ∧ bi = 1 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_six_one_one (x lo bi : Nat)
+    (cell : Cell x 6 1 1 lo bi) :
+    x = 12 ∧ lo = 1 ∧ bi = 1 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_nine_one_one (x lo bi : Nat)
+    (cell : Cell x 9 1 1 lo bi) :
+    x = 14 ∧ lo = 1 ∧ bi = 0 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_seven_one_zero (x lo bi : Nat)
+    (cell : Cell x 7 1 0 lo bi) :
+    x = 3 ∧ lo = 0 ∧ bi = 0 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_sixteen_zero_zero (x lo bi : Nat)
+    (cell : Cell x 16 0 0 lo bi) :
+    x = 8 ∧ lo = 0 ∧ bi = 0 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_eleven_one_one (x lo bi : Nat)
+    (cell : Cell x 11 1 1 lo bi) :
+    x = 15 ∧ lo = 1 ∧ bi = 0 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_thirteen_one_zero (x lo bi : Nat)
+    (cell : Cell x 13 1 0 lo bi) :
+    x = 6 ∧ lo = 0 ∧ bi = 0 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_fourteen_one_one (x lo bi : Nat)
+    (cell : Cell x 14 1 1 lo bi) :
+    x = 16 ∧ lo = 1 ∧ bi = 1 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_three_one_one (x lo bi : Nat)
+    (cell : Cell x 3 1 1 lo bi) :
+    x = 11 ∧ lo = 1 ∧ bi = 0 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_eight_one_zero (x lo bi : Nat)
+    (cell : Cell x 8 1 0 lo bi) :
+    x = 3 ∧ lo = 0 ∧ bi = 1 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem growing_four_one (x lo back inner : Nat)
+    (cell : GCell x 8 16 0 0 lo back inner) :
+    (x = 8 ∧ lo = 0 ∧ back = 0) ∨
+    (x = 17 ∧ lo = 1 ∧ back = 1) := by
+  rcases cell with ⟨_x, _l, _o, _lo, _b, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem growing_fifth_one
+    (x previous inlet outer lo back inner : Nat)
+    (cell : GCell x previous 11 inlet outer lo back inner)
+    (phase : (previous = 8 ∧ inlet = 0 ∧ outer = 0) ∨
+      (previous = 17 ∧ inlet = 1 ∧ outer = 1)) :
+    (x = 3 ∧ lo = 0 ∧ back = 0) ∨
+    (x = 12 ∧ lo = 1 ∧ back = 1) := by
+  rcases cell with ⟨_x, _l, _o, _lo, _b, _bi, _low, _back, _sum⟩
+  rcases phase with ⟨_, _, _⟩ | ⟨_, _, _⟩ <;> omega
+
+private theorem growing_sixth_one
+    (x previous inlet outer lo back inner : Nat)
+    (cell : GCell x previous 3 inlet outer lo back inner)
+    (phase : (previous = 3 ∧ inlet = 0 ∧ outer = 0) ∨
+      (previous = 12 ∧ inlet = 1 ∧ outer = 1)) :
+    (x = 0 ∧ lo = 0 ∧ back = 0) ∨
+    (x = 9 ∧ lo = 1 ∧ back = 1 ∧ inner = 1) := by
+  rcases cell with ⟨_x, _l, _o, _lo, _b, _bi, _low, _back, _sum⟩
+  rcases phase with ⟨_, _, _⟩ | ⟨_, _, _⟩ <;> omega
+
+private theorem growing_after_nine (x y lo back inner : Nat)
+    (cell : GCell x 9 y 1 0 lo back inner) : 9 ≤ y := by
+  rcases cell with ⟨_x, _l, _o, _lo, _b, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem growing_after_zero (x y lo back inner : Nat)
+    (cell : GCell x 0 y 0 0 lo back inner) : y ≤ 10 := by
+  rcases cell with ⟨_x, _l, _o, _lo, _b, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem growing_after_nine_back_one (x y lo back inner : Nat)
+    (cell : GCell x 9 y 1 1 lo back inner) : y ≤ 9 := by
+  rcases cell with ⟨_x, _l, _o, _lo, _b, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_one_one_one (x lo bi : Nat)
+    (cell : Cell x 1 1 1 lo bi) :
+    x = 10 ∧ lo = 1 ∧ bi = 0 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_eleven_zero_zero (x lo bi : Nat)
+    (cell : Cell x 11 0 0 lo bi) :
+    x = 5 ∧ lo = 0 ∧ bi = 1 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_five_one_zero (x lo bi : Nat)
+    (cell : Cell x 5 1 0 lo bi) :
+    x = 2 ∧ lo = 0 ∧ bi = 0 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem growing_sixth_two
+    (x previous inlet outer lo back inner : Nat)
+    (cell : GCell x previous 2 inlet outer lo back inner)
+    (phase : (previous = 3 ∧ inlet = 0 ∧ outer = 0) ∨
+      (previous = 12 ∧ inlet = 1 ∧ outer = 1)) :
+    previous = 12 ∧ inlet = 1 ∧ outer = 1 ∧
+      x = 9 ∧ lo = 1 ∧ back = 0 ∧ inner = 0 := by
+  rcases cell with ⟨_x, _l, _o, _lo, _b, _bi, _low, _back, _sum⟩
+  rcases phase with ⟨_, _, _⟩ | ⟨_, _, _⟩ <;> omega
+
+private theorem prefix_two_cells
+    (x4 x5 l5 l6 z5 z6 : Nat)
+    (c4 : Cell x4 9 1 0 l5 z5)
+    (c5 : Cell x5 16 l5 z5 l6 z6) :
+    l5 ≤ 1 ∧ l6 = 0 ∧ z5 = 0 ∧
+      x4 = 4 + 5 * l5 ∧ x5 + l5 = 8 ∧ z6 = l5 := by
+  rcases c4 with ⟨x4b, _i4, _j4, l5b, z5b, low4, back4, eq4⟩
+  rcases c5 with ⟨x5b, _i5, _j5, l6b, z6b, low5, back5, eq5⟩
+  have bit : l5 = 0 ∨ l5 = 1 := by omega
+  rcases bit with zero | one <;> omega
+
+private theorem prefix_six_three
+    (x6 x l7 z7 : Nat) (bit : x ≤ 1)
+    (cell : Cell x6 3 0 x l7 z7) :
+    x6 = 1 + 10 * x ∧ l7 = x ∧ z7 = 1 := by
+  rcases cell with ⟨bound, _l, _h, lo, bi, low, back, eq⟩
+  have split : x = 0 ∨ x = 1 := by omega
+  rcases split with zero | one <;> omega
+
+private theorem prefix_six_twelve
+    (x6 x l7 z7 : Nat) (bit : x ≤ 1)
+    (cell : Cell x6 12 0 x l7 z7) :
+    x6 = 6 + 10 * x ∧ l7 = x ∧ z7 = 0 := by
+  rcases cell with ⟨bound, _l, _h, lo, bi, low, back, eq⟩
+  have split : x = 0 ∨ x = 1 := by omega
+  rcases split with zero | one <;> omega
+
+def EightOuterNineInput
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) : Prop :=
+  EightEntrySystem L W P a r u v q h p g ∧
+  EightFifteenEightPorts L W P a r u v q h p g ∧
+  EightAllLowReturnData W P q h p g ∧
+  GrowingTenJoin L (carry q 5) a r u ∧
+  EightAcceptedIncoming L a b ∧
+  EightSevenSecondIncoming L b c ∧
+  EightSevenOuterIncoming L J c e f
+
+private theorem same_outer_small_B_impossible
+    (L J : Nat) (b c e f : Nat → Nat) (room : 8 < L)
+    (incoming : EightSevenSecondIncoming L b c)
+    (outer : EightSevenOuterIncoming L J c e f)
+    (b3 : b 3 = 16) (b4 : b 4 = 4) (b5 : b 5 = 8)
+    (b6 : b 6 = 1 ∨ b 6 = 6) : False := by
+  rcases incoming with ⟨ac, endC, mapC, c0, c1, c2, c3⟩
+  have cl3 : carry c 3 = 1 := by
+    simp only [carry, c0, c1, c2] <;> decide
+  have cc3 := mapped_flat_cell L c b 3 ac endC mapC (by omega)
+  have cc4 := mapped_flat_cell L c b 4 ac endC mapC (by omega)
+  have cc5 := mapped_flat_cell L c b 5 ac endC mapC (by omega)
+  have cc6 := mapped_flat_cell L c b 6 ac endC mapC (by omega)
+  change Cell (c 3) (b 3) (carry c 3) (carry c (L - 3))
+    (carry c 4) (carry c (L - 4)) at cc3
+  change Cell (c 4) (b 4) (carry c 4) (carry c (L - 4))
+    (carry c 5) (carry c (L - 5)) at cc4
+  change Cell (c 5) (b 5) (carry c 5) (carry c (L - 5))
+    (carry c 6) (carry c (L - 6)) at cc5
+  change Cell (c 6) (b 6) (carry c 6) (carry c (L - 6))
+    (carry c 7) (carry c (L - 7)) at cc6
+  rw [c3, b3, cl3] at cc3
+  obtain ⟨cl4, cb4⟩ := c_third
+    (carry c (L - 3)) (carry c 4) (carry c (L - 4)) cc3
+  rw [b4, cl4, cb4] at cc4
+  obtain ⟨c4, cl5, cb5⟩ := flat_four_one_one
+    (c 4) (carry c 5) (carry c (L - 5)) cc4
+  rw [b5, cl5, cb5] at cc5
+  obtain ⟨c5, cl6, cb6⟩ := flat_eight_one_one
+    (c 5) (carry c 6) (carry c (L - 6)) cc5
+  rcases b6 with one | six
+  · rw [one, cl6, cb6] at cc6
+    obtain ⟨c6, _cl7, _cb7⟩ := flat_one_one_one
+      (c 6) (carry c 7) (carry c (L - 7)) cc6
+    exact same_outer_remaining_pattern_impossible L J c e f room outer c3
+      (Or.inl ⟨c4, c5, c6⟩)
+  · rw [six, cl6, cb6] at cc6
+    obtain ⟨c6, _cl7, _cb7⟩ := flat_six_one_one
+      (c 6) (carry c 7) (carry c (L - 7)) cc6
+    exact same_outer_low_pattern_impossible L J c e f room outer c3
+      (Or.inl ⟨c4, c5, c6⟩)
+
+private theorem flat_nine_minimum_zero
+    (x y lo bi : Nat) (cell : Cell x y 0 0 lo bi) (lower : 9 ≤ x) :
+    x = 9 ∧ y = 18 ∧ lo = 0 ∧ bi = 0 := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem flat_ten_maximum_one
+    (x y lo bi : Nat) (cell : Cell x y 0 1 lo bi) (upper : x ≤ 10) :
+    9 ≤ x ∧ (y = 0 ∨ y = 1 ∨ y = 9) := by
+  rcases cell with ⟨_x, _l, _h, _lo, _bi, _low, _back, _sum⟩
+  omega
+
+private theorem middle_three_chain_impossible
+    (b7 a7 r7 cl8 cb8 bl8 bb8 al8 ab7 ab8 : Nat)
+    (cCell : Cell 18 b7 0 1 cl8 cb8)
+    (bCell : Cell b7 a7 1 1 bl8 bb8)
+    (aCell : GCell a7 3 r7 0 0 al8 ab7 ab8)
+    (lower : 11 ≤ r7) : False := by
+  rcases cCell with ⟨_c, _cl, _cb, _cl8, _cb8, _cLow, _cBack, _cSum⟩
+  rcases bCell with ⟨_b, _bl, _bb, _bl8, _bb8, _bLow, _bBack, _bSum⟩
+  rcases aCell with ⟨_a, _al, _ao, _al8, _ab7, _ab8, _aLow, _aBack, _aSum⟩
+  omega
+
+private theorem middle_twelve_chain
+    (c7 b7 a7 r7 cl8 cb8 bl8 bb8 al8 ab7 ab8 : Nat)
+    (cCell : Cell c7 b7 0 0 cl8 cb8)
+    (bCell : Cell b7 a7 1 0 bl8 bb8)
+    (aCell : GCell a7 12 r7 1 1 al8 ab7 ab8)
+    (lower : 11 ≤ r7) (cCases : c7 = 0 ∨ c7 = 1 ∨ c7 = 9) :
+    c7 = 1 ∧ b7 = 3 ∧ a7 = 8 ∧ r7 = 11 ∧
+    cl8 = 0 ∧ cb8 = 1 ∧ bl8 = 0 ∧ bb8 = 1 ∧ al8 = 0 ∧ ab7 = 0 := by
+  rcases cCell with ⟨_c, _cl, _cb, _cl8, _cb8, _cLow, _cBack, _cSum⟩
+  rcases bCell with ⟨_b, _bl, _bb, _bl8, _bb8, _bLow, _bBack, _bSum⟩
+  rcases aCell with ⟨_a, _al, _ao, _al8, _ab7, _ab8, _aLow, _aBack, _aSum⟩
+  rcases cCases with _ | _ | _ <;> omega
+
+private theorem last_outer_cell
+    (e7 f6 f7 el8 eb8 fl7 fb6 fl8 fb7 fb8 : Nat)
+    (eCell : Cell e7 1 0 1 el8 eb8)
+    (fCell : GCell f7 f6 e7 fl7 fb6 fl8 fb7 fb8)
+    (phase : (f6 = 0 ∧ fl7 = 0 ∧ fb6 = 0) ∨
+      (f6 = 9 ∧ fl7 = 1 ∧ fb6 = 1 ∧ fb7 = 1))
+    (upper : e7 ≤ 10) :
+    e7 = 10 ∧ el8 = 1 ∧ eb8 = 1 ∧
+    f6 = 0 ∧ fl7 = 0 ∧ fb6 = 0 ∧
+    f7 = 9 ∧ fl8 = 0 ∧ fb7 = 1 ∧ fb8 = 1 := by
+  rcases eCell with ⟨_e, _el, _eb, _el8, _eb8, _eLow, _eBack, _eSum⟩
+  rcases fCell with ⟨_f, _fl, _fo, _fl8, _fb7, _fb8, _fLow, _fBack, _fSum⟩
+  rcases phase with ⟨_, _, _⟩ | ⟨_, _, _, _⟩ <;> omega
+
+private theorem last_upstream_nine
+    (u7 v7 q7 rl8 rb8 ul8 ub8 vl8 vb8 : Nat)
+    (rCell : Cell 11 u7 1 1 rl8 rb8)
+    (uCell : Cell u7 v7 0 0 ul8 ub8)
+    (vCell : Cell v7 q7 0 1 vl8 vb8)
+    (lowerU : 4 ≤ u7) (lowerV : 9 ≤ v7) :
+    u7 = 4 ∧ v7 = 9 ∧ q7 = 9 ∧
+    rl8 = 1 ∧ rb8 = 1 ∧ ul8 = 0 ∧ ub8 = 1 ∧ vl8 = 0 ∧ vb8 = 1 := by
+  rcases rCell with ⟨_r, _rl, _rb, _rl8, _rb8, _rLow, _rBack, _rSum⟩
+  rcases uCell with ⟨_u, _ul, _ub, _ul8, _ub8, _uLow, _uBack, _uSum⟩
+  rcases vCell with ⟨_v, _vl, _vb, _vl8, _vb8, _vLow, _vBack, _vSum⟩
+  omega
+
+private theorem outer_middle_three
+    (L J : Nat) (c e f : Nat → Nat) (room : 8 < L)
+    (outer : EightSevenOuterIncoming L J c e f)
+    (c3 : c 3 = 17) (c4 : c 4 = 14) (c5 : c 5 = 3) (c6 : c 6 = 5) :
+    c 7 = 18 ∧ e 4 = 16 ∧ e 5 = 11 ∧ e 6 = 2 ∧ e 7 = 9 ∧
+    carry e 7 = 0 ∧ carry e (L - 7) = 0 ∧
+    carry e 8 = 0 ∧ carry e (L - 8) = 0 := by
+  rcases outer with ⟨width, ae, endE, mapE, e0, e1, e2, e3,
+    af, endF, mapF, f0, f1, f2, f3⟩
+  have el3 : carry e 3 = 0 := by
+    simp only [carry, e0, e1, e2] <;> decide
+  have ec3 := mapped_flat_cell L e c 3 ae endE mapE (by omega)
+  change Cell (e 3) (c 3) (carry e 3) (carry e (L - 3))
+    (carry e 4) (carry e (L - 4)) at ec3
+  rw [e3, c3, el3] at ec3
+  obtain ⟨el4, eb4⟩ := e_third
+    (carry e (L - 3)) (carry e 4) (carry e (L - 4)) ec3
+  have fl4 : carry f 4 = 0 := by
+    simp only [carry, f0, f1, f2, f3] <;> decide
+  have fb3 : carry f (J - 3) = 0 := by
+    have cb := carry_bounded f J af.2.2.1
+    have bit := cb (J - 4) (by omega)
+    have tr := (folded_carry_transition f J 3 (by omega) af.2.2.2.1).2
+    have index : J - 1 - 3 = J - 4 := by omega
+    rw [index, f3] at tr
+    omega
+  have ec4 := mapped_flat_cell L e c 4 ae endE mapE (by omega)
+  change Cell (e 4) (c 4) (carry e 4) (carry e (L - 4))
+    (carry e 5) (carry e (L - 5)) at ec4
+  have ec5 := mapped_flat_cell L e c 5 ae endE mapE (by omega)
+  change Cell (e 5) (c 5) (carry e 5) (carry e (L - 5))
+    (carry e 6) (carry e (L - 6)) at ec5
+  have ec6 := mapped_flat_cell L e c 6 ae endE mapE (by omega)
+  change Cell (e 6) (c 6) (carry e 6) (carry e (L - 6))
+    (carry e 7) (carry e (L - 7)) at ec6
+  have ec7 := mapped_flat_cell L e c 7 ae endE mapE (by omega)
+  change Cell (e 7) (c 7) (carry e 7) (carry e (L - 7))
+    (carry e 8) (carry e (L - 8)) at ec7
+  have fc4 := mapped_growing_cell J L f e 4 width af endF mapF
+    (by omega) (by omega)
+  change GCell (f 4) (f 3) (e 4)
+    (carry f 4) (carry f (J - 3)) (carry f 5)
+    (carry f (J - 4)) (carry f (J - 5)) at fc4
+  have fc5 := mapped_growing_cell J L f e 5 width af endF mapF
+    (by omega) (by omega)
+  change GCell (f 5) (f 4) (e 5)
+    (carry f 5) (carry f (J - 4)) (carry f 6)
+    (carry f (J - 5)) (carry f (J - 6)) at fc5
+  have fc6 := mapped_growing_cell J L f e 6 width af endF mapF
+    (by omega) (by omega)
+  change GCell (f 6) (f 5) (e 6)
+    (carry f 6) (carry f (J - 5)) (carry f 7)
+    (carry f (J - 6)) (carry f (J - 7)) at fc6
+  have fc7 := mapped_growing_cell J L f e 7 width af endF mapF
+    (by omega) (by omega)
+  change GCell (f 7) (f 6) (e 7)
+    (carry f 7) (carry f (J - 6)) (carry f 8)
+    (carry f (J - 7)) (carry f (J - 8)) at fc7
+  rw [c4, el4, eb4] at ec4
+  obtain ⟨e4, el5, eb5⟩ := flat_fourteen_one_one
+    (e 4) (carry e 5) (carry e (L - 5)) ec4
+  rw [c5, el5, eb5] at ec5
+  obtain ⟨e5, el6, eb6⟩ := flat_three_one_one
+    (e 5) (carry e 6) (carry e (L - 6)) ec5
+  rw [c6, el6, eb6] at ec6
+  obtain ⟨e6, el7, eb7⟩ := flat_five_one_zero
+    (e 6) (carry e 7) (carry e (L - 7)) ec6
+  rw [e4, f3, fl4, fb3] at fc4
+  have f4cases := growing_four_one
+    (f 4) (carry f 5) (carry f (J - 4)) (carry f (J - 5)) fc4
+  rw [e5] at fc5
+  have f5cases := growing_fifth_one
+    (f 5) (f 4) (carry f 5) (carry f (J - 4))
+    (carry f 6) (carry f (J - 5)) (carry f (J - 6)) fc5 f4cases
+  rw [e6] at fc6
+  obtain ⟨_f5, _fl6, _fb5, f6, fl7, fb6, _fb7⟩ := growing_sixth_two
+    (f 6) (f 5) (carry f 6) (carry f (J - 5))
+    (carry f 7) (carry f (J - 6)) (carry f (J - 7)) fc6 f5cases
+  rw [f6, fl7, fb6] at fc7
+  have lower := growing_after_nine
+    (f 7) (e 7) (carry f 8) (carry f (J - 7)) (carry f (J - 8)) fc7
+  rw [el7, eb7] at ec7
+  obtain ⟨e7, c7, el8, eb8⟩ := flat_nine_minimum_zero
+    (e 7) (c 7) (carry e 8) (carry e (L - 8)) ec7 lower
+  exact ⟨c7, e4, e5, e6, e7, el7, eb7, el8, eb8⟩
+
+private theorem outer_middle_twelve
+    (L J : Nat) (c e f : Nat → Nat) (room : 8 < L)
+    (outer : EightSevenOuterIncoming L J c e f)
+    (c3 : c 3 = 17) (c4 : c 4 = 14) (c5 : c 5 = 3) (c6 : c 6 = 8) :
+    e 4 = 16 ∧ e 5 = 11 ∧ e 6 = 3 ∧
+    carry e 7 = 0 ∧ carry e (L - 7) = 1 ∧
+    9 ≤ e 7 ∧ e 7 ≤ 10 ∧ (c 7 = 0 ∨ c 7 = 1 ∨ c 7 = 9) ∧
+    ((f 6 = 0 ∧ carry f 7 = 0 ∧ carry f (J - 6) = 0) ∨
+      (f 6 = 9 ∧ carry f 7 = 1 ∧ carry f (J - 6) = 1 ∧
+        carry f (J - 7) = 1)) := by
+  rcases outer with ⟨width, ae, endE, mapE, e0, e1, e2, e3,
+    af, endF, mapF, f0, f1, f2, f3⟩
+  have el3 : carry e 3 = 0 := by
+    simp only [carry, e0, e1, e2] <;> decide
+  have ec3 := mapped_flat_cell L e c 3 ae endE mapE (by omega)
+  change Cell (e 3) (c 3) (carry e 3) (carry e (L - 3))
+    (carry e 4) (carry e (L - 4)) at ec3
+  rw [e3, c3, el3] at ec3
+  obtain ⟨el4, eb4⟩ := e_third
+    (carry e (L - 3)) (carry e 4) (carry e (L - 4)) ec3
+  have fl4 : carry f 4 = 0 := by
+    simp only [carry, f0, f1, f2, f3] <;> decide
+  have fb3 : carry f (J - 3) = 0 := by
+    have cb := carry_bounded f J af.2.2.1
+    have bit := cb (J - 4) (by omega)
+    have tr := (folded_carry_transition f J 3 (by omega) af.2.2.2.1).2
+    have index : J - 1 - 3 = J - 4 := by omega
+    rw [index, f3] at tr
+    omega
+  have ec4 := mapped_flat_cell L e c 4 ae endE mapE (by omega)
+  change Cell (e 4) (c 4) (carry e 4) (carry e (L - 4))
+    (carry e 5) (carry e (L - 5)) at ec4
+  have ec5 := mapped_flat_cell L e c 5 ae endE mapE (by omega)
+  change Cell (e 5) (c 5) (carry e 5) (carry e (L - 5))
+    (carry e 6) (carry e (L - 6)) at ec5
+  have ec6 := mapped_flat_cell L e c 6 ae endE mapE (by omega)
+  change Cell (e 6) (c 6) (carry e 6) (carry e (L - 6))
+    (carry e 7) (carry e (L - 7)) at ec6
+  have ec7 := mapped_flat_cell L e c 7 ae endE mapE (by omega)
+  change Cell (e 7) (c 7) (carry e 7) (carry e (L - 7))
+    (carry e 8) (carry e (L - 8)) at ec7
+  have fc4 := mapped_growing_cell J L f e 4 width af endF mapF
+    (by omega) (by omega)
+  change GCell (f 4) (f 3) (e 4)
+    (carry f 4) (carry f (J - 3)) (carry f 5)
+    (carry f (J - 4)) (carry f (J - 5)) at fc4
+  have fc5 := mapped_growing_cell J L f e 5 width af endF mapF
+    (by omega) (by omega)
+  change GCell (f 5) (f 4) (e 5)
+    (carry f 5) (carry f (J - 4)) (carry f 6)
+    (carry f (J - 5)) (carry f (J - 6)) at fc5
+  have fc6 := mapped_growing_cell J L f e 6 width af endF mapF
+    (by omega) (by omega)
+  change GCell (f 6) (f 5) (e 6)
+    (carry f 6) (carry f (J - 5)) (carry f 7)
+    (carry f (J - 6)) (carry f (J - 7)) at fc6
+  have fc7 := mapped_growing_cell J L f e 7 width af endF mapF
+    (by omega) (by omega)
+  change GCell (f 7) (f 6) (e 7)
+    (carry f 7) (carry f (J - 6)) (carry f 8)
+    (carry f (J - 7)) (carry f (J - 8)) at fc7
+  rw [c4, el4, eb4] at ec4
+  obtain ⟨e4, el5, eb5⟩ := flat_fourteen_one_one
+    (e 4) (carry e 5) (carry e (L - 5)) ec4
+  rw [c5, el5, eb5] at ec5
+  obtain ⟨e5, el6, eb6⟩ := flat_three_one_one
+    (e 5) (carry e 6) (carry e (L - 6)) ec5
+  rw [c6, el6, eb6] at ec6
+  obtain ⟨e6, el7, eb7⟩ := flat_eight_one_zero
+    (e 6) (carry e 7) (carry e (L - 7)) ec6
+  rw [e4, f3, fl4, fb3] at fc4
+  have f4cases := growing_four_one
+    (f 4) (carry f 5) (carry f (J - 4)) (carry f (J - 5)) fc4
+  rw [e5] at fc5
+  have f5cases := growing_fifth_one
+    (f 5) (f 4) (carry f 5) (carry f (J - 4))
+    (carry f 6) (carry f (J - 5)) (carry f (J - 6)) fc5 f4cases
+  rw [e6] at fc6
+  have f6cases := growing_sixth_one
+    (f 6) (f 5) (carry f 6) (carry f (J - 5))
+    (carry f 7) (carry f (J - 6)) (carry f (J - 7)) fc6 f5cases
+  have upper : e 7 ≤ 10 := by
+    rcases f6cases with zero | nine
+    · rcases zero with ⟨f6, fl7, fb6⟩
+      have selected := fc7
+      rw [f6, fl7, fb6] at selected
+      exact growing_after_zero
+        (f 7) (e 7) (carry f 8) (carry f (J - 7)) (carry f (J - 8)) selected
+    · rcases nine with ⟨f6, fl7, fb6, _fb7⟩
+      have selected := fc7
+      rw [f6, fl7, fb6] at selected
+      have bound := growing_after_nine_back_one
+        (f 7) (e 7) (carry f 8) (carry f (J - 7)) (carry f (J - 8)) selected
+      omega
+  rw [el7, eb7] at ec7
+  obtain ⟨lower, cCases⟩ := flat_ten_maximum_one
+    (e 7) (c 7) (carry e 8) (carry e (L - 8)) ec7 upper
+  exact ⟨e4, e5, e6, el7, eb7, lower, upper, cCases, f6cases⟩
+
+def EightOuterNineData
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat) : Prop :=
+  EightOuterNineInput L W P J a r u v q h p g b c e f ∧
+  carry b 5 = 1 ∧ b 4 = 9 ∧ b 5 = 7 ∧ b 6 = 16 ∧ b 7 = 3 ∧
+  c 4 = 14 ∧ c 5 = 3 ∧ c 6 = 8 ∧ c 7 = 1 ∧
+  e 4 = 16 ∧ e 5 = 11 ∧ e 6 = 3 ∧ e 7 = 10 ∧
+  f 6 = 0 ∧ f 7 = 9 ∧
+  a 6 = 12 ∧ carry a 7 = 1 ∧ carry a (L - 6) = 1 ∧
+  a 7 = 8 ∧ r 7 = 11 ∧ u 7 = 4 ∧ v 7 = 9 ∧ q 7 = 9 ∧
+  carry c 7 = 0 ∧ carry c (L - 7) = 0 ∧
+  carry c 8 = 0 ∧ carry c (L - 8) = 1 ∧
+  carry b 7 = 1 ∧ carry b (L - 7) = 0 ∧
+  carry b 8 = 0 ∧ carry b (L - 8) = 1 ∧
+  carry e 7 = 0 ∧ carry e (L - 7) = 1 ∧
+  carry e 8 = 1 ∧ carry e (L - 8) = 1 ∧
+  carry f 7 = 0 ∧ carry f (J - 6) = 0 ∧
+  carry f 8 = 0 ∧ carry f (J - 7) = 1 ∧ carry f (J - 8) = 1 ∧
+  carry a 8 = 0 ∧ carry a (L - 7) = 0 ∧
+  carry r 8 = 1 ∧ carry r (W - 8) = 1 ∧
+  carry u 8 = 0 ∧ carry u (W - 8) = 1 ∧
+  carry v 8 = 0 ∧ carry v (W - 8) = 1 ∧
+  9 < L ∧ h 7 = 17 ∧ p 7 = 14 ∧ g 7 = 9 ∧
+  GrowingCoupledNineAt W P q h p g 7
+
+theorem eight_outer_nine_from_ports
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : EightOuterNineInput L W P J a r u v q h p g b c e f) :
+    EightOuterNineData L W P J a r u v q h p g b c e f := by
+  have retained := old
+  rcases old with ⟨system, ports, allReturns, joined, incomingB, incomingC, outer⟩
+  have retainedSystem := system
+  have retainedB := incomingB
+  have retainedC := incomingC
+  have retainedOuter := outer
+  rcases system with ⟨room, widthA, ctx, aa, ar, au, av,
+    endA, endR, endU, endV, mapA, mapR, mapU, mapV, entry⟩
+  have ql5 : carry q 5 = 0 := by
+    rcases entry with ⟨_h0, _h1, _h2, _h3, _h4, _p3, _p4, _g4,
+      _q4, value, _qb4, _rl6, _rb5, _rlo, _rhi, _ueq, _umin, _umax,
+      _ul5, _ub5, _vl5, _vb5, _aphase, _band4⟩
+    exact value
+  have joined0 : GrowingTenJoin L 0 a r u := by
+    simpa only [ql5] using joined
+  have high := eight_entry_accepted_high_fifth L W P
+    a r u v q h p g b retainedSystem joined0 incomingB
+  rcases high with ⟨_system, _join, _incoming, bl4, bb4, a4,
+    _al5, _ab4, _a5eq, _al6, _ab5, _a5lo, _a5hi, _highFifth⟩
+  rcases incomingB with ⟨ab, endB, mapB, _b0, _b1, _b2, b3, _a3⟩
+  rcases ports with ⟨u5, q6, a5, al6, ab5, a6Cases,
+    r6, u6, v6, rl7, rb7, oldRl8, ul7, ub7, oldUl8, vl7, vb7,
+    ql7, qb6, hl7, hb7, pl7, pb7, rlo, rhi, ulo, uhi,
+    vlo, vhi, qhi, req, ueq, veq, r13, nextCases, firstExitCases⟩
+  have bc4 := mapped_flat_cell L b a 4 ab endB mapB (by omega)
+  change Cell (b 4) (a 4) (carry b 4) (carry b (L - 4))
+    (carry b 5) (carry b (L - 5)) at bc4
+  have bc5 := mapped_flat_cell L b a 5 ab endB mapB (by omega)
+  change Cell (b 5) (a 5) (carry b 5) (carry b (L - 5))
+    (carry b 6) (carry b (L - 6)) at bc5
+  have bc6 := mapped_flat_cell L b a 6 ab endB mapB (by omega)
+  change Cell (b 6) (a 6) (carry b 6) (carry b (L - 6))
+    (carry b 7) (carry b (L - 7)) at bc6
+  have bc7 := mapped_flat_cell L b a 7 ab endB mapB (by omega)
+  change Cell (b 7) (a 7) (carry b 7) (carry b (L - 7))
+    (carry b 8) (carry b (L - 8)) at bc7
+  rw [a4, bl4, bb4] at bc4
+  rw [a5] at bc5
+  obtain ⟨bit, bl6, bb5, b4eq, b5eq, bb6⟩ := prefix_two_cells
+    (b 4) (b 5) (carry b 5) (carry b 6)
+    (carry b (L - 5)) (carry b (L - 6)) bc4 bc5
+  rw [bl6, bb6] at bc6
+  have bCases :
+      (a 6 = 3 ∧ carry a 7 = 0 ∧ carry a (L - 6) = 0 ∧
+        b 6 = 1 + 10 * carry b 5 ∧ carry b 7 = carry b 5 ∧
+        carry b (L - 7) = 1) ∨
+      (a 6 = 12 ∧ carry a 7 = 1 ∧ carry a (L - 6) = 1 ∧
+        b 6 = 6 + 10 * carry b 5 ∧ carry b 7 = carry b 5 ∧
+        carry b (L - 7) = 0) := by
+    rcases a6Cases with three | twelve
+    · rcases three with ⟨a6, al7, ab6⟩
+      have selected := bc6
+      rw [a6] at selected
+      obtain ⟨b6, bl7, bb7⟩ := prefix_six_three
+        (b 6) (carry b 5) (carry b 7) (carry b (L - 7)) bit selected
+      exact Or.inl ⟨a6, al7, ab6, b6, bl7, bb7⟩
+    · rcases twelve with ⟨a6, al7, ab6⟩
+      have selected := bc6
+      rw [a6] at selected
+      obtain ⟨b6, bl7, bb7⟩ := prefix_six_twelve
+        (b 6) (carry b 5) (carry b 7) (carry b (L - 7)) bit selected
+      exact Or.inr ⟨a6, al7, ab6, b6, bl7, bb7⟩
+  have one : carry b 5 = 1 := by
+    have choices : carry b 5 = 0 ∨ carry b 5 = 1 := by omega
+    rcases choices with zero | one
+    · have b4 : b 4 = 4 := by omega
+      have b5 : b 5 = 8 := by omega
+      have b6 : b 6 = 1 ∨ b 6 = 6 := by
+        rcases bCases with three | twelve
+        · have selected := three.2.2.2.1
+          omega
+        · have selected := twelve.2.2.2.1
+          omega
+      exact False.elim (same_outer_small_B_impossible L J b c e f room
+        retainedC retainedOuter b3 b4 b5 b6)
+    · exact one
+  have b4 : b 4 = 9 := by omega
+  have b5 : b 5 = 7 := by omega
+  rcases incomingC with ⟨ac, endC, mapC, c0, c1, c2, c3⟩
+  have cl3 : carry c 3 = 1 := by
+    simp only [carry, c0, c1, c2] <;> decide
+  have cc3 := mapped_flat_cell L c b 3 ac endC mapC (by omega)
+  change Cell (c 3) (b 3) (carry c 3) (carry c (L - 3))
+    (carry c 4) (carry c (L - 4)) at cc3
+  have cc4 := mapped_flat_cell L c b 4 ac endC mapC (by omega)
+  change Cell (c 4) (b 4) (carry c 4) (carry c (L - 4))
+    (carry c 5) (carry c (L - 5)) at cc4
+  have cc5 := mapped_flat_cell L c b 5 ac endC mapC (by omega)
+  change Cell (c 5) (b 5) (carry c 5) (carry c (L - 5))
+    (carry c 6) (carry c (L - 6)) at cc5
+  have cc6 := mapped_flat_cell L c b 6 ac endC mapC (by omega)
+  change Cell (c 6) (b 6) (carry c 6) (carry c (L - 6))
+    (carry c 7) (carry c (L - 7)) at cc6
+  have cc7 := mapped_flat_cell L c b 7 ac endC mapC (by omega)
+  change Cell (c 7) (b 7) (carry c 7) (carry c (L - 7))
+    (carry c 8) (carry c (L - 8)) at cc7
+  rw [c3, b3, cl3] at cc3
+  obtain ⟨cl4, cb4⟩ := c_third
+    (carry c (L - 3)) (carry c 4) (carry c (L - 4)) cc3
+  rw [b4, cl4, cb4] at cc4
+  obtain ⟨c4, cl5, cb5⟩ := flat_nine_one_one
+    (c 4) (carry c 5) (carry c (L - 5)) cc4
+  rw [b5, cl5, cb5] at cc5
+  obtain ⟨c5, cl6, cb6⟩ := flat_seven_one_zero
+    (c 5) (carry c 6) (carry c (L - 6)) cc5
+  have ac7 := mapped_growing_cell L W a r 7 (by omega) aa endA mapA
+    (by omega) (by omega)
+  change GCell (a 7) (a 6) (r 7)
+    (carry a 7) (carry a (L - 6)) (carry a 8)
+    (carry a (L - 7)) (carry a (L - 8)) at ac7
+  have rc7 := mapped_flat_cell W r u 7 ar endR mapR (by omega)
+  change Cell (r 7) (u 7) (carry r 7) (carry r (W - 7))
+    (carry r 8) (carry r (W - 8)) at rc7
+  have uc7 := mapped_flat_cell W u v 7 au endU mapU (by omega)
+  change Cell (u 7) (v 7) (carry u 7) (carry u (W - 7))
+    (carry u 8) (carry u (W - 8)) at uc7
+  have vc7 := mapped_flat_cell W v q 7 av endV mapV (by omega)
+  change Cell (v 7) (q 7) (carry v 7) (carry v (W - 7))
+    (carry v 8) (carry v (W - 8)) at vc7
+  rcases bCases with three | twelve
+  · rcases three with ⟨a6, al7, ab6, b6eq, bl7eq, bb7⟩
+    have b6 : b 6 = 11 := by omega
+    have bl7 : carry b 7 = 1 := by omega
+    rw [b6, cl6, cb6] at cc6
+    obtain ⟨c6, cl7, cb7⟩ := flat_eleven_zero_zero
+      (c 6) (carry c 7) (carry c (L - 7)) cc6
+    have profile := outer_middle_three L J c e f room retainedOuter c3 c4 c5 c6
+    have c7 := profile.1
+    rw [c7, cl7, cb7] at cc7
+    rw [bl7, bb7] at bc7
+    rw [a6, al7, ab6] at ac7
+    exact False.elim (middle_three_chain_impossible
+      (b 7) (a 7) (r 7) (carry c 8) (carry c (L - 8))
+      (carry b 8) (carry b (L - 8)) (carry a 8)
+      (carry a (L - 7)) (carry a (L - 8)) cc7 bc7 ac7 rlo)
+  · rcases twelve with ⟨a6, al7, ab6, b6eq, bl7eq, bb7⟩
+    have b6 : b 6 = 16 := by omega
+    have bl7 : carry b 7 = 1 := by omega
+    rw [b6, cl6, cb6] at cc6
+    obtain ⟨c6, cl7, cb7⟩ := flat_sixteen_zero_zero
+      (c 6) (carry c 7) (carry c (L - 7)) cc6
+    obtain ⟨e4, e5, e6, el7, eb7, _elo, eupper, cCases, fCases⟩ :=
+      outer_middle_twelve L J c e f room retainedOuter c3 c4 c5 c6
+    rw [cl7, cb7] at cc7
+    rw [bl7, bb7] at bc7
+    rw [a6, al7, ab6] at ac7
+    obtain ⟨c7, b7, a7, r7, cl8, cb8, bl8, bb8, al8, ab7⟩ :=
+      middle_twelve_chain (c 7) (b 7) (a 7) (r 7)
+        (carry c 8) (carry c (L - 8))
+        (carry b 8) (carry b (L - 8)) (carry a 8)
+        (carry a (L - 7)) (carry a (L - 8)) cc7 bc7 ac7 rlo cCases
+    rcases outer with ⟨widthF, ae, endE, mapE, _e0, _e1, _e2, _e3,
+      af, endF, mapF, _f0, _f1, _f2, _f3⟩
+    have ec7 := mapped_flat_cell L e c 7 ae endE mapE (by omega)
+    change Cell (e 7) (c 7) (carry e 7) (carry e (L - 7))
+      (carry e 8) (carry e (L - 8)) at ec7
+    have fc7 := mapped_growing_cell J L f e 7 widthF af endF mapF
+      (by omega) (by omega)
+    change GCell (f 7) (f 6) (e 7)
+      (carry f 7) (carry f (J - 6)) (carry f 8)
+      (carry f (J - 7)) (carry f (J - 8)) at fc7
+    rw [c7, el7, eb7] at ec7
+    obtain ⟨e7, el8, eb8, f6, fl7, fb6, f7, fl8, fb7, fb8⟩ :=
+      last_outer_cell (e 7) (f 6) (f 7)
+        (carry e 8) (carry e (L - 8)) (carry f 7) (carry f (J - 6))
+        (carry f 8) (carry f (J - 7)) (carry f (J - 8)) ec7 fc7 fCases eupper
+    have endpointNotEight : J ≠ 8 := by
+      intro eq
+      rw [eq] at endF
+      omega
+    have moreRoom : 9 < L := by omega
+    rw [r7, rl7, rb7] at rc7
+    rw [ul7, ub7] at uc7
+    rw [vl7, vb7] at vc7
+    obtain ⟨u7, v7, q7, rl8, rb8, ul8, ub8, vl8, vb8⟩ :=
+      last_upstream_nine (u 7) (v 7) (q 7)
+        (carry r 8) (carry r (W - 8))
+        (carry u 8) (carry u (W - 8)) (carry v 8) (carry v (W - 8))
+        rc7 uc7 vc7 ulo vlo
+    have selectedNine : h 7 = 17 ∧ p 7 = 14 ∧ g 7 = 9 ∧
+        GrowingCoupledNineAt W P q h p g 7 := by
+      rcases nextCases with first | six | seven | eight | nine
+      · rcases first.1 with q1 | q10 <;> omega
+      · have q6 := six.1
+        omega
+      · have q7seven := seven.1
+        omega
+      · have q8 := eight.1
+        omega
+      · rcases nine with ⟨_q7, h7, p7, g7, _ql8, _qb7, _qb8,
+          _hl8, _hb8, _pl8, _pb8, nineAt⟩
+        exact ⟨h7, p7, g7, nineAt⟩
+    exact ⟨retained, one, b4, b5, b6, b7,
+      c4, c5, c6, c7, e4, e5, e6, e7, f6, f7,
+      a6, al7, ab6, a7, r7, u7, v7, q7,
+      cl7, cb7, cl8, cb8, bl7, bb7, bl8, bb8,
+      el7, eb7, el8, eb8, fl7, fb6, fl8, fb7, fb8,
+      al8, ab7, rl8, rb8, ul8, ub8, vl8, vb8,
+      moreRoom, selectedNine.1, selectedNine.2.1,
+      selectedNine.2.2.1, selectedNine.2.2.2⟩
+
+
+private theorem outer_eighth_cells_impossible
+    (f8 e8 c8 b8 fl9 fb9 el9 eb9 cl9 cb9 : Nat)
+    (fCell : GCell f8 9 e8 0 1 fl9 1 fb9)
+    (eCell : Cell e8 c8 1 1 el9 eb9)
+    (cCell : Cell c8 b8 0 1 cl9 cb9) : False := by
+  have upper : e8 ≤ 9 := by
+    rcases fCell with ⟨_f, _fl, _fo, _fl9, _fb8, _fb9, _fLow, _fBack, _fSum⟩
+    omega
+  have zero : c8 = 0 := by
+    rcases eCell with ⟨_e, _el, _eb, _el9, _eb9, _eLow, _eBack, _eSum⟩
+    omega
+  rcases cCell with ⟨_c, _cl, _cb, _cl9, _cb9, _cLow, _cBack, _cSum⟩
+  omega
+
+theorem eight_outer_nine_impossible
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (data : EightOuterNineData L W P J a r u v q h p g b c e f) : False := by
+  rcases data with
+    ⟨input, one, b4, b5, b6, b7, c4,
+      c5, c6, c7, e4, e5, e6, e7,
+      f6, f7, a6, al7, ab6, a7, r7,
+      u7, v7, q7, cl7, cb7, cl8, cb8,
+      bl7, bb7, bl8, bb8, el7, eb7, el8,
+      eb8, fl7, fb6, fl8, fb7, fb8, al8,
+      ab7, rl8, rb8, ul8, ub8, vl8, vb8,
+      room, h7, p7, g7, nineAt⟩
+  rcases input with ⟨_system, _ports, _returns, _joined, _incomingB, incomingC, outer⟩
+  rcases incomingC with ⟨ac, endC, mapC, _c0, _c1, _c2, _c3⟩
+  rcases outer with ⟨width, ae, endE, mapE, _e0, _e1, _e2, _e3,
+    af, endF, mapF, _f0, _f1, _f2, _f3⟩
+  have cc8 := mapped_flat_cell L c b 8 ac endC mapC (by omega)
+  change Cell (c 8) (b 8) (carry c 8) (carry c (L - 8))
+    (carry c 9) (carry c (L - 9)) at cc8
+  have ec8 := mapped_flat_cell L e c 8 ae endE mapE (by omega)
+  change Cell (e 8) (c 8) (carry e 8) (carry e (L - 8))
+    (carry e 9) (carry e (L - 9)) at ec8
+  have fc8 := mapped_growing_cell J L f e 8 width af endF mapF
+    (by omega) (by omega)
+  change GCell (f 8) (f 7) (e 8)
+    (carry f 8) (carry f (J - 7)) (carry f 9)
+    (carry f (J - 8)) (carry f (J - 9)) at fc8
+  rw [cl8, cb8] at cc8
+  rw [el8, eb8] at ec8
+  rw [f7, fl8, fb7, fb8] at fc8
+  exact outer_eighth_cells_impossible (f 8) (e 8) (c 8) (b 8)
+    (carry f 9) (carry f (J - 9)) (carry e 9) (carry e (L - 9))
+    (carry c 9) (carry c (L - 9)) fc8 ec8 cc8
+
+theorem eight_outer_input_impossible
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : EightOuterNineInput L W P J a r u v q h p g b c e f) : False := by
+  exact eight_outer_nine_impossible L W P J a r u v q h p g b c e f
+    (eight_outer_nine_from_ports L W P J a r u v q h p g b c e f old)
+
+end Direct196Nongrowth.TwoEntryTenEightOuterNineContinuation

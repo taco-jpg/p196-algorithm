@@ -1,35 +1,39 @@
-# Checkpoint320 — SAME C history 和 exact return reuse
+# Checkpoint321 — whole guarded q6=8 exclusion 和 exact return reuse
 
 **P196 OPEN. All new mathematical sources remain uncompiled.**
 
-Freeze: 2026-12-31 12:28:28 UTC. Parent: `2c3de0707516d6b5fc9f1406f43cd2110f88ee70`. Existing owned branch: `ci/p196-growing-return-five-once`.
+Freeze: 2026-12-31 12:52:26 UTC. Parent: `c634f3a601d68fe0f4485e1a56cbd9e892674123`. Existing owned branch: `ci/p196-growing-return-five-once`.
 
-## Concrete source progress
+## Whole guarded q6=8 exclusion
 
-The C→B exclusion `5e0ed504880c9398b8d16c719a08b433d4c9d2b1` with Original9 attachment `6aecb9f0fee208758b2f78c191f69b868a430557` now has a closed independent source peer: decision `484f9514f1084aecedb4c838a5f1016d88ea35ac`, complete `070ed2c29b692833997d5029237c1f6edd7a22b8`, receipt `c73bed36232141c9602790821e69f55723185da6`. The review has1272/1272 comparisons,30 scope topics,19 reviewer records 和27 author records whole-read/rehashed. It excludes only guarded A6=3/A7=18; no immediate-return premise.
+Raw source `03224d52500566ca0986d624a3dcfe1dfbad8ecd` 和 Original9 attachment `8ace103624ab7036093c8b626a7eb3efe44307a8` derive, under the retained actual q3=10 history, q4=8 -> u5=15 -> q6!=8. Complete `d4016912c46867c4de1d7b206c92da66684a3059`, receipt `78a45a5c04d7103ae74532da0866b746dd9fdb29`. Author654/654 source checks,32 topics;35 literal members 和 one lossless parent-audit view whole-read/rehashed by root. Full audit297/2341/164. Independent392 review remains active.
 
-The u5=16/q5=7 source `1700a95b00f91c61ab07f9fec03a29cd70e52622` derives the actual exit5 carry inputs 和 reuses the existing zero/three/mixed return lemmas. It preserves the entire supplied System/first-exit record, the same first-return index, complete PostReturn 和 Original9. Complete `60f96184ba9fde2d51bb26e475535d69111b3f14`, receipt `51cd1820d255e544a94742feee0554f84bd45d8a`. Root independent decision `8441d6427dc1139f8bd8effa4abc59653625112e`, complete `1e3944904571a46d830586e5b296e8ea8a7064e2`, receipt `eb312394d17453ff0fd90f0499c5689c2a5fea94`:214/214 comparisons,26 mathematical/scope topics 和 exact543/543 author reproduction. The zero case retains carryg6=carryg7=0; it does not establish NineBandAt6. The whole branch remains open.
+The proof retains the SAME A/R/U/V/Q/H/P/G/B/C/E1/E2 history. Its54-field record selects q7=9 with correlated ports. Cell7 gives E2 ordinary cut8=0; the SAME terminal carry1 excludes widthJ=8, deriving room before cell8. Then E2->E1 at8 forces E1_8=9 with outgoing ports1/1, while E1->C forces C8=0, contradicting its reflected carry1. No new width, age, canonicality or independently chosen carry premise. Original9 is literal; whole prior history first,99->101 pointwise fields 和47->49 Actual fields.
 
-The next high-phase source `afaaca96039d6d25d54d6377b4626ec58462df81` 和 Actual `653cca964c934cd700f5e460ba1659b60a44d50a` exclude A6=12/A7=18 using the exact existing548575 SAME C/E1/E2 histories. Complete `d6dc4c1546aec48d21fddc5b83b79f3610173dda`, receipt `7fe573516d6a026c501212ed414a886167884fb9`;559/559 author source checks,28 topics,41 literal records 和4 exact lossless audit views root-verified. Full audit275/2117/154. Whole6aec first; Original9,95→97 phase fields 和43→45 Actual fields. Independent392 review remains active at freeze. Four bare prefix identifiers were renamed by an exact inverse; this is source inspection, not a fresh compiler failure.
+This result is distinct from the earlier two-B-prefix packet `b5fa001f9f930c543e4bb0aec2ff7fc62f5142dd` / `4e1b6b98f1c3cb9e221af178a9b23ded09effe6f`. That frozen packet excludes only q7=7/8 和 the supplied k4 case. Its peer is now closed: decision `a25d5eb1f693624ac1bc0a338e4ee77df2f7517d`, complete `b7b70747876c36e0dbdfe85219f4834eaf2ffeae`, receipt `0a7f2aa8ef1bedb55dfc14324e9a212bfc881bda`;2152/2152 independent comparisons,35 topics, exact488/488 author reproduction. Forty author records,13 peer records 和2 declared views were whole-read/reconstructed. Historical scope remains unchanged.
 
-## Active proof obligations
+The prior high-A6=12/A7=18 packet also has a closed independent peer: `f1fd29f9f27d3caac66b952be46cfc330b5d1457` / `0f0c2996054a625f85bdfb08881867acbf32ea6d` / `e464a0c1c662c63b599749a24f48954b124d0e13`,1885/1885+35 topics. All18 reviewer records are retained.
 
-295 constructs a generic contradiction for B4..6=[4,8,1] or B4..7=[9,7,11,14] from the SAME older maps. If verified, it applies to the remaining A6=3/A7=9 phase 和 the existing q7=8 B families. **Removing q7=7/8 only removes the k=4 first-low-exit case.** The original five-mode theorem also retains q7=1,6,9,10; no whole u15/q6=8 exclusion follows. A stronger symbolic restriction to q7=9 is separately proposed/unverified.
+## u18 和 u16 return consequences
 
-390 owns the u18/q5=16 high-input zero-pair extension. Its true q carries are1, so existing low-input suppliers cannot be applied literally. A q-independent implication requires5≤h6; the actual high-input growing equation must supply that bound internally. No replacement q row is allowed. The narrow u16/q5=8/g5=4 corollary is queued: existing ZeroBackLowExit permitsq5=8 without requiringg5=0.
+The true u18/q5=16 source `f14e64269076a382069143ad619cff47b19757b9` retains its shifted growing equation, derives the needed lower bound internally, 和 obtains the zero-pair following-nine consequence with q sums18/27. It also derives the genuine three-pair predicate 和 tightens the exceptional q6=9 case. SAME FirstGReturn/PostReturn, Original9 和 entire parent remain. Wholeu18 is open.
 
-392 independently reviews the high-phase source, then the shared-prefix proof. Root maintains integration, original-history scope 和 cross-manager dependency ownership.
+Author complete `c5a3eecfd35fe1557cad78e4e600449244c1a2c0` / receipt `af19574656b6004a0bb56a1939ba78cdabb934fd`; root decision `6ffd5ae6b8c50d84aa5a3a7bfbcb3999a06100c5`, complete `16c9ac85b1b3631d55c429bfb77c5723078e0689`, receipt `f6409e7b1260fbb3eaa579899297a4365c5abe82`. Root240/240 comparisons+20 source topics, exact577/577 author reproduction,14 author+9 reviewer records. Reviewer-only let-layout 和 saved-checker invocation corrections are explicitly preserved; source/audit unchanged.
 
-## Runtime 和 coordination boundary
+The narrow u16/q5=8/g5=4 source `415e42db71dac99141e45d3bbb2c64a0eb60d336` derives the actual zero-back inputs 和 applies the unchanged supplier once. It retains whole following-nine data, the SAME return>=7, k2, PostReturn 和 literal Original9/wholelatestu18parent. Complete `13751c19ed9fe66ef390cdf2849f7d3941760272`, receipt `972d3c35c13dc1238764def1cf2e9ff063924e47`;813/813 author checks+18 topics,13 records whole-read. Independent295 review is active. No g5=0 assumption or NineBandAt6 assertion.
 
-Owned native admissions remain19 plus one separately recovered prerequisite. Original task debit526/600seconds;74 remain. Native4 remains inactive. Frozen45f0/7307 still require250providers/500files/200resources/16containers 和 a fresh official checker on the SAME start. Historical setup-before-driver53.439493907seconds exceeds the44seconds left after retaining30seconds of evidence time; this measurement is not a universal lower bound. Foreign copy125 READY transfers no execution authority.
+## Current ownership 和 remaining mathematics
 
-The stable Serotine manager request again returned AGENT_LIMIT/409 at12:24:02UTC; no private session or complete roster. The local executor remains blocked before process creation by HTTP502. No new host/native/provider execution, workflow activation, main change or verified-source edit occurred.
+392 independently reviews the entire03224/8ace q6=8 packet, including room-before-cell8, all54 correlations, full actual-history attachment 和 exact interfaces. 295 independently reviews415e42 supplier reuse. 390 owns the separate u15/q6=17 successor equations beyond its old k4 exclusion, preserving the SAME B/C/E1/E2 rows. Its early correlated candidates remain unsealed; no wholeq6=17 result is claimed. Root maintains integration, dependency ownership 和 runtime evidence.
 
-Root494's fixed7 intake decision remains pending under existing8238323529. Root95/M193's exact E3=[5,7,9,14,7,4] ownership/API decision remains pending; existing8250424439 was updated12:25:37 after an hour without a matching response. No competing E5–E7 expansion or duplicate runtime job was created.
+Otheru5/q4/q3 branches 和 the original196 theorem remain open. Source comparisons, mathematical inspection 和 included axiom-query commands do not constitute executed Lean evidence.
 
-## Recovery
+## Runtime 和 recovery
 
-CURRENT.json records the full current state. FRONTIER.json records50 dependency relations 和 explicit remaining obligations. MANIFEST.json maps94 logical records onto71 physical delta entries,21 prior references 和2 exact aliases. Four documents bring the checkpoint to75 files/77 changed paths including manager mirrors.
+Owned native admissions remain19 plus one separately recovered prerequisite. Original task debit526/600seconds;74 remain. Native4 remains inactive. Frozen45f0/7307 still require250providers/500files/200resources/16containers, fresh official checker 和 SAME start. The measured53.439493907second setup exceeds the44seconds after a30second evidence reserve; this is an observed run, not a universal lower bound. Foreigncopy125 transfers no authority.
 
-Actual Lean source, complete audits, exact inverses, source checkers, mathematical arguments 和 whole-readback receipts are retained. All source-only Lean files use .lean.txt. Historical sources, measured failures 和 reviewer-only corrections remain intact. This checkpoint does not terminate supervision.
+The stable Serotine manager request last returned AGENT_LIMIT/409 at12:24:02UTC, with no private session or complete roster. Local execution remains blocked before process creation byHTTP502. No new host, native, provider, workflow, main or verified-source action occurred.
+
+Root494 fixed7 intake under8238323529 和 Root95/M193 exactE3 reuse under8250424439 remain pending in the last bounded public observations. Existing ownership remains; no duplicate runtime or E5-E7 assignment.
+
+CURRENT.json, FRONTIER.json 和 MANIFEST.json preserve seven complete packets,51 dependency relations,160 logical records,123 physical delta entries,30 prior references 和7 exact aliases. Four documents bring this checkpoint to127 files/129 changed paths including manager mirrors. Source-only Lean uses .lean.txt. Actual source, complete audits, inverses, executable source checkers, mathematical arguments, historical corrections 和 whole-readback receipts are preserved. Checkpointing does not terminate supervision.
