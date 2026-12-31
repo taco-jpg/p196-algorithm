@@ -1,5 +1,0 @@
-import P196.Actual196C2BZeroEmittedWindowScalar
-#check @Actual196C2BZeroEmittedWindowScalar.emitted_word_fifth_cases
-#print axioms Actual196C2BZeroEmittedWindowScalar.emitted_word_fifth_cases
-#check @Actual196C2BZeroEmittedWindowScalar.emitted_outer_port_cases
-#print axioms Actual196C2BZeroEmittedWindowScalar.emitted_outer_port_cases

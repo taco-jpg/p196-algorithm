@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineE8ThirdTwelvePZeroFramework
-#check @Actual196SourceNineE8ThirdTwelvePZeroFramework.pzero_known_certificate
-#print axioms Actual196SourceNineE8ThirdTwelvePZeroFramework.pzero_known_certificate

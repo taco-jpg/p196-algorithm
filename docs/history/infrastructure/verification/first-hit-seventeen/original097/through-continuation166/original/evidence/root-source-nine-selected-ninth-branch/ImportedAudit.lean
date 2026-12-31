@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineE8SelectedNinthBranch
-#check @Actual196SourceNineE8SelectedNinthBranch.source_nine_selected_ninth_branch
-#print axioms Actual196SourceNineE8SelectedNinthBranch.source_nine_selected_ninth_branch

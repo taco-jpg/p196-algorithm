@@ -1,3 +1,0 @@
-import P196.Actual196SourceNineE8ThirdTwelvePZeroCertificateChunk01
-#check @Actual196SourceNineE8ThirdTwelvePZeroCertificate.pzero_chunk01_certificate
-#print axioms Actual196SourceNineE8ThirdTwelvePZeroCertificate.pzero_chunk01_certificate
