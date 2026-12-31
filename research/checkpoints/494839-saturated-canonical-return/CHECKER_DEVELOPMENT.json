@@ -1,0 +1,1835 @@
+{
+  "schema": "P196_SATURATED_CANONICAL_RETURN_CHECKER_DEVELOPMENT_V1",
+  "initial_checker_text": "function(I){\nconst H=(()=>{function sha256Binary(s){const n=s.length,total=Math.ceil((n+9)/64)*64,byte=i=>i<n?s.charCodeAt(i):i===n?128:i>=total-8?Math.floor(n*8/2**(8*(total-1-i)))&255:0;const k=[],h=[];for(let p=2;k.length<64;p++){let q=true;for(let d=2;d*d<=p;d++)if(p%d===0){q=false;break;}if(q){if(h.length<8)h.push((Math.sqrt(p)%1*4294967296)|0);k.push((Math.cbrt(p)%1*4294967296)|0);}}const R=(x,n)=>(x>>>n)|(x<<(32-n)),w=[];for(let o=0;o<total;o+=64){for(let j=0;j<16;j++)w[j]=(byte(o+4*j)<<24)|(byte(o+4*j+1)<<16)|(byte(o+4*j+2)<<8)|byte(o+4*j+3);for(let j=16;j<64;j++){const x=w[j-15],y=w[j-2];w[j]=(w[j-16]+(R(x,7)^R(x,18)^(x>>>3))+w[j-7]+(R(y,17)^R(y,19)^(y>>>10)))|0;}let[A,B,C,D,E,F,G,H]=h;for(let j=0;j<64;j++){const u=(H+(R(E,6)^R(E,11)^R(E,25))+((E&F)^(~E&G))+k[j]+w[j])|0,v=((R(A,2)^R(A,13)^R(A,22))+((A&B)^(A&C)^(B&C)))|0;H=G;G=F;F=E;E=(D+u)|0;D=C;C=B;B=A;A=(u+v)|0;}for(const[j,v]of[A,B,C,D,E,F,G,H].entries())h[j]=(h[j]+v)|0;}return h.map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");}\nfunction sha1Binary(s){const n=s.length,total=Math.ceil((n+9)/64)*64,w=new Int32Array(80),rot=(x,k)=>(x<<k)|(x>>>(32-k));let h0=0x67452301,h1=0xefcdab89|0,h2=0x98badcfe|0,h3=0x10325476,h4=0xc3d2e1f0|0;const byte=i=>i<n?s.charCodeAt(i):i===n?128:i>=total-8?Math.floor(n*8/2**(8*(total-1-i)))&255:0;for(let o=0;o<total;o+=64){for(let j=0;j<16;j++){const q=o+4*j;w[j]=(byte(q)<<24)|(byte(q+1)<<16)|(byte(q+2)<<8)|byte(q+3);}for(let j=16;j<80;j++)w[j]=rot(w[j-3]^w[j-8]^w[j-14]^w[j-16],1);let a=h0,b=h1,c=h2,d=h3,e=h4;for(let j=0;j<80;j++){const f=j<20?(b&c)|(~b&d):j<40?b^c^d:j<60?(b&c)|(b&d)|(c&d):b^c^d,k=j<20?0x5a827999:j<40?0x6ed9eba1:j<60?0x8f1bbcdc:0xca62c1d6,t=(rot(a,5)+f+e+k+w[j])|0;e=d;d=c;c=rot(b,30);b=a;a=t;}h0=(h0+a)|0;h1=(h1+b)|0;h2=(h2+c)|0;h3=(h3+d)|0;h4=(h4+e)|0;}return[h0,h1,h2,h3,h4].map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");}\nfunction textPin(raw){const b=unescape(encodeURIComponent(raw));return{git_blob:sha1Binary(\"blob \"+b.length+\"\\0\"+b),bytes:b.length,sha256:sha256Binary(b)};}\nfunction equal(a,b){if(a===b)return true;if(a===null||b===null||typeof a!==\"object\"||typeof b!==\"object\")return false;if(Array.isArray(a)!==Array.isArray(b))return false;const ka=Object.keys(a).sort(),kb=Object.keys(b).sort();return ka.length===kb.length&&ka.every((k,i)=>k===kb[i]&&equal(a[k],b[k]));}\n\nfunction sha256Text(raw){return sha256Binary(unescape(encodeURIComponent(raw)));}\n;return {textPin,equal};})();\nconst parse=function(src,module,pin){\n const matches=[...src.matchAll(/^(?:(private|protected|noncomputable)\\s+)?(def|theorem|abbrev|structure|inductive)\\s+([A-Za-z_][A-Za-z0-9_']*)/gm)],rows=[];\n for(let n=0;n<matches.length;n++){\n  const m=matches[n],start=m.index,next=n+1<matches.length?matches[n+1].index:src.indexOf(\"\\n#print axioms \",start)>=0?src.indexOf(\"\\n#print axioms \",start)+1:src.lastIndexOf(\"\\nend \")+1;\n  let end=next;const before=src.slice(start,next),doc=before.lastIndexOf(\"\\n/--\");if(doc>=0){const tail=before.slice(doc);const close=tail.lastIndexOf(\"-/\");if(close>=0&&tail.slice(close+2).trim()===\"\")end=start+doc+1;}\n  const text=src.slice(start,end).trimEnd()+\"\\n\",headerEnd=m[2]===\"theorem\"?src.indexOf(\":= by\",start):src.indexOf(\":=\",start);\n  if(headerEnd<0||headerEnd>=end)throw Error(\"Header separator \"+m[3]);\n  const header=src.slice(start,headerEnd).trimEnd(),rest=header.slice(m[0].length).trim(),groups=[];let at=0;\n  while(at<rest.length&&(rest[at]===\"{\"||rest[at]===\"(\")){\n   const open=rest[at],begin=at;let stack=[open===\"{\"?\"}\":\")\"];at++;\n   while(at<rest.length&&stack.length){const c=rest[at];if(c===\"(\")stack.push(\")\");else if(c===\"{\")stack.push(\"}\");else if(c===\"[\")stack.push(\"]\");else if(c===stack[stack.length-1])stack.pop();at++;}\n   if(stack.length)throw Error(\"Binder balance \"+m[3]);groups.push(rest.slice(begin,at));while(at<rest.length&&/\\s/.test(rest[at]))at++;\n  }\n  if(rest[at]!==\":\")throw Error(\"Return colon \"+m[3]+\" \"+rest.slice(at,at+80));\n  const ret=rest.slice(at+1).trim(),explicit=groups.map(g=>g[0]===\"{\"?\"(\"+g.slice(1,-1)+\")\":g),full_type=explicit.length?\"∀ \"+explicit.join(\" \") + \",\\n  \"+ret:ret;\n  rows.push({name:m[3],qualified_name:module+\".\"+m[3],kind:m[2],modifier:m[1]||null,source:pin,source_start_utf16:start,source_end_utf16:start+text.length,header,binders:groups,return_type:ret,full_type,complete_declaration:text,header_identity:H.textPin(header),declaration_identity:H.textPin(text)});\n }return rows;\n};\nconst audit=function(I,H,parse){\n const checks=[],c=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=H.textPin;\n const p=JSON.parse(I.parent_api),pc=JSON.parse(I.parent_closure),pa=JSON.parse(I.parent_authority),pi=JSON.parse(I.parent_peer_index);\n const s=I.source,d=I.driver,mod=\"P196.OriginalArithmeticGuard.SaturatedCanonicalReturn\",sp=pin(s),dp=pin(d),rows=parse(s,mod,sp);\n c(\"exact source\",sp.git_blob===\"605f5a0550e698eeb8367b0f5dfa1d92df4f56d4\");c(\"exact driver\",dp.git_blob===\"8dba69002b7aaeb2eb6fe1e32213c59841e32606\");c(\"10 declarations\",rows.length===10);c(\"complete metadata\",eq(rows,I.declarations));\n for(const r of rows){c(\"whole declaration \"+r.name,s.slice(r.source_start_utf16,r.source_end_utf16)===r.complete_declaration);c(\"header identity \"+r.name,eq(pin(r.header),r.header_identity));c(\"body identity \"+r.name,eq(pin(r.complete_declaration),r.declaration_identity));c(\"complete type driver \"+r.name,d.includes(\"example :\\n  \"+r.full_type+\"\\n  := @\"+r.qualified_name));c(\"unique example \"+r.name,d.split(\":= @\"+r.qualified_name+\"\\n\").length===2);}\n const audits=[...s.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),da=[...d.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]);\n c(\"8 ordered audits\",audits.length===8&&eq(da,audits.map(x=>mod+\".\"+x)));c(\"10 examples\",(d.match(/^example :$/gm)||[]).length===10);c(\"noncomputable driver\",d.includes(\"\\nnoncomputable section\\n\"));\n for(const [label,t]of [[\"source\",s],[\"driver\",d]]){const t0=t.replace(/\\/-[\\s\\S]*?-\\//g,\"\");c(\"qualified Word \"+label,!/(^|[^.A-Za-z0-9_])Word\\b/m.test(t0));c(\"no unchecked placeholder \"+label,!/\\b(sorry|admit|native_decide|unsafe|axiom)\\b/.test(t0));for(const opt of [\"autoImplicit false\",\"Elab.async false\",\"maxRecDepth 10000\",\"maxHeartbeats 4000000\"])c(\"option \"+label+\" \"+opt,t.includes(\"set_option \"+opt));}\n const ms=I.closure.modules,M=new Map(ms.map(x=>[x.module,x])),g=[];\n c(\"37 modules\",ms.length===37&&M.size===37);c(\"36 inherited whole rows literal\",eq(ms.slice(0,-1),pc.modules));c(\"whole own source\",ms.at(-1).source_text===s&&eq(ms.at(-1).source,sp));\n for(const m of ms){c(\"source identity \"+m.module,eq(pin(m.source_text),m.source));const im=[...m.source_text.matchAll(/^import ([A-Za-z0-9_.]+)/gm)].map(x=>x[1]);c(\"exact imports \"+m.module,eq(im,m.imports));for(const dep of im)if(dep!==\"Std\"){c(\"present import \"+m.module+\" -> \"+dep,M.has(dep));g.push({consumer:m.module,provider:dep});}}\n c(\"49 complete graph edges\",g.length===49&&eq(g,I.closure.graph));const active=new Set(),done=new Set();let cycle=false;function visit(n){if(active.has(n)){cycle=true;return;}if(done.has(n))return;active.add(n);for(const x of M.get(n).imports)if(M.has(x))visit(x);active.delete(n);done.add(n);}visit(mod);c(\"acyclic full reachable cone\",!cycle&&done.size===37);\n c(\"32 provider catalogue literal\",pa.providers.length===32&&eq(I.authority.qualified_providers,pa.providers));\n for(const r of pa.providers){c(\"provider source \"+r.module,eq(M.get(r.module).source,r.source));c(\"provider object pin \"+r.module,/^[0-9a-f]{40}$/.test(r.object.git_blob)&&/^[0-9a-f]{64}$/.test(r.object.sha256)&&r.object.bytes>0);c(\"provider status \"+r.module,r.status===\"ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS_PROVIDER\");}\n c(\"3 selected current prerequisites\",I.authority.guard13_selected_dependencies.length===3);\n for(const r of I.authority.guard13_selected_dependencies){const old=pa.pending.find(x=>x.module===r.module);c(\"selected source \"+r.module,old&&eq(old.source,r.source)&&eq(M.get(r.module).source,r.source));c(\"retained historical status \"+r.module,r.historical_status===old.status);c(\"current reported status \"+r.module,r.status===(r.module.endsWith(\"CurrentBadComplement\")?\"REPORTED_GUARD13_REJECTED_REPAIR_PENDING\":\"REPORTED_GUARD13_UNINVOKED\"));c(\"receipt qualification pending \"+r.module,r.receipt_qualification===\"PENDING_ROOT_COMPLETE_ORIGINAL_RECONCILIATION\");}\n c(\"direct parent uncompiled\",I.authority.other_source_only_parent.status===\"DISTINCT_PEER_CLOSED_SOURCE_ONLY_UNCOMPILED\");c(\"exact peer source\",eq(pi.source,I.authority.other_source_only_parent.source));c(\"exact peer API\",eq(pi.api,I.authority.other_source_only_parent.api));c(\"parent peer closed\",pi.status===\"CLOSED_UNCHANGED_SOURCE_ONLY\");c(\"own uncompiled\",I.authority.own.status===\"SOURCE_ONLY_UNCOMPILED_DISTINCT_PEER_PENDING\"&&eq(I.authority.own.source,sp)&&eq(I.authority.own.driver,dp));\n c(\"25 unique complete contracts\",I.contracts.length===25&&new Set(I.contracts.map(x=>x.qualified_name)).size===25);\n for(const r of I.contracts){const m=M.get(r.module);c(\"contract source \"+r.qualified_name,!!m&&eq(m.source,r.source));c(\"contract full declaration \"+r.qualified_name,!!m&&m.source_text.includes(r.full_declaration));c(\"contract full header \"+r.qualified_name,!!m&&m.source_text.includes(r.full_header));c(\"contract header identity \"+r.qualified_name,eq(pin(r.full_header),r.header_identity));c(\"contract declaration identity \"+r.qualified_name,eq(pin(r.full_declaration),r.declaration_identity));}\n const R=new Map(rows.map(x=>[x.name,x]));\n c(\"restart nested let complete\",R.get(\"canonical_restart\").return_type.startsWith(\"let z :=\")&&R.get(\"canonical_restart\").return_type.endsWith(\"P.accepts v\"));\n c(\"return nested let complete\",R.get(\"canonical_return_source\").return_type.includes(\"let z' :=\")&&R.get(\"canonical_return_source\").return_type.endsWith(\"u = stepWord (stepWord z'))\"));\n c(\"accepted path theorem reused\",R.get(\"canonical_forward_chain\").complete_declaration.includes(\"exact forwardChain_accepted P hcP v ws hchain hv\"));\n c(\"exact supplied path required\",R.get(\"canonical_forward_chain\").header.includes(\"(hchain : checkForwardChain v ws = true)\"));\n c(\"later shape required\",R.get(\"canonical_return_source\").header.includes(\"(hshape : OddNearFull18At u r)\"));\n c(\"same C later source\",R.get(\"canonical_return_source\").complete_declaration.includes(\"H2_odd_entry_provenance C hcC hsC\"));\n c(\"same C later saturation\",R.get(\"canonical_return_source\").complete_declaration.includes(\"saturated_canonical_history C hsat u r w' nextEntry hG'\"));\n c(\"exact H2 injection\",R.get(\"source_second_image_accepted\").complete_declaration.includes(\"Or.inr (Or.inr ⟨w, hr, ha, hg, rfl⟩)\"));\n c(\"coverage exact exceptions\",R.get(\"TwoStepSourceCoverage\").complete_declaration.includes(\"v ≠ seedWord → v ≠ stepWord seedWord →\"));\n c(\"coverage equivalence\",R.get(\"accepted_languages_equal_iff_coverage\").return_type.includes(\"↔\\n      TwoStepSourceCoverage C\"));\n c(\"separating witness conditional\",R.get(\"uncovered_word_separates\").header.includes(\"(huncovered : ¬ ∃ w\"));\n c(\"original supplier retained\",R.get(\"original_self_saturated_returns\").complete_declaration.includes(\"original_self_saturated_two_step M hc hs hseed\"));\n c(\"coverage remains equivalence at endpoint\",R.get(\"original_self_saturated_returns\").return_type.endsWith(\"TwoStepSourceCoverage C)\"));\n c(\"no machine equality premise\",!s.includes(\"(P = C)\")&&!s.includes(\"(C = P)\"));\n c(\"no new finite enumeration\",!/\\b(decide|omega|interval_cases|fin_cases)\\b/.test(s.replace(/\\/-[\\s\\S]*?-\\//g,\"\")));\n return {schema:\"P196_SATURATED_CANONICAL_RETURN_AUTHOR_STATIC_CHECKS_V1\",comparisons:checks.length,passed:checks.filter(x=>x.pass).length,open_findings:checks.filter(x=>!x.pass).length,checks,execution:{lean:false,source:false,provider:false,certificate:false,original_endpoint:false},qualification:\"Text/hash/contract comparisons only; no Lean elaboration or kernel result.\"};\n};\nreturn audit(I,H,parse);\n}",
+  "initial_result": {
+    "schema": "P196_SATURATED_CANONICAL_RETURN_AUTHOR_STATIC_CHECKS_V1",
+    "comparisons": 453,
+    "passed": 441,
+    "open_findings": 12,
+    "checks": [
+      {
+        "name": "exact source",
+        "pass": true
+      },
+      {
+        "name": "exact driver",
+        "pass": true
+      },
+      {
+        "name": "10 declarations",
+        "pass": true
+      },
+      {
+        "name": "complete metadata",
+        "pass": false
+      },
+      {
+        "name": "whole declaration TwoStepSourceCoverage",
+        "pass": true
+      },
+      {
+        "name": "header identity TwoStepSourceCoverage",
+        "pass": true
+      },
+      {
+        "name": "body identity TwoStepSourceCoverage",
+        "pass": true
+      },
+      {
+        "name": "complete type driver TwoStepSourceCoverage",
+        "pass": true
+      },
+      {
+        "name": "unique example TwoStepSourceCoverage",
+        "pass": true
+      },
+      {
+        "name": "whole declaration accepted_languages_equal_iff_coverage",
+        "pass": true
+      },
+      {
+        "name": "header identity accepted_languages_equal_iff_coverage",
+        "pass": true
+      },
+      {
+        "name": "body identity accepted_languages_equal_iff_coverage",
+        "pass": true
+      },
+      {
+        "name": "complete type driver accepted_languages_equal_iff_coverage",
+        "pass": true
+      },
+      {
+        "name": "unique example accepted_languages_equal_iff_coverage",
+        "pass": true
+      },
+      {
+        "name": "whole declaration uncovered_word_separates",
+        "pass": true
+      },
+      {
+        "name": "header identity uncovered_word_separates",
+        "pass": true
+      },
+      {
+        "name": "body identity uncovered_word_separates",
+        "pass": true
+      },
+      {
+        "name": "complete type driver uncovered_word_separates",
+        "pass": true
+      },
+      {
+        "name": "unique example uncovered_word_separates",
+        "pass": true
+      },
+      {
+        "name": "whole declaration source_second_image_accepted",
+        "pass": true
+      },
+      {
+        "name": "header identity source_second_image_accepted",
+        "pass": true
+      },
+      {
+        "name": "body identity source_second_image_accepted",
+        "pass": true
+      },
+      {
+        "name": "complete type driver source_second_image_accepted",
+        "pass": true
+      },
+      {
+        "name": "unique example source_second_image_accepted",
+        "pass": true
+      },
+      {
+        "name": "whole declaration canonical_restart",
+        "pass": true
+      },
+      {
+        "name": "header identity canonical_restart",
+        "pass": true
+      },
+      {
+        "name": "body identity canonical_restart",
+        "pass": true
+      },
+      {
+        "name": "complete type driver canonical_restart",
+        "pass": true
+      },
+      {
+        "name": "unique example canonical_restart",
+        "pass": true
+      },
+      {
+        "name": "whole declaration canonical_forward_chain",
+        "pass": true
+      },
+      {
+        "name": "header identity canonical_forward_chain",
+        "pass": true
+      },
+      {
+        "name": "body identity canonical_forward_chain",
+        "pass": true
+      },
+      {
+        "name": "complete type driver canonical_forward_chain",
+        "pass": true
+      },
+      {
+        "name": "unique example canonical_forward_chain",
+        "pass": true
+      },
+      {
+        "name": "whole declaration canonical_return_source",
+        "pass": true
+      },
+      {
+        "name": "header identity canonical_return_source",
+        "pass": true
+      },
+      {
+        "name": "body identity canonical_return_source",
+        "pass": true
+      },
+      {
+        "name": "complete type driver canonical_return_source",
+        "pass": true
+      },
+      {
+        "name": "unique example canonical_return_source",
+        "pass": true
+      },
+      {
+        "name": "whole declaration CanonicalReturnClosed",
+        "pass": true
+      },
+      {
+        "name": "header identity CanonicalReturnClosed",
+        "pass": true
+      },
+      {
+        "name": "body identity CanonicalReturnClosed",
+        "pass": true
+      },
+      {
+        "name": "complete type driver CanonicalReturnClosed",
+        "pass": true
+      },
+      {
+        "name": "unique example CanonicalReturnClosed",
+        "pass": true
+      },
+      {
+        "name": "whole declaration same_canonical_return_closed",
+        "pass": true
+      },
+      {
+        "name": "header identity same_canonical_return_closed",
+        "pass": true
+      },
+      {
+        "name": "body identity same_canonical_return_closed",
+        "pass": true
+      },
+      {
+        "name": "complete type driver same_canonical_return_closed",
+        "pass": true
+      },
+      {
+        "name": "unique example same_canonical_return_closed",
+        "pass": true
+      },
+      {
+        "name": "whole declaration original_self_saturated_returns",
+        "pass": true
+      },
+      {
+        "name": "header identity original_self_saturated_returns",
+        "pass": true
+      },
+      {
+        "name": "body identity original_self_saturated_returns",
+        "pass": true
+      },
+      {
+        "name": "complete type driver original_self_saturated_returns",
+        "pass": true
+      },
+      {
+        "name": "unique example original_self_saturated_returns",
+        "pass": true
+      },
+      {
+        "name": "8 ordered audits",
+        "pass": true
+      },
+      {
+        "name": "10 examples",
+        "pass": true
+      },
+      {
+        "name": "noncomputable driver",
+        "pass": true
+      },
+      {
+        "name": "qualified Word source",
+        "pass": true
+      },
+      {
+        "name": "no unchecked placeholder source",
+        "pass": true
+      },
+      {
+        "name": "option source autoImplicit false",
+        "pass": true
+      },
+      {
+        "name": "option source Elab.async false",
+        "pass": true
+      },
+      {
+        "name": "option source maxRecDepth 10000",
+        "pass": true
+      },
+      {
+        "name": "option source maxHeartbeats 4000000",
+        "pass": true
+      },
+      {
+        "name": "qualified Word driver",
+        "pass": true
+      },
+      {
+        "name": "no unchecked placeholder driver",
+        "pass": true
+      },
+      {
+        "name": "option driver autoImplicit false",
+        "pass": true
+      },
+      {
+        "name": "option driver Elab.async false",
+        "pass": true
+      },
+      {
+        "name": "option driver maxRecDepth 10000",
+        "pass": true
+      },
+      {
+        "name": "option driver maxHeartbeats 4000000",
+        "pass": true
+      },
+      {
+        "name": "37 modules",
+        "pass": true
+      },
+      {
+        "name": "36 inherited whole rows literal",
+        "pass": true
+      },
+      {
+        "name": "whole own source",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "present import P196.Agent107FoldedTransducer.Agent107TransducerDefs -> P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "present import P196.Agent107FoldedTransducer.Agent107TransducerPath -> P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "present import P196.Agent107FoldedTransducer.Agent107TransducerOutput -> P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "present import P196.Agent107FoldedTransducer.Agent107TransducerTablesData -> P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "present import P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA -> P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "present import P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA -> P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "present import P196.FoldedDFAMonitor.FinitePrefixCertificate.Core -> P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalForwardImage.FiniteNFA",
+        "pass": false
+      },
+      {
+        "name": "exact imports P196.OriginalForwardImage.FiniteNFA",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalForwardImage.FiniteNFA -> P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.Numeric",
+        "pass": false
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.Numeric -> P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": false
+      },
+      {
+        "name": "exact imports P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "name": "present import P196.Agent107FoldedTransducer.Agent107TransducerInput -> P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalForwardImage.TransducerLists",
+        "pass": false
+      },
+      {
+        "name": "exact imports P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalForwardImage.TransducerLists -> P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalForwardImage.TransducerLists -> P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalForwardImage.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalForwardImage.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalForwardImage.Recognizer -> P196.OriginalForwardImage.FiniteNFA",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalForwardImage.Recognizer -> P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalForwardImage.Preimage",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalForwardImage.Preimage",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalForwardImage.Preimage -> P196.OriginalForwardImage.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalForwardImage.PreimageClosure",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalForwardImage.PreimageClosure",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalForwardImage.PreimageClosure -> P196.OriginalForwardImage.Preimage",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.Product",
+        "pass": false
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.Product -> P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.CurrentBadComplement -> P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalForwardImage.SafePreimage",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalForwardImage.SafePreimage",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalForwardImage.SafePreimage -> P196.OriginalForwardImage.PreimageClosure",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalForwardImage.SafePreimage -> P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": false
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.CollaredNine -> P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.GrowingCollarFamily -> P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.GrowingCollarFamily -> P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.GrowingCollarTwoStep -> P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.Recognizer",
+        "pass": false
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.Recognizer -> P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.Recognizer -> P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.GuardedDFA",
+        "pass": false
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.GuardedDFA",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.GuardedDFA -> P196.OriginalArithmeticGuard.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.UniformStock",
+        "pass": false
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.UniformStock",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.UniformStock -> P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.NearFullEntry",
+        "pass": false
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.NearFullEntry",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.NearFullEntry -> P196.OriginalArithmeticGuard.UniformStock",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.TwoStepRefinement",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.TwoStepRefinement",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.TwoStepRefinement -> P196.OriginalArithmeticGuard.GuardedDFA",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.TwoStepRefinement -> P196.OriginalArithmeticGuard.NearFullEntry",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.TwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.TwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.TwoStepNormalForm -> P196.OriginalArithmeticGuard.TwoStepRefinement",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.TwoStepNormalForm -> P196.OriginalForwardImage.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.OddNearFullEntry",
+        "pass": false
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.OddNearFullEntry",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.OddNearFullEntry -> P196.OriginalArithmeticGuard.NearFullEntry",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.OddNearFullBranches",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.OddNearFullBranches",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.OddNearFullBranches -> P196.OriginalArithmeticGuard.OddNearFullEntry",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.OddNearFullBranches -> P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.GrowingOddCollar",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.GrowingOddCollar",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.GrowingOddCollar -> P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.OddNearFullFirstEdge",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.OddNearFullFirstEdge",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.OddNearFullFirstEdge -> P196.OriginalArithmeticGuard.OddNearFullBranches",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.OddNearFullFirstEdge -> P196.OriginalArithmeticGuard.GrowingOddCollar",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.OddTwoStepNormalForm -> P196.OriginalArithmeticGuard.TwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.OddTwoStepNormalForm -> P196.OriginalArithmeticGuard.OddNearFullFirstEdge",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.OddNearFullAllParity",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.OddNearFullAllParity",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.OddNearFullAllParity -> P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.EvenCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.EvenCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.EvenCollarFamily -> P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.EvenCollarFamily -> P196.OriginalArithmeticGuard.OddNearFullAllParity",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.CanonicalGrowingEntry -> P196.OriginalArithmeticGuard.EvenCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.CanonicalSafeSources",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.CanonicalSafeSources",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.CanonicalSafeSources -> P196.OriginalForwardImage.SafePreimage",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.CanonicalSafeSources -> P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant -> P196.OriginalArithmeticGuard.CanonicalSafeSources",
+        "pass": true
+      },
+      {
+        "name": "source identity P196.OriginalArithmeticGuard.SaturatedCanonicalReturn",
+        "pass": true
+      },
+      {
+        "name": "exact imports P196.OriginalArithmeticGuard.SaturatedCanonicalReturn",
+        "pass": true
+      },
+      {
+        "name": "present import P196.OriginalArithmeticGuard.SaturatedCanonicalReturn -> P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant",
+        "pass": true
+      },
+      {
+        "name": "49 complete graph edges",
+        "pass": true
+      },
+      {
+        "name": "acyclic full reachable cone",
+        "pass": true
+      },
+      {
+        "name": "32 provider catalogue literal",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalForwardImage.FiniteNFA",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalForwardImage.FiniteNFA",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalForwardImage.FiniteNFA",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.Numeric",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalForwardImage.TransducerLists",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalForwardImage.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalForwardImage.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalForwardImage.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalForwardImage.Preimage",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalForwardImage.Preimage",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalForwardImage.Preimage",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalForwardImage.PreimageClosure",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalForwardImage.PreimageClosure",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalForwardImage.PreimageClosure",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.Product",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.CollaredNine",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.GrowingCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.GrowingCollarTwoStep",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.Recognizer",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.GuardedDFA",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.GuardedDFA",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.GuardedDFA",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.UniformStock",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.UniformStock",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.UniformStock",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.NearFullEntry",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.NearFullEntry",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.NearFullEntry",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.TwoStepRefinement",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.TwoStepRefinement",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.TwoStepRefinement",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.TwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.TwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.TwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.OddNearFullEntry",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.OddNearFullEntry",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.OddNearFullEntry",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.OddNearFullBranches",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.OddNearFullBranches",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.OddNearFullBranches",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.GrowingOddCollar",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.GrowingOddCollar",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.GrowingOddCollar",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.OddNearFullFirstEdge",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.OddNearFullFirstEdge",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.OddNearFullFirstEdge",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.OddTwoStepNormalForm",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.OddNearFullAllParity",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.OddNearFullAllParity",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.OddNearFullAllParity",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.EvenCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.EvenCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.EvenCollarFamily",
+        "pass": true
+      },
+      {
+        "name": "provider source P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+        "pass": true
+      },
+      {
+        "name": "provider object pin P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+        "pass": true
+      },
+      {
+        "name": "provider status P196.OriginalArithmeticGuard.CanonicalGrowingEntry",
+        "pass": true
+      },
+      {
+        "name": "3 selected current prerequisites",
+        "pass": true
+      },
+      {
+        "name": "selected source P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "name": "retained historical status P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "name": "current reported status P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "name": "receipt qualification pending P196.OriginalArithmeticGuard.CurrentBadComplement",
+        "pass": true
+      },
+      {
+        "name": "selected source P196.OriginalForwardImage.SafePreimage",
+        "pass": true
+      },
+      {
+        "name": "retained historical status P196.OriginalForwardImage.SafePreimage",
+        "pass": true
+      },
+      {
+        "name": "current reported status P196.OriginalForwardImage.SafePreimage",
+        "pass": true
+      },
+      {
+        "name": "receipt qualification pending P196.OriginalForwardImage.SafePreimage",
+        "pass": true
+      },
+      {
+        "name": "selected source P196.OriginalArithmeticGuard.CanonicalSafeSources",
+        "pass": true
+      },
+      {
+        "name": "retained historical status P196.OriginalArithmeticGuard.CanonicalSafeSources",
+        "pass": true
+      },
+      {
+        "name": "current reported status P196.OriginalArithmeticGuard.CanonicalSafeSources",
+        "pass": true
+      },
+      {
+        "name": "receipt qualification pending P196.OriginalArithmeticGuard.CanonicalSafeSources",
+        "pass": true
+      },
+      {
+        "name": "direct parent uncompiled",
+        "pass": true
+      },
+      {
+        "name": "exact peer source",
+        "pass": true
+      },
+      {
+        "name": "exact peer API",
+        "pass": true
+      },
+      {
+        "name": "parent peer closed",
+        "pass": true
+      },
+      {
+        "name": "own uncompiled",
+        "pass": true
+      },
+      {
+        "name": "25 unique complete contracts",
+        "pass": true
+      },
+      {
+        "name": "contract source DecimalDigits.carry",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration DecimalDigits.carry",
+        "pass": true
+      },
+      {
+        "name": "contract full header DecimalDigits.carry",
+        "pass": true
+      },
+      {
+        "name": "contract header identity DecimalDigits.carry",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity DecimalDigits.carry",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent107.FoldedTransducer.Word",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent107.FoldedTransducer.Word",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent107.FoldedTransducer.Word",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent107.FoldedTransducer.Word",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent107.FoldedTransducer.Word",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent107.FoldedDFA.DFA",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent107.FoldedDFA.DFA",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent107.FoldedDFA.DFA",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent107.FoldedDFA.DFA",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent107.FoldedDFA.DFA",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent107.FoldedDFA.DFA.accepts",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent107.FoldedDFA.DFA.accepts",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent107.FoldedDFA.DFA.accepts",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent107.FoldedDFA.DFA.accepts",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent107.FoldedDFA.DFA.accepts",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent104.DFASafety.FinitePrefixCertificate.Ready",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent104.DFASafety.FinitePrefixCertificate.Ready",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent104.DFASafety.FinitePrefixCertificate.Ready",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent104.DFASafety.FinitePrefixCertificate.Ready",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent104.DFASafety.FinitePrefixCertificate.Ready",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent104.DFASafety.FinitePrefixCertificate.FiniteBad",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent104.DFASafety.FinitePrefixCertificate.FiniteBad",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent104.DFASafety.FinitePrefixCertificate.FiniteBad",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent104.DFASafety.FinitePrefixCertificate.FiniteBad",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent104.DFASafety.FinitePrefixCertificate.FiniteBad",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent104.DFASafety.FinitePrefixCertificate.width",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent104.DFASafety.FinitePrefixCertificate.width",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent104.DFASafety.FinitePrefixCertificate.width",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent104.DFASafety.FinitePrefixCertificate.width",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent104.DFASafety.FinitePrefixCertificate.width",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent104.DFASafety.FinitePrefixCertificate.columns",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent104.DFASafety.FinitePrefixCertificate.columns",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent104.DFASafety.FinitePrefixCertificate.columns",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent104.DFASafety.FinitePrefixCertificate.columns",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent104.DFASafety.FinitePrefixCertificate.columns",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent104.DFASafety.FinitePrefixCertificate.stepWord",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent104.DFASafety.FinitePrefixCertificate.stepWord",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent104.DFASafety.FinitePrefixCertificate.stepWord",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent104.DFASafety.FinitePrefixCertificate.stepWord",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent104.DFASafety.FinitePrefixCertificate.stepWord",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent104.DFASafety.FinitePrefixCertificate.Closed",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent104.DFASafety.FinitePrefixCertificate.Closed",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent104.DFASafety.FinitePrefixCertificate.Closed",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent104.DFASafety.FinitePrefixCertificate.Closed",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent104.DFASafety.FinitePrefixCertificate.Closed",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent104.DFASafety.FinitePrefixCertificate.Safe",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent104.DFASafety.FinitePrefixCertificate.Safe",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent104.DFASafety.FinitePrefixCertificate.Safe",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent104.DFASafety.FinitePrefixCertificate.Safe",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent104.DFASafety.FinitePrefixCertificate.Safe",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddEntryProvenance",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddEntryProvenance",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddEntryProvenance",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddEntryProvenance",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddEntryProvenance",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.CanonicalGrowingEntry.canonicalPredecessor",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.CanonicalGrowingEntry.canonicalPredecessor",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.CanonicalGrowingEntry.canonicalPredecessor",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.CanonicalGrowingEntry.canonicalPredecessor",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.CanonicalGrowingEntry.canonicalPredecessor",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.G",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.G",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.G",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.G",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.G",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.TwoStepRefinement.seedWord",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.TwoStepRefinement.seedWord",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.TwoStepRefinement.seedWord",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.TwoStepRefinement.seedWord",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.TwoStepRefinement.seedWord",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.TwoStepRefinement.H2",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.TwoStepRefinement.H2",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.TwoStepRefinement.H2",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.TwoStepRefinement.H2",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.TwoStepRefinement.H2",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.TwoStepRefinement.NearFull18",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.TwoStepRefinement.NearFull18",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.TwoStepRefinement.NearFull18",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.TwoStepRefinement.NearFull18",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.TwoStepRefinement.NearFull18",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.TwoStepRefinement.H2_subset",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.TwoStepRefinement.H2_subset",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.TwoStepRefinement.H2_subset",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.TwoStepRefinement.H2_subset",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.TwoStepRefinement.H2_subset",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddNearFull18At",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddNearFull18At",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddNearFull18At",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddNearFull18At",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.OddTwoStepNormalForm.OddNearFull18At",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.saturated_canonical_history",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.saturated_canonical_history",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.saturated_canonical_history",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.saturated_canonical_history",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.saturated_canonical_history",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.original_self_saturated_two_step",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.original_self_saturated_two_step",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.original_self_saturated_two_step",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.original_self_saturated_two_step",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.original_self_saturated_two_step",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent104.DFASafety.FinitePrefixCertificate.checkForwardChain",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent104.DFASafety.FinitePrefixCertificate.checkForwardChain",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent104.DFASafety.FinitePrefixCertificate.checkForwardChain",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent104.DFASafety.FinitePrefixCertificate.checkForwardChain",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent104.DFASafety.FinitePrefixCertificate.checkForwardChain",
+        "pass": true
+      },
+      {
+        "name": "contract source Agent104.DFASafety.FinitePrefixCertificate.forwardChain_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration Agent104.DFASafety.FinitePrefixCertificate.forwardChain_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract full header Agent104.DFASafety.FinitePrefixCertificate.forwardChain_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract header identity Agent104.DFASafety.FinitePrefixCertificate.forwardChain_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity Agent104.DFASafety.FinitePrefixCertificate.forwardChain_accepted",
+        "pass": true
+      },
+      {
+        "name": "contract source P196.OriginalArithmeticGuard.OddTwoStepNormalForm.H2_odd_entry_provenance",
+        "pass": true
+      },
+      {
+        "name": "contract full declaration P196.OriginalArithmeticGuard.OddTwoStepNormalForm.H2_odd_entry_provenance",
+        "pass": true
+      },
+      {
+        "name": "contract full header P196.OriginalArithmeticGuard.OddTwoStepNormalForm.H2_odd_entry_provenance",
+        "pass": true
+      },
+      {
+        "name": "contract header identity P196.OriginalArithmeticGuard.OddTwoStepNormalForm.H2_odd_entry_provenance",
+        "pass": true
+      },
+      {
+        "name": "contract declaration identity P196.OriginalArithmeticGuard.OddTwoStepNormalForm.H2_odd_entry_provenance",
+        "pass": true
+      },
+      {
+        "name": "restart nested let complete",
+        "pass": true
+      },
+      {
+        "name": "return nested let complete",
+        "pass": true
+      },
+      {
+        "name": "accepted path theorem reused",
+        "pass": true
+      },
+      {
+        "name": "exact supplied path required",
+        "pass": true
+      },
+      {
+        "name": "later shape required",
+        "pass": true
+      },
+      {
+        "name": "same C later source",
+        "pass": true
+      },
+      {
+        "name": "same C later saturation",
+        "pass": true
+      },
+      {
+        "name": "exact H2 injection",
+        "pass": true
+      },
+      {
+        "name": "coverage exact exceptions",
+        "pass": true
+      },
+      {
+        "name": "coverage equivalence",
+        "pass": true
+      },
+      {
+        "name": "separating witness conditional",
+        "pass": true
+      },
+      {
+        "name": "original supplier retained",
+        "pass": true
+      },
+      {
+        "name": "coverage remains equivalence at endpoint",
+        "pass": true
+      },
+      {
+        "name": "no machine equality premise",
+        "pass": true
+      },
+      {
+        "name": "no new finite enumeration",
+        "pass": true
+      }
+    ],
+    "execution": {
+      "lean": false,
+      "source": false,
+      "provider": false,
+      "certificate": false,
+      "original_endpoint": false
+    },
+    "qualification": "Text/hash/contract comparisons only; no Lean elaboration or kernel result."
+  },
+  "correction": "Use structural equality for JSON identities independent of object key order. Preserve the declaration source pin's filename metadata when re-extracting complete rows; separately verify its three byte-identity fields. No Lean source, driver, theorem type, contract, or dependency data changed.",
+  "source_changed": false,
+  "driver_changed": false
+}
