@@ -1,0 +1,771 @@
+# Render after the final integrated candidate is sealed. No publication side effect.
+name: Verify final integrated migration
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/verify-final-integrated-migration.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-physical-subject-migration
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash --noprofile --norc -e -o pipefail {0}
+env:
+  P196_COMPILER_EXECUTION_MODE: fresh-project-cache
+  P196_CONTROL_COMMIT: 6220128f77fcb40edbd40e4318bcfbbd46c8e00b
+  P196_CONTROL_TREE: f2d7f4b80f3a4ec98e8fd1127c46fc7bb98cfb1d
+  P196_MAIN_BEFORE_COMMIT: 2e690707240fbff756d3380600b349db446f9a91
+  P196_MAIN_BEFORE_TREE: 3f748c0b0aedb4692fd56419cf2f3bba18312340
+  P196_CANDIDATE_COMMIT: b283d2db20630113f53ca5f8ceff7d8212218480
+  P196_CANDIDATE_TREE: 4efae2793ddcbb93993fda3933a239dbdb728546
+  P196_FINAL_BINDING_SHA256: 8d2c18041aaba486db6a150d19e9e6a7a0690e4d6c02a247fb1f9e325ad7bd14
+  P196_COMPILER_POLICY_AUTHORIZATION_SHA256: 9e57268293b5a55c99b3ddff746131d10ab1a6f889fab5bfc96f3f0d230d9df9
+  P196_CONTROL: ${{ github.workspace }}/.migration-control/docs/audit/migrations/final-full-gate
+  P196_BINDING: ${{ github.workspace }}/.migration-control/docs/audit/migrations/final-full-gate/final-binding.json
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONOPTIMIZE: "0"
+  GIT_OPTIONAL_LOCKS: "0"
+  GIT_NO_LAZY_FETCH: "1"
+jobs:
+  native:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.event.before == '2e690707240fbff756d3380600b349db446f9a91' && github.repository == 'taco-jpg/p196-algorithm' && github.repository_id == '1417407400' && github.repository_owner_id == '173271134' && github.actor == 'sodium-qed' && github.actor_id == '128518157' && github.sha != '6220128f77fcb40edbd40e4318bcfbbd46c8e00b' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_CHUNK_SIZE: "1"
+    steps:
+      - name: Initialize original evidence and job-local runtime
+        id: initialize
+        timeout-minutes: 1
+        env:
+          P196_EVIDENCE: ${{ runner.temp }}/final-integrated-migration
+          ELAN_HOME: ${{ runner.temp }}/p196-final-elan
+        run: |
+          mkdir -p "$P196_EVIDENCE"
+          python3 -I -B - <<'PY'
+          import datetime, json, os, sys
+          from pathlib import Path
+          value = {key: os.environ[key] for key in (
+              'GITHUB_REPOSITORY', 'GITHUB_SHA', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT',
+              'GITHUB_JOB', 'P196_CANDIDATE_COMMIT', 'P196_CANDIDATE_TREE', 'P196_FINAL_BINDING_SHA256')}
+          value.update(schema_version=1, status='initialized-before-checkout',
+                       recorded_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                       native_verification='not-run', main_updated=False)
+          with (Path(os.environ['P196_EVIDENCE']) / 'job-started.json').open('x') as stream:
+              json.dump(value, stream, indent=2, sort_keys=True)
+              stream.write('\n')
+              stream.flush()
+              os.fsync(stream.fileno())
+          with Path(os.environ['GITHUB_ENV']).open('a') as stream:
+              for key in ('P196_EVIDENCE', 'ELAN_HOME'):
+                  stream.write(key + '=' + os.environ[key] + '\n')
+              stream.write('P196_PYTHON=' + str(Path(sys.executable).resolve()) + '\n')
+          PY
+      - name: Check out immutable control source
+        id: control_checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        env:
+          GIT_NO_LAZY_FETCH: "0"
+        with:
+          ref: ${{ env.P196_CONTROL_COMMIT }}
+          path: .migration-control
+          sparse-checkout: docs/audit/migrations/final-full-gate
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate controller before execution
+        id: control_integrity
+        timeout-minutes: 1
+        env:
+          P196_AUTH_00: 'ewogICJzY2hlbWEiOiAicDE5Ni5mdWxsLWZyZXNoLm1haW4tZXhlY3V0aW9uLWF1dGhvcml6YXRpb24udjEiLAogICJzdGF0dXMiOiAiUk9PVF9BVVRIT1JJWkVEX1NJTkdMRV9GUkVTSF9QT0xJQ1lfRlVMTF9BVFRFTVBUIiwKICAiZXhlY3V0b3IiOiAiODc5IiwKICAicmVwb3NpdG9yeSI6ICJ0YWNvLWpwZy9wMTk2LWFsZ29yaXRobSIsCiAgIm1vZGUiOiAiZnJlc2gtcHJvamVjdC1jYWNoZSIsCiAgImJpbmRpbmciOiB7CiAgICAiYnl0ZXMiOiAxMjA0NTI0OCwKICAgICJzaGEyNTYiOiAiOGQyYzE4MDQxYWFiYTQ4NmRiNmExNTBkMTllOWU2YTdhMDY5MGU0ZDZjMDJhMjQ3ZmIxZjllMzI1YWQ3YmQxNCIsCiAgICAiZ2l0X2Jsb2IiOiAiODkxNGU4NTI3MDM1NTYzYTU2N2E3MDcxMzBkZThmNjE4ZDQ0YWJlMSIKICB9LAogICJjYW5kaWRhdGUiOiB7CiAgICAiY29tbWl0IjogImIyODNkMmRiMjA2MzAxMTNmNTNjYTVmOGNlZmY3ZDgyMTIyMTg0ODAiLAogICAgInRyZWUiOiAiNGVmYWUyNzkzZGRjYmI5Mzk5M2ZkYTM5MzNhMjM5ZGJkYjcyODU0NiIKICB9LAogICJzb3VyY2Vfc3RhdGVfc2hhMjU2IjogIjUzYzI0ODcyMjIzZWRhZjEyM2RjZDc2ZGRlYTdkZjdhYWI2ZjRmMjYyODkwMzYwNThhMDk2MTlkNjg2Y2ZmZTEiLAogICJleHBlY3RlZF9jb3VudHMiOiB7CiAgICAiYWN0aXZlX21vZHVsZXMiOiA3NDkyLAogICAgIm1hdGhlbWF0aWNhbF9pbnB1dHMiOiA4MTgxLAogICAgIm5hdGl2ZV9pbnB1dHMiOiA4MTg1LAogICAgInJlZ2lzdGVyZWRfZW5kcG9pbnRzIjogMTMzNjIsCiAgICAicmVnaXN0ZXJlZF9wcm9qZWN0cyI6IDY4NSwKICAgICJyZWdpc3RyeV9mcmFnbWVudHMiOiA2ODUsCiAgICAidHJhY2tlZF9maWxlcyI6IDY4NDUwCiAgfSwKICAiY29tcGlsZXJfcG9saWN5IjogewogICAgImNoZWNrZXJfYXJndl9wcmVmaXgiOiBbXSwKICAgICJjb21wZXRpbmdfdGhyZWFkX29wdGlvbnMiOiAicmVqZWN0ZWQtYmVmb3JlLW5hdGl2ZSIsCiAgICAiY29tcGlsZXJfYXJndl9wcmVmaXgiOiBbCiAgICAgICItajEiLAogICAgICAiLXM2NTUzNiIsCiAgICAgICItREVsYWIuYXN5bmM9ZmFsc2UiLAogICAgICAiLUR3YXJuaW5nQXNFcnJvcj10cnVlIgogICAgXSwKICAgICJwb2xpY3lfaWQiOiAibGVhbjQxOS1qMS1zdGFjazY1NTM2LWFzeW5jZmFsc2Utd2FybmluZ2Vycm9yLXYxIiwKICAgICJydW50aW1lX3ByZXBhcmVyX3NoYTI1NiI6ICIwODY4ZjMyMTljMjE2ZGEwMTM2MGVhODgzNjIwOGVhZDVhYzk4NmM0NDFkMDE2ZTk2OTgzZTE4MzFmN2VlYWNiIiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAid3JhcHBlcl90ZW1wbGF0ZV9zaGEyNTYiOiAiMDg0NTRhYWIzNmJhYzhlZGNhNTMyMzdjMjQ0NTQxM2NhMDZjOTNiMDA4NTc4YjU1MDFmODVlNDZmN2ZhZTQ0NSIKICB9LAogICJzaW5nbGVfcnVuIjogdHJ1ZSwKICAiYXR0ZW1wdCI6IDEsCiAgIm5hdGl2ZV9hY2NlcHRhbmNlIjogZmFsc2UsCiAgImNhY2hlX3Jlc3RvcmVfYWxsb3dlZCI6IGZhbHNlLAogICJjYWNoZV9mYWxsYmFja19hbGxvd2VkIjogZmFsc2UsCiAgInByaW9yX3Byb2JlX3N1Y2Nlc3NfcmVxdWlyZWQiOiBmYWxzZSwKICAid29ya2Zsb3dfcGF0aCI6ICIuZ2l0aHViL3dvcmtmbG93cy92ZXJpZnktZmluYWwtaW50ZWdyYXRlZC1taWdyYXRpb24ueW1sIiwKICAiYnJhbmNoIjogInJlZnMvaGVhZHMvbWFpbiIsCiAgInJvb3Rfc291cmNlX2FwcHJvdmFsIjogewogICAgImJ5dGVzIjogMTExMzksCiAgICAic2hhMjU2IjogIjQ5YmM5N2QyZmM3NjY0YzBhN2M3NDcwOGU5NjI2ZGFmZmU0Mzc2Y2VmOGI0MDAzMTljMjQ2YWQ0NDlmMDUyOWUiLAogICAgImdpdF9ibG9iIjogIjlhYmY1ZDkxNDcxZDViMzg2ZmQ4Njk1YjlkZmNmNjRkZmY4NDgyNDIiCiAgfSwKICAicm9vdF9pbnB1dF9hcHByb3ZhbCI6IHsKICAgICJieXRlcyI6IDMxOTEsCiAgICAic2hhMjU2IjogImNmMTYxODI0ZDdlYmIwYWVjNzcwNTRmOGVlZWQ1ZjMxZmMyM2M0MmI4ZDY4YTFjNWMxODY3ODc3YWIyMGEyNDAiLAogICAgImdpdF9ibG9iIjogImFhZjMzOWJmNmI2Y2ZhZjMxZmE2NDE5OWNlMGRkODY2ZGEzZmZlMTMiCiAgfSwKICAib3duZXJzaGlwX3JlY2VpcHQiOiB7CiAgICAiYnl0ZXMiOiA3NTAsCiAgICAic2hhMjU2IjogImJmNzc5YzFkNzAzNmQ4OWZjOGYzZThjMjUzNTgwZjRmMTEyNjk4NDZhMzY2MjNlMzYwYzE3M2U0ZTU5N2YxNzYiLAogICAgImdpdF9ibG9iIjogIjUwNDQzODI0MWY2ZGY4MjNhMTA3NDRhM2I3ZDFjNTZiNjM3MGYwY2QiCiAgfSwKICAib3duZXJzaGlwIjogewogICAgImFzc2VtYmx5IjogewogICAgICAidGFza19pZCI6ICJwMTk2LWZpbmFsLXBoeXNpY2FsLW1pZ3JhdGlvbi11bmlvbi1hc3NlbWJseS0yMDI2MTIyNSIsCiAgICAgICJvd25lciI6ICI4NzkiLAogICAgICAiZmVuY2UiOiA1NwogICAgfSwKICAgICJ0cmFuc3BvcnQiOiB7CiAgICAgICJ0YXNrX2lkIjogInAxOTYtZmluYWwtaW1tdXRhYmxlLWJhc2UtdHJhbnNwb3J0LWNsb3N1cmUtMjAyNjEyMjUiLAogICAgICAib3duZXIiOiAiODc5IiwKICAgICAgImZlbmNlIjogNTkKICAgIH0sCiAgICAib3JnYW5pemF0aW9uIjogewogICAgICAidGFza19pZCI6ICJwMTk2LXBoeXNpY2FsLXJlb3JnYW5pemF0aW9uLW1hdGhlbWF0aWNhbC1oaWVyYXJjaHktMjAyNjEyMjQiLAogICAgICAib3duZXIiOiAiODc5IiwKICAgICAgImZlbmNlIjogNjMKICAgIH0KICB9LAogICJjb250cm9sbGVyIjogewogICAgImNvbW1pdCI6ICI2MjIwMTI4Zjc3ZmNiNDBlZGJkNDBlNDMxOGJjZmJiZDQ2YzhlMDBiIiwKICAgICJ0cmVlIjogImYyZDdmNGI4MGYzYTRlYzk4ZThmZDExMjdjNDZmYzdiYjk4Y2ZiMWQiCiAgfSwKICAibWFpbl9iZWZvcmUiOiB7CiAgICAiY29tbWl0IjogIjJlNjkwNzA3MjQwZmJmZjc1NmQzMzgwNjAwYjM0OWRiNDQ2ZjlhOTEiLAogICAgInRyZWUiOiAiM2Y3NDhjMGIwYWVkYjQ2OTJmZDU2NDE5Y2YyZjNiYmExODMxMjM0MCIKICB9LAogICJwcm92aWRlciI6IHsKICAgICJhY3RvciI6ICJzb2RpdW0tcWVkIiwKICAgICJhY3Rvcl9pZCI6ICIxMjg1MTgxNTciLAogICAgInJlcG9zaXRvcnlfaWQiOiAiMTQxNzQwNzQwMCIsCiAgICAib3duZXJfaWQiOiAiMTczMjcxMTM0IgogIH0sCiAgIm5vdF9iZWZvcmVfdXRjIjogIjIwMjYtMTItMzFUMDE6NTg6MjAuMDAwWiIsCiAgImV4ZWN1dGlvbl9leHBpcmVzX2F0X3V0YyI6ICIyMDI2LTEyLTMxVDA4OjU4OjIwLjAwMFoiLAogICJsZWFzZV9yZWNlaXB0c19hcmVfc2VwYXJhdGUiOiB0cnVlLAogICJkdXJhYmxlX3Byb2dyZXNzX3RyYW5zcG9ydCI6IHsKICAgICJzY2hlbWEiOiAicDE5Ni5kdXJhYmxlLXN0cm9uZy1idWlsZC1wcm9ncmVzcy5wcm9kdWNlci1ncmFudC52MSIsCiAgICAic3RhdHVzIjogIlJPT1RfQVVUSE9SSVpFRF9EVVJBQkxFX0ZSRVNIX0JVSUxEX1BSRVNFUlZBVElPTiIsCiAgICAiaGVscGVyIjogewogICAgICAiYnl0ZXMiOiA1NTMwNCwKICAgICAgInNoYTI1NiI6ICJjZjRkODUzZGUxM2IwNDY4NzI4MTFlYzgxOWFjYmFkMzdiOGI2MWE1YjFlMzZhNzg2MmM3MDgwMTkzYWExNDIzIiwKICAgICAgImdpdF9ibG9iIjogImM5NGZjOGUyMTdkZTYwMzFiNTk2OTE2ZmJlMjEyNTY2NzI0MDE4YmYiCiAgICB9LAogICAgInRlc3RzIjogewogICAgICAiYnl0ZXMiOiAyMzE5MywKICAgICAgInNoYTI1NiI6ICI4NmJlZmFjNDBiNmI1OTU5MzIzMzJjMzRiNmVlYmIwNzE4YTRjZWM4YjhiYjA3ZjM2OGU4ZDAxZWJmZjJkNzA5IiwKICAgICAgImdpdF9ibG9iIjogIjJlNjVmNzk1YjhiNGZhOTFlMmE1ZjUzMjFkOGQxYWViZmY0Mjk2ZjkiCiAgICB9LAogICAgInNvdXJjZV9hZG9wdGlvbiI6IHsKICAgICAgImJ5dGVzIjogMTExMzksCiAgICAgICJzaGEyNTYiOiAiNDliYzk3ZDJmYzc2NjRjMGE3Yzc0NzA4ZTk2MjZkYWZmZTQzNzZjZWY4YjQwMDMxOWMyNDZhZDQ0OWYwNTI5ZSIsCiAgICAgICJnaXRfYmxvYiI6ICI5YWJmNWQ5MTQ3MWQ1YjM4NmZkODY5NWI5ZGZjZjY0ZGZmODQ4MjQyIgogICAgfSwKICAgICJsaW1pdHMiOiB7CiAgICAgICJwYXJ0X2J5dGVzIjogODM4ODYwOCwKICAgICAgIm1heF9wYXJ0cyI6IDI1NiwKICAgICAgImNvbXByZXNzZWRfYnl0ZXMiOiAyMTQ3NDgzNjQ4LAogICAgICAibWFuaWZlc3RfYnl0ZXMiOiAzMzU1NDQzMiwKICAgICAgImluZGV4X2J5dGVzIjogMjA5NzE1MiwKICAgICAgImNhY2hlX2ZpbGVfYnl0ZXMiOiAyMTQ3NDgzNjQ4LAogICAgICAiY2FjaGVfdG90YWxfYnl0ZXMiOiA2ODcxOTQ3NjczNiwKICAgICAgImFubmV4X3RvdGFsX2J5dGVzIjogMjY4NDM1NDU2LAogICAgICAiY2FjaGVfZmlsZXMiOiA2NTUzNiwKICAgICAgImVudHJpZXMiOiA2NTY2NCwKICAgICAgIndhbGxfc2Vjb25kcyI6IDMzMCwKICAgICAgInByZXBhcmF0aW9uX3NlY29uZHMiOiAxMjAwLAogICAgICAiYWRkcmVzc19zcGFjZV9ieXRlcyI6IDQyOTQ5NjcyOTYsCiAgICAgICJjcHVfc2Vjb25kcyI6IDMyMCwKICAgICAgImZpbGVfZGVzY3JpcHRvcnMiOiA5NgogICAgfSwKICAgICJhcnRpZmFjdF9uYW1lX3ByZWZpeCI6ICJwMTk2LXN0cm9uZy1idWlsZC1wcm9ncmVzcy0iLAogICAgIm5hdGl2ZV9jb250cm9sc191bmNoYW5nZWQiOiB0cnVlLAogICAgImNhY2hlX2ZhbGxiYWNrX2FsbG93ZWQiOiBmYWxzZSwKICAgICJuYXRpdmVfaW5wdXRfYWRtaXNzaW9uIjogIlNFUEFSQVRFX1RZUEVEX0NPTlNVTUVSX1JFUVVJUkVEIiwKICAgICJuYXRpdmVfYWNjZXB0YW5jZSI6IGZhbHNlCiAgfQp9Cg=='
+        run: |
+          "$P196_PYTHON" -I -B - <<'PY'
+          import base64, hashlib, json, os, stat, subprocess
+          from pathlib import Path, PurePosixPath
+          root = Path(os.environ['P196_CONTROL'])
+          control_checkout = Path(os.environ['GITHUB_WORKSPACE']) / '.migration-control'
+          for suffix, expected in (('^{commit}', os.environ['P196_CONTROL_COMMIT']),
+                                   ('^{tree}', os.environ['P196_CONTROL_TREE'])):
+              actual = subprocess.run(
+                  ['git', '--no-replace-objects', '-C', str(control_checkout), 'rev-parse', 'HEAD' + suffix],
+                  check=True, timeout=30, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout.decode('ascii').strip()
+              if actual != expected:
+                  raise SystemExit('Detached immutable control identity differs')
+          path = Path(os.environ['P196_BINDING'])
+          if path.is_symlink() or not path.is_file() or path.stat().st_size > 16 * 1024 * 1024:
+              raise SystemExit('Binding is not a complete bounded regular file')
+          raw = path.read_bytes()
+          if hashlib.sha256(raw).hexdigest() != os.environ['P196_FINAL_BINDING_SHA256']:
+              raise SystemExit('Binding differs from workflow pin')
+          def pairs(items):
+              value = {}
+              for key, item in items:
+                  if key in value:
+                      raise ValueError('Duplicate JSON key')
+                  value[key] = item
+              return value
+          def parse(data):
+              return json.loads(data, object_pairs_hook=pairs,
+                                parse_constant=lambda _x: (_ for _ in ()).throw(ValueError('Nonfinite JSON')))
+          wire = parse(raw)
+          expected_names = {
+              'final_full_gate.py', 'report_validation.py', 'prepare_runtime.py', 'run_phase.py',
+              'vendor/check_composed_evidence.py', 'vendor/registry_fragments.py', 'workflow.yml.in',
+              'compiler_policy_transition.py', 'test_compiler_policy_transition.py',
+              'literal_audit_validation.py', 'compilation_progress.py', 'cache_metadata_preflight.py',
+              'binding_codec.py', 'native_domain.json', 'test_current_full.py'}
+          controls = wire.get('binding_metadata', {}).get('control_files')
+          if type(controls) is not dict or set(controls) != expected_names:
+              raise SystemExit('Incomplete selected control-file domain')
+          for name, expected in controls.items():
+              relative = PurePosixPath(name)
+              if relative.is_absolute() or '..' in relative.parts or relative.as_posix() != name:
+                  raise SystemExit('Unsafe controller path')
+              path = root / name
+              if path.is_symlink() or not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
+                  raise SystemExit('Controller source is not bounded and regular')
+              if any(parent.is_symlink() for parent in path.parents):
+                  raise SystemExit('Controller traverses a symlink')
+              body = path.read_bytes()
+              if {'sha256': hashlib.sha256(body).hexdigest(), 'bytes': len(body)} != expected:
+                  raise SystemExit('Controller bytes differ: ' + name)
+              if name.endswith('.py'):
+                  compile(body, str(path), 'exec', dont_inherit=True)
+          if list(root.rglob('*.pyc')) or list(root.rglob('__pycache__')):
+              raise SystemExit('Unexpected controller bytecode')
+          fragments = [os.environ['P196_AUTH_%02d' % i] for i in range(1)]
+          if not 0 < len(fragments) <= 9 or any(not part or len(part) > 10000 for part in fragments):
+              raise SystemExit('Root authorization fragment bounds differ')
+          encoded = ''.join(fragments)
+          authorization = base64.b64decode(encoded, validate=True)
+          if (not 0 < len(authorization) <= 65536
+                  or base64.b64encode(authorization).decode('ascii') != encoded
+                  or hashlib.sha256(authorization).hexdigest() != os.environ['P196_COMPILER_POLICY_AUTHORIZATION_SHA256']):
+              raise SystemExit('Genuine Root authorization differs')
+          parse(authorization)
+          with (root / 'compiler-policy-authorization.json').open('xb') as stream:
+              stream.write(authorization)
+              stream.flush()
+              os.fsync(stream.fileno())
+          PY
+          "$P196_PYTHON" -I -B "$P196_CONTROL/compiler_policy_transition.py" authorize --binding "$P196_BINDING"
+      - name: Run finite synthetic compiler-policy boundary tests
+        id: policy_tests
+        timeout-minutes: 2
+        run: |
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 45 compiler-policy-tests-phase -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/test_compiler_policy_transition.py" --evidence "$P196_EVIDENCE"
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 45 current-full-tests-phase -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/test_current_full.py" --evidence "$P196_EVIDENCE"
+      - name: Authenticate durable transport and run owned boundary cases
+        id: durable_tests
+        timeout-minutes: 2
+        run: |
+          "$P196_PYTHON" -I -B - <<'PY'
+          import hashlib, json, os, stat
+          from pathlib import Path
+          root = Path(os.environ['P196_CONTROL'])
+          def read(path, maximum):
+              if any(p.is_symlink() or not p.is_dir() for p in path.parents):
+                  raise SystemExit('Nonregular transport parent')
+              before = path.lstat()
+              if not stat.S_ISREG(before.st_mode) or not 0 <= before.st_size <= maximum:
+                  raise SystemExit('Unbounded transport source')
+              raw = path.read_bytes()
+              after = path.lstat()
+              if len(raw) != before.st_size or (before.st_dev, before.st_ino, before.st_mode, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_dev, after.st_ino, after.st_mode, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+                  raise SystemExit('Changed transport source')
+              return raw
+          def identity(raw):
+              return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+                      'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()}
+          def pairs(items):
+              out = {}
+              for key, value in items:
+                  if key in out:
+                      raise SystemExit('Duplicate Root grant key')
+                  out[key] = value
+              return out
+          raw = read(root / 'compiler-policy-authorization.json', 65536)
+          if hashlib.sha256(raw).hexdigest() != os.environ['P196_COMPILER_POLICY_AUTHORIZATION_SHA256']:
+              raise SystemExit('Current genuine Root authority differs')
+          auth = json.loads(raw, object_pairs_hook=pairs)
+          grant = auth.get('durable_progress_transport', {})
+          if grant.get('schema') != 'p196.durable-strong-build-progress.producer-grant.v1' or grant.get('source_adoption') != auth.get('root_source_approval'):
+              raise SystemExit('Current durable source adoption missing')
+          for name, field in (('durable_build_progress.py', 'helper'), ('test_durable_build_progress.py', 'tests')):
+              body = read(root / name, 262144)
+              if identity(body) != grant.get(field):
+                  raise SystemExit('Current transport source differs: ' + name)
+              compile(body, name, 'exec', dont_inherit=True)
+          PY
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 100 durable-progress-tests-phase -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/test_durable_build_progress.py" --evidence "$P196_EVIDENCE"
+      - name: Check out the exact final integrated candidate
+        id: candidate_checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 3
+        with:
+          ref: ${{ env.P196_CANDIDATE_COMMIT }}
+          path: repository
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate complete source and an empty fresh project cache
+        id: cache_guard
+        working-directory: repository
+        timeout-minutes: 4
+        run: |
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 210 cache-preflight -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/final_full_gate.py" cache-check \
+              --root "$GITHUB_WORKSPACE/repository" --binding "$P196_BINDING" --evidence "$P196_EVIDENCE"
+      - name: Install elan for the job-local pinned toolchain
+        id: elan_install
+        working-directory: repository
+        timeout-minutes: 2
+        run: |
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 90 elan-install -- \
+            bash --noprofile --norc -e -o pipefail -c '
+              curl --fail --silent --show-error --location --connect-timeout 30 --max-time 60 \
+                https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | bash -s -- -y --default-toolchain none
+              printf "%s\n" "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+            '
+      - name: Prepare official compiler and bounded kernel checker
+        id: runtime_prepare
+        working-directory: repository
+        timeout-minutes: 10
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH LEAN4CHECKER
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 540 runtime-setup -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/prepare_runtime.py" \
+              --repo "$GITHUB_WORKSPACE/repository" --evidence-dir "$P196_EVIDENCE/runtime" --github-env "$GITHUB_ENV" --binding "$P196_BINDING"
+      - name: Recheck exact source and runtime before the full phase
+        id: source_before
+        working-directory: repository
+        timeout-minutes: 4
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 210 source-before-phase -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/final_full_gate.py" before \
+              --root "$GITHUB_WORKSPACE/repository" --binding "$P196_BINDING" --evidence "$P196_EVIDENCE"
+      - name: Reserve the bounded durable preservation window
+        id: durable_preflight
+        working-directory: repository
+        timeout-minutes: 1
+        run: |
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 45 durable-progress-preflight-phase -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/durable_build_progress.py" preflight \
+              --package "$P196_CONTROL" --root "$GITHUB_WORKSPACE/repository" \
+              --binding "$P196_BINDING" --evidence "$P196_EVIDENCE"
+      - name: Run the actual complete final verifier
+        id: canonical_gate
+        working-directory: repository
+        timeout-minutes: 310
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          ulimit -v 8388608
+          ulimit -s 65536
+          ulimit -t 1200
+          # Read-only diagnostic sampling; the verifier command and exit status remain authoritative.
+          "$P196_PYTHON" -I -B - "$P196_EVIDENCE" "$GITHUB_WORKSPACE/repository" "$P196_PYTHON" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$P196_CANDIDATE_COMMIT" "$P196_CANDIDATE_TREE" <<'P196_OBSERVE_PY' &
+          import datetime as dt
+          import hashlib
+          import json
+          import os
+          from pathlib import Path, PurePosixPath
+          import re
+          import signal
+          import stat
+          import sys
+          import time
+          
+          # Diagnostics only: never a completed-module census or native acceptance.
+          INTERVAL = 15.0
+          LIFETIME = 18540.0
+          MAX_FILE = 5 << 20
+          MAX_LINE = 3500
+          MAX_PROCESSES = 64
+          MAX_TASKS = 64
+          MAX_PROC_READ = 32768
+          PREFIX = b"P196_NATIVE_PROCESS_OBSERVATION_V1 "
+          END_PREFIX = b"P196_NATIVE_PROCESS_OBSERVATIONS_END_V1 "
+          stop_reason = None
+          
+          def hard_stop(_signal, _frame):
+              os._exit(124)
+          
+          def request_stop(signum, _frame):
+              global stop_reason
+              stop_reason = stop_reason or ("signal-" + str(signum))
+              signal.signal(signal.SIGALRM, hard_stop)
+              signal.setitimer(signal.ITIMER_REAL, 5.0)
+          
+          for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGALRM):
+              signal.signal(sig, request_stop)
+          signal.setitimer(signal.ITIMER_REAL, LIFETIME)
+          
+          def require(condition):
+              if not condition:
+                  raise ValueError("Diagnostic context mismatch")
+          
+          def bounded_read(path, limit):
+              fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+              try:
+                  data = bytearray()
+                  while len(data) <= limit:
+                      block = os.read(fd, min(65536, limit + 1 - len(data)))
+                      if not block:
+                          break
+                      data.extend(block)
+                  require(len(data) <= limit)
+                  return bytes(data)
+              finally:
+                  os.close(fd)
+          
+          def proc_stat(pid):
+              directory = Path("/proc") / str(pid)
+              require(directory.stat().st_uid == os.getuid())
+              raw = bounded_read(directory / "stat", 4096).decode("ascii", "strict")
+              require(raw.split(" ", 1)[0] == str(pid))
+              fields = raw.rsplit(") ", 1)[1].split()
+              require(len(fields) >= 22)
+              return {
+                  "pid": pid, "state": fields[0], "ppid": int(fields[1]),
+                  "pgrp": int(fields[2]), "session": int(fields[3]),
+                  "user_ticks": str(int(fields[11])), "system_ticks": str(int(fields[12])),
+                  "threads": int(fields[17]), "start_ticks": str(int(fields[19])),
+                  "virtual_bytes": str(int(fields[20])), "rss_pages": str(int(fields[21])),
+              }
+          
+          def identity(value):
+              return value["pid"], value["start_ticks"]
+          
+          def command(pid):
+              raw = bounded_read(Path("/proc") / str(pid) / "cmdline", MAX_PROC_READ)
+              require(not raw or raw.endswith(b"\0"))
+              return [item.decode("utf-8", "strict") for item in raw.rstrip(b"\0").split(b"\0")] if raw else []
+          
+          def executable_class(pid):
+              name = Path(os.readlink(Path("/proc") / str(pid) / "exe")).name
+              if name == "lake":
+                  return "lake"
+              if name in ("lean", "lean.p196-native-v419"):
+                  return "lean"
+              if name == "lean4checker":
+                  return "lean4checker"
+              if name == "timeout":
+                  return "timeout"
+              if re.fullmatch(r"python(?:[0-9]+(?:\.[0-9]+)*)?", name):
+                  return "python"
+              return "other-descendant"
+          
+          def child_pids(pid):
+              result, limited = set(), False
+              task_path = Path("/proc") / str(pid) / "task"
+              tasks = []
+              with os.scandir(task_path) as entries:
+                  for entry in entries:
+                      if entry.name.isdigit():
+                          if len(tasks) == MAX_TASKS:
+                              limited = True
+                              break
+                          tasks.append(int(entry.name))
+              for task in sorted(tasks):
+                  if stop_reason:
+                      break
+                  raw = bounded_read(task_path / str(task) / "children", MAX_PROC_READ)
+                  for word in raw.split():
+                      require(word.isdigit())
+                      child = int(word)
+                      require(1 < child <= 2147483647)
+                      if len(result) == MAX_PROCESSES and child not in result:
+                          limited = True
+                          break
+                      result.add(child)
+              return sorted(result), limited
+          
+          evidence_arg, root_arg, python, control, run_id, attempt, candidate, tree = sys.argv[1:]
+          require(all(re.fullmatch(r"[0-9a-f]{40}", value) for value in (control, candidate, tree)))
+          require(all(re.fullmatch(r"[1-9][0-9]*", value) for value in (run_id, attempt)))
+          require(all(len(value) <= 1024 for value in (evidence_arg, root_arg, python)))
+          evidence, root = Path(evidence_arg), Path(root_arg)
+          require(evidence.is_absolute() and root.is_absolute())
+          require(evidence.resolve(strict=True) == evidence and root.resolve(strict=True) == root)
+          require(evidence.is_dir() and root.is_dir() and not evidence.is_relative_to(root))
+          phase_path = evidence / "canonical-verification.json"
+          output_path = evidence / "native-process-observations.jsonl"
+          expected_argv = [python, "-B", "tools/verify.py", "--report-json", str(evidence / "final-verification.json")]
+          expected_run = {
+              "GITHUB_REPOSITORY": "taco-jpg/p196-algorithm",
+              "GITHUB_SHA": control, "GITHUB_RUN_ID": run_id, "GITHUB_RUN_ATTEMPT": attempt,
+              "GITHUB_JOB": "native", "GITHUB_EVENT_NAME": "push",
+              "GITHUB_WORKFLOW": "Verify final integrated migration",
+              "P196_CANDIDATE_COMMIT": candidate, "P196_CANDIDATE_TREE": tree,
+              "P196_CONTROL_COMMIT": os.environ["P196_CONTROL_COMMIT"],
+              "P196_CONTROL_TREE": os.environ["P196_CONTROL_TREE"],
+              "P196_MAIN_BEFORE_COMMIT": os.environ["P196_MAIN_BEFORE_COMMIT"],
+              "P196_MAIN_BEFORE_TREE": os.environ["P196_MAIN_BEFORE_TREE"],
+          }
+          context = {"event_commit": control, "run_id": run_id, "attempt": attempt,
+                     "control_commit": os.environ["P196_CONTROL_COMMIT"],
+                     "control_tree": os.environ["P196_CONTROL_TREE"],
+                     "main_before_commit": os.environ["P196_MAIN_BEFORE_COMMIT"],
+                     "main_before_tree": os.environ["P196_MAIN_BEFORE_TREE"],
+                     "candidate_commit": candidate, "candidate_tree": tree}
+          started = time.monotonic()
+          file_fd = os.open(output_path, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+          forward_fd = None
+          try:
+              if stat.S_ISFIFO(os.fstat(1).st_mode) or stat.S_ISCHR(os.fstat(1).st_mode):
+                  forward_fd = os.open("/proc/self/fd/1", os.O_WRONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+          except OSError:
+              pass
+          records, byte_count, forwarded_records = 0, 0, 0
+          stream_hash = hashlib.sha256()
+          forward_complete = forward_fd is not None
+          capacity_reached = False
+          
+          def forward(body, prefix=PREFIX, terminal=False):
+              global forward_complete, forwarded_records
+              if forward_fd is None or (not forward_complete and not terminal):
+                  return
+              try:
+                  sent = os.write(forward_fd, prefix + body)
+                  if sent != len(prefix) + len(body):
+                      forward_complete = False
+                  elif not terminal:
+                      forwarded_records += 1
+              except OSError:
+                  forward_complete = False
+          
+          def record(kind, **fields):
+              global records, byte_count, capacity_reached
+              value = {
+                  "schema": "p196.native-process-observation.v1", "sequence": records,
+                  "kind": kind, "observed_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+                  "elapsed_seconds": round(time.monotonic() - started, 6),
+                  "native_acceptance": False, **fields,
+              }
+              body = (json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n").encode()
+              while len(body) > MAX_LINE and value.get("processes"):
+                  value["processes"].pop()
+                  value["record_limit_reached"] = True
+                  body = (json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n").encode()
+              require(len(body) <= MAX_LINE)
+              reserve = 8192 if kind != "observer-stopped" else 0
+              if byte_count + len(body) + reserve > MAX_FILE:
+                  capacity_reached = True
+                  return
+              view = memoryview(body)
+              while view:
+                  amount = os.write(file_fd, view)
+                  require(amount > 0)
+                  view = view[amount:]
+              stream_hash.update(body)
+              byte_count += len(body)
+              records += 1
+              forward(body)
+          
+          def allowed_arguments(argv, kind):
+              if kind not in ("lake", "lean", "lean4checker", "timeout"):
+                  return []
+              result = []
+              lean_root = str(root / "lean") + "/"
+              for token in argv[1:]:
+                  if len(token) > 512:
+                      continue
+                  if re.fullmatch(r"P196(?:\.[A-Za-z_][A-Za-z0-9_']*)+", token):
+                      value = {"module": token}
+                  else:
+                      name = token[len(lean_root):] if token.startswith(lean_root) else token
+                      path = PurePosixPath(name)
+                      if (path.is_absolute() or ".." in path.parts or path.as_posix() != name
+                              or not re.fullmatch(r"P196/(?:[A-Za-z_][A-Za-z0-9_']*/)*[A-Za-z_][A-Za-z0-9_']*\.lean", name)):
+                          continue
+                      value = {"source_argument": name}
+                  if value not in result:
+                      result.append(value)
+                  if len(result) == 8:
+                      break
+              return result
+          
+          def read_phase():
+              raw = bounded_read(phase_path, 1 << 20)
+              def pairs(items):
+                  out = {}
+                  for key, value in items:
+                      require(key not in out)
+                      out[key] = value
+                  return out
+              phase = json.loads(raw, object_pairs_hook=pairs,
+                                 parse_constant=lambda _value: (_ for _ in ()).throw(ValueError()))
+              require(type(phase) is dict and type(phase.get("schema_version")) is int and phase["schema_version"] == 1)
+              require(phase.get("phase") == "canonical-verification" and phase.get("argv_exact") is True)
+              require(phase.get("argv") == expected_argv and phase.get("cwd") == str(root))
+              require(phase.get("run") == expected_run)
+              source = phase.get("source", {})
+              if source.get("status") == "pending":
+                  return None
+              require(source.get("status") == "git-head-identity" and source.get("commit") == candidate and source.get("tree") == tree)
+              require(type(phase.get("timeout_seconds")) in (int, float) and phase["timeout_seconds"] == 18480)
+              return phase
+          
+          def snapshot(bound):
+              pending, observations = [(bound["pid"], None)], []
+              seen, limited = set(), False
+              while pending and len(seen) < MAX_PROCESSES and not stop_reason:
+                  pid, parent = pending.pop(0)
+                  if pid in seen:
+                      continue
+                  seen.add(pid)
+                  try:
+                      before = proc_stat(pid)
+                      if parent is None:
+                          require(identity(before) == identity(bound) and before["session"] == bound["pid"])
+                      else:
+                          actual_parent = proc_stat(parent["pid"])
+                          require(identity(actual_parent) == identity(parent) and before["ppid"] == parent["pid"])
+                      argv = command(pid)
+                      kind = executable_class(pid)
+                      if parent is None:
+                          require(argv == expected_argv)
+                          kind = "verifier"
+                      children, task_limited = child_pids(pid)
+                      after = proc_stat(pid)
+                      require(identity(after) == identity(before) and after["ppid"] == before["ppid"])
+                      operation = None
+                      if kind == "lake" and argv[1:] == ["env", "lean", "--version"]:
+                          operation = "lean-version-query"
+                      elif kind == "lake" and argv[1:2] == ["build"]:
+                          operation = "lake-build"
+                      elif kind == "lean" and "--version" in argv[1:]:
+                          operation = "lean-version-query"
+                      observations.append({**after, "executable_class": kind, "operation": operation,
+                                           "allowed_module_arguments": allowed_arguments(argv, kind)})
+                      limited |= task_limited
+                      for child in children:
+                          if child not in seen:
+                              pending.append((child, after))
+                  except (OSError, ValueError, IndexError, UnicodeError) as error:
+                      observations.append({"pid": pid, "status": "unavailable-or-changed",
+                                           "error_type": type(error).__name__,
+                                           "errno": getattr(error, "errno", None)})
+              return observations, limited or bool(pending)
+          
+          bound, phase_status, last_wait_status = None, None, None
+          outcome = "stopped-without-acceptance"
+          try:
+              record("observer-started", context=context, interval_seconds=INTERVAL,
+                     maximum_seconds=LIFETIME, maximum_file_bytes=MAX_FILE,
+                     maximum_processes_per_sample=MAX_PROCESSES,
+                     scope="Observed phase descendants only; process or sample counts do not establish completed modules.")
+              next_sample = started
+              while not stop_reason and time.monotonic() - started < LIFETIME:
+                  moment = time.monotonic()
+                  if moment < next_sample:
+                      time.sleep(min(1.0, next_sample - moment))
+                      continue
+                  next_sample = moment + INTERVAL
+                  try:
+                      phase = read_phase()
+                      if phase is None or "pid" not in phase:
+                          if last_wait_status != "waiting-for-phase-pid":
+                              record("waiting-for-phase-pid")
+                              last_wait_status = "waiting-for-phase-pid"
+                          continue
+                      phase_status = phase.get("status")
+                      if phase_status != "running":
+                          record("phase-terminal-observed", phase_status=phase_status,
+                                 returncode=phase.get("returncode"))
+                          outcome = "phase-terminal-observed-not-accepted"
+                          break
+                      require(phase.get("returncode") is None)
+                      pid = phase["pid"]
+                      require(type(pid) is int and 1 < pid <= 2147483647)
+                      if bound is None:
+                          first = proc_stat(pid)
+                          require(first["session"] == pid and command(pid) == expected_argv)
+                          second = proc_stat(pid)
+                          require(identity(first) == identity(second))
+                          bound = second
+                          record("phase-pid-bound", process_identity=identity(bound), context=context)
+                      require(pid == bound["pid"])
+                      processes, limited = snapshot(bound)
+                      if not capacity_reached:
+                          record("process-sample", phase_pid=pid, phase_start_ticks=bound["start_ticks"],
+                                 processes=processes, traversal_limit_reached=limited)
+                  except FileNotFoundError:
+                      if bound is not None:
+                          record("bound-phase-process-unavailable")
+                          outcome = "bound-phase-process-unavailable"
+                          break
+                      if last_wait_status != "phase-receipt-not-created":
+                          record("phase-receipt-not-created")
+                          last_wait_status = "phase-receipt-not-created"
+                  except (OSError, ValueError, IndexError, KeyError, TypeError, UnicodeError) as error:
+                      record("observation-unavailable", error_type=type(error).__name__,
+                             errno=getattr(error, "errno", None))
+                      outcome = "observation-incomplete"
+              if not stop_reason and outcome == "stopped-without-acceptance":
+                  outcome = "observation-deadline"
+          except Exception as error:
+              outcome = "observer-failed-" + type(error).__name__
+          finally:
+              signal.signal(signal.SIGALRM, hard_stop)
+              signal.setitimer(signal.ITIMER_REAL, 5.0)
+              try:
+                  record("observer-stopped", outcome=outcome, stop_reason=stop_reason,
+                         phase_status=phase_status, capacity_reached=capacity_reached,
+                         stdout_records_complete_before_footer=forward_complete)
+                  os.fsync(file_fd)
+                  observed = os.fstat(file_fd)
+                  require(observed.st_size == byte_count)
+                  os.lseek(file_fd, 0, os.SEEK_SET)
+                  sha, git = hashlib.sha256(), hashlib.sha1(b"blob " + str(byte_count).encode() + b"\0")
+                  count = 0
+                  while True:
+                      block = os.read(file_fd, 65536)
+                      if not block:
+                          break
+                      count += len(block)
+                      require(count <= MAX_FILE)
+                      sha.update(block)
+                      git.update(block)
+                  require(count == byte_count and sha.hexdigest() == stream_hash.hexdigest())
+                  ending = {"schema": "p196.native-process-observations-end.v1", **context,
+                            "path": output_path.name, "bytes": count, "sha256": sha.hexdigest(),
+                            "git_blob": git.hexdigest(), "records": records,
+                            "stdout_records_complete": forward_complete and forwarded_records == records,
+                            "outcome": outcome, "capacity_reached": capacity_reached,
+                            "native_acceptance": False}
+                  forward((json.dumps(ending, sort_keys=True, separators=(",", ":")) + "\n").encode(),
+                          END_PREFIX, terminal=True)
+              except Exception:
+                  pass
+              finally:
+                  os.close(file_fd)
+                  if forward_fd is not None:
+                      os.close(forward_fd)
+                  signal.setitimer(signal.ITIMER_REAL, 0.0)
+          P196_OBSERVE_PY
+          p196_observer_pid=$!
+          p196_stop_observer() {
+            p196_native_status=$?
+            trap - EXIT
+            for p196_owned_pid in $(jobs -pr); do
+              if [[ "$p196_owned_pid" == "$p196_observer_pid" ]]; then
+                kill -TERM "$p196_observer_pid" 2>/dev/null || true
+              fi
+            done
+            wait "$p196_observer_pid" 2>/dev/null || true
+            exit "$p196_native_status"
+          }
+          trap p196_stop_observer EXIT
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 18480 canonical-verification -- \
+            "$P196_PYTHON" -B tools/verify.py --report-json "$P196_EVIDENCE/final-verification.json"
+      - name: Check all five complete literal type and axiom audits freshly
+        id: one_low_literal_audit
+        working-directory: repository/lean
+        timeout-minutes: 5
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 fresh-incoming-full-type-audit -- \
+            lake env lean "$GITHUB_WORKSPACE/repository/reproduction/digit-carry/carry-profiles/mirrored-seventeen-nine-incoming/ImportedAudit.lean"
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 fresh-twelve-full-type-audit -- \
+            lake env lean -s65536 -DElab.async=false -DwarningAsError=true -DautoImplicit=false "$GITHUB_WORKSPACE/repository/reproduction/orbit196/nongrowth-windows/outer-eleven/eight-seventeen/twelve-support/ImportedAudit.lean"
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 fresh-fourteen-full-type-audit -- \
+            lake env lean -s65536 -DElab.async=false -DwarningAsError=true -DautoImplicit=false "$GITHUB_WORKSPACE/repository/reproduction/orbit196/nongrowth-windows/outer-eleven/eight-seventeen/fourteen-support/ImportedAudit.lean"
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 one-low-full-type-audit -- \
+            lake env lean "$GITHUB_WORKSPACE/repository/reproduction/digit-carry/carry-profiles/one-low-two-back-boundary/ImportedAudit.lean"
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 full22-full-type-audit -- \
+            lake env lean -DwarningAsError=true -DElab.async=false "$GITHUB_WORKSPACE/repository/reproduction/orbit196/nongrowth-windows/older-high/four-nongrowing-nine-ten-eleven-profiles/FullTypeAudit.lean"
+      - name: Bind original full report to unchanged final source
+        id: final_binding
+        working-directory: repository
+        timeout-minutes: 5
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 final-report-binding -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/final_full_gate.py" after \
+              --root "$GITHUB_WORKSPACE/repository" --binding "$P196_BINDING" --evidence "$P196_EVIDENCE"
+      - name: Guard progress preservation after success or failure
+        id: cache_save_guard
+        if: ${{ always() && steps.source_before.outcome == 'success' }}
+        working-directory: repository
+        timeout-minutes: 4
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH KERNEL_REPLAY_BUDGET_MIN
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 210 cache-save-phase -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/final_full_gate.py" cache-save \
+              --root "$GITHUB_WORKSPACE/repository" --binding "$P196_BINDING" --evidence "$P196_EVIDENCE"
+      - name: Capture complete authenticated build progress
+        id: durable_snapshot
+        if: ${{ always() && steps.cache_save_guard.outcome == 'success' && steps.durable_preflight.outcome == 'success' }}
+        working-directory: repository
+        timeout-minutes: 6
+        run: |
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 345 durable-progress-capture-phase -- \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/durable_build_progress.py" pack \
+              --package "$P196_CONTROL" --root "$GITHUB_WORKSPACE/repository" \
+              --binding "$P196_BINDING" --evidence "$P196_EVIDENCE" \
+              --output "$RUNNER_TEMP/p196-strong-build-progress"
+      - name: Preserve immutable complete build snapshot
+        id: durable_upload
+        if: ${{ always() && steps.durable_snapshot.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 4
+        with:
+          name: p196-strong-build-progress-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-strong-build-progress/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: false
+          retention-days: 30
+      - name: Preserve actual step outcomes
+        id: outcomes
+        if: always()
+        timeout-minutes: 1
+        env:
+          P196_EVIDENCE: ${{ runner.temp }}/final-integrated-migration
+          P196_STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          directory = Path(os.environ['P196_EVIDENCE'])
+          directory.mkdir(parents=True, exist_ok=True)
+          value = {key: os.environ[key] for key in ('GITHUB_SHA', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT',
+              'P196_CANDIDATE_COMMIT', 'P196_CANDIDATE_TREE', 'P196_FINAL_BINDING_SHA256')}
+          value.update(schema_version=1, steps=json.loads(os.environ['P196_STEP_RESULTS']), main_updated=False,
+                       native_verification='See original full report and final-full-gate.json')
+          with (directory / 'job-outcomes.json').open('x') as stream:
+              json.dump(value, stream, indent=2, sort_keys=True)
+              stream.write('\n')
+              stream.flush()
+              os.fsync(stream.fileno())
+          PY
+      - name: Preserve original report, receipts and raw logs
+        id: evidence_upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 3
+        with:
+          name: final-integrated-migration-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/final-integrated-migration/
+          if-no-files-found: error
+          retention-days: 30

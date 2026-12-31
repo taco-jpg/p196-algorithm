@@ -1,0 +1,3 @@
+import P196.Actual196SourceNineE8ReversePairCoupling
+#check @Actual196SourceNineE8ReversePairCoupling.source_nine_later_eighth_reverse_pair
+#print axioms Actual196SourceNineE8ReversePairCoupling.source_nine_later_eighth_reverse_pair
