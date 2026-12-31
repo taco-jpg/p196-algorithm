@@ -1,0 +1,349 @@
+import P196.Direct196Nongrowth.TwoEntryReversedHNineTransport
+
+/-!
+Only the H6/P14 changed-H departure is resolved here.
+The next physical position is the SAME supplied low exit, with complete true cells.
+The H4 departure remains unchanged. No Actual wrapper or native claim.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryReversedHSixExit
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenSeventeenAncestorPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenOuterPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenSixShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenFifteenLongPhase
+open Direct196Nongrowth.TwoEntryTenSeventeenPhaseTransport
+open Direct196Nongrowth.TwoEntryTenSixDepartureTransition
+open Direct196Nongrowth.TwoEntryReversedHNineTransport
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem actual_ng_cell (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    Cell (a i) (nextColumns a L i) (carry a i) (carry a (L - i))
+      (carry a (i + 1)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr eq
+  exact ⟨ha.2.2.1 i hi, cb i (by omega), cb (L - i) (by omega),
+    cb (i + 1) (by omega), cb (L - (i + 1)) (by omega), tr.1, tr.2, eq⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+private theorem five_fourteen_growing_upper
+    (x previous h l outer qo qb qi : Nat)
+    (phase : (previous = 5 ∧ l = 0 ∧ outer = 0) ∨
+      (previous = 14 ∧ l = 1 ∧ outer = 1))
+    (qc : GCell x previous h l outer qo qb qi) : h ≤ 15 := by
+  rcases qc with ⟨xcap, lb, _ob, qob, qbb, _qib, lowQ, _backQ, eqQ⟩
+  have packed : previous + l = 5 + 10 * outer := by
+    rcases phase with five | fourteen <;> omega
+  have reduced : h + 10 * qo = x + 5 + qb := by omega
+  by_cases high : 10 ≤ x
+  · have qo1 : qo = 1 := by omega
+    omega
+  · omega
+
+private theorem zero_one_one_one_low
+    (h p g hl hb pl pb : Nat)
+    (hc : Cell h p 0 1 hl hb) (pc : Cell p g 1 1 pl pb)
+    (upper : h ≤ 15) :
+    g ≤ 4 ∧
+      ((h = 9 ∧ p = 9 ∧ g = 0 ∧ hl = 0 ∧ hb = 1 ∧ pl = 1 ∧ pb = 1) ∨
+       (h = 14 ∧ p = 9 ∧ g = 0 ∧ hl = 1 ∧ hb = 1 ∧ pl = 1 ∧ pb = 1) ∨
+       (h = 15 ∧ hl = 1 ∧ pl = 1 ∧ p = 10 + hb ∧ g = 1 + 2 * hb + pb)) := by
+  rcases hc with ⟨_hcap, _hlow, _hback, hlb, hbb, lowH, backH, eqH⟩
+  rcases pc with ⟨_pcap, _plow, _pback, plb, pbb, lowP, backP, eqP⟩
+  have hLower : 9 ≤ h := by omega
+  have pLower : 9 ≤ p := by omega
+  by_cases h9 : h = 9
+  · have hl0 : hl = 0 := by omega
+    have hb1 : hb = 1 := by omega
+    have p9 : p = 9 := by omega
+    have pl1 : pl = 1 := by omega
+    have pb1 : pb = 1 := by omega
+    exact ⟨by omega, Or.inl ⟨h9, p9, by omega, hl0, hb1, pl1, pb1⟩⟩
+  · have hl1 : hl = 1 := by omega
+    have h14 : 14 ≤ h := by omega
+    by_cases same : h = 14
+    · have hb1 : hb = 1 := by omega
+      have p9 : p = 9 := by omega
+      have pl1 : pl = 1 := by omega
+      have pb1 : pb = 1 := by omega
+      exact ⟨by omega, Or.inr (Or.inl ⟨same, p9, by omega, hl1, hb1, pl1, pb1⟩)⟩
+    · have h15 : h = 15 := by omega
+      have pValue : p = 10 + hb := by omega
+      have pl1 : pl = 1 := by omega
+      exact ⟨by omega, Or.inr (Or.inr ⟨h15, hl1, pl1, pValue, by omega⟩)⟩
+
+def H6FollowingPorts
+    (x previous h p g l outer qo qb qi hl hb pl pb : Nat) : Prop :=
+  ((previous = 5 ∧ l = 0 ∧ outer = 0) ∨
+    (previous = 14 ∧ l = 1 ∧ outer = 1)) ∧
+  ((x) ≤ 18 ∧ (l) ≤ 1 ∧ (outer) ≤ 1 ∧ (qo) ≤ 1 ∧ (qb) ≤ 1 ∧ (qi) ≤ 1 ∧
+  (qo) = ((x) + (l)) / 10 ∧ (qb) = ((x) + (qi)) / 10 ∧
+  (h) + 10 * ((qo) + (outer)) = (x) + (previous) + (l) + (qb)) ∧
+  ((h) ≤ 18 ∧ (0) ≤ 1 ∧ (1) ≤ 1 ∧ (hl) ≤ 1 ∧ (hb) ≤ 1 ∧
+  (hl) = ((h) + (0)) / 10 ∧ (1) = ((h) + (hb)) / 10 ∧
+  (p) + 10 * ((hl) + (1)) = 2 * (h) + (0) + (hb)) ∧
+  ((p) ≤ 18 ∧ (1) ≤ 1 ∧ (1) ≤ 1 ∧ (pl) ≤ 1 ∧ (pb) ≤ 1 ∧
+  (pl) = ((p) + (1)) / 10 ∧ (1) = ((p) + (pb)) / 10 ∧
+  (g) + 10 * ((pl) + (1)) = 2 * (p) + (1) + (pb)) ∧
+  g ≤ 4 ∧
+  ((h = 9 ∧ p = 9 ∧ g = 0 ∧ hl = 0 ∧ hb = 1 ∧ pl = 1 ∧ pb = 1 ∧
+      ((x = 4 ∧ qo = 0 ∧ qb = 0) ∨ (x = 13 ∧ qo = 1 ∧ qb = 1))) ∨
+    (h = 14 ∧ p = 9 ∧ g = 0 ∧ hl = 1 ∧ hb = 1 ∧ pl = 1 ∧ pb = 1 ∧
+      ((x = 9 ∧ previous = 5 ∧ l = 0 ∧ outer = 0 ∧ qo = 0 ∧ qb = 0 ∧ qi = 0) ∨
+        (x = 18 ∧ qo = 1 ∧ qb = 1))) ∨
+    (h = 15 ∧ x = 9 ∧ previous = 5 ∧ l = 0 ∧ outer = 0 ∧
+      qo = 0 ∧ qb = 1 ∧ qi = 1 ∧ hl = 1 ∧ pl = 1 ∧
+      p = 10 + hb ∧ g = 1 + 2 * hb + pb))
+
+private theorem h6_following_ports
+    (x previous h p g l outer qo qb qi hl hb pl pb : Nat)
+    (phase : (previous = 5 ∧ l = 0 ∧ outer = 0) ∨
+      (previous = 14 ∧ l = 1 ∧ outer = 1))
+    (qc : GCell x previous h l outer qo qb qi)
+    (hc : Cell h p 0 1 hl hb) (pc : Cell p g 1 1 pl pb) :
+    H6FollowingPorts x previous h p g l outer qo qb qi hl hb pl pb := by
+  refine ⟨phase, qc, hc, pc, ?_⟩
+  have upper := five_fourteen_growing_upper x previous h l outer qo qb qi phase qc
+  obtain ⟨small, hpModes⟩ := zero_one_one_one_low h p g hl hb pl pb hc pc upper
+  refine ⟨small, ?_⟩
+  rcases qc with ⟨xcap, lb, _ob, qob, qbb, qib, lowQ, backQ, eqQ⟩
+  have packed : previous + l = 5 + 10 * outer := by
+    rcases phase with five | fourteen <;> omega
+  have reduced : h + 10 * qo = x + 5 + qb := by omega
+  have priorFive : l = 0 → previous = 5 ∧ outer = 0 := by
+    intro low
+    rcases phase with five | fourteen <;> omega
+  have regions : x ≤ 8 ∨ x = 9 ∨ 10 ≤ x := by omega
+  rcases hpModes with nine | fourteen | fifteen
+  · rcases nine with ⟨h9, p9, g0, hl0, hb1, pl1, pb1⟩
+    refine Or.inl ⟨h9, p9, g0, hl0, hb1, pl1, pb1, ?_⟩
+    rcases regions with smallX | x9 | highX
+    · have qo0 : qo = 0 := by omega
+      have qb0 : qb = 0 := by omega
+      exact Or.inl ⟨by omega, qo0, qb0⟩
+    · omega
+    · have qo1 : qo = 1 := by omega
+      have qb1 : qb = 1 := by omega
+      exact Or.inr ⟨by omega, qo1, qb1⟩
+  · rcases fourteen with ⟨h14, p9, g0, hl1, hb1, pl1, pb1⟩
+    refine Or.inr (Or.inl ⟨h14, p9, g0, hl1, hb1, pl1, pb1, ?_⟩)
+    rcases regions with smallX | x9 | highX
+    · have qo0 : qo = 0 := by omega
+      have qb0 : qb = 0 := by omega
+      omega
+    · have qo0 : qo = 0 := by omega
+      have qb0 : qb = 0 := by omega
+      have l0 : l = 0 := by omega
+      have qi0 : qi = 0 := by omega
+      have prior := priorFive l0
+      exact Or.inl ⟨x9, prior.1, l0, prior.2, qo0, qb0, qi0⟩
+    · have qo1 : qo = 1 := by omega
+      have qb1 : qb = 1 := by omega
+      exact Or.inr ⟨by omega, qo1, qb1⟩
+  · rcases fifteen with ⟨h15, hl1, pl1, pValue, gValue⟩
+    rcases regions with smallX | x9 | highX
+    · have qo0 : qo = 0 := by omega
+      have qb0 : qb = 0 := by omega
+      omega
+    · have qo0 : qo = 0 := by omega
+      have qb1 : qb = 1 := by omega
+      have l0 : l = 0 := by omega
+      have qi1 : qi = 1 := by omega
+      have prior := priorFive l0
+      exact Or.inr (Or.inr ⟨h15, x9, prior.1, l0, prior.2,
+        qo0, qb1, qi1, hl1, pl1, pValue, gValue⟩)
+    · have qo1 : qo = 1 := by omega
+      have qb1 : qb = 1 := by omega
+      omega
+
+def H6FollowingAt
+    (W P : Nat) (q h p g u v : Nat → Nat) (s : Nat) : Prop :=
+  GrowingCoupledLowExit W P q h p g (s + 1) ∧
+  TrueUVAt W u v q (s + 1) ∧
+  carry h (s + 1) = 0 ∧ carry h (P - (s + 1)) = 1 ∧
+  carry p (s + 1) = 1 ∧ carry p (P - (s + 1)) = 1 ∧
+  H6FollowingPorts (q (s + 1)) (q s) (h (s + 1)) (p (s + 1)) (g (s + 1))
+    (carry q (s + 1)) (carry q (W - s)) (carry q (s + 2))
+    (carry q (W - (s + 1))) (carry q (W - (s + 2)))
+    (carry h (s + 2)) (carry h (P - (s + 2)))
+    (carry p (s + 2)) (carry p (P - (s + 2)))
+
+theorem h_six_departure_to_same_exit
+    (W P : Nat) (q h p g u v : Nat → Nat) (s j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ i, i < W → nextColumns u W i = v i)
+    (vq : ∀ i, i < W → nextColumns v W i = q i)
+    (limit : s ≤ j) (room : j < W)
+    (departure : ReversedHDepartureAt W P q h p g u v s)
+    (six : h s = 6)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ i, s ≤ i → i < j → GrowingCoupledNineAt W P q h p g i) :
+    ReversedHDepartureAt W P q h p g u v s ∧
+      j = s + 1 ∧ H6FollowingAt W P q h p g u v s := by
+  refine ⟨departure, ?_⟩
+  have nine : g s = 9 := departure.1.1.1.1
+  have low : g j ≤ 4 := exited.1.1.1
+  have strict : s < j := by
+    by_cases same : s = j
+    · rw [same] at nine
+      omega
+    · omega
+  have nextRoom : s + 1 < W := by omega
+  rcases departure with ⟨_band, _currentUV, _hin, _hback, _pin, _pback, ql, qb, modes⟩
+  rcases modes with four | sixPorts
+  · have h4 := four.1
+    omega
+  · rcases sixPorts with ⟨_h6, _p14, qModes, hl, hb, pl, pb⟩
+    have phase :
+        (q s = 5 ∧ carry q (s + 1) = 0 ∧ carry q (W - s) = 0) ∨
+        (q s = 14 ∧ carry q (s + 1) = 1 ∧ carry q (W - s) = 1) := by
+      rcases qModes with five | fourteen
+      · exact Or.inl ⟨five, by omega, by omega⟩
+      · exact Or.inr ⟨fourteen, by omega, by omega⟩
+    have width := ctx.1
+    have aq := ctx.2.1
+    have qend := ctx.2.2.1
+    have qh := ctx.2.2.2.1
+    rcases ctx.2.2.2.2 with ⟨ah, ap, _ag, hend, pend, _gend, hp, pg, _guard⟩
+    have previous : s + 1 - 1 = s := by omega
+    have index : s + 1 + 1 = s + 2 := by omega
+    have qc := actual_growing_cell W q (s + 1) aq qend (by omega) nextRoom
+    rw [qh (s + 1) (by omega)] at qc
+    simp only [previous, index] at qc
+    have hc := actual_ng_cell P h (s + 1) ah hend (by omega)
+    rw [hp (s + 1) (by omega), hl, hb] at hc
+    simp only [index] at hc
+    have pc := actual_ng_cell P p (s + 1) ap pend (by omega)
+    rw [pg (s + 1) (by omega), pl, pb] at pc
+    simp only [index] at pc
+    have ports := h6_following_ports (q (s + 1)) (q s)
+      (h (s + 1)) (p (s + 1)) (g (s + 1))
+      (carry q (s + 1)) (carry q (W - s)) (carry q (s + 2))
+      (carry q (W - (s + 1))) (carry q (W - (s + 2)))
+      (carry h (s + 2)) (carry h (P - (s + 2)))
+      (carry p (s + 2)) (carry p (P - (s + 2))) phase qc hc pc
+    have small : g (s + 1) ≤ 4 := ports.2.2.2.2.1
+    have same : j = s + 1 := by
+      by_cases same : j = s + 1
+      · exact same
+      · have nineNext := (before (s + 1) (by omega) (by omega)).1.1.1
+        omega
+    have actualUV := true_uv_at W u v q (s + 1) hu hv cu cv uv vq nextRoom
+    exact ⟨same, by simpa only [same] using exited, actualUV, hl, hb, pl, pb, ports⟩
+
+def ReversedHSixResolvedData
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  ∃ count, 0 < count ∧ i + count ≤ j ∧
+    ReversedHWalk W P q h p g u v i count ∧
+    ReversedHStepData W P q h p g u v (i + count - 1) j ∧
+    ((i + count = j ∧ ReversedHLowAt W P q h p g u v (i + count)) ∨
+      (i + count < j ∧ ReversedHDepartureAt W P q h p g u v (i + count) ∧
+        h (i + count) = 4) ∨
+      (i + count < j ∧ i + count + 1 = j ∧
+        ReversedHDepartureAt W P q h p g u v (i + count) ∧
+        h (i + count) = 6 ∧ H6FollowingAt W P q h p g u v (i + count)))
+
+theorem reversed_h_exit_resolve_six
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (room : j < W) (old : ReversedHExitData W P q h p g u v i j) :
+    ReversedHExitData W P q h p g u v i j ∧
+      ReversedHSixResolvedData W P q h p g u v i j := by
+  refine ⟨old, ?_⟩
+  rcases old with ⟨exited, before, count, positive, bounded, walk, lastStep, outcome⟩
+  refine ⟨count, positive, bounded, walk, lastStep, ?_⟩
+  rcases outcome with low | departureCase
+  · exact Or.inl low
+  · rcases departureCase with ⟨strict, departure⟩
+    have kept := departure
+    rcases departure with ⟨_band, _UV, _hin, _hback, _pin, _pback, _ql, _qb, modes⟩
+    rcases modes with four | six
+    · exact Or.inr (Or.inl ⟨strict, kept, four.1⟩)
+    · have beforeTail : ∀ s, i + count ≤ s → s < j →
+          GrowingCoupledNineAt W P q h p g s := by
+        intro s first last
+        exact before s (by omega) last
+      have completed := h_six_departure_to_same_exit W P q h p g u v
+        (i + count) j ctx hu hv cu cv uv vq bounded room kept six.1 exited beforeTail
+      exact Or.inr (Or.inr ⟨strict, completed.2.1.symm, kept, six.1, completed.2.2⟩)
+
+theorem reversed_h_to_existing_exit_resolve_six
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (limit : i ≤ j) (room : j < W)
+    (state : ReversedHNineAt W P q h p g u v i)
+    (exited : GrowingCoupledLowExit W P q h p g j)
+    (before : ∀ s, i ≤ s → s < j → GrowingCoupledNineAt W P q h p g s) :
+    (ReversedHNineAt W P q h p g u v i ∧
+    ReversedHExitData W P q h p g u v i j) ∧ ReversedHSixResolvedData W P q h p g u v i j := by
+  have retained := reversed_h_to_existing_exit W P q h p g u v i j
+    ctx hu hv cu cv uv vq limit room state exited before
+  exact ⟨retained, (reversed_h_exit_resolve_six W P q h p g u v i j
+    ctx hu hv cu cv uv vq room retained.2).2⟩
+
+#print axioms H6FollowingPorts
+#print axioms H6FollowingAt
+#print axioms h_six_departure_to_same_exit
+#print axioms ReversedHSixResolvedData
+#print axioms reversed_h_exit_resolve_six
+#print axioms reversed_h_to_existing_exit_resolve_six
+end Direct196Nongrowth.TwoEntryReversedHSixExit
