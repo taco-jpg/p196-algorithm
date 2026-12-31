@@ -64,7 +64,8 @@ private theorem supplied_zero_source_route
   · exact Or.inl ⟨rZero,by omega⟩
   · have rOne : r=1 := by omega
     have cZero : c=0 := by
-      by_contra bad
+      apply Classical.byContradiction
+      intro bad
       have cOne : c=1 := by omega
       have impossibleWord : wordPrefix (columnSum e K) 4=[12,7,4,13] := by
         simpa only [rOne,cOne,Nat.mul_zero,Nat.add_zero] using word4
@@ -103,9 +104,9 @@ theorem zero_source_history_preserves_growing_history
     (history : ZeroSourceGrowingHistory t L p z r m d) :
     GrowingFifthHistory t L p z r m d := by
   obtain ⟨word,hL,hp,hz,hr,e,K,can,join,hK,width,map,mode,a,b,c,u,ports,choices,
-    v,vBit,vEq,cases,selected,back,fifth,upper5,_new⟩ := history
+    v,vBit,vEq,fifthCases,selected,back,fifth,upper5,_new⟩ := history
   exact ⟨word,hL,hp,hz,hr,e,K,can,join,hK,width,map,mode,a,b,c,u,ports,choices,
-    v,vBit,vEq,cases,selected,back,fifth,upper5⟩
+    v,vBit,vEq,fifthCases,selected,back,fifth,upper5⟩
 
 theorem refine_supplied_zero_source
     (t L p z r m : Nat) (d : Nat → Nat) (hm : m<2)
@@ -113,7 +114,7 @@ theorem refine_supplied_zero_source
     GrowingFifthHistory t L p z r m d ∧ ZeroSourceGrowingHistory t L p z r m d := by
   refine ⟨history,?_⟩
   obtain ⟨word,hL,hp,hz,hr,e,K,can,join,hK,width,map,mode,a,b,c,u,ports,choices,
-    v,vBit,vEq,cases,selected,back,fifth,upper5⟩ := history
+    v,vBit,vEq,fifthCases,selected,back,fifth,upper5⟩ := history
   have route : p=0 → a=0 → z=0 → ZeroSourceRoute (t-1) K r m b c u v e := by
     intro pZero aZero zZero
     subst p
@@ -128,7 +129,7 @@ theorem refine_supplied_zero_source
         omega
       · have contradiction := bad.1
         omega
-    rcases cases with small | bad | bad
+    rcases fifthCases with small | bad | bad
     · obtain ⟨_pZero,source,_low5,corner⟩ := small
       have source' : wordPrefix (columnSum e K) 5=
           [12,7,4+9*b,2+2*r+9*c,4+3*r+2*m+9*u] := by
@@ -140,7 +141,7 @@ theorem refine_supplied_zero_source
     · have contradiction := bad.1
       omega
   exact ⟨word,hL,hp,hz,hr,e,K,can,join,hK,width,map,mode,a,b,c,u,ports,choices,
-    v,vBit,vEq,cases,selected,back,fifth,upper5,route⟩
+    v,vBit,vEq,fifthCases,selected,back,fifth,upper5,route⟩
 
 #print axioms zero_source_history_preserves_growing_history
 #print axioms refine_supplied_zero_source
