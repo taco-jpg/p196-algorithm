@@ -1,0 +1,467 @@
+{
+  "schema": "FFBA_COFINAL_MAXIMAL_AUTHOR_V1",
+  "status": "CLOSED_SOURCE_API_PEER_PASS_NATIVE_PENDING",
+  "owner": "Root361",
+  "module": "P196.CarrySwitchCofinalMaximal",
+  "source": {
+    "bytes": 9316,
+    "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a",
+    "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36"
+  },
+  "imports": [
+    "P196.CarrySwitchCofinalProfile"
+  ],
+  "full_source_utf8": "import P196.CarrySwitchCofinalProfile\n\n/-! Maximal simultaneous length profiles have a finite family of collars.\nAll profiles below belong to one downward cofinal family. No dynamical\ncontinuity, periodicity, actual carry bound or P196 conclusion is assumed. -/\nnamespace N152CarrySeparation.CarrySwitchCofinalMaximal\nopen N152CarrySeparation.CarrySwitchCofinalProfile\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef Profile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) : Prop :=\n  Live (fun K n => R K n ∧ ∀ i, coordinateMatch (p i) K (x n i))\n\ndef Extends {d : Nat} (p q : Fin d → Option Nat) : Prop :=\n  ∀ i, p i = none → q i = none\n\ndef MaximalProfile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) : Prop :=\n  Profile R x p ∧\n    ∀ q, Profile R x q → Extends p q → Extends q p\n\nprivate theorem extends_trans {d : Nat} (p q r : Fin d → Option Nat)\n    (hpq : Extends p q) (hqr : Extends q r) : Extends p r := by\n  intro i hi\n  exact hqr i (hpq i hi)\n\nprivate theorem extend_list {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (as : List (Fin d))\n    (p₀ : Fin d → Option Nat) (h₀ : Profile R x p₀) :\n    ∃ p, Profile R x p ∧ Extends p₀ p ∧\n      ∀ i ∈ as, ∀ q, Profile R x q → Extends p q →\n        q i = none → p i = none := by\n  classical\n  induction as generalizing p₀ with\n  | nil =>\n      refine ⟨p₀,h₀,(fun i hi => hi),?_⟩\n      intro i hi\n      exact False.elim (List.not_mem_nil hi)\n  | cons a as ih =>\n      obtain ⟨p,hp,h₀p,hMax⟩ := ih p₀ h₀\n      by_cases hAdd : ∃ q, Profile R x q ∧ Extends p q ∧ q a = none\n      · obtain ⟨q,hq,hpq,hqa⟩ := hAdd\n        refine ⟨q,hq,extends_trans p₀ p q h₀p hpq,?_⟩\n        intro i hi r hr hqr hri\n        rcases List.mem_cons.mp hi with hia | hi\n        · simpa only [hia] using hqa\n        · have hpi : p i = none :=\n            hMax i hi r hr (extends_trans p q r hpq hqr) hri\n          exact hpq i hpi\n      · refine ⟨p,hp,h₀p,?_⟩\n        intro i hi q hq hpq hqi\n        rcases List.mem_cons.mp hi with hia | hi\n        · subst i\n          exact False.elim (hAdd ⟨q,hq,hpq,hqi⟩)\n        · exact hMax i hi q hq hpq hqi\n\n/-- A realized profile extends to one with an inclusion-maximal infinite mask.\nEvery coordinate selected by the original mask is retained. -/\ntheorem extend_to_maximal_profile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p₀ : Fin d → Option Nat)\n    (h₀ : Profile R x p₀) :\n    ∃ p, Extends p₀ p ∧ MaximalProfile R x p := by\n  obtain ⟨p,hp,h₀p,hMax⟩ :=\n    extend_list R x (List.ofFn (fun i : Fin d => i)) p₀ h₀\n  refine ⟨p,h₀p,hp,?_⟩\n  intro q hq hpq i hqi\n  exact hMax i (List.mem_ofFn.mpr ⟨i,rfl⟩) q hq hpq hqi\n\n/-- Every downward cofinal family has a maximal simultaneous profile. -/\ntheorem exists_maximal_profile (d : Nat) (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (hDown : Downward R) (hLive : Live R) :\n    ∃ p, MaximalProfile R x p := by\n  obtain ⟨p₀,h₀⟩ := live_vector_profile d R x hDown hLive\n  obtain ⟨p,h₀p,hp⟩ := extend_to_maximal_profile R x p₀ h₀\n  exact ⟨p,hp⟩\n\nprivate theorem profile_forced_none {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) (i : Fin d)\n    (hp : Profile R x p)\n    (hForced : ∀ K n, R K n → K ≤ x n i) : p i = none := by\n  cases hpi : p i with\n  | none => rfl\n  | some a =>\n      obtain ⟨n,hn,hR,hMatch⟩ := hp (a+1)\n      have hFixed : x n i = a := by\n        simpa only [hpi,coordinateMatch] using hMatch i\n      have hLarge : a+1 ≤ x n i := hForced (a+1) n hR\n      omega\n\n/-- Across all realized profiles retaining a maximal infinite mask, every\nfinite value at a fixed coordinate has one uniform bound. -/\ntheorem maximal_profile_coordinate_bound {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) (i : Fin d) :\n    ∃ B, ∀ q, Profile R x q → Extends p q →\n      ∀ a, q i = some a → a ≤ B := by\n  classical\n  by_cases hpi : p i = none\n  · refine ⟨0,?_⟩\n    intro q hq hpq a hqa\n    have hqi : q i = none := hpq i hpi\n    rw [hqa] at hqi\n    contradiction\n  · apply Classical.byContradiction\n    intro hNo\n    have hUnbounded : ∀ K, ∃ q, Profile R x q ∧ Extends p q ∧\n        ∃ a, q i = some a ∧ K < a := by\n      intro K\n      apply Classical.byContradiction\n      intro hBad\n      apply hNo\n      refine ⟨K,?_⟩\n      intro q hq hpq a hqa\n      by_cases hLe : a ≤ K\n      · exact hLe\n      · have hLt : K < a := by omega\n        exact False.elim (hBad ⟨q,hq,hpq,a,hqa,hLt⟩)\n    let S : Nat → Nat → Prop := fun K n =>\n      R K n ∧ (∀ j, p j = none → K ≤ x n j) ∧ K ≤ x n i\n    have hSDown : Downward S := by\n      intro A B n hAB h\n      refine ⟨hDown A B n hAB h.1,?_,Nat.le_trans hAB h.2.2⟩\n      intro j hj\n      exact Nat.le_trans hAB (h.2.1 j hj)\n    have hSLive : Live S := by\n      intro K\n      obtain ⟨q,hq,hpq,a,hqa,hKa⟩ := hUnbounded K\n      obtain ⟨n,hn,hR,hMatch⟩ := hq K\n      refine ⟨n,hn,hR,?_,?_⟩\n      · intro j hj\n        have hqj : q j = none := hpq j hj\n        simpa only [hqj,coordinateMatch] using hMatch j\n      · have hFixed : x n i = a := by\n          simpa only [hqa,coordinateMatch] using hMatch i\n        omega\n    obtain ⟨r,hr⟩ := live_vector_profile d S x hSDown hSLive\n    have hrR : Profile R x r := by\n      intro K\n      obtain ⟨n,hn,hS,hMatch⟩ := hr K\n      exact ⟨n,hn,hS.1,hMatch⟩\n    have hpr : Extends p r := by\n      intro j hj\n      exact profile_forced_none S x r j hr\n        (fun K n h => h.2.1 j hj)\n    have hri : r i = none :=\n      profile_forced_none S x r i hr (fun K n h => h.2.2)\n    exact hpi (hp.2 r hrR hpr i hri)\n\n/-- The finite-coordinate bounds can be chosen jointly for the entire\nfinite coordinate set. The same bounds apply to every compatible profile. -/\ntheorem maximal_profile_bounds {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) :\n    ∃ bounds : Fin d → Nat, ∀ q, Profile R x q → Extends p q →\n      ∀ i a, q i = some a → a ≤ bounds i := by\n  classical\n  have hBounds := fun i => maximal_profile_coordinate_bound R x p hDown hp i\n  let bounds : Fin d → Nat := fun i => Classical.choose (hBounds i)\n  refine ⟨bounds,?_⟩\n  intro q hq hpq i a hqa\n  exact Classical.choose_spec (hBounds i) q hq hpq a hqa\n\ndef profileBox : (d : Nat) → (Fin d → Nat) → List (Fin d → Option Nat)\n  | 0, _ => [fun i => Fin.elim0 i]\n  | d+1, bounds =>\n      (none :: (List.range (bounds 0+1)).map some).flatMap\n        (fun o => (profileBox d (fun i => bounds i.succ)).map\n          (fun p => Fin.cases o p))\n\nprivate theorem mem_profileBox (d : Nat) (bounds : Fin d → Nat)\n    (q : Fin d → Option Nat)\n    (hq : ∀ i a, q i = some a → a ≤ bounds i) :\n    q ∈ profileBox d bounds := by\n  induction d with\n  | zero =>\n      have hq0 : q = (fun i : Fin 0 => Fin.elim0 i) := by\n        funext i\n        exact Fin.elim0 i\n      rw [hq0]\n      exact List.mem_cons_self\n  | succ d ih =>\n      have hTail : (fun i : Fin d => q i.succ) ∈\n          profileBox d (fun i => bounds i.succ) :=\n        ih (fun i => bounds i.succ) (fun i => q i.succ)\n          (fun i a h => hq i.succ a h)\n      have hHead : q 0 ∈ none :: (List.range (bounds 0+1)).map some := by\n        cases ho : q 0 with\n        | none => exact List.mem_cons_self\n        | some a =>\n            apply List.mem_cons_of_mem\n            apply List.mem_map.mpr\n            refine ⟨a,List.mem_range.mpr ?_,rfl⟩\n            have hBound : a ≤ bounds 0 := hq 0 a ho\n            omega\n      have hEta : Fin.cases (q 0) (fun i : Fin d => q i.succ) = q := by\n        funext i\n        exact Fin.cases rfl (fun j => rfl) i\n      change q ∈ (none :: (List.range (bounds 0+1)).map some).flatMap\n        (fun o => (profileBox d (fun i => bounds i.succ)).map\n          (fun p => Fin.cases o p))\n      exact List.mem_flatMap.mpr\n        ⟨q 0,hHead,List.mem_map.mpr\n          ⟨(fun i : Fin d => q i.succ),hTail,hEta⟩⟩\n\n/-- A maximal infinite mask admits only finitely many realized profiles.\nFinite coordinates and all infinite-coordinate positions are retained. -/\ntheorem maximal_profiles_finite {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, Profile R x q → Extends p q → q ∈ profiles := by\n  obtain ⟨bounds,hBounds⟩ := maximal_profile_bounds R x p hDown hp\n  refine ⟨profileBox d bounds,?_⟩\n  intro q hq hpq\n  exact mem_profileBox d bounds q (hBounds q hq hpq)\n\n#print axioms extend_to_maximal_profile\n#print axioms exists_maximal_profile\n#print axioms maximal_profile_coordinate_bound\n#print axioms maximal_profile_bounds\n#print axioms maximal_profiles_finite\nend N152CarrySeparation.CarrySwitchCofinalMaximal\n",
+  "theorem_bodies": 9,
+  "private_bodies": 4,
+  "definitions": 4,
+  "public_audits": 5,
+  "exact_declarations": [
+    {
+      "name": "Profile",
+      "kind": "def",
+      "private": false,
+      "header": null
+    },
+    {
+      "name": "Extends",
+      "kind": "def",
+      "private": false,
+      "header": null
+    },
+    {
+      "name": "MaximalProfile",
+      "kind": "def",
+      "private": false,
+      "header": null
+    },
+    {
+      "name": "extends_trans",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem extends_trans {d : Nat} (p q r : Fin d → Option Nat)\n    (hpq : Extends p q) (hqr : Extends q r) : Extends p r"
+    },
+    {
+      "name": "extend_list",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem extend_list {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (as : List (Fin d))\n    (p₀ : Fin d → Option Nat) (h₀ : Profile R x p₀) :\n    ∃ p, Profile R x p ∧ Extends p₀ p ∧\n      ∀ i ∈ as, ∀ q, Profile R x q → Extends p q →\n        q i = none → p i = none"
+    },
+    {
+      "name": "extend_to_maximal_profile",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem extend_to_maximal_profile {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p₀ : Fin d → Option Nat)\n    (h₀ : Profile R x p₀) :\n    ∃ p, Extends p₀ p ∧ MaximalProfile R x p"
+    },
+    {
+      "name": "exists_maximal_profile",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem exists_maximal_profile (d : Nat) (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (hDown : Downward R) (hLive : Live R) :\n    ∃ p, MaximalProfile R x p"
+    },
+    {
+      "name": "profile_forced_none",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem profile_forced_none {d : Nat} (R : Nat → Nat → Prop)\n    (x : Nat → Fin d → Nat) (p : Fin d → Option Nat) (i : Fin d)\n    (hp : Profile R x p)\n    (hForced : ∀ K n, R K n → K ≤ x n i) : p i = none"
+    },
+    {
+      "name": "maximal_profile_coordinate_bound",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem maximal_profile_coordinate_bound {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) (i : Fin d) :\n    ∃ B, ∀ q, Profile R x q → Extends p q →\n      ∀ a, q i = some a → a ≤ B"
+    },
+    {
+      "name": "maximal_profile_bounds",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem maximal_profile_bounds {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) :\n    ∃ bounds : Fin d → Nat, ∀ q, Profile R x q → Extends p q →\n      ∀ i a, q i = some a → a ≤ bounds i"
+    },
+    {
+      "name": "profileBox",
+      "kind": "def",
+      "private": false,
+      "header": null
+    },
+    {
+      "name": "mem_profileBox",
+      "kind": "theorem",
+      "private": true,
+      "header": "private theorem mem_profileBox (d : Nat) (bounds : Fin d → Nat)\n    (q : Fin d → Option Nat)\n    (hq : ∀ i a, q i = some a → a ≤ bounds i) :\n    q ∈ profileBox d bounds"
+    },
+    {
+      "name": "maximal_profiles_finite",
+      "kind": "theorem",
+      "private": false,
+      "header": "theorem maximal_profiles_finite {d : Nat}\n    (R : Nat → Nat → Prop) (x : Nat → Fin d → Nat)\n    (p : Fin d → Option Nat) (hDown : Downward R)\n    (hp : MaximalProfile R x p) :\n    ∃ profiles : List (Fin d → Option Nat),\n      ∀ q, Profile R x q → Extends p q → q ∈ profiles"
+    }
+  ],
+  "exact_ordered_audits": [
+    "#print axioms extend_to_maximal_profile",
+    "#print axioms exists_maximal_profile",
+    "#print axioms maximal_profile_coordinate_bound",
+    "#print axioms maximal_profile_bounds",
+    "#print axioms maximal_profiles_finite"
+  ],
+  "full_API": {
+    "bytes": 1140942,
+    "sha256": "9263af341df572cad8a814636b567cdf17586bd416654444e2abeb640b9f7488",
+    "git_blob": "60ce9b7705be3f9b2138db7bfbd28b5a9e208ece"
+  },
+  "independent_peer": {
+    "bytes": 39614,
+    "sha256": "7f0ccd628c135bfa2ffe1f93a7f3676cd043a4b97e26c158615e69afaf36a157",
+    "git_blob": "bff4fb5412093ec393a308f6469d88173760e2f5"
+  },
+  "checks": [
+    {
+      "name": "Exact selected source",
+      "pass": true
+    },
+    {
+      "name": "Complete peer subject source",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration Profile",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration Extends",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration MaximalProfile",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration extends_trans",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration extend_list",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration extend_to_maximal_profile",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration exists_maximal_profile",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration profile_forced_none",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration maximal_profile_coordinate_bound",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration maximal_profile_bounds",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration profileBox",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration mem_profileBox",
+      "pass": true
+    },
+    {
+      "name": "Exact declaration maximal_profiles_finite",
+      "pass": true
+    },
+    {
+      "name": "Full project supplier P196.CarrySwitchCofinalProfile",
+      "pass": true
+    },
+    {
+      "name": "Exact supplier contract N152CarrySeparation.CarrySwitchCofinalProfile.Live",
+      "pass": true
+    },
+    {
+      "name": "Exact supplier contract N152CarrySeparation.CarrySwitchCofinalProfile.Downward",
+      "pass": true
+    },
+    {
+      "name": "Exact supplier contract N152CarrySeparation.CarrySwitchCofinalProfile.coordinateMatch",
+      "pass": true
+    },
+    {
+      "name": "Exact supplier contract N152CarrySeparation.CarrySwitchCofinalProfile.live_vector_profile",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Classical.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Core.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Int.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Int/DivMod.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Int/DivMod/Bootstrap.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Int/DivMod/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Int/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Nat/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Prelude.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Std.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Std/Tactic.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/Pairwise.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/Erase.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/Nat/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/Count.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/Sublist.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/Perm.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Int/Pow.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/Range.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/Nat.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/OfFn.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/List/Nat/TakeDrop.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Nat/MinMax.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Fin/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Option/Basic.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Fin/Lemmas.lean",
+      "pass": true
+    },
+    {
+      "name": "Complete standard owner src/Init/Data/Fin.lean",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract Classical.byContradiction",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract Fin.cases",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract Fin.elim0",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract Fin.succ",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.not_mem_nil",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.mem_cons",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.mem_cons_self",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.mem_cons_of_mem",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.mem_range",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.mem_flatMap",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.mem_map",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract Nat.le_trans",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract Fin.cases_zero",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract Fin.cases_succ",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.ofFn",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.mem_ofFn",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract Classical.choose",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract Classical.choose_spec",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract funext",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.range",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.map",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract List.flatMap",
+      "pass": true
+    },
+    {
+      "name": "Exact standard contract False.elim",
+      "pass": true
+    },
+    {
+      "name": "Closed independent96-check peer",
+      "pass": true
+    },
+    {
+      "name": "Five exact ordered audits",
+      "pass": true
+    },
+    {
+      "name": "No forbidden proof terms",
+      "pass": true
+    }
+  ],
+  "check_count": 79,
+  "mathematical_scope": {
+    "common_family": "Every profile is jointly realized by the same downward family R and same coordinate map x.",
+    "maximal_mask": "Every initial realized profile has an inclusion-maximal extension of its none-coordinate mask.",
+    "uniform_finite_values": "One bound per coordinate works for every realized profile retaining that maximal mask.",
+    "finite_cover": "A finite product list covers all compatible profiles, with Fin0 included.",
+    "remaining": "No actual carry bound, original transition continuity, periodic control cycle, actual196 exclusion or all-N obstruction is proved."
+  },
+  "execution": {
+    "native_entries": 0,
+    "checker_entries": 0,
+    "imported_audit_entries": 0,
+    "provider_replays": 0
+  },
+  "supplier_adoption": {
+    "source": {
+      "bytes": 7332,
+      "sha256": "9908d0bea94a61f2337d14680de4bed2a48ff4f208e5d613b48045247c0ffa1f",
+      "git_blob": "18a5ec572ebfc07795d10633a191837ed64d9813"
+    },
+    "peer": {
+      "bytes": 39067,
+      "sha256": "836e751073b1d8e6f4a1d93e066debda59d0914ed0a6fdaafd0bf9430abb8f29",
+      "git_blob": "76dde8c02f9b583ca253021fd451c32c0d2b1c02"
+    },
+    "API": {
+      "bytes": 1136865,
+      "sha256": "b984c9c834b0683cb59392ce0a2dad5105c8feca7d23ec7e67f20e1ce1569178",
+      "git_blob": "7f8492e7f14de75fa465ce42749ab41ff08af16d"
+    },
+    "proof_credit": 0,
+    "qualification": "Prior complete supplier review adopted unchanged; no native supplier assertion."
+  }
+}

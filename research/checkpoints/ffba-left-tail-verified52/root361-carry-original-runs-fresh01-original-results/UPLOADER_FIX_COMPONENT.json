@@ -1,0 +1,245 @@
+{
+  "schema": "FFBA_UPLOADER_STATUS_TOKEN_COMPONENT_V1",
+  "status": "PREPARED_COMPONENT_REVIEW_REQUIRED_NOT_AN_EXECUTABLE_COHORT",
+  "base_controller": {
+    "bytes": 125826,
+    "sha256": "1e5159e630c01b03411cc2f1cfc6de35f4b6403f7f0067a4d0c41b00847d25eb",
+    "git_blob": "6c130204e56a822c42a1b93179719a9dae45c4aa"
+  },
+  "affected_function": "upload_package",
+  "before": "    if re.search(r\"(?:HTTP|status|error|response)[^\\n]*(?:401|403|429)\\b|rate limit exceeded|secondary rate limit\", network_log, re.I):",
+  "after": "    if re.search(r\"\\b(?:HTTP|status|error|response)\\b[^\\n]*\\b(?:401|403|429)\\b|rate limit exceeded|secondary rate limit\", network_log, re.I):",
+  "exact_span_count": 1,
+  "old_function_utf8": "def upload_package(label, paths):\n    global NETWORK_BLOCKED\n    network_allowed()\n    package, package_id = package_files(label, paths)\n    private = ROOT / \"transport_private\"\n    private.mkdir(exist_ok=True)\n    out_path, err_path = private / (label + \".out\"), private / (label + \".err\")\n    output_path = private / (label + \".outputs\")\n    output_path.touch(mode=0o600, exist_ok=False)\n    name = \"ffba-carry-original-runs-fresh-\" + RUN + \"-\" + label\n    env = transport_environment()\n    env.update({\n        \"INPUT_NAME\": name, \"INPUT_PATH\": str(package),\n        \"INPUT_IF-NO-FILES-FOUND\": \"error\", \"INPUT_OVERWRITE\": \"false\",\n        \"INPUT_COMPRESSION-LEVEL\": \"0\", \"INPUT_INCLUDE-HIDDEN-FILES\": \"false\",\n        \"INPUT_RETENTION-DAYS\": str(M[\"preservation\"][\"retention_days\"]),\n        \"GITHUB_OUTPUT\": str(output_path),\n    })\n    start = time.monotonic()\n    timeout = False\n    with out_path.open(\"xb\") as out, err_path.open(\"xb\") as err:\n        network_allowed()\n        process = subprocess.Popen([os.environ[\"FFBA_NODE_BINARY\"], str(UPLOADER)],\n            cwd=ROOT, env=env, stdout=out, stderr=err, start_new_session=True)\n        try:\n            code = process.wait(timeout=M[\"preservation\"][\"transport_seconds\"])\n        except subprocess.TimeoutExpired:\n            timeout = True\n            os.killpg(process.pid, signal.SIGKILL)\n            code = process.wait(timeout=30)\n\n\n    logs = {}\n    network_log = \"\"\n    for stream, path in ((\"stdout\", out_path), (\"stderr\", err_path)):\n        raw = path.read_bytes()\n        cleaned, count = redact_transport(raw.decode(errors=\"replace\"))\n        network_log += cleaned + \"\\n\"\n        public_path = EVIDENCE / \"transport\" / (label + \".\" + stream + \".txt\")\n        public_path.parent.mkdir(parents=True, exist_ok=True)\n        public_path.write_text(cleaned)\n        logs[stream] = {\"original_identity\": ident(raw), \"published_identity\": file_identity(public_path),\n                        \"redactions\": count, \"published_path\": str(public_path.relative_to(EVIDENCE))}\n        path.unlink()\n    transport = {\"label\": label, \"artifact_name\": name, \"package\": package_id,\n                 \"exit_code\": code, \"wall_timeout\": timeout,\n                 \"elapsed_seconds\": time.monotonic() - start, \"logs\": logs}\n    write_json(\"transport/\" + label + \".json\", transport)\n    if re.search(r\"(?:HTTP|status|error|response)[^\\n]*(?:401|403|429)\\b|rate limit exceeded|secondary rate limit\", network_log, re.I):\n        NETWORK_BLOCKED = {\"transport\": \"official_uploader\", \"label\": label,\n                           \"status\": \"OBSERVED_AUTH_OR_RATE_BLOCK_NO_RETRY\", \"observed_at\": time.time()}\n        write_json(\"network_backoff.json\", NETWORK_BLOCKED)\n        raise RuntimeError(\"Uploader authorization/rate block; no further network publication\")\n    if code != 0 or timeout:\n        raise RuntimeError(\"Evidence upload failed; source entries remain consumed\")\n    outputs = parse_action_outputs(output_path)\n    output_path.unlink()\n    if not re.fullmatch(r\"[0-9]+\", outputs.get(\"artifact-id\", \"\")):\n        raise RuntimeError(\"Uploader did not return an artifact id\")\n    digest = outputs.get(\"artifact-digest\", \"\")\n    if not re.fullmatch(r\"[0-9a-f]{64}\", digest):\n        raise RuntimeError(\"Uploader did not return an exact outer-archive digest\")\n    write_json(\"artifact_upload_outputs/\" + label + \".json\", {\n        \"artifact_id\": int(outputs[\"artifact-id\"]), \"artifact_name\": name,\n        \"outer_archive_sha256\": digest, \"run\": RUN, \"head\": HEAD,\n        \"official_upload_exit_code\": code, \"package\": package_id,\n        \"metadata_status\": \"NOT_YET_OBSERVED\", \"upload_retries\": 0})\n    metadata = uploaded_artifact_metadata(outputs[\"artifact-id\"], label)\n    if metadata[\"expired\"] or metadata[\"name\"] != name or metadata.get(\"digest\") != \"sha256:\" + digest:\n        raise RuntimeError(\"Uploaded artifact metadata mismatch\")\n    run = metadata[\"workflow_run\"]\n    if str(run[\"id\"]) != RUN or run[\"head_sha\"] != HEAD:\n        raise RuntimeError(\"Uploaded artifact belongs to a different run/head\")\n    result = {\"artifact_id\": metadata[\"id\"], \"artifact_name\": name,\n              \"run\": RUN, \"head\": HEAD, \"outer_archive\": {\n                  \"bytes\": metadata[\"size_in_bytes\"], \"sha256\": digest},\n              \"package\": package_id, \"package_member\": package.name,\n              \"transport\": transport, \"immutable_overwrite\": False}\n    ARTIFACT_HISTORY.append(result)\n    write_json(\"artifacts/\" + label + \".json\", result)\n    return result\n\n",
+  "selected_function_utf8": "def upload_package(label, paths):\n    global NETWORK_BLOCKED\n    network_allowed()\n    package, package_id = package_files(label, paths)\n    private = ROOT / \"transport_private\"\n    private.mkdir(exist_ok=True)\n    out_path, err_path = private / (label + \".out\"), private / (label + \".err\")\n    output_path = private / (label + \".outputs\")\n    output_path.touch(mode=0o600, exist_ok=False)\n    name = \"ffba-carry-original-runs-fresh-\" + RUN + \"-\" + label\n    env = transport_environment()\n    env.update({\n        \"INPUT_NAME\": name, \"INPUT_PATH\": str(package),\n        \"INPUT_IF-NO-FILES-FOUND\": \"error\", \"INPUT_OVERWRITE\": \"false\",\n        \"INPUT_COMPRESSION-LEVEL\": \"0\", \"INPUT_INCLUDE-HIDDEN-FILES\": \"false\",\n        \"INPUT_RETENTION-DAYS\": str(M[\"preservation\"][\"retention_days\"]),\n        \"GITHUB_OUTPUT\": str(output_path),\n    })\n    start = time.monotonic()\n    timeout = False\n    with out_path.open(\"xb\") as out, err_path.open(\"xb\") as err:\n        network_allowed()\n        process = subprocess.Popen([os.environ[\"FFBA_NODE_BINARY\"], str(UPLOADER)],\n            cwd=ROOT, env=env, stdout=out, stderr=err, start_new_session=True)\n        try:\n            code = process.wait(timeout=M[\"preservation\"][\"transport_seconds\"])\n        except subprocess.TimeoutExpired:\n            timeout = True\n            os.killpg(process.pid, signal.SIGKILL)\n            code = process.wait(timeout=30)\n\n\n    logs = {}\n    network_log = \"\"\n    for stream, path in ((\"stdout\", out_path), (\"stderr\", err_path)):\n        raw = path.read_bytes()\n        cleaned, count = redact_transport(raw.decode(errors=\"replace\"))\n        network_log += cleaned + \"\\n\"\n        public_path = EVIDENCE / \"transport\" / (label + \".\" + stream + \".txt\")\n        public_path.parent.mkdir(parents=True, exist_ok=True)\n        public_path.write_text(cleaned)\n        logs[stream] = {\"original_identity\": ident(raw), \"published_identity\": file_identity(public_path),\n                        \"redactions\": count, \"published_path\": str(public_path.relative_to(EVIDENCE))}\n        path.unlink()\n    transport = {\"label\": label, \"artifact_name\": name, \"package\": package_id,\n                 \"exit_code\": code, \"wall_timeout\": timeout,\n                 \"elapsed_seconds\": time.monotonic() - start, \"logs\": logs}\n    write_json(\"transport/\" + label + \".json\", transport)\n    if re.search(r\"\\b(?:HTTP|status|error|response)\\b[^\\n]*\\b(?:401|403|429)\\b|rate limit exceeded|secondary rate limit\", network_log, re.I):\n        NETWORK_BLOCKED = {\"transport\": \"official_uploader\", \"label\": label,\n                           \"status\": \"OBSERVED_AUTH_OR_RATE_BLOCK_NO_RETRY\", \"observed_at\": time.time()}\n        write_json(\"network_backoff.json\", NETWORK_BLOCKED)\n        raise RuntimeError(\"Uploader authorization/rate block; no further network publication\")\n    if code != 0 or timeout:\n        raise RuntimeError(\"Evidence upload failed; source entries remain consumed\")\n    outputs = parse_action_outputs(output_path)\n    output_path.unlink()\n    if not re.fullmatch(r\"[0-9]+\", outputs.get(\"artifact-id\", \"\")):\n        raise RuntimeError(\"Uploader did not return an artifact id\")\n    digest = outputs.get(\"artifact-digest\", \"\")\n    if not re.fullmatch(r\"[0-9a-f]{64}\", digest):\n        raise RuntimeError(\"Uploader did not return an exact outer-archive digest\")\n    write_json(\"artifact_upload_outputs/\" + label + \".json\", {\n        \"artifact_id\": int(outputs[\"artifact-id\"]), \"artifact_name\": name,\n        \"outer_archive_sha256\": digest, \"run\": RUN, \"head\": HEAD,\n        \"official_upload_exit_code\": code, \"package\": package_id,\n        \"metadata_status\": \"NOT_YET_OBSERVED\", \"upload_retries\": 0})\n    metadata = uploaded_artifact_metadata(outputs[\"artifact-id\"], label)\n    if metadata[\"expired\"] or metadata[\"name\"] != name or metadata.get(\"digest\") != \"sha256:\" + digest:\n        raise RuntimeError(\"Uploaded artifact metadata mismatch\")\n    run = metadata[\"workflow_run\"]\n    if str(run[\"id\"]) != RUN or run[\"head_sha\"] != HEAD:\n        raise RuntimeError(\"Uploaded artifact belongs to a different run/head\")\n    result = {\"artifact_id\": metadata[\"id\"], \"artifact_name\": name,\n              \"run\": RUN, \"head\": HEAD, \"outer_archive\": {\n                  \"bytes\": metadata[\"size_in_bytes\"], \"sha256\": digest},\n              \"package\": package_id, \"package_member\": package.name,\n              \"transport\": transport, \"immutable_overwrite\": False}\n    ARTIFACT_HISTORY.append(result)\n    write_json(\"artifacts/\" + label + \".json\", result)\n    return result\n\n",
+  "full_inverse_equal": true,
+  "old_function_identity": {
+    "bytes": 4514,
+    "sha256": "e27626f47ec84203e54a6424857079082ff7f9cf7ce39c73ed8438976c603d63",
+    "git_blob": "9249944d67c304f2544a7b958cb1804226cc5af4"
+  },
+  "selected_function_identity": {
+    "bytes": 4520,
+    "sha256": "0f585bab60b719d6200002a10de7ea79bc57d990a7d371525297d5fb90280fbe",
+    "git_blob": "5ea9314c02f7c7ede10cffed6841e8ff939b20d6"
+  },
+  "original_job_log": {
+    "bytes": 13634,
+    "sha256": "1cbe8c20e7a8232367baa7e107d37ebc4b05510e3664d3c6893bdde265d1a5df",
+    "git_blob": "c32f4bf3797336664549481ebac8e1ff67a88045"
+  },
+  "observed_literal_exception": "Uploader authorization/rate block; no further network publication",
+  "original_private_uploader_log_recovered": false,
+  "actual_HTTP_401_403_429_observed": false,
+  "static_defect": {
+    "case": "The original pattern matches an HTTPS success URL with actual result artifact id18323558401.",
+    "root_reported_official_source": {
+      "repository": "actions/upload-artifact",
+      "commit": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "path": "src/shared/upload-artifact.ts",
+      "qualification": "Root independently read the exact official source. Its full source pin is not held in this component."
+    },
+    "reconstructed_success_line": "Artifact download URL: https://github.com/taco-jpg/p196-algorithm/actions/runs/52952057812/artifacts/18323558401",
+    "old_match": true,
+    "selected_match": false,
+    "cause_qualification": "Static trigger demonstrated; original private uploader line remains unobserved, so the actual incident cause is not conclusively attributed."
+  },
+  "preserved_controls": [
+    "Actual HTTPError401/403/429 and Retry-After handling remains unchanged.",
+    "Uploader nonzero exit and timeout rejection remain unchanged.",
+    "No retry, no alternate credential, no source reentry, no provider replay.",
+    "Existing terminal run and original backoff classification remain immutable.",
+    "The evidence-only collector has no uploader or this heuristic and does not need this change."
+  ],
+  "fixture_engine": "JavaScript RegExp on ASCII-only fixtures using the common syntax and ignore-case semantics of the pinned Python re pattern. No Python or host process was executed.",
+  "fixtures": [
+    {
+      "name": "actual-id-success-url",
+      "text": "Artifact download URL: https://github.com/taco-jpg/p196-algorithm/actions/runs/52952057812/artifacts/18323558401",
+      "expected_block": false,
+      "old_matches": true,
+      "selected_matches": false
+    },
+    {
+      "name": "https-id-ending403",
+      "text": "Artifact download URL: https://github.com/taco-jpg/p196-algorithm/actions/runs/52952057812/artifacts/18323558403",
+      "expected_block": false,
+      "old_matches": true,
+      "selected_matches": false
+    },
+    {
+      "name": "https-id-ending429",
+      "text": "Artifact download URL: https://github.com/taco-jpg/p196-algorithm/actions/runs/52952057812/artifacts/18323558429",
+      "expected_block": false,
+      "old_matches": true,
+      "selected_matches": false
+    },
+    {
+      "name": "status-numeric-suffix",
+      "text": "status: uploaded artifact 18323558401",
+      "expected_block": false,
+      "old_matches": true,
+      "selected_matches": false
+    },
+    {
+      "name": "error-token-prefix",
+      "text": "errorCount: 0; artifact 18323558403",
+      "expected_block": false,
+      "old_matches": true,
+      "selected_matches": false
+    },
+    {
+      "name": "response-hash-suffix",
+      "text": "response metadata hash abc401",
+      "expected_block": false,
+      "old_matches": true,
+      "selected_matches": false
+    },
+    {
+      "name": "response-long-number",
+      "text": "response artifact identifier 1403",
+      "expected_block": false,
+      "old_matches": true,
+      "selected_matches": false
+    },
+    {
+      "name": "code-suffix-longer",
+      "text": "HTTP status 4010",
+      "expected_block": false,
+      "old_matches": false,
+      "selected_matches": false
+    },
+    {
+      "name": "keyword-prefix-http",
+      "text": "HTTPResponse OK; artifact 18323558429",
+      "expected_block": false,
+      "old_matches": true,
+      "selected_matches": false
+    },
+    {
+      "name": "ordinary-success",
+      "text": "Artifact uploaded successfully. Artifact ID: 18323558401",
+      "expected_block": false,
+      "old_matches": false,
+      "selected_matches": false
+    },
+    {
+      "name": "empty-log",
+      "text": "",
+      "expected_block": false,
+      "old_matches": false,
+      "selected_matches": false
+    },
+    {
+      "name": "success-http200",
+      "text": "HTTP/2 200 OK",
+      "expected_block": false,
+      "old_matches": false,
+      "selected_matches": false
+    },
+    {
+      "name": "http401",
+      "text": "HTTP 401 Unauthorized",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "http403",
+      "text": "HTTP 403 Forbidden",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "http429",
+      "text": "HTTP 429 Too Many Requests",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "http2-403",
+      "text": "HTTP/2 403 Forbidden",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "status401",
+      "text": "status: 401",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "json-status403",
+      "text": "{\"status\":403,\"message\":\"Forbidden\"}",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "response429",
+      "text": "Response status code: 429",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "error401",
+      "text": "Error: Request failed (401)",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "error-statusCode403",
+      "text": "Error: statusCode=403",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "mixedcase-http",
+      "text": "http status 429",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "rate-limit",
+      "text": "API rate limit exceeded for this repository",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "secondary-rate",
+      "text": "You have exceeded a secondary rate limit.",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "multiline-real-error",
+      "text": "Artifact upload begins\nError: HTTP 403 Forbidden\nStopped",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    },
+    {
+      "name": "token-punctuation",
+      "text": "Response: [401]",
+      "expected_block": true,
+      "old_matches": true,
+      "selected_matches": true
+    }
+  ],
+  "fixture_count": 26,
+  "all_fixtures_passed": true,
+  "application_policy": "Apply this one-line component only to a separately reviewed fresh native cohort; do not execute the old six-source selection.",
+  "native_invocations": 0,
+  "artifact_downloads": 0,
+  "ref_actions": 0
+}
