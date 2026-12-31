@@ -1,0 +1,19 @@
+function reviewStrictAuditNamespace(d,H){
+ const C=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);},checks=[],eq=(a,b)=>H.canon(a)===H.canon(b),fp=H.fingerprint,delta=JSON.parse(d.delta),oldPeer=JSON.parse(d.oldPeer),failure=JSON.parse(d.failure),manifest=JSON.parse(d.manifest);
+ C("unchanged exact successfully compiled source",fp(d.source).git_blob_sha1==="bdc275881b60e62e8fadf98d58c8d265f7da7498"&&eq(fp(d.source),oldPeer.source)&&eq(fp(d.source),failure.source));
+ C("exact original failed literal audit",fp(d.oldAudit).git_blob_sha1==="4d38e0b032a2b8ec2fceb1bc958fabc8fcb38e09"&&eq(fp(d.oldAudit),oldPeer.full_literal_audit)&&eq(fp(d.oldAudit),failure.full_literal_audit));
+ C("exact corrected full audit",fp(d.audit).git_blob_sha1==="e642033473803d2fbb20e01c68f41bf2d7aa9cf0"&&eq(delta.after,fp(d.audit))&&eq(delta.before,fp(d.oldAudit)));
+ C("one exact namespace-only span",delta.edits.length===1&&delta.edits[0].before==="open OverflowCarryNormalization CarryHistory SevenColumnProjection\n"&&delta.edits[0].after===delta.edits[0].before+"open Direct196Overflow\n");
+ const span=delta.edits[0];C("unique original and corrected contexts",d.oldAudit.split(span.before).length===2&&d.audit.split(span.after).length===2);
+ C("whole forward literal bytes exact",d.oldAudit.replace(span.before,span.after)===d.audit);
+ C("whole inverse literal bytes exact",d.audit.replace(span.after,span.before)===d.oldAudit);
+ C("only23 UTF8 bytes added",fp(d.audit).bytes-fp(d.oldAudit).bytes===23&&d.audit.split("open Direct196Overflow\n").length===2);
+ const select=(s,re)=>s.split("\n").filter(l=>re.test(l));C("all eight ordered audit queries unchanged",eq(select(d.oldAudit,/^#(?:check|print axioms) /),select(d.audit,/^#(?:check|print axioms) /))&&select(d.audit,/^#(?:check|print axioms) /).length===8);
+ C("all imports and resource options unchanged",eq(select(d.oldAudit,/^(?:import|set_option) /),select(d.audit,/^(?:import|set_option) /)));
+ C("all four complete literal declarations and proofs unchanged",d.oldAudit.slice(d.oldAudit.indexOf("\ntheorem "))===d.audit.slice(d.audit.indexOf("\ntheorem "))&&select(d.audit,/^theorem /).length===4);
+ for(const name of ["A","B"]){const s=d["zero"+name],p=fp(s),m=manifest.objects.find(o=>o.module==="P196.Direct196Overflow.ZeroGap"+name);C("original accepted namespace "+name,m&&m.original_source.blob===p.git_blob_sha1&&m.original_source.bytes===p.bytes&&m.original_source.sha256===p.sha256&&s.includes("namespace Direct196Overflow.ZeroGap"+name+"\n")&&/^def source \(/m.test(s)&&/^def target \(/m.test(s));}
+ C("actual original failed run and successful gates retained",failure.run===52925086274&&failure.status==="COMPILE_AND_DEFAULT_REPLAY_PASS_LITERAL_AUDIT_FAILED_ZERO_ADMISSION"&&failure.leaf_stages[0].status==="PASS"&&failure.leaf_stages[1].status==="PASS"&&failure.leaf_stages[2].status==="FAILED_ACTUAL_STAGE"&&failure.source_claim_remains_consumed===true);
+ C("prior56 source review retained without reinterpretation",oldPeer.reviewer==="/root"&&oldPeer.current_comparisons===56&&oldPeer.prior_comparisons_retained===291&&eq(oldPeer.interfaces.map(x=>x.arity),[9,10,7,0]));
+ C("no weakening in corrected literal source",!/(^|\n)\s*(?:axiom|opaque)\s|\b(?:sorry|admit|native_decide)\b/.test(d.audit));
+ return {schema:"p196-root-strict-width-audit-namespace-review-v1",status:"PASS_CURRENT_EXACT_AUDIT_NAMESPACE_REPAIR",checks,current_comparisons:checks.length,source_unchanged:true,full_original_public_interfaces_retained:true,old_source_or_control_suites_repeated:false,native_execution:0,provider_execution:0,required_remaining_gate:"Corrected complete literal audit on the exact original compiled and default-replayed object. Original source claim stays consumed."};
+}
