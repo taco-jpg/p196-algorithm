@@ -1,0 +1,248 @@
+import P196.Direct196Nongrowth.TwoEntryTenSeventeenPhaseTransport
+import P196.Direct196Nongrowth.TwoEntryDirectFlatHighTransport
+import P196.Direct196Nongrowth.TwoEntryTenOneVariableTransport
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Complete the actual direct-flat Q10 input by its true ordinary U/V bits.
+Each branch retains the full physical input and consumes exactly its
+existing variable transport on the same rows and original low exit.
+The three complete source-specific walk/count certificates remain
+distinct. No departure occurrence, global phase-cycle closure, or
+actual196 safety statement is asserted.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryDirectFlatTenTransportCompleteness
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryTenSeventeenPhaseTransport
+open Direct196Nongrowth.TwoEntryTenOneZeroOrdinaryContinuation
+open Direct196Nongrowth.TwoEntryTenOneTwoStepReturn
+open Direct196Nongrowth.TwoEntryTenOneVariableTransport
+open Direct196Nongrowth.TwoEntryReversedHFourTransport
+open Direct196Nongrowth.TwoEntryDirectFlatUVCompatibility
+open Direct196Nongrowth.TwoEntryDirectFlatHighTransport
+
+private def Cell (x y l h lo bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ h ≤ 1 ∧ lo ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ h = (x + bi) / 10 ∧
+  y + 10 * (lo + h) = 2 * x + l + bi
+
+private theorem zero_ordinary_cell
+    (x y back out inner : Nat) (cell : Cell x y 0 back out inner) :
+    ZeroOrdinaryPort x y back out inner := by
+  rcases cell with ⟨cap, _zero, bb, ob, ib, low, reflected, eq⟩
+  have low' : out = x / 10 := by simpa only [Nat.add_zero] using low
+  have eq' : y + 10 * (out + back) = 2 * x + inner := by omega
+  have parity : inner = y % 2 := by omega
+  refine ⟨cap, bb, ob, ib, low', reflected, eq', parity, ?_⟩
+  by_cases exceptional : x = 9 ∧ inner = 1
+  · exact Or.inl ⟨exceptional.1, by omega, by omega, by omega, exceptional.2⟩
+  · have same : out = back := by
+      by_cases small : x ≤ 8
+      · omega
+      · by_cases nine : x = 9
+        · have inner0 : inner = 0 := by omega
+          omega
+        · have high : 10 ≤ x := by omega
+          omega
+    exact Or.inr ⟨same, by omega⟩
+
+private theorem one_return_cells
+    (u v a m n ul ub vl vb : Nat)
+    (uc : Cell u v a m ul ub) (vc : Cell v 10 0 n vl vb) :
+    u = 2 + 10 * m + 5 * n ∧ v = 5 + 10 * n ∧
+    ul = m ∧ ub = 1 - a ∧ vl = n ∧ vb = 0 := by
+  have vPort := zero_ordinary_cell v 10 n vl vb vc
+  rcases vPort with ⟨_vcap, nb, vlb, vbb, lowV, backV, eqV, parityV, vCases⟩
+  have vRegular : vl = n ∧ v = 5 + 10 * n := by
+    rcases vCases with exceptional | regular
+    · omega
+    · exact ⟨regular.1, by have value := regular.2; omega⟩
+  have vValue := vRegular.2
+  rcases uc with ⟨ucap, ab, mb, ulb, ubb, lowU, backU, eqU⟩
+  have complementary : a + ub = 1 := by omega
+  have uNotNine : u ≠ 9 := by
+    intro nine
+    omega
+  have same : ul = m := by
+    by_cases small : u ≤ 8
+    · omega
+    · have high : 10 ≤ u := by omega
+      omega
+  exact ⟨by omega, vValue, same, by omega, vRegular.1, by omega⟩
+
+private theorem phase_uv_return
+    (u v m n ul ub vl vb : Nat)
+    (mb : m ≤ 1) (nb : n ≤ 1)
+    (uc : Cell u v 0 m ul ub) (vc : Cell v 10 1 n vl vb) :
+    u = 2 + 10 * m + 5 * n ∧ v = 4 + 10 * n ∧
+    ul = m ∧ ub = 0 ∧ vl = n ∧ vb = 1 := by
+  rcases uc with ⟨ucap, _ulow, _uback, ulb, ubb, lowU, backU, eqU⟩
+  rcases vc with ⟨vcap, _vlow, _vback, vlb, vbb, lowV, backV, eqV⟩
+  have mc : m = 0 ∨ m = 1 := by omega
+  have nc : n = 0 ∨ n = 1 := by omega
+  rcases mc with rfl | rfl <;> rcases nc with rfl | rfl
+  all_goals
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+
+private theorem cell_equal_outgoing_of_output_ne_nine
+    (x y l h lo bi : Nat)
+    (cell : Cell x y l h lo bi) (notNine : y ≠ 9) :
+    lo = h := by
+  rcases cell with ⟨cap, lb, hb, lob, bib, low, back, balance⟩
+  by_cases small : x ≤ 8
+  · omega
+  · by_cases nine : x = 9
+    · by_cases same : lo = h
+      · exact same
+      · have lowBit : lo = l := by omega
+        have backBit : h = bi := by omega
+        have opposite : l + bi = 1 := by omega
+        have outputNine : y = 9 := by omega
+        exact False.elim (notNine outputNine)
+    · have high : 10 ≤ x := by omega
+      omega
+
+private theorem high_uv_ten_cells
+    (U V M N ul ui vl vi : Nat)
+    (uc : Cell U V 1 M ul ui) (vc : Cell V 10 1 N vl vi) :
+    ul = M ∧ vl = N ∧ V = 4 + 10 * N ∧
+    U + 1 = 2 + 10 * M + 5 * N ∧ ui = 1 ∧ vi = 1 := by
+  have vOut := cell_equal_outgoing_of_output_ne_nine V 10 1 N vl vi vc (by omega)
+  have vValue : V = 4 + 10 * N := by
+    rcases vc with ⟨_cap, _inlet, nb, vlb, vib, _low, _back, eqV⟩
+    omega
+  have vNotNine : V ≠ 9 := by
+    have nb := vc.2.2.1
+    omega
+  have uOut := cell_equal_outgoing_of_output_ne_nine U V 1 M ul ui uc vNotNine
+  rcases uc with ⟨_ucap, _uinlet, mb, ulb, uib, _lowU, _backU, eqU⟩
+  rcases vc with ⟨_vcap, _vinlet, nb, vlb, vib, _lowV, _backV, eqV⟩
+  exact ⟨uOut, vOut, vValue, by omega, by omega, by omega⟩
+
+def ActualDirectFlatTenInput
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  i ≤ j ∧ j < W ∧
+  H4CellsAt W P q h p g u v i ∧
+  FlatNineAt P h p g i ∧ GrowingCoupledNineAt W P q h p g i ∧
+  q i = 10 ∧ GrowingCoupledLowExit W P q h p g j ∧
+  (∀ t, i ≤ t → t < j → GrowingCoupledNineAt W P q h p g t)
+
+def ActualDirectFlatTenTransportData
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  ActualDirectFlatTenInput W P q h p g u v i j ∧
+  ((carry v i = 0 ∧
+      OneTenPhaseAt W P q h p g u v i (carry u i)
+        (carry u (W - i)) (carry v (W - i)) ∧
+      OneTenTwoStepData W P q h p g u v i j (carry u i)
+        (carry u (W - i)) (carry v (W - i)) ∧
+      OneTenExitData W P q h p g u v i j) ∨
+    (carry v i = 1 ∧ carry u i = 0 ∧
+      TenCarryPhaseAt W P q h p g u v i
+        (carry u (W - i)) (carry v (W - i)) ∧
+      TenPhaseExitData W P q h p g u v i j) ∨
+    (carry v i = 1 ∧ carry u i = 1 ∧
+      HighDirectFlatUVTenAt W P q h p g u v i ∧
+      HighDirectFlatTwoStepData W P q h p g u v i j ∧
+      HighDirectFlatExitData W P q h p g u v i j))
+
+theorem direct_flat_ten_to_existing_exit
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ t, t < W → nextColumns u W t = v t)
+    (vq : ∀ t, t < W → nextColumns v W t = q t)
+    (supplied : ActualDirectFlatTenInput W P q h p g u v i j) :
+    ActualDirectFlatTenTransportData W P q h p g u v i j := by
+  have retained := supplied
+  rcases supplied with ⟨limit, room, cells, flat, growing, ten, exited, before⟩
+  have actualUV := cells.2.2.1
+  have uc : Cell (u i) (v i) (carry u i) (carry u (W - i))
+      (carry u (i + 1)) (carry u (W - (i + 1))) := actualUV.1
+  have vc : Cell (v i) (q i) (carry v i) (carry v (W - i))
+      (carry v (i + 1)) (carry v (W - (i + 1))) := actualUV.2.1
+  rw [ten] at vc
+  have aBound : carry u i ≤ 1 := uc.2.1
+  have bBound : carry v i ≤ 1 := vc.2.1
+  have mBound : carry u (W - i) ≤ 1 := uc.2.2.1
+  have nBound : carry v (W - i) ≤ 1 := vc.2.2.1
+  have qCell := cells.2.2.2.1
+  rcases qCell with
+    ⟨_qCap, qInBound, _qOuterBound, _qOutBound, _qBackBound,
+      qInnerBound, qLow, qReflected, _qBalance⟩
+  rw [ten] at qLow qReflected
+  have qOut : carry q (i + 1) = 1 := by omega
+  have qBack : carry q (W - i) = 1 := by omega
+  have gNine : g i = 9 := growing.1.1.1
+  have exitSmall : g j ≤ 4 := exited.1.1.1
+  have later : i < j := by
+    by_cases same : i = j
+    · rw [same] at gNine
+      omega
+    · omega
+  refine ⟨retained, ?_⟩
+  by_cases vZero : carry v i = 0
+  · have vcZero := vc
+    rw [vZero] at vcZero
+    obtain ⟨uValue, vValue, uOut, uInner, vOut, vInner⟩ :=
+      one_return_cells (u i) (v i) (carry u i)
+        (carry u (W - i)) (carry v (W - i))
+        (carry u (i + 1)) (carry u (W - (i + 1)))
+        (carry v (i + 1)) (carry v (W - (i + 1))) uc vcZero
+    have state : OneTenPhaseAt W P q h p g u v i (carry u i)
+        (carry u (W - i)) (carry v (W - i)) :=
+      ⟨aBound, mBound, nBound, flat, growing, rfl, vZero, rfl, rfl,
+        uValue, vValue, ten, uOut, uInner, vOut, vInner, qOut, qBack⟩
+    have transported := one_ten_to_existing_exit W P q h p g u v i j
+      (carry u i) (carry u (W - i)) (carry v (W - i))
+      ctx hu hv cu cv uv vq later room state exited before
+    exact Or.inl ⟨vZero, state, transported.1, transported.2⟩
+  · have vOne : carry v i = 1 := by omega
+    have vcOne := vc
+    rw [vOne] at vcOne
+    by_cases uZero : carry u i = 0
+    · have ucZero := uc
+      rw [uZero] at ucZero
+      obtain ⟨uValue, vValue, uOut, uInner, vOut, vInner⟩ :=
+        phase_uv_return (u i) (v i) (carry u (W - i)) (carry v (W - i))
+          (carry u (i + 1)) (carry u (W - (i + 1)))
+          (carry v (i + 1)) (carry v (W - (i + 1)))
+          mBound nBound ucZero vcOne
+      have state : TenCarryPhaseAt W P q h p g u v i
+          (carry u (W - i)) (carry v (W - i)) :=
+        ⟨mBound, nBound, flat, uValue, vValue, ten,
+          uOut, uInner, vOut, vInner, qOut, qBack⟩
+      have transported := ten_phase_to_existing_exit W P q h p g u v i j
+        (carry u (W - i)) (carry v (W - i))
+        ctx hu hv cu cv uv vq later room state exited before
+      exact Or.inr (Or.inl ⟨vOne, uZero, transported.1, transported.2⟩)
+    · have uOne : carry u i = 1 := by omega
+      have ucOne := uc
+      rw [uOne] at ucOne
+      obtain ⟨uOut, vOut, vValue, uValue, uInner, vInner⟩ :=
+        high_uv_ten_cells (u i) (v i) (carry u (W - i)) (carry v (W - i))
+          (carry u (i + 1)) (carry u (W - (i + 1)))
+          (carry v (i + 1)) (carry v (W - (i + 1))) ucOne vcOne
+      have uOutBound : carry u (i + 1) ≤ 1 := uc.2.2.2.1
+      have vOutBound : carry v (i + 1) ≤ 1 := vc.2.2.2.1
+      have state : HighDirectFlatUVTenAt W P q h p g u v i := by
+        refine ⟨flat, growing, cells, ten, qOut, qBack, uOne, vOne,
+          uOutBound, vOutBound, uOut.symm, vOut.symm, ?_, ?_, uInner, vInner⟩
+        · simpa only [vOut] using vValue
+        · simpa only [uOut, vOut] using uValue
+      have transported := high_ten_to_existing_exit W P q h p g u v i j
+        ctx hu hv cu cv uv vq limit room state exited before
+      exact Or.inr (Or.inr ⟨vOne, uOne, state, transported.1, transported.2⟩)
+
+#print axioms ActualDirectFlatTenInput
+#print axioms ActualDirectFlatTenTransportData
+#print axioms direct_flat_ten_to_existing_exit
+end Direct196Nongrowth.TwoEntryDirectFlatTenTransportCompleteness

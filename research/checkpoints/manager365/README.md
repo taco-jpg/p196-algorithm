@@ -1,15 +1,19 @@
-# P196 management checkpoint341
+# P196 Manager365 — Checkpoint342
 
-P196 remains OPEN. All new owned mathematics is SOURCE_ONLY_UNCOMPILED.
+P196 remains OPEN. New sources are uncompiled; native admissions remain19 owned plus1 separate recovered prerequisite. Original7 remains526/600seconds with74remaining. No new native allowance or main change.
 
-This checkpoint preserves 92 logical artifacts, 91 physical artifact blobs 和 1 exact prior reference. Four checkpoint documents bring the checkpoint to 95 leaves; the existing manager CURRENT/README pointers add two changed paths.
+## Source results 和 boundaries
 
-Q6 和 Q15 independent source/API reviews are closed at6277/40 和2730/42. The zero-profile peer is closed at1231/20, retaining its conditional zero-carry chain 和 both actual F families. Q18 author1505/40 和 Q1 author1917/32 are sealed;295 和390 own their independent reviews respectively. No new native admission follows.
+Q18 peer closed4985/40; full inventory387/3613/218, with212 terminal-rfl subset only. Q1 peer closed2525/42. Q1 reentryb234 preserves actuala0 middle 和 conditionally supplies actuala1 OneTen transport to the same originalj; Root peer1636/28,68 contracts, author2443 reproduced byte-exact. Non10/global obligations remain explicit.
 
-Q1's actual reflected1/0 following state selects the existing OneTenMiddle with a=0.392 owns only the exact conditional next-Q10 attachment to the existing OneTen variable transport, preserving the original high count, later OneTen count 和 original exit. The complete contract inspection is saved with that source.
+Actual flat-Q10 dispatcher2b0a is published;392 seals custody 和295 owns the peer.390 owns joint actual high-Q9 R/A ancestry. All remain native-pending.
 
-Original7 stays526/600 seconds with74remaining 和30seconds reserved for evidence. Native4 remains unauthorized; no compatible full250-provider measured fit is demonstrated. Native admissions remain19 owned plus1 separate recovered prerequisite.
+## Intake 和 coordination
 
-Read CURRENT.json, FRONTIER.json, MANIFEST.json 和 coordination/DEPENDENCY_GRAPH.md for exact ownership, remaining proof obligations 和 recovery. All source/audit files use .lean.txt. Main, workflows 和 the verified source tree are unchanged. The same Serotine manager request remains AGENT_LIMIT409.
+Fixed7 semantics review180/24 requires authentic provenance/count/current-context joins before unchanged composition. A current key is distinct from historical acceptance, a fresh replay 和 an observed cache hit. Root494 retains implementation. Previous request history is preserved; one precise owner request replaces repetition.
 
-Parent: f524798f3c22a922e394b1832b1ef30a5ecd2f0c. Checkpointing is not termination.
+Bounded coordination:23 full records,31 branches,5 recent main commits. Serotine status remains authenticated; the stable manager join has no session after AGENT_LIMIT409. No private roster is claimed.
+
+## Recovery
+
+CURRENT.json 和 FRONTIER.json bind ownership/dependencies. MANIFEST.json records75 exact physical artifacts. Uncompiled source uses .lean.txt. Full source/API reviews, substantive audits, Q18 correction, fixed7 semantic evidence, exact historical request 和 CP341 publication are physical. This checkpoint is not termination.
