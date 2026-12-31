@@ -4358,6 +4358,16 @@ def restore_root361_qualified_providers(m,imports,prior_ready):
     for name,row in prior_ready.items():
         check((imports/(name.replace(".","/")+".olean")).read_bytes(),row["object"],
               "Original native object unchanged after external copy "+name)
+    carriers=OUT/"root361_object_carriers"
+    carriers.mkdir(exist_ok=False)
+    for row in rows:
+        raw=check((imports/(row["module"].replace(".","/")+".olean")).read_bytes(),
+                  row["object"],"Exact Root361 object before carrier retention "+row["module"])
+        dest=carriers/(row["module"]+".olean")
+        with dest.open("xb") as stream:
+            stream.write(raw);stream.flush();os.fsync(stream.fileno())
+        dest.chmod(0o444)
+        check(dest.read_bytes(),row["object"],"Exact retained Root361 object carrier "+row["module"])
     return updated,rows
 
 def main():

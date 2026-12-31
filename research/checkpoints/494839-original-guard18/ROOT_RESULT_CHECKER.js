@@ -22,7 +22,7 @@ function verifyGuard18(p){
  ck("native prior object bytes",bytes===46252208);
  ck("external original scopes remain copy-only",c.root361_objects_copied===21&&b.root361_objects_copied===21&&c.root361_new_full_public_type_audits===0&&b.root361_new_full_public_type_audits===0);
  ck("external expected inventory exact",p.externalExpected.length===21&&c.root361_restored_rows.length===21);
- let externalBytes=0;for(const row of c.root361_restored_rows){const old=p.externalExpected.find(x=>x.module===row.module);ck("exact external original source/object "+row.module,pin(row.source,old?.source)&&pin(row.object,old?.object)&&row.new_full_public_type_audits===0);externalBytes+=row.object.bytes;}
+ let externalBytes=0;for(const row of c.root361_restored_rows){const old=p.externalExpected.find(x=>x.module===row.module);ck("exact external original source/object "+row.module,pin(row.source,old?.source)&&pin(row.object,old?.object)&&row.new_full_public_type_audits===0);ck("original external object retained in current stream "+row.module,files.some(x=>pin(x.pin,row.object)));externalBytes+=row.object.bytes;}
  ck("external original object bytes",externalBytes===8934672);
  ck("combined copy inventory exact",eq(c.restored_rows,[...c.native_restored_rows,...c.root361_restored_rows])&&eq(b.restored_original_cache,c.restored_rows)&&eq(b.root361_restored_original_cache,c.root361_restored_rows)&&bytes+externalBytes===55186880);
  ck("combined original module uniqueness",new Set(c.restored_rows.map(x=>x.module)).size===83);

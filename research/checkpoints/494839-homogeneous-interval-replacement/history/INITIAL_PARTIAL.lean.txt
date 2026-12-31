@@ -1,0 +1,167 @@
+import P196.OriginalArithmeticGuard.AllLabelStockPump
+
+/-!
+Replacement of an actual positive homogeneous interval, including deletion.
+The two cut positions belong to the SAME original row and SAME DFA. Their
+literal prefix states and full original transducer states are explicit
+premises. The original exterior, true center and terminal remain unchanged.
+No occurrence of an edited word on the actual trajectory is asserted.
+-/
+namespace P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement
+
+open DecimalDigits FoldedDecimal
+open Agent107.FoldedTransducer Agent107.FoldedDFA
+open Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate
+open P196.OriginalForwardImage
+open P196.OriginalArithmeticGuard.OriginalEighteenInterior
+open P196.OriginalArithmeticGuard.OriginalNineInterior
+open P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer
+open P196.OriginalArithmeticGuard.OriginalScalarInterior
+open P196.OriginalArithmeticGuard.AcceptedStockCut
+open P196.OriginalArithmeticGuard.AllLabelStockPump
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- Replace exactly [cut, cut + period), retaining the literal outer words.
+The final argument is the number of copies of that entire interval. -/
+def replacementInput (digit L : Nat) (q : Nat → Nat)
+    (cut period copies : Nat) : Agent107.FoldedTransducer.Word :=
+  blockWord digit (inputWindow q 0 cut)
+    (inputWindow q (cut + period) (L / 2 - (cut + period)))
+    (inputCenter L q) (copies * period)
+
+/-- The original successor exterior and original final state are retained. -/
+def replacementOutput (digit L : Nat) (q : Nat → Nat)
+    (cut period copies : Nat) : Agent107.FoldedTransducer.Word :=
+  blockWord digit (outputWindow L q 0 cut)
+    (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++
+      (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)
+    (terminalCenter (actualState L q (L / 2)) (inputCenter L q))
+    (copies * period)
+
+/-- This zero is deletion of the selected original interval, not zero insertion. -/
+theorem replacementInput_zero (digit L : Nat) (q : Nat → Nat)
+    (cut period : Nat) :
+    replacementInput digit L q cut period 0 =
+      ⟨inputWindow q 0 cut ++
+        inputWindow q (cut + period) (L / 2 - (cut + period)),
+        inputCenter L q⟩ := by
+  simp only [replacementInput, blockWord, Nat.zero_mul,
+    List.replicate_zero, List.append_nil]
+
+theorem replacementOutput_zero (digit L : Nat) (q : Nat → Nat)
+    (cut period : Nat) :
+    replacementOutput digit L q cut period 0 =
+      ⟨outputWindow L q 0 cut ++
+        (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++
+          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),
+        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩ := by
+  simp only [replacementOutput, blockWord, Nat.zero_mul,
+    List.replicate_zero, List.append_nil]
+
+/- These three finite-list helpers retain the literal proofs from the
+existing AcceptedStockCut source; no path or update semantics is reproved. -/
+private theorem inputWindow_split (q : Nat → Nat) (start a b : Nat) :
+    inputWindow q start (a + b) =
+      inputWindow q start a ++ inputWindow q (start + a) b := by
+  apply List.ext_getElem
+  · simp only [inputWindow, List.length_ofFn, List.length_append]
+  intro j hj hk
+  by_cases hja : j < a
+  · have hleft : j < (inputWindow q start a).length := by
+      simpa only [inputWindow, List.length_ofFn] using hja
+    rw [List.getElem_append_left hleft]
+    simp only [inputWindow, List.getElem_ofFn]
+  · have haj : a ≤ j := by omega
+    have hright : (inputWindow q start a).length ≤ j := by
+      simpa only [inputWindow, List.length_ofFn] using haj
+    rw [List.getElem_append_right hright]
+    simp only [inputWindow, List.length_ofFn, List.getElem_ofFn]
+    congr 1
+    omega
+
+private theorem inputWindow_constant (q : Nat → Nat) (start n digit : Nat)
+    (hstock : ∀ j : Nat, j < n → q (start + j) = digit) :
+    inputWindow q start n = List.replicate n digit := by
+  apply List.ext_getElem
+  · simp only [inputWindow, List.length_ofFn, List.length_replicate]
+  · intro j hj hk
+    have hjn : j < n := by
+      simpa only [inputWindow, List.length_ofFn] using hj
+    simpa only [inputWindow, List.getElem_ofFn, List.getElem_replicate]
+      using hstock j hjn
+
+private theorem foldPrefix_window_split (L : Nat) (q : Nat → Nat)
+    (cut : Nat) (hcut : cut ≤ L / 2) :
+    foldPrefix L q =
+      ⟨inputWindow q 0 cut ++ inputWindow q cut (L / 2 - cut),
+        inputCenter L q⟩ := by
+  have hsum : cut + (L / 2 - cut) = L / 2 := by omega
+  have h := inputWindow_split q 0 cut (L / 2 - cut)
+  rw [hsum] at h
+  have hlist : List.ofFn (fun j : Fin (L / 2) => q j.val) =
+      inputWindow q 0 cut ++ inputWindow q cut (L / 2 - cut) := by
+    simpa only [inputWindow, Nat.zero_add] using h
+  exact congrArg
+    (fun xs : List Nat =>
+      (⟨xs, inputCenter L q⟩ : Agent107.FoldedTransducer.Word)) hlist
+
+/-- One copy reconstructs the actual original folded input. -/
+theorem replacementInput_one (digit L : Nat) (q : Nat → Nat)
+    (cut period : Nat) (hbound : cut + period ≤ L / 2)
+    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit) :
+    replacementInput digit L q cut period 1 = foldPrefix L q := by
+  rw [foldPrefix_window_split L q (cut + period) hbound]
+  rw [inputWindow_split q 0 cut period]
+  simp only [Nat.zero_add]
+  rw [inputWindow_constant q cut period digit hstock]
+  simp only [replacementInput, blockWord, Nat.one_mul]
+
+private theorem run_loop_copies {N : Nat} (M : DFA N)
+    (s : Fin N) (digit period : Nat)
+    (hloop : M.run s (List.replicate period digit) = s) (copies : Nat) :
+    M.run s (List.replicate (copies * period) digit) = s := by
+  induction copies with
+  | zero =>
+      simp only [Nat.zero_mul, List.replicate_zero, DFA.run_nil]
+  | succ copies ih =>
+      rw [Nat.succ_mul, ← List.replicate_append_replicate,
+        M.run_append, ih, hloop]
+
+/-- Both states are literal prefixes of this one actual row in this one DFA.
+No prescribed-cut recurrence or actual occurrence of edited words is assumed. -/
+theorem replacementInput_accepted {N : Nat} (M : DFA N)
+    (digit L : Nat) (q : Nat → Nat) (cut period copies : Nat)
+    (hbound : cut + period ≤ L / 2)
+    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit)
+    (hrepeat : M.run M.start (inputWindow q 0 (cut + period)) =
+      M.run M.start (inputWindow q 0 cut))
+    (haccept : M.accepts (foldPrefix L q)) :
+    M.accepts (replacementInput digit L q cut period copies) := by
+  have hloop := cut_loop_of_actual_repeat M digit L q cut period hstock hrepeat
+  have hcopies := run_loop_copies M
+    (M.run M.start (inputWindow q 0 cut)) digit period hloop copies
+  have hbase := haccept
+  rw [foldPrefix_window_split L q (cut + period) hbound] at hbase
+  change M.final
+    (M.run M.start (inputWindow q 0 (cut + period) ++
+      inputWindow q (cut + period) (L / 2 - (cut + period))))
+    (inputCenter L q) = true at hbase
+  change M.final
+    (M.run M.start ((inputWindow q 0 cut ++
+      List.replicate (copies * period) digit) ++
+      inputWindow q (cut + period) (L / 2 - (cut + period))))
+    (inputCenter L q) = true
+  rw [M.run_append, M.run_append, hcopies, ← hrepeat]
+  rw [M.run_append] at hbase
+  exact hbase
+
+#print axioms replacementInput_zero
+#print axioms replacementOutput_zero
+#print axioms replacementInput_one
+#print axioms replacementInput_accepted
+
+end P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement
