@@ -516,3 +516,5 @@ theorem one_sixteen_fourteen_full_successor_impossible
     mapEA8 mapAP8 mapPC8 revC8 mapCB8 revB8
 
 end Actual196FirstGrowingOneSixteenFourteenCoupling
+
+#print axioms Actual196FirstGrowingOneSixteenFourteenCoupling.one_sixteen_fourteen_full_successor_impossible

@@ -331,3 +331,5 @@ theorem actual_sixteen_fourteen_eighth_at_least_five
     hJp hp h6 h7 hrframe
 
 end Actual196FirstGrowingSixteenFourteenIncoming
+
+#print axioms Actual196FirstGrowingSixteenFourteenIncoming.actual_sixteen_fourteen_eighth_at_least_five

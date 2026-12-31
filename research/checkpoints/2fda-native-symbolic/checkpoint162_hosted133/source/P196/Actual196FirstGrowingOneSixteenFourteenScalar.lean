@@ -380,3 +380,8 @@ theorem one_fourteen_eighth_impossible
   omega
 
 end Actual196FirstGrowingOneSixteenFourteenScalar
+
+#print axioms Actual196FirstGrowingOneSixteenFourteenScalar.one_original_fifth_reverse_one
+#print axioms Actual196FirstGrowingOneSixteenFourteenScalar.one_sixteen_sixth_values
+#print axioms Actual196FirstGrowingOneSixteenFourteenScalar.one_fourteen_seventh_values
+#print axioms Actual196FirstGrowingOneSixteenFourteenScalar.one_fourteen_eighth_impossible

@@ -215,3 +215,6 @@ theorem refine_first_growing_one_sixteen_fourteen_excluded
   exact ⟨old,original,hv,f,g,h,i,hEF,hFG,hGH,hHI,hrestriction,hnot⟩
 
 end Actual196FirstGrowingOneSixteenFourteenActual
+
+#print axioms Actual196FirstGrowingOneSixteenFourteenActual.first_growing_one_sixteen_fourteen_actual_successor_impossible
+#print axioms Actual196FirstGrowingOneSixteenFourteenActual.refine_first_growing_one_sixteen_fourteen_excluded
