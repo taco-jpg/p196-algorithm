@@ -1,0 +1,108 @@
+{
+  "schema": "root197.proof_only_source_derivative.v1",
+  "status": "PREVENTIVE_UNENTERED",
+  "module": "CompactPhysicalColumnExtension",
+  "source": {
+    "git_blob": "fa8ebdf66d7216ec1f7c8301fcece489c720a6a4",
+    "bytes": 6465,
+    "sha256": "58539fafbbcd8f949c45b855fa96d18611565aba51a3a7ae15321c9872accaaf"
+  },
+  "audit": {
+    "git_blob": "6048c2de25fdf14d05af7e85e7ebac1dacc1c1c6",
+    "bytes": 2432,
+    "sha256": "19225147de75f737f0da626418aac97bda5f04298e527fb9c3a2ed96bab7ddd3"
+  },
+  "complete_source": "import CompactSpatialTwelveExtension\n\n/-! Exact physical assembly for one original spatial column.\nThe coefficient-padding frame is explicitly the accepted Extension.frame.\nThe inner row and its successor are the same rows used by compactOK and\ncompactStep; no donor equality or new column existence is assumed. -/\nnamespace Rec0Rotation.CompactPhysicalColumnExtension\nopen Agent120.Neutral W20Spatial\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nprivate theorem pairs_sandwich (a b : Nat) (D : List Nat) :\n    pairs ([a] ++ D ++ [b]) = [a+b] ++ pairs D ++ [a+b] := by\n  simp only [pairs,List.append_assoc,List.singleton_append,\n    List.reverse_cons,List.reverse_append,List.reverse_singleton]\n  change (a+b) :: List.zipWith (fun u v : Nat => u+v) (D++[b]) (D.reverse++[a]) =\n    (a+b) :: (List.zipWith (fun u v : Nat => u+v) D D.reverse ++ [a+b])\n  rw [List.zipWith_append (by simp)]\n  simp [Nat.add_comm]\n\nprivate theorem head_shape (D : List Nat) (d : Nat)\n    (h : D.head?=some d) : D=d::D.tail := by\n  cases D with\n  | nil => simp at h\n  | cons a ds =>\n    have ha : a=d := Option.some.inj h\n    subst a\n    rfl\n\nprivate theorem frame_norm (p q : Port) (x : Nat) (C : List Nat)\n    (hl : (x+p.lo)/10=q.lo)\n    (hm : (norm 10 C q.lo).2=q.hi)\n    (hh : (x+q.hi)/10=p.hi) :\n    norm 10 (Rec0Rotation.CompactSpatialTwelveExtension.frame x C) p.lo =\n      ([(x+p.lo)%10] ++ (norm 10 C q.lo).1 ++ [(x+q.hi)%10],p.hi) := by\n  change norm 10 (x::(C++[x])) p.lo = _\n  rw [norm_cons,hl,norm_append,hm]\n  change ((x+p.lo)%10 :: ((norm 10 C q.lo).1 ++ [(x+q.hi)%10]),\n    (x+q.hi)/10) = _\n  rw [hh]\n\n/-- One original Step propagates the original flag and the exact padded row. -/\ntheorem step_frame (t : Nat) (p q : Port) (x y : Nat) (C : List Nat)\n    (hstep : Step t p x y q) (hok : compactOK t q C=true) :\n    compactOK t p (Rec0Rotation.CompactSpatialTwelveExtension.frame x C)=true ∧\n    compactStep t p (Rec0Rotation.CompactSpatialTwelveExtension.frame x C)=\n      Rec0Rotation.CompactSpatialTwelveExtension.frame y (compactStep t q C) := by\n  rcases hstep with ⟨hp,hx,hy,hl,hh,he,hbind⟩\n  have hc : (norm 10 C q.lo).2=q.hi := by\n    have h := hok\n    simp only [compactOK,Bool.and_eq_true,decide_eq_true_eq] at h\n    exact h.1\n  have hn := frame_norm p q x C hl hc hh\n  by_cases h0 : t%4=0\n  · have h2 : t%2=0 := by omega\n    have ha : (x+p.lo)%10=p.delay := by\n      simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance,h0,h2] using he\n    have hy' : (x+q.hi)%10+q.delay=y := by\n      simpa [W20Spatial.Bind,W20ScalarT240.advance,h0] using hbind\n    have hy'' : q.delay+(x+q.hi)%10=y := by omega\n    have hhead : (norm 10 C q.lo).1.head?=some q.delay := by\n      have h := hok\n      simp only [compactOK,h0,ite_true,Bool.and_eq_true,decide_eq_true_eq] at h\n      exact h.2\n    have hs := head_shape (norm 10 C q.lo).1 q.delay hhead\n    constructor\n    · simp [compactOK,hn,h0,ha]\n    · simp only [compactStep,hn,h0,ite_true,Prod.fst,\n        List.append_assoc,List.singleton_append,List.tail_cons]\n      rw [hs]\n      simp only [List.tail_cons]\n      simpa only [Rec0Rotation.CompactSpatialTwelveExtension.frame,hy''] using\n        pairs_sandwich q.delay ((x+q.hi)%10) (norm 10 C q.lo).1.tail\n  · by_cases h2 : t%2=0\n    · have hy' : (x+p.lo)%10+p.delay=y := by\n        simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance,h0,h2] using he\n      have hb : q.delay=(x+q.hi)%10 := by\n        simpa [W20Spatial.Bind,W20ScalarT240.clock,W20ScalarT240.advance,h0,h2]\n          using hbind\n      constructor\n      · simp [compactOK,hn,h0]\n      · simp only [compactStep,hn,h0,ite_false,h2,ite_true,Prod.fst]\n        rw [hb]\n        simpa only [Rec0Rotation.CompactSpatialTwelveExtension.frame,\n          List.append_assoc,hy'] using\n          pairs_sandwich ((x+p.lo)%10) p.delay\n            ((norm 10 C q.lo).1 ++ [(x+q.hi)%10])\n    · have hy' : (x+p.lo)%10+(x+q.hi)%10=y := by\n        simpa [Emit,W20ScalarT240.clock,W20ScalarT240.advance,h0,h2] using he\n      constructor\n      · simp [compactOK,hn,h0]\n      · simp only [compactStep,hn,h0,ite_false,h2,Prod.fst]\n        simpa only [Rec0Rotation.CompactSpatialTwelveExtension.frame,hy'] using\n          pairs_sandwich ((x+p.lo)%10) ((x+q.hi)%10) (norm 10 C q.lo).1\n\n/-- A SAME Time240 Link assembles the physical successor, including239 to0. -/\ntheorem link_frame (p q : Profile) (x : Column) (C : Time → List Nat)\n    (hlink : Link p x q)\n    (hinner : ∀ i : Time,\n      compactOK i.val (q i) (C i)=true ∧\n      compactStep i.val (q i) (C i)=C (tick i)) :\n    ∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i) (C i))=true ∧\n      compactStep i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i) (C i))=\n        Rec0Rotation.CompactSpatialTwelveExtension.frame (x (tick i)) (C (tick i)) := by\n  intro i\n  have h := step_frame i.val (p i) (q i) (x i) (x (tick i)) (C i)\n    (hlink i) (hinner i).1\n  refine ⟨(hlink i).1,h.1,?_⟩\n  exact h.2.trans (congrArg\n    (Rec0Rotation.CompactSpatialTwelveExtension.frame (x (tick i))) (hinner i).2)\n\n/-- The full terminal-port family can be extended by any actual incoming Link. -/\ntheorem terminal_family_extension (E : Time → Fin 2) (p : Profile) (x : Column)\n    (hlink : Link p x\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))) :\n    ∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i)\n          (Rec0Rotation.CompactSpatialTwelveInner.terminalRow i.val))=true ∧\n      compactStep i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i)\n          (Rec0Rotation.CompactSpatialTwelveInner.terminalRow i.val))=\n        Rec0Rotation.CompactSpatialTwelveExtension.frame (x (tick i))\n          (Rec0Rotation.CompactSpatialTwelveInner.terminalRow (tick i).val) := by\n  have h := (Rec0Rotation.CompactSpatialTwelvePorts.terminal_profile_iff\n    (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))).mpr\n      ⟨E,fun _ => rfl⟩\n  exact link_frame p _ x\n    (fun i => Rec0Rotation.CompactSpatialTwelveInner.terminalRow i.val)\n    hlink (fun i => ⟨(h i).2.1,(h i).2.2⟩)\n\n#print axioms step_frame\n#print axioms link_frame\n#print axioms terminal_family_extension\nend Rec0Rotation.CompactPhysicalColumnExtension\n",
+  "base_source": {
+    "git_blob": "0b7c9f1bb822cae11e09676cd0f0827beff996e4",
+    "bytes": 6471,
+    "sha256": "98b315a24a65a2b9f029fde9321ceccc854ca00e34c52b8bf742e13814b79c73"
+  },
+  "base_author": {
+    "git_blob": "ca454420e1e1986be362b40d01539b05476b4492",
+    "bytes": 24010,
+    "sha256": "2441a3ae42c4cf94672ded1319b57625febe4ddb0b270f83211650dfca78bd3b"
+  },
+  "review_trigger": "Frontier's source/API review identified a trailing rfl after rw [hh] in frame_norm. The rewrite makes the whole pair equality reflexive. No native failure is attributed to the unentered source.",
+  "patch": {
+    "before": "  rw [hh]\n  rfl\n",
+    "after": "  rw [hh]\n"
+  },
+  "inverse": "Replace the unique after window with before; complete original source0b7c is restored.",
+  "unchanged_declaration_headers": [
+    "private theorem pairs_sandwich (a b : Nat) (D : List Nat) :\n    pairs ([a] ++ D ++ [b]) = [a+b] ++ pairs D ++ [a+b]",
+    "private theorem head_shape (D : List Nat) (d : Nat)\n    (h : D.head?=some d) : D=d::D.tail",
+    "private theorem frame_norm (p q : Port) (x : Nat) (C : List Nat)\n    (hl : (x+p.lo)/10=q.lo)\n    (hm : (norm 10 C q.lo).2=q.hi)\n    (hh : (x+q.hi)/10=p.hi) :\n    norm 10 (Rec0Rotation.CompactSpatialTwelveExtension.frame x C) p.lo =\n      ([(x+p.lo)%10] ++ (norm 10 C q.lo).1 ++ [(x+q.hi)%10],p.hi)",
+    "theorem step_frame (t : Nat) (p q : Port) (x y : Nat) (C : List Nat)\n    (hstep : Step t p x y q) (hok : compactOK t q C=true) :\n    compactOK t p (Rec0Rotation.CompactSpatialTwelveExtension.frame x C)=true ∧\n    compactStep t p (Rec0Rotation.CompactSpatialTwelveExtension.frame x C)=\n      Rec0Rotation.CompactSpatialTwelveExtension.frame y (compactStep t q C)",
+    "theorem link_frame (p q : Profile) (x : Column) (C : Time → List Nat)\n    (hlink : Link p x q)\n    (hinner : ∀ i : Time,\n      compactOK i.val (q i) (C i)=true ∧\n      compactStep i.val (q i) (C i)=C (tick i)) :\n    ∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i) (C i))=true ∧\n      compactStep i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i) (C i))=\n        Rec0Rotation.CompactSpatialTwelveExtension.frame (x (tick i)) (C (tick i))",
+    "theorem terminal_family_extension (E : Time → Fin 2) (p : Profile) (x : Column)\n    (hlink : Link p x\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))) :\n    ∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i)\n          (Rec0Rotation.CompactSpatialTwelveInner.terminalRow i.val))=true ∧\n      compactStep i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i)\n          (Rec0Rotation.CompactSpatialTwelveInner.terminalRow i.val))=\n        Rec0Rotation.CompactSpatialTwelveExtension.frame (x (tick i))\n          (Rec0Rotation.CompactSpatialTwelveInner.terminalRow (tick i).val)"
+  ],
+  "public_headers": [
+    {
+      "name": "step_frame",
+      "header": "theorem step_frame (t : Nat) (p q : Port) (x y : Nat) (C : List Nat)\n    (hstep : Step t p x y q) (hok : compactOK t q C=true) :\n    compactOK t p (Rec0Rotation.CompactSpatialTwelveExtension.frame x C)=true ∧\n    compactStep t p (Rec0Rotation.CompactSpatialTwelveExtension.frame x C)=\n      Rec0Rotation.CompactSpatialTwelveExtension.frame y (compactStep t q C)"
+    },
+    {
+      "name": "link_frame",
+      "header": "theorem link_frame (p q : Profile) (x : Column) (C : Time → List Nat)\n    (hlink : Link p x q)\n    (hinner : ∀ i : Time,\n      compactOK i.val (q i) (C i)=true ∧\n      compactStep i.val (q i) (C i)=C (tick i)) :\n    ∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i) (C i))=true ∧\n      compactStep i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i) (C i))=\n        Rec0Rotation.CompactSpatialTwelveExtension.frame (x (tick i)) (C (tick i))"
+    },
+    {
+      "name": "terminal_family_extension",
+      "header": "theorem terminal_family_extension (E : Time → Fin 2) (p : Profile) (x : Column)\n    (hlink : Link p x\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))) :\n    ∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i)\n          (Rec0Rotation.CompactSpatialTwelveInner.terminalRow i.val))=true ∧\n      compactStep i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i)\n          (Rec0Rotation.CompactSpatialTwelveInner.terminalRow i.val))=\n        Rec0Rotation.CompactSpatialTwelveExtension.frame (x (tick i))\n          (Rec0Rotation.CompactSpatialTwelveInner.terminalRow (tick i).val)"
+    }
+  ],
+  "checks": [
+    {
+      "id": "whole_forward",
+      "pass": true
+    },
+    {
+      "id": "whole_inverse",
+      "pass": true
+    },
+    {
+      "id": "unique_before",
+      "pass": true
+    },
+    {
+      "id": "unique_after",
+      "pass": true
+    },
+    {
+      "id": "all_six_headers",
+      "pass": true
+    },
+    {
+      "id": "full_three_type_audit_unchanged",
+      "pass": true
+    },
+    {
+      "id": "only_six_bytes_removed",
+      "pass": true
+    },
+    {
+      "id": "readback_exact",
+      "pass": true
+    },
+    {
+      "id": "same_import",
+      "pass": true
+    },
+    {
+      "id": "same_options",
+      "pass": true
+    }
+  ],
+  "findings": [
+    "The selected proof ends at rw [hh]; no post-goal tactic remains.",
+    "The original norm/pairs identities, all three public types, the complete audit and the physical carry/phase joins remain byte-identical outside the one removed line."
+  ],
+  "execution": {
+    "Lean_native": 0,
+    "provider_replay": 0,
+    "finite_case_evaluation": 0,
+    "original_map": 0,
+    "solver": 0,
+    "ref_or_workflow": 0
+  }
+}
