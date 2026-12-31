@@ -1,0 +1,101 @@
+import P196.Direct196Nongrowth.TwoEntryTiledSecondIncomingMasks
+import P196.Direct196Nongrowth.KFourUnitFourPreviousImageCore
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Conditional attachment to the supplied SAME actual canonical rows.
+The two incoming maps are derived from actual orbit steps and the
+accepted canonical_step_digits theorem. The age is tau, tau-1, tau-2;
+the artificial compatibility age2L-2 is not used.
+This is not an Original7 wrapper: identifying its actual row with the
+tiled oldest family remains a missing premise, stated explicitly here.
+-/
+namespace Direct196Nongrowth.TwoEntryTiledSecondActualHistory
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryElevenBlockPhysicalFamily
+open Direct196Nongrowth.TwoEntryTiledOldestPredecessorFamily
+open Direct196Nongrowth.TwoEntryTiledAllIncomingMasks
+open Direct196Nongrowth.TwoEntryTiledSecondIncomingMasks
+open Direct196Nongrowth.KFourUnitFourPreviousImageCore
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem same_actual_two_predecessors
+    (k tau M N : Nat) (d e f : Nat → Nat)
+    (age : 2 ≤ tau)
+    (current : Canonical (orbit 196 tau) d (L k))
+    (first : Canonical (orbit 196 (tau - 1)) e M)
+    (second : Canonical (orbit 196 (tau - 2)) f N)
+    (profile : ∀ i, i < L k → columnSum d (L k) i = oldest k i) :
+    Canonical (orbit 196 tau) d (L k) ∧
+    Canonical (orbit 196 (tau - 1)) e M ∧
+    Canonical (orbit 196 (tau - 2)) f N ∧
+    step (orbit 196 (tau - 2)) = orbit 196 (tau - 1) ∧
+    step (orbit 196 (tau - 1)) = orbit 196 tau ∧
+    SameIncomingDigits f e N M ∧ SameIncomingDigits e d M (L k) ∧
+    CompleteTwoIncoming k M N (columnSum e M) (columnSum f N) ∧
+    M = L k ∧ N = L k ∧
+    ∃ choice : Nat → Bool, ReflectedChoices k choice ∧
+      (∀ i, i < L k → columnSum e M i = blockParent choice i) ∧
+      (∀ i, i < L k → columnSum f N i = secondBlockParent choice i) ∧
+      (∀ i, i ≤ L k →
+        carry (columnSum e M) i =
+          predecessorCarryProfile (choice (i / 24)) (i % 24)) ∧
+      (∀ i, i ≤ L k →
+        carry (columnSum f N) i =
+          secondCarryProfile (choice (i / 24)) (i % 24)) ∧
+      (∀ t r, t < blocks k → r < 24 → 24 * t + r < L k →
+        Direct196Nongrowth.TwoEntryFlatIncomingMaskCore.incomingReset
+          (columnSum f N) (L k) (24 * t + r) =
+          (if r = 1 ∨ r = 19 then 1 else 0)) ∧
+      carry (columnSum e M) M = 0 ∧ carry (columnSum f N) N = 0 := by
+  have firstClock : step (orbit 196 (tau - 1)) = orbit 196 tau := by
+    change orbit 196 ((tau - 1) + 1) = orbit 196 tau
+    rw [show (tau - 1) + 1 = tau by omega]
+  have secondClock : step (orbit 196 (tau - 2)) = orbit 196 (tau - 1) := by
+    change orbit 196 ((tau - 2) + 1) = orbit 196 (tau - 1)
+    rw [show (tau - 2) + 1 = tau - 1 by omega]
+  have firstMap := canonical_step_digits
+    (orbit 196 (tau - 1)) (orbit 196 tau) M (L k) e d first current firstClock
+  have secondMap := canonical_step_digits
+    (orbit 196 (tau - 2)) (orbit 196 (tau - 1)) N M f e second first secondClock
+  have firstIncoming : CompleteIncoming k M (columnSum e M) :=
+    ⟨NormalizationBridge.canonical_admissible _ _ _ first, firstMap.width,
+      fun i hi => (firstMap.columns i hi).trans (profile i hi)⟩
+  have chain : CompleteTwoIncoming k M N (columnSum e M) (columnSum f N) :=
+    ⟨firstIncoming, NormalizationBridge.canonical_admissible _ _ _ second,
+      secondMap.width, secondMap.columns⟩
+  obtain ⟨sameM, sameN, choice, reflection, firstWord, secondWord⟩ :=
+    (complete_two_incoming_iff k M N (columnSum e M) (columnSum f N)).mp chain
+  subst M
+  subst N
+  have secondIncoming : CompleteSecondIncoming k choice (L k) (columnSum f (L k)) :=
+    ⟨NormalizationBridge.canonical_admissible _ _ _ second, secondMap.width,
+      fun i hi => (secondMap.columns i hi).trans (firstWord i hi)⟩
+  have fullSecond := every_second_incoming k choice (L k)
+    (columnSum f (L k)) secondIncoming
+  have fullFirst : ∀ i, i ≤ L k →
+      carry (columnSum e (L k)) i =
+        predecessorCarryProfile (choice (i / 24)) (i % 24) := by
+    intro i hi
+    exact (carry_congr_upto (columnSum e (L k)) (blockParent choice)
+      (L k) firstWord i hi).trans (block_parent_carries choice i)
+  have firstFlat : carry (columnSum e (L k)) (L k) = 0 := by
+    have width := firstMap.width
+    unfold nextWidth at width
+    split_ifs at width with zero
+    · exact zero
+    · omega
+  have secondFlat : carry (columnSum f (L k)) (L k) = 0 := by
+    have width := secondMap.width
+    unfold nextWidth at width
+    split_ifs at width with zero
+    · exact zero
+    · omega
+  exact ⟨current, first, second, secondClock, firstClock, secondMap, firstMap,
+    chain, rfl, rfl, choice, reflection, firstWord, secondWord,
+    fullFirst, fullSecond.2.2.2.1, fullSecond.2.2.2.2,
+    firstFlat, secondFlat⟩
+
+#print axioms same_actual_two_predecessors
+end Direct196Nongrowth.TwoEntryTiledSecondActualHistory

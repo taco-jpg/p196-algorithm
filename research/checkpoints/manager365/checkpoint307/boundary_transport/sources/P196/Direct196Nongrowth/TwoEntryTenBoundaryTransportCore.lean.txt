@@ -1,0 +1,651 @@
+import P196.Direct196Nongrowth.TwoEntryTenShiftedPhaseCore
+
+/-! SOURCE_ONLY_UNCOMPILED. Exact boundary transport uses the retained
+low and reflected carry functions, not independent bounded ports.
+The high-fourteen phase has a uniform finite exit obstruction.
+All supplied first-exit/first-return indices remain unchanged. -/
+namespace Direct196Nongrowth.TwoEntryTenBoundaryTransportCore
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryAncestralReturnBalanceCore
+open Direct196Nongrowth.TwoEntryTenShiftedPhaseCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def LowAncestralCut
+    (r u v q h p : Nat → Nat) (i : Nat) : Nat :=
+  4 * (WeightedCut r u v i + WeightedCut r u v (i - 1)) +
+    4 * carry q i + 2 * carry h i + carry p i
+
+def ReflectedAncestralCut
+    (W P : Nat) (r u v q h p : Nat → Nat) (i : Nat) : Nat :=
+  4 * (WeightedCut r u v (W - 1 - i) + WeightedCut r u v (W - i)) +
+    4 * carry q (W - i) +
+    2 * carry h (P - 1 - i) + carry p (P - 1 - i)
+
+theorem ancestral_in_boundary
+    (W P : Nat) (r u v q h p : Nat → Nat) (i : Nat) :
+    AncestralIn W P r u v q h p i =
+      LowAncestralCut r u v q h p i +
+        ReflectedAncestralCut W P r u v q h p i := by
+  dsimp only [AncestralIn, LowAncestralCut, ReflectedAncestralCut]
+  omega
+
+theorem ancestral_out_boundary
+    (W P : Nat) (r u v q h p : Nat → Nat) (i : Nat)
+    (width : P = W + 1) (positive : 0 < i) (room : i < W) :
+    AncestralOut W P r u v q h p i =
+      LowAncestralCut r u v q h p (i + 1) +
+        ReflectedAncestralCut W P r u v q h p (i - 1) := by
+  have i0 : i + 1 - 1 = i := by omega
+  have i1 : W - 1 - (i - 1) = W - i := by omega
+  have i2 : W - (i - 1) = W - i + 1 := by omega
+  have i3 : P - 1 - (i - 1) = P - i := by omega
+  dsimp only [AncestralOut, LowAncestralCut, ReflectedAncestralCut]
+  rw [i0, i1, i2, i3]
+  omega
+
+theorem ancestral_boundary_telescope
+    (W P : Nat) (r u v q h p : Nat → Nat) (s n : Nat)
+    (width : P = W + 1) (positive : 0 < s) (room : s + n < W) :
+    IntervalSum (AncestralIn W P r u v q h p) s (n + 1) +
+        LowAncestralCut r u v q h p (s + n + 1) +
+        ReflectedAncestralCut W P r u v q h p (s - 1) =
+      IntervalSum (AncestralOut W P r u v q h p) s (n + 1) +
+        LowAncestralCut r u v q h p s +
+        ReflectedAncestralCut W P r u v q h p (s + n) := by
+  revert room
+  induction n with
+  | zero =>
+    intro room
+    have incoming := ancestral_in_boundary W P r u v q h p s
+    have outgoing := ancestral_out_boundary W P r u v q h p s
+      width positive (by omega)
+    simp only [IntervalSum, Nat.add_zero, Nat.zero_add]
+    omega
+  | succ n ih =>
+    intro room
+    have old := ih (by omega)
+    have incoming := ancestral_in_boundary W P r u v q h p (s + (n + 1))
+    have outgoing := ancestral_out_boundary W P r u v q h p (s + (n + 1))
+      width (by omega) room
+    have i0 : s + (n + 1) - 1 = s + n := by omega
+    have i1 : s + (n + 1) = s + n + 1 := by omega
+    rw [i0, i1] at outgoing
+    rw [i1] at incoming
+    change
+      (IntervalSum (AncestralIn W P r u v q h p) s (n + 1) +
+        AncestralIn W P r u v q h p (s + (n + 1))) +
+          LowAncestralCut r u v q h p (s + (n + 1) + 1) +
+          ReflectedAncestralCut W P r u v q h p (s - 1) =
+      (IntervalSum (AncestralOut W P r u v q h p) s (n + 1) +
+        AncestralOut W P r u v q h p (s + (n + 1))) +
+          LowAncestralCut r u v q h p s +
+          ReflectedAncestralCut W P r u v q h p (s + (n + 1))
+    simp only [i1]
+    omega
+
+def AncestralBoundaryInterval
+    (W P : Nat) (r u v q h p g : Nat → Nat) (s n : Nat) : Prop :=
+  AncestralIntervalBalance W P r u v q h p g s n ∧
+  IntervalSum (AncestralIn W P r u v q h p) s (n + 1) +
+      LowAncestralCut r u v q h p (s + n + 1) +
+      ReflectedAncestralCut W P r u v q h p (s - 1) =
+    IntervalSum (AncestralOut W P r u v q h p) s (n + 1) +
+      LowAncestralCut r u v q h p s +
+      ReflectedAncestralCut W P r u v q h p (s + n) ∧
+  IntervalSum g s (n + 1) +
+      9 * IntervalSum (AncestralOut W P r u v q h p) s (n + 1) +
+      LowAncestralCut r u v q h p (s + n + 1) +
+      ReflectedAncestralCut W P r u v q h p (s - 1) =
+    32 * (r (s - 1) + r (s + n) + 2 * IntervalSum r s n) +
+      LowAncestralCut r u v q h p s +
+      ReflectedAncestralCut W P r u v q h p (s + n)
+
+theorem ancestral_boundary_interval
+    (W P : Nat) (r u v q h p g : Nat → Nat) (s n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : ThreeNongrowingHistory W r u v q)
+    (positive : 0 < s) (room : s + n < W) :
+    AncestralBoundaryInterval W P r u v q h p g s n := by
+  have whole := ancestral_interval_balance W P r u v q h p g s n
+    ctx history positive room
+  have boundary := ancestral_boundary_telescope W P r u v q h p s n
+    ctx.1 positive room
+  have balance := whole.2
+  exact ⟨whole, boundary, by omega⟩
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private theorem actual_back (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hi : i < L) :
+    carry a (L - i) = (a i + carry a (L - (i + 1))) / 10 := by
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact tr.2
+
+private theorem actual_ng_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    nextColumns a L i + 10 * (carry a (i + 1) + carry a (L - i)) =
+      2 * a i + carry a i + carry a (L - (i + 1)) := by
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at eq
+  exact eq
+
+def HighPhaseBoundary
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i : Nat) : Prop :=
+  TenHighPhaseAt L W P a r u v q h p g i ∧
+  carry r i = 1 ∧ carry r (W - i) = 0 ∧
+  carry u i = 0 ∧ carry u (W - i) = 0 ∧
+  carry v i = 0 ∧ carry v (W - i) = 1 ∧
+  r i = 4 + 5 * carry r (i + 1) ∧
+  LowAncestralCut r u v q h p (i + 1) =
+    24 + 16 * carry r (i + 1) ∧
+  ReflectedAncestralCut W P r u v q h p i = 15
+
+theorem high_phase_boundary
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i : Nat)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (room : i < W)
+    (state : TenHighPhaseAt L W P a r u v q h p g i) :
+    HighPhaseBoundary L W P a r u v q h p g i := by
+  have retained := state
+  rcases history with ⟨_width, _ha, _aend, _ar, hr, hu, hv, _hq,
+    rend, _uend, vend, ru, _uv, vq⟩
+  rcases state with ⟨successor, q17, branches⟩
+  rcases successor with ⟨flat, _nine, ul, ub, vl, alternatives⟩
+  have high : u i = 9 ∧ v i = 18 ∧ q i = 17 ∧
+      carry q (i + 1) = 1 ∧ carry q (W - i) = 1 ∧
+      carry v (W - (i + 1)) = 1 := by
+    rcases alternatives with seven | nine
+    · omega
+    · exact nine
+  rcases high with ⟨u9, v18, _q17, ql, qb, vb⟩
+  rcases flat with ⟨_h9, _p9, _g9, hl, hb, pl, pb⟩
+  have rOut : r i = 4 + 5 * carry r (i + 1) ∧
+      carry r (W - (i + 1)) = 0 := by
+    rcases branches with four | nine <;> omega
+  have rBack := actual_back W r i hr room
+  rw [rOut.2] at rBack
+  have rSmall : r i ≤ 9 := by
+    have bit := carry_bounded r W hr.2.2.1 (i + 1) (by omega)
+    omega
+  have rb : carry r (W - i) = 0 := by omega
+  have uLow : carry u (i + 1) = (u i + carry u i) / 10 := rfl
+  have uBit := carry_bounded u W hu.2.2.1 i (by omega)
+  rw [ul, u9] at uLow
+  have ui : carry u i = 0 := by omega
+  have uBack := actual_back W u i hu room
+  rw [u9, ub] at uBack
+  have ubi : carry u (W - i) = 0 := uBack
+  have vBack := actual_back W v i hv room
+  rw [v18, vb] at vBack
+  have vbi : carry v (W - i) = 1 := vBack
+  have vEq := actual_ng_eq W v i hv vend room
+  rw [vq i room, q17, v18, vl, vbi, vb] at vEq
+  have vi : carry v i = 0 := by omega
+  have rEq := actual_ng_eq W r i hr rend room
+  rw [ru i room, u9, rb, rOut.2] at rEq
+  have ri : carry r i = 1 := by omega
+  have low : LowAncestralCut r u v q h p (i + 1) =
+      24 + 16 * carry r (i + 1) := by
+    have index : i + 1 - 1 = i := by omega
+    dsimp only [LowAncestralCut, WeightedCut]
+    rw [index, ri, ui, vi, ul, vl, ql, hl, pl]
+    omega
+  have back : ReflectedAncestralCut W P r u v q h p i = 15 := by
+    have iW : W - 1 - i = W - (i + 1) := by omega
+    have iP : P - 1 - i = P - (i + 1) := by omega
+    dsimp only [ReflectedAncestralCut, WeightedCut]
+    rw [iW, iP, rOut.2, ub, vb, rb, ubi, vbi, qb, hb, pb]
+  exact ⟨retained, ri, rb, ui, ubi, vi, vbi, rOut.1, low, back⟩
+
+theorem high_phase_existing_exit_boundary
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (state : TenHighPhaseAt L W P a r u v q h p g i)
+    (room : i + 1 + n < W)
+    (exited : GrowingCoupledLowExit W P q h p g (i + 1 + n))
+    (before : ∀ j, j < n →
+      GrowingCoupledNineAt W P q h p g (i + 1 + j)) :
+    HighPhaseBoundary L W P a r u v q h p g i ∧
+    GrowingCoupledLowExit W P q h p g (i + 1 + n) ∧
+    AncestralBoundaryInterval W P r u v q h p g (i + 1) n ∧
+    9 * n + g (i + 1 + n) +
+        9 * IntervalSum (AncestralOut W P r u v q h p) (i + 1) (n + 1) +
+        LowAncestralCut r u v q h p (i + 1 + n + 1) =
+      32 * (4 + r (i + 1 + n) + 2 * IntervalSum r (i + 1) n) +
+        176 * carry r (i + 1) + 9 +
+        ReflectedAncestralCut W P r u v q h p (i + 1 + n) := by
+  have phase := high_phase_boundary L W P a r u v q h p g i
+    history (by omega) state
+  have ng := history.2.2.2.2
+  have boundary := ancestral_boundary_interval W P r u v q h p g (i + 1) n
+    ctx ng (by omega) room
+  have sum := interval_sum_constant g (i + 1) n 9
+    (fun j hj => (before j hj).1.1.1)
+  have balance := boundary.2.2
+  have index : i + 1 - 1 = i := by omega
+  change (IntervalSum g (i + 1) n + g (i + 1 + n)) +
+      9 * IntervalSum (AncestralOut W P r u v q h p) (i + 1) (n + 1) +
+      LowAncestralCut r u v q h p (i + 1 + n + 1) +
+      ReflectedAncestralCut W P r u v q h p (i + 1 - 1) =
+    32 * (r (i + 1 - 1) + r (i + 1 + n) +
+      2 * IntervalSum r (i + 1) n) +
+      LowAncestralCut r u v q h p (i + 1) +
+      ReflectedAncestralCut W P r u v q h p (i + 1 + n) at balance
+  rw [sum, index] at balance
+  have rAt := phase.2.2.2.2.2.2.2.1
+  have low := phase.2.2.2.2.2.2.2.2.1
+  have back := phase.2.2.2.2.2.2.2.2.2
+  rw [rAt, low, back] at balance
+  exact ⟨phase, exited, boundary, by omega⟩
+
+private theorem nine_source_cannot_enter_low_v
+    (L W : Nat) (a r u v q : Nat → Nat) (i : Nat)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (room : i + 1 < L)
+    (a9 : a i = 9) (al : carry a (i + 1) = 1)
+    (ab : carry a (L - i) = 0)
+    (rl : carry r (i + 1) = 0)
+    (rb : carry r (W - (i + 1)) = 0)
+    (ul : carry u (i + 1) = 0)
+    (ub : carry u (W - (i + 1)) = 1)
+    (vb : carry v (W - (i + 1)) = 0) : False := by
+  rcases history with ⟨width, ha, aend, ar, hr, hu, hv, _hq,
+    rend, uend, _vend, ru, uv, _vq⟩
+  let j := i + 1
+  have jL : j < L := room
+  have jW : j < W := by omega
+  have prior : j - 1 = i := by dsimp [j]; omega
+  have oldBack := actual_back L a i ha (by omega)
+  have aNextBit := carry_bounded a L ha.2.2.1 (L - j) (by omega)
+  rw [a9, ab] at oldBack
+  have aBack : carry a (L - j) = 0 := by
+    change 0 = (9 + carry a (L - j)) / 10 at oldBack
+    omega
+  have aBackEq := actual_back L a j ha jL
+  rw [aBack] at aBackEq
+  have aUpper : a j ≤ 9 := by omega
+  have aLow : carry a (j + 1) = (a j + carry a j) / 10 := rfl
+  have alJ : carry a j = 1 := al
+  rw [alJ] at aLow
+  have aEq := actual_growing_eq L a j ha aend (by dsimp [j]; omega) jL
+  rw [ar j jW, prior, a9, alJ, ab, aBack] at aEq
+  have rBack := actual_back W r j hr jW
+  have rbJ : carry r (W - j) = 0 := rb
+  rw [rbJ] at rBack
+  have rUpper : r j ≤ 9 := by omega
+  have forced : a j = 9 ∧ r j = 9 := by
+    by_cases small : a j ≤ 8
+    · have carryZero : carry a (j + 1) = 0 := by omega
+      omega
+    · have same : a j = 9 := by omega
+      have carryOne : carry a (j + 1) = 1 := by omega
+      omega
+  have rNextBackBit := carry_bounded r W hr.2.2.1 (W - (j + 1)) (by omega)
+  have rNextBack : carry r (W - (j + 1)) = 0 := by omega
+  have rLow : carry r (j + 1) = (r j + carry r j) / 10 := rfl
+  have rlJ : carry r j = 0 := rl
+  rw [forced.2, rlJ] at rLow
+  have rNext : carry r (j + 1) = 0 := rLow
+  have rEq := actual_ng_eq W r j hr rend jW
+  rw [ru j jW, forced.2, rlJ, rbJ, rNext, rNextBack] at rEq
+  have u18 : u j = 18 := by omega
+  have uLow : carry u (j + 1) = (u j + carry u j) / 10 := rfl
+  have ulJ : carry u j = 0 := ul
+  rw [u18, ulJ] at uLow
+  have uNext : carry u (j + 1) = 1 := uLow
+  have uEq := actual_ng_eq W u j hu uend jW
+  have ubJ : carry u (W - j) = 1 := ub
+  rw [uv j jW, u18, ulJ, uNext, ubJ] at uEq
+  have vLower : 16 ≤ v j := by omega
+  have vBack := actual_back W v j hv jW
+  have vbJ : carry v (W - j) = 0 := vb
+  rw [vbJ] at vBack
+  omega
+
+def HighFourteenFollowing
+    (L W P : Nat) (a r u v q h p : Nat → Nat) (j : Nat) : Prop :=
+  a j = 9 ∧ carry a (j + 1) = 1 ∧
+  carry a (L - j) = 0 ∧ carry a (L - (j + 1)) = 0 ∧
+  r j = 4 ∧ carry r (j + 1) = 0 ∧ carry r (W - (j + 1)) = 1 ∧
+  u j = 9 ∧ carry u (j + 1) = 0 ∧ carry u (W - (j + 1)) = 0 ∧
+  v j = 18 ∧ carry v (j + 1) = 1 ∧ carry v (W - (j + 1)) = 1 ∧
+  q j = 18 ∧ carry q (j + 1) = 1 ∧ carry q (W - j) = 1 ∧
+  h j = 17 ∧ carry h (j + 1) = 1 ∧ carry h (P - (j + 1)) = 0 ∧
+  p j = 14 ∧ carry p (j + 1) = 1 ∧ carry p (P - (j + 1)) = 1
+
+theorem high_fourteen_nine_following
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (state : TenHighPhaseAt L W P a r u v q h p g i)
+    (room : i + 2 < L)
+    (zero : carry r (i + 1) = 0)
+    (next : GrowingCoupledNineAt W P q h p g (i + 1)) :
+    HighFourteenFollowing L W P a r u v q h p (i + 1) := by
+  have whole := history
+  rcases history with ⟨width, ha, aend, ar, hr, hu, hv, _hq,
+    rend, uend, vend, ru, uv, vq⟩
+  rcases ctx with ⟨widthP, hq, qend, qh, hh, hp, _hg,
+    hend, _pend, _gend, hpmap, _pgmap, _guard⟩
+  rcases state with ⟨successor, q17, alternativesA⟩
+  have oldA : a i = 14 ∧ carry a (i + 1) = 1 ∧
+      r i = 4 ∧ carry r (W - (i + 1)) = 0 := by
+    rcases alternativesA with four | nine
+    · exact ⟨four.1, four.2.1, four.2.2.1, four.2.2.2.2⟩
+    · omega
+  rcases successor with ⟨flat, _coupled, ul, ub, vl, alternatives⟩
+  have oldQ : carry q (i + 1) = 1 ∧ carry q (W - i) = 1 ∧
+      carry v (W - (i + 1)) = 1 := by
+    rcases alternatives with seven | nine
+    · omega
+    · exact ⟨nine.2.2.2.1, nine.2.2.2.2.1, nine.2.2.2.2.2⟩
+  rcases flat with ⟨_h9, _p9, _g9, hl, hb, pl, pb⟩
+  let j := i + 1
+  have jL : j < L := by dsimp [j]; omega
+  have jW : j < W := by omega
+  have jP : j < P := by omega
+  have prior : j - 1 = i := by dsimp [j]; omega
+  have roomJ : j + 1 < L := by dsimp [j]; omega
+  have rb : carry r (W - j) = 0 := oldA.2.2.2
+  have rBack := actual_back W r j hr jW
+  rw [rb] at rBack
+  have rUpper : r j ≤ 9 := by omega
+  have rLow : carry r (j + 1) = (r j + carry r j) / 10 := rfl
+  have rl : carry r j = 0 := zero
+  rw [rl] at rLow
+  have rlNext : carry r (j + 1) = 0 := by omega
+  have rEq := actual_ng_eq W r j hr rend jW
+  rw [ru j jW, rl, rlNext, rb] at rEq
+  have uBack := actual_back W u j hu jW
+  have ubJ : carry u (W - j) = 0 := ub
+  rw [ubJ] at uBack
+  have uUpper : u j ≤ 9 := by omega
+  have rSmall : r j ≤ 4 := by omega
+  have aBound := ha.2.2.1 j jL
+  have aNextBackBit := carry_bounded a L ha.2.2.1 (L - (j + 1)) (by omega)
+  have aHereBackBit := carry_bounded a L ha.2.2.1 (L - j) (by omega)
+  have aPriorEq := actual_back L a i ha (by omega)
+  rw [oldA.1] at aPriorEq
+  have aPrior : carry a (L - i) = 1 := by omega
+  have aBack := actual_back L a j ha jL
+  have aLow : carry a (j + 1) = (a j + carry a j) / 10 := rfl
+  have alJ : carry a j = 1 := oldA.2.1
+  rw [alJ] at aLow
+  have aEq := actual_growing_eq L a j ha aend (by dsimp [j]; omega) jL
+  rw [ar j jW, prior, oldA.1, alJ, aPrior] at aEq
+  have forcedA : a j = 9 ∧ carry a (j + 1) = 1 ∧
+      carry a (L - j) = 0 ∧ carry a (L - (j + 1)) = 0 ∧ r j = 4 := by
+    have regions : a j ≤ 8 ∨ a j = 9 ∨ 10 ≤ a j := by omega
+    rcases regions with small | nine | high
+    · have lowZero : carry a (j + 1) = 0 := by omega
+      have backZero : carry a (L - j) = 0 := by omega
+      omega
+    · have lowOne : carry a (j + 1) = 1 := by omega
+      omega
+    · have lowOne : carry a (j + 1) = 1 := by omega
+      have backOne : carry a (L - j) = 1 := by omega
+      omega
+  have r4 := forcedA.2.2.2.2
+  rw [r4] at rEq
+  have rNextBackBit := carry_bounded r W hr.2.2.1 (W - (j + 1)) (by omega)
+  have uLow : carry u (j + 1) = (u j + carry u j) / 10 := rfl
+  have ulJ : carry u j = 0 := ul
+  rw [ulJ] at uLow
+  have ulNext : carry u (j + 1) = 0 := by omega
+  have uEq := actual_ng_eq W u j hu uend jW
+  rw [uv j jW, ulJ, ulNext, ubJ] at uEq
+  have uNextBackBit := carry_bounded u W hu.2.2.1 (W - (j + 1)) (by omega)
+  have vLow : carry v (j + 1) = (v j + carry v j) / 10 := rfl
+  have vlJ : carry v j = 1 := vl
+  rw [vlJ] at vLow
+  have vBack := actual_back W v j hv jW
+  have vbJ : carry v (W - j) = 1 := oldQ.2.2
+  rw [vbJ] at vBack
+  have vNextBackBit := carry_bounded v W hv.2.2.1 (W - (j + 1)) (by omega)
+  have vEq := actual_ng_eq W v j hv vend jW
+  rw [vq j jW, vlJ, vbJ] at vEq
+  have qLow : carry q (j + 1) = (q j + carry q j) / 10 := rfl
+  have qlJ : carry q j = 1 := oldQ.1
+  rw [qlJ] at qLow
+  have qBack := actual_back W q j hq jW
+  have qNextBackBit := carry_bounded q W hq.2.2.1 (W - (j + 1)) (by omega)
+  have qEq := actual_growing_eq W q j hq qend (by dsimp [j]; omega) jW
+  rw [qh j jP, prior, q17, qlJ, oldQ.2.1] at qEq
+  have hLow : carry h (j + 1) = (h j + carry h j) / 10 := rfl
+  have hlJ : carry h j = 0 := hl
+  rw [hlJ] at hLow
+  have hBack := actual_back P h j hh jP
+  have hbJ : carry h (P - j) = 1 := hb
+  rw [hbJ] at hBack
+  have hNextBackBit := carry_bounded h P hh.2.2.1 (P - (j + 1)) (by omega)
+  have hEq := actual_ng_eq P h j hh hend jP
+  rw [hpmap j jP, hlJ, hbJ] at hEq
+  have pBack := actual_back P p j hp jP
+  have pbJ : carry p (P - j) = 1 := pb
+  rw [pbJ] at pBack
+  have pNextBackBit := carry_bounded p P hp.2.2.1 (P - (j + 1)) (by omega)
+  have pLower : 9 ≤ p j := by omega
+  have pDomain : p j = 9 ∨ p j = 14 := by
+    have cases := next.1.2.2.2.1
+    change p j = 4 ∨ p j = 9 ∨ p j = 14 at cases
+    omega
+  have pNextBack : carry p (P - (j + 1)) = 1 := by
+    have sum := next.1.2.2.1
+    have index : P - 1 - j = P - (j + 1) := by omega
+    change carry p j + carry p (P - 1 - j) = 1 at sum
+    have plJ : carry p j = 0 := pl
+    rw [index, plJ] at sum
+    omega
+  have rBits : carry r (W - (j + 1)) = 0 ∨
+      carry r (W - (j + 1)) = 1 := by omega
+  rcases rBits with zeroBack | oneBack
+  · have u8 : u j = 8 := by omega
+    have vRange : 16 ≤ v j ∧ v j ≤ 17 := by omega
+    have vlNext : carry v (j + 1) = 1 := by omega
+    rw [vlNext] at vEq
+    have qRange : 13 ≤ q j ∧ q j ≤ 16 := by omega
+    have qlNext : carry q (j + 1) = 1 := by omega
+    have qbJ : carry q (W - j) = 1 := by omega
+    rw [qlNext, qbJ] at qEq
+    have hRange : 12 ≤ h j ∧ h j ≤ 15 := by omega
+    have hlNext : carry h (j + 1) = 1 := by omega
+    rw [hlNext] at hEq
+    have p9 : p j = 9 := by omega
+    have h14 : h j = 14 := by omega
+    have q15 : q j = 15 := by omega
+    have v17 : v j = 17 := by omega
+    have vNextBack : carry v (W - (j + 1)) = 0 := by omega
+    have uNextBack : carry u (W - (j + 1)) = 1 := by omega
+    exact False.elim (nine_source_cannot_enter_low_v L W a r u v q j
+      whole roomJ forcedA.1 forcedA.2.1 forcedA.2.2.1
+      rlNext zeroBack ulNext uNextBack vNextBack)
+  · have u9 : u j = 9 := by omega
+    have uNextBack : carry u (W - (j + 1)) = 0 := by omega
+    have v18 : v j = 18 := by omega
+    have vlNext : carry v (j + 1) = 1 := by omega
+    rw [vlNext] at vEq
+    have qRange : 17 ≤ q j ∧ q j ≤ 18 := by omega
+    have qlNext : carry q (j + 1) = 1 := by omega
+    have qbJ : carry q (W - j) = 1 := by omega
+    rw [qlNext, qbJ] at qEq
+    have hRange : 16 ≤ h j ∧ h j ≤ 17 := by omega
+    have hlNext : carry h (j + 1) = 1 := by omega
+    rw [hlNext] at hEq
+    have p14 : p j = 14 := by omega
+    have h17 : h j = 17 := by omega
+    have hNextBack : carry h (P - (j + 1)) = 0 := by omega
+    have q18 : q j = 18 := by omega
+    have vNextBack : carry v (W - (j + 1)) = 1 := by omega
+    have pLow : carry p (j + 1) = (p j + carry p j) / 10 := rfl
+    have plJ : carry p j = 0 := pl
+    rw [p14, plJ] at pLow
+    have plNext : carry p (j + 1) = 1 := pLow
+    exact ⟨forcedA.1, forcedA.2.1, forcedA.2.2.1, forcedA.2.2.2.1,
+      r4, rlNext, oneBack, u9, ulNext, uNextBack, v18, vlNext,
+      vNextBack, q18, qlNext, qbJ, h17, hlNext, hNextBack,
+      p14, plNext, pNextBack⟩
+
+theorem high_fourteen_following_exit
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (following : HighFourteenFollowing L W P a r u v q h p j)
+    (room : j + 1 < W) :
+    (GrowingCoupledNineAt W P q h p g (j + 1) → False) ∧
+    (GrowingCoupledLowExit W P q h p g (j + 1) →
+      h (j + 1) = 9 ∧ p (j + 1) = 9 ∧ g (j + 1) = 0) := by
+  rcases following with
+    ⟨_a9, _al, _ab, _abNext, _r4, _rl, _rb, _u9, _ul, _ub,
+      _v18, _vl, _vb, q18, ql, qb, _h17, hl, hb, _p14, pl, pb⟩
+  rcases ctx with ⟨width, hq, qend, qh, hh, hp, _hg,
+    hend, pend, _gend, hpmap, pgmap, _guard⟩
+  let k := j + 1
+  have kW : k < W := room
+  have kP : k < P := by omega
+  have prior : k - 1 = j := by dsimp [k]; omega
+  have qBound := hq.2.2.1 k kW
+  have qBackBit := carry_bounded q W hq.2.2.1 (W - k) (by omega)
+  have qNextBackBit := carry_bounded q W hq.2.2.1 (W - (k + 1)) (by omega)
+  have qLow : carry q (k + 1) = (q k + carry q k) / 10 := rfl
+  have qlK : carry q k = 1 := ql
+  rw [qlK] at qLow
+  have qBack := actual_back W q k hq kW
+  have qEq := actual_growing_eq W q k hq qend (by dsimp [k]; omega) kW
+  rw [qh k kP, prior, q18, qlK, qb] at qEq
+  have hLower : 8 ≤ h k := by
+    have regions : q k ≤ 8 ∨ q k = 9 ∨ 10 ≤ q k := by omega
+    rcases regions with small | nine | high
+    · have lowZero : carry q (k + 1) = 0 := by omega
+      have backZero : carry q (W - k) = 0 := by omega
+      omega
+    · have lowOne : carry q (k + 1) = 1 := by omega
+      omega
+    · have lowOne : carry q (k + 1) = 1 := by omega
+      have backOne : carry q (W - k) = 1 := by omega
+      omega
+  have hBack := actual_back P h k hh kP
+  have hbK : carry h (P - k) = 0 := hb
+  rw [hbK] at hBack
+  have hUpper : h k ≤ 9 := by omega
+  have hNextBackBit := carry_bounded h P hh.2.2.1 (P - (k + 1)) (by omega)
+  have hLow : carry h (k + 1) = (h k + carry h k) / 10 := rfl
+  have hlK : carry h k = 1 := hl
+  rw [hlK] at hLow
+  have hEq := actual_ng_eq P h k hh hend kP
+  rw [hpmap k kP, hlK, hbK] at hEq
+  have pBack := actual_back P p k hp kP
+  have pbK : carry p (P - k) = 1 := pb
+  rw [pbK] at pBack
+  have pNextBackBit := carry_bounded p P hp.2.2.1 (P - (k + 1)) (by omega)
+  have pLower : 9 ≤ p k := by omega
+  have pLow : carry p (k + 1) = (p k + carry p k) / 10 := rfl
+  have plK : carry p k = 1 := pl
+  rw [plK] at pLow
+  constructor
+  · intro nine
+    have pSum := nine.1.2.2.1
+    have pCases := nine.1.2.2.2.1
+    have index : P - 1 - k = P - (k + 1) := by omega
+    change carry p k + carry p (P - 1 - k) = 1 at pSum
+    change p k = 4 ∨ p k = 9 ∨ p k = 14 at pCases
+    rw [index, plK] at pSum
+    have pBackZero : carry p (P - (k + 1)) = 0 := by omega
+    have pHigh : 10 ≤ p k := by omega
+    have p14 : p k = 14 := by omega
+    have hCases : h k = 8 ∨ h k = 9 := by omega
+    rcases hCases with eight | hNine
+    · have lowZero : carry h (k + 1) = 0 := by omega
+      omega
+    · have lowOne : carry h (k + 1) = 1 := by omega
+      omega
+  · intro exited
+    have gBound : g k ≤ 4 := exited.1.1.1
+    have pNext : carry p (k + 1) = 1 := by
+      have cuts := exited.1.2.2.1
+      change carry p (k + 1) = carry p (P - k) at cuts
+      simpa only [pbK] using cuts
+    have pEq := actual_ng_eq P p k hp pend kP
+    rw [pgmap k kP, plK, pbK, pNext] at pEq
+    have pUpper : p k ≤ 11 := by omega
+    have h9 : h k = 9 := by
+      by_cases eight : h k = 8
+      · have lowZero : carry h (k + 1) = 0 := by omega
+        omega
+      · omega
+    have hNext : carry h (k + 1) = 1 := by omega
+    have hNextBack : carry h (P - (k + 1)) = 0 := by omega
+    have p9 : p k = 9 := by omega
+    have pNextBack : carry p (P - (k + 1)) = 1 := by omega
+    exact ⟨h9, p9, by omega⟩
+
+theorem high_fourteen_existing_exit_bound
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (state : TenHighPhaseAt L W P a r u v q h p g i)
+    (room : i + 2 < L)
+    (zero : carry r (i + 1) = 0)
+    (exited : GrowingCoupledLowExit W P q h p g (i + 1 + n))
+    (before : ∀ j, j < n →
+      GrowingCoupledNineAt W P q h p g (i + 1 + j)) :
+    GrowingCoupledLowExit W P q h p g (i + 1 + n) ∧
+    n ≤ 1 ∧
+    (n = 1 → h (i + 2) = 9 ∧ p (i + 2) = 9 ∧ g (i + 2) = 0) := by
+  have bound : n ≤ 1 := by
+    by_contra bad
+    have next := before 0 (by omega)
+    have nextNext := before 1 (by omega)
+    have firstIndex : i + 1 + 0 = i + 1 := by omega
+    rw [firstIndex] at next
+    have following := high_fourteen_nine_following L W P a r u v q h p g i
+      ctx history state room zero next
+    have out := high_fourteen_following_exit L W P a r u v q h p g (i + 1)
+      ctx following (by have := history.1; omega)
+    exact out.1 nextNext
+  refine ⟨exited, bound, ?_⟩
+  intro one
+  have next := before 0 (by omega)
+  simp only [Nat.add_zero] at next
+  have following := high_fourteen_nine_following L W P a r u v q h p g i
+    ctx history state room zero next
+  have out := high_fourteen_following_exit L W P a r u v q h p g (i + 1)
+    ctx following (by have := history.1; omega)
+  have chosen : GrowingCoupledLowExit W P q h p g (i + 1 + 1) := by
+    simpa only [one] using exited
+  have zeros := out.2 chosen
+  have index : i + 1 + 1 = i + 2 := by omega
+  simpa only [index] using zeros
+
+#print axioms LowAncestralCut
+#print axioms ReflectedAncestralCut
+#print axioms ancestral_in_boundary
+#print axioms ancestral_out_boundary
+#print axioms ancestral_boundary_telescope
+#print axioms AncestralBoundaryInterval
+#print axioms ancestral_boundary_interval
+#print axioms HighPhaseBoundary
+#print axioms high_phase_boundary
+#print axioms high_phase_existing_exit_boundary
+#print axioms HighFourteenFollowing
+#print axioms high_fourteen_nine_following
+#print axioms high_fourteen_following_exit
+#print axioms high_fourteen_existing_exit_bound
+end Direct196Nongrowth.TwoEntryTenBoundaryTransportCore

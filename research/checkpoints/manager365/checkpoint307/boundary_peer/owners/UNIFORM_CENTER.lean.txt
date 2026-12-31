@@ -1,0 +1,262 @@
+import P196.Direct196History100.Criterion
+
+/-!
+SOURCE_ONLY_UNCOMPILED. Uniform carry propagation along a band of nines
+in one fixed complete row g and its computed successor R=nextColumns g P.
+The finite-run theorem retains a possible low exit. Reaching the physical
+center with the pure nine state is impossible, but that fact alone does
+not exclude a row with an earlier low exit or any actual head13 branch.
+No lookup, enumeration, seed computation, or new classifier is used.
+-/
+namespace Direct196Nongrowth.TwoEntryUniformNineBandCore
+
+open Lychrel196 DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Post-column state. All four ports belong to the same fixed rows. -/
+def NineBandAt (P : Nat) (g : Nat → Nat) (i : Nat) : Prop :=
+  g i = 9 ∧ nextColumns g P i = 9 ∧
+  carry g (i + 1) = 1 ∧ carry g (P - 1 - i) = 0 ∧
+  carry (nextColumns g P) (i + 1) = 0 ∧
+  carry (nextColumns g P) (P - i) = 1
+
+/-- The exact low exit keeps both next reflected ports as computed carries.
+Neither of those two bounded values is chosen as0 or1. -/
+def NineLowExit (P : Nat) (g : Nat → Nat) (j : Nat) : Prop :=
+  g j ≤ 4 ∧ nextColumns g P j = g j + 10 ∧
+  carry g j = 1 ∧ carry g (j + 1) = 0 ∧
+  carry g (P - j) = 0 ∧
+  carry (nextColumns g P) j = 0 ∧
+  carry (nextColumns g P) (j + 1) = 1 ∧
+  carry (nextColumns g P) (P + 1 - j) = 1 ∧
+  carry g (P - 1 - j) ≤ 1 ∧
+  carry (nextColumns g P) (P - j) ≤ 1 ∧
+  LowGuard (nextColumns g P j) (carry (nextColumns g P) j)
+    (carry (nextColumns g P) (P - j))
+
+private theorem scalar_nine_step (x a b y : Nat)
+    (ha : a ≤ 1) (hb : b ≤ 1)
+    (hback : 0 = (x + a) / 10)
+    (heq : y + 10 * ((x + 1) / 10) = x + 10)
+    (hrback : 1 = (y + b) / 10)
+    (hguard : LowGuard y 0 b) :
+    (x = 9 ∧ y = 9 ∧ a = 0 ∧ b = 1) ∨
+      (x ≤ 4 ∧ y = x + 10) := by
+  have hx9 : x ≤ 9 := by omega
+  by_cases hnine : x = 9
+  · exact Or.inl ⟨hnine, by omega, by omega, by omega⟩
+  · have houtput : y = x + 10 := by omega
+    have hlow : x ≤ 4 := by
+      unfold LowGuard at hguard
+      rcases hguard with a | a <;> omega
+    exact Or.inr ⟨hlow, houtput⟩
+
+/-- A repeated9 preserves the complete post-column state. The alternative
+is a low coefficient with the exact low-carry switch1/0→0/1. -/
+theorem nine_band_step
+    (P : Nat) (g : Nat → Nat) (i : Nat)
+    (ha : Admissible P g) (hout : carry g P = 1)
+    (hguard : Direct196History100.SourceGuard g P)
+    (hi : i + 1 < P) (hband : NineBandAt P g i) :
+    NineBandAt P g (i + 1) ∨ NineLowExit P g (i + 1) := by
+  let R := nextColumns g P
+  rcases hband with ⟨hg9, _hR9, hglow, hgback, hRlow, hRback⟩
+  change carry R (i + 1) = 0 at hRlow
+  change carry R (P - i) = 1 at hRback
+  have hR : Admissible (P + 1) R := by
+    have h := NormalizationBridge.admissible_next g P ha
+    simpa only [nextWidth, hout, Nat.one_ne_zero, if_false] using h
+  have idx0 : P - (i + 1) = P - 1 - i := by omega
+  have idx1 : P - (i + 1) + 1 = P - i := by omega
+  have idx2 : P + 1 - (i + 1) = P - i := by omega
+  have idx3 : P + 1 - 1 - (i + 1) = P - (i + 1) := by omega
+  have idx4 : i + 1 - 1 = i := by omega
+  have oldback : carry g (P - i) = 0 := by
+    have tr := folded_carry_transition g P i (by omega) ha.2.2.2.1
+    rw [hg9, hgback] at tr
+    exact tr.2
+  have tr := folded_carry_transition g P (i + 1) (by omega) ha.2.2.2.1
+  have gback : 0 = (g (i + 1) + carry g (P - 1 - (i + 1))) / 10 := by
+    simpa only [idx0, hgback] using tr.2
+  have glow : carry g (i + 1 + 1) = (g (i + 1) + 1) / 10 := by
+    simpa only [hglow] using tr.1
+  have geq := next_column_overflow_interior g P (i + 1) (by omega)
+    (by omega) ha.2.2.2.1 hout
+  change R (i + 1) + 10 * (carry g (i + 1 + 1) + carry g (P - (i + 1) + 1)) =
+    g (i + 1) + g (i + 1 - 1) + carry g (i + 1) + carry g (P - (i + 1)) at geq
+  rw [idx1, idx0, idx4, hg9, hglow, hgback, oldback, glow] at geq
+  have equation : R (i + 1) + 10 * ((g (i + 1) + 1) / 10) =
+      g (i + 1) + 10 := by
+    simpa only [Nat.add_zero, Nat.add_assoc] using geq
+  have trR := folded_carry_transition R (P + 1) (i + 1) (by omega) hR.2.2.2.1
+  have Rback : 1 = (R (i + 1) + carry R (P - (i + 1))) / 10 := by
+    simpa only [idx2, idx3, hRback] using trR.2
+  have Rlow : carry R (i + 1 + 1) = (R (i + 1) + 0) / 10 := by
+    simpa only [hRlow] using trR.1
+  have guard := hguard (i + 1) (by omega)
+  rw [Direct196History100.sourceCoefficient_eq_next g P (i + 1)
+    ha.1 (by omega) ha.2.2.2.1 hout] at guard
+  change LowGuard (R (i + 1)) (carry R (i + 1))
+    (carry R (P - (i + 1))) at guard
+  have guard0 : LowGuard (R (i + 1)) 0 (carry R (P - (i + 1))) := by
+    simpa only [hRlow] using guard
+  have ga := carry_bounded g P ha.2.2.1 (P - 1 - (i + 1)) (by omega)
+  have Rb := carry_bounded R (P + 1) hR.2.2.1 (P - (i + 1)) (by omega)
+  have result := scalar_nine_step (g (i + 1))
+    (carry g (P - 1 - (i + 1))) (carry R (P - (i + 1))) (R (i + 1))
+    ga Rb gback equation Rback guard0
+  rcases result with hnine | hlow
+  · rcases hnine with ⟨hg, hr, hgin, hRin⟩
+    refine Or.inl ⟨hg, hr, ?_, hgin, ?_, hRin⟩
+    · rw [glow, hg]
+    · rw [Rlow, hr]
+  · rcases hlow with ⟨hg, hr⟩
+    refine Or.inr ⟨hg, hr, hglow, ?_, ?_, hRlow, ?_, ?_, ga, Rb, guard⟩
+    · rw [glow]
+      omega
+    · simpa only [idx0] using hgback
+    · rw [Rlow, hr]
+      omega
+    · simpa only [idx2] using hRback
+
+/-- Under the same start state, the next coefficient exactly distinguishes
+continuation from low exit; neither outcome is asserted to occur freely. -/
+theorem nine_band_step_iff
+    (P : Nat) (g : Nat → Nat) (i : Nat)
+    (ha : Admissible P g) (hout : carry g P = 1)
+    (hguard : Direct196History100.SourceGuard g P)
+    (hi : i + 1 < P) (hband : NineBandAt P g i) :
+    (NineBandAt P g (i + 1) ↔ g (i + 1) = 9) ∧
+      (NineLowExit P g (i + 1) ↔ g (i + 1) ≤ 4) := by
+  have step := nine_band_step P g i ha hout hguard hi hband
+  constructor
+  · constructor
+    · intro hnext
+      exact hnext.1
+    · intro h9
+      rcases step with hnext | exited
+      · exact hnext
+      · have hlow := exited.1
+        omega
+  · constructor
+    · intro exited
+      exact exited.1
+    · intro hlow
+      rcases step with hnext | exited
+      · have h9 := hnext.1
+        omega
+      · exact exited
+
+/-- A bounded traversal either keeps the state at every traversed column,
+or finds a first low exit with all earlier states retained. -/
+theorem nine_run_or_first_exit
+    (P : Nat) (g : Nat → Nat) (s n : Nat)
+    (ha : Admissible P g) (hout : carry g P = 1)
+    (hguard : Direct196History100.SourceGuard g P)
+    (hbound : s + n < P) (hstart : NineBandAt P g s) :
+    (∀ k, k ≤ n → NineBandAt P g (s + k)) ∨
+      ∃ k, 1 ≤ k ∧ k ≤ n ∧ NineLowExit P g (s + k) ∧
+        ∀ j, j < k → NineBandAt P g (s + j) := by
+  revert hbound
+  induction n with
+  | zero =>
+      intro _hbound
+      refine Or.inl ?_
+      intro k hk
+      have hk0 : k = 0 := by omega
+      subst k
+      simpa only [Nat.add_zero] using hstart
+  | succ n ih =>
+      intro hbound
+      have prior := ih (by omega)
+      rcases prior with run | exited
+      · have step := nine_band_step P g (s + n) ha hout hguard
+          (by omega) (run n (Nat.le_refl n))
+        rcases step with continued | exited
+        · refine Or.inl ?_
+          intro k hk
+          by_cases hkn : k ≤ n
+          · exact run k hkn
+          · have hkeq : k = n + 1 := by omega
+            subst k
+            simpa only [Nat.add_assoc] using continued
+        · refine Or.inr ⟨n + 1, by omega, by omega, ?_, ?_⟩
+          · simpa only [Nat.add_assoc] using exited
+          · intro j hj
+            exact run j (by omega)
+      · obtain ⟨k, hk1, hkn, hexit, before⟩ := exited
+        exact Or.inr ⟨k, hk1, by omega, hexit, before⟩
+
+/-- This is a contradiction only for the pure nine state at the physical
+middle cut. It is not a contradiction for the possible low exit. -/
+theorem nine_state_not_at_center
+    (P : Nat) (g : Nat → Nat) (i : Nat)
+    (hcenter : P = 2 * i + 1 ∨ P = 2 * i + 2)
+    (hstate : NineBandAt P g i) : False := by
+  rcases hstate with ⟨_hg9, _hR9, hglow, hgback, hRlow, hRback⟩
+  rcases hcenter with odd | even
+  · have idx : P - i = i + 1 := by omega
+    rw [idx] at hRback
+    omega
+  · have idx : P - 1 - i = i + 1 := by omega
+    rw [idx] at hgback
+    omega
+
+/-- A start on the low side must reach a first low exit by the middle.
+This conclusion retains the exit instead of treating it as impossible. -/
+theorem first_low_exit_by_center
+    (P : Nat) (g : Nat → Nat) (s : Nat)
+    (ha : Admissible P g) (hout : carry g P = 1)
+    (hguard : Direct196History100.SourceGuard g P)
+    (hleft : s ≤ (P - 1) / 2) (hstart : NineBandAt P g s) :
+    ∃ k, 1 ≤ k ∧ s + k ≤ (P - 1) / 2 ∧ NineLowExit P g (s + k) ∧
+      ∀ j, j < k → NineBandAt P g (s + j) := by
+  let m := (P - 1) / 2
+  let n := m - s
+  have hP : 0 < P := ha.1
+  have hm : m < P := by
+    dsimp [m]
+    omega
+  have hs : s + n = m := by
+    dsimp [n, m]
+    omega
+  have run := nine_run_or_first_exit P g s n ha hout hguard (by omega) hstart
+  rcases run with pure | exited
+  · have centerState : NineBandAt P g m := by
+      simpa only [hs] using pure n (Nat.le_refl n)
+    have center : P = 2 * m + 1 ∨ P = 2 * m + 2 := by
+      dsimp [m]
+      omega
+    exact False.elim (nine_state_not_at_center P g m center centerState)
+  · obtain ⟨k, hk1, hkn, hexit, before⟩ := exited
+    exact ⟨k, hk1, by change s + k ≤ m; omega, hexit, before⟩
+
+/-- A prescribed finite band of nines propagates the complete state.
+The hypothesis is internal word data, never a new original7 assumption. -/
+theorem propagate_nine_run
+    (P : Nat) (g : Nat → Nat) (s n : Nat)
+    (ha : Admissible P g) (hout : carry g P = 1)
+    (hguard : Direct196History100.SourceGuard g P)
+    (hbound : s + n < P) (hstart : NineBandAt P g s)
+    (hnines : ∀ k, 1 ≤ k → k ≤ n → g (s + k) = 9) :
+    NineBandAt P g (s + n) := by
+  have result := nine_run_or_first_exit P g s n ha hout hguard hbound hstart
+  rcases result with run | exited
+  · exact run n (Nat.le_refl n)
+  · obtain ⟨k, hk1, hkn, hexit, _before⟩ := exited
+    have h9 := hnines k hk1 hkn
+    have hlow := hexit.1
+    omega
+
+#print axioms NineBandAt
+#print axioms NineLowExit
+#print axioms nine_band_step
+#print axioms nine_band_step_iff
+#print axioms nine_run_or_first_exit
+#print axioms nine_state_not_at_center
+#print axioms first_low_exit_by_center
+#print axioms propagate_nine_run
+
+end Direct196Nongrowth.TwoEntryUniformNineBandCore

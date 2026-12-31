@@ -1,0 +1,851 @@
+import P196.Direct196Nongrowth.TwoEntryFiveNineZeroIncomingCore
+import P196.Direct196Nongrowth.TwoEntryTiledAllIncomingMasks
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Complete second-predecessor characterization of the supplied first mask.
+The same block-choice function determines a unique complete nongrowing
+second paired word. Both width modes are retained until the head lemma
+excludes growth. No isolated zero-cell reset, center, reflected inlet,
+or independent replacement mask is assumed.
+-/
+namespace Direct196Nongrowth.TwoEntryTiledSecondIncomingMasks
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryElevenBlockPhysicalFamily
+open Direct196Nongrowth.TwoEntryTiledOldestPredecessorFamily
+open Direct196Nongrowth.TwoEntryFlatIncomingMaskCore
+open Direct196Nongrowth.TwoEntryTiledAllIncomingMasks
+open Direct196Nongrowth.TwoEntryFiveNineZeroIncomingCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def secondProfile (b : Bool) (i : Nat) : Nat :=
+  if b then
+    ([2,9,10,0,0,2,17,6,5,6,4,6,5,6,17,2,0,0,10,9,2] : List Nat).getD i 0
+  else
+    ([2,9,10,0,0,2,14,16,9,15,18,15,9,16,14,2,0,0,10,9,2] : List Nat).getD i 0
+
+def secondCarryProfile (b : Bool) (i : Nat) : Nat :=
+  if b then
+    ([0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,1,0,0,0,0] : List Nat).getD i 0
+  else
+    ([0,0,0,1,0,0,0,1,1,1,1,1,1,1,1,1,0,0,0,1,1,0,0,0,0] : List Nat).getD i 0
+
+def secondBlockParent (choice : Nat → Bool) (i : Nat) : Nat :=
+  secondProfile (choice (i / 24)) (i % 24)
+
+def CompleteSecondIncoming
+    (k : Nat) (choice : Nat → Bool) (M : Nat) (z : Nat → Nat) : Prop :=
+  Admissible M z ∧ nextWidth z M = L k ∧
+    ∀ i, i < L k → nextColumns z M i = blockParent choice i
+
+def CompleteTwoIncoming
+    (k M N : Nat) (x z : Nat → Nat) : Prop :=
+  CompleteIncoming k M x ∧ Admissible N z ∧ nextWidth z N = M ∧
+    ∀ i, i < M → nextColumns z N i = x i
+
+private def resetAt (a c d e r : Nat) : Nat :=
+  if r = 1 then a else if r = 6 then c else
+    if r = 14 then d else if r = 19 then e else 0
+
+private def localTrace (b : Bool) (a c d e : Nat) : Nat → Nat
+  | 0 => 0
+  | 1 => 0
+  | r + 2 =>
+      (localTrace b a c d e r + predecessorProfile b r +
+        resetAt a c d e (r + 1)) % 2
+
+private theorem length_formula (k : Nat) :
+    L k + 3 = 24 * blocks k ∧ 0 < blocks k := by
+  have length := (family_width k).1
+  simp only [blocks]
+  omega
+
+private theorem period_value
+    (choice : Nat → Bool) (t r : Nat) (hr : r < 24) :
+    blockParent choice (24 * t + r) = predecessorProfile (choice t) r := by
+  have quo : (24 * t + r) / 24 = t := by omega
+  have rem : (24 * t + r) % 24 = r := by omega
+  simp only [blockParent, quo, rem]
+
+private theorem target_bound (choice : Nat → Bool) :
+    ∀ i, blockParent choice i ≤ 18 := by
+  intro i
+  have finite : ∀ b : Bool, ∀ r : Fin 24,
+      predecessorProfile b (r : Nat) ≤ 18 := by decide
+  exact finite (choice (i / 24)) ⟨i % 24, Nat.mod_lt i (by decide)⟩
+
+private theorem target_nines
+    (b : Bool) (r : Nat) (hr : r < 24) :
+    predecessorProfile b r = 9 →
+      r = 1 ∨ r = 6 ∨ r = 14 ∨ r = 19 := by
+  have finite : ∀ b : Bool, ∀ r : Fin 24,
+      predecessorProfile b (r : Nat) = 9 →
+      (r : Nat) = 1 ∨ (r : Nat) = 6 ∨ (r : Nat) = 14 ∨ (r : Nat) = 19 := by decide
+  exact finite b ⟨r, hr⟩
+
+private theorem trace_forced
+    (b : Bool) (a c d e : Nat)
+    (ha : a ≤ 1) (hc : c ≤ 1) (hd : d ≤ 1) (he : e ≤ 1)
+    (trueZeros : b = true → c = 0 ∧ d = 0)
+    (zero4 : localTrace b a c d e 4 ≤ localTrace b a c d e 5)
+    (zero8 : b = false → localTrace b a c d e 8 ≤ localTrace b a c d e 9)
+    (nine14 : d = 1 →
+      localTrace b a c d e 14 = localTrace b a c d e 15) :
+    a = 1 ∧ c = 0 ∧ d = 0 := by
+  have finite : ∀ b : Bool, ∀ a c d e : Fin 2,
+      (b = true → (c : Nat) = 0 ∧ (d : Nat) = 0) →
+      localTrace b a c d e 4 ≤ localTrace b a c d e 5 →
+      (b = false → localTrace b a c d e 8 ≤ localTrace b a c d e 9) →
+      ((d : Nat) = 1 →
+        localTrace b a c d e 14 = localTrace b a c d e 15) →
+      (a : Nat) = 1 ∧ (c : Nat) = 0 ∧ (d : Nat) = 0 := by decide
+  exact finite b ⟨a, by omega⟩ ⟨c, by omega⟩
+    ⟨d, by omega⟩ ⟨e, by omega⟩ trueZeros zero4 zero8 nine14
+
+private theorem trace_end_values (b : Bool) (e : Nat) (he : e ≤ 1) :
+    localTrace b 1 0 0 e 20 = e ∧
+    localTrace b 1 0 0 e 21 = 0 ∧
+    localTrace b 1 0 0 e 22 = (1 + e) % 2 ∧
+    localTrace b 1 0 0 e 23 = 0 := by
+  have finite : ∀ b : Bool, ∀ e : Fin 2,
+      localTrace b 1 0 0 e 20 = (e : Nat) ∧
+      localTrace b 1 0 0 e 21 = 0 ∧
+      localTrace b 1 0 0 e 22 = (1 + (e : Nat)) % 2 ∧
+      localTrace b 1 0 0 e 23 = 0 := by decide
+  exact finite b ⟨e, by omega⟩
+
+private theorem trace_equals_profile
+    (b : Bool) (r : Nat) (hr : r ≤ 24) :
+    localTrace b 1 0 0 1 r = secondCarryProfile b r := by
+  have finite : ∀ b : Bool, ∀ r : Fin 25,
+      localTrace b 1 0 0 1 (r : Nat) = secondCarryProfile b (r : Nat) := by decide
+  exact finite b ⟨r, by omega⟩
+
+private theorem inverse_balance (b : Bool) (r : Nat) (hr : r < 24) :
+    predecessorProfile b r + 10 *
+      (secondCarryProfile b (r + 1) +
+        (secondCarryProfile b (r + 1) + resetAt 1 0 0 1 r) % 2) =
+      2 * secondProfile b r + secondCarryProfile b r +
+        (secondCarryProfile b r + predecessorProfile b r) % 2 := by
+  have finite : ∀ b : Bool, ∀ r : Fin 24,
+      predecessorProfile b (r : Nat) + 10 *
+        (secondCarryProfile b ((r : Nat) + 1) +
+          (secondCarryProfile b ((r : Nat) + 1) +
+            resetAt 1 0 0 1 (r : Nat)) % 2) =
+      2 * secondProfile b (r : Nat) + secondCarryProfile b (r : Nat) +
+        (secondCarryProfile b (r : Nat) + predecessorProfile b (r : Nat)) % 2 := by decide
+  exact finite b ⟨r, hr⟩
+
+private theorem mask_zero_of_not_nine
+    (k : Nat) (choice : Nat → Bool) (z : Nat → Nat)
+    (hz : Admissible (L k) z) (flat : carry z (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns z (L k) i = blockParent choice i)
+    (i : Nat) (inside : i < L k) (notNine : blockParent choice i ≠ 9) :
+    incomingReset z (L k) i = 0 := by
+  have cell := physical_mask_cell z (blockParent choice) (L k) i hz flat map
+    (target_bound choice i) inside
+  have bit : incomingReset z (L k) i ≤ 1 := by unfold incomingReset; omega
+  by_contra nonzero
+  have one : incomingReset z (L k) i = 1 := by omega
+  exact notNine (cell.2.2.1 one).1
+
+private theorem block_reset_values
+    (k : Nat) (choice : Nat → Bool) (z : Nat → Nat)
+    (hz : Admissible (L k) z) (flat : carry z (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns z (L k) i = blockParent choice i)
+    (t r : Nat) (hr : r < 24) (inside : 24 * t + r < L k) :
+    incomingReset z (L k) (24 * t + r) =
+      resetAt
+        (incomingReset z (L k) (24 * t + 1))
+        (incomingReset z (L k) (24 * t + 6))
+        (incomingReset z (L k) (24 * t + 14))
+        (incomingReset z (L k) (24 * t + 19)) r := by
+  by_cases one : r = 1
+  · subst r
+    simp only [resetAt, if_true]
+  · by_cases six : r = 6
+    · subst r
+      simp [resetAt]
+    · by_cases fourteen : r = 14
+      · subst r
+        simp [resetAt]
+      · by_cases nineteen : r = 19
+        · subst r
+          simp [resetAt]
+        · rw [resetAt, if_neg one, if_neg six, if_neg fourteen, if_neg nineteen]
+          apply mask_zero_of_not_nine k choice z hz flat map (24 * t + r) inside
+          rw [period_value choice t r hr]
+          intro nine
+          rcases target_nines (choice t) r hr nine with h | h | h | h
+          · exact one h
+          · exact six h
+          · exact fourteen h
+          · exact nineteen h
+
+private theorem block_prefix_trace
+    (k : Nat) (choice : Nat → Bool) (z : Nat → Nat)
+    (hz : Admissible (L k) z) (flat : carry z (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns z (L k) i = blockParent choice i)
+    (t : Nat)
+    (start0 : carry z (24 * t) = 0)
+    (start1 : carry z (24 * t + 1) = 0) :
+    ∀ r, r ≤ 24 → 24 * t + r ≤ L k →
+      carry z (24 * t + r) =
+        localTrace (choice t)
+          (incomingReset z (L k) (24 * t + 1))
+          (incomingReset z (L k) (24 * t + 6))
+          (incomingReset z (L k) (24 * t + 14))
+          (incomingReset z (L k) (24 * t + 19)) r := by
+  intro r
+  induction r using Nat.strongRecOn with
+  | ind r ih =>
+    intro hr inside
+    cases r with
+    | zero =>
+      change carry z (24 * t + 0) = 0
+      simpa only [Nat.add_zero] using start0
+    | succ r =>
+      cases r with
+      | zero =>
+        change carry z (24 * t + 1) = 0
+        exact start1
+      | succ d =>
+        have previous := ih d (by omega) (by omega) (by omega)
+        have step := physical_mask_recurrence z (blockParent choice) (L k)
+          (24 * t + d) hz (fun j _ => target_bound choice j) flat map (by omega)
+        have mask := block_reset_values k choice z hz flat map t (d + 1)
+          (by omega) (by omega)
+        rw [show 24 * t + d + 2 = 24 * t + (d + 2) by omega,
+          show 24 * t + d + 1 = 24 * t + (d + 1) by omega,
+          previous, period_value choice t d (by omega), mask] at step
+        exact step
+
+private theorem block_first_resets
+    (k : Nat) (choice : Nat → Bool) (z : Nat → Nat)
+    (hz : Admissible (L k) z) (flat : carry z (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns z (L k) i = blockParent choice i)
+    (t : Nat) (room : 24 * t + 21 ≤ L k)
+    (start0 : carry z (24 * t) = 0)
+    (start1 : carry z (24 * t + 1) = 0) :
+    incomingReset z (L k) (24 * t + 1) = 1 ∧
+    incomingReset z (L k) (24 * t + 6) = 0 ∧
+    incomingReset z (L k) (24 * t + 14) = 0 := by
+  let a := incomingReset z (L k) (24 * t + 1)
+  let c := incomingReset z (L k) (24 * t + 6)
+  let d := incomingReset z (L k) (24 * t + 14)
+  let e := incomingReset z (L k) (24 * t + 19)
+  have ha : a ≤ 1 := by dsimp [a, incomingReset]; omega
+  have hc : c ≤ 1 := by dsimp [c, incomingReset]; omega
+  have hd : d ≤ 1 := by dsimp [d, incomingReset]; omega
+  have he : e ≤ 1 := by dsimp [e, incomingReset]; omega
+  have trace := block_prefix_trace k choice z hz flat map t start0 start1
+  apply trace_forced (choice t) a c d e ha hc hd he
+  · intro trueChoice
+    constructor
+    · apply mask_zero_of_not_nine k choice z hz flat map (24 * t + 6) (by omega)
+      rw [period_value choice t 6 (by decide), trueChoice]
+      decide
+    · apply mask_zero_of_not_nine k choice z hz flat map (24 * t + 14) (by omega)
+      rw [period_value choice t 14 (by decide), trueChoice]
+      decide
+  · have cell := physical_mask_cell z (blockParent choice) (L k) (24 * t + 4)
+      hz flat map (target_bound choice _) (by omega)
+    have zero : blockParent choice (24 * t + 4) = 0 := by
+      rw [period_value choice t 4 (by decide)]
+      cases choice t <;> rfl
+    have gate := cell.2.2.2.1 zero
+    rw [show 24 * t + 4 + 1 = 24 * t + 5 by omega,
+      trace 4 (by decide) (by omega), trace 5 (by decide) (by omega)] at gate
+    exact gate
+  · intro falseChoice
+    have cell := physical_mask_cell z (blockParent choice) (L k) (24 * t + 8)
+      hz flat map (target_bound choice _) (by omega)
+    have zero : blockParent choice (24 * t + 8) = 0 := by
+      rw [period_value choice t 8 (by decide), falseChoice]
+      rfl
+    have gate := cell.2.2.2.1 zero
+    rw [show 24 * t + 8 + 1 = 24 * t + 9 by omega,
+      trace 8 (by decide) (by omega), trace 9 (by decide) (by omega)] at gate
+    exact gate
+  · intro one
+    have cell := physical_mask_cell z (blockParent choice) (L k) (24 * t + 14)
+      hz flat map (target_bound choice _) (by omega)
+    have gate := (cell.2.2.1 one).2
+    rw [show 24 * t + 14 + 1 = 24 * t + 15 by omega,
+      trace 14 (by decide) (by omega), trace 15 (by decide) (by omega)] at gate
+    exact gate
+
+private theorem block_last_reset
+    (k : Nat) (choice : Nat → Bool) (z : Nat → Nat)
+    (hz : Admissible (L k) z) (flat : carry z (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns z (L k) i = blockParent choice i)
+    (t : Nat) (inside : t < blocks k)
+    (start0 : carry z (24 * t) = 0)
+    (start1 : carry z (24 * t + 1) = 0) :
+    incomingReset z (L k) (24 * t + 19) = 1 := by
+  have length := length_formula k
+  have room : 24 * t + 21 ≤ L k := by omega
+  have forced := block_first_resets k choice z hz flat map t room start0 start1
+  have trace := block_prefix_trace k choice z hz flat map t start0 start1
+  let e := incomingReset z (L k) (24 * t + 19)
+  have he : e ≤ 1 := by dsimp [e, incomingReset]; omega
+  have ends := trace_end_values (choice t) e he
+  have at20 := trace 20 (by decide) (by omega)
+  rw [forced.1, forced.2.1, forced.2.2] at at20
+  have c20 : carry z (24 * t + 20) = e := at20.trans ends.1
+  by_cases last : t + 1 = blocks k
+  · have finalIndex : 24 * t + 20 = L k - 1 := by omega
+    have cell := physical_mask_cell z (blockParent choice) (L k) (24 * t + 20)
+      hz flat map (target_bound choice _) (by omega)
+    have target : blockParent choice (24 * t + 20) = 5 := by
+      rw [period_value choice t 20 (by decide)]
+      cases choice t <;> rfl
+    have reflected := cell.1
+    rw [show L k - 1 - (24 * t + 20) = 0 by omega,
+      show carry z 0 = 0 by rfl, target, c20] at reflected
+    change e = 1
+    omega
+  · have gapRoom : 24 * t + 23 < L k := by omega
+    have at21 := trace 21 (by decide) (by omega)
+    have at22 := trace 22 (by decide) (by omega)
+    have at23 := trace 23 (by decide) (by omega)
+    rw [forced.1, forced.2.1, forced.2.2] at at21 at22 at23
+    have c21 : carry z (24 * t + 21) = 0 := at21.trans ends.2.1
+    have c22 : carry z (24 * t + 22) = (1 + e) % 2 := at22.trans ends.2.2.1
+    have c23 : carry z (24 * t + 23) = 0 := at23.trans ends.2.2.2
+    have cell21 := physical_mask_cell z (blockParent choice) (L k) (24 * t + 21)
+      hz flat map (target_bound choice _) (by omega)
+    have cell22 := physical_mask_cell z (blockParent choice) (L k) (24 * t + 22)
+      hz flat map (target_bound choice _) (by omega)
+    have zero21 : blockParent choice (24 * t + 21) = 0 := by
+      rw [period_value choice t 21 (by decide)]
+      cases choice t <;> rfl
+    have zero22 : blockParent choice (24 * t + 22) = 0 := by
+      rw [period_value choice t 22 (by decide)]
+      cases choice t <;> rfl
+    have gate21 := cell21.2.2.2.1 zero21
+    have gate22 := cell22.2.2.2.1 zero22
+    rw [show 24 * t + 21 + 1 = 24 * t + 22 by omega,
+      c21, c22] at gate21
+    rw [show 24 * t + 22 + 1 = 24 * t + 23 by omega,
+      c22, c23] at gate22
+    change e = 1
+    omega
+
+private theorem profile_tail_zero (b : Bool) (r : Nat)
+    (lo : 21 ≤ r) (hi : r ≤ 25) :
+    secondCarryProfile b r = 0 := by
+  have finite : ∀ b : Bool, ∀ r : Fin 26,
+      21 ≤ (r : Nat) → secondCarryProfile b (r : Nat) = 0 := by decide
+  exact finite b ⟨r, by omega⟩ lo
+
+private theorem block_carry_trace
+    (k : Nat) (choice : Nat → Bool) (z : Nat → Nat)
+    (hz : Admissible (L k) z) (flat : carry z (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns z (L k) i = blockParent choice i)
+    (t : Nat) (inside : t < blocks k)
+    (start0 : carry z (24 * t) = 0)
+    (start1 : carry z (24 * t + 1) = 0) :
+    ∀ r, r ≤ 25 → 24 * t + r ≤ L k →
+      carry z (24 * t + r) = secondCarryProfile (choice t) r := by
+  have length := length_formula k
+  have forced := block_first_resets k choice z hz flat map t
+    (by omega) start0 start1
+  have last := block_last_reset k choice z hz flat map t inside start0 start1
+  have prefix := block_prefix_trace k choice z hz flat map t start0 start1
+  intro r hr bound
+  by_cases small : r ≤ 24
+  · have point := prefix r small bound
+    rw [forced.1, forced.2.1, forced.2.2, last] at point
+    exact point.trans (trace_equals_profile (choice t) r small)
+  · have r25 : r = 25 := by omega
+    subst r
+    have at23 := prefix 23 (by decide) (by omega)
+    rw [forced.1, forced.2.1, forced.2.2, last] at at23
+    have c23 : carry z (24 * t + 23) = 0 :=
+      (at23.trans (trace_equals_profile (choice t) 23 (by decide))).trans
+        (profile_tail_zero (choice t) 23 (by decide) (by decide))
+    have notNine : blockParent choice (24 * t + 24) ≠ 9 := by
+      rw [show 24 * t + 24 = 24 * (t + 1) + 0 by omega,
+        period_value choice (t + 1) 0 (by decide)]
+      cases choice (t + 1) <;> decide
+    have mask := mask_zero_of_not_nine k choice z hz flat map
+      (24 * t + 24) (by omega) notNine
+    have zero : blockParent choice (24 * t + 23) = 0 := by
+      rw [period_value choice t 23 (by decide)]
+      cases choice t <;> rfl
+    have step := physical_mask_recurrence z (blockParent choice) (L k)
+      (24 * t + 23) hz (fun i _ => target_bound choice i) flat map (by omega)
+    rw [show 24 * t + 23 + 2 = 24 * t + 25 by omega,
+      show 24 * t + 23 + 1 = 24 * t + 24 by omega,
+      c23, zero, mask] at step
+    exact step.trans (profile_tail_zero (choice t) 25 (by decide) (by decide)).symm
+
+private theorem same_width_ports
+    (k : Nat) (choice : Nat → Bool) (M : Nat) (z : Nat → Nat)
+    (incoming : CompleteSecondIncoming k choice M z) :
+    M = L k ∧ carry z M = 0 ∧
+      z 0 = 2 ∧ carry z 1 = 0 ∧ carry z (M - 1) = 1 := by
+  rcases incoming with ⟨hz, width, map⟩
+  have large := (family_width k).2.1
+  have head : nextColumns z M 0 = 5 := by
+    rw [map 0 (by omega)]
+    change predecessorProfile (choice 0) 0 = 5
+    cases choice 0 <;> rfl
+  have second : nextColumns z M 1 = 9 := by
+    rw [map 1 (by omega)]
+    change predecessorProfile (choice 0) 1 = 9
+    cases choice 0 <;> rfl
+  have third : nextColumns z M 2 = 0 := by
+    rw [map 2 (by omega)]
+    change predecessorProfile (choice 0) 2 = 0
+    cases choice 0 <;> rfl
+  have ports := five_nine_zero_incoming M z hz (by omega) head second third
+  exact ⟨ports.1.symm.trans width, ports.2.1, ports.2.2.1,
+    ports.2.2.2.1, ports.2.2.2.2⟩
+
+private theorem all_block_starts
+    (k : Nat) (choice : Nat → Bool) (z : Nat → Nat)
+    (hz : Admissible (L k) z) (flat : carry z (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns z (L k) i = blockParent choice i) :
+    ∀ t, t < blocks k →
+      carry z (24 * t) = 0 ∧ carry z (24 * t + 1) = 0 := by
+  have incoming : CompleteSecondIncoming k choice (L k) z :=
+    ⟨hz, by simp only [nextWidth, flat, if_true], map⟩
+  have initial := (same_width_ports k choice (L k) z incoming).2.2.2.1
+  have length := length_formula k
+  intro t
+  induction t with
+  | zero =>
+    intro _
+    exact ⟨rfl, initial⟩
+  | succ t ih =>
+    intro inside
+    have previous := ih (by omega)
+    have trace := block_carry_trace k choice z hz flat map t
+      (by omega) previous.1 previous.2
+    have at24 := trace 24 (by decide) (by omega)
+    have at25 := trace 25 (by decide) (by omega)
+    rw [profile_tail_zero (choice t) 24 (by decide) (by decide)] at at24
+    rw [profile_tail_zero (choice t) 25 (by decide) (by decide)] at at25
+    constructor
+    · simpa only [Nat.mul_succ] using at24
+    · rw [show 24 * (t + 1) + 1 = 24 * t + 25 by omega]
+      exact at25
+
+private theorem block_word
+    (k : Nat) (choice : Nat → Bool) (z : Nat → Nat)
+    (hz : Admissible (L k) z) (flat : carry z (L k) = 0)
+    (map : ∀ i, i < L k → nextColumns z (L k) i = blockParent choice i)
+    (t : Nat) (inside : t < blocks k) :
+    ∀ r, r < 24 → 24 * t + r < L k →
+      z (24 * t + r) = secondProfile (choice t) r := by
+  have length := length_formula k
+  have start := all_block_starts k choice z hz flat map t inside
+  have forced := block_first_resets k choice z hz flat map t
+    (by omega) start.1 start.2
+  have last := block_last_reset k choice z hz flat map t inside start.1 start.2
+  have trace := block_carry_trace k choice z hz flat map t inside start.1 start.2
+  intro r hr bound
+  have cell := physical_mask_cell z (blockParent choice) (L k) (24 * t + r)
+    hz flat map (target_bound choice _) bound
+  have balance := next_column_no_overflow z (L k) (24 * t + r)
+    bound hz.2.2.2.1 flat
+  rw [map _ bound, cell.1, cell.2.1] at balance
+  have mask := block_reset_values k choice z hz flat map t r hr bound
+  rw [forced.1, forced.2.1, forced.2.2, last] at mask
+  rw [show 24 * t + r + 1 = 24 * t + (r + 1) by omega,
+    trace r (by omega) (by omega), trace (r + 1) (by omega) (by omega),
+    mask, period_value choice t r hr] at balance
+  have inverse := inverse_balance (choice t) r hr
+  omega
+
+theorem every_second_incoming
+    (k : Nat) (choice : Nat → Bool) (M : Nat) (z : Nat → Nat)
+    (incoming : CompleteSecondIncoming k choice M z) :
+    M = L k ∧ ReflectedChoices k choice ∧
+    (∀ i, i < L k → z i = secondBlockParent choice i) ∧
+    (∀ i, i ≤ L k →
+      carry z i = secondCarryProfile (choice (i / 24)) (i % 24)) ∧
+    (∀ t r, t < blocks k → r < 24 → 24 * t + r < L k →
+      incomingReset z (L k) (24 * t + r) =
+        (if r = 1 ∨ r = 19 then 1 else 0)) := by
+  have ports := same_width_ports k choice M z incoming
+  rcases incoming with ⟨hz, _width, map⟩
+  have same := ports.1
+  subst M
+  have flat := ports.2.1
+  have length := length_formula k
+  have starts := all_block_starts k choice z hz flat map
+  have word : ∀ i, i < L k → z i = secondBlockParent choice i := by
+    intro i hi
+    have position := Nat.mod_add_div i 24
+    have point := block_word k choice z hz flat map (i / 24) (by omega)
+      (i % 24) (by omega) (by omega)
+    rw [show 24 * (i / 24) + i % 24 = i by omega] at point
+    exact point
+  refine ⟨rfl, ?_, word, ?_, ?_⟩
+  · intro t ht
+    have other : blocks k - 1 - t < blocks k := by omega
+    have symmetry := hz.2.2.2.1 (24 * t + 6) (by omega)
+    rw [show L k - 1 - (24 * t + 6) =
+      24 * (blocks k - 1 - t) + 14 by omega] at symmetry
+    rw [block_word k choice z hz flat map t ht 6 (by decide) (by omega),
+      block_word k choice z hz flat map (blocks k - 1 - t) other
+        14 (by decide) (by omega)] at symmetry
+    cases h : choice t <;> cases g : choice (blocks k - 1 - t) <;>
+      simp_all [secondProfile]
+  · intro i hi
+    have position := Nat.mod_add_div i 24
+    have inside : i / 24 < blocks k := by omega
+    have start := starts (i / 24) inside
+    have point := block_carry_trace k choice z hz flat map (i / 24)
+      inside start.1 start.2 (i % 24) (by omega) (by omega)
+    rw [show 24 * (i / 24) + i % 24 = i by omega] at point
+    exact point
+  · intro t r ht hr bound
+    have start := starts t ht
+    have forced := block_first_resets k choice z hz flat map t
+      (by omega) start.1 start.2
+    have last := block_last_reset k choice z hz flat map t ht start.1 start.2
+    have values := block_reset_values k choice z hz flat map t r hr bound
+    rw [forced.1, forced.2.1, forced.2.2, last] at values
+    rw [values]
+    simp only [resetAt]
+    split_ifs <;> omega
+
+private theorem profile_carries (b : Bool) :
+    ∀ i, i ≤ 24 → carry (secondProfile b) i = secondCarryProfile b i := by
+  have finite : ∀ b : Bool, ∀ i : Fin 25,
+      carry (secondProfile b) (i : Nat) = secondCarryProfile b (i : Nat) := by decide
+  intro i hi
+  exact finite b ⟨i, by omega⟩
+
+private theorem profile_zero (b : Bool) :
+    ∀ i, 21 ≤ i → i < 24 → secondProfile b i = 0 := by
+  have finite : ∀ b : Bool, ∀ i : Fin 24,
+      21 ≤ (i : Nat) → secondProfile b (i : Nat) = 0 := by decide
+  intro i low high
+  exact finite b ⟨i, high⟩ low
+
+private theorem profile_step (b : Bool) (r : Nat) (hr : r < 24) :
+    (secondProfile b r + secondCarryProfile b r) / 10 =
+      secondCarryProfile b (r + 1) := by
+  have step := profile_carries b (r + 1) (by omega)
+  rw [carry, profile_carries b r (by omega)] at step
+  exact step
+
+theorem second_block_carries (choice : Nat → Bool) (i : Nat) :
+    carry (secondBlockParent choice) i =
+      secondCarryProfile (choice (i / 24)) (i % 24) := by
+  induction i with
+  | zero =>
+    change 0 = secondCarryProfile (choice 0) 0
+    cases choice 0 <;> rfl
+  | succ i ih =>
+    change (secondProfile (choice (i / 24)) (i % 24) +
+      carry (secondBlockParent choice) i) / 10 =
+        secondCarryProfile (choice ((i + 1) / 24)) ((i + 1) % 24)
+    rw [ih]
+    have rem : i % 24 < 24 := Nat.mod_lt i (by decide)
+    by_cases last : i % 24 = 23
+    · have next : (i + 1) % 24 = 0 := by omega
+      rw [last, next, profile_zero (choice (i / 24)) 23 (by decide) (by decide),
+        profile_tail_zero (choice (i / 24)) 23 (by decide) (by decide)]
+      have zero : secondCarryProfile (choice ((i + 1) / 24)) 0 = 0 := by
+        cases choice ((i + 1) / 24) <;> rfl
+      rw [zero]
+    · have next : (i + 1) % 24 = i % 24 + 1 := by omega
+      have same : (i + 1) / 24 = i / 24 := by omega
+      rw [next, same]
+      exact profile_step (choice (i / 24)) (i % 24) rem
+
+theorem second_block_terminal (k : Nat) (choice : Nat → Bool) :
+    carry (secondBlockParent choice) (L k) = 0 ∧
+      nextWidth (secondBlockParent choice) (L k) = L k := by
+  have length := length_formula k
+  have rem : L k % 24 = 21 := by omega
+  have terminal : carry (secondBlockParent choice) (L k) = 0 := by
+    rw [second_block_carries, rem]
+    exact profile_tail_zero _ 21 (by decide) (by decide)
+  exact ⟨terminal, by simp only [nextWidth, terminal, if_true]⟩
+
+private theorem reflected_position
+    (k i : Nat) (inside : i < L k) :
+    (i % 24 < 21 ∧
+      (L k - 1 - i) % 24 = 20 - i % 24 ∧
+      (L k - 1 - i) / 24 = blocks k - 1 - i / 24) ∨
+    (21 ≤ i % 24 ∧ 21 ≤ (L k - 1 - i) % 24) := by
+  have length := length_formula k
+  have left := Nat.mod_add_div i 24
+  have right := Nat.mod_add_div (L k - 1 - i) 24
+  have lr : i % 24 < 24 := Nat.mod_lt i (by decide)
+  have rr : (L k - 1 - i) % 24 < 24 := Nat.mod_lt _ (by decide)
+  by_cases ordinary : i % 24 < 21
+  · left
+    omega
+  · right
+    omega
+
+theorem reflected_second_admissible
+    (k : Nat) (choice : Nat → Bool) (reflection : ReflectedChoices k choice) :
+    Admissible (L k) (secondBlockParent choice) := by
+  have length := length_formula k
+  refine ⟨(family_admissible k).1.1, ?_, ?_, ?_, ?_⟩
+  · change 0 < secondProfile (choice 0) 0
+    cases choice 0 <;> decide
+  · intro i hi
+    have finite : ∀ b : Bool, ∀ r : Fin 24,
+        secondProfile b (r : Nat) ≤ 18 := by decide
+    exact finite (choice (i / 24)) ⟨i % 24, Nat.mod_lt i (by decide)⟩
+  · intro i hi
+    rcases reflected_position k i hi with normal | gap
+    · have index : i / 24 < blocks k := by omega
+      have same : choice ((L k - 1 - i) / 24) = choice (i / 24) := by
+        rw [normal.2.2, ← reflection (i / 24) index]
+      change secondProfile (choice (i / 24)) (i % 24) =
+        secondProfile (choice ((L k - 1 - i) / 24)) ((L k - 1 - i) % 24)
+      rw [same, normal.2.1]
+      have finite : ∀ b : Bool, ∀ r : Fin 21,
+          secondProfile b (r : Nat) = secondProfile b (20 - (r : Nat)) := by decide
+      exact finite (choice (i / 24)) ⟨i % 24, normal.1⟩
+    · change secondProfile (choice (i / 24)) (i % 24) =
+        secondProfile (choice ((L k - 1 - i) / 24)) ((L k - 1 - i) % 24)
+      rw [profile_zero _ _ gap.1 (by omega),
+        profile_zero _ _ gap.2 (by omega)]
+  · intro i hi self
+    have center : i = 132 * k + 130 := by
+      have old := (family_true_centers k).1
+      omega
+    subst i
+    by_cases even : k % 2 = 0
+    · have rem : (132 * k + 130) % 24 = 10 := by omega
+      change secondProfile (choice ((132 * k + 130) / 24))
+        ((132 * k + 130) % 24) % 2 = 0
+      rw [rem]
+      cases choice ((132 * k + 130) / 24) <;> decide
+    · have rem : (132 * k + 130) % 24 = 22 := by omega
+      change secondProfile (choice ((132 * k + 130) / 24))
+        ((132 * k + 130) % 24) % 2 = 0
+      rw [rem, profile_zero _ 22 (by decide) (by decide)]
+      rfl
+
+private theorem profile_output_pair
+    (b : Bool) (r : Nat) (hr : r < 21) :
+    (secondProfile b r + secondCarryProfile b r) % 10 +
+      (secondProfile b (20 - r) + secondCarryProfile b (20 - r)) % 10 =
+        predecessorProfile b r := by
+  have finite : ∀ b : Bool, ∀ r : Fin 21,
+      (secondProfile b (r : Nat) + secondCarryProfile b (r : Nat)) % 10 +
+      (secondProfile b (20 - (r : Nat)) +
+        secondCarryProfile b (20 - (r : Nat))) % 10 =
+          predecessorProfile b (r : Nat) := by decide
+  exact finite b ⟨r, hr⟩
+
+private theorem gap_output_zero
+    (choice : Nat → Bool) (i : Nat) (gap : 21 ≤ i % 24) :
+    output (secondBlockParent choice) i = 0 := by
+  have rem : i % 24 < 24 := Nat.mod_lt i (by decide)
+  simp only [output, secondBlockParent, second_block_carries,
+    profile_zero _ _ gap rem, profile_tail_zero _ _ gap (by omega)]
+  rfl
+
+theorem reflected_second_realize
+    (k : Nat) (choice : Nat → Bool) (reflection : ReflectedChoices k choice) :
+    CompleteSecondIncoming k choice (L k) (secondBlockParent choice) := by
+  have length := length_formula k
+  have terminal := second_block_terminal k choice
+  refine ⟨reflected_second_admissible k choice reflection, terminal.2, ?_⟩
+  intro i hi
+  simp only [nextColumns, terminal.1, if_true, columnSum, reflected]
+  rcases reflected_position k i hi with normal | gap
+  · have index : i / 24 < blocks k := by omega
+    have same : choice ((L k - 1 - i) / 24) = choice (i / 24) := by
+      rw [normal.2.2, ← reflection (i / 24) index]
+    simp only [output, secondBlockParent, second_block_carries,
+      same, normal.2.1, blockParent]
+    exact profile_output_pair (choice (i / 24)) (i % 24) normal.1
+  · rw [gap_output_zero choice _ gap.1, gap_output_zero choice _ gap.2]
+    change 0 + 0 = predecessorProfile (choice (i / 24)) (i % 24)
+    have finite : ∀ b : Bool, ∀ r : Fin 24,
+        21 ≤ (r : Nat) → predecessorProfile b (r : Nat) = 0 := by decide
+    exact (finite (choice (i / 24))
+      ⟨i % 24, Nat.mod_lt i (by decide)⟩ gap.1).symm
+
+theorem complete_second_incoming_iff
+    (k : Nat) (choice : Nat → Bool) (M : Nat) (z : Nat → Nat) :
+    CompleteSecondIncoming k choice M z ↔
+      M = L k ∧ ReflectedChoices k choice ∧
+        ∀ i, i < L k → z i = secondBlockParent choice i := by
+  constructor
+  · intro incoming
+    have all := every_second_incoming k choice M z incoming
+    exact ⟨all.1, all.2.1, all.2.2.1⟩
+  · rintro ⟨same, reflection, word⟩
+    subst M
+    have constructed := reflected_second_realize k choice reflection
+    have terminal := second_block_terminal k choice
+    have agreement : ∀ i, i < L k → secondBlockParent choice i = z i :=
+      fun i hi => (word i hi).symm
+    have carryEq := carry_congr_upto (secondBlockParent choice) z (L k) agreement
+    have outputEq := output_congr_upto (secondBlockParent choice) z (L k) agreement
+    have endZero : carry z (L k) = 0 :=
+      (carryEq (L k) (by omega)).symm.trans terminal.1
+    refine ⟨NormalizationBridge.admissible_congr (L k)
+      (secondBlockParent choice) z constructed.1 agreement, ?_, ?_⟩
+    · simp only [nextWidth, endZero, if_true]
+    · intro i hi
+      have old := constructed.2.2 i hi
+      simpa only [nextColumns, terminal.1, endZero, if_true,
+        columnSum, reflected, outputEq i hi,
+        outputEq (L k - 1 - i) (by omega)] using old
+
+theorem complete_two_incoming_iff
+    (k M N : Nat) (x z : Nat → Nat) :
+    CompleteTwoIncoming k M N x z ↔
+      M = L k ∧ N = L k ∧
+      ∃ choice : Nat → Bool, ReflectedChoices k choice ∧
+        (∀ i, i < L k → x i = blockParent choice i) ∧
+        (∀ i, i < L k → z i = secondBlockParent choice i) := by
+  constructor
+  · rintro ⟨first, hz, next, map⟩
+    obtain ⟨same, choice, reflection, firstWord⟩ :=
+      (complete_incoming_iff k M x).mp first
+    subst M
+    have second : CompleteSecondIncoming k choice N z :=
+      ⟨hz, next, fun i hi => (map i hi).trans (firstWord i hi)⟩
+    have result := (complete_second_incoming_iff k choice N z).mp second
+    exact ⟨rfl, result.1, choice, reflection, firstWord, result.2.2⟩
+  · rintro ⟨sameM, sameN, choice, reflection, firstWord, secondWord⟩
+    subst M
+    subst N
+    have first := (complete_incoming_iff k (L k) x).mpr
+      ⟨rfl, choice, reflection, firstWord⟩
+    have second := (complete_second_incoming_iff k choice (L k) z).mpr
+      ⟨rfl, reflection, secondWord⟩
+    exact ⟨first, second.1, second.2.1,
+      fun i hi => (second.2.2 i hi).trans (firstWord i hi).symm⟩
+
+theorem second_parent_true_center
+    (k : Nat) (choice : Nat → Bool) (M : Nat) (z : Nat → Nat)
+    (incoming : CompleteSecondIncoming k choice M z) :
+    M = 2 * (132 * k + 130) + 1 ∧
+    z (132 * k + 130) =
+      (if k % 2 = 0 then
+        (if choice ((132 * k + 130) / 24) then 4 else 18)
+       else 0) := by
+  have all := every_second_incoming k choice M z incoming
+  have length := (family_true_centers k).1
+  have inside : 132 * k + 130 < L k := by omega
+  have point := all.2.2.1 (132 * k + 130) inside
+  refine ⟨all.1.trans length, ?_⟩
+  rw [point]
+  by_cases even : k % 2 = 0
+  · have rem : (132 * k + 130) % 24 = 10 := by omega
+    simp only [secondBlockParent, rem, if_pos even]
+    cases choice ((132 * k + 130) / 24) <;> rfl
+  · have rem : (132 * k + 130) % 24 = 22 := by omega
+    simp only [secondBlockParent, rem, if_neg even]
+    exact profile_zero _ 22 (by decide) (by decide)
+
+theorem second_parent_ports
+    (k : Nat) (choice : Nat → Bool) (M : Nat) (z : Nat → Nat)
+    (incoming : CompleteSecondIncoming k choice M z) :
+    M = L k ∧ carry z M = 0 ∧
+    z 0 = 2 ∧ z 1 = 9 ∧ z 2 = 10 ∧ z 3 = 0 ∧ z 4 = 0 ∧
+    carry z 0 = 0 ∧ carry z 1 = 0 ∧ carry z 2 = 0 ∧
+    carry z 3 = 1 ∧ carry z 4 = 0 ∧ carry z 5 = 0 ∧
+    carry z (M - 1) = 1 ∧ carry z (M - 2) = 1 ∧
+    carry z (M - 3) = 0 ∧ carry z (M - 4) = 0 ∧
+    carry z (M - 5) = 0 := by
+  have all := every_second_incoming k choice M z incoming
+  have same := all.1
+  subst M
+  have length := length_formula k
+  have large := (family_width k).2.1
+  have flat := (same_width_ports k choice (L k) z incoming).2.1
+  have coefficient : ∀ i : Fin 5,
+      z (i : Nat) = ([2,9,10,0,0] : List Nat).getD (i : Nat) 0 := by
+    intro i
+    have point := all.2.2.1 (i : Nat) (by omega)
+    have quo : (i : Nat) / 24 = 0 := by omega
+    have rem : (i : Nat) % 24 = (i : Nat) := by omega
+    simp only [secondBlockParent, quo, rem] at point
+    have finite : ∀ b : Bool, ∀ j : Fin 5,
+        secondProfile b (j : Nat) = ([2,9,10,0,0] : List Nat).getD (j : Nat) 0 := by decide
+    exact point.trans (finite (choice 0) i)
+  have low : ∀ i : Fin 6,
+      carry z (i : Nat) = ([0,0,0,1,0,0] : List Nat).getD (i : Nat) 0 := by
+    intro i
+    have point := all.2.2.2.1 (i : Nat) (by omega)
+    have quo : (i : Nat) / 24 = 0 := by omega
+    have rem : (i : Nat) % 24 = (i : Nat) := by omega
+    rw [quo, rem] at point
+    have finite : ∀ b : Bool, ∀ j : Fin 6,
+        secondCarryProfile b (j : Nat) =
+          ([0,0,0,1,0,0] : List Nat).getD (j : Nat) 0 := by decide
+    exact point.trans (finite (choice 0) i)
+  have reflected : ∀ j, 1 ≤ j → j ≤ 5 →
+      carry z (L k - j) = ([0,1,1,0,0,0] : List Nat).getD j 0 := by
+    intro j positive upper
+    have point := all.2.2.2.1 (L k - j) (by omega)
+    have rem : (L k - j) % 24 = 21 - j := by omega
+    rw [rem] at point
+    have finite : ∀ b : Bool, ∀ j : Fin 6,
+        1 ≤ (j : Nat) →
+        secondCarryProfile b (21 - (j : Nat)) =
+          ([0,1,1,0,0,0] : List Nat).getD (j : Nat) 0 := by decide
+    exact point.trans (finite (choice ((L k - j) / 24)) ⟨j, by omega⟩ positive)
+  exact ⟨rfl, flat, coefficient ⟨0, by decide⟩, coefficient ⟨1, by decide⟩,
+    coefficient ⟨2, by decide⟩, coefficient ⟨3, by decide⟩, coefficient ⟨4, by decide⟩,
+    low ⟨0, by decide⟩, low ⟨1, by decide⟩, low ⟨2, by decide⟩,
+    low ⟨3, by decide⟩, low ⟨4, by decide⟩, low ⟨5, by decide⟩,
+    reflected 1 (by decide) (by decide), reflected 2 (by decide) (by decide),
+    reflected 3 (by decide) (by decide), reflected 4 (by decide) (by decide),
+    reflected 5 (by decide) (by decide)⟩
+
+theorem reflected_second_decimal_history
+    (k : Nat) (choice : Nat → Bool) (reflection : ReflectedChoices k choice) :
+    ∃ n f e d, 0 < n ∧
+      Canonical n f (L k) ∧
+      (∀ i, i < L k → columnSum f (L k) i = secondBlockParent choice i) ∧
+      Canonical (step n) e (L k) ∧
+      (∀ i, i < L k → columnSum e (L k) i = blockParent choice i) ∧
+      Canonical (step (step n)) d (L k) ∧
+      (∀ i, i < L k → columnSum d (L k) i = oldest k i) ∧
+      carry (secondBlockParent choice) (L k) = 0 ∧
+      carry (blockParent choice) (L k) = 0 := by
+  have second := reflected_second_realize k choice reflection
+  have first := reflected_choices_realize k choice reflection
+  have secondEnd := second_block_terminal k choice
+  have firstEnd := block_parent_terminal k choice
+  obtain ⟨n, f, positive, canonical, columns⟩ :=
+    valid_word_realizable (secondBlockParent choice) (L k)
+      second.1.1 second.1.2.1 second.1.2.2.1 second.1.2.2.2.1 second.1.2.2.2.2
+  obtain ⟨e, firstCanonical, firstColumns⟩ :=
+    representation_next n f (secondBlockParent choice) (L k) canonical columns
+  rw [secondEnd.2] at firstCanonical firstColumns
+  have firstProfile : ∀ i, i < L k →
+      columnSum e (L k) i = blockParent choice i :=
+    fun i hi => (firstColumns i hi).trans (second.2.2 i hi)
+  obtain ⟨d, oldestCanonical, oldestColumns⟩ :=
+    representation_next (step n) e (blockParent choice) (L k) firstCanonical firstProfile
+  rw [firstEnd.2] at oldestCanonical oldestColumns
+  have oldestProfile : ∀ i, i < L k → columnSum d (L k) i = oldest k i :=
+    fun i hi => (oldestColumns i hi).trans (first.2.2 i hi)
+  exact ⟨n, f, e, d, positive, canonical, columns, firstCanonical,
+    firstProfile, oldestCanonical, oldestProfile, secondEnd.1, firstEnd.1⟩
+
+
+#print axioms every_second_incoming
+#print axioms second_block_carries
+#print axioms second_block_terminal
+#print axioms reflected_second_admissible
+#print axioms reflected_second_realize
+#print axioms complete_second_incoming_iff
+#print axioms complete_two_incoming_iff
+#print axioms second_parent_true_center
+#print axioms second_parent_ports
+#print axioms reflected_second_decimal_history
+end Direct196Nongrowth.TwoEntryTiledSecondIncomingMasks

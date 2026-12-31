@@ -1,11 +1,13 @@
-# Manager365 checkpoint306
+# P196 management checkpoint307
 
-P196 remains OPEN. Native attempt2 has not entered. This checkpoint preserves two actual zero-job workflow failures, their exact static diagnosis, the reviewed workflow/bootstrap correction, and two independent source-level mathematical reviews.
+P196 remains OPEN. Snapshot: 2026-12-31 07:39:33 UTC.
 
-Original native1 failed on the first import because the new P196 package root shadowed restored providers. DATA recovery preserves all89 original archive members. The package-root correction remains unchanged. Two invalid-workflow service events then created zero jobs; they added no first-step execution time. The repaired workflow uses bounded exact-blob acquisition, all256 original artifact rows, and exact authentication of those two prior failures.
+Two original native2 targets are admitted after strict Lean4.19 compilation, official SAME-object replay, full imported type/body/axiom audit, original custody recovery, 和 independent object decoding. Admission:5f70d68b8a37a92b0089a8db12a7d9a55d2e05b0. Owned frontier16; canonical main intake remains pending.
 
-Same original600-second task:166 conservatively charged;314 maximum explicit entry and120 planned recovery reserve. Driver/input/providers and15 targets/45 strict-replay-full-audit gates are unchanged. No new admission follows from source review.
+Native2 run52920935511 passed six gates, then target3 failed. Selected d0f1 repair changes two proof bodies;13 public headers,7 definitions 和 full13/40 audit are unchanged. The repair is uncompiled. Twelve later targets were unentered.
 
-The shifted-phase draft excludes only q3=10/q4=17/u5=2/q6=8, while retaining both q6=17 correlations and arbitrary-length SAME-carry interval transport. Its independent peer is source-only. The separate modulo9 draft excludes3 dividing(k+1) only under complete SAME actual-canonical family membership; it supplies no general Original7 family wrapper. All four new Lean sources and full audit sources are preserved as .lean.txt files.
+DATA run52923111362 recovered all132 original regular members:131 whole-read Git blobs 和 one154840392-byte checker preserved through its exact original archive. Complete index5973eba4702449b11ac02125afd8a665797596de. Same-task conservative accounting421/600;179 remain for one explicitly bound continuation of39 new gates. The completed six gates must be reused.
 
-Active ownership and exact dependency joins are in CURRENT.json and FRONTIER_DEPENDENCIES.json. The native repair is preserved under original7_native/attempt2/prejob_repair in the same commit. Serotine manager registration remains AGENT_LIMIT409 with the stable requestId; no session is claimed. Checkpointing is not termination.
+New research sources: actual boundary transport/short-exit restriction010365 with corrected inherited API addendum68a087 和 independent376-comparison review01f82; complete secondincoming family85d. Both are SOURCE_ONLY_UNCOMPILED. The short a14 exits k4/k5, long a9 arm, q4=8/u5=1 alternatives, 和 actual196 full-family identification remain open.
+
+All checkpoint Lean sources use .lean.txt to preserve incomplete work outside the verified source tree. Original binary objects retain their exact bytes. Main 和 verified source tree are unchanged. Current assignments 和 dependencies are in CURRENT.json 和 FRONTIER.json. Checkpoint publication does not terminate active work.

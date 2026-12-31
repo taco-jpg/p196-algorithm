@@ -1,0 +1,182 @@
+import P196.Direct196Nongrowth.TwoEntryTenBoundaryTransportCore
+
+/- SOURCE_ONLY_UNCOMPILED. Complete public imports: 14; explicit arguments: 186; full bodies: 5. -/
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryAncestralReturnBalanceCore
+open Direct196Nongrowth.TwoEntryTenShiftedPhaseCore
+open Direct196Nongrowth.TwoEntryTenBoundaryTransportCore
+set_option autoImplicit false
+set_option Elab.async false
+
+example (r u v q h p : Nat → Nat) (i : Nat) :
+    Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.LowAncestralCut r u v q h p i =
+    (4 * (WeightedCut r u v i + WeightedCut r u v (i - 1)) +
+    4 * carry q i + 2 * carry h i + carry p i) := by
+  exact rfl
+
+example (W P : Nat) (r u v q h p : Nat → Nat) (i : Nat) :
+    Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.ReflectedAncestralCut W P r u v q h p i =
+    (4 * (WeightedCut r u v (W - 1 - i) + WeightedCut r u v (W - i)) +
+    4 * carry q (W - i) +
+    2 * carry h (P - 1 - i) + carry p (P - 1 - i)) := by
+  exact rfl
+
+example
+    (W P : Nat) (r u v q h p : Nat → Nat) (i : Nat) :
+    AncestralIn W P r u v q h p i =
+      LowAncestralCut r u v q h p i +
+        ReflectedAncestralCut W P r u v q h p i := by
+  exact Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.ancestral_in_boundary W P r u v q h p i
+
+example
+    (W P : Nat) (r u v q h p : Nat → Nat) (i : Nat)
+    (width : P = W + 1) (positive : 0 < i) (room : i < W) :
+    AncestralOut W P r u v q h p i =
+      LowAncestralCut r u v q h p (i + 1) +
+        ReflectedAncestralCut W P r u v q h p (i - 1) := by
+  exact Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.ancestral_out_boundary W P r u v q h p i width positive room
+
+example
+    (W P : Nat) (r u v q h p : Nat → Nat) (s n : Nat)
+    (width : P = W + 1) (positive : 0 < s) (room : s + n < W) :
+    IntervalSum (AncestralIn W P r u v q h p) s (n + 1) +
+        LowAncestralCut r u v q h p (s + n + 1) +
+        ReflectedAncestralCut W P r u v q h p (s - 1) =
+      IntervalSum (AncestralOut W P r u v q h p) s (n + 1) +
+        LowAncestralCut r u v q h p s +
+        ReflectedAncestralCut W P r u v q h p (s + n) := by
+  exact Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.ancestral_boundary_telescope W P r u v q h p s n width positive room
+
+example (W P : Nat) (r u v q h p g : Nat → Nat) (s n : Nat) :
+    Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.AncestralBoundaryInterval W P r u v q h p g s n ↔
+    (AncestralIntervalBalance W P r u v q h p g s n ∧
+  IntervalSum (AncestralIn W P r u v q h p) s (n + 1) +
+      LowAncestralCut r u v q h p (s + n + 1) +
+      ReflectedAncestralCut W P r u v q h p (s - 1) =
+    IntervalSum (AncestralOut W P r u v q h p) s (n + 1) +
+      LowAncestralCut r u v q h p s +
+      ReflectedAncestralCut W P r u v q h p (s + n) ∧
+  IntervalSum g s (n + 1) +
+      9 * IntervalSum (AncestralOut W P r u v q h p) s (n + 1) +
+      LowAncestralCut r u v q h p (s + n + 1) +
+      ReflectedAncestralCut W P r u v q h p (s - 1) =
+    32 * (r (s - 1) + r (s + n) + 2 * IntervalSum r s n) +
+      LowAncestralCut r u v q h p s +
+      ReflectedAncestralCut W P r u v q h p (s + n)) := by
+  exact Iff.rfl
+
+example
+    (W P : Nat) (r u v q h p g : Nat → Nat) (s n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : ThreeNongrowingHistory W r u v q)
+    (positive : 0 < s) (room : s + n < W) :
+    AncestralBoundaryInterval W P r u v q h p g s n := by
+  exact Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.ancestral_boundary_interval W P r u v q h p g s n ctx history positive room
+
+example (L W P : Nat) (a r u v q h p g : Nat → Nat) (i : Nat) :
+    Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.HighPhaseBoundary L W P a r u v q h p g i ↔
+    (TenHighPhaseAt L W P a r u v q h p g i ∧
+  carry r i = 1 ∧ carry r (W - i) = 0 ∧
+  carry u i = 0 ∧ carry u (W - i) = 0 ∧
+  carry v i = 0 ∧ carry v (W - i) = 1 ∧
+  r i = 4 + 5 * carry r (i + 1) ∧
+  LowAncestralCut r u v q h p (i + 1) =
+    24 + 16 * carry r (i + 1) ∧
+  ReflectedAncestralCut W P r u v q h p i = 15) := by
+  exact Iff.rfl
+
+example
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i : Nat)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (room : i < W)
+    (state : TenHighPhaseAt L W P a r u v q h p g i) :
+    HighPhaseBoundary L W P a r u v q h p g i := by
+  exact Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.high_phase_boundary L W P a r u v q h p g i history room state
+
+example
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (state : TenHighPhaseAt L W P a r u v q h p g i)
+    (room : i + 1 + n < W)
+    (exited : GrowingCoupledLowExit W P q h p g (i + 1 + n))
+    (before : ∀ j, j < n →
+      GrowingCoupledNineAt W P q h p g (i + 1 + j)) :
+    HighPhaseBoundary L W P a r u v q h p g i ∧
+    GrowingCoupledLowExit W P q h p g (i + 1 + n) ∧
+    AncestralBoundaryInterval W P r u v q h p g (i + 1) n ∧
+    9 * n + g (i + 1 + n) +
+        9 * IntervalSum (AncestralOut W P r u v q h p) (i + 1) (n + 1) +
+        LowAncestralCut r u v q h p (i + 1 + n + 1) =
+      32 * (4 + r (i + 1 + n) + 2 * IntervalSum r (i + 1) n) +
+        176 * carry r (i + 1) + 9 +
+        ReflectedAncestralCut W P r u v q h p (i + 1 + n) := by
+  exact Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.high_phase_existing_exit_boundary L W P a r u v q h p g i n ctx history state room exited before
+
+example (L W P : Nat) (a r u v q h p : Nat → Nat) (j : Nat) :
+    Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.HighFourteenFollowing L W P a r u v q h p j ↔
+    (a j = 9 ∧ carry a (j + 1) = 1 ∧
+  carry a (L - j) = 0 ∧ carry a (L - (j + 1)) = 0 ∧
+  r j = 4 ∧ carry r (j + 1) = 0 ∧ carry r (W - (j + 1)) = 1 ∧
+  u j = 9 ∧ carry u (j + 1) = 0 ∧ carry u (W - (j + 1)) = 0 ∧
+  v j = 18 ∧ carry v (j + 1) = 1 ∧ carry v (W - (j + 1)) = 1 ∧
+  q j = 18 ∧ carry q (j + 1) = 1 ∧ carry q (W - j) = 1 ∧
+  h j = 17 ∧ carry h (j + 1) = 1 ∧ carry h (P - (j + 1)) = 0 ∧
+  p j = 14 ∧ carry p (j + 1) = 1 ∧ carry p (P - (j + 1)) = 1) := by
+  exact Iff.rfl
+
+example
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (state : TenHighPhaseAt L W P a r u v q h p g i)
+    (room : i + 2 < L)
+    (zero : carry r (i + 1) = 0)
+    (next : GrowingCoupledNineAt W P q h p g (i + 1)) :
+    HighFourteenFollowing L W P a r u v q h p (i + 1) := by
+  exact Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.high_fourteen_nine_following L W P a r u v q h p g i ctx history state room zero next
+
+example
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (following : HighFourteenFollowing L W P a r u v q h p j)
+    (room : j + 1 < W) :
+    (GrowingCoupledNineAt W P q h p g (j + 1) → False) ∧
+    (GrowingCoupledLowExit W P q h p g (j + 1) →
+      h (j + 1) = 9 ∧ p (j + 1) = 9 ∧ g (j + 1) = 0) := by
+  exact Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.high_fourteen_following_exit L W P a r u v q h p g j ctx following room
+
+example
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (state : TenHighPhaseAt L W P a r u v q h p g i)
+    (room : i + 2 < L)
+    (zero : carry r (i + 1) = 0)
+    (exited : GrowingCoupledLowExit W P q h p g (i + 1 + n))
+    (before : ∀ j, j < n →
+      GrowingCoupledNineAt W P q h p g (i + 1 + j)) :
+    GrowingCoupledLowExit W P q h p g (i + 1 + n) ∧
+    n ≤ 1 ∧
+    (n = 1 → h (i + 2) = 9 ∧ p (i + 2) = 9 ∧ g (i + 2) = 0) := by
+  exact Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.high_fourteen_existing_exit_bound L W P a r u v q h p g i n ctx history state room zero exited before
+
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.LowAncestralCut
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.ReflectedAncestralCut
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.ancestral_in_boundary
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.ancestral_out_boundary
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.ancestral_boundary_telescope
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.AncestralBoundaryInterval
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.ancestral_boundary_interval
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.HighPhaseBoundary
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.high_phase_boundary
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.high_phase_existing_exit_boundary
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.HighFourteenFollowing
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.high_fourteen_nine_following
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.high_fourteen_following_exit
+#print axioms Direct196Nongrowth.TwoEntryTenBoundaryTransportCore.high_fourteen_existing_exit_bound

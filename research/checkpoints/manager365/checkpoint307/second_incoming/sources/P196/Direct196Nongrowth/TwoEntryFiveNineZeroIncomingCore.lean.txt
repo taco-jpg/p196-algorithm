@@ -1,0 +1,80 @@
+import P196.Foundation
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+A complete physical incoming word whose image begins 5/9/0 cannot grow.
+Both width modes and the actual forward/reflected carries are inspected.
+This is a raw physical theorem, with no orbit196 or family hypothesis.
+-/
+namespace Direct196Nongrowth.TwoEntryFiveNineZeroIncomingCore
+open Lychrel196 DecimalDigits FoldedDecimal
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem five_nine_zero_incoming
+    (M : Nat) (z : Nat → Nat)
+    (hz : Admissible M z)
+    (room : 4 ≤ nextWidth z M)
+    (head : nextColumns z M 0 = 5)
+    (second : nextColumns z M 1 = 9)
+    (third : nextColumns z M 2 = 0) :
+    nextWidth z M = M ∧ carry z M = 0 ∧
+    z 0 = 2 ∧ carry z 1 = 0 ∧ carry z (M - 1) = 1 := by
+  have length : 3 ≤ M := by
+    unfold nextWidth at room
+    split_ifs at room <;> omega
+  have bits := carry_bounded z M hz.2.2.1
+  have endBit := bits M (Nat.le_refl M)
+  have low1 := bits 1 (by omega)
+  have low2 := bits 2 (by omega)
+  have low3 := bits 3 (by omega)
+  have back1 := bits (M - 1) (by omega)
+  have back2 := bits (M - 1 - 1) (by omega)
+  have z0 := hz.2.2.1 0 (by omega)
+  have z1 := hz.2.2.1 1 (by omega)
+  have z2 := hz.2.2.1 2 (by omega)
+  have c0 : carry z 0 = 0 := rfl
+  have tr0 := folded_carry_transition z M 0 (by omega) hz.2.2.2.1
+  have tr1 := folded_carry_transition z M 1 (by omega) hz.2.2.2.1
+  have tr2 := folded_carry_transition z M 2 (by omega) hz.2.2.2.1
+  have f1 : carry z 1 = z 0 / 10 := by
+    simpa only [c0, Nat.add_zero] using tr0.1
+  have f2 : carry z 2 = (z 1 + carry z 1) / 10 := tr1.1
+  have f3 : carry z 3 = (z 2 + carry z 2) / 10 := tr2.1
+  have b1 : carry z M = (z 0 + carry z (M - 1)) / 10 := by
+    simpa only [Nat.sub_zero] using tr0.2
+  have b2 : carry z (M - 1) =
+      (z 1 + carry z (M - 1 - 1)) / 10 := tr1.2
+  have flat : carry z M = 0 := by
+    by_contra nonzero
+    have grow : carry z M = 1 := by omega
+    have outer := next_column_overflow_outer z M hz.1 grow
+    rw [head] at outer
+    have first : z 0 = 14 ∧ carry z 1 = 1 := by omega
+    have inner1 := next_column_overflow_interior z M 1
+      (by decide) (by omega) hz.2.2.2.1 grow
+    rw [show M - 1 + 1 = M by omega, second] at inner1
+    change 9 + 10 * (carry z 2 + carry z M) =
+      z 1 + z 0 + carry z 1 + carry z (M - 1) at inner1
+    have alternatives :
+        (z 1 = 4 ∧ carry z 2 = 0 ∧ carry z (M - 1) = 0) ∨
+        (z 1 = 13 ∧ carry z 2 = 1 ∧ carry z (M - 1) = 1) := by
+      omega
+    have inner2 := next_column_overflow_interior z M 2
+      (by decide) (by omega) hz.2.2.2.1 grow
+    rw [show M - 2 + 1 = M - 1 by omega, third] at inner2
+    change 0 + 10 * (carry z 3 + carry z (M - 1)) =
+      z 2 + z 1 + carry z 2 + carry z (M - 2) at inner2
+    have sameBack : M - 2 = M - 1 - 1 := by omega
+    rw [sameBack] at inner2
+    rcases alternatives with small | large <;> omega
+  have outer := next_column_no_overflow z M 0
+    (by omega) hz.2.2.2.1 flat
+  simp only [Nat.sub_zero, Nat.add_zero, c0, flat, head] at outer
+  have first : z 0 = 2 ∧ carry z 1 = 0 ∧ carry z (M - 1) = 1 := by
+    omega
+  exact ⟨by simp only [nextWidth, flat, if_true],
+    flat, first.1, first.2.1, first.2.2⟩
+
+#print axioms five_nine_zero_incoming
+end Direct196Nongrowth.TwoEntryFiveNineZeroIncomingCore
