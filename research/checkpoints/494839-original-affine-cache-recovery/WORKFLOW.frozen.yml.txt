@@ -1,0 +1,261 @@
+name: P196 exact original five-affine cache recovery, data only
+on:
+  push:
+    branches: [maintenance/full-active-490-scope-20261223]
+    paths:
+      - research/checkpoints/494839-original-affine-cache-recovery/ACTIVATE.json
+permissions:
+  contents: read
+concurrency:
+  group: p196-root494839-original-affine-cache-recovery-once
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: ${{ github.run_attempt == 1 && github.event.created == false && github.event.deleted == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      activation_sha: ${{ steps.prepare.outputs.activation_sha }}
+      creation_record_git: ${{ steps.prepare.outputs.creation_record_git }}
+      artifact_id: ${{ steps.preserve.outputs.artifact-id }}
+      artifact_digest: ${{ steps.preserve.outputs.artifact-digest }}
+    steps:
+      - name: Read exact reviewed data controller and validate Root activation
+        id: prepare
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BOOTSTRAP_ROLE: recover
+        run: |
+          python3 -I - <<'PY'
+          import base64, hashlib, json, os, pathlib, re, urllib.request
+          REPO = "taco-jpg/p196-algorithm"
+          REF = "refs/heads/maintenance/full-active-490-scope-20261223"
+          ACTIVATION_PATH = "research/checkpoints/494839-original-affine-cache-recovery/ACTIVATE.json"
+          CONTROLLER_PIN = {"git_blob":"bc58914485136f7a9f41868b7d5419137d9372bb","bytes":27324,"sha256":"d57b4f3b92e4fd9a2e0b26546ad299ccf55f1caffc03d7b30e6381855b5d2f42"}
+          CLEANUP_PIN = {"git_blob":"c30013bd9073c5c389099b98dda9ee317e636c8f","bytes":12003,"sha256":"b22e65ee1d24c25aff39f478dd69c4658a22055bfcbf997a266d939ff3989c1e"}
+          MANIFEST_PIN = {"git_blob":"524917b9cb25cfdb0001eac5a6a0fbff77a5d64e","bytes":9902,"sha256":"574c7bc16f5a1dd03672e20a1117ea8dea63916c9438c6f25f8eaa979882c99f"}
+          ROLE = os.environ["BOOTSTRAP_ROLE"]
+          assert ROLE in ("recover", "cleanup") and os.environ["GITHUB_JOB"] == ROLE
+          assert os.environ["GITHUB_REPOSITORY"] == REPO
+          assert os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_REF"] == REF
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          SHA = os.environ["GITHUB_SHA"]
+          assert re.fullmatch(r"[0-9a-f]{40}", SHA)
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  raise RuntimeError("Authenticated redirects are forbidden")
+          opener = urllib.request.build_opener(NoRedirect())
+          def identity(raw):
+              return {"git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                      "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          def pairs(items):
+              result = {}
+              for key, value in items:
+                  assert key not in result
+                  result[key] = value
+              return result
+          def parse(raw):
+              return json.loads(raw.decode("utf-8"), object_pairs_hook=pairs)
+          def get(path):
+              req = urllib.request.Request("https://api.github.com/repos/" + REPO + "/" + path,
+                  headers={"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                           "Accept": "application/vnd.github+json", "User-Agent": "p196-exact-affine-cache-bootstrap"})
+              with opener.open(req, timeout=60) as response:
+                  raw = response.read(1024 * 1024 + 1)
+              assert len(raw) <= 1024 * 1024
+              return parse(raw)
+          def blob(pin):
+              assert set(pin) == {"git_blob", "bytes", "sha256"}
+              assert re.fullmatch(r"[0-9a-f]{40}", pin["git_blob"])
+              assert re.fullmatch(r"[0-9a-f]{64}", pin["sha256"])
+              assert isinstance(pin["bytes"], int) and 0 <= pin["bytes"] <= 512 * 1024
+              obj = get("git/blobs/" + pin["git_blob"])
+              assert obj["sha"] == pin["git_blob"] and obj["encoding"] == "base64"
+              raw = base64.b64decode("".join(obj["content"].split()), validate=True)
+              assert identity(raw) == pin
+              return raw
+          entry = get("contents/" + ACTIVATION_PATH + "?ref=" + SHA)
+          assert entry["type"] == "file" and entry["encoding"] == "base64"
+          activation_raw = base64.b64decode("".join(entry["content"].split()), validate=True)
+          assert identity(activation_raw)["git_blob"] == entry["sha"]
+          activation = parse(activation_raw)
+          assert activation["controller"] == CONTROLLER_PIN
+          assert activation["cleanup_controller"] == CLEANUP_PIN and activation["manifest"] == MANIFEST_PIN
+          assert activation["status"] == "ROOT_AUTHORIZED_EXACT_RECOVERY" and activation["root_authorized"] is True
+          assert activation["cleanup_authorized"] is True
+          assert activation["repository"] == REPO and activation["ref"] == REF
+          creation_raw = blob(activation["creation_record"])
+          creation = parse(creation_raw)
+          creation_result_raw = blob(creation["creation_result_evidence"])
+          creation_ref_raw = blob(creation["creation_ref_read_evidence"])
+          assert parse(creation_result_raw) == creation["creation_result"]
+          assert parse(creation_ref_raw) == creation["creation_ref_read"]
+          absence_raw = blob(creation["original_ref_absence"]["evidence"])
+          absence_raw.decode("utf-8")
+          commit = get("git/commits/" + SHA)
+          assert commit["sha"] == SHA and [p["sha"] for p in commit["parents"]] == [activation["stage_commit"]]
+          target_pin = CONTROLLER_PIN if ROLE == "recover" else CLEANUP_PIN
+          target_name = "CONTROLLER.py" if ROLE == "recover" else "CLEANUP.py"
+          code = blob(target_pin)
+          folder = pathlib.Path(os.environ["RUNNER_TEMP"]) / "p196-affine-cache-bootstrap"
+          folder.mkdir()
+          payloads = {"ACTIVATE.json": activation_raw, "CREATION_RECORD.json": creation_raw,
+                      "CREATION_TOOL_RESULT.json": creation_result_raw, "CREATION_REF_READ.json": creation_ref_raw,
+                      "ORIGINAL_REF_ABSENCE.bin": absence_raw, target_name: code,
+                      "ACTIVATION_COMMIT.json": (json.dumps(commit, indent=2, sort_keys=True) + "\n").encode(),
+                      "BOOTSTRAP_BINDINGS.json": (json.dumps({"controller": CONTROLLER_PIN,
+                          "cleanup_controller": CLEANUP_PIN, "manifest": MANIFEST_PIN}, sort_keys=True) + "\n").encode()}
+          for name, raw in payloads.items():
+              path = folder / name
+              with path.open("xb") as stream:
+                  stream.write(raw)
+                  stream.flush()
+                  os.fsync(stream.fileno())
+              assert path.read_bytes() == raw
+          PY
+          python3 -I "$RUNNER_TEMP/p196-affine-cache-bootstrap/CONTROLLER.py" preflight
+      - name: Restore only the exact original immutable cache key
+        id: restore
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # original actions/cache v4
+        with:
+          path: lean/.lake
+          key: lake-86fb0afe31431406bdc5b1691b843128a5731c4792d5e6c1bbcd745af8097b7d-55bc77544ec2d0e22f327e8c07747779175149b5-51544169916-1
+          enableCrossOsArchive: false
+          fail-on-cache-miss: false
+          lookup-only: false
+      - name: Validate and retain only five original objects with traces and ledger
+        if: ${{ always() && steps.prepare.outcome == 'success' }}
+        env:
+          CACHE_ACTION_OUTCOME: ${{ steps.restore.outcome }}
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+          CACHE_PRIMARY_KEY: ${{ steps.restore.outputs.cache-primary-key }}
+          CACHE_MATCHED_KEY: ${{ steps.restore.outputs.cache-matched-key }}
+        run: python3 -I "$RUNNER_TEMP/p196-affine-cache-bootstrap/CONTROLLER.py" collect
+      - name: Retain complete recovery data before any cleanup
+        id: preserve
+        if: ${{ always() && steps.prepare.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # original upload-artifact v4
+        with:
+          name: p196-root494839-original-affine-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-original-affine-cache-${{ github.run_id }}/
+          if-no-files-found: error
+          retention-days: 30
+  cleanup:
+    needs: recover
+    if: ${{ always() && needs.recover.outputs.activation_sha == github.sha && needs.recover.outputs.creation_record_git != '' && needs.recover.outputs.artifact_id != '' && needs.recover.outputs.artifact_digest != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Read exact reviewed cleanup controller
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BOOTSTRAP_ROLE: cleanup
+        run: |
+          python3 -I - <<'PY'
+          import base64, hashlib, json, os, pathlib, re, urllib.request
+          REPO = "taco-jpg/p196-algorithm"
+          REF = "refs/heads/maintenance/full-active-490-scope-20261223"
+          ACTIVATION_PATH = "research/checkpoints/494839-original-affine-cache-recovery/ACTIVATE.json"
+          CONTROLLER_PIN = {"git_blob":"bc58914485136f7a9f41868b7d5419137d9372bb","bytes":27324,"sha256":"d57b4f3b92e4fd9a2e0b26546ad299ccf55f1caffc03d7b30e6381855b5d2f42"}
+          CLEANUP_PIN = {"git_blob":"c30013bd9073c5c389099b98dda9ee317e636c8f","bytes":12003,"sha256":"b22e65ee1d24c25aff39f478dd69c4658a22055bfcbf997a266d939ff3989c1e"}
+          MANIFEST_PIN = {"git_blob":"524917b9cb25cfdb0001eac5a6a0fbff77a5d64e","bytes":9902,"sha256":"574c7bc16f5a1dd03672e20a1117ea8dea63916c9438c6f25f8eaa979882c99f"}
+          ROLE = os.environ["BOOTSTRAP_ROLE"]
+          assert ROLE in ("recover", "cleanup") and os.environ["GITHUB_JOB"] == ROLE
+          assert os.environ["GITHUB_REPOSITORY"] == REPO
+          assert os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_REF"] == REF
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          SHA = os.environ["GITHUB_SHA"]
+          assert re.fullmatch(r"[0-9a-f]{40}", SHA)
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  raise RuntimeError("Authenticated redirects are forbidden")
+          opener = urllib.request.build_opener(NoRedirect())
+          def identity(raw):
+              return {"git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                      "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          def pairs(items):
+              result = {}
+              for key, value in items:
+                  assert key not in result
+                  result[key] = value
+              return result
+          def parse(raw):
+              return json.loads(raw.decode("utf-8"), object_pairs_hook=pairs)
+          def get(path):
+              req = urllib.request.Request("https://api.github.com/repos/" + REPO + "/" + path,
+                  headers={"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                           "Accept": "application/vnd.github+json", "User-Agent": "p196-exact-affine-cache-bootstrap"})
+              with opener.open(req, timeout=60) as response:
+                  raw = response.read(1024 * 1024 + 1)
+              assert len(raw) <= 1024 * 1024
+              return parse(raw)
+          def blob(pin):
+              assert set(pin) == {"git_blob", "bytes", "sha256"}
+              assert re.fullmatch(r"[0-9a-f]{40}", pin["git_blob"])
+              assert re.fullmatch(r"[0-9a-f]{64}", pin["sha256"])
+              assert isinstance(pin["bytes"], int) and 0 <= pin["bytes"] <= 512 * 1024
+              obj = get("git/blobs/" + pin["git_blob"])
+              assert obj["sha"] == pin["git_blob"] and obj["encoding"] == "base64"
+              raw = base64.b64decode("".join(obj["content"].split()), validate=True)
+              assert identity(raw) == pin
+              return raw
+          entry = get("contents/" + ACTIVATION_PATH + "?ref=" + SHA)
+          assert entry["type"] == "file" and entry["encoding"] == "base64"
+          activation_raw = base64.b64decode("".join(entry["content"].split()), validate=True)
+          assert identity(activation_raw)["git_blob"] == entry["sha"]
+          activation = parse(activation_raw)
+          assert activation["controller"] == CONTROLLER_PIN
+          assert activation["cleanup_controller"] == CLEANUP_PIN and activation["manifest"] == MANIFEST_PIN
+          assert activation["status"] == "ROOT_AUTHORIZED_EXACT_RECOVERY" and activation["root_authorized"] is True
+          assert activation["cleanup_authorized"] is True
+          assert activation["repository"] == REPO and activation["ref"] == REF
+          creation_raw = blob(activation["creation_record"])
+          creation = parse(creation_raw)
+          creation_result_raw = blob(creation["creation_result_evidence"])
+          creation_ref_raw = blob(creation["creation_ref_read_evidence"])
+          assert parse(creation_result_raw) == creation["creation_result"]
+          assert parse(creation_ref_raw) == creation["creation_ref_read"]
+          absence_raw = blob(creation["original_ref_absence"]["evidence"])
+          absence_raw.decode("utf-8")
+          commit = get("git/commits/" + SHA)
+          assert commit["sha"] == SHA and [p["sha"] for p in commit["parents"]] == [activation["stage_commit"]]
+          target_pin = CONTROLLER_PIN if ROLE == "recover" else CLEANUP_PIN
+          target_name = "CONTROLLER.py" if ROLE == "recover" else "CLEANUP.py"
+          code = blob(target_pin)
+          folder = pathlib.Path(os.environ["RUNNER_TEMP"]) / "p196-affine-cache-bootstrap"
+          folder.mkdir()
+          payloads = {"ACTIVATE.json": activation_raw, "CREATION_RECORD.json": creation_raw,
+                      "CREATION_TOOL_RESULT.json": creation_result_raw, "CREATION_REF_READ.json": creation_ref_raw,
+                      "ORIGINAL_REF_ABSENCE.bin": absence_raw, target_name: code,
+                      "ACTIVATION_COMMIT.json": (json.dumps(commit, indent=2, sort_keys=True) + "\n").encode(),
+                      "BOOTSTRAP_BINDINGS.json": (json.dumps({"controller": CONTROLLER_PIN,
+                          "cleanup_controller": CLEANUP_PIN, "manifest": MANIFEST_PIN}, sort_keys=True) + "\n").encode()}
+          for name, raw in payloads.items():
+              path = folder / name
+              with path.open("xb") as stream:
+                  stream.write(raw)
+                  stream.flush()
+                  os.fsync(stream.fileno())
+              assert path.read_bytes() == raw
+          PY
+      - name: Atomically remove only the exact newly created recovery ref
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RECOVERY_ACTIVATION_SHA: ${{ needs.recover.outputs.activation_sha }}
+          RECOVERY_CREATION_RECORD_GIT: ${{ needs.recover.outputs.creation_record_git }}
+          RECOVERY_ARTIFACT_ID: ${{ needs.recover.outputs.artifact_id }}
+          RECOVERY_ARTIFACT_DIGEST: ${{ needs.recover.outputs.artifact_digest }}
+        run: python3 -I "$RUNNER_TEMP/p196-affine-cache-bootstrap/CLEANUP.py"
+      - name: Retain cleanup evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-root494839-original-affine-cache-cleanup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-original-affine-cache-cleanup-${{ github.run_id }}/
+          if-no-files-found: error
+          retention-days: 30

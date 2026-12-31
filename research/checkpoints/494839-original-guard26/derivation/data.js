@@ -1,0 +1,37 @@
+function buildGuard26Data(i){
+ const copy=x=>JSON.parse(JSON.stringify(x)),pin=p=>({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256});
+ const m=copy(i.parent_manifest),a=i.repair_api,source=pin(a.subject.source),driver=pin(a.subject.driver),api=i.repair_api_pin,peer=i.repair_peer_pin;
+ m.schema="P196_ORIGINAL_GUARD26_NATIVE_MANIFEST_V1";delete m.selection;m.task="root494839-original-guard26";
+ m.build_order=m.build_order.slice(1).map((t,j)=>({...t,index:j,new_subject_index:j}));
+ const t=m.build_order[0];t.source=source;t.author_api=api;t.independent_peer=peer;
+ t.public_type_audit.source=driver;t.source_authority_binding={api_source_path:["subject","source"],peer_source_path:["subject","source"],peer_status:"CLOSED_SOURCE_AND_DRIVER_MEASURED_REPAIR_NATIVE_PENDING"};
+ t.driver_authority={api,independent_peer:peer,peer_driver_path:["subject","driver"],peer_status:"CLOSED_SOURCE_AND_DRIVER_MEASURED_REPAIR_NATIVE_PENDING",api_driver_path:["subject","driver"],api_driver_text_path:["full_driver_utf8"]};
+ t.type_authority={declarations_path:["complete_declarations"],public_predicate:"NOT_PRIVATE"};
+ m.counts={...m.counts,restored_qualified_objects:39,native_qualified_objects:14,restored_object_bytes:30611144,native_object_bytes:20717808,saved_git_objects:39,saved_git_object_bytes:30611144,saved_git_payload_bytes:21311521,new_guard_sources:6,source_processes_max:6,source_bytes:76964,total_source_ordered_axioms:31,new_public_types:78,imported_type_audits_max:6,driver_bytes:28990};
+ m.current_consumption_context=i.context_pin;m.adopted_guard25_descriptor=i.addition_descriptor_pin;m.adopted_guard25_helper=i.addition_helper_pin;
+ m.adopted_guard25_retention={path:i.addition_descriptor.provider.retained_path,pin:i.addition_descriptor.provider.object};
+ m.guard25_consumption_snapshot=i.addition_descriptor.authorities;
+ m.public_type_audits_by_module=Object.fromEntries(m.build_order.map(t=>[t.module,t.public_type_audit]));
+ m.source_reviews={...m.source_reviews,subjects:m.build_order.map(t=>({module:t.module,source:t.source,author_api:t.author_api,independent_peer:t.independent_peer,source_authority_binding:t.source_authority_binding,driver_authority:t.driver_authority}))};
+ m.source_reviews.current_runcontrol_adoption_qualification=i.repair_qualification_pin;
+ m.workflow_path=".github/workflows/research-494839-original-guard26-once.yml";m.checkpoint_root="research/checkpoints/494839-original-guard26";m.activation_path=m.checkpoint_root+"/ACTIVATE.json";
+ m.global_qualification_policy="All previously qualified objects outside this exact required39-provider cone remain qualified with their original scopes. This selection neither revokes them nor redefines the global available-provider total.";
+ m.owner_freeze={...m.owner_freeze,source_entry_owner:"Root494839 owns the sole fresh Guard26 entry. Frontier authored the measured RunControl repair; Runtime independently reviewed source, driver and exact current qualification.",source_status:"Six selected identities remain uncompiled; accepted55d9 is copied only and rejected555818 is excluded.",current_original25_adoption:i.adoption_pin,current_original25_status:"Two original sources consumed: one source/type PASS and one whole-source rejection; five downstream identities explicitly uninvoked.",measured_repair_peer:peer};
+ const bundle=copy(i.parent_bundle);bundle.schema="P196_ORIGINAL_GUARD26_COMPLETE_SOURCE_BUNDLE_V1";bundle.rows=bundle.rows.slice(1).map((r,j)=>({...r,index:j}));Object.assign(bundle.rows[0],{source,full_source:a.full_source_utf8,driver:t.public_type_audit,full_driver:a.full_driver_utf8});bundle.source_bytes=76964;bundle.driver_bytes=28990;
+ const types=copy(i.parent_types);types.schema="P196_ORIGINAL_GUARD26_78_COMPLETE_PUBLIC_TYPES_V1";types.status="SIX_FRESH_IDENTITIES_78_COMPLETE_TYPES_SOURCE0_WORD_QUALIFIED";
+ types.modules=types.modules.slice(1).map(r=>({...r,source_index:r.source_index-1}));Object.assign(types.modules[0],{source,driver,api,type_api:api});
+ types.rows=types.rows.filter(r=>r.source_index>1).map(r=>({...r,source_index:r.source_index-1}));
+ const first=a.public_types.map((r,j)=>({source_index:0,type_index:j,module:t.module,namespace:t.audit_namespace,qualified_name:r.qualified_name,source,driver,api,type_api:api,source_declaration_path:["complete_declarations",a.complete_declarations.findIndex(z=>z.name===r.name)],source_declaration_text_key:"exact_text",source_declaration_name_key:"name",source_declaration_name:r.name,type_contract_path:["public_types",j],type_header_key:"header",kind:r.kind,complete_source_declaration:r.complete_declaration,complete_source_header:r.header,complete_source_type:r.complete_type,source_header_identity:r.header_identity,source_header_start_utf16:r.source_header_start_utf16,source_header_end_utf16:r.source_header_end_utf16,complete_imported_example:r.complete_imported_example,imported_example_identity:r.imported_example_identity,driver_example_start_utf16:r.driver_example_start_utf16,driver_example_end_utf16:r.driver_example_end_utf16}));
+ types.rows=[...first,...types.rows];types.counts={sources:6,source_bytes:76964,driver_bytes:28990,public_types:78,ordered_audits:31};
+ const graph=copy(i.parent_graph);graph.schema="P196_ORIGINAL_GUARD26_EXACT_DEPENDENCIES_V1";graph.adopted_guard25_descriptor=i.addition_descriptor_pin;
+ const p=i.addition_descriptor.provider;graph.providers.push({...Object.fromEntries(["module","source","object","imports","kind"].map(k=>[k,p[k]])),transport_kind:"ADOPTED_GUARD25_RAW_GIT_PROVIDER"});
+ graph.selected=m.build_order.map(t=>Object.fromEntries(["index","module","source","imports"].map(k=>[k,t[k]])));graph.module_order=[...graph.providers,...graph.selected].map(r=>r.module);graph.counts={providers:39,native:14,external:25,saved_git_providers:39,first_carrier_providers:0,selected:6,modules:45,missing:0,cycles:0,unnecessary:0};
+ m.result_scope="SIX_CURRENT_SOURCES_WITH_EXACT_PUBLIC_TYPES_AND_39_SAVED_QUALIFIED_PROVIDER_COPIES";
+ bundle.status="EXACT_SIX_SOURCE_DRIVER_BYTES_SOURCE_ONLY";
+ m.source_reviews.accepted_provider_runpairing_source_peer=m.source_reviews.run_pairing_measured_repair_peer;
+ delete m.source_reviews.run_pairing_measured_repair_peer;
+ delete m.source_reviews.current_source0_supersedes_only_historical_chain_source0;
+ m.source_reviews.runcontrol_measured_repair_peer=peer;
+ m.source_reviews.current_first_target_supersedes_original_guard25_source1=true;
+ return{manifest:m,bundle,types,graph};
+}

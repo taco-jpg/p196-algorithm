@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Delete only the newly Root-created recovery ref, using an exact atomic lease."""
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+import zlib
+
+REPO = "taco-jpg/p196-algorithm"
+REF = "refs/heads/maintenance/full-active-490-scope-20261223"
+MANIFEST_PIN = {"git_blob":"524917b9cb25cfdb0001eac5a6a0fbff77a5d64e","bytes":9902,"sha256":"574c7bc16f5a1dd03672e20a1117ea8dea63916c9438c6f25f8eaa979882c99f"}
+TEMP = Path(os.environ["RUNNER_TEMP"])
+BOOT = TEMP / "p196-affine-cache-bootstrap"
+RUN = os.environ.get("GITHUB_RUN_ID", "")
+OUT = TEMP / ("p196-original-affine-cache-cleanup-" + RUN)
+MAXIMUM = 1024 * 1024
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+def identity(raw):
+    return {"git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+            "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+def unique_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "Duplicate JSON key")
+        result[key] = value
+    return result
+
+def parse(raw):
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=unique_pairs)
+
+def read(path, maximum=MAXIMUM):
+    require(path.is_file() and not path.is_symlink(), "Exact regular input")
+    raw = path.read_bytes()
+    require(len(raw) <= maximum, "Bounded input")
+    return raw
+
+def save(name, raw):
+    require("/" not in name and "\\" not in name and name not in (".", ".."), "Fixed cleanup filename")
+    with (OUT / name).open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    require(read(OUT / name) == raw, "Cleanup output readback")
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError("No authenticated redirect")
+
+OPENER = urllib.request.build_opener(NoRedirect())
+
+def current_ref():
+    path = "/repos/" + REPO + "/git/ref/" + REF.removeprefix("refs/")
+    request = urllib.request.Request("https://api.github.com" + path,
+        headers={"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                 "Accept": "application/vnd.github+json",
+                 "User-Agent": "p196-exact-affine-cache-cleanup"})
+    try:
+        with OPENER.open(request, timeout=60) as response:
+            raw = response.read(MAXIMUM + 1)
+        require(len(raw) <= MAXIMUM, "Bounded ref metadata")
+        return 200, raw
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            raw = error.read(MAXIMUM + 1)
+            require(len(raw) <= MAXIMUM, "Bounded absence metadata")
+            return 404, raw
+        raise
+
+def validate():
+    require(os.environ.get("GITHUB_REPOSITORY") == REPO, "Exact repository")
+    require(os.environ.get("GITHUB_REF") == REF and REF != "refs/heads/main", "Only exact temporary ref, never main")
+    require(os.environ.get("GITHUB_EVENT_NAME") == "push" and os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "One activation push")
+    require(os.environ.get("GITHUB_JOB") == "cleanup" and RUN.isdigit(), "Separate cleanup job")
+    activation_raw = read(BOOT / "ACTIVATE.json")
+    creation_raw = read(BOOT / "CREATION_RECORD.json")
+    creation_result_raw = read(BOOT / "CREATION_TOOL_RESULT.json")
+    creation_ref_raw = read(BOOT / "CREATION_REF_READ.json")
+    absence_raw = read(BOOT / "ORIGINAL_REF_ABSENCE.bin")
+    bindings = parse(read(BOOT / "BOOTSTRAP_BINDINGS.json"))
+    commit = parse(read(BOOT / "ACTIVATION_COMMIT.json"))
+    activation, creation = parse(activation_raw), parse(creation_raw)
+    require(activation["schema"] == "p196.original-affine-cache-activation.v1", "Activation schema")
+    require(activation["status"] == "ROOT_AUTHORIZED_EXACT_RECOVERY" and activation["root_authorized"] is True, "Root authorization")
+    require(activation["cleanup_authorized"] is True, "Explicit atomic cleanup authorization")
+    require(activation["repository"] == REPO and activation["ref"] == REF, "Activation repository/ref")
+    require(activation["manifest"] == MANIFEST_PIN and bindings["manifest"] == MANIFEST_PIN, "Exact manifest")
+    require(activation["cleanup_controller"] == identity(read(Path(__file__))) == bindings["cleanup_controller"], "Exact reviewed cleanup source")
+    require(activation["controller"] == bindings["controller"], "Exact recovery controller")
+    require(identity(creation_raw) == activation["creation_record"], "Creation record pin")
+    require(identity(creation_result_raw) == creation["creation_result_evidence"] and
+            parse(creation_result_raw) == creation["creation_result"], "Actual creation-tool result and pin")
+    require(identity(creation_ref_raw) == creation["creation_ref_read_evidence"] and
+            parse(creation_ref_raw) == creation["creation_ref_read"], "Separate immediate ref GET and pin")
+    require(creation["schema"] == "p196.original-affine-cache-creation.v1", "Creation record schema")
+    require(creation["repository"] == REPO and creation["ref"] == REF, "Exact created ref")
+    require(creation["root_created_new_ref"] is True and creation["force"] is False, "Only new Root-created ref")
+    stage = activation["stage_commit"]
+    require(isinstance(stage, str) and re.fullmatch(r"[0-9a-f]{40}", stage), "Concrete stage")
+    require(creation["created_from_stage"] == creation["created_ref_sha"] == stage, "Exact creation stage")
+    require(creation["creation_result"] == {"branch": REF.removeprefix("refs/heads/")}, "Actual create_branch result shape")
+    require(creation["creation_ref_read"]["ref"] == REF and creation["creation_ref_read"]["object"]["sha"] == stage and
+            creation["creation_ref_read"]["object"]["type"] == "commit", "Separate immediate ref GET confirms stage")
+    absence = creation["original_ref_absence"]
+    require(absence["status_code"] == 404 and absence["ref"] == REF and absence["repository"] == REPO, "Originally absent exact ref")
+    require(identity(absence_raw) == absence["evidence"], "Original 404 evidence")
+    sha = os.environ["GITHUB_SHA"]
+    require(re.fullmatch(r"[0-9a-f]{40}", sha) and commit["sha"] == sha, "Exact current activation")
+    require([x["sha"] for x in commit["parents"]] == [stage], "Activation direct child")
+    require(os.environ["RECOVERY_ACTIVATION_SHA"] == sha, "Same successful recovery preflight")
+    require(os.environ["RECOVERY_CREATION_RECORD_GIT"] == activation["creation_record"]["git_blob"], "Same creation record used by recovery")
+    artifact_id = os.environ.get("RECOVERY_ARTIFACT_ID", "")
+    artifact_digest = os.environ.get("RECOVERY_ARTIFACT_DIGEST", "")
+    require(artifact_id.isdigit() and int(artifact_id) > 0, "Successful recovery artifact retention")
+    require(re.fullmatch(r"[0-9a-f]{64}", artifact_digest), "Exact retained recovery artifact digest")
+    return {"repository": REPO, "ref": REF, "activation_sha": sha, "stage_commit": stage,
+            "activation_pin": identity(activation_raw), "creation_record": identity(creation_raw),
+            "original_absence": identity(absence_raw), "recovery_artifact_id": artifact_id,
+            "recovery_artifact_digest": artifact_digest, "recovery_run": RUN,
+            "main_touched": False, "history_rewritten": False}
+
+def emit():
+    for path in sorted(OUT.iterdir()):
+        if not path.is_file():
+            continue
+        raw = read(path)
+        compressed = zlib.compress(raw, 9)
+        encoded = base64.b64encode(compressed).decode("ascii")
+        parts = [encoded[i:i+12000] for i in range(0, len(encoded), 12000)]
+        print("P196_CLOUD_FILE " + json.dumps({"path": "cleanup/" + path.name,
+            **identity(raw), "zlib_bytes": len(compressed),
+            "zlib_sha256": hashlib.sha256(compressed).hexdigest(), "parts": len(parts)}, sort_keys=True), flush=True)
+        for index, data in enumerate(parts):
+            print("P196_CLOUD_CHUNK " + json.dumps({"path": "cleanup/" + path.name,
+                "index": index, "data": data}, sort_keys=True), flush=True)
+
+def main():
+    require(not OUT.exists(), "Fresh cleanup evidence")
+    OUT.mkdir(parents=True)
+    result = {"schema": "p196.original-affine-cache-cleanup-result.v1",
+              "status": "UNASSESSED", "delete_attempts": 0, "main_touched": False,
+              "broad_force_used": False, "wildcard_lease_used": False}
+    code = 1
+    try:
+        context = validate()
+        result["context"] = context
+        status, raw = current_ref()
+        save("REF_BEFORE.json", raw)
+        require(status == 200, "Temporary ref already missing; no deletion")
+        before = parse(raw)
+        require(before["ref"] == REF and before["object"]["sha"] == context["activation_sha"], "Concurrent ref change; no deletion")
+        require(before["object"]["type"] == "commit", "Expected commit ref")
+        work = Path(tempfile.mkdtemp(prefix="p196-affine-cache-delete-", dir=TEMP))
+        askpass = work / "askpass.py"
+        askpass.write_text("#!/usr/bin/python3\nimport os, sys\np = sys.argv[1] if len(sys.argv) > 1 else ''\nif p.startswith('Username'): print('x-access-token')\nelif p.startswith('Password'): print(os.environ['GITHUB_TOKEN'])\nelse: raise SystemExit(1)\n", encoding="utf-8")
+        askpass.chmod(0o700)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env.update({"GIT_ASKPASS": str(askpass), "GIT_TERMINAL_PROMPT": "0",
+                    "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "LC_ALL": "C"})
+        bare = work / "empty.git"
+        init = subprocess.run(["git", "init", "--bare", "--template=", str(bare)],
+                              env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+        require(init.returncode == 0, "Empty local transport repository")
+        lease = "--force-with-lease=" + REF + ":" + context["activation_sha"]
+        refspec = ":" + REF
+        require(lease == "--force-with-lease=refs/heads/maintenance/full-active-490-scope-20261223:" + context["activation_sha"], "One exact expected-value lease")
+        require(refspec == ":refs/heads/maintenance/full-active-490-scope-20261223", "One empty-source deletion refspec")
+        command = ["git", "-C", str(bare), "-c", "credential.helper=", "-c", "core.hooksPath=/dev/null",
+                   "-c", "http.followRedirects=false", "push", "--porcelain", lease, "--",
+                   "https://github.com/taco-jpg/p196-algorithm.git", refspec]
+        result["delete_attempts"] = 1
+        result["exact_refspec"] = refspec
+        result["exact_lease"] = lease
+        push = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+        token = os.environ["GITHUB_TOKEN"].encode("utf-8")
+        basic = base64.b64encode(b"x-access-token:" + token)
+        def sanitized(data):
+            require(len(data) <= 65536, "Bounded Git transport output")
+            return data.replace(token, b"[REDACTED]").replace(basic, b"[REDACTED]")
+        save("GIT_STDOUT.txt", sanitized(push.stdout))
+        save("GIT_STDERR.txt", sanitized(push.stderr))
+        result["git_exit_code"] = push.returncode
+        require(push.returncode == 0, "Atomic lease deletion failed; no retry")
+        status, raw = current_ref()
+        save("REF_AFTER.json", raw)
+        require(status == 404, "Ref is present after deletion; no retry or further mutation")
+        result["status"] = "EXACT_NEW_RECOVERY_REF_ATOMICALLY_DELETED"
+        code = 0
+    except Exception as error:
+        result["status"] = "CLEANUP_FAILED_CLOSED_NO_RETRY"
+        result["error"] = {"type": type(error).__name__, "message": str(error)}
+    save("RESULT.json", (json.dumps(result, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    emit()
+    return code
+
+if __name__ == "__main__":
+    sys.exit(main())
