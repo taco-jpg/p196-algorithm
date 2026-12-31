@@ -1,0 +1,8 @@
+async function activatePrepared(U,p,message){
+ const repo="taco-jpg/p196-algorithm",api="https://api.github.com/repos/"+repo,decode=r=>{r=U(r);return typeof r.content==="string"?JSON.parse(r.content):r;},prep=load(p+"_activation_preparation"),template=load(p+"_template");
+ if(load(p+"_actual_activation_check")?.status!=="PASS_EXACT_FRESH_ACTIVATION")throw Error("Current ACT independent checks missing");
+ const ref=decode(await tools.mcp__codex_apps__github_fetch({url:api+"/git/ref/heads/main"}));if(ref.object.sha!==prep)throw Error("Prepared head changed; no activation published");
+ const entries=[{path:template.activation_path,mode:"100644",type:"blob",content:load(p+"_activation_text")},{path:template.claim_path,mode:"100644",type:"blob",content:load(p+"_claim_text")}],tree=U(await tools.mcp__codex_apps__github_create_tree({repository_full_name:repo,base_tree_sha:load(p+"_preparation_tree"),tree_elements:entries})),commit=U(await tools.mcp__codex_apps__github_create_commit({repository_full_name:repo,parent_sha:prep,tree_sha:tree.sha,message}));
+ const result={parent:prep,tree:tree.sha,commit:commit.sha,activation_path:template.activation_path,claim_path:template.claim_path,status:"ACT_CANDIDATE_NOT_PUBLISHED"};store(p+"_activation_publication",result);
+ const update=U(await tools.mcp__codex_apps__github_update_ref({repository_full_name:repo,branch_name:"main",expected_sha:prep,sha:commit.sha,force:false}));result.status=update.success?"ACTIVATED":"ACT_REF_REJECTED";store(p+"_activation_publication",result);return result;
+}
