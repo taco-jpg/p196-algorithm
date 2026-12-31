@@ -92,6 +92,52 @@ def compose(original,old_hunks,prior,changes,final):
 
 def render_row(row):return ('    '+json.dumps(row,ensure_ascii=False,indent=2).replace('\n','\n    ')).encode()
 
+
+def render_compact_row(row):
+    """Remove only JSON whitespace inside the unchanged streaming row envelope."""
+    original = render_row(row)
+    need(original.startswith(b"    {\n") and original.endswith(b"\n    }"),
+         "Nonempty canonical record envelope")
+    compact = bytearray()
+    quoted = escaped = False
+    for byte in original[6:-6]:
+        if quoted:
+            compact.append(byte)
+            if escaped:
+                escaped = False
+            elif byte == 92:
+                escaped = True
+            elif byte == 34:
+                quoted = False
+        elif byte == 34:
+            compact.append(byte)
+            quoted = True
+        elif byte not in (9, 10, 13, 32):
+            compact.append(byte)
+    need(not quoted and not escaped, "Complete compact record string")
+    result = b"    {\n      " + bytes(compact) + b"\n    }"
+    need(len(result) <= len(original), "Compact record does not grow")
+    return result
+
+
+def exact_row_preimage(raw, row):
+    """Admit only the literal legacy rendering or its framed compact counterpart."""
+    return raw == render_row(row) or raw == render_compact_row(row)
+
+
+def selected_row_preimage(raw_map, row):
+    """Locate one exact legacy or framed-compact preimage, rejecting ambiguity."""
+    legacy = render_row(row)
+    forms = [legacy]
+    if legacy.startswith(b"    {\n") and legacy.endswith(b"\n    }"):
+        compact = render_compact_row(row)
+        if compact != legacy:
+            forms.append(compact)
+    counts = [(form, raw_map.count(form)) for form in forms]
+    need(sum(count for _, count in counts) == 1, "Nonunique literal row")
+    return next(form for form, count in counts if count == 1)
+
+
 def map_update(old_map,overlay,packet):
     doc=json.loads(old_map);need(doc['base_commit']==overlay['base_commit'],'Original baseline changed')
     expected=copy.deepcopy(doc);splices=[];appends=[];applied=reused=0
@@ -108,7 +154,7 @@ def map_update(old_map,overlay,packet):
         need(len(matches)==1,'Nonunique selected row: '+str(selector));i,current=matches[0]
         if current==after:reused+=1;continue
         before=json.loads(bind(packet,op['before']));need(current==before,'Changed selected row: '+str(selector))
-        old,new=render_row(before),render_row(after);need(old_map.count(old)==1,'Nonunique literal row')
+        old,new=selected_row_preimage(old_map,before),render_row(after)
         splices.append({'offset':old_map.index(old),'before':old,'after':new,'collection':c,'selector':selector})
         expected[c][i]=after;applied+=1
     if appends:

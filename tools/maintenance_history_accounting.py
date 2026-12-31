@@ -5,7 +5,8 @@ only its two live records, fourteen generated outputs and existing map rows.
 It wraps the existing single catalog render to retain failed/partial output
 bytes outside the disposable worktree. It runs no native tool or ref operation.
 
-The two library bodies are reused unchanged. Hunk construction, CSV-cell
+The library writers retain legacy output and exact inverses, with defined
+compact-row preimage compatibility. Hunk construction, CSV-cell
 validation, the bounded size solver and snapshot/replay primitives are retained
 from the reviewed history800 and catalog controls.
 """
@@ -58,9 +59,9 @@ CONTROL_PINS = {
     "tools/physical_migration.py":
         "1c3e318b15868bdd7f7413b7eda8eacb25d0219372fd335abafb66987d88814c",
     "tools/maintenance_preservation_edits.py":
-        "86c5025f2c5e4fa09a2e8b6a3caa5987f70c7d4a695f55c589bff390001dbb6e",
+        "e1a118013e376e125211ba67c8e03902dcce1e34ac471bab3b17b4ecd503c139",
     "tools/maintenance_preservation_map.py":
-        "eee502c4cb51ce88b97e87c781d936eab0509e9acd3e02f0a195603589678c09",
+        "7d6a0f1240ab0be21964a226bbe1824615708d9bdfab77cd19f1db70a530b9da",
 }
 
 
@@ -159,6 +160,7 @@ class OverlayFiles:
         self.changes = changes
         self.ident = L.ident
         self.render_row = L.render_row
+        self.exact_row_preimage = L.exact_row_preimage
 
     def bind(self, root, entry):
         if entry["file"] not in self.changes:

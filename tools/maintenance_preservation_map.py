@@ -103,7 +103,7 @@ def update(old_map, overlay, packet, L):
             need(op['operation'] == 'replace' and current == before,
                  'Changed selected record: ' + str(op['selector']))
             raw_before = old_map[start:end]
-            need(raw_before == L.render_row(before), 'Selected record byte preimage')
+            need(L.exact_row_preimage(raw_before, before), 'Selected record byte preimage')
             splices.append({'offset': start, 'before': raw_before, 'after': L.render_row(after),
                             'collection': collection, 'selector': op['selector']})
             replacements[collection, index] = after
