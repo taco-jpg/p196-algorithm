@@ -1,0 +1,367 @@
+{
+  "schema": "root197.finite_column_cycle.v1",
+  "status": "SOURCE_ONLY_UNENTERED",
+  "module": "CompactFiniteColumnCycle",
+  "source": {
+    "git_blob": "5e26103f493e3e1631bca93df0e15159f82261b7",
+    "bytes": 7395,
+    "sha256": "b799ac24902268d65923f86ca3004d74677f7434bfc9365e9d47b12107df70de"
+  },
+  "audit": {
+    "git_blob": "308bae70458f7bcc7d104c8b86c90c91461227de",
+    "bytes": 2632,
+    "sha256": "7c6613323320e1e2ab591bfe19bd1f493964cf8011cb619022ff7f9562fccd6d"
+  },
+  "complete_source": "import CompactPhysicalColumnExtension\nimport CompactArbitraryCycle\nimport CompactPeriodicHeadFootprint\nimport Lean.PrivateName\n\n/-! Constructive physical assembly of a finite exterior-to-interior cap.\nEvery column, profile, and temporal successor belongs to one original\nTime240 chain. The donor boundary is explicit in Joined. -/\nnamespace Rec0Rotation.CompactFiniteColumnCycle\nopen Agent120.Neutral LatticeBand P8UniversalPump W20Spatial\nopen Rec0Rotation.CompactSpatialTwelveInner\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\ndef Joined : List Column → Profile → Profile → Prop\n  | [],p,q => p=q\n  | x::xs,p,q => ∃ m : Profile, Link p x m ∧ Joined xs m q\n\ndef assembledRows : List Column → Time → List Nat\n  | [],i => terminalRow i.val\n  | x::xs,i => Rec0Rotation.CompactSpatialTwelveExtension.frame\n      (x i) (assembledRows xs i)\n\nprivate def time240 (t : Nat) : Time := ⟨t%240,by omega⟩\n\ndef sampleLaps (R : Time → List Nat) (j : Nat) : List Nat :=\n  R (time240 (80*j))\n\nmacro \"finiteCapOriginalPeriodicRun\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactPeriodicHeadFootprint\n    `Rec0Rotation.CompactPeriodicHeadFootprint.periodic_run))\n\n/-- Every assembled row is symmetric, with the exact original middle slice. -/\ntheorem assembled_geometry (cs : List Column) (i : Time) :\n    (assembledRows cs i).reverse=assembledRows cs i ∧\n    (assembledRows cs i).length=2*cs.length+terminalWidth i.val ∧\n    ((assembledRows cs i).drop cs.length).take (terminalWidth i.val)=\n      terminalRow i.val := by\n  induction cs with\n  | nil =>\n    obtain ⟨_,_,_,_,_,_,hr,hl,_⟩ := terminal_physical i.val\n    refine ⟨hr,?_,?_⟩\n    · simpa only [assembledRows,List.length_nil,Nat.mul_zero,Nat.zero_add] using hl\n    · change ((terminalRow i.val).drop 0).take (terminalWidth i.val)=terminalRow i.val\n      simp only [List.drop_zero,← hl,List.take_length]\n  | cons x xs ih =>\n    refine ⟨?_,?_,?_⟩\n    · simp only [assembledRows,Rec0Rotation.CompactSpatialTwelveExtension.frame,\n        List.reverse_append,List.reverse_singleton,ih.1,List.append_assoc]\n    · simp only [assembledRows,Rec0Rotation.CompactSpatialTwelveExtension.frame,\n        List.length_append,List.length_singleton,List.length_cons,ih.2.1]\n      omega\n    · have hd : xs.length≤(assembledRows xs i).length := by\n        rw [ih.2.1]\n        omega\n      have ht : terminalWidth i.val≤((assembledRows xs i).drop xs.length).length := by\n        rw [List.length_drop,ih.2.1]\n        omega\n      change (((assembledRows xs i ++ [x i]).drop xs.length).take\n        (terminalWidth i.val))=terminalRow i.val\n      rw [List.drop_append_of_le_length hd,List.take_append_of_le_length ht]\n      exact ih.2.2\n\n/-- The SAME joined columns propagate the actual original flag and successor. -/\ntheorem joined_rows_physical (E : Time → Fin 2) (cs : List Column) (p : Profile)\n    (h : Joined cs p\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))) :\n    ∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i) (assembledRows cs i)=true ∧\n      compactStep i.val (p i) (assembledRows cs i)=assembledRows cs (tick i) := by\n  induction cs generalizing p with\n  | nil =>\n    change p=(fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i)) at h\n    subst p\n    simpa only [assembledRows] using\n      (Rec0Rotation.CompactSpatialTwelvePorts.terminal_profile_iff\n        (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))).mpr\n          ⟨E,fun _ => rfl⟩\n  | cons x xs ih =>\n    obtain ⟨m,hx,hm⟩ := h\n    have ht:=ih m hm\n    have hw:=Rec0Rotation.CompactPhysicalColumnExtension.link_frame\n      p m x (assembledRows xs) hx (fun i => ⟨(ht i).2.1,(ht i).2.2⟩)\n    simpa only [assembledRows] using hw\n\nprivate theorem run_from_trace (u : Nat) (R : Time → List Nat)\n    (h : ∀ i : Time,\n      compactOK i.val (donorPort u i.val) (R i)=true ∧\n      compactStep i.val (donorPort u i.val) (R i)=R (tick i)) :\n    ∀ n : Nat, n≤240 →\n      compactRun u (R (0 : Time)) n=(R (time240 n),true) := by\n  intro n\n  induction n with\n  | zero =>\n    intro _\n    rfl\n  | succ n ih =>\n    intro hn\n    have hlt : n<240 := by omega\n    let i : Time := ⟨n,hlt⟩\n    have hi : time240 n=i := by\n      apply Fin.ext\n      change n%240=n\n      omega\n    have ht : tick i=time240 (n+1) := rfl\n    have hp : compactRun u (R (0 : Time)) n=(R i,true) := by\n      simpa only [hi] using ih (by omega)\n    rw [compactRun,hp]\n    change (compactStep i.val (donorPort u i.val) (R i),\n      true && compactOK i.val (donorPort u i.val) (R i)) =\n        (R (time240 (n+1)),true)\n    apply Prod.ext\n    · exact (h i).2.trans (congrArg R ht)\n    · simpa only [(h i).1]\n\nprivate theorem trace_cycle_check (u : Nat) (R : Time → List Nat)\n    (h : ∀ i : Time,\n      compactOK i.val (donorPort u i.val) (R i)=true ∧\n      compactStep i.val (donorPort u i.val) (R i)=R (tick i)) :\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3 (sampleLaps R)=true := by\n  apply (Rec0Rotation.CompactArbitraryCycle.compactCycleCheck_iff u 3 (sampleLaps R)).mpr\n  refine ⟨by omega,?_,?_⟩\n  · rfl\n  · intro j hj\n    have hs:=run_from_trace u R h (80*j) (by omega)\n    have he:=run_from_trace u R h (80*j+80) (by omega)\n    have hp:=finiteCapOriginalPeriodicRun u j 80 (R (0 : Time))\n    rw [hs,he] at hp\n    change (R (time240 (80*j+80)),true) =\n      compactRun u (R (time240 (80*j))) 80 at hp\n    have hadd : 80*j+80=80*(j+1) := by omega\n    have hr : compactRun u (sampleLaps R j) 80=(sampleLaps R (j+1),true) := by\n      simpa only [sampleLaps,hadd] using hp.symm\n    exact ⟨congrArg Prod.snd hr,congrArg Prod.fst hr⟩\n\n/-- An actual finite cap at the original donor yields the exact three-lap checker. -/\ntheorem finite_cap_cycle (u : Nat) (E : Time → Fin 2) (cs : List Column)\n    (h : Joined cs (fun i => donorPort u i.val)\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))) :\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows cs))=true := by\n  have hp:=joined_rows_physical E cs (fun i => donorPort u i.val) h\n  exact trace_cycle_check u (assembledRows cs)\n    (fun i => ⟨(hp i).2.1,(hp i).2.2⟩)\n\n/-- Positive ordinary reverse-add seed at the accepted240-step reserve. -/\ntheorem finite_cap_seed (u : Nat) (hu : u≤19) (E : Time → Fin 2) (cs : List Column)\n    (h : Joined cs (fun i => donorPort u i.val)\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i)))\n    (q : Nat) (hq : 240≤q) :\n    0<val 10 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time)))) ∧\n    Lychrel 10 (val 10 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor (assembledRows cs (0 : Time))) := by\n  exact Rec0Rotation.CompactArbitraryCycle.compactCycleCheck_seed\n    (u:=u) (k:=3) (F:=sampleLaps (assembledRows cs)) hu\n    (finite_cap_cycle u E cs h) q hq\n\n#print axioms assembled_geometry\n#print axioms joined_rows_physical\n#print axioms finite_cap_cycle\n#print axioms finite_cap_seed\nend Rec0Rotation.CompactFiniteColumnCycle\n",
+  "complete_audit": "import CompactFiniteColumnCycle\n\nnamespace Rec0Rotation.CompactFiniteColumnCycleAudit\nopen Agent120.Neutral LatticeBand P8UniversalPump W20Spatial\nopen Rec0Rotation.CompactSpatialTwelveInner\nopen Rec0Rotation.CompactFiniteColumnCycle\nset_option autoImplicit false\n\nexample : ∀ (cs : List Column) (i : Time),\n(assembledRows cs i).reverse=assembledRows cs i ∧\n    (assembledRows cs i).length=2*cs.length+terminalWidth i.val ∧\n    ((assembledRows cs i).drop cs.length).take (terminalWidth i.val)=\n      terminalRow i.val :=\n  @Rec0Rotation.CompactFiniteColumnCycle.assembled_geometry\n\nexample : ∀ (E : Time → Fin 2) (cs : List Column) (p : Profile)\n    (h : Joined cs p\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))),\n∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i) (assembledRows cs i)=true ∧\n      compactStep i.val (p i) (assembledRows cs i)=assembledRows cs (tick i) :=\n  @Rec0Rotation.CompactFiniteColumnCycle.joined_rows_physical\n\nexample : ∀ (u : Nat) (E : Time → Fin 2) (cs : List Column)\n    (h : Joined cs (fun i => donorPort u i.val)\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))),\nRec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows cs))=true :=\n  @Rec0Rotation.CompactFiniteColumnCycle.finite_cap_cycle\n\nexample : ∀ (u : Nat) (hu : u≤19) (E : Time → Fin 2) (cs : List Column)\n    (h : Joined cs (fun i => donorPort u i.val)\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i)))\n    (q : Nat) (hq : 240≤q),\n0<val 10 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time)))) ∧\n    Lychrel 10 (val 10 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor (assembledRows cs (0 : Time))) :=\n  @Rec0Rotation.CompactFiniteColumnCycle.finite_cap_seed\n\n#check @Rec0Rotation.CompactFiniteColumnCycle.assembled_geometry\n#print axioms Rec0Rotation.CompactFiniteColumnCycle.assembled_geometry\n#check @Rec0Rotation.CompactFiniteColumnCycle.joined_rows_physical\n#print axioms Rec0Rotation.CompactFiniteColumnCycle.joined_rows_physical\n#check @Rec0Rotation.CompactFiniteColumnCycle.finite_cap_cycle\n#print axioms Rec0Rotation.CompactFiniteColumnCycle.finite_cap_cycle\n#check @Rec0Rotation.CompactFiniteColumnCycle.finite_cap_seed\n#print axioms Rec0Rotation.CompactFiniteColumnCycle.finite_cap_seed\nend Rec0Rotation.CompactFiniteColumnCycleAudit\n",
+  "public_headers": [
+    {
+      "name": "assembled_geometry",
+      "header": "theorem assembled_geometry (cs : List Column) (i : Time) :\n    (assembledRows cs i).reverse=assembledRows cs i ∧\n    (assembledRows cs i).length=2*cs.length+terminalWidth i.val ∧\n    ((assembledRows cs i).drop cs.length).take (terminalWidth i.val)=\n      terminalRow i.val"
+    },
+    {
+      "name": "joined_rows_physical",
+      "header": "theorem joined_rows_physical (E : Time → Fin 2) (cs : List Column) (p : Profile)\n    (h : Joined cs p\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))) :\n    ∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i) (assembledRows cs i)=true ∧\n      compactStep i.val (p i) (assembledRows cs i)=assembledRows cs (tick i)"
+    },
+    {
+      "name": "finite_cap_cycle",
+      "header": "theorem finite_cap_cycle (u : Nat) (E : Time → Fin 2) (cs : List Column)\n    (h : Joined cs (fun i => donorPort u i.val)\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i))) :\n    Rec0Rotation.CompactArbitraryCycle.compactCycleCheck u 3\n      (sampleLaps (assembledRows cs))=true"
+    },
+    {
+      "name": "finite_cap_seed",
+      "header": "theorem finite_cap_seed (u : Nat) (hu : u≤19) (E : Time → Fin 2) (cs : List Column)\n    (h : Joined cs (fun i => donorPort u i.val)\n      (fun i => Rec0Rotation.CompactSpatialTwelvePorts.portFamily i.val (E i)))\n    (q : Nat) (hq : 240≤q) :\n    0<val 10 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time)))) ∧\n    Lychrel 10 (val 10 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time))))) ∧\n    wordIter 240 (template 0 q\n      (replaceCore u periodicDonor (assembledRows cs (0 : Time)))) =\n      template 0 (q+3)\n        (replaceCore u periodicDonor (assembledRows cs (0 : Time)))"
+    }
+  ],
+  "chain_interface": {
+    "namespace": "Rec0Rotation.CompactFiniteColumnCycle",
+    "order": "Exterior to interior, identical for Joined and assembledRows.",
+    "Joined": "def Joined : List Column → Profile → Profile → Prop\n  | [],p,q => p=q\n  | x::xs,p,q => ∃ m : Profile, Link p x m ∧ Joined xs m q",
+    "rows": "Each list head pads the exact tail row with its own coefficient on both sides; the empty tail is the accepted terminalRow."
+  },
+  "providers": [
+    {
+      "module": "CompactPhysicalColumnExtension",
+      "source": {
+        "git_blob": "fa8ebdf66d7216ec1f7c8301fcece489c720a6a4",
+        "bytes": 6465,
+        "sha256": "58539fafbbcd8f949c45b855fa96d18611565aba51a3a7ae15321c9872accaaf"
+      },
+      "audit": {
+        "git_blob": "6048c2de25fdf14d05af7e85e7ebac1dacc1c1c6",
+        "bytes": 2432,
+        "sha256": "19225147de75f737f0da626418aac97bda5f04298e527fb9c3a2ed96bab7ddd3"
+      },
+      "source_peer": {
+        "git_blob": "9d8e352205cb9fb071ae964bef3f73cb85daef17",
+        "bytes": 23439,
+        "sha256": "7b2b14b30af93c8a5e5859332fe864453111841c9a4e2ad3830e8f1b3fc798d4",
+        "status": "CLOSED37_PLUS10_REPORTED_BY_FRONTIER"
+      },
+      "status": "Source-only pending Root original gate; no object asserted."
+    },
+    {
+      "module": "CompactArbitraryCycle",
+      "source": {
+        "git_blob": "18f617062bf4b5ad52d143fd994a8631e40e5c27",
+        "bytes": 4793,
+        "sha256": "2e7ba6175a0e4f255748428bc616de081b3c2f0a8685182057db3011d3c0ed07"
+      },
+      "object": {
+        "git_blob": "e2f708aeddf89e33b7749bab6611b72075bed6aa",
+        "bytes": 208088,
+        "sha256": "60e214eb815c52749c5555846f445ca8b3523ee15c3b75a16b6bd07249c31827"
+      },
+      "status": "Accepted original provider; Root owns exact object custody and copy-only restoration."
+    },
+    {
+      "module": "CompactPeriodicHeadFootprint",
+      "source": {
+        "git_blob": "077e40264ce6612e6c5bdab996667fb7bca0ddc8",
+        "bytes": 5680,
+        "sha256": "eb3546aba35793f947425cbbbc0d76a821f57474455b08a99a6820dcf3c0f3d1"
+      },
+      "object_git_blob": "c8cc42bc7cde49488afe17958805a0c28af381d8",
+      "status": "Accepted original provider; private periodic_run reused without replay."
+    }
+  ],
+  "original_api_regions": [
+    {
+      "source": {
+        "git_blob": "1d8613b45d594a9cb5b038012754b1d46a15867c",
+        "bytes": 8854,
+        "sha256": "6b9150b7df647353f953db1e8b6d74d603c3f57228d41e7e6847756bfcbc3984"
+      },
+      "name": "theorem terminal_physical",
+      "text": "theorem terminal_physical (t : Nat) :\n    Valid t (terminalPort t) ∧\n    compactOK t (terminalPort t) (terminalRow t) = true ∧\n    compactStep t (terminalPort t) (terminalRow t) = terminalRow (t+1) ∧\n    (norm 10 (terminalRow t) (terminalPort t).lo).2 = (terminalPort t).hi ∧\n    (norm 10 (terminalRow t) (terminalPort t).lo).1 ++\n        OddReturn.push t (terminalPort t).delay =\n      OddReturn.pull t (terminalPort t).delay ++\n        OddReturn.payload t (terminalPort t) (terminalRow t) ∧\n    pairs (OddReturn.payload t (terminalPort t) (terminalRow t)) =\n      terminalRow (t+1) ∧\n    (terminalRow t).reverse = terminalRow t ∧\n    (terminalRow t).length = terminalWidth t ∧\n    (terminalRow t).all (fun x => decide (x ≤ 18)) = true",
+      "pin": {
+        "git_blob": "a4c67acc41a89de0691a1659cd9c7de85c17648e",
+        "bytes": 754,
+        "sha256": "e5e2a2253fb4fbdbba55d8f71e41580415c2bab8d57fde55793b7606f2176709"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "b8d72ecad630187dce7d0ad5412ad4e48847555d",
+        "bytes": 6612,
+        "sha256": "42baf14084585bf8af9764339f02afee19a8d6e80c6a3804db1f188674de1abb"
+      },
+      "name": "theorem terminal_profile_iff",
+      "text": "theorem terminal_profile_iff (p : Profile) :\n    (∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i) (terminalRow i.val)=true ∧\n      compactStep i.val (p i) (terminalRow i.val)=terminalRow (tick i).val) ↔\n    ∃ e : Time → Fin 2, ∀ i, p i=portFamily i.val (e i)",
+      "pin": {
+        "git_blob": "2aba8f89a972f47851ae4b6acadab84fe73d0ba8",
+        "bytes": 290,
+        "sha256": "b0b7acd5547e4c06d2a31c005d494703cf53e810197b21ac6e6bde58ea3003c6"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "f808d43ea0ea1b0f28025fc74e306ff50dd4ec7e",
+        "bytes": 8563,
+        "sha256": "aa3d2d1d24ec299c2d01409397bac4ecfbb8f72713f257a077cb0865c73f5d18"
+      },
+      "name": "def frame",
+      "text": "def frame (x : Nat) (C : List Nat) : List Nat := [x]++C++[x]",
+      "pin": {
+        "git_blob": "6efb526ba2bcb06d9af829bbbaadc59cc614fee3",
+        "bytes": 60,
+        "sha256": "0dc90bbd36a56866b08f00aa65a3edc5df3dbfe0f9394c79a4c0c128ffa0a176"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "fa8ebdf66d7216ec1f7c8301fcece489c720a6a4",
+        "bytes": 6465,
+        "sha256": "58539fafbbcd8f949c45b855fa96d18611565aba51a3a7ae15321c9872accaaf"
+      },
+      "name": "theorem link_frame",
+      "text": "theorem link_frame (p q : Profile) (x : Column) (C : Time → List Nat)\n    (hlink : Link p x q)\n    (hinner : ∀ i : Time,\n      compactOK i.val (q i) (C i)=true ∧\n      compactStep i.val (q i) (C i)=C (tick i)) :\n    ∀ i : Time,\n      Valid i.val (p i) ∧\n      compactOK i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i) (C i))=true ∧\n      compactStep i.val (p i)\n        (Rec0Rotation.CompactSpatialTwelveExtension.frame (x i) (C i))=\n        Rec0Rotation.CompactSpatialTwelveExtension.frame (x (tick i)) (C (tick i))",
+      "pin": {
+        "git_blob": "ab1d5cbedd6e82a21f3d19d3053b6403086ffaa2",
+        "bytes": 556,
+        "sha256": "b5f2356b25e7ea045772e5d560c3016f2c75350399bb1804bc204b471fb1e3e1"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "077e40264ce6612e6c5bdab996667fb7bca0ddc8",
+        "bytes": 5680,
+        "sha256": "eb3546aba35793f947425cbbbc0d76a821f57474455b08a99a6820dcf3c0f3d1"
+      },
+      "name": "private theorem periodic_run",
+      "text": "private theorem periodic_run (u j n : Nat) (C : List Nat) :\n    compactRun u C (80*j+n) =\n      let a := compactRun u C (80*j)\n      let b := compactRun u a.1 n\n      (b.1, a.2 && b.2)",
+      "pin": {
+        "git_blob": "f8ee87b2064b5e1520dda03a00e579313565f19d",
+        "bytes": 184,
+        "sha256": "bf2cc5e4702761227554ace59377bd1d8f40acb244de8e1011944ebc4c9bc692"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "18f617062bf4b5ad52d143fd994a8631e40e5c27",
+        "bytes": 4793,
+        "sha256": "2e7ba6175a0e4f255748428bc616de081b3c2f0a8685182057db3011d3c0ed07"
+      },
+      "name": "theorem compactCycleCheck_iff",
+      "text": "theorem compactCycleCheck_iff (u k : Nat) (F : Nat → List Nat) :\n    compactCycleCheck u k F = true ↔\n      0 < k ∧ F k = F 0 ∧\n        ∀ j, j < k →\n          (compactRun u (F j) 80).2 = true ∧\n          (compactRun u (F j) 80).1 = F (j+1)",
+      "pin": {
+        "git_blob": "37ec1556e9de74bd4f8e89de5a1e69492212c90b",
+        "bytes": 253,
+        "sha256": "b7075e821ccb5f478ef7bbcf7d3487470532ce05bb25fafbb78c4b0cb6966723"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "18f617062bf4b5ad52d143fd994a8631e40e5c27",
+        "bytes": 4793,
+        "sha256": "2e7ba6175a0e4f255748428bc616de081b3c2f0a8685182057db3011d3c0ed07"
+      },
+      "name": "theorem compactCycleCheck_seed",
+      "text": "theorem compactCycleCheck_seed {u k : Nat} {F : Nat → List Nat}\n    (hu : u ≤ 19) (h : compactCycleCheck u k F = true)\n    (q : Nat) (hq : 80*k ≤ q) :\n    0 < val 10 (template 0 q (replaceCore u periodicDonor (F 0))) ∧\n      Lychrel 10 (val 10 (template 0 q (replaceCore u periodicDonor (F 0)))) ∧\n      wordIter (80*k) (template 0 q (replaceCore u periodicDonor (F 0))) =\n        template 0 (q+k) (replaceCore u periodicDonor (F 0))",
+      "pin": {
+        "git_blob": "3a977efb04efe69d0500e90653edc4c6e42213ac",
+        "bytes": 443,
+        "sha256": "df3ebaf78f1b85f6e6c0236e1a34f4fc8ac9e7693d53dc129713bfccd6dfad8b"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "18f617062bf4b5ad52d143fd994a8631e40e5c27",
+        "bytes": 4793,
+        "sha256": "2e7ba6175a0e4f255748428bc616de081b3c2f0a8685182057db3011d3c0ed07"
+      },
+      "name": "def compactCycleCheck",
+      "text": "def compactCycleCheck (u k : Nat) (F : Nat → List Nat) : Bool :=\n  decide (0 < k) && decide (F k = F 0) &&\n    (List.range k).all (fun j =>\n      let r := compactRun u (F j) 80\n      r.2 && decide (r.1 = F (j+1)))",
+      "pin": {
+        "git_blob": "5142c4d5005477b3d28e17f9ec274ce113a3f7cb",
+        "bytes": 215,
+        "sha256": "eac10d6ba1000b8444e5217e3f9a6fdb7d35f8c7893af7160620e6197bfd367f"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "19dcdb4fb9271027e10d1f5d404f9959a9a091ca",
+        "bytes": 3095,
+        "sha256": "02803638ee53a5968507190a67f1aee12b700a776ace4a30fb04173c18db1c04"
+      },
+      "name": "def compactRun",
+      "text": "def compactRun (u : Nat) (C : List Nat) : Nat → List Nat × Bool\n  | 0 => (C,true)\n  | t+1 =>\n    let prior := compactRun u C t\n    let p := donorPort u t\n    (compactStep t p prior.1, prior.2 && compactOK t p prior.1)",
+      "pin": {
+        "git_blob": "80786b93670d2ee287c29943512a429735dbcf4e",
+        "bytes": 220,
+        "sha256": "ffdccc150a37a801ddb0d103b2bcf38ff39256d95ef3951ba03be6d192c08abf"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "name": "def Link",
+      "text": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)",
+      "pin": {
+        "git_blob": "0f3f4d1f0655bc1c3d46a000a67756e28e6bc049",
+        "bytes": 110,
+        "sha256": "eb3a1cc6f3034e641e244d8dc715f75493c1427f373362035b45fdaa9d60313c"
+      }
+    },
+    {
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "name": "abbrev Time",
+      "text": "abbrev Time := Fin 240\nabbrev Column := Time → Nat\nabbrev Profile := Time → Port\ndef tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩",
+      "pin": {
+        "git_blob": "2a64874c89cb558c54587be49b2a812d97426120",
+        "bytes": 164,
+        "sha256": "22412a575ce61d8a288283d9bccf13a701ae5192ad968bce79a137130565a795"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "source_readback",
+      "pass": true
+    },
+    {
+      "id": "audit_readback",
+      "pass": true
+    },
+    {
+      "id": "four_full_public_types",
+      "pass": true
+    },
+    {
+      "id": "four_axiom_checks",
+      "pass": true
+    },
+    {
+      "id": "ten_definitions_theorems",
+      "pass": true
+    },
+    {
+      "id": "single_canonical_private_binding",
+      "pass": true
+    },
+    {
+      "id": "exterior_first_chain",
+      "pass": true
+    },
+    {
+      "id": "exact_terminal_profile",
+      "pass": true
+    },
+    {
+      "id": "frame_owner_qualified",
+      "pass": true
+    },
+    {
+      "id": "source_wrap_original_tick",
+      "pass": true
+    },
+    {
+      "id": "all_original_flags",
+      "pass": true
+    },
+    {
+      "id": "no_time241_requirement",
+      "pass": true
+    },
+    {
+      "id": "original_lap_reset",
+      "pass": true
+    },
+    {
+      "id": "exact_three_laps",
+      "pass": true
+    },
+    {
+      "id": "exact_full240_seed_reserve",
+      "pass": true
+    },
+    {
+      "id": "original_cut_bound",
+      "pass": true
+    },
+    {
+      "id": "source_donor_boundary",
+      "pass": true
+    },
+    {
+      "id": "positive_original_decimal",
+      "pass": true
+    },
+    {
+      "id": "no_transfer_import_cycle",
+      "pass": true
+    },
+    {
+      "id": "no_new_finite_decision",
+      "pass": true
+    },
+    {
+      "id": "no_untrusted_tokens",
+      "pass": true
+    },
+    {
+      "id": "all_original_regions",
+      "pass": true
+    }
+  ],
+  "findings": [
+    "The explicit Joined chain and the row fold have the same exterior-to-interior order. Each head uses one original Link and wraps the exact physical tail; no separately reconstructed path is substituted.",
+    "The empty chain preserves exact profile equality with the terminal family. It is not assumed to meet the donor.",
+    "All terminal bits E:Time240→Fin2 remain arbitrary. The induction consumes the accepted complete terminal_profile_iff, not only the ringProfile0 subfamily.",
+    "Every assembled row is symmetric, has length2*columnCount+terminalWidth, and has the exact original terminal row at the middle slice. The coefficient-padding owner is fully qualified.",
+    "The original compactRun is proved equal to the same row and true flag at every n≤240, using its actual clock and donorPort at each n<240. Original tick supplies the239→0 successor.",
+    "The original periodic_run supplier resets each80-step lap to the same donor phase. This is the required join between absolute-time physical rows and compactCycleCheck's three independent lap calls.",
+    "The checker explicitly contains the samples at0,80,160 and closes at240. All three eighty-step flags and the final equality are derived; no interval or final flag is omitted.",
+    "The positive seed theorem directly invokes accepted compactCycleCheck_seed with k3, cut bound u≤19 and reserve q≥240. The integer is exactly val10 of the original template/replaceCore applied to the assembled initial row.",
+    "The conclusion is a conditional positive decimal reverse-add seed, not a claim about literal196. No actual donor-reaching column list or carry-choice solution is supplied by this consumer.",
+    "Frontier's independent arithmetic recurrence may import Joined and these endpoints. This source imports no transfer/recurrence module, so the dependency direction is acyclic."
+  ],
+  "remaining_constructive_obligation": "Supply concrete finite columns or an arithmetic recurrence certificate whose exact outer computed profile equals original donorPort u on all240 times. Neither this source nor the consumed restricted n50 UNSAT result supplies that witness.",
+  "native": {
+    "status": "UNENTERED",
+    "strict": null,
+    "official_replay": null,
+    "full_type_axiom_audit": null,
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "execution": {
+    "Lean_native": 0,
+    "provider_replay": 0,
+    "finite_case_evaluation": 0,
+    "original_step_or_map": 0,
+    "encoder": 0,
+    "solver": 0,
+    "artifact_download": 0,
+    "ref_or_workflow": 0
+  }
+}
