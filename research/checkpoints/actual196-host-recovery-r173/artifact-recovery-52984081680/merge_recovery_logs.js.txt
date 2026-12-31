@@ -1,0 +1,67 @@
+"use strict";
+const RECOVERY_PREFIX="P196_ARTIFACT_RECOVERY_V1 ";
+const META_PREFIX="P196_ARTIFACT_RECOVERY_META_V1 ";
+const ORIGINAL_PREFIX="P196_RAW_EVIDENCE_V1 ";
+function canonical(v){if(Array.isArray(v))return"["+v.map(canonical).join(",")+"]";if(v&&typeof v==="object")return"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";return JSON.stringify(v);}
+function mergeRecoveryLogs(logs,H,expectedRecovery) {
+ const need=(p,m)=>{if(!p)throw Error(m);};
+ const pinEq=(a,b)=>a&&b&&a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+ need(Array.isArray(logs)&&logs.length===4,"four recovery logs");
+ need(expectedRecovery&&/^[0-9]+$/.test(expectedRecovery.run_id)&&/^[0-9]+$/.test(expectedRecovery.run_attempt)&&/^[0-9a-f]{40}$/.test(expectedRecovery.head),"expected recovery run");
+ const originals={repository:"taco-jpg/p196-algorithm",run_id:"52984081680",run_attempt:"1",head:"4ab5fec9705dcef5e006e01e0d76e88064388202",job_id:164050124205};
+ const artifact={id:18338111259,name:"root95-durable-history-52984081680-1",bytes:1857866,sha256:"26961579c77536f30701bc3da10b535b610c8eb46159ae0d56eccc9796045bf6"};
+ const partitions=new Map(),records=new Map(),rawLogs=[];
+ let common=null;
+ for(const log of logs){
+  need(typeof log==="string"&&H(log).bytes<6000000,"recovery log bound");
+  const frames=[];
+  for(const line of log.split("\n")){
+   const mi=line.indexOf(META_PREFIX),ri=line.indexOf(RECOVERY_PREFIX);
+   need(!(mi>=0&&ri>=0),"mixed marker");
+   if(mi>=0)frames.push({type:"meta",value:JSON.parse(line.slice(mi+META_PREFIX.length))});
+   if(ri>=0)frames.push({type:"record",value:JSON.parse(line.slice(ri+RECOVERY_PREFIX.length))});
+  }
+  need(frames.length>=2,"missing partition frames");
+  const first=frames[0],last=frames.at(-1);
+  need(first.type==="meta"&&first.value.kind==="recovery_begin"&&last.type==="meta"&&last.value.kind==="recovery_end","partition boundaries");
+  const begin=first.value,end=last.value;
+  const withoutKind=v=>Object.fromEntries(Object.entries(v).filter(([k])=>k!=="kind"));
+  need(canonical(withoutKind(begin))===canonical(withoutKind(end)),"partition metadata identity");
+  need(begin.execution_kind==="ORIGINAL_ARTIFACT_RECOVERY_ONLY"&&begin.native_acceptance_interpreted===false,"recovery-only scope");
+  need(canonical(begin.original)===canonical(originals)&&canonical(begin.artifact)===canonical(artifact),"original archive identity");
+  need(canonical(begin.recovery)===canonical(expectedRecovery),"recovery provenance");
+  need(begin.partitions===4&&Number.isInteger(begin.partition)&&begin.partition>=0&&begin.partition<4&&!partitions.has(begin.partition),"unique partition");
+  need(Number.isInteger(begin.record_count)&&begin.record_count>=4&&begin.record_count<=8192,"bounded record count");
+  need(begin.maximum_partition_output_bytes===5900000,"partition output ceiling");
+  const shared=Object.fromEntries(Object.entries(begin).filter(([k])=>!["kind","partition","partition_record_count","partition_payload_pin"].includes(k)));
+  if(common===null)common=shared;else need(canonical(common)===canonical(shared),"cross-partition metadata");
+  const actual=frames.slice(1,-1);let payload="",previous=-4;
+  need(actual.length===begin.partition_record_count,"partition record count");
+  for(const f of actual){
+   need(f.type==="record"&&canonical(Object.keys(f.value).sort())===canonical(["record","sequence"]),"original record wrapper");
+   const w=f.value;
+   need(Number.isInteger(w.sequence)&&w.sequence>=0&&w.sequence<begin.record_count&&w.sequence%4===begin.partition,"sequence partition");
+   need(previous<0||w.sequence===previous+4,"partition sequence order");previous=w.sequence;
+   need(!records.has(w.sequence),"duplicate sequence");records.set(w.sequence,w.record);
+   payload+=RECOVERY_PREFIX+canonical(w)+"\n";
+  }
+  need(pinEq(H(payload),begin.partition_payload_pin),"partition payload identity");
+  const output=META_PREFIX+canonical(begin)+"\n"+payload+META_PREFIX+canonical(end)+"\n";
+  need(H(output).bytes<5900000,"partition payload ceiling");
+  partitions.set(begin.partition,begin);
+  rawLogs.push({partition:begin.partition,pin:H(log)});
+ }
+ need(partitions.size===4&&records.size===common.record_count,"complete four-partition record set");
+ const ordered=[];for(let seq=0;seq<common.record_count;seq++){need(records.has(seq),"missing sequence");ordered.push(records.get(seq));}
+ const begin=ordered[0],end=ordered.at(-1);
+ need(begin.kind==="begin"&&end.kind==="end"&&begin.scope==="COMPLETE_ORIGINAL_FILE_INDEX","original begin/end");
+ for(const k of ["repository","run_id","run_attempt","head"])need(begin[k]===originals[k]&&end[k]===originals[k],"original identity "+k);
+ need(begin.native_acceptance_interpreted===false&&end.native_acceptance_interpreted===false,"original no-acceptance scope");
+ need(begin.maximum_raw_bytes===16777216&&begin.maximum_file_bytes===12582912&&begin.maximum_files===512&&begin.chunk_raw_bytes===9216,"original exporter limits");
+ need(begin.file_count===common.file_count&&end.file_count===common.file_count&&begin.raw_bytes===common.raw_bytes&&end.raw_bytes===common.raw_bytes,"original inventory counters");
+ need(pinEq(begin.manifest_pin,common.manifest_pin)&&pinEq(end.manifest_pin,common.manifest_pin),"original manifest metadata");
+ const record_stream=ordered.map(r=>ORIGINAL_PREFIX+canonical(r)+"\n").join("");
+ need(pinEq(H(record_stream),common.ordered_record_stream_pin),"complete ordered record stream identity");
+ return {record_stream,record_stream_pin:H(record_stream),provenance:{kind:"RECONSTRUCTED_ORIGINAL_RECORD_STREAM_NOT_ORIGINAL_JOB_LOG",original:originals,artifact,recovery:expectedRecovery,recovery_logs:rawLogs.sort((a,b)=>a.partition-b.partition),native_acceptance_interpreted:false},next:"Pass record_stream unchanged to the existing recoverOriginalLog parser, using original run 52984081680 和 head 4ab5fec9705dcef5e006e01e0d76e88064388202. Preserve all four actual recovery logs separately."};
+}
+module.exports={mergeRecoveryLogs,canonical};
