@@ -1,0 +1,196 @@
+import P196.Direct196Nongrowth.TwoEntryCoupledNineBandCore
+
+/-!
+SOURCE_ONLY_UNCOMPILED. The existing growing q-to-h predecessor is joined
+to the SAME h/p/g run. No new predecessor, lookup, or actual occurrence is
+asserted. Reflected q cuts use its own width W, with the growing offset.
+-/
+namespace Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def SameGrowingCoupledContext
+    (W P : Nat) (q h p g : Nat → Nat) : Prop :=
+  P = W + 1 ∧ Admissible W q ∧ carry q W = 1 ∧
+  (∀ i, i < P → nextColumns q W i = h i) ∧
+  SameCoupledContext P h p g
+
+def GrowingAdjacentTransition
+    (W : Nat) (q h : Nat → Nat) (i : Nat) : Prop :=
+  (q i ≤ 18 ∧ q (i - 1) ≤ 18 ∧
+    carry q (i - 1) ≤ 1 ∧ carry q i ≤ 1 ∧ carry q (i + 1) ≤ 1 ∧
+    carry q (W - i + 1) ≤ 1 ∧ carry q (W - i) ≤ 1 ∧
+    carry q (W - 1 - i) ≤ 1) ∧
+  (carry q i = (q (i - 1) + carry q (i - 1)) / 10 ∧
+    carry q (i + 1) = (q i + carry q i) / 10 ∧
+    carry q (W - i + 1) = (q (i - 1) + carry q (W - i)) / 10 ∧
+    carry q (W - i) = (q i + carry q (W - 1 - i)) / 10) ∧
+  h i + 10 * (carry q (i + 1) + carry q (W - i + 1)) =
+    q i + q (i - 1) + carry q i + carry q (W - i)
+
+def GrowingCoupledNineAt
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat) : Prop :=
+  CoupledNineAt P h p g i ∧ GrowingAdjacentTransition W q h i ∧
+  9 + 20 * (carry h (i + 1) + carry h (P - i)) +
+      10 * (carry p (i + 1) + carry p (P - i)) +
+      40 * (carry q (i + 1) + carry q (W - i + 1)) =
+    4 * (q i + q (i - 1) + carry q i + carry q (W - i)) +
+      2 * (carry h i + carry h (P - 1 - i)) + 1
+
+def GrowingCoupledLowExit
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat) : Prop :=
+  CoupledLowExit P h p g i ∧ GrowingAdjacentTransition W q h i ∧
+  ((carry h (i + 1) = carry h (P - i) ∧
+      h i ≤ 16 ∧ p i ≤ 12 ∧
+      g i + 40 * carry h (i + 1) + 20 * carry p (i + 1) +
+          40 * (carry q (i + 1) + carry q (W - i + 1)) =
+        4 * (q i + q (i - 1) + carry q i + carry q (W - i)) +
+          2 * (carry h i + carry h (P - 1 - i)) +
+          carry p i + carry p (P - 1 - i)) ∨
+    (h i = 9 ∧ p i = 9 ∧ g i = 0 ∧
+      carry h i + carry h (P - 1 - i) = 1 ∧
+      carry p i = 1 ∧ carry p (P - 1 - i) = 1 ∧
+      carry h (i + 1) ≠ carry h (P - i) ∧
+      q i + q (i - 1) + carry q i + carry q (W - i) =
+        9 + 10 * (carry q (i + 1) + carry q (W - i + 1)) ∧
+      (q i + q (i - 1) + carry q i + carry q (W - i) = 9 ∨
+       q i + q (i - 1) + carry q i + carry q (W - i) = 19 ∨
+       q i + q (i - 1) + carry q i + carry q (W - i) = 29)))
+
+theorem same_growing_adjacent_transition
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hi0 : 0 < i) (hi : i < W) :
+    GrowingAdjacentTransition W q h i := by
+  rcases ctx with ⟨width, haq, endq, hqh, _old⟩
+  have previous : i - 1 < W := by omega
+  have current := folded_carry_transition q W i hi haq.2.2.2.1
+  have prior := folded_carry_transition q W (i - 1) previous haq.2.2.2.1
+  have index1 : i - 1 + 1 = i := by omega
+  have index2 : W - (i - 1) = W - i + 1 := by omega
+  have index3 : W - 1 - (i - 1) = W - i := by omega
+  have low : carry q i = (q (i - 1) + carry q (i - 1)) / 10 := by
+    simpa only [index1] using prior.1
+  have high : carry q (W - i + 1) =
+      (q (i - 1) + carry q (W - i)) / 10 := by
+    simpa only [index2, index3] using prior.2
+  have eq := next_column_overflow_interior q W i hi0 hi haq.2.2.2.1 endq
+  rw [hqh i (by omega)] at eq
+  exact ⟨⟨haq.2.2.1 i hi, haq.2.2.1 (i - 1) previous,
+    carry_bounded q W haq.2.2.1 (i - 1) (by omega),
+    carry_bounded q W haq.2.2.1 i (by omega),
+    carry_bounded q W haq.2.2.1 (i + 1) (by omega),
+    carry_bounded q W haq.2.2.1 (W - i + 1) (by omega),
+    carry_bounded q W haq.2.2.1 (W - i) (by omega),
+    carry_bounded q W haq.2.2.1 (W - 1 - i) (by omega)⟩,
+    ⟨low, current.1, high, current.2⟩, eq⟩
+
+theorem growing_nine_at
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hi0 : 0 < i) (hi : i < W)
+    (old : CoupledNineAt P h p g i) :
+    GrowingCoupledNineAt W P q h p g i := by
+  have tr := same_growing_adjacent_transition W P q h p g i ctx hi0 hi
+  have eq := tr.2.2
+  have balance := old.2.2.2.2.2
+  exact ⟨old, tr, by omega⟩
+
+theorem growing_low_exit
+    (W P : Nat) (q h p g : Nat → Nat) (i : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hi0 : 0 < i) (hi : i < W)
+    (old : CoupledLowExit P h p g i) :
+    GrowingCoupledLowExit W P q h p g i := by
+  have tr := same_growing_adjacent_transition W P q h p g i ctx hi0 hi
+  have eq := tr.2.2
+  have oldctx := ctx.2.2.2.2
+  have width := ctx.1
+  have hah := oldctx.1
+  have hap := oldctx.2.1
+  have hout := carry_bounded h P hah.2.2.1 (i + 1) (by omega)
+  have pout := carry_bounded p P hap.2.2.1 (i + 1) (by omega)
+  have glow : g i ≤ 4 := old.1.1
+  have psame := old.2.2.1
+  have ports := old.2.1
+  rcases ports with ⟨_hl, _hb, _pl, _pb, _hL, _hB, _pL, _pB, he, pe⟩
+  refine ⟨old, tr, ?_⟩
+  rcases old.2.2.2 with same | special
+  · apply Or.inl
+    exact ⟨same, by omega, by omega, by omega⟩
+  · rcases special with ⟨h9, p9, g0, hin, pl1, pb1, gap⟩
+    have haq := ctx.2.1
+    have qleft := carry_bounded q W haq.2.2.1 (i + 1) (by omega)
+    have qright := carry_bounded q W haq.2.2.1 (W - i + 1) (by omega)
+    have packed : q i + q (i - 1) + carry q i + carry q (W - i) =
+        9 + 10 * (carry q (i + 1) + carry q (W - i + 1)) := by omega
+    have modes : carry q (i + 1) + carry q (W - i + 1) = 0 ∨
+        carry q (i + 1) + carry q (W - i + 1) = 1 ∨
+        carry q (i + 1) + carry q (W - i + 1) = 2 := by omega
+    have family : q i + q (i - 1) + carry q i + carry q (W - i) = 9 ∨
+        q i + q (i - 1) + carry q i + carry q (W - i) = 19 ∨
+        q i + q (i - 1) + carry q i + carry q (W - i) = 29 := by
+      rcases modes with mode | mode | mode <;> omega
+    exact Or.inr ⟨h9, p9, g0, hin, pl1, pb1, gap, packed, family⟩
+
+/-- Enrich the existing result at its SAME first offset. No new first
+exit or predecessor is selected, and every prior coupled state remains. -/
+theorem enrich_existing_first_exit
+    (W P : Nat) (q h p g : Nat → Nat) (s k : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hs : 0 < s) (hbound : s + k < W)
+    (exited : CoupledLowExit P h p g (s + k))
+    (before : ∀ j, j < k → CoupledNineAt P h p g (s + j)) :
+    GrowingCoupledLowExit W P q h p g (s + k) ∧
+      ∀ j, j < k → GrowingCoupledNineAt W P q h p g (s + j) := by
+  refine ⟨growing_low_exit W P q h p g (s + k) ctx (by omega) hbound exited, ?_⟩
+  intro j hj
+  exact growing_nine_at W P q h p g (s + j) ctx (by omega) (by omega) (before j hj)
+
+theorem growing_finite_run_or_exit
+    (W P : Nat) (q h p g : Nat → Nat) (s n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hs : 0 < s) (hbound : s + n < W)
+    (start : NineBandAt P g s) :
+    (∀ k, k ≤ n → GrowingCoupledNineAt W P q h p g (s + k)) ∨
+      ∃ k, 1 ≤ k ∧ k ≤ n ∧ GrowingCoupledLowExit W P q h p g (s + k) ∧
+        ∀ j, j < k → GrowingCoupledNineAt W P q h p g (s + j) := by
+  have width := ctx.1
+  have old := coupled_finite_run_or_exit P h p g s n ctx.2.2.2.2 (by omega) start
+  rcases old with continued | exited
+  · refine Or.inl ?_
+    intro k hk
+    exact growing_nine_at W P q h p g (s + k) ctx (by omega) (by omega) (continued k hk)
+  · obtain ⟨k, hk1, hkn, hexit, before⟩ := exited
+    have enriched := enrich_existing_first_exit W P q h p g s k ctx hs (by omega) hexit before
+    exact Or.inr ⟨k, hk1, hkn, enriched.1, enriched.2⟩
+
+theorem growing_first_low_exit_by_center
+    (W P : Nat) (q h p g : Nat → Nat) (s : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hs : 0 < s) (hleft : s ≤ (P - 1) / 2)
+    (start : NineBandAt P g s) :
+    ∃ k, 1 ≤ k ∧ s + k ≤ (P - 1) / 2 ∧
+      GrowingCoupledLowExit W P q h p g (s + k) ∧
+      ∀ j, j < k → GrowingCoupledNineAt W P q h p g (s + j) := by
+  have width := ctx.1
+  obtain ⟨k, hk1, hkm, exited, before⟩ :=
+    coupled_first_low_exit_by_center P h p g s ctx.2.2.2.2 hleft start
+  have hbound : s + k < W := by omega
+  have enriched := enrich_existing_first_exit W P q h p g s k ctx hs hbound exited before
+  exact ⟨k, hk1, hkm, enriched.1, enriched.2⟩
+
+#print axioms SameGrowingCoupledContext
+#print axioms GrowingAdjacentTransition
+#print axioms GrowingCoupledNineAt
+#print axioms GrowingCoupledLowExit
+#print axioms same_growing_adjacent_transition
+#print axioms growing_nine_at
+#print axioms growing_low_exit
+#print axioms enrich_existing_first_exit
+#print axioms growing_finite_run_or_exit
+#print axioms growing_first_low_exit_by_center
+end Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
