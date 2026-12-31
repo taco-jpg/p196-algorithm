@@ -1,11 +1,13 @@
-# Manager365 checkpoint297
+# P196 Manager365 — CP298
 
-P196 OPEN. Eleven local admissions remain. No new mathematical admission occurs here.
+P196 remains OPEN. Local admissions:12; canonical fixed7 integration unchanged.
 
-Continuation1 original54 members and3 metadata are recovered. Its single corrected FirstReturn audit failed at import because quarantine P196 lacked ten sibling dependency objects. No declaration was queried. Continuation2 restores only the exact ten-object transitive closure. All20 Lean source/audit files and the original600-second cumulative cap remain fixed;475.223961574 seconds remain. Root and390 source-control reviews pass; no new run is activated in this snapshot.
+FirstCarryReturnCore now has original strict compile 和 official SAME-object replay, plus the recovered continuation2 complete14/87 audit. Its exact admission is5e4c91b71447cb4f97d82382f6b841cebaa4a453. It is a conditional physical lemma; it excludes no original196 branch.
 
-Uniform actual-ancestry/return-balance sources are uncompiled and non-excluding.295 owns joint binary-origin constraints at the unknown first return;392 reviews the source. All five actual branches remain open. The78/408 imported audit has prospective inline-let defects under narrow correction; mathematical sources remain unchanged. Unpublished77/400 fingerprints are historical only.
+Continuation2 original74 members 和3 metadata records are preserved with the actual failed PostReturn strict log. A two-location proof-only correction7362c06975febbc82495338138d618f525457cfb remains UNCOMPILED. Continuation3 is being reviewed for six remaining gates, reusing firstTHREE admitted objects 和 the original600-second cap. Conservative debit178.08720870599993; remainder421.91279129400004. No provider proof repeats.
 
-Fixed7 custody preserves five documentary trace-absence chains and thirteen unknown historical states. Root494 owns review of the distinct current-context key interpretation and actual rules/composition gates. This specification supplies no key or replay result.
+The binary-origin flux exclusion has a complete physical counterexample, independently DATA-rechecked1373/1373 byRoot. The Lean certificate is assigned; actual196/absolute-clock/FwdW3 exclusion remains open. Corrected ancestral balance audit 和 independent source peer are preserved without compiler credit.
 
-All prior failures and substantive source packets remain reachable. This checkpoint preserves continuation state and does not end research.
+NextGuard exact original object, full replay JSON 和70-byte log remain unrecovered after a bounded authenticated route review. This does not claim global backup absence. No new admission follows.
+
+CURRENT.json records current owners, exact open obligations, custody qualifications 和 continuation requirements. Historical sources/failures remain in the parent chain. This checkpoint is not termination.
