@@ -1,0 +1,1207 @@
+{
+  "initial_checker_source": "\"use strict\";\nreturn function verify(records,H){\n const m=new Map(records.map(r=>[r.path,r]));\n const body=p=>{if(!m.has(p))throw Error(\"Missing \"+p);return m.get(p).body;};\n const checks=[]; const c=(name,pass,detail)=>checks.push({name,pass:!!pass,...(detail===undefined?{}:{detail})});\n function mask(s){\n  let out=s.split(\"\"),b=0,line=false,str=false;\n  for(let i=0;i<s.length;i++){\n   if(line){if(s[i]===\"\\n\")line=false;else out[i]=\" \";continue;}\n   if(b){if(s.slice(i,i+2)===\"/-\"){out[i]=out[i+1]=\" \";b++;i++;}else if(s.slice(i,i+2)===\"-/\"){out[i]=out[i+1]=\" \";b--;i++;}else if(s[i]!==\"\\n\")out[i]=\" \";continue;}\n   if(str){if(s[i]===\"\\\\\"&&i+1<s.length){out[i]=out[i+1]=\" \";i++;}else if(s[i]==='\"'){out[i]=\" \";str=false;}else if(s[i]!==\"\\n\")out[i]=\" \";continue;}\n   if(s.slice(i,i+2)===\"--\"){out[i]=out[i+1]=\" \";line=true;i++;}\n   else if(s.slice(i,i+2)===\"/-\"){out[i]=out[i+1]=\" \";b=1;i++;}\n   else if(s[i]==='\"'){out[i]=\" \";str=true;}\n  }\n  if(b||str)throw Error(\"Unterminated bounded lexical input\");return out.join(\"\");\n }\n function top(s,needle,start=0){\n  let depth=0;const z=mask(s);\n  for(let i=start;i<z.length;i++){if(depth===0&&z.startsWith(needle,i))return i;\n   if(\"([{\".includes(z[i]))depth++;else if(\")]}\".includes(z[i]))depth--;\n   if(depth<0)throw Error(\"Unbalanced top-level input\");\n  }return -1;\n }\n function args(b){\n  const z=mask(b),a=[];let i=0;\n  while(i<z.length){if(/\\s/.test(z[i])){i++;continue;}\n   if(!\"({[\".includes(z[i]))throw Error(\"Unexpected binder: \"+z.slice(i,i+25));\n   let start=i,depth=0;do{if(\"({[\".includes(z[i]))depth++;else if(\")}]\".includes(z[i]))depth--;i++;if(i>z.length)throw Error(\"Unclosed binder\");}while(depth);\n   const group=z.slice(start+1,i-1),colon=top(group,\":\");\n   if(colon<0)throw Error(\"Unnamed bounded binder \"+group);\n   a.push(...group.slice(0,colon).trim().split(/\\s+/).filter(Boolean));\n  }return a;\n }\n function scan(s){\n  const z=mask(s),ns=/^namespace ([^\\s]+)$/m.exec(z)?.[1];\n  if(!ns)throw Error(\"No owner namespace\");\n  const marks=[...z.matchAll(/^(?:(private) )?(def|theorem) ([A-Za-z_][A-Za-z_0-9']*)/gm)];\n  return marks.map((d,i)=>{\n   const start=d.index,next=i+1<marks.length?marks[i+1].index:z.length;\n   const stop=/^(?:#print axioms |end(?: |$))/m.exec(z.slice(start,next));\n   const end=stop?start+stop.index:next,chunk=s.slice(start,end).trim(),pos=top(chunk,\":=\");\n   if(pos<0)throw Error(\"Missing declaration assignment \"+d[3]);\n   const header=chunk.slice(0,pos).trim(),intro=/^(?:private )?(?:def|theorem) [A-Za-z_][A-Za-z_0-9']*/.exec(header)[0];\n   const rest=header.slice(intro.length),colon=top(rest,\":\");\n   if(colon<0)throw Error(\"Missing return type \"+d[3]);\n   const binders=rest.slice(0,colon).trim(),type=rest.slice(colon+1).trim(),as=args(binders);\n   return {name:d[3],kind:d[2],private:!!d[1],qualified:ns+\".\"+d[3],namespace:ns,header,binders,args:as,arity:as.length,type,body:chunk.slice(pos+2).trim(),declaration:chunk};\n  });\n }\n const raw=body(\"sources/P196/Direct196Nongrowth/TwoEntryTenEightFirstExitCore.lean\");\n const actual=body(\"sources/P196/Direct196Nongrowth/TwoEntryActualTenEightFirstExit.lean\");\n const parent=body(\"references/ParentActualBoundary.lean\");\n const full=body(\"audits/FULL_AUDIT.lean\"),oldAudit=body(\"references/Parent_FULL_AUDIT.lean\");\n const api=JSON.parse(body(\"FULL_API.json\")),inv=JSON.parse(body(\"EXACT_SOURCE_DELTA.json\"));\n for(const r of records)c(\"member identity \"+r.path,JSON.stringify(H.ident(r.body))===JSON.stringify(r.identity));\n const rd=scan(raw),ad=scan(actual),pd=scan(parent),pub=[...rd.filter(x=>!x.private),...ad.filter(x=>!x.private)];\n c(\"raw public count\",rd.filter(x=>!x.private).length===8);c(\"raw private count\",rd.filter(x=>x.private).length===22);\n c(\"actual public count\",ad.length===4);c(\"new public arguments\",pub.reduce((n,x)=>n+x.arity,0)===119);\n function auditText(d){\n  const call=d.qualified+(d.args.length?\" \"+d.args.join(\" \"):\"\");\n  return \"example\"+(d.binders?\" \"+d.binders:\"\")+\" :\\n    \"+\n   (d.kind===\"def\"?call+\" ↔\\n    (\"+d.body+\") := by\\n  exact Iff.rfl\":d.type+\" := by\\n  exact \"+call)+\n   \"\\n\\n#print axioms \"+d.qualified;\n }\n const queries=s=>[...s.matchAll(/^#print axioms ([^\\n]+)$/gm)].map(m=>m[1].trim());\n const qs=queries(full);\n for(const d of pub){\n  const a=api.new_public.find(a=>a.qualified===d.qualified);\n  c(d.name+\" exact header\",a&&a.header===d.header);c(d.name+\" exact full body\",a&&a.body===d.body);\n  c(d.name+\" exact ordered binders\",a&&a.binders===d.binders&&JSON.stringify(a.args)===JSON.stringify(d.args));\n  c(d.name+\" complete result type\",a&&a.type===d.type);\n  c(d.name+\" owner identity\",a&&a.owner.git_blob===H.ident(d.namespace.endsWith(\"ActualTenEightFirstExit\")?actual:raw).git_blob);\n  c(d.name+\" full literal audit expression\",full.includes(auditText(d)));\n  c(d.name+\" unique axiom query\",qs.filter(q=>q===d.qualified).length===1);\n  c(d.name+\" no result-let boundary ambiguity\",!/\\blet\\b/.test(d.header));\n }\n for(const a of api.additional_imported){\n  const path=a.namespace.endsWith(\".TwoEntryCoupledNineBandCore\")?\"references/CoupledNineCore.lean\":\"references/GrowingNineCore.lean\";\n  const owner=body(path),d=scan(owner).find(d=>d.qualified===a.qualified);\n  c(a.name+\" exact imported source\",H.ident(owner).git_blob===a.owner.git_blob);\n  c(a.name+\" exact imported header\",d&&d.header===a.header);\n  c(a.name+\" exact imported body\",d&&d.body===a.body);\n  c(a.name+\" exact imported ordered inputs\",d&&JSON.stringify(d.args)===JSON.stringify(a.args));\n  c(a.name+\" full imported audit\",d&&full.includes(auditText(d)));\n }\n for(const d of rd.filter(x=>x.private)){\n  const a=api.private_helpers.find(a=>a.name===d.name);\n  c(\"private \"+d.name+\" exact header\",a&&a.header===d.header);\n  c(\"private \"+d.name+\" exact body\",a&&a.body===d.body);\n }\n const oldImports=[...oldAudit.matchAll(/^import ([^\\n]+)$/gm)].map(m=>m[0]);\n const fullImports=[...full.matchAll(/^import ([^\\n]+)$/gm)].map(m=>m[0]);\n let oldBody=oldAudit;while(oldBody.startsWith(\"import \"))oldBody=oldBody.slice(oldBody.indexOf(\"\\n\")+1);\n c(\"whole inherited audit body literal\",full.includes(oldBody));\n c(\"all parent imports retained\",oldImports.every(x=>fullImports.includes(x)));\n c(\"full import uniqueness\",new Set(fullImports).size===fullImports.length);\n c(\"new source modules imported\",fullImports.includes(\"import P196.Direct196Nongrowth.TwoEntryTenEightFirstExitCore\")&&fullImports.includes(\"import P196.Direct196Nongrowth.TwoEntryActualTenEightFirstExit\"));\n const expectedQueries=[...queries(oldAudit),...api.additional_imported.map(d=>d.qualified),...pub.map(d=>d.qualified)];\n c(\"188 exact query sequence\",qs.length===188&&JSON.stringify(qs)===JSON.stringify(expectedQueries));\n c(\"188 unique queries\",new Set(qs).size===188);\n const examples=[...full.matchAll(/^example\\b/gm)].map(m=>m.index);\n let arity=0,bodies=0,calls=0;\n for(let i=0;i<examples.length;i++){\n  const chunk=full.slice(examples[i],i+1<examples.length?examples[i+1]:full.length),colon=top(chunk,\":\",7);\n  if(colon<0)throw Error(\"Missing audit colon\");\n  arity+=args(chunk.slice(7,colon).trim()).length;\n  const print=chunk.search(/^#print axioms/m),statement=print<0?chunk:chunk.slice(0,print);\n  if(/exact (?:Iff\\.rfl|rfl)\\s*$/.test(statement))bodies++;else calls++;\n }\n c(\"188 complete imported assertions\",examples.length===188);\n c(\"1422 explicit ordered inputs\",arity===1422,arity);\n c(\"103 full definition assertions\",bodies===103,bodies);\n c(\"85 named theorem applications\",calls===85,calls);\n const oldRoot=pd.find(x=>x.name===\"retain_same_ten_boundary\"),root=ad.find(x=>x.name===\"retain_same_ten_eight\");\n c(\"original nine binders exactly retained\",oldRoot.binders===root.binders);\n c(\"original nine input names/order\",JSON.stringify(root.args)===JSON.stringify([\"t\",\"P\",\"d\",\"p\",\"g\",\"ht\",\"old\",\"fourth\",\"start\"]));\n c(\"parent called exactly once\",(root.body.match(/retain_same_ten_boundary t P d p g ht old fourth start/g)||[]).length===1);\n for(const [oldName,newName,first]of[\n  [\"TenBoundaryPhaseAt\",\"TenEightPhaseAt\",\"TenBoundaryPhaseAt t W P w d p g ∧\"],\n  [\"ActualTenBoundaryHistory\",\"ActualTenEightHistory\",\"ActualTenBoundaryHistory t P d p g ∧\"]]){\n  const a=pd.find(d=>d.name===oldName),b=ad.find(d=>d.name===newName);\n  c(newName+\" complete old result first\",b.body.startsWith(first));\n  c(newName+\" complete old expanded body retained\",b.body.includes(a.body));\n }\n c(\"same supplied Output349Digits\",root.body.includes(\"coupled digits (boundary q10)\"));\n c(\"no extra original width/prefix caller premise\",!root.binders.includes(\"8 < L\")&&!root.binders.includes(\"Output349Digits\")&&!root.binders.includes(\"q8\"));\n c(\"actual center room extraction\",actual.includes(\"have atCenter : P = 2 * 4 + 1 ∨ P = 2 * 4 + 2 := by omega\")&&actual.includes(\"nine_state_not_at_center P g 4 atCenter full4.1.1\"));\n c(\"same canonical witnesses a/r/u/v\",(actual.match(/NormalizationBridge\\.canonical_admissible _ _ _ h[aruv]/g)||[]).length===4);\n c(\"same complete incoming maps\",actual.includes(\"mapA, mapR, umap.columns, vmap.columns, rawPorts\"));\n c(\"explicit wordPrefix owner open\",actual.includes(\"SevenColumnProjection\"));\n c(\"whole source has no proof escape\",!/\\b(?:sorry|admit|axiom|native_decide)\\b/.test(mask(raw+\"\\n\"+actual)));\n c(\"no resource suppression\",!/(?:maxHeartbeats|maxRecDepth|linter\\.unusedVariables\\s+false)/.test(raw+\"\\n\"+actual));\n for(const [name,path] of [[\"raw\",\"history/RestrictionOnlyCore.lean\"],[\"actual\",\"history/RestrictionOnlyActual.lean\"]]){\n  const x=inv[name],before=body(path),after=name===\"raw\"?raw:actual;\n  const fw=(s,ss,bk,ak,ok)=>{let out=\"\",last=0;for(const p of ss){const at=p[ok];if(at<last||s.slice(at,at+p[bk].length)!==p[bk])return null;out+=s.slice(last,at)+p[ak];last=at+p[bk].length;}return out+s.slice(last);};\n  c(name+\" inverse original source\",H.ident(before).git_blob===x.before.git_blob);\n  c(name+\" inverse selected source\",H.ident(after).git_blob===x.after.git_blob);\n  c(name+\" exact forward three-span\",x.ordered_spans.length===3&&fw(before,x.ordered_spans,\"before\",\"after\",\"before_offset\")===after);\n  c(name+\" exact reverse three-span\",fw(after,x.ordered_spans,\"after\",\"before\",\"after_offset\")===before);\n }\n const donor=scan(body(\"references/TenNextPrivateDonor.lean\"));\n for(const name of [\"Cell\",\"actual_ng_cell\",\"actual_back\",\"actual_growing_eq\"]){\n  const d=rd.find(d=>d.name===name),o=donor.find(d=>d.name===name);\n  c(\"unchanged private donor \"+name,d&&o&&d.declaration===o.declaration);\n }\n c(\"original failed assembler preserved\",inv.observer_history?.candidate_changed===false);\n return {schema:\"P196_Q310_EIGHT_INDEPENDENT_TEXT_REVIEW_V1\",status:\"DATA_COMPARISONS_ONLY_MATHEMATICAL_FINDINGS_SEPARATE\",\n  total:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,checks,\n  boundary:\"No Lean parser, elaborator, kernel, axiom execution, enumeration, native or provider action.\",\n  source_scope:{raw:H.ident(raw),actual:H.ident(actual),full_audit:H.ident(full)},\n  extracted:{new_public:pub.map(({name,kind,header,binders,args,arity,type})=>({name,kind,header,binders,args,arity,type})),example_count:examples.length,argument_count:arity,full_body_count:bodies}};\n};",
+  "initial_result": {
+    "schema": "P196_Q310_EIGHT_INDEPENDENT_TEXT_REVIEW_V1",
+    "status": "DATA_COMPARISONS_ONLY_MATHEMATICAL_FINDINGS_SEPARATE",
+    "total": 229,
+    "passed": 219,
+    "failed": 10,
+    "checks": [
+      {
+        "name": "member identity sources/P196/Direct196Nongrowth/TwoEntryTenEightFirstExitCore.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity sources/P196/Direct196Nongrowth/TwoEntryActualTenEightFirstExit.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity audits/RAW_FULL.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity audits/ACTUAL_FULL.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity audits/NEW_PUBLIC.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity audits/ADDITIONAL_IMPORTED.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity audits/FULL_AUDIT.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity FULL_API.json",
+        "pass": true
+      },
+      {
+        "name": "member identity EXACT_SOURCE_DELTA.json",
+        "pass": true
+      },
+      {
+        "name": "member identity MATHEMATICAL_ARGUMENT.md",
+        "pass": true
+      },
+      {
+        "name": "member identity PREMISES.json",
+        "pass": true
+      },
+      {
+        "name": "member identity SignatureScanner.js",
+        "pass": true
+      },
+      {
+        "name": "member identity AuditRenderer.js",
+        "pass": true
+      },
+      {
+        "name": "member identity CHECKER.js",
+        "pass": true
+      },
+      {
+        "name": "member identity HashHelper.js",
+        "pass": true
+      },
+      {
+        "name": "member identity SOURCE_HISTORY.json",
+        "pass": true
+      },
+      {
+        "name": "member identity references/ParentActualBoundary.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity references/Parent_FULL_AUDIT.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity references/OriginalMetadataAddendum.json",
+        "pass": true
+      },
+      {
+        "name": "member identity references/TenNextPrivateDonor.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity references/UniformNineCore.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity references/CoupledNineCore.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity references/GrowingNineCore.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity history/RestrictionOnlyCore.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity history/RestrictionOnlyActual.lean",
+        "pass": true
+      },
+      {
+        "name": "member identity CHECK_RESULT.json",
+        "pass": true
+      },
+      {
+        "name": "member identity AUTHOR_REPORT.json",
+        "pass": true
+      },
+      {
+        "name": "raw public count",
+        "pass": true
+      },
+      {
+        "name": "raw private count",
+        "pass": true
+      },
+      {
+        "name": "actual public count",
+        "pass": true
+      },
+      {
+        "name": "new public arguments",
+        "pass": true
+      },
+      {
+        "name": "EightEntryPorts exact header",
+        "pass": true
+      },
+      {
+        "name": "EightEntryPorts exact full body",
+        "pass": true
+      },
+      {
+        "name": "EightEntryPorts exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "EightEntryPorts complete result type",
+        "pass": true
+      },
+      {
+        "name": "EightEntryPorts owner identity",
+        "pass": true
+      },
+      {
+        "name": "EightEntryPorts full literal audit expression",
+        "pass": true
+      },
+      {
+        "name": "EightEntryPorts unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "EightEntryPorts no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "EightEntrySystem exact header",
+        "pass": true
+      },
+      {
+        "name": "EightEntrySystem exact full body",
+        "pass": true
+      },
+      {
+        "name": "EightEntrySystem exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "EightEntrySystem complete result type",
+        "pass": true
+      },
+      {
+        "name": "EightEntrySystem owner identity",
+        "pass": true
+      },
+      {
+        "name": "EightEntrySystem full literal audit expression",
+        "pass": true
+      },
+      {
+        "name": "EightEntrySystem unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "EightEntrySystem no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "EightFifthCases exact header",
+        "pass": true
+      },
+      {
+        "name": "EightFifthCases exact full body",
+        "pass": true
+      },
+      {
+        "name": "EightFifthCases exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "EightFifthCases complete result type",
+        "pass": true
+      },
+      {
+        "name": "EightFifthCases owner identity",
+        "pass": true
+      },
+      {
+        "name": "EightFifthCases full literal audit expression",
+        "pass": true
+      },
+      {
+        "name": "EightFifthCases unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "EightFifthCases no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "EightFirstExitData exact header",
+        "pass": true
+      },
+      {
+        "name": "EightFirstExitData exact full body",
+        "pass": true
+      },
+      {
+        "name": "EightFirstExitData exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "EightFirstExitData complete result type",
+        "pass": true
+      },
+      {
+        "name": "EightFirstExitData owner identity",
+        "pass": true
+      },
+      {
+        "name": "EightFirstExitData full literal audit expression",
+        "pass": true
+      },
+      {
+        "name": "EightFirstExitData unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "EightFirstExitData no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_not_fifteen exact header",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_not_fifteen exact full body",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_not_fifteen exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_not_fifteen complete result type",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_not_fifteen owner identity",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_not_fifteen full literal audit expression",
+        "pass": false
+      },
+      {
+        "name": "eight_entry_not_fifteen unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_not_fifteen no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_fifth_cases exact header",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_fifth_cases exact full body",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_fifth_cases exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_fifth_cases complete result type",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_fifth_cases owner identity",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_fifth_cases full literal audit expression",
+        "pass": false
+      },
+      {
+        "name": "eight_entry_fifth_cases unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_fifth_cases no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_existing_exit exact header",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_existing_exit exact full body",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_existing_exit exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_existing_exit complete result type",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_existing_exit owner identity",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_existing_exit full literal audit expression",
+        "pass": false
+      },
+      {
+        "name": "eight_entry_existing_exit unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_existing_exit no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_first_exit_data exact header",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_first_exit_data exact full body",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_first_exit_data exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_first_exit_data complete result type",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_first_exit_data owner identity",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_first_exit_data full literal audit expression",
+        "pass": false
+      },
+      {
+        "name": "eight_entry_first_exit_data unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "eight_entry_first_exit_data no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "TenEightPhaseAt exact header",
+        "pass": true
+      },
+      {
+        "name": "TenEightPhaseAt exact full body",
+        "pass": true
+      },
+      {
+        "name": "TenEightPhaseAt exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "TenEightPhaseAt complete result type",
+        "pass": true
+      },
+      {
+        "name": "TenEightPhaseAt owner identity",
+        "pass": true
+      },
+      {
+        "name": "TenEightPhaseAt full literal audit expression",
+        "pass": true
+      },
+      {
+        "name": "TenEightPhaseAt unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "TenEightPhaseAt no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "ActualTenEightHistory exact header",
+        "pass": true
+      },
+      {
+        "name": "ActualTenEightHistory exact full body",
+        "pass": true
+      },
+      {
+        "name": "ActualTenEightHistory exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "ActualTenEightHistory complete result type",
+        "pass": true
+      },
+      {
+        "name": "ActualTenEightHistory owner identity",
+        "pass": true
+      },
+      {
+        "name": "ActualTenEightHistory full literal audit expression",
+        "pass": true
+      },
+      {
+        "name": "ActualTenEightHistory unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "ActualTenEightHistory no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "enrich_same_ten_eight exact header",
+        "pass": true
+      },
+      {
+        "name": "enrich_same_ten_eight exact full body",
+        "pass": true
+      },
+      {
+        "name": "enrich_same_ten_eight exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "enrich_same_ten_eight complete result type",
+        "pass": true
+      },
+      {
+        "name": "enrich_same_ten_eight owner identity",
+        "pass": true
+      },
+      {
+        "name": "enrich_same_ten_eight full literal audit expression",
+        "pass": false
+      },
+      {
+        "name": "enrich_same_ten_eight unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "enrich_same_ten_eight no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "retain_same_ten_eight exact header",
+        "pass": true
+      },
+      {
+        "name": "retain_same_ten_eight exact full body",
+        "pass": true
+      },
+      {
+        "name": "retain_same_ten_eight exact ordered binders",
+        "pass": true
+      },
+      {
+        "name": "retain_same_ten_eight complete result type",
+        "pass": true
+      },
+      {
+        "name": "retain_same_ten_eight owner identity",
+        "pass": true
+      },
+      {
+        "name": "retain_same_ten_eight full literal audit expression",
+        "pass": false
+      },
+      {
+        "name": "retain_same_ten_eight unique axiom query",
+        "pass": true
+      },
+      {
+        "name": "retain_same_ten_eight no result-let boundary ambiguity",
+        "pass": true
+      },
+      {
+        "name": "CoupledLowExit exact imported source",
+        "pass": true
+      },
+      {
+        "name": "CoupledLowExit exact imported header",
+        "pass": true
+      },
+      {
+        "name": "CoupledLowExit exact imported body",
+        "pass": true
+      },
+      {
+        "name": "CoupledLowExit exact imported ordered inputs",
+        "pass": true
+      },
+      {
+        "name": "CoupledLowExit full imported audit",
+        "pass": true
+      },
+      {
+        "name": "low_exit_coupled exact imported source",
+        "pass": true
+      },
+      {
+        "name": "low_exit_coupled exact imported header",
+        "pass": true
+      },
+      {
+        "name": "low_exit_coupled exact imported body",
+        "pass": true
+      },
+      {
+        "name": "low_exit_coupled exact imported ordered inputs",
+        "pass": true
+      },
+      {
+        "name": "low_exit_coupled full imported audit",
+        "pass": false
+      },
+      {
+        "name": "GrowingCoupledLowExit exact imported source",
+        "pass": true
+      },
+      {
+        "name": "GrowingCoupledLowExit exact imported header",
+        "pass": true
+      },
+      {
+        "name": "GrowingCoupledLowExit exact imported body",
+        "pass": true
+      },
+      {
+        "name": "GrowingCoupledLowExit exact imported ordered inputs",
+        "pass": true
+      },
+      {
+        "name": "GrowingCoupledLowExit full imported audit",
+        "pass": true
+      },
+      {
+        "name": "growing_low_exit exact imported source",
+        "pass": true
+      },
+      {
+        "name": "growing_low_exit exact imported header",
+        "pass": true
+      },
+      {
+        "name": "growing_low_exit exact imported body",
+        "pass": true
+      },
+      {
+        "name": "growing_low_exit exact imported ordered inputs",
+        "pass": true
+      },
+      {
+        "name": "growing_low_exit full imported audit",
+        "pass": false
+      },
+      {
+        "name": "private Cell exact header",
+        "pass": true
+      },
+      {
+        "name": "private Cell exact body",
+        "pass": true
+      },
+      {
+        "name": "private actual_ng_cell exact header",
+        "pass": true
+      },
+      {
+        "name": "private actual_ng_cell exact body",
+        "pass": true
+      },
+      {
+        "name": "private actual_back exact header",
+        "pass": true
+      },
+      {
+        "name": "private actual_back exact body",
+        "pass": true
+      },
+      {
+        "name": "private actual_growing_eq exact header",
+        "pass": true
+      },
+      {
+        "name": "private actual_growing_eq exact body",
+        "pass": true
+      },
+      {
+        "name": "private GCell exact header",
+        "pass": true
+      },
+      {
+        "name": "private GCell exact body",
+        "pass": true
+      },
+      {
+        "name": "private actual_growing_cell exact header",
+        "pass": true
+      },
+      {
+        "name": "private actual_growing_cell exact body",
+        "pass": true
+      },
+      {
+        "name": "private hp_small_high exact header",
+        "pass": true
+      },
+      {
+        "name": "private hp_small_high exact body",
+        "pass": true
+      },
+      {
+        "name": "private growth_after_one exact header",
+        "pass": true
+      },
+      {
+        "name": "private growth_after_one exact body",
+        "pass": true
+      },
+      {
+        "name": "private cell_eight_low exact header",
+        "pass": true
+      },
+      {
+        "name": "private cell_eight_low exact body",
+        "pass": true
+      },
+      {
+        "name": "private cell_seventeen_low exact header",
+        "pass": true
+      },
+      {
+        "name": "private cell_seventeen_low exact body",
+        "pass": true
+      },
+      {
+        "name": "private cell_three_low exact header",
+        "pass": true
+      },
+      {
+        "name": "private cell_three_low exact body",
+        "pass": true
+      },
+      {
+        "name": "private cell_one_reflected exact header",
+        "pass": true
+      },
+      {
+        "name": "private cell_one_reflected exact body",
+        "pass": true
+      },
+      {
+        "name": "private cell_three_reflected exact header",
+        "pass": true
+      },
+      {
+        "name": "private cell_three_reflected exact body",
+        "pass": true
+      },
+      {
+        "name": "private flat_double_inlet_upper exact header",
+        "pass": true
+      },
+      {
+        "name": "private flat_double_inlet_upper exact body",
+        "pass": true
+      },
+      {
+        "name": "private growing_ten_next_upper exact header",
+        "pass": true
+      },
+      {
+        "name": "private growing_ten_next_upper exact body",
+        "pass": true
+      },
+      {
+        "name": "private initial_hp_ports exact header",
+        "pass": true
+      },
+      {
+        "name": "private initial_hp_ports exact body",
+        "pass": true
+      },
+      {
+        "name": "private growing_relative_lower exact header",
+        "pass": true
+      },
+      {
+        "name": "private growing_relative_lower exact body",
+        "pass": true
+      },
+      {
+        "name": "private sixteen_fifth exact header",
+        "pass": true
+      },
+      {
+        "name": "private sixteen_fifth exact body",
+        "pass": true
+      },
+      {
+        "name": "private eighteen_fifth exact header",
+        "pass": true
+      },
+      {
+        "name": "private eighteen_fifth exact body",
+        "pass": true
+      },
+      {
+        "name": "private seventeen_fifth exact header",
+        "pass": true
+      },
+      {
+        "name": "private seventeen_fifth exact body",
+        "pass": true
+      },
+      {
+        "name": "private growth_after_ten_cell exact header",
+        "pass": true
+      },
+      {
+        "name": "private growth_after_ten_cell exact body",
+        "pass": true
+      },
+      {
+        "name": "private cell_zero_low_impossible exact header",
+        "pass": true
+      },
+      {
+        "name": "private cell_zero_low_impossible exact body",
+        "pass": true
+      },
+      {
+        "name": "whole inherited audit body literal",
+        "pass": true
+      },
+      {
+        "name": "all parent imports retained",
+        "pass": true
+      },
+      {
+        "name": "full import uniqueness",
+        "pass": true
+      },
+      {
+        "name": "new source modules imported",
+        "pass": true
+      },
+      {
+        "name": "188 exact query sequence",
+        "pass": true
+      },
+      {
+        "name": "188 unique queries",
+        "pass": true
+      },
+      {
+        "name": "188 complete imported assertions",
+        "pass": true
+      },
+      {
+        "name": "1422 explicit ordered inputs",
+        "pass": true,
+        "detail": 1422
+      },
+      {
+        "name": "103 full definition assertions",
+        "pass": false,
+        "detail": 97
+      },
+      {
+        "name": "85 named theorem applications",
+        "pass": false,
+        "detail": 91
+      },
+      {
+        "name": "original nine binders exactly retained",
+        "pass": true
+      },
+      {
+        "name": "original nine input names/order",
+        "pass": true
+      },
+      {
+        "name": "parent called exactly once",
+        "pass": true
+      },
+      {
+        "name": "TenEightPhaseAt complete old result first",
+        "pass": true
+      },
+      {
+        "name": "TenEightPhaseAt complete old expanded body retained",
+        "pass": true
+      },
+      {
+        "name": "ActualTenEightHistory complete old result first",
+        "pass": true
+      },
+      {
+        "name": "ActualTenEightHistory complete old expanded body retained",
+        "pass": true
+      },
+      {
+        "name": "same supplied Output349Digits",
+        "pass": true
+      },
+      {
+        "name": "no extra original width/prefix caller premise",
+        "pass": true
+      },
+      {
+        "name": "actual center room extraction",
+        "pass": true
+      },
+      {
+        "name": "same canonical witnesses a/r/u/v",
+        "pass": true
+      },
+      {
+        "name": "same complete incoming maps",
+        "pass": true
+      },
+      {
+        "name": "explicit wordPrefix owner open",
+        "pass": true
+      },
+      {
+        "name": "whole source has no proof escape",
+        "pass": true
+      },
+      {
+        "name": "no resource suppression",
+        "pass": true
+      },
+      {
+        "name": "raw inverse original source",
+        "pass": true
+      },
+      {
+        "name": "raw inverse selected source",
+        "pass": true
+      },
+      {
+        "name": "raw exact forward three-span",
+        "pass": true
+      },
+      {
+        "name": "raw exact reverse three-span",
+        "pass": true
+      },
+      {
+        "name": "actual inverse original source",
+        "pass": true
+      },
+      {
+        "name": "actual inverse selected source",
+        "pass": true
+      },
+      {
+        "name": "actual exact forward three-span",
+        "pass": true
+      },
+      {
+        "name": "actual exact reverse three-span",
+        "pass": true
+      },
+      {
+        "name": "unchanged private donor Cell",
+        "pass": true
+      },
+      {
+        "name": "unchanged private donor actual_ng_cell",
+        "pass": true
+      },
+      {
+        "name": "unchanged private donor actual_back",
+        "pass": true
+      },
+      {
+        "name": "unchanged private donor actual_growing_eq",
+        "pass": true
+      },
+      {
+        "name": "original failed assembler preserved",
+        "pass": true
+      }
+    ],
+    "boundary": "No Lean parser, elaborator, kernel, axiom execution, enumeration, native or provider action.",
+    "source_scope": {
+      "raw": {
+        "bytes": 36607,
+        "sha256": "f37917c6fa94d045cc487d323c84a6b4698da0a9de653fc19bdf34b2e3dd021d",
+        "git_blob": "894745331b29aec0d917f9c56176100df143416e"
+      },
+      "actual": {
+        "bytes": 17043,
+        "sha256": "789d1dbe75216267a79f8a9dd12e7216f7c1d1531e6b72c67ae8508a408cfbed",
+        "git_blob": "eff3e3f43ba24e5fd09dd0ae9686ba2a92b19ca8"
+      },
+      "full_audit": {
+        "bytes": 178465,
+        "sha256": "53e7dd83fee54c7ae4eb8f2373944377ea97a08032585d5dcab617d3f52fa236",
+        "git_blob": "e750b67102f9e17fa37fcb253788119f1e42de8d"
+      }
+    },
+    "extracted": {
+      "new_public": [
+        {
+          "name": "EightEntryPorts",
+          "kind": "def",
+          "header": "def EightEntryPorts\n    (L W P : Nat) (a r u v q h p g : Nat → Nat) : Prop",
+          "binders": "(L W P : Nat) (a r u v q h p g : Nat → Nat)",
+          "args": [
+            "L",
+            "W",
+            "P",
+            "a",
+            "r",
+            "u",
+            "v",
+            "q",
+            "h",
+            "p",
+            "g"
+          ],
+          "arity": 11,
+          "type": "Prop"
+        },
+        {
+          "name": "EightEntrySystem",
+          "kind": "def",
+          "header": "def EightEntrySystem\n    (L W P : Nat) (a r u v q h p g : Nat → Nat) : Prop",
+          "binders": "(L W P : Nat) (a r u v q h p g : Nat → Nat)",
+          "args": [
+            "L",
+            "W",
+            "P",
+            "a",
+            "r",
+            "u",
+            "v",
+            "q",
+            "h",
+            "p",
+            "g"
+          ],
+          "arity": 11,
+          "type": "Prop"
+        },
+        {
+          "name": "EightFifthCases",
+          "kind": "def",
+          "header": "def EightFifthCases\n    (W P : Nat) (u q h p g : Nat → Nat) : Prop",
+          "binders": "(W P : Nat) (u q h p g : Nat → Nat)",
+          "args": [
+            "W",
+            "P",
+            "u",
+            "q",
+            "h",
+            "p",
+            "g"
+          ],
+          "arity": 7,
+          "type": "Prop"
+        },
+        {
+          "name": "EightFirstExitData",
+          "kind": "def",
+          "header": "def EightFirstExitData\n    (W P : Nat) (u q h p g : Nat → Nat) : Prop",
+          "binders": "(W P : Nat) (u q h p g : Nat → Nat)",
+          "args": [
+            "W",
+            "P",
+            "u",
+            "q",
+            "h",
+            "p",
+            "g"
+          ],
+          "arity": 7,
+          "type": "Prop"
+        },
+        {
+          "name": "eight_entry_not_fifteen",
+          "kind": "theorem",
+          "header": "theorem eight_entry_not_fifteen\n    (L W P : Nat) (a r u v q h p g : Nat → Nat)\n    (system : EightEntrySystem L W P a r u v q h p g) :\n    u 5 ≠ 15",
+          "binders": "(L W P : Nat) (a r u v q h p g : Nat → Nat)\n    (system : EightEntrySystem L W P a r u v q h p g)",
+          "args": [
+            "L",
+            "W",
+            "P",
+            "a",
+            "r",
+            "u",
+            "v",
+            "q",
+            "h",
+            "p",
+            "g",
+            "system"
+          ],
+          "arity": 12,
+          "type": "u 5 ≠ 15"
+        },
+        {
+          "name": "eight_entry_fifth_cases",
+          "kind": "theorem",
+          "header": "theorem eight_entry_fifth_cases\n    (L W P : Nat) (a r u v q h p g : Nat → Nat)\n    (system : EightEntrySystem L W P a r u v q h p g) :\n    u 5 ≠ 15 ∧ 16 ≤ u 5 ∧ EightFifthCases W P u q h p g",
+          "binders": "(L W P : Nat) (a r u v q h p g : Nat → Nat)\n    (system : EightEntrySystem L W P a r u v q h p g)",
+          "args": [
+            "L",
+            "W",
+            "P",
+            "a",
+            "r",
+            "u",
+            "v",
+            "q",
+            "h",
+            "p",
+            "g",
+            "system"
+          ],
+          "arity": 12,
+          "type": "u 5 ≠ 15 ∧ 16 ≤ u 5 ∧ EightFifthCases W P u q h p g"
+        },
+        {
+          "name": "eight_entry_existing_exit",
+          "kind": "theorem",
+          "header": "theorem eight_entry_existing_exit\n    (L W P : Nat) (a r u v q h p g : Nat → Nat)\n    (system : EightEntrySystem L W P a r u v q h p g)\n    (k : Nat) (positive : 1 ≤ k)\n    (exited : GrowingCoupledLowExit W P q h p g (3 + k))\n    (before : ∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) :\n    (k = 2 ∧ (u 5 = 16 ∨ u 5 = 18)) ∨ (4 ≤ k ∧ u 5 = 17)",
+          "binders": "(L W P : Nat) (a r u v q h p g : Nat → Nat)\n    (system : EightEntrySystem L W P a r u v q h p g)\n    (k : Nat) (positive : 1 ≤ k)\n    (exited : GrowingCoupledLowExit W P q h p g (3 + k))\n    (before : ∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n))",
+          "args": [
+            "L",
+            "W",
+            "P",
+            "a",
+            "r",
+            "u",
+            "v",
+            "q",
+            "h",
+            "p",
+            "g",
+            "system",
+            "k",
+            "positive",
+            "exited",
+            "before"
+          ],
+          "arity": 16,
+          "type": "(k = 2 ∧ (u 5 = 16 ∨ u 5 = 18)) ∨ (4 ≤ k ∧ u 5 = 17)"
+        },
+        {
+          "name": "eight_entry_first_exit_data",
+          "kind": "theorem",
+          "header": "theorem eight_entry_first_exit_data\n    (L W P : Nat) (a r u v q h p g : Nat → Nat)\n    (system : EightEntrySystem L W P a r u v q h p g) :\n    EightFirstExitData W P u q h p g",
+          "binders": "(L W P : Nat) (a r u v q h p g : Nat → Nat)\n    (system : EightEntrySystem L W P a r u v q h p g)",
+          "args": [
+            "L",
+            "W",
+            "P",
+            "a",
+            "r",
+            "u",
+            "v",
+            "q",
+            "h",
+            "p",
+            "g",
+            "system"
+          ],
+          "arity": 12,
+          "type": "EightFirstExitData W P u q h p g"
+        },
+        {
+          "name": "TenEightPhaseAt",
+          "kind": "def",
+          "header": "def TenEightPhaseAt (t W P : Nat) (w d p g : Nat → Nat) : Prop",
+          "binders": "(t W P : Nat) (w d p g : Nat → Nat)",
+          "args": [
+            "t",
+            "W",
+            "P",
+            "w",
+            "d",
+            "p",
+            "g"
+          ],
+          "arity": 7,
+          "type": "Prop"
+        },
+        {
+          "name": "ActualTenEightHistory",
+          "kind": "def",
+          "header": "def ActualTenEightHistory (t P : Nat) (d p g : Nat → Nat) : Prop",
+          "binders": "(t P : Nat) (d p g : Nat → Nat)",
+          "args": [
+            "t",
+            "P",
+            "d",
+            "p",
+            "g"
+          ],
+          "arity": 5,
+          "type": "Prop"
+        },
+        {
+          "name": "enrich_same_ten_eight",
+          "kind": "theorem",
+          "header": "theorem enrich_same_ten_eight\n    (t W P : Nat) (w d p g : Nat → Nat)\n    (ctx : SameGrowingCoupledContext W P (columnSum w W) (columnSum d P) p g)\n    (digits : Output349Digits d P)\n    (history : TenBoundaryPhaseAt t W P w d p g) :\n    TenEightPhaseAt t W P w d p g",
+          "binders": "(t W P : Nat) (w d p g : Nat → Nat)\n    (ctx : SameGrowingCoupledContext W P (columnSum w W) (columnSum d P) p g)\n    (digits : Output349Digits d P)\n    (history : TenBoundaryPhaseAt t W P w d p g)",
+          "args": [
+            "t",
+            "W",
+            "P",
+            "w",
+            "d",
+            "p",
+            "g",
+            "ctx",
+            "digits",
+            "history"
+          ],
+          "arity": 10,
+          "type": "TenEightPhaseAt t W P w d p g"
+        },
+        {
+          "name": "retain_same_ten_eight",
+          "kind": "theorem",
+          "header": "theorem retain_same_ten_eight\n    (t P : Nat) (d p g : Nat → Nat)\n    (ht : 110 ≤ t)\n    (old : ActualGrowingCoupledPredecessor t P d p g)\n    (fourth : Next349FourthData P P (columnSum d P) p g)\n    (start : NineBandAt P g 3) :\n    ActualTenEightHistory t P d p g",
+          "binders": "(t P : Nat) (d p g : Nat → Nat)\n    (ht : 110 ≤ t)\n    (old : ActualGrowingCoupledPredecessor t P d p g)\n    (fourth : Next349FourthData P P (columnSum d P) p g)\n    (start : NineBandAt P g 3)",
+          "args": [
+            "t",
+            "P",
+            "d",
+            "p",
+            "g",
+            "ht",
+            "old",
+            "fourth",
+            "start"
+          ],
+          "arity": 9,
+          "type": "ActualTenEightHistory t P d p g"
+        }
+      ],
+      "example_count": 188,
+      "argument_count": 1422,
+      "full_body_count": 97
+    }
+  },
+  "candidate_changed": false,
+  "corrections": [
+    {
+      "before": "return \"example\"+(d.binders?\" \"+d.binders:\"\")+\" :\\n    \"+\n   (d.kind===\"def\"?call+\" ↔\\n    (\"+d.body+\") := by\\n  exact Iff.rfl\":d.type+\" := by\\n  exact \"+call)+\n   \"\\n\\n#print axioms \"+d.qualified;",
+      "after": "return (d.kind===\"def\" ? \"example\"+(d.binders?\" \"+d.binders:\"\")+\" :\\n    \"+call+\" ↔\\n    (\"+d.body+\") := by\\n  exact Iff.rfl\" : d.header.replace(/^theorem\\s+[A-Za-z_][A-Za-z_0-9\\x27]*/, \"example\")+\" := by\\n  exact \"+call) + \"\\n\\n#print axioms \"+d.qualified;"
+    },
+    {
+      "before": "const print=chunk.search(/^#print axioms/m),statement=print<0?chunk:chunk.slice(0,print);\n  if(/exact (?:Iff\\.rfl|rfl)\\s*$/.test(statement))bodies++;else calls++;",
+      "after": "const print=chunk.search(/^(?:#print axioms|open |set_option )/m),statement=print<0?chunk:chunk.slice(0,print);\n  const z=mask(statement),assignment=z.lastIndexOf(\":= by\"),proof=assignment<0?\"\":z.slice(assignment+5).trim();\n  if(proof===\"exact Iff.rfl\"||proof===\"exact rfl\"||!proof.startsWith(\"exact \"))bodies++;else calls++;"
+    }
+  ],
+  "explanation": "Reviewer-only audit rendering preserved the literal theorem-header newline rather than synthesizing one-line binders. Body classification was extended to the six inherited recursive/structure full-body assertions and bounded before subsequent open/set_option commands. The candidate source/audit bytes were unchanged; all ten initial mismatches were observer errors. Mathematical defects are separate."
+}

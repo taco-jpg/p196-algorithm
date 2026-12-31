@@ -1,0 +1,248 @@
+import P196.Direct196Nongrowth.TwoEntryUniformNineBandCore
+
+/-! SOURCE_ONLY_UNCOMPILED. Uniform SAME h/p carry transport. -/
+namespace Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def SameCoupledContext (P : Nat) (h p g : Nat → Nat) : Prop :=
+  Admissible P h ∧ Admissible P p ∧ Admissible P g ∧
+  carry h P = 0 ∧ carry p P = 0 ∧ carry g P = 1 ∧
+  (∀ i, i < P → nextColumns h P i = p i) ∧
+  (∀ i, i < P → nextColumns p P i = g i) ∧
+  Direct196History100.SourceGuard g P
+
+def CoupledPortTransition (P : Nat) (h p g : Nat → Nat) (i : Nat) : Prop :=
+  carry h i ≤ 1 ∧ carry h (P - 1 - i) ≤ 1 ∧
+  carry p i ≤ 1 ∧ carry p (P - 1 - i) ≤ 1 ∧
+  carry h (i + 1) = (h i + carry h i) / 10 ∧
+  carry h (P - i) = (h i + carry h (P - 1 - i)) / 10 ∧
+  carry p (i + 1) = (p i + carry p i) / 10 ∧
+  carry p (P - i) = (p i + carry p (P - 1 - i)) / 10 ∧
+  p i + 10 * (carry h (i + 1) + carry h (P - i)) =
+    2 * h i + carry h i + carry h (P - 1 - i) ∧
+  g i + 10 * (carry p (i + 1) + carry p (P - i)) =
+    2 * p i + carry p i + carry p (P - 1 - i)
+
+def CoupledNineAt (P : Nat) (h p g : Nat → Nat) (i : Nat) : Prop :=
+  NineBandAt P g i ∧ CoupledPortTransition P h p g i ∧
+  carry p i + carry p (P - 1 - i) = 1 ∧
+  (p i = 4 ∨ p i = 9 ∨ p i = 14) ∧
+  p i = 4 + 5 * (carry p (i + 1) + carry p (P - i)) ∧
+  9 + 20 * (carry h (i + 1) + carry h (P - i)) +
+      10 * (carry p (i + 1) + carry p (P - i)) =
+    4 * h i + 2 * (carry h i + carry h (P - 1 - i)) + 1
+
+def CoupledLowExit (P : Nat) (h p g : Nat → Nat) (j : Nat) : Prop :=
+  NineLowExit P g j ∧ CoupledPortTransition P h p g j ∧
+  carry p (j + 1) = carry p (P - j) ∧
+  (carry h (j + 1) = carry h (P - j) ∨
+    (h j = 9 ∧ p j = 9 ∧ g j = 0 ∧
+      carry h j + carry h (P - 1 - j) = 1 ∧
+      carry p j = 1 ∧ carry p (P - 1 - j) = 1 ∧
+      carry h (j + 1) ≠ carry h (P - j)))
+
+private theorem scalar_nine (x l b : Nat)
+    (hx : x ≤ 18) (hl : l ≤ 1) (hb : b ≤ 1)
+    (eq : 9 + 10 * ((x + l) / 10 + (x + b) / 10) = 2 * x + l + b) :
+    l + b = 1 ∧ (x = 4 ∨ x = 9 ∨ x = 14) := by
+  have regions : x ≤ 8 ∨ x = 9 ∨ 10 ≤ x := by omega
+  rcases regions with low | nine | high
+  · have dl : (x + l) / 10 = 0 := by omega
+    have db : (x + b) / 10 = 0 := by omega
+    rw [dl, db] at eq
+    constructor <;> omega
+  · subst x
+    have dl : (9 + l) / 10 = l := by omega
+    have db : (9 + b) / 10 = b := by omega
+    rw [dl, db] at eq
+    exact ⟨by omega, Or.inr (Or.inl rfl)⟩
+  · have dl : (x + l) / 10 = 1 := by omega
+    have db : (x + b) / 10 = 1 := by omega
+    rw [dl, db] at eq
+    constructor <;> omega
+
+private theorem scalar_gap (x l b y : Nat)
+    (hx : x ≤ 18) (hl : l ≤ 1) (hb : b ≤ 1)
+    (eq : y + 10 * ((x + l) / 10 + (x + b) / 10) = 2 * x + l + b)
+    (gap : (x + l) / 10 ≠ (x + b) / 10) :
+    x = 9 ∧ y = 9 ∧ l + b = 1 := by
+  have hx9 : x = 9 := by
+    by_cases low : x ≤ 8
+    · have same : (x + l) / 10 = (x + b) / 10 := by omega
+      exact False.elim (gap same)
+    · by_cases nine : x = 9
+      · exact nine
+      · have same : (x + l) / 10 = (x + b) / 10 := by omega
+        exact False.elim (gap same)
+  subst x
+  have dl : (9 + l) / 10 = l := by omega
+  have db : (9 + b) / 10 = b := by omega
+  rw [dl, db] at eq gap
+  have ports : l + b = 1 := by omega
+  exact ⟨rfl, by omega, ports⟩
+
+theorem same_port_transition
+    (P : Nat) (h p g : Nat → Nat) (i : Nat)
+    (ctx : SameCoupledContext P h p g) (hi : i < P) :
+    CoupledPortTransition P h p g i := by
+  rcases ctx with ⟨hah, hap, _hag, hhout, hpout, _hgout, hhp, hpg, _guard⟩
+  have ht := folded_carry_transition h P i hi hah.2.2.2.1
+  have pt := folded_carry_transition p P i hi hap.2.2.2.1
+  have he := next_column_no_overflow h P i hi hah.2.2.2.1 hhout
+  have pe := next_column_no_overflow p P i hi hap.2.2.2.1 hpout
+  rw [hhp i hi] at he
+  rw [hpg i hi] at pe
+  exact ⟨carry_bounded h P hah.2.2.1 i (by omega),
+    carry_bounded h P hah.2.2.1 (P - 1 - i) (by omega),
+    carry_bounded p P hap.2.2.1 i (by omega),
+    carry_bounded p P hap.2.2.1 (P - 1 - i) (by omega),
+    ht.1, ht.2, pt.1, pt.2, he, pe⟩
+
+theorem nine_coupled_at
+    (P : Nat) (h p g : Nat → Nat) (i : Nat)
+    (ctx : SameCoupledContext P h p g) (hi : i < P)
+    (band : NineBandAt P g i) :
+    CoupledNineAt P h p g i := by
+  have ports := same_port_transition P h p g i ctx hi
+  have tr := ports
+  rcases tr with ⟨_hl, _hb, pl, pb, _hL, _hB, pL, pB, he, pe⟩
+  have hap := ctx.2.1
+  have p18 := hap.2.2.1 i hi
+  have g9 : g i = 9 := band.1
+  have raw := pe
+  rw [g9, pL, pB] at raw
+  have result := scalar_nine (p i) (carry p i) (carry p (P - 1 - i)) p18 pl pb raw
+  have psum : carry p i + carry p (P - 1 - i) = 1 := result.1
+  have packed : p i = 4 + 5 * (carry p (i + 1) + carry p (P - i)) := by
+    rw [g9] at pe
+    omega
+  have balance : 9 + 20 * (carry h (i + 1) + carry h (P - i)) +
+      10 * (carry p (i + 1) + carry p (P - i)) =
+      4 * h i + 2 * (carry h i + carry h (P - 1 - i)) + 1 := by
+    rw [g9] at pe
+    omega
+  exact ⟨band, ports, psum, result.2, packed, balance⟩
+
+theorem low_exit_coupled
+    (P : Nat) (h p g : Nat → Nat) (j : Nat)
+    (ctx : SameCoupledContext P h p g) (hj : j < P)
+    (exited : NineLowExit P g j) :
+    CoupledLowExit P h p g j := by
+  have ports := same_port_transition P h p g j ctx hj
+  have tr := ports
+  rcases tr with ⟨hl, hb, pl, pb, hL, hB, pL, pB, he, pe⟩
+  have hah := ctx.1
+  have hap := ctx.2.1
+  have h18 := hah.2.2.1 j hj
+  have p18 := hap.2.2.1 j hj
+  have glow : g j ≤ 4 := exited.1
+  rw [hL, hB] at he
+  rw [pL, pB] at pe
+  have psame : carry p (j + 1) = carry p (P - j) := by
+    by_cases same : carry p (j + 1) = carry p (P - j)
+    · exact same
+    · have gap : (p j + carry p j) / 10 ≠
+          (p j + carry p (P - 1 - j)) / 10 := by
+        simpa only [pL, pB] using same
+      have bad := scalar_gap (p j) (carry p j) (carry p (P - 1 - j)) (g j)
+        p18 pl pb pe gap
+      have g9 := bad.2.1
+      omega
+  refine ⟨exited, ports, psame, ?_⟩
+  by_cases same : carry h (j + 1) = carry h (P - j)
+  · exact Or.inl same
+  · have gap : (h j + carry h j) / 10 ≠
+        (h j + carry h (P - 1 - j)) / 10 := by
+      simpa only [hL, hB] using same
+    have special := scalar_gap (h j) (carry h j) (carry h (P - 1 - j)) (p j)
+      h18 hl hb he gap
+    have hp9 : p j = 9 := special.2.1
+    rw [hp9] at pe
+    have dl : (9 + carry p j) / 10 = carry p j := by omega
+    have db : (9 + carry p (P - 1 - j)) / 10 = carry p (P - 1 - j) := by omega
+    rw [dl, db] at pe
+    have gp : g j = 0 ∧ carry p j = 1 ∧ carry p (P - 1 - j) = 1 := by omega
+    exact Or.inr ⟨special.1, hp9, gp.1, special.2.2, gp.2.1, gp.2.2, same⟩
+
+/-- At j=i+1 the old reflected h/p cuts are P-j. Thus successive
+transitions share exactly the four true ports, not fresh chosen bits. -/
+theorem coupled_nine_step
+    (P : Nat) (h p g : Nat → Nat) (i : Nat)
+    (ctx : SameCoupledContext P h p g) (hi : i + 1 < P)
+    (band : CoupledNineAt P h p g i) :
+    CoupledNineAt P h p g (i + 1) ∨ CoupledLowExit P h p g (i + 1) := by
+  rcases ctx with ⟨hah, hap, hag, hhout, hpout, hgout, hhp, hpg, guard⟩
+  have ctx : SameCoupledContext P h p g :=
+    ⟨hah, hap, hag, hhout, hpout, hgout, hhp, hpg, guard⟩
+  have step := nine_band_step P g i hag hgout guard hi band.1
+  rcases step with continued | exited
+  · exact Or.inl (nine_coupled_at P h p g (i + 1) ctx hi continued)
+  · exact Or.inr (low_exit_coupled P h p g (i + 1) ctx hi exited)
+
+/-- Reuse the existing finite-run induction and retain the coupled
+transition at every index, including that same first exit. -/
+theorem coupled_finite_run_or_exit
+    (P : Nat) (h p g : Nat → Nat) (s n : Nat)
+    (ctx : SameCoupledContext P h p g) (hbound : s + n < P)
+    (start : NineBandAt P g s) :
+    (∀ k, k ≤ n → CoupledNineAt P h p g (s + k)) ∨
+      ∃ k, 1 ≤ k ∧ k ≤ n ∧ CoupledLowExit P h p g (s + k) ∧
+        ∀ j, j < k → CoupledNineAt P h p g (s + j) := by
+  rcases ctx with ⟨hah, hap, hag, hhout, hpout, hgout, hhp, hpg, guard⟩
+  have ctx : SameCoupledContext P h p g :=
+    ⟨hah, hap, hag, hhout, hpout, hgout, hhp, hpg, guard⟩
+  have run := nine_run_or_first_exit P g s n hag hgout guard hbound start
+  rcases run with continued | exited
+  · refine Or.inl ?_
+    intro k hk
+    exact nine_coupled_at P h p g (s + k) ctx (by omega) (continued k hk)
+  · obtain ⟨k, hk1, hkn, hexit, before⟩ := exited
+    refine Or.inr ⟨k, hk1, hkn, low_exit_coupled P h p g (s + k) ctx (by omega) hexit, ?_⟩
+    intro j hj
+    exact nine_coupled_at P h p g (s + j) ctx (by omega) (before j hj)
+
+theorem coupled_first_low_exit_by_center
+    (P : Nat) (h p g : Nat → Nat) (s : Nat)
+    (ctx : SameCoupledContext P h p g) (hleft : s ≤ (P - 1) / 2)
+    (start : NineBandAt P g s) :
+    ∃ k, 1 ≤ k ∧ s + k ≤ (P - 1) / 2 ∧ CoupledLowExit P h p g (s + k) ∧
+      ∀ j, j < k → CoupledNineAt P h p g (s + j) := by
+  rcases ctx with ⟨hah, hap, hag, hhout, hpout, hgout, hhp, hpg, guard⟩
+  have ctx : SameCoupledContext P h p g :=
+    ⟨hah, hap, hag, hhout, hpout, hgout, hhp, hpg, guard⟩
+  obtain ⟨k, hk1, hkm, hexit, before⟩ :=
+    first_low_exit_by_center P g s hag hgout guard hleft start
+  have hP : 0 < P := hag.1
+  have middle : (P - 1) / 2 < P := by omega
+  refine ⟨k, hk1, hkm, low_exit_coupled P h p g (s + k) ctx (by omega) hexit, ?_⟩
+  intro j hj
+  exact nine_coupled_at P h p g (s + j) ctx (by omega) (before j hj)
+
+theorem positive_exit_synchronizes
+    (P : Nat) (h p g : Nat → Nat) (j : Nat)
+    (ctx : SameCoupledContext P h p g) (hj : j < P)
+    (exited : NineLowExit P g j) (positive : 0 < g j) :
+    carry h (j + 1) = carry h (P - j) ∧
+      carry p (j + 1) = carry p (P - j) := by
+  have full := low_exit_coupled P h p g j ctx hj exited
+  rcases full with ⟨_exit, _ports, psame, same | special⟩
+  · exact ⟨same, psame⟩
+  · have zero := special.2.2.1
+    omega
+
+#print axioms SameCoupledContext
+#print axioms CoupledPortTransition
+#print axioms CoupledNineAt
+#print axioms CoupledLowExit
+#print axioms same_port_transition
+#print axioms nine_coupled_at
+#print axioms low_exit_coupled
+#print axioms coupled_nine_step
+#print axioms coupled_finite_run_or_exit
+#print axioms coupled_first_low_exit_by_center
+#print axioms positive_exit_synchronizes
+
+end Direct196Nongrowth.TwoEntryCoupledNineBandCore
