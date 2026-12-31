@@ -1,0 +1,1179 @@
+{
+  "schema": "P196_RUNPAIRING_GUARD25_SINGLETON_REPAIR_COMPLETE_API_V1",
+  "status": "COMPLETE_METADATA_REBASE_FRESH_SOURCE_UNCOMPILED_DISTINCT_RUNTIME_PEER_PENDING",
+  "subject": {
+    "module": "P196.CarrySwitchRunPairing",
+    "namespace": "N152CarrySeparation.CarrySwitchRunPairing",
+    "source": {
+      "git_blob": "55d9ed74423eee0d68e498d0eee491825a8ca190",
+      "bytes": 20931,
+      "sha256": "6220dc94109440292ac134790b06d0ff78de46e454dc18a47c6e9d67570b4e0e"
+    },
+    "driver": {
+      "git_blob": "44659496d9054129fb00f2bd20a21da6160edd6f",
+      "bytes": 3670,
+      "sha256": "24e2b1631cd6911fdd2e93e256b77d4f90bf7e89d0e1a025f703214a33d6f46f"
+    },
+    "driver_module": "P196.CarrySwitchRunPairingImportedPublicTypes",
+    "public_type_count": 10,
+    "source_ordered_audits": [
+      "#print axioms norm_digits_exit",
+      "#print axioms aligned_run",
+      "#print axioms shifted_run_append",
+      "#print axioms pairedScan_runs",
+      "#print axioms physical_pairing",
+      "#print axioms original_complete_run_expansion"
+    ],
+    "expected_ordered_audits": [
+      "N152CarrySeparation.CarrySwitchRunPairing.norm_digits_exit",
+      "N152CarrySeparation.CarrySwitchRunPairing.aligned_run",
+      "N152CarrySeparation.CarrySwitchRunPairing.shifted_run_append",
+      "N152CarrySeparation.CarrySwitchRunPairing.pairedScan_runs",
+      "N152CarrySeparation.CarrySwitchRunPairing.physical_pairing",
+      "N152CarrySeparation.CarrySwitchRunPairing.original_complete_run_expansion"
+    ]
+  },
+  "full_source_utf8": "import P196.CarrySwitchRunNormalize\nimport P196.CarrySwitchPhysicalSeeds\nimport P196.Agent107FoldedTransducer.Agent107TransducerOutput\n\n/-! Complete original paired output of arbitrary positive coefficient runs.\nBoth carry inlets, the overflow delay, the true center, and the actual terminal\nremain literal. No edited word is asserted to occur on the original orbit. -/\nnamespace N152CarrySeparation.CarrySwitchRunPairing\nopen Agent109 PaperThreeRun\nopen N152CarrySeparation\nopen N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.CarrySwitchRunNormalize\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen Agent107.FoldedTransducer\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- The accepted list normalizers have identical digits and exit carry. -/\ntheorem norm_digits_exit (A : List Nat) (e : Nat) :\n    norm A e = (N152CarrySeparation.digits A e, exitCarry A e) := by\n  induction A generalizing e with\n  | nil => rfl\n  | cons a A ih =>\n      simp only [norm, N152CarrySeparation.digits, exitCarry, ih]\n\nprivate theorem digits_run (a m e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    N152CarrySeparation.digits (List.replicate (m+1) a) e =\n      (a+e)%10 :: List.replicate m (blockDigit a e) := by\n  have h := congrArg Prod.fst (norm_run a m e ha he)\n  simpa only [norm_digits_exit] using h\n\nprivate theorem exit_run (a m e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    exitCarry (List.replicate (m+1) a) e = blockCarry a e := by\n  have h := congrArg Prod.snd (norm_run a m e ha he)\n  simpa only [norm_digits_exit] using h\n\nprivate theorem block_carry_bound (a e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    blockCarry a e ≤ 1 := by\n  unfold blockCarry\n  omega\n\nprivate theorem block_carry_stable (a e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    blockCarry a (blockCarry a e) = blockCarry a e := by\n  by_cases hLow : a ≤ 8\n  · have hz : blockCarry a e = 0 := by unfold blockCarry; omega\n    rw [hz]\n    unfold blockCarry\n    omega\n  · by_cases hNine : a = 9\n    · subst a\n      have hi : blockCarry 9 e = e := by unfold blockCarry; omega\n      simpa only [hi]\n    · have ho : blockCarry a e = 1 := by unfold blockCarry; omega\n      rw [ho]\n      unfold blockCarry\n      omega\n\nprivate theorem block_digit_stable (a e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    blockDigit a (blockCarry a e) = blockDigit a e := by\n  unfold blockDigit\n  rw [block_carry_stable a e ha he]\n\n/-- The no-growth output keeps both boundary emissions, including m=0. -/\ntheorem aligned_run (a m l h : Nat) (ha : a ≤ 18)\n    (hl : l ≤ 1) (hh : h ≤ 1) :\n    N152CarrySeparation.NeutralRunInverse.aligned (List.replicate (m+2) a) l h =\n      ((a+l)%10 + blockDigit a h) ::\n        (List.replicate m (blockDigit a l + blockDigit a h) ++\n          [blockDigit a l + (a+h)%10]) := by\n  unfold N152CarrySeparation.NeutralRunInverse.aligned\n  rw [List.reverse_replicate, digits_run a (m+1) l ha hl,\n    digits_run a (m+1) h ha hh, List.reverse_cons,\n    List.reverse_replicate]\n  have hRight : List.replicate (m+1) (blockDigit a h) ++ [(a+h)%10] =\n      blockDigit a h :: (List.replicate m (blockDigit a h) ++ [(a+h)%10]) := by\n    rw [List.replicate_succ, List.cons_append]\n  rw [hRight, List.zipWith_cons_cons, List.replicate_succ',\n    List.zipWith_append (by simp only [List.length_replicate])]\n  simp only [List.zipWith_replicate, Nat.min_self,\n    List.zipWith_cons_cons, List.zipWith_nil_left]\n\n/-- Overflow pairs low digits with a one-position delayed high word. -/\ndef shifted (A : List Nat) (l h delay : Nat) : List Nat :=\n  List.zipWith (·+·) (N152CarrySeparation.digits A l)\n    (delay :: (N152CarrySeparation.digits A.reverse h).reverse)\n\nprivate theorem shifted_cons (a : Nat) (A : List Nat) (l h delay : Nat) :\n    shifted (a::A) l h delay =\n      ((a+l)%10+delay) ::\n        shifted A ((a+l)/10) h ((a+exitCarry A.reverse h)%10) := by\n  simp only [shifted, N152CarrySeparation.digits, List.reverse_cons,\n    digits_append, List.reverse_append, List.reverse_cons,\n    List.reverse_nil, List.nil_append, List.singleton_append,\n    List.zipWith_cons_cons]\n\n/-- The overflow block retains its entering and exiting delay.\nIts arbitrary following word is not discarded. -/\ntheorem shifted_run_append (a m : Nat) (B : List Nat) (l h delay : Nat)\n    (ha : a ≤ 18) (hl : l ≤ 1) (hb : exitCarry B.reverse h ≤ 1) :\n    shifted (List.replicate (m+1) a ++ B) l h delay =\n      ((a+l)%10+delay) ::\n        (List.replicate m\n          (blockDigit a l + blockDigit a (exitCarry B.reverse h)) ++\n          shifted B (blockCarry a l) h\n            ((a+exitCarry B.reverse h)%10)) := by\n  induction m generalizing l delay with\n  | zero =>\n      simp only [List.replicate_succ, List.replicate_zero,\n        List.nil_append, List.cons_append, shifted_cons, blockCarry]\n  | succ m ih =>\n      have hExit :\n          exitCarry (List.replicate (m+1) a ++ B).reverse h =\n            blockCarry a (exitCarry B.reverse h) := by\n        rw [List.reverse_append, List.reverse_replicate, exit_append,\n          exit_run a m (exitCarry B.reverse h) ha hb]\n      have hc : blockCarry a l ≤ 1 := block_carry_bound a l ha hl\n      have hTail := ih (blockCarry a l)\n        (blockDigit a (exitCarry B.reverse h)) hc\n      rw [List.replicate_succ, List.cons_append, shifted_cons, hExit]\n      change ((a+l)%10+delay) ::\n        shifted (List.replicate (m+1) a ++ B)\n          (blockCarry a l) h (blockDigit a (exitCarry B.reverse h)) = _\n      rw [hTail, block_carry_stable a l ha hl,\n        block_digit_stable a l ha hl]\n      simp only [List.replicate_succ, List.cons_append, blockDigit]\n\nprivate theorem expand_bounded (rs : List Run)\n    (h : ∀ r ∈ rs, r.1 ≤ 18) :\n    ∀ a ∈ expand rs, a ≤ 18 := by\n  induction rs with\n  | nil => intro a ha; exact False.elim (List.not_mem_nil ha)\n  | cons r rs ih =>\n      rcases r with ⟨b,n⟩\n      intro a ha\n      change a ∈ List.replicate n b ++ expand rs at ha\n      rcases List.mem_append.mp ha with ha | ha\n      · have he : a = b := List.eq_of_mem_replicate ha\n        rw [he]\n        exact h (b,n) List.mem_cons_self\n      · exact ih (fun r hr => h r (List.mem_cons_of_mem (b,n) hr)) a ha\n\nprivate theorem exit_runs (rs : List Run) (e : Nat)\n    (hp : Positive rs) (h : ∀ r ∈ rs, r.1 ≤ 18) (he : e ≤ 1) :\n    exitCarry (expand rs) e = labelExit (rs.map Prod.fst) e := by\n  have hx := congrArg Prod.snd (norm_runs rs e hp h he)\n  simpa only [norm_digits_exit] using hx\n\nprivate theorem exit_reverse_runs (rs : List Run) (e : Nat)\n    (hp : Positive rs) (h : ∀ r ∈ rs, r.1 ≤ 18) (he : e ≤ 1) :\n    exitCarry (expand rs).reverse e =\n      labelExit (rs.map Prod.fst).reverse e := by\n  have hp' : Positive rs.reverse := by\n    intro r hr\n    exact hp r (List.mem_reverse.mp hr)\n  have h' : ∀ r ∈ rs.reverse, r.1 ≤ 18 := by\n    intro r hr\n    exact h r (List.mem_reverse.mp hr)\n  have hx := exit_runs rs.reverse e hp' h' he\n  simpa only [expand_reverse, List.map_reverse] using hx\n\n/-- All lengths are the literal input lengths.\nA singleton F block has one emission, not overlapping boundary copies. -/\ndef runBlock (a n l b delay growth : Nat) : List Nat :=\n  if n = 0 then []\n  else if growth = 0 then\n    if n = 1 then [(a+l)%10+(a+b)%10]\n    else ((a+l)%10+blockDigit a b) ::\n      (List.replicate (n-2) (blockDigit a l+blockDigit a b) ++\n        [blockDigit a l+(a+b)%10])\n  else ((a+l)%10+delay) ::\n    List.replicate (n-1) (blockDigit a l+blockDigit a b)\n\n/-- The high inlet of each block is derived from the complete remaining\nlabel word. Its actual low exit and reflected final digit enter the tail. -/\ndef runOutput : List Run → Nat → Nat → Nat → Nat → List Nat\n  | [], _, _, _, _ => []\n  | (a,n)::rs, l, h, delay, growth =>\n      let b := labelExit (rs.map Prod.fst).reverse h\n      runBlock a n l b delay growth ++\n        runOutput rs (blockCarry a l) h ((a+b)%10) growth\n\ndef pairedScan (A : List Nat) (l h delay growth : Nat) : List Nat :=\n  if growth = 0 then N152CarrySeparation.NeutralRunInverse.aligned A l h else shifted A l h delay\n\ntheorem pairedScan_runs (rs : List Run) (l h delay growth : Nat)\n    (hp : Positive rs) (hLetters : ∀ r ∈ rs, r.1 ≤ 18)\n    (hl : l ≤ 1) (hh : h ≤ 1) :\n    pairedScan (expand rs) l h delay growth = runOutput rs l h delay growth := by\n  induction rs generalizing l delay with\n  | nil => simp only [expand, pairedScan, N152CarrySeparation.NeutralRunInverse.aligned, shifted,\n      N152CarrySeparation.digits, List.reverse_nil,\n      List.zipWith_nil_left, ite_self, runOutput]\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      have hn : 0 < n := hp (a,n) List.mem_cons_self\n      have ha : a ≤ 18 := hLetters (a,n) List.mem_cons_self\n      have hpTail : Positive rs :=\n        fun r hr => hp r (List.mem_cons_of_mem (a,n) hr)\n      have hTail : ∀ r ∈ rs, r.1 ≤ 18 :=\n        fun r hr => hLetters r (List.mem_cons_of_mem (a,n) hr)\n      let b := exitCarry (expand rs).reverse h\n      have hb : b ≤ 1 := exit_bound (expand rs).reverse h hh\n        (fun x hx => expand_bounded rs hTail x (List.mem_reverse.mp hx))\n      have hbLabels : b = labelExit (rs.map Prod.fst).reverse h :=\n        exit_reverse_runs rs h hpTail hTail hh\n      have hc : blockCarry a l ≤ 1 := block_carry_bound a l ha hl\n      have hNext := ih (blockCarry a l) ((a+b)%10) hpTail hTail hc\n      have hOutput : runOutput ((a,n)::rs) l h delay growth =\n          runBlock a n l b delay growth ++\n            runOutput rs (blockCarry a l) h ((a+b)%10) growth := by\n        simp only [runOutput, ← hbLabels]\n      rw [hOutput]\n      cases n with\n      | zero => omega\n      | succ m =>\n          have hN : m+1 ≠ 0 := by omega\n          by_cases hg : growth = 0\n          · simp only [pairedScan, if_pos hg] at hNext ⊢\n            change N152CarrySeparation.NeutralRunInverse.aligned\n              (List.replicate (m+1) a ++ expand rs) l h = _\n            rw [aligned_append, exit_run a m l ha hl]\n            change N152CarrySeparation.NeutralRunInverse.aligned (List.replicate (m+1) a) l b ++\n              N152CarrySeparation.NeutralRunInverse.aligned (expand rs) (blockCarry a l) h = _\n            rw [hNext]\n            have hBlock : N152CarrySeparation.NeutralRunInverse.aligned (List.replicate (m+1) a) l b =\n                runBlock a (m+1) l b delay growth := by\n              cases m with\n              | zero =>\n                  change N152CarrySeparation.NeutralRunInverse.aligned [a] l b =\n                    runBlock a 1 l b delay growth\n                  have hSingleton :\n                      N152CarrySeparation.NeutralRunInverse.aligned [a] l b =\n                        [(a+l)%10+(a+b)%10] := rfl\n                  simpa only [runBlock, Nat.one_ne_zero, if_false,\n                    if_pos hg, ite_true] using hSingleton\n              | succ m =>\n                  have hN0 : m+2 ≠ 0 := by omega\n                  have hN1 : m+2 ≠ 1 := by omega\n                  simpa only [runBlock, if_neg hN0, if_pos hg, if_neg hN1,\n                    Nat.add_sub_cancel] using aligned_run a m l b ha hl hb\n            rw [hBlock]\n          · simp only [pairedScan, if_neg hg] at hNext ⊢\n            change shifted (List.replicate (m+1) a ++ expand rs) l h delay = _\n            rw [shifted_run_append a m (expand rs) l h delay ha hl hb]\n            change ((a+l)%10+delay) ::\n              (List.replicate m (blockDigit a l+blockDigit a b) ++\n                shifted (expand rs) (blockCarry a l) h ((a+b)%10)) = _\n            rw [hNext]\n            simp only [runBlock, if_neg hN, if_neg hg,\n              Nat.add_sub_cancel, List.cons_append]\n\nprivate theorem digits_get (A : List Nat) (e i : Nat) (hi : i < A.length) :\n    (N152CarrySeparation.digits A e)[i]'(by simpa only [digits_length] using hi) =\n      (A[i] + exitCarry (A.take i) e)%10 := by\n  induction A generalizing e i with\n  | nil => simp only [List.length_nil] at hi; omega\n  | cons a A ih =>\n      cases i with\n      | zero => rfl\n      | succ i =>\n          exact ih ((a+e)/10) i (by simp only [List.length_cons] at hi; omega)\n\nprivate theorem physical_low_digits (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    N152CarrySeparation.digits (halfWord q L) 0 =\n      List.ofFn (fun i : Fin (L/2) => DecimalDigits.output q i.val) := by\n  have hp := physical_carry_tracks q L ha.2.2.2.1\n  apply List.ext_getElem\n  · simp only [digits_length, hp.half_length, List.length_ofFn]\n  · intro i hi hj\n    have hiA : i < (halfWord q L).length := by\n      simpa only [digits_length] using hi\n    have hiM : i < L/2 := by simpa only [List.length_ofFn] using hj\n    rw [digits_get (halfWord q L) 0 i hiA,\n      hp.low_prefix i (by omega)]\n    simp only [halfWord, coefficientWord, List.getElem_ofFn,\n      DecimalDigits.output]\n\nprivate theorem physical_high_digit (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) (i : Nat) (hi : i < L/2) :\n    ((N152CarrySeparation.digits (halfWord q L).reverse\n      (exitCarry (halfWord q L ++ centerWord q L) 0)).reverse)[i]'(\n        by simpa only [List.length_reverse, digits_length, halfWord,\n          coefficientWord, List.length_ofFn] using hi) =\n      (q i + DecimalDigits.carry q (L-1-i))%10 := by\n  let A := halfWord q L\n  let h := exitCarry (A ++ centerWord q L) 0\n  let j := L/2-1-i\n  have hp := physical_carry_tracks q L ha.2.2.2.1\n  have hLength : A.length = L/2 := hp.half_length\n  have hj : j < A.reverse.length := by\n    simp only [List.length_reverse, hLength]\n    dsimp only [j]\n    omega\n  have hiRev : i <\n      (N152CarrySeparation.digits A.reverse h).reverse.length := by\n    simpa only [List.length_reverse, digits_length, hLength] using hi\n  have hReverse :\n      ((N152CarrySeparation.digits A.reverse h).reverse)[i] =\n        (N152CarrySeparation.digits A.reverse h)[j]'(\n          by simpa only [digits_length] using hj) := by\n    simpa only [digits_length, List.length_reverse, hLength, j] using\n      (List.getElem_reverse hiRev)\n  have hLetter : (A.reverse)[j] = q i := by\n    rw [List.getElem_reverse]\n    have hIndex : A.length-1-j = i := by\n      rw [hLength]\n      dsimp only [j]\n      omega\n    simp only [hIndex]\n    simp only [A, halfWord, coefficientWord, List.getElem_ofFn]\n  have hCarry :\n      exitCarry (A.reverse.take j) h = DecimalDigits.carry q (L-1-i) := by\n    have hc := hp.high_prefix (i+1) (by omega)\n    change exitCarry (A.reverse.take (L/2-(i+1))) h =\n      DecimalDigits.carry q (L-(i+1)) at hc\n    have hJ : L/2-(i+1) = j := by dsimp only [j]; omega\n    have hIndex : L-(i+1) = L-1-i := by omega\n    simpa only [hJ, hIndex] using hc\n  change ((N152CarrySeparation.digits A.reverse h).reverse)[i] = _\n  rw [hReverse, digits_get A.reverse h j hj, hLetter, hCarry]\n\nprivate theorem physical_high_digits (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    (N152CarrySeparation.digits (halfWord q L).reverse\n      (exitCarry (halfWord q L ++ centerWord q L) 0)).reverse =\n      List.ofFn (fun i : Fin (L/2) =>\n        (q i.val + DecimalDigits.carry q (L-1-i.val))%10) := by\n  apply List.ext_getElem\n  · simp only [List.length_reverse, digits_length, halfWord,\n      coefficientWord, List.length_ofFn]\n  · intro i hi hj\n    have hiM : i < L/2 := by simpa only [List.length_ofFn] using hj\n    simpa only [List.getElem_ofFn] using physical_high_digit q L ha i hiM\n\n/-- The two list scans equal the original physical emissions before the\nseparate terminal contribution. The high inlet includes the true center. -/\ntheorem physical_pairing (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    pairedScan (halfWord q L) 0\n      (exitCarry (halfWord q L ++ centerWord q L) 0)\n      (DecimalDigits.carry q L) (DecimalDigits.carry q L) =\n      List.ofFn (fun i : Fin (L/2) => FoldedDecimal.nextColumns q L i.val) := by\n  by_cases hg : DecimalDigits.carry q L = 0\n  · rw [pairedScan, if_pos hg, N152CarrySeparation.NeutralRunInverse.aligned,\n      physical_low_digits q L ha, physical_high_digits q L ha]\n    apply List.ext_getElem\n    · simp only [List.length_zipWith, List.length_ofFn, Nat.min_self]\n    · intro i hi hj\n      have hiM : i < L/2 := by simpa only [List.length_ofFn] using hj\n      simp only [List.getElem_zipWith, List.getElem_ofFn, DecimalDigits.output]\n      exact (FoldedDecimal.folded_emission_no_overflow q L i\n        (by omega) ha.2.2.2.1 hg).symm\n  · have hb : DecimalDigits.carry q L ≤ 1 :=\n      DecimalDigits.carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n    have hg1 : DecimalDigits.carry q L = 1 := by omega\n    rw [pairedScan, if_neg hg, shifted,\n      physical_low_digits q L ha, physical_high_digits q L ha]\n    apply List.ext_getElem\n    · simp only [List.length_zipWith, List.length_cons, List.length_ofFn]\n      omega\n    · intro i hi hj\n      have hiM : i < L/2 := by simpa only [List.length_ofFn] using hj\n      simp only [List.getElem_zipWith, List.getElem_ofFn]\n      cases i with\n      | zero =>\n          have he := FoldedDecimal.folded_emission_overflow q L 0\n            (by omega) hg1\n          have hd : DecimalDigits.extended q L L = 1 := by\n            simp only [DecimalDigits.extended, Nat.lt_irrefl, if_false, hg1]\n          simpa only [List.getElem_cons_zero, DecimalDigits.output,\n            Nat.sub_zero, hd, hg1] using he.symm\n      | succ i =>\n          have he := FoldedDecimal.folded_emission_overflow q L (i+1)\n            (by omega) hg1\n          have hd := FoldedDecimal.folded_delay_update q L i\n            (by omega) ha.2.2.2.1\n          rw [hd] at he\n          simpa only [List.getElem_cons_succ, List.getElem_ofFn,\n            DecimalDigits.output] using he.symm\n\nprivate theorem labels_bounded_of_expand (rs : List Run)\n    (hp : Positive rs) (h : ∀ a ∈ expand rs, a ≤ 18) :\n    ∀ r ∈ rs, r.1 ≤ 18 := by\n  induction rs with\n  | nil => intro r hr; exact False.elim (List.not_mem_nil hr)\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      have hn : 0 < n := hp (a,n) List.mem_cons_self\n      have ha : a ≤ 18 := by\n        apply h a\n        change a ∈ List.replicate n a ++ expand rs\n        exact List.mem_append_left _ (List.mem_replicate.mpr ⟨by omega,rfl⟩)\n      have hpTail : Positive rs :=\n        fun r hr => hp r (List.mem_cons_of_mem (a,n) hr)\n      have hTail : ∀ x ∈ expand rs, x ≤ 18 :=\n        fun x hx => h x (List.mem_append_right _ hx)\n      intro r hr\n      rcases List.mem_cons.mp hr with he | hr\n      · subst r\n        exact ha\n      · exact ih hpTail hTail r hr\n\n/-- A complete original one-step word identity for ANY positive run list.\nThe overflow is the actual final carry. The center inlet contains the true\ninput center. The original terminal extra pair and output center are retained. -/\ntheorem original_complete_run_expansion\n    (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q)\n    (rs : List Run) (hp : Positive rs) (hExpand : expand rs = halfWord q L) :\n    foldPrefix (FoldedDecimal.nextWidth q L) (FoldedDecimal.nextColumns q L) =\n      ⟨runOutput rs 0 (exitCarry (halfWord q L ++ centerWord q L) 0)\n          (DecimalDigits.carry q L) (DecimalDigits.carry q L) ++\n        (terminalExtra (actualState L q (L/2)) (inputCenter L q)).toList,\n       terminalCenter (actualState L q (L/2)) (inputCenter L q)⟩ := by\n  let h := exitCarry (halfWord q L ++ centerWord q L) 0\n  let g := DecimalDigits.carry q L\n  have hWord : ∀ x ∈ expand rs, x ≤ 18 := by\n    rw [hExpand]\n    intro x hx\n    change x ∈ List.ofFn (fun i : Fin (L/2) => q i.val) at hx\n    obtain ⟨i,hi⟩ := List.mem_ofFn.mp hx\n    rw [← hi]\n    exact ha.2.2.1 i.val (by have := i.isLt; omega)\n  have hLetters := labels_bounded_of_expand rs hp hWord\n  have hPorts := physical_carry_tracks q L ha.2.2.2.1\n  have hh : h ≤ 1 := by\n    change exitCarry (halfWord q L ++ centerWord q L) 0 ≤ 1\n    rw [hPorts.center_inlet]\n    exact DecimalDigits.carry_bounded q L ha.2.2.1 (L-L/2) (by omega)\n  have hRun : pairedScan (halfWord q L) 0 h g g = runOutput rs 0 h g g := by\n    simpa only [hExpand] using\n      pairedScan_runs rs 0 h g g hp hLetters (by decide) hh\n  have hRows :\n      List.ofFn (fun i : Fin (L/2) =>\n        emit (actualState L q i.val) (q i.val)\n          (actualState L q (i.val+1)).high) =\n        runOutput rs 0 h g g := by\n    calc\n      _ = List.ofFn (fun i : Fin (L/2) =>\n          FoldedDecimal.nextColumns q L i.val) := by\n        congr 1\n        funext i\n        exact actual_emit L q ha i.val i.isLt\n      _ = pairedScan (halfWord q L) 0 h g g :=\n        (physical_pairing q L ha).symm\n      _ = runOutput rs 0 h g g := hRun\n  rw [← actual_output L q ha]\n  unfold pathOutput\n  rw [hRows]\n\n#print axioms norm_digits_exit\n#print axioms aligned_run\n#print axioms shifted_run_append\n#print axioms pairedScan_runs\n#print axioms physical_pairing\n#print axioms original_complete_run_expansion\nend N152CarrySeparation.CarrySwitchRunPairing\n",
+  "full_driver_utf8": "import P196.CarrySwitchRunPairing\n\nset_option autoImplicit false\nset_option Elab.async false\nnoncomputable section\nnamespace N152CarrySeparation.CarrySwitchRunPairing\nopen Agent109 PaperThreeRun\nopen N152CarrySeparation\nopen N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.CarrySwitchRunNormalize\nopen N152CarrySeparation.CarrySwitchPhysicalSeeds\nopen Agent107.FoldedTransducer\n\nexample :\n  (∀ (A : List Nat) (e : Nat),\n   norm A e = (N152CarrySeparation.digits A e, exitCarry A e)) :=\n  @N152CarrySeparation.CarrySwitchRunPairing.norm_digits_exit\n\nexample :\n  (∀ (a m l h : Nat) (ha : a ≤ 18) (hl : l ≤ 1) (hh : h ≤ 1),\n   N152CarrySeparation.NeutralRunInverse.aligned (List.replicate (m+2) a) l h =\n         ((a+l)%10 + blockDigit a h) ::\n           (List.replicate m (blockDigit a l + blockDigit a h) ++\n             [blockDigit a l + (a+h)%10])) :=\n  @N152CarrySeparation.CarrySwitchRunPairing.aligned_run\n\nexample :\n  (∀ (A : List Nat) (l h delay : Nat),\n   List Nat) :=\n  @N152CarrySeparation.CarrySwitchRunPairing.shifted\n\nexample :\n  (∀ (a m : Nat) (B : List Nat) (l h delay : Nat) (ha : a ≤ 18) (hl : l ≤ 1) (hb : exitCarry B.reverse h ≤ 1),\n   shifted (List.replicate (m+1) a ++ B) l h delay =\n         ((a+l)%10+delay) ::\n           (List.replicate m\n             (blockDigit a l + blockDigit a (exitCarry B.reverse h)) ++\n             shifted B (blockCarry a l) h\n               ((a+exitCarry B.reverse h)%10))) :=\n  @N152CarrySeparation.CarrySwitchRunPairing.shifted_run_append\n\nexample :\n  (∀ (a n l b delay growth : Nat),\n   List Nat) :=\n  @N152CarrySeparation.CarrySwitchRunPairing.runBlock\n\nexample :\n  (List Run → Nat → Nat → Nat → Nat → List Nat) :=\n  @N152CarrySeparation.CarrySwitchRunPairing.runOutput\n\nexample :\n  (∀ (A : List Nat) (l h delay growth : Nat),\n   List Nat) :=\n  @N152CarrySeparation.CarrySwitchRunPairing.pairedScan\n\nexample :\n  (∀ (rs : List Run) (l h delay growth : Nat) (hp : Positive rs) (hLetters : ∀ r ∈ rs, r.1 ≤ 18) (hl : l ≤ 1) (hh : h ≤ 1),\n   pairedScan (expand rs) l h delay growth = runOutput rs l h delay growth) :=\n  @N152CarrySeparation.CarrySwitchRunPairing.pairedScan_runs\n\nexample :\n  (∀ (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q),\n   pairedScan (halfWord q L) 0\n         (exitCarry (halfWord q L ++ centerWord q L) 0)\n         (DecimalDigits.carry q L) (DecimalDigits.carry q L) =\n         List.ofFn (fun i : Fin (L/2) => FoldedDecimal.nextColumns q L i.val)) :=\n  @N152CarrySeparation.CarrySwitchRunPairing.physical_pairing\n\nexample :\n  (∀ (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q) (rs : List Run) (hp : Positive rs) (hExpand : expand rs = halfWord q L),\n   foldPrefix (FoldedDecimal.nextWidth q L) (FoldedDecimal.nextColumns q L) =\n         ⟨runOutput rs 0 (exitCarry (halfWord q L ++ centerWord q L) 0)\n             (DecimalDigits.carry q L) (DecimalDigits.carry q L) ++\n           (terminalExtra (actualState L q (L/2)) (inputCenter L q)).toList,\n          terminalCenter (actualState L q (L/2)) (inputCenter L q)⟩) :=\n  @N152CarrySeparation.CarrySwitchRunPairing.original_complete_run_expansion\n\n#print axioms N152CarrySeparation.CarrySwitchRunPairing.norm_digits_exit\n#print axioms N152CarrySeparation.CarrySwitchRunPairing.aligned_run\n#print axioms N152CarrySeparation.CarrySwitchRunPairing.shifted_run_append\n#print axioms N152CarrySeparation.CarrySwitchRunPairing.pairedScan_runs\n#print axioms N152CarrySeparation.CarrySwitchRunPairing.physical_pairing\n#print axioms N152CarrySeparation.CarrySwitchRunPairing.original_complete_run_expansion\n\nend N152CarrySeparation.CarrySwitchRunPairing\nend\n",
+  "complete_declarations": [
+    {
+      "name": "norm_digits_exit",
+      "kind": "theorem",
+      "private": false,
+      "start_utf16": 844,
+      "end_utf16": 1098,
+      "line_start": 21,
+      "line_end": 26,
+      "header": "theorem norm_digits_exit (A : List Nat) (e : Nat) :\n    norm A e = (N152CarrySeparation.digits A e, exitCarry A e)",
+      "header_identity": {
+        "git_blob": "d970921f10b9a8e50446ce3b86e28aac705f8380",
+        "bytes": 114,
+        "sha256": "6036a1c1caace1433237f8a7c6ec0257a913059537032cde122b923c34ce5390"
+      },
+      "exact_text": "theorem norm_digits_exit (A : List Nat) (e : Nat) :\n    norm A e = (N152CarrySeparation.digits A e, exitCarry A e) := by\n  induction A generalizing e with\n  | nil => rfl\n  | cons a A ih =>\n      simp only [norm, N152CarrySeparation.digits, exitCarry, ih]",
+      "identity": {
+        "git_blob": "f12056f70868b05c3ec00a634fba93a04088bacc",
+        "bytes": 254,
+        "sha256": "04bba4992c98de0bab60750cba8a355215d132bce14924e6fabfbe53ff45dc27"
+      },
+      "prior_identity": {
+        "git_blob": "f12056f70868b05c3ec00a634fba93a04088bacc",
+        "bytes": 254,
+        "sha256": "04bba4992c98de0bab60750cba8a355215d132bce14924e6fabfbe53ff45dc27"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "digits_run",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 1100,
+      "end_utf16": 1380,
+      "line_start": 28,
+      "line_end": 32,
+      "header": "private theorem digits_run (a m e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    N152CarrySeparation.digits (List.replicate (m+1) a) e =\n      (a+e)%10 :: List.replicate m (blockDigit a e)",
+      "header_identity": {
+        "git_blob": "d8556470b2bdee731bbe40a71fd7e8e40fdc0acf",
+        "bytes": 185,
+        "sha256": "c1309bcbd8bfdb3465207c017cd29b449e2f7d9f1c4df636373ec1840f2fc95f"
+      },
+      "exact_text": "private theorem digits_run (a m e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    N152CarrySeparation.digits (List.replicate (m+1) a) e =\n      (a+e)%10 :: List.replicate m (blockDigit a e) := by\n  have h := congrArg Prod.fst (norm_run a m e ha he)\n  simpa only [norm_digits_exit] using h",
+      "identity": {
+        "git_blob": "9fe5eedc5ff19e9b0109a11680bb272504fee7da",
+        "bytes": 284,
+        "sha256": "5649867663df7b0129835863384de96b53ac591e36ccda19953d7507fb0625a2"
+      },
+      "prior_identity": {
+        "git_blob": "9fe5eedc5ff19e9b0109a11680bb272504fee7da",
+        "bytes": 284,
+        "sha256": "5649867663df7b0129835863384de96b53ac591e36ccda19953d7507fb0625a2"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "exit_run",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 1382,
+      "end_utf16": 1606,
+      "line_start": 34,
+      "line_end": 37,
+      "header": "private theorem exit_run (a m e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    exitCarry (List.replicate (m+1) a) e = blockCarry a e",
+      "header_identity": {
+        "git_blob": "1b6ed2236f0abe0e0c2d6928e3d0f01e932c8b84",
+        "bytes": 129,
+        "sha256": "0be8078566a54b955ac8ccfeccf21d1500cce5987c11e2215f9d9ee41c7329c3"
+      },
+      "exact_text": "private theorem exit_run (a m e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    exitCarry (List.replicate (m+1) a) e = blockCarry a e := by\n  have h := congrArg Prod.snd (norm_run a m e ha he)\n  simpa only [norm_digits_exit] using h",
+      "identity": {
+        "git_blob": "f6fe9617d20433078d09bb60a9645001d4adf2a9",
+        "bytes": 228,
+        "sha256": "3b18d5f8d89799104f66a5b3bd73e5c889dd54bc322a23a320c5a64d4e7e03e7"
+      },
+      "prior_identity": {
+        "git_blob": "f6fe9617d20433078d09bb60a9645001d4adf2a9",
+        "bytes": 228,
+        "sha256": "3b18d5f8d89799104f66a5b3bd73e5c889dd54bc322a23a320c5a64d4e7e03e7"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "block_carry_bound",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 1608,
+      "end_utf16": 1739,
+      "line_start": 39,
+      "line_end": 42,
+      "header": "private theorem block_carry_bound (a e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    blockCarry a e ≤ 1",
+      "header_identity": {
+        "git_blob": "a6314bbcf99604d309f32a05e85a2247921568b8",
+        "bytes": 103,
+        "sha256": "4010198f0d8e28ad8d384adddf98a0e5a5dfd6157ea45302ad8329818b825baf"
+      },
+      "exact_text": "private theorem block_carry_bound (a e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    blockCarry a e ≤ 1 := by\n  unfold blockCarry\n  omega",
+      "identity": {
+        "git_blob": "d209e1caade3e10a246aab48418afbcf7dec026c",
+        "bytes": 137,
+        "sha256": "5c1632f5987baef8b215faf98f98bd3c30934fdabd2b522733dadeca5b7dca95"
+      },
+      "prior_identity": {
+        "git_blob": "d209e1caade3e10a246aab48418afbcf7dec026c",
+        "bytes": 137,
+        "sha256": "5c1632f5987baef8b215faf98f98bd3c30934fdabd2b522733dadeca5b7dca95"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "block_carry_stable",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 1741,
+      "end_utf16": 2250,
+      "line_start": 44,
+      "line_end": 58,
+      "header": "private theorem block_carry_stable (a e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    blockCarry a (blockCarry a e) = blockCarry a e",
+      "header_identity": {
+        "git_blob": "c74dad700b990dae17d4712e2f6dfb441a7362bc",
+        "bytes": 130,
+        "sha256": "35f8965d202fbc46d48d43eb485cc00989c88c27e0696d4649cad614a3051ded"
+      },
+      "exact_text": "private theorem block_carry_stable (a e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    blockCarry a (blockCarry a e) = blockCarry a e := by\n  by_cases hLow : a ≤ 8\n  · have hz : blockCarry a e = 0 := by unfold blockCarry; omega\n    rw [hz]\n    unfold blockCarry\n    omega\n  · by_cases hNine : a = 9\n    · subst a\n      have hi : blockCarry 9 e = e := by unfold blockCarry; omega\n      simpa only [hi]\n    · have ho : blockCarry a e = 1 := by unfold blockCarry; omega\n      rw [ho]\n      unfold blockCarry\n      omega",
+      "identity": {
+        "git_blob": "a1bcdd38ad054e1dd90c8e5b1dd8fe37fc993959",
+        "bytes": 519,
+        "sha256": "a10d4fc14c193cdd17ba84117ebb9e25eadf062ab126c7a035c95cb0c28c5ea4"
+      },
+      "prior_identity": {
+        "git_blob": "a1bcdd38ad054e1dd90c8e5b1dd8fe37fc993959",
+        "bytes": 519,
+        "sha256": "a10d4fc14c193cdd17ba84117ebb9e25eadf062ab126c7a035c95cb0c28c5ea4"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "block_digit_stable",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 2252,
+      "end_utf16": 2515,
+      "line_start": 60,
+      "line_end": 65,
+      "header": "private theorem block_digit_stable (a e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    blockDigit a (blockCarry a e) = blockDigit a e",
+      "header_identity": {
+        "git_blob": "e9927105e61c4accd638bf2076ff0a7738eaecfd",
+        "bytes": 130,
+        "sha256": "f811ba34296da7ff54033c781f89529d8493bb2e4e7aaabc2d64ac9778b713ae"
+      },
+      "exact_text": "private theorem block_digit_stable (a e : Nat) (ha : a ≤ 18) (he : e ≤ 1) :\n    blockDigit a (blockCarry a e) = blockDigit a e := by\n  unfold blockDigit\n  rw [block_carry_stable a e ha he]\n\n/-- The no-growth output keeps both boundary emissions, including m=0. -/",
+      "identity": {
+        "git_blob": "222b77f0a076e166744425b7e2df04d606a0fbb9",
+        "bytes": 267,
+        "sha256": "a7187e98b2c2e0e1e2e83ca5d48ce48a726c843851fa46fc78563a56ddce3bf3"
+      },
+      "prior_identity": {
+        "git_blob": "222b77f0a076e166744425b7e2df04d606a0fbb9",
+        "bytes": 267,
+        "sha256": "a7187e98b2c2e0e1e2e83ca5d48ce48a726c843851fa46fc78563a56ddce3bf3"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "aligned_run",
+      "kind": "theorem",
+      "private": false,
+      "start_utf16": 2516,
+      "end_utf16": 3511,
+      "line_start": 66,
+      "line_end": 84,
+      "header": "theorem aligned_run (a m l h : Nat) (ha : a ≤ 18)\n    (hl : l ≤ 1) (hh : h ≤ 1) :\n    N152CarrySeparation.NeutralRunInverse.aligned (List.replicate (m+2) a) l h =\n      ((a+l)%10 + blockDigit a h) ::\n        (List.replicate m (blockDigit a l + blockDigit a h) ++\n          [blockDigit a l + (a+h)%10])",
+      "header_identity": {
+        "git_blob": "5ffd239d59fc237eda7090a8a11b3c0d6835ccbb",
+        "bytes": 307,
+        "sha256": "5ed8489ffb105604d6ab31918c4e7079e82bc2bb7d355fde7d9d1b4294728285"
+      },
+      "exact_text": "theorem aligned_run (a m l h : Nat) (ha : a ≤ 18)\n    (hl : l ≤ 1) (hh : h ≤ 1) :\n    N152CarrySeparation.NeutralRunInverse.aligned (List.replicate (m+2) a) l h =\n      ((a+l)%10 + blockDigit a h) ::\n        (List.replicate m (blockDigit a l + blockDigit a h) ++\n          [blockDigit a l + (a+h)%10]) := by\n  unfold N152CarrySeparation.NeutralRunInverse.aligned\n  rw [List.reverse_replicate, digits_run a (m+1) l ha hl,\n    digits_run a (m+1) h ha hh, List.reverse_cons,\n    List.reverse_replicate]\n  have hRight : List.replicate (m+1) (blockDigit a h) ++ [(a+h)%10] =\n      blockDigit a h :: (List.replicate m (blockDigit a h) ++ [(a+h)%10]) := by\n    rw [List.replicate_succ, List.cons_append]\n  rw [hRight, List.zipWith_cons_cons, List.replicate_succ',\n    List.zipWith_append (by simp only [List.length_replicate])]\n  simp only [List.zipWith_replicate, Nat.min_self,\n    List.zipWith_cons_cons, List.zipWith_nil_left]\n\n/-- Overflow pairs low digits with a one-position delayed high word. -/",
+      "identity": {
+        "git_blob": "90ff152500bedeaea34a0a40834866e15e57928b",
+        "bytes": 1001,
+        "sha256": "a5a2c820750fde67a60debef64abe368280c90f91e1a4523a4cbc86c8b836543"
+      },
+      "prior_identity": {
+        "git_blob": "90ff152500bedeaea34a0a40834866e15e57928b",
+        "bytes": 1001,
+        "sha256": "a5a2c820750fde67a60debef64abe368280c90f91e1a4523a4cbc86c8b836543"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "shifted",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 3512,
+      "end_utf16": 3688,
+      "line_start": 85,
+      "line_end": 87,
+      "header": "def shifted (A : List Nat) (l h delay : Nat) : List Nat",
+      "header_identity": {
+        "git_blob": "360ad961fa44dd75b9af9eb3998e898b0b4be084",
+        "bytes": 55,
+        "sha256": "354c01600e962fc1c695d5380548461d349ea1d17f8cb899ab2fec34888d8f6f"
+      },
+      "exact_text": "def shifted (A : List Nat) (l h delay : Nat) : List Nat :=\n  List.zipWith (·+·) (N152CarrySeparation.digits A l)\n    (delay :: (N152CarrySeparation.digits A.reverse h).reverse)",
+      "identity": {
+        "git_blob": "e85fd4854fd0969c0c3a3fef8e0f85ba4c09d942",
+        "bytes": 178,
+        "sha256": "317b834f47bdf6d7305b6f271002aa57356bb9de948e44d72a2e0ab660dd31b7"
+      },
+      "prior_identity": {
+        "git_blob": "e85fd4854fd0969c0c3a3fef8e0f85ba4c09d942",
+        "bytes": 178,
+        "sha256": "317b834f47bdf6d7305b6f271002aa57356bb9de948e44d72a2e0ab660dd31b7"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "shifted_cons",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 3690,
+      "end_utf16": 4220,
+      "line_start": 89,
+      "line_end": 99,
+      "header": "private theorem shifted_cons (a : Nat) (A : List Nat) (l h delay : Nat) :\n    shifted (a::A) l h delay =\n      ((a+l)%10+delay) ::\n        shifted A ((a+l)/10) h ((a+exitCarry A.reverse h)%10)",
+      "header_identity": {
+        "git_blob": "1f86a792ecdee6e5156a8a9027b3be9533e77107",
+        "bytes": 192,
+        "sha256": "c2611293d4b7cfa0a9ece5f0b77e7527c5c3ad3326fd716f46a0cdc784887a34"
+      },
+      "exact_text": "private theorem shifted_cons (a : Nat) (A : List Nat) (l h delay : Nat) :\n    shifted (a::A) l h delay =\n      ((a+l)%10+delay) ::\n        shifted A ((a+l)/10) h ((a+exitCarry A.reverse h)%10) := by\n  simp only [shifted, N152CarrySeparation.digits, List.reverse_cons,\n    digits_append, List.reverse_append, List.reverse_cons,\n    List.reverse_nil, List.nil_append, List.singleton_append,\n    List.zipWith_cons_cons]\n\n/-- The overflow block retains its entering and exiting delay.\nIts arbitrary following word is not discarded. -/",
+      "identity": {
+        "git_blob": "ed3b1d17916a5d0582326676b12315bc2665f119",
+        "bytes": 530,
+        "sha256": "84f403384a2276fa4ba00a26fe6ee63f260e37bdb76502304ff61ba242446c3e"
+      },
+      "prior_identity": {
+        "git_blob": "ed3b1d17916a5d0582326676b12315bc2665f119",
+        "bytes": 530,
+        "sha256": "84f403384a2276fa4ba00a26fe6ee63f260e37bdb76502304ff61ba242446c3e"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "shifted_run_append",
+      "kind": "theorem",
+      "private": false,
+      "start_utf16": 4221,
+      "end_utf16": 5609,
+      "line_start": 100,
+      "line_end": 127,
+      "header": "theorem shifted_run_append (a m : Nat) (B : List Nat) (l h delay : Nat)\n    (ha : a ≤ 18) (hl : l ≤ 1) (hb : exitCarry B.reverse h ≤ 1) :\n    shifted (List.replicate (m+1) a ++ B) l h delay =\n      ((a+l)%10+delay) ::\n        (List.replicate m\n          (blockDigit a l + blockDigit a (exitCarry B.reverse h)) ++\n          shifted B (blockCarry a l) h\n            ((a+exitCarry B.reverse h)%10))",
+      "header_identity": {
+        "git_blob": "bd99d77ca9c9ada66d42d0aeb5e1f57b6513ec51",
+        "bytes": 401,
+        "sha256": "c2847850d0ff65f73495b0369003b74ea39558aa77c7e898318259429638603d"
+      },
+      "exact_text": "theorem shifted_run_append (a m : Nat) (B : List Nat) (l h delay : Nat)\n    (ha : a ≤ 18) (hl : l ≤ 1) (hb : exitCarry B.reverse h ≤ 1) :\n    shifted (List.replicate (m+1) a ++ B) l h delay =\n      ((a+l)%10+delay) ::\n        (List.replicate m\n          (blockDigit a l + blockDigit a (exitCarry B.reverse h)) ++\n          shifted B (blockCarry a l) h\n            ((a+exitCarry B.reverse h)%10)) := by\n  induction m generalizing l delay with\n  | zero =>\n      simp only [List.replicate_succ, List.replicate_zero,\n        List.nil_append, List.cons_append, shifted_cons, blockCarry]\n  | succ m ih =>\n      have hExit :\n          exitCarry (List.replicate (m+1) a ++ B).reverse h =\n            blockCarry a (exitCarry B.reverse h) := by\n        rw [List.reverse_append, List.reverse_replicate, exit_append,\n          exit_run a m (exitCarry B.reverse h) ha hb]\n      have hc : blockCarry a l ≤ 1 := block_carry_bound a l ha hl\n      have hTail := ih (blockCarry a l)\n        (blockDigit a (exitCarry B.reverse h)) hc\n      rw [List.replicate_succ, List.cons_append, shifted_cons, hExit]\n      change ((a+l)%10+delay) ::\n        shifted (List.replicate (m+1) a ++ B)\n          (blockCarry a l) h (blockDigit a (exitCarry B.reverse h)) = _\n      rw [hTail, block_carry_stable a l ha hl,\n        block_digit_stable a l ha hl]\n      simp only [List.replicate_succ, List.cons_append, blockDigit]",
+      "identity": {
+        "git_blob": "cc9362a8d4f556be9cd28ad851f3ea3dcccfd92d",
+        "bytes": 1396,
+        "sha256": "a3738163151c51a40c9e9de60312dbc2123ee8a661429f7a461b51293d4e72e6"
+      },
+      "prior_identity": {
+        "git_blob": "cc9362a8d4f556be9cd28ad851f3ea3dcccfd92d",
+        "bytes": 1396,
+        "sha256": "a3738163151c51a40c9e9de60312dbc2123ee8a661429f7a461b51293d4e72e6"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "expand_bounded",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 5611,
+      "end_utf16": 6154,
+      "line_start": 129,
+      "line_end": 142,
+      "header": "private theorem expand_bounded (rs : List Run)\n    (h : ∀ r ∈ rs, r.1 ≤ 18) :\n    ∀ a ∈ expand rs, a ≤ 18",
+      "header_identity": {
+        "git_blob": "046fd65eda632fcd16ed2bd2e5fb9082f73ca876",
+        "bytes": 117,
+        "sha256": "7086e2f4de3f8153c359065de560dfb1faa8ee241cb5bfdc82bbcf3ff38ded45"
+      },
+      "exact_text": "private theorem expand_bounded (rs : List Run)\n    (h : ∀ r ∈ rs, r.1 ≤ 18) :\n    ∀ a ∈ expand rs, a ≤ 18 := by\n  induction rs with\n  | nil => intro a ha; exact False.elim (List.not_mem_nil ha)\n  | cons r rs ih =>\n      rcases r with ⟨b,n⟩\n      intro a ha\n      change a ∈ List.replicate n b ++ expand rs at ha\n      rcases List.mem_append.mp ha with ha | ha\n      · have he : a = b := List.eq_of_mem_replicate ha\n        rw [he]\n        exact h (b,n) List.mem_cons_self\n      · exact ih (fun r hr => h r (List.mem_cons_of_mem (b,n) hr)) a ha",
+      "identity": {
+        "git_blob": "448eaf32c4421218436347a8ba10178389aef534",
+        "bytes": 563,
+        "sha256": "f95db8e3bb012c254f3c8339a8d43bd479aa5581cac6986522885141d79f7b79"
+      },
+      "prior_identity": {
+        "git_blob": "448eaf32c4421218436347a8ba10178389aef534",
+        "bytes": 563,
+        "sha256": "f95db8e3bb012c254f3c8339a8d43bd479aa5581cac6986522885141d79f7b79"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "exit_runs",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 6156,
+      "end_utf16": 6433,
+      "line_start": 144,
+      "line_end": 148,
+      "header": "private theorem exit_runs (rs : List Run) (e : Nat)\n    (hp : Positive rs) (h : ∀ r ∈ rs, r.1 ≤ 18) (he : e ≤ 1) :\n    exitCarry (expand rs) e = labelExit (rs.map Prod.fst) e",
+      "header_identity": {
+        "git_blob": "69e035bb075090ecb91557f46aae8b6c09ffbffa",
+        "bytes": 182,
+        "sha256": "811ca44d1cbfe10abc1c0fae057cef5834f5c0bbd2aad7b87d3e4049d0927bad"
+      },
+      "exact_text": "private theorem exit_runs (rs : List Run) (e : Nat)\n    (hp : Positive rs) (h : ∀ r ∈ rs, r.1 ≤ 18) (he : e ≤ 1) :\n    exitCarry (expand rs) e = labelExit (rs.map Prod.fst) e := by\n  have hx := congrArg Prod.snd (norm_runs rs e hp h he)\n  simpa only [norm_digits_exit] using hx",
+      "identity": {
+        "git_blob": "f466f6297f92dec328619d5d08b5b88246a5d000",
+        "bytes": 285,
+        "sha256": "57135c51df5419e9035fe6e34a281dedced826135d9c7f36a3564a643ca1f085"
+      },
+      "prior_identity": {
+        "git_blob": "f466f6297f92dec328619d5d08b5b88246a5d000",
+        "bytes": 285,
+        "sha256": "57135c51df5419e9035fe6e34a281dedced826135d9c7f36a3564a643ca1f085"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "exit_reverse_runs",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 6435,
+      "end_utf16": 7063,
+      "line_start": 150,
+      "line_end": 164,
+      "header": "private theorem exit_reverse_runs (rs : List Run) (e : Nat)\n    (hp : Positive rs) (h : ∀ r ∈ rs, r.1 ≤ 18) (he : e ≤ 1) :\n    exitCarry (expand rs).reverse e =\n      labelExit (rs.map Prod.fst).reverse e",
+      "header_identity": {
+        "git_blob": "09a5726ec2f51184beced1ae3d5e2d4728450ac4",
+        "bytes": 212,
+        "sha256": "2e8015f50173155355d2cf43945262491eb05ec0eb1063ff6859f947e9da24cb"
+      },
+      "exact_text": "private theorem exit_reverse_runs (rs : List Run) (e : Nat)\n    (hp : Positive rs) (h : ∀ r ∈ rs, r.1 ≤ 18) (he : e ≤ 1) :\n    exitCarry (expand rs).reverse e =\n      labelExit (rs.map Prod.fst).reverse e := by\n  have hp' : Positive rs.reverse := by\n    intro r hr\n    exact hp r (List.mem_reverse.mp hr)\n  have h' : ∀ r ∈ rs.reverse, r.1 ≤ 18 := by\n    intro r hr\n    exact h r (List.mem_reverse.mp hr)\n  have hx := exit_runs rs.reverse e hp' h' he\n  simpa only [expand_reverse, List.map_reverse] using hx\n\n/-- All lengths are the literal input lengths.\nA singleton F block has one emission, not overlapping boundary copies. -/",
+      "identity": {
+        "git_blob": "c1fcfd543f8cee61d71c676cf52b39eb4743380f",
+        "bytes": 642,
+        "sha256": "ed0fe77d86eb1e50836ca7c5f23b2fb7f501bd1d646e6e6e32e3371d1097b983"
+      },
+      "prior_identity": {
+        "git_blob": "c1fcfd543f8cee61d71c676cf52b39eb4743380f",
+        "bytes": 642,
+        "sha256": "ed0fe77d86eb1e50836ca7c5f23b2fb7f501bd1d646e6e6e32e3371d1097b983"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "runBlock",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 7064,
+      "end_utf16": 7572,
+      "line_start": 165,
+      "line_end": 176,
+      "header": "def runBlock (a n l b delay growth : Nat) : List Nat",
+      "header_identity": {
+        "git_blob": "3211d74a117dc7c3dc609384d1d2defc9850ea58",
+        "bytes": 52,
+        "sha256": "1aca1338bfda49b2c942688a4b6f9b6e15b118c5bc5afd5c4ad23a1c4ac557e5"
+      },
+      "exact_text": "def runBlock (a n l b delay growth : Nat) : List Nat :=\n  if n = 0 then []\n  else if growth = 0 then\n    if n = 1 then [(a+l)%10+(a+b)%10]\n    else ((a+l)%10+blockDigit a b) ::\n      (List.replicate (n-2) (blockDigit a l+blockDigit a b) ++\n        [blockDigit a l+(a+b)%10])\n  else ((a+l)%10+delay) ::\n    List.replicate (n-1) (blockDigit a l+blockDigit a b)\n\n/-- The high inlet of each block is derived from the complete remaining\nlabel word. Its actual low exit and reflected final digit enter the tail. -/",
+      "identity": {
+        "git_blob": "9e917ca18d7e64d96d1db35f8e572d82c03e03c9",
+        "bytes": 508,
+        "sha256": "0a8340a975003a682e98fc47759d353b4561f08d4e9cd7f63fb169d66b870a5f"
+      },
+      "prior_identity": {
+        "git_blob": "9e917ca18d7e64d96d1db35f8e572d82c03e03c9",
+        "bytes": 508,
+        "sha256": "0a8340a975003a682e98fc47759d353b4561f08d4e9cd7f63fb169d66b870a5f"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "runOutput",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 7573,
+      "end_utf16": 7845,
+      "line_start": 177,
+      "line_end": 182,
+      "header": "def runOutput : List Run → Nat → Nat → Nat → Nat → List Nat",
+      "header_identity": {
+        "git_blob": "f0457e84c4bcc12e00ca780d4c308788546a88ee",
+        "bytes": 69,
+        "sha256": "ad7be6179eb4323e695edb6514c9600c5fe130fb73459e8e621f62225cec650b"
+      },
+      "exact_text": "def runOutput : List Run → Nat → Nat → Nat → Nat → List Nat\n  | [], _, _, _, _ => []\n  | (a,n)::rs, l, h, delay, growth =>\n      let b := labelExit (rs.map Prod.fst).reverse h\n      runBlock a n l b delay growth ++\n        runOutput rs (blockCarry a l) h ((a+b)%10) growth",
+      "identity": {
+        "git_blob": "fb019ecc060a70bba7ba4bb6b34ef54bc265c394",
+        "bytes": 282,
+        "sha256": "90f0a99e62f751f368ba25fde72a7e298ae4cdea53ce24246266e0ae5a5c5b7d"
+      },
+      "prior_identity": {
+        "git_blob": "fb019ecc060a70bba7ba4bb6b34ef54bc265c394",
+        "bytes": 282,
+        "sha256": "90f0a99e62f751f368ba25fde72a7e298ae4cdea53ce24246266e0ae5a5c5b7d"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "pairedScan",
+      "kind": "def",
+      "private": false,
+      "start_utf16": 7847,
+      "end_utf16": 8013,
+      "line_start": 184,
+      "line_end": 185,
+      "header": "def pairedScan (A : List Nat) (l h delay growth : Nat) : List Nat",
+      "header_identity": {
+        "git_blob": "9bb79fbaf17fd3a8ff74ed296b4214e7ec2eea85",
+        "bytes": 65,
+        "sha256": "cf7eaf784173f69c001b5ff64116bd7e7f4d18a8099216bfbc7a2846d6c4c87b"
+      },
+      "exact_text": "def pairedScan (A : List Nat) (l h delay growth : Nat) : List Nat :=\n  if growth = 0 then N152CarrySeparation.NeutralRunInverse.aligned A l h else shifted A l h delay",
+      "identity": {
+        "git_blob": "05dc19d251df58cdf06c52e62b965106c35d9a49",
+        "bytes": 166,
+        "sha256": "fd29a03370065e57eae1d1230f91da157933c6d95a48fea4bdde9b11cf16de2c"
+      },
+      "prior_identity": {
+        "git_blob": "05dc19d251df58cdf06c52e62b965106c35d9a49",
+        "bytes": 166,
+        "sha256": "fd29a03370065e57eae1d1230f91da157933c6d95a48fea4bdde9b11cf16de2c"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "pairedScan_runs",
+      "kind": "theorem",
+      "private": false,
+      "start_utf16": 8015,
+      "end_utf16": 11534,
+      "line_start": 187,
+      "line_end": 252,
+      "header": "theorem pairedScan_runs (rs : List Run) (l h delay growth : Nat)\n    (hp : Positive rs) (hLetters : ∀ r ∈ rs, r.1 ≤ 18)\n    (hl : l ≤ 1) (hh : h ≤ 1) :\n    pairedScan (expand rs) l h delay growth = runOutput rs l h delay growth",
+      "header_identity": {
+        "git_blob": "80989bc16520d710dcb209a4618366356a1f45db",
+        "bytes": 237,
+        "sha256": "769d1495828bef85ff26183fa68cd7a1e307c902a303c82054c220836629adfa"
+      },
+      "exact_text": "theorem pairedScan_runs (rs : List Run) (l h delay growth : Nat)\n    (hp : Positive rs) (hLetters : ∀ r ∈ rs, r.1 ≤ 18)\n    (hl : l ≤ 1) (hh : h ≤ 1) :\n    pairedScan (expand rs) l h delay growth = runOutput rs l h delay growth := by\n  induction rs generalizing l delay with\n  | nil => simp only [expand, pairedScan, N152CarrySeparation.NeutralRunInverse.aligned, shifted,\n      N152CarrySeparation.digits, List.reverse_nil,\n      List.zipWith_nil_left, ite_self, runOutput]\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      have hn : 0 < n := hp (a,n) List.mem_cons_self\n      have ha : a ≤ 18 := hLetters (a,n) List.mem_cons_self\n      have hpTail : Positive rs :=\n        fun r hr => hp r (List.mem_cons_of_mem (a,n) hr)\n      have hTail : ∀ r ∈ rs, r.1 ≤ 18 :=\n        fun r hr => hLetters r (List.mem_cons_of_mem (a,n) hr)\n      let b := exitCarry (expand rs).reverse h\n      have hb : b ≤ 1 := exit_bound (expand rs).reverse h hh\n        (fun x hx => expand_bounded rs hTail x (List.mem_reverse.mp hx))\n      have hbLabels : b = labelExit (rs.map Prod.fst).reverse h :=\n        exit_reverse_runs rs h hpTail hTail hh\n      have hc : blockCarry a l ≤ 1 := block_carry_bound a l ha hl\n      have hNext := ih (blockCarry a l) ((a+b)%10) hpTail hTail hc\n      have hOutput : runOutput ((a,n)::rs) l h delay growth =\n          runBlock a n l b delay growth ++\n            runOutput rs (blockCarry a l) h ((a+b)%10) growth := by\n        simp only [runOutput, ← hbLabels]\n      rw [hOutput]\n      cases n with\n      | zero => omega\n      | succ m =>\n          have hN : m+1 ≠ 0 := by omega\n          by_cases hg : growth = 0\n          · simp only [pairedScan, if_pos hg] at hNext ⊢\n            change N152CarrySeparation.NeutralRunInverse.aligned\n              (List.replicate (m+1) a ++ expand rs) l h = _\n            rw [aligned_append, exit_run a m l ha hl]\n            change N152CarrySeparation.NeutralRunInverse.aligned (List.replicate (m+1) a) l b ++\n              N152CarrySeparation.NeutralRunInverse.aligned (expand rs) (blockCarry a l) h = _\n            rw [hNext]\n            have hBlock : N152CarrySeparation.NeutralRunInverse.aligned (List.replicate (m+1) a) l b =\n                runBlock a (m+1) l b delay growth := by\n              cases m with\n              | zero =>\n                  change N152CarrySeparation.NeutralRunInverse.aligned [a] l b =\n                    runBlock a 1 l b delay growth\n                  have hSingleton :\n                      N152CarrySeparation.NeutralRunInverse.aligned [a] l b =\n                        [(a+l)%10+(a+b)%10] := rfl\n                  simpa only [runBlock, Nat.one_ne_zero, if_false,\n                    if_pos hg, ite_true] using hSingleton\n              | succ m =>\n                  have hN0 : m+2 ≠ 0 := by omega\n                  have hN1 : m+2 ≠ 1 := by omega\n                  simpa only [runBlock, if_neg hN0, if_pos hg, if_neg hN1,\n                    Nat.add_sub_cancel] using aligned_run a m l b ha hl hb\n            rw [hBlock]\n          · simp only [pairedScan, if_neg hg] at hNext ⊢\n            change shifted (List.replicate (m+1) a ++ expand rs) l h delay = _\n            rw [shifted_run_append a m (expand rs) l h delay ha hl hb]\n            change ((a+l)%10+delay) ::\n              (List.replicate m (blockDigit a l+blockDigit a b) ++\n                shifted (expand rs) (blockCarry a l) h ((a+b)%10)) = _\n            rw [hNext]\n            simp only [runBlock, if_neg hN, if_neg hg,\n              Nat.add_sub_cancel, List.cons_append]",
+      "identity": {
+        "git_blob": "bf2285fed39cc19be528c297f7b3405673e2f592",
+        "bytes": 3559,
+        "sha256": "675e8d7264f8ee054bdca78fe0cd3f6b67a56509aedf8cb0d5f309519b581726"
+      },
+      "prior_identity": {
+        "git_blob": "4595e41c33d255a81ca2599d18bc91fe2dbec911",
+        "bytes": 3468,
+        "sha256": "b0e0cbceb523ff544e9e2ca0a54b585d0d1b3d8098ed58a8a37c13e315161ea9"
+      },
+      "unchanged": false
+    },
+    {
+      "name": "digits_get",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 11536,
+      "end_utf16": 11984,
+      "line_start": 254,
+      "line_end": 263,
+      "header": "private theorem digits_get (A : List Nat) (e i : Nat) (hi : i < A.length) :\n    (N152CarrySeparation.digits A e)[i]'(by simpa only [digits_length] using hi) =\n      (A[i] + exitCarry (A.take i) e)%10",
+      "header_identity": {
+        "git_blob": "dd5f6215c6663621129e89750c4d0c24ba4b8991",
+        "bytes": 199,
+        "sha256": "804de5d4cca0472eb1c73a74999491470918cad1db06c490c5497b1ab992714f"
+      },
+      "exact_text": "private theorem digits_get (A : List Nat) (e i : Nat) (hi : i < A.length) :\n    (N152CarrySeparation.digits A e)[i]'(by simpa only [digits_length] using hi) =\n      (A[i] + exitCarry (A.take i) e)%10 := by\n  induction A generalizing e i with\n  | nil => simp only [List.length_nil] at hi; omega\n  | cons a A ih =>\n      cases i with\n      | zero => rfl\n      | succ i =>\n          exact ih ((a+e)/10) i (by simp only [List.length_cons] at hi; omega)",
+      "identity": {
+        "git_blob": "2d1f6e9832c59ff9bb853d1b8c0ece13cb76dec0",
+        "bytes": 448,
+        "sha256": "b4ba61b21981b569cf0fca4db2e77e843128ed116fc50b030154190700adccb3"
+      },
+      "prior_identity": {
+        "git_blob": "2d1f6e9832c59ff9bb853d1b8c0ece13cb76dec0",
+        "bytes": 448,
+        "sha256": "b4ba61b21981b569cf0fca4db2e77e843128ed116fc50b030154190700adccb3"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "physical_low_digits",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 11986,
+      "end_utf16": 12693,
+      "line_start": 265,
+      "line_end": 279,
+      "header": "private theorem physical_low_digits (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    N152CarrySeparation.digits (halfWord q L) 0 =\n      List.ofFn (fun i : Fin (L/2) => DecimalDigits.output q i.val)",
+      "header_identity": {
+        "git_blob": "c58e314f7abbb6bbe2bf38df197bb291322bee47",
+        "bytes": 223,
+        "sha256": "f73495c963c9cf3d40acb8a7d8abc9694aad27ede7303d9f47c252a51d778f5f"
+      },
+      "exact_text": "private theorem physical_low_digits (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    N152CarrySeparation.digits (halfWord q L) 0 =\n      List.ofFn (fun i : Fin (L/2) => DecimalDigits.output q i.val) := by\n  have hp := physical_carry_tracks q L ha.2.2.2.1\n  apply List.ext_getElem\n  · simp only [digits_length, hp.half_length, List.length_ofFn]\n  · intro i hi hj\n    have hiA : i < (halfWord q L).length := by\n      simpa only [digits_length] using hi\n    have hiM : i < L/2 := by simpa only [List.length_ofFn] using hj\n    rw [digits_get (halfWord q L) 0 i hiA,\n      hp.low_prefix i (by omega)]\n    simp only [halfWord, coefficientWord, List.getElem_ofFn,\n      DecimalDigits.output]",
+      "identity": {
+        "git_blob": "4043f2ee2397e92c11414057dea81ca057625523",
+        "bytes": 711,
+        "sha256": "2ea9aa347838fef3657ca0f375e5612ad4241f02f424c9229dcba158bd501841"
+      },
+      "prior_identity": {
+        "git_blob": "4043f2ee2397e92c11414057dea81ca057625523",
+        "bytes": 711,
+        "sha256": "2ea9aa347838fef3657ca0f375e5612ad4241f02f424c9229dcba158bd501841"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "physical_high_digit",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 12695,
+      "end_utf16": 14637,
+      "line_start": 281,
+      "line_end": 323,
+      "header": "private theorem physical_high_digit (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) (i : Nat) (hi : i < L/2) :\n    ((N152CarrySeparation.digits (halfWord q L).reverse\n      (exitCarry (halfWord q L ++ centerWord q L) 0)).reverse)[i]'(\n        by simpa only [List.length_reverse, digits_length, halfWord,\n          coefficientWord, List.length_ofFn] using hi) =\n      (q i + DecimalDigits.carry q (L-1-i))%10",
+      "header_identity": {
+        "git_blob": "e1ad00966544b004409eacc9c2924d84a7b87450",
+        "bytes": 427,
+        "sha256": "b7f1c55666586fe81dcd0e206ece31c5d1afca45be1459e12088cd073a34b83a"
+      },
+      "exact_text": "private theorem physical_high_digit (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) (i : Nat) (hi : i < L/2) :\n    ((N152CarrySeparation.digits (halfWord q L).reverse\n      (exitCarry (halfWord q L ++ centerWord q L) 0)).reverse)[i]'(\n        by simpa only [List.length_reverse, digits_length, halfWord,\n          coefficientWord, List.length_ofFn] using hi) =\n      (q i + DecimalDigits.carry q (L-1-i))%10 := by\n  let A := halfWord q L\n  let h := exitCarry (A ++ centerWord q L) 0\n  let j := L/2-1-i\n  have hp := physical_carry_tracks q L ha.2.2.2.1\n  have hLength : A.length = L/2 := hp.half_length\n  have hj : j < A.reverse.length := by\n    simp only [List.length_reverse, hLength]\n    dsimp only [j]\n    omega\n  have hiRev : i <\n      (N152CarrySeparation.digits A.reverse h).reverse.length := by\n    simpa only [List.length_reverse, digits_length, hLength] using hi\n  have hReverse :\n      ((N152CarrySeparation.digits A.reverse h).reverse)[i] =\n        (N152CarrySeparation.digits A.reverse h)[j]'(\n          by simpa only [digits_length] using hj) := by\n    simpa only [digits_length, List.length_reverse, hLength, j] using\n      (List.getElem_reverse hiRev)\n  have hLetter : (A.reverse)[j] = q i := by\n    rw [List.getElem_reverse]\n    have hIndex : A.length-1-j = i := by\n      rw [hLength]\n      dsimp only [j]\n      omega\n    simp only [hIndex]\n    simp only [A, halfWord, coefficientWord, List.getElem_ofFn]\n  have hCarry :\n      exitCarry (A.reverse.take j) h = DecimalDigits.carry q (L-1-i) := by\n    have hc := hp.high_prefix (i+1) (by omega)\n    change exitCarry (A.reverse.take (L/2-(i+1))) h =\n      DecimalDigits.carry q (L-(i+1)) at hc\n    have hJ : L/2-(i+1) = j := by dsimp only [j]; omega\n    have hIndex : L-(i+1) = L-1-i := by omega\n    simpa only [hJ, hIndex] using hc\n  change ((N152CarrySeparation.digits A.reverse h).reverse)[i] = _\n  rw [hReverse, digits_get A.reverse h j hj, hLetter, hCarry]",
+      "identity": {
+        "git_blob": "7cf98d4c15441545d98dff66625d43f2e2cca677",
+        "bytes": 1944,
+        "sha256": "d0aac67359209c9fad4f5f91ccf47876710f95fc62d94d0bbc9a09bf50469b7c"
+      },
+      "prior_identity": {
+        "git_blob": "7cf98d4c15441545d98dff66625d43f2e2cca677",
+        "bytes": 1944,
+        "sha256": "d0aac67359209c9fad4f5f91ccf47876710f95fc62d94d0bbc9a09bf50469b7c"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "physical_high_digits",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 14639,
+      "end_utf16": 15400,
+      "line_start": 325,
+      "line_end": 339,
+      "header": "private theorem physical_high_digits (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    (N152CarrySeparation.digits (halfWord q L).reverse\n      (exitCarry (halfWord q L ++ centerWord q L) 0)).reverse =\n      List.ofFn (fun i : Fin (L/2) =>\n        (q i.val + DecimalDigits.carry q (L-1-i.val))%10)",
+      "header_identity": {
+        "git_blob": "b2d128561d7135cb2ceeaa71a8e8f10f35e7b225",
+        "bytes": 321,
+        "sha256": "0bb917c7059753df48258f6e37164f7d43670178e4206d16acfbfcd1d79bd478"
+      },
+      "exact_text": "private theorem physical_high_digits (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    (N152CarrySeparation.digits (halfWord q L).reverse\n      (exitCarry (halfWord q L ++ centerWord q L) 0)).reverse =\n      List.ofFn (fun i : Fin (L/2) =>\n        (q i.val + DecimalDigits.carry q (L-1-i.val))%10) := by\n  apply List.ext_getElem\n  · simp only [List.length_reverse, digits_length, halfWord,\n      coefficientWord, List.length_ofFn]\n  · intro i hi hj\n    have hiM : i < L/2 := by simpa only [List.length_ofFn] using hj\n    simpa only [List.getElem_ofFn] using physical_high_digit q L ha i hiM\n\n/-- The two list scans equal the original physical emissions before the\nseparate terminal contribution. The high inlet includes the true center. -/",
+      "identity": {
+        "git_blob": "9a670457e9e1766a3827a2543ceae954ff0c0e52",
+        "bytes": 765,
+        "sha256": "c7a300b80e22d53e8f0fc7d3b60709af701944bf3fa11c218f9d79964dcf3346"
+      },
+      "prior_identity": {
+        "git_blob": "9a670457e9e1766a3827a2543ceae954ff0c0e52",
+        "bytes": 765,
+        "sha256": "c7a300b80e22d53e8f0fc7d3b60709af701944bf3fa11c218f9d79964dcf3346"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "physical_pairing",
+      "kind": "theorem",
+      "private": false,
+      "start_utf16": 15401,
+      "end_utf16": 17528,
+      "line_start": 340,
+      "line_end": 382,
+      "header": "theorem physical_pairing (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    pairedScan (halfWord q L) 0\n      (exitCarry (halfWord q L ++ centerWord q L) 0)\n      (DecimalDigits.carry q L) (DecimalDigits.carry q L) =\n      List.ofFn (fun i : Fin (L/2) => FoldedDecimal.nextColumns q L i.val)",
+      "header_identity": {
+        "git_blob": "6ea5ed4efd0ce4c854a12609e2adc53b24122e03",
+        "bytes": 314,
+        "sha256": "b693968b99526a8b3a0a4d7ae9cda1660268a3f7045ec5316f7d6461162f5e47"
+      },
+      "exact_text": "theorem physical_pairing (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    pairedScan (halfWord q L) 0\n      (exitCarry (halfWord q L ++ centerWord q L) 0)\n      (DecimalDigits.carry q L) (DecimalDigits.carry q L) =\n      List.ofFn (fun i : Fin (L/2) => FoldedDecimal.nextColumns q L i.val) := by\n  by_cases hg : DecimalDigits.carry q L = 0\n  · rw [pairedScan, if_pos hg, N152CarrySeparation.NeutralRunInverse.aligned,\n      physical_low_digits q L ha, physical_high_digits q L ha]\n    apply List.ext_getElem\n    · simp only [List.length_zipWith, List.length_ofFn, Nat.min_self]\n    · intro i hi hj\n      have hiM : i < L/2 := by simpa only [List.length_ofFn] using hj\n      simp only [List.getElem_zipWith, List.getElem_ofFn, DecimalDigits.output]\n      exact (FoldedDecimal.folded_emission_no_overflow q L i\n        (by omega) ha.2.2.2.1 hg).symm\n  · have hb : DecimalDigits.carry q L ≤ 1 :=\n      DecimalDigits.carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n    have hg1 : DecimalDigits.carry q L = 1 := by omega\n    rw [pairedScan, if_neg hg, shifted,\n      physical_low_digits q L ha, physical_high_digits q L ha]\n    apply List.ext_getElem\n    · simp only [List.length_zipWith, List.length_cons, List.length_ofFn]\n      omega\n    · intro i hi hj\n      have hiM : i < L/2 := by simpa only [List.length_ofFn] using hj\n      simp only [List.getElem_zipWith, List.getElem_ofFn]\n      cases i with\n      | zero =>\n          have he := FoldedDecimal.folded_emission_overflow q L 0\n            (by omega) hg1\n          have hd : DecimalDigits.extended q L L = 1 := by\n            simp only [DecimalDigits.extended, Nat.lt_irrefl, if_false, hg1]\n          simpa only [List.getElem_cons_zero, DecimalDigits.output,\n            Nat.sub_zero, hd, hg1] using he.symm\n      | succ i =>\n          have he := FoldedDecimal.folded_emission_overflow q L (i+1)\n            (by omega) hg1\n          have hd := FoldedDecimal.folded_delay_update q L i\n            (by omega) ha.2.2.2.1\n          rw [hd] at he\n          simpa only [List.getElem_cons_succ, List.getElem_ofFn,\n            DecimalDigits.output] using he.symm",
+      "identity": {
+        "git_blob": "778cefc829dbffa81f54201d39ab8f2d98b3e496",
+        "bytes": 2137,
+        "sha256": "eb62953837feb155353d0dc2a1334c33fb5913bb0651c47eef8fe07e3a9c3041"
+      },
+      "prior_identity": {
+        "git_blob": "778cefc829dbffa81f54201d39ab8f2d98b3e496",
+        "bytes": 2137,
+        "sha256": "eb62953837feb155353d0dc2a1334c33fb5913bb0651c47eef8fe07e3a9c3041"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "labels_bounded_of_expand",
+      "kind": "theorem",
+      "private": true,
+      "start_utf16": 17530,
+      "end_utf16": 18580,
+      "line_start": 384,
+      "line_end": 408,
+      "header": "private theorem labels_bounded_of_expand (rs : List Run)\n    (hp : Positive rs) (h : ∀ a ∈ expand rs, a ≤ 18) :\n    ∀ r ∈ rs, r.1 ≤ 18",
+      "header_identity": {
+        "git_blob": "1803d9d79321acc5ad1b3b118d4b258f18e417c5",
+        "bytes": 146,
+        "sha256": "ed83d1daabfbb1bdf4134d1ce664c3bbd6a2aede9b6d0c2de42e1b293d46496d"
+      },
+      "exact_text": "private theorem labels_bounded_of_expand (rs : List Run)\n    (hp : Positive rs) (h : ∀ a ∈ expand rs, a ≤ 18) :\n    ∀ r ∈ rs, r.1 ≤ 18 := by\n  induction rs with\n  | nil => intro r hr; exact False.elim (List.not_mem_nil hr)\n  | cons r rs ih =>\n      rcases r with ⟨a,n⟩\n      have hn : 0 < n := hp (a,n) List.mem_cons_self\n      have ha : a ≤ 18 := by\n        apply h a\n        change a ∈ List.replicate n a ++ expand rs\n        exact List.mem_append_left _ (List.mem_replicate.mpr ⟨by omega,rfl⟩)\n      have hpTail : Positive rs :=\n        fun r hr => hp r (List.mem_cons_of_mem (a,n) hr)\n      have hTail : ∀ x ∈ expand rs, x ≤ 18 :=\n        fun x hx => h x (List.mem_append_right _ hx)\n      intro r hr\n      rcases List.mem_cons.mp hr with he | hr\n      · subst r\n        exact ha\n      · exact ih hpTail hTail r hr\n\n/-- A complete original one-step word identity for ANY positive run list.\nThe overflow is the actual final carry. The center inlet contains the true\ninput center. The original terminal extra pair and output center are retained. -/",
+      "identity": {
+        "git_blob": "7c7c69b580122819f19beaa448bf4060aba97ac1",
+        "bytes": 1082,
+        "sha256": "29378e3a0a8f211f4c952ba4c1bed1f7f86caba3d5252c61a104a5b5194f2cad"
+      },
+      "prior_identity": {
+        "git_blob": "7c7c69b580122819f19beaa448bf4060aba97ac1",
+        "bytes": 1082,
+        "sha256": "29378e3a0a8f211f4c952ba4c1bed1f7f86caba3d5252c61a104a5b5194f2cad"
+      },
+      "unchanged": true
+    },
+    {
+      "name": "original_complete_run_expansion",
+      "kind": "theorem",
+      "private": false,
+      "start_utf16": 18581,
+      "end_utf16": 20670,
+      "line_start": 409,
+      "line_end": 458,
+      "header": "theorem original_complete_run_expansion\n    (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q)\n    (rs : List Run) (hp : Positive rs) (hExpand : expand rs = halfWord q L) :\n    foldPrefix (FoldedDecimal.nextWidth q L) (FoldedDecimal.nextColumns q L) =\n      ⟨runOutput rs 0 (exitCarry (halfWord q L ++ centerWord q L) 0)\n          (DecimalDigits.carry q L) (DecimalDigits.carry q L) ++\n        (terminalExtra (actualState L q (L/2)) (inputCenter L q)).toList,\n       terminalCenter (actualState L q (L/2)) (inputCenter L q)⟩",
+      "header_identity": {
+        "git_blob": "452529e3401daa56435f7c0bf1128449d7298a97",
+        "bytes": 541,
+        "sha256": "6fa8feaf311009bcc307787336f8a0b349384a24c3473c9b9a78cd0e398d340c"
+      },
+      "exact_text": "theorem original_complete_run_expansion\n    (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q)\n    (rs : List Run) (hp : Positive rs) (hExpand : expand rs = halfWord q L) :\n    foldPrefix (FoldedDecimal.nextWidth q L) (FoldedDecimal.nextColumns q L) =\n      ⟨runOutput rs 0 (exitCarry (halfWord q L ++ centerWord q L) 0)\n          (DecimalDigits.carry q L) (DecimalDigits.carry q L) ++\n        (terminalExtra (actualState L q (L/2)) (inputCenter L q)).toList,\n       terminalCenter (actualState L q (L/2)) (inputCenter L q)⟩ := by\n  let h := exitCarry (halfWord q L ++ centerWord q L) 0\n  let g := DecimalDigits.carry q L\n  have hWord : ∀ x ∈ expand rs, x ≤ 18 := by\n    rw [hExpand]\n    intro x hx\n    change x ∈ List.ofFn (fun i : Fin (L/2) => q i.val) at hx\n    obtain ⟨i,hi⟩ := List.mem_ofFn.mp hx\n    rw [← hi]\n    exact ha.2.2.1 i.val (by have := i.isLt; omega)\n  have hLetters := labels_bounded_of_expand rs hp hWord\n  have hPorts := physical_carry_tracks q L ha.2.2.2.1\n  have hh : h ≤ 1 := by\n    change exitCarry (halfWord q L ++ centerWord q L) 0 ≤ 1\n    rw [hPorts.center_inlet]\n    exact DecimalDigits.carry_bounded q L ha.2.2.1 (L-L/2) (by omega)\n  have hRun : pairedScan (halfWord q L) 0 h g g = runOutput rs 0 h g g := by\n    simpa only [hExpand] using\n      pairedScan_runs rs 0 h g g hp hLetters (by decide) hh\n  have hRows :\n      List.ofFn (fun i : Fin (L/2) =>\n        emit (actualState L q i.val) (q i.val)\n          (actualState L q (i.val+1)).high) =\n        runOutput rs 0 h g g := by\n    calc\n      _ = List.ofFn (fun i : Fin (L/2) =>\n          FoldedDecimal.nextColumns q L i.val) := by\n        congr 1\n        funext i\n        exact actual_emit L q ha i.val i.isLt\n      _ = pairedScan (halfWord q L) 0 h g g :=\n        (physical_pairing q L ha).symm\n      _ = runOutput rs 0 h g g := hRun\n  rw [← actual_output L q ha]\n  unfold pathOutput\n  rw [hRows]\n\n#print axioms norm_digits_exit\n#print axioms aligned_run\n#print axioms shifted_run_append\n#print axioms pairedScan_runs\n#print axioms physical_pairing\n#print axioms original_complete_run_expansion",
+      "identity": {
+        "git_blob": "e145461864a4845fe2471564b0addfe43c4e3dd0",
+        "bytes": 2115,
+        "sha256": "3ccff9bfe4de862bc7a1f4d2eef98fb4cacfac34cf628c1eb36a696a9594e958"
+      },
+      "prior_identity": {
+        "git_blob": "e145461864a4845fe2471564b0addfe43c4e3dd0",
+        "bytes": 2115,
+        "sha256": "3ccff9bfe4de862bc7a1f4d2eef98fb4cacfac34cf628c1eb36a696a9594e958"
+      },
+      "unchanged": true
+    }
+  ],
+  "public_types": [
+    {
+      "index": 0,
+      "name": "N152CarrySeparation.CarrySwitchRunPairing.norm_digits_exit",
+      "kind": "theorem",
+      "header": "theorem norm_digits_exit (A : List Nat) (e : Nat) :\n    norm A e = (N152CarrySeparation.digits A e, exitCarry A e)",
+      "header_identity": {
+        "git_blob": "d970921f10b9a8e50446ce3b86e28aac705f8380",
+        "bytes": 114,
+        "sha256": "6036a1c1caace1433237f8a7c6ec0257a913059537032cde122b923c34ce5390"
+      },
+      "declaration_identity": {
+        "git_blob": "f12056f70868b05c3ec00a634fba93a04088bacc",
+        "bytes": 254,
+        "sha256": "04bba4992c98de0bab60750cba8a355215d132bce14924e6fabfbe53ff45dc27"
+      },
+      "source_lines": {
+        "start": 21,
+        "end": 26
+      },
+      "source_header_utf16": {
+        "start": 844,
+        "end": 958
+      },
+      "binders": [
+        "(A : List Nat)",
+        "(e : Nat)"
+      ],
+      "result_type": "norm A e = (N152CarrySeparation.digits A e, exitCarry A e)",
+      "full_type": "∀ (A : List Nat) (e : Nat),\nnorm A e = (N152CarrySeparation.digits A e, exitCarry A e)",
+      "alias_result_type_explicitly_inferred": false
+    },
+    {
+      "index": 1,
+      "name": "N152CarrySeparation.CarrySwitchRunPairing.aligned_run",
+      "kind": "theorem",
+      "header": "theorem aligned_run (a m l h : Nat) (ha : a ≤ 18)\n    (hl : l ≤ 1) (hh : h ≤ 1) :\n    N152CarrySeparation.NeutralRunInverse.aligned (List.replicate (m+2) a) l h =\n      ((a+l)%10 + blockDigit a h) ::\n        (List.replicate m (blockDigit a l + blockDigit a h) ++\n          [blockDigit a l + (a+h)%10])",
+      "header_identity": {
+        "git_blob": "5ffd239d59fc237eda7090a8a11b3c0d6835ccbb",
+        "bytes": 307,
+        "sha256": "5ed8489ffb105604d6ab31918c4e7079e82bc2bb7d355fde7d9d1b4294728285"
+      },
+      "declaration_identity": {
+        "git_blob": "90ff152500bedeaea34a0a40834866e15e57928b",
+        "bytes": 1001,
+        "sha256": "a5a2c820750fde67a60debef64abe368280c90f91e1a4523a4cbc86c8b836543"
+      },
+      "source_lines": {
+        "start": 66,
+        "end": 84
+      },
+      "source_header_utf16": {
+        "start": 2516,
+        "end": 2817
+      },
+      "binders": [
+        "(a m l h : Nat)",
+        "(ha : a ≤ 18)",
+        "(hl : l ≤ 1)",
+        "(hh : h ≤ 1)"
+      ],
+      "result_type": "N152CarrySeparation.NeutralRunInverse.aligned (List.replicate (m+2) a) l h =\n      ((a+l)%10 + blockDigit a h) ::\n        (List.replicate m (blockDigit a l + blockDigit a h) ++\n          [blockDigit a l + (a+h)%10])",
+      "full_type": "∀ (a m l h : Nat) (ha : a ≤ 18) (hl : l ≤ 1) (hh : h ≤ 1),\nN152CarrySeparation.NeutralRunInverse.aligned (List.replicate (m+2) a) l h =\n      ((a+l)%10 + blockDigit a h) ::\n        (List.replicate m (blockDigit a l + blockDigit a h) ++\n          [blockDigit a l + (a+h)%10])",
+      "alias_result_type_explicitly_inferred": false
+    },
+    {
+      "index": 2,
+      "name": "N152CarrySeparation.CarrySwitchRunPairing.shifted",
+      "kind": "def",
+      "header": "def shifted (A : List Nat) (l h delay : Nat) : List Nat",
+      "header_identity": {
+        "git_blob": "360ad961fa44dd75b9af9eb3998e898b0b4be084",
+        "bytes": 55,
+        "sha256": "354c01600e962fc1c695d5380548461d349ea1d17f8cb899ab2fec34888d8f6f"
+      },
+      "declaration_identity": {
+        "git_blob": "e85fd4854fd0969c0c3a3fef8e0f85ba4c09d942",
+        "bytes": 178,
+        "sha256": "317b834f47bdf6d7305b6f271002aa57356bb9de948e44d72a2e0ab660dd31b7"
+      },
+      "source_lines": {
+        "start": 85,
+        "end": 87
+      },
+      "source_header_utf16": {
+        "start": 3512,
+        "end": 3567
+      },
+      "binders": [
+        "(A : List Nat)",
+        "(l h delay : Nat)"
+      ],
+      "result_type": "List Nat",
+      "full_type": "∀ (A : List Nat) (l h delay : Nat),\nList Nat",
+      "alias_result_type_explicitly_inferred": false
+    },
+    {
+      "index": 3,
+      "name": "N152CarrySeparation.CarrySwitchRunPairing.shifted_run_append",
+      "kind": "theorem",
+      "header": "theorem shifted_run_append (a m : Nat) (B : List Nat) (l h delay : Nat)\n    (ha : a ≤ 18) (hl : l ≤ 1) (hb : exitCarry B.reverse h ≤ 1) :\n    shifted (List.replicate (m+1) a ++ B) l h delay =\n      ((a+l)%10+delay) ::\n        (List.replicate m\n          (blockDigit a l + blockDigit a (exitCarry B.reverse h)) ++\n          shifted B (blockCarry a l) h\n            ((a+exitCarry B.reverse h)%10))",
+      "header_identity": {
+        "git_blob": "bd99d77ca9c9ada66d42d0aeb5e1f57b6513ec51",
+        "bytes": 401,
+        "sha256": "c2847850d0ff65f73495b0369003b74ea39558aa77c7e898318259429638603d"
+      },
+      "declaration_identity": {
+        "git_blob": "cc9362a8d4f556be9cd28ad851f3ea3dcccfd92d",
+        "bytes": 1396,
+        "sha256": "a3738163151c51a40c9e9de60312dbc2123ee8a661429f7a461b51293d4e72e6"
+      },
+      "source_lines": {
+        "start": 100,
+        "end": 127
+      },
+      "source_header_utf16": {
+        "start": 4221,
+        "end": 4616
+      },
+      "binders": [
+        "(a m : Nat)",
+        "(B : List Nat)",
+        "(l h delay : Nat)",
+        "(ha : a ≤ 18)",
+        "(hl : l ≤ 1)",
+        "(hb : exitCarry B.reverse h ≤ 1)"
+      ],
+      "result_type": "shifted (List.replicate (m+1) a ++ B) l h delay =\n      ((a+l)%10+delay) ::\n        (List.replicate m\n          (blockDigit a l + blockDigit a (exitCarry B.reverse h)) ++\n          shifted B (blockCarry a l) h\n            ((a+exitCarry B.reverse h)%10))",
+      "full_type": "∀ (a m : Nat) (B : List Nat) (l h delay : Nat) (ha : a ≤ 18) (hl : l ≤ 1) (hb : exitCarry B.reverse h ≤ 1),\nshifted (List.replicate (m+1) a ++ B) l h delay =\n      ((a+l)%10+delay) ::\n        (List.replicate m\n          (blockDigit a l + blockDigit a (exitCarry B.reverse h)) ++\n          shifted B (blockCarry a l) h\n            ((a+exitCarry B.reverse h)%10))",
+      "alias_result_type_explicitly_inferred": false
+    },
+    {
+      "index": 4,
+      "name": "N152CarrySeparation.CarrySwitchRunPairing.runBlock",
+      "kind": "def",
+      "header": "def runBlock (a n l b delay growth : Nat) : List Nat",
+      "header_identity": {
+        "git_blob": "3211d74a117dc7c3dc609384d1d2defc9850ea58",
+        "bytes": 52,
+        "sha256": "1aca1338bfda49b2c942688a4b6f9b6e15b118c5bc5afd5c4ad23a1c4ac557e5"
+      },
+      "declaration_identity": {
+        "git_blob": "9e917ca18d7e64d96d1db35f8e572d82c03e03c9",
+        "bytes": 508,
+        "sha256": "0a8340a975003a682e98fc47759d353b4561f08d4e9cd7f63fb169d66b870a5f"
+      },
+      "source_lines": {
+        "start": 165,
+        "end": 176
+      },
+      "source_header_utf16": {
+        "start": 7064,
+        "end": 7116
+      },
+      "binders": [
+        "(a n l b delay growth : Nat)"
+      ],
+      "result_type": "List Nat",
+      "full_type": "∀ (a n l b delay growth : Nat),\nList Nat",
+      "alias_result_type_explicitly_inferred": false
+    },
+    {
+      "index": 5,
+      "name": "N152CarrySeparation.CarrySwitchRunPairing.runOutput",
+      "kind": "def",
+      "header": "def runOutput : List Run → Nat → Nat → Nat → Nat → List Nat",
+      "header_identity": {
+        "git_blob": "f0457e84c4bcc12e00ca780d4c308788546a88ee",
+        "bytes": 69,
+        "sha256": "ad7be6179eb4323e695edb6514c9600c5fe130fb73459e8e621f62225cec650b"
+      },
+      "declaration_identity": {
+        "git_blob": "fb019ecc060a70bba7ba4bb6b34ef54bc265c394",
+        "bytes": 282,
+        "sha256": "90f0a99e62f751f368ba25fde72a7e298ae4cdea53ce24246266e0ae5a5c5b7d"
+      },
+      "source_lines": {
+        "start": 177,
+        "end": 182
+      },
+      "source_header_utf16": {
+        "start": 7573,
+        "end": 7632
+      },
+      "binders": [],
+      "result_type": "List Run → Nat → Nat → Nat → Nat → List Nat",
+      "full_type": "List Run → Nat → Nat → Nat → Nat → List Nat",
+      "alias_result_type_explicitly_inferred": false
+    },
+    {
+      "index": 6,
+      "name": "N152CarrySeparation.CarrySwitchRunPairing.pairedScan",
+      "kind": "def",
+      "header": "def pairedScan (A : List Nat) (l h delay growth : Nat) : List Nat",
+      "header_identity": {
+        "git_blob": "9bb79fbaf17fd3a8ff74ed296b4214e7ec2eea85",
+        "bytes": 65,
+        "sha256": "cf7eaf784173f69c001b5ff64116bd7e7f4d18a8099216bfbc7a2846d6c4c87b"
+      },
+      "declaration_identity": {
+        "git_blob": "05dc19d251df58cdf06c52e62b965106c35d9a49",
+        "bytes": 166,
+        "sha256": "fd29a03370065e57eae1d1230f91da157933c6d95a48fea4bdde9b11cf16de2c"
+      },
+      "source_lines": {
+        "start": 184,
+        "end": 185
+      },
+      "source_header_utf16": {
+        "start": 7847,
+        "end": 7912
+      },
+      "binders": [
+        "(A : List Nat)",
+        "(l h delay growth : Nat)"
+      ],
+      "result_type": "List Nat",
+      "full_type": "∀ (A : List Nat) (l h delay growth : Nat),\nList Nat",
+      "alias_result_type_explicitly_inferred": false
+    },
+    {
+      "index": 7,
+      "name": "N152CarrySeparation.CarrySwitchRunPairing.pairedScan_runs",
+      "kind": "theorem",
+      "header": "theorem pairedScan_runs (rs : List Run) (l h delay growth : Nat)\n    (hp : Positive rs) (hLetters : ∀ r ∈ rs, r.1 ≤ 18)\n    (hl : l ≤ 1) (hh : h ≤ 1) :\n    pairedScan (expand rs) l h delay growth = runOutput rs l h delay growth",
+      "header_identity": {
+        "git_blob": "80989bc16520d710dcb209a4618366356a1f45db",
+        "bytes": 237,
+        "sha256": "769d1495828bef85ff26183fa68cd7a1e307c902a303c82054c220836629adfa"
+      },
+      "declaration_identity": {
+        "git_blob": "bf2285fed39cc19be528c297f7b3405673e2f592",
+        "bytes": 3559,
+        "sha256": "675e8d7264f8ee054bdca78fe0cd3f6b67a56509aedf8cb0d5f309519b581726"
+      },
+      "source_lines": {
+        "start": 187,
+        "end": 252
+      },
+      "source_header_utf16": {
+        "start": 8015,
+        "end": 8242
+      },
+      "binders": [
+        "(rs : List Run)",
+        "(l h delay growth : Nat)",
+        "(hp : Positive rs)",
+        "(hLetters : ∀ r ∈ rs, r.1 ≤ 18)",
+        "(hl : l ≤ 1)",
+        "(hh : h ≤ 1)"
+      ],
+      "result_type": "pairedScan (expand rs) l h delay growth = runOutput rs l h delay growth",
+      "full_type": "∀ (rs : List Run) (l h delay growth : Nat) (hp : Positive rs) (hLetters : ∀ r ∈ rs, r.1 ≤ 18) (hl : l ≤ 1) (hh : h ≤ 1),\npairedScan (expand rs) l h delay growth = runOutput rs l h delay growth",
+      "alias_result_type_explicitly_inferred": false
+    },
+    {
+      "index": 8,
+      "name": "N152CarrySeparation.CarrySwitchRunPairing.physical_pairing",
+      "kind": "theorem",
+      "header": "theorem physical_pairing (q : Nat → Nat) (L : Nat)\n    (ha : FoldedDecimal.Admissible L q) :\n    pairedScan (halfWord q L) 0\n      (exitCarry (halfWord q L ++ centerWord q L) 0)\n      (DecimalDigits.carry q L) (DecimalDigits.carry q L) =\n      List.ofFn (fun i : Fin (L/2) => FoldedDecimal.nextColumns q L i.val)",
+      "header_identity": {
+        "git_blob": "6ea5ed4efd0ce4c854a12609e2adc53b24122e03",
+        "bytes": 314,
+        "sha256": "b693968b99526a8b3a0a4d7ae9cda1660268a3f7045ec5316f7d6461162f5e47"
+      },
+      "declaration_identity": {
+        "git_blob": "778cefc829dbffa81f54201d39ab8f2d98b3e496",
+        "bytes": 2137,
+        "sha256": "eb62953837feb155353d0dc2a1334c33fb5913bb0651c47eef8fe07e3a9c3041"
+      },
+      "source_lines": {
+        "start": 340,
+        "end": 382
+      },
+      "source_header_utf16": {
+        "start": 15401,
+        "end": 15713
+      },
+      "binders": [
+        "(q : Nat → Nat)",
+        "(L : Nat)",
+        "(ha : FoldedDecimal.Admissible L q)"
+      ],
+      "result_type": "pairedScan (halfWord q L) 0\n      (exitCarry (halfWord q L ++ centerWord q L) 0)\n      (DecimalDigits.carry q L) (DecimalDigits.carry q L) =\n      List.ofFn (fun i : Fin (L/2) => FoldedDecimal.nextColumns q L i.val)",
+      "full_type": "∀ (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q),\npairedScan (halfWord q L) 0\n      (exitCarry (halfWord q L ++ centerWord q L) 0)\n      (DecimalDigits.carry q L) (DecimalDigits.carry q L) =\n      List.ofFn (fun i : Fin (L/2) => FoldedDecimal.nextColumns q L i.val)",
+      "alias_result_type_explicitly_inferred": false
+    },
+    {
+      "index": 9,
+      "name": "N152CarrySeparation.CarrySwitchRunPairing.original_complete_run_expansion",
+      "kind": "theorem",
+      "header": "theorem original_complete_run_expansion\n    (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q)\n    (rs : List Run) (hp : Positive rs) (hExpand : expand rs = halfWord q L) :\n    foldPrefix (FoldedDecimal.nextWidth q L) (FoldedDecimal.nextColumns q L) =\n      ⟨runOutput rs 0 (exitCarry (halfWord q L ++ centerWord q L) 0)\n          (DecimalDigits.carry q L) (DecimalDigits.carry q L) ++\n        (terminalExtra (actualState L q (L/2)) (inputCenter L q)).toList,\n       terminalCenter (actualState L q (L/2)) (inputCenter L q)⟩",
+      "header_identity": {
+        "git_blob": "452529e3401daa56435f7c0bf1128449d7298a97",
+        "bytes": 541,
+        "sha256": "6fa8feaf311009bcc307787336f8a0b349384a24c3473c9b9a78cd0e398d340c"
+      },
+      "declaration_identity": {
+        "git_blob": "e145461864a4845fe2471564b0addfe43c4e3dd0",
+        "bytes": 2115,
+        "sha256": "3ccff9bfe4de862bc7a1f4d2eef98fb4cacfac34cf628c1eb36a696a9594e958"
+      },
+      "source_lines": {
+        "start": 409,
+        "end": 458
+      },
+      "source_header_utf16": {
+        "start": 18581,
+        "end": 19116
+      },
+      "binders": [
+        "(q : Nat → Nat)",
+        "(L : Nat)",
+        "(ha : FoldedDecimal.Admissible L q)",
+        "(rs : List Run)",
+        "(hp : Positive rs)",
+        "(hExpand : expand rs = halfWord q L)"
+      ],
+      "result_type": "foldPrefix (FoldedDecimal.nextWidth q L) (FoldedDecimal.nextColumns q L) =\n      ⟨runOutput rs 0 (exitCarry (halfWord q L ++ centerWord q L) 0)\n          (DecimalDigits.carry q L) (DecimalDigits.carry q L) ++\n        (terminalExtra (actualState L q (L/2)) (inputCenter L q)).toList,\n       terminalCenter (actualState L q (L/2)) (inputCenter L q)⟩",
+      "full_type": "∀ (q : Nat → Nat) (L : Nat) (ha : FoldedDecimal.Admissible L q) (rs : List Run) (hp : Positive rs) (hExpand : expand rs = halfWord q L),\nfoldPrefix (FoldedDecimal.nextWidth q L) (FoldedDecimal.nextColumns q L) =\n      ⟨runOutput rs 0 (exitCarry (halfWord q L ++ centerWord q L) 0)\n          (DecimalDigits.carry q L) (DecimalDigits.carry q L) ++\n        (terminalExtra (actualState L q (L/2)) (inputCenter L q)).toList,\n       terminalCenter (actualState L q (L/2)) (inputCenter L q)⟩",
+      "alias_result_type_explicitly_inferred": false
+    }
+  ],
+  "target_dictionary": {
+    "git_blob": "6c80048b7a24186a5251f579cdd07a2b4d8e2eb7",
+    "bytes": 16301,
+    "sha256": "93ee1178528a6d30697f608a3a685037e783c4932f8b14131fde0b050bd57573"
+  },
+  "inverses": {
+    "source": {
+      "git_blob": "5313aa404b17e608765d991f989eafcf9490d584",
+      "bytes": 45171,
+      "sha256": "f60bbb6c0bd88175c0008165c30e0d1e98baafb251ab78b7d8adccedb21defc0"
+    },
+    "driver": {
+      "git_blob": "6c12dc13463582bf08ba8d1e9b035070efde0a66",
+      "bytes": 8531,
+      "sha256": "2f3f587d0d2d3187c0c396554b17429ab784711f496f862e7a764e496831ecfd"
+    },
+    "previous_source": {
+      "git_blob": "2d01cdfdd6e041d1a3d0a834401cd7fe56cb5752",
+      "bytes": 46040,
+      "sha256": "e14c8e91af51914fa1c434e493f7bb2e3e10d118e50c17058d8be0fee861183b"
+    },
+    "coordinate_convention": "Sequential intermediate UTF-16 offsets; full before/after strings and reverse validation retained."
+  },
+  "counts": {
+    "declarations": 24,
+    "private_declarations": 14,
+    "public_types": 10,
+    "ordered_audits": 6,
+    "unchanged_complete_declarations": 23,
+    "unchanged_headers": 24,
+    "intended_qualified_header": 0,
+    "provider_modules": 15,
+    "closure_modules": 16
+  },
+  "defining_contracts": {
+    "git_blob": "0433567146f5ee87b8ac010bc3b5529bd20f6a33",
+    "bytes": 31794,
+    "sha256": "cb69cfb7ba0b298daa7fb745eb51a90d42bd3428f438a58d18a1a36159d9169a"
+  },
+  "current_closure": {
+    "git_blob": "2f2a18f43cd702d7dbd84f6c474191ee01b0a253",
+    "bytes": 58424,
+    "sha256": "9553abeb304fa03683438a38cdb9cc7482ea351f3c155c2d4c9a911478a6972a"
+  },
+  "inherited_authority": {
+    "source_api": {
+      "git_blob": "a6d6858b1911a5c318b819bc6ccc6f0fd1a7d1da",
+      "bytes": 2710242,
+      "sha256": "e6cf82465c1314e87ba06cf77ec615f25d4400dc2c3b470cd6cff3b61fdb869b"
+    },
+    "source_peer": {
+      "git_blob": "6d9e896cb4031eb8056f09b626019fea610a910b",
+      "bytes": 116315,
+      "sha256": "fe86e930fbde10c8985f928cf9efbef2767b9c06b44a32114364029f05e91747"
+    },
+    "driver_packet": {
+      "git_blob": "6938043c638951ec3eef6d2c0229c8cea69ba0d3",
+      "bytes": 110173,
+      "sha256": "bda1614a12c54eb4bea2d4552eeea6a89708d52983ef2918e49424f154948ba6"
+    },
+    "driver_peer": {
+      "git_blob": "1921073e91082edcc783cfd1c29b1e5732c86a16",
+      "bytes": 9591,
+      "sha256": "b2ae1b2a5ed38ee438789e56e48176f6f9cdc3e2aabd30a39f263923fa487d11"
+    },
+    "scope": "Old source and driver source-only reviews are retained historically. Current changes require Root's distinct review; old actual source was wholly rejected."
+  },
+  "original_failure": {
+    "run_id": 53050583772,
+    "job_id": 164271697432,
+    "source": {
+      "git_blob": "29a36608790869d914fd6686a69acd08446f3852",
+      "bytes": 20840,
+      "sha256": "607148cfa6cb623864612a096e7ace12b0d7093853470e7b9de1536c6b8cb5d4"
+    },
+    "stdout": {
+      "git_blob": "e8ea2ecfd49da9286f2dba739bb168fa1a7578b7",
+      "bytes": 1966,
+      "sha256": "e7ae4d975f578857837bc45feab22425eed1be1849fce00ab6dde22e39ef865b"
+    },
+    "receipt": {
+      "git_blob": "acfe19a9b2c6f10c0e43069ff8dee8664c1a285f",
+      "bytes": 967,
+      "sha256": "1846d39a7fb8e5d08485d6b953e3bd40e66d152475353abf139833b202da6f80"
+    }
+  },
+  "current_native_authority": {
+    "git_blob": "686b14661077cdc2fbde108a0c40e434c0ffe8d6",
+    "bytes": 3393,
+    "sha256": "6396b32b86a7e88c17781db56144736655a8a9b1051fa31511cf1974f5722e02"
+  },
+  "static": {
+    "results": {
+      "git_blob": "c4b86319b5d336436da761e66043c3f098cd8540",
+      "bytes": 13467,
+      "sha256": "f998047d58d628d886c8ac026842b02e8a5834ccc258a43ecc22b0418cbfb033"
+    },
+    "comparisons": 130,
+    "findings": 0,
+    "scope": "Exact metadata/header/body/driver/source-interval checks; distinct proof peer is separate.",
+    "historical_static": {
+      "checker": {
+        "git_blob": "13b8d57f05dff53027339129307daa35c00aa482",
+        "bytes": 6410,
+        "sha256": "5ba34574cd3f64c898d9b5988ad8b7fece5c415f7a490fd3705d409225a8f387"
+      },
+      "input_locators": {
+        "git_blob": "de403c9bc87c2ea82793a6ebcb03765fac74ebba",
+        "bytes": 3384,
+        "sha256": "6bfcc597015f546621e14b46c4050131fc8649e44dbd9cd2eece2336f8b57685"
+      },
+      "results": {
+        "git_blob": "579f6800173b7d8976f7d7786949de589f7ead76",
+        "bytes": 30037,
+        "sha256": "ec791c4190eb2e46fcce8d0560d1c69b9524aacdc94799831466a390b914b2ba"
+      },
+      "comparisons": 316,
+      "findings": 0
+    }
+  },
+  "work": {
+    "git_blob": "576e79abd6d0e007fa969551f549b3cf90ba8724",
+    "bytes": 1355,
+    "sha256": "aaef537f9d4657ff10a59b314771b41b3c226399007c4b6413ee1f94dd1dc2f4"
+  },
+  "status_boundaries": {
+    "original_source": "ACTUAL24_CONSUMED_REJECTED_NO_ADOPTABLE_OBJECT_NO_REENTRY",
+    "current_source": "FRESH_SINGLETON_PROOF_REPAIR_UNCOMPILED",
+    "current_driver": "BYTE_IDENTICAL_UNINVOKED",
+    "providers": "FIFTEEN_ORIGINAL_QUALIFIED_OBJECTS_UNCHANGED_SCOPE_ZERO_REPLAY",
+    "later_six": "SOURCE_DRIVER_IDENTITIES_LITERAL_UNINVOKED_REPORTED_BY_ROOT"
+  },
+  "execution": {
+    "source": 0,
+    "driver": 0,
+    "provider": 0,
+    "native": 0,
+    "archive": 0,
+    "endpoints": 0,
+    "refs": 0
+  },
+  "metadata_rebase": {
+    "previous_api": {
+      "git_blob": "5d178375115b2017705f9601be0c7fd64ff3632a",
+      "bytes": 91810,
+      "sha256": "1f795fa99e0ae6038764e5be15d03b89289831555501591f7324419ba8c65ce2"
+    },
+    "previous_source": {
+      "git_blob": "29a36608790869d914fd6686a69acd08446f3852",
+      "bytes": 20840,
+      "sha256": "607148cfa6cb623864612a096e7ace12b0d7093853470e7b9de1536c6b8cb5d4"
+    },
+    "previous_failure": {
+      "git_blob": "22e605bf5a33a7d5ea39896efaac615fc8228aef",
+      "bytes": 9751,
+      "sha256": "45284db3780a01f6d91315649499f637a054c5f45f84153eaab53b2d045cb350"
+    },
+    "previous_work": {
+      "git_blob": "3e0c6246667633784080d9a7b10c0edd9642f697",
+      "bytes": 2774,
+      "sha256": "5e4b4a15ebdb540a482fcdacdfe4076e0b748e52c94c5c1f0ecb4d795aa33a18"
+    },
+    "current_source_author": "Root",
+    "metadata_author": "semantic_review",
+    "distinct_source_peer": "Runtime pending",
+    "public_type_driver_changed": false,
+    "source_code_authored_or_executed_here": false
+  }
+}
