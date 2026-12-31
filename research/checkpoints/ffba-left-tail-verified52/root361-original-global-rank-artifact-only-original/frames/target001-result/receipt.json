@@ -1,0 +1,502 @@
+{
+  "schema": "FFBA_ROOT361_ORIGINAL_TARGET_V1",
+  "module": "P196.CarrySwitchGlobalRank",
+  "source": {
+    "bytes": 6865,
+    "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+    "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+  },
+  "exact_source_utf8": "import P196.CarrySwitchCofinalMaximal\n\n/-! An attained maximum number of infinite coordinates across a dependent\nfamily of realized profiles. Different family members may have different\ndimensions. The finite rank bound and nonempty realized family are explicit.\nNo transition, actual entry, uniform carry budget, or cycle is asserted.\nSOURCE_ONLY_NOT_COMPILED. -/\nnamespace N152CarrySeparation.CarrySwitchGlobalRank\nopen N152CarrySeparation.CarrySwitchCofinalMaximal\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\nuniverse u\n\n/-- Count each coordinate labelled none once, including the zero-dimensional\ncase. Finite coordinate values do not affect this rank. -/\ndef infiniteRank : (d : Nat) → (Fin d → Option Nat) → Nat\n  | 0, _ => 0\n  | d+1, p =>\n      (if p 0 = none then 1 else 0) +\n        infiniteRank d (fun i => p i.succ)\n\ntheorem infiniteRank_le_dimension (d : Nat) :\n    ∀ p : Fin d → Option Nat, infiniteRank d p ≤ d := by\n  induction d with\n  | zero =>\n      intro p\n      exact Nat.le_refl 0\n  | succ d ih =>\n      intro p\n      have hTail := ih (fun i => p i.succ)\n      change (if p 0 = none then 1 else 0) +\n        infiniteRank d (fun i => p i.succ) ≤ d+1\n      split <;> omega\n\ntheorem infiniteRank_positive_iff (d : Nat) :\n    ∀ p : Fin d → Option Nat,\n      0 < infiniteRank d p ↔ ∃ i, p i = none := by\n  induction d with\n  | zero =>\n      intro p\n      constructor\n      · intro h\n        change 0 < 0 at h\n        omega\n      · rintro ⟨i,hi⟩\n        exact Fin.elim0 i\n  | succ d ih =>\n      intro p\n      constructor\n      · intro hRank\n        by_cases hZero : p 0 = none\n        · exact ⟨0,hZero⟩\n        · have hTail : 0 < infiniteRank d (fun i => p i.succ) := by\n            change 0 < (if p 0 = none then 1 else 0) +\n              infiniteRank d (fun i => p i.succ) at hRank\n            rw [if_neg hZero] at hRank\n            omega\n          obtain ⟨i,hi⟩ := (ih (fun i => p i.succ)).mp hTail\n          exact ⟨i.succ,hi⟩\n      · rintro ⟨i,hi⟩\n        have hPoint : ∀ j : Fin (d+1),\n            p j = none → 0 < infiniteRank (d+1) p := by\n          intro j\n          refine Fin.cases ?_ ?_ j\n          · intro hZero\n            change 0 < (if p 0 = none then 1 else 0) +\n              infiniteRank d (fun i => p i.succ)\n            rw [if_pos hZero] <;> omega\n          · intro k hk\n            have hTail : 0 < infiniteRank d (fun i => p i.succ) :=\n              (ih (fun i => p i.succ)).mpr ⟨k,hk⟩\n            change 0 < (if p 0 = none then 1 else 0) +\n              infiniteRank d (fun i => p i.succ)\n            split <;> omega\n        exact hPoint i hi\n\n/-- Mask inclusion is used only within one dimension. -/\ntheorem infiniteRank_mono (d : Nat) :\n    ∀ p q : Fin d → Option Nat, Extends p q →\n      infiniteRank d p ≤ infiniteRank d q := by\n  induction d with\n  | zero =>\n      intro p q h\n      exact Nat.le_refl 0\n  | succ d ih =>\n      intro p q h\n      have hTail := ih (fun i => p i.succ) (fun i => q i.succ)\n        (fun i hi => h i.succ hi)\n      change (if p 0 = none then 1 else 0) +\n          infiniteRank d (fun i => p i.succ) ≤\n        (if q 0 = none then 1 else 0) +\n          infiniteRank d (fun i => q i.succ)\n      by_cases hZero : p 0 = none\n      · rw [if_pos hZero,if_pos (h 0 hZero)] <;> omega\n      · rw [if_neg hZero]\n        split <;> omega\n\nprivate theorem bounded_rank_maximum {α : Type u}\n    (Realized : α → Prop) (rank : α → Nat)\n    (hNonempty : ∃ a, Realized a) :\n    ∀ N, (∀ a, Realized a → rank a ≤ N) →\n      ∃ a, Realized a ∧ ∀ b, Realized b → rank b ≤ rank a := by\n  classical\n  intro N\n  induction N with\n  | zero =>\n      intro hBound\n      obtain ⟨a,ha⟩ := hNonempty\n      refine ⟨a,ha,?_⟩\n      intro b hb\n      have hZero := hBound b hb\n      omega\n  | succ N ih =>\n      intro hBound\n      by_cases hTop : ∃ a, Realized a ∧ rank a = N+1\n      · obtain ⟨a,ha,hRank⟩ := hTop\n        refine ⟨a,ha,?_⟩\n        intro b hb\n        simpa only [hRank] using hBound b hb\n      · apply ih\n        intro a ha\n        have hLe := hBound a ha\n        have hNe : rank a ≠ N+1 := by\n          intro hEq\n          exact hTop ⟨a,ha,hEq⟩\n        omega\n\n/-- The comparison ranges over every family member and its own dimension.\nNeither Extends nor a fixed label pattern restricts competing profiles. -/\ntheorem exists_global_rank_profile {ι : Type u}\n    (d : ι → Nat) (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat) (N : Nat)\n    (hNonempty : ∃ a, ∃ p : Fin (d a) → Option Nat,\n      Profile (R a) (x a) p)\n    (hBound : ∀ a (p : Fin (d a) → Option Nat),\n      Profile (R a) (x a) p → infiniteRank (d a) p ≤ N) :\n    ∃ a, ∃ p : Fin (d a) → Option Nat,\n      Profile (R a) (x a) p ∧\n      ∀ b (q : Fin (d b) → Option Nat), Profile (R b) (x b) q →\n        infiniteRank (d b) q ≤ infiniteRank (d a) p := by\n  let Candidate := Sigma (fun a : ι => Fin (d a) → Option Nat)\n  let Realized : Candidate → Prop :=\n    fun c => Profile (R c.1) (x c.1) c.2\n  let rank : Candidate → Nat := fun c => infiniteRank (d c.1) c.2\n  have hSome : ∃ c : Candidate, Realized c := by\n    obtain ⟨a,p,hp⟩ := hNonempty\n    exact ⟨⟨a,p⟩,hp⟩\n  have hAll : ∀ c : Candidate, Realized c → rank c ≤ N := by\n    intro c hc\n    exact hBound c.1 c.2 hc\n  obtain ⟨c,hc,hMax⟩ :=\n    bounded_rank_maximum Realized rank hSome N hAll\n  refine ⟨c.1,c.2,hc,?_⟩\n  intro b q hq\n  exact hMax ⟨b,q⟩ hq\n\n/-- A global rank maximizer may also be chosen inclusion-maximal within\nits own family member, using the existing maximal-profile extension. -/\ntheorem exists_global_maximal_profile {ι : Type u}\n    (d : ι → Nat) (R : ι → Nat → Nat → Prop)\n    (x : (a : ι) → Nat → Fin (d a) → Nat) (N : Nat)\n    (hNonempty : ∃ a, ∃ p : Fin (d a) → Option Nat,\n      Profile (R a) (x a) p)\n    (hBound : ∀ a (p : Fin (d a) → Option Nat),\n      Profile (R a) (x a) p → infiniteRank (d a) p ≤ N) :\n    ∃ a, ∃ p : Fin (d a) → Option Nat,\n      MaximalProfile (R a) (x a) p ∧\n      ∀ b (q : Fin (d b) → Option Nat), Profile (R b) (x b) q →\n        infiniteRank (d b) q ≤ infiniteRank (d a) p := by\n  obtain ⟨a,p,hp,hGlobal⟩ :=\n    exists_global_rank_profile d R x N hNonempty hBound\n  obtain ⟨q,hpq,hq⟩ :=\n    extend_to_maximal_profile (R a) (x a) p hp\n  refine ⟨a,q,hq,?_⟩\n  intro b r hr\n  exact Nat.le_trans (hGlobal b r hr) (infiniteRank_mono (d a) p q hpq)\n\n#print axioms infiniteRank_le_dimension\n#print axioms infiniteRank_positive_iff\n#print axioms infiniteRank_mono\n#print axioms exists_global_rank_profile\n#print axioms exists_global_maximal_profile\nend N152CarrySeparation.CarrySwitchGlobalRank\n",
+  "verification_scope": "PUBLIC_THEOREM_AUDITS",
+  "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+  "expected_public_theorem_audits": 5,
+  "expected_imported_axiom_reports": 5,
+  "expected_existing_api_type_checks": [],
+  "canonical_new_mathematics_credit": 0,
+  "source_catalog": {
+    "bytes": 22458,
+    "sha256": "a8dabd5109381854bcccb77c4a079d27d94452b8c5e50252f4029843ef56e944",
+    "git_blob": "6d05f4038319b4f3c29e67ff7df2d65f1f88dff2"
+  },
+  "source_catalog_index": 0,
+  "input_manifest": {
+    "bytes": 42125,
+    "sha256": "d30aae041d6353c05ae663333b012e2bbf5c7be25481231d55bd2dbabb91ae32",
+    "git_blob": "b3afddd07b7e1160ec174ef9bcf63459e72e1123"
+  },
+  "source_commit": "33704f0d393627355d9140a9d007f403bb15168f",
+  "original_catalog_sequence": null,
+  "runtime_integrity_before": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "record_path": "targets/target001.json",
+  "imports": [
+    "P196.CarrySwitchCofinalMaximal"
+  ],
+  "status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS",
+  "stages": {
+    "compile": {
+      "label": "target001-compile",
+      "argv": [
+        "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "-o",
+        "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/context/P196/CarrySwitchGlobalRank.olean",
+        "P196/CarrySwitchGlobalRank.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/context",
+      "pid": 2259,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.421331452000004,
+      "stdout": "'N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension' depends on axioms: [propext, Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono' depends on axioms: [propext, Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 612,
+        "sha256": "85ab15bada522e7ac62fc3cd2e5c3b81ec88c22be3e53656c487f3b06604cc93",
+        "git_blob": "a335c2b7761f55e8c2c1e98e4aee08253c7075aa"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "official_checker": {
+      "label": "target001-official-checker",
+      "argv": [
+        "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/lean4checker/.lake/build/bin/lean4checker",
+        "-v",
+        "P196.CarrySwitchGlobalRank"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/context",
+      "pid": 2275,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.37030329499998516,
+      "stdout": "replaying P196.CarrySwitchGlobalRank\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 37,
+        "sha256": "8c4f02455290dbd76f28ba31abbf880816ace5a355121249106aa5e8676d1b71",
+        "git_blob": "9c274bc265851aee4a3fe63859b260b6bf796518"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    },
+    "imported_axiom_audit": {
+      "label": "target001-imported-audit",
+      "argv": [
+        "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/lean-4.19.0-linux/bin/lean",
+        "-j1",
+        "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/Audit1.lean"
+      ],
+      "cwd": "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/context",
+      "pid": 2283,
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.2697302299999933,
+      "stdout": "'N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension' depends on axioms: [propext, Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono' depends on axioms: [propext, Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+      "stderr": "",
+      "stdout_identity": {
+        "bytes": 612,
+        "sha256": "85ab15bada522e7ac62fc3cd2e5c3b81ec88c22be3e53656c487f3b06604cc93",
+        "git_blob": "a335c2b7761f55e8c2c1e98e4aee08253c7075aa"
+      },
+      "stderr_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "status": "COLLECTED",
+      "process_created": true
+    }
+  },
+  "invocations": 1,
+  "accepted_provider_compiles": 0,
+  "accepted_provider_replays": 0,
+  "source_entry_claim_created": true,
+  "root_original_binding_exists": true,
+  "intended_source_entry_file": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/f694969e11ab046c93140c2fe7fb4a35d78ff237.json",
+  "original_entry": {
+    "commit": "64bbec82e898745e433f34965a1d454e171254c8",
+    "binding_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/f694969e11ab046c93140c2fe7fb4a35d78ff237.json",
+    "binding_identity": {
+      "bytes": 3818,
+      "sha256": "d755c28405ce49108cac686c4620d3a1ae7e530da29ef006a7f191986b50b6b7",
+      "git_blob": "0aa84f8857fb619cbf3d8622f1a458862daa5700"
+    },
+    "binding": {
+      "schema": "FFBA_ROOT_CONNECTOR_CONDITIONAL_SOURCE_FILE_BINDING_V2",
+      "status": "ROOT_CREATE_ONLY_RESERVED_FOR_THIS_RUN_ATTEMPT",
+      "repository": "taco-jpg/p196-algorithm",
+      "branch": "main",
+      "run_id": "53010934753",
+      "run_attempt": 1,
+      "head": "33704f0d393627355d9140a9d007f403bb15168f",
+      "workflow_id": 475929059,
+      "workflow_path": ".github/workflows/ffba-root361-original-global-rank-artifact-only.yml",
+      "job_id": 164140297807,
+      "job_name": "FFBA original global rank artifact-only",
+      "owner_anchor": 8252230249,
+      "claim_marker": "FFBA_ORIGINAL_GLOBAL_RANK_ARTIFACT_ONLY_HOSTED_RESERVED",
+      "manifest": {
+        "bytes": 42125,
+        "sha256": "d30aae041d6353c05ae663333b012e2bbf5c7be25481231d55bd2dbabb91ae32",
+        "git_blob": "b3afddd07b7e1160ec174ef9bcf63459e72e1123"
+      },
+      "controller": {
+        "bytes": 133415,
+        "sha256": "4c323f5a48f6d3f0aaff27f09f8f79d3741599d1e4b2958a710d70783d51b39a",
+        "git_blob": "10cfd983c70dde36c93368627f581a8a5a7c0cb9"
+      },
+      "source_catalog": {
+        "bytes": 22458,
+        "sha256": "a8dabd5109381854bcccb77c4a079d27d94452b8c5e50252f4029843ef56e944",
+        "git_blob": "6d05f4038319b4f3c29e67ff7df2d65f1f88dff2"
+      },
+      "provider_catalog": {
+        "bytes": 185768,
+        "sha256": "96f1eecec45b94e262af56eba29382a2b44390e24fa06b9226d50133d0d05ba8",
+        "git_blob": "e896a1e18f6103a3e51dcaf3dbefeeed221ac83a"
+      },
+      "module": "P196.CarrySwitchGlobalRank",
+      "source": {
+        "bytes": 6865,
+        "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+        "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+      },
+      "ordered_audits": [
+        "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+        "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+        "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+        "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+        "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile"
+      ],
+      "verification_scope": "PUBLIC_THEOREM_AUDITS",
+      "proof_claim": "EXACT_ORDERED_AUDITED_THEOREMS_ONLY",
+      "max_original_compiler_entries": 1,
+      "probe_artifact": 18348162506,
+      "initial_context_artifact": 18347578736,
+      "direct_project_dependency_plan": [
+        {
+          "kind": "COPIED_EXACT_PROVIDER",
+          "module": "P196.CarrySwitchCofinalMaximal",
+          "source": {
+            "bytes": 9316,
+            "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+            "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+          },
+          "object": {
+            "bytes": 265608,
+            "git_blob": "b2e87a2e318a5a3938ce1da37d15af3d3c2dba68",
+            "sha256": "595222baa06d986f9b4d5235face5124fefd0415953e50b7bf364082ec27502f"
+          }
+        }
+      ],
+      "fresh_dependency_policy": "REQUIRE_SAME_RUN_FULL_PASS_BEFORE_LOCAL_RESERVATION_AND_POPEN",
+      "excluded_prior_sources": [
+        "ff757ba480beff4a76ad03a2d6b368e235f6de9e",
+        "fa94213c3d10530f50330b157349c529443bee13",
+        "47b6f6b82d4592663ee8cc3f77b71cac7a3880d3",
+        "6ab2122ed38cae13d168bf7dceae145031444ab2",
+        "8fb982b7b529e596c9efcbb042e1ebdc06c38f2a",
+        "fe56594243e8da4d78bed368abf4e62a2c21c65b",
+        "819d42ea27ccca785917dab9d58b7ce9973a7a41",
+        "332ee5edce5b6a054738fc04c453872647254d3a",
+        "dbe843ed77be6b1cf5a6aa39140c39296903728d",
+        "14f2f968569289ecee9c3d7423af3b1202bdf4fe",
+        "7698d0102016762e108876bf461522e678d01196",
+        "b4308dea1e8d7f2cb9670c5a7fd265fa1108179b",
+        "73569257c839bbec34b0392efc60f2dc3aa2ffc9",
+        "9670e96b77b167c676142e515e626a68fd6b5786",
+        "eb6a79ca2f6e12fbda09b97a0380e5ad55a7f49a"
+      ],
+      "prior_http403_not_resolved_or_retried": true,
+      "root_create_only_file_required": true,
+      "global_entry_path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/f694969e11ab046c93140c2fe7fb4a35d78ff237.json"
+    },
+    "creation_authority": {
+      "original_connector_record": {
+        "source_git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237",
+        "tool": "mcp__codex_apps__github_create_file",
+        "request": {
+          "repository_full_name": "taco-jpg/p196-algorithm",
+          "branch": "main",
+          "path": "research/checkpoints/ffba-left-tail-verified52/original_source_entries/f694969e11ab046c93140c2fe7fb4a35d78ff237.json",
+          "content_identity": {
+            "bytes": 3818,
+            "sha256": "d755c28405ce49108cac686c4620d3a1ae7e530da29ef006a7f191986b50b6b7",
+            "git_blob": "0aa84f8857fb619cbf3d8622f1a458862daa5700"
+          },
+          "sha_argument_supplied": false
+        },
+        "response_disposition": "ORIGINAL_SUCCESS_RESULT_COLLECTED",
+        "response": {
+          "commit_sha": "64bbec82e898745e433f34965a1d454e171254c8"
+        }
+      },
+      "commit": "64bbec82e898745e433f34965a1d454e171254c8",
+      "single_added_file_commit_verified": true,
+      "creation_method_authority": "ROOT_ORIGINAL_CREATE_FILE_ARGUMENTS_AND_SUCCESS_RESPONSE",
+      "HTTP_status_not_exposed_by_connector": true
+    },
+    "created_by_this_controller": false,
+    "readback_complete": true,
+    "observed_ref": "main",
+    "local_status": "EXCLUSIVE_LOCAL_INTENT_BEFORE_POPEN",
+    "source_invocations": 0,
+    "repository_write_by_runner": false,
+    "resolved_project_providers_before_entry": [
+      {
+        "kind": "COPIED_EXACT_PROVIDER",
+        "module": "P196.CarrySwitchCofinalMaximal",
+        "source": {
+          "bytes": 9316,
+          "git_blob": "fbf74dda9d7c030696a5b3f0e2dae4d0e1409a36",
+          "sha256": "c063d9cea4ba8daa57fbc554c8e762d3a546aabbefad64290d8111c6c08f5b2a"
+        },
+        "object": {
+          "bytes": 265608,
+          "git_blob": "b2e87a2e318a5a3938ce1da37d15af3d3c2dba68",
+          "sha256": "595222baa06d986f9b4d5235face5124fefd0415953e50b7bf364082ec27502f"
+        },
+        "resolution": "EXACT_COPIED_SOURCE_AND_OBJECT_REVALIDATED"
+      }
+    ],
+    "once_only_claim_remains_held_on_any_failure": true
+  },
+  "source_entry_claim_created_by_runner": false,
+  "source_entry_claim_creation_authority": "ROOT_ORIGINAL_CREATE_FILE_RESPONSE_AND_SINGLE_ADDED_FILE_COMMIT",
+  "root_original_binding_validated": true,
+  "local_exclusive_intent_created": true,
+  "inline_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+      "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+      "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+      "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+      "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile"
+    ]
+  },
+  "source_after": {
+    "bytes": 6865,
+    "sha256": "2740f882ff1b0ab1c36cbfd75e4feb789e8e26aa4e0f9216cdffb3d2440d2d91",
+    "git_blob": "f694969e11ab046c93140c2fe7fb4a35d78ff237"
+  },
+  "object_versions": [
+    {
+      "stage": "compile",
+      "identity": {
+        "bytes": 211096,
+        "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e",
+        "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0"
+      },
+      "path": "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/quarantine/f694969e11ab046c93140c2fe7fb4a35d78ff237/compile.olean"
+    }
+  ],
+  "object": {
+    "bytes": 211096,
+    "sha256": "33508e3208f4b6e63071501bde9485fc9bcf11062e92f1c4bb874c2b6914f76e",
+    "git_blob": "399ba38e205b5dd6f512c3161ae19043f3897fc0"
+  },
+  "compile_carrier": {
+    "artifact_id": 18347819412,
+    "artifact_name": "ffba-original-global-rank-artifact-only-53010934753-target001-compile",
+    "run": "53010934753",
+    "head": "33704f0d393627355d9140a9d007f403bb15168f",
+    "outer_archive": {
+      "bytes": 77345,
+      "sha256": "ab76f29155d6ca995544fbaacb36b9b19320aa7eca94ad53c05e2f6f17f7b99e"
+    },
+    "package": {
+      "bytes": 77183,
+      "sha256": "0b275e888072f3bd987406d1a5b4126a28dc7c0056cec1a59f3981c3088c9a01",
+      "git_blob": "b7dd99b22cdd97878e0519a6945bd89f16530c27"
+    },
+    "package_member": "target001-compile.tar.gz",
+    "transport": {
+      "label": "target001-compile",
+      "artifact_name": "ffba-original-global-rank-artifact-only-53010934753-target001-compile",
+      "package": {
+        "bytes": 77183,
+        "sha256": "0b275e888072f3bd987406d1a5b4126a28dc7c0056cec1a59f3981c3088c9a01",
+        "git_blob": "b7dd99b22cdd97878e0519a6945bd89f16530c27"
+      },
+      "exit_code": 0,
+      "wall_timeout": false,
+      "elapsed_seconds": 0.966688951000009,
+      "logs": {
+        "stdout": {
+          "original_identity": {
+            "bytes": 3822,
+            "sha256": "0e47ff5531b65b5c8cb58a18926707082704f9ce8f260a7a8156ce3a95f29a4b",
+            "git_blob": "cff4ffcb0706950918455c860409fd70e9e4500f"
+          },
+          "published_identity": {
+            "bytes": 3291,
+            "sha256": "6803151fe71dfc750f0534dd4bbef2e3a571718682430fe56983cc38d74e9424",
+            "git_blob": "b69bc7cfdf4b47c14cf9e9f9778c63448eb8fba3"
+          },
+          "redactions": 1,
+          "published_path": "transport/target001-compile.stdout.txt"
+        },
+        "stderr": {
+          "original_identity": {
+            "bytes": 422,
+            "sha256": "df031d5abe7d1fe18b7f5b27299420db20025e0d4f4a1c46143448a14f47d0d7",
+            "git_blob": "d3cf1c8a285aec0e21033d69637cfe1e4370fceb"
+          },
+          "published_identity": {
+            "bytes": 422,
+            "sha256": "df031d5abe7d1fe18b7f5b27299420db20025e0d4f4a1c46143448a14f47d0d7",
+            "git_blob": "d3cf1c8a285aec0e21033d69637cfe1e4370fceb"
+          },
+          "redactions": 0,
+          "published_path": "transport/target001-compile.stderr.txt"
+        }
+      }
+    },
+    "immutable_overwrite": false
+  },
+  "compile_preserved_before_checker": true,
+  "imported_audit_path": "/home/runner/work/_temp/ffba-original-global-rank-artifact-only-53010934753/Audit1.lean",
+  "imported_audit_source_utf8": "import P196.CarrySwitchGlobalRank\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile\n\n#print axioms N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile\n",
+  "imported_axiom_audit": {
+    "passed": true,
+    "reports": [
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+        "axioms": [
+          "propext",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      {
+        "name": "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile",
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    ],
+    "expected": [
+      "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_le_dimension",
+      "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_positive_iff",
+      "N152CarrySeparation.CarrySwitchGlobalRank.infiniteRank_mono",
+      "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_rank_profile",
+      "N152CarrySeparation.CarrySwitchGlobalRank.exists_global_maximal_profile"
+    ]
+  },
+  "imported_api_type_checks": {
+    "names": [],
+    "command_template": "LITERAL_REVIEWED_CHECK_AND_PRINT_AXIOMS",
+    "passed": true,
+    "source": {
+      "bytes": 446,
+      "sha256": "67f9048c213b706ff536b4845e6f8be78e233ca7873ed0568e7c3455431d34a6",
+      "git_blob": "9af079c3f5f6550668152b87b8ed28b339abf0ca"
+    }
+  },
+  "provider_source_objects_unchanged": true,
+  "runtime_integrity_after": {
+    "standard_object_count": 1471,
+    "standard_catalog": {
+      "bytes": 260922,
+      "git_blob": "c61513526f4dbc8d56dbc2e006df20a49d046dfc",
+      "sha256": "1d198ecde5ae55fdd7521636170a2a559df51d24556763665aa13fbdb01aa4c2"
+    },
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_identity": {
+      "bytes": 154840392,
+      "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+      "git_blob": "a7fa18115acdb60eb49cd24ca18c66b7f6222b4d"
+    },
+    "status": "EXACT"
+  },
+  "verification_status": "PASS_COMPILE_KERNEL_AND_IMPORTED_AXIOMS"
+}
