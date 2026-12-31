@@ -134,4 +134,15 @@ theorem actual_lower_first_two_steps
 
 #print axioms actual_lower_first_two_steps
 
+theorem remaining_lower_heads_invariant :
+    Agent124.CodeCert.lookupC Agent124.FwdW3.fset
+      (SevenColumn.Certificate.wordCode [2,11,9])=some 0 ∧
+    Agent124.CodeCert.lookupC Agent124.FwdW3.fset
+      (SevenColumn.Certificate.wordCode [1,5,9])=some 0 ∧
+    Agent124.CodeCert.lookupC Agent124.FwdW3.fset
+      (SevenColumn.Certificate.wordCode [1,5,14])=some 0 := by
+  decide
+
+#print axioms remaining_lower_heads_invariant
+
 end P196.Actual196NongrowthAdjacency.H59994LowerTwoStepHistory

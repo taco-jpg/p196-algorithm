@@ -38,3 +38,13 @@ example
       2≤t :=
   P196.Actual196NongrowthAdjacency.H59994LowerTwoStepHistory.actual_lower_first_two_steps t W d Y n room can lo hi hn word
 #print axioms P196.Actual196NongrowthAdjacency.H59994LowerTwoStepHistory.actual_lower_first_two_steps
+
+example :
+    Agent124.CodeCert.lookupC Agent124.FwdW3.fset
+      (SevenColumn.Certificate.wordCode [2,11,9])=some 0 ∧
+    Agent124.CodeCert.lookupC Agent124.FwdW3.fset
+      (SevenColumn.Certificate.wordCode [1,5,9])=some 0 ∧
+    Agent124.CodeCert.lookupC Agent124.FwdW3.fset
+      (SevenColumn.Certificate.wordCode [1,5,14])=some 0 :=
+  P196.Actual196NongrowthAdjacency.H59994LowerTwoStepHistory.remaining_lower_heads_invariant
+#print axioms P196.Actual196NongrowthAdjacency.H59994LowerTwoStepHistory.remaining_lower_heads_invariant
