@@ -1,0 +1,379 @@
+{
+  "schema": "Root197.CompactPortCharge.SourceAuthor01",
+  "status": "SOURCE_ONLY_UNENTERED",
+  "module": "CompactPortCharge",
+  "source": {
+    "git_blob": "1d9f16d691c63c373769cfa711801133bed2913f",
+    "bytes": 4856,
+    "sha256": "e0810b5944f62c9da97bdabbae0e24f7c285f57413cd02ad7e5e71a262ac5522"
+  },
+  "audit": {
+    "git_blob": "cc80d34198614195384369983faff32ca599f878",
+    "bytes": 1722,
+    "sha256": "c23a99a597aa19e3038b92e20d72431da161c8cfb84dc1e0f694cc61d28932d1"
+  },
+  "imports": [
+    "W20Spatial.Trace",
+    "CompactSpatialTwelveRing"
+  ],
+  "namespace": "Rec0Rotation.CompactPortCharge",
+  "endpoints": [
+    {
+      "name": "step_balance",
+      "header": "theorem step_balance (t : Nat) (p q : Port) (x y : Nat)\n    (h : Step t p x y q) :\n    (y : Int)-2*(x : Int) =\n      (p.lo : Int)-10*(p.hi : Int)-10*(q.lo : Int)+(q.hi : Int) +\n        delta t*((p.delay : Int)-(q.delay : Int))"
+    },
+    {
+      "name": "link_weighted_balance",
+      "header": "theorem link_weighted_balance (p q : Profile) (x : Column)\n    (h : Link p x q) :\n    charge q-charge p+9*crossCarry p q =\n      (((2^240 : Nat) : Int)-1)*(x 0 : Int)"
+    },
+    {
+      "name": "link_charge_mod_nine",
+      "header": "theorem link_charge_mod_nine (p q : Profile) (x : Column)\n    (h : Link p x q) :\n    charge p%9=charge q%9"
+    },
+    {
+      "name": "finite_cap_charge_mod_nine",
+      "header": "theorem finite_cap_charge_mod_nine (n : Nat)\n    (P : Nat → Profile) (X : Nat → Column)\n    (h : ∀ r, r<n → Link (P r) (X r) (P (r+1))) :\n    charge (P 0)%9=charge (P n)%9"
+    },
+    {
+      "name": "ring_cut_zero_charge",
+      "header": "theorem ring_cut_zero_charge :\n    weighted (fun t => portWeight t\n      (CompactSpatialTwelveRing.ringPort ⟨t%12,by omega⟩ 0)) 12 = -6282 ∧\n    charge (CompactSpatialTwelveRing.ringProfile 0)%9=0"
+    }
+  ],
+  "selected_source_body": "import W20Spatial.Trace\nimport CompactSpatialTwelveRing\n\n/-! Signed delay and both actual carries for the original Step.\nThe temporal charge uses the original Time240 cycle, including239-to-zero.\nIts cap consequence is a necessary congruence, not a cap existence claim. -/\nnamespace Rec0Rotation.CompactPortCharge\nopen W20Spatial\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 20000\nset_option maxHeartbeats 2000000\n\ndef delta (t : Nat) : Int :=\n  if t%4=0 then -1 else if t%4=2 then 1 else 0\n\n/-- The exact scalar balance before any temporal or spatial summation. -/\ntheorem step_balance (t : Nat) (p q : Port) (x y : Nat)\n    (h : Step t p x y q) :\n    (y : Int)-2*(x : Int) =\n      (p.lo : Int)-10*(p.hi : Int)-10*(q.lo : Int)+(q.hi : Int) +\n        delta t*((p.delay : Int)-(q.delay : Int)) := by\n  rcases h with ⟨hp,hx,hy,hlo,hhi,he,hb⟩\n  have hu := Nat.mod_add_div (x+p.lo) 10\n  have hv := Nat.mod_add_div (x+q.hi) 10\n  rw [hlo] at hu\n  rw [hhi] at hv\n  have htwo : t%2=(t%4)%2 := by omega\n  have hphase : t%4=0 ∨ t%4=1 ∨ t%4=2 ∨ t%4=3 := by omega\n  rcases hphase with ht | ht | ht | ht\n  all_goals\n    simp [delta,Emit,W20Spatial.Bind,W20ScalarT240.clock,\n      W20ScalarT240.advance,htwo,ht] at he hb ⊢\n  all_goals omega\n\n/-- Chronological weight: the term at time t has weight2^(n-1-t). -/\ndef weighted (f : Nat → Int) : Nat → Int\n  | 0 => 0\n  | n+1 => 2*weighted f n+f n\n\ndef portWeight (t : Nat) (p : Port) : Int :=\n  (p.lo : Int)-(p.hi : Int)+delta t*(p.delay : Int)\n\nprivate def timeAt (t : Nat) : Time := ⟨t%240,by omega⟩\n\ndef charge (p : Profile) : Int :=\n  weighted (fun t => portWeight (timeAt t).val (p (timeAt t))) 240\n\ndef crossCarry (p q : Profile) : Int :=\n  weighted (fun t => ((p (timeAt t)).hi : Int)+((q (timeAt t)).lo : Int)) 240\n\nprivate theorem tick_timeAt (t : Nat) :\n    tick (timeAt t)=timeAt (t+1) := by\n  apply Fin.ext\n  change (t%240+1)%240=(t+1)%240\n  omega\n\nprivate theorem telescope (a b k z : Nat → Int)\n    (h : ∀ t, z (t+1)-2*z t=a t-b t-9*k t) (n : Nat) :\n    weighted b n-weighted a n+9*weighted k n =\n      ((2^n : Nat) : Int)*z 0-z n := by\n  induction n with\n  | zero => simp [weighted]\n  | succ n ih =>\n    have he := h n\n    have hp : ((2^(n+1) : Nat) : Int)=2*((2^n : Nat) : Int) := by\n      rw [Nat.pow_succ]\n      omega\n    simp only [weighted]\n    rw [hp]\n    simp only [Int.mul_assoc]\n    omega\n\n/-- Exact cyclic identity for one SAME original column and both boundary profiles. -/\ntheorem link_weighted_balance (p q : Profile) (x : Column)\n    (h : Link p x q) :\n    charge q-charge p+9*crossCarry p q =\n      (((2^240 : Nat) : Int)-1)*(x 0 : Int) := by\n  let a : Nat → Int := fun t => portWeight (timeAt t).val (p (timeAt t))\n  let b : Nat → Int := fun t => portWeight (timeAt t).val (q (timeAt t))\n  let k : Nat → Int := fun t =>\n    ((p (timeAt t)).hi : Int)+((q (timeAt t)).lo : Int)\n  let z : Nat → Int := fun t => (x (timeAt t) : Int)\n  have he (t : Nat) : z (t+1)-2*z t=a t-b t-9*k t := by\n    have hs := step_balance (timeAt t).val (p (timeAt t)) (q (timeAt t))\n      (x (timeAt t)) (x (tick (timeAt t))) (h (timeAt t))\n    rw [tick_timeAt] at hs\n    simp only [Int.mul_sub] at hs\n    dsimp only [a,b,k,z,portWeight,timeAt] at hs ⊢\n    omega\n  have ht := telescope a b k z he 240\n  change charge q-charge p+9*crossCarry p q =\n    ((2^240 : Nat) : Int)*(x 0 : Int)-(x 0 : Int) at ht\n  simpa only [Int.sub_mul,Int.one_mul] using ht\n\n/-- The original finite240 cycle makes the signed charge spatially invariant mod9. -/\ntheorem link_charge_mod_nine (p q : Profile) (x : Column)\n    (h : Link p x q) :\n    charge p%9=charge q%9 := by\n  have hb := link_weighted_balance p q x h\n  have hd : (((2^240 : Nat) : Int)-1) =\n      9*(((2^240-1)/9 : Nat) : Int) := by\n    decide +kernel\n  rw [hd,Int.mul_assoc] at hb\n  omega\n\n/-- Every finite original cap preserves the charge of its actual two endpoints. -/\ntheorem finite_cap_charge_mod_nine (n : Nat)\n    (P : Nat → Profile) (X : Nat → Column)\n    (h : ∀ r, r<n → Link (P r) (X r) (P (r+1))) :\n    charge (P 0)%9=charge (P n)%9 := by\n  revert h\n  induction n with\n  | zero =>\n    intro h\n    rfl\n  | succ n ih =>\n    intro h\n    have hprev := ih (fun r hr => h r (by omega))\n    exact hprev.trans (link_charge_mod_nine (P n) (P (n+1)) (X n)\n      (h n (by omega)))\n\n/-- The new twelve-time cut0 has zero residue; this is no mod9 rejection. -/\ntheorem ring_cut_zero_charge :\n    weighted (fun t => portWeight t\n      (CompactSpatialTwelveRing.ringPort ⟨t%12,by omega⟩ 0)) 12 = -6282 ∧\n    charge (CompactSpatialTwelveRing.ringProfile 0)%9=0 := by\n  decide +kernel\n\n#print axioms step_balance\n#print axioms link_weighted_balance\n#print axioms link_charge_mod_nine\n#print axioms finite_cap_charge_mod_nine\n#print axioms ring_cut_zero_charge\nend Rec0Rotation.CompactPortCharge\n",
+  "selected_audit_body": "import CompactPortCharge\nopen W20Spatial Rec0Rotation\nopen Rec0Rotation.CompactPortCharge\nset_option autoImplicit false\nset_option Elab.async false\n\nexample (t : Nat) (p q : Port) (x y : Nat)\n    (h : Step t p x y q) :\n    (y : Int)-2*(x : Int) =\n      (p.lo : Int)-10*(p.hi : Int)-10*(q.lo : Int)+(q.hi : Int) +\n        delta t*((p.delay : Int)-(q.delay : Int)) :=\n  step_balance t p q x y h\n\nexample (p q : Profile) (x : Column)\n    (h : Link p x q) :\n    charge q-charge p+9*crossCarry p q =\n      (((2^240 : Nat) : Int)-1)*(x 0 : Int) :=\n  link_weighted_balance p q x h\n\nexample (p q : Profile) (x : Column)\n    (h : Link p x q) :\n    charge p%9=charge q%9 :=\n  link_charge_mod_nine p q x h\n\nexample (n : Nat)\n    (P : Nat → Profile) (X : Nat → Column)\n    (h : ∀ r, r<n → Link (P r) (X r) (P (r+1))) :\n    charge (P 0)%9=charge (P n)%9 :=\n  finite_cap_charge_mod_nine n P X h\n\nexample :\n    weighted (fun t => portWeight t\n      (CompactSpatialTwelveRing.ringPort ⟨t%12,by omega⟩ 0)) 12 = -6282 ∧\n    charge (CompactSpatialTwelveRing.ringProfile 0)%9=0 :=\n  ring_cut_zero_charge\n\n#print Rec0Rotation.CompactPortCharge.step_balance\n#print Rec0Rotation.CompactPortCharge.link_weighted_balance\n#print Rec0Rotation.CompactPortCharge.link_charge_mod_nine\n#print Rec0Rotation.CompactPortCharge.finite_cap_charge_mod_nine\n#print Rec0Rotation.CompactPortCharge.ring_cut_zero_charge\n#print axioms Rec0Rotation.CompactPortCharge.step_balance\n#print axioms Rec0Rotation.CompactPortCharge.link_weighted_balance\n#print axioms Rec0Rotation.CompactPortCharge.link_charge_mod_nine\n#print axioms Rec0Rotation.CompactPortCharge.finite_cap_charge_mod_nine\n#print axioms Rec0Rotation.CompactPortCharge.ring_cut_zero_charge\n",
+  "source_api_bindings": [
+    {
+      "module": "W20Spatial.Port",
+      "pin": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      }
+    },
+    {
+      "module": "W20Spatial.Edge",
+      "pin": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      }
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "pin": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      }
+    },
+    {
+      "module": "W20ScalarT240 clock/advance source",
+      "pin": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      }
+    },
+    {
+      "repository": "leanprover/lean4",
+      "ref": "v4.19.0",
+      "path": "src/Init/Data/Int/Lemmas.lean",
+      "pin": {
+        "git_blob": "a1960d7f754834cdbd94473d1b0b519c13529a45",
+        "bytes": 24623,
+        "sha256": "1d76c5214b74ad36b5a8795a2664130c98988994657da32cf6d762e8662c4df1"
+      }
+    }
+  ],
+  "exact_supplier_regions": [
+    {
+      "provider": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "body": "def Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)",
+      "pin": {
+        "git_blob": "4d7f29219fc98972bc7fd4d726349ff6f5a50175",
+        "bytes": 67,
+        "sha256": "b54abfb8172407fd294f9214032972f48ddf7c03be1ee2f9184ad231e450c912"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "body": "def Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay",
+      "pin": {
+        "git_blob": "4a9ebc1172ce9c12af56e3ddcd19db1284b04823",
+        "bytes": 86,
+        "sha256": "4cc5ce5a01c24942d9a6c1fbd2f1a0be42c3b991910c2f9031d1d656f7f9e7c5"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "body": "def Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h",
+      "pin": {
+        "git_blob": "c9632daa5a85c608e5a870042be8928f4aede1c8",
+        "bytes": 110,
+        "sha256": "8e058e35bdcff9b0a21c5e6eb4cd5bbf176ba32ae2d94a1b7dd2bad4baedc190"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "body": "def Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y",
+      "pin": {
+        "git_blob": "7e7e761fb3c4ad04a631aa6d0f4e08148792cc7a",
+        "bytes": 139,
+        "sha256": "11dde6aa0ca84d8d0f3f9ad047dadc5ffe0bc1a358a2d726304f84ae87a2540f"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "body": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay",
+      "pin": {
+        "git_blob": "858a4acbe3379adba3ce705d71bf676c1c15176d",
+        "bytes": 234,
+        "sha256": "240b3be42add12d042df7ece3ccd1d91834ac901b20cc9919551d01e6f828d53"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "body": "abbrev Time := Fin 240\nabbrev Column := Time → Nat\nabbrev Profile := Time → Port\ndef tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩",
+      "pin": {
+        "git_blob": "2a64874c89cb558c54587be49b2a812d97426120",
+        "bytes": 164,
+        "sha256": "22412a575ce61d8a288283d9bccf13a701ae5192ad968bce79a137130565a795"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "body": "def Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)",
+      "pin": {
+        "git_blob": "0f3f4d1f0655bc1c3d46a000a67756e28e6bc049",
+        "bytes": 110,
+        "sha256": "eb3a1cc6f3034e641e244d8dc715f75493c1427f373362035b45fdaa9d60313c"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "a1960d7f754834cdbd94473d1b0b519c13529a45",
+        "bytes": 24623,
+        "sha256": "1d76c5214b74ad36b5a8795a2664130c98988994657da32cf6d762e8662c4df1"
+      },
+      "body": "protected theorem mul_assoc (a b c : Int) : a * b * c = a * (b * c) := by\n  cases a <;> cases b <;> cases c <;>\n    simp [Nat.mul_assoc, ofNat_mul_negOfNat, negOfNat_mul_ofNat, negSucc_mul_negOfNat, negOfNat_mul_negSucc]",
+      "pin": {
+        "git_blob": "6304580a14dc1d42c954cd3c56a0e603d684d252",
+        "bytes": 220,
+        "sha256": "6ca72dffe3272bc06a896f43cedfa6f4d4e7690b3794bb38e79c295d71072ac6"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "a1960d7f754834cdbd94473d1b0b519c13529a45",
+        "bytes": 24623,
+        "sha256": "1d76c5214b74ad36b5a8795a2664130c98988994657da32cf6d762e8662c4df1"
+      },
+      "body": "protected theorem mul_sub (a b c : Int) : a * (b - c) = a * b - a * c := by\n  simp [Int.sub_eq_add_neg, Int.mul_add, Int.mul_neg]",
+      "pin": {
+        "git_blob": "7f9b742e69e6924d5463bbba2f9823f9eba583d8",
+        "bytes": 129,
+        "sha256": "1fd8b07fcab9c040e89098b1354ab7b615edbc538ba56aea907434a89147ded5"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "a1960d7f754834cdbd94473d1b0b519c13529a45",
+        "bytes": 24623,
+        "sha256": "1d76c5214b74ad36b5a8795a2664130c98988994657da32cf6d762e8662c4df1"
+      },
+      "body": "protected theorem sub_mul (a b c : Int) : (a - b) * c = a * c - b * c := by\n  simp [Int.sub_eq_add_neg, Int.add_mul, Int.neg_mul]",
+      "pin": {
+        "git_blob": "cd8ceb48c62f17678b640c40e56265fb75fadd0e",
+        "bytes": 129,
+        "sha256": "1d97294c7a4193f0340ced6fa0fa7b295cc1a2f5c4783dec5f3e30f94f163489"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "a1960d7f754834cdbd94473d1b0b519c13529a45",
+        "bytes": 24623,
+        "sha256": "1d76c5214b74ad36b5a8795a2664130c98988994657da32cf6d762e8662c4df1"
+      },
+      "body": "@[simp] protected theorem one_mul : ∀ a : Int, 1 * a = a\n  | ofNat n => show ofNat (1 * n) = ofNat n by rw [Nat.one_mul]\n  | -[n+1]  => show -[1 * n +1] = -[n+1] by rw [Nat.one_mul]",
+      "pin": {
+        "git_blob": "90e131e2c0afea11c5b33b656fa87b5592f42c0c",
+        "bytes": 183,
+        "sha256": "bd312fcfae71ac4928069d8e3582ac0975980a51d255d8003140864a604af7bd"
+      }
+    },
+    {
+      "provider": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "body": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0\ndef advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0",
+      "pin": {
+        "git_blob": "0be8a42be8d00d232dc26ceaeacb9e090a0c70e3",
+        "bytes": 113,
+        "sha256": "9cedf466445657b73d4a171183d938098bef88cafc296002f2c44aba0927c9c5"
+      }
+    }
+  ],
+  "selected_ring_definition": {
+    "source": {
+      "git_blob": "1c752ceb65113e5a68797b110e02d404438743aa",
+      "bytes": 3702,
+      "sha256": "1667262bc9f4188a3b587a3a88f691eaf4a4ab9d7facfb7a06e3b6dbdee005a9"
+    },
+    "complete_body": "import CompactRootPredecessor\nimport Lean.PrivateName\n\n/-! Literal twelve-time, four-spatial-column ring for ORIGINAL Step.\nHistorical CSV cycle0 rows occur at phases5,9,1. No census is rerun.\nA cyclic Link ring supplies neither a finite center nor a donor edge. -/\nnamespace Rec0Rotation.CompactSpatialTwelveRing\nopen W20Spatial W20ScalarT240\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 20000\n\nmacro \"twelveRingStepPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.step_phase))\n\nabbrev Phase12 := Fin 12\nabbrev Site4 := Fin 4\ndef nextSite (j : Site4) : Site4 := ⟨(j.val+1)%4,by omega⟩\ndef prevSite (j : Site4) : Site4 := ⟨(j.val+3)%4,by omega⟩\ndef nextPhase (t : Phase12) : Phase12 := ⟨(t.val+1)%12,by omega⟩\ndef row4 (a b c d : Nat) (j : Site4) : Nat :=\n  match j.val with\n  | 0 => a\n  | 1 => b\n  | 2 => c\n  | _ => d\ndef ringRow (t : Phase12) : Site4 → Nat :=\n  match t.val with\n  | 0 => row4 4 4 12 12\n  | 1 => row4 8 7 6 7\n  | 2 => row4 16 14 12 14\n  | 3 => row4 12 12 8 8\n  | 4 => row4 5 5 17 17\n  | 5 => row4 10 13 16 13\n  | 6 => row4 2 8 14 8\n  | 7 => row4 10 10 13 13\n  | 8 => row4 2 2 8 8\n  | 9 => row4 4 10 16 10\n  | 10 => row4 10 1 14 1\n  | _ => row4 2 2 6 6\ndef ringCarry (t : Phase12) (j : Site4) : Nat :=\n  if 10 ≤ ringRow t j then 1 else 0\ndef ringPort (t : Phase12) (j : Site4) : Port :=\n  ⟨ringCarry t (prevSite j),ringCarry t j,\n    if t.val%4=0 then (ringRow t j+ringCarry t (prevSite j))%10\n    else if t.val%4=2 then (ringRow t (prevSite j)+ringCarry t j)%10\n    else 0⟩\ndef ringColumn (j : Site4) : Column :=\n  fun i => ringRow ⟨i.val%12,by omega⟩ j\ndef ringProfile (j : Site4) : Profile :=\n  fun i => ringPort ⟨i.val%12,by omega⟩ j\ndef mirrorSite (t : Phase12) (j : Site4) : Site4 :=\n  ⟨((if t.val%4=0 ∨ t.val%4=3 then 1 else 0)+4-j.val)%4,by omega⟩\n\nprivate theorem finite_ring_steps :\n    ∀ t : Phase12, ∀ j : Site4,\n      Step t.val (ringPort t j) (ringRow t j)\n        (ringRow (nextPhase t) j) (ringPort t (nextSite j)) := by\n  unfold Step Valid Legal Emit W20Spatial.Bind\n  decide +kernel\n\n/-- Actual temporal239→0, local11→0 and spatial3→0 seams. -/\ntheorem ring_links (j : Site4) :\n    Link (ringProfile j) (ringColumn j) (ringProfile (nextSite j)) := by\n  intro i\n  let t : Phase12 := ⟨i.val%12,by omega⟩\n  have hs := finite_ring_steps t j\n  have hs' := (twelveRingStepPhase t.val (ringPort t j)\n    (ringPort t (nextSite j)) (ringRow t j)\n    (ringRow (nextPhase t) j)).mp hs\n  have hm : (i.val%12)%4=i.val%4 := by omega\n  have hn : ((i.val+1)%240)%12=(i.val%12+1)%12 := by omega\n  apply (twelveRingStepPhase i.val _ _ _ _).mpr\n  simpa only [ringProfile,ringColumn,W20Spatial.tick,t,nextPhase,hm,hn] using hs'\n\ntheorem ring_lap_values :\n    ringColumn 0 (0 : Time)=4 ∧ ringColumn 0 (80 : Time)=2 ∧\n    ringColumn 0 (160 : Time)=5 ∧\n    ringProfile 0 (0 : Time)=⟨1,0,5⟩ ∧\n    ringProfile 0 (80 : Time)=⟨0,0,2⟩ ∧\n    ringProfile 0 (160 : Time)=⟨1,0,6⟩ := by\n  decide +kernel\n\ntheorem ring_spatial_reflection :\n    ∀ t : Phase12, ∀ j : Site4,\n      ringRow t j = ringRow t (mirrorSite t j) := by\n  decide +kernel\n\n/-- Only retained coefficient rows, not historical bigint controls. -/\ntheorem ring_original_epoch_rows :\n    ∀ j : Site4,\n      ringRow 5 j=row4 10 13 16 13 j ∧\n      ringRow 9 j=row4 4 10 16 10 j ∧\n      ringRow 1 j=row4 8 7 6 7 j := by\n  decide +kernel\n\n#print axioms ring_links\n#print axioms ring_lap_values\n#print axioms ring_spatial_reflection\n#print axioms ring_original_epoch_rows\nend Rec0Rotation.CompactSpatialTwelveRing\n",
+    "native_status": "Root reported original Native30 strict, same-object official replay and full audit PASS; this lane did not retrieve its object or rerun any stage.",
+    "source_reused_without_reproof": true
+  },
+  "definitions": {
+    "delta": "-1 at phase0; +1 at phase2; 0 at phases1/3.",
+    "weighted": "weighted(f,0)=0; weighted(f,n+1)=2*weighted(f,n)+f(n). Thus time t has weight 2^(n-1-t).",
+    "portWeight": "lo-hi+delta*delay, with every original Nat field coerced to Int before subtraction.",
+    "charge": "The exact original Time240 profile, with timeAt(t)=t mod240 and chronological weights.",
+    "crossCarry": "The same weighted sum of p.hi+q.lo for the actual adjacent profile pair."
+  },
+  "balance": {
+    "original_euclidean_equalities": [
+      "((x+p.lo)%10)+10*q.lo=x+p.lo",
+      "((x+q.hi)%10)+10*p.hi=x+q.hi"
+    ],
+    "local": "y-2*x=p.lo-10*p.hi-10*q.lo+q.hi+delta(t)*(p.delay-q.delay)",
+    "cyclic": "charge(q)-charge(p)+9*crossCarry(p,q)=(2^240-1)*x(0)",
+    "finite_cap": "For the SAME P/X and every actual adjacent Link, charge(P0)%9=charge(Pn)%9."
+  },
+  "source_declared_ring_check": {
+    "scope": "Exact ringProfile0 at original phase0; a finite Lean decision is written but unentered.",
+    "phase_weights": [
+      -4,
+      0,
+      5,
+      -1,
+      -5,
+      0,
+      8,
+      0,
+      -2,
+      1,
+      1,
+      0
+    ],
+    "twelve_weighted_total": -6282,
+    "twelve_weighted_factorization": "-6282 = -9*698",
+    "full_240_residue": 0,
+    "no_mod9_rejection": true
+  },
+  "findings": [
+    "The deletion/growth sign follows the original Emit and Bind definitions; neither delay endpoint is omitted.",
+    "The two outgoing normalization carries are q.lo and p.hi. All four original port carry fields remain in the scalar equality.",
+    "Grouping the scalar equality as portWeight(p)-portWeight(q)-9*(p.hi+q.lo) preserves the exact signs.",
+    "The chronological telescope retains the current column x, including the original239-to-zero tick. No unproved independent periodicity premise replaces Link.",
+    "The cyclic result is an exact Int equality before taking any residue.",
+    "The mod9 corollary uses only the exact finite240 cycle and divisibility of 2^240-1 by9; it is not a spatial existence theorem.",
+    "Finite cap induction retains the same P and X functions and every adjacent Link supplied by the premise.",
+    "The common Time240 interface is compatible with outer80 and inner12 repetition without identifying their distinct boundaries.",
+    "The source does not evaluate the original donor, compact map, normalizer, encoder or solver.",
+    "The new ring cut0 signed charge is stated to have residue0, so this packet supplies no mod9 rejection of that center.",
+    "No fixed-cut gamma*Y expression is substituted for the signed delay and both actual carries.",
+    "Compilation, official same-object replay and all five full-type/axiom audits remain pending Root selection."
+  ],
+  "static_checks": [
+    {
+      "name": "Complete source readback",
+      "passed": true
+    },
+    {
+      "name": "Complete audit readback",
+      "passed": true
+    },
+    {
+      "name": "Five exact public types",
+      "passed": true
+    },
+    {
+      "name": "Five theorem and axiom prints",
+      "passed": true
+    },
+    {
+      "name": "Deletion/growth signs",
+      "passed": true
+    },
+    {
+      "name": "Original Euclidean equations",
+      "passed": true
+    },
+    {
+      "name": "All four carry terms",
+      "passed": true
+    },
+    {
+      "name": "Both delay terms",
+      "passed": true
+    },
+    {
+      "name": "Exact Time240 seam",
+      "passed": true
+    },
+    {
+      "name": "Finite cycle coefficient",
+      "passed": true
+    },
+    {
+      "name": "Original cross-carries",
+      "passed": true
+    },
+    {
+      "name": "Same cap P/X sequence",
+      "passed": true
+    },
+    {
+      "name": "Actual cut0 residue",
+      "passed": true
+    },
+    {
+      "name": "No admission/native tactic",
+      "passed": true
+    }
+  ],
+  "readback": {
+    "source_complete": true,
+    "audit_complete": true,
+    "proof_or_finite_decision_executed": false
+  },
+  "execution": {
+    "lean_invocations": 0,
+    "checker_invocations": 0,
+    "solver_invocations": 0,
+    "encoder_invocations": 0,
+    "original_map_or_normalizer_invocations": 0,
+    "provider_replays": 0,
+    "refs_or_workflows_changed": 0
+  }
+}
