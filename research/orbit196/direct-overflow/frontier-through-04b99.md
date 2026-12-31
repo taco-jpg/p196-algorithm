@@ -8,7 +8,7 @@ Four exact original sources retain passing compile, default official replay, imp
 |---|---:|---|
 | actual-prefix-attachment | 37 | [controller-py--46be05aa22ca.txt](actual-prefix-attachment/control-sources/controller-py--46be05aa22ca.txt) |
 | actual-prefix-clock | 57 | [publish--f029d7a3dfb5.py](actual-prefix-clock/control-sources/publish--f029d7a3dfb5.py) |
-| actual-prefix-custody | 7 | [research-root972-hosted9187de-evidence-publish1--307c60bd1c7c.yml](actual-prefix-custody/control-sources/research-root972-hosted9187de-evidence-publish1--307c60bd1c7c.yml) |
+| actual-prefix-custody | 7 | [clock-two-evidence-publication--307c60bd1c7c.yml](actual-prefix-custody/control-sources/clock-two-evidence-publication--307c60bd1c7c.yml) |
 | cap-transition-frontier | 7 | [publication-receipt--47df01abcf63.json](cap-transition-frontier/run-records/publication-receipt--47df01abcf63.json) |
 | cap-transitions | 1 | [b-fourteen-two-eight-nine-cap--c64d37bbfc0e.lean](cap-transitions/sources/b-fourteen-two-eight-nine-cap--c64d37bbfc0e.lean) |
 | clock-repair | 8 | [actual-prefix-from-two--9187de358d85.lean](clock-repair/sources/actual-prefix-from-two--9187de358d85.lean) |

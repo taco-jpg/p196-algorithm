@@ -7,9 +7,9 @@ All 20 newly preserved workflow bodies are historical data under docs or the cor
 | Mathematical package | New exact payloads | A representative current file |
 |---|---:|---|
 | arithmetic-guards | 4 | [research-original-guard14-once--1641094207be.yml](arithmetic-guards/workflow-history/research-original-guard14-once--1641094207be.yml) |
-| direct-overflow | 5 | [research-root972-hosted156b1b-once--f4a6bd66b63a.yml](direct-overflow/workflow-history/research-root972-hosted156b1b-once--f4a6bd66b63a.yml) |
+| direct-overflow | 5 | [clock-two-initial-entry--f4a6bd66b63a.yml](direct-overflow/workflow-history/clock-two-initial-entry--f4a6bd66b63a.yml) |
 | first-hit-prefixes | 2 | [checkpoint162-native--b13d60836a8d.yml](first-hit-prefixes/workflow-history/checkpoint162-native--b13d60836a8d.yml) |
-| left-tail-dynamics | 2 | [ffba-root361-padded-artifact-only-repair02--6aa2f4d07957.yml](left-tail-dynamics/workflow-history/ffba-root361-padded-artifact-only-repair02--6aa2f4d07957.yml) |
+| left-tail-dynamics | 2 | [padded-tail-artifact-recovery-repair02--6aa2f4d07957.yml](left-tail-dynamics/workflow-history/padded-tail-artifact-recovery-repair02--6aa2f4d07957.yml) |
 
 ## Status and reproduction
 
