@@ -1,0 +1,108 @@
+{
+  "schema": "p196-original-flat-head-guard16-measured-repair-work-v1",
+  "status": "SOURCE_ONLY_FRESH_MEASURED_REPAIR_UNCOMPILED",
+  "module": "P196.OriginalArithmeticGuard.OriginalFlatHeadBoundary",
+  "source": {
+    "git_blob": "463d41dc674779651673820f64467294d971abb2",
+    "bytes": 4744,
+    "sha256": "6a3325318c1830af6697a4cf0c41a29f08153d5e80ede248233d5f28d08affaf"
+  },
+  "source_text": "import P196.OriginalArithmeticGuard.CollaredNine\n\n/-!\nThe exact paired-head obstruction to a flat first-image replacement.\nThe two head-one even caps remain possible growing images; this file only\nexcludes Ready flat predecessors with the same full original image.\n-/\nnamespace P196.OriginalArithmeticGuard.OriginalFlatHeadBoundary\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard.CollaredNine\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ntheorem initial_flat_emit_lower (q : Nat) (t : State)\n    (ht : Transition (initial 0) q t) :\n    2 ≤ emit (initial 0) q t.high := by\n  have hpos : 0 < q := ht.2.1 rfl\n  have hd := ht.2.2.2.1\n  change (q + t.high) / 10 = 0 at hd\n  change 2 ≤ (q + 0) % 10 + (q + t.high) % 10\n  omega\n\ntheorem flat_next_head_lower (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (hL : 2 ≤ L) (hF : carry q L = 0) :\n    2 ≤ nextColumns q L 0 := by\n  have hi : 0 < L / 2 := by omega\n  have ht := actual_transition L q ha 0 hi\n  rw [actual_initial L q ha, hF] at ht\n  have he := actual_emit L q ha 0 hi\n  rw [actual_initial L q ha, hF] at he\n  rw [← he]\n  exact initial_flat_emit_lower (q 0) _ ht\n\n/-- Nonempty output pairs supply the required width internally. -/\ntheorem ready_flat_pair_head_lower (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (hF : carry (columns w) (width w) = 0)\n    (hpairs : (stepWord w).pairs ≠ []) :\n    2 ≤ (stepWord w).pairs.getD 0 0 := by\n  have hlen : (stepWord w).pairs.length = width w / 2 := by\n    simp only [stepWord, foldPrefix, nextWidth, hF, if_pos rfl,\n      if_true, List.length_ofFn]\n  have hp : 0 < (stepWord w).pairs.length := by\n    cases hx : (stepWord w).pairs with\n    | nil => exact False.elim (hpairs hx)\n    | cons x xs =>\n        simp only [hx, List.length_cons]\n        omega\n  have hL : 2 ≤ width w := by\n    rw [hlen] at hp\n    omega\n  have hv := flat_next_head_lower (width w) (columns w)\n    (ready_admissible hr) hL hF\n  have hhead : (stepWord w).pairs.getD 0 0 =\n      nextColumns (columns w) (width w) 0 := by\n    have hwidth : nextWidth (columns w) (width w) = width w := by\n      simp only [nextWidth, hF, if_pos rfl, if_true]\n    change (List.ofFn (fun i : Fin\n      (nextWidth (columns w) (width w) / 2) =>\n      nextColumns (columns w) (width w) i.val)).getD 0 0 = _\n    rw [hwidth]\n    have hi : 0 < (List.ofFn (fun i : Fin (width w / 2) =>\n        nextColumns (columns w) (width w) i.val)).length := by\n      simp only [List.length_ofFn]\n      omega\n    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]\n    simp only [List.getElem_ofFn, Option.getD_some]\n  rw [hhead]\n  exact hv\n\ntheorem ready_pair_head_one_growing (w : Agent107.FoldedTransducer.Word)\n    (hr : Ready w) (hhead : (stepWord w).pairs.getD 0 0 = 1) :\n    carry (columns w) (width w) = 1 := by\n  have ha := ready_admissible hr\n  have hb := carry_bounded (columns w) (width w)\n    ha.2.2.1 (width w) (Nat.le_refl _)\n  by_cases hF : carry (columns w) (width w) = 0\n  · have hpairs : (stepWord w).pairs ≠ [] := by\n      intro hx\n      rw [hx] at hhead\n      change (0 : Nat) = 1 at hhead\n      omega\n    have hl := ready_flat_pair_head_lower w hr hF hpairs\n    rw [hhead] at hl\n    omega\n  · omega\n\n/-- Every Ready alternative in this exact first-image fibre grows. -/\ntheorem same_pair_head_one_growing\n    (w z : Agent107.FoldedTransducer.Word) (hr : Ready z)\n    (himage : stepWord z = stepWord w)\n    (hhead : (stepWord w).pairs.getD 0 0 = 1) :\n    carry (columns z) (width z) = 1 := by\n  apply ready_pair_head_one_growing z hr\n  rw [himage]\n  exact hhead\n\ntheorem ready_flat_not_head_one_collar\n    (w : Agent107.FoldedTransducer.Word) (hr : Ready w)\n    (hF : carry (columns w) (width w) = 0) (b c n : Nat) :\n    stepWord w ≠ collarWord 1 b c n := by\n  intro himage\n  have hh : (stepWord w).pairs.getD 0 0 = 1 := by\n    rw [himage] <;> rfl\n  have hg := ready_pair_head_one_growing w hr hh\n  omega\n\ntheorem even_caps_force_growing\n    (w : Agent107.FoldedTransducer.Word) (hr : Ready w) (k : Nat)\n    (himage : stepWord w = collarWord 1 7 12 (2 * k) ∨\n      stepWord w = collarWord 1 8 14 (2 * k)) :\n    carry (columns w) (width w) = 1 := by\n  apply ready_pair_head_one_growing w hr\n  rcases himage with h | h <;> rw [h] <;> rfl\n\n#print axioms initial_flat_emit_lower\n#print axioms flat_next_head_lower\n#print axioms ready_flat_pair_head_lower\n#print axioms ready_pair_head_one_growing\n#print axioms same_pair_head_one_growing\n#print axioms ready_flat_not_head_one_collar\n#print axioms even_caps_force_growing\n\nend P196.OriginalArithmeticGuard.OriginalFlatHeadBoundary\n",
+  "original_source": {
+    "git_blob": "7046fffb2c5920c1324822459005e946d277dd5d",
+    "bytes": 4708,
+    "sha256": "d9c192335c7d0cfc58b0f821add669262a2f2b64afd711c7ccf826b609db1d3b"
+  },
+  "original_api": {
+    "git_blob": "2d25abe7b592498ad62ffde92b5c12d7a1a915f8",
+    "bytes": 88338,
+    "sha256": "c88bf313c8746d648509f4c88c804e0becd7011f418050b8e9e3472cf6d1447e"
+  },
+  "original_peer_index": {
+    "git_blob": "8e15c3fe9b26b63755a447b9a84a901cbaac64e1"
+  },
+  "exact_evidence": {
+    "git_blob": "c4ce94fc77a183587c23f79ef43271746c90c530",
+    "bytes": 9580,
+    "sha256": "f83a8bba19b2b8a909dca99877c4bed47636b528c57a40f2bf85f76d2c816a2c"
+  },
+  "changes": [
+    {
+      "old_start_utf16": 1633,
+      "old_end_utf16": 1720,
+      "new_start_utf16": 1633,
+      "new_end_utf16": 1729,
+      "before": "    simp only [stepWord, foldPrefix, nextWidth, hF, if_pos rfl,\n      List.length_ofFn]",
+      "after": "    simp only [stepWord, foldPrefix, nextWidth, hF, if_pos rfl,\n      if_true, List.length_ofFn]"
+    },
+    {
+      "old_start_utf16": 2231,
+      "old_end_utf16": 2274,
+      "new_start_utf16": 2240,
+      "new_end_utf16": 2292,
+      "before": "      simp only [nextWidth, hF, if_pos rfl]",
+      "after": "      simp only [nextWidth, hF, if_pos rfl, if_true]"
+    },
+    {
+      "old_start_utf16": 2668,
+      "old_end_utf16": 2701,
+      "new_start_utf16": 2686,
+      "new_end_utf16": 2737,
+      "before": "    simp only [List.getElem_ofFn]",
+      "after": "    simp only [List.getElem_ofFn, Option.getD_some]"
+    }
+  ],
+  "diagnosis": "The three actual goals retain an if True conditional twice and an Option.getD of some once. The successor adds precisely the corresponding stock simplification lemmas to the existing simp only calls.",
+  "preserved": {
+    "headers": 7,
+    "other_complete_declarations": 6,
+    "ordered_source_audits": 7,
+    "public_type_examples": 7,
+    "driver": {
+      "git_blob": "9e08f2454113bef45b736e36f87c0709aabe3649",
+      "bytes": 2865,
+      "sha256": "da04fd636df5c2cd6943bc6c91d7f2a67531046abb62b7e8bd883d6e17947ccc"
+    },
+    "imports": true,
+    "options": true
+  },
+  "inverse": {
+    "git_blob": "420878842234359d0e915f03d9ffd54712fa2959",
+    "bytes": 14764,
+    "sha256": "eaa82bc510dc419c9521ba07f1ca36f5eea4f764a3f843612ed95d115f820818"
+  },
+  "checker": {
+    "git_blob": "cf769df0e3c037766e4031caec19c12080901e8b",
+    "bytes": 10203,
+    "sha256": "135369f15daed69ebdefa6fb4f2ddaf5c6517c854448dacb7a8a3e5ff5372e81"
+  },
+  "checks": {
+    "git_blob": "9575ace29cdf0c785fb9756f7e711eb86d921c64",
+    "bytes": 34267,
+    "sha256": "8a6395c62416979d69f59332ca7fbc5b442aca80a13b8596252b091356f63b17"
+  },
+  "complete_source_closure": {
+    "git_blob": "0c6ecc041e72143a3c9b04e571a89f9a9fa3ae32",
+    "bytes": 374974,
+    "sha256": "19238c0e363ddfb4fa2d6f6287e5771b91df21d3ccc05d9ff414991d4a0896c0"
+  },
+  "direct_contract_bundle": {
+    "git_blob": "a13d4c28f2d2aefb0f98dcc5a98287c1a7be6d2b",
+    "bytes": 43114,
+    "sha256": "3bd603dc082a974338cb552e183913e060512a3eb9b30d2389a3539c373ca803"
+  },
+  "authority": "All nine external source/object pairs match exact actual qualified providers in the Guard16 restored cache. The original source6 remains rejected, with no adoptable object; no source or driver acceptance is inferred for the successor.",
+  "limits": [
+    "No Lean invocation or provider replay.",
+    "No acceptance inferred from an original audit containing sorryAx.",
+    "Static checking does not compile or admit the new source.",
+    "No theorem premise, endpoint, full type or audit label changes."
+  ],
+  "execution": {
+    "source": 0,
+    "provider": 0,
+    "certificate": 0,
+    "original_endpoint": 0,
+    "controller": 0
+  }
+}
