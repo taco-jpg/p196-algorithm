@@ -1,0 +1,229 @@
+{
+  "schema": "p196.root197.second-barrier-diagnostic-flush-api-review.v1",
+  "status": "SOURCE_ONLY_NO_TINY_STDOUT_FLUSH_SUCCESSOR",
+  "selected_source": {
+    "git_blob": "ed82be856b2d17a58a6486e321dc4dc0505c84fd",
+    "bytes": 13420,
+    "sha256": "85769b3f541098e683eac16099a4bbafb9b4154b906c3d54188ac90301a40484"
+  },
+  "unchanged_audit": {
+    "git_blob": "e5369f3309384cc5416e390b17d48a7c2fa67f1d",
+    "bytes": 522,
+    "sha256": "0ff379729f3a9fcf0156eb44f133fbc05dd6c507e0a64dd56a48aa42e0dfebfc"
+  },
+  "selected_validator": {
+    "git_blob": "e741023e8ae56c694a55ab384cf253eea55b71ca",
+    "bytes": 11860,
+    "sha256": "85ce4db1fb2b366e1261daa0b1f4ff3596f7b6327001098a0726c33c18b26d3e"
+  },
+  "original_native58_log": {
+    "git_blob": "ffe6b7373a92d109a2d6f825cb355a6ba21ea3e1",
+    "bytes": 18,
+    "sha256": "3c68c087c896bffbbeb230fecf7a1850a44b7f49f19cf2a795465c1b16f1d3aa"
+  },
+  "original_native58_stage": {
+    "git_blob": "c18d05db765e7e3c0296d93fd0968106d4e68269",
+    "bytes": 1594,
+    "sha256": "54f56bbb956be7130d57399c0b83b5b649369bcb82f066a07c603b43dc717057"
+  },
+  "official_lean_version": "v4.19.0",
+  "official_sources": [
+    {
+      "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Lean/Language/Lean.lean",
+      "pin": {
+        "git_blob": "9c61af74e4d23b877081f969b7bd8514b543a86a",
+        "bytes": 40091,
+        "sha256": "de9a22779f6af5e798d701e289bad8c17d47cf6246b43a54f7ba32f132f25b17"
+      },
+      "regions": [
+        {
+          "start_line": 704,
+          "end_line": 734,
+          "text": "      LeanProcessingM Command.State := do\n    let ctx ← read\n    let scope := cmdState.scopes.head!\n    -- reset per-command state\n    let cmdStateRef ← IO.mkRef { cmdState with\n      messages := .empty, traceState := {}, snapshotTasks := #[] }\n    let cmdCtx : Elab.Command.Context := { ctx with\n      cmdPos       := beginPos\n      snap?        := if internal.cmdlineSnapshots.get scope.opts then none else snap\n      cancelTk?    := some cancelTk\n    }\n    let (output, _) ←\n      IO.FS.withIsolatedStreams (isolateStderr := Core.stderrAsMessages.get scope.opts) do\n        EIO.toBaseIO do\n          withLoggingExceptions\n            (getResetInfoTrees *> Elab.Command.elabCommandTopLevel stx)\n            cmdCtx cmdStateRef\n    let cmdState ← cmdStateRef.get\n    let mut messages := cmdState.messages\n    if !output.isEmpty then\n      messages := messages.add {\n        fileName := ctx.fileName\n        severity := MessageSeverity.information\n        pos      := ctx.fileMap.toPosition beginPos\n        data     := output\n      }\n    let cmdState : Command.State := { cmdState with messages }\n    -- definitely resolve eventually\n    snap.new.resolve <| .ofTyped { diagnostics := .empty : SnapshotLeaf }\n\n    -- The reported `cmdState` in the snapshot may be minimized as seen above, so we return the full"
+        }
+      ]
+    },
+    {
+      "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Lean/Elab/BuiltinEvalCommand.lean",
+      "pin": {
+        "git_blob": "adefdfc186d452e2b2d7664bbcf331ac57014884",
+        "bytes": 13288,
+        "sha256": "e0ed15983360bd60e24048713e0721a3c7d1e628ebaa6eb1cfb3b514de0ae508"
+      },
+      "regions": [
+        {
+          "start_line": 211,
+          "end_line": 234,
+          "text": "  let (output, exOrRes) ← IO.FS.withIsolatedStreams do\n    try\n      -- Generate an action without executing it. We use `withoutModifyingEnv` to ensure\n      -- we don't pollute the environment with auxiliary declarations.\n      let act : EvalAction ← liftTermElabM do Term.withDeclName declName do withoutModifyingEnv do\n        let e ← elabTermForEval term expectedType?\n        -- If there is an elaboration error, don't evaluate!\n        if e.hasSyntheticSorry then throwAbortTerm\n        -- We want `#eval` to work even in the core library, so if `ofFormat` isn't available,\n        -- we fall back on a `Format`-based approach.\n        if (← getEnv).contains ``Lean.MessageData.ofFormat then\n          mkAct id (mkMessageData ·) e\n        else\n          mkAct Lean.MessageData.ofFormat (mkFormat ·) e\n      let res ← act.eval\n      return Sum.inr (res, act.printVal)\n    catch ex =>\n      return Sum.inl ex\n  if !output.isEmpty then logInfoAt tk output\n  match exOrRes with\n  | .inl ex => logException ex\n  | .inr (_, none) => pure ()\n  | .inr (res, some type) =>\n    if eval.type.get (← getOptions) then"
+        },
+        {
+          "start_line": 252,
+          "end_line": 259,
+          "text": "@[builtin_command_elab runCmd]\ndef elabRunCmd : CommandElab\n  | `(run_cmd%$tk $elems:doSeq) => do\n    unless (← getEnv).contains ``CommandElabM do\n      throwError \"to use this command, include `import Lean.Elab.Command`\"\n    elabEvalCore false tk (← `(discard do $elems)) (mkApp (mkConst ``CommandElabM) (mkConst ``Unit))\n  | _ => throwUnsupportedSyntax\n"
+        }
+      ]
+    },
+    {
+      "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/System/IO.lean",
+      "pin": {
+        "git_blob": "7eae7c1d2346ee79efe7951841969b212cfcb417",
+        "bytes": 62966,
+        "sha256": "f1f76ef61e3dd36d885e371121bdd7629336230befbe4215f9aafa3098836635"
+      },
+      "regions": [
+        {
+          "start_line": 689,
+          "end_line": 698,
+          "text": "\nUse `IO.setStdin` to replace the current thread's standard input stream.\n-/\n@[extern \"lean_get_stdin\"] opaque getStdin  : BaseIO FS.Stream\n/--\nReturns the current thread's standard output stream.\n\nUse `IO.setStdout` to replace the current thread's standard output stream.\n-/\n@[extern \"lean_get_stdout\"] opaque getStdout : BaseIO FS.Stream"
+        },
+        {
+          "start_line": 1613,
+          "end_line": 1659,
+          "text": "/--\nCreates a stream from a mutable reference to a buffer.\n\nThe resulting stream simulates a file, mutating the contents of the reference in response to writes\nand reading from it in response to reads. These streams can be used with `IO.withStdin`,\n`IO.setStdin`, and the corresponding operators for standard output and standard error to redirect\ninput and output.\n-/\ndef ofBuffer (r : Ref Buffer) : Stream where\n  flush   := pure ()\n  read    := fun n => r.modifyGet fun b =>\n    let data := b.data.extract b.pos (b.pos + n.toNat)\n    (data, { b with pos := b.pos + data.size })\n  write   := fun data => r.modify fun b =>\n    -- set `exact` to `false` so that repeatedly writing to the stream does not impose quadratic run time\n    { b with data := data.copySlice 0 b.data b.pos data.size false, pos := b.pos + data.size }\n  getLine := do\n    let buf ← r.modifyGet fun b =>\n      let pos := match b.data.findIdx? (start := b.pos) fun u => u == 0 || u = '\\n'.toNat.toUInt8 with\n        -- include '\\n', but not '\\0'\n        | some pos => if b.data.get! pos == 0 then pos else pos + 1\n        | none     => b.data.size\n      (b.data.extract b.pos pos, { b with pos := pos })\n    match String.fromUTF8? buf with\n    | some str => pure str\n    | none => throw (.userError \"invalid UTF-8\")\n  putStr  := fun s => r.modify fun b =>\n    let data := s.toUTF8\n    { b with data := data.copySlice 0 b.data b.pos data.size false, pos := b.pos + data.size }\n  isTty   := pure false\n\nend Stream\n\n/--\nRuns an action with `stdin` emptied and `stdout` and `stderr` captured into a `String`. If\n`isolateStderr` is `false`, only `stdout` is captured.\n-/\ndef withIsolatedStreams [Monad m] [MonadFinally m] [MonadLiftT BaseIO m] (x : m α)\n    (isolateStderr := true) : m (String × α) := do\n  let bIn ← mkRef { : Stream.Buffer }\n  let bOut ← mkRef { : Stream.Buffer }\n  let r ← withStdin (Stream.ofBuffer bIn) <|\n    withStdout (Stream.ofBuffer bOut) <|\n      (if isolateStderr then withStderr (Stream.ofBuffer bOut) else id) <|\n        x\n  let bOut ← liftM (m := BaseIO) bOut.get\n  let out := String.fromUTF8! bOut.data"
+        },
+        {
+          "start_line": 1176,
+          "end_line": 1190,
+          "text": "/--\nConverts `s` to a string using its `ToString α` instance, and prints it to the current standard\noutput (as determined by `IO.getStdout`).\n-/\ndef print [ToString α] (s : α) : IO Unit := do\n  let out ← getStdout\n  out.putStr <| toString s\n\n/--\nConverts `s` to a string using its `ToString α` instance, and prints it with a trailing newline to\nthe current standard output (as determined by `IO.getStdout`).\n-/\ndef println [ToString α] (s : α) : IO Unit :=\n  print ((toString s).push '\\n')\n"
+        },
+        {
+          "start_line": 770,
+          "end_line": 776,
+          "text": "@[extern \"lean_io_prim_handle_is_tty\"] opaque isTty (h : @& Handle) : BaseIO Bool\n\n/--\nFlushes the output buffer associated with the handle, writing any unwritten data to the associated\noutput device.\n-/\n@[extern \"lean_io_prim_handle_flush\"] opaque flush (h : @& Handle) : IO Unit"
+        }
+      ]
+    },
+    {
+      "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Lean/Language/Basic.lean",
+      "pin": {
+        "git_blob": "a32e43167b31e53b9c6f1d3afa06f6e56e775cb0",
+        "bytes": 15203,
+        "sha256": "2b36e83f405c663fc71509e4eba43375c1eb40ce4d1a043f6135dbc1fce49a00"
+      },
+      "regions": [
+        {
+          "start_line": 281,
+          "end_line": 311,
+          "text": "def reportMessages (msgLog : MessageLog) (opts : Options)\n    (json := false) (severityOverrides : NameMap MessageSeverity := {}) : IO Bool := do\n  let includeEndPos := printMessageEndPos.get opts\n  msgLog.unreported.foldlM (init := false) fun hasErrors msg => do\n    let msg : Message :=\n      if let some severity := severityOverrides.find? msg.kind then\n        {msg with severity}\n      else\n        msg\n    unless msg.isSilent do\n      if json then\n        let j ← msg.toJson\n        IO.println j.compress\n      else\n        let s ← msg.toString includeEndPos\n        IO.print s\n    return hasErrors || msg.severity matches .error\n\n/--\n  Runs a tree of snapshots to conclusion and incrementally report messages on stdout. Messages are\n  reported in tree preorder. Returns whether any errors were reported.\n  This function is used by the cmdline driver; see `Lean.Server.FileWorker.reportSnapshots` for how\n  the language server reports snapshots asynchronously.  -/\ndef SnapshotTree.runAndReport (s : SnapshotTree) (opts : Options)\n    (json := false) (severityOverrides : NameMap MessageSeverity := {}) : IO Bool := do\n  s.foldM (init := false) fun e snap => do\n    let e' ← reportMessages snap.diagnostics.msgLog opts json severityOverrides\n    return strictOr e e'\n\n/-- Waits on and returns all snapshots in the tree. -/\ndef SnapshotTree.getAll (s : SnapshotTree) : Array Snapshot :="
+        }
+      ]
+    },
+    {
+      "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Notation.lean",
+      "pin": {
+        "git_blob": "1d3d27702e79d70349ce60efc4bdd8edc7c6e8da",
+        "bytes": 34971,
+        "sha256": "edab5706bd39b99509b0065cc01076e9b2890d75bf9770fb4bdc22601d17c2c9"
+      },
+      "regions": [
+        {
+          "start_line": 602,
+          "end_line": 606,
+          "text": "/--\nThe `run_cmd doSeq` command executes code in `CommandElabM Unit`.\nThis is the same as `#eval show CommandElabM Unit from discard do doSeq`.\n-/\nsyntax (name := runCmd) \"run_cmd \" doSeq : command"
+        }
+      ]
+    }
+  ],
+  "runtime_source": {
+    "pin": {
+      "git_blob": "0fa6f6712eef0e44432f16b1b34380110de33437",
+      "bytes": 8509,
+      "sha256": "9cca2db8aa6cbcd929c5c88fd65c98a4998bbfb168ea39fdf68c5f89028a30b4"
+    },
+    "capture": "stdout=stream, stderr=subprocess.STDOUT",
+    "stream": "original strict-build.log opened xb",
+    "limits_unchanged": {
+      "cpu_seconds": 120,
+      "wall_seconds": 150,
+      "cpu_count": 1,
+      "memory_gib": 8
+    }
+  },
+  "application_static_sources": [
+    {
+      "role": "prepare",
+      "pin": {
+        "git_blob": "9d4839bd4fc2427cdd5c6399b036b6bb7a74a357",
+        "bytes": 7952,
+        "sha256": "5891342dd067ce4d5f3168c0da61bd5d7364121869e618c3e1acedc42bf516a0"
+      }
+    },
+    {
+      "role": "gate",
+      "pin": {
+        "git_blob": "1b08630b20b767eb95f3e677de3001a18f2379c3",
+        "bytes": 15074,
+        "sha256": "1d05270a168577a3e447ac9661347e1433a0ca4d890921f1973e0c01a529ad8d"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "F01",
+      "finding": "Every command is elaborated inside IO.FS.withIsolatedStreams. The current stdout visible to command code is an in-memory Stream.ofBuffer."
+    },
+    {
+      "id": "F02",
+      "finding": "run_cmd delegates to elabEvalCore, which introduces a second withIsolatedStreams boundary. Changing only the outer stderrAsMessages option does not remove this inner boundary."
+    },
+    {
+      "id": "F03",
+      "finding": "Stream.ofBuffer implements flush as pure (). Thus IO.getStdout followed by flush inside run_cmd does not invoke the physical Handle.flush implementation."
+    },
+    {
+      "id": "F04",
+      "finding": "#check emits a message via the elaborator. The separate snapshot reporter later prints messages using IO.print. A flush inside a following command is neither a physical flush nor a reporter synchronization barrier."
+    },
+    {
+      "id": "F05",
+      "finding": "The ordinary physical Handle.flush API exists, but the handle returned through IO.getStdout inside the isolated command is unavailable as that physical handle."
+    },
+    {
+      "id": "F06",
+      "finding": "The prior import-only exit -9 log remains non-localizing. No declaration is identified as the expensive declaration from that record."
+    },
+    {
+      "id": "F07",
+      "finding": "No source successor, helper change, stage change, compiler invocation, archive action, workflow mutation, ref mutation, or resource change is made by this review."
+    },
+    {
+      "id": "F08",
+      "finding": "A robust alternative would require a separately reviewed diagnostic output interface, such as a command using a non-isolated stream or an explicitly bounded separate diagnostic file. This review does not select or implement either alternative."
+    }
+  ],
+  "checks": [
+    {
+      "id": "C01",
+      "pass": true,
+      "claim": "Exact v4.19.0 source version read for every official API."
+    },
+    {
+      "id": "C02",
+      "pass": true,
+      "claim": "Frozen ed82 remains literal."
+    },
+    {
+      "id": "C03",
+      "pass": true,
+      "claim": "Selected V28 remains literal."
+    },
+    {
+      "id": "C04",
+      "pass": true,
+      "claim": "Captured stream flush is exactly a no-op."
+    },
+    {
+      "id": "C05",
+      "pass": true,
+      "claim": "run_cmd evaluation has the extra isolation boundary."
+    },
+    {
+      "id": "C06",
+      "pass": true,
+      "claim": "Current physical log captures stdout plus stderr under the unchanged helper."
+    }
+  ],
+  "proposed_delta": null,
+  "disposition": "Retain ed82 unless Root explicitly selects an independently source-bound effective diagnostic successor. Marker observations remain completion lower bounds only.",
+  "native_execution": false
+}
