@@ -1,0 +1,1477 @@
+{
+  "schema": "p196.c425.R3-C1-growing-actual-source-recovery.v1",
+  "status": "SOURCE_ONLY_API_ASSEMBLING",
+  "modules": [
+    {
+      "module": "P196.Direct196Nongrowth.COneNineTenNineSixFourthSeven",
+      "source": {
+        "pin": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c425-COneNineTenNineSixFourthSeven.lean.txt",
+          "blob": "f34cc6d66e1e0e26463cd997398ce3db98ebf803",
+          "bytes": 6095,
+          "sha256": "fb2c0b894942f797e9ca871c95c672f839155c33b9720ae82c590ccb17809739"
+        },
+        "raw": "import Lean\nimport P196.Actual196TenNineSixGrowingMode\nimport P196.Actual196NineNineSixteenIncomingModes\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nA wide actual [10,9,6,v] row has fourth coefficient seven.  The old\n[5,4,13] exclusion and old [9,9,16,u] fourth-zero theorem are imported\nwithout repeating their actual-predecessor proofs.  The growing head-ten\nboundary retains source head nine and first ordinary carry zero.\n-/\nset_option autoImplicit false\nset_option Elab.async false\n\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge\n  CarryHistory SevenColumnProjection Direct196Overflow\n  OverflowCarryNormalization SevenColumn\n  Actual196TenNineSixGrowingMode Actual196NineNineSixteenIncomingModes\n\nnamespace Direct196Nongrowth.COneNineTenNineSixFourthSeven\n\nmacro \"tenNineExisting[\" n:ident \"]\" : term => do\n  let owner := `P196.Actual196TenNineSixGrowingMode\n  let scope := `Actual196TenNineSixGrowingMode\n  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩\n\n/- The first two local selections are the literal first two selections in\nthe existing narrow ten_nine_six_growing_source proof.  Only its final\nfourth argument is generalized here; the zero-fourth implication is new. -/\nprivate theorem ten_nine_six_tail_fourth\n    (V : Nat) (s : List Nat)\n    (history : OverflowTail [9,6,V] s 9 0 1) :\n    ∃ u, s = [9,16,u] ∧ (u = 0 → V = 7) := by\n  obtain ⟨a,z,_s1,hs0,ha,hz,hy,hv,tail⟩ := tenNineExisting[overflow_uncons] history\n  have hfirst : a = 9 ∧ z = 1 := by\n    simp only [SevenColumn.carry] at hy\n    simp only [SevenColumn.lowDigit] at hv\n    omega\n  rw [hfirst.1,hfirst.2] at tail\n  change OverflowTail [6,V] _s1 9 0 1 at tail\n  obtain ⟨b,w,_s2,hs1,hb,hw,hy2,hv2,tail2⟩ := tenNineExisting[overflow_uncons] tail\n  obtain ⟨c,v,_s3,hs2,_hc,_hvbit,hy3,hv3,tail3⟩ := tenNineExisting[overflow_uncons] tail2\n  have hsecond : b = 16 ∧ w = 1 := by\n    simp only [SevenColumn.carry] at hy2 hy3\n    simp only [SevenColumn.lowDigit] at hv2\n    omega\n  rw [hsecond.1] at hv3\n  change V = lowDigit c 1 + lowDigit 16 v at hv3\n  have last : c = 0 → V = 7 := by\n    intro zeroC\n    obtain ⟨j,jBit,high⟩ := tail3.outer_carry\n    have highZero : (0+j)/10 = v := by\n      simpa only [zeroC,SevenColumn.carry] using high\n    have zeroV : v = 0 := by omega\n    have output := hv3\n    change V = (c+1)%10+(16+v)%10 at output\n    rw [zeroC,zeroV] at output\n    exact output\n  refine ⟨c,?_,last⟩\n  cases tail3\n  rw [hs0,hs1,hs2,hfirst.1,hsecond.1]\n\nprivate theorem ten_nine_six_growing_prefix\n    (q : Nat → Nat) (K V : Nat)\n    (ad : Admissible K q) (fit : 4 ≤ K)\n    (mode : DecimalDigits.carry q K = 1)\n    (front : wordPrefix (nextColumns q K) 4 = [10,9,6,V]) :\n    ∃ u, wordPrefix q 4 = [9,9,16,u] ∧ (u = 0 → V = 7) := by\n  have tail := actual_overflowTail q K 1 3 ad (by decide) (by omega) mode\n  have index : K-1+1 = K := by omega\n  rw [Nat.sub_self,index,mode] at tail\n  change OverflowTail (segment (nextColumns q K) 1 3)\n    (segment q 1 3) (q 0) (SevenColumn.carry (q 0) 0) 1 at tail\n  have head : nextColumns q K 0 = 10 :=\n    congrArg (fun xs : List Nat => xs.headD 0) front\n  have emitted := folded_emission_overflow q K 0 ad.1 mode\n  have output : nextColumns q K 0 = 1 + SevenColumn.lowDigit (q 0) 0 := by\n    simpa only [Nat.sub_zero,extended,Nat.lt_irrefl,if_false,mode,\n      DecimalDigits.carry,SevenColumn.lowDigit,Nat.add_comm] using emitted\n  have outer : 10 = 1 + SevenColumn.lowDigit (q 0) 0 := head.symm.trans output\n  have firstBound : q 0 < 19 := Nat.lt_succ_of_le (ad.2.2.1 0 ad.1)\n  obtain ⟨z,zBit,high⟩ := tail.outer_carry\n  obtain ⟨_outputBound,first⟩ := overflowFirst_eq firstBound zBit high outer\n  have firstNine : q 0 = 9 := by\n    change 9 = q 0 at first\n    exact first.symm\n  have rest := congrArg List.tail front\n  change segment (nextColumns q K) 1 3 = [9,6,V] at rest\n  rw [rest,firstNine] at tail\n  change OverflowTail [9,6,V] (segment q 1 3) 9 0 1 at tail\n  obtain ⟨u,sourceTail,last⟩ := ten_nine_six_tail_fourth V _ tail\n  refine ⟨u,?_,last⟩\n  change q 0 :: segment q 1 3 = [9,9,16,u]\n  rw [firstNine,sourceTail]\n\ntheorem actual_ten_nine_six_fourth_seven\n    (t L V : Nat) (d : Nat → Nat)\n    (fit : 7 ≤ L)\n    (can : Canonical (orbit 196 t) d L)\n    (front : wordPrefix (columnSum d L) 4 = [10,9,6,V]) : V = 7 := by\n  obtain ⟨c,N,canC,_lower,upper⟩ := DecimalWidthGrowth.numeric196_width_bounds t\n  have widthN : L = N :=\n    (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ can).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical _ _ _ canC)\n  rw [←widthN] at upper\n  have age : 7 ≤ t := by omega\n  obtain ⟨e,K,canE,width,mapE⟩ :=\n    ZeroGapASecondActual.previous_columns t L d (by omega) can\n  let q := columnSum e K\n  have ad : Admissible K q := canonical_admissible _ _ _ canE\n  change nextWidth q K = L at width\n  have maximum : nextWidth q K ≤ K+1 := Agent124.PrefixK.nextWidth_le_succ q K\n  have fitK : 6 ≤ K := by omega\n  have image := (tenNineExisting[image_four] q K L d\n    (Nat.le_trans (by decide : 4 ≤ 7) fit) mapE).trans front\n  by_cases zero : DecimalDigits.carry q K = 0\n  · have firstThree := tenNineExisting[first_three_of_four]\n      (nextColumns q K) 10 9 6 V image\n    have relation := tenNineExisting[nongrowing_prefix] q K 3 [10,9,6]\n      ad (Nat.le_trans (by decide : 3 ≤ 6) fitK) zero firstThree\n    have sourceFront := ten_nine_six_nongrowing_source _ relation\n    exact False.elim (actual_five_four_thirteen_impossible (t-1) K e\n      (by omega) (Nat.le_trans (by decide : 4 ≤ 6) fitK) canE sourceFront)\n  · have bit := DecimalDigits.carry_bounded q K ad.2.2.1 K (Nat.le_refl K)\n    have one : DecimalDigits.carry q K = 1 := by omega\n    obtain ⟨u,sourceFront,last⟩ := ten_nine_six_growing_prefix q K V\n      ad (Nat.le_trans (by decide : 4 ≤ 6) fitK) one image\n    have zeroU := actual_nine_nine_sixteen_fourth_zero u (t-1) K e\n      (by omega) (Nat.le_trans (by decide : 5 ≤ 6) fitK) canE sourceFront\n    exact last zeroU\n\nend Direct196Nongrowth.COneNineTenNineSixFourthSeven\n"
+      },
+      "audit": {
+        "pin": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c425-COneNineTenNineSixFourthSeven-full7.lean.txt",
+          "blob": "54c576ecfc75c5a386060513d2ecf13bc68a87eb",
+          "bytes": 544,
+          "sha256": "063403851df4924895dc394b3c43abf93ee9e85f17bb5b5bdd92ee8ac0cbbf41"
+        },
+        "raw": "import P196.Direct196Nongrowth.COneNineTenNineSixFourthSeven\nset_option autoImplicit false\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge SevenColumnProjection\n  Direct196Nongrowth.COneNineTenNineSixFourthSeven\nexample (t L V : Nat) (d : Nat → Nat) (fit : 7 ≤ L)\n    (can : Canonical (orbit 196 t) d L)\n    (front : wordPrefix (columnSum d L) 4 = [10,9,6,V]) : V = 7 :=\n  actual_ten_nine_six_fourth_seven t L V d fit can front\n#print axioms Direct196Nongrowth.COneNineTenNineSixFourthSeven.actual_ten_nine_six_fourth_seven\n"
+      },
+      "full_inputs": [
+        7
+      ]
+    },
+    {
+      "module": "P196.Direct196Nongrowth.COneNineTwoOneThirteenTenGrowing",
+      "source": {
+        "pin": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c425-COneNineTwoOneThirteenTenGrowing.lean.txt",
+          "blob": "d2a1572ebb4e18b5ace4184d396c3b786f92013a",
+          "bytes": 9072,
+          "sha256": "e9ad0ee4b2c88ffbf1d260fa0ef50dbd65c7e177c22c05a39cd9905d35f6311a"
+        },
+        "raw": "import Lean\nimport P196.Direct196Nongrowth.COneNineTenNineSixFourthSeven\nimport P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion\nimport P196.Actual196FourteenSourceEighteenOneGrowingModes\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nThe original actual [2,1,13,10,16] row uses the existing complete ModesC5\nhistory.  Its nongrowing arm retains the existing actual [10,9,6,8+9*r]\nancestor and is excluded by the new fourth-seven consequence.\nThe surviving SAME growing predecessor keeps all ports through five.\n-/\nset_option autoImplicit false\nset_option Elab.async false\n\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge\n  SevenColumnProjection P196.Prefix10171.Branch1279Transport\n  Actual196BSecondNongrowingRootOneGrowingRestriction\n  Actual196FourteenSourceEighteenOneGrowingModes\n  Direct196Nongrowth.COneNineTenNineSixFourthSeven\n\nnamespace Direct196Nongrowth.COneNineTwoOneThirteenTenGrowing\n\nmacro \"thirteenTenCells[\" n:ident \"]\" : term => do\n  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion\n  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero\n  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩\n\nprivate theorem seven_carry_injective\n    (A B : Nat) (same : 7+9*A=7+9*B) : A=B := by\n  omega\n\nprivate theorem sixteen_fifth_cell\n    (X A F H : Nat) (bound : X ≤ 18)\n    (aBit : A < 2) (fBit : F < 2) (hBit : H < 2)\n    (high : F = (X+H)/10)\n    (output : 16 = (X+A)%10+(7+9*A+F)%10) :\n    A ≤ F ∧ X = 9+9*F ∧ (X+A)/10 = F ∧ H ≤ F := by\n  have aCases : A=0 ∨ A=1 := by omega\n  have fCases : F=0 ∨ F=1 := by omega\n  rcases aCases with rfl | rfl <;> rcases fCases with rfl | rfl\n  · change 16 = X%10+7 at output\n    have small : X < 10 := by omega\n    rw [Nat.mod_eq_of_lt small] at output\n    have value : X=9 := by omega\n    exact ⟨by decide,value,by rw [value],by omega⟩\n  · change 16 = X%10+8 at output\n    have value : X=18 := by omega\n    exact ⟨by decide,value,by rw [value],by omega⟩\n  · change 16 = (X+1)%10+6 at output\n    have remainder := Nat.mod_lt (X+1) (by decide : 0<10)\n    omega\n  · change 16 = (X+1)%10+7 at output\n    have value : X=18 := by omega\n    exact ⟨by decide,value,by rw [value],by omega⟩\n\ndef TwoOneThirteenTenGrowingData\n    (t L : Nat) (d e : Nat → Nat) (K : Nat) : Prop :=\n  Canonical (orbit 196 t) d L ∧ 7 ≤ L ∧\n  wordPrefix (columnSum d L) 5 = [2,1,13,10,16] ∧\n  TwoOneModeHistory t L 0 1 d ∧\n  Canonical (orbit 196 (t-1)) e K ∧ K+1 = L ∧ 7 ≤ K ∧\n  Admissible K (columnSum e K) ∧\n  PhysicalStep (columnSum e K) (columnSum d L) K L ∧\n  DecimalDigits.carry (columnSum e K) K = 1 ∧\n  GrowingTwoOneSources 0 1 (columnSum e K) ∧\n  ∃ A F G, A < 2 ∧ F < 2 ∧ G < 2 ∧ A ≤ F ∧ G ≤ F ∧\n    wordPrefix (columnSum e K) 5 = [11,9,3,7+9*A,9+9*F] ∧\n    DecimalDigits.carry (columnSum e K) 1 = 1 ∧\n    DecimalDigits.carry (columnSum e K) 2 = 1 ∧\n    DecimalDigits.carry (columnSum e K) 3 = 0 ∧\n    DecimalDigits.carry (columnSum e K) 4 = A ∧\n    DecimalDigits.carry (columnSum e K) 5 = F ∧\n    DecimalDigits.carry (columnSum e K) (K-1) = 0 ∧\n    DecimalDigits.carry (columnSum e K) (K-2) = 0 ∧\n    DecimalDigits.carry (columnSum e K) (K-3) = A ∧\n    DecimalDigits.carry (columnSum e K) (K-4) = F ∧\n    DecimalDigits.carry (columnSum e K) (K-5) = G\n\ntheorem actual_two_one_thirteen_ten_sixteen_growing\n    (t L : Nat) (d : Nat → Nat)\n    (fit : 7 ≤ L)\n    (can : Canonical (orbit 196 t) d L)\n    (front : wordPrefix (columnSum d L) 5 = [2,1,13,10,16]) :\n    ∃ (e : Nat → Nat) (K : Nat), TwoOneThirteenTenGrowingData t L d e K := by\n  let D := columnSum d L\n  have frontFour : wordPrefix D 4 = [2,1,13,10] :=\n    congrArg (fun xs : List Nat => xs.take 4) front\n  have selected : TwoOneTerminalCases 0 1 D := Or.inl ⟨rfl,frontFour⟩\n  have history := actual_two_one_mode_history t L 0 1 d\n    (Nat.le_trans (by decide : 5 ≤ 7) fit) (by decide) can selected\n  have retained := history\n  have wideL := two_one_modes_width_eight t L 0 1 d fit (by decide) history\n  obtain ⟨e,K,canE,nextE,mapE,modes⟩ := history\n  rcases modes with flat | growing\n  · obtain ⟨sameWidth,_mode,_noOverflow,flatCases⟩ := flat\n    rcases flatCases with zero | one\n    · obtain ⟨_zero,_frontE,f,J,step,_tail,r,n,_rBit,_nBit,frontF,_port⟩ := zero\n      have widthF : J+1=K := step.2.1\n      have fitF : 7 ≤ J := by omega\n      have fourth := actual_ten_nine_six_fourth_seven\n        ((t-1)-1) J (8+9*r) f fitF step.1 frontF\n      omega\n    · exact False.elim ((by decide : (0 : Nat) ≠ 1) one.1)\n  · obtain ⟨widthE,modeE,profile⟩ := growing\n    have retainedProfile := profile\n    rcases profile with zero | one\n    · obtain ⟨_zero,A,n,aBit,_nBit,sourceFront,_port⟩ := zero\n      let E := columnSum e K\n      have fitE : 7 ≤ K := by omega\n      have adE : Admissible K E := canonical_admissible _ _ _ canE\n      have edgeED : PhysicalStep E D K L :=\n        ⟨nextE.symm,fun i hi => (mapE i hi).symm⟩\n      have e0 : E 0=11 := congrArg (fun xs : List Nat => xs.getD 0 0) sourceFront\n      have e1 : E 1=9 := congrArg (fun xs : List Nat => xs.getD 1 0) sourceFront\n      have e2 : E 2=3 := congrArg (fun xs : List Nat => xs.getD 2 0) sourceFront\n      have e3 : E 3=7+9*A := congrArg (fun xs : List Nat => xs.getD 3 0) sourceFront\n      have d1 : D 1=1 := congrArg (fun xs : List Nat => xs.getD 1 0) front\n      have d3 : D 3=10 := congrArg (fun xs : List Nat => xs.getD 3 0) front\n      have d4 : D 4=16 := congrArg (fun xs : List Nat => xs.getD 4 0) front\n      have bits (i : Nat) : carry E (K-i) < 2 :=\n        Nat.lt_succ_of_le (carry_bounded E K adE.2.2.1 (K-i) (Nat.sub_le K i))\n      have lowOne : carry E 1=1 := by\n        change (E 0+0)/10=1\n        rw [e0]\n      have lowTwo : carry E 2=1 := by\n        change (E 1+carry E 1)/10=1\n        rw [e1,lowOne]\n      have lowThree : carry E 3=0 := by\n        change (E 2+carry E 2)/10=0\n        rw [e2,lowTwo]\n      have secondCell : D 1 =\n          (E 1+carry E 1)%10+(E 0+carry E (K-1))%10 :=\n        thirteenTenCells[g_cell] E D K L 1 adE edgeED\n          (by decide) (Nat.lt_of_lt_of_le (by decide : 1<7) fitE) modeE\n      rw [d1,e0,e1,lowOne] at secondCell\n      have farOne : carry E (K-1)=0 := by\n        have hBit := bits 1\n        omega\n      have highOne : carry E (K-1) = (E 1+carry E (K-2))/10 :=\n        thirteenTenCells[reflected_cell] E K 1 adE\n          (Nat.lt_of_lt_of_le (by decide : 1<7) fitE)\n      rw [farOne,e1] at highOne\n      have farTwo : carry E (K-2)=0 := by\n        have hBit := bits 2\n        omega\n      have highTwo : carry E (K-2) = (E 2+carry E (K-3))/10 :=\n        thirteenTenCells[reflected_cell] E K 2 adE\n          (Nat.lt_of_lt_of_le (by decide : 2<7) fitE)\n      rw [farTwo,e2] at highTwo\n      have highThree : carry E (K-3) = (E 3+carry E (K-4))/10 :=\n        thirteenTenCells[reflected_cell] E K 3 adE\n          (Nat.lt_of_lt_of_le (by decide : 3<7) fitE)\n      have fourthCell : D 3 =\n          (E 3+carry E 3)%10+(E 2+carry E (K-3))%10 :=\n        thirteenTenCells[g_cell] E D K L 3 adE edgeED\n          (by decide) (Nat.lt_of_lt_of_le (by decide : 3<7) fitE) modeE\n      rw [d3,lowThree,e2] at fourthCell\n      have balanced := growing_source_balance 3 7 0 (E 3)\n        (carry E (K-3)) (carry E (K-4))\n        (by decide) (by decide) (by decide)\n        (Nat.lt_succ_of_le (adE.2.2.1 3 (Nat.lt_of_lt_of_le (by decide : 3<7) fitE)))\n        (bits 3) (bits 4) highTwo.symm fourthCell highThree.symm\n      have farThree : carry E (K-3)=A :=\n        seven_carry_injective _ _ (balanced.1.symm.trans e3)\n      have lowFour : carry E 4=A := by\n        change (E 3+carry E 3)/10=A\n        rw [lowThree]\n        exact balanced.2.trans farThree\n      have highFour : carry E (K-4) = (E 4+carry E (K-5))/10 :=\n        thirteenTenCells[reflected_cell] E K 4 adE\n          (Nat.lt_of_lt_of_le (by decide : 4<7) fitE)\n      have fifthCell : D 4 =\n          (E 4+carry E 4)%10+(E 3+carry E (K-4))%10 :=\n        thirteenTenCells[g_cell] E D K L 4 adE edgeED\n          (by decide) (Nat.lt_of_lt_of_le (by decide : 4<7) fitE) modeE\n      rw [d4,lowFour,e3] at fifthCell\n      have fifth := sixteen_fifth_cell (E 4) A\n        (carry E (K-4)) (carry E (K-5))\n        (adE.2.2.1 4 (Nat.lt_of_lt_of_le (by decide : 4<7) fitE))\n        aBit (bits 4) (bits 5) highFour fifthCell\n      have lowFive : carry E 5=carry E (K-4) := by\n        change (E 4+carry E 4)/10=carry E (K-4)\n        rw [lowFour]\n        exact fifth.2.2.1\n      have fullFront : wordPrefix E 5=[11,9,3,7+9*A,9+9*carry E (K-4)] := by\n        change [E 0,E 1,E 2,E 3,E 4]=_\n        rw [e0,e1,e2,e3,fifth.2.1]\n      exact ⟨e,K,can,fit,front,retained,canE,widthE,fitE,adE,edgeED,modeE,\n        retainedProfile,A,carry E (K-4),carry E (K-5),\n        aBit,bits 4,bits 5,fifth.1,fifth.2.2.2,fullFront,\n        lowOne,lowTwo,lowThree,lowFour,lowFive,\n        farOne,farTwo,farThree,rfl,rfl⟩\n    · exact False.elim ((by decide : (0 : Nat) ≠ 1) one.1)\n\nend Direct196Nongrowth.COneNineTwoOneThirteenTenGrowing\n"
+      },
+      "audit": {
+        "pin": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c425-COneNineTwoOneThirteenTenGrowing-full6-predicate5.lean.txt",
+          "blob": "5d9b545ff6655d1a991cf591d11fa43a35941267",
+          "bytes": 752,
+          "sha256": "25d404300b248889b1509a12e5ec4b202e3e1bb7b19f97ee601e514f17815c94"
+        },
+        "raw": "import P196.Direct196Nongrowth.COneNineTwoOneThirteenTenGrowing\nset_option autoImplicit false\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge SevenColumnProjection\n  Direct196Nongrowth.COneNineTwoOneThirteenTenGrowing\n#check (TwoOneThirteenTenGrowingData :\n  Nat → Nat → (Nat → Nat) → (Nat → Nat) → Nat → Prop)\nexample (t L : Nat) (d : Nat → Nat) (fit : 7 ≤ L)\n    (can : Canonical (orbit 196 t) d L)\n    (front : wordPrefix (columnSum d L) 5 = [2,1,13,10,16]) :\n    ∃ (e : Nat → Nat) (K : Nat), TwoOneThirteenTenGrowingData t L d e K :=\n  actual_two_one_thirteen_ten_sixteen_growing t L d fit can front\n#print axioms Direct196Nongrowth.COneNineTwoOneThirteenTenGrowing.actual_two_one_thirteen_ten_sixteen_growing\n"
+      },
+      "full_inputs": [
+        6
+      ],
+      "predicate_inputs": [
+        5
+      ]
+    },
+    {
+      "module": "P196.Direct196Nongrowth.COneNineHighThreeNineBZeroGrowingIncoming",
+      "source": {
+        "pin": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c425-COneNineHighThreeNineBZeroGrowingIncoming.lean.txt",
+          "blob": "5dde29999ec4736a03f9243d8142bdb076988c17",
+          "bytes": 6677,
+          "sha256": "c0cac2f30ad1c553430f4f8c164fbcec1443221f91fa1796f605a120fb341d1d"
+        },
+        "raw": "import Lean\nimport P196.Direct196Nongrowth.COneNineHighThreeNineBZeroIncoming\nimport P196.Direct196Nongrowth.COneNineTwoOneThirteenTenGrowing\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nRetain the complete original B=0 incoming carrier and its SAME E/V rows.\nThe stored third predecessor receives the new C=1 growing consequence.\nThe existing C=0 conclusion, both original sixth alternatives and every\nordinary/reflected port remain literal in the strengthened stored bodies.\n-/\nset_option autoImplicit false\nset_option Elab.async false\n\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge\n  SevenColumnProjection P196.Prefix10171.Branch1279Transport\n  Direct196Nongrowth.COneNineHighThreeNineOlderSixth\n  Direct196Nongrowth.COneNineThirteenSeventeenNineHistory\n  Direct196Nongrowth.COneNineHighThreeNineZeroThird\n  Direct196Nongrowth.COneNineSixteenThirteenEightSeventeenIncoming\n  Direct196Nongrowth.COneNineHighThreeNineBZeroIncoming\n  Direct196Nongrowth.COneNineTwoOneThirteenTenGrowing\n\nnamespace Direct196Nongrowth.COneNineHighThreeNineBZeroGrowingIncoming\n\ndef SixteenThirteenEightSeventeenGrowingIncomingData\n    (t L C : Nat) (d : Nat → Nat) : Prop :=\n  SixteenThirteenEightSeventeenIncomingData t L C d ∧\n  ∃ (e : Nat → Nat) (K : Nat) (f : Nat → Nat) (M : Nat)\n      (g : Nat → Nat) (N : Nat),\n    SixteenThirteenEightSeventeenFirstData t L C d e K ∧\n    SixteenThirteenEightSeventeenSecondData (t-1) K C e f M ∧\n    SixteenThirteenEightSeventeenThirdData ((t-1)-1) M C f g N ∧\n    (C = 0 →\n      TwoOneThirteenNineFourteenGrowingData (((t-1)-1)-1) N g) ∧\n    (C = 1 →\n      ∃ (s : Nat → Nat) (J : Nat),\n        TwoOneThirteenTenGrowingData (((t-1)-1)-1) N g s J)\n\ntheorem supplied_sixteen_thirteen_eight_seventeen_growing_incoming\n    (t L C : Nat) (d : Nat → Nat)\n    (data : SixteenThirteenEightSeventeenIncomingData t L C d) :\n    SixteenThirteenEightSeventeenGrowingIncomingData t L C d := by\n  have preserved := data\n  obtain ⟨e,K,f,M,g,N,first,second,third,zeroArm⟩ := data\n  refine ⟨preserved,e,K,f,M,g,N,first,second,third,zeroArm,?_⟩\n  intro oneC\n  have thirdFields := third\n  rcases thirdFields with\n    ⟨_canF,_fitF,_cBitF,_frontF,canG,_widthG,fitG,_adG,_edgeGF,_modeG,frontG,_portsG⟩\n  have frontGOne : wordPrefix (columnSum g N) 5 = [2,1,13,10,16] := by\n    simpa only [oneC] using frontG\n  exact actual_two_one_thirteen_ten_sixteen_growing\n    (((t-1)-1)-1) N g fitG canG frontGOne\n\ndef SevenElevenTenTenEightOlderGrowingIncomingData\n    (t K : Nat) (e : Nat → Nat) : Prop :=\n  SevenElevenTenTenEightOlderIncomingData t K e ∧\n  ∃ (v : Nat → Nat) (J B C D : Nat),\n    Canonical (orbit 196 (t-1)) v J ∧ J+1 = K ∧ 11 ≤ J ∧\n    Admissible J (columnSum v J) ∧\n    PhysicalStep (columnSum v J) (columnSum e K) J K ∧\n    DecimalDigits.carry (columnSum v J) J = 1 ∧\n    B < 2 ∧ C < 2 ∧ D < 2 ∧\n    wordPrefix (columnSum v J) 5 = [16,13,8+9*B,2+9*C,8+9*D] ∧\n    DecimalDigits.carry (columnSum v J) 1 = 1 ∧ DecimalDigits.carry (columnSum v J) 2 = 1 ∧\n    DecimalDigits.carry (columnSum v J) 3 = B ∧ DecimalDigits.carry (columnSum v J) 4 = C ∧\n    DecimalDigits.carry (columnSum v J) 5 = D ∧\n    DecimalDigits.carry (columnSum v J) (J-1) = 1 ∧\n    DecimalDigits.carry (columnSum v J) (J-2) = B ∧\n    DecimalDigits.carry (columnSum v J) (J-3) = C ∧\n    DecimalDigits.carry (columnSum v J) (J-4) = D ∧\n    ((columnSum v J 5 = 0 ∧ DecimalDigits.carry (columnSum v J) (J-5) = 0 ∧\n        DecimalDigits.carry (columnSum v J) 6 = 0) ∨\n     (columnSum v J 5 = 9 ∧ D = 1 ∧ DecimalDigits.carry (columnSum v J) (J-5) = 1 ∧\n        DecimalDigits.carry (columnSum v J) (J-6) = 1 ∧ DecimalDigits.carry (columnSum v J) 6 = 1)) ∧\n    D = 1 ∧ (B = 0 ∨ C = 0) ∧\n    (B = 1 → columnSum v J 5 = 9 ∧\n      DecimalDigits.carry (columnSum v J) (J-5) = 1 ∧\n      DecimalDigits.carry (columnSum v J) (J-6) = 1 ∧\n      DecimalDigits.carry (columnSum v J) 6 = 1) ∧\n    (B = 1 → ThirteenSeventeenNineHistoryData (t-1) J v) ∧\n    B = 0 ∧ wordPrefix (columnSum v J) 5 = [16,13,8,2+9*C,17] ∧\n    SixteenThirteenEightSeventeenGrowingIncomingData (t-1) J C v\n\ntheorem supplied_seven_eleven_ten_ten_eight_growing_incoming\n    (t K : Nat) (e : Nat → Nat)\n    (data : SevenElevenTenTenEightOlderIncomingData t K e) :\n    SevenElevenTenTenEightOlderGrowingIncomingData t K e := by\n  have preserved := data\n  rcases data with\n    ⟨_old,v,J,B,C,D,canV,widthV,fitV,adV,edgeVE,modeV,\n      bBit,cBit,dBit,frontV,lowOneV,lowTwoV,lowThreeV,lowFourV,lowFiveV,\n      farOneV,farTwoV,farThreeV,farFourV,casesV,oneD,separate,forced,attached,\n      zeroB,narrowed,incoming⟩\n  have growing := supplied_sixteen_thirteen_eight_seventeen_growing_incoming\n    (t-1) J C v incoming\n  exact ⟨preserved,v,J,B,C,D,canV,widthV,fitV,adV,edgeVE,modeV,\n    bBit,cBit,dBit,frontV,lowOneV,lowTwoV,lowThreeV,lowFourV,lowFiveV,\n    farOneV,farTwoV,farThreeV,farFourV,casesV,oneD,separate,forced,attached,\n    zeroB,narrowed,growing⟩\n\ndef HighOneThreeNineOlderGrowingIncomingData\n    (t L K : Nat) (d w : Nat → Nat) : Prop :=\n  HighOneThreeNineOlderIncomingData t L K d w ∧\n  ∃ (e : Nat → Nat) (N : Nat),\n    Canonical (orbit 196 ((t-1)-1)) e N ∧ N = K ∧ 12 ≤ N ∧\n    Admissible N (columnSum e N) ∧\n    PhysicalStep (columnSum e N) (columnSum w K) N K ∧\n    DecimalDigits.carry (columnSum e N) N = 0 ∧\n    wordPrefix (columnSum e N) 6 = [7,11,12,10,10,8] ∧\n    DecimalDigits.carry (columnSum e N) 4 = 1 ∧ DecimalDigits.carry (columnSum e N) 5 = 1 ∧\n    DecimalDigits.carry (columnSum e N) 6 = 0 ∧\n    DecimalDigits.carry (columnSum e N) (N-3) = 1 ∧\n    DecimalDigits.carry (columnSum e N) (N-4) = 1 ∧\n    DecimalDigits.carry (columnSum e N) (N-5) = 0 ∧\n    DecimalDigits.carry (columnSum e N) (N-6) = 0 ∧\n    SevenElevenTenTenEightOlderGrowingIncomingData ((t-1)-1) N e\n\ntheorem supplied_high_one_three_nine_older_growing_incoming\n    (t L K : Nat) (d w : Nat → Nat)\n    (data : HighOneThreeNineOlderSixthData t L K d w) :\n    HighOneThreeNineOlderGrowingIncomingData t L K d w := by\n  have selected := supplied_high_one_three_nine_older_incoming t L K d w data\n  have preserved := selected\n  rcases selected with\n    ⟨_old,e,N,canE,widthE,fitE,adE,edgeEW,modeE,frontE,\n      lowFourE,lowFiveE,lowSixE,farThreeE,farFourE,farFiveE,farSixE,older⟩\n  have growing := supplied_seven_eleven_ten_ten_eight_growing_incoming\n    ((t-1)-1) N e older\n  exact ⟨preserved,e,N,canE,widthE,fitE,adE,edgeEW,modeE,frontE,\n    lowFourE,lowFiveE,lowSixE,farThreeE,farFourE,farFiveE,farSixE,growing⟩\n\nend Direct196Nongrowth.COneNineHighThreeNineBZeroGrowingIncoming\n"
+      },
+      "audit": {
+        "pin": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c425-COneNineHighThreeNineBZeroGrowingIncoming-full5-4-6.lean.txt",
+          "blob": "1f4d4a39ff6dafd0cd8d31cfab1f0a67a1bdf547",
+          "bytes": 1837,
+          "sha256": "d315ed35df7daa2d94043b10f9fdc250f6ff48d8ca8b44e0209c60c80062480d"
+        },
+        "raw": "import P196.Direct196Nongrowth.COneNineHighThreeNineBZeroGrowingIncoming\nset_option autoImplicit false\nopen Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge SevenColumnProjection\n  Direct196Nongrowth.COneNineHighThreeNineOlderSixth\n  Direct196Nongrowth.COneNineSixteenThirteenEightSeventeenIncoming\n  Direct196Nongrowth.COneNineHighThreeNineBZeroIncoming\n  Direct196Nongrowth.COneNineHighThreeNineBZeroGrowingIncoming\n#check (SixteenThirteenEightSeventeenGrowingIncomingData :\n  Nat → Nat → Nat → (Nat → Nat) → Prop)\n#check (SevenElevenTenTenEightOlderGrowingIncomingData :\n  Nat → Nat → (Nat → Nat) → Prop)\n#check (HighOneThreeNineOlderGrowingIncomingData :\n  Nat → Nat → Nat → (Nat → Nat) → (Nat → Nat) → Prop)\nexample (t L C : Nat) (d : Nat → Nat)\n    (data : SixteenThirteenEightSeventeenIncomingData t L C d) :\n    SixteenThirteenEightSeventeenGrowingIncomingData t L C d :=\n  supplied_sixteen_thirteen_eight_seventeen_growing_incoming t L C d data\nexample (t K : Nat) (e : Nat → Nat)\n    (data : SevenElevenTenTenEightOlderIncomingData t K e) :\n    SevenElevenTenTenEightOlderGrowingIncomingData t K e :=\n  supplied_seven_eleven_ten_ten_eight_growing_incoming t K e data\nexample (t L K : Nat) (d w : Nat → Nat)\n    (data : HighOneThreeNineOlderSixthData t L K d w) :\n    HighOneThreeNineOlderGrowingIncomingData t L K d w :=\n  supplied_high_one_three_nine_older_growing_incoming t L K d w data\n#print axioms Direct196Nongrowth.COneNineHighThreeNineBZeroGrowingIncoming.supplied_sixteen_thirteen_eight_seventeen_growing_incoming\n#print axioms Direct196Nongrowth.COneNineHighThreeNineBZeroGrowingIncoming.supplied_seven_eleven_ten_ten_eight_growing_incoming\n#print axioms Direct196Nongrowth.COneNineHighThreeNineBZeroGrowingIncoming.supplied_high_one_three_nine_older_growing_incoming\n"
+      },
+      "full_inputs": [
+        5,
+        4,
+        6
+      ],
+      "predicate_inputs": [
+        4,
+        3,
+        5
+      ]
+    }
+  ],
+  "carrier_copies": [
+    {
+      "name": "SixteenThirteenEightSeventeenGrowingIncomingData",
+      "before": "def SixteenThirteenEightSeventeenIncomingData\n    (t L C : Nat) (d : Nat → Nat) : Prop :=\n  ∃ (e : Nat → Nat) (K : Nat) (f : Nat → Nat) (M : Nat)\n      (g : Nat → Nat) (N : Nat),\n    SixteenThirteenEightSeventeenFirstData t L C d e K ∧\n    SixteenThirteenEightSeventeenSecondData (t-1) K C e f M ∧\n    SixteenThirteenEightSeventeenThirdData ((t-1)-1) M C f g N ∧\n    (C = 0 →\n      TwoOneThirteenNineFourteenGrowingData (((t-1)-1)-1) N g)\n",
+      "after": "def SixteenThirteenEightSeventeenGrowingIncomingData\n    (t L C : Nat) (d : Nat → Nat) : Prop :=\n  SixteenThirteenEightSeventeenIncomingData t L C d ∧\n  ∃ (e : Nat → Nat) (K : Nat) (f : Nat → Nat) (M : Nat)\n      (g : Nat → Nat) (N : Nat),\n    SixteenThirteenEightSeventeenFirstData t L C d e K ∧\n    SixteenThirteenEightSeventeenSecondData (t-1) K C e f M ∧\n    SixteenThirteenEightSeventeenThirdData ((t-1)-1) M C f g N ∧\n    (C = 0 →\n      TwoOneThirteenNineFourteenGrowingData (((t-1)-1)-1) N g) ∧\n    (C = 1 →\n      ∃ (s : Nat → Nat) (J : Nat),\n        TwoOneThirteenTenGrowingData (((t-1)-1)-1) N g s J)\n",
+      "old_source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c425-COneNineSixteenThirteenEightSeventeenIncoming.lean.txt",
+        "blob": "97749efa1b5e32d39f7c438971a2355c005ff8fc",
+        "bytes": 26580,
+        "sha256": "7f6d720437a9d7d33a7dd20221422e54086b886554b9f8ef9013824f23ea2d8f"
+      }
+    },
+    {
+      "name": "SevenElevenTenTenEightOlderGrowingIncomingData",
+      "before": "def SevenElevenTenTenEightOlderIncomingData\n    (t K : Nat) (e : Nat → Nat) : Prop :=\n  SevenElevenTenTenEightOlderZeroThirdData t K e ∧\n  ∃ (v : Nat → Nat) (J B C D : Nat),\n    Canonical (orbit 196 (t-1)) v J ∧ J+1 = K ∧ 11 ≤ J ∧\n    Admissible J (columnSum v J) ∧\n    PhysicalStep (columnSum v J) (columnSum e K) J K ∧\n    DecimalDigits.carry (columnSum v J) J = 1 ∧\n    B < 2 ∧ C < 2 ∧ D < 2 ∧\n    wordPrefix (columnSum v J) 5 = [16,13,8+9*B,2+9*C,8+9*D] ∧\n    DecimalDigits.carry (columnSum v J) 1 = 1 ∧ DecimalDigits.carry (columnSum v J) 2 = 1 ∧\n    DecimalDigits.carry (columnSum v J) 3 = B ∧ DecimalDigits.carry (columnSum v J) 4 = C ∧\n    DecimalDigits.carry (columnSum v J) 5 = D ∧\n    DecimalDigits.carry (columnSum v J) (J-1) = 1 ∧\n    DecimalDigits.carry (columnSum v J) (J-2) = B ∧\n    DecimalDigits.carry (columnSum v J) (J-3) = C ∧\n    DecimalDigits.carry (columnSum v J) (J-4) = D ∧\n    ((columnSum v J 5 = 0 ∧ DecimalDigits.carry (columnSum v J) (J-5) = 0 ∧\n        DecimalDigits.carry (columnSum v J) 6 = 0) ∨\n     (columnSum v J 5 = 9 ∧ D = 1 ∧ DecimalDigits.carry (columnSum v J) (J-5) = 1 ∧\n        DecimalDigits.carry (columnSum v J) (J-6) = 1 ∧ DecimalDigits.carry (columnSum v J) 6 = 1)) ∧\n    D = 1 ∧ (B = 0 ∨ C = 0) ∧\n    (B = 1 → columnSum v J 5 = 9 ∧\n      DecimalDigits.carry (columnSum v J) (J-5) = 1 ∧\n      DecimalDigits.carry (columnSum v J) (J-6) = 1 ∧\n      DecimalDigits.carry (columnSum v J) 6 = 1) ∧\n    (B = 1 → ThirteenSeventeenNineHistoryData (t-1) J v) ∧\n    B = 0 ∧ wordPrefix (columnSum v J) 5 = [16,13,8,2+9*C,17] ∧\n    SixteenThirteenEightSeventeenIncomingData (t-1) J C v\n",
+      "after": "def SevenElevenTenTenEightOlderGrowingIncomingData\n    (t K : Nat) (e : Nat → Nat) : Prop :=\n  SevenElevenTenTenEightOlderIncomingData t K e ∧\n  ∃ (v : Nat → Nat) (J B C D : Nat),\n    Canonical (orbit 196 (t-1)) v J ∧ J+1 = K ∧ 11 ≤ J ∧\n    Admissible J (columnSum v J) ∧\n    PhysicalStep (columnSum v J) (columnSum e K) J K ∧\n    DecimalDigits.carry (columnSum v J) J = 1 ∧\n    B < 2 ∧ C < 2 ∧ D < 2 ∧\n    wordPrefix (columnSum v J) 5 = [16,13,8+9*B,2+9*C,8+9*D] ∧\n    DecimalDigits.carry (columnSum v J) 1 = 1 ∧ DecimalDigits.carry (columnSum v J) 2 = 1 ∧\n    DecimalDigits.carry (columnSum v J) 3 = B ∧ DecimalDigits.carry (columnSum v J) 4 = C ∧\n    DecimalDigits.carry (columnSum v J) 5 = D ∧\n    DecimalDigits.carry (columnSum v J) (J-1) = 1 ∧\n    DecimalDigits.carry (columnSum v J) (J-2) = B ∧\n    DecimalDigits.carry (columnSum v J) (J-3) = C ∧\n    DecimalDigits.carry (columnSum v J) (J-4) = D ∧\n    ((columnSum v J 5 = 0 ∧ DecimalDigits.carry (columnSum v J) (J-5) = 0 ∧\n        DecimalDigits.carry (columnSum v J) 6 = 0) ∨\n     (columnSum v J 5 = 9 ∧ D = 1 ∧ DecimalDigits.carry (columnSum v J) (J-5) = 1 ∧\n        DecimalDigits.carry (columnSum v J) (J-6) = 1 ∧ DecimalDigits.carry (columnSum v J) 6 = 1)) ∧\n    D = 1 ∧ (B = 0 ∨ C = 0) ∧\n    (B = 1 → columnSum v J 5 = 9 ∧\n      DecimalDigits.carry (columnSum v J) (J-5) = 1 ∧\n      DecimalDigits.carry (columnSum v J) (J-6) = 1 ∧\n      DecimalDigits.carry (columnSum v J) 6 = 1) ∧\n    (B = 1 → ThirteenSeventeenNineHistoryData (t-1) J v) ∧\n    B = 0 ∧ wordPrefix (columnSum v J) 5 = [16,13,8,2+9*C,17] ∧\n    SixteenThirteenEightSeventeenGrowingIncomingData (t-1) J C v\n",
+      "old_source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c425-COneNineHighThreeNineBZeroIncoming.lean.txt",
+        "blob": "b32e5fb66480865d74946d711de2f8fa270b23fe",
+        "bytes": 5422,
+        "sha256": "a04b5337f53a7d45c91ff51cbbf625ae2f06747ae219b1126d1e33c649c37792"
+      }
+    },
+    {
+      "name": "HighOneThreeNineOlderGrowingIncomingData",
+      "before": "def HighOneThreeNineOlderIncomingData\n    (t L K : Nat) (d w : Nat → Nat) : Prop :=\n  HighOneThreeNineOlderZeroThirdData t L K d w ∧\n  ∃ (e : Nat → Nat) (N : Nat),\n    Canonical (orbit 196 ((t-1)-1)) e N ∧ N = K ∧ 12 ≤ N ∧\n    Admissible N (columnSum e N) ∧\n    PhysicalStep (columnSum e N) (columnSum w K) N K ∧\n    DecimalDigits.carry (columnSum e N) N = 0 ∧\n    wordPrefix (columnSum e N) 6 = [7,11,12,10,10,8] ∧\n    DecimalDigits.carry (columnSum e N) 4 = 1 ∧ DecimalDigits.carry (columnSum e N) 5 = 1 ∧\n    DecimalDigits.carry (columnSum e N) 6 = 0 ∧\n    DecimalDigits.carry (columnSum e N) (N-3) = 1 ∧\n    DecimalDigits.carry (columnSum e N) (N-4) = 1 ∧\n    DecimalDigits.carry (columnSum e N) (N-5) = 0 ∧\n    DecimalDigits.carry (columnSum e N) (N-6) = 0 ∧\n    SevenElevenTenTenEightOlderIncomingData ((t-1)-1) N e\n",
+      "after": "def HighOneThreeNineOlderGrowingIncomingData\n    (t L K : Nat) (d w : Nat → Nat) : Prop :=\n  HighOneThreeNineOlderIncomingData t L K d w ∧\n  ∃ (e : Nat → Nat) (N : Nat),\n    Canonical (orbit 196 ((t-1)-1)) e N ∧ N = K ∧ 12 ≤ N ∧\n    Admissible N (columnSum e N) ∧\n    PhysicalStep (columnSum e N) (columnSum w K) N K ∧\n    DecimalDigits.carry (columnSum e N) N = 0 ∧\n    wordPrefix (columnSum e N) 6 = [7,11,12,10,10,8] ∧\n    DecimalDigits.carry (columnSum e N) 4 = 1 ∧ DecimalDigits.carry (columnSum e N) 5 = 1 ∧\n    DecimalDigits.carry (columnSum e N) 6 = 0 ∧\n    DecimalDigits.carry (columnSum e N) (N-3) = 1 ∧\n    DecimalDigits.carry (columnSum e N) (N-4) = 1 ∧\n    DecimalDigits.carry (columnSum e N) (N-5) = 0 ∧\n    DecimalDigits.carry (columnSum e N) (N-6) = 0 ∧\n    SevenElevenTenTenEightOlderGrowingIncomingData ((t-1)-1) N e\n",
+      "old_source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c425-COneNineHighThreeNineBZeroIncoming.lean.txt",
+        "blob": "b32e5fb66480865d74946d711de2f8fa270b23fe",
+        "bytes": 5422,
+        "sha256": "a04b5337f53a7d45c91ff51cbbf625ae2f06747ae219b1126d1e33c649c37792"
+      }
+    }
+  ],
+  "direct_existing_original_routes": {
+    "authority": {
+      "blob": "0ba85a181d50c468de073641d0b08e07829709fa",
+      "bytes": 14518,
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c422-B05-eleven-original-routes-complete-handoff.json",
+      "sha256": "9883edcf1ad080710d013d6781e90c32d642d7dfa93150a56031735897a7786f"
+    },
+    "map": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reuse/c422-B05-eleven-historical-original-restoration-routes.json",
+      "blob": "f81a0f33e57b6052c035cb9f1a282517a80f9ea6",
+      "bytes": 1642340,
+      "sha256": "2d102d02b28799a1d99051fe30939282d518371f87b1e6135a8451c1066131d0"
+    },
+    "selected_rows": [
+      {
+        "module": "P196.Actual196TenNineSixGrowingMode",
+        "source": {
+          "blob": "9e6566ece742b893ad1879a9cd80d059ce6f12f7",
+          "sha256": "b98556ef4b82d2195462a91d4fccf379ed118317ba3902d7f7492251b2934b07",
+          "bytes": 29687
+        },
+        "object": {
+          "blob": "5f4b52cec9113c0e069904231cbea3b38b3766af",
+          "sha256": "9b749309baefefdf5dd62e8a1246b3814e4cc5991698c38bab8a177b854017d0",
+          "bytes": 1606280
+        },
+        "imports": [
+          "P196.Actual196TenNineSixIncomingModes"
+        ],
+        "original_node_literal": {
+          "module": "P196.Actual196TenNineSixGrowingMode",
+          "source": {
+            "blob": "9e6566ece742b893ad1879a9cd80d059ce6f12f7",
+            "sha256": "b98556ef4b82d2195462a91d4fccf379ed118317ba3902d7f7492251b2934b07",
+            "bytes": 29687
+          },
+          "object": {
+            "blob": "5f4b52cec9113c0e069904231cbea3b38b3766af",
+            "sha256": "9b749309baefefdf5dd62e8a1246b3814e4cc5991698c38bab8a177b854017d0",
+            "bytes": 1606280
+          },
+          "imports": [
+            "P196.Actual196TenNineSixIncomingModes"
+          ],
+          "original_record": {
+            "module": "P196.Actual196TenNineSixGrowingMode",
+            "source": {
+              "blob": "9e6566ece742b893ad1879a9cd80d059ce6f12f7",
+              "sha256": "b98556ef4b82d2195462a91d4fccf379ed118317ba3902d7f7492251b2934b07",
+              "bytes": 29687
+            },
+            "object": {
+              "blob": "5f4b52cec9113c0e069904231cbea3b38b3766af",
+              "sha256": "9b749309baefefdf5dd62e8a1246b3814e4cc5991698c38bab8a177b854017d0",
+              "bytes": 1606280
+            },
+            "imports": [
+              "P196.Actual196TenNineSixIncomingModes"
+            ],
+            "authority": "Exact closed native input/output authority; restored into fresh recovered153 workspace"
+          },
+          "origin": "EXISTING_HISTORICAL_PARENT_OBJECT_FROM_EXACT_CP155_CLOSURE",
+          "historical_scope": {
+            "new_native_acceptance_claimed": false,
+            "modern_full_type_gate_claimed": false,
+            "canonical_adoption_claimed": false,
+            "old_gate014_recovered": false,
+            "proof_reexecuted": false,
+            "source_graph_authority": {
+              "blob": "18c6d34325dbd49be47583bccc9ba108cb66f7b4",
+              "bytes": 118694,
+              "sha256": "2aa662329b5cdd7f20346db7a171e14f87f1adf655a72b00b19bd5e54d44ec72"
+            }
+          },
+          "restoration": {
+            "ready": false,
+            "qualification": "Exact existing source/object identity and import row retained. A complete current physical route was not supplied in this packet."
+          }
+        },
+        "original_record_literal": {
+          "module": "P196.Actual196TenNineSixGrowingMode",
+          "source": {
+            "blob": "9e6566ece742b893ad1879a9cd80d059ce6f12f7",
+            "sha256": "b98556ef4b82d2195462a91d4fccf379ed118317ba3902d7f7492251b2934b07",
+            "bytes": 29687
+          },
+          "object": {
+            "blob": "5f4b52cec9113c0e069904231cbea3b38b3766af",
+            "sha256": "9b749309baefefdf5dd62e8a1246b3814e4cc5991698c38bab8a177b854017d0",
+            "bytes": 1606280
+          },
+          "imports": [
+            "P196.Actual196TenNineSixIncomingModes"
+          ],
+          "authority": "Exact closed native input/output authority; restored into fresh recovered153 workspace"
+        },
+        "historical_scope_literal": {
+          "new_native_acceptance_claimed": false,
+          "modern_full_type_gate_claimed": false,
+          "canonical_adoption_claimed": false,
+          "old_gate014_recovered": false,
+          "proof_reexecuted": false,
+          "source_graph_authority": {
+            "blob": "18c6d34325dbd49be47583bccc9ba108cb66f7b4",
+            "bytes": 118694,
+            "sha256": "2aa662329b5cdd7f20346db7a171e14f87f1adf655a72b00b19bd5e54d44ec72"
+          }
+        },
+        "raw_standalone_object_availability": "NOT_CLAIMED; the selected original carrier is the restoration route",
+        "payload_acquired_or_decoded_in_this_recovery": false,
+        "source_route": {
+          "kind": "original_json_member_zlib_base64",
+          "metadata": {
+            "blob": "c4d5ac18b6facfb0b5667c40c42c3b8c9058b72e",
+            "sha256": "d037662e7de7d139ec4ab403caa30aae0209262414e04a9e769a40bb6aa9a95c",
+            "bytes": 2880
+          },
+          "metadata_selector": "/members/1",
+          "original_member_descriptor": {
+            "index": 1,
+            "module": "P196.Actual196TenNineSixGrowingMode",
+            "kind": "source",
+            "path": "gate/payload/sources/P196/Actual196TenNineSixGrowingMode.lean",
+            "expected_raw": {
+              "blob": "9e6566ece742b893ad1879a9cd80d059ce6f12f7",
+              "sha256": "b98556ef4b82d2195462a91d4fccf379ed118317ba3902d7f7492251b2934b07",
+              "bytes": 29687
+            },
+            "original_compact_record": {
+              "blob": "934fcf934c2461cd8cbece9d23f4e99eed67a26f",
+              "sha256": "9241db70dc07d5da9f9f2ccad369c18a4c529ee25d4ec97c75c0b2b739476eef",
+              "bytes": 7002
+            },
+            "base64_ascii": {
+              "blob": "c268951f35b12a997e6a625b99c54afd8ec0362d",
+              "sha256": "cb3d7dee3fc4caddee5832e0f52fcb99e13cf3f4a3571b23c227a0843ff07f3f",
+              "bytes": 6876
+            }
+          },
+          "carrier": {
+            "blob": "e265853549c124acee9da3bf4f08938cfeaacc73",
+            "sha256": "ad59dbf6108d30f4d27ee1f6eaf49b9602c460172bf25d85db9e2938d6d08583",
+            "bytes": 1374473,
+            "path": "reports/research/TwoFdaActual196ElevenCore26/52349234531_1/core/complete-prefix.json"
+          },
+          "carrier_ref": "01d0af122348e0050fa785a0341275687aecaed6",
+          "physical_locator_authority": {
+            "blob": "90cff5097dcb3fc8e3373f51a1fc8e2834a2c0bb",
+            "sha256": "c78e3d62ebfaf9d5dfe3e8ae049de9f23c7a8caa54e4941cb4cf00ee613f009f",
+            "bytes": 64221
+          },
+          "json_member_path": [
+            "files",
+            "gate/payload/sources/P196/Actual196TenNineSixGrowingMode.lean"
+          ],
+          "encoding_field": "encoding",
+          "encoding": "zlib+base64",
+          "payload_field": "data",
+          "bytes_field": "bytes",
+          "sha256_field": "sha256",
+          "expected_compact_member": {
+            "blob": "934fcf934c2461cd8cbece9d23f4e99eed67a26f",
+            "sha256": "9241db70dc07d5da9f9f2ccad369c18a4c529ee25d4ec97c75c0b2b739476eef",
+            "bytes": 7002
+          },
+          "expected_base64_ascii": {
+            "blob": "c268951f35b12a997e6a625b99c54afd8ec0362d",
+            "sha256": "cb3d7dee3fc4caddee5832e0f52fcb99e13cf3f4a3571b23c227a0843ff07f3f",
+            "bytes": 6876
+          },
+          "expected_raw": {
+            "blob": "9e6566ece742b893ad1879a9cd80d059ce6f12f7",
+            "sha256": "b98556ef4b82d2195462a91d4fccf379ed118317ba3902d7f7492251b2934b07",
+            "bytes": 29687
+          },
+          "metadata_shape_owner": {
+            "pin": {
+              "blob": "c35301e6e0dfd365143e6bd36aada81e038ad707",
+              "sha256": "f23933316d9c84c7dd5cf29923aa19375e7963df4774a8f2b18caa0eefdee86b",
+              "bytes": 10965
+            },
+            "selector": "/functions/once_only_member",
+            "execution": "NOT_EXECUTED"
+          },
+          "historical_raw_identity_seal": {
+            "pin": {
+              "blob": "085180469541f7dee75eaa2ac535df320c77629d",
+              "sha256": "ae3f7056e5e56665365856ddfb322a52a8e8ad084d94bc538802da035ecf1ff4",
+              "bytes": 3116
+            },
+            "selector": "/members/1"
+          },
+          "payload_acquired": false,
+          "decode_performed": false
+        },
+        "object_route": {
+          "kind": "original_json_member_zlib_base64",
+          "metadata": {
+            "blob": "c4d5ac18b6facfb0b5667c40c42c3b8c9058b72e",
+            "sha256": "d037662e7de7d139ec4ab403caa30aae0209262414e04a9e769a40bb6aa9a95c",
+            "bytes": 2880
+          },
+          "metadata_selector": "/members/0",
+          "original_member_descriptor": {
+            "index": 0,
+            "module": "P196.Actual196TenNineSixGrowingMode",
+            "kind": "object",
+            "path": "gate/payload/lib/P196/Actual196TenNineSixGrowingMode.olean",
+            "expected_raw": {
+              "blob": "5f4b52cec9113c0e069904231cbea3b38b3766af",
+              "sha256": "9b749309baefefdf5dd62e8a1246b3814e4cc5991698c38bab8a177b854017d0",
+              "bytes": 1606280
+            },
+            "original_compact_record": {
+              "blob": "691da6421e52e0943ec1fbada6f176f2396dc23c",
+              "sha256": "58a5cae27d39db68922520677e23bdaaefe2daf3852c9536e7afa64200dc8724",
+              "bytes": 732816
+            },
+            "base64_ascii": {
+              "blob": "32ef74c0842398ce9f436d7c75d9b4206c36580b",
+              "sha256": "a52d6e86e734627b82e268856aa8bb2fcef70b1ee4fc0dfa05afe624c2fd75a2",
+              "bytes": 732688
+            }
+          },
+          "carrier": {
+            "blob": "e265853549c124acee9da3bf4f08938cfeaacc73",
+            "sha256": "ad59dbf6108d30f4d27ee1f6eaf49b9602c460172bf25d85db9e2938d6d08583",
+            "bytes": 1374473,
+            "path": "reports/research/TwoFdaActual196ElevenCore26/52349234531_1/core/complete-prefix.json"
+          },
+          "carrier_ref": "01d0af122348e0050fa785a0341275687aecaed6",
+          "physical_locator_authority": {
+            "blob": "90cff5097dcb3fc8e3373f51a1fc8e2834a2c0bb",
+            "sha256": "c78e3d62ebfaf9d5dfe3e8ae049de9f23c7a8caa54e4941cb4cf00ee613f009f",
+            "bytes": 64221
+          },
+          "json_member_path": [
+            "files",
+            "gate/payload/lib/P196/Actual196TenNineSixGrowingMode.olean"
+          ],
+          "encoding_field": "encoding",
+          "encoding": "zlib+base64",
+          "payload_field": "data",
+          "bytes_field": "bytes",
+          "sha256_field": "sha256",
+          "expected_compact_member": {
+            "blob": "691da6421e52e0943ec1fbada6f176f2396dc23c",
+            "sha256": "58a5cae27d39db68922520677e23bdaaefe2daf3852c9536e7afa64200dc8724",
+            "bytes": 732816
+          },
+          "expected_base64_ascii": {
+            "blob": "32ef74c0842398ce9f436d7c75d9b4206c36580b",
+            "sha256": "a52d6e86e734627b82e268856aa8bb2fcef70b1ee4fc0dfa05afe624c2fd75a2",
+            "bytes": 732688
+          },
+          "expected_raw": {
+            "blob": "5f4b52cec9113c0e069904231cbea3b38b3766af",
+            "sha256": "9b749309baefefdf5dd62e8a1246b3814e4cc5991698c38bab8a177b854017d0",
+            "bytes": 1606280
+          },
+          "metadata_shape_owner": {
+            "pin": {
+              "blob": "c35301e6e0dfd365143e6bd36aada81e038ad707",
+              "sha256": "f23933316d9c84c7dd5cf29923aa19375e7963df4774a8f2b18caa0eefdee86b",
+              "bytes": 10965
+            },
+            "selector": "/functions/once_only_member",
+            "execution": "NOT_EXECUTED"
+          },
+          "historical_raw_identity_seal": {
+            "pin": {
+              "blob": "085180469541f7dee75eaa2ac535df320c77629d",
+              "sha256": "ae3f7056e5e56665365856ddfb322a52a8e8ad084d94bc538802da035ecf1ff4",
+              "bytes": 3116
+            },
+            "selector": "/members/0"
+          },
+          "payload_acquired": false,
+          "decode_performed": false
+        },
+        "native_authority": {
+          "pin": {
+            "blob": "c972fcb4c63e575de516786471648df37bd288b0",
+            "sha256": "8d25c04c396edb32b807ac0c80cfc78505d92813263ee8956fa0bedf482907db",
+            "bytes": 11809
+          },
+          "selector": "",
+          "record": {
+            "status": "passed",
+            "stage": "complete",
+            "module": "P196.Actual196TenNineSixGrowingMode",
+            "source": "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/payload/sources/P196/Actual196TenNineSixGrowingMode.lean",
+            "source_sha256": "b98556ef4b82d2195462a91d4fccf379ed118317ba3902d7f7492251b2934b07",
+            "object": "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/payload/lib/P196/Actual196TenNineSixGrowingMode.olean",
+            "endpoints": [
+              "Actual196TenNineSixGrowingMode.one_sixteen_two_growing_impossible",
+              "Actual196TenNineSixGrowingMode.actual_one_sixteen_two_impossible",
+              "Actual196TenNineSixGrowingMode.three_twelve_five_growing_impossible",
+              "Actual196TenNineSixGrowingMode.seven_four_eleven_growing_impossible",
+              "Actual196TenNineSixGrowingMode.two_twelve_six_growing_impossible",
+              "Actual196TenNineSixGrowingMode.three_twelve_five_nongrowing_source",
+              "Actual196TenNineSixGrowingMode.seven_four_eleven_nongrowing_source",
+              "Actual196TenNineSixGrowingMode.fourteen_nine_three_nongrowing_source",
+              "Actual196TenNineSixGrowingMode.two_twelve_six_nongrowing_source",
+              "Actual196TenNineSixGrowingMode.five_four_thirteen_nongrowing_source",
+              "Actual196TenNineSixGrowingMode.ten_nine_six_nongrowing_source",
+              "Actual196TenNineSixGrowingMode.actual_three_twelve_five_impossible",
+              "Actual196TenNineSixGrowingMode.actual_seven_four_eleven_impossible",
+              "Actual196TenNineSixGrowingMode.actual_fourteen_nine_three_impossible",
+              "Actual196TenNineSixGrowingMode.actual_two_twelve_six_impossible",
+              "Actual196TenNineSixGrowingMode.five_four_thirteen_growing_source",
+              "Actual196TenNineSixGrowingMode.actual_five_four_thirteen_impossible",
+              "Actual196TenNineSixGrowingMode.ten_nine_six_growing_source",
+              "Actual196TenNineSixGrowingMode.ten_nine_six_forward_growing_source",
+              "Actual196TenNineSixGrowingMode.actual_ten_nine_six_growing_predecessor"
+            ],
+            "completed_predecessors": [],
+            "predecessor_objects": {},
+            "started_utc": "2026-12-28T17:43:19.807614+00:00",
+            "build": {
+              "name": "strict-build-0",
+              "command": [
+                "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/runtime/lean-4.19.0-linux/bin/lean",
+                "-j1",
+                "-DwarningAsError=true",
+                "-o",
+                "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/payload/lib/P196/Actual196TenNineSixGrowingMode.olean",
+                "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/payload/sources/P196/Actual196TenNineSixGrowingMode.lean"
+              ],
+              "cwd": "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/payload/sources",
+              "exit_code": 0,
+              "wall_timeout": false,
+              "seconds": 2.921510550999983,
+              "cpu_user_seconds": 2.811868,
+              "cpu_system_seconds": 0.077968,
+              "max_child_rss_so_far_kib": 541680,
+              "cpu_affinity": [
+                0
+              ],
+              "cpu_limit_seconds": 1200,
+              "wall_limit_seconds": 1210,
+              "address_space_limit_bytes": 8589934592,
+              "LEAN_NUM_THREADS": "1",
+              "LEAN_PATH": "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/payload/lib",
+              "log": "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/strict-build-0.log",
+              "log_sha256": "dd0d74cf13e6a171caed81c4ddb1d9c0c01fc266d937b3818f7f5fc198c86045",
+              "status": "passed"
+            },
+            "object_sha256": "9b749309baefefdf5dd62e8a1246b3814e4cc5991698c38bab8a177b854017d0",
+            "build_axioms": {
+              "Actual196TenNineSixGrowingMode.one_sixteen_two_growing_impossible": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_one_sixteen_two_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.three_twelve_five_growing_impossible": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.seven_four_eleven_growing_impossible": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.two_twelve_six_growing_impossible": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.three_twelve_five_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.seven_four_eleven_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.fourteen_nine_three_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.two_twelve_six_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.five_four_thirteen_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.ten_nine_six_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_three_twelve_five_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_seven_four_eleven_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_fourteen_nine_three_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_two_twelve_six_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.five_four_thirteen_growing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_five_four_thirteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.ten_nine_six_growing_source": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.ten_nine_six_forward_growing_source": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_ten_nine_six_growing_predecessor": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            "replay": {
+              "name": "official-same-object-replay-0",
+              "command": [
+                "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/runtime/lean4checker/.lake/build/bin/lean4checker",
+                "P196.Actual196TenNineSixGrowingMode"
+              ],
+              "cwd": "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/payload/sources",
+              "exit_code": 0,
+              "wall_timeout": false,
+              "seconds": 1.2190885800000046,
+              "cpu_user_seconds": 1.0794700000000002,
+              "cpu_system_seconds": 0.13293499999999997,
+              "max_child_rss_so_far_kib": 541680,
+              "cpu_affinity": [
+                0
+              ],
+              "cpu_limit_seconds": 1200,
+              "wall_limit_seconds": 1210,
+              "address_space_limit_bytes": 8589934592,
+              "LEAN_NUM_THREADS": "1",
+              "LEAN_PATH": "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/payload/lib",
+              "log": "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/official-same-object-replay-0.log",
+              "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "status": "passed"
+            },
+            "object_unchanged_after_replay": true,
+            "audit_source_sha256": "041efa38fa0ec9d0b4b6d887986caf2600e09dae13a32a1c02a470e392af1d06",
+            "endpoint_audit": {
+              "name": "audit-imported-endpoints-0",
+              "command": [
+                "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/runtime/lean-4.19.0-linux/bin/lean",
+                "-j1",
+                "-DwarningAsError=true",
+                "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/AuditTarget0.lean"
+              ],
+              "cwd": "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/payload/sources",
+              "exit_code": 0,
+              "wall_timeout": false,
+              "seconds": 0.669646852000028,
+              "cpu_user_seconds": 0.5703569999999996,
+              "cpu_system_seconds": 0.047946000000000016,
+              "max_child_rss_so_far_kib": 541680,
+              "cpu_affinity": [
+                0
+              ],
+              "cpu_limit_seconds": 1200,
+              "wall_limit_seconds": 1210,
+              "address_space_limit_bytes": 8589934592,
+              "LEAN_NUM_THREADS": "1",
+              "LEAN_PATH": "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/payload/lib",
+              "log": "/home/runner/work/_temp/p196-hosted-actual196-eleven-core26/outputs/hosted_actual196_eleven_core26_core_attempt01/audit-imported-endpoints-0.log",
+              "log_sha256": "dd0d74cf13e6a171caed81c4ddb1d9c0c01fc266d937b3818f7f5fc198c86045",
+              "status": "passed"
+            },
+            "axioms": {
+              "Actual196TenNineSixGrowingMode.one_sixteen_two_growing_impossible": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_one_sixteen_two_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.three_twelve_five_growing_impossible": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.seven_four_eleven_growing_impossible": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.two_twelve_six_growing_impossible": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.three_twelve_five_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.seven_four_eleven_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.fourteen_nine_three_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.two_twelve_six_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.five_four_thirteen_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.ten_nine_six_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_three_twelve_five_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_seven_four_eleven_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_fourteen_nine_three_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_two_twelve_six_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.five_four_thirteen_growing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_five_four_thirteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.ten_nine_six_growing_source": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.ten_nine_six_forward_growing_source": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196TenNineSixGrowingMode.actual_ten_nine_six_growing_predecessor": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            "source_unchanged": true,
+            "object_unchanged": true,
+            "strict_object_and_replayed_object_identical": true,
+            "completed_utc": "2026-12-28T17:43:25.711396+00:00"
+          },
+          "overall_original_job": "FAILURE; this exact target has three passed stages; failed or blocked neighbors excluded"
+        },
+        "historical_raw_seal_literal": {
+          "schema": "p196.core26.original-raw2-seal.v1",
+          "owner": "/root",
+          "status": "CLOSED_PASS_EXACT_TWO_ORIGINAL_MEMBERS",
+          "intent": {
+            "blob": "8a27e87e526c7166cffad9168554077e8d0ec6dc",
+            "sha256": "f9c0332165b5bb97abd43fdad4242eafad1d04dc4cffe296535f02311869d4af",
+            "bytes": 3067
+          },
+          "manifest": {
+            "blob": "c4d5ac18b6facfb0b5667c40c42c3b8c9058b72e",
+            "sha256": "d037662e7de7d139ec4ab403caa30aae0209262414e04a9e769a40bb6aa9a95c",
+            "bytes": 2880
+          },
+          "helpers": {
+            "blob": "c35301e6e0dfd365143e6bd36aada81e038ad707",
+            "sha256": "f23933316d9c84c7dd5cf29923aa19375e7963df4774a8f2b18caa0eefdee86b",
+            "bytes": 10965
+          },
+          "metadata_review": {
+            "review": {
+              "blob": "a3929cf945dc4083b988a482a48d38ed8a92deb6",
+              "sha256": "0cfb5e531b212f9702dcb95808a668ed1ec940d400d035373232db21adeefb64",
+              "bytes": 450165
+            },
+            "intake": {
+              "blob": "6e5e1f7afc1cf81699cf9b611e49efabdab52d06",
+              "sha256": "fe9731ddbc83bcc753873de6c989346cf849901e56c1dd5571f34eec338b0bd9",
+              "bytes": 6603
+            },
+            "eligibility": {
+              "blob": "9a011377cf9a24233a73351f5050c314f5197bd4",
+              "sha256": "f5d2c642de1fb861ac8cc4dfe9ad9e6af66c73156c3e3caffd9fce04c08cd4fa",
+              "bytes": 271051
+            }
+          },
+          "members": [
+            {
+              "index": 0,
+              "result": {
+                "blob": "13b9c7a27ab6bb65a9c3fede8a0c4b709c89dd6a",
+                "sha256": "e2408717aa10f555b748bc1d7c4762793e2e0a08a40b6920e98dcfe8d9823372",
+                "bytes": 1852
+              },
+              "start": {
+                "blob": "2e9b8e57144ad4f148198a1ea7a1ed4037396078",
+                "sha256": "5267c5fdf7e8561e3598ccbb2664d2bfc3a54134b1c6be7c17678b8f5d438dd5",
+                "bytes": 1320
+              },
+              "actual": {
+                "blob": "5f4b52cec9113c0e069904231cbea3b38b3766af",
+                "sha256": "9b749309baefefdf5dd62e8a1246b3814e4cc5991698c38bab8a177b854017d0",
+                "bytes": 1606280
+              },
+              "base64_calls": 1,
+              "zlib_decodes": 1,
+              "complete_source_text_equal": null
+            },
+            {
+              "index": 1,
+              "result": {
+                "blob": "32e758af98457c2c091b1141f03e6c7404ab3a8c",
+                "sha256": "8a02cd5c7bfcf3d6afa152c901a7d5d22d86edfe0d17ad16f6f40033bb32f3d4",
+                "bytes": 1845
+              },
+              "start": {
+                "blob": "2074e6836f19c3db1b2e3c1363097fa9bb148b67",
+                "sha256": "864564d318cca66380e0343398782c432bad907d6184b3312e91fbf5f6c81175",
+                "bytes": 1317
+              },
+              "actual": {
+                "blob": "9e6566ece742b893ad1879a9cd80d059ce6f12f7",
+                "sha256": "b98556ef4b82d2195462a91d4fccf379ed118317ba3902d7f7492251b2934b07",
+                "bytes": 29687
+              },
+              "base64_calls": 1,
+              "zlib_decodes": 1,
+              "complete_source_text_equal": true
+            }
+          ],
+          "counts": {
+            "pairs": 1,
+            "members": 2,
+            "bytes": 1635967,
+            "base64_calls": 2,
+            "zlib_decodes": 2,
+            "prior_decodes": 0,
+            "failed_or_blocked_decodes": 0,
+            "full_job_log_requests": 0
+          },
+          "all_original_identities_exact": true,
+          "source_complete_text_equal": true,
+          "all_previous_windows_remain_closed": true,
+          "canonical_admission_complete": false,
+          "proof_invocations": 0,
+          "actual196_resolved": false
+        }
+      },
+      {
+        "module": "P196.Actual196NineNineSixteenIncomingModes",
+        "source": {
+          "blob": "ada78b40f1f49b6fe06191d216e44d5c801a3916",
+          "sha256": "d1d39f052aa581441024fbcd89ad2094d1f3d1deb53a74f130652de66f3de4ba",
+          "bytes": 33777
+        },
+        "object": {
+          "blob": "1445b9d596bbe5169d6a29ed97a0a909fe4bb158",
+          "sha256": "276d8f90cfde4ebe027360dcb2cb3466d12c34c32043060182af5e9cde7a6033",
+          "bytes": 2115488
+        },
+        "imports": [
+          "P196.Actual196BSecondNongrowingRootOneLowFourStepMode"
+        ],
+        "original_node_literal": {
+          "module": "P196.Actual196NineNineSixteenIncomingModes",
+          "source": {
+            "blob": "ada78b40f1f49b6fe06191d216e44d5c801a3916",
+            "sha256": "d1d39f052aa581441024fbcd89ad2094d1f3d1deb53a74f130652de66f3de4ba",
+            "bytes": 33777
+          },
+          "object": {
+            "blob": "1445b9d596bbe5169d6a29ed97a0a909fe4bb158",
+            "sha256": "276d8f90cfde4ebe027360dcb2cb3466d12c34c32043060182af5e9cde7a6033",
+            "bytes": 2115488
+          },
+          "imports": [
+            "P196.Actual196BSecondNongrowingRootOneLowFourStepMode"
+          ],
+          "original_record": {
+            "module": "P196.Actual196NineNineSixteenIncomingModes",
+            "source": {
+              "blob": "ada78b40f1f49b6fe06191d216e44d5c801a3916",
+              "sha256": "d1d39f052aa581441024fbcd89ad2094d1f3d1deb53a74f130652de66f3de4ba",
+              "bytes": 33777
+            },
+            "object": {
+              "blob": "1445b9d596bbe5169d6a29ed97a0a909fe4bb158",
+              "sha256": "276d8f90cfde4ebe027360dcb2cb3466d12c34c32043060182af5e9cde7a6033",
+              "bytes": 2115488
+            },
+            "imports": [
+              "P196.Actual196BSecondNongrowingRootOneLowFourStepMode"
+            ],
+            "authority": "Exact closed native input/output authority; restored into fresh recovered153 workspace"
+          },
+          "origin": "EXISTING_HISTORICAL_PARENT_OBJECT_FROM_EXACT_CP155_CLOSURE",
+          "historical_scope": {
+            "new_native_acceptance_claimed": false,
+            "modern_full_type_gate_claimed": false,
+            "canonical_adoption_claimed": false,
+            "old_gate014_recovered": false,
+            "proof_reexecuted": false,
+            "source_graph_authority": {
+              "blob": "18c6d34325dbd49be47583bccc9ba108cb66f7b4",
+              "bytes": 118694,
+              "sha256": "2aa662329b5cdd7f20346db7a171e14f87f1adf655a72b00b19bd5e54d44ec72"
+            }
+          },
+          "restoration": {
+            "ready": false,
+            "qualification": "Exact existing source/object identity and import row retained. A complete current physical route was not supplied in this packet."
+          }
+        },
+        "original_record_literal": {
+          "module": "P196.Actual196NineNineSixteenIncomingModes",
+          "source": {
+            "blob": "ada78b40f1f49b6fe06191d216e44d5c801a3916",
+            "sha256": "d1d39f052aa581441024fbcd89ad2094d1f3d1deb53a74f130652de66f3de4ba",
+            "bytes": 33777
+          },
+          "object": {
+            "blob": "1445b9d596bbe5169d6a29ed97a0a909fe4bb158",
+            "sha256": "276d8f90cfde4ebe027360dcb2cb3466d12c34c32043060182af5e9cde7a6033",
+            "bytes": 2115488
+          },
+          "imports": [
+            "P196.Actual196BSecondNongrowingRootOneLowFourStepMode"
+          ],
+          "authority": "Exact closed native input/output authority; restored into fresh recovered153 workspace"
+        },
+        "historical_scope_literal": {
+          "new_native_acceptance_claimed": false,
+          "modern_full_type_gate_claimed": false,
+          "canonical_adoption_claimed": false,
+          "old_gate014_recovered": false,
+          "proof_reexecuted": false,
+          "source_graph_authority": {
+            "blob": "18c6d34325dbd49be47583bccc9ba108cb66f7b4",
+            "bytes": 118694,
+            "sha256": "2aa662329b5cdd7f20346db7a171e14f87f1adf655a72b00b19bd5e54d44ec72"
+          }
+        },
+        "raw_standalone_object_availability": "NOT_CLAIMED; the selected original carrier is the restoration route",
+        "payload_acquired_or_decoded_in_this_recovery": false,
+        "source_route": {
+          "kind": "original_utf8_file",
+          "pin": {
+            "blob": "ada78b40f1f49b6fe06191d216e44d5c801a3916",
+            "sha256": "d1d39f052aa581441024fbcd89ad2094d1f3d1deb53a74f130652de66f3de4ba",
+            "bytes": 33777,
+            "path": "research/checkpoints/2fda-native-symbolic/checkpoint150_continuation/artifacts/ada78b40f1f49b6fe06191d216e44d5c801a3916.lean.txt"
+          },
+          "catalog": {
+            "path": "research/checkpoints/2fda-native-symbolic/checkpoint150_continuation/catalog.json",
+            "blob": "74799f2dc87a55594ad112e27fae91f3a502127b",
+            "bytes": 162194,
+            "sha256": "b2341a666ca796f0cfff9dd90314a5dc48f017709f01ebf6c2f0ac15a900da4d",
+            "ref": "00ec7f3873648767886aeaeea3fc7ccd8bd180ea"
+          },
+          "catalog_selector": "/artifacts/239"
+        },
+        "object_route": {
+          "kind": "existing_gzip_base64_file",
+          "metadata": {
+            "blob": "1fc0572cf45d226ee6ae245c18a49f54b2ae55e6",
+            "sha256": "d32f31983362d819dba38fac2f115bbf6c4dbff74b41f8148f8c7b0e3daef591",
+            "bytes": 41580
+          },
+          "selector": "/rows/0",
+          "transport_record_literal": {
+            "module": "P196.Actual196NineNineSixteenIncomingModes",
+            "source": {
+              "blob": "ada78b40f1f49b6fe06191d216e44d5c801a3916",
+              "sha256": "d1d39f052aa581441024fbcd89ad2094d1f3d1deb53a74f130652de66f3de4ba",
+              "bytes": 33777
+            },
+            "raw_object": {
+              "blob": "1445b9d596bbe5169d6a29ed97a0a909fe4bb158",
+              "sha256": "276d8f90cfde4ebe027360dcb2cb3466d12c34c32043060182af5e9cde7a6033",
+              "bytes": 2115488
+            },
+            "transport": {
+              "blob": "a0533745c6f50dbf734745d9c8781f172b0705a0",
+              "sha256": "96f2b233571b6768645d52ea51165327d3911410d33b0717b57aaaa455b762ba",
+              "bytes": 955713
+            },
+            "file": "native-core27/proof-publication150/Actual196NineNineSixteenIncomingModes.olean.gz.b64",
+            "encoding": "gzip+base64",
+            "printed_endpoints": [
+              "Actual196NineNineSixteenIncomingModes.nine_zero_one_sources",
+              "Actual196NineNineSixteenIncomingModes.forward_nine_nine_sixteen_nongrowing",
+              "Actual196NineNineSixteenIncomingModes.four_nine_eighteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.actual_four_nine_eighteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.one_three_fourteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.actual_one_three_fourteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.nine_nine_sixteen_nongrowing_source",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_previous",
+              "Actual196NineNineSixteenIncomingModes.forward_four_fourteen_nongrowing",
+              "Actual196NineNineSixteenIncomingModes.four_fourteen_seventeen_nongrowing_source",
+              "Actual196NineNineSixteenIncomingModes.actual_four_fourteen_seventeen_previous",
+              "Actual196NineNineSixteenIncomingModes.actual_two_seven_eight_growing_predecessor",
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_growing_fourth_bound",
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_nine_forward_shape",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_three_step_transport",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_fourth_zero",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_positive_impossible"
+            ]
+          },
+          "wire": {
+            "blob": "a0533745c6f50dbf734745d9c8781f172b0705a0",
+            "sha256": "96f2b233571b6768645d52ea51165327d3911410d33b0717b57aaaa455b762ba",
+            "bytes": 955713,
+            "path": "research/checkpoints/2fda-native-symbolic/checkpoint150_continuation/artifacts/a0533745c6f50dbf734745d9c8781f172b0705a0.b64"
+          },
+          "physical_locator_authority": {
+            "pin": {
+              "blob": "a0533745c6f50dbf734745d9c8781f172b0705a0",
+              "sha256": "96f2b233571b6768645d52ea51165327d3911410d33b0717b57aaaa455b762ba",
+              "bytes": 955713,
+              "path": "research/checkpoints/2fda-native-symbolic/checkpoint150_continuation/artifacts/a0533745c6f50dbf734745d9c8781f172b0705a0.b64"
+            },
+            "catalog": {
+              "path": "research/checkpoints/2fda-native-symbolic/checkpoint150_continuation/catalog.json",
+              "blob": "74799f2dc87a55594ad112e27fae91f3a502127b",
+              "bytes": 162194,
+              "sha256": "b2341a666ca796f0cfff9dd90314a5dc48f017709f01ebf6c2f0ac15a900da4d",
+              "ref": "00ec7f3873648767886aeaeea3fc7ccd8bd180ea"
+            },
+            "catalog_selector": "/artifacts/223"
+          },
+          "encoding": "gzip+base64",
+          "expected_raw_object": {
+            "blob": "1445b9d596bbe5169d6a29ed97a0a909fe4bb158",
+            "sha256": "276d8f90cfde4ebe027360dcb2cb3466d12c34c32043060182af5e9cde7a6033",
+            "bytes": 2115488
+          }
+        },
+        "native_authority": {
+          "pin": {
+            "blob": "fabef9cb2251c16c6a8b16ee94f403b81b2ee8be",
+            "sha256": "8228f06356d66e2ade0cc6599161f4a3d5d1a90b4c5214bc0bfe6ae159bfca1c",
+            "bytes": 197893
+          },
+          "selector": "/targets/0",
+          "record": {
+            "module": "P196.Actual196NineNineSixteenIncomingModes",
+            "source": "/dev/shm/p196_2fda_native149/native-core27/sources/P196/Actual196NineNineSixteenIncomingModes.lean",
+            "source_pin": {
+              "blob": "ada78b40f1f49b6fe06191d216e44d5c801a3916",
+              "sha256": "d1d39f052aa581441024fbcd89ad2094d1f3d1deb53a74f130652de66f3de4ba",
+              "bytes": 33777
+            },
+            "object": "/dev/shm/p196_2fda_native149/native-core27/lib/P196/Actual196NineNineSixteenIncomingModes.olean",
+            "endpoints": [
+              "Actual196NineNineSixteenIncomingModes.nine_zero_one_sources",
+              "Actual196NineNineSixteenIncomingModes.forward_nine_nine_sixteen_nongrowing",
+              "Actual196NineNineSixteenIncomingModes.four_nine_eighteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.actual_four_nine_eighteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.one_three_fourteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.actual_one_three_fourteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.nine_nine_sixteen_nongrowing_source",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_previous",
+              "Actual196NineNineSixteenIncomingModes.forward_four_fourteen_nongrowing",
+              "Actual196NineNineSixteenIncomingModes.four_fourteen_seventeen_nongrowing_source",
+              "Actual196NineNineSixteenIncomingModes.actual_four_fourteen_seventeen_previous",
+              "Actual196NineNineSixteenIncomingModes.actual_two_seven_eight_growing_predecessor",
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_growing_fourth_bound",
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_nine_forward_shape",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_three_step_transport",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_fourth_zero",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_positive_impossible"
+            ],
+            "status": "PASSED",
+            "stages": [
+              {
+                "name": "strict-build-0",
+                "command": [
+                  "/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin/lean",
+                  "-j1",
+                  "-DwarningAsError=true",
+                  "-o",
+                  "/dev/shm/p196_2fda_native149/native-core27/lib/P196/Actual196NineNineSixteenIncomingModes.olean",
+                  "/dev/shm/p196_2fda_native149/native-core27/sources/P196/Actual196NineNineSixteenIncomingModes.lean"
+                ],
+                "cwd": "/dev/shm/p196_2fda_native149/native-core27/sources",
+                "LEAN_PATH": "/dev/shm/p196_2fda_native149/native-core27/lib",
+                "LEAN_NUM_THREADS": "1",
+                "cpu_affinity": [
+                  1
+                ],
+                "limits": {
+                  "cpu_seconds": 1200,
+                  "wall_seconds": 1210,
+                  "address_space_bytes": 8589934592,
+                  "threads": 1
+                },
+                "exit_code": 0,
+                "wall_timeout": false,
+                "elapsed_seconds": 14.703587199997855,
+                "status": "passed",
+                "log": "/dev/shm/p196_2fda_native149/native-core27/gate001/strict-build-0.log",
+                "log_pin": {
+                  "blob": "1846b108374bac9b728597f02ea7df8d31faf9d0",
+                  "sha256": "4b10930a6d9146080ebdca195321921b462f9d6dd9a7fc6b3e0ee82c8e75d741",
+                  "bytes": 2279
+                }
+              },
+              {
+                "name": "official-same-object-replay-0",
+                "command": [
+                  "/workspace/scratch/p196-manager365-native-recovery/runtime36/checker/.lake/build/bin/lean4checker",
+                  "P196.Actual196NineNineSixteenIncomingModes"
+                ],
+                "cwd": "/dev/shm/p196_2fda_native149/native-core27/sources",
+                "LEAN_PATH": "/dev/shm/p196_2fda_native149/native-core27/lib",
+                "LEAN_NUM_THREADS": "1",
+                "cpu_affinity": [
+                  1
+                ],
+                "limits": {
+                  "cpu_seconds": 1200,
+                  "wall_seconds": 1210,
+                  "address_space_bytes": 8589934592,
+                  "threads": 1
+                },
+                "exit_code": 0,
+                "wall_timeout": false,
+                "elapsed_seconds": 4.773361375002423,
+                "status": "passed",
+                "log": "/dev/shm/p196_2fda_native149/native-core27/gate001/official-same-object-replay-0.log",
+                "log_pin": {
+                  "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+                  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "bytes": 0
+                }
+              },
+              {
+                "name": "audit-imported-endpoints-0",
+                "command": [
+                  "/workspace/scratch/p196-manager365-native-recovery/runtime36/lean4/bin/lean",
+                  "-j1",
+                  "-DwarningAsError=true",
+                  "/dev/shm/p196_2fda_native149/native-core27/gate001/AuditTarget0.lean"
+                ],
+                "cwd": "/dev/shm/p196_2fda_native149/native-core27/sources",
+                "LEAN_PATH": "/dev/shm/p196_2fda_native149/native-core27/lib",
+                "LEAN_NUM_THREADS": "1",
+                "cpu_affinity": [
+                  1
+                ],
+                "limits": {
+                  "cpu_seconds": 1200,
+                  "wall_seconds": 1210,
+                  "address_space_bytes": 8589934592,
+                  "threads": 1
+                },
+                "exit_code": 0,
+                "wall_timeout": false,
+                "elapsed_seconds": 1.5841528919991106,
+                "status": "passed",
+                "log": "/dev/shm/p196_2fda_native149/native-core27/gate001/audit-imported-endpoints-0.log",
+                "log_pin": {
+                  "blob": "1846b108374bac9b728597f02ea7df8d31faf9d0",
+                  "sha256": "4b10930a6d9146080ebdca195321921b462f9d6dd9a7fc6b3e0ee82c8e75d741",
+                  "bytes": 2279
+                }
+              }
+            ],
+            "object_pin": {
+              "blob": "1445b9d596bbe5169d6a29ed97a0a909fe4bb158",
+              "sha256": "276d8f90cfde4ebe027360dcb2cb3466d12c34c32043060182af5e9cde7a6033",
+              "bytes": 2115488
+            },
+            "build_axioms": {
+              "Actual196NineNineSixteenIncomingModes.nine_zero_one_sources": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.forward_nine_nine_sixteen_nongrowing": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.four_nine_eighteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_four_nine_eighteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.one_three_fourteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_one_three_fourteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.nine_nine_sixteen_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_previous": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.forward_four_fourteen_nongrowing": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.four_fourteen_seventeen_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_four_fourteen_seventeen_previous": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_two_seven_eight_growing_predecessor": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_growing_fourth_bound": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_nine_forward_shape": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_three_step_transport": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_fourth_zero": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_positive_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            "imported_axioms": {
+              "Actual196NineNineSixteenIncomingModes.nine_zero_one_sources": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.forward_nine_nine_sixteen_nongrowing": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.four_nine_eighteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_four_nine_eighteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.one_three_fourteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_one_three_fourteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.nine_nine_sixteen_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_previous": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.forward_four_fourteen_nongrowing": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.four_fourteen_seventeen_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_four_fourteen_seventeen_previous": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_two_seven_eight_growing_predecessor": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_growing_fourth_bound": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_nine_forward_shape": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_three_step_transport": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_fourth_zero": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_positive_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            "same_object_after_replay_and_audit": true,
+            "accepted_inputs_unchanged": true
+          }
+        },
+        "original_admission": {
+          "pin": {
+            "blob": "1ddf40d5db040cb076f9fb67b6ddb27ffcb600ec",
+            "sha256": "00e10cfca77e1bd76c0872ac299c0e75676ad67b751675cacdd8a5e33e119852",
+            "bytes": 88597
+          },
+          "selector": "/modules/0",
+          "record": {
+            "module": "P196.Actual196NineNineSixteenIncomingModes",
+            "source": {
+              "blob": "ada78b40f1f49b6fe06191d216e44d5c801a3916",
+              "sha256": "d1d39f052aa581441024fbcd89ad2094d1f3d1deb53a74f130652de66f3de4ba",
+              "bytes": 33777
+            },
+            "object": {
+              "blob": "1445b9d596bbe5169d6a29ed97a0a909fe4bb158",
+              "sha256": "276d8f90cfde4ebe027360dcb2cb3466d12c34c32043060182af5e9cde7a6033",
+              "bytes": 2115488
+            },
+            "imports": [
+              "P196.Actual196BSecondNongrowingRootOneLowFourStepMode"
+            ],
+            "printed_endpoints": [
+              "Actual196NineNineSixteenIncomingModes.nine_zero_one_sources",
+              "Actual196NineNineSixteenIncomingModes.forward_nine_nine_sixteen_nongrowing",
+              "Actual196NineNineSixteenIncomingModes.four_nine_eighteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.actual_four_nine_eighteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.one_three_fourteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.actual_one_three_fourteen_impossible",
+              "Actual196NineNineSixteenIncomingModes.nine_nine_sixteen_nongrowing_source",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_previous",
+              "Actual196NineNineSixteenIncomingModes.forward_four_fourteen_nongrowing",
+              "Actual196NineNineSixteenIncomingModes.four_fourteen_seventeen_nongrowing_source",
+              "Actual196NineNineSixteenIncomingModes.actual_four_fourteen_seventeen_previous",
+              "Actual196NineNineSixteenIncomingModes.actual_two_seven_eight_growing_predecessor",
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_growing_fourth_bound",
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_nine_forward_shape",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_three_step_transport",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_fourth_zero",
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_positive_impossible"
+            ],
+            "exact_axioms": {
+              "Actual196NineNineSixteenIncomingModes.nine_zero_one_sources": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.forward_nine_nine_sixteen_nongrowing": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.four_nine_eighteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_four_nine_eighteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.one_three_fourteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_one_three_fourteen_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.nine_nine_sixteen_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_previous": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.forward_four_fourteen_nongrowing": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.four_fourteen_seventeen_nongrowing_source": [
+                "propext",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_four_fourteen_seventeen_previous": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_two_seven_eight_growing_predecessor": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_growing_fourth_bound": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.two_seven_eight_nine_forward_shape": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_three_step_transport": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_fourth_zero": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "Actual196NineNineSixteenIncomingModes.actual_nine_nine_sixteen_positive_impossible": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            "same_object_after_replay_and_audit": true,
+            "accepted_inputs_unchanged": true,
+            "object_transport": {
+              "blob": "a0533745c6f50dbf734745d9c8781f172b0705a0",
+              "sha256": "96f2b233571b6768645d52ea51165327d3911410d33b0717b57aaaa455b762ba",
+              "bytes": 955713
+            },
+            "object_encoding": "gzip+base64",
+            "standalone_raw_object_git_publication_claimed": false
+          }
+        }
+      }
+    ]
+  },
+  "source_boundary": {
+    "existing_BZeroIncoming": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/construction/c425-R3-BZeroIncoming-complete-handoff.json",
+      "blob": "c1db347e0c8126c247a15440181cd71b4ecfb6ea",
+      "bytes": 11660,
+      "sha256": "302a512884cb02e59d3cc50809fd60a3a76dd344200cf343f5f80682c828d8a3"
+    },
+    "old_generic": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c425-COneNineSixteenThirteenEightSeventeenIncoming.lean.txt",
+      "blob": "97749efa1b5e32d39f7c438971a2355c005ff8fc",
+      "bytes": 26580,
+      "sha256": "7f6d720437a9d7d33a7dd20221422e54086b886554b9f8ef9013824f23ea2d8f"
+    },
+    "old_same_history": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c425-COneNineHighThreeNineBZeroIncoming.lean.txt",
+      "blob": "b32e5fb66480865d74946d711de2f8fa270b23fe",
+      "bytes": 5422,
+      "sha256": "a04b5337f53a7d45c91ff51cbbf625ae2f06747ae219b1126d1e33c649c37792"
+    },
+    "full_transitive_runtime_union": "NOT_ASSEMBLED",
+    "native_status": "NOT_RUN",
+    "current_native_selection_unchanged": true
+  },
+  "new_conclusions": [
+    "Width>=7 actual [10,9,6,V] has V=7 using two existing actual exclusions.",
+    "The existing ModesC5 history for actual [2,1,13,10,16] retains its SAME growing predecessor [11,9,3,7+9A,9+9F], A<=F and independent reflected fifth G<=F.",
+    "The original B0 incoming carrier and literal same E/V/three-predecessor body are preserved; C=1 attaches that new growing history without another selection of V or the stored third row."
+  ]
+}

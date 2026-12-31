@@ -1,0 +1,370 @@
+import Lean
+import P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+import P196.Actual196TwoFourteenOuterAncestry
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Actual [14,3,4+9*B] has two SAME nongrowing predecessors, followed by
+a SAME growing predecessor. The B=0 family retains its independent
+reflected third carry. The B=1 family retains the neutral-nine source.
+No exclusion of either final growing family is asserted.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+  SevenColumnProjection P196.Prefix10171.Branch1279Transport
+  Actual196FourteenSourceNineReturnSlice
+
+namespace Direct196Nongrowth.COneNineFourteenThreeIncoming
+
+macro "fourteenThreeCommon[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  let scope := `Direct196Nongrowth.COneNineFiveFourteenElevenIncoming
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+macro "fourteenThreeBase[" n:ident "]" : term => do
+  let owner := `P196.Direct196Nongrowth.COneNineThirteenSeventeenZeroExclusion
+  let scope := `Direct196Nongrowth.COneNineThirteenSeventeenZero
+  return ⟨(Lean.mkIdent (Lean.mkPrivateNameCore owner (scope ++ n.getId))).raw⟩
+
+def SevenOneHighPorts (B : Nat) (q : Nat → Nat) (K : Nat) : Prop :=
+  wordPrefix q 3 = [7,1,12+4*B] ∧
+  carry q 1 = 0 ∧ carry q 2 = 0 ∧ carry q 3 = 1 ∧
+  carry q (K-1) = 0 ∧ carry q (K-2) = 1 ∧ carry q (K-3) = B
+
+def ThreeTenHighPorts (B : Nat) (q : Nat → Nat) (K : Nat) : Prop :=
+  wordPrefix q 3 = [3,10,15+2*B] ∧
+  carry q 1 = 0 ∧ carry q 2 = 1 ∧ carry q 3 = 1 ∧
+  carry q (K-1) = 1 ∧ carry q (K-2) = 1 ∧ carry q (K-3) = 1
+
+def GrowingThreeTenHighPorts (B : Nat) (q : Nat → Nat) (K : Nat) : Prop :=
+  (B=0 ∧ ∃ (A C H : Nat), A<2 ∧ C<2 ∧ H<2 ∧
+    wordPrefix q 3 = [12,7+9*A,8+9*C] ∧
+    carry q 1 = 1 ∧ carry q 2 = A ∧ carry q 3 = C ∧
+    carry q (K-1) = A ∧ carry q (K-2) = C ∧ carry q (K-3) = H) ∨
+  (B=1 ∧ wordPrefix q 3 = [12,7,9] ∧
+    carry q 1 = 1 ∧ carry q 2 = 0 ∧ carry q 3 = 0 ∧
+    carry q (K-1) = 0 ∧ carry q (K-2) = 1 ∧ carry q (K-3) = 1)
+
+private theorem flat_fourteen_three
+    (q r : Nat → Nat) (K L B : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 3≤K) (bBit : B<2) (mode : carry q K=0)
+    (front : wordPrefix r 3=[14,3,4+9*B]) :
+    SevenOneHighPorts B q K := by
+  have r0 : r 0=14 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=3 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : r 2=4+9*B := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have lowZero : carry q 0=0 := rfl
+  have farZero : carry q (K-0)=0 := by simpa only [Nat.sub_zero] using mode
+  have first := fourteenThreeCommon[ng_at] q r K L 0 14 0 0 ad edge
+    (Nat.lt_of_lt_of_le (by decide : 0<3) fit) mode
+    r0 lowZero farZero (by decide) (by decide) (by decide)
+  have q0 : q 0=7 := first.1
+  have lowOne : carry q 1=0 := first.2.2
+  have farOne : carry q (K-1)=0 := first.2.1
+  have second := fourteenThreeCommon[ng_at] q r K L 1 3 0 0 ad edge
+    (Nat.lt_of_lt_of_le (by decide : 1<3) fit) mode
+    r1 lowOne farOne (by decide) (by decide) (by decide)
+  have q1 : q 1=1 := second.1
+  have lowTwo : carry q 2=0 := second.2.2
+  have farTwo : carry q (K-2)=1 := second.2.1
+  have bCases := fourteenThreeBase[bit_cases_lt] B bBit
+  have positive : 1≤4+9*B := by omega
+  have upper : 4+9*B≤17 := by omega
+  have notNine : 4+9*B≠9 := by omega
+  have third := fourteenThreeCommon[ng_at] q r K L 2 (4+9*B) 0 1 ad edge
+    (Nat.lt_of_lt_of_le (by decide : 2<3) fit) mode
+    r2 lowTwo farTwo positive upper notNine
+  have q2 : q 2=12+4*B := by
+    rcases bCases with zeroB | oneB
+    · simpa only [zeroB] using third.1
+    · simpa only [oneB] using third.1
+  have farThree : carry q (K-3)=B := by
+    rcases bCases with zeroB | oneB
+    · simpa only [zeroB] using third.2.1
+    · simpa only [oneB] using third.2.1
+  refine ⟨?_,lowOne,lowTwo,third.2.2,farOne,farTwo,farThree⟩
+  change [q 0,q 1,q 2]=_
+  rw [q0,q1,q2]
+
+private theorem seven_one_overflow_dead
+    (s : List Nat) (tail : SevenColumn.OverflowTail [1] s 16 1 1) : False := by
+  obtain ⟨a,z,_rest,_same,_aBound,zBit,_high,emission,_tail⟩ :=
+    overflow_uncons tail
+  simp only [SevenColumn.lowDigit] at emission
+  omega
+
+private theorem seven_one_nongrowing
+    (q r : Nat → Nat) (K L B : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fitK : 2≤K) (fitL : 2≤L)
+    (front : wordPrefix r 3=[7,1,12+4*B]) :
+    carry q K=0 := by
+  have r0 : r 0=7 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=1 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have image : wordPrefix (nextColumns q K) 2=[7,1] := by
+    change [nextColumns q K 0,nextColumns q K 1]=_
+    rw [← edge.2 0 (Nat.lt_of_lt_of_le (by decide : 0<2) fitL),
+      ← edge.2 1 (Nat.lt_of_lt_of_le (by decide : 1<2) fitL),r0,r1]
+  exact short_forward_nongrowing 7 [1] (by decide) (by decide)
+    seven_one_overflow_dead q K ad fitK image
+
+private theorem flat_seven_one
+    (q r : Nat → Nat) (K L B : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 3≤K) (bBit : B<2) (mode : carry q K=0)
+    (front : wordPrefix r 3=[7,1,12+4*B]) :
+    ThreeTenHighPorts B q K := by
+  have r0 : r 0=7 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=1 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : r 2=12+4*B := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have lowZero : carry q 0=0 := rfl
+  have farZero : carry q (K-0)=0 := by simpa only [Nat.sub_zero] using mode
+  have first := fourteenThreeCommon[ng_at] q r K L 0 7 0 0 ad edge
+    (Nat.lt_of_lt_of_le (by decide : 0<3) fit) mode
+    r0 lowZero farZero (by decide) (by decide) (by decide)
+  have q0 : q 0=3 := first.1
+  have lowOne : carry q 1=0 := first.2.2
+  have farOne : carry q (K-1)=1 := first.2.1
+  have second := fourteenThreeCommon[ng_at] q r K L 1 1 0 1 ad edge
+    (Nat.lt_of_lt_of_le (by decide : 1<3) fit) mode
+    r1 lowOne farOne (by decide) (by decide) (by decide)
+  have q1 : q 1=10 := second.1
+  have lowTwo : carry q 2=1 := second.2.2
+  have farTwo : carry q (K-2)=1 := second.2.1
+  have positive : 1≤12+4*B := by omega
+  have upper : 12+4*B≤17 := by omega
+  have notNine : 12+4*B≠9 := by omega
+  have third := fourteenThreeCommon[ng_at] q r K L 2 (12+4*B) 1 1 ad edge
+    (Nat.lt_of_lt_of_le (by decide : 2<3) fit) mode
+    r2 lowTwo farTwo positive upper notNine
+  have bCases := fourteenThreeBase[bit_cases_lt] B bBit
+  have q2 : q 2=15+2*B := by
+    rcases bCases with zeroB | oneB
+    · simpa only [zeroB] using third.1
+    · simpa only [oneB] using third.1
+  have farThree : carry q (K-3)=1 := by
+    rcases bCases with zeroB | oneB
+    · simpa only [zeroB] using third.2.1
+    · simpa only [oneB] using third.2.1
+  refine ⟨?_,lowOne,lowTwo,third.2.2,farOne,farTwo,farThree⟩
+  change [q 0,q 1,q 2]=_
+  rw [q0,q1,q2]
+
+private theorem actual_three_ten_mode
+    (t L B K : Nat) (d e : Nat → Nat)
+    (fitL : 2≤L) (fitE : 6≤K)
+    (canE : Canonical (orbit 196 (t-1)) e K)
+    (adE : Admissible K (columnSum e K))
+    (edge : PhysicalStep (columnSum e K) (columnSum d L) K L)
+    (front : wordPrefix (columnSum d L) 3=[3,10,15+2*B]) :
+    carry (columnSum e K) K=1 := by
+  have modeBit := Nat.lt_succ_of_le
+    (carry_bounded (columnSum e K) K adE.2.2.1 K (Nat.le_refl K))
+  rcases fourteenThreeBase[bit_cases_lt] (carry (columnSum e K) K) modeBit with
+    zero | one
+  · have d0 : columnSum d L 0=3 :=
+      congrArg (fun xs : List Nat => xs.getD 0 0) front
+    have d1 : columnSum d L 1=10 :=
+      congrArg (fun xs : List Nat => xs.getD 1 0) front
+    have image : wordPrefix (nextColumns (columnSum e K) K) 2=[3,10] := by
+      change [nextColumns (columnSum e K) K 0,nextColumns (columnSum e K) K 1]=_
+      rw [← edge.2 0 (Nat.lt_of_lt_of_le (by decide : 0<2) fitL),
+        ← edge.2 1 (Nat.lt_of_lt_of_le (by decide : 1<2) fitL),d0,d1]
+    have noOverflow := nongrowing_prefix (columnSum e K) K 2 [3,10] adE
+      (Nat.le_trans (by decide : 2≤6) fitE) zero image
+    have source := Actual196TwoFourteenOuterAncestry.three_ten_plus_nongrowing_prefix
+      0 (by decide) (wordPrefix (columnSum e K) 2) noOverflow
+    have e0 : columnSum e K 0=1 :=
+      congrArg (fun xs : List Nat => xs.getD 0 0) source
+    have e1 : columnSum e K 1=15 :=
+      congrArg (fun xs : List Nat => xs.getD 1 0) source
+    have age := actual_width_four_positive (t-1) K e
+      (Nat.le_trans (by decide : 4≤6) fitE) canE
+    exact False.elim (actual_one_large_impossible (t-1) K e age
+      (Nat.le_trans (by decide : 3≤6) fitE) canE e0 (by rw [e1]; decide))
+  · exact one
+
+private theorem growing_three_ten_second
+    (X A H : Nat) (_xBound : X≤18) (_aBit : A<2) (_hBit : H<2)
+    (_high : A=(X+H)/10)
+    (_out : 10=(X+1)%10+(12+A)%10) :
+    X=7+9*A ∧ (X+1)/10=A := by
+  rcases fourteenThreeBase[bit_cases_lt] A _aBit with zeroA | oneA <;> omega
+
+private theorem growing_three_ten_low_third
+    (X A C H : Nat) (_xBound : X≤18)
+    (_aBit : A<2) (_cBit : C<2) (_hBit : H<2)
+    (_high : C=(X+H)/10)
+    (_out : 15=(X+A)%10+(7+9*A+C)%10) :
+    X=8+9*C ∧ (X+A)/10=C := by
+  rcases fourteenThreeBase[bit_cases_lt] A _aBit with zeroA | oneA <;>
+    rcases fourteenThreeBase[bit_cases_lt] C _cBit with zeroC | oneC <;> omega
+
+private theorem growing_three_ten_high_third
+    (X A C H : Nat) (_xBound : X≤18)
+    (_aBit : A<2) (_cBit : C<2) (_hBit : H<2)
+    (_high : C=(X+H)/10)
+    (_out : 17=(X+A)%10+(7+9*A+C)%10) :
+    A=0 ∧ C=1 ∧ X=9 ∧ H=1 ∧ (X+A)/10=0 := by
+  rcases fourteenThreeBase[bit_cases_lt] A _aBit with zeroA | oneA <;>
+    rcases fourteenThreeBase[bit_cases_lt] C _cBit with zeroC | oneC <;> omega
+
+private theorem growing_three_ten_ports
+    (q r : Nat → Nat) (K L B : Nat)
+    (ad : Admissible K q) (edge : PhysicalStep q r K L)
+    (fit : 4≤K) (bBit : B<2) (mode : carry q K=1)
+    (front : wordPrefix r 3=[3,10,15+2*B]) :
+    GrowingThreeTenHighPorts B q K := by
+  have r0 : r 0=3 := congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have r1 : r 1=10 := congrArg (fun xs : List Nat => xs.getD 1 0) front
+  have r2 : r 2=15+2*B := congrArg (fun xs : List Nat => xs.getD 2 0) front
+  have q0 : q 0=12 := fourteenThreeCommon[growing_head]
+    q r K L 3 ad edge fit mode r0 (by decide) (by decide)
+  have lowOne : carry q 1=1 := by
+    change (q 0+0)/10=1
+    rw [q0]
+  have bits (i : Nat) : carry q (K-i)<2 :=
+    Nat.lt_succ_of_le (carry_bounded q K ad.2.2.1 (K-i) (Nat.sub_le K i))
+  have highOne : carry q (K-1)=(q 1+carry q (K-2))/10 :=
+    fourteenThreeBase[reflected_cell] q K 1 ad
+      (Nat.lt_of_lt_of_le (by decide : 1<4) fit)
+  have outOne : 10=(q 1+1)%10+(12+carry q (K-1))%10 := by
+    have cell : r 1=(q 1+carry q 1)%10+(q 0+carry q (K-1))%10 :=
+      fourteenThreeBase[g_cell] q r K L 1 ad edge (by decide)
+        (Nat.lt_of_lt_of_le (by decide : 1<4) fit) mode
+    rw [r1,lowOne,q0] at cell
+    exact cell
+  obtain ⟨q1,lowTwoRaw⟩ := growing_three_ten_second
+    (q 1) (carry q (K-1)) (carry q (K-2))
+    (ad.2.2.1 1 (Nat.lt_of_lt_of_le (by decide : 1<4) fit))
+    (bits 1) (bits 2) highOne outOne
+  have lowTwo : carry q 2=carry q (K-1) := by
+    change (q 1+carry q 1)/10=carry q (K-1)
+    rw [lowOne]
+    exact lowTwoRaw
+  have highTwo : carry q (K-2)=(q 2+carry q (K-3))/10 :=
+    fourteenThreeBase[reflected_cell] q K 2 ad
+      (Nat.lt_of_lt_of_le (by decide : 2<4) fit)
+  have outTwo :
+      15+2*B=(q 2+carry q (K-1))%10+
+        (7+9*carry q (K-1)+carry q (K-2))%10 := by
+    have cell : r 2=(q 2+carry q 2)%10+(q 1+carry q (K-2))%10 :=
+      fourteenThreeBase[g_cell] q r K L 2 ad edge (by decide)
+        (Nat.lt_of_lt_of_le (by decide : 2<4) fit) mode
+    rw [r2,lowTwo,q1] at cell
+    exact cell
+  rcases fourteenThreeBase[bit_cases_lt] B bBit with zeroB | oneB
+  · have selected : 15=(q 2+carry q (K-1))%10+
+        (7+9*carry q (K-1)+carry q (K-2))%10 := by
+      simpa only [zeroB] using outTwo
+    obtain ⟨q2,lowThreeRaw⟩ := growing_three_ten_low_third
+      (q 2) (carry q (K-1)) (carry q (K-2)) (carry q (K-3))
+      (ad.2.2.1 2 (Nat.lt_of_lt_of_le (by decide : 2<4) fit))
+      (bits 1) (bits 2) (bits 3) highTwo selected
+    have lowThree : carry q 3=carry q (K-2) := by
+      change (q 2+carry q 2)/10=carry q (K-2)
+      rw [lowTwo]
+      exact lowThreeRaw
+    refine Or.inl ⟨zeroB,carry q (K-1),carry q (K-2),carry q (K-3),
+      bits 1,bits 2,bits 3,?_,lowOne,lowTwo,lowThree,rfl,rfl,rfl⟩
+    change [q 0,q 1,q 2]=_
+    rw [q0,q1,q2]
+  · have selected : 17=(q 2+carry q (K-1))%10+
+        (7+9*carry q (K-1)+carry q (K-2))%10 := by
+      simpa only [oneB] using outTwo
+    obtain ⟨farOne,farTwo,q2,farThree,lowThreeRaw⟩ := growing_three_ten_high_third
+      (q 2) (carry q (K-1)) (carry q (K-2)) (carry q (K-3))
+      (ad.2.2.1 2 (Nat.lt_of_lt_of_le (by decide : 2<4) fit))
+      (bits 1) (bits 2) (bits 3) highTwo selected
+    have lowTwoZero : carry q 2=0 := lowTwo.trans farOne
+    have lowThreeZero : carry q 3=0 := by
+      change (q 2+carry q 2)/10=0
+      rw [lowTwo]
+      exact lowThreeRaw
+    refine Or.inr ⟨oneB,?_,lowOne,lowTwoZero,lowThreeZero,farOne,farTwo,farThree⟩
+    change [q 0,q 1,q 2]=_
+    rw [q0,q1,q2,farOne]
+
+def FourteenThreeIncomingSource
+    (t L B K : Nat) (d e : Nat → Nat) : Prop :=
+  Canonical (orbit 196 (t-1)) e K ∧ 7≤K ∧ K=L ∧
+  Admissible K (columnSum e K) ∧
+  PhysicalStep (columnSum e K) (columnSum d L) K L ∧
+  carry (columnSum e K) K=0 ∧ SevenOneHighPorts B (columnSum e K) K ∧
+  ∃ (f : Nat → Nat) (N : Nat),
+    Canonical (orbit 196 ((t-1)-1)) f N ∧ 7≤N ∧ N=K ∧
+    Admissible N (columnSum f N) ∧
+    PhysicalStep (columnSum f N) (columnSum e K) N K ∧
+    carry (columnSum f N) N=0 ∧ ThreeTenHighPorts B (columnSum f N) N ∧
+    ∃ (g : Nat → Nat) (W : Nat),
+      Canonical (orbit 196 (((t-1)-1)-1)) g W ∧ 6≤W ∧ W+1=N ∧
+      Admissible W (columnSum g W) ∧
+      PhysicalStep (columnSum g W) (columnSum f N) W N ∧
+      carry (columnSum g W) W=1 ∧ GrowingThreeTenHighPorts B (columnSum g W) W
+
+def FourteenThreeIncomingHistory
+    (t L B : Nat) (d : Nat → Nat) : Prop :=
+  ∃ (e : Nat → Nat) (K : Nat), FourteenThreeIncomingSource t L B K d e
+
+theorem supplied_fourteen_three_incoming_source
+    (t L B K : Nat) (d e : Nat → Nat)
+    (fitL : 7≤L) (bBit : B<2)
+    (canE : Canonical (orbit 196 (t-1)) e K) (fitE : 6≤K)
+    (adE : Admissible K (columnSum e K))
+    (edgeE : PhysicalStep (columnSum e K) (columnSum d L) K L)
+    (front : wordPrefix (columnSum d L) 3=[14,3,4+9*B]) :
+    FourteenThreeIncomingSource t L B K d e := by
+  have d0 : columnSum d L 0=14 :=
+    congrArg (fun xs : List Nat => xs.getD 0 0) front
+  have emittedHead : nextColumns (columnSum e K) K 0=14 :=
+    (edgeE.2 0 (Nat.lt_of_lt_of_le (by decide : 0<7) fitL)).symm.trans d0
+  have flatE := forward_head_gt_ten_nongrowing (columnSum e K) K adE
+    (by rw [emittedHead]; decide)
+  have widthE : K=L := by
+    have same : L=K := by
+      simpa only [nextWidth,flatE,if_true] using edgeE.1
+    exact same.symm
+  have wideE : 7≤K := by simpa only [widthE] using fitL
+  have portsE := flat_fourteen_three (columnSum e K) (columnSum d L) K L B
+    adE edgeE (Nat.le_trans (by decide : 3≤6) fitE) bBit flatE front
+  obtain ⟨f,N,canF,fitF,adF,edgeF⟩ :=
+    fourteenThreeCommon[actual_previous_wide] (t-1) K e wideE canE
+  have flatF := seven_one_nongrowing (columnSum f N) (columnSum e K) N K B
+    adF edgeF (Nat.le_trans (by decide : 2≤6) fitF)
+    (Nat.le_trans (by decide : 2≤7) wideE) portsE.1
+  have widthF : N=K := by
+    have same : K=N := by
+      simpa only [nextWidth,flatF,if_true] using edgeF.1
+    exact same.symm
+  have wideF : 7≤N := by simpa only [widthF] using wideE
+  have portsF := flat_seven_one (columnSum f N) (columnSum e K) N K B
+    adF edgeF (Nat.le_trans (by decide : 3≤6) fitF) bBit flatF portsE.1
+  obtain ⟨g,W,canG,fitG,adG,edgeG⟩ :=
+    fourteenThreeCommon[actual_previous_wide] ((t-1)-1) N f wideF canF
+  have growingG := actual_three_ten_mode ((t-1)-1) N B W f g
+    (Nat.le_trans (by decide : 2≤7) wideF) fitG canG adG edgeG portsF.1
+  have widthG : W+1=N := by
+    have same : N=W+1 := by
+      simpa only [nextWidth,growingG,Nat.one_ne_zero,if_false] using edgeG.1
+    exact same.symm
+  have portsG := growing_three_ten_ports (columnSum g W) (columnSum f N) W N B
+    adG edgeG (Nat.le_trans (by decide : 4≤6) fitG) bBit growingG portsF.1
+  exact ⟨canE,wideE,widthE,adE,edgeE,flatE,portsE,
+    f,N,canF,wideF,widthF,adF,edgeF,flatF,portsF,
+    g,W,canG,fitG,widthG,adG,edgeG,growingG,portsG⟩
+
+theorem actual_fourteen_three_incoming_history
+    (t L B : Nat) (d : Nat → Nat)
+    (fit : 7≤L) (bBit : B<2)
+    (can : Canonical (orbit 196 t) d L)
+    (front : wordPrefix (columnSum d L) 3=[14,3,4+9*B]) :
+    FourteenThreeIncomingHistory t L B d := by
+  obtain ⟨e,K,canE,fitE,adE,edge⟩ :=
+    fourteenThreeCommon[actual_previous_wide] t L d fit can
+  exact ⟨e,K,supplied_fourteen_three_incoming_source
+    t L B K d e fit bBit canE fitE adE edge front⟩
+
+end Direct196Nongrowth.COneNineFourteenThreeIncoming
