@@ -1,0 +1,62 @@
+{
+  "schema": "P196_QUEUE5_TWENTY_PURE_TESTS_DELTA_V1",
+  "original": {
+    "bytes": 19389,
+    "sha256": "3f2a958e50a97db897a2c916630f34f2571200523122c6d7fea8d68876a78317",
+    "git_blob": "8a1750f9343db28461179eec17deb99df98d0cc3"
+  },
+  "selected": {
+    "bytes": 23841,
+    "sha256": "1cc9203a33c147081774664cd976f32326f03f4b35c7912b75fcfbe638ac3772",
+    "git_blob": "20fac91b3cf728c3cb82e50a5475eefca82ba1e3"
+  },
+  "edits": [
+    {
+      "index": 0,
+      "old": "\"\"\"Eighteen pure fourth fixed-queue regressions. No artifact, Lean, checker, or provider execution.\"\"\"",
+      "new": "\"\"\"Twenty pure fifth fixed-queue regressions. No artifact, Lean, checker, or provider execution.\"\"\"",
+      "occurrences": 1
+    },
+    {
+      "index": 1,
+      "old": "\"initial_provider_count\":89",
+      "new": "\"initial_provider_count\":96",
+      "occurrences": 1
+    },
+    {
+      "index": 2,
+      "old": "[[5,0,10,5],[6,0,12,6],[1,0,2,1],[1,0,2,1],[2,0,4,2]]",
+      "new": "[[1,0,2,1],[1,0,2,1],[3,0,6,3],[2,0,4,2],[2,0,4,2]]",
+      "occurrences": 1
+    },
+    {
+      "index": 3,
+      "old": "sum(r[\"events\"][0] for r in REAL[\"targets\"]),15",
+      "new": "sum(r[\"events\"][0] for r in REAL[\"targets\"]),9",
+      "occurrences": 1
+    },
+    {
+      "index": 4,
+      "old": "lambda p:p[\"targets\"][1].update(queue_dependencies=[P.FIXED[0][0]]),\n            lambda p:p[\"targets\"][3].update(queue_dependencies=[]),",
+      "new": "lambda p:p[\"targets\"][1].update(queue_dependencies=[]),\n            lambda p:p[\"targets\"][2].update(queue_dependencies=[P.FIXED[0][0]]),\n            lambda p:p[\"targets\"][4].update(queue_dependencies=[]),",
+      "occurrences": 1
+    },
+    {
+      "index": 5,
+      "old": "    def test_07_failure_of_first_leaf_does_not_block_independent_leaves(self):\n        states=P.initial_state(fixture());s=P.FIXED[0][0]\n        P.record_entered(states,s,PIN);P.record_terminal(states,s,PIN,False,1)\n        for index in (1,2,4):\n            self.assertEqual(P.decide(P.FIXED[index][0],states,3000),(\"ENTER_ONCE\",[]))\n        self.assertEqual(P.decide(P.FIXED[3][0],states,3000),\n                         (\"SKIPPED_DEPENDENCY\",[P.FIXED[2][0]]))\n\n    def test_08_real_first_g47_failure_skips_last_without_consumption(self):\n        dep=P.FIXED[2][0];last=P.FIXED[3][0]\n        states=P.initial_state(fixture())\n        P.record_entered(states,dep,PIN);P.record_terminal(states,dep,PIN,False,2)\n        status,blocked=P.decide(last,states,2000)\n        self.assertEqual((status,blocked),(\"SKIPPED_DEPENDENCY\",[dep]))\n        P.record_skip(states,last,status,blocked)\n        self.assertIsNone(states[last][\"consumption\"])\n        self.assertIsNone(states[last][\"completion\"])\n        self.assertEqual(states[last][\"native_processes\"],0)\n        self.assertEqual(P.decide(P.FIXED[4][0],states,2000),(\"ENTER_ONCE\",[]))\n\n    def test_09_real_first_g47_success_unlocks_only_exact_dependent(self):\n        dep=P.FIXED[2][0];last=P.FIXED[3][0]\n        states=P.initial_state(fixture());accepted(states,dep)\n        self.assertEqual(P.decide(last,states,2000),(\"ENTER_ONCE\",[]))\n        self.assertEqual([r[\"queue_dependencies\"] for r in REAL[\"targets\"]],\n                         [[],[],[],[dep],[]])\n        for source,_,_,deps in P.FIXED:\n            if source!=last:\n                self.assertEqual(deps,())\n        # A later unrelated failure cannot change the already accepted dependency.\n        s=P.FIXED[1][0];P.record_entered(states,s,PIN);P.record_terminal(states,s,PIN,False,1)\n        self.assertEqual(P.decide(last,states,2000),(\"ENTER_ONCE\",[]))\n\n",
+      "new": "    def test_07_failure_of_first_leaf_preserves_independent_entries(self):\n        states=P.initial_state(fixture());s=P.FIXED[0][0]\n        P.record_entered(states,s,PIN);P.record_terminal(states,s,PIN,False,1)\n        self.assertEqual(P.decide(P.FIXED[1][0],states,3000),\n                         (\"SKIPPED_DEPENDENCY\",[s]))\n        for index in (2,3):\n            self.assertEqual(P.decide(P.FIXED[index][0],states,3000),(\"ENTER_ONCE\",[]))\n        self.assertEqual(P.decide(P.FIXED[4][0],states,3000),\n                         (\"SKIPPED_DEPENDENCY\",[P.FIXED[3][0]]))\n\n    def test_08_both_real_dependency_failures_skip_without_consumption(self):\n        for parent,child in ((0,1),(3,4)):\n            with self.subTest(parent=parent,child=child):\n                dep=P.FIXED[parent][0];last=P.FIXED[child][0]\n                states=P.initial_state(fixture())\n                P.record_entered(states,dep,PIN);P.record_terminal(states,dep,PIN,False,2)\n                status,blocked=P.decide(last,states,2000)\n                self.assertEqual((status,blocked),(\"SKIPPED_DEPENDENCY\",[dep]))\n                P.record_skip(states,last,status,blocked)\n                self.assertIsNone(states[last][\"consumption\"])\n                self.assertIsNone(states[last][\"completion\"])\n                self.assertEqual(states[last][\"native_processes\"],0)\n                self.assertEqual(P.decide(P.FIXED[2][0],states,2000),(\"ENTER_ONCE\",[]))\n\n    def test_09_both_real_successes_unlock_only_exact_dependents(self):\n        self.assertEqual([r[\"queue_dependencies\"] for r in REAL[\"targets\"]],\n                         [[],[P.FIXED[0][0]],[],[],[P.FIXED[3][0]]])\n        for parent,child,other_parent,other_child in ((0,1,3,4),(3,4,0,1)):\n            with self.subTest(parent=parent,child=child):\n                dep=P.FIXED[parent][0];last=P.FIXED[child][0]\n                states=P.initial_state(fixture());accepted(states,dep)\n                self.assertEqual(P.decide(last,states,2000),(\"ENTER_ONCE\",[]))\n                self.assertEqual(P.decide(P.FIXED[other_child][0],states,2000),\n                                 (\"SKIPPED_DEPENDENCY\",[P.FIXED[other_parent][0]]))\n                s=P.FIXED[2][0]\n                P.record_entered(states,s,PIN);P.record_terminal(states,s,PIN,False,1)\n                self.assertEqual(P.decide(last,states,2000),(\"ENTER_ONCE\",[]))\n\n",
+      "occurrences": 1
+    },
+    {
+      "index": 6,
+      "old": "\nif __name__==\"__main__\":\n",
+      "new": "\n    def test_19_seven_original_queued_providers_validate_copy_only(self):\n        root=Path(args.selection).parent.parent\n        config=json.loads((root/\"CONFIG.local.json\").read_text())\n        plan=json.loads((root/config[\"provider_plan\"][\"path\"]).read_text())\n        donor=imported(\"queue5_original_queue_donor_validation_only\",args.donor)\n        modules=(\"P196.Direct196Overflow.COneOnePairedNine\",\n            \"P196.Direct196Overflow.COneAOneG42G47EighthLower\",\n            \"P196.Direct196Overflow.COneAOneG42PairedHistory\",\n            \"P196.Direct196Overflow.COneAOneG42EightGrandparentsFinite\",\n            \"P196.Direct196Overflow.COneAOneG42FourConditionalNineCaps\",\n            \"P196.Direct196Overflow.BTwoCompleteEighthCaps\",\n            \"P196.Direct196Overflow.COneAOneG42LowKBound\")\n        self.assertEqual(len(modules),7)\n        for module in modules:\n            with self.subTest(module=module):\n                descriptor=config[\"local_verified_providers\"][module]\n                ready=json.loads((root/descriptor[\"files\"][\"queue_ready\"][\"path\"]).read_text())\n                with unittest.mock.patch.object(R,\"ROOT\",root),\\\n                     unittest.mock.patch.object(R,\"D\",donor),\\\n                     unittest.mock.patch.object(R,\"POLICY\",P):\n                    result=R.verified_queue_provider_inputs(config,plan,\n                        {\"runtime_records\":ready[\"runtime_records\"]},module)\n                self.assertEqual(result[\"source_git_blob\"],descriptor[\"source\"][\"git_blob\"])\n                self.assertEqual(result[\"object_git_blob\"],descriptor[\"object\"][\"git_blob\"])\n                self.assertFalse(result[\"provider_compilation_or_replay\"])\n\n    def test_20_queued_provider_rejects_pending_identity_and_custody_changes(self):\n        root=Path(args.selection).parent.parent\n        config=json.loads((root/\"CONFIG.local.json\").read_text())\n        plan=json.loads((root/config[\"provider_plan\"][\"path\"]).read_text())\n        donor=imported(\"queue5_original_queue_donor_negative_only\",args.donor)\n        modules=(\"P196.Direct196Overflow.COneAOneG42PairedHistory\",\n                 \"P196.Direct196Overflow.COneAOneG42FourConditionalNineCaps\")\n        for module in modules:\n            with self.subTest(module=module):\n                descriptor=config[\"local_verified_providers\"][module]\n                ready=json.loads((root/descriptor[\"files\"][\"queue_ready\"][\"path\"]).read_text())\n                base={\"runtime_records\":ready[\"runtime_records\"]}\n                with unittest.mock.patch.object(R,\"ROOT\",root),\\\n                     unittest.mock.patch.object(R,\"D\",donor),\\\n                     unittest.mock.patch.object(R,\"POLICY\",P):\n                    broken=copy.deepcopy(config)\n                    broken[\"local_verified_providers\"][module][\"status\"]=\"CUSTODY_PENDING\"\n                    with self.assertRaises(RuntimeError):\n                        R.verified_queue_provider_inputs(broken,plan,base,module)\n                    original_read=Path.read_bytes\n                    for role in (\"queue_ready\",\"accepted_object\",\"source_consumption\",\"qualified_row\"):\n                        changed_path=root/descriptor[\"files\"][role][\"path\"]\n                        def changed_read(path):\n                            raw=original_read(path)\n                            return raw+b\"\\n\" if path==changed_path else raw\n                        with unittest.mock.patch.object(Path,\"read_bytes\",changed_read):\n                            with self.assertRaises(RuntimeError):\n                                R.verified_queue_provider_inputs(config,plan,base,module)\n                    changed_plan=copy.deepcopy(plan)\n                    changed_plan[\"providers\"][module][\"object\"][\"git_blob\"]=\"c\"*40\n                    with self.assertRaises(RuntimeError):\n                        R.verified_queue_provider_inputs(config,changed_plan,base,module)\n\nif __name__==\"__main__\":\n",
+      "occurrences": 1
+    }
+  ],
+  "whole_inverse": true,
+  "python": "NOT_RUN",
+  "original_test_count": 18,
+  "selected_test_count": 20,
+  "new_scope": "Exact two internal dependencies and seven original copied queued providers; no native or provider execution."
+}

@@ -1,0 +1,46 @@
+return function(I,H){
+ const rows=[],ck=(name,pass)=>rows.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ws=s=>s.replace(/\s/g,"");
+ const p=JSON.parse(I.plan),old=JSON.parse(I.oldplan),contracts=JSON.parse(I.contracts),raw=JSON.parse(I.raw),t=p.targets[0],live="P196.Direct196Overflow.COneAOneG47FirstLiveEighth",last=old.targets[0];
+ ck("selected source pin",eq(t.source,H.pin(I.source)));
+ ck("full typed audit pin",eq(t.audit,H.pin(I.full)));
+ ck("imported audit pin",eq(t.imported_audit,H.pin(I.imported)));
+ ck("only LastHead direct import",eq(t.imports,["P196.Direct196Overflow.COneAOneG47LastHeadNine"])&&I.source.startsWith("import "+t.imports[0]+"\n"));
+ ck("all85 qualified providers literal",eq(p.providers,old.providers)&&Object.keys(p.providers).length===85);
+ ck("LastHead literal pending row",eq(p.pending_providers[last.module],last));
+ ck("FirstLive reviewed repair",eq(p.pending_providers[live],JSON.parse(I.repairplan).pending_providers[live])&&p.pending_providers[live].source.git_blob==="4d26395b9cae139a60713d151d7dd2d7a865fe62");
+ ck("source uncompiled object absent",t.status==="SOURCE_ONLY_UNCOMPILED"&&t.object===null);
+ ck("counts85+2+1",p.provider_count===85&&p.pending_provider_count===2&&p.target_count===1&&p.node_count===88&&p.reachable_node_count===88&&p.project_import_edges===151);
+ const graph={...old.graph,[t.module]:t.imports};
+ ck("whole graph inherited plus one edge",eq(p.graph,graph)&&eq(p.topological_order,[...old.topological_order,t.module]));
+ const all={...p.providers,...p.pending_providers,[t.module]:t},pos=Object.fromEntries(p.topological_order.map((m,i)=>[m,i]));
+ for(const[m,row]of Object.entries(all)){
+  ck("node:"+m,Number.isInteger(pos[m])&&row.module===m);
+  const imports=row.imports.filter(n=>n.startsWith("P196."));
+  ck("literal imports:"+m,eq(p.graph[m],row.imports));
+  ck("acyclic imports:"+m,imports.every(n=>all[n]&&pos[n]<pos[m]));
+ }
+ const reachable=new Set();function visit(m){if(p.standard_roots.includes(m)||reachable.has(m))return;reachable.add(m);for(const n of p.graph[m])visit(n);}visit(t.module);
+ ck("no unrelated project providers",reachable.size===88&&Object.keys(all).every(m=>reachable.has(m)));
+ const found=[...I.source.matchAll(/^theorem (\w+)\s+([\s\S]*?) := by/gm)].map((m,i)=>({kind:"theorem",name:"Direct196Overflow.COneAOneG47SecondJHistory."+m[1],header:m[2].trim(),arguments:i===0?"t n d can head":"t n d can head one nine"}));
+ ck("two complete public declarations",found.length===2&&eq(found,contracts)&&eq(t.contracts,contracts));
+ ck("typed examples exact",contracts.every(c=>I.full.includes("example "+c.header+" :=\n  "+c.name+" "+c.arguments+"\n#print axioms "+c.name)));
+ ck("endpoint names exact",eq(t.theorem_endpoints,contracts.map(c=>c.name))&&eq(t.query_names,t.theorem_endpoints)&&eq(t.definition_endpoints,[]));
+ ck("source two axioms queries",(I.source.match(/^#print axioms /gm)||[]).length===2);
+ ck("full two typed examples/two axioms",(I.full.match(/^example /gm)||[]).length===2&&(I.full.match(/^#print axioms /gm)||[]).length===2);
+ ck("imported two checks/two axioms",(I.imported.match(/^#check /gm)||[]).length===2&&(I.imported.match(/^#print axioms /gm)||[]).length===2);
+ ck("event contract2/0/4/2",eq(p.ordered_native_events,[2,0,4,2])&&t.full_theorem_count===2&&t.full_literal_declarations===2&&t.predicate_bodies===0);
+ const expected=raw.rows.map(x=>"fastPrefixPredecessors "+JSON.stringify(x.row.word)+" = "+JSON.stringify(x.row.all)).join(" ∧ ");
+ const block=I.source.slice(I.source.indexOf("private theorem raw_rows_checked :")+"private theorem raw_rows_checked :".length,I.source.indexOf(" := by\n  decide +kernel",I.source.indexOf("private theorem raw_rows_checked")));
+ ck("all four complete saved raw equalities",raw.rows.length===4&&ws(block)===ws(expected));
+ const original=[JSON.parse(I.raw06055).added[965],...[58,542,543].map(i=>JSON.parse(I.raw63671).added[i])];
+ ck("all saved rows literal",eq(raw.rows.map(x=>x.row),original));
+ ck("exact raw source pins",eq(raw.rows[0].source,H.pin(I.raw06055))&&raw.rows.slice(1).every(x=>eq(x.source,H.pin(I.raw63671))));
+ ck("no new raw calculation",raw.new_inverse_values===0&&raw.new_pruning_rounds===0);
+ ck("own actual clocks retained",["(t-1)) a A","(t-2)) b B","(t-3)) c C"].every(s=>contracts.every(c=>c.header.includes(s))));
+ ck("all three complete maps retained",["i<n → nextColumns (columnSum a A) A i=columnSum d n i","i<A → nextColumns (columnSum b B) B i=columnSum a A i","i<B → nextColumns (columnSum c C) C i=columnSum b B i"].every(s=>contracts.every(c=>c.header.includes(s))));
+ ck("same canonical caller no mask premises",contracts.every(c=>c.header.includes("(can : Canonical (orbit 196 t) d n)")&&!/Profile|Mask|Certificate/.test(c.header)));
+ ck("no proof escape",!/\bsorry\b|\badmit\b|\bnative_decide\b|(^|\n)\s*axiom\b|Lean\.ofReduceBool|implemented_by/.test(I.source));
+ ck("no broad rewrite wildcard",!I.source.includes("rw [*]"));
+ ck("take3 explicitly normalized",I.source.includes("change (wordPrefix (columnSum c C) 7).take 3=w.take 3 at shortC"));
+ return{schema:"P196_ROOT_SECOND_J_AUTHOR_RESULT_V1",checks:rows,passed:rows.filter(x=>x.pass).length,failed:rows.filter(x=>!x.pass).length,native_calls:0,inverse_calls:0,pruning_calls:0};
+};
