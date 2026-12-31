@@ -1,0 +1,223 @@
+import P196.Foundation
+import P196.Direct196Nongrowth.TwoEntryElevenBlockPhysicalFamily
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+A conditional chronological bridge for the SAME complete tiled oldest word.
+The age tau is the supplied actual age. No artificial width-compatible
+age, independent digit allocation, or new Original7 hypothesis is inserted.
+The result excludes only parameters with 3 dividing k+1.
+-/
+namespace Direct196Nongrowth.TwoEntryTiledActualModNineCore
+open Lychrel196 DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryElevenBlockPhysicalFamily
+set_option autoImplicit false
+set_option Elab.async false
+
+def coefficientSum (f : Nat → Nat) (len : Nat) : Nat :=
+  Nat.rec 0 (fun i total => total + f i) len
+
+private theorem coefficient_sum_succ (f : Nat → Nat) (len : Nat) :
+    coefficientSum f (len + 1) = coefficientSum f len + f len := by
+  rfl
+
+private theorem coefficient_sum_congr
+    (f g : Nat → Nat) (len : Nat)
+    (same : ∀ i, i < len → f i = g i) :
+    coefficientSum f len = coefficientSum g len := by
+  induction len with
+  | zero => rfl
+  | succ len ih =>
+      rw [coefficient_sum_succ, coefficient_sum_succ,
+        ih (fun i hi => same i (by omega)), same len (by omega)]
+
+private theorem coefficient_sum_split
+    (f : Nat → Nat) (s n : Nat) :
+    coefficientSum f (s + n) =
+      coefficientSum f s + coefficientSum (fun i => f (s + i)) n := by
+  induction n with
+  | zero => simp [coefficientSum]
+  | succ n ih =>
+      simp only [Nat.add_succ, coefficient_sum_succ, ih]
+      omega
+
+private theorem coefficient_sum_tiled_small
+    (f : Nat → Nat) (len : Nat) (room : len ≤ 24) :
+    coefficientSum (tiled f) len = coefficientSum f len := by
+  apply coefficient_sum_congr
+  intro i hi
+  simp only [tiled, Nat.mod_eq_of_lt (by omega : i < 24)]
+
+private theorem coefficient_sum_tiled_period
+    (f : Nat → Nat) (len : Nat) :
+    coefficientSum (fun i => tiled f (24 + i)) len =
+      coefficientSum (tiled f) len := by
+  apply coefficient_sum_congr
+  intro i hi
+  simp [tiled, Nat.add_mod]
+
+theorem coefficient_sum_tiled
+    (f : Nat → Nat) (t len : Nat) (room : len ≤ 24) :
+    coefficientSum (tiled f) (tiledWidth t len) =
+      t * coefficientSum f 24 + coefficientSum f len := by
+  induction t with
+  | zero =>
+      simpa only [tiledWidth, Nat.mul_zero, Nat.zero_add, Nat.zero_mul] using
+        coefficient_sum_tiled_small f len room
+  | succ t ih =>
+      have width : tiledWidth (t + 1) len = 24 + tiledWidth t len := by
+        simp only [tiledWidth]
+        omega
+      calc
+        coefficientSum (tiled f) (tiledWidth (t + 1) len) =
+            coefficientSum f 24 +
+              coefficientSum (tiled f) (tiledWidth t len) := by
+                rw [width, coefficient_sum_split,
+                  coefficient_sum_tiled_small f 24 (by decide),
+                  coefficient_sum_tiled_period]
+        _ = (t + 1) * coefficientSum f 24 + coefficientSum f len := by
+              rw [ih]
+              simp only [Nat.add_mul, Nat.one_mul]
+              omega
+
+theorem base_coefficient_sums :
+    coefficientSum baseA 21 = 148 ∧
+    coefficientSum baseA 24 = 148 ∧
+    ∀ i, 21 ≤ i → i < 24 → baseA i = 0 := by
+  refine ⟨by decide, by decide, ?_⟩
+  intro i lower upper
+  have positions : i = 21 ∨ i = 22 ∨ i = 23 := by omega
+  rcases positions with h | h | h <;> subst i <;> decide
+
+theorem family_coefficient_sum (k : Nat) :
+    coefficientSum (oldest k) (L k) = 148 * (11 * (k + 1)) := by
+  have blocks := coefficient_sum_tiled baseA (extraBlocks k) 21 (by decide)
+  rw [base_coefficient_sums.1, base_coefficient_sums.2.1] at blocks
+  change coefficientSum (tiled baseA) (tiledWidth (extraBlocks k) 21) = _
+  rw [blocks]
+  simp only [extraBlocks]
+  omega
+
+private theorem ten_power_mod_nine (n : Nat) :
+    10 ^ n % 9 = 1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [Nat.pow_succ, Nat.mul_mod, ih]
+      rfl
+
+theorem value_mod_nine_sum (f : Nat → Nat) (len : Nat) :
+    value f len % 9 = coefficientSum f len % 9 := by
+  induction len with
+  | zero => rfl
+  | succ len ih =>
+      change (value f len + f len * 10 ^ len) % 9 =
+        (coefficientSum f len + f len) % 9
+      simp only [Nat.add_mod, Nat.mul_mod, ten_power_mod_nine,
+        Nat.mul_one, Nat.mod_mod, ih]
+
+theorem family_coefficient_mod_nine (k : Nat) :
+    value (oldest k) (L k) % 9 = (8 * (k + 1)) % 9 := by
+  rw [value_mod_nine_sum, family_coefficient_sum]
+  omega
+
+theorem family_block_geometry (k : Nat) :
+    L k = 24 * (11 * (k + 1)) - 3 ∧
+    L k = 2 * (132 * k + 130) + 1 ∧
+    oldest k (132 * k + 130) = (if k % 2 = 0 then 18 else 0) ∧
+    coefficientSum (oldest k) (L k) = 148 * (11 * (k + 1)) := by
+  have center := family_true_centers k
+  refine ⟨?_, center.1, center.2.2.2.2.1, family_coefficient_sum k⟩
+  simp only [L, tiledWidth, extraBlocks]
+  omega
+
+theorem double_mod_nine_cancel
+    (a b : Nat) (same : (2 * a) % 9 = (2 * b) % 9) :
+    a % 9 = b % 9 := by
+  omega
+
+theorem same_canonical_oldest_residue
+    (k N : Nat) (d : Nat → Nat)
+    (canonical : Canonical N d (L k))
+    (columns : ∀ i, i < L k → columnSum d (L k) i = oldest k i) :
+    N % 9 = (4 * (k + 1)) % 9 := by
+  have numeric := step_eq_word_value N d (oldest k) (L k) canonical columns
+  have modular := Lychrel196.step_mod9 N
+  rw [numeric, family_coefficient_mod_nine k] at modular
+  apply double_mod_nine_cancel N (4 * (k + 1))
+  calc
+    (2 * N) % 9 = (8 * (k + 1)) % 9 := modular.symm
+    _ = (2 * (4 * (k + 1))) % 9 := by
+          congr 1
+          omega
+
+theorem orbit_mod_nine_phase (n tau : Nat) :
+    orbit n tau % 9 = (n * 2 ^ tau) % 9 := by
+  induction tau with
+  | zero => simp [orbit]
+  | succ tau ih =>
+      change step (orbit n tau) % 9 = (n * 2 ^ (tau + 1)) % 9
+      rw [Lychrel196.step_mod9]
+      calc
+        (2 * orbit n tau) % 9 = (2 * (n * 2 ^ tau)) % 9 := by
+          simp only [Nat.mul_mod, ih, Nat.mod_mod]
+        _ = (n * 2 ^ (tau + 1)) % 9 := by
+          congr 1
+          rw [Nat.pow_succ]
+          simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+
+theorem orbit196_mod_nine_phase (tau : Nat) :
+    orbit 196 tau % 9 = (7 * 2 ^ tau) % 9 := by
+  calc
+    orbit 196 tau % 9 = (196 * 2 ^ tau) % 9 := orbit_mod_nine_phase 196 tau
+    _ = (7 * 2 ^ tau) % 9 := by
+          simp only [Nat.mul_mod]
+          rfl
+
+private theorem step_mod_three (n : Nat) :
+    step n % 3 = (2 * n) % 3 := by
+  have reduced := congrArg (fun x => x % 3) (Lychrel196.step_mod9 n)
+  simpa only [Nat.mod_mod_of_dvd _ (show 3 ∣ 9 by decide)] using reduced
+
+theorem orbit196_mod_three_nonzero (tau : Nat) :
+    orbit 196 tau % 3 ≠ 0 := by
+  induction tau with
+  | zero => decide
+  | succ tau ih =>
+      change step (orbit 196 tau) % 3 ≠ 0
+      rw [step_mod_three]
+      omega
+
+theorem same_actual_oldest_phase
+    (k tau : Nat) (d : Nat → Nat)
+    (canonical : Canonical (orbit 196 tau) d (L k))
+    (columns : ∀ i, i < L k → columnSum d (L k) i = oldest k i) :
+    (4 * (k + 1)) % 9 = (7 * 2 ^ tau) % 9 ∧
+    ¬ (3 ∣ (k + 1)) := by
+  have residue := same_canonical_oldest_residue k (orbit 196 tau) d canonical columns
+  refine ⟨residue.symm.trans (orbit196_mod_nine_phase tau), ?_⟩
+  intro divides
+  have zero : (k + 1) % 3 = 0 := Nat.mod_eq_zero_of_dvd divides
+  have reduced := congrArg (fun x => x % 3) residue
+  have actualThree :
+      orbit 196 tau % 3 = (4 * (k + 1)) % 3 := by
+    simpa only [Nat.mod_mod_of_dvd _ (show 3 ∣ 9 by decide)] using reduced
+  have familyThree : (4 * (k + 1)) % 3 = 0 := by
+    rw [Nat.mul_mod, zero]
+    rfl
+  exact orbit196_mod_three_nonzero tau (actualThree.trans familyThree)
+
+#print axioms coefficientSum
+#print axioms coefficient_sum_tiled
+#print axioms base_coefficient_sums
+#print axioms family_coefficient_sum
+#print axioms value_mod_nine_sum
+#print axioms family_coefficient_mod_nine
+#print axioms family_block_geometry
+#print axioms double_mod_nine_cancel
+#print axioms same_canonical_oldest_residue
+#print axioms orbit_mod_nine_phase
+#print axioms orbit196_mod_nine_phase
+#print axioms orbit196_mod_three_nonzero
+#print axioms same_actual_oldest_phase
+end Direct196Nongrowth.TwoEntryTiledActualModNineCore

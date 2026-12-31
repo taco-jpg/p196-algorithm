@@ -1,0 +1,233 @@
+import P196.Direct196Nongrowth.TwoEntryTenZeroObstructionCore
+
+/-! SOURCE_ONLY_UNCOMPILED. One arbitrary-cut transport on fixed complete
+u/v/q/h/p/g rows. The flat h/p/g nine state advances; the u/v/q phase
+changes to one of two correlated successors. No self-loop of the full
+TwoTenAt state, prescribed later band, or actual occurrence is asserted. -/
+namespace Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def FlatNineAt (P : Nat) (h p g : Nat → Nat) (i : Nat) : Prop :=
+  h i = 9 ∧ p i = 9 ∧ NineBandAt P g i ∧
+  carry h (i + 1) = 0 ∧ carry h (P - (i + 1)) = 1 ∧
+  carry p (i + 1) = 0 ∧ carry p (P - (i + 1)) = 1
+
+def TwoTenAt (W P : Nat) (q h p g u v : Nat → Nat) (i : Nat) : Prop :=
+  FlatNineAt P h p g i ∧ u i = 2 ∧ v i = 4 ∧ q i = 10 ∧
+  carry u (i + 1) = 0 ∧ carry u (W - (i + 1)) = 0 ∧
+  carry v (i + 1) = 0 ∧ carry v (W - (i + 1)) = 1 ∧
+  carry q (i + 1) = 1 ∧ carry q (W - i) = 1
+
+def TwoTenSuccessorAt
+    (W P : Nat) (q h p g u v : Nat → Nat) (j : Nat) : Prop :=
+  FlatNineAt P h p g j ∧ GrowingCoupledNineAt W P q h p g j ∧
+  carry u (j + 1) = 0 ∧ carry u (W - (j + 1)) = 0 ∧
+  carry v (j + 1) = 1 ∧
+  ((u j = 7 ∧ v j = 14 ∧ q j = 8 ∧
+      carry q (j + 1) = 0 ∧ carry q (W - j) = 0 ∧
+      carry v (W - (j + 1)) = 0) ∨
+    (u j = 9 ∧ v j = 18 ∧ q j = 17 ∧
+      carry q (j + 1) = 1 ∧ carry q (W - j) = 1 ∧
+      carry v (W - (j + 1)) = 1))
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private theorem actual_back (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hi : i < L) :
+    carry a (L - i) = (a i + carry a (L - (i + 1))) / 10 := by
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact tr.2
+
+private theorem actual_ng_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    nextColumns a L i + 10 * (carry a (i + 1) + carry a (L - i)) =
+      2 * a i + carry a i + carry a (L - (i + 1)) := by
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at eq
+  exact eq
+
+theorem two_ten_transport
+    (W P : Nat) (q h p g u v : Nat → Nat) (i : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ j, j < W → nextColumns u W j = v j)
+    (vq : ∀ j, j < W → nextColumns v W j = q j)
+    (hi : i + 1 < W)
+    (state : TwoTenAt W P q h p g u v i) :
+    TwoTenAt W P q h p g u v i ∧
+    TwoTenSuccessorAt W P q h p g u v (i + 1) ∧
+    P ≠ 2 * (i + 1) + 1 ∧ P ≠ 2 * (i + 1) + 2 := by
+  have retained := state
+  rcases state with ⟨flat, _u2, _v4, q10, ul, ub, vl, vb, ql, qb⟩
+  rcases flat with ⟨_h9, _p9, band, hl, hb, pl, pb⟩
+  let j := i + 1
+  have hj : j < W := hi
+  have hj0 : 0 < j := by dsimp [j]; omega
+  have previous : j - 1 = i := by dsimp [j]; omega
+  have width := ctx.1
+  have aq := ctx.2.1
+  have qend := ctx.2.2.1
+  have qh := ctx.2.2.2.1
+  have old := ctx.2.2.2.2
+  rcases old with ⟨ah, ap, ag, hend, pend, gend, hp, pg, guard⟩
+  have ulj : carry u j = 0 := ul
+  have ubj : carry u (W - j) = 0 := ub
+  have vlj : carry v j = 0 := vl
+  have vbj : carry v (W - j) = 1 := vb
+  have qlj : carry q j = 1 := ql
+  have hlj : carry h j = 0 := hl
+  have hbj : carry h (P - j) = 1 := hb
+  have plj : carry p j = 0 := pl
+  have pbj : carry p (P - j) = 1 := pb
+  have bu : carry u (W - (j + 1)) ≤ 1 :=
+    carry_bounded u W hu.2.2.1 (W - (j + 1)) (by omega)
+  have bv : carry v (W - (j + 1)) ≤ 1 :=
+    carry_bounded v W hv.2.2.1 (W - (j + 1)) (by omega)
+  have bq : carry q (W - (j + 1)) ≤ 1 :=
+    carry_bounded q W aq.2.2.1 (W - (j + 1)) (by omega)
+  have bqj : carry q (W - j) ≤ 1 :=
+    carry_bounded q W aq.2.2.1 (W - j) (by omega)
+  have bh : carry h (P - (j + 1)) ≤ 1 :=
+    carry_bounded h P ah.2.2.1 (P - (j + 1)) (by omega)
+  have bp : carry p (P - (j + 1)) ≤ 1 :=
+    carry_bounded p P ap.2.2.1 (P - (j + 1)) (by omega)
+  have backU := actual_back W u j hu hj
+  rw [ubj] at backU
+  have usmall : u j ≤ 9 := by omega
+  have lowU : carry u (j + 1) = (u j + carry u j) / 10 := rfl
+  rw [ulj] at lowU
+  have ulNext : carry u (j + 1) = 0 := by omega
+  have eqU := actual_ng_eq W u j hu cu hj
+  rw [uv j hj, ulj, ubj, ulNext] at eqU
+  have vexpr : v j = 2 * u j + carry u (W - (j + 1)) := by omega
+  have backV := actual_back W v j hv hj
+  rw [vbj] at backV
+  have vlower : 9 ≤ v j := by omega
+  have vupper : v j ≤ 18 := hv.2.2.1 j hj
+  have lowV : carry v (j + 1) = (v j + carry v j) / 10 := rfl
+  rw [vlj] at lowV
+  have eqV := actual_ng_eq W v j hv cv hj
+  rw [vq j hj, vlj, vbj] at eqV
+  have qcap : q j ≤ 17 := by
+    by_cases nine : v j = 9
+    · have vbNext : carry v (W - (j + 1)) = 1 := by omega
+      have vlNext : carry v (j + 1) = 0 := by omega
+      omega
+    · have high : 10 ≤ v j := by omega
+      have vlNext : carry v (j + 1) = 1 := by omega
+      omega
+  have lowQ : carry q (j + 1) = (q j + carry q j) / 10 := rfl
+  rw [qlj] at lowQ
+  have backQ := actual_back W q j aq hj
+  have eqQ := actual_growing_eq W q j aq qend hj0 hj
+  rw [qh j (by omega), previous, q10, qlj, qb] at eqQ
+  have regions : q j ≤ 8 ∨ q j = 9 ∨ 10 ≤ q j := by omega
+  have hcap : h j ≤ 9 := by
+    rcases regions with small | nine | high
+    · have low : carry q (j + 1) = 0 := by omega
+      have back : carry q (W - j) = 0 := by omega
+      omega
+    · have low : carry q (j + 1) = 1 := by omega
+      omega
+    · have low : carry q (j + 1) = 1 := by omega
+      have back : carry q (W - j) = 1 := by omega
+      omega
+  have backH := actual_back P h j ah (by omega)
+  rw [hbj] at backH
+  have h9 : h j = 9 := by omega
+  have hbNext : carry h (P - (j + 1)) = 1 := by omega
+  have lowH : carry h (j + 1) = (h j + carry h j) / 10 := rfl
+  have hlNext : carry h (j + 1) = 0 := by rw [h9, hlj] at lowH; exact lowH
+  have eqH := actual_ng_eq P h j ah hend (by omega)
+  rw [hp j (by omega), h9, hlj, hbj, hlNext, hbNext] at eqH
+  have p9 : p j = 9 := by omega
+  have backP := actual_back P p j ap (by omega)
+  rw [pbj, p9] at backP
+  have pbNext : carry p (P - (j + 1)) = 1 := by omega
+  have lowP : carry p (j + 1) = (p j + carry p j) / 10 := rfl
+  have plNext : carry p (j + 1) = 0 := by rw [p9, plj] at lowP; exact lowP
+  have eqP := actual_ng_eq P p j ap pend (by omega)
+  rw [pg j (by omega), p9, plj, pbj, plNext, pbNext] at eqP
+  have g9 : g j = 9 := by omega
+  have qcases : q j = 8 ∨ q j = 17 := by
+    rcases regions with small | nine | high
+    · have low : carry q (j + 1) = 0 := by omega
+      have back : carry q (W - j) = 0 := by omega
+      exact Or.inl (by omega)
+    · have low : carry q (j + 1) = 1 := by omega
+      omega
+    · have low : carry q (j + 1) = 1 := by omega
+      have back : carry q (W - j) = 1 := by omega
+      exact Or.inr (by omega)
+  have vhigh : 10 ≤ v j := by
+    by_contra bad
+    have v9 : v j = 9 := by omega
+    have vbNext : carry v (W - (j + 1)) = 1 := by omega
+    have vlNext : carry v (j + 1) = 0 := by omega
+    have q9 : q j = 9 := by omega
+    rcases qcases with eight | seventeen <;> omega
+  have vlNext : carry v (j + 1) = 1 := by omega
+  have alternatives :
+      (u j = 7 ∧ v j = 14 ∧ q j = 8 ∧
+        carry q (j + 1) = 0 ∧ carry q (W - j) = 0 ∧
+        carry v (W - (j + 1)) = 0) ∨
+      (u j = 9 ∧ v j = 18 ∧ q j = 17 ∧
+        carry q (j + 1) = 1 ∧ carry q (W - j) = 1 ∧
+        carry v (W - (j + 1)) = 1) := by
+    rcases qcases with eight | seventeen
+    · have v14 : v j = 14 := by omega
+      have vbNext : carry v (W - (j + 1)) = 0 := by omega
+      have u7 : u j = 7 := by omega
+      exact Or.inl ⟨u7, v14, eight, by omega, by omega, vbNext⟩
+    · have v18 : v j = 18 := by omega
+      have vbNext : carry v (W - (j + 1)) = 1 := by omega
+      have u9 : u j = 9 := by omega
+      exact Or.inr ⟨u9, v18, seventeen, by omega, by omega, vbNext⟩
+  have ubNext : carry u (W - (j + 1)) = 0 := by
+    rcases alternatives with seven | nine
+    · have u7 := seven.1
+      have v14 := seven.2.1
+      omega
+    · have u9 := nine.1
+      omega
+  have following := nine_band_step P g i ag gend guard (by omega) band
+  have nextBand : NineBandAt P g j := by
+    rcases following with nine | low
+    · exact nine
+    · have small : g j ≤ 4 := low.1
+      omega
+  have nextFlat : FlatNineAt P h p g j :=
+    ⟨h9, p9, nextBand, hlNext, hbNext, plNext, pbNext⟩
+  have nextCoupled := nine_coupled_at P h p g j ctx.2.2.2.2 (by omega) nextBand
+  have nextGrowing := growing_nine_at W P q h p g j ctx hj0 hj nextCoupled
+  have next : TwoTenSuccessorAt W P q h p g u v j :=
+    ⟨nextFlat, nextGrowing, ulNext, ubNext, vlNext, alternatives⟩
+  refine ⟨retained, next, ?_, ?_⟩
+  · intro center
+    exact nine_state_not_at_center P g j (Or.inl center) nextBand
+  · intro center
+    exact nine_state_not_at_center P g j (Or.inr center) nextBand
+
+#print axioms FlatNineAt
+#print axioms TwoTenAt
+#print axioms TwoTenSuccessorAt
+#print axioms two_ten_transport
+end Direct196Nongrowth.TwoEntryTenContinuationTransportCore

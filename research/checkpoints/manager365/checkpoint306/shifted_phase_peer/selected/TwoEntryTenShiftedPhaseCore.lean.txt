@@ -1,0 +1,328 @@
+import P196.Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+import P196.Direct196Nongrowth.TwoEntryAncestralReturnBalanceCore
+
+/-! SOURCE_ONLY_UNCOMPILED. Arbitrary-cut physical transport through the
+same growing a->r and three nongrowing r->u->v->q maps. The changed
+seven/fourteen/eight phase is obstructed by its next true column.
+The surviving phase retains its changed inlets. A separate exact
+interval identity composes over every valid length and the supplied
+first exit; no full-state self-loop or branch-wide exclusion is claimed. -/
+namespace Direct196Nongrowth.TwoEntryTenShiftedPhaseCore
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryFirstCarryReturnCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryAncestralReturnBalanceCore
+set_option autoImplicit false
+set_option Elab.async false
+
+def GrowingAncestralHistory
+    (L W : Nat) (a r u v q : Nat → Nat) : Prop :=
+  W = L + 1 ∧ Admissible L a ∧ carry a L = 1 ∧
+  (∀ i, i < W → nextColumns a L i = r i) ∧
+  ThreeNongrowingHistory W r u v q
+
+def TenHighPhaseAt
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i : Nat) : Prop :=
+  TwoTenSuccessorAt W P q h p g u v i ∧ q i = 17 ∧
+  ((a i = 14 ∧ carry a (i + 1) = 1 ∧
+      r i = 4 ∧ carry r (i + 1) = 0 ∧
+      carry r (W - (i + 1)) = 0) ∨
+    (a i = 9 ∧ carry a (i + 1) = 0 ∧
+      carry a (L - (i + 1)) = 1 ∧
+      r i = 9 ∧ carry r (i + 1) = 1 ∧
+      carry r (W - (i + 1)) = 0))
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private theorem actual_back (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hi : i < L) :
+    carry a (L - i) = (a i + carry a (L - (i + 1))) / 10 := by
+  have tr := folded_carry_transition a L i hi ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact tr.2
+
+private theorem actual_ng_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 0) (hi : i < L) :
+    nextColumns a L i + 10 * (carry a (i + 1) + carry a (L - i)) =
+      2 * a i + carry a i + carry a (L - (i + 1)) := by
+  have eq := next_column_no_overflow a L i hi ha.2.2.2.1 hc
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at eq
+  exact eq
+
+theorem source_thirteen_cannot_enter_low_v
+    (L W : Nat) (a r u v q : Nat → Nat) (i : Nat)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (room : i + 1 < L)
+    (a13 : a i = 13) (ca : carry a (i + 1) = 1)
+    (ba : carry a (L - i) = 1)
+    (cr : carry r (i + 1) = 0)
+    (br : carry r (W - (i + 1)) = 0)
+    (cu : carry u (i + 1) = 0)
+    (bu : carry u (W - (i + 1)) = 0)
+    (bv : carry v (W - (i + 1)) = 0) : False := by
+  rcases history with ⟨width, ha, aend, ar, hr, hu, hv, _hq,
+    rend, uend, _vend, ru, uv, _vq⟩
+  let j := i + 1
+  have hjL : j < L := room
+  have hjW : j < W := by omega
+  have previous : j - 1 = i := by dsimp [j]; omega
+  have aBound : a j ≤ 18 := ha.2.2.1 j hjL
+  have aLow : carry a (j + 1) = (a j + carry a j) / 10 := rfl
+  have caJ : carry a j = 1 := ca
+  rw [caJ] at aLow
+  have aEq := actual_growing_eq L a j ha aend (by dsimp [j]; omega) hjL
+  rw [ar j hjW, previous, a13, caJ, ba] at aEq
+  have regions : a j ≤ 8 ∨ a j = 9 ∨ 10 ≤ a j := by omega
+  have rLower : 3 ≤ r j := by
+    rcases regions with small | nine | high
+    · have next : carry a (j + 1) = 0 := by omega
+      omega
+    · have next : carry a (j + 1) = 1 := by omega
+      omega
+    · have next : carry a (j + 1) = 1 := by omega
+      omega
+  have rBack := actual_back W r j hr hjW
+  have brJ : carry r (W - j) = 0 := br
+  rw [brJ] at rBack
+  have rUpper : r j ≤ 9 := by omega
+  have rLow : carry r (j + 1) = (r j + carry r j) / 10 := rfl
+  have crJ : carry r j = 0 := cr
+  rw [crJ] at rLow
+  have rNext : carry r (j + 1) = 0 := by omega
+  have rEq := actual_ng_eq W r j hr rend hjW
+  rw [ru j hjW, crJ, brJ, rNext] at rEq
+  have uLower : 6 ≤ u j := by omega
+  have uBack := actual_back W u j hu hjW
+  have buJ : carry u (W - j) = 0 := bu
+  rw [buJ] at uBack
+  have uUpper : u j ≤ 9 := by omega
+  have uLow : carry u (j + 1) = (u j + carry u j) / 10 := rfl
+  have cuJ : carry u j = 0 := cu
+  rw [cuJ] at uLow
+  have uNext : carry u (j + 1) = 0 := by omega
+  have uEq := actual_ng_eq W u j hu uend hjW
+  rw [uv j hjW, cuJ, buJ, uNext] at uEq
+  have vLower : 12 ≤ v j := by omega
+  have vBack := actual_back W v j hv hjW
+  have bvJ : carry v (W - j) = 0 := bv
+  rw [bvJ] at vBack
+  omega
+
+theorem two_ten_successor_high
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i : Nat)
+    (history : GrowingAncestralHistory L W a r u v q)
+    (positive : 0 < i) (room : i + 1 < L)
+    (previousA : a (i - 1) = 9)
+    (ca : carry a i = 0) (ba : carry a (L - i) = 1)
+    (cr : carry r i = 1) (br : carry r (W - i) = 0)
+    (state : TwoTenSuccessorAt W P q h p g u v i) :
+    TenHighPhaseAt L W P a r u v q h p g i := by
+  have retained := state
+  have wholeHistory := history
+  rcases history with ⟨width, ha, aend, ar, hr, _hu, _hv, _hq,
+    rend, _uend, _vend, ru, _uv, _vq⟩
+  rcases state with ⟨_flat, _coupled, ulNext, ubNext, _vlNext, alternatives⟩
+  have hiL : i < L := by omega
+  have hiW : i < W := by omega
+  have aBound : a i ≤ 18 := ha.2.2.1 i hiL
+  have aNextBit : carry a (i + 1) ≤ 1 :=
+    carry_bounded a L ha.2.2.1 (i + 1) (by omega)
+  have aBackBit : carry a (L - (i + 1)) ≤ 1 :=
+    carry_bounded a L ha.2.2.1 (L - (i + 1)) (by omega)
+  have aBack := actual_back L a i ha hiL
+  rw [ba] at aBack
+  have aLower : 9 ≤ a i := by omega
+  have previousBack := actual_back L a (i - 1) ha (by omega)
+  have priorIndex : i - 1 + 1 = i := by omega
+  rw [priorIndex, previousA, ba] at previousBack
+  have aPrior : carry a (L - (i - 1)) = 1 := previousBack
+  have aEq := actual_growing_eq L a i ha aend positive hiL
+  rw [ar i hiW, previousA, ca, ba, aPrior] at aEq
+  have aPacked : r i + 10 * carry a (i + 1) = a i := by omega
+  have rBack := actual_back W r i hr hiW
+  rw [br] at rBack
+  have rUpper : r i ≤ 9 := by omega
+  have rBackBit : carry r (W - (i + 1)) ≤ 1 :=
+    carry_bounded r W hr.2.2.1 (W - (i + 1)) (by omega)
+  have rLow : carry r (i + 1) = (r i + carry r i) / 10 := rfl
+  rw [cr] at rLow
+  have rEq := actual_ng_eq W r i hr rend hiW
+  rw [ru i hiW, cr, br] at rEq
+  rcases alternatives with seven | nine
+  · rcases seven with ⟨u7, _v14, _q8, _ql, _qb, vbNext⟩
+    have r3 : r i = 3 := by
+      by_cases atNine : r i = 9
+      · have rNext : carry r (i + 1) = 1 := by omega
+        omega
+      · have rNext : carry r (i + 1) = 0 := by omega
+        omega
+    have rNext : carry r (i + 1) = 0 := by omega
+    have rBackNext : carry r (W - (i + 1)) = 0 := by omega
+    have a13 : a i = 13 := by omega
+    have aNext : carry a (i + 1) = 1 := by omega
+    exact False.elim (source_thirteen_cannot_enter_low_v L W a r u v q i
+      wholeHistory room a13 aNext ba rNext rBackNext ulNext ubNext vbNext)
+  · rcases nine with ⟨u9, _v18, q17, _ql, _qb, _vbNext⟩
+    refine ⟨retained, q17, ?_⟩
+    by_cases atNine : r i = 9
+    · have rNext : carry r (i + 1) = 1 := by omega
+      have rBackNext : carry r (W - (i + 1)) = 0 := by omega
+      have a9 : a i = 9 := by omega
+      have aNext : carry a (i + 1) = 0 := by omega
+      have aBackNext : carry a (L - (i + 1)) = 1 := by omega
+      exact Or.inr ⟨a9, aNext, aBackNext, atNine, rNext, rBackNext⟩
+    · have rNext : carry r (i + 1) = 0 := by omega
+      have r4 : r i = 4 := by omega
+      have rBackNext : carry r (W - (i + 1)) = 0 := by omega
+      have a14 : a i = 14 := by omega
+      have aNext : carry a (i + 1) = 1 := by omega
+      exact Or.inl ⟨a14, aNext, r4, rNext, rBackNext⟩
+
+def IntervalSum (f : Nat → Nat) (s : Nat) : Nat → Nat
+  | 0 => 0
+  | n + 1 => IntervalSum f s n + f (s + n)
+
+theorem interval_sum_append
+    (f : Nat → Nat) (s m n : Nat) :
+    IntervalSum f s (m + n) =
+      IntervalSum f s m + IntervalSum f (s + m) n := by
+  induction n with
+  | zero => simp only [Nat.add_zero, IntervalSum]
+  | succ n ih =>
+    have index : s + (m + n) = s + m + n := by omega
+    simpa only [Nat.add_succ, IntervalSum, ih, index, Nat.add_assoc]
+
+theorem interval_sum_constant
+    (f : Nat → Nat) (s n value : Nat)
+    (equal : ∀ j, j < n → f (s + j) = value) :
+    IntervalSum f s n = value * n := by
+  revert equal
+  induction n with
+  | zero =>
+    intro _equal
+    simp only [IntervalSum, Nat.mul_zero]
+  | succ n ih =>
+    intro equal
+    have old := ih (fun j hj => equal j (by omega))
+    have last := equal n (by omega)
+    simp only [IntervalSum, old, last, Nat.mul_succ]
+
+def AncestralIntervalBalance
+    (W P : Nat) (r u v q h p g : Nat → Nat) (s n : Nat) : Prop :=
+  (∀ j, j ≤ n →
+    AncestralColumnBalance W P r u v q h p g (s + j)) ∧
+  IntervalSum g s (n + 1) +
+      10 * IntervalSum (AncestralOut W P r u v q h p) s (n + 1) =
+    32 * (r (s - 1) + r (s + n) + 2 * IntervalSum r s n) +
+      IntervalSum (AncestralIn W P r u v q h p) s (n + 1)
+
+theorem ancestral_interval_balance
+    (W P : Nat) (r u v q h p g : Nat → Nat) (s n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : ThreeNongrowingHistory W r u v q)
+    (positive : 0 < s) (room : s + n < W) :
+    AncestralIntervalBalance W P r u v q h p g s n := by
+  revert room
+  induction n with
+  | zero =>
+    intro room
+    have cell := ancestral_column_balance W P r u v q h p g s
+      ctx history positive (by omega)
+    refine ⟨?_, ?_⟩
+    · intro j hj
+      have zero : j = 0 := by omega
+      simpa only [zero, Nat.add_zero] using cell
+    · have eq := cell.2.2.2.2.2
+      simp only [IntervalSum, Nat.add_zero, Nat.zero_add, Nat.mul_zero]
+      omega
+  | succ n ih =>
+    intro room
+    have old := ih (by omega)
+    have cell := ancestral_column_balance W P r u v q h p g (s + (n + 1))
+      ctx history (by omega) room
+    refine ⟨?_, ?_⟩
+    · intro j hj
+      exact ancestral_column_balance W P r u v q h p g (s + j)
+        ctx history (by omega) (by omega)
+    · have previous := old.2
+      have last := cell.2.2.2.2.2
+      have index : s + (n + 1) - 1 = s + n := by omega
+      rw [index] at last
+      change
+        (IntervalSum g s (n + 1) + g (s + (n + 1))) +
+          10 * (IntervalSum (AncestralOut W P r u v q h p) s (n + 1) +
+            AncestralOut W P r u v q h p (s + (n + 1))) =
+        32 * (r (s - 1) + r (s + (n + 1)) +
+          2 * (IntervalSum r s n + r (s + n))) +
+          (IntervalSum (AncestralIn W P r u v q h p) s (n + 1) +
+            AncestralIn W P r u v q h p (s + (n + 1)))
+      omega
+
+theorem existing_nine_interval_before_center
+    (P : Nat) (g : Nat → Nat) (s n : Nat)
+    (positive : 0 < P)
+    (left : s ≤ (P - 1) / 2)
+    (before : ∀ j, j < n → NineBandAt P g (s + j)) :
+    s + n ≤ (P - 1) / 2 := by
+  by_contra bad
+  let center := (P - 1) / 2
+  have atCenter := before (center - s) (by dsimp [center]; omega)
+  have index : s + (center - s) = center := by dsimp [center]; omega
+  rw [index] at atCenter
+  have width : P = 2 * center + 1 ∨ P = 2 * center + 2 := by
+    dsimp [center]
+    omega
+  exact nine_state_not_at_center P g center width atCenter
+
+theorem ancestral_existing_exit_balance
+    (W P : Nat) (r u v q h p g : Nat → Nat) (s n : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (history : ThreeNongrowingHistory W r u v q)
+    (positive : 0 < s) (room : s + n < W)
+    (exited : GrowingCoupledLowExit W P q h p g (s + n))
+    (before : ∀ j, j < n →
+      GrowingCoupledNineAt W P q h p g (s + j)) :
+    GrowingCoupledLowExit W P q h p g (s + n) ∧
+    AncestralIntervalBalance W P r u v q h p g s n ∧
+    9 * n + g (s + n) +
+        10 * IntervalSum (AncestralOut W P r u v q h p) s (n + 1) =
+      32 * (r (s - 1) + r (s + n) + 2 * IntervalSum r s n) +
+        IntervalSum (AncestralIn W P r u v q h p) s (n + 1) := by
+  have whole := ancestral_interval_balance W P r u v q h p g s n
+    ctx history positive room
+  have nineSum := interval_sum_constant g s n 9
+    (fun j hj => (before j hj).1.1.1)
+  have eq := whole.2
+  change (IntervalSum g s n + g (s + n)) +
+      10 * IntervalSum (AncestralOut W P r u v q h p) s (n + 1) =
+    32 * (r (s - 1) + r (s + n) + 2 * IntervalSum r s n) +
+      IntervalSum (AncestralIn W P r u v q h p) s (n + 1) at eq
+  rw [nineSum] at eq
+  exact ⟨exited, whole, eq⟩
+
+#print axioms GrowingAncestralHistory
+#print axioms TenHighPhaseAt
+#print axioms source_thirteen_cannot_enter_low_v
+#print axioms two_ten_successor_high
+#print axioms IntervalSum
+#print axioms interval_sum_append
+#print axioms interval_sum_constant
+#print axioms AncestralIntervalBalance
+#print axioms ancestral_interval_balance
+#print axioms existing_nine_interval_before_center
+#print axioms ancestral_existing_exit_balance
+end Direct196Nongrowth.TwoEntryTenShiftedPhaseCore

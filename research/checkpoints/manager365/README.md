@@ -1,9 +1,11 @@
-# Manager365 CP305 — reviewed continuation prepared; P196 OPEN
+# Manager365 checkpoint306
 
-Parent complete checkpoint:1309d1920b602057aa061f4465e56609a2d37728. This checkpoint preserves corrected native controls and independent mathematical reviews. The integrated setup installs the reviewed workflow; activation still requires a sole-trigger child and actual run binding.
+P196 remains OPEN. Native attempt2 has not entered. This checkpoint preserves two actual zero-job workflow failures, their exact static diagnosis, the reviewed workflow/bootstrap correction, and two independent source-level mathematical reviews.
 
-Original attempt1 passed zero gates due to package-root shadowing. Attempt2 stages250 exact verified provider-object copies with fresh targets in one package root. All15 mathematical source/audit selections and45 gates remain fixed. No provider reproof. Prior debit166/600; entrycap314 and planned recoveryreserve120. Work239, hard247, bounded diagnostics248, archive gate249, final entry<=314. Independent decision441275b3 closes471 source/control checks, not runtime or Lean acceptance.
+Original native1 failed on the first import because the new P196 package root shadowed restored providers. DATA recovery preserves all89 original archive members. The package-root correction remains unchanged. Two invalid-workflow service events then created zero jobs; they added no first-step execution time. The repaired workflow uses bounded exact-blob acquisition, all256 original artifact rows, and exact authentication of those two prior failures.
 
-The transport peer retains124 queries/763 arguments and SAME-history exit/return joins; no full-state recurrence is proved. The exhaustive arbitrary-k mask peer corrects the result-type let audit while preserving all theorem sources. Both remain uncompiled. The actual-age mod9 restriction is assigned for Lean formalization. Fourteen owned admissions plus one recovered external prerequisite remain unchanged; canonical intake is pending with Root494.
+Same original600-second task:166 conservatively charged;314 maximum explicit entry and120 planned recovery reserve. Driver/input/providers and15 targets/45 strict-replay-full-audit gates are unchanged. No new admission follows from source review.
 
-CURRENT and FRONTIER record exact ownership, dependencies, and continuation obligations. The verified source tree and main are unchanged. Execution continues.
+The shifted-phase draft excludes only q3=10/q4=17/u5=2/q6=8, while retaining both q6=17 correlations and arbitrary-length SAME-carry interval transport. Its independent peer is source-only. The separate modulo9 draft excludes3 dividing(k+1) only under complete SAME actual-canonical family membership; it supplies no general Original7 family wrapper. All four new Lean sources and full audit sources are preserved as .lean.txt files.
+
+Active ownership and exact dependency joins are in CURRENT.json and FRONTIER_DEPENDENCIES.json. The native repair is preserved under original7_native/attempt2/prejob_repair in the same commit. Serotine manager registration remains AGENT_LIMIT409 with the stable requestId; no session is claimed. Checkpointing is not termination.
