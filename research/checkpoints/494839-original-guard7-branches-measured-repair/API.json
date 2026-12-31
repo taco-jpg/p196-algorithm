@@ -1,0 +1,1850 @@
+{
+  "schema": "P196_ORIGINAL_GUARD7_BRANCHES_MEASURED_REPAIR_API_V1",
+  "status": "SOURCE_ONLY_MEASURED_REPAIR_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+    "source": {
+      "git_blob": "8bba36eedf2b6feb6d9c44ad3dfd98198721e4b9",
+      "bytes": 5143,
+      "sha256": "f26ccf8b04c5d7cf720b05fe52bdc3643abaeaffe38ff182a04685b7ff32dfe7"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.OddNearFullEntry\nimport P196.OriginalArithmeticGuard.CollaredNine\n\n/-!\nNecessary finite cap branches for an actual original two-step odd near-full18\nentry. The same middle row, physical carries, guarded collar and terminal\nword are retained. This module composes the two existing source theorems;\nit asserts neither universal arrival nor escape from a surviving branch.\n-/\nnamespace P196.OriginalArithmeticGuard.OddNearFullBranches\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.OddNearFullEntry\nopen P196.OriginalArithmeticGuard.CollaredNine\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 800000\n\ndef OddCaps (a b c : Nat) : Prop :=\n  (a + b = 3 ∧ c = 10) ∨\n  (a + b = 4 ∧ c = 12) ∨\n  (a + b = 6 ∧ c = 16) ∨\n  (a + b = 7 ∧ c = 18) ∨\n  (a + b = 14 ∧ c = 10) ∨\n  (a + b = 16 ∧ c = 14) ∨\n  (a + b = 17 ∧ c = 16)\n\ndef EvenCaps (a b c : Nat) : Prop :=\n  (c + 2 * a = 2 * b ∧ b % 3 ≠ 0) ∨\n  (c + 2 * a = 2 * b + 22 ∧ b % 3 ≠ 2)\n\nstructure EntryProfile (r : Nat → Nat) (R m : Nat) : Prop where\n  flat : carry r R = 0\n  width : R = 2 * m + 1\n  physical : FlatOddProfile r m\n  head_positive : 1 ≤ r 0\n  head_bound : r 0 ≤ 9\n  inner_bound : r (m - 1) ≤ 8\n  center_high : 10 ≤ r m\n  center_values :\n    r m = 10 ∨ r m = 12 ∨ r m = 14 ∨ r m = 16 ∨ r m = 18\n  predecessor :\n    foldPrefix R r = collarWord (r 0) (r (m - 1)) (r m) (m - 2)\n  guarded : G (collarWord (r 0) (r (m - 1)) (r m) (m - 2))\n  terminal :\n    foldPrefix (nextWidth r R) (nextColumns r R) =\n      (⟨[2 * r 0] ++ List.replicate (m - 2) 18 ++\n        [2 * r (m - 1) + 1], some (2 * (r m - 10))⟩ : Word)\n  odd_caps : (m - 2) % 2 = 1 → OddCaps (r 0) (r (m - 1)) (r m)\n  even_caps : (m - 2) % 2 = 0 → EvenCaps (r 0) (r (m - 1)) (r m)\n\n/-- No new history, coefficient, cut, or public premise is introduced. -/\ntheorem closed_safe_guarded_two_step_odd_profile {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    EntryProfile (nextColumns q L) (nextWidth q L) m := by\n  let r := nextColumns q L\n  let R := nextWidth q L\n  have old := closed_safe_guarded_two_step_odd_collar\n    M hc hs q L m ha hAccept hGuard hm hWidth hRun\n  rcases old with ⟨hFlat, hR, p, hHigh, hInner, hCenter, hIn, hG, hOut⟩\n  have hHead0 : 1 ≤ r 0 := p.head_pos\n  have hHead9 : r 0 ≤ 9 := p.paired_low 0 (by omega)\n  have hIn' : foldPrefix R r =\n      collarWord (r 0) (r (m - 1)) (r m) (m - 2) := by\n    simpa only [collarWord, List.append_assoc] using hIn\n  have hG' : G (collarWord (r 0) (r (m - 1)) (r m) (m - 2)) := by\n    simpa only [collarWord, List.append_assoc] using hG\n  refine {\n    flat := hFlat\n    width := hR\n    physical := p\n    head_positive := hHead0\n    head_bound := hHead9\n    inner_bound := hInner\n    center_high := hHigh\n    center_values := hCenter\n    predecessor := hIn'\n    guarded := hG'\n    terminal := hOut\n    odd_caps := ?_\n    even_caps := ?_ }\n  · intro hn\n    exact (odd_guarded_profiles (r 0) (r (m - 1)) (r m) (m - 2)\n      hHead0 hHead9 hInner hHigh p.center_bound p.center_even hn).mp hG'\n  · intro hn\n    exact (even_guarded_profiles (r 0) (r (m - 1)) (r m) (m - 2)\n      hHead0 hHead9 hInner hHigh p.center_bound p.center_even hn).mp hG'\n\ntheorem cap_cases (r : Nat → Nat) (R m : Nat) (p : EntryProfile r R m) :\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) := by\n  by_cases he : (m - 2) % 2 = 0\n  · exact Or.inl ⟨he, p.even_caps he⟩\n  · have ho : (m - 2) % 2 = 1 := by omega\n    exact Or.inr ⟨ho, p.odd_caps ho⟩\n\n/-- The finite cap alternatives concern the literal same middle coordinates. -/\ntheorem closed_safe_guarded_two_step_odd_caps {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    let r := nextColumns q L\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) :=\n  cap_cases (nextColumns q L) (nextWidth q L) m\n    (closed_safe_guarded_two_step_odd_profile\n      M hc hs q L m ha hAccept hGuard hm hWidth hRun)\n\n#print axioms closed_safe_guarded_two_step_odd_profile\n#print axioms cap_cases\n#print axioms closed_safe_guarded_two_step_odd_caps\n\nend P196.OriginalArithmeticGuard.OddNearFullBranches\n",
+    "imports": [
+      "P196.OriginalArithmeticGuard.OddNearFullEntry",
+      "P196.OriginalArithmeticGuard.CollaredNine"
+    ],
+    "options": [
+      "set_option autoImplicit false",
+      "set_option Elab.async false",
+      "set_option maxRecDepth 10000",
+      "set_option maxHeartbeats 800000"
+    ],
+    "ordered_audits": [
+      "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_profile",
+      "P196.OriginalArithmeticGuard.OddNearFullBranches.cap_cases",
+      "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_caps"
+    ],
+    "literal_ordered_audits": [
+      "#print axioms closed_safe_guarded_two_step_odd_profile",
+      "#print axioms cap_cases",
+      "#print axioms closed_safe_guarded_two_step_odd_caps"
+    ]
+  },
+  "own_declarations": [
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "source": {
+        "git_blob": "8bba36eedf2b6feb6d9c44ad3dfd98198721e4b9",
+        "bytes": 5143,
+        "sha256": "f26ccf8b04c5d7cf720b05fe52bdc3643abaeaffe38ff182a04685b7ff32dfe7"
+      },
+      "kind": "def",
+      "name": "OddCaps",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddNearFullBranches.OddCaps",
+      "full_header": "def OddCaps (a b c : Nat) : Prop",
+      "full_declaration": "def OddCaps (a b c : Nat) : Prop :=\n  (a + b = 3 ∧ c = 10) ∨\n  (a + b = 4 ∧ c = 12) ∨\n  (a + b = 6 ∧ c = 16) ∨\n  (a + b = 7 ∧ c = 18) ∨\n  (a + b = 14 ∧ c = 10) ∨\n  (a + b = 16 ∧ c = 14) ∨\n  (a + b = 17 ∧ c = 16)",
+      "source_start_utf16": 834,
+      "source_end_utf16": 1045,
+      "header_identity": {
+        "git_blob": "1f5d9b49d04c9972bfd47f114bca5d4f652f13c8",
+        "bytes": 32,
+        "sha256": "af2c1557efd049069ee6f0e489caea6fd553c93ac20da785b2d8c10b0050b094"
+      },
+      "declaration_identity": {
+        "git_blob": "f24473d6973280c126069a22602a2721689e4790",
+        "bytes": 237,
+        "sha256": "e150584427dde90fe469c60ead765a5b677e17db1b0b96cfd3257ebceaadac8a"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "source": {
+        "git_blob": "8bba36eedf2b6feb6d9c44ad3dfd98198721e4b9",
+        "bytes": 5143,
+        "sha256": "f26ccf8b04c5d7cf720b05fe52bdc3643abaeaffe38ff182a04685b7ff32dfe7"
+      },
+      "kind": "def",
+      "name": "EvenCaps",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddNearFullBranches.EvenCaps",
+      "full_header": "def EvenCaps (a b c : Nat) : Prop",
+      "full_declaration": "def EvenCaps (a b c : Nat) : Prop :=\n  (c + 2 * a = 2 * b ∧ b % 3 ≠ 0) ∨\n  (c + 2 * a = 2 * b + 22 ∧ b % 3 ≠ 2)",
+      "source_start_utf16": 1047,
+      "source_end_utf16": 1158,
+      "header_identity": {
+        "git_blob": "6a66943351416a2213d1224552fb6bf067a5186b",
+        "bytes": 33,
+        "sha256": "81420da82c6cc184bddfeb5e99f8afa77d234ad1cb625fc234018cb52bdc3dcd"
+      },
+      "declaration_identity": {
+        "git_blob": "9660fe00d3e7c4bf086004ca128442961ba7a56a",
+        "bytes": 121,
+        "sha256": "db51f36c3813734dccc0fb1b967a0a3f319421e4e088e53e324f1d6960d1e854"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "source": {
+        "git_blob": "8bba36eedf2b6feb6d9c44ad3dfd98198721e4b9",
+        "bytes": 5143,
+        "sha256": "f26ccf8b04c5d7cf720b05fe52bdc3643abaeaffe38ff182a04685b7ff32dfe7"
+      },
+      "kind": "structure",
+      "name": "EntryProfile",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddNearFullBranches.EntryProfile",
+      "full_header": "structure EntryProfile (r : Nat → Nat) (R m : Nat) : Prop",
+      "full_declaration": "structure EntryProfile (r : Nat → Nat) (R m : Nat) : Prop where\n  flat : carry r R = 0\n  width : R = 2 * m + 1\n  physical : FlatOddProfile r m\n  head_positive : 1 ≤ r 0\n  head_bound : r 0 ≤ 9\n  inner_bound : r (m - 1) ≤ 8\n  center_high : 10 ≤ r m\n  center_values :\n    r m = 10 ∨ r m = 12 ∨ r m = 14 ∨ r m = 16 ∨ r m = 18\n  predecessor :\n    foldPrefix R r = collarWord (r 0) (r (m - 1)) (r m) (m - 2)\n  guarded : G (collarWord (r 0) (r (m - 1)) (r m) (m - 2))\n  terminal :\n    foldPrefix (nextWidth r R) (nextColumns r R) =\n      (⟨[2 * r 0] ++ List.replicate (m - 2) 18 ++\n        [2 * r (m - 1) + 1], some (2 * (r m - 10))⟩ : Word)\n  odd_caps : (m - 2) % 2 = 1 → OddCaps (r 0) (r (m - 1)) (r m)\n  even_caps : (m - 2) % 2 = 0 → EvenCaps (r 0) (r (m - 1)) (r m)\n\n/-- No new history, coefficient, cut, or public premise is introduced. -/",
+      "source_start_utf16": 1160,
+      "source_end_utf16": 1997,
+      "header_identity": {
+        "git_blob": "0b62825f77275587d6126a90c358717531482600",
+        "bytes": 59,
+        "sha256": "68ff44a2b9ac214753816e1f13edbbd1b23af2258715431e2041c89c2afd98ab"
+      },
+      "declaration_identity": {
+        "git_blob": "f190268d8f4be945d82dca162a4db4229615dd98",
+        "bytes": 863,
+        "sha256": "c791f7c905cf32a8ec6754db650d719c4dded182f447284261d255195eba2a45"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "source": {
+        "git_blob": "8bba36eedf2b6feb6d9c44ad3dfd98198721e4b9",
+        "bytes": 5143,
+        "sha256": "f26ccf8b04c5d7cf720b05fe52bdc3643abaeaffe38ff182a04685b7ff32dfe7"
+      },
+      "kind": "theorem",
+      "name": "closed_safe_guarded_two_step_odd_profile",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_profile",
+      "full_header": "theorem closed_safe_guarded_two_step_odd_profile {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    EntryProfile (nextColumns q L) (nextWidth q L) m",
+      "full_declaration": "theorem closed_safe_guarded_two_step_odd_profile {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    EntryProfile (nextColumns q L) (nextWidth q L) m := by\n  let r := nextColumns q L\n  let R := nextWidth q L\n  have old := closed_safe_guarded_two_step_odd_collar\n    M hc hs q L m ha hAccept hGuard hm hWidth hRun\n  rcases old with ⟨hFlat, hR, p, hHigh, hInner, hCenter, hIn, hG, hOut⟩\n  have hHead0 : 1 ≤ r 0 := p.head_pos\n  have hHead9 : r 0 ≤ 9 := p.paired_low 0 (by omega)\n  have hIn' : foldPrefix R r =\n      collarWord (r 0) (r (m - 1)) (r m) (m - 2) := by\n    simpa only [collarWord, List.append_assoc] using hIn\n  have hG' : G (collarWord (r 0) (r (m - 1)) (r m) (m - 2)) := by\n    simpa only [collarWord, List.append_assoc] using hG\n  refine {\n    flat := hFlat\n    width := hR\n    physical := p\n    head_positive := hHead0\n    head_bound := hHead9\n    inner_bound := hInner\n    center_high := hHigh\n    center_values := hCenter\n    predecessor := hIn'\n    guarded := hG'\n    terminal := hOut\n    odd_caps := ?_\n    even_caps := ?_ }\n  · intro hn\n    exact (odd_guarded_profiles (r 0) (r (m - 1)) (r m) (m - 2)\n      hHead0 hHead9 hInner hHigh p.center_bound p.center_even hn).mp hG'\n  · intro hn\n    exact (even_guarded_profiles (r 0) (r (m - 1)) (r m) (m - 2)\n      hHead0 hHead9 hInner hHigh p.center_bound p.center_even hn).mp hG'",
+      "source_start_utf16": 1998,
+      "source_end_utf16": 3681,
+      "header_identity": {
+        "git_blob": "590b9ec5c26f90bbdf44a7fe178138b85e25f7f0",
+        "bytes": 502,
+        "sha256": "c0bb78452a7bad69fa342dae48e5a7ce23941ab8ba08c2cae512571866772bb6"
+      },
+      "declaration_identity": {
+        "git_blob": "956e9be31734e6bcc8d6cc2b060eff5ae826bb93",
+        "bytes": 1705,
+        "sha256": "35767429e775d90c0c140b527e51780e64759abd849d13f8b45a310cfa24db10"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "source": {
+        "git_blob": "8bba36eedf2b6feb6d9c44ad3dfd98198721e4b9",
+        "bytes": 5143,
+        "sha256": "f26ccf8b04c5d7cf720b05fe52bdc3643abaeaffe38ff182a04685b7ff32dfe7"
+      },
+      "kind": "theorem",
+      "name": "cap_cases",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddNearFullBranches.cap_cases",
+      "full_header": "theorem cap_cases (r : Nat → Nat) (R m : Nat) (p : EntryProfile r R m) :\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m))",
+      "full_declaration": "theorem cap_cases (r : Nat → Nat) (R m : Nat) (p : EntryProfile r R m) :\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) := by\n  by_cases he : (m - 2) % 2 = 0\n  · exact Or.inl ⟨he, p.even_caps he⟩\n  · have ho : (m - 2) % 2 = 1 := by omega\n    exact Or.inr ⟨ho, p.odd_caps ho⟩\n\n/-- The finite cap alternatives concern the literal same middle coordinates. -/",
+      "source_start_utf16": 3683,
+      "source_end_utf16": 4106,
+      "header_identity": {
+        "git_blob": "ab12f9f7e6ea8db8a466c9caecbb852bf7b8d5bf",
+        "bytes": 195,
+        "sha256": "2f6a9bd43d5efef3ef8fb73c395c1312800bd6e664a3359391eb33e686ccba41"
+      },
+      "declaration_identity": {
+        "git_blob": "762da18d6c2676a4ca0097a0c412d0882bf3d9ef",
+        "bytes": 441,
+        "sha256": "9294a3d4d5653535711cfb94522b556da662d8aaa6d393ac27e206e5726bc998"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "source": {
+        "git_blob": "8bba36eedf2b6feb6d9c44ad3dfd98198721e4b9",
+        "bytes": 5143,
+        "sha256": "f26ccf8b04c5d7cf720b05fe52bdc3643abaeaffe38ff182a04685b7ff32dfe7"
+      },
+      "kind": "theorem",
+      "name": "closed_safe_guarded_two_step_odd_caps",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_caps",
+      "full_header": "theorem closed_safe_guarded_two_step_odd_caps {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    let r := nextColumns q L\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m))",
+      "full_declaration": "theorem closed_safe_guarded_two_step_odd_caps {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    let r := nextColumns q L\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) :=\n  cap_cases (nextColumns q L) (nextWidth q L) m\n    (closed_safe_guarded_two_step_odd_profile\n      M hc hs q L m ha hAccept hGuard hm hWidth hRun)",
+      "source_start_utf16": 4107,
+      "source_end_utf16": 4836,
+      "header_identity": {
+        "git_blob": "5ca83ff811cd328b79220f8671fef90cb4d37bc3",
+        "bytes": 596,
+        "sha256": "c0008be5711ac6d9273fbb3d764d3633eba7f84c7b25f28e63959dceceb8b2da"
+      },
+      "declaration_identity": {
+        "git_blob": "aec0cdf568fab54c92d05d2990485675276233b1",
+        "bytes": 747,
+        "sha256": "dd4bfff82c72cfccbd7571ba13d0f1645891758b0a4d1dab48ed8dd7f18381b9"
+      }
+    }
+  ],
+  "public_type_audit": {
+    "module": "P196OriginalGuardAudit.OddNearFullBranches",
+    "relative_source": "P196OriginalGuardAudit/OddNearFullBranches.lean",
+    "source": {
+      "git_blob": "7971832c1b8e8a160be8432c16c08649ca073501",
+      "bytes": 2638,
+      "sha256": "ee16f20079a5fe6545d5e2f1e221b88f77d37d91066532827be102df699a8824"
+    },
+    "audits": [
+      "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_profile",
+      "P196.OriginalArithmeticGuard.OddNearFullBranches.cap_cases",
+      "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_caps"
+    ],
+    "public_type_count": 6,
+    "source_text": "import P196.OriginalArithmeticGuard.OddNearFullBranches\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 100000\n\nnoncomputable section\n\nnamespace P196.OriginalArithmeticGuard.OddNearFullBranches\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.OddNearFullEntry\nopen P196.OriginalArithmeticGuard.CollaredNine\n\nexample : ∀ (a b c : Nat),\n    Prop := @P196.OriginalArithmeticGuard.OddNearFullBranches.OddCaps\n\nexample : ∀ (a b c : Nat),\n    Prop := @P196.OriginalArithmeticGuard.OddNearFullBranches.EvenCaps\n\nexample : ∀ (r : Nat → Nat) (R m : Nat),\n    Prop := @P196.OriginalArithmeticGuard.OddNearFullBranches.EntryProfile\n\nexample : ∀ {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18),\n    EntryProfile (nextColumns q L) (nextWidth q L) m := @P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_profile\n\nexample : ∀ (r : Nat → Nat) (R m : Nat) (p : EntryProfile r R m),\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) := @P196.OriginalArithmeticGuard.OddNearFullBranches.cap_cases\n\nexample : ∀ {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18),\n    let r := nextColumns q L\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) := @P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_caps\n\nend P196.OriginalArithmeticGuard.OddNearFullBranches\n\n#print axioms P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_profile\n#print axioms P196.OriginalArithmeticGuard.OddNearFullBranches.cap_cases\n#print axioms P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_caps\n\nend\n",
+    "rows": [
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.OddCaps",
+        "full_type": "def OddCaps (a b c : Nat) : Prop",
+        "expected_type": "∀ (a b c : Nat),\n    Prop",
+        "example": "example : ∀ (a b c : Nat),\n    Prop := @P196.OriginalArithmeticGuard.OddNearFullBranches.OddCaps"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.EvenCaps",
+        "full_type": "def EvenCaps (a b c : Nat) : Prop",
+        "expected_type": "∀ (a b c : Nat),\n    Prop",
+        "example": "example : ∀ (a b c : Nat),\n    Prop := @P196.OriginalArithmeticGuard.OddNearFullBranches.EvenCaps"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.EntryProfile",
+        "full_type": "structure EntryProfile (r : Nat → Nat) (R m : Nat) : Prop",
+        "expected_type": "∀ (r : Nat → Nat) (R m : Nat),\n    Prop",
+        "example": "example : ∀ (r : Nat → Nat) (R m : Nat),\n    Prop := @P196.OriginalArithmeticGuard.OddNearFullBranches.EntryProfile"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_profile",
+        "full_type": "theorem closed_safe_guarded_two_step_odd_profile {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    EntryProfile (nextColumns q L) (nextWidth q L) m",
+        "expected_type": "∀ {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18),\n    EntryProfile (nextColumns q L) (nextWidth q L) m",
+        "example": "example : ∀ {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18),\n    EntryProfile (nextColumns q L) (nextWidth q L) m := @P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_profile"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.cap_cases",
+        "full_type": "theorem cap_cases (r : Nat → Nat) (R m : Nat) (p : EntryProfile r R m) :\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m))",
+        "expected_type": "∀ (r : Nat → Nat) (R m : Nat) (p : EntryProfile r R m),\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m))",
+        "example": "example : ∀ (r : Nat → Nat) (R m : Nat) (p : EntryProfile r R m),\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) := @P196.OriginalArithmeticGuard.OddNearFullBranches.cap_cases"
+      },
+      {
+        "name": "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_caps",
+        "full_type": "theorem closed_safe_guarded_two_step_odd_caps {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    let r := nextColumns q L\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m))",
+        "expected_type": "∀ {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18),\n    let r := nextColumns q L\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m))",
+        "example": "example : ∀ {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18),\n    let r := nextColumns q L\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) := @P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_caps"
+      }
+    ],
+    "driver_unchanged": true
+  },
+  "original": {
+    "source": {
+      "git_blob": "898bd05d4c4f9fd0b45c3e4ffdba3f4b8d624167",
+      "bytes": 5170,
+      "sha256": "87b9b1af5e9d8886c215726ac1d38d7924bc0cf9f59258eecc6c53c737e43111"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.OddNearFullEntry\nimport P196.OriginalArithmeticGuard.CollaredNine\n\n/-!\nNecessary finite cap branches for an actual original two-step odd near-full18\nentry. The same middle row, physical carries, guarded collar and terminal\nword are retained. This module composes the two existing source theorems;\nit asserts neither universal arrival nor escape from a surviving branch.\n-/\nnamespace P196.OriginalArithmeticGuard.OddNearFullBranches\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.OddNearFullEntry\nopen P196.OriginalArithmeticGuard.CollaredNine\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 800000\n\ndef OddCaps (a b c : Nat) : Prop :=\n  (a + b = 3 ∧ c = 10) ∨\n  (a + b = 4 ∧ c = 12) ∨\n  (a + b = 6 ∧ c = 16) ∨\n  (a + b = 7 ∧ c = 18) ∨\n  (a + b = 14 ∧ c = 10) ∨\n  (a + b = 16 ∧ c = 14) ∨\n  (a + b = 17 ∧ c = 16)\n\ndef EvenCaps (a b c : Nat) : Prop :=\n  (c + 2 * a = 2 * b ∧ b % 3 ≠ 0) ∨\n  (c + 2 * a = 2 * b + 22 ∧ b % 3 ≠ 2)\n\nstructure EntryProfile (r : Nat → Nat) (R m : Nat) : Prop where\n  flat : carry r R = 0\n  width : R = 2 * m + 1\n  physical : FlatOddProfile r m\n  head_positive : 1 ≤ r 0\n  head_bound : r 0 ≤ 9\n  inner_bound : r (m - 1) ≤ 8\n  center_high : 10 ≤ r m\n  center_values :\n    r m = 10 ∨ r m = 12 ∨ r m = 14 ∨ r m = 16 ∨ r m = 18\n  predecessor :\n    foldPrefix R r = collarWord (r 0) (r (m - 1)) (r m) (m - 2)\n  guarded : G (collarWord (r 0) (r (m - 1)) (r m) (m - 2))\n  terminal :\n    foldPrefix (nextWidth r R) (nextColumns r R) =\n      (⟨[2 * r 0] ++ List.replicate (m - 2) 18 ++\n        [2 * r (m - 1) + 1], some (2 * (r m - 10))⟩ : Word)\n  odd_caps : (m - 2) % 2 = 1 → OddCaps (r 0) (r (m - 1)) (r m)\n  even_caps : (m - 2) % 2 = 0 → EvenCaps (r 0) (r (m - 1)) (r m)\n\n/-- No new history, coefficient, cut, or public premise is introduced. -/\ntheorem closed_safe_guarded_two_step_odd_profile {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    EntryProfile (nextColumns q L) (nextWidth q L) m := by\n  let r := nextColumns q L\n  let R := nextWidth q L\n  have old := closed_safe_guarded_two_step_odd_collar\n    M hc hs q L m ha hAccept hGuard hm hWidth hRun\n  rcases old with ⟨hFlat, hR, p, hHigh, hInner, hCenter, hIn, hG, hOut⟩\n  have hHead0 : 1 ≤ r 0 := by\n    have h := p.head_pos\n    omega\n  have hHead9 : r 0 ≤ 9 := p.paired_low 0 (by omega)\n  have hIn' : foldPrefix R r =\n      collarWord (r 0) (r (m - 1)) (r m) (m - 2) := by\n    simpa only [collarWord, List.append_assoc] using hIn\n  have hG' : G (collarWord (r 0) (r (m - 1)) (r m) (m - 2)) := by\n    simpa only [collarWord, List.append_assoc] using hG\n  refine {\n    flat := hFlat\n    width := hR\n    physical := p\n    head_positive := hHead0\n    head_bound := hHead9\n    inner_bound := hInner\n    center_high := hHigh\n    center_values := hCenter\n    predecessor := hIn'\n    guarded := hG'\n    terminal := hOut\n    odd_caps := ?_\n    even_caps := ?_ }\n  · intro hn\n    exact (odd_guarded_profiles (r 0) (r (m - 1)) (r m) (m - 2)\n      hHead0 hHead9 hInner hHigh p.center_bound p.center_even hn).mp hG'\n  · intro hn\n    exact (even_guarded_profiles (r 0) (r (m - 1)) (r m) (m - 2)\n      hHead0 hHead9 hInner hHigh p.center_bound p.center_even hn).mp hG'\n\ntheorem cap_cases (r : Nat → Nat) (R m : Nat) (p : EntryProfile r R m) :\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) := by\n  by_cases he : (m - 2) % 2 = 0\n  · exact Or.inl ⟨he, p.even_caps he⟩\n  · have ho : (m - 2) % 2 = 1 := by omega\n    exact Or.inr ⟨ho, p.odd_caps ho⟩\n\n/-- The finite cap alternatives concern the literal same middle coordinates. -/\ntheorem closed_safe_guarded_two_step_odd_caps {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    let r := nextColumns q L\n    ((m - 2) % 2 = 0 ∧ EvenCaps (r 0) (r (m - 1)) (r m)) ∨\n    ((m - 2) % 2 = 1 ∧ OddCaps (r 0) (r (m - 1)) (r m)) :=\n  cap_cases (nextColumns q L) (nextWidth q L) m\n    (closed_safe_guarded_two_step_odd_profile\n      M hc hs q L m ha hAccept hGuard hm hWidth hRun)\n\n#print axioms closed_safe_guarded_two_step_odd_profile\n#print axioms cap_cases\n#print axioms closed_safe_guarded_two_step_odd_caps\n\nend P196.OriginalArithmeticGuard.OddNearFullBranches\n",
+    "stdout": {
+      "git_blob": "24be4b13d889d98e13b01d7fadeb5cfe5ab0aa5d",
+      "bytes": 715,
+      "sha256": "63d1d0101ef5b253c6b8f5d5093d481d12e30d1867dade33e0903aad144059bc"
+    },
+    "stdout_text": "P196/OriginalArithmeticGuard/OddNearFullBranches.lean:74:4: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 1\n  0 ≤ b ≤ 8\n  a ≥ 3\n  a ≥ 0\n  a ≥ 0\nwhere\n a := ↑m\n b := ↑(nextColumns q L (m - 1))\n c := ↑(nextColumns q L 0)\n'P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_profile' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n'P196.OriginalArithmeticGuard.OddNearFullBranches.cap_cases' depends on axioms: [propext, Quot.sound]\n'P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_caps' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n",
+    "receipt": {
+      "adoptable_object": false,
+      "dependency_cache_compiler_invocations": 0,
+      "elapsed_seconds": 0.6233944950000136,
+      "exit_code": 1,
+      "historical_object_reused": false,
+      "historical_registry_or_ledger_writes": 0,
+      "limits": {
+        "address_space_bytes": 6442450944,
+        "jobs": 1,
+        "timeout_seconds": 1200
+      },
+      "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "new_guard_source_compiler_invocations": 1,
+      "original_invocations": 1,
+      "role": "new_guard_source",
+      "schema": "P196_ORIGINAL_GUARD_ISOLATED_SOURCE_RECEIPT_V1",
+      "source": {
+        "bytes": 5170,
+        "git_blob": "898bd05d4c4f9fd0b45c3e4ffdba3f4b8d624167",
+        "sha256": "87b9b1af5e9d8886c215726ac1d38d7924bc0cf9f59258eecc6c53c737e43111"
+      },
+      "status": "REJECTED",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 715,
+        "sha256": "63d1d0101ef5b253c6b8f5d5093d481d12e30d1867dade33e0903aad144059bc"
+      }
+    },
+    "receipt_pin": {
+      "git_blob": "6c86f1b0c43252cd94874a20eb446c9c1965e09e",
+      "bytes": 988,
+      "sha256": "982b6aeac7d314896ee92fe3d7c428cac630124e43c70f6a523823c32fb8acfa"
+    },
+    "qualified": {
+      "historical_object_reused": false,
+      "historical_registry_or_ledger_writes": 0,
+      "index": 4,
+      "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+      "original": {
+        "adoptable_object": false,
+        "dependency_cache_compiler_invocations": 0,
+        "elapsed_seconds": 0.6233944950000136,
+        "exit_code": 1,
+        "historical_object_reused": false,
+        "historical_registry_or_ledger_writes": 0,
+        "limits": {
+          "address_space_bytes": 6442450944,
+          "jobs": 1,
+          "timeout_seconds": 1200
+        },
+        "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+        "new_guard_source_compiler_invocations": 1,
+        "original_invocations": 1,
+        "role": "new_guard_source",
+        "schema": "P196_ORIGINAL_GUARD_ISOLATED_SOURCE_RECEIPT_V1",
+        "source": {
+          "bytes": 5170,
+          "git_blob": "898bd05d4c4f9fd0b45c3e4ffdba3f4b8d624167",
+          "sha256": "87b9b1af5e9d8886c215726ac1d38d7924bc0cf9f59258eecc6c53c737e43111"
+        },
+        "status": "REJECTED",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 715,
+          "sha256": "63d1d0101ef5b253c6b8f5d5093d481d12e30d1867dade33e0903aad144059bc"
+        }
+      },
+      "role": "new_guard_source",
+      "source": {
+        "bytes": 5170,
+        "git_blob": "898bd05d4c4f9fd0b45c3e4ffdba3f4b8d624167",
+        "sha256": "87b9b1af5e9d8886c215726ac1d38d7924bc0cf9f59258eecc6c53c737e43111"
+      },
+      "status": "REJECTED",
+      "usable_fresh_object": false
+    },
+    "qualified_pin": {
+      "git_blob": "febdda59ff4c6ef53d5a72e49906cfc35ffbd262",
+      "bytes": 1493,
+      "sha256": "57e3afd296c1fe64df809526a448f3e6c1b9ca54bc029dcbe48f05b8b4782573"
+    },
+    "consumed": {
+      "command": [
+        "/home/runner/work/_temp/native311-runtime-52955102042/lean-4.19.0-linux/bin/lean",
+        "-j",
+        "1",
+        "-o",
+        "/home/runner/work/_temp/p196-original-guard7-52955102042/source_4/OddNearFullBranches.olean",
+        "P196/OriginalArithmeticGuard/OddNearFullBranches.lean"
+      ],
+      "historical_object_reused": false,
+      "limits": {
+        "address_space_bytes": 6442450944,
+        "jobs": 1,
+        "timeout_seconds": 1200
+      },
+      "reentry_allowed": false,
+      "role": "new_guard_source",
+      "status": "CONSUMED_BEFORE_PROCESS_ENTRY",
+      "target": {
+        "audits": [
+          "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_profile",
+          "P196.OriginalArithmeticGuard.OddNearFullBranches.cap_cases",
+          "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_caps"
+        ],
+        "author_api": {
+          "bytes": 108568,
+          "git_blob": "6b3a96d50d229a111d087b82542dd6ae17f9254e",
+          "sha256": "66f0090bd576f1ed31dbbaf39f550d50c4ceb98dc3d227a24202781e8831063b"
+        },
+        "imports": [
+          "P196.OriginalArithmeticGuard.OddNearFullEntry",
+          "P196.OriginalArithmeticGuard.CollaredNine"
+        ],
+        "independent_peer": {
+          "bytes": 2534,
+          "git_blob": "8707b2cd90e084ed27aeaa9ed29ba848b02e3d7c",
+          "sha256": "2b48b90e4497c5dae54c2872776ff0d2323ffff3f447ab917aa291e85e21a62d"
+        },
+        "index": 4,
+        "literal_ordered_audits": [
+          "#print axioms closed_safe_guarded_two_step_odd_profile",
+          "#print axioms cap_cases",
+          "#print axioms closed_safe_guarded_two_step_odd_caps"
+        ],
+        "module": "P196.OriginalArithmeticGuard.OddNearFullBranches",
+        "new_subject_index": 4,
+        "options": [
+          "set_option autoImplicit false",
+          "set_option Elab.async false",
+          "set_option maxRecDepth 10000",
+          "set_option maxHeartbeats 800000"
+        ],
+        "partition": "new_odd_collar_source",
+        "public_type_audit": {
+          "audits": [
+            "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_profile",
+            "P196.OriginalArithmeticGuard.OddNearFullBranches.cap_cases",
+            "P196.OriginalArithmeticGuard.OddNearFullBranches.closed_safe_guarded_two_step_odd_caps"
+          ],
+          "module": "P196OriginalGuardAudit.OddNearFullBranches",
+          "public_type_count": 6,
+          "relative_source": "P196OriginalGuardAudit/OddNearFullBranches.lean",
+          "source": {
+            "bytes": 2638,
+            "git_blob": "7971832c1b8e8a160be8432c16c08649ca073501",
+            "sha256": "ee16f20079a5fe6545d5e2f1e221b88f77d37d91066532827be102df699a8824"
+          }
+        },
+        "public_type_count": 6,
+        "relative_source": "P196/OriginalArithmeticGuard/OddNearFullBranches.lean",
+        "role": "new_guard_source",
+        "source": {
+          "bytes": 5170,
+          "git_blob": "898bd05d4c4f9fd0b45c3e4ffdba3f4b8d624167",
+          "sha256": "87b9b1af5e9d8886c215726ac1d38d7924bc0cf9f59258eecc6c53c737e43111"
+        },
+        "source_authority_binding": {
+          "api_source_path": [
+            "subject",
+            "source"
+          ],
+          "peer_source_path": [
+            "source"
+          ],
+          "peer_status": "SOURCE_API_PEER_CLOSED_COMPILE_PENDING"
+        },
+        "status": "FRESH_NEW_SOURCE_UNCOMPILED"
+      },
+      "unknown_outcome_requires_preservation": true
+    },
+    "consumed_pin": {
+      "git_blob": "61b7ce7a5923dc1fbcd0ea0effd420e1a01c8fd0",
+      "bytes": 3239,
+      "sha256": "2ea7c23b644c16934ed73df58b2a59011308b8dbb1225999a30043110b1d0634"
+    },
+    "stderr": {
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "inventory": {
+      "git_blob": "953d2f1ee953d67755a5d1cad8d863a6ccc70b9c",
+      "bytes": 211334,
+      "sha256": "6624602d59798f9e07a022b977794cc98c265b19c8413279e397cce40457b24b"
+    },
+    "original_reentry_allowed": false
+  },
+  "whole_inverse": {
+    "git_blob": "585da898376f5c49e21aaf4120efb23a92f7fe98",
+    "bytes": 12614,
+    "sha256": "ac136cdeda471565250d557c397ac11f266596479dac4f3bafed69da069842c0"
+  },
+  "change": {
+    "regions": 1,
+    "before": "  have hHead0 : 1 ≤ r 0 := by\n    have h := p.head_pos\n    omega",
+    "after": "  have hHead0 : 1 ≤ r 0 := p.head_pos",
+    "headers_changed": 0,
+    "other_declarations_changed": 0
+  },
+  "direct_defining_contracts": [
+    {
+      "start": 18949,
+      "kind": "def",
+      "name": "carry",
+      "qualified_name": "DecimalDigits.carry",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 18949,
+      "source_end_utf16": 19082,
+      "full_header": "def carry (q : Nat → Nat) : Nat → Nat",
+      "full_declaration": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n/-- The actual result digit in each column. -/\n",
+      "header_identity": {
+        "git_blob": "d3ae2ccad37017257895dea0cac4a5d10ff9d7e5",
+        "bytes": 41,
+        "sha256": "4226819349f727a8ddc8d708be069df7be555dd1b822c1c310fdb104e637a8a7"
+      },
+      "declaration_identity": {
+        "git_blob": "4bb96fc28386028cbf712c2cca7cc317a2274df2",
+        "bytes": 137,
+        "sha256": "781eb9fb79cba4c39708651ef7248fd7639d67f77ce26e9715aa31b915ffaefa"
+      }
+    },
+    {
+      "start": 42857,
+      "kind": "def",
+      "name": "nextColumns",
+      "qualified_name": "FoldedDecimal.nextColumns",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 42857,
+      "source_end_utf16": 43139,
+      "full_header": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat",
+      "full_declaration": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i\n\n/-- In the no-overflow case the computed digits form the canonical\nrepresentation of the actual numeric reverse-and-add step. -/\n",
+      "header_identity": {
+        "git_blob": "d379668495c3ae7f900ba935a61dc6baac74ebce",
+        "bytes": 59,
+        "sha256": "9e3fc111f4b3f47a0567dd7622813624a362cc006b6f0a7c88f2412262a3c5d3"
+      },
+      "declaration_identity": {
+        "git_blob": "edbc54535dc4df9f91fff347fd6cee2710a248b6",
+        "bytes": 284,
+        "sha256": "a101a1c2a2a6ceddc05752bf97e6c1b08a91f2329729a7678b0acd0e71a1ead7"
+      }
+    },
+    {
+      "start": 57804,
+      "kind": "def",
+      "name": "nextWidth",
+      "qualified_name": "FoldedDecimal.nextWidth",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 57804,
+      "source_end_utf16": 58023,
+      "full_header": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat",
+      "full_declaration": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1\n\n/-- The exact finite-word admissibility conditions. Values outside the\nfirst L positions are irrelevant to digit representation. -/\n",
+      "header_identity": {
+        "git_blob": "8b85e54d6e4a99a8bedbd5cc6950b2d56ae409a6",
+        "bytes": 47,
+        "sha256": "9c152faff574c29c75899a1023b4cf742e3b350a58e7a91adba25ce4e270a3ce"
+      },
+      "declaration_identity": {
+        "git_blob": "a92c7caf91cc4964b1619a9b4edebd2bf487d5c0",
+        "bytes": 221,
+        "sha256": "9e62725ff43d099cd0e776621afc8f850599dbdefca2fbb07d408ad5033c659b"
+      }
+    },
+    {
+      "start": 58023,
+      "kind": "def",
+      "name": "Admissible",
+      "qualified_name": "FoldedDecimal.Admissible",
+      "modifier": "public",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "source_start_utf16": 58023,
+      "source_end_utf16": 58276,
+      "full_header": "def Admissible (L : Nat) (q : Nat → Nat) : Prop",
+      "full_declaration": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n/-- The two exact predecessor patterns producing a palindrome next. -/\n",
+      "header_identity": {
+        "git_blob": "7da99e5b8c0e5d3349d594f5df9eda6eba8019ba",
+        "bytes": 49,
+        "sha256": "6816b1b707fa51f8cc4f726bc601df0343f9a8e492bdb9da2a2fb6044deff9c7"
+      },
+      "declaration_identity": {
+        "git_blob": "4859fb24d26b358d21963adaf83d5491fafd7d56",
+        "bytes": 279,
+        "sha256": "726d057dda2bbfff3608df55b288ffa53d7dcb5d01d406d50cfe1d60c495653b"
+      }
+    },
+    {
+      "start": 2523,
+      "kind": "structure",
+      "name": "Word",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "modifier": "public",
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2615,
+      "full_header": "structure Word",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr\n\n",
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "e2f240482ef3f8fba6bb9be6f147926ff382a4a7",
+        "bytes": 92,
+        "sha256": "a4f461552d4d8596ebf4426a9518aabd3a6bff4b46d6058e6afc9096090106eb"
+      }
+    },
+    {
+      "start": 2615,
+      "kind": "def",
+      "name": "foldPrefix",
+      "qualified_name": "Agent107.FoldedTransducer.foldPrefix",
+      "modifier": "public",
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "source_start_utf16": 2615,
+      "source_end_utf16": 2731,
+      "full_header": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word",
+      "full_declaration": "def foldPrefix (L : Nat) (q : Nat → Nat) : Word :=\n  ⟨List.ofFn (fun i : Fin (L / 2) => q i.val), inputCenter L q⟩\n\n",
+      "header_identity": {
+        "git_blob": "ac48c153cc785e38dcb4763ab80ec926dea4b48f",
+        "bytes": 49,
+        "sha256": "77b466e3ffa2e2955b67a7b935128900ad2145186c45712a5471c7b1ab8b7a6a"
+      },
+      "declaration_identity": {
+        "git_blob": "dc08b742553e3793cad6493159837ab6f577a6cf",
+        "bytes": 122,
+        "sha256": "faddbcdbbf97628d5610a1ede4d1d8730478115c5a92562d655aece2757cdae1"
+      }
+    },
+    {
+      "start": 799,
+      "kind": "structure",
+      "name": "DFA",
+      "qualified_name": "Agent107.FoldedDFA.DFA",
+      "modifier": "public",
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "source_start_utf16": 799,
+      "source_end_utf16": 914,
+      "full_header": "structure DFA (N : Nat)",
+      "full_declaration": "structure DFA (N : Nat) where\n  positive : 0 < N\n  step : Fin N → Nat → Fin N\n  final : Fin N → Option Nat → Bool\n\n",
+      "header_identity": {
+        "git_blob": "7e8d9456ea00fc6f808d1660a524d94691819fad",
+        "bytes": 23,
+        "sha256": "da394537fc140396579f0d270217ef364b51d53e6f04521967a8344665003f69"
+      },
+      "declaration_identity": {
+        "git_blob": "7d654e76dbee78501e9f948340f6d05dbd88dc8a",
+        "bytes": 123,
+        "sha256": "1a730533c7f8ffc98ee296bc06e6a09f348f2a058c17dfb02aac9a137ce0d565"
+      }
+    },
+    {
+      "start": 2432,
+      "kind": "def",
+      "name": "Closed",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Closed",
+      "modifier": "public",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 2432,
+      "source_end_utf16": 2592,
+      "full_header": "def Closed {N : Nat} (M : DFA N) : Prop",
+      "full_declaration": "def Closed {N : Nat} (M : DFA N) : Prop :=\n  ∀ L q, Admissible L q → M.accepts (foldPrefix L q) →\n    M.accepts (foldPrefix (nextWidth q L) (nextColumns q L))\n\n",
+      "header_identity": {
+        "git_blob": "7d070ef3e9af26e20deed443b9abade1fffae0c2",
+        "bytes": 39,
+        "sha256": "ad728f0be94376221faddf882390e16f847a332ade894fbec02319b5aa826de9"
+      },
+      "declaration_identity": {
+        "git_blob": "88a6e3593ca79480cc466b97944e6317b3c198a7",
+        "bytes": 166,
+        "sha256": "597d1f03d8e6cb0358dd2a63637c0b5f7344ffe9efaf0bb6d1280f5e124ceb76"
+      }
+    },
+    {
+      "start": 2592,
+      "kind": "def",
+      "name": "Safe",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Safe",
+      "modifier": "public",
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "source_start_utf16": 2592,
+      "source_end_utf16": 2703,
+      "full_header": "def Safe {N : Nat} (M : DFA N) : Prop",
+      "full_declaration": "def Safe {N : Nat} (M : DFA N) : Prop :=\n  ∀ L q, Admissible L q → M.accepts (foldPrefix L q) → ¬ BadWord L q\n\n",
+      "header_identity": {
+        "git_blob": "5dedf0163cb595e8b133d7216411af35205c11a6",
+        "bytes": 37,
+        "sha256": "da03f6988f1f4228aace4a4b5d8f74f03d903e7623b044c8098ae45a9f7f6e31"
+      },
+      "declaration_identity": {
+        "git_blob": "cde30c33d47b847ca83caec7f83fe11a338a2b8d",
+        "bytes": 118,
+        "sha256": "f5b5a5e7c07339e3096ab16b9e3239ada41e1be2bb7beb9addb410a24c572ed6"
+      }
+    },
+    {
+      "start": 1208,
+      "kind": "def",
+      "name": "G",
+      "qualified_name": "P196.OriginalArithmeticGuard.G",
+      "modifier": "public",
+      "module": "P196.OriginalArithmeticGuard.Numeric",
+      "source": {
+        "bytes": 16068,
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "source_start_utf16": 1208,
+      "source_end_utf16": 1333,
+      "full_header": "def G (w : Word) : Prop",
+      "full_declaration": "def G (w : Word) : Prop :=\n  w = (⟨[7], some 18⟩ : Word) ∨\n  w = (⟨[15], some 16⟩ : Word) ∨\n  V w % 33 = 11 ∨ V w % 33 = 22\n\n",
+      "header_identity": {
+        "git_blob": "e37a3c9718c6250a82d37c24cf8006070415d24f",
+        "bytes": 23,
+        "sha256": "1ac4ba056048e9fb607b7ad869eed7db52c254b759b2f886ff5a65e532ae0c0c"
+      },
+      "declaration_identity": {
+        "git_blob": "cb384d7864dc267dfc09cd57098c1c81df479d4a",
+        "bytes": 139,
+        "sha256": "4ef1e27e1cc4dbcc33b8c86d1458f1995a1bceafcfcc8be89e45c324ab5c0aee"
+      }
+    },
+    {
+      "start": 929,
+      "kind": "def",
+      "name": "start",
+      "qualified_name": "Agent107.FoldedDFA.DFA.start",
+      "modifier": "public",
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "source_start_utf16": 929,
+      "source_end_utf16": 987,
+      "full_header": "def start {N : Nat} (M : DFA N) : Fin N",
+      "full_declaration": "def start {N : Nat} (M : DFA N) : Fin N := ⟨0, M.positive⟩",
+      "header_identity": {
+        "git_blob": "e91b56ba65a4e77826eb34e39ebdf818cabfbe51",
+        "bytes": 39,
+        "sha256": "f0ddc38934cfd57df9703fcf23b4c447035c571a47a2434015404772ec13d80f"
+      },
+      "declaration_identity": {
+        "git_blob": "06167e6504d62000668efb47c5ac39568bc04905",
+        "bytes": 62,
+        "sha256": "4b61da3fea516d4152ba444355fac2eda79e66be28f826e89e490942245d37c6"
+      },
+      "extraction": "Exact lexical declaration without following documentation; complete theorem header through the actual proof delimiter."
+    },
+    {
+      "start": 989,
+      "kind": "def",
+      "name": "run",
+      "qualified_name": "Agent107.FoldedDFA.DFA.run",
+      "modifier": "public",
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "source_start_utf16": 989,
+      "source_end_utf16": 1077,
+      "full_header": "def run {N : Nat} (M : DFA N) (a : Fin N) (xs : List Nat) : Fin N",
+      "full_declaration": "def run {N : Nat} (M : DFA N) (a : Fin N) (xs : List Nat) : Fin N :=\n  xs.foldl M.step a",
+      "header_identity": {
+        "git_blob": "f79239894d38dd68611907f217ae0175d0b8b9e0",
+        "bytes": 65,
+        "sha256": "845edd379c2cb2964265dbd8ff245251f844da02182eb3f013de6aec1af83540"
+      },
+      "declaration_identity": {
+        "git_blob": "1e486cd93a8664917c7d5b57ef0dbd6279c0f038",
+        "bytes": 88,
+        "sha256": "2bdf692b979cb5adae32ad605cf33233699939dfc1a6466cae3de7e0700b883c"
+      },
+      "extraction": "Exact lexical declaration without following documentation; complete theorem header through the actual proof delimiter."
+    },
+    {
+      "start": 1079,
+      "kind": "def",
+      "name": "accepts",
+      "qualified_name": "Agent107.FoldedDFA.DFA.accepts",
+      "modifier": "public",
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "source_start_utf16": 1079,
+      "source_end_utf16": 1183,
+      "full_header": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop",
+      "full_declaration": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop :=\n  M.final (M.run M.start w.pairs) w.center = true",
+      "header_identity": {
+        "git_blob": "93398b79266a9275683f28ce6369c1573914e37b",
+        "bytes": 51,
+        "sha256": "deadbe541b3dff5f1b4a79605a3faefba5c686d99b789582f70766fff246adfb"
+      },
+      "declaration_identity": {
+        "git_blob": "c4ede4bddf9baa24a23bdad582fbe9a8054e52e8",
+        "bytes": 104,
+        "sha256": "b06c1118e1556edd1b72cc94eac63452cdf1bcc66b2598a53d3d4bf6df17fd61"
+      },
+      "extraction": "Exact lexical declaration without following documentation; complete theorem header through the actual proof delimiter."
+    },
+    {
+      "start": 2710,
+      "kind": "structure",
+      "name": "FlatOddProfile",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddNearFullEntry.FlatOddProfile",
+      "modifier": "public",
+      "module": "P196.OriginalArithmeticGuard.OddNearFullEntry",
+      "source": {
+        "git_blob": "c6f1d6563a0ce751c5fc8b3ccd5a1e4b81ef24af",
+        "bytes": 20333,
+        "sha256": "bb15768d385b0b7523179fe08145b1049784f4286f0a5a141effe0a1f170515d"
+      },
+      "source_start_utf16": 2710,
+      "source_end_utf16": 3144,
+      "full_header": "structure FlatOddProfile (q : Nat → Nat) (m : Nat) : Prop",
+      "full_declaration": "structure FlatOddProfile (q : Nat → Nat) (m : Nat) : Prop where\n  head_pos : 0 < q 0\n  paired_low : ∀ i, i < m → q i ≤ 9\n  stock : ∀ i, 1 ≤ i → i < m - 1 → q i = 9\n  center_bound : q m ≤ 18\n  center_even : q m % 2 = 0\n  low_inner : carry q (m - 1) = 0\n  low_center : carry q m = 0\n  high_inner : carry q (m + 1) = q m / 10\n  right_stock : carry q (m + 2) = 0\n  head_high : carry q (2 * m) = 0\n  inner_gate : q (m - 1) + q m / 10 ≤ 9\n\n",
+      "header_identity": {
+        "git_blob": "1c2a241813773b0d56cd07bb92b393bc5b9c4367",
+        "bytes": 59,
+        "sha256": "df4accfdb619dd54fe94d80d50606cb27dbbee464ac3dcd70b7d2fcb3744d01f"
+      },
+      "declaration_identity": {
+        "git_blob": "6310d7649657fdc0b3edb645450db4762feab802",
+        "bytes": 454,
+        "sha256": "b309b433df2a3ac30696cf0e5f53045b035ec1834b6f2fada2500b4730045767"
+      }
+    },
+    {
+      "start": 16040,
+      "kind": "theorem",
+      "name": "closed_safe_guarded_two_step_odd_collar",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddNearFullEntry.closed_safe_guarded_two_step_odd_collar",
+      "modifier": "public",
+      "module": "P196.OriginalArithmeticGuard.OddNearFullEntry",
+      "source": {
+        "git_blob": "c6f1d6563a0ce751c5fc8b3ccd5a1e4b81ef24af",
+        "bytes": 20333,
+        "sha256": "bb15768d385b0b7523179fe08145b1049784f4286f0a5a141effe0a1f170515d"
+      },
+      "source_start_utf16": 16040,
+      "source_end_utf16": 18957,
+      "full_header": "theorem closed_safe_guarded_two_step_odd_collar {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    let r := nextColumns q L\n    let R := nextWidth q L\n    carry r R = 0 ∧ R = 2 * m + 1 ∧ FlatOddProfile r m ∧\n    10 ≤ r m ∧ r (m - 1) ≤ 8 ∧\n    (r m = 10 ∨ r m = 12 ∨ r m = 14 ∨ r m = 16 ∨ r m = 18) ∧\n    foldPrefix R r =\n      (⟨[r 0] ++ List.replicate (m - 2) 9 ++ [r (m - 1)],\n        some (r m)⟩ : Word) ∧\n    G (⟨[r 0] ++ List.replicate (m - 2) 9 ++ [r (m - 1)],\n        some (r m)⟩ : Word) ∧\n    foldPrefix (nextWidth r R) (nextColumns r R) =\n      (⟨[2 * r 0] ++ List.replicate (m - 2) 18 ++\n        [2 * r (m - 1) + 1], some (2 * (r m - 10))⟩ : Word)",
+      "full_declaration": "theorem closed_safe_guarded_two_step_odd_collar {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    let r := nextColumns q L\n    let R := nextWidth q L\n    carry r R = 0 ∧ R = 2 * m + 1 ∧ FlatOddProfile r m ∧\n    10 ≤ r m ∧ r (m - 1) ≤ 8 ∧\n    (r m = 10 ∨ r m = 12 ∨ r m = 14 ∨ r m = 16 ∨ r m = 18) ∧\n    foldPrefix R r =\n      (⟨[r 0] ++ List.replicate (m - 2) 9 ++ [r (m - 1)],\n        some (r m)⟩ : Word) ∧\n    G (⟨[r 0] ++ List.replicate (m - 2) 9 ++ [r (m - 1)],\n        some (r m)⟩ : Word) ∧\n    foldPrefix (nextWidth r R) (nextColumns r R) =\n      (⟨[2 * r 0] ++ List.replicate (m - 2) 18 ++\n        [2 * r (m - 1) + 1], some (2 * (r m - 10))⟩ : Word) := by\n  let r := nextColumns q L\n  let R := nextWidth q L\n  have hAd : Admissible R r := NormalizationBridge.admissible_next q L ha\n  have hAccepted : M.accepts (foldPrefix R r) := hc L q ha hAccept\n  have hGuardR : G (foldPrefix R r) := G_original_closed L q ha hGuard\n  have hFlat : carry r R = 0 :=\n    safe_two_step_odd_nearfull_flat M hs q L m ha hAccept hm hWidth hRun\n  change nextWidth r R = 2 * m + 1 at hWidth\n  change (∀ i, 1 ≤ i → i < m - 1 → nextColumns r R i = 18) at hRun\n  have hR : R = 2 * m + 1 := by\n    simpa only [nextWidth, if_pos hFlat] using hWidth\n  have ha' : Admissible (2 * m + 1) r := by rw [← hR]; exact hAd\n  have hf' : carry r (2 * m + 1) = 0 := by rw [← hR]; exact hFlat\n  have hr' : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns r (2 * m + 1) i = 18 := by\n    intro i h1 h2\n    rw [← hR]\n    exact hRun i h1 h2\n  have p := flat_odd_profile r m hm ha' hf' hr'\n  have hHigh : 10 ≤ r m := by\n    by_cases hh : 10 ≤ r m\n    · exact hh\n    · have hCenter : r m ≤ 9 := by omega\n      have hLow := (flat_odd_low_iff_center r m hm ha' p).mpr hCenter\n      have hBad : BadWord R r := Or.inl (fun i hi => hLow i (by omega))\n      exact False.elim (hs R r hAd hAccepted hBad)\n  have hHighImages := flat_odd_high_exception r m hm ha' hf' p hHigh\n  have hCollar := flat_odd_folded_collar r m hm ha' hf' hr' p hHigh\n  have hIn : foldPrefix R r =\n      (⟨[r 0] ++ List.replicate (m - 2) 9 ++ [r (m - 1)],\n        some (r m)⟩ : Word) := by\n    rw [hR]\n    exact hCollar.1\n  have hG : G (⟨[r 0] ++ List.replicate (m - 2) 9 ++ [r (m - 1)],\n      some (r m)⟩ : Word) := by\n    rw [← hIn]\n    exact hGuardR\n  have hOut : foldPrefix (nextWidth r R) (nextColumns r R) =\n      (⟨[2 * r 0] ++ List.replicate (m - 2) 18 ++\n        [2 * r (m - 1) + 1], some (2 * (r m - 10))⟩ : Word) := by\n    rw [hWidth, hR]\n    exact hCollar.2\n  exact ⟨hFlat, hR, p, hHigh, hHighImages.1,\n    hHighImages.2.1, hIn, hG, hOut⟩\n\n",
+      "header_identity": {
+        "git_blob": "3d7dc6b26f20e007e1ecbd06114431b6bf354851",
+        "bytes": 1051,
+        "sha256": "c9fbf2619a028fbd03bee33fee36cc6861619fc1e96347ae7cb3b434b7fb90cf"
+      },
+      "declaration_identity": {
+        "git_blob": "f76950de575c5aefd3d11f307d3e52418a246a71",
+        "bytes": 3017,
+        "sha256": "3a632bfb37f038b0819b9a8c711c9ea04022f9ea9e00c0247a4465c68ac3793b"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CollaredNine",
+      "source": {
+        "git_blob": "36f61d1a2cf5865447eaab58699150c04258295b",
+        "bytes": 4240,
+        "sha256": "26ce3937e1f974127af63c3da0eb36839d681bc4dade955ce65bc63e6a3ed557"
+      },
+      "kind": "def",
+      "name": "collarWord",
+      "qualified_name": "P196.OriginalArithmeticGuard.CollaredNine.collarWord",
+      "modifier": "public",
+      "source_start_utf16": 475,
+      "source_end_utf16": 562,
+      "full_header": "def collarWord (a b c n : Nat) : Word",
+      "full_declaration": "def collarWord (a b c n : Nat) : Word :=\n  ⟨([a] ++ List.replicate n 9) ++ [b], some c⟩",
+      "header_identity": {
+        "git_blob": "a9c4e85fe52e8167fdb0e48f8a375a98fa2e179a",
+        "bytes": 37,
+        "sha256": "6f1e580adc8d37528d9d6856c7037cccdabc38c4a27444bfe4357f07d6ed2703"
+      },
+      "declaration_identity": {
+        "git_blob": "7bc3e359e493377bf24b9f653acbb050b1f638b6",
+        "bytes": 91,
+        "sha256": "c914503418754a0c59463083e7adc1c0dd20c860dc2778e061f72a013d39fd4e"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CollaredNine",
+      "source": {
+        "git_blob": "36f61d1a2cf5865447eaab58699150c04258295b",
+        "bytes": 4240,
+        "sha256": "26ce3937e1f974127af63c3da0eb36839d681bc4dade955ce65bc63e6a3ed557"
+      },
+      "kind": "theorem",
+      "name": "odd_guarded_profiles",
+      "qualified_name": "P196.OriginalArithmeticGuard.CollaredNine.odd_guarded_profiles",
+      "modifier": "public",
+      "source_start_utf16": 3006,
+      "source_end_utf16": 3590,
+      "full_header": "theorem odd_guarded_profiles (a b c n : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)\n    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)\n    (hn : n % 2 = 1) :\n    G (collarWord a b c n) ↔\n      (a + b = 3 ∧ c = 10) ∨\n      (a + b = 4 ∧ c = 12) ∨\n      (a + b = 6 ∧ c = 16) ∨\n      (a + b = 7 ∧ c = 18) ∨\n      (a + b = 14 ∧ c = 10) ∨\n      (a + b = 16 ∧ c = 14) ∨\n      (a + b = 17 ∧ c = 16)",
+      "full_declaration": "theorem odd_guarded_profiles (a b c n : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)\n    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)\n    (hn : n % 2 = 1) :\n    G (collarWord a b c n) ↔\n      (a + b = 3 ∧ c = 10) ∨\n      (a + b = 4 ∧ c = 12) ∨\n      (a + b = 6 ∧ c = 16) ∨\n      (a + b = 7 ∧ c = 18) ∨\n      (a + b = 14 ∧ c = 10) ∨\n      (a + b = 16 ∧ c = 14) ∨\n      (a + b = 17 ∧ c = 16) := by\n  rw [G_collar_iff a b c n (by omega), if_neg (by omega)]\n  have hc : c = 10 ∨ c = 12 ∨ c = 14 ∨ c = 16 ∨ c = 18 := by omega\n  rcases hc with rfl | rfl | rfl | rfl | rfl <;> omega",
+      "header_identity": {
+        "git_blob": "c7084dcd856204bb59960aa9344ff358996d4a14",
+        "bytes": 436,
+        "sha256": "b4546482d3280244ea127709e40e4750f6c0f346c73b3eeec3f8404feb7ebc4c"
+      },
+      "declaration_identity": {
+        "git_blob": "85506788be0c93ff12c3aaf6cd265efbf1f7032e",
+        "bytes": 630,
+        "sha256": "b0eef0da318ad3f1b144d34725f4abc0c5b1452d9d8973c055fae546a2b50906"
+      }
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.CollaredNine",
+      "source": {
+        "git_blob": "36f61d1a2cf5865447eaab58699150c04258295b",
+        "bytes": 4240,
+        "sha256": "26ce3937e1f974127af63c3da0eb36839d681bc4dade955ce65bc63e6a3ed557"
+      },
+      "kind": "theorem",
+      "name": "even_guarded_profiles",
+      "qualified_name": "P196.OriginalArithmeticGuard.CollaredNine.even_guarded_profiles",
+      "modifier": "public",
+      "source_start_utf16": 3592,
+      "source_end_utf16": 3934,
+      "full_header": "theorem even_guarded_profiles (a b c n : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)\n    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)\n    (hn : n % 2 = 0) :\n    G (collarWord a b c n) ↔\n      (c + 2 * a = 2 * b ∧ b % 3 ≠ 0) ∨\n      (c + 2 * a = 2 * b + 22 ∧ b % 3 ≠ 2)",
+      "full_declaration": "theorem even_guarded_profiles (a b c n : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hb : b ≤ 8)\n    (hc0 : 10 ≤ c) (hc18 : c ≤ 18) (hce : c % 2 = 0)\n    (hn : n % 2 = 0) :\n    G (collarWord a b c n) ↔\n      (c + 2 * a = 2 * b ∧ b % 3 ≠ 0) ∨\n      (c + 2 * a = 2 * b + 22 ∧ b % 3 ≠ 2) := by\n  rw [G_collar_iff a b c n (by omega), if_pos hn]\n  omega",
+      "header_identity": {
+        "git_blob": "dc8d56eec079cf9647083969e2b6320ef90ec7b1",
+        "bytes": 300,
+        "sha256": "6e179a2ce21f6af3c0045c0e8f40d16ab25b3f282be388e5d58ccb9dc58ff168"
+      },
+      "declaration_identity": {
+        "git_blob": "1af269c980fff63993747613615350fd4fed1cbd",
+        "bytes": 364,
+        "sha256": "23f6c4943c90712bb4fb39f0071ef55b225588de4cda28ce93431c2f2d420e17"
+      }
+    }
+  ],
+  "current_supplier_binding": {
+    "entry": {
+      "source": {
+        "git_blob": "c6f1d6563a0ce751c5fc8b3ccd5a1e4b81ef24af",
+        "bytes": 20333,
+        "sha256": "bb15768d385b0b7523179fe08145b1049784f4286f0a5a141effe0a1f170515d"
+      },
+      "source_text": "import P196.OriginalArithmeticGuard.NearFullEntry\n\n/-!\nOdd-width near-full18 entry is not the literal even-width theorem.\nThese exact original two-step witnesses preserve the actual middle row.\nThey do not assert acceptance by a Closed/Safe DFA or an all-N conclusion.\n-/\nnamespace P196.OriginalArithmeticGuard.OddNearFullEntry\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalArithmeticGuard\nopen P196.OriginalArithmeticGuard.NearFullEntry\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 800000\n\ndef flatWitness : Word := ⟨[3, 4, 14], some 4⟩\n\ntheorem flatWitness_ready : Ready flatWitness := by decide\n\ntheorem flatWitness_guard : G flatWitness := by\n  apply (G_iff_foldedResidue33 _).mpr\n  exact Or.inr (Or.inr (Or.inr (by rfl)))\n\ntheorem flatWitness_first :\n    stepWord flatWitness = (⟨[6, 9, 8], some 10⟩ : Word) := by rfl\n\ntheorem flatWitness_second :\n    stepWord (stepWord flatWitness) =\n      (⟨[12, 18, 17], some 0⟩ : Word) := by rfl\n\ntheorem flatWitness_initial_not_low :\n    ¬ (∀ i, i < width flatWitness → columns flatWitness i ≤ 9) := by\n  intro h\n  have hi := h 2 (by decide)\n  change 14 ≤ 9 at hi\n  omega\n\ntheorem flatWitness_middle_not_low :\n    ¬ (∀ i, i < width (stepWord flatWitness) →\n      columns (stepWord flatWitness) i ≤ 9) := by\n  intro h\n  have hi := h 3 (by decide)\n  change 10 ≤ 9 at hi\n  omega\n\ntheorem flatWitness_terminal_shape :\n    width (stepWord (stepWord flatWitness)) = 7 ∧\n    (stepWord (stepWord flatWitness)).center = some 0 ∧\n    columns (stepWord (stepWord flatWitness)) 1 = 18 := by decide\n\ntheorem flatWitness_last_carry :\n    carry (columns (stepWord flatWitness))\n      (width (stepWord flatWitness)) = 0 := by rfl\n\ndef growingWitness : Word := ⟨[9, 9, 5], none⟩\n\ntheorem growingWitness_ready : Ready growingWitness := by decide\n\ntheorem growingWitness_guard : G growingWitness := by\n  apply (G_iff_foldedResidue33 _).mpr\n  exact Or.inr (Or.inr (Or.inr (by rfl)))\n\ntheorem growingWitness_first :\n    stepWord growingWitness = (⟨[18, 18, 10], none⟩ : Word) := by rfl\n\ntheorem growingWitness_second :\n    stepWord (stepWord growingWitness) =\n      (⟨[9, 18, 10], some 2⟩ : Word) := by rfl\n\ntheorem growingWitness_terminal_shape :\n    width (stepWord (stepWord growingWitness)) = 7 ∧\n    (stepWord (stepWord growingWitness)).center = some 2 ∧\n    columns (stepWord (stepWord growingWitness)) 1 = 18 := by decide\n\ntheorem growingWitness_last_carry :\n    carry (columns (stepWord growingWitness))\n      (width (stepWord growingWitness)) = 1 := by rfl\n\n\n/-- The same odd predecessor, with the physical cuts retained. -/\nstructure FlatOddProfile (q : Nat → Nat) (m : Nat) : Prop where\n  head_pos : 0 < q 0\n  paired_low : ∀ i, i < m → q i ≤ 9\n  stock : ∀ i, 1 ≤ i → i < m - 1 → q i = 9\n  center_bound : q m ≤ 18\n  center_even : q m % 2 = 0\n  low_inner : carry q (m - 1) = 0\n  low_center : carry q m = 0\n  high_inner : carry q (m + 1) = q m / 10\n  right_stock : carry q (m + 2) = 0\n  head_high : carry q (2 * m) = 0\n  inner_gate : q (m - 1) + q m / 10 ≤ 9\n\ntheorem flat_odd_profile (q : Nat → Nat) (m : Nat)\n    (hm : 3 ≤ m) (ha : Admissible (2 * m + 1) q)\n    (hF : carry q (2 * m + 1) = 0)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns q (2 * m + 1) i = 18) :\n    FlatOddProfile q m := by\n  have hHead := flat_outer_le_nine q (2 * m + 1) ha hF\n  have hOne : carry q 1 = 0 := by\n    change (q 0 + 0) / 10 = 0\n    omega\n  have hStock := flat_run_nine q (2 * m + 1) 1 (m - 2) ha hF\n    (by omega) hOne (by intro j hj; exact hRun (1 + j) (by omega) (by omega))\n  have hLast := hStock.2 (m - 3) (by omega)\n  have hHigh : carry q (m + 2) = 0 := by\n    simpa only [show 2 * m + 1 - 1 - (1 + (m - 3)) = m + 2 by omega]\n      using hLast.2\n  have hSym := ha.2.2.2.1 (m - 1) (by omega)\n  rw [show 2 * m + 1 - 1 - (m - 1) = m + 1 by omega] at hSym\n  have hEq := column_equation q (m + 1)\n  have hOut := output_bounded q (m + 1)\n  change output q (m + 1) + 10 * carry q (m + 2) =\n    q (m + 1) + carry q (m + 1) at hEq\n  rw [hHigh, ← hSym] at hEq\n  have hInner : q (m - 1) ≤ 9 := by omega\n  have hCutInner : carry q (m - 1) = 0 := by\n    simpa only [show 1 + (m - 2) = m - 1 by omega]\n      using hStock.1 (m - 2) (Nat.le_refl _)\n  have hCutCenter : carry q m = 0 := by\n    rw [show m = (m - 1) + 1 by omega]\n    change (q (m - 1) + carry q (m - 1)) / 10 = 0\n    simp only [hCutInner, Nat.add_zero]\n    omega\n  have hAfter : carry q (m + 1) = q m / 10 := by\n    change (q m + carry q m) / 10 = q m / 10\n    rw [hCutCenter, Nat.add_zero]\n  have hGate : q (m - 1) + q m / 10 ≤ 9 := by\n    rw [hAfter] at hEq\n    omega\n  have hFirst := hStock.2 0 (by omega)\n  have hFirstQ : q 1 = 9 := by\n    simpa only [Nat.add_zero] using hFirst.1\n  have hFirstCarry : carry q (2 * m - 1) = 0 := by\n    simpa only [Nat.add_zero,\n      show 2 * m + 1 - 1 - 1 = 2 * m - 1 by omega] using hFirst.2\n  have hRightFirst : q (2 * m - 1) = 9 := by\n    have hs := ha.2.2.2.1 (2 * m - 1) (by omega)\n    rw [show 2 * m + 1 - 1 - (2 * m - 1) = 1 by omega] at hs\n    exact hs.trans hFirstQ\n  have hHeadHigh : carry q (2 * m) = 0 := by\n    rw [show 2 * m = (2 * m - 1) + 1 by omega]\n    change (q (2 * m - 1) + carry q (2 * m - 1)) / 10 = 0\n    rw [hRightFirst, hFirstCarry]\n  refine {\n    head_pos := ha.2.1\n    paired_low := ?_\n    stock := ?_\n    center_bound := ha.2.2.1 m (by omega)\n    center_even := ha.2.2.2.2 m (by omega) (by omega)\n    low_inner := hCutInner\n    low_center := hCutCenter\n    high_inner := hAfter\n    right_stock := hHigh\n    head_high := hHeadHigh\n    inner_gate := hGate }\n  · intro i hi\n    by_cases hz : i = 0\n    · simpa only [hz] using hHead\n    · by_cases he : i = m - 1\n      · simpa only [he] using hInner\n      · have hs := hStock.2 (i - 1) (by omega)\n        rw [show 1 + (i - 1) = i by omega] at hs\n        omega\n  · intro i hi hj\n    have hs := hStock.2 (i - 1) (by omega)\n    simpa only [show 1 + (i - 1) = i by omega] using hs.1\n\ntheorem flat_odd_images (q : Nat → Nat) (m : Nat)\n    (hm : 3 ≤ m) (ha : Admissible (2 * m + 1) q)\n    (hF : carry q (2 * m + 1) = 0) (p : FlatOddProfile q m) :\n    nextColumns q (2 * m + 1) 0 = 2 * q 0 ∧\n    nextColumns q (2 * m + 1) (m - 1) =\n      2 * q (m - 1) + q m / 10 ∧\n    nextColumns q (2 * m + 1) m = 2 * (q m % 10) := by\n  have hHead := folded_emission_no_overflow q (2 * m + 1) 0\n    (by omega) ha.2.2.2.1 hF\n  have hOuter := p.paired_low 0 (by omega)\n  have hOuterMod : q 0 % 10 = q 0 := Nat.mod_eq_of_lt (by omega)\n  simp only [carry, Nat.add_zero, Nat.sub_zero,\n    Nat.add_sub_cancel, p.head_high, hOuterMod] at hHead\n  have hInner := folded_emission_no_overflow q (2 * m + 1) (m - 1)\n    (by omega) ha.2.2.2.1 hF\n  have hInnerBound := p.paired_low (m - 1) (by omega)\n  have hInnerMod : q (m - 1) % 10 = q (m - 1) :=\n    Nat.mod_eq_of_lt (by omega)\n  have hGate := p.inner_gate\n  have hGateMod : (q (m - 1) + q m / 10) % 10 =\n      q (m - 1) + q m / 10 := Nat.mod_eq_of_lt (by omega)\n  simp only [show 2 * m + 1 - 1 - (m - 1) = m + 1 by omega,\n    p.low_inner, p.high_inner, Nat.add_zero, hInnerMod, hGateMod] at hInner\n  have hCenter := odd_center_no_overflow q m hF\n  simp only [p.low_center, Nat.add_zero] at hCenter\n  exact ⟨by omega, by omega, hCenter⟩\n\ntheorem flat_odd_low_iff_center (q : Nat → Nat) (m : Nat)\n    (hm : 3 ≤ m) (ha : Admissible (2 * m + 1) q)\n    (p : FlatOddProfile q m) :\n    (∀ i, i < 2 * m + 1 → q i ≤ 9) ↔ q m ≤ 9 := by\n  constructor\n  · intro h\n    exact h m (by omega)\n  · intro hc i hi\n    by_cases hLeft : i < m\n    · exact p.paired_low i hLeft\n    · by_cases hCenter : i = m\n      · simpa only [hCenter] using hc\n      · rw [ha.2.2.2.1 i hi]\n        exact p.paired_low (2 * m + 1 - 1 - i) (by omega)\n\ntheorem flat_odd_high_exception (q : Nat → Nat) (m : Nat)\n    (hm : 3 ≤ m) (ha : Admissible (2 * m + 1) q)\n    (hF : carry q (2 * m + 1) = 0) (p : FlatOddProfile q m)\n    (hHigh : 10 ≤ q m) :\n    q (m - 1) ≤ 8 ∧\n    (q m = 10 ∨ q m = 12 ∨ q m = 14 ∨ q m = 16 ∨ q m = 18) ∧\n    nextColumns q (2 * m + 1) (m - 1) = 2 * q (m - 1) + 1 ∧\n    nextColumns q (2 * m + 1) m = 2 * (q m - 10) := by\n  have hc := p.center_bound\n  have hp := p.center_even\n  have hDiv : q m / 10 = 1 := by omega\n  have hMod : q m % 10 = q m - 10 := by omega\n  have hGate := p.inner_gate\n  have images := flat_odd_images q m hm ha hF p\n  refine ⟨by omega, by omega, ?_, ?_⟩\n  · simpa only [hDiv] using images.2.1\n  · simpa only [hMod] using images.2.2\n\n\n/-- A stock block followed by its original final coefficient. -/\ntheorem ofFn_stock_last (q : Nat → Nat) (n k : Nat)\n    (hStock : ∀ i, i < n → q i = k) :\n    List.ofFn (fun i : Fin (n + 1) => q i.val) =\n      List.replicate n k ++ [q n] := by\n  induction n generalizing q with\n  | zero =>\n      simp only [List.ofFn_succ, List.ofFn_zero,\n        List.replicate_zero, List.nil_append]\n      rfl\n  | succ n ih =>\n      have hHead : q 0 = k := hStock 0 (by omega)\n      have hTail := ih (q := fun i => q (i + 1))\n        (by intro i hi; exact hStock (i + 1) (by omega))\n      rw [List.ofFn_succ, List.replicate_succ]\n      change q 0 :: List.ofFn (fun i : Fin (n + 1) => q (i.val + 1)) =\n        k :: (List.replicate n k ++ [q (n + 1)])\n      rw [hHead, hTail]\n\n/-- The literal original fold, with both collar coefficients retained. -/\ntheorem foldPrefix_collar (q : Nat → Nat) (n k : Nat)\n    (hStock : ∀ i, i < n → q (i + 1) = k) :\n    foldPrefix (2 * (n + 2) + 1) q =\n      (⟨[q 0] ++ List.replicate n k ++ [q (n + 1)],\n        some (q (n + 2))⟩ : Word) := by\n  have hHalf : (2 * (n + 2) + 1) / 2 = n + 2 := by omega\n  have hOdd : (2 * (n + 2) + 1) % 2 ≠ 0 := by omega\n  have hTail := ofFn_stock_last (fun i => q (i + 1)) n k hStock\n  have hList : List.ofFn (fun i : Fin (n + 2) => q i.val) =\n      [q 0] ++ List.replicate n k ++ [q (n + 1)] := by\n    change List.ofFn (fun i : Fin ((n + 1) + 1) => q i.val) = _\n    rw [List.ofFn_succ]\n    change q 0 :: List.ofFn (fun i : Fin (n + 1) => q (i.val + 1)) =\n      q 0 :: (List.replicate n k ++ [q (n + 1)])\n    exact congrArg (List.cons (q 0)) hTail\n  unfold foldPrefix inputCenter\n  rw [hHalf, if_neg hOdd]\n  exact congrArg (fun xs => (⟨xs, some (q (n + 2))⟩ : Word)) hList\n\n/-- The high center changes only the inner collar, not the long stock block. -/\ntheorem flat_odd_folded_collar (q : Nat → Nat) (m : Nat)\n    (hm : 3 ≤ m) (ha : Admissible (2 * m + 1) q)\n    (hF : carry q (2 * m + 1) = 0)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns q (2 * m + 1) i = 18)\n    (p : FlatOddProfile q m) (hHigh : 10 ≤ q m) :\n    foldPrefix (2 * m + 1) q =\n      (⟨[q 0] ++ List.replicate (m - 2) 9 ++ [q (m - 1)],\n        some (q m)⟩ : Word) ∧\n    foldPrefix (2 * m + 1) (nextColumns q (2 * m + 1)) =\n      (⟨[2 * q 0] ++ List.replicate (m - 2) 18 ++\n        [2 * q (m - 1) + 1], some (2 * (q m - 10))⟩ : Word) := by\n  have hIn := foldPrefix_collar q (m - 2) 9\n    (by intro i hi; exact p.stock (i + 1) (by omega) (by omega))\n  have hOut := foldPrefix_collar (nextColumns q (2 * m + 1)) (m - 2) 18\n    (by intro i hi; exact hRun (i + 1) (by omega) (by omega))\n  rw [show m - 2 + 2 = m by omega,\n    show m - 2 + 1 = m - 1 by omega] at hIn hOut\n  have hImages := flat_odd_images q m hm ha hF p\n  have hHighImages := flat_odd_high_exception q m hm ha hF p hHigh\n  rw [hImages.1, hHighImages.2.2.1, hHighImages.2.2.2] at hOut\n  exact ⟨hIn, hOut⟩\n\n/-- Exact imported private names; the numeric component is a Lean Name.num. -/\nlocal macro \"nearFullGrowingAtOne\" : term =>\n  pure <| Lean.mkIdent <|\n    (((((Lean.Name.num `_private.P196.OriginalArithmeticGuard.NearFullEntry 0).str\n      \"P196\").str \"OriginalArithmeticGuard\").str \"NearFullEntry\").str\n      \"growing_eighteen_at_one\")\n\nlocal macro \"nearFullGrowingColumn\" : term =>\n  pure <| Lean.mkIdent <|\n    (((((Lean.Name.num `_private.P196.OriginalArithmeticGuard.NearFullEntry 0).str\n      \"P196\").str \"OriginalArithmeticGuard\").str \"NearFullEntry\").str\n      \"growing_eighteen_column\")\n\n/-- Reuse the accepted original growth equations at even predecessor width. -/\ntheorem growing_odd_nearfull_pairs (q : Nat → Nat) (m : Nat)\n    (hm : 3 ≤ m) (ha : Admissible (2 * m) q)\n    (hG : carry q (2 * m) = 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns q (2 * m) i = 18) :\n    ∀ i, i < m - 1 → q i = 18 := by\n  have hHead :=\n    nearFullGrowingAtOne\n      q (2 * m) ha (by omega) hG (hRun 1 (by omega) (by omega))\n  intro i\n  induction i with\n  | zero =>\n      intro _\n      exact hHead\n  | succ i ih =>\n      intro hi\n      have hPrevious := ih (by omega)\n      have hCarry := carry_bounded q (2 * m) ha.2.2.1 i (by omega)\n      have hLow : carry q (i + 1) = 1 := by\n        change (q i + carry q i) / 10 = 1\n        rw [hPrevious]\n        omega\n      exact\n        nearFullGrowingColumn\n          q (2 * m) (i + 1) ha (by omega) (by omega) hG\n          (by simpa only [Nat.add_sub_cancel] using hPrevious)\n          hLow (hRun (i + 1) (by omega) hi)\n\n/-- A growing last edge into odd near-full18 has an all-Low initial row. -/\ntheorem growing_odd_two_step_low (q : Nat → Nat) (L m : Nat)\n    (ha : Admissible L q) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hGrow : carry (nextColumns q L) (nextWidth q L) = 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    ∀ i, i < L → q i ≤ 9 := by\n  let r := nextColumns q L\n  let R := nextWidth q L\n  have hAd : Admissible R r := NormalizationBridge.admissible_next q L ha\n  change nextWidth r R = 2 * m + 1 at hWidth\n  change carry r R = 1 at hGrow\n  change (∀ i, 1 ≤ i → i < m - 1 → nextColumns r R i = 18) at hRun\n  have hNotFlat : carry r R ≠ 0 := by omega\n  have hR : R = 2 * m := by\n    simp only [nextWidth, if_neg hNotFlat] at hWidth\n    omega\n  have hAd' : Admissible (2 * m) r := by rw [← hR]; exact hAd\n  have hGrow' : carry r (2 * m) = 1 := by rw [← hR]; exact hGrow\n  have hRun' : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns r (2 * m) i = 18 := by\n    intro i h1 h2\n    rw [← hR]\n    exact hRun i h1 h2\n  have hPairs := growing_odd_nearfull_pairs r m hm hAd' hGrow' hRun'\n  have hFlatFirst : carry q L = 0 := by\n    by_cases hf : carry q L = 0\n    · exact hf\n    · have hb := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n      have hg : carry q L = 1 := by omega\n      have hh := growing_head_le_ten q L ha hg\n      have he := hPairs 0 (by omega)\n      change nextColumns q L 0 = 18 at he\n      omega\n  have hL : L = 2 * m := by\n    have hh := hR\n    change nextWidth q L = 2 * m at hh\n    simpa only [nextWidth, if_pos hFlatFirst] using hh\n  have ha' : Admissible (2 * m) q := by rw [← hL]; exact ha\n  have hf' : carry q (2 * m) = 0 := by rw [← hL]; exact hFlatFirst\n  have hr' : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns q (2 * m) i = 18 := by\n    intro i _ hi\n    rw [← hL]\n    exact hPairs i hi\n  have hLow := flat_nearfull_low q m hm ha' hf' hr'\n  exact fun i hi => hLow i (by omega)\n\n/-- Safety rules out the growing odd entry, using the actual preceding edge. -/\ntheorem safe_two_step_odd_nearfull_flat {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    carry (nextColumns q L) (nextWidth q L) = 0 := by\n  have hAd := NormalizationBridge.admissible_next q L ha\n  have hb := carry_bounded (nextColumns q L) (nextWidth q L)\n    hAd.2.2.1 (nextWidth q L) (Nat.le_refl _)\n  by_cases hf : carry (nextColumns q L) (nextWidth q L) = 0\n  · exact hf\n  · have hg : carry (nextColumns q L) (nextWidth q L) = 1 := by omega\n    have hLow := growing_odd_two_step_low q L m ha hm hWidth hg hRun\n    exact False.elim (hs L q ha hAccept (Or.inl hLow))\n\n/-- Exact odd-terminal replacement: a guarded high-center collar on the\nsame accepted middle row. This asserts no universal arrival or escape. -/\ntheorem closed_safe_guarded_two_step_odd_collar {N : Nat}\n    (M : Agent107.FoldedDFA.DFA N) (hc : Closed M) (hs : Safe M)\n    (q : Nat → Nat) (L m : Nat) (ha : Admissible L q)\n    (hAccept : M.accepts (foldPrefix L q))\n    (hGuard : G (foldPrefix L q)) (hm : 3 ≤ m)\n    (hWidth : nextWidth (nextColumns q L) (nextWidth q L) = 2 * m + 1)\n    (hRun : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns (nextColumns q L) (nextWidth q L) i = 18) :\n    let r := nextColumns q L\n    let R := nextWidth q L\n    carry r R = 0 ∧ R = 2 * m + 1 ∧ FlatOddProfile r m ∧\n    10 ≤ r m ∧ r (m - 1) ≤ 8 ∧\n    (r m = 10 ∨ r m = 12 ∨ r m = 14 ∨ r m = 16 ∨ r m = 18) ∧\n    foldPrefix R r =\n      (⟨[r 0] ++ List.replicate (m - 2) 9 ++ [r (m - 1)],\n        some (r m)⟩ : Word) ∧\n    G (⟨[r 0] ++ List.replicate (m - 2) 9 ++ [r (m - 1)],\n        some (r m)⟩ : Word) ∧\n    foldPrefix (nextWidth r R) (nextColumns r R) =\n      (⟨[2 * r 0] ++ List.replicate (m - 2) 18 ++\n        [2 * r (m - 1) + 1], some (2 * (r m - 10))⟩ : Word) := by\n  let r := nextColumns q L\n  let R := nextWidth q L\n  have hAd : Admissible R r := NormalizationBridge.admissible_next q L ha\n  have hAccepted : M.accepts (foldPrefix R r) := hc L q ha hAccept\n  have hGuardR : G (foldPrefix R r) := G_original_closed L q ha hGuard\n  have hFlat : carry r R = 0 :=\n    safe_two_step_odd_nearfull_flat M hs q L m ha hAccept hm hWidth hRun\n  change nextWidth r R = 2 * m + 1 at hWidth\n  change (∀ i, 1 ≤ i → i < m - 1 → nextColumns r R i = 18) at hRun\n  have hR : R = 2 * m + 1 := by\n    simpa only [nextWidth, if_pos hFlat] using hWidth\n  have ha' : Admissible (2 * m + 1) r := by rw [← hR]; exact hAd\n  have hf' : carry r (2 * m + 1) = 0 := by rw [← hR]; exact hFlat\n  have hr' : ∀ i, 1 ≤ i → i < m - 1 →\n      nextColumns r (2 * m + 1) i = 18 := by\n    intro i h1 h2\n    rw [← hR]\n    exact hRun i h1 h2\n  have p := flat_odd_profile r m hm ha' hf' hr'\n  have hHigh : 10 ≤ r m := by\n    by_cases hh : 10 ≤ r m\n    · exact hh\n    · have hCenter : r m ≤ 9 := by omega\n      have hLow := (flat_odd_low_iff_center r m hm ha' p).mpr hCenter\n      have hBad : BadWord R r := Or.inl (fun i hi => hLow i (by omega))\n      exact False.elim (hs R r hAd hAccepted hBad)\n  have hHighImages := flat_odd_high_exception r m hm ha' hf' p hHigh\n  have hCollar := flat_odd_folded_collar r m hm ha' hf' hr' p hHigh\n  have hIn : foldPrefix R r =\n      (⟨[r 0] ++ List.replicate (m - 2) 9 ++ [r (m - 1)],\n        some (r m)⟩ : Word) := by\n    rw [hR]\n    exact hCollar.1\n  have hG : G (⟨[r 0] ++ List.replicate (m - 2) 9 ++ [r (m - 1)],\n      some (r m)⟩ : Word) := by\n    rw [← hIn]\n    exact hGuardR\n  have hOut : foldPrefix (nextWidth r R) (nextColumns r R) =\n      (⟨[2 * r 0] ++ List.replicate (m - 2) 18 ++\n        [2 * r (m - 1) + 1], some (2 * (r m - 10))⟩ : Word) := by\n    rw [hWidth, hR]\n    exact hCollar.2\n  exact ⟨hFlat, hR, p, hHigh, hHighImages.1,\n    hHighImages.2.1, hIn, hG, hOut⟩\n\n#print axioms ofFn_stock_last\n#print axioms foldPrefix_collar\n#print axioms flat_odd_folded_collar\n#print axioms growing_odd_nearfull_pairs\n#print axioms growing_odd_two_step_low\n#print axioms safe_two_step_odd_nearfull_flat\n#print axioms closed_safe_guarded_two_step_odd_collar\n\n#print axioms flat_odd_profile\n#print axioms flat_odd_images\n#print axioms flat_odd_low_iff_center\n#print axioms flat_odd_high_exception\n\n#print axioms flatWitness_ready\n#print axioms flatWitness_guard\n#print axioms flatWitness_first\n#print axioms flatWitness_second\n#print axioms flatWitness_initial_not_low\n#print axioms flatWitness_middle_not_low\n#print axioms flatWitness_terminal_shape\n#print axioms flatWitness_last_carry\n#print axioms growingWitness_ready\n#print axioms growingWitness_guard\n#print axioms growingWitness_first\n#print axioms growingWitness_second\n#print axioms growingWitness_terminal_shape\n#print axioms growingWitness_last_carry\n\nend P196.OriginalArithmeticGuard.OddNearFullEntry\n",
+      "author_api": {
+        "git_blob": "cac26ad9b2d27d603e0ae92ed1b5948bfb3393e3",
+        "bytes": 533199,
+        "sha256": "a1800766ce4d56a5e10147c9bb410416163e93d7eb9e71500f68621a66d91151"
+      },
+      "actual_acceptance": {
+        "module": "P196.OriginalArithmeticGuard.OddNearFullEntry",
+        "source": {
+          "bytes": 20333,
+          "git_blob": "c6f1d6563a0ce751c5fc8b3ccd5a1e4b81ef24af",
+          "sha256": "bb15768d385b0b7523179fe08145b1049784f4286f0a5a141effe0a1f170515d"
+        },
+        "object": {
+          "bytes": 1482904,
+          "git_blob": "8ee44285cfccca7bc5e21e9a4cd366afc7429188",
+          "sha256": "274252fc3608fae55420f10f415d8a01edb57f95af573217a357d11f93f7c9e3"
+        },
+        "receipt": {
+          "git_blob": "e6f44d8aa426617f4cd1d83998167570d39a84f4",
+          "bytes": 5063,
+          "sha256": "5d3298fef1bac264acfe13bc10ecc7cd8ab5b64a503dc0c05549000edb74acb3"
+        },
+        "qualified_receipt": {
+          "git_blob": "c6942ccc6a6f08fb9082df47e53c78a0a1721a75",
+          "bytes": 11417,
+          "sha256": "a4af5f95bf525ae67d7b86ab2410dd16db25fa6962c596a4334a07a93f863aee"
+        },
+        "qualified_receipt_kind": "ORIGINAL_SOURCE_AND_IMPORTED_PUBLIC_TYPES_BOTH_PASS",
+        "source_origin_run": 52955102042,
+        "source_audit_count": 25,
+        "imported_public_type_count": 28,
+        "imported_type_receipt": {
+          "git_blob": "53f04d59efaf46fa998fcbd9611ea6775ba4790a",
+          "bytes": 5152,
+          "sha256": "56a2ced0d929795bca23da652397538f892520f81201347f6379a39d97c2b76f"
+        },
+        "ordered_declarations": [
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.ofFn_stock_last",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.foldPrefix_collar",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_folded_collar",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.growing_odd_nearfull_pairs",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.growing_odd_two_step_low",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.safe_two_step_odd_nearfull_flat",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.closed_safe_guarded_two_step_odd_collar",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_profile",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_images",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_low_iff_center",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_high_exception",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_ready",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_guard",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_first",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_second",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_initial_not_low",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_middle_not_low",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_terminal_shape",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_last_carry",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_ready",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_guard",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_first",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_second",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_terminal_shape",
+          "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_last_carry"
+        ],
+        "object_path": "source_2/OddNearFullEntry.olean"
+      },
+      "source_receipt": {
+        "adoptable_object": true,
+        "candidate_object": {
+          "bytes": 1482904,
+          "git_blob": "8ee44285cfccca7bc5e21e9a4cd366afc7429188",
+          "sha256": "274252fc3608fae55420f10f415d8a01edb57f95af573217a357d11f93f7c9e3"
+        },
+        "dependency_cache_compiler_invocations": 0,
+        "elapsed_seconds": 4.533237433000011,
+        "exit_code": 0,
+        "historical_object_reused": false,
+        "historical_registry_or_ledger_writes": 0,
+        "limits": {
+          "address_space_bytes": 6442450944,
+          "jobs": 1,
+          "timeout_seconds": 1200
+        },
+        "module": "P196.OriginalArithmeticGuard.OddNearFullEntry",
+        "new_guard_source_compiler_invocations": 1,
+        "original_invocations": 1,
+        "printed_axioms": [
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.ofFn_stock_last"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.foldPrefix_collar"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_folded_collar"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growing_odd_nearfull_pairs"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growing_odd_two_step_low"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.safe_two_step_odd_nearfull_flat"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.closed_safe_guarded_two_step_odd_collar"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_profile"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_images"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_low_iff_center"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_high_exception"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_ready"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_guard"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_first"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_second"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_initial_not_low"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_middle_not_low"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_terminal_shape"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_last_carry"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_ready"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_guard"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_first"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_second"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_terminal_shape"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_last_carry"
+          }
+        ],
+        "role": "new_guard_source",
+        "schema": "P196_ORIGINAL_GUARD_ISOLATED_SOURCE_RECEIPT_V1",
+        "source": {
+          "bytes": 20333,
+          "git_blob": "c6f1d6563a0ce751c5fc8b3ccd5a1e4b81ef24af",
+          "sha256": "bb15768d385b0b7523179fe08145b1049784f4286f0a5a141effe0a1f170515d"
+        },
+        "status": "PASS",
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 2716,
+          "sha256": "08aeeb22d5fc3197401b67688fcfb62ec7aa024a85eaa3e973b0e4a4b9288c03"
+        }
+      },
+      "qualified_receipt": {
+        "historical_object_reused": false,
+        "historical_registry_or_ledger_writes": 0,
+        "imported_type_audit": {
+          "accepted_provider_source_invocations": 0,
+          "command": [
+            "/home/runner/work/_temp/native311-runtime-52955102042/lean-4.19.0-linux/bin/lean",
+            "-j",
+            "1",
+            "-o",
+            "/home/runner/work/_temp/p196-original-guard7-52955102042/source_2_public_types/Audit.olean",
+            "P196OriginalGuardAudit/OddNearFullEntry.lean"
+          ],
+          "elapsed_seconds": 0.9188093380000169,
+          "exit_code": 0,
+          "limits": {
+            "address_space_bytes": 6442450944,
+            "jobs": 1,
+            "timeout_seconds": 1200
+          },
+          "original_subject_proof_recompilations": 0,
+          "printed_axioms": [
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.ofFn_stock_last"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.foldPrefix_collar"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_folded_collar"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growing_odd_nearfull_pairs"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growing_odd_two_step_low"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.safe_two_step_odd_nearfull_flat"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.closed_safe_guarded_two_step_odd_collar"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_profile"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_images"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_low_iff_center"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_high_exception"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_ready"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_guard"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_first"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_second"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_initial_not_low"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_middle_not_low"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_terminal_shape"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_last_carry"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_ready"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_guard"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_first"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_second"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_terminal_shape"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_last_carry"
+            }
+          ],
+          "public_type_count": 28,
+          "schema": "P196_ORIGINAL_GUARD_IMPORTED_PUBLIC_TYPE_AUDIT_V1",
+          "separate_official_object_checker": false,
+          "source": {
+            "bytes": 9940,
+            "git_blob": "262a4c5751b9750bf430b6f241d77f86b40c6c4f",
+            "sha256": "3ee961dfe955346ca45456c33848043d58f37c607e7355f33b18966dddff1eac"
+          },
+          "status": "PASS",
+          "stderr": {
+            "bytes": 0,
+            "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 10751,
+            "git_blob": "41219452724a8b67ee460416fa3028566aa45a8f",
+            "sha256": "ddc27dbfc0c70b1b5f6f2d5738aa143d46c3510a6d03341e3eb2926c20fe1e4f"
+          },
+          "structure_field_count": 0
+        },
+        "index": 2,
+        "module": "P196.OriginalArithmeticGuard.OddNearFullEntry",
+        "original": {
+          "adoptable_object": true,
+          "candidate_object": {
+            "bytes": 1482904,
+            "git_blob": "8ee44285cfccca7bc5e21e9a4cd366afc7429188",
+            "sha256": "274252fc3608fae55420f10f415d8a01edb57f95af573217a357d11f93f7c9e3"
+          },
+          "dependency_cache_compiler_invocations": 0,
+          "elapsed_seconds": 4.533237433000011,
+          "exit_code": 0,
+          "historical_object_reused": false,
+          "historical_registry_or_ledger_writes": 0,
+          "limits": {
+            "address_space_bytes": 6442450944,
+            "jobs": 1,
+            "timeout_seconds": 1200
+          },
+          "module": "P196.OriginalArithmeticGuard.OddNearFullEntry",
+          "new_guard_source_compiler_invocations": 1,
+          "original_invocations": 1,
+          "printed_axioms": [
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.ofFn_stock_last"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.foldPrefix_collar"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_folded_collar"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growing_odd_nearfull_pairs"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growing_odd_two_step_low"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.safe_two_step_odd_nearfull_flat"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.closed_safe_guarded_two_step_odd_collar"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_profile"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_images"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_low_iff_center"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_high_exception"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_ready"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_guard"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_first"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_second"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_initial_not_low"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_middle_not_low"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_terminal_shape"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_last_carry"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_ready"
+            },
+            {
+              "axioms": [
+                "propext",
+                "Quot.sound"
+              ],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_guard"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_first"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_second"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_terminal_shape"
+            },
+            {
+              "axioms": [],
+              "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_last_carry"
+            }
+          ],
+          "role": "new_guard_source",
+          "schema": "P196_ORIGINAL_GUARD_ISOLATED_SOURCE_RECEIPT_V1",
+          "source": {
+            "bytes": 20333,
+            "git_blob": "c6f1d6563a0ce751c5fc8b3ccd5a1e4b81ef24af",
+            "sha256": "bb15768d385b0b7523179fe08145b1049784f4286f0a5a141effe0a1f170515d"
+          },
+          "status": "PASS",
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 2716,
+            "sha256": "08aeeb22d5fc3197401b67688fcfb62ec7aa024a85eaa3e973b0e4a4b9288c03"
+          }
+        },
+        "role": "new_guard_source",
+        "source": {
+          "bytes": 20333,
+          "git_blob": "c6f1d6563a0ce751c5fc8b3ccd5a1e4b81ef24af",
+          "sha256": "bb15768d385b0b7523179fe08145b1049784f4286f0a5a141effe0a1f170515d"
+        },
+        "status": "PASS",
+        "usable_fresh_object": true
+      },
+      "type_receipt": {
+        "accepted_provider_source_invocations": 0,
+        "command": [
+          "/home/runner/work/_temp/native311-runtime-52955102042/lean-4.19.0-linux/bin/lean",
+          "-j",
+          "1",
+          "-o",
+          "/home/runner/work/_temp/p196-original-guard7-52955102042/source_2_public_types/Audit.olean",
+          "P196OriginalGuardAudit/OddNearFullEntry.lean"
+        ],
+        "elapsed_seconds": 0.9188093380000169,
+        "exit_code": 0,
+        "limits": {
+          "address_space_bytes": 6442450944,
+          "jobs": 1,
+          "timeout_seconds": 1200
+        },
+        "original_subject_proof_recompilations": 0,
+        "printed_axioms": [
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.ofFn_stock_last"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.foldPrefix_collar"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_folded_collar"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growing_odd_nearfull_pairs"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growing_odd_two_step_low"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.safe_two_step_odd_nearfull_flat"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.closed_safe_guarded_two_step_odd_collar"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_profile"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_images"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_low_iff_center"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flat_odd_high_exception"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_ready"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_guard"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_first"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_second"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_initial_not_low"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_middle_not_low"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_terminal_shape"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.flatWitness_last_carry"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_ready"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Quot.sound"
+            ],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_guard"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_first"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_second"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_terminal_shape"
+          },
+          {
+            "axioms": [],
+            "declaration": "P196.OriginalArithmeticGuard.OddNearFullEntry.growingWitness_last_carry"
+          }
+        ],
+        "public_type_count": 28,
+        "schema": "P196_ORIGINAL_GUARD_IMPORTED_PUBLIC_TYPE_AUDIT_V1",
+        "separate_official_object_checker": false,
+        "source": {
+          "bytes": 9940,
+          "git_blob": "262a4c5751b9750bf430b6f241d77f86b40c6c4f",
+          "sha256": "3ee961dfe955346ca45456c33848043d58f37c607e7355f33b18966dddff1eac"
+        },
+        "status": "PASS",
+        "stderr": {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 10751,
+          "git_blob": "41219452724a8b67ee460416fa3028566aa45a8f",
+          "sha256": "ddc27dbfc0c70b1b5f6f2d5738aa143d46c3510a6d03341e3eb2926c20fe1e4f"
+        },
+        "structure_field_count": 0
+      }
+    },
+    "collared": {
+      "module": "P196.OriginalArithmeticGuard.CollaredNine",
+      "source": {
+        "bytes": 4240,
+        "git_blob": "36f61d1a2cf5865447eaab58699150c04258295b",
+        "sha256": "26ce3937e1f974127af63c3da0eb36839d681bc4dade955ce65bc63e6a3ed557"
+      },
+      "object": {
+        "bytes": 1842424,
+        "git_blob": "a1c36e96f37e8ffcf75f0912ae61dd7be75285dc",
+        "sha256": "29f1e804f2c54dea3c327398590c2bb15f4ad83be65e95ab2e459396d3e11cdb"
+      },
+      "status": "PASS_COPIED_NO_REENTRY",
+      "qualified_receipt": {
+        "git_blob": "bfba4df2b4ae8235913aec42afcad23ebb7cc2da",
+        "bytes": 4981,
+        "sha256": "c6751bfa79f4d92b34b23199c78d7cbfe08d070dae82277c3ed5ce77fa06e1fe"
+      }
+    },
+    "guard7_acceptance": {
+      "git_blob": "208dfef6cc51799425a3383ce6ba35b528c6441e",
+      "bytes": 10950,
+      "sha256": "1360dc0012b4886042f487a69154e51d592b327c518176513d232f6e9431392e"
+    },
+    "prior_dependency_bindings": {
+      "git_blob": "90c4c40cefd55d35234d2e1e923a45afc4c2e9bd",
+      "bytes": 19557,
+      "sha256": "d885b6bc8b9c182777422d9b6fe01630b8ad782ed4d1d2de4ab04c614f73c7b8"
+    }
+  },
+  "historical": {
+    "api": {
+      "git_blob": "6b3a96d50d229a111d087b82542dd6ae17f9254e",
+      "bytes": 108568,
+      "sha256": "66f0090bd576f1ed31dbbaf39f550d50c4ceb98dc3d227a24202781e8831063b"
+    },
+    "source_peer": {
+      "git_blob": "8707b2cd90e084ed27aeaa9ed29ba848b02e3d7c",
+      "bytes": 2534,
+      "sha256": "2b48b90e4497c5dae54c2872776ff0d2323ffff3f447ab917aa291e85e21a62d"
+    },
+    "executed_selection": {
+      "git_blob": "fe5115928708ba7e384ae76c00529c19eeb76d34",
+      "bytes": 77155,
+      "sha256": "b580a7641d4aec87df450ad0936528f450949e72a5ad46657a147fc42f08d16f"
+    },
+    "executed_manifest": {
+      "git_blob": "7eb443748c83451c2631e9eeb6a3d47787d52e0b",
+      "bytes": 161207,
+      "sha256": "84a5155f2da27b1f8d3ca54c4136a095b8b22b69b47ec176e633a4ba740b3f72"
+    },
+    "qualification": "Historical pending labels and consumed898bd source are preserved, not promoted. Current Entry c6f is bound to actual Guard7 PASS evidence; current Branches8bba has no compile result."
+  },
+  "scope": {
+    "public_premises": "Exact original Closed/Safe/Admissible/acceptance/G/two-step width-and-run premises remain literal.",
+    "same_middle_row": true,
+    "new_premises": false,
+    "new_arithmetic_exclusions": false,
+    "no_global_arrival_claim": true
+  },
+  "author_review": {
+    "comparisons": 84,
+    "topics": 7,
+    "findings": 0,
+    "analysis": "The exact retained FlatOddProfile.head_pos proof has type0<nextColumns q L0. With local r:=nextColumns q L, the requested Nat bound1≤r0 is definitionally equal. The proof term replaces only the failing omega block.",
+    "source_invocations": 0,
+    "provider_invocations": 0,
+    "type_driver_invocations": 0
+  },
+  "independent_peer": "PENDING_ROOT_REVIEW"
+}
