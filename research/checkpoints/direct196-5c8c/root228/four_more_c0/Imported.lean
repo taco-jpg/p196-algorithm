@@ -1,0 +1,11 @@
+import P196.Direct196Overflow.BFourCZeroEighthCaps
+#check Direct196Overflow.BFourCZeroEighthCaps.familyHead
+#check Direct196Overflow.BFourCZeroEighthCaps.recordedBlocks
+#check Direct196Overflow.BFourCZeroEighthCaps.cached_tree_coverage
+#check Direct196Overflow.BFourCZeroEighthCaps.recorded_case
+#check Direct196Overflow.BFourCZeroEighthCaps.actual_czero_four_heads_impossible
+#print axioms Direct196Overflow.BFourCZeroEighthCaps.familyHead
+#print axioms Direct196Overflow.BFourCZeroEighthCaps.recordedBlocks
+#print axioms Direct196Overflow.BFourCZeroEighthCaps.cached_tree_coverage
+#print axioms Direct196Overflow.BFourCZeroEighthCaps.recorded_case
+#print axioms Direct196Overflow.BFourCZeroEighthCaps.actual_czero_four_heads_impossible
