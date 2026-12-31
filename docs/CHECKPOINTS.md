@@ -4,6 +4,32 @@ The maintained starting point is [OPEN_PROBLEMS.md](../OPEN_PROBLEMS.md), suppor
 
 The [checkpoint inventory](audit/checkpoint_inventory.tsv) enumerates checkpoint-named files, dated/status snapshots and final reports across the current tree. It records source labels without turning them into freshly verified outcomes. The [reference audit](REFERENCE_AUDIT.md) separately distinguishes working paths, archive members, historical Git references and unavailable original evidence.
 
+## Recent verified source packets (2026-12-31)
+
+These published packets have their own scope, source manifest and verification receipts. They are a recent entry point, not a census of all research chats or a claim that the original conjecture is solved. Retained negative results and conditional theorems are useful evidence.
+
+### Direct literal-196 proof
+
+| Packet | Result and remaining gap |
+| --- | --- |
+| [Uniform leading-nine recurrence, 214 clocks](../research/checkpoints/uniform-marker-recurrence-214/README.md) | Every sufficiently wide admissible row reaches an exterior nine within 214 clocks; no global safe-return invariant. |
+| [Mature unsafe-row descent](../research/checkpoints/mature-bad-three-clock-descent/README.md) | Conditional strict-low descent within three clocks; global minimum and unbounded branch remain open. |
+| [Bounded-low chronology and pulse](../research/checkpoints/bounded-low-chronology-and-pulse/README.md) | Conditional reserve/chronology accounting and normalized pulse return; recurrent cases remain open. |
+| [Literal three-low recurrence](../research/checkpoints/literal-three-low-recurrence/README.md) | Every mature 513-row window contains three strict-low first-five coefficients; the full safety proof is not established. |
+| [Exact growth quotient return checker](../research/checkpoints/growth-quotient-return-checker/README.md) | Exact checker and actual age-20 entry; no passing closure certificate. |
+| [Mature high chronology and inverse body grammar](../research/checkpoints/mature-high-chronology/README.md) | Independently replayed all-width high-only branch exclusions and inverse-flat ancestry; full non-high-only body ancestry remains open. |
+
+### Original finite-DFA obstruction
+
+| Packet | Result and remaining gap |
+| --- | --- |
+| [Alternating-high stock splice](../research/checkpoints/alternating-high-stock-splice/README.md) | Exact alternating sum-27 bound and conditional stock reductions; no unsafe accepted splice yet. |
+| [Recurrent mixed blocks and charged loss](../research/checkpoints/recurrent-mixed-loss/README.md) | Actual mixed recurrence and 24-clock charge-loss theorem; productive accessible phase remains open. |
+| [Cross-age accepted graph](../research/checkpoints/cross-age-contact/README.md) | Compatible genuine cuts can be recombined across ages; actual forbidden-word connectivity is unresolved. |
+| [Charged zero-pair contacts and actual renewal](../research/checkpoints/charged-zero-pair/README.md) | True cofinal charged pair, zero-band connectivity, distinct zero birth and contact renewal; phase access and productive graph connection remain unresolved. |
+
+**Decision status:** none of these packets proves literal 196 is Lychrel, proves the original all-N DFA impossibility theorem, or supplies a passing original DFA certificate. Follow the linked manifest and replay receipt for the exact scope of each result.
+
 ## Find checkpoints by mathematical question
 
 Start with the research question rather than the number in a directory name. The links below are **retained evidence folders** in `research/checkpoints/`, not independent claims of a current passing build. A folder can contain successful original receipts, partial computations, failed attempts, source-only drafts, and later reconciliation notes. The prefix patterns in the middle column are search keys for the historical directory names, not extra proof hypotheses or a classification of their verification status.
