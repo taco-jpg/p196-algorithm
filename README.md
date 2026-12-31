@@ -1,9 +1,11 @@
-# Current remaining-ledger batch fixtures
+# Isolated preservation suffix boundary tests
 
-This temporary read-only CI candidate executes only the43 current BatchTests methods from exact SOURCE eac4afa8246a685f837cf485a640a3637ab83b5d. The fixture map is 185a7b85080447b9764c6898c9d7b997225d9609; it selects repaired producer 5bd1ac614c6b7361f1a03fd10d762a75b58142a7 with genuine Root SOURCE 64cd67afae4203111101f9d631dc7f0304322df0 and INPUT 922b10a68575f92b652ab1f35c5693ce42118485.
+This control branch selects exactly the 32 new `SuffixTests` in `isolated/suffix32/test_fixed_suffix.py`. The fixture runner authenticates all 11 selected source files before and after execution, derives the exact test-method domain from the selected source, and preserves complete actual outcomes and logs.
 
-All54 complete fixture bodies are authenticated before and after execution. The validated runner keeps its exact batch result guard,900-second child wall/CPU bound,4GiB address-space bound,16MiB log cap, scrubbed child environment and complete failure/success evidence. Its only child entrypoint is python3 -B batch/test_batch_ledger.py --result ... .
+The selected helper extends the existing preservation batch with the accepted 840-file addition and the separate 240-to-248 documentation metadata transition. The tests use synthetic records only. Production input, production DATA, current ownership and execution grants remain unbound; a synthetic pass cannot satisfy a production same-job gate.
 
-The original e52243-case success, overall failed169-case diagnostic and repaired producer94-case success remain explicit manifest history. Unselected predecessor fixture and recovery files remain in Git unchanged. They are not invoked by this workflow. No original Actions endpoint is selected.
+All historical 94-case and 43-case sources and original-artifact recovery readers remain preserved at their existing paths. They are not invoked by this selection. The original 43-case archive and its recovery have already been acquired; this workflow makes no original artifact or job-log request.
 
-Synthetic fixture success does not admit real current1281 production DATA, execute the production batch, establish native Lean results, issue production authority or publish a ref. Those outcomes remain pending and separately reviewed.
+The workflow has read-only repository permissions, checks out its exact immutable commit, authenticates the runner and fixture manifest before executing Python, retains the existing 900-second child bound and 4 GiB address-space bound, and uploads complete success or failure evidence. It performs no Lean invocation, mathematical research, repository publication, or main update.
+
+The original P196 conjecture remains unresolved. No production or native acceptance follows from this diagnostic.
