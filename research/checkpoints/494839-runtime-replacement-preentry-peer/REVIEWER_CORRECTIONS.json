@@ -1,0 +1,123 @@
+{
+  "schema": "P196_REPLACEMENT_PREENTRY_REVIEWER_CORRECTIONS_V1",
+  "status": "REVIEWER_ONLY_PREDICATES_CORRECTED",
+  "initial_checker": "function checkReplacementPreentry(I,H){\n const C=[],ok=(name,p)=>C.push({name,pass:!!p}),eq=(n,a,b)=>ok(n,H.equal(a,b)),pin=p=>({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256});\n const A=I.api,O=I.oldApi,V=I.inverse,S=I.source,D=I.driver;\n eq(\"Whole original source\",V.before,O.subject.source_text);eq(\"Whole fresh source\",V.after,S);eq(\"Fresh API source\",A.subject.source_text,S);\n eq(\"Original source identity\",H.textPin(V.before),V.original_source);eq(\"Fresh source identity\",H.textPin(S),V.current_source);\n ok(\"Exactly four explicit branch selections\",V.edits.length===4&&V.edits.filter(e=>e.after.includes(\"rcases h9 with rfl\")).length===2&&V.edits.filter(e=>e.after.includes(\"rcases h18 with rfl\")).length===2&&V.edits.every(e=>e.before.includes(\"subst digit\")));\n let f=V.before;V.edits.forEach((e,i)=>{ok(\"Forward span\"+i,f.slice(e.at_utf16,e.at_utf16+e.before.length)===e.before);f=f.slice(0,e.at_utf16)+e.after+f.slice(e.at_utf16+e.before.length);});ok(\"Whole forward\",f===S);\n let b=S;V.edits.slice().reverse().forEach((e,i)=>{ok(\"Reverse span\"+(3-i),b.slice(e.at_utf16,e.at_utf16+e.after.length)===e.after);b=b.slice(0,e.at_utf16)+e.before+b.slice(e.at_utf16+e.after.length);});ok(\"Whole reverse\",b===V.before);\n ok(\"Twenty declarations retained\",A.declarations.length===20&&O.declarations.length===20);\n let changed=0;\n for(let i=0;i<20;i++){\n  const o=O.declarations[i],n=A.declarations[i];let body=o.full_declaration,sites=0;\n  for(const e of V.edits)if(body.includes(e.before)){body=body.replace(e.before,e.after);sites++;}\n  eq(\"Name/kind/privacy \"+n.name,[n.name,n.kind,n.visibility],[o.name,o.kind,o.visibility]);\n  eq(\"Whole header \"+n.name,n.full_header,o.full_header);eq(\"Whole type \"+n.name,n.full_type,o.full_type);\n  eq(\"Exact transported body \"+n.name,n.full_declaration,body);eq(\"Current whole source extent \"+n.name,S.slice(n.source_start_utf16,n.source_end_utf16),body);\n  eq(\"Current header hash \"+n.name,H.textPin(n.full_header),n.header_identity);eq(\"Current body hash \"+n.name,H.textPin(body),n.declaration_identity);\n  ok(\"Header is complete source prefix \"+n.name,body.startsWith(n.full_header));\n  if(sites)changed++;\n }\n ok(\"Only two bodies changed\",changed===2);\n const pub=A.declarations.filter(d=>d.visibility===\"public\");\n ok(\"Fifteen complete public types\",pub.length===15&&A.public_types.length===15);\n pub.forEach((d,i)=>eq(\"Public row \"+d.name,d,A.public_types[i]));\n const lines=(s,re)=>s.match(re)||[];\n for(const [name,re] of [[\"imports\",/^import .+$/gm],[\"options\",/^set_option .+$/gm],[\"audits\",/^#print axioms .+$/gm]])eq(\"Literal \"+name,lines(S,re),lines(V.before,re));\n eq(\"Thirteen ordered audit names\",lines(S,/^#print axioms .+$/gm).map(x=>A.subject.module+\".\"+x.slice(14)),A.ordered_audits);\n ok(\"Exactly13 ordered audits\",A.ordered_audits.length===13);\n eq(\"Driver remains literal\",D,O.driver.source_text);eq(\"Driver current literal\",D,A.driver.source_text);eq(\"Driver exact pin\",H.textPin(D),V.driver);\n const examples=[...D.matchAll(/^example ([\\s\\S]*?) := by/gm)],norm=s=>s.replace(/\\s+/g,\" \").trim();\n ok(\"Fifteen complete driver examples\",examples.length===15);\n pub.forEach((d,i)=>ok(\"Complete imported type \"+d.name,norm(\"example \"+examples[i][1])===norm(d.full_header.replace(/^(theorem|def)\\s+\\S+/,\"example\"))));\n eq(\"Driver ordered audit names\",lines(D,/^#print axioms .+$/gm).map(x=>x.slice(14)),A.ordered_audits);\n const letRow=A.declarations.find(d=>d.name===\"actual_deletion_closed\");\n ok(\"Complete let-result header retained\",letRow.full_header.includes(\"let w : Agent107.FoldedTransducer.Word :=\")&&letRow.full_header.includes(\"let v : Agent107.FoldedTransducer.Word :=\")&&letRow.full_header.endsWith(\"Ready w ∧ M.accepts w ∧ stepWord w = v ∧ M.accepts v\"));\n ok(\"No subst digit remains\",!S.includes(\"subst digit\"));\n ok(\"Branch equalities declared explicitly\",(S.match(/by_cases h9 : digit = 9/g)||[]).length===2&&(S.match(/by_cases h18 : digit = 18/g)||[]).length===2);\n ok(\"No placeholders/new evaluation\",!/(?:^|\\s)(sorry|admit|axiom|native_decide)(?:\\s|$)|#eval/.test(S));\n eq(\"Original explicit uninvoked\",I.uninvoked,A.historical_uninvoked.record);eq(\"Original uninvoked source\",I.uninvoked.source,V.original_source);\n eq(\"Original batch uninvoked\",I.uninvoked,I.batch.uninvoked.find(x=>x.module===A.subject.module));\n ok(\"Never a measured Replacement source failure\",I.uninvoked.compiler_invocations===0&&I.uninvoked.status===\"EXPLICIT_UNINVOKED\"&&!I.batch.results.some(x=>x.module===A.subject.module)&&V.historical_native_state===\"EXPLICIT_UNINVOKED_GUARD19_NOT_A_NATIVE_SOURCE_FAILURE\");\n eq(\"Current AllLabel exact\",I.authority.all_label_source,I.allLabel.subject.source);eq(\"Current Scalar actual authority\",I.authority.scalar_record,I.adoption.accepted.find(x=>x.module.endsWith(\".OriginalScalarInterior\")));\n ok(\"AllLabel and own remain uncompiled\",I.authority.all_label_native_status===\"FRESH_SOURCE_ONLY_UNCOMPILED\"&&I.authority.current_replacement_status===\"FRESH_PREENTRY_SOURCE_ONLY_UNCOMPILED\");\n const nodes=new Map(I.closure.nodes.map(n=>[n.module,n])),prior=new Map(I.allLabelClosure.nodes.map(n=>[n.module,n]));\n ok(\"Complete22 module closure\",nodes.size===22&&I.closure.missing.length===0&&I.closure.counts.actual_qualified===20&&I.closure.counts.pending_all_label===1&&I.closure.counts.own_uncompiled===1);\n for(const n of nodes.values()){\n  eq(\"Whole source hash \"+n.module,H.textPin(n.source_text),pin(n.source));\n  eq(\"Literal imports \"+n.module,lines(n.source_text,/^import .+$/gm).map(x=>x.slice(7)),n.imports);\n  ok(\"Topological imports \"+n.module,n.imports.every(m=>m===\"Std\"||(nodes.has(m)&&I.closure.order.indexOf(m)<I.closure.order.indexOf(n.module))));\n  if(n.module===A.subject.module)eq(\"Own closure source\",n.source,A.subject.source);\n  else {const p=prior.get(n.module);eq(\"Retained parent source \"+n.module,n.source,p.source);eq(\"Retained parent object \"+n.module,n.object,p.object);}\n }\n ok(\"Forty-seven full contracts\",I.contracts.contracts.length===47);\n for(const c of I.contracts.contracts){\n  const n=nodes.get(c.module);eq(\"Contract source \"+c.qualified_name,c.source,n.source);eq(\"Contract object \"+c.qualified_name,c.provider_object,n.object);\n  eq(\"Contract whole extent \"+c.qualified_name,n.source_text.slice(c.source_start_utf16,c.source_end_utf16),c.full_declaration);\n  eq(\"Contract header hash \"+c.qualified_name,H.textPin(c.full_header),c.header_identity);eq(\"Contract body hash \"+c.qualified_name,H.textPin(c.full_declaration),c.declaration_identity);\n }\n const Q=I.boundedQualification;\n eq(\"Bounded original source preserved\",Q.preserved_bounded_source,I.boundedApi.subject.source);eq(\"Bounded original driver preserved\",Q.preserved_bounded_driver,I.boundedApi.driver.source);\n ok(\"Nine current owner rows\",Q.contract_patches.length===9&&Q.unchanged_contract_indices.length===24);\n for(const p of Q.contract_patches){\n  const old=I.boundedContracts.contracts[p.path[1]],d=(p.effective.module===A.subject.module?A.declarations:I.allLabel.subject.declarations).find(x=>x.name===p.effective.name);\n  eq(\"Owner original retained \"+p.name,p.original,old);eq(\"Owner public signature unchanged \"+p.name,p.effective.full_header,old.full_header);\n  eq(\"Owner complete new body \"+p.name,p.effective.full_declaration,d.full_declaration);eq(\"Owner full type \"+p.name,p.effective.full_type,d.full_type);\n  ok(\"Owner forward/reverse \"+p.name,p.forward_exact&&p.reverse_exact);\n }\n ok(\"Bounded counts20actual2pending1own\",Q.counts.whole_modules===23&&Q.counts.actual_providers===20&&Q.counts.pending_parents===2&&Q.counts.own_uncompiled===1);\n if(I.entries)for(const e of I.entries)eq(\"Complete author delivery \"+e.path,H.textPin(I.delivery[e.git_blob]),pin(e));\n return{schema:\"P196_REPLACEMENT_PREENTRY_DISTINCT_CHECKS_V1\",comparisons:C.length,checks:C,findings:C.filter(x=>!x.pass),source_driver_provider_execution:false};\n}",
+  "initial_result": "TypeError: driver examples use complete constant-reference type ascriptions, not := by",
+  "second_checker": "function checkReplacementPreentry(I,H){\n const C=[],ok=(name,p)=>C.push({name,pass:!!p}),eq=(n,a,b)=>ok(n,H.equal(a,b)),pin=p=>({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256});\n const A=I.api,O=I.oldApi,V=I.inverse,S=I.source,D=I.driver;\n eq(\"Whole original source\",V.before,O.subject.source_text);eq(\"Whole fresh source\",V.after,S);eq(\"Fresh API source\",A.subject.source_text,S);\n eq(\"Original source identity\",H.textPin(V.before),V.original_source);eq(\"Fresh source identity\",H.textPin(S),V.current_source);\n ok(\"Exactly four explicit branch selections\",V.edits.length===4&&V.edits.filter(e=>e.after.includes(\"rcases h9 with rfl\")).length===2&&V.edits.filter(e=>e.after.includes(\"rcases h18 with rfl\")).length===2&&V.edits.every(e=>e.before.includes(\"subst digit\")));\n let f=V.before;V.edits.forEach((e,i)=>{ok(\"Forward span\"+i,f.slice(e.at_utf16,e.at_utf16+e.before.length)===e.before);f=f.slice(0,e.at_utf16)+e.after+f.slice(e.at_utf16+e.before.length);});ok(\"Whole forward\",f===S);\n let b=S;V.edits.slice().reverse().forEach((e,i)=>{ok(\"Reverse span\"+(3-i),b.slice(e.at_utf16,e.at_utf16+e.after.length)===e.after);b=b.slice(0,e.at_utf16)+e.before+b.slice(e.at_utf16+e.after.length);});ok(\"Whole reverse\",b===V.before);\n ok(\"Twenty declarations retained\",A.declarations.length===20&&O.declarations.length===20);\n let changed=0;\n for(let i=0;i<20;i++){\n  const o=O.declarations[i],n=A.declarations[i];let body=o.full_declaration,sites=0;\n  for(const e of V.edits)if(body.includes(e.before)){body=body.replace(e.before,e.after);sites++;}\n  eq(\"Name/kind/privacy \"+n.name,[n.name,n.kind,n.visibility],[o.name,o.kind,o.visibility]);\n  eq(\"Whole header \"+n.name,n.full_header,o.full_header);eq(\"Whole type \"+n.name,n.full_type,o.full_type);\n  eq(\"Exact transported body \"+n.name,n.full_declaration,body);eq(\"Current whole source extent \"+n.name,S.slice(n.source_start_utf16,n.source_end_utf16),body);\n  eq(\"Current header hash \"+n.name,H.textPin(n.full_header),n.header_identity);eq(\"Current body hash \"+n.name,H.textPin(body),n.declaration_identity);\n  ok(\"Header is complete source prefix \"+n.name,body.startsWith(n.full_header));\n  if(sites)changed++;\n }\n ok(\"Only two bodies changed\",changed===2);\n const pub=A.declarations.filter(d=>d.visibility===\"public\");\n ok(\"Fifteen complete public types\",pub.length===15&&A.public_types.length===15);\n pub.forEach((d,i)=>eq(\"Public row \"+d.name,d,A.public_types[i]));\n const lines=(s,re)=>s.match(re)||[];\n for(const [name,re] of [[\"imports\",/^import .+$/gm],[\"options\",/^set_option .+$/gm],[\"audits\",/^#print axioms .+$/gm]])eq(\"Literal \"+name,lines(S,re),lines(V.before,re));\n eq(\"Thirteen ordered audit names\",lines(S,/^#print axioms .+$/gm).map(x=>A.subject.module+\".\"+x.slice(14)),A.ordered_audits);\n ok(\"Exactly13 ordered audits\",A.ordered_audits.length===13);\n eq(\"Driver remains literal\",D,O.driver.source_text);eq(\"Driver current literal\",D,A.driver.source_text);eq(\"Driver exact pin\",H.textPin(D),V.driver);\n const examples=[...D.matchAll(/^example : ([\\s\\S]*?) :=\\n  @([^\\n]+)$/gm)],norm=s=>s.replace(/\\s+/g,\" \").trim();\n ok(\"Fifteen complete driver examples\",examples.length===15);\n pub.forEach((d,i)=>{ok(\"Complete imported type \"+d.name,!!examples[i]&&norm(examples[i][1])===norm(d.full_type));ok(\"Exact imported declaration \"+d.name,!!examples[i]&&examples[i][2]===A.subject.module+\".\"+d.name);});\n eq(\"Driver ordered audit names\",lines(D,/^#print axioms .+$/gm).map(x=>x.slice(14)),A.ordered_audits);\n const letRow=A.declarations.find(d=>d.name===\"actual_deletion_closed\");\n ok(\"Complete let-result header retained\",letRow.full_header.includes(\"let w : Agent107.FoldedTransducer.Word :=\")&&letRow.full_header.includes(\"let v : Agent107.FoldedTransducer.Word :=\")&&letRow.full_header.endsWith(\"Ready w ∧ M.accepts w ∧ stepWord w = v ∧ M.accepts v\"));\n ok(\"No subst digit remains\",!S.includes(\"subst digit\"));\n ok(\"Branch equalities declared explicitly\",(S.match(/by_cases h9 : digit = 9/g)||[]).length===2&&(S.match(/by_cases h18 : digit = 18/g)||[]).length===2);\n ok(\"No placeholders/new evaluation\",!/(?:^|\\s)(sorry|admit|axiom|native_decide)(?:\\s|$)|#eval/.test(S));\n eq(\"Original explicit uninvoked\",I.uninvoked,A.historical_uninvoked.record);eq(\"Original uninvoked source\",I.uninvoked.source,V.original_source);\n eq(\"Original batch uninvoked\",I.uninvoked,I.batch.uninvoked.find(x=>x.module===A.subject.module));\n ok(\"Never a measured Replacement source failure\",I.uninvoked.compiler_invocations===0&&I.uninvoked.status===\"EXPLICIT_UNINVOKED\"&&!I.batch.results.some(x=>x.module===A.subject.module)&&V.historical_native_state===\"EXPLICIT_UNINVOKED_GUARD19_NOT_A_NATIVE_SOURCE_FAILURE\");\n eq(\"Current AllLabel exact\",I.authority.all_label_source,I.allLabel.subject.source);eq(\"Current Scalar actual authority\",I.authority.scalar_record,I.adoption.accepted.find(x=>x.module.endsWith(\".OriginalScalarInterior\")));\n ok(\"AllLabel and own remain uncompiled\",I.authority.all_label_native_status===\"FRESH_SOURCE_ONLY_UNCOMPILED\"&&I.authority.current_replacement_status===\"FRESH_PREENTRY_SOURCE_ONLY_UNCOMPILED\");\n const nodes=new Map(I.closure.nodes.map(n=>[n.module,n])),prior=new Map(I.allLabelClosure.nodes.map(n=>[n.module,n]));\n ok(\"Complete22 module closure\",nodes.size===22&&I.closure.missing.length===0&&I.closure.counts.actual_qualified===20&&I.closure.counts.pending_all_label===1&&I.closure.counts.own_uncompiled===1);\n for(const n of nodes.values()){\n  eq(\"Whole source hash \"+n.module,H.textPin(n.source_text),pin(n.source));\n  eq(\"Literal imports \"+n.module,lines(n.source_text,/^import .+$/gm).map(x=>x.slice(7)),n.imports);\n  ok(\"Topological imports \"+n.module,n.imports.every(m=>m===\"Std\"||(nodes.has(m)&&I.closure.order.indexOf(m)<I.closure.order.indexOf(n.module))));\n  if(n.module===A.subject.module)eq(\"Own closure source\",n.source,A.subject.source);\n  else {const p=prior.get(n.module);eq(\"Retained parent source \"+n.module,n.source,p.source);eq(\"Retained parent object \"+n.module,n.object,p.object);}\n }\n ok(\"Forty-seven full contracts\",I.contracts.contracts.length===47);\n for(const c of I.contracts.contracts){\n  const n=nodes.get(c.module);eq(\"Contract source \"+c.qualified_name,c.source,n.source);eq(\"Contract object \"+c.qualified_name,c.provider_object,n.object);\n  eq(\"Contract whole extent \"+c.qualified_name,n.source_text.slice(c.source_start_utf16,c.source_end_utf16),c.full_declaration);\n  eq(\"Contract header hash \"+c.qualified_name,H.textPin(c.full_header),c.header_identity);eq(\"Contract body hash \"+c.qualified_name,H.textPin(c.full_declaration),c.declaration_identity);\n }\n const Q=I.boundedQualification;\n eq(\"Bounded original source preserved\",Q.preserved_bounded_source,I.boundedApi.subject.source);eq(\"Bounded original driver preserved\",Q.preserved_bounded_driver,I.boundedApi.driver.source);\n ok(\"Nine current owner rows\",Q.contract_patches.length===9&&Q.unchanged_contract_indices.length===24);\n for(const p of Q.contract_patches){\n  const old=I.boundedContracts.contracts[p.path[1]],d=(p.effective.module===A.subject.module?A.declarations:I.allLabel.subject.declarations).find(x=>x.name===p.effective.name);\n  eq(\"Owner original retained \"+p.name,p.original,old);eq(\"Owner public signature unchanged \"+p.name,p.effective.full_header,old.full_header);\n  eq(\"Owner complete new body \"+p.name,p.effective.full_declaration,d.full_declaration);eq(\"Owner full type \"+p.name,p.effective.full_type,d.full_type);\n  ok(\"Owner forward/reverse \"+p.name,p.forward_exact&&p.reverse_exact);\n }\n ok(\"Bounded counts20actual2pending1own\",Q.counts.whole_modules===23&&Q.counts.actual_providers===20&&Q.counts.pending_parents===2&&Q.counts.own_uncompiled===1);\n if(I.entries)for(const e of I.entries)eq(\"Complete author delivery \"+e.path,H.textPin(I.delivery[e.git_blob]),pin(e));\n return{schema:\"P196_REPLACEMENT_PREENTRY_DISTINCT_CHECKS_V1\",comparisons:C.length,checks:C,findings:C.filter(x=>!x.pass),source_driver_provider_execution:false};\n}",
+  "second_result": {
+    "comparisons": 640,
+    "findings": [
+      {
+        "name": "Public row replacementInput",
+        "pass": false
+      },
+      {
+        "name": "Public row replacementOutput",
+        "pass": false
+      },
+      {
+        "name": "Public row replacementInput_zero",
+        "pass": false
+      },
+      {
+        "name": "Public row replacementOutput_zero",
+        "pass": false
+      },
+      {
+        "name": "Public row replacementInput_one",
+        "pass": false
+      },
+      {
+        "name": "Public row replacementInput_accepted",
+        "pass": false
+      },
+      {
+        "name": "Public row actual_replacement_semantics",
+        "pass": false
+      },
+      {
+        "name": "Public row actual_replacement_closed",
+        "pass": false
+      },
+      {
+        "name": "Public row replacement_pair_count",
+        "pass": false
+      },
+      {
+        "name": "Public row deletion_strictly_shorter",
+        "pass": false
+      },
+      {
+        "name": "Public row actual_deletion_closed",
+        "pass": false
+      },
+      {
+        "name": "Public row actual_nine_interval_state",
+        "pass": false
+      },
+      {
+        "name": "Public row actual_constant_interval_state",
+        "pass": false
+      },
+      {
+        "name": "Public row actual_constant_replacement",
+        "pass": false
+      },
+      {
+        "name": "Public row actual_constant_deletion",
+        "pass": false
+      },
+      {
+        "name": "Thirteen ordered audit names",
+        "pass": false
+      },
+      {
+        "name": "Driver ordered audit names",
+        "pass": false
+      }
+    ]
+  },
+  "corrections": [
+    {
+      "scope": "Reviewer-only static driver parser",
+      "original_failure": "TypeError while indexing missing examples; initial predicate assumed example ... := by.",
+      "actual_driver_shape": "Fifteen complete example : ∀ ... := @qualified_constant expressions. The complete let-result type is included.",
+      "before": " const examples=[...D.matchAll(/^example ([\\s\\S]*?) := by/gm)],norm=s=>s.replace(/\\s+/g,\" \").trim();\n ok(\"Fifteen complete driver examples\",examples.length===15);\n pub.forEach((d,i)=>ok(\"Complete imported type \"+d.name,norm(\"example \"+examples[i][1])===norm(d.full_header.replace(/^(theorem|def)\\s+\\S+/,\"example\"))));",
+      "after": " const examples=[...D.matchAll(/^example : ([\\s\\S]*?) :=\\n  @([^\\n]+)$/gm)],norm=s=>s.replace(/\\s+/g,\" \").trim();\n ok(\"Fifteen complete driver examples\",examples.length===15);\n pub.forEach((d,i)=>{ok(\"Complete imported type \"+d.name,!!examples[i]&&norm(examples[i][1])===norm(d.full_type));ok(\"Exact imported declaration \"+d.name,!!examples[i]&&examples[i][2]===A.subject.module+\".\"+d.name);});",
+      "source_or_driver_changes": false
+    },
+    {
+      "scope": "Reviewer-only API projections",
+      "original_result": {
+        "comparisons": 640,
+        "failed": 17
+      },
+      "reason": "Public rows intentionally project six signature fields; audit rows intentionally distinguish literal labels from expected fully qualified declarations.",
+      "edits": [
+        {
+          "before": " pub.forEach((d,i)=>eq(\"Public row \"+d.name,d,A.public_types[i]));",
+          "after": " pub.forEach((d,i)=>eq(\"Public row \"+d.name,Object.fromEntries([\"name\",\"qualified_name\",\"kind\",\"full_header\",\"full_type\",\"header_identity\"].map(k=>[k,d[k]])),A.public_types[i]));"
+        },
+        {
+          "before": " eq(\"Thirteen ordered audit names\",lines(S,/^#print axioms .+$/gm).map(x=>A.subject.module+\".\"+x.slice(14)),A.ordered_audits);",
+          "after": " eq(\"Thirteen ordered literal labels\",lines(S,/^#print axioms .+$/gm).map(x=>x.slice(14)),A.ordered_audits.map(x=>x.literal_label));\n eq(\"Thirteen ordered audit names\",lines(S,/^#print axioms .+$/gm).map(x=>A.subject.module+\".\"+x.slice(14)),A.ordered_audits.map(x=>x.expected_declaration));"
+        },
+        {
+          "before": " eq(\"Driver ordered audit names\",lines(D,/^#print axioms .+$/gm).map(x=>x.slice(14)),A.ordered_audits);",
+          "after": " eq(\"Driver ordered audit names\",lines(D,/^#print axioms .+$/gm).map(x=>x.slice(14)),A.ordered_audits.map(x=>x.expected_declaration));"
+        }
+      ],
+      "source_api_driver_changes": false
+    }
+  ],
+  "final_checker": {
+    "git_blob": "05c9b9fe74ce8fdf773722ccf425a8fffccf0c58",
+    "bytes": 8242,
+    "sha256": "317faebd92b6365b5b0aece37bcd62dddd6d3ca104f09bfc487f83cd3e2e9281"
+  },
+  "final_counts": {
+    "comparisons": 656,
+    "findings": 0
+  },
+  "author_artifacts_changed": false
+}

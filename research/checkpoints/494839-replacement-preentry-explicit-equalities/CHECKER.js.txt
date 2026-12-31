@@ -1,0 +1,48 @@
+function checkReplacementRevision(x,H){
+ const out=[];const check=(name,pass)=>out.push({name,pass:!!pass});const eq=(a,b)=>H.equal(a,b);
+ const a=x.api,o=x.oldApi,s=a.subject,old=o.subject,i=x.inverse;
+ check("fresh whole source identity",eq(H.textPin(s.source_text),s.source));
+ check("historical whole source identity",eq(H.textPin(old.source_text),old.source));
+ check("whole before exact",i.before===old.source_text);
+ check("whole after exact",i.after===s.source_text);
+ check("exact four sites",i.edits.length===4);
+ let z=i.before;
+ for(const [n,e]of i.edits.entries()){check("forward region "+n,z.slice(e.at_utf16,e.at_utf16+e.before.length)===e.before);z=z.slice(0,e.at_utf16)+e.after+z.slice(e.at_utf16+e.before.length);}
+ check("whole forward",z===i.after);
+ for(let n=i.edits.length-1;n>=0;n--){const e=i.edits[n];check("reverse region "+n,z.slice(e.at_utf16,e.at_utf16+e.after.length)===e.after);z=z.slice(0,e.at_utf16)+e.before+z.slice(e.at_utf16+e.after.length);}
+ check("whole reverse",z===i.before);
+ check("20 declarations",a.declarations.length===20);
+ check("15 complete public types literal",a.public_types.length===15&&eq(a.public_types,o.public_types));
+ check("driver whole bytes unchanged",a.driver.source_text===o.driver.source_text&&eq(a.driver.source,o.driver.source));
+ check("driver identity",eq(H.textPin(a.driver.source_text),a.driver.source));
+ check("13 ordered audits unchanged",a.ordered_audits.length===13&&eq(a.ordered_audits,o.ordered_audits));
+ check("literal source audit lines unchanged",eq(s.source_text.match(/^#print axioms .*$/gm),old.source_text.match(/^#print axioms .*$/gm)));
+ check("literal driver audit lines unchanged",eq(a.driver.source_text.match(/^#print axioms .*$/gm),o.driver.source_text.match(/^#print axioms .*$/gm)));
+ check("15 driver examples unchanged",(a.driver.source_text.match(/^example\b/gm)||[]).length===15);
+ const changed=[];
+ for(let n=0;n<a.declarations.length;n++){
+  const d=a.declarations[n],p=o.declarations[n];
+  check(d.name+" header unchanged",d.full_header===p.full_header);
+  check(d.name+" complete type unchanged",d.full_type===p.full_type);
+  check(d.name+" literal full header",s.source_text.slice(d.source_start_utf16,d.source_start_utf16+d.full_header.length)===d.full_header);
+  check(d.name+" literal full declaration",s.source_text.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);
+  check(d.name+" declaration identity",eq(H.textPin(d.full_declaration),d.declaration_identity));
+  if(d.full_declaration!==p.full_declaration)changed.push(d.name);
+ }
+ check("only two proof bodies changed",eq(changed,["actual_replacement_semantics","actual_constant_interval_state"]));
+ check("all four ambiguous tactics removed",!s.source_text.includes("subst digit"));
+ check("two explicit nine equalities",(s.source_text.match(/rcases h9 with rfl/g)||[]).length===2);
+ check("two explicit eighteen equalities",(s.source_text.match(/rcases h18 with rfl/g)||[]).length===2);
+ check("no unchecked proof additions",!/\b(sorry|admit|axiom|native_decide)\b/.test(s.source_text));
+ check("old source explicitly uninvoked",x.authority.original_uninvoked_row.status==="EXPLICIT_UNINVOKED"&&eq(x.authority.original_uninvoked_row.source,old.source));
+ check("no native failure attributed",x.authority.claims.native_source_failure===false);
+ const nodes=x.closure.nodes,by=new Map(nodes.map(n=>[n.module,n]));
+ check("22 whole modules",nodes.length===22&&by.size===22);
+ check("20 actual prerequisite nodes",nodes.filter(n=>n.status==="ACTUAL_QUALIFIED_PROVIDER").length===20);
+ check("one pending AllLabel",nodes.filter(n=>n.status==="FRESH_MEASURED_REPAIR_UNCOMPILED").length===1);
+ check("fresh own source exact",eq(by.get(s.module).source,s.source));
+ for(const n of nodes){check(n.module+" whole source hash",eq(H.textPin(n.source_text),n.source));for(const p of n.imports.filter(p=>p.startsWith("P196.")))check(n.module+" import "+p,by.has(p)&&x.closure.order.indexOf(p)<x.closure.order.indexOf(n.module));}
+ check("47 defining contracts",x.contracts.contracts.length===47);
+ for(const d of x.contracts.contracts){const n=by.get(d.module);check(d.qualified_name+" owner source",n&&eq(n.source,d.source));check(d.qualified_name+" literal extent",n&&n.source_text.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);check(d.qualified_name+" full header hash",eq(H.textPin(d.full_header),d.header_identity));check(d.qualified_name+" full declaration hash",eq(H.textPin(d.full_declaration),d.declaration_identity));check(d.qualified_name+" current object",n&&eq(n.object,d.provider_object));}
+ return {schema:"P196_REPLACEMENT_PREENTRY_REVISION_STATIC_CHECKS_V1",checks:out.length,passed:out.filter(r=>r.pass).length,failures:out.filter(r=>!r.pass),detail:out,execution:"Static UTF-8/identity comparisons only; no Lean, source, driver, provider or original-endpoint execution."};
+}

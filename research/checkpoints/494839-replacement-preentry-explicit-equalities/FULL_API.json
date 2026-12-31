@@ -1,0 +1,1075 @@
+{
+  "schema": "P196_HOMOGENEOUS_INTERVAL_REPLACEMENT_PREENTRY_REVISION_FULL_API_V1",
+  "status": "SOURCE_ONLY_FRESH_PREENTRY_SUCCESSOR_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+    "source": {
+      "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+      "bytes": 23729,
+      "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.AllLabelStockPump\n\n/-!\nReplacement of an actual positive homogeneous interval, including deletion.\nThe two cut positions belong to the SAME original row and SAME DFA. Their\nliteral prefix states and full original transducer states are explicit\npremises. The original exterior, true center and terminal remain unchanged.\nNo occurrence of an edited word on the actual trajectory is asserted.\n-/\nnamespace P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.OriginalEighteenInterior\nopen P196.OriginalArithmeticGuard.OriginalNineInterior\nopen P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\nopen P196.OriginalArithmeticGuard.OriginalScalarInterior\nopen P196.OriginalArithmeticGuard.AcceptedStockCut\nopen P196.OriginalArithmeticGuard.AllLabelStockPump\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\n/-- Replace exactly [cut, cut + period), retaining the literal outer words.\nThe final argument is the number of copies of that entire interval. -/\ndef replacementInput (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) : Agent107.FoldedTransducer.Word :=\n  blockWord digit (inputWindow q 0 cut)\n    (inputWindow q (cut + period) (L / 2 - (cut + period)))\n    (inputCenter L q) (copies * period)\n\n/-- The original successor exterior and original final state are retained. -/\ndef replacementOutput (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) : Agent107.FoldedTransducer.Word :=\n  blockWord digit (outputWindow L q 0 cut)\n    (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++\n      (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n    (terminalCenter (actualState L q (L / 2)) (inputCenter L q))\n    (copies * period)\n\n/-- This zero is deletion of the selected original interval, not zero insertion. -/\ntheorem replacementInput_zero (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) :\n    replacementInput digit L q cut period 0 =\n      ⟨inputWindow q 0 cut ++\n        inputWindow q (cut + period) (L / 2 - (cut + period)),\n        inputCenter L q⟩ := by\n  simp only [replacementInput, blockWord, Nat.zero_mul,\n    List.replicate_zero, List.append_nil]\n\ntheorem replacementOutput_zero (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) :\n    replacementOutput digit L q cut period 0 =\n      ⟨outputWindow L q 0 cut ++\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩ := by\n  simp only [replacementOutput, blockWord, Nat.zero_mul,\n    List.replicate_zero, List.append_nil]\n\n/- These three finite-list helpers retain the literal proofs from the\nexisting AcceptedStockCut source; no path or update semantics is reproved. -/\nprivate theorem inputWindow_split (q : Nat → Nat) (start a b : Nat) :\n    inputWindow q start (a + b) =\n      inputWindow q start a ++ inputWindow q (start + a) b := by\n  apply List.ext_getElem\n  · simp only [inputWindow, List.length_ofFn, List.length_append]\n  intro j hj hk\n  by_cases hja : j < a\n  · have hleft : j < (inputWindow q start a).length := by\n      simpa only [inputWindow, List.length_ofFn] using hja\n    rw [List.getElem_append_left hleft]\n    simp only [inputWindow, List.getElem_ofFn]\n  · have haj : a ≤ j := by omega\n    have hright : (inputWindow q start a).length ≤ j := by\n      simpa only [inputWindow, List.length_ofFn] using haj\n    rw [List.getElem_append_right hright]\n    simp only [inputWindow, List.length_ofFn, List.getElem_ofFn]\n    congr 1\n    omega\n\nprivate theorem inputWindow_constant (q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit) :\n    inputWindow q start n = List.replicate n digit := by\n  apply List.ext_getElem\n  · simp only [inputWindow, List.length_ofFn, List.length_replicate]\n  · intro j hj hk\n    have hjn : j < n := by\n      simpa only [inputWindow, List.length_ofFn] using hj\n    simpa only [inputWindow, List.getElem_ofFn, List.getElem_replicate]\n      using hstock j hjn\n\nprivate theorem foldPrefix_window_split (L : Nat) (q : Nat → Nat)\n    (cut : Nat) (hcut : cut ≤ L / 2) :\n    foldPrefix L q =\n      ⟨inputWindow q 0 cut ++ inputWindow q cut (L / 2 - cut),\n        inputCenter L q⟩ := by\n  have hsum : cut + (L / 2 - cut) = L / 2 := by omega\n  have h := inputWindow_split q 0 cut (L / 2 - cut)\n  rw [hsum] at h\n  have hlist : List.ofFn (fun j : Fin (L / 2) => q j.val) =\n      inputWindow q 0 cut ++ inputWindow q cut (L / 2 - cut) := by\n    simpa only [inputWindow, Nat.zero_add] using h\n  exact congrArg\n    (fun xs : List Nat =>\n      (⟨xs, inputCenter L q⟩ : Agent107.FoldedTransducer.Word)) hlist\n\n/-- One copy reconstructs the actual original folded input. -/\ntheorem replacementInput_one (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit) :\n    replacementInput digit L q cut period 1 = foldPrefix L q := by\n  rw [foldPrefix_window_split L q (cut + period) hbound]\n  rw [inputWindow_split q 0 cut period]\n  simp only [Nat.zero_add]\n  rw [inputWindow_constant q cut period digit hstock]\n  simp only [replacementInput, blockWord, Nat.one_mul]\n\nprivate theorem run_loop_copies {N : Nat} (M : DFA N)\n    (s : Fin N) (digit period : Nat)\n    (hloop : M.run s (List.replicate period digit) = s) (copies : Nat) :\n    M.run s (List.replicate (copies * period) digit) = s := by\n  induction copies with\n  | zero =>\n      simp only [Nat.zero_mul, List.replicate_zero, DFA.run_nil]\n  | succ copies ih =>\n      rw [Nat.succ_mul, ← List.replicate_append_replicate,\n        M.run_append, ih, hloop]\n\n/-- Both states are literal prefixes of this one actual row in this one DFA.\nNo prescribed-cut recurrence or actual occurrence of edited words is assumed. -/\ntheorem replacementInput_accepted {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut period copies : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit)\n    (hrepeat : M.run M.start (inputWindow q 0 (cut + period)) =\n      M.run M.start (inputWindow q 0 cut))\n    (haccept : M.accepts (foldPrefix L q)) :\n    M.accepts (replacementInput digit L q cut period copies) := by\n  have hloop := cut_loop_of_actual_repeat M digit L q cut period hstock hrepeat\n  have hcopies := run_loop_copies M\n    (M.run M.start (inputWindow q 0 cut)) digit period hloop copies\n  have hbase := haccept\n  rw [foldPrefix_window_split L q (cut + period) hbound] at hbase\n  change M.final\n    (M.run M.start (inputWindow q 0 (cut + period) ++\n      inputWindow q (cut + period) (L / 2 - (cut + period))))\n    (inputCenter L q) = true at hbase\n  change M.final\n    (M.run M.start ((inputWindow q 0 cut ++\n      List.replicate (copies * period) digit) ++\n      inputWindow q (cut + period) (L / 2 - (cut + period))))\n    (inputCenter L q) = true\n  rw [M.run_append, M.run_append, hcopies, ← hrepeat]\n  rw [M.run_append] at hbase\n  exact hbase\n\n\nprivate theorem actual_paths_at_repeated_cut (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (cut period : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstate : actualState L q (cut + period) = actualState L q cut) :\n    PairPath (initial (carry q L))\n        (inputWindow q 0 cut) (outputWindow L q 0 cut)\n        (actualState L q cut) ∧\n      PairPath (actualState L q cut)\n        (inputWindow q (cut + period) (L / 2 - (cut + period)))\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)))\n        (actualState L q (L / 2)) := by\n  constructor\n  · have h := PairPath.ofFn cut q (actualState L q)\n      (fun j hj => actual_transition L q ha j (by omega))\n    rw [actual_initial L q ha] at h\n    simpa only [inputWindow, outputWindow, Nat.zero_add] using h\n  · have h := PairPath.ofFn (L / 2 - (cut + period))\n      (fun j => q (cut + period + j))\n      (fun j => actualState L q (cut + period + j))\n      (fun j hj => actual_transition L q ha (cut + period + j) (by omega))\n    have hend : cut + period + (L / 2 - (cut + period)) = L / 2 := by omega\n    simp only [Nat.add_zero, hend, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.add_assoc] using h\n\n/-- A common actual transducer state allows arbitrary replacement length.\nThe interval begins after its retained left anchor. Scalar, nine and eighteen\ncases use only their existing original transfer theorems. -/\ntheorem actual_replacement_semantics\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1)) :\n    Ready (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies := by\n  have hb : carry q L ≤ 1 :=\n    carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hsecond : q (i + 1) = digit := by\n    simpa only [Nat.add_zero] using hstock 0 hperiod\n  have hd : digit ≤ 18 := by\n    rw [← hfirst]\n    exact ha.2.2.1 i (by omega)\n  obtain ⟨hp, hq⟩ :=\n    actual_paths_at_repeated_cut L q ha (i + 1) period hbound hstate\n  by_cases h9 : digit = 9\n  · rcases h9 with rfl\n    have hl : (actualState L q i).low ≤ 1 :=\n      carry_bounded q L ha.2.2.1 i (by omega)\n    have he := actual_transition L q ha i (by omega)\n    rw [hfirst] at he\n    have hh : (actualState L q i).high ≤ 1 := by\n      have ht := he.2.2.1\n      have hc := he.2.2.2.1\n      omega\n    have hs := actual_nine_state L q ha i (by omega) hfirst\n    rw [hs] at hp hq\n    have h := nine_transfer (carry q L)\n      (actualState L q i).low (actualState L q i).high (copies * period)\n      hb hl hh\n      (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)))\n      (outputWindow L q 0 (i + 1))\n      (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)))\n      (inputCenter L q) (actualState L q (L / 2))\n      hp hq (actual_terminal L q ha)\n    simpa only [replacementInput, replacementOutput, pumpOutputDigit,\n      if_pos (show (9 : Nat) = 9 from rfl)] using h\n  · by_cases h18 : digit = 18\n    · rcases h18 with rfl\n      have hs := actual_two_eighteen L q ha i (by omega) hfirst hsecond\n      rw [hs] at hp hq\n      have hp0 : PairPath (initial (carry q L))\n          (inputWindow q 0 (i + 1) ++ List.replicate 0 18)\n          (outputWindow L q 0 (i + 1)) (stockState (carry q L)) := by\n        simpa only [List.replicate_zero, List.append_nil] using hp\n      have h := stock_transfer (carry q L) 0 (copies * period) hb\n        (inputWindow q 0 (i + 1))\n        (inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)))\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)))\n        (inputCenter L q) (actualState L q (L / 2))\n        hp0 hq (actual_terminal L q ha)\n      simpa only [replacementInput, replacementOutput, pumpOutputDigit,\n        if_neg h9, if_pos (show (18 : Nat) = 18 from rfl),\n        Nat.zero_add, blockWord, stockWord] using h\n    · have hscalar : ScalarLabel digit := by\n        unfold ScalarLabel\n        omega\n      have hs := actual_two_scalar L q ha digit hscalar i\n        (by omega) hfirst hsecond\n      rw [hs] at hp hq\n      have h := scalar_transfer (carry q L) digit (copies * period) hb hscalar\n        (inputWindow q 0 (i + 1))\n        (inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)))\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)))\n        (inputCenter L q) (actualState L q (L / 2))\n        hp hq (actual_terminal L q ha)\n      simpa only [replacementInput, replacementOutput, pumpOutputDigit,\n        if_neg h9, if_neg h18] using h\n\n/-- The SAME closed DFA accepts the edited input and its exact original step.\nAt copies = 0 the positive old interval is deleted; at copies = 1 the old\ninput is recovered. Neither statement asserts actual trajectory occurrence. -/\ntheorem actual_replacement_closed {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))) :\n    Ready (replacementInput digit L q (i + 1) period copies) ∧\n      M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period copies) := by\n  have h := actual_replacement_semantics L q ha i period digit copies\n    hperiod hbound hfirst hstock hstate\n  have hm := replacementInput_accepted M digit L q (i + 1) period copies\n    hbound hstock hrepeat haccept\n  have hout := ready_step_accepted M hc h.1 hm\n  rw [h.2] at hout\n  exact ⟨h.1, hm, h.2, hout⟩\n\n/-- Exact stock accounting, including the zero-copy deletion boundary. -/\ntheorem replacement_pair_count (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) (hbound : cut + period ≤ L / 2) :\n    (replacementInput digit L q cut period copies).pairs.length + period =\n      L / 2 + copies * period := by\n  simp only [replacementInput, blockWord, inputWindow, List.length_append,\n    List.length_ofFn, List.length_replicate]\n  omega\n\ntheorem deletion_strictly_shorter (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hperiod : 0 < period) :\n    (replacementInput digit L q cut period 0).pairs.length < L / 2 := by\n  have h := replacement_pair_count digit L q cut period 0 hbound\n  simp only [Nat.zero_mul, Nat.add_zero] at h\n  omega\n\n/-- Literal deletion endpoint, with the true original center and final state. -/\ntheorem actual_deletion_closed {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))) :\n    let w : Agent107.FoldedTransducer.Word :=\n      ⟨inputWindow q 0 (i + 1) ++\n        inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)),\n        inputCenter L q⟩;\n    let v : Agent107.FoldedTransducer.Word :=\n      ⟨outputWindow L q 0 (i + 1) ++\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩;\n    Ready w ∧ M.accepts w ∧ stepWord w = v ∧ M.accepts v := by\n  dsimp only\n  simpa only [replacementInput_zero, replacementOutput_zero] using\n    actual_replacement_closed M hc L q ha haccept i period digit 0\n      hperiod hbound hfirst hstock hstate hrepeat\n\n\n/-- Every actual nine edge after the retained anchor preserves the full\nnormalized cut state, including both carries and the original delay. -/\ntheorem actual_nine_interval_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period : Nat)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = 9)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = 9) :\n    actualState L q (i + 1 + period) = actualState L q (i + 1) := by\n  have hs := actual_nine_state L q ha i (by omega) hfirst\n  have hall : ∀ j : Nat, j ≤ period →\n      actualState L q (i + 1 + j) =\n        nineState (carry q L) (actualState L q i).low\n          (actualState L q i).high := by\n    intro j\n    induction j with\n    | zero =>\n        intro _\n        simpa only [Nat.add_zero] using hs\n    | succ j ih =>\n        intro hj\n        have hjp : j < period := by omega\n        have he := actual_transition L q ha (i + 1 + j) (by omega)\n        rw [hstock j hjp] at he\n        have hl : (actualState L q (i + 1 + j)).low ≤ 1 :=\n          carry_bounded q L ha.2.2.1 (i + 1 + j) (by omega)\n        have hn := nine_edge_state hl he\n        rw [ih (by omega)] at hn\n        simpa only [nineState, Nat.add_assoc] using hn\n  exact (hall period (Nat.le_refl period)).trans hs.symm\n\n/-- The actual anchor on each side of an interior interval fixes the full\nscalar/eighteen state. Nines instead retain the original two carry bits. -/\ntheorem actual_constant_interval_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period digit : Nat)\n    (hbound : i + 1 + period < L / 2)\n    (hstock : ∀ j : Nat, j < period + 2 → q (i + j) = digit) :\n    actualState L q (i + 1 + period) = actualState L q (i + 1) := by\n  have hfirst : q i = digit := by\n    simpa only [Nat.add_zero] using hstock 0 (by omega)\n  have hsecond : q (i + 1) = digit := hstock 1 (by omega)\n  have hlast : q (i + period) = digit := hstock period (by omega)\n  have hafter : q (i + period + 1) = digit := by\n    simpa only [Nat.add_assoc] using hstock (period + 1) (by omega)\n  have hd : digit ≤ 18 := by\n    rw [← hfirst]\n    exact ha.2.2.1 i (by omega)\n  have hindex : i + period + 1 = i + 1 + period := by omega\n  by_cases h9 : digit = 9\n  · rcases h9 with rfl\n    apply actual_nine_interval_state L q ha i period (by omega) hfirst\n    intro j hj\n    simpa only [Nat.add_assoc] using hstock (1 + j) (by omega)\n  · by_cases h18 : digit = 18\n    · rcases h18 with rfl\n      have hl := actual_two_eighteen L q ha i (by omega) hfirst hsecond\n      have hr := actual_two_eighteen L q ha (i + period) (by omega) hlast hafter\n      rw [hindex] at hr\n      exact hr.trans hl.symm\n    · have hscalar : ScalarLabel digit := by\n        unfold ScalarLabel\n        omega\n      have hl := actual_two_scalar L q ha digit hscalar i\n        (by omega) hfirst hsecond\n      have hr := actual_two_scalar L q ha digit hscalar (i + period)\n        (by omega) hlast hafter\n      rw [hindex] at hr\n      exact hr.trans hl.symm\n\n\n/-- The original N+2 reserve is sufficient: the existing DFA collision is\ninternal, and both selected actual cut states coincide. The same selected\npositive interval can be replaced by every number of copies, including zero. -/\ntheorem actual_constant_replacement {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      i + 1 + period < L / 2 ∧\n      actualState L q (i + 1 + period) = actualState L q (i + 1) ∧\n      M.run M.start (inputWindow q 0 (i + 1 + period)) =\n        M.run M.start (inputWindow q 0 (i + 1)) ∧\n      replacementInput digit L q (i + 1) period 1 = foldPrefix L q ∧\n      ∀ copies : Nat,\n        Ready (replacementInput digit L q (i + 1) period copies) ∧\n        M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n        stepWord (replacementInput digit L q (i + 1) period copies) =\n          replacementOutput (pumpOutputDigit digit L q i)\n            L q (i + 1) period copies ∧\n        M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies) := by\n  obtain ⟨b, period, hb, hp, hbp, hloops⟩ :=\n    P196.OriginalArithmeticGuard.ActualStockPump.actual_constant_cut_period\n      M digit L q a hstock\n  have hlocal : ∀ j : Nat, j < period + 2 → q (a + b + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hstock (b + j) (by omega)\n  have hfirst : q (a + b) = digit := by\n    simpa only [Nat.add_zero] using hlocal 0 (by omega)\n  have hsegment : ∀ j : Nat, j < period → q (a + b + 1 + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hlocal (1 + j) (by omega)\n  have hend : a + b + 1 + period < L / 2 := by omega\n  have hstate := actual_constant_interval_state L q ha (a + b) period digit\n    hend hlocal\n  have hloop : CutLoop M digit L q (a + b + 1) period := by\n    simpa only [Nat.one_mul] using hloops 1\n  have hrepeat : M.run M.start (inputWindow q 0 (a + b + 1 + period)) =\n      M.run M.start (inputWindow q 0 (a + b + 1)) := by\n    rw [inputWindow_split q 0 (a + b + 1) period]\n    simp only [Nat.zero_add]\n    rw [inputWindow_constant q (a + b + 1) period digit hsegment,\n      M.run_append]\n    exact hloop\n  refine ⟨a + b, period, by omega, by omega, hp, by omega, hend,\n    hstate, hrepeat, ?_, ?_⟩\n  · exact replacementInput_one digit L q (a + b + 1) period\n      (by omega) hsegment\n  · intro copies\n    exact actual_replacement_closed M hc L q ha haccept\n      (a + b) period digit copies hp (by omega) hfirst hsegment hstate hrepeat\n\n/-- A sufficiently long SAME actual homogeneous run therefore yields a\nstrictly shorter accepted Ready word and its exact accepted original step.\nThe edited word is not asserted to occur on the actual trajectory. -/\ntheorem actual_constant_deletion {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      (replacementInput digit L q (i + 1) period 0).pairs.length < L / 2 ∧\n      Ready (replacementInput digit L q (i + 1) period 0) ∧\n      M.accepts (replacementInput digit L q (i + 1) period 0) ∧\n      stepWord (replacementInput digit L q (i + 1) period 0) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period 0 ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period 0) := by\n  obtain ⟨i, period, hi, hiN, hp, hpN, hend, hstate, hrepeat, hone, hall⟩ :=\n    actual_constant_replacement M hc L q ha haccept a digit hreserve hstock\n  have hzero := hall 0\n  exact ⟨i, period, hi, hiN, hp, hpN,\n    deletion_strictly_shorter digit L q (i + 1) period (by omega) hp,\n    hzero.1, hzero.2.1, hzero.2.2.1, hzero.2.2.2⟩\n\n#print axioms replacementInput_zero\n#print axioms replacementOutput_zero\n#print axioms replacementInput_one\n#print axioms replacementInput_accepted\n#print axioms actual_replacement_semantics\n#print axioms actual_replacement_closed\n#print axioms replacement_pair_count\n#print axioms deletion_strictly_shorter\n#print axioms actual_deletion_closed\n\n#print axioms actual_nine_interval_state\n#print axioms actual_constant_interval_state\n\n#print axioms actual_constant_replacement\n#print axioms actual_constant_deletion\n\nend P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement\n",
+    "imports": [
+      "P196.OriginalArithmeticGuard.AllLabelStockPump"
+    ]
+  },
+  "declarations": [
+    {
+      "visibility": "public",
+      "kind": "def",
+      "name": "replacementInput",
+      "start": 1288,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput",
+      "full_header": "def replacementInput (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) : Agent107.FoldedTransducer.Word",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat)",
+      "return_type": "Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat),\nAgent107.FoldedTransducer.Word",
+      "full_declaration": "def replacementInput (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) : Agent107.FoldedTransducer.Word :=\n  blockWord digit (inputWindow q 0 cut)\n    (inputWindow q (cut + period) (L / 2 - (cut + period)))\n    (inputCenter L q) (copies * period)\n",
+      "source_start_utf16": 1288,
+      "source_end_utf16": 1547,
+      "header_identity": {
+        "git_blob": "3678f0e9ad9ec7f290bb298e31ca0791dda98097",
+        "bytes": 117,
+        "sha256": "b4a3848d2beaa691132deb24f3f0e7dc08638914acea2251cbf1ce3e90a4b94b"
+      },
+      "declaration_identity": {
+        "git_blob": "5cd668fc42e3be0d40b5859cb3eb56e86e4512cc",
+        "bytes": 261,
+        "sha256": "b10e26f4021eedbf5cb81ab6cae1df1cba34e7b34adebad15ed9f0691a73ba7c"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "def",
+      "name": "replacementOutput",
+      "start": 1626,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementOutput",
+      "full_header": "def replacementOutput (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) : Agent107.FoldedTransducer.Word",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat)",
+      "return_type": "Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat),\nAgent107.FoldedTransducer.Word",
+      "full_declaration": "def replacementOutput (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) : Agent107.FoldedTransducer.Word :=\n  blockWord digit (outputWindow L q 0 cut)\n    (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++\n      (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList)\n    (terminalCenter (actualState L q (L / 2)) (inputCenter L q))\n    (copies * period)\n",
+      "source_start_utf16": 1626,
+      "source_end_utf16": 2015,
+      "header_identity": {
+        "git_blob": "39b166890607643a150d234df0acb013def55271",
+        "bytes": 118,
+        "sha256": "979dd8dba7f26112d9dd347a3ee86c18ee979e701d06dc1c4e83bb3f6bbcd72b"
+      },
+      "declaration_identity": {
+        "git_blob": "7e77a650bf56b6072189a83ddac8ee693fb2091b",
+        "bytes": 391,
+        "sha256": "121202551e578b308e638ae458307f6fdd886f311cec6bb7bb12a6c92a423e85"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "replacementInput_zero",
+      "start": 2100,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_zero",
+      "full_header": "theorem replacementInput_zero (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) :\n    replacementInput digit L q cut period 0 =\n      ⟨inputWindow q 0 cut ++\n        inputWindow q (cut + period) (L / 2 - (cut + period)),\n        inputCenter L q⟩",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat)",
+      "return_type": "replacementInput digit L q cut period 0 =\n      ⟨inputWindow q 0 cut ++\n        inputWindow q (cut + period) (L / 2 - (cut + period)),\n        inputCenter L q⟩",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat),\nreplacementInput digit L q cut period 0 =\n      ⟨inputWindow q 0 cut ++\n        inputWindow q (cut + period) (L / 2 - (cut + period)),\n        inputCenter L q⟩",
+      "full_declaration": "theorem replacementInput_zero (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) :\n    replacementInput digit L q cut period 0 =\n      ⟨inputWindow q 0 cut ++\n        inputWindow q (cut + period) (L / 2 - (cut + period)),\n        inputCenter L q⟩ := by\n  simp only [replacementInput, blockWord, Nat.zero_mul,\n    List.replicate_zero, List.append_nil]\n",
+      "source_start_utf16": 2100,
+      "source_end_utf16": 2455,
+      "header_identity": {
+        "git_blob": "2f05070b01f2c9f5c7cf6316f2100a8ca2e9ef99",
+        "bytes": 256,
+        "sha256": "c24d66be30bc7715b7dea400fca47b1229c4d93355b49e3f39b990af37073469"
+      },
+      "declaration_identity": {
+        "git_blob": "d2ee1a0a942f520f36c167819684df3f99653c4f",
+        "bytes": 361,
+        "sha256": "a51e43169aacebb9999b285288776c9a1c2160ba1154c4cc4e4ad553f6b08d29"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "replacementOutput_zero",
+      "start": 2456,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementOutput_zero",
+      "full_header": "theorem replacementOutput_zero (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) :\n    replacementOutput digit L q cut period 0 =\n      ⟨outputWindow L q 0 cut ++\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat)",
+      "return_type": "replacementOutput digit L q cut period 0 =\n      ⟨outputWindow L q 0 cut ++\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat),\nreplacementOutput digit L q cut period 0 =\n      ⟨outputWindow L q 0 cut ++\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩",
+      "full_declaration": "theorem replacementOutput_zero (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) :\n    replacementOutput digit L q cut period 0 =\n      ⟨outputWindow L q 0 cut ++\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩ := by\n  simp only [replacementOutput, blockWord, Nat.zero_mul,\n    List.replicate_zero, List.append_nil]\n",
+      "source_start_utf16": 2456,
+      "source_end_utf16": 2945,
+      "header_identity": {
+        "git_blob": "eabfdf6c5ad24577fef386b06b1e47cbe43e3105",
+        "bytes": 389,
+        "sha256": "d1165fe3e83b7887ab81c2be9feec3494f1263de15a58efadc5d8dc4bfea875f"
+      },
+      "declaration_identity": {
+        "git_blob": "dcb58c905486f24a5b3ec9ed95cfed8397a4bde6",
+        "bytes": 495,
+        "sha256": "4d1a2a521f0b871003ee986ae24b62f62939cebca9c5d192f7b19e1ce6dcfa3e"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "private",
+      "kind": "theorem",
+      "name": "inputWindow_split",
+      "start": 3094,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.inputWindow_split",
+      "full_header": "private theorem inputWindow_split (q : Nat → Nat) (start a b : Nat) :\n    inputWindow q start (a + b) =\n      inputWindow q start a ++ inputWindow q (start + a) b",
+      "binders": "(q : Nat → Nat) (start a b : Nat)",
+      "return_type": "inputWindow q start (a + b) =\n      inputWindow q start a ++ inputWindow q (start + a) b",
+      "full_type": "∀ (q : Nat → Nat) (start a b : Nat),\ninputWindow q start (a + b) =\n      inputWindow q start a ++ inputWindow q (start + a) b",
+      "full_declaration": "private theorem inputWindow_split (q : Nat → Nat) (start a b : Nat) :\n    inputWindow q start (a + b) =\n      inputWindow q start a ++ inputWindow q (start + a) b := by\n  apply List.ext_getElem\n  · simp only [inputWindow, List.length_ofFn, List.length_append]\n  intro j hj hk\n  by_cases hja : j < a\n  · have hleft : j < (inputWindow q start a).length := by\n      simpa only [inputWindow, List.length_ofFn] using hja\n    rw [List.getElem_append_left hleft]\n    simp only [inputWindow, List.getElem_ofFn]\n  · have haj : a ≤ j := by omega\n    have hright : (inputWindow q start a).length ≤ j := by\n      simpa only [inputWindow, List.length_ofFn] using haj\n    rw [List.getElem_append_right hright]\n    simp only [inputWindow, List.length_ofFn, List.getElem_ofFn]\n    congr 1\n    omega\n",
+      "source_start_utf16": 3094,
+      "source_end_utf16": 3877,
+      "header_identity": {
+        "git_blob": "5d698f85a3a45341895ed2f915bcc2096324d886",
+        "bytes": 164,
+        "sha256": "101aae539d66dd841a7b4cc057df76cfd977860a0811a07c7df836b74ac6ab98"
+      },
+      "declaration_identity": {
+        "git_blob": "0c5539aa65cc490bd4ccb2b5110d520c6f8e878f",
+        "bytes": 792,
+        "sha256": "0fc237218c41d9348e7f851bca61551e568fc6a7d95db01aef3ee4ad826dda5a"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "private",
+      "kind": "theorem",
+      "name": "inputWindow_constant",
+      "start": 3878,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.inputWindow_constant",
+      "full_header": "private theorem inputWindow_constant (q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit) :\n    inputWindow q start n = List.replicate n digit",
+      "binders": "(q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit)",
+      "return_type": "inputWindow q start n = List.replicate n digit",
+      "full_type": "∀ (q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit),\ninputWindow q start n = List.replicate n digit",
+      "full_declaration": "private theorem inputWindow_constant (q : Nat → Nat) (start n digit : Nat)\n    (hstock : ∀ j : Nat, j < n → q (start + j) = digit) :\n    inputWindow q start n = List.replicate n digit := by\n  apply List.ext_getElem\n  · simp only [inputWindow, List.length_ofFn, List.length_replicate]\n  · intro j hj hk\n    have hjn : j < n := by\n      simpa only [inputWindow, List.length_ofFn] using hj\n    simpa only [inputWindow, List.getElem_ofFn, List.getElem_replicate]\n      using hstock j hjn\n",
+      "source_start_utf16": 3878,
+      "source_end_utf16": 4362,
+      "header_identity": {
+        "git_blob": "7428738229cbc7259bdbde84eab627ddf5accd64",
+        "bytes": 189,
+        "sha256": "38a1506957cdeaf61a3040520e23a361d8c277313b9c898f92430ab3f5277abf"
+      },
+      "declaration_identity": {
+        "git_blob": "3578dfe336685e6e2aa566766de8c9c1b0c5a848",
+        "bytes": 492,
+        "sha256": "f1a48c1922857e13da333574214835e6c4689955a63d971e9a4204eb0c165f08"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "private",
+      "kind": "theorem",
+      "name": "foldPrefix_window_split",
+      "start": 4363,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.foldPrefix_window_split",
+      "full_header": "private theorem foldPrefix_window_split (L : Nat) (q : Nat → Nat)\n    (cut : Nat) (hcut : cut ≤ L / 2) :\n    foldPrefix L q =\n      ⟨inputWindow q 0 cut ++ inputWindow q cut (L / 2 - cut),\n        inputCenter L q⟩",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (cut : Nat) (hcut : cut ≤ L / 2)",
+      "return_type": "foldPrefix L q =\n      ⟨inputWindow q 0 cut ++ inputWindow q cut (L / 2 - cut),\n        inputCenter L q⟩",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (cut : Nat) (hcut : cut ≤ L / 2),\nfoldPrefix L q =\n      ⟨inputWindow q 0 cut ++ inputWindow q cut (L / 2 - cut),\n        inputCenter L q⟩",
+      "full_declaration": "private theorem foldPrefix_window_split (L : Nat) (q : Nat → Nat)\n    (cut : Nat) (hcut : cut ≤ L / 2) :\n    foldPrefix L q =\n      ⟨inputWindow q 0 cut ++ inputWindow q cut (L / 2 - cut),\n        inputCenter L q⟩ := by\n  have hsum : cut + (L / 2 - cut) = L / 2 := by omega\n  have h := inputWindow_split q 0 cut (L / 2 - cut)\n  rw [hsum] at h\n  have hlist : List.ofFn (fun j : Fin (L / 2) => q j.val) =\n      inputWindow q 0 cut ++ inputWindow q cut (L / 2 - cut) := by\n    simpa only [inputWindow, Nat.zero_add] using h\n  exact congrArg\n    (fun xs : List Nat =>\n      (⟨xs, inputCenter L q⟩ : Agent107.FoldedTransducer.Word)) hlist\n",
+      "source_start_utf16": 4363,
+      "source_end_utf16": 4997,
+      "header_identity": {
+        "git_blob": "717dd1dce3f63ea4aaa172e57fbaa218c9e21c4a",
+        "bytes": 221,
+        "sha256": "a4b6ae5e2799dfd3d73938af7d1683e22df46c617170778459e871a12ae1a504"
+      },
+      "declaration_identity": {
+        "git_blob": "8cb26da10bf86f354ce55417f7c20f7e826d067e",
+        "bytes": 646,
+        "sha256": "ad7b2104b265b9e785427d44921a0c6285eed6700388fa805d72ace075aa2cde"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "replacementInput_one",
+      "start": 5061,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_one",
+      "full_header": "theorem replacementInput_one (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit) :\n    replacementInput digit L q cut period 1 = foldPrefix L q",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit)",
+      "return_type": "replacementInput digit L q cut period 1 = foldPrefix L q",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit),\nreplacementInput digit L q cut period 1 = foldPrefix L q",
+      "full_declaration": "theorem replacementInput_one (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit) :\n    replacementInput digit L q cut period 1 = foldPrefix L q := by\n  rw [foldPrefix_window_split L q (cut + period) hbound]\n  rw [inputWindow_split q 0 cut period]\n  simp only [Nat.zero_add]\n  rw [inputWindow_constant q cut period digit hstock]\n  simp only [replacementInput, blockWord, Nat.one_mul]\n",
+      "source_start_utf16": 5061,
+      "source_end_utf16": 5538,
+      "header_identity": {
+        "git_blob": "a3012cd174cb213819a5707f5d91b10ff9dca797",
+        "bytes": 245,
+        "sha256": "bbcfb5aad67f0796fee17fa361af6382641baab7957a105b15304a137cf78e64"
+      },
+      "declaration_identity": {
+        "git_blob": "9af2aa303a74ba88f9e623b565bd4fb5bae30a10",
+        "bytes": 485,
+        "sha256": "0d66b4a2ad1927567e7c4be42634ab055a9849af35313277c1f37f02fbc1f382"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "private",
+      "kind": "theorem",
+      "name": "run_loop_copies",
+      "start": 5539,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.run_loop_copies",
+      "full_header": "private theorem run_loop_copies {N : Nat} (M : DFA N)\n    (s : Fin N) (digit period : Nat)\n    (hloop : M.run s (List.replicate period digit) = s) (copies : Nat) :\n    M.run s (List.replicate (copies * period) digit) = s",
+      "binders": "{N : Nat} (M : DFA N)\n    (s : Fin N) (digit period : Nat)\n    (hloop : M.run s (List.replicate period digit) = s) (copies : Nat)",
+      "return_type": "M.run s (List.replicate (copies * period) digit) = s",
+      "full_type": "∀ {N : Nat} (M : DFA N)\n    (s : Fin N) (digit period : Nat)\n    (hloop : M.run s (List.replicate period digit) = s) (copies : Nat),\nM.run s (List.replicate (copies * period) digit) = s",
+      "full_declaration": "private theorem run_loop_copies {N : Nat} (M : DFA N)\n    (s : Fin N) (digit period : Nat)\n    (hloop : M.run s (List.replicate period digit) = s) (copies : Nat) :\n    M.run s (List.replicate (copies * period) digit) = s := by\n  induction copies with\n  | zero =>\n      simp only [Nat.zero_mul, List.replicate_zero, DFA.run_nil]\n  | succ copies ih =>\n      rw [Nat.succ_mul, ← List.replicate_append_replicate,\n        M.run_append, ih, hloop]\n",
+      "source_start_utf16": 5539,
+      "source_end_utf16": 5981,
+      "header_identity": {
+        "git_blob": "1b07f09b18754d333db4bd9daca32bd7cbb3cc52",
+        "bytes": 220,
+        "sha256": "f31f03379de8490c7109d9da3943726722b34f5a13396e8926f37a9ba49c18d5"
+      },
+      "declaration_identity": {
+        "git_blob": "5a6110ac9dbc4dd28907f8f8abcf1bcf2f48788f",
+        "bytes": 444,
+        "sha256": "3367fdac767115037b5f69139b22fc6d619cd612bd8fff44a7b28cb737034c06"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "replacementInput_accepted",
+      "start": 6140,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_accepted",
+      "full_header": "theorem replacementInput_accepted {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut period copies : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit)\n    (hrepeat : M.run M.start (inputWindow q 0 (cut + period)) =\n      M.run M.start (inputWindow q 0 cut))\n    (haccept : M.accepts (foldPrefix L q)) :\n    M.accepts (replacementInput digit L q cut period copies)",
+      "binders": "{N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut period copies : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit)\n    (hrepeat : M.run M.start (inputWindow q 0 (cut + period)) =\n      M.run M.start (inputWindow q 0 cut))\n    (haccept : M.accepts (foldPrefix L q))",
+      "return_type": "M.accepts (replacementInput digit L q cut period copies)",
+      "full_type": "∀ {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut period copies : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit)\n    (hrepeat : M.run M.start (inputWindow q 0 (cut + period)) =\n      M.run M.start (inputWindow q 0 cut))\n    (haccept : M.accepts (foldPrefix L q)),\nM.accepts (replacementInput digit L q cut period copies)",
+      "full_declaration": "theorem replacementInput_accepted {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut period copies : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit)\n    (hrepeat : M.run M.start (inputWindow q 0 (cut + period)) =\n      M.run M.start (inputWindow q 0 cut))\n    (haccept : M.accepts (foldPrefix L q)) :\n    M.accepts (replacementInput digit L q cut period copies) := by\n  have hloop := cut_loop_of_actual_repeat M digit L q cut period hstock hrepeat\n  have hcopies := run_loop_copies M\n    (M.run M.start (inputWindow q 0 cut)) digit period hloop copies\n  have hbase := haccept\n  rw [foldPrefix_window_split L q (cut + period) hbound] at hbase\n  change M.final\n    (M.run M.start (inputWindow q 0 (cut + period) ++\n      inputWindow q (cut + period) (L / 2 - (cut + period))))\n    (inputCenter L q) = true at hbase\n  change M.final\n    (M.run M.start ((inputWindow q 0 cut ++\n      List.replicate (copies * period) digit) ++\n      inputWindow q (cut + period) (L / 2 - (cut + period))))\n    (inputCenter L q) = true\n  rw [M.run_append, M.run_append, hcopies, ← hrepeat]\n  rw [M.run_append] at hbase\n  exact hbase\n",
+      "source_start_utf16": 6140,
+      "source_end_utf16": 7315,
+      "header_identity": {
+        "git_blob": "92b5ebb5f32dd185c8c5bd1aa0e34d61f807990b",
+        "bytes": 433,
+        "sha256": "a29c2033cf03abaf944bc15c805f3e3423a223b9acc0346754fb50822aa17540"
+      },
+      "declaration_identity": {
+        "git_blob": "4b7291ce2715fb01091e42ef611251d3c7783755",
+        "bytes": 1185,
+        "sha256": "76fa11462cc73c0a8cf1d6780d52748c91956eaf5117c8f972b42849f7b44ff2"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "private",
+      "kind": "theorem",
+      "name": "actual_paths_at_repeated_cut",
+      "start": 7317,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_paths_at_repeated_cut",
+      "full_header": "private theorem actual_paths_at_repeated_cut (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (cut period : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstate : actualState L q (cut + period) = actualState L q cut) :\n    PairPath (initial (carry q L))\n        (inputWindow q 0 cut) (outputWindow L q 0 cut)\n        (actualState L q cut) ∧\n      PairPath (actualState L q cut)\n        (inputWindow q (cut + period) (L / 2 - (cut + period)))\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)))\n        (actualState L q (L / 2))",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (cut period : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstate : actualState L q (cut + period) = actualState L q cut)",
+      "return_type": "PairPath (initial (carry q L))\n        (inputWindow q 0 cut) (outputWindow L q 0 cut)\n        (actualState L q cut) ∧\n      PairPath (actualState L q cut)\n        (inputWindow q (cut + period) (L / 2 - (cut + period)))\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)))\n        (actualState L q (L / 2))",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (cut period : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstate : actualState L q (cut + period) = actualState L q cut),\nPairPath (initial (carry q L))\n        (inputWindow q 0 cut) (outputWindow L q 0 cut)\n        (actualState L q cut) ∧\n      PairPath (actualState L q cut)\n        (inputWindow q (cut + period) (L / 2 - (cut + period)))\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)))\n        (actualState L q (L / 2))",
+      "full_declaration": "private theorem actual_paths_at_repeated_cut (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (cut period : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstate : actualState L q (cut + period) = actualState L q cut) :\n    PairPath (initial (carry q L))\n        (inputWindow q 0 cut) (outputWindow L q 0 cut)\n        (actualState L q cut) ∧\n      PairPath (actualState L q cut)\n        (inputWindow q (cut + period) (L / 2 - (cut + period)))\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)))\n        (actualState L q (L / 2)) := by\n  constructor\n  · have h := PairPath.ofFn cut q (actualState L q)\n      (fun j hj => actual_transition L q ha j (by omega))\n    rw [actual_initial L q ha] at h\n    simpa only [inputWindow, outputWindow, Nat.zero_add] using h\n  · have h := PairPath.ofFn (L / 2 - (cut + period))\n      (fun j => q (cut + period + j))\n      (fun j => actualState L q (cut + period + j))\n      (fun j hj => actual_transition L q ha (cut + period + j) (by omega))\n    have hend : cut + period + (L / 2 - (cut + period)) = L / 2 := by omega\n    simp only [Nat.add_zero, hend, hstate] at h\n    simpa only [inputWindow, outputWindow, Nat.add_assoc] using h\n",
+      "source_start_utf16": 7317,
+      "source_end_utf16": 8502,
+      "header_identity": {
+        "git_blob": "3ef447ef15500acb080fe92ea669a3bc4405f280",
+        "bytes": 551,
+        "sha256": "e471a315b6f0871025e2138b6538631f428d3d7488755b425b061aa0f40ade25"
+      },
+      "declaration_identity": {
+        "git_blob": "b77ef84fcc03d87a003dbbe2c99e9468757ddbf3",
+        "bytes": 1193,
+        "sha256": "fa3b05a7d48515bb63227b9d19b45a77ab5c1fb15f5b0cb74180dde429b36121"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "actual_replacement_semantics",
+      "start": 8716,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_replacement_semantics",
+      "full_header": "theorem actual_replacement_semantics\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1)) :\n    Ready (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies",
+      "binders": "(L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))",
+      "return_type": "Ready (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1)),\nReady (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies",
+      "full_declaration": "theorem actual_replacement_semantics\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1)) :\n    Ready (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies := by\n  have hb : carry q L ≤ 1 :=\n    carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hsecond : q (i + 1) = digit := by\n    simpa only [Nat.add_zero] using hstock 0 hperiod\n  have hd : digit ≤ 18 := by\n    rw [← hfirst]\n    exact ha.2.2.1 i (by omega)\n  obtain ⟨hp, hq⟩ :=\n    actual_paths_at_repeated_cut L q ha (i + 1) period hbound hstate\n  by_cases h9 : digit = 9\n  · rcases h9 with rfl\n    have hl : (actualState L q i).low ≤ 1 :=\n      carry_bounded q L ha.2.2.1 i (by omega)\n    have he := actual_transition L q ha i (by omega)\n    rw [hfirst] at he\n    have hh : (actualState L q i).high ≤ 1 := by\n      have ht := he.2.2.1\n      have hc := he.2.2.2.1\n      omega\n    have hs := actual_nine_state L q ha i (by omega) hfirst\n    rw [hs] at hp hq\n    have h := nine_transfer (carry q L)\n      (actualState L q i).low (actualState L q i).high (copies * period)\n      hb hl hh\n      (inputWindow q 0 (i + 1))\n      (inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)))\n      (outputWindow L q 0 (i + 1))\n      (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)))\n      (inputCenter L q) (actualState L q (L / 2))\n      hp hq (actual_terminal L q ha)\n    simpa only [replacementInput, replacementOutput, pumpOutputDigit,\n      if_pos (show (9 : Nat) = 9 from rfl)] using h\n  · by_cases h18 : digit = 18\n    · rcases h18 with rfl\n      have hs := actual_two_eighteen L q ha i (by omega) hfirst hsecond\n      rw [hs] at hp hq\n      have hp0 : PairPath (initial (carry q L))\n          (inputWindow q 0 (i + 1) ++ List.replicate 0 18)\n          (outputWindow L q 0 (i + 1)) (stockState (carry q L)) := by\n        simpa only [List.replicate_zero, List.append_nil] using hp\n      have h := stock_transfer (carry q L) 0 (copies * period) hb\n        (inputWindow q 0 (i + 1))\n        (inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)))\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)))\n        (inputCenter L q) (actualState L q (L / 2))\n        hp0 hq (actual_terminal L q ha)\n      simpa only [replacementInput, replacementOutput, pumpOutputDigit,\n        if_neg h9, if_pos (show (18 : Nat) = 18 from rfl),\n        Nat.zero_add, blockWord, stockWord] using h\n    · have hscalar : ScalarLabel digit := by\n        unfold ScalarLabel\n        omega\n      have hs := actual_two_scalar L q ha digit hscalar i\n        (by omega) hfirst hsecond\n      rw [hs] at hp hq\n      have h := scalar_transfer (carry q L) digit (copies * period) hb hscalar\n        (inputWindow q 0 (i + 1))\n        (inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)))\n        (outputWindow L q 0 (i + 1))\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)))\n        (inputCenter L q) (actualState L q (L / 2))\n        hp hq (actual_terminal L q ha)\n      simpa only [replacementInput, replacementOutput, pumpOutputDigit,\n        if_neg h9, if_neg h18] using h\n",
+      "source_start_utf16": 8716,
+      "source_end_utf16": 12224,
+      "header_identity": {
+        "git_blob": "c18326bfddb67f778673bd180dd022d3afd5d88c",
+        "bytes": 582,
+        "sha256": "f3a85141fea06dc4028b4746acbbff7ca6df4a6c27e880092bdb9714353e12d3"
+      },
+      "declaration_identity": {
+        "git_blob": "2df2895bd21cdec62fd6b595cfa9ccb8d913533b",
+        "bytes": 3536,
+        "sha256": "03a5a1b5c23bcc37342847e61d61785ba278690f4ef43f679c4cd11743fc9d01"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "actual_replacement_closed",
+      "start": 12456,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_replacement_closed",
+      "full_header": "theorem actual_replacement_closed {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))) :\n    Ready (replacementInput digit L q (i + 1) period copies) ∧\n      M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period copies)",
+      "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1)))",
+      "return_type": "Ready (replacementInput digit L q (i + 1) period copies) ∧\n      M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period copies)",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))),\nReady (replacementInput digit L q (i + 1) period copies) ∧\n      M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period copies)",
+      "full_declaration": "theorem actual_replacement_closed {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))) :\n    Ready (replacementInput digit L q (i + 1) period copies) ∧\n      M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period copies) := by\n  have h := actual_replacement_semantics L q ha i period digit copies\n    hperiod hbound hfirst hstock hstate\n  have hm := replacementInput_accepted M digit L q (i + 1) period copies\n    hbound hstock hrepeat haccept\n  have hout := ready_step_accepted M hc h.1 hm\n  rw [h.2] at hout\n  exact ⟨h.1, hm, h.2, hout⟩\n",
+      "source_start_utf16": 12456,
+      "source_end_utf16": 13709,
+      "header_identity": {
+        "git_blob": "d16e91bc16520cf11665065141c1cb7e4f31231e",
+        "bytes": 948,
+        "sha256": "f39da1ed32e82fb379b6b10fa05653028bf566eaf42e7dc4ac4abf30fd91058e"
+      },
+      "declaration_identity": {
+        "git_blob": "554e898b19bdadcb5c110e7a1deb643420868a45",
+        "bytes": 1271,
+        "sha256": "726c787264c9f578be5af7f9c1f6a60d9fa31e54f9e48f7a1737859ce1542f62"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "replacement_pair_count",
+      "start": 13784,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacement_pair_count",
+      "full_header": "theorem replacement_pair_count (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) (hbound : cut + period ≤ L / 2) :\n    (replacementInput digit L q cut period copies).pairs.length + period =\n      L / 2 + copies * period",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) (hbound : cut + period ≤ L / 2)",
+      "return_type": "(replacementInput digit L q cut period copies).pairs.length + period =\n      L / 2 + copies * period",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) (hbound : cut + period ≤ L / 2),\n(replacementInput digit L q cut period copies).pairs.length + period =\n      L / 2 + copies * period",
+      "full_declaration": "theorem replacement_pair_count (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) (hbound : cut + period ≤ L / 2) :\n    (replacementInput digit L q cut period copies).pairs.length + period =\n      L / 2 + copies * period := by\n  simp only [replacementInput, blockWord, inputWindow, List.length_append,\n    List.length_ofFn, List.length_replicate]\n  omega\n",
+      "source_start_utf16": 13784,
+      "source_end_utf16": 14150,
+      "header_identity": {
+        "git_blob": "356135c02c9b925c5bf94e44e1ad423e920c7b3f",
+        "bytes": 235,
+        "sha256": "81dbe07f22759407d803ed0830aae055da059de548468c96155b68fc2058a6a9"
+      },
+      "declaration_identity": {
+        "git_blob": "c080d78c1c46a8bce07a596df8e61d6f0ea0dc8d",
+        "bytes": 370,
+        "sha256": "d9dedb08cdecabdfd33e763b96b9e6723d4207d9dcdae8aa6607e028d3ff9d4a"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "deletion_strictly_shorter",
+      "start": 14151,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.deletion_strictly_shorter",
+      "full_header": "theorem deletion_strictly_shorter (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hperiod : 0 < period) :\n    (replacementInput digit L q cut period 0).pairs.length < L / 2",
+      "binders": "(digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hperiod : 0 < period)",
+      "return_type": "(replacementInput digit L q cut period 0).pairs.length < L / 2",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hperiod : 0 < period),\n(replacementInput digit L q cut period 0).pairs.length < L / 2",
+      "full_declaration": "theorem deletion_strictly_shorter (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hperiod : 0 < period) :\n    (replacementInput digit L q cut period 0).pairs.length < L / 2 := by\n  have h := replacement_pair_count digit L q cut period 0 hbound\n  simp only [Nat.zero_mul, Nat.add_zero] at h\n  omega\n",
+      "source_start_utf16": 14151,
+      "source_end_utf16": 14493,
+      "header_identity": {
+        "git_blob": "265bad6540be0a1a5fd7f731c83f71e14c8c5639",
+        "bytes": 220,
+        "sha256": "2b89eea586a3678df546bd6b8475d94ba8a6f470b408e925f4ac9df8191d7c1f"
+      },
+      "declaration_identity": {
+        "git_blob": "81682423e30a0ad5e36d331457ce2f63b3366a50",
+        "bytes": 346,
+        "sha256": "a75786e131fffdf09bca80a9200c89aa43f53c20e39efc657c21f434b33afdd5"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "actual_deletion_closed",
+      "start": 14575,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_deletion_closed",
+      "full_header": "theorem actual_deletion_closed {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))) :\n    let w : Agent107.FoldedTransducer.Word :=\n      ⟨inputWindow q 0 (i + 1) ++\n        inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)),\n        inputCenter L q⟩;\n    let v : Agent107.FoldedTransducer.Word :=\n      ⟨outputWindow L q 0 (i + 1) ++\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩;\n    Ready w ∧ M.accepts w ∧ stepWord w = v ∧ M.accepts v",
+      "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1)))",
+      "return_type": "let w : Agent107.FoldedTransducer.Word :=\n      ⟨inputWindow q 0 (i + 1) ++\n        inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)),\n        inputCenter L q⟩;\n    let v : Agent107.FoldedTransducer.Word :=\n      ⟨outputWindow L q 0 (i + 1) ++\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩;\n    Ready w ∧ M.accepts w ∧ stepWord w = v ∧ M.accepts v",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))),\nlet w : Agent107.FoldedTransducer.Word :=\n      ⟨inputWindow q 0 (i + 1) ++\n        inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)),\n        inputCenter L q⟩;\n    let v : Agent107.FoldedTransducer.Word :=\n      ⟨outputWindow L q 0 (i + 1) ++\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩;\n    Ready w ∧ M.accepts w ∧ stepWord w = v ∧ M.accepts v",
+      "full_declaration": "theorem actual_deletion_closed {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))) :\n    let w : Agent107.FoldedTransducer.Word :=\n      ⟨inputWindow q 0 (i + 1) ++\n        inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)),\n        inputCenter L q⟩;\n    let v : Agent107.FoldedTransducer.Word :=\n      ⟨outputWindow L q 0 (i + 1) ++\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩;\n    Ready w ∧ M.accepts w ∧ stepWord w = v ∧ M.accepts v := by\n  dsimp only\n  simpa only [replacementInput_zero, replacementOutput_zero] using\n    actual_replacement_closed M hc L q ha haccept i period digit 0\n      hperiod hbound hfirst hstock hstate hrepeat\n",
+      "source_start_utf16": 14575,
+      "source_end_utf16": 15843,
+      "header_identity": {
+        "git_blob": "99371000d381b37a4e72b14e517986d928994541",
+        "bytes": 1086,
+        "sha256": "4e0c0a44bd7f346ea6953e0e0d8850341fd560a0e175c77a5efef3aa472fba14"
+      },
+      "declaration_identity": {
+        "git_blob": "3f31fe7072448966cf9e345300b33c70532fc462",
+        "bytes": 1290,
+        "sha256": "4edd4af011d51eed9c716082624826d892fd5702e6de685566b61aa546a75549"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "actual_nine_interval_state",
+      "start": 15989,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_nine_interval_state",
+      "full_header": "theorem actual_nine_interval_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period : Nat)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = 9)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = 9) :\n    actualState L q (i + 1 + period) = actualState L q (i + 1)",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period : Nat)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = 9)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = 9)",
+      "return_type": "actualState L q (i + 1 + period) = actualState L q (i + 1)",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period : Nat)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = 9)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = 9),\nactualState L q (i + 1 + period) = actualState L q (i + 1)",
+      "full_declaration": "theorem actual_nine_interval_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period : Nat)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = 9)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = 9) :\n    actualState L q (i + 1 + period) = actualState L q (i + 1) := by\n  have hs := actual_nine_state L q ha i (by omega) hfirst\n  have hall : ∀ j : Nat, j ≤ period →\n      actualState L q (i + 1 + j) =\n        nineState (carry q L) (actualState L q i).low\n          (actualState L q i).high := by\n    intro j\n    induction j with\n    | zero =>\n        intro _\n        simpa only [Nat.add_zero] using hs\n    | succ j ih =>\n        intro hj\n        have hjp : j < period := by omega\n        have he := actual_transition L q ha (i + 1 + j) (by omega)\n        rw [hstock j hjp] at he\n        have hl : (actualState L q (i + 1 + j)).low ≤ 1 :=\n          carry_bounded q L ha.2.2.1 (i + 1 + j) (by omega)\n        have hn := nine_edge_state hl he\n        rw [ih (by omega)] at hn\n        simpa only [nineState, Nat.add_assoc] using hn\n  exact (hall period (Nat.le_refl period)).trans hs.symm\n",
+      "source_start_utf16": 15989,
+      "source_end_utf16": 17093,
+      "header_identity": {
+        "git_blob": "c094201be978b2b733157b3d1ca47a169782dc2a",
+        "bytes": 290,
+        "sha256": "7b585dcb9ecba1e51c35bdc6a3a44e897e2151c5f26dd6c6ebe16628ff513782"
+      },
+      "declaration_identity": {
+        "git_blob": "4885379e93abeb1814c088fa1947b54790c72d69",
+        "bytes": 1120,
+        "sha256": "cdddc682403e3323c6e32f29de04215855d76f8ff7e10b7350362cca0e1f38b0"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "actual_constant_interval_state",
+      "start": 17244,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_interval_state",
+      "full_header": "theorem actual_constant_interval_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period digit : Nat)\n    (hbound : i + 1 + period < L / 2)\n    (hstock : ∀ j : Nat, j < period + 2 → q (i + j) = digit) :\n    actualState L q (i + 1 + period) = actualState L q (i + 1)",
+      "binders": "(L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period digit : Nat)\n    (hbound : i + 1 + period < L / 2)\n    (hstock : ∀ j : Nat, j < period + 2 → q (i + j) = digit)",
+      "return_type": "actualState L q (i + 1 + period) = actualState L q (i + 1)",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period digit : Nat)\n    (hbound : i + 1 + period < L / 2)\n    (hstock : ∀ j : Nat, j < period + 2 → q (i + j) = digit),\nactualState L q (i + 1 + period) = actualState L q (i + 1)",
+      "full_declaration": "theorem actual_constant_interval_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period digit : Nat)\n    (hbound : i + 1 + period < L / 2)\n    (hstock : ∀ j : Nat, j < period + 2 → q (i + j) = digit) :\n    actualState L q (i + 1 + period) = actualState L q (i + 1) := by\n  have hfirst : q i = digit := by\n    simpa only [Nat.add_zero] using hstock 0 (by omega)\n  have hsecond : q (i + 1) = digit := hstock 1 (by omega)\n  have hlast : q (i + period) = digit := hstock period (by omega)\n  have hafter : q (i + period + 1) = digit := by\n    simpa only [Nat.add_assoc] using hstock (period + 1) (by omega)\n  have hd : digit ≤ 18 := by\n    rw [← hfirst]\n    exact ha.2.2.1 i (by omega)\n  have hindex : i + period + 1 = i + 1 + period := by omega\n  by_cases h9 : digit = 9\n  · rcases h9 with rfl\n    apply actual_nine_interval_state L q ha i period (by omega) hfirst\n    intro j hj\n    simpa only [Nat.add_assoc] using hstock (1 + j) (by omega)\n  · by_cases h18 : digit = 18\n    · rcases h18 with rfl\n      have hl := actual_two_eighteen L q ha i (by omega) hfirst hsecond\n      have hr := actual_two_eighteen L q ha (i + period) (by omega) hlast hafter\n      rw [hindex] at hr\n      exact hr.trans hl.symm\n    · have hscalar : ScalarLabel digit := by\n        unfold ScalarLabel\n        omega\n      have hl := actual_two_scalar L q ha digit hscalar i\n        (by omega) hfirst hsecond\n      have hr := actual_two_scalar L q ha digit hscalar (i + period)\n        (by omega) hlast hafter\n      rw [hindex] at hr\n      exact hr.trans hl.symm\n",
+      "source_start_utf16": 17244,
+      "source_end_utf16": 18790,
+      "header_identity": {
+        "git_blob": "67ce9d58d7dfe6eb2e73fa9bee454528b1decd35",
+        "bytes": 283,
+        "sha256": "96bca9956f1da9a4b97c0448c5e3b4c8f268696d1efcd42fe691b78c1a8dcc28"
+      },
+      "declaration_identity": {
+        "git_blob": "522b37fba2e2295a02832babc524b8d96943a63d",
+        "bytes": 1560,
+        "sha256": "c274126d906747d907728474a832a09a5f649d2ceea959324082c42b79346f94"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "actual_constant_replacement",
+      "start": 19020,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_replacement",
+      "full_header": "theorem actual_constant_replacement {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      i + 1 + period < L / 2 ∧\n      actualState L q (i + 1 + period) = actualState L q (i + 1) ∧\n      M.run M.start (inputWindow q 0 (i + 1 + period)) =\n        M.run M.start (inputWindow q 0 (i + 1)) ∧\n      replacementInput digit L q (i + 1) period 1 = foldPrefix L q ∧\n      ∀ copies : Nat,\n        Ready (replacementInput digit L q (i + 1) period copies) ∧\n        M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n        stepWord (replacementInput digit L q (i + 1) period copies) =\n          replacementOutput (pumpOutputDigit digit L q i)\n            L q (i + 1) period copies ∧\n        M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies)",
+      "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit)",
+      "return_type": "∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      i + 1 + period < L / 2 ∧\n      actualState L q (i + 1 + period) = actualState L q (i + 1) ∧\n      M.run M.start (inputWindow q 0 (i + 1 + period)) =\n        M.run M.start (inputWindow q 0 (i + 1)) ∧\n      replacementInput digit L q (i + 1) period 1 = foldPrefix L q ∧\n      ∀ copies : Nat,\n        Ready (replacementInput digit L q (i + 1) period copies) ∧\n        M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n        stepWord (replacementInput digit L q (i + 1) period copies) =\n          replacementOutput (pumpOutputDigit digit L q i)\n            L q (i + 1) period copies ∧\n        M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies)",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit),\n∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      i + 1 + period < L / 2 ∧\n      actualState L q (i + 1 + period) = actualState L q (i + 1) ∧\n      M.run M.start (inputWindow q 0 (i + 1 + period)) =\n        M.run M.start (inputWindow q 0 (i + 1)) ∧\n      replacementInput digit L q (i + 1) period 1 = foldPrefix L q ∧\n      ∀ copies : Nat,\n        Ready (replacementInput digit L q (i + 1) period copies) ∧\n        M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n        stepWord (replacementInput digit L q (i + 1) period copies) =\n          replacementOutput (pumpOutputDigit digit L q i)\n            L q (i + 1) period copies ∧\n        M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies)",
+      "full_declaration": "theorem actual_constant_replacement {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      i + 1 + period < L / 2 ∧\n      actualState L q (i + 1 + period) = actualState L q (i + 1) ∧\n      M.run M.start (inputWindow q 0 (i + 1 + period)) =\n        M.run M.start (inputWindow q 0 (i + 1)) ∧\n      replacementInput digit L q (i + 1) period 1 = foldPrefix L q ∧\n      ∀ copies : Nat,\n        Ready (replacementInput digit L q (i + 1) period copies) ∧\n        M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n        stepWord (replacementInput digit L q (i + 1) period copies) =\n          replacementOutput (pumpOutputDigit digit L q i)\n            L q (i + 1) period copies ∧\n        M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies) := by\n  obtain ⟨b, period, hb, hp, hbp, hloops⟩ :=\n    P196.OriginalArithmeticGuard.ActualStockPump.actual_constant_cut_period\n      M digit L q a hstock\n  have hlocal : ∀ j : Nat, j < period + 2 → q (a + b + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hstock (b + j) (by omega)\n  have hfirst : q (a + b) = digit := by\n    simpa only [Nat.add_zero] using hlocal 0 (by omega)\n  have hsegment : ∀ j : Nat, j < period → q (a + b + 1 + j) = digit := by\n    intro j hj\n    simpa only [Nat.add_assoc] using hlocal (1 + j) (by omega)\n  have hend : a + b + 1 + period < L / 2 := by omega\n  have hstate := actual_constant_interval_state L q ha (a + b) period digit\n    hend hlocal\n  have hloop : CutLoop M digit L q (a + b + 1) period := by\n    simpa only [Nat.one_mul] using hloops 1\n  have hrepeat : M.run M.start (inputWindow q 0 (a + b + 1 + period)) =\n      M.run M.start (inputWindow q 0 (a + b + 1)) := by\n    rw [inputWindow_split q 0 (a + b + 1) period]\n    simp only [Nat.zero_add]\n    rw [inputWindow_constant q (a + b + 1) period digit hsegment,\n      M.run_append]\n    exact hloop\n  refine ⟨a + b, period, by omega, by omega, hp, by omega, hend,\n    hstate, hrepeat, ?_, ?_⟩\n  · exact replacementInput_one digit L q (a + b + 1) period\n      (by omega) hsegment\n  · intro copies\n    exact actual_replacement_closed M hc L q ha haccept\n      (a + b) period digit copies hp (by omega) hfirst hsegment hstate hrepeat\n",
+      "source_start_utf16": 19020,
+      "source_end_utf16": 21522,
+      "header_identity": {
+        "git_blob": "dcac33faf3faf8d51864a72ddc85479d0ad7ba3c",
+        "bytes": 1097,
+        "sha256": "ba0b4254eaff8b55dfef11a2114fe3b7416360c9649a57eb836fe20b3eb41098"
+      },
+      "declaration_identity": {
+        "git_blob": "132e19d7b707e920e526b56279334089f46b1091",
+        "bytes": 2558,
+        "sha256": "63fb1f4eaa1e69f8dd65002914e2d6ea85457fa5ef3e35099579f845a404760d"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    },
+    {
+      "visibility": "public",
+      "kind": "theorem",
+      "name": "actual_constant_deletion",
+      "start": 21739,
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_deletion",
+      "full_header": "theorem actual_constant_deletion {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      (replacementInput digit L q (i + 1) period 0).pairs.length < L / 2 ∧\n      Ready (replacementInput digit L q (i + 1) period 0) ∧\n      M.accepts (replacementInput digit L q (i + 1) period 0) ∧\n      stepWord (replacementInput digit L q (i + 1) period 0) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period 0 ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period 0)",
+      "binders": "{N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit)",
+      "return_type": "∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      (replacementInput digit L q (i + 1) period 0).pairs.length < L / 2 ∧\n      Ready (replacementInput digit L q (i + 1) period 0) ∧\n      M.accepts (replacementInput digit L q (i + 1) period 0) ∧\n      stepWord (replacementInput digit L q (i + 1) period 0) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period 0 ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period 0)",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit),\n∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      (replacementInput digit L q (i + 1) period 0).pairs.length < L / 2 ∧\n      Ready (replacementInput digit L q (i + 1) period 0) ∧\n      M.accepts (replacementInput digit L q (i + 1) period 0) ∧\n      stepWord (replacementInput digit L q (i + 1) period 0) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period 0 ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period 0)",
+      "full_declaration": "theorem actual_constant_deletion {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      (replacementInput digit L q (i + 1) period 0).pairs.length < L / 2 ∧\n      Ready (replacementInput digit L q (i + 1) period 0) ∧\n      M.accepts (replacementInput digit L q (i + 1) period 0) ∧\n      stepWord (replacementInput digit L q (i + 1) period 0) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period 0 ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period 0) := by\n  obtain ⟨i, period, hi, hiN, hp, hpN, hend, hstate, hrepeat, hone, hall⟩ :=\n    actual_constant_replacement M hc L q ha haccept a digit hreserve hstock\n  have hzero := hall 0\n  exact ⟨i, period, hi, hiN, hp, hpN,\n    deletion_strictly_shorter digit L q (i + 1) period (by omega) hp,\n    hzero.1, hzero.2.1, hzero.2.2.1, hzero.2.2.2⟩\n",
+      "source_start_utf16": 21739,
+      "source_end_utf16": 22876,
+      "header_identity": {
+        "git_blob": "bad17aa09519bce1e8bb0ffc83a981ab422b81a3",
+        "bytes": 826,
+        "sha256": "ed222800a630adf5a074840716dbb68ffee91d0a71f58d63d17ae5672549a9af"
+      },
+      "declaration_identity": {
+        "git_blob": "1ac043e2b7307c962573de46614fd4e59e183259",
+        "bytes": 1175,
+        "sha256": "cbaa9b37baeae371953469feb7a092c8cf590f013eeaec200a791bc630281a12"
+      },
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "source": {
+        "git_blob": "eb8371bf62d466c2fe87ce9e34d22ae184d82300",
+        "bytes": 23729,
+        "sha256": "4c2b3bf717e92765bfd685fb0f205238072c4eaf275512720dba100e6d5fda26"
+      }
+    }
+  ],
+  "public_types": [
+    {
+      "name": "replacementInput",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput",
+      "kind": "def",
+      "full_header": "def replacementInput (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) : Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat),\nAgent107.FoldedTransducer.Word",
+      "header_identity": {
+        "git_blob": "3678f0e9ad9ec7f290bb298e31ca0791dda98097",
+        "bytes": 117,
+        "sha256": "b4a3848d2beaa691132deb24f3f0e7dc08638914acea2251cbf1ce3e90a4b94b"
+      }
+    },
+    {
+      "name": "replacementOutput",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementOutput",
+      "kind": "def",
+      "full_header": "def replacementOutput (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) : Agent107.FoldedTransducer.Word",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat),\nAgent107.FoldedTransducer.Word",
+      "header_identity": {
+        "git_blob": "39b166890607643a150d234df0acb013def55271",
+        "bytes": 118,
+        "sha256": "979dd8dba7f26112d9dd347a3ee86c18ee979e701d06dc1c4e83bb3f6bbcd72b"
+      }
+    },
+    {
+      "name": "replacementInput_zero",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_zero",
+      "kind": "theorem",
+      "full_header": "theorem replacementInput_zero (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) :\n    replacementInput digit L q cut period 0 =\n      ⟨inputWindow q 0 cut ++\n        inputWindow q (cut + period) (L / 2 - (cut + period)),\n        inputCenter L q⟩",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat),\nreplacementInput digit L q cut period 0 =\n      ⟨inputWindow q 0 cut ++\n        inputWindow q (cut + period) (L / 2 - (cut + period)),\n        inputCenter L q⟩",
+      "header_identity": {
+        "git_blob": "2f05070b01f2c9f5c7cf6316f2100a8ca2e9ef99",
+        "bytes": 256,
+        "sha256": "c24d66be30bc7715b7dea400fca47b1229c4d93355b49e3f39b990af37073469"
+      }
+    },
+    {
+      "name": "replacementOutput_zero",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementOutput_zero",
+      "kind": "theorem",
+      "full_header": "theorem replacementOutput_zero (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) :\n    replacementOutput digit L q cut period 0 =\n      ⟨outputWindow L q 0 cut ++\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat),\nreplacementOutput digit L q cut period 0 =\n      ⟨outputWindow L q 0 cut ++\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩",
+      "header_identity": {
+        "git_blob": "eabfdf6c5ad24577fef386b06b1e47cbe43e3105",
+        "bytes": 389,
+        "sha256": "d1165fe3e83b7887ab81c2be9feec3494f1263de15a58efadc5d8dc4bfea875f"
+      }
+    },
+    {
+      "name": "replacementInput_one",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_one",
+      "kind": "theorem",
+      "full_header": "theorem replacementInput_one (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit) :\n    replacementInput digit L q cut period 1 = foldPrefix L q",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit),\nreplacementInput digit L q cut period 1 = foldPrefix L q",
+      "header_identity": {
+        "git_blob": "a3012cd174cb213819a5707f5d91b10ff9dca797",
+        "bytes": 245,
+        "sha256": "bbcfb5aad67f0796fee17fa361af6382641baab7957a105b15304a137cf78e64"
+      }
+    },
+    {
+      "name": "replacementInput_accepted",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_accepted",
+      "kind": "theorem",
+      "full_header": "theorem replacementInput_accepted {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut period copies : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit)\n    (hrepeat : M.run M.start (inputWindow q 0 (cut + period)) =\n      M.run M.start (inputWindow q 0 cut))\n    (haccept : M.accepts (foldPrefix L q)) :\n    M.accepts (replacementInput digit L q cut period copies)",
+      "full_type": "∀ {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut period copies : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit)\n    (hrepeat : M.run M.start (inputWindow q 0 (cut + period)) =\n      M.run M.start (inputWindow q 0 cut))\n    (haccept : M.accepts (foldPrefix L q)),\nM.accepts (replacementInput digit L q cut period copies)",
+      "header_identity": {
+        "git_blob": "92b5ebb5f32dd185c8c5bd1aa0e34d61f807990b",
+        "bytes": 433,
+        "sha256": "a29c2033cf03abaf944bc15c805f3e3423a223b9acc0346754fb50822aa17540"
+      }
+    },
+    {
+      "name": "actual_replacement_semantics",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_replacement_semantics",
+      "kind": "theorem",
+      "full_header": "theorem actual_replacement_semantics\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1)) :\n    Ready (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1)),\nReady (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies",
+      "header_identity": {
+        "git_blob": "c18326bfddb67f778673bd180dd022d3afd5d88c",
+        "bytes": 582,
+        "sha256": "f3a85141fea06dc4028b4746acbbff7ca6df4a6c27e880092bdb9714353e12d3"
+      }
+    },
+    {
+      "name": "actual_replacement_closed",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_replacement_closed",
+      "kind": "theorem",
+      "full_header": "theorem actual_replacement_closed {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))) :\n    Ready (replacementInput digit L q (i + 1) period copies) ∧\n      M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period copies)",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))),\nReady (replacementInput digit L q (i + 1) period copies) ∧\n      M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period copies)",
+      "header_identity": {
+        "git_blob": "d16e91bc16520cf11665065141c1cb7e4f31231e",
+        "bytes": 948,
+        "sha256": "f39da1ed32e82fb379b6b10fa05653028bf566eaf42e7dc4ac4abf30fd91058e"
+      }
+    },
+    {
+      "name": "replacement_pair_count",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacement_pair_count",
+      "kind": "theorem",
+      "full_header": "theorem replacement_pair_count (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) (hbound : cut + period ≤ L / 2) :\n    (replacementInput digit L q cut period copies).pairs.length + period =\n      L / 2 + copies * period",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) (hbound : cut + period ≤ L / 2),\n(replacementInput digit L q cut period copies).pairs.length + period =\n      L / 2 + copies * period",
+      "header_identity": {
+        "git_blob": "356135c02c9b925c5bf94e44e1ad423e920c7b3f",
+        "bytes": 235,
+        "sha256": "81dbe07f22759407d803ed0830aae055da059de548468c96155b68fc2058a6a9"
+      }
+    },
+    {
+      "name": "deletion_strictly_shorter",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.deletion_strictly_shorter",
+      "kind": "theorem",
+      "full_header": "theorem deletion_strictly_shorter (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hperiod : 0 < period) :\n    (replacementInput digit L q cut period 0).pairs.length < L / 2",
+      "full_type": "∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hperiod : 0 < period),\n(replacementInput digit L q cut period 0).pairs.length < L / 2",
+      "header_identity": {
+        "git_blob": "265bad6540be0a1a5fd7f731c83f71e14c8c5639",
+        "bytes": 220,
+        "sha256": "2b89eea586a3678df546bd6b8475d94ba8a6f470b408e925f4ac9df8191d7c1f"
+      }
+    },
+    {
+      "name": "actual_deletion_closed",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_deletion_closed",
+      "kind": "theorem",
+      "full_header": "theorem actual_deletion_closed {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))) :\n    let w : Agent107.FoldedTransducer.Word :=\n      ⟨inputWindow q 0 (i + 1) ++\n        inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)),\n        inputCenter L q⟩;\n    let v : Agent107.FoldedTransducer.Word :=\n      ⟨outputWindow L q 0 (i + 1) ++\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩;\n    Ready w ∧ M.accepts w ∧ stepWord w = v ∧ M.accepts v",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))),\nlet w : Agent107.FoldedTransducer.Word :=\n      ⟨inputWindow q 0 (i + 1) ++\n        inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)),\n        inputCenter L q⟩;\n    let v : Agent107.FoldedTransducer.Word :=\n      ⟨outputWindow L q 0 (i + 1) ++\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩;\n    Ready w ∧ M.accepts w ∧ stepWord w = v ∧ M.accepts v",
+      "header_identity": {
+        "git_blob": "99371000d381b37a4e72b14e517986d928994541",
+        "bytes": 1086,
+        "sha256": "4e0c0a44bd7f346ea6953e0e0d8850341fd560a0e175c77a5efef3aa472fba14"
+      }
+    },
+    {
+      "name": "actual_nine_interval_state",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_nine_interval_state",
+      "kind": "theorem",
+      "full_header": "theorem actual_nine_interval_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period : Nat)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = 9)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = 9) :\n    actualState L q (i + 1 + period) = actualState L q (i + 1)",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period : Nat)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = 9)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = 9),\nactualState L q (i + 1 + period) = actualState L q (i + 1)",
+      "header_identity": {
+        "git_blob": "c094201be978b2b733157b3d1ca47a169782dc2a",
+        "bytes": 290,
+        "sha256": "7b585dcb9ecba1e51c35bdc6a3a44e897e2151c5f26dd6c6ebe16628ff513782"
+      }
+    },
+    {
+      "name": "actual_constant_interval_state",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_interval_state",
+      "kind": "theorem",
+      "full_header": "theorem actual_constant_interval_state (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period digit : Nat)\n    (hbound : i + 1 + period < L / 2)\n    (hstock : ∀ j : Nat, j < period + 2 → q (i + j) = digit) :\n    actualState L q (i + 1 + period) = actualState L q (i + 1)",
+      "full_type": "∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period digit : Nat)\n    (hbound : i + 1 + period < L / 2)\n    (hstock : ∀ j : Nat, j < period + 2 → q (i + j) = digit),\nactualState L q (i + 1 + period) = actualState L q (i + 1)",
+      "header_identity": {
+        "git_blob": "67ce9d58d7dfe6eb2e73fa9bee454528b1decd35",
+        "bytes": 283,
+        "sha256": "96bca9956f1da9a4b97c0448c5e3b4c8f268696d1efcd42fe691b78c1a8dcc28"
+      }
+    },
+    {
+      "name": "actual_constant_replacement",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_replacement",
+      "kind": "theorem",
+      "full_header": "theorem actual_constant_replacement {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      i + 1 + period < L / 2 ∧\n      actualState L q (i + 1 + period) = actualState L q (i + 1) ∧\n      M.run M.start (inputWindow q 0 (i + 1 + period)) =\n        M.run M.start (inputWindow q 0 (i + 1)) ∧\n      replacementInput digit L q (i + 1) period 1 = foldPrefix L q ∧\n      ∀ copies : Nat,\n        Ready (replacementInput digit L q (i + 1) period copies) ∧\n        M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n        stepWord (replacementInput digit L q (i + 1) period copies) =\n          replacementOutput (pumpOutputDigit digit L q i)\n            L q (i + 1) period copies ∧\n        M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies)",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit),\n∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      i + 1 + period < L / 2 ∧\n      actualState L q (i + 1 + period) = actualState L q (i + 1) ∧\n      M.run M.start (inputWindow q 0 (i + 1 + period)) =\n        M.run M.start (inputWindow q 0 (i + 1)) ∧\n      replacementInput digit L q (i + 1) period 1 = foldPrefix L q ∧\n      ∀ copies : Nat,\n        Ready (replacementInput digit L q (i + 1) period copies) ∧\n        M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n        stepWord (replacementInput digit L q (i + 1) period copies) =\n          replacementOutput (pumpOutputDigit digit L q i)\n            L q (i + 1) period copies ∧\n        M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies)",
+      "header_identity": {
+        "git_blob": "dcac33faf3faf8d51864a72ddc85479d0ad7ba3c",
+        "bytes": 1097,
+        "sha256": "ba0b4254eaff8b55dfef11a2114fe3b7416360c9649a57eb836fe20b3eb41098"
+      }
+    },
+    {
+      "name": "actual_constant_deletion",
+      "qualified_name": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_deletion",
+      "kind": "theorem",
+      "full_header": "theorem actual_constant_deletion {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit) :\n    ∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      (replacementInput digit L q (i + 1) period 0).pairs.length < L / 2 ∧\n      Ready (replacementInput digit L q (i + 1) period 0) ∧\n      M.accepts (replacementInput digit L q (i + 1) period 0) ∧\n      stepWord (replacementInput digit L q (i + 1) period 0) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period 0 ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period 0)",
+      "full_type": "∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit),\n∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      (replacementInput digit L q (i + 1) period 0).pairs.length < L / 2 ∧\n      Ready (replacementInput digit L q (i + 1) period 0) ∧\n      M.accepts (replacementInput digit L q (i + 1) period 0) ∧\n      stepWord (replacementInput digit L q (i + 1) period 0) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period 0 ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period 0)",
+      "header_identity": {
+        "git_blob": "bad17aa09519bce1e8bb0ffc83a981ab422b81a3",
+        "bytes": 826,
+        "sha256": "ed222800a630adf5a074840716dbb68ffee91d0a71f58d63d17ae5672549a9af"
+      }
+    }
+  ],
+  "ordered_audits": [
+    {
+      "literal_label": "replacementInput_zero",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_zero"
+    },
+    {
+      "literal_label": "replacementOutput_zero",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementOutput_zero"
+    },
+    {
+      "literal_label": "replacementInput_one",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_one"
+    },
+    {
+      "literal_label": "replacementInput_accepted",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_accepted"
+    },
+    {
+      "literal_label": "actual_replacement_semantics",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_replacement_semantics"
+    },
+    {
+      "literal_label": "actual_replacement_closed",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_replacement_closed"
+    },
+    {
+      "literal_label": "replacement_pair_count",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacement_pair_count"
+    },
+    {
+      "literal_label": "deletion_strictly_shorter",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.deletion_strictly_shorter"
+    },
+    {
+      "literal_label": "actual_deletion_closed",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_deletion_closed"
+    },
+    {
+      "literal_label": "actual_nine_interval_state",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_nine_interval_state"
+    },
+    {
+      "literal_label": "actual_constant_interval_state",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_interval_state"
+    },
+    {
+      "literal_label": "actual_constant_replacement",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_replacement"
+    },
+    {
+      "literal_label": "actual_constant_deletion",
+      "expected_declaration": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_deletion"
+    }
+  ],
+  "driver": {
+    "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacementTypeAudit",
+    "source": {
+      "git_blob": "dc4be5d8412642013495e1d0e86188b90b2b1d84",
+      "bytes": 10421,
+      "sha256": "8f740f00e2f6bacf6b771485459d95e6d0a0ada48105b1a0064165c9f825fa21"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement\n\nnamespace P196.OriginalArithmeticGuard.HomogeneousIntervalReplacementTypeAudit\n\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.OriginalEighteenInterior\nopen P196.OriginalArithmeticGuard.OriginalNineInterior\nopen P196.OriginalArithmeticGuard.GrowingCollarEighteenTransfer\nopen P196.OriginalArithmeticGuard.OriginalScalarInterior\nopen P196.OriginalArithmeticGuard.AcceptedStockCut\nopen P196.OriginalArithmeticGuard.AllLabelStockPump\n\nopen P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nnoncomputable section\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat),\nAgent107.FoldedTransducer.Word :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat),\nAgent107.FoldedTransducer.Word :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementOutput\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat),\nreplacementInput digit L q cut period 0 =\n      ⟨inputWindow q 0 cut ++\n        inputWindow q (cut + period) (L / 2 - (cut + period)),\n        inputCenter L q⟩ :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_zero\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat),\nreplacementOutput digit L q cut period 0 =\n      ⟨outputWindow L q 0 cut ++\n        (outputWindow L q (cut + period) (L / 2 - (cut + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩ :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementOutput_zero\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit),\nreplacementInput digit L q cut period 1 = foldPrefix L q :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_one\n\nexample : ∀ {N : Nat} (M : DFA N)\n    (digit L : Nat) (q : Nat → Nat) (cut period copies : Nat)\n    (hbound : cut + period ≤ L / 2)\n    (hstock : ∀ j : Nat, j < period → q (cut + j) = digit)\n    (hrepeat : M.run M.start (inputWindow q 0 (cut + period)) =\n      M.run M.start (inputWindow q 0 cut))\n    (haccept : M.accepts (foldPrefix L q)),\nM.accepts (replacementInput digit L q cut period copies) :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_accepted\n\nexample : ∀ (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1)),\nReady (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_replacement_semantics\n\nexample : ∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit copies : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))),\nReady (replacementInput digit L q (i + 1) period copies) ∧\n      M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n      stepWord (replacementInput digit L q (i + 1) period copies) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period copies) :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_replacement_closed\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period copies : Nat) (hbound : cut + period ≤ L / 2),\n(replacementInput digit L q cut period copies).pairs.length + period =\n      L / 2 + copies * period :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacement_pair_count\n\nexample : ∀ (digit L : Nat) (q : Nat → Nat)\n    (cut period : Nat) (hbound : cut + period ≤ L / 2)\n    (hperiod : 0 < period),\n(replacementInput digit L q cut period 0).pairs.length < L / 2 :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.deletion_strictly_shorter\n\nexample : ∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q))\n    (i period digit : Nat) (hperiod : 0 < period)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = digit)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = digit)\n    (hstate : actualState L q (i + 1 + period) =\n      actualState L q (i + 1))\n    (hrepeat : M.run M.start (inputWindow q 0 (i + 1 + period)) =\n      M.run M.start (inputWindow q 0 (i + 1))),\nlet w : Agent107.FoldedTransducer.Word :=\n      ⟨inputWindow q 0 (i + 1) ++\n        inputWindow q (i + 1 + period) (L / 2 - (i + 1 + period)),\n        inputCenter L q⟩;\n    let v : Agent107.FoldedTransducer.Word :=\n      ⟨outputWindow L q 0 (i + 1) ++\n        (outputWindow L q (i + 1 + period) (L / 2 - (i + 1 + period)) ++\n          (terminalExtra (actualState L q (L / 2)) (inputCenter L q)).toList),\n        terminalCenter (actualState L q (L / 2)) (inputCenter L q)⟩;\n    Ready w ∧ M.accepts w ∧ stepWord w = v ∧ M.accepts v :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_deletion_closed\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period : Nat)\n    (hbound : i + 1 + period ≤ L / 2) (hfirst : q i = 9)\n    (hstock : ∀ j : Nat, j < period → q (i + 1 + j) = 9),\nactualState L q (i + 1 + period) = actualState L q (i + 1) :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_nine_interval_state\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i period digit : Nat)\n    (hbound : i + 1 + period < L / 2)\n    (hstock : ∀ j : Nat, j < period + 2 → q (i + j) = digit),\nactualState L q (i + 1 + period) = actualState L q (i + 1) :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_interval_state\n\nexample : ∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit),\n∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      i + 1 + period < L / 2 ∧\n      actualState L q (i + 1 + period) = actualState L q (i + 1) ∧\n      M.run M.start (inputWindow q 0 (i + 1 + period)) =\n        M.run M.start (inputWindow q 0 (i + 1)) ∧\n      replacementInput digit L q (i + 1) period 1 = foldPrefix L q ∧\n      ∀ copies : Nat,\n        Ready (replacementInput digit L q (i + 1) period copies) ∧\n        M.accepts (replacementInput digit L q (i + 1) period copies) ∧\n        stepWord (replacementInput digit L q (i + 1) period copies) =\n          replacementOutput (pumpOutputDigit digit L q i)\n            L q (i + 1) period copies ∧\n        M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period copies) :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_replacement\n\nexample : ∀ {N : Nat} (M : DFA N) (hc : Closed M)\n    (L : Nat) (q : Nat → Nat) (ha : Admissible L q)\n    (haccept : M.accepts (foldPrefix L q)) (a digit : Nat)\n    (hreserve : a + (N + 2) ≤ L / 2)\n    (hstock : ∀ j : Nat, j < N + 2 → q (a + j) = digit),\n∃ i period : Nat,\n      a ≤ i ∧ i < a + N ∧ 0 < period ∧ period ≤ N ∧\n      (replacementInput digit L q (i + 1) period 0).pairs.length < L / 2 ∧\n      Ready (replacementInput digit L q (i + 1) period 0) ∧\n      M.accepts (replacementInput digit L q (i + 1) period 0) ∧\n      stepWord (replacementInput digit L q (i + 1) period 0) =\n        replacementOutput (pumpOutputDigit digit L q i)\n          L q (i + 1) period 0 ∧\n      M.accepts (replacementOutput (pumpOutputDigit digit L q i)\n        L q (i + 1) period 0) :=\n  @P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_deletion\n\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_zero\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementOutput_zero\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_one\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacementInput_accepted\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_replacement_semantics\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_replacement_closed\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.replacement_pair_count\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.deletion_strictly_shorter\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_deletion_closed\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_nine_interval_state\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_interval_state\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_replacement\n#print axioms P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement.actual_constant_deletion\n\nend\n\nend P196.OriginalArithmeticGuard.HomogeneousIntervalReplacementTypeAudit\n",
+    "public_type_count": 15,
+    "ordered_audit_count": 13,
+    "noncomputable": true
+  },
+  "direct_defining_contracts": {
+    "pin": {
+      "git_blob": "76b9b08c7d26a8f2e7399d60d36197003acd123b",
+      "bytes": 126251,
+      "sha256": "c77f322c8f6b73daa8f82378fe6f0c08d81d69916cd2d3a3e0023409d108d4cf"
+    },
+    "count": 47,
+    "whole_extents_verified": true
+  },
+  "complete_source_closure": {
+    "git_blob": "beced5026b048c6ea45a673fa7339271fbcacd85",
+    "bytes": 492872,
+    "sha256": "9ac34009be9368ac606aae9dce5e54992a14ef69555a0e4da3ef83bb10477061"
+  },
+  "current_native_authority": {
+    "git_blob": "ec38bb4716d867b4476211f68fe6ee21ac119062",
+    "bytes": 7529,
+    "sha256": "23f025da1b12b28fbdba605567f423ef05845b8f06b8dc3f3939b1c14dcec5d1"
+  },
+  "history": {
+    "partial": {
+      "git_blob": "fc61bb1366d894cf49847d9bf07d5185b1828505",
+      "bytes": 7594,
+      "sha256": "a00d042f6e28edbe154a5ccad2c7e65dfb29ef5be44a207b9f0b84e6286ff077"
+    },
+    "supplied_state_complete": {
+      "git_blob": "3bf014b87141d8e755590517eb3492792e524b05",
+      "bytes": 16388,
+      "sha256": "47adc0ace46ec232293a467b5ec9fb317d85f1982ca3e8ccfb03ca7df7c384f2"
+    },
+    "state_propagation_complete": {
+      "git_blob": "6ed4e3c5e41d9a7189263baf7e0c6eea229585de",
+      "bytes": 19437,
+      "sha256": "01bac29f9f0bbd0782b5a1eaefcf027174b59015c97b301c9de25b2ddd9183fd"
+    }
+  },
+  "private_helper_origins": {
+    "source": {
+      "git_blob": "b159cdc3a73aef9feedff5ae325d37e91f0d8e04",
+      "bytes": 10792,
+      "sha256": "84579020d738dfc4ca6bc61daba1a8c22b6ccbb6daafa0c7908f5468fb6dd384"
+    },
+    "literal_names": [
+      "inputWindow_split",
+      "inputWindow_constant",
+      "foldPrefix_window_split"
+    ],
+    "new_path_semantics": 0
+  },
+  "counts": {
+    "source_bytes": 23729,
+    "driver_bytes": 10421,
+    "declarations": 20,
+    "private_helpers": 5,
+    "public_types": 15,
+    "ordered_audits": 13,
+    "direct_contracts": 47,
+    "whole_modules": 22,
+    "actual_providers": 20,
+    "pending_suppliers": 1,
+    "own_uncompiled": 1,
+    "static_comparisons": 418,
+    "semantic_topics": 6,
+    "findings": 0
+  },
+  "mathematical_endpoint": "An actual accepted homogeneous N+2 run yields a positive internal interval with equal SAME-DFA prefix states and equal full original transducer states. Every copy count, including zero, preserves Ready, the exact original one-step output, and acceptance in the same Closed DFA. Zero copies strictly shorten the input; one copy is the original folded input.",
+  "excluded_claims": [
+    "Actual occurrence of edited words",
+    "Eventual Bad or unsafe divergence",
+    "Actual cofinal entry",
+    "Global finite-mask preservation",
+    "Native acceptance"
+  ],
+  "execution": {
+    "source": 0,
+    "providers": 0,
+    "drivers": 0,
+    "endpoints": 0,
+    "refs": 0
+  },
+  "reservation_comment": 8260748387,
+  "whole_preentry_inverse": {
+    "git_blob": "63a8689e34ea9b4a8930c424f1ddf4805e6320b6",
+    "bytes": 50175,
+    "sha256": "f9ce094a5ec32e4facc2be42076560fa5d6f75898da2c5e38a8a19388a8cdd62"
+  },
+  "historical_uninvoked": {
+    "source": {
+      "git_blob": "8a92ab1792c862fda780acc69f10dfb56c253d36",
+      "bytes": 23699,
+      "sha256": "6c9fe12d8b445a4a17073755fc97987a2c436bee5755773eadf81a84ffab2297"
+    },
+    "api": {
+      "git_blob": "d7abfa343580d54a880d2417c7ffd2b23eadbe9a",
+      "bytes": 124628,
+      "sha256": "523dab3f11c7e307869601e982de093b462026a5cfc93e5edbaf345ba7f2528f"
+    },
+    "batch": {
+      "git_blob": "168b0793f35ed0112fcc9cde49179502025391f2",
+      "bytes": 626534,
+      "sha256": "63112b2ff37674c5cb352a82c4da450d96ff776d279eebbce967fe28f7dd7ced"
+    },
+    "record": {
+      "blocked_imports": [
+        "P196.OriginalArithmeticGuard.AllLabelStockPump"
+      ],
+      "compiler_invocations": 0,
+      "index": 2,
+      "module": "P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement",
+      "role": "new_guard_source",
+      "source": {
+        "bytes": 23699,
+        "git_blob": "8a92ab1792c862fda780acc69f10dfb56c253d36",
+        "sha256": "6c9fe12d8b445a4a17073755fc97987a2c436bee5755773eadf81a84ffab2297"
+      },
+      "status": "EXPLICIT_UNINVOKED"
+    },
+    "status": "EXPLICIT_UNINVOKED_NOT_A_NATIVE_SOURCE_FAILURE"
+  },
+  "revision": {
+    "sites": 4,
+    "changed_declarations": [
+      "actual_replacement_semantics",
+      "actual_constant_interval_state"
+    ],
+    "public_header_changes": 0,
+    "other_body_changes": 0,
+    "driver_changes": 0
+  },
+  "historical_author_pipeline": {
+    "work": {
+      "git_blob": "837c4776fff7820e681b1c817288c924c2ab5826",
+      "bytes": 1896,
+      "sha256": "e94cb874e5eb9ee0e6a1462f94755b74a15472ff6b725436dd14a14fc23397ce"
+    },
+    "author_review": {
+      "git_blob": "3c03ec6357b5af0b4cd58973a9eeb2ac1ba619f5",
+      "bytes": 3282,
+      "sha256": "ec71e2ee72c1a1ffd2e9bc000568e9ebbd9a58bdb19666aa8c098b69f9c70b54"
+    },
+    "checker": {
+      "git_blob": "24845556310d6ec20b39d336e60d646cff024357",
+      "bytes": 5531,
+      "sha256": "34c988870b0943c8b120710aed98c0bc495182c5af244e27e6f4ea655ec8fbaa"
+    },
+    "checks": {
+      "git_blob": "d34f1c1b77998c21712338922aeeeb3d8a577608",
+      "bytes": 37981,
+      "sha256": "6fa6e9b13c85b811327e048028d4aad217115fb9f9aee82c6ccae49a7003048f"
+    },
+    "whole_addition_inverse": {
+      "git_blob": "119346011ef7408163002fd05b40b440f8e5557a",
+      "bytes": 9349,
+      "sha256": "d60bf3fff32d893b3b2dab055f9460de5c19fd3c274e0b5d697269723e84da3b"
+    },
+    "source_pending_supplier_peer": {
+      "index": "47a0804f4946b1123e7daeb5d072dce255f7f92f",
+      "review": "718a522170f835936fde4e9f807b41836d7a0f45",
+      "map": "16fb626f04b2ab703f80b87cb23338326aa43b4e",
+      "qualification": {
+        "git_blob": "9635dd8d837627841f45dbe1ec138b9b327f11fd",
+        "bytes": 37979,
+        "sha256": "b0c192ea54661391a17c3e5519e49605cf4599cd61bb10623ae2b29aff45a7e6"
+      },
+      "native_result": false
+    }
+  },
+  "work": {
+    "git_blob": "9c1346a5447bcea2aeb40eeb279add40e948f333",
+    "bytes": 2197,
+    "sha256": "3fbf45cb709ad7128a3485b8897081960a435f325d3051d2dbe80c0badac1da1"
+  },
+  "author_review": {
+    "git_blob": "02d841fa380c9bef2e6c9e699566cbba4a4245f7",
+    "bytes": 1783,
+    "sha256": "dfb8d64976188671f0a5f4bb528046532cda1769a48207e2b78b2b5ef49819de"
+  },
+  "checker": {
+    "git_blob": "d776de6eb1b97eca20be9632bfa4d5240a8648a3",
+    "bytes": 4889,
+    "sha256": "6a9ff2e351893940c82f5c2a28c4f82f22733e331d76ea024d0e3431297ebcb3"
+  },
+  "checks": {
+    "git_blob": "e2eca58596d424f3ea73f57389540288e34506cb",
+    "bytes": 45844,
+    "sha256": "af6a77936c388ac7ba649ea7e619c623bb30fe7b6bd81fd9224a48261ab151eb"
+  },
+  "current_pending_supplier_peer": {
+    "module": "P196.OriginalArithmeticGuard.AllLabelStockPump",
+    "source": {
+      "git_blob": "5517601da334a7003684cad522b376161355afa3",
+      "bytes": 5619,
+      "sha256": "d2f1bb9eba4d40f40c669e3fa4a2f8d2d67268cf1bf67c395bbeb92dfb4bcc3e"
+    },
+    "api": {
+      "git_blob": "5901820497e42480e4ace531ddf66dd202ff6464",
+      "bytes": 117398,
+      "sha256": "401cb85690cc756fae396963b6ff69246d7ac2bf7ab007d195ef98264aa04860"
+    },
+    "qualification": {
+      "git_blob": "c7ad60780bf90c7d43bc6a6789fd70d47a79a6af",
+      "bytes": 15120,
+      "sha256": "b5e634f4b487e2770f97d662d68d3e28a0e07b9465bcc0f464084a3e1e4b3be6"
+    },
+    "closed_peer": {
+      "git_blob": "868914bb1c3cd3c9a76952bf35ff6dc86cede5bf"
+    },
+    "native_status": "UNCOMPILED"
+  }
+}

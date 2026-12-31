@@ -1,0 +1,72 @@
+function checkReplacementPreentry(I,H){
+ const C=[],ok=(name,p)=>C.push({name,pass:!!p}),eq=(n,a,b)=>ok(n,H.equal(a,b)),pin=p=>({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256});
+ const A=I.api,O=I.oldApi,V=I.inverse,S=I.source,D=I.driver;
+ eq("Whole original source",V.before,O.subject.source_text);eq("Whole fresh source",V.after,S);eq("Fresh API source",A.subject.source_text,S);
+ eq("Original source identity",H.textPin(V.before),V.original_source);eq("Fresh source identity",H.textPin(S),V.current_source);
+ ok("Exactly four explicit branch selections",V.edits.length===4&&V.edits.filter(e=>e.after.includes("rcases h9 with rfl")).length===2&&V.edits.filter(e=>e.after.includes("rcases h18 with rfl")).length===2&&V.edits.every(e=>e.before.includes("subst digit")));
+ let f=V.before;V.edits.forEach((e,i)=>{ok("Forward span"+i,f.slice(e.at_utf16,e.at_utf16+e.before.length)===e.before);f=f.slice(0,e.at_utf16)+e.after+f.slice(e.at_utf16+e.before.length);});ok("Whole forward",f===S);
+ let b=S;V.edits.slice().reverse().forEach((e,i)=>{ok("Reverse span"+(3-i),b.slice(e.at_utf16,e.at_utf16+e.after.length)===e.after);b=b.slice(0,e.at_utf16)+e.before+b.slice(e.at_utf16+e.after.length);});ok("Whole reverse",b===V.before);
+ ok("Twenty declarations retained",A.declarations.length===20&&O.declarations.length===20);
+ let changed=0;
+ for(let i=0;i<20;i++){
+  const o=O.declarations[i],n=A.declarations[i];let body=o.full_declaration,sites=0;
+  for(const e of V.edits)if(body.includes(e.before)){body=body.replace(e.before,e.after);sites++;}
+  eq("Name/kind/privacy "+n.name,[n.name,n.kind,n.visibility],[o.name,o.kind,o.visibility]);
+  eq("Whole header "+n.name,n.full_header,o.full_header);eq("Whole type "+n.name,n.full_type,o.full_type);
+  eq("Exact transported body "+n.name,n.full_declaration,body);eq("Current whole source extent "+n.name,S.slice(n.source_start_utf16,n.source_end_utf16),body);
+  eq("Current header hash "+n.name,H.textPin(n.full_header),n.header_identity);eq("Current body hash "+n.name,H.textPin(body),n.declaration_identity);
+  ok("Header is complete source prefix "+n.name,body.startsWith(n.full_header));
+  if(sites)changed++;
+ }
+ ok("Only two bodies changed",changed===2);
+ const pub=A.declarations.filter(d=>d.visibility==="public");
+ ok("Fifteen complete public types",pub.length===15&&A.public_types.length===15);
+ pub.forEach((d,i)=>eq("Public row "+d.name,Object.fromEntries(["name","qualified_name","kind","full_header","full_type","header_identity"].map(k=>[k,d[k]])),A.public_types[i]));
+ const lines=(s,re)=>s.match(re)||[];
+ for(const [name,re] of [["imports",/^import .+$/gm],["options",/^set_option .+$/gm],["audits",/^#print axioms .+$/gm]])eq("Literal "+name,lines(S,re),lines(V.before,re));
+ eq("Thirteen ordered literal labels",lines(S,/^#print axioms .+$/gm).map(x=>x.slice(14)),A.ordered_audits.map(x=>x.literal_label));
+ eq("Thirteen ordered audit names",lines(S,/^#print axioms .+$/gm).map(x=>A.subject.module+"."+x.slice(14)),A.ordered_audits.map(x=>x.expected_declaration));
+ ok("Exactly13 ordered audits",A.ordered_audits.length===13);
+ eq("Driver remains literal",D,O.driver.source_text);eq("Driver current literal",D,A.driver.source_text);eq("Driver exact pin",H.textPin(D),V.driver);
+ const examples=[...D.matchAll(/^example : ([\s\S]*?) :=\n  @([^\n]+)$/gm)],norm=s=>s.replace(/\s+/g," ").trim();
+ ok("Fifteen complete driver examples",examples.length===15);
+ pub.forEach((d,i)=>{ok("Complete imported type "+d.name,!!examples[i]&&norm(examples[i][1])===norm(d.full_type));ok("Exact imported declaration "+d.name,!!examples[i]&&examples[i][2]===A.subject.module+"."+d.name);});
+ eq("Driver ordered audit names",lines(D,/^#print axioms .+$/gm).map(x=>x.slice(14)),A.ordered_audits.map(x=>x.expected_declaration));
+ const letRow=A.declarations.find(d=>d.name==="actual_deletion_closed");
+ ok("Complete let-result header retained",letRow.full_header.includes("let w : Agent107.FoldedTransducer.Word :=")&&letRow.full_header.includes("let v : Agent107.FoldedTransducer.Word :=")&&letRow.full_header.endsWith("Ready w ∧ M.accepts w ∧ stepWord w = v ∧ M.accepts v"));
+ ok("No subst digit remains",!S.includes("subst digit"));
+ ok("Branch equalities declared explicitly",(S.match(/by_cases h9 : digit = 9/g)||[]).length===2&&(S.match(/by_cases h18 : digit = 18/g)||[]).length===2);
+ ok("No placeholders/new evaluation",!/(?:^|\s)(sorry|admit|axiom|native_decide)(?:\s|$)|#eval/.test(S));
+ eq("Original explicit uninvoked",I.uninvoked,A.historical_uninvoked.record);eq("Original uninvoked source",I.uninvoked.source,V.original_source);
+ eq("Original batch uninvoked",I.uninvoked,I.batch.uninvoked.find(x=>x.module===A.subject.module));
+ ok("Never a measured Replacement source failure",I.uninvoked.compiler_invocations===0&&I.uninvoked.status==="EXPLICIT_UNINVOKED"&&!I.batch.results.some(x=>x.module===A.subject.module)&&V.historical_native_state==="EXPLICIT_UNINVOKED_GUARD19_NOT_A_NATIVE_SOURCE_FAILURE");
+ eq("Current AllLabel exact",I.authority.all_label_source,I.allLabel.subject.source);eq("Current Scalar actual authority",I.authority.scalar_record,I.adoption.accepted.find(x=>x.module.endsWith(".OriginalScalarInterior")));
+ ok("AllLabel and own remain uncompiled",I.authority.all_label_native_status==="FRESH_SOURCE_ONLY_UNCOMPILED"&&I.authority.current_replacement_status==="FRESH_PREENTRY_SOURCE_ONLY_UNCOMPILED");
+ const nodes=new Map(I.closure.nodes.map(n=>[n.module,n])),prior=new Map(I.allLabelClosure.nodes.map(n=>[n.module,n]));
+ ok("Complete22 module closure",nodes.size===22&&I.closure.missing.length===0&&I.closure.counts.actual_qualified===20&&I.closure.counts.pending_all_label===1&&I.closure.counts.own_uncompiled===1);
+ for(const n of nodes.values()){
+  eq("Whole source hash "+n.module,H.textPin(n.source_text),pin(n.source));
+  eq("Literal imports "+n.module,lines(n.source_text,/^import .+$/gm).map(x=>x.slice(7)),n.imports);
+  ok("Topological imports "+n.module,n.imports.every(m=>m==="Std"||(nodes.has(m)&&I.closure.order.indexOf(m)<I.closure.order.indexOf(n.module))));
+  if(n.module===A.subject.module)eq("Own closure source",n.source,A.subject.source);
+  else {const p=prior.get(n.module);eq("Retained parent source "+n.module,n.source,p.source);eq("Retained parent object "+n.module,n.object,p.object);}
+ }
+ ok("Forty-seven full contracts",I.contracts.contracts.length===47);
+ for(const c of I.contracts.contracts){
+  const n=nodes.get(c.module);eq("Contract source "+c.qualified_name,c.source,n.source);eq("Contract object "+c.qualified_name,c.provider_object,n.object);
+  eq("Contract whole extent "+c.qualified_name,n.source_text.slice(c.source_start_utf16,c.source_end_utf16),c.full_declaration);
+  eq("Contract header hash "+c.qualified_name,H.textPin(c.full_header),c.header_identity);eq("Contract body hash "+c.qualified_name,H.textPin(c.full_declaration),c.declaration_identity);
+ }
+ const Q=I.boundedQualification;
+ eq("Bounded original source preserved",Q.preserved_bounded_source,I.boundedApi.subject.source);eq("Bounded original driver preserved",Q.preserved_bounded_driver,I.boundedApi.driver.source);
+ ok("Nine current owner rows",Q.contract_patches.length===9&&Q.unchanged_contract_indices.length===24);
+ for(const p of Q.contract_patches){
+  const old=I.boundedContracts.contracts[p.path[1]],d=(p.effective.module===A.subject.module?A.declarations:I.allLabel.subject.declarations).find(x=>x.name===p.effective.name);
+  eq("Owner original retained "+p.name,p.original,old);eq("Owner public signature unchanged "+p.name,p.effective.full_header,old.full_header);
+  eq("Owner complete new body "+p.name,p.effective.full_declaration,d.full_declaration);eq("Owner full type "+p.name,p.effective.full_type,d.full_type);
+  ok("Owner forward/reverse "+p.name,p.forward_exact&&p.reverse_exact);
+ }
+ ok("Bounded counts20actual2pending1own",Q.counts.whole_modules===23&&Q.counts.actual_providers===20&&Q.counts.pending_parents===2&&Q.counts.own_uncompiled===1);
+ if(I.entries)for(const e of I.entries)eq("Complete author delivery "+e.path,H.textPin(I.delivery[e.git_blob]),pin(e));
+ return{schema:"P196_REPLACEMENT_PREENTRY_DISTINCT_CHECKS_V1",comparisons:C.length,checks:C,findings:C.filter(x=>!x.pass),source_driver_provider_execution:false};
+}

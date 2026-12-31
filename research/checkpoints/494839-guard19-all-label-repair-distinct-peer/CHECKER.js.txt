@@ -1,0 +1,77 @@
+function checkAllLabelRepair(I,H,parse){
+ const C=[],ok=(name,p)=>C.push({name,pass:!!p}),eq=(n,a,b)=>ok(n,H.equal(a,b));
+ const pin=p=>({git_blob:p.git_blob,bytes:p.bytes,sha256:p.sha256});
+ const A=I.api,V=I.inverse,S=I.source,D=I.driver,B=I.batch,Q=I.qualification;
+ eq("Fresh source bytes",H.textPin(S),pin(A.subject.source));eq("API whole source",A.subject.source_text,S);
+ eq("Original source bytes",H.textPin(V.before),V.original_source);eq("Fresh inverse source",V.after,S);eq("Fresh inverse identity",V.fresh_source,pin(A.subject.source));
+ ok("Exactly two changed spans",V.edits.length===2&&V.offset_convention.includes("Sequential stage-local"));
+ let f=V.before;V.edits.forEach((r,i)=>{ok("Forward span "+i,f.slice(r.at_utf16,r.at_utf16+r.before.length)===r.before);f=f.slice(0,r.at_utf16)+r.after+f.slice(r.at_utf16+r.before.length);});ok("Whole forward",f===S);
+ let r=S;V.edits.slice().reverse().forEach((e,i)=>{ok("Reverse span "+(1-i),r.slice(e.at_utf16,e.at_utf16+e.after.length)===e.after);r=r.slice(0,e.at_utf16)+e.before+r.slice(e.at_utf16+e.after.length);});ok("Whole reverse",r===V.before);
+ const O=parse(V.before,A.subject.module,H),N=parse(S,A.subject.module,H);
+ ok("Four complete declarations",O.length===4&&N.length===4&&A.subject.public_types.length===4);
+ for(let i=0;i<4;i++){
+  eq("Header unchanged "+N[i].name,N[i].full_header,O[i].full_header);
+  eq("Complete public type unchanged "+N[i].name,N[i].full_type,O[i].full_type);
+  eq("API declaration "+N[i].name,N[i],A.subject.declarations[i]);
+  eq("API public type "+N[i].name,A.subject.public_types[i],A.subject.declarations[i]);
+  if(i<3)eq("Other whole body literal "+N[i].name,N[i].full_declaration,O[i].full_declaration);
+ }
+ const lines=(s,re)=>(s.match(re)||[]);
+ eq("Imports literal",lines(S,/^import .+$/gm),lines(V.before,/^import .+$/gm));
+ eq("Options literal",lines(S,/^set_option .+$/gm),lines(V.before,/^set_option .+$/gm));
+ eq("Ordered source audits literal",lines(S,/^#print axioms .+$/gm),lines(V.before,/^#print axioms .+$/gm));
+ eq("Full audit names",lines(S,/^#print axioms .+$/gm).map(s=>A.subject.module+"."+s.slice(14)),A.subject.ordered_audits);
+ eq("Unchanged driver inverse",H.textPin(D),V.unchanged_driver);eq("Driver API bytes",A.subject.driver.source_text,D);eq("Driver API pin",H.textPin(D),pin(A.subject.driver.source));
+ eq("Driver prior peer identity",I.priorPeer.subjects.find(x=>x.module===A.subject.module).driver,V.unchanged_driver);
+ const examples=[...D.matchAll(/^example ([\s\S]*?) := by/gm)];
+ ok("Exactly four complete examples",examples.length===4);
+ const norm=s=>s.replace(/\s+/g," ").trim();
+ for(let i=0;i<4;i++)ok("Literal full imported type "+N[i].name,norm("example "+examples[i][1])===norm(N[i].full_header.replace(/^(theorem|def)\s+\S+/,"example")));
+ eq("Driver full ordered audits",lines(D,/^#print axioms .+$/gm).map(s=>s.slice(14)),A.subject.ordered_audits);
+ ok("Proof has no forbidden placeholder or evaluation",!/(?:^|\s)(sorry|admit|axiom|native_decide)(?:\s|$)|#eval/.test(S));
+ ok("Nine branch retains SAME q and composes equality",S.includes("exact (hstock j hj).trans h9")&&S.includes("actual_nine_pump M hc L q ha haccept a hreserve hstock9"));
+ ok("Eighteen branch retains SAME q and composes equality",S.includes("exact (hstock j hj).trans h18")&&S.includes("actual_eighteen_pump M hc L q ha haccept a hreserve hstock18"));
+ ok("No subst digit remains",!S.includes("subst digit"));
+ eq("Original failure stream pin",H.textPin(I.stdout),A.historical.stdout);
+ ok("Two actual numeral mismatches only",(I.stdout.match(/error: application type mismatch/g)||[]).length===2&&I.stdout.includes("q (a + j) = q a")&&I.stdout.includes("q (a + j) = 9")&&I.stdout.includes("q (a + j) = 18")&&I.stdout.includes("sorryAx"));
+ eq("Original rejection standalone",I.rejection,I.authority.original_guard19.failed_all_label_row);
+ eq("Original rejection batch",I.rejection,B.results.find(x=>x.index===1));
+ ok("Whole old source remains rejected",I.rejection.status==="REJECTED"&&I.rejection.usable_fresh_object===false&&I.rejection.original.exit_code===1&&!I.rejection.imported_type_audit);
+ eq("Rejection stdout length/SHA",I.rejection.original.stdout,{bytes:A.historical.stdout.bytes,sha256:A.historical.stdout.sha256});
+ eq("Scalar original row exact",I.scalarReceipt,I.authority.original_guard19.scalar_row);eq("Scalar original batch",I.scalarReceipt,B.results.find(x=>x.index===0));
+ ok("Scalar source plus11 types actually pass",I.scalarReceipt.status==="PASS"&&I.scalarReceipt.usable_fresh_object===true&&I.scalarReceipt.imported_type_audit.status==="PASS"&&I.scalarReceipt.imported_type_audit.public_type_count===11);
+ const scalar=I.adoption.accepted.find(x=>x.module.endsWith(".OriginalScalarInterior"));
+ eq("Scalar adoption source",scalar.source,I.scalarReceipt.source);eq("Scalar adoption object",scalar.object,I.scalarReceipt.original.candidate_object);eq("Scalar adopted driver",scalar.driver,I.scalarReceipt.imported_type_audit.source);
+ eq("Scalar adopted ordered audits",scalar.ordered_type_audits,I.scalarReceipt.imported_type_audit.printed_axioms.map(x=>x.declaration));
+ eq("Replacement original blocked row",I.authority.original_guard19.replacement_uninvoked_row,B.uninvoked[0]);
+ ok("Replacement remains uninvoked",B.uninvoked[0].status==="EXPLICIT_UNINVOKED"&&B.uninvoked[0].compiler_invocations===0);
+ const nodes=new Map(I.closure.nodes.map(n=>[n.module,n])),order=I.closure.order;
+ ok("21 module closure complete",nodes.size===21&&I.closure.nodes.length===21&&I.closure.missing.length===0);
+ for(const n of I.closure.nodes){
+  eq("Whole source identity "+n.module,H.textPin(n.source_text),pin(n.source));
+  eq("Literal imports "+n.module,lines(n.source_text,/^import .+$/gm).map(x=>x.slice(7)),n.imports);
+  ok("Topological closure "+n.module,n.imports.every(m=>m==="Std"||(nodes.has(m)&&order.indexOf(m)<order.indexOf(n.module))));
+  if(n.module===A.subject.module)ok("Own fresh identity stays uncompiled",n.object===null&&n.status==="FRESH_MEASURED_REPAIR_UNCOMPILED");
+  else if(n.module===scalar.module){eq("Scalar closure object",n.object,scalar.object);eq("Scalar closure source",n.source,scalar.source);}
+  else {
+   const p=I.authority.prior_rows.find(x=>x.module===n.module),old=I.priorDescriptor.rows.find(x=>x.module===n.module);
+   eq("Retained original whole provider row "+n.module,p,old);eq("Prior closure source "+n.module,n.source,p.source);eq("Prior closure object "+n.module,n.object,p.object);
+  }
+ }
+ for(const c of A.direct_defining_contracts){
+  const n=nodes.get(c.module);
+  eq("Contract source "+c.qualified_name,c.source,n.source);eq("Contract object "+c.qualified_name,c.provider_object,n.object);
+  eq("Contract full source extent "+c.qualified_name,n.source_text.slice(c.source_start_utf16,c.source_end_utf16),c.full_declaration);
+  eq("Contract header hash "+c.qualified_name,H.textPin(c.full_header),c.header_identity);eq("Contract whole hash "+c.qualified_name,H.textPin(c.full_declaration),c.declaration_identity);
+ }
+ ok("23 exact imported contracts",A.direct_defining_contracts.length===23);
+ const patch=Q.actualState_extent,eff=patch.effective_row;
+ eq("Inherited extent original current row",patch.original_row,A.direct_defining_contracts[4]);
+ eq("Effective standalone extent",nodes.get(eff.module).source_text.slice(eff.source_start_utf16,eff.source_end_utf16),eff.full_declaration);
+ eq("Existing qualified standalone identity",eff.declaration_identity,I.priorQualification.metadata_extent_correction.effective_row.declaration_identity);
+ ok("Extent forward/reverse exact",patch.forward_full_row_equal&&patch.reverse_full_row_equal);
+ for(const e of I.entries)eq("Complete author delivery "+e.path,H.textPin(I.delivery[e.git_blob]),pin(e));
+ eq("INDEX source/API",I.index.source,pin(A.subject.source));eq("INDEX driver",I.index.driver,V.unchanged_driver);
+ ok("Research-only delivery",I.entries.every(e=>e.path.startsWith("research/checkpoints/")&&!e.path.endsWith(".lean")));
+ return{schema:"P196_ALLLABEL_MEASURED_REPAIR_DISTINCT_CHECKS_V1",comparisons:C.length,checks:C,findings:C.filter(c=>!c.pass),source_or_driver_execution:false};
+}

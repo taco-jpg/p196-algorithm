@@ -1,0 +1,70 @@
+function checkTwoAnchor(input,H){
+ const rows=[], ck=(label,ok)=>rows.push({label,pass:!!ok});
+ const {api,source,driver,closure,contracts,authority,inverse}=input;
+ ck("own source identity",H.equal(H.textPin(source),api.subject.source));
+ ck("own driver identity",H.equal(H.textPin(driver),api.driver.source));
+ ck("eight declarations",api.declarations.length===8);
+ ck("eight full public types",api.public_types.length===8);
+ ck("six ordered audits",api.ordered_audits.length===6);
+ ck("single literal project import",source.match(/^import .+$/gm).join("\n")==="import P196.OriginalArithmeticGuard.HomogeneousIntervalReplacement");
+ ck("no admitted or native proof command",!(/\b(sorry|admit|axiom|native_decide)\b/.test(source)));
+ ck("no local DFA caller premise",!(/\b(DFA|Closed|Safe|accepts|CutLoop)\b/.test(source.replace(/\/\-[\s\S]*?\-\//g,""))));
+ const sourceAudit=[...source.matchAll(/^#print axioms (.+)$/gm)].map(x=>api.subject.namespace+"."+x[1]);
+ const driverAudit=[...driver.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]);
+ ck("source ordered audits",H.equal(sourceAudit,api.ordered_audits));
+ ck("driver ordered audits",H.equal(driverAudit,api.ordered_audits));
+ ck("child driver namespace",driver.includes("namespace "+api.driver.module+"\n"));
+ ck("noncomputable imported examples",driver.includes("noncomputable section"));
+ for(let i=0;i<api.declarations.length;i++){
+  const d=api.declarations[i],t=api.public_types[i];
+  ck(d.name+" source span",source.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);
+  ck(d.name+" full declaration hash",H.equal(H.textPin(d.full_declaration),d.declaration_identity));
+  ck(d.name+" full header hash",H.equal(H.textPin(d.full_header),d.header_identity));
+  ck(d.name+" begins with complete header",d.full_declaration.startsWith(d.full_header+" :="));
+  ck(d.name+" subject identity",H.equal(d.source,api.subject.source));
+  ck(d.name+" literal type binding",t.full_source_header===d.full_header && t.full_type===d.full_type && t.qualified_name===d.qualified_name);
+  ck(d.name+" full driver span",driver.slice(t.driver_start_utf16,t.driver_end_utf16)===t.full_imported_example);
+  ck(d.name+" example hash",H.equal(H.textPin(t.full_imported_example),t.example_identity));
+  ck(d.name+" complete example header",t.imported_example_header===d.full_header.replace(new RegExp("^(def|theorem) "+d.name+"\\b"),"example"));
+  ck(d.name+" exact elaborated term application",t.full_imported_example.endsWith("exact "+d.qualified_name+" "+d.explicit_arguments.join(" ")));
+ }
+ const by=new Map(closure.nodes.map(n=>[n.module,n]));
+ ck("complete 23-module cone",by.size===23 && closure.nodes.length===23);
+ ck("20 actual providers",closure.nodes.filter(n=>n.status==="ACTUAL_QUALIFIED_PROVIDER").length===20);
+ ck("two pending parents",closure.nodes.filter(n=>/SUPPLIER_UNCOMPILED|MEASURED_REPAIR_UNCOMPILED/.test(n.status)).length===2);
+ ck("one own uncompiled source",closure.nodes.filter(n=>n.status==="OWN_SOURCE_UNCOMPILED").length===1);
+ ck("no missing project imports",closure.missing.length===0);
+ ck("ordered complete cone",H.equal(closure.order,closure.nodes.map(n=>n.module)));
+ for(const n of closure.nodes){
+  ck(n.module+" full source hash",H.equal(H.textPin(n.source_text),n.source));
+  for(const imp of n.imports){
+   if(!by.has(imp)){ck(n.module+" standard library import "+imp,imp==="Std"&&n.source_text.includes("import "+imp));continue;}
+   ck(n.module+" retained import "+imp,by.has(imp) && n.source_text.includes("import "+imp));
+   ck(n.module+" topological import "+imp,closure.order.indexOf(imp)<closure.order.indexOf(n.module));
+   ck(n.module+" import edge "+imp,closure.edges.some(e=>e.from===n.module&&e.to===imp));
+  }
+  if(n.status==="ACTUAL_QUALIFIED_PROVIDER"){
+   const row=authority.actual_providers.find(x=>x.module===n.module);
+   ck(n.module+" actual source/object qualification",!!row&&H.equal(row.source,n.source)&&H.equal(row.object,n.object)&&H.equal(row.authority,n.authority));
+  }
+ }
+ ck("26 full defining contracts",contracts.contracts.length===26);
+ ck("API full defining contracts",H.equal(api.direct_defining_contracts.contracts,contracts.contracts));
+ for(const d of contracts.contracts){
+  const n=by.get(d.module);
+  ck(d.qualified_name+" source owner",!!n&&H.equal(d.source,n.source));
+  ck(d.qualified_name+" literal defining extent",!!n&&n.source_text.slice(d.source_start_utf16,d.source_end_utf16)===d.full_declaration);
+  ck(d.qualified_name+" declaration hash",H.equal(H.textPin(d.full_declaration),d.declaration_identity));
+  ck(d.qualified_name+" header hash",H.equal(H.textPin(d.full_header),d.header_identity));
+ }
+ const added={};
+ for(const e of inverse.entries){ck(e.path+" empty prior",e.before===null);ck(e.path+" exact after identity",H.equal(H.textPin(e.after.text),e.after.identity));added[e.path]=e.after.text;}
+ ck("whole forward source addition",added[inverse.entries[0].path]===source);
+ ck("whole forward driver addition",added[inverse.entries[1].path]===driver);
+ for(const e of [...inverse.entries].reverse())delete added[e.path];
+ ck("whole reverse returns empty addition",Object.keys(added).length===0);
+ ck("source-only native flags",Object.values(api.execution).every(x=>x===false));
+ ck("current parent static peer qualified",api.current_parent_peer.status==="CLOSED_DISTINCT_STATIC_PEER_SOURCE_STILL_UNCOMPILED");
+ ck("all actual/provider scopes preserved",authority.new_public_type_credit_granted===0&&authority.no_source_or_provider_replay===true);
+ return {schema:"P196_TWO_ANCHOR_STATIC_CHECKS_V1",comparisons:rows.length,passed:rows.filter(x=>x.pass).length,findings:rows.filter(x=>!x.pass),checks:rows,source_execution:false,provider_execution:false};
+}
