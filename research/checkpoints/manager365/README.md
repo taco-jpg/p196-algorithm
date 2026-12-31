@@ -1,13 +1,11 @@
-# P196 manager checkpoint337
+# P196 manager365 — checkpoint338
 
-P196 remains OPEN. New native admissions:0. Every new source remains UNCOMPILED.
+P196 OPEN. All new mathematics remains SOURCE_ONLY_UNCOMPILED.
 
-H4 rejoin 和 direct-flat U/V inverse have closed independent source/API reviews. The cluster author supplies a positive typed path through complete count-bearing macros with strict physical progress;295 owns its independent review.390’s compatibility source preserves both older middle phases 和 a distinct high-U mode;390 owns its full recurrence 和392 owns the compatibility peer.
+Connected cluster 和 direct-flat compatibility source peers are closed. High-U transport author is sealed with independent review active. Raw17 attachment retains the SAME supplied count, complete original history 和 full connected path; author897/33 sealed, peer3110/39 completing custody. Old-Q9 A→R author2558/30 sealed, independent review queued. All surviving R/U cases remain.
 
-CURRENT.json records exact ownership, mathematical results 和 original-goal limits. FRONTIER.json retains dependencies. MANIFEST.json maps logical files to physical objects or exact prior references. All Lean drafts use .lean.txt outside the verified source tree.
+Root develops the distinct high-UQ9 actual following gate.390 advances one SAME B→A stage of old-Q9 A→R.295 independently reviews high-U;392 completes attachment then A→R review.
 
-Original7 remains the SAME526/600-second task,74 seconds left,30 reserved for evidence, with no demonstrated compliant fit. Native4 stays unauthorized/inactive. The existing authority ledger is unchanged.
+See CURRENT.json, FRONTIER.json, coordination/DEPENDENCY_GRAPH.md 和 MANIFEST.json. All substantive packets are preserved with complete identities. Native19+1 external unchanged,new0. Original7 SAME526/600sec,74left,30tail. Serotine managerjoin19:36:12UTC remains AGENT_LIMIT409.
 
-Parent: https://github.com/taco-jpg/p196-algorithm/commit/4caa63ad8c1e5f3aefc7c9930781435ed4b040d1
-
-Checkpointing preserves substantive work 和 is not a stopping condition.
+Runtime reset recovered from exact publishedCP337 without speculative retry. Parent publication is preserved. Checkpointing does not terminate research.

@@ -1,0 +1,354 @@
+import P196.Direct196Nongrowth.TwoEntryResolvedHDepartures
+import P196.Direct196Nongrowth.TwoEntryReversedClusterCertificate
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Attach the existing selected changed-H macro to the classified cluster path.
+The supplied count, complete walk, lastStep, H4/H6 record and raw17 parent
+remain intact. The already-supplied prefix macros are not reconstructed.
+-/
+
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryResolvedHClusterAttachment
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenSeventeenAncestorPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenOuterPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenSixShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenFifteenLongPhase
+open Direct196Nongrowth.TwoEntryTenSeventeenPhaseTransport
+open Direct196Nongrowth.TwoEntryTenSixDepartureTransition
+open Direct196Nongrowth.TwoEntryTenFifteenPhaseDeparture
+open Direct196Nongrowth.TwoEntryReversedHNineTransport
+open Direct196Nongrowth.TwoEntryReversedHFifteenComposition
+open Direct196Nongrowth.TwoEntryReversedHSixExit
+open Direct196Nongrowth.TwoEntryReversedHFourTransport
+open Direct196Nongrowth.TwoEntryResolvedHDepartures
+open Direct196Nongrowth.TwoEntryReversedClusterCertificate
+
+private theorem prepend_supplied_edge
+    (W P : Nat) (q h p g u v : Nat → Nat) (i t j : Nat)
+    (initial : ClusterStateAt W P q h p g u v i)
+    (edge : ClusterEdgeAt W P q h p g u v i t j)
+    (tail : ClusterTerminalAt W P q h p g u v t j ∨
+      (t < j ∧ ClusterResolutionData W P q h p g u v t j)) :
+    ∃ count path, 0 < count ∧ count ≤ j - i ∧
+      ClusterTrace W P q h p g u v i j count path ∧
+      path 1 = t ∧ ClusterTerminalAt W P q h p g u v (path count) j := by
+  have advance := edge.1
+  have cap := edge.2.1
+  rcases tail with terminal | continued
+  · let path : Nat → Nat
+      | 0 => i
+      | _ + 1 => t
+    refine ⟨1, path, by omega, by omega, ?_, rfl, ?_⟩
+    · refine ⟨rfl, ?_⟩
+      intro n hn
+      have zero : n = 0 := by omega
+      subst n
+      change ClusterStateAt W P q h p g u v i ∧
+        ClusterEdgeAt W P q h p g u v i t j
+      exact ⟨initial, edge⟩
+    · change ClusterTerminalAt W P q h p g u v t j
+      exact terminal
+  · rcases continued with ⟨strict, resolution⟩
+    rcases resolution with ⟨_state, _ctx, _hu, _hv, _cu, _cv, _uv, _vq,
+      _limit, _room, _exited, _before, count, path, positive, countBound, walk, terminal⟩
+    let extended : Nat → Nat
+      | 0 => i
+      | n + 1 => path n
+    refine ⟨count + 1, extended, by omega, by omega, ?_, ?_, ?_⟩
+    · refine ⟨rfl, ?_⟩
+      intro n hn
+      cases n with
+      | zero =>
+        change ClusterStateAt W P q h p g u v i ∧
+          ClusterEdgeAt W P q h p g u v i (path 0) j
+        rw [walk.1]
+        exact ⟨initial, edge⟩
+      | succ n =>
+        change ClusterStateAt W P q h p g u v (path n) ∧
+          ClusterEdgeAt W P q h p g u v (path n) (path (n + 1)) j
+        exact walk.2 n (by omega)
+    · change path 0 = t
+      exact walk.1
+    · change ClusterTerminalAt W P q h p g u v (path count) j
+      exact terminal
+
+private theorem supplied_h4_edge
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (data : H4TransportData W P q h p g u v i j)
+    (exited : GrowingCoupledLowExit W P q h p g j) :
+    ∃ t, ClusterEdgeAt W P q h p g u v i t j ∧
+      (ClusterTerminalAt W P q h p g u v t j ∨
+        (t < j ∧ ClusterStateAt W P q h p g u v t)) := by
+  have terminalLow : ∀ t, t = j → ClusterLowAt W P q h p g u v t →
+      ClusterTerminalAt W P q h p g u v t j := by
+    intro t same classified
+    exact Or.inl ⟨same, by simpa only [same] using exited, classified⟩
+  rcases data.2.2 with firstLow | flat | long
+  · rcases firstLow with ⟨same, classified⟩
+    refine ⟨i + 1, ⟨by omega, by omega, ?_⟩, ?_⟩
+    · exact Or.inr (Or.inl (⟨data, Or.inl ⟨rfl, classified⟩⟩))
+    · exact Or.inl (terminalLow (i + 1) same.symm (Or.inr (Or.inl (⟨1, classified⟩))))
+  · rcases flat with ⟨_firstStrict, _firstState, lastStrict, fullFlat, flatPorts⟩
+    have direct : ClusterDirectFlatAt W P q h p g u v (i + 2) :=
+      ⟨fullFlat, flatPorts⟩
+    refine ⟨i + 2, ⟨by omega, by omega, ?_⟩, ?_⟩
+    · exact Or.inr (Or.inl (⟨data, Or.inr (Or.inl ⟨rfl, direct⟩)⟩))
+    · exact Or.inl (Or.inr ⟨lastStrict, direct⟩)
+  · rcases long with ⟨_firstStrict, _firstState, second⟩
+    rcases second with secondLow | continued
+    · rcases secondLow with ⟨same, classified⟩
+      refine ⟨i + 2, ⟨by omega, by omega, ?_⟩, ?_⟩
+      · exact Or.inr (Or.inl (⟨data, Or.inr (Or.inr (Or.inl ⟨rfl, classified⟩))⟩))
+      · exact Or.inl (terminalLow (i + 2) same.symm (Or.inr (Or.inl (⟨2, classified⟩))))
+    · rcases continued with ⟨_secondStrict, _secondState, _thirdStrict, _thirdState, fourth⟩
+      rcases fourth with fourthLow | reversed
+      · rcases fourthLow with ⟨same, classified⟩
+        refine ⟨i + 4, ⟨by omega, by omega, ?_⟩, ?_⟩
+        · exact Or.inr (Or.inl (⟨data, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, classified⟩)))⟩))
+        · exact Or.inl (terminalLow (i + 4) same.symm (Or.inr (Or.inl (⟨4, classified⟩))))
+      · rcases reversed with ⟨strict, nextState, notFlat⟩
+        refine ⟨i + 4, ⟨by omega, by omega, ?_⟩, ?_⟩
+        · exact Or.inr (Or.inl (⟨data, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, nextState, notFlat⟩)))⟩))
+        · exact Or.inr ⟨strict, Or.inr (Or.inr (Or.inl (Or.inr nextState)))⟩
+
+def ResolvedHClusterData
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  ResolvedHExitData W P q h p g u v i j ∧
+  ClusterResolutionData W P q h p g u v i j ∧
+  ∃ selected, (0 < selected ∧ i + selected ≤ j ∧
+    ReversedHWalk W P q h p g u v i selected ∧
+    ReversedHStepData W P q h p g u v (i + selected - 1) j ∧
+    ((i + selected = j ∧ ReversedHLowAt W P q h p g u v (i + selected)) ∨
+      (i + selected < j ∧ ReversedHDepartureAt W P q h p g u v (i + selected) ∧
+        h (i + selected) = 4 ∧ H4TransportData W P q h p g u v (i + selected) j) ∨
+      (i + selected < j ∧ i + selected + 1 = j ∧
+        ReversedHDepartureAt W P q h p g u v (i + selected) ∧
+        h (i + selected) = 6 ∧ H6FollowingAt W P q h p g u v (i + selected)))) ∧
+    ∃ count path, 0 < count ∧ count ≤ j - i ∧
+      ClusterTrace W P q h p g u v i j count path ∧
+      path 1 = i + selected ∧
+      ClusterTerminalAt W P q h p g u v (path count) j
+
+theorem resolved_h_cluster_same_count
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (room : j < W) (old : ResolvedHExitData W P q h p g u v i j) :
+    ResolvedHClusterData W P q h p g u v i j := by
+  have saved := old
+  have exited := old.1.1.1
+  have before := old.1.1.2.1
+  rcases old.2 with ⟨selected, positive, bounded, walk, lastStep, alternatives⟩
+  have initialH : ReversedHNineAt W P q h p g u v i := by
+    simpa only [Nat.add_zero] using walk 0 positive
+  have initial : ClusterStateAt W P q h p g u v i := Or.inl initialH
+  have selectedOutcome :
+      (i + selected = j ∧ ReversedHLowAt W P q h p g u v (i + selected)) ∨
+      (i + selected < j ∧ ReversedHDepartureAt W P q h p g u v (i + selected)) := by
+    rcases alternatives with low | four | six
+    · exact Or.inl low
+    · exact Or.inr ⟨four.1, four.2.1⟩
+    · exact Or.inr ⟨six.1, six.2.2.1⟩
+  have selectedEndpoint : UniformEndpointAt
+      (ReversedHWalk W P q h p g u v)
+      (ReversedHStepData W P q h p g u v)
+      (ReversedHLowAt W P q h p g u v)
+      (ReversedHDepartureAt W P q h p g u v) i j (i + selected) :=
+    ⟨selected, positive, bounded, walk, lastStep, selectedOutcome, rfl⟩
+  have firstEdge : ClusterEdgeAt W P q h p g u v i (i + selected) j :=
+    ⟨by omega, bounded, Or.inl ⟨initialH, saved.1.1, selectedEndpoint⟩⟩
+  have completed :
+      ∃ count path, 0 < count ∧ count ≤ j - i ∧
+        ClusterTrace W P q h p g u v i j count path ∧
+        path 1 = i + selected ∧
+        ClusterTerminalAt W P q h p g u v (path count) j := by
+    rcases alternatives with low | four | six
+    · have terminal : ClusterTerminalAt W P q h p g u v (i + selected) j :=
+        Or.inl ⟨low.1, low.2.1, Or.inl low.2⟩
+      exact prepend_supplied_edge W P q h p g u v i (i + selected) j
+        initial firstEdge (Or.inl terminal)
+    · rcases four with ⟨strict, departure, _four, h4⟩
+      have current : ClusterStateAt W P q h p g u v (i + selected) :=
+        Or.inr (Or.inl departure)
+      have beforeCurrent : ∀ x, i + selected ≤ x → x < j →
+          GrowingCoupledNineAt W P q h p g x := by
+        intro x lo hi
+        exact before x (by omega) hi
+      obtain ⟨t, edge, outcome⟩ :=
+        supplied_h4_edge W P q h p g u v (i + selected) j h4 exited
+      have advance := edge.1
+      have cap := edge.2.1
+      have tail : ClusterTerminalAt W P q h p g u v t j ∨
+          (t < j ∧ ClusterResolutionData W P q h p g u v t j) := by
+        rcases outcome with terminal | continued
+        · exact Or.inl terminal
+        · have beforeNext : ∀ x, t ≤ x → x < j →
+              GrowingCoupledNineAt W P q h p g x := by
+            intro x lo hi
+            exact beforeCurrent x (by omega) hi
+          exact Or.inr ⟨continued.1,
+            cluster_to_classified_terminal W P q h p g u v t j
+              ctx hu hv cu cv uv vq (by omega) room continued.2 exited beforeNext⟩
+      obtain ⟨count, path, positivePath, boundedPath, trace, _first, terminal⟩ :=
+        prepend_supplied_edge W P q h p g u v (i + selected) t j current edge tail
+      have resolution : ClusterResolutionData W P q h p g u v (i + selected) j :=
+        ⟨current, ctx, hu, hv, cu, cv, uv, vq, by omega, room, exited, beforeCurrent,
+          count, path, positivePath, boundedPath, trace, terminal⟩
+      exact prepend_supplied_edge W P q h p g u v i (i + selected) j
+        initial firstEdge (Or.inr ⟨strict, resolution⟩)
+    · rcases six with ⟨strict, same, departure, six, following⟩
+      have current : ClusterStateAt W P q h p g u v (i + selected) :=
+        Or.inr (Or.inl departure)
+      have beforeCurrent : ∀ x, i + selected ≤ x → x < j →
+          GrowingCoupledNineAt W P q h p g x := by
+        intro x lo hi
+        exact before x (by omega) hi
+      have edge : ClusterEdgeAt W P q h p g u v (i + selected) j j :=
+        ⟨strict, Nat.le_refl j,
+          Or.inr (Or.inr (Or.inl ⟨departure, six, same.symm, following, rfl⟩))⟩
+      have terminal : ClusterTerminalAt W P q h p g u v j j :=
+        Or.inl ⟨rfl, exited,
+          Or.inr (Or.inr (Or.inl ⟨i + selected, same.symm, following⟩))⟩
+      obtain ⟨count, path, positivePath, boundedPath, trace, _first, last⟩ :=
+        prepend_supplied_edge W P q h p g u v (i + selected) j j
+          current edge (Or.inl terminal)
+      have resolution : ClusterResolutionData W P q h p g u v (i + selected) j :=
+        ⟨current, ctx, hu, hv, cu, cv, uv, vq, by omega, room, exited, beforeCurrent,
+          count, path, positivePath, boundedPath, trace, last⟩
+      exact prepend_supplied_edge W P q h p g u v i (i + selected) j
+        initial firstEdge (Or.inr ⟨strict, resolution⟩)
+  rcases completed with ⟨count, path, positivePath, boundedPath, trace, first, terminal⟩
+  refine ⟨saved, ?_, selected, ⟨positive, bounded, walk, lastStep, alternatives⟩,
+    count, path, positivePath, boundedPath, trace, first, terminal⟩
+  exact ⟨initial, ctx, hu, hv, cu, cv, uv, vq, by omega, room, exited, before,
+    count, path, positivePath, boundedPath, trace, terminal⟩
+
+def FifteenClusterRefinement
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat) : Prop :=
+  ∀ count, 0 < count → i + 2 * count ≤ j →
+    TenPhaseWalk W P q h p g u v i count →
+    q (i + 2 * count) = 15 →
+    ∃ m n, FifteenDepartureData W P q h p g u v (i + 2 * count) j m n ∧
+      ((j = i + 2 * count + 1 ∧
+          GrowingCoupledLowExit W P q h p g (i + 2 * count + 1)) ∨
+        (i + 2 * count + 1 < j ∧
+          FifteenFollowingAt W P q h p g u v (i + 2 * count) ∧
+          ReversedHNineAt W P q h p g u v (i + 2 * count + 1) ∧
+          ResolvedHClusterData W P q h p g u v (i + 2 * count + 1) j))
+
+theorem fifteen_cluster_attachment
+    (W P : Nat) (q h p g u v : Nat → Nat) (i j : Nat)
+    (ctx : SameGrowingCoupledContext W P q h p g)
+    (hu : Admissible W u) (hv : Admissible W v)
+    (cu : carry u W = 0) (cv : carry v W = 0)
+    (uv : ∀ s, s < W → nextColumns u W s = v s)
+    (vq : ∀ s, s < W → nextColumns v W s = q s)
+    (room : j < W) (old : FifteenResolvedHRefinement W P q h p g u v i j) :
+    FifteenResolvedHRefinement W P q h p g u v i j ∧
+      FifteenClusterRefinement W P q h p g u v i j := by
+  refine ⟨old, ?_⟩
+  intro count positive bounded walk fifteen
+  obtain ⟨m, n, departure, outcome⟩ := old count positive bounded walk fifteen
+  refine ⟨m, n, departure, ?_⟩
+  rcases outcome with low | continued
+  · exact Or.inl low
+  · rcases continued with ⟨strict, following, state, resolved⟩
+    exact Or.inr ⟨strict, following, state,
+      resolved_h_cluster_same_count W P q h p g u v (i + 2 * count + 1) j
+        ctx hu hv cu cv uv vq room resolved⟩
+
+def SeventeenClusterAttachmentData
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) : Prop :=
+  ∀ k, 6 ≤ k →
+    GrowingCoupledLowExit W P q h p g (3 + k) →
+    (∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) →
+    ((q 7 = 15 → a 7 = 9 →
+        FifteenNineContinuationData L W P a r u v q h p g ∧
+        ResolvedHClusterData W P q h p g u v 8 (3 + k)) ∧
+      (q 7 = 10 →
+        ∀ count, 0 < count → 7 + 2 * count ≤ 3 + k →
+          TenPhaseWalk W P q h p g u v 7 count →
+          q (7 + 2 * count) = 6 →
+          SixDepartureData W P q h p g u v (7 + 2 * count) (3 + k) ∧
+          ((3 + k = 7 + 2 * count + 1) ∨
+            ResolvedHClusterData W P q h p g u v (7 + 2 * count + 2) (3 + k))) ∧
+      (q 7 = 10 → FifteenClusterRefinement W P q h p g u v 7 (3 + k)))
+
+private theorem supplied_exit_center_bound
+    (W P : Nat) (q h p g : Nat → Nat) (k : Nat)
+    (width : P = W + 1) (large : 8 < W)
+    (before : ∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) :
+    3 + k ≤ W / 2 := by
+  apply Classical.byContradiction
+  intro tooLate
+  have centerLarge : 3 ≤ W / 2 := by omega
+  have prior : W / 2 - 3 < k := by omega
+  have nine := (before (W / 2 - 3) prior).1.1
+  have index : 3 + (W / 2 - 3) = W / 2 := by omega
+  rw [index] at nine
+  have center : P = 2 * (W / 2) + 1 ∨ P = 2 * (W / 2) + 2 := by omega
+  exact nine_state_not_at_center P g (W / 2) center nine
+
+theorem seventeen_cluster_attachment
+(L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : EightSeventeenOlderData L W P J a r u v q h p g b c e f) :
+  ((((((((EightSeventeenOlderData L W P J a r u v q h p g b c e f ∧
+      (q 6 = 8 → SeventeenEightExitData W P u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 6 →
+      SeventeenSixExitData L W P J a r u v q h p g b c e f)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenLongData L W P a r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenPhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenSixPhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenReversedHData L W P a r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenDeparturePhaseData W P q h p g u v ∧
+      SeventeenFifteenReversedHPhaseData W P q h p g u v)) ∧
+      (q 6 = 17 → a 6 = 15 → SeventeenResolvedHData L W P a r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 → SeventeenClusterAttachmentData L W P a r u v q h p g) := by
+  have retained := seventeen_fifteen_resolved_h_departures
+    L W P J a r u v q h p g b c e f old
+  refine ⟨retained, ?_⟩
+  intro seventeen fifteen
+  have common := retained.2 seventeen fifteen
+  have system := old.1.1.1
+  rcases system with ⟨large, _width, ctx, _aa, _ar, au, av,
+    _endA, _endR, endU, endV, _mapA, _mapR, mapU, mapV, _ports⟩
+  intro k hk exited before
+  have center := supplied_exit_center_bound W P q h p g k ctx.1 (by omega) before
+  have room : 3 + k < W := by omega
+  have selected := common k hk exited before
+  refine ⟨?_, ?_, ?_⟩
+  · intro qFifteen aNine
+    have original := selected.1 qFifteen aNine
+    exact ⟨original.1, resolved_h_cluster_same_count W P q h p g u v 8 (3 + k)
+      ctx au av endU endV mapU mapV room original.2⟩
+  · intro ten count positive bounded walk six
+    have original := selected.2.1 ten count positive bounded walk six
+    refine ⟨original.1, ?_⟩
+    rcases original.2 with low | continued
+    · exact Or.inl low
+    · exact Or.inr (resolved_h_cluster_same_count W P q h p g u v
+        (7 + 2 * count + 2) (3 + k) ctx au av endU endV mapU mapV room continued)
+  · intro ten
+    exact (fifteen_cluster_attachment W P q h p g u v 7 (3 + k)
+      ctx au av endU endV mapU mapV room (selected.2.2 ten)).2
+
+end Direct196Nongrowth.TwoEntryResolvedHClusterAttachment

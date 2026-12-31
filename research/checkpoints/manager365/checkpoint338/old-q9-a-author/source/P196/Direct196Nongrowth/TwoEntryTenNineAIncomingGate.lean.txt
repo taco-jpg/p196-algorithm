@@ -1,0 +1,394 @@
+import P196.Direct196Nongrowth.TwoEntryTenNineRIncomingGate
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The retained growing A to R map refines each of the three original Q9 R profiles.
+All coefficients and carry cuts belong to the supplied A and R words.
+Zero-output inversion and quotient identities are analytic; no finite enumeration
+or new predecessor is used. No R profile or actual196 branch is excluded.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+
+namespace Direct196Nongrowth.TwoEntryTenNineAIncomingGate
+
+open DecimalDigits FoldedDecimal
+open Direct196Nongrowth.TwoEntryUniformNineBandCore
+open Direct196Nongrowth.TwoEntryCoupledNineBandCore
+open Direct196Nongrowth.TwoEntryGrowingCoupledNineCore
+open Direct196Nongrowth.TwoEntryTenContinuationTransportCore
+open Direct196Nongrowth.TwoEntryTenEightFirstExitCore
+open Direct196Nongrowth.TwoEntryTenSeventeenAncestorPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenOuterPorts
+open Direct196Nongrowth.TwoEntryTenSeventeenShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenSixShortExit
+open Direct196Nongrowth.TwoEntryTenSeventeenFifteenLongPhase
+open Direct196Nongrowth.TwoEntryTenSeventeenPhaseTransport
+open Direct196Nongrowth.TwoEntryTenNineDepartureExit
+open Direct196Nongrowth.TwoEntryTenNineZeroCarryGate
+open Direct196Nongrowth.TwoEntryTenNineRIncomingGate
+
+private theorem actual_growing_eq (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (hc : carry a L = 1)
+    (hi0 : 0 < i) (hi : i < L) :
+    nextColumns a L i +
+      10 * (carry a (i + 1) + carry a (L - (i - 1))) =
+    a i + a (i - 1) + carry a i + carry a (L - i) := by
+  have eq := next_column_overflow_interior a L i hi0 hi ha.2.2.2.1 hc
+  have index : L - i + 1 = L - (i - 1) := by omega
+  rw [index] at eq
+  exact eq
+
+private def GCell (x previous y l outer lo b bi : Nat) : Prop :=
+  x ≤ 18 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ lo ≤ 1 ∧ b ≤ 1 ∧ bi ≤ 1 ∧
+  lo = (x + l) / 10 ∧ b = (x + bi) / 10 ∧
+  y + 10 * (lo + outer) = x + previous + l + b
+
+private theorem actual_growing_cell
+    (L : Nat) (a : Nat → Nat) (i : Nat)
+    (ha : Admissible L a) (endA : carry a L = 1)
+    (positive : 0 < i) (room : i < L) :
+    GCell (a i) (a (i - 1)) (nextColumns a L i)
+      (carry a i) (carry a (L - (i - 1))) (carry a (i + 1))
+      (carry a (L - i)) (carry a (L - (i + 1))) := by
+  have cb := carry_bounded a L ha.2.2.1
+  have tr := folded_carry_transition a L i room ha.2.2.2.1
+  have index : L - 1 - i = L - (i + 1) := by omega
+  rw [index] at tr
+  exact ⟨ha.2.2.1 i room, cb i (by omega),
+    cb (L - (i - 1)) (by omega), cb (i + 1) (by omega),
+    cb (L - i) (by omega), cb (L - (i + 1)) (by omega),
+    tr.1, tr.2, actual_growing_eq L a i ha endA positive room⟩
+
+def GrowingAWindow
+    (x y z d l outer out back inner nextOut nextInner rs rn : Nat) : Prop :=
+  x ≤ 18 ∧ y ≤ 18 ∧ z ≤ 18 ∧
+  d ≤ 1 ∧ l ≤ 1 ∧ outer ≤ 1 ∧ out ≤ 1 ∧ back ≤ 1 ∧
+  inner ≤ 1 ∧ nextOut ≤ 1 ∧ nextInner ≤ 1 ∧
+  l = (x + d) / 10 ∧ outer = (x + back) / 10 ∧
+  out = (y + l) / 10 ∧ back = (y + inner) / 10 ∧
+  nextOut = (z + out) / 10 ∧ inner = (z + nextInner) / 10 ∧
+  rs + 10 * (out + outer) = y + x + l + back ∧
+  rn + 10 * (nextOut + back) = z + y + out + inner
+
+def OneZeroAProfile
+    (x y z l outer out back inner nextOut nextInner : Nat) : Prop :=
+  (y = 0 ∧ x = 1 + 9 * l ∧ z = 0 ∧ outer = l ∧
+    out = 0 ∧ back = 0 ∧ inner = 0 ∧ nextOut = 0) ∨
+  (y = 9 ∧ x = 10 ∧ z = 9 ∧ l = 1 ∧ outer = 1 ∧
+    out = 1 ∧ back = 1 ∧ inner = 1 ∧ nextOut = 1 ∧ nextInner = 1) ∨
+  (y = 10 ∧ x = 9 * l ∧ z = 9 ∧ outer = l ∧
+    out = 1 ∧ back = 1 ∧ inner = 0 ∧ nextOut = 1 ∧ nextInner = 0)
+
+def TenNineAProfile
+    (x y z l outer out back inner nextOut nextInner : Nat) : Prop :=
+  (y ≠ 0 ∧ y ≠ 9 ∧ out = back ∧ outer = l ∧ nextOut = inner ∧
+    x + y = 10 + 9 * (l + back) ∧
+    y + z = 9 + 9 * (back + inner)) ∨
+  (y = 0 ∧ x = 9 ∧ l = 1 ∧ outer = 0 ∧ out = 0 ∧ back = 0 ∧
+    z = 9 + 9 * inner ∧ nextOut = inner ∧ (inner = 0 → nextInner = 0)) ∨
+  (y = 9 ∧ l = 0 ∧ outer = 0 ∧ out = 0 ∧ back = inner ∧
+    x + inner = 1 ∧ z = 9 * inner ∧ nextOut = 0 ∧
+    (inner = 1 → nextInner = 1))
+
+def ZeroTenAProfile
+    (x y z l outer out back inner nextOut nextInner : Nat) : Prop :=
+  (y = 0 ∧ x = 0 ∧ z = 9 ∧ l = 0 ∧ outer = 0 ∧ out = 0 ∧
+    back = 0 ∧ inner = 1 ∧ nextOut = 0 ∧ nextInner = 1) ∨
+  (y = 9 ∧ x = 10 ∧ z = 0 ∧ l = 1 ∧ outer = 1 ∧ out = 1 ∧
+    back = 0 ∧ inner = 0 ∧ nextOut = 0) ∨
+  (y = 10 ∧ x = 9 ∧ z = 18 ∧ l = 0 ∧ outer = 1 ∧ out = 1 ∧
+    back = 1 ∧ inner = 1 ∧ nextOut = 1)
+
+private theorem zero_output_remainders
+    (x y a b c d : Nat)
+    (first : c = (x + a) / 10) (second : d = (y + b) / 10)
+    (emission : 10 * (c + d) = x + y + a + b) :
+    x + a = 10 * c ∧ y + b = 10 * d := by
+  have firstFloor : 10 * c ≤ x + a := by omega
+  have secondFloor : 10 * d ≤ y + b := by omega
+  omega
+
+private theorem quotient_pair_off_nine
+    (x a b c d : Nat) (xb : x ≤ 18) (ab : a ≤ 1) (bb : b ≤ 1)
+    (notNine : x ≠ 9)
+    (first : c = (x + a) / 10) (second : d = (x + b) / 10) :
+    c = d := by
+  by_cases small : x < 9
+  · omega
+  · have large : 10 ≤ x := by omega
+    omega
+
+private theorem window_one_zero
+    (x y z d l outer out back inner nextOut nextInner : Nat)
+    (window : GrowingAWindow x y z d l outer out back inner nextOut nextInner 1 0) :
+    OneZeroAProfile x y z l outer out back inner nextOut nextInner := by
+  rcases window with
+    ⟨xb, yb, zb, db, lb, ob, outb, bb, ib, nob, nib,
+      previousLow, previousBack, currentLow, currentBack,
+      followingLow, followingBack, currentEmit, followingEmit⟩
+  obtain ⟨zeroFollowing, zeroCurrent⟩ := zero_output_remainders z y out inner nextOut back
+    followingLow currentBack (by omega)
+  have yCases : y = 0 ∨ y = 9 ∨ y = 10 := by omega
+  rcases yCases with y0 | y9 | y10
+  · have back0 : back = 0 := by omega
+    have inner0 : inner = 0 := by omega
+    have out0 : out = 0 := by omega
+    have z0 : z = 0 := by omega
+    have next0 : nextOut = 0 := by omega
+    have same : outer = l := by omega
+    exact Or.inl ⟨y0, by omega, z0, same, out0, back0, inner0, next0⟩
+  · have back1 : back = 1 := by omega
+    have inner1 : inner = 1 := by omega
+    have outLow : out = l := by omega
+    have low1 : l = 1 := by omega
+    have next1 : nextOut = 1 := by omega
+    have z9 : z = 9 := by omega
+    have outer1 : outer = 1 := by omega
+    exact Or.inr (Or.inl ⟨y9, by omega, z9, low1, outer1,
+      by omega, back1, inner1, next1, by omega⟩)
+  · have back1 : back = 1 := by omega
+    have inner0 : inner = 0 := by omega
+    have out1 : out = 1 := by omega
+    have z9 : z = 9 := by omega
+    have next1 : nextOut = 1 := by omega
+    have same : outer = l := by omega
+    exact Or.inr (Or.inr ⟨y10, by omega, z9, same,
+      out1, back1, inner0, next1, by omega⟩)
+
+private theorem window_zero_ten
+    (x y z d l outer out back inner nextOut nextInner : Nat)
+    (window : GrowingAWindow x y z d l outer out back inner nextOut nextInner 0 10) :
+    ZeroTenAProfile x y z l outer out back inner nextOut nextInner := by
+  rcases window with
+    ⟨xb, yb, zb, db, lb, ob, outb, bb, ib, nob, nib,
+      previousLow, previousBack, currentLow, currentBack,
+      followingLow, followingBack, currentEmit, followingEmit⟩
+  obtain ⟨zeroCurrent, zeroPrevious⟩ := zero_output_remainders y x l back out outer
+    currentLow previousBack (by omega)
+  have yCases : y = 0 ∨ y = 9 ∨ y = 10 := by omega
+  rcases yCases with y0 | y9 | y10
+  · have low0 : l = 0 := by omega
+    have out0 : out = 0 := by omega
+    have back0 : back = 0 := by omega
+    have outer0 : outer = 0 := by omega
+    have x0 : x = 0 := by omega
+    have next0 : nextOut = 0 := by omega
+    exact Or.inl ⟨y0, x0, by omega, low0, outer0, out0,
+      back0, by omega, next0, by omega⟩
+  · have low1 : l = 1 := by omega
+    have out1 : out = 1 := by omega
+    have backInner : back = inner := by omega
+    have inner0 : inner = 0 := by omega
+    have next0 : nextOut = 0 := by omega
+    exact Or.inr (Or.inl ⟨y9, by omega, by omega, low1,
+      by omega, out1, by omega, inner0, next0⟩)
+  · have low0 : l = 0 := by omega
+    have out1 : out = 1 := by omega
+    have back1 : back = 1 := by omega
+    have outer1 : outer = 1 := by omega
+    have next1 : nextOut = 1 := by omega
+    exact Or.inr (Or.inr ⟨y10, by omega, by omega, low0,
+      outer1, out1, back1, by omega, next1⟩)
+
+private theorem window_ten_nine
+    (x y z d l outer out back inner nextOut nextInner : Nat)
+    (window : GrowingAWindow x y z d l outer out back inner nextOut nextInner 10 9) :
+    TenNineAProfile x y z l outer out back inner nextOut nextInner := by
+  rcases window with
+    ⟨xb, yb, zb, db, lb, ob, outb, bb, ib, nob, nib,
+      previousLow, previousBack, currentLow, currentBack,
+      followingLow, followingBack, currentEmit, followingEmit⟩
+  by_cases y0 : y = 0
+  · have out0 : out = 0 := by omega
+    have back0 : back = 0 := by omega
+    have outer0 : outer = 0 := by omega
+    have x9 : x = 9 := by omega
+    have low1 : l = 1 := by omega
+    have sameNext : nextOut = inner := by
+      by_cases z9 : z = 9
+      · omega
+      · exact quotient_pair_off_nine z out nextInner nextOut inner
+          zb outb nib z9 followingLow followingBack
+    exact Or.inr (Or.inl ⟨y0, x9, low1, outer0, out0, back0,
+      by omega, sameNext, by intro inner0; omega⟩)
+  · by_cases y9 : y = 9
+    · have outLow : out = l := by omega
+      have backInner : back = inner := by omega
+      have low0 : l = 0 := by omega
+      have outer0 : outer = 0 := by omega
+      have next0 : nextOut = 0 := by omega
+      exact Or.inr (Or.inr ⟨y9, low0, outer0, by omega,
+        backInner, by omega, by omega, next0, by intro inner1; omega⟩)
+    · have sameCurrent : out = back :=
+        quotient_pair_off_nine y l inner out back yb lb ib y9 currentLow currentBack
+      have samePrevious : outer = l := by
+        by_cases x9 : x = 9
+        · omega
+        · exact quotient_pair_off_nine x back d outer l
+            xb bb db x9 previousBack previousLow
+      have sameNext : nextOut = inner := by
+        by_cases z9 : z = 9
+        · omega
+        · exact quotient_pair_off_nine z out nextInner nextOut inner
+            zb outb nib z9 followingLow followingBack
+      exact Or.inl ⟨y0, y9, sameCurrent, samePrevious, sameNext,
+        by omega, by omega⟩
+
+def ActualAGrowingWindow
+    (L W : Nat) (a r : Nat → Nat) (s : Nat) : Prop :=
+  0 < s ∧ s + 1 < L ∧ W = L + 1 ∧
+  Admissible L a ∧ carry a L = 1 ∧
+  (∀ i, i < W → nextColumns a L i = r i) ∧
+  GrowingAWindow (a (s - 1)) (a s) (a (s + 1))
+      (carry a (s - 1)) (carry a s) (carry a (L - (s - 1)))
+      (carry a (s + 1)) (carry a (L - s)) (carry a (L - (s + 1)))
+      (carry a (s + 2)) (carry a (L - (s + 2))) (r s) (r (s + 1))
+
+private theorem actual_a_window
+    (L W : Nat) (a r : Nat → Nat) (s : Nat)
+    (width : W = L + 1) (ha : Admissible L a) (endA : carry a L = 1)
+    (mapA : ∀ i, i < W → nextColumns a L i = r i)
+    (positive : 0 < s) (room : s + 1 < L) :
+    ActualAGrowingWindow L W a r s := by
+  have cb := carry_bounded a L ha.2.2.1
+  have previous := folded_carry_transition a L (s - 1) (by omega) ha.2.2.2.1
+  have previousIndex : s - 1 + 1 = s := by omega
+  have reflectedIndex : L - 1 - (s - 1) = L - s := by omega
+  rw [previousIndex, reflectedIndex] at previous
+  have current := actual_growing_cell L a s ha endA positive (by omega)
+  rw [mapA s (by omega)] at current
+  have following := actual_growing_cell L a (s + 1) ha endA (by omega) room
+  have followingPrevious : s + 1 - 1 = s := by omega
+  have followingNext : s + 1 + 1 = s + 2 := by omega
+  rw [followingPrevious, followingNext, mapA (s + 1) (by omega)] at following
+  rcases current with ⟨yb, lb, ob, outb, bb, ib, currentLow, currentBack, currentEmit⟩
+  rcases following with ⟨zb, _outb, _bb, nob, _ib, nib,
+    followingLow, followingBack, followingEmit⟩
+  refine ⟨positive, room, width, ha, endA, mapA, ?_⟩
+  exact ⟨ha.2.2.1 (s - 1) (by omega), yb, zb, cb (s - 1) (by omega),
+    lb, ob, outb, bb, ib, nob, nib, previous.1, previous.2,
+    currentLow, currentBack, followingLow, followingBack, currentEmit, followingEmit⟩
+
+def NineZeroAIncomingData
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (s : Nat) : Prop :=
+  NineZeroRIncomingData W P r u v q h p g s ∧
+  ActualAGrowingWindow L W a r s ∧
+  ((r s = 1 ∧ r (s + 1) = 0 ∧
+    OneZeroAProfile (a (s - 1)) (a s) (a (s + 1))
+      (carry a s) (carry a (L - (s - 1))) (carry a (s + 1))
+      (carry a (L - s)) (carry a (L - (s + 1)))
+      (carry a (s + 2)) (carry a (L - (s + 2)))) ∨
+   (r s = 10 ∧ r (s + 1) = 9 ∧
+    TenNineAProfile (a (s - 1)) (a s) (a (s + 1))
+      (carry a s) (carry a (L - (s - 1))) (carry a (s + 1))
+      (carry a (L - s)) (carry a (L - (s + 1)))
+      (carry a (s + 2)) (carry a (L - (s + 2)))) ∨
+   (r s = 0 ∧ r (s + 1) = 10 ∧
+    ZeroTenAProfile (a (s - 1)) (a s) (a (s + 1))
+      (carry a s) (carry a (L - (s - 1))) (carry a (s + 1))
+      (carry a (L - s)) (carry a (L - (s + 1)))
+      (carry a (s + 2)) (carry a (L - (s + 2)))))
+
+theorem nine_r_actual_a_window
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (s : Nat)
+    (width : W = L + 1) (ha : Admissible L a) (endA : carry a L = 1)
+    (mapA : ∀ i, i < W → nextColumns a L i = r i)
+    (positive : 0 < s) (room : s + 1 < L)
+    (old : NineZeroRIncomingData W P r u v q h p g s) :
+    NineZeroAIncomingData L W P a r u v q h p g s := by
+  have actual := actual_a_window L W a r s width ha endA mapA positive room
+  have window := actual.2.2.2.2.2.2
+  refine ⟨old, actual, ?_⟩
+  rcases old.2 with first | second | third
+  · have one := first.1
+    have zero := first.2.1
+    rw [one, zero] at window
+    exact Or.inl ⟨one, zero, window_one_zero _ _ _ _ _ _ _ _ _ _ _ window⟩
+  · have ten := second.1
+    have nine := second.2.1
+    rw [ten, nine] at window
+    exact Or.inr (Or.inl ⟨ten, nine, window_ten_nine _ _ _ _ _ _ _ _ _ _ _ window⟩)
+  · have zero := third.1
+    have ten := third.2.1
+    rw [zero, ten] at window
+    exact Or.inr (Or.inr ⟨zero, ten, window_zero_ten _ _ _ _ _ _ _ _ _ _ _ window⟩)
+
+def NineZeroARestriction
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i j : Nat) : Prop :=
+  ∀ count, 0 < count → i + 2 * count ≤ j →
+    TenPhaseWalk W P q h p g u v i count →
+    q (i + 2 * count) = 9 →
+    j = i + 2 * count + 1 ∧
+      NineZeroAIncomingData L W P a r u v q h p g (i + 2 * count)
+
+private theorem refine_supplied_nine_a_gate
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) (i j : Nat)
+    (width : W = L + 1) (ha : Admissible L a) (endA : carry a L = 1)
+    (mapA : ∀ t, t < W → nextColumns a L t = r t)
+    (positive : 0 < i) (center : j ≤ W / 2)
+    (old : NineZeroRRestriction W P r u v q h p g i j) :
+    NineZeroARestriction L W P a r u v q h p g i j := by
+  intro count countPositive bounded walk nine
+  obtain ⟨sameExit, gate⟩ := old count countPositive bounded walk nine
+  have startPositive : 0 < i + 2 * count := by omega
+  have nextRoom : i + 2 * count + 1 < L := by omega
+  exact ⟨sameExit, nine_r_actual_a_window L W P a r u v q h p g
+    (i + 2 * count) width ha endA mapA startPositive nextRoom gate⟩
+
+def SeventeenFifteenNineAData
+    (L W P : Nat) (a r u v q h p g : Nat → Nat) : Prop :=
+  SeventeenFifteenNineRData W P r u v q h p g ∧
+  ∀ k, 6 ≤ k →
+    GrowingCoupledLowExit W P q h p g (3 + k) →
+    (∀ n, n < k → GrowingCoupledNineAt W P q h p g (3 + n)) →
+    q 7 = 10 →
+    NineZeroARestriction L W P a r u v q h p g 7 (3 + k)
+
+theorem seventeen_fifteen_nine_a_gate
+    (L W P J : Nat) (a r u v q h p g b c e f : Nat → Nat)
+    (old : EightSeventeenOlderData L W P J a r u v q h p g b c e f) :
+    (((((((EightSeventeenOlderData L W P J a r u v q h p g b c e f ∧
+      (q 6 = 8 → SeventeenEightExitData W P u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 6 →
+      SeventeenSixExitData L W P J a r u v q h p g b c e f)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenLongData L W P a r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenPhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNinePhaseData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineZeroGateData W P q h p g u v)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineRData W P r u v q h p g)) ∧
+    (q 6 = 17 → a 6 = 15 →
+      SeventeenFifteenNineAData L W P a r u v q h p g) := by
+  have retained := seventeen_fifteen_nine_r_gate
+    L W P J a r u v q h p g b c e f old
+  refine ⟨retained, ?_⟩
+  intro seventeen fifteen
+  have allRGates := retained.2 seventeen fifteen
+  refine ⟨allRGates, ?_⟩
+  intro k hk exited before ten
+  have supplied := allRGates k hk exited before ten
+  have system := old.1.1.1
+  rcases system with
+    ⟨_large, width, _ctx, aa, _ar, _au, _av, endA, _endR, _endU, _endV,
+      mapA, _mapR, _mapU, _mapV, _ports⟩
+  have center : 3 + k ≤ W / 2 := supplied.1.1.1.1
+  exact refine_supplied_nine_a_gate L W P a r u v q h p g 7 (3 + k)
+    width aa endA mapA (by omega) center supplied.2
+
+#print axioms GrowingAWindow
+#print axioms OneZeroAProfile
+#print axioms TenNineAProfile
+#print axioms ZeroTenAProfile
+#print axioms ActualAGrowingWindow
+#print axioms NineZeroAIncomingData
+#print axioms nine_r_actual_a_window
+#print axioms NineZeroARestriction
+#print axioms SeventeenFifteenNineAData
+#print axioms seventeen_fifteen_nine_a_gate
+
+end Direct196Nongrowth.TwoEntryTenNineAIncomingGate
