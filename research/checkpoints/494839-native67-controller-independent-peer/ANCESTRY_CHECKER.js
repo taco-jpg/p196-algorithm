@@ -1,0 +1,20 @@
+function checkPreparedAncestry(input){
+ const checks=[],failures=[],canon=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";
+ const eq=(label,a,b)=>{const pass=canon(a)===canon(b);checks.push({label,pass});if(!pass)failures.push({label,actual:a,expected:b});};
+ const {old,current,metadata,inverse}=input;
+ eq("schema preserved",current.schema,old.schema);eq("snapshot status",current.status,"ROOT_AUTHENTICATED_IMMUTABLE_SNAPSHOT_NOT_LIVE");
+ for(const k of ["repository","branch","prior_ancestry","physical_evidence_commit","preserved_prefix_records","preserved_suffix_records","suffix_record_count","bounds"])eq("retained "+k,current[k],old[k]);
+ eq("old executed counts",[old.prefix_record_count,old.suffix_record_count,old.full_record_count,old.records.length],[776,119,895,68]);
+ eq("new prepared counts",[current.prefix_record_count,current.suffix_record_count,current.full_record_count,current.records.length],[820,119,939,112]);
+ eq("all executed66 records retained",current.records.slice(44),old.records);
+ eq("separate current physical evidence",current.native67_physical_evidence_commit,"a9406ece12a109c4cc2e592f4d2027808909ddc1");
+ eq("historic physical evidence",current.physical_evidence_commit,"f8300775dfd19bdb210dfa4c62623c876355cde7");
+ eq("bounded prefix",current.prefix_record_count<=1024,true);eq("bounded suffix",current.suffix_record_count<=128,true);eq("bounded total",current.full_record_count<=1152,true);
+ eq("ordered first parent",current.records[0].commit,current.checkpoint_parent);eq("unique extension commits",new Set(current.records.map(r=>r.commit)).size,current.records.length);
+ current.records.forEach((r,i)=>{eq("single parent "+i,r.parents.length,1);if(i+1<current.records.length)eq("adjacent parent "+i,r.parents[0],current.records[i+1].commit);});
+ for(let i=0;i<44;i++){const row=current.records[i],raw=metadata[row.metadata_pin.git_blob],doc=JSON.parse(raw.raw);eq("metadata byte pin "+i,raw.pin,row.metadata_pin);eq("metadata sha "+i,doc.sha,row.commit);eq("metadata tree "+i,doc.tree.sha,row.tree);eq("metadata parents "+i,doc.parents.map(p=>p.sha),row.parents);eq("metadata authenticated URL "+i,doc.url,row.authenticated_url);eq("fixed repository URL "+i,row.authenticated_url,"https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/"+row.commit);}
+ for(const sha of ["f5f192e5493a4e0039751fa65706f2d4915f6272","5ec4743b7c810f5668621a0aa35191465ca451e3","a9406ece12a109c4cc2e592f4d2027808909ddc1"])eq("required prior commit "+sha,current.records.some(r=>r.commit===sha),true);
+ let rebuilt=JSON.parse(JSON.stringify(old));for(const [i,op] of inverse.operations.entries()){let parent=rebuilt;for(const key of op.path.slice(0,-1))parent=parent[key];const key=op.path.at(-1);eq("forward presence "+i,Object.hasOwn(parent,key),op.old_present);if(op.old_present)eq("forward old value "+i,parent[key],op.old);if(op.new_present)parent[key]=op.new;else delete parent[key];}eq("whole forward JSON",rebuilt,current);
+ let restored=JSON.parse(JSON.stringify(current));for(const [i,op] of [...inverse.operations].reverse().entries()){let parent=restored;for(const key of op.path.slice(0,-1))parent=parent[key];const key=op.path.at(-1);eq("reverse presence "+i,Object.hasOwn(parent,key),op.new_present);if(op.new_present)eq("reverse new value "+i,parent[key],op.new);if(op.old_present)parent[key]=op.old;else delete parent[key];}eq("whole reverse JSON",restored,old);
+ return{schema:"P196_NATIVE67_INDEPENDENT_ANCESTRY_COMPARISONS_V1",count:checks.length,checks,findings:failures.length,failures,scope:"Prepared immutable112-record extension only; no live head claim. Final Root append must preserve all820 prefix and119 suffix records and exact bounds."};
+}
