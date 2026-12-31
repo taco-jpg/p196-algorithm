@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.COneAOneActualNinePair
+#check Direct196Overflow.COneAOneActualNinePair.raw_growing_seventh_shape
+#check Direct196Overflow.COneAOneActualNinePair.actual_c1a1_nine_pair
+#print axioms Direct196Overflow.COneAOneActualNinePair.raw_growing_seventh_shape
+#print axioms Direct196Overflow.COneAOneActualNinePair.actual_c1a1_nine_pair
