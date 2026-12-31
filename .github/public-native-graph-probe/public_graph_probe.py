@@ -17,7 +17,7 @@ import time
 import traceback
 
 PACKAGE=Path(__file__).resolve().parent
-LIBRARY_PINS={"public_common.py":{"bytes":19386,"sha256":"bda27802c726d9a89d647acc97a4b3a70567957a94a7962fa6ccbc2555dd7f67","git_blob":"4706b97c3dd3f1820903c7a45e57986ae0b3f7f9"},"public_products.py":{"bytes":12038,"sha256":"72f66fe066768c5a300694263821f013baf1697bb7e3d93d34e50d78dda64e8a","git_blob":"207950cdae8129a5ef8e5e6d2ca7dca24f953a1e"},"lean_source.py":{"bytes":2359,"sha256":"95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764","git_blob":"e5be91155c1263d12742047dee17bfc1a831b411"}}
+LIBRARY_PINS={"public_common.py":{"bytes":19386,"sha256":"bda27802c726d9a89d647acc97a4b3a70567957a94a7962fa6ccbc2555dd7f67","git_blob":"4706b97c3dd3f1820903c7a45e57986ae0b3f7f9"},"public_products.py":{"bytes":12038,"sha256":"72f66fe066768c5a300694263821f013baf1697bb7e3d93d34e50d78dda64e8a","git_blob":"207950cdae8129a5ef8e5e6d2ca7dca24f953a1e"},"lean_source.py":{"bytes":2359,"sha256":"95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764","git_blob":"e5be91155c1263d12742047dee17bfc1a831b411"},"public_schedule.py":{"bytes":19988,"sha256":"68935d4317446116e077b6f34363079ed33e60f2ba604eb99c9377249aee48f6","git_blob":"6a19215153583de096230e270489ca82c6d2795b"}}
 PARTITION_COUNTS=(4,8,16,32)
 MAX_MODULES=8192
 MAX_EDGES=524288
@@ -27,7 +27,7 @@ OUTPUT_FILE_CAP=67108864
 OUTPUT_TOTAL_CAP=268435456
 OUTPUT_FILE_COUNT=256
 WHOLE_WALL_SECONDS=1500
-OWNED_CASE_COUNT=24
+OWNED_CASE_COUNT=32
 
 def byte_pin(raw):
     return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
@@ -48,6 +48,7 @@ def exact_module(name,expected):
 C=exact_module("public_common",LIBRARY_PINS["public_common.py"])
 P=exact_module("public_products",LIBRARY_PINS["public_products.py"])
 L=exact_module("lean_source",LIBRARY_PINS["lean_source.py"])
+S=exact_module("public_schedule",LIBRARY_PINS["public_schedule.py"])
 
 def balanced_plan(modules,graph,weights,partition_count):
     C.need(type(partition_count) is int and partition_count in (4,8,16,32),"Exact measured partition domain")
@@ -185,6 +186,113 @@ def original_weights(selection,files,weights,expected_count):
         result[module]=row["before"]["bytes"]
     return result,sorted(path[5:-5].replace("/",".") for path in seen)
 
+CONSOLIDATION_MODULE="P196.Bands.Regeneration.EighteenRunBirths.BaseBirths_compile_01"
+CANONICAL_MODULE="P196.Nondecimal.GeneralBase.OverflowBirths.BaseBirths"
+CONSOLIDATION_PATH="lean/"+CONSOLIDATION_MODULE.replace(".","/")+".lean"
+CANONICAL_PATH="lean/"+CANONICAL_MODULE.replace(".","/")+".lean"
+CONSOLIDATION_REGISTRY="lean/registry.d/bands/regeneration/eighteen-run-births/RunBirthsReviewPending.json"
+
+def strict_identity(value):
+    C.need(type(value) is dict and set(value)=={"bytes","sha256","git_blob"}
+           and type(value["bytes"]) is int and 0<=value["bytes"]<=INPUT_FILE_CAP
+           and type(value["sha256"]) is str and re.fullmatch("[0-9a-f]{64}",value["sha256"])
+           and type(value["git_blob"]) is str and re.fullmatch("[0-9a-f]{40}",value["git_blob"]),
+           "Strict complete source identity")
+    return value
+
+def native_lean_tree(files):
+    C.need(type(files) is dict and 0<len(files)<=MAX_MODULES+1024,"Finite complete Lean inverse domain")
+    root={};total=0;leaves=0
+    for name,row in sorted(files.items()):
+        safe_source_name(name)
+        C.need(type(row) is dict and set(row)=={"mode","identity"} and row["mode"]=="100644",
+               "Ordinary typed Lean inverse leaf")
+        identity=strict_identity(row["identity"]);total+=identity["bytes"]
+        C.need(total<=INPUT_TOTAL_CAP,"Finite whole source inverse bytes")
+        if name=="tools/lean_source.py":continue
+        parts=name[5:].split("/");node=root
+        for component in parts[:-1]:
+            C.need(component not in node or type(node[component]) is dict,"No inverse file-directory collision")
+            node=node.setdefault(component,{})
+        C.need(parts[-1] not in node,"Unique complete inverse leaf")
+        node[parts[-1]]=("100644",identity["git_blob"]);leaves+=1
+    C.need(leaves>0,"Nonempty complete Lean inverse")
+    def digest(node):
+        entries=[]
+        for name,value in sorted(node.items(),key=lambda item:(item[0]+("/" if type(item[1]) is dict else "")).encode("utf-8")):
+            mode,sha=("40000",digest(value)) if type(value) is dict else value
+            entries.append(mode.encode("ascii")+b" "+name.encode("utf-8")+b"\0"+bytes.fromhex(sha))
+        raw=b"".join(entries)
+        return hashlib.sha1(b"tree "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()
+    return digest(root)
+
+def consolidation_baseline(selection,files,graph,weights,baseline,current):
+    C.need(type(selection) is dict
+           and selection.get("schema")=="p196.public-native.BaseBirths-consolidation.selection.v1",
+           "Exact typed two-file consolidation")
+    for snapshot in (baseline,current):
+        C.need(type(snapshot) is dict and set(snapshot)=={"commit","tree","lean_tree"}
+               and all(type(v) is str and re.fullmatch("[0-9a-f]{40}",v) for v in snapshot.values()),
+               "Exact typed source snapshot")
+    C.need(C.encoded(selection.get("original_source_snapshot"))==C.encoded(baseline),
+           "Exact selected baseline source snapshot")
+    C.need(type(graph) is dict and type(weights) is dict and set(graph)==set(weights)
+           and type(selection.get("current_module_count")) is int
+           and selection["current_module_count"]==len(graph),"Complete current consolidation graph domain")
+    P.plan(set(graph),graph,weights)
+    operations=selection.get("operations")
+    C.need(type(operations) is list and len(operations)==2
+           and [r.get("path") for r in operations if type(r) is dict]
+               ==[CONSOLIDATION_PATH,CONSOLIDATION_REGISTRY],"Exact ordered source and registry modifications")
+    previous=dict(files)
+    for row in operations:
+        path=safe_source_name(row["path"])
+        C.need(row.get("operation")=="M" and path in files,"Existing selected modification only")
+        for side in ("before","after"):
+            value=row.get(side)
+            C.need(type(value) is dict and set(value)=={"mode","bytes","sha256","git_blob"}
+                   and value["mode"]=="100644","Exact selected ordinary modification tuple")
+            strict_identity({k:value[k] for k in ("bytes","sha256","git_blob")})
+        expected={"mode":row["after"]["mode"],"identity":{k:row["after"][k] for k in ("bytes","sha256","git_blob")}}
+        C.need(C.encoded(files[path])==C.encoded(expected),"Complete current selected afterimage")
+        previous[path]={"mode":row["before"]["mode"],"identity":{k:row["before"][k] for k in ("bytes","sha256","git_blob")}}
+    canonical=selection.get("canonical_implementation")
+    C.need(type(canonical) is dict and set(canonical)=={"path","identity","changed"}
+           and canonical["path"]==CANONICAL_PATH and canonical["changed"] is False,
+           "Literal canonical implementation selection")
+    strict_identity(canonical["identity"])
+    C.need(C.encoded(files.get(CANONICAL_PATH))==C.encoded({"mode":"100644","identity":canonical["identity"]})
+           and C.encoded(previous[CONSOLIDATION_PATH]["identity"])==C.encoded(canonical["identity"]),
+           "Whole old compatibility definitions remain literal in canonical source")
+    delta=selection.get("semantic_graph_delta")
+    C.need(type(delta) is dict and delta.get("module")==CONSOLIDATION_MODULE
+           and delta.get("before_P196_imports")==[]
+           and delta.get("after_P196_imports")==[CANONICAL_MODULE]
+           and delta.get("canonical_P196_imports")==[]
+           and delta.get("all_other_import_bodies_changed") is False,
+           "Exact one-edge import change")
+    C.need(graph.get(CONSOLIDATION_MODULE)==[CANONICAL_MODULE]
+           and graph.get(CANONICAL_MODULE)==[],"Current parsed imports equal the selected edge")
+    for label,expected in (("old_source_bytes",operations[0]["before"]["bytes"]),
+                           ("new_source_bytes",operations[0]["after"]["bytes"])):
+        C.need(type(delta.get(label)) is int and delta[label]==expected,"Exact selected graph byte weight")
+    C.need(weights[CONSOLIDATION_MODULE]==operations[0]["after"]["bytes"]
+           and weights[CANONICAL_MODULE]==canonical["identity"]["bytes"],"Exact current parsed source weights")
+    current_tree=native_lean_tree(files);baseline_tree=native_lean_tree(previous)
+    C.need(current_tree==current["lean_tree"] and baseline_tree==baseline["lean_tree"],
+           "Whole current and exact two-file inverse Lean trees")
+    before_graph={name:list(deps) for name,deps in graph.items()}
+    before_graph[CONSOLIDATION_MODULE]=[]
+    before_weights=dict(weights);before_weights[CONSOLIDATION_MODULE]=operations[0]["before"]["bytes"]
+    P.plan(set(before_graph),before_graph,before_weights)
+    inverse={"schema":"p196.public-graph-probe.two-file-source-inverse.v1",
+             "baseline":baseline,"current":current,"files":previous,
+             "operations":operations,"canonical_implementation":canonical,
+             "baseline_lean_tree":baseline_tree,"current_lean_tree":current_tree,
+             "changed_module":CONSOLIDATION_MODULE,"graph_edge_delta":delta,
+             "complete_selected_input_inverse":True,"native_acceptance":False}
+    return before_graph,before_weights,[CONSOLIDATION_MODULE],inverse
+
 def evidence_census(root):
     rows={};total=0
     for path in sorted(root.rglob("*")):
@@ -223,7 +331,7 @@ def diagnostic_summary(root,record,config):
     value={"schema":"p196.public-graph-probe.bounded-stdout.v1","status":record["status"],
            "snapshot":config["snapshot"],"execution":C.file_pin(root/"execution.json",OUTPUT_FILE_CAP),
            "measurement":None,"graph":None,"partition_models":{},"largest_individual_closure_by_count":None,
-           "largest_individual_closure_by_bytes":None,"current64_affected_modules":None,"diagnostics":{},
+           "largest_individual_closure_by_bytes":None,"current_source_affected_modules":None,"diagnostics":{},
            "native_executed":False,"native_acceptance":False,"inherited_replay_credit":0,
            "private_restore":False,"original_Actions_endpoint_requests":0,"remote_ref_writes":False,
            "future_schedule_acceptance":None,"wall_seconds_prediction":None,
@@ -233,12 +341,13 @@ def diagnostic_summary(root,record,config):
         path=root/"scheduling-measurement.json";C.match(path,record["measurement"],OUTPUT_FILE_CAP)
         measured=C.strict(path.read_bytes())
         value["measurement"]=record["measurement"];value["graph"]=measured["graph"]
-        value["original_four_plan"]=measured["original_four_plan"]
+        for key in ("baseline_four_plan","baseline_snapshot","baseline_input_inverse","current_shared_plan","shared_schedule_summary"):
+            value[key]=measured[key]
         value["current_four_plan"]=measured["current_four_plan"]
         for count,row in measured["partition_models"].items():
             value["partition_models"][count]={"whole_plan":row["whole_plan"],
                 "metrics":{k:v for k,v in row["metrics"].items() if k!="module_multiplicity"}}
-        for key in ("largest_individual_closure_by_count","largest_individual_closure_by_bytes","current64_affected_modules"):
+        for key in ("largest_individual_closure_by_count","largest_individual_closure_by_bytes","current_source_affected_modules"):
             value[key]=measured[key]
     for name in ("probe-error.json","postcheck-error.json","owned-cases.json"):
         path=root/name
@@ -284,13 +393,14 @@ class Runtime:
         self.manifest=C.strict(raw)
         C.need(self.manifest["schema"]=="p196.public-graph-probe.controls.v1"
                and set(self.manifest["files"])=={"public_common.py","public_products.py","lean_source.py",
-                   "repair_selection.json","probe_input.json","public_graph_probe.py","test_public_graph_probe.py"},
-               "Exact seven-control domain")
+                   "repair_selection.json","probe_input.json","public_graph_probe.py","test_public_graph_probe.py",
+                   "public_schedule.py"},
+               "Exact eight-control domain")
         self.controls=self.control_rows()
         C.need(self.controls==self.manifest["files"],"All whole current controls")
         write_evidence(self.evidence,"controls-before.json",{"manifest":C.pin(raw),"files":self.controls},initial=True)
         self.config=C.strict((PACKAGE/"probe_input.json").read_bytes())
-        C.need(self.config["schema"]=="p196.public-graph-probe.input.v1"
+        C.need(self.config["schema"]=="p196.public-graph-probe.consolidation-input.v1"
                and self.config["partition_counts"]==list(PARTITION_COUNTS)
                and self.config["expected_modules"]==7492
                and self.config["expected_lean_files"]==8182
@@ -300,7 +410,7 @@ class Runtime:
                and self.config["remote_ref_writes"] is False,"Exact read-only graph scope")
         self.selection=C.strict((PACKAGE/"repair_selection.json").read_bytes())
         C.need(C.pin((PACKAGE/"repair_selection.json").read_bytes())==self.config["repair_selection"],
-               "Exact complete64 repair selector")
+               "Exact complete two-file consolidation selector")
         self.record={"schema":"p196.public-graph-probe.execution.v1","status":"FAILED_OR_INCOMPLETE",
                      "provider":self.provider,"snapshot":self.config["snapshot"],"started_at":C.now(),"phases":[],
                      "native_executed":False,"private_restore":False,"remote_ref_writes":False,
@@ -337,7 +447,7 @@ class Runtime:
                and type(value["ran"]) is int and value["ran"]==value["expected"]==OWNED_CASE_COUNT
                and len(set(value["methods"]))==OWNED_CASE_COUNT
                and not value["failures"] and not value["errors"] and not value["skipped"],
-               "All24 current owned cases before current-source analysis")
+               "All32 current owned cases before current-source analysis")
 
     def inventory(self):
         files={}
@@ -383,15 +493,31 @@ class Runtime:
             graph[module]=sorted(set(d for d in L.imports(raw.decode("utf-8"))
                                      if d=="P196" or d.startswith("P196.")))
             weights[module]=len(raw)
-        C.need(hashlib.sha256(C.encoded(graph)).hexdigest()==self.config["unchanged_original_graph_sha256"],
-               "Exact unchanged original dependency graph")
-        before_weights,changed=original_weights(self.selection,self.before,weights,64)
-        original=P.plan(modules,graph,before_weights)
-        C.need(C.pin(C.encoded(original))==self.config["original_four_plan"],
-               "Complete original four-plan reconstruction from exact before weights")
-        write_evidence(self.evidence,"original-four-plan.json",original,initial=True)
+        before_graph,before_weights,changed,inverse=consolidation_baseline(
+            self.selection,self.before,graph,weights,self.config["baseline_snapshot"],self.config["snapshot"])
+        C.need(hashlib.sha256(C.encoded(before_graph)).hexdigest()==self.config["baseline_graph_sha256"],
+               "Exact baseline graph after only the selected edge inverse")
+        original=P.plan(modules,before_graph,before_weights)
+        C.need(C.pin(C.encoded(original))==self.config["baseline_four_plan"],
+               "Complete 012e baseline four-plan reconstruction")
+        write_evidence(self.evidence,"baseline-input-inverse.json",inverse,initial=True)
+        write_evidence(self.evidence,"baseline-four-plan.json",original,initial=True)
         current=P.plan(modules,graph,weights)
         write_evidence(self.evidence,"current-four-plan.json",current,initial=True)
+        shared=S.plan(modules,graph,weights)
+        C.need(shared["literal_four_plan"]==C.pin(C.encoded(current))
+               and shared["module_count"]==len(modules)
+               and shared["scheduled_compilation_memberships"]==len(modules)
+               and shared["duplicated_compilation_memberships"]==0,
+               "Literal maintained shared planner and complete unique current cover")
+        write_evidence(self.evidence,"current-shared-plan.json",shared,initial=True)
+        shared_summary={k:shared[k] for k in ("module_count","graph_sha256","literal_four_plan","common_batches",
+            "common_modules","exclusive_modules","scheduled_compilation_memberships",
+            "duplicated_compilation_memberships","largest_common_new_modules","largest_downstream_new_modules",
+            "native_acceptance","inherited_replay_credit","elapsed_success")}
+        shared_summary["parts"]=[{"index":r["index"],"job":r["job"],"kind":r["kind"],
+            "fresh_modules":len(r["targets"]),"new_source_bytes":r["new_source_bytes"],
+            "predecessors":r["predecessors"],"closure":shared["proofs"][r["index"]]} for r in shared["parts"]]
         graph_record={"schema":"p196.public-graph-probe.complete-current-graph.v1",
                       "snapshot":self.config["snapshot"],"module_count":len(modules),"graph":graph,"weights":weights,
                       "graph_sha256":hashlib.sha256(C.encoded(graph)).hexdigest(),
@@ -418,7 +544,7 @@ class Runtime:
             "native_acceptance":False},initial=True)
         affected=changed_dependents(graph,changed)
         write_evidence(self.evidence,"changed-source-impact.json",{
-            "schema":"p196.public-graph-probe.current64-impact.v1","selection":self.config["repair_selection"],
+            "schema":"p196.public-graph-probe.current-consolidation-impact.v1","selection":self.config["repair_selection"],
             "changed_modules":changed,"transitive_affected_modules":affected,"affected_count":len(affected),
             "inherited_compile_or_replay_credit":0,
             "qualification":"Every final selected module still requires official fresh same-object replay."},initial=True)
@@ -426,12 +552,16 @@ class Runtime:
                 "snapshot":self.config["snapshot"],"input_files":len(self.before),"module_count":len(modules),
                 "graph":C.file_pin(self.evidence/"complete-current-graph.json",OUTPUT_FILE_CAP),
                 "current_four_plan":C.file_pin(self.evidence/"current-four-plan.json",OUTPUT_FILE_CAP),
-                "original_four_plan":C.file_pin(self.evidence/"original-four-plan.json",OUTPUT_FILE_CAP),
+                "baseline_four_plan":C.file_pin(self.evidence/"baseline-four-plan.json",OUTPUT_FILE_CAP),
+                "baseline_snapshot":self.config["baseline_snapshot"],
+                "baseline_input_inverse":C.file_pin(self.evidence/"baseline-input-inverse.json",OUTPUT_FILE_CAP),
+                "current_shared_plan":C.file_pin(self.evidence/"current-shared-plan.json",OUTPUT_FILE_CAP),
+                "shared_schedule_summary":shared_summary,
                 "partition_models":measured,
                 "largest_individual_closure_by_count":max(single,key=lambda r:(r["closed_modules"],r["module"])),
                 "largest_individual_closure_by_bytes":max(single,key=lambda r:(r["closed_source_bytes"],r["module"])),
                 "single_module_census":C.file_pin(self.evidence/"single-module-closures.json",OUTPUT_FILE_CAP),
-                "current64_affected_modules":len(affected),
+                "current_source_affected_modules":len(affected),
                 "observed_original_timeout_seconds":18480,"original_partitions_1_2_3_last_children":"UNKNOWN",
                 "finite_schedule_selected":None,"wall_seconds_prediction":None,
                 "native_acceptance":False,"inherited_replay_credit":0,
