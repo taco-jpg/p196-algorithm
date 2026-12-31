@@ -1,0 +1,2058 @@
+{
+  "schema": "P196_EVEN_BINARY_COMPLETE_API_V1",
+  "status": "COMPLETE_SOURCE_NATIVE_UNCOMPILED",
+  "subject": {
+    "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+    "source": {
+      "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+      "bytes": 8535,
+      "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.EvenCollarFamily\nimport P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation\n\n/-! Exact even-stock binary lifts, reusing accepted original edges.\nNo actual cofinal entry, recurrent cycle or global P196 claim is asserted. -/\nnamespace P196.OriginalArithmeticGuard.EvenCollarBinaryLifts\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.CollaredNine\nopen P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts\n  (bit carryState terminalState nine_edge head_edge final_edge)\nopen P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant\nopen P196.OriginalArithmeticGuard.OddNearFullAllParity (EvenGrowingCaps)\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ndef endBit (v : Bool) : List (Bool × Bool) → Bool\n  | [] => v\n  | (_, s) :: rest => endBit s rest\n\ndef tail (a h : Nat) (v : Bool) : List (Bool × Bool) → List Nat\n  | [] => [h + 9 * bit v]\n  | (r, s) :: rest =>\n      (9 - a + 9 * bit v) :: (a + 9 * bit r) :: tail a h s rest\n\ndef sourceWord (a h : Nat) (blocks : List (Bool × Bool)) : Word :=\n  ⟨(a + 9) :: tail a h false blocks, none⟩\n\ntheorem tail_length (a h : Nat) (v : Bool) (blocks : List (Bool × Bool)) :\n    (tail a h v blocks).length = 2 * blocks.length + 1 := by\n  induction blocks generalizing v with\n  | nil => rfl\n  | cons p rest ih =>\n      rcases p with ⟨r, s⟩\n      simp only [tail, List.length_cons, ih]\n      omega\n\nprivate theorem path_cons_eq {s t u : State} {q y : Nat}\n    {xs ys : List Nat} (he : Transition s q t)\n    (hy : emit s q t.high = y) (ht : PairPath t xs ys u) :\n    PairPath s (q :: xs) (y :: ys) u := by\n  rw [← hy]\n  exact PairPath.cons he ht\n\ntheorem tail_path (a h : Nat) (u v : Bool) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (carryState (9 - a) u v) (tail a h v blocks)\n      (List.replicate (2 * blocks.length) 9 ++ [a + h])\n      (terminalState h (endBit v blocks)) := by\n  have hx0 : 1 ≤ 9 - a := by omega\n  have hx8 : 9 - a ≤ 8 := by omega\n  have hxx : 9 - (9 - a) = a := by omega\n  induction blocks generalizing u v with\n  | nil =>\n      have eh := final_edge (9 - a) h u v hx0 hx8 hh0 hh8\n      rw [hxx] at eh\n      change PairPath (carryState (9 - a) u v) [h + 9 * bit v]\n        [a + h] (terminalState h v)\n      exact path_cons_eq eh.1 eh.2 (PairPath.nil _)\n  | cons p rest ih =>\n      rcases p with ⟨r, s⟩\n      have e0 := nine_edge (9 - a) u v r hx0 hx8\n      rw [hxx] at e0\n      have e1 := nine_edge a v r s ha0 ha8\n      have hp := path_cons_eq e0.1 e0.2\n        (path_cons_eq e1.1 e1.2 (ih r s))\n      have hn : 2 * (rest.length + 1) = 2 * rest.length + 1 + 1 := by omega\n      simpa only [tail, endBit, List.length_cons, hn, List.replicate_succ,\n        List.cons_append] using hp\n\ntheorem source_path (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (initial 1) (sourceWord a h blocks).pairs\n      (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))\n      (terminalState h (endBit false blocks)) := by\n  have he := head_edge a ha0 ha8\n  exact path_cons_eq he.1 he.2 (tail_path a h true false blocks ha0 ha8 hh0 hh8)\n\ntheorem source_ready_step (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Ready (sourceWord a h blocks) ∧\n      stepWord (sourceWord a h blocks) =\n        collarWord a (a + h) (2 * h) (2 * blocks.length) := by\n  have hp := source_path a h blocks ha0 ha8 hh0 hh8\n  have ht : Terminal (terminalState h (endBit false blocks)) none := by\n    simp [Terminal, terminalState]\n  have hs := pairPath_semantics 1 (by decide)\n    ((a + 9) :: tail a h false blocks)\n    (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))\n    (terminalState h (endBit false blocks)) none hp ht\n  simpa [sourceWord, collarWord, terminalExtra, terminalCenter, terminalState] using hs\n\ntheorem zero_tail (a h k : Nat) :\n    tail a h false (List.replicate k (false, false)) =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [h] := by\n  induction k with\n  | zero => simp [tail, GrowingCollarFamily.alternating, bit]\n  | succ k ih =>\n      simp [List.replicate_succ, tail, GrowingCollarFamily.alternating, bit, ih]\n\ntheorem zero_source (a h k : Nat) :\n    sourceWord a h (List.replicate k (false, false)) =\n      EvenCollarFamily.sourceWord a h k := by\n  simp only [sourceWord, EvenCollarFamily.sourceWord, zero_tail]\n\ntheorem source_same_image (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    stepWord (sourceWord a h blocks) =\n      stepWord (EvenCollarFamily.sourceWord a h blocks.length) :=\n  (source_ready_step a h blocks ha0 ha8 hh0 hh8).2.trans\n    (EvenCollarFamily.source_ready_step a h blocks.length ha0\n      (by omega) hh8).2.symm\n\ntheorem source_width (a h : Nat) (blocks : List (Bool × Bool)) :\n    width (sourceWord a h blocks) = 4 * blocks.length + 4 := by\n  simp only [width, fullCoefficients, sourceWord, Option.toList_none,\n    List.length_append, List.length_reverse, List.length_cons,\n    List.length_nil, tail_length]\n  omega\n\ntheorem source_head (a h : Nat) (blocks : List (Bool × Bool)) :\n    columns (sourceWord a h blocks) 0 = a + 9 := by\n  rfl\n\ntheorem source_second (a h : Nat) (blocks : List (Bool × Bool)) :\n    columns (sourceWord a h blocks) 1 =\n      match blocks with\n      | [] => h\n      | _ :: _ => 9 - a := by\n  cases blocks with\n  | nil => rfl\n  | cons p rest =>\n      rcases p with ⟨r, s⟩\n      rfl\n\n/-- Head11 is retained: the next coefficient excludes the all0/11 arm. -/\ntheorem source_not_bad (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    ¬ FiniteBad (sourceWord a h blocks) := by\n  have hw : 1 < width (sourceWord a h blocks) := by\n    rw [source_width]\n    omega\n  intro hbad\n  rcases hbad with hlow | ⟨hhead, hvalues⟩\n  · have hv := hlow ⟨0, by omega⟩\n    change columns (sourceWord a h blocks) 0 ≤ 9 at hv\n    rw [source_head] at hv\n    omega\n  · rw [source_head] at hhead\n    have ha : a = 2 := by omega\n    subst a\n    have hv := hvalues ⟨1, hw⟩\n    change columns (sourceWord 2 h blocks) 1 = 0 ∨\n      columns (sourceWord 2 h blocks) 1 = 11 at hv\n    rw [source_second] at hv\n    cases blocks with\n    | nil =>\n        change h = 0 ∨ h = 11 at hv\n        omega\n    | cons p rest =>\n        change 7 = 0 ∨ 7 = 11 at hv\n        omega\n\ntheorem saturated_accepts_lift {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hw : C.accepts (EvenCollarFamily.sourceWord a h blocks.length)) :\n    C.accepts (sourceWord a h blocks) :=\n  hsat _ _ hw (source_ready_step a h blocks ha0 ha8 hh0 hh8).1\n    (source_not_bad a h blocks ha0 hh0 hh8)\n    (source_same_image a h blocks ha0 ha8 hh0 hh8)\n\ntheorem saturated_even_caps {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a b c : Nat)\n    (hc : EvenGrowingCaps a b c) (blocks : List (Bool × Bool))\n    (hw : C.accepts (EvenCollarFamily.sourceWord a (c / 2) blocks.length)) :\n    Ready (sourceWord a (c / 2) blocks) ∧\n      C.accepts (sourceWord a (c / 2) blocks) ∧\n      stepWord (sourceWord a (c / 2) blocks) =\n        collarWord a b c (2 * blocks.length) := by\n  have hp : 1 ≤ a ∧ a ≤ 8 ∧ 1 ≤ c / 2 ∧ c / 2 ≤ 8 ∧\n      a + c / 2 = b ∧ 2 * (c / 2) = c := by\n    rcases hc with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |\n      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> decide\n  rcases hp with ⟨ha0, ha8, hh0, hh8, hab, hce⟩\n  have hs := source_ready_step a (c / 2) blocks ha0 ha8 hh0 hh8\n  refine ⟨hs.1, saturated_accepts_lift C hsat a (c / 2) blocks ha0 ha8 hh0 hh8 hw, ?_⟩\n  simpa only [hab, hce] using hs.2\n\n#print axioms tail_length\n#print axioms tail_path\n#print axioms source_path\n#print axioms source_ready_step\n#print axioms zero_tail\n#print axioms zero_source\n#print axioms source_same_image\n#print axioms source_width\n#print axioms source_head\n#print axioms source_second\n#print axioms source_not_bad\n#print axioms saturated_accepts_lift\n#print axioms saturated_even_caps\n\nend P196.OriginalArithmeticGuard.EvenCollarBinaryLifts\n",
+    "imports": [
+      "P196.OriginalArithmeticGuard.EvenCollarFamily",
+      "P196.OriginalArithmeticGuard.GrowingCollarBinarySaturation"
+    ]
+  },
+  "own_declarations": [
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "def",
+      "name": "endBit",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.endBit",
+      "visibility": "public",
+      "source_start_utf16": 919,
+      "source_end_utf16": 1016,
+      "full_header": "def endBit (v : Bool) : List (Bool × Bool) → Bool",
+      "binders": "(v : Bool)",
+      "return_type": "List (Bool × Bool) → Bool",
+      "full_type": "∀ (v : Bool),\n  List (Bool × Bool) → Bool",
+      "full_declaration": "def endBit (v : Bool) : List (Bool × Bool) → Bool\n  | [] => v\n  | (_, s) :: rest => endBit s rest",
+      "header_identity": {
+        "git_blob": "707110c4130aeaf53a9817e3e1ddad714c712c8f",
+        "bytes": 52,
+        "sha256": "03696bda84e086b3fdc1d1bf50e482447b9b1d40ce18b1719d4506496f20d029"
+      },
+      "declaration_identity": {
+        "git_blob": "0cf0b5fb652f03d40f8ac6bd11c5014f9919207a",
+        "bytes": 100,
+        "sha256": "fe2e9038f831ecf9389628b06580818862bad13def0756514a8bdc87228d2212"
+      },
+      "explicit_arguments": [
+        "v"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "def",
+      "name": "tail",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail",
+      "visibility": "public",
+      "source_start_utf16": 1018,
+      "source_end_utf16": 1193,
+      "full_header": "def tail (a h : Nat) (v : Bool) : List (Bool × Bool) → List Nat",
+      "binders": "(a h : Nat) (v : Bool)",
+      "return_type": "List (Bool × Bool) → List Nat",
+      "full_type": "∀ (a h : Nat) (v : Bool),\n  List (Bool × Bool) → List Nat",
+      "full_declaration": "def tail (a h : Nat) (v : Bool) : List (Bool × Bool) → List Nat\n  | [] => [h + 9 * bit v]\n  | (r, s) :: rest =>\n      (9 - a + 9 * bit v) :: (a + 9 * bit r) :: tail a h s rest",
+      "header_identity": {
+        "git_blob": "440e20d0dd28305103d9253f9366570253fe30ee",
+        "bytes": 66,
+        "sha256": "139db54a9c7d3e16b938695b12a95cefd5868caa986bf79ddc8cc585bb973f50"
+      },
+      "declaration_identity": {
+        "git_blob": "cb0fa0c9ce53699b61f678da251b9409d3753a86",
+        "bytes": 178,
+        "sha256": "773cc159211314f7975be7e3e65d3552ebee495dcb9f5172be3c008fd1968a00"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "v"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "def",
+      "name": "sourceWord",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.sourceWord",
+      "visibility": "public",
+      "source_start_utf16": 1195,
+      "source_end_utf16": 1304,
+      "full_header": "def sourceWord (a h : Nat) (blocks : List (Bool × Bool)) : Word",
+      "binders": "(a h : Nat) (blocks : List (Bool × Bool))",
+      "return_type": "Word",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  Word",
+      "full_declaration": "def sourceWord (a h : Nat) (blocks : List (Bool × Bool)) : Word :=\n  ⟨(a + 9) :: tail a h false blocks, none⟩",
+      "header_identity": {
+        "git_blob": "c4a88f44f8ad3ada807bebe6c1da8a09373264c6",
+        "bytes": 64,
+        "sha256": "07b4673c28015bbff70c8976cd9734bc6236e7702bc7e2c304c8f42e1e0e9779"
+      },
+      "declaration_identity": {
+        "git_blob": "708877dc35f640961e5f71feab91d82cf2823706",
+        "bytes": 114,
+        "sha256": "9374758e5512cb9b0b2ad873e8f47ee63f59ca0efa585c09e9cb73febc3173c5"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "blocks"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "tail_length",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail_length",
+      "visibility": "public",
+      "source_start_utf16": 1306,
+      "source_end_utf16": 1601,
+      "full_header": "theorem tail_length (a h : Nat) (v : Bool) (blocks : List (Bool × Bool)) :\n    (tail a h v blocks).length = 2 * blocks.length + 1",
+      "binders": "(a h : Nat) (v : Bool) (blocks : List (Bool × Bool))",
+      "return_type": "(tail a h v blocks).length = 2 * blocks.length + 1",
+      "full_type": "∀ (a h : Nat) (v : Bool) (blocks : List (Bool × Bool)),\n  (tail a h v blocks).length = 2 * blocks.length + 1",
+      "full_declaration": "theorem tail_length (a h : Nat) (v : Bool) (blocks : List (Bool × Bool)) :\n    (tail a h v blocks).length = 2 * blocks.length + 1 := by\n  induction blocks generalizing v with\n  | nil => rfl\n  | cons p rest ih =>\n      rcases p with ⟨r, s⟩\n      simp only [tail, List.length_cons, ih]\n      omega",
+      "header_identity": {
+        "git_blob": "8548639adc353545cd3615d95f46fae9a238f642",
+        "bytes": 130,
+        "sha256": "74debff77e3a80274a709ac5c2416297db3752c763c45601307417765080f6f0"
+      },
+      "declaration_identity": {
+        "git_blob": "6b821dee9d5de5fd3cfc1190b8c19ccb81ae1cbb",
+        "bytes": 300,
+        "sha256": "2a691a3de55053d15adf2586202c5c573683fa45c003eb768e158040417d8f0c"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "v",
+        "blocks"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "path_cons_eq",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.path_cons_eq",
+      "visibility": "private",
+      "source_start_utf16": 1603,
+      "source_end_utf16": 1848,
+      "full_header": "private theorem path_cons_eq {s t u : State} {q y : Nat}\n    {xs ys : List Nat} (he : Transition s q t)\n    (hy : emit s q t.high = y) (ht : PairPath t xs ys u) :\n    PairPath s (q :: xs) (y :: ys) u",
+      "binders": "{s t u : State} {q y : Nat}\n    {xs ys : List Nat} (he : Transition s q t)\n    (hy : emit s q t.high = y) (ht : PairPath t xs ys u)",
+      "return_type": "PairPath s (q :: xs) (y :: ys) u",
+      "full_type": "∀ {s t u : State} {q y : Nat}\n    {xs ys : List Nat} (he : Transition s q t)\n    (hy : emit s q t.high = y) (ht : PairPath t xs ys u),\n  PairPath s (q :: xs) (y :: ys) u",
+      "full_declaration": "private theorem path_cons_eq {s t u : State} {q y : Nat}\n    {xs ys : List Nat} (he : Transition s q t)\n    (hy : emit s q t.high = y) (ht : PairPath t xs ys u) :\n    PairPath s (q :: xs) (y :: ys) u := by\n  rw [← hy]\n  exact PairPath.cons he ht",
+      "header_identity": {
+        "git_blob": "ac03347fb2ee50a8ca78447324184d6e63b70944",
+        "bytes": 199,
+        "sha256": "fcd84ff0884ec28b9872be9d5b1879a86fc7367c0b2453ac8b1585a2d4c3091e"
+      },
+      "declaration_identity": {
+        "git_blob": "43e608cc1392a198c7a198889320d541f650117f",
+        "bytes": 247,
+        "sha256": "fb134b91736014eadabc3e218e847b13447b7d90d138b141ee4fd00eaf31419d"
+      },
+      "explicit_arguments": [
+        "he",
+        "hy",
+        "ht"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "tail_path",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail_path",
+      "visibility": "public",
+      "source_start_utf16": 1850,
+      "source_end_utf16": 2969,
+      "full_header": "theorem tail_path (a h : Nat) (u v : Bool) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (carryState (9 - a) u v) (tail a h v blocks)\n      (List.replicate (2 * blocks.length) 9 ++ [a + h])\n      (terminalState h (endBit v blocks))",
+      "binders": "(a h : Nat) (u v : Bool) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)",
+      "return_type": "PairPath (carryState (9 - a) u v) (tail a h v blocks)\n      (List.replicate (2 * blocks.length) 9 ++ [a + h])\n      (terminalState h (endBit v blocks))",
+      "full_type": "∀ (a h : Nat) (u v : Bool) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  PairPath (carryState (9 - a) u v) (tail a h v blocks)\n      (List.replicate (2 * blocks.length) 9 ++ [a + h])\n      (terminalState h (endBit v blocks))",
+      "full_declaration": "theorem tail_path (a h : Nat) (u v : Bool) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (carryState (9 - a) u v) (tail a h v blocks)\n      (List.replicate (2 * blocks.length) 9 ++ [a + h])\n      (terminalState h (endBit v blocks)) := by\n  have hx0 : 1 ≤ 9 - a := by omega\n  have hx8 : 9 - a ≤ 8 := by omega\n  have hxx : 9 - (9 - a) = a := by omega\n  induction blocks generalizing u v with\n  | nil =>\n      have eh := final_edge (9 - a) h u v hx0 hx8 hh0 hh8\n      rw [hxx] at eh\n      change PairPath (carryState (9 - a) u v) [h + 9 * bit v]\n        [a + h] (terminalState h v)\n      exact path_cons_eq eh.1 eh.2 (PairPath.nil _)\n  | cons p rest ih =>\n      rcases p with ⟨r, s⟩\n      have e0 := nine_edge (9 - a) u v r hx0 hx8\n      rw [hxx] at e0\n      have e1 := nine_edge a v r s ha0 ha8\n      have hp := path_cons_eq e0.1 e0.2\n        (path_cons_eq e1.1 e1.2 (ih r s))\n      have hn : 2 * (rest.length + 1) = 2 * rest.length + 1 + 1 := by omega\n      simpa only [tail, endBit, List.length_cons, hn, List.replicate_succ,\n        List.cons_append] using hp",
+      "header_identity": {
+        "git_blob": "a257879a42f96b840b40dbc3290c3234a81b5f04",
+        "bytes": 299,
+        "sha256": "be98bcdfb8fc2ea71e1f102951d2654957232dfce26009f2708b3ca5cb898a73"
+      },
+      "declaration_identity": {
+        "git_blob": "7edf9edada35ac239ffb417e5f1dde61051b5fa4",
+        "bytes": 1136,
+        "sha256": "5ccd0a3f7ecdcf0261cc5c46c572439e06ea6f90a7c081f59d1b61740a9f27a8"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "u",
+        "v",
+        "blocks",
+        "ha0",
+        "ha8",
+        "hh0",
+        "hh8"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "source_path",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_path",
+      "visibility": "public",
+      "source_start_utf16": 2971,
+      "source_end_utf16": 3378,
+      "full_header": "theorem source_path (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (initial 1) (sourceWord a h blocks).pairs\n      (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))\n      (terminalState h (endBit false blocks))",
+      "binders": "(a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)",
+      "return_type": "PairPath (initial 1) (sourceWord a h blocks).pairs\n      (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))\n      (terminalState h (endBit false blocks))",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  PairPath (initial 1) (sourceWord a h blocks).pairs\n      (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))\n      (terminalState h (endBit false blocks))",
+      "full_declaration": "theorem source_path (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (initial 1) (sourceWord a h blocks).pairs\n      (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))\n      (terminalState h (endBit false blocks)) := by\n  have he := head_edge a ha0 ha8\n  exact path_cons_eq he.1 he.2 (tail_path a h true false blocks ha0 ha8 hh0 hh8)",
+      "header_identity": {
+        "git_blob": "fa742190f9fd9beec0ffceb2277d78c05a03d546",
+        "bytes": 296,
+        "sha256": "aa55c42167cc2cdefafe39ec681f0a434a47c1bcf4e3f27fa14324bf569af809"
+      },
+      "declaration_identity": {
+        "git_blob": "18d5044b0c059c95e2e375a7b09cd0bd8196d021",
+        "bytes": 416,
+        "sha256": "16da47fd36bdbd0e1e5d0f7b5bc28596a42736e5382a965db3ca89a1c8dc3dfc"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "blocks",
+        "ha0",
+        "ha8",
+        "hh0",
+        "hh8"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "source_ready_step",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_ready_step",
+      "visibility": "public",
+      "source_start_utf16": 3380,
+      "source_end_utf16": 4097,
+      "full_header": "theorem source_ready_step (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Ready (sourceWord a h blocks) ∧\n      stepWord (sourceWord a h blocks) =\n        collarWord a (a + h) (2 * h) (2 * blocks.length)",
+      "binders": "(a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)",
+      "return_type": "Ready (sourceWord a h blocks) ∧\n      stepWord (sourceWord a h blocks) =\n        collarWord a (a + h) (2 * h) (2 * blocks.length)",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  Ready (sourceWord a h blocks) ∧\n      stepWord (sourceWord a h blocks) =\n        collarWord a (a + h) (2 * h) (2 * blocks.length)",
+      "full_declaration": "theorem source_ready_step (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Ready (sourceWord a h blocks) ∧\n      stepWord (sourceWord a h blocks) =\n        collarWord a (a + h) (2 * h) (2 * blocks.length) := by\n  have hp := source_path a h blocks ha0 ha8 hh0 hh8\n  have ht : Terminal (terminalState h (endBit false blocks)) none := by\n    simp [Terminal, terminalState]\n  have hs := pairPath_semantics 1 (by decide)\n    ((a + 9) :: tail a h false blocks)\n    (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))\n    (terminalState h (endBit false blocks)) none hp ht\n  simpa [sourceWord, collarWord, terminalExtra, terminalCenter, terminalState] using hs",
+      "header_identity": {
+        "git_blob": "225ad63231757a58bce8625479b65055d89c83e9",
+        "bytes": 274,
+        "sha256": "453e98ca1e5d3aeffc67ab625887595500676f251217a694f446e5379ffc0b66"
+      },
+      "declaration_identity": {
+        "git_blob": "bbf3365436a348e50b109325456b9c2f0755f06c",
+        "bytes": 728,
+        "sha256": "ed1bca5167947e7f552e1cdcdde538337973bf6943645414df2e6ded0e31cb70"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "blocks",
+        "ha0",
+        "ha8",
+        "hh0",
+        "hh8"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "zero_tail",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.zero_tail",
+      "visibility": "public",
+      "source_start_utf16": 4099,
+      "source_end_utf16": 4429,
+      "full_header": "theorem zero_tail (a h k : Nat) :\n    tail a h false (List.replicate k (false, false)) =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [h]",
+      "binders": "(a h k : Nat)",
+      "return_type": "tail a h false (List.replicate k (false, false)) =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [h]",
+      "full_type": "∀ (a h k : Nat),\n  tail a h false (List.replicate k (false, false)) =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [h]",
+      "full_declaration": "theorem zero_tail (a h k : Nat) :\n    tail a h false (List.replicate k (false, false)) =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [h] := by\n  induction k with\n  | zero => simp [tail, GrowingCollarFamily.alternating, bit]\n  | succ k ih =>\n      simp [List.replicate_succ, tail, GrowingCollarFamily.alternating, bit, ih]",
+      "header_identity": {
+        "git_blob": "e27de8a6741cf6c58b6f4ab6e61edfafa417eac3",
+        "bytes": 145,
+        "sha256": "ddf60b5af92771b027c986abd531a95976390008f425f1e0ae56f9b059fa49d4"
+      },
+      "declaration_identity": {
+        "git_blob": "91d26e14bc64f29db3cccdf1fcf41a77ac68f4da",
+        "bytes": 330,
+        "sha256": "cb7c64c00a15c42c6e6ba286de508d1ac19e0454efc61dd2b299ffd8b9a091a8"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "k"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "zero_source",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.zero_source",
+      "visibility": "public",
+      "source_start_utf16": 4431,
+      "source_end_utf16": 4632,
+      "full_header": "theorem zero_source (a h k : Nat) :\n    sourceWord a h (List.replicate k (false, false)) =\n      EvenCollarFamily.sourceWord a h k",
+      "binders": "(a h k : Nat)",
+      "return_type": "sourceWord a h (List.replicate k (false, false)) =\n      EvenCollarFamily.sourceWord a h k",
+      "full_type": "∀ (a h k : Nat),\n  sourceWord a h (List.replicate k (false, false)) =\n      EvenCollarFamily.sourceWord a h k",
+      "full_declaration": "theorem zero_source (a h k : Nat) :\n    sourceWord a h (List.replicate k (false, false)) =\n      EvenCollarFamily.sourceWord a h k := by\n  simp only [sourceWord, EvenCollarFamily.sourceWord, zero_tail]",
+      "header_identity": {
+        "git_blob": "d1e3ab4d80f0daa1d5dbc1f71cd0c00369fab47e",
+        "bytes": 130,
+        "sha256": "98839e4f441f94b9fad4c6d6a1b2fd7bec9db58ed5a5c0ac4796952758e7adb2"
+      },
+      "declaration_identity": {
+        "git_blob": "c4e88c71490473e7f37dbefb769976ca22c5dd00",
+        "bytes": 201,
+        "sha256": "55da0b67584e462974a8edab91101f0c5b417d15aa7b801719e16858aec006e3"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "k"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "source_same_image",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_same_image",
+      "visibility": "public",
+      "source_start_utf16": 4634,
+      "source_end_utf16": 5016,
+      "full_header": "theorem source_same_image (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    stepWord (sourceWord a h blocks) =\n      stepWord (EvenCollarFamily.sourceWord a h blocks.length)",
+      "binders": "(a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)",
+      "return_type": "stepWord (sourceWord a h blocks) =\n      stepWord (EvenCollarFamily.sourceWord a h blocks.length)",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  stepWord (sourceWord a h blocks) =\n      stepWord (EvenCollarFamily.sourceWord a h blocks.length)",
+      "full_declaration": "theorem source_same_image (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    stepWord (sourceWord a h blocks) =\n      stepWord (EvenCollarFamily.sourceWord a h blocks.length) :=\n  (source_ready_step a h blocks ha0 ha8 hh0 hh8).2.trans\n    (EvenCollarFamily.source_ready_step a h blocks.length ha0\n      (by omega) hh8).2.symm",
+      "header_identity": {
+        "git_blob": "f843526138800c9b27cef26319f7dac7ed3a64ff",
+        "bytes": 240,
+        "sha256": "fe6a3b8bcfb6bf63fff06269abc126710d1d9529c9f9ff1fbc2a061e661597a5"
+      },
+      "declaration_identity": {
+        "git_blob": "c5980a3f0bb873d450d450ded0315a60951083e8",
+        "bytes": 391,
+        "sha256": "b7559e03d8ffc29f7e8d1fdc60873bbd2d7fc62e7b7f22256ecdf0bb9e134b9d"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "blocks",
+        "ha0",
+        "ha8",
+        "hh0",
+        "hh8"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "source_width",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_width",
+      "visibility": "public",
+      "source_start_utf16": 5018,
+      "source_end_utf16": 5321,
+      "full_header": "theorem source_width (a h : Nat) (blocks : List (Bool × Bool)) :\n    width (sourceWord a h blocks) = 4 * blocks.length + 4",
+      "binders": "(a h : Nat) (blocks : List (Bool × Bool))",
+      "return_type": "width (sourceWord a h blocks) = 4 * blocks.length + 4",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  width (sourceWord a h blocks) = 4 * blocks.length + 4",
+      "full_declaration": "theorem source_width (a h : Nat) (blocks : List (Bool × Bool)) :\n    width (sourceWord a h blocks) = 4 * blocks.length + 4 := by\n  simp only [width, fullCoefficients, sourceWord, Option.toList_none,\n    List.length_append, List.length_reverse, List.length_cons,\n    List.length_nil, tail_length]\n  omega",
+      "header_identity": {
+        "git_blob": "21805df119bfe1ba6b50fd82103171fe555a0d09",
+        "bytes": 123,
+        "sha256": "b81bb23721ea157c9ff40d04674607c4017ce76d2ba6c01798f1f3fb3283c5ff"
+      },
+      "declaration_identity": {
+        "git_blob": "bb9a99e6880d2fb4badc290c17f23072e244fe20",
+        "bytes": 304,
+        "sha256": "16d3e30eff9aa96511614da5bd08ed4166776044b166498a841f92d96ca503b8"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "blocks"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "source_head",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_head",
+      "visibility": "public",
+      "source_start_utf16": 5323,
+      "source_end_utf16": 5444,
+      "full_header": "theorem source_head (a h : Nat) (blocks : List (Bool × Bool)) :\n    columns (sourceWord a h blocks) 0 = a + 9",
+      "binders": "(a h : Nat) (blocks : List (Bool × Bool))",
+      "return_type": "columns (sourceWord a h blocks) 0 = a + 9",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  columns (sourceWord a h blocks) 0 = a + 9",
+      "full_declaration": "theorem source_head (a h : Nat) (blocks : List (Bool × Bool)) :\n    columns (sourceWord a h blocks) 0 = a + 9 := by\n  rfl",
+      "header_identity": {
+        "git_blob": "42f4a07d2e4782c92e9ace800500fbf8aacc9b71",
+        "bytes": 110,
+        "sha256": "42bc9981d02624b5443233333bf84158ec1a2e74032502b99a499eeb19c2e339"
+      },
+      "declaration_identity": {
+        "git_blob": "e8c219371d9d7943b67dd912248d9e66c642c2bb",
+        "bytes": 122,
+        "sha256": "f8c79cbb92c1da5731a5f51b6d4cdb8acff9ab1e32224d5f68c5ef4d560e6328"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "blocks"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "source_second",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_second",
+      "visibility": "public",
+      "source_start_utf16": 5446,
+      "source_end_utf16": 5712,
+      "full_header": "theorem source_second (a h : Nat) (blocks : List (Bool × Bool)) :\n    columns (sourceWord a h blocks) 1 =\n      match blocks with\n      | [] => h\n      | _ :: _ => 9 - a",
+      "binders": "(a h : Nat) (blocks : List (Bool × Bool))",
+      "return_type": "columns (sourceWord a h blocks) 1 =\n      match blocks with\n      | [] => h\n      | _ :: _ => 9 - a",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  columns (sourceWord a h blocks) 1 =\n      match blocks with\n      | [] => h\n      | _ :: _ => 9 - a",
+      "full_declaration": "theorem source_second (a h : Nat) (blocks : List (Bool × Bool)) :\n    columns (sourceWord a h blocks) 1 =\n      match blocks with\n      | [] => h\n      | _ :: _ => 9 - a := by\n  cases blocks with\n  | nil => rfl\n  | cons p rest =>\n      rcases p with ⟨r, s⟩\n      rfl",
+      "header_identity": {
+        "git_blob": "2956cd8958a23313633596205df38c3d0e52ec01",
+        "bytes": 170,
+        "sha256": "f7e42b5516ef5d868bbf830da95f71bb5e33595886976b0e4d498d3e5632d772"
+      },
+      "declaration_identity": {
+        "git_blob": "5eb60882e564a867a7b5edfde3a284790b37f7c3",
+        "bytes": 271,
+        "sha256": "6c7da94dbc82bc696fa80bea7bef35647ab4956ffb03cfd2b3c7c986eeb09bf8"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "blocks"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "source_not_bad",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_not_bad",
+      "visibility": "public",
+      "source_start_utf16": 5788,
+      "source_end_utf16": 6604,
+      "full_header": "theorem source_not_bad (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    ¬ FiniteBad (sourceWord a h blocks)",
+      "binders": "(a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)",
+      "return_type": "¬ FiniteBad (sourceWord a h blocks)",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  ¬ FiniteBad (sourceWord a h blocks)",
+      "full_declaration": "theorem source_not_bad (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    ¬ FiniteBad (sourceWord a h blocks) := by\n  have hw : 1 < width (sourceWord a h blocks) := by\n    rw [source_width]\n    omega\n  intro hbad\n  rcases hbad with hlow | ⟨hhead, hvalues⟩\n  · have hv := hlow ⟨0, by omega⟩\n    change columns (sourceWord a h blocks) 0 ≤ 9 at hv\n    rw [source_head] at hv\n    omega\n  · rw [source_head] at hhead\n    have ha : a = 2 := by omega\n    subst a\n    have hv := hvalues ⟨1, hw⟩\n    change columns (sourceWord 2 h blocks) 1 = 0 ∨\n      columns (sourceWord 2 h blocks) 1 = 11 at hv\n    rw [source_second] at hv\n    cases blocks with\n    | nil =>\n        change h = 0 ∨ h = 11 at hv\n        omega\n    | cons p rest =>\n        change 7 = 0 ∨ 7 = 11 at hv\n        omega",
+      "header_identity": {
+        "git_blob": "db3f1b00bf2e837e2862f008ce220518b26ead83",
+        "bytes": 160,
+        "sha256": "4e43fa7bd253a80e434e18d1133c8f12ce05f05675d4f45d546d71059ff0a30d"
+      },
+      "declaration_identity": {
+        "git_blob": "e37725a1d0fb5770a77171232dd13e58d18fe77a",
+        "bytes": 846,
+        "sha256": "74ad72606b23f574eda35563df452bcf3b2b69478ba95ddad8da6dc73367d544"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "blocks",
+        "ha0",
+        "hh0",
+        "hh8"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "saturated_accepts_lift",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.saturated_accepts_lift",
+      "visibility": "public",
+      "source_start_utf16": 6606,
+      "source_end_utf16": 7064,
+      "full_header": "theorem saturated_accepts_lift {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hw : C.accepts (EvenCollarFamily.sourceWord a h blocks.length)) :\n    C.accepts (sourceWord a h blocks)",
+      "binders": "{N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hw : C.accepts (EvenCollarFamily.sourceWord a h blocks.length))",
+      "return_type": "C.accepts (sourceWord a h blocks)",
+      "full_type": "∀ {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hw : C.accepts (EvenCollarFamily.sourceWord a h blocks.length)),\n  C.accepts (sourceWord a h blocks)",
+      "full_declaration": "theorem saturated_accepts_lift {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hw : C.accepts (EvenCollarFamily.sourceWord a h blocks.length)) :\n    C.accepts (sourceWord a h blocks) :=\n  hsat _ _ hw (source_ready_step a h blocks ha0 ha8 hh0 hh8).1\n    (source_not_bad a h blocks ha0 hh0 hh8)\n    (source_same_image a h blocks ha0 ha8 hh0 hh8)",
+      "header_identity": {
+        "git_blob": "c18c75fd2845332d40dacb71da676f95b6fdcc7a",
+        "bytes": 306,
+        "sha256": "b9939c88322e8b918e6a0d445215b3b9326f6733bcf16ba5558da25be6fa8eea"
+      },
+      "declaration_identity": {
+        "git_blob": "33f75abf820597cca2ef9cc22f47a5d44b656580",
+        "bytes": 467,
+        "sha256": "ae487d1fad728169bd304258ac547e1f663bbccd0d8585828763fed54c68f939"
+      },
+      "explicit_arguments": [
+        "C",
+        "hsat",
+        "a",
+        "h",
+        "blocks",
+        "ha0",
+        "ha8",
+        "hh0",
+        "hh8",
+        "hw"
+      ]
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts",
+      "source": {
+        "git_blob": "e3df7f128bb1410b04781631c47ce63c30016085",
+        "bytes": 8535,
+        "sha256": "199a28ed588bd03e80da1ac9b4e530beeaf71f0420b30836f6fb1a067f286402"
+      },
+      "kind": "theorem",
+      "name": "saturated_even_caps",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.saturated_even_caps",
+      "visibility": "public",
+      "source_start_utf16": 7066,
+      "source_end_utf16": 7945,
+      "full_header": "theorem saturated_even_caps {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a b c : Nat)\n    (hc : EvenGrowingCaps a b c) (blocks : List (Bool × Bool))\n    (hw : C.accepts (EvenCollarFamily.sourceWord a (c / 2) blocks.length)) :\n    Ready (sourceWord a (c / 2) blocks) ∧\n      C.accepts (sourceWord a (c / 2) blocks) ∧\n      stepWord (sourceWord a (c / 2) blocks) =\n        collarWord a b c (2 * blocks.length)",
+      "binders": "{N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a b c : Nat)\n    (hc : EvenGrowingCaps a b c) (blocks : List (Bool × Bool))\n    (hw : C.accepts (EvenCollarFamily.sourceWord a (c / 2) blocks.length))",
+      "return_type": "Ready (sourceWord a (c / 2) blocks) ∧\n      C.accepts (sourceWord a (c / 2) blocks) ∧\n      stepWord (sourceWord a (c / 2) blocks) =\n        collarWord a b c (2 * blocks.length)",
+      "full_type": "∀ {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a b c : Nat)\n    (hc : EvenGrowingCaps a b c) (blocks : List (Bool × Bool))\n    (hw : C.accepts (EvenCollarFamily.sourceWord a (c / 2) blocks.length)),\n  Ready (sourceWord a (c / 2) blocks) ∧\n      C.accepts (sourceWord a (c / 2) blocks) ∧\n      stepWord (sourceWord a (c / 2) blocks) =\n        collarWord a b c (2 * blocks.length)",
+      "full_declaration": "theorem saturated_even_caps {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a b c : Nat)\n    (hc : EvenGrowingCaps a b c) (blocks : List (Bool × Bool))\n    (hw : C.accepts (EvenCollarFamily.sourceWord a (c / 2) blocks.length)) :\n    Ready (sourceWord a (c / 2) blocks) ∧\n      C.accepts (sourceWord a (c / 2) blocks) ∧\n      stepWord (sourceWord a (c / 2) blocks) =\n        collarWord a b c (2 * blocks.length) := by\n  have hp : 1 ≤ a ∧ a ≤ 8 ∧ 1 ≤ c / 2 ∧ c / 2 ≤ 8 ∧\n      a + c / 2 = b ∧ 2 * (c / 2) = c := by\n    rcases hc with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |\n      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> decide\n  rcases hp with ⟨ha0, ha8, hh0, hh8, hab, hce⟩\n  have hs := source_ready_step a (c / 2) blocks ha0 ha8 hh0 hh8\n  refine ⟨hs.1, saturated_accepts_lift C hsat a (c / 2) blocks ha0 ha8 hh0 hh8 hw, ?_⟩\n  simpa only [hab, hce] using hs.2",
+      "header_identity": {
+        "git_blob": "53231d928edcdef872169698042cb840c3fd4587",
+        "bytes": 424,
+        "sha256": "89fc852d4e4b94d02d0e4376f456ef2801cf20005a98ef35c27abe19cfc99acf"
+      },
+      "declaration_identity": {
+        "git_blob": "b2a99354360540d1979f2f8c62fddc751ed06dda",
+        "bytes": 930,
+        "sha256": "8db64ffcb0f35f6f8f55deb89f0618a753062c621e742ca457aa7196cfa3117d"
+      },
+      "explicit_arguments": [
+        "C",
+        "hsat",
+        "a",
+        "b",
+        "c",
+        "hc",
+        "blocks",
+        "hw"
+      ]
+    }
+  ],
+  "public_types": [
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.endBit",
+      "full_header": "def endBit (v : Bool) : List (Bool × Bool) → Bool",
+      "full_type": "∀ (v : Bool),\n  List (Bool × Bool) → Bool"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail",
+      "full_header": "def tail (a h : Nat) (v : Bool) : List (Bool × Bool) → List Nat",
+      "full_type": "∀ (a h : Nat) (v : Bool),\n  List (Bool × Bool) → List Nat"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.sourceWord",
+      "full_header": "def sourceWord (a h : Nat) (blocks : List (Bool × Bool)) : Word",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  Word"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail_length",
+      "full_header": "theorem tail_length (a h : Nat) (v : Bool) (blocks : List (Bool × Bool)) :\n    (tail a h v blocks).length = 2 * blocks.length + 1",
+      "full_type": "∀ (a h : Nat) (v : Bool) (blocks : List (Bool × Bool)),\n  (tail a h v blocks).length = 2 * blocks.length + 1"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail_path",
+      "full_header": "theorem tail_path (a h : Nat) (u v : Bool) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (carryState (9 - a) u v) (tail a h v blocks)\n      (List.replicate (2 * blocks.length) 9 ++ [a + h])\n      (terminalState h (endBit v blocks))",
+      "full_type": "∀ (a h : Nat) (u v : Bool) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  PairPath (carryState (9 - a) u v) (tail a h v blocks)\n      (List.replicate (2 * blocks.length) 9 ++ [a + h])\n      (terminalState h (endBit v blocks))"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_path",
+      "full_header": "theorem source_path (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    PairPath (initial 1) (sourceWord a h blocks).pairs\n      (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))\n      (terminalState h (endBit false blocks))",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  PairPath (initial 1) (sourceWord a h blocks).pairs\n      (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))\n      (terminalState h (endBit false blocks))"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_ready_step",
+      "full_header": "theorem source_ready_step (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Ready (sourceWord a h blocks) ∧\n      stepWord (sourceWord a h blocks) =\n        collarWord a (a + h) (2 * h) (2 * blocks.length)",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  Ready (sourceWord a h blocks) ∧\n      stepWord (sourceWord a h blocks) =\n        collarWord a (a + h) (2 * h) (2 * blocks.length)"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.zero_tail",
+      "full_header": "theorem zero_tail (a h k : Nat) :\n    tail a h false (List.replicate k (false, false)) =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [h]",
+      "full_type": "∀ (a h k : Nat),\n  tail a h false (List.replicate k (false, false)) =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [h]"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.zero_source",
+      "full_header": "theorem zero_source (a h k : Nat) :\n    sourceWord a h (List.replicate k (false, false)) =\n      EvenCollarFamily.sourceWord a h k",
+      "full_type": "∀ (a h k : Nat),\n  sourceWord a h (List.replicate k (false, false)) =\n      EvenCollarFamily.sourceWord a h k"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_same_image",
+      "full_header": "theorem source_same_image (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    stepWord (sourceWord a h blocks) =\n      stepWord (EvenCollarFamily.sourceWord a h blocks.length)",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  stepWord (sourceWord a h blocks) =\n      stepWord (EvenCollarFamily.sourceWord a h blocks.length)"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_width",
+      "full_header": "theorem source_width (a h : Nat) (blocks : List (Bool × Bool)) :\n    width (sourceWord a h blocks) = 4 * blocks.length + 4",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  width (sourceWord a h blocks) = 4 * blocks.length + 4"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_head",
+      "full_header": "theorem source_head (a h : Nat) (blocks : List (Bool × Bool)) :\n    columns (sourceWord a h blocks) 0 = a + 9",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  columns (sourceWord a h blocks) 0 = a + 9"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_second",
+      "full_header": "theorem source_second (a h : Nat) (blocks : List (Bool × Bool)) :\n    columns (sourceWord a h blocks) 1 =\n      match blocks with\n      | [] => h\n      | _ :: _ => 9 - a",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  columns (sourceWord a h blocks) 1 =\n      match blocks with\n      | [] => h\n      | _ :: _ => 9 - a"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_not_bad",
+      "full_header": "theorem source_not_bad (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    ¬ FiniteBad (sourceWord a h blocks)",
+      "full_type": "∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  ¬ FiniteBad (sourceWord a h blocks)"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.saturated_accepts_lift",
+      "full_header": "theorem saturated_accepts_lift {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hw : C.accepts (EvenCollarFamily.sourceWord a h blocks.length)) :\n    C.accepts (sourceWord a h blocks)",
+      "full_type": "∀ {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hw : C.accepts (EvenCollarFamily.sourceWord a h blocks.length)),\n  C.accepts (sourceWord a h blocks)"
+    },
+    {
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.saturated_even_caps",
+      "full_header": "theorem saturated_even_caps {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a b c : Nat)\n    (hc : EvenGrowingCaps a b c) (blocks : List (Bool × Bool))\n    (hw : C.accepts (EvenCollarFamily.sourceWord a (c / 2) blocks.length)) :\n    Ready (sourceWord a (c / 2) blocks) ∧\n      C.accepts (sourceWord a (c / 2) blocks) ∧\n      stepWord (sourceWord a (c / 2) blocks) =\n        collarWord a b c (2 * blocks.length)",
+      "full_type": "∀ {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a b c : Nat)\n    (hc : EvenGrowingCaps a b c) (blocks : List (Bool × Bool))\n    (hw : C.accepts (EvenCollarFamily.sourceWord a (c / 2) blocks.length)),\n  Ready (sourceWord a (c / 2) blocks) ∧\n      C.accepts (sourceWord a (c / 2) blocks) ∧\n      stepWord (sourceWord a (c / 2) blocks) =\n        collarWord a b c (2 * blocks.length)"
+    }
+  ],
+  "ordered_audits": [
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail_length",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail_path",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_path",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_ready_step",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.zero_tail",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.zero_source",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_same_image",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_width",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_head",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_second",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_not_bad",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.saturated_accepts_lift",
+    "P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.saturated_even_caps"
+  ],
+  "imported_type_driver": {
+    "source": {
+      "git_blob": "9db27bb82faf183486a2fef241429005604c9bf2",
+      "bytes": 5736,
+      "sha256": "69569f3ea965e36785932c0f0895c73d2a732406b0b52215f1803d08ded3993e"
+    },
+    "source_text": "import P196.OriginalArithmeticGuard.EvenCollarBinaryLifts\n\nnamespace P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.ImportedPublicTypes\nopen DecimalDigits FoldedDecimal\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen Agent104.DFASafety.FinitePrefixCertificate\nopen P196.OriginalForwardImage\nopen P196.OriginalArithmeticGuard.CollaredNine\nopen P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts (bit carryState terminalState)\nopen P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant\nopen P196.OriginalArithmeticGuard.OddNearFullAllParity (EvenGrowingCaps)\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (v : Bool),\n  List (Bool × Bool) → Bool :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.endBit\n\nexample : ∀ (a h : Nat) (v : Bool),\n  List (Bool × Bool) → List Nat :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail\n\nexample : ∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  Word :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.sourceWord\n\nexample : ∀ (a h : Nat) (v : Bool) (blocks : List (Bool × Bool)),\n  (tail a h v blocks).length = 2 * blocks.length + 1 :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail_length\n\nexample : ∀ (a h : Nat) (u v : Bool) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  PairPath (carryState (9 - a) u v) (tail a h v blocks)\n      (List.replicate (2 * blocks.length) 9 ++ [a + h])\n      (terminalState h (endBit v blocks)) :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail_path\n\nexample : ∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  PairPath (initial 1) (sourceWord a h blocks).pairs\n      (a :: (List.replicate (2 * blocks.length) 9 ++ [a + h]))\n      (terminalState h (endBit false blocks)) :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_path\n\nexample : ∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  Ready (sourceWord a h blocks) ∧\n      stepWord (sourceWord a h blocks) =\n        collarWord a (a + h) (2 * h) (2 * blocks.length) :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_ready_step\n\nexample : ∀ (a h k : Nat),\n  tail a h false (List.replicate k (false, false)) =\n      GrowingCollarFamily.alternating (9 - a) a k ++ [h] :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.zero_tail\n\nexample : ∀ (a h k : Nat),\n  sourceWord a h (List.replicate k (false, false)) =\n      EvenCollarFamily.sourceWord a h k :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.zero_source\n\nexample : ∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  stepWord (sourceWord a h blocks) =\n      stepWord (EvenCollarFamily.sourceWord a h blocks.length) :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_same_image\n\nexample : ∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  width (sourceWord a h blocks) = 4 * blocks.length + 4 :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_width\n\nexample : ∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  columns (sourceWord a h blocks) 0 = a + 9 :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_head\n\nexample : ∀ (a h : Nat) (blocks : List (Bool × Bool)),\n  columns (sourceWord a h blocks) 1 =\n      match blocks with\n      | [] => h\n      | _ :: _ => 9 - a :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_second\n\nexample : ∀ (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  ¬ FiniteBad (sourceWord a h blocks) :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_not_bad\n\nexample : ∀ {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a h : Nat) (blocks : List (Bool × Bool))\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8) (hh0 : 1 ≤ h) (hh8 : h ≤ 8)\n    (hw : C.accepts (EvenCollarFamily.sourceWord a h blocks.length)),\n  C.accepts (sourceWord a h blocks) :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.saturated_accepts_lift\n\nexample : ∀ {N : Nat} (C : DFA N)\n    (hsat : SafeImageSaturated C) (a b c : Nat)\n    (hc : EvenGrowingCaps a b c) (blocks : List (Bool × Bool))\n    (hw : C.accepts (EvenCollarFamily.sourceWord a (c / 2) blocks.length)),\n  Ready (sourceWord a (c / 2) blocks) ∧\n      C.accepts (sourceWord a (c / 2) blocks) ∧\n      stepWord (sourceWord a (c / 2) blocks) =\n        collarWord a b c (2 * blocks.length) :=\n  P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.saturated_even_caps\n\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail_length\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.tail_path\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_path\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_ready_step\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.zero_tail\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.zero_source\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_same_image\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_width\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_head\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_second\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.source_not_bad\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.saturated_accepts_lift\n#print axioms P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.saturated_even_caps\n\nend P196.OriginalArithmeticGuard.EvenCollarBinaryLifts.ImportedPublicTypes\n",
+    "public_types": 16,
+    "ordered_audits": 13
+  },
+  "direct_defining_contracts": [
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "structure",
+      "name": "State",
+      "qualified_name": "Agent107.FoldedTransducer.State",
+      "visibility": "public",
+      "full_header": "structure State",
+      "binders": "",
+      "return_type": "Type",
+      "full_type": "Type",
+      "full_declaration": "structure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr",
+      "source_start_utf16": 556,
+      "source_end_utf16": 679,
+      "header_identity": {
+        "git_blob": "2c227e8285e3d1f88cadf5703716b955d07352aa",
+        "bytes": 15,
+        "sha256": "1c14d26fa180782336413a93fb82eecfc0e9e05c3ac92d217e33e7e50d3f1cd0"
+      },
+      "declaration_identity": {
+        "git_blob": "c5ba4c462e2dd54cf9469d1d5f5fb8b32eb77d57",
+        "bytes": 123,
+        "sha256": "d594a2a503ace21cc9cc2c2b408715679767e86acfef8c57445f82473c0f6753"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "type_sort_qualification": "The structure header omits an explicit sort; the complete defining source declares an ordinary Type-valued structure.",
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "structure",
+      "name": "Word",
+      "qualified_name": "Agent107.FoldedTransducer.Word",
+      "visibility": "public",
+      "full_header": "structure Word",
+      "binders": "",
+      "return_type": "Type",
+      "full_type": "Type",
+      "full_declaration": "structure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr",
+      "source_start_utf16": 2523,
+      "source_end_utf16": 2613,
+      "header_identity": {
+        "git_blob": "e15f4763b4432917ea5a1fae980a8ddb18f16b07",
+        "bytes": 14,
+        "sha256": "04f5203a6bac31011db97d6d6a8949face97b5b0f3d2de0cebeefa240ad0271d"
+      },
+      "declaration_identity": {
+        "git_blob": "360f41bd0c97e76a9e4e02614447dde1ea7b2297",
+        "bytes": 90,
+        "sha256": "ac1ea333440c2efbe932ea2720144a4a7d6cc82263dd307c2cadcdace6702c25"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "type_sort_qualification": "The structure header omits an explicit sort; the complete defining source declares an ordinary Type-valued structure.",
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "initial",
+      "qualified_name": "Agent107.FoldedTransducer.initial",
+      "visibility": "public",
+      "full_header": "def initial (h : Nat) : State",
+      "binders": "(h : Nat)",
+      "return_type": "State",
+      "full_type": "∀ (h : Nat),\n  State",
+      "full_declaration": "def initial (h : Nat) : State :=\n  ⟨h, 0, h, if h = 0 then -1 else 1, false⟩",
+      "source_start_utf16": 681,
+      "source_end_utf16": 757,
+      "header_identity": {
+        "git_blob": "3f2c37f9b2b9341ac43406f36530277f4cec9d2f",
+        "bytes": 29,
+        "sha256": "2c11dd76fef18781be0ea5c0ed0b05b25b3f0678f1c44cb9b6455cd700aa5138"
+      },
+      "declaration_identity": {
+        "git_blob": "08fb4ce522f192f13298052ef782f1edfd272578",
+        "bytes": 80,
+        "sha256": "21b2db212b8a27e9622c5168058da026a0ed765b36e0cd6df810c4611de21115"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "emit",
+      "qualified_name": "Agent107.FoldedTransducer.emit",
+      "visibility": "public",
+      "full_header": "def emit (s : State) (q b : Nat) : Nat",
+      "binders": "(s : State) (q b : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (s : State) (q b : Nat),\n  Nat",
+      "full_declaration": "def emit (s : State) (q b : Nat) : Nat :=\n  if s.overflow = 0 then (q + s.low) % 10 + (q + b) % 10\n  else (q + s.low) % 10 + s.delay.toNat",
+      "source_start_utf16": 912,
+      "source_end_utf16": 1050,
+      "header_identity": {
+        "git_blob": "92e6ef3f7d97252d64b74a1beaa1186dd83a1b59",
+        "bytes": 38,
+        "sha256": "e7b9ea1ea22eeb9f23c7b72f51eeb6157df7a05fbc76456182ef44aff494ce88"
+      },
+      "declaration_identity": {
+        "git_blob": "c7f15c42cac3b48dbe612d365481de5762e92f1c",
+        "bytes": 138,
+        "sha256": "1f1e8fad139f0486cb1a1cc22413fb1769791f6965981f07d7ab2e00dd9c8527"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "Transition",
+      "qualified_name": "Agent107.FoldedTransducer.Transition",
+      "visibility": "public",
+      "full_header": "def Transition (s : State) (q : Nat) (t : State) : Prop",
+      "binders": "(s : State) (q : Nat) (t : State)",
+      "return_type": "Prop",
+      "full_type": "∀ (s : State) (q : Nat) (t : State),\n  Prop",
+      "full_declaration": "def Transition (s : State) (q : Nat) (t : State) : Prop :=\n  q ≤ 18 ∧ (s.started = false → 0 < q) ∧ t.high ≤ 1 ∧\n    (q + t.high) / 10 = s.high ∧ t = nextState s q t.high\n\ninstance (s : State) (q : Nat) (t : State) : Decidable (Transition s q t) := by\n  unfold Transition\n  infer_instance",
+      "source_start_utf16": 1052,
+      "source_end_utf16": 1340,
+      "header_identity": {
+        "git_blob": "dc187b2e831b277bd258c0163e989ce1ebaa9e37",
+        "bytes": 55,
+        "sha256": "81e8962b3a197dcfe323fb31e12bb497e42888be164d88aa76cb56a90416db68"
+      },
+      "declaration_identity": {
+        "git_blob": "3b0926bbd90c152b067b3d271f5917ca4b07e6da",
+        "bytes": 302,
+        "sha256": "0d031563a996165223593be38e7b1890acc1786ae72c1ec2e9573700a804a40a"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "Terminal",
+      "qualified_name": "Agent107.FoldedTransducer.Terminal",
+      "visibility": "public",
+      "full_header": "def Terminal (s : State) (c : Option Nat) : Prop",
+      "binders": "(s : State) (c : Option Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ (s : State) (c : Option Nat),\n  Prop",
+      "full_declaration": "def Terminal (s : State) (c : Option Nat) : Prop :=\n  (s.started = true ∨ 0 < c.getD 0) ∧\n    match c with\n    | none => s.low = s.high\n    | some v => v ≤ 18 ∧ v % 2 = 0 ∧ (v + s.low) / 10 = s.high\n\ninstance (s : State) (c : Option Nat) : Decidable (Terminal s c) := by\n  unfold Terminal\n  cases c <;> infer_instance",
+      "source_start_utf16": 1342,
+      "source_end_utf16": 1659,
+      "header_identity": {
+        "git_blob": "ce592b01d8d1c90c8579d10e418342265c5ef724",
+        "bytes": 48,
+        "sha256": "e0ab10e33d9a0f37fa8c33c7fa1eab994a92dd854c9f9e3918c86c583dc4b784"
+      },
+      "declaration_identity": {
+        "git_blob": "a7e21d3b3e7c6c38e458678d4a8af8c24ab7f1f5",
+        "bytes": 327,
+        "sha256": "0ef5138682efb21c9ec92c9ba7a0979977f9b9e5a257141ead1ce6d072286f80"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "terminalExtra",
+      "qualified_name": "Agent107.FoldedTransducer.terminalExtra",
+      "visibility": "public",
+      "full_header": "def terminalExtra (s : State) (c : Option Nat) : Option Nat",
+      "binders": "(s : State) (c : Option Nat)",
+      "return_type": "Option Nat",
+      "full_type": "∀ (s : State) (c : Option Nat),\n  Option Nat",
+      "full_declaration": "def terminalExtra (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then none\n  else c.map (fun v => (v + s.low) % 10 + s.delay.toNat)",
+      "source_start_utf16": 1661,
+      "source_end_utf16": 1810,
+      "header_identity": {
+        "git_blob": "50fa4d5a8bb7243b9f582606aa9fee7bb639d6dd",
+        "bytes": 59,
+        "sha256": "658b56b4366be4d6108a4bd3e1f1eaf2def7cac9044a09137f93f0a4424b2efd"
+      },
+      "declaration_identity": {
+        "git_blob": "534a83255dff272d588965b52f0f489b8e5cbca0",
+        "bytes": 149,
+        "sha256": "6200c76ff143652665ea3837912ff12155b48f0ce0fef2009efb4dc17a779b3e"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "source": {
+        "git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "kind": "def",
+      "name": "terminalCenter",
+      "qualified_name": "Agent107.FoldedTransducer.terminalCenter",
+      "visibility": "public",
+      "full_header": "def terminalCenter (s : State) (c : Option Nat) : Option Nat",
+      "binders": "(s : State) (c : Option Nat)",
+      "return_type": "Option Nat",
+      "full_type": "∀ (s : State) (c : Option Nat),\n  Option Nat",
+      "full_declaration": "def terminalCenter (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then c.map (fun v => 2 * ((v + s.low) % 10))\n  else match c with\n    | none => some (2 * s.delay.toNat)\n    | some _ => none",
+      "source_start_utf16": 1812,
+      "source_end_utf16": 2020,
+      "header_identity": {
+        "git_blob": "389c7f11d79d39e9e10407b433e0c2dca540709b",
+        "bytes": 60,
+        "sha256": "179a219ca7f7a749b72aca3ec34af9d6c644aa8451194fac196d01695a577325"
+      },
+      "declaration_identity": {
+        "git_blob": "3cde8eee2d6cafaef13c1553dc99b7eecd52d233",
+        "bytes": 208,
+        "sha256": "ff027a87985ba7e34ecfe054eebf11a4f17bd53bab077a9b5fac59cda40c5216"
+      },
+      "provider_object": {
+        "bytes": 360240,
+        "git_blob": "9fbc6057e834119daa7e89f4c6dfc5c60e35da1b",
+        "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "source": {
+        "bytes": 11120,
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "kind": "inductive",
+      "name": "PairPath",
+      "qualified_name": "P196.OriginalForwardImage.PairPath",
+      "visibility": "public",
+      "full_header": "inductive PairPath : State → List Nat → List Nat → State → Prop",
+      "binders": "",
+      "return_type": "State → List Nat → List Nat → State → Prop",
+      "full_type": "State → List Nat → List Nat → State → Prop",
+      "full_declaration": "inductive PairPath : State → List Nat → List Nat → State → Prop\n  | nil (s : State) : PairPath s [] [] s\n  | cons {s t u : State} {q : Nat} {xs ys : List Nat}\n      (edge : Transition s q t) (tail : PairPath t xs ys u) :\n      PairPath s (q :: xs) (emit s q t.high :: ys) u",
+      "source_start_utf16": 657,
+      "source_end_utf16": 930,
+      "header_identity": {
+        "git_blob": "08d30e6cafe32abb1439be43da493e606f59c759",
+        "bytes": 71,
+        "sha256": "a3c2940f3c9ea912803eee9b8a91f9a6a35202154ace9dc1d76cde11e8da617b"
+      },
+      "declaration_identity": {
+        "git_blob": "1d3ff087927f881b8834f15ad8c2a526bd713de5",
+        "bytes": 281,
+        "sha256": "f731bc9bb90cc16d7291369df7f723b24cd31d1fa875d379ca7d99e8a3b99912"
+      },
+      "provider_object": {
+        "bytes": 470864,
+        "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+        "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalForwardImage.TransducerLists",
+      "source": {
+        "bytes": 11120,
+        "git_blob": "7943a1ed61ec544abbcfd7c6c8d3f7c9934bb51e",
+        "sha256": "dec0e3260222c99bc96ca742eee3f62c0c57d7f07e3de283c3a8f982a03adea3"
+      },
+      "kind": "theorem",
+      "name": "pairPath_semantics",
+      "qualified_name": "P196.OriginalForwardImage.pairPath_semantics",
+      "visibility": "public",
+      "full_header": "theorem pairPath_semantics (b : Nat) (hb : b ≤ 1)\n    (xs ys : List Nat) (t : State) (c : Option Nat)\n    (hp : PairPath (initial b) xs ys t) (ht : Terminal t c) :\n    Ready (⟨xs, c⟩ : Word) ∧\n      stepWord (⟨xs, c⟩ : Word) =\n        ⟨ys ++ (terminalExtra t c).toList, terminalCenter t c⟩",
+      "binders": "(b : Nat) (hb : b ≤ 1)\n    (xs ys : List Nat) (t : State) (c : Option Nat)\n    (hp : PairPath (initial b) xs ys t) (ht : Terminal t c)",
+      "return_type": "Ready (⟨xs, c⟩ : Word) ∧\n      stepWord (⟨xs, c⟩ : Word) =\n        ⟨ys ++ (terminalExtra t c).toList, terminalCenter t c⟩",
+      "full_type": "∀ (b : Nat) (hb : b ≤ 1)\n    (xs ys : List Nat) (t : State) (c : Option Nat)\n    (hp : PairPath (initial b) xs ys t) (ht : Terminal t c),\n  Ready (⟨xs, c⟩ : Word) ∧\n      stepWord (⟨xs, c⟩ : Word) =\n        ⟨ys ++ (terminalExtra t c).toList, terminalCenter t c⟩",
+      "full_declaration": "theorem pairPath_semantics (b : Nat) (hb : b ≤ 1)\n    (xs ys : List Nat) (t : State) (c : Option Nat)\n    (hp : PairPath (initial b) xs ys t) (ht : Terminal t c) :\n    Ready (⟨xs, c⟩ : Word) ∧\n      stepWord (⟨xs, c⟩ : Word) =\n        ⟨ys ++ (terminalExtra t c).toList, terminalCenter t c⟩ := by\n  obtain ⟨p, h0, hend, htrans, hout⟩ := hp.realization\n  let L := inputWidth xs c\n  let q := inputRow xs c\n  have hhalf : L / 2 = xs.length := inputWidth_half xs c\n  have hcenter : inputCenter L q = c := inputCenter_row xs c\n  have hfold : foldPrefix L q = (⟨xs, c⟩ : Word) := foldPrefix_inputRow xs c\n  have hp' : Accepts L q p := by\n    refine ⟨⟨b, hb, h0⟩, ?_, ?_⟩\n    · intro i hi\n      have hix : i < xs.length := by simpa only [hhalf] using hi\n      change Transition (p i) (inputRow xs c i) (p (i+1))\n      rw [inputRow, if_pos hix]\n      exact htrans i hix\n    · rw [hhalf, hend, hcenter]\n      exact ht\n  have ha := reconstructed_admissible L q p hp'\n  have hin : foldPrefix L (symmetrize L q) = (⟨xs, c⟩ : Word) :=\n    (foldPrefix_symmetrize L q).trans hfold\n  have hout' : pathOutput L q p =\n      (⟨ys ++ (terminalExtra t c).toList, terminalCenter t c⟩ : Word) := by\n    unfold pathOutput\n    rw [hhalf, hcenter, hend]\n    have he : List.ofFn (fun i : Fin xs.length =>\n        emit (p i.val) (q i.val) (p (i.val+1)).high) = ys := by\n      rw [hout]\n      congr 1\n      funext i\n      change emit (p i.val) (inputRow xs c i.val) (p (i.val+1)).high = _\n      rw [inputRow, if_pos i.isLt]\n    rw [he]\n  refine ⟨?_, ?_⟩\n  · rw [← hin]\n    exact ready_foldPrefix ha\n  · rw [← hin, stepWord_foldPrefix ha,\n      ← accepting_output L (symmetrize L q) p ha\n        ((accepts_symmetrize L q p).mpr hp'),\n      pathOutput_symmetrize]\n    exact hout'",
+      "source_start_utf16": 4586,
+      "source_end_utf16": 6333,
+      "header_identity": {
+        "git_blob": "8a2e8182cbef9549f18913e74e7fbe70f518d339",
+        "bytes": 305,
+        "sha256": "886150e613a04e5ebe9a0db4c3afcc0e9a563c63212c7f15f2b05c6138713773"
+      },
+      "declaration_identity": {
+        "git_blob": "2b400125d8c45d99c9bb67f35f4ac216b68c4f16",
+        "bytes": 1801,
+        "sha256": "f8b208be4d42219835aac63f167f399acb2f47ae4ae2649432df0c06397e0e0d"
+      },
+      "provider_object": {
+        "bytes": 470864,
+        "git_blob": "f764590cf6e6ce840c620a326e0f0ebc9ef6aa7c",
+        "sha256": "b5952dc7720e29a897ace5fa6ff14ebe9912c938fafed1e9dcf4c4d371459d10"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "Ready",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.Ready",
+      "visibility": "public",
+      "full_header": "def Ready (w : Word) : Prop",
+      "binders": "(w : Word)",
+      "return_type": "Prop",
+      "full_type": "∀ (w : Word),\n  Prop",
+      "full_declaration": "def Ready (w : Word) : Prop :=\n  0 < width w ∧ 0 < columns w 0 ∧\n  (∀ i : Fin (width w), columns w i.val ≤ 18) ∧\n  (∀ i : Fin (width w), columns w i.val = columns w (width w - 1 - i.val)) ∧\n  (∀ i : Fin (width w), i.val = width w - 1 - i.val →\n    columns w i.val % 2 = 0) ∧\n  foldPrefix (width w) (columns w) = w\n\ninstance (w : Word) : Decidable (Ready w) := by\n  unfold Ready\n  infer_instance",
+      "source_start_utf16": 892,
+      "source_end_utf16": 1286,
+      "header_identity": {
+        "git_blob": "5aa23125e796918789e963ee411b34af8fd369a4",
+        "bytes": 27,
+        "sha256": "1f58bb9d0ef608289417d43ceea63c04cb6b6b4db6f0416385bb7cbb514f0ebf"
+      },
+      "declaration_identity": {
+        "git_blob": "f004773a315c026b3312c319646eb459d75e4d11",
+        "bytes": 414,
+        "sha256": "1538893b370e84da35a37d6be81d77d3ac15e7c7bdef1d8c688c0621fd8979d8"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "FiniteBad",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.FiniteBad",
+      "visibility": "public",
+      "full_header": "def FiniteBad (w : Word) : Prop",
+      "binders": "(w : Word)",
+      "return_type": "Prop",
+      "full_type": "∀ (w : Word),\n  Prop",
+      "full_declaration": "def FiniteBad (w : Word) : Prop :=\n  (∀ i : Fin (width w), columns w i.val ≤ 9) ∨\n  (columns w 0 = 11 ∧\n    ∀ i : Fin (width w), columns w i.val = 0 ∨ columns w i.val = 11)\n\ninstance (w : Word) : Decidable (FiniteBad w) := by\n  unfold FiniteBad\n  infer_instance",
+      "source_start_utf16": 1953,
+      "source_end_utf16": 2214,
+      "header_identity": {
+        "git_blob": "240fa979351c8395c06091f36766cacfce295160",
+        "bytes": 31,
+        "sha256": "a178b0d06c48c8a7d5d7240dea3ff638199050328fc1a3142be675127d848780"
+      },
+      "declaration_identity": {
+        "git_blob": "86860e4556b7b5950bbad879a115ae60a061b1c5",
+        "bytes": 273,
+        "sha256": "bd0752b4c460df3f3b904f6eb2cd331278a7d884eccf79f99099364280c59804"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "fullCoefficients",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.fullCoefficients",
+      "visibility": "public",
+      "full_header": "def fullCoefficients (w : Word) : List Nat",
+      "binders": "(w : Word)",
+      "return_type": "List Nat",
+      "full_type": "∀ (w : Word),\n  List Nat",
+      "full_declaration": "def fullCoefficients (w : Word) : List Nat :=\n  w.pairs ++ w.center.toList ++ w.pairs.reverse",
+      "source_start_utf16": 582,
+      "source_end_utf16": 675,
+      "header_identity": {
+        "git_blob": "b1de365e908b447e350d5862fea10c5f79a758a4",
+        "bytes": 42,
+        "sha256": "b848b3ffad478cbd755fb6167d5641d9843c3065076d577dd14f93dff58956cb"
+      },
+      "declaration_identity": {
+        "git_blob": "08ba708cd5d5455714844ff18e603b078b8e23ad",
+        "bytes": 93,
+        "sha256": "6114df9096b2aa3a8796a6d181906f4fbfb36011c0821799d5cfb4fafbc643fc"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "columns",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.columns",
+      "visibility": "public",
+      "full_header": "def columns (w : Word) (i : Nat) : Nat",
+      "binders": "(w : Word) (i : Nat)",
+      "return_type": "Nat",
+      "full_type": "∀ (w : Word) (i : Nat),\n  Nat",
+      "full_declaration": "def columns (w : Word) (i : Nat) : Nat :=\n  (fullCoefficients w).getD i 0",
+      "source_start_utf16": 736,
+      "source_end_utf16": 809,
+      "header_identity": {
+        "git_blob": "91192cea9d4e1d97d612969da212b311cea41a0b",
+        "bytes": 38,
+        "sha256": "039e3f4ab3df550b138db5e5a2450883d2a58bad11fdd6f98e21aff646c7b05c"
+      },
+      "declaration_identity": {
+        "git_blob": "43c86e6bd8e036786c2329543e6f10ca8553a7d4",
+        "bytes": 73,
+        "sha256": "85f942197c94842a4ca83c6eb4c3f8a0470199cadff3b45f98469e440f19c852"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "width",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.width",
+      "visibility": "public",
+      "full_header": "def width (w : Word) : Nat",
+      "binders": "(w : Word)",
+      "return_type": "Nat",
+      "full_type": "∀ (w : Word),\n  Nat",
+      "full_declaration": "def width (w : Word) : Nat := (fullCoefficients w).length",
+      "source_start_utf16": 677,
+      "source_end_utf16": 734,
+      "header_identity": {
+        "git_blob": "91a2b1f3ba17684352b1d68bf56569f861c61372",
+        "bytes": 26,
+        "sha256": "f2fe40d79d5b205c6d9e6b09556cae202095c9fbabe1eb245f94fbcd5a98ca99"
+      },
+      "declaration_identity": {
+        "git_blob": "e7abb1bc17ea5061cd9d96fa85cec3161c27c442",
+        "bytes": 57,
+        "sha256": "6bc4ee757a072cea81de73828e3019eb38f2830c1fbb74b299bda5122def347f"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "source": {
+        "git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "bytes": 8142,
+        "sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      "kind": "def",
+      "name": "stepWord",
+      "qualified_name": "Agent104.DFASafety.FinitePrefixCertificate.stepWord",
+      "visibility": "public",
+      "full_header": "def stepWord (w : Word) : Word",
+      "binders": "(w : Word)",
+      "return_type": "Word",
+      "full_type": "∀ (w : Word),\n  Word",
+      "full_declaration": "def stepWord (w : Word) : Word :=\n  foldPrefix (nextWidth (columns w) (width w))\n    (nextColumns (columns w) (width w))",
+      "source_start_utf16": 1752,
+      "source_end_utf16": 1872,
+      "header_identity": {
+        "git_blob": "64916a3ca3ac62f8de04c4a4c0c10cd0c7ebadea",
+        "bytes": 30,
+        "sha256": "8844c1044634e1b0023595ad53759c3ff9c7dc3000ebafc6ffc959200ac4ef3b"
+      },
+      "declaration_identity": {
+        "git_blob": "d5e03822284b3639063c1035f0a7700e6214a62f",
+        "bytes": 120,
+        "sha256": "052eb2a3e212924c0289c1794d48177fbafb722d7c6e8a2c3a74b38aeedfa522"
+      },
+      "provider_object": {
+        "bytes": 280296,
+        "git_blob": "991117fb8acf87706cff0ff42e7723cde178c480",
+        "sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant",
+      "source": {
+        "git_blob": "2d734c856717fc0f1f5df9eb5032cd3d4c9bf856",
+        "bytes": 6013,
+        "sha256": "46da77b68e7e60390a27ee7e7cb5346d53e3e3f0857351f4b6c54219609c98dc"
+      },
+      "kind": "def",
+      "name": "SafeImageSaturated",
+      "qualified_name": "P196.OriginalArithmeticGuard.SelfSaturatedCanonicalInvariant.SafeImageSaturated",
+      "visibility": "public",
+      "full_header": "def SafeImageSaturated {N : Nat} (C : DFA N) : Prop",
+      "binders": "{N : Nat} (C : DFA N)",
+      "return_type": "Prop",
+      "full_type": "∀ {N : Nat} (C : DFA N),\n  Prop",
+      "full_declaration": "def SafeImageSaturated {N : Nat} (C : DFA N) : Prop :=\n  ∀ w z : Word, C.accepts w → Ready z → ¬ FiniteBad z →\n    stepWord z = stepWord w → C.accepts z",
+      "source_start_utf16": 1169,
+      "source_end_utf16": 1321,
+      "header_identity": {
+        "git_blob": "f81e116cd38f18fa15f6172dce058c5ba9888ac6",
+        "bytes": 51,
+        "sha256": "8854d631c01989737c9d173a4c9c3f826a872ce61efe18bc6f9dc4bca0a65757"
+      },
+      "declaration_identity": {
+        "git_blob": "a474fb23e0565b0ec5fe370862957e1e850a4d84",
+        "bytes": 163,
+        "sha256": "67f5d574f6da57358e5907fe97894f7b4aeedf62ef42899fa4586a6603bd2596"
+      },
+      "provider_object": {
+        "bytes": 127240,
+        "git_blob": "eda439248614a5a13639cc9db9c18ac703802b43",
+        "sha256": "5e406432287a135a7627a2d56ee85375d164e0d1c1d346df08c25e8fba233f5c"
+      },
+      "provider_authority": {
+        "status": "ACTUAL_GUARD14_SOURCE_AND_TYPES_PASS",
+        "authority": {
+          "git_blob": "6ec82ec665b7c3348b56e93975c90f6cc3858a75",
+          "bytes": 74611,
+          "sha256": "635f3cfcc458f7deb1a60dd5bb1b624bcb11d39384cb5097f73c83f8dca694cb"
+        }
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "kind": "structure",
+      "name": "DFA",
+      "qualified_name": "Agent107.FoldedDFA.DFA",
+      "visibility": "public",
+      "full_header": "structure DFA (N : Nat)",
+      "binders": "(N : Nat)",
+      "return_type": "Type",
+      "full_type": "∀ (N : Nat), Type",
+      "full_declaration": "structure DFA (N : Nat) where\n  positive : 0 < N\n  step : Fin N → Nat → Fin N\n  final : Fin N → Option Nat → Bool\n\nnamespace DFA",
+      "source_start_utf16": 799,
+      "source_end_utf16": 927,
+      "header_identity": {
+        "git_blob": "7e8d9456ea00fc6f808d1660a524d94691819fad",
+        "bytes": 23,
+        "sha256": "da394537fc140396579f0d270217ef364b51d53e6f04521967a8344665003f69"
+      },
+      "declaration_identity": {
+        "git_blob": "e61636443244d1436e0b38802253ce92c78e2864",
+        "bytes": 136,
+        "sha256": "0705260464a8376990b22db8fed029f87a688694321c6bf7d1280dd650172a56"
+      },
+      "provider_object": {
+        "bytes": 107344,
+        "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+        "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "type_sort_qualification": "The full structure header has parameter N : Nat and an implicit Type result; the defining declaration and all fields are retained.",
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.Numeric",
+      "source": {
+        "bytes": 16068,
+        "git_blob": "fc28b55eeba930a908f10acdf017c1641eb97929",
+        "sha256": "500bf1455fc15f64879ea199c5313662287d62ac51b4752935843d9cc4e6d69a"
+      },
+      "kind": "abbrev",
+      "name": "Word",
+      "qualified_name": "P196.OriginalArithmeticGuard.Word",
+      "visibility": "public",
+      "full_header": "abbrev Word",
+      "binders": "",
+      "return_type": "Type",
+      "full_type": "Type",
+      "full_declaration": "abbrev Word := Agent107.FoldedTransducer.Word",
+      "source_start_utf16": 627,
+      "source_end_utf16": 672,
+      "header_identity": {
+        "git_blob": "f1dbe221f3fe6c4982aabd1a85566fc853452872",
+        "bytes": 11,
+        "sha256": "3b329760952b59da5dde68a40701a5a6574e4f2790d7234273ac51d965ab5636"
+      },
+      "declaration_identity": {
+        "git_blob": "0e5b194eac0654d434ddd956acb2f648bb84b82c",
+        "bytes": 45,
+        "sha256": "69a71cd4e0f2b37b8783a5d0278a3325378f1b74c1035880e38c720bfa08347c"
+      },
+      "provider_object": {
+        "bytes": 1707016,
+        "git_blob": "14a29757ad4c914a4e344d8d19abb9880d16544b",
+        "sha256": "9c8c23dd6f2f28b261b1c55a5d6490f37f233c1132483700a9f4a766bcb13b12"
+      },
+      "provider_authority": {
+        "status": "EXACT_PRIOR_QUALIFIED_OBJECT_RESTORED_IN_GUARD14",
+        "authority": {
+          "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+          "bytes": 115921,
+          "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+        }
+      },
+      "type_sort_qualification": "Literal abbreviation of Agent107.FoldedTransducer.Word; its target structure has sort Type.",
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarFamily",
+      "kind": "def",
+      "name": "alternating",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarFamily.alternating",
+      "source": {
+        "git_blob": "8244736ee83a78ef0dc27c1e876f0809084cec4a",
+        "bytes": 10855,
+        "sha256": "19bbd20449f309f60322981a6c407c1bed8d1c1c6e29e012abc9c9ae175bc0eb"
+      },
+      "source_start_utf16": 862,
+      "source_end_utf16": 960,
+      "full_header": "def alternating (x a : Nat) : Nat → List Nat",
+      "full_declaration": "def alternating (x a : Nat) : Nat → List Nat\n  | 0 => []\n  | k + 1 => x :: a :: alternating x a k\n",
+      "header_identity": {
+        "git_blob": "0299f890a43ea26598fc94f3733bf9c784bf1f6b",
+        "bytes": 47,
+        "sha256": "92851f450849624285c6d657e18e578ccd73049ceeae3eba05f2dd35834a8a34"
+      },
+      "declaration_identity": {
+        "git_blob": "4c71b7826cd17c42a8505880153c99030d963e75",
+        "bytes": 100,
+        "sha256": "c23cc1d96080a64a6ac692a9369f26ad092fef7d096fdcd128e3011adaf5ec95"
+      },
+      "provider_object": {
+        "bytes": 1190136,
+        "git_blob": "2bb722f634ea63d7f58f57f4845d7550729d0112",
+        "sha256": "71cd73e46a4b21d9ef859bfa659f6afe0eacc1b46ce720c5b950c65b4f1eae8c"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+      "visibility": "public",
+      "visibility_qualification": "Public declaration verified from its complete literal defining source.",
+      "binders": "(x a : Nat)",
+      "return_type": "Nat → List Nat",
+      "full_type": "∀ (x a : Nat),\n  Nat → List Nat"
+    },
+    {
+      "kind": "def",
+      "name": "accepts",
+      "modifier": "public",
+      "source_start_utf16": 1079,
+      "source_end_utf16": 1184,
+      "full_header": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop",
+      "full_declaration": "def accepts {N : Nat} (M : DFA N) (w : Word) : Prop :=\n  M.final (M.run M.start w.pairs) w.center = true\n",
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "qualified_name": "Agent107.FoldedDFA.DFA.accepts",
+      "source": {
+        "git_blob": "7754304e87fa3d9c6741827abca2c1e10de7c838",
+        "bytes": 2794,
+        "sha256": "61e9e59e42027e4557a9a5a2d3fffad05320c30865766cd3fca277c27037260a"
+      },
+      "header_identity": {
+        "git_blob": "93398b79266a9275683f28ce6369c1573914e37b",
+        "bytes": 51,
+        "sha256": "deadbe541b3dff5f1b4a79605a3faefba5c686d99b789582f70766fff246adfb"
+      },
+      "declaration_identity": {
+        "git_blob": "aafae0af3fdeb2ef6dfbbaefcc76691c3ed780f1",
+        "bytes": 105,
+        "sha256": "2229b9e4191088b93a31e12cb635bc832e69c2c529b6e286a4a63d0567e9fac3"
+      },
+      "provider_object": {
+        "bytes": 107344,
+        "git_blob": "eb5b35027aee50b3e1c285bd969b392d79603970",
+        "sha256": "f95815059a1c284bdead6685ab108f0c07eb6d55c01aa54fd0db60f021517d08"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS",
+      "visibility": "public",
+      "visibility_qualification": "Public declaration verified from its complete literal defining source.",
+      "binders": "{N : Nat} (M : DFA N) (w : Word)",
+      "return_type": "Prop",
+      "full_type": "∀ {N : Nat} (M : DFA N) (w : Word),\n  Prop"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+      "source": {
+        "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+        "bytes": 10005,
+        "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+      },
+      "kind": "def",
+      "name": "bit",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.bit",
+      "visibility": "public",
+      "source_start_utf16": 755,
+      "source_end_utf16": 801,
+      "full_header": "def bit (b : Bool) : Nat",
+      "binders": "(b : Bool)",
+      "return_type": "Nat",
+      "full_type": "∀ (b : Bool),\n  Nat",
+      "full_declaration": "def bit (b : Bool) : Nat := if b then 1 else 0",
+      "header_identity": {
+        "git_blob": "b676029c98e208d268ca6cf01ff09fe0572c863d",
+        "bytes": 24,
+        "sha256": "6c6cd3a6128dec961acac0b1dc08f4f30872fd778ea4a0fd5df6749051c83256"
+      },
+      "declaration_identity": {
+        "git_blob": "db15d0495e6f83d173b54ee8c5ed3e4ea0cacb41",
+        "bytes": 46,
+        "sha256": "c4a2d1d92479fc2722474ffae966d3114724dc77d8d8c784fe688ededfd2a7be"
+      },
+      "explicit_arguments": [
+        "b"
+      ],
+      "provider_object": {
+        "bytes": 1420392,
+        "git_blob": "b06ea6c168a333c469ba437c3f5a2b33e339e1c9",
+        "sha256": "f1a5d5ac430f291b662480d1d4769d9ad1e597ed5cdddc4d616995348643ba91"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+      "source": {
+        "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+        "bytes": 10005,
+        "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+      },
+      "kind": "def",
+      "name": "carryState",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.carryState",
+      "visibility": "public",
+      "source_start_utf16": 942,
+      "source_end_utf16": 1051,
+      "full_header": "def carryState (A : Nat) (u v : Bool) : State",
+      "binders": "(A : Nat) (u v : Bool)",
+      "return_type": "State",
+      "full_type": "∀ (A : Nat) (u v : Bool),\n  State",
+      "full_declaration": "def carryState (A : Nat) (u v : Bool) : State :=\n  ⟨1, bit u, bit v, Int.ofNat (9 - A - bit u + bit v), true⟩",
+      "header_identity": {
+        "git_blob": "ee5773f5bcd8f59dee1fc8281fa9e8444200faa2",
+        "bytes": 45,
+        "sha256": "158f20552b8008cff312bba910a640954177080bc7ae2bf386bf2699b856d5a3"
+      },
+      "declaration_identity": {
+        "git_blob": "3a6017535520980cfe8c5611a1ab638015fa38d1",
+        "bytes": 113,
+        "sha256": "7c7eb925ce57d127d5980695d0f7eb76f5de7341d590895fe8b31a86406dc986"
+      },
+      "explicit_arguments": [
+        "A",
+        "u",
+        "v"
+      ],
+      "provider_object": {
+        "bytes": 1420392,
+        "git_blob": "b06ea6c168a333c469ba437c3f5a2b33e339e1c9",
+        "sha256": "f1a5d5ac430f291b662480d1d4769d9ad1e597ed5cdddc4d616995348643ba91"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+      "source": {
+        "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+        "bytes": 10005,
+        "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+      },
+      "kind": "def",
+      "name": "terminalState",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.terminalState",
+      "visibility": "public",
+      "source_start_utf16": 1053,
+      "source_end_utf16": 1141,
+      "full_header": "def terminalState (h : Nat) (t : Bool) : State",
+      "binders": "(h : Nat) (t : Bool)",
+      "return_type": "State",
+      "full_type": "∀ (h : Nat) (t : Bool),\n  State",
+      "full_declaration": "def terminalState (h : Nat) (t : Bool) : State :=\n  ⟨1, bit t, bit t, Int.ofNat h, true⟩",
+      "header_identity": {
+        "git_blob": "8a0be0fbd5453463899ce6cec4988f08ccc28eb8",
+        "bytes": 46,
+        "sha256": "57f56e31267d06aa643804368ecb6a5b028ad6889b39fcda5251f1bc839e62d0"
+      },
+      "declaration_identity": {
+        "git_blob": "d5a4fe81e647a66f69db55ff1580ae230f12fc70",
+        "bytes": 92,
+        "sha256": "fe598f54ab8d5493e74f86db02bed65836f6c5db44b10a422c1cba013b4234df"
+      },
+      "explicit_arguments": [
+        "h",
+        "t"
+      ],
+      "provider_object": {
+        "bytes": 1420392,
+        "git_blob": "b06ea6c168a333c469ba437c3f5a2b33e339e1c9",
+        "sha256": "f1a5d5ac430f291b662480d1d4769d9ad1e597ed5cdddc4d616995348643ba91"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+      "source": {
+        "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+        "bytes": 10005,
+        "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+      },
+      "kind": "theorem",
+      "name": "nine_edge",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.nine_edge",
+      "visibility": "public",
+      "source_start_utf16": 1213,
+      "source_end_utf16": 2114,
+      "full_header": "theorem nine_edge (A : Nat) (u v w : Bool)\n    (hA0 : 1 ≤ A) (hA8 : A ≤ 8) :\n    Transition (carryState A u v) (A + 9 * bit v)\n      (carryState (9 - A) v w) ∧\n    emit (carryState A u v) (A + 9 * bit v) (bit w) = 9",
+      "binders": "(A : Nat) (u v w : Bool)\n    (hA0 : 1 ≤ A) (hA8 : A ≤ 8)",
+      "return_type": "Transition (carryState A u v) (A + 9 * bit v)\n      (carryState (9 - A) v w) ∧\n    emit (carryState A u v) (A + 9 * bit v) (bit w) = 9",
+      "full_type": "∀ (A : Nat) (u v w : Bool)\n    (hA0 : 1 ≤ A) (hA8 : A ≤ 8),\n  Transition (carryState A u v) (A + 9 * bit v)\n      (carryState (9 - A) v w) ∧\n    emit (carryState A u v) (A + 9 * bit v) (bit w) = 9",
+      "full_declaration": "theorem nine_edge (A : Nat) (u v w : Bool)\n    (hA0 : 1 ≤ A) (hA8 : A ≤ 8) :\n    Transition (carryState A u v) (A + 9 * bit v)\n      (carryState (9 - A) v w) ∧\n    emit (carryState A u v) (A + 9 * bit v) (bit w) = 9 := by\n  have hlo : (A + 9 * bit v + bit u) / 10 = bit v := by\n    cases u <;> cases v <;> simp [bit] <;> omega\n  have hhi : (A + 9 * bit v + bit w) / 10 = bit v := by\n    cases v <;> cases w <;> simp [bit] <;> omega\n  have hdelay : (A + 9 * bit v + bit w) % 10 =\n      9 - (9 - A) - bit v + bit w := by\n    cases v <;> cases w <;> simp [bit] <;> omega\n  constructor\n  · refine ⟨?_, ?_, bit_le_one w, ?_, ?_⟩\n    · cases v <;> simp [bit] <;> omega\n    · simp [carryState]\n    · simpa only [carryState] using hhi\n    · simp [carryState, nextState, hlo, hdelay]\n  · change (A + 9 * bit v + bit u) % 10 +\n        (9 - A - bit u + bit v) = 9\n    cases u <;> cases v <;> simp [bit] <;> omega",
+      "header_identity": {
+        "git_blob": "c34fdb1c5c13c4de7b3a21bb71c2e3232a571d04",
+        "bytes": 221,
+        "sha256": "371fcda938131cf5f4c8e92ce28e899c7f11f8295b2b5b63d98bc2491e50f721"
+      },
+      "declaration_identity": {
+        "git_blob": "12c14ea1e378da6f935494af549e6c4c92c46d4b",
+        "bytes": 917,
+        "sha256": "0789d59cdf0b28ebe7c4ab41998e2fb6b70e894254b914509b8278c6c01102ff"
+      },
+      "explicit_arguments": [
+        "A",
+        "u",
+        "v",
+        "w",
+        "hA0",
+        "hA8"
+      ],
+      "provider_object": {
+        "bytes": 1420392,
+        "git_blob": "b06ea6c168a333c469ba437c3f5a2b33e339e1c9",
+        "sha256": "f1a5d5ac430f291b662480d1d4769d9ad1e597ed5cdddc4d616995348643ba91"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+      "source": {
+        "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+        "bytes": 10005,
+        "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+      },
+      "kind": "theorem",
+      "name": "head_edge",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.head_edge",
+      "visibility": "public",
+      "source_start_utf16": 2174,
+      "source_end_utf16": 2702,
+      "full_header": "theorem head_edge (a : Nat) (ha0 : 1 ≤ a) (ha8 : a ≤ 8) :\n    Transition (initial 1) (a + 9) (carryState (9 - a) true false) ∧\n      emit (initial 1) (a + 9) 0 = a",
+      "binders": "(a : Nat) (ha0 : 1 ≤ a) (ha8 : a ≤ 8)",
+      "return_type": "Transition (initial 1) (a + 9) (carryState (9 - a) true false) ∧\n      emit (initial 1) (a + 9) 0 = a",
+      "full_type": "∀ (a : Nat) (ha0 : 1 ≤ a) (ha8 : a ≤ 8),\n  Transition (initial 1) (a + 9) (carryState (9 - a) true false) ∧\n      emit (initial 1) (a + 9) 0 = a",
+      "full_declaration": "theorem head_edge (a : Nat) (ha0 : 1 ≤ a) (ha8 : a ≤ 8) :\n    Transition (initial 1) (a + 9) (carryState (9 - a) true false) ∧\n      emit (initial 1) (a + 9) 0 = a := by\n  have hd : (a + 9) / 10 = 1 := by omega\n  have hm : (a + 9) % 10 = 9 - (9 - a) - 1 := by omega\n  constructor\n  · refine ⟨by omega, ?_, Nat.zero_le 1, ?_, ?_⟩\n    · intro _\n      omega\n    · change (a + 9 + 0) / 10 = 1\n      simpa only [Nat.add_zero] using hd\n    · simp [initial, carryState, nextState, bit, hd, hm]\n  · change (a + 9) % 10 + 1 = a\n    omega",
+      "header_identity": {
+        "git_blob": "1350c1bbfd0adcd74e8fd7372f62aa8a79c9aa5e",
+        "bytes": 169,
+        "sha256": "4a7526ba84ba43f89d7f59e2e0786aa5caa353a6000f912abcde151dba0e1e48"
+      },
+      "declaration_identity": {
+        "git_blob": "e8872054b4cf5f55028a89a9ef8ffc57735098d2",
+        "bytes": 543,
+        "sha256": "b0c95dcd0fdeddd9b6fda2fdc1b43bc244d921219652c867762d12a5760f03b0"
+      },
+      "explicit_arguments": [
+        "a",
+        "ha0",
+        "ha8"
+      ],
+      "provider_object": {
+        "bytes": 1420392,
+        "git_blob": "b06ea6c168a333c469ba437c3f5a2b33e339e1c9",
+        "sha256": "f1a5d5ac430f291b662480d1d4769d9ad1e597ed5cdddc4d616995348643ba91"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts",
+      "source": {
+        "git_blob": "3f2b897fb5f278ee98e126b3d4c7d43d26308346",
+        "bytes": 10005,
+        "sha256": "15e16cd7b7c7dd1ec381cf180a0bd95613eca253e907230c4f65afb32f4e40a3"
+      },
+      "kind": "theorem",
+      "name": "final_edge",
+      "qualified_name": "P196.OriginalArithmeticGuard.GrowingCollarBinaryLifts.final_edge",
+      "visibility": "public",
+      "source_start_utf16": 2784,
+      "source_end_utf16": 3699,
+      "full_header": "theorem final_edge (a h : Nat) (v t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Transition (carryState a v t) (h + 9 * bit t) (terminalState h t) ∧\n      emit (carryState a v t) (h + 9 * bit t) (bit t) = 9 - a + h",
+      "binders": "(a h : Nat) (v t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8)",
+      "return_type": "Transition (carryState a v t) (h + 9 * bit t) (terminalState h t) ∧\n      emit (carryState a v t) (h + 9 * bit t) (bit t) = 9 - a + h",
+      "full_type": "∀ (a h : Nat) (v t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8),\n  Transition (carryState a v t) (h + 9 * bit t) (terminalState h t) ∧\n      emit (carryState a v t) (h + 9 * bit t) (bit t) = 9 - a + h",
+      "full_declaration": "theorem final_edge (a h : Nat) (v t : Bool)\n    (ha0 : 1 ≤ a) (ha8 : a ≤ 8)\n    (hh0 : 1 ≤ h) (hh8 : h ≤ 8) :\n    Transition (carryState a v t) (h + 9 * bit t) (terminalState h t) ∧\n      emit (carryState a v t) (h + 9 * bit t) (bit t) = 9 - a + h := by\n  have hlo : (h + 9 * bit t + bit v) / 10 = bit t := by\n    cases v <;> cases t <;> simp [bit] <;> omega\n  have hhi : (h + 9 * bit t + bit t) / 10 = bit t := by\n    cases t <;> simp [bit] <;> omega\n  have hdelay : (h + 9 * bit t + bit t) % 10 = h := by\n    cases t <;> simp [bit] <;> omega\n  constructor\n  · refine ⟨?_, ?_, bit_le_one t, ?_, ?_⟩\n    · cases t <;> simp [bit] <;> omega\n    · simp [carryState]\n    · simpa only [carryState, terminalState] using hhi\n    · simp [carryState, terminalState, nextState, hlo, hdelay]\n  · change (h + 9 * bit t + bit v) % 10 +\n        (9 - a - bit v + bit t) = 9 - a + h\n    cases v <;> cases t <;> simp [bit] <;> omega",
+      "header_identity": {
+        "git_blob": "17aff57b23b3def55e68c61d8d1b5cb956ddaff6",
+        "bytes": 257,
+        "sha256": "d963b53677ac99304f41888d17f9ee0af141be89212535ce7b41c43f97595c75"
+      },
+      "declaration_identity": {
+        "git_blob": "c7add0a7618d35d753086ee4e58f57429fa8e023",
+        "bytes": 935,
+        "sha256": "bd1e7a41d1b0a10078d9eaba78978a319a9be21239142de5322d41b8374917b0"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "v",
+        "t",
+        "ha0",
+        "ha8",
+        "hh0",
+        "hh8"
+      ],
+      "provider_object": {
+        "bytes": 1420392,
+        "git_blob": "b06ea6c168a333c469ba437c3f5a2b33e339e1c9",
+        "sha256": "f1a5d5ac430f291b662480d1d4769d9ad1e597ed5cdddc4d616995348643ba91"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarFamily",
+      "source": {
+        "git_blob": "110efb58aaf91bd7639dcf588de0c4bd171b0fe2",
+        "bytes": 14177,
+        "sha256": "ace0f90a7c99c8b9beb9f464c818413fb7bb3b0c5ca33854caae3ced0b2c01c3"
+      },
+      "kind": "def",
+      "name": "sourceWord",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarFamily.sourceWord",
+      "visibility": "public",
+      "source_start_utf16": 1230,
+      "source_end_utf16": 1322,
+      "full_header": "def sourceWord (a h k : Nat) : Word",
+      "binders": "(a h k : Nat)",
+      "return_type": "Word",
+      "full_type": "∀ (a h k : Nat),\n  Word",
+      "full_declaration": "def sourceWord (a h k : Nat) : Word :=\n  ⟨(a + 9) :: (alternating (9 - a) a k ++ [h]), none⟩",
+      "header_identity": {
+        "git_blob": "96fd3a8d33335d59802a38480f259c305857c573",
+        "bytes": 35,
+        "sha256": "13e19f43572c868856e88d48f382c669812ce332e0e6134e8e064d043dffe63e"
+      },
+      "declaration_identity": {
+        "git_blob": "4b594c68c6717ea392d7dd67bc3bbe01d3a8f3ad",
+        "bytes": 96,
+        "sha256": "cfbfa096244371936bd2620a0a6948a4d46afe976b2cc1e1b7d58a72676506cc"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "k"
+      ],
+      "provider_object": {
+        "bytes": 1025136,
+        "git_blob": "72b7a1c609cd69ec7d74804fdc5d9fe6e0e5d835",
+        "sha256": "0f0979d1715cdafe617b11d8d99473a24c347d130e1d32c77d7f4ef6fc8bee37"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.EvenCollarFamily",
+      "source": {
+        "git_blob": "110efb58aaf91bd7639dcf588de0c4bd171b0fe2",
+        "bytes": 14177,
+        "sha256": "ace0f90a7c99c8b9beb9f464c818413fb7bb3b0c5ca33854caae3ced0b2c01c3"
+      },
+      "kind": "theorem",
+      "name": "source_ready_step",
+      "qualified_name": "P196.OriginalArithmeticGuard.EvenCollarFamily.source_ready_step",
+      "visibility": "public",
+      "source_start_utf16": 5364,
+      "source_end_utf16": 5992,
+      "full_header": "theorem source_ready_step (a h k : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hh : h ≤ 8) :\n    Ready (sourceWord a h k) ∧\n      stepWord (sourceWord a h k) =\n        collarWord a (a + h) (2 * h) (2 * k)",
+      "binders": "(a h k : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hh : h ≤ 8)",
+      "return_type": "Ready (sourceWord a h k) ∧\n      stepWord (sourceWord a h k) =\n        collarWord a (a + h) (2 * h) (2 * k)",
+      "full_type": "∀ (a h k : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hh : h ≤ 8),\n  Ready (sourceWord a h k) ∧\n      stepWord (sourceWord a h k) =\n        collarWord a (a + h) (2 * h) (2 * k)",
+      "full_declaration": "theorem source_ready_step (a h k : Nat)\n    (ha0 : 1 ≤ a) (ha9 : a ≤ 9) (hh : h ≤ 8) :\n    Ready (sourceWord a h k) ∧\n      stepWord (sourceWord a h k) =\n        collarWord a (a + h) (2 * h) (2 * k) := by\n  have e := head_edge a ha0 ha9\n  have hp := path_cons_eq e.1 e.2 (first_even_tail a h k ha0 ha9 hh)\n  have ht : Terminal (steady h) none := by\n    simp [Terminal, steady]\n  have hs := pairPath_semantics 1 (by decide)\n    ((a + 9) :: (alternating (9 - a) a k ++ [h]))\n    (a :: (List.replicate (2 * k) 9 ++ [a + h]))\n    (steady h) none hp ht\n  simpa [sourceWord, collarWord, terminalExtra, terminalCenter, steady] using hs",
+      "header_identity": {
+        "git_blob": "1b1124e6bb6622e90da2200175d159391f856426",
+        "bytes": 206,
+        "sha256": "768ddc1b32fae12eaeedc08f61a6164cd59328686140e76e49b140a28c9d646f"
+      },
+      "declaration_identity": {
+        "git_blob": "9d95ec737b686047c4cb38d2aaf15dc68b900c56",
+        "bytes": 636,
+        "sha256": "81c38ca1755cdde696ea26c3f1c5d8df365cb5ab3017288d8171e2a852fde0ee"
+      },
+      "explicit_arguments": [
+        "a",
+        "h",
+        "k",
+        "ha0",
+        "ha9",
+        "hh"
+      ],
+      "provider_object": {
+        "bytes": 1025136,
+        "git_blob": "72b7a1c609cd69ec7d74804fdc5d9fe6e0e5d835",
+        "sha256": "0f0979d1715cdafe617b11d8d99473a24c347d130e1d32c77d7f4ef6fc8bee37"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    },
+    {
+      "module": "P196.OriginalArithmeticGuard.OddNearFullAllParity",
+      "source": {
+        "git_blob": "7b758be62084109346291acf87bf039d22c9ef7b",
+        "bytes": 8385,
+        "sha256": "bf4acae0ab776db0cbc01f56bbdd59d0b513f9be8f827c00ac220277a42b3df3"
+      },
+      "kind": "def",
+      "name": "EvenGrowingCaps",
+      "qualified_name": "P196.OriginalArithmeticGuard.OddNearFullAllParity.EvenGrowingCaps",
+      "visibility": "public",
+      "source_start_utf16": 1004,
+      "source_end_utf16": 1190,
+      "full_header": "def EvenGrowingCaps (a b c : Nat) : Prop",
+      "binders": "(a b c : Nat)",
+      "return_type": "Prop",
+      "full_type": "∀ (a b c : Nat),\n  Prop",
+      "full_declaration": "def EvenGrowingCaps (a b c : Nat) : Prop :=\n  (a = 2 ∧ b = 7 ∧ c = 10) ∨\n  (a = 3 ∧ b = 8 ∧ c = 10) ∨\n  (a = 1 ∧ b = 7 ∧ c = 12) ∨\n  (a = 2 ∧ b = 8 ∧ c = 12) ∨\n  (a = 1 ∧ b = 8 ∧ c = 14)",
+      "header_identity": {
+        "git_blob": "62f7c219998182bac24d2c929965922e1483a377",
+        "bytes": 40,
+        "sha256": "ed4a741dba7641ed7af0390a71518311aabe5a628bbfd781b09d848bce2aa09c"
+      },
+      "declaration_identity": {
+        "git_blob": "3228a5b70dc58890a04fa11cae1dadfae383ec33",
+        "bytes": 214,
+        "sha256": "d22f0d24049570eb998c2b7f3492077c267ebea58bc3aa55d010a02f9fa647ce"
+      },
+      "explicit_arguments": [
+        "a",
+        "b",
+        "c"
+      ],
+      "provider_object": {
+        "bytes": 352832,
+        "git_blob": "8e77e9951655f88d32cda643dab2f9d17b4c02c0",
+        "sha256": "986efc9bd14e4a7d62a4032fe6de1ae07f5fc3109b41112e8360c1322741c941"
+      },
+      "provider_status": "ACTUAL_SOURCE_AND_IMPORTED_TYPES_PASS"
+    }
+  ],
+  "complete_source_closure": {
+    "git_blob": "a5905c4b3b86564ed9669d3f9e635fb9ea609ebd",
+    "bytes": 611604,
+    "sha256": "486e6fbbbfb5f4a496298d954e8395b0251bfd9986fd00d520f9d6787c2f3917"
+  },
+  "current_cache": {
+    "git_blob": "0456b78a1e4c00409f2ff077c24f1afdbdf5239f",
+    "bytes": 115921,
+    "sha256": "fb0771bb8f8879b6503564879f50e4db583c971d4a0c2fe1d8a2fe138b533be0"
+  },
+  "current_adoption": {
+    "git_blob": "6ec82ec665b7c3348b56e93975c90f6cc3858a75",
+    "bytes": 74611,
+    "sha256": "635f3cfcc458f7deb1a60dd5bb1b624bcb11d39384cb5097f73c83f8dca694cb"
+  },
+  "work": {
+    "git_blob": "9f3233f0afe494eacfaec5936a5b60f17b07bbd5",
+    "bytes": 1728,
+    "sha256": "818753cbb594e18f7b62cbcce0b4f6273c1cb1a31abec120b87553bc728e72e0"
+  },
+  "parser": {
+    "git_blob": "b1a44dcebe5a9872a522756e7634c4386479e8d9",
+    "bytes": 1922,
+    "sha256": "7d7107c1847a2744feb3dbebc3ef72d8dc3a23e7c25118671700c51af0a84890"
+  },
+  "checker": {
+    "git_blob": "c67af2c3a37e77109e85580fbcdce64becd79e66",
+    "bytes": 3383,
+    "sha256": "de8c75e42ba49ba7cee5331a6c79f86d82c23152c1b60840aa07a78f043a0924"
+  },
+  "checks": {
+    "git_blob": "10419a373e54f7f12645df45225f58b7d7f88c8c",
+    "bytes": 51800,
+    "sha256": "92dc6e3d609c999cdc83ce2a2bb9bdd0d02f22d4590a58339de31193cf8a679d"
+  },
+  "counts": {
+    "source_bytes": 8535,
+    "own_declarations": 17,
+    "public_types": 16,
+    "audits": 13,
+    "direct_contracts": 30,
+    "whole_sources": 39,
+    "actual_providers": 38,
+    "own_sources": 1,
+    "project_edges": 53,
+    "sdk_edges": 1,
+    "author_comparisons": 440,
+    "findings": 0
+  },
+  "execution": {
+    "source": 0,
+    "provider_replay": 0,
+    "trajectory_scan": 0
+  },
+  "peer": {
+    "owner": "semantic_review",
+    "status": "BOUNDED_READ_PENDING_FULL_PEER"
+  }
+}
