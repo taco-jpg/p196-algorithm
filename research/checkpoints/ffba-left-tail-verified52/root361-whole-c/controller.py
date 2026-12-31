@@ -649,7 +649,7 @@ def preflight():
     checked(Path(__file__).read_bytes(), M["controller_identity"], "Reviewed controller")
     checked(Path(__file__).with_name("entry.js").read_bytes(), M["launcher_identity"], "Reviewed Node launcher")
     checked(Path(__file__).with_name("action.yml").read_bytes(), M["action_identity"], "Reviewed local action")
-    if M["parent_commit"] != "3e30c878cb57db1d6f098bc3206130daa275d5c0":
+    if M["parent_commit"] != "865a12fa2f154ee60e415e1017fc101004e4052d":
         raise RuntimeError("Wrong sole original checkpoint parent")
     head_info = api("/git/commits/" + HEAD)
     if [p["sha"] for p in head_info["parents"]] != [M["parent_commit"]]:
@@ -828,8 +828,8 @@ def setup_uploader():
         raise RuntimeError("Pinned official uploader entry absent")
     node = Path(os.environ["FFBA_NODE_BINARY"])
     version = required_run("uploader-node-version", [node, "--version"], ROOT, env)
-    if not version["stdout"].strip().startswith("v20."):
-        raise RuntimeError("The reviewed uploader requires the Node20 action runtime")
+    if not version["stdout"].strip().startswith("v24."):
+        raise RuntimeError("The reviewed uploader requires the Node24 action runtime")
     write_json("uploader_identity.json", {
         "commit": UPLOADER_COMMIT, "entry": file_identity(UPLOADER),
         "node": file_identity(node), "version": version["stdout"],
@@ -867,6 +867,7 @@ def upload_package(label, paths):
     private.mkdir(exist_ok=True)
     out_path, err_path = private / (label + ".out"), private / (label + ".err")
     output_path = private / (label + ".outputs")
+    output_path.touch(mode=0o600, exist_ok=False)
     name = "ffba-root361-" + RUN + "-" + label
     env = transport_environment()
     env.update({
@@ -1495,6 +1496,7 @@ def main():
                 pass
         SUMMARY["status"] = "INCOMPLETE"
         SUMMARY["exception"] = public_exception(exc)
+        print(json.dumps({"controller_exception": SUMMARY["exception"]}), flush=True)
         try:
             collect_incomplete_target(exc)
         except Exception as collection_error:
@@ -1515,6 +1517,7 @@ def main():
                      ("summary.json", "input_identity.json", "deadline.json", "network_backoff.json")])
             except Exception as preservation_error:
                 SUMMARY["final_preservation_error"] = public_exception(preservation_error)
+                print(json.dumps({"final_preservation_error": SUMMARY["final_preservation_error"]}), flush=True)
                 write_json("final_preservation_error.json", SUMMARY["final_preservation_error"])
                 print("Final preservation is incomplete; consumed source claims forbid recompilation.", flush=True)
 
