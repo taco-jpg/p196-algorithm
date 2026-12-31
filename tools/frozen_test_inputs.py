@@ -16,7 +16,7 @@ import threading
 import time
 
 PLAN_FILE = Path(__file__).with_name("frozen_test_inputs.json")
-PLAN_SHA256 = "2088d246f76561b249477fb8a218015ac24aead2d5d2f17bf75bb84e560dab66"
+PLAN_SHA256 = "528dc3d2484e015a7a43394b0e28d722d15ca69f1e73bdf4e370eaed7b38dc43"
 MAX_PLAN = 1024 * 1024
 MAX_FILE = 64 * 1024 * 1024
 MAX_TOTAL = 512 * 1024 * 1024
@@ -27,8 +27,8 @@ MAX_SECONDS = 600
 _CACHE = {}
 _LOCK = threading.RLock()
 
-# One reviewed byte-preserving archived-file rename. The live retained tree
-# and the historical temporary view must match separate complete tree pins.
+# Each reviewed archived-file rename preserves both complete tree identities.
+# The live retained tree and historical view have separate complete pins.
 TREE_RELOCATIONS = {
     "research/checkpoints/earlier100-u18-f5-607": {
         "current": "research/orbit196/nongrowth-windows/history-100-upper-eighteen-five-edge/source-history/frozen-original",
@@ -45,6 +45,24 @@ TREE_RELOCATIONS = {
                 "sha256": "e46fa1b54be4c53448a9b07cf4305456263f1f8b6ef237f181a7192809ba04ea",
             },
         }],
+    },
+    "research/checkpoints/manager599-earlier000-second-native": {
+        "current": "research/orbit196/nongrowth-windows/earlier-history-profiles/source-history/frozen-original/earlier000-second-native",
+        "git_tree": "be66a3af0c77727e46769233f6c0eb7fdd08c590",
+        "current_git_tree": "7c81039306395e5ddb7e94458fe8f6eb02725b11",
+        "files": 29,
+        "renames": [
+            {
+                "old": "ROOT516_READ_ONLY_RECOVERY.json",
+                "new": "retained-read-only-recovery.json",
+                "mode": "100644",
+                "identity": {
+                    "bytes": 2887,
+                    "sha256": "e791e0b350842daff564263d0680c9dc3fda4aefee4590d591d5fdb7e6e1586e",
+                    "git_blob": "5cf76f173bac0a170c0370fc7c84df07bbf2a386"
+                }
+            }
+        ]
     },
 }
 
