@@ -1,0 +1,541 @@
+{
+  "schema": "compact-donor-second-window32-source-author-v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "module": "CompactDonorSecondWindow32",
+  "source": {
+    "text": "import CompactDonorBranchPatch\nimport Lean.PrivateName\n\n/-! The actual second-column window at original phases32 through40.\nThe source profile and all successor coefficients belong to the same Link.\nTarget high carries stay explicit; a following Link can supply their bounds.\nNo donor lookup, target selection, or temporal-periodicity premise occurs. -/\nnamespace Rec0Rotation.CompactDonorSecondWindow32\nopen W20Spatial W20ScalarT240\nopen Rec0Rotation.CompactDonorBranchPatch\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 2000000\n\nmacro \"window32StepPhase\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactRootPredecessor\n    `Rec0Rotation.CompactRootPredecessor.step_phase))\nmacro \"window32PhaseAt\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorBranchPatch\n    `Rec0Rotation.CompactDonorBranchPatch.phase_at))\nmacro \"window32EpochAt\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorBranchPatch\n    `Rec0Rotation.CompactDonorBranchPatch.epoch_at))\nmacro \"window32PhaseFour\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorBranchPatch\n    `Rec0Rotation.CompactDonorBranchPatch.phase_four))\nmacro \"window32TickAt\" : term =>\n  pure (Lean.mkIdent (Lean.mkPrivateNameCore `CompactDonorBranchPatch\n    `Rec0Rotation.CompactDonorBranchPatch.tick_at_phase))\n\n/-- These are full source ports, including the three still-free high bits. -/\nstructure SourceWindow (a b c : Nat) (p : Nat → Port) : Prop where\n  port32 : p 32 = ⟨1,0,2⟩\n  port33 : p 33 = ⟨1,0,0⟩\n  port34 : p 34 = ⟨0,a,1+a⟩\n  port35 : p 35 = ⟨0,0,0⟩\n  port36 : p 36 = ⟨1,b,9-b⟩\n  port37 : p 37 = ⟨1,1,0⟩\n  port38 : p 38 = ⟨0,c,6+c⟩\n  port39 : p 39 = ⟨1,1,0⟩\n  port40 : p 40 = ⟨0,0,0⟩\n\n/-- Necessary data for the same actual coefficient and target functions.\nThe four odd ports are determined. Every displayed even high carry remains\nthe actual field of q, including the exit at phase40. -/\nstructure WindowData (a b c : Nat) (y : Nat → Nat) (q : Nat → Port) : Prop where\n  coefficient32 : y 32 = 1\n  coefficient33 : y 33 = 1+4*a+2*b\n  coefficient34 : y 34 = 3+9*a+4*b\n  coefficient35 : y 35 = 4+4*b\n  coefficient36 : y 36 = 8+9*b\n  coefficient37 : y 37 = 11+4*c\n  coefficient38 : y 38 = 3+9*c\n  coefficient39 : y 39 = 9\n  coefficient40 : y 40 = 0\n  odd33 : q 33 = ⟨0,a,0⟩\n  odd35 : q 35 = ⟨0,b,0⟩\n  odd37 : q 37 = ⟨1,c,0⟩\n  odd39 : q 39 = ⟨1,1,0⟩\n  low32 : (q 32).lo = 0\n  delay32 : (q 32).delay+(q 32).hi = 4*a+2*b\n  low34 : (q 34).lo = a\n  delay34 : (q 34).delay+(q 34).lo = 3+4*b+(q 34).hi\n  low36 : (q 36).lo = b\n  delay36 : (q 36).delay+(q 36).hi = 3+b+4*c\n  low38 : (q 38).lo = c\n  delay38 : (q 38).delay+(q 38).lo = 3+(q 38).hi\n  low40 : (q 40).lo = 0\n  exit40 : (q 40).delay+(q 40).hi = y 41\n  next_bound : y 41 ≤ 10\n\nprivate theorem moving_zero (x y : Nat) (q : Port)\n    (hhi : q.hi ≤ 1) (hd : q.delay ≤ 9)\n    (h : Step 0 ⟨0,0,0⟩ x y q) :\n    x=0 ∧ q.lo=0 ∧ q.delay+q.hi=y ∧ y≤10 := by\n  rcases q with ⟨lo,hi,d⟩\n  change hi≤1 at hhi\n  change d≤9 at hd\n  have hh : hi=0 ∨ hi=1 := by omega\n  rcases hh with rfl | rfl <;>\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at h ⊢ <;> omega\n\nprivate theorem odd_ones_zero (x : Nat) (q : Port)\n    (hhi : q.hi ≤ 1) (h : Step 3 ⟨1,1,0⟩ x 0 q) :\n    x=9 ∧ q=⟨1,1,0⟩ := by\n  rcases q with ⟨lo,hi,d⟩\n  change hi≤1 at hhi\n  have hh : hi=0 ∨ hi=1 := by omega\n  rcases hh with rfl | rfl <;>\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,Port.mk.injEq] at h ⊢ <;> omega\n\nprivate theorem grow_six (c x : Nat) (hc : c≤1) (q : Port)\n    (hhi : q.hi ≤ 1) (h : Step 2 ⟨0,c,6+c⟩ x 9 q) :\n    x=3+9*c ∧ q.lo=c ∧ q.delay+q.lo=3+q.hi := by\n  rcases q with ⟨lo,hi,d⟩\n  change hi≤1 at hhi\n  have hh : hi=0 ∨ hi=1 := by omega\n  have hc' : c=0 ∨ c=1 := by omega\n  rcases hc' with rfl | rfl <;> rcases hh with rfl | rfl <;>\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at h ⊢ <;> omega\n\nprivate theorem odd_ones_three (c x : Nat) (hc : c≤1) (q : Port)\n    (hhi : q.hi ≤ 1) (h : Step 1 ⟨1,1,0⟩ x (3+9*c) q) :\n    x=11+4*c ∧ q=⟨1,c,0⟩ := by\n  rcases q with ⟨lo,hi,d⟩\n  change hi≤1 at hhi\n  have hh : hi=0 ∨ hi=1 := by omega\n  have hc' : c=0 ∨ c=1 := by omega\n  rcases hc' with rfl | rfl <;> rcases hh with rfl | rfl <;>\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,Port.mk.injEq] at h ⊢ <;> omega\n\nprivate theorem moving_eight (b c x : Nat) (hb : b≤1) (q : Port)\n    (hhi : q.hi ≤ 1) (h : Step 0 ⟨1,b,9-b⟩ x (11+4*c) q) :\n    x=8+9*b ∧ q.lo=b ∧ q.delay+q.hi=3+b+4*c := by\n  rcases q with ⟨lo,hi,d⟩\n  change hi≤1 at hhi\n  have hh : hi=0 ∨ hi=1 := by omega\n  have hb' : b=0 ∨ b=1 := by omega\n  rcases hb' with rfl | rfl <;> rcases hh with rfl | rfl <;>\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at h ⊢ <;> omega\n\nprivate theorem odd_zero_eight (b x : Nat) (hb : b≤1) (q : Port)\n    (hhi : q.hi ≤ 1) (h : Step 3 ⟨0,0,0⟩ x (8+9*b) q) :\n    x=4+4*b ∧ q=⟨0,b,0⟩ := by\n  rcases q with ⟨lo,hi,d⟩\n  change hi≤1 at hhi\n  have hh : hi=0 ∨ hi=1 := by omega\n  have hb' : b=0 ∨ b=1 := by omega\n  rcases hb' with rfl | rfl <;> rcases hh with rfl | rfl <;>\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,Port.mk.injEq] at h ⊢ <;> omega\n\nprivate theorem grow_one (a b x : Nat) (ha : a≤1) (hb : b≤1) (q : Port)\n    (hhi : q.hi ≤ 1) (h : Step 2 ⟨0,a,1+a⟩ x (4+4*b) q) :\n    x=3+9*a+4*b ∧ q.lo=a ∧ q.delay+q.lo=3+4*b+q.hi := by\n  rcases q with ⟨lo,hi,d⟩\n  change hi≤1 at hhi\n  have hh : hi=0 ∨ hi=1 := by omega\n  have ha' : a=0 ∨ a=1 := by omega\n  have hb' : b=0 ∨ b=1 := by omega\n  rcases ha' with rfl | rfl <;> rcases hb' with rfl | rfl <;> rcases hh with rfl | rfl <;>\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at h ⊢ <;> omega\n\nprivate theorem odd_one_three (a b x : Nat) (ha : a≤1) (hb : b≤1) (q : Port)\n    (hhi : q.hi ≤ 1) (h : Step 1 ⟨1,0,0⟩ x (3+9*a+4*b) q) :\n    x=1+4*a+2*b ∧ q=⟨0,a,0⟩ := by\n  rcases q with ⟨lo,hi,d⟩\n  change hi≤1 at hhi\n  have hh : hi=0 ∨ hi=1 := by omega\n  have ha' : a=0 ∨ a=1 := by omega\n  have hb' : b=0 ∨ b=1 := by omega\n  rcases ha' with rfl | rfl <;> rcases hb' with rfl | rfl <;> rcases hh with rfl | rfl <;>\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,Port.mk.injEq] at h ⊢ <;> omega\n\nprivate theorem moving_one (a b x : Nat) (q : Port)\n    (hhi : q.hi ≤ 1) (h : Step 0 ⟨1,0,2⟩ x (1+4*a+2*b) q) :\n    x=1 ∧ q.lo=0 ∧ q.delay+q.hi=4*a+2*b := by\n  rcases q with ⟨lo,hi,d⟩\n  change hi≤1 at hhi\n  have hh : hi=0 ∨ hi=1 := by omega\n  rcases hh with rfl | rfl <;>\n    simp [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance] at h ⊢ <;> omega\n\n/-- The local arithmetic requires only the displayed target high bounds\nand the actual phase40 target delay bound. -/\ntheorem local_window (a b c : Fin 2) (y : Nat → Nat) (q : Nat → Port)\n    (h32 : Step 0 ⟨1,0,2⟩ (y 32) (y 33) (q 32))\n    (h33 : Step 1 ⟨1,0,0⟩ (y 33) (y 34) (q 33))\n    (h34 : Step 2 ⟨0,a.val,1+a.val⟩ (y 34) (y 35) (q 34))\n    (h35 : Step 3 ⟨0,0,0⟩ (y 35) (y 36) (q 35))\n    (h36 : Step 0 ⟨1,b.val,9-b.val⟩ (y 36) (y 37) (q 36))\n    (h37 : Step 1 ⟨1,1,0⟩ (y 37) (y 38) (q 37))\n    (h38 : Step 2 ⟨0,c.val,6+c.val⟩ (y 38) (y 39) (q 38))\n    (h39 : Step 3 ⟨1,1,0⟩ (y 39) (y 40) (q 39))\n    (h40 : Step 0 ⟨0,0,0⟩ (y 40) (y 41) (q 40))\n    (hhi : ∀ n, 32≤n → n≤40 → (q n).hi≤1)\n    (hdelay : (q 40).delay≤9) :\n    WindowData a.val b.val c.val y q := by\n  have ha : a.val≤1 := by have := a.isLt; omega\n  have hb : b.val≤1 := by have := b.isLt; omega\n  have hc : c.val≤1 := by have := c.isLt; omega\n  obtain ⟨hy40,hl40,he40,hy41⟩ :=\n    moving_zero (y 40) (y 41) (q 40) (hhi 40 (by omega) (by omega)) hdelay h40\n  rw [hy40] at h39\n  obtain ⟨hy39,hq39⟩ :=\n    odd_ones_zero (y 39) (q 39) (hhi 39 (by omega) (by omega)) h39\n  rw [hy39] at h38\n  obtain ⟨hy38,hl38,hd38⟩ :=\n    grow_six c.val (y 38) hc (q 38) (hhi 38 (by omega) (by omega)) h38\n  rw [hy38] at h37\n  obtain ⟨hy37,hq37⟩ :=\n    odd_ones_three c.val (y 37) hc (q 37) (hhi 37 (by omega) (by omega)) h37\n  rw [hy37] at h36\n  obtain ⟨hy36,hl36,hd36⟩ :=\n    moving_eight b.val c.val (y 36) hb (q 36) (hhi 36 (by omega) (by omega)) h36\n  rw [hy36] at h35\n  obtain ⟨hy35,hq35⟩ :=\n    odd_zero_eight b.val (y 35) hb (q 35) (hhi 35 (by omega) (by omega)) h35\n  rw [hy35] at h34\n  obtain ⟨hy34,hl34,hd34⟩ :=\n    grow_one a.val b.val (y 34) ha hb (q 34) (hhi 34 (by omega) (by omega)) h34\n  rw [hy34] at h33\n  obtain ⟨hy33,hq33⟩ :=\n    odd_one_three a.val b.val (y 33) ha hb (q 33) (hhi 33 (by omega) (by omega)) h33\n  rw [hy33] at h32\n  obtain ⟨hy32,hl32,hd32⟩ :=\n    moving_one a.val b.val (y 32) (q 32) (hhi 32 (by omega) (by omega)) h32\n  exact ⟨hy32,hy33,hy34,hy35,hy36,hy37,hy38,hy39,hy40,\n    hq33,hq35,hq37,hq39,hl32,hd32,hl34,hd34,hl36,hd36,\n    hl38,hd38,hl40,he40,hy41⟩\n\ndef readColumn (j : Epoch) (y : Column) (n : Nat) : Nat :=\n  y (at80 j ⟨n%80,by omega⟩)\n\ndef readProfile (j : Epoch) (p : Profile) (n : Nat) : Port :=\n  p (at80 j ⟨n%80,by omega⟩)\n\nprivate theorem readColumn_at (j : Epoch) (y : Column) (r : Fin 80) :\n    readColumn j y r.val=y (at80 j r) := by\n  have he : (⟨r.val%80,by omega⟩ : Fin 80)=r :=\n    Fin.ext (Nat.mod_eq_of_lt r.isLt)\n  exact congrArg (fun k : Fin 80 => y (at80 j k)) he\n\nprivate theorem readProfile_at (j : Epoch) (p : Profile) (r : Fin 80) :\n    readProfile j p r.val=p (at80 j r) := by\n  have he : (⟨r.val%80,by omega⟩ : Fin 80)=r :=\n    Fin.ext (Nat.mod_eq_of_lt r.isLt)\n  exact congrArg (fun k : Fin 80 => p (at80 j k)) he\n\nprivate theorem link_at (p q : Profile) (y : Column) (h : Link p y q)\n    (j : Epoch) (r s : Fin 80) (hrs : r.val+1=s.val) :\n    Step (r.val%4) (readProfile j p r.val) (readColumn j y r.val)\n      (readColumn j y s.val) (readProfile j q r.val) := by\n  have ht : tick (at80 j r)=at80 j s := by\n    have hz := window32TickAt (at80 j r) s\n      (by simpa only [window32PhaseAt] using hrs)\n    simpa only [window32EpochAt] using hz\n  have hm : (at80 j r).val%4=r.val%4 := by\n    exact (window32PhaseFour (at80 j r)).trans\n      (congrArg (fun n : Nat => n%4) (window32PhaseAt j r))\n  have hz := (window32StepPhase (at80 j r).val _ _ _ _).mp (h (at80 j r))\n  simpa only [readColumn_at,readProfile_at,ht,hm] using hz\n\n/-- Every displayed row is sampled from the same original Time240 Link.\nThere is no equality assumption between the three eighty-step epochs. -/\ntheorem link_window (p q : Profile) (y : Column)\n    (h : Link p y q) (hq : ∀ i, Valid i.val (q i))\n    (j : Epoch) (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    WindowData a.val b.val c.val (readColumn j y) (readProfile j q) := by\n  have hphase32 : ((⟨32,by omega⟩ : Fin 80).val%4)=0 := by decide +kernel\n  have hphase33 : ((⟨33,by omega⟩ : Fin 80).val%4)=1 := by decide +kernel\n  have hphase34 : ((⟨34,by omega⟩ : Fin 80).val%4)=2 := by decide +kernel\n  have hphase35 : ((⟨35,by omega⟩ : Fin 80).val%4)=3 := by decide +kernel\n  have hphase36 : ((⟨36,by omega⟩ : Fin 80).val%4)=0 := by decide +kernel\n  have hphase37 : ((⟨37,by omega⟩ : Fin 80).val%4)=1 := by decide +kernel\n  have hphase38 : ((⟨38,by omega⟩ : Fin 80).val%4)=2 := by decide +kernel\n  have hphase39 : ((⟨39,by omega⟩ : Fin 80).val%4)=3 := by decide +kernel\n  have hphase40 : ((⟨40,by omega⟩ : Fin 80).val%4)=0 := by decide +kernel\n  have h32 : Step 0 (readProfile j p 32) (readColumn j y 32)\n      (readColumn j y 33) (readProfile j q 32) := by\n    simpa only [hphase32] using\n      (link_at p q y h j ⟨32,by omega⟩ ⟨33,by omega⟩ (by rfl))\n  have h33 : Step 1 (readProfile j p 33) (readColumn j y 33)\n      (readColumn j y 34) (readProfile j q 33) := by\n    simpa only [hphase33] using\n      (link_at p q y h j ⟨33,by omega⟩ ⟨34,by omega⟩ (by rfl))\n  have h34 : Step 2 (readProfile j p 34) (readColumn j y 34)\n      (readColumn j y 35) (readProfile j q 34) := by\n    simpa only [hphase34] using\n      (link_at p q y h j ⟨34,by omega⟩ ⟨35,by omega⟩ (by rfl))\n  have h35 : Step 3 (readProfile j p 35) (readColumn j y 35)\n      (readColumn j y 36) (readProfile j q 35) := by\n    simpa only [hphase35] using\n      (link_at p q y h j ⟨35,by omega⟩ ⟨36,by omega⟩ (by rfl))\n  have h36 : Step 0 (readProfile j p 36) (readColumn j y 36)\n      (readColumn j y 37) (readProfile j q 36) := by\n    simpa only [hphase36] using\n      (link_at p q y h j ⟨36,by omega⟩ ⟨37,by omega⟩ (by rfl))\n  have h37 : Step 1 (readProfile j p 37) (readColumn j y 37)\n      (readColumn j y 38) (readProfile j q 37) := by\n    simpa only [hphase37] using\n      (link_at p q y h j ⟨37,by omega⟩ ⟨38,by omega⟩ (by rfl))\n  have h38 : Step 2 (readProfile j p 38) (readColumn j y 38)\n      (readColumn j y 39) (readProfile j q 38) := by\n    simpa only [hphase38] using\n      (link_at p q y h j ⟨38,by omega⟩ ⟨39,by omega⟩ (by rfl))\n  have h39 : Step 3 (readProfile j p 39) (readColumn j y 39)\n      (readColumn j y 40) (readProfile j q 39) := by\n    simpa only [hphase39] using\n      (link_at p q y h j ⟨39,by omega⟩ ⟨40,by omega⟩ (by rfl))\n  have h40 : Step 0 (readProfile j p 40) (readColumn j y 40)\n      (readColumn j y 41) (readProfile j q 40) := by\n    simpa only [hphase40] using\n      (link_at p q y h j ⟨40,by omega⟩ ⟨41,by omega⟩ (by rfl))\n  rw [hp.port32] at h32\n  rw [hp.port33] at h33\n  rw [hp.port34] at h34\n  rw [hp.port35] at h35\n  rw [hp.port36] at h36\n  rw [hp.port37] at h37\n  rw [hp.port38] at h38\n  rw [hp.port39] at h39\n  rw [hp.port40] at h40\n  apply local_window a b c (readColumn j y) (readProfile j q)\n    h32 h33 h34 h35 h36 h37 h38 h39 h40\n  · intro n _ _\n    exact (hq (at80 j ⟨n%80,by omega⟩)).2.1\n  · exact (hq (at80 j ⟨40%80,by omega⟩)).2.2.1\n\n/-- A following actual Link supplies target validity; its final target is\narbitrary and has no additional validity premise. -/\ntheorem next_link_window (p q r : Profile) (y z : Column)\n    (h : Link p y q) (hnext : Link q z r)\n    (j : Epoch) (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    WindowData a.val b.val c.val (readColumn j y) (readProfile j q) := by\n  exact link_window p q y h (fun i => (hnext i).1) j a b c hp\n\nend Rec0Rotation.CompactDonorSecondWindow32\n",
+    "pin": {
+      "git_blob": "e2434495c131cf92ccb2c915aaa08f7a82d9c82c",
+      "bytes": 14580,
+      "sha256": "1c6448c8a367e21e5227a7b864b67d1cf36965199d4e6734a4a7c9be2c86c84e"
+    }
+  },
+  "audit": {
+    "text": "import CompactDonorSecondWindow32\nopen W20Spatial\nopen Rec0Rotation.CompactDonorBranchPatch\nopen Rec0Rotation.CompactDonorSecondWindow32\nset_option autoImplicit false\n\nexample (a b c : Fin 2) (y : Nat → Nat) (q : Nat → Port)\n    (h32 : Step 0 ⟨1,0,2⟩ (y 32) (y 33) (q 32))\n    (h33 : Step 1 ⟨1,0,0⟩ (y 33) (y 34) (q 33))\n    (h34 : Step 2 ⟨0,a.val,1+a.val⟩ (y 34) (y 35) (q 34))\n    (h35 : Step 3 ⟨0,0,0⟩ (y 35) (y 36) (q 35))\n    (h36 : Step 0 ⟨1,b.val,9-b.val⟩ (y 36) (y 37) (q 36))\n    (h37 : Step 1 ⟨1,1,0⟩ (y 37) (y 38) (q 37))\n    (h38 : Step 2 ⟨0,c.val,6+c.val⟩ (y 38) (y 39) (q 38))\n    (h39 : Step 3 ⟨1,1,0⟩ (y 39) (y 40) (q 39))\n    (h40 : Step 0 ⟨0,0,0⟩ (y 40) (y 41) (q 40))\n    (hhi : ∀ n, 32≤n → n≤40 → (q n).hi≤1)\n    (hdelay : (q 40).delay≤9) :\n    WindowData a.val b.val c.val y q :=\n  Rec0Rotation.CompactDonorSecondWindow32.local_window a b c y q h32 h33 h34 h35 h36 h37 h38 h39 h40 hhi hdelay\n\n#check @Rec0Rotation.CompactDonorSecondWindow32.local_window\n#print axioms Rec0Rotation.CompactDonorSecondWindow32.local_window\n\nexample (p q : Profile) (y : Column)\n    (h : Link p y q) (hq : ∀ i, Valid i.val (q i))\n    (j : Epoch) (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    WindowData a.val b.val c.val (readColumn j y) (readProfile j q) :=\n  Rec0Rotation.CompactDonorSecondWindow32.link_window p q y h hq j a b c hp\n\n#check @Rec0Rotation.CompactDonorSecondWindow32.link_window\n#print axioms Rec0Rotation.CompactDonorSecondWindow32.link_window\n\nexample (p q r : Profile) (y z : Column)\n    (h : Link p y q) (hnext : Link q z r)\n    (j : Epoch) (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    WindowData a.val b.val c.val (readColumn j y) (readProfile j q) :=\n  Rec0Rotation.CompactDonorSecondWindow32.next_link_window p q r y z h hnext j a b c hp\n\n#check @Rec0Rotation.CompactDonorSecondWindow32.next_link_window\n#print axioms Rec0Rotation.CompactDonorSecondWindow32.next_link_window\n\n",
+    "pin": {
+      "git_blob": "2a8bddd3c3751237806b0e090c0ab0c7d611653a",
+      "bytes": 2030,
+      "sha256": "a02f6c2301b67369cc1ff63a236e27b2cd7c21a4aaa1fd4f5d0fbcc17979e84d"
+    }
+  },
+  "full_public_types": [
+    {
+      "name": "local_window",
+      "type": "theorem local_window (a b c : Fin 2) (y : Nat → Nat) (q : Nat → Port)\n    (h32 : Step 0 ⟨1,0,2⟩ (y 32) (y 33) (q 32))\n    (h33 : Step 1 ⟨1,0,0⟩ (y 33) (y 34) (q 33))\n    (h34 : Step 2 ⟨0,a.val,1+a.val⟩ (y 34) (y 35) (q 34))\n    (h35 : Step 3 ⟨0,0,0⟩ (y 35) (y 36) (q 35))\n    (h36 : Step 0 ⟨1,b.val,9-b.val⟩ (y 36) (y 37) (q 36))\n    (h37 : Step 1 ⟨1,1,0⟩ (y 37) (y 38) (q 37))\n    (h38 : Step 2 ⟨0,c.val,6+c.val⟩ (y 38) (y 39) (q 38))\n    (h39 : Step 3 ⟨1,1,0⟩ (y 39) (y 40) (q 39))\n    (h40 : Step 0 ⟨0,0,0⟩ (y 40) (y 41) (q 40))\n    (hhi : ∀ n, 32≤n → n≤40 → (q n).hi≤1)\n    (hdelay : (q 40).delay≤9) :\n    WindowData a.val b.val c.val y q"
+    },
+    {
+      "name": "link_window",
+      "type": "theorem link_window (p q : Profile) (y : Column)\n    (h : Link p y q) (hq : ∀ i, Valid i.val (q i))\n    (j : Epoch) (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    WindowData a.val b.val c.val (readColumn j y) (readProfile j q)"
+    },
+    {
+      "name": "next_link_window",
+      "type": "theorem next_link_window (p q r : Profile) (y z : Column)\n    (h : Link p y q) (hnext : Link q z r)\n    (j : Epoch) (a b c : Fin 2)\n    (hp : SourceWindow a.val b.val c.val (readProfile j p)) :\n    WindowData a.val b.val c.val (readColumn j y) (readProfile j q)"
+    }
+  ],
+  "all_declaration_headers": [
+    "macro \"window32StepPhase\" : term =>",
+    "macro \"window32PhaseAt\" : term =>",
+    "macro \"window32EpochAt\" : term =>",
+    "macro \"window32PhaseFour\" : term =>",
+    "macro \"window32TickAt\" : term =>",
+    "structure SourceWindow (a b c : Nat) (p : Nat → Port) : Prop where",
+    "structure WindowData (a b c : Nat) (y : Nat → Nat) (q : Nat → Port) : Prop where",
+    "private theorem moving_zero (x y : Nat) (q : Port)",
+    "private theorem odd_ones_zero (x : Nat) (q : Port)",
+    "private theorem grow_six (c x : Nat) (hc : c≤1) (q : Port)",
+    "private theorem odd_ones_three (c x : Nat) (hc : c≤1) (q : Port)",
+    "private theorem moving_eight (b c x : Nat) (hb : b≤1) (q : Port)",
+    "private theorem odd_zero_eight (b x : Nat) (hb : b≤1) (q : Port)",
+    "private theorem grow_one (a b x : Nat) (ha : a≤1) (hb : b≤1) (q : Port)",
+    "private theorem odd_one_three (a b x : Nat) (ha : a≤1) (hb : b≤1) (q : Port)",
+    "private theorem moving_one (a b x : Nat) (q : Port)",
+    "theorem local_window (a b c : Fin 2) (y : Nat → Nat) (q : Nat → Port)",
+    "def readColumn (j : Epoch) (y : Column) (n : Nat) : Nat :=",
+    "def readProfile (j : Epoch) (p : Profile) (n : Nat) : Port :=",
+    "private theorem readColumn_at (j : Epoch) (y : Column) (r : Fin 80) :",
+    "private theorem readProfile_at (j : Epoch) (p : Profile) (r : Fin 80) :",
+    "private theorem link_at (p q : Profile) (y : Column) (h : Link p y q)",
+    "theorem link_window (p q : Profile) (y : Column)",
+    "theorem next_link_window (p q r : Profile) (y z : Column)"
+  ],
+  "private_bindings": [
+    {
+      "alias": "window32StepPhase",
+      "module": "CompactRootPredecessor",
+      "original_name": "Rec0Rotation.CompactRootPredecessor.step_phase"
+    },
+    {
+      "alias": "window32PhaseAt",
+      "module": "CompactDonorBranchPatch",
+      "original_name": "Rec0Rotation.CompactDonorBranchPatch.phase_at"
+    },
+    {
+      "alias": "window32EpochAt",
+      "module": "CompactDonorBranchPatch",
+      "original_name": "Rec0Rotation.CompactDonorBranchPatch.epoch_at"
+    },
+    {
+      "alias": "window32PhaseFour",
+      "module": "CompactDonorBranchPatch",
+      "original_name": "Rec0Rotation.CompactDonorBranchPatch.phase_four"
+    },
+    {
+      "alias": "window32TickAt",
+      "module": "CompactDonorBranchPatch",
+      "original_name": "Rec0Rotation.CompactDonorBranchPatch.tick_at_phase"
+    }
+  ],
+  "accepted_provider_records": [
+    {
+      "module": "P196.W20ScalarT240.Spec",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "object": {
+        "git_blob": "6cb0b4eaafd5d9fe644bf0255390cc81faf74aff",
+        "bytes": 380552,
+        "sha256": "64f20955c1ec0fb4d9a3493d6c5b5dc10d1f9dcf00696eb8169321c7e906c640"
+      },
+      "origin": "base89"
+    },
+    {
+      "module": "W20Spatial.Edge",
+      "source": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "object": {
+        "git_blob": "f6dae085562e29ade064c53c979006daef883feb",
+        "bytes": 446680,
+        "sha256": "cd4aeb60e000eb8f1ff8f88d1c37147266c924ed6990b0ebcce3376fa9e20a8a"
+      },
+      "origin": "base89"
+    },
+    {
+      "module": "W20Spatial.Port",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "object": {
+        "git_blob": "e7d9f148d840069bf835ba9d305c42b92ce5a244",
+        "bytes": 319648,
+        "sha256": "699d0650f30568f67df2f88d53d2962cb3b47627eb8f35790ecd123b6765fbd1"
+      },
+      "origin": "base89"
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "object": {
+        "git_blob": "80305491230f4f1f2ae0f32c7736fd6dac7954e9",
+        "bytes": 177672,
+        "sha256": "3355edc701d804fbd0424848b1bf43217169b59d1928322a2a479f7ad9f81eac"
+      },
+      "origin": "base89"
+    },
+    {
+      "module": "CompactRootPredecessor",
+      "source": {
+        "bytes": 18739,
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "object": {
+        "bytes": 3006296,
+        "git_blob": "0896eb8d99b0671191bb0e857a7efbcb778b8d0d",
+        "sha256": "0b45f8700c6c5ec7446334d24917118e090152a5fdb3baeb029974efb8d0bede"
+      },
+      "origin": "local_accepted_archive",
+      "receipt_file": "Receipt_CompactRootPredecessor.json"
+    },
+    {
+      "module": "CompactDonorBranchPatch",
+      "source": {
+        "bytes": 15776,
+        "git_blob": "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+        "sha256": "dc31ae796e1a385d0815c8a8a7b219ca1ace9810c8d8a3b25ee0aac6413af1dc"
+      },
+      "object": {
+        "bytes": 1559112,
+        "git_blob": "68abc6844958be5b91a173ced6fe788f87c23854",
+        "sha256": "6233b7c5660cff6759589d251472d6d5db91088c80956d41659bffc9070b6d77"
+      },
+      "origin": "local_accepted_archive",
+      "receipt_file": "Receipt_CompactDonorBranchPatch.json"
+    }
+  ],
+  "supplier_regions": [
+    {
+      "module": "P196.W20ScalarT240.Spec",
+      "name": "clock",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "start_line": 23,
+      "end_line": 23,
+      "text": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0",
+      "region_pin": {
+        "git_blob": "656b1a4a5632c71582c7f6efb14f1e7e0639eabd",
+        "bytes": 55,
+        "sha256": "0e9245ce159fb81edbe9d11c757dcefac52c2e2781a5ff2d04fd972e90b28bed"
+      }
+    },
+    {
+      "module": "P196.W20ScalarT240.Spec",
+      "name": "advance",
+      "source": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "start_line": 24,
+      "end_line": 24,
+      "text": "def advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0",
+      "region_pin": {
+        "git_blob": "a7865150d577376755830542fb8356b989588d09",
+        "bytes": 57,
+        "sha256": "6b8aea8d18ab177053c84208354394dc5de6657ccef807e0aa86966bfb7b39aa"
+      }
+    },
+    {
+      "module": "W20Spatial.Port",
+      "name": "Port",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "start_line": 16,
+      "end_line": 20,
+      "text": "structure Port where\n  lo : Nat\n  hi : Nat\n  delay : Nat\n  deriving DecidableEq\n",
+      "region_pin": {
+        "git_blob": "ebe164fd7bbb11727e59abbcc99e9fdb91f3bd6f",
+        "bytes": 80,
+        "sha256": "15afed2a5e914497a98ba900a1192fc724dc0ae26ae61e6bacfab81afe5c0ee6"
+      }
+    },
+    {
+      "module": "W20Spatial.Port",
+      "name": "Legal",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "start_line": 22,
+      "end_line": 22,
+      "text": "def Legal (t b : Nat) : Prop := b ≤ 9 ∧ (clock t = 0 → b = 0)\n",
+      "region_pin": {
+        "git_blob": "67c0055d6f2bf5441afd924b25939a22458b1274",
+        "bytes": 68,
+        "sha256": "e73cf220fb02243b5ea55108f7bcb10d72092b9df4086213325b8cbf97fe7944"
+      }
+    },
+    {
+      "module": "W20Spatial.Port",
+      "name": "Valid",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "start_line": 24,
+      "end_line": 24,
+      "text": "def Valid (t : Nat) (p : Port) : Prop := p.lo ≤ 1 ∧ p.hi ≤ 1 ∧ Legal t p.delay\n",
+      "region_pin": {
+        "git_blob": "f10061f09afe1355f368143b1f716a1854af0049",
+        "bytes": 87,
+        "sha256": "1d4f21388ebd2d3cbc497b2d2189fc7e3a9802e3197cc20c6a26d57d82757b4c"
+      }
+    },
+    {
+      "module": "W20Spatial.Port",
+      "name": "Bind",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "start_line": 26,
+      "end_line": 27,
+      "text": "def Bind (t h d b : Nat) : Prop :=\n  if advance t = 1 then h + b = d else if clock t = 0 then b = 0 else b = h\n",
+      "region_pin": {
+        "git_blob": "a8f278549f47c0b1bfe3ad90a07c07bc9237cc5c",
+        "bytes": 111,
+        "sha256": "84881540607f3244b71f26e25e5b66f2c3d31f3b8a77e4dc2d33cc6d6655312a"
+      }
+    },
+    {
+      "module": "W20Spatial.Port",
+      "name": "Emit",
+      "source": {
+        "git_blob": "8f3609eb62cc4fafe97bfe652914bc92d337d4fd",
+        "bytes": 3565,
+        "sha256": "33c236ea7c75c95deb8aed399ca1999705a7c11aa21a404d74d8f650652ff976"
+      },
+      "start_line": 78,
+      "end_line": 80,
+      "text": "def Emit (t b u v y : Nat) : Prop :=\n  u + (if clock t = 0 then v else if advance t = 1 then 0 else b) =\n    if advance t = 1 then b else y\n",
+      "region_pin": {
+        "git_blob": "fa098d3b9950fbda5adf6702fbf34c6641967cfb",
+        "bytes": 140,
+        "sha256": "b7658841087bcb22e44d646a8ffe76dd43a21907fb2c87542af35580ad863539"
+      }
+    },
+    {
+      "module": "W20Spatial.Edge",
+      "name": "Step",
+      "source": {
+        "git_blob": "d2c888cec5a9411b836893703f92c9a27cf2b0f2",
+        "bytes": 4820,
+        "sha256": "ece11bd7ad2b56e7d148554a22bb16d006280de7c55a4e7231d06c7b759964f4"
+      },
+      "start_line": 22,
+      "end_line": 25,
+      "text": "def Step (t : Nat) (p : Port) (x y : Nat) (q : Port) : Prop :=\n  Valid t p ∧ x ≤ 18 ∧ y ≤ 18 ∧ (x+p.lo)/10 = q.lo ∧\n  (x+q.hi)/10 = p.hi ∧ Emit t p.delay ((x+p.lo)%10) ((x+q.hi)%10) y ∧\n  Bind t ((x+q.hi)%10) y q.delay\n",
+      "region_pin": {
+        "git_blob": "a8d59e1ebfa5e1e258edb22a65c13fcf90738b0d",
+        "bytes": 235,
+        "sha256": "e8806b57c36e866e287855705d3cf0e05e8c48447be4fed48d06583e9ad9cb93"
+      }
+    },
+    {
+      "module": "W20Spatial.Trace",
+      "name": "Time/Column/Profile/tick/Link",
+      "source": {
+        "git_blob": "7efd1b4dfa2449e3776d113c4eaaded91d9cea0b",
+        "bytes": 5107,
+        "sha256": "be37fa0a6385f5176c5f5b84fcac04683cc8864fe3232bd45319031ce0f0b516"
+      },
+      "start_line": 14,
+      "end_line": 20,
+      "text": "abbrev Time := Fin 240\nabbrev Column := Time → Nat\nabbrev Profile := Time → Port\ndef tick (i : Time) : Time := ⟨(i.val + 1) % 240, Nat.mod_lt _ (by decide)⟩\n\ndef Link (p : Profile) (x : Column) (q : Profile) : Prop :=\n  ∀ i, Step i.val (p i) (x i) (x (tick i)) (q i)\n",
+      "region_pin": {
+        "git_blob": "c9aee2f5caeb1484af6c843847767af0e70732e6",
+        "bytes": 277,
+        "sha256": "ec9138f61095b11982ae8ccf57326523fdd2951aa17e032755d04c98097563a8"
+      }
+    },
+    {
+      "module": "CompactRootPredecessor",
+      "name": "step_phase",
+      "source": {
+        "git_blob": "f45749c0fa471c2db176d2be4199bcfcc08fce29",
+        "bytes": 18739,
+        "sha256": "88eef10ca692d1ff950780e46341f995171851e2646217e81197ca02f1058461"
+      },
+      "start_line": 83,
+      "end_line": 86,
+      "text": "private theorem step_phase (t : Nat) (p q : Port) (x y : Nat) :\n    Step t p x y q ↔ Step (t%4) p x y q := by\n  have htwo : (t%4)%2 = t%2 := by omega\n  simp only [Step,Valid,Legal,Emit,W20Spatial.Bind,clock,advance,Nat.mod_mod,htwo]\n",
+      "region_pin": {
+        "git_blob": "19b8aa1689c06dadee0eec7367943910f2670bbd",
+        "bytes": 235,
+        "sha256": "4c9705fbbfca0f913e013f77eb17029c9e63d1b6f11e13d65b8007243c32fe7b"
+      }
+    },
+    {
+      "module": "CompactDonorBranchPatch",
+      "name": "Epoch/Bit/Branches/phase/epoch/at80",
+      "source": {
+        "git_blob": "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+        "bytes": 15776,
+        "sha256": "dc31ae796e1a385d0815c8a8a7b219ca1ace9810c8d8a3b25ee0aac6413af1dc"
+      },
+      "start_line": 18,
+      "end_line": 24,
+      "text": "abbrev Epoch := Fin 3\nabbrev Bit := Fin 2\nabbrev Branches := Epoch → Bit\n\ndef phase (i : Time) : Nat := i.val%80\ndef epoch (i : Time) : Epoch := ⟨i.val/80,by omega⟩\ndef at80 (j : Epoch) (r : Fin 80) : Time := ⟨80*j.val+r.val,by omega⟩",
+      "region_pin": {
+        "git_blob": "c8c666c3e5dfe9de260daf802c8408605cf286f4",
+        "bytes": 244,
+        "sha256": "5c63eb85af90106c5fc87e01146c5f8c0f2e3c1e74064e2a65ea952f2780300e"
+      }
+    },
+    {
+      "module": "CompactDonorBranchPatch",
+      "name": "phase_at",
+      "source": {
+        "git_blob": "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+        "bytes": 15776,
+        "sha256": "dc31ae796e1a385d0815c8a8a7b219ca1ace9810c8d8a3b25ee0aac6413af1dc"
+      },
+      "start_line": 74,
+      "end_line": 77,
+      "text": "private theorem phase_at (j : Epoch) (r : Fin 80) :\n    phase (at80 j r)=r.val := by\n  dsimp only [phase,at80]\n  omega\n",
+      "region_pin": {
+        "git_blob": "058e9021aeac8f4109d0a79bcb4ee43e7602e736",
+        "bytes": 119,
+        "sha256": "c3cad8ca3475b754f9c40dcc8ae34d5dd21d8d74804e3589c58c08da7bd49968"
+      }
+    },
+    {
+      "module": "CompactDonorBranchPatch",
+      "name": "epoch_at",
+      "source": {
+        "git_blob": "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+        "bytes": 15776,
+        "sha256": "dc31ae796e1a385d0815c8a8a7b219ca1ace9810c8d8a3b25ee0aac6413af1dc"
+      },
+      "start_line": 79,
+      "end_line": 83,
+      "text": "private theorem epoch_at (j : Epoch) (r : Fin 80) :\n    epoch (at80 j r)=j := by\n  apply Fin.ext\n  dsimp only [epoch,at80]\n  omega\n",
+      "region_pin": {
+        "git_blob": "2df6622d6776c03a8b8beff79a636eca535759ba",
+        "bytes": 131,
+        "sha256": "e8d31aab4526ecff8082027c919d399f61b4b5a8efae4ecb689c8ffdd7ce2186"
+      }
+    },
+    {
+      "module": "CompactDonorBranchPatch",
+      "name": "phase_four",
+      "source": {
+        "git_blob": "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+        "bytes": 15776,
+        "sha256": "dc31ae796e1a385d0815c8a8a7b219ca1ace9810c8d8a3b25ee0aac6413af1dc"
+      },
+      "start_line": 122,
+      "end_line": 124,
+      "text": "private theorem phase_four (i : Time) : i.val%4=(phase i)%4 := by\n  dsimp only [phase]\n  omega\n",
+      "region_pin": {
+        "git_blob": "60e49e999f3800f70aadbf2667d41c799fe097d5",
+        "bytes": 95,
+        "sha256": "efedb97ef62cd29a88ba9d67a3dc118a92c52c808f6b99e89b765d36b40ed761"
+      }
+    },
+    {
+      "module": "CompactDonorBranchPatch",
+      "name": "tick_at_phase",
+      "source": {
+        "git_blob": "77f8f55dea75822ebcc5ab7696aae9aecd1737e8",
+        "bytes": 15776,
+        "sha256": "dc31ae796e1a385d0815c8a8a7b219ca1ace9810c8d8a3b25ee0aac6413af1dc"
+      },
+      "start_line": 102,
+      "end_line": 107,
+      "text": "private theorem tick_at_phase (i : Time) (r : Fin 80)\n    (h : phase i+1=r.val) :\n    tick i=at80 (epoch i) r := by\n  apply Fin.ext\n  dsimp only [phase,epoch,at80,tick] at *\n  omega\n",
+      "region_pin": {
+        "git_blob": "d364afc888178ffd5f3d4859e62a64adddd7190c",
+        "bytes": 182,
+        "sha256": "e77ca2ac0c7889cbcd5791b9aeea05692a9c6a04d13e9b93d420b50d18ec92fe"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "source_and_audit_full_readback",
+      "pass": true
+    },
+    {
+      "name": "three_full_public_types_match",
+      "pass": true
+    },
+    {
+      "name": "three_explicit_full_examples",
+      "pass": true
+    },
+    {
+      "name": "three_exact_check_and_axiom_names",
+      "pass": true
+    },
+    {
+      "name": "twenty_four_declarations",
+      "pass": true
+    },
+    {
+      "name": "five_original_private_bindings",
+      "pass": true
+    },
+    {
+      "name": "nine_closed_phase_normalizations",
+      "pass": true
+    },
+    {
+      "name": "nine_exact_successor_equalities",
+      "pass": true
+    },
+    {
+      "name": "original_validity_only_from_explicit_target_or_next_link",
+      "pass": true
+    },
+    {
+      "name": "actual_y41_and_target_delay_bound_retained",
+      "pass": true
+    },
+    {
+      "name": "arbitrary_epoch_without_eighty_period_assumption",
+      "pass": true
+    },
+    {
+      "name": "all_six_accepted_supplier_sources_pinned",
+      "pass": true
+    },
+    {
+      "name": "fifteen_literal_supplier_regions",
+      "pass": true
+    },
+    {
+      "name": "no_new_pending_mathematical_import",
+      "pass": true
+    },
+    {
+      "name": "no_forbidden_proof_placeholder",
+      "pass": true
+    },
+    {
+      "name": "no_runtime_or_table_evaluation",
+      "pass": true
+    }
+  ],
+  "findings": [
+    "All nine coefficients follow from the original Step equations, reading right-to-left from actual phase40. This source has not been compiled.",
+    "The four odd targets are full ports: (0,a,0),(0,b,0),(1,c,0),(1,1,0).",
+    "The three high-bit parameters remain independent inputs. No equality or uniqueness restriction on them is asserted.",
+    "At even phases, the actual target high fields are retained in the delay identities. They are not chosen canonically.",
+    "The local theorem asks only binary target high fields at32..40 and the target phase40 delay bound. It does not silently infer target Valid from Step.",
+    "The original moving phase40 equation retains actual y41 and proves y41<=10 using q40.delay<=9.",
+    "The Time240 theorem takes an actual Link and explicit target validity. Its following-Link corollary obtains this validity from that same next Link; the final target remains arbitrary.",
+    "The index transport reuses accepted phase_at, epoch_at, phase_four, tick_at_phase and step_phase. Generic modulo readback uses Nat.mod_eq_of_lt.",
+    "The three epoch values are not equated. All sampled current and next coefficients come from the same supplied Time240 function.",
+    "Closed kernel decisions in this source concern only the nine literal clock-phase residues. No donor tables, Step tables, maps, encoders or solvers have been evaluated.",
+    "SourceWindow and WindowData are explicit proposition structures whose complete fields are included in this selected source. There is no hidden Link assumption in the output.",
+    "The theorem is a necessary local window result, not a cap existence theorem or all-width exclusion."
+  ],
+  "scope": {
+    "owned_comment": 8253583101,
+    "ownership_read_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/issues/506/comments?per_page=100&page=6",
+    "latest_ids": [
+      8252230249,
+      8252230896,
+      8252652796,
+      8252988996,
+      8253031752,
+      8253368751,
+      8253583101,
+      8253720760,
+      8253994777,
+      8254130428
+    ],
+    "root_window": "32..40",
+    "spatial_distinct_window": "26..32",
+    "root_distinct_window": "40..50",
+    "next_profile_not_selected": true
+  },
+  "execution": {
+    "native": 0,
+    "provider_replay": 0,
+    "donor_table": 0,
+    "map": 0,
+    "solver": 0,
+    "encoder": 0
+  }
+}
