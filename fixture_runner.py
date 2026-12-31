@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Run only fixed synthetic migration fixtures and retain complete diagnostics."""
 from pathlib import Path
+import ast
 import hashlib
 import json
 import os
+import re
 import resource
 import signal
 import stat
@@ -50,8 +52,8 @@ def authenticate():
         if identity != row["identity"] or row["mode"] != "100644":
             raise ValueError("complete fixture identity mismatch: " + row["path"])
         checked.append({"path": row["path"], "identity": identity})
-    if len(checked) != 46 or len({r["path"] for r in checked}) != 46:
-        raise ValueError("exact 46-file domain required")
+    if len(checked) != 54 or len({r["path"] for r in checked}) != 54:
+        raise ValueError("exact 54-file domain required")
     return checked
 
 def child_limits(seconds, address_bytes):
@@ -74,30 +76,22 @@ def read_report(name):
     return json.loads(path.read_bytes())
 
 def validate(name, log):
-    if name in ("metadata-append", "metadata-wrapper"):
-        result = read_report(name + ".json")
-        suite = name.split("-")[1]
-        spec = json.loads((ROOT / "metadata/runtime-spec.json").read_bytes())
-        expected = spec[suite + "_cases"]
-        if not (result["suite"] == suite and result["count"] == len(expected)
-                and sorted(x.rsplit(".", 1)[-1] for x in result["methods"]) == sorted(expected)
-                and result["failures"] == result["errors"] == result["skips"] == 0
-                and result["successful"] is True and result["complete"] is True
-                and result["native_commands"] == 0):
-            raise ValueError("metadata fixture result failed")
-        return result["count"]
-    if name == "upload-guard":
-        result = read_report("upload-guard.json")
-        expected = ["complete-file-identity-and-exact-snapshot", "single-file-overflow",
-                    "combined-byte-overflow", "combined-file-count-overflow", "symlink-refusal",
-                    "directory-bound", "wire-file-current-cap-and-overflow",
-                    "wire:source-get-01.body", "wire:source-get-47.body",
-                    "wire:source-get-00.body", "wire:source-get-48.body",
-                    "wire:nested/source-get-41.body"]
-        if result["cases"] != expected or result["count"] != 12:
-            raise ValueError("exact upload-guard fixture domain failed")
-        return 12
+    if name == "remaining-ledger":
+        result = read_report("batch-cases.json")
+        source = ast.parse((ROOT / "batch/test_batch_ledger.py").read_bytes())
+        classes = [n for n in source.body if isinstance(n, ast.ClassDef) and n.name == "BatchTests"]
+        expected = sorted(n.name for n in classes[0].body
+                          if isinstance(n, ast.FunctionDef) and n.name.startswith("test"))
+        if not (result["status"] == "PASS" and result["cases"] == result["ran"] == len(expected) == 43
+                and result["failures"] == result["errors"] == result["skipped"] == 0
+                and result["fixture_names"] == expected
+                and result["synthetic_DATA_is_not_genuine_admission"] is True
+                and result["current_production_input_admitted"] is False
+                and result["original_requests"] == result["native_commands"] == 0):
+            raise ValueError("remaining-ledger fixture result failed")
+        return 43
     raise ValueError("unknown fixture group")
+
 
 def run_stage(name, argv, cwd, seconds, address_bytes):
     log_path = REPORT / (name + ".log")
@@ -161,14 +155,9 @@ try:
     write("input-authentication.json", {"files": before, "count": len(before)})
     python = str(Path(sys.executable).resolve())
     stages = [
-        ("metadata-append", [python, "-I", "-B", "integration_controller.py", "--mode", "cases",
-                            "--suite", "append", "--out", str(REPORT / "metadata-append.json")],
-                            ROOT / "metadata", 1200, 8 * 1024**3),
-        ("metadata-wrapper", [python, "-I", "-B", "integration_controller.py", "--mode", "cases",
-                             "--suite", "wrapper", "--out", str(REPORT / "metadata-wrapper.json")],
-                             ROOT / "metadata", 1200, 8 * 1024**3),
-        ("upload-guard", [python, "-I", "-B", "guard_fixture.py", str(REPORT / "upload-guard.json")],
-                         ROOT, 120, 4 * 1024**3),
+        ("remaining-ledger", [python, "-B", str(ROOT / "batch/test_batch_ledger.py"),
+                             "--result", str(REPORT / "batch-cases.json")],
+                             ROOT, 900, 4 * 1024**3),
     ]
     for arguments in stages:
         record["phases"].append(run_stage(*arguments))
@@ -178,8 +167,8 @@ try:
     write("unchanged-inputs.json", {"files": after, "count": len(after), "unchanged": True})
     record["expected_cases"] = MANIFEST["expected_total"]
     record["passed_cases"] = sum(row["cases_passed"] for row in record["phases"])
-    if (len(record["phases"]) == 3 and all(row["status"] == "PASSED" for row in record["phases"])
-            and record["passed_cases"] == record["expected_cases"] == 94):
+    if (len(record["phases"]) == 1 and all(row["status"] == "PASSED" for row in record["phases"])
+            and record["passed_cases"] == record["expected_cases"] == 43):
         record["status"] = "PASS_SYNTHETIC_ONLY"
 except BaseException as exc:
     record["failure"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}

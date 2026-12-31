@@ -1,7 +1,9 @@
-# Repaired metadata migration fixtures
+# Current remaining-ledger batch fixtures
 
-This temporary read-only CI tree runs the exact current52 adapter,30 wrapper and12 upload-guard cases for the physically migrated P196 repository. It selects repaired runtime SOURCE `5bd1ac614c6b7361f1a03fd10d762a75b58142a7` and genuine adapter approvals `4b8b7dbbc6ff12b8db451e3e6641d46ae3b5e890` and `25a59f8e1d8731a21cb8330a4b84a1c061ea03d7`.
+This temporary read-only CI candidate executes only the43 current BatchTests methods from exact SOURCE eac4afa8246a685f837cf485a640a3637ab83b5d. The fixture map is 185a7b85080447b9764c6898c9d7b997225d9609; it selects repaired producer 5bd1ac614c6b7361f1a03fd10d762a75b58142a7 with genuine Root SOURCE 64cd67afae4203111101f9d631dc7f0304322df0 and INPUT 922b10a68575f92b652ab1f35c5693ce42118485.
 
-The46 complete fixture files are checked before and after execution. The runner, fixture manifest and guard driver are authenticated before invocation. Child processes receive a scrubbed environment and finite resource limits. The job runs only the owned test entrypoints and preserves complete results and logs on both success and failure.
+All54 complete fixture bodies are authenticated before and after execution. The validated runner keeps its exact batch result guard,900-second child wall/CPU bound,4GiB address-space bound,16MiB log cap, scrubbed child environment and complete failure/success evidence. Its only child entrypoint is python3 -B batch/test_batch_ledger.py --result ... .
 
-These synthetic outcomes do not admit production ledger input, establish native Lean results, issue authority, or publish to any repository ref. Current production execution and the final whole-tree gates remain separate obligations. The original failed169-case diagnostic and its complete original evidence remain preserved in parent history.
+The original e52243-case success, overall failed169-case diagnostic and repaired producer94-case success remain explicit manifest history. Unselected predecessor fixture and recovery files remain in Git unchanged. They are not invoked by this workflow. No original Actions endpoint is selected.
+
+Synthetic fixture success does not admit real current1281 production DATA, execute the production batch, establish native Lean results, issue production authority or publish a ref. Those outcomes remain pending and separately reviewed.
