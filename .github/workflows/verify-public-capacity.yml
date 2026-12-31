@@ -1,0 +1,41 @@
+name: Verify bounded public migration capacity
+on:
+  push:
+    branches: [organization/synthetic-migration-fixtures-01]
+    paths:
+      - '.github/public-capacity-probe/**'
+      - '.github/workflows/verify-public-capacity.yml'
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  synthetic-capacity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out exact isolated capacity and publisher fixtures
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/public-capacity-probe/
+      - name: Authenticate all sources and run all101 cases with complete bounded streams
+        timeout-minutes: 31
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' '6392396436b81401f02da022652b76319a83d46a779dd7b47a76a09712f91a1e' '.github/public-capacity-probe/run_capacity_probe.py' | sha256sum --check --strict
+          python3 -I -B .github/public-capacity-probe/run_capacity_probe.py
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+      - name: Retain every case result and original process stream
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-public-capacity-cases-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-public-capacity-cases
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+          overwrite: false
