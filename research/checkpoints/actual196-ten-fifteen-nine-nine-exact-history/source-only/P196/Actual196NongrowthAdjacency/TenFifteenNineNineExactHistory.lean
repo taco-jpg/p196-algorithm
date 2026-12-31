@@ -32,7 +32,8 @@ def EarlierHistory (t L X : Nat) (d : Nat → Nat) : Prop :=
 theorem earlier_history_preserves_incoming
     (t L X : Nat) (d : Nat → Nat)
     (history : EarlierHistory t L X d) :
-    TenFifteenNineNineHighFifth.IncomingHistory t L X d := history.1
+    TenFifteenNineNineHighFifth.IncomingHistory t L X d := by
+  exact history.1
 
 theorem refine_supplied_incoming
     (t L X : Nat) (d : Nat → Nat) (hL : 5≤L)

@@ -98,7 +98,8 @@ private theorem extend_four (q : Nat → Nat)
 theorem nongrowing_history_preserves_same
     (t L K X : Nat) (d e : Nat → Nat)
     (history : NongrowingHistory t L K X d e) :
-    SameNongrowingFour t L K d e := history.1
+    SameNongrowingFour t L K d e := by
+  exact history.1
 
 theorem same_nongrowing_fifth_earlier_history
     (t L K X : Nat) (d e : Nat → Nat) (hL : 5≤L)
