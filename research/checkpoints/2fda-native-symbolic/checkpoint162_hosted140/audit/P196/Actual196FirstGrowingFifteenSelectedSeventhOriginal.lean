@@ -1,0 +1,69 @@
+import P196.Actual196FirstGrowingFifteenSelectedSeventhOriginal
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection
+open Actual196C2BOneJZeroCaseOneGrowingHistory
+open Actual196C2BOneJZeroFirstGrowingEighthCoupling
+open Actual196C2BOneJZeroFirstGrowingEighthActual
+open Actual196C2BOneJZeroPositiveEarlierActual
+open Actual196FirstGrowingFifteenIncomingHistory
+open Actual196FirstGrowingFifteenOriginalAttachment
+open Actual196FirstGrowingFifteenETwoOriginalAttachment
+open Actual196FirstGrowingFifteenETwoHeadTailOriginal
+open Actual196FirstGrowingFifteenETwoTenthOriginal
+open Actual196FirstGrowingFifteenRemainingCoupling
+open Actual196FirstGrowingFifteenRemainingOriginal
+open Actual196FirstGrowingFifteenEThreePortsActual
+open Actual196FirstGrowingFifteenEThreePortsOriginal
+open Actual196FirstGrowingFifteenEThreeNinthActual
+open Actual196FirstGrowingFifteenEThreeNinthOriginal
+open Actual196FirstGrowingFifteenEThreeSevenActual
+open Actual196FirstGrowingFifteenEThreeSevenOriginal
+open Actual196FirstGrowingFifteenEThreeEightActual
+
+open Actual196FirstGrowingFifteenEThreeEightOriginal
+open Actual196FirstGrowingFifteenEThreeEightFollowingActual
+
+open Actual196FirstGrowingFifteenEThreeEightFollowingOriginal
+open Actual196FirstGrowingFifteenEThreeEightNineExclusionActual
+
+open Actual196FirstGrowingFifteenEThreeEightNineExclusionOriginal
+open Actual196FirstGrowingFifteenEThreeEightTwelveIncomingActual
+open Actual196FirstGrowingFifteenEThreeEightTwelveIncomingOriginal
+open Actual196FirstGrowingFifteenEThreeTwelvePositiveActual
+open Actual196FirstGrowingFifteenEThreeTwelvePositiveOriginal
+open Actual196FirstGrowingFifteenEThreeTwelveFivePortsActual
+open Actual196FirstGrowingFifteenEThreeTwelveFivePortsOriginal
+open Actual196FirstGrowingFifteenEThreeTwelveFiveEleventhActual
+open Actual196FirstGrowingFifteenEThreeTwelveFiveEleventhOriginal
+open Actual196FirstGrowingFifteenEThreeTwelveFiveDownstreamActual
+open Actual196FirstGrowingFifteenEThreeTwelveFiveDownstreamOriginal
+open Actual196FirstGrowingFifteenEThreeTwelveFiveNineContinuationActual
+open Actual196FirstGrowingFifteenEThreeTwelveFiveNineContinuationOriginal
+open Actual196FirstGrowingFifteenSelectedSeventhActual
+open Actual196FirstGrowingFifteenSelectedSeventhOriginal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option pp.deepTerms true
+set_option pp.maxSteps 1000000
+
+example
+    (t L N M V v : Nat) (e a p c : Nat → Nat)
+    (history : FirstGrowingFifteenEThreeTwelveFiveNineContinuationHistory t L N M V v e a p c) :
+    FirstGrowingFifteenEThreeTwelveFiveNineContinuationHistory t L N M V v e a p c ∧
+    FirstGrowingFifteenSelectedSeventhHistory t L N M V v e a p c := by
+  exact Actual196FirstGrowingFifteenSelectedSeventhOriginal.refine_first_growing_fifteen_selected_seventh
+    t L N M V v e a p c history
+#check @Actual196FirstGrowingFifteenSelectedSeventhOriginal.refine_first_growing_fifteen_selected_seventh
+#print axioms Actual196FirstGrowingFifteenSelectedSeventhOriginal.refine_first_growing_fifteen_selected_seventh
+
+example
+    (t L N M V v : Nat) (e a p c : Nat → Nat)
+    (history : FirstGrowingFifteenRemainingHistory t L N M V v e a p c) :
+    FirstGrowingFifteenEThreeTwelveFiveNineContinuationHistory t L N M V v e a p c ∧
+    FirstGrowingFifteenSelectedSeventhHistory t L N M V v e a p c := by
+  exact Actual196FirstGrowingFifteenSelectedSeventhOriginal.refine_first_growing_fifteen_selected_seventh_from_remaining
+    t L N M V v e a p c history
+#check @Actual196FirstGrowingFifteenSelectedSeventhOriginal.refine_first_growing_fifteen_selected_seventh_from_remaining
+#print axioms Actual196FirstGrowingFifteenSelectedSeventhOriginal.refine_first_growing_fifteen_selected_seventh_from_remaining
