@@ -1,10 +1,4 @@
-# Complete English reading copy
-
-This is a complete English reading of [CP172Report.md](CP172Report.md), preserved from `research/checkpoints/2fda-native-symbolic/checkpoint162_cp172/CP172Report.md`. Original Git blob: `8ac0da7a0d46f0e13c59bbae40d2d90790f0f5c9`; SHA256: `777daac25d0577d61401f4677ab2a2d79658379a89ae257e87a6cbc9f23f9eae`.
-
-The text below describes its own historical checkpoint. At the fixed follow-on boundary `b445c6520bcbf2896ff5f7a75145c4b65d9e3782`, originals104,105 and107 have the exact scoped admissions recorded in this intake; original106 is active with no terminal admission. These later observations do not alter the earlier report, grant acceptance to a pending attachment, or establish the global actual-first-hit statement or P196. Instructions concerning former publications and runtime ownership are historical evidence, not current operating instructions.
-
----
+> **English reading copy.** Complete English reading copy This is a complete English reading of [CP172Report.md](CP172Report.md), preserved from `research/checkpoints/2fda-native-symbolic/checkpoint162_cp172/CP172Report.md`. Original Git blob: `8ac0da7a0d46f0e13c59bbae40d2d90790f0f5c9`; SHA256: `777daac25d0577d61401f4677ab2a2d79658379a89ae257e87a6cbc9f23f9eae`. The text below describes its own historical checkpoint. At the fixed follow-on boundary `b445c6520bcbf2896ff5f7a75145c4b65d9e3782`, originals104,105 and107 have the exact scoped admissions recorded in this intake; original106 is active with no terminal admission. These later observations do not alter the earlier report, grant acceptance to a pending attachment, or establish the global actual-first-hit statement or P196. Instructions concerning former publications and runtime ownership are historical evidence, not current operating instructions.
 
 # P196 checkpoint172
 

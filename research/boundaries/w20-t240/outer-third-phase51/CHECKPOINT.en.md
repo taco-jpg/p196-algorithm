@@ -1,4 +1,4 @@
-> **Maintained English reading copy.** The [preserved original](CHECKPOINT.md) remains unchanged. Links and runnable locations below use the canonical subject layout. Verification and source-byte claims belong only to their recorded historical source/module identities; verification of the renamed modules remains pending.
+> **English reading copy.** The [preserved original](CHECKPOINT.md) remains unchanged. Links and runnable locations below use the canonical subject layout. Verification and source-byte claims belong only to their recorded historical source/module identities; verification of the renamed modules remains pending.
 
 # Outer-third51: canonical navigation and historical follow-through
 

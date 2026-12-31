@@ -1,4 +1,4 @@
-> **Maintained English reading copy.** The [preserved original](REPRODUCE.md) remains unchanged. Links and runnable locations below use the canonical subject layout. Verification and source-byte claims belong only to their recorded historical source/module identities; verification of the renamed modules remains pending.
+> **English reading copy.** The [preserved original](REPRODUCE.md) remains unchanged. Links and runnable locations below use the canonical subject layout. Verification and source-byte claims belong only to their recorded historical source/module identities; verification of the renamed modules remains pending.
 
 # Reproduce this research checkpoint
 
@@ -22,21 +22,7 @@ whose failed attempt and original status are preserved in `STATUS.json` and logs
 
 ## Recover the packaged sources
 
-Copy this checkpoint directory to isolated scratch before following the original commands below. From the repository root, prepare the original package layout and regenerate the witness from its saved JSON as follows:
-
-```sh
-checkpoint=research/boundaries/w20-t240/outer-three-column-projection
-scratch=$(mktemp -d)
-cp -R "$checkpoint" "$scratch/checkpoint"
-cd "$scratch/checkpoint"
-for source in P196/W20ScalarT240/Spec.lean P196/W20ScalarT240/TripleWitness.lean P196/W20ScalarT240/TripleInterface.lean ImportProbe.lean; do
-  cp "$source.txt" "$source"
-done
-python3 export_lean.py
-printf 'Original-layout scratch directory: %s\n' "$PWD"
-```
-
-This recipe writes only the new scratch copy. It has not been executed during this reference repair. It does not compile or replay Lean, and it does not regenerate the saved search. In that copy, remove only the final `.txt` suffix from [Spec.lean.txt](P196/W20ScalarT240/Spec.lean.txt), [TripleWitness.lean.txt](P196/W20ScalarT240/TripleWitness.lean.txt), [TripleInterface.lean.txt](P196/W20ScalarT240/TripleInterface.lean.txt), and the optional [ImportProbe.lean.txt](ImportProbe.lean.txt). The original `.lean` filenames and their recorded hashes then apply. Run the exporter only in the scratch copy: it writes the original `.lean` filename. The [source map](README.en.md#current-source-map) identifies the maintained modules and the original README version associated with its historical digest.
+Copy this checkpoint directory to isolated scratch before following the original commands below. From the repository root, prepare the original package layout and regenerate the witness from its saved JSON using [the retained scratch recipe](restore-saved-triple-witness.sh), invoked as `sh research/boundaries/w20-t240/outer-three-column-projection/restore-saved-triple-witness.sh`. This recipe writes only the new scratch copy. It has not been executed during this reference repair. It does not compile or replay Lean, and it does not regenerate the saved search. In that copy, remove only the final `.txt` suffix from [Spec.lean.txt](P196/W20ScalarT240/Spec.lean.txt), [TripleWitness.lean.txt](P196/W20ScalarT240/TripleWitness.lean.txt), [TripleInterface.lean.txt](P196/W20ScalarT240/TripleInterface.lean.txt), and the optional [ImportProbe.lean.txt](ImportProbe.lean.txt). The original `.lean` filenames and their recorded hashes then apply. Run the exporter only in the scratch copy: it writes the original `.lean` filename. The [source map](README.en.md#current-source-map) identifies the maintained modules and the original README version associated with its historical digest.
 
 The eight saved JSON traces already contain the completed search result. The finite compiler/replay receipt covers the registered checker statements; it does not turn the search counts into Lean theorem premises or supply a full cap.
 
@@ -59,7 +45,8 @@ computation; do not rerun it merely to retrieve the existing witnesses.
 For independent compilation, use the pinned Lean 4.19.0 toolchain (commit
 6caaee842e94), set LEAN_PATH to this directory, and compile Spec, TripleWitness,
 then TripleInterface in that dependency order, with -j1 and an explicit
-output .olean for each. The restored Spec is compiled inside the same original-layout scratch package. Do not mix its original imports with renamed canonical module paths or reuse old object files.
+output .olean for each. The restored Spec is compiled inside the same original-layout scratch package.
+Do not mix its original imports with renamed canonical module paths or reuse old object files.
 
 Replay the resulting modules with the official lean4checker and inspect the
 printed axiom reports. A successful source review alone is not compilation

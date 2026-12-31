@@ -1,8 +1,4 @@
-# Complete English reading of the frozen Native59 recovery peer handoff
-
-This complete reading translates three conjunctions, with the adjacent numeral spaced normally. The frozen HANDOFF.md remains the exact historical identity source. This reading is not an execution input. The original Native59 run failed, its 74 source outcomes remain unknown at the fixed 4cfd9baeb743 cut, and the immutable recovery is only prepared. The peer's source/control review does not establish recovery execution or mathematical acceptance.
-
---- BEGIN COMPLETE READING ---
+> **English reading copy.** Complete English reading of the frozen Native59 recovery peer handoff This complete reading translates three conjunctions, with the adjacent numeral spaced normally. The frozen HANDOFF.md remains the exact historical identity source. This reading is not an execution input. The original Native59 run failed, its 74 source outcomes remain unknown at the fixed 4cfd9baeb743 cut, and the immutable recovery is only prepared. The peer's source/control review does not establish recovery execution or mathematical acceptance.
 
 # Native59 immutable-evidence recovery — independent peer
 
@@ -24,5 +20,3 @@ The exact terminal Native59 run/job/head/artifact bindings agree. Saved job evid
 Root alone may perform the single documented PLAN_STATUS freeze, exact activation/parent binding, physical stage verification and separate activation. Predicted frozen source02630e6e2f3cf6d75be44997bfc4487a4938b8c8 was not published or invoked by this peer. This review does not assert future execution success or source acceptance.
 
 No reviewed script/controller/helper/guard/workflow/Lean/source/provider execution, original log/archive fetch, ref update or activation occurred.
-
---- END COMPLETE READING ---

@@ -1,20 +1,4 @@
-# Complete English reading of a frozen research document
-
-Original repository path: research/checkpoints/494839-q15-four-source/HANDOFF.md
-
-Canonical frozen document: research/boundaries/terminal-carry/phase-two/eleven-ports/nine/low-eight/fifteen/four/source-history/conditional-profile/HANDOFF.md
-
-Exact original Git blob: c118870f23ad51ba75db4469ee1827551d876ee3
-
-Exact original bytes: 3342
-
-Exact original SHA-256: 92e837a409a84192df7b78efe0a7762c0f3dd1eace9b68df80d240463c2f75cf
-
-Current status at original commit 9040bbe3926c830e75d3307cfe91745355eb9f17: Source-reviewed mathematical material; no new Lean execution or formal acceptance is inferred. Conditional profile hypotheses remain literal. P196 is unresolved. Outside frozen Original58. Keeps all60 old Fin2 witnesses and seven new cuts. Selects the existing actual13 fifth4 alternative; no whole-arm exclusion.
-
-This is a complete reading copy, including every line of the original document. The 9 non-English conjunction occurrences are rendered as "and"; spacing is supplied where needed. The frozen original is unchanged. Embedded source identities, manifests, API framing and historical claims refer to the original artifacts, not this translated reading copy. This copy is explanatory documentation and is not an executable source, a reconstructed verification result, or an input accepted by the original producer.
-
-## Complete reading
+> **English reading copy.** Complete English reading of a frozen research document Original repository path: research/checkpoints/494839-q15-four-source/HANDOFF.md Canonical frozen document: research/boundaries/terminal-carry/phase-two/eleven-ports/nine/low-eight/fifteen/four/source-history/conditional-profile/HANDOFF.md Exact original Git blob: c118870f23ad51ba75db4469ee1827551d876ee3 Exact original bytes: 3342 Exact original SHA-256: 92e837a409a84192df7b78efe0a7762c0f3dd1eace9b68df80d240463c2f75cf Current status at original commit 9040bbe3926c830e75d3307cfe91745355eb9f17: Source-reviewed mathematical material; no new Lean execution or formal acceptance is inferred. Conditional profile hypotheses remain literal. P196 is unresolved. Outside frozen Original58. Keeps all60 old Fin2 witnesses and seven new cuts. Selects the existing actual13 fifth4 alternative; no whole-arm exclusion. This is a complete reading copy, including every line of the original document. The 9 non-English conjunction occurrences are rendered as "and"; spacing is supplied where needed. The frozen original is unchanged. Embedded source identities, manifests, API framing and historical claims refer to the original artifacts, not this translated reading copy. This copy is explanatory documentation and is not an executable source, a reconstructed verification result, or an input accepted by the original producer. Complete reading
 
 # P9 / q15 phase13 fifth4 future refinement
 

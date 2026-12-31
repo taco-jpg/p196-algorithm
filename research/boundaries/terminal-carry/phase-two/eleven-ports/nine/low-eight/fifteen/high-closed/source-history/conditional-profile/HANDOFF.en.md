@@ -1,20 +1,4 @@
-# Complete English reading of a frozen research document
-
-Original repository path: research/checkpoints/494839-q15-highclosed-source/HANDOFF.md
-
-Canonical frozen document: research/boundaries/terminal-carry/phase-two/eleven-ports/nine/low-eight/fifteen/high-closed/source-history/conditional-profile/HANDOFF.md
-
-Exact original Git blob: 508c7cd767b54c3382e6f6db8dc1873df700329f
-
-Exact original bytes: 3090
-
-Exact original SHA-256: 316742c41e1cdc2f63c63bde349bf5d6c1a71a1532bb3025efb027c3456a2369
-
-Current status at original commit 9040bbe3926c830e75d3307cfe91745355eb9f17: Source-reviewed mathematical material; no new Lean execution or formal acceptance is inferred. Conditional profile hypotheses remain literal. P196 is unresolved. Outside frozen Original58. Removes two prior ReturnPort branches; five branches remain. Four new cuts remain distinct from old cuts.
-
-This is a complete reading copy, including every line of the original document. The 12 non-English conjunction occurrences are rendered as "and"; spacing is supplied where needed. The frozen original is unchanged. Embedded source identities, manifests, API framing and historical claims refer to the original artifacts, not this translated reading copy. This copy is explanatory documentation and is not an executable source, a reconstructed verification result, or an input accepted by the original producer.
-
-## Complete reading
+> **English reading copy.** Complete English reading of a frozen research document Original repository path: research/checkpoints/494839-q15-highclosed-source/HANDOFF.md Canonical frozen document: research/boundaries/terminal-carry/phase-two/eleven-ports/nine/low-eight/fifteen/high-closed/source-history/conditional-profile/HANDOFF.md Exact original Git blob: 508c7cd767b54c3382e6f6db8dc1873df700329f Exact original bytes: 3090 Exact original SHA-256: 316742c41e1cdc2f63c63bde349bf5d6c1a71a1532bb3025efb027c3456a2369 Current status at original commit 9040bbe3926c830e75d3307cfe91745355eb9f17: Source-reviewed mathematical material; no new Lean execution or formal acceptance is inferred. Conditional profile hypotheses remain literal. P196 is unresolved. Outside frozen Original58. Removes two prior ReturnPort branches; five branches remain. Four new cuts remain distinct from old cuts. This is a complete reading copy, including every line of the original document. The 12 non-English conjunction occurrences are rendered as "and"; spacing is supplied where needed. The frozen original is unchanged. Embedded source identities, manifests, API framing and historical claims refer to the original artifacts, not this translated reading copy. This copy is explanatory documentation and is not an executable source, a reconstructed verification result, or an input accepted by the original producer. Complete reading
 
 # P9 / q15 high13 carry closure
 

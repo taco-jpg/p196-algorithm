@@ -1,4 +1,4 @@
-> **Maintained English reading copy.** The [preserved original](README.md) remains unchanged. Links and runnable locations below use the canonical subject layout. Verification and source-byte claims belong only to their recorded historical source/module identities; verification of the renamed modules remains pending.
+> **English reading copy.** The [preserved original](README.md) remains unchanged. Links and runnable locations below use the canonical subject layout. Verification and source-byte claims belong only to their recorded historical source/module identities; verification of the renamed modules remains pending.
 
 # W20/scalar T240 outer-head research checkpoint
 
@@ -89,7 +89,8 @@ an exceptional track extends to a physical cap.
 The V8 computation is preserved in head_projection_initial.json.
 head_projection.py independently reconstructs the same arithmetic and
 writes head_projection.json. These are computational checks only.
-At that historical stage, runtime_setup owned the actual edge-to-head Lean adapter and Root still had to include its source before a checked mathematical claim. The later historical formalization is described above; verification of the renamed modules remains pending.
+At that historical stage, runtime_setup owned the actual edge-to-head Lean adapter
+and Root still had to include its source before a checked mathematical claim. The later historical formalization is described above; verification of the renamed modules remains pending.
 
 Next projection: temporally share the actual second coefficient and both
 internal carries; moving edges additionally retain a coupled third
@@ -104,4 +105,4 @@ assumes isolated matched carry ports. Neither is an unconditional
 obstruction for this moving-interface target.
 
 This directory is a local recovery checkpoint; root owns remote publication.
-<!-- End of English reading copy. -->
+
