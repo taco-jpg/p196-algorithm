@@ -1,0 +1,37 @@
+
+const H=(new Function(I.integrity))();let s=I.adapter;const deltas=[];
+function change(before,after,n=1){const count=s.split(before).length-1;if(count!==n)throw Error("count "+count+" expected "+n+": "+before.slice(0,100));s=s.split(before).join(after);deltas.push({before,after,count});}
+change('"""Disabled EighthBoundaryTrace singleton over three original pairs and one verified local pair."""','"""Disabled COneAOneEighthNonzero singleton over83 original pairs and accepted24c."""');
+change(s.match(/^SELECTED = .+$/m)[0],"SELECTED = "+JSON.stringify({"0382f5":{module:"P196.Direct196Overflow.COneAOneEighthNonzero",source:"0382f5497e8824105c94d5fe58310c170c4cfaa5",plan:H.pin(I.mathPlan).git_blob,context:"/workspace/scratch/5c8c105226cc/local_firstentry_646137_v2/contexts/0382f5"}}));
+const oldImports=s.match(/^ORIGINAL_PROVIDER_IMPORTS = .+$/m)[0];
+change(oldImports,I.originalImportsLine);
+change("ORIGINAL_PROVIDER_MODULES = tuple(ORIGINAL_PROVIDER_IMPORTS)","ORIGINAL_PROVIDER_MODULES = tuple(ORIGINAL_PROVIDER_IMPORTS)\nLOCAL_PARENT_PROVIDER_MODULES = "+JSON.stringify(Object.keys(JSON.parse(oldImports.slice("ORIGINAL_PROVIDER_IMPORTS = ".length)))));
+change('/trace_firstentry_'+ '"+name+"','/rootzero_firstentry_'+ '"+name+"');
+change('"controls/finalize_four.py"','"controls/finalize_84.py"');
+change('"62925d279f3e59704cd1cc8fa6550b50d9f7697c"','"'+H.pin(I.finalizer).git_blob+'"');
+change("Unreviewed count-four finalizer","Unreviewed count84 finalizer");
+change('P["provider_count"]==4','P["provider_count"]==84');
+change('P["node_count"]==5 and P["project_import_edges"]==4','P["node_count"]==85 and P["project_import_edges"]==148');
+change('"737a4d8df5f9af1d7c46d9c1709b53e079cc5d8b"','"610ce532b1d741a4d7aa8e0dd0e9fe09ca22e5ab"');
+change('"44a691138b65fa0748b9e8c422df7f86c636f41f"','"defb3dcf490bcd61257ab244f952fd3ee9bba056"');
+change('next(r["pin"] for r in original_peer["payloads"] if r["role"]=="report")==history["peer_report"]["pin"]','all(next(r for r in original_peer["payloads"] if r["name"]=="report")[k]==history["peer_report"]["pin"][k] for k in ("bytes","sha256","git_blob"))');
+change('original_peer["status"]=="PASS_SOURCE_API_IDENTITY_REVIEW_ONLY"','original_peer["status"]=="PASS_SOURCE_API_REVIEW_ONLY"');
+change('spec["public_theorem_declarations"]==4 and\n         spec["predicate_declarations"]==2 and spec["literal_declarations"]==6','spec["public_theorem_declarations"]==2 and\n         spec["predicate_declarations"]==0 and spec["literal_declarations"]==2');
+change('len(re.findall(r"(?m)^example\\b",text))==6','len(re.findall(r"(?m)^example\\b",text))==2');
+change('==[6,12,6]','==[2,4,2]');
+change('spec["source_imports"]==[LOCAL_PROVIDER_MODULE]','spec["source_imports"]==["Lean","P196.Agent104P620Witness.FastInverse",\n             "P196.Direct196Overflow.ZeroGapASecondActual",LOCAL_PROVIDER_MODULE]');
+change('"p196.trace-four-copied-provider-basis.v1"','"p196.rootzero-eighty-four-copied-provider-basis.v1"');
+let helper=s.slice(s.indexOf("def verified_local_provider_inputs("),s.indexOf("def consumed_receipt_source("));
+change(helper,helper.replaceAll("ORIGINAL_PROVIDER_MODULES","LOCAL_PARENT_PROVIDER_MODULES"));
+change('F["root_reserved_sources"]=='+JSON.stringify(I.guard.root_reserved_sources),'F["root_reserved_sources"]=='+JSON.stringify([...I.guard.root_reserved_sources,"0382f5497e8824105c94d5fe58310c170c4cfaa5"]));
+change("PINNED_GUARD1_TO9_AND_ROOT972_TRACE_ALLOCATION","PINNED_GUARD1_TO9_AND_ROOT972_ROOTZERO_ALLOCATION");
+change('len(context_files)==11','len(context_files)==171');
+change('"provider_count":4','"provider_count":84',2);
+change('"context_files":11','"context_files":171');
+change('R["provider_count"]==len(providers)==4 and len(R["restored_accepted_objects"])==4','R["provider_count"]==len(providers)==84 and len(R["restored_accepted_objects"])==84');
+change('len(R["context_files"])==11','len(R["context_files"])==171');
+change('len({r["path"] for r in R["context_files"]})==11','len({r["path"] for r in R["context_files"]})==171');
+change('Copied three original provider pairs and one original four-gate verified local pair','Copied83 original provider pairs and the original four-gate verified24c pair');
+change('"effective_provider_count":4','"effective_provider_count":84');
+change('Actual exact high-block source consumption; four copied providers','Actual exact RootZero source consumption;84 copied providers');
+return {source:s,deltas};
